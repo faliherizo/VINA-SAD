@@ -84,6 +84,12 @@ class ListesMetierArchitectureTest {
                     + " partenaire, lu pour dire à chacun ce qui lui est adressé"),
             Map.entry("partenaire/NatureDAvis", "faits que le portail reconnaît et date pour aviser le partenaire"
                     + " (critère 8.6)"),
+            // ADR-0096 : portées d'échange exigées par annotation sur chaque point d'entrée de l'API externe, et motifs
+            // codés d'un jeton refusé, versés au journal technique seulement; aucun établissement n'y ajoute de valeur.
+            Map.entry("clientexterne/ScopeDEchange", "portées de l'API d'échange externe, une par famille de points "
+                    + "d'entrée qui l'exigent (critères 8.4 et 19.2, ADR-0096)"),
+            Map.entry("clientexterne/JetonRefuse.Motif", "motifs codés du refus d'un jeton externe, lus par le "
+                    + "journal technique (ADR-0096)"),
             // ADR-0095 : canaux, plateformes, sujets et issues de livraison des notifications poussées; chacun est lu
             // par un adaptateur ou un texte fixé dans le code (aucun texte libre, aucun renseignement de santé).
             Map.entry("notification/Canal", "canal d'envoi d'une notification : un adaptateur codé par canal "

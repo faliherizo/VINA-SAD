@@ -40,8 +40,8 @@ ecran WEB /evenements-de-securite
 ecran WEB /exploitation
 ecran WEB /exploitation/destructions
 ecran WEB /exploitation/evenements-de-securite
-ecran WEB /exploitation/lecture-analytique
 ecran WEB /exploitation/incidents
+ecran WEB /exploitation/lecture-analytique
 ecran WEB /exploitation/modeles-de-parametrage
 ecran WEB /exploitation/modules
 ecran WEB /exploitation/notes-de-version
@@ -192,8 +192,8 @@ http GET /api/exploitation/etablissements/{code}/modules/{cle}/configuration
 http GET /api/exploitation/etablissements/{code}/soutien/{acces}/configuration
 http GET /api/exploitation/etablissements/{code}/soutien/{acces}/journal
 http GET /api/exploitation/evenements-de-securite
-http GET /api/exploitation/lecture-analytique/comptes
 http GET /api/exploitation/incidents
+http GET /api/exploitation/lecture-analytique/comptes
 http GET /api/exploitation/modeles-de-parametrage
 http GET /api/exploitation/modules
 http GET /api/exploitation/notes-de-version

@@ -136,7 +136,9 @@ public class EtapesDuTraceDesRoutes {
         planifier = new PlanifierLesInterventions(sources);
         router = new PlanifierLesRoutes(sources, new PlanifierLesRoutes.Moteurs(this::geocoder, itineraires,
                 RoutesEnMemoire::glouton, itineraires), new PlanifierLesRoutes.Registres(new RoutesEnMemoire.Lieux(),
-                plans, new SocleOrganisationnelEnMemoire.Ports()));
+                plans, new SocleOrganisationnelEnMemoire.Ports()),
+                ca.vinaitsolution.telesoin.application.doubles.NotificationsEnMemoire.ecriture(
+                        new ca.vinaitsolution.telesoin.application.doubles.NotificationsEnMemoire.Boite()));
         visite("12, rue des Érables", LocalTime.of(9, 0));
     }
 
