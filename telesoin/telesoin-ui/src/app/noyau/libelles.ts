@@ -1,5 +1,5 @@
 import { HttpClient, HttpContext, HttpHeaders } from '@angular/common/http';
-import { ElementRef, Injectable, Injector, effect, inject, signal } from '@angular/core';
+import { EffectRef, ElementRef, Injectable, Injector, effect, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from './configuration';
@@ -142,8 +142,9 @@ export function libellesDeLEcran<T extends Readonly<Record<string, string>>>(
 }
 
 /** Tient à jour l'attribut `lang` de l'élément du composant; un service n'a pas d'élément. */
-function annoncerLaLangue(libelles: LibellesDeLInterface, traduit: boolean): void {
+function annoncerLaLangue(libelles: LibellesDeLInterface, traduit: boolean): EffectRef | undefined {
   const element = inject<ElementRef<HTMLElement>>(ElementRef, { optional: true })?.nativeElement;
-  if (element === undefined) return;
-  effect(() => element.setAttribute('lang', traduit ? libelles.langueServie() : FRANCAIS));
+  if (element === undefined) return undefined;
+  const annoncer = () => element.setAttribute('lang', traduit ? libelles.langueServie() : FRANCAIS);
+  return effect(annoncer);
 }

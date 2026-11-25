@@ -143,7 +143,7 @@ plafond passe de **2 à 0**.
 ### Suite du 2026-11-25 — zéro texte en dur, langue des refus, taille de la lecture
 
 - **Mesure** : **0** texte visible en dur dans les gabarits; `services-rendus/` et `facturation/` sont passés aux clés;
-  **87** adresses dans `ECRANS_TRADUITS`; 5 899 clés livrées. Le plafond est à zéro : un texte ajouté en dur échoue.
+  **88** adresses dans `ECRANS_TRADUITS`; 5 899 clés livrées. Le plafond est à zéro : un texte ajouté en dur échoue.
 - **WCAG 3.1.2** : messages réseau, gardes et **titres d'onglet** (`TitresDesPages`) passent par une clé. Un refus rédigé
   par le serveur reste en français et l'annonce : l'intercepteur le retient (`RefusDuServeur`), le message et l'alerte
   de l'écran (`[tsRefusDuServeur]`) portent `lang="fr"`.

@@ -18,4 +18,4 @@
 | CE-04 | Le bandeau livré porte le paramètre `{{environnement}}` | L'administration propose un texte sans ce paramètre | Refus : paramètres à conserver | Les paramètres d'interpolation sont conservés |
 | CE-05 | Le menu est livré tel quel | L'administration propose `<b>Gestion</b>` | Refus : texte seul | Aucun HTML |
 | CE-06 | Aucun libellé ne porte la clé `navigation.inconnue` | L'administration la surcharge | Refus : clé inconnue | Clé existante seulement |
-| CE-07 | Le menu est livré tel quel | L'administration propose un texte de 201 caractères | Refus : 200 au plus | Longueur bornée |
+| CE-07 | Le menu est livré tel quel | L'administration propose un texte de 1001 caractères | Refus : 1000 au plus | Longueur bornée |

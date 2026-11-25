@@ -3,7 +3,7 @@ import { CanActivateFn, Router } from '@angular/router';
 
 import { ContexteUtilisateur } from './contexte-utilisateur';
 import { EcransOuverts, entreeDuPlan, rolesDuChemin } from './ecrans-ouverts';
-import { libellesDeLEcran } from './libelles';
+import { LibellesDeLInterface, libellesDeLEcran } from './libelles';
 import { LIBELLES_DES_REFUS } from './libelles-des-refus';
 import { Notifications } from './notifications';
 
@@ -25,6 +25,7 @@ export const gardeEcranOuvert: CanActivateFn = async (_route, etat) => {
   const routeur = inject(Router);
   const notifications = inject(Notifications);
   const t = libellesDeLEcran(LIBELLES_DES_REFUS, { annonce: false });
+  const servie = inject(LibellesDeLInterface).langueServie;
 
   const entree = entreeDuPlan(etat.url);
   if (entree === null) {
@@ -41,11 +42,13 @@ export const gardeEcranOuvert: CanActivateFn = async (_route, etat) => {
     notifications.erreur(
       t('erreur.module-indisponible.titre'),
       t('garde.module-indisponible.precision'),
+      servie(),
     );
   } else {
     notifications.erreur(
       t('garde.non-accessible'),
       t('garde.non-accessible.precision'),
+      servie(),
     );
   }
   return routeur.createUrlTree(['/accueil']);

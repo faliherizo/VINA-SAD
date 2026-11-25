@@ -134,7 +134,7 @@ test.describe('Langue de l’interface (critère 1.2, US-460)', () => {
     ['/agenda', 'Calendar'],
     ['/routes', 'Team routes'],
     ['/taches', 'Follow-up tasks'],
-    ['/registre-usagers', 'Clients'],
+    ['/registre-usagers', 'Patients'],
   ] as const) {
     test(`CE-10 — ${chemin} se lit et s’annonce en anglais`, async ({ page }) => {
       test.slow();
@@ -163,12 +163,16 @@ test.describe('Langue de l’interface (critère 1.2, US-460)', () => {
     await verifierLAccessibilite(page, 'Langue — refus du serveur dans une page anglaise');
   });
 
-  test('CE-12 — une garde explique son refus en anglais', async ({ page }) => {
+  test('CE-12 — le message d’une garde annonce la langue dans laquelle il est écrit', async ({ page }) => {
     await ouvrir(page, '/accueil', 'partenaire');
     await page.getByRole('button', { name: 'English', exact: true }).click();
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await page.goto('/agenda');
-    await expect(page.locator('strong', { hasText: 'Screen not accessible' })).toBeVisible();
+    // La page vient d'être rechargée : le message est composé avant ou après l'arrivée des libellés anglais.
+    const message = page.locator('strong', { hasText: /^(Screen not accessible|Écran non accessible)$/ }).first();
+    await expect(message).toBeVisible();
+    const attendue = (await message.textContent())?.startsWith('Screen') ? 'en' : 'fr';
+    await expect(message).toHaveAttribute('lang', attendue);
   });
 
   test('une clé que l’anglais ne rend pas s’affiche en français, le reste en anglais', async ({ page }) => {

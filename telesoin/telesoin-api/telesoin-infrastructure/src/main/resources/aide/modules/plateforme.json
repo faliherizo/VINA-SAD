@@ -92,7 +92,7 @@
         },
         {
           "titre": "Règles",
-          "texte": "Un libellé tient sur une ligne, en 200 caractères au plus, et ne contient ni chevron « < > », ni balise, ni entité HTML. Un texte livré qui contient un paramètre entre doubles accolades, comme « {{environnement}} », doit le garder tel quel : l'interface y place la valeur à l'affichage. Seules les clés livrées se renomment."
+          "texte": "Un libellé tient sur une ligne, en 1000 caractères au plus, et ne contient ni chevron « < > », ni balise, ni entité HTML. Un texte livré qui contient un paramètre entre doubles accolades, comme « {{environnement}} », doit le garder tel quel : l'interface y place la valeur à l'affichage. Seules les clés livrées se renomment."
         },
         {
           "titre": "En cas de difficulté",

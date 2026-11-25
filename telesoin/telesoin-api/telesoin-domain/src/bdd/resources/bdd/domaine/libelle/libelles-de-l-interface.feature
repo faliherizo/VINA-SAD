@@ -39,5 +39,5 @@ Fonctionnalité: Les libellés de l'interface surchargés par l'établissement (
 
   Scénario: CE-07 — une longueur bornée
     Étant donné les libellés livrés de l'interface
-    Quand l'administration surcharge "navigation.administration.libelle" en "fr" par un texte de 201 caractères
-    Alors la surcharge est refusée parce que "200 au plus"
+    Quand l'administration surcharge "navigation.administration.libelle" en "fr" par un texte de 1001 caractères
+    Alors la surcharge est refusée parce que "1000 au plus"

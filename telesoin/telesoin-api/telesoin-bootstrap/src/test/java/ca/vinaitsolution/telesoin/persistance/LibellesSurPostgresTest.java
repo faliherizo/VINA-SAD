@@ -68,8 +68,7 @@ class LibellesSurPostgresTest extends SurPostgresReel {
         mvc.perform(en(get("/api/interface/libelles"), voisin, "ROLE_TS_INTERVENANT"))
                 .andExpect(jsonPath("$['%s']".formatted(MENU)).value("Administration"));
         mvc.perform(admin(get("/api/administration/libelles").param("recherche", "gestion"), ici))
-                .andExpect(jsonPath("$[0].cle").value(MENU))
-                .andExpect(jsonPath("$[0].traductions[1].surcharge").value("Gestion"));
+                .andExpect(jsonPath("$[?(@.cle == '%s')].traductions[1].surcharge".formatted(MENU)).value("Gestion"));
 
         mvc.perform(admin(delete("/api/administration/libelles/{cle}/fr", MENU), ici))
                 .andExpect(status().isOk())
@@ -82,6 +81,24 @@ class LibellesSurPostgresTest extends SurPostgresReel {
                 .andExpect(jsonPath("$[1].valeur").value("Gestion"));
         assertThat(jdbc.queryForObject("select count(*) from journal_utilisation where etablissement = ? and acte in "
                 + "('SURCHARGER_UN_LIBELLE', 'RETABLIR_UN_LIBELLE')", Long.class, ici.code())).isEqualTo(2L);
+    }
+
+    @Test
+    @DisplayName("mille caractères se conservent; une lecture inchangée rend 304, une surcharge renouvelle l'empreinte")
+    void longueurEtEmpreinte() throws Exception {
+        IdentifiantEtablissement ici = nouvelEtablissement();
+        String avant = mvc.perform(en(get("/api/interface/libelles"), ici, "ROLE_TS_INTERVENANT"))
+                .andExpect(status().isOk()).andReturn().getResponse().getHeader("ETag");
+        mvc.perform(en(get("/api/interface/libelles"), ici, "ROLE_TS_INTERVENANT").header("If-None-Match", avant))
+                .andExpect(status().isNotModified());
+
+        mvc.perform(admin(put("/api/administration/libelles/{cle}/fr", MENU), ici)
+                        .content("{\"valeur\":\"%s\"}".formatted("x".repeat(1000))))
+                .andExpect(status().isOk());
+
+        mvc.perform(en(get("/api/interface/libelles"), ici, "ROLE_TS_INTERVENANT").header("If-None-Match", avant))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$['%s']".formatted(MENU)).value("x".repeat(1000)));
     }
 
     @Test
@@ -100,7 +117,7 @@ class LibellesSurPostgresTest extends SurPostgresReel {
         mvc.perform(admin(put("/api/administration/libelles/navigation.inconnue/fr"), ici).content("{\"valeur\":\"X\"}"))
                 .andExpect(status().isUnprocessableEntity());
         mvc.perform(admin(put("/api/administration/libelles/{cle}/fr", MENU), ici)
-                        .content("{\"valeur\":\"%s\"}".formatted("x".repeat(201))))
+                        .content("{\"valeur\":\"%s\"}".formatted("x".repeat(1001))))
                 .andExpect(status().isUnprocessableEntity());
         mvc.perform(admin(delete("/api/administration/libelles/{cle}/en", MENU), ici))
                 .andExpect(status().isUnprocessableEntity());

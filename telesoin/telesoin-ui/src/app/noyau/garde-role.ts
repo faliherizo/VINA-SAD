@@ -2,7 +2,7 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router, UrlTree } from '@angular/router';
 
 import { ContexteUtilisateur, Role } from './contexte-utilisateur';
-import { libellesDeLEcran } from './libelles';
+import { LibellesDeLInterface, libellesDeLEcran } from './libelles';
 import { LIBELLES_DES_REFUS } from './libelles-des-refus';
 import { Notifications } from './notifications';
 
@@ -42,9 +42,12 @@ export function gardePermission(permission: string, ...rolesDeDepart: readonly R
 /** Renvoie à l'accueil en disant pourquoi, plutôt que d'ouvrir un écran dont tout serait refusé. */
 function refuser(): UrlTree {
   const t = libellesDeLEcran(LIBELLES_DES_REFUS, { annonce: false });
+  // La langue du message est celle des libellés qui l'ont composé : ils peuvent changer une fois chargés.
+  const langue = inject(LibellesDeLInterface).langueServie();
   inject(Notifications).erreur(
     t('garde.non-accessible'),
     t('garde.non-accessible.precision'),
+      langue,
   );
   return inject(Router).createUrlTree(['/accueil']);
 }

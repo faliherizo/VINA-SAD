@@ -133,6 +133,7 @@ describe('Écrans ouverts par le serveur', () => {
       expect(erreur).toHaveBeenCalledWith(
         'Fonction non offerte à votre établissement',
         jasmine.stringContaining("n'est pas activé pour votre établissement"),
+        'fr',
       );
     });
 
@@ -151,7 +152,7 @@ describe('Écrans ouverts par le serveur', () => {
       const decision = await resultat;
 
       expect(routeur.serializeUrl(decision as UrlTree)).toBe('/accueil');
-      expect(erreur).toHaveBeenCalledWith('Écran non accessible', jasmine.stringContaining('habilitation'));
+      expect(erreur).toHaveBeenCalledWith('Écran non accessible', jasmine.stringContaining('habilitation'), 'fr');
     });
 
     it('sans réponse du serveur, les rôles du plan décident', async () => {
