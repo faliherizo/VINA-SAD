@@ -401,7 +401,7 @@ public class ConfigurationModules {
     @Bean
     public DescripteurDeModule moduleFacturation() {
         return DescripteurDeModule.declarer("facturation", VERSION, Set.of("services-rendus", "partenaires"),
-                Set.of("facturation"), false).avecPermissions("factures.rapprocher");
+                Set.of("facturation"), false).avecPermissions("factures.rapprocher", "formats.administrer");
     }
 
     /**

@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.infrastructure.persistance;
 
 import ca.vinaitsolution.telesoin.domain.facturation.DepotTarifs;
+import ca.vinaitsolution.telesoin.domain.facturation.ServicesConnus;
 import ca.vinaitsolution.telesoin.domain.facturation.FaitsDeFacturation;
 import ca.vinaitsolution.telesoin.domain.facturation.FaitsDuPrestataire;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
@@ -29,7 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
  * les lignes déjà facturées par ce prestataire.
  */
 @Repository
-public class FaitsDeFacturationJdbc implements FaitsDeFacturation {
+public class FaitsDeFacturationJdbc implements FaitsDeFacturation, ServicesConnus {
 
     private static final String REALISES = """
             select distinct on (v.service_rendu_id) v.usager_id, v.service_valeur_id, v.nature, v.debut,
@@ -59,6 +60,12 @@ public class FaitsDeFacturationJdbc implements FaitsDeFacturation {
         return new FaitsDuPrestataire(usagers, services(parametres), couvertures(parametres),
                 tarifs.duPartenaire(contexte, partenaire), autorisations(parametres),
                 realises(parametres, usagers.values(), du, au), dejaFactures(parametres));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Set<String> codes(ContexteAutorisation contexte) {
+        return Set.copyOf(services(new MapSqlParameterSource("etablissement", contexte.etablissement().code())).keySet());
     }
 
     private Map<String, IdentifiantUsager> usagers(MapSqlParameterSource parametres, Set<String> nams) {

@@ -283,4 +283,6 @@ databaseChangeLog:
   - include:
       file: db/changelog/145-billetterie-du-soutien.sql
   - include:
+      file: db/changelog/146-formats-des-factures.sql
+  - include:
       file: db/changelog/148-recus-de-livraison.sql

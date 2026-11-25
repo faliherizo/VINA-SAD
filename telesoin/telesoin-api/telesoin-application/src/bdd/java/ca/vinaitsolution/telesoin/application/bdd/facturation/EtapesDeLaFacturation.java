@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.application.bdd.facturation;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ca.vinaitsolution.telesoin.application.doubles.FormatsEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.PartenairesEnMemoire;
 import ca.vinaitsolution.telesoin.application.facturation.RapprocherLesFactures;
 import ca.vinaitsolution.telesoin.domain.facturation.DepotFactures;
@@ -25,6 +26,7 @@ import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import io.cucumber.java.fr.Alors;
 import io.cucumber.java.fr.Etantdonné;
 import io.cucumber.java.fr.Quand;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -93,7 +95,7 @@ public class EtapesDeLaFacturation {
             }, (contexte, partenaire, du, au, nams) -> new FaitsDuPrestataire(Map.of("TREL48531216", LOUISE),
             Map.of("AIDE", AIDE), List.of(new FaitsDuPrestataire.Couverture(AIDE, LocalDate.of(2027, 1, 1),
             Optional.empty())), List.copyOf(tarifs), List.copyOf(mandats), List.copyOf(realises), Set.of()),
-            partenaires), etablissement -> TORONTO, Clock.fixed(MAINTENANT, ZoneOffset.UTC), UUID::randomUUID);
+            partenaires, new FormatsEnMemoire()), etablissement -> TORONTO, Clock.fixed(MAINTENANT, ZoneOffset.UTC), UUID::randomUUID);
 
     @Etantdonné("l'EÉSAD avec un tarif de {int} dollars l'heure pour l'aide à domicile")
     public void eesad(int dollars) {
@@ -120,8 +122,8 @@ public class EtapesDeLaFacturation {
     @Quand("le pilote importe la ligne {string}, {double} h pour {string} dollars")
     public void importer(String jour, double heures, String montant) {
         facture = rapprocher.importer(PILOTE, new RapprocherLesFactures.Reception(eesad, "F-1",
-                LocalDate.of(2027, 3, 1), LocalDate.of(2027, 3, 31), "nam;date;service;quantite;montant\n"
-                + "TREL48531216;" + jour + ";AIDE;" + heures + ";" + montant + "\n"));
+                LocalDate.of(2027, 3, 1), LocalDate.of(2027, 3, 31), ("nam;date;service;quantite;montant\n"
+                + "TREL48531216;" + jour + ";AIDE;" + heures + ";" + montant + "\n").getBytes(StandardCharsets.UTF_8)));
     }
 
     @Quand("le pilote approuve la facture sans motif")

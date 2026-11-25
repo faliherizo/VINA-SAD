@@ -451,8 +451,16 @@ Non. L'application du domicile la garde sur l'appareil et la transmet au retour 
 - **Ouvert à** : Pilotage clinique
 - **À quoi sert l'écran** — Rapprocher les factures des prestataires (EÉSAD, résidences, fournisseurs) avec ce qui était autorisé et ce qui a été réalisé : chaque ligne facturée est confrontée à l'entente et à son tarif, au mandat confié au prestataire pour l'usager, et au service réalisé ce jour-là.
 - **Tarifs** — Choisissez le prestataire, puis, pour une de ses ententes, le service, l'unité (heure ou visite), le prix unitaire et la date de début. Un tarif ne se modifie pas : un nouveau tarif prend le relais.
-- **Importer une facture** — Indiquez le numéro et la période facturée, puis le fichier : une ligne d'en-tête « nam;date;service;quantite;montant », puis une ligne par service (date AAAA-MM-JJ, montant en dollars). Une ligne illisible ou hors période fait refuser l'import, en disant laquelle.
-- **Lire les écarts et décider** — « Détail » montre chaque ligne, le montant facturé et le montant au tarif, et ses écarts en clair : usager ou service inconnu, hors entente, non autorisé, non réalisé, quantité excédentaire, sans tarif, montant hors tarif, déjà facturé. Approuvez — un motif est exigé si des écarts demeurent — ou contestez avec un motif. La décision est définitive et journalisée.
+- **Importer une facture** — Indiquez le numéro et la période facturée, puis le fichier (2 Mio au plus). L'écran dit le format en vigueur pour ce prestataire : sans autre réglage, c'est le format livré TFP1 — une ligne d'en-tête « nam;date;service;quantite;montant », puis une ligne par service (date AAAA-MM-JJ, montant en dollars). Une ligne illisible ou hors période fait refuser l'import, en disant laquelle.
+- **Lire les écarts et décider** — « Détail » montre chaque ligne, le montant facturé et le montant au tarif, et ses écarts en clair : usager ou service inconnu, hors entente, non autorisé, non réalisé, quantité excédentaire, sans tarif, montant hors tarif, unité différente de celle du tarif, déjà facturé. Approuvez — un motif est exigé si des écarts demeurent — ou contestez avec un motif. La décision est définitive et journalisée.
+
+### Écran « Formats des factures » — web, `/formats-de-factures`
+
+- **Ouvert à** : Pilotage clinique
+- **À quoi sert l'écran** — Dire comment se lit le fichier de factures d'un prestataire, sans développement. Le format livré, TFP1, s'applique tant qu'aucun autre n'est en vigueur; le format d'un prestataire l'emporte sur celui de tous les prestataires.
+- **Décrire une version** — Sous « Décrire une nouvelle version », nommez le format et choisissez le prestataire visé. Indiquez l'encodage, le séparateur et les lignes à ignorer, puis la colonne de chaque champ : son nom dans l'en-tête, ou sa position à partir de 1. Précisez le format de date (AAAA, MM, JJ), l'écriture des nombres et les unités. Les correspondances se saisissent une par ligne, « code du fichier = valeur ». Une version ne se modifie pas : « Reprendre dans une nouvelle version » part d'une version existante.
+- **Essayer à blanc** — « Essayer à blanc » lit un fichier sans rien importer : le bilan dit les lignes lues, le montant, les codes de service inconnus et chaque ligne fautive. Seuls l'empreinte du fichier et le résultat sont enregistrés.
+- **Mettre en vigueur, revenir en arrière** — Après un essai réussi, « Mettre en vigueur » demande un motif; les factures suivantes du prestataire se lisent ainsi. « Revenir au format hérité » rend le format de l'établissement, ou TFP1. L'historique garde chaque changement, son auteur et son motif.
 
 ## Interfaces HL7 v2 avec les systèmes du réseau et changements de situation (module `interfaces`)
 

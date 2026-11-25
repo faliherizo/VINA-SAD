@@ -300,6 +300,14 @@ class ListesMetierArchitectureTest {
             Map.entry("facturation/UniteDeTarif", "unités qu'un tarif d'entente connaît et que le rapprochement calcule "
                     + "(ADR-0067)"),
             Map.entry("facturation/EcartDeFacture", "écarts que le rapprochement d'une facture détecte, au code (ADR-0067)"),
+            Map.entry("facturation/ChampDeFacture", "champs que la lecture d'une facture connaît, au code (ADR-0110)"),
+            Map.entry("facturation/EncodageDeFacture", "encodages que la lecture décode (ADR-0110)"),
+            Map.entry("facturation/SeparateurDeChamps", "séparateurs que la lecture découpe (ADR-0110)"),
+            Map.entry("facturation/SeparateurDecimal", "écritures de nombre que la lecture connaît (ADR-0110)"),
+            Map.entry("facturation/SeparateurDeMilliers", "écritures de nombre que la lecture connaît (ADR-0110)"),
+            Map.entry("facturation/UniteDeMontant", "unités de montant que la lecture convertit (ADR-0110)"),
+            Map.entry("facturation/UniteFacturee", "unités de quantité que la lecture convertit; les codes du "
+                    + "prestataire qui les disent sont configurés par l'établissement (ADR-0110)"),
             Map.entry("facturation/FactureDePrestataire.Issue", "issues d'une décision sur une facture (ADR-0067)"),
             Map.entry("route/ApplicationDuPlan.RaisonDeMaintien", "raisons, au code, de ne pas réaffecter une "
                     + "intervention du plan (ADR-0069)"),

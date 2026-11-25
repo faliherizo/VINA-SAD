@@ -10,6 +10,7 @@ describe('Factures des prestataires', () => {
   let fixture: ComponentFixture<FacturesDesPrestataires>;
   let http: HttpTestingController;
   const factures = urlApi('/api/facturation/factures');
+  const formatEnVigueur = urlApi('/api/facturation/partenaires/p-1/format');
   const choix = (identifiant: string, libelle: string) => ({ identifiant, libelle });
   const partenaire = { identifiant: 'p-1', fiche: { nom: 'EÉSAD de la Côte' } };
   const detail = { partenaire, versions: [], comptes: [], ententes: [{ identifiant: 'e-1', reference: 'E-2027',
@@ -51,6 +52,8 @@ describe('Factures des prestataires', () => {
     await stabiliser();
     http.expectOne((r) => r.url === factures && r.params.get('partenaire') === 'p-1').flush([facture]);
     await stabiliser();
+    http.expectOne(formatEnVigueur).flush({ nom: 'TFP1' });
+    await stabiliser();
   }
 
   beforeEach(async () => {
@@ -84,7 +87,7 @@ describe('Factures des prestataires', () => {
     await stabiliser();
   });
 
-  it('importe un fichier TFP1, montre le rapprochement, puis conteste avec un motif', async () => {
+  it('importe un fichier, octets tels quels, montre le rapprochement, puis conteste avec un motif', async () => {
     await choisirLePartenaire();
     saisir('#facture-numero', ' F-1 ');
     saisir('#facture-du', '2027-03-01');
@@ -100,7 +103,7 @@ describe('Factures des prestataires', () => {
     bouton('Importer et rapprocher').click();
     const importation = http.expectOne((r) => r.url === factures && r.method === 'POST');
     expect(importation.request.body).toEqual({ partenaire: 'p-1', numero: 'F-1', du: '2027-03-01', au: '2027-03-31',
-      contenu: 'nam;date;service;quantite;montant\n' });
+      fichier: btoa('nam;date;service;quantite;montant\n') });
     importation.flush(facture);
     await stabiliser();
     http.expectOne((r) => r.url === factures && r.method === 'GET').flush([facture]);
@@ -156,7 +159,7 @@ describe('Factures des prestataires', () => {
     racine().querySelector<HTMLInputElement>('#facture-fichier')!.dispatchEvent(new Event('change'));
     await stabiliser();
     expect(bouton('Importer et rapprocher').disabled).toBeTrue();
-    (fixture.componentInstance as unknown as { contenu: { set(v: string): void } }).contenu.set('x');
+    (fixture.componentInstance as unknown as { fichier: { set(v: string): void } }).fichier.set('eA==');
     saisir('#facture-numero', 'F-9');
     saisir('#facture-du', '2027-03-01');
     saisir('#facture-au', '2027-03-31');
@@ -178,12 +181,31 @@ describe('Factures des prestataires', () => {
     await stabiliser();
     http.expectOne((r) => r.url === factures).flush({}, { status: 500, statusText: 'Erreur' });
     await stabiliser();
+    http.expectOne(formatEnVigueur).flush({}, { status: 500, statusText: 'Erreur' });
+    await stabiliser();
     expect(racine().textContent).toContain('Aucun tarif');
     expect(racine().textContent).toContain('Aucune facture reçue');
+  });
+
+  it('dit le format en vigueur chez le prestataire, et refuse un fichier de plus de 2 Mio sans le lire', async () => {
+    await choisirLePartenaire();
+    expect(racine().querySelector('#facture-fichier-aide')!.textContent).toContain('TFP1 (livré)');
+    (fixture.componentInstance as unknown as { format: { set(v: unknown): void } }).format.set({ nom: 'Minutes', version: 2 });
+    fixture.detectChanges();
+    expect(racine().querySelector('#facture-fichier-aide')!.textContent).toContain('Minutes, version 2');
+    const transfert = new DataTransfer();
+    transfert.items.add(new File([new Uint8Array(2 * 1024 * 1024 + 1)], 'gros.csv'));
+    const champ = racine().querySelector<HTMLInputElement>('#facture-fichier')!;
+    champ.files = transfert.files;
+    champ.dispatchEvent(new Event('change'));
+    await stabiliser();
+    expect(racine().querySelector('[role="alert"]')!.textContent).toContain('2 Mio');
+    expect(bouton('Importer et rapprocher').disabled).toBeTrue();
   });
 
   it('dit un montant en dollars canadiens', () => {
     expect(enDollars(5250)).toContain('52,50');
     expect(enDollars(null)).toBe('—');
+    expect(enDollars(undefined)).toBe('—');
   });
 });

@@ -1,5 +1,5 @@
 {
-  "total": 3651,
+  "total": 3649,
   "plafonds": {
     "fonctionnalites/administration/administration.ts": 32,
     "fonctionnalites/aide/aide.ts": 17,
@@ -47,7 +47,7 @@
     "fonctionnalites/exploitation/notes-de-version.ts": 18,
     "fonctionnalites/exploitation/reglages-module.ts": 7,
     "fonctionnalites/extraction/extraction.ts": 16,
-    "fonctionnalites/facturation/factures-des-prestataires.ts": 45,
+    "fonctionnalites/facturation/factures-des-prestataires.ts": 43,
     "fonctionnalites/fiche-usager/dossier-chronologique.ts": 39,
     "fonctionnalites/fiche-usager/export-du-dossier.ts": 2,
     "fonctionnalites/fiche-usager/fiche-usager.ts": 94,

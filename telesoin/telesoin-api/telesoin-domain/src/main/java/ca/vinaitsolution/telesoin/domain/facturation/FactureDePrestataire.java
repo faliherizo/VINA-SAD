@@ -10,11 +10,12 @@ import java.util.UUID;
 
 /**
  * Une facture de prestataire reçue et rapprochée (critère 9.1, ADR-0067) : son numéro, sa période, ses lignes et leurs
- * écarts. Elle se décide une fois : approuvée — motivée si des écarts demeurent — ou contestée, avec un motif.
+ * écarts. Elle dit la version du format qui l'a lue — aucune, pour le format livré TFP1 (ADR-0110). Elle se décide une fois : approuvée — motivée si des écarts demeurent — ou contestée, avec un motif.
  */
 public record FactureDePrestataire(UUID identifiant, IdentifiantEtablissement etablissement, UUID partenaire,
                                    String numero, LocalDate du, LocalDate au, String recuePar, Instant recueLe,
-                                   List<RapprochementDeFacture.LigneRapprochee> lignes, Optional<Decision> decision) {
+                                   List<RapprochementDeFacture.LigneRapprochee> lignes, Optional<Decision> decision,
+                                   Optional<UUID> format) {
 
     public static final int MOTIF_MAXIMUM = 500;
 
@@ -36,6 +37,14 @@ public record FactureDePrestataire(UUID identifiant, IdentifiantEtablissement et
                 throw new RegleMetierViolee("Le motif tient en 500 caractères.");
             }
         }
+    }
+
+    /** Une facture lue au format livré (TFP1). */
+    public FactureDePrestataire(UUID identifiant, IdentifiantEtablissement etablissement, UUID partenaire,
+                                String numero, LocalDate du, LocalDate au, String recuePar, Instant recueLe,
+                                List<RapprochementDeFacture.LigneRapprochee> lignes, Optional<Decision> decision) {
+        this(identifiant, etablissement, partenaire, numero, du, au, recuePar, recueLe, lignes, decision,
+                Optional.empty());
     }
 
     public FactureDePrestataire {
@@ -79,6 +88,6 @@ public record FactureDePrestataire(UUID identifiant, IdentifiantEtablissement et
             throw new RegleMetierViolee("Contester une facture, ou l'approuver malgré ses écarts, exige un motif.");
         }
         return new FactureDePrestataire(identifiant, etablissement, partenaire, numero, du, au, recuePar, recueLe,
-                lignes, Optional.of(retenue));
+                lignes, Optional.of(retenue), format);
     }
 }

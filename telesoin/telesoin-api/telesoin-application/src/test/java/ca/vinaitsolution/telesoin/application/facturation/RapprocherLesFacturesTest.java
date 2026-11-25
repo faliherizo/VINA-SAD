@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.application.facturation;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import ca.vinaitsolution.telesoin.application.doubles.FormatsEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.PartenairesEnMemoire;
 import ca.vinaitsolution.telesoin.domain.facturation.DepotFactures;
 import ca.vinaitsolution.telesoin.domain.facturation.DepotTarifs;
@@ -24,6 +25,7 @@ import ca.vinaitsolution.telesoin.domain.partenaire.Partenaire;
 import ca.vinaitsolution.telesoin.domain.partenaire.Responsable;
 import ca.vinaitsolution.telesoin.domain.partenaire.StatutDuPartenaire;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -55,6 +57,9 @@ class RapprocherLesFacturesTest {
     private static final IdentifiantUsager LOUISE = new IdentifiantUsager(UUID.randomUUID());
     private static final ContexteAutorisation PILOTE = new ContexteAutorisation("pil.roy", ICI, Set.of(),
             EnumSet.of(Role.ROLE_TS_PILOTAGE));
+
+    private static final ContexteAutorisation INTERVENANTE = new ContexteAutorisation("inf", ICI, Set.of(),
+            EnumSet.of(Role.ROLE_TS_INTERVENANT));
 
     private final Map<UUID, FactureDePrestataire> factures = new LinkedHashMap<>();
     private final List<Tarif> tarifs = new ArrayList<>();
@@ -114,12 +119,12 @@ class RapprocherLesFacturesTest {
                         Optional.empty())), List.copyOf(tarifs), List.of(new FaitsDuPrestataire.Autorisation(LOUISE,
                         AIDE, JOUR.minusDays(5).atStartOfDay(TORONTO).toInstant(), Optional.empty())),
                         List.of(new FaitsDuPrestataire.Realise(LOUISE, AIDE, JOUR, Duration.ofMinutes(90))), Set.of()),
-                partenaires), etablissement -> TORONTO, Clock.fixed(MAINTENANT, ZoneOffset.UTC), UUID::randomUUID);
+                partenaires, new FormatsEnMemoire()), etablissement -> TORONTO, Clock.fixed(MAINTENANT, ZoneOffset.UTC), UUID::randomUUID);
     }
 
     private RapprocherLesFactures.Reception reception(String lignes) {
         return new RapprocherLesFactures.Reception(eesad, "F-2027-03", JOUR.withDayOfMonth(1), JOUR.withDayOfMonth(31),
-                "nam;date;service;quantite;montant\n" + lignes);
+                ("nam;date;service;quantite;montant\n" + lignes).getBytes(StandardCharsets.UTF_8));
     }
 
     @Test
@@ -177,14 +182,14 @@ class RapprocherLesFacturesTest {
         assertThatThrownBy(() -> rapprocher.importer(PILOTE, reception("TREL48531216;hier;AIDE;1;35\n")))
                 .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("ne se lit pas").hasMessageContaining("Ligne 2");
         assertThatThrownBy(() -> rapprocher.importer(PILOTE, reception("TREL48531216;2027-04-02;AIDE;1;35\n")))
-                .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("hors de la période");
+                .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("ligne 2 est hors de la période");
         assertThatThrownBy(() -> rapprocher.importer(PILOTE, new RapprocherLesFactures.Reception(eesad, "F", null,
-                JOUR, ""))).isInstanceOf(RegleMetierViolee.class).hasMessageContaining("période");
+                JOUR, new byte[0]))).isInstanceOf(RegleMetierViolee.class).hasMessageContaining("période facturée");
         assertThatThrownBy(() -> rapprocher.importer(PILOTE, new RapprocherLesFactures.Reception(eesad, "F", JOUR,
-                null, ""))).isInstanceOf(RegleMetierViolee.class);
+                null, null))).isInstanceOf(RegleMetierViolee.class);
         assertThatThrownBy(() -> rapprocher.importer(PILOTE, new RapprocherLesFactures.Reception(UUID.randomUUID(),
-                "F", JOUR, JOUR, ""))).isInstanceOf(RessourceIntrouvable.class);
-        assertThatThrownBy(() -> rapprocher.factures(new ContexteAutorisation("inf", ICI, Set.of(),
-                EnumSet.of(Role.ROLE_TS_INTERVENANT)), null)).isInstanceOf(AccesRefuse.class);
+                "F", JOUR, JOUR, new byte[0]))).isInstanceOf(RessourceIntrouvable.class);
+        assertThatThrownBy(() -> rapprocher.factures(INTERVENANTE, null)).isInstanceOf(AccesRefuse.class);
+        assertThatThrownBy(() -> rapprocher.formatEnVigueur(INTERVENANTE, eesad)).isInstanceOf(AccesRefuse.class);
     }
 }

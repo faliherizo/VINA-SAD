@@ -48,6 +48,12 @@ public class FacturesDesPrestatairesController {
         return rapprocher.ajouterUnTarif(fournisseurContexte.depuis(requete), partenaire, commande);
     }
 
+    /** Le format qui lira les factures de ce prestataire (ADR-0110). */
+    @GetMapping("/partenaires/{partenaire}/format")
+    public RapprocherLesFactures.VueFormatEnVigueur format(HttpServletRequest requete, @PathVariable UUID partenaire) {
+        return rapprocher.formatEnVigueur(fournisseurContexte.depuis(requete), partenaire);
+    }
+
     @GetMapping("/factures")
     public List<RapprocherLesFactures.VueFacture> factures(HttpServletRequest requete,
                                                            @RequestParam(required = false) UUID partenaire) {

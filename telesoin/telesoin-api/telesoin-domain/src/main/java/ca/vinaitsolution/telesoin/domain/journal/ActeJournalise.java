@@ -137,6 +137,10 @@ public enum ActeJournalise {
     IMPORTER_UNE_FACTURE("Import et rapprochement d'une facture de prestataire", true),
     CONSULTER_LES_FACTURES("Consultation des factures de prestataires et de leurs écarts", true),
     DECIDER_UNE_FACTURE("Décision sur une facture de prestataire : approuvée ou contestée", true),
+    // Critère 9.1 (ADR-0110) : formats d'import. Un essai lit un fichier qui nomme des usagers : il est clinique.
+    DECRIRE_UN_FORMAT_DE_FACTURE("Version d'un format d'import des factures décrite", false),
+    ESSAYER_UN_FORMAT_DE_FACTURE("Essai à blanc d'un format d'import sur un fichier de facture", true),
+    CHANGER_LE_FORMAT_DES_FACTURES("Format d'import des factures mis en vigueur ou rendu au format hérité", false),
     DECIDER_UN_DOUBLON_D_USAGERS("Décision sur un doublon d'usagers : fusion, écart ou annulation", true),
 
     /**

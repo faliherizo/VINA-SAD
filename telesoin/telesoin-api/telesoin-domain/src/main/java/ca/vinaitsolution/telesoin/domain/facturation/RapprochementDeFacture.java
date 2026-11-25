@@ -75,6 +75,9 @@ public final class RapprochementDeFacture {
             ecarts.add(EcartDeFacture.TARIF_ABSENT);
             return Optional.empty();
         }
+        if (ligne.unite().filter(unite -> unite != tarif.get().unite()).isPresent()) {
+            ecarts.add(EcartDeFacture.UNITE_DIFFERENTE);
+        }
         long attendu = tarif.get().montant(ligne.quantite());
         if (attendu != ligne.montantEnCents()) {
             ecarts.add(EcartDeFacture.MONTANT_HORS_TARIF);
@@ -100,7 +103,9 @@ public final class RapprochementDeFacture {
         }
         Optional<UniteDeTarif> unite = faits.tarifs().stream().filter(tarif -> tarif.couvre(service, ligne.jour()))
                 .map(Tarif::unite).findFirst();
-        unite.map(laUnite -> quantite(realises, laUnite)).filter(realisee -> ligne.quantite().compareTo(realisee) > 0)
+        // Une quantité convertie (minutes) se compare au centième, comme le réalisé.
+        BigDecimal facturee = ligne.quantite().setScale(2, RoundingMode.HALF_UP);
+        unite.map(laUnite -> quantite(realises, laUnite)).filter(realisee -> facturee.compareTo(realisee) > 0)
                 .ifPresent(excedent -> ecarts.add(EcartDeFacture.QUANTITE_EXCEDENTAIRE));
     }
 

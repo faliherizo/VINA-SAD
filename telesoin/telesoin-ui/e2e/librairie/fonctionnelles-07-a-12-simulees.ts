@@ -155,10 +155,10 @@ async function reglesDeLaFacturation(page: Page): Promise<void> {
       }
       return route.fallback();
     }
-    const entete = String(corps['contenu'] ?? '').split(/\r?\n/)[0].replace(/ /g, '').toLowerCase();
+    const entete = Buffer.from(String(corps['fichier'] ?? ''), 'base64').toString('utf8').split(/\r?\n/)[0].replace(/ /g, '').toLowerCase();
     if (entete !== 'nam;date;service;quantite;montant') {
       return refus(route, 422,
-        'La facture ne se lit pas — La première ligne doit être « nam;date;service;quantite;montant ».');
+        'La facture ne se lit pas — La ligne d\'en-tête doit nommer, une fois chacune, les colonnes « nam ».');
     }
     return route.fallback();
   });

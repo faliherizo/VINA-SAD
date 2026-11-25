@@ -270,6 +270,14 @@ const declarees: Routes = [
       import('./fonctionnalites/facturation/factures-des-prestataires').then((module) => module.FacturesDesPrestataires),
   },
   {
+    // Critère 9.1 (ADR-0110) : formats d'import des factures, décrits, essayés et mis en vigueur.
+    path: 'formats-de-factures',
+    title: 'Formats des factures — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/facturation/formats-de-factures').then((module) => module.FormatsDeFactures),
+  },
+  {
     // Critère 19.12 (ADR-0063) : suivi des interfaces HL7 v2, diagnostic et reprise des messages.
     path: 'interfaces',
     title: 'Suivi des interfaces — VINA TÉLÉSOIN',

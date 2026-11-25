@@ -1,7 +1,7 @@
 # Cas d'essai fonctionnels — sections 7 à 12 du Devis
 
 Source : `docs/XX977349-261102/analyse/01_analyse/10_exigences_du_devis.md`, première occurrence de chaque critère
-numéroté 7.x à 12.x (20 critères, 79 cas dont 7 non applicables). Ces cas **exercent le comportement exigé** : ils ne se contentent pas d'ouvrir
+numéroté 7.x à 12.x (20 critères, 82 cas dont 7 non applicables). Ces cas **exercent le comportement exigé** : ils ne se contentent pas d'ouvrir
 l'écran, comme le fait `../exigences-du-devis.spec.ts`.
 
 - Données : `../donnees/fonctionnelles-sections-07-a-12.json` (une entrée par cas, mêmes identifiants).
@@ -153,15 +153,18 @@ Reste : courriel de la fiche comme destinataire à valider; relais SMTP de l'ét
 ## Section 9 — Facturation
 
 ### 9.1 🟡 Les services facturés concordent avec les services autorisés et réalisés
-Reste : format réel des factures et grilles tarifaires de l'organisme (TFP1 d'hypothèse); réalisé rattaché au prestataire.
+Reste : format réel des factures et grilles tarifaires à recevoir de l'organisme (le format se configure, ADR-0110; TFP1 livré par défaut); réalisé rattaché au prestataire.
 
 | Id | Compte | Préconditions | Actions | Résultat attendu |
 |---|---|---|---|---|
 | EF-9.1-1 | pilote | Tarif 40 $/h de l'EÉSAD | Choisir l'EÉSAD; importer F-2026-11 (TFP1) | Tarif lu; rapprochement : une ligne « Concorde », une « Aucun service réalisé pour cet usager, ce service et ce jour » |
 | EF-9.1-2 | pilote | Facture importée, une ligne en écart | Approuver sans motif; puis contester avec motif | **Refus** « Contester une facture, ou l'approuver malgré ses écarts, exige un motif. »; puis « Contestée par pilote.clinique — <motif> » |
-| EF-9.1-3 | pilote | — | Importer un fichier sans l'en-tête TFP1 | **Refus** « La facture ne se lit pas — La première ligne doit être « nam;date;service;quantite;montant ». » |
+| EF-9.1-3 | pilote | — | Importer un fichier sans l'en-tête TFP1 | **Refus** « La facture ne se lit pas — La ligne d'en-tête doit nommer, une fois chacune, les colonnes « nam » … » |
 | EF-9.1-4 | intervenant | — | Ouvrir `/factures-des-prestataires` | **Refus** : « Écran non accessible » |
 | EF-9.1-5 | — | — | — | **NA** : format réel des factures et grilles tarifaires de l'organisme, non fournis |
+| EF-9.1-6 | pilote | Aucun format configuré | `/formats-de-factures` : décrire un format pour l'EÉSAD (séparateur « \| », sans en-tête, positions, JJ/MM/AAAA, cents, minutes, codes de service); l'essayer sur un fichier; le mettre en vigueur avec un motif | Version 1 inscrite; essai réussi avec l'aperçu des lignes; version « En vigueur »; l'historique en garde le motif |
+| EF-9.1-7 | pilote | Version jamais essayée | Essayer un fichier dont une ligne est fautive | Essai en échec nommant la ligne; « Mettre en vigueur » reste désactivé |
+| EF-9.1-8 | intervenant | — | Ouvrir `/formats-de-factures` | **Refus** : « Écran non accessible » |
 
 ## Section 10 — Communications
 
@@ -272,7 +275,7 @@ Défauts de l'application révélés et corrigés en chemin :
 | 8.4 | 🟡 | EF-8.4-1 à 4, EF-8.4-5 (NA) | ✅ réussi + NA vérifié à la matrice |
 | 8.5 | 🟡 | EF-8.5-1 à 3, EF-8.5-4 (NA) | ✅ réussi + NA vérifié à la matrice |
 | 8.6 | ✅ | EF-8.6-1 à 3, EF-8.6-4 (NA) | ✅ réussi + NA vérifié à la matrice |
-| 9.1 | 🟡 | EF-9.1-1 à 4, EF-9.1-5 (NA) | ✅ réussi + NA vérifié à la matrice |
+| 9.1 | 🟡 | EF-9.1-1 à 4, EF-9.1-6 à 8, EF-9.1-5 (NA) | ✅ réussi + NA vérifié à la matrice |
 | 10.1 | ✅ | EF-10.1-1 à 3, EF-10.1-4 (NA) | ✅ réussi + NA vérifié à la matrice |
 | 11.1 | ✅ | EF-11.1-1 à 4 | ✅ réussi |
 | 11.2 | ✅ | EF-11.2-1 à 4 | ✅ réussi |

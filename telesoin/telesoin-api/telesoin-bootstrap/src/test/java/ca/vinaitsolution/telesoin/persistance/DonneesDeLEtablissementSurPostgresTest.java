@@ -124,6 +124,7 @@ class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
         ChargesDeCasDEssai.peupler(jdbc, etablissement, usager, marque);
         PartenairesDEssai.peupler(jdbc, etablissement, usager, marque);
         OperationsDeTerrainDEssai.peupler(jdbc, etablissement, usager, marque);
+        FormatsDeFactureDEssai.peupler(jdbc, etablissement, marque);
     }
 
     private static Map<String, byte[]> decompresser(byte[] archive) throws IOException {
@@ -324,6 +325,11 @@ class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
         assertThat(texte(paquet, "donnees/note_intervention_addenda.csv")).contains("addenda-" + marqueIci)
                 .doesNotContain(marqueVoisin);
         assertThat(texte(paquet, "donnees/fiche_correction.csv")).contains("correction-" + marqueIci);
+        // Critère 9.1 (146, ADR-0110) : les formats d'import des factures, leurs essais et mises en vigueur aussi.
+        assertThat(texte(paquet, "donnees/format_de_facture.csv")).contains("format-" + marqueIci)
+                .doesNotContain(marqueVoisin);
+        assertThat(texte(paquet, "donnees/essai_de_format_de_facture.csv")).contains("essayeur-" + marqueIci);
+        assertThat(texte(paquet, "donnees/mise_en_vigueur_de_format.csv")).contains("vigueur-" + marqueIci);
         // Lot D3 (099) : les ciblages des types de plan partent avec l'établissement.
         assertThat(texte(paquet, "donnees/type_de_plan_ciblage.csv")).contains("pilote-" + marqueIci)
                 .doesNotContain(marqueVoisin);

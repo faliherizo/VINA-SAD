@@ -1,79 +1,111 @@
 package ca.vinaitsolution.telesoin.domain.facturation;
 
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
-import java.math.BigDecimal;
-import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /**
- * La lecture d'une facture de prestataire au format d'échange TFP1 (critère 9.1, ADR-0067) — format d'hypothèse, en
- * attendant celui des prestataires de l'organisme : un fichier texte, séparateur « ; », une première ligne
- * {@code nam;date;service;quantite;montant}, puis une ligne par service (date AAAA-MM-JJ, quantité et montant en
- * dollars, virgule ou point décimal). Chaque ligne fautive est dite, avec son numéro; aucune n'est devinée.
+ * La lecture d'une facture de prestataire selon une description de format (critère 9.1, ADR-0067 et ADR-0110). Chaque
+ * ligne fautive est dite, avec son numéro dans le fichier et sans recopier ce qu'elle porte; aucune n'est devinée.
  */
 public final class LectureDeFacture {
 
-    public static final String ENTETE = "nam;date;service;quantite;montant";
     public static final int LIGNES_MAXIMUM = 10_000;
+    /** Au-delà, la lecture s'arrête : le format ne convient manifestement pas au fichier. */
+    public static final int ERREURS_MAXIMUM = 100;
 
     private LectureDeFacture() {
     }
 
+    /** Une ligne lue, et son numéro dans le fichier. */
+    public record LigneLue(int numero, LigneDeFacture ligne) {
+    }
+
     /** Les lignes lues, et les erreurs de celles qui ne se lisent pas. */
-    public record Lecture(List<LigneDeFacture> lignes, List<String> erreurs) {
+    public record Lecture(List<LigneLue> lues, List<String> erreurs) {
 
         public Lecture {
-            lignes = List.copyOf(lignes);
+            lues = List.copyOf(lues);
             erreurs = List.copyOf(erreurs);
         }
+
+        public List<LigneDeFacture> lignes() {
+            return lues.stream().map(LigneLue::ligne).toList();
+        }
+
+        private static Lecture refusee(String erreur) {
+            return new Lecture(List.of(), List.of(erreur));
+        }
     }
 
-    public static Lecture lire(String contenu) {
-        List<String> brutes = contenu == null ? List.of()
-                : contenu.lines().map(String::strip).filter(ligne -> !ligne.isEmpty()).toList();
-        if (brutes.isEmpty() || !ENTETE.equalsIgnoreCase(brutes.getFirst().replace(" ", ""))) {
-            return new Lecture(List.of(), List.of("La première ligne doit être « " + ENTETE + " »."));
+    /** Une ligne du fichier, numérotée à partir de 1. */
+    private record LigneBrute(int numero, String texte) {
+    }
+
+    public static Lecture lire(DescriptionDeFormat format, FichierDeFacture fichier) {
+        if (fichier.estTropGros()) {
+            return Lecture.refusee("Le fichier dépasse 2 Mio.");
         }
-        if (brutes.size() - 1 > LIGNES_MAXIMUM) {
-            return new Lecture(List.of(), List.of("Une facture tient au plus 10 000 lignes."));
+        EncodageDeFacture encodage = format.structure().encodage();
+        Optional<String> texte = encodage.decoder(fichier.octets());
+        if (texte.isEmpty()) {
+            return Lecture.refusee("Le fichier n'est pas encodé en " + encodage.nom() + ".");
         }
-        List<LigneDeFacture> lignes = new ArrayList<>();
-        List<String> erreurs = new ArrayList<>();
-        for (int numero = 1; numero < brutes.size(); numero++) {
-            try {
-                lignes.add(ligne(numero, brutes.get(numero)));
-            } catch (RegleMetierViolee | DateTimeParseException | NumberFormatException | ArithmeticException fautive) {
-                erreurs.add("Ligne " + (numero + 1) + " : " + raison(fautive));
+        List<LigneBrute> utiles = utiles(texte.get(), format.structure().ignorees());
+        if (utiles.size() > LIGNES_MAXIMUM + 1) {
+            return Lecture.refusee("Une facture tient au plus 10 000 lignes.");
+        }
+        return lire(format, fichier, utiles);
+    }
+
+    private static Lecture lire(DescriptionDeFormat format, FichierDeFacture fichier, List<LigneBrute> utiles) {
+        boolean entete = format.structure().entete();
+        if (!entete) {
+            return lireLesLignes(LectureDeLigne.sansEntete(format, fichier.prestataire()), utiles);
+        }
+        if (utiles.isEmpty()) {
+            return Lecture.refusee("La ligne d'en-tête manque.");
+        }
+        try {
+            return lireLesLignes(LectureDeLigne.avecEntete(format, fichier.prestataire(),
+                    utiles.getFirst().texte()), utiles.subList(1, utiles.size()));
+        } catch (RegleMetierViolee enteteIllisible) {
+            return Lecture.refusee(enteteIllisible.getMessage());
+        }
+    }
+
+    private static List<LigneBrute> utiles(String texte, StructureDuFichier.LignesIgnorees ignorees) {
+        List<String> toutes = texte.lines().toList();
+        List<LigneBrute> utiles = new ArrayList<>();
+        for (int rang = ignorees.debut(); rang < toutes.size(); rang++) {
+            if (!ignorees.ignore(toutes.get(rang))) {
+                utiles.add(new LigneBrute(rang + 1, toutes.get(rang)));
             }
         }
-        if (lignes.isEmpty() && erreurs.isEmpty()) {
+        return utiles.subList(0, Math.max(0, utiles.size() - ignorees.fin()));
+    }
+
+    private static Lecture lireLesLignes(LectureDeLigne lecteur, List<LigneBrute> brutes) {
+        if (brutes.size() > LIGNES_MAXIMUM) {
+            return Lecture.refusee("Une facture tient au plus 10 000 lignes.");
+        }
+        List<LigneLue> lues = new ArrayList<>();
+        List<String> erreurs = new ArrayList<>();
+        for (LigneBrute brute : brutes) {
+            try {
+                lues.add(new LigneLue(brute.numero(), lecteur.lire(lues.size() + erreurs.size() + 1, brute.texte())));
+            } catch (RegleMetierViolee fautive) {
+                erreurs.add("Ligne " + brute.numero() + " : " + fautive.getMessage());
+            }
+            if (erreurs.size() == ERREURS_MAXIMUM) {
+                erreurs.add("La lecture s'arrête après " + ERREURS_MAXIMUM + " lignes fautives.");
+                break;
+            }
+        }
+        if (brutes.isEmpty()) {
             erreurs.add("La facture ne porte aucune ligne.");
         }
-        return new Lecture(lignes, erreurs);
-    }
-
-    private static LigneDeFacture ligne(int rang, String brute) {
-        String[] champs = brute.split(";", -1);
-        if (champs.length != 5) {
-            throw new RegleMetierViolee("cinq champs sont attendus, séparés par « ; ».");
-        }
-        return new LigneDeFacture(rang, champs[0].strip().replace(" ", "").toUpperCase(java.util.Locale.ROOT),
-                LocalDate.parse(champs[1].strip()), champs[2].strip(), decimal(champs[3]),
-                decimal(champs[4]).movePointRight(2).setScale(0, java.math.RoundingMode.UNNECESSARY).longValueExact());
-    }
-
-    private static BigDecimal decimal(String valeur) {
-        return new BigDecimal(valeur.strip().replace(',', '.'));
-    }
-
-    private static String raison(RuntimeException fautive) {
-        return switch (fautive) {
-            case DateTimeParseException date -> "date illisible (AAAA-MM-JJ attendue).";
-            case NumberFormatException nombre -> "quantité ou montant illisible.";
-            case ArithmeticException arrondi -> "montant de plus de deux décimales.";
-            default -> fautive.getMessage();
-        };
+        return new Lecture(lues, erreurs);
     }
 }

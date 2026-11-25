@@ -1,0 +1,122 @@
+package ca.vinaitsolution.telesoin.infrastructure.persistance;
+
+import ca.vinaitsolution.telesoin.domain.facturation.DepotFormatsDeFacture;
+import ca.vinaitsolution.telesoin.domain.facturation.DescriptionDeFormat;
+import ca.vinaitsolution.telesoin.domain.facturation.EssaiDeFormat;
+import ca.vinaitsolution.telesoin.domain.facturation.FormatDeFacture;
+import ca.vinaitsolution.telesoin.domain.facturation.MiseEnVigueurDeFormat;
+import ca.vinaitsolution.telesoin.domain.facturation.RegistreDesFormats;
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import com.fasterxml.jackson.core.type.TypeReference;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Types;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Adaptateur JDBC des formats d'import des factures (critère 9.1, ADR-0110, Liquibase 146) : versions, essais et mises
+ * en vigueur, en ajout seul, que la base garantit. La description est un document JSON, relu par le domaine, qui le
+ * valide à nouveau.
+ */
+@Repository
+public class DepotFormatsDeFactureJdbc implements DepotFormatsDeFacture {
+
+    private static final TypeReference<DescriptionDeFormat> DESCRIPTION = new TypeReference<>() {
+    };
+
+    private final NamedParameterJdbcTemplate jdbc;
+
+    public DepotFormatsDeFactureJdbc(NamedParameterJdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public RegistreDesFormats registre(ContexteAutorisation contexte) {
+        MapSqlParameterSource ici = new MapSqlParameterSource("etablissement", contexte.etablissement().code());
+        return new RegistreDesFormats(
+                jdbc.query("select * from format_de_facture where etablissement = :etablissement "
+                        + "order by cree_le, numero", ici, DepotFormatsDeFactureJdbc::version),
+                jdbc.query("select * from essai_de_format_de_facture where etablissement = :etablissement order by le",
+                        ici, DepotFormatsDeFactureJdbc::essai),
+                jdbc.query("select * from mise_en_vigueur_de_format where etablissement = :etablissement "
+                        + "order by le, rang", ici, DepotFormatsDeFactureJdbc::miseEnVigueur));
+    }
+
+    @Override
+    @Transactional
+    public void enregistrer(FormatDeFacture version) {
+        jdbc.update("insert into format_de_facture (identifiant, etablissement, partenaire_id, numero, nom, description, "
+                        + "cree_par, cree_le) values (:identifiant, :etablissement, :partenaire, :numero, :nom, "
+                        + ":description, :par, :le)",
+                commun(version.identifiant(), version.etablissement(), version.creePar(), version.creeLe())
+                        .addValue("partenaire", version.prestataire().orElse(null), Types.OTHER)
+                        .addValue("numero", version.numero()).addValue("nom", version.nom())
+                        .addValue("description", DocumentsJson.ecrire(version.description())));
+    }
+
+    @Override
+    @Transactional
+    public void consigner(IdentifiantEtablissement etablissement, EssaiDeFormat essai) {
+        jdbc.update("insert into essai_de_format_de_facture (identifiant, etablissement, format_id, empreinte, "
+                        + "lignes_lues, erreurs, par, le) values (:identifiant, :etablissement, :format, :empreinte, "
+                        + ":lues, :erreurs, :par, :le)",
+                commun(essai.identifiant(), etablissement, essai.par(), essai.le()).addValue("format", essai.format())
+                        .addValue("empreinte", essai.empreinte()).addValue("lues", essai.lignesLues())
+                        .addValue("erreurs", essai.erreurs()));
+    }
+
+    @Override
+    @Transactional
+    public void consigner(IdentifiantEtablissement etablissement, MiseEnVigueurDeFormat miseEnVigueur) {
+        jdbc.update("insert into mise_en_vigueur_de_format (identifiant, etablissement, partenaire_id, format_id, motif, "
+                        + "par, le) values (:identifiant, :etablissement, :partenaire, :format, :motif, :par, :le)",
+                commun(miseEnVigueur.identifiant(), etablissement, miseEnVigueur.par(), miseEnVigueur.le())
+                        .addValue("partenaire", miseEnVigueur.prestataire().orElse(null), Types.OTHER)
+                        .addValue("format", miseEnVigueur.format().orElse(null), Types.OTHER)
+                        .addValue("motif", miseEnVigueur.motif()));
+    }
+
+    private static MapSqlParameterSource commun(UUID identifiant, IdentifiantEtablissement etablissement, String par,
+                                                Instant le) {
+        return new MapSqlParameterSource("identifiant", identifiant).addValue("etablissement", etablissement.code())
+                .addValue("par", par).addValue("le", LocalDateTime.ofInstant(le, ZoneOffset.UTC));
+    }
+
+    private static FormatDeFacture version(ResultSet ligne, int rang) throws SQLException {
+        return new FormatDeFacture(ligne.getObject("identifiant", UUID.class),
+                new IdentifiantEtablissement(ligne.getString("etablissement")), facultatif(ligne, "partenaire_id"),
+                ligne.getInt("numero"), ligne.getString("nom"),
+                DocumentsJson.lire(ligne.getString("description"), DESCRIPTION), ligne.getString("cree_par"),
+                instant(ligne, "cree_le"));
+    }
+
+    private static EssaiDeFormat essai(ResultSet ligne, int rang) throws SQLException {
+        return new EssaiDeFormat(ligne.getObject("identifiant", UUID.class), ligne.getObject("format_id", UUID.class),
+                ligne.getString("empreinte"), ligne.getInt("lignes_lues"), ligne.getInt("erreurs"),
+                ligne.getString("par"), instant(ligne, "le"));
+    }
+
+    private static MiseEnVigueurDeFormat miseEnVigueur(ResultSet ligne, int rang) throws SQLException {
+        return new MiseEnVigueurDeFormat(ligne.getObject("identifiant", UUID.class), facultatif(ligne, "partenaire_id"),
+                facultatif(ligne, "format_id"), ligne.getString("motif"), ligne.getString("par"),
+                instant(ligne, "le"));
+    }
+
+    private static Optional<UUID> facultatif(ResultSet ligne, String colonne) throws SQLException {
+        return Optional.ofNullable(ligne.getObject(colonne, UUID.class));
+    }
+
+    private static Instant instant(ResultSet ligne, String colonne) throws SQLException {
+        return ligne.getObject(colonne, LocalDateTime.class).toInstant(ZoneOffset.UTC);
+    }
+}

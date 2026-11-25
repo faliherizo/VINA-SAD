@@ -10,6 +10,7 @@ public enum EcartDeFacture {
     QUANTITE_EXCEDENTAIRE("Quantité facturée au-delà de la quantité réalisée"),
     TARIF_ABSENT("Aucun tarif en vigueur pour ce service"),
     MONTANT_HORS_TARIF("Montant différent de la quantité au tarif de l'entente"),
+    UNITE_DIFFERENTE("Unité facturée différente de celle du tarif"),
     EN_DOUBLE("Service déjà facturé pour cet usager et ce jour");
 
     private final String enClair;

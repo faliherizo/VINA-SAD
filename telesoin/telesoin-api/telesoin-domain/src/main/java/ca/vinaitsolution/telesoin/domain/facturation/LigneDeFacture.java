@@ -3,13 +3,20 @@ package ca.vinaitsolution.telesoin.domain.facturation;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Optional;
 
 /**
  * Une ligne d'une facture de prestataire (critère 9.1, ADR-0067) : l'usager par son NAM, le jour du service, le service
- * par son code, la quantité dans l'unité du tarif, le montant facturé en cents.
+ * par son code, la quantité dans l'unité du tarif, le montant facturé en cents, et l'unité que la facture déclare, si elle en déclare
+ * une (ADR-0110).
  */
 public record LigneDeFacture(int rang, String nam, LocalDate jour, String codeDeService, BigDecimal quantite,
-                             long montantEnCents) {
+                             long montantEnCents, Optional<UniteDeTarif> unite) {
+
+    public LigneDeFacture(int rang, String nam, LocalDate jour, String codeDeService, BigDecimal quantite,
+                          long montantEnCents) {
+        this(rang, nam, jour, codeDeService, quantite, montantEnCents, Optional.empty());
+    }
 
     public LigneDeFacture {
         if (rang < 1 || nam == null || nam.isBlank() || jour == null || codeDeService == null

@@ -6,6 +6,7 @@
   données de réalisation et de facturation sont disponibles), **7.4** (le facturé comparé à l'autorisé et au rendu)
 - **Story** : US-422 (lot G, partie G2)
 - **Migration** : Liquibase 111
+- **Complété par** : ADR-0110 (format d'import configuré par l'établissement; TFP1 reste le format livré)
 - **Questions ouvertes** : QR-24 / question 7.4-9.1 — format des factures des prestataires (EÉSAD, RI-RTF,
   fournisseurs), grilles tarifaires, système financier cible
 

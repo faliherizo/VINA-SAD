@@ -114,6 +114,9 @@ public class ConfigurationNavigation {
                 // Lot G2 (critère 9.1, ADR-0067) : factures des prestataires, rapprochées.
                 web("/factures-des-prestataires", "facturation", ROLE_TS_PILOTAGE)
                         .ouvertPar("facturation.factures.rapprocher"),
+                // Critère 9.1 (ADR-0110) : formats d'import de ces factures.
+                web("/formats-de-factures", "facturation", ROLE_TS_PILOTAGE)
+                        .ouvertPar("facturation.formats.administrer"),
                 // Lot J1 (critères 19.12 et 5.4, ADR-0063) : suivi des interfaces, changements de situation reçus.
                 web("/interfaces", "interfaces", ROLE_TS_PILOTAGE).ouvertPar("interfaces.suivi.consulter"),
                 web("/changements-de-situation", "interfaces", ROLE_TS_PILOTAGE)

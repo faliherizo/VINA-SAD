@@ -13,6 +13,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Types;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -29,12 +30,12 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Tarifs, factures de prestataires, lignes et décisions (critère 9.1, ADR-0067, Liquibase 111), en ajout seul. */
+/** Tarifs, factures de prestataires, lignes et décisions (critère 9.1, ADR-0067, Liquibase 111 et 146), en ajout seul. */
 @Repository
 public class DepotFacturationJdbc implements DepotFactures, DepotTarifs {
 
     private static final String FACTURES = "select f.identifiant, f.etablissement, f.partenaire_id, f.numero, f.du, "
-            + "f.au, f.recue_par, f.recue_le, d.issue, d.motif, d.par, d.le from facture_de_prestataire f "
+            + "f.au, f.recue_par, f.recue_le, f.format_id, d.issue, d.motif, d.par, d.le from facture_de_prestataire f "
             + "left join decision_sur_facture d on d.facture_id = f.identifiant where f.etablissement = :etablissement ";
 
     private final NamedParameterJdbcTemplate jdbc;
@@ -77,15 +78,17 @@ public class DepotFacturationJdbc implements DepotFactures, DepotTarifs {
     @Transactional
     public void enregistrer(FactureDePrestataire facture) {
         jdbc.update("insert into facture_de_prestataire (identifiant, etablissement, partenaire_id, numero, du, au, "
-                        + "recue_par, recue_le) values (:facture, :etablissement, :partenaire, :numero, :du, :au, :par, :le)",
+                        + "recue_par, recue_le, format_id) values (:facture, :etablissement, :partenaire, :numero, :du, :au, "
+                        + ":par, :le, :format)",
                 new MapSqlParameterSource("facture", facture.identifiant())
                         .addValue("etablissement", facture.etablissement().code())
                         .addValue("partenaire", facture.partenaire()).addValue("numero", facture.numero())
                         .addValue("du", facture.du()).addValue("au", facture.au()).addValue("par", facture.recuePar())
-                        .addValue("le", utc(facture.recueLe())));
+                        .addValue("le", utc(facture.recueLe()))
+                        .addValue("format", facture.format().orElse(null), Types.OTHER));
         jdbc.batchUpdate("insert into ligne_de_facture (facture_id, rang, etablissement, nam, jour, service, quantite, "
-                        + "montant_en_cents, montant_attendu, ecarts) values (:facture, :rang, :etablissement, :nam, "
-                        + ":jour, :service, :quantite, :montant, :attendu, :ecarts)",
+                        + "montant_en_cents, montant_attendu, ecarts, unite) values (:facture, :rang, :etablissement, :nam, "
+                        + ":jour, :service, :quantite, :montant, :attendu, :ecarts, :unite)",
                 facture.lignes().stream().map(rapprochee -> {
                     LigneDeFacture ligne = rapprochee.ligne();
                     return new MapSqlParameterSource("facture", facture.identifiant()).addValue("rang", ligne.rang())
@@ -94,7 +97,8 @@ public class DepotFacturationJdbc implements DepotFactures, DepotTarifs {
                             .addValue("quantite", ligne.quantite()).addValue("montant", ligne.montantEnCents())
                             .addValue("attendu", rapprochee.montantAttendu().orElse(null))
                             .addValue("ecarts", rapprochee.ecarts().stream().sorted().map(Enum::name)
-                                    .collect(Collectors.joining(",")));
+                                    .collect(Collectors.joining(",")))
+                            .addValue("unite", ligne.unite().map(Enum::name).orElse(null), Types.VARCHAR);
                 }).toArray(MapSqlParameterSource[]::new));
     }
 
@@ -143,13 +147,13 @@ public class DepotFacturationJdbc implements DepotFactures, DepotTarifs {
                         Collectors.mapping(Map.Entry::getValue, Collectors.toList())));
         return entetes.stream().map(entete -> new FactureDePrestataire(entete.identifiant(), entete.etablissement(),
                 entete.partenaire(), entete.numero(), entete.du(), entete.au(), entete.recuePar(), entete.recueLe(),
-                lignes.get(entete.identifiant()), entete.decision())).toList();
+                lignes.get(entete.identifiant()), entete.decision(), entete.format())).toList();
     }
 
     /** L'en-tête d'une facture, lu avant ses lignes. */
     private record Entete(UUID identifiant, IdentifiantEtablissement etablissement, UUID partenaire, String numero,
                           LocalDate du, LocalDate au, String recuePar, Instant recueLe,
-                          Optional<FactureDePrestataire.Decision> decision) {
+                          Optional<FactureDePrestataire.Decision> decision, Optional<UUID> format) {
     }
 
     private static Entete entete(ResultSet ligne, int rang) throws SQLException {
@@ -161,7 +165,8 @@ public class DepotFacturationJdbc implements DepotFactures, DepotTarifs {
                 new IdentifiantEtablissement(ligne.getString("etablissement")),
                 ligne.getObject("partenaire_id", UUID.class), ligne.getString("numero"),
                 ligne.getObject("du", LocalDate.class), ligne.getObject("au", LocalDate.class),
-                ligne.getString("recue_par"), instant(ligne, "recue_le"), decision);
+                ligne.getString("recue_par"), instant(ligne, "recue_le"), decision,
+                Optional.ofNullable(ligne.getObject("format_id", UUID.class)));
     }
 
     private static RapprochementDeFacture.LigneRapprochee ligne(ResultSet ligne) throws SQLException {
@@ -170,7 +175,8 @@ public class DepotFacturationJdbc implements DepotFactures, DepotTarifs {
         Optional<Long> montantAttendu = ligne.wasNull() ? Optional.empty() : Optional.of(attendu);
         return new RapprochementDeFacture.LigneRapprochee(new LigneDeFacture(ligne.getInt("rang"),
                 ligne.getString("nam"), ligne.getObject("jour", LocalDate.class), ligne.getString("service"),
-                ligne.getBigDecimal("quantite"), ligne.getLong("montant_en_cents")),
+                ligne.getBigDecimal("quantite"), ligne.getLong("montant_en_cents"),
+                Optional.ofNullable(ligne.getString("unite")).map(UniteDeTarif::valueOf)),
                 ecarts.isEmpty() ? Set.of() : Arrays.stream(ecarts.split(",")).map(EcartDeFacture::valueOf)
                         .collect(Collectors.toSet()), montantAttendu);
     }

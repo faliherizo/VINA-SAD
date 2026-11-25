@@ -294,6 +294,8 @@ public class ConfigurationRoles {
                         "interfaces.situations.traiter",
                         // ADR-0067 : tarifs des ententes et factures des prestataires.
                         "facturation.factures.rapprocher",
+                        // ADR-0110 : les formats d'import de ces factures.
+                        "facturation.formats.administrer",
                         // ADR-0065 : la file des doublons d'usagers.
                         "usager.doublons.gerer",
                         // ADR-0084 : la réconciliation des saisies de terrain en conflit de ses équipes.

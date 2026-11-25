@@ -54,38 +54,20 @@ class FacturationTest {
     }
 
     @Test
-    @DisplayName("lecture TFP1 : en-tête, virgule décimale, NAM normalisé; chaque ligne fautive est dite")
-    void lecture() {
-        LectureDeFacture.Lecture lue = LectureDeFacture.lire("nam;date;service;quantite;montant\n"
-                + "trel 4853 1216;2027-03-02;AIDE;1,5;52,50\n\n"
-                + "TREL48531216;2027-02-30;AIDE;1;35\n"
-                + "TREL48531216;2027-03-02;AIDE;x;35\n"
-                + "TREL48531216;2027-03-02;AIDE;1;35.001\n"
-                + "TREL48531216;2027-03-02;AIDE;1\n"
-                + "TREL48531216;2027-03-02;AIDE;0;0\n");
-        assertThat(lue.lignes()).singleElement().satisfies(ligne -> {
-            assertThat(ligne.nam()).isEqualTo("TREL48531216");
-            assertThat(ligne.quantite()).isEqualByComparingTo("1.5");
-            assertThat(ligne.montantEnCents()).isEqualTo(5_250);
-            assertThat(ligne.cle()).isEqualTo("TREL48531216|2027-03-02|AIDE");
-        });
-        assertThat(lue.erreurs()).containsExactly("Ligne 3 : date illisible (AAAA-MM-JJ attendue).",
-                "Ligne 4 : quantité ou montant illisible.", "Ligne 5 : montant de plus de deux décimales.",
-                "Ligne 6 : cinq champs sont attendus, séparés par « ; ».",
-                "Ligne 7 : Une ligne de facture a une quantité positive et un montant non négatif.");
-        assertThat(LectureDeFacture.lire(null).erreurs()).singleElement().asString().contains("première ligne");
-        assertThat(LectureDeFacture.lire("autre;entete").erreurs()).hasSize(1);
-        LectureDeFacture.Lecture fautive = LectureDeFacture.lire(LectureDeFacture.ENTETE + "\nX;hier;S;1;1\n");
-        assertThat(fautive.lignes()).isEmpty();
-        assertThat(fautive.erreurs()).singleElement().asString().startsWith("Ligne 2");
-        assertThat(LectureDeFacture.lire("NAM; date;service;quantite;montant\n").erreurs())
-                .containsExactly("La facture ne porte aucune ligne.");
-        StringBuilder trop = new StringBuilder(LectureDeFacture.ENTETE + "\n");
-        for (int i = 0; i <= LectureDeFacture.LIGNES_MAXIMUM; i++) {
-            trop.append("TREL48531216;2027-03-02;AIDE;1;35\n");
-        }
-        assertThat(LectureDeFacture.lire(trop.toString()).erreurs()).containsExactly(
-                "Une facture tient au plus 10 000 lignes.");
+    @DisplayName("une unité facturée autre que celle du tarif est un écart; une quantité convertie se compare au centième")
+    void unites() {
+        LigneDeFacture visites = new LigneDeFacture(1, "TREL48531216", JOUR, "AIDE", new BigDecimal("1.5"), 5_250,
+                Optional.of(UniteDeTarif.VISITE));
+        LigneDeFacture minutes = new LigneDeFacture(1, "TREL48531216", JOUR, "AIDE", new BigDecimal("1.333333"), 4_667,
+                Optional.of(UniteDeTarif.HEURE));
+        FaitsDuPrestataire base = faits(Set.of());
+        FaitsDuPrestataire quatreVingtsMinutes = new FaitsDuPrestataire(base.usagers(), base.services(),
+                base.couvertures(), base.tarifs(), base.autorisations(), List.of(new FaitsDuPrestataire.Realise(LOUISE,
+                AIDE, JOUR, Duration.ofMinutes(80))), Set.of());
+        assertThat(RapprochementDeFacture.rapprocher(List.of(visites), base, TORONTO).getFirst().ecarts())
+                .containsExactly(EcartDeFacture.UNITE_DIFFERENTE);
+        assertThat(RapprochementDeFacture.rapprocher(List.of(minutes), quatreVingtsMinutes, TORONTO).getFirst()
+                .concorde()).isTrue();
     }
 
     @Test

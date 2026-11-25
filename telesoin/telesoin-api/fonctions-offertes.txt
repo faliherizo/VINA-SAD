@@ -50,6 +50,7 @@ ecran WEB /exploitation/notes-de-version
 ecran WEB /exploitation/soutien
 ecran WEB /extraction
 ecran WEB /factures-des-prestataires
+ecran WEB /formats-de-factures
 ecran WEB /gouvernance-ia
 ecran WEB /horaire-des-rappels
 ecran WEB /horaires
@@ -213,6 +214,8 @@ http GET /api/extraction/{nomDuJeu}.pdf
 http GET /api/extraction/{nomDuJeu}.xlsx
 http GET /api/facturation/factures
 http GET /api/facturation/factures/{facture}
+http GET /api/facturation/formats
+http GET /api/facturation/partenaires/{partenaire}/format
 http GET /api/facturation/partenaires/{partenaire}/tarifs
 http GET /api/formulaires
 http GET /api/formulaires/usagers/{usager}/applicables
@@ -499,6 +502,10 @@ http POST /api/externe/v1/orientations/{orientation}/commentaires
 http POST /api/externe/v1/orientations/{orientation}/reponse
 http POST /api/facturation/factures
 http POST /api/facturation/factures/{facture}/decision
+http POST /api/facturation/formats
+http POST /api/facturation/formats/retours
+http POST /api/facturation/formats/{format}/activation
+http POST /api/facturation/formats/{format}/essais
 http POST /api/facturation/partenaires/{partenaire}/tarifs
 http POST /api/fin-de-contrat/accuse-de-reception
 http POST /api/formulaires/usagers/{usager}/fiches/{fiche}/correction

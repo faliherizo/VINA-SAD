@@ -212,6 +212,12 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         precision: 'Tarifs des ententes, import et rapprochement des factures, décision',
       },
       {
+        libelle: 'Formats des factures',
+        chemin: '/formats-de-factures',
+        roles: ['ROLE_TS_PILOTAGE'],
+        precision: 'Décrire, essayer et mettre en vigueur le format d’import d’un prestataire',
+      },
+      {
         libelle: 'Changements de situation',
         chemin: '/changements-de-situation',
         roles: ['ROLE_TS_PILOTAGE'],

@@ -3,7 +3,10 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } 
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
+import { libellesDeLEcran } from '../../noyau/libelles';
 import { Notifications } from '../../noyau/notifications';
+import { LIBELLES_DES_FACTURES_DES_PRESTATAIRES } from './libelles-des-factures';
+import { TAILLE_MAXIMALE, fichierEnBase64 } from './modele-de-format';
 import { DetailDuPartenaire, Partenaire, ServicePartenaires } from '../partenaires/service-partenaires';
 
 export interface VueTarif {
@@ -23,7 +26,7 @@ export interface VueLigne {
   readonly service: string;
   readonly quantite: string;
   readonly montantEnCents: number;
-  readonly montantAttenduEnCents: number | null;
+  readonly montantAttenduEnCents?: number | null;
   readonly ecarts: readonly string[];
   readonly libellesDEcarts: readonly string[];
 }
@@ -45,16 +48,22 @@ export interface VueFacture {
   readonly detail: readonly VueLigne[];
 }
 
+/** Le format qui lira les factures du prestataire; sans version, le format livré (ADR-0110). */
+export interface VueFormatEnVigueur {
+  readonly nom: string;
+  readonly version?: number | null;
+}
+
 const MONNAIE = new Intl.NumberFormat('fr-CA', { style: 'currency', currency: 'CAD' });
 
 /** Un montant en cents, en dollars canadiens : « 52,50 $ ». */
-export function enDollars(cents: number | null): string {
-  return cents === null ? '—' : MONNAIE.format(cents / 100);
+export function enDollars(cents: number | null | undefined): string {
+  return cents == null ? '—' : MONNAIE.format(cents / 100);
 }
 
 /**
- * Factures des prestataires (critère 9.1, ADR-0067) : les tarifs des ententes, l'import d'une facture (format TFP1),
- * son rapprochement ligne à ligne avec l'autorisé et le réalisé — chaque écart dit en clair —, et sa décision motivée.
+ * Factures des prestataires (critère 9.1, ADR-0067) : les tarifs des ententes, l'import d'une facture au format
+ * en vigueur (ADR-0110), son rapprochement ligne à ligne avec l'autorisé et le réalisé — chaque écart dit en clair —, et sa décision motivée.
  */
 @Component({
   selector: 'ts-factures-des-prestataires',
@@ -158,14 +167,17 @@ export function enDollars(cents: number | null): string {
                    (input)="au.set($any($event.target).value)" />
           </div>
           <div class="ts-champ">
-            <label class="ts-champ__intitule" for="facture-fichier">Fichier TFP1</label>
+            <label class="ts-champ__intitule" for="facture-fichier">{{ t('ecran.factures-des-prestataires.fichier') }}</label>
             <input id="facture-fichier" type="file" accept=".csv,.txt,text/plain,text/csv" class="ts-champ__controle"
                    aria-describedby="facture-fichier-aide" (change)="lireLeFichier($any($event.target).files)" />
-            <p id="facture-fichier-aide" class="precision">Une ligne d'en-tête « nam;date;service;quantite;montant ».</p>
+            <p id="facture-fichier-aide" class="precision">{{ aideDuFormat() }}</p>
+            @if (tropGros()) {
+              <p role="alert">{{ t('ecran.factures-des-prestataires.fichier.trop-gros') }}</p>
+            }
           </div>
           <div class="actions">
             <button type="submit" class="ts-bouton ts-bouton--principal"
-                    [disabled]="!numero().trim() || !du() || !au() || !contenu()">Importer et rapprocher</button>
+                    [disabled]="!numero().trim() || !du() || !au() || !fichier()">Importer et rapprocher</button>
           </div>
         </form>
       </section>
@@ -270,6 +282,7 @@ export class FacturesDesPrestataires implements OnInit {
   private readonly partenairesService = inject(ServicePartenaires);
   private readonly notifications = inject(Notifications);
 
+  protected readonly t = libellesDeLEcran(LIBELLES_DES_FACTURES_DES_PRESTATAIRES);
   protected readonly partenaires = signal<readonly Partenaire[]>([]);
   protected readonly partenaire = signal('');
   protected readonly detail = signal<DetailDuPartenaire | null>(null);
@@ -284,7 +297,9 @@ export class FacturesDesPrestataires implements OnInit {
   protected readonly numero = signal('');
   protected readonly du = signal('');
   protected readonly au = signal('');
-  protected readonly contenu = signal('');
+  protected readonly format = signal<VueFormatEnVigueur | null>(null);
+  protected readonly fichier = signal('');
+  protected readonly tropGros = signal(false);
   protected readonly issue = signal<'APPROUVEE' | 'CONTESTEE'>('APPROUVEE');
   protected readonly motif = signal('');
   protected readonly servicesDeLEntente = computed(() =>
@@ -299,8 +314,18 @@ export class FacturesDesPrestataires implements OnInit {
     void this.chargerLesFactures();
   }
 
-  protected dollars(cents: number | null): string {
+  protected dollars(cents: number | null | undefined): string {
     return enDollars(cents);
+  }
+
+  protected aideDuFormat(): string {
+    const format = this.format();
+    if (!format) {
+      return '';
+    }
+    return !format.version
+      ? this.t('ecran.factures-des-prestataires.fichier.format-livre', { nom: format.nom })
+      : this.t('ecran.factures-des-prestataires.fichier.format', { nom: format.nom, version: `${format.version}` });
   }
 
   protected nomDuService(identifiant: string): string {
@@ -311,6 +336,7 @@ export class FacturesDesPrestataires implements OnInit {
   protected async choisir(partenaire: string): Promise<void> {
     this.partenaire.set(partenaire);
     this.detail.set(null);
+    this.format.set(null);
     if (!partenaire) {
       return;
     }
@@ -318,6 +344,8 @@ export class FacturesDesPrestataires implements OnInit {
       this.detail.set(await this.partenairesService.partenaire(partenaire));
       await this.chargerLesTarifs();
       await this.chargerLesFactures();
+      this.format.set(await firstValueFrom(this.http.get<VueFormatEnVigueur>(
+        urlApi(`/api/facturation/partenaires/${encodeURIComponent(partenaire)}/format`))));
     } catch {
       // Le refus du serveur est affiché par l'intercepteur.
     }
@@ -338,14 +366,16 @@ export class FacturesDesPrestataires implements OnInit {
   }
 
   protected async lireLeFichier(fichiers: FileList | null): Promise<void> {
-    this.contenu.set(fichiers?.[0] ? await fichiers[0].text() : '');
+    const choisi = fichiers?.[0];
+    this.tropGros.set(!!choisi && choisi.size > TAILLE_MAXIMALE);
+    this.fichier.set(choisi && !this.tropGros() ? await fichierEnBase64(choisi) : '');
   }
 
   protected async importer(): Promise<void> {
     try {
       const facture = await firstValueFrom(this.http.post<VueFacture>(urlApi('/api/facturation/factures'),
         { partenaire: this.partenaire(), numero: this.numero().trim(), du: this.du(), au: this.au(),
-          contenu: this.contenu() }));
+          fichier: this.fichier() }));
       this.notifications.succes('Facture rapprochée', `${facture.lignesEnEcart} ligne(s) en écart sur ${facture.lignes}.`);
       this.ouverte.set(facture);
       await this.chargerLesFactures();

@@ -126,7 +126,7 @@ class FacturationSurPostgresTest extends SurPostgresReel {
                 + nam + ";" + jour.plusDays(1) + ";SOINS_INFIRMIERS;1;40\n";
         JsonNode facture = lire(comme(post("/api/facturation/factures"), ici, "pil.essai", "ROLE_TS_PILOTAGE")
                 .content(JSON.writeValueAsString(Map.of("partenaire", eesad.toString(), "numero", "F-1", "du",
-                        jour.minusDays(1).toString(), "au", jour.plusDays(2).toString(), "contenu", lignes))));
+                        jour.minusDays(1).toString(), "au", jour.plusDays(2).toString(), "fichier", lignes.getBytes(StandardCharsets.UTF_8)))));
         assertThat(facture.get("montantEnCents").asLong()).isEqualTo(10_000);
         assertThat(facture.get("detail").get(0).get("ecarts")).isEmpty();
         assertThat(facture.get("detail").get(1).get("ecarts").get(0).asText()).isEqualTo("NON_REALISE");
@@ -139,8 +139,9 @@ class FacturationSurPostgresTest extends SurPostgresReel {
 
         JsonNode seconde = lire(comme(post("/api/facturation/factures"), ici, "pil.essai", "ROLE_TS_PILOTAGE")
                 .content(JSON.writeValueAsString(Map.of("partenaire", eesad.toString(), "numero", "F-2", "du",
-                        jour.minusDays(1).toString(), "au", jour.plusDays(2).toString(), "contenu",
-                        "nam;date;service;quantite;montant\n" + nam + ";" + jour + ";SOINS_INFIRMIERS;1,5;60\n"))));
+                        jour.minusDays(1).toString(), "au", jour.plusDays(2).toString(), "fichier",
+                        ("nam;date;service;quantite;montant\n" + nam + ";" + jour + ";SOINS_INFIRMIERS;1,5;60\n")
+                                .getBytes(StandardCharsets.UTF_8)))));
         assertThat(seconde.get("detail").get(0).get("ecarts").get(0).asText()).isEqualTo("EN_DOUBLE");
         assertThat(lire(comme(get("/api/facturation/factures?partenaire=" + eesad), ici, "pil.essai",
                 "ROLE_TS_PILOTAGE"))).hasSize(2);

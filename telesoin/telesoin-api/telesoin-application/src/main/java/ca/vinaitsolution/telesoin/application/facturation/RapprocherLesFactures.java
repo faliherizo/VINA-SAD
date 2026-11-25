@@ -2,10 +2,14 @@ package ca.vinaitsolution.telesoin.application.facturation;
 
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.domain.facturation.DepotFactures;
+import ca.vinaitsolution.telesoin.domain.facturation.DepotFormatsDeFacture;
 import ca.vinaitsolution.telesoin.domain.facturation.DepotTarifs;
+import ca.vinaitsolution.telesoin.domain.facturation.DescriptionDeFormat;
 import ca.vinaitsolution.telesoin.domain.facturation.EcartDeFacture;
 import ca.vinaitsolution.telesoin.domain.facturation.FactureDePrestataire;
 import ca.vinaitsolution.telesoin.domain.facturation.FaitsDeFacturation;
+import ca.vinaitsolution.telesoin.domain.facturation.FichierDeFacture;
+import ca.vinaitsolution.telesoin.domain.facturation.FormatDeFacture;
 import ca.vinaitsolution.telesoin.domain.facturation.LectureDeFacture;
 import ca.vinaitsolution.telesoin.domain.facturation.LigneDeFacture;
 import ca.vinaitsolution.telesoin.domain.facturation.RapprochementDeFacture;
@@ -31,22 +35,23 @@ import java.util.function.Supplier;
 
 /**
  * Le rapprochement des factures de prestataires (critère 9.1, ADR-0067) : les tarifs des ententes, l'import d'une
- * facture au format TFP1, son rapprochement automatique avec l'autorisé (ententes, mandats) et le réalisé (services
+ * facture au format en vigueur pour son prestataire (ADR-0110), son rapprochement automatique avec l'autorisé (ententes, mandats) et le réalisé (services
  * rendus), le rapport de ses écarts, et sa décision motivée. Chaque geste est journalisé : une facture nomme des usagers.
  */
 public class RapprocherLesFactures {
 
     static final String RAPPROCHER = "facturation.factures.rapprocher";
     static final int LIMITE = 200;
+    static final String LIVRE = "TFP1";
 
     private final Registres registres;
     private final Function<IdentifiantEtablissement, ZoneId> fuseaux;
     private final Clock horloge;
     private final Supplier<UUID> identifiants;
 
-    /** Les factures, les tarifs, les faits à rapprocher et le répertoire des partenaires. */
+    /** Les factures, les tarifs, les faits à rapprocher, le répertoire des partenaires et les formats d'import. */
     public record Registres(DepotFactures factures, DepotTarifs tarifs, FaitsDeFacturation faits,
-                            DepotPartenaires partenaires) {
+                            DepotPartenaires partenaires, DepotFormatsDeFacture formats) {
     }
 
     public RapprocherLesFactures(Registres registres, Function<IdentifiantEtablissement, ZoneId> fuseaux,
@@ -57,8 +62,8 @@ public class RapprocherLesFactures {
         this.identifiants = identifiants;
     }
 
-    /** Une facture reçue : son prestataire, son numéro, sa période et son contenu au format TFP1. */
-    public record Reception(UUID partenaire, String numero, LocalDate du, LocalDate au, String contenu) {
+    /** Une facture reçue : son prestataire, son numéro, sa période et son fichier, tel quel (base64 en JSON). */
+    public record Reception(UUID partenaire, String numero, LocalDate du, LocalDate au, byte[] fichier) {
     }
 
     /** Un tarif : l'entente, le service, l'unité, le prix en cents et sa période. */
@@ -68,6 +73,10 @@ public class RapprocherLesFactures {
 
     public record VueTarif(String identifiant, String entente, String service, String unite, long prixEnCents,
                            String du, String au) {
+    }
+
+    /** Le format en vigueur; {@code version} absente : le format livré. */
+    public record VueFormatEnVigueur(String nom, Integer version) {
     }
 
     public record VueLigne(int rang, String nam, String jour, String service, String quantite, long montantEnCents,
@@ -109,24 +118,40 @@ public class RapprocherLesFactures {
         if (reception.du() == null || reception.au() == null) {
             throw new RegleMetierViolee("Indiquez la période facturée.");
         }
-        LectureDeFacture.Lecture lecture = LectureDeFacture.lire(reception.contenu());
-        if (!lecture.erreurs().isEmpty()) {
-            throw new RegleMetierViolee("La facture ne se lit pas — " + String.join(" ",
-                    lecture.erreurs().subList(0, Math.min(5, lecture.erreurs().size()))));
-        }
-        lecture.lignes().stream().filter(ligne -> ligne.jour().isBefore(reception.du())
-                || ligne.jour().isAfter(reception.au())).findFirst().ifPresent(hors -> {
-                    throw new RegleMetierViolee("La ligne " + (hors.rang() + 1) + " est hors de la période facturée.");
-                });
+        Optional<FormatDeFacture> format = registres.formats().registre(contexte).enVigueur(reception.partenaire());
+        LectureDeFacture.Lecture lecture = lire(reception, format);
         List<RapprochementDeFacture.LigneRapprochee> rapprochees = RapprochementDeFacture.rapprocher(lecture.lignes(),
                 registres.faits().faits(contexte, reception.partenaire(), reception.du(), reception.au(),
                         lecture.lignes().stream().map(LigneDeFacture::nam).collect(java.util.stream.Collectors.toSet())),
                 fuseaux.apply(contexte.etablissement()));
         FactureDePrestataire facture = new FactureDePrestataire(identifiants.get(), contexte.etablissement(),
                 reception.partenaire(), reception.numero(), reception.du(), reception.au(),
-                contexte.identifiantUtilisateur(), horloge.instant(), rapprochees, Optional.empty());
+                contexte.identifiantUtilisateur(), horloge.instant(), rapprochees, Optional.empty(),
+                format.map(FormatDeFacture::identifiant));
         registres.factures().enregistrer(facture);
         return vue(facture, true);
+    }
+
+    private static LectureDeFacture.Lecture lire(Reception reception, Optional<FormatDeFacture> format) {
+        LectureDeFacture.Lecture lecture = LectureDeFacture.lire(format.map(FormatDeFacture::description)
+                .orElseGet(DescriptionDeFormat::tfp1), new FichierDeFacture(reception.partenaire(), reception.fichier()));
+        if (!lecture.erreurs().isEmpty()) {
+            throw new RegleMetierViolee("La facture ne se lit pas — " + String.join(" ",
+                    lecture.erreurs().subList(0, Math.min(5, lecture.erreurs().size()))));
+        }
+        lecture.lues().stream().filter(lue -> lue.ligne().jour().isBefore(reception.du())
+                || lue.ligne().jour().isAfter(reception.au())).findFirst().ifPresent(hors -> {
+                    throw new RegleMetierViolee("La ligne " + hors.numero() + " est hors de la période facturée.");
+                });
+        return lecture;
+    }
+
+    /** Le format qui lira les factures de ce prestataire. */
+    public VueFormatEnVigueur formatEnVigueur(ContexteAutorisation contexte, UUID partenaire) {
+        exiger(contexte);
+        return registres.formats().registre(contexte).enVigueur(partenaire)
+                .map(format -> new VueFormatEnVigueur(format.nom(), format.numero()))
+                .orElseGet(() -> new VueFormatEnVigueur(LIVRE, null));
     }
 
     @Journalise(ActeJournalise.CONSULTER_LES_FACTURES)

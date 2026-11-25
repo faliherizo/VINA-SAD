@@ -57,7 +57,7 @@ test.describe('Factures des prestataires (lot G2)', () => {
     await page.getByLabel('Numéro de la facture').fill('F-2026-11');
     await page.getByLabel('Période du').fill('2026-11-01');
     await page.getByLabel('au', { exact: true }).fill('2026-11-30');
-    await page.getByLabel('Fichier TFP1').setInputFiles({ name: 'f.csv', mimeType: 'text/csv',
+    await page.getByLabel('Fichier de la facture').setInputFiles({ name: 'f.csv', mimeType: 'text/csv',
       buffer: Buffer.from('nam;date;service;quantite;montant\nTREL48531216;2026-11-18;SOINS_INFIRMIERS;1,5;60\n') });
     await page.getByRole('button', { name: 'Importer et rapprocher' }).click();
     const detail = page.getByRole('region', { name: 'Facture F-2026-11 : rapprochement' });

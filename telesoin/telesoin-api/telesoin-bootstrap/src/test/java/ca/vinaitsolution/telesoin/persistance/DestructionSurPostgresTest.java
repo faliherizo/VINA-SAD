@@ -465,6 +465,8 @@ class DestructionSurPostgresTest extends SurPostgresReel {
             jdbc.update("insert into surcharge_de_libelle (identifiant, etablissement, cle, langue, valeur, auteur, "
                     + "saisie_a) values (?, ?, 'navigation.administration.libelle', 'fr', 'Gestion', 'essai', now())",
                     UUID.randomUUID(), etablissement.code());
+            // Critère 9.1 (146) : un format de facture, son essai et sa mise en vigueur, effacés avec l'établissement.
+            FormatsDeFactureDEssai.peupler(jdbc, etablissement, "destruction");
             // Critères 8.4 et 19.2 (137) : un client de l'API externe et sa révocation, effacés avec l'établissement.
             UUID client = UUID.randomUUID();
             jdbc.update("insert into client_externe (identifiant, etablissement, identifiant_de_client, compte, scopes, "
@@ -484,6 +486,8 @@ class DestructionSurPostgresTest extends SurPostgresReel {
         assertThat(volumes(fin).get("role_version")).isPositive();
         assertThat(volumes(fin).get("incompatibilite_permissions")).isOne();
         assertThat(volumes(fin).get("surcharge_de_libelle")).isOne();
+        assertThat(List.of(volumes(fin).get("format_de_facture"), volumes(fin).get("essai_de_format_de_facture"),
+                volumes(fin).get("mise_en_vigueur_de_format"))).containsOnly(1L);
         assertThat(volumes(fin).get("client_externe")).isOne();
         assertThat(volumes(fin).get("revocation_client_externe")).isOne();
         String corps = """
@@ -778,6 +782,9 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         // Lot G2 (111) : tarifs, factures de prestataires, lignes et décisions; pièces comptables,
                         // effacées avec l'établissement seulement.
                         "tarif_d_entente", "facture_de_prestataire", "ligne_de_facture", "decision_sur_facture",
+                        // Critère 9.1 (146, ADR-0110) : formats d'import des factures, essais et mises en vigueur, en
+                        // ajout seul; effacés avec l'établissement seulement (ils ne nomment aucun usager).
+                        "format_de_facture", "essai_de_format_de_facture", "mise_en_vigueur_de_format",
                         // Lot H2 (113) : avis d'affectation et prises de connaissance; effacés avec l'établissement.
                         "avis_d_affectation", "prise_de_connaissance_d_avis",
                         // Lot H4 (114) : motifs des écarts de route; effacés avec l'établissement.
