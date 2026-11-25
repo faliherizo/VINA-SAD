@@ -175,6 +175,8 @@ class LecturesJournaliseesArchitectureTest {
 
     /** Méthode (classe.méthode) laissée sans trace → pourquoi ce n'est pas une lecture à journaliser. */
     private static final Map<String, String> EXCEPTIONS = Map.ofEntries(
+            Map.entry("FaitsAvecLesServicesDeclares.faits", "adaptateur du port des faits, appelé par le rapprochement "
+                    + "d'une facture, lui-même journalisé (ADR-0119)"),
             Map.entry("RapprocherLesFactures.formatEnVigueur", CONFIGURATION + " : nom du format d'import (ADR-0110)"),
             Map.entry("GererLesFormatsDeFacture.formats", CONFIGURATION + " : formats d'import (ADR-0110)"),
             Map.entry("RapprocherLesFactures.tarifs", CONFIGURATION + " : tarifs des ententes (ADR-0067)"),

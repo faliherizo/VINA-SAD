@@ -20,6 +20,7 @@ import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import ca.vinaitsolution.telesoin.domain.facturation.ServicesDeclaresReconnus;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -29,6 +30,7 @@ class ServicesDeclaresSurPostgresTest extends SurPostgresReel {
 
     @Autowired private DepotServicesDeclares services;
     @Autowired private JdbcTemplate jdbc;
+    @Autowired private ServicesDeclaresReconnus reconnus;
 
     @Test
     @DisplayName("un service se déclare, se décide une fois, se lit par mandat dans son seul établissement; rien ne se réécrit")
@@ -67,5 +69,21 @@ class ServicesDeclaresSurPostgresTest extends SurPostgresReel {
         assertThatThrownBy(() -> jdbc.update("insert into decision_service_declare (service_id, etablissement, "
                 + "usager_id, reconnu, decide_par, decide_le) values (?, ?, ?, false, 'x', now())", bain.identifiant(),
                 ici.code(), louise)).as("contestation sans motif").hasMessageContaining("ck_decision_service_declare_motif");
+
+        UUID partenaire = (UUID) mandat.get("partenaire_id");
+        services.decider(bain.decider(new Decision(true, null, "inf.a", le.plusSeconds(180))));
+        assertThat(reconnus.duPrestataire(contexte, partenaire, LocalDate.of(2027, 1, 1), LocalDate.of(2027, 1, 31)))
+                .as("critère 8.5 (ADR-0119) : seul le service reconnu compte, au service de son mandat")
+                .singleElement().satisfies(realise -> {
+                    assertThat(realise.usager()).isEqualTo(new IdentifiantUsager(louise));
+                    assertThat(realise.jour()).isEqualTo(LocalDate.of(2027, 1, 13));
+                    assertThat(realise.duree()).isEqualTo(java.time.Duration.ofMinutes(45));
+                    assertThat(realise.service().valeur()).isEqualTo(jdbc.queryForObject("select service_valeur_id "
+                            + "from mandat_partenaire where identifiant = ?", UUID.class, leMandat));
+                });
+        assertThat(reconnus.duPrestataire(contexte, partenaire, LocalDate.of(2027, 1, 14), LocalDate.of(2027, 1, 31)))
+                .isEmpty();
+        assertThat(reconnus.duPrestataire(ailleurs, partenaire, LocalDate.of(2027, 1, 1), LocalDate.of(2027, 1, 31)))
+                .isEmpty();
     }
 }
