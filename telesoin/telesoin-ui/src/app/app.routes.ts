@@ -579,6 +579,14 @@ const declarees: Routes = [
     loadComponent: () => import('./fonctionnalites/soutien/soutien').then((module) => module.Soutien),
   },
   {
+    // Devis 14.1, 14.2 — demandes de soutien numérotées, suivies jusqu'à leur fermeture (ADR-0105).
+    path: 'demandes-de-soutien',
+    title: 'Demandes de soutien — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/billetterie/demandes-de-soutien').then((module) => module.DemandesDeSoutien),
+  },
+  {
     // Critère 16.19 — calendrier de conservation, gels et épurations approuvées avec rapport (ADR-0036).
     path: 'conservation',
     title: 'Conservation et épuration — VINA TÉLÉSOIN',
@@ -654,6 +662,16 @@ const declarees: Routes = [
     loadComponent: () =>
       import('./fonctionnalites/exploitation/incidents-exploitation').then(
         (module) => module.IncidentsExploitation,
+      ),
+  },
+  {
+    // Devis 14.2, 13.8 — file du soutien de la plateforme : qualifier, prendre en charge, résoudre (ADR-0105).
+    path: 'exploitation/billetterie',
+    title: 'Billetterie du soutien — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/billetterie/billetterie-exploitation').then(
+        (module) => module.BilletterieExploitation,
       ),
   },
   {

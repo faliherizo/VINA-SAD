@@ -185,6 +185,9 @@ public class ConfigurationNavigation {
                         .ouvertPar("plateforme.destructions.consulter"),
                 // Devis 16.7 (ADR-0037) : accès de soutien demandés par la plateforme, décidés par l'établissement.
                 web("/soutien", PLATEFORME, ROLE_TS_ADMINISTRATION).ouvertPar("plateforme.soutien.consulter"),
+                // Devis 14.1, 14.2 (ADR-0105) : demandes de soutien numérotées, suivies jusqu'à leur fermeture.
+                web("/demandes-de-soutien", PLATEFORME, ROLE_TS_ADMINISTRATION, ROLE_TS_PILOTAGE, ROLE_TS_INTERVENANT)
+                        .ouvertPar("plateforme.billetterie.demander"),
                 // Devis 16.19 (ADR-0036) : calendrier de conservation, gels et épurations.
                 web("/conservation", "conservation", ROLE_TS_ADMINISTRATION)
                         .ouvertPar("conservation.calendrier.consulter"),
@@ -197,6 +200,8 @@ public class ConfigurationNavigation {
                 web("/exploitation/evenements-de-securite", PLATEFORME, ROLE_TS_SUPER_ADMIN),
                 // Devis 13.8, 14.4 (ADR-0100) : rapport d'exploitation, incidents reçus d'Alertmanager.
                 web("/exploitation/incidents", PLATEFORME, ROLE_TS_SUPER_ADMIN),
+                // Devis 14.2, 13.8 (ADR-0105) : file du soutien, traitement et délais.
+                web("/exploitation/billetterie", PLATEFORME, ROLE_TS_SUPER_ADMIN),
                 web("/exploitation/destructions", PLATEFORME, ROLE_TS_SUPER_ADMIN),
                 web("/exploitation/soutien", PLATEFORME, ROLE_TS_SUPER_ADMIN),
                 web("/exploitation/modeles-de-parametrage", "modele", ROLE_TS_SUPER_ADMIN),

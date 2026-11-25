@@ -94,7 +94,7 @@ public class ConfigurationModules {
     public DescripteurDeModule modulePlateforme() {
         return DescripteurDeModule.declarer("plateforme", VERSION, Set.of(),
                 Set.of("tenant", "journal", "plateforme", "securite", "donnees", "cles", "cyclevie", "documentation",
-                        "soutien", "libelle", "incident"), true)
+                        "soutien", "libelle", "incident", "billetterie"), true)
                 .avecPermissions("etablissements.gerer", "modules.gerer", "journal.consulter", "parametres.administrer",
                         "gouvernance-ia.consulter", "gouvernance-ia.choisir-moteur", "evenements-securite.consulter",
                         "evenements-securite.observer",
@@ -105,7 +105,10 @@ public class ConfigurationModules {
                         // Devis 15.3 (ADR-0038) : réservée à l'exploitation, comme l'activation des modules.
                         "notes-de-version.rediger",
                         // Critère 1.2 (ADR-0087) : les libellés de l'interface, surchargés par l'établissement.
-                        "libelles.administrer")
+                        "libelles.administrer",
+                        // Devis 14.1, 14.2 (ADR-0105) : ouvrir et suivre ses demandes de soutien, ou toutes celles de
+                        // l'établissement; les traiter est réservé au soutien de la plateforme.
+                        "billetterie.demander", "billetterie.suivre", "billetterie.traiter")
                 .avecParametres(ChampDeConfiguration.entier("journalPeriodeParDefautJours", 1, 90, 7),
                         // FONC-S08 — seuils de la détection des événements de sécurité. La fenêtre ne
                         // descend pas sous trois passages de l'ordonnanceur (5 min) : plus courte, une

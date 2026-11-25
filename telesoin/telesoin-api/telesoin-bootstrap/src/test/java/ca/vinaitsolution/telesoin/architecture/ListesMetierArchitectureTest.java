@@ -226,7 +226,15 @@ class ListesMetierArchitectureTest {
             // ADR-0100 : vocabulaire fixé par le Contrat et par Alertmanager, non par l'établissement.
             Map.entry("incident/GraviteDIncident", "priorités P1 à P4 du Contrat 10.19.03, dont le code tire la cible"
                     + " de rétablissement; portées par l'étiquette « gravite » des règles versionnées"),
-            Map.entry("incident/EtatDuSignal", "déclenchée ou résolue : les deux états d'une alerte d'Alertmanager"));
+            Map.entry("incident/EtatDuSignal", "déclenchée ou résolue : les deux états d'une alerte d'Alertmanager"),
+            // ADR-0105 : vocabulaire du Contrat 10.19 et du processus de soutien du fournisseur, commun à tous les
+            // établissements — la file du soutien les lit tous ensemble.
+            Map.entry("billetterie/PrioriteDeSoutien", "niveaux 1 à 4 du Contrat 10.19.01, dont le code tire les"
+                    + " urgences (10.19.02) et les cibles réglées par priorité"),
+            Map.entry("billetterie/CategorieDeDemande", "catégories de la qualification du processus de soutien du"
+                    + " fournisseur (12 § 1), communes à la plateforme; « incident » est posée par la supervision"),
+            Map.entry("billetterie/NatureDeLEvenement", "faits de l'historique d'une demande, chacun posé par un geste"
+                    + " codé (BilletDeSoutien) et rejoué pour en déduire l'état"));
 
     private static final Map<String, String> CYCLES_DE_VIE = Map.ofEntries(
             Map.entry("servicerendu/ServiceRendu.Situation", "en vigueur, remplacée, en attente ou refusée : se"
@@ -304,6 +312,8 @@ class ListesMetierArchitectureTest {
                     + " sa décision (ADR-0036), jamais saisie"),
             Map.entry("soutien/SituationDeLAcces", "situation d'un accès de soutien calculée de ses décisions et de"
                     + " l'horloge (ADR-0037), jamais saisie : l'expiration n'est le geste de personne"),
+            Map.entry("billetterie/EtatDuBillet", "état d'une demande de soutien déduit de son historique (ADR-0105),"
+                    + " jamais saisi : chaque fait exige l'état où il survient"),
             Map.entry("incident/RespectDeLaCible", "position d'un incident au regard de la cible de sa gravité,"
                     + " calculée de ses instants et de l'horloge (ADR-0100), jamais saisie"),
             Map.entry("signature/EtatDeSignature", "état calculé des actes d'un document et de la règle figée à"

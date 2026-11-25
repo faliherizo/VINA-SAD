@@ -262,3 +262,5 @@ databaseChangeLog:
       file: db/changelog/133-gardes-inter-etablissements.sql
   - include:
       file: db/changelog/140-registre-des-incidents.sql
+  - include:
+      file: db/changelog/145-billetterie-du-soutien.sql

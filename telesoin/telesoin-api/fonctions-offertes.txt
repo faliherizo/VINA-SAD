@@ -28,6 +28,7 @@ ecran WEB /console-objets
 ecran WEB /continuite
 ecran WEB /cycles-de-vie
 ecran WEB /demandes
+ecran WEB /demandes-de-soutien
 ecran WEB /destructions
 ecran WEB /dictionnaire-de-donnees
 ecran WEB /dictionnaire-des-interventions
@@ -36,6 +37,7 @@ ecran WEB /donnees
 ecran WEB /doublons-d-usagers
 ecran WEB /evenements-de-securite
 ecran WEB /exploitation
+ecran WEB /exploitation/billetterie
 ecran WEB /exploitation/destructions
 ecran WEB /exploitation/evenements-de-securite
 ecran WEB /exploitation/incidents
@@ -166,6 +168,9 @@ http GET /api/espace-usager/{identifiantUsager}/consentement-aide
 http GET /api/espace-usager/{identifiantUsager}/rapport-de-sante
 http GET /api/espace-usager/{identifiantUsager}/sante
 http GET /api/evenements-de-securite
+http GET /api/exploitation/billetterie
+http GET /api/exploitation/billetterie/rapport
+http GET /api/exploitation/billetterie/{demande}
 http GET /api/exploitation/destructions
 http GET /api/exploitation/detections-de-securite
 http GET /api/exploitation/etablissements
@@ -337,6 +342,8 @@ http GET /api/session/federation/retour
 http GET /api/signatures/a-traiter
 http GET /api/signatures/regles
 http GET /api/signatures/usagers/{usager}/documents/{type}/{document}
+http GET /api/soutien/demandes
+http GET /api/soutien/demandes/{demande}
 http GET /api/suivis/{identifiantUsager}/consentements
 http GET /api/tableau-bord/alertes
 http GET /api/tableau-bord/cohorte
@@ -425,6 +432,11 @@ http POST /api/espace-usager/{identifiantUsager}/mesures
 http POST /api/espace-usager/{identifiantUsager}/questionnaires/{codeQuestionnaire}
 http POST /api/espace-usager/{identifiantUsager}/rapport-de-sante
 http POST /api/evenements-de-securite/{evenement}/observations
+http POST /api/exploitation/billetterie/{demande}/commentaires
+http POST /api/exploitation/billetterie/{demande}/fermeture
+http POST /api/exploitation/billetterie/{demande}/prise-en-charge
+http POST /api/exploitation/billetterie/{demande}/qualification
+http POST /api/exploitation/billetterie/{demande}/resolution
 http POST /api/exploitation/detections-de-securite/passage
 http POST /api/exploitation/etablissements
 http POST /api/exploitation/etablissements/{code}/acces-locaux
@@ -577,6 +589,10 @@ http POST /api/signatures/usagers/{usager}/documents/{type}/{document}/approbati
 http POST /api/signatures/usagers/{usager}/documents/{type}/{document}/cosignature
 http POST /api/signatures/usagers/{usager}/documents/{type}/{document}/refus
 http POST /api/signatures/usagers/{usager}/documents/{type}/{document}/signature
+http POST /api/soutien/demandes
+http POST /api/soutien/demandes/{demande}/commentaires
+http POST /api/soutien/demandes/{demande}/fermeture
+http POST /api/soutien/demandes/{demande}/reouverture
 http POST /api/suivis/consentements/{identifiantConsentement}/revocation
 http POST /api/suivis/{identifiantUsager}/cloture
 http POST /api/suivis/{identifiantUsager}/consentements

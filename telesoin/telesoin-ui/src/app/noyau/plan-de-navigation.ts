@@ -488,6 +488,12 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         precision: 'Incidents signalés par la supervision, mois par mois',
       },
       {
+        libelle: 'Billetterie du soutien',
+        chemin: '/exploitation/billetterie',
+        roles: ['ROLE_TS_SUPER_ADMIN'],
+        precision: 'Qualifier, prendre en charge et résoudre les demandes de soutien',
+      },
+      {
         libelle: 'Événements de sécurité',
         chemin: '/exploitation/evenements-de-securite',
         roles: ['ROLE_TS_SUPER_ADMIN'],
@@ -509,7 +515,8 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
   },
   {
     /*
-     * FONC-S12 — ce qui a changé dans l'outil, pour tout compte.
+     * FONC-S12 — ce qui a changé dans l'outil, pour tout compte; et, pour le personnel, les demandes de
+     * soutien (Devis 14.1, ADR-0105) — on vient y chercher de l'aide, non y travailler.
      *
      * En dernier : on vient y lire, non y travailler. Tous les rôles y figurent, comme côté serveur
      * (ConfigurationNavigation) : un écran que seuls certains verraient ferait croire aux autres
@@ -534,6 +541,12 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
           'ROLE_TS_SUPER_ADMIN',
         ],
         precision: 'Version en service et notes de livraison',
+      },
+      {
+        libelle: 'Demandes de soutien',
+        chemin: '/demandes-de-soutien',
+        roles: ['ROLE_TS_ADMINISTRATION', 'ROLE_TS_PILOTAGE', 'ROLE_TS_INTERVENANT'],
+        precision: 'Demander de l’aide, obtenir un numéro de référence et suivre la demande',
       },
     ],
   },

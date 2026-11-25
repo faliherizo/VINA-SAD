@@ -60,6 +60,9 @@ public class PerimetreDeLExport {
             Map.entry("spring_session_attributes", ETAT_TECHNIQUE_EPHEMERE),
             Map.entry("verrou_ordonnanceur", ETAT_TECHNIQUE_EPHEMERE),
             Map.entry("compteur_de_debit", ETAT_TECHNIQUE_EPHEMERE),
+            Map.entry("compteur_de_billets", "Compteur des numéros de référence des demandes de soutien de la "
+                    + "plateforme (ADR-0105) : un rang par année, commun à tous les établissements, sans donnée de "
+                    + "l'établissement; ses demandes, elles, sont exportées."),
             Map.entry("signal_d_alerte", "Registre des incidents d'exploitation de la plateforme (Devis 14.4, ADR-0100) : "
                     + "alertes de la supervision, sans donnée de l'établissement; remis à l'organisme par le rapport "
                     + "d'exploitation."),

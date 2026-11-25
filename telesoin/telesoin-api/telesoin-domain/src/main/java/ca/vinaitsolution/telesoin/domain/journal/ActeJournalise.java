@@ -407,6 +407,18 @@ public enum ActeJournalise {
     CONSULTER_LES_INCIDENTS_D_EXPLOITATION("Consultation des incidents d'exploitation", false),
 
     /*
+     * Billetterie du soutien (Devis 14.1, 14.2, 13.8; ADR-0105) : l'établissement ouvre et suit ses demandes; le
+     * soutien de la plateforme les qualifie, les prend en charge et les résout; le rapport en mesure les délais. Les
+     * demandes que la supervision ouvre, sans personne à leur origine, ont pour trace leur historique en ajout seul.
+     */
+    OUVRIR_UNE_DEMANDE_DE_SOUTIEN("Demande de soutien ouverte", false),
+    CONSULTER_LES_DEMANDES_DE_SOUTIEN("Consultation des demandes de soutien de l'établissement", false),
+    SUIVRE_UNE_DEMANDE_DE_SOUTIEN("Demande de soutien commentée, rouverte ou fermée par l'établissement", false),
+    TRAITER_UNE_DEMANDE_DE_SOUTIEN("Demande de soutien qualifiée, prise en charge, commentée, résolue ou fermée par "
+            + "le soutien", false),
+    CONSULTER_LA_BILLETTERIE_DU_SOUTIEN("Consultation de la billetterie du soutien et de son rapport", false),
+
+    /*
      * Horaires, exceptions et absences des intervenants (critère 5.1 du Devis, ADR-0033). La version, le
      * motif et l'auteur sont dans leurs tables; le journal place ces gestes parmi les autres actes, refus
      * compris. Gérer un horaire n'est pas un acte clinique.

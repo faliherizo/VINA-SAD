@@ -7,6 +7,7 @@ import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Consigne au registre des incidents les alertes que la supervision envoie (Devis 13.8, 14.4; ADR-0100).
@@ -25,10 +26,17 @@ public class RecevoirLesAlertes {
 
     private final JournalDesSignauxDAlerte journal;
     private final Clock horloge;
+    private final SuiteDesSignaux suite;
 
     public RecevoirLesAlertes(JournalDesSignauxDAlerte journal, Clock horloge) {
+        this(journal, horloge, SuiteDesSignaux.AUCUNE);
+    }
+
+    /** @param suite ce qui suit chaque signal valide : la billetterie du soutien (ADR-0105) */
+    public RecevoirLesAlertes(JournalDesSignauxDAlerte journal, Clock horloge, SuiteDesSignaux suite) {
         this.journal = journal;
         this.horloge = horloge;
+        this.suite = suite;
     }
 
     public Reception recevoir(List<AlerteRecue> alertes) {
@@ -36,13 +44,23 @@ public class RecevoirLesAlertes {
         int consignees = 0;
         int ecartees = 0;
         for (AlerteRecue alerte : alertes) {
-            try {
-                consignees += journal.consigner(signal(alerte, recuA)) ? 1 : 0;
-            } catch (RegleMetierViolee enfreinte) {
+            Optional<SignalDAlerte> signal = valide(alerte, recuA);
+            if (signal.isEmpty()) {
                 ecartees++;
+                continue;
             }
+            consignees += journal.consigner(signal.get()) ? 1 : 0;
+            suite.signalRecu(signal.get());
         }
         return new Reception(consignees, alertes.size() - consignees - ecartees, ecartees);
+    }
+
+    private static Optional<SignalDAlerte> valide(AlerteRecue alerte, Instant recuA) {
+        try {
+            return Optional.of(signal(alerte, recuA));
+        } catch (RegleMetierViolee enfreinte) {
+            return Optional.empty();
+        }
     }
 
     private static SignalDAlerte signal(AlerteRecue alerte, Instant recuA) {

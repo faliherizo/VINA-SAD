@@ -51,6 +51,8 @@ import org.springframework.context.annotation.Configuration;
 public class ConfigurationRoles {
 
     private static final String PROFIL = "identite.profil.modifier";
+    /* ADR-0105 : ouvrir et suivre ses demandes de soutien. */
+    private static final String DEMANDER_DU_SOUTIEN = "plateforme.billetterie.demander";
     private static final String MESSAGES = "communication.messages.echanger";
     private static final String ESPACE = "espace-usager.espace.consulter";
     private static final String JOURNAL = "plateforme.journal.consulter";
@@ -249,7 +251,8 @@ public class ConfigurationRoles {
                         PARC_COMPTER, CATALOGUE, "ia-assistance.assistant.interroger", "ia-assistance.syntheses.produire",
                         "questionnaires.formulaires.remplir", QUESTIONNAIRES_CONSULTER, VOLUMETRIE, CONSOLE,
                         FICHES_CONSULTER, FICHES_MODIFIER, CONSIGNES_CONSULTER, CONSIGNES_GERER, PLANS_CONSULTER,
-                        PLANS_REDIGER, SIGNATURES_SIGNER, CHRONOLOGIE, PIECES_CONSULTER, PIECES_DEPOSER)),
+                        PLANS_REDIGER, SIGNATURES_SIGNER, CHRONOLOGIE, PIECES_CONSULTER, PIECES_DEPOSER,
+                        DEMANDER_DU_SOUTIEN)),
                 de(ROLE_TS_INSCRIPTION, "Inscription", true, avec(MON_HORAIRE, PROFIL, USAGERS_CONSULTER,
                         "usager.usagers.inscrire", "usager.doublons.gerer",
                         DEMANDES_CONSULTER, DEMANDES_RECEVOIR, LISTES_CONSULTER,
@@ -286,7 +289,7 @@ public class ConfigurationRoles {
                         // ADR-0065 : la file des doublons d'usagers.
                         "usager.doublons.gerer",
                         // ADR-0084 : la réconciliation des saisies de terrain en conflit de ses équipes.
-                        RECONCILIER_LES_SAISIES)),
+                        RECONCILIER_LES_SAISIES, DEMANDER_DU_SOUTIEN)),
                 de(ROLE_TS_PARC, "Parc d'appareils", true, PROFIL, "objets-connectes.parc.gerer",
                         "objets-connectes.parc.attribuer", PARC_SUIVRE, PARC_CONSULTER, PARC_COMPTER, APPAIRER,
                         APPAREILS_CONSULTER, TACHES_CONSULTER, TACHES_GERER, TACHES_COMPTER, POINTS_DE_SERVICE,
@@ -323,7 +326,9 @@ public class ConfigurationRoles {
                         // ADR-0041 : les règles de signature de l'établissement.
                         "dossier-sante.signatures.configurer",
                         // ADR-0047 : le répertoire des partenaires, et le rattachement des comptes partenaires.
-                        REPERTOIRE_CONSULTER, REPERTOIRE_GERER, "partenaires.comptes.rattacher"),
+                        REPERTOIRE_CONSULTER, REPERTOIRE_GERER, "partenaires.comptes.rattacher",
+                        // ADR-0105 : ses demandes de soutien, et le suivi de toutes celles de l'établissement.
+                        DEMANDER_DU_SOUTIEN, "plateforme.billetterie.suivre"),
                 de(ROLE_TS_USAGER, "Usager", false, avec(DOMICILE, PROFIL, MESSAGES, ESPACE,
                         "questionnaires.questionnaires.repondre", "telesurveillance.mesures.saisir",
                         "ia-assistance.assistant.interroger")),

@@ -274,6 +274,34 @@
     },
     {
       "surface": "WEB",
+      "chemin": "/exploitation/billetterie",
+      "titre": "Billetterie du soutien",
+      "pourQui": "Soutien de la plateforme",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Traiter les demandes de soutien de tous les établissements et celles que la supervision ouvre pour une alerte P1 ou P2 : qualifier, prendre en charge, commenter, résoudre, fermer."
+        },
+        {
+          "titre": "Lire la file",
+          "texte": "Chaque demande montre son numéro de référence, son état, sa priorité et ses échéances de prise en charge et de résolution; une échéance dépassée est signalée en toutes lettres."
+        },
+        {
+          "titre": "Qualifier et prendre en charge",
+          "texte": "Choisir le niveau de priorité (Contrat 10.19.01), puis « Prendre en charge » : c'est le retour d'appel qui arrête le délai de réponse; le délai de résolution commence alors."
+        },
+        {
+          "titre": "Commenter et résoudre",
+          "texte": "Un commentaire public est lu par le demandeur; cocher « Note interne » pour une note qu'il ne lira pas. « Résoudre » exige la correction ou le contournement appliqué."
+        },
+        {
+          "titre": "Délais",
+          "texte": "Les cibles sont celles du Devis 14.1 et du Contrat 10.19.03, comptées en heures de soutien (8 h à 17 h, jours ouvrables, hors jours fériés) ou à l'horloge pour les urgences; une cible non fixée n'est pas calculée."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
       "chemin": "/exploitation/evenements-de-securite",
       "titre": "Événements de sécurité (exploitation)",
       "pourQui": "Exploitation de la plateforme",
@@ -401,6 +429,30 @@
         {
           "titre": "En cas de difficulté",
           "texte": "Une destruction de tout l'établissement est refusée tant qu'il n'est pas clôturé, et la clôture attend la remise du paquet de fin de contrat (écran Registre des établissements, « Fin de contrat »)."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/demandes-de-soutien",
+      "titre": "Demandes de soutien",
+      "pourQui": "Personnel de l'établissement",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Demander de l'aide au soutien de la plateforme, obtenir un numéro de référence et suivre la demande jusqu'à sa fermeture."
+        },
+        {
+          "titre": "Ouvrir une demande",
+          "texte": "Choisir la catégorie et la gravité perçue, écrire un objet et décrire le problème, sans aucun renseignement de santé. Le numéro de référence (SOU-AAAA-NNNNNN) s'affiche aussitôt : le citer au téléphone."
+        },
+        {
+          "titre": "Suivre",
+          "texte": "La liste montre l'état, la priorité attribuée par le soutien et les échéances de prise en charge et de résolution. « Suivre » ouvre l'historique et permet d'ajouter un commentaire."
+        },
+        {
+          "titre": "Rouvrir ou fermer",
+          "texte": "Une demande résolue se ferme d'un clic quand le problème est réglé, ou se rouvre avec un motif s'il revient."
         }
       ]
     },
