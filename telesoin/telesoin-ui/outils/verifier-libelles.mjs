@@ -78,6 +78,11 @@ function ecransTraduits() {
   return [...bloc[1].matchAll(/\[\s*'[^']+',\s*'([^']+)'\s*\]/g)].map(([, fichier]) => fichier);
 }
 
+/** L'écran se déclare lui-même encore rédigé en français : il ne peut pas être listé traduit. */
+function restesEnFrancais(fichier) {
+  return /\{ traduit: false \}/.test(readFileSync(join(RACINE, fichier), 'utf8'));
+}
+
 function mesurer() {
   const comptes = {};
   for (const fichier of fichiers(RACINE).sort()) {
@@ -104,12 +109,12 @@ function principal() {
   const plafonds = JSON.parse(readFileSync(PLAFONDS, 'utf8')).plafonds;
   const { montes, baisses } = comparer(comptes, plafonds);
   const total = Object.values(comptes).reduce((somme, compte) => somme + compte, 0);
-  const traduitsFautifs = ecransTraduits().filter((fichier) => (comptes[fichier] ?? 0) > 0);
+  const traduitsFautifs = ecransTraduits().filter((fichier) => (comptes[fichier] ?? 0) > 0 || restesEnFrancais(fichier));
 
   console.log(`${total} texte(s) visible(s) en dur dans ${Object.keys(comptes).length} fichier(s).`);
   if (traduitsFautifs.length > 0) {
     console.error('\nÉcrans déclarés traduits qui gardent du texte en dur :');
-    traduitsFautifs.forEach((fichier) => console.error(`  ${fichier} : ${comptes[fichier]}`));
+    traduitsFautifs.forEach((fichier) => console.error(`  ${fichier} : ${comptes[fichier] ?? 'servi en français (traduit: false)'}`));
     process.exit(1);
   }
   if (montes.length > 0) {

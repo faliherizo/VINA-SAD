@@ -10,20 +10,20 @@ import {
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
 import { Dialogue } from '../../partage/dialogue';
 import { ServiceComptes } from './service-comptes';
-import { libellesDeLEcran } from '../../noyau/libelles';
+import { libellesDeLEcran, Traduction, livre } from '../../noyau/libelles';
 import { LIBELLES_ADMINISTRATION } from './libelles-administration';
 
 /** Rôles qu'une administration ouvre — l'exploitation de la plateforme n'en fait pas partie. */
-const ROLES_ACCORDABLES = [
-  { code: 'ROLE_TS_INTERVENANT', libelle: 'Intervenant clinique' },
-  { code: 'ROLE_TS_INSCRIPTION', libelle: 'Inscription au suivi' },
-  { code: 'ROLE_TS_PILOTAGE', libelle: 'Pilotage clinique' },
-  { code: 'ROLE_TS_PARC', libelle: 'Gestion du parc' },
-  { code: 'ROLE_TS_EXTRACTION', libelle: 'Extraction des données' },
-  { code: 'ROLE_TS_MILIEU_VIE', libelle: 'Personnel de milieu de vie' },
-  { code: 'ROLE_TS_PARTENAIRE', libelle: 'Partenaire du réseau' },
-  { code: 'ROLE_TS_ADMINISTRATION', libelle: 'Administration des comptes' },
-] as const;
+const ROLES_ACCORDABLES = (traduire: Traduction<keyof typeof LIBELLES_ADMINISTRATION> = livre(LIBELLES_ADMINISTRATION)) => ([
+  { code: 'ROLE_TS_INTERVENANT', get libelle() { return traduire('ecran.administration.intervenant-clinique'); } },
+  { code: 'ROLE_TS_INSCRIPTION', get libelle() { return traduire('ecran.administration.inscription-au-suivi'); } },
+  { code: 'ROLE_TS_PILOTAGE', get libelle() { return traduire('ecran.administration.pilotage-clinique'); } },
+  { code: 'ROLE_TS_PARC', get libelle() { return traduire('ecran.administration.gestion-du-parc'); } },
+  { code: 'ROLE_TS_EXTRACTION', get libelle() { return traduire('ecran.administration.extraction-des-donnees'); } },
+  { code: 'ROLE_TS_MILIEU_VIE', get libelle() { return traduire('ecran.administration.personnel-de-milieu-de-vie'); } },
+  { code: 'ROLE_TS_PARTENAIRE', get libelle() { return traduire('ecran.administration.partenaire-du-reseau'); } },
+  { code: 'ROLE_TS_ADMINISTRATION', get libelle() { return traduire('ecran.administration.administration-des-comptes'); } },
+] as const);
 
 /**
  * Comptes de l'établissement.
@@ -432,11 +432,11 @@ const ROLES_ACCORDABLES = [
   `,
 })
 export class Administration implements OnInit {
-  protected readonly t = libellesDeLEcran(LIBELLES_ADMINISTRATION, { traduit: false });
+  protected readonly t = libellesDeLEcran(LIBELLES_ADMINISTRATION);
   protected readonly service = inject(ServiceComptes);
   private readonly contexte = inject(ContexteUtilisateur);
 
-  protected readonly rolesAccordables = ROLES_ACCORDABLES;
+  protected readonly rolesAccordables = ROLES_ACCORDABLES(this.t);
 
   protected readonly identifiant = signal('');
   protected readonly nomAffichage = signal('');
@@ -568,7 +568,7 @@ export class Administration implements OnInit {
 
   protected libelles(codes: readonly string[]): string {
     return codes
-      .map((code) => ROLES_ACCORDABLES.find((role) => role.code === code)?.libelle ?? code)
+      .map((code) => ROLES_ACCORDABLES(this.t).find((role) => role.code === code)?.libelle ?? code)
       .join(', ');
   }
 }

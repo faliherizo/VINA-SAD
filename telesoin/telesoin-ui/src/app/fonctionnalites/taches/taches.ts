@@ -27,6 +27,9 @@ import { erreurDOuverture } from './saisie-d-ouverture';
 import { erreurDeSaisie, momentLocal } from './saisie-de-realisation';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_TACHES } from './libelles-taches';
+import { LIBELLES_SERVICE_TACHES } from './libelles-service-taches';
+import { LIBELLES_SAISIE_D_OUVERTURE } from './libelles-saisie-d-ouverture';
+import { LIBELLES_SAISIE_DE_REALISATION } from './libelles-saisie-de-realisation';
 
 /**
  * File des tâches de suivi — section 8 de l'avis (lot G).
@@ -765,7 +768,7 @@ import { LIBELLES_TACHES } from './libelles-taches';
   `,
 })
 export class Taches implements OnInit {
-  protected readonly t = libellesDeLEcran(LIBELLES_TACHES, { traduit: false });
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_TACHES, ...LIBELLES_SERVICE_TACHES, ...LIBELLES_SAISIE_D_OUVERTURE, ...LIBELLES_SAISIE_DE_REALISATION });
   protected readonly service = inject(ServiceTaches);
   private readonly contexte = inject(ContexteUtilisateur);
 
@@ -800,7 +803,7 @@ export class Taches implements OnInit {
   protected ancre(tache: VueTache): string | undefined {
     return tache.origine === 'INTERPRETATION' ? 'interpretation' : undefined;
   }
-  protected readonly etats = ETATS_TACHE;
+  protected readonly etats = ETATS_TACHE(this.t);
   protected readonly squelettes = [0, 1, 2, 3, 4];
 
   private readonly formulaire = signal(false);
@@ -823,7 +826,7 @@ export class Taches implements OnInit {
 
   protected async ouvrir(libelle: HTMLInputElement, echeance: HTMLInputElement): Promise<void> {
     const usager = this.usagerChoisi();
-    const erreur = erreurDOuverture(libelle.value, echeance.value);
+    const erreur = erreurDOuverture(libelle.value, echeance.value, this.t);
     this.erreurDOuverture.set(erreur);
     if (!usager || erreur) {
       return;
@@ -1005,7 +1008,7 @@ export class Taches implements OnInit {
     if (!encours || this.envoi()) {
       return;
     }
-    const erreur = erreurDeSaisie(this.constatSaisi(), this.dureeSaisie(), this.momentSaisi(), this.maintenantLocal());
+    const erreur = erreurDeSaisie(this.constatSaisi(), this.dureeSaisie(), this.momentSaisi(), this.maintenantLocal(), this.t);
     this.erreurSaisie.set(erreur);
     if (erreur) {
       return;

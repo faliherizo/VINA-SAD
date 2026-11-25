@@ -4,7 +4,7 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } 
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
-import { LibellesDeLInterface, libellesDeLEcran } from '../../noyau/libelles';
+import { LibellesDeLInterface, libellesDeLEcran, Traduction, livre } from '../../noyau/libelles';
 import { Notifications } from '../../noyau/notifications';
 import { Dialogue } from '../../partage/dialogue';
 import { LIBELLES_DES_ROLES } from './libelles-des-roles';
@@ -52,10 +52,10 @@ interface VueHistorique {
 }
 
 /** Libellés des portées offertes; l'ordre est celui de la liste déroulante. */
-const PORTEES: readonly { readonly valeur: Portee; readonly libelle: string }[] = [
-  { valeur: 'ETABLISSEMENT', libelle: 'Tout l’établissement' },
-  { valeur: 'EQUIPE', libelle: 'Les usagers de ses équipes seulement' },
-];
+const PORTEES = (traduire: Traduction<keyof typeof LIBELLES_ROLES> = livre(LIBELLES_ROLES)): readonly { readonly valeur: Portee; readonly libelle: string }[] => ([
+  { valeur: 'ETABLISSEMENT', get libelle() { return traduire('ecran.roles.tout-l-etablissement'); } },
+  { valeur: 'EQUIPE', get libelle() { return traduire('ecran.roles.les-usagers-de-ses-equipes-seulement'); } },
+]);
 
 /** Permissions regroupées par module : le préfixe d'une permission est la clé de son module. */
 interface GroupeDePermissions {
@@ -444,11 +444,12 @@ interface GroupeDePermissions {
   `,
 })
 export class Roles implements OnInit {
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_DES_ROLES, ...LIBELLES_ROLES });
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
 
   protected readonly roles = signal<readonly VueRole[]>([]);
-  protected readonly portees = PORTEES;
+  protected readonly portees = PORTEES(this.t);
   protected readonly chargement = signal(true);
   protected readonly composables = signal<readonly string[]>([]);
   protected readonly exportEnCours = signal(false);
@@ -466,7 +467,6 @@ export class Roles implements OnInit {
   protected readonly enModification = computed(() => this.roleModifie() !== null);
   /** Renommage d'un rôle de départ (ADR-0108) : le libellé seul, ses permissions renvoyées telles quelles. */
   protected readonly renommage = signal(false);
-  protected readonly t = libellesDeLEcran({ ...LIBELLES_DES_ROLES, ...LIBELLES_ROLES }, { traduit: false });
   protected readonly langue = inject(LibellesDeLInterface).langueServie;
   protected readonly libelle = signal('');
   protected readonly code = signal('');
@@ -521,7 +521,7 @@ export class Roles implements OnInit {
   }
 
   protected libelleDePortee(portee: Portee): string {
-    return (PORTEES.find((offerte) => offerte.valeur === portee)?.libelle ?? portee).toLowerCase();
+    return (PORTEES(this.t).find((offerte) => offerte.valeur === portee)?.libelle ?? portee).toLowerCase();
   }
 
   protected fermer(): void {
@@ -582,7 +582,7 @@ export class Roles implements OnInit {
   protected async porter(role: VueRole, portee: Portee): Promise<void> {
     const adresse = urlApi(`/api/administration/roles/${encodeURIComponent(role.id)}/portee`);
     if (await this.agir(() => firstValueFrom(this.http.put(adresse, { portee })))) {
-      const libelle = PORTEES.find((offerte) => offerte.valeur === portee)?.libelle ?? portee;
+      const libelle = PORTEES(this.t).find((offerte) => offerte.valeur === portee)?.libelle ?? portee;
       this.notifications.succes(this.t('ecran.roles.portee-modifiee'), this.t('ecran.roles.s-exerce-desormais', { role: role.libelle, toLowerCase: libelle.toLowerCase() }));
     }
   }

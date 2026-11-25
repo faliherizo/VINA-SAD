@@ -14,6 +14,7 @@ import {
 import { STYLES_SOUTIEN } from './styles-soutien';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_SOUTIEN } from './libelles-soutien';
+import { LIBELLES_SERVICE_SOUTIEN } from './libelles-service-soutien';
 
 type Geste = 'APPROUVER' | 'REFUSER' | 'REVOQUER';
 
@@ -183,7 +184,7 @@ type Geste = 'APPROUVER' | 'REFUSER' | 'REVOQUER';
   `,
 })
 export class Soutien {
-  protected readonly t = libellesDeLEcran(LIBELLES_SOUTIEN, { traduit: false });
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_SOUTIEN, ...LIBELLES_SERVICE_SOUTIEN });
   private readonly service = inject(ServiceSoutien);
   private readonly notifications = inject(Notifications);
   private readonly contexte = inject(ContexteUtilisateur);
@@ -209,7 +210,7 @@ export class Soutien {
   }
 
   protected echeance(acces: AccesDeSoutien): string {
-    return echeanceEnClair(acces);
+    return echeanceEnClair(acces, this.t);
   }
 
   protected portees(acces: AccesDeSoutien): string {

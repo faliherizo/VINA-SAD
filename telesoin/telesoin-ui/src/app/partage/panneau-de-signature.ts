@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
-import { libellesDeLEcran } from '../noyau/libelles';
+import { libellesDeLEcran, Traduction, livre } from '../noyau/libelles';
 import { Notifications } from '../noyau/notifications';
 import { CleDeLaVerification, LIBELLES_DE_LA_VERIFICATION } from './libelles-de-la-verification';
 import {
@@ -16,12 +16,13 @@ import {
   regleEnClair,
 } from './service-signatures';
 import { LIBELLES_PANNEAU_DE_SIGNATURE } from './libelles-panneau-de-signature';
+import { LIBELLES_SERVICE_SIGNATURES } from './libelles-service-signatures';
 
-const MESSAGES: Readonly<Record<ActionDeSignature, string>> = {
-  SIGNER: 'Document signé : son contenu est figé.',
-  COSIGNER: 'Document cosigné.',
-  APPROUVER: 'Document approuvé.',
-};
+const MESSAGES = (traduire: Traduction<keyof typeof LIBELLES_PANNEAU_DE_SIGNATURE> = livre(LIBELLES_PANNEAU_DE_SIGNATURE)): Readonly<Record<ActionDeSignature, string>> => ({
+  get SIGNER() { return traduire('ecran.panneau-de-signature.document-signe-son-contenu-est-fige'); },
+  get COSIGNER() { return traduire('ecran.panneau-de-signature.document-cosigne'); },
+  get APPROUVER() { return traduire('ecran.panneau-de-signature.document-approuve'); },
+});
 
 /**
  * Le panneau « Signature » d'un document clinique (critère 4.8, ADR-0041) : où en est sa signature, ce
@@ -208,7 +209,7 @@ export class PanneauDeSignature {
   readonly document = input.required<string>();
 
   private readonly service = inject(ServiceSignatures);
-  protected readonly t = libellesDeLEcran({ ...LIBELLES_DE_LA_VERIFICATION, ...LIBELLES_PANNEAU_DE_SIGNATURE }, { traduit: false });
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_DE_LA_VERIFICATION, ...LIBELLES_PANNEAU_DE_SIGNATURE, ...LIBELLES_SERVICE_SIGNATURES });
   private readonly notifications = inject(Notifications);
 
   protected readonly vue = signal<VueDuDocument | null>(null);
@@ -238,7 +239,7 @@ export class PanneauDeSignature {
 
   /** Le verdict d'un sceau, dit en clair : valide, invalide, ou absent; puis ce que le fournisseur atteste. */
   protected sceauEnClair(sceau: VueDuSceau): string {
-    const parametres = { etape: ETAPES_EN_CLAIR[sceau.etape], nom: sceau.nom };
+    const parametres = { etape: ETAPES_EN_CLAIR(this.t)[sceau.etape], nom: sceau.nom };
     if (!sceau.fournisseur) {
       return this.t('signature.verification.sans-sceau', parametres);
     }
@@ -283,18 +284,18 @@ export class PanneauDeSignature {
   }
 
   protected etatEnClair(vue: VueDuDocument): string {
-    return ETATS_EN_CLAIR[vue.etat];
+    return ETATS_EN_CLAIR(this.t)[vue.etat];
   }
 
   protected regle(vue: VueDuDocument): string {
-    return regleEnClair(vue.regle);
+    return regleEnClair(vue.regle, this.t);
   }
 
   protected acteEnClair(acte: VueActe): string {
     const issue = this.t(acte.issue === 'REFUSEE' ? 'ecran.panneau-de-signature.refusee' : 'ecran.panneau-de-signature.faite');
     const profession = acte.profession ? `, ${acte.profession}` : '';
     const motif = acte.motif ? (' ' + this.t('ecran.panneau-de-signature.motif', { motif: acte.motif })) : '';
-    return this.t('ecran.panneau-de-signature.par-le-heure-de-l-etablissement', { etape: ETAPES_EN_CLAIR[acte.etape], issue, acte: acte.nom, qualite: acte.qualite.libelle, profession, leLocal: acte.leLocal, motif });
+    return this.t('ecran.panneau-de-signature.par-le-heure-de-l-etablissement', { etape: ETAPES_EN_CLAIR(this.t)[acte.etape], issue, acte: acte.nom, qualite: acte.qualite.libelle, profession, leLocal: acte.leLocal, motif });
   }
 
   protected libelle(action: ActionDeSignature): string {
@@ -316,7 +317,7 @@ export class PanneauDeSignature {
   }
 
   protected async agir(vue: VueDuDocument, action: ActionDeSignature): Promise<void> {
-    await this.decider(() => this.service.agir(this.usager(), vue.type, vue.document, action), MESSAGES[action]);
+    await this.decider(() => this.service.agir(this.usager(), vue.type, vue.document, action), MESSAGES(this.t)[action]);
   }
 
   protected async refuser(vue: VueDuDocument): Promise<void> {

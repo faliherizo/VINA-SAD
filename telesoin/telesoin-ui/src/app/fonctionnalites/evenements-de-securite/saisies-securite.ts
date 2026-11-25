@@ -1,6 +1,9 @@
 import { ChampDeSaisie, ValeursSaisies } from './formulaire-securite';
 import { ActionSurEvenement } from './registre-securite';
 import { RUBRIQUES, VueEvenementDeSecurite } from './modeles-securite';
+import { Traduction, livre } from '../../noyau/libelles';
+import { LIBELLES_SAISIES_SECURITE } from './libelles-saisies-securite';
+import { LIBELLES_MODELES_SECURITE } from './libelles-modeles-securite';
 
 /** Une saisie au registre : ce qu'on demande, où on l'envoie, et sous quelle forme. */
 export interface Saisie {
@@ -14,10 +17,10 @@ export interface Saisie {
   readonly succes: string;
 }
 
-const ETATS_DE_MESURE = [
-  { valeur: 'PRISE', libelle: 'Prise' },
-  { valeur: 'ENVISAGEE', libelle: 'Envisagée' },
-];
+const ETATS_DE_MESURE = (traduire: Traduction<keyof typeof LIBELLES_SAISIES_SECURITE> = livre(LIBELLES_SAISIES_SECURITE)) => ([
+  { valeur: 'PRISE', get libelle() { return traduire('ecran.saisies-securite.prise'); } },
+  { valeur: 'ENVISAGEE', get libelle() { return traduire('ecran.saisies-securite.envisagee'); } },
+]);
 
 /** Texte saisi, sans espaces superflus; {@code null} s'il est vide — le serveur dit alors ce qui manque. */
 export function texte(valeurs: ValeursSaisies, cle: string): string | null {
@@ -40,38 +43,36 @@ function mesure(valeurs: ValeursSaisies): object {
   return { description: texte(valeurs, 'description'), etat: texte(valeurs, 'etat'), date: texte(valeurs, 'date') };
 }
 
-const SIGNALEMENT: Saisie = {
-  titre: 'Signaler à l’organisme',
-  envoi: 'Signaler',
-  introduction:
-    'Les renseignements disponibles maintenant (10.23.05 b) : le signalement est immédiat, ce qui s’apprend ' +
-    'ensuite s’ajoute en complément.',
+const SIGNALEMENT = (traduire: Traduction<keyof typeof LIBELLES_SAISIES_SECURITE> = livre(LIBELLES_SAISIES_SECURITE)): Saisie => ({
+  get titre() { return traduire('ecran.saisies-securite.signaler-a-l-organisme'); },
+  get envoi() { return traduire('ecran.saisies-securite.signaler'); },
+  get introduction() { return traduire('ecran.saisies-securite.les-renseignements-disponibles-maintenant-10'); },
   chemin: 'signalement',
-  succes: 'Événement signalé',
+  get succes() { return traduire('ecran.saisies-securite.evenement-signale'); },
   champs: [
     {
       cle: 'renseignementsVises',
-      libelle: 'i) Renseignements personnels et de santé visés',
+      get libelle() { return traduire('ecran.saisies-securite.i-renseignements-personnels-et-de-sante-vises'); },
       type: 'zone',
-      aide: 'Ou, s’ils ne sont pas connus, la raison au champ suivant — l’un ou l’autre.',
+      get aide() { return traduire('ecran.saisies-securite.ou-s-ils-ne-sont-pas-connus-la-raison-au-champ'); },
     },
-    { cle: 'raisonSiInconnus', libelle: 'i) Raison de ne pas pouvoir les décrire', type: 'zone' },
-    { cle: 'circonstances', libelle: 'ii) Circonstances', type: 'zone', obligatoire: true },
-    { cle: 'cause', libelle: 'ii) Cause, si elle est connue', type: 'zone' },
-    { cle: 'survenuDu', libelle: 'iii) Survenu le, ou à partir du', type: 'date', obligatoire: true },
-    { cle: 'survenuAu', libelle: 'iii) Jusqu’au (facultatif)', type: 'date' },
-    { cle: 'periodeApproximative', libelle: 'iii) La date ou la période est une approximation', type: 'case' },
-    { cle: 'personnes', libelle: 'v) Nombre de personnes concernées', type: 'nombre', obligatoire: true },
-    { cle: 'personnesAuQuebec', libelle: 'v) Dont résidant au Québec', type: 'nombre', obligatoire: true },
-    { cle: 'nombresApproximatifs', libelle: 'v) Ces nombres sont une approximation', type: 'case' },
+    { cle: 'raisonSiInconnus', get libelle() { return traduire('ecran.saisies-securite.i-raison-de-ne-pas-pouvoir-les-decrire'); }, type: 'zone' },
+    { cle: 'circonstances', get libelle() { return traduire('ecran.saisies-securite.ii-circonstances'); }, type: 'zone', obligatoire: true },
+    { cle: 'cause', get libelle() { return traduire('ecran.saisies-securite.ii-cause-si-elle-est-connue'); }, type: 'zone' },
+    { cle: 'survenuDu', get libelle() { return traduire('ecran.saisies-securite.iii-survenu-le-ou-a-partir'); }, type: 'date', obligatoire: true },
+    { cle: 'survenuAu', get libelle() { return traduire('ecran.saisies-securite.iii-jusqu-au-facultatif'); }, type: 'date' },
+    { cle: 'periodeApproximative', get libelle() { return traduire('ecran.saisies-securite.iii-la-date-ou-la-periode'); }, type: 'case' },
+    { cle: 'personnes', get libelle() { return traduire('ecran.saisies-securite.v-nombre-de-personnes-concernees'); }, type: 'nombre', obligatoire: true },
+    { cle: 'personnesAuQuebec', get libelle() { return traduire('ecran.saisies-securite.v-dont-residant-au-quebec'); }, type: 'nombre', obligatoire: true },
+    { cle: 'nombresApproximatifs', get libelle() { return traduire('ecran.saisies-securite.v-ces-nombres-sont-une-approximation'); }, type: 'case' },
     {
       cle: 'description',
-      libelle: 'vi) Mesure prise ou envisagée (facultatif)',
+      get libelle() { return traduire('ecran.saisies-securite.vi-mesure-prise-ou-envisagee-facultatif'); },
       type: 'zone',
-      aide: 'D’autres mesures s’ajoutent ensuite, chacune datée.',
+      get aide() { return traduire('ecran.saisies-securite.d-autres-mesures-s-ajoutent-ensuite-chacune'); },
     },
-    { cle: 'etat', libelle: 'vi) État de la mesure', type: 'choix', choix: ETATS_DE_MESURE, defaut: 'PRISE' },
-    { cle: 'date', libelle: 'vi) Date de la mesure, ou délai envisagé', type: 'date' },
+    { cle: 'etat', get libelle() { return traduire('ecran.saisies-securite.vi-etat-de-la-mesure'); }, type: 'choix', choix: ETATS_DE_MESURE(traduire), defaut: 'PRISE' },
+    { cle: 'date', get libelle() { return traduire('ecran.saisies-securite.vi-date-de-la-mesure-ou-delai-envisage'); }, type: 'date' },
   ],
   corps: (valeurs) => ({
     renseignementsVises: texte(valeurs, 'renseignementsVises'),
@@ -86,111 +87,110 @@ const SIGNALEMENT: Saisie = {
     nombresApproximatifs: valeurs['nombresApproximatifs'] === true,
     mesures: texte(valeurs, 'description') === null ? [] : [mesure(valeurs)],
   }),
-};
+});
 
-const MESURE: Saisie = {
-  titre: 'Consigner une mesure',
-  envoi: 'Consigner la mesure',
-  introduction: 'Une mesure de résolution ou d’atténuation, et sa date (10.23.05 a i, b vi).',
+const MESURE = (traduire: Traduction<keyof typeof LIBELLES_SAISIES_SECURITE> = livre(LIBELLES_SAISIES_SECURITE)): Saisie => ({
+  get titre() { return traduire('ecran.saisies-securite.consigner-une-mesure'); },
+  get envoi() { return traduire('ecran.saisies-securite.consigner-la-mesure'); },
+  get introduction() { return traduire('ecran.saisies-securite.une-mesure-de-resolution-ou-d-attenuation'); },
   chemin: 'mesures',
-  succes: 'Mesure consignée',
+  get succes() { return traduire('ecran.saisies-securite.mesure-consignee'); },
   champs: [
-    { cle: 'description', libelle: 'Mesure', type: 'zone', obligatoire: true },
-    { cle: 'etat', libelle: 'État de la mesure', type: 'choix', choix: ETATS_DE_MESURE, defaut: 'PRISE', obligatoire: true },
-    { cle: 'date', libelle: 'Date de la mesure, ou délai envisagé', type: 'date', obligatoire: true },
+    { cle: 'description', get libelle() { return traduire('ecran.saisies-securite.mesure'); }, type: 'zone', obligatoire: true },
+    { cle: 'etat', get libelle() { return traduire('ecran.saisies-securite.etat-de-la-mesure'); }, type: 'choix', choix: ETATS_DE_MESURE(traduire), defaut: 'PRISE', obligatoire: true },
+    { cle: 'date', get libelle() { return traduire('ecran.saisies-securite.date-de-la-mesure-ou-delai-envisage'); }, type: 'date', obligatoire: true },
   ],
   corps: mesure,
-};
+});
 
-const PREUVE: Saisie = {
-  titre: 'Consigner une preuve',
-  envoi: 'Consigner la preuve',
-  introduction:
-    'Ce qu’est la pièce et où elle est préservée (10.23.05 a iii) — la pièce elle-même reste hors du registre.',
+const PREUVE = (traduire: Traduction<keyof typeof LIBELLES_SAISIES_SECURITE> = livre(LIBELLES_SAISIES_SECURITE)): Saisie => ({
+  get titre() { return traduire('ecran.saisies-securite.consigner-une-preuve'); },
+  get envoi() { return traduire('ecran.saisies-securite.consigner-la-preuve'); },
+  get introduction() { return traduire('ecran.saisies-securite.ce-qu-est-la-piece-et-ou-elle-est-preservee-10'); },
   chemin: 'preuves',
-  succes: 'Preuve consignée',
+  get succes() { return traduire('ecran.saisies-securite.preuve-consignee'); },
   champs: [
-    { cle: 'description', libelle: 'Preuve', type: 'zone', obligatoire: true },
-    { cle: 'conservation', libelle: 'Lieu et mode de conservation', type: 'texte', obligatoire: true },
+    { cle: 'description', get libelle() { return traduire('ecran.saisies-securite.preuve'); }, type: 'zone', obligatoire: true },
+    { cle: 'conservation', get libelle() { return traduire('ecran.saisies-securite.lieu-et-mode-de-conservation'); }, type: 'texte', obligatoire: true },
   ],
   corps: (valeurs) => ({ description: texte(valeurs, 'description'), conservation: texte(valeurs, 'conservation') }),
-};
+});
 
-const COMPLEMENT: Saisie = {
-  titre: 'Ajouter un complément',
-  envoi: 'Ajouter le complément',
-  introduction: 'Une information connue après le signalement, sur la rubrique qu’elle précise (10.23.05 b).',
+const COMPLEMENT = (traduire: Traduction<keyof typeof LIBELLES_SAISIES_SECURITE | keyof typeof LIBELLES_MODELES_SECURITE> = livre({ ...LIBELLES_SAISIES_SECURITE, ...LIBELLES_MODELES_SECURITE })): Saisie => ({
+  get titre() { return traduire('ecran.saisies-securite.ajouter-un-complement'); },
+  get envoi() { return traduire('ecran.saisies-securite.ajouter-le-complement'); },
+  get introduction() { return traduire('ecran.saisies-securite.une-information-connue-apres-le-signalement'); },
   chemin: 'complements',
-  succes: 'Complément ajouté',
+  get succes() { return traduire('ecran.saisies-securite.complement-ajoute'); },
   champs: [
     {
       cle: 'rubrique',
-      libelle: 'Rubrique précisée',
+      get libelle() { return traduire('ecran.saisies-securite.rubrique-precisee'); },
       type: 'choix',
       obligatoire: true,
-      choix: RUBRIQUES.map((rubrique) => ({ valeur: rubrique.cle, libelle: rubrique.libelle })),
-      defaut: RUBRIQUES[0].cle,
+      choix: RUBRIQUES(traduire).map((rubrique) => ({ valeur: rubrique.cle, libelle: rubrique.libelle })),
+      defaut: RUBRIQUES(traduire)[0].cle,
     },
-    { cle: 'texte', libelle: 'Complément', type: 'zone', obligatoire: true },
+    { cle: 'texte', get libelle() { return traduire('ecran.saisies-securite.complement'); }, type: 'zone', obligatoire: true },
   ],
   corps: (valeurs) => ({ rubrique: texte(valeurs, 'rubrique'), texte: texte(valeurs, 'texte') }),
-};
+});
 
-const RAPPORT: Saisie = {
-  titre: 'Produire le rapport post-événement',
-  envoi: 'Produire le rapport',
-  introduction: 'Le rapport communiqué à l’organisme au terme de l’enquête (10.23.05 c).',
+const RAPPORT = (traduire: Traduction<keyof typeof LIBELLES_SAISIES_SECURITE> = livre(LIBELLES_SAISIES_SECURITE)): Saisie => ({
+  get titre() { return traduire('ecran.saisies-securite.produire-le-rapport-post-evenement'); },
+  get envoi() { return traduire('ecran.saisies-securite.produire-le-rapport'); },
+  get introduction() { return traduire('ecran.saisies-securite.le-rapport-communique-a-l-organisme-au-terme'); },
   chemin: 'rapport',
-  succes: 'Rapport produit',
+  get succes() { return traduire('ecran.saisies-securite.rapport-produit'); },
   champs: [
-    { cle: 'causes', libelle: 'i) Cause ou causes', type: 'zone', obligatoire: true },
-    { cle: 'actions', libelle: 'ii) Actions entreprises', type: 'zone', obligatoire: true },
-    { cle: 'mesuresDePrevention', libelle: 'iii) Mesures contre la récurrence', type: 'zone', obligatoire: true },
+    { cle: 'causes', get libelle() { return traduire('ecran.saisies-securite.i-cause-ou-causes'); }, type: 'zone', obligatoire: true },
+    { cle: 'actions', get libelle() { return traduire('ecran.saisies-securite.ii-actions-entreprises'); }, type: 'zone', obligatoire: true },
+    { cle: 'mesuresDePrevention', get libelle() { return traduire('ecran.saisies-securite.iii-mesures-contre-la-recurrence'); }, type: 'zone', obligatoire: true },
   ],
   corps: (valeurs) => ({
     causes: texte(valeurs, 'causes'),
     actions: texte(valeurs, 'actions'),
     mesuresDePrevention: texte(valeurs, 'mesuresDePrevention'),
   }),
-};
+});
 
-function compteRendu(evenement: VueEvenementDeSecurite): Saisie {
+function compteRendu(evenement: VueEvenementDeSecurite, traduire: Traduction<keyof typeof LIBELLES_SAISIES_SECURITE> = livre(LIBELLES_SAISIES_SECURITE)): Saisie {
   const mesures = evenement.inscriptions.filter((inscription) => inscription.nature === 'MESURE');
   return {
-    titre: 'Rendre compte d’une mesure',
-    envoi: 'Rendre compte',
-    introduction: 'Son application et son efficacité, dont l’exploitation rend compte à l’organisme (10.23.05 a ii).',
+    titre: traduire('ecran.saisies-securite.rendre-compte-d-une-mesure'),
+    envoi: traduire('ecran.saisies-securite.rendre-compte'),
+    introduction: traduire('ecran.saisies-securite.son-application-et-son-efficacite-dont'),
     chemin: 'comptes-rendus',
-    succes: 'Compte rendu consigné',
+    succes: traduire('ecran.saisies-securite.compte-rendu-consigne'),
     champs: [
       {
         cle: 'mesure',
-        libelle: 'Mesure',
+        libelle: traduire('ecran.saisies-securite.mesure'),
         type: 'choix',
         obligatoire: true,
         choix: mesures.map((inscrite) => ({ valeur: inscrite.identifiant, libelle: inscrite.texte })),
         defaut: mesures[0]?.identifiant ?? '',
       },
-      { cle: 'texte', libelle: 'Application et efficacité', type: 'zone', obligatoire: true },
+      { cle: 'texte', libelle: traduire('ecran.saisies-securite.application-et-efficacite'), type: 'zone', obligatoire: true },
     ],
     corps: (valeurs) => ({ mesure: texte(valeurs, 'mesure'), texte: texte(valeurs, 'texte') }),
   };
 }
 
 /** La saisie de l'exploitation pour cette action; l'observation relève de l'établissement. */
-export function saisiePour(action: ActionSurEvenement, evenement: VueEvenementDeSecurite): Saisie {
+export function saisiePour(action: ActionSurEvenement, evenement: VueEvenementDeSecurite, traduire: Traduction<keyof typeof LIBELLES_SAISIES_SECURITE | keyof typeof LIBELLES_MODELES_SECURITE> = livre({ ...LIBELLES_SAISIES_SECURITE, ...LIBELLES_MODELES_SECURITE })): Saisie {
   switch (action) {
     case 'signaler':
-      return SIGNALEMENT;
+      return SIGNALEMENT(traduire);
     case 'mesure':
-      return MESURE;
+      return MESURE(traduire);
     case 'compte-rendu':
-      return compteRendu(evenement);
+      return compteRendu(evenement, traduire);
     case 'preuve':
-      return PREUVE;
+      return PREUVE(traduire);
     case 'complement':
-      return COMPLEMENT;
+      return COMPLEMENT(traduire);
     default:
-      return RAPPORT;
+      return RAPPORT(traduire);
   }
 }

@@ -27,6 +27,7 @@ import {
 } from './service-fiche-usager';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_FICHE_USAGER } from './libelles-fiche-usager';
+import { LIBELLES_SERVICE_CONSIGNES } from '../../partage/libelles-service-consignes';
 
 /**
  * Fiche usager SAD (critères 3.2 à 3.5 du Devis, ADR-0026) : une synthèse unique — identité,
@@ -658,7 +659,7 @@ import { LIBELLES_FICHE_USAGER } from './libelles-fiche-usager';
   `,
 })
 export class FicheUsager {
-  protected readonly t = libellesDeLEcran(LIBELLES_FICHE_USAGER, { traduit: false });
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_FICHE_USAGER, ...LIBELLES_SERVICE_CONSIGNES });
   private readonly service = inject(ServiceFicheUsager);
   private readonly serviceConsignes = inject(ServiceConsignes);
   private readonly contexte = inject(ContexteUtilisateur);
@@ -715,7 +716,7 @@ export class FicheUsager {
   }
 
   protected enClair = adresseEnClair;
-  protected etat = etatEnClair;
+  protected etat = (valeur: Parameters<typeof etatEnClair>[0]) => etatEnClair(valeur, this.t);
 
   protected coordonnees(telephone?: string | null, courriel?: string | null): string {
     return [telephone, courriel].filter((valeur) => !!valeur).join(' · ');

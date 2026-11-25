@@ -19,6 +19,7 @@ import {
 } from './service-conservation';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_CONSERVATION } from './libelles-conservation';
+import { LIBELLES_SERVICE_CONSERVATION } from './libelles-service-conservation';
 
 type ModeDeDuree = 'A_FIXER' | 'MOIS' | 'PERMANENTE';
 
@@ -688,7 +689,7 @@ const IDENTIFIANT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
   `,
 })
 export class Conservation {
-  protected readonly t = libellesDeLEcran(LIBELLES_CONSERVATION, { traduit: false });
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_CONSERVATION, ...LIBELLES_SERVICE_CONSERVATION });
   private readonly service = inject(ServiceConservation);
   private readonly notifications = inject(Notifications);
   private readonly contexte = inject(ContexteUtilisateur);
@@ -743,11 +744,11 @@ export class Conservation {
   }
 
   protected effet(categorie: CategorieDeConservation): string {
-    return effetDeLaRegle(categorie);
+    return effetDeLaRegle(categorie, this.t);
   }
 
   protected bilan(resume: { detruits: number; archives?: number; epargnes: number; echecs: number }): string {
-    return bilanEnClair(resume);
+    return bilanEnClair(resume, this.t);
   }
 
   protected taille(octets: number): string {

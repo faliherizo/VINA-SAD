@@ -5,7 +5,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
-import { libellesDeLEcran } from '../../noyau/libelles';
+import { libellesDeLEcran, Traduction, livre } from '../../noyau/libelles';
 import { LIBELLES_MODELES } from './libelles-modeles';
 
 interface VueModele {
@@ -39,12 +39,12 @@ interface Etablissement {
   readonly nom: string;
 }
 
-const ISSUES: Readonly<Record<Ligne['issue'], string>> = {
-  AJOUTE: 'Ajouté',
-  DEJA_PRESENT: 'Déjà présent',
-  ALIGNE: 'Aligné',
-  REFUSE: 'Refusé',
-};
+const ISSUES = (traduire: Traduction<keyof typeof LIBELLES_MODELES> = livre(LIBELLES_MODELES)): Readonly<Record<Ligne['issue'], string>> => ({
+  get AJOUTE() { return traduire('ecran.modeles.ajoute'); },
+  get DEJA_PRESENT() { return traduire('ecran.modeles.deja-present'); },
+  get ALIGNE() { return traduire('ecran.modeles.aligne-2'); },
+  get REFUSE() { return traduire('ecran.modeles.refuse'); },
+});
 
 /**
  * Modèles de paramétrage (DYN-06, US-106) — capturer le paramétrage d'un établissement pilote et
@@ -260,7 +260,7 @@ const ISSUES: Readonly<Record<Ligne['issue'], string>> = {
   `,
 })
 export class Modeles implements OnInit {
-  protected readonly t = libellesDeLEcran(LIBELLES_MODELES, { traduit: false });
+  protected readonly t = libellesDeLEcran(LIBELLES_MODELES);
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
 
@@ -279,7 +279,7 @@ export class Modeles implements OnInit {
   }
 
   protected issue(ligne: Ligne): string {
-    return ISSUES[ligne.issue];
+    return ISSUES(this.t)[ligne.issue];
   }
 
   protected resume(rapport: Rapport): string {

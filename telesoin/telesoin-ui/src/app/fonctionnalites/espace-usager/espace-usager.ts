@@ -20,6 +20,7 @@ import {
 import { ServiceEspace } from './service-espace';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_ESPACE_USAGER } from './libelles-espace-usager';
+import { LIBELLES_MODELES_ESPACE } from '../../partage/libelles-modeles-espace';
 
 /**
  * Espace de l'usager : ce qu'il a à faire aujourd'hui, et rien d'autre.
@@ -472,7 +473,7 @@ import { LIBELLES_ESPACE_USAGER } from './libelles-espace-usager';
   `,
 })
 export class EspaceUsager {
-  protected readonly t = libellesDeLEcran(LIBELLES_ESPACE_USAGER, { traduit: false });
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_ESPACE_USAGER, ...LIBELLES_MODELES_ESPACE });
   /** Alimenté par le routeur grâce à `withComponentInputBinding()`. */
   readonly identifiant = input.required<string>();
 
@@ -509,7 +510,7 @@ export class EspaceUsager {
   }
 
   protected options(question: QuestionADEmander): readonly OptionDeReponse[] {
-    return choixDe(question);
+    return choixDe(question, this.t);
   }
 
   protected valeurEstValide(): boolean {

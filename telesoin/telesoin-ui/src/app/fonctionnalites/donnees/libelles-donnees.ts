@@ -94,4 +94,5 @@ export const LIBELLES_DONNEES = {
   'ecran.donnees.remise-en-retard': 'Remise en retard',
   'ecran.donnees.ko': '{{max}} Ko',
   'ecran.donnees.mo': '{{octets}} Mo',
+  'ecran.donnees.cle-non-enregistree': "La clé n'a pas pu être enregistrée : vérifiez qu'elle est copiée en entier.",
 } as const;

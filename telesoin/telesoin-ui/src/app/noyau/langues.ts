@@ -53,17 +53,111 @@ export function autreLangue(langue: CodeDeLangue): LangueOfferte {
  *
  * <p>Sur ces écrans, le contenu principal annonce la langue servie; sur les autres, il annonce le
  * français, qu'il affiche encore (WCAG 3.1.1 et 3.1.2) : la coquille traduite n'y fait pas mentir le
- * contenu. `outils/verifier-libelles.mjs` refuse qu'un fichier listé ici garde un texte en dur.
+ * contenu. N'y figurent ni les écrans dont l'essentiel est un document servi en français (mode d'emploi,
+ * nouveautés, dictionnaire de données, gouvernance de l'IA), ni ceux qui gardent un texte dans leur code.
+ * `outils/verifier-libelles.mjs` refuse qu'un fichier listé ici garde un texte en dur.
  */
 export const ECRANS_TRADUITS: ReadonlyMap<string, string> = new Map([
   ['/accueil', 'fonctionnalites/accueil/accueil.ts'],
+  ['/administration', 'fonctionnalites/administration/administration.ts'],
+  ['/agenda', 'fonctionnalites/planification/agenda.ts'],
+  ['/changements-de-situation', 'fonctionnalites/interfaces/changements-de-situation.ts'],
+  ['/charge-de-travail', 'fonctionnalites/charges/charge-de-travail.ts'],
+  ['/charges-de-cas', 'fonctionnalites/charges/charges-de-cas.ts'],
+  ['/clients-externes', 'fonctionnalites/clients-externes/clients-externes.ts'],
+  ['/cohorte', 'fonctionnalites/cohorte/cohorte.ts'],
+  ['/consentements', 'fonctionnalites/consentements/consentements.ts'],
+  ['/conservation', 'fonctionnalites/conservation/conservation.ts'],
+  ['/console-objets', 'fonctionnalites/console-objets/console-objets.ts'],
+  ['/constructeur-de-rapports', 'fonctionnalites/rapports/constructeur-de-rapports.ts'],
+  ['/continuite', 'fonctionnalites/planification/continuite.ts'],
+  ['/cycles-de-vie', 'fonctionnalites/cycles-de-vie/cycles-de-vie.ts'],
   ['/demandes', 'fonctionnalites/demandes/demandes.ts'],
+  ['/demandes-de-soutien', 'fonctionnalites/billetterie/demandes-de-soutien.ts'],
+  ['/demandes/:identifiant', 'fonctionnalites/demandes/demande.ts'],
+  ['/destructions', 'fonctionnalites/destructions/destructions.ts'],
+  ['/dictionnaire-des-interventions', 'fonctionnalites/dictionnaire-des-interventions/dictionnaire-des-interventions.ts'],
+  ['/disponibilites-de-l-equipe', 'fonctionnalites/horaires/disponibilites-de-l-equipe.ts'],
+  ['/donnees', 'fonctionnalites/donnees/donnees.ts'],
+  ['/doublons-d-usagers', 'fonctionnalites/registre/doublons-d-usagers.ts'],
+  ['/evenements-de-securite', 'fonctionnalites/evenements-de-securite/evenements-de-securite.ts'],
+  ['/exploitation', 'fonctionnalites/exploitation/exploitation.ts'],
+  ['/exploitation/billetterie', 'fonctionnalites/billetterie/billetterie-exploitation.ts'],
+  ['/exploitation/destructions', 'fonctionnalites/destructions/exploitation-destructions.ts'],
+  ['/exploitation/evenements-de-securite', 'fonctionnalites/evenements-de-securite/exploitation-securite.ts'],
+  ['/exploitation/incidents', 'fonctionnalites/exploitation/incidents-exploitation.ts'],
+  ['/exploitation/lecture-analytique', 'fonctionnalites/exploitation/lecture-analytique.ts'],
+  ['/exploitation/modeles-de-parametrage', 'fonctionnalites/modeles/modeles.ts'],
+  ['/exploitation/modules', 'fonctionnalites/catalogue-modules/catalogue-modules.ts'],
+  ['/exploitation/notes-de-version', 'fonctionnalites/exploitation/notes-de-version.ts'],
+  ['/exploitation/soutien', 'fonctionnalites/soutien/soutien-exploitation.ts'],
+  ['/extraction', 'fonctionnalites/extraction/extraction.ts'],
+  ['/fin-de-contrat', 'fonctionnalites/fin-de-contrat/accuse-de-reception.ts'],
+  ['/horaire-des-rappels', 'fonctionnalites/rappels/reglage-rappels.ts'],
+  ['/horaires', 'fonctionnalites/horaires/horaires.ts'],
+  ['/integration', 'fonctionnalites/integration/integration.ts'],
+  ['/interfaces', 'fonctionnalites/interfaces/suivi-des-interfaces.ts'],
+  ['/interpretations', 'fonctionnalites/interpretation/file-interpretation.ts'],
+  ['/interpretations/:identifiant', 'fonctionnalites/interpretation/lecture-interpretation.ts'],
+  ['/journal', 'fonctionnalites/journal/journal.ts'],
+  ['/lancement-contextuel', 'fonctionnalites/registre/lancement-contextuel.ts'],
+  ['/libelles-de-l-interface', 'fonctionnalites/libelles/libelles-de-l-interface.ts'],
+  ['/listes-d-attente', 'fonctionnalites/demandes/listes-d-attente.ts'],
+  ['/mandats-partenaires', 'fonctionnalites/partenaires/mandats-des-partenaires.ts'],
+  ['/mes-acces', 'fonctionnalites/mes-acces/mes-acces.ts'],
+  ['/messagerie', 'fonctionnalites/messagerie/messagerie.ts'],
+  ['/mon-compte', 'fonctionnalites/mon-compte/mon-compte.ts'],
+  ['/mon-espace/:identifiant', 'fonctionnalites/espace-usager/espace-usager.ts'],
+  ['/mon-horaire', 'fonctionnalites/horaires/mon-horaire.ts'],
+  ['/mon-suivi', 'fonctionnalites/espace-usager/mon-suivi.ts'],
+  ['/objets-connectes', 'fonctionnalites/objets-connectes/objets-connectes.ts'],
+  ['/organisation', 'fonctionnalites/organisation/organisation.ts'],
+  ['/parametres', 'fonctionnalites/parametres/parametres.ts'],
+  ['/parametres-locaux', 'fonctionnalites/parametres-locaux/parametres-locaux.ts'],
+  ['/parc', 'fonctionnalites/parc/parc.ts'],
+  ['/partenaires', 'fonctionnalites/partenaires/repertoire-des-partenaires.ts'],
+  ['/plans-d-intervention', 'fonctionnalites/plans-d-intervention/plans-d-intervention.ts'],
   ['/portail-partenaire', 'fonctionnalites/partenaires/portail-partenaire.ts'],
+  ['/protocoles', 'fonctionnalites/protocoles/protocoles.ts'],
+  ['/questionnaires', 'fonctionnalites/questionnaires/questionnaires.ts'],
+  ['/rapports', 'fonctionnalites/rapports/rapports.ts'],
+  ['/rattachements', 'fonctionnalites/rattachements/rattachements.ts'],
+  ['/referentiels', 'fonctionnalites/referentiels/referentiels.ts'],
+  ['/registre-usagers', 'fonctionnalites/registre/registre.ts'],
+  ['/regles-de-consignation', 'fonctionnalites/regles-de-consignation/regles-de-consignation.ts'],
+  ['/roles', 'fonctionnalites/roles/roles.ts'],
+  ['/routes', 'fonctionnalites/planification/routes.ts'],
+  ['/second-facteur-requis', 'fonctionnalites/mon-compte/second-facteur-requis.ts'],
   ['/services-rendus', 'fonctionnalites/services-rendus/services-rendus.ts'],
+  ['/signatures', 'fonctionnalites/signatures/signatures.ts'],
+  ['/signatures/regles', 'fonctionnalites/signatures/regles-de-signature.ts'],
+  ['/soutien', 'fonctionnalites/soutien/soutien.ts'],
+  ['/tableau-bord', 'fonctionnalites/tableau-bord/tableau-bord.ts'],
+  ['/taches', 'fonctionnalites/taches/taches.ts'],
+  ['/taches/:tache/reconciliation', 'fonctionnalites/taches/reconciliation-de-saisie.ts'],
+  ['/usagers/:identifiant', 'fonctionnalites/dossier-usager/dossier-usager.ts'],
+  ['/usagers/:identifiant/chronologie', 'fonctionnalites/fiche-usager/dossier-chronologique.ts'],
+  ['/usagers/:identifiant/fiche', 'fonctionnalites/fiche-usager/fiche-usager.ts'],
+  ['/usagers/:identifiant/fiche/historique', 'fonctionnalites/fiche-usager/historique-de-la-fiche.ts'],
+  ['/usagers/:identifiant/historique', 'fonctionnalites/fiche-usager/dossier-chronologique.ts'],
+  ['/usagers/:identifiant/sante', 'fonctionnalites/dossier-sante/page-dossier-sante.ts'],
+  ['/utilisation', 'fonctionnalites/utilisation/utilisation.ts'],
 ]);
 
 /** La langue du contenu principal à cette adresse, la langue servie étant celle-ci. */
 export function langueDuContenu(chemin: string, servie: CodeDeLangue): CodeDeLangue {
-  const adresse = chemin.split(/[?#]/)[0] ?? '';
-  return ECRANS_TRADUITS.has(adresse) ? servie : FRANCAIS;
+  return estTraduit(chemin.split(/[?#]/)[0] ?? '') ? servie : FRANCAIS;
+}
+
+/** Vrai si l'adresse est celle d'un écran traduit; `:parametre` tient lieu d'un segment quelconque. */
+function estTraduit(adresse: string): boolean {
+  if (ECRANS_TRADUITS.has(adresse)) return true;
+  const segments = adresse.split('/');
+  return [...ECRANS_TRADUITS.keys()].some((route) => {
+    const attendus = route.split('/');
+    return (
+      attendus.length === segments.length &&
+      attendus.every((attendu, rang) => (attendu.startsWith(':') ? segments[rang] !== '' : attendu === segments[rang]))
+    );
+  });
 }

@@ -16,6 +16,7 @@ import {
 } from './service-dictionnaire-des-interventions';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_DICTIONNAIRE_DES_INTERVENTIONS } from './libelles-dictionnaire-des-interventions';
+import { LIBELLES_SERVICE_DICTIONNAIRE_DES_INTERVENTIONS } from './libelles-service-dictionnaire-des-interventions';
 
 /** Le formulaire ouvert sous une fiche : sa définition, ou une correspondance de plus. */
 interface Edition {
@@ -340,7 +341,7 @@ interface Edition {
   `,
 })
 export class DictionnaireDesInterventions {
-  protected readonly t = libellesDeLEcran(LIBELLES_DICTIONNAIRE_DES_INTERVENTIONS, { traduit: false });
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_DICTIONNAIRE_DES_INTERVENTIONS, ...LIBELLES_SERVICE_DICTIONNAIRE_DES_INTERVENTIONS });
   private readonly service = inject(ServiceDictionnaireDesInterventions);
   private readonly contexte = inject(ContexteUtilisateur);
   private readonly notifications = inject(Notifications);
@@ -367,7 +368,7 @@ export class DictionnaireDesInterventions {
 
   /** Les fiches regroupées par liste documentée, dans l'ordre où le serveur les rend. */
   protected readonly listes = computed(() =>
-    Object.entries(LISTES_DOCUMENTEES)
+    Object.entries(LISTES_DOCUMENTEES(this.t))
       .map(([type, libelle]) => ({ type, libelle, fiches: this.fiches().filter((fiche) => fiche.type === type) }))
       .filter((liste) => liste.fiches.length > 0),
   );
@@ -380,7 +381,7 @@ export class DictionnaireDesInterventions {
   }
 
   protected etat(fiche: FicheDuDictionnaire): string {
-    return etatDeLaFiche(fiche);
+    return etatDeLaFiche(fiche, this.t);
   }
 
   protected estOuverte(fiche: FicheDuDictionnaire, nature: Edition['nature']): boolean {

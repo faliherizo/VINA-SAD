@@ -6,7 +6,8 @@ import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
 import { Notifications } from '../../noyau/notifications';
 import { DisponibilitesDuPartenaire } from './disponibilites-du-partenaire';
 import { STYLES_DES_HORAIRES } from '../horaires/styles-horaires';
-import { refusEnClair } from '../services-rendus/service-services-rendus';
+import { LIBELLES_REFUS_DE_PARTENAIRE } from './libelles-refus-de-partenaire';
+import { refusDePartenaire } from './refus-de-partenaire';
 import {
   CommandeFiche,
   DetailDuPartenaire,
@@ -376,7 +377,7 @@ function texte(valeur: string): string | null {
   `,
 })
 export class RepertoireDesPartenaires {
-  protected readonly t = libellesDeLEcran(LIBELLES_REPERTOIRE_DES_PARTENAIRES, { traduit: false });
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_REPERTOIRE_DES_PARTENAIRES, ...LIBELLES_REFUS_DE_PARTENAIRE });
   private readonly service = inject(ServicePartenaires);
   private readonly contexte = inject(ContexteUtilisateur);
   private readonly notifications = inject(Notifications);
@@ -465,7 +466,7 @@ export class RepertoireDesPartenaires {
     try {
       this.ouvert.set(await this.service.partenaire(partenaire.identifiant));
     } catch (erreur) {
-      this.erreurDeLecture.set(refusEnClair(erreur));
+      this.erreurDeLecture.set(refusDePartenaire(erreur, this.t));
     }
   }
 
@@ -547,7 +548,7 @@ export class RepertoireDesPartenaires {
       this.annonce.set(message);
       await this.charger();
     } catch (erreur) {
-      this.erreur.set(refusEnClair(erreur));
+      this.erreur.set(refusDePartenaire(erreur, this.t));
     }
   }
 
@@ -556,7 +557,7 @@ export class RepertoireDesPartenaires {
       this.partenaires.set(await this.service.partenaires());
       this.erreurDeLecture.set('');
     } catch (erreur) {
-      this.erreurDeLecture.set(refusEnClair(erreur));
+      this.erreurDeLecture.set(refusDePartenaire(erreur, this.t));
     }
   }
 

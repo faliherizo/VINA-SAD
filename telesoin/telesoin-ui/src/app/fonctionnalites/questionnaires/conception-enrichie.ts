@@ -18,7 +18,7 @@ import {
   VueEssai,
 } from './service-formulaires-enrichis';
 import { ApplicabiliteSaisie, VueBrouillon, VueVersion } from './service-questionnaires';
-import { libellesDeLEcran } from '../../noyau/libelles';
+import { libellesDeLEcran, Traduction, livre } from '../../noyau/libelles';
 import { LIBELLES_CONCEPTION_ENRICHIE } from './libelles-conception-enrichie';
 
 interface SectionEditable {
@@ -35,14 +35,14 @@ interface ValidationEditable {
   codeQuestion: string;
 }
 
-const DIMENSIONS: readonly { readonly cle: Dimension; readonly libelle: string }[] = [
-  { cle: 'professions', libelle: 'Professions' },
-  { cle: 'roles', libelle: 'Rôles' },
-  { cle: 'services', libelle: 'Services' },
-  { cle: 'programmes', libelle: 'Programmes' },
-  { cle: 'territoires', libelle: 'Territoires' },
-  { cle: 'contextes', libelle: "Contextes d'intervention" },
-];
+const DIMENSIONS = (traduire: Traduction<keyof typeof LIBELLES_CONCEPTION_ENRICHIE> = livre(LIBELLES_CONCEPTION_ENRICHIE)): readonly { readonly cle: Dimension; readonly libelle: string }[] => ([
+  { cle: 'professions', get libelle() { return traduire('ecran.conception-enrichie.professions'); } },
+  { cle: 'roles', get libelle() { return traduire('ecran.conception-enrichie.roles'); } },
+  { cle: 'services', get libelle() { return traduire('ecran.conception-enrichie.services'); } },
+  { cle: 'programmes', get libelle() { return traduire('ecran.conception-enrichie.programmes'); } },
+  { cle: 'territoires', get libelle() { return traduire('ecran.conception-enrichie.territoires'); } },
+  { cle: 'contextes', get libelle() { return traduire('ecran.conception-enrichie.contextes-d-intervention'); } },
+]);
 
 type Selection = Record<Dimension, readonly string[]>;
 
@@ -493,12 +493,12 @@ const AUCUNE: Selection = {
   `,
 })
 export class ConceptionEnrichie implements OnInit {
-  protected readonly t = libellesDeLEcran(LIBELLES_CONCEPTION_ENRICHIE, { traduit: false });
+  protected readonly t = libellesDeLEcran(LIBELLES_CONCEPTION_ENRICHIE);
   readonly brouillon = input.required<VueBrouillon>();
   readonly versions = input<readonly VueVersion[]>([]);
 
   protected readonly service = inject(ServiceFormulairesEnrichis);
-  protected readonly dimensions = DIMENSIONS;
+  protected readonly dimensions = DIMENSIONS(this.t);
 
   protected readonly sections = signal<readonly SectionEditable[]>([]);
   protected readonly validations = signal<readonly ValidationEditable[]>([]);

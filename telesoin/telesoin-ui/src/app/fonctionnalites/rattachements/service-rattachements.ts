@@ -5,6 +5,8 @@ import { firstValueFrom } from 'rxjs';
 import { urlApi } from '../../noyau/configuration';
 import { Page, TAILLE_PAGE_PAR_DEFAUT } from '../../partage/modeles-pagination';
 import { Choix, PROGRAMME } from '../organisation/service-organisation';
+import { Traduction, livre } from '../../noyau/libelles';
+import { LIBELLES_SERVICE_RATTACHEMENTS } from './libelles-service-rattachements';
 
 /** Le territoire de résidence retenu, lisible même désactivé. */
 export interface TerritoireRetenu {
@@ -130,21 +132,21 @@ export class ServiceRattachements {
 }
 
 /** Ce que dit la provenance d'une cible, en clair. */
-export function provenanceEnClair(unite: UniteDeCharge): string {
+export function provenanceEnClair(unite: UniteDeCharge, traduire: Traduction<keyof typeof LIBELLES_SERVICE_RATTACHEMENTS> = livre(LIBELLES_SERVICE_RATTACHEMENTS)): string {
   switch (unite.provenance) {
     case 'UNITE':
-      return 'fixée pour cette unité';
+      return traduire('ecran.service-rattachements.fixee-pour-cette-unite');
     case 'TERRITOIRE':
-      return 'fixée pour le territoire';
+      return traduire('ecran.service-rattachements.fixee-pour-le-territoire');
     case 'ETABLISSEMENT':
-      return 'valeur de l’établissement';
+      return traduire('ecran.service-rattachements.valeur-de-l-etablissement');
     default:
-      return 'défaut du module';
+      return traduire('ecran.service-rattachements.defaut-du-module');
   }
 }
 
 /** La cible telle qu'on la lit : zéro signifie qu'aucune cible n'est fixée, non « aucun usager ». */
-export function cibleEnClair(unite: UniteDeCharge): string {
-  const cible = unite.cible === 0 ? 'aucune cible fixée' : `${unite.cible} usagers par intervenant`;
-  return `${cible} (${provenanceEnClair(unite)})`;
+export function cibleEnClair(unite: UniteDeCharge, traduire: Traduction<keyof typeof LIBELLES_SERVICE_RATTACHEMENTS> = livre(LIBELLES_SERVICE_RATTACHEMENTS)): string {
+  const cible = unite.cible === 0 ? traduire('ecran.service-rattachements.aucune-cible-fixee') : traduire('ecran.service-rattachements.usagers-par-intervenant', { cible: unite.cible });
+  return `${cible} (${provenanceEnClair(unite, traduire)})`;
 }

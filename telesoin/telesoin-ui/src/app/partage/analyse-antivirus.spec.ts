@@ -2,9 +2,9 @@ import { LIBELLES_D_ANALYSE, libelleDAnalyse } from './analyse-antivirus';
 
 describe('Analyse antivirus (ADR-0094)', () => {
   it('nomme chaque verdict en clair', () => {
-    expect(LIBELLES_D_ANALYSE.SAIN).toBe('aucune menace détectée');
-    expect(LIBELLES_D_ANALYSE.NON_ANALYSE).toBe('non analysé');
-    expect(LIBELLES_D_ANALYSE.MENACE).toBe('menace détectée');
+    expect(LIBELLES_D_ANALYSE().SAIN).toBe('aucune menace détectée');
+    expect(LIBELLES_D_ANALYSE().NON_ANALYSE).toBe('non analysé');
+    expect(LIBELLES_D_ANALYSE().MENACE).toBe('menace détectée');
   });
 
   it('ajoute le détail de l’analyseur s’il y en a un', () => {

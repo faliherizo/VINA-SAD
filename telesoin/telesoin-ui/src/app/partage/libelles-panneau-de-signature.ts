@@ -29,4 +29,7 @@ export const LIBELLES_PANNEAU_DE_SIGNATURE = {
     'Indiquez le motif du refus : il dit à l’auteur quoi corriger.',
   'ecran.panneau-de-signature.refus-consigne-l-auteur-corrigera-son-document':
     'Refus consigné : l’auteur corrigera son document par ajout.',
+  'ecran.panneau-de-signature.document-signe-son-contenu-est-fige': 'Document signé : son contenu est figé.',
+  'ecran.panneau-de-signature.document-cosigne': 'Document cosigné.',
+  'ecran.panneau-de-signature.document-approuve': 'Document approuvé.',
 } as const;

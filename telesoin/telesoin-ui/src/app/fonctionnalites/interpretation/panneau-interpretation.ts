@@ -19,6 +19,7 @@ import { Notifications } from '../../noyau/notifications';
 import { ServiceInterpretation } from './service-interpretation';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_PANNEAU_INTERPRETATION } from './libelles-panneau-interpretation';
+import { LIBELLES_MODELES_SANTE } from '../../partage/libelles-modeles-sante';
 
 /**
  * Aide à l'interprétation, dans le dossier d'un usager.
@@ -325,7 +326,7 @@ import { LIBELLES_PANNEAU_INTERPRETATION } from './libelles-panneau-interpretati
   `,
 })
 export class PanneauInterpretation {
-  protected readonly t = libellesDeLEcran(LIBELLES_PANNEAU_INTERPRETATION, { traduit: false });
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_PANNEAU_INTERPRETATION, ...LIBELLES_MODELES_SANTE });
   readonly identifiant = input.required<string>();
   /** Le pilotage clinique lit et ne provoque rien : c'est la règle du domaine, redite à l'écran. */
   readonly peutDemander = input(true);
@@ -369,7 +370,7 @@ export class PanneauInterpretation {
   }
 
   protected delai(heures: number): string {
-    return delaiLisible(heures);
+    return delaiLisible(heures, this.t);
   }
 
   protected basculerLeConsentement(): void {

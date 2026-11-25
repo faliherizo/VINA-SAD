@@ -4,10 +4,13 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
 import { Dossier } from '../../partage/modeles-dossier';
+import { Traduction, livre, libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_SERVICE_DOSSIER } from './libelles-service-dossier';
 
 /** Chargement du dossier de télésuivi d'un usager. */
 @Injectable({ providedIn: 'root' })
 export class ServiceDossier {
+  private readonly t = libellesDeLEcran(LIBELLES_SERVICE_DOSSIER);
   private readonly http = inject(HttpClient);
 
   private readonly dossierCourant = signal<Dossier | null>(null);
@@ -39,19 +42,19 @@ export class ServiceDossier {
       // L'intercepteur d'erreurs a déjà informé l'utilisateur ; on bascule sur un état vide explicite.
       this.dossierCourant.set(null);
       this.introuvable.set(true);
-      this.raisonDuRefus.set(raisonDuRefus(erreur));
+      this.raisonDuRefus.set(raisonDuRefus(erreur, this.t));
     } finally {
       this.chargementEnCours.set(false);
     }
   }
 }
 
-function raisonDuRefus(erreur: unknown): string | null {
+function raisonDuRefus(erreur: unknown, traduire: Traduction<keyof typeof LIBELLES_SERVICE_DOSSIER> = livre(LIBELLES_SERVICE_DOSSIER)): string | null {
   if (!(erreur instanceof HttpErrorResponse) || erreur.status !== 403) {
     return null;
   }
   const detail = (erreur.error as { detail?: unknown } | null)?.detail;
   return typeof detail === 'string' && detail.trim() !== ''
     ? detail
-    : "Votre habilitation ne permet pas d'ouvrir ce dossier.";
+    : traduire('ecran.service-dossier.votre-habilitation-ne-permet-pas-d-ouvrir');
 }

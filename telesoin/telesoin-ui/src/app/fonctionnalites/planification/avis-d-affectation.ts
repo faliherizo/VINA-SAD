@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } 
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
-import { libellesDeLEcran } from '../../noyau/libelles';
+import { libellesDeLEcran, Traduction, livre } from '../../noyau/libelles';
 import { LIBELLES_AVIS_D_AFFECTATION } from './libelles-avis-d-affectation';
 
 export interface AvisDAffectation {
@@ -21,10 +21,10 @@ export interface AvisDAffectation {
 const URL_DES_AVIS = '/api/planification/mes-avis-d-affectation';
 
 /** « 2026-11-24T10:00 » en « 2026-11-24 à 10 h 00 » : l'heure de l'établissement, telle que le serveur la donne. */
-export function enClair(instantLocal: string): string {
+export function enClair(instantLocal: string, traduire: Traduction<keyof typeof LIBELLES_AVIS_D_AFFECTATION> = livre(LIBELLES_AVIS_D_AFFECTATION)): string {
   const [jour, heure] = instantLocal.split('T');
   const [heures, minutes] = (heure ?? '').split(':');
-  return `${jour} à ${heures || '00'} h ${minutes || '00'}`;
+  return traduire('ecran.avis-d-affectation.a-h', { jour, heures: heures || '00', minutes: minutes || '00' });
 }
 
 /**
@@ -74,12 +74,12 @@ export function enClair(instantLocal: string): string {
   `,
 })
 export class AvisDAffectationEncart implements OnInit {
-  protected readonly t = libellesDeLEcran(LIBELLES_AVIS_D_AFFECTATION, { traduit: false });
+  protected readonly t = libellesDeLEcran(LIBELLES_AVIS_D_AFFECTATION);
   private readonly http = inject(HttpClient);
 
   protected readonly avis = signal<readonly AvisDAffectation[]>([]);
   protected readonly nonLus = computed(() => this.avis().filter((un) => !un.prisEnConnaissance).length);
-  protected readonly debut = enClair;
+  protected readonly debut = (valeur: Parameters<typeof enClair>[0]) => enClair(valeur, this.t);
 
   async ngOnInit(): Promise<void> {
     try {

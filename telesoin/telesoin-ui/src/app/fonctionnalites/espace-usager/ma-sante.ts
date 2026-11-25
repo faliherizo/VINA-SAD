@@ -24,6 +24,7 @@ import {
 import { ServiceInterpretation } from '../interpretation/service-interpretation';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_MA_SANTE } from './libelles-ma-sante';
+import { LIBELLES_MODELES_SANTE } from '../../partage/libelles-modeles-sante';
 
 /**
  * « Ma santé » — ce que la personne suivie voit de son propre dossier.
@@ -349,7 +350,7 @@ import { LIBELLES_MA_SANTE } from './libelles-ma-sante';
   `,
 })
 export class MaSante {
-  protected readonly t = libellesDeLEcran(LIBELLES_MA_SANTE, { traduit: false });
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_MA_SANTE, ...LIBELLES_MODELES_SANTE });
   readonly identifiant = input.required<string>();
 
   private readonly http = inject(HttpClient);
@@ -420,7 +421,7 @@ export class MaSante {
   }
 
   protected delai(heures: number): string {
-    return delaiLisible(heures);
+    return delaiLisible(heures, this.t);
   }
 
   protected problemesActifs(dossier: DossierDeSante) {

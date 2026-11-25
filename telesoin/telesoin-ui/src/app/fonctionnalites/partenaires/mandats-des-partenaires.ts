@@ -4,7 +4,8 @@ import { FormsModule } from '@angular/forms';
 
 import { Notifications } from '../../noyau/notifications';
 import { STYLES_DES_HORAIRES } from '../horaires/styles-horaires';
-import { refusEnClair } from '../services-rendus/service-services-rendus';
+import { LIBELLES_REFUS_DE_PARTENAIRE } from './libelles-refus-de-partenaire';
+import { refusDePartenaire } from './refus-de-partenaire';
 import { Mandat, ServicePartenaires, dateEnClair } from './service-partenaires';
 import { PiecesDeposees } from './pieces-deposees';
 import { PiecesPartagees } from './pieces-partagees';
@@ -179,7 +180,7 @@ interface Geste {
   `,
 })
 export class MandatsDesPartenaires {
-  protected readonly t = libellesDeLEcran(LIBELLES_MANDATS_DES_PARTENAIRES, { traduit: false });
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_MANDATS_DES_PARTENAIRES, ...LIBELLES_REFUS_DE_PARTENAIRE });
   private readonly service = inject(ServicePartenaires);
   private readonly notifications = inject(Notifications);
 
@@ -236,7 +237,7 @@ export class MandatsDesPartenaires {
       this.annonce.set(message);
       await this.charger();
     } catch (erreur) {
-      this.erreur.set(refusEnClair(erreur));
+      this.erreur.set(refusDePartenaire(erreur, this.t));
     }
   }
 
@@ -245,7 +246,7 @@ export class MandatsDesPartenaires {
       this.mandats.set(await this.service.mandats());
       this.erreurDeLecture.set('');
     } catch (erreur) {
-      this.erreurDeLecture.set(refusEnClair(erreur));
+      this.erreurDeLecture.set(refusDePartenaire(erreur, this.t));
     }
   }
 }

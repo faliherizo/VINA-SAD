@@ -4,6 +4,8 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
 import { VueChamp } from '../exploitation/reglages-module';
+import { Traduction, livre } from '../../noyau/libelles';
+import { LIBELLES_SERVICE_PARAMETRES_LOCAUX } from './libelles-service-parametres-locaux';
 
 /** Ce qui vaut en un lieu, et d'où cela vient (ADR-0024). */
 export interface ValeurResolue {
@@ -71,24 +73,24 @@ export class ServiceParametresLocaux {
 }
 
 /** La provenance d'une valeur, en clair. */
-export function provenance(valeur: ValeurResolue): string {
+export function provenance(valeur: ValeurResolue, traduire: Traduction<keyof typeof LIBELLES_SERVICE_PARAMETRES_LOCAUX> = livre(LIBELLES_SERVICE_PARAMETRES_LOCAUX)): string {
   switch (valeur.niveau) {
     case 'UNITE':
-      return 'fixée pour l’unité';
+      return traduire('ecran.service-parametres-locaux.fixee-pour-l-unite');
     case 'TERRITOIRE':
-      return `fixée pour le territoire ${valeur.codeSource}`;
+      return traduire('ecran.service-parametres-locaux.fixee-pour-le-territoire', { codeSource: valeur.codeSource });
     case 'ETABLISSEMENT':
-      return 'valeur de l’établissement';
+      return traduire('ecran.service-parametres-locaux.valeur-de-l-etablissement');
     default:
-      return 'défaut du module';
+      return traduire('ecran.service-parametres-locaux.defaut-du-module');
   }
 }
 
 /** Les paramètres connus portent un nom lisible; un nouveau garde sa clé jusqu'à ce qu'on le nomme. */
-const LIBELLES: Readonly<Record<string, string>> = {
-  chargeDeCasCibleParIntervenant: 'Charge de cas cible par intervenant (0 : aucune cible)',
-};
+const LIBELLES = (traduire: Traduction<keyof typeof LIBELLES_SERVICE_PARAMETRES_LOCAUX> = livre(LIBELLES_SERVICE_PARAMETRES_LOCAUX)): Readonly<Record<string, string>> => ({
+  get chargeDeCasCibleParIntervenant() { return traduire('ecran.service-parametres-locaux.charge-de-cas-cible-par-intervenant-0-aucune'); },
+});
 
-export function libelleDuParametre(cle: string): string {
-  return LIBELLES[cle] ?? cle;
+export function libelleDuParametre(cle: string, traduire: Traduction<keyof typeof LIBELLES_SERVICE_PARAMETRES_LOCAUX> = livre(LIBELLES_SERVICE_PARAMETRES_LOCAUX)): string {
+  return LIBELLES(traduire)[cle] ?? cle;
 }

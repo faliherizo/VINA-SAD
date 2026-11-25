@@ -100,6 +100,14 @@ export class LibellesDeLInterface {
 /** Ce qu'un écran affiche pour une de ses clés, paramètres interpolés. */
 export type Traduction<C extends string> = (cle: C, parametres?: Parametres) => string;
 
+/**
+ * La traduction qui ne connaît que les valeurs livrées : ce que rend une fonction de présentation appelée sans
+ * la langue de l'écran (essai, message composé hors d'un composant).
+ */
+export function livre<T extends Readonly<Record<string, string>>>(livres: T): Traduction<Extract<keyof T, string>> {
+  return (cle, parametres = {}) => interpoler(livres[cle], parametres);
+}
+
 /** Comment un écran sert ses libellés. */
 export interface ServiceDesLibelles {
   /**

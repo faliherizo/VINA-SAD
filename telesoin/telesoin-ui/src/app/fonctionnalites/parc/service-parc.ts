@@ -11,7 +11,7 @@ import {
   aUnePageSuivante,
   pageVide,
 } from '../../partage/modeles-pagination';
-import { libellesDeLEcran } from '../../noyau/libelles';
+import { libellesDeLEcran, Traduction, livre } from '../../noyau/libelles';
 import { LIBELLES_SERVICE_PARC } from './libelles-service-parc';
 
 export type EtatAppareil =
@@ -84,7 +84,7 @@ export interface CompteursParc {
  */
 @Injectable({ providedIn: 'root' })
 export class ServiceParc {
-  private readonly t = libellesDeLEcran(LIBELLES_SERVICE_PARC, { traduit: false });
+  private readonly t = libellesDeLEcran(LIBELLES_SERVICE_PARC);
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
 
@@ -274,14 +274,14 @@ export class ServiceParc {
 }
 
 /** Familles proposées à la saisie, dans l'ordre où elles servent au télésuivi à domicile. */
-export const FAMILLES: readonly { readonly code: FamilleAppareil; readonly libelle: string }[] = [
-  { code: 'OXYMETRE', libelle: 'Oxymètre de pouls' },
-  { code: 'TENSIOMETRE', libelle: 'Tensiomètre' },
-  { code: 'BALANCE', libelle: 'Balance' },
-  { code: 'GLUCOMETRE', libelle: 'Glucomètre' },
-  { code: 'THERMOMETRE', libelle: 'Thermomètre' },
-  { code: 'PILULIER', libelle: 'Pilulier intelligent' },
-  { code: 'DETECTEUR_DE_CHUTE', libelle: 'Détecteur de chute' },
-  { code: 'CAPTEUR_DE_MOUVEMENT', libelle: 'Capteur de mouvement' },
-  { code: 'PASSERELLE', libelle: 'Passerelle cellulaire' },
-];
+export const FAMILLES = (traduire: Traduction<keyof typeof LIBELLES_SERVICE_PARC> = livre(LIBELLES_SERVICE_PARC)): readonly { readonly code: FamilleAppareil; readonly libelle: string }[] => ([
+  { code: 'OXYMETRE', get libelle() { return traduire('ecran.service-parc.oxymetre-de-pouls'); } },
+  { code: 'TENSIOMETRE', get libelle() { return traduire('ecran.service-parc.tensiometre'); } },
+  { code: 'BALANCE', get libelle() { return traduire('ecran.service-parc.balance'); } },
+  { code: 'GLUCOMETRE', get libelle() { return traduire('ecran.service-parc.glucometre'); } },
+  { code: 'THERMOMETRE', get libelle() { return traduire('ecran.service-parc.thermometre'); } },
+  { code: 'PILULIER', get libelle() { return traduire('ecran.service-parc.pilulier-intelligent'); } },
+  { code: 'DETECTEUR_DE_CHUTE', get libelle() { return traduire('ecran.service-parc.detecteur-de-chute'); } },
+  { code: 'CAPTEUR_DE_MOUVEMENT', get libelle() { return traduire('ecran.service-parc.capteur-de-mouvement'); } },
+  { code: 'PASSERELLE', get libelle() { return traduire('ecran.service-parc.passerelle-cellulaire'); } },
+]);

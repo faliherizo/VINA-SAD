@@ -32,6 +32,8 @@ import {
 } from './service-plans-d-intervention';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_PLANS_D_INTERVENTION } from './libelles-plans-d-intervention';
+import { LIBELLES_SERVICE_PLANS_D_INTERVENTION } from './libelles-service-plans-d-intervention';
+import { LIBELLES_REFUS_EN_CLAIR } from '../../partage/libelles-refus-en-clair';
 
 /** Le responsable en cours d'ajout sous un élément. */
 interface AjoutDeResponsable {
@@ -735,7 +737,7 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
   `,
 })
 export class PlansDIntervention {
-  protected readonly t = libellesDeLEcran(LIBELLES_PLANS_D_INTERVENTION, { traduit: false });
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_PLANS_D_INTERVENTION, ...LIBELLES_SERVICE_PLANS_D_INTERVENTION, ...LIBELLES_REFUS_EN_CLAIR });
   private readonly service = inject(ServicePlansDIntervention);
   private readonly notifications = inject(Notifications);
   private readonly contexte = inject(ContexteUtilisateur);
@@ -780,10 +782,10 @@ export class PlansDIntervention {
     void this.chargerLesUsagers();
   }
 
-  protected bilan = bilanEnClair;
+  protected bilan = (valeur: Parameters<typeof bilanEnClair>[0]) => bilanEnClair(valeur, this.t);
   protected valeur = valeurEnClair;
-  protected libelleEtat = etatEnClair;
-  protected libelleNature = natureEnClair;
+  protected libelleEtat = (valeur: Parameters<typeof etatEnClair>[0]) => etatEnClair(valeur, this.t);
+  protected libelleNature = (valeur: Parameters<typeof natureEnClair>[0]) => natureEnClair(valeur, this.t);
 
   protected responsablesEnClair(responsables: readonly { natureEnClair: string; libelle: string }[]): string {
     return responsables.length === 0
@@ -962,7 +964,7 @@ export class PlansDIntervention {
     } catch (erreur) {
       // Type désactivé, réservé à d'autres champs d'exercice, hors ciblage, partenaire hors d'un PSI : le refus
       // se lit sous le formulaire, qui garde la saisie.
-      this.erreurDEnregistrement.set(refusEnClair(erreur));
+      this.erreurDEnregistrement.set(refusEnClair(erreur, this.t));
     }
   }
 
@@ -979,7 +981,7 @@ export class PlansDIntervention {
       await this.lire(lu.identifiant);
     } catch (erreur) {
       // Version dépassée, élément retiré, rien de changé, type réservé : le refus dit quoi corriger.
-      this.erreurDEnregistrement.set(refusEnClair(erreur));
+      this.erreurDEnregistrement.set(refusEnClair(erreur, this.t));
     }
   }
 

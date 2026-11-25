@@ -19,6 +19,7 @@ import {
 } from './service-consentements';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_CONSENTEMENTS } from './libelles-consentements';
+import { LIBELLES_SERVICE_CONSENTEMENTS } from './libelles-service-consentements';
 
 /**
  * Consentements par finalité (critère 16.18 du Devis, ADR-0028) : pour un usager, ce qu'il accepte ou
@@ -357,7 +358,7 @@ import { LIBELLES_CONSENTEMENTS } from './libelles-consentements';
   `,
 })
 export class Consentements {
-  protected readonly t = libellesDeLEcran(LIBELLES_CONSENTEMENTS, { traduit: false });
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_CONSENTEMENTS, ...LIBELLES_SERVICE_CONSENTEMENTS });
   private readonly service = inject(ServiceConsentements);
   private readonly notifications = inject(Notifications);
   private readonly contexte = inject(ContexteUtilisateur);
@@ -383,11 +384,11 @@ export class Consentements {
   }
 
   protected etat(etat: EtatDuConsentement): string {
-    return etatEnClair(etat);
+    return etatEnClair(etat, this.t);
   }
 
   protected effet(finalite: FinaliteDeLUsager): string {
-    return effetEnClair(finalite);
+    return effetEnClair(finalite, this.t);
   }
 
   protected natures(finalite: FinaliteDeLUsager): NatureDeDeclaration[] {
@@ -395,7 +396,7 @@ export class Consentements {
   }
 
   protected libelleNature(nature: NatureDeDeclaration): string {
-    return natureEnClair(nature);
+    return natureEnClair(nature, this.t);
   }
 
   protected async rechercher(): Promise<void> {
@@ -451,7 +452,7 @@ export class Consentements {
       // affiché par l'intercepteur; le formulaire reste ouvert pour corriger.
       return;
     }
-    const message = this.t('ecran.consentements.declaration-consignee', { finalite: finalite.libelle, nature: natureEnClair(this.formulaire.nature).toLowerCase() });
+    const message = this.t('ecran.consentements.declaration-consignee', { finalite: finalite.libelle, nature: natureEnClair(this.formulaire.nature, this.t).toLowerCase() });
     this.edition.set(null);
     this.notifications.succes(message);
     this.annonce.set(message);

@@ -11,4 +11,5 @@ export const LIBELLES_AVIS_D_AFFECTATION = {
   'ecran.avis-d-affectation.lu': 'Lu',
   'ecran.avis-d-affectation.j-en-prends-connaissance': 'J’en prends connaissance : {{natureEnClair}}, {{debut}}',
   'ecran.avis-d-affectation.j-en-prends-connaissance-2': 'J’en prends connaissance',
+  'ecran.avis-d-affectation.a-h': '{{jour}} à {{heures}} h {{minutes}}',
 } as const;

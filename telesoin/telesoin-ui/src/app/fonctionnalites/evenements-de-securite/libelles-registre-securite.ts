@@ -38,4 +38,11 @@ export const LIBELLES_REGISTRE_SECURITE = {
   'ecran.registre-securite.envisagee': 'envisagée pour le {{inscription}}',
   'ecran.registre-securite.conservee': 'conservée : {{precision}}',
   'ecran.registre-securite.aucune-mesure-inscrite-pour-l-instant': 'Aucune mesure inscrite pour l’instant.',
+  'ecran.registre-securite.signaler-a-l-organisme': 'Signaler à l’organisme',
+  'ecran.registre-securite.consigner-une-mesure': 'Consigner une mesure',
+  'ecran.registre-securite.rendre-compte-d-une-mesure': 'Rendre compte d’une mesure',
+  'ecran.registre-securite.consigner-une-preuve': 'Consigner une preuve',
+  'ecran.registre-securite.ajouter-un-complement': 'Ajouter un complément',
+  'ecran.registre-securite.produire-le-rapport': 'Produire le rapport',
+  'ecran.registre-securite.ajouter-une-observation': 'Ajouter une observation',
 } as const;

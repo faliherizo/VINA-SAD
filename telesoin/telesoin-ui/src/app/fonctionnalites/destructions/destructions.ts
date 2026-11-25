@@ -14,6 +14,7 @@ import {
 } from './modeles-destruction';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_DESTRUCTIONS } from './libelles-destructions';
+import { LIBELLES_MODELES_DESTRUCTION } from './libelles-modeles-destruction';
 
 /**
  * Destruction des renseignements, côté établissement (FONC-S06, FONC-S07; Contrat 10.23.06).
@@ -106,14 +107,14 @@ import { LIBELLES_DESTRUCTIONS } from './libelles-destructions';
   `,
 })
 export class Destructions implements OnInit {
-  protected readonly t = libellesDeLEcran(LIBELLES_DESTRUCTIONS, { traduit: false });
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_DESTRUCTIONS, ...LIBELLES_MODELES_DESTRUCTION });
   private readonly http = inject(HttpClient);
 
   protected readonly instructions = signal<readonly VueInstructionDeDestruction[]>([]);
   protected readonly annonce = signal('');
 
-  protected readonly portee = libellePortee;
-  protected readonly situation = libelleSituation;
+  protected readonly portee = (valeur: Parameters<typeof libellePortee>[0]) => libellePortee(valeur, this.t);
+  protected readonly situation = (valeur: Parameters<typeof libelleSituation>[0]) => libelleSituation(valeur, this.t);
 
   ngOnInit(): void {
     void this.charger();

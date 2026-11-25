@@ -26,6 +26,7 @@ import {
 } from './service-parc';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_PARC } from './libelles-parc';
+import { LIBELLES_SERVICE_PARC } from './libelles-service-parc';
 
 /** Actions logistiques proposées pour un état donné — miroir du cycle de vie côté domaine. */
 type Action =
@@ -517,11 +518,11 @@ type Action =
   `,
 })
 export class Parc implements OnInit {
-  protected readonly t = libellesDeLEcran(LIBELLES_PARC, { traduit: false });
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_PARC, ...LIBELLES_SERVICE_PARC });
   protected readonly service = inject(ServiceParc);
 
   protected readonly squelettes = [1, 2, 3, 4, 5, 6] as const;
-  protected readonly familles = FAMILLES;
+  protected readonly familles = FAMILLES(this.t);
 
   protected readonly etats: readonly { code: EtatAppareil; libelle: string }[] = ((t) => ([
     { code: 'EN_STOCK', get libelle() { return t('ecran.parc.en-reserve'); } },
@@ -603,7 +604,7 @@ export class Parc implements OnInit {
   /** Modèles du catalogue, groupés par famille, dans l'ordre où les familles sont déclarées. */
   protected readonly modelesParFamille = computed(() => {
     const modeles = this.service.modeles();
-    return FAMILLES.map((famille) => ({
+    return FAMILLES(this.t).map((famille) => ({
       famille: famille.code,
       libelle: famille.libelle,
       modeles: modeles.filter((modele) => modele.famille === famille.code),

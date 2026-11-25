@@ -3,6 +3,8 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../noyau/configuration';
+import { Traduction, livre } from '../noyau/libelles';
+import { LIBELLES_SERVICE_CONSIGNES } from './libelles-service-consignes';
 
 /** Référentiel des catégories de consigne (ConfigurationReferentiels, ADR-0026). */
 export const CATEGORIE_DE_CONSIGNE = 'categorie-de-consigne-de-securite';
@@ -39,11 +41,11 @@ export interface SaisieConsigne {
 }
 
 /** Ce que dit l'état d'une consigne, en clair : jamais par la seule couleur. */
-export function etatEnClair(consigne: ConsigneDeSecurite): string {
+export function etatEnClair(consigne: ConsigneDeSecurite, traduire: Traduction<keyof typeof LIBELLES_SERVICE_CONSIGNES> = livre(LIBELLES_SERVICE_CONSIGNES)): string {
   if (consigne.retiree) {
-    return 'Retirée';
+    return traduire('ecran.service-consignes.retiree');
   }
-  return consigne.enVigueur ? 'En vigueur' : 'Hors période';
+  return traduire(consigne.enVigueur ? 'ecran.service-consignes.en-vigueur' : 'ecran.service-consignes.hors-periode');
 }
 
 /**

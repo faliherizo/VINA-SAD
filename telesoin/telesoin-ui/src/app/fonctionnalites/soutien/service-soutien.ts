@@ -4,6 +4,8 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
 import { ARRIERE_PLAN } from '../../noyau/session';
+import { Traduction, livre } from '../../noyau/libelles';
+import { LIBELLES_SERVICE_SOUTIEN } from './libelles-service-soutien';
 
 export type PorteeDuSoutien = 'CONFIGURATION' | 'JOURNAL';
 export type SituationDeLAcces = 'EN_ATTENTE' | 'EN_COURS' | 'REFUSE' | 'REVOQUE' | 'EXPIRE';
@@ -78,10 +80,10 @@ export interface PageDeJournal {
 }
 
 /** Les deux portées offertes, dans l'ordre de l'écran. */
-export const PORTEES: readonly VuePortee[] = [
-  { code: 'CONFIGURATION', libelle: 'Paramètres en vigueur de l’établissement' },
-  { code: 'JOURNAL', libelle: 'Journal d’utilisation, sans l’usager concerné' },
-];
+export const PORTEES = (traduire: Traduction<keyof typeof LIBELLES_SERVICE_SOUTIEN> = livre(LIBELLES_SERVICE_SOUTIEN)): readonly VuePortee[] => ([
+  { code: 'CONFIGURATION', get libelle() { return traduire('ecran.service-soutien.parametres-en-vigueur-de-l-etablissement'); } },
+  { code: 'JOURNAL', get libelle() { return traduire('ecran.service-soutien.journal-d-utilisation-sans-l-usager-concerne'); } },
+]);
 
 const ADMINISTRATION = '/api/administration/soutien/acces';
 
@@ -156,9 +158,9 @@ function sousLAcces(etablissement: string, acces: string): string {
 }
 
 /** L'échéance dite à l'heure de l'établissement, avec son fuseau : « 19 novembre 2026, 12 h 00 (America/Toronto) ». */
-export function echeanceEnClair(acces: AccesDeSoutien): string {
+export function echeanceEnClair(acces: AccesDeSoutien, traduire: Traduction<keyof typeof LIBELLES_SERVICE_SOUTIEN> = livre(LIBELLES_SERVICE_SOUTIEN)): string {
   if (!acces.echeanceLocale) {
-    return 'Aucune échéance tant que l’établissement n’a pas approuvé.';
+    return traduire('ecran.service-soutien.aucune-echeance-tant-que-l-etablissement');
   }
   const [jour, heure] = acces.echeanceLocale.split('T');
   const [annee, mois, quantieme] = (jour ?? '').split('-').map(Number);
@@ -166,7 +168,7 @@ export function echeanceEnClair(acces: AccesDeSoutien): string {
   const date = new Date(Date.UTC(annee ?? 1970, (mois ?? 1) - 1, quantieme ?? 1));
   const enLettres = new Intl.DateTimeFormat('fr-CA', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
     .format(date);
-  return `${enLettres}, ${heures} h ${minutes} (heure de l’établissement, ${acces.fuseau})`;
+  return traduire('ecran.service-soutien.h-heure-de-l-etablissement', { enLettres, heures, minutes, fuseau: acces.fuseau });
 }
 
 /** Ce que l'accès permet de lire, en une phrase. */

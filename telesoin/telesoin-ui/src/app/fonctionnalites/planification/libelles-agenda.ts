@@ -93,4 +93,11 @@ export const LIBELLES_AGENDA = {
   'ecran.agenda.competence-retiree': 'Compétence retirée.',
   'ecran.agenda.assignation-bloquee': 'Assignation bloquée.',
   'ecran.agenda.des-avertissements-attendent-un-motif': 'Des avertissements attendent un motif.',
+  'ecran.agenda.lundi': 'Lundi',
+  'ecran.agenda.mardi': 'Mardi',
+  'ecran.agenda.mercredi': 'Mercredi',
+  'ecran.agenda.jeudi': 'Jeudi',
+  'ecran.agenda.vendredi': 'Vendredi',
+  'ecran.agenda.samedi': 'Samedi',
+  'ecran.agenda.dimanche': 'Dimanche',
 } as const;

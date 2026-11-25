@@ -10,7 +10,8 @@ import { PiecesDeposees } from './pieces-deposees';
 import { PiecesPartagees } from './pieces-partagees';
 import { ServicesDeclares } from './services-declares';
 import { STYLES_DES_HORAIRES } from '../horaires/styles-horaires';
-import { refusEnClair } from '../services-rendus/service-services-rendus';
+import { LIBELLES_REFUS_DE_PARTENAIRE } from './libelles-refus-de-partenaire';
+import { refusDePartenaire } from './refus-de-partenaire';
 import { LIBELLES_DU_PORTAIL_PARTENAIRE } from './libelles-du-portail-partenaire';
 import { Mandat, OrientationRecue, Portail, ServicePartenaires, VisiteDuMandat, dateEnClair } from './service-partenaires';
 
@@ -85,8 +86,8 @@ interface Geste {
 
     @if (portail(); as p) {
       <!-- Panneaux encore rédigés en français : ils l'annoncent dans une page anglaise (WCAG 3.1.2, ADR-0108). -->
-      <ts-disponibilites-du-partenaire mode="portail" lang="fr" />
-      <ts-pieces-partagees mode="portail" lang="fr" />
+      <ts-disponibilites-du-partenaire mode="portail" />
+      <ts-pieces-partagees mode="portail" />
 
       <section class="ts-carte" aria-labelledby="titre-avis">
         <div class="ts-carte__entete"><h2 id="titre-avis">{{ t('ecran.portail-partenaire.avis') }}</h2></div>
@@ -261,8 +262,8 @@ interface Geste {
                       </li>
                     }
                   </ul>
-                  <ts-services-declares mode="portail" lang="fr" [mandat]="mandat.identifiant" [enCours]="mandat.enCours" />
-                  <ts-pieces-deposees mode="portail" lang="fr" [mandat]="mandat.identifiant"
+                  <ts-services-declares mode="portail" [mandat]="mandat.identifiant" [enCours]="mandat.enCours" />
+                  <ts-pieces-deposees mode="portail" [mandat]="mandat.identifiant"
                                       [enCours]="mandat.enCours && mandat.partageAdmis" />
                 </div>
                 @if (mandat.enCours && mandat.partageAdmis) {
@@ -364,7 +365,7 @@ interface Geste {
 export class PortailPartenaire {
   private readonly service = inject(ServicePartenaires);
   private readonly notifications = inject(Notifications);
-  protected readonly t = libellesDeLEcran(LIBELLES_DU_PORTAIL_PARTENAIRE);
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_DU_PORTAIL_PARTENAIRE, ...LIBELLES_REFUS_DE_PARTENAIRE });
 
   protected readonly portail = signal<Portail | null>(null);
   protected readonly visites = signal<readonly VisiteDuMandat[]>([]);
@@ -425,8 +426,8 @@ export class PortailPartenaire {
       this.annonce.set(message);
       await this.chargerLesVisites();
     } catch (erreur) {
-      this.erreur.set(refusEnClair(erreur));
-      this.refus.set(this.geste() ? '' : refusEnClair(erreur));
+      this.erreur.set(refusDePartenaire(erreur, this.t));
+      this.refus.set(this.geste() ? '' : refusDePartenaire(erreur, this.t));
     }
   }
 
@@ -436,7 +437,7 @@ export class PortailPartenaire {
       this.refus.set('');
       await this.chargerLesVisites();
     } catch (erreur) {
-      this.refus.set(refusEnClair(erreur));
+      this.refus.set(refusDePartenaire(erreur, this.t));
     }
   }
 

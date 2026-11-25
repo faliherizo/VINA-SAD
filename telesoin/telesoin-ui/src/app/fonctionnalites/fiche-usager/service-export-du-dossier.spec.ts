@@ -77,8 +77,8 @@ describe('ServiceExportDuDossier', () => {
   });
 
   it('propose l’archive d’abord, puis FHIR R4', () => {
-    expect(FORMATS_D_EXPORT.map((format) => format.code)).toEqual(['ARCHIVE', 'FHIR_R4']);
-    expect(FORMATS_D_EXPORT[1].libelle).toContain('FHIR R4');
+    expect(FORMATS_D_EXPORT().map((format) => format.code)).toEqual(['ARCHIVE', 'FHIR_R4']);
+    expect(FORMATS_D_EXPORT()[1].libelle).toContain('FHIR R4');
   });
 
   it('un refus devient une erreur d’export, dite en clair', async () => {

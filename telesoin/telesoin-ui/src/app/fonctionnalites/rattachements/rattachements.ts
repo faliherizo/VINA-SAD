@@ -16,6 +16,7 @@ import {
 } from './service-rattachements';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_RATTACHEMENTS } from './libelles-rattachements';
+import { LIBELLES_SERVICE_RATTACHEMENTS } from './libelles-service-rattachements';
 
 /**
  * Rattachements (critères 1.3, 5.10 et 12.1 du Devis) : le territoire de résidence et les
@@ -392,7 +393,7 @@ import { LIBELLES_RATTACHEMENTS } from './libelles-rattachements';
   `,
 })
 export class Rattachements {
-  protected readonly t = libellesDeLEcran(LIBELLES_RATTACHEMENTS, { traduit: false });
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_RATTACHEMENTS, ...LIBELLES_SERVICE_RATTACHEMENTS });
   private readonly service = inject(ServiceRattachements);
   private readonly notifications = inject(Notifications);
 
@@ -422,7 +423,7 @@ export class Rattachements {
   }
 
   protected cible(unite: UniteDeCharge): string {
-    return cibleEnClair(unite);
+    return cibleEnClair(unite, this.t);
   }
 
   /** Territoires actifs, plus celui de l'usager s'il a été désactivé depuis. */

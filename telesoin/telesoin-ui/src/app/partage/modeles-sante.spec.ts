@@ -12,7 +12,7 @@ describe('Modèles du dossier de santé', () => {
   });
 
   it('dit un délai en langage courant', () => {
-    expect([6, 24, 72].map(delaiLisible)).toEqual(['dans les 6 heures', 'dans la journée', 'dans les 3 jours']);
+    expect([6, 24, 72].map((heures) => delaiLisible(heures))).toEqual(['dans les 6 heures', 'dans la journée', 'dans les 3 jours']);
   });
 
   it('ne tient pour vrai que « true »', () => {

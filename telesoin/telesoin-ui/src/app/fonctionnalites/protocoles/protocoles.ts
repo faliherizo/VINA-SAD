@@ -16,6 +16,7 @@ import {
 } from './service-protocoles';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_PROTOCOLES } from './libelles-protocoles';
+import { LIBELLES_SERVICE_PROTOCOLES } from './libelles-service-protocoles';
 
 /**
  * Éditeur de protocoles — section 10.3 de l'avis (lot C).
@@ -772,13 +773,13 @@ import { LIBELLES_PROTOCOLES } from './libelles-protocoles';
   `,
 })
 export class Protocoles implements OnInit {
-  protected readonly t = libellesDeLEcran(LIBELLES_PROTOCOLES, { traduit: false });
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_PROTOCOLES, ...LIBELLES_SERVICE_PROTOCOLES });
   protected readonly service = inject(ServiceProtocoles);
 
   protected readonly squelettes = [1, 2, 3, 4] as const;
-  protected readonly tousLesParametres = PARAMETRES;
-  protected readonly niveaux = NIVEAUX;
-  protected readonly typesDeRegle = TYPES_DE_REGLE;
+  protected readonly tousLesParametres = PARAMETRES(this.t);
+  protected readonly niveaux = NIVEAUX(this.t);
+  protected readonly typesDeRegle = TYPES_DE_REGLE(this.t);
 
   /** Type sélectionné dans le formulaire : il commande l'affichage des champs qui le concernent. */
   protected readonly typeEnCours = signal<TypeRegle>('HORS_SEUIL');
@@ -956,15 +957,15 @@ export class Protocoles implements OnInit {
   }
 
   protected libelleParametre(parametre: Parametre): string {
-    return PARAMETRES.find((option) => option.code === parametre)?.libelle ?? parametre;
+    return PARAMETRES(this.t).find((option) => option.code === parametre)?.libelle ?? parametre;
   }
 
   protected libelleNiveau(niveau: NiveauAlerte): string {
-    return NIVEAUX.find((option) => option.code === niveau)?.libelle ?? niveau;
+    return NIVEAUX(this.t).find((option) => option.code === niveau)?.libelle ?? niveau;
   }
 
   protected libelleType(type: TypeRegle): string {
-    return TYPES_DE_REGLE.find((option) => option.code === type)?.libelle ?? type;
+    return TYPES_DE_REGLE(this.t).find((option) => option.code === type)?.libelle ?? type;
   }
 
   protected reglageDe(regle: RegleSaisie): string {

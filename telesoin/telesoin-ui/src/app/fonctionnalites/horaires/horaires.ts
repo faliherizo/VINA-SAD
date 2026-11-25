@@ -21,6 +21,7 @@ import {
 import { STYLES_DES_HORAIRES } from './styles-horaires';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_HORAIRES } from './libelles-horaires';
+import { LIBELLES_SERVICE_HORAIRES } from './libelles-service-horaires';
 
 /** Le formulaire ouvert : une seule à la fois, dans le flux de la page. */
 type Edition = 'version' | 'exception' | 'absence' | null;
@@ -323,11 +324,11 @@ interface Annulation {
   `,
 })
 export class Horaires {
-  protected readonly t = libellesDeLEcran(LIBELLES_HORAIRES, { traduit: false });
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_HORAIRES, ...LIBELLES_SERVICE_HORAIRES });
   private readonly service = inject(ServiceHoraires);
   private readonly notifications = inject(Notifications);
 
-  protected readonly jours = JOURS;
+  protected readonly jours = JOURS(this.t);
   protected readonly plage = plageEnClair;
   protected readonly intervenants = signal<readonly IntervenantGere[]>([]);
   protected readonly intervenant = signal('');

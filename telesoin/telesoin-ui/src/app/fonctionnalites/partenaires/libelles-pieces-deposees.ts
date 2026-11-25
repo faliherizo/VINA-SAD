@@ -35,4 +35,7 @@ export const LIBELLES_PIECES_DEPOSEES = {
   'ecran.pieces-deposees.piece-refusee': 'Pièce refusée',
   'ecran.pieces-deposees.le-partenaire-lira-le-motif-du-refus':
     'Le partenaire lira le motif du refus de « {{un}} ».',
+  'ecran.pieces-deposees.en-quarantaine': 'en quarantaine',
+  'ecran.pieces-deposees.acceptee-et-versee-au-dossier': 'acceptée et versée au dossier',
+  'ecran.pieces-deposees.refusee': 'refusée',
 } as const;

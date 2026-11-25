@@ -47,4 +47,33 @@ export const LIBELLES_REGISTRE_IA = {
   'ecran.registre-ia.retenu': '— retenu par {{saisiPar}} le {{saisiA}}',
   'ecran.registre-ia.aucun-renseignement-personnel-de-sante-ni':
     'aucun renseignement personnel, de santé ni confidentiel',
+  'ecran.registre-ia.renseignements-personnels': 'Renseignements personnels',
+  'ecran.registre-ia.renseignements-de-sante': 'Renseignements de santé',
+  'ecran.registre-ia.renseignements-confidentiels': 'Renseignements confidentiels',
+  'ecran.registre-ia.ia-autorisee': 'IA autorisée',
+  'ecran.registre-ia.une-autorisation-ecrite-de-l-organisme':
+    'Une autorisation écrite de l’organisme est en vigueur.',
+  'ecran.registre-ia.ia-non-autorisee': 'IA non autorisée',
+  'ecran.registre-ia.aucune-autorisation-en-vigueur-et-aucun-module':
+    'Aucune autorisation en vigueur, et aucun module d’IA n’est activé.',
+  'ecran.registre-ia.actif-sans-autorisation-enregistree': 'Actif sans autorisation enregistrée',
+  'ecran.registre-ia.l-assistance-par-ia-etait-active-avant':
+    'L’assistance par IA était active avant ce registre, et aucune autorisation écrite n’y est encore inscrite. Elle reste offerte par continuité; inscrivez l’autorisation de l’organisme, ou désactivez le module.',
+  'ecran.registre-ia.usage-suspendu': 'Usage suspendu',
+  'ecran.registre-ia.le-module-d-ia-est-active-mais-aucune':
+    'Le module d’IA est activé, mais aucune autorisation n’est plus en vigueur (expirée ou retirée) : ses fonctions sont refusées.',
+  'ecran.registre-ia.modele-d-intelligence-artificielle-soumis':
+    'modèle d’intelligence artificielle : soumis à l’autorisation, quel que soit son module',
+  'ecran.registre-ia.regles-deterministes-pas-un-systeme-d-ia':
+    'règles déterministes : pas un système d’IA au sens du contrat (10.26), non soumis à l’autorisation; décrit ici par transparence',
+  'ecran.registre-ia.soumis-a-l-autorisation-par-son-module': 'soumis à l’autorisation par son module',
+  'ecran.registre-ia.non-soumis-a-l-autorisation': 'non soumis à l’autorisation',
+  'ecran.registre-ia.canada': 'Canada',
+  'ecran.registre-ia.modele-d-intelligence-artificielle':
+    'modèle d’intelligence artificielle, autorisation écrite requise',
+  'ecran.registre-ia.regles-declarees-sans-modele': 'règles déclarées, sans modèle',
+  'ecran.registre-ia.a-venir': 'À venir',
+  'ecran.registre-ia.en-vigueur': 'En vigueur',
+  'ecran.registre-ia.expiree': 'Expirée',
+  'ecran.registre-ia.retiree': 'Retirée',
 } as const;

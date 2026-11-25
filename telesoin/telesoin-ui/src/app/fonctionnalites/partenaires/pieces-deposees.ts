@@ -5,8 +5,9 @@ import { firstValueFrom } from 'rxjs';
 import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
 import { EtatDAnalyse, libelleDAnalyse } from '../../partage/analyse-antivirus';
-import { libellesDeLEcran } from '../../noyau/libelles';
+import { libellesDeLEcran, Traduction, livre } from '../../noyau/libelles';
 import { LIBELLES_PIECES_DEPOSEES } from './libelles-pieces-deposees';
+import { LIBELLES_ANALYSE_ANTIVIRUS } from '../../partage/libelles-analyse-antivirus';
 
 export interface VueDepot {
   readonly identifiant: string;
@@ -37,11 +38,11 @@ export interface VueDepotsDuMandat {
   readonly categories: readonly CategorieDeVersement[];
 }
 
-const ETATS: Record<VueDepot['etat'], string> = {
-  EN_QUARANTAINE: 'en quarantaine',
-  ACCEPTEE: 'acceptée et versée au dossier',
-  REFUSEE: 'refusée',
-};
+const ETATS = (traduire: Traduction<keyof typeof LIBELLES_PIECES_DEPOSEES> = livre(LIBELLES_PIECES_DEPOSEES)): Record<VueDepot['etat'], string> => ({
+  get EN_QUARANTAINE() { return traduire('ecran.pieces-deposees.en-quarantaine'); },
+  get ACCEPTEE() { return traduire('ecran.pieces-deposees.acceptee-et-versee-au-dossier'); },
+  get REFUSEE() { return traduire('ecran.pieces-deposees.refusee'); },
+});
 
 /** Le geste ouvert sur une pièce en quarantaine : la verser au dossier, ou la refuser. */
 type Geste = 'accepter' | 'refuser';
@@ -160,7 +161,7 @@ type Geste = 'accepter' | 'refuser';
   `,
 })
 export class PiecesDeposees implements OnInit {
-  protected readonly t = libellesDeLEcran(LIBELLES_PIECES_DEPOSEES, { traduit: false });
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_PIECES_DEPOSEES, ...LIBELLES_ANALYSE_ANTIVIRUS });
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
 
@@ -197,11 +198,11 @@ export class PiecesDeposees implements OnInit {
   }
 
   protected etat(un: VueDepot): string {
-    return ETATS[un.etat];
+    return ETATS(this.t)[un.etat];
   }
 
   protected analyse(un: VueDepot): string {
-    return libelleDAnalyse(un.analyse, un.detailDeLAnalyse);
+    return libelleDAnalyse(un.analyse, un.detailDeLAnalyse, this.t);
   }
 
   protected taille(octets: number): string {

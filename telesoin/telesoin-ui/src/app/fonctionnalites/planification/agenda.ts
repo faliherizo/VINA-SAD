@@ -26,21 +26,22 @@ import {
   refusDAssignation,
   texteOuRien,
 } from './service-planification';
-import { libellesDeLEcran } from '../../noyau/libelles';
+import { libellesDeLEcran, Traduction, livre } from '../../noyau/libelles';
 import { LIBELLES_AGENDA } from './libelles-agenda';
+import { LIBELLES_SERVICE_PLANIFICATION } from './libelles-service-planification';
 
 type Portee = 'moi' | 'intervenant' | 'equipe';
 type Geste = 'assigner' | 'deplacer' | 'annuler';
 
-const JOURS_DE_LA_SEMAINE = [
-  { code: 'MONDAY', libelle: 'Lundi' },
-  { code: 'TUESDAY', libelle: 'Mardi' },
-  { code: 'WEDNESDAY', libelle: 'Mercredi' },
-  { code: 'THURSDAY', libelle: 'Jeudi' },
-  { code: 'FRIDAY', libelle: 'Vendredi' },
-  { code: 'SATURDAY', libelle: 'Samedi' },
-  { code: 'SUNDAY', libelle: 'Dimanche' },
-] as const;
+const JOURS_DE_LA_SEMAINE = (traduire: Traduction<keyof typeof LIBELLES_AGENDA> = livre(LIBELLES_AGENDA)) => ([
+  { code: 'MONDAY', get libelle() { return traduire('ecran.agenda.lundi'); } },
+  { code: 'TUESDAY', get libelle() { return traduire('ecran.agenda.mardi'); } },
+  { code: 'WEDNESDAY', get libelle() { return traduire('ecran.agenda.mercredi'); } },
+  { code: 'THURSDAY', get libelle() { return traduire('ecran.agenda.jeudi'); } },
+  { code: 'FRIDAY', get libelle() { return traduire('ecran.agenda.vendredi'); } },
+  { code: 'SATURDAY', get libelle() { return traduire('ecran.agenda.samedi'); } },
+  { code: 'SUNDAY', get libelle() { return traduire('ecran.agenda.dimanche'); } },
+] as const);
 
 /**
  * Agenda unifié et planification des interventions (critères 5.2, 5.3 et 5.8 du Devis, ADR-0040) : sur un
@@ -485,7 +486,7 @@ const JOURS_DE_LA_SEMAINE = [
   `,
 })
 export class Agenda {
-  protected readonly t = libellesDeLEcran(LIBELLES_AGENDA, { traduit: false });
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_AGENDA, ...LIBELLES_SERVICE_PLANIFICATION });
   private readonly service = inject(ServicePlanification);
   private readonly notifications = inject(Notifications);
   private readonly contexte = inject(ContexteUtilisateur);
@@ -496,8 +497,8 @@ export class Agenda {
     'ROLE_TS_PILOTAGE');
   protected readonly gereLesCompetences = this.contexte.possedeLaPermission('planification.competences.gerer',
     'ROLE_TS_PILOTAGE');
-  protected readonly joursDeLaSemaine = JOURS_DE_LA_SEMAINE;
-  protected readonly participants = participantsEnClair;
+  protected readonly joursDeLaSemaine = JOURS_DE_LA_SEMAINE(this.t);
+  protected readonly participants = (valeur: Parameters<typeof participantsEnClair>[0]) => participantsEnClair(valeur, this.t);
 
   protected readonly vue = signal<Etendue>('SEMAINE');
   protected readonly portee = signal<Portee>('moi');

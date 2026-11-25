@@ -22,6 +22,7 @@ import {
 import { STYLES_BILLETTERIE } from './styles-billetterie';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_DEMANDES_DE_SOUTIEN } from './libelles-demandes-de-soutien';
+import { LIBELLES_LIBELLES_BILLETTERIE } from './libelles-libelles-billetterie';
 
 /**
  * Demandes de soutien de l'établissement (Devis 14.1, 14.2; ADR-0105) — consigner une demande, obtenir son numéro de
@@ -212,18 +213,18 @@ import { LIBELLES_DEMANDES_DE_SOUTIEN } from './libelles-demandes-de-soutien';
   `,
 })
 export class DemandesDeSoutien {
-  protected readonly t = libellesDeLEcran(LIBELLES_DEMANDES_DE_SOUTIEN);
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_DEMANDES_DE_SOUTIEN, ...LIBELLES_LIBELLES_BILLETTERIE });
   private readonly service = inject(ServiceBilletterie);
   private readonly notifications = inject(Notifications);
 
-  protected readonly categories = CATEGORIES;
-  protected readonly priorites = PRIORITES;
-  protected readonly etats = ETATS;
-  protected readonly faits = FAITS;
-  protected readonly respects = RESPECTS;
-  protected readonly echeance = echeanceEnClair;
-  protected readonly categorie = libelleDeLaCategorie;
-  protected readonly priorite = libelleDeLaPriorite;
+  protected readonly categories = CATEGORIES(this.t);
+  protected readonly priorites = PRIORITES(this.t);
+  protected readonly etats = ETATS(this.t);
+  protected readonly faits = FAITS(this.t);
+  protected readonly respects = RESPECTS(this.t);
+  protected readonly echeance = (valeur: Parameters<typeof echeanceEnClair>[0]) => echeanceEnClair(valeur, this.t);
+  protected readonly categorie = (valeur: Parameters<typeof libelleDeLaCategorie>[0]) => libelleDeLaCategorie(valeur, this.t);
+  protected readonly priorite = (valeur: Parameters<typeof libelleDeLaPriorite>[0]) => libelleDeLaPriorite(valeur, this.t);
 
   protected readonly demandes = signal<readonly DemandeDeSoutien[]>([]);
   protected readonly ouverte = signal<string | null>(null);

@@ -20,6 +20,7 @@ import {
 } from './service-constructeur-de-rapports';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_CONSTRUCTEUR_DE_RAPPORTS } from './libelles-constructeur-de-rapports';
+import { LIBELLES_SERVICE_CONSTRUCTEUR_DE_RAPPORTS } from './libelles-service-constructeur-de-rapports';
 
 /**
  * Constructeur de rapports (critère 11.3 du Devis, ADR-0098) : choisir une vue analytique, ses colonnes, des filtres,
@@ -367,12 +368,12 @@ import { LIBELLES_CONSTRUCTEUR_DE_RAPPORTS } from './libelles-constructeur-de-ra
   `,
 })
 export class ConstructeurDeRapports implements OnInit {
-  protected readonly t = libellesDeLEcran(LIBELLES_CONSTRUCTEUR_DE_RAPPORTS, { traduit: false });
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_CONSTRUCTEUR_DE_RAPPORTS, ...LIBELLES_SERVICE_CONSTRUCTEUR_DE_RAPPORTS });
   private readonly service = inject(ServiceConstructeurDeRapports);
   private readonly notifications = inject(Notifications);
   private readonly contexte = inject(ContexteUtilisateur);
 
-  protected readonly libelles = LIBELLES_DES_COMPARAISONS;
+  protected readonly libelles = LIBELLES_DES_COMPARAISONS(this.t);
   protected readonly catalogue = signal<CatalogueAnalytique | null>(null);
   protected readonly erreur = signal(false);
   protected readonly inactif = signal<string | null>(null);

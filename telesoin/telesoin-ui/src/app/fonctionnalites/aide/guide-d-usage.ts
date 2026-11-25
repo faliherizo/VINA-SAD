@@ -121,7 +121,7 @@ import { LIBELLES_GUIDE_D_USAGE } from './libelles-guide-d-usage';
   `,
 })
 export class GuideDUsage {
-  protected readonly t = libellesDeLEcran(LIBELLES_GUIDE_D_USAGE);
+  protected readonly t = libellesDeLEcran(LIBELLES_GUIDE_D_USAGE, { traduit: false });
   protected readonly service = inject(ServiceAide);
 
   private readonly questionSaisie = signal('');

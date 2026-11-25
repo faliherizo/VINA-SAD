@@ -1,3 +1,6 @@
+import { Traduction, livre } from '../noyau/libelles';
+import { LIBELLES_MODELES_SANTE } from './libelles-modeles-sante';
+
 /**
  * Modèles du dossier de santé et de l'aide à l'interprétation.
  *
@@ -309,10 +312,10 @@ export function tonDePreoccupation(niveau: string): 'neutre' | 'attention' | 'gr
 }
 
 /** Délai proposé, rendu en langage courant plutôt qu'en heures brutes. */
-export function delaiLisible(heures: number): string {
+export function delaiLisible(heures: number, traduire: Traduction<keyof typeof LIBELLES_MODELES_SANTE> = livre(LIBELLES_MODELES_SANTE)): string {
   if (heures < 24) {
-    return `dans les ${heures} heures`;
+    return traduire('ecran.modeles-sante.dans-les-heures', { heures });
   }
   const jours = Math.round(heures / 24);
-  return jours === 1 ? 'dans la journée' : `dans les ${jours} jours`;
+  return jours === 1 ? traduire('ecran.modeles-sante.dans-la-journee') : traduire('ecran.modeles-sante.dans-les-jours', { jours });
 }

@@ -4,6 +4,8 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
 import { Page } from '../../partage/modeles-pagination';
+import { Traduction, livre } from '../../noyau/libelles';
+import { LIBELLES_SERVICE_CHARGES } from './libelles-service-charges';
 
 export interface Valeur {
   readonly id: string;
@@ -136,12 +138,12 @@ export interface CommandeAttribution {
   readonly debut: string | null;
 }
 
-export const LIBELLES_DES_PROVENANCES: Readonly<Record<string, string>> = {
-  UNITE: 'fixée pour son unité',
-  TERRITOIRE: 'fixée pour son territoire',
-  ETABLISSEMENT: 'de l’établissement',
-  DEFAUT: 'par défaut',
-};
+export const LIBELLES_DES_PROVENANCES = (traduire: Traduction<keyof typeof LIBELLES_SERVICE_CHARGES> = livre(LIBELLES_SERVICE_CHARGES)): Readonly<Record<string, string>> => ({
+  get UNITE() { return traduire('ecran.service-charges.fixee-pour-son-unite'); },
+  get TERRITOIRE() { return traduire('ecran.service-charges.fixee-pour-son-territoire'); },
+  get ETABLISSEMENT() { return traduire('ecran.service-charges.de-l-etablissement'); },
+  get DEFAUT() { return traduire('ecran.service-charges.par-defaut'); },
+});
 
 /**
  * Charges de travail et charges de cas (critères 5.9 et 5.10 du Devis, ADR-0045). Les jours sont ceux du
@@ -214,29 +216,29 @@ export function tauxEnClair(taux: number): string {
 }
 
 /** Ce que dit la charge d'un intervenant au regard de sa cible, en toutes lettres. */
-export function etatDeLaCharge(charge: ChargeDIntervenant): string {
+export function etatDeLaCharge(charge: ChargeDIntervenant, traduire: Traduction<keyof typeof LIBELLES_SERVICE_CHARGES> = livre(LIBELLES_SERVICE_CHARGES)): string {
   if (charge.cible <= 0) {
-    return 'Aucune cible fixée';
+    return traduire('ecran.service-charges.aucune-cible-fixee');
   }
   if (charge.depassement > 0) {
-    return `Dépasse la cible de ${charge.depassement}`;
+    return traduire('ecran.service-charges.depasse-la-cible', { depassement: charge.depassement });
   }
-  return charge.placesLibres > 0 ? `${charge.placesLibres} place(s) libre(s)` : 'Cible atteinte';
+  return charge.placesLibres > 0 ? traduire('ecran.service-charges.place-s-libre', { placesLibres: charge.placesLibres }) : traduire('ecran.service-charges.cible-atteinte');
 }
 
 /** Le refus du serveur en clair (« detail » d'un problem+json), ou un message de repli. */
-export function refusEnClair(erreur: unknown): string {
+export function refusEnClair(erreur: unknown, traduire: Traduction<keyof typeof LIBELLES_SERVICE_CHARGES> = livre(LIBELLES_SERVICE_CHARGES)): string {
   if (erreur instanceof HttpErrorResponse) {
     const detail = erreur.error?.detail;
     if (typeof detail === 'string' && detail.trim()) {
       return detail;
     }
     if (erreur.status === 403) {
-      return 'Vous n’avez pas la permission de faire ce geste.';
+      return traduire('ecran.service-charges.vous-n-avez-pas-la-permission-de-faire');
     }
     if (erreur.status === 404) {
-      return 'Cette équipe, cet usager ou cette attribution est introuvable.';
+      return traduire('ecran.service-charges.cette-equipe-cet-usager-ou-cette-attribution');
     }
   }
-  return 'Le serveur a refusé la demande.';
+  return traduire('ecran.service-charges.le-serveur-a-refuse-la-demande');
 }

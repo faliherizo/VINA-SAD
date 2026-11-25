@@ -21,4 +21,6 @@ export const LIBELLES_SERVICES_DECLARES = {
   'ecran.services-declares.service-reconnu': 'Service reconnu',
   'ecran.services-declares.service-conteste': 'Service contesté',
   'ecran.services-declares.service': 'Service du {{rendu}}.',
+  'ecran.services-declares.en-attente-de-l-etablissement': 'en attente de l’établissement',
+  'ecran.services-declares.conteste': 'contesté',
 } as const;

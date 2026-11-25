@@ -1,3 +1,6 @@
+import { Traduction, livre } from '../../noyau/libelles';
+import { LIBELLES_SAISIE_DE_REALISATION } from './libelles-saisie-de-realisation';
+
 /**
  * Règles de saisie de la note de réalisation d'une tâche (Devis 5.7, ADR-0052), hors du composant :
  * elles décident de ce que l'écran dit avant l'envoi, et s'éprouvent sans rendu.
@@ -20,20 +23,20 @@ export function erreurDeSaisie(
   constat: string,
   duree: string,
   moment: string,
-  maintenant: string,
+  maintenant: string, traduire: Traduction<keyof typeof LIBELLES_SAISIE_DE_REALISATION> = livre(LIBELLES_SAISIE_DE_REALISATION),
 ): string | null {
   if (!constat.trim()) {
-    return 'Le constat est obligatoire : dites ce qui a été fait ou constaté.';
+    return traduire('ecran.saisie-de-realisation.le-constat-est-obligatoire-dites-ce-qui-a-ete');
   }
   const minutes = Number(duree);
   if (duree.trim() && (!Number.isInteger(minutes) || minutes < 1 || minutes > 1440)) {
-    return 'La durée réelle se donne en minutes entières, de 1 à 1440 ; laissez-la vide si elle n’a pas été notée.';
+    return traduire('ecran.saisie-de-realisation.la-duree-reelle-se-donne-en-minutes-entieres');
   }
   if (!moment) {
-    return 'Indiquez la date et l’heure de la réalisation.';
+    return traduire('ecran.saisie-de-realisation.indiquez-la-date-et-l-heure-de-la-realisation');
   }
   if (moment > maintenant) {
-    return 'La réalisation ne peut pas être datée dans le futur : indiquez quand elle a eu lieu.';
+    return traduire('ecran.saisie-de-realisation.la-realisation-ne-peut-pas-etre-datee');
   }
   return null;
 }

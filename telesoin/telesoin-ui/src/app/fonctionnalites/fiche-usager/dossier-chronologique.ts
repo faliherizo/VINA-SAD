@@ -485,7 +485,7 @@ export type VueDuDossier = 'chronologie' | 'historique';
   `,
 })
 export class DossierChronologique {
-  protected readonly t = libellesDeLEcran(LIBELLES_DOSSIER_CHRONOLOGIQUE, { traduit: false });
+  protected readonly t = libellesDeLEcran(LIBELLES_DOSSIER_CHRONOLOGIQUE);
   private readonly service = inject(ServiceChronologieDuDossier);
 
   /** Identifiant de l'usager, tiré de l'adresse. */
@@ -581,7 +581,7 @@ export class DossierChronologique {
     const lie = (this.elements() ?? []).find(
       (element) => element.rubrique === rubrique && element.identifiant === identifiant,
     );
-    return lie ? `${lie.titre} du ${new Date(lie.effetA).toLocaleDateString('fr-CA')}` : this.t('ecran.dossier-chronologique.un-element-plus-ancien-du-dossier');
+    return lie ? this.t('ecran.dossier-chronologique.element-du', { titre: lie.titre, le: new Date(lie.effetA).toLocaleDateString('fr-CA') }) : this.t('ecran.dossier-chronologique.un-element-plus-ancien-du-dossier');
   }
 
   protected appliquer(): void {

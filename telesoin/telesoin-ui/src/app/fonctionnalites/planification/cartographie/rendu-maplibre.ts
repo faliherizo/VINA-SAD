@@ -5,6 +5,8 @@ import { DonneesDeLaCarte } from './donnees-de-la-carte';
 import { DENSITE_DES_REPERES, imageDuDepart, imageDuRepere } from './repere-de-visite';
 import { CarteAffichee, RenduCartographique } from './rendu-cartographique';
 import { styleDuFondDeCarte } from './style-du-fond-de-carte';
+import { libellesDeLEcran } from '../../../noyau/libelles';
+import { LIBELLES_RENDU_MAPLIBRE } from './libelles-rendu-maplibre';
 
 /** Ce que l'adaptateur emploie des deux bibliothèques : le strict nécessaire, pour qu'un double s'y substitue. */
 export interface BibliothequesCartographiques {
@@ -30,14 +32,6 @@ export const CHARGEUR_DES_BIBLIOTHEQUES = new InjectionToken<() => Promise<Bibli
  */
 export const FIL_D_EXECUTION = 'assets/cartographie/maplibre-gl-worker.mjs';
 
-/** Libellés des commandes de la carte, en français. */
-const LIBELLES = {
-  'Map.Title': 'Carte des routes : flèches pour déplacer, plus et moins pour zoomer',
-  'NavigationControl.ZoomIn': 'Zoom avant',
-  'NavigationControl.ZoomOut': 'Zoom arrière',
-  'NavigationControl.ResetBearing': 'Orienter au nord',
-};
-
 const MARGE_D_EMPRISE = 40;
 
 /**
@@ -49,6 +43,17 @@ export class RenduMapLibre extends RenduCartographique {
   private readonly charger = inject(CHARGEUR_DES_BIBLIOTHEQUES);
   private readonly document = inject(DOCUMENT);
   private protocoleEnregistre = false;
+  private readonly t = libellesDeLEcran(LIBELLES_RENDU_MAPLIBRE, { annonce: false });
+
+  /** Libellés des commandes de la carte, dans la langue servie. */
+  private libelles(): Record<string, string> {
+    return {
+      'Map.Title': this.t('ecran.rendu-maplibre.titre'),
+      'NavigationControl.ZoomIn': this.t('ecran.rendu-maplibre.zoom-avant'),
+      'NavigationControl.ZoomOut': this.t('ecran.rendu-maplibre.zoom-arriere'),
+      'NavigationControl.ResetBearing': this.t('ecran.rendu-maplibre.orienter-au-nord'),
+    };
+  }
 
   async afficher(conteneur: HTMLElement, archive: string, donnees: DonneesDeLaCarte): Promise<CarteAffichee> {
     const { maplibre, pmtiles } = await this.charger();
@@ -64,7 +69,7 @@ export class RenduMapLibre extends RenduCartographique {
       dragRotate: false,
       pitchWithRotate: false,
       touchPitch: false,
-      locale: LIBELLES,
+      locale: this.libelles(),
     });
     carte.addControl(new maplibre.NavigationControl({ showCompass: false }), 'top-right');
     await new Promise<void>((resolution, rejet) => {

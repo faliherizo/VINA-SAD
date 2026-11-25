@@ -21,6 +21,7 @@ import {
 import { STYLES_DES_DEMANDES } from './styles-demandes';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_DEMANDE } from './libelles-demande';
+import { LIBELLES_SERVICE_DEMANDES } from './libelles-service-demandes';
 
 /** Le geste dont le formulaire est ouvert; un seul à la fois, dans le flux de la page. */
 type Geste =
@@ -332,7 +333,7 @@ type Geste =
   `,
 })
 export class DemandeDeServices {
-  protected readonly t = libellesDeLEcran(LIBELLES_DEMANDE, { traduit: false });
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_DEMANDE, ...LIBELLES_SERVICE_DEMANDES });
   private readonly service = inject(ServiceDemandes);
   private readonly contexte = inject(ContexteUtilisateur);
   private readonly notifications = inject(Notifications);
@@ -348,7 +349,7 @@ export class DemandeDeServices {
   /** Les partenaires qui reçoivent une orientation pour le service de la demande (ADR-0047). */
   protected readonly partenaires = signal<readonly PartenaireDestinataire[]>([]);
   protected readonly prefixePartenaire = PREFIXE_PARTENAIRE;
-  protected readonly versQui = destinataireEnClair;
+  protected readonly versQui = (valeur: Parameters<typeof destinataireEnClair>[0]) => destinataireEnClair(valeur, this.t);
   protected readonly geste = signal<Geste | null>(null);
   protected readonly annonce = signal('');
   protected valeur = '';
@@ -383,8 +384,8 @@ export class DemandeDeServices {
     });
   }
 
-  protected delai = delaiEnClair;
-  protected nature = natureEnClair;
+  protected delai = (valeur: Parameters<typeof delaiEnClair>[0]) => delaiEnClair(valeur, this.t);
+  protected nature = (valeur: Parameters<typeof natureEnClair>[0]) => natureEnClair(valeur, this.t);
 
   protected estOuvert(nature: string, transition?: string): boolean {
     const ouvert = this.geste();

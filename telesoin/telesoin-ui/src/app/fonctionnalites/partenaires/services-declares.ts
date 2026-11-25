@@ -4,7 +4,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
-import { libellesDeLEcran } from '../../noyau/libelles';
+import { libellesDeLEcran, Traduction, livre } from '../../noyau/libelles';
 import { LIBELLES_SERVICES_DECLARES } from './libelles-services-declares';
 
 export interface VueServiceDeclare {
@@ -21,11 +21,11 @@ export interface VueServiceDeclare {
   readonly decideLe: string | null;
 }
 
-const ETATS: Record<VueServiceDeclare['etat'], string> = {
-  A_DECIDER: 'en attente de l’établissement',
+const ETATS = (traduire: Traduction<keyof typeof LIBELLES_SERVICES_DECLARES> = livre(LIBELLES_SERVICES_DECLARES)): Record<VueServiceDeclare['etat'], string> => ({
+  get A_DECIDER() { return traduire('ecran.services-declares.en-attente-de-l-etablissement'); },
   RECONNU: 'reconnu',
-  CONTESTE: 'contesté',
-};
+  get CONTESTE() { return traduire('ecran.services-declares.conteste'); },
+});
 
 /**
  * Les services rendus hors plan, déclarés par le partenaire (critère 8.5, ADR-0081) : au portail, le partenaire
@@ -104,7 +104,7 @@ const ETATS: Record<VueServiceDeclare['etat'], string> = {
   `,
 })
 export class ServicesDeclares implements OnInit {
-  protected readonly t = libellesDeLEcran(LIBELLES_SERVICES_DECLARES, { traduit: false });
+  protected readonly t = libellesDeLEcran(LIBELLES_SERVICES_DECLARES);
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
 
@@ -137,7 +137,7 @@ export class ServicesDeclares implements OnInit {
   }
 
   protected etat(un: VueServiceDeclare): string {
-    return ETATS[un.etat];
+    return ETATS(this.t)[un.etat];
   }
 
   protected async declarer(): Promise<void> {

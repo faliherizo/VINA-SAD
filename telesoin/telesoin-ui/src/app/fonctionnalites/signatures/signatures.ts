@@ -5,6 +5,7 @@ import { ETAPES_EN_CLAIR, ServiceSignatures, VueATraiter } from '../../partage/s
 import { STYLES_SIGNATURES } from './styles-signatures';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_SIGNATURES } from './libelles-signatures';
+import { LIBELLES_SERVICE_SIGNATURES } from '../../partage/libelles-service-signatures';
 
 /**
  * Documents à cosigner ou à approuver (critère 4.8 du Devis, ADR-0041) : la file de la personne
@@ -68,7 +69,7 @@ import { LIBELLES_SIGNATURES } from './libelles-signatures';
   `,
 })
 export class Signatures {
-  protected readonly t = libellesDeLEcran(LIBELLES_SIGNATURES, { traduit: false });
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_SIGNATURES, ...LIBELLES_SERVICE_SIGNATURES });
   private readonly service = inject(ServiceSignatures);
 
   protected readonly file = signal<readonly VueATraiter[]>([]);
@@ -83,7 +84,7 @@ export class Signatures {
   }
 
   protected etape(item: VueATraiter): string {
-    return this.t('ecran.signatures.attendue', { etape: ETAPES_EN_CLAIR[item.etape] });
+    return this.t('ecran.signatures.attendue', { etape: ETAPES_EN_CLAIR(this.t)[item.etape] });
   }
 
   protected basculer(item: VueATraiter): void {

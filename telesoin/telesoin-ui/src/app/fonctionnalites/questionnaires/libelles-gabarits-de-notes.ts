@@ -34,4 +34,10 @@ export const LIBELLES_GABARITS_DE_NOTES = {
   'ecran.gabarits-de-notes.propose-a-tous': 'proposé à tous',
   'ecran.gabarits-de-notes.gabarit-ouvert-pour-modification': 'Gabarit « {{gabarit}} » ouvert pour modification.',
   'ecran.gabarits-de-notes.gabarit-enregistre': 'Gabarit enregistré.',
+  'ecran.gabarits-de-notes.professions': 'Professions',
+  'ecran.gabarits-de-notes.roles': 'Rôles',
+  'ecran.gabarits-de-notes.services': 'Services',
+  'ecran.gabarits-de-notes.programmes': 'Programmes',
+  'ecran.gabarits-de-notes.territoires': 'Territoires',
+  'ecran.gabarits-de-notes.contextes-d-intervention': "Contextes d'intervention",
 } as const;

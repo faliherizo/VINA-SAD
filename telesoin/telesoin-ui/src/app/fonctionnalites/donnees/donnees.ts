@@ -438,7 +438,7 @@ const PREFIXE = '/api/administration/donnees';
   `,
 })
 export class Donnees implements OnInit {
-  protected readonly t = libellesDeLEcran(LIBELLES_DONNEES, { traduit: false });
+  protected readonly t = libellesDeLEcran(LIBELLES_DONNEES);
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
 
@@ -482,7 +482,7 @@ export class Donnees implements OnInit {
       this.annonceCle.set(this.t(remplacement ? 'ecran.donnees.cle-remplacee-empreinte' : 'ecran.donnees.cle-enregistree-empreinte', { groupee: Donnees.groupee(cle.empreinte) }));
       this.notifications.succes(this.t(remplacement ? 'ecran.donnees.cle-du-destinataire-remplacee' : 'ecran.donnees.cle-du-destinataire-enregistree'));
     } catch (erreur) {
-      this.erreurCle.set(Donnees.detail(erreur));
+      this.erreurCle.set(this.detail(erreur));
     } finally {
       this.enregistrementEnCours.set(false);
     }
@@ -497,9 +497,9 @@ export class Donnees implements OnInit {
     return empreinte.match(/.{1,4}/g)?.join(' ') ?? empreinte;
   }
 
-  private static detail(erreur: unknown): string {
+  private detail(erreur: unknown): string {
     const detail = erreur instanceof HttpErrorResponse ? (erreur.error as { detail?: string } | null)?.detail : undefined;
-    return detail ?? 'La clé n\'a pas pu être enregistrée : vérifiez qu\'elle est copiée en entier.';
+    return detail ?? this.t('ecran.donnees.cle-non-enregistree');
   }
 
   protected async exporter(evenement: Event): Promise<void> {

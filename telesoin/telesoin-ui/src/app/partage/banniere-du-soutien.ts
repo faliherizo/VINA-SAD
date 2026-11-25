@@ -6,6 +6,7 @@ import { EcransOuverts } from '../noyau/ecrans-ouverts';
 import { AccesDeSoutien, ServiceSoutien, echeanceEnClair } from '../fonctionnalites/soutien/service-soutien';
 import { libellesDeLEcran } from '../noyau/libelles';
 import { LIBELLES_BANNIERE_DU_SOUTIEN } from './libelles-banniere-du-soutien';
+import { LIBELLES_SERVICE_SOUTIEN } from '../fonctionnalites/soutien/libelles-service-soutien';
 
 /**
  * Bandeau « accès de soutien en cours » (critère 16.7 du Devis : « signalé à l'utilisateur lorsque
@@ -63,7 +64,7 @@ import { LIBELLES_BANNIERE_DU_SOUTIEN } from './libelles-banniere-du-soutien';
   `,
 })
 export class BanniereDuSoutien {
-  protected readonly t = libellesDeLEcran(LIBELLES_BANNIERE_DU_SOUTIEN, { traduit: false });
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_BANNIERE_DU_SOUTIEN, ...LIBELLES_SERVICE_SOUTIEN });
   private readonly service = inject(ServiceSoutien);
   private readonly ecrans = inject(EcransOuverts);
   private readonly contexte = inject(ContexteUtilisateur);
@@ -79,7 +80,7 @@ export class BanniereDuSoutien {
   });
 
   protected echeance(acces: AccesDeSoutien): string {
-    return echeanceEnClair(acces);
+    return echeanceEnClair(acces, this.t);
   }
 
   private async charger(): Promise<void> {

@@ -205,7 +205,7 @@ import { LIBELLES_DICTIONNAIRE_DE_DONNEES } from './libelles-dictionnaire-de-don
   `,
 })
 export class DictionnaireDeDonneesEcran {
-  protected readonly t = libellesDeLEcran(LIBELLES_DICTIONNAIRE_DE_DONNEES);
+  protected readonly t = libellesDeLEcran(LIBELLES_DICTIONNAIRE_DE_DONNEES, { traduit: false });
   private readonly service = inject(ServiceDictionnaireDeDonnees);
 
   protected readonly adresseCsv = this.service.adresseCsv();

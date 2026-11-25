@@ -140,7 +140,7 @@ import { LIBELLES_AIDE } from './libelles-aide';
   styleUrl: './aide.css',
 })
 export class Aide implements OnInit {
-  protected readonly t = libellesDeLEcran(LIBELLES_AIDE);
+  protected readonly t = libellesDeLEcran(LIBELLES_AIDE, { traduit: false });
   protected readonly service = inject(ServiceAide);
 
   /** Écran d'où l'on vient, lu du paramètre « ecran » de l'adresse (aide contextuelle). */

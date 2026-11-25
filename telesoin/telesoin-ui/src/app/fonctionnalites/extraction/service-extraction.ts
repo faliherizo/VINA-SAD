@@ -4,7 +4,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
-import { libellesDeLEcran } from '../../noyau/libelles';
+import { libellesDeLEcran, Traduction, livre } from '../../noyau/libelles';
 import { LIBELLES_SERVICE_EXTRACTION } from './libelles-service-extraction';
 
 export interface ColonneDecrite {
@@ -29,25 +29,25 @@ export interface JeuDecrit {
 /** Formats offerts. Chacun sert un usage que les autres servent mal. */
 export type FormatExtraction = 'csv' | 'json' | 'xlsx' | 'pdf';
 
-export const FORMATS: readonly {
+export const FORMATS = (traduire: Traduction<keyof typeof LIBELLES_SERVICE_EXTRACTION> = livre(LIBELLES_SERVICE_EXTRACTION)): readonly {
   readonly code: FormatExtraction;
   readonly libelle: string;
   /** Suffixe de l'adresse, écrit en toutes lettres — c'est lui qui distingue les points d'entrée. */
   readonly suffixe: string;
-}[] = [
-  { code: 'csv', libelle: 'CSV — se recharge dans n’importe quel outil', suffixe: '.csv' },
+}[] => ([
+  { code: 'csv', get libelle() { return traduire('ecran.service-extraction.csv-se-recharge-dans-n-importe-quel-outil'); }, suffixe: '.csv' },
   {
     code: 'xlsx',
-    libelle: 'Classeur — porte ses types, sans surprise de tableur',
+    get libelle() { return traduire('ecran.service-extraction.classeur-porte-ses-types-sans-surprise'); },
     suffixe: '.xlsx',
   },
-  { code: 'json', libelle: 'JSON — se consomme par programme', suffixe: '.json' },
-  { code: 'pdf', libelle: 'PDF — pièce à déposer, non à analyser', suffixe: '.pdf' },
-];
+  { code: 'json', get libelle() { return traduire('ecran.service-extraction.json-se-consomme-par-programme'); }, suffixe: '.json' },
+  { code: 'pdf', get libelle() { return traduire('ecran.service-extraction.pdf-piece-a-deposer-non-a-analyser'); }, suffixe: '.pdf' },
+]);
 
 @Injectable({ providedIn: 'root' })
 export class ServiceExtraction {
-  private readonly t = libellesDeLEcran(LIBELLES_SERVICE_EXTRACTION, { traduit: false });
+  private readonly t = libellesDeLEcran(LIBELLES_SERVICE_EXTRACTION);
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
 
@@ -93,7 +93,7 @@ export class ServiceExtraction {
   ): Promise<void> {
     this.extractionEnCours.set(nomDuJeu);
     try {
-      const suffixe = FORMATS.find((choix) => choix.code === format)?.suffixe ?? '.csv';
+      const suffixe = FORMATS(this.t).find((choix) => choix.code === format)?.suffixe ?? '.csv';
 
       const parametres = new HttpParams()
         .set('debut', new Date(debut).toISOString())

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 
 import { ServiceReglageRappels } from './service-reglage-rappels';
-import { libellesDeLEcran } from '../../noyau/libelles';
+import { libellesDeLEcran, Traduction, livre } from '../../noyau/libelles';
 import { LIBELLES_REGLAGE_RAPPELS } from './libelles-reglage-rappels';
 
 /**
@@ -9,11 +9,11 @@ import { LIBELLES_REGLAGE_RAPPELS } from './libelles-reglage-rappels';
  * défaut, et le seul qui suive un changement de ce fuseau. Les autres s'imposent aux rappels; le
  * Québec en couvre deux — l'Est, et l'extrême est de la Côte-Nord.
  */
-const FUSEAUX: readonly { readonly code: string; readonly libelle: string }[] = [
-  { code: '', libelle: 'Celui de l’établissement' },
-  { code: 'America/Toronto', libelle: 'Heure de l’Est (Montréal, Québec)' },
-  { code: 'America/Blanc-Sablon', libelle: 'Heure de l’Atlantique (Blanc-Sablon)' },
-];
+const FUSEAUX = (traduire: Traduction<keyof typeof LIBELLES_REGLAGE_RAPPELS> = livre(LIBELLES_REGLAGE_RAPPELS)): readonly { readonly code: string; readonly libelle: string }[] => ([
+  { code: '', get libelle() { return traduire('ecran.reglage-rappels.celui-de-l-etablissement'); } },
+  { code: 'America/Toronto', get libelle() { return traduire('ecran.reglage-rappels.heure-de-l-est-montreal-quebec'); } },
+  { code: 'America/Blanc-Sablon', get libelle() { return traduire('ecran.reglage-rappels.heure-de-l-atlantique-blanc-sablon'); } },
+]);
 
 /**
  * Horaire des rappels de l’établissement — section 10.3 de l'avis.
@@ -160,7 +160,7 @@ const FUSEAUX: readonly { readonly code: string; readonly libelle: string }[] = 
   `,
 })
 export class ReglageRappels implements OnInit {
-  protected readonly t = libellesDeLEcran(LIBELLES_REGLAGE_RAPPELS, { traduit: false });
+  protected readonly t = libellesDeLEcran(LIBELLES_REGLAGE_RAPPELS);
   protected readonly service = inject(ServiceReglageRappels);
   /**
    * Les fuseaux offerts, plus celui que l'établissement aurait imposé hors de cette liste : sans
@@ -170,9 +170,9 @@ export class ReglageRappels implements OnInit {
   protected readonly fuseaux = computed(() => {
     const reglage = this.service.reglage();
     const impose = reglage?.fuseauImpose ? reglage.fuseau : '';
-    return FUSEAUX.some((choix) => choix.code === impose)
-      ? FUSEAUX
-      : [...FUSEAUX, { code: impose, libelle: impose }];
+    return FUSEAUX(this.t).some((choix) => choix.code === impose)
+      ? FUSEAUX(this.t)
+      : [...FUSEAUX(this.t), { code: impose, libelle: impose }];
   });
 
   protected readonly debut = signal('08:00');

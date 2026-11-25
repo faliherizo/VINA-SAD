@@ -17,6 +17,7 @@ import {
 } from './service-charges';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_CHARGES_DE_CAS } from './libelles-charges-de-cas';
+import { LIBELLES_SERVICE_CHARGES } from './libelles-service-charges';
 
 /**
  * La charge de cas (critère 5.10 du Devis, ADR-0045) : par intervenant, ses usagers attribués comparés à la
@@ -279,7 +280,7 @@ import { LIBELLES_CHARGES_DE_CAS } from './libelles-charges-de-cas';
   `,
 })
 export class ChargesDeCasEcran {
-  protected readonly t = libellesDeLEcran(LIBELLES_CHARGES_DE_CAS, { traduit: false });
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_CHARGES_DE_CAS, ...LIBELLES_SERVICE_CHARGES });
   private readonly service = inject(ServiceCharges);
   private readonly notifications = inject(Notifications);
 
@@ -306,11 +307,11 @@ export class ChargesDeCasEcran {
   }
 
   protected etat(ligne: ChargeDIntervenant): string {
-    return etatDeLaCharge(ligne);
+    return etatDeLaCharge(ligne, this.t);
   }
 
   protected provenance(ligne: ChargeDIntervenant): string {
-    return LIBELLES_DES_PROVENANCES[ligne.provenance] ?? ligne.provenance;
+    return LIBELLES_DES_PROVENANCES(this.t)[ligne.provenance] ?? ligne.provenance;
   }
 
   /** Avec un filtre, les usagers retenus sur l'ensemble de ses usagers. */
@@ -325,7 +326,7 @@ export class ChargesDeCasEcran {
       this.charge.set(await this.service.cas(this.territoire || undefined, this.programme || undefined));
       this.annonce.set(this.t('ecran.charges-de-cas.charge-de-cas-affichee'));
     } catch (erreur) {
-      this.erreur.set(refusEnClair(erreur));
+      this.erreur.set(refusEnClair(erreur, this.t));
     }
   }
 
@@ -348,7 +349,7 @@ export class ChargesDeCasEcran {
       this.historique.set(await this.service.attributions(usager.identifiant));
       this.annonce.set(this.t('ecran.charges-de-cas.attributions-de-affichees', { nomAffichage: usager.nomAffichage }));
     } catch (erreur) {
-      this.erreurDAttribution.set(refusEnClair(erreur));
+      this.erreurDAttribution.set(refusEnClair(erreur, this.t));
     }
   }
 
@@ -362,7 +363,7 @@ export class ChargesDeCasEcran {
       this.annonce.set(this.t('ecran.charges-de-cas.est-attribue-e', { historique: historique.nom, intervenant: this.intervenant }));
       await this.charger();
     } catch (erreur) {
-      this.erreurDAttribution.set(refusEnClair(erreur));
+      this.erreurDAttribution.set(refusEnClair(erreur, this.t));
     }
   }
 
@@ -375,7 +376,7 @@ export class ChargesDeCasEcran {
       this.annonce.set(this.t('ecran.charges-de-cas.l-attribution-de-est-terminee', { intervenant: attribution.intervenant }));
       await this.charger();
     } catch (erreur) {
-      this.erreursDeFin.set({ ...this.erreursDeFin(), [cle]: refusEnClair(erreur) });
+      this.erreursDeFin.set({ ...this.erreursDeFin(), [cle]: refusEnClair(erreur, this.t) });
     }
   }
 }

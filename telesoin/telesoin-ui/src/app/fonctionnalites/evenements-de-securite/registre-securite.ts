@@ -9,8 +9,9 @@ import {
   formaterEcart,
   libelleDeRubrique,
 } from './modeles-securite';
-import { libellesDeLEcran } from '../../noyau/libelles';
+import { libellesDeLEcran, Traduction, livre } from '../../noyau/libelles';
 import { LIBELLES_REGISTRE_SECURITE } from './libelles-registre-securite';
+import { LIBELLES_MODELES_SECURITE } from './libelles-modeles-securite';
 
 /** Ce qu'on peut ajouter à un événement, selon qui le lit. */
 export type ActionSurEvenement =
@@ -27,15 +28,15 @@ export interface DemandeDAction {
   readonly action: ActionSurEvenement;
 }
 
-const LIBELLES_D_ACTION: Readonly<Record<ActionSurEvenement, string>> = {
-  signaler: 'Signaler à l’organisme',
-  mesure: 'Consigner une mesure',
-  'compte-rendu': 'Rendre compte d’une mesure',
-  preuve: 'Consigner une preuve',
-  complement: 'Ajouter un complément',
-  rapport: 'Produire le rapport',
-  observation: 'Ajouter une observation',
-};
+const LIBELLES_D_ACTION = (traduire: Traduction<keyof typeof LIBELLES_REGISTRE_SECURITE> = livre(LIBELLES_REGISTRE_SECURITE)): Readonly<Record<ActionSurEvenement, string>> => ({
+  get signaler() { return traduire('ecran.registre-securite.signaler-a-l-organisme'); },
+  get mesure() { return traduire('ecran.registre-securite.consigner-une-mesure'); },
+  get 'compte-rendu'() { return traduire('ecran.registre-securite.rendre-compte-d-une-mesure'); },
+  get preuve() { return traduire('ecran.registre-securite.consigner-une-preuve'); },
+  get complement() { return traduire('ecran.registre-securite.ajouter-un-complement'); },
+  get rapport() { return traduire('ecran.registre-securite.produire-le-rapport'); },
+  get observation() { return traduire('ecran.registre-securite.ajouter-une-observation'); },
+});
 
 /**
  * Registre des événements de sécurité (FONC-S08, Contrat 10.23.05) : pour chaque événement, l'écart
@@ -230,7 +231,7 @@ const LIBELLES_D_ACTION: Readonly<Record<ActionSurEvenement, string>> = {
   `,
 })
 export class RegistreSecurite {
-  protected readonly t = libellesDeLEcran(LIBELLES_REGISTRE_SECURITE, { traduit: false });
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_REGISTRE_SECURITE, ...LIBELLES_MODELES_SECURITE });
   readonly evenements = input.required<readonly VueEvenementDeSecurite[]>();
   readonly libelle = input.required<string>();
   /** L'exploitation tient le registre; l'établissement le lit et y observe. */
@@ -238,15 +239,15 @@ export class RegistreSecurite {
   readonly action = output<DemandeDAction>();
 
   protected etape(evenement: VueEvenementDeSecurite): string {
-    return ETAPES[evenement.etape];
+    return ETAPES(this.t)[evenement.etape];
   }
 
   protected ecart(evenement: VueEvenementDeSecurite): string {
-    return formaterEcart(evenement.ecartDeSignalementSecondes);
+    return formaterEcart(evenement.ecartDeSignalementSecondes, this.t);
   }
 
   protected nature(inscription: VueInscription): string {
-    return NATURES[inscription.nature];
+    return NATURES(this.t)[inscription.nature];
   }
 
   protected precision(inscription: VueInscription): string {
@@ -254,7 +255,7 @@ export class RegistreSecurite {
       case 'MESURE':
         return this.t(inscription.precision === 'PRISE' ? 'ecran.registre-securite.prise' : 'ecran.registre-securite.envisagee', { inscription: inscription.date ?? '' });
       case 'COMPLEMENT':
-        return libelleDeRubrique(inscription.precision);
+        return libelleDeRubrique(inscription.precision, this.t);
       case 'PREUVE':
         return this.t('ecran.registre-securite.conservee', { precision: inscription.precision ?? '' });
       default:
@@ -270,7 +271,7 @@ export class RegistreSecurite {
   }
 
   protected libelleDAction(cle: ActionSurEvenement): string {
-    return LIBELLES_D_ACTION[cle];
+    return LIBELLES_D_ACTION(this.t)[cle];
   }
 
   protected actionsDe(evenement: VueEvenementDeSecurite): ActionSurEvenement[] {

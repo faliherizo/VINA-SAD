@@ -48,4 +48,12 @@ export const LIBELLES_ADMINISTRATION = {
   'ecran.administration.la-personne-devra-le-changer-des-sa-prochaine':
     'La personne devra le changer dès sa prochaine connexion.',
   'ecran.administration.reinitialiser-2': 'Réinitialiser',
+  'ecran.administration.intervenant-clinique': 'Intervenant clinique',
+  'ecran.administration.inscription-au-suivi': 'Inscription au suivi',
+  'ecran.administration.pilotage-clinique': 'Pilotage clinique',
+  'ecran.administration.gestion-du-parc': 'Gestion du parc',
+  'ecran.administration.extraction-des-donnees': 'Extraction des données',
+  'ecran.administration.personnel-de-milieu-de-vie': 'Personnel de milieu de vie',
+  'ecran.administration.partenaire-du-reseau': 'Partenaire du réseau',
+  'ecran.administration.administration-des-comptes': 'Administration des comptes',
 } as const;

@@ -26,6 +26,7 @@ import { TuileIndicateur } from '../../partage/tuile-indicateur';
 import { ServiceAlertes } from './service-alertes';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_TABLEAU_BORD } from './libelles-tableau-bord';
+import { LIBELLES_MODELES } from '../../partage/libelles-modeles';
 
 /**
  * Tableau de bord populationnel : la vue de travail principale de l'intervenant.
@@ -523,7 +524,7 @@ import { LIBELLES_TABLEAU_BORD } from './libelles-tableau-bord';
   `,
 })
 export class TableauBord implements OnInit {
-  protected readonly t = libellesDeLEcran(LIBELLES_TABLEAU_BORD, { traduit: false });
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_TABLEAU_BORD, ...LIBELLES_MODELES });
   protected readonly service = inject(ServiceAlertes);
 
   protected readonly rolesIntervenant = ['ROLE_TS_INTERVENANT'] as const;
@@ -615,11 +616,11 @@ export class TableauBord implements OnInit {
   }
 
   protected etat(alerte: LigneFile): string {
-    return libelleEtat(alerte.etat);
+    return libelleEtat(alerte.etat, this.t);
   }
 
   protected parametre(alerte: LigneFile): string {
-    return libelleParametre(alerte.parametre);
+    return libelleParametre(alerte.parametre, this.t);
   }
 
   protected uniteDe(alerte: LigneFile): string {

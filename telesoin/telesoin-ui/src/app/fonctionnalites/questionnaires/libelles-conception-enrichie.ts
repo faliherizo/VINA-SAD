@@ -59,4 +59,10 @@ export const LIBELLES_CONCEPTION_ENRICHIE = {
   'ecran.conception-enrichie.essai-pret-remplissez-le-formulaire-puis':
     'Essai prêt : remplissez le formulaire, puis faites-le vérifier au serveur.',
   'ecran.conception-enrichie.version-retiree': 'Version {{numero}} retirée.',
+  'ecran.conception-enrichie.professions': 'Professions',
+  'ecran.conception-enrichie.roles': 'Rôles',
+  'ecran.conception-enrichie.services': 'Services',
+  'ecran.conception-enrichie.programmes': 'Programmes',
+  'ecran.conception-enrichie.territoires': 'Territoires',
+  'ecran.conception-enrichie.contextes-d-intervention': "Contextes d'intervention",
 } as const;

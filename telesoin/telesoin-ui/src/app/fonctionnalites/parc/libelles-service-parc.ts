@@ -11,4 +11,13 @@ export const LIBELLES_SERVICE_PARC = {
   'ecran.service-parc.appareil-remis-en-reserve': 'Appareil remis en réserve.',
   'ecran.service-parc.defaut-signale': 'Défaut signalé.',
   'ecran.service-parc.recuperation-demandee': 'Récupération demandée.',
+  'ecran.service-parc.oxymetre-de-pouls': 'Oxymètre de pouls',
+  'ecran.service-parc.tensiometre': 'Tensiomètre',
+  'ecran.service-parc.balance': 'Balance',
+  'ecran.service-parc.glucometre': 'Glucomètre',
+  'ecran.service-parc.thermometre': 'Thermomètre',
+  'ecran.service-parc.pilulier-intelligent': 'Pilulier intelligent',
+  'ecran.service-parc.detecteur-de-chute': 'Détecteur de chute',
+  'ecran.service-parc.capteur-de-mouvement': 'Capteur de mouvement',
+  'ecran.service-parc.passerelle-cellulaire': 'Passerelle cellulaire',
 } as const;

@@ -65,4 +65,6 @@ export const LIBELLES_ROLES = {
   'ecran.roles.matrice-exportee': 'Matrice exportée',
   'ecran.roles.matrice-des-roles-csv-une-ligne-par-permission':
     'matrice-des-roles.csv : une ligne par permission, une colonne par rôle.',
+  'ecran.roles.tout-l-etablissement': 'Tout l’établissement',
+  'ecran.roles.les-usagers-de-ses-equipes-seulement': 'Les usagers de ses équipes seulement',
 } as const;

@@ -4,6 +4,7 @@ import { Horloge } from '../../noyau/horloge';
 import { FORMATS, FormatExtraction, ServiceExtraction } from './service-extraction';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_EXTRACTION } from './libelles-extraction';
+import { LIBELLES_SERVICE_EXTRACTION } from './libelles-service-extraction';
 
 /**
  * Extraction des données d'évaluation — section 16 de l'avis (lot B).
@@ -302,13 +303,13 @@ import { LIBELLES_EXTRACTION } from './libelles-extraction';
   `,
 })
 export class Extraction implements OnInit {
-  protected readonly t = libellesDeLEcran(LIBELLES_EXTRACTION, { traduit: false });
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_EXTRACTION, ...LIBELLES_SERVICE_EXTRACTION });
   protected readonly service = inject(ServiceExtraction);
 
   /** Quinze mois : la durée d'évaluation annoncée à la section 12, plus une marge de clôture. */
   private static readonly JOURS_MAXIMUM = 460;
 
-  protected readonly formats = FORMATS;
+  protected readonly formats = FORMATS(this.t);
 
   /** Le CSV par défaut : c'est le format qui se recharge partout, donc le moins risqué. */
   private readonly formatChoisi = signal<FormatExtraction>('csv');

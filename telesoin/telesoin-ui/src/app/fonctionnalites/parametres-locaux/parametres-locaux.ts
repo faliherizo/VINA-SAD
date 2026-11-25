@@ -16,6 +16,7 @@ import {
 } from './service-parametres-locaux';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_PARAMETRES_LOCAUX } from './libelles-parametres-locaux';
+import { LIBELLES_SERVICE_PARAMETRES_LOCAUX } from './libelles-service-parametres-locaux';
 
 /**
  * Paramètres par territoire et par unité administrative (critère 1.3 du Devis, ADR-0024).
@@ -264,7 +265,7 @@ import { LIBELLES_PARAMETRES_LOCAUX } from './libelles-parametres-locaux';
   `,
 })
 export class ParametresLocaux {
-  protected readonly t = libellesDeLEcran(LIBELLES_PARAMETRES_LOCAUX, { traduit: false });
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_PARAMETRES_LOCAUX, ...LIBELLES_SERVICE_PARAMETRES_LOCAUX });
   private readonly service = inject(ServiceParametresLocaux);
   private readonly notifications = inject(Notifications);
 
@@ -280,7 +281,7 @@ export class ParametresLocaux {
   }
 
   protected libelle(cle: string): string {
-    return libelleDuParametre(cle);
+    return libelleDuParametre(cle, this.t);
   }
 
   protected valeurDe(valeurs: readonly ValeurResolue[], cle: string): ValeurResolue | undefined {
@@ -289,7 +290,7 @@ export class ParametresLocaux {
 
   protected provenanceDe(valeurs: readonly ValeurResolue[], cle: string): string {
     const valeur = this.valeurDe(valeurs, cle);
-    return valeur ? provenance(valeur) : '';
+    return valeur ? provenance(valeur, this.t) : '';
   }
 
   protected bornes(champ: VueChamp): string {

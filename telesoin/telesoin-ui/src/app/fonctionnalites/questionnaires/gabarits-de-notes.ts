@@ -3,17 +3,17 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@ang
 import { CiblageDeGabarit, VueGabaritDeNote } from '../../partage/service-redaction-de-note';
 import { Dimension, ServiceFormulairesEnrichis } from './service-formulaires-enrichis';
 import { ServiceGabaritsDeNotes } from './service-gabarits-de-notes';
-import { libellesDeLEcran } from '../../noyau/libelles';
+import { libellesDeLEcran, Traduction, livre } from '../../noyau/libelles';
 import { LIBELLES_GABARITS_DE_NOTES } from './libelles-gabarits-de-notes';
 
-const DIMENSIONS: readonly { readonly cle: Dimension; readonly libelle: string }[] = [
-  { cle: 'professions', libelle: 'Professions' },
-  { cle: 'roles', libelle: 'Rôles' },
-  { cle: 'services', libelle: 'Services' },
-  { cle: 'programmes', libelle: 'Programmes' },
-  { cle: 'territoires', libelle: 'Territoires' },
-  { cle: 'contextes', libelle: "Contextes d'intervention" },
-];
+const DIMENSIONS = (traduire: Traduction<keyof typeof LIBELLES_GABARITS_DE_NOTES> = livre(LIBELLES_GABARITS_DE_NOTES)): readonly { readonly cle: Dimension; readonly libelle: string }[] => ([
+  { cle: 'professions', get libelle() { return traduire('ecran.gabarits-de-notes.professions'); } },
+  { cle: 'roles', get libelle() { return traduire('ecran.gabarits-de-notes.roles'); } },
+  { cle: 'services', get libelle() { return traduire('ecran.gabarits-de-notes.services'); } },
+  { cle: 'programmes', get libelle() { return traduire('ecran.gabarits-de-notes.programmes'); } },
+  { cle: 'territoires', get libelle() { return traduire('ecran.gabarits-de-notes.territoires'); } },
+  { cle: 'contextes', get libelle() { return traduire('ecran.gabarits-de-notes.contextes-d-intervention'); } },
+]);
 
 const AUCUN_CIBLAGE: CiblageDeGabarit = {
   professions: [],
@@ -233,10 +233,10 @@ const AUCUN_CIBLAGE: CiblageDeGabarit = {
   `,
 })
 export class GabaritsDeNotes implements OnInit {
-  protected readonly t = libellesDeLEcran(LIBELLES_GABARITS_DE_NOTES, { traduit: false });
+  protected readonly t = libellesDeLEcran(LIBELLES_GABARITS_DE_NOTES);
   protected readonly service = inject(ServiceGabaritsDeNotes);
   protected readonly enrichi = inject(ServiceFormulairesEnrichis);
-  protected readonly dimensions = DIMENSIONS;
+  protected readonly dimensions = DIMENSIONS(this.t);
 
   protected readonly code = signal('');
   protected readonly libelle = signal('');
@@ -257,7 +257,7 @@ export class GabaritsDeNotes implements OnInit {
 
   /** Le ciblage en mots : « pour tous », ou les dimensions qui restreignent. */
   protected ciblage(gabarit: VueGabaritDeNote): string {
-    const restreintes = DIMENSIONS.filter((dimension) => gabarit.applicabilite[dimension.cle].length > 0)
+    const restreintes = DIMENSIONS(this.t).filter((dimension) => gabarit.applicabilite[dimension.cle].length > 0)
       .map((dimension) => `${dimension.libelle.toLowerCase()} : ${gabarit.applicabilite[dimension.cle].join(', ')}`);
     return restreintes.length === 0 ? this.t('ecran.gabarits-de-notes.propose-a-tous') : restreintes.join(' · ');
   }

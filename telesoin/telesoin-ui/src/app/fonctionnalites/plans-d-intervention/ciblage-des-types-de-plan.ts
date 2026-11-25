@@ -5,18 +5,19 @@ import { FormsModule } from '@angular/forms';
 import { Notifications } from '../../noyau/notifications';
 import { refusEnClair } from '../../partage/refus-en-clair';
 import { CiblageLu, Ciblages, ServicePlansDIntervention, TypeDePlan } from './service-plans-d-intervention';
-import { libellesDeLEcran } from '../../noyau/libelles';
+import { libellesDeLEcran, Traduction, livre } from '../../noyau/libelles';
 import { LIBELLES_CIBLAGE_DES_TYPES_DE_PLAN } from './libelles-ciblage-des-types-de-plan';
+import { LIBELLES_REFUS_EN_CLAIR } from '../../partage/libelles-refus-en-clair';
 
 /** Les dimensions d'un ciblage, dans l'ordre du serveur, et ce que l'écran en dit. */
-const DIMENSIONS: readonly { readonly cle: string; readonly libelle: string }[] = [
-  { cle: 'professions', libelle: 'Professions' },
-  { cle: 'roles', libelle: 'Rôles' },
-  { cle: 'services', libelle: 'Services' },
-  { cle: 'programmes', libelle: 'Programmes' },
-  { cle: 'territoires', libelle: 'Territoires' },
-  { cle: 'contextes', libelle: 'Contextes d’intervention' },
-];
+const DIMENSIONS = (traduire: Traduction<keyof typeof LIBELLES_CIBLAGE_DES_TYPES_DE_PLAN> = livre(LIBELLES_CIBLAGE_DES_TYPES_DE_PLAN)): readonly { readonly cle: string; readonly libelle: string }[] => ([
+  { cle: 'professions', get libelle() { return traduire('ecran.ciblage-des-types-de-plan.professions'); } },
+  { cle: 'roles', get libelle() { return traduire('ecran.ciblage-des-types-de-plan.roles'); } },
+  { cle: 'services', get libelle() { return traduire('ecran.ciblage-des-types-de-plan.services'); } },
+  { cle: 'programmes', get libelle() { return traduire('ecran.ciblage-des-types-de-plan.programmes'); } },
+  { cle: 'territoires', get libelle() { return traduire('ecran.ciblage-des-types-de-plan.territoires'); } },
+  { cle: 'contextes', get libelle() { return traduire('ecran.ciblage-des-types-de-plan.contextes-d-intervention'); } },
+]);
 
 /**
  * Ciblage des types de plan (Devis 4.9, ADR-0056) : à quelles professions, quels rôles, services, programmes,
@@ -187,11 +188,11 @@ const DIMENSIONS: readonly { readonly cle: string; readonly libelle: string }[] 
   `,
 })
 export class CiblageDesTypesDePlan implements OnInit {
-  protected readonly t = libellesDeLEcran(LIBELLES_CIBLAGE_DES_TYPES_DE_PLAN, { traduit: false });
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_CIBLAGE_DES_TYPES_DE_PLAN, ...LIBELLES_REFUS_EN_CLAIR });
   private readonly service = inject(ServicePlansDIntervention);
   private readonly notifications = inject(Notifications);
 
-  protected readonly dimensions = DIMENSIONS;
+  protected readonly dimensions = DIMENSIONS(this.t);
   protected readonly types = signal<readonly TypeDePlan[]>([]);
   protected readonly ciblages = signal<Ciblages>({ dimensions: {}, types: [] });
   protected readonly typeChoisi = signal('');
@@ -216,7 +217,7 @@ export class CiblageDesTypesDePlan implements OnInit {
   /** Le ciblage d'un type, en mots : « proposé à tous », ou les valeurs nommées par dimension. */
   protected resume(type: string): string {
     const ciblage = this.ciblageDe(type);
-    const nommees = DIMENSIONS
+    const nommees = DIMENSIONS(this.t)
       .map((dimension) => ({ dimension, codes: ciblage?.dimensions[dimension.cle] ?? [] }))
       .filter(({ codes }) => codes.length > 0)
       .map(({ dimension, codes }) => `${dimension.libelle} : ${codes.map((code) =>
@@ -237,7 +238,7 @@ export class CiblageDesTypesDePlan implements OnInit {
     this.typeChoisi.set(type);
     this.erreur.set('');
     const actuel = this.ciblageDe(type)?.dimensions ?? {};
-    this.coches.set(Object.fromEntries(DIMENSIONS.map((dimension) =>
+    this.coches.set(Object.fromEntries(DIMENSIONS(this.t).map((dimension) =>
       [dimension.cle, new Set(actuel[dimension.cle] ?? [])])));
   }
 
@@ -257,7 +258,7 @@ export class CiblageDesTypesDePlan implements OnInit {
       return;
     }
     this.erreur.set('');
-    const dimensions = Object.fromEntries(DIMENSIONS.map((dimension) =>
+    const dimensions = Object.fromEntries(DIMENSIONS(this.t).map((dimension) =>
       [dimension.cle, [...(this.coches()[dimension.cle] ?? [])]]));
     try {
       const defini = await this.service.cibler(type, dimensions);
@@ -265,7 +266,7 @@ export class CiblageDesTypesDePlan implements OnInit {
         types: [...this.ciblages().types.filter((ciblage) => ciblage.type !== type), defini] });
       this.notifications.succes(this.t('ecran.ciblage-des-types-de-plan.ciblage-de-enregistre', { defini: defini.libelle }));
     } catch (erreur) {
-      this.erreur.set(refusEnClair(erreur));
+      this.erreur.set(refusEnClair(erreur, this.t));
     }
   }
 

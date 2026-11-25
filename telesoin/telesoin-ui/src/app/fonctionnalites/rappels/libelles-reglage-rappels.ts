@@ -23,4 +23,7 @@ export const LIBELLES_REGLAGE_RAPPELS = {
   'ecran.reglage-rappels.enregistrement': 'Enregistrement…',
   'ecran.reglage-rappels.enregistrer-l-horaire': 'Enregistrer l’horaire',
   'ecran.reglage-rappels.chargement-de-l-horaire': "Chargement de l'horaire…",
+  'ecran.reglage-rappels.celui-de-l-etablissement': 'Celui de l’établissement',
+  'ecran.reglage-rappels.heure-de-l-est-montreal-quebec': 'Heure de l’Est (Montréal, Québec)',
+  'ecran.reglage-rappels.heure-de-l-atlantique-blanc-sablon': 'Heure de l’Atlantique (Blanc-Sablon)',
 } as const;

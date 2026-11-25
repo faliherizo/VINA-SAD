@@ -3,6 +3,8 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
+import { Traduction, livre, libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_SERVICE_EXPORT_DU_DOSSIER } from './libelles-service-export-du-dossier';
 
 /** L'en-tête qui porte l'empreinte SHA-256 de l'archive (ExportDuDossierController). */
 export const ENTETE_EMPREINTE = 'X-Telesoin-Empreinte-Sha256';
@@ -14,10 +16,10 @@ export const ENTETE_EMPREINTE = 'X-Telesoin-Empreinte-Sha256';
 export type FormatDExport = 'ARCHIVE' | 'FHIR_R4';
 
 /** Les formats proposés à l'écran, dans l'ordre où ils s'affichent; le premier est celui par défaut. */
-export const FORMATS_D_EXPORT: readonly { readonly code: FormatDExport; readonly libelle: string }[] = [
-  { code: 'ARCHIVE', libelle: 'Archive ZIP (PDF lisible, JSON, manifeste)' },
-  { code: 'FHIR_R4', libelle: 'FHIR R4 (JSON)' },
-];
+export const FORMATS_D_EXPORT = (traduire: Traduction<keyof typeof LIBELLES_SERVICE_EXPORT_DU_DOSSIER> = livre(LIBELLES_SERVICE_EXPORT_DU_DOSSIER)): readonly { readonly code: FormatDExport; readonly libelle: string }[] => ([
+  { code: 'ARCHIVE', get libelle() { return traduire('ecran.service-export-du-dossier.archive-zip-pdf-lisible-json-manifeste'); } },
+  { code: 'FHIR_R4', get libelle() { return traduire('ecran.service-export-du-dossier.fhir-r4-json'); } },
+]);
 
 /** Le nom proposé quand le serveur n'en donne pas, selon le format. */
 const NOMS_PAR_DEFAUT: Readonly<Record<FormatDExport, string>> = {
@@ -42,6 +44,7 @@ export class ExportImpossible extends Error {}
  */
 @Injectable({ providedIn: 'root' })
 export class ServiceExportDuDossier {
+  private readonly t = libellesDeLEcran(LIBELLES_SERVICE_EXPORT_DU_DOSSIER);
   private readonly http = inject(HttpClient);
 
   async exporter(usager: string, format: FormatDExport = 'ARCHIVE'): Promise<ArchiveDuDossier> {
@@ -55,7 +58,7 @@ export class ServiceExportDuDossier {
         }),
       );
     } catch (erreur) {
-      throw new ExportImpossible(await messageDeLErreur(erreur));
+      throw new ExportImpossible(await messageDeLErreur(erreur, this.t));
     }
     return {
       nom: nomDuFichier(reponse, format),
@@ -87,21 +90,20 @@ export function nomDuFichier(reponse: HttpResponse<Blob>, format: FormatDExport 
  * Ce que la personne doit savoir d'un échec : pourquoi, et quoi faire. Les refus connus ont leur phrase;
  * sinon, le détail rédigé par le serveur (réponse `problem+json`, reçue ici en Blob), ou une phrase générale.
  */
-export async function messageDeLErreur(erreur: unknown): Promise<string> {
+export async function messageDeLErreur(erreur: unknown, traduire: Traduction<keyof typeof LIBELLES_SERVICE_EXPORT_DU_DOSSIER> = livre(LIBELLES_SERVICE_EXPORT_DU_DOSSIER)): Promise<string> {
   if (!(erreur instanceof HttpErrorResponse)) {
-    return "L'export du dossier a échoué. Réessayez; si l'échec persiste, signalez-le au soutien.";
+    return traduire('ecran.service-export-du-dossier.l-export-du-dossier-a-echoue-reessayez-si');
   }
   switch (erreur.status) {
     case 0:
-      return "Le service est injoignable. Vérifiez votre connexion, puis réessayez.";
+      return traduire('ecran.service-export-du-dossier.le-service-est-injoignable-verifiez-votre');
     case 403:
-      return "Vous n'avez pas la permission d'exporter ce dossier, ou cet usager n'est pas suivi par vos équipes. "
-        + "Adressez-vous à l'administration de votre établissement.";
+      return traduire('ecran.service-export-du-dossier.vous-n-avez-pas-la-permission-d-exporter');
     case 404:
-      return "Cet usager est introuvable dans votre établissement.";
+      return traduire('ecran.service-export-du-dossier.cet-usager-est-introuvable-dans-votre');
     default:
       return (await detailDu(erreur.error))
-        ?? "L'export du dossier a échoué. Réessayez; si l'échec persiste, signalez-le au soutien.";
+        ?? traduire('ecran.service-export-du-dossier.l-export-du-dossier-a-echoue-reessayez-si');
   }
 }
 

@@ -48,4 +48,12 @@ export const LIBELLES_REGLES_DE_CONSIGNATION = {
   'ecran.regles-de-consignation.champs-de-affiches': 'Champs de {{compte}} affichés.',
   'ecran.regles-de-consignation.champ-d-exercice-reconnu': 'Champ d’exercice reconnu.',
   'ecran.regles-de-consignation.champ-retire': 'Champ « {{libelle}} » retiré.',
+  'ecran.regles-de-consignation.type-de-note': 'Type de note',
+  'ecran.regles-de-consignation.formulaire-clinique': 'Formulaire clinique',
+  'ecran.regles-de-consignation.type-de-plan-d-intervention': 'Type de plan d’intervention',
+  'ecran.regles-de-consignation.parametre-mesure': 'Paramètre mesuré',
+  'ecran.regles-de-consignation.problemes-de-sante': 'Problèmes de santé',
+  'ecran.regles-de-consignation.allergies': 'Allergies',
+  'ecran.regles-de-consignation.medication': 'Médication',
+  'ecran.regles-de-consignation.consultations': 'Consultations',
 } as const;

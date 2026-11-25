@@ -56,4 +56,5 @@ export const LIBELLES_DOSSIER_CHRONOLOGIQUE = {
   'ecran.dossier-chronologique.un-element-plus-ancien-du-dossier': 'Un élément plus ancien du dossier',
   'ecran.dossier-chronologique.le-dossier-de-cet-usager-ne-peut-pas-etre-lu':
     'Le dossier de cet usager ne peut pas être lu avec votre habilitation, ou il n’existe pas.',
+  'ecran.dossier-chronologique.element-du': '{{titre}} du {{le}}',
 } as const;

@@ -1,8 +1,7 @@
 {
-  "total": 168,
+  "total": 153,
   "plafonds": {
     "fonctionnalites/facturation/factures-des-prestataires.ts": 45,
-    "fonctionnalites/libelles/libelles-de-l-interface.ts": 15,
     "fonctionnalites/services-rendus/appels-de-l-occurrence.ts": 6,
     "fonctionnalites/services-rendus/consultations-de-l-occurrence.ts": 5,
     "fonctionnalites/services-rendus/occurrence-a-rendre.ts": 49,

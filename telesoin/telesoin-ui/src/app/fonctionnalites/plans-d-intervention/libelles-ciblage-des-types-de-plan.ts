@@ -20,4 +20,10 @@ export const LIBELLES_CIBLAGE_DES_TYPES_DE_PLAN = {
   'ecran.ciblage-des-types-de-plan.propose-a-tous': 'Proposé à tous.',
   'ecran.ciblage-des-types-de-plan.propose-seulement': 'Proposé seulement à — {{nommees}}.',
   'ecran.ciblage-des-types-de-plan.ciblage-de-enregistre': 'Ciblage de « {{defini}} » enregistré.',
+  'ecran.ciblage-des-types-de-plan.professions': 'Professions',
+  'ecran.ciblage-des-types-de-plan.roles': 'Rôles',
+  'ecran.ciblage-des-types-de-plan.services': 'Services',
+  'ecran.ciblage-des-types-de-plan.programmes': 'Programmes',
+  'ecran.ciblage-des-types-de-plan.territoires': 'Territoires',
+  'ecran.ciblage-des-types-de-plan.contextes-d-intervention': 'Contextes d’intervention',
 } as const;

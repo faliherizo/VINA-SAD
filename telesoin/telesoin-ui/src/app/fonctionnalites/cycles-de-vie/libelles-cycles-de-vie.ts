@@ -47,4 +47,8 @@ export const LIBELLES_CYCLES_DE_VIE = {
   'ecran.cycles-de-vie.version': 'version {{version}}',
   'ecran.cycles-de-vie.version-publiee': 'Version {{version}} publiée.',
   'ecran.cycles-de-vie.le-serveur-n-a-pas-accepte-cette-version': 'le serveur n’a pas accepté cette version.',
+  'ecran.cycles-de-vie.a-faire': 'À faire',
+  'ecran.cycles-de-vie.en-cours': 'En cours',
+  'ecran.cycles-de-vie.faite-clot-la-tache': 'Faite (clôt la tâche)',
+  'ecran.cycles-de-vie.annulee-clot-la-tache': 'Annulée (clôt la tâche)',
 } as const;

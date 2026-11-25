@@ -19,6 +19,7 @@ import {
 } from './service-rapports';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_RAPPORTS } from './libelles-rapports';
+import { LIBELLES_SERVICE_RAPPORTS } from './libelles-service-rapports';
 
 /**
  * Rapports — section 8 de l'avis (lot G), filtres, tri, vues enregistrées et détail (lot K1, critère
@@ -603,7 +604,7 @@ import { LIBELLES_RAPPORTS } from './libelles-rapports';
   `,
 })
 export class Rapports implements OnInit {
-  protected readonly t = libellesDeLEcran(LIBELLES_RAPPORTS, { traduit: false });
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_RAPPORTS, ...LIBELLES_SERVICE_RAPPORTS });
   protected readonly service = inject(ServiceRapports);
   private readonly contexte = inject(ContexteUtilisateur);
   private readonly notifications = inject(Notifications);
@@ -644,12 +645,12 @@ export class Rapports implements OnInit {
   }
 
   /** Une colonne de texte ne se compare pas en nombre : seules « contient » et « égal » y sont offertes. */
-  protected operateursPossibles(): typeof OPERATEURS {
-    return this.colonneNumerique() ? OPERATEURS : OPERATEURS.filter((operateur) => !operateur.numerique);
+  protected operateursPossibles(): ReturnType<typeof OPERATEURS> {
+    return this.colonneNumerique() ? OPERATEURS(this.t) : OPERATEURS(this.t).filter((operateur) => !operateur.numerique);
   }
 
   protected enClair(operateur: Operateur): string {
-    return operateurEnClair(operateur);
+    return operateurEnClair(operateur, this.t);
   }
 
   protected etat(colonne: string): string {
@@ -674,7 +675,7 @@ export class Rapports implements OnInit {
       return;
     }
     this.service.ajouterUnFiltre({ colonne, operateur: this.operateur, valeur: this.valeur });
-    this.annonce.set(this.t('ecran.rapports.filtre-ajoute', { colonne, operateurEnClair: operateurEnClair(this.operateur), valeur: this.valeur.trim() }));
+    this.annonce.set(this.t('ecran.rapports.filtre-ajoute', { colonne, operateurEnClair: operateurEnClair(this.operateur, this.t), valeur: this.valeur.trim() }));
     this.valeur = '';
   }
 

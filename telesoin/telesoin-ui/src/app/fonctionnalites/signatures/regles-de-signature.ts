@@ -6,6 +6,7 @@ import { ServiceSignatures, VueDesRegles, VueRegle, regleEnClair } from '../../p
 import { STYLES_SIGNATURES } from './styles-signatures';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_REGLES_DE_SIGNATURE } from './libelles-regles-de-signature';
+import { LIBELLES_SERVICE_SIGNATURES } from '../../partage/libelles-service-signatures';
 
 interface Saisie {
   type: string;
@@ -136,7 +137,7 @@ interface Saisie {
   `,
 })
 export class ReglesDeSignature {
-  protected readonly t = libellesDeLEcran(LIBELLES_REGLES_DE_SIGNATURE, { traduit: false });
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_REGLES_DE_SIGNATURE, ...LIBELLES_SERVICE_SIGNATURES });
   private readonly service = inject(ServiceSignatures);
   private readonly notifications = inject(Notifications);
 
@@ -151,7 +152,7 @@ export class ReglesDeSignature {
   }
 
   protected enClair(regle: VueRegle | null): string {
-    return regleEnClair(regle);
+    return regleEnClair(regle, this.t);
   }
 
   protected async publier(): Promise<void> {

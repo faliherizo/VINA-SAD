@@ -9,6 +9,7 @@ import { EtatDAnalyse, libelleDAnalyse } from '../../partage/analyse-antivirus';
 import { ValeurDeReferentiel } from '../../partage/selection-referentiel';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_PIECES_JOINTES } from './libelles-pieces-jointes';
+import { LIBELLES_ANALYSE_ANTIVIRUS } from '../../partage/libelles-analyse-antivirus';
 
 export interface VuePiece {
   readonly identifiant: string;
@@ -199,7 +200,7 @@ const EXTENSIONS: Readonly<Record<string, string>> = {
   `,
 })
 export class PiecesJointes implements OnInit {
-  protected readonly t = libellesDeLEcran(LIBELLES_PIECES_JOINTES, { traduit: false });
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_PIECES_JOINTES, ...LIBELLES_ANALYSE_ANTIVIRUS });
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
 
@@ -227,7 +228,7 @@ export class PiecesJointes implements OnInit {
   }
 
   protected analyse(piece: VuePiece): string {
-    return libelleDAnalyse(piece.analyse, piece.detailDeLAnalyse);
+    return libelleDAnalyse(piece.analyse, piece.detailDeLAnalyse, this.t);
   }
 
   protected taille(octets: number): string {

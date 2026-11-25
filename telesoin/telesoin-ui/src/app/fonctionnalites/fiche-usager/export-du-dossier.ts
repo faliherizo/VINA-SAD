@@ -8,6 +8,7 @@ import {
 } from './service-export-du-dossier';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_EXPORT_DU_DOSSIER } from './libelles-export-du-dossier';
+import { LIBELLES_SERVICE_EXPORT_DU_DOSSIER } from './libelles-service-export-du-dossier';
 
 /**
  * Bouton « Exporter le dossier » (critère 3.8, ADR-0054) : télécharge le dossier au format choisi — l'archive ZIP
@@ -69,14 +70,14 @@ import { LIBELLES_EXPORT_DU_DOSSIER } from './libelles-export-du-dossier';
   `,
 })
 export class ExportDuDossier {
-  protected readonly t = libellesDeLEcran(LIBELLES_EXPORT_DU_DOSSIER, { traduit: false });
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_EXPORT_DU_DOSSIER, ...LIBELLES_SERVICE_EXPORT_DU_DOSSIER });
   private readonly service = inject(ServiceExportDuDossier);
 
   /** Identifiant de l'usager au registre. */
   readonly usager = input.required<string>();
 
-  protected readonly formats = FORMATS_D_EXPORT;
-  protected readonly format = signal<FormatDExport>(FORMATS_D_EXPORT[0].code);
+  protected readonly formats = FORMATS_D_EXPORT(this.t);
+  protected readonly format = signal<FormatDExport>(FORMATS_D_EXPORT(this.t)[0].code);
   protected readonly enCours = signal(false);
   protected readonly resultat = signal('');
   protected readonly erreur = signal<string | null>(null);

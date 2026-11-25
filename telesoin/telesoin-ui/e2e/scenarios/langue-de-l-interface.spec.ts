@@ -93,7 +93,7 @@ test.describe('Langue de l’interface (critère 1.2, US-460)', () => {
 
   test('un écran encore rédigé en français annonce le français dans une page anglaise; retour au français', async ({ page }) => {
     test.slow();
-    await ouvrir(page, '/protocoles');
+    await ouvrir(page, '/aide');
     await page.getByRole('button', { name: 'English', exact: true }).click();
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await expect(page.locator('main#contenu')).toHaveAttribute('lang', 'fr');
@@ -110,7 +110,7 @@ test.describe('Langue de l’interface (critère 1.2, US-460)', () => {
     await expect(page.getByRole('button', { name: 'English', exact: true })).toBeVisible();
   });
 
-  test('le portail partenaire en anglais : orientations, mandats et réponse; les panneaux intégrés annoncent le français', async ({ page }) => {
+  test('le portail partenaire en anglais : orientations, mandats et réponse; les panneaux intégrés aussi', async ({ page }) => {
     test.slow();
     await ouvrir(page, '/portail-partenaire', 'partenaire');
     await page.getByRole('button', { name: 'English', exact: true }).click();
@@ -118,7 +118,7 @@ test.describe('Langue de l’interface (critère 1.2, US-460)', () => {
     await expect(page.locator('main#contenu')).toHaveAttribute('lang', 'en');
     await expect(page.getByRole('list', { name: 'Referred requests' })).toContainText('Gagnon, Paul');
     await expect(page.getByRole('list', { name: 'My mandates' })).toBeVisible();
-    await expect(page.locator('ts-pieces-partagees')).toHaveAttribute('lang', 'fr');
+    await expect(page.locator('ts-pieces-partagees')).toHaveAttribute('lang', 'en');
     await verifierLEtat(page, 'Langue — portail partenaire en anglais');
 
     await page.getByRole('button', { name: 'Decline the request for Gagnon, Paul' }).click();

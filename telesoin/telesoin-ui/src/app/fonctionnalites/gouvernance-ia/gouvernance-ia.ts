@@ -9,6 +9,7 @@ import { Notifications } from '../../noyau/notifications';
 import { RegistreIa, VueGouvernanceIa, VueMoteurIa, VueSystemeDIa, lieuDuMoteur, natureDuMoteur } from './registre-ia';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_GOUVERNANCE_IA } from './libelles-gouvernance-ia';
+import { LIBELLES_REGISTRE_IA } from './libelles-registre-ia';
 
 /** Ce que l'établissement saisit pour retenir un moteur (ADR-0027). */
 interface SaisieDeChoix {
@@ -161,7 +162,7 @@ export const PERMISSION_CHOISIR_LE_MOTEUR = 'plateforme.gouvernance-ia.choisir-m
   `,
 })
 export class GouvernanceIa implements OnInit {
-  protected readonly t = libellesDeLEcran(LIBELLES_GOUVERNANCE_IA, { traduit: false });
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_GOUVERNANCE_IA, ...LIBELLES_REGISTRE_IA }, { traduit: false });
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
 
@@ -181,7 +182,7 @@ export class GouvernanceIa implements OnInit {
   }
 
   protected libelle(moteur: VueMoteurIa): string {
-    return `${moteur.signature} — ${moteur.fournisseur} — ${lieuDuMoteur(moteur)} — ${natureDuMoteur(moteur)}`;
+    return `${moteur.signature} — ${moteur.fournisseur} — ${lieuDuMoteur(moteur, this.t)} — ${natureDuMoteur(moteur, this.t)}`;
   }
 
   /** La saisie en cours pour ce système; à défaut, le moteur retenu aujourd'hui. */

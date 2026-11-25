@@ -5,7 +5,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
-import { libellesDeLEcran } from '../../noyau/libelles';
+import { libellesDeLEcran, Traduction, livre } from '../../noyau/libelles';
 import { LIBELLES_CYCLES_DE_VIE } from './libelles-cycles-de-vie';
 
 export interface EtatDuCycle {
@@ -48,12 +48,12 @@ export interface VueObjet {
 const ADRESSE = '/api/administration/cycles-de-vie';
 
 /** Libellés des natures que le code lit (ADR-0004) : l'écran n'en invente pas d'autres. */
-const LIBELLES_DES_NATURES: Readonly<Record<string, string>> = {
-  A_FAIRE: 'À faire',
-  EN_COURS: 'En cours',
-  FAITE: 'Faite (clôt la tâche)',
-  ANNULEE: 'Annulée (clôt la tâche)',
-};
+const LIBELLES_DES_NATURES = (traduire: Traduction<keyof typeof LIBELLES_CYCLES_DE_VIE> = livre(LIBELLES_CYCLES_DE_VIE)): Readonly<Record<string, string>> => ({
+  get A_FAIRE() { return traduire('ecran.cycles-de-vie.a-faire'); },
+  get EN_COURS() { return traduire('ecran.cycles-de-vie.en-cours'); },
+  get FAITE() { return traduire('ecran.cycles-de-vie.faite-clot-la-tache'); },
+  get ANNULEE() { return traduire('ecran.cycles-de-vie.annulee-clot-la-tache'); },
+});
 
 /**
  * Cycles de vie (DYN-08, ADR-0011) — l'administration compose la version suivante à partir de celle
@@ -221,7 +221,7 @@ const LIBELLES_DES_NATURES: Readonly<Record<string, string>> = {
   `,
 })
 export class CyclesDeVie implements OnInit {
-  protected readonly t = libellesDeLEcran(LIBELLES_CYCLES_DE_VIE, { traduit: false });
+  protected readonly t = libellesDeLEcran(LIBELLES_CYCLES_DE_VIE);
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
 
@@ -242,7 +242,7 @@ export class CyclesDeVie implements OnInit {
   }
 
   protected libelleNature(nature: string): string {
-    return LIBELLES_DES_NATURES[nature] ?? nature;
+    return LIBELLES_DES_NATURES(this.t)[nature] ?? nature;
   }
 
   protected libelleEtat(version: VersionDuCycle, code: string): string {

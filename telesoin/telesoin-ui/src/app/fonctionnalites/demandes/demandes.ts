@@ -22,6 +22,7 @@ import {
 } from './service-demandes';
 import { LIBELLES_DES_DEMANDES } from './libelles-des-demandes';
 import { STYLES_DES_DEMANDES } from './styles-demandes';
+import { LIBELLES_SERVICE_DEMANDES } from './libelles-service-demandes';
 
 interface ListesDeReception {
   readonly services: readonly Choix[];
@@ -288,12 +289,12 @@ interface ListesDeReception {
   `,
 })
 export class Demandes {
-  protected readonly t = libellesDeLEcran(LIBELLES_DES_DEMANDES);
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_DES_DEMANDES, ...LIBELLES_SERVICE_DEMANDES });
   private readonly service$ = inject(ServiceDemandes);
   private readonly contexte = inject(ContexteUtilisateur);
   private readonly notifications = inject(Notifications);
 
-  protected readonly categories = CATEGORIES;
+  protected readonly categories = CATEGORIES(this.t);
   protected readonly categorieCourante = signal<CategorieDeFile>('OUVERTES');
   protected readonly service = signal('');
   protected readonly services = signal<readonly Choix[]>([]);

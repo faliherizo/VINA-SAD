@@ -206,13 +206,12 @@ const BANDEAU_D_ENVIRONNEMENT = 'Environnement de {{environnement}} — les donn
       </div>
       </header>
       <!--
-        Les composants suivants rédigent encore leur texte en français : ils l'annoncent (WCAG 3.1.2), quelle
-        que soit la langue de la coquille (ADR-0108).
+        Les composants suivants annoncent eux-mêmes la langue qu'ils affichent (WCAG 3.1.2, ADR-0108).
       -->
       <!-- Devis 16.7 (ADR-0037) : un accès de soutien en cours est signalé à l'établissement. -->
-      <ts-banniere-du-soutien lang="fr" />
+      <ts-banniere-du-soutien />
       <!-- Critères 6.5 et 6.7 (ADR-0095) : notifications poussées, dans le flux de la page. -->
-      <ts-notifications-poussees lang="fr" />
+      <ts-notifications-poussees />
     }
 
     <!-- La langue du contenu : celle servie sur un écran traduit, le français ailleurs (ADR-0108). -->
@@ -227,7 +226,7 @@ const BANDEAU_D_ENVIRONNEMENT = 'Environnement de {{environnement}} — les donn
     </main>
 
     <!-- Confirmation d'identité avant une action sensible (devis 18.9) : ouverte par l'intercepteur. -->
-    <ts-dialogue-reauthentification lang="fr" />
+    <ts-dialogue-reauthentification />
 
     <div class="messages" role="region" aria-live="polite" [attr.aria-label]="t('coquille.messages.region')">
       @for (message of notifications.messages(); track message.identifiant) {
@@ -715,7 +714,7 @@ export class App implements OnInit {
   private readonly ecransOuverts = inject(EcransOuverts);
   private readonly modulesOfferts = inject(ModulesOfferts);
   private readonly libelles = inject(LibellesDeLInterface);
-  protected readonly t = libellesDeLEcran(LIBELLES_DE_LA_COQUILLE, { traduit: false });
+  protected readonly t = libellesDeLEcran(LIBELLES_DE_LA_COQUILLE, { annonce: false });
   protected readonly notifications = inject(Notifications);
   protected readonly messagerie = inject(ServiceMessagerie);
   private readonly session = inject(Session);

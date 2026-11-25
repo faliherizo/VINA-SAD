@@ -41,4 +41,8 @@ export const LIBELLES_MODELES = {
   'ecran.modeles.modele-capture': 'Modèle capturé',
   'ecran.modeles.reprend-le-parametrage': '« {{libelle}} » reprend le paramétrage de {{source}}.',
   'ecran.modeles.modele-applique': 'Modèle appliqué',
+  'ecran.modeles.ajoute': 'Ajouté',
+  'ecran.modeles.deja-present': 'Déjà présent',
+  'ecran.modeles.aligne-2': 'Aligné',
+  'ecran.modeles.refuse': 'Refusé',
 } as const;

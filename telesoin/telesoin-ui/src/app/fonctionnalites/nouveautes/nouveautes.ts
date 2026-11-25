@@ -7,6 +7,7 @@ import { urlApi } from '../../noyau/configuration';
 import { ElementDeNote, RUBRIQUES, RubriqueDeNote, parPublic } from './rubriques-de-note';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_NOUVEAUTES } from './libelles-nouveautes';
+import { LIBELLES_RUBRIQUES_DE_NOTE } from './libelles-rubriques-de-note';
 
 /** Version servie, telle que la construction l'a écrite ; commit et date peuvent être inconnus. */
 export interface VueVersion {
@@ -280,20 +281,20 @@ export interface VueNouveautes {
   `,
 })
 export class Nouveautes implements OnInit {
-  protected readonly t = libellesDeLEcran(LIBELLES_NOUVEAUTES, { traduit: false });
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_NOUVEAUTES, ...LIBELLES_RUBRIQUES_DE_NOTE }, { traduit: false });
   private readonly http = inject(HttpClient);
 
   protected readonly nouveautes = signal<VueNouveautes | null>(null);
   protected readonly chargement = signal(true);
   protected readonly annonce = signal('');
-  protected readonly rubriques = RUBRIQUES;
+  protected readonly rubriques = RUBRIQUES(this.t);
 
   protected annonces(): readonly VueNoteDeVersion[] {
     return this.nouveautes()?.notesDeVersion ?? [];
   }
 
   protected groupes(note: VueNoteDeVersion, rubrique: RubriqueDeNote): ReturnType<typeof parPublic> {
-    return parPublic(note.elements, rubrique);
+    return parPublic(note.elements, rubrique, this.t);
   }
 
   ngOnInit(): void {

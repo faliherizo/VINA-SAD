@@ -12,20 +12,21 @@ import {
   RegleDeConsignation,
   ServiceReglesDeConsignation,
 } from './service-regles-de-consignation';
-import { libellesDeLEcran } from '../../noyau/libelles';
+import { libellesDeLEcran, Traduction, livre } from '../../noyau/libelles';
 import { LIBELLES_REGLES_DE_CONSIGNATION } from './libelles-regles-de-consignation';
+import { LIBELLES_REFUS_EN_CLAIR } from '../../partage/libelles-refus-en-clair';
 
 /** Les catégories d'information clinique qu'une règle désigne, dans l'ordre du serveur (ADR-0039, ADR-0056). */
-const NATURES: readonly { readonly valeur: NatureDeConsignation; readonly libelle: string }[] = [
-  { valeur: 'TYPE_DE_NOTE', libelle: 'Type de note' },
-  { valeur: 'FICHE_DE_FORMULAIRE', libelle: 'Formulaire clinique' },
-  { valeur: 'TYPE_DE_PLAN', libelle: 'Type de plan d’intervention' },
-  { valeur: 'PARAMETRE_DE_MESURE', libelle: 'Paramètre mesuré' },
-  { valeur: 'PROBLEME_DE_SANTE', libelle: 'Problèmes de santé' },
-  { valeur: 'ALLERGIE', libelle: 'Allergies' },
-  { valeur: 'MEDICATION', libelle: 'Médication' },
-  { valeur: 'CONSULTATION', libelle: 'Consultations' },
-];
+const NATURES = (traduire: Traduction<keyof typeof LIBELLES_REGLES_DE_CONSIGNATION> = livre(LIBELLES_REGLES_DE_CONSIGNATION)): readonly { readonly valeur: NatureDeConsignation; readonly libelle: string }[] => ([
+  { valeur: 'TYPE_DE_NOTE', get libelle() { return traduire('ecran.regles-de-consignation.type-de-note'); } },
+  { valeur: 'FICHE_DE_FORMULAIRE', get libelle() { return traduire('ecran.regles-de-consignation.formulaire-clinique'); } },
+  { valeur: 'TYPE_DE_PLAN', get libelle() { return traduire('ecran.regles-de-consignation.type-de-plan-d-intervention'); } },
+  { valeur: 'PARAMETRE_DE_MESURE', get libelle() { return traduire('ecran.regles-de-consignation.parametre-mesure'); } },
+  { valeur: 'PROBLEME_DE_SANTE', get libelle() { return traduire('ecran.regles-de-consignation.problemes-de-sante'); } },
+  { valeur: 'ALLERGIE', get libelle() { return traduire('ecran.regles-de-consignation.allergies'); } },
+  { valeur: 'MEDICATION', get libelle() { return traduire('ecran.regles-de-consignation.medication'); } },
+  { valeur: 'CONSULTATION', get libelle() { return traduire('ecran.regles-de-consignation.consultations'); } },
+]);
 
 /**
  * Règles de consignation et champs d'exercice (Devis 4.1, 4.7; ADR-0039, ADR-0056).
@@ -301,11 +302,11 @@ const NATURES: readonly { readonly valeur: NatureDeConsignation; readonly libell
   `,
 })
 export class ReglesDeConsignation implements OnInit {
-  protected readonly t = libellesDeLEcran(LIBELLES_REGLES_DE_CONSIGNATION, { traduit: false });
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_REGLES_DE_CONSIGNATION, ...LIBELLES_REFUS_EN_CLAIR });
   private readonly service = inject(ServiceReglesDeConsignation);
   private readonly notifications = inject(Notifications);
 
-  protected readonly natures = NATURES;
+  protected readonly natures = NATURES(this.t);
   protected readonly regles = signal<readonly RegleDeConsignation[]>([]);
   protected readonly references = signal<readonly ReferenceConsignable[]>([]);
   protected readonly professions = signal<readonly OptionDeReferentiel[]>([]);
@@ -350,7 +351,7 @@ export class ReglesDeConsignation implements OnInit {
   }
 
   protected libelleDeLaNature(nature: NatureDeConsignation): string {
-    return NATURES.find((option) => option.valeur === nature)?.libelle ?? nature;
+    return NATURES(this.t).find((option) => option.valeur === nature)?.libelle ?? nature;
   }
 
   protected nomsDesChamps(regle: RegleDeConsignation): string {
@@ -384,7 +385,7 @@ export class ReglesDeConsignation implements OnInit {
       await this.service.definir(this.nature, reference, [...this.champsCoches()], this.motifExige);
     } catch (erreur) {
       // Le refus se lit dans le flux, sous le formulaire qui l'a provoqué; la saisie reste.
-      this.erreurDeRegle.set(refusEnClair(erreur));
+      this.erreurDeRegle.set(refusEnClair(erreur, this.t));
       return;
     }
     this.notifications.succes(this.t('ecran.regles-de-consignation.regle-de-consignation-enregistree'));

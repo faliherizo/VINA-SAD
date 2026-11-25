@@ -5,6 +5,7 @@ import { STYLES_DES_HORAIRES } from '../horaires/styles-horaires';
 import { ChargeDeTravail, Heures, ServiceCharges, enHeures, refusEnClair, tauxEnClair } from './service-charges';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_CHARGE_DE_TRAVAIL } from './libelles-charge-de-travail';
+import { LIBELLES_SERVICE_CHARGES } from './libelles-service-charges';
 
 /** Mise en page commune aux deux écrans des charges : un tableau défile dans son cadre, jamais la page. */
 export const STYLES_DES_CHARGES = `
@@ -187,7 +188,7 @@ export const STYLES_DES_CHARGES = `
   `,
 })
 export class ChargeDeTravailEcran {
-  protected readonly t = libellesDeLEcran(LIBELLES_CHARGE_DE_TRAVAIL, { traduit: false });
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_CHARGE_DE_TRAVAIL, ...LIBELLES_SERVICE_CHARGES });
   private readonly service = inject(ServiceCharges);
 
   protected readonly duree = enHeures;
@@ -223,7 +224,7 @@ export class ChargeDeTravailEcran {
       this.au = charge.au;
       this.annonce.set(this.t('ecran.charge-de-travail.charge-de-travail-du-au-affichee', { du: charge.du, au: charge.au }));
     } catch (erreur) {
-      this.erreur.set(refusEnClair(erreur));
+      this.erreur.set(refusEnClair(erreur, this.t));
     }
   }
 }

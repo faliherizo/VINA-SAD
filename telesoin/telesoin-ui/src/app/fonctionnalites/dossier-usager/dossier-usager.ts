@@ -413,7 +413,7 @@ import { LIBELLES_DOSSIER_USAGER } from './libelles-dossier-usager';
   `,
 })
 export class DossierUsager {
-  protected readonly t = libellesDeLEcran(LIBELLES_DOSSIER_USAGER, { traduit: false });
+  protected readonly t = libellesDeLEcran(LIBELLES_DOSSIER_USAGER);
   /** Alimenté par le routeur grâce à `withComponentInputBinding()`. */
   readonly identifiant = input.required<string>();
 
