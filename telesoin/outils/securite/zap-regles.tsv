@@ -11,7 +11,7 @@
 10020	FAIL	(Anti-clickjacking Header)
 10021	FAIL	(X-Content-Type-Options Header Missing)
 10038	FAIL	(Content Security Policy (CSP) Header Not Set)
-10010	FAIL	(Cookie No HttpOnly Flag)
+10054	FAIL	(Cookie without SameSite Attribute)
 # En-têtes ajoutés après le premier balayage (2026-11-24) : ils ne doivent plus disparaître.
 10063	FAIL	(Permissions Policy Header Not Set)
 10036	FAIL	(Server Leaks Version Information via "Server" HTTP Response Header Field)
@@ -25,3 +25,7 @@
 # l'exécution de script injecté. Le retrait exige des nonces par requête (ngCspNonce + nginx) et la reprise
 # des styles en ligne des gabarits : suivi au registre des correctifs (C-2026-005), signalé à chaque rapport.
 10055	INFO	(CSP: style-src unsafe-inline)
+# Justification : seul le témoin XSRF-TOKEN est relevé, lisible par le script PAR CONCEPTION (double soumission :
+# le client Angular le recopie dans X-XSRF-TOKEN; HttpOnly casserait l'anti-rejeu). Le témoin de session
+# JSESSIONID est HttpOnly, éprouvé par PT-A05 (IntrusionHttpSurPostgresTest › temoins).
+10010	INFO	(Cookie No HttpOnly Flag)

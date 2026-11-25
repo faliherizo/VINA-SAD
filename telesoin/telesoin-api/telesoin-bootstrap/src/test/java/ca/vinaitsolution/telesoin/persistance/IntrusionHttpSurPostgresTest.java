@@ -162,6 +162,13 @@ class IntrusionHttpSurPostgresTest extends SurPostgresReel {
             String temoin = reponse.getHeaders().get(HttpHeaders.SET_COOKIE).stream()
                     .filter(valeur -> valeur.startsWith("JSESSIONID=")).findFirst().orElseThrow();
             assertThat(temoin).contains("HttpOnly").doesNotStartWith(fixe);
+            // Le témoin du jeton anti-rejeu est lisible par le script (double soumission), mais jamais envoyé
+            // par un site tiers (ZAP, 2026-11-24).
+            String jeton = http.exchange("/api/session", HttpMethod.GET, new HttpEntity<>(new HttpHeaders()),
+                            String.class)
+                    .getHeaders().getOrDefault(HttpHeaders.SET_COOKIE, List.of()).stream()
+                    .filter(valeur -> valeur.startsWith("XSRF-TOKEN=")).findFirst().orElseThrow();
+            assertThat(jeton).contains("SameSite=Lax").doesNotContain("HttpOnly");
 
             Session session = session(inf);
             assertThat(lire(session, "/api/session").getStatusCode()).isEqualTo(HttpStatus.OK);

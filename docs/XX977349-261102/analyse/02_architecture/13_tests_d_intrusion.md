@@ -74,15 +74,17 @@
 
 | Cas | Outil | Fréquence | Résultat |
 |---|---|---|---|
-| PT-F01 | Balayage dynamique OWASP ZAP (base + API OpenAPI) sur l'environnement d'essai | À chaque version | ⏳ à exécuter sur l'environnement d'essai hébergé |
-| PT-F02 | Analyse des dépendances (OWASP Dependency-Check, `npm audit`), images (Trivy) | À chaque fusion; hebdomadaire | ⏳ CI à activer (Trivy écrit, non exécuté; 16.3, 16.4) |
+| PT-F01 | Balayage dynamique OWASP ZAP (base + API OpenAPI) | À chaque version | 🟡 **Exécuté sur le poste le 2026-11-24** (`telesoin/outils/securite/analyser.sh`, ADR-0106), pas sur l'environnement d'essai hébergé : ZAP 2.16.1, images livrées démarrées en conteneurs (interface nginx + relais `/api`, API au profil `dev` sur H2, en-têtes d'identité de développement éteints). Base : premier balayage 8 alertes (1 moyenne, 4 faibles, 3 informatives); après correction 62 règles passives réussies, 0 en échec, restent `style-src 'unsafe-inline'` (moyenne, abaissée à INFO avec justification), `Cross-Origin-Embedder-Policy` absent (faible, signalé : l'imposer exige d'éprouver l'appel vidéo), version de ZAP (ignorée, image épinglée) et 3 informatives. API (469 chemins OpenAPI, anonyme, à travers le relais) : ⟨ZAPAPI⟩. Constats corrigés dans le même changement : `Permissions-Policy` et `Cross-Origin-Resource-Policy` absents, version de nginx annoncée, témoin `XSRF-TOKEN` sans `SameSite` (désormais `Lax`, assertion ajoutée à PT-A05); **description OpenAPI servie sous `/v3/api-docs` à tout compte authentifié hors production** (configuration springdoc rangée dans le document « prod ») → déplacée, essai `DescriptionOpenApiReserveeTest`. `style-src 'unsafe-inline'` abaissé à INFO avec justification (C-2026-005). |
+| PT-F02 | Analyse des dépendances (OWASP Dependency-Check, `npm audit`), images (Trivy) | À chaque fusion; hebdomadaire | 🟡 **Exécuté sur le poste le 2026-11-24** (même script) : Trivy 0.58.1 (base du 2026-11-24) sur le dépôt et les deux images — **avant** correction : image API 48 constats (11 critiques, 17 élevées), image interface 217 (3 critiques, 65 élevées), `npm audit` interface 1 élevé, mobile 15 (1 critique, 7 élevés); **après** : image interface 0, image API 5 (2 critiques Spring 6.2 acceptées jusqu'au 2027-01-31, C-2026-003; 3 moyennes), `npm audit` interface 0, mobile 3 modérés (correctif = `expo@52`, refusé). Dependency-Check 12.1.3 : 156 dépendances, 2 moyennes, **base NVD non rafraîchie** (API NVD : code 524 sans clé, deux essais). Décision : voir [14_resultats_de_l_analyse_de_securite.md](14_resultats_de_l_analyse_de_securite.md). Reste : exécution par la CI à chaque fusion (CI à activer) et clé NVD. |
 | PT-F03 | Test d'intrusion manuel par un tiers qualifié, périmètre et règles d'engagement signés | Avant la mise en production, puis annuel | ⏳ avant la mise en production |
 | PT-F04 | TLS de l'hébergement (protocoles, suites, HSTS) | À la mise en service de l'hébergement | ⏳ à la mise en service de l'hébergement |
 
-## Bilan au 2026-11-23
+## Bilan au 2026-11-24
 
 - **Automatisés et verts** : 31 cas sur 36 (sections A à E); 1 couvert indirectement (PT-B04), dont 15 menés par `IntrusionHttpSurPostgresTest` en
   configuration de production; aucune faille relevée — le seul écart (page démesurée refusée en 422 plutôt qu'en 400)
   est un refus correct.
-- **Outillés, à exécuter** : 4 cas (F) qui exigent l'environnement hébergé, la CI ou un tiers qualifié; ils
-  restent ouverts tant qu'ils n'ont pas été rejoués.
+- **Outillés** : PT-F01 et PT-F02 **exécutés sur le poste** le 2026-11-24 par une porte rejouable
+  (`telesoin/outils/securite/analyser.sh`, ADR-0106) — 🟡 tant qu'ils ne tournent pas dans la CI à chaque fusion
+  et sur l'environnement d'essai hébergé. PT-F03 (tiers qualifié) et PT-F04 (TLS de l'hébergement) restent ⏳ :
+  ils exigent un tiers et un hébergement qu'aucune exécution locale ne remplace.

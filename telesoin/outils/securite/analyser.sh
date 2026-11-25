@@ -12,7 +12,11 @@
 #                     en-têtes d'identité de développement ÉTEINTS comme en production)
 #
 #   outils/securite/analyser.sh [--etapes trivy,npm,dependency-check,images,zap] [--nvd-hors-ligne]
-#                               [--sortie <dossier>] [--resume <fichier.md>|--sans-resume]
+#                               [--sortie <dossier>] [--resume <fichier.md>|--sans-resume] [--reprendre]
+#
+#   --reprendre : rejoue seulement les étapes demandées dans un dossier de sortie existant (par exemple
+#                 « --etapes zap --sortie <dossier> --reprendre » après un ZAP interrompu); les autres
+#                 rapports et leur état sont gardés, la décision porte sur l'ensemble.
 #
 # Sortie : rapport daté (rapport.md, rapport.sarif, decision.json et rapports bruts des outils) dans
 # livrables/securite/<horodatage>/ (ignoré par git); résumé versionné dans le dossier d'architecture.
@@ -30,6 +34,7 @@ SORTIE="$RACINE/livrables/securite/$HORODATAGE"
 RESUME="$DEPOT/docs/XX977349-261102/analyse/02_architecture/14_resultats_de_l_analyse_de_securite.md"
 ETAPES="trivy,npm,dependency-check,images,zap"
 NVD_HORS_LIGNE=0
+REPRENDRE=0
 
 TRIVY_IMAGE="${TRIVY_IMAGE:-aquasec/trivy:0.58.1}"
 TRIVY_CACHE="${TRIVY_CACHE:-trivy-cache}"
@@ -38,6 +43,12 @@ PORT_API="${PORT_API:-8391}"
 PORT_UI="${PORT_UI:-4342}"
 # Bornes du balayage actif de l'API : la porte doit tenir dans le budget d'une chaîne de PR.
 ZAP_DUREE_MAX_MIN="${ZAP_DUREE_MAX_MIN:-20}"
+# 1 : balayage actif de l'API (charges d'attaque). 0 : mode sûr de zap-api-scan.py (-S) — chaque requête de
+# l'OpenAPI est envoyée et ses réponses analysées passivement, sans charge d'attaque. Le mode sûr existe pour
+# un hôte trop chargé : sur le poste partagé, le démon ZAP est mort deux fois en balayage actif (2026-11-24).
+ZAP_API_ACTIF="${ZAP_API_ACTIF:-1}"
+# Démarrage de l'API (migrations Liquibase comprises) : plus de 10 minutes observées sur l'hôte partagé.
+API_DELAI_S="${API_DELAI_S:-1200}"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -46,6 +57,7 @@ while [[ $# -gt 0 ]]; do
     --sortie) SORTIE="$2"; shift 2 ;;
     --resume) RESUME="$2"; shift 2 ;;
     --sans-resume) RESUME=""; shift ;;
+    --reprendre) REPRENDRE=1; shift ;;
     *) echo "Option inconnue : $1" >&2; exit 2 ;;
   esac
 done
@@ -55,7 +67,14 @@ SORTIE="$(cd "$SORTIE" && pwd)"
 # ZAP écrit sous un compte non privilégié (uid 1000) dans le dossier monté.
 chmod 0777 "$SORTIE"
 JOURNAL="$SORTIE/journal.txt"
-: > "$SORTIE/etapes.tsv"
+if [[ "$REPRENDRE" == 1 && -f "$SORTIE/etapes.tsv" ]]; then
+  # Les états des étapes rejouées sont effacés; ceux des autres restent.
+  motif="^($(echo "$ETAPES" | sed -e 's/,/|/g' -e 's/npm/npm-/' -e 's/images/image-/'))"
+  { grep -vE "$motif" "$SORTIE/etapes.tsv" || true; } > "$SORTIE/etapes.tsv.tmp"
+  mv "$SORTIE/etapes.tsv.tmp" "$SORTIE/etapes.tsv"
+else
+  : > "$SORTIE/etapes.tsv"
+fi
 : > "$SORTIE/outils.tsv"
 
 etape_demandee() { [[ ",$ETAPES," == *",$1,"* ]]; }
@@ -131,17 +150,24 @@ demarrer_api() {
   # $1 : true pour lire la description OpenAPI (réservée à un rôle d'intégration), false pour le balayage.
   docker rm -f "$RESEAU-api" >/dev/null 2>&1 || true
   docker run -d --name "$RESEAU-api" --network "$RESEAU" --network-alias api -p "127.0.0.1:$PORT_API:8080" \
-    -e SPRING_PROFILES_ACTIVE=dev telesoin-api:analyse --telesoin.securite.entetes-de-developpement="$1" >>"$JOURNAL"
+    -e SPRING_PROFILES_ACTIVE=dev telesoin-api:analyse --telesoin.securite.entetes-de-developpement="$1" \
+    --server.servlet.session.cookie.http-only=true --server.servlet.session.cookie.same-site=lax >>"$JOURNAL"
   local attente=0
   until curl -fsS "http://127.0.0.1:$PORT_API/actuator/health/readiness" >/dev/null 2>&1; do
     sleep 5; attente=$((attente + 5))
-    if [[ $attente -ge 600 ]]; then docker logs "$RESEAU-api" >>"$JOURNAL" 2>&1; return 1; fi
+    if [[ $attente -ge $API_DELAI_S ]]; then docker logs "$RESEAU-api" >>"$JOURNAL" 2>&1; return 1; fi
   done
 }
 
 zap() {
   # Tas borné : sur un hôte chargé, le démon ZAP mourait en plein balayage actif (2026-11-24).
   docker run --rm --network "$RESEAU" -v "$SORTIE:/zap/wrk:rw" -e "_JAVA_OPTIONS=-Xmx${ZAP_TAS:-1536m}" "$ZAP_IMAGE" "$@"
+}
+
+# Codes de retour des scripts ZAP : 0 rien, 1 au moins une règle FAIL, 2 au moins un avertissement — le balayage
+# a abouti, evaluer.mjs décide; 3 et au-delà : le balayage lui-même a échoué.
+zap_termine() {
+  if [[ "$1" -le 2 ]]; then noter_etape "$2" ok "$3"; else noter_etape "$2" echec "code $1, voir journal.txt"; fi
 }
 
 balayer_avec_zap() {
@@ -153,10 +179,10 @@ balayer_avec_zap() {
 
   # 1. Description OpenAPI, lue avec une identité d'intégration de développement, puis l'API redémarre
   #    en-têtes éteints : le balayage voit exactement la surface qu'un attaquant anonyme voit en production.
-  if ! demarrer_api true; then noter_etape zap echec "API non disponible en 600 s"; return; fi
+  if ! demarrer_api true; then noter_etape zap echec "API non disponible en $API_DELAI_S s"; return; fi
   curl -fsS -H 'X-Telesoin-Utilisateur: analyse-securite' -H 'X-Telesoin-Etablissement: SQ-CN' \
        -H 'X-Telesoin-Roles: ROLE_TS_PILOTAGE' "http://127.0.0.1:$PORT_API/api/openapi" > "$SORTIE/openapi.json"
-  if ! demarrer_api false; then noter_etape zap echec "API non disponible en 600 s (en-têtes éteints)"; return; fi
+  if ! demarrer_api false; then noter_etape zap echec "API non disponible en $API_DELAI_S s (en-têtes éteints)"; return; fi
   docker run -d --name "$RESEAU-ui" --network "$RESEAU" --network-alias ui -p "127.0.0.1:$PORT_UI:8080" \
     -e TELESOIN_ENVIRONNEMENT=analyse telesoin-ui:analyse >>"$JOURNAL"
   local attente=0
@@ -168,15 +194,17 @@ balayer_avec_zap() {
   # 2. Balayage de base (passif) de l'interface servie par nginx, relais /api compris.
   #    -I : la décision appartient à evaluer.mjs, qui lit les mêmes règles.
   zap zap-baseline.py -t http://ui:8080/ -c zap-regles.tsv -J zap-base.json -r zap-base.html -m 2 -I >>"$JOURNAL" 2>&1 \
-    && noter_etape zap-base ok "zap-baseline.py, interface et relais nginx" \
-    || noter_etape zap-base echec "voir journal.txt"
+    && code=0 || code=$?
+  zap_termine "$code" zap-base "zap-baseline.py, interface et relais nginx"
 
   # 3. Balayage actif de l'API d'après sa description, à travers le relais nginx (point d'entrée public).
+  local mode=actif options_mode=()
+  if [[ "$ZAP_API_ACTIF" != 1 ]]; then mode="sûr (passif, ZAP_API_ACTIF=0)"; options_mode=(-S); fi
   zap zap-api-scan.py -t /zap/wrk/openapi.json -f openapi -O http://ui:8080 -c zap-regles.tsv \
-      -J zap-api.json -r zap-api.html -I \
+      -J zap-api.json -r zap-api.html -I ${options_mode[@]+"${options_mode[@]}"} \
       -z "-config scanner.maxScanDurationInMins=$ZAP_DUREE_MAX_MIN -config scanner.maxRuleDurationInMins=3 -config scanner.threadPerHost=2" >>"$JOURNAL" 2>&1 \
-    && noter_etape zap-api ok "zap-api-scan.py, $(node -e 'const d=require(process.argv[1]); console.log(Object.keys(d.paths).length)' "$SORTIE/openapi.json") chemins OpenAPI, anonyme" \
-    || noter_etape zap-api echec "voir journal.txt"
+    && code=0 || code=$?
+  zap_termine "$code" zap-api "zap-api-scan.py, $(node -e 'const d=require(process.argv[1]); console.log(Object.keys(d.paths).length)' "$SORTIE/openapi.json") chemins OpenAPI, anonyme, mode $mode"
   docker run --rm --entrypoint sh "$ZAP_IMAGE" -c 'ls /zap | sed -n "s/^zap-\([0-9.]*\)\.jar$/\1/p"' > "$SORTIE/zap-version.txt" 2>/dev/null || true
   arreter_pile
   trap - EXIT
@@ -201,7 +229,9 @@ for etape in ${ETAPES//,/ }; do
     *) echo "Étape inconnue : $etape" >&2; exit 2 ;;
   esac
 done
-for etape in trivy npm dependency-check images zap; do etape_demandee "$etape" || noter_etape "$etape" omise "non demandée (--etapes)"; done
+if [[ "$REPRENDRE" != 1 ]]; then
+  for etape in trivy npm dependency-check images zap; do etape_demandee "$etape" || noter_etape "$etape" omise "non demandée (--etapes)"; done
+fi
 etape_demandee trivy && analyser_depot
 etape_demandee npm && auditer_npm
 etape_demandee dependency-check && verifier_dependances_maven

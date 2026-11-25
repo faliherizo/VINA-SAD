@@ -89,9 +89,7 @@ public class ConfigurationSecurite {
                     if (entetesDeDeveloppement) {
                         csrf.disable();
                     } else {
-                        csrf.csrfTokenRepository(
-                                org.springframework.security.web.csrf.CookieCsrfTokenRepository
-                                        .withHttpOnlyFalse())
+                        csrf.csrfTokenRepository(temoinDuJetonAntiRejeu())
                                 /*
                                  * Le jeton est résolu à chaque requête plutôt qu'à la demande.
                                  *
@@ -466,5 +464,18 @@ public class ConfigurationSecurite {
                 .addFilterAfter(new FiltreJetonAntiRejeu(),
                         org.springframework.security.web.csrf.CsrfFilter.class)
                 .build();
+    }
+
+    /**
+     * Témoin du jeton anti-rejeu : lisible par le script (le client Angular le recopie dans
+     * « X-XSRF-TOKEN » — c'est le principe de la double soumission, il ne peut donc pas être HttpOnly),
+     * et « SameSite=Lax » : un site tiers ne le reçoit pas. Le balayage ZAP du 2026-11-24 l'a trouvé sans
+     * attribut SameSite (ADR-0106).
+     */
+    private static org.springframework.security.web.csrf.CookieCsrfTokenRepository temoinDuJetonAntiRejeu() {
+        org.springframework.security.web.csrf.CookieCsrfTokenRepository depot =
+                org.springframework.security.web.csrf.CookieCsrfTokenRepository.withHttpOnlyFalse();
+        depot.setCookieCustomizer(temoin -> temoin.sameSite("Lax"));
+        return depot;
     }
 }

@@ -29,11 +29,11 @@
 | Composant | `@angular/router` 21.2.20 (`telesoin-ui`, dépendance directe), versions touchées 21.0.0 à 21.2.24 |
 | Classe | Élevée (outil) → **Faible proposée** : les trois avis visent un déni de service du **rendu côté serveur (SSR)**. L'interface est compilée en fichiers statiques et servie par nginx (`telesoin-ui/Dockerfile`); ni `@angular/ssr` ni configuration SSR (`angular.json`) — le code vulnérable ne s'exécute pas côté serveur. |
 | Échéance | Élevée : 2026-12-04 (14 jours); faible si l'abaissement est approuvé : prochaine version planifiée |
-| Correctif | Montée de tous les paquets `@angular/*` à ≥ 21.2.25 ensemble (groupe Dependabot `angular`) |
-| Validation | À faire : Karma, couverture, E2E et axe-core sur l'environnement de Test/Formation |
-| Production | — |
-| Mesure compensatoire | Aucune nécessaire si l'abaissement est approuvé (code non atteignable) |
-| État | **Triage à valider** (responsable de la sécurité). La tâche `dependances-npm` de la CI reste rouge jusqu'au correctif : `npm audit` ne connaît pas d'exemption, c'est voulu. |
+| Correctif | `@angular/common`, `compiler`, `compiler-cli`, `core`, `forms`, `platform-browser`, `router` montés ensemble de 21.2.20 à **21.2.26** (révision corrective; ADR-0106, US-458) |
+| Validation | 2026-11-24, poste de l'équipe : Karma 1 082 essais réussis, couverture 98,15 % des lignes; `npm audit --omit=dev` : **0 vulnérabilité**; image de l'interface reconstruite. E2E et axe-core sur l'environnement de Test/Formation : à faire au déploiement |
+| Production | — (aucune production) |
+| Mesure compensatoire | Aucune |
+| État | **Corrigé** (2026-11-24) — l'abaissement proposé devient sans objet. |
 
 ### C-2026-002 — Chaîne d'outils Expo (application mobile)
 
@@ -47,7 +47,49 @@
 | Validation | À faire : `npm run verifier` (mobile), E2E mobile natif |
 | Production | — |
 | Mesure compensatoire | Proposée en attendant : aucune construction mobile hors de la CI; serveur de développement Expo jamais exposé hors du poste (`localhost`) |
-| État | **Triage à valider** |
+| État | **Corrigé en partie** (2026-11-24, ADR-0106) : `npm audit fix` sans rupture (verrou seul; `expo` 57.0.16 → 57.0.34, `shell-quote` 1.12.0, `node-forge` 1.4.4, `js-yaml` 4.3.2, `compression` 1.8.2, `source-map-js` 1.2.4, `zod` retiré de l'arbre); `tsc`, contrôle des fonctions orphelines et 11 fichiers d'essais (100 % des lignes) réussis. **Restent 3 avis modérés** (`minimatch` via `@expo/fingerprint`, `expo`) dont le seul correctif proposé est `expo@52` (régression majeure, refusée) : non bloquants pour la porte (modérés), suivis ici. |
+
+### C-2026-003 — Spring Framework 6.2.19 (`spring-webmvc`, API)
+
+| Champ | Contenu |
+|---|---|
+| Sources | CVE-2026-47884, CVE-2026-47890 — relevées par Trivy 0.58.1 sur l'image de l'API le 2026-11-24 |
+| Composant | `org.springframework:spring-webmvc` 6.2.19, géré par Spring Boot 3.5.16 (dernière 3.5); 6.2.19 est la dernière 6.2 publiée librement |
+| Classe | Critique (outil) → **Faible retenue** : CVE-2026-47884 exige une vue `XsltView` rendue sur une association « /** »; CVE-2026-47890 exige des événements serveur (SSE) avec fragments de vue. L'API ne rend que du JSON : aucun `XsltView`, `ModelAndView`, `SseEmitter`, `FragmentsRendering` ni moteur de gabarits dans le code (recherche du 2026-11-24). |
+| Échéance | Revue au **2027-01-31** (date portée au registre des exceptions; passée, la porte redevient rouge) |
+| Correctif | Spring Framework 7.0.9 — **montée majeure** (Spring Boot 4) : à planifier, non faite ici |
+| Validation | — |
+| Production | — |
+| Mesure compensatoire | Code vulnérable non atteignable; toute introduction d'une vue serveur ou de SSE rouvre l'entrée |
+| État | **Accepté jusqu'au 2027-01-31**, triage à valider (responsable de la sécurité) — `telesoin/outils/securite/exceptions.tsv` |
+
+### C-2026-004 — Dépendances de l'API et image de l'interface (Trivy, première exécution)
+
+| Champ | Contenu |
+|---|---|
+| Sources | Trivy 0.58.1, base du 2026-11-24 : image de l'API (48 vulnérabilités dont 11 critiques et 17 élevées corrigeables), image de l'interface (217 dont 3 critiques et 65 élevées), dépôt (POM, verrous) |
+| Composant | API : Bouncy Castle 1.78/1.78.1, Key Vault Keys 4.10.0, pgjdbc 42.7.11, Tomcat 10.1.55, Jackson 2.21.4, Netty 4.1.135, HttpCore 5.3.6, POI 5.3.0 (moyenne). Interface : image `nginx-unprivileged:1.27-alpine` (Alpine 3.21 : OpenSSL, curl, expat, libpng, libxml2, musl, zlib…) |
+| Classe | Critiques et élevées (outil), retenues telles quelles |
+| Échéance | Critique : 2026-11-27 (72 h) |
+| Correctif | Bouncy Castle **1.87**, Key Vault Keys **4.10.7**, pgjdbc **42.7.13**, Tomcat **10.1.62**, Jackson **2.21.9**, Netty **4.1.141.Final**, HttpCore 5 **5.4.4**, POI **5.4.1**; interface sur `nginx-unprivileged:1.31-alpine` + `apk upgrade` (ADR-0106) |
+| Validation | 2026-11-24, poste : 214 essais ciblés réussis (OpenPGP, déchiffrement GnuPG, Key Vault sur émulateur, fédération OIDC, assistant, extraction classeur/PDF/JSON, signatures, archivage et intrusion HTTP sur PostgreSQL, parcours HTTP complet); images reconstruites : API 5 constats restants (2 acceptés, C-2026-003; 3 moyens), interface **0** |
+| Production | — |
+| Mesure compensatoire | Aucune |
+| État | **Corrigé** (2026-11-24) |
+
+### C-2026-005 — Politique de contenu : `style-src 'unsafe-inline'` (interface web)
+
+| Champ | Contenu |
+|---|---|
+| Sources | OWASP ZAP 2.16.1, règle 10055 (« CSP: style-src unsafe-inline »), balayage de base du 2026-11-24 |
+| Composant | `telesoin-ui/entetes-securite.conf` et `point-entree.sh` (politique de contenu servie par nginx) |
+| Classe | Moyenne (outil) → **Faible retenue** : la directive n'ouvre que les styles; `script-src` reste `'self'` sans `'unsafe-inline'` ni `'unsafe-eval'`, l'exécution de script injecté reste fermée. Exposition résiduelle : exfiltration par CSS injecté, alors qu'Angular échappe déjà tout texte rendu (PT-C03). |
+| Échéance | Prochaine version planifiée |
+| Correctif | Nonce par requête (`ngCspNonce` sur la racine, nonce posé par nginx) et reprise des styles en ligne des gabarits; à éprouver par l'ensemble des scénarios E2E et axe-core |
+| Validation | — |
+| Production | — |
+| Mesure compensatoire | Règle ZAP abaissée à INFO avec justification (`telesoin/outils/securite/zap-regles.tsv`) : l'alerte reste au rapport à chaque exécution |
+| État | **Ouvert** |
 
 ### Analyse API du 2026-11-20 — aucune entrée ouverte
 
