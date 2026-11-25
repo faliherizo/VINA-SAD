@@ -53,6 +53,8 @@ export function ConfirmerAvecPreuve({ occurrence, constat, statut }: Proprietes)
   const [etat, setEtat] = useState<Etat>({ phase: 'ferme' });
   const [mode, setMode] = useState<MecanismeMobile | null>(null);
   const [saisie, setSaisie] = useState<SaisieDeLaPreuve>(SAISIE_VIDE);
+  // Sur la saisie courante, non sur celle du rendu : la zone de tracé garde son répondeur, qui effacerait sinon le nom.
+  const completer = (champs: Partial<SaisieDeLaPreuve>) => setSaisie((actuelle) => ({ ...actuelle, ...champs }));
   const [message, setMessage] = useState<string | null>(null);
   const [enCours, setEnCours] = useState(false);
 
@@ -120,17 +122,21 @@ export function ConfirmerAvecPreuve({ occurrence, constat, statut }: Proprietes)
             titre={libellesDesPreuves.mecanisme}
             options={etat.mecanismes.map((valeur) => ({ valeur, libelle: LIBELLES_DES_MECANISMES[valeur] }))}
             valeur={mode}
-            changer={setMode}
+            changer={(choisi) => {
+              setMode(choisi);
+              // La zone se ferme avec son mécanisme : un tracé qui ne se voit plus ne part pas.
+              completer({ trace: '' });
+            }}
           />
           {mode === 'SIGNATURE_DE_L_USAGER' ? (
             <Signature
               recapitulatif={'erreur' in construit ? construit.erreur : recapitulatif(etat.usager, statut, construit.contenu)}
               saisie={saisie}
-              changer={setSaisie}
+              changer={completer}
             />
           ) : null}
           {mode === 'GEOLOCALISATION' ? (
-            <Position releve={saisie.releve} changer={(releve) => setSaisie({ ...saisie, releve })} />
+            <Position releve={saisie.releve} changer={(releve) => completer({ releve })} />
           ) : null}
           <GrosBouton libelle={libellesDesPreuves.confirmer} enCours={enCours} onPress={() => void confirmer()} />
           {message ? <Text style={styles.texteFort} accessibilityRole="alert">{message}</Text> : null}
@@ -143,7 +149,7 @@ export function ConfirmerAvecPreuve({ occurrence, constat, statut }: Proprietes)
 interface ProprietesDeSignature {
   readonly recapitulatif: string;
   readonly saisie: SaisieDeLaPreuve;
-  readonly changer: (saisie: SaisieDeLaPreuve) => void;
+  readonly changer: (champs: Partial<SaisieDeLaPreuve>) => void;
 }
 
 function Signature({ recapitulatif: texte, saisie, changer }: ProprietesDeSignature) {
@@ -157,13 +163,13 @@ function Signature({ recapitulatif: texte, saisie, changer }: ProprietesDeSignat
         titre={libellesDesPreuves.qualite}
         options={(['USAGER', 'REPRESENTANT'] as const).map((valeur) => ({ valeur, libelle: LIBELLES_DES_QUALITES[valeur] }))}
         valeur={saisie.qualite}
-        changer={(qualite: QualiteDuSignataire) => changer({ ...saisie, qualite })}
+        changer={(qualite: QualiteDuSignataire) => changer({ qualite })}
       />
       <Text style={styles.texte}>{libellesDesPreuves.signataire}</Text>
       <TextInput
         style={styles.champ}
         value={saisie.signataire}
-        onChangeText={(signataire) => changer({ ...saisie, signataire })}
+        onChangeText={(signataire) => changer({ signataire })}
         maxLength={200}
         accessibilityLabel={libellesDesPreuves.signataire}
       />
@@ -172,10 +178,10 @@ function Signature({ recapitulatif: texte, saisie, changer }: ProprietesDeSignat
         options={[{ valeur: 'TRACE' as const, libelle: 'Tracer sa signature' },
           { valeur: 'NOM_TAPE' as const, libelle: 'Taper son nom (sans tracer)' }]}
         valeur={saisie.moyen}
-        changer={(moyen) => changer({ ...saisie, moyen })}
+        changer={(moyen) => changer({ moyen, trace: '' })}
       />
       {saisie.moyen === 'TRACE'
-        ? <Trace changer={(trace) => changer({ ...saisie, trace })} />
+        ? <Trace changer={(trace) => changer({ trace })} />
         : <Text style={styles.texte}>{libellesDesPreuves.nomTape}</Text>}
     </View>
   );
@@ -293,8 +299,10 @@ function Options<T extends string>({ titre, options, valeur, changer }: Propriet
             key={option.valeur}
             accessibilityRole="radio"
             accessibilityState={{ checked: choisi }}
+            aria-checked={choisi}
             accessibilityLabel={option.libelle}
-            onPress={() => changer(option.valeur)}
+            // Retoucher l'option choisie ne change rien : la saisie qui en dépend reste.
+            onPress={() => (choisi ? undefined : changer(option.valeur))}
             style={[styles.option, choisi && styles.optionChoisie]}
           >
             <Text style={styles.texte}>{choisi ? '◉' : '○'} {option.libelle}{choisi ? ' (choisi)' : ''}</Text>

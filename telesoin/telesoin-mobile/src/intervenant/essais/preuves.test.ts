@@ -138,6 +138,9 @@ describe('Preuves de confirmation sur l’appareil (ADR-0103)', () => {
     serveur.refus = 'panne';
     assert.deepEqual(await confirmerEnLigne(serveur, 'o1', 'PAR_L_INTERVENANT', { constat: CONSTAT, saisie: SAISIE_VIDE }),
       { confirme: false, message: libellesDesPreuves.refuse });
+    serveur.refus = new TypeError('Network request failed');
+    assert.deepEqual(await confirmerEnLigne(serveur, 'o1', 'PAR_L_INTERVENANT', { constat: CONSTAT, saisie: SAISIE_VIDE }),
+      { confirme: false, message: libellesDesPreuves.indisponible }, 'réseau absent : dit en français');
     assert.equal(serveur.recues.length, 0);
   });
 });

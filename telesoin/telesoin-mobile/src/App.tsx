@@ -187,7 +187,8 @@ function Application() {
    */
   useEffect(() => {
     // L'offre de modules en route, la veille attend : relever un module éteint serait refusé.
-    if (!session || messagerieOfferte === null || fichesOffertes === null) {
+    // L'intervenant n'a ni fil, ni fiche, ni mesure à lui : ses relevés seraient refusés toutes les trente secondes.
+    if (!session || estIntervenant || messagerieOfferte === null || fichesOffertes === null) {
       return;
     }
     let vivant = true;
@@ -244,7 +245,7 @@ function Application() {
       vivant = false;
       clearInterval(minuterie);
     };
-  }, [session, messagerieOfferte, fichesOffertes]);
+  }, [session, estIntervenant, messagerieOfferte, fichesOffertes]);
 
   /*
    * L'avis s'éteint dès qu'on arrive sur les messages, y compris par la barre d'onglets.

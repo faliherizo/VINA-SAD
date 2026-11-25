@@ -383,6 +383,7 @@ function ChoixUnique({ titre, choix, valeur, changer }: ProprietesDeChoix) {
             key={option.id}
             accessibilityRole="radio"
             accessibilityState={{ checked: choisi }}
+            aria-checked={choisi}
             accessibilityLabel={option.libelle}
             onPress={() => changer(option.id)}
             style={[styles.option, choisi && styles.optionChoisie]}

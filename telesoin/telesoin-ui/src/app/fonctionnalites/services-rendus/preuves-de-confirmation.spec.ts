@@ -1,14 +1,12 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
+import { Localisateur, Releve, raisonSansPosition } from './localisateur';
 import {
-  Localisateur,
   PreuveDeLaVersion,
-  Releve,
   SaisieDeLaPreuve,
   SaisieDeLaPreuveEncart,
   cheminDuTrace,
   preuveDepuis,
-  raisonSansPosition,
   saisieDeLaPreuveVide,
   segmentsDuChemin,
 } from './preuves-de-confirmation';

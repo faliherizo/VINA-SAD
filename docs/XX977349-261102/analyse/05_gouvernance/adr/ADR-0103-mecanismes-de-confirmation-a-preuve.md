@@ -168,3 +168,13 @@ n'en porte pas (50 m) et n'est pas réécrite. Objet valeur `ReglesDePosition`. 
 la distance fine resterait en base.
 
 Le critère 7.6 est ramené à 🟡 tant que l'écran mobile n'a pas été essayé sur un appareil.
+
+## Complément du 2026-11-25 (US-464) : essais de l'écran mobile
+
+L'écran `ConfirmerAvecPreuve` a ses essais automatisés, par le rendu web d'Expo : signature tracée ou tapée, position
+accordée, refusée ou indisponible, mécanismes non offerts, refus et pannes, accessibilité, cibles et orientations
+(`telesoin-mobile/src/ecrans/essais/cas-d-essai-confirmer-avec-preuve.md`,
+`telesoin-ui/e2e/mobile-natif/confirmer-avec-preuve.spec.ts`). Ils ont relevé des défauts, corrigés avec eux : la
+connexion n'ouvrait pas la tournée à un intervenant; tracer effaçait le nom déjà écrit; un tracé qui ne se voyait plus
+restait envoyé; l'absence de réseau se disait en anglais; un choix n'était pas annoncé coché au rendu web. **Aucun essai n'a
+été fait sur appareil physique** : la démonstration Android et iOS reste à faire.

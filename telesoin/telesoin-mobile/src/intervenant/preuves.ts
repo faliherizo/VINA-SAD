@@ -259,6 +259,10 @@ export async function confirmerEnLigne(
     await serveur.confirmer(occurrence, commandeEnLigne(mode, entree.constat, composee.preuve));
     return { confirme: true, message: libellesDesPreuves.confirme };
   } catch (echec) {
+    // `fetch` signale l'absence de réseau par un TypeError, dont le message est en anglais.
+    if (echec instanceof TypeError) {
+      return { confirme: false, message: libellesDesPreuves.indisponible };
+    }
     return { confirme: false, message: echec instanceof Error && echec.message ? echec.message
       : libellesDesPreuves.refuse };
   }

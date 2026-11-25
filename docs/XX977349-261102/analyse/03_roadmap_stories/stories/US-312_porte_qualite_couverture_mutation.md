@@ -39,7 +39,7 @@ cliquet; exclusions **nominatives** justifiées; UI ≥ 96 %.
 | PIT application | `telesoin-application/pom.xml` : `mutationThreshold` 96 | Oui |
 | PIT infrastructure | Aucun seuil | **Non mesuré** (MSI global inconnu) |
 | ArchUnit | Présent (`telesoin-bootstrap`, archunit-junit5 1.3.0) | Base disponible |
-| UI | `verifier-couverture-ui.mjs` : `PLANCHER = 85` sur la « logique sans rendu », `PART_MINIMALE = 35` % des fichiers; composants exclus (vérifiés par Playwright, non instrumentés) | **Non** : 85 % < 96 %, écrans à 0 % au rapport |
+| UI | `verifier-couverture-ui.mjs` (US-464) : agrégé ≥ 99 % de lignes, 94 % de branches, 99 % de fonctions; **chaque fichier instrumenté ≥ 96 %** de lignes, nommé sinon; 100 % de la logique sans rendu instrumentée, hors deux exclusions nommées et vérifiées; composants jamais instrumentés : vérifiés par Playwright | Oui pour la logique et les composants instrumentés; les autres écrans restent hors du rapport unitaire |
 | Mobile | `npm test` : « Aucun essai unitaire » — parcours éprouvés par E2E uniquement | **Non** : non mesuré = 0 % |
 
 ## 3. Règles métier (règles de la porte)
