@@ -79,12 +79,35 @@ services:
     # La base n'est jamais exposée hors du réseau de la pile.
     networks: [interne]
 
+  # Compte d'exécution de l'API, distinct du propriétaire du schéma (Devis 18.11, ADR-0114) : créé ou remis en
+  # conformité à chaque démarrage, sur une base neuve comme sur une base existante.
+  compte-d-execution:
+    image: telesoin-base:16
+    user: postgres
+    entrypoint: ["compte-d-execution.sh"]
+    depends_on:
+      base:
+        condition: service_healthy
+    environment:
+      TELESOIN_BD_NOM: ${TELESOIN_BD_NOM:-telesoin}
+      TELESOIN_BD_UTILISATEUR: ${TELESOIN_BD_UTILISATEUR:-telesoin}
+      TELESOIN_BD_MOTDEPASSE: ${TELESOIN_BD_MOTDEPASSE:?le mot de passe de la base doit être défini dans .env}
+      TELESOIN_BD_EXECUTION_UTILISATEUR: ${TELESOIN_BD_EXECUTION_UTILISATEUR:-telesoin_execution}
+      TELESOIN_BD_EXECUTION_MOTDEPASSE: ${TELESOIN_BD_EXECUTION_MOTDEPASSE:?le mot de passe du compte d'exécution doit être défini dans .env}
+    volumes:
+      - connecteur-base:/var/run/postgresql
+    security_opt:
+      - no-new-privileges:true
+    networks: [interne]
+
   api:
     build:
       context: ./telesoin-api
     depends_on:
       base:
         condition: service_healthy
+      compte-d-execution:
+        condition: service_completed_successfully
       # L'antivirus démarre en une à deux minutes (chargement des signatures) : l'API ne l'attend pas. D'ici là,
       # un fichier reçu est « non analysé », admis ou refusé selon TELESOIN_ANTIVIRUS_SI_NON_ANALYSE (ADR-0094).
       clamav:
@@ -97,8 +120,12 @@ services:
       # l'interface : il refuse toute base de production; la production le déclare dans le .env.
       TELESOIN_ENVIRONNEMENT: ${TELESOIN_ENVIRONNEMENT:-developpement}
       TELESOIN_BD_URL: jdbc:postgresql://base:5432/${TELESOIN_BD_NOM:-telesoin}
-      TELESOIN_BD_UTILISATEUR: ${TELESOIN_BD_UTILISATEUR:-telesoin}
-      TELESOIN_BD_MOTDEPASSE: ${TELESOIN_BD_MOTDEPASSE:?le mot de passe de la base doit être défini dans .env}
+      # Devis 18.11 (ADR-0114) : l'API s'exécute sous un compte qui ne possède rien — ni DDL, ni désactivation de la
+      # RLS ou des déclencheurs d'ajout seul —; le propriétaire du schéma ne sert qu'aux migrations du démarrage.
+      TELESOIN_BD_UTILISATEUR: ${TELESOIN_BD_EXECUTION_UTILISATEUR:-telesoin_execution}
+      TELESOIN_BD_MOTDEPASSE: ${TELESOIN_BD_EXECUTION_MOTDEPASSE:?le mot de passe du compte d'exécution doit être défini dans .env}
+      TELESOIN_BD_MIGRATION_UTILISATEUR: ${TELESOIN_BD_UTILISATEUR:-telesoin}
+      TELESOIN_BD_MIGRATION_MOTDEPASSE: ${TELESOIN_BD_MOTDEPASSE:?le mot de passe de la base doit être défini dans .env}
       # Devis 13.9 (ADR-0090) : rôle non propriétaire, sans BYPASSRLS, endossé à chaque connexion — la base cloisonne
       # alors les établissements. Créé par la migration 130; l'API refuse de démarrer si la RLS ne la vise pas.
       TELESOIN_BD_ROLE_APPLICATIF: ${TELESOIN_BD_ROLE_APPLICATIF:-telesoin_application}

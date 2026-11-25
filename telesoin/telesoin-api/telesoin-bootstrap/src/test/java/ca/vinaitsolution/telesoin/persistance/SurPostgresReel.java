@@ -44,7 +44,7 @@ public abstract class SurPostgresReel {
     }
 
     @SuppressWarnings("resource") // conteneur de la JVM, arrêté par Testcontainers (Ryuk) à la sortie
-    private static synchronized PostgreSQLContainer<?> conteneur() {
+    public static synchronized PostgreSQLContainer<?> conteneur() {
         if (postgres == null) {
             postgres = new PostgreSQLContainer<>("postgres:16-alpine")
                     .withDatabaseName("telesoin")

@@ -88,6 +88,9 @@ telesoin:
     # en base. Créé par la migration 130. Vide : la connexion garde son rôle de connexion, qui doit alors être ce rôle
     # non propriétaire; l'application refuse de démarrer si la base ne la cloisonne pas (GardeDuCloisonnement).
     role-applicatif: ${TELESOIN_BD_ROLE_APPLICATIF:telesoin_application}
+    # Devis 18.11 (ADR-0114) : exige que le compte de connexion de l'application ne possède rien et ne puisse rien
+    # créer (GardeDuCompteDExecution). Faux hors du profil « prod » : le poste de développement n'a qu'un compte.
+    compte-d-execution-separe: false
   environnement:
     # Devis 16.12 (ADR-0086) : nature de cette instance — production, recette (ou test), formation, developpement —,
     # la même variable que le bandeau d'environnement de l'interface. Au démarrage, elle est confrontée à l'empreinte
@@ -498,8 +501,17 @@ spring:
     username: ${TELESOIN_BD_UTILISATEUR}
     password: ${TELESOIN_BD_MOTDEPASSE}
     driver-class-name: org.postgresql.Driver
+  # Devis 18.11 (ADR-0114) : les migrations se connectent sous le compte propriétaire du schéma, le seul à pouvoir le
+  # modifier; l'application, sous le compte d'exécution ci-dessus. Aucune valeur de repli : deux comptes, deux secrets.
+  liquibase:
+    url: ${TELESOIN_BD_URL}
+    user: ${TELESOIN_BD_MIGRATION_UTILISATEUR}
+    password: ${TELESOIN_BD_MIGRATION_MOTDEPASSE}
+    driver-class-name: org.postgresql.Driver
 
 telesoin:
+  cloisonnement:
+    compte-d-execution-separe: true
   media:
     # Aucune valeur de repli : l'application refuse de démarrer sans secret plutôt que de partir
     # avec un secret connu de tous.
