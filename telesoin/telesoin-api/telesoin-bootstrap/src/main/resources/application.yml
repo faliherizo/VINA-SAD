@@ -232,6 +232,19 @@ telesoin:
       mot-de-passe: ${TELESOIN_ICLSC_MOT_DE_PASSE:}
       empreinte-hote: ${TELESOIN_ICLSC_EMPREINTE_HOTE:}
       repertoire: ${TELESOIN_ICLSC_REPERTOIRE:.}
+  journal:
+    ancrage:
+      # Coffre externe des témoins du journal (Devis 16.14, ADR-0115) : stockage S3 à verrou d'objet, seau dont le verrou
+      # par défaut est en mode COMPLIANCE d'au moins « verrou-minimal » (12 mois : Devis 16.14). Adresse vide : aucun
+      # témoin n'est déposé, et l'écran du journal le dit. « autorite » : certificat PEM de l'autorité du coffre; vide,
+      # celles de la JVM. Bac à sable : le coffre MinIO du profil « sauvegarde » de la pile.
+      adresse: ${TELESOIN_ANCRAGE_ADRESSE:}
+      seau: ${TELESOIN_ANCRAGE_SEAU:telesoin-temoins-du-journal}
+      region: ${TELESOIN_ANCRAGE_REGION:ca-central-1}
+      cle: ${TELESOIN_ANCRAGE_CLE:}
+      secret: ${TELESOIN_ANCRAGE_SECRET:}
+      autorite: ${TELESOIN_ANCRAGE_AUTORITE:}
+      verrou-minimal: ${TELESOIN_ANCRAGE_VERROU_MINIMAL:P366D}
   documents:
     # Entrepôt des contenus de pièces jointes (critère 3.7, ADR-0061) : adresse Blob du compte de stockage de la
     # plateforme. Vide : les pièces jointes sont indisponibles, et le disent. Le bac à sable est l'émulateur Azurite.

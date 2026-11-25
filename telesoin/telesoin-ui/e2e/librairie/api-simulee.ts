@@ -1742,6 +1742,9 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
   await page.route('**/api/utilisation/journal/integrite', async (route) => {
     await route.fulfill({ json: journalInalterable.integre as object });
   });
+  await page.route('**/api/utilisation/journal/ancrages', async (route) => {
+    await route.fulfill({ json: journalInalterable.temoinsConcordants as object });
+  });
   await page.route('**/api/utilisation/journal/export**', async (route) => {
     await route.fulfill({
       status: 200,

@@ -117,6 +117,7 @@ public final class MondeDeLaConservation {
     public final Map<UUID, RapportDEpuration> rapports = new HashMap<>();
     public final Map<IdentifiantEtablissement, Map<UUID, FaitsDeLUsager>> usagers = new HashMap<>();
     public final List<Instant> journal = new ArrayList<>();
+    public final List<Set<UUID>> gelesAuJournal = new ArrayList<>();
     public final List<InstructionDeDestruction> instructions = new ArrayList<>();
     public final Map<UUID, JournalDEffacement> effacements = new HashMap<>();
     public final Map<IdentifiantEtablissement, Etablissement> etablissements = new LinkedHashMap<>();
@@ -345,14 +346,16 @@ public final class MondeDeLaConservation {
         }
 
         @Override
-        public long entreesDuJournalAvant(IdentifiantEtablissement etablissement, Instant avant) {
+        public long entreesDuJournalAvant(IdentifiantEtablissement etablissement, Instant avant, Set<UUID> geles) {
+            gelesAuJournal.add(geles);
             return journal.stream().filter(entree -> entree.isBefore(avant)).count();
         }
     }
 
     private final class Epurateur implements EpurateurDuJournal {
         @Override
-        public EpurationDuJournal epurer(EpurationApprouvee approbation, Instant avant) {
+        public EpurationDuJournal epurer(EpurationApprouvee approbation, Instant avant, Set<UUID> geles) {
+            gelesAuJournal.add(geles);
             long retirees = journal.stream().filter(entree -> entree.isBefore(avant)).count();
             journal.removeIf(entree -> entree.isBefore(avant));
             return new EpurationDuJournal(retirees, new TeteDeChaine(retirees, Empreinte.origine()));

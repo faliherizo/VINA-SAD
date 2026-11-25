@@ -41,7 +41,7 @@ export const LIBELLES_CONSERVATION = {
   'ecran.conservation.le-calendrier-n-a-pas-pu-etre-lu': 'Le calendrier n’a pas pu être lu.',
   'ecran.conservation.gels': 'Gels',
   'ecran.conservation.un-gel-suspend-toute-epuration-de-l-usager':
-    'Un gel suspend toute épuration de l’usager ou de la catégorie visée, jusqu’à sa levée. Tant qu’un gel est actif, le journal d’utilisation n’est pas épuré non plus.',
+    'Un gel suspend toute épuration de l’usager ou de la catégorie visée, jusqu’à sa levée. Le gel d’un usager arrête l’épuration du journal d’utilisation à la première entrée qui le désigne ; un gel de catégorie la suspend en entier.',
   'ecran.conservation.poser-un-gel': 'Poser un gel',
   'ecran.conservation.ce-que-le-gel-vise': 'Ce que le gel vise',
   'ecran.conservation.un-usager': 'Un usager',

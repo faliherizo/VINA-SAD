@@ -4,6 +4,8 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
@@ -13,7 +15,8 @@ import java.util.stream.Collectors;
  * permanente — et rien de cet objet n'est proposé; un gel actif sur une catégorie suspend tout son
  * objet. Le dossier d'un usager n'est échu que lorsque <strong>toutes</strong> les règles qui le visent
  * le sont : la plus longue l'emporte. Le journal ne s'épure que par le début de sa chaîne (ADR-0013) :
- * il ne sait pas épargner l'entrée d'un usager gelé au milieu des autres, et tout gel actif le suspend.
+ * le gel d'un usager arrête l'épuration à la première entrée qui le désigne — retirer celles qui suivent romprait la
+ * chaîne —, et un gel de catégorie, qui ne désigne aucune entrée, la suspend en entier (ADR-0115).
  *
  * <p>Une seule des règles du dossier dit « archiver » (ADR-0092) et le dossier échu s'archive plutôt que de se
  * détruire : prudence encore, l'archivage conserve ce que la destruction efface. Un dossier déjà archivé n'est pas
@@ -92,13 +95,20 @@ public final class RepereurDEcheances {
         if (regles.isEmpty()) {
             return Optional.empty();
         }
-        if (situation.gels().stream().anyMatch(GelDeConservation::estActif)) {
-            raisons.add("Un gel est actif : l'épuration du journal d'utilisation est suspendue, sa chaîne ne s'épurant "
-                    + "que par le début.");
+        if (situation.gels().stream().anyMatch(gel -> gel.estActif() && gel.categorie().isPresent())) {
+            raisons.add("Un gel de catégorie est actif : aucune entrée du journal ne s'y rattache par sa catégorie, "
+                    + "l'épuration du journal d'utilisation est donc suspendue en entier.");
             return Optional.empty();
         }
+        Set<UUID> geles = situation.gels().stream().filter(GelDeConservation::estActif)
+                .flatMap(gel -> gel.usager().stream()).collect(Collectors.toSet());
+        if (!geles.isEmpty()) {
+            raisons.add("%d usager(s) gelé(s) : le journal d'utilisation ne s'épure que jusqu'à la première entrée qui "
+                    .formatted(geles.size()) + "les désigne, sa chaîne ne s'épurant que par le début.");
+        }
         int mois = regles.get().stream().mapToInt(regle -> regle.termes().duree().mois()).max().orElseThrow();
-        return Optional.of(new Reperage.SeuilDuJournal(situation.jour().minusMonths(mois), fondement(regles.get())));
+        return Optional.of(new Reperage.SeuilDuJournal(situation.jour().minusMonths(mois), fondement(regles.get()),
+                geles));
     }
 
     /**

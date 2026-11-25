@@ -4,6 +4,7 @@ import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -17,8 +18,19 @@ import java.util.UUID;
 public record Reperage(List<ElementDEpuration> dossiers, Optional<SeuilDuJournal> journal,
                        List<ElementDEpuration> pieces, List<String> raisons) {
 
-    /** Les entrées du journal antérieures au jour {@code avant} (au calendrier de l'établissement) sont échues. */
-    public record SeuilDuJournal(LocalDate avant, String fondement) {
+    /**
+     * Les entrées du journal antérieures au jour {@code avant} (au calendrier de l'établissement) sont échues, jusqu'à
+     * la première qui désigne l'un des usagers {@code geles} (ADR-0115).
+     */
+    public record SeuilDuJournal(LocalDate avant, String fondement, Set<UUID> geles) {
+
+        public SeuilDuJournal {
+            geles = Set.copyOf(geles);
+        }
+
+        public SeuilDuJournal(LocalDate avant, String fondement) {
+            this(avant, fondement, Set.of());
+        }
     }
 
     public Reperage {
