@@ -187,6 +187,11 @@ final class AuthentificationEnMemoire {
         }
 
         @Override
+        public void compteInconnu(String identifiantSaisi, String voie) {
+            lignes.add("INCONNU|" + identifiantSaisi + "|" + voie);
+        }
+
+        @Override
         public void verrouillage(IdentifiantEtablissement etablissement, String compte, String motif) {
             lignes.add("VERROUILLAGE|" + etablissement.code() + "|" + compte + "|" + motif);
         }

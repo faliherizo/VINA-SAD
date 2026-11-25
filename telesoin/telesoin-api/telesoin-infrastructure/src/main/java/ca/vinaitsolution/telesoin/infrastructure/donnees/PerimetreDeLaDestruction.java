@@ -81,6 +81,9 @@ public class PerimetreDeLaDestruction {
                     + "effacés avec lui (acces_analytique)."),
             Map.entry("signal_d_alerte", "Registre des incidents d'exploitation de la plateforme (ADR-0100) : une alerte vise "
                     + "une instance, la base ou une sonde, jamais un établissement ni une personne."),
+            Map.entry("tentative_sur_compte_inconnu", "Registre d'exploitation des tentatives sur un compte inconnu (US-474) : "
+                    + "une empreinte d'identifiant, jamais l'identifiant, sans établissement à qui l'imputer."),
+            Map.entry("cle_des_tentatives", "Clé des empreintes des tentatives sur compte inconnu, commune à la plateforme."),
             Map.entry("compteur_de_billets", "Compteur des numéros de demandes de soutien de la plateforme (ADR-0105) : une année et "
                     + "un nombre, sans renseignement personnel; les demandes de l'établissement sont effacées."));
 

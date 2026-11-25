@@ -832,7 +832,10 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         // Devis 14.1 (145, ADR-0105) : demandes de soutien, effacées avec l'établissement.
                         "billet_de_soutien", "evenement_de_billet",
                         // Devis 13.8 (140, ADR-0100) : registre de la plateforme, hors des données d'un établissement.
-                        "signal_d_alerte");
+                        "signal_d_alerte",
+                        // Devis 18.13 (155, US-474) : registre d'exploitation des tentatives sur compte inconnu et sa
+                        // clé, sans établissement; épurable après 13 mois seulement.
+                        "tentative_sur_compte_inconnu", "cle_des_tentatives");
         List<String> fonctions = jdbc.queryForList("select prosrc from pg_proc where proname in "
                 + "('journal_en_ajout_seul', 'registre_securite_en_ajout_seul', 'cycle_de_vie_en_ajout_seul', "
                 + "'configuration_versionnee_en_ajout_seul', 'historique_clinique_en_ajout_seul', "

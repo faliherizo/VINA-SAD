@@ -380,6 +380,8 @@ public enum ActeJournalise {
     /* Transmissions (devis 16.13) : ce qui quitte la plateforme ou parvient à une autre personne. */
     ENVOYER_UN_MESSAGE("Message transmis à un usager ou à son équipe", true),
     TRANSMETTRE_LES_DONNEES("Remise du paquet de données à l'organisme consignée", false),
+    /** US-474 : notification émise par l'ordonnanceur et remise à son canal (rappel, avis de l'application). */
+    TRANSMETTRE_UNE_NOTIFICATION("Notification transmise par l'ordonnanceur", false),
 
     /* Actions administratives (devis 16.13) restées sans trace jusqu'au lot 11. */
     ADMINISTRER_UN_ETABLISSEMENT("Établissement ou contrat administré par l'exploitation", false),

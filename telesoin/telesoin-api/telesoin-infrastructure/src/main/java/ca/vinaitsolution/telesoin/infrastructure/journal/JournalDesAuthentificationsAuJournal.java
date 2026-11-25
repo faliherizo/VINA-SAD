@@ -29,11 +29,24 @@ public class JournalDesAuthentificationsAuJournal implements JournalDesAuthentif
     private static final Logger SECURITE = LoggerFactory.getLogger("telesoin.securite.authentification");
 
     private final DepotJournal depot;
+    private final RegistreDesTentativesInconnues tentatives;
     private final Clock horloge;
 
-    public JournalDesAuthentificationsAuJournal(DepotJournal depot, Clock horloge) {
+    public JournalDesAuthentificationsAuJournal(DepotJournal depot, RegistreDesTentativesInconnues tentatives,
+                                                Clock horloge) {
         this.depot = depot;
+        this.tentatives = tentatives;
         this.horloge = horloge;
+    }
+
+    @Override
+    public void compteInconnu(String identifiantSaisi, String voie) {
+        try {
+            String empreinte = tentatives.consigner(identifiantSaisi, voie, horloge.instant());
+            SECURITE.warn("Authentification refusée — compte inconnu, empreinte {}, voie : {}", empreinte, voie);
+        } catch (RuntimeException indisponible) {
+            SECURITE.error("Registre des tentatives sur compte inconnu indisponible.", indisponible);
+        }
     }
 
     @Override

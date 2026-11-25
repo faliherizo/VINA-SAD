@@ -1,5 +1,7 @@
 package ca.vinaitsolution.telesoin;
 
+import ca.vinaitsolution.telesoin.application.journal.TraceDesNotifications;
+import ca.vinaitsolution.telesoin.domain.journal.DepotJournal;
 import ca.vinaitsolution.telesoin.application.notification.ConsulterMesNotifications;
 import ca.vinaitsolution.telesoin.application.notification.EmettreDesNotifications;
 import ca.vinaitsolution.telesoin.application.notification.EnregistrerMonAppareil;
@@ -49,8 +51,15 @@ public class ConfigurationNotifications {
                 UUID::randomUUID);
     }
 
+    /** Devis 16.13 (US-474) : les notifications remises par l'ordonnanceur, au journal d'utilisation. */
     @Bean
-    public LivrerLesNotifications livrerLesNotifications(BoiteDEnvoi boite, SimpMessageSendingOperations messagerie,
+    public TraceDesNotifications traceDesNotifications(DepotJournal journal, Clock horloge) {
+        return new TraceDesNotifications(journal, horloge);
+    }
+
+    @Bean
+    public LivrerLesNotifications livrerLesNotifications(BoiteDEnvoi boite, TraceDesNotifications trace,
+                                                         SimpMessageSendingOperations messagerie,
                                                          ParametresDEtablissement calendrier,
                                                          DepotJetonsDAppareil appareils, Clock horloge,
                                                          @Value("${telesoin.notifications.expo.adresse:}") String expo,
@@ -58,7 +67,7 @@ public class ConfigurationNotifications {
                                                          String jeton) {
         List<CanalDeNotification> canaux = new ArrayList<>(List.of(new CanalDansLApplication(messagerie, calendrier)));
         canalMobile(expo, jeton, appareils).ifPresent(canaux::add);
-        return new LivrerLesNotifications(boite, canaux, PolitiqueDeReprise.PAR_DEFAUT, horloge);
+        return new LivrerLesNotifications(trace.autourDe(boite), canaux, PolitiqueDeReprise.PAR_DEFAUT, horloge);
     }
 
     /** Le canal mobile, si l'environnement nomme une passerelle. */

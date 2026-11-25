@@ -60,6 +60,7 @@ class NotificationsSurPostgresTest extends SurPostgresReel {
     private static final String RENFORT = "essai.notif.renfort";
     private static final String SANS_APPAREIL = "essai.notif.sans-appareil";
 
+    @Autowired private ca.vinaitsolution.telesoin.application.journal.TraceDesNotifications trace;
     @Autowired private MockMvc mvc;
     @Autowired private JdbcTemplate jdbc;
     @Autowired private BoiteDEnvoi boite;
@@ -93,7 +94,7 @@ class NotificationsSurPostgresTest extends SurPostgresReel {
     }
 
     private void relayer(SimulateurExpoPush passerelle) {
-        LivrerLesNotifications relais = new LivrerLesNotifications(boite, List.of(
+        LivrerLesNotifications relais = new LivrerLesNotifications(trace.autourDe(boite), List.of(
                 new CanalDansLApplication(messagerie, parametres), new CanalExpoPush(passerelle.adresse(),
                         Optional.empty(), HttpClient.newHttpClient(), jetons)), PolitiqueDeReprise.PAR_DEFAUT,
                 Clock.systemUTC());
@@ -127,6 +128,11 @@ class NotificationsSurPostgresTest extends SurPostgresReel {
                     .toString()).contains("ExponentPushToken[essai-renfort]", "Votre tournée a changé")
                     .doesNotContain(SANS_APPAREIL));
         }
+        assertThat(jdbc.queryForList("select auteur || '/' || precision_de_l_acte from journal_utilisation where etablissement = ? "
+                + "and acte = 'TRANSMETTRE_UNE_NOTIFICATION' order by precision_de_l_acte", String.class, ici.code()))
+                .as("US-474 : chaque livraison au journal d'utilisation, une par destinataire et par canal")
+                .containsExactly("ordonnanceur/Canal APPLICATION", "ordonnanceur/Canal APPLICATION",
+                        "ordonnanceur/Canal MOBILE");
         assertThat(etats(ici)).containsExactly(RENFORT + "/APPLICATION/LIVREE", RENFORT + "/MOBILE/LIVREE",
                 SANS_APPAREIL + "/APPLICATION/LIVREE", SANS_APPAREIL + "/MOBILE/ABANDONNEE");
         assertThat(jdbc.queryForList("select l.issue from livraison_de_notification l join envoi_de_notification e "
