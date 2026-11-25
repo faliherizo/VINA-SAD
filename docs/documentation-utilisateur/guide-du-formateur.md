@@ -689,6 +689,15 @@ Qu'il est bien apparié au dossier de la bonne personne, que la passerelle est b
 - **Lire le mois** — Choisir le mois, puis « Afficher ». Le tableau donne le nombre d'incidents par gravité, ceux en cours, les délais dépassés et le plus long rétablissement.
 - **Délais** — Seuls P1 et P2 ont un délai de rétablissement en heures d'horloge (3 h). Pour P3 et P4, aucun délai n'est calculé tant que les heures de soutien ne sont pas fixées.
 
+### Écran « Billetterie du soutien » — web, `/exploitation/billetterie`
+
+- **Ouvert à** : Exploitation de la plateforme
+- **À quoi sert l'écran** — Traiter les demandes de soutien de tous les établissements et celles que la supervision ouvre pour une alerte P1 ou P2 : qualifier, prendre en charge, commenter, résoudre, fermer.
+- **Lire la file** — Chaque demande montre son numéro de référence, son état, sa priorité et ses échéances de prise en charge et de résolution; une échéance dépassée est signalée en toutes lettres.
+- **Qualifier et prendre en charge** — Choisir le niveau de priorité (Contrat 10.19.01), puis « Prendre en charge » : c'est le retour d'appel qui arrête le délai de réponse; le délai de résolution commence alors.
+- **Commenter et résoudre** — Un commentaire public est lu par le demandeur; cocher « Note interne » pour une note qu'il ne lira pas. « Résoudre » exige la correction ou le contournement appliqué.
+- **Délais** — Les cibles sont celles du Devis 14.1 et du Contrat 10.19.03, comptées en heures de soutien (8 h à 17 h, jours ouvrables, hors jours fériés) ou à l'horloge pour les urgences; une cible non fixée n'est pas calculée.
+
 ### Écran « Événements de sécurité (exploitation) » — web, `/exploitation/evenements-de-securite`
 
 - **Ouvert à** : Exploitation de la plateforme
@@ -731,6 +740,14 @@ Qu'il est bien apparié au dossier de la bonne personne, que la passerelle est b
 - **Exécuter** — « Exécuter la destruction » ouvre une confirmation : la destruction est définitive. Le serveur efface en une seule transaction, recompte chaque table et annule tout s'il reste une ligne. « Le journal d'effacement est inscrit » confirme l'exécution.
 - **Attestation** — « Télécharger l'attestation (PDF) » produit le document fidèle au journal; les champs de signature restent à remplir par la personne autorisée.
 - **En cas de difficulté** — Une destruction de tout l'établissement est refusée tant qu'il n'est pas clôturé, et la clôture attend la remise du paquet de fin de contrat (écran Registre des établissements, « Fin de contrat »).
+
+### Écran « Demandes de soutien » — web, `/demandes-de-soutien`
+
+- **Ouvert à** : Intervenant clinique, Pilotage clinique, Administration des comptes
+- **À quoi sert l'écran** — Demander de l'aide au soutien de la plateforme, obtenir un numéro de référence et suivre la demande jusqu'à sa fermeture.
+- **Ouvrir une demande** — Choisir la catégorie et la gravité perçue, écrire un objet et décrire le problème, sans aucun renseignement de santé. Le numéro de référence (SOU-AAAA-NNNNNN) s'affiche aussitôt : le citer au téléphone.
+- **Suivre** — La liste montre l'état, la priorité attribuée par le soutien et les échéances de prise en charge et de résolution. « Suivre » ouvre l'historique et permet d'ajouter un commentaire.
+- **Rouvrir ou fermer** — Une demande résolue se ferme d'un clic quand le problème est réglé, ou se rouvre avec un motif s'il revient.
 
 ### Écran « Accès de soutien » — web, `/soutien`
 

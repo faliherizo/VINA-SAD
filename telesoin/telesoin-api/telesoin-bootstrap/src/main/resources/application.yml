@@ -106,6 +106,36 @@ telesoin:
     # « partage » : quotas et freins d'authentification comptés en base pour toutes les instances.
     # « instance » : comptés en mémoire, chacune pour soi — poste de développement et essais.
     compteur: ${TELESOIN_DEBIT_COMPTEUR:partage}
+  billetterie:
+    # Devis 14.1, 14.2; Contrat 10.19 (ADR-0105) — règles de la billetterie du soutien. Une cible vide est « non
+    # fixée » : aucun délai n'est calculé pour elle. Notation : ouvrables:PT2H (heures de soutien), horloge:PT3H,
+    # reception:PT30M/PT3H (pendant / hors des heures de soutien). Le fuseau est telesoin.fuseau-horaire.
+    #
+    # Heures de soutien : celles du soutien aux utilisateurs du Devis 14.1 (8 h à 17 h, jours ouvrables). Les heures
+    # de soutien technique du Contrat restent à confirmer par l'organisme (Q-14.2) : ce sont des réglages.
+    ouverture: ${TELESOIN_SOUTIEN_OUVERTURE:08:00}
+    fermeture: ${TELESOIN_SOUTIEN_FERMETURE:17:00}
+    # Jours fériés du Québec (Loi sur les normes du travail, art. 60; Loi sur la fête nationale), 2026 et 2027 :
+    # à prolonger chaque année, et à remplacer par le calendrier convenu avec l'organisme s'il diffère.
+    jours-feries: ${TELESOIN_SOUTIEN_JOURS_FERIES:2026-01-01,2026-04-03,2026-05-18,2026-06-24,2026-07-01,2026-09-07,2026-10-12,2026-12-25,2027-01-01,2027-03-26,2027-05-24,2027-06-24,2027-07-01,2027-09-06,2027-10-11,2027-12-25}
+    # Devis 14.1 : « prise en charge dans un délai maximal de deux (2) heures ouvrables », toute demande.
+    prise-en-charge-generale: ouvrables:PT2H
+    # Contrat 10.19.03 : délai de réponse par niveau de priorité.
+    reponse:
+      P1: reception:PT30M/PT3H
+      P2: reception:PT30M/PT3H
+      P3: ouvrables:PT12H
+      P4: ouvrables:PT48H
+    # Contrat 10.19.03 et 10.19.05 : délai de résolution, compté depuis la prise en charge. Niveaux 1 et 2 : urgences,
+    # comptées à l'horloge (10.19.02); niveaux 3 et 4 : en heures de soutien.
+    resolution:
+      P1: horloge:PT3H
+      P2: horloge:PT3H
+      P3: ouvrables:PT12H
+      P4: ouvrables:PT48H
+    # Aucun délai de réouverture n'est fixé par le Devis ni le Contrat : vide, une demande se rouvre tant qu'elle
+    # n'est pas fermée. Durée ISO-8601 (P7D…) à convenir avec l'organisme.
+    delai-de-reouverture: ${TELESOIN_SOUTIEN_DELAI_DE_REOUVERTURE:}
   supervision:
     # Jeton du collecteur de métriques (/actuator/prometheus). Sans valeur, l'adresse reste fermée.
     jeton: ${TELESOIN_SUPERVISION_JETON:}

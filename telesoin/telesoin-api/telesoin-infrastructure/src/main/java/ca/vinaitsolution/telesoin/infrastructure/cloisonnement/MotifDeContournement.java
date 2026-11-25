@@ -34,7 +34,8 @@ public enum MotifDeContournement {
 
     /**
      * Exploitation de la plateforme (super-administration) : registre des établissements, premier compte
-     * d'administration, destruction de fin de contrat. Rôle sans accès aux données de santé (ADR-0003).
+     * d'administration, destruction de fin de contrat. Rôle sans accès aux données de santé (ADR-0003). Aussi
+     * l'écriture des demandes de soutien que la supervision ouvre, communes à la plateforme (ADR-0105).
      */
     EXPLOITATION("exploitation", false),
 

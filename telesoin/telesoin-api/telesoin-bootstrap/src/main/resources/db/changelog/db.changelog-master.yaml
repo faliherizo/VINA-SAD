@@ -280,3 +280,5 @@ databaseChangeLog:
       file: db/changelog/143-preuves-de-confirmation.sql
   - include:
       file: db/changelog/144-trace-des-routes.sql
+  - include:
+      file: db/changelog/145-billetterie-du-soutien.sql

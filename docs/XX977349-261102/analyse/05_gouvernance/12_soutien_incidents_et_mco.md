@@ -2,15 +2,15 @@
 
 > Livrable documentaire du Devis, critères **14.1, 14.2, 14.3, 14.5, 14.6, 14.8**; rappel de ce qui
 > existe pour la continuité et la sauvegarde (section 17, dont les critères dépendent de l'hébergeur).
-> Révision 2026-11-20. Le critère **14.4** (supervision, registre d'incidents d'exploitation) relève
+> Révision 2026-11-24 (billetterie, ADR-0105). Le critère **14.4** (supervision, registre d'incidents d'exploitation) relève
 > du lot TI 13, en intégration, et n'est pas traité ici. Les délais repris sont **ceux du Devis et du
 > Contrat** : aucun autre délai n'est inscrit. Outils, numéros, noms et coordonnées sont « à fixer »
 > (§ 7). Ce document décrit un processus **proposé**; aucun service de soutien n'est en activité.
 
 | Critère | Section | Preuve dans le dépôt |
 |---|---|---|
-| 14.1 Soutien aux utilisateurs | § 1 | Aide contextuelle et mode d'emploi par écran (`application/assistance/GuideDeLApplication`, `docs/documentation-utilisateur/guide-du-formateur.md`); accès de soutien encadré avec référence de billet (ADR-0037) |
-| 14.2 Soutien technique, priorités et délais | § 1, § 2 | Contrat 10.19.01 à 10.19.05; `02_architecture/08_disponibilite_continuite_slo.md` § 8.1 (SLA relevés), SLO-8 |
+| 14.1 Soutien aux utilisateurs | § 1 | **Billetterie du soutien** (ADR-0105) : écran « Demandes de soutien », numéro de référence, suivi jusqu'à la fermeture, prise en charge en 2 heures ouvrables calculée; aide contextuelle et mode d'emploi par écran (`application/assistance/GuideDeLApplication`, `docs/documentation-utilisateur/guide-du-formateur.md`); accès de soutien encadré avec référence de billet (ADR-0037) |
+| 14.2 Soutien technique, priorités et délais | § 1, § 2 | Contrat 10.19.01 à 10.19.05; billetterie (ADR-0105) : priorités P1-P4, délais réglés (`telesoin.billetterie`), écran « Billetterie du soutien », alertes P1/P2 ouvrant une demande; `02_architecture/08_disponibilite_continuite_slo.md` § 8.1 (SLA relevés), SLO-8 |
 | 14.3 Escalade | § 3 | `08` § 8.4 (étapes de relève et responsables) |
 | 14.5 Incidents de sécurité et de confidentialité | § 4 | `domain/securite` (`EvenementDeSecurite`, `RubriquesDuSignalement`, `RapportPostEvenement`, `RegleDeDetection`), `application/securite` (`DetecterLesEvenementsDeSecurite`, `QualifierLesDetections`, `TenirLeRegistreDeSecurite`); e2e `exigences/evenements-de-securite.spec.ts`; Contrat 10.23.05 |
 | 14.6 Maintien en condition opérationnelle | § 5 | [03](03_gestion_des_vulnerabilites_et_correctifs.md), [04](04_registre_des_correctifs.md), [05](05_processus_de_changement.md), [02](02_nomenclature_logicielle_sbom.md); Liquibase; `docs/deploiement/01-ovh-vps.md` §§ 14-16 |
@@ -26,9 +26,9 @@
 | Heures — soutien aux utilisateurs | 8 h à 17 h, heure du Québec, jours ouvrables (14.1) | Heures reprises telles quelles | Engagement à signer |
 | Heures — soutien technique | Heures de soutien technique du Contrat; niveaux 1 et 2 en dehors des heures (Contrat 10.19.02) | Astreinte pour les niveaux 1 et 2 | Organisation de l'astreinte *à fixer* (Q-14.2) |
 | Téléphone | Ligne sans frais (14.1, 14.2) | — | **Numéro à fixer** (Q-14.1) |
-| Moyen électronique | Au moins un (14.1, 14.2) | Portail de billetterie et adresse de courriel du soutien | **Outil à choisir**, hébergé au Canada (Q-14.1) |
-| Prise en charge (utilisateurs) | ≤ 2 heures ouvrables (14.1) | Accusé avec numéro de référence dès la création du billet | Engagement à signer |
-| Numéro de référence et suivi du statut | Exigé (14.1, 14.2) | Billet numéroté, statut consultable par l'organisme jusqu'à la fermeture | Dépend de l'outil choisi |
+| Moyen électronique | Au moins un (14.1, 14.2) | Billetterie de Télésoin (écran « Demandes de soutien ») et adresse de courriel du soutien | **Billetterie réalisée** (ADR-0105); adresse de courriel à fixer (Q-14.1); un ITSM de l'organisme se brancherait derrière les mêmes ports |
+| Prise en charge (utilisateurs) | ≤ 2 heures ouvrables (14.1) | Accusé avec numéro de référence dès la création du billet | Échéance calculée en heures ouvrables et signalée dépassée (ADR-0105); engagement à signer |
+| Numéro de référence et suivi du statut | Exigé (14.1, 14.2) | Billet numéroté, statut consultable par l'organisme jusqu'à la fermeture | **Réalisé** : `SOU-AAAA-NNNNNN`, historique en ajout seul, réouverture et fermeture (ADR-0105) |
 | Accès de l'équipe de soutien aux données | — | Demande d'accès de soutien motivée, portant la **référence du billet**, approuvée par l'établissement, bornée dans le temps et journalisée (ADR-0037, écrans `/soutien` et `/exploitation/soutien`) | **Réalisé** |
 
 ### Priorités et délais (Contrat 10.19.01 et 10.19.03)
@@ -59,14 +59,41 @@ contournement acceptable appliqué (10.19.05). Seuls les niveaux 1 et 2 sont des
 6. **Analyse de cause** pour tout niveau 1 ou 2 (14.4, lot TI 13).
 
 Mesure du respect des délais : SLO-8 (`08` § 8.2) — demandes de niveau 1 et 2 dont la réponse
-respecte le délai, cible 100 %. Elle exige l'outil de billetterie (Q-14.1).
+respecte le délai, cible 100 %. Elle se lit au rapport mensuel (« Délais du soutien », ADR-0105).
+
+### Billetterie du soutien (ADR-0105)
+
+| Étape du cycle | Dans Télésoin |
+|---|---|
+| Réception | Écran « Demandes de soutien » (`/demandes-de-soutien`) : catégorie, objet, description, gravité perçue; **numéro `SOU-AAAA-NNNNNN`** remis aussitôt. Une alerte P1/P2 d'Alertmanager ouvre elle-même une demande (catégorie « incident ») |
+| Qualification | Écran « Billetterie du soutien » (`/exploitation/billetterie`) : priorité P1-P4 (Contrat 10.19.01), modifiable |
+| Prise en charge | « Prendre en charge » : retour d'appel qui arrête le délai de réponse (10.19.04) |
+| Communication | Commentaires publics (lus par le demandeur) et notes internes (soutien seulement) |
+| Résolution | Correction ou contournement appliqué (10.19.05), qui arrête le délai de résolution |
+| Fermeture | Par le demandeur (son accord) ou par le soutien; réouverture par le demandeur, motivée |
+
+Délais réglés (`telesoin.billetterie`, `application.yml`), comptés en **heures de soutien** : 8 h à 17 h, du lundi
+au vendredi, hors jours fériés du Québec (réglage, à prolonger chaque année). Ce sont les heures du Devis 14.1,
+retenues pour le soutien technique tant que Q-14.2 n'est pas tranchée.
+
+| Délai | Cible réglée | Source |
+|---|---|---|
+| Prise en charge de toute demande | 2 h ouvrables | Devis 14.1 |
+| Réponse P1, P2 | 30 min si reçue pendant les heures de soutien, 3 h sinon | Contrat 10.19.03 |
+| Réponse P3, P4 | 12 h, 48 h ouvrables | Contrat 10.19.03 |
+| Résolution P1, P2 (depuis la prise en charge) | 3 h d'horloge | Contrat 10.19.03, 10.19.05 |
+| Résolution P3, P4 (depuis la prise en charge) | 12 h, 48 h ouvrables | Contrat 10.19.03, 10.19.05 |
+| Réouverture | **Non fixé** : une demande se rouvre tant qu'elle n'est pas fermée | — |
+
+Une échéance dépassée est dite en toutes lettres dans la file et au rapport; une cible non fixée n'est pas calculée.
 
 Les incidents **détectés par la supervision** n'attendent pas qu'on les signale : chaque alerte
 d'Alertmanager (gravité P1 à P4 de la règle) entre d'elle-même au **registre des incidents** de la
 plateforme, en ajout seul, avec son déclenchement et son rétablissement; l'écran « Incidents
 d'exploitation » en donne la rubrique « incidents significatifs » du rapport mensuel et les délais de
 rétablissement P1/P2 (ADR-0100). Le registre ne remplace pas la billetterie : il n'attribue pas de
-numéro de référence à l'organisme et ne suit pas la prise en charge.
+numéro de référence à l'organisme et ne suit pas la prise en charge : c'est la billetterie qui le fait, une alerte
+P1 ou P2 y ouvrant d'elle-même une demande, dont la résolution de l'alerte est notée (ADR-0105).
 
 ---
 
@@ -196,7 +223,7 @@ Les critères 17.1 à 17.5 restent 🏗️ : ils dépendent de l'hébergement r�
 
 | Réf. | Point | Qui |
 |---|---|---|
-| Q-14.1 | Ligne sans frais, adresse et portail de soutien; outil de billetterie (hébergé au Canada) | Soumissionnaire |
+| Q-14.1 | Ligne sans frais, adresse et portail de soutien; outil de billetterie de l'organisme, s'il en impose un (sinon, la billetterie de Télésoin, ADR-0105) | Soumissionnaire |
 | Q-14.2 | Heures de soutien technique applicables au Contrat et organisation de l'astreinte des niveaux 1 et 2 | Organisme (heures), soumissionnaire (astreinte) |
 | Q-14.3 | Matrice d'escalade nominative : noms, suppléants, coordonnées, du côté du soumissionnaire et de l'organisme | Soumissionnaire et organisme |
 | Q-14.5a | Point de contact de sécurité 24/7 et son suppléant | Soumissionnaire |
