@@ -38,6 +38,14 @@ Fonctionnalité: Veiller sur l'agenda entre deux plans, et relire les reçus de 
     Quand la veille passe
     Alors "inf.b" n'a reçu aucune notification
 
+  Scénario: CE-11 — la fréquence de la veille est celle de l'établissement
+    Étant donné une visite demain à 10 h sans intervenant
+    Et l'établissement veille toutes les heures
+    Quand la veille bat 15 minutes après l'heure
+    Alors "inf.b" n'a reçu aucune notification
+    Quand la veille bat 60 minutes après l'heure
+    Alors "inf.b" a reçu 1 notification « Une intervention reste à planifier »
+
   Scénario: CE-06 — une intervention laissée par le plan du jour a déjà été signalée
     Étant donné une visite demain à 10 h sans intervenant
     Et le dernier plan de routes de demain n'a pas pu la placer

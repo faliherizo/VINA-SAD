@@ -10,6 +10,7 @@ import ca.vinaitsolution.telesoin.domain.servicerendu.OccurrencePrevue;
 import ca.vinaitsolution.telesoin.domain.servicerendu.PositionALaConfirmation;
 import ca.vinaitsolution.telesoin.domain.servicerendu.PreuveDeConfirmation;
 import ca.vinaitsolution.telesoin.domain.servicerendu.Realisation;
+import ca.vinaitsolution.telesoin.domain.servicerendu.ReglesDePosition;
 import java.util.Optional;
 
 /**
@@ -48,9 +49,9 @@ final class ConfirmationGeolocalisee implements MecanismeDeConfirmation {
         CommandePreuve.PositionRelevee relevee = demande.preuve().map(CommandePreuve::position)
                 .orElseThrow(() -> new RegleMetierViolee("Relevez votre position, ou dites pourquoi l'appareil n'en a "
                         + "pas."));
-        int tolerance = demande.acces().regles(demande.contexte()).toleranceDeGeolocalisationMetres();
+        ReglesDePosition regles = demande.acces().regles(demande.contexte()).position();
         if (relevee.indisponible() != null) {
-            return Optional.of(PositionALaConfirmation.sansReleve(raison(relevee.indisponible()), tolerance));
+            return Optional.of(PositionALaConfirmation.sansReleve(raison(relevee.indisponible()), regles));
         }
         if (relevee.latitude() == null || relevee.longitude() == null || relevee.precisionMetres() == null) {
             throw new RegleMetierViolee("Une position relevée a sa latitude, sa longitude et son incertitude.");
@@ -58,7 +59,7 @@ final class ConfirmationGeolocalisee implements MecanismeDeConfirmation {
         String lieu = demande.constat().realisation().map(Realisation::lieu).orElse(demande.prevue().lieu());
         return Optional.of(PositionALaConfirmation.evaluer(new Coordonnees(relevee.latitude(), relevee.longitude()),
                 relevee.precisionMetres(), outils.lieux().localiser(demande.contexte().etablissement(), lieu),
-                tolerance));
+                regles));
     }
 
     private static ConstatDePosition raison(String indisponible) {

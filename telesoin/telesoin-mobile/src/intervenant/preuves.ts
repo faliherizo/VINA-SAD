@@ -121,7 +121,7 @@ export const libellesDesPreuves = {
   nomTape: 'En confirmant, la personne atteste par son nom tapé, faute de pouvoir tracer.',
   avisPosition:
     "Avis : votre position sera relevée une seule fois, maintenant, et comparée au lieu de la prestation. Seuls le "
-    + 'constat (dans la zone, hors zone ou indisponible) et la distance arrondie à 50 m sont conservés; vos '
+    + 'constat (dans la zone, hors zone ou indisponible) et la distance arrondie à 50 m ou plus sont conservés; vos '
     + 'coordonnées ne le sont jamais. Vous pouvez refuser : le refus est consigné tel quel.',
   relever: 'Relever ma position',
   refuser: 'Confirmer sans partager ma position',

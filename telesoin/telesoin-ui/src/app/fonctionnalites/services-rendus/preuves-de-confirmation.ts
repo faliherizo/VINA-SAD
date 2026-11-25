@@ -245,7 +245,7 @@ export function preuveDepuis(mode: Mecanisme | '', saisie: SaisieDeLaPreuve): Co
       @case ('GEOLOCALISATION') {
         <p class="avis" id="avis-position">
           Avis : votre position sera relevée une seule fois, maintenant, et comparée au lieu de la prestation. Seuls le
-          constat (dans la zone, hors zone ou indisponible) et la distance arrondie à 50 m sont conservés; vos
+          constat (dans la zone, hors zone ou indisponible) et la distance arrondie à 50 m ou plus sont conservés; vos
           coordonnées ne le sont jamais. Vous pouvez refuser : le refus est consigné tel quel.
         </p>
         <div class="actions">

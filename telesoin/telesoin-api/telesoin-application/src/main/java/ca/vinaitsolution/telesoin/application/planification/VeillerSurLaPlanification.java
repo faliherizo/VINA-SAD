@@ -56,9 +56,15 @@ public class VeillerSurLaPlanification {
         boolean estOfferte(ContexteAutorisation systeme);
     }
 
-    /** Les établissements à veiller, si la planification y est offerte, et l'horizon de chacun en jours. */
+    /** Les établissements à veiller, si la planification y est offerte, l'horizon de chacun en jours et sa fréquence. */
     public record Perimetre(DepotEtablissements etablissements, PlanificationOfferte offerte,
-                            Function<IdentifiantEtablissement, Long> horizonEnJours) {
+                            Function<IdentifiantEtablissement, Long> horizonEnJours,
+                            Function<IdentifiantEtablissement, FrequenceDeLaVeille> frequence) {
+
+        boolean veille(Etablissement etablissement, ContexteAutorisation systeme, Instant maintenant) {
+            return etablissement.actif() && offerte.estOfferte(systeme)
+                    && frequence.apply(etablissement.identifiant()).estDue(maintenant);
+        }
     }
 
     public VeillerSurLaPlanification(SourcesDeLaPlanification sources, DepotRoutes routes, Perimetre perimetre,
@@ -75,12 +81,12 @@ public class VeillerSurLaPlanification {
                 .valeur(PARAMETRE_HORIZON).map(Long::parseLong).orElse(HORIZON_PAR_DEFAUT);
     }
 
-    /** Un passage de la veille, sur tous les établissements actifs où la planification est offerte. */
+    /** Un battement de la veille : tous les établissements actifs où la planification est offerte et la veille due. */
     public int veiller() {
         int deposees = 0;
         for (Etablissement etablissement : perimetre.etablissements().tous()) {
             ContexteAutorisation systeme = ContexteAutorisation.systeme(etablissement.identifiant());
-            if (etablissement.actif() && perimetre.offerte().estOfferte(systeme)) {
+            if (perimetre.veille(etablissement, systeme, acces.horloge(systeme).instant())) {
                 deposees += veiller(systeme);
             }
         }

@@ -240,7 +240,7 @@ dépendance transitive les ajoute parfois d'elle-même au manifeste fusionné, e
 que personne ne l'ait demandée est exactement ce qu'on ne veut pas découvrir en revue de magasin. La
 localisation **pendant l'utilisation** est déclarée depuis l'ADR-0103, avec le code qui la justifie : la
 confirmation géolocalisée d'une visite, si l'établissement l'active, relève la position une seule fois, à la
-demande de l'intervenant; seuls le constat et la distance arrondie à 50 m sont conservés par le serveur.
+demande de l'intervenant; seuls le constat et la distance arrondie à 50 m ou plus sont conservés par le serveur.
 
 ### Construire et déposer
 

@@ -31,6 +31,7 @@ import ca.vinaitsolution.telesoin.domain.route.Coordonnees;
 import ca.vinaitsolution.telesoin.domain.servicerendu.ModeDeConfirmation;
 import ca.vinaitsolution.telesoin.domain.servicerendu.OccurrencePrevue;
 import ca.vinaitsolution.telesoin.domain.servicerendu.ReferentielsDesServicesRendus;
+import ca.vinaitsolution.telesoin.domain.servicerendu.ReglesDePosition;
 import ca.vinaitsolution.telesoin.domain.servicerendu.ReglesDesServicesRendus;
 import ca.vinaitsolution.telesoin.domain.servicerendu.SceauDeLaPreuve;
 import ca.vinaitsolution.telesoin.domain.signature.EmpreinteDuContenu;
@@ -99,7 +100,7 @@ class PreuvesDeConfirmationApplicationTest {
     private final List<String> empreintesTransmises = new ArrayList<>();
     private final Map<String, Coordonnees> lieux = new java.util.HashMap<>(Map.of("12 rue des Érables", DOMICILE));
     private ReglesDesServicesRendus regles = new ReglesDesServicesRendus(EnumSet.allOf(ModeDeConfirmation.class), null,
-            null, 250);
+            null);
     private ConfirmerLesServicesRendus confirmer;
     private CorrigerLesServicesRendus corriger;
     private IdentifiantUsager louise;
@@ -187,8 +188,10 @@ class PreuvesDeConfirmationApplicationTest {
             regles = ReglesDesServicesRendusDeLEtablissement.lire(new ConfigurationDeModule(
                     new CleDeModule(ReglesDesServicesRendusDeLEtablissement.MODULE), new TreeMap<>(Map.of(
                     "signatureDeLUsager", "true", "geolocalisationDeLIntervenant", "true",
-                    ReglesDesServicesRendusDeLEtablissement.TOLERANCE_DE_GEOLOCALISATION, "100"))));
-            assertThat(regles.toleranceDeGeolocalisationMetres()).isEqualTo(100);
+                    ReglesDesServicesRendusDeLEtablissement.TOLERANCE_DE_GEOLOCALISATION, "100",
+                    ReglesDesServicesRendusDeLEtablissement.ARRONDI_DE_LA_DISTANCE, "200"))));
+            assertThat(regles.position().toleranceMetres()).isEqualTo(100);
+            assertThat(regles.position().arrondiMetres()).isEqualTo(200);
             assertThat(confirmer.consulter(infA, visite.identifiant().toString()).mecanismes()).containsExactly(
                     "PAR_L_INTERVENANT", "SIGNATURE_DE_L_USAGER", "GEOLOCALISATION");
         }
@@ -319,7 +322,8 @@ class PreuvesDeConfirmationApplicationTest {
         @Test
         @DisplayName("loin du lieu : hors de la zone; à la tolérance de l'établissement")
         void horsDeLaZone() {
-            regles = new ReglesDesServicesRendus(EnumSet.allOf(ModeDeConfirmation.class), null, null, 50);
+            regles = new ReglesDesServicesRendus(EnumSet.allOf(ModeDeConfirmation.class), null, null,
+                    new ReglesDePosition(50, 50));
             VueVersion version = confirmation(infA, ModeDeConfirmation.GEOLOCALISATION,
                     position(46.8139 + 0.00108, -71.2080, 12.0, null));
             assertThat(version.preuve().position().constat()).isEqualTo("HORS_DE_LA_ZONE");
@@ -439,7 +443,7 @@ class PreuvesDeConfirmationApplicationTest {
         @Test
         @DisplayName("seuls des mécanismes à preuve offerts : rien à corriger par eux")
         void seulementAPreuve() {
-            regles = new ReglesDesServicesRendus(Set.of(ModeDeConfirmation.GEOLOCALISATION), null, null, 250);
+            regles = new ReglesDesServicesRendus(Set.of(ModeDeConfirmation.GEOLOCALISATION), null, null);
             VueOccurrence vue = confirmer.confirmer(infA, visite.identifiant().toString(),
                     realise(ModeDeConfirmation.GEOLOCALISATION, position(null, null, null, "POSITION_INDISPONIBLE")));
             assertThat(vue.mecanismes()).containsExactly("GEOLOCALISATION");

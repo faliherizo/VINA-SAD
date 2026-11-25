@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin;
 
 import ca.vinaitsolution.telesoin.application.identite.ChargementDesRoles;
 import ca.vinaitsolution.telesoin.application.notification.EmettreDesNotifications;
+import ca.vinaitsolution.telesoin.application.planification.FrequenceDeLaVeille;
 import ca.vinaitsolution.telesoin.application.planification.VeillerSurLaPlanification;
 import ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
@@ -125,7 +126,8 @@ public class ConfigurationPlanification {
                                                                ParametresDEtablissement parametres,
                                                                EmettreDesNotifications notifications) {
         return new VeillerSurLaPlanification(sources, routes, new VeillerSurLaPlanification.Perimetre(etablissements,
-                planificationOfferte(garde), VeillerSurLaPlanification.horizonSelon(parametres)), notifications);
+                planificationOfferte(garde), VeillerSurLaPlanification.horizonSelon(parametres),
+                FrequenceDeLaVeille.selon(parametres)), notifications);
     }
 
     /** La planification est offerte là où son module est actif. */

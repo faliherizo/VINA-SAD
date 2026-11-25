@@ -22,6 +22,7 @@ Situation commune : la visite d'hier chez Louise Tremblay, au « 12 rue des Éra
 | CE-05 | Signature activée; fournisseur injoignable | « inf.a » fait signer | Signature électronique indisponible; la visite reste sans service rendu | Aucune confirmation sans sa preuve |
 | CE-06 | Géolocalisation activée | « inf.a » confirme à 120 m du lieu | Constat « DANS_LA_ZONE », distance 100 m, tolérance 250 m; aucune coordonnée dans la preuve | Minimisation de la position |
 | CE-07 | Géolocalisation activée, tolérance 50 m | « inf.a » confirme à 120 m du lieu | Constat « HORS_DE_LA_ZONE » | La tolérance est un paramètre de l'établissement |
+| CE-13 | Géolocalisation activée, arrondi 200 m | « inf.a » confirme à 120 m du lieu | Constat « DANS_LA_ZONE », distance 200 m | Le pas d'arrondi est un paramètre de l'établissement (50 m au moins) |
 | CE-08 | Géolocalisation activée | « inf.a » refuse la permission à son appareil | Confirmation consignée, constat « PERMISSION_REFUSEE », sans distance | Le refus de la permission ne bloque pas, il se consigne |
 | CE-09 | Appel activé | « pilote » consigne un appel d'hier 16 h 30, joint, « Louise », « Visite faite » | Version « APPEL_DE_CONFIRMATION » par « pilote »; appel joint, interlocuteur et issue conservés | L'appel est consigné par l'équipe |
 | CE-10 | Appel activé | « pilote » consigne un appel daté de demain | Refus : l'appel a eu lieu avant d'être consigné | Pas d'appel à venir |

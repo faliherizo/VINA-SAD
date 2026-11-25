@@ -46,6 +46,11 @@ public class EtapesDesPreuvesDeConfirmation {
                 String.valueOf(metres));
     }
 
+    @Etantdonné("l'arrondi de la distance est de {int} m")
+    public void arrondi(int metres) {
+        monde.parametres.put(ReglesDesServicesRendusDeLEtablissement.ARRONDI_DE_LA_DISTANCE, String.valueOf(metres));
+    }
+
     @Etantdonné("le fournisseur de signature ne répond plus")
     public void fournisseurInjoignable() {
         monde.fournisseur.rendreIndisponible();

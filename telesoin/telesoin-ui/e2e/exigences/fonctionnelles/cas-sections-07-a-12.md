@@ -75,7 +75,7 @@ Reste : — (la journalisation des actes `PROPOSER_UNE_CORRECTION_DE_SERVICE` / 
 | EF-7.5-3 | pilote | idem | Approuver depuis « Corrections à approuver »; rouvrir l'occurrence | File vide; version 2 « En vigueur », version 1 conservée « Remplacée par une correction approuvée », « Approuvée par pilote.clinique » |
 
 ### 7.6 🟡 Plusieurs mécanismes de confirmation selon les profils
-Reste : la liste des mécanismes attendus (signature de l'usager, géolocalisation, appel) est une question ouverte (Q-7.6).
+Reste : écran mobile de confirmation avec preuve non essayé sur un appareil.
 
 | Id | Compte | Préconditions | Actions | Résultat attendu |
 |---|---|---|---|---|
@@ -265,7 +265,7 @@ Défauts de l'application révélés et corrigés en chemin :
 | 7.3 | ✅ | EF-7.3-1 à 4 | ✅ réussi |
 | 7.4 | ✅ | EF-7.4-1 à 3 | ✅ réussi |
 | 7.5 | ✅ | EF-7.5-1 à 3 | ✅ réussi |
-| 7.6 | ✅ | EF-7.6-1 à 7 | ✅ réussi |
+| 7.6 | 🟡 | EF-7.6-1 à 7 | ✅ réussi |
 | 8.1 | ✅ | EF-8.1-1 à 4 | ✅ réussi |
 | 8.2 | 🟡 | EF-8.2-1 à 4 | ✅ réussi |
 | 8.3 | 🟡 | EF-8.3-1 à 4 | ✅ réussi |

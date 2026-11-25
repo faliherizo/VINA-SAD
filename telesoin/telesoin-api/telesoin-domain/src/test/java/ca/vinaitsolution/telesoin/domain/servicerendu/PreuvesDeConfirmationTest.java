@@ -38,6 +38,10 @@ class PreuvesDeConfirmationTest {
                 Optional.of(new TraceManuscrite(TRACE)), recapitulatif, sceau(recapitulatif));
     }
 
+    private static ReglesDePosition tolerant(int toleranceMetres) {
+        return new ReglesDePosition(toleranceMetres, ReglesDePosition.ARRONDI_PAR_DEFAUT);
+    }
+
     @Nested
     @DisplayName("Mécanismes")
     class Mecanismes {
@@ -61,13 +65,13 @@ class PreuvesDeConfirmationTest {
             ReglesDesServicesRendus parDefaut = ReglesDesServicesRendus.parDefaut();
             assertThat(parDefaut.modesOfferts()).containsExactlyInAnyOrder(ModeDeConfirmation.PAR_L_INTERVENANT,
                     ModeDeConfirmation.SAISIE_ADMINISTRATIVE, ModeDeConfirmation.PAR_LE_PARTENAIRE);
-            assertThat(parDefaut.toleranceDeGeolocalisationMetres()).isEqualTo(250);
-            assertThat(new ReglesDesServicesRendus(Set.of(), null, Duration.ZERO, 100).toleranceDeGeolocalisationMetres())
+            assertThat(parDefaut.position().toleranceMetres()).isEqualTo(250);
+            assertThat(new ReglesDesServicesRendus(Set.of(), null, Duration.ZERO,
+                    tolerant(100)).position().toleranceMetres())
                     .isEqualTo(100);
-            assertThat(new ReglesDesServicesRendus(Set.of(), null, null, 10).toleranceDeGeolocalisationMetres())
-                    .as("trop serrée : la valeur par défaut").isEqualTo(250);
-            assertThat(new ReglesDesServicesRendus(Set.of(), null, null, 9_000).toleranceDeGeolocalisationMetres())
-                    .isEqualTo(250);
+            assertThat(parDefaut.position().arrondiMetres()).isEqualTo(50);
+            assertThat(new ReglesDesServicesRendus(Set.of(), null, null, null).position())
+                    .isEqualTo(ReglesDePosition.parDefaut());
         }
     }
 
@@ -190,7 +194,8 @@ class PreuvesDeConfirmationTest {
         void dansLaZone() {
             Coordonnees aCote = new Coordonnees(46.8139 + 0.00108, -71.2080);
 
-            PositionALaConfirmation position = PositionALaConfirmation.evaluer(aCote, 15, Optional.of(DOMICILE), 250);
+            PositionALaConfirmation position = PositionALaConfirmation.evaluer(aCote, 15, Optional.of(DOMICILE),
+                    tolerant(250));
 
             assertThat(position.constat()).isEqualTo(ConstatDePosition.DANS_LA_ZONE);
             assertThat(position.distanceMetres()).contains(100);
@@ -202,63 +207,87 @@ class PreuvesDeConfirmationTest {
         @DisplayName("à 2 km : hors de la zone; la limite exacte compte dans la zone")
         void horsDeLaZone() {
             Coordonnees loin = new Coordonnees(46.8139 + 0.018, -71.2080);
-            assertThat(PositionALaConfirmation.evaluer(loin, 10, Optional.of(DOMICILE), 250).distanceMetres())
+            assertThat(PositionALaConfirmation.evaluer(loin, 10, Optional.of(DOMICILE), tolerant(250)).distanceMetres())
                     .contains(2_000);
-            assertThat(PositionALaConfirmation.evaluer(loin, 10, Optional.of(DOMICILE), 250).constat())
+            assertThat(PositionALaConfirmation.evaluer(loin, 10, Optional.of(DOMICILE), tolerant(250)).constat())
                     .isEqualTo(ConstatDePosition.HORS_DE_LA_ZONE);
-            assertThat(PositionALaConfirmation.evaluer(DOMICILE, 0, Optional.of(DOMICILE), 25).constat())
+            assertThat(PositionALaConfirmation.evaluer(DOMICILE, 0, Optional.of(DOMICILE), tolerant(25)).constat())
                     .isEqualTo(ConstatDePosition.DANS_LA_ZONE);
             assertThat(PositionALaConfirmation.distance(DOMICILE, DOMICILE)).isZero();
-            assertThat(PositionALaConfirmation.arrondir(74)).isEqualTo(50);
-            assertThat(PositionALaConfirmation.arrondir(76)).isEqualTo(100);
+            assertThat(tolerant(250).arrondir(74)).isEqualTo(50);
+            assertThat(tolerant(250).arrondir(76)).isEqualTo(100);
+            PositionALaConfirmation grossie = PositionALaConfirmation.evaluer(loin, 10, Optional.of(DOMICILE),
+                    new ReglesDePosition(250, 500));
+            assertThat(grossie.distanceMetres()).contains(2_000);
+            assertThat(grossie.arrondiMetres()).isEqualTo(500);
+        }
+
+        @Test
+        @DisplayName("le pas d'arrondi se règle de 50 à 1 000 m : jamais plus fin que la minimisation évaluée")
+        void arrondiReglable() {
+            assertThat(new ReglesDePosition(250, 300).arrondir(440)).isEqualTo(300);
+            assertThat(new ReglesDePosition(25, 1_000).arrondir(400)).isZero();
+            assertThat(new ReglesDePosition(5_000, 50).toleranceMetres()).isEqualTo(5_000);
+            assertThatThrownBy(() -> new ReglesDePosition(250, 49)).hasMessageContaining("arrondi");
+            assertThatThrownBy(() -> new ReglesDePosition(250, 1_001)).hasMessageContaining("arrondi");
+            assertThatThrownBy(() -> new PositionALaConfirmation(ConstatDePosition.HORS_DE_LA_ZONE, Optional.of(350),
+                    new ReglesDePosition(250, 100))).hasMessageContaining("arrondie à 100 m");
         }
 
         @Test
         @DisplayName("imprécise ou sans lieu localisé, la position ne tranche pas et aucune distance ne reste")
         void neTranchePas() {
-            assertThat(PositionALaConfirmation.evaluer(DOMICILE, 400, Optional.of(DOMICILE), 250))
+            assertThat(PositionALaConfirmation.evaluer(DOMICILE, 400, Optional.of(DOMICILE), tolerant(250)))
                     .isEqualTo(new PositionALaConfirmation(ConstatDePosition.PRECISION_INSUFFISANTE, Optional.empty(),
-                            250));
-            assertThat(PositionALaConfirmation.evaluer(DOMICILE, 5, Optional.empty(), 250).constat())
+                            tolerant(250)));
+            assertThat(PositionALaConfirmation.evaluer(DOMICILE, 5, Optional.empty(), tolerant(250)).constat())
                     .isEqualTo(ConstatDePosition.LIEU_NON_LOCALISE);
-            assertThatThrownBy(() -> PositionALaConfirmation.evaluer(DOMICILE, -1, Optional.of(DOMICILE), 250))
+            assertThatThrownBy(() -> PositionALaConfirmation.evaluer(DOMICILE, -1, Optional.of(DOMICILE), tolerant(250)))
                     .hasMessageContaining("incertitude");
-            assertThatThrownBy(() -> PositionALaConfirmation.evaluer(DOMICILE, Double.NaN, Optional.of(DOMICILE), 250))
+            assertThatThrownBy(() -> PositionALaConfirmation.evaluer(DOMICILE, Double.NaN, Optional.of(DOMICILE),
+                    tolerant(250)))
                     .hasMessageContaining("incertitude");
-            assertThatThrownBy(() -> PositionALaConfirmation.evaluer(null, 5, Optional.of(DOMICILE), 250))
+            assertThatThrownBy(() -> PositionALaConfirmation.evaluer(null, 5, Optional.of(DOMICILE), tolerant(250)))
                     .isInstanceOf(NullPointerException.class);
         }
 
         @Test
         @DisplayName("sans position, l'appareil dit pourquoi : permission refusée ou position indisponible")
         void sansReleve() {
-            assertThat(PositionALaConfirmation.sansReleve(ConstatDePosition.PERMISSION_REFUSEE, 250).distanceMetres())
+            assertThat(PositionALaConfirmation.sansReleve(ConstatDePosition.PERMISSION_REFUSEE,
+                    tolerant(250)).distanceMetres())
                     .isEmpty();
-            assertThat(PositionALaConfirmation.sansReleve(ConstatDePosition.POSITION_INDISPONIBLE, 250).constat())
+            assertThat(PositionALaConfirmation.sansReleve(ConstatDePosition.POSITION_INDISPONIBLE,
+                    tolerant(250)).constat())
                     .isEqualTo(ConstatDePosition.POSITION_INDISPONIBLE);
-            assertThatThrownBy(() -> PositionALaConfirmation.sansReleve(ConstatDePosition.DANS_LA_ZONE, 250))
+            assertThatThrownBy(() -> PositionALaConfirmation.sansReleve(ConstatDePosition.DANS_LA_ZONE, tolerant(250)))
                     .hasMessageContaining("pourquoi");
-            assertThatThrownBy(() -> PositionALaConfirmation.sansReleve(null, 250)).hasMessageContaining("pourquoi");
+            assertThatThrownBy(() -> PositionALaConfirmation.sansReleve(null,
+                    tolerant(250))).hasMessageContaining("pourquoi");
         }
 
         @Test
         @DisplayName("une distance accompagne un constat mesuré, arrondie; la tolérance reste dans ses bornes")
         void invariants() {
-            assertThatThrownBy(() -> new PositionALaConfirmation(ConstatDePosition.DANS_LA_ZONE, Optional.empty(), 250))
+            assertThatThrownBy(() -> new PositionALaConfirmation(ConstatDePosition.DANS_LA_ZONE, Optional.empty(),
+                    tolerant(250)))
                     .hasMessageContaining("distance");
             assertThatThrownBy(() -> new PositionALaConfirmation(ConstatDePosition.PERMISSION_REFUSEE, Optional.of(50),
-                    250)).hasMessageContaining("distance");
-            assertThatThrownBy(() -> new PositionALaConfirmation(ConstatDePosition.DANS_LA_ZONE, Optional.of(120), 250))
+                    tolerant(250))).hasMessageContaining("distance");
+            assertThatThrownBy(() -> new PositionALaConfirmation(ConstatDePosition.DANS_LA_ZONE, Optional.of(120),
+                    tolerant(250)))
                     .hasMessageContaining("arrondie");
-            assertThatThrownBy(() -> new PositionALaConfirmation(ConstatDePosition.DANS_LA_ZONE, Optional.of(-50), 250))
+            assertThatThrownBy(() -> new PositionALaConfirmation(ConstatDePosition.DANS_LA_ZONE, Optional.of(-50),
+                    tolerant(250)))
                     .hasMessageContaining("arrondie");
-            assertThatThrownBy(() -> new PositionALaConfirmation(ConstatDePosition.LIEU_NON_LOCALISE, null, 24))
+            assertThatThrownBy(() -> new PositionALaConfirmation(ConstatDePosition.LIEU_NON_LOCALISE, null, tolerant(24)))
                     .hasMessageContaining("tolérance");
-            assertThatThrownBy(() -> new PositionALaConfirmation(ConstatDePosition.LIEU_NON_LOCALISE, null, 5_001))
+            assertThatThrownBy(() -> new PositionALaConfirmation(ConstatDePosition.LIEU_NON_LOCALISE, null,
+                    tolerant(5_001)))
                     .hasMessageContaining("tolérance");
-            assertThatThrownBy(() -> PositionALaConfirmation.evaluer(DOMICILE, 1, Optional.of(DOMICILE), 5_001))
+            assertThatThrownBy(() -> PositionALaConfirmation.evaluer(DOMICILE, 1, Optional.of(DOMICILE), tolerant(5_001)))
                     .hasMessageContaining("tolérance");
-            assertThatThrownBy(() -> new PositionALaConfirmation(null, Optional.empty(), 250))
+            assertThatThrownBy(() -> new PositionALaConfirmation(null, Optional.empty(), tolerant(250)))
                     .isInstanceOf(NullPointerException.class);
             assertThat(ConstatDePosition.LIEU_NON_LOCALISE.estDeLAppareil()).isFalse();
             assertThat(ConstatDePosition.HORS_DE_LA_ZONE.estMesure()).isTrue();
@@ -334,7 +363,7 @@ class PreuvesDeConfirmationTest {
             assertThat(new Signature("pilote", LE, ModeDeConfirmation.APPEL_DE_CONFIRMATION, Optional.empty(),
                     Optional.of(pile)).preuve()).isPresent();
             PositionALaConfirmation position = PositionALaConfirmation.sansReleve(ConstatDePosition.PERMISSION_REFUSEE,
-                    250);
+                    tolerant(250));
             assertThat(new Signature("inf.a", LE, ModeDeConfirmation.GEOLOCALISATION, Optional.empty(),
                     Optional.of(position)).preuve()).contains(position);
         }

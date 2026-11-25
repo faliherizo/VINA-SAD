@@ -56,7 +56,7 @@ Option 3.
   | Mécanisme | Paramètre (défaut) | Permission (rôle de départ) | Contexte | Preuve |
   |---|---|---|---|---|
   | `SignatureDeLUsagerRecueillie` | `signatureDeLUsager` (faux) | `services-rendus.services.recueillir-la-signature-de-l-usager` (intervenant) | assigné à l'occurrence, occurrence d'un usager | signataire, qualité (usager ou représentant), tracé ou nom tapé, récapitulatif signé, sceau |
-  | `ConfirmationGeolocalisee` | `geolocalisationDeLIntervenant` (faux), tolérance `toleranceDeGeolocalisationEnMetres` (250, de 25 à 5 000) | `services-rendus.services.confirmer-par-geolocalisation` (intervenant) | assigné à l'occurrence | constat, distance arrondie, tolérance |
+  | `ConfirmationGeolocalisee` | `geolocalisationDeLIntervenant` (faux), tolérance `toleranceDeGeolocalisationEnMetres` (250, de 25 à 5 000), arrondi `arrondiDeLaDistanceEnMetres` (50, de 50 à 1 000) | `services-rendus.services.confirmer-par-geolocalisation` (intervenant) | assigné à l'occurrence | constat, distance arrondie, tolérance |
   | `AppelDeConfirmationConsigne` | `appelDeConfirmation` (faux) | `services-rendus.services.consigner-un-appel-de-confirmation` (pilotage, limitable à ses équipes) | occurrence d'un usager dans sa portée | instant, joint, interlocuteur, issue |
 
   La preuve est produite **avant toute écriture** (`MecanismeDeConfirmation.preuve`), puis la version et sa preuve
@@ -78,7 +78,7 @@ Option 3.
     configuré — seule l'adresse lui est transmise);
   - **seul le constat est conservé** : `DANS_LA_ZONE`, `HORS_DE_LA_ZONE`, `PERMISSION_REFUSEE`,
     `POSITION_INDISPONIBLE`, `PRECISION_INSUFFISANTE` (incertitude au-delà de la tolérance), `LIEU_NON_LOCALISE`, avec
-    la distance **arrondie à 50 m** et la tolérance appliquée. Les coordonnées ne sont écrites nulle part : aucune
+    la distance **arrondie au pas de l'établissement (50 m par défaut)** et la tolérance appliquée. Les coordonnées ne sont écrites nulle part : aucune
     colonne ne les accueille, le journal ne consigne pas le contenu des commandes, les messages d'erreur ne les citent
     pas. La distance arrondie à un lieu connu situe l'intervenant sur un anneau, jamais en un point;
   - le refus de la permission **ne bloque pas** la confirmation : il est consigné comme tel, et l'équipe en juge.
@@ -155,5 +155,16 @@ serait celui de la session).
     répond, et un lieu jamais localisé donne `LIEU_NON_LOCALISE`;
   - les rôles déjà créés dans un établissement reçoivent les trois permissions par leur modèle; un rôle personnalisé
     les reçoit de l'administration (`identite.roles.administrer`);
-  - décisions à valider avec l'organisme : tolérance de 250 m, arrondi de 50 m, refus de position non bloquant,
+  - décisions à valider avec l'organisme : refus de position non bloquant,
     signature par un représentant.
+
+## Complément du 2026-11-25 — arrondi réglable
+
+La tolérance (250 m) et l'arrondi (50 m) sont acceptés comme valeurs par défaut et se règlent par établissement
+(`toleranceDeGeolocalisationEnMetres`, `arrondiDeLaDistanceEnMetres`). Le pas va de 50 à 1 000 m : un réglage renforce la
+minimisation évaluée, il ne l'affaiblit pas; un pas plus fin exigerait de réviser l'évaluation des facteurs relatifs à la
+vie privée, donc ce code. Chaque preuve garde le pas appliqué (Liquibase 147, `arrondi_metres`); une preuve antérieure
+n'en porte pas (50 m) et n'est pas réécrite. Objet valeur `ReglesDePosition`. Option écartée : arrondir à l'affichage —
+la distance fine resterait en base.
+
+Le critère 7.6 est ramené à 🟡 tant que l'écran mobile n'a pas été essayé sur un appareil.
