@@ -84,6 +84,8 @@ class JournauxTechniquesArchitectureTest {
                     + "refusée; jamais la clé (ADR-0060)"),
             Map.entry("OrdonnanceurDesInvitationsAuPortail", "nombre d'invitations au portail partenaire remises "
                     + "(ADR-0059)"),
+            Map.entry("OrdonnanceurDeLaVeilleDePlanification", "nombre de notifications d'anomalie déposées par la "
+                    + "veille; ni usager, ni lieu, ni intervention (ADR-0109)"),
             Map.entry("CompteurDesInterfacesMicrometer", "code du flux, nature et lieu d'une panne d'interface; jamais "
                     + "son message, qui peut nommer un usager (ADR-0063)"),
             Map.entry("OrdonnanceurDuVersementAuDci", "code d'établissement et nombres de notes émises et reprises vers "

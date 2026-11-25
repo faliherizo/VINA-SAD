@@ -22,7 +22,8 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Boîte d'envoi des notifications et journal des livraisons (ADR-0095, Liquibase 136). Le dépôt est idempotent par
+ * Boîte d'envoi des notifications et journal des livraisons (ADR-0095, Liquibase 136); les reçus qu'une passerelle
+ * laisse à relire s'inscrivent avec la consignation de l'envoi accepté (ADR-0109, Liquibase 148). Le dépôt est idempotent par
  * la contrainte d'unicité (établissement, clé, canal). Un seul relais passe à la fois, sous le verrou des tâches
  * planifiées (ADR-0049) : deux instances ne livrent pas le même envoi.
  */
@@ -92,6 +93,11 @@ public class BoiteDEnvoiJdbc implements BoiteDEnvoi, NotificationsRecues {
                 .addValue("etab", etablissement).addValue("numero", tentative.numero())
                 .addValue("le", utc(tentative.le())).addValue("issue", tentative.issue().name())
                 .addValue("detail", tronquer(tentative.detail())));
+        consignation.recus().forEach(recu -> jdbc.update("insert into recu_a_relire (etablissement, ticket, envoi_id, "
+                + "jeton, accepte_le) values (:etab, :ticket, :id, :jeton, :accepte) on conflict do nothing",
+                new MapSqlParameterSource("etab", etablissement).addValue("ticket", recu.ticket())
+                        .addValue("id", recu.envoi()).addValue("jeton", recu.jeton())
+                        .addValue("accepte", utc(recu.accepteLe()))));
     }
 
     @Override

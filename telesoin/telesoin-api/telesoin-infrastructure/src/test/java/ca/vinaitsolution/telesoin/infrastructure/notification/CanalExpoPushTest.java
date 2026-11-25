@@ -7,6 +7,7 @@ import ca.vinaitsolution.telesoin.domain.notification.Canal;
 import ca.vinaitsolution.telesoin.domain.notification.CanalDeNotification;
 import ca.vinaitsolution.telesoin.domain.notification.JetonDAppareil;
 import ca.vinaitsolution.telesoin.domain.notification.NotificationPoussee;
+import ca.vinaitsolution.telesoin.domain.notification.RecuAttendu;
 import ca.vinaitsolution.telesoin.domain.notification.ResultatDeLivraison;
 import ca.vinaitsolution.telesoin.domain.notification.SujetDeNotification;
 import java.net.URI;
@@ -65,6 +66,11 @@ class CanalExpoPushTest extends ContratDuCanalDeNotification {
     }
 
     @Override
+    protected boolean laisseDesRecus() {
+        return true;
+    }
+
+    @Override
     protected List<String> transmis() {
         return simulateur.requetes().stream().map(requete -> requete.corps().toString()).toList();
     }
@@ -80,8 +86,10 @@ class CanalExpoPushTest extends ContratDuCanalDeNotification {
         enregistrer(IPHONE);
         enregistrer("ExpoPushToken[tablette]");
 
-        assertThat(livrer()).isEqualTo(new ResultatDeLivraison.Livree(
-                "Passerelle Expo : 2 accepté(s), 0 jeton(s) périmé(s) retiré(s)."));
+        ResultatDeLivraison resultat = livrer();
+        assertThat(resultat.detail()).isEqualTo("Passerelle Expo : 2 accepté(s), 0 jeton(s) périmé(s) retiré(s).");
+        assertThat(((ResultatDeLivraison.Livree) resultat).recus()).as("ADR-0109 : un reçu à relire par appareil")
+                .extracting(RecuAttendu::jeton).containsExactly(IPHONE, "ExpoPushToken[tablette]");
 
         SimulateurExpoPush.Requete requete = simulateur.requetes().getFirst();
         assertThat(requete.entete("Content-Type")).isEqualTo("application/json");

@@ -314,7 +314,14 @@ public class ConfigurationModules {
                                 ca.vinaitsolution.telesoin.application.planification.SuivreLaRouteExecutee
                                         .PARAMETRE_TOLERANCE, 0, 240,
                                 ca.vinaitsolution.telesoin.application.planification.SuivreLaRouteExecutee
-                                        .TOLERANCE_PAR_DEFAUT)))
+                                        .TOLERANCE_PAR_DEFAUT),
+                                // Critère 6.7 (ADR-0109) : jusqu'où, en jours, la veille de l'agenda regarde. Un
+                                // mois au plus : au-delà, les interventions sont trop loin pour être replanifiées.
+                                ChampDeConfiguration.entier(
+                                        ca.vinaitsolution.telesoin.application.planification.VeillerSurLaPlanification
+                                                .PARAMETRE_HORIZON, 1, 31,
+                                        ca.vinaitsolution.telesoin.application.planification.VeillerSurLaPlanification
+                                                .HORIZON_PAR_DEFAUT)))
                         .toArray(ChampDeConfiguration[]::new));
     }
 

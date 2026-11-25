@@ -82,7 +82,8 @@ Option 1.
   effective à l'appareil) ne sont pas relus. Le courtier STOMP est en mémoire : avec plusieurs instances, la
   notification en direct n'atteint que les écrans de l'instance du relais (les autres la relisent à l'ouverture ou
   à la relecture périodique). Les anomalies sont poussées au calcul d'un plan, non par une veille périodique de
-  l'agenda (une intervention devenue non assignée hors plan reste à relever à l'écran, ADR-0072).
+  l'agenda (une intervention devenue non assignée hors plan reste à relever à l'écran, ADR-0072). **Suite** : la
+  veille périodique de l'agenda et la relecture des reçus Expo sont décidées par l'ADR-0109.
 
 ## Décisions à faire valider
 

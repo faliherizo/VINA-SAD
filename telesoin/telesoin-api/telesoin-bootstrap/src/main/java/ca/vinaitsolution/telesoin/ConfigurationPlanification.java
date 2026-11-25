@@ -2,6 +2,9 @@ package ca.vinaitsolution.telesoin;
 
 import ca.vinaitsolution.telesoin.application.identite.ChargementDesRoles;
 import ca.vinaitsolution.telesoin.application.notification.EmettreDesNotifications;
+import ca.vinaitsolution.telesoin.application.planification.VeillerSurLaPlanification;
+import ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule;
+import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
 import ca.vinaitsolution.telesoin.application.planification.EcritureNotifiee;
 import ca.vinaitsolution.telesoin.application.planification.AssignerLesIntervenants;
 import ca.vinaitsolution.telesoin.application.planification.ConsulterLAgenda;
@@ -23,6 +26,7 @@ import ca.vinaitsolution.telesoin.application.planification.SourcesDeLaContinuit
 import ca.vinaitsolution.telesoin.application.planification.SourcesDeLaPlanification;
 import ca.vinaitsolution.telesoin.application.planification.SuspendreLesServices;
 import ca.vinaitsolution.telesoin.application.planification.TransfererLaCharge;
+import ca.vinaitsolution.telesoin.application.plateforme.GardeDesModules;
 import ca.vinaitsolution.telesoin.application.plateforme.ParametresDEtablissement;
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.domain.consentement.PorteeDAccesAuDossier;
@@ -109,6 +113,25 @@ public class ConfigurationPlanification {
     @Bean
     public SignalerLesAnomaliesDePlanification signalerLesAnomaliesDePlanification(DepotRoutes routes) {
         return new SignalerLesAnomaliesDePlanification(sources, routes);
+    }
+
+    /**
+     * La veille périodique de l'agenda (critère 6.7, ADR-0109) : dans les établissements où la planification est
+     * offerte, jusqu'à l'horizon que chacun fixe.
+     */
+    @Bean
+    public VeillerSurLaPlanification veillerSurLaPlanification(DepotRoutes routes, DepotEtablissements etablissements,
+                                                               GardeDesModules garde,
+                                                               ParametresDEtablissement parametres,
+                                                               EmettreDesNotifications notifications) {
+        return new VeillerSurLaPlanification(sources, routes, new VeillerSurLaPlanification.Perimetre(etablissements,
+                planificationOfferte(garde), VeillerSurLaPlanification.horizonSelon(parametres)), notifications);
+    }
+
+    /** La planification est offerte là où son module est actif. */
+    static VeillerSurLaPlanification.PlanificationOfferte planificationOfferte(GardeDesModules garde) {
+        CleDeModule module = new CleDeModule(RegleDesConflitsDeLEtablissement.MODULE);
+        return systeme -> garde.estActif(systeme, module);
     }
 
     /** La route exécutée comparée au plan, et les motifs des écarts (critère 6.6, ADR-0070). */

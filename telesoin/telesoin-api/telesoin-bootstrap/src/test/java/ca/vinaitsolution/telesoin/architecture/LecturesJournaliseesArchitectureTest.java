@@ -176,6 +176,9 @@ class LecturesJournaliseesArchitectureTest {
     /** Méthode (classe.méthode) laissée sans trace → pourquoi ce n'est pas une lecture à journaliser. */
     private static final Map<String, String> EXCEPTIONS = Map.ofEntries(
             Map.entry("RapprocherLesFactures.tarifs", CONFIGURATION + " : tarifs des ententes (ADR-0067)"),
+            Map.entry("PermissionsConnuesDesComptes.detient", "permissions que les rôles d'un compte lui donnent, sans "
+                    + "renseignement de santé; lues aussi par la veille planifiée de l'agenda pour trouver les "
+                    + "responsables d'une équipe (ADR-0109)"),
             Map.entry("SuivreLesInterfaces.tableau", DENOMBREMENT + " : volumes et délais par flux (ADR-0063)"),
             Map.entry("SuivreLesInterfaces.messages", "provenance, statut et diagnostic des messages, sans leur contenu "
                     + "ni l'identifiant d'un usager (ADR-0063)"),

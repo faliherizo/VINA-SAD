@@ -100,6 +100,9 @@ class ListesMetierArchitectureTest {
                     + "renseignement de santé (critères 6.5 et 6.7, ADR-0095)"),
             Map.entry("notification/TentativeDeLivraison.Issue", "issues d'une tentative de livraison lues par le "
                     + "relais pour reprendre ou abandonner (ADR-0095)"),
+            // ADR-0109 : issues d'un reçu de la passerelle mobile, déduites de son code d'erreur public.
+            Map.entry("notification/ReleveDuRecu.Issue", "issues d'un reçu de la passerelle, déduites de son contrat "
+                    + "public; l'appareil inconnu retire le jeton (ADR-0109)"),
             // ADR-0089, ADR-0094 : le verdict que l'analyseur antivirus rend, lu par le code pour admettre ou
             // refuser un fichier; aucun établissement n'y ajoute de valeur.
             Map.entry("antivirus/EtatDAnalyse", "verdicts de l'analyse antivirus d'un fichier reçu : non analysé, "

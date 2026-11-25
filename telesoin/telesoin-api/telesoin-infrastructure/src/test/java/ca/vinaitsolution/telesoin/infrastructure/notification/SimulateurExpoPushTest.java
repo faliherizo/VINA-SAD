@@ -76,4 +76,50 @@ class SimulateurExpoPushTest {
         assertThat(envoyer("POST", "application/json", un).body()).startsWith("<html>");
         assertThat(envoyer("POST", "application/json", un).body()).contains("\"status\":\"ok\"");
     }
+
+    private HttpResponse<String> recus(String corps) throws IOException, InterruptedException {
+        return client.send(HttpRequest.newBuilder(simulateur.adresse().resolve(SimulateurExpoPush.CHEMIN_DES_RECUS))
+                .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(corps)).build(),
+                HttpResponse.BodyHandlers.ofString());
+    }
+
+    @Test
+    @DisplayName("ADR-0109 : chaque ticket est unique, et son reçu dit remis, appareil inconnu ou identifiants refusés")
+    void recusParTicket() throws Exception {
+        String corps = envoyer("POST", "application/json", "[{\"to\":\"ExpoPushToken[a]\"},"
+                + "{\"to\":\"ExpoPushToken[Desinstalle]\"},{\"to\":\"ExpoPushToken[Identifiants]\"}]").body();
+        com.fasterxml.jackson.databind.JsonNode data = new com.fasterxml.jackson.databind.ObjectMapper().readTree(corps)
+                .path("data");
+        String ok = data.get(0).get("id").asText();
+        String desinstalle = data.get(1).get("id").asText();
+        String identifiants = data.get(2).get("id").asText();
+        assertThat(java.util.Set.of(ok, desinstalle, identifiants)).hasSize(3);
+
+        simulateur.retenirLesRecus(true);
+        assertThat(recus("{\"ids\":[\"" + ok + "\"]}").body()).as("pas encore prêts").isEqualTo("{\"data\":{}}");
+        simulateur.retenirLesRecus(false);
+        HttpResponse<String> reponse = recus("{\"ids\":[\"" + ok + "\",\"" + desinstalle + "\",\"" + identifiants
+                + "\",\"inconnu\"]}");
+
+        assertThat(reponse.statusCode()).isEqualTo(200);
+        com.fasterxml.jackson.databind.JsonNode releves = new com.fasterxml.jackson.databind.ObjectMapper()
+                .readTree(reponse.body()).path("data");
+        assertThat(releves.path(ok).path("status").asText()).isEqualTo("ok");
+        assertThat(releves.path(desinstalle).path("details").path("error").asText()).isEqualTo("DeviceNotRegistered");
+        assertThat(releves.path(identifiants).path("details").path("error").asText()).isEqualTo("InvalidCredentials");
+        assertThat(releves.has("inconnu")).as("un ticket inconnu est absent").isFalse();
+        assertThat(simulateur.demandesDeRecus()).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("ADR-0109 : une demande de reçus mal formée reçoit 400; le statut imposé vaut aussi pour elle")
+    void validationDesRecus() throws Exception {
+        assertThat(recus("{}").statusCode()).isEqualTo(400);
+        assertThat(recus("{\"ids\":[]}").statusCode()).isEqualTo(400);
+        assertThat(recus("{\"ids\":[" + "\"a\",".repeat(1000) + "\"a\"]}").statusCode()).isEqualTo(400);
+        simulateur.imposerLeStatut(503);
+        assertThat(recus("{\"ids\":[\"a\"]}").statusCode()).isEqualTo(503);
+        assertThat(client.send(HttpRequest.newBuilder(simulateur.adresse().resolve(SimulateurExpoPush
+                .CHEMIN_DES_RECUS)).GET().build(), HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(405);
+    }
 }

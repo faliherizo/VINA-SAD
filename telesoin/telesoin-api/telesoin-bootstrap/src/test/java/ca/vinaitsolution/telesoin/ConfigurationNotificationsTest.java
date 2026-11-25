@@ -41,4 +41,12 @@ class ConfigurationNotificationsTest {
                 .map(CanalDeNotification::canal).contains(Canal.MOBILE);
         assertThat(ConfigurationNotifications.canalMobile("https://exp.host", "secret", AUCUN)).isPresent();
     }
+
+    @Test
+    @DisplayName("ADR-0109 : sans adresse, la passerelle des reçus ne répond jamais; avec une adresse, la passerelle Expo")
+    void passerelleDesRecus() {
+        assertThat(ConfigurationNotifications.passerelleDesRecus("", null, AUCUN).relire(List.of("ticket"))).isEmpty();
+        assertThat(ConfigurationNotifications.passerelleDesRecus("https://exp.host", null, AUCUN))
+                .isInstanceOf(ca.vinaitsolution.telesoin.infrastructure.notification.CanalExpoPush.class);
+    }
 }
