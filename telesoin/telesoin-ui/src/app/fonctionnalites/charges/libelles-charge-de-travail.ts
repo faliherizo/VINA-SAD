@@ -32,7 +32,7 @@ export const LIBELLES_CHARGE_DE_TRAVAIL = {
   'ecran.charge-de-travail.direct-planifie': 'Direct planifié',
   'ecran.charge-de-travail.direct-realise': 'Direct réalisé',
   'ecran.charge-de-travail.activites': 'Activités',
-  'ecran.charge-de-travail.hors-equipe': ' (hors équipe)',
+  'ecran.charge-de-travail.hors-equipe': '(hors équipe)',
   'ecran.charge-de-travail.aucun-intervenant-dans-cette-equipe': 'Aucun intervenant dans cette équipe.',
   'ecran.charge-de-travail.chaque-intervenant-compte-toutes-les-activites':
     "Chaque intervenant compte toutes les activités où il est assigné, celles d'une autre équipe comprises; une intervention conjointe compte pour chacun.",

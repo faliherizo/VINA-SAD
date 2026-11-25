@@ -76,7 +76,7 @@ const DIMENSIONS = (traduire: Traduction<keyof typeof LIBELLES_CIBLAGE_DES_TYPES
                   <label class="case">
                     <input type="checkbox" [checked]="estCochee(dimension.cle, option.code)"
                            (change)="basculer(dimension.cle, option.code)" />
-                    {{ option.libelle }}{{ (option.active ? '' : t('ecran.ciblage-des-types-de-plan.desactivee')) }}
+                    {{ option.libelle }}{{ (option.active ? '' : ' ' + t('ecran.ciblage-des-types-de-plan.desactivee')) }}
                   </label>
                 } @empty {
                   <p class="meta">{{ t('ecran.ciblage-des-types-de-plan.aucune-valeur-dans-l-etablissement') }}</p>

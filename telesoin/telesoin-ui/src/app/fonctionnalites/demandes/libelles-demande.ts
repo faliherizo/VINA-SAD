@@ -11,7 +11,7 @@ export const LIBELLES_DEMANDE = {
   'ecran.demande.etat': 'État',
   'ecran.demande.service': 'Service',
   'ecran.demande.priorite': 'Priorité',
-  'ecran.demande.urgente': ' (urgente)',
+  'ecran.demande.urgente': '(urgente)',
   'ecran.demande.provenance': 'Provenance',
   'ecran.demande.programme': 'Programme',
   'ecran.demande.non-precise': 'Non précisé',

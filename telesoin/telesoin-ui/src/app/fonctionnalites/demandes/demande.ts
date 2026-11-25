@@ -66,7 +66,7 @@ type Geste =
           <dl class="proprietes">
             <div><dt>{{ t('ecran.demande.etat') }}</dt><dd>{{ vue.demande.libelleEtat }}</dd></div>
             <div><dt>{{ t('ecran.demande.service') }}</dt><dd>{{ vue.demande.service.libelle }}</dd></div>
-            <div><dt>{{ t('ecran.demande.priorite') }}</dt><dd>{{ vue.demande.priorite.libelle }}{{ (vue.demande.urgente ? t('ecran.demande.urgente') : '') }}</dd></div>
+            <div><dt>{{ t('ecran.demande.priorite') }}</dt><dd>{{ vue.demande.priorite.libelle }}{{ (vue.demande.urgente ? ' ' + t('ecran.demande.urgente') : '') }}</dd></div>
             <div><dt>{{ t('ecran.demande.provenance') }}</dt><dd>{{ vue.demande.provenance.libelle }}</dd></div>
             <div><dt>{{ t('ecran.demande.programme') }}</dt><dd>{{ vue.demande.programme?.libelle ?? t('ecran.demande.non-precise') }}</dd></div>
             <div><dt>{{ t('ecran.demande.territoire') }}</dt><dd>{{ vue.demande.territoire ?? t('ecran.demande.non-rattachee') }}</dd></div>

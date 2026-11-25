@@ -37,7 +37,7 @@ export const LIBELLES_ORGANISATION = {
   'ecran.organisation.territoire-equipe':
     '{{type}} · {{point}} · territoire {{codeTerritoire}} · {{equipes}} équipe(s)',
   'ecran.organisation.services': 'Services :',
-  'ecran.organisation.retire-de-la-liste': ' (retiré de la liste)',
+  'ecran.organisation.retire-de-la-liste': '(retiré de la liste)',
   'ecran.organisation.modifier-l-unite': 'Modifier l’unité {{point}}',
   'ecran.organisation.type-d-unite': "Type d'unité",
   'ecran.organisation.non-precise': 'Non précisé',

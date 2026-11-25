@@ -113,7 +113,7 @@ const AUCUN_CIBLAGE: CiblageDeGabarit = {
                   <label class="case">
                     <input type="checkbox" [checked]="estCochee(dimension.cle, option.code)"
                            (change)="basculer(dimension.cle, option.code, $event)" />
-                    <span>{{ option.libelle }}{{ (option.active ? '' : t('ecran.gabarits-de-notes.desactivee')) }}</span>
+                    <span>{{ option.libelle }}{{ (option.active ? '' : ' ' + t('ecran.gabarits-de-notes.desactivee')) }}</span>
                   </label>
                 } @empty {
                   <p class="precision">{{ t('ecran.gabarits-de-notes.aucune-valeur-declaree') }}</p>

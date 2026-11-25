@@ -59,7 +59,7 @@ export const LIBELLES_HORAIRES = {
   'ecran.horaires.garder-l-exception': "Garder l'exception",
   'ecran.horaires.aucune-exception-depuis-un-mois-ni-a-venir': 'Aucune exception depuis un mois ni à venir.',
   'ecran.horaires.absences': 'Absences',
-  'ecran.horaires.annulee': ' — Annulée',
+  'ecran.horaires.annulee': '— Annulée',
   'ecran.horaires.declaree': '{{periode}} · déclarée par {{declareePar}}{{motif}}',
   'ecran.horaires.annuler-l-absence': 'Annuler l’absence {{type}} {{periode}}',
   'ecran.horaires.garder-l-absence': "Garder l'absence",

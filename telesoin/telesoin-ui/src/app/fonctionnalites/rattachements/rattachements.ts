@@ -246,10 +246,10 @@ import { LIBELLES_SERVICE_RATTACHEMENTS } from './libelles-service-rattachements
               <div class="ligne__principal">
                 <p class="ligne__titre">{{ usager.nomAffichage }}</p>
                 <p class="ligne__meta">
-                  {{ usager.territoire ? usager.territoire.libelle : t('ecran.rattachements.aucun-territoire') }}{{ (usager.territoire && !usager.territoire.actif ? t('ecran.rattachements.desactive-2') : '') }}
+                  {{ usager.territoire ? usager.territoire.libelle : t('ecran.rattachements.aucun-territoire') }}{{ (usager.territoire && !usager.territoire.actif ? ' ' + t('ecran.rattachements.desactive-2') : '') }}
                   ·
                   @for (programme of usager.programmes; track programme.id; let dernier = $last) {
-                    {{ programme.libelle }}{{ (programme.active ? '' : t('ecran.rattachements.retire-de-la-liste')) }}{{ dernier ? '' : ', ' }}
+                    {{ programme.libelle }}{{ (programme.active ? '' : ' ' + t('ecran.rattachements.retire-de-la-liste')) }}{{ dernier ? '' : ', ' }}
                   } @empty {
                     {{ t('ecran.rattachements.aucun-programme') }}
                   }

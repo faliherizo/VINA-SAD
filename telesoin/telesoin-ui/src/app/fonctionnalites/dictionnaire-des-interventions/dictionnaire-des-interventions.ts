@@ -61,7 +61,7 @@ interface Edition {
                 <div class="ligne__principal">
                   <p class="ligne__titre">{{ fiche.libelle }} <span class="code">{{ fiche.code }}</span></p>
                   <p class="ligne__meta">
-                    {{ etat(fiche) }}{{ (fiche.active ? '' : t('ecran.dictionnaire-des-interventions.valeur-desactivee')) }}
+                    {{ etat(fiche) }}{{ (fiche.active ? '' : ' ' + t('ecran.dictionnaire-des-interventions.valeur-desactivee')) }}
                     {{ fiche.codeExterne ? (' ' + t('ecran.dictionnaire-des-interventions.code-externe', { codeExterne: fiche.codeExterne })) : '' }}
                   </p>
                   @if (fiche.definition) {

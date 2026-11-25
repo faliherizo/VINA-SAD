@@ -745,7 +745,7 @@ export class Rapports implements OnInit {
   }
 
   protected partageEnClair(vue: VueEnregistree): string {
-    const auteur = (vue.mienne ? '' : this.t('ecran.rapports.partagee-avec-vous'));
+    const auteur = (vue.mienne ? '' : ' ' + this.t('ecran.rapports.partagee-avec-vous'));
     switch (vue.partage) {
       case 'EQUIPE':
         return this.t('ecran.rapports.equipe', { libelleEquipe: vue.libelleEquipe ?? '', auteur });

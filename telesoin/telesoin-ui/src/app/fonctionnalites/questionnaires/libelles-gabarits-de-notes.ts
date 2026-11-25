@@ -26,7 +26,7 @@ export const LIBELLES_GABARITS_DE_NOTES = {
     'Lettres, chiffres, « - » ou « _ ». Le code ne change plus : il nomme le gabarit dans les brouillons.',
   'ecran.gabarits-de-notes.texte-de-depart': 'Texte de départ',
   'ecran.gabarits-de-notes.du-gabarit': 'du gabarit',
-  'ecran.gabarits-de-notes.desactivee': ' (désactivée)',
+  'ecran.gabarits-de-notes.desactivee': '(désactivée)',
   'ecran.gabarits-de-notes.aucune-valeur-declaree': 'Aucune valeur déclarée.',
   'ecran.gabarits-de-notes.les-dimensions-de-l-etablissement-ne-sont-pas':
     "Les dimensions de l'établissement ne sont pas disponibles.",

@@ -288,7 +288,7 @@ interface Annulation {
             @for (absence of h.absences; track absence.identifiant) {
               <li class="ligne">
                 <div class="ligne__principal">
-                  <p class="ligne__titre">{{ absence.type.libelle }}{{ (absence.annulee ? t('ecran.horaires.annulee') : '') }}</p>
+                  <p class="ligne__titre">{{ absence.type.libelle }}{{ (absence.annulee ? ' ' + t('ecran.horaires.annulee') : '') }}</p>
                   <p class="ligne__meta">{{ t('ecran.horaires.declaree', { periode: absence.periode, declareePar: absence.declareePar, motif: absence.motif ? ' · ' + absence.motif : '' }) }}</p>
                   @if (absence.annulee) {
                     <p class="ligne__meta">{{ t('ecran.horaires.motif-de-l-annulation', { motifAnnulation: absence.motifAnnulation }) }}</p>

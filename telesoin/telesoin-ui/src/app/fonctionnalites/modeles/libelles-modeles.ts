@@ -28,7 +28,7 @@ export const LIBELLES_MODELES = {
     "Aucun modèle. Capturez le paramétrage d'un établissement pilote.",
   'ecran.modeles.rapports-precedents': 'Rapports précédents',
   'ecran.modeles.afficher-ceux': 'Afficher ceux de {{cible}}',
-  'ecran.modeles.aligne': ' (aligné)',
+  'ecran.modeles.aligne': '(aligné)',
   'ecran.modeles.aucun-modele-applique': 'Aucun modèle appliqué à {{cible}}.',
   'ecran.modeles.rapport-d-application': "Rapport d'application — {{modele}}",
   'ecran.modeles.elements-du-modele-et-ce-qu-il-en-est-advenu': "Éléments du modèle et ce qu'il en est advenu",

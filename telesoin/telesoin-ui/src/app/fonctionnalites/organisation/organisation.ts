@@ -389,7 +389,7 @@ import { LIBELLES_ORGANISATION } from './libelles-organisation';
                         <p class="ligne__meta">
                           {{ t('ecran.organisation.services') }}
                           @for (offert of point.services; track offert.id; let dernier = $last) {
-                            {{ offert.libelle }}{{ (offert.active ? '' : t('ecran.organisation.retire-de-la-liste')) }}{{ dernier ? '' : ', ' }}
+                            {{ offert.libelle }}{{ (offert.active ? '' : ' ' + t('ecran.organisation.retire-de-la-liste')) }}{{ dernier ? '' : ', ' }}
                           }
                         </p>
                       }

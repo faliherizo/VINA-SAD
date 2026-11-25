@@ -14,7 +14,7 @@ export const LIBELLES_CIBLAGE_DES_TYPES_DE_PLAN = {
   'ecran.ciblage-des-types-de-plan.type-de-plan': 'Type de plan',
   'ecran.ciblage-des-types-de-plan.choisir': 'Choisir…',
   'ecran.ciblage-des-types-de-plan.aucune-cochee-toutes': '{{dimension}} (aucune cochée : toutes)',
-  'ecran.ciblage-des-types-de-plan.desactivee': ' (désactivée)',
+  'ecran.ciblage-des-types-de-plan.desactivee': '(désactivée)',
   'ecran.ciblage-des-types-de-plan.aucune-valeur-dans-l-etablissement': "Aucune valeur dans l'établissement.",
   'ecran.ciblage-des-types-de-plan.enregistrer-le-ciblage': 'Enregistrer le ciblage',
   'ecran.ciblage-des-types-de-plan.propose-a-tous': 'Proposé à tous.',

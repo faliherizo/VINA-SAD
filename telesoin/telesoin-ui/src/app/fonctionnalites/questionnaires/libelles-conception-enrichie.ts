@@ -27,7 +27,7 @@ export const LIBELLES_CONCEPTION_ENRICHIE = {
   'ecran.conception-enrichie.applicabilite': 'Applicabilité',
   'ecran.conception-enrichie.a-qui-et-dans-quelle-situation-l-outil':
     "À qui et dans quelle situation l'outil s'adresse. Une dimension sans case cochée ne restreint rien; une dimension cochée exige que la situation porte l'une des valeurs. La règle prend effet à la prochaine publication.",
-  'ecran.conception-enrichie.desactivee': ' (désactivée)',
+  'ecran.conception-enrichie.desactivee': '(désactivée)',
   'ecran.conception-enrichie.aucune-valeur-declaree': 'Aucune valeur déclarée.',
   'ecran.conception-enrichie.les-dimensions-de-l-etablissement-ne-sont-pas':
     "Les dimensions de l'établissement ne sont pas disponibles.",

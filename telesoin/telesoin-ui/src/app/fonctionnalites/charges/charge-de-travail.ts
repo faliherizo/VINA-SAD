@@ -143,7 +143,7 @@ export const STYLES_DES_CHARGES = `
                 @for (ligne of c.intervenants; track ligne.intervenant) {
                   <tr>
                     <th scope="row">
-                      {{ ligne.intervenant }}{{ (ligne.membre ? '' : t('ecran.charge-de-travail.hors-equipe')) }}
+                      {{ ligne.intervenant }}{{ (ligne.membre ? '' : ' ' + t('ecran.charge-de-travail.hors-equipe')) }}
                     </th>
                     <td class="nombre">{{ duree(ligne.heures.minutesPlanifiees) }}</td>
                     <td class="nombre">{{ duree(ligne.heures.minutesRealisees) }}</td>

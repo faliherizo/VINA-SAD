@@ -71,7 +71,7 @@ export const LIBELLES_RAPPORTS = {
   'ecran.rapports.vue-ouverte': 'Vue « {{vue}} » ouverte.',
   'ecran.rapports.vue-supprimee': 'Vue « {{vue}} » supprimée.',
   'ecran.rapports.detail-ferme': 'Détail fermé.',
-  'ecran.rapports.partagee-avec-vous': ' · partagée avec vous',
+  'ecran.rapports.partagee-avec-vous': '· partagée avec vous',
   'ecran.rapports.equipe': 'équipe {{libelleEquipe}}{{auteur}}',
   'ecran.rapports.tout-l-etablissement-2': "tout l'établissement{{auteur}}",
 } as const;

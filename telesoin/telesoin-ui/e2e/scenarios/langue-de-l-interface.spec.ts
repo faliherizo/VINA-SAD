@@ -134,7 +134,7 @@ test.describe('Langue de l’interface (critère 1.2, US-460)', () => {
     ['/agenda', 'Calendar'],
     ['/routes', 'Team routes'],
     ['/taches', 'Follow-up tasks'],
-    ['/registre-usagers', 'Patients'],
+    ['/registre-usagers', 'Clients'],
   ] as const) {
     test(`CE-10 — ${chemin} se lit et s’annonce en anglais`, async ({ page }) => {
       test.slow();

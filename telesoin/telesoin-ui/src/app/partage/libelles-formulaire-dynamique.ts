@@ -10,7 +10,7 @@ export const LIBELLES_FORMULAIRE_DYNAMIQUE = {
   'ecran.formulaire-dynamique.ajouter-une-ligne': 'Ajouter une ligne — {{section}}',
   'ecran.formulaire-dynamique.enregistrer-la-fiche': 'Enregistrer la fiche',
   'ecran.formulaire-dynamique.non-calculable-pour-l-instant': 'Non calculable pour l’instant',
-  'ecran.formulaire-dynamique.obligatoire': ' (obligatoire)',
+  'ecran.formulaire-dynamique.obligatoire': '(obligatoire)',
   'ecran.formulaire-dynamique.prerempli-depuis-donnee':
     'Prérempli depuis : {{origine}}, donnée du {{dateDeLaDonnee}}.',
   'ecran.formulaire-dynamique.oui': 'Oui',

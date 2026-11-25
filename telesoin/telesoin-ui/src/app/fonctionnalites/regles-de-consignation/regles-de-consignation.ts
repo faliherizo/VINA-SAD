@@ -158,7 +158,7 @@ const NATURES = (traduire: Traduction<keyof typeof LIBELLES_REGLES_DE_CONSIGNATI
             <ul class="liste" [attr.aria-label]="t('ecran.regles-de-consignation.champs', { compte: vue.compte })">
               @for (champ of vue.champs; track champ.identifiant) {
                 <li class="ligne ligne--action">
-                  <span>{{ champ.libelle }}{{ (champ.actif ? '' : t('ecran.regles-de-consignation.valeur-desactivee')) }}</span>
+                  <span>{{ champ.libelle }}{{ (champ.actif ? '' : ' ' + t('ecran.regles-de-consignation.valeur-desactivee')) }}</span>
                   <button type="button" class="ts-bouton ts-bouton--compact"
                           [attr.aria-label]="t('ecran.regles-de-consignation.retirer-le-champ', { champ: champ.libelle, compte: vue.compte })"
                           (click)="retirer(vue.compte, champ.identifiant, champ.libelle)">

@@ -236,7 +236,7 @@ const AUCUNE: Selection = {
                     [checked]="estCochee(dimension.cle, option.code)"
                     (change)="basculer(dimension.cle, option.code, $event)"
                   />
-                  <span>{{ option.libelle }}{{ (option.active ? '' : t('ecran.conception-enrichie.desactivee')) }}</span>
+                  <span>{{ option.libelle }}{{ (option.active ? '' : ' ' + t('ecran.conception-enrichie.desactivee')) }}</span>
                 </label>
               } @empty {
                 <p class="vide">{{ t('ecran.conception-enrichie.aucune-valeur-declaree') }}</p>

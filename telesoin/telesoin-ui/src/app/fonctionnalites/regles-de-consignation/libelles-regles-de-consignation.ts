@@ -35,7 +35,7 @@ export const LIBELLES_REGLES_DE_CONSIGNATION = {
   'ecran.regles-de-consignation.champs': 'Champs de {{compte}}',
   'ecran.regles-de-consignation.aucun-champ-d-exercice-reconnu-a-ce-compte':
     "Aucun champ d'exercice reconnu à ce compte.",
-  'ecran.regles-de-consignation.valeur-desactivee': ' (valeur désactivée)',
+  'ecran.regles-de-consignation.valeur-desactivee': '(valeur désactivée)',
   'ecran.regles-de-consignation.retirer-le-champ': 'Retirer le champ {{champ}} à {{compte}}',
   'ecran.regles-de-consignation.retirer': 'Retirer',
   'ecran.regles-de-consignation.champ-a-reconnaitre': 'Champ à reconnaître',

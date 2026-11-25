@@ -77,7 +77,7 @@ import { LIBELLES_MON_HORAIRE } from './libelles-mon-horaire';
             @for (absence of h.absences; track absence.identifiant) {
               <li class="ligne">
                 <div class="ligne__principal">
-                  <p class="ligne__titre">{{ absence.type.libelle }}{{ (absence.annulee ? t('ecran.mon-horaire.annulee') : '') }}</p>
+                  <p class="ligne__titre">{{ absence.type.libelle }}{{ (absence.annulee ? ' ' + t('ecran.mon-horaire.annulee') : '') }}</p>
                   <p class="ligne__meta">{{ absence.periode }}{{ absence.motif ? ' · ' + absence.motif : '' }}</p>
                   @if (absence.annulee) {
                     <p class="ligne__meta">{{ t('ecran.mon-horaire.motif-de-l-annulation', { motifAnnulation: absence.motifAnnulation }) }}</p>
@@ -146,7 +146,7 @@ import { LIBELLES_MON_HORAIRE } from './libelles-mon-horaire';
               @for (exception of h.exceptions; track exception.identifiant) {
                 <li class="ligne">
                   <div class="ligne__principal">
-                    <p class="ligne__titre">{{ exception.date }}{{ (exception.annulee ? t('ecran.mon-horaire.annulee') : '') }}</p>
+                    <p class="ligne__titre">{{ exception.date }}{{ (exception.annulee ? ' ' + t('ecran.mon-horaire.annulee') : '') }}</p>
                     <p class="ligne__meta">{{ plages(exception.plages) }} · {{ exception.motif }}</p>
                   </div>
                 </li>

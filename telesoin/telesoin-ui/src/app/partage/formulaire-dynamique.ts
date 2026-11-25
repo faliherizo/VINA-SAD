@@ -175,7 +175,7 @@ const RANG = /^(.+)\[([0-9]{1,3})\]$/;
             @case ('TEXTE') {
               <div class="ts-champ">
                 <label class="ts-champ__intitule" [for]="identifiant(cle)">
-                  {{ question.libelle }}{{ (question.obligatoire ? t('ecran.formulaire-dynamique.obligatoire') : '') }}
+                  {{ question.libelle }}{{ (question.obligatoire ? ' ' + t('ecran.formulaire-dynamique.obligatoire') : '') }}
                 </label>
                 <textarea
                   class="ts-champ__controle"
@@ -192,7 +192,7 @@ const RANG = /^(.+)\[([0-9]{1,3})\]$/;
             @case ('NUMERIQUE') {
               <div class="ts-champ">
                 <label class="ts-champ__intitule" [for]="identifiant(cle)">
-                  {{ question.libelle }}{{ (question.obligatoire ? t('ecran.formulaire-dynamique.obligatoire') : '') }}
+                  {{ question.libelle }}{{ (question.obligatoire ? ' ' + t('ecran.formulaire-dynamique.obligatoire') : '') }}
                 </label>
                 <input
                   type="text"
@@ -210,7 +210,7 @@ const RANG = /^(.+)\[([0-9]{1,3})\]$/;
             @case ('DATE') {
               <div class="ts-champ">
                 <label class="ts-champ__intitule" [for]="identifiant(cle)">
-                  {{ question.libelle }}{{ (question.obligatoire ? t('ecran.formulaire-dynamique.obligatoire') : '') }}
+                  {{ question.libelle }}{{ (question.obligatoire ? ' ' + t('ecran.formulaire-dynamique.obligatoire') : '') }}
                 </label>
                 <input
                   type="date"
@@ -231,7 +231,7 @@ const RANG = /^(.+)\[([0-9]{1,3})\]$/;
                 [attr.aria-describedby]="decrit(question, cle)"
                 [attr.aria-invalid]="enErreur(cle) ? 'true' : null"
               >
-                <legend>{{ question.libelle }}{{ (question.obligatoire ? t('ecran.formulaire-dynamique.obligatoire') : '') }}</legend>
+                <legend>{{ question.libelle }}{{ (question.obligatoire ? ' ' + t('ecran.formulaire-dynamique.obligatoire') : '') }}</legend>
                 @for (option of question.choix; track option.code) {
                   <label class="option">
                     <input
@@ -254,7 +254,7 @@ const RANG = /^(.+)\[([0-9]{1,3})\]$/;
                 [attr.aria-describedby]="decrit(question, cle)"
                 [attr.aria-invalid]="enErreur(cle) ? 'true' : null"
               >
-                <legend>{{ question.libelle }}{{ (question.obligatoire ? t('ecran.formulaire-dynamique.obligatoire') : '') }}</legend>
+                <legend>{{ question.libelle }}{{ (question.obligatoire ? ' ' + t('ecran.formulaire-dynamique.obligatoire') : '') }}</legend>
                 @for (option of options(question); track option.code) {
                   <label class="option">
                     <input

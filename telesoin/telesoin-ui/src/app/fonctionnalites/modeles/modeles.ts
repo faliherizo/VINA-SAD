@@ -146,7 +146,7 @@ const ISSUES = (traduire: Traduction<keyof typeof LIBELLES_MODELES> = livre(LIBE
           @for (precedent of historique(); track precedent.appliqueA) {
             <li>
               <button type="button" class="lien" (click)="rapport.set(precedent)">
-                {{ precedent.modele }} — {{ precedent.appliqueA | date: 'medium' }}{{ (precedent.aligner ? t('ecran.modeles.aligne') : '') }}
+                {{ precedent.modele }} — {{ precedent.appliqueA | date: 'medium' }}{{ (precedent.aligner ? ' ' + t('ecran.modeles.aligne') : '') }}
               </button>
               <span class="precision"> {{ resume(precedent) }}</span>
             </li>

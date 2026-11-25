@@ -9,7 +9,7 @@ export const LIBELLES_DICTIONNAIRE_DES_INTERVENTIONS = {
   'ecran.dictionnaire-des-interventions.ce-que-recouvre-chaque-type-d-intervention':
     "Ce que recouvre chaque type d'intervention et chaque service, dans quelle unité on le compte, et ses codes dans les nomenclatures de l'établissement. Le code et le libellé restent à l'écran des référentiels.",
   'ecran.dictionnaire-des-interventions.telecharger-le-dictionnaire-csv': 'Télécharger le dictionnaire (CSV)',
-  'ecran.dictionnaire-des-interventions.valeur-desactivee': ' · valeur désactivée',
+  'ecran.dictionnaire-des-interventions.valeur-desactivee': '· valeur désactivée',
   'ecran.dictionnaire-des-interventions.code-externe': '· code externe {{codeExterne}}',
   'ecran.dictionnaire-des-interventions.definition': 'Définition',
   'ecran.dictionnaire-des-interventions.unite': 'Unité',
