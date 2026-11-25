@@ -63,6 +63,7 @@ class TransmissionICLSCSurPostgresTest extends SurPostgresReel {
         try {
             RACINE = Files.createTempDirectory("iclsc-sftp");
             Files.createDirectories(RACINE.resolve("entrant"));
+            Files.createDirectories(RACINE.resolve("sortant"));
             SERVEUR = SshServer.setUpDefaultServer();
             SERVEUR.setPort(0);
             SimpleGeneratorHostKeyProvider hote = new SimpleGeneratorHostKeyProvider(
@@ -88,6 +89,7 @@ class TransmissionICLSCSurPostgresTest extends SurPostgresReel {
         proprietes.add("telesoin.interfaces.iclsc.mot-de-passe", () -> "essai-seulement");
         proprietes.add("telesoin.interfaces.iclsc.empreinte-hote", () -> EMPREINTE);
         proprietes.add("telesoin.interfaces.iclsc.repertoire", () -> "/entrant");
+        proprietes.add("telesoin.interfaces.iclsc.repertoire-entrant", () -> "/sortant");
     }
 
     /** Un service de clés qui n'enveloppe pas : l'enveloppe est éprouvée sur son bac à sable. */
@@ -123,6 +125,7 @@ class TransmissionICLSCSurPostgresTest extends SurPostgresReel {
     @Autowired private MockMvc mvc;
     @Autowired private JdbcTemplate jdbc;
     @Autowired private TransmettreAICLSC transmettre;
+    @Autowired private ca.vinaitsolution.telesoin.application.interfacage.RecevoirDICLSC recevoir;
 
     private static MockHttpServletRequestBuilder comme(MockHttpServletRequestBuilder requete,
                                                        IdentifiantEtablissement ici, String qui, String role) {
@@ -181,6 +184,51 @@ class TransmissionICLSCSurPostgresTest extends SurPostgresReel {
         } catch (IOException illisible) {
             throw new UncheckedIOException(illisible);
         }
+    }
+
+    /** Un lot TSI1 entrant, tel qu'I-CLSC le déposerait (ADR-0112). */
+    private static String lotEntrant(String numero, IdentifiantEtablissement ici, String identifiant) throws Exception {
+        String corps = "FA|DEMANDE|" + numero + "-1|" + identifiant + "|D-1|2026-11-24T14:00:00Z|SAD-01|OUVERTE\n"
+                + "FA|STATUT|" + numero + "-2|" + identifiant + "|D-1|2026-11-24T15:00:00Z|SAD-01|EN_COURS\n";
+        String empreinte = java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
+                .digest(corps.getBytes(StandardCharsets.UTF_8)));
+        return "EN|TSI1|" + ici.code() + "|" + numero + "|2026-11-25T07:00:00Z|2\n" + corps + "FIN|2|" + empreinte
+                + "\n";
+    }
+
+    @Test
+    @DisplayName("un lot déposé par I-CLSC est reçu, consigné, ses faits proposés et le fichier classé (US-467)")
+    void reception() throws Exception {
+        IdentifiantEtablissement ici = nouvelEtablissement();
+        String suffixe = UUID.randomUUID().toString().substring(0, 6).toUpperCase();
+        String usager = usager(ici, "ICLSC-R" + suffixe);
+        String numero = "L-" + suffixe;
+        Files.writeString(RACINE.resolve("sortant").resolve(numero + ".tsi"), lotEntrant(numero, ici,
+                "ICLSC-R" + suffixe));
+        assertThat(recevoir.executer(ici)).isEqualTo(
+                new ca.vinaitsolution.telesoin.application.interfacage.RecevoirDICLSC.Bilan(1, 2));
+        assertThat(RACINE.resolve("sortant").resolve(numero + ".tsi")).doesNotExist();
+        assertThat(RACINE.resolve("sortant/recus").resolve(numero + ".tsi")).exists();
+        Files.copy(RACINE.resolve("sortant/recus").resolve(numero + ".tsi"),
+                RACINE.resolve("sortant").resolve(numero + ".tsi"));
+        assertThat(recevoir.executer(ici).faits()).isZero();
+        assertThat(jdbc.queryForObject("select count(*) from message_d_interface where etablissement = ? and flux = "
+                + "'iclsc-entrant'", Long.class, ici.code())).isEqualTo(1);
+        JsonNode faits = lire(comme(get("/api/interfaces/iclsc/faits"), ici, "pil.essai", "ROLE_TS_PILOTAGE"));
+        assertThat(faits).hasSize(2);
+        assertThat(faits.get(0).get("usager").asText()).isEqualTo(usager);
+        String fait = faits.get(0).get("identifiant").asText();
+        assertThat(mvc.perform(comme(post("/api/interfaces/iclsc/faits/" + fait + "/ecart"), ici, "pil.essai",
+                "ROLE_TS_PILOTAGE").content("{\"motif\":\" \"}")).andReturn().getResponse().getStatus())
+                .isEqualTo(422);
+        assertThat(lire(comme(post("/api/interfaces/iclsc/faits/" + fait + "/acceptation"), ici, "pil.essai",
+                "ROLE_TS_PILOTAGE").content("{}")).get("issue").asText()).isEqualTo("ACCEPTE");
+        assertThat(lire(comme(get("/api/interfaces/iclsc/faits"), ici, "pil.essai", "ROLE_TS_PILOTAGE"))).hasSize(1);
+        assertThat(lire(comme(get("/api/interfaces/suivi"), ici, "pil.essai", "ROLE_TS_PILOTAGE")).get("flux")
+                .toString()).contains("iclsc-entrant");
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> jdbc.update(
+                "delete from decision_sur_fait_iclsc where etablissement = ?", ici.code()))
+                .hasMessageContaining("ajout seul");
     }
 
     @Test

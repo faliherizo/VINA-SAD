@@ -121,6 +121,8 @@ public class ConfigurationNavigation {
                 web("/interfaces", "interfaces", ROLE_TS_PILOTAGE).ouvertPar("interfaces.suivi.consulter"),
                 web("/changements-de-situation", "interfaces", ROLE_TS_PILOTAGE)
                         .ouvertPar("interfaces.situations.traiter"),
+                // Critère 19.8 (ADR-0112) : faits reçus d'I-CLSC, à décider par l'équipe.
+                web("/faits-iclsc", "interfaces", ROLE_TS_PILOTAGE).ouvertPar("interfaces.situations.traiter"),
                 // Lot E4 (critères 5.9 et 5.10, ADR-0045) : charge de travail des équipes, charge de cas.
                 web("/charge-de-travail", "charges", ROLE_TS_PILOTAGE).ouvertPar("charges.travail.consulter"),
                 web("/charges-de-cas", "charges", ROLE_TS_PILOTAGE).ouvertPar("charges.cas.consulter"),

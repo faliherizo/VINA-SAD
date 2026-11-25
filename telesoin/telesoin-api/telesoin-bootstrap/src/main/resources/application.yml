@@ -231,6 +231,8 @@ telesoin:
       # exigée : un autre serveur ne reçoit rien. Bac à sable : serveur SFTP embarqué des essais.
       actif: ${TELESOIN_ICLSC_ACTIF:false}
       hote: ${TELESOIN_ICLSC_HOTE:}
+      # Réception des lots qu'I-CLSC dépose (critère 19.8, ADR-0112) : même serveur, autre répertoire; chaque heure.
+      repertoire-entrant: ${TELESOIN_ICLSC_REPERTOIRE_ENTRANT:./sortant}
       port: ${TELESOIN_ICLSC_PORT:22}
       utilisateur: ${TELESOIN_ICLSC_UTILISATEUR:}
       cle-privee: ${TELESOIN_ICLSC_CLE_PRIVEE:}

@@ -1,6 +1,7 @@
 import { Page, expect, test } from '@playwright/test';
 
 import { verifierLAccessibilite } from '../librairie/accessibilite';
+import faitsIclsc from '../donnees/faits-iclsc.json' with { type: 'json' };
 import annule from '../donnees/changement-annule.json' with { type: 'json' };
 import { simulerLApi } from '../librairie/api-simulee';
 import { seConnecter } from '../librairie/connexion';
@@ -117,5 +118,38 @@ test.describe('Interfaces HL7 v2 et changements de situation (lot J1)', () => {
     await annulee.getByLabel('Ce que vous concluez de l’annulation').fill('Services à reprendre');
     await annulee.getByRole('button', { name: 'Prendre acte de l’annulation' }).click();
     await expect(annulee).toHaveCount(0);
+  });
+
+  // Cas : telesoin-api/telesoin-application/src/bdd/cas-d-essai/US-467-recevoir-d-i-clsc.md (CE-05, CE-06).
+  test('reçus d\'I-CLSC : écarter exige un motif, accepter porte l\'identifiant (US-467)', async ({ page }) => {
+    test.slow();
+    await seConnecter(page, 'pilote');
+    await simulerLApi(page);
+    const faits = faitsIclsc.map((fait) => ({ ...fait }));
+    await page.route('**/api/interfaces/iclsc/faits?**', (route) => {
+      const aDecider = new URL(route.request().url()).searchParams.get('aDecider') !== 'false';
+      return route.fulfill({ json: faits.filter((fait) => !aDecider || fait.aDecider) });
+    });
+    await page.route('**/api/interfaces/iclsc/faits/*/*', (route) => {
+      const fait = faits.find((connu) => route.request().url().includes(connu.identifiant))!;
+      const { motif } = route.request().postDataJSON() as { motif: string | null };
+      Object.assign(fait, { aDecider: false, issue: route.request().url().endsWith('/ecart') ? 'ECARTE' : 'ACCEPTE',
+        motif, decidePar: 'pilote.clinique', decideLe: '2026-11-25T08:00:00Z' });
+      return route.fulfill({ json: fait });
+    });
+    await page.goto('/faits-iclsc');
+    await expect(page.getByRole('heading', { name: 'Reçus d’I-CLSC', level: 1 })).toBeVisible();
+    const demande = page.getByRole('region', { name: 'Demande — Tremblay, Louise' });
+    const identifiant = page.getByRole('region', { name: 'Identifiant I-CLSC — Gagnon, Paul' });
+    await expect(demande.getByRole('button', { name: 'Écarter' })).toBeDisabled();
+    await verifierLEtat(page, 'Reçus d’I-CLSC — à décider');
+    await demande.getByLabel('Motif').fill('Demande déjà saisie');
+    await demande.getByRole('button', { name: 'Écarter' }).click();
+    await expect(demande).toHaveCount(0);
+    await identifiant.getByRole('button', { name: 'Porter l’identifiant à la fiche' }).click();
+    await expect(page.getByText('Aucun fait reçu d’I-CLSC à décider.')).toBeVisible();
+    await page.getByLabel('Afficher aussi les faits déjà décidés').check();
+    await expect(page.getByText(/Écarté par pilote\.clinique .* Demande déjà saisie/)).toBeVisible();
+    await verifierLEtat(page, 'Reçus d’I-CLSC — décidés');
   });
 });

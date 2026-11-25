@@ -1,0 +1,38 @@
+[
+  {
+    "identifiant": "f9000000-0000-4000-8000-000000000001",
+    "usager": "u0000000-0000-4000-8000-000000000001",
+    "nomUsager": "Tremblay, Louise",
+    "nature": "DEMANDE",
+    "libelleNature": "Demande",
+    "identifiantICLSC": "ICLSC-77",
+    "objet": "D-12",
+    "survenu": "2026-11-24T14:00:00Z",
+    "codeDeService": "SAD-01",
+    "detail": "OUVERTE",
+    "recuLe": "2026-11-25T07:15:00Z",
+    "aDecider": true,
+    "issue": null,
+    "motif": null,
+    "decidePar": null,
+    "decideLe": null
+  },
+  {
+    "identifiant": "f9000000-0000-4000-8000-000000000002",
+    "usager": "u0000000-0000-4000-8000-000000000002",
+    "nomUsager": "Gagnon, Paul",
+    "nature": "IDENTIFIANT",
+    "libelleNature": "Identifiant I-CLSC",
+    "identifiantICLSC": "ICLSC-55",
+    "objet": "",
+    "survenu": "2026-11-24T15:00:00Z",
+    "codeDeService": "",
+    "detail": "",
+    "recuLe": "2026-11-25T07:15:00Z",
+    "aDecider": true,
+    "issue": null,
+    "motif": null,
+    "decidePar": null,
+    "decideLe": null
+  }
+]

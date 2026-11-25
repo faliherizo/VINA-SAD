@@ -4,6 +4,8 @@ import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.CloisonnementDeLa
 import ca.vinaitsolution.telesoin.application.interfacage.GererLesChangementsDeSituation;
 import ca.vinaitsolution.telesoin.application.interfacage.InterrogerLIndexPatient;
 import ca.vinaitsolution.telesoin.application.interfacage.MoteurHl7;
+import ca.vinaitsolution.telesoin.application.interfacage.RecevoirDICLSC;
+import ca.vinaitsolution.telesoin.application.interfacage.TraiterLesFaitsDICLSC;
 import ca.vinaitsolution.telesoin.application.interfacage.SignalerLesChangementsDeSituation;
 import ca.vinaitsolution.telesoin.application.interfacage.SynchroniserAvecLIndexPatient;
 import ca.vinaitsolution.telesoin.application.interfacage.SuivreLesInterfaces;
@@ -28,6 +30,8 @@ import ca.vinaitsolution.telesoin.domain.interfacage.DepotMessagesDInterface;
 import ca.vinaitsolution.telesoin.domain.interfacage.FluxHl7;
 import ca.vinaitsolution.telesoin.domain.interfacage.IndexPatientIndisponible;
 import ca.vinaitsolution.telesoin.domain.interfacage.RefusHl7;
+import ca.vinaitsolution.telesoin.domain.interfacage.DepotFaitsICLSC;
+import ca.vinaitsolution.telesoin.domain.interfacage.SourceDeFichiers;
 import ca.vinaitsolution.telesoin.domain.interfacage.ReglesDesSituations;
 import ca.vinaitsolution.telesoin.domain.interfacage.SourcesICLSC;
 import ca.vinaitsolution.telesoin.domain.interfacage.StatutDeMessage;
@@ -38,6 +42,7 @@ import ca.vinaitsolution.telesoin.domain.usager.DepotFichesUsager;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
 import ca.vinaitsolution.telesoin.domain.usager.ReferentielsDeLaFiche;
 import ca.vinaitsolution.telesoin.infrastructure.interfacage.DepotDeFichiersIndisponible;
+import ca.vinaitsolution.telesoin.infrastructure.interfacage.SourceDeFichiersSftp;
 import ca.vinaitsolution.telesoin.infrastructure.interfacage.DepotDeFichiersSftp;
 import ca.vinaitsolution.telesoin.infrastructure.interfacage.EcouteurMllp;
 import ca.vinaitsolution.telesoin.infrastructure.interfacage.EmetteurMllp;
@@ -170,9 +175,49 @@ public class ConfigurationDesInterfaces {
 
     @Bean
     public Sortants sortantsDesInterfaces(TransmettreAICLSC transmettre, TransmettreAuDci verser,
-                                          InterrogerLIndexPatient interroger) {
+                                          InterrogerLIndexPatient interroger, RecevoirDICLSC recevoir) {
         return new Sortants(java.util.Map.of(TransmettreAICLSC.FLUX, transmettre, TransmettreAuDci.FLUX, verser,
-                InterrogerLIndexPatient.FLUX, interroger));
+                InterrogerLIndexPatient.FLUX, interroger, RecevoirDICLSC.FLUX, recevoir));
+    }
+
+    /**
+     * Le répertoire où I-CLSC dépose ses lots (critère 19.8, ADR-0112), sur le même serveur et avec les mêmes accès
+     * que le dépôt; sans hôte, rien n'est reçu.
+     */
+    @Bean
+    public SourceDeFichiers sourceDeFichiersICLSC(@Value("${telesoin.interfaces.iclsc.hote:}") String hote,
+                                                @Value("${telesoin.interfaces.iclsc.port:22}") int port,
+                                                @Value("${telesoin.interfaces.iclsc.utilisateur:}") String utilisateur,
+                                                @Value("${telesoin.interfaces.iclsc.cle-privee:}") String clePrivee,
+                                                @Value("${telesoin.interfaces.iclsc.mot-de-passe:}") String motDePasse,
+                                                @Value("${telesoin.interfaces.iclsc.empreinte-hote:}") String empreinte,
+                                                @Value("${telesoin.interfaces.iclsc.repertoire-entrant:./sortant}")
+                                                String repertoire) {
+        if (hote.isBlank()) {
+            return SourceDeFichiersSftp.aucune();
+        }
+        return new SourceDeFichiersSftp(new DepotDeFichiersSftp.Acces(hote, port, utilisateur,
+                Optional.of(clePrivee).filter(cle -> !cle.isBlank()).map(Path::of),
+                Optional.of(motDePasse).filter(mot -> !mot.isBlank()), empreinte, repertoire, Duration.ofSeconds(30)));
+    }
+
+    @Bean
+    public RecevoirDICLSC recevoirDICLSC(SourceDeFichiers sourceDeFichiersICLSC, DepotMessagesDInterface journal,
+                                         ChiffrementDesDonnees chiffrement, TransactionUnique transaction,
+                                         DepotFaitsICLSC faits, DepotFichesUsager fiches, DepotUsagers usagers,
+                                         ConsulterLesReferentiels referentiels, Clock horloge) {
+        return new RecevoirDICLSC(new RecevoirDICLSC.Entrees(sourceDeFichiersICLSC, journal, chiffrement, transaction),
+                new RecevoirDICLSC.Registres(faits, fiches, usagers, etablissement -> referentiels.referentiel(
+                        etablissement, ReferentielsDeLaFiche.SYSTEME_SOURCE).valeurs()), horloge, UUID::randomUUID);
+    }
+
+    @Bean
+    public TraiterLesFaitsDICLSC traiterLesFaitsDICLSC(DepotFaitsICLSC faits, DepotUsagers usagers,
+                                                       DepotFichesUsager fiches, PorteeDuDossier portee,
+                                                       TransactionUnique transaction, RecevoirDICLSC recevoir,
+                                                       Clock horloge) {
+        return new TraiterLesFaitsDICLSC(new TraiterLesFaitsDICLSC.Sources(faits, usagers, fiches, portee, transaction),
+                recevoir, horloge);
     }
 
     /**

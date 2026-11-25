@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin;
 
 import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.HorsCloisonnement;
 import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.MotifDeContournement;
+import ca.vinaitsolution.telesoin.application.interfacage.RecevoirDICLSC;
 import ca.vinaitsolution.telesoin.application.interfacage.TransmettreAICLSC;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
 import ca.vinaitsolution.telesoin.domain.tenant.Etablissement;
@@ -24,6 +25,7 @@ public class OrdonnanceurDeLaTransmissionICLSC {
     private static final Logger JOURNAL = LoggerFactory.getLogger(OrdonnanceurDeLaTransmissionICLSC.class);
 
     private final TransmettreAICLSC transmettre;
+    private RecevoirDICLSC recevoir;
     private final DepotEtablissements etablissements;
     private final ConfigurationDesInterfaces.Garde garde;
 
@@ -32,6 +34,27 @@ public class OrdonnanceurDeLaTransmissionICLSC {
         this.transmettre = transmettre;
         this.etablissements = etablissements;
         this.garde = garde;
+    }
+
+    /** La réception depuis I-CLSC (ADR-0112), injectée à part : la transmission seule reste éprouvable. */
+    @org.springframework.beans.factory.annotation.Autowired
+    void recevoirAvec(RecevoirDICLSC reception) {
+        this.recevoir = reception;
+    }
+
+    /** Chaque heure, reçoit les lots qu'I-CLSC a déposés pour chaque établissement actif (critère 19.8, ADR-0112). */
+    @HorsCloisonnement(MotifDeContournement.ORDONNANCEUR)
+    @Scheduled(cron = "${telesoin.interfaces.iclsc.horaire-reception:0 15 * * * *}",
+            zone = "${telesoin.fuseau-horaire:America/Toronto}")
+    @SchedulerLock(name = "recevoir-d-iclsc", lockAtLeastFor = "PT1M", lockAtMostFor = "PT1H")
+    public void recevoir() {
+        for (Etablissement etablissement : etablissements.tous()) {
+            if (garde.actif(etablissement.identifiant())) {
+                RecevoirDICLSC.Bilan bilan = recevoir.executer(etablissement.identifiant());
+                JOURNAL.info("I-CLSC, établissement {} : {} lot(s) reçu(s), {} fait(s) proposé(s).",
+                        etablissement.identifiant().code(), bilan.lots(), bilan.faits());
+            }
+        }
     }
 
     @HorsCloisonnement(MotifDeContournement.ORDONNANCEUR)

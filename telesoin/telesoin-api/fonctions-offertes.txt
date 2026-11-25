@@ -19,6 +19,7 @@ ecran MOBILE tournee
 ecran WEB /administration
 ecran WEB /agenda
 ecran WEB /changements-de-situation
+ecran WEB /faits-iclsc
 ecran WEB /charge-de-travail
 ecran WEB /charges-de-cas
 ecran WEB /clients-externes
@@ -232,6 +233,7 @@ http GET /api/horaires/intervenants/{intervenant}
 http GET /api/horaires/mon-horaire
 http GET /api/interface/libelles
 http GET /api/interfaces/changements-de-situation
+http GET /api/interfaces/iclsc/faits
 http GET /api/interfaces/messages
 http GET /api/interfaces/messages/{message}
 http GET /api/interfaces/messages/{message}/contenu
@@ -523,6 +525,8 @@ http POST /api/ingestion/mesures
 http POST /api/interfaces/changements-de-situation/{changement}/ecart
 http POST /api/interfaces/changements-de-situation/{changement}/prise-en-acte
 http POST /api/interfaces/changements-de-situation/{changement}/suspension
+http POST /api/interfaces/iclsc/faits/{fait}/acceptation
+http POST /api/interfaces/iclsc/faits/{fait}/ecart
 http POST /api/interfaces/messages/{message}/reprise
 http POST /api/interpretations/{identifiant}/recommandations/{rang}/retenir
 http POST /api/interpretations/{identifiant}/revue

@@ -117,7 +117,8 @@ public class SuivreLesInterfaces {
             alertes.addAll(alertes(declare.code(), bilan, au, silence));
         }
         // Les flux sortants (I-CLSC) n'ont pas de sources déclarées : leur silence n'est pas une anomalie.
-        bilans.values().stream().filter(bilan -> bilan.direction() == DirectionDeMessage.SORTANT).forEach(bilan -> {
+        bilans.values().stream().filter(bilan -> bilan.direction() == DirectionDeMessage.SORTANT
+                || sources.sortants().containsKey(bilan.flux())).forEach(bilan -> {
             flux.add(vue(bilan.flux(), List.of(MoteurHl7.APPLICATION), bilan));
             alertes.addAll(alertes(bilan.flux(), bilan, au, Long.MAX_VALUE));
         });
@@ -155,7 +156,8 @@ public class SuivreLesInterfaces {
         if (!message.peutEtreRepris()) {
             throw new RegleMetierViolee("Ce message est déjà traité : il ne se reprend pas.");
         }
-        if (message.direction() == DirectionDeMessage.SORTANT) {
+        // Un flux de fichiers entrants (I-CLSC, ADR-0112) se reprend comme un sortant : par son traitement propre.
+        if (message.direction() == DirectionDeMessage.SORTANT || sources.sortants().containsKey(message.flux())) {
             RepriseSortante reprise = Optional.ofNullable(sources.sortants().get(message.flux())).orElseThrow(() ->
                     new RegleMetierViolee("Le flux sortant « " + message.flux() + " » n'est plus offert : ce message "
                             + "ne peut être repris."));
