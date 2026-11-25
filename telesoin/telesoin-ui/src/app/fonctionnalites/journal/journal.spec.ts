@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
-import { Journal, VueIntegrite } from './journal';
+import { Journal, VueAncrages, VueIntegrite } from './journal';
 
 /** Journal des accès (FONC-S02) : actes, intégrité de la chaîne d'empreintes, export de la période. */
 describe('Écran du journal', () => {
@@ -15,6 +15,7 @@ describe('Écran du journal', () => {
   const journal = urlApi('/api/utilisation/journal');
   const integrite = urlApi('/api/utilisation/journal/integrite');
   const exportation = urlApi('/api/utilisation/journal/export');
+  const ancrages = urlApi('/api/utilisation/journal/ancrages');
   const page = {
     elements: [
       { survenuA: '2026-11-17T14:02:11Z', auteur: 'inf.tremblay', roles: ['ROLE_TS_INTERVENANT'], acte: 'CONSULTER_DOSSIER',
@@ -63,6 +64,55 @@ describe('Écran du journal', () => {
     expect(texte()).toContain('ab'.repeat(32));
     expect(texte()).not.toContain('antérieure(s) au scellement');
     expect((fixture.nativeElement as HTMLElement).querySelector('[role="alert"]')).toBeNull();
+  });
+
+  async function confronter(vue: VueAncrages | null): Promise<HTMLElement> {
+    await repondre(intacte);
+    (fixture.nativeElement as HTMLElement).querySelectorAll('button').forEach((bouton) => {
+      if (bouton.textContent?.includes('Confronter aux témoins')) {
+        bouton.click();
+      }
+    });
+    await stabiliser();
+    expect(texte()).toContain('Confrontation aux témoins en cours');
+    http.expectOne(ancrages).flush(vue, vue ? undefined : { status: 503, statusText: 'Indisponible' });
+    await stabiliser();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  const sansTemoin = { temoinsDeTete: 0, temoinsDEpuration: 0, dernierRang: 0, ecarts: [] };
+
+  it('confronte sur demande : des témoins concordants sont annoncés avec leur nombre et leur rang', async () => {
+    const ecranRendu = await confronter({ etat: 'CONCORDANT', temoinsDeTete: 3, temoinsDEpuration: 1, dernierRang: 1284, ecarts: [] });
+
+    expect(texte()).toContain('Concordants');
+    expect(texte()).toContain('3 témoin(s) de tête et 1 d’épuration, jusqu’au rang 1284');
+    expect(ecranRendu.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('des témoins discordants sont une alerte qui nomme chaque rang et son motif', async () => {
+    const ecranRendu = await confronter({ etat: 'DISCORDANT', temoinsDeTete: 2, temoinsDEpuration: 0, dernierRang: 9,
+      ecarts: [{ rang: 9, motif: 'ENTREES_DISPARUES', libelle: 'Des entrées ont disparu.' }] });
+
+    const alerte = ecranRendu.querySelector('[role="alert"]')!;
+    expect(alerte.textContent).toContain('Discordants');
+    expect(alerte.textContent).toContain('Rang 9 : Des entrées ont disparu.');
+  });
+
+  for (const [etat, attendu] of [
+    ['NON_CONFIGURE', 'Aucun coffre des témoins'],
+    ['INJOIGNABLE', 'Le coffre des témoins ne répond pas'],
+    ['AUCUN_TEMOIN', 'Aucun témoin n'],
+  ] as const) {
+    it(`l'état ${etat} se dit sans passer pour une preuve`, async () => {
+      await confronter({ etat, ...sansTemoin });
+      expect(texte()).toContain(attendu);
+    });
+  }
+
+  it('une confrontation impossible le dit', async () => {
+    await confronter(null);
+    expect(texte()).toContain("La confrontation n'a pas pu être faite.");
   });
 
   it('signale une chaîne rompue à son entrée, avec sa date, son motif, et les entrées antérieures', async () => {

@@ -296,3 +296,7 @@ databaseChangeLog:
       file: db/changelog/151-faits-recus-d-iclsc.sql
   - include:
       file: db/changelog/152-grilles-tarifaires.sql
+  - include:
+      file: db/changelog/154-consentement-depuis-l-espace-de-l-usager.sql
+  - include:
+      file: db/changelog/155-tentatives-sur-compte-inconnu.sql

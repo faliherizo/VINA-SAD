@@ -36,6 +36,7 @@ démonstration, un pilote ou un environnement d'essai.*
   - [6.1 Voie A — transférer les sources et construire sur le VPS](#61-voie-a--transférer-les-sources-et-construire-sur-le-vps)
   - [6.2 Voie B — construire ailleurs et transférer les images](#62-voie-b--construire-ailleurs-et-transférer-les-images)
 - [7. Fichier `.env`](#7-fichier-env)
+  - [7.1 Deux comptes de base de données — et la conversion d'une base existante](#71-deux-comptes-de-base-de-données--et-la-conversion-dune-base-existante)
 - [8. Le fichier de composition](#8-le-fichier-de-composition)
 - [9. Démarrage](#9-démarrage)
   - [9.1 Vérifier ce qui n'est **pas** exposé](#91-vérifier-ce-qui-nest-pas-exposé)
@@ -436,7 +437,10 @@ cat > .env << 'EOF'
 # ── Base de données ──
 TELESOIN_BD_NOM=telesoin
 TELESOIN_BD_UTILISATEUR=telesoin
-TELESOIN_BD_MOTDEPASSE=REMPLACER          # openssl rand -hex 32
+TELESOIN_BD_MOTDEPASSE=REMPLACER          # openssl rand -hex 32 — propriétaire du schéma : migrations seulement
+# Compte d'exécution de l'API (ADR-0114), distinct : il ne possède rien et ne peut rien créer (§ 7.1).
+TELESOIN_BD_EXECUTION_UTILISATEUR=telesoin_execution
+TELESOIN_BD_EXECUTION_MOTDEPASSE=REMPLACER   # openssl rand -hex 32, différent du précédent
 
 # ── Interface ──
 TELESOIN_ENVIRONNEMENT=production         # masque le bandeau « données non réelles »
@@ -505,6 +509,53 @@ docker compose config >/dev/null && echo "configuration lisible"
 ```
 
 ---
+
+### 7.1 Deux comptes de base de données — et la conversion d'une base existante
+
+Depuis l'ADR-0114 (Devis 18.11), l'API ne se connecte plus sous le compte qui **possède** le schéma :
+
+| Compte | Variable | Sert à | Peut |
+|---|---|---|---|
+| Propriétaire | `TELESOIN_BD_UTILISATEUR` / `TELESOIN_BD_MOTDEPASSE` | Migrations Liquibase au démarrage, sauvegardes (pgBackRest) | Tout sur le schéma |
+| Exécution | `TELESOIN_BD_EXECUTION_UTILISATEUR` / `TELESOIN_BD_EXECUTION_MOTDEPASSE` | Toutes les requêtes de l'application | Lire et écrire des lignes, sous la RLS; ni DDL, ni désactivation de la RLS ou des déclencheurs d'ajout seul, ni table temporaire |
+
+Le service `compte-d-execution` de la pile crée ce compte, ou le remet en conformité, **à chaque démarrage**, avant
+l'API (`outils/sauvegarde/base/compte-d-execution.sh`). L'API refuse ensuite de démarrer si le compte qu'on lui donne a
+des droits en trop, et dit lesquels (`GardeDuCompteDExecution`).
+
+**Base neuve** : rien d'autre à faire que renseigner les deux variables ci-dessus.
+
+**Base existante** (pile démarrée avant l'ADR-0114, l'API connectée en propriétaire) :
+
+```bash
+cd ~/telesoin
+# 1. Ajouter TELESOIN_BD_EXECUTION_UTILISATEUR et TELESOIN_BD_EXECUTION_MOTDEPASSE au .env (bloc ci-dessus).
+# 2. Récupérer les images et redémarrer : le service compte-d-execution s'exécute avant l'API.
+docker compose -f docker-compose.yml -f docker-compose.production.yml up -d
+docker compose logs compte-d-execution     # « Compte d'exécution « telesoin_execution » prêt »
+docker compose logs api | grep "Compte d'exécution"   # « … séparé du propriétaire du schéma »
+```
+
+Le script est rejouable : rejoué avec un autre mot de passe, il le change; il retire toute appartenance du compte à un
+autre rôle que `telesoin_application`. Il **refuse** (code 64 ou erreur SQL, rien n'est changé) : un compte nommé comme
+le propriétaire, un mot de passe vide ou égal à celui du propriétaire, et un compte qui **possède déjà des objets** —
+par exemple si une installation a été faite autrefois sous ce nom. Dans ce dernier cas, réattribuer d'abord ses objets
+au propriétaire :
+
+```bash
+docker compose exec base psql -U telesoin -d telesoin -c 'reassign owned by telesoin_execution to telesoin'
+```
+
+Retour arrière : remettre `TELESOIN_BD_UTILISATEUR` dans l'environnement de l'API n'est plus admis en profil `prod`
+(la garde refuse le propriétaire); un retour arrière passe par la version précédente de l'image et de la composition.
+
+> 🔒 **La base se joint en TLS vérifié** (ADR-0116, Devis 16.9) : la pile démarre la base en `ssl=on`, rejette le
+> clair, et l'API se connecte en `sslmode=verify-full` avec l'autorité du volume `certificats-d-essai`. En production,
+> fournir le certificat de l'hébergeur (`TELESOIN_BD_CERTIFICAT`, `TELESOIN_BD_CLE`, `TELESOIN_BD_AUTORITE`); le profil
+> `prod` refuse de démarrer sur une connexion en clair ou sans vérification du nom.
+
+> 🔎 **Ce que la séparation ne fait pas** : l'API garde le secret du propriétaire pour les migrations de son démarrage.
+> Sortir les migrations dans une tâche de déploiement distincte est la décision encore ouverte de l'ADR-0114.
 
 ## 8. Le fichier de composition
 

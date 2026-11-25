@@ -364,7 +364,8 @@ public class ConfigurationReferentiels {
         return TypeDeReferentiel.declarer(FinaliteDeConsentement.REFERENTIEL_DU_MOYEN, "usager").valeurs(
                 de("VERBAL_EN_PERSONNE", "Verbalement, en personne").enAnglais("Verbally, in person"),
                 de("VERBAL_AU_TELEPHONE", "Verbalement, au téléphone").enAnglais("Verbally, by phone"),
-                de("ECRIT_SIGNE", "Formulaire écrit signé").enAnglais("Signed written form"));
+                de("ECRIT_SIGNE", "Formulaire écrit signé").enAnglais("Signed written form"),
+                de("ESPACE_DE_L_USAGER", "Par l'usager, depuis son espace").enAnglais("By the patient, from their space"));
     }
 
     /**

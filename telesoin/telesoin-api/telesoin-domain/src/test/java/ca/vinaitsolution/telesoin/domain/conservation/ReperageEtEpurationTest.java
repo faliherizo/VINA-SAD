@@ -179,13 +179,25 @@ class ReperageEtEpurationTest {
         }
 
         @Test
-        @DisplayName("CE-10 : tout gel actif, même d'un usager, suspend l'épuration du journal")
-        void gelSuspend() {
+        @DisplayName("CE-10 : le gel d'un usager arrête l'épuration du journal à la première entrée qui le désigne")
+        void gelDUnUsager() {
             regle(journal(), DureeDeConservation.enMois(12), PointDeDepart.DATE_DE_L_ENTREE);
-            gels.add(gelDe(UUID.randomUUID()));
+            UUID gele = UUID.randomUUID();
+            gels.add(gelDe(gele));
+            Reperage reperage = reperer();
+            assertThat(reperage.journal()).hasValueSatisfying(seuil -> assertThat(seuil.geles()).containsExactly(gele));
+            assertThat(reperage.raisons()).anyMatch(raison -> raison.contains("jusqu'à la première entrée"));
+        }
+
+        @Test
+        @DisplayName("US-471 : le gel d'une autre catégorie, qui ne désigne aucune entrée, suspend tout le journal")
+        void gelDUneCategorie() {
+            regle(journal(), DureeDeConservation.enMois(12), PointDeDepart.DATE_DE_L_ENTREE);
+            gels.add(GelDeConservation.surLaCategorie(UUID.randomUUID(), ICI, new IdentifiantValeur(UUID.randomUUID()),
+                    new ActeDeGel("Recours", "Contentieux", "admin.a", MAINTENANT)));
             Reperage reperage = reperer();
             assertThat(reperage.journal()).isEmpty();
-            assertThat(reperage.raisons()).anyMatch(raison -> raison.contains("journal d'utilisation est suspendue"));
+            assertThat(reperage.raisons()).anyMatch(raison -> raison.contains("journal d'utilisation est donc suspendue"));
         }
 
         @Test

@@ -1,0 +1,18 @@
+{
+  "avant": [
+    { "identifiant": "c0000000-0000-4000-8000-000000000001", "libelle": "Recherche", "active": true, "traitement": "RECHERCHE",
+      "consentementExige": true, "etat": "NON_DECLARE", "admis": false, "historique": [] },
+    { "identifiant": "c0000000-0000-4000-8000-000000000002", "libelle": "Objets connectés", "active": true, "traitement": "OBJETS_CONNECTES",
+      "consentementExige": false, "etat": "ACCORDE", "admis": true,
+      "historique": [{ "identifiant": "d1", "rang": 1, "nature": "ACCORD", "survenueA": "2026-11-20T15:00:00Z", "recueilliPar": "inf.tremblay",
+        "moyen": "Verbalement, en personne", "versionDuTexte": "F-12 v3", "motif": null }] }
+  ],
+  "apres": [
+    { "identifiant": "c0000000-0000-4000-8000-000000000001", "libelle": "Recherche", "active": true, "traitement": "RECHERCHE",
+      "consentementExige": true, "etat": "NON_DECLARE", "admis": false, "historique": [] },
+    { "identifiant": "c0000000-0000-4000-8000-000000000002", "libelle": "Objets connectés", "active": true, "traitement": "OBJETS_CONNECTES",
+      "consentementExige": false, "etat": "REVOQUE", "admis": false,
+      "historique": [{ "identifiant": "d2", "rang": 2, "nature": "REVOCATION", "survenueA": "2026-11-25T15:00:00Z",
+        "recueilliPar": "11111111-1111-4111-8111-111111111111", "moyen": "Par l'usager, depuis son espace", "versionDuTexte": null, "motif": null }] }
+  ]
+}

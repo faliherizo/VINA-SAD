@@ -2,6 +2,8 @@ package ca.vinaitsolution.telesoin.domain.conservation;
 
 import ca.vinaitsolution.telesoin.domain.journal.TeteDeChaine;
 import java.time.Instant;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * Port de l'épuration du journal d'utilisation (Devis 16.14, ADR-0013, ADR-0036).
@@ -17,5 +19,8 @@ public interface EpurateurDuJournal {
     record EpurationDuJournal(long entrees, TeteDeChaine ancre) {
     }
 
-    EpurationDuJournal epurer(EpurationApprouvee approbation, Instant avant);
+    /**
+     * @param geles usagers gelés : l'épuration s'arrête avant la première entrée qui désigne l'un d'eux (ADR-0115)
+     */
+    EpurationDuJournal epurer(EpurationApprouvee approbation, Instant avant, Set<UUID> geles);
 }

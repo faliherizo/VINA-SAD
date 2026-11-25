@@ -9,6 +9,7 @@ import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
@@ -80,8 +81,12 @@ public class FaitsDeConservationJdbc implements FaitsDeConservation {
 
     @Override
     @Transactional(readOnly = true)
-    public long entreesDuJournalAvant(IdentifiantEtablissement etablissement, Instant avant) {
-        return jdbc.sql("select count(*) from journal_utilisation where etablissement = ? and survenu_a < ?")
-                .params(etablissement.code(), Horodatages.versBase(avant)).query(Long.class).single();
+    public long entreesDuJournalAvant(IdentifiantEtablissement etablissement, Instant avant, Set<UUID> geles) {
+        return jdbc.sql("select count(*) from journal_utilisation where etablissement = :etablissement "
+                        + "and survenu_a < :avant and (rang is null or rang < :premierGele) "
+                        + "and (usager_id is null or usager_id not in (:geles))")
+                .param("etablissement", etablissement.code()).param("avant", Horodatages.versBase(avant))
+                .param("premierGele", RetenueDuJournal.premierRang(jdbc, etablissement, geles))
+                .param("geles", RetenueDuJournal.liste(geles)).query(Long.class).single();
     }
 }

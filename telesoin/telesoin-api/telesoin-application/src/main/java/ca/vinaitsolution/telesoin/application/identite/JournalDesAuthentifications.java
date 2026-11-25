@@ -20,6 +20,15 @@ public interface JournalDesAuthentifications {
     void reussite(IdentifiantEtablissement etablissement, String compte, String voie);
 
     /**
+     * Tentative sur un identifiant qu'aucun compte ne porte (devis 18.13, US-474) : consignée au registre d'exploitation
+     * de la plateforme, sans établissement à qui l'imputer, et sans l'identifiant saisi en clair.
+     *
+     * @param identifiantSaisi ce que la personne a saisi; jamais conservé tel quel
+     * @param voie             mot de passe, réauthentification…
+     */
+    void compteInconnu(String identifiantSaisi, String voie);
+
+    /**
      * Le compte, ou son second facteur, vient de se verrouiller après des échecs répétés.
      *
      * @param motif ce qui s'est verrouillé, pour l'enquête; jamais montré à la personne

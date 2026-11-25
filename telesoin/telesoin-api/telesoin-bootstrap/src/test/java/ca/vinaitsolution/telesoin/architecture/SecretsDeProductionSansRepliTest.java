@@ -41,7 +41,7 @@ class SecretsDeProductionSansRepliTest {
 
     @ParameterizedTest(name = "{0}")
     @ValueSource(strings = {"telesoin.media.cle-api",
-        "telesoin.media.secret-api", "spring.datasource.password"})
+        "telesoin.media.secret-api", "spring.datasource.password", "spring.liquibase.user", "spring.liquibase.password"})
     @DisplayName("le profil prod lit le secret de l'environnement, sans repli")
     void sansRepliEnProduction(String propriete) throws IOException {
         Object valeur = profilDeProduction().getProperty(propriete);
@@ -52,7 +52,7 @@ class SecretsDeProductionSansRepliTest {
 
     @ParameterizedTest(name = "{0}")
     @ValueSource(strings = {"TELESOIN_MEDIA_CLE", "TELESOIN_MEDIA_SECRET",
-        "TELESOIN_BD_MOTDEPASSE"})
+        "TELESOIN_BD_MOTDEPASSE", "TELESOIN_BD_EXECUTION_MOTDEPASSE"})
     @DisplayName("la pile Docker exige le secret du .env à chaque usage")
     void exigeParLaPile(String variable) throws IOException {
         List<String> usages = Files.readAllLines(PILE, StandardCharsets.UTF_8).stream()

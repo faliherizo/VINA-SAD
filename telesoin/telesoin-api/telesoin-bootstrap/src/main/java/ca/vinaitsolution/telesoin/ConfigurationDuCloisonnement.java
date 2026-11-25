@@ -46,6 +46,12 @@ public class ConfigurationDuCloisonnement {
         return new GardeDuCloisonnement(source);
     }
 
+    @Bean
+    public GardeDuCompteDExecution gardeDuCompteDExecution(DataSource source,
+            @Value("${telesoin.cloisonnement.compte-d-execution-separe:false}") boolean separationExigee) {
+        return new GardeDuCompteDExecution(source, separationExigee);
+    }
+
     /** Enveloppe la source de données de l'application, et donne aux migrations les droits du propriétaire. */
     static final class EnveloppeDeLaSourceDeDonnees implements BeanPostProcessor {
 
