@@ -23,8 +23,10 @@ RUN npx ng build --configuration production
 # ---------------------------------------------------------------------------
 
 # Image nginx non privilégiée : le serveur tourne sous un compte sans droits et
-# écoute sur le port 8080, jamais sur un port réservé.
-FROM nginxinc/nginx-unprivileged:1.27-alpine AS execution
+# écoute sur le port 8080, jamais sur un port réservé. Ligne principale (« mainline »)
+# 1.31 : la 1.27 n'est plus maintenue, et la 1.30 publiée portait encore quatre
+# vulnérabilités critiques de nginx (Trivy, 2026-11-24; ADR-0106).
+FROM nginxinc/nginx-unprivileged:1.31-alpine AS execution
 
 COPY --chown=nginx:nginx nginx.conf /etc/nginx/conf.d/default.conf
 COPY --chown=nginx:nginx entetes-securite.conf /etc/nginx/entetes-securite.conf
@@ -34,8 +36,13 @@ COPY --chown=nginx:nginx politique-contenu.conf /etc/nginx/politique-contenu.con
 COPY --from=construction --chown=nginx:nginx /construction/dist/telesoin-ui/browser /usr/share/nginx/html
 COPY --chown=nginx:nginx point-entree.sh /docker-entrypoint.d/40-configuration-telesoin.sh
 
+# Les correctifs Alpine (OpenSSL, musl, zlib, expat…) paraissent avant l'image de base
+# qui les embarque : sans cette mise à niveau, l'image publiée la plus récente portait
+# des vulnérabilités critiques et élevées déjà corrigées (Trivy, 2026-11-24; ADR-0106).
+# nginx vient du dépôt de nginx.org, plus récent que celui d'Alpine : il n'est pas touché.
 USER root
-RUN chmod +x /docker-entrypoint.d/40-configuration-telesoin.sh
+RUN apk upgrade --no-cache \
+ && chmod +x /docker-entrypoint.d/40-configuration-telesoin.sh
 USER nginx
 
 EXPOSE 8080

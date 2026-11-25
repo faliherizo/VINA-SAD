@@ -309,6 +309,24 @@ logging:
   level:
     ca.vinaitsolution.telesoin: INFO
 
+
+# ------------------------------------------------------------------ OpenAPI
+# Description engendrée depuis les contrôleurs, servie sous « /api/openapi ».
+# Elle exige une session et une habilitation d'intégration : voir ConfigurationSecurite.
+# Dans le document commun, pour tous les profils : placé après le document « prod », il ne valait qu'en
+# production, et ailleurs la description restait servie sous « /v3/api-docs » — adresse que la règle
+# d'habilitation ne vise pas — à tout compte authentifié (balayage ZAP du 2026-11-24, ADR-0106).
+springdoc:
+  api-docs:
+    path: /api/openapi
+  swagger-ui:
+    path: /swagger-ui.html
+    # Groupées par contexte métier plutôt que par contrôleur : c'est ainsi qu'on les cherche,
+    # et l'ordre alphabétique éparpillerait les quatre adresses d'un même flux.
+    tags-sorter: alpha
+    operations-sorter: method
+    display-request-duration: true
+
 ---
 # Développement local : base en mémoire, réinitialisée à chaque démarrage.
 spring:
@@ -442,17 +460,3 @@ server:
         secure: true
         http-only: true
         same-site: lax
-
-# ------------------------------------------------------------------ OpenAPI
-# Description engendrée depuis les contrôleurs, servie sous « /api/openapi ».
-# Elle exige une session et une habilitation d'intégration : voir ConfigurationSecurite.
-springdoc:
-  api-docs:
-    path: /api/openapi
-  swagger-ui:
-    path: /swagger-ui.html
-    # Groupées par contexte métier plutôt que par contrôleur : c'est ainsi qu'on les cherche,
-    # et l'ordre alphabétique éparpillerait les quatre adresses d'un même flux.
-    tags-sorter: alpha
-    operations-sorter: method
-    display-request-duration: true

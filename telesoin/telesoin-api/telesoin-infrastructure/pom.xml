@@ -87,7 +87,7 @@
     <dependency>
       <groupId>org.apache.poi</groupId>
       <artifactId>poi-ooxml</artifactId>
-      <version>5.3.0</version>
+      <version>5.4.1</version>
     </dependency>
 
     <!-- Rendu PDF : bibliothèque légère, licence LGPL/MPL compatible avec une remise à un tiers. -->
@@ -127,7 +127,7 @@
     <dependency>
       <groupId>com.azure</groupId>
       <artifactId>azure-security-keyvault-keys</artifactId>
-      <version>4.10.0</version>
+      <version>4.10.7</version>
     </dependency>
     <dependency>
       <groupId>com.azure</groupId>
@@ -149,23 +149,24 @@
       <version>12.29.1</version>
     </dependency>
     <!-- Archive d'export chiffrée pour la clé publique du destinataire (Devis 20.2, 22.1; ADR-0083) : OpenPGP
-         (RFC 4880), déchiffrable par GnuPG. bcpg 1.78, seule version disponible hors ligne. Son POM omet bcutil, dont
-         il a besoin depuis 1.78 (identifiants de courbes) : bcutil et bcprov sont donc déclarés, à la révision
-         corrective 1.78.1, la seule de bcutil disponible hors ligne. -->
+         (RFC 4880), déchiffrable par GnuPG. bcutil et bcprov sont déclarés : le POM de bcpg omet bcutil, dont il a
+         besoin (identifiants de courbes). Les trois vont ensemble (propriété « bouncycastle.version » du POM parent) : 1.87 corrige
+         les avis relevés par Trivy sur 1.78/1.78.1 (CVE-2025-14813, CVE-2026-8763, CVE-2026-13506, CVE-2026-3505,
+         CVE-2026-5598; ADR-0106). -->
     <dependency>
       <groupId>org.bouncycastle</groupId>
       <artifactId>bcpg-jdk18on</artifactId>
-      <version>1.78</version>
+      <version>${bouncycastle.version}</version>
     </dependency>
     <dependency>
       <groupId>org.bouncycastle</groupId>
       <artifactId>bcutil-jdk18on</artifactId>
-      <version>1.78.1</version>
+      <version>${bouncycastle.version}</version>
     </dependency>
     <dependency>
       <groupId>org.bouncycastle</groupId>
       <artifactId>bcprov-jdk18on</artifactId>
-      <version>1.78.1</version>
+      <version>${bouncycastle.version}</version>
     </dependency>
     <!-- Bac à sable du service de clés : l'émulateur Azure Key Vault « Lowkey Vault », en conteneur (ADR-0060). -->
     <dependency>
