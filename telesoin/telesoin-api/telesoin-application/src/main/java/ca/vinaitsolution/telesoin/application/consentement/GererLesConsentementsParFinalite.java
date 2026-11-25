@@ -11,6 +11,7 @@ import ca.vinaitsolution.telesoin.domain.consentement.HistoriqueDuConsentement;
 import ca.vinaitsolution.telesoin.domain.consentement.PolitiqueDesFinalites;
 import ca.vinaitsolution.telesoin.domain.consentement.TraitementSoumisAuConsentement;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
+import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
@@ -44,6 +45,12 @@ public class GererLesConsentementsParFinalite {
 
     private static final String GERER = "usager.consentements.gerer";
     private static final String CONSULTER = "usager.consentements.consulter";
+
+    /** Code du moyen de recueil « depuis l'espace de l'usager » (référentiel du moyen, Liquibase 154). */
+    public static final String MOYEN_DE_L_ESPACE = "ESPACE_DE_L_USAGER";
+
+    /** Version du texte que l'espace de l'usager présente avant l'accord ou le refus (clé de libellé, version). */
+    static final String TEXTE_DE_L_ESPACE = "ecran.mes-consentements.explication v1";
 
     private final DepotDeclarationsDeConsentement depot;
     private final DepotUsagers depotUsagers;
@@ -87,6 +94,10 @@ public class GererLesConsentementsParFinalite {
         if (declaration == null || declaration.nature() == null) {
             throw new RegleMetierViolee("Indiquez s'il s'agit d'un accord, d'un refus ou d'une révocation.");
         }
+        return consigner(contexte, usager, declaration);
+    }
+
+    private UUID consigner(ContexteAutorisation contexte, IdentifiantUsager usager, Declaration declaration) {
         exigerLUsager(contexte, usager);
 
         IdentifiantValeur finalite = finaliteVisee(contexte, declaration);
@@ -103,13 +114,50 @@ public class GererLesConsentementsParFinalite {
         return nouvelle.identifiant();
     }
 
+    /**
+     * Devis 16.18 (US-472) — l'usager consigne lui-même sa déclaration, depuis son espace : accord, refus ou révocation.
+     * Le moyen est celui de l'établissement pour ce canal ({@link #MOYEN_DE_L_ESPACE}), la version du texte celle que
+     * l'espace présente; l'usager ne choisit ni l'un ni l'autre, et ne déclare que pour lui-même.
+     */
+    @Journalise(ActeJournalise.DECLARER_CONSENTEMENT_A_UNE_FINALITE)
+    public UUID declarerPourSoi(ContexteAutorisation contexte, IdentifiantUsager usager, UUID finalite, Nature nature,
+                                String motif) {
+        exigerLUsagerLuiMeme(contexte, usager);
+        if (nature == null) {
+            throw new RegleMetierViolee("Indiquez s'il s'agit d'un accord, d'un refus ou d'une révocation.");
+        }
+        UUID moyen = referentiels.referentiel(contexte.etablissement(), FinaliteDeConsentement.REFERENTIEL_DU_MOYEN)
+                .valeurs().stream().filter(valeur -> MOYEN_DE_L_ESPACE.equals(valeur.code()) && valeur.active())
+                .findFirst().map(valeur -> valeur.id().valeur())
+                .orElseThrow(() -> new RegleMetierViolee("Votre établissement ne recueille pas encore les consentements "
+                        + "depuis votre espace : adressez-vous à votre équipe de soins."));
+        return consigner(contexte, usager, new Declaration(finalite, nature, moyen,
+                nature == Nature.REVOCATION ? null : TEXTE_DE_L_ESPACE, motif));
+    }
+
+    /** Ses propres consentements, lus par l'usager depuis son espace. */
+    @Journalise(ActeJournalise.CONSULTER_LES_CONSENTEMENTS)
+    public List<VueFinalite> consulterPourSoi(ContexteAutorisation contexte, IdentifiantUsager usager) {
+        exigerLUsagerLuiMeme(contexte, usager);
+        return vues(contexte, usager);
+    }
+
+    private static void exigerLUsagerLuiMeme(ContexteAutorisation contexte, IdentifiantUsager usager) {
+        if (!contexte.possede(Role.ROLE_TS_USAGER) || !contexte.identifiantUtilisateur().equals(usager.toString())) {
+            throw new AccesRefuse("Seul l'usager lui-même se prononce depuis son espace sur ses consentements.");
+        }
+    }
+
     /** Les finalités actives, et celles qui, désactivées depuis, gardent un historique pour cet usager. */
     @Journalise(ActeJournalise.CONSULTER_LES_CONSENTEMENTS)
     public List<VueFinalite> consulter(ContexteAutorisation contexte, IdentifiantUsager usager) {
         contexte.exigerPermission(CONSULTER, Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE,
                 Role.ROLE_TS_INSCRIPTION);
         exigerLUsager(contexte, usager);
+        return vues(contexte, usager);
+    }
 
+    private List<VueFinalite> vues(ContexteAutorisation contexte, IdentifiantUsager usager) {
         Referentiel finalites = referentiels.referentiel(contexte.etablissement(), FinaliteDeConsentement.REFERENTIEL);
         Function<IdentifiantValeur, ValeurDeReferentiel> moyens = referentiels.resolveur(contexte.etablissement(),
                 FinaliteDeConsentement.REFERENTIEL_DU_MOYEN);

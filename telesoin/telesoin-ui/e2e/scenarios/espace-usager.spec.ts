@@ -3,7 +3,8 @@ import { expect, test } from '@playwright/test';
 import { verifierLAccessibilite } from '../librairie/accessibilite';
 import { DONNEES, simulerLApi } from '../librairie/api-simulee';
 import { seConnecter } from '../librairie/connexion';
-import { verifierAucunDebordement } from '../librairie/mise-en-page';
+import { verifierAucunDebordement, verifierAucunTexteRecouvert, verifierLesCibles } from '../librairie/mise-en-page';
+import mesConsentements from '../donnees/mes-consentements.json' with { type: 'json' };
 
 const USAGER = '11111111-1111-4111-8111-111111111111';
 
@@ -60,6 +61,29 @@ test.describe("Espace de l'usager", () => {
     await seConnecter(page, 'usager');
     await simulerLApi(page);
     await page.goto(`/mon-espace/${USAGER}`);
+  });
+
+  test('16.18 — l’usager retire lui-même un accord; le choix est transmis et la liste relue', async ({ page }) => {
+    const bloc = page.getByRole('region', { name: 'Mes consentements' });
+    await expect(bloc).toContainText('Vous avez accepté');
+    await verifierLAccessibilite(page, 'Espace de l’usager — mes consentements');
+
+    const envoi = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/mes-consentements'));
+    await page.route('**/api/registre-usagers/*/mes-consentements', async (route) => {
+      if (route.request().method() === 'POST') {
+        await route.fulfill({ status: 201, json: { identifiant: 'd2', message: 'ok' } });
+        return;
+      }
+      await route.fulfill({ json: mesConsentements.apres });
+    });
+    await page.getByRole('button', { name: 'Je retire mon accord : Objets connectés' }).click();
+
+    expect((await envoi).postDataJSON()).toEqual({ finalite: 'c0000000-0000-4000-8000-000000000002', nature: 'REVOCATION' });
+    await expect(bloc).toContainText('Vous avez retiré votre accord');
+    await expect(bloc.getByRole('button', { name: "J'accepte : Objets connectés" })).toBeVisible();
+    await verifierLAccessibilite(page, 'Espace de l’usager — consentement retiré');
+    await verifierAucunTexteRecouvert(page, 'mes consentements');
+    await verifierLesCibles(page, 'mes consentements');
   });
 
   test('accueille en langage clair et annonce ce qu’il y a à faire', async ({ page }) => {
