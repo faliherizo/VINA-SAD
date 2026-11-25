@@ -84,6 +84,40 @@ class DepotsDInterfaceSurPostgresTest extends SurPostgresReel {
                 .containsExactly(aDecider.identifiant());
     }
 
+    @Test
+    @DisplayName("un changement annulé par sa source redevient à décider, garde sa décision, jusqu'à la prise en acte")
+    void annulation() {
+        IdentifiantEtablissement ici = nouvelEtablissement();
+        ContexteAutorisation contexte = ContexteAutorisation.systeme(ici);
+        Instant maintenant = Instant.now().truncatedTo(ChronoUnit.SECONDS);
+        MessageDInterface source = message(ici, "adt-a", "M1", Optional.empty(), maintenant);
+        messages.consigner(source, new byte[] {1});
+        IdentifiantUsager usager = new IdentifiantUsager(UUID.randomUUID());
+        ChangementDeSituation signale = new ChangementDeSituation(UUID.randomUUID(), ici, usager,
+                NatureDeSituation.HOSPITALISATION, maintenant, new ChangementDeSituation.Signalement(
+                source.identifiant(), "DCI", maintenant, "A01", "V-1"), Optional.empty());
+        changements.signaler(signale);
+        ChangementDeSituation decide = signale.decider(new ChangementDeSituation.Decision(
+                ChangementDeSituation.Issue.ECARTE, Optional.empty(), "Connu", "pil.essai", maintenant));
+        changements.decider(decide);
+        assertThat(changements.recents(contexte, true, 10)).isEmpty();
+        assertThat(changements.annulables(contexte, usager, "DCI", "A03")).isEmpty();
+        assertThat(changements.annulables(contexte, usager, "AUTRE", "A01")).isEmpty();
+        ChangementDeSituation annulable = changements.annulables(contexte, usager, "DCI", "A01").getFirst();
+        assertThat(annulable).isEqualTo(decide);
+        ChangementDeSituation annule = annulable.annuler(source.identifiant(), "DCI", maintenant);
+        changements.annuler(annule);
+        assertThat(changements.annulables(contexte, usager, "DCI", "A01")).isEmpty();
+        assertThat(changements.recents(contexte, true, 10)).containsExactly(annule);
+        ChangementDeSituation pris = annule.prendreActe(new ChangementDeSituation.PriseEnActe("Vu", "pil.essai",
+                maintenant));
+        changements.prendreActe(pris);
+        assertThat(changements.recents(contexte, true, 10)).isEmpty();
+        assertThat(changements.parIdentifiant(contexte, pris.identifiant())).contains(pris);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> changements.annuler(annule))
+                .isInstanceOf(org.springframework.dao.DuplicateKeyException.class);
+    }
+
     private static ChangementDeSituation nouveau(IdentifiantEtablissement ici, IdentifiantUsager usager,
                                                  MessageDInterface source, Instant le) {
         return new ChangementDeSituation(UUID.randomUUID(), ici, usager, NatureDeSituation.HOSPITALISATION, le,

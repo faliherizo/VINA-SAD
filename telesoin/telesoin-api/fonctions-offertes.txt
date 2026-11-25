@@ -521,6 +521,7 @@ http POST /api/horaires/intervenants/{intervenant}/versions
 http POST /api/horaires/mon-horaire/absences
 http POST /api/ingestion/mesures
 http POST /api/interfaces/changements-de-situation/{changement}/ecart
+http POST /api/interfaces/changements-de-situation/{changement}/prise-en-acte
 http POST /api/interfaces/changements-de-situation/{changement}/suspension
 http POST /api/interfaces/messages/{message}/reprise
 http POST /api/interpretations/{identifiant}/recommandations/{rang}/retenir

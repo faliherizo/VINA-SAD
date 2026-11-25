@@ -54,7 +54,11 @@ public class GererLesChangementsDeSituation {
     public record VueChangement(String identifiant, String usager, String nomUsager, String nature,
                                 String libelleNature, boolean proposeUneSuspension, String survenue, String source,
                                 String signaleLe, boolean aDecider, String issue, String suspension, String motif,
-                                String decidePar, String decideLe) {
+                                String decidePar, String decideLe, VueAnnulation annulation) {
+    }
+
+    /** L'annulation par la source, et la prise en acte de l'équipe s'il en est une. */
+    public record VueAnnulation(String source, String le, String motif, String par, String priseLe) {
     }
 
     @Journalise(ActeJournalise.CONSULTER_LES_CHANGEMENTS_DE_SITUATION)
@@ -85,6 +89,15 @@ public class GererLesChangementsDeSituation {
                 Optional.empty(), motif, contexte.identifiantUtilisateur(), horloge.instant()));
     }
 
+    /** L'équipe a vu l'annulation et dit ce qu'elle en conclut; rien n'est repris ni levé ici. */
+    @Journalise(ActeJournalise.PRENDRE_ACTE_D_UNE_ANNULATION_DE_SITUATION)
+    public VueChangement prendreActe(ContexteAutorisation contexte, UUID identifiant, String motif) {
+        ChangementDeSituation pris = aDecider(contexte, identifiant).prendreActe(new ChangementDeSituation.PriseEnActe(
+                motif, contexte.identifiantUtilisateur(), horloge.instant()));
+        sources.changements().prendreActe(pris);
+        return vue(contexte, pris);
+    }
+
     private ChangementDeSituation aDecider(ContexteAutorisation contexte, UUID identifiant) {
         contexte.exigerPermission(TRAITER, Role.ROLE_TS_PILOTAGE);
         ChangementDeSituation changement = sources.changements().parIdentifiant(contexte, identifiant)
@@ -97,9 +110,13 @@ public class GererLesChangementsDeSituation {
                                   ChangementDeSituation.Decision decision) {
         ChangementDeSituation decide = changement.decider(decision);
         sources.changements().decider(decide);
-        Usager usager = sources.usagers().parIdentifiant(contexte, decide.usager())
+        return vue(contexte, decide);
+    }
+
+    private VueChangement vue(ContexteAutorisation contexte, ChangementDeSituation changement) {
+        Usager usager = sources.usagers().parIdentifiant(contexte, changement.usager())
                 .orElseThrow(() -> new RessourceIntrouvable("Usager introuvable."));
-        return vue(decide, usager);
+        return vue(changement, usager);
     }
 
     /** L'usager du changement, s'il existe et que la portée d'équipe le laisse voir. */
@@ -122,6 +139,14 @@ public class GererLesChangementsDeSituation {
                 decision.flatMap(ChangementDeSituation.Decision::suspension).map(UUID::toString).orElse(null),
                 decision.map(ChangementDeSituation.Decision::motif).filter(motif -> !motif.isEmpty()).orElse(null),
                 decision.map(ChangementDeSituation.Decision::par).orElse(null),
-                decision.map(ChangementDeSituation.Decision::le).map(Instant::toString).orElse(null));
+                decision.map(ChangementDeSituation.Decision::le).map(Instant::toString).orElse(null),
+                changement.annulation().map(GererLesChangementsDeSituation::vue).orElse(null));
+    }
+
+    private static VueAnnulation vue(ChangementDeSituation.Annulation annulation) {
+        return new VueAnnulation(annulation.source(), annulation.le().toString(),
+                annulation.acte().map(ChangementDeSituation.PriseEnActe::motif).orElse(null),
+                annulation.acte().map(ChangementDeSituation.PriseEnActe::par).orElse(null),
+                annulation.acte().map(acte -> acte.le().toString()).orElse(null));
     }
 }

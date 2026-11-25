@@ -120,6 +120,59 @@ public class EtapesDesChangementsDeSituation {
                 + "|P|2.5\rPID|1||" + patient + "^^^ICLSC^MR\rPV1|1|I\r");
     }
 
+    @Etantdonné("{string} a envoyé {string} {string} du patient {string} pour le séjour {string}")
+    @Quand("{string} envoie {string} {string} du patient {string} pour le séjour {string}")
+    public void envoiePourLeSejour(String source, String evenement, String identifiant, String patient, String sejour) {
+        boolean sortie = evenement.endsWith("3");
+        accuse = moteur.recevoir(flux, "MSH|^~\\&|" + source + "|CHU|TELESOIN|CN|20270301095900||ADT^" + evenement + "|"
+                + identifiant + "|P|2.5\rPID|1||" + patient + "^^^ICLSC^MR\rPV1|1|I" + "|".repeat(17) + sejour
+                + (sortie ? "|".repeat(17) + "01" : "") + "\r");
+    }
+
+    @Quand("{string} envoie l'annulation {string} d'une visite externe du patient {string}")
+    public void annuleUneVisite(String source, String identifiant, String patient) {
+        accuse = moteur.recevoir(flux, "MSH|^~\\&|" + source + "|CHU|TELESOIN|CN|20270301095900||ADT^A11|" + identifiant
+                + "|P|2.5\rPID|1||" + patient + "^^^ICLSC^MR\rPV1|1|O\r");
+    }
+
+    @Quand("le pilote écarte le changement de Louise avec le motif {string}")
+    public void ecarte(String motif) {
+        gerer.ecarter(PILOTE, changementDe("Louise").identifiant(), motif);
+    }
+
+    @Quand("le pilote prend acte de l'annulation sans motif")
+    public void prendActeSansMotif() {
+        try {
+            gerer.prendreActe(PILOTE, changementDe("Louise").identifiant(), " ");
+        } catch (RegleMetierViolee refusee) {
+            refus = refusee;
+        }
+    }
+
+    @Quand("le pilote prend acte de l'annulation avec le motif {string}")
+    public void prendActe(String motif) {
+        gerer.prendreActe(PILOTE, changementDe("Louise").identifiant(), motif);
+    }
+
+    @Alors("le changement de Louise est annulé par {string} et reste à traiter")
+    public void annule(String source) {
+        assertThat(gerer.changements(PILOTE, true)).singleElement().satisfies(vue -> {
+            assertThat(vue.annulation().source()).isEqualTo(source);
+            assertThat(vue.annulation().motif()).isNull();
+        });
+    }
+
+    @Alors("suspendre le changement de Louise est refusé par la règle {string}")
+    public void suspendreRefuse(String extrait) {
+        org.assertj.core.api.Assertions.assertThatThrownBy(this::suspend).isInstanceOf(RegleMetierViolee.class)
+                .hasMessageContaining(extrait);
+    }
+
+    @Alors("le changement de Louise n'est pas annulé")
+    public void pasAnnule() {
+        assertThat(changementDe("Louise").annulation()).isEmpty();
+    }
+
     @Quand("le pilote reprend le message {string}")
     public void reprend(String identifiant) {
         suivre.reprendre(PILOTE, message(identifiant).identifiant());

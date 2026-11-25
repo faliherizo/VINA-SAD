@@ -27,5 +27,15 @@ export const LIBELLES_CHANGEMENTS_DE_SITUATION = {
   'ecran.changements-de-situation.chargement-des-changements-de-situation':
     'Chargement des changements de situation…',
   'ecran.changements-de-situation.services-suspendus-2': 'Services suspendus',
+  'ecran.changements-de-situation.annule-par-la-source':
+    'Annulé par {{source}} le {{le}}. Aucun service n’est suspendu, levé ni repris d’office : vérifiez la situation, puis prenez acte.',
+  'ecran.changements-de-situation.annulation-prise-en-acte':
+    'Annulation prise en acte par {{par}} le {{le}} — {{motif}}',
+  'ecran.changements-de-situation.motif-de-la-prise-en-acte':
+    'Ce que vous concluez de l’annulation',
+  'ecran.changements-de-situation.prendre-acte':
+    'Prendre acte de l’annulation',
+  'ecran.changements-de-situation.annulation-prise-en-acte-titre':
+    'Annulation prise en acte',
   'ecran.changements-de-situation.alerte-ecartee': 'Alerte écartée',
 } as const;

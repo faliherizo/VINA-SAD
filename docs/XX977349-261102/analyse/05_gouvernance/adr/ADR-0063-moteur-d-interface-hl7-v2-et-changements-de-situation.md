@@ -83,13 +83,28 @@ l'écoute TLS 1.3 avec un certificat autosigné généré à l'essai.
 - Positives : 19.4, 19.5, 19.6 et 19.12 démontrables; 19.3 pour HL7 v2 (MLLP, MLLP/TLS); 5.4 démontrable sur
   messages ADT simulés.
 - Négatives : les règles de lecture des ADT sont des hypothèses (table 0112, types d'hébergement) jusqu'aux
-  spécifications des systèmes sources; un message ADT d'annulation (A11, A13) n'annule pas encore un changement signalé
-  — l'équipe l'écarte.
+  spécifications des systèmes sources.
 - Hors portée (à faire) : transfert sécurisé de fichiers (SFTP, 19.3) et I-CLSC (2.6, 19.8) — lot J2; index patient
   maître (19.9, 19.7) — J3; DCI (19.10) — J4; émission de messages (direction SORTANT prévue au journal).
+
+## Complément (2026-11-25, US-465, Liquibase 150) — annulation d'un ADT
+
+Une annulation d'admission (ADT^A11) ou de sortie (ADT^A13) reçue d'une source autorisée **annule de façon tracée**
+le changement que cette même source avait dit de l'usager par l'événement annulé (A01, A03), le séjour (PV1-19)
+désignant lequel quand la source le donne. Options considérées : (1) défaire d'office la décision — lever la
+suspension, reprendre les services — écartée : un rétablissement silencieux d'un suivi est le risque que le
+critère 5.4 veut prévenir; (2) ignorer l'annulation — écartée : l'équipe garderait une alerte fausse; (3) **retenue** :
+l'annulation est consignée (`annulation_de_changement`, ajout seul), la décision déjà prise **demeure**, aucune
+suspension n'est levée, et le changement **redevient à traiter** jusqu'à ce que l'équipe en **prenne acte** avec un
+motif (`prise_en_acte_d_annulation`, acte journalisé). Un changement annulé ne se suspend plus. Une annulation qui
+arrive avant ce qu'elle annule, ou qui ne désigne aucun changement signalé, est une erreur de contenu (AE, segment
+PV1) qui se reprend; celle d'une visite sans incidence est accusée AA sans effet. Preuves : `JournalEtSituationsTest`,
+`SituationsEtSuiviTest`, BDD US-465, `DepotsDInterfaceSurPostgresTest`, `InterfacesHl7SurPostgresTest`, e2e
+`interfaces.spec.ts`.
 
 ## Décisions à faire valider
 
 1. Systèmes sources autorisés et leurs codes (MSH-3, CX-4, PV1-18, PV1-36), version HL7 et jeu de caractères.
 2. Mode d'accusé : original (retenu) ou amélioré (commit accept puis application accept).
 3. Silence admis par flux, et destinataires des alertes de supervision.
+4. Annulations : la source donne-t-elle le numéro de séjour (PV1-19) dans A11 et A13 ?

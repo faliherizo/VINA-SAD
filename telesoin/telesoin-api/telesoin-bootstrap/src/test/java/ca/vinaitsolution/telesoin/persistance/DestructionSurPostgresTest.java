@@ -772,6 +772,8 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         // l'établissement, ou — les changements et leurs décisions — avec l'usager qu'ils nomment.
                         "message_d_interface", "traitement_de_message", "changement_de_situation",
                         "decision_sur_changement",
+                        // Critère 5.4 (150) : annulations des changements et prises en acte, effacées de même.
+                        "annulation_de_changement", "prise_en_acte_d_annulation",
                         // Lot J2 (108) : faits réservés aux lots I-CLSC, en ajout seul; effacés avec l'établissement.
                         "fait_de_lot_iclsc",
                         // Lot J3 (109) : doublons d'usagers et leurs décisions, effacés avec l'établissement ou avec

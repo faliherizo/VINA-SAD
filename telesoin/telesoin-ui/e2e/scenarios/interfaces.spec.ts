@@ -1,8 +1,10 @@
 import { Page, expect, test } from '@playwright/test';
 
 import { verifierLAccessibilite } from '../librairie/accessibilite';
+import annule from '../donnees/changement-annule.json' with { type: 'json' };
 import { simulerLApi } from '../librairie/api-simulee';
 import { seConnecter } from '../librairie/connexion';
+import { simulerLesInterfaces } from '../librairie/interfaces-simulees';
 import {
   verifierAucunDebordement,
   verifierAucunRecouvrementGeneral,
@@ -97,5 +99,23 @@ test.describe('Interfaces HL7 v2 et changements de situation (lot J1)', () => {
     await expect(page.getByText(/Services suspendus par pilote\.clinique/)).toBeVisible();
     await expect(page.getByText(/Écarté par pilote\.clinique .* Services déjà repris/)).toBeVisible();
     await verifierLEtat(page, 'Changements de situation — décidés');
+  });
+
+  // Cas : telesoin-api/telesoin-application/src/bdd/cas-d-essai/US-465-annulation-d-un-changement-de-situation.md (CE-02, CE-03).
+  test('annulation par la source : rien n\'est repris, le pilote en prend acte avec un motif (US-465)', async ({ page }) => {
+    test.slow();
+    await seConnecter(page, 'pilote');
+    await simulerLApi(page);
+    await simulerLesInterfaces(page, [annule]);
+    await page.goto('/changements-de-situation');
+    const annulee = page.getByRole('region', { name: 'Hospitalisation — Roy, Jeanne' });
+    await expect(annulee.getByText(/Annulé par DCI_CHU/)).toBeVisible();
+    await expect(annulee.getByText(/Services suspendus par pilote\.clinique/)).toBeVisible();
+    await expect(annulee.getByRole('button', { name: 'Suspendre les services' })).toHaveCount(0);
+    await expect(annulee.getByRole('button', { name: 'Prendre acte de l’annulation' })).toBeDisabled();
+    await verifierLEtat(page, 'Changements de situation — annulation à prendre en acte');
+    await annulee.getByLabel('Ce que vous concluez de l’annulation').fill('Services à reprendre');
+    await annulee.getByRole('button', { name: 'Prendre acte de l’annulation' }).click();
+    await expect(annulee).toHaveCount(0);
   });
 });

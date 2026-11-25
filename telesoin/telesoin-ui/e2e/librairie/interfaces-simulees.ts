@@ -1,11 +1,20 @@
 import { Page, Route } from '@playwright/test';
 
+/** Un changement de situation simulé; son annulation par la source, s'il en est une (US-465). */
+export interface ChangementSimule {
+  identifiant: string; usager: string; nomUsager: string; nature: string; libelleNature: string;
+  proposeUneSuspension: boolean; survenue: string; source: string; signaleLe: string; aDecider: boolean;
+  issue: string | null; suspension: string | null; motif: string | null; decidePar: string | null;
+  decideLe: string | null;
+  annulation: { source: string; le: string; motif: string | null; par: string | null; priseLe: string | null } | null;
+}
+
 /**
  * Interfaces HL7 v2 et changements de situation (lot J1, ADR-0063), simulés : un flux qui a reçu un message traité,
  * un en erreur (usager inconnu) et un rejeté, un flux silencieux; une hospitalisation et un retour à domicile reçus,
  * à décider. La reprise traite le message en erreur; la décision retire le changement de la liste à décider.
  */
-export async function simulerLesInterfaces(page: Page): Promise<void> {
+export async function simulerLesInterfaces(page: Page, supplement: readonly ChangementSimule[] = []): Promise<void> {
   const messages = [
     { identifiant: 'm9000000-0000-4000-8000-000000000001', flux: 'adt-chu', source: 'DCI_CHU', type: 'ADT^A01',
       identifiantDeMessage: 'MSG-0001', version: '2.5', recuLe: '2026-11-24T12:59:00Z', statut: 'TRAITE',
@@ -23,17 +32,17 @@ export async function simulerLesInterfaces(page: Page): Promise<void> {
       description: 'Application émettrice « AUTRE » non autorisée sur ce flux (MSH-3).', doublons: 0, reprises: 0,
       delaiMs: null, peutEtreRepris: true },
   ];
-  const changements = [
+  const changements: ChangementSimule[] = [...supplement,
     { identifiant: 'c9000000-0000-4000-8000-000000000001', usager: 'u0000000-0000-4000-8000-000000000001',
       nomUsager: 'Tremblay, Louise', nature: 'HOSPITALISATION', libelleNature: 'Hospitalisation',
       proposeUneSuspension: true, survenue: '2026-11-24T12:15:00Z', source: 'DCI_CHU', signaleLe: '2026-11-24T12:59:00Z',
       aDecider: true, issue: null as string | null, suspension: null as string | null, motif: null as string | null,
-      decidePar: null as string | null, decideLe: null as string | null },
+      decidePar: null as string | null, decideLe: null as string | null, annulation: null },
     { identifiant: 'c9000000-0000-4000-8000-000000000002', usager: 'u0000000-0000-4000-8000-000000000002',
       nomUsager: 'Gagnon, Paul', nature: 'RETOUR_A_DOMICILE', libelleNature: 'Retour à domicile',
       proposeUneSuspension: false, survenue: '2026-11-24T10:00:00Z', source: 'DCI_CHU', signaleLe: '2026-11-24T13:05:00Z',
       aDecider: true, issue: null as string | null, suspension: null as string | null, motif: null as string | null,
-      decidePar: null as string | null, decideLe: null as string | null },
+      decidePar: null as string | null, decideLe: null as string | null, annulation: null },
   ];
   const compte = (statut: string) => messages.filter((message) => message.statut === statut).length;
   const tableau = () => ({
@@ -98,6 +107,13 @@ export async function simulerLesInterfaces(page: Page): Promise<void> {
   await page.route('**/api/interfaces/changements-de-situation?**', (route) => {
     const aDecider = new URL(route.request().url()).searchParams.get('aDecider') !== 'false';
     return route.fulfill({ json: changements.filter((changement) => !aDecider || changement.aDecider) });
+  });
+  await page.route('**/api/interfaces/changements-de-situation/*/prise-en-acte', (route) => {
+    const changement = changements.find((connu) => route.request().url().includes(connu.identifiant))!;
+    const { motif } = route.request().postDataJSON() as { motif: string };
+    Object.assign(changement, { aDecider: false, annulation: { ...changement.annulation, motif, par: 'pilote.clinique',
+      priseLe: '2026-11-24T14:20:00Z' } });
+    return route.fulfill({ json: changement });
   });
   const decider = (route: Route, issue: 'SUSPENDU' | 'ECARTE') => {
     const changement = changements.find((connu) => route.request().url().includes(connu.identifiant))!;

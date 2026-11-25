@@ -1455,7 +1455,7 @@
       "titre": "réception depuis les systèmes sources réels de l’organisme",
       "refus": false,
       "applicable": false,
-      "motifNonApplicable": "essai contre les ADT réels du CH et le registre des décès (QR-24), annulation A11/A13 : absents de la suite simulée",
+      "motifNonApplicable": "essai contre les ADT réels du CH et le registre des décès (QR-24), dont le séjour des annulations A11/A13 : absents de la suite simulée",
       "resteDansLaMatrice": [
         "QR-24",
         "A11"

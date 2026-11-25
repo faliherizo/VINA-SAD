@@ -215,6 +215,68 @@ class JournalEtSituationsTest {
     }
 
     @Test
+    @DisplayName("une annulation (A11, A13) nomme l'événement annulé, le séjour et son incidence")
+    void annulationLue() {
+        String debut = "MSH|^~\\&|D|C|T|N|20261124083000||ADT^";
+        String fin = "|M1|P|2.5\rPID|1||R-77^^^S\r";
+        ReglesDesSituations.AnnulationLue admission = ReglesDesSituations.PAR_DEFAUT.annulation(MessageHl7.analyser(
+                debut + "A11" + fin + "PV1|1|I" + "|".repeat(17) + "V-1^^^CHU\r")).orElseThrow();
+        assertThat(admission.evenement()).isEqualTo("A01");
+        assertThat(admission.sejour()).isEqualTo("V-1");
+        assertThat(admission.avecIncidence()).isTrue();
+        assertThat(admission.identifiants()).extracting(ReglesDesSituations.IdentifiantDuPatient::valeur)
+                .containsExactly("R-77");
+        ReglesDesSituations.AnnulationLue sortie = ReglesDesSituations.PAR_DEFAUT.annulation(MessageHl7.analyser(
+                debut + "A13" + fin + "PV1|1|I\r")).orElseThrow();
+        assertThat(sortie.evenement()).isEqualTo("A03");
+        assertThat(sortie.avecIncidence()).isFalse();
+        assertThat(sortie.sejour()).isEmpty();
+        assertThat(ReglesDesSituations.PAR_DEFAUT.annulation(MessageHl7.analyser(debut + "A01" + fin))).isEmpty();
+        assertThatThrownBy(() -> ReglesDesSituations.PAR_DEFAUT.annulation(MessageHl7.analyser(debut + "A11" + fin)))
+                .isInstanceOf(RefusHl7.class);
+        assertThat(ReglesDesSituations.sejour(MessageHl7.analyser(debut + "A08" + fin))).isEmpty();
+    }
+
+    @Test
+    @DisplayName("un changement annulé par la source ne se décide plus, garde sa décision et attend la prise en acte")
+    void annulation() {
+        UUID message = UUID.randomUUID();
+        ChangementDeSituation changement = new ChangementDeSituation(UUID.randomUUID(), ICI,
+                new IdentifiantUsager(UUID.randomUUID()), NatureDeSituation.HOSPITALISATION, RECU,
+                new ChangementDeSituation.Signalement(message, "DCI", RECU, null, null), Optional.empty(), null);
+        assertThat(changement.signalement().evenement()).isEmpty();
+        assertThat(changement.signalement().sejour()).isEmpty();
+        ChangementDeSituation.Decision ecart = new ChangementDeSituation.Decision(ChangementDeSituation.Issue.ECARTE,
+                Optional.empty(), "Connu", "p", RECU);
+        ChangementDeSituation.PriseEnActe acte = new ChangementDeSituation.PriseEnActe(" Vu ", "p", RECU);
+        assertThat(acte.motif()).isEqualTo("Vu");
+        assertThatThrownBy(() -> changement.prendreActe(acte)).isInstanceOf(RegleMetierViolee.class);
+        ChangementDeSituation annule = changement.annuler(message, "DCI", RECU);
+        assertThat(annule.estADecider()).isTrue();
+        assertThatThrownBy(() -> annule.decider(ecart)).isInstanceOf(RegleMetierViolee.class)
+                .hasMessageContaining("annulé par la source");
+        assertThatThrownBy(() -> annule.annuler(message, "DCI", RECU)).isInstanceOf(RegleMetierViolee.class);
+        ChangementDeSituation decideAnnule = changement.decider(ecart).annuler(message, "DCI", RECU);
+        assertThat(decideAnnule.estADecider()).isTrue();
+        assertThat(decideAnnule.decision()).contains(ecart);
+        ChangementDeSituation pris = decideAnnule.prendreActe(acte);
+        assertThat(pris.estADecider()).isFalse();
+        assertThat(pris.annulation().orElseThrow().acte()).contains(acte);
+        assertThatThrownBy(() -> pris.prendreActe(acte)).isInstanceOf(RegleMetierViolee.class);
+        for (Object[] manque : new Object[][] {{null, "S", RECU}, {message, null, RECU}, {message, " ", RECU},
+                {message, "S", null}}) {
+            assertThatThrownBy(() -> new ChangementDeSituation.Annulation((UUID) manque[0], (String) manque[1],
+                    (Instant) manque[2], null)).isInstanceOf(RegleMetierViolee.class);
+        }
+        assertThat(new ChangementDeSituation.Annulation(message, "S", RECU, null).acte()).isEmpty();
+        for (Object[] manque : new Object[][] {{null, "p", RECU}, {" ", "p", RECU}, {"x".repeat(501), "p", RECU},
+                {"m", null, RECU}, {"m", " ", RECU}, {"m", "p", null}}) {
+            assertThatThrownBy(() -> new ChangementDeSituation.PriseEnActe((String) manque[0], (String) manque[1],
+                    (Instant) manque[2])).isInstanceOf(RegleMetierViolee.class);
+        }
+    }
+
+    @Test
     @DisplayName("un changement de situation se décide une fois : suspendre nomme la suspension, écarter a un motif")
     void decision() {
         IdentifiantUsager usager = new IdentifiantUsager(UUID.randomUUID());

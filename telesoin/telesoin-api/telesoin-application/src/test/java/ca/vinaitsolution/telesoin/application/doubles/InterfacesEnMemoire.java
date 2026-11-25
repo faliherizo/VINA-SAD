@@ -167,6 +167,27 @@ public final class InterfacesEnMemoire {
         }
 
         @Override
+        public void annuler(ChangementDeSituation annule) {
+            changements.put(annule.identifiant(), annule);
+        }
+
+        @Override
+        public void prendreActe(ChangementDeSituation pris) {
+            changements.put(pris.identifiant(), pris);
+        }
+
+        @Override
+        public List<ChangementDeSituation> annulables(ContexteAutorisation contexte, IdentifiantUsager usager,
+                                                      String source, String evenement) {
+            return changements.values().stream().filter(changement -> changement.usager().equals(usager)
+                            && changement.signalement().source().equals(source)
+                            && changement.signalement().evenement().equals(evenement)
+                            && changement.annulation().isEmpty())
+                    .sorted(Comparator.comparing((ChangementDeSituation changement) ->
+                            changement.signalement().le()).reversed()).toList();
+        }
+
+        @Override
         public Optional<ChangementDeSituation> parIdentifiant(ContexteAutorisation contexte, UUID identifiant) {
             return Optional.ofNullable(changements.get(identifiant))
                     .filter(changement -> changement.etablissement().equals(contexte.etablissement()));

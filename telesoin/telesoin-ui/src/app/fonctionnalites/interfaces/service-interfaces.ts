@@ -86,6 +86,16 @@ export interface VueChangement {
   readonly motif: string | null;
   readonly decidePar: string | null;
   readonly decideLe: string | null;
+  readonly annulation: VueAnnulation | null;
+}
+
+/** L'annulation par la source (A11, A13), et la prise en acte de l'équipe s'il en est une (US-465). */
+export interface VueAnnulation {
+  readonly source: string;
+  readonly le: string;
+  readonly motif: string | null;
+  readonly par: string | null;
+  readonly priseLe: string | null;
 }
 
 export interface CommandeSuspension {
@@ -136,6 +146,12 @@ export class ServiceInterfaces {
   suspendre(changement: string, commande: CommandeSuspension): Promise<VueChangement> {
     return firstValueFrom(this.http.post<VueChangement>(
       urlApi(`/api/interfaces/changements-de-situation/${encodeURIComponent(changement)}/suspension`), commande));
+  }
+
+  /** Prendre acte de l'annulation par la source : rien n'est repris d'office. */
+  prendreActe(changement: string, motif: string): Promise<VueChangement> {
+    return firstValueFrom(this.http.post<VueChangement>(
+      urlApi(`/api/interfaces/changements-de-situation/${encodeURIComponent(changement)}/prise-en-acte`), { motif }));
   }
 
   ecarter(changement: string, motif: string): Promise<VueChangement> {
