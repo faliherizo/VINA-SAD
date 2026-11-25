@@ -267,10 +267,6 @@ databaseChangeLog:
   - include:
       file: db/changelog/136-notifications-poussees.sql
   - include:
-      file: db/changelog/143-preuves-de-confirmation.sql
-  - include:
-      file: db/changelog/144-trace-des-routes.sql
-  - include:
       file: db/changelog/137-clients-de-l-api-externe.sql
   - include:
       file: db/changelog/139-exploitation-autonome-des-donnees.sql
@@ -280,3 +276,7 @@ databaseChangeLog:
       file: db/changelog/141-consignation-du-dossier-de-sante.sql
   - include:
       file: db/changelog/142-sel-de-pseudonymisation-au-coffre.sql
+  - include:
+      file: db/changelog/143-preuves-de-confirmation.sql
+  - include:
+      file: db/changelog/144-trace-des-routes.sql
