@@ -126,7 +126,7 @@ Reste : règle d'intégration des pièces déposées et **antivirus réel** (D-1
 | EF-8.4-2 | partenaire puis intervenant | Mandat en cours | Le partenaire envoie un message vide, puis un message; l'équipe le lit et répond; le partenaire lit la réponse | **Refus** « Un message porte un texte. »; message lu par l'équipe; réponse « Établissement — inf.tremblay » au portail |
 | EF-8.4-3 | partenaire puis pilote | Disponibilité de 3 places | Déclarer une période passée; puis du 24 au 30 nov., 0 place; le pilotage ouvre la fiche | **Refus** « … pour aujourd'hui ou plus tard. »; puis période listée; au répertoire, disponibilité du jour lisible |
 | EF-8.4-4 | partenaire puis intervenant | Mandat en cours | Déposer un exécutable renommé `.pdf`; puis un PDF; l'équipe le verse au dossier | **Refus** « … PDF, JPEG et PNG… »; puis « (en quarantaine) », « Antivirus : non analysé »; versée : « (acceptée et versée au dossier) » |
-| EF-8.4-5 | — | — | — | **NA** : antivirus réel et API d'échange de système à système (dépendent de l'organisme) |
+| EF-8.4-5 | — | — | — | **NA** : antivirus retenu par l'organisme (ClamAV éprouvé en conteneur, ADR-0094) et API d'échange de système à système (émetteur de jetons de l'organisme) |
 
 ### 8.5 🟡 Le partenaire confirme les services et signale écarts ou événements
 Reste : un service reconnu n'entre pas encore dans les services rendus ni dans la facturation (Q-7.6, règles des ententes).

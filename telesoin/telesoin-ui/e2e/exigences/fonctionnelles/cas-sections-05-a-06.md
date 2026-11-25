@@ -177,7 +177,7 @@ Annuler et reporter une occurrence : EF-5.8-3 (même règle, ADR-0040).
 | EF-6.5-1 | pilote | Plan optimisé | « Appliquer aux assignations » sans motif (inactif); puis motif « Absence de l'intervenant » et précision | « 2 intervention(s) réaffectée(s), 3 avis envoyé(s) »; conjointe « à réaffecter à la main » |
 | EF-6.5-2 | pilote, puis intervenant | Plan appliqué | L'intervenante ouvre `/agenda`, lit son avis, en prend connaissance | « Intervention qui vous est confiée — 2026-11-24 à 10 h 00 », motif lisible; « 2 avis à lire » puis « 1 avis à lire » |
 | EF-6.5-3 | pilote | Plan optimisé | Relancer avec le motif « Absence imprévue » | « Version 2 — Réaffectation » |
-| EF-6.5-4 | — | — | **Non applicable** | Motif : avis non poussé hors de l'application (notification mobile à décider) et plan produit sur bac à sable |
+| EF-6.5-4 | — | — | **Non applicable** | Motif : avis poussé sur l'appareil réel — passerelle mobile éprouvée sur simulateur seulement (E-16, E-21); l'envoi poussé est éprouvé par `scenarios/notifications-poussees.spec.ts` |
 
 ## 6.6 Route planifiée, route exécutée, motifs des écarts — 🟡
 
@@ -194,7 +194,7 @@ Annuler et reporter une occurrence : EF-5.8-3 (même règle, ADR-0040).
 |---|---|---|---|---|
 | EF-6.7-1 | pilote | Semaine de l'équipe | « Relever les anomalies » | « Aucune route n'a pu accueillir l'intervention — L'adresse … n'a pas pu être localisée. »; chevauchement de inf.tremblay; « 2 anomalie(s). » |
 | EF-6.7-2 | intervenant | — | Tenter `/routes` | **Refus** : les routes et leurs anomalies ne lui sont pas offertes |
-| EF-6.7-3 | — | — | **Non applicable** | Motif : notification **poussée** au répartiteur (canal à décider, ADR-0072) |
+| EF-6.7-3 | — | — | **Non applicable** | Motif : anomalie relevée hors du calcul d'un plan — aucune veille périodique de l'agenda; la notification poussée au répartiteur au calcul d'un plan est éprouvée par `scenarios/notifications-poussees.spec.ts` (ADR-0095) |
 
 ## 6.8 Mode hors ligne sécurisé — 🟡
 

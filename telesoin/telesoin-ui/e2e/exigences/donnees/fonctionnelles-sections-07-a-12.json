@@ -670,8 +670,8 @@
     {
       "id": "EF-8.4-5",
       "critere": "8.4",
-      "titre": "antivirus réel et API de système à système",
-      "nonApplicable": {"motif": "dépendent de l’organisme (D-11, QR-29)", "resteDansLaMatrice": "antivirus réel"}
+      "titre": "antivirus retenu et API de système à système",
+      "nonApplicable": {"motif": "antivirus retenu par l’organisme (ClamAV éprouvé en conteneur) et émetteur de jetons de l’organisme (D-11, QR-29)", "resteDansLaMatrice": "antivirus retenu par l'organisme"}
     },
     {
       "id": "EF-8.5-1",

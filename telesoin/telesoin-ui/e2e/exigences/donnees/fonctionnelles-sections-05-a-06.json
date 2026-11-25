@@ -4304,13 +4304,13 @@
     {
       "id": "EF-6.5-4",
       "critere": "6.5",
-      "titre": "avis poussé hors de l’application",
+      "titre": "avis poussé sur l’appareil réel de l’intervenant",
       "refus": false,
       "applicable": false,
-      "motifNonApplicable": "notification mobile à décider; plan produit par l’optimiseur sur bac à sable (ADR-0062)",
+      "motifNonApplicable": "passerelle mobile éprouvée sur simulateur seulement (E-16, E-21; envoi poussé éprouvé par scenarios/notifications-poussees.spec.ts)",
       "resteDansLaMatrice": [
-        "notification mobile",
-        "bac à sable"
+        "simulateur",
+        "appareil réel"
       ]
     },
     {
@@ -4588,12 +4588,12 @@
     {
       "id": "EF-6.7-3",
       "critere": "6.7",
-      "titre": "notification poussée au répartiteur",
+      "titre": "anomalie relevée hors du calcul d’un plan",
       "refus": false,
       "applicable": false,
-      "motifNonApplicable": "canal de notification poussée à décider (ADR-0072)",
+      "motifNonApplicable": "aucune veille périodique de l’agenda (la notification poussée au calcul d’un plan est éprouvée par scenarios/notifications-poussees.spec.ts)",
       "resteDansLaMatrice": [
-        "ADR-0072"
+        "veille périodique"
       ]
     },
     {
