@@ -56,7 +56,14 @@ describe('Formats des factures', () => {
     transfert.items.add(new File([contenu], 'f.csv'));
     const champ = racine().querySelector<HTMLInputElement>('#essai-fichier')!;
     champ.files = transfert.files;
+    // La lecture du fichier dure ce qu'elle dure : l'attendre elle-même, non un délai.
+    const ecran = fixture.componentInstance as unknown as { lireLeFichier(fichiers: FileList | null): Promise<void> };
+    const lecture = ecran.lireLeFichier.bind(ecran);
+    let lu: Promise<void> | undefined;
+    ecran.lireLeFichier = (fichiers) => (lu = lecture(fichiers));
     champ.dispatchEvent(new Event('change'));
+    await lu;
+    ecran.lireLeFichier = lecture;
     await stabiliser();
   }
 
