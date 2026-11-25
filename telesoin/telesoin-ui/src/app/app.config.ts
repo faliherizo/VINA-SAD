@@ -6,6 +6,8 @@ import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from 
 
 import { intercepteurContexte, intercepteurErreurs, intercepteurSession } from './noyau/intercepteurs';
 import { routes } from './app.routes';
+import { RenduCartographique } from './fonctionnalites/planification/cartographie/rendu-cartographique';
+import { RenduMapLibre } from './fonctionnalites/planification/cartographie/rendu-maplibre';
 
 // Dates, nombres et pluriels en français canadien. Le socle `angular-tra` procède de même
 // (`registerLocaleData(localeFr)` dans son module racine) ; sans cet enregistrement, toute
@@ -23,6 +25,8 @@ export const configurationApplication: ApplicationConfig = {
   providers: [
     { provide: LOCALE_ID, useValue: 'fr-CA' },
     provideZonelessChangeDetection(),
+    // Rendu cartographique de l'écran des routes (ADR-0097) : MapLibre GL JS, chargé à la demande.
+    { provide: RenduCartographique, useClass: RenduMapLibre },
     provideRouter(
       routes,
       withComponentInputBinding(),

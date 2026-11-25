@@ -18,6 +18,12 @@ public interface DepotRoutes {
     /** La dernière version du plan de l'équipe pour ce jour. */
     Optional<VersionDePlan> derniere(ContexteAutorisation contexte, IdentifiantEquipe equipe, LocalDate jour);
 
+    /**
+     * La route de cet intervenant ce jour-là, dans la dernière version du plan de son équipe (ADR-0104); s'il figure
+     * aux plans de plusieurs équipes, celle de la version la plus récente.
+     */
+    Optional<PlanDeRoutes.Route> routeDe(ContexteAutorisation contexte, String intervenant, LocalDate jour);
+
     /** Verrouille l'intervention chez cet intervenant (ou la libère, intervenant absent), avec qui et quand. */
     void verrouiller(ContexteAutorisation contexte, UUID occurrence, Optional<String> intervenant, String par,
                      Instant le);

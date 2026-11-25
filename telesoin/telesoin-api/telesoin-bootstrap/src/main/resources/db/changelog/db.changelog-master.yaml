@@ -268,3 +268,5 @@ databaseChangeLog:
       file: db/changelog/136-notifications-poussees.sql
   - include:
       file: db/changelog/143-preuves-de-confirmation.sql
+  - include:
+      file: db/changelog/144-trace-des-routes.sql

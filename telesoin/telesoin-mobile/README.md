@@ -129,6 +129,15 @@ systèmes, une adresse en clair est refusée hors développement. L'adresse se c
 de connexion, sous « Adresse du serveur » — sur un appareil réel, indiquer l'adresse de la machine
 hôte sur le réseau local, « localhost » y désignant le téléphone lui-même.
 
+### Carte de la tournée (ADR-0104)
+
+L'onglet « Tournée » montre la route du jour sur le fond de carte **hébergé avec la plateforme** (archive PMTiles,
+ADR-0097), lu par MapLibre React Native : ni tuile, ni police, ni icône d'un service tiers. L'adresse de l'archive
+vient de `EXPO_PUBLIC_FOND_DE_CARTE` (chemin sur le serveur de l'API, ou adresse absolue; vide : pas de carte).
+MapLibre est un module natif : la carte s'affiche dans une **construction de développement ou d'essai** (EAS,
+`expo prebuild`), pas dans Expo Go, qui le dit et garde la liste. Hors ligne, la carte se retire; la liste chiffrée
+demeure.
+
 ### Vérification de la mise en page
 
 Elle vit dans `telesoin-ui`, contre le rendu web d'Expo :

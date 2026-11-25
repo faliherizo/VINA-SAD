@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { CarteDeTournee } from '../composants/CarteDeTournee';
 import { GrosBouton } from '../composants/GrosBouton';
 import { ConfirmerAvecPreuve } from './ConfirmerAvecPreuve';
 import { Ecran } from '../navigation';
@@ -16,7 +17,8 @@ import {
   refus,
 } from '../intervenant/saisie';
 import { TraceDeSaisie } from '../intervenant/file-de-saisies';
-import { bilan, expiration, libelleDeLEtat, libelles, provenance } from '../intervenant/libelles';
+import { etatDeLaCarte, jourLocal } from '../intervenant/carte-de-tournee';
+import { bilan, expiration, libelleDeLEtat, libelles, provenance, sansCarte } from '../intervenant/libelles';
 import { dossierDe, dureeEnMinutes, heureLocale, obtenirLaTournee, parJour, ProvenanceDuPaquet } from '../intervenant/tournee';
 import { theme } from '../theme';
 
@@ -29,7 +31,8 @@ import { theme } from '../theme';
  * l'ouverture, toutes les trente secondes tant que l'écran est ouvert, et sur demande. Chaque saisie dit
  * son état en toutes lettres; la couleur n'en porte jamais seule le sens.
  *
- * <p>La route (cartographie) relève du lot H et n'est pas ici.
+ * <p>La carte de la route du jour (critère 6.4, ADR-0104) précède la liste : le chemin planifié par les rues, les
+ * visites numérotées dans l'ordre. Elle se retire hors ligne en le disant; la liste reste l'alternative complète.
  */
 
 const PERIODE_DE_SYNCHRONISATION_MS = 30_000;
@@ -41,6 +44,22 @@ interface Proprietes {
   readonly tournee: TourneeDeLAppareil;
 }
 
+/** La carte de la route du jour, ou ce qui l'empêche, en toutes lettres. */
+function CarteDuJour({ paquet, enLigne, archive }: {
+  readonly paquet: PaquetDeTournee;
+  readonly enLigne: boolean;
+  readonly archive: string | null;
+}) {
+  const etat = etatDeLaCarte({ paquet, aujourdHui: jourLocal(new Date()), enLigne, archive });
+  return (
+    <View style={styles.jour}>
+      <Text accessibilityRole="header" style={styles.sousTitre}>{libelles.carte}</Text>
+      {etat.montree ? <CarteDeTournee donnees={etat.donnees} archive={etat.archive} />
+        : <Text style={styles.texte} accessibilityLiveRegion="polite">{sansCarte(etat.raison)}</Text>}
+    </View>
+  );
+}
+
 export function MaTournee({ tournee }: Proprietes) {
   const [paquet, setPaquet] = useState<PaquetDeTournee | null>(null);
   const [origine, setOrigine] = useState<ProvenanceDuPaquet | null>(null);
@@ -48,6 +67,9 @@ export function MaTournee({ tournee }: Proprietes) {
   const [message, setMessage] = useState<string | null>(null);
   const [ouverte, setOuverte] = useState<string | null>(null);
   const [enSynchronisation, setEnSynchronisation] = useState(false);
+  const [enLigne, setEnLigne] = useState(true);
+
+  useEffect(() => tournee.suivreLeReseau(setEnLigne), [tournee]);
 
   const relireLesTraces = useCallback(async () => setTraces(await tournee.file.etats()), [tournee]);
 
@@ -103,6 +125,8 @@ export function MaTournee({ tournee }: Proprietes) {
       {message ? (
         <Text style={styles.texte} accessibilityRole="alert">{message}</Text>
       ) : null}
+
+      {paquet ? <CarteDuJour paquet={paquet} enLigne={enLigne} archive={tournee.fondDeCarte} /> : null}
 
       {paquet && paquet.visites.length === 0 ? <Text style={styles.texte}>{libelles.aucuneVisite}</Text> : null}
       {paquet

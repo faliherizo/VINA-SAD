@@ -61,6 +61,8 @@ import org.junit.jupiter.api.Nested;
 import ca.vinaitsolution.telesoin.application.doubles.NotificationsEnMemoire;
 import ca.vinaitsolution.telesoin.domain.notification.Canal;
 import ca.vinaitsolution.telesoin.domain.notification.SujetDeNotification;
+import ca.vinaitsolution.telesoin.domain.route.Polyligne;
+import ca.vinaitsolution.telesoin.domain.route.TraceDeRoute;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -94,6 +96,7 @@ class RoutesApplicationTest {
     private final List<String> geocodees = new ArrayList<>();
     private final RoutesEnMemoire.Plans routes = new RoutesEnMemoire.Plans();
     private final RoutesEnMemoire.Lieux lieux = new RoutesEnMemoire.Lieux();
+    private final RoutesEnMemoire.Itineraires itineraires = new RoutesEnMemoire.Itineraires();
     private ReferentielsDEssai referentiels;
     private PlanifierLesInterventions planifier;
     private PlanifierLesRoutes router;
@@ -168,7 +171,7 @@ class RoutesApplicationTest {
         }, points -> {
             long[][] valeurs = new long[points.size()][points.size()];
             return new MatriceDeDeplacements(valeurs, valeurs);
-        }, RoutesEnMemoire::glouton), new PlanifierLesRoutes.Registres(lieux, routes,
+        }, RoutesEnMemoire::glouton, itineraires), new PlanifierLesRoutes.Registres(lieux, routes,
                 new SocleOrganisationnelEnMemoire.Ports()), NotificationsEnMemoire.ecriture(boite));
     }
 
@@ -571,6 +574,58 @@ class RoutesApplicationTest {
                     .hasMessageContaining("31 jours");
             assertThatThrownBy(() -> signaler.anomalies(pilote, sad, MARDI, MARDI.plusDays(31)))
                     .hasMessageContaining("31 jours");
+        }
+    }
+
+    @Nested
+    @DisplayName("tracé des routes sur le réseau routier (critères 6.3, 6.6; ADR-0104)")
+    class Trace {
+
+        private final Coordonnees depart = ADRESSES.get(new AdresseNormalisee(CLSC).valeur());
+        private final Coordonnees erables = ADRESSES.get(new AdresseNormalisee("12, rue des Érables").valeur());
+
+        @Test
+        @DisplayName("chaque route optimisée porte son tracé — départ, visites dans l'ordre, retour —, gardé avec la version")
+        void optimiser() {
+            visite("12, rue des Érables");
+
+            PlanifierLesRoutes.VuePlan plan = router.optimiser(pilote, sad, MARDI, null);
+
+            TraceDeRoute garde = routes.versions.getLast().plan().routes().getFirst().trace().orElseThrow();
+            assertThat(garde.passages()).containsExactly(depart, erables, depart);
+            assertThat(plan.routes().getFirst().trace()).isEqualTo(garde.polyligne());
+            assertThat(Polyligne.decoder(plan.routes().getFirst().trace())).containsExactly(depart, erables, depart);
+            assertThat(router.plan(pilote, sad, MARDI).orElseThrow().routes().getFirst().trace())
+                    .as("la relecture rend le tracé gardé, sans recalcul").isEqualTo(garde.polyligne());
+            assertThat(itineraires.tracesDemandes).hasSize(1);
+        }
+
+        @Test
+        @DisplayName("une route reprise telle quelle garde son tracé; une route sans intervenant disponible ou à une visite "
+                + "disparue reste sans tracé, et la carte la relie en segments")
+        void modifier() {
+            UUID premiere = visite("12, rue des Érables");
+            UUID seconde = visite("150, avenue Rouleau");
+            PlanDeRoutes.Etape etape = new PlanDeRoutes.Etape(premiere, MAINTENANT, MAINTENANT, 0, 0);
+            TraceDeRoute ancien = new TraceDeRoute(Polyligne.encoder(List.of(depart, erables)), List.of(depart, erables));
+            routes.ajouter(new VersionDePlan(UUID.randomUUID(), ICI, new IdentifiantEquipe(sad), MARDI, 1,
+                    VersionDePlan.Origine.OPTIMISATION, "pilote", MAINTENANT, null, new PlanDeRoutes(List.of(
+                    new PlanDeRoutes.Route("inf.absente", List.of(etape), 0, 0),
+                    new PlanDeRoutes.Route("inf.a", List.of(new PlanDeRoutes.Etape(UUID.randomUUID(), MAINTENANT,
+                            MAINTENANT, 0, 0)), 0, 0),
+                    new PlanDeRoutes.Route("inf.c", List.of(etape), 0, 0, java.util.Optional.of(ancien))),
+                    List.of())));
+
+            PlanifierLesRoutes.VuePlan modifie = router.modifier(pilote, sad, MARDI, "inf.b", List.of(seconde), null);
+
+            assertThat(modifie.routes()).extracting(PlanifierLesRoutes.VueRoute::intervenant,
+                    PlanifierLesRoutes.VueRoute::trace).containsExactlyInAnyOrder(
+                    org.assertj.core.groups.Tuple.tuple("inf.b", Polyligne.encoder(List.of(depart,
+                            ADRESSES.get(new AdresseNormalisee("150, avenue Rouleau").valeur()), depart))),
+                    org.assertj.core.groups.Tuple.tuple("inf.absente", null),
+                    org.assertj.core.groups.Tuple.tuple("inf.a", null),
+                    org.assertj.core.groups.Tuple.tuple("inf.c", ancien.polyligne()));
+            assertThat(itineraires.tracesDemandes).as("seule la route modifiée est retracée").hasSize(1);
         }
     }
 

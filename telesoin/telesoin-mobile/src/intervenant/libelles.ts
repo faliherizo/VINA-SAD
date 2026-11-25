@@ -1,3 +1,4 @@
+import { RaisonSansCarte } from './carte-de-tournee';
 import { EtatDeSaisie } from './file-de-saisies';
 import { BilanDeSynchronisation } from './synchroniseur';
 import { ProvenanceDuPaquet } from './tournee';
@@ -52,7 +53,31 @@ export const libelles = {
   enFile: 'Saisie gardée sur l’appareil; elle partira au retour du réseau.',
   confirmationNature: 'Confirmation',
   noteNature: 'Note',
+  carte: 'Carte de la route du jour',
+  carteResume: 'Carte de la route du jour : départ et visites numérotées dans l’ordre de la route. La liste des visites, '
+    + 'plus bas, en donne chaque détail.',
+  legendeParLesRues: 'Pastille blanche cerclée : départ. Pastilles numérotées : ordre des visites. Trait plein : le '
+    + 'chemin planifié par les rues.',
+  legendeEnLigneDroite: 'Pastille blanche cerclée : départ. Pastilles numérotées : ordre des visites. Trait en '
+    + 'tirets : les visites reliées en ligne droite, faute de tracé.',
+  attribution: '© les contributeurs d’OpenStreetMap, données sous licence ODbL. Fond de carte hébergé avec la '
+    + 'plateforme.',
+  carteEchec: 'La carte n’a pas pu être affichée. La liste des visites, plus bas, reste complète.',
 } as const;
+
+const SANS_CARTE: Readonly<Record<RaisonSansCarte, string>> = {
+  'sans-fond': 'Aucun fond de carte n’est configuré pour cette application : la liste des visites, plus bas, reste '
+    + 'complète.',
+  'sans-trajet': 'Aucune route planifiée pour aujourd’hui : la liste des visites, plus bas, donne votre horaire.',
+  'autre-jour': 'La route emportée n’est pas celle d’aujourd’hui : synchronisez quand le réseau sera revenu. La liste '
+    + 'des visites, plus bas, reste complète.',
+  'hors-ligne': 'Hors ligne : la carte ne s’affiche pas sans réseau. La liste des visites, plus bas, reste complète.',
+};
+
+/** Pourquoi la carte n'est pas montrée, en toutes lettres, avec ce qui demeure. */
+export function sansCarte(raison: RaisonSansCarte): string {
+  return SANS_CARTE[raison];
+}
 
 const ETATS: Readonly<Record<EtatDeSaisie, string>> = {
   'en-attente': 'En attente d’envoi',

@@ -23,7 +23,7 @@
 | # | Dépendance | De qui | Critères | Comportement de base livré |
 |---|---|---|---|---|
 | E-10 | **Hébergeur qualifié au Canada** : sites, zones, redondance, relève, sauvegardes immuables, NTP, WORM | Hébergeur à désigner (Q-13.3) | 13.4, 13.7, 13.14, 17.1–17.5, 20.3, 20.4 | Application conteneurisée, sondes de santé, configuration par environnement |
-| E-11 | **Service cartographique hébergé au Canada** (itinéraires, optimisation, géocodage, tuiles) | Organisme / hébergeur (question 6.1) | 6.1, 6.2, 6.3, 6.5, 6.6 | OSRM, VROOM et géocodeur au format Nominatim, éprouvés en conteneur sur le réseau routier de Rimouski; schéma des routes sans fond de carte (ADR-0062) |
+| E-11 | **Service cartographique hébergé au Canada** (itinéraires, optimisation, géocodage, tuiles) | Organisme / hébergeur (question 6.1) | 6.1, 6.2, 6.3, 6.5, 6.6 | OSRM, VROOM et géocodeur au format Nominatim, éprouvés en conteneur sur le réseau routier de Rimouski (ADR-0062); **fond de carte auto-hébergé** : archive PMTiles des voies produite du même extrait, servie en plages HTTP par nginx, carte MapLibre sur l'écran des routes, aucune requête vers un service de tuiles tiers (ADR-0097); **tracés par les rues** conservés avec le plan (service `route` d'OSRM, Liquibase 144) et **carte de la route du jour sur l'application mobile**, sur la même archive (ADR-0104). Reste : l'hébergeur canadien qui servira l'archive et les moteurs (l'adresse se configure par `TELESOIN_FOND_DE_CARTE` sur le web, `EXPO_PUBLIC_FOND_DE_CARTE` sur l'application mobile), et un extrait de la région complète |
 | E-12 | **Stockage objet et coffre de clés réels** : région, redondance, séquestre (QR-19) | Organisme / hébergeur | 3.7, 16.8, 16.10, 22.4 | Pièces jointes chiffrées par établissement sur Azurite; clés sur Lowkey Vault (ADR-0060, ADR-0061). L'antivirus ne dépend plus de l'entrepôt : il analyse le clair à la réception, avant le chiffrement (ADR-0094; produit à fixer sous D-11) |
 | E-13 | **Terminaison TLS** (1.2+/1.3, HSTS) et domaines, certificats | Hébergeur | 16.9, 23.10 | Témoins `Secure` derrière TLS, en-têtes de sécurité (essais d'intrusion PT-D02) |
 | E-14 | **CI/CD et outillage de sécurité** : exécution de Trivy, Dependency-Check, balayage ZAP, test d'intrusion par un tiers | Hébergeur, tiers qualifié | 13.11, 16.3, 16.4, PT-F01 à PT-F04 | Tâches CI écrites; 36 cas d'intrusion documentés, 31 automatisés (`02_architecture/13_tests_d_intrusion.md`) |
@@ -35,7 +35,7 @@
 | # | Dépendance | De qui | Critères | Comportement de base livré |
 |---|---|---|---|---|
 | E-20 | **Modules natifs** : trousseau (`expo-secure-store`), chiffrement natif, détection du réseau (`@react-native-community/netinfo`) | Équipe de réalisation (registre npm désormais joignable) | 4.5, 6.8, 6.9, 16.11, 23.9 | File hors ligne en mémoire, rejouée à la reconnexion, conflits lus au serveur (ADR-0050) |
-| E-21 | **Appareils réels et MDM** : démonstration, distribution (magasins ou MDM), effacement à distance | Organisme (question 6.8) | 6.4, 6.8, 23.7, 23.11 | Application Expo exportable, essais sur simulateur |
+| E-21 | **Appareils réels et MDM** : démonstration, distribution (magasins ou MDM), effacement à distance | Organisme (question 6.8) | 6.4, 6.8, 23.7, 23.11 | Application Expo exportable, essais sur simulateur; carte de la tournée (MapLibre React Native, ADR-0104) éprouvée par ses essais Node, **jamais affichée sur un appareil** : exige une construction native signée (EAS) et des appareils de démonstration |
 
 ## 4. Décisions et réponses attendues de l'organisme
 

@@ -4,7 +4,9 @@ import * as Crypto from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 
 import { chargerLaTournee, synchroniserLesSaisies } from '../services/api';
+import { FOND_DE_CARTE, RACINE_PAR_DEFAUT } from '../services/serveur';
 import { BrouillonsDeTerrain } from './brouillons-de-note';
+import { adresseDuFondDeCarte } from './carte-de-tournee';
 import { chiffrementAesGcm, chiffrementWebCrypto, generateurDIdentifiant } from './chiffrement';
 import { CoffreDeTournee } from './coffre';
 import { PaquetDeTournee } from './contrats';
@@ -38,6 +40,10 @@ export interface TourneeDeLAppareil {
   readonly brouillons: BrouillonsDeTerrain;
   /** Appelle `synchroniser` à chaque retour du réseau (critère 6.9); rend de quoi arrêter l'écoute. */
   readonly ecouterLeReseau: (synchroniser: () => void) => () => void;
+  /** Dit l'état du réseau, puis chacun de ses changements (carte de la tournée, ADR-0104); rend de quoi arrêter. */
+  readonly suivreLeReseau: (surChangement: (enLigne: boolean) => void) => () => void;
+  /** Adresse de l'archive du fond de carte; `null` si aucun fond n'est configuré. */
+  readonly fondDeCarte: string | null;
 }
 
 export function creerLaTourneeDeLAppareil(): TourneeDeLAppareil {
@@ -57,5 +63,7 @@ export function creerLaTourneeDeLAppareil(): TourneeDeLAppareil {
     brouillons: new BrouillonsDeTerrain(coffre, horloge),
     ecouterLeReseau: (synchroniser) => synchroniserAuRetourDuReseau(
       (surChangement) => NetInfo.addEventListener((etat) => surChangement(etat.isConnected === true)), synchroniser),
+    suivreLeReseau: (surChangement) => NetInfo.addEventListener((etat) => surChangement(etat.isConnected === true)),
+    fondDeCarte: adresseDuFondDeCarte(FOND_DE_CARTE, RACINE_PAR_DEFAUT),
   };
 }

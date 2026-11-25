@@ -24,6 +24,7 @@ import ca.vinaitsolution.telesoin.domain.tournee.OccurrencesDeTerrain;
 import ca.vinaitsolution.telesoin.domain.tournee.OperationDeTerrain;
 import ca.vinaitsolution.telesoin.domain.tournee.OperationRecue;
 import ca.vinaitsolution.telesoin.domain.tournee.ReglesDeLaTournee;
+import ca.vinaitsolution.telesoin.domain.tournee.TrajetDeTournee;
 import ca.vinaitsolution.telesoin.domain.tournee.VisiteDeTournee;
 import java.time.Clock;
 import java.time.Duration;
@@ -159,7 +160,7 @@ class TourneeApplicationTest {
                         List.of("Maintien à domicile — Bain assisté (deux fois par semaine)"))),
                 occurrences,
                 contexte -> new ListesDeSaisie(List.of(new ListesDeSaisie.Choix("r", "Réalisé", "REALISE", false)),
-                        List.of(), List.of())),
+                        List.of(), List.of()), (contexte, jour) -> Optional.empty()),
                 CALENDRIER, etablissement -> new ReglesDeLaTournee(1, Duration.ofHours(12)));
     }
 
@@ -213,6 +214,63 @@ class TourneeApplicationTest {
                 assertThat(dossier.plans()).hasSize(1);
             });
             assertThat(paquet.listes().statuts()).hasSize(1);
+            assertThat(paquet.trajet()).as("aucune route ce jour-là : pas de carte").isNull();
+        }
+
+        private TelechargerLaTournee avecTrajet(List<VisiteDeTournee> visites, TrajetDeTournee trajet,
+                                                List<LocalDate> joursDuTrajet) {
+            return new TelechargerLaTournee(new TelechargerLaTournee.Lectures((contexte, du, au) -> visites,
+                    (contexte, demandes) -> Map.of(), occurrences, contexte -> new ListesDeSaisie(null, null, null),
+                    (contexte, jour) -> {
+                        joursDuTrajet.add(jour);
+                        return Optional.of(trajet);
+                    }), CALENDRIER, etablissement -> new ReglesDeLaTournee(1, Duration.ofHours(12)));
+        }
+
+        private static TrajetDeTournee.Arret arret(UUID occurrence, double latitude) {
+            return new TrajetDeTournee.Arret(occurrence, new TrajetDeTournee.Position(latitude, -68.5));
+        }
+
+        @Test
+        @DisplayName("critère 6.4 : la route d'aujourd'hui part avec le paquet — départ, visites numérotées, tracé")
+        void trajet() {
+            List<LocalDate> jours = new ArrayList<>();
+            TrajetDeTournee route = new TrajetDeTournee(new TrajetDeTournee.Position(48.4489, -68.523),
+                    List.of(arret(REUNION, 48.44), arret(VISITE, 48.43)), Optional.of("_p~iF~ps|U"));
+
+            VuePaquet paquet = avecTrajet(List.of(visite(VISITE, Optional.of(JEANNE), false),
+                    visite(REUNION, Optional.empty(), false)), route, jours).telecharger(autorisee());
+
+            assertThat(jours).containsExactly(AUJOURD_HUI);
+            assertThat(paquet.trajet().jour()).isEqualTo(AUJOURD_HUI);
+            assertThat(paquet.trajet().departLatitude()).isEqualTo(48.4489);
+            assertThat(paquet.trajet().departLongitude()).isEqualTo(-68.523);
+            assertThat(paquet.trajet().arrets()).containsExactly(
+                    new VuesDeLaTournee.VueArret(REUNION.toString(), 1, 48.44, -68.5),
+                    new VuesDeLaTournee.VueArret(VISITE.toString(), 2, 48.43, -68.5));
+            assertThat(paquet.trajet().trace()).isEqualTo("_p~iF~ps|U");
+        }
+
+        @Test
+        @DisplayName("minimisation : une visite annulée ou d'un autre jour quitte la carte, et le tracé qui y menait aussi")
+        void trajetMinimise() {
+            UUID demain = UUID.randomUUID();
+            TrajetDeTournee route = new TrajetDeTournee(new TrajetDeTournee.Position(48.4489, -68.523),
+                    List.of(arret(VISITE, 48.43), arret(ANNULEE, 48.42), arret(demain, 48.41)),
+                    Optional.of("_p~iF~ps|U"));
+            VisiteDeTournee duLendemain = new VisiteDeTournee(demain, AUJOURD_HUI.plusDays(1),
+                    new VisiteDeTournee.Horaire("09:00", "10:00"),
+                    new VisiteDeTournee.Prestation("Domicile", "Soins", "Domicile"), Optional.empty(), false);
+
+            VuePaquet paquet = avecTrajet(List.of(visite(VISITE, Optional.of(JEANNE), false),
+                    visite(ANNULEE, Optional.of(PAUL), true), duLendemain), route, new ArrayList<>())
+                    .telecharger(autorisee());
+
+            assertThat(paquet.trajet().arrets()).extracting(VuesDeLaTournee.VueArret::occurrence, VuesDeLaTournee.VueArret::rang)
+                    .containsExactly(org.assertj.core.groups.Tuple.tuple(VISITE.toString(), 1));
+            assertThat(paquet.trajet().trace()).isNull();
+            assertThat(avecTrajet(List.of(visite(ANNULEE, Optional.of(PAUL), true)), route, new ArrayList<>())
+                    .telecharger(autorisee()).trajet()).as("aucune visite emportée : pas de carte").isNull();
         }
 
         @Test
@@ -221,7 +279,9 @@ class TourneeApplicationTest {
             TelechargerLaTournee vide = new TelechargerLaTournee(new TelechargerLaTournee.Lectures(
                     (contexte, du, au) -> List.of(), (contexte, demandes) -> {
                         throw new AssertionError("aucun dossier à lire");
-                    }, occurrences, contexte -> new ListesDeSaisie(null, null, null)),
+                    }, occurrences, contexte -> new ListesDeSaisie(null, null, null), (contexte, jour) -> {
+                        throw new AssertionError("aucune visite : aucun trajet à lire");
+                    }),
                     CALENDRIER, etablissement -> ReglesDeLaTournee.parDefaut());
 
             VuePaquet paquet = vide.telecharger(autorisee());

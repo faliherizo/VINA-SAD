@@ -13,7 +13,9 @@ import ca.vinaitsolution.telesoin.domain.route.DepotRoutes;
 import ca.vinaitsolution.telesoin.domain.route.JustificationDEcart;
 import ca.vinaitsolution.telesoin.domain.route.MatriceDeDeplacements;
 import ca.vinaitsolution.telesoin.domain.route.PlanDeRoutes;
+import ca.vinaitsolution.telesoin.domain.route.Polyligne;
 import ca.vinaitsolution.telesoin.domain.route.ProblemeDeRoutes;
+import ca.vinaitsolution.telesoin.domain.route.TraceDeRoute;
 import ca.vinaitsolution.telesoin.domain.route.VersionDePlan;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -49,6 +51,15 @@ public final class RoutesEnMemoire {
         public Optional<VersionDePlan> derniere(ContexteAutorisation contexte, IdentifiantEquipe equipe, LocalDate jour) {
             return versions.stream().filter(v -> v.equipe().equals(equipe) && v.jour().equals(jour))
                     .max(Comparator.comparingInt(VersionDePlan::numero));
+        }
+
+        @Override
+        public Optional<PlanDeRoutes.Route> routeDe(ContexteAutorisation contexte, String intervenant, LocalDate jour) {
+            return versions.stream().filter(version -> version.jour().equals(jour))
+                    .filter(version -> derniere(contexte, version.equipe(), jour).orElseThrow().numero() == version.numero())
+                    .sorted(Comparator.comparing(VersionDePlan::le).reversed())
+                    .flatMap(version -> version.plan().routes().stream())
+                    .filter(route -> route.intervenant().equals(intervenant)).findFirst();
         }
 
         @Override
@@ -135,6 +146,49 @@ public final class RoutesEnMemoire {
         }
         return new PlanDeRoutes(etapes.entrySet().stream().map(entree -> new PlanDeRoutes.Route(entree.getKey(),
                 entree.getValue(), 600, 2500)).toList(), laissees);
+    }
+
+    /**
+     * Moteur d'itinéraires à vol d'oiseau (ADR-0104) : la matrice suit la distance du grand cercle à 50 km/h, et le
+     * tracé relie les points de passage en segments droits. Il tient le même contrat qu'OSRM
+     * ({@code ContratDuMoteurDItineraires}), sans réseau routier.
+     */
+    public static final class Itineraires implements MatriceDeDeplacements.Calcul, TraceDeRoute.Calcul {
+        private static final double RAYON_TERRESTRE_METRES = 6_371_008.8;
+        private static final double METRES_PAR_SECONDE = 50_000 / 3600.0;
+        public final List<List<Coordonnees>> tracesDemandes = new ArrayList<>();
+
+        @Override
+        public MatriceDeDeplacements entre(List<Coordonnees> points) {
+            long[][] durees = new long[points.size()][points.size()];
+            long[][] distances = new long[points.size()][points.size()];
+            for (int de = 0; de < points.size(); de++) {
+                for (int vers = 0; vers < points.size(); vers++) {
+                    double metres = aVolDOiseau(points.get(de), points.get(vers));
+                    distances[de][vers] = Math.round(metres);
+                    durees[de][vers] = Math.round(metres / METRES_PAR_SECONDE);
+                }
+            }
+            return new MatriceDeDeplacements(durees, distances);
+        }
+
+        @Override
+        public Optional<TraceDeRoute> par(List<Coordonnees> passages) {
+            TraceDeRoute.exigerDesPassages(passages);
+            tracesDemandes.add(List.copyOf(passages));
+            return Optional.of(new TraceDeRoute(Polyligne.encoder(passages), passages));
+        }
+
+        /** Distance du grand cercle, en mètres (formule de haversine). */
+        public static double aVolDOiseau(Coordonnees de, Coordonnees vers) {
+            double phi1 = Math.toRadians(de.latitude());
+            double phi2 = Math.toRadians(vers.latitude());
+            double dPhi = phi2 - phi1;
+            double dLambda = Math.toRadians(vers.longitude() - de.longitude());
+            double a = Math.pow(Math.sin(dPhi / 2), 2)
+                    + Math.cos(phi1) * Math.cos(phi2) * Math.pow(Math.sin(dLambda / 2), 2);
+            return 2 * RAYON_TERRESTRE_METRES * Math.asin(Math.sqrt(a));
+        }
     }
 
     /** Justifications d'écart en mémoire, fidèles au dépôt JDBC : en ajout seul, la plus récente fait foi. */
