@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.persistance;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 import ca.vinaitsolution.telesoin.OrdonnanceurDeLaVeilleDePlanification;
@@ -15,6 +16,7 @@ import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.MotifDeContournem
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -147,13 +149,17 @@ class VeilleDeLaPlanificationSurPostgresTest extends SurPostgresReel {
         visite(ici, 16, ici.intervenante());
         visite(ailleurs, 10);
 
-        ordonnanceur.veiller();
-
         String attendue = ici.responsable() + "/INTERVENTION_A_PLANIFIER/APPLICATION";
-        assertThat(deposees(ici.ici())).as("une par anomalie, à la seule responsable, au texte du sujet")
-                .containsExactly(attendue, attendue);
-        assertThat(deposees(ailleurs.ici())).containsExactly(ailleurs.responsable()
-                + "/INTERVENTION_A_PLANIFIER/APPLICATION");
+        String attendueAilleurs = ailleurs.responsable() + "/INTERVENTION_A_PLANIFIER/APPLICATION";
+        // La tâche planifiée du contexte d'essai peut tenir le verrou (une minute au moins) : l'appel est alors
+        // sauté, à bon droit. On rappelle l'ordonnanceur jusqu'à ce que son passage, ou le sien, soit visible.
+        // Dans le même fil : la portée du cloisonnement est celle du fil de l'essai.
+        await().pollInSameThread().atMost(Duration.ofMinutes(2)).pollInterval(Duration.ofSeconds(2)).untilAsserted(() -> {
+            ordonnanceur.veiller();
+            assertThat(deposees(ici.ici())).as("une par anomalie, à la seule responsable, au texte du sujet")
+                    .containsExactly(attendue, attendue);
+            assertThat(deposees(ailleurs.ici())).containsExactly(attendueAilleurs);
+        });
         assertThat(cloisonnement.restreindreA(ailleurs.ici(), () -> jdbc.queryForObject("select count(*) from "
                 + "envoi_de_notification where etablissement = ?", Integer.class, ici.ici().code())))
                 .as("sécurité au niveau des lignes").isZero();
