@@ -89,6 +89,10 @@ test.describe('Dialogue modal', () => {
 
   test('enferme le focus : la tabulation ne sort pas de la boîte', async ({ page }) => {
     await page.getByRole('button', { name: 'Escalader…' }).first().click();
+    // La boîte doit avoir PRIS le focus : des tabulations parties avant l'ouverture parcourent la page, à bon droit.
+    await expect
+      .poll(() => page.evaluate(() => document.activeElement?.closest('dialog') != null))
+      .toBe(true);
 
     /*
      * Ce qui est vérifié est qu'aucun élément *de la page* ne reçoive le focus, non que le focus
