@@ -206,6 +206,34 @@ Régénération, depuis `telesoin/telesoin-api` : `mvn -o -q verify -pl telesoin
 Q-22.2 : profil canadien ou québécois, terminologies, système de codes attribué); le PDF de l'archive n'est pas
 validé PDF/A.
 
+**Dossiers cliniques du paquet de l'établissement en FHIR R4 (critère 22.2, ADR-0113).** Le paquet ZIP contient
+aussi `fhir/dossiers.ndjson` : une ligne par usager, chacune le `Bundle` FHIR R4 de type `document` de son dossier
+entier, produit par le même producteur que l'export d'un dossier (ADR-0088), référencé au manifeste avec son
+empreinte et son nombre de lignes. **Exemple** :
+[`16_exemple_paquet_fhir_r4.ndjson`](16_exemple_paquet_fhir_r4.ndjson), produit par
+`DonneesDeLEtablissementSurPostgresTest` › dossiersFhirDuPaquet sur les données de démonstration fictives
+(`-Dexemple-fhir-paquet.consigner=true`).
+
+### 5.5.1 Sceau de l'archive et vérification hors ligne (Q-20.2b, ADR-0113)
+
+Le **manifeste** de chaque archive — celle de l'établissement, celle de fin de contrat et celle d'un dossier — porte
+l'empreinte SHA-256 de chaque autre fichier; il est **scellé** par le fournisseur de signature de l'établissement,
+le même qui scelle les actes (ADR-0093) : `manifeste.sceau.json` (format `telesoin-sceau-du-manifeste/1` :
+empreinte, fournisseur, instant, horodatage) et, si le fournisseur produit une signature, `manifeste.p7s` (CMS
+détaché, DER, horodaté RFC 3161 avec VinaSign). Seule l'empreinte du manifeste part chez le fournisseur. Un
+fournisseur injoignable fait échouer l'export : aucune archive n'est remise non scellée.
+
+Vérification **sans Télésoin**, après déchiffrement éventuel (`gpg --decrypt`) et décompression :
+
+1. `openssl cms -verify -binary -inform DER -in manifeste.p7s -content manifeste.json -CAfile chaine.pem -out
+   /dev/null` — la chaîne de certification est celle du fournisseur (VinaSign : ICP publiée de Vina IT Solution);
+   « Verification successful » atteste que le manifeste n'a pas changé depuis son scellement, par qui et quand;
+2. pour chaque fichier, `sha256sum <fichier>` doit égaler son `sha256` au manifeste (`jq -r '.fichiers[] |
+   "\(.sha256)  \(.nom)"' manifeste.json | sha256sum -c` sous Linux).
+
+Avec le fournisseur `interne` (défaut), il n'y a pas de `manifeste.p7s` : `sha256sum manifeste.json` doit égaler
+l'`empreinte` de `manifeste.sceau.json` et de la preuve du paquet consultable à l'écran — preuve interne, sans tiers.
+
 ### 5.6 Limites de volume
 
 - **Côté serveur, aucune limite** : l'archive et son chiffrement sont écrits en flux (lots de 1 000 lignes,

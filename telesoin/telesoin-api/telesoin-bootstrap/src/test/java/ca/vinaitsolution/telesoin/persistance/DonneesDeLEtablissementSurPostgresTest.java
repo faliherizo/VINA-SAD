@@ -372,6 +372,44 @@ class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
                 jdbc.queryForObject("select count(*) from usager where etablissement = 'SQ-CN'", Long.class));
     }
 
+    /**
+     * Devis 22.2 (ADR-0113) : le paquet de la démonstration porte le dossier de chaque usager en Bundle FHIR R4, une
+     * ligne chacun; {@code -Dexemple-fhir-paquet.consigner=true} dépose l'exemple à côté de la description de 20.2.
+     */
+    @Test
+    @DisplayName("22.2 — les dossiers de la démonstration en FHIR R4 au paquet, un Bundle par usager, règles minimales")
+    void dossiersFhirDuPaquet() throws Exception {
+        Map<String, byte[]> paquet = decompresser(exporter(IdentifiantEtablissement.capitaleNationale(), null));
+        List<String> lignes = texte(paquet, "fhir/dossiers.ndjson").lines().toList();
+        assertThat((long) lignes.size()).isEqualTo(jdbc.queryForObject(
+                "select count(*) from usager where etablissement = 'SQ-CN'", Long.class));
+        assertThat(paquet).doesNotContainKey("fhir/dossiers-non-produits.ndjson");
+        for (String ligne : lignes) {
+            byte[] bundle = ligne.getBytes(StandardCharsets.UTF_8);
+            assertThat(ca.vinaitsolution.telesoin.infrastructure.chronologie.ReglesMinimalesFhirR4.violations(bundle))
+                    .isEmpty();
+            assertThat(JSON.readTree(bundle).get("type").asText()).isEqualTo("document");
+        }
+        JsonNode decrit = java.util.stream.StreamSupport.stream(JSON.readTree(paquet.get("manifeste.json"))
+                .get("fichiers").spliterator(), false).filter(fichier -> fichier.get("nom").asText()
+                .equals("fhir/dossiers.ndjson")).findFirst().orElseThrow();
+        assertThat(decrit.get("lignes").asInt()).isEqualTo(lignes.size());
+        if (Boolean.getBoolean("exemple-fhir-paquet.consigner")) {
+            java.nio.file.Files.write(java.nio.file.Path.of("../../../docs/XX977349-261102/analyse/05_gouvernance/"
+                    + "16_exemple_paquet_fhir_r4.ndjson"), paquet.get("fhir/dossiers.ndjson"));
+        }
+    }
+
+    @Test
+    @DisplayName("ADR-0113 : un dossier qu'aucun Bundle ne rend est dit, avec sa raison, sans arrêter l'export")
+    void dossierNonProduit() throws Exception {
+        IdentifiantEtablissement ici = nouvelEtablissement();
+        peupler(ici, "fhir");
+        Map<String, byte[]> paquet = decompresser(exporter(ici, null));
+        assertThat(texte(paquet, "fhir/dossiers-non-produits.ndjson")).contains("numéro d'assurance maladie");
+        assertThat(paquet).doesNotContainKey("fhir/dossiers.ndjson");
+    }
+
     @Test
     @DisplayName("le manifeste dit vrai : chaque fichier, ses lignes, son empreinte; l'archive est celle inscrite")
     void manifesteVerifiable() throws Exception {
@@ -396,8 +434,12 @@ class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
                         .isEqualTo(fichier.get("lignes").asInt());
             }
         }
-        assertThat(decrits).containsExactlyInAnyOrderElementsOf(
-                paquet.keySet().stream().filter(nom -> !nom.equals("manifeste.json")).toList());
+        // Le sceau scelle le manifeste (ADR-0113) : il n'y est donc pas décrit, et porte son empreinte.
+        assertThat(decrits).containsExactlyInAnyOrderElementsOf(paquet.keySet().stream()
+                .filter(nom -> !nom.startsWith("manifeste.")).toList());
+        JsonNode sceau = JSON.readTree(paquet.get("manifeste.sceau.json"));
+        assertThat(sceau.get("empreinte").asText()).isEqualTo(sha256(paquet.get("manifeste.json")));
+        assertThat(sceau.get("fournisseur").asText()).isEqualTo("interne");
 
         mvc.perform(administration(get("/api/administration/donnees/paquets"), ici))
                 .andExpect(status().isOk())

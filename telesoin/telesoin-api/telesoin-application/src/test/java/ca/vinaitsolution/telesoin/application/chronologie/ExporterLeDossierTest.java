@@ -245,6 +245,29 @@ class ExporterLeDossierTest {
     }
 
     @Test
+    @DisplayName("ADR-0113 : l'export emporte les notes entières, au-delà du plafond de la chronologie")
+    void sansPlafond() {
+        for (int rang = 0; rang < 205; rang++) {
+            essai.banc.consigner(essai.infirmiere, "APPEL_TELEPHONIQUE", MAINTENANT.minus(Duration.ofMinutes(rang + 1)));
+        }
+        export.archiver(archivageDe(essai.rita, ICI), essai.rita, FHIR_R4);
+        assertThat(produit.incluses().stream().filter(rubrique -> rubrique.rubrique()
+                == RubriqueDuDossier.NOTE_D_INTERVENTION).findFirst().orElseThrow().elements()).hasSize(205);
+    }
+
+    @Test
+    @DisplayName("ADR-0113 : le paquet de l'établissement reçoit le dossier entier d'un usager, rien d'un inconnu")
+    void pourLePaquet() {
+        essai.probleme("Plaie de pression au talon", MAINTENANT.minus(Duration.ofDays(15)));
+        assertThat(export.bundlePourLePaquet(ExporterLeDossier.contexteDExport(ICI, "admin.b"), essai.rita)).hasValueSatisfying(bundle ->
+                assertThat(bundle).containsExactly(1));
+        assertThat(produit.entete().auteur()).isEqualTo("export:admin.b");
+        assertThat(incluses(produit)).contains(RubriqueDuDossier.PROBLEME_DE_SANTE);
+        assertThat(export.bundlePourLePaquet(ExporterLeDossier.contexteDExport(ICI, "admin.b"),
+                new IdentifiantUsager(new UUID(1, 1)))).isEmpty();
+    }
+
+    @Test
     @DisplayName("ADR-0092 : sans approbation qui le désigne, ou hors de l'établissement, aucun paquet d'archive")
     void archiverRefuse() {
         IdentifiantUsager autre = new IdentifiantUsager(new UUID(1, 1));

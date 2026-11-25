@@ -29,6 +29,14 @@ public interface SourceDeLaChronologie {
     List<ElementDeChronologie> elements(ContexteAutorisation contexte, IdentifiantUsager usager);
 
     /**
+     * Tous les éléments, sans le plafond de lecture de la chronologie (ADR-0113) : l'export du dossier les emporte
+     * entiers. Une source sans plafond n'a rien à redéfinir.
+     */
+    default List<ElementDeChronologie> tousLesElements(ContexteAutorisation contexte, IdentifiantUsager usager) {
+        return elements(contexte, usager);
+    }
+
+    /**
      * Vrai si cette personne a le droit de lire cette rubrique de cet usager : la même garde que la lecture,
      * permission et portée d'équipe comprises, sans rien lire. L'export du dossier s'en sert pour dire qu'une
      * rubrique est exclue faute de droit, plutôt que de la confondre avec une rubrique vide (ADR-0054).

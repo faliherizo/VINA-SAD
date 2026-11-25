@@ -102,6 +102,25 @@ class PaquetDuDossierZipTest {
     }
 
     @Test
+    @DisplayName("ADR-0113 : le manifeste est scellé pour l'établissement du dossier; le sceau le suit, hors manifeste")
+    void scelle() throws IOException {
+        java.util.List<String> scelles = new java.util.ArrayList<>();
+        PaquetDuDossier paquet = new PaquetDuDossierZip((etablissement, manifeste) -> {
+            scelles.add(etablissement.code());
+            return java.util.Optional.of(new ca.vinaitsolution.telesoin.domain.signature.SceauElectronique("vinasign",
+                    ca.vinaitsolution.telesoin.domain.signature.EmpreinteDuContenu.de(new String(manifeste,
+                            java.nio.charset.StandardCharsets.UTF_8)), java.util.Optional.of("MIIB"), true,
+                    java.time.Instant.parse("2026-11-20T14:30:00Z")));
+        }).produire(peuple());
+        Map<String, byte[]> fichiers = lire(paquet.octets());
+        assertThat(scelles).containsExactly("SQ-CN");
+        assertThat(fichiers.keySet()).endsWith("manifeste.json", "manifeste.sceau.json", "manifeste.p7s");
+        assertThat(JSON.readTree(fichiers.get("manifeste.sceau.json")).get("empreinte").asText())
+                .isEqualTo(PaquetDuDossierZip.sha256(fichiers.get("manifeste.json")));
+        assertThat(JSON.readTree(fichiers.get("manifeste.json")).get("fichiers")).hasSize(5);
+    }
+
+    @Test
     @DisplayName("document, rubriques et manifeste; chaque empreinte se recalcule sur le fichier reçu")
     void archive() throws IOException {
         PaquetDuDossier paquet = new PaquetDuDossierZip().produire(peuple());

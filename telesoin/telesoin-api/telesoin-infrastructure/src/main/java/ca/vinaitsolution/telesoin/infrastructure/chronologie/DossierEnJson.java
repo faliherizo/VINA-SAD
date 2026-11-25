@@ -33,9 +33,9 @@ final class DossierEnJson {
     static final List<String> LIMITES = List.of(
             "Chaque rubrique est lue par la source de la chronologie du dossier (ADR-0042), sous sa propre permission "
                     + "et sa portée d'équipe : l'export ne contient jamais plus que ce que la personne peut lire.",
-            "Plafonds de lecture des sources (ADR-0042) : au plus 200 notes et 200 fiches de formulaire par "
-                    + "lecture, et la limite propre aux sources du dossier de santé; au-delà, les éléments les plus "
-                    + "anciens n'y figurent pas.");
+            "Notes et fiches de formulaire lues entières : les plafonds de lecture de la chronologie (ADR-0042) ne "
+                    + "s'appliquent pas à l'export (ADR-0113). Les sources du dossier de santé gardent leur limite "
+                    + "propre (60 mesures, 30 alertes, 30 consultations, 10 synthèses les plus récentes).");
 
     private static final ObjectMapper JSON = new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT);
 

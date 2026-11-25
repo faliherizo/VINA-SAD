@@ -65,12 +65,22 @@ public class FichesAuDossier implements SourceDeLaChronologie, SourceDeLHistoriq
 
     @Override
     public List<ElementDeChronologie> elements(ContexteAutorisation contexte, IdentifiantUsager usager) {
+        return elements(contexte, usager, FICHES_LUES);
+    }
+
+    /** Toutes les fiches : l'export du dossier n'a pas de plafond (ADR-0113). */
+    @Override
+    public List<ElementDeChronologie> tousLesElements(ContexteAutorisation contexte, IdentifiantUsager usager) {
+        return elements(contexte, usager, Integer.MAX_VALUE);
+    }
+
+    private List<ElementDeChronologie> elements(ContexteAutorisation contexte, IdentifiantUsager usager, int limite) {
         return LectureDUneRubrique.siLisible(() -> exigerLaLecture(contexte), () -> {
             List<CorrectionDeFiche> lues = corrections.correctionsDe(contexte, usager);
             Map<UUID, CorrectionDeFiche> parCorrective = lues.stream()
                     .collect(Collectors.toMap(CorrectionDeFiche::ficheCorrective, Function.identity()));
             Set<UUID> corrigees = lues.stream().map(CorrectionDeFiche::ficheCorrigee).collect(Collectors.toSet());
-            return fiches(contexte, usager).stream()
+            return fiches(contexte, usager, limite).stream()
                     .map(fiche -> element(fiche, Optional.ofNullable(parCorrective.get(fiche.reponse().identifiant())),
                             corrigees.contains(fiche.reponse().identifiant())))
                     .toList();
@@ -80,7 +90,7 @@ public class FichesAuDossier implements SourceDeLaChronologie, SourceDeLHistoriq
     @Override
     public List<ModificationDuDossier> modifications(ContexteAutorisation contexte, IdentifiantUsager usager) {
         return LectureDUneRubrique.siLisible(() -> exigerLaLecture(contexte), () -> {
-            Map<UUID, String> titres = fiches(contexte, usager).stream()
+            Map<UUID, String> titres = fiches(contexte, usager, FICHES_LUES).stream()
                     .collect(Collectors.toMap(fiche -> fiche.reponse().identifiant(), fiche -> fiche.version().titre()));
             return corrections.correctionsDe(contexte, usager).stream()
                     .filter(correction -> titres.containsKey(correction.ficheCorrective()))
@@ -98,8 +108,8 @@ public class FichesAuDossier implements SourceDeLaChronologie, SourceDeLHistoriq
     }
 
     /** Les fiches de l'intervenant, chacune avec sa version; les réponses de l'usager sont écartées. */
-    private List<Fiche> fiches(ContexteAutorisation contexte, IdentifiantUsager usager) {
-        return formulaires.reponsesDe(contexte, usager, FICHES_LUES).stream()
+    private List<Fiche> fiches(ContexteAutorisation contexte, IdentifiantUsager usager, int limite) {
+        return formulaires.reponsesDe(contexte, usager, limite).stream()
                 .map(reponse -> formulaires.version(contexte.etablissement(), reponse.codeQuestionnaire(),
                                 reponse.numeroVersion())
                         .filter(version -> version.destination() == Destination.INTERVENANT)
