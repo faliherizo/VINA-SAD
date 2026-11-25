@@ -5,10 +5,12 @@ import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.servicerendu.ModeDeConfirmation;
 import ca.vinaitsolution.telesoin.domain.servicerendu.OccurrencePrevue;
+import ca.vinaitsolution.telesoin.domain.servicerendu.PreuveDeConfirmation;
 import ca.vinaitsolution.telesoin.domain.servicerendu.ReglesDesServicesRendus;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * Le registre des mécanismes de confirmation (critère 7.6, ADR-0043). Un mécanisme est employable s'il
@@ -24,12 +26,33 @@ final class MecanismesDeConfirmation {
     }
 
     /**
-     * Les trois mécanismes livrés, dont celui du partenaire sous mandat (critère 8.5, ADR-0047); la question 7.6
-     * du Devis dira s'il en faut d'autres.
+     * Les trois mécanismes sans preuve, dont celui du partenaire sous mandat (critère 8.5, ADR-0047) : une composition
+     * qui ne branche pas les outils des preuves n'offre qu'eux.
      */
     static MecanismesDeConfirmation livres() {
         return new MecanismesDeConfirmation(List.of(new ConfirmationParLIntervenant(), new SaisieAdministrative(),
                 new ConfirmationParLePartenaire()));
+    }
+
+    /**
+     * Les six mécanismes livrés : les trois sans preuve, et les trois candidats de la question 7.6 du Devis
+     * (ADR-0103) — signature de l'usager, géolocalisation, appel de confirmation —, chacun avec sa preuve.
+     */
+    static MecanismesDeConfirmation livres(OutilsDesPreuves outils) {
+        return new MecanismesDeConfirmation(List.of(new ConfirmationParLIntervenant(), new SaisieAdministrative(),
+                new ConfirmationParLePartenaire(), new SignatureDeLUsagerRecueillie(outils),
+                new ConfirmationGeolocalisee(outils), new AppelDeConfirmationConsigne()));
+    }
+
+    /**
+     * La preuve du mécanisme employé, produite avant que rien ne soit écrit (ADR-0103) : une preuve transmise à un
+     * mécanisme qui n'en porte pas est refusée plutôt qu'ignorée.
+     */
+    Optional<PreuveDeConfirmation> preuve(ModeDeConfirmation mode, DemandeDePreuve demande) {
+        if (!mode.exigeUnePreuve() && demande.preuve().isPresent()) {
+            throw new RegleMetierViolee("Ce mécanisme de confirmation ne porte pas de preuve.");
+        }
+        return parMode.get(mode).preuve(demande);
     }
 
     /** Les mécanismes que la personne peut employer sur cette occurrence. */

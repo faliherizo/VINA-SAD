@@ -2,13 +2,15 @@ package ca.vinaitsolution.telesoin.domain.servicerendu;
 
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
+import java.util.Objects;
 import java.util.Optional;
 
 /**
- * Qui affirme une version d'un service rendu, quand, par quel mécanisme (critère 7.6), et d'après quelle
- * pièce quand le mécanisme l'exige.
+ * Qui affirme une version d'un service rendu, quand, par quel mécanisme (critère 7.6), d'après quelle
+ * pièce quand le mécanisme l'exige, et avec quelle preuve quand le mécanisme en produit une (ADR-0103).
  */
-public record Signature(String auteur, Instant le, ModeDeConfirmation mode, Optional<String> provenance) {
+public record Signature(String auteur, Instant le, ModeDeConfirmation mode, Optional<String> provenance,
+                        Optional<PreuveDeConfirmation> preuve) {
 
     static final int PROVENANCE_MAXIMALE = 500;
 
@@ -27,6 +29,27 @@ public record Signature(String auteur, Instant le, ModeDeConfirmation mode, Opti
         }
         if (provenance.map(String::length).orElse(0) > PROVENANCE_MAXIMALE) {
             throw new RegleMetierViolee("La provenance tient en %d caractères.".formatted(PROVENANCE_MAXIMALE));
+        }
+        preuve = Objects.requireNonNullElse(preuve, Optional.<PreuveDeConfirmation>empty());
+        exigerLaPreuve(mode, preuve, le);
+    }
+
+    /** Une signature par un mécanisme qui ne produit pas de preuve. */
+    public Signature(String auteur, Instant le, ModeDeConfirmation mode, Optional<String> provenance) {
+        this(auteur, le, mode, provenance, Optional.empty());
+    }
+
+    private static void exigerLaPreuve(ModeDeConfirmation mode, Optional<PreuveDeConfirmation> preuve, Instant le) {
+        if (mode.exigeUnePreuve() && preuve.map(PreuveDeConfirmation::mode).filter(mode::equals).isEmpty()) {
+            throw new RegleMetierViolee("Ce mécanisme de confirmation exige sa preuve : signature de l'usager, "
+                    + "position ou appel, selon le cas.");
+        }
+        if (!mode.exigeUnePreuve() && preuve.isPresent()) {
+            throw new RegleMetierViolee("Ce mécanisme de confirmation ne porte pas de preuve.");
+        }
+        if (preuve.filter(AppelDeConfirmation.class::isInstance).map(AppelDeConfirmation.class::cast)
+                .filter(appel -> appel.appeleLe().isAfter(le)).isPresent()) {
+            throw new RegleMetierViolee("Un appel de confirmation a eu lieu avant d'être consigné.");
         }
     }
 }

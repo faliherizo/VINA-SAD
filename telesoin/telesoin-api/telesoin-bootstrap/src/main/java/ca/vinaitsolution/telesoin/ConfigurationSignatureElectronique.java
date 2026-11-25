@@ -42,8 +42,20 @@ public class ConfigurationSignatureElectronique {
     static final String PREFIXE = "telesoin.signature-electronique";
 
     @Bean
-    public ScellementDesSignatures scellementDesSignatures(Environment environnement, DepotSceauxDeSignature sceaux,
-                                                           TransactionTemplate transactions, Clock horloge) {
+    public ScellementDesSignatures scellementDesSignatures(FournisseursDeSignatureElectronique fournisseurs,
+                                                           DepotSceauxDeSignature sceaux,
+                                                           TransactionTemplate transactions) {
+        return new ScellementDesSignatures(fournisseurs, sceaux,
+                travail -> transactions.executeWithoutResult(statut -> travail.run()));
+    }
+
+    /**
+     * Le registre des fournisseurs, partagé par le sceau des actes de signature (ADR-0093) et celui des signatures de
+     * l'usager qui confirment un service (ADR-0103) : un seul choix de fournisseur par établissement.
+     */
+    @Bean
+    public FournisseursDeSignatureElectronique fournisseursDeSignatureElectronique(Environment environnement,
+                                                                                 Clock horloge) {
         Binder lecteur = Binder.get(environnement);
         List<ServiceDeSignatureElectronique> offerts = new ArrayList<>(List.of(new SignatureAuthentifieeInterne(horloge)));
         vinaSign(lecteur, horloge).ifPresent(offerts::add);
@@ -52,9 +64,8 @@ public class ConfigurationSignatureElectronique {
         Map<String, String> parEtablissement = lecteur.bind(PREFIXE + ".par-etablissement",
                 Bindable.mapOf(String.class, String.class)).orElse(Map.of());
         exigerDesFournisseursOfferts(offerts, parDefaut, parEtablissement);
-        return new ScellementDesSignatures(new FournisseursDeSignatureElectronique(offerts,
-                new ChoixDuFournisseurParConfiguration(parDefaut, parEtablissement)), sceaux,
-                travail -> transactions.executeWithoutResult(statut -> travail.run()));
+        return new FournisseursDeSignatureElectronique(offerts,
+                new ChoixDuFournisseurParConfiguration(parDefaut, parEtablissement));
     }
 
     static Optional<ServiceDeSignatureElectronique> vinaSign(Binder lecteur, Clock horloge) {

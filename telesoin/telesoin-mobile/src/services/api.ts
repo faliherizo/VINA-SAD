@@ -25,6 +25,7 @@ import {
 import { lireLaFile, marquerUnEchec, mettreEnAttente, oublierLeDossier, retirer } from './file-envoi';
 import { RACINE_PAR_DEFAUT } from './serveur';
 import { PaquetDeTournee, ReponseDeSynchronisation, SaisieDeTerrain } from '../intervenant/contrats';
+import { CommandeConstatEnLigne, OccurrenceEnLigne } from '../intervenant/preuves';
 
 /**
  * Accès à l'API de la plateforme.
@@ -817,4 +818,36 @@ export async function synchroniserLesSaisies(
     throw new ErreurApi('Réponse de synchronisation vide', 502);
   }
   return reponse;
+}
+
+/**
+ * L'occurrence d'une visite et les mécanismes de confirmation que le serveur offre à la personne (critère 7.6,
+ * ADR-0103) : la signature de l'usager et la géolocalisation n'y figurent que si l'établissement les a activées.
+ */
+export async function consulterLOccurrence(occurrence: string): Promise<OccurrenceEnLigne> {
+  return lire<OccurrenceEnLigne>(`/api/services-rendus/occurrences/${encodeURIComponent(occurrence)}`);
+}
+
+/**
+ * Confirme le service d'une visite en ligne, avec la preuve du mécanisme (ADR-0103). Le refus du serveur garde son
+ * explication (« detail » du problème) : l'intervenant doit savoir quoi corriger, devant l'usager.
+ */
+export async function confirmerLOccurrence(
+  occurrence: string,
+  commande: CommandeConstatEnLigne,
+): Promise<OccurrenceEnLigne> {
+  const reponse = await fetch(
+    `${configuration.racineApi}/api/services-rendus/occurrences/${encodeURIComponent(occurrence)}`,
+    { ...AVEC_SESSION, method: 'POST', headers: entetesDEcriture(), body: JSON.stringify(commande) },
+  );
+  if (!reponse.ok) {
+    let detail = '';
+    try {
+      detail = String(((await reponse.json()) as { detail?: unknown }).detail ?? '');
+    } catch {
+      detail = '';
+    }
+    throw new ErreurApi(detail || `Confirmation refusée (${reponse.status})`, reponse.status);
+  }
+  return (await reponse.json()) as OccurrenceEnLigne;
 }

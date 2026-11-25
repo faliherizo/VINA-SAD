@@ -7,7 +7,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
  * Un service rendu d'un usager, tel que le lot G (Liquibase 089, ADR-0043) l'écrit : sa confirmation avec
- * une tâche réalisée, une correction refusée, et la décision qui la refuse. Toutes ces lignes nomment
+ * une tâche réalisée et la preuve de l'appel qui l'a confirmée (Liquibase 143, ADR-0103), une correction refusée,
+ * et la décision qui la refuse. Toutes ces lignes nomment
  * l'usager : la destruction ciblée les efface malgré leurs verrous en ajout seul, la destruction de fin de
  * contrat aussi.
  */
@@ -30,11 +31,14 @@ final class ServicesRendusDEssai {
         LocalDateTime debut = LocalDateTime.of(2027, 1, 12, 14, 0);
         jdbc.update("insert into service_rendu_version (identifiant, service_rendu_id, etablissement, usager_id, numero, "
                 + "statut_valeur_id, nature, service_valeur_id, debut, fin, duree_minutes, lieu, auteur, signee_a, "
-                + "mecanisme) values (?, ?, ?, ?, 1, ?, 'REALISE', ?, ?, ?, 45, ?, ?, ?, 'PAR_L_INTERVENANT')",
+                + "mecanisme) values (?, ?, ?, ?, 1, ?, 'REALISE', ?, ?, ?, 45, ?, ?, ?, 'APPEL_DE_CONFIRMATION')",
                 confirmation, rendu, ici, usager, statut, service, debut, debut.plusMinutes(45), "lieu-" + marque,
                 "intervenant-" + marque, debut.plusHours(1));
         jdbc.update("insert into service_rendu_tache (identifiant, version_id, etablissement, usager_id, tache_valeur_id) "
                 + "values (?, ?, ?, ?, ?)", UUID.randomUUID(), confirmation, ici, usager, tache);
+        jdbc.update("insert into preuve_de_confirmation (version_id, etablissement, usager_id, mecanisme, appele_le, "
+                + "joint, interlocuteur, issue) values (?, ?, ?, 'APPEL_DE_CONFIRMATION', ?, true, 'Usager', ?)",
+                confirmation, ici, usager, debut.plusMinutes(50), "appel-" + marque);
         UUID correction = UUID.randomUUID();
         jdbc.update("insert into service_rendu_version (identifiant, service_rendu_id, etablissement, usager_id, numero, "
                 + "statut_valeur_id, nature, service_valeur_id, motif_valeur_id, auteur, signee_a, mecanisme, "

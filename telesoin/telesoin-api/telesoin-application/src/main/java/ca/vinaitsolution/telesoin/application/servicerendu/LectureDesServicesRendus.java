@@ -8,6 +8,15 @@ import ca.vinaitsolution.telesoin.application.servicerendu.VuesDesServicesRendus
 import ca.vinaitsolution.telesoin.application.servicerendu.VuesDesServicesRendus.VueStatut;
 import ca.vinaitsolution.telesoin.application.servicerendu.VuesDesServicesRendus.VueValeur;
 import ca.vinaitsolution.telesoin.application.servicerendu.VuesDesServicesRendus.VueVersion;
+import ca.vinaitsolution.telesoin.application.servicerendu.VuesDesServicesRendus.VueAppel;
+import ca.vinaitsolution.telesoin.application.servicerendu.VuesDesServicesRendus.VuePosition;
+import ca.vinaitsolution.telesoin.application.servicerendu.VuesDesServicesRendus.VuePreuve;
+import ca.vinaitsolution.telesoin.application.servicerendu.VuesDesServicesRendus.VueSignatureDeLUsager;
+import ca.vinaitsolution.telesoin.domain.servicerendu.AppelDeConfirmation;
+import ca.vinaitsolution.telesoin.domain.servicerendu.PositionALaConfirmation;
+import ca.vinaitsolution.telesoin.domain.servicerendu.PreuveDeConfirmation;
+import ca.vinaitsolution.telesoin.domain.servicerendu.SignatureDeLUsager;
+import ca.vinaitsolution.telesoin.domain.servicerendu.TraceManuscrite;
 import ca.vinaitsolution.telesoin.domain.organisation.Equipe;
 import ca.vinaitsolution.telesoin.domain.organisation.ReferentielsDeLOrganisation;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
@@ -124,7 +133,22 @@ final class LectureDesServicesRendus {
                         .orElse(null),
                 constat.justification().flatMap(motif -> motif.precision()).orElse(null),
                 version.signature().auteur(), version.signature().le(), version.signature().mode().name(),
-                version.signature().provenance().orElse(null), version.motifDeCorrection().orElse(null), decision);
+                version.signature().provenance().orElse(null), version.motifDeCorrection().orElse(null), decision,
+                version.signature().preuve().map(this::preuve).orElse(null));
+    }
+
+    /** La preuve à l'écran (ADR-0103) : la partie de son mécanisme, les autres vides. */
+    VuePreuve preuve(PreuveDeConfirmation preuve) {
+        return switch (preuve) {
+            case SignatureDeLUsager signee -> new VuePreuve(new VueSignatureDeLUsager(signee.nom(),
+                    signee.qualite().name(), signee.trace().map(TraceManuscrite::chemin).orElse(null),
+                    signee.recapitulatif(), signee.sceau().empreinte(), signee.sceau().fournisseur(),
+                    signee.sceau().horodate(), signee.sceau().scelleLe(), signee.estIntegre()), null, null);
+            case PositionALaConfirmation position -> new VuePreuve(null, new VuePosition(position.constat().name(),
+                    position.distanceMetres().orElse(null), position.toleranceMetres()), null);
+            case AppelDeConfirmation appel -> new VuePreuve(null, null, new VueAppel(local(appel.appeleLe()),
+                    appel.joint(), appel.interlocuteur().orElse(null), appel.issue()));
+        };
     }
 
     static List<VueEcart> ecarts(Set<NatureDEcart> natures) {
@@ -156,6 +180,11 @@ final class LectureDesServicesRendus {
     private List<ValeurDeReferentiel> actives(String type) {
         return referentiel(type).valeurs().stream().filter(ValeurDeReferentiel::active)
                 .sorted(Comparator.comparingInt(ValeurDeReferentiel::ordre)).toList();
+    }
+
+    /** Le libellé français d'une valeur de référentiel. */
+    String libelle(String type, IdentifiantValeur id) {
+        return valeur(type, id).libelle();
     }
 
     private VueValeur valeur(String type, IdentifiantValeur id) {

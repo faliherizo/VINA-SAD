@@ -29,9 +29,11 @@ final class PresentationDeLOccurrence {
         Optional<ServiceRendu> service = acces.sources().services().deLOccurrence(contexte, prevue.identifiant());
         ReglesDesServicesRendus regles = acces.regles(contexte);
         LectureDesServicesRendus lecture = LectureDesServicesRendus.pour(acces, contexte, List.of(prevue));
-        List<String> offerts = prevue.annulee() ? List.of()
-                : mecanismes.offerts(contexte, prevue, acces, regles).stream().map(ModeDeConfirmation::name).toList();
-        boolean peutProposer = service.isPresent() && !offerts.isEmpty()
+        List<ModeDeConfirmation> employables = prevue.annulee() ? List.of()
+                : mecanismes.offerts(contexte, prevue, acces, regles);
+        List<String> offerts = employables.stream().map(ModeDeConfirmation::name).toList();
+        // Une correction se propose par un mécanisme sans preuve (ADR-0103).
+        boolean peutProposer = service.isPresent() && employables.stream().anyMatch(mode -> !mode.exigeUnePreuve())
                 && contexte.possedePermission("services-rendus.corrections.proposer", Role.ROLE_TS_INTERVENANT,
                 Role.ROLE_TS_PILOTAGE);
         boolean peutApprouver = service.flatMap(ServiceRendu::correctionEnAttente)

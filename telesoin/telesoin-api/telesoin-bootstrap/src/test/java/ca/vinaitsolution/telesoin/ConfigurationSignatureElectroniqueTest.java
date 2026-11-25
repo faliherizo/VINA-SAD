@@ -31,8 +31,8 @@ class ConfigurationSignatureElectroniqueTest {
     @Test
     @DisplayName("sans configuration : la signature authentifiée interne, seule offerte")
     void parDefaut() {
-        assertThat(configuration.scellementDesSignatures(new MockEnvironment(), null, new TransactionTemplate(),
-                Clock.systemUTC())).isNotNull();
+        assertThat(configuration.scellementDesSignatures(configuration.fournisseursDeSignatureElectronique(
+                new MockEnvironment(), Clock.systemUTC()), null, new TransactionTemplate())).isNotNull();
         assertThat(ConfigurationSignatureElectronique.vinaSign(Binder.get(new MockEnvironment()), Clock.systemUTC()))
                 .isEmpty();
     }
@@ -50,8 +50,9 @@ class ConfigurationSignatureElectroniqueTest {
 
         assertThat(ConfigurationSignatureElectronique.vinaSign(Binder.get(environnement), Clock.systemUTC()))
                 .map(ServiceDeSignatureElectronique::fournisseur).contains("vinasign");
-        assertThat(configuration.scellementDesSignatures(environnement, null, new TransactionTemplate(),
-                Clock.systemUTC())).isNotNull();
+        assertThat(configuration.fournisseursDeSignatureElectronique(environnement, Clock.systemUTC())
+                .pour(new ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement("CN")).fournisseur())
+                .isEqualTo("vinasign");
     }
 
     @Test
@@ -59,8 +60,8 @@ class ConfigurationSignatureElectroniqueTest {
     void nommeNonConfigure() {
         MockEnvironment environnement = new MockEnvironment()
                 .withProperty("telesoin.signature-electronique.fournisseur", "vinasign");
-        assertThatThrownBy(() -> configuration.scellementDesSignatures(environnement, null, new TransactionTemplate(),
-                Clock.systemUTC())).isInstanceOf(IllegalStateException.class).hasMessageContaining("[vinasign]");
+        assertThatThrownBy(() -> configuration.fournisseursDeSignatureElectronique(environnement, Clock.systemUTC()))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("[vinasign]");
         List<ServiceDeSignatureElectronique> interne = List.of(new SignatureAuthentifieeInterne(Clock.systemUTC()));
         assertThatThrownBy(() -> ConfigurationSignatureElectronique.exigerDesFournisseursOfferts(interne, "interne",
                 Map.of("CN", "autre"))).isInstanceOf(IllegalStateException.class).hasMessageContaining("autre");

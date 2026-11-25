@@ -1,0 +1,350 @@
+import { useMemo, useRef, useState } from 'react';
+import { PanResponder, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+
+import { GrosBouton } from '../composants/GrosBouton';
+import { ContenuDeConfirmation } from '../intervenant/contrats';
+import { CONFIRMATIONS_EN_LIGNE, LOCALISATEUR_DE_L_APPAREIL } from '../intervenant/en-ligne';
+import {
+  LIBELLES_DES_MECANISMES,
+  LIBELLES_DES_QUALITES,
+  MecanismeMobile,
+  Point,
+  QualiteDuSignataire,
+  Releve,
+  SAISIE_VIDE,
+  SEGMENTS_MINIMAUX,
+  SaisieDeLaPreuve,
+  cheminDuTrace,
+  confirmerEnLigne,
+  etatDeLaPosition,
+  libellesDesPreuves,
+  mecanismesMobiles,
+  recapitulatif,
+  segmentsDuChemin,
+} from '../intervenant/preuves';
+import { Construction } from '../intervenant/saisie';
+import { theme } from '../theme';
+
+/**
+ * Confirmer une visite en ligne avec preuve (critère 7.6 du Devis, ADR-0103) : l'usager relit le récapitulatif et
+ * signe sur l'appareil — tracé au doigt, ou nom tapé pour qui ne peut tracer —, ou l'intervenant confirme sur place,
+ * sa position relevée une fois après l'avis. Écran tendu à l'usager : cibles de 56 points, chaque état écrit.
+ *
+ * <p>Les mécanismes proposés sont ceux que le serveur offre pour cette visite : la signature et la géolocalisation
+ * n'apparaissent que si l'établissement les a activées.
+ */
+
+interface Proprietes {
+  readonly occurrence: string;
+  /** Le constat saisi dans la fiche, construit par les règles de la saisie. */
+  readonly constat: () => Construction<ContenuDeConfirmation>;
+  readonly statut: string;
+}
+
+type Etat = { readonly phase: 'ferme' } | { readonly phase: 'chargement' }
+  | { readonly phase: 'pret'; readonly mecanismes: readonly MecanismeMobile[]; readonly dejaConfirme: boolean;
+      readonly usager: string | null }
+  | { readonly phase: 'indisponible' };
+
+/** Pas, en points, entre deux points dessinés d'un même trait : un trait continu sans bibliothèque de dessin. */
+const PAS_DU_DESSIN = 3;
+
+export function ConfirmerAvecPreuve({ occurrence, constat, statut }: Proprietes) {
+  const [etat, setEtat] = useState<Etat>({ phase: 'ferme' });
+  const [mode, setMode] = useState<MecanismeMobile | null>(null);
+  const [saisie, setSaisie] = useState<SaisieDeLaPreuve>(SAISIE_VIDE);
+  const [message, setMessage] = useState<string | null>(null);
+  const [enCours, setEnCours] = useState(false);
+
+  const ouvrir = async () => {
+    setEtat({ phase: 'chargement' });
+    try {
+      const lue = await CONFIRMATIONS_EN_LIGNE.occurrence(occurrence);
+      const mecanismes = mecanismesMobiles(lue.mecanismes);
+      setEtat({ phase: 'pret', mecanismes, dejaConfirme: lue.serviceRendu !== null, usager: lue.usager });
+      setMode(mecanismes[0] ?? null);
+    } catch {
+      setEtat({ phase: 'indisponible' });
+    }
+  };
+
+  const confirmer = async () => {
+    const construit = constat();
+    if ('erreur' in construit) {
+      setMessage(construit.erreur);
+      return;
+    }
+    if (!mode) {
+      return;
+    }
+    setEnCours(true);
+    try {
+      const resultat = await confirmerEnLigne(CONFIRMATIONS_EN_LIGNE, occurrence, mode,
+        { constat: construit.contenu, saisie });
+      setMessage(resultat.message);
+      if (resultat.confirme && etat.phase === 'pret') {
+        setEtat({ ...etat, mecanismes: [], dejaConfirme: true });
+      }
+    } finally {
+      setEnCours(false);
+    }
+  };
+
+  if (etat.phase === 'ferme') {
+    return (
+      <View style={styles.bloc}>
+        <Text style={styles.aide}>{libellesDesPreuves.reseauExige}</Text>
+        <GrosBouton libelle={libellesDesPreuves.ouvrir} variante="efface" onPress={() => void ouvrir()} />
+      </View>
+    );
+  }
+  if (etat.phase === 'chargement') {
+    return <Text style={styles.texte} accessibilityLiveRegion="polite">{libellesDesPreuves.chargement}</Text>;
+  }
+  if (etat.phase === 'indisponible') {
+    return <Text style={styles.texteFort} accessibilityRole="alert">{libellesDesPreuves.indisponible}</Text>;
+  }
+
+  const construit = constat();
+  return (
+    <View style={styles.bloc}>
+      <Text accessibilityRole="header" style={styles.texteFort}>{libellesDesPreuves.titre}</Text>
+      {etat.dejaConfirme ? <Text style={styles.texteFort} accessibilityRole="alert">
+        {message ?? libellesDesPreuves.dejaConfirme}</Text> : null}
+      {!etat.dejaConfirme && etat.mecanismes.length === 0 ? (
+        <Text style={styles.texte}>{libellesDesPreuves.aucunMecanisme}</Text>
+      ) : null}
+      {!etat.dejaConfirme && etat.mecanismes.length > 0 ? (
+        <>
+          <Options
+            titre={libellesDesPreuves.mecanisme}
+            options={etat.mecanismes.map((valeur) => ({ valeur, libelle: LIBELLES_DES_MECANISMES[valeur] }))}
+            valeur={mode}
+            changer={setMode}
+          />
+          {mode === 'SIGNATURE_DE_L_USAGER' ? (
+            <Signature
+              recapitulatif={'erreur' in construit ? construit.erreur : recapitulatif(etat.usager, statut, construit.contenu)}
+              saisie={saisie}
+              changer={setSaisie}
+            />
+          ) : null}
+          {mode === 'GEOLOCALISATION' ? (
+            <Position releve={saisie.releve} changer={(releve) => setSaisie({ ...saisie, releve })} />
+          ) : null}
+          <GrosBouton libelle={libellesDesPreuves.confirmer} enCours={enCours} onPress={() => void confirmer()} />
+          {message ? <Text style={styles.texteFort} accessibilityRole="alert">{message}</Text> : null}
+        </>
+      ) : null}
+    </View>
+  );
+}
+
+interface ProprietesDeSignature {
+  readonly recapitulatif: string;
+  readonly saisie: SaisieDeLaPreuve;
+  readonly changer: (saisie: SaisieDeLaPreuve) => void;
+}
+
+function Signature({ recapitulatif: texte, saisie, changer }: ProprietesDeSignature) {
+  return (
+    <View style={styles.bloc}>
+      <Text style={styles.texteFort}>{libellesDesPreuves.recapitulatif}</Text>
+      <View style={styles.recapitulatif} accessible accessibilityRole="text">
+        <Text style={styles.texte}>{texte}</Text>
+      </View>
+      <Options
+        titre={libellesDesPreuves.qualite}
+        options={(['USAGER', 'REPRESENTANT'] as const).map((valeur) => ({ valeur, libelle: LIBELLES_DES_QUALITES[valeur] }))}
+        valeur={saisie.qualite}
+        changer={(qualite: QualiteDuSignataire) => changer({ ...saisie, qualite })}
+      />
+      <Text style={styles.texte}>{libellesDesPreuves.signataire}</Text>
+      <TextInput
+        style={styles.champ}
+        value={saisie.signataire}
+        onChangeText={(signataire) => changer({ ...saisie, signataire })}
+        maxLength={200}
+        accessibilityLabel={libellesDesPreuves.signataire}
+      />
+      <Options
+        titre={libellesDesPreuves.moyen}
+        options={[{ valeur: 'TRACE' as const, libelle: 'Tracer sa signature' },
+          { valeur: 'NOM_TAPE' as const, libelle: 'Taper son nom (sans tracer)' }]}
+        valeur={saisie.moyen}
+        changer={(moyen) => changer({ ...saisie, moyen })}
+      />
+      {saisie.moyen === 'TRACE'
+        ? <Trace changer={(trace) => changer({ ...saisie, trace })} />
+        : <Text style={styles.texte}>{libellesDesPreuves.nomTape}</Text>}
+    </View>
+  );
+}
+
+/** Zone de tracé : les points du doigt, captés par PanResponder et rendus en petits points, sans module natif. */
+function Trace({ changer }: { readonly changer: (trace: string) => void }) {
+  const traits = useRef<Point[][]>([]);
+  const cadre = useRef({ largeur: 1, hauteur: 1 });
+  const [points, setPoints] = useState<readonly Point[]>([]);
+  const [segments, setSegments] = useState(0);
+
+  const publier = () => {
+    const chemin = cheminDuTrace(traits.current, cadre.current.largeur, cadre.current.hauteur);
+    setSegments(segmentsDuChemin(chemin));
+    changer(chemin);
+  };
+
+  const ajouter = (x: number, y: number) => {
+    const trait = traits.current[traits.current.length - 1];
+    const precedent = trait?.[trait.length - 1];
+    trait?.push({ x, y });
+    const nouveaux: Point[] = [];
+    if (precedent) {
+      const pas = Math.max(1, Math.ceil(Math.hypot(x - precedent.x, y - precedent.y) / PAS_DU_DESSIN));
+      for (let rang = 1; rang <= pas; rang++) {
+        nouveaux.push({ x: precedent.x + ((x - precedent.x) * rang) / pas, y: precedent.y + ((y - precedent.y) * rang) / pas });
+      }
+    } else {
+      nouveaux.push({ x, y });
+    }
+    setPoints((actuels) => [...actuels, ...nouveaux]);
+  };
+
+  const repondeur = useMemo(() => PanResponder.create({
+    onStartShouldSetPanResponder: () => true,
+    onMoveShouldSetPanResponder: () => true,
+    onPanResponderGrant: (evenement) => {
+      traits.current.push([]);
+      ajouter(evenement.nativeEvent.locationX, evenement.nativeEvent.locationY);
+    },
+    onPanResponderMove: (evenement) => ajouter(evenement.nativeEvent.locationX, evenement.nativeEvent.locationY),
+    onPanResponderRelease: publier,
+    onPanResponderTerminate: publier,
+  // Les références suffisent : le répondeur se crée une fois pour la zone.
+  }), []);
+
+  const effacer = () => {
+    traits.current = [];
+    setPoints([]);
+    publier();
+  };
+
+  return (
+    <View style={styles.bloc}>
+      <View
+        style={styles.zone}
+        accessible
+        accessibilityRole="image"
+        accessibilityLabel={libellesDesPreuves.zone}
+        onLayout={(evenement) => {
+          cadre.current = { largeur: evenement.nativeEvent.layout.width, hauteur: evenement.nativeEvent.layout.height };
+        }}
+        {...repondeur.panHandlers}
+      >
+        {points.map((point, rang) => (
+          <View key={rang} pointerEvents="none" style={[styles.point, { left: point.x - 2, top: point.y - 2 }]} />
+        ))}
+      </View>
+      <Text style={styles.texte} accessibilityLiveRegion="polite">
+        {segments >= SEGMENTS_MINIMAUX ? libellesDesPreuves.traceFait : libellesDesPreuves.traceVide}
+      </Text>
+      <GrosBouton libelle={libellesDesPreuves.effacer} variante="efface" onPress={effacer} />
+    </View>
+  );
+}
+
+function Position({ releve, changer }: { readonly releve: Releve | null; readonly changer: (releve: Releve) => void }) {
+  const [enCours, setEnCours] = useState(false);
+  const relever = async () => {
+    setEnCours(true);
+    try {
+      changer(await LOCALISATEUR_DE_L_APPAREIL.relever());
+    } finally {
+      setEnCours(false);
+    }
+  };
+  return (
+    <View style={styles.bloc}>
+      <Text style={styles.texte}>{libellesDesPreuves.avisPosition}</Text>
+      <GrosBouton libelle={libellesDesPreuves.relever} enCours={enCours} onPress={() => void relever()} />
+      <GrosBouton libelle={libellesDesPreuves.refuser} variante="efface"
+        onPress={() => changer({ indisponible: 'PERMISSION_REFUSEE' })} />
+      <Text style={styles.texte} accessibilityLiveRegion="polite">{etatDeLaPosition(releve)}</Text>
+    </View>
+  );
+}
+
+interface ProprietesDOptions<T extends string> {
+  readonly titre: string;
+  readonly options: readonly { readonly valeur: T; readonly libelle: string }[];
+  readonly valeur: T | null;
+  readonly changer: (valeur: T) => void;
+}
+
+/** Boutons radio pleine largeur, état écrit et annoncé, jamais porté par la seule couleur. */
+function Options<T extends string>({ titre, options, valeur, changer }: ProprietesDOptions<T>) {
+  return (
+    <View style={styles.bloc} accessibilityRole="radiogroup" accessibilityLabel={titre}>
+      <Text style={styles.texte}>{titre}</Text>
+      {options.map((option) => {
+        const choisi = option.valeur === valeur;
+        return (
+          <Pressable
+            key={option.valeur}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: choisi }}
+            accessibilityLabel={option.libelle}
+            onPress={() => changer(option.valeur)}
+            style={[styles.option, choisi && styles.optionChoisie]}
+          >
+            <Text style={styles.texte}>{choisi ? '◉' : '○'} {option.libelle}{choisi ? ' (choisi)' : ''}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  bloc: { gap: theme.espace2 },
+  texte: { fontSize: theme.tailleTexte - 2, color: theme.texte },
+  texteFort: { fontSize: theme.tailleTexte, color: theme.texte, fontWeight: '700' },
+  aide: { fontSize: theme.tailleTexte - 4, color: theme.texteAttenue },
+  recapitulatif: {
+    padding: theme.espace3,
+    borderWidth: 1,
+    borderColor: theme.bordureControle,
+    borderRadius: theme.rayon,
+    backgroundColor: theme.surfaceAttenuee,
+  },
+  champ: {
+    minHeight: theme.cibleMinimale,
+    borderWidth: 2,
+    borderColor: theme.bordureControle,
+    borderRadius: theme.rayon,
+    paddingHorizontal: theme.espace3,
+    fontSize: theme.tailleTexte,
+    color: theme.texte,
+    backgroundColor: theme.surface,
+  },
+  zone: {
+    width: '100%',
+    aspectRatio: 2,
+    borderWidth: 2,
+    borderColor: theme.texteAttenue,
+    borderRadius: theme.rayon,
+    backgroundColor: theme.surface,
+    overflow: 'hidden',
+  },
+  point: { position: 'absolute', width: 4, height: 4, borderRadius: 2, backgroundColor: theme.texte },
+  option: {
+    minHeight: theme.cibleMinimale,
+    justifyContent: 'center',
+    paddingHorizontal: theme.espace3,
+    borderWidth: 2,
+    borderColor: theme.bordureControle,
+    borderRadius: theme.rayon,
+    backgroundColor: theme.surface,
+  },
+  optionChoisie: { borderWidth: 3, borderColor: theme.accent, backgroundColor: theme.surfaceAttenuee },
+});

@@ -67,3 +67,5 @@ Option 2.
   ententes avec les partenaires reste à définir; 9.1 reste partiel.
 - Décisions à valider avec l'organisme : tolérance de 15 minutes; une demande « nouvelle » ou « fermée »
   autorise le service; un statut ajouté sans nature vaut « non réalisé »; motifs semés génériques.
+- **Prolongé par l'ADR-0103 (2026-11-24)** : les trois autres candidats de la question 7.6 — signature de l'usager,
+  géolocalisation, appel — sont des stratégies de plus au registre, désactivées par défaut, chacune avec sa preuve.

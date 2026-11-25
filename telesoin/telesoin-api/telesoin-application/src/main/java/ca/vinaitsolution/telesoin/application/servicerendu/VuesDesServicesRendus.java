@@ -48,7 +48,33 @@ public final class VuesDesServicesRendus {
     public record VueVersion(int numero, String situation, VueValeur statut, String nature, VueValeur service,
                              LocalDateTime debut, LocalDateTime fin, Long dureeMinutes, String lieu,
                              List<VueValeur> taches, VueValeur motif, String precision, String auteur, Instant le,
-                             String mecanisme, String provenance, String motifDeCorrection, VueDecision decision) {
+                             String mecanisme, String provenance, String motifDeCorrection, VueDecision decision,
+                             VuePreuve preuve) {
+    }
+
+    /**
+     * La preuve du mécanisme de confirmation (ADR-0103) : une seule de ses trois parties est remplie, celle du
+     * mécanisme de la version.
+     */
+    public record VuePreuve(VueSignatureDeLUsager signature, VuePosition position, VueAppel appel) {
+    }
+
+    /**
+     * La signature de l'usager : qui, son tracé (absent s'il a tapé son nom), le récapitulatif signé, et le sceau.
+     *
+     * @param integre vrai si le récapitulatif relu a encore l'empreinte que le sceau atteste
+     */
+    public record VueSignatureDeLUsager(String signataire, String qualite, String trace, String recapitulatif,
+                                        String empreinte, String fournisseur, boolean horodate, Instant scelleLe,
+                                        boolean integre) {
+    }
+
+    /** Le constat de position, sans coordonnées : la distance arrondie, s'il y a eu mesure, et la tolérance. */
+    public record VuePosition(String constat, Integer distanceMetres, int toleranceMetres) {
+    }
+
+    /** L'appel consigné; qui a appelé est l'auteur de la version. */
+    public record VueAppel(LocalDateTime appeleLe, boolean joint, String interlocuteur, String issue) {
     }
 
     /** La décision sur une correction. */

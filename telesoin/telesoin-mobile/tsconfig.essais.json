@@ -13,5 +13,5 @@
     "types": ["node"]
   },
   "include": ["src/intervenant/**/*.ts", "src/mise-en-page/**/*.ts"],
-  "exclude": ["src/intervenant/appareil.ts"]
+  "exclude": ["src/intervenant/appareil.ts", "src/intervenant/en-ligne.ts"]
 }

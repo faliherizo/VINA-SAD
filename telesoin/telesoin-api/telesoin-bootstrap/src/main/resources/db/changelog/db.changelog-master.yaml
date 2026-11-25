@@ -262,3 +262,5 @@ databaseChangeLog:
       file: db/changelog/133-gardes-inter-etablissements.sql
   - include:
       file: db/changelog/134-sceaux-electroniques-des-signatures.sql
+  - include:
+      file: db/changelog/143-preuves-de-confirmation.sql
