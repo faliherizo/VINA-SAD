@@ -150,9 +150,10 @@ Non. L'application du domicile la garde sur l'appareil et la transmet au retour 
 ### Écran « Usagers » — web, `/registre-usagers`
 
 - **Ouvert à** : Intervenant clinique, Inscription au suivi, Pilotage clinique
-- **À quoi sert l'écran** — Rechercher une personne suivie, en inscrire une, ou en importer plusieurs — depuis le dossier clinique ou depuis un fichier. Trois onglets : « Registre », « Dossier clinique », « Fichier ».
+- **À quoi sert l'écran** — Rechercher une personne suivie, en inscrire une, ou en importer plusieurs — depuis le dossier clinique ou depuis un fichier. Quatre onglets : « Registre », « Dossier clinique », « Index patient », « Fichier ».
 - **Inscrire une personne** — « Nouvelle fiche » : numéro d'assurance maladie, nom de famille, prénom, date de naissance ; téléphone et courriel sont facultatifs. Puis « Créer la fiche ». Le numéro est contrôlé à la saisie : quatre lettres puis huit chiffres, et sa clé de contrôle.
 - **Rapatrier du dossier clinique** — « Chercher », puis « Examiner » ou « Comparer » : les écarts avec la fiche locale sont montrés champ par champ. « Rapatrier et écraser les écarts » remplace la valeur locale ; « Renoncer » abandonne.
+- **Interroger l'index patient** — Onglet « Index patient » : numéro d'assurance maladie, ou nom et prénom, puis « Interroger l'index ». L'index propose, vous choisissez : « Inscrire » crée la fiche, « Rattacher à la fiche » porte l'identifiant de l'index à une fiche identique. Une fiche qui diffère n'est pas écrasée : les écarts sont montrés. Si l'index ne répond pas, inscrivez la personne à la main.
 - **Importer un fichier** — Fichier .csv, .txt ou .tsv. Le numéro d'assurance maladie sert de clé : relancer le même fichier ne crée pas de doublon. Le compte rendu énumère chaque ligne refusée avec son motif.
 - **Recherche détaillée** — « Recherche détaillée » : nom, prénom, date de naissance, numéro d'assurance maladie, numéro de dossier, adresse (début de la rue, municipalité ou code postal) et identifiant source (I-CLSC, index patient maître), chacun dans son champ. Les critères donnés se cumulent; au moins un est requis. Chaque personne trouvée mène à sa fiche.
 - **Ouvrir la fiche de l'usager** — Le nom d'une personne au registre, ou « Ouvrir la fiche de l'usager » depuis son dossier, ouvre sa fiche synthèse : identité et coordonnées, numéro de dossier, langue, préférences, adresses (dont le lieu de prestation), personnes-ressources, identifiants sources, allergies et problèmes de santé actifs, et consignes de sécurité.
@@ -451,6 +452,7 @@ Non. L'application du domicile la garde sur l'appareil et la transmet au retour 
 - **Ouvert à** : Pilotage clinique
 - **À quoi sert l'écran** — Rapprocher les factures des prestataires (EÉSAD, résidences, fournisseurs) avec ce qui était autorisé et ce qui a été réalisé : chaque ligne facturée est confrontée à l'entente et à son tarif, au mandat confié au prestataire pour l'usager, et au service réalisé ce jour-là.
 - **Tarifs** — Choisissez le prestataire, puis, pour une de ses ententes, le service, l'unité (heure ou visite), le prix unitaire et la date de début. Un tarif ne se modifie pas : un nouveau tarif prend le relais.
+- **Importer une grille tarifaire** — Sous les tarifs, « Importer une grille tarifaire » : un fichier CSV avec l'en-tête reference;service;unite;prix;du;au — la référence de l'entente, le code du service, HEURE ou VISITE, le prix en dollars, la période (fin facultative). « Essayer à blanc » dit chaque ligne acceptée ou refusée, avec son numéro et sa raison, sans rien inscrire. Sans ligne refusée, écrivez un motif puis « Mettre en vigueur » : la grille devient une version datée, dont les tarifs l'emportent sur les plus anciens pour les jours qu'ils couvrent.
 - **Importer une facture** — Indiquez le numéro et la période facturée, puis le fichier (2 Mio au plus). L'écran dit le format en vigueur pour ce prestataire : sans autre réglage, c'est le format livré TFP1 — une ligne d'en-tête « nam;date;service;quantite;montant », puis une ligne par service (date AAAA-MM-JJ, montant en dollars). Une ligne illisible ou hors période fait refuser l'import, en disant laquelle.
 - **Lire les écarts et décider** — « Détail » montre chaque ligne, le montant facturé et le montant au tarif, et ses écarts en clair : usager ou service inconnu, hors entente, non autorisé, non réalisé, quantité excédentaire, sans tarif, montant hors tarif, unité différente de celle du tarif, déjà facturé. Approuvez — un motif est exigé si des écarts demeurent — ou contestez avec un motif. La décision est définitive et journalisée.
 
@@ -473,12 +475,20 @@ Non. L'application du domicile la garde sur l'appareil et la transmet au retour 
 - **Transmission à I-CLSC** — Le flux « iclsc », sortant, porte les lots transmis chaque nuit à I-CLSC : ouvertures, statuts, assignations et fermetures des demandes, interventions réalisées et leurs corrections, pour les usagers qui portent leur identifiant I-CLSC. Chaque fait part une seule fois. Un lot qui n'a pas pu être déposé reste en erreur, conservé : il est redéposé au passage suivant, ou par « Reprendre ».
 - **Lire le contenu** — « Lire le contenu » affiche le message segment par segment. Il nomme des usagers : la lecture exige sa propre permission et elle est journalisée.
 
+### Écran « Reçus d'I-CLSC » — web, `/faits-iclsc`
+
+- **Ouvert à** : Pilotage clinique
+- **À quoi sert l'écran** — Voir ce qu'I-CLSC a déposé : demandes, épisodes, assignations, statuts et identifiants I-CLSC, rapprochés de l'usager par son identifiant I-CLSC (ou par son NAM pour un identifiant). I-CLSC reste le système source : rien n'est appliqué d'office.
+- **Accepter ou écarter** — « Accepter » dit le fait pris en compte; pour un identifiant, « Porter l'identifiant à la fiche » l'ajoute aux identifiants sources de l'usager — refusé s'il est déjà porté par une autre fiche. « Écarter » exige un motif. La décision est conservée avec son auteur et sa date.
+- **Un lot en erreur** — Un fait dont l'usager ne porte pas encore l'identifiant I-CLSC laisse son lot en erreur au suivi des interfaces (flux iclsc-entrant) : portez l'identifiant à la fiche, puis reprenez le lot. Un lot reçu deux fois n'est traité qu'une fois.
+
 ### Écran « Changements de situation » — web, `/changements-de-situation`
 
 - **Ouvert à** : Pilotage clinique
 - **À quoi sert l'écran** — Recevoir des systèmes sources autorisés les changements de situation d'un usager : une hospitalisation, une admission en hébergement, un décès ou un retour à domicile. Chaque changement est une alerte à l'équipe, rapprochée de l'usager par son identifiant source; rien n'est suspendu d'office.
 - **Suspendre les services** — Pour une hospitalisation, un hébergement ou un décès, choisissez le motif de suspension, le premier jour et, au besoin, le dernier, puis « Suspendre les services ». La suspension est celle de l'écran Continuité : les interventions à venir sont tenues en attente, et se reprennent au retour.
 - **Écarter l'alerte** — Si le changement n'a pas d'incidence — services déjà repris, erreur de la source —, écrivez le motif et « Écarter l'alerte ». La décision est conservée avec son auteur et sa date.
+- **Prendre acte d'une annulation** — La source peut annuler une admission ou une sortie. Le changement est alors dit annulé et revient à traiter, même s'il était décidé : aucun service n'est repris ni levé d'office. Vérifiez la situation, ajustez la suspension au besoin à l'écran Continuité, écrivez ce que vous en concluez, puis « Prendre acte de l'annulation ».
 
 ## Charges de travail et charges de cas (module `charges`)
 
