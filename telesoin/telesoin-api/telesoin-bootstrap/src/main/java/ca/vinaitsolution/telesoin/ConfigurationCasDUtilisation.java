@@ -347,8 +347,11 @@ public class ConfigurationCasDUtilisation {
 
     @Bean
     public ConsulterFileAlertes consulterFileAlertes(DepotAlertes depotAlertes, DepotEpisodesSuivi depotEpisodes,
-                                                     PorteeDesEquipes porteeDesEquipes, Clock horloge) {
-        return new ConsulterFileAlertes(depotAlertes, depotEpisodes, porteeDesEquipes, horloge);
+                                                     PorteeDesEquipes porteeDesEquipes,
+                                                     ParametresDEtablissement parametres, Clock horloge) {
+        // ADR-0108 : le délai de prise en charge de chaque niveau est un paramètre de l'établissement.
+        return new ConsulterFileAlertes(depotAlertes, depotEpisodes, porteeDesEquipes,
+                ca.vinaitsolution.telesoin.application.alerte.DelaisDePriseEnCharge.selon(parametres), horloge);
     }
 
     @Bean

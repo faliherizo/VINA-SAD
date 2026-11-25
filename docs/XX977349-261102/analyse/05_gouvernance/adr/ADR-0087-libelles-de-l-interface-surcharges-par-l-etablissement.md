@@ -8,6 +8,7 @@
   une surcharge sans valeur), DYN-09 (navigation par permission), ADR-0031 (journalisation)
 - **Migration** : Liquibase 127
 - **Story** : US-438
+- **Complété par** : ADR-0108 (libellés des écrans, interface servie en anglais, `Role` et `NiveauAlerte`)
 
 ## Contexte et problème
 

@@ -56,7 +56,7 @@
         },
         {
           "titre": "Règle",
-          "texte": "Les rôles de départ reprennent les accès d'origine et ne se modifient pas : composez un rôle personnalisé pour un besoin particulier."
+          "texte": "Les rôles de départ reprennent les accès d'origine : « Renommer » change leur libellé pour votre établissement, mais leurs permissions ne se modifient pas — composez un rôle personnalisé pour un besoin particulier."
         }
       ]
     },

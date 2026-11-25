@@ -25,7 +25,8 @@ import org.junit.jupiter.api.Test;
  *   <li><strong>cycle de vie</strong> — des états dont les transitions sont codées; ils relèvent des
  *       workflows configurables (US-208, DYN-08);</li>
  *   <li><strong>à migrer</strong> — une liste qu'un établissement devrait pouvoir administrer; elle
- *       deviendra un référentiel (US-203), ou des rôles dynamiques pour {@code Role} (US-204).</li>
+ *       deviendra un référentiel (US-203). Vide depuis ADR-0108 : toute nouvelle entrée relève le
+ *       plafond, ce que le cliquet refuse.</li>
  * </ul>
  *
  * <p>Une énumération nouvelle et non classée fait échouer la construction : c'est à son auteur de
@@ -235,7 +236,15 @@ class ListesMetierArchitectureTest {
             // étape exige (rôle, présence) se configure par la règle versionnée, non par ces listes.
             Map.entry("signature/Etape", "signature de l'auteur, cosignature, approbation : l'ordre imposé par le"
                     + " code (DossierDeSignature); ce que chacune exige se configure par la règle de signature"),
-            Map.entry("signature/Issue", "accordée ou refusée : un refus clôt le circuit (DossierDeSignature)"));
+            Map.entry("signature/Issue", "accordée ou refusée : un refus clôt le circuit (DossierDeSignature)"),
+            // ADR-0108 : migrations partielles. Ce qu'un établissement règle est administré; les valeurs que le
+            // code d'autorisation ou de priorisation désigne restent codées.
+            Map.entry("partage/Role", "rôles de départ que désignent les décisions d'autorisation codées"
+                    + " (exigerPermission en repli, licences, super-administration); les rôles de l'établissement"
+                    + " — nom, permissions, portée — sont administrés (DYN-04, RoleDEtablissement, /roles)"),
+            Map.entry("alerte/NiveauAlerte", "quatre niveaux ordonnés que les règles d'alerte communes désignent"
+                    + " et que la file trie en base (priorisation clinique, avis 10.1); libellés (clés alerte.niveau.*)"
+                    + " et délais de prise en charge (paramètres du module telesurveillance) administrés"));
 
     private static final Map<String, String> CYCLES_DE_VIE = Map.ofEntries(
             Map.entry("servicerendu/ServiceRendu.Situation", "en vigueur, remplacée, en attente ou refusée : se"
@@ -321,11 +330,7 @@ class ListesMetierArchitectureTest {
                     + " versions d'un plan (ADR-0030), jamais saisie"));
 
     /** Ne fait que raccourcir : migrer une liste, c'est la retirer d'ici et baisser le plafond. */
-    private static final Map<String, String> A_MIGRER = Map.ofEntries(
-            Map.entry("partage/Role", "US-204 — rôles dynamiques"),
-            Map.entry("alerte/NiveauAlerte", "US-203 — attributs rangDeGravite, délai de prise en charge et"
-                    + " prioritaire; préalable : rattacher les règles d'alerte à l'établissement — regle_alerte est"
-                    + " commune (MPOC, IC), et une règle commune ne peut désigner la valeur d'un établissement"));
+    private static final Map<String, String> A_MIGRER = Map.of();
 
     /**
      * 21 au départ; {@code TypeIntervention} est devenu le référentiel « type-d-intervention »;
@@ -339,9 +344,11 @@ class ListesMetierArchitectureTest {
      * {@code FamilleAppareil} et {@code SerieDeQuestions} ont été reclassées techniques (catalogue de
      * modèles décodés, gabarits de contenu); {@code TypeBeneficiaire} est devenue le référentiel
      * « type-de-beneficiaire » à attribut titreDuCorrespondant (Liquibase 068), et
-     * {@code NiveauDePreoccupation} a été reclassée technique (sortie de l'aide à l'interprétation).
+     * {@code NiveauDePreoccupation} a été reclassée technique (sortie de l'aide à l'interprétation);
+     * {@code Role} et {@code NiveauAlerte} ont été reclassées techniques après migration partielle
+     * (ADR-0108) : libellés, délais et rôles de l'établissement administrés, valeurs sémantiques codées.
      */
-    private static final int PLAFOND_A_MIGRER = 2;
+    private static final int PLAFOND_A_MIGRER = 0;
 
     private static Set<String> enumerationsDuDomaine() throws IOException {
         Set<String> trouvees = new TreeSet<>();
@@ -378,7 +385,10 @@ class ListesMetierArchitectureTest {
     @DisplayName("la liste des énumérations à migrer ne s'allonge pas")
     void cliquet() {
         assertThat(A_MIGRER).as("plafond des listes métier encore en dur").hasSizeLessThanOrEqualTo(PLAFOND_A_MIGRER);
-        assertThat(TECHNIQUES.keySet()).doesNotContainAnyElementsOf(A_MIGRER.keySet());
-        assertThat(CYCLES_DE_VIE.keySet()).doesNotContainAnyElementsOf(A_MIGRER.keySet());
+        // Disjonction, et non doesNotContainAnyElementsOf : la liste à migrer est vide depuis ADR-0108.
+        assertThat(java.util.Collections.disjoint(TECHNIQUES.keySet(), A_MIGRER.keySet()))
+                .as("une énumération à migrer n'est pas aussi technique").isTrue();
+        assertThat(java.util.Collections.disjoint(CYCLES_DE_VIE.keySet(), A_MIGRER.keySet()))
+                .as("une énumération à migrer n'est pas aussi un cycle de vie").isTrue();
     }
 }

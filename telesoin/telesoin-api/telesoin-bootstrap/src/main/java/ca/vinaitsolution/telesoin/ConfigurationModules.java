@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin;
 
 import ca.vinaitsolution.telesoin.domain.partenaire.ReferentielsDesPartenaires;
 import ca.vinaitsolution.telesoin.domain.questionnaire.ReferentielsDesFormulaires;
+import ca.vinaitsolution.telesoin.application.alerte.DelaisDePriseEnCharge;
 import ca.vinaitsolution.telesoin.application.identite.ChargementDesRoles;
 import ca.vinaitsolution.telesoin.application.modele.CiblesDesModeles;
 import ca.vinaitsolution.telesoin.application.modele.GererLesModeles;
@@ -441,7 +442,10 @@ public class ConfigurationModules {
                 // Devis 2.7, 5.5 — la réassignation d'une tâche est toujours tracée; le motif est
                 // exigé par défaut, et l'établissement qui fait circuler ses tâches au fil des quarts
                 // peut le rendre facultatif.
-                .avecParametres(ChampDeConfiguration.booleen(MotifDeReassignation.PARAMETRE, true));
+                .avecParametres(java.util.stream.Stream.concat(
+                        java.util.stream.Stream.of(ChampDeConfiguration.booleen(MotifDeReassignation.PARAMETRE, true)),
+                        // ADR-0108 : délai de prise en charge de chaque niveau d'alerte, réglé par l'établissement.
+                        DelaisDePriseEnCharge.champs().stream()).toArray(ChampDeConfiguration[]::new));
     }
 
     /**

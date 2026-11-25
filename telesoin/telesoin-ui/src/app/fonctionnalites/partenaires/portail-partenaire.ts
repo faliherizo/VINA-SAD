@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
+import { libellesDeLEcran } from '../../noyau/libelles';
 import { Notifications } from '../../noyau/notifications';
 import { DisponibilitesDuPartenaire } from './disponibilites-du-partenaire';
 import { PiecesDeposees } from './pieces-deposees';
@@ -10,6 +11,7 @@ import { PiecesPartagees } from './pieces-partagees';
 import { ServicesDeclares } from './services-declares';
 import { STYLES_DES_HORAIRES } from '../horaires/styles-horaires';
 import { refusEnClair } from '../services-rendus/service-services-rendus';
+import { LIBELLES_DU_PORTAIL_PARTENAIRE } from './libelles-du-portail-partenaire';
 import { Mandat, OrientationRecue, Portail, ServicePartenaires, VisiteDuMandat, dateEnClair } from './service-partenaires';
 
 /** Le geste ouvert : refuser, commenter, écrire ou signaler. */
@@ -64,10 +66,14 @@ interface Geste {
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
-        <h1>Portail partenaire{{ portail() ? ' — ' + portail()!.partenaire.libelle : '' }}</h1>
-        <p class="ts-entete-page__precision">
-          Les demandes que l'établissement vous oriente, les mandats qu'il vous confie, et ce qui attend votre geste.
-        </p>
+        <h1>
+          {{
+            portail()
+              ? t('ecran.portail-partenaire.titre-du-partenaire', { partenaire: portail()!.partenaire.libelle })
+              : t('ecran.portail-partenaire.titre')
+          }}
+        </h1>
+        <p class="ts-entete-page__precision">{{ t('ecran.portail-partenaire.precision') }}</p>
       </div>
     </header>
 
@@ -78,47 +84,77 @@ interface Geste {
     }
 
     @if (portail(); as p) {
-      <ts-disponibilites-du-partenaire mode="portail" />
-      <ts-pieces-partagees mode="portail" />
+      <!-- Panneaux encore rédigés en français : ils l'annoncent dans une page anglaise (WCAG 3.1.2, ADR-0108). -->
+      <ts-disponibilites-du-partenaire mode="portail" lang="fr" />
+      <ts-pieces-partagees mode="portail" lang="fr" />
 
       <section class="ts-carte" aria-labelledby="titre-avis">
-        <div class="ts-carte__entete"><h2 id="titre-avis">Avis</h2></div>
+        <div class="ts-carte__entete"><h2 id="titre-avis">{{ t('ecran.portail-partenaire.avis') }}</h2></div>
         <div class="ts-carte__corps">
-          <ul class="liste" aria-label="Avis du portail">
+          <ul class="liste" [attr.aria-label]="t('ecran.portail-partenaire.avis.liste')">
             @for (avis of p.avis; track $index) {
               <li class="ligne">
                 <div class="ligne__principal">
                   <p class="ligne__titre">{{ avis.libelle }}</p>
-                  <p class="ligne__meta">{{ date(avis.le) }}{{ avis.actionRequise ? ' — action requise' : '' }}</p>
+                  <p class="ligne__meta">
+                    {{ avis.actionRequise ? t('ecran.portail-partenaire.avis.action-requise', { le: date(avis.le) }) : date(avis.le) }}
+                  </p>
                 </div>
               </li>
             } @empty {
-              <li class="vide">Aucun avis.</li>
+              <li class="vide">{{ t('ecran.portail-partenaire.avis.aucun') }}</li>
             }
           </ul>
         </div>
       </section>
 
       <section class="ts-carte" aria-labelledby="titre-orientations">
-        <div class="ts-carte__entete"><h2 id="titre-orientations">Demandes orientées vers vous</h2></div>
+        <div class="ts-carte__entete">
+          <h2 id="titre-orientations">{{ t('ecran.portail-partenaire.orientations') }}</h2>
+        </div>
         <div class="ts-carte__corps">
-          <ul class="liste" aria-label="Demandes orientées">
+          <ul class="liste" [attr.aria-label]="t('ecran.portail-partenaire.orientations.liste')">
             @for (orientation of p.orientations; track orientation.identifiant) {
               <li class="ligne">
                 <div class="ligne__principal">
-                  <p class="ligne__titre">{{ orientation.libelleStatut }} — {{ orientation.nomUsager }}</p>
+                  <p class="ligne__titre">
+                    {{
+                      t('ecran.portail-partenaire.orientation.titre', {
+                        statut: orientation.libelleStatut,
+                        usager: orientation.nomUsager,
+                      })
+                    }}
+                  </p>
                   @if (orientation.partageAdmis) {
-                    <p class="detail">{{ orientation.service?.libelle }} : {{ orientation.objet }}</p>
-                    <p class="detail">Motif de l'orientation : {{ orientation.motif }}</p>
+                    <p class="detail">
+                      {{
+                        t('ecran.portail-partenaire.orientation.objet', {
+                          service: orientation.service?.libelle ?? '',
+                          objet: orientation.objet ?? '',
+                        })
+                      }}
+                    </p>
+                    <p class="detail">{{ t('ecran.portail-partenaire.orientation.motif', { motif: orientation.motif ?? '' }) }}</p>
                   }
                   <p class="ligne__meta">
-                    Orientée le {{ date(orientation.proposeeLe) }}{{ orientation.echeance ? ' · échéance ' + date(orientation.echeance) : '' }}
+                    {{ t('ecran.portail-partenaire.orientation.orientee-le', { le: date(orientation.proposeeLe) }) }}
+                    {{
+                      orientation.echeance ? t('ecran.portail-partenaire.echeance', { le: date(orientation.echeance) }) : ''
+                    }}
                     {{ orientation.motifDeReponse ? ' · ' + orientation.motifDeReponse : '' }}
                   </p>
                   @if (orientation.commentaires.length > 0) {
-                    <ul class="sous-liste" aria-label="Commentaires sur la demande">
+                    <ul class="sous-liste" [attr.aria-label]="t('ecran.portail-partenaire.orientation.commentaires')">
                       @for (commentaire of orientation.commentaires; track $index) {
-                        <li>{{ commentaire.auteur }} ({{ date(commentaire.ecritLe) }}) : {{ commentaire.texte }}</li>
+                        <li>
+                          {{
+                            t('ecran.portail-partenaire.orientation.commentaire', {
+                              auteur: commentaire.auteur,
+                              le: date(commentaire.ecritLe),
+                              texte: commentaire.texte,
+                            })
+                          }}
+                        </li>
                       }
                     </ul>
                   }
@@ -126,22 +162,23 @@ interface Geste {
                 <div class="actions">
                   @if (orientation.statut === 'PROPOSEE') {
                     <button type="button" class="ts-bouton ts-bouton--principal"
-                            [attr.aria-label]="'Accepter la demande de ' + orientation.nomUsager"
-                            (click)="accepter(orientation)">Accepter</button>
+                            [attr.aria-label]="t('ecran.portail-partenaire.accepter.precis', { usager: orientation.nomUsager })"
+                            (click)="accepter(orientation)">{{ t('ecran.portail-partenaire.accepter') }}</button>
                     <button type="button" class="ts-bouton" [attr.aria-expanded]="estOuvert('refus', orientation.identifiant)"
-                            [attr.aria-label]="'Refuser la demande de ' + orientation.nomUsager"
-                            (click)="ouvrir('refus', orientation.identifiant)">Refuser</button>
+                            [attr.aria-label]="t('ecran.portail-partenaire.refuser.precis', { usager: orientation.nomUsager })"
+                            (click)="ouvrir('refus', orientation.identifiant)">{{ t('ecran.portail-partenaire.refuser') }}</button>
                   }
                   @if (orientation.partageAdmis) {
                     <button type="button" class="ts-bouton" [attr.aria-expanded]="estOuvert('commentaire', orientation.identifiant)"
-                            [attr.aria-label]="'Commenter la demande de ' + orientation.nomUsager"
-                            (click)="ouvrir('commentaire', orientation.identifiant)">Commenter</button>
+                            [attr.aria-label]="t('ecran.portail-partenaire.commenter.precis', { usager: orientation.nomUsager })"
+                            (click)="ouvrir('commentaire', orientation.identifiant)">{{ t('ecran.portail-partenaire.commenter') }}</button>
                   }
                 </div>
                 @if (estOuvert('refus', orientation.identifiant)) {
-                  <form class="formulaire" (ngSubmit)="refuser(orientation)" aria-label="Refuser la demande">
+                  <form class="formulaire" (ngSubmit)="refuser(orientation)"
+                        [attr.aria-label]="t('ecran.portail-partenaire.refuser.formulaire')">
                     <div class="champ">
-                      <label [for]="'refus-' + orientation.identifiant">Motif du refus</label>
+                      <label [for]="'refus-' + orientation.identifiant">{{ t('ecran.portail-partenaire.motif-du-refus') }}</label>
                       <input [id]="'refus-' + orientation.identifiant" class="ts-champ__controle" name="motif" maxlength="512"
                              [(ngModel)]="texte" required />
                     </div>
@@ -149,9 +186,10 @@ interface Geste {
                   </form>
                 }
                 @if (estOuvert('commentaire', orientation.identifiant)) {
-                  <form class="formulaire" (ngSubmit)="commenter(orientation)" aria-label="Commenter la demande">
+                  <form class="formulaire" (ngSubmit)="commenter(orientation)"
+                        [attr.aria-label]="t('ecran.portail-partenaire.commenter.formulaire')">
                     <div class="champ">
-                      <label [for]="'commentaire-' + orientation.identifiant">Commentaire</label>
+                      <label [for]="'commentaire-' + orientation.identifiant">{{ t('ecran.portail-partenaire.commentaire') }}</label>
                       <textarea [id]="'commentaire-' + orientation.identifiant" class="ts-champ__controle" name="commentaire"
                                 maxlength="1000" [(ngModel)]="texte" required></textarea>
                     </div>
@@ -160,16 +198,16 @@ interface Geste {
                 }
               </li>
             } @empty {
-              <li class="vide">Aucune demande ne vous est orientée.</li>
+              <li class="vide">{{ t('ecran.portail-partenaire.aucune-orientation') }}</li>
             }
           </ul>
         </div>
       </section>
 
       <section class="ts-carte" aria-labelledby="titre-mandats">
-        <div class="ts-carte__entete"><h2 id="titre-mandats">Mes mandats</h2></div>
+        <div class="ts-carte__entete"><h2 id="titre-mandats">{{ t('ecran.portail-partenaire.mandats') }}</h2></div>
         <div class="ts-carte__corps">
-          <ul class="liste" aria-label="Mes mandats">
+          <ul class="liste" [attr.aria-label]="t('ecran.portail-partenaire.mandats')">
             @for (mandat of p.mandats; track mandat.identifiant) {
               <li class="ligne">
                 <div class="ligne__principal">
@@ -178,41 +216,69 @@ interface Geste {
                     <p class="detail">{{ mandat.objet }}</p>
                   }
                   <p class="detail">
-                    Suivi par {{ mandat.equipe.libelle }} · confié le {{ date(mandat.confieLe) }}
-                    {{ mandat.echeance ? ' · échéance ' + date(mandat.echeance) : '' }}
+                    {{ t('ecran.portail-partenaire.mandat.suivi', { equipe: mandat.equipe.libelle, le: date(mandat.confieLe) }) }}
+                    {{
+                      mandat.echeance ? t('ecran.portail-partenaire.echeance', { le: date(mandat.echeance) }) : ''
+                    }}
                   </p>
-                  <p class="statut">{{ mandat.enCours ? 'En cours' : 'Terminé : ' + mandat.motifDeFin }}</p>
-                  <h3>Échanges</h3>
-                  <ul class="sous-liste" [attr.aria-label]="'Échanges sur le mandat de ' + mandat.nomUsager">
+                  <p class="statut">
+                    {{
+                      mandat.enCours
+                        ? t('ecran.portail-partenaire.mandat.en-cours')
+                        : t('ecran.portail-partenaire.mandat.termine', { motif: mandat.motifDeFin ?? '' })
+                    }}
+                  </p>
+                  <h3>{{ t('ecran.portail-partenaire.echanges') }}</h3>
+                  <ul class="sous-liste" [attr.aria-label]="t('ecran.portail-partenaire.echanges.liste', { usager: mandat.nomUsager })">
                     @for (message of mandat.messages; track $index) {
-                      <li>{{ message.cote === 'PARTENAIRE' ? 'Vous' : 'Établissement' }} — {{ message.auteur }},
-                        {{ date(message.ecritLe) }} : {{ message.texte }}</li>
+                      <li>
+                        {{
+                          t('ecran.portail-partenaire.echange', {
+                            cote:
+                              message.cote === 'PARTENAIRE'
+                                ? t('ecran.portail-partenaire.echange.vous')
+                                : t('ecran.portail-partenaire.echange.etablissement'),
+                            auteur: message.auteur,
+                            le: date(message.ecritLe),
+                            texte: message.texte,
+                          })
+                        }}
+                      </li>
                     } @empty {
-                      <li>Aucun message.</li>
+                      <li>{{ t('ecran.portail-partenaire.aucun-message') }}</li>
                     }
                     @for (signalement of mandat.signalements; track signalement.identifiant) {
-                      <li>Signalement « {{ signalement.nature.libelle }} » : {{ signalement.description }}
-                        {{ signalement.suite ? '— suite : ' + signalement.suite : '— en attente de prise en charge' }}</li>
+                      <li>
+                        {{
+                          t('ecran.portail-partenaire.signalement', {
+                            nature: signalement.nature.libelle,
+                            description: signalement.description,
+                            suite: signalement.suite
+                              ? t('ecran.portail-partenaire.signalement.suite', { suite: signalement.suite })
+                              : t('ecran.portail-partenaire.signalement.en-attente'),
+                          })
+                        }}
+                      </li>
                     }
                   </ul>
-                  <ts-services-declares mode="portail" [mandat]="mandat.identifiant" [enCours]="mandat.enCours" />
-                  <ts-pieces-deposees mode="portail" [mandat]="mandat.identifiant"
+                  <ts-services-declares mode="portail" lang="fr" [mandat]="mandat.identifiant" [enCours]="mandat.enCours" />
+                  <ts-pieces-deposees mode="portail" lang="fr" [mandat]="mandat.identifiant"
                                       [enCours]="mandat.enCours && mandat.partageAdmis" />
                 </div>
                 @if (mandat.enCours && mandat.partageAdmis) {
                   <div class="actions">
                     <button type="button" class="ts-bouton" [attr.aria-expanded]="estOuvert('message', mandat.identifiant)"
-                            [attr.aria-label]="'Écrire à l’établissement au sujet de ' + mandat.nomUsager"
-                            (click)="ouvrir('message', mandat.identifiant)">Écrire à l'établissement</button>
+                            [attr.aria-label]="t('ecran.portail-partenaire.ecrire.precis', { usager: mandat.nomUsager })"
+                            (click)="ouvrir('message', mandat.identifiant)">{{ t('ecran.portail-partenaire.ecrire') }}</button>
                     <button type="button" class="ts-bouton" [attr.aria-expanded]="estOuvert('signalement', mandat.identifiant)"
-                            [attr.aria-label]="'Signaler un écart ou un événement au sujet de ' + mandat.nomUsager"
-                            (click)="ouvrir('signalement', mandat.identifiant)">Signaler un écart</button>
+                            [attr.aria-label]="t('ecran.portail-partenaire.signaler.precis', { usager: mandat.nomUsager })"
+                            (click)="ouvrir('signalement', mandat.identifiant)">{{ t('ecran.portail-partenaire.signaler') }}</button>
                   </div>
                 }
                 @if (estOuvert('message', mandat.identifiant)) {
-                  <form class="formulaire" (ngSubmit)="ecrire(mandat)" aria-label="Écrire à l'établissement">
+                  <form class="formulaire" (ngSubmit)="ecrire(mandat)" [attr.aria-label]="t('ecran.portail-partenaire.ecrire')">
                     <div class="champ">
-                      <label [for]="'message-' + mandat.identifiant">Message</label>
+                      <label [for]="'message-' + mandat.identifiant">{{ t('ecran.portail-partenaire.message') }}</label>
                       <textarea [id]="'message-' + mandat.identifiant" class="ts-champ__controle" name="message"
                                 maxlength="2000" [(ngModel)]="texte" required></textarea>
                     </div>
@@ -220,9 +286,10 @@ interface Geste {
                   </form>
                 }
                 @if (estOuvert('signalement', mandat.identifiant)) {
-                  <form class="formulaire" (ngSubmit)="signaler(mandat)" aria-label="Signaler un écart ou un événement">
+                  <form class="formulaire" (ngSubmit)="signaler(mandat)"
+                        [attr.aria-label]="t('ecran.portail-partenaire.signaler.formulaire')">
                     <div class="champ">
-                      <label [for]="'nature-' + mandat.identifiant">Nature</label>
+                      <label [for]="'nature-' + mandat.identifiant">{{ t('ecran.portail-partenaire.nature') }}</label>
                       <select [id]="'nature-' + mandat.identifiant" class="ts-champ__controle" name="nature" [(ngModel)]="nature" required>
                         <option value="">—</option>
                         @for (choix of p.naturesDeSignalement; track choix.identifiant) {
@@ -231,7 +298,7 @@ interface Geste {
                       </select>
                     </div>
                     <div class="champ">
-                      <label [for]="'description-' + mandat.identifiant">Description</label>
+                      <label [for]="'description-' + mandat.identifiant">{{ t('ecran.portail-partenaire.description') }}</label>
                       <textarea [id]="'description-' + mandat.identifiant" class="ts-champ__controle" name="description"
                                 maxlength="2000" [(ngModel)]="texte" required></textarea>
                     </div>
@@ -240,7 +307,7 @@ interface Geste {
                 }
               </li>
             } @empty {
-              <li class="vide">Aucun mandat ne vous est confié.</li>
+              <li class="vide">{{ t('ecran.portail-partenaire.aucun-mandat') }}</li>
             }
           </ul>
         </div>
@@ -248,21 +315,32 @@ interface Geste {
 
       @if (p.confirmeLesServices) {
         <section class="ts-carte" aria-labelledby="titre-visites">
-          <div class="ts-carte__entete"><h2 id="titre-visites">Visites à confirmer</h2></div>
+          <div class="ts-carte__entete"><h2 id="titre-visites">{{ t('ecran.portail-partenaire.visites') }}</h2></div>
           <div class="ts-carte__corps">
-            <ul class="liste" aria-label="Visites de vos mandats">
+            <ul class="liste" [attr.aria-label]="t('ecran.portail-partenaire.visites.liste')">
               @for (visite of visites(); track visite.occurrence) {
                 <li class="ligne">
                   <div class="ligne__principal">
                     <p class="ligne__titre">{{ heure(visite.debut) }} · {{ visite.service.libelle }}</p>
-                    <p class="detail">{{ visite.usager ?? 'Sans usager' }} · {{ visite.confirmee ? 'confirmée' : 'à confirmer' }}</p>
+                    <p class="detail">
+                      {{ visite.usager ?? t('ecran.portail-partenaire.visite.sans-usager') }} ·
+                      {{
+                        visite.confirmee
+                          ? t('ecran.portail-partenaire.visite.confirmee')
+                          : t('ecran.portail-partenaire.visite.a-confirmer')
+                      }}
+                    </p>
                     <a class="lien" [routerLink]="['/agenda/occurrences', visite.occurrence, 'service-rendu']">
-                      {{ visite.confirmee ? 'Voir' : 'Confirmer' }} la visite du {{ heure(visite.debut) }}
+                      {{
+                        t(visite.confirmee ? 'ecran.portail-partenaire.visite.voir' : 'ecran.portail-partenaire.visite.confirmer', {
+                          heure: heure(visite.debut),
+                        })
+                      }}
                     </a>
                   </div>
                 </li>
               } @empty {
-                <li class="vide">Aucune visite de vos mandats ces 31 derniers jours.</li>
+                <li class="vide">{{ t('ecran.portail-partenaire.aucune-visite') }}</li>
               }
             </ul>
           </div>
@@ -275,8 +353,10 @@ interface Geste {
         <p class="erreur" role="alert">{{ erreur() }}</p>
       }
       <div class="actions">
-        <button type="submit" class="ts-bouton ts-bouton--principal">Envoyer</button>
-        <button type="button" class="ts-bouton ts-bouton--discret" (click)="geste.set(null)">Annuler</button>
+        <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.portail-partenaire.envoyer') }}</button>
+        <button type="button" class="ts-bouton ts-bouton--discret" (click)="geste.set(null)">
+          {{ t('ecran.portail-partenaire.annuler') }}
+        </button>
       </div>
     </ng-template>
   `,
@@ -284,6 +364,7 @@ interface Geste {
 export class PortailPartenaire {
   private readonly service = inject(ServicePartenaires);
   private readonly notifications = inject(Notifications);
+  protected readonly t = libellesDeLEcran(LIBELLES_DU_PORTAIL_PARTENAIRE);
 
   protected readonly portail = signal<Portail | null>(null);
   protected readonly visites = signal<readonly VisiteDuMandat[]>([]);
@@ -316,23 +397,23 @@ export class PortailPartenaire {
   }
 
   protected async accepter(orientation: OrientationRecue): Promise<void> {
-    await this.agir(() => this.service.repondre(orientation.identifiant, 'ACCEPTEE', null), 'Demande acceptée : un mandat vous est confié.');
+    await this.agir(() => this.service.repondre(orientation.identifiant, 'ACCEPTEE', null), this.t('ecran.portail-partenaire.acceptee'));
   }
 
   protected async refuser(orientation: OrientationRecue): Promise<void> {
-    await this.agir(() => this.service.repondre(orientation.identifiant, 'REFUSEE', this.texte), 'Demande refusée.');
+    await this.agir(() => this.service.repondre(orientation.identifiant, 'REFUSEE', this.texte), this.t('ecran.portail-partenaire.refusee'));
   }
 
   protected async commenter(orientation: OrientationRecue): Promise<void> {
-    await this.agir(() => this.service.commenter(orientation.identifiant, this.texte), 'Commentaire envoyé.');
+    await this.agir(() => this.service.commenter(orientation.identifiant, this.texte), this.t('ecran.portail-partenaire.commentaire-envoye'));
   }
 
   protected async ecrire(mandat: Mandat): Promise<void> {
-    await this.agir(() => this.service.ecrireALEtablissement(mandat.identifiant, this.texte), 'Message envoyé.');
+    await this.agir(() => this.service.ecrireALEtablissement(mandat.identifiant, this.texte), this.t('ecran.portail-partenaire.message-envoye'));
   }
 
   protected async signaler(mandat: Mandat): Promise<void> {
-    await this.agir(() => this.service.signaler(mandat.identifiant, this.nature, this.texte), 'Signalement envoyé.');
+    await this.agir(() => this.service.signaler(mandat.identifiant, this.nature, this.texte), this.t('ecran.portail-partenaire.signalement-envoye'));
   }
 
   private async agir(action: () => Promise<Portail>, message: string): Promise<void> {

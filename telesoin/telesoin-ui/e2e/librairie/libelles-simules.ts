@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { Page, Route } from '@playwright/test';
 
 import { identiteDuScenario } from './connexion';
@@ -27,6 +30,29 @@ const LIVRES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     fr: 'Renommer les écrans et les menus, par langue',
   },
 };
+
+/**
+ * Les fichiers de référence livrés par le serveur, lus tels quels (ADR-0108) : la lecture des libellés
+ * effectifs rend chaque clé dans la langue demandée — le français pour une clé que l'anglais ne traduit pas —,
+ * comme le serveur. Les scénarios voient ainsi les vraies traductions, sans copie à maintenir.
+ */
+const I18N = join(process.cwd(), '..', 'telesoin-api', 'telesoin-infrastructure', 'src', 'main', 'resources', 'i18n');
+
+function reference(langue: string): Readonly<Record<string, string>> {
+  const lignes = readFileSync(join(I18N, `interface_${langue}.properties`), 'utf8').split(/\r?\n/);
+  return Object.fromEntries(
+    lignes
+      .filter((ligne) => ligne.trim() && !ligne.trimStart().startsWith('#') && ligne.includes('='))
+      .map((ligne) => [ligne.slice(0, ligne.indexOf('=')).trim(), ligne.slice(ligne.indexOf('=') + 1).trimStart()]),
+  );
+}
+
+const REFERENCE: Readonly<Record<string, Readonly<Record<string, string>>>> = { fr: reference('fr'), en: reference('en') };
+
+/** La langue d'une requête : les deux premières lettres d'« Accept-Language », le français à défaut. */
+function langueDeLaRequete(route: Route): 'fr' | 'en' {
+  return (route.request().headers()['accept-language'] ?? '').slice(0, 2).toLowerCase() === 'en' ? 'en' : 'fr';
+}
 
 interface Surcharge {
   readonly cle: string;
@@ -75,7 +101,9 @@ export async function simulerLesLibelles(page: Page): Promise<void> {
   const normaliser = (texte: string) => texte.normalize('NFD').replace(/\p{M}/gu, '').replace(/’/g, '\'').toLowerCase();
 
   await page.route('**/api/interface/libelles', async (route) => {
-    const effectifs = Object.fromEntries(Object.entries(LIVRES).map(([cle, langues]) => [cle, enVigueur(cle, 'fr') ?? langues['fr']!]));
+    const langue = langueDeLaRequete(route);
+    const livres = { ...REFERENCE['fr'], ...REFERENCE[langue] };
+    const effectifs = Object.fromEntries(Object.entries(livres).map(([cle, livre]) => [cle, enVigueur(cle, langue) ?? livre]));
     await route.fulfill({ json: effectifs });
   });
 

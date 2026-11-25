@@ -80,7 +80,7 @@
       "etapes": [
         {
           "titre": "À quoi sert l'écran",
-          "texte": "Renommer, pour votre établissement seulement, les écrans et les menus de l'interface — le nom d'un menu, d'une entrée et la phrase qui la précise —, en français comme en anglais. Le texte livré avec la plateforme reste la référence : on peut toujours y revenir."
+          "texte": "Renommer, pour votre établissement seulement, les écrans et les menus de l'interface — le nom d'un menu, d'une entrée et la phrase qui la précise, le titre, les boutons et les intitulés des écrans passés aux clés (accueil, demandes de services, services rendus, en-tête), le nom des niveaux d'alerte —, en français comme en anglais. Le texte livré avec la plateforme reste la référence : on peut toujours y revenir. Chacun choisit la langue de son interface par le bouton « English » ou « Français » de l'en-tête; un libellé non traduit s'affiche en français."
         },
         {
           "titre": "Trouver un libellé",

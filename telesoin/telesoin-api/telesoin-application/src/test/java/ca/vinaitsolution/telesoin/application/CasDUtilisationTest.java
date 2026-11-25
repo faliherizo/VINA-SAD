@@ -439,6 +439,22 @@ class CasDUtilisationTest {
         }
 
         @Test
+        @DisplayName("signale l'escalade selon le délai que l'établissement fixe à chaque niveau (ADR-0108)")
+        void delaisDeLEtablissement() {
+            alerteOuverte(CAPITALE, NiveauAlerte.VIGILANCE, MAINTENANT.minus(Duration.ofHours(1)));
+            ConsulterFileAlertes avecDelais = new ConsulterFileAlertes(alertes, episodes,
+                    new PorteeDesEquipes(new DepotsEnMemoire.Organisation()),
+                    (etablissement, niveau) -> Duration.ofMinutes(niveau == NiveauAlerte.VIGILANCE ? 30 : 600), horloge);
+            ContexteAutorisation intervenante = contexte("inf.tremblay", CAPITALE, Role.ROLE_TS_INTERVENANT);
+
+            assertThat(avecDelais.executer(intervenante, java.util.Set.of(), Pagination.premiere()).page().elements()
+                    .getFirst().escaladeRequise()).as("une heure passée, 30 minutes fixées").isTrue();
+            assertThat(avecDelais.parUsager(intervenante, USAGER, 10).getFirst().escaladeRequise()).isTrue();
+            assertThat(casDUtilisation().executer(intervenante, java.util.Set.of(), Pagination.premiere()).page()
+                    .elements().getFirst().escaladeRequise()).as("délai livré : 24 heures").isFalse();
+        }
+
+        @Test
         @DisplayName("cloisonne par établissement")
         void cloisonne() {
             alerteOuverte(CAPITALE, NiveauAlerte.URGENTE, MAINTENANT);

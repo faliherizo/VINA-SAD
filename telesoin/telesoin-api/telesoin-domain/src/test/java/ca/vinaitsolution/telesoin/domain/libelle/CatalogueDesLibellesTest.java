@@ -33,6 +33,19 @@ class CatalogueDesLibellesTest {
     }
 
     @Test
+    @DisplayName("une clé que l'anglais n'a pas encore traduite y vaut sa valeur française (ADR-0108)")
+    void repliSurLeFrancais() {
+        CatalogueDesLibelles catalogue = CatalogueDesLibelles.constituer(Map.of(
+                LangueDeLibelle.FRANCAIS, Map.of(MENU, "Administration", BANDEAU, "Environnement de {{nom}}"),
+                EN, Map.of(MENU, "Settings")));
+
+        assertThat(catalogue.livre(MENU, EN)).isEqualTo("Settings");
+        assertThat(catalogue.livre(BANDEAU, EN)).isEqualTo("Environnement de {{nom}}");
+        assertThat(catalogue.livres(EN)).containsOnlyKeys(BANDEAU, MENU);
+        assertThat(catalogue.livres(LangueDeLibelle.FRANCAIS)).containsEntry(MENU, "Administration");
+    }
+
+    @Test
     @DisplayName("refuse une clé inconnue ou une langue non livrée")
     void inconnues() {
         CatalogueDesLibelles catalogue = catalogue();
@@ -51,7 +64,7 @@ class CatalogueDesLibellesTest {
                 .hasMessageContaining("au moins en français");
         assertThatThrownBy(() -> CatalogueDesLibelles.constituer(Map.of(LangueDeLibelle.FRANCAIS,
                 Map.of(MENU, "Administration"), EN, Map.of(BANDEAU, "{{nom}}"))))
-                .hasMessageContaining("pas les mêmes clés");
+                .hasMessageContaining("une clé que le français ne déclare pas");
         assertThatThrownBy(() -> CatalogueDesLibelles.constituer(Map.of(LangueDeLibelle.FRANCAIS,
                 Map.of(BANDEAU, "De {{nom}}"), EN, Map.of(BANDEAU, "Of {{autre}}"))))
                 .hasMessageContaining("n'a pas les paramètres du français");

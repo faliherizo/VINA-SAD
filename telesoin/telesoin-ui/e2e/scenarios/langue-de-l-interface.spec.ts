@@ -1,0 +1,149 @@
+import { Page, expect, test } from '@playwright/test';
+
+import { verifierLAccessibilite } from '../librairie/accessibilite';
+import { simulerLApi } from '../librairie/api-simulee';
+import { seConnecter } from '../librairie/connexion';
+import {
+  verifierAucunDebordement,
+  verifierAucunRecouvrementGeneral,
+  verifierAucunTexteRecouvert,
+  verifierLesCibles,
+} from '../librairie/mise-en-page';
+
+/**
+ * Critère 1.2 du Devis (ADR-0108, US-460) : la personne choisit l'anglais dans l'en-tête; la coquille et les
+ * écrans passés aux clés s'affichent en anglais, la page annonce sa langue (WCAG 3.1.1) et le contenu d'un
+ * écran encore rédigé en français annonce le français (3.1.2); le choix survit au rechargement; une clé que
+ * l'anglais ne traduit pas s'affiche en français.
+ *
+ * <p>Chaque état est éprouvé : axe-core sans violation (SGQRI 008 3.0 / WCAG 2.2 AA), aucun débordement ni
+ * recouvrement, cibles d'au moins 24 px, aux quatre largeurs.
+ */
+
+const LARGEURS = [
+  { nom: 'téléphone', largeur: 390, hauteur: 844 },
+  { nom: 'tablette', largeur: 768, hauteur: 1024 },
+  { nom: 'portable', largeur: 1280, hauteur: 800 },
+  { nom: 'grand écran', largeur: 1680, hauteur: 1050 },
+] as const;
+
+async function ouvrir(page: Page, chemin: string, compte: 'pilote' | 'partenaire' = 'pilote'): Promise<void> {
+  await seConnecter(page, compte);
+  await simulerLApi(page);
+  await page.goto(chemin);
+}
+
+async function fermerLesMessages(page: Page): Promise<void> {
+  const fermer = page.getByRole('button', { name: /^(Fermer le message|Close the message)$/ });
+  for (let essai = 0; essai < 10 && (await fermer.count()) > 0; essai++) {
+    await fermer.first().click({ timeout: 3000 }).catch(() => undefined);
+  }
+  await expect(fermer).toHaveCount(0);
+}
+
+async function verifierLEtat(page: Page, ecran: string): Promise<void> {
+  await fermerLesMessages(page);
+  await verifierLAccessibilite(page, ecran);
+  for (const { nom, largeur, hauteur } of LARGEURS) {
+    await page.setViewportSize({ width: largeur, height: hauteur });
+    await verifierAucunDebordement(page, `${ecran} — ${nom}`);
+    await verifierAucunRecouvrementGeneral(page, `${ecran} — ${nom}`);
+    await verifierAucunTexteRecouvert(page, `${ecran} — ${nom}`);
+    await verifierLesCibles(page, `${ecran} — ${nom}`, 24);
+  }
+  await page.setViewportSize({ width: 1280, height: 800 });
+}
+
+async function langueDeLaPage(page: Page): Promise<string | null> {
+  return page.locator('html').getAttribute('lang');
+}
+
+test.describe('Langue de l’interface (critère 1.2, US-460)', () => {
+  test('passe à l’anglais : coquille et écrans traduits en anglais, page annoncée en anglais, choix retenu', async ({ page }) => {
+    test.slow();
+    await ouvrir(page, '/services-rendus');
+    await expect(page.getByRole('heading', { level: 1, name: 'Services rendus' })).toBeVisible();
+    const versLAnglais = page.getByRole('button', { name: 'English', exact: true });
+    await expect(versLAnglais).toHaveAttribute('lang', 'en');
+    expect(await langueDeLaPage(page)).toBe('fr');
+    await verifierLEtat(page, 'Langue — services rendus en français');
+
+    await versLAnglais.click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Services rendered' })).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(page.locator('main#contenu')).toHaveAttribute('lang', 'en');
+    await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Corrections to approve' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Show', exact: true })).toBeVisible();
+    const versLeFrancais = page.getByRole('button', { name: 'Français', exact: true });
+    await expect(versLeFrancais).toHaveAttribute('lang', 'fr');
+    await verifierLEtat(page, 'Langue — services rendus en anglais');
+
+    await page.goto('/demandes');
+    await expect(page.getByRole('heading', { level: 1, name: 'Service requests' })).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(page.locator('main#contenu')).toHaveAttribute('lang', 'en');
+    await expect(page.getByRole('button', { name: /^All \(\d+\)$/ })).toBeVisible();
+    await verifierLEtat(page, 'Langue — demandes en anglais');
+
+    await page.getByRole('button', { name: 'Receive a request' }).first().click();
+    await expect(page.getByLabel('Requested service')).toBeVisible();
+    await verifierLEtat(page, 'Langue — réception d’une demande en anglais');
+  });
+
+  test('un écran encore rédigé en français annonce le français dans une page anglaise; retour au français', async ({ page }) => {
+    test.slow();
+    await ouvrir(page, '/protocoles');
+    await page.getByRole('button', { name: 'English', exact: true }).click();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(page.locator('main#contenu')).toHaveAttribute('lang', 'fr');
+    await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible();
+    await verifierLEtat(page, 'Langue — écran non traduit dans une page anglaise');
+
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(page.getByRole('button', { name: 'Français', exact: true })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Français', exact: true }).click();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+    await expect(page.getByRole('navigation', { name: 'Navigation principale' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'English', exact: true })).toBeVisible();
+  });
+
+  test('le portail partenaire en anglais : orientations, mandats et réponse; les panneaux intégrés annoncent le français', async ({ page }) => {
+    test.slow();
+    await ouvrir(page, '/portail-partenaire', 'partenaire');
+    await page.getByRole('button', { name: 'English', exact: true }).click();
+    await expect(page.getByRole('heading', { level: 1, name: /^Partner portal/ })).toBeVisible();
+    await expect(page.locator('main#contenu')).toHaveAttribute('lang', 'en');
+    await expect(page.getByRole('list', { name: 'Referred requests' })).toContainText('Gagnon, Paul');
+    await expect(page.getByRole('list', { name: 'My mandates' })).toBeVisible();
+    await expect(page.locator('ts-pieces-partagees')).toHaveAttribute('lang', 'fr');
+    await verifierLEtat(page, 'Langue — portail partenaire en anglais');
+
+    await page.getByRole('button', { name: 'Decline the request for Gagnon, Paul' }).click();
+    await expect(page.getByLabel('Reason for declining')).toBeVisible();
+    await verifierLEtat(page, 'Langue — refus ouvert au portail, en anglais');
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+
+    await page.getByRole('button', { name: 'Accept the request for Gagnon, Paul' }).click();
+    await expect(page.getByText('Request accepted: a mandate is entrusted to you.').first()).toBeVisible();
+  });
+
+  test('une clé que l’anglais ne rend pas s’affiche en français, le reste en anglais', async ({ page }) => {
+    await ouvrir(page, '/accueil');
+    // Un serveur plus ancien que l'interface : il ne connaît pas encore la clé du titre de l'accueil.
+    await page.route('**/api/interface/libelles', (route) =>
+      route.fulfill({
+        json: (route.request().headers()['accept-language'] ?? '').startsWith('en')
+          ? { 'coquille.navigation.principale': 'Main navigation', 'ecran.accueil.espaces': 'Your workspaces' }
+          : {},
+      }),
+    );
+    await page.getByRole('button', { name: 'English', exact: true }).click();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(page.getByRole('heading', { level: 1, name: 'Bonjour' })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Your workspaces' })).toBeVisible();
+    await verifierLEtat(page, 'Langue — accueil avec repli français');
+  });
+});
