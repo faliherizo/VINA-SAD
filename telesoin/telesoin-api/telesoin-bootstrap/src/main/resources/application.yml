@@ -217,6 +217,14 @@ telesoin:
       port: ${TELESOIN_DCI_PORT:2575}
       tls: ${TELESOIN_DCI_TLS:false}
       encodage: ${TELESOIN_DCI_ENCODAGE:UTF-8}
+    index-patient:
+      # Interrogation de l'index patient à l'inscription (critère 19.9, ADR-0111) : QBP^Q22 émis par MLLP, « tls »
+      # chiffre avec le magasin de confiance de la JVM. Sans hôte, l'écran le dit et l'inscription se fait à la main.
+      hote: ${TELESOIN_INDEX_PATIENT_HOTE:}
+      port: ${TELESOIN_INDEX_PATIENT_PORT:2575}
+      tls: ${TELESOIN_INDEX_PATIENT_TLS:false}
+      encodage: ${TELESOIN_INDEX_PATIENT_ENCODAGE:UTF-8}
+      delai-secondes: ${TELESOIN_INDEX_PATIENT_DELAI:10}
     iclsc:
       # Transmission à I-CLSC (critère 2.6, ADR-0064) : lots TSI1 déposés par SFTP chaque nuit. « actif » ouvre
       # l'ordonnanceur; sans hôte, un lot reste en erreur, conservé. L'empreinte de la clé d'hôte (SHA256:…) est

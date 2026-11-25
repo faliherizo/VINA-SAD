@@ -131,6 +131,7 @@ public enum ActeJournalise {
     REPRENDRE_UN_MESSAGE_D_INTERFACE("Reprise d'un message d'interface", false),
     CONSULTER_LES_CHANGEMENTS_DE_SITUATION("Consultation des changements de situation reçus", true),
     SUSPENDRE_APRES_UN_CHANGEMENT_DE_SITUATION("Suspension des services à la suite d'un changement de situation", true),
+    INTERROGER_L_INDEX_PATIENT("Index patient interrogé à l'inscription d'un usager", false),
     PRENDRE_ACTE_D_UNE_ANNULATION_DE_SITUATION("Annulation d'un changement de situation prise en acte", true),
     ECARTER_UN_CHANGEMENT_DE_SITUATION("Changement de situation écarté", true),
     CONSULTER_LES_DOUBLONS_D_USAGERS("Consultation des doublons d'usagers", true),

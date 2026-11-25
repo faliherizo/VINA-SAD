@@ -607,6 +607,8 @@ http POST /api/registre-usagers/doublons/{doublon}/annulation
 http POST /api/registre-usagers/doublons/{doublon}/ecart
 http POST /api/registre-usagers/doublons/{doublon}/fusion
 http POST /api/registre-usagers/import
+http POST /api/registre-usagers/index-patient/recherche
+http POST /api/registre-usagers/index-patient/retenue
 http POST /api/registre-usagers/{identifiant}/consentements-par-finalite
 http POST /api/registre-usagers/{identifiant}/consignes-de-securite
 http POST /api/registre-usagers/{identifiant}/consignes-de-securite/{consigne}/retrait

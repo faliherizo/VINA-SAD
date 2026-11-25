@@ -8,7 +8,7 @@
       "etapes": [
         {
           "titre": "À quoi sert l'écran",
-          "texte": "Rechercher une personne suivie, en inscrire une, ou en importer plusieurs — depuis le dossier clinique ou depuis un fichier. Trois onglets : « Registre », « Dossier clinique », « Fichier »."
+          "texte": "Rechercher une personne suivie, en inscrire une, ou en importer plusieurs — depuis le dossier clinique ou depuis un fichier. Quatre onglets : « Registre », « Dossier clinique », « Index patient », « Fichier »."
         },
         {
           "titre": "Inscrire une personne",
@@ -17,6 +17,10 @@
         {
           "titre": "Rapatrier du dossier clinique",
           "texte": "« Chercher », puis « Examiner » ou « Comparer » : les écarts avec la fiche locale sont montrés champ par champ. « Rapatrier et écraser les écarts » remplace la valeur locale ; « Renoncer » abandonne."
+        },
+        {
+          "titre": "Interroger l'index patient",
+          "texte": "Onglet « Index patient » : numéro d'assurance maladie, ou nom et prénom, puis « Interroger l'index ». L'index propose, vous choisissez : « Inscrire » crée la fiche, « Rattacher à la fiche » porte l'identifiant de l'index à une fiche identique. Une fiche qui diffère n'est pas écrasée : les écarts sont montrés. Si l'index ne répond pas, inscrivez la personne à la main."
         },
         {
           "titre": "Importer un fichier",

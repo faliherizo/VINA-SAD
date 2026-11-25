@@ -85,4 +85,5 @@ export const LIBELLES_REGISTRE = {
   'ecran.registre.personne-encore-inconnue-du-registre': 'Personne encore inconnue du registre',
   'ecran.registre.aucun-ecart-avec-le-dossier-clinique': 'Aucun écart avec le dossier clinique',
   'ecran.registre.ecarts-a-arbitrer-avant-le-rapatriement': 'Écarts à arbitrer avant le rapatriement',
+  'ecran.registre.index-patient': 'Index patient',
 } as const;

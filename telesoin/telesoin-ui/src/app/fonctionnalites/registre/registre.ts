@@ -7,12 +7,13 @@ import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
 import { ChargeurProgressif } from '../../partage/chargeur-progressif';
 import { TuileIndicateur } from '../../partage/tuile-indicateur';
 import { MasqueNam, NamPipe, namEstValide, normaliserNam } from '../../partage/nam';
+import { IndexPatient } from './index-patient';
 import { RechercheDetaillee } from '../fiche-usager/recherche-detaillee';
 import { ServiceRegistre, VueIdentite } from './service-registre';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_REGISTRE } from './libelles-registre';
 
-type Onglet = 'registre' | 'dossier-clinique' | 'fichier';
+type Onglet = 'registre' | 'dossier-clinique' | 'index-patient' | 'fichier';
 
 /**
  * Registre des usagers : les trois voies d'entrée d'une fiche, sur un seul écran.
@@ -34,7 +35,7 @@ type Onglet = 'registre' | 'dossier-clinique' | 'fichier';
 @Component({
   selector: 'ts-registre',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, RouterLink, ChargeurProgressif, TuileIndicateur, DatePipe, NamPipe, MasqueNam, RechercheDetaillee],
+  imports: [FormsModule, RouterLink, ChargeurProgressif, TuileIndicateur, DatePipe, NamPipe, MasqueNam, RechercheDetaillee, IndexPatient],
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
@@ -246,6 +247,18 @@ type Onglet = 'registre' | 'dossier-clinique' | 'fichier';
               (chargerLaSuite)="service.chargerLaSuite()"
             />
           }
+        </section>
+      }
+
+      @case ('index-patient') {
+        <section
+          class="ts-panneau"
+          role="tabpanel"
+          id="panneau-index-patient"
+          aria-labelledby="onglet-index-patient"
+          tabindex="0"
+        >
+          <ts-index-patient (retenue)="service.rafraichir()" />
         </section>
       }
 
@@ -671,6 +684,7 @@ export class Registre implements OnInit {
   protected readonly onglets = ((t) => ([
     { cle: 'registre' as const, get libelle() { return t('ecran.registre.registre'); } },
     { cle: 'dossier-clinique' as const, get libelle() { return t('ecran.registre.dossier-clinique'); } },
+    { cle: 'index-patient' as const, get libelle() { return t('ecran.registre.index-patient'); } },
     { cle: 'fichier' as const, get libelle() { return t('ecran.registre.fichier'); } },
   ]))(this.t);
 

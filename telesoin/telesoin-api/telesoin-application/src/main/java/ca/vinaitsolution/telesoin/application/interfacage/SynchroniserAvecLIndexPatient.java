@@ -12,19 +12,16 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
 import ca.vinaitsolution.telesoin.domain.usager.ChangementDeChamp;
-import ca.vinaitsolution.telesoin.domain.usager.ContenuDeLaFiche;
 import ca.vinaitsolution.telesoin.domain.usager.DepotDoublonsDUsagers;
 import ca.vinaitsolution.telesoin.domain.usager.DepotFichesUsager;
 import ca.vinaitsolution.telesoin.domain.usager.DepotHistoriqueDeLaFiche;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
 import ca.vinaitsolution.telesoin.domain.usager.DoublonDUsagers;
-import ca.vinaitsolution.telesoin.domain.usager.FicheUsager;
 import ca.vinaitsolution.telesoin.domain.usager.IdentifiantSource;
 import ca.vinaitsolution.telesoin.domain.usager.ModificationDeLaFiche;
 import ca.vinaitsolution.telesoin.domain.usager.SourceUsager;
 import ca.vinaitsolution.telesoin.domain.usager.Usager;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -158,17 +155,8 @@ public class SynchroniserAvecLIndexPatient implements TraitementDeMessage {
         if (valeur.isEmpty()) {
             return;
         }
-        FicheUsager fiche = registres.fiches().deLUsager(geste.contexte(), usager)
-                .orElseGet(() -> FicheUsager.vierge(usager, geste.contexte().etablissement()));
-        ContenuDeLaFiche contenu = fiche.contenu();
-        List<IdentifiantSource> identifiants = new ArrayList<>(contenu.identifiantsSources().stream()
-                .filter(identifiant -> !identifiant.systeme().equals(geste.systeme().id())).toList());
-        identifiants.add(new IdentifiantSource(geste.systeme().id(), valeur.get()));
-        ContenuDeLaFiche nouveau = new ContenuDeLaFiche(contenu.numeroDeDossier(), contenu.langue(),
-                contenu.preferences(), contenu.adresses(), contenu.personnesRessources(), identifiants);
-        fiche.reviser(fiche.version(), nouveau, identifiant -> identifiant.equals(geste.systeme().id())
-                        ? geste.systeme().libelles().francais() : identifiant.valeur().toString(), AUTEUR,
-                geste.instant()).ifPresent(registres.fiches()::enregistrer);
+        new IdentifiantDeLIndex(geste.systeme(), valeur.get(), AUTEUR, geste.instant()).porter(registres.fiches(),
+                geste.contexte(), usager);
     }
 
     private String changer(Geste geste, EvenementDIdentite.ChangementDIdentifiant changement) {

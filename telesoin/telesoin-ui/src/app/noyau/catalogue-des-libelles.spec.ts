@@ -149,6 +149,7 @@ import { LIBELLES_SERVICE_RATTACHEMENTS } from '../fonctionnalites/rattachements
 import { LIBELLES_REFERENTIELS } from '../fonctionnalites/referentiels/libelles-referentiels';
 import { LIBELLES_DOUBLONS_D_USAGERS } from '../fonctionnalites/registre/libelles-doublons-d-usagers';
 import { LIBELLES_LANCEMENT_CONTEXTUEL } from '../fonctionnalites/registre/libelles-lancement-contextuel';
+import { LIBELLES_INDEX_PATIENT } from '../fonctionnalites/registre/libelles-index-patient';
 import { LIBELLES_REGISTRE } from '../fonctionnalites/registre/libelles-registre';
 import { LIBELLES_SERVICE_REGISTRE } from '../fonctionnalites/registre/libelles-service-registre';
 import { LIBELLES_REGLES_DE_CONSIGNATION } from '../fonctionnalites/regles-de-consignation/libelles-regles-de-consignation';
@@ -374,6 +375,7 @@ describe('Catalogue des libellés livrés', () => {
     LIBELLES_REFERENTIELS,
     LIBELLES_DOUBLONS_D_USAGERS,
     LIBELLES_LANCEMENT_CONTEXTUEL,
+    LIBELLES_INDEX_PATIENT,
     LIBELLES_REGISTRE,
     LIBELLES_SERVICE_REGISTRE,
     LIBELLES_REGLES_DE_CONSIGNATION,
