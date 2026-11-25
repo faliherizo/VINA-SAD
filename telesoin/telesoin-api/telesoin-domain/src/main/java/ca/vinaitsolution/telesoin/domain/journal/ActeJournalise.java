@@ -113,6 +113,8 @@ public enum ActeJournalise {
     EXECUTER_UNE_DESTRUCTION("Destruction de renseignements exécutée", false),
     CONSULTER_LE_REGISTRE_DES_CLES("Consultation du registre des clés d'un établissement", false),
     PIVOTER_UNE_CLE("Rotation de la clé maîtresse d'un établissement", false),
+    /** Nouvelle version du sel de pseudonymisation d'un établissement, au coffre (Devis 16.10; ADR-0101). */
+    RENOUVELER_LE_SEL_DE_PSEUDONYMISATION("Renouvellement du sel de pseudonymisation d'un établissement", false),
     OPTIMISER_LES_ROUTES("Optimisation des routes d'une équipe pour un jour", false),
     CONSULTER_LES_ROUTES("Consultation des routes d'une équipe pour un jour", false),
     VERROUILLER_UNE_INTERVENTION("Verrouillage d'une intervention chez un intervenant", false),

@@ -6,7 +6,9 @@ import static org.mockito.Mockito.when;
 
 import ca.vinaitsolution.telesoin.application.cles.ChiffrerAuRepos;
 import ca.vinaitsolution.telesoin.application.cles.GererLesCles;
+import ca.vinaitsolution.telesoin.application.cles.SelsAuCoffre;
 import ca.vinaitsolution.telesoin.application.doubles.RegistreDesClesEnMemoire;
+import ca.vinaitsolution.telesoin.application.doubles.SelsEnveloppesEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.ServiceDeClesEnMemoire;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
@@ -43,7 +45,9 @@ class ClesDesEtablissementsControllerTest {
         FournisseurContexte fournisseur = mock(FournisseurContexte.class);
         when(fournisseur.depuis(requete)).thenReturn(new ContexteAutorisation("exploitation", ICI, Set.of(),
                 Set.of(Role.ROLE_TS_SUPER_ADMIN)));
-        ClesDesEtablissementsController controleur = new ClesDesEtablissementsController(cles, fournisseur);
+        SelsAuCoffre sels = new SelsAuCoffre(new SelsAuCoffre.Dependances(service, new SelsEnveloppesEnMemoire(), cles,
+                new SecureRandom()), Clock.fixed(Instant.parse("2027-03-01T15:00:00Z"), ZoneOffset.UTC));
+        ClesDesEtablissementsController controleur = new ClesDesEtablissementsController(cles, sels, fournisseur);
 
         GererLesCles.VueEvenement pivotee = controleur.pivoter(requete, "SQ-CN",
                 new ClesDesEtablissementsController.DemandeRotation("Rotation annuelle"));
@@ -51,5 +55,12 @@ class ClesDesEtablissementsControllerTest {
         assertThat(pivotee.nature()).isEqualTo("PIVOTEE");
         assertThat(controleur.registre(requete, "SQ-CN")).extracting(GererLesCles.VueEvenement::nature)
                 .containsExactly("GENEREE", "PIVOTEE");
+
+        // ADR-0101 : le sel de pseudonymisation se renouvelle par le même point d'entrée, une fois généré.
+        sels.courant(ICI);
+        GererLesCles.VueEvenement renouvele = controleur.renouvelerLeSel(requete, "SQ-CN",
+                new ClesDesEtablissementsController.DemandeRotation("Nouvelle phase d'évaluation"));
+        assertThat(renouvele.nature()).isEqualTo("SEL_RENOUVELE");
+        assertThat(renouvele.versionDeCle()).isEqualTo("sel-v2");
     }
 }

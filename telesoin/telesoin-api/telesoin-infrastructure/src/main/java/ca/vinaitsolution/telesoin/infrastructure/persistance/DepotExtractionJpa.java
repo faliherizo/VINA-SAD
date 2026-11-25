@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.domain.evaluation.DepotExtraction;
 import ca.vinaitsolution.telesoin.domain.evaluation.JeuDeDonnees;
 import ca.vinaitsolution.telesoin.domain.evaluation.PeriodeExtraction;
 import ca.vinaitsolution.telesoin.domain.evaluation.Pseudonyme;
+import ca.vinaitsolution.telesoin.domain.evaluation.SelDePseudonymisation;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import jakarta.persistence.EntityManager;
@@ -18,7 +19,6 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -41,21 +41,16 @@ public class DepotExtractionJpa implements DepotExtraction {
     @PersistenceContext
     private EntityManager gestionnaire;
 
-    private final String sel;
-
-    public DepotExtractionJpa(@Value("${telesoin.evaluation.sel-pseudonymisation}") String sel) {
-        this.sel = sel;
-    }
-
     @Override
     @Transactional(readOnly = true)
     public void parcourir(ContexteAutorisation contexte, JeuDeDonnees jeu, PeriodeExtraction periode,
-                          Consumer<List<String>> consommateur) {
+                          SelDePseudonymisation sel, Consumer<List<String>> consommateur) {
+        Consumer<List<String>> pseudonymise = ligne -> consommateur.accept(pseudonymiser(ligne, sel));
         switch (jeu) {
-            case MESURES -> parcourirMesures(contexte, periode, consommateur);
-            case MESURES_ATTENDUES -> parcourirOccurrences(contexte, periode, consommateur);
-            case ALERTES -> parcourirAlertes(contexte, periode, consommateur);
-            case SUIVIS -> parcourirSuivis(contexte, periode, consommateur);
+            case MESURES -> parcourirMesures(contexte, periode, pseudonymise);
+            case MESURES_ATTENDUES -> parcourirOccurrences(contexte, periode, pseudonymise);
+            case ALERTES -> parcourirAlertes(contexte, periode, pseudonymise);
+            case SUIVIS -> parcourirSuivis(contexte, periode, pseudonymise);
         }
     }
 
@@ -66,7 +61,7 @@ public class DepotExtractionJpa implements DepotExtraction {
                 where m.etablissement = :etablissement and m.priseA between :debut and :fin
                 order by m.priseA asc
                 """, MesureJpa.class, contexte, periode, mesure -> List.of(
-                pseudonyme(mesure.getUsagerId()),
+                mesure.getUsagerId().toString(),
                 mesure.getEtablissement(),
                 mesure.getParametre().name(),
                 texte(mesure.getValeur()),
@@ -85,7 +80,7 @@ public class DepotExtractionJpa implements DepotExtraction {
                 where a.etablissement = :etablissement and a.echeance between :debut and :fin
                 order by a.echeance asc
                 """, MesureAttendueJpa.class, contexte, periode, occurrence -> List.of(
-                pseudonyme(occurrence.getUsagerId()),
+                occurrence.getUsagerId().toString(),
                 occurrence.getEtablissement(),
                 occurrence.getParametre().name(),
                 texte(occurrence.getEcheance()),
@@ -109,7 +104,7 @@ public class DepotExtractionJpa implements DepotExtraction {
                 where a.etablissement = :etablissement and a.genereeA between :debut and :fin
                 order by a.genereeA asc
                 """, AlerteJpa.class, contexte, periode, alerte -> List.of(
-                pseudonyme(alerte.getUsagerId()),
+                alerte.getUsagerId().toString(),
                 alerte.getEtablissement(),
                 alerte.getCodeRegle(),
                 alerte.getNiveau().name(),
@@ -145,7 +140,7 @@ public class DepotExtractionJpa implements DepotExtraction {
                 where e.etablissement = :etablissement and e.activeA between :debut and :fin
                 order by e.activeA asc
                 """, EpisodeSuiviJpa.class, contexte, periode, episode -> List.of(
-                pseudonyme(episode.getUsagerId()),
+                episode.getUsagerId().toString(),
                 episode.getEtablissement(),
                 episode.getCodeProtocole(),
                 String.valueOf(episode.getVersionProtocole()),
@@ -175,8 +170,16 @@ public class DepotExtractionJpa implements DepotExtraction {
         }
     }
 
-    private String pseudonyme(UUID usager) {
-        return Pseudonyme.de(new IdentifiantUsager(usager), sel).valeur();
+    /**
+     * La première valeur de chaque ligne est l'identifiant de l'usager : elle devient son pseudonyme, suivi de la
+     * version du sel. L'identifiant ne quitte jamais l'adaptateur.
+     */
+    private static List<String> pseudonymiser(List<String> ligne, SelDePseudonymisation sel) {
+        List<String> sortie = new ArrayList<>(ligne.size() + 1);
+        sortie.add(Pseudonyme.sous(new IdentifiantUsager(UUID.fromString(ligne.getFirst())), sel).valeur());
+        sortie.add(String.valueOf(sel.version()));
+        sortie.addAll(ligne.subList(1, ligne.size()));
+        return sortie;
     }
 
     private String texte(Object valeur) {

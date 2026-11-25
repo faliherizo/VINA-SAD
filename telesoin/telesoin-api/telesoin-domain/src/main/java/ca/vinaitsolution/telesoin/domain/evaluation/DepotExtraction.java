@@ -17,6 +17,9 @@ import java.util.function.Consumer;
  */
 public interface DepotExtraction {
 
-    void parcourir(ContexteAutorisation contexte, JeuDeDonnees jeu, PeriodeExtraction periode,
+    /**
+     * @param sel le sel sous lequel chaque usager est pseudonymisé; sa version accompagne le pseudonyme (ADR-0101)
+     */
+    void parcourir(ContexteAutorisation contexte, JeuDeDonnees jeu, PeriodeExtraction periode, SelDePseudonymisation sel,
                    Consumer<List<String>> consommateur);
 }

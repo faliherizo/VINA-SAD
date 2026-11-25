@@ -41,6 +41,11 @@ public record Pseudonyme(String valeur) {
         return new Pseudonyme(condenser(ALGORITHME, sel + ":" + usager.valeur()));
     }
 
+    /** Le pseudonyme sous une version du sel (ADR-0101) : la version voyage à côté, dans l'extraction. */
+    public static Pseudonyme sous(IdentifiantUsager usager, SelDePseudonymisation sel) {
+        return de(usager, sel.valeur());
+    }
+
     /**
      * Condensat hexadécimal tronqué, par l'algorithme nommé.
      *

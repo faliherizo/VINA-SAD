@@ -4,6 +4,7 @@ import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.domain.evaluation.DepotExtraction;
 import ca.vinaitsolution.telesoin.domain.evaluation.JeuDeDonnees;
 import ca.vinaitsolution.telesoin.domain.evaluation.PeriodeExtraction;
+import ca.vinaitsolution.telesoin.domain.evaluation.SelsDePseudonymisation;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
@@ -23,9 +24,12 @@ import java.util.function.Consumer;
 public class ExtraireJeuDeDonnees {
 
     private final DepotExtraction depotExtraction;
+    private final SelsDePseudonymisation sels;
 
-    public ExtraireJeuDeDonnees(DepotExtraction depotExtraction) {
+    /** @param sels le sel de chaque établissement, au coffre de clés (ADR-0101) */
+    public ExtraireJeuDeDonnees(DepotExtraction depotExtraction, SelsDePseudonymisation sels) {
         this.depotExtraction = depotExtraction;
+        this.sels = sels;
     }
 
     /**
@@ -37,7 +41,7 @@ public class ExtraireJeuDeDonnees {
     public void executer(ContexteAutorisation contexte, JeuDeDonnees jeu, PeriodeExtraction periode,
                          Consumer<List<String>> consommateur) {
         verifierLAcces(contexte);
-        depotExtraction.parcourir(contexte, jeu, periode, consommateur);
+        depotExtraction.parcourir(contexte, jeu, periode, sels.courant(contexte.etablissement()), consommateur);
     }
 
     /**

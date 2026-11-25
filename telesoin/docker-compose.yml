@@ -71,9 +71,8 @@ services:
       # chez chaque fournisseur d'identités. Les secrets de client, un par établissement, sont
       # désignés à l'écran d'exploitation par « env:NOM » et ajoutés ici depuis le .env.
       TELESOIN_FEDERATION_RETOUR: ${TELESOIN_FEDERATION_RETOUR:-http://localhost:4200/api/session/federation/retour}
-      # Sel des extractions pseudonymisées : secret, et stable dans le temps (deux extractions doivent se
-      # recouper). Sans valeur de repli : le profil prod refuse de démarrer plutôt que d'utiliser un sel connu.
-      TELESOIN_SEL_PSEUDONYMISATION: ${TELESOIN_SEL_PSEUDONYMISATION:?le sel de pseudonymisation doit être défini dans .env}
+      # Le sel des extractions pseudonymisées est au coffre de clés, un par établissement (ADR-0101) : aucune
+      # variable. TELESOIN_SEL_PSEUDONYMISATION n'est plus admise sous le profil prod, qui refuse de démarrer.
       # Premier compte d'exploitation d'une base neuve (Devis 18.11, ADR-0053). Vides : rien n'est amorcé.
       # Renseignés au premier démarrage seulement, puis retirés du .env une fois le mot de passe changé.
       TELESOIN_EXPLOITANT_INITIAL: ${TELESOIN_EXPLOITANT_INITIAL:-}

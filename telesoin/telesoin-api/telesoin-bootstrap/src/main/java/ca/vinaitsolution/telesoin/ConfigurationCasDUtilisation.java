@@ -459,8 +459,10 @@ public class ConfigurationCasDUtilisation {
     }
 
     @Bean
-    public ExtraireJeuDeDonnees extraireJeuDeDonnees(DepotExtraction depotExtraction) {
-        return new ExtraireJeuDeDonnees(depotExtraction);
+    public ExtraireJeuDeDonnees extraireJeuDeDonnees(DepotExtraction depotExtraction,
+                                                     ca.vinaitsolution.telesoin.domain.evaluation.SelsDePseudonymisation
+                                                             sels) {
+        return new ExtraireJeuDeDonnees(depotExtraction, sels);
     }
 
     @Bean

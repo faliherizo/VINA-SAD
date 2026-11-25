@@ -83,6 +83,12 @@ public class GererLesCles implements EffacementCryptographique {
         consigner(etablissement, NatureDEvenementDeCle.GENEREE, version, "systeme", "Premier chiffrement");
     }
 
+    /** Consigne une étape du sel de pseudonymisation (appelé par {@link SelsAuCoffre}, ADR-0101). */
+    VueEvenement selConsigne(IdentifiantEtablissement etablissement, NatureDEvenementDeCle nature, String version,
+                             String par, String motif) {
+        return vue(consigner(etablissement, nature, version, par, motif));
+    }
+
     boolean estGeneree(IdentifiantEtablissement etablissement) {
         return !registre.historique(etablissement).isEmpty();
     }

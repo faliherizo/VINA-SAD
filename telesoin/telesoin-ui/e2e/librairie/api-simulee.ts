@@ -654,6 +654,8 @@ interface Options {
   readonly typesPermis?: unknown;
   /** Volets du dossier de santé permis (US-452); par défaut, tous. */
   readonly voletsPermis?: unknown;
+  /** Registre des clés avec un sel de pseudonymisation déjà généré (ADR-0101). */
+  readonly selDePseudonymisation?: boolean;
   readonly taches?: unknown;
   /** Historique rendu pour toute tâche (DYN-08); à défaut, l'ouverture seule. */
   readonly historiqueTache?: unknown;
@@ -1924,6 +1926,11 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
   const registreDesCles: Record<string, unknown>[] = [{ nature: 'GENEREE', libelle: 'Générée',
     versionDeCle: 'https://coffre.vault.azure.net/keys/telesoin-sq-cn/1a2b3c', par: 'systeme',
     le: '2026-11-18T14:00:00Z', motif: 'Premier chiffrement' }];
+  // ADR-0101 : sur option, le sel de pseudonymisation déjà généré, que l'exploitation renouvelle.
+  if (options.selDePseudonymisation) {
+    registreDesCles.push({ nature: 'SEL_GENERE', libelle: 'Sel de pseudonymisation généré', versionDeCle: 'sel-v1',
+      par: 'systeme', le: '2026-11-18T14:05:00Z', motif: 'Première extraction pseudonymisée' });
+  }
   await page.route('**/api/exploitation/etablissements/*/cles**', async (route) => {
     if (route.request().method() === 'POST') {
       const demande = route.request().postDataJSON() as Record<string, unknown>;
@@ -1935,6 +1942,16 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
       return;
     }
     await route.fulfill({ json: registreDesCles as object });
+  });
+  // Déclarée après l'adresse générique des clés : Playwright retient la dernière déclarée qui correspond.
+  await page.route('**/api/exploitation/etablissements/*/cles/sel/renouvellement', async (route) => {
+    const demande = route.request().postDataJSON() as Record<string, unknown>;
+    const versions = registreDesCles.filter((evenement) => String(evenement['nature']).startsWith('SEL_')).length;
+    const renouvele = { nature: 'SEL_RENOUVELE', libelle: 'Sel de pseudonymisation renouvelé',
+      versionDeCle: `sel-v${versions + 1}`, par: 'exploitation', le: '2026-11-19T15:00:00Z',
+      motif: String(demande['motif']) };
+    registreDesCles.push(renouvele);
+    await route.fulfill({ json: renouvele });
   });
   await page.route('**/api/exploitation/etablissements/*/acces-locaux**', async (route) => {
     const methode = route.request().method();

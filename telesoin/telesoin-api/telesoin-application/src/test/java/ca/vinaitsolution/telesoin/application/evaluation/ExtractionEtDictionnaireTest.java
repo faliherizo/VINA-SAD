@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import ca.vinaitsolution.telesoin.domain.evaluation.DepotExtraction;
 import ca.vinaitsolution.telesoin.domain.evaluation.JeuDeDonnees;
 import ca.vinaitsolution.telesoin.domain.evaluation.PeriodeExtraction;
+import ca.vinaitsolution.telesoin.domain.evaluation.SelDePseudonymisation;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
@@ -40,6 +41,8 @@ class ExtractionEtDictionnaireTest {
         return new ContexteAutorisation("qui", CIUSSS, Set.of(), Set.of(roles));
     }
 
+    private static final SelUniqueDeDeveloppement DEVELOPPEMENT = new SelUniqueDeDeveloppement("sel-d-essai-assez-long");
+
     /** Enregistre ce qui lui a été demandé : c'est ce qui prouve que l'appel a bien eu lieu. */
     private static final class ExtractionEnMemoire implements DepotExtraction {
 
@@ -47,8 +50,9 @@ class ExtractionEtDictionnaireTest {
 
         @Override
         public void parcourir(ContexteAutorisation contexte, JeuDeDonnees jeu,
-                              PeriodeExtraction periode, Consumer<List<String>> consommateur) {
-            appels.add(jeu.name());
+                              PeriodeExtraction periode, SelDePseudonymisation sel,
+                              Consumer<List<String>> consommateur) {
+            appels.add(jeu.name() + "@" + sel.version());
             consommateur.accept(List.of("une", "ligne"));
         }
     }
@@ -61,10 +65,10 @@ class ExtractionEtDictionnaireTest {
         ExtractionEnMemoire depot = new ExtractionEnMemoire();
         List<List<String>> recues = new ArrayList<>();
 
-        new ExtraireJeuDeDonnees(depot).executer(contexte(Role.ROLE_TS_EXTRACTION),
+        new ExtraireJeuDeDonnees(depot, DEVELOPPEMENT).executer(contexte(Role.ROLE_TS_EXTRACTION),
                 JeuDeDonnees.MESURES, PERIODE, recues::add);
 
-        assertThat(depot.appels).containsExactly("MESURES");
+        assertThat(depot.appels).as("le sel de l'établissement, version comprise").containsExactly("MESURES@0");
         assertThat(recues).containsExactly(List.of("une", "ligne"));
     }
 
@@ -74,7 +78,7 @@ class ExtractionEtDictionnaireTest {
     void extractionAutorisee(Role role) {
         ExtractionEnMemoire depot = new ExtractionEnMemoire();
 
-        new ExtraireJeuDeDonnees(depot).executer(contexte(role), JeuDeDonnees.ALERTES, PERIODE,
+        new ExtraireJeuDeDonnees(depot, DEVELOPPEMENT).executer(contexte(role), JeuDeDonnees.ALERTES, PERIODE,
                 ligne -> { });
 
         assertThat(depot.appels).hasSize(1);
@@ -93,7 +97,7 @@ class ExtractionEtDictionnaireTest {
         ExtractionEnMemoire depot = new ExtractionEnMemoire();
         List<List<String>> recues = new ArrayList<>();
 
-        assertThatThrownBy(() -> new ExtraireJeuDeDonnees(depot).executer(contexte(role),
+        assertThatThrownBy(() -> new ExtraireJeuDeDonnees(depot, DEVELOPPEMENT).executer(contexte(role),
                 JeuDeDonnees.MESURES, PERIODE, recues::add))
                 .isInstanceOf(AccesRefuse.class);
 

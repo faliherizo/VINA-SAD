@@ -262,3 +262,5 @@ databaseChangeLog:
       file: db/changelog/133-gardes-inter-etablissements.sql
   - include:
       file: db/changelog/141-consignation-du-dossier-de-sante.sql
+  - include:
+      file: db/changelog/142-sel-de-pseudonymisation-au-coffre.sql
