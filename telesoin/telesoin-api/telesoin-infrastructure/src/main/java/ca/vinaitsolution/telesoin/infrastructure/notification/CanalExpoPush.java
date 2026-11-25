@@ -3,8 +3,11 @@ package ca.vinaitsolution.telesoin.infrastructure.notification;
 import ca.vinaitsolution.telesoin.domain.notification.Canal;
 import ca.vinaitsolution.telesoin.domain.notification.CanalDeNotification;
 import ca.vinaitsolution.telesoin.domain.notification.DepotJetonsDAppareil;
+import ca.vinaitsolution.telesoin.domain.notification.EtatDuRecu;
 import ca.vinaitsolution.telesoin.domain.notification.JetonDAppareil;
 import ca.vinaitsolution.telesoin.domain.notification.NotificationPoussee;
+import ca.vinaitsolution.telesoin.domain.notification.PasserelleDesRecus;
+import ca.vinaitsolution.telesoin.domain.notification.RecuAttendu;
 import ca.vinaitsolution.telesoin.domain.notification.ResultatDeLivraison;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -16,7 +19,10 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -27,10 +33,18 @@ import java.util.Optional;
  * <p>Ses réponses se traduisent ainsi : un appareil accepté suffit à livrer; {@code DeviceNotRegistered} retire le
  * jeton et ne se reprend pas; un statut 429 ou 5xx, {@code MessageRateExceeded} ou une passerelle injoignable se
  * reprennent; tout autre refus est définitif. Éprouvé contre un simulateur fidèle au contrat public.
+ *
+ * <p>Accepter n'est pas remettre (ADR-0109) : chaque appareil accepté rend un ticket, livré avec le résultat pour
+ * être relu plus tard par {@code POST /--/api/v2/push/getReceipts} — {@code {"ids":[…]}} en entrée,
+ * {@code {"data":{ticket:{"status":"ok"}|{"status":"error","details":{"error":…}}}}} en sortie, un ticket absent
+ * n'étant pas encore prêt. Une passerelle injoignable ou qui refuse la requête ne rend rien.
  */
-public class CanalExpoPush implements CanalDeNotification {
+public class CanalExpoPush implements CanalDeNotification, PasserelleDesRecus {
 
     static final String CHEMIN = "/--/api/v2/push/send";
+    static final String CHEMIN_DES_RECUS = "/--/api/v2/push/getReceipts";
+    /* La passerelle relit au plus mille reçus par requête. */
+    static final int RECUS_PAR_REQUETE = 1000;
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final Duration DELAI = Duration.ofSeconds(10);
 
@@ -76,11 +90,53 @@ public class CanalExpoPush implements CanalDeNotification {
     private HttpRequest requete(NotificationPoussee notification, List<JetonDAppareil> jetons) {
         ArrayNode messages = JSON.createArrayNode();
         jetons.forEach(jeton -> messages.add(message(notification, jeton.jeton())));
-        HttpRequest.Builder requete = HttpRequest.newBuilder(adresse.resolve(CHEMIN)).timeout(DELAI)
+        return poster(CHEMIN, messages.toString());
+    }
+
+    private HttpRequest poster(String chemin, String corps) {
+        HttpRequest.Builder requete = HttpRequest.newBuilder(adresse.resolve(chemin)).timeout(DELAI)
                 .header("Accept", "application/json").header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(messages.toString()));
+                .POST(HttpRequest.BodyPublishers.ofString(corps));
         jetonDAcces.ifPresent(jeton -> requete.header("Authorization", "Bearer " + jeton));
         return requete.build();
+    }
+
+    @Override
+    public Optional<Map<String, EtatDuRecu>> relire(List<String> tickets) {
+        if (tickets.isEmpty()) {
+            return Optional.of(Map.of());
+        }
+        if (tickets.size() > RECUS_PAR_REQUETE) {
+            return Optional.empty();
+        }
+        ObjectNode corps = JSON.createObjectNode();
+        tickets.forEach(corps.putArray("ids")::add);
+        try {
+            HttpResponse<String> reponse = client.send(poster(CHEMIN_DES_RECUS, corps.toString()),
+                    HttpResponse.BodyHandlers.ofString());
+            return reponse.statusCode() == 200 ? Optional.of(etats(JSON.readTree(reponse.body()).path("data")))
+                    : Optional.empty();
+        } catch (IOException echec) {
+            return Optional.empty();
+        } catch (InterruptedException interrompu) {
+            Thread.currentThread().interrupt();
+            return Optional.empty();
+        }
+    }
+
+    /** L'état de chaque reçu rendu; une entrée sans statut reconnu n'est pas encore un reçu. */
+    private static Map<String, EtatDuRecu> etats(JsonNode recus) {
+        Map<String, EtatDuRecu> etats = new HashMap<>();
+        recus.properties().forEach(entree -> {
+            String statut = entree.getValue().path("status").asText();
+            if ("ok".equals(statut)) {
+                etats.put(entree.getKey(), new EtatDuRecu.Remis());
+            } else if ("error".equals(statut)) {
+                etats.put(entree.getKey(), new EtatDuRecu.Refuse(entree.getValue().path("details").path("error")
+                        .asText()));
+            }
+        });
+        return etats;
     }
 
     /** Le message d'un appareil : le texte du sujet et l'écran à ouvrir, sans nom ni renseignement de santé. */
@@ -104,7 +160,7 @@ public class CanalExpoPush implements CanalDeNotification {
         Bilan bilan = new Bilan();
         for (int rang = 0; rang < jetons.size(); rang++) {
             String jeton = jetons.get(rang).jeton();
-            if (bilan.compter(recus.path(rang))) {
+            if (bilan.compter(recus.path(rang), jeton)) {
                 appareils.retirer(notification.etablissement(), jeton);
             }
         }
@@ -117,15 +173,20 @@ public class CanalExpoPush implements CanalDeNotification {
         private static final String PERIME = "DeviceNotRegistered";
         private static final String SATURE = "MessageRateExceeded";
 
+        private final List<RecuAttendu> recus = new ArrayList<>();
         private int acceptes;
         private int retires;
         private int aReprendre;
         private String refus = "";
 
         /** Compte la réponse d'un appareil; vrai si son jeton est périmé et doit être retiré. */
-        boolean compter(JsonNode recu) {
+        boolean compter(JsonNode recu, String jeton) {
             if ("ok".equals(recu.path("status").asText())) {
                 acceptes++;
+                String ticket = recu.path("id").asText();
+                if (!ticket.isBlank() && ticket.length() <= 100) {
+                    recus.add(new RecuAttendu(ticket, jeton));
+                }
                 return false;
             }
             String erreur = recu.path("details").path("error").asText(recu.isMissingNode() ? "ReponseAbsente" : "");
@@ -144,7 +205,7 @@ public class CanalExpoPush implements CanalDeNotification {
             String detail = "Passerelle Expo : %d accepté(s), %d jeton(s) périmé(s) retiré(s)%s.".formatted(acceptes,
                     retires, refus.isEmpty() ? "" : ", refus " + refus);
             if (acceptes > 0) {
-                return new ResultatDeLivraison.Livree(detail);
+                return new ResultatDeLivraison.Livree(detail, recus);
             }
             return aReprendre > 0 ? new ResultatDeLivraison.EchecTemporaire(detail)
                     : new ResultatDeLivraison.EchecDefinitif(detail);

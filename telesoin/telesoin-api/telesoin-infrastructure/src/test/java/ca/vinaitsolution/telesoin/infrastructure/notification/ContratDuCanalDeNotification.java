@@ -33,6 +33,9 @@ public abstract class ContratDuCanalDeNotification {
 
     protected abstract Canal canalAttendu();
 
+    /** Vrai si le canal laisse des reçus à relire quand il accepte (ADR-0109) : une passerelle, non la voie directe. */
+    protected abstract boolean laisseDesRecus();
+
     /** Tout ce que le transport a reçu, tel qu'il l'a reçu. */
     protected abstract List<String> transmis();
 
@@ -78,5 +81,21 @@ public abstract class ContratDuCanalDeNotification {
             assertThat(resultat).isInstanceOf(ResultatDeLivraison.EchecTemporaire.class);
             assertThat(resultat.detail()).isNotBlank();
         }).doesNotThrowAnyException();
+    }
+
+    @Test
+    @DisplayName("contrat (ADR-0109) : une livraison acceptée annonce ses reçus à relire — un ticket et un appareil "
+            + "chacun —, et seule une passerelle en laisse")
+    void recusAnnonces() {
+        ResultatDeLivraison resultat = canal().livrer(notification(SujetDeNotification.TOURNEE_MODIFIEE,
+                canalAttendu()));
+
+        assertThat(resultat).isInstanceOfSatisfying(ResultatDeLivraison.Livree.class, livree -> {
+            assertThat(livree.recus().isEmpty()).isEqualTo(!laisseDesRecus());
+            assertThat(livree.recus()).allSatisfy(recu -> {
+                assertThat(recu.ticket()).isNotBlank().doesNotContain(DESTINATAIRE);
+                assertThat(recu.jeton()).isNotBlank();
+            });
+        });
     }
 }

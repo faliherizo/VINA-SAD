@@ -9,6 +9,9 @@ import ca.vinaitsolution.telesoin.domain.notification.EnvoiDeNotification;
 import ca.vinaitsolution.telesoin.domain.notification.JetonDAppareil;
 import ca.vinaitsolution.telesoin.domain.notification.NotificationPoussee;
 import ca.vinaitsolution.telesoin.domain.notification.NotificationsRecues;
+import ca.vinaitsolution.telesoin.domain.notification.RecuARelire;
+import ca.vinaitsolution.telesoin.domain.notification.RecusDeLivraison;
+import ca.vinaitsolution.telesoin.domain.notification.ReleveDuRecu;
 import ca.vinaitsolution.telesoin.domain.notification.TentativeDeLivraison;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
@@ -36,10 +39,13 @@ public final class NotificationsEnMemoire {
     }
 
     /** La boîte d'envoi : idempotente par (établissement, clé, canal), comme la base. */
-    public static final class Boite implements BoiteDEnvoi, NotificationsRecues {
+    public static final class Boite implements BoiteDEnvoi, NotificationsRecues, RecusDeLivraison {
 
         private final Map<UUID, EnvoiDeNotification> envois = new LinkedHashMap<>();
         public final List<TentativeDeLivraison> journal = new ArrayList<>();
+        /** ADR-0109 : les reçus de la passerelle, à relire puis relus, et leurs relectures au journal. */
+        private final List<RecuARelire> recus = new ArrayList<>();
+        public final List<ReleveDuRecu> releves = new ArrayList<>();
 
         public List<EnvoiDeNotification> tous() {
             return List.copyOf(envois.values());
@@ -74,6 +80,20 @@ public final class NotificationsEnMemoire {
         public void consigner(EnvoiDeNotification.Consignation consignation) {
             envois.put(consignation.envoi().notification().identifiant(), consignation.envoi());
             journal.add(consignation.tentative());
+            recus.addAll(consignation.recus());
+        }
+
+        @Override
+        public List<RecuARelire> aRelire(Instant acceptesAuPlusTard, int limite) {
+            return recus.stream().filter(recu -> !recu.accepteLe().isAfter(acceptesAuPlusTard))
+                    .sorted(Comparator.comparing(RecuARelire::accepteLe)).limit(limite).toList();
+        }
+
+        @Override
+        public void consigner(ReleveDuRecu releve) {
+            recus.removeIf(recu -> recu.etablissement().equals(releve.recu().etablissement())
+                    && recu.ticket().equals(releve.recu().ticket()));
+            releves.add(releve);
         }
 
         @Override

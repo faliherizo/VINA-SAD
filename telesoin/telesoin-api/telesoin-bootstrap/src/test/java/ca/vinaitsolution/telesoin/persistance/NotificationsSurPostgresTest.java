@@ -8,11 +8,13 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import ca.vinaitsolution.telesoin.OrdonnanceurDesNotifications;
 import ca.vinaitsolution.telesoin.application.notification.EmettreDesNotifications;
 import ca.vinaitsolution.telesoin.application.notification.LivrerLesNotifications;
+import ca.vinaitsolution.telesoin.application.notification.RelireLesRecus;
 import ca.vinaitsolution.telesoin.application.plateforme.ParametresDEtablissement;
 import ca.vinaitsolution.telesoin.domain.notification.BoiteDEnvoi;
 import ca.vinaitsolution.telesoin.domain.notification.DepotJetonsDAppareil;
 import ca.vinaitsolution.telesoin.domain.notification.NotificationsRecues;
 import ca.vinaitsolution.telesoin.domain.notification.PolitiqueDeReprise;
+import ca.vinaitsolution.telesoin.domain.notification.RecusDeLivraison;
 import ca.vinaitsolution.telesoin.domain.notification.SujetDeNotification;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.CloisonnementDeLaBase;
@@ -20,13 +22,16 @@ import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.MotifDeContournem
 import ca.vinaitsolution.telesoin.infrastructure.notification.CanalDansLApplication;
 import ca.vinaitsolution.telesoin.infrastructure.notification.CanalExpoPush;
 import ca.vinaitsolution.telesoin.infrastructure.notification.ContratDeLaBoiteDEnvoi;
+import ca.vinaitsolution.telesoin.infrastructure.notification.ContratDesRecusDeLivraison;
 import ca.vinaitsolution.telesoin.infrastructure.notification.SimulateurExpoPush;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
@@ -65,6 +70,7 @@ class NotificationsSurPostgresTest extends SurPostgresReel {
     @Autowired private SimpMessageSendingOperations messagerie;
     @Autowired private ParametresDEtablissement parametres;
     @Autowired private OrdonnanceurDesNotifications ordonnanceur;
+    @Autowired private RecusDeLivraison recusDeLivraison;
 
     private static MockHttpServletRequestBuilder comme(MockHttpServletRequestBuilder requete,
                                                        IdentifiantEtablissement ici, String utilisateur, String role) {
@@ -174,6 +180,88 @@ class NotificationsSurPostgresTest extends SurPostgresReel {
         assertThat(jdbc.queryForList("select l.detail from livraison_de_notification l where l.etablissement = ? "
                 + "and l.issue = 'ECHEC_DEFINITIF'", String.class, ici.code()))
                 .containsExactly("Canal MOBILE non offert dans cet environnement.");
+    }
+
+    private List<String> journalMobile(IdentifiantEtablissement ici) {
+        return jdbc.queryForList("select l.numero || '/' || l.issue from livraison_de_notification l join "
+                + "envoi_de_notification e on e.identifiant = l.envoi_id where e.etablissement = ? and e.canal = "
+                + "'MOBILE' order by l.numero", String.class, ici.code());
+    }
+
+    @Test
+    @DisplayName("ADR-0109 : les reçus des envois acceptés se relisent, s'ajoutent au journal; l'appareil désinstallé "
+            + "perd son jeton; rien ne se relit deux fois, ni hors de son établissement")
+    void recusDeLivraison() throws Exception {
+        IdentifiantEtablissement ici = nouvelEtablissement();
+        IdentifiantEtablissement ailleurs = nouvelEtablissement();
+        assertThat(enregistrer(ici, RENFORT, "ROLE_TS_INTERVENANT", "ExponentPushToken[essai-recu]")).isEqualTo(204);
+        assertThat(enregistrer(ici, RENFORT, "ROLE_TS_INTERVENANT", "ExponentPushToken[essai-Desinstalle]"))
+                .isEqualTo(204);
+        emettre.emettre(ici, SujetDeNotification.TOURNEE_MODIFIEE, List.of(RENFORT), "essai:recus", Instant.now());
+
+        try (SimulateurExpoPush passerelle = new SimulateurExpoPush()) {
+            relayer(passerelle);
+            assertThat(jdbc.queryForList("select jeton from recu_a_relire where etablissement = ? and relu_le is null "
+                    + "order by jeton", String.class, ici.code())).as("un reçu à relire par appareil accepté")
+                    .containsExactly("ExponentPushToken[essai-Desinstalle]", "ExponentPushToken[essai-recu]");
+            assertThat(cloisonnement.restreindreA(ailleurs, () -> jdbc.queryForObject("select count(*) from "
+                    + "recu_a_relire where etablissement = ?", Integer.class, ici.code())))
+                    .as("sécurité au niveau des lignes").isZero();
+
+            RelireLesRecus relire = new RelireLesRecus(recusDeLivraison, new CanalExpoPush(passerelle.adresse(),
+                    Optional.empty(), HttpClient.newHttpClient(), jetons), jetons,
+                    Clock.fixed(Instant.now().plus(Duration.ofMinutes(20)), ZoneOffset.UTC));
+            assertThat(cloisonnement.contourner(MotifDeContournement.ORDONNANCEUR, () -> relire.relire(10_000)))
+                    .isGreaterThanOrEqualTo(2);
+            assertThat(cloisonnement.contourner(MotifDeContournement.ORDONNANCEUR, () -> relire.relire(10_000)))
+                    .as("rien ne se relit deux fois").isZero();
+        }
+
+        List<String> journal = journalMobile(ici);
+        assertThat(journal).as("le journal en ajout seul, à la suite de la tentative")
+                .extracting(ligne -> ligne.substring(0, ligne.indexOf('/'))).containsExactly("1", "2", "3");
+        assertThat(journal).extracting(ligne -> ligne.substring(ligne.indexOf('/') + 1)).first()
+                .isEqualTo("LIVREE");
+        assertThat(journal).extracting(ligne -> ligne.substring(ligne.indexOf('/') + 1)).containsExactlyInAnyOrder(
+                "LIVREE", "RECU_APPAREIL_PERIME", "RECU_REMIS");
+        assertThat(jdbc.queryForObject("select count(*) from recu_a_relire where etablissement = ? and relu_le is "
+                + "null", Integer.class, ici.code())).isZero();
+        assertThat(jdbc.queryForList("select jeton from jeton_d_appareil where etablissement = ?", String.class,
+                ici.code())).containsExactly("ExponentPushToken[essai-recu]");
+    }
+
+    @Test
+    @DisplayName("ADR-0109 : la relecture planifiée, sans passerelle dans l'environnement, ne consigne rien")
+    void relectureSansPasserelle() {
+        IdentifiantEtablissement ici = nouvelEtablissement();
+        ordonnanceur.relireLesRecus();
+        assertThat(jdbc.queryForObject("select count(*) from livraison_de_notification where etablissement = ?",
+                Integer.class, ici.code())).isZero();
+    }
+
+    @Nested
+    @DisplayName("Contrat des reçus de livraison, sur PostgreSQL")
+    class ContratDesRecus extends ContratDesRecusDeLivraison {
+
+        private IdentifiantEtablissement ici;
+
+        @Override
+        protected BoiteDEnvoi boite() {
+            return boite;
+        }
+
+        @Override
+        protected RecusDeLivraison recus() {
+            return recusDeLivraison;
+        }
+
+        @Override
+        protected IdentifiantEtablissement ici() {
+            if (ici == null) {
+                ici = nouvelEtablissement();
+            }
+            return ici;
+        }
     }
 
     @Nested

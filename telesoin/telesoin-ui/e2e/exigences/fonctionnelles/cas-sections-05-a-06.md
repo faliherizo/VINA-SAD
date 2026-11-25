@@ -194,7 +194,7 @@ Annuler et reporter une occurrence : EF-5.8-3 (même règle, ADR-0040).
 |---|---|---|---|---|
 | EF-6.7-1 | pilote | Semaine de l'équipe | « Relever les anomalies » | « Aucune route n'a pu accueillir l'intervention — L'adresse … n'a pas pu être localisée. »; chevauchement de inf.tremblay; « 2 anomalie(s). » |
 | EF-6.7-2 | intervenant | — | Tenter `/routes` | **Refus** : les routes et leurs anomalies ne lui sont pas offertes |
-| EF-6.7-3 | — | — | **Non applicable** | Motif : anomalie relevée hors du calcul d'un plan — aucune veille périodique de l'agenda; la notification poussée au répartiteur au calcul d'un plan est éprouvée par `scenarios/notifications-poussees.spec.ts` (ADR-0095) |
+| EF-6.7-3 | — | — | **Non applicable** | Motif : anomalie relevée hors du calcul d'un plan — la veille périodique de l'agenda (ADR-0109) est un traitement planifié sans écran propre, éprouvé par `VeilleDeLaPlanificationSurPostgresTest` et la BDD US-461; la notification qu'elle dépose est celle du calcul d'un plan, affichée par la même zone (`scenarios/notifications-poussees.spec.ts`, ADR-0095); reste : canal mobile sur simulateur |
 
 ## 6.8 Mode hors ligne sécurisé — 🟡
 

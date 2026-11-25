@@ -34,6 +34,11 @@ class CanalDansLApplicationTest extends ContratDuCanalDeNotification {
     }
 
     @Override
+    protected boolean laisseDesRecus() {
+        return false;
+    }
+
+    @Override
     protected CanalDeNotification canal() {
         return sur((message, delai) -> recus.add(message));
     }

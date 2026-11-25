@@ -4591,9 +4591,9 @@
       "titre": "anomalie relevée hors du calcul d’un plan",
       "refus": false,
       "applicable": false,
-      "motifNonApplicable": "aucune veille périodique de l’agenda (la notification poussée au calcul d’un plan est éprouvée par scenarios/notifications-poussees.spec.ts)",
+      "motifNonApplicable": "la veille périodique de l’agenda est un traitement planifié sans écran propre (ADR-0109 : VeilleDeLaPlanificationSurPostgresTest, BDD US-461); la notification qu’elle dépose est celle du calcul d’un plan, affichée par la même zone (scenarios/notifications-poussees.spec.ts); le canal mobile reste sur simulateur",
       "resteDansLaMatrice": [
-        "veille périodique"
+        "canal mobile sur simulateur"
       ]
     },
     {

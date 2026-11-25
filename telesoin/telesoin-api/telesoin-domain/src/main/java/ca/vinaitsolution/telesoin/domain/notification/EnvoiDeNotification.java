@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.domain.notification;
 
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
+import java.util.List;
 
 /**
  * Une notification dans la boîte d'envoi (ADR-0095) : déposée dans la transaction qui la fait naître, puis livrée
@@ -15,8 +16,15 @@ public record EnvoiDeNotification(NotificationPoussee notification, Etat etat, i
         EN_ATTENTE, LIVREE, ABANDONNEE
     }
 
-    /** Ce que produit une tentative : l'envoi après elle, et la ligne du journal. */
-    public record Consignation(EnvoiDeNotification envoi, TentativeDeLivraison tentative) {
+    /**
+     * Ce que produit une tentative : l'envoi après elle, la ligne du journal, et les reçus que la passerelle laisse
+     * à relire quand elle l'a acceptée (ADR-0109).
+     */
+    public record Consignation(EnvoiDeNotification envoi, TentativeDeLivraison tentative, List<RecuARelire> recus) {
+
+        public Consignation {
+            recus = recus == null ? List.of() : List.copyOf(recus);
+        }
     }
 
     public EnvoiDeNotification {
@@ -42,7 +50,10 @@ public record EnvoiDeNotification(NotificationPoussee notification, Etat etat, i
         int numero = tentatives + 1;
         TentativeDeLivraison tentative = new TentativeDeLivraison(notification.identifiant(), numero, maintenant,
                 TentativeDeLivraison.issueDe(resultat), resultat.detail());
-        return new Consignation(apres(resultat, numero, maintenant, reprise), tentative);
+        List<RecuARelire> recus = resultat instanceof ResultatDeLivraison.Livree livree ? livree.recus().stream()
+                .map(recu -> new RecuARelire(notification.identifiant(), notification.etablissement(), recu,
+                        maintenant)).toList() : List.of();
+        return new Consignation(apres(resultat, numero, maintenant, reprise), tentative, recus);
     }
 
     private EnvoiDeNotification apres(ResultatDeLivraison resultat, int numero, Instant maintenant,

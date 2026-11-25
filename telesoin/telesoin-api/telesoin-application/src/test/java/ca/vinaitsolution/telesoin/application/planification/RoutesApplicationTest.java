@@ -661,4 +661,121 @@ class RoutesApplicationTest {
                     .hasMessageContaining("chacune une fois");
         }
     }
+
+    @Nested
+    @DisplayName("veille périodique de l'agenda (critère 6.7, ADR-0109)")
+    class Veille {
+
+        private final List<ca.vinaitsolution.telesoin.domain.tenant.Etablissement> etablissements = new ArrayList<>(
+                List.of(ca.vinaitsolution.telesoin.domain.tenant.Etablissement.inscrire(ICI, "CISSS", "exploitation",
+                        MAINTENANT)));
+        private final Set<IdentifiantEtablissement> sansPlanification = new java.util.HashSet<>();
+        private long horizon = VeillerSurLaPlanification.HORIZON_PAR_DEFAUT;
+        private final ca.vinaitsolution.telesoin.application.notification.EmettreDesNotifications emettre =
+                NotificationsEnMemoire.ecriture(boite).notifications();
+
+        private VeillerSurLaPlanification veille() {
+            ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements registre =
+                    new ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements() {
+                        @Override
+                        public List<ca.vinaitsolution.telesoin.domain.tenant.Etablissement> tous() {
+                            return List.copyOf(etablissements);
+                        }
+
+                        @Override
+                        public Optional<ca.vinaitsolution.telesoin.domain.tenant.Etablissement> parIdentifiant(
+                                IdentifiantEtablissement identifiant) {
+                            return Optional.empty();
+                        }
+
+                        @Override
+                        public void enregistrer(ca.vinaitsolution.telesoin.domain.tenant.Etablissement etablissement) {
+                            etablissements.add(etablissement);
+                        }
+                    };
+            return new VeillerSurLaPlanification(sources, routes, new VeillerSurLaPlanification.Perimetre(registre,
+                    systeme -> !sansPlanification.contains(systeme.etablissement()), etablissement -> horizon),
+                    emettre);
+        }
+
+        private List<String> cles() {
+            return boite.tous().stream().map(envoi -> envoi.notification().cleDIdempotence()).toList();
+        }
+
+        @Test
+        @DisplayName("non assignée et chevauchement poussés une fois aux responsables; résolue, rien; nouvelle, poussée")
+        void uneFoisParAnomalie() {
+            UUID erables = visite("12, rue des Érables");
+            UUID premiere = visite("150, avenue Rouleau");
+            UUID seconde = visite("150, avenue Rouleau");
+            assigner(premiere, "inf.a");
+            assigner(seconde, "inf.a");
+
+            assertThat(veille().veiller()).isEqualTo(2);
+
+            assertThat(boite.tous()).as("seule la responsable de l'équipe, dans l'application, au texte du sujet")
+                    .extracting(envoi -> envoi.notification().destinataire(), envoi -> envoi.notification().sujet(),
+                            envoi -> envoi.notification().canal()).containsOnly(org.assertj.core.groups.Tuple.tuple(
+                            "inf.b", SujetDeNotification.INTERVENTION_A_PLANIFIER, Canal.APPLICATION));
+            assertThat(cles()).allSatisfy(cle -> assertThat(cle).startsWith("INTERVENTION_A_PLANIFIER:veille:")
+                    .hasSizeLessThanOrEqualTo(200).doesNotContain(erables.toString(), seconde.toString()));
+            assertThat(veille().veiller()).as("chaque anomalie ne s'annonce qu'une fois").isZero();
+
+            assigner(erables, "inf.b");
+            assertThat(veille().veiller()).as("l'anomalie résolue ne pousse rien").isZero();
+
+            visite("12, rue des Érables");
+            assertThat(veille().veiller()).as("une anomalie nouvelle est poussée").isEqualTo(1);
+            assertThat(boite.tous()).hasSize(3);
+        }
+
+        @Test
+        @DisplayName("une intervention que le plan du jour n'a pas placée a déjà été signalée à son calcul")
+        void dejaSignaleeParLePlan() {
+            visite("1, rue Inconnue");
+            router.optimiser(pilote, sad, MARDI, null);
+            int auCalcul = boite.tous().size();
+
+            assertThat(veille().veiller()).isZero();
+            assertThat(boite.tous()).hasSize(auCalcul);
+        }
+
+        @Test
+        @DisplayName("hors de l'horizon, établissement inactif, planification non offerte, équipe dissoute : rien")
+        void perimetre() {
+            visite("12, rue des Érables");
+
+            horizon = 1;
+            assertThat(veille().veiller()).as("mardi est hors d'un horizon d'un jour").isZero();
+            horizon = 7;
+            sansPlanification.add(ICI);
+            assertThat(veille().veiller()).isZero();
+            sansPlanification.clear();
+            etablissements.set(0, ca.vinaitsolution.telesoin.domain.tenant.Etablissement.preparer(ICI, "CISSS",
+                    "exploitation", MAINTENANT));
+            assertThat(veille().veiller()).isZero();
+            assertThat(boite.tous()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("l'horizon se lit aux paramètres du module « planification », sept jours à défaut")
+        void horizonParametre() {
+            ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules catalogue =
+                    ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules.constituer(List.of(
+                            ca.vinaitsolution.telesoin.domain.plateforme.DescripteurDeModule.declarer(
+                                    RegleDesConflitsDeLEtablissement.MODULE, "1", Set.of(), Set.of("planification"),
+                                    false).avecParametres(ca.vinaitsolution.telesoin.domain.plateforme
+                                    .ChampDeConfiguration.entier(VeillerSurLaPlanification.PARAMETRE_HORIZON, 1, 31,
+                                            VeillerSurLaPlanification.HORIZON_PAR_DEFAUT))));
+            java.time.Clock horloge = java.time.Clock.fixed(MAINTENANT, TORONTO);
+            ca.vinaitsolution.telesoin.application.doubles.ParametresDEssai fixes =
+                    new ca.vinaitsolution.telesoin.application.doubles.ParametresDEssai(horloge).avec(ICI,
+                            RegleDesConflitsDeLEtablissement.MODULE, VeillerSurLaPlanification.PARAMETRE_HORIZON, "14");
+            assertThat(VeillerSurLaPlanification.horizonSelon(new ca.vinaitsolution.telesoin.application.plateforme
+                    .ParametresDEtablissement(catalogue, fixes, horloge)).apply(ICI)).isEqualTo(14L);
+            assertThat(VeillerSurLaPlanification.horizonSelon(new ca.vinaitsolution.telesoin.application.plateforme
+                    .ParametresDEtablissement(catalogue, new ca.vinaitsolution.telesoin.application.doubles
+                    .ParametresDEssai(horloge), horloge)).apply(ICI)).isEqualTo(7L);
+        }
+    }
 }

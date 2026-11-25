@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.planification;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -46,6 +47,18 @@ public final class AnomaliesDePlanification {
         public Anomalie {
             intervenant = intervenant == null ? Optional.empty() : intervenant;
             autre = autre == null ? Optional.empty() : autre;
+        }
+
+        /**
+         * Ce qui désigne cette anomalie d'un passage à l'autre de la veille (critère 6.7, ADR-0109) : son
+         * occurrence, sa nature et, pour un chevauchement, l'intervenant et l'autre occurrence. Condensée en un
+         * identifiant de taille fixe, déterministe, pour tenir dans la clé d'idempotence de la boîte d'envoi : la
+         * même anomalie relevée deux fois ne s'annonce qu'une fois.
+         */
+        public String empreinte() {
+            String designation = String.join("|", occurrence.toString(), nature.name(), intervenant.orElse(""),
+                    autre.map(UUID::toString).orElse(""));
+            return UUID.nameUUIDFromBytes(designation.getBytes(StandardCharsets.UTF_8)).toString();
         }
     }
 
