@@ -300,3 +300,7 @@ databaseChangeLog:
       file: db/changelog/154-consentement-depuis-l-espace-de-l-usager.sql
   - include:
       file: db/changelog/155-tentatives-sur-compte-inconnu.sql
+  - include:
+      file: db/changelog/158-anomalies-relevees.sql
+  - include:
+      file: db/changelog/159-formulaires-de-terrain.sql

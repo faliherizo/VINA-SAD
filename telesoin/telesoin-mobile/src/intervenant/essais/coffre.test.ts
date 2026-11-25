@@ -30,6 +30,30 @@ describe('Coffre chiffré de la tournée', () => {
     assert.deepEqual(await coffre.lire('paquet'), PAQUET);
   });
 
+  it('se donne à une autre personne vide, et garde tout pour la même (ADR-0118)', async () => {
+    const { coffre } = coffreChiffre(new HorlogeReglable(DEBUT));
+    await coffre.attribuerA('inf.a');
+    await coffre.ecrire('file', { a: 1 });
+    await coffre.attribuerA('inf.a');
+    assert.deepEqual(await coffre.lire('file'), { a: 1 });
+    await coffre.attribuerA('inf.b');
+    assert.equal(await coffre.lire('file'), null);
+    assert.equal(await coffre.lire('proprietaire'), 'inf.b');
+  });
+
+  it('un espace ne touche ni la clé ni le contenu de l’autre', async () => {
+    const trousseau = new TrousseauEnMemoire();
+    const stockage = new StockageEnMemoire();
+    const dependances = { trousseau, chiffrement: chiffrementWebCrypto(), stockage, horloge: () => DEBUT };
+    const tournee = new CoffreDeTournee(dependances);
+    const mesures = new CoffreDeTournee(dependances, 'mesures');
+    await tournee.ecrire('file', { a: 1 });
+    await mesures.ecrire('mesures', [1]);
+    await tournee.effacerTout();
+    assert.deepEqual(await mesures.lire('mesures'), [1]);
+    assert.equal(await tournee.lire('file'), null);
+  });
+
   it('chiffre deux fois le même contenu en deux textes différents (IV aléatoire)', async () => {
     const { coffre, stockage } = coffreChiffre(new HorlogeReglable(DEBUT));
     await coffre.ecrire('file', { a: 1 });

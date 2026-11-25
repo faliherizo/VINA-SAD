@@ -1,7 +1,9 @@
 package ca.vinaitsolution.telesoin.application.tournee;
 
+import ca.vinaitsolution.telesoin.domain.tournee.FormulaireDeTournee;
 import ca.vinaitsolution.telesoin.domain.tournee.IssueDeLOperation;
 import ca.vinaitsolution.telesoin.domain.tournee.ListesDeSaisie;
+import ca.vinaitsolution.telesoin.domain.tournee.PlanDeTournee;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -20,12 +22,13 @@ public final class VuesDeLaTournee {
      *
      * @param expireA instant où l'appareil doit l'avoir effacé, réseau ou non (critère 16.11)
      * @param listes  statuts, motifs et types de note que la saisie hors ligne propose
+     * @param formulaires les formulaires des usagers visités, chacun une fois (critère 6.8, ADR-0118)
      * @param trajet  la route planifiée d'aujourd'hui pour la carte (critère 6.4, ADR-0104); {@code null} si la
      *                personne n'a pas été routée ce jour-là
      */
     public record VuePaquet(String intervenant, LocalDate du, LocalDate au, Instant telechargeA, Instant expireA,
                             List<VueVisite> visites, List<VueDossier> dossiers, ListesDeSaisie listes,
-                            VueTrajet trajet) {
+                            VueTrajet trajet, List<FormulaireDeTournee> formulaires) {
     }
 
     /**
@@ -48,14 +51,21 @@ public final class VuesDeLaTournee {
      *
      * @param versionDuService version du service rendu au téléchargement : la confirmation hors ligne la
      *                         renvoie, et le serveur sait ainsi si quelqu'un l'a devancée
+     * @param mecanismes       mécanismes de confirmation offerts à la personne (critère 7.6, ADR-0118)
      */
     public record VueVisite(String occurrence, LocalDate jour, String debut, String fin, String mode,
-                            String service, String lieu, String usager, boolean annulee, int versionDuService) {
+                            String service, String lieu, String usager, boolean annulee, int versionDuService,
+                            List<String> mecanismes) {
     }
 
-    /** Ce que la visite exige de savoir de l'usager, et rien de plus. */
+    /**
+     * Ce que la visite exige de savoir de l'usager, et rien de plus.
+     *
+     * @param plansALire  les plans en vigueur, élément par élément
+     * @param formulaires codes des formulaires qui s'appliquent à lui, décrits au paquet
+     */
     public record VueDossier(String usager, String nom, String adresse, List<String> consignes,
-                             List<String> plans) {
+                             List<String> plans, List<PlanDeTournee> plansALire, List<String> formulaires) {
     }
 
     /**

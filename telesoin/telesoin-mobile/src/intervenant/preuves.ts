@@ -1,4 +1,5 @@
 import { ContenuDeConfirmation } from './contrats';
+import { statutDe } from './synchroniseur';
 
 /**
  * Confirmation en ligne avec preuve (critère 7.6 du Devis, ADR-0103) : l'usager signe sur l'appareil de
@@ -6,8 +7,9 @@ import { ContenuDeConfirmation } from './contrats';
  * relevée une seule fois. Sans React Native ni Expo : la position et le serveur sont des ports, ce qui rend ces
  * règles vérifiables par les essais Node.
  *
- * <p>La preuve exige le réseau au moment de la confirmation : le serveur scelle la signature auprès du fournisseur
- * de signature électronique et compare la position au lieu. La saisie hors ligne de la tournée reste inchangée.
+ * <p>Sans réseau, la confirmation entre avec sa preuve dans la file chiffrée (ADR-0118), sur le geste explicite de la
+ * personne : le serveur scelle la signature et compare la position au lieu au retour du réseau. Un refus du serveur,
+ * lui, ne se met jamais en file.
  */
 
 /** Les mécanismes offerts sur l'appareil de l'intervenant; l'appel de confirmation relève de l'équipe (web). */
@@ -23,6 +25,7 @@ export const LARGEUR_DU_TRACE = 300;
 export const HAUTEUR_DU_TRACE = 150;
 /** En deçà, le serveur refuse le tracé. */
 export const SEGMENTS_MINIMAUX = 5;
+const ERREUR_DU_SERVEUR = 500;
 const LONGUEUR_MAXIMALE_DU_TRACE = 20_000;
 
 export interface Point {
@@ -103,10 +106,13 @@ export const libellesDesPreuves = {
   titre: 'Confirmer en ligne, avec preuve',
   ouvrir: 'Confirmer en ligne avec une preuve',
   reseauExige:
-    'Cette confirmation exige le réseau maintenant : la signature est scellée et la position comparée au lieu par '
-    + 'le serveur. Sans réseau, mettez la confirmation en file ci-dessus.',
+    'La signature est scellée et la position comparée au lieu par le serveur. Sans réseau, la confirmation et sa '
+    + 'preuve se gardent en file et partent à son retour.',
   chargement: 'Lecture des mécanismes offerts…',
   indisponible: 'Le serveur ne répond pas : confirmez hors ligne, la confirmation partira avec la file.',
+  reessayer: 'Réessayer',
+  mettreEnFile: 'Mettre en file avec sa preuve',
+  enFile: 'Confirmation gardée avec sa preuve; elle partira au retour du réseau.',
   dejaConfirme: 'Ce service est déjà confirmé.',
   aucunMecanisme: 'Aucun mécanisme de confirmation en ligne ne vous est offert pour cette visite.',
   mecanisme: 'Mécanisme de confirmation',
@@ -250,7 +256,7 @@ export async function confirmerEnLigne(
   occurrence: string,
   mode: MecanismeMobile,
   entree: { readonly constat: ContenuDeConfirmation; readonly saisie: SaisieDeLaPreuve },
-): Promise<{ readonly confirme: boolean; readonly message: string }> {
+): Promise<{ readonly confirme: boolean; readonly message: string; readonly horsLigne?: true }> {
   const composee = preuveDepuis(mode, entree.saisie);
   if ('erreur' in composee) {
     return { confirme: false, message: composee.erreur };
@@ -261,9 +267,35 @@ export async function confirmerEnLigne(
   } catch (echec) {
     // `fetch` signale l'absence de réseau par un TypeError, dont le message est en anglais.
     if (echec instanceof TypeError) {
-      return { confirme: false, message: libellesDesPreuves.indisponible };
+      return { confirme: false, message: libellesDesPreuves.indisponible, horsLigne: true };
     }
-    return { confirme: false, message: echec instanceof Error && echec.message ? echec.message
-      : libellesDesPreuves.refuse };
+    const message = echec instanceof Error && echec.message ? echec.message : libellesDesPreuves.refuse;
+    // Une panne du serveur n'est pas un refus : la confirmation peut être gardée pour plus tard.
+    return (statutDe(echec) ?? 0) >= ERREUR_DU_SERVEUR ? { confirme: false, message, horsLigne: true }
+      : { confirme: false, message };
+  }
+}
+
+/** Port de la file chiffrée : met en file une confirmation avec sa preuve. */
+export type MiseEnFile = (constat: ContenuDeConfirmation) => Promise<unknown>;
+
+/**
+ * Garde la confirmation et sa preuve pour le retour du réseau. Une confirmation par l'intervenant seul n'a pas de
+ * preuve : elle part comme la saisie ordinaire de la tournée.
+ */
+export async function confirmerHorsLigne(
+  mettreEnFile: MiseEnFile,
+  mode: MecanismeMobile,
+  entree: { readonly constat: ContenuDeConfirmation; readonly saisie: SaisieDeLaPreuve },
+): Promise<{ readonly confirme: boolean; readonly message: string }> {
+  const composee = preuveDepuis(mode, entree.saisie);
+  if ('erreur' in composee) {
+    return { confirme: false, message: composee.erreur };
+  }
+  try {
+    await mettreEnFile(composee.preuve ? { ...entree.constat, preuve: composee.preuve } : entree.constat);
+    return { confirme: true, message: libellesDesPreuves.enFile };
+  } catch (echec) {
+    return { confirme: false, message: echec instanceof Error ? echec.message : String(echec) };
   }
 }

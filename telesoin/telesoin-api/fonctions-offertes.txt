@@ -643,6 +643,7 @@ http POST /api/soutien/demandes/{demande}/reouverture
 http POST /api/suivis/consentements/{identifiantConsentement}/revocation
 http POST /api/suivis/{identifiantUsager}/cloture
 http POST /api/suivis/{identifiantUsager}/consentements
+http POST /api/suivis/{identifiantUsager}/equipe
 http POST /api/suivis/{identifiantUsager}/reactivation
 http POST /api/suivis/{identifiantUsager}/suspension
 http POST /api/supervision/alertmanager

@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.application.planification;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import ca.vinaitsolution.telesoin.application.doubles.AnomaliesReleveesEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.HorairesEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.PlanificationEnMemoire;
@@ -222,6 +223,42 @@ class RoutesApplicationTest {
         router.optimiser(pilote, sad, MARDI, null);
         assertThat(geocodees).as("seule l'adresse introuvable est redemandée").hasSize(appels + 1);
         assertThat(boite.tous()).as("chaque version laissant des interventions avise de nouveau").hasSize(4);
+    }
+
+    @Test
+    @DisplayName("critère 6.1 (ADR-0119) : professions et prestataires externes distingués, si l'établissement le règle")
+    void composition() {
+        ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur infirmiere =
+                new ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur(UUID.randomUUID());
+        ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur soins = new ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur(
+                referentiels.valeur(ICI, ReferentielsDeLOrganisation.SERVICE_OFFERT, "SOINS_INFIRMIERS"));
+        java.util.concurrent.atomic.AtomicReference<ca.vinaitsolution.telesoin.domain.route.CompositionDesRoutes> regle =
+                new java.util.concurrent.atomic.AtomicReference<>(
+                        ca.vinaitsolution.telesoin.domain.route.CompositionDesRoutes.LIBRE);
+        PlanifierLesRoutes compose = new PlanifierLesRoutes(sources, new PlanifierLesRoutes.Moteurs(
+                adresse -> Optional.ofNullable(ADRESSES.get(new AdresseNormalisee(adresse).valeur())), points -> {
+                    long[][] valeurs = new long[points.size()][points.size()];
+                    return new MatriceDeDeplacements(valeurs, valeurs);
+                }, RoutesEnMemoire::glouton, itineraires), new PlanifierLesRoutes.Registres(lieux, routes,
+                new SocleOrganisationnelEnMemoire.Ports(), new PlanifierLesRoutes.Composition(
+                (contexte, intervenants) -> Map.of(
+                        "inf.a", new ca.vinaitsolution.telesoin.domain.route.CompositionDesRoutes.Categorie(
+                                Optional.of(infirmiere), false),
+                        "inf.b", new ca.vinaitsolution.telesoin.domain.route.CompositionDesRoutes.Categorie(
+                                Optional.empty(), true)), contexte -> regle.get())),
+                NotificationsEnMemoire.ecriture(boite));
+        visite("12, rue des Érables");
+
+        assertThat(compose.optimiser(pilote, sad, MARDI, null).routes()).as("règles éteintes : comme avant")
+                .isNotEmpty();
+        regle.set(new ca.vinaitsolution.telesoin.domain.route.CompositionDesRoutes(true, true,
+                Map.of(soins, Set.of(infirmiere))));
+        assertThat(compose.optimiser(pilote, sad, MARDI, null).routes()).singleElement()
+                .satisfies(route -> assertThat(route.intervenant()).isEqualTo("inf.a"));
+        regle.set(new ca.vinaitsolution.telesoin.domain.route.CompositionDesRoutes(true, false, Map.of(soins,
+                Set.of(new ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur(UUID.randomUUID())))));
+        assertThat(compose.optimiser(pilote, sad, MARDI, null).nonAffectees())
+                .extracting(PlanifierLesRoutes.VueNonAffectee::raison).containsExactly("AUCUN_INTERVENANT_COMPETENT");
     }
 
     @Test
@@ -670,6 +707,7 @@ class RoutesApplicationTest {
                 List.of(ca.vinaitsolution.telesoin.domain.tenant.Etablissement.inscrire(ICI, "CISSS", "exploitation",
                         MAINTENANT)));
         private final Set<IdentifiantEtablissement> sansPlanification = new java.util.HashSet<>();
+        private final AnomaliesReleveesEnMemoire relevees = new AnomaliesReleveesEnMemoire();
         private long horizon = VeillerSurLaPlanification.HORIZON_PAR_DEFAUT;
         private final ca.vinaitsolution.telesoin.application.notification.EmettreDesNotifications emettre =
                 NotificationsEnMemoire.ecriture(boite).notifications();
@@ -693,7 +731,8 @@ class RoutesApplicationTest {
                             etablissements.add(etablissement);
                         }
                     };
-            return new VeillerSurLaPlanification(sources, routes, new VeillerSurLaPlanification.Perimetre(registre,
+            return new VeillerSurLaPlanification(sources, new VeillerSurLaPlanification.Suivi(routes, relevees),
+                new VeillerSurLaPlanification.Perimetre(registre,
                     systeme -> !sansPlanification.contains(systeme.etablissement()), etablissement -> horizon,
                     etablissement -> frequence), emettre);
         }
@@ -723,23 +762,36 @@ class RoutesApplicationTest {
                     .hasSizeLessThanOrEqualTo(200).doesNotContain(erables.toString(), seconde.toString()));
             assertThat(veille().veiller()).as("chaque anomalie ne s'annonce qu'une fois").isZero();
 
+            var sansPersonne = sources.interventions().occurrence(pilote, erables).orElseThrow();
             assigner(erables, "inf.b");
             assertThat(veille().veiller()).as("l'anomalie résolue ne pousse rien").isZero();
 
+            sources.interventions().enregistrer(sansPersonne);
+            assertThat(veille().veiller()).as("revenue à l'identique, elle est poussée de nouveau").isEqualTo(1);
+            assertThat(veille().veiller()).as("et une seule fois tant qu'elle dure").isZero();
+            assigner(erables, "inf.b");
+            assertThat(veille().veiller()).isZero();
+
             visite("12, rue des Érables");
             assertThat(veille().veiller()).as("une anomalie nouvelle est poussée").isEqualTo(1);
-            assertThat(boite.tous()).hasSize(3);
+            assertThat(boite.tous()).hasSize(4);
         }
 
         @Test
         @DisplayName("une intervention que le plan du jour n'a pas placée a déjà été signalée à son calcul")
         void dejaSignaleeParLePlan() {
-            visite("1, rue Inconnue");
+            UUID libre = visite("1, rue Inconnue");
             router.optimiser(pilote, sad, MARDI, null);
             int auCalcul = boite.tous().size();
 
             assertThat(veille().veiller()).isZero();
             assertThat(boite.tous()).hasSize(auCalcul);
+
+            var sansPersonne = sources.interventions().occurrence(pilote, libre).orElseThrow();
+            assigner(libre, "inf.a");
+            assertThat(veille().veiller()).isZero();
+            sources.interventions().enregistrer(sansPersonne);
+            assertThat(veille().veiller()).as("revenue après le plan, elle n'a été signalée par personne").isEqualTo(1);
         }
 
         @Test

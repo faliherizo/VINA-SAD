@@ -316,6 +316,10 @@ public class ConfigurationModules {
                                         .PARAMETRE_TOLERANCE, 0, 240,
                                 ca.vinaitsolution.telesoin.application.planification.SuivreLaRouteExecutee
                                         .TOLERANCE_PAR_DEFAUT),
+                                // Critère 6.1 (ADR-0119) : professions et prestataires externes dans les routes.
+                                ChampDeConfiguration.booleen(AdaptateursDeLaCompositionDesRoutes.PAR_PROFESSION, false),
+                                ChampDeConfiguration.booleen(
+                                        AdaptateursDeLaCompositionDesRoutes.SANS_PRESTATAIRES_EXTERNES, false),
                                 // Critère 6.7 (ADR-0109) : jusqu'où, en jours, la veille de l'agenda regarde. Un
                                 // mois au plus : au-delà, les interventions sont trop loin pour être replanifiées.
                                 ChampDeConfiguration.entier(
@@ -413,7 +417,11 @@ public class ConfigurationModules {
     @Bean
     public DescripteurDeModule moduleFacturation() {
         return DescripteurDeModule.declarer("facturation", VERSION, Set.of("services-rendus", "partenaires"),
-                Set.of("facturation"), false).avecPermissions("factures.rapprocher", "formats.administrer");
+                Set.of("facturation"), false).avecPermissions("factures.rapprocher", "formats.administrer")
+                // Critère 8.5 (ADR-0119) : les services déclarés hors plan et reconnus entrent-ils dans la facturation?
+                .avecParametres(ChampDeConfiguration.booleen(
+                        ca.vinaitsolution.telesoin.application.facturation.FaitsAvecLesServicesDeclares.PARAMETRE,
+                        false));
     }
 
     /**

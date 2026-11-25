@@ -87,6 +87,7 @@ class FiltreSessionEnVigueurTest {
         Passage passage = filtrer(session);
 
         assertThat(passage.reponse().getStatus()).isEqualTo(401);
+        assertThat(passage.reponse().getHeader(RefusDeSession.ENTETE)).isEqualTo(FiltreSessionEnVigueur.REVOCATION);
         assertThat(passage.servie()).isFalse();
         assertThat(session.isInvalid()).isTrue();
         assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();

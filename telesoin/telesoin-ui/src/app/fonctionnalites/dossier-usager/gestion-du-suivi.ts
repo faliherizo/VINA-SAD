@@ -18,6 +18,7 @@ import { ModulesOfferts } from '../../noyau/modules-offerts';
 import { Notifications } from '../../noyau/notifications';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_GESTION_DU_SUIVI } from './libelles-gestion-du-suivi';
+import { TransfertDeSuivi } from './transfert-de-suivi';
 
 /** Une ligne du parc, telle qu'elle est posée chez l'usager. */
 interface AppareilChezLUsager {
@@ -52,7 +53,7 @@ interface AlerteDuDossier {
 @Component({
   selector: 'ts-gestion-du-suivi',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe],
+  imports: [DatePipe, TransfertDeSuivi],
   styles: `
     .grille {
       display: grid;
@@ -186,6 +187,7 @@ interface AlerteDuDossier {
             </button>
           </div>
         }
+        <ts-transfert-de-suivi [usager]="identifiant()" (transfere)="annonce.set($event); suiviModifie.emit()" />
       </div>
     </section>
   `,

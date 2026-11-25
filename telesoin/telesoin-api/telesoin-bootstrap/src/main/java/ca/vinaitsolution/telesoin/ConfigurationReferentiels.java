@@ -415,7 +415,10 @@ public class ConfigurationReferentiels {
      */
     @Bean
     public TypeDeReferentiel serviceOffert() {
-        return TypeDeReferentiel.declarer(ReferentielsDeLOrganisation.SERVICE_OFFERT, "organisation").valeurs(
+        return TypeDeReferentiel.declarer(ReferentielsDeLOrganisation.SERVICE_OFFERT, "organisation")
+                // Critère 6.1 (ADR-0119) : les professions qui rendent le service, si les routes les distinguent.
+                .attribut(ChampDeConfiguration.texteFacultatif(AdaptateursDeLaCompositionDesRoutes.ATTRIBUT_PROFESSIONS))
+                .valeurs(
                 de("SOINS_INFIRMIERS", "Soins infirmiers").enAnglais("Nursing care"),
                 de("AIDE_A_DOMICILE", "Aide à domicile").enAnglais("Home help"),
                 de("READAPTATION", "Réadaptation").enAnglais("Rehabilitation"),

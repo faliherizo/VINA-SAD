@@ -12,10 +12,17 @@ import java.util.Optional;
  * perdu ne doit pas emporter plus que ce qu'une visite exige.
  *
  * @param consignes texte des consignes de sécurité en vigueur, catégorie en tête — mises en évidence
- * @param plans     pour chaque plan en vigueur, son titre et ses objectifs actifs
+ * @param plans      pour chaque plan en vigueur, son titre et ses objectifs actifs
+ * @param plansALire les mêmes plans, élément par élément (critère 4.2)
  */
 public record DossierDeTournee(IdentifiantUsager usager, String nom, Optional<String> adresse,
-                               List<String> consignes, List<String> plans) {
+                               List<String> consignes, List<String> plans, List<PlanDeTournee> plansALire) {
+
+    /** Sans plan détaillé. */
+    public DossierDeTournee(IdentifiantUsager usager, String nom, Optional<String> adresse, List<String> consignes,
+                            List<String> plans) {
+        this(usager, nom, adresse, consignes, plans, List.of());
+    }
 
     public DossierDeTournee {
         if (usager == null || nom == null || nom.isBlank()) {
@@ -24,5 +31,6 @@ public record DossierDeTournee(IdentifiantUsager usager, String nom, Optional<St
         adresse = adresse == null ? Optional.empty() : adresse;
         consignes = consignes == null ? List.of() : List.copyOf(consignes);
         plans = plans == null ? List.of() : List.copyOf(plans);
+        plansALire = plansALire == null ? List.of() : List.copyOf(plansALire);
     }
 }

@@ -17,6 +17,8 @@ import ca.vinaitsolution.telesoin.domain.planification.InterventionPlanifiee;
 import ca.vinaitsolution.telesoin.domain.planification.OccurrenceDIntervention;
 import ca.vinaitsolution.telesoin.domain.planification.ReferentielsDeLaPlanification;
 import ca.vinaitsolution.telesoin.domain.route.AdresseNormalisee;
+import ca.vinaitsolution.telesoin.domain.route.CategoriesDesIntervenants;
+import ca.vinaitsolution.telesoin.domain.route.CompositionDesRoutes;
 import ca.vinaitsolution.telesoin.domain.route.Coordonnees;
 import ca.vinaitsolution.telesoin.domain.route.DepotLieux;
 import ca.vinaitsolution.telesoin.domain.route.DepotRoutes;
@@ -42,6 +44,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -67,7 +70,24 @@ public class PlanifierLesRoutes {
     }
 
     /** Les lieux déjà localisés, les plans et verrous, les ports d'attache. */
-    public record Registres(DepotLieux lieux, DepotRoutes routes, DepotPortsDAttache portsDAttache) {
+    public record Registres(DepotLieux lieux, DepotRoutes routes, DepotPortsDAttache portsDAttache,
+                            Composition composition) {
+
+        /** Sans règle de composition : les compétences seules. */
+        public Registres(DepotLieux lieux, DepotRoutes routes, DepotPortsDAttache portsDAttache) {
+            this(lieux, routes, portsDAttache, Composition.LIBRE);
+        }
+    }
+
+    /**
+     * La profession et la qualité de prestataire externe de chacun, et ce que l'établissement en fait (critère 6.1,
+     * ADR-0119).
+     */
+    public record Composition(CategoriesDesIntervenants categories,
+                              Function<ContexteAutorisation, CompositionDesRoutes> regles) {
+
+        public static final Composition LIBRE = new Composition(CategoriesDesIntervenants.AUCUNE,
+                contexte -> CompositionDesRoutes.LIBRE);
     }
 
     public PlanifierLesRoutes(SourcesDeLaPlanification sources, Moteurs moteurs, Registres registres,
@@ -236,7 +256,8 @@ public class PlanifierLesRoutes {
                 occurrences.stream().map(OccurrenceDIntervention::intervention).collect(Collectors.toSet()));
         Map<UUID, String> verrous = registres.routes().verrous(contexte,
                 occurrences.stream().map(OccurrenceDIntervention::identifiant).toList());
-        List<ProblemeDeRoutes.Ressource> ressources = ressources(contexte, equipe, jour, journee);
+        CompositionDesRoutes composition = registres.composition().regles().apply(contexte);
+        List<ProblemeDeRoutes.Ressource> ressources = ressources(contexte, equipe, jour, journee, composition);
         Set<String> disponibles = ressources.stream().map(ProblemeDeRoutes.Ressource::intervenant)
                 .collect(Collectors.toSet());
         List<ProblemeDeRoutes.Arret> arrets = new ArrayList<>();
@@ -255,7 +276,7 @@ public class PlanifierLesRoutes {
             Instant fin = caracteristiques.fenetre() == null ? journee.fin()
                     : jour.atTime(caracteristiques.fenetre().fin()).atZone(fuseau).toInstant();
             arrets.add(new ProblemeDeRoutes.Arret(occurrence.identifiant(), lieu.get(), caracteristiques.duree(),
-                    debut, fin, caracteristiques.competencesRequises(), priorite(contexte, caracteristiques),
+                    debut, fin, composition.exigencesDe(caracteristiques.competencesRequises(), caracteristiques.service()), priorite(contexte, caracteristiques),
                     Optional.ofNullable(verrous.get(occurrence.identifiant())).filter(disponibles::contains)));
         }
         return new Lecture(new ProblemeDeRoutes(jour, ressources, arrets), introuvables, lieux,
@@ -277,8 +298,11 @@ public class PlanifierLesRoutes {
 
     /** Les membres de l'équipe disponibles ce jour-là, avec leur quart, leurs compétences et leur point de départ. */
     private List<ProblemeDeRoutes.Ressource> ressources(ContexteAutorisation contexte, Equipe equipe, LocalDate jour,
-                                                        Intervalle journee) {
-        Set<String> membres = new TreeSet<>(equipe.membres());
+                                                        Intervalle journee, CompositionDesRoutes composition) {
+        Map<String, CompositionDesRoutes.Categorie> categories = registres.composition().categories()
+                .deChacun(contexte, equipe.membres());
+        Set<String> membres = equipe.membres().stream().filter(membre -> composition.admet(categories.getOrDefault(
+                membre, CompositionDesRoutes.Categorie.INCONNUE))).collect(Collectors.toCollection(TreeSet::new));
         Map<String, DisponibiliteEffective> disponibilites = acces.sources().controles().disponibilites()
                 .de(contexte, membres, jour, jour);
         Map<String, Set<ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur>> competences = acces.sources()
@@ -294,7 +318,8 @@ public class PlanifierLesRoutes {
             Instant fin = disponibilite.disponibles().stream().map(Intervalle::fin).max(Instant::compareTo)
                     .orElse(journee.fin());
             depart(contexte, equipe, membre).ifPresent(depart -> ressources.add(new ProblemeDeRoutes.Ressource(
-                    membre, depart, depart, debut, fin, competences.getOrDefault(membre, Set.of()))));
+                    membre, depart, depart, debut, fin, composition.competencesDe(competences.getOrDefault(membre, Set.of()),
+                    categories.getOrDefault(membre, CompositionDesRoutes.Categorie.INCONNUE)))));
         }
         return ressources;
     }

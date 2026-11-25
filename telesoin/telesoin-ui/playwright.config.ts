@@ -1,4 +1,14 @@
+import { existsSync } from 'node:fs';
+
 import { defineConfig, devices } from '@playwright/test';
+
+/** Edge Chromium est-il installé sur ce poste (macOS, Linux, Windows)? « E2E_EDGE=1 » l'affirme sans le chercher. */
+const EDGE_PRESENT = process.env['E2E_EDGE'] === '1' || [
+  '/Applications/Microsoft Edge.app',
+  '/opt/microsoft/msedge/msedge',
+  'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+  'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
+].some((chemin) => existsSync(chemin));
 
 /**
  * Scénarios de bout en bout.
@@ -143,6 +153,16 @@ export default defineConfig({
       name: 'chrome',
       use: { ...devices['Desktop Chrome'], channel: 'chrome' },
     },
+    /*
+     * Edge Chromium (critère 23.4) : les contrôles de mise en page et d'accessibilité, rejoués dans le navigateur de
+     * l'organisme. Le projet n'existe que là où Edge est installé — ailleurs, la suite le dirait « réussi » sans
+     * l'avoir lancé.
+     */
+    ...(EDGE_PRESENT ? [{
+      name: 'msedge',
+      use: { ...devices['Desktop Edge'], channel: 'msedge' },
+      testMatch: /(mise-en-page|navigation-par-ancre)\.spec\.ts/,
+    }] : []),
     {
       // L'espace de l'usager se consulte surtout sur un téléphone : il est éprouvé à cette taille.
       name: 'mobile',

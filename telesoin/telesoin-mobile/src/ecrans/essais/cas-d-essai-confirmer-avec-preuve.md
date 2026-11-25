@@ -16,12 +16,12 @@
 | Cas | Situation de départ | Geste | Résultat attendu |
 |---|---|---|---|
 | CP-00 | Compte portant `ROLE_TS_INTERVENANT` | Se connecter | « Ma tournée » s'ouvre, sans « Qui accompagnez-vous ? » ni relevé propre à l'usager; sans trousseau (web), l'écran le dit |
-| CP-01 | Fiche d'une visite ouverte | Lire la section | L'avis « exige le réseau » et le bouton d'ouverture; aucune lecture n'est partie |
+| CP-01 | Fiche d'une visite ouverte | Lire la section | L'avis sur le réseau et la file, et le bouton d'ouverture; aucune lecture n'est partie |
 | CP-02 | Lecture lente | Ouvrir | « Lecture des mécanismes offerts… » annoncé, puis les mécanismes |
 | CP-03 | Le serveur offre les trois mécanismes mobiles, l'appel de confirmation et un mécanisme inconnu | Ouvrir | Trois boutons radio, dans l'ordre du serveur, le premier choisi; ni l'appel ni l'inconnu |
 | CP-04 | Le serveur n'offre que l'appel de confirmation, ou rien | Ouvrir | « Aucun mécanisme… »; aucun bouton de confirmation |
 | CP-05 | Service déjà confirmé | Ouvrir | « Ce service est déjà confirmé. »; aucun bouton de confirmation |
-| CP-06 | Le serveur répond 500, 403, ou l'appareil est hors ligne | Ouvrir | « Le serveur ne répond pas… », renvoi à la file hors ligne |
+| CP-06 | Le serveur répond 500, 403, ou l'appareil est hors ligne | Ouvrir | « Le serveur ne répond pas… », bouton « Réessayer » et, si la tournée a emporté des mécanismes, « Mettre en file avec sa preuve » (US-477) |
 | CP-07 | Aucun statut de réalisation choisi | Confirmer | « Choisissez le statut de réalisation. »; rien ne part |
 | CP-08 | Mécanisme « par l'intervenant » | Confirmer | Constat envoyé sans preuve; succès annoncé; plus aucun bouton de confirmation |
 | CP-09 | Signature, tracé | Tracer, écrire le nom, choisir « Son représentant », confirmer | Tracé borné au cadre 300 × 150, nom, qualité envoyés; récapitulatif lu avant |
@@ -38,7 +38,7 @@
 | CP-20 | Géolocalisation sans relevé | Confirmer | « Relevez votre position… »; rien ne part |
 | CP-21 | Le serveur refuse avec une explication (422) | Confirmer, corriger, confirmer | L'explication est rendue telle quelle, la saisie reste, la reprise réussit |
 | CP-22 | Le serveur refuse sans explication (500) | Confirmer | « Confirmation refusée (500) »; le bouton redevient actif |
-| CP-23 | Le réseau tombe entre l'ouverture et la confirmation | Confirmer | L'absence de réseau est dite en français; rien n'est mis en file |
+| CP-23 | Le réseau tombe entre l'ouverture et la confirmation | Confirmer | L'absence de réseau est dite en français; « Mettre en file avec sa preuve » est offert, rien n'entre en file sans ce geste (US-477) |
 | CP-24 | Envoi en cours | Toucher deux fois | Un seul envoi; le bouton est inactif et occupé |
 | CP-25 | Chaque état (fermé, choix, tracé, nom tapé, position, refus, confirmé, indisponible, aucun mécanisme) | — | axe-core sans violation |
 | CP-26 | Téléphone et tablette, portrait et paysage | Ouvrir la signature puis la position | Aucun débordement, aucun recouvrement; toute cible d'au moins 44 px et dans la fenêtre |

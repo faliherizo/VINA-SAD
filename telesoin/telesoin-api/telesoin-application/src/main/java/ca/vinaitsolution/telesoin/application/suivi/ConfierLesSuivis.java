@@ -8,6 +8,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.suivi.DepotEpisodesSuivi;
 import ca.vinaitsolution.telesoin.domain.suivi.EpisodeSuivi;
@@ -94,6 +95,31 @@ public class ConfierLesSuivis {
         IdentifiantEquipe equipe = organisation.equipesDe(contexte, entrant).stream().filter(Equipe::estActive)
                 .findFirst().orElseThrow().identifiant();
         episode.reattribuer(equipe, borne(motif), contexte.identifiantUtilisateur(), horloge.instant());
+        episodes.enregistrer(episode);
+    }
+
+    /**
+     * Transfère l'épisode ouvert de l'usager à une autre équipe active de l'établissement, nommée directement
+     * (FONC-P10, ADR-0119) : quand le suivi change d'équipe sans qu'un intervenant le porte — déménagement de
+     * l'usager, réorganisation des territoires. Le motif est exigé et entre à l'historique de l'épisode.
+     */
+    @Journalise(ActeJournalise.REATTRIBUER_SUIVI)
+    public void transferer(ContexteAutorisation contexte, IdentifiantUsager usager, IdentifiantEquipe vers,
+                           String motif) {
+        contexte.exigerPermission(REATTRIBUER, Role.ROLE_TS_PILOTAGE);
+        if (motif == null || motif.isBlank()) {
+            throw new RegleMetierViolee("Dites pourquoi le suivi change d'équipe.");
+        }
+        EpisodeSuivi episode = episodes.episodeOuvertDe(contexte, usager)
+                .orElseThrow(() -> new RessourceIntrouvable("Aucun épisode de suivi ouvert pour cet usager."));
+        Equipe equipe = organisation.equipe(contexte, vers).filter(Equipe::estActive)
+                .filter(trouvee -> trouvee.etablissement().equals(contexte.etablissement()))
+                .orElseThrow(() -> new RegleMetierViolee("Choisissez une équipe active de votre établissement."));
+        if (episode.equipeResponsable().filter(equipe.identifiant()::equals).isPresent()) {
+            throw new RegleMetierViolee("Ce suivi est déjà tenu par cette équipe.");
+        }
+        episode.reattribuer(equipe.identifiant(), borne(motif.strip()), contexte.identifiantUtilisateur(),
+                horloge.instant());
         episodes.enregistrer(episode);
     }
 

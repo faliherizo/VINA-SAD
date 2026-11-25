@@ -3,9 +3,9 @@ import { Chiffrement, Horloge, StockageBrut, Trousseau } from './ports';
 /**
  * Coffre de la tournée (critères 6.8, 16.11 et 23.9 du Devis, ADR-0050).
  *
- * <p>Ce qu'il garde est <strong>minimisé</strong> : trois entrées seulement, le paquet de tournée, la file
- * des saisies et les brouillons de notes en cours (critère 4.5, ADR-0057); rien d'autre de l'intervenant ne
- * touche l'appareil. Ce qu'il écrit est
+ * <p>Ce qu'il garde est <strong>minimisé</strong> : le paquet de tournée, la file des saisies, les brouillons de
+ * notes en cours (critère 4.5, ADR-0057) et à qui il est; dans son propre espace, la file des mesures de l'usager
+ * (ADR-0118). Rien d'autre ne touche l'appareil. Ce qu'il écrit est
  * <strong>chiffré</strong> (AES-GCM) par une clé tirée au premier usage et gardée dans le trousseau du
  * système — jamais à côté des données. Ce qui porte une échéance <strong>expire</strong> : passé
  * `expireA`, l'entrée est effacée à la première lecture, réseau ou non, et ne se relit plus. La
@@ -16,11 +16,12 @@ import { Chiffrement, Horloge, StockageBrut, Trousseau } from './ports';
  * mémoire, le temps que l'application reste ouverte, et {@link persistant} le dit à l'écran.
  */
 
-export type EntreeDuCoffre = 'paquet' | 'file' | 'brouillons';
+export type EntreeDuCoffre = 'paquet' | 'file' | 'brouillons' | 'mesures' | 'proprietaire';
 
-const PREFIXE = 'telesoin.tournee.';
-const CLE_DE_CHIFFREMENT = 'telesoin.tournee.cle';
-const ENTREES: readonly EntreeDuCoffre[] = ['paquet', 'file', 'brouillons'];
+/** Un coffre par usage, chacun avec sa clé : effacer l'un ne touche pas l'autre. */
+export type EspaceDuCoffre = 'tournee' | 'mesures';
+
+const ENTREES: readonly EntreeDuCoffre[] = ['paquet', 'file', 'brouillons', 'mesures', 'proprietaire'];
 
 interface Enveloppe {
   readonly expireA: string | null;
@@ -37,7 +38,22 @@ export interface DependancesDuCoffre {
 export class CoffreDeTournee {
   private readonly memoire = new Map<EntreeDuCoffre, string>();
 
-  constructor(private readonly dependances: DependancesDuCoffre) {}
+  constructor(
+    private readonly dependances: DependancesDuCoffre,
+    private readonly espace: EspaceDuCoffre = 'tournee',
+  ) {}
+
+  /**
+   * Donne le coffre à cette personne : celui d'une autre s'efface d'abord. Une session échue ne vide pas le coffre —
+   * les saisies qui attendent doivent survivre —, et la personne suivante ne doit ni lire ni envoyer celles d'avant.
+   */
+  async attribuerA(personne: string): Promise<void> {
+    const proprietaire = await this.lire<string>('proprietaire');
+    if (proprietaire !== null && proprietaire !== personne) {
+      await this.effacerTout();
+    }
+    await this.ecrire('proprietaire', personne);
+  }
 
   /** Vrai si le coffre écrit sur l'appareil, chiffré; faux s'il garde en mémoire seulement. */
   get persistant(): boolean {
@@ -51,7 +67,7 @@ export class CoffreDeTournee {
       return;
     }
     const chiffre = await this.chiffrement().chiffrer(await this.cle(), clair);
-    await this.dependances.stockage.setItem(PREFIXE + entree, chiffre);
+    await this.dependances.stockage.setItem(this.prefixe() + entree, chiffre);
   }
 
   /** L'entrée, ou `null` si elle manque, a expiré (elle est alors effacée) ou ne se déchiffre pas. */
@@ -70,7 +86,7 @@ export class CoffreDeTournee {
 
   async effacer(entree: EntreeDuCoffre): Promise<void> {
     this.memoire.delete(entree);
-    await this.dependances.stockage.removeItem(PREFIXE + entree);
+    await this.dependances.stockage.removeItem(this.prefixe() + entree);
   }
 
   /** À la déconnexion : les données, puis la clé qui les ouvrait. */
@@ -78,15 +94,15 @@ export class CoffreDeTournee {
     for (const entree of ENTREES) {
       await this.effacer(entree);
     }
-    await this.dependances.trousseau.effacer(CLE_DE_CHIFFREMENT);
+    await this.dependances.trousseau.effacer(this.cleDeChiffrement());
   }
 
   private async clair(entree: EntreeDuCoffre): Promise<string | null> {
     if (!this.persistant) {
       return this.memoire.get(entree) ?? null;
     }
-    const chiffre = await this.dependances.stockage.getItem(PREFIXE + entree);
-    const cle = await this.dependances.trousseau.lire(CLE_DE_CHIFFREMENT);
+    const chiffre = await this.dependances.stockage.getItem(this.prefixe() + entree);
+    const cle = await this.dependances.trousseau.lire(this.cleDeChiffrement());
     if (chiffre === null || cle === null) {
       return null;
     }
@@ -100,13 +116,21 @@ export class CoffreDeTournee {
   }
 
   private async cle(): Promise<string> {
-    const existante = await this.dependances.trousseau.lire(CLE_DE_CHIFFREMENT);
+    const existante = await this.dependances.trousseau.lire(this.cleDeChiffrement());
     if (existante !== null) {
       return existante;
     }
     const nouvelle = await this.chiffrement().genererCle();
-    await this.dependances.trousseau.ecrire(CLE_DE_CHIFFREMENT, nouvelle);
+    await this.dependances.trousseau.ecrire(this.cleDeChiffrement(), nouvelle);
     return nouvelle;
+  }
+
+  private prefixe() {
+    return `telesoin.${this.espace}.`;
+  }
+
+  private cleDeChiffrement() {
+    return `${this.prefixe()}cle`;
   }
 
   private chiffrement() {

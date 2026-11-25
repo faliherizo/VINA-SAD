@@ -4,6 +4,7 @@ import ca.vinaitsolution.telesoin.application.tournee.ServicesDeLaReconciliation
 import ca.vinaitsolution.telesoin.application.tournee.ServicesDeLaReconciliation.ServiceConstate;
 import ca.vinaitsolution.telesoin.application.tournee.VuesDeLaReconciliation.VueChamp;
 import ca.vinaitsolution.telesoin.domain.tournee.ConflitDeTerrain;
+import ca.vinaitsolution.telesoin.domain.tournee.NatureDOperation;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -11,6 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.TreeMap;
 import java.util.UUID;
 
 /**
@@ -23,6 +25,14 @@ final class PresentationDeLaReconciliation {
     private static final DateTimeFormatter HEURE = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
     private PresentationDeLaReconciliation() {
+    }
+
+    static String enClair(NatureDOperation nature) {
+        return switch (nature) {
+            case CONFIRMATION_DE_SERVICE -> "Confirmation de service";
+            case NOTE_D_INTERVENTION -> "Note d'intervention";
+            case FORMULAIRE -> "Formulaire";
+        };
     }
 
     /** La saisie, champ par champ si elle se relit; sinon son contenu en clair, tel qu'il a été gardé. */
@@ -42,6 +52,14 @@ final class PresentationDeLaReconciliation {
             ajouter(champs, "Durée (min)", confirmation.dureeMinutes());
             ajouter(champs, "Motif de non-réalisation", libelle(libelles, confirmation.motif()));
             ajouter(champs, "Précision", confirmation.precision());
+            ajouter(champs, "Preuve recueillie hors ligne", confirmation.preuve() == null ? null
+                    : confirmation.preuve().enClair());
+            return champs;
+        }
+        SaisieDeFormulaire formulaire = relue.get().formulaire();
+        if (formulaire != null) {
+            ajouter(champs, "Formulaire", formulaire.code() + " (version " + formulaire.numeroVersion() + ")");
+            new TreeMap<>(formulaire.reponses()).forEach((question, reponse) -> ajouter(champs, question, reponse));
             return champs;
         }
         SaisieDeNote note = relue.get().note();

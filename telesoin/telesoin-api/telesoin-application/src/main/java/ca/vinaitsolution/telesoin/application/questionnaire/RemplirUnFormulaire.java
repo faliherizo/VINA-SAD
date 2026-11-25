@@ -75,7 +75,18 @@ public class RemplirUnFormulaire {
         this.horloge = horloge;
     }
 
-    public record Commande(IdentifiantUsager usager, String codeFormulaire, Map<String, String> reponses) {
+    /** @param horsLigne la version emportée et l'instant de la saisie, si elle a été faite hors ligne (ADR-0118) */
+    public record Commande(IdentifiantUsager usager, String codeFormulaire, Map<String, String> reponses,
+                           HorsLigne horsLigne) {
+
+        /** Une fiche remplie en ligne, sur la version en vigueur maintenant. */
+        public Commande(IdentifiantUsager usager, String codeFormulaire, Map<String, String> reponses) {
+            this(usager, codeFormulaire, reponses, null);
+        }
+    }
+
+    /** Une fiche remplie hors ligne : sur quelle version, et quand. */
+    public record HorsLigne(int numeroVersion, Instant rempliA) {
     }
 
     /** La fiche à corriger, les réponses qui la remplacent, et pourquoi (Devis 4.7). */
@@ -108,11 +119,16 @@ public class RemplirUnFormulaire {
     public UUID remplir(ContexteAutorisation contexte, Commande commande) {
         contexte.exigerPermission(REMPLIR, Role.ROLE_TS_INTERVENANT);
         exigerUsager(contexte, commande.usager());
-        Instant maintenant = horloge.instant();
+        Instant rempliA = rempliA(commande);
 
         VersionQuestionnaire version = depot
-                .versionEnVigueur(contexte.etablissement(), commande.codeFormulaire(), maintenant)
+                .versionEnVigueur(contexte.etablissement(), commande.codeFormulaire(), rempliA)
                 .orElseThrow(() -> new RessourceIntrouvable("Formulaire introuvable : " + commande.codeFormulaire()));
+        if (commande.horsLigne() != null && commande.horsLigne().numeroVersion() != version.numeroVersion()) {
+            throw new RegleMetierViolee(("« %s » a été rempli hors ligne sur la version %d, qui n'était plus en "
+                    + "vigueur : reprenez-le sur la version %d.").formatted(version.titre(),
+                    commande.horsLigne().numeroVersion(), version.numeroVersion()));
+        }
         version.exigerDestination(Destination.INTERVENANT);
         consignation.regles().exigerOuverte(contexte, NatureDeConsignation.FICHE_DE_FORMULAIRE, version.code());
         // Critère 4.9 : la règle d'applicabilité est revérifiée ici aussi, pour qu'un formulaire hors
@@ -124,10 +140,17 @@ public class RemplirUnFormulaire {
         // Les règles du moteur valent ici comme pour l'usager : parcours recalculé au serveur,
         // obligatoires exigées, réponses hors parcours refusées.
         ReponseQuestionnaire fiche = ReponseQuestionnaire.soumettre(version, new ReponseQuestionnaire.Soumission(
-                commande.usager(), contexte.etablissement(), maintenant, contexte.identifiantUtilisateur(),
+                commande.usager(), contexte.etablissement(), rempliA, contexte.identifiantUtilisateur(),
                 ModeCollecte.SAISIE_INTERVENANT, commande.reponses()));
         depot.enregistrerReponse(fiche);
         return fiche.identifiant();
+    }
+
+    /** L'instant de la saisie; l'horloge d'un appareil en avance ne date pas une fiche de l'avenir. */
+    private Instant rempliA(Commande commande) {
+        Instant maintenant = horloge.instant();
+        return commande.horsLigne() == null || commande.horsLigne().rempliA().isAfter(maintenant) ? maintenant
+                : commande.horsLigne().rempliA();
     }
 
     /**

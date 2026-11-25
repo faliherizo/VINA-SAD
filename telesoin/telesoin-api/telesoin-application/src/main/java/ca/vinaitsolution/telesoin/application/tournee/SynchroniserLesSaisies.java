@@ -54,7 +54,13 @@ public class SynchroniserLesSaisies {
 
     /** Ce par quoi une saisie est rejouée, toujours par un port. */
     public record Rejeu(OccurrencesDeTerrain occurrences, ConfirmationsDeTerrain confirmations, NotesDeTerrain notes,
-                        ReconciliationsDeTerrain reconciliations) {
+                        FormulairesDeTerrain formulaires, ReconciliationsDeTerrain reconciliations) {
+
+        /** Sans formulaires. */
+        public Rejeu(OccurrencesDeTerrain occurrences, ConfirmationsDeTerrain confirmations, NotesDeTerrain notes,
+                     ReconciliationsDeTerrain reconciliations) {
+            this(occurrences, confirmations, notes, FormulairesDeTerrain.AUCUN, reconciliations);
+        }
     }
 
     /** L'unité de travail, le calendrier de l'établissement et la source des identifiants : injectés. */
@@ -127,6 +133,10 @@ public class SynchroniserLesSaisies {
             rejeu.notes().consigner(contexte, usager, saisie.note());
             return Issue.appliquee();
         }
+        if (operation.nature() == NatureDOperation.FORMULAIRE) {
+            rejeu.formulaires().remplir(contexte, usager, saisie.formulaire(), operation.saisieA());
+            return Issue.appliquee();
+        }
         int version = rejeu.occurrences().versionDuService(contexte, operation.occurrence());
         if (operation.estEnConflitAvec(version)) {
             return conflit(contexte, saisie, "Le service de cette visite a été confirmé ou corrigé depuis le "
@@ -153,8 +163,11 @@ public class SynchroniserLesSaisies {
     }
 
     static String libelle(CommandeDeSaisie saisie, String motif) {
-        String nature = saisie.operation().nature() == NatureDOperation.NOTE_D_INTERVENTION
-                ? "note d'intervention" : "confirmation de service";
+        String nature = switch (saisie.operation().nature()) {
+            case CONFIRMATION_DE_SERVICE -> "confirmation de service";
+            case NOTE_D_INTERVENTION -> "note d'intervention";
+            case FORMULAIRE -> "formulaire";
+        };
         String libelle = "Saisie hors ligne à réconcilier (" + nature + ") : " + motif;
         return libelle.length() <= LIBELLE_MAXIMAL ? libelle : libelle.substring(0, LIBELLE_MAXIMAL - 1) + "…";
     }

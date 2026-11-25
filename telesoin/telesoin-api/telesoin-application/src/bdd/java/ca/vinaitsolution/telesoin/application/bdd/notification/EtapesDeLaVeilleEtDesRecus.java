@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.application.bdd.notification;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ca.vinaitsolution.telesoin.application.doubles.AnomaliesReleveesEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.NotificationsEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.PlanificationEnMemoire;
@@ -62,6 +63,7 @@ public class EtapesDeLaVeilleEtDesRecus {
     private final IdentifiantEquipe sad = new IdentifiantEquipe(UUID.randomUUID());
     private final PlanificationEnMemoire.Interventions interventions = new PlanificationEnMemoire.Interventions();
     private final RoutesEnMemoire.Plans routes = new RoutesEnMemoire.Plans();
+    private final AnomaliesReleveesEnMemoire relevees = new AnomaliesReleveesEnMemoire();
     private final NotificationsEnMemoire.Boite boite = new NotificationsEnMemoire.Boite();
     private final NotificationsEnMemoire.Jetons jetons = new NotificationsEnMemoire.Jetons();
     private final AtomicLong compteur = new AtomicLong();
@@ -98,7 +100,8 @@ public class EtapesDeLaVeilleEtDesRecus {
                 throw new UnsupportedOperationException("registre fixe dans ces scénarios");
             }
         };
-        veille = new VeillerSurLaPlanification(sources, routes, new VeillerSurLaPlanification.Perimetre(
+        veille = new VeillerSurLaPlanification(sources, new VeillerSurLaPlanification.Suivi(routes, relevees),
+                new VeillerSurLaPlanification.Perimetre(
                 etablissements, systeme -> true, etablissement -> (long) horizon,
                 etablissement -> frequence),
                 new EmettreDesNotifications(boite, (etablissement, sujet, canal) -> sujet.diffuseParDefaut(canal),
@@ -142,9 +145,15 @@ public class EtapesDeLaVeilleEtDesRecus {
                 intervenant, "pilote", MAINTENANT, null, List.of()))));
     }
 
+    @Quand("l'intervenant est retiré de la visite")
+    public void retirer() {
+        interventions.enregistrer(derniere);
+    }
+
     @Etantdonné("la veille est passée")
     @Quand("la veille passe")
     public void veiller() {
+        maintenant = maintenant.plus(Duration.ofMinutes(15));
         veille.veiller();
     }
 

@@ -71,6 +71,15 @@ public class ConfirmerLesServicesRendus {
     }
 
     /**
+     * Les mécanismes offerts à la personne sur une occurrence de son horaire (ADR-0118) : une liste d'accès, sans
+     * rien du dossier — le téléchargement de la tournée qui la lit est, lui, journalisé.
+     */
+    public List<String> mecanismesOfferts(ContexteAutorisation contexte, OccurrencePrevue prevue) {
+        return mecanismes.offerts(contexte, prevue, acces, acces.regles(contexte)).stream()
+                .map(ModeDeConfirmation::name).toList();
+    }
+
+    /**
      * Confirme le service d'une occurrence, une fois; le corriger ensuite, c'est proposer une version. La preuve du
      * mécanisme, s'il en exige une, est produite — et la signature de l'usager scellée — avant que rien ne soit écrit :
      * un fournisseur de signature injoignable ne laisse aucune confirmation sans sa preuve (ADR-0103).
