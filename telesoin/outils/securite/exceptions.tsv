@@ -1,0 +1,8 @@
+# Registre des exceptions de la porte de sécurité (ADR-0106), lu par evaluer.mjs.
+# Une ligne = une vulnérabilité ACCEPTÉE (identifiant CVE ou GHSA) pour un composant (« paquet », « cible:paquet » ou « * »),
+# avec sa justification, son entrée au registre des correctifs (05_gouvernance/04_registre_des_correctifs.md) et sa date
+# de revue. Passé cette date, l'exception ne couvre plus rien : la vulnérabilité redevient bloquante.
+# Colonnes séparées par une tabulation. Les lignes commençant par « # » sont des commentaires.
+identifiant	composant	justification	registre	revue
+CVE-2026-47884	org.springframework:spring-webmvc	XsltView : aucune vue XSLT ni rendu de vue (API REST JSON seulement; aucun XsltView, ModelAndView ni moteur de gabarits). Correctif seulement en 7.0.9 (Spring Boot 4, montée majeure).	C-2026-003	2027-01-31
+CVE-2026-47890	org.springframework:spring-webmvc	SSE avec fragments de vue : aucun SseEmitter ni FragmentsRendering dans le code. Correctif seulement en 7.0.9 (Spring Boot 4, montée majeure).	C-2026-003	2027-01-31

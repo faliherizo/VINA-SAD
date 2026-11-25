@@ -1,0 +1,27 @@
+# Règles OWASP ZAP de la porte de sécurité (ADR-0106), au format de zap-baseline.py / zap-api-scan.py (-c),
+# relues par evaluer.mjs. Colonnes séparées par une tabulation : identifiant de règle, niveau, nom.
+#
+# Par défaut (règle absente) : une alerte de risque moyen ou élevé BLOQUE, une alerte faible ou
+# informative est signalée au rapport. FAIL bloque quel que soit le risque. IGNORE et INFO abaissent une
+# règle et exigent chacun, sur la ligne de commentaire qui les précède, la justification de l'abaissement.
+# OUTOFSCOPE (exclusion d'adresses) n'est pas admis.
+#
+# Ce qui ne doit jamais régresser : bloquant même au risque faible.
+# En-têtes posés par nginx (entetes-securite.conf) et par Spring Security, éprouvés par PT-D02.
+10020	FAIL	(Anti-clickjacking Header)
+10021	FAIL	(X-Content-Type-Options Header Missing)
+10038	FAIL	(Content Security Policy (CSP) Header Not Set)
+10010	FAIL	(Cookie No HttpOnly Flag)
+# En-têtes ajoutés après le premier balayage (2026-11-24) : ils ne doivent plus disparaître.
+10063	FAIL	(Permissions Policy Header Not Set)
+10036	FAIL	(Server Leaks Version Information via "Server" HTTP Response Header Field)
+#
+# Abaissements.
+# Justification : l'image ZAP est épinglée (2.16.1) pour que deux exécutions soient comparables; sa montée
+# passe par Dependabot et une révision de cet ADR, pas par une alerte de l'outil sur lui-même.
+10116	IGNORE	(ZAP is Out of Date)
+# Justification : 'unsafe-inline' n'est accordé qu'aux STYLES (Angular insère les styles de ses composants
+# dans des balises <style>); script-src reste 'self' sans 'unsafe-inline' ni 'unsafe-eval', ce qui ferme
+# l'exécution de script injecté. Le retrait exige des nonces par requête (ngCspNonce + nginx) et la reprise
+# des styles en ligne des gabarits : suivi au registre des correctifs (C-2026-005), signalé à chaque rapport.
+10055	INFO	(CSP: style-src unsafe-inline)

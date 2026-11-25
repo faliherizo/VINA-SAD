@@ -4,6 +4,10 @@
 # critique ou élevée non traitée dans les dépendances et les images. Exécuté à chaque demande de
 # fusion, à chaque fusion et chaque lundi : une dépendance inchangée peut devenir vulnérable.
 #
+# La porte de sécurité est le script exécuté sur le poste (ADR-0106) : telesoin/outils/securite/analyser.sh
+# — Trivy, npm audit, OWASP Dependency-Check, images, OWASP ZAP — jugé contre le registre versionné
+# telesoin/outils/securite/exceptions.tsv. La CI n'a pas de règle à elle : ce qui passe ici passe là.
+#
 # Aucun secret dans ce fichier. NVD_API_KEY (facultative, accélère la mise à jour de la base NVD)
 # vit dans les secrets du dépôt; sans elle l'analyse fonctionne, plus lentement.
 name: Sécurité de la chaîne de livraison
@@ -56,10 +60,13 @@ jobs:
           path: telesoin/livrables/sbom/
           retention-days: 400
 
-  dependances-api:
-    name: Vulnérabilités des dépendances Maven (OWASP Dependency-Check)
+  porte-de-securite:
+    name: Porte de sécurité (Trivy, npm audit, Dependency-Check, images, ZAP)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      security-events: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -68,70 +75,31 @@ jobs:
           java-version: "21"
           cache: maven
           cache-dependency-path: telesoin/telesoin-api/**/pom.xml
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Essais de la porte (registre, règles ZAP, décision)
+        working-directory: telesoin
+        run: node --test --experimental-test-coverage --test-coverage-include='outils/securite/evaluer.mjs' --test-coverage-lines=96 --test-coverage-branches=92 'outils/securite/*.test.mjs'
       - name: Base NVD conservée entre les exécutions
         uses: actions/cache@v4
         with:
           path: ~/.m2/repository/org/owasp/dependency-check-data
           key: nvd-${{ github.run_id }}
           restore-keys: nvd-
-      - name: Analyse (échec à CVSS ≥ 7)
-        working-directory: telesoin/telesoin-api
+      - name: Analyse et décision (échec sur toute vulnérabilité bloquante non acceptée)
         env:
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
-        run: mvn -B -P vulnerabilites -DskipTests verify
+        run: telesoin/outils/securite/analyser.sh --sortie "$RUNNER_TEMP/securite" --sans-resume
+      - name: Résultats dans l'analyse de code
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: ${{ runner.temp }}/securite/rapport.sarif
+          category: porte-de-securite
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: dependency-check-${{ github.sha }}
-          path: telesoin/telesoin-api/target/dependency-check-report.*
-
-  dependances-npm:
-    name: Vulnérabilités npm (${{ matrix.application }})
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        application: [telesoin-ui, telesoin-mobile]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-      - name: npm audit (échec à « high » sur les dépendances livrées)
-        working-directory: telesoin/${{ matrix.application }}
-        run: npm run -s audit:vulnerabilites
-
-  images:
-    name: Image ${{ matrix.image }} (Trivy)
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        image: [telesoin-api, telesoin-ui]
-    steps:
-      - uses: actions/checkout@v4
-      - name: Construction de l'image
-        run: docker build -t ${{ matrix.image }}:ci telesoin/${{ matrix.image }}
-      - name: Vulnérabilités critiques et élevées corrigeables
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          image-ref: ${{ matrix.image }}:ci
-          severity: CRITICAL,HIGH
-          ignore-unfixed: true
-          exit-code: "1"
-          format: table
-      - name: Nomenclature de l'image
-        if: always()
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          image-ref: ${{ matrix.image }}:ci
-          format: cyclonedx
-          output: image-${{ matrix.image }}.cdx.json
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: sbom-image-${{ matrix.image }}-${{ github.sha }}
-          path: image-${{ matrix.image }}.cdx.json
+          name: securite-${{ github.sha }}
+          path: ${{ runner.temp }}/securite/
           retention-days: 400
