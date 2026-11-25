@@ -3,6 +3,8 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@ang
 import { CiblageDeGabarit, VueGabaritDeNote } from '../../partage/service-redaction-de-note';
 import { Dimension, ServiceFormulairesEnrichis } from './service-formulaires-enrichis';
 import { ServiceGabaritsDeNotes } from './service-gabarits-de-notes';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_GABARITS_DE_NOTES } from './libelles-gabarits-de-notes';
 
 const DIMENSIONS: readonly { readonly cle: Dimension; readonly libelle: string }[] = [
   { cle: 'professions', libelle: 'Professions' },
@@ -37,34 +39,31 @@ const AUCUN_CIBLAGE: CiblageDeGabarit = {
   template: `
     <section class="ts-carte gabarits" aria-labelledby="titre-gabarits-de-notes">
       <div class="ts-carte__entete">
-        <h2 id="titre-gabarits-de-notes">Gabarits de notes d'intervention</h2>
+        <h2 id="titre-gabarits-de-notes">{{ t('ecran.gabarits-de-notes.gabarits-de-notes-d-intervention') }}</h2>
       </div>
       <p class="precision">
-        Un gabarit propose un texte de départ, et au besoin un type de note, à l'intervenante qui rédige. Il
-        n'est proposé que dans la situation que son ciblage décrit; une dimension sans case cochée ne
-        restreint rien.
+        {{ t('ecran.gabarits-de-notes.un-gabarit-propose-un-texte-de-depart') }}
       </p>
       <p class="ts-lecteur-ecran" role="status">{{ annonce() }}</p>
 
       @if (service.gabarits().length === 0) {
-        <p class="precision">Aucun gabarit n'est encore défini.</p>
+        <p class="precision">{{ t('ecran.gabarits-de-notes.aucun-gabarit-n-est-encore-defini') }}</p>
       } @else {
         <ul class="liste">
           @for (gabarit of service.gabarits(); track gabarit.code) {
             <li>
               <span class="liste__resume">
-                <strong>{{ gabarit.libelle }}</strong> ({{ gabarit.code }}, version {{ gabarit.version }})
-                — {{ gabarit.actif ? 'proposé' : 'retiré' }}; {{ ciblage(gabarit) }}
+                <strong>{{ gabarit.libelle }}</strong> {{ t(gabarit.actif ? 'ecran.gabarits-de-notes.version-propose' : 'ecran.gabarits-de-notes.version-retire', { gabarit: gabarit.code, version: gabarit.version, ciblage: ciblage(gabarit) }) }}
               </span>
               <span class="liste__actions">
-                <button type="button" class="ts-bouton" [attr.aria-label]="'Modifier le gabarit ' + gabarit.libelle"
+                <button type="button" class="ts-bouton" [attr.aria-label]="t('ecran.gabarits-de-notes.modifier-le-gabarit', { gabarit: gabarit.libelle })"
                         (click)="modifier(gabarit)">
-                  Modifier
+                  {{ t('ecran.gabarits-de-notes.modifier') }}
                 </button>
                 <button type="button" class="ts-bouton"
-                        [attr.aria-label]="(gabarit.actif ? 'Retirer' : 'Rétablir') + ' le gabarit ' + gabarit.libelle"
+                        [attr.aria-label]="t(gabarit.actif ? 'ecran.gabarits-de-notes.retirer-le-gabarit' : 'ecran.gabarits-de-notes.retablir-le-gabarit', { gabarit: gabarit.libelle })"
                         (click)="basculerLeRetrait(gabarit)">
-                  {{ gabarit.actif ? 'Retirer' : 'Rétablir' }}
+                  {{ t(gabarit.actif ? 'ecran.gabarits-de-notes.retirer' : 'ecran.gabarits-de-notes.retablir') }}
                 </button>
               </span>
             </li>
@@ -73,23 +72,23 @@ const AUCUN_CIBLAGE: CiblageDeGabarit = {
       }
 
       <form class="formulaire" (submit)="enregistrer($event)">
-        <h3>{{ edite() ? 'Modifier le gabarit' : 'Nouveau gabarit' }}</h3>
+        <h3>{{ t(edite() ? 'ecran.gabarits-de-notes.modifier-le-gabarit-2' : 'ecran.gabarits-de-notes.nouveau-gabarit') }}</h3>
         <div class="champs">
           <label class="ts-champ">
-            <span class="ts-champ__intitule">Code du gabarit</span>
+            <span class="ts-champ__intitule">{{ t('ecran.gabarits-de-notes.code-du-gabarit') }}</span>
             <input id="code-du-gabarit" type="text" class="ts-champ__controle" maxlength="64" autocomplete="off"
                    required [value]="code()" [readOnly]="edite()" aria-describedby="aide-code-du-gabarit"
                    (input)="code.set($any($event.target).value)" />
           </label>
           <label class="ts-champ">
-            <span class="ts-champ__intitule">Libellé du gabarit</span>
+            <span class="ts-champ__intitule">{{ t('ecran.gabarits-de-notes.libelle-du-gabarit') }}</span>
             <input id="libelle-du-gabarit" type="text" class="ts-champ__controle" maxlength="120" autocomplete="off"
                    required [value]="libelle()" (input)="libelle.set($any($event.target).value)" />
           </label>
           <label class="ts-champ">
-            <span class="ts-champ__intitule">Type de note amorcé</span>
+            <span class="ts-champ__intitule">{{ t('ecran.gabarits-de-notes.type-de-note-amorce') }}</span>
             <select id="type-du-gabarit" class="ts-champ__controle" (change)="type.set($any($event.target).value)">
-              <option value="" [selected]="type() === ''">Au choix de l'intervenante</option>
+              <option value="" [selected]="type() === ''">{{ t('ecran.gabarits-de-notes.au-choix-de-l-intervenante') }}</option>
               @for (valeur of service.types(); track valeur.id) {
                 <option [value]="valeur.id" [selected]="valeur.id === type()">{{ valeur.libelle }}</option>
               }
@@ -97,10 +96,10 @@ const AUCUN_CIBLAGE: CiblageDeGabarit = {
           </label>
         </div>
         <p id="aide-code-du-gabarit" class="precision">
-          Lettres, chiffres, « - » ou « _ ». Le code ne change plus : il nomme le gabarit dans les brouillons.
+          {{ t('ecran.gabarits-de-notes.lettres-chiffres-ou-le-code-ne-change-plus-il') }}
         </p>
         <label class="ts-champ">
-          <span class="ts-champ__intitule">Texte de départ</span>
+          <span class="ts-champ__intitule">{{ t('ecran.gabarits-de-notes.texte-de-depart') }}</span>
           <textarea id="texte-du-gabarit" class="ts-champ__controle" rows="4" maxlength="4000" required
                     [value]="texte()" (input)="texte.set($any($event.target).value)"></textarea>
         </label>
@@ -109,30 +108,30 @@ const AUCUN_CIBLAGE: CiblageDeGabarit = {
           <div class="dimensions">
             @for (dimension of dimensions; track dimension.cle) {
               <fieldset class="dimension">
-                <legend>{{ dimension.libelle }}<span class="ts-lecteur-ecran"> du gabarit</span></legend>
+                <legend>{{ dimension.libelle }}<span class="ts-lecteur-ecran"> {{ t('ecran.gabarits-de-notes.du-gabarit') }}</span></legend>
                 @for (option of offertes[dimension.cle]; track option.code) {
                   <label class="case">
                     <input type="checkbox" [checked]="estCochee(dimension.cle, option.code)"
                            (change)="basculer(dimension.cle, option.code, $event)" />
-                    <span>{{ option.libelle }}{{ option.active ? '' : ' (désactivée)' }}</span>
+                    <span>{{ option.libelle }}{{ (option.active ? '' : t('ecran.gabarits-de-notes.desactivee')) }}</span>
                   </label>
                 } @empty {
-                  <p class="precision">Aucune valeur déclarée.</p>
+                  <p class="precision">{{ t('ecran.gabarits-de-notes.aucune-valeur-declaree') }}</p>
                 }
               </fieldset>
             }
           </div>
         } @else {
-          <p class="precision">Les dimensions de l'établissement ne sont pas disponibles.</p>
+          <p class="precision">{{ t('ecran.gabarits-de-notes.les-dimensions-de-l-etablissement-ne-sont-pas') }}</p>
         }
 
         <div class="actions">
           <button id="enregistrer-le-gabarit" type="submit" class="ts-bouton ts-bouton--principal"
                   [disabled]="!pret()">
-            Enregistrer le gabarit
+            {{ t('ecran.gabarits-de-notes.enregistrer-le-gabarit') }}
           </button>
           @if (edite()) {
-            <button type="button" class="ts-bouton" (click)="reinitialiser()">Nouveau gabarit</button>
+            <button type="button" class="ts-bouton" (click)="reinitialiser()">{{ t('ecran.gabarits-de-notes.nouveau-gabarit') }}</button>
           }
         </div>
       </form>
@@ -234,6 +233,7 @@ const AUCUN_CIBLAGE: CiblageDeGabarit = {
   `,
 })
 export class GabaritsDeNotes implements OnInit {
+  protected readonly t = libellesDeLEcran(LIBELLES_GABARITS_DE_NOTES, { traduit: false });
   protected readonly service = inject(ServiceGabaritsDeNotes);
   protected readonly enrichi = inject(ServiceFormulairesEnrichis);
   protected readonly dimensions = DIMENSIONS;
@@ -259,7 +259,7 @@ export class GabaritsDeNotes implements OnInit {
   protected ciblage(gabarit: VueGabaritDeNote): string {
     const restreintes = DIMENSIONS.filter((dimension) => gabarit.applicabilite[dimension.cle].length > 0)
       .map((dimension) => `${dimension.libelle.toLowerCase()} : ${gabarit.applicabilite[dimension.cle].join(', ')}`);
-    return restreintes.length === 0 ? 'proposé à tous' : restreintes.join(' · ');
+    return restreintes.length === 0 ? this.t('ecran.gabarits-de-notes.propose-a-tous') : restreintes.join(' · ');
   }
 
   protected estCochee(dimension: Dimension, code: string): boolean {
@@ -281,7 +281,7 @@ export class GabaritsDeNotes implements OnInit {
     this.texte.set(gabarit.texte);
     this.selection.set({ ...AUCUN_CIBLAGE, ...gabarit.applicabilite });
     this.edite.set(true);
-    this.annonce.set(`Gabarit « ${gabarit.libelle} » ouvert pour modification.`);
+    this.annonce.set(this.t('ecran.gabarits-de-notes.gabarit-ouvert-pour-modification', { gabarit: gabarit.libelle }));
   }
 
   protected async basculerLeRetrait(gabarit: VueGabaritDeNote): Promise<void> {
@@ -303,7 +303,7 @@ export class GabaritsDeNotes implements OnInit {
     });
     if (enregistre) {
       this.reinitialiser();
-      this.annonce.set('Gabarit enregistré.');
+      this.annonce.set(this.t('ecran.gabarits-de-notes.gabarit-enregistre'));
     }
   }
 

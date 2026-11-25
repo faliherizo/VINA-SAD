@@ -4,6 +4,8 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_SERVICES_DECLARES } from './libelles-services-declares';
 
 export interface VueServiceDeclare {
   readonly identifiant: string;
@@ -35,54 +37,54 @@ const ETATS: Record<VueServiceDeclare['etat'], string> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="services">
-      <p class="sous-titre" [id]="'titre-services-' + mandat()">Services rendus hors plan</p>
+      <p class="sous-titre" [id]="'titre-services-' + mandat()">{{ t('ecran.services-declares.services-rendus-hors-plan') }}</p>
       <ul class="liste" [attr.aria-labelledby]="'titre-services-' + mandat()">
         @for (un of duMandat(); track un.identifiant) {
           <li class="ligne">
-            <span>{{ un.rendu }} · {{ un.dureeEnMinutes }} min — {{ un.description }} ({{ etat(un) }}@if (un.motif) { : {{ un.motif }}})</span>
+            <span>{{ t('ecran.services-declares.min', { rendu: un.rendu, dureeEnMinutes: un.dureeEnMinutes, description: un.description, etat: etat(un) }) }}@if (un.motif) { : {{ un.motif }}})</span>
             @if (mode() === 'mandat' && un.etat === 'A_DECIDER') {
               <span class="boutons">
-                <button type="button" class="ts-bouton" [attr.aria-label]="'Reconnaître le service du ' + un.rendu"
-                        (click)="decider(un, true)">Reconnaître</button>
+                <button type="button" class="ts-bouton" [attr.aria-label]="t('ecran.services-declares.reconnaitre-le-service', { rendu: un.rendu })"
+                        (click)="decider(un, true)">{{ t('ecran.services-declares.reconnaitre') }}</button>
                 <button type="button" class="ts-bouton" [attr.aria-expanded]="contestation() === un.identifiant"
-                        [attr.aria-label]="'Contester le service du ' + un.rendu"
-                        (click)="contestation.set(contestation() === un.identifiant ? '' : un.identifiant)">Contester</button>
+                        [attr.aria-label]="t('ecran.services-declares.contester-le-service', { rendu: un.rendu })"
+                        (click)="contestation.set(contestation() === un.identifiant ? '' : un.identifiant)">{{ t('ecran.services-declares.contester') }}</button>
               </span>
             }
             @if (contestation() === un.identifiant) {
               <form class="formulaire" (submit)="$event.preventDefault(); decider(un, false)">
                 <div class="ts-champ">
-                  <label class="ts-champ__intitule" [for]="'service-motif-' + un.identifiant">Motif de la contestation</label>
+                  <label class="ts-champ__intitule" [for]="'service-motif-' + un.identifiant">{{ t('ecran.services-declares.motif-de-la-contestation') }}</label>
                   <input [id]="'service-motif-' + un.identifiant" class="ts-champ__controle" maxlength="2000" [value]="motif()"
                          (input)="motif.set($any($event.target).value)" />
                 </div>
-                <button type="submit" class="ts-bouton ts-bouton--principal" [disabled]="!motif().trim()">Contester</button>
+                <button type="submit" class="ts-bouton ts-bouton--principal" [disabled]="!motif().trim()">{{ t('ecran.services-declares.contester') }}</button>
               </form>
             }
           </li>
         } @empty {
-          <li>Aucun service déclaré hors plan.</li>
+          <li>{{ t('ecran.services-declares.aucun-service-declare-hors-plan') }}</li>
         }
       </ul>
       @if (mode() === 'portail' && enCours()) {
         <form class="formulaire" (submit)="$event.preventDefault(); declarer()">
           <div class="ts-champ">
-            <label class="ts-champ__intitule" [for]="'service-rendu-' + mandat()">Jour du service</label>
+            <label class="ts-champ__intitule" [for]="'service-rendu-' + mandat()">{{ t('ecran.services-declares.jour-du-service') }}</label>
             <input [id]="'service-rendu-' + mandat()" type="date" class="ts-champ__controle" [value]="rendu()"
                    (input)="rendu.set($any($event.target).value)" />
           </div>
           <div class="ts-champ">
-            <label class="ts-champ__intitule" [for]="'service-duree-' + mandat()">Durée (minutes)</label>
+            <label class="ts-champ__intitule" [for]="'service-duree-' + mandat()">{{ t('ecran.services-declares.duree-minutes') }}</label>
             <input [id]="'service-duree-' + mandat()" type="number" min="1" max="720" class="ts-champ__controle" [value]="duree()"
                    (input)="duree.set($any($event.target).value)" />
           </div>
           <div class="ts-champ ts-champ--large">
-            <label class="ts-champ__intitule" [for]="'service-description-' + mandat()">Ce qui a été fait</label>
+            <label class="ts-champ__intitule" [for]="'service-description-' + mandat()">{{ t('ecran.services-declares.ce-qui-a-ete-fait') }}</label>
             <input [id]="'service-description-' + mandat()" class="ts-champ__controle" maxlength="2000" [value]="description()"
                    (input)="description.set($any($event.target).value)" />
           </div>
           <button type="submit" class="ts-bouton ts-bouton--principal"
-                  [disabled]="!rendu() || !duree() || !description().trim() || enCoursDEnvoi()">Déclarer le service</button>
+                  [disabled]="!rendu() || !duree() || !description().trim() || enCoursDEnvoi()">{{ t('ecran.services-declares.declarer-le-service') }}</button>
         </form>
       }
     </div>
@@ -102,6 +104,7 @@ const ETATS: Record<VueServiceDeclare['etat'], string> = {
   `,
 })
 export class ServicesDeclares implements OnInit {
+  protected readonly t = libellesDeLEcran(LIBELLES_SERVICES_DECLARES, { traduit: false });
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
 
@@ -144,7 +147,7 @@ export class ServicesDeclares implements OnInit {
         urlApi(`/api/portail-partenaire/mandats/${encodeURIComponent(this.mandat())}/services-declares`),
         { rendu: this.rendu(), dureeEnMinutes: Number(this.duree()), description: this.description().trim() })));
       this.description.set('');
-      this.notifications.succes('Service déclaré', 'L’établissement le reconnaîtra ou le contestera.');
+      this.notifications.succes(this.t('ecran.services-declares.service-declare'), this.t('ecran.services-declares.l-etablissement-le-reconnaitra'));
     } catch {
       // Le refus du serveur (jour à venir, mandat terminé) est affiché par l'intercepteur.
     } finally {
@@ -159,7 +162,7 @@ export class ServicesDeclares implements OnInit {
         { reconnu, motif: reconnu ? null : this.motif().trim() })));
       this.contestation.set('');
       this.motif.set('');
-      this.notifications.succes(reconnu ? 'Service reconnu' : 'Service contesté', `Service du ${un.rendu}.`);
+      this.notifications.succes(this.t(reconnu ? 'ecran.services-declares.service-reconnu' : 'ecran.services-declares.service-conteste'), this.t('ecran.services-declares.service', { rendu: un.rendu }));
     } catch {
       // L'intercepteur d'erreurs a déjà dit pourquoi.
     }

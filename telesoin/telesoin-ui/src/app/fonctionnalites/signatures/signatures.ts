@@ -3,6 +3,8 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { PanneauDeSignature } from '../../partage/panneau-de-signature';
 import { ETAPES_EN_CLAIR, ServiceSignatures, VueATraiter } from '../../partage/service-signatures';
 import { STYLES_SIGNATURES } from './styles-signatures';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_SIGNATURES } from './libelles-signatures';
 
 /**
  * Documents à cosigner ou à approuver (critère 4.8 du Devis, ADR-0041) : la file de la personne
@@ -17,18 +19,17 @@ import { STYLES_SIGNATURES } from './styles-signatures';
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
-        <h1>Documents à cosigner ou à approuver</h1>
+        <h1>{{ t('ecran.signatures.documents-a-cosigner-ou-a-approuver') }}</h1>
         <p class="ts-entete-page__precision">
-          Les plans et les fiches signés par leur auteur dont la cosignature ou l’approbation revient à un
-          rôle que vous tenez. Chaque décision demande de confirmer votre identité.
+          {{ t('ecran.signatures.les-plans-et-les-fiches-signes-par-leur-auteur') }}
         </p>
       </div>
     </header>
 
     <section class="ts-carte" aria-labelledby="titre-file">
       <div class="ts-carte__entete">
-        <h2 id="titre-file">À décider</h2>
-        <button type="button" class="ts-bouton ts-bouton--discret" (click)="charger()">Actualiser</button>
+        <h2 id="titre-file">{{ t('ecran.signatures.a-decider') }}</h2>
+        <button type="button" class="ts-bouton ts-bouton--discret" (click)="charger()">{{ t('ecran.signatures.actualiser') }}</button>
       </div>
       <div class="ts-carte__corps">
         <ul class="liste">
@@ -36,9 +37,9 @@ import { STYLES_SIGNATURES } from './styles-signatures';
             <li class="ligne">
               <div class="ligne__principal">
                 <h3 class="ligne__titre">{{ etape(item) }} — {{ item.titre }}</h3>
-                <p class="ligne__meta">{{ item.libelleDuType }} · usager : {{ item.nomDeLUsager }}</p>
+                <p class="ligne__meta">{{ t('ecran.signatures.usager', { libelleDuType: item.libelleDuType, nomDeLUsager: item.nomDeLUsager }) }}</p>
                 <p class="ligne__meta">
-                  Signé par {{ item.auteur }} le {{ item.signeLeLocal }} · rôle exigé : {{ item.role.libelle }}
+                  {{ t('ecran.signatures.signe-par-le-role-exige', { auteur: item.auteur, signeLeLocal: item.signeLeLocal, role: item.role.libelle }) }}
                 </p>
               </div>
               <div class="actions">
@@ -46,10 +47,10 @@ import { STYLES_SIGNATURES } from './styles-signatures';
                   type="button"
                   class="ts-bouton"
                   [attr.aria-expanded]="ouvert() === cle(item)"
-                  [attr.aria-label]="'Ouvrir ' + item.titre + ' (' + item.nomDeLUsager + ')'"
+                  [attr.aria-label]="t('ecran.signatures.ouvrir', { item: item.titre, nomDeLUsager: item.nomDeLUsager })"
                   (click)="basculer(item)"
                 >
-                  {{ ouvert() === cle(item) ? 'Fermer' : 'Ouvrir' }}
+                  {{ t(ouvert() === cle(item) ? 'ecran.signatures.fermer' : 'ecran.signatures.ouvrir-2') }}
                 </button>
               </div>
               @if (ouvert() === cle(item)) {
@@ -59,7 +60,7 @@ import { STYLES_SIGNATURES } from './styles-signatures';
               }
             </li>
           } @empty {
-            <li class="vide">Rien à cosigner ni à approuver.</li>
+            <li class="vide">{{ t('ecran.signatures.rien-a-cosigner-ni-a-approuver') }}</li>
           }
         </ul>
       </div>
@@ -67,6 +68,7 @@ import { STYLES_SIGNATURES } from './styles-signatures';
   `,
 })
 export class Signatures {
+  protected readonly t = libellesDeLEcran(LIBELLES_SIGNATURES, { traduit: false });
   private readonly service = inject(ServiceSignatures);
 
   protected readonly file = signal<readonly VueATraiter[]>([]);
@@ -81,7 +83,7 @@ export class Signatures {
   }
 
   protected etape(item: VueATraiter): string {
-    return `${ETAPES_EN_CLAIR[item.etape]} attendue`;
+    return this.t('ecran.signatures.attendue', { etape: ETAPES_EN_CLAIR[item.etape] });
   }
 
   protected basculer(item: VueATraiter): void {

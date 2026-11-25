@@ -11,6 +11,8 @@ import {
   aUnePageSuivante,
   pageVide,
 } from '../../partage/modeles-pagination';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_SERVICE_OBJETS_CONNECTES } from './libelles-service-objets-connectes';
 
 /** Fiche d'un modèle, telle que la section 9 de l'avis la demande. */
 /** Une étape de la mise en service, telle qu'on la suit au domicile. */
@@ -97,6 +99,7 @@ export interface VueTrameSimulee {
  */
 @Injectable({ providedIn: 'root' })
 export class ServiceObjetsConnectes {
+  private readonly t = libellesDeLEcran(LIBELLES_SERVICE_OBJETS_CONNECTES);
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
 
@@ -151,7 +154,7 @@ export class ServiceObjetsConnectes {
             usager,
           }),
         ) as Promise<unknown>,
-      `Appareil ${numeroDeSerie} connecté au dossier.`,
+      this.t('ecran.service-objets-connectes.appareil-connecte-au-dossier', { numeroDeSerie }),
     );
   }
 
@@ -165,7 +168,7 @@ export class ServiceObjetsConnectes {
             { motif },
           ),
         ) as Promise<unknown>,
-      'Appairage clôturé.',
+      this.t('ecran.service-objets-connectes.appairage-cloture'),
     );
   }
 
@@ -207,7 +210,7 @@ export class ServiceObjetsConnectes {
             champs: trame.champs,
           }),
         ) as Promise<unknown>,
-      'Trame déposée et décodée.',
+      this.t('ecran.service-objets-connectes.trame-deposee-et-decodee'),
     );
   }
 

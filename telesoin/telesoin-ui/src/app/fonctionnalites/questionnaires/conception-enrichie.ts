@@ -18,6 +18,8 @@ import {
   VueEssai,
 } from './service-formulaires-enrichis';
 import { ApplicabiliteSaisie, VueBrouillon, VueVersion } from './service-questionnaires';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_CONCEPTION_ENRICHIE } from './libelles-conception-enrichie';
 
 interface SectionEditable {
   code: string;
@@ -67,18 +69,16 @@ const AUCUNE: Selection = {
   imports: [DatePipe, FormulaireDynamique],
   template: `
     <section class="enrichie" [attr.aria-labelledby]="p() + '-titre-structure'">
-      <h3 [id]="p() + '-titre-structure'">Sections et validations croisées</h3>
+      <h3 [id]="p() + '-titre-structure'">{{ t('ecran.conception-enrichie.sections-et-validations-croisees') }}</h3>
       <p class="precision">
-        Une section regroupe des questions qui se suivent; répétable, elle se remplit autant de fois
-        qu'il le faut (une ligne par plaie, par médicament). Une validation croisée dit ce qui doit
-        être vrai entre plusieurs réponses, et quoi corriger sinon.
+        {{ t('ecran.conception-enrichie.une-section-regroupe-des-questions') }}
       </p>
 
       @for (section of sections(); track $index; let rang = $index) {
         <fieldset class="ligne">
-          <legend>Section {{ rang + 1 }}</legend>
+          <legend>{{ t('ecran.conception-enrichie.section', { rang: rang + 1 }) }}</legend>
           <div class="ts-champ">
-            <label class="ts-champ__intitule" [for]="p() + '-section-code-' + rang">Code</label>
+            <label class="ts-champ__intitule" [for]="p() + '-section-code-' + rang">{{ t('ecran.conception-enrichie.code') }}</label>
             <input
               type="text"
               class="ts-champ__controle"
@@ -88,7 +88,7 @@ const AUCUNE: Selection = {
             />
           </div>
           <div class="ts-champ large">
-            <label class="ts-champ__intitule" [for]="p() + '-section-libelle-' + rang">Intitulé</label>
+            <label class="ts-champ__intitule" [for]="p() + '-section-libelle-' + rang">{{ t('ecran.conception-enrichie.intitule') }}</label>
             <input
               type="text"
               class="ts-champ__controle"
@@ -103,12 +103,12 @@ const AUCUNE: Selection = {
               [checked]="section.repetable"
               (change)="majRepetable(rang, $event)"
             />
-            <span>Répétable</span>
+            <span>{{ t('ecran.conception-enrichie.repetable') }}</span>
           </label>
           @if (section.repetable) {
             <div class="ts-champ">
               <label class="ts-champ__intitule" [for]="p() + '-section-maximum-' + rang">
-                Lignes au plus (1 à 50)
+                {{ t('ecran.conception-enrichie.lignes-au-plus-1-a-50') }}
               </label>
               <input
                 type="number"
@@ -122,7 +122,7 @@ const AUCUNE: Selection = {
             </div>
           }
           <button type="button" class="ts-bouton" (click)="retirerSection(rang)">
-            Retirer la section {{ rang + 1 }}
+            {{ t('ecran.conception-enrichie.retirer-la-section', { rang: rang + 1 }) }}
           </button>
         </fieldset>
       }
@@ -132,14 +132,14 @@ const AUCUNE: Selection = {
         [id]="p() + '-ajouter-section'"
         (click)="ajouterSection()"
       >
-        Ajouter une section
+        {{ t('ecran.conception-enrichie.ajouter-une-section') }}
       </button>
 
       @for (validation of validations(); track $index; let rang = $index) {
         <fieldset class="ligne">
-          <legend>Validation croisée {{ rang + 1 }}</legend>
+          <legend>{{ t('ecran.conception-enrichie.validation-croisee', { rang: rang + 1 }) }}</legend>
           <div class="ts-champ">
-            <label class="ts-champ__intitule" [for]="p() + '-validation-code-' + rang">Code</label>
+            <label class="ts-champ__intitule" [for]="p() + '-validation-code-' + rang">{{ t('ecran.conception-enrichie.code') }}</label>
             <input
               type="text"
               class="ts-champ__controle"
@@ -150,7 +150,7 @@ const AUCUNE: Selection = {
           </div>
           <div class="ts-champ large">
             <label class="ts-champ__intitule" [for]="p() + '-validation-expression-' + rang">
-              Ce qui doit être vrai (expression)
+              {{ t('ecran.conception-enrichie.ce-qui-doit-etre-vrai-expression') }}
             </label>
             <input
               type="text"
@@ -161,12 +161,12 @@ const AUCUNE: Selection = {
               [attr.aria-describedby]="p() + '-validation-aide-' + rang"
             />
             <span class="ts-champ__aide" [id]="p() + '-validation-aide-' + rang">
-              Par exemple « FIN &gt;= DEBUT ». Une réponse manquante ne déclenche rien.
+              {{ t('ecran.conception-enrichie.par-exemple-fin-debut-une-reponse-manquante') }}
             </span>
           </div>
           <div class="ts-champ large">
             <label class="ts-champ__intitule" [for]="p() + '-validation-message-' + rang">
-              Message : ce qu'il faut corriger
+              {{ t('ecran.conception-enrichie.message-ce-qu-il-faut-corriger') }}
             </label>
             <input
               type="text"
@@ -178,14 +178,14 @@ const AUCUNE: Selection = {
           </div>
           <div class="ts-champ">
             <label class="ts-champ__intitule" [for]="p() + '-validation-question-' + rang">
-              Affiché sous la question
+              {{ t('ecran.conception-enrichie.affiche-sous-la-question') }}
             </label>
             <select
               class="ts-champ__controle"
               [id]="p() + '-validation-question-' + rang"
               (change)="majValidation(rang, 'codeQuestion', $event)"
             >
-              <option value="">Choisir…</option>
+              <option value="">{{ t('ecran.conception-enrichie.choisir') }}</option>
               @for (question of brouillon().questions; track question.code) {
                 <option [value]="question.code" [selected]="question.code === validation.codeQuestion">
                   {{ question.code }} — {{ question.libelle }}
@@ -194,7 +194,7 @@ const AUCUNE: Selection = {
             </select>
           </div>
           <button type="button" class="ts-bouton" (click)="retirerValidation(rang)">
-            Retirer la validation {{ rang + 1 }}
+            {{ t('ecran.conception-enrichie.retirer-la-validation', { rang: rang + 1 }) }}
           </button>
         </fieldset>
       }
@@ -205,7 +205,7 @@ const AUCUNE: Selection = {
           [id]="p() + '-ajouter-validation'"
           (click)="ajouterValidation()"
         >
-          Ajouter une validation
+          {{ t('ecran.conception-enrichie.ajouter-une-validation') }}
         </button>
         <button
           type="button"
@@ -213,17 +213,15 @@ const AUCUNE: Selection = {
           [id]="p() + '-enregistrer-structure'"
           (click)="enregistrerLaStructure()"
         >
-          Enregistrer la structure
+          {{ t('ecran.conception-enrichie.enregistrer-la-structure') }}
         </button>
       </div>
     </section>
 
     <section class="enrichie" [attr.aria-labelledby]="p() + '-titre-applicabilite'">
-      <h3 [id]="p() + '-titre-applicabilite'">Applicabilité</h3>
+      <h3 [id]="p() + '-titre-applicabilite'">{{ t('ecran.conception-enrichie.applicabilite') }}</h3>
       <p class="precision" [id]="p() + '-aide-applicabilite'">
-        À qui et dans quelle situation l'outil s'adresse. Une dimension sans case cochée ne restreint
-        rien; une dimension cochée exige que la situation porte l'une des valeurs. La règle prend effet
-        à la prochaine publication.
+        {{ t('ecran.conception-enrichie.a-qui-et-dans-quelle-situation-l-outil') }}
       </p>
       @if (service.dimensions(); as offertes) {
         <div class="dimensions">
@@ -238,16 +236,16 @@ const AUCUNE: Selection = {
                     [checked]="estCochee(dimension.cle, option.code)"
                     (change)="basculer(dimension.cle, option.code, $event)"
                   />
-                  <span>{{ option.libelle }}{{ option.active ? '' : ' (désactivée)' }}</span>
+                  <span>{{ option.libelle }}{{ (option.active ? '' : t('ecran.conception-enrichie.desactivee')) }}</span>
                 </label>
               } @empty {
-                <p class="vide">Aucune valeur déclarée.</p>
+                <p class="vide">{{ t('ecran.conception-enrichie.aucune-valeur-declaree') }}</p>
               }
             </fieldset>
           }
         </div>
       } @else {
-        <p class="vide">Les dimensions de l'établissement ne sont pas disponibles.</p>
+        <p class="vide">{{ t('ecran.conception-enrichie.les-dimensions-de-l-etablissement-ne-sont-pas') }}</p>
       }
       <button
         type="button"
@@ -255,25 +253,24 @@ const AUCUNE: Selection = {
         [id]="p() + '-enregistrer-applicabilite'"
         (click)="enregistrerLApplicabilite()"
       >
-        Enregistrer l'applicabilité
+        {{ t('ecran.conception-enrichie.enregistrer-l-applicabilite') }}
       </button>
     </section>
 
     <section class="enrichie" [attr.aria-labelledby]="p() + '-titre-essai'">
-      <h3 [id]="p() + '-titre-essai'">Essai en bac à sable</h3>
+      <h3 [id]="p() + '-titre-essai'">{{ t('ecran.conception-enrichie.essai-en-bac-a-sable') }}</h3>
       <p class="precision">
-        L'essai construit la version que la publication produirait et l'évalue au serveur. Rien n'est
-        enregistré : ni version, ni fiche, ni lecture du dossier d'un usager réel.
+        {{ t('ecran.conception-enrichie.l-essai-construit-la-version') }}
       </p>
       <button type="button" class="ts-bouton" [id]="p() + '-essayer'" (click)="essayer()">
-        Essayer le brouillon
+        {{ t('ecran.conception-enrichie.essayer-le-brouillon') }}
       </button>
       @if (essai(); as courant) {
         <div class="essai">
           <ts-formulaire-dynamique
             [formulaire]="courant.formulaire"
             [aujourdhui]="courant.aujourdhui"
-            libelleEnvoi="Vérifier au serveur"
+            [libelleEnvoi]="t('ecran.conception-enrichie.verifier-au-serveur')"
             (modifie)="reponsesEssai.set($event)"
             (soumis)="verifier($event)"
           />
@@ -283,14 +280,14 @@ const AUCUNE: Selection = {
             [id]="p() + '-verifier'"
             (click)="verifier(reponsesEssai())"
           >
-            Faire évaluer la saisie par le serveur, même incomplète
+            {{ t('ecran.conception-enrichie.faire-evaluer-la-saisie-par-le-serveur-meme') }}
           </button>
         </div>
       }
       <div class="verdict" role="status" [id]="p() + '-verdict'">
         @if (verdict(); as resultat) {
-          <h4>Verdict du serveur</h4>
-          <p>Questions posées : {{ resultat.posees.join(', ') || 'aucune' }}.</p>
+          <h4>{{ t('ecran.conception-enrichie.verdict-du-serveur') }}</h4>
+          <p>{{ t('ecran.conception-enrichie.questions-posees', { posees: resultat.posees.join(', ') || t('ecran.conception-enrichie.aucune') }) }}</p>
           <dl>
             @for (cle of clesRetenues(); track cle) {
               <div>
@@ -300,7 +297,7 @@ const AUCUNE: Selection = {
             }
           </dl>
           @if (resultat.anomalies.length === 0) {
-            <p>Aucune anomalie : la saisie serait acceptée.</p>
+            <p>{{ t('ecran.conception-enrichie.aucune-anomalie-la-saisie-serait-acceptee') }}</p>
           } @else {
             <ul>
               @for (anomalie of resultat.anomalies; track $index) {
@@ -314,19 +311,15 @@ const AUCUNE: Selection = {
 
     @if (versions().length > 0) {
       <section class="enrichie" [attr.aria-labelledby]="p() + '-titre-retrait'">
-        <h3 [id]="p() + '-titre-retrait'">Retrait daté d'une version</h3>
+        <h3 [id]="p() + '-titre-retrait'">{{ t('ecran.conception-enrichie.retrait-date-d-une-version') }}</h3>
         <p class="precision">
-          Une version retirée ne s'offre plus à une nouvelle saisie à partir de la date choisie. Les
-          fiches déjà remplies restent lisibles avec elle. Retirer la version en vigueur retire
-          l'outil; publier une nouvelle version le rend de nouveau disponible.
+          {{ t('ecran.conception-enrichie.une-version-retiree-ne-s-offre-plus') }}
         </p>
         @if (service.retraits().length > 0) {
           <ul class="retraits">
             @for (retrait of service.retraits(); track retrait.numeroVersion) {
               <li>
-                <strong>Version {{ retrait.numeroVersion }}</strong> retirée à compter du
-                {{ retrait.effectifA | date: 'd MMMM y, HH:mm' }} par {{ retrait.auteur }} —
-                {{ retrait.motif }}
+                <strong>{{ t('ecran.conception-enrichie.version', { numeroVersion: retrait.numeroVersion }) }}</strong> {{ t('ecran.conception-enrichie.retiree-a-compter', { effectifA: (retrait.effectifA | date: 'd MMMM y, HH:mm'), auteur: retrait.auteur, motif: retrait.motif }) }}
               </li>
             }
           </ul>
@@ -334,20 +327,20 @@ const AUCUNE: Selection = {
         @if (versionsRetirables().length > 0) {
           <div class="retrait">
             <div class="ts-champ">
-              <label class="ts-champ__intitule" [for]="p() + '-retrait-version'">Version à retirer</label>
+              <label class="ts-champ__intitule" [for]="p() + '-retrait-version'">{{ t('ecran.conception-enrichie.version-a-retirer') }}</label>
               <select
                 class="ts-champ__controle"
                 [id]="p() + '-retrait-version'"
                 (change)="versionARetirer.set($any($event.target).value)"
               >
-                <option value="">Choisir…</option>
+                <option value="">{{ t('ecran.conception-enrichie.choisir') }}</option>
                 @for (version of versionsRetirables(); track version.numeroVersion) {
-                  <option [value]="version.numeroVersion">Version {{ version.numeroVersion }}</option>
+                  <option [value]="version.numeroVersion">{{ t('ecran.conception-enrichie.version', { numeroVersion: version.numeroVersion }) }}</option>
                 }
               </select>
             </div>
             <div class="ts-champ large">
-              <label class="ts-champ__intitule" [for]="p() + '-retrait-motif'">Motif (obligatoire)</label>
+              <label class="ts-champ__intitule" [for]="p() + '-retrait-motif'">{{ t('ecran.conception-enrichie.motif-obligatoire') }}</label>
               <textarea
                 class="ts-champ__controle"
                 rows="2"
@@ -358,7 +351,7 @@ const AUCUNE: Selection = {
             </div>
             <div class="ts-champ">
               <label class="ts-champ__intitule" [for]="p() + '-retrait-date'">
-                À compter du (facultatif)
+                {{ t('ecran.conception-enrichie.a-compter-du-facultatif') }}
               </label>
               <input
                 type="datetime-local"
@@ -369,7 +362,7 @@ const AUCUNE: Selection = {
                 (input)="effectifA.set($any($event.target).value)"
               />
               <span class="ts-champ__aide" [id]="p() + '-retrait-date-aide'">
-                Vide : maintenant. Jamais dans le passé.
+                {{ t('ecran.conception-enrichie.vide-maintenant-jamais-dans-le-passe') }}
               </span>
             </div>
             <button
@@ -379,7 +372,7 @@ const AUCUNE: Selection = {
               [disabled]="!versionARetirer() || !motif().trim()"
               (click)="retirer()"
             >
-              Retirer la version
+              {{ t('ecran.conception-enrichie.retirer-la-version') }}
             </button>
           </div>
         }
@@ -500,6 +493,7 @@ const AUCUNE: Selection = {
   `,
 })
 export class ConceptionEnrichie implements OnInit {
+  protected readonly t = libellesDeLEcran(LIBELLES_CONCEPTION_ENRICHIE, { traduit: false });
   readonly brouillon = input.required<VueBrouillon>();
   readonly versions = input<readonly VueVersion[]>([]);
 
@@ -608,7 +602,7 @@ export class ConceptionEnrichie implements OnInit {
       })),
     );
     if (enregistree) {
-      this.annonce.set('Sections et validations enregistrées.');
+      this.annonce.set(this.t('ecran.conception-enrichie.sections-et-validations-enregistrees'));
     }
   }
 
@@ -635,7 +629,7 @@ export class ConceptionEnrichie implements OnInit {
       contextes: selection.contextes,
     };
     if (await this.service.rendreApplicable(this.brouillon().code, applicabilite)) {
-      this.annonce.set("Règle d'applicabilité enregistrée.");
+      this.annonce.set(this.t('ecran.conception-enrichie.regle-d-applicabilite-enregistree'));
     }
   }
 
@@ -645,7 +639,7 @@ export class ConceptionEnrichie implements OnInit {
     const resultat = await this.service.essayer(this.brouillon().code, {});
     this.essai.set(resultat);
     if (resultat) {
-      this.annonce.set('Essai prêt : remplissez le formulaire, puis faites-le vérifier au serveur.');
+      this.annonce.set(this.t('ecran.conception-enrichie.essai-pret-remplissez-le-formulaire-puis'));
     }
   }
 
@@ -664,7 +658,7 @@ export class ConceptionEnrichie implements OnInit {
       this.versionARetirer.set('');
       this.motif.set('');
       this.effectifA.set('');
-      this.annonce.set(`Version ${numero} retirée.`);
+      this.annonce.set(this.t('ecran.conception-enrichie.version-retiree', { numero }));
     }
   }
 

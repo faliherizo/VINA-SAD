@@ -51,6 +51,8 @@ export function gabarits(source) {
 
 const CONTROLE = /@(?:if|else if|for|switch|case|defer|placeholder|loading|error)\s*(?:\([^{]*\))?\s*\{|@(?:else|default|empty)\s*\{|@let\s[^;]*;|[{}]/g;
 const ATTRIBUT_LU = /(?<![[\w.-])(?:aria-label|placeholder|title|alt|label)\s*=\s*"([^"]*)"/g;
+/** Une balise entière : un `>` écrit dans la valeur d'un attribut (`i > 0`) ne la ferme pas. */
+const BALISE = /<\/?[a-zA-Z](?:[^>"']|"[^"]*"|'[^']*')*>/g;
 const LETTRE = /\p{L}/u;
 
 /** Les textes visibles d'un gabarit qui ne passent pas par une clé. */
@@ -61,7 +63,7 @@ export function textesEnDur(gabarit) {
   for (const [, valeur] of sansInterpolations.matchAll(ATTRIBUT_LU)) {
     if (LETTRE.test(valeur)) textes.push(valeur.trim());
   }
-  const sansBalises = sansInterpolations.replace(/<[^>]*>/g, '\u0000');
+  const sansBalises = sansInterpolations.replace(BALISE, '\u0000');
   for (const morceau of sansBalises.split('\u0000')) {
     const texte = morceau.replace(CONTROLE, ' ').replace(/&[a-z]+;|&#\d+;/gi, ' ').trim();
     if (LETTRE.test(texte)) textes.push(texte.replace(/\s+/g, ' '));

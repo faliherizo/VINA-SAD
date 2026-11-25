@@ -715,7 +715,7 @@ export class App implements OnInit {
   private readonly ecransOuverts = inject(EcransOuverts);
   private readonly modulesOfferts = inject(ModulesOfferts);
   private readonly libelles = inject(LibellesDeLInterface);
-  protected readonly t = libellesDeLEcran(LIBELLES_DE_LA_COQUILLE);
+  protected readonly t = libellesDeLEcran(LIBELLES_DE_LA_COQUILLE, { traduit: false });
   protected readonly notifications = inject(Notifications);
   protected readonly messagerie = inject(ServiceMessagerie);
   private readonly session = inject(Session);

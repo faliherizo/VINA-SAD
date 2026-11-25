@@ -6,6 +6,8 @@ import {
   FormatDExport,
   ServiceExportDuDossier,
 } from './service-export-du-dossier';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_EXPORT_DU_DOSSIER } from './libelles-export-du-dossier';
 
 /**
  * Bouton « Exporter le dossier » (critère 3.8, ADR-0054) : télécharge le dossier au format choisi — l'archive ZIP
@@ -49,7 +51,7 @@ import {
   `,
   template: `
     <label class="format">
-      <span>Format de l'export</span>
+      <span>{{ t('ecran.export-du-dossier.format-de-l-export') }}</span>
       <select class="ts-champ__controle" [disabled]="enCours()" (change)="choisir($event)">
         @for (choix of formats; track choix.code) {
           <option [value]="choix.code" [selected]="choix.code === format()">{{ choix.libelle }}</option>
@@ -58,15 +60,16 @@ import {
     </label>
     <button type="button" class="ts-bouton" [disabled]="enCours()" [attr.aria-busy]="enCours()"
             (click)="exporter()">
-      {{ enCours() ? 'Export en cours…' : 'Exporter le dossier' }}
+      {{ t(enCours() ? 'ecran.export-du-dossier.export-en-cours' : 'ecran.export-du-dossier.exporter-le-dossier') }}
     </button>
     @if (erreur(); as raison) {
-      <p class="message message--erreur" role="alert">L'export du dossier a échoué : {{ raison }}</p>
+      <p class="message message--erreur" role="alert">{{ t('ecran.export-du-dossier.l-export-du-dossier-a-echoue', { raison }) }}</p>
     }
     <p class="message" role="status">{{ resultat() }}</p>
   `,
 })
 export class ExportDuDossier {
+  protected readonly t = libellesDeLEcran(LIBELLES_EXPORT_DU_DOSSIER, { traduit: false });
   private readonly service = inject(ServiceExportDuDossier);
 
   /** Identifiant de l'usager au registre. */
@@ -89,10 +92,9 @@ export class ExportDuDossier {
     try {
       const archive = await this.service.exporter(this.usager(), this.format());
       this.service.enregistrer(archive);
-      this.resultat.set(`Dossier exporté : ${archive.nom}. Empreinte SHA-256 du fichier : `
-        + `${archive.empreinte ?? 'non transmise'}.`);
+      this.resultat.set(this.t('ecran.export-du-dossier.dossier-exporte-empreinte-sha-256-du-fichier', { archive: archive.nom, empreinte: archive.empreinte ?? this.t('ecran.export-du-dossier.non-transmise') }));
     } catch (echec) {
-      this.erreur.set(echec instanceof ExportImpossible ? echec.message : "le fichier n'a pas pu être enregistré.");
+      this.erreur.set(echec instanceof ExportImpossible ? echec.message : this.t('ecran.export-du-dossier.le-fichier-n-a-pas-pu-etre-enregistre'));
     } finally {
       this.enCours.set(false);
     }

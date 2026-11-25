@@ -11,6 +11,8 @@ import {
   aUnePageSuivante,
   pageVide,
 } from '../../partage/modeles-pagination';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_SERVICE_PARC } from './libelles-service-parc';
 
 export type EtatAppareil =
   | 'EN_STOCK'
@@ -82,6 +84,7 @@ export interface CompteursParc {
  */
 @Injectable({ providedIn: 'root' })
 export class ServiceParc {
+  private readonly t = libellesDeLEcran(LIBELLES_SERVICE_PARC, { traduit: false });
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
 
@@ -163,7 +166,7 @@ export class ServiceParc {
         firstValueFrom(
           this.http.post(urlApi('/api/parc'), { numeroDeSerie, famille, modele }),
         ) as Promise<unknown>,
-      `Appareil ${numeroDeSerie} entré en parc.`,
+      this.t('ecran.service-parc.appareil-entre-en-parc', { numeroDeSerie }),
     );
   }
 
@@ -175,28 +178,28 @@ export class ServiceParc {
             usager,
           }),
         ) as Promise<unknown>,
-      `Appareil ${numeroDeSerie} attribué.`,
+      this.t('ecran.service-parc.appareil-attribue', { numeroDeSerie }),
     );
   }
 
   async activer(numeroDeSerie: string): Promise<boolean> {
-    return this.transition(numeroDeSerie, 'activation', 'Appareil activé au domicile.');
+    return this.transition(numeroDeSerie, 'activation', this.t('ecran.service-parc.appareil-active-au-domicile'));
   }
 
   async desinfecter(numeroDeSerie: string): Promise<boolean> {
-    return this.transition(numeroDeSerie, 'desinfection', 'Appareil mis en désinfection.');
+    return this.transition(numeroDeSerie, 'desinfection', this.t('ecran.service-parc.appareil-mis-en-desinfection'));
   }
 
   async remettreEnStock(numeroDeSerie: string): Promise<boolean> {
-    return this.transition(numeroDeSerie, 'remise-en-stock', 'Appareil remis en réserve.');
+    return this.transition(numeroDeSerie, 'remise-en-stock', this.t('ecran.service-parc.appareil-remis-en-reserve'));
   }
 
   async signalerUnDefaut(numeroDeSerie: string, motif: string): Promise<boolean> {
-    return this.transition(numeroDeSerie, 'defaut', 'Défaut signalé.', motif);
+    return this.transition(numeroDeSerie, 'defaut', this.t('ecran.service-parc.defaut-signale'), motif);
   }
 
   async recuperer(numeroDeSerie: string, motif: string): Promise<boolean> {
-    return this.transition(numeroDeSerie, 'recuperation', 'Récupération demandée.', motif);
+    return this.transition(numeroDeSerie, 'recuperation', this.t('ecran.service-parc.recuperation-demandee'), motif);
   }
 
   private async transition(

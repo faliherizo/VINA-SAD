@@ -2,6 +2,8 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 import { VueExecution } from './modeles-destruction';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_JOURNAL_EFFACEMENT } from './libelles-journal-effacement';
 
 /**
  * Journal d'effacement d'une instruction exécutée (annexe 10.23.06 A) : qui, quand, comment, et,
@@ -13,22 +15,20 @@ import { VueExecution } from './modeles-destruction';
   imports: [DatePipe, DecimalPipe],
   template: `
     <p class="resume">
-      Exécutée par <strong>{{ execution().executeePar }}</strong> le {{ execution().fin | date: 'yyyy-MM-dd HH:mm:ss' }} —
-      {{ execution().lignesEffacees | number: '1.0-0' }} ligne(s) effacée(s) dans {{ execution().operations.length }} table(s).
-      Journal conservé jusqu’au {{ execution().conserverJusquAu }} au moins.
+      {{ t('ecran.journal-effacement.executee') }} <strong>{{ execution().executeePar }}</strong> {{ t('ecran.journal-effacement.le-ligne-s-effacee-s-dans-table-s-journal', { fin: (execution().fin | date: 'yyyy-MM-dd HH:mm:ss'), lignesEffacees: (execution().lignesEffacees | number: '1.0-0'), operations: execution().operations.length, conserverJusquAu: execution().conserverJusquAu }) }}
     </p>
     <p class="methode">{{ execution().methode }}</p>
     <details>
-      <summary>Journal d’effacement — {{ intitule() }}</summary>
+      <summary>{{ t('ecran.journal-effacement.journal-d-effacement', { intitule: intitule() }) }}</summary>
       <div class="tableau-defilant">
         <table>
-          <caption class="ts-lecteur-ecran">Tables effacées — {{ intitule() }}</caption>
+          <caption class="ts-lecteur-ecran">{{ t('ecran.journal-effacement.tables-effacees', { intitule: intitule() }) }}</caption>
           <thead>
             <tr>
-              <th scope="col">Table</th>
-              <th scope="col">Lignes effacées</th>
-              <th scope="col">Restantes</th>
-              <th scope="col">Empreinte SHA-256</th>
+              <th scope="col">{{ t('ecran.journal-effacement.table') }}</th>
+              <th scope="col">{{ t('ecran.journal-effacement.lignes-effacees') }}</th>
+              <th scope="col">{{ t('ecran.journal-effacement.restantes') }}</th>
+              <th scope="col">{{ t('ecran.journal-effacement.empreinte-sha-256') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -43,12 +43,12 @@ import { VueExecution } from './modeles-destruction';
           </tbody>
         </table>
       </div>
-      <h4 class="sous-titre">Tables conservées, et pourquoi</h4>
+      <h4 class="sous-titre">{{ t('ecran.journal-effacement.tables-conservees-et-pourquoi') }}</h4>
       <ul class="conservees">
         @for (conservation of execution().conservations; track conservation.table) {
           <li><strong>{{ conservation.table }}</strong> : {{ conservation.motif }}</li>
         } @empty {
-          <li>Aucune table de la portée n’a été conservée.</li>
+          <li>{{ t('ecran.journal-effacement.aucune-table-de-la-portee-n-a-ete-conservee') }}</li>
         }
       </ul>
     </details>
@@ -102,6 +102,7 @@ import { VueExecution } from './modeles-destruction';
   `,
 })
 export class JournalEffacement {
+  protected readonly t = libellesDeLEcran(LIBELLES_JOURNAL_EFFACEMENT);
   readonly execution = input.required<VueExecution>();
   /** Ce qui distingue ce journal des autres de la page, pour les intitulés accessibles. */
   readonly intitule = input.required<string>();

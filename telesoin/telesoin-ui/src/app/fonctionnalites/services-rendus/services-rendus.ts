@@ -243,7 +243,7 @@ import {
 export class ServicesRendus {
   private readonly service = inject(ServiceServicesRendus);
   private readonly notifications = inject(Notifications);
-  protected readonly t = libellesDeLEcran(LIBELLES_DES_SERVICES_RENDUS);
+  protected readonly t = libellesDeLEcran(LIBELLES_DES_SERVICES_RENDUS, { traduit: false });
 
   protected readonly heure = heureEnClair;
   protected readonly corrections = signal<readonly CorrectionAApprouver[]>([]);

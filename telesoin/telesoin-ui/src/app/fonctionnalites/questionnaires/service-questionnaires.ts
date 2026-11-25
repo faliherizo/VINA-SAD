@@ -11,6 +11,8 @@ import {
   aUnePageSuivante,
   pageVide,
 } from '../../partage/modeles-pagination';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_SERVICE_QUESTIONNAIRES } from './libelles-service-questionnaires';
 
 export type TypeQuestion =
   | 'OUI_NON'
@@ -156,6 +158,7 @@ export interface VueProvenance {
 
 @Injectable({ providedIn: 'root' })
 export class ServiceQuestionnaires {
+  private readonly t = libellesDeLEcran(LIBELLES_SERVICE_QUESTIONNAIRES);
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
 
@@ -201,9 +204,7 @@ export class ServiceQuestionnaires {
             destination,
           }),
         ) as Promise<unknown>,
-      destination === 'INTERVENANT'
-        ? "Destination enregistrée : formulaire de l'intervenant à la prochaine publication."
-        : "Destination enregistrée : questionnaire de l'usager à la prochaine publication.",
+      this.t(destination === 'INTERVENANT' ? 'ecran.service-questionnaires.destination-enregistree-formulaire' : 'ecran.service-questionnaires.destination-enregistree-questionnaire'),
     );
     if (destine) {
       await this.ouvrir(code);
@@ -221,7 +222,7 @@ export class ServiceQuestionnaires {
             champ,
           ),
         ) as Promise<unknown>,
-      'Question ajoutée : ses options sont copiées du référentiel et figées à la publication.',
+      this.t('ecran.service-questionnaires.question-ajoutee-ses-options-sont-copiees'),
     );
     if (insere) {
       await this.ouvrir(code);
@@ -266,7 +267,7 @@ export class ServiceQuestionnaires {
             reference,
           }),
         ) as Promise<unknown>,
-      'Provenance enregistrée.',
+      this.t('ecran.service-questionnaires.provenance-enregistree'),
     );
   }
 
@@ -279,7 +280,7 @@ export class ServiceQuestionnaires {
             {},
           ),
         ) as Promise<unknown>,
-      'Droit d’usage confirmé.',
+      this.t('ecran.service-questionnaires.droit-d-usage-confirme'),
     );
   }
 
@@ -291,7 +292,7 @@ export class ServiceQuestionnaires {
             urlApi(`/api/questionnaires/${encodeURIComponent(code)}/provenance/droit-d-usage`),
           ),
         ) as Promise<unknown>,
-      'Droit d’usage retiré : l’instrument n’est plus publiable.',
+      this.t('ecran.service-questionnaires.droit-d-usage-retire-l-instrument-n-est-plus'),
     );
   }
 
@@ -334,7 +335,7 @@ export class ServiceQuestionnaires {
             {},
           ),
         ) as Promise<unknown>,
-      'Série insérée dans le brouillon.',
+      this.t('ecran.service-questionnaires.serie-inseree-dans-le-brouillon'),
     );
     if (insere) {
       await this.ouvrir(code);
@@ -380,7 +381,7 @@ export class ServiceQuestionnaires {
         firstValueFrom(this.http.post(urlApi('/api/questionnaires'), { code, titre })) as Promise<
           unknown
         >,
-      'Brouillon de questionnaire créé.',
+      this.t('ecran.service-questionnaires.brouillon-de-questionnaire-cree'),
     );
     if (cree) {
       await this.ouvrir(code.trim().toUpperCase());
@@ -401,7 +402,7 @@ export class ServiceQuestionnaires {
             questions,
           }),
         ) as Promise<unknown>,
-      'Questionnaire enregistré.',
+      this.t('ecran.service-questionnaires.questionnaire-enregistre'),
     );
     if (enregistre) {
       await this.ouvrir(code);
@@ -415,7 +416,7 @@ export class ServiceQuestionnaires {
         firstValueFrom(
           this.http.post(urlApi(`/api/questionnaires/${encodeURIComponent(code)}/publication`), {}),
         ) as Promise<unknown>,
-      'Version publiée. Les réponses déjà recueillies restent sur leur version.',
+      this.t('ecran.service-questionnaires.version-publiee-les-reponses-deja-recueillies'),
     );
     if (publie) {
       await this.ouvrir(code);

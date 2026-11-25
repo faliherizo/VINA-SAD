@@ -8,6 +8,8 @@ import { Dialogue } from './dialogue';
 import { PanneauDeSignature } from './panneau-de-signature';
 import { RedactionDeNote } from './redaction-de-note';
 import { ServiceDossierClinique, VueNote, VueTypePermis } from './service-dossier-clinique';
+import { libellesDeLEcran } from '../noyau/libelles';
+import { LIBELLES_SUIVI_CLINIQUE } from './libelles-suivi-clinique';
 
 /**
  * Interventions documentées et contenu éducatif d'un usager — section 8 de l'avis (lot G).
@@ -26,17 +28,16 @@ import { ServiceDossierClinique, VueNote, VueTypePermis } from './service-dossie
   imports: [ChargeurProgressif, DatePipe, Dialogue, PanneauDeSignature, RedactionDeNote],
   template: `
     @if (vueProfessionnelle()) {
-      <section class="ts-carte bloc" aria-label="Interventions réalisées">
+      <section class="ts-carte bloc" [attr.aria-label]="t('ecran.suivi-clinique.interventions-realisees')">
         <header class="bloc__entete">
-          <h2>Interventions</h2>
+          <h2>{{ t('ecran.suivi-clinique.interventions') }}</h2>
           <span class="ts-etiquette">
-            {{ service.total() }} note(s) · {{ service.minutesCumulees() }} min consignées
+            {{ t('ecran.suivi-clinique.note-s-min-consignees', { total: service.total(), minutesCumulees: service.minutesCumulees() }) }}
           </span>
         </header>
 
         <p class="precision">
-          Ce qui se passe entre les alertes — appels, enseignement, dépannage — est invisible s'il
-          n'est pas consigné, et un pilote qui ne mesure pas sa charge conclura qu'elle est nulle.
+          {{ t('ecran.suivi-clinique.ce-qui-se-passe-entre-les-alertes-appels') }}
         </p>
 
         @if (!peutConsigner()) {
@@ -44,8 +45,7 @@ import { ServiceDossierClinique, VueNote, VueTypePermis } from './service-dossie
                pour mesurer la charge de son service, il ne soigne pas. Lui offrir le formulaire le
                faisait rédiger, puis lire « Accès refusé » à l'enregistrement. -->
           <p class="precision" role="note">
-            Votre habilitation vous permet de lire ces interventions, non d'en consigner. La
-            documentation des actes cliniques revient à l'équipe intervenante.
+            {{ t('ecran.suivi-clinique.votre-habilitation-vous-permet-de-lire-ces') }}
           </p>
         } @else {
         <!-- Devis 4.5, 4.9 (ADR-0057) : la note se rédige dans un brouillon enregistré au serveur, repris
@@ -60,7 +60,7 @@ import { ServiceDossierClinique, VueNote, VueTypePermis } from './service-dossie
         @if (service.enChargement() && service.notes().length === 0) {
           <div class="ts-squelette squelette-fil"></div>
         } @else if (service.notes().length === 0) {
-          <p class="vide">Aucune intervention consignée pour cet usager.</p>
+          <p class="vide">{{ t('ecran.suivi-clinique.aucune-intervention-consignee-pour-cet-usager') }}</p>
         } @else {
           <ul class="notes">
             @for (note of service.notes(); track note.identifiant) {
@@ -68,8 +68,7 @@ import { ServiceDossierClinique, VueNote, VueTypePermis } from './service-dossie
                 <div class="note__entete">
                   <strong>{{ note.libelleType }}</strong>
                   <span class="note__meta">
-                    {{ note.realiseeA | date: 'medium' }} · {{ note.dureeMinutes }} min ·
-                    {{ note.auteur }}@if (note.service) {
+                    {{ t('ecran.suivi-clinique.min', { realiseeA: (note.realiseeA | date: 'medium'), dureeMinutes: note.dureeMinutes, auteur: note.auteur }) }}@if (note.service) {
                       · {{ note.service.libelle }}
                     }
                   </span>
@@ -78,40 +77,39 @@ import { ServiceDossierClinique, VueNote, VueTypePermis } from './service-dossie
                 @if (note.tardive) {
                   <!-- Devis 4.6 : dite en mots, non par une couleur seule. -->
                   <p class="note__mention note__tardive">
-                    <span class="ts-etiquette">Note tardive</span>
-                    Consignée le {{ note.consigneeA | date: 'medium' }}, soit {{ delai(note) }} après
-                    l’intervention.
+                    <span class="ts-etiquette">{{ t('ecran.suivi-clinique.note-tardive') }}</span>
+                    {{ t('ecran.suivi-clinique.consignee-le-soit-apres-l-intervention', { consigneeA: (note.consigneeA | date: 'medium'), delai: delai(note) }) }}
                   </p>
                 }
                 @if (note.noteRectifiee) {
-                  <p class="note__mention">Rectifie une note antérieure, qui demeure lisible.</p>
+                  <p class="note__mention">{{ t('ecran.suivi-clinique.rectifie-une-note-anterieure-qui-demeure') }}</p>
                   <!-- Une rectification antérieure à l'exigence du motif n'en a pas : l'écran le
                        dit, plutôt que de laisser croire à un oubli ou d'inventer une raison. -->
                   <p class="note__mention">
                     @if (note.motifRectification) {
-                      Motif : {{ note.motifRectification }}
+                      {{ t('ecran.suivi-clinique.motif', { motifRectification: note.motifRectification }) }}
                     } @else {
-                      Motif : non consigné (antérieur)
+                      {{ t('ecran.suivi-clinique.motif-non-consigne-anterieur') }}
                     }
                   </p>
                 }
                 @if (note.addenda.length > 0) {
                   <!-- Devis 4.6 : l'addenda se lit sous la note, qu'il complète sans la masquer. -->
-                  <ul class="addenda" aria-label="Addenda de la note">
+                  <ul class="addenda" [attr.aria-label]="t('ecran.suivi-clinique.addenda-de-la-note')">
                     @for (complement of note.addenda; track complement.identifiant) {
                       <li>
                         <span class="addenda__meta">
-                          Addenda du {{ complement.consigneA | date: 'medium' }} · {{ complement.auteur }}
+                          {{ t('ecran.suivi-clinique.addenda', { consigneA: (complement.consigneA | date: 'medium'), auteur: complement.auteur }) }}
                         </span>
                         <span class="addenda__texte">{{ complement.texte }}</span>
                         <button
                           type="button"
                           class="ts-bouton ts-bouton--discret"
                           [attr.aria-expanded]="signatureOuverte() === idAddenda(note, complement)"
-                          [attr.aria-label]="'Signature de l’addenda du ' + (complement.consigneA | date: 'medium')"
+                          [attr.aria-label]="t('ecran.suivi-clinique.signature-de-l-addenda', { consigneA: (complement.consigneA | date: 'medium') })"
                           (click)="basculerLaSignature(idAddenda(note, complement))"
                         >
-                          Signature
+                          {{ t('ecran.suivi-clinique.signature') }}
                         </button>
                         @if (signatureOuverte() === idAddenda(note, complement)) {
                           <ts-panneau-de-signature [usager]="identifiantUsager()" type="addenda-de-note"
@@ -126,10 +124,10 @@ import { ServiceDossierClinique, VueNote, VueTypePermis } from './service-dossie
                   type="button"
                   class="ts-bouton ts-bouton--discret"
                   [attr.aria-expanded]="signatureOuverte() === note.identifiant"
-                  [attr.aria-label]="'Signature de la note du ' + (note.consigneeA | date: 'medium')"
+                  [attr.aria-label]="t('ecran.suivi-clinique.signature-de-la-note', { consigneeA: (note.consigneeA | date: 'medium') })"
                   (click)="basculerLaSignature(note.identifiant)"
                 >
-                  Signature
+                  {{ t('ecran.suivi-clinique.signature') }}
                 </button>
                 @if (signatureOuverte() === note.identifiant) {
                   <ts-panneau-de-signature [usager]="identifiantUsager()" type="note-d-intervention"
@@ -146,7 +144,7 @@ import { ServiceDossierClinique, VueNote, VueTypePermis } from './service-dossie
                       aria-haspopup="dialog"
                       (click)="ouvrirLaRectification(note)"
                     >
-                      Rectifier<span class="ts-lecteur-ecran"> cette note</span>
+                      {{ t('ecran.suivi-clinique.rectifier') }}<span class="ts-lecteur-ecran"> {{ t('ecran.suivi-clinique.cette-note') }}</span>
                     </button>
                     <button
                       type="button"
@@ -154,7 +152,7 @@ import { ServiceDossierClinique, VueNote, VueTypePermis } from './service-dossie
                       aria-haspopup="dialog"
                       (click)="ouvrirLAddenda(note)"
                     >
-                      Ajouter un addenda<span class="ts-lecteur-ecran"> à cette note</span>
+                      {{ t('ecran.suivi-clinique.ajouter-un-addenda') }}<span class="ts-lecteur-ecran"> {{ t('ecran.suivi-clinique.a-cette-note') }}</span>
                     </button>
                   </div>
                 }
@@ -168,17 +166,17 @@ import { ServiceDossierClinique, VueNote, VueTypePermis } from './service-dossie
             l'invite native échappe aux contrôles d'accessibilité de l'écran.
           -->
           <ts-dialogue
-            titre="Rectifier la note"
+            [titre]="t('ecran.suivi-clinique.rectifier-la-note')"
             [ouvert]="noteARectifier() !== null"
             (ferme)="fermerLaRectification()"
           >
             @if (noteARectifier(); as note) {
               <p class="rectification__originale">
-                Note d’origine, qui demeure lisible et inchangée : « {{ note.resume }} »
+                {{ t('ecran.suivi-clinique.note-d-origine-qui-demeure-lisible', { resume: note.resume }) }}
               </p>
               <form class="rectification" (submit)="rectifier($event, note)">
                 <label class="ts-champ">
-                  <span class="ts-champ__intitule">Texte rectifié</span>
+                  <span class="ts-champ__intitule">{{ t('ecran.suivi-clinique.texte-rectifie') }}</span>
                   <textarea
                     id="texte-rectifie"
                     class="ts-champ__controle"
@@ -192,7 +190,7 @@ import { ServiceDossierClinique, VueNote, VueTypePermis } from './service-dossie
                 </label>
                 <label class="ts-champ">
                   <span class="ts-champ__intitule">
-                    Motif de la rectification ({{ note.motifDeCorrectionExige ? 'obligatoire' : 'facultatif' }})
+                    {{ t(note.motifDeCorrectionExige ? 'ecran.suivi-clinique.motif-de-la-rectification-obligatoire' : 'ecran.suivi-clinique.motif-de-la-rectification-facultatif') }}
                   </span>
                   <textarea
                     id="motif-rectification"
@@ -207,16 +205,14 @@ import { ServiceDossierClinique, VueNote, VueTypePermis } from './service-dossie
                   ></textarea>
                 </label>
                 <p id="aide-motif-rectification" class="precision">
-                  Le motif est consigné avec la note rectificative, son auteur, sa date et son heure;
-                  l’établissement décide, type par type, s’il est exigé. Le texte doit différer de celui
-                  de la note d’origine.
+                  {{ t('ecran.suivi-clinique.le-motif-est-consigne-avec-la-note') }}
                 </p>
                 <button
                   type="submit"
                   class="ts-bouton ts-bouton--principal"
                   [disabled]="!rectificationPrete(note)"
                 >
-                  Rectifier
+                  {{ t('ecran.suivi-clinique.rectifier') }}
                 </button>
               </form>
             }
@@ -224,17 +220,17 @@ import { ServiceDossierClinique, VueNote, VueTypePermis } from './service-dossie
 
           <!-- Devis 4.6 : un addenda complète la note sans la rectifier; elle reste telle quelle. -->
           <ts-dialogue
-            titre="Ajouter un addenda"
+            [titre]="t('ecran.suivi-clinique.ajouter-un-addenda')"
             [ouvert]="noteACompleter() !== null"
             (ferme)="fermerLAddenda()"
           >
             @if (noteACompleter(); as note) {
               <p class="rectification__originale">
-                Note complétée, qui reste inchangée : « {{ note.resume }} »
+                {{ t('ecran.suivi-clinique.note-completee-qui-reste-inchangee', { resume: note.resume }) }}
               </p>
               <form class="rectification" (submit)="completer($event, note)">
                 <label class="ts-champ">
-                  <span class="ts-champ__intitule">Texte de l’addenda</span>
+                  <span class="ts-champ__intitule">{{ t('ecran.suivi-clinique.texte-de-l-addenda') }}</span>
                   <textarea
                     id="texte-addenda"
                     class="ts-champ__controle"
@@ -248,11 +244,10 @@ import { ServiceDossierClinique, VueNote, VueTypePermis } from './service-dossie
                   ></textarea>
                 </label>
                 <p id="aide-addenda" class="precision">
-                  L’addenda s’affiche sous la note, avec son auteur, sa date et son heure. Pour corriger
-                  une erreur, rectifiez plutôt la note.
+                  {{ t('ecran.suivi-clinique.l-addenda-s-affiche-sous-la-note') }}
                 </p>
                 <button type="submit" class="ts-bouton ts-bouton--principal" [disabled]="!addendaPret()">
-                  Ajouter l’addenda
+                  {{ t('ecran.suivi-clinique.ajouter-l-addenda') }}
                 </button>
               </form>
             }
@@ -272,12 +267,12 @@ import { ServiceDossierClinique, VueNote, VueTypePermis } from './service-dossie
 
     <!-- FONC-T06 : sans le module du contenu éducatif, la section est absente, non vide. -->
     @if (educationOfferte()) {
-      <section class="ts-carte bloc" aria-label="Contenu éducatif">
+      <section class="ts-carte bloc" [attr.aria-label]="t('ecran.suivi-clinique.contenu-educatif')">
         <header class="bloc__entete">
-          <h2>{{ vueProfessionnelle() ? 'Contenu éducatif remis' : 'Vos fiches' }}</h2>
+          <h2>{{ t(vueProfessionnelle() ? 'ecran.suivi-clinique.contenu-educatif-remis' : 'ecran.suivi-clinique.vos-fiches') }}</h2>
           @if (service.fichesNonLues() > 0) {
             <span class="ts-badge ts-badge--information">
-              {{ service.fichesNonLues() }} non lue(s)
+              {{ t('ecran.suivi-clinique.non-lue', { fichesNonLues: service.fichesNonLues() }) }}
             </span>
           }
         </header>
@@ -285,24 +280,20 @@ import { ServiceDossierClinique, VueNote, VueTypePermis } from './service-dossie
         @if (vueProfessionnelle() && service.bibliotheque().length > 0) {
           <div class="saisie">
             <label class="ts-champ large">
-              <span class="ts-champ__intitule">Fiche à remettre</span>
+              <span class="ts-champ__intitule">{{ t('ecran.suivi-clinique.fiche-a-remettre') }}</span>
               <select #fiche class="ts-champ__controle">
                 @for (option of service.bibliotheque(); track option.code) {
                   <option [value]="option.code">{{ option.titre }}</option>
                 }
               </select>
             </label>
-            <button type="button" class="ts-bouton" (click)="remettre(fiche)">Remettre</button>
+            <button type="button" class="ts-bouton" (click)="remettre(fiche)">{{ t('ecran.suivi-clinique.remettre') }}</button>
           </div>
         }
 
         @if (service.remises().length === 0) {
           <p class="vide">
-            {{
-              vueProfessionnelle()
-                ? 'Aucune fiche remise à cet usager.'
-                : 'Aucune fiche ne vous a été remise pour l’instant.'
-            }}
+            {{ t(vueProfessionnelle() ? 'ecran.suivi-clinique.aucune-fiche-remise-a-cet-usager' : 'ecran.suivi-clinique.aucune-fiche-ne-vous-a-ete-remise') }}
           </p>
         } @else {
           <ul class="fiches">
@@ -314,10 +305,9 @@ import { ServiceDossierClinique, VueNote, VueTypePermis } from './service-dossie
                     <span class="fiche__resume">{{ remise.resume }}</span>
                   }
                   <span class="fiche__meta">
-                    Version {{ remise.numeroVersion }} · remise le
-                    {{ remise.remiseA | date: 'mediumDate' }}
+                    {{ t('ecran.suivi-clinique.version-remise', { numeroVersion: remise.numeroVersion, remiseA: (remise.remiseA | date: 'mediumDate') }) }}
                     @if (remise.lueA) {
-                      · lue le {{ remise.lueA | date: 'mediumDate' }}
+                      {{ t('ecran.suivi-clinique.lue', { lueA: (remise.lueA | date: 'mediumDate') }) }}
                     }
                   </span>
                   <!--
@@ -331,7 +321,7 @@ import { ServiceDossierClinique, VueNote, VueTypePermis } from './service-dossie
                     [attr.aria-expanded]="ouverte() === remise.identifiant"
                     (click)="basculer(remise.identifiant)"
                   >
-                    {{ ouverte() === remise.identifiant ? 'Replier' : 'Lire la fiche' }}
+                    {{ t(ouverte() === remise.identifiant ? 'ecran.suivi-clinique.replier' : 'ecran.suivi-clinique.lire-la-fiche') }}
                     <span class="ts-lecteur-ecran"> {{ remise.titre }}</span>
                   </button>
                   @if (ouverte() === remise.identifiant) {
@@ -344,7 +334,7 @@ import { ServiceDossierClinique, VueNote, VueTypePermis } from './service-dossie
                     class="ts-bouton"
                     (click)="service.marquerLue(remise.identifiant)"
                   >
-                    J'ai lu<span class="ts-lecteur-ecran"> la fiche {{ remise.titre }}</span>
+                    {{ t('ecran.suivi-clinique.j-ai-lu') }}<span class="ts-lecteur-ecran"> {{ t('ecran.suivi-clinique.la-fiche', { remise: remise.titre }) }}</span>
                   </button>
                 }
               </li>
@@ -533,6 +523,7 @@ import { ServiceDossierClinique, VueNote, VueTypePermis } from './service-dossie
   `,
 })
 export class SuiviClinique {
+  protected readonly t = libellesDeLEcran(LIBELLES_SUIVI_CLINIQUE);
   /** Usager dont on documente le suivi. */
   readonly identifiantUsager = input.required<string>();
 
@@ -644,12 +635,12 @@ export class SuiviClinique {
   protected delai(note: VueNote): string {
     const minutes = note.delaiDeConsignationMinutes;
     if (minutes >= 2 * 24 * 60) {
-      return `${Math.floor(minutes / (24 * 60))} jours`;
+      return this.t('ecran.suivi-clinique.jours', { floor: Math.floor(minutes / (24 * 60)) });
     }
     if (minutes >= 60) {
       return `${Math.floor(minutes / 60)} h`;
     }
-    return `${minutes} min`;
+    return this.t('ecran.suivi-clinique.min-2', { minutes });
   }
 
   /** Le document dont le panneau de signature est ouvert (critère 4.8); un seul à la fois. */

@@ -1,0 +1,50 @@
+/**
+ * Libellés de `connexion.ts`, par clé du fichier de référence `i18n/interface_fr.properties`
+ * (critère 1.2, ADR-0108). La valeur ici est la valeur livrée, montrée tant que le serveur n'a pas rendu les
+ * libellés effectifs.
+ */
+export const LIBELLES_CONNEXION = {
+  'ecran.connexion.vt': 'VT',
+  'ecran.connexion.vina-telesoin': 'VINA TÉLÉSOIN',
+  'ecran.connexion.soins-virtuels-et-telesurveillance-en-soutien':
+    'Soins virtuels et télésurveillance en soutien à domicile',
+  'ecran.connexion.votre-compte-est-protege-par-un-second-facteur':
+    "Votre compte est protégé par un second facteur. Ouvrez votre application d'authentification et recopiez le code affiché.",
+  'ecran.connexion.code-de-secours': 'Code de secours',
+  'ecran.connexion.code-a-six-chiffres': 'Code à six chiffres',
+  'ecran.connexion.verification': 'Vérification…',
+  'ecran.connexion.continuer': 'Continuer',
+  'ecran.connexion.j-ai-mon-application-d-authentification': 'J’ai mon application d’authentification',
+  'ecran.connexion.je-n-ai-pas-mon-telephone-utiliser-un-code':
+    'Je n’ai pas mon téléphone : utiliser un code de secours',
+  'ecran.connexion.connexion-institutionnelle': 'Connexion institutionnelle',
+  'ecran.connexion.avec-le-compte-que-vous-utilisez-dans-votre':
+    'Avec le compte que vous utilisez dans votre établissement.',
+  'ecran.connexion.se-connecter': 'Se connecter avec {{offre}}',
+  'ecran.connexion.ou': 'ou',
+  'ecran.connexion.compte-local-autorise': 'Compte local autorisé',
+  'ecran.connexion.reserve-aux-comptes-que-l-etablissement':
+    "Réservé aux comptes que l'établissement autorise expressément (accès d'urgence, exploitation), aux usagers et à leurs proches.",
+  'ecran.connexion.identifiant': 'Identifiant',
+  'ecran.connexion.mot-de-passe': 'Mot de passe',
+  'ecran.connexion.connexion': 'Connexion…',
+  'ecran.connexion.se-connecter-2': 'Se connecter',
+  'ecran.connexion.comptes-de-demonstration': 'Comptes de démonstration',
+  'ecran.connexion.mot-de-passe-commun': 'Mot de passe commun :',
+  'ecran.connexion.ces-comptes-n-existent-que-dans-le-jeu':
+    ". Ces comptes n'existent que dans le jeu de démonstration.",
+  'ecran.connexion.ce-code-ne-correspond-pas-verifiez-l-heure':
+    'Ce code ne correspond pas. Vérifiez l’heure de votre appareil, puis reprenez le code affiché.',
+  'ecran.connexion.votre-session-a-ete-fermee-apres-une-periode':
+    'Votre session a été fermée après une période d’inactivité. Reconnectez-vous pour continuer.',
+  'ecran.connexion.votre-session-doit-etre-revalidee-aupres':
+    'Votre session doit être revalidée auprès du service d’identités de votre établissement.',
+  'ecran.connexion.la-connexion-par-le-service-d-identites':
+    'La connexion par le service d’identités de votre établissement n’a pas abouti. Réessayez, ou adressez-vous au soutien de votre établissement.',
+  'ecran.connexion.identite-confirmee': 'Identité confirmée',
+  'ecran.connexion.vous-pouvez-refaire-l-action-protegee': 'Vous pouvez refaire l’action protégée.',
+  'ecran.connexion.identite-non-confirmee': 'Identité non confirmée',
+  'ecran.connexion.l-action-protegee-n-a-pas-ete-faite': 'L’action protégée n’a pas été faite.',
+  'ecran.connexion.le-service-d-identites-de-votre-etablissement':
+    'Le service d’identités de votre établissement n’est pas joignable. Réessayez dans quelques minutes.',
+} as const;

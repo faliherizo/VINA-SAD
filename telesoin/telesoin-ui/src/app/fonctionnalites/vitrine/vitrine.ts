@@ -11,6 +11,8 @@ import { ViewportScroller } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_VITRINE } from './libelles-vitrine';
 
 /** Un moment de la démonstration, tel que la suite d'essais l'a horodaté. */
 interface Chapitre {
@@ -54,24 +56,24 @@ interface Chapitre {
       <header class="entete">
         <div class="entete__interieur">
           <span class="marque">
-            <span class="marque__sigle" aria-hidden="true">VT</span>
+            <span class="marque__sigle" aria-hidden="true">{{ t('ecran.vitrine.vt') }}</span>
             <span class="marque__nom">
-              <strong>VINA&nbsp;TÉLÉSOIN</strong>
-              <span>Soins virtuels à domicile</span>
+              <strong>{{ t('ecran.vitrine.vina-telesoin') }}</strong>
+              <span>{{ t('ecran.vitrine.soins-virtuels-a-domicile') }}</span>
             </span>
           </span>
 
-          <nav class="entete__nav" aria-label="Sections de la page">
-            <a [routerLink]="[]" fragment="produit">Le produit</a>
-            <a [routerLink]="[]" fragment="demonstration">Démonstration</a>
-            <a [routerLink]="[]" fragment="pour-qui">Pour qui</a>
-            <a [routerLink]="[]" fragment="confiance">Confiance</a>
+          <nav class="entete__nav" [attr.aria-label]="t('ecran.vitrine.sections-de-la-page')">
+            <a [routerLink]="[]" fragment="produit">{{ t('ecran.vitrine.le-produit') }}</a>
+            <a [routerLink]="[]" fragment="demonstration">{{ t('ecran.vitrine.demonstration') }}</a>
+            <a [routerLink]="[]" fragment="pour-qui">{{ t('ecran.vitrine.pour') }}</a>
+            <a [routerLink]="[]" fragment="confiance">{{ t('ecran.vitrine.confiance') }}</a>
           </nav>
 
           @if (estConnecte()) {
-            <a class="ts-bouton ts-bouton--principal" routerLink="/accueil">Ouvrir l'application</a>
+            <a class="ts-bouton ts-bouton--principal" routerLink="/accueil">{{ t('ecran.vitrine.ouvrir-l-application') }}</a>
           } @else {
-            <a class="ts-bouton ts-bouton--principal" routerLink="/connexion">Se connecter</a>
+            <a class="ts-bouton ts-bouton--principal" routerLink="/connexion">{{ t('ecran.vitrine.se-connecter') }}</a>
           }
         </div>
       </header>
@@ -85,17 +87,16 @@ interface Chapitre {
       <div class="corps">
         <section class="heros">
           <div class="heros__texte">
-            <p class="surtitre">Télésurveillance et soins virtuels</p>
-            <h1>Suivre quelqu'un chez lui, sans lui demander de devenir informaticien.</h1>
+            <p class="surtitre">{{ t('ecran.vitrine.telesurveillance-et-soins-virtuels') }}</p>
+            <h1>{{ t('ecran.vitrine.suivre-quelqu-un-chez-lui-sans-lui-demander') }}</h1>
             <p class="chapeau">
-              Les mesures arrivent seules depuis ses appareils. L'équipe voit ce qui change, et
-              seulement ce qui change. La personne, elle, voit une chose à faire à la fois.
+              {{ t('ecran.vitrine.les-mesures-arrivent-seules-depuis-ses') }}
             </p>
             <div class="heros__actions">
               <a class="ts-bouton ts-bouton--principal ts-bouton--grand" [routerLink]="[]" fragment="demonstration">
-                Voir la démonstration
+                {{ t('ecran.vitrine.voir-la-demonstration') }}
               </a>
-              <a class="ts-bouton ts-bouton--grand" routerLink="/connexion">Essayer</a>
+              <a class="ts-bouton ts-bouton--grand" routerLink="/connexion">{{ t('ecran.vitrine.essayer') }}</a>
             </div>
           </div>
 
@@ -132,10 +133,9 @@ interface Chapitre {
         </section>
 
         <section id="produit" class="section">
-          <h2>Ce que fait le produit</h2>
+          <h2>{{ t('ecran.vitrine.ce-que-fait-le-produit') }}</h2>
           <p class="section__chapeau">
-            Un suivi à domicile tient à trois choses : que les mesures arrivent, que l'écart se voie,
-            et que la conversation reste possible. Le reste est du confort.
+            {{ t('ecran.vitrine.un-suivi-a-domicile-tient-a-trois-choses') }}
           </p>
 
           <div class="grille">
@@ -150,15 +150,10 @@ interface Chapitre {
         </section>
 
         <section id="demonstration" class="section section--sombre">
-          <h2>La démonstration</h2>
+          <h2>{{ t('ecran.vitrine.la-demonstration') }}</h2>
           <p class="section__chapeau">
-            Ce film n'est pas une maquette. C'est une suite de scénarios d'essai exécutés contre le
-            produit complet : un usager est inscrit, un protocole réglé, un appareil installé ; il
-            transmet une mesure anormale, l'alerte apparaît, l'équipe appelle la personne en vidéo.
-            Le film montre ensuite le second facteur inscrit pour de bon, le guide d'usage qui
-            refuse une question de soin, et les écrans qui font tourner la plateforme au quotidien.
-            <strong>Si le produit régresse, ces scénarios échouent</strong> et le film ne
-            s'assemble pas.
+            {{ t('ecran.vitrine.ce-film-n-est-pas-une-maquette-c-est-une-suite') }}
+            <strong>{{ t('ecran.vitrine.si-le-produit-regresse-ces-scenarios-echouent') }}</strong> {{ t('ecran.vitrine.et-le-film-ne-s-assemble-pas') }}
           </p>
 
           <figure class="video">
@@ -181,15 +176,13 @@ interface Chapitre {
                 kind="captions"
                 src="assets/demonstration.vtt"
                 srclang="fr"
-                label="Commentaire en français"
+                [attr.label]="t('ecran.vitrine.commentaire-en-francais')"
               />
-              Votre navigateur ne peut pas lire cette vidéo.
-              <a href="assets/demonstration.mp4">La télécharger</a>.
+              {{ t('ecran.vitrine.votre-navigateur-ne-peut-pas-lire-cette-video') }}
+              <a href="assets/demonstration.mp4">{{ t('ecran.vitrine.la-telecharger') }}</a>.
             </video>
             <figcaption>
-              Enregistré sans montage : les temps d'attente sont ceux du produit. Le commentaire
-              est parlé et sous-titré ; la transcription complète figure dans les chapitres
-              ci-dessous.
+              {{ t('ecran.vitrine.enregistre-sans-montage-les-temps-d-attente') }}
             </figcaption>
           </figure>
 
@@ -213,10 +206,9 @@ interface Chapitre {
         </section>
 
         <section id="pour-qui" class="section">
-          <h2>Pour qui</h2>
+          <h2>{{ t('ecran.vitrine.pour') }}</h2>
           <p class="section__chapeau">
-            Cinq métiers, cinq écrans différents. Personne ne voit l'application d'un autre — et
-            personne ne se voit proposer une action qui lui sera refusée.
+            {{ t('ecran.vitrine.cinq-metiers-cinq-ecrans-differents-personne') }}
           </p>
 
           <div class="grille grille--personnes">
@@ -231,7 +223,7 @@ interface Chapitre {
         </section>
 
         <section id="confiance" class="section section--sombre">
-          <h2>Ce qui fonde la confiance</h2>
+          <h2>{{ t('ecran.vitrine.ce-qui-fonde-la-confiance') }}</h2>
           <div class="grille grille--deux">
             @for (garantie of garanties; track garantie.titre) {
               <article class="carte">
@@ -243,25 +235,25 @@ interface Chapitre {
         </section>
 
         <section class="appel">
-          <h2>Ouvrir l'application</h2>
+          <h2>{{ t('ecran.vitrine.ouvrir-l-application') }}</h2>
           <p>
-            L'environnement de démonstration porte un compte par métier. Les identifiants sont
-            proposés sur l'écran de connexion.
+            {{ t('ecran.vitrine.l-environnement-de-demonstration-porte') }}
           </p>
           <a class="ts-bouton ts-bouton--principal ts-bouton--grand" routerLink="/connexion">
-            Se connecter
+            {{ t('ecran.vitrine.se-connecter') }}
           </a>
         </section>
       </div>
 
       <footer class="pied">
-        <p>VINA IT Solution — soins virtuels et télésurveillance en soutien à domicile.</p>
+        <p>{{ t('ecran.vitrine.vina-it-solution-soins-virtuels') }}</p>
       </footer>
     </div>
   `,
   styleUrl: './vitrine.css',
 })
 export class Vitrine {
+  protected readonly t = libellesDeLEcran(LIBELLES_VITRINE);
   private readonly contexte = inject(ContexteUtilisateur);
   private readonly routeur = inject(Router);
   private readonly defilement = inject(ViewportScroller);
@@ -272,140 +264,100 @@ export class Vitrine {
   private readonly chapitresCharges = signal<readonly Chapitre[]>([]);
   protected readonly chapitres = this.chapitresCharges.asReadonly();
 
-  protected readonly fonctions = [
+  protected readonly fonctions = ((t) => ([
     {
       icone: '📈',
-      titre: 'Les mesures arrivent seules',
-      texte:
-        "Balance, oxymètre, tensiomètre, glucomètre : l'appareil transmet, la mesure se range au " +
-        "dossier. La personne n'a rien à recopier, et rien à ouvrir.",
+      get titre() { return t('ecran.vitrine.les-mesures-arrivent-seules'); },
+      get texte() { return t('ecran.vitrine.balance-oxymetre-tensiometre-glucometre'); },
     },
     {
       icone: '🔔',
-      titre: "Seul l'écart remonte",
-      texte:
-        "Les seuils sont propres à chacun. Une alerte affiche la valeur et le seuil qui " +
-        "s'appliquait ce jour-là — sans quoi on relit un chiffre sans savoir ce qu'on attendait.",
+      get titre() { return t('ecran.vitrine.seul-l-ecart-remonte'); },
+      get texte() { return t('ecran.vitrine.les-seuils-sont-propres-a-chacun-une-alerte'); },
     },
     {
       icone: '🤫',
-      titre: 'Le silence est un signal',
-      texte:
-        "La personne dont on n'entend plus parler ne déclenche rien, précisément parce qu'elle ne " +
-        'transmet plus. La cohorte la montre quand même.',
+      get titre() { return t('ecran.vitrine.le-silence-est-un-signal'); },
+      get texte() { return t('ecran.vitrine.la-personne-dont-on-n-entend-plus-parler'); },
     },
     {
       icone: '📝',
-      titre: 'Des questions qui s’adaptent',
-      texte:
-        "La relance n'apparaît que si la réponse l'appelle. Poser vingt questions identiques à " +
-        "tout le monde est le meilleur moyen qu'aucune ne soit remplie.",
+      get titre() { return t('ecran.vitrine.des-questions-qui-s-adaptent'); },
+      get texte() { return t('ecran.vitrine.la-relance-n-apparait-que-si-la-reponse'); },
     },
     {
       icone: '📹',
-      titre: 'Un appel, quand il faut',
-      texte:
-        "Audio ou vidéo, entre l'équipe, la personne et ses proches. Aucun appel n'est jamais " +
-        "enregistré : ce n'est pas un réglage, c'est une propriété du produit.",
+      get titre() { return t('ecran.vitrine.un-appel-quand-il-faut'); },
+      get texte() { return t('ecran.vitrine.audio-ou-video-entre-l-equipe-la-personne'); },
     },
     {
       icone: '📵',
-      titre: 'Le réseau peut manquer',
-      texte:
-        "Une mesure prise sans couverture est gardée sur le téléphone et repart plus tard, avec " +
-        "son heure réelle de prise. Sinon un relevé du mardi compterait pour le jeudi.",
+      get titre() { return t('ecran.vitrine.le-reseau-peut-manquer'); },
+      get texte() { return t('ecran.vitrine.une-mesure-prise-sans-couverture-est-gardee'); },
     },
     {
       icone: '🔐',
-      titre: 'Un mot de passe ne suffit pas',
-      texte:
-        "Un code à six chiffres s'ajoute au mot de passe, lu sur le téléphone, sans réseau. " +
-        "Chacun l'inscrit pour lui-même ; une administration ne peut que le retirer, et ce geste " +
-        'est journalisé.',
+      get titre() { return t('ecran.vitrine.un-mot-de-passe-ne-suffit-pas'); },
+      get texte() { return t('ecran.vitrine.un-code-a-six-chiffres-s-ajoute-au-mot'); },
     },
     {
       icone: '💬',
-      titre: 'Un guide qui refuse de deviner',
-      texte:
-        "Une question sur l'application reçoit une réponse tirée du mode d'emploi, avec sa " +
-        'source. Une question de soin reçoit un refus : un mode d’emploi ne donne pas d’avis ' +
-        'clinique.',
+      get titre() { return t('ecran.vitrine.un-guide-qui-refuse-de-deviner'); },
+      get texte() { return t('ecran.vitrine.une-question-sur-l-application-recoit'); },
     },
     {
       icone: '🏠',
-      titre: 'Le modèle reste dans le parc',
-      texte:
-        "L'aide à l'interprétation tourne par défaut sur un modèle local : rien ne sort de " +
-        "l'établissement. Un modèle distant se configure, et chaque personne peut encore le " +
-        'refuser pour elle.',
+      get titre() { return t('ecran.vitrine.le-modele-reste-dans-le-parc'); },
+      get texte() { return t('ecran.vitrine.l-aide-a-l-interpretation-tourne-par-defaut'); },
     },
-  ] as const;
+  ] as const))(this.t);
 
-  protected readonly personnes = [
+  protected readonly personnes = ((t) => ([
     {
-      role: 'La personne suivie',
-      phrase: "Qu'est-ce que j'ai à faire aujourd'hui ?",
-      texte:
-        'Une action à la fois, en gros caractères. Ni alerte, ni seuil, ni courbe : rien qui ' +
-        "inquiète sans l'expliquer.",
+      get role() { return t('ecran.vitrine.la-personne-suivie'); },
+      get phrase() { return t('ecran.vitrine.qu-est-ce-que-j-ai-a-faire-aujourd-hui'); },
+      get texte() { return t('ecran.vitrine.une-action-a-la-fois-en-gros-caracteres-ni'); },
     },
     {
-      role: 'Le proche aidant',
-      phrase: 'Est-ce que tout va bien chez elle ?',
-      texte:
-        "Il voit ce qu'elle a autorisé, et rien de plus. Elle peut le retirer elle-même, à tout " +
-        'moment.',
+      get role() { return t('ecran.vitrine.le-proche-aidant'); },
+      get phrase() { return t('ecran.vitrine.est-ce-que-tout-va-bien-chez-elle'); },
+      get texte() { return t('ecran.vitrine.il-voit-ce-qu-elle-a-autorise-et-rien-de-plus'); },
     },
     {
       role: "L'intervenante",
-      phrase: "Qui dois-je rappeler d'abord ?",
-      texte:
-        'Sa file du jour, ordonnée par ce qui presse. Le dossier complet est à un clic, ' +
-        "l'intervention se documente sur place.",
+      get phrase() { return t('ecran.vitrine.qui-dois-je-rappeler-d-abord'); },
+      get texte() { return t('ecran.vitrine.sa-file-du-jour-ordonnee-par-ce-qui-presse'); },
     },
     {
-      role: 'Le pilote clinique',
-      phrase: 'Est-ce que ce protocole fonctionne ?',
-      texte:
-        'Il règle les paramètres suivis, les seuils, les questionnaires, et lit ce que la ' +
-        'plateforme sert réellement à faire.',
+      get role() { return t('ecran.vitrine.le-pilote-clinique'); },
+      get phrase() { return t('ecran.vitrine.est-ce-que-ce-protocole-fonctionne'); },
+      get texte() { return t('ecran.vitrine.il-regle-les-parametres-suivis-les-seuils'); },
     },
     {
-      role: 'Le magasinier',
-      phrase: 'Où est cet appareil, et depuis quand ?',
-      texte:
-        "L'inventaire, les attributions, la désinfection. Un appareil ne revient jamais du " +
-        'domicile au stock sans passer par là.',
+      get role() { return t('ecran.vitrine.le-magasinier'); },
+      get phrase() { return t('ecran.vitrine.ou-est-cet-appareil-et-depuis-quand'); },
+      get texte() { return t('ecran.vitrine.l-inventaire-les-attributions-la-desinfection'); },
     },
-  ] as const;
+  ] as const))(this.t);
 
-  protected readonly garanties = [
+  protected readonly garanties = ((t) => ([
     {
-      titre: 'Chaque établissement est chez lui',
-      texte:
-        "Les données d'un établissement ne sortent pas du sien. L'appartenance vient du compte, " +
-        'jamais de la requête : personne ne choisit son établissement en se connectant.',
+      get titre() { return t('ecran.vitrine.chaque-etablissement-est-chez-lui'); },
+      get texte() { return t('ecran.vitrine.les-donnees-d-un-etablissement-ne-sortent-pas'); },
     },
     {
-      titre: "C'est la personne qui décide",
-      texte:
-        'Elle voit qui accède à son dossier et le retire elle-même, avec un motif consigné. Le ' +
-        'retrait prend effet à la requête suivante.',
+      get titre() { return t('ecran.vitrine.c-est-la-personne-qui-decide'); },
+      get texte() { return t('ecran.vitrine.elle-voit-qui-accede-a-son-dossier'); },
     },
     {
-      titre: 'Rien ne disparaît en silence',
-      texte:
-        "Une note d'intervention ne s'efface pas : une correction est une nouvelle ligne qui " +
-        "désigne la précédente. Ce qui était su au moment de la décision reste lisible.",
+      get titre() { return t('ecran.vitrine.rien-ne-disparait-en-silence'); },
+      get texte() { return t('ecran.vitrine.une-note-d-intervention-ne-s-efface-pas'); },
     },
     {
-      titre: 'Le produit est éprouvé, pas seulement écrit',
-      texte:
-        "Mille soixante-seize essais automatisés, dont l'accessibilité de chaque écran, sa mise " +
-        'en page à quatre largeurs, et un balayage qui vérifie que rien n’est proposé qui serait ' +
-        'refusé.',
+      get titre() { return t('ecran.vitrine.le-produit-est-eprouve-pas-seulement-ecrit'); },
+      get texte() { return t('ecran.vitrine.mille-soixante-seize-essais-automatises-dont'); },
     },
-  ] as const;
+  ] as const))(this.t);
 
   constructor() {
     void this.chargerLesChapitres();

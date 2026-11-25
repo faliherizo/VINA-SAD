@@ -5,6 +5,8 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
 import { ElementDeNote, RUBRIQUES, RubriqueDeNote, parPublic } from './rubriques-de-note';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_NOUVEAUTES } from './libelles-nouveautes';
 
 /** Version servie, telle que la construction l'a écrite ; commit et date peuvent être inconnus. */
 export interface VueVersion {
@@ -55,10 +57,9 @@ export interface VueNouveautes {
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
-        <h1>Nouveautés</h1>
+        <h1>{{ t('ecran.nouveautes.nouveautes') }}</h1>
         <p class="ts-entete-page__precision">
-          La version de la plateforme en service, et ce que chaque livraison a apporté, la plus
-          récente d'abord.
+          {{ t('ecran.nouveautes.la-version-de-la-plateforme-en-service') }}
         </p>
       </div>
     </header>
@@ -68,27 +69,27 @@ export interface VueNouveautes {
     @if (nouveautes(); as vues) {
       <section class="ts-carte" aria-labelledby="titre-version">
         <div class="ts-carte__entete">
-          <h2 id="titre-version">Version en service</h2>
+          <h2 id="titre-version">{{ t('ecran.nouveautes.version-en-service') }}</h2>
         </div>
         <div class="ts-carte__corps">
           <dl class="version">
             <div>
-              <dt>Version</dt>
+              <dt>{{ t('ecran.nouveautes.version') }}</dt>
               <dd class="ts-chiffres">{{ vues.version.numero }}</dd>
             </div>
             <div>
-              <dt>Commit</dt>
-              <dd class="ts-chiffres">{{ vues.version.commit ?? 'Inconnu : construite hors du dépôt git' }}</dd>
+              <dt>{{ t('ecran.nouveautes.commit') }}</dt>
+              <dd class="ts-chiffres">{{ vues.version.commit ?? t('ecran.nouveautes.inconnu-construite-hors-du-depot-git') }}</dd>
             </div>
             <div>
-              <dt>Construite le</dt>
+              <dt>{{ t('ecran.nouveautes.construite') }}</dt>
               <dd>
                 @if (vues.version.construiteLe) {
                   <time [attr.datetime]="vues.version.construiteLe">
                     {{ vues.version.construiteLe | date: 'medium' }}
                   </time>
                 } @else {
-                  Inconnu
+                  {{ t('ecran.nouveautes.inconnu') }}
                 }
               </dd>
             </div>
@@ -98,24 +99,23 @@ export interface VueNouveautes {
 
       <section class="ts-carte" aria-labelledby="titre-notes-de-version">
         <div class="ts-carte__entete">
-          <h2 id="titre-notes-de-version">Notes de version</h2>
+          <h2 id="titre-notes-de-version">{{ t('ecran.nouveautes.notes-de-version') }}</h2>
         </div>
         <div class="ts-carte__corps">
           <p class="precision">
-            Chaque mise à jour est annoncée avant son déploiement : ce qui arrive, ce qui change, ses
-            impacts connus et ce que l'on attend de vous.
+            {{ t('ecran.nouveautes.chaque-mise-a-jour-est-annoncee-avant') }}
           </p>
           @for (note of annonces(); track note.numeroDeVersion) {
             <article class="annonce" [attr.aria-labelledby]="'annonce-' + $index">
               <h3 class="annonce__titre" [id]="'annonce-' + $index">
-                Version {{ note.numeroDeVersion }} — {{ note.titre }}
+                {{ t('ecran.nouveautes.version-2', { numeroDeVersion: note.numeroDeVersion, note: note.titre }) }}
               </h3>
               <p class="annonce__meta">
-                <span class="ts-badge">{{ note.enVigueur ? 'En vigueur' : 'À venir' }}</span>
+                <span class="ts-badge">{{ t(note.enVigueur ? 'ecran.nouveautes.en-vigueur' : 'ecran.nouveautes.a-venir') }}</span>
                 <span>
-                  Date d'effet :
+                  {{ t('ecran.nouveautes.date-d-effet') }}
                   <time [attr.datetime]="note.dateDEffet">{{ note.dateDEffet | date: 'longDate' : 'UTC' }}</time>
-                  · publiée le
+                  {{ t('ecran.nouveautes.publiee') }}
                   <time [attr.datetime]="note.publieeLe">{{ note.publieeLe | date: 'longDate' : 'UTC' }}</time>
                 </span>
               </p>
@@ -136,19 +136,18 @@ export interface VueNouveautes {
               }
             </article>
           } @empty {
-            <p class="precision">Aucune note de version publiée pour le moment.</p>
+            <p class="precision">{{ t('ecran.nouveautes.aucune-note-de-version-publiee-pour-le-moment') }}</p>
           }
         </div>
       </section>
 
       <section class="ts-carte" aria-labelledby="titre-notes">
         <div class="ts-carte__entete">
-          <h2 id="titre-notes">Notes de livraison</h2>
+          <h2 id="titre-notes">{{ t('ecran.nouveautes.notes-de-livraison') }}</h2>
         </div>
         <div class="ts-carte__corps">
           <p class="precision">
-            Chaque note reprend un commit de l'historique du dépôt : sa date, son titre et les
-            exigences qu'il livre.
+            {{ t('ecran.nouveautes.chaque-note-reprend-un-commit-de-l-historique') }}
           </p>
           <ol class="notes">
             @for (note of vues.notes; track note.commit) {
@@ -156,10 +155,10 @@ export interface VueNouveautes {
                 <p class="note__titre">{{ note.titre }}</p>
                 <p class="note__meta">
                   <time [attr.datetime]="note.date">{{ note.date | date: 'longDate' : 'UTC' }}</time>
-                  · commit <span class="ts-chiffres">{{ note.commit }}</span>
+                  {{ t('ecran.nouveautes.commit-2') }} <span class="ts-chiffres">{{ note.commit }}</span>
                 </p>
                 @if (note.references.length > 0) {
-                  <ul class="note__references" aria-label="Exigences livrées">
+                  <ul class="note__references" [attr.aria-label]="t('ecran.nouveautes.exigences-livrees')">
                     @for (reference of note.references; track reference) {
                       <li class="ts-badge">{{ reference }}</li>
                     }
@@ -172,7 +171,7 @@ export interface VueNouveautes {
       </section>
     } @else {
       <p class="precision">
-        {{ chargement() ? 'Chargement des nouveautés…' : 'Les nouveautés sont indisponibles pour le moment.' }}
+        {{ t(chargement() ? 'ecran.nouveautes.chargement-des-nouveautes' : 'ecran.nouveautes.les-nouveautes-sont-indisponibles') }}
       </p>
     }
   `,
@@ -281,6 +280,7 @@ export interface VueNouveautes {
   `,
 })
 export class Nouveautes implements OnInit {
+  protected readonly t = libellesDeLEcran(LIBELLES_NOUVEAUTES, { traduit: false });
   private readonly http = inject(HttpClient);
 
   protected readonly nouveautes = signal<VueNouveautes | null>(null);
@@ -306,11 +306,10 @@ export class Nouveautes implements OnInit {
       this.nouveautes.set(vues);
       const parues = vues.notesDeVersion?.length ?? 0;
       this.annonce.set(
-        `Version ${vues.version.numero}, ${vues.notes.length} ${vues.notes.length > 1 ? 'notes' : 'note'} de livraison` +
-          (parues > 0 ? `, ${parues} ${parues > 1 ? 'notes' : 'note'} de version.` : '.'),
+        this.t(vues.notes.length > 1 ? 'ecran.nouveautes.version-notes-de-livraison' : 'ecran.nouveautes.version-note-de-livraison', { numero: vues.version.numero, notes: vues.notes.length, parues: (parues > 0 ? this.t(parues > 1 ? 'ecran.nouveautes.notes-de-version-2' : 'ecran.nouveautes.note-de-version', { parues }) : '.') }),
       );
     } catch {
-      this.annonce.set('Les nouveautés sont indisponibles pour le moment.');
+      this.annonce.set(this.t('ecran.nouveautes.les-nouveautes-sont-indisponibles'));
     } finally {
       this.chargement.set(false);
     }

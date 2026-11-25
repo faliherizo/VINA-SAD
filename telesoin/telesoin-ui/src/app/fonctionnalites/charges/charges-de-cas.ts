@@ -15,6 +15,8 @@ import {
   etatDeLaCharge,
   refusEnClair,
 } from './service-charges';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_CHARGES_DE_CAS } from './libelles-charges-de-cas';
 
 /**
  * La charge de cas (critère 5.10 du Devis, ADR-0045) : par intervenant, ses usagers attribués comparés à la
@@ -51,10 +53,9 @@ import {
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
-        <h1>Charges de cas</h1>
+        <h1>{{ t('ecran.charges-de-cas.charges-de-cas') }}</h1>
         <p class="ts-entete-page__precision">
-          Usagers attribués à chaque intervenant, comparés à la charge de cas cible; répartition par territoire et
-          par programme.
+          {{ t('ecran.charges-de-cas.usagers-attribues-a-chaque-intervenant') }}
         </p>
       </div>
     </header>
@@ -63,65 +64,64 @@ import {
 
     <section class="ts-carte" aria-labelledby="titre-repartition">
       <div class="ts-carte__entete">
-        <h2 id="titre-repartition">Charge par intervenant</h2>
+        <h2 id="titre-repartition">{{ t('ecran.charges-de-cas.charge-par-intervenant') }}</h2>
       </div>
       <div class="ts-carte__corps">
-        <form class="barre" (ngSubmit)="charger()" aria-label="Filtrer la charge de cas">
+        <form class="barre" (ngSubmit)="charger()" [attr.aria-label]="t('ecran.charges-de-cas.filtrer-la-charge-de-cas')">
           <div class="champ">
-            <label for="cas-territoire">Territoire de l'usager</label>
+            <label for="cas-territoire">{{ t('ecran.charges-de-cas.territoire-de-l-usager') }}</label>
             <select id="cas-territoire" class="ts-champ__controle" name="territoire" [(ngModel)]="territoire">
-              <option value="">Tous les territoires</option>
+              <option value="">{{ t('ecran.charges-de-cas.tous-les-territoires') }}</option>
               @for (choix of charge()?.territoires ?? []; track choix.id) {
                 <option [value]="choix.id">{{ choix.libelle }}</option>
               }
             </select>
           </div>
           <div class="champ">
-            <label for="cas-programme">Programme</label>
+            <label for="cas-programme">{{ t('ecran.charges-de-cas.programme') }}</label>
             <select id="cas-programme" class="ts-champ__controle" name="programme" [(ngModel)]="programme">
-              <option value="">Tous les programmes</option>
+              <option value="">{{ t('ecran.charges-de-cas.tous-les-programmes') }}</option>
               @for (choix of charge()?.programmes ?? []; track choix.id) {
                 <option [value]="choix.id">{{ choix.libelle }}</option>
               }
             </select>
           </div>
-          <button type="submit" class="ts-bouton ts-bouton--principal">Afficher</button>
+          <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.charges-de-cas.afficher') }}</button>
         </form>
         @if (erreur()) {
           <p class="erreur" role="alert">{{ erreur() }}</p>
         }
         @if (charge(); as c) {
-          <p class="totaux">Au {{ c.le }}.</p>
+          <p class="totaux">{{ t('ecran.charges-de-cas.au', { le: c.le }) }}</p>
           <div class="ts-tableau-cadre" tabindex="0" role="region" aria-labelledby="titre-repartition">
             <table class="ts-tableau">
-              <caption class="ts-lecteur-ecran">Usagers attribués à chaque intervenant et cible</caption>
+              <caption class="ts-lecteur-ecran">{{ t('ecran.charges-de-cas.usagers-attribues-a-chaque-intervenant-2') }}</caption>
               <thead>
                 <tr>
-                  <th scope="col">Intervenant</th>
-                  <th scope="col">Port d'attache</th>
-                  <th scope="col" class="nombre">Usagers</th>
-                  <th scope="col" class="nombre">Cible</th>
-                  <th scope="col">État</th>
+                  <th scope="col">{{ t('ecran.charges-de-cas.intervenant') }}</th>
+                  <th scope="col">{{ t('ecran.charges-de-cas.port-d-attache') }}</th>
+                  <th scope="col" class="nombre">{{ t('ecran.charges-de-cas.usagers') }}</th>
+                  <th scope="col" class="nombre">{{ t('ecran.charges-de-cas.cible') }}</th>
+                  <th scope="col">{{ t('ecran.charges-de-cas.etat') }}</th>
                 </tr>
               </thead>
               <tbody>
                 @for (ligne of c.intervenants; track ligne.intervenant) {
                   <tr>
                     <th scope="row">{{ ligne.intervenant }}</th>
-                    <td>{{ ligne.unite ?? 'Aucun' }}</td>
+                    <td>{{ ligne.unite ?? t('ecran.charges-de-cas.aucun') }}</td>
                     <td class="nombre">{{ usagers(ligne, c) }}</td>
                     <td class="nombre">{{ ligne.cible > 0 ? ligne.cible : '—' }} ({{ provenance(ligne) }})</td>
                     <td>{{ etat(ligne) }}</td>
                   </tr>
                 } @empty {
-                  <tr><td colspan="5">Aucun intervenant ne répond à ce filtre.</td></tr>
+                  <tr><td colspan="5">{{ t('ecran.charges-de-cas.aucun-intervenant-ne-repond-a-ce-filtre') }}</td></tr>
                 }
               </tbody>
             </table>
           </div>
           <p class="note">
-            La cible est le paramètre « charge de cas cible par intervenant » qui vaut au port d'attache de
-            l'intervenant (unité, puis territoire, puis établissement). Zéro signifie qu'aucune cible n'est fixée.
+            {{ t('ecran.charges-de-cas.la-cible-est-le-parametre-charge-de-cas-cible') }}
           </p>
         }
       </div>
@@ -130,34 +130,31 @@ import {
     @if (charge(); as c) {
       <section class="ts-carte" aria-labelledby="titre-lieux">
         <div class="ts-carte__entete">
-          <h2 id="titre-lieux">Par territoire et par programme</h2>
+          <h2 id="titre-lieux">{{ t('ecran.charges-de-cas.par-territoire-et-par-programme') }}</h2>
         </div>
         <div class="ts-carte__corps">
-          <ul class="liste" aria-label="Charge de cas par territoire">
+          <ul class="liste" [attr.aria-label]="t('ecran.charges-de-cas.charge-de-cas-par-territoire')">
             @for (lieu of c.parTerritoire; track lieu.code) {
               <li class="ligne">
                 <div class="ligne__principal">
                   <p class="ligne__titre">{{ lieu.libelle }}</p>
                   <p class="detail">
-                    {{ lieu.rattaches }} usager(s) rattaché(s), {{ lieu.attribues }} avec un intervenant,
-                    {{ lieu.sansIntervenant }} sans intervenant.
+                    {{ t('ecran.charges-de-cas.usager-s-rattache-s-avec-un-intervenant', { rattaches: lieu.rattaches, attribues: lieu.attribues, sansIntervenant: lieu.sansIntervenant }) }}
                   </p>
                   <p class="detail">
-                    Capacité : {{ lieu.capacite }}{{ lieu.capacitePartielle ? ' au moins (un intervenant attaché n’a pas de cible)' : '' }}
-                    {{ lieu.depassement > 0 ? '— dépassée de ' + lieu.depassement : '' }}
+                    {{ t(lieu.capacitePartielle ? 'ecran.charges-de-cas.capacite-au-moins-un-intervenant-attache' : 'ecran.charges-de-cas.capacite', { capacite: lieu.capacite, depassement: lieu.depassement > 0 ? t('ecran.charges-de-cas.depassee', { depassement: lieu.depassement }) : '' }) }}
                   </p>
-                  <ul class="sous-liste" [attr.aria-label]="'Programmes de ' + lieu.libelle">
+                  <ul class="sous-liste" [attr.aria-label]="t('ecran.charges-de-cas.programmes', { lieu: lieu.libelle })">
                     @for (ligne of lieu.programmes; track ligne.programme.id) {
                       <li>
-                        {{ ligne.programme.libelle }} : {{ ligne.rattaches }} rattaché(s), {{ ligne.attribues }}
-                        avec un intervenant
+                        {{ t('ecran.charges-de-cas.rattache-s-avec-un-intervenant', { programme: ligne.programme.libelle, rattaches: ligne.rattaches, attribues: ligne.attribues }) }}
                       </li>
                     }
                   </ul>
                 </div>
               </li>
             } @empty {
-              <li class="vide">Aucun territoire.</li>
+              <li class="vide">{{ t('ecran.charges-de-cas.aucun-territoire') }}</li>
             }
           </ul>
         </div>
@@ -166,60 +163,60 @@ import {
 
     <section class="ts-carte" aria-labelledby="titre-attribuer">
       <div class="ts-carte__entete">
-        <h2 id="titre-attribuer">Attribuer un usager</h2>
+        <h2 id="titre-attribuer">{{ t('ecran.charges-de-cas.attribuer-un-usager') }}</h2>
       </div>
       <div class="ts-carte__corps">
-        <form class="barre" (ngSubmit)="rechercher()" aria-label="Rechercher un usager au registre">
+        <form class="barre" (ngSubmit)="rechercher()" [attr.aria-label]="t('ecran.charges-de-cas.rechercher-un-usager-au-registre')">
           <div class="champ">
-            <label for="cas-terme">Nom ou NAM de l'usager</label>
+            <label for="cas-terme">{{ t('ecran.charges-de-cas.nom-ou-nam-de-l-usager') }}</label>
             <input id="cas-terme" class="ts-champ__controle" name="terme" [(ngModel)]="terme" autocomplete="off" />
           </div>
-          <button type="submit" class="ts-bouton">Rechercher</button>
+          <button type="submit" class="ts-bouton">{{ t('ecran.charges-de-cas.rechercher') }}</button>
         </form>
         @if (trouves().length) {
-          <ul class="liste" aria-label="Usagers trouvés">
+          <ul class="liste" [attr.aria-label]="t('ecran.charges-de-cas.usagers-trouves')">
             @for (usager of trouves(); track usager.identifiant) {
               <li class="ligne">
                 <div class="ligne__principal">
                   <p class="ligne__titre">{{ usager.nomAffichage }}</p>
-                  <p class="ligne__meta">Né(e) le {{ usager.dateDeNaissance }}</p>
+                  <p class="ligne__meta">{{ t('ecran.charges-de-cas.ne-e', { dateDeNaissance: usager.dateDeNaissance }) }}</p>
                 </div>
                 <button type="button" class="ts-bouton" (click)="ouvrir(usager)">
-                  Voir les attributions de {{ usager.nomAffichage }}
+                  {{ t('ecran.charges-de-cas.voir-les-attributions', { nomAffichage: usager.nomAffichage }) }}
                 </button>
               </li>
             }
           </ul>
         } @else if (rechercheFaite()) {
-          <p class="vide">Aucun usager ne répond à ce terme.</p>
+          <p class="vide">{{ t('ecran.charges-de-cas.aucun-usager-ne-repond-a-ce-terme') }}</p>
         }
 
         @if (historique(); as h) {
-          <h3 id="titre-historique">Attributions de {{ h.nom }}</h3>
+          <h3 id="titre-historique">{{ t('ecran.charges-de-cas.attributions', { h: h.nom }) }}</h3>
           <form class="formulaire" (ngSubmit)="attribuer(h)" aria-labelledby="titre-nouvelle">
-            <p id="titre-nouvelle" class="ligne__titre">Nouvelle attribution</p>
+            <p id="titre-nouvelle" class="ligne__titre">{{ t('ecran.charges-de-cas.nouvelle-attribution') }}</p>
             <div class="grille">
               <div class="champ">
-                <label for="cas-intervenant">Intervenant</label>
+                <label for="cas-intervenant">{{ t('ecran.charges-de-cas.intervenant') }}</label>
                 <select id="cas-intervenant" class="ts-champ__controle" name="intervenant" [(ngModel)]="intervenant"
                         required>
-                  <option value="">Choisir…</option>
+                  <option value="">{{ t('ecran.charges-de-cas.choisir') }}</option>
                   @for (ligne of charge()?.intervenants ?? []; track ligne.intervenant) {
                     <option [value]="ligne.intervenant">{{ ligne.intervenant }}</option>
                   }
                 </select>
               </div>
               <div class="champ">
-                <label for="cas-role">Rôle auprès de l'usager</label>
+                <label for="cas-role">{{ t('ecran.charges-de-cas.role-aupres-de-l-usager') }}</label>
                 <select id="cas-role" class="ts-champ__controle" name="role" [(ngModel)]="role" required>
-                  <option value="">Choisir…</option>
+                  <option value="">{{ t('ecran.charges-de-cas.choisir') }}</option>
                   @for (choix of h.roles; track choix.id) {
                     <option [value]="choix.id">{{ choix.libelle }}</option>
                   }
                 </select>
               </div>
               <div class="champ">
-                <label for="cas-debut">À compter du</label>
+                <label for="cas-debut">{{ t('ecran.charges-de-cas.a-compter') }}</label>
                 <input id="cas-debut" class="ts-champ__controle" type="date" name="debut" [(ngModel)]="debut"
                        [max]="h.le" />
               </div>
@@ -228,37 +225,37 @@ import {
               <p class="erreur" role="alert">{{ erreurDAttribution() }}</p>
             }
             <div class="actions">
-              <button type="submit" class="ts-bouton ts-bouton--principal">Attribuer</button>
+              <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.charges-de-cas.attribuer') }}</button>
             </div>
           </form>
 
-          <ul class="liste" [attr.aria-label]="'Historique des attributions de ' + h.nom">
+          <ul class="liste" [attr.aria-label]="t('ecran.charges-de-cas.historique-des-attributions', { h: h.nom })">
             @for (attribution of h.attributions; track attribution.identifiant) {
               <li class="ligne">
                 <div class="ligne__principal">
                   <p class="ligne__titre">
                     {{ attribution.intervenant }} — {{ attribution.role.libelle }}
-                    {{ attribution.active ? '(en cours)' : '(terminée)' }}
+                    {{ t(attribution.active ? 'ecran.charges-de-cas.en-cours' : 'ecran.charges-de-cas.terminee') }}
                   </p>
                   <p class="detail">
-                    Depuis le {{ attribution.debut }}, attribuée par {{ attribution.attribueePar }}.
+                    {{ t('ecran.charges-de-cas.depuis-le-attribuee', { debut: attribution.debut, attribueePar: attribution.attribueePar }) }}
                     @if (attribution.fin) {
-                      Fin le {{ attribution.fin }} par {{ attribution.termineePar }} : {{ attribution.motifDeFin }}.
+                      {{ t('ecran.charges-de-cas.fin', { fin: attribution.fin, termineePar: attribution.termineePar, motifDeFin: attribution.motifDeFin }) }}
                     }
                   </p>
                 </div>
                 @if (!attribution.fin) {
                   <form class="formulaire" (ngSubmit)="terminer(attribution)"
-                        [attr.aria-label]="'Terminer l’attribution de ' + attribution.intervenant">
+                        [attr.aria-label]="t('ecran.charges-de-cas.terminer-l-attribution', { intervenant: attribution.intervenant })">
                     <div class="grille">
                       <div class="champ">
-                        <label [for]="'fin-' + attribution.identifiant">Fin à compter du</label>
+                        <label [for]="'fin-' + attribution.identifiant">{{ t('ecran.charges-de-cas.fin-a-compter') }}</label>
                         <input [id]="'fin-' + attribution.identifiant" class="ts-champ__controle" type="date"
                                name="fin" [(ngModel)]="fins[attribution.identifiant]" [min]="attribution.debut"
                                [max]="h.le" />
                       </div>
                       <div class="champ">
-                        <label [for]="'motif-' + attribution.identifiant">Motif de la fin</label>
+                        <label [for]="'motif-' + attribution.identifiant">{{ t('ecran.charges-de-cas.motif-de-la-fin') }}</label>
                         <textarea [id]="'motif-' + attribution.identifiant" class="ts-champ__controle" name="motif"
                                   maxlength="500" [(ngModel)]="motifs[attribution.identifiant]"></textarea>
                       </div>
@@ -267,13 +264,13 @@ import {
                       <p class="erreur" role="alert">{{ erreurDeFin }}</p>
                     }
                     <div class="actions">
-                      <button type="submit" class="ts-bouton">Terminer l'attribution de {{ attribution.intervenant }}</button>
+                      <button type="submit" class="ts-bouton">{{ t('ecran.charges-de-cas.terminer-l-attribution-2', { intervenant: attribution.intervenant }) }}</button>
                     </div>
                   </form>
                 }
               </li>
             } @empty {
-              <li class="vide">Aucune attribution pour cet usager.</li>
+              <li class="vide">{{ t('ecran.charges-de-cas.aucune-attribution-pour-cet-usager') }}</li>
             }
           </ul>
         }
@@ -282,6 +279,7 @@ import {
   `,
 })
 export class ChargesDeCasEcran {
+  protected readonly t = libellesDeLEcran(LIBELLES_CHARGES_DE_CAS, { traduit: false });
   private readonly service = inject(ServiceCharges);
   private readonly notifications = inject(Notifications);
 
@@ -318,14 +316,14 @@ export class ChargesDeCasEcran {
   /** Avec un filtre, les usagers retenus sur l'ensemble de ses usagers. */
   protected usagers(ligne: ChargeDIntervenant, charge: ChargeDeCas): string {
     const filtre = charge.territoire || charge.programme;
-    return filtre ? `${ligne.usagersRetenus} sur ${ligne.usagers}` : `${ligne.usagers}`;
+    return filtre ? this.t('ecran.charges-de-cas.sur', { usagersRetenus: ligne.usagersRetenus, usagers: ligne.usagers }) : `${ligne.usagers}`;
   }
 
   protected async charger(): Promise<void> {
     this.erreur.set('');
     try {
       this.charge.set(await this.service.cas(this.territoire || undefined, this.programme || undefined));
-      this.annonce.set('Charge de cas affichée.');
+      this.annonce.set(this.t('ecran.charges-de-cas.charge-de-cas-affichee'));
     } catch (erreur) {
       this.erreur.set(refusEnClair(erreur));
     }
@@ -348,7 +346,7 @@ export class ChargesDeCasEcran {
     this.erreurDAttribution.set('');
     try {
       this.historique.set(await this.service.attributions(usager.identifiant));
-      this.annonce.set(`Attributions de ${usager.nomAffichage} affichées.`);
+      this.annonce.set(this.t('ecran.charges-de-cas.attributions-de-affichees', { nomAffichage: usager.nomAffichage }));
     } catch (erreur) {
       this.erreurDAttribution.set(refusEnClair(erreur));
     }
@@ -360,8 +358,8 @@ export class ChargesDeCasEcran {
       this.historique.set(await this.service.attribuer({
         usager: historique.usager, intervenant: this.intervenant, role: this.role, debut: this.debut || null,
       }));
-      this.notifications.succes('Usager attribué.');
-      this.annonce.set(`${historique.nom} est attribué(e) à ${this.intervenant}.`);
+      this.notifications.succes(this.t('ecran.charges-de-cas.usager-attribue'));
+      this.annonce.set(this.t('ecran.charges-de-cas.est-attribue-e', { historique: historique.nom, intervenant: this.intervenant }));
       await this.charger();
     } catch (erreur) {
       this.erreurDAttribution.set(refusEnClair(erreur));
@@ -373,8 +371,8 @@ export class ChargesDeCasEcran {
     this.erreursDeFin.set({ ...this.erreursDeFin(), [cle]: '' });
     try {
       this.historique.set(await this.service.terminer(cle, this.fins[cle] || null, this.motifs[cle] ?? ''));
-      this.notifications.succes('Attribution terminée.');
-      this.annonce.set(`L'attribution de ${attribution.intervenant} est terminée.`);
+      this.notifications.succes(this.t('ecran.charges-de-cas.attribution-terminee'));
+      this.annonce.set(this.t('ecran.charges-de-cas.l-attribution-de-est-terminee', { intervenant: attribution.intervenant }));
       await this.charger();
     } catch (erreur) {
       this.erreursDeFin.set({ ...this.erreursDeFin(), [cle]: refusEnClair(erreur) });

@@ -7,6 +7,8 @@ import { urlApi } from '../noyau/configuration';
 import { ContexteUtilisateur } from '../noyau/contexte-utilisateur';
 import { EcransOuverts } from '../noyau/ecrans-ouverts';
 import { ARRIERE_PLAN } from '../noyau/session';
+import { libellesDeLEcran } from '../noyau/libelles';
+import { LIBELLES_NOTIFICATIONS_POUSSEES } from './libelles-notifications-poussees';
 
 /**
  * Une notification poussée par la plateforme (critères 6.5 et 6.7 du Devis, ADR-0095).
@@ -55,6 +57,7 @@ const ADRESSE = '/api/notifications';
  */
 @Injectable({ providedIn: 'root' })
 export class NotificationsPoussees {
+  private readonly t = libellesDeLEcran(LIBELLES_NOTIFICATIONS_POUSSEES);
   /** Échecs de la voie tolérés avant la relecture périodique. */
   static readonly TENTATIVES_MAXIMALES = 3;
   /** Délai avant la première reprise; il double ensuite. */
@@ -160,7 +163,7 @@ export class NotificationsPoussees {
     const nouvelle = !this.recues().some((une) => une.identifiant === charge.identifiant);
     this.fusionner([charge]);
     if (nouvelle) {
-      this.annonceCourante.set(`Nouvelle notification : ${charge.titre}. ${charge.corps}`);
+      this.annonceCourante.set(this.t('ecran.notifications-poussees.nouvelle-notification', { charge: charge.titre, corps: charge.corps }));
     }
   }
 

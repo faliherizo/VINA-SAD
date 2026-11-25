@@ -4,6 +4,8 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_PIECES_PARTAGEES } from './libelles-pieces-partagees';
 
 export interface VuePartage {
   readonly identifiant: string;
@@ -41,51 +43,51 @@ export interface VuePartagesDuMandat {
   template: `
     @if (mode() === 'portail') {
       <section class="ts-carte" aria-labelledby="titre-pieces-partagees">
-        <div class="ts-carte__entete"><h2 id="titre-pieces-partagees">Documents partagés</h2></div>
+        <div class="ts-carte__entete"><h2 id="titre-pieces-partagees">{{ t('ecran.pieces-partagees.documents-partages') }}</h2></div>
         <div class="ts-carte__corps">
-          <ul class="liste" aria-label="Documents partagés par l'établissement">
+          <ul class="liste" [attr.aria-label]="t('ecran.pieces-partagees.documents-partages-par-l-etablissement')">
             @for (une of auPortail(); track une.identifiant) {
               <li class="ligne">
-                <span>{{ une.titre }}@if (une.categorie) { · {{ une.categorie }}} — partagé le {{ une.le.slice(0, 10) }}</span>
-                <button type="button" class="ts-bouton" [attr.aria-label]="'Télécharger ' + une.titre"
-                        (click)="telecharger(une)">Télécharger</button>
+                <span>{{ une.titre }}@if (une.categorie) { · {{ une.categorie }}} {{ t('ecran.pieces-partagees.partage', { slice: une.le.slice(0, 10) }) }}</span>
+                <button type="button" class="ts-bouton" [attr.aria-label]="t('ecran.pieces-partagees.telecharger', { une: une.titre })"
+                        (click)="telecharger(une)">{{ t('ecran.pieces-partagees.telecharger-2') }}</button>
               </li>
             } @empty {
-              <li>Aucun document partagé avec vous.</li>
+              <li>{{ t('ecran.pieces-partagees.aucun-document-partage-avec-vous') }}</li>
             }
           </ul>
         </div>
       </section>
     } @else if (vue(); as v) {
       <div class="mandat">
-        <p class="sous-titre">Pièces ouvertes au partenaire</p>
-        <ul class="liste" aria-label="Pièces ouvertes au partenaire">
+        <p class="sous-titre">{{ t('ecran.pieces-partagees.pieces-ouvertes-au-partenaire') }}</p>
+        <ul class="liste" [attr.aria-label]="t('ecran.pieces-partagees.pieces-ouvertes-au-partenaire')">
           @for (une of v.partages; track une.identifiant) {
             <li class="ligne">
-              <span>{{ une.titre }} — {{ une.actif ? 'ouverte le ' + une.le.slice(0, 10) + ' par ' + une.par : 'partage retiré' }}</span>
+              <span>{{ une.titre }} — {{ une.actif ? t('ecran.pieces-partagees.ouverte', { slice: une.le.slice(0, 10), par: une.par }) : t('ecran.pieces-partagees.partage-retire') }}</span>
               @if (une.actif && enCours()) {
-                <button type="button" class="ts-bouton" [attr.aria-label]="'Retirer le partage de ' + une.titre"
-                        (click)="retirer(une)">Retirer le partage</button>
+                <button type="button" class="ts-bouton" [attr.aria-label]="t('ecran.pieces-partagees.retirer-le-partage', { une: une.titre })"
+                        (click)="retirer(une)">{{ t('ecran.pieces-partagees.retirer-le-partage-2') }}</button>
               }
             </li>
           } @empty {
-            <li>Aucune pièce ouverte : rien n'est partagé par défaut.</li>
+            <li>{{ t('ecran.pieces-partagees.aucune-piece-ouverte-rien-n-est-partage') }}</li>
           }
         </ul>
         @if (enCours() && v.disponibles.length) {
           <form class="formulaire" (submit)="$event.preventDefault(); partager()">
             <div class="ts-champ">
-              <label class="ts-champ__intitule" [for]="'piece-' + mandat()">Pièce du dossier à ouvrir</label>
+              <label class="ts-champ__intitule" [for]="'piece-' + mandat()">{{ t('ecran.pieces-partagees.piece-du-dossier-a-ouvrir') }}</label>
               <select [id]="'piece-' + mandat()" class="ts-champ__controle" [value]="choisie()"
                       (change)="choisie.set($any($event.target).value)">
-                <option value="">Choisir une pièce</option>
+                <option value="">{{ t('ecran.pieces-partagees.choisir-une-piece') }}</option>
                 @for (piece of v.disponibles; track piece.piece) {
                   <option [value]="piece.piece">{{ piece.titre }} · {{ piece.categorie }}</option>
                 }
               </select>
             </div>
             <button type="submit" class="ts-bouton ts-bouton--principal" [disabled]="!choisie() || enCoursDEnvoi()">
-              Ouvrir au partenaire
+              {{ t('ecran.pieces-partagees.ouvrir-au-partenaire') }}
             </button>
           </form>
         }
@@ -106,6 +108,7 @@ export interface VuePartagesDuMandat {
   `,
 })
 export class PiecesPartagees implements OnInit {
+  protected readonly t = libellesDeLEcran(LIBELLES_PIECES_PARTAGEES);
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
 
@@ -141,7 +144,7 @@ export class PiecesPartagees implements OnInit {
     try {
       this.vue.set(await firstValueFrom(this.http.post<VuePartagesDuMandat>(this.url(), { piece: this.choisie() })));
       this.choisie.set('');
-      this.notifications.succes('Pièce ouverte', 'Le partenaire la lira depuis son portail.');
+      this.notifications.succes(this.t('ecran.pieces-partagees.piece-ouverte'), this.t('ecran.pieces-partagees.le-partenaire-la-lira-depuis-son-portail'));
     } catch {
       // Le refus du serveur (consentement, mandat terminé) est affiché par l'intercepteur.
     } finally {
@@ -152,8 +155,8 @@ export class PiecesPartagees implements OnInit {
   protected async retirer(partage: VuePartage): Promise<void> {
     try {
       this.vue.set(await firstValueFrom(this.http.post<VuePartagesDuMandat>(
-        `${this.url()}/${encodeURIComponent(partage.identifiant)}/retrait`, { motif: 'Retiré par l’équipe' })));
-      this.notifications.succes('Partage retiré', `Le partenaire ne lit plus « ${partage.titre} ».`);
+        `${this.url()}/${encodeURIComponent(partage.identifiant)}/retrait`, { motif: this.t('ecran.pieces-partagees.retire-par-l-equipe') })));
+      this.notifications.succes(this.t('ecran.pieces-partagees.partage-retire-2'), this.t('ecran.pieces-partagees.le-partenaire-ne-lit-plus', { partage: partage.titre }));
     } catch {
       // L'intercepteur d'erreurs a déjà dit pourquoi.
     }

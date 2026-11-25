@@ -6,6 +6,8 @@ import { ContexteUtilisateur } from '../noyau/contexte-utilisateur';
 import { Horloge } from '../noyau/horloge';
 import { Notifications } from '../noyau/notifications';
 import { Session } from '../noyau/session';
+import { libellesDeLEcran } from '../noyau/libelles';
+import { LIBELLES_SERVICE_TEMPS_REEL } from './libelles-service-temps-reel';
 
 /**
  * État de la voie temps réel, tel qu'affiché à l'utilisateur.
@@ -47,6 +49,7 @@ export interface RefusTempsReel {
  */
 @Injectable({ providedIn: 'root' })
 export class ServiceTempsReel {
+  private readonly t = libellesDeLEcran(LIBELLES_SERVICE_TEMPS_REEL);
   /** Échecs tolérés avant bascule sur le mode dégradé. */
   static readonly TENTATIVES_MAXIMALES = 3;
 
@@ -221,10 +224,8 @@ export class ServiceTempsReel {
     // des avis est « polite » : l'annonce attend la fin de la lecture en cours et ne déplace pas le
     // focus.
     this.avis.avertissement(
-      'Mises à jour en direct interrompues',
-      "Votre accès à ce dossier a changé : les nouveaux messages et appels ne s'y afficheront " +
-        "plus d'eux-mêmes. Si vous pensez qu'il s'agit d'une erreur, communiquez avec l'équipe " +
-        'de soins.',
+      this.t('ecran.service-temps-reel.mises-a-jour-en-direct-interrompues'),
+      this.t('ecran.service-temps-reel.votre-acces-a-ce-dossier-a-change-les-nouveaux'),
     );
   }
 

@@ -1,0 +1,121 @@
+/**
+ * Libellés de `plans-d-intervention.ts`, par clé du fichier de référence `i18n/interface_fr.properties`
+ * (critère 1.2, ADR-0108). La valeur ici est la valeur livrée, montrée tant que le serveur n'a pas rendu les
+ * libellés effectifs.
+ */
+export const LIBELLES_PLANS_D_INTERVENTION = {
+  'ecran.plans-d-intervention.plans-d-intervention': "Plans d'intervention",
+  'ecran.plans-d-intervention.pti-plans-de-soins-pi-pii-psi-problematiques':
+    "PTI, plans de soins, PI, PII, PSI : problématiques, objectifs, moyens, responsables, échéances et résultats. Réviser un plan ajoute une version; rien ne s'efface.",
+  'ecran.plans-d-intervention.usager': 'Usager',
+  'ecran.plans-d-intervention.nom-prenom-ou-numero-d-assurance-maladie':
+    "Nom, prénom ou numéro d'assurance maladie",
+  'ecran.plans-d-intervention.rechercher': 'Rechercher',
+  'ecran.plans-d-intervention.voir-les-plans': 'Voir les plans de {{nomAffichage}}',
+  'ecran.plans-d-intervention.voir-ses-plans': 'Voir ses plans',
+  'ecran.plans-d-intervention.aucun-usager-ne-correspond': 'Aucun usager ne correspond.',
+  'ecran.plans-d-intervention.afficher-plus-d-usagers': "Afficher plus d'usagers",
+  'ecran.plans-d-intervention.plans': 'Plans de {{nomAffichage}}',
+  'ecran.plans-d-intervention.version-en-vigueur': 'Version {{versionEnVigueur}} en vigueur',
+  'ecran.plans-d-intervention.aucune-version-en-vigueur': 'Aucune version en vigueur',
+  'ecran.plans-d-intervention.version-s-element-s-actif-s-revise':
+    '· {{derniereVersion}} version(s) · {{elementsActifs}} élément(s) actif(s) · révisé le {{reviseA}}',
+  'ecran.plans-d-intervention.lire-le-plan': 'Lire le plan {{resume}}',
+  'ecran.plans-d-intervention.lire-le-plan-2': 'Lire le plan',
+  'ecran.plans-d-intervention.aucun-plan-pour-cet-usager': 'Aucun plan pour cet usager.',
+  'ecran.plans-d-intervention.ouvrir-un-plan': 'Ouvrir un plan',
+  'ecran.plans-d-intervention.nouveau-plan': 'Nouveau plan',
+  'ecran.plans-d-intervention.contexte-d-intervention-facultatif': "Contexte d'intervention (facultatif)",
+  'ecran.plans-d-intervention.non-precise': 'Non précisé',
+  'ecran.plans-d-intervention.certains-types-de-plan-ne-sont-proposes':
+    'Certains types de plan ne sont proposés que dans un contexte.',
+  'ecran.plans-d-intervention.type-de-plan': 'Type de plan',
+  'ecran.plans-d-intervention.titre-du-plan': 'Titre du plan',
+  'ecran.plans-d-intervention.types-non-proposes-pour-cet-usager': 'Types non proposés pour cet usager',
+  'ecran.plans-d-intervention.type': 'Type',
+  'ecran.plans-d-intervention.profession-responsable': 'Profession responsable',
+  'ecran.plans-d-intervention.version-en-vigueur-2': 'Version en vigueur',
+  'ecran.plans-d-intervention.version': 'Version {{versionEnVigueur}}',
+  'ecran.plans-d-intervention.aucune-la-premiere-version-est-a-venir': 'Aucune : la première version est à venir',
+  'ecran.plans-d-intervention.reviser-le-plan': 'Réviser le plan',
+  'ecran.plans-d-intervention.version-du-plan': 'Version {{numero}} du plan',
+  'ecran.plans-d-intervention.motif-de-la-revision': 'Motif de la révision',
+  'ecran.plans-d-intervention.version-en-vigueur-3':
+    'Version {{numero}} — {{situationEnClair}}, en vigueur le {{enVigueurLe}}',
+  'ecran.plans-d-intervention.etat': 'État',
+  'ecran.plans-d-intervention.motif-de-cessation': 'Motif de cessation',
+  'ecran.plans-d-intervention.problematique': 'Problématique',
+  'ecran.plans-d-intervention.probleme-du-dossier': 'Problème du dossier',
+  'ecran.plans-d-intervention.moyens': 'Moyens',
+  'ecran.plans-d-intervention.responsables': 'Responsables',
+  'ecran.plans-d-intervention.echeance': 'Échéance',
+  'ecran.plans-d-intervention.aucune': 'Aucune',
+  'ecran.plans-d-intervention.resultat-attendu': 'Résultat attendu',
+  'ecran.plans-d-intervention.resultat-atteint': 'Résultat atteint',
+  'ecran.plans-d-intervention.chronologie': 'Chronologie',
+  'ecran.plans-d-intervention.version-2': 'Version {{numero}} — {{situationEnClair}}',
+  'ecran.plans-d-intervention.en-vigueur-le-enregistree':
+    'En vigueur le {{enVigueurLe}} · enregistrée par {{auteur}} le {{enregistreeA}} · {{bilan}}',
+  'ecran.plans-d-intervention.motif': 'Motif : {{motif}}',
+  'ecran.plans-d-intervention.lire-la-version': 'Lire la version {{numero}}',
+  'ecran.plans-d-intervention.lire-cette-version': 'Lire cette version',
+  'ecran.plans-d-intervention.comparer-deux-versions': 'Comparer deux versions',
+  'ecran.plans-d-intervention.version-la-plus-ancienne': 'Version la plus ancienne',
+  'ecran.plans-d-intervention.version-3': 'Version {{numero}}',
+  'ecran.plans-d-intervention.version-la-plus-recente': 'Version la plus récente',
+  'ecran.plans-d-intervention.comparer': 'Comparer',
+  'ecran.plans-d-intervention.de-la-version-a-la-version': 'De la version {{numero}} à la version {{numero2}}',
+  'ecran.plans-d-intervention.date-d-entree-en-vigueur':
+    "Date d'entrée en vigueur : {{enVigueurLe}} → {{enVigueurLe2}}",
+  'ecran.plans-d-intervention.avant-apres': '{{ecart}} — avant : {{valeur}}; après : {{valeur2}}',
+  'ecran.plans-d-intervention.aucun-element-n-a-change-entre-ces-deux':
+    "Aucun élément n'a changé entre ces deux versions.",
+  'ecran.plans-d-intervention.date-d-entree-en-vigueur-2': "Date d'entrée en vigueur",
+  'ecran.plans-d-intervention.element': 'Élément {{i}}',
+  'ecran.plans-d-intervention.element-nouveau': 'Élément {{i}} (nouveau)',
+  'ecran.plans-d-intervention.probleme-du-dossier-vise-facultatif': 'Problème du dossier visé (facultatif)',
+  'ecran.plans-d-intervention.aucun': 'Aucun',
+  'ecran.plans-d-intervention.objectif': 'Objectif',
+  'ecran.plans-d-intervention.moyens-et-interventions': 'Moyens et interventions',
+  'ecran.plans-d-intervention.echeance-facultative': 'Échéance (facultative)',
+  'ecran.plans-d-intervention.resultat-attendu-facultatif': 'Résultat attendu (facultatif)',
+  'ecran.plans-d-intervention.resultat-atteint-facultatif': 'Résultat atteint (facultatif)',
+  'ecran.plans-d-intervention.retirer-de-l-element': 'Retirer {{responsable}} de l’élément {{i}}',
+  'ecran.plans-d-intervention.retirer': 'Retirer',
+  'ecran.plans-d-intervention.aucun-responsable-nomme': 'Aucun responsable nommé.',
+  'ecran.plans-d-intervention.ajouter-sorte-de-responsable': 'Ajouter : sorte de responsable',
+  'ecran.plans-d-intervention.intervenant': 'Intervenant',
+  'ecran.plans-d-intervention.equipe': 'Équipe',
+  'ecran.plans-d-intervention.partenaire-hors-etablissement': 'Partenaire (hors établissement)',
+  'ecran.plans-d-intervention.nom-du-partenaire': 'Nom du partenaire',
+  'ecran.plans-d-intervention.ajouter-le-responsable-a-l-element':
+    'Ajouter le responsable à l’élément {{i}}',
+  'ecran.plans-d-intervention.ajouter-le-responsable': 'Ajouter le responsable',
+  'ecran.plans-d-intervention.retirer-l-element-du-formulaire': 'Retirer l’élément {{i}} du formulaire',
+  'ecran.plans-d-intervention.retirer-cet-element': 'Retirer cet élément',
+  'ecran.plans-d-intervention.ajouter-un-element': 'Ajouter un élément',
+  'ecran.plans-d-intervention.enregistrer': 'Enregistrer',
+  'ecran.plans-d-intervention.annuler': 'Annuler',
+  'ecran.plans-d-intervention.le-type-dit-qui-repond-du-plan-et-qui-peut-y':
+    'Le type dit qui répond du plan et qui peut y être nommé.',
+  'ecran.plans-d-intervention.chaque-element-actif-nomme-un-responsable':
+    'chaque élément actif nomme un responsable',
+  'ecran.plans-d-intervention.peut-engager-des-partenaires-hors':
+    'peut engager des partenaires hors de l’établissement',
+  'ecran.plans-d-intervention.profession-responsable-2': 'profession responsable : {{professionResponsable}}',
+  'ecran.plans-d-intervention.ce-type': 'Ce type : {{regles}}.',
+  'ecran.plans-d-intervention.ce-type-n-impose-pas-de-regle-particuliere':
+    'Ce type n’impose pas de règle particulière.',
+  'ecran.plans-d-intervention.plans-de-affiches': 'Plans de {{nomAffichage}} affichés.',
+  'ecran.plans-d-intervention.plan-affiche': 'Plan « {{lu}} » affiché.',
+  'ecran.plans-d-intervention.version-affichee': 'Version {{numero}} affichée.',
+  'ecran.plans-d-intervention.comparaison-de-la-version-a-la-version':
+    'Comparaison de la version {{de}} à la version {{a}} : {{changements}} changement(s).',
+  'ecran.plans-d-intervention.type-s-de-plan-propose-s-dans-ce-contexte':
+    '{{types}} type(s) de plan proposé(s) dans ce contexte.',
+  'ecran.plans-d-intervention.choisissez-ou-nommez-le-responsable-avant':
+    'Choisissez ou nommez le responsable avant de l’ajouter.',
+  'ecran.plans-d-intervention.ajoute-a-l-element': '{{libelle}} ajouté à l’élément {{index}}.',
+  'ecran.plans-d-intervention.plan-ouvert-version-1-enregistree': 'Plan ouvert, version 1 enregistrée.',
+  'ecran.plans-d-intervention.version-enregistree': 'Version {{numero}} enregistrée.',
+} as const;

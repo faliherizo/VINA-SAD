@@ -6,6 +6,8 @@ import { Choix } from '../organisation/service-organisation';
 import { ServicePlanification } from '../planification/service-planification';
 import { MOTIF_DE_SUSPENSION } from '../planification/service-continuite';
 import { ServiceInterfaces, VueChangement } from './service-interfaces';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_CHANGEMENTS_DE_SITUATION } from './libelles-changements-de-situation';
 
 /**
  * Changements de situation reçus des systèmes sources (critère 5.4, ADR-0063) : une hospitalisation, un hébergement,
@@ -17,78 +19,75 @@ import { ServiceInterfaces, VueChangement } from './service-interfaces';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DatePipe],
   template: `
-    <h1>Changements de situation</h1>
+    <h1>{{ t('ecran.changements-de-situation.changements-de-situation') }}</h1>
     <p class="introduction">
-      Signalés par les systèmes sources autorisés et rapprochés de l'usager par son identifiant. Une proposition, non
-      une décision : suspendez les services ou écartez l'alerte en disant pourquoi.
+      {{ t('ecran.changements-de-situation.signales-par-les-systemes-sources-autorises') }}
     </p>
     <div class="ts-champ ts-champ--case">
       <input id="situations-decides" type="checkbox" [checked]="aussiDecides()" (change)="basculer()" />
-      <label for="situations-decides">Afficher aussi les changements déjà décidés</label>
+      <label for="situations-decides">{{ t('ecran.changements-de-situation.afficher-aussi-les-changements-deja-decides') }}</label>
     </div>
 
     @if (changements(); as liste) {
       @if (liste.length === 0) {
-        <p role="status" class="etat">Aucun changement de situation à décider.</p>
+        <p role="status" class="etat">{{ t('ecran.changements-de-situation.aucun-changement-de-situation-a-decider') }}</p>
       }
       @for (changement of liste; track changement.identifiant) {
         <section class="ts-carte" [attr.aria-labelledby]="'situation-' + changement.identifiant">
           <div class="ts-carte__entete">
             <h2 [id]="'situation-' + changement.identifiant">{{ changement.libelleNature }} — {{ changement.nomUsager }}</h2>
             <p class="precision">
-              Survenu le {{ changement.survenue | date: 'medium' }}; signalé par {{ changement.source }} le
-              {{ changement.signaleLe | date: 'medium' }}.
+              {{ t('ecran.changements-de-situation.survenu-le-signale', { survenue: (changement.survenue | date: 'medium'), source: changement.source, signaleLe: (changement.signaleLe | date: 'medium') }) }}
             </p>
           </div>
           <div class="ts-carte__corps">
             @if (!changement.aDecider) {
               <p role="status">
-                {{ changement.issue === 'SUSPENDU' ? 'Services suspendus' : 'Écarté' }} par {{ changement.decidePar }} le
-                {{ changement.decideLe | date: 'medium' }}{{ changement.motif ? ' — ' + changement.motif : '' }}.
+                {{ t(changement.issue === 'SUSPENDU' ? 'ecran.changements-de-situation.services-suspendus' : 'ecran.changements-de-situation.ecarte', { decidePar: changement.decidePar, decideLe: (changement.decideLe | date: 'medium'), motif: changement.motif ? ' — ' + changement.motif : '' }) }}
               </p>
             } @else {
               @if (changement.proposeUneSuspension) {
                 <form class="grille" (submit)="$event.preventDefault(); suspendre(changement)">
                   <div class="ts-champ">
-                    <label class="ts-champ__intitule" [for]="'motif-' + changement.identifiant">Motif de suspension</label>
+                    <label class="ts-champ__intitule" [for]="'motif-' + changement.identifiant">{{ t('ecran.changements-de-situation.motif-de-suspension') }}</label>
                     <select [id]="'motif-' + changement.identifiant" class="ts-champ__controle" required
                             (change)="motif.set($any($event.target).value)">
-                      <option value="">Choisir…</option>
+                      <option value="">{{ t('ecran.changements-de-situation.choisir') }}</option>
                       @for (choix of motifs(); track choix.id) {
                         <option [value]="choix.id">{{ choix.libelle }}</option>
                       }
                     </select>
                   </div>
                   <div class="ts-champ">
-                    <label class="ts-champ__intitule" [for]="'du-' + changement.identifiant">À compter du</label>
+                    <label class="ts-champ__intitule" [for]="'du-' + changement.identifiant">{{ t('ecran.changements-de-situation.a-compter') }}</label>
                     <input [id]="'du-' + changement.identifiant" type="date" class="ts-champ__controle" required
                            [value]="du()" (input)="du.set($any($event.target).value)" />
                   </div>
                   <div class="ts-champ">
-                    <label class="ts-champ__intitule" [for]="'au-' + changement.identifiant">Jusqu'au (facultatif)</label>
+                    <label class="ts-champ__intitule" [for]="'au-' + changement.identifiant">{{ t('ecran.changements-de-situation.jusqu-au-facultatif') }}</label>
                     <input [id]="'au-' + changement.identifiant" type="date" class="ts-champ__controle"
                            [value]="au()" (input)="au.set($any($event.target).value)" />
                   </div>
                   <div class="ts-champ">
-                    <label class="ts-champ__intitule" [for]="'precision-' + changement.identifiant">Précision</label>
+                    <label class="ts-champ__intitule" [for]="'precision-' + changement.identifiant">{{ t('ecran.changements-de-situation.precision') }}</label>
                     <input [id]="'precision-' + changement.identifiant" class="ts-champ__controle" maxlength="500"
                            [value]="precision()" (input)="precision.set($any($event.target).value)" />
                   </div>
                   <div class="actions">
                     <button type="submit" class="ts-bouton ts-bouton--principal" [disabled]="!motif() || !du()">
-                      Suspendre les services
+                      {{ t('ecran.changements-de-situation.suspendre-les-services') }}
                     </button>
                   </div>
                 </form>
               }
               <form class="grille" (submit)="$event.preventDefault(); ecarter(changement)">
                 <div class="ts-champ">
-                  <label class="ts-champ__intitule" [for]="'ecart-' + changement.identifiant">Motif pour écarter</label>
+                  <label class="ts-champ__intitule" [for]="'ecart-' + changement.identifiant">{{ t('ecran.changements-de-situation.motif-pour-ecarter') }}</label>
                   <input [id]="'ecart-' + changement.identifiant" class="ts-champ__controle" required maxlength="500"
                          [value]="motifEcart()" (input)="motifEcart.set($any($event.target).value)" />
                 </div>
                 <div class="actions">
-                  <button type="submit" class="ts-bouton" [disabled]="!motifEcart().trim()">Écarter l'alerte</button>
+                  <button type="submit" class="ts-bouton" [disabled]="!motifEcart().trim()">{{ t('ecran.changements-de-situation.ecarter-l-alerte') }}</button>
                 </div>
               </form>
             }
@@ -96,7 +95,7 @@ import { ServiceInterfaces, VueChangement } from './service-interfaces';
         </section>
       }
     } @else {
-      <p role="status">Chargement des changements de situation…</p>
+      <p role="status">{{ t('ecran.changements-de-situation.chargement-des-changements-de-situation') }}</p>
     }
   `,
   styles: `
@@ -111,6 +110,7 @@ import { ServiceInterfaces, VueChangement } from './service-interfaces';
   `,
 })
 export class ChangementsDeSituation implements OnInit {
+  protected readonly t = libellesDeLEcran(LIBELLES_CHANGEMENTS_DE_SITUATION);
   private readonly interfaces = inject(ServiceInterfaces);
   private readonly planification = inject(ServicePlanification);
   private readonly notifications = inject(Notifications);
@@ -140,7 +140,7 @@ export class ChangementsDeSituation implements OnInit {
         motif: this.motif(), precision: this.precision().trim() || null, du: this.du(), au: this.au() || null,
         services: [],
       });
-      this.notifications.succes('Services suspendus', `${changement.nomUsager} : ${changement.libelleNature}.`);
+      this.notifications.succes(this.t('ecran.changements-de-situation.services-suspendus-2'), `${changement.nomUsager} : ${changement.libelleNature}.`);
       this.precision.set('');
       await this.charger();
     } catch {
@@ -151,7 +151,7 @@ export class ChangementsDeSituation implements OnInit {
   protected async ecarter(changement: VueChangement): Promise<void> {
     try {
       await this.interfaces.ecarter(changement.identifiant, this.motifEcart().trim());
-      this.notifications.succes('Alerte écartée', `${changement.nomUsager} : ${changement.libelleNature}.`);
+      this.notifications.succes(this.t('ecran.changements-de-situation.alerte-ecartee'), `${changement.nomUsager} : ${changement.libelleNature}.`);
       this.motifEcart.set('');
       await this.charger();
     } catch {

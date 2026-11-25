@@ -17,6 +17,8 @@ import {
   commandeDepuisFiche,
   dateEnClair,
 } from './service-partenaires';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_REPERTOIRE_DES_PARTENAIRES } from './libelles-repertoire-des-partenaires';
 
 /** La fiche telle que le formulaire la tient : un responsable principal, des cases pour la desserte. */
 interface Saisie {
@@ -86,15 +88,14 @@ function texte(valeur: string): string | null {
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
-        <h1>Répertoire des partenaires</h1>
+        <h1>{{ t('ecran.repertoire-des-partenaires.repertoire-des-partenaires') }}</h1>
         <p class="ts-entete-page__precision">
-          Partenaires et prestataires du réseau : coordonnées, territoires desservis, services, capacité,
-          responsables, statut, ententes et comptes du portail.
+          {{ t('ecran.repertoire-des-partenaires.partenaires-et-prestataires-du-reseau') }}
         </p>
       </div>
       @if (peutGerer()) {
         <button type="button" class="ts-bouton ts-bouton--principal" [attr.aria-expanded]="estOuvert('inscription')"
-                (click)="ouvrir({ nature: 'inscription' })">Inscrire un partenaire</button>
+                (click)="ouvrir({ nature: 'inscription' })">{{ t('ecran.repertoire-des-partenaires.inscrire-un-partenaire') }}</button>
       }
     </header>
 
@@ -102,7 +103,7 @@ function texte(valeur: string): string | null {
 
     @if (estOuvert('inscription')) {
       <section class="ts-carte" aria-labelledby="titre-inscription">
-        <div class="ts-carte__entete"><h2 id="titre-inscription">Nouveau partenaire</h2></div>
+        <div class="ts-carte__entete"><h2 id="titre-inscription">{{ t('ecran.repertoire-des-partenaires.nouveau-partenaire') }}</h2></div>
         <div class="ts-carte__corps">
           <ng-container *ngTemplateOutlet="formulaireDeFiche" />
         </div>
@@ -110,47 +111,45 @@ function texte(valeur: string): string | null {
     }
 
     <section class="ts-carte" aria-labelledby="titre-partenaires">
-      <div class="ts-carte__entete"><h2 id="titre-partenaires">Partenaires</h2></div>
+      <div class="ts-carte__entete"><h2 id="titre-partenaires">{{ t('ecran.repertoire-des-partenaires.partenaires') }}</h2></div>
       <div class="ts-carte__corps">
         @if (erreurDeLecture()) {
           <p class="erreur" role="alert">{{ erreurDeLecture() }}</p>
         }
-        <ul class="liste" aria-label="Partenaires du répertoire">
+        <ul class="liste" [attr.aria-label]="t('ecran.repertoire-des-partenaires.partenaires-du-repertoire')">
           @for (partenaire of partenaires(); track partenaire.identifiant) {
             <li class="ligne" [attr.data-statut]="partenaire.fiche.statut">
               <div class="ligne__principal">
                 <p class="ligne__titre">{{ partenaire.fiche.nom }}</p>
                 <p class="detail">{{ partenaire.fiche.type.libelle }} · {{ partenaire.fiche.libelleStatut }}</p>
-                <p class="detail">Territoires : {{ libelles(partenaire.fiche.territoires) }}</p>
-                <p class="detail">Services : {{ libelles(partenaire.fiche.services) }}</p>
+                <p class="detail">{{ t('ecran.repertoire-des-partenaires.territoires', { libelles: libelles(partenaire.fiche.territoires) }) }}</p>
+                <p class="detail">{{ t('ecran.repertoire-des-partenaires.services', { libelles: libelles(partenaire.fiche.services) }) }}</p>
                 <p class="detail">
-                  Mandats en cours : {{ partenaire.mandatsEnCours }}
+                  {{ t('ecran.repertoire-des-partenaires.mandats-en-cours', { mandatsEnCours: partenaire.mandatsEnCours }) }}
                   @if (partenaire.fiche.capacite !== null) {
-                    sur une capacité de {{ partenaire.fiche.capacite }}{{ partenaire.capaciteAtteinte ? ' — capacité atteinte' : '' }}
+                    {{ t(partenaire.capaciteAtteinte ? 'ecran.repertoire-des-partenaires.sur-une-capacite-de-capacite-atteinte' : 'ecran.repertoire-des-partenaires.sur-une-capacite', { capacite: partenaire.fiche.capacite }) }}
                   }
                 </p>
                 <p class="ligne__meta">
-                  {{ partenaire.recoitDesOrientations
-                    ? 'Reçoit des orientations pour : ' + (libelles(partenaire.servicesCouverts) || 'aucun service sous entente')
-                    : 'Ne reçoit pas d’orientation (suspendu, ou type sans portail).' }}
+                  {{ partenaire.recoitDesOrientations ? t('ecran.repertoire-des-partenaires.recoit-des-orientations', { servicesCouverts: (libelles(partenaire.servicesCouverts) || t('ecran.repertoire-des-partenaires.aucun-service-sous-entente')) }) : t('ecran.repertoire-des-partenaires.ne-recoit-pas-d-orientation-suspendu-ou-type') }}
                 </p>
               </div>
               <div class="actions">
                 <button type="button" class="ts-bouton" [attr.aria-expanded]="estLaFicheOuverte(partenaire)"
-                        [attr.aria-label]="'Ouvrir la fiche de ' + partenaire.fiche.nom" (click)="basculer(partenaire)">
-                  {{ estLaFicheOuverte(partenaire) ? 'Fermer la fiche' : 'Ouvrir la fiche' }}
+                        [attr.aria-label]="t('ecran.repertoire-des-partenaires.ouvrir-la-fiche', { fiche: partenaire.fiche.nom })" (click)="basculer(partenaire)">
+                  {{ t(estLaFicheOuverte(partenaire) ? 'ecran.repertoire-des-partenaires.fermer-la-fiche' : 'ecran.repertoire-des-partenaires.ouvrir-la-fiche-2') }}
                 </button>
               </div>
               @if (ouvert(); as detail) {
                 @if (detail.partenaire.identifiant === partenaire.identifiant) {
-                  <div class="formulaire" role="group" [attr.aria-label]="'Fiche de ' + partenaire.fiche.nom">
+                  <div class="formulaire" role="group" [attr.aria-label]="t('ecran.repertoire-des-partenaires.fiche', { fiche: partenaire.fiche.nom })">
                     <p class="detail">
                       {{ detail.partenaire.fiche.telephone ?? '' }} {{ detail.partenaire.fiche.courriel ?? '' }}
                       {{ detail.partenaire.fiche.adresse ?? '' }}
                     </p>
                     <!-- Critère 8.4 (ADR-0077) : la disponibilité que le partenaire déclare, lue avant d'orienter. -->
                     <ts-disponibilites-du-partenaire mode="repertoire" [partenaire]="detail.partenaire.identifiant" />
-                    <h3>Responsables</h3>
+                    <h3>{{ t('ecran.repertoire-des-partenaires.responsables') }}</h3>
                     <ul class="sous-liste">
                       @for (responsable of detail.partenaire.fiche.responsables; track $index) {
                         <li>{{ responsable.nom }}{{ responsable.fonction ? ', ' + responsable.fonction : '' }} —
@@ -160,34 +159,34 @@ function texte(valeur: string): string | null {
                     @if (peutGerer()) {
                       <div class="actions">
                         <button type="button" class="ts-bouton" [attr.aria-expanded]="estOuvert('modification')"
-                                (click)="modifier(detail)">Modifier ou suspendre</button>
+                                (click)="modifier(detail)">{{ t('ecran.repertoire-des-partenaires.modifier-ou-suspendre') }}</button>
                         <button type="button" class="ts-bouton" [attr.aria-expanded]="estOuvert('entente')"
-                                (click)="ouvrir({ nature: 'entente', partenaire: partenaire.identifiant })">Ajouter une entente</button>
+                                (click)="ouvrir({ nature: 'entente', partenaire: partenaire.identifiant })">{{ t('ecran.repertoire-des-partenaires.ajouter-une-entente') }}</button>
                       </div>
                     }
                     @if (estOuvert('modification')) {
                       <ng-container *ngTemplateOutlet="formulaireDeFiche" />
                     }
                     @if (estOuvert('entente')) {
-                      <form class="formulaire" (ngSubmit)="inscrireUneEntente(partenaire.identifiant)" aria-label="Nouvelle entente">
+                      <form class="formulaire" (ngSubmit)="inscrireUneEntente(partenaire.identifiant)" [attr.aria-label]="t('ecran.repertoire-des-partenaires.nouvelle-entente')">
                         <div class="grille">
                           <div class="champ">
-                            <label for="entente-reference">Référence de l'entente</label>
+                            <label for="entente-reference">{{ t('ecran.repertoire-des-partenaires.reference-de-l-entente') }}</label>
                             <input id="entente-reference" class="ts-champ__controle" name="reference" maxlength="100"
                                    [(ngModel)]="entente.reference" required />
                           </div>
                           <div class="champ">
-                            <label for="entente-debut">Premier jour</label>
+                            <label for="entente-debut">{{ t('ecran.repertoire-des-partenaires.premier-jour') }}</label>
                             <input id="entente-debut" class="ts-champ__controle" type="date" name="debut"
                                    [(ngModel)]="entente.debut" required />
                           </div>
                           <div class="champ">
-                            <label for="entente-fin">Dernier jour (facultatif)</label>
+                            <label for="entente-fin">{{ t('ecran.repertoire-des-partenaires.dernier-jour-facultatif') }}</label>
                             <input id="entente-fin" class="ts-champ__controle" type="date" name="fin" [(ngModel)]="entente.fin" />
                           </div>
                         </div>
                         <fieldset>
-                          <legend>Services couverts</legend>
+                          <legend>{{ t('ecran.repertoire-des-partenaires.services-couverts') }}</legend>
                           @for (service of detail.partenaire.fiche.services; track service.identifiant) {
                             <label class="case">
                               <input type="checkbox" [checked]="entente.services.includes(service.identifiant)"
@@ -199,33 +198,32 @@ function texte(valeur: string): string | null {
                         <ng-container *ngTemplateOutlet="erreurEtActions" />
                       </form>
                     }
-                    <h3>Ententes</h3>
+                    <h3>{{ t('ecran.repertoire-des-partenaires.ententes') }}</h3>
                     <ul class="sous-liste">
                       @for (entente of detail.ententes; track entente.identifiant) {
-                        <li>{{ entente.reference }} — du {{ entente.debut }} au {{ entente.fin ?? 'sans terme' }}
-                          ({{ entente.enVigueur ? 'en vigueur' : 'hors vigueur' }}) : {{ libelles(entente.services) }}</li>
+                        <li>{{ t(entente.enVigueur ? 'ecran.repertoire-des-partenaires.du-au-en-vigueur' : 'ecran.repertoire-des-partenaires.du-au-hors-vigueur', { reference: entente.reference, debut: entente.debut, fin: entente.fin ?? t('ecran.repertoire-des-partenaires.sans-terme'), libelles: libelles(entente.services) }) }}</li>
                       } @empty {
-                        <li>Aucune entente : le partenaire ne peut recevoir d'orientation.</li>
+                        <li>{{ t('ecran.repertoire-des-partenaires.aucune-entente-le-partenaire-ne-peut-recevoir') }}</li>
                       }
                     </ul>
-                    <h3>Comptes du portail</h3>
+                    <h3>{{ t('ecran.repertoire-des-partenaires.comptes-du-portail') }}</h3>
                     <ul class="sous-liste">
                       @for (compte of detail.comptes; track compte.identifiant) {
                         <li>
-                          {{ compte.compte }} — rattaché par {{ compte.rattachePar }} le {{ date(compte.rattacheLe) }}
+                          {{ t('ecran.repertoire-des-partenaires.rattache', { compte: compte.compte, rattachePar: compte.rattachePar, date: date(compte.rattacheLe) }) }}
                           @if (compte.actif) {
                             @if (peutRattacher()) {
-                              <button type="button" class="ts-bouton" [attr.aria-label]="'Retirer le compte ' + compte.compte"
-                                      (click)="ouvrir({ nature: 'retrait', partenaire: partenaire.identifiant, rattachement: compte.identifiant })">Retirer</button>
+                              <button type="button" class="ts-bouton" [attr.aria-label]="t('ecran.repertoire-des-partenaires.retirer-le-compte', { compte: compte.compte })"
+                                      (click)="ouvrir({ nature: 'retrait', partenaire: partenaire.identifiant, rattachement: compte.identifiant })">{{ t('ecran.repertoire-des-partenaires.retirer') }}</button>
                             }
                           } @else {
-                            — retiré le {{ date(compte.retireLe) }} : {{ compte.motifDuRetrait }}
+                            {{ t('ecran.repertoire-des-partenaires.retire', { date: date(compte.retireLe), motifDuRetrait: compte.motifDuRetrait }) }}
                           }
                           @if (estOuvertPour(compte.identifiant)) {
                             <form class="formulaire" (ngSubmit)="retirer(partenaire.identifiant, compte.identifiant)"
-                                  [attr.aria-label]="'Retirer le compte ' + compte.compte">
+                                  [attr.aria-label]="t('ecran.repertoire-des-partenaires.retirer-le-compte', { compte: compte.compte })">
                               <div class="champ">
-                                <label for="retrait-motif">Motif du retrait</label>
+                                <label for="retrait-motif">{{ t('ecran.repertoire-des-partenaires.motif-du-retrait') }}</label>
                                 <input id="retrait-motif" class="ts-champ__controle" name="motif" maxlength="500"
                                        [(ngModel)]="motif" required />
                               </div>
@@ -234,18 +232,18 @@ function texte(valeur: string): string | null {
                           }
                         </li>
                       } @empty {
-                        <li>Aucun compte rattaché.</li>
+                        <li>{{ t('ecran.repertoire-des-partenaires.aucun-compte-rattache') }}</li>
                       }
                     </ul>
                     @if (peutRattacher()) {
                       <div class="actions">
                         <button type="button" class="ts-bouton" [attr.aria-expanded]="estOuvert('compte')"
-                                (click)="ouvrir({ nature: 'compte', partenaire: partenaire.identifiant })">Rattacher un compte</button>
+                                (click)="ouvrir({ nature: 'compte', partenaire: partenaire.identifiant })">{{ t('ecran.repertoire-des-partenaires.rattacher-un-compte') }}</button>
                       </div>
                       @if (estOuvert('compte')) {
-                        <form class="formulaire" (ngSubmit)="rattacher(partenaire.identifiant)" aria-label="Rattacher un compte">
+                        <form class="formulaire" (ngSubmit)="rattacher(partenaire.identifiant)" [attr.aria-label]="t('ecran.repertoire-des-partenaires.rattacher-un-compte')">
                           <div class="champ">
-                            <label for="compte-identifiant">Identifiant du compte, au rôle « Partenaire »</label>
+                            <label for="compte-identifiant">{{ t('ecran.repertoire-des-partenaires.identifiant-du-compte-au-role-partenaire') }}</label>
                             <input id="compte-identifiant" class="ts-champ__controle" name="compte" maxlength="128"
                                    [(ngModel)]="compte" required />
                           </div>
@@ -253,11 +251,10 @@ function texte(valeur: string): string | null {
                         </form>
                       }
                     }
-                    <h3>Versions de la fiche</h3>
+                    <h3>{{ t('ecran.repertoire-des-partenaires.versions-de-la-fiche') }}</h3>
                     <ul class="sous-liste">
                       @for (version of detail.versions; track version.numero) {
-                        <li>Version {{ version.numero }} — {{ version.fiche.libelleStatut }}{{ version.fiche.motif ? ' (' + version.fiche.motif + ')' : '' }},
-                          par {{ version.auteur }} le {{ date(version.inscriteLe) }}</li>
+                        <li>{{ t('ecran.repertoire-des-partenaires.version', { numero: version.numero, libelleStatut: version.fiche.libelleStatut, motif: version.fiche.motif ? ' (' + version.fiche.motif + ')' : '', auteur: version.auteur, date: date(version.inscriteLe) }) }}</li>
                       }
                     </ul>
                   </div>
@@ -265,7 +262,7 @@ function texte(valeur: string): string | null {
               }
             </li>
           } @empty {
-            <li class="vide">Aucun partenaire au répertoire.</li>
+            <li class="vide">{{ t('ecran.repertoire-des-partenaires.aucun-partenaire-au-repertoire') }}</li>
           }
         </ul>
       </div>
@@ -276,20 +273,20 @@ function texte(valeur: string): string | null {
         <p class="erreur" role="alert">{{ erreur() }}</p>
       }
       <div class="actions">
-        <button type="submit" class="ts-bouton ts-bouton--principal">Enregistrer</button>
-        <button type="button" class="ts-bouton ts-bouton--discret" (click)="fermer()">Annuler</button>
+        <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.repertoire-des-partenaires.enregistrer') }}</button>
+        <button type="button" class="ts-bouton ts-bouton--discret" (click)="fermer()">{{ t('ecran.repertoire-des-partenaires.annuler') }}</button>
       </div>
     </ng-template>
 
     <ng-template #formulaireDeFiche>
-      <form class="formulaire" (ngSubmit)="enregistrerLaFiche()" aria-label="Fiche du partenaire">
+      <form class="formulaire" (ngSubmit)="enregistrerLaFiche()" [attr.aria-label]="t('ecran.repertoire-des-partenaires.fiche-du-partenaire')">
         <div class="grille">
           <div class="champ">
-            <label for="fiche-nom">Nom</label>
+            <label for="fiche-nom">{{ t('ecran.repertoire-des-partenaires.nom') }}</label>
             <input id="fiche-nom" class="ts-champ__controle" name="nom" maxlength="200" [(ngModel)]="saisie.nom" required />
           </div>
           <div class="champ">
-            <label for="fiche-type">Type de partenaire</label>
+            <label for="fiche-type">{{ t('ecran.repertoire-des-partenaires.type-de-partenaire') }}</label>
             <select id="fiche-type" class="ts-champ__controle" name="type" [(ngModel)]="saisie.type" required>
               <option value="">—</option>
               @for (type of types(); track type.id) {
@@ -298,24 +295,24 @@ function texte(valeur: string): string | null {
             </select>
           </div>
           <div class="champ">
-            <label for="fiche-telephone">Téléphone</label>
+            <label for="fiche-telephone">{{ t('ecran.repertoire-des-partenaires.telephone') }}</label>
             <input id="fiche-telephone" class="ts-champ__controle" name="telephone" maxlength="40" [(ngModel)]="saisie.telephone" />
           </div>
           <div class="champ">
-            <label for="fiche-courriel">Courriel</label>
+            <label for="fiche-courriel">{{ t('ecran.repertoire-des-partenaires.courriel') }}</label>
             <input id="fiche-courriel" class="ts-champ__controle" type="email" name="courriel" maxlength="200" [(ngModel)]="saisie.courriel" />
           </div>
           <div class="champ">
-            <label for="fiche-adresse">Adresse (facultative)</label>
+            <label for="fiche-adresse">{{ t('ecran.repertoire-des-partenaires.adresse-facultative') }}</label>
             <input id="fiche-adresse" class="ts-champ__controle" name="adresse" maxlength="300" [(ngModel)]="saisie.adresse" />
           </div>
           <div class="champ">
-            <label for="fiche-capacite">Capacité, en mandats (facultative)</label>
+            <label for="fiche-capacite">{{ t('ecran.repertoire-des-partenaires.capacite-en-mandats-facultative') }}</label>
             <input id="fiche-capacite" class="ts-champ__controle" type="number" min="1" name="capacite" [(ngModel)]="saisie.capacite" />
           </div>
         </div>
         <fieldset>
-          <legend>Territoires desservis</legend>
+          <legend>{{ t('ecran.repertoire-des-partenaires.territoires-desservis') }}</legend>
           @for (territoire of territoires(); track territoire.code) {
             <label class="case">
               <input type="checkbox" [checked]="saisie.territoires.includes(territoire.code)"
@@ -324,13 +321,13 @@ function texte(valeur: string): string | null {
             </label>
           } @empty {
             <div class="champ">
-              <label for="fiche-territoires">Codes des territoires, séparés par des virgules</label>
+              <label for="fiche-territoires">{{ t('ecran.repertoire-des-partenaires.codes-des-territoires-separes-par-des-virgules') }}</label>
               <input id="fiche-territoires" class="ts-champ__controle" name="codesDeTerritoire" [(ngModel)]="codesDeTerritoire" />
             </div>
           }
         </fieldset>
         <fieldset>
-          <legend>Services offerts</legend>
+          <legend>{{ t('ecran.repertoire-des-partenaires.services-offerts') }}</legend>
           @for (service of services(); track service.id) {
             <label class="case">
               <input type="checkbox" [checked]="saisie.services.includes(service.id)"
@@ -340,36 +337,36 @@ function texte(valeur: string): string | null {
           }
         </fieldset>
         <fieldset>
-          <legend>Responsable principal</legend>
+          <legend>{{ t('ecran.repertoire-des-partenaires.responsable-principal') }}</legend>
           <div class="grille">
             <div class="champ">
-              <label for="responsable-nom">Nom du responsable</label>
+              <label for="responsable-nom">{{ t('ecran.repertoire-des-partenaires.nom-du-responsable') }}</label>
               <input id="responsable-nom" class="ts-champ__controle" name="responsableNom" maxlength="200" [(ngModel)]="saisie.responsable.nom" />
             </div>
             <div class="champ">
-              <label for="responsable-fonction">Fonction</label>
+              <label for="responsable-fonction">{{ t('ecran.repertoire-des-partenaires.fonction') }}</label>
               <input id="responsable-fonction" class="ts-champ__controle" name="responsableFonction" maxlength="200" [(ngModel)]="saisie.responsable.fonction" />
             </div>
             <div class="champ">
-              <label for="responsable-telephone">Téléphone du responsable</label>
+              <label for="responsable-telephone">{{ t('ecran.repertoire-des-partenaires.telephone-du-responsable') }}</label>
               <input id="responsable-telephone" class="ts-champ__controle" name="responsableTelephone" maxlength="40" [(ngModel)]="saisie.responsable.telephone" />
             </div>
             <div class="champ">
-              <label for="responsable-courriel">Courriel du responsable</label>
+              <label for="responsable-courriel">{{ t('ecran.repertoire-des-partenaires.courriel-du-responsable') }}</label>
               <input id="responsable-courriel" class="ts-champ__controle" type="email" name="responsableCourriel" maxlength="200" [(ngModel)]="saisie.responsable.courriel" />
             </div>
           </div>
         </fieldset>
         <div class="grille">
           <div class="champ">
-            <label for="fiche-statut">Statut</label>
+            <label for="fiche-statut">{{ t('ecran.repertoire-des-partenaires.statut') }}</label>
             <select id="fiche-statut" class="ts-champ__controle" name="statut" [(ngModel)]="saisie.statut">
-              <option value="ACTIF">Actif</option>
-              <option value="SUSPENDU">Suspendu</option>
+              <option value="ACTIF">{{ t('ecran.repertoire-des-partenaires.actif') }}</option>
+              <option value="SUSPENDU">{{ t('ecran.repertoire-des-partenaires.suspendu') }}</option>
             </select>
           </div>
           <div class="champ">
-            <label for="fiche-motif">Motif de la suspension</label>
+            <label for="fiche-motif">{{ t('ecran.repertoire-des-partenaires.motif-de-la-suspension') }}</label>
             <input id="fiche-motif" class="ts-champ__controle" name="motif" maxlength="500" [(ngModel)]="saisie.motif" />
           </div>
         </div>
@@ -379,6 +376,7 @@ function texte(valeur: string): string | null {
   `,
 })
 export class RepertoireDesPartenaires {
+  protected readonly t = libellesDeLEcran(LIBELLES_REPERTOIRE_DES_PARTENAIRES, { traduit: false });
   private readonly service = inject(ServicePartenaires);
   private readonly contexte = inject(ContexteUtilisateur);
   private readonly notifications = inject(Notifications);
@@ -494,10 +492,10 @@ export class RepertoireDesPartenaires {
     await this.agir(async () => {
       if (geste?.nature === 'modification') {
         this.ouvert.set(await this.service.modifier(geste.partenaire, commande));
-        return 'Nouvelle version de la fiche enregistrée.';
+        return this.t('ecran.repertoire-des-partenaires.nouvelle-version-de-la-fiche-enregistree');
       }
       this.ouvert.set(await this.service.inscrire(commande));
-      return 'Partenaire inscrit au répertoire.';
+      return this.t('ecran.repertoire-des-partenaires.partenaire-inscrit-au-repertoire');
     });
   }
 
@@ -507,21 +505,21 @@ export class RepertoireDesPartenaires {
         reference: this.entente.reference, services: [...this.entente.services], debut: this.entente.debut,
         fin: this.entente.fin || null,
       }));
-      return 'Entente inscrite.';
+      return this.t('ecran.repertoire-des-partenaires.entente-inscrite');
     });
   }
 
   protected async rattacher(partenaire: string): Promise<void> {
     await this.agir(async () => {
       this.ouvert.set(await this.service.rattacher(partenaire, this.compte.trim()));
-      return 'Compte rattaché au partenaire.';
+      return this.t('ecran.repertoire-des-partenaires.compte-rattache-au-partenaire');
     });
   }
 
   protected async retirer(partenaire: string, rattachement: string): Promise<void> {
     await this.agir(async () => {
       this.ouvert.set(await this.service.retirer(partenaire, rattachement, this.motif));
-      return 'Rattachement retiré.';
+      return this.t('ecran.repertoire-des-partenaires.rattachement-retire');
     });
   }
 

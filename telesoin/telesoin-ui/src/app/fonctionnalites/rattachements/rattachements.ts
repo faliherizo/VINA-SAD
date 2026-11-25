@@ -14,6 +14,8 @@ import {
   UniteDeCharge,
   cibleEnClair,
 } from './service-rattachements';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_RATTACHEMENTS } from './libelles-rattachements';
 
 /**
  * Rattachements (critères 1.3, 5.10 et 12.1 du Devis) : le territoire de résidence et les
@@ -165,11 +167,9 @@ import {
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
-        <h1>Rattachements</h1>
+        <h1>{{ t('ecran.rattachements.rattachements') }}</h1>
         <p class="ts-entete-page__precision">
-          Le territoire et les programmes de chaque usager, le port d'attache de chaque intervenant,
-          et la charge de cas qui en découle par territoire. La cible par intervenant se règle à
-          l'écran Paramètres, et par lieu à l'écran Paramètres par territoire.
+          {{ t('ecran.rattachements.le-territoire-et-les-programmes-de-chaque') }}
         </p>
       </div>
     </header>
@@ -178,11 +178,11 @@ import {
 
     <section class="ts-carte" aria-labelledby="titre-charge">
       <div class="ts-carte__entete">
-        <h2 id="titre-charge">Charge des territoires</h2>
+        <h2 id="titre-charge">{{ t('ecran.rattachements.charge-des-territoires') }}</h2>
       </div>
       <div class="ts-carte__corps">
         @if (charge(); as vue) {
-          <p class="aide">Au {{ vue.le | date: 'longDate' }}.</p>
+          <p class="aide">{{ t('ecran.rattachements.au', { le: (vue.le | date: 'longDate') }) }}</p>
           <ul class="liste">
             @for (territoire of vue.territoires; track territoire.code) {
               <li class="ligne" [class.ligne--inactive]="!territoire.actif">
@@ -190,15 +190,14 @@ import {
                   <p class="ligne__titre">
                     {{ territoire.libelle }}
                     @if (!territoire.actif) {
-                      <span class="ts-etiquette">Désactivé</span>
+                      <span class="ts-etiquette">{{ t('ecran.rattachements.desactive') }}</span>
                     }
                   </p>
                   <p class="ligne__meta">
-                    {{ territoire.usagers }} usager(s) · {{ territoire.intervenants }} intervenant(s)
-                    attaché(s) · capacité {{ territoire.capacite }}{{ territoire.capacitePartielle ? ' (partielle : une unité n’a pas de cible)' : '' }}
+                    {{ t(territoire.capacitePartielle ? 'ecran.rattachements.usager-s-intervenant-s-attache-s-capacite' : 'ecran.rattachements.usager-s-intervenant-s-attache-s-capacite-2', { usagers: territoire.usagers, intervenants: territoire.intervenants, capacite: territoire.capacite }) }}
                   </p>
                   @if (territoire.depassement > 0) {
-                    <p class="ligne__meta alerte">{{ territoire.depassement }} usager(s) au-delà de la capacité</p>
+                    <p class="ligne__meta alerte">{{ t('ecran.rattachements.usager-s-au-dela-de-la-capacite', { depassement: territoire.depassement }) }}</p>
                   }
                   @if (territoire.programmes.length > 0) {
                     <p class="ligne__meta">
@@ -210,7 +209,7 @@ import {
                   @if (territoire.unites.length > 0) {
                     <ul class="unites">
                       @for (unite of territoire.unites; track unite.code) {
-                        <li>{{ unite.libelle }} — {{ unite.intervenants }} intervenant(s), {{ cible(unite) }}</li>
+                        <li>{{ t('ecran.rattachements.intervenant', { unite: unite.libelle, intervenants: unite.intervenants, cible: cible(unite) }) }}</li>
                       }
                     </ul>
                   }
@@ -218,27 +217,27 @@ import {
               </li>
             } @empty {
               <li class="vide">
-                Aucun territoire : déclarez-les à l'écran <a routerLink="/organisation">Organisation</a>.
+                {{ t('ecran.rattachements.aucun-territoire-declarez-les-a-l-ecran') }} <a routerLink="/organisation">{{ t('ecran.rattachements.organisation') }}</a>.
               </li>
             }
           </ul>
         } @else {
-          <p class="vide">Chargement…</p>
+          <p class="vide">{{ t('ecran.rattachements.chargement') }}</p>
         }
       </div>
     </section>
 
     <section class="ts-carte" aria-labelledby="titre-usagers">
       <div class="ts-carte__entete">
-        <h2 id="titre-usagers">Usagers</h2>
+        <h2 id="titre-usagers">{{ t('ecran.rattachements.usagers') }}</h2>
       </div>
       <div class="ts-carte__corps">
         <form class="recherche" role="search" (ngSubmit)="rechercher()">
           <div class="champ">
-            <label for="rattachements-terme">Nom, prénom ou numéro d'assurance maladie</label>
+            <label for="rattachements-terme">{{ t('ecran.rattachements.nom-prenom-ou-numero-d-assurance-maladie') }}</label>
             <input id="rattachements-terme" class="ts-champ__controle" name="terme" [(ngModel)]="terme" />
           </div>
-          <button type="submit" class="ts-bouton">Rechercher</button>
+          <button type="submit" class="ts-bouton">{{ t('ecran.rattachements.rechercher') }}</button>
         </form>
         <ul class="liste">
           @for (usager of usagers(); track usager.usager) {
@@ -246,12 +245,12 @@ import {
               <div class="ligne__principal">
                 <p class="ligne__titre">{{ usager.nomAffichage }}</p>
                 <p class="ligne__meta">
-                  {{ usager.territoire ? usager.territoire.libelle : 'Aucun territoire' }}{{ usager.territoire && !usager.territoire.actif ? ' (désactivé)' : '' }}
+                  {{ usager.territoire ? usager.territoire.libelle : t('ecran.rattachements.aucun-territoire') }}{{ (usager.territoire && !usager.territoire.actif ? t('ecran.rattachements.desactive-2') : '') }}
                   ·
                   @for (programme of usager.programmes; track programme.id; let dernier = $last) {
-                    {{ programme.libelle }}{{ programme.active ? '' : ' (retiré de la liste)' }}{{ dernier ? '' : ', ' }}
+                    {{ programme.libelle }}{{ (programme.active ? '' : t('ecran.rattachements.retire-de-la-liste')) }}{{ dernier ? '' : ', ' }}
                   } @empty {
-                    aucun programme
+                    {{ t('ecran.rattachements.aucun-programme') }}
                   }
                 </p>
               </div>
@@ -259,29 +258,29 @@ import {
                 type="button"
                 class="ts-bouton ts-bouton--compact"
                 [attr.aria-expanded]="edition() === 'usager/' + usager.usager"
-                [attr.aria-label]="'Modifier le rattachement de ' + usager.nomAffichage"
+                [attr.aria-label]="t('ecran.rattachements.modifier-le-rattachement', { nomAffichage: usager.nomAffichage })"
                 (click)="modifierLUsager(usager)"
               >
-                Modifier
+                {{ t('ecran.rattachements.modifier') }}
               </button>
               @if (edition() === 'usager/' + usager.usager) {
                 <form class="formulaire" (ngSubmit)="enregistrerLUsager(usager)">
                   <div class="champ">
-                    <label [for]="'usager-territoire-' + usager.usager">Territoire de résidence</label>
+                    <label [for]="'usager-territoire-' + usager.usager">{{ t('ecran.rattachements.territoire-de-residence') }}</label>
                     <select
                       [id]="'usager-territoire-' + usager.usager"
                       class="ts-champ__controle"
                       name="territoire"
                       [(ngModel)]="formUsager.territoire"
                     >
-                      <option value="">Aucun territoire</option>
+                      <option value="">{{ t('ecran.rattachements.aucun-territoire') }}</option>
                       @for (territoire of territoiresProposes(usager); track territoire.code) {
                         <option [value]="territoire.code">{{ territoire.libelle }}</option>
                       }
                     </select>
                   </div>
                   <fieldset class="cases">
-                    <legend>Programmes</legend>
+                    <legend>{{ t('ecran.rattachements.programmes') }}</legend>
                     @for (programme of programmesProposes(); track programme.id) {
                       <label class="case">
                         <input
@@ -293,38 +292,37 @@ import {
                         {{ programme.libelle }}
                       </label>
                     } @empty {
-                      <span class="aide">Aucun programme à la liste : complétez-la à l'écran Référentiels.</span>
+                      <span class="aide">{{ t('ecran.rattachements.aucun-programme-a-la-liste-completez') }}</span>
                     }
                   </fieldset>
                   <div class="actions">
-                    <button type="submit" class="ts-bouton">Enregistrer le rattachement</button>
-                    <button type="button" class="ts-bouton ts-bouton--discret" (click)="edition.set(null)">Annuler</button>
+                    <button type="submit" class="ts-bouton">{{ t('ecran.rattachements.enregistrer-le-rattachement') }}</button>
+                    <button type="button" class="ts-bouton ts-bouton--discret" (click)="edition.set(null)">{{ t('ecran.rattachements.annuler') }}</button>
                   </div>
                 </form>
               }
             </li>
           } @empty {
-            <li class="vide">Aucun usager ne correspond.</li>
+            <li class="vide">{{ t('ecran.rattachements.aucun-usager-ne-correspond') }}</li>
           }
         </ul>
         @if (reste()) {
-          <button type="button" class="ts-bouton ts-bouton--discret" (click)="pageSuivante()">Afficher plus d'usagers</button>
+          <button type="button" class="ts-bouton ts-bouton--discret" (click)="pageSuivante()">{{ t('ecran.rattachements.afficher-plus-d-usagers') }}</button>
         }
       </div>
     </section>
 
     <section class="ts-carte" aria-labelledby="titre-intervenants">
       <div class="ts-carte__entete">
-        <h2 id="titre-intervenants">Intervenants</h2>
+        <h2 id="titre-intervenants">{{ t('ecran.rattachements.intervenants') }}</h2>
       </div>
       <div class="ts-carte__corps">
         <p class="aide">
-          Les équipes se règlent à l'écran <a routerLink="/organisation">Organisation</a>; le port
-          d'attache situe l'intervenant dans une unité, et le compte dans sa capacité.
+          {{ t('ecran.rattachements.les-equipes-se-reglent-a-l-ecran') }} <a routerLink="/organisation">{{ t('ecran.rattachements.organisation') }}</a>{{ t('ecran.rattachements.le-port-d-attache-situe-l-intervenant') }}
         </p>
         <form class="recherche" (ngSubmit)="attacherUnAutre()">
           <div class="champ">
-            <label for="intervenant-identifiant">Identifiant de connexion</label>
+            <label for="intervenant-identifiant">{{ t('ecran.rattachements.identifiant-de-connexion') }}</label>
             <input
               id="intervenant-identifiant"
               class="ts-champ__controle"
@@ -334,7 +332,7 @@ import {
             />
           </div>
           <div class="champ">
-            <label for="intervenant-unite">Port d'attache</label>
+            <label for="intervenant-unite">{{ t('ecran.rattachements.port-d-attache') }}</label>
             <select id="intervenant-unite" class="ts-champ__controle" name="unite" [(ngModel)]="formAutre.unite" required>
               <option value="">—</option>
               @for (unite of unitesActives(); track unite.code) {
@@ -342,7 +340,7 @@ import {
               }
             </select>
           </div>
-          <button type="submit" class="ts-bouton">Rattacher l'intervenant</button>
+          <button type="submit" class="ts-bouton">{{ t('ecran.rattachements.rattacher-l-intervenant') }}</button>
         </form>
         <ul class="liste">
           @for (intervenant of intervenants(); track intervenant.identifiant) {
@@ -350,45 +348,43 @@ import {
               <div class="ligne__principal">
                 <p class="ligne__titre">{{ intervenant.identifiant }}</p>
                 <p class="ligne__meta">
-                  Port d'attache :
-                  {{ intervenant.portDAttache ? intervenant.portDAttache.libelle : 'aucun' }}{{ intervenant.portDAttache && !intervenant.portDAttache.active ? ' (désactivée)' : '' }}
-                  · équipes : {{ intervenant.equipes.length > 0 ? intervenant.equipes.join(', ') : 'aucune' }}
+                  {{ t(intervenant.portDAttache && !intervenant.portDAttache.active ? 'ecran.rattachements.port-d-attache-desactivee-equipes' : 'ecran.rattachements.port-d-attache-equipes', { portDAttache: intervenant.portDAttache ? intervenant.portDAttache.libelle : t('ecran.rattachements.aucun'), equipes: intervenant.equipes.length > 0 ? intervenant.equipes.join(', ') : t('ecran.rattachements.aucune') }) }}
                 </p>
               </div>
               <button
                 type="button"
                 class="ts-bouton ts-bouton--compact"
                 [attr.aria-expanded]="edition() === 'intervenant/' + intervenant.identifiant"
-                [attr.aria-label]="'Modifier le port d’attache de ' + intervenant.identifiant"
+                [attr.aria-label]="t('ecran.rattachements.modifier-le-port-d-attache', { identifiant: intervenant.identifiant })"
                 (click)="modifierLIntervenant(intervenant)"
               >
-                Modifier
+                {{ t('ecran.rattachements.modifier') }}
               </button>
               @if (edition() === 'intervenant/' + intervenant.identifiant) {
                 <form class="formulaire" (ngSubmit)="enregistrerLIntervenant(intervenant)">
                   <div class="champ">
-                    <label [for]="'port-' + intervenant.identifiant">Port d'attache</label>
+                    <label [for]="'port-' + intervenant.identifiant">{{ t('ecran.rattachements.port-d-attache') }}</label>
                     <select
                       [id]="'port-' + intervenant.identifiant"
                       class="ts-champ__controle"
                       name="unite"
                       [(ngModel)]="formPort"
                     >
-                      <option value="">Aucun</option>
+                      <option value="">{{ t('ecran.rattachements.aucun-2') }}</option>
                       @for (unite of unitesProposees(intervenant); track unite.code) {
                         <option [value]="unite.code">{{ unite.libelle }}</option>
                       }
                     </select>
                   </div>
                   <div class="actions">
-                    <button type="submit" class="ts-bouton">Enregistrer le port d'attache</button>
-                    <button type="button" class="ts-bouton ts-bouton--discret" (click)="edition.set(null)">Annuler</button>
+                    <button type="submit" class="ts-bouton">{{ t('ecran.rattachements.enregistrer-le-port-d-attache') }}</button>
+                    <button type="button" class="ts-bouton ts-bouton--discret" (click)="edition.set(null)">{{ t('ecran.rattachements.annuler') }}</button>
                   </div>
                 </form>
               }
             </li>
           } @empty {
-            <li class="vide">Aucun intervenant n'appartient à une équipe ni n'a de port d'attache.</li>
+            <li class="vide">{{ t('ecran.rattachements.aucun-intervenant-n-appartient-a-une-equipe-ni') }}</li>
           }
         </ul>
       </div>
@@ -396,6 +392,7 @@ import {
   `,
 })
 export class Rattachements {
+  protected readonly t = libellesDeLEcran(LIBELLES_RATTACHEMENTS, { traduit: false });
   private readonly service = inject(ServiceRattachements);
   private readonly notifications = inject(Notifications);
 
@@ -487,7 +484,7 @@ export class Rattachements {
       ]);
       this.edition.set(null);
       await Promise.all([this.chargerLesUsagers(), this.chargerLaCharge()]);
-    }, `Rattachement de ${usager.nomAffichage} enregistré.`);
+    }, this.t('ecran.rattachements.rattachement-de-enregistre', { nomAffichage: usager.nomAffichage }));
   }
 
   protected modifierLIntervenant(intervenant: RattachementIntervenant): void {
@@ -510,7 +507,7 @@ export class Rattachements {
       await this.service.fixerLePortDAttache(intervenant, unite);
       this.edition.set(null);
       await Promise.all([this.chargerLesIntervenants(), this.chargerLaCharge()]);
-    }, `Port d'attache de ${intervenant} enregistré.`);
+    }, this.t('ecran.rattachements.port-d-attache-de-enregistre', { intervenant }));
   }
 
   private async chargerTout(): Promise<void> {

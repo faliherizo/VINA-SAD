@@ -1,4 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, input, output, signal } from '@angular/core';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_FORMULAIRE_SECURITE } from './libelles-formulaire-securite';
 
 export type TypeDeChamp = 'texte' | 'zone' | 'date' | 'instant' | 'nombre' | 'case' | 'choix';
 
@@ -82,7 +84,7 @@ export type ValeursSaisies = Readonly<Record<string, string | boolean>>;
         }
       }
       <div class="actions">
-        <button type="button" class="ts-bouton" (click)="annule.emit()">Annuler</button>
+        <button type="button" class="ts-bouton" (click)="annule.emit()">{{ t('ecran.formulaire-securite.annuler') }}</button>
         <button type="submit" class="ts-bouton ts-bouton--principal">{{ envoi() }}</button>
       </div>
     </form>
@@ -122,6 +124,7 @@ export type ValeursSaisies = Readonly<Record<string, string | boolean>>;
   `,
 })
 export class FormulaireSecurite implements OnInit {
+  protected readonly t = libellesDeLEcran(LIBELLES_FORMULAIRE_SECURITE);
   readonly champs = input.required<readonly ChampDeSaisie[]>();
   /** Préfixe des identifiants : deux saisies ouvertes l'une après l'autre ne partagent pas leurs id. */
   readonly prefixe = input.required<string>();

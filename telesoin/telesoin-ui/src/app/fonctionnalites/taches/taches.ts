@@ -25,6 +25,8 @@ import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
 import { Horloge } from '../../noyau/horloge';
 import { erreurDOuverture } from './saisie-d-ouverture';
 import { erreurDeSaisie, momentLocal } from './saisie-de-realisation';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_TACHES } from './libelles-taches';
 
 /**
  * File des tâches de suivi — section 8 de l'avis (lot G).
@@ -46,32 +48,32 @@ import { erreurDeSaisie, momentLocal } from './saisie-de-realisation';
   template: `
     <section class="entete">
       <div>
-        <h1>Tâches de suivi</h1>
+        <h1>{{ t('ecran.taches.taches-de-suivi') }}</h1>
         <p class="sous-titre">
-          Ce qui reste à faire pour la cohorte, du plus urgent au moins pressant.
+          {{ t('ecran.taches.ce-qui-reste-a-faire-pour-la-cohorte-du-plus') }}
         </p>
       </div>
 
       @if (service.compteurs(); as compteurs) {
         <div class="indicateurs">
-          <ts-tuile-indicateur intitule="Ouvertes" [valeur]="compteurs.ouvertes" />
+          <ts-tuile-indicateur [intitule]="t('ecran.taches.ouvertes')" [valeur]="compteurs.ouvertes" />
           <ts-tuile-indicateur
-            intitule="En retard"
+            [intitule]="t('ecran.taches.en-retard')"
             [valeur]="compteurs.enRetard"
-            precision="échéance dépassée"
+            [precision]="t('ecran.taches.echeance-depassee')"
             [saillante]="compteurs.enRetard > 0"
           />
           <ts-tuile-indicateur
-            intitule="Achevées"
+            [intitule]="t('ecran.taches.achevees')"
             [valeur]="compteurs.faitesTrenteJours"
-            precision="30 derniers jours"
+            [precision]="t('ecran.taches.30-derniers-jours')"
           />
         </div>
       }
     </section>
 
-    <section class="barre-outils" aria-label="Filtres des tâches">
-      <div class="groupe" role="group" aria-label="Filtrer par état">
+    <section class="barre-outils" [attr.aria-label]="t('ecran.taches.filtres-des-taches')">
+      <div class="groupe" role="group" [attr.aria-label]="t('ecran.taches.filtrer-par-etat')">
         @for (option of etats; track option.libelle) {
           <button
             type="button"
@@ -90,7 +92,7 @@ import { erreurDeSaisie, momentLocal } from './saisie-de-realisation';
         [attr.aria-pressed]="service.enRetardSeulement()"
         (click)="service.basculerLeRetard()"
       >
-        En retard seulement
+        {{ t('ecran.taches.en-retard-seulement') }}
       </button>
 
       <button
@@ -100,30 +102,30 @@ import { erreurDeSaisie, momentLocal } from './saisie-de-realisation';
         aria-controls="formulaire-tache"
         (click)="basculerLeFormulaire()"
       >
-        Ouvrir une tâche
+        {{ t('ecran.taches.ouvrir-une-tache') }}
       </button>
     </section>
 
     @if (formulaireOuvert()) {
-      <section id="formulaire-tache" class="ts-carte formulaire" aria-label="Ouverture d'une tâche">
-        <h2>Nouvelle tâche</h2>
+      <section id="formulaire-tache" class="ts-carte formulaire" [attr.aria-label]="t('ecran.taches.ouverture-d-une-tache')">
+        <h2>{{ t('ecran.taches.nouvelle-tache') }}</h2>
         <div class="formulaire__champs">
           <!-- Recherche, et non saisie d'un identifiant : demander de taper trente-six caractères
                garantissait une demande invalide, que le serveur ne pouvait même pas lire — « 400 »
                sans explication, et la tâche jamais ouverte. -->
           <ts-selecteur-usager [(usager)]="usagerChoisi" />
           <p class="formulaire__note">
-            La tâche revient à l'équipe responsable de l'épisode de cet usager.
+            {{ t('ecran.taches.la-tache-revient-a-l-equipe-responsable') }}
           </p>
 
           <label class="ts-champ">
-            <span class="ts-champ__intitule">Ce qu'il y a à faire</span>
+            <span class="ts-champ__intitule">{{ t('ecran.taches.ce-qu-il-y-a-a-faire') }}</span>
             <input #libelle type="text" class="ts-champ__controle" autocomplete="off" required
                    [attr.aria-invalid]="erreurDOuverture() ? true : null" />
           </label>
 
           <label class="ts-champ">
-            <span class="ts-champ__intitule">Échéance</span>
+            <span class="ts-champ__intitule">{{ t('ecran.taches.echeance') }}</span>
             <input #echeance type="date" class="ts-champ__controle" required
                    [attr.aria-invalid]="erreurDOuverture() ? true : null" />
           </label>
@@ -134,14 +136,14 @@ import { erreurDeSaisie, momentLocal } from './saisie-de-realisation';
         }
 
         <div class="formulaire__actions">
-          <button type="button" class="ts-bouton" (click)="basculerLeFormulaire()">Annuler</button>
+          <button type="button" class="ts-bouton" (click)="basculerLeFormulaire()">{{ t('ecran.taches.annuler') }}</button>
           <button
             type="button"
             class="ts-bouton ts-bouton--principal"
             [disabled]="usagerChoisi().length === 0"
             (click)="ouvrir(libelle, echeance)"
           >
-            Ouvrir la tâche
+            {{ t('ecran.taches.ouvrir-la-tache') }}
           </button>
         </div>
       </section>
@@ -157,14 +159,13 @@ import { erreurDeSaisie, momentLocal } from './saisie-de-realisation';
         class="ts-carte formulaire"
         aria-labelledby="titre-realisation"
       >
-        <h2 id="titre-realisation" tabindex="-1">Documenter la réalisation</h2>
+        <h2 id="titre-realisation" tabindex="-1">{{ t('ecran.taches.documenter-la-realisation') }}</h2>
         <p class="formulaire__note">
-          {{ encours.tache.libelle }} — {{ encours.tache.nomUsager }}. La note est consignée à
-          l'historique de la tâche, avec votre nom ; elle ne se modifie plus ensuite.
+          {{ t('ecran.taches.la-note-est-consignee-a-l-historique', { tache: encours.tache.libelle, nomUsager: encours.tache.nomUsager }) }}
         </p>
         <form class="formulaire__champs realisation" (submit)="achever($event)" novalidate>
           <label class="ts-champ realisation__constat">
-            <span class="ts-champ__intitule">Constat (obligatoire)</span>
+            <span class="ts-champ__intitule">{{ t('ecran.taches.constat-obligatoire') }}</span>
             <textarea
               id="constat-realisation"
               class="ts-champ__controle"
@@ -179,10 +180,10 @@ import { erreurDeSaisie, momentLocal } from './saisie-de-realisation';
             ></textarea>
           </label>
           <p id="aide-constat-realisation" class="realisation__aide">
-            Ce qui a été fait ou constaté, en 2000 caractères au plus.
+            {{ t('ecran.taches.ce-qui-a-ete-fait-ou-constate-en-2000') }}
           </p>
           <label class="ts-champ">
-            <span class="ts-champ__intitule">Durée réelle en minutes (facultative)</span>
+            <span class="ts-champ__intitule">{{ t('ecran.taches.duree-reelle-en-minutes-facultative') }}</span>
             <input
               id="duree-realisation"
               class="ts-champ__controle"
@@ -197,7 +198,7 @@ import { erreurDeSaisie, momentLocal } from './saisie-de-realisation';
             />
           </label>
           <label class="ts-champ">
-            <span class="ts-champ__intitule">Réalisée le (heure de l'établissement)</span>
+            <span class="ts-champ__intitule">{{ t('ecran.taches.realisee-le-heure-de-l-etablissement') }}</span>
             <input
               id="moment-realisation"
               class="ts-champ__controle"
@@ -213,49 +214,42 @@ import { erreurDeSaisie, momentLocal } from './saisie-de-realisation';
             <p id="erreur-realisation" class="realisation__erreur" role="alert">{{ erreur }}</p>
           }
           <div class="formulaire__actions realisation__actions">
-            <button type="button" class="ts-bouton" (click)="fermerLAchevement()">Annuler</button>
+            <button type="button" class="ts-bouton" (click)="fermerLAchevement()">{{ t('ecran.taches.annuler') }}</button>
             <button type="submit" class="ts-bouton ts-bouton--principal" [disabled]="envoiEnCours()">
-              {{ encours.transition.libelle }} et consigner
+              {{ t('ecran.taches.et-consigner', { transition: encours.transition.libelle }) }}
             </button>
           </div>
         </form>
       </section>
     }
 
-    <section aria-label="File des tâches">
+    <section [attr.aria-label]="t('ecran.taches.file-des-taches')">
       @if (service.enChargement() && service.elements().length === 0) {
         @for (rang of squelettes; track rang) {
           <div class="ts-squelette squelette-ligne"></div>
         }
       } @else if (service.elements().length === 0) {
         <div class="ts-carte ts-etat-vide">
-          <strong>Aucune tâche</strong>
-          <span>Rien ne correspond aux critères appliqués.</span>
+          <strong>{{ t('ecran.taches.aucune-tache') }}</strong>
+          <span>{{ t('ecran.taches.rien-ne-correspond-aux-criteres-appliques') }}</span>
         </div>
       } @else {
         <div class="ts-carte">
           <div class="tableau-defilant">
             <table>
               <caption class="ts-lecteur-ecran">
-                Tâches de suivi,
-                {{
-                  service.nombreCharges()
-                }}
-                lignes chargées sur
-                {{
-                  service.total()
-                }}
+                {{ t('ecran.taches.taches-de-suivi-lignes-chargees', { nombreCharges: service.nombreCharges(), total: service.total() }) }}
               </caption>
               <thead>
                 <tr>
-                  <th scope="col">Tâche</th>
-                  <th scope="col">Personne concernée</th>
-                  <th scope="col">Échéance</th>
-                  <th scope="col">Porteur</th>
-                  <th scope="col">Origine</th>
-                  <th scope="col">État</th>
+                  <th scope="col">{{ t('ecran.taches.tache') }}</th>
+                  <th scope="col">{{ t('ecran.taches.personne-concernee') }}</th>
+                  <th scope="col">{{ t('ecran.taches.echeance') }}</th>
+                  <th scope="col">{{ t('ecran.taches.porteur') }}</th>
+                  <th scope="col">{{ t('ecran.taches.origine') }}</th>
+                  <th scope="col">{{ t('ecran.taches.etat') }}</th>
                   <th scope="col">
-                    <span class="ts-lecteur-ecran">Actions</span>
+                    <span class="ts-lecteur-ecran">{{ t('ecran.taches.actions') }}</span>
                   </th>
                 </tr>
               </thead>
@@ -265,7 +259,7 @@ import { erreurDeSaisie, momentLocal } from './saisie-de-realisation';
                     <td>
                       {{ tache.libelle }}
                       @if (tache.motifDeCloture) {
-                        <span class="motif">Motif : {{ tache.motifDeCloture }}</span>
+                        <span class="motif">{{ t('ecran.taches.motif', { motifDeCloture: tache.motifDeCloture }) }}</span>
                       }
                     </td>
                     <td>
@@ -290,11 +284,11 @@ import { erreurDeSaisie, momentLocal } from './saisie-de-realisation';
                     <td>
                       {{ tache.echeance | date: 'mediumDate' }}
                       @if (tache.enRetard) {
-                        <span class="ts-badge ts-badge--urgente">En retard</span>
+                        <span class="ts-badge ts-badge--urgente">{{ t('ecran.taches.en-retard') }}</span>
                       }
                     </td>
                     <td class="ts-chiffres identifiant">
-                      {{ tache.assigneA ?? (tache.equipeAssignee ? 'Équipe' : '—') }}
+                      {{ tache.assigneA ?? (t(tache.equipeAssignee ? 'ecran.taches.equipe' : 'ecran.taches.texte')) }}
                     </td>
                     <td>{{ tache.libelleOrigine }}</td>
                     <td>
@@ -330,7 +324,7 @@ import { erreurDeSaisie, momentLocal } from './saisie-de-realisation';
                         <a
                           class="ts-bouton ts-bouton--compact"
                           [routerLink]="['/taches', tache.identifiant, 'reconciliation']"
-                          >Réconcilier la saisie<span class="ts-lecteur-ecran"> — {{ tache.libelle }}</span></a
+                          >{{ t('ecran.taches.reconcilier-la-saisie') }}<span class="ts-lecteur-ecran"> — {{ tache.libelle }}</span></a
                         >
                       }
                       <!--
@@ -343,7 +337,7 @@ import { erreurDeSaisie, momentLocal } from './saisie-de-realisation';
                         aria-haspopup="dialog"
                         (click)="ouvrirLHistorique(tache)"
                       >
-                        Historique<span class="ts-lecteur-ecran"> — {{ tache.libelle }}</span>
+                        {{ t('ecran.taches.historique') }}<span class="ts-lecteur-ecran"> — {{ tache.libelle }}</span>
                       </button>
                       @if (tache.etat === 'A_FAIRE' || tache.etat === 'EN_COURS') {
                         <!--
@@ -357,7 +351,7 @@ import { erreurDeSaisie, momentLocal } from './saisie-de-realisation';
                           class="ts-bouton ts-bouton--compact"
                           (click)="basculerLaReassignation(tache.identifiant)"
                         >
-                          Réassigner…<span class="ts-lecteur-ecran"> — {{ tache.libelle }}</span>
+                          {{ t('ecran.taches.reassigner') }}<span class="ts-lecteur-ecran"> — {{ tache.libelle }}</span>
                         </button>
                       }
                     </td>
@@ -371,7 +365,7 @@ import { erreurDeSaisie, momentLocal } from './saisie-de-realisation';
       de la personne au moment même où elle désignait quelqu'un.
     -->
             <ts-dialogue
-              titre="Réassigner la tâche"
+              [titre]="t('ecran.taches.reassigner-la-tache')"
               [ouvert]="reassignationOuverte() !== null"
               (ferme)="fermerLaReassignation()"
             >
@@ -384,21 +378,21 @@ import { erreurDeSaisie, momentLocal } from './saisie-de-realisation';
                 -->
                 <form class="reassignation__forme" (submit)="reassigner($event, tache)">
                   <label class="ts-champ">
-                    <span class="ts-champ__intitule">Confier à</span>
+                    <span class="ts-champ__intitule">{{ t('ecran.taches.confier') }}</span>
                     <input
                       id="qui-reassignation"
                       class="ts-champ__controle"
                       name="assigneA"
                       required
                       autocomplete="off"
-                      placeholder="Identifiant de la personne"
+                      [attr.placeholder]="t('ecran.taches.identifiant-de-la-personne')"
                       [value]="destinataire()"
                       (input)="changerLeDestinataire($event)"
                     />
                   </label>
                   <label class="ts-champ reassignation__motif">
                     <span class="ts-champ__intitule">
-                      Motif {{ tache.motifDeReassignationExige ? '(obligatoire)' : '(facultatif)' }}
+                      {{ t(tache.motifDeReassignationExige ? 'ecran.taches.motif-obligatoire' : 'ecran.taches.motif-facultatif') }}
                     </span>
                     <textarea
                       id="motif-reassignation"
@@ -413,15 +407,14 @@ import { erreurDeSaisie, momentLocal } from './saisie-de-realisation';
                     ></textarea>
                   </label>
                   <p id="aide-motif-reassignation" class="reassignation__aide">
-                    Le motif est consigné à l'historique de la tâche : la personne qui la reprend
-                    saura pourquoi elle lui revient.
+                    {{ t('ecran.taches.le-motif-est-consigne-a-l-historique') }}
                   </p>
                   <button
                     type="submit"
                     class="ts-bouton ts-bouton--principal"
                     [disabled]="!reassignationPrete(tache)"
                   >
-                    Réassigner
+                    {{ t('ecran.taches.reassigner-2') }}
                   </button>
                 </form>
               }
@@ -433,7 +426,7 @@ import { erreurDeSaisie, momentLocal } from './saisie-de-realisation';
               dix pas, et la file ne doit pas se décaler sous les yeux de la personne.
             -->
             <ts-dialogue
-              titre="Historique de la tâche"
+              [titre]="t('ecran.taches.historique-de-la-tache')"
               [ouvert]="tacheDeLHistorique() !== null"
               (ferme)="fermerLHistorique()"
             >
@@ -441,11 +434,11 @@ import { erreurDeSaisie, momentLocal } from './saisie-de-realisation';
                 <p class="dialogue__contexte">{{ tache.libelle }} — {{ tache.nomUsager }}</p>
                 @switch (etatDeLHistorique()) {
                   @case ('chargement') {
-                    <p role="status">Chargement de l'historique…</p>
+                    <p role="status">{{ t('ecran.taches.chargement-de-l-historique') }}</p>
                   }
                   @case ('echec') {
                     <p role="alert">
-                      L'historique n'a pas pu être lu. Refermez puis rouvrez pour réessayer.
+                      {{ t('ecran.taches.l-historique-n-a-pas-pu-etre-lu-refermez-puis') }}
                     </p>
                   }
                   @default {
@@ -456,12 +449,11 @@ import { erreurDeSaisie, momentLocal } from './saisie-de-realisation';
                           début : le taire laisserait croire qu'elle a été close sans étape.
                         -->
                         <p class="historique__lacune">
-                          Historique partiel : les actions faites avant sa conservation n'ont pas
-                          été gardées.
+                          {{ t('ecran.taches.historique-partiel-les-actions-faites-avant') }}
                         </p>
                       }
                       @if (lu.transitions.length === 0) {
-                        <p>Aucune action conservée pour cette tâche.</p>
+                        <p>{{ t('ecran.taches.aucune-action-conservee-pour-cette-tache') }}</p>
                       } @else {
                         <ol class="historique">
                           @for (etape of lu.transitions; track $index) {
@@ -470,21 +462,21 @@ import { erreurDeSaisie, momentLocal } from './saisie-de-realisation';
                                 @switch (etape.nature) {
                                   @case ('REASSIGNATION') {
                                     <!-- Le porteur change, non l'état : l'étape dit de qui à qui. -->
-                                    <strong>Réassignation</strong>
+                                    <strong>{{ t('ecran.taches.reassignation') }}</strong>
                                     <span class="historique__etats">
                                       {{ porteur(etape.intervenantAvant) }}
                                       <span aria-hidden="true">→</span
-                                      ><span class="ts-lecteur-ecran"> confiée à </span>
+                                      ><span class="ts-lecteur-ecran"> {{ t('ecran.taches.confiee') }} </span>
                                       {{ porteur(etape.intervenantApres) }}
                                     </span>
                                   }
                                   @default {
-                                    <strong>{{ etape.libelleTransition ?? 'Ouverture' }}</strong>
+                                    <strong>{{ etape.libelleTransition ?? t('ecran.taches.ouverture') }}</strong>
                                     <span class="historique__etats">
                                       @if (etape.libelleDe) {
                                         {{ etape.libelleDe }}
                                         <span aria-hidden="true">→</span
-                                        ><span class="ts-lecteur-ecran"> vers </span>
+                                        ><span class="ts-lecteur-ecran"> {{ t('ecran.taches.vers') }} </span>
                                       }
                                       {{ etape.libelleVers }}
                                     </span>
@@ -498,21 +490,21 @@ import { erreurDeSaisie, momentLocal } from './saisie-de-realisation';
                                 — {{ etape.auteur }}
                               </p>
                               @if (etape.motif) {
-                                <p class="historique__motif">Motif : {{ etape.motif }}</p>
+                                <p class="historique__motif">{{ t('ecran.taches.motif-2', { motif: etape.motif }) }}</p>
                               }
                               @if (etape.realisation; as realisation) {
                                 <!-- Devis 5.7 : la note de réalisation, à l'heure de l'établissement. -->
                                 <div class="historique__realisation">
                                   <p>
-                                    <strong>Réalisation</strong> le
+                                    <strong>{{ t('ecran.taches.realisation') }}</strong> {{ t('ecran.taches.le') }}
                                     <time [attr.datetime]="realisation.realiseeA">{{
                                       realisation.realiseeLe | date: 'medium'
                                     }}</time>
                                     @if (realisation.dureeEnMinutes) {
-                                      — durée réelle : {{ realisation.dureeEnMinutes }} min
+                                      {{ t('ecran.taches.duree-reelle-min', { dureeEnMinutes: realisation.dureeEnMinutes }) }}
                                     }
                                   </p>
-                                  <p>Constat : {{ realisation.constat }}</p>
+                                  <p>{{ t('ecran.taches.constat', { constat: realisation.constat }) }}</p>
                                 </div>
                               }
                             </li>
@@ -773,6 +765,7 @@ import { erreurDeSaisie, momentLocal } from './saisie-de-realisation';
   `,
 })
 export class Taches implements OnInit {
+  protected readonly t = libellesDeLEcran(LIBELLES_TACHES, { traduit: false });
   protected readonly service = inject(ServiceTaches);
   private readonly contexte = inject(ContexteUtilisateur);
 
@@ -913,7 +906,7 @@ export class Taches implements OnInit {
 
   /** Un intervenant absent de l'historique signifie que la tâche est portée par son équipe seule. */
   protected porteur(intervenant: string | null): string {
-    return intervenant ?? 'l’équipe';
+    return intervenant ?? this.t('ecran.taches.l-equipe');
   }
 
   private readonly historiqueDe = signal<VueTache | null>(null);
@@ -1043,7 +1036,7 @@ export class Taches implements OnInit {
       await this.service.transiter(tache.identifiant, transition);
       return;
     }
-    const motif = window.prompt(`${transition.libelle} — motif requis.\n« ${tache.libelle} »`, '');
+    const motif = window.prompt(`${this.t('ecran.taches.motif-requis', { transition: transition.libelle })}\n« ${tache.libelle} »`, '');
     if (motif && motif.trim()) {
       await this.service.transiter(tache.identifiant, transition, motif.trim());
     }

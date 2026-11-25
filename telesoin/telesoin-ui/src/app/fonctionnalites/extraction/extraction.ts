@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } 
 
 import { Horloge } from '../../noyau/horloge';
 import { FORMATS, FormatExtraction, ServiceExtraction } from './service-extraction';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_EXTRACTION } from './libelles-extraction';
 
 /**
  * Extraction des données d'évaluation — section 16 de l'avis (lot B).
@@ -19,18 +21,17 @@ import { FORMATS, FormatExtraction, ServiceExtraction } from './service-extracti
   template: `
     <section class="entete">
       <div>
-        <h1>Extraction des données d'évaluation</h1>
+        <h1>{{ t('ecran.extraction.extraction-des-donnees-d-evaluation') }}</h1>
         <p class="sous-titre">
-          Format ouvert, colonnes documentées, identifiants pseudonymisés de façon stable d'une
-          extraction à l'autre.
+          {{ t('ecran.extraction.format-ouvert-colonnes-documentees') }}
         </p>
       </div>
     </section>
 
-    <section class="ts-carte periode" aria-label="Période d'extraction">
+    <section class="ts-carte periode" [attr.aria-label]="t('ecran.extraction.periode-d-extraction')">
       <div class="periode__champs">
         <label class="ts-champ">
-          <span class="ts-champ__intitule">Début</span>
+          <span class="ts-champ__intitule">{{ t('ecran.extraction.debut') }}</span>
           <input
             type="date"
             class="ts-champ__controle"
@@ -39,7 +40,7 @@ import { FORMATS, FormatExtraction, ServiceExtraction } from './service-extracti
           />
         </label>
         <label class="ts-champ">
-          <span class="ts-champ__intitule">Fin</span>
+          <span class="ts-champ__intitule">{{ t('ecran.extraction.fin') }}</span>
           <input
             type="date"
             class="ts-champ__controle"
@@ -51,7 +52,7 @@ import { FORMATS, FormatExtraction, ServiceExtraction } from './service-extracti
 
       @if (!periodeValide()) {
         <p class="alerte" role="alert">
-          La période doit être renseignée, ordonnée, et ne pas dépasser quinze mois.
+          {{ t('ecran.extraction.la-periode-doit-etre-renseignee-ordonnee') }}
         </p>
       }
     </section>
@@ -60,11 +61,11 @@ import { FORMATS, FormatExtraction, ServiceExtraction } from './service-extracti
       <div class="ts-squelette squelette-bloc"></div>
     } @else if (service.dictionnaire().length === 0) {
       <div class="ts-carte ts-etat-vide">
-        <strong>Dictionnaire indisponible</strong>
-        <span>L'extraction est réservée aux profils d'évaluation.</span>
+        <strong>{{ t('ecran.extraction.dictionnaire-indisponible') }}</strong>
+        <span>{{ t('ecran.extraction.l-extraction-est-reservee-aux-profils') }}</span>
       </div>
     } @else {
-      <section class="jeux" aria-label="Jeux de données disponibles">
+      <section class="jeux" [attr.aria-label]="t('ecran.extraction.jeux-de-donnees-disponibles')">
         @for (jeu of service.dictionnaire(); track jeu.nom) {
           <article class="ts-carte jeu">
             <header class="jeu__entete">
@@ -82,7 +83,7 @@ import { FORMATS, FormatExtraction, ServiceExtraction } from './service-extracti
               -->
               <div class="jeu__actions">
                 <div class="ts-champ">
-                  <label class="ts-champ__intitule" [for]="'format-' + jeu.nom">Format</label>
+                  <label class="ts-champ__intitule" [for]="'format-' + jeu.nom">{{ t('ecran.extraction.format') }}</label>
                   <select
                     [id]="'format-' + jeu.nom"
                     class="ts-champ__controle"
@@ -102,9 +103,9 @@ import { FORMATS, FormatExtraction, ServiceExtraction } from './service-extracti
                   (click)="extraire(jeu.nom)"
                 >
                   @if (service.jeuEnCours() === jeu.nom) {
-                    Extraction…
+                    {{ t('ecran.extraction.extraction') }}
                   } @else {
-                    Extraire
+                    {{ t('ecran.extraction.extraire') }}
                   }
                 </button>
               </div>
@@ -112,18 +113,18 @@ import { FORMATS, FormatExtraction, ServiceExtraction } from './service-extracti
 
             <details>
               <summary>
-                {{ jeu.colonnes.length }} colonnes documentées
+                {{ t('ecran.extraction.colonnes-documentees', { colonnes: jeu.colonnes.length }) }}
               </summary>
               <div class="tableau-defilant">
                 <table>
                   <caption class="ts-lecteur-ecran">
-                    Colonnes du jeu {{ jeu.nom }}
+                    {{ t('ecran.extraction.colonnes-du-jeu', { jeu: jeu.nom }) }}
                   </caption>
                   <thead>
                     <tr>
-                      <th scope="col">Colonne</th>
-                      <th scope="col">Type</th>
-                      <th scope="col">Description</th>
+                      <th scope="col">{{ t('ecran.extraction.colonne') }}</th>
+                      <th scope="col">{{ t('ecran.extraction.type') }}</th>
+                      <th scope="col">{{ t('ecran.extraction.description') }}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -301,6 +302,7 @@ import { FORMATS, FormatExtraction, ServiceExtraction } from './service-extracti
   `,
 })
 export class Extraction implements OnInit {
+  protected readonly t = libellesDeLEcran(LIBELLES_EXTRACTION, { traduit: false });
   protected readonly service = inject(ServiceExtraction);
 
   /** Quinze mois : la durée d'évaluation annoncée à la section 12, plus une marge de clôture. */

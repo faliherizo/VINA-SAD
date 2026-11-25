@@ -5,6 +5,8 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_MES_ACCES } from './libelles-mes-acces';
 
 /** Une personne accompagnée, telle qu'un proche aidant ou un milieu de vie la voit. */
 export interface UsagerAccessible {
@@ -41,10 +43,9 @@ export interface UsagerAccessible {
   template: `
     <section class="entete">
       <div>
-        <h1>Les personnes que j'accompagne</h1>
+        <h1>{{ t('ecran.mes-acces.les-personnes-que-j-accompagne') }}</h1>
         <p class="sous-titre">
-          Ce que chaque personne vous a autorisé à voir et à faire. Elle peut le retirer à tout
-          moment, et le changement s'applique aussitôt.
+          {{ t('ecran.mes-acces.ce-que-chaque-personne-vous-a-autorise-a-voir') }}
         </p>
       </div>
     </section>
@@ -53,10 +54,9 @@ export interface UsagerAccessible {
       <div class="ts-squelette squelette"></div>
     } @else if (usagers().length === 0) {
       <div class="ts-carte ts-etat-vide">
-        <strong>Aucun accès pour l'instant</strong>
+        <strong>{{ t('ecran.mes-acces.aucun-acces-pour-l-instant') }}</strong>
         <span>
-          Personne ne vous a encore autorisé à consulter son suivi. C'est l'équipe clinique qui
-          recueille cette autorisation, avec la personne concernée.
+          {{ t('ecran.mes-acces.personne-ne-vous-a-encore-autorise-a-consulter') }}
         </span>
       </div>
     } @else {
@@ -67,43 +67,33 @@ export interface UsagerAccessible {
               <div>
                 <strong>{{ abreger(acces.usager) }}</strong>
                 <span class="meta">
-                  {{ acces.libelleLien }} · autorisé depuis le
-                  {{ acces.consentementDepuis | date: 'longDate' }}
+                  {{ t('ecran.mes-acces.autorise-depuis', { libelleLien: acces.libelleLien, consentementDepuis: (acces.consentementDepuis | date: 'longDate') }) }}
                 </span>
               </div>
               @if (acces.suiviOuvert) {
-                <span class="ts-badge ts-badge--succes">Suivi en cours</span>
+                <span class="ts-badge ts-badge--succes">{{ t('ecran.mes-acces.suivi-en-cours') }}</span>
               } @else {
-                <span class="ts-badge ts-badge--neutre">Suivi terminé</span>
+                <span class="ts-badge ts-badge--neutre">{{ t('ecran.mes-acces.suivi-termine') }}</span>
               }
             </div>
 
             <ul class="droits">
-              <li>Consulter les mesures et les tâches</li>
+              <li>{{ t('ecran.mes-acces.consulter-les-mesures-et-les-taches') }}</li>
               <li [class.droits--absent]="!acces.peutSaisir">
-                {{
-                  acces.peutSaisir
-                    ? 'Transmettre une mesure à sa place'
-                    : 'Transmettre une mesure — non autorisé'
-                }}
+                {{ t(acces.peutSaisir ? 'ecran.mes-acces.transmettre-une-mesure-a-sa-place' : 'ecran.mes-acces.transmettre-une-mesure-non-autorise') }}
               </li>
               <li [class.droits--absent]="!acces.recoitDesNotifications">
-                {{
-                  acces.recoitDesNotifications
-                    ? 'Être prévenu de ce qui la concerne'
-                    : 'Être prévenu — non autorisé'
-                }}
+                {{ t(acces.recoitDesNotifications ? 'ecran.mes-acces.etre-prevenu-de-ce-qui-la-concerne' : 'ecran.mes-acces.etre-prevenu-non-autorise') }}
               </li>
             </ul>
 
             @if (acces.suiviOuvert) {
               <a class="ts-bouton ts-bouton--principal" [routerLink]="['/mon-espace', acces.usager]">
-                Ouvrir son suivi
+                {{ t('ecran.mes-acces.ouvrir-son-suivi') }}
               </a>
             } @else {
               <p class="clos">
-                Le suivi est terminé. Vous gardez l'accès à ce qui a été transmis, mais il n'y a
-                plus rien à faire aujourd'hui.
+                {{ t('ecran.mes-acces.le-suivi-est-termine-vous-gardez-l-acces') }}
               </p>
             }
           </li>
@@ -184,6 +174,7 @@ export interface UsagerAccessible {
   `,
 })
 export class MesAcces implements OnInit {
+  protected readonly t = libellesDeLEcran(LIBELLES_MES_ACCES);
   private readonly http = inject(HttpClient);
 
   private readonly liste = signal<readonly UsagerAccessible[]>([]);
@@ -209,6 +200,6 @@ export class MesAcces implements OnInit {
 
   /** L'identifiant complet n'apporte rien et écrase la mise en page sur un téléphone. */
   protected abreger(identifiant: string): string {
-    return identifiant.length > 8 ? `Usager ${identifiant.slice(0, 8)}` : identifiant;
+    return identifiant.length > 8 ? this.t('ecran.mes-acces.usager', { slice: identifiant.slice(0, 8) }) : identifiant;
   }
 }

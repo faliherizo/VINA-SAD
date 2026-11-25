@@ -12,6 +12,8 @@ import {
   RegleDeConsignation,
   ServiceReglesDeConsignation,
 } from './service-regles-de-consignation';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_REGLES_DE_CONSIGNATION } from './libelles-regles-de-consignation';
 
 /** Les catégories d'information clinique qu'une règle désigne, dans l'ordre du serveur (ADR-0039, ADR-0056). */
 const NATURES: readonly { readonly valeur: NatureDeConsignation; readonly libelle: string }[] = [
@@ -44,12 +46,9 @@ const NATURES: readonly { readonly valeur: NatureDeConsignation; readonly libell
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
-        <h1>Règles de consignation</h1>
+        <h1>{{ t('ecran.regles-de-consignation.regles-de-consignation') }}</h1>
         <p class="ts-entete-page__precision">
-          Qui peut consigner chaque type de note, chaque formulaire clinique, chaque type de plan d'intervention,
-          chaque paramètre mesuré et chaque volet du dossier de santé (problèmes, allergies, médication,
-          consultations), selon son champ d'exercice, et si leur correction exige un motif. Sans règle, la
-          permission de consigner suffit et le motif est exigé.
+          {{ t('ecran.regles-de-consignation.qui-peut-consigner-chaque-type-de-note-chaque') }}
         </p>
       </div>
     </header>
@@ -58,23 +57,21 @@ const NATURES: readonly { readonly valeur: NatureDeConsignation; readonly libell
 
     <section class="ts-carte" aria-labelledby="titre-regles">
       <div class="ts-carte__entete">
-        <h2 id="titre-regles">Règles définies</h2>
+        <h2 id="titre-regles">{{ t('ecran.regles-de-consignation.regles-definies') }}</h2>
       </div>
       <div class="ts-carte__corps">
         @if (regles().length === 0) {
-          <p class="vide">Aucune règle définie : chaque type suit la règle par défaut.</p>
+          <p class="vide">{{ t('ecran.regles-de-consignation.aucune-regle-definie-chaque-type-suit-la-regle') }}</p>
         } @else {
-          <ul class="liste" aria-label="Règles définies">
+          <ul class="liste" [attr.aria-label]="t('ecran.regles-de-consignation.regles-definies')">
             @for (regle of regles(); track regle.nature + regle.reference) {
               <li class="ligne">
                 <p class="ligne__titre">{{ libelleDe(regle) }}</p>
                 <p class="ligne__meta">
-                  {{ libelleDeLaNature(regle.nature) }} ·
-                  {{ regle.champs.length === 0 ? 'tous les champs d’exercice' : nomsDesChamps(regle) }} ·
-                  motif de correction {{ regle.motifDeCorrectionExige ? 'exigé' : 'facultatif' }}
+                  {{ t(regle.motifDeCorrectionExige ? 'ecran.regles-de-consignation.motif-de-correction-exige' : 'ecran.regles-de-consignation.motif-de-correction-facultatif', { libelleDeLaNature: libelleDeLaNature(regle.nature), regle: regle.champs.length === 0 ? t('ecran.regles-de-consignation.tous-les-champs-d-exercice') : nomsDesChamps(regle) }) }}
                 </p>
                 @if (regle.definiePar) {
-                  <p class="ligne__meta">Définie par {{ regle.definiePar }} le {{ regle.definieA | date: 'medium' }}</p>
+                  <p class="ligne__meta">{{ t('ecran.regles-de-consignation.definie', { definiePar: regle.definiePar, definieA: (regle.definieA | date: 'medium') }) }}</p>
                 }
               </li>
             }
@@ -82,10 +79,10 @@ const NATURES: readonly { readonly valeur: NatureDeConsignation; readonly libell
         }
 
         <form class="formulaire" (ngSubmit)="definir()" aria-labelledby="titre-definition">
-          <h3 id="titre-definition">Définir une règle</h3>
+          <h3 id="titre-definition">{{ t('ecran.regles-de-consignation.definir-une-regle') }}</h3>
           <div class="grille">
             <div class="champ">
-              <label for="nature-de-la-regle">Type d'information</label>
+              <label for="nature-de-la-regle">{{ t('ecran.regles-de-consignation.type-d-information') }}</label>
               <select id="nature-de-la-regle" class="ts-champ__controle" name="nature" [ngModel]="nature"
                       (ngModelChange)="changerLaNature($event)">
                 @for (option of natures; track option.valeur) {
@@ -97,22 +94,22 @@ const NATURES: readonly { readonly valeur: NatureDeConsignation; readonly libell
               <label for="reference-de-la-regle">{{ libelleDeLaNature(nature) }}</label>
               <select id="reference-de-la-regle" class="ts-champ__controle" name="reference" required
                       aria-describedby="aide-reference" [(ngModel)]="reference">
-                <option value="">Choisir…</option>
+                <option value="">{{ t('ecran.regles-de-consignation.choisir') }}</option>
                 @for (offerte of referencesOffertes(); track offerte.reference) {
                   <option [value]="offerte.reference">{{ offerte.libelle }}</option>
                 }
               </select>
               <p id="aide-reference" class="precision">
                 @if (referencesOffertes().length === 0) {
-                  Aucune valeur offerte pour cette catégorie : publiez d'abord le formulaire, ou activez le type.
+                  {{ t('ecran.regles-de-consignation.aucune-valeur-offerte-pour-cette-categorie') }}
                 } @else {
-                  Seules les valeurs du catalogue de l'établissement se règlent.
+                  {{ t('ecran.regles-de-consignation.seules-les-valeurs-du-catalogue') }}
                 }
               </p>
             </div>
           </div>
           <fieldset class="champs">
-            <legend>Champs d'exercice autorisés (aucun coché : tous)</legend>
+            <legend>{{ t('ecran.regles-de-consignation.champs-d-exercice-autorises-aucun-coche-tous') }}</legend>
             @for (profession of professions(); track profession.id) {
               <label class="case">
                 <input type="checkbox" [checked]="champsCoches().has(profession.id)"
@@ -123,13 +120,13 @@ const NATURES: readonly { readonly valeur: NatureDeConsignation; readonly libell
           </fieldset>
           <label class="case">
             <input type="checkbox" name="motif" [(ngModel)]="motifExige" />
-            Toute correction exige un motif
+            {{ t('ecran.regles-de-consignation.toute-correction-exige-un-motif') }}
           </label>
           @if (erreurDeRegle()) {
             <p class="erreur" role="alert">{{ erreurDeRegle() }}</p>
           }
           <button type="submit" class="ts-bouton ts-bouton--principal" [disabled]="!reference.trim()">
-            Enregistrer la règle
+            {{ t('ecran.regles-de-consignation.enregistrer-la-regle') }}
           </button>
         </form>
       </div>
@@ -137,35 +134,34 @@ const NATURES: readonly { readonly valeur: NatureDeConsignation; readonly libell
 
     <section class="ts-carte" aria-labelledby="titre-comptes">
       <div class="ts-carte__entete">
-        <h2 id="titre-comptes">Champs d'exercice d'un compte</h2>
+        <h2 id="titre-comptes">{{ t('ecran.regles-de-consignation.champs-d-exercice-d-un-compte') }}</h2>
       </div>
       <div class="ts-carte__corps">
         <p class="precision">
-          Le champ d'exercice est reconnu par l'établissement, jamais déclaré par la personne : la profession de
-          son profil ne donne aucun droit.
+          {{ t('ecran.regles-de-consignation.le-champ-d-exercice-est-reconnu') }}
         </p>
         <form class="recherche" (ngSubmit)="chargerLeCompte()">
           <div class="champ">
-            <label for="compte-vise">Identifiant du compte</label>
+            <label for="compte-vise">{{ t('ecran.regles-de-consignation.identifiant-du-compte') }}</label>
             <input id="compte-vise" class="ts-champ__controle" name="compte" maxlength="128" required
                    autocomplete="off" [(ngModel)]="compte" />
           </div>
-          <button type="submit" class="ts-bouton" [disabled]="!compte.trim()">Afficher</button>
+          <button type="submit" class="ts-bouton" [disabled]="!compte.trim()">{{ t('ecran.regles-de-consignation.afficher') }}</button>
         </form>
 
         @if (champsDuCompte(); as vue) {
-          <h3>Champs de {{ vue.compte }}</h3>
+          <h3>{{ t('ecran.regles-de-consignation.champs', { compte: vue.compte }) }}</h3>
           @if (vue.champs.length === 0) {
-            <p class="vide">Aucun champ d'exercice reconnu à ce compte.</p>
+            <p class="vide">{{ t('ecran.regles-de-consignation.aucun-champ-d-exercice-reconnu-a-ce-compte') }}</p>
           } @else {
-            <ul class="liste" [attr.aria-label]="'Champs de ' + vue.compte">
+            <ul class="liste" [attr.aria-label]="t('ecran.regles-de-consignation.champs', { compte: vue.compte })">
               @for (champ of vue.champs; track champ.identifiant) {
                 <li class="ligne ligne--action">
-                  <span>{{ champ.libelle }}{{ champ.actif ? '' : ' (valeur désactivée)' }}</span>
+                  <span>{{ champ.libelle }}{{ (champ.actif ? '' : t('ecran.regles-de-consignation.valeur-desactivee')) }}</span>
                   <button type="button" class="ts-bouton ts-bouton--compact"
-                          [attr.aria-label]="'Retirer le champ ' + champ.libelle + ' à ' + vue.compte"
+                          [attr.aria-label]="t('ecran.regles-de-consignation.retirer-le-champ', { champ: champ.libelle, compte: vue.compte })"
                           (click)="retirer(vue.compte, champ.identifiant, champ.libelle)">
-                    Retirer
+                    {{ t('ecran.regles-de-consignation.retirer') }}
                   </button>
                 </li>
               }
@@ -173,23 +169,22 @@ const NATURES: readonly { readonly valeur: NatureDeConsignation; readonly libell
           }
           <form class="recherche" (ngSubmit)="attribuer(vue.compte)">
             <div class="champ">
-              <label for="champ-a-attribuer">Champ à reconnaître</label>
+              <label for="champ-a-attribuer">{{ t('ecran.regles-de-consignation.champ-a-reconnaitre') }}</label>
               <select id="champ-a-attribuer" class="ts-champ__controle" name="champ" [(ngModel)]="champAAttribuer">
-                <option value="">Choisir…</option>
+                <option value="">{{ t('ecran.regles-de-consignation.choisir') }}</option>
                 @for (profession of professionsAAttribuer(); track profession.id) {
                   <option [value]="profession.id">{{ profession.libelle }}</option>
                 }
               </select>
             </div>
-            <button type="submit" class="ts-bouton" [disabled]="!champAAttribuer">Reconnaître ce champ</button>
+            <button type="submit" class="ts-bouton" [disabled]="!champAAttribuer">{{ t('ecran.regles-de-consignation.reconnaitre-ce-champ') }}</button>
           </form>
           @if (vue.mouvements.length > 0) {
-            <h4>Registre</h4>
-            <ul class="registre" [attr.aria-label]="'Registre des champs de ' + vue.compte">
+            <h4>{{ t('ecran.regles-de-consignation.registre') }}</h4>
+            <ul class="registre" [attr.aria-label]="t('ecran.regles-de-consignation.registre-des-champs', { compte: vue.compte })">
               @for (mouvement of vue.mouvements; track $index) {
                 <li>
-                  {{ mouvement.attribution ? 'Attribué' : 'Retiré' }} : {{ mouvement.champ.libelle }} — par
-                  {{ mouvement.par }}, le {{ mouvement.le | date: 'medium' }}
+                  {{ t(mouvement.attribution ? 'ecran.regles-de-consignation.attribue' : 'ecran.regles-de-consignation.retire', { champ: mouvement.champ.libelle, par: mouvement.par, le: (mouvement.le | date: 'medium') }) }}
                 </li>
               }
             </ul>
@@ -306,6 +301,7 @@ const NATURES: readonly { readonly valeur: NatureDeConsignation; readonly libell
   `,
 })
 export class ReglesDeConsignation implements OnInit {
+  protected readonly t = libellesDeLEcran(LIBELLES_REGLES_DE_CONSIGNATION, { traduit: false });
   private readonly service = inject(ServiceReglesDeConsignation);
   private readonly notifications = inject(Notifications);
 
@@ -391,8 +387,8 @@ export class ReglesDeConsignation implements OnInit {
       this.erreurDeRegle.set(refusEnClair(erreur));
       return;
     }
-    this.notifications.succes('Règle de consignation enregistrée.');
-    this.annonce.set('Règle de consignation enregistrée.');
+    this.notifications.succes(this.t('ecran.regles-de-consignation.regle-de-consignation-enregistree'));
+    this.annonce.set(this.t('ecran.regles-de-consignation.regle-de-consignation-enregistree'));
     this.reference = '';
     this.champsCoches.set(new Set());
     this.motifExige = true;
@@ -404,7 +400,7 @@ export class ReglesDeConsignation implements OnInit {
     if (!compte) {
       return;
     }
-    await this.afficher(() => this.service.champsDe(compte), `Champs de ${compte} affichés.`);
+    await this.afficher(() => this.service.champsDe(compte), this.t('ecran.regles-de-consignation.champs-de-affiches', { compte }));
   }
 
   protected async attribuer(compte: string): Promise<void> {
@@ -412,12 +408,12 @@ export class ReglesDeConsignation implements OnInit {
     if (!champ) {
       return;
     }
-    await this.afficher(() => this.service.attribuer(compte, champ), 'Champ d’exercice reconnu.');
+    await this.afficher(() => this.service.attribuer(compte, champ), this.t('ecran.regles-de-consignation.champ-d-exercice-reconnu'));
     this.champAAttribuer = '';
   }
 
   protected async retirer(compte: string, champ: string, libelle: string): Promise<void> {
-    await this.afficher(() => this.service.retirer(compte, champ), `Champ « ${libelle} » retiré.`);
+    await this.afficher(() => this.service.retirer(compte, champ), this.t('ecran.regles-de-consignation.champ-retire', { libelle }));
   }
 
   private async afficher(appel: () => Promise<ChampsDuCompte>, message: string): Promise<void> {

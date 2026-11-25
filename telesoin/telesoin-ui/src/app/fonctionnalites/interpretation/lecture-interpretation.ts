@@ -4,6 +4,8 @@ import { RouterLink } from '@angular/router';
 
 import { Synthese } from '../../partage/modeles-sante';
 import { ServiceInterpretation } from './service-interpretation';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_LECTURE_INTERPRETATION } from './libelles-lecture-interpretation';
 
 /**
  * Une lecture, ouverte seule.
@@ -25,14 +27,13 @@ import { ServiceInterpretation } from './service-interpretation';
   template: `
     <section class="entete">
       <div>
-        <h1>Lecture assistée</h1>
+        <h1>{{ t('ecran.lecture-interpretation.lecture-assistee') }}</h1>
         <p class="sous-titre">
-          Une aide à l'interprétation, relue par une personne soignante avant de valoir quoi que ce
-          soit.
+          {{ t('ecran.lecture-interpretation.une-aide-a-l-interpretation-relue') }}
         </p>
       </div>
       <a class="ts-bouton ts-bouton--compact" routerLink="/interpretations">
-        Revenir à la file
+        {{ t('ecran.lecture-interpretation.revenir-a-la-file') }}
       </a>
     </section>
 
@@ -47,7 +48,7 @@ import { ServiceInterpretation } from './service-interpretation';
           <span class="lecture__contexte">
             {{ synthese.declencheur }} · {{ synthese.redigeeA | date: 'medium' }}
             @if (synthese.perimee) {
-              · lecture ancienne
+              {{ t('ecran.lecture-interpretation.lecture-ancienne') }}
             }
           </span>
         </header>
@@ -61,7 +62,7 @@ import { ServiceInterpretation } from './service-interpretation';
         <p class="lecture__etat">
           <strong>{{ synthese.etat }}</strong>
           @if (synthese.revue; as revue) {
-            — relue par {{ revue.auteur }} le {{ revue.faiteA | date: 'medium' }}
+            {{ t('ecran.lecture-interpretation.relue', { auteur: revue.auteur, faiteA: (revue.faiteA | date: 'medium') }) }}
             @if (revue.commentaire) {
               : « {{ revue.commentaire }} »
             }
@@ -69,8 +70,8 @@ import { ServiceInterpretation } from './service-interpretation';
         </p>
 
         @if (synthese.observations.length > 0) {
-          <section class="bloc" aria-label="Ce qui a été observé">
-            <h2>Ce qui a été observé</h2>
+          <section class="bloc" [attr.aria-label]="t('ecran.lecture-interpretation.ce-qui-a-ete-observe')">
+            <h2>{{ t('ecran.lecture-interpretation.ce-qui-a-ete-observe') }}</h2>
             <ul>
               @for (observation of synthese.observations; track observation.sujet) {
                 <li>
@@ -83,15 +84,15 @@ import { ServiceInterpretation } from './service-interpretation';
         }
 
         @if (synthese.pistes.length > 0) {
-          <section class="bloc" aria-label="Pistes proposées">
-            <h2>Pistes proposées</h2>
+          <section class="bloc" [attr.aria-label]="t('ecran.lecture-interpretation.pistes-proposees')">
+            <h2>{{ t('ecran.lecture-interpretation.pistes-proposees') }}</h2>
             <ul>
               @for (piste of synthese.pistes; track piste.intitule) {
                 <li>
                   <strong>{{ piste.intitule }}</strong> ({{ piste.certitude }}) —
                   {{ piste.raisonnement }}
                   @if (piste.elementsAVerifier.length > 0) {
-                    <span class="appui">À vérifier : {{ piste.elementsAVerifier.join(', ') }}</span>
+                    <span class="appui">{{ t('ecran.lecture-interpretation.a-verifier', { elementsAVerifier: piste.elementsAVerifier.join(', ') }) }}</span>
                   }
                 </li>
               }
@@ -100,13 +101,13 @@ import { ServiceInterpretation } from './service-interpretation';
         }
 
         @if (synthese.recommandations.length > 0) {
-          <section class="bloc" aria-label="Recommandations">
-            <h2>Recommandations</h2>
+          <section class="bloc" [attr.aria-label]="t('ecran.lecture-interpretation.recommandations')">
+            <h2>{{ t('ecran.lecture-interpretation.recommandations') }}</h2>
             <ul>
               @for (recommandation of synthese.recommandations; track recommandation.libelle) {
                 <li>
                   <strong>{{ recommandation.libelle }}</strong>
-                  — dans {{ recommandation.delaiEnHeures }} h
+                  {{ t('ecran.lecture-interpretation.dans-h', { delaiEnHeures: recommandation.delaiEnHeures }) }}
                   <span class="appui">{{ recommandation.justification }}</span>
                 </li>
               }
@@ -116,24 +117,24 @@ import { ServiceInterpretation } from './service-interpretation';
 
         <footer class="lecture__pied">
           <span class="signature">
-            Rédigée par {{ synthese.signature }} · {{ synthese.sourcesLues }} donnée(s) lue(s)
+            {{ t('ecran.lecture-interpretation.redigee-par-donnee-s-lue', { signature: synthese.signature, sourcesLues: synthese.sourcesLues }) }}
           </span>
           <a
             class="ts-bouton ts-bouton--compact ts-bouton--principal"
             [routerLink]="['/usagers', synthese.usager, 'sante']"
             fragment="interpretation"
           >
-            Ouvrir le dossier pour statuer
+            {{ t('ecran.lecture-interpretation.ouvrir-le-dossier-pour-statuer') }}
           </a>
         </footer>
       </article>
     } @else {
       <div class="ts-carte ts-etat-vide">
-        <strong>Lecture introuvable</strong>
+        <strong>{{ t('ecran.lecture-interpretation.lecture-introuvable') }}</strong>
         <!-- Le motif est utile : une lecture d'un autre établissement est refusée, non absente,
              et distinguer les deux évite de chercher une pièce qui existe ailleurs. -->
         <span>
-          Elle n'existe pas, ou elle appartient au dossier d'un autre établissement.
+          {{ t('ecran.lecture-interpretation.elle-n-existe-pas-ou-elle-appartient') }}
         </span>
       </div>
     }
@@ -226,6 +227,7 @@ import { ServiceInterpretation } from './service-interpretation';
   `,
 })
 export class LectureInterpretation implements OnInit {
+  protected readonly t = libellesDeLEcran(LIBELLES_LECTURE_INTERPRETATION);
   /** Identifiant de la lecture, lu dans l'adresse. */
   readonly identifiant = input.required<string>();
 

@@ -6,6 +6,8 @@ import { firstValueFrom } from 'rxjs';
 import { urlApi } from '../noyau/configuration';
 import { FABRIQUE_DE_SALLE } from './fabrique-de-salle';
 import { Notifications } from '../noyau/notifications';
+import { libellesDeLEcran } from '../noyau/libelles';
+import { LIBELLES_SERVICE_APPELS } from './libelles-service-appels';
 
 export type EtatAppel = 'OUVERT' | 'EN_COURS' | 'TERMINE' | 'MANQUE' | 'ANNULE';
 
@@ -104,6 +106,7 @@ export interface PisteDistante {
  */
 @Injectable({ providedIn: 'root' })
 export class ServiceAppels {
+  private readonly t = libellesDeLEcran(LIBELLES_SERVICE_APPELS);
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
   // Injectée plutôt que construite : voir « fabrique-de-salle.ts » pour la raison.
@@ -299,9 +302,8 @@ export class ServiceAppels {
     } catch {
       this.cameraActive.set(false);
       this.notifications.avertissement(
-        'Appel sans image',
-        "Votre caméra n'a pas pu être activée. L'appel continue en audio : vous entendez votre " +
-          'équipe et elle vous entend.',
+        this.t('ecran.service-appels.appel-sans-image'),
+        this.t('ecran.service-appels.votre-camera-n-a-pas-pu-etre-activee-l-appel'),
       );
     }
   }
@@ -322,7 +324,7 @@ export class ServiceAppels {
     // La salle peut être connectée alors que le micro a échoué : la quitter, sinon le participant
     // reste dans la salle sans rien y publier — l'autre le voit entrer puis se taire.
     await this.quitterLaSalle();
-    this.notifications.erreur('Appel impossible', this.expliquer(acces, echec));
+    this.notifications.erreur(this.t('ecran.service-appels.appel-impossible'), this.expliquer(acces, echec));
 
     if (acces) {
       // Annulé, non terminé : l'appel n'a jamais eu lieu, et le compter comme terminé lui
@@ -355,25 +357,22 @@ export class ServiceAppels {
   private expliquer(acces: VueAcces | null, echec: unknown): string {
     if (!acces) {
       // Le refus vient du serveur, et l'intercepteur d'erreurs l'a déjà expliqué en détail.
-      return "L'appel n'a pas pu être ouvert.";
+      return this.t('ecran.service-appels.l-appel-n-a-pas-pu-etre-ouvert');
     }
 
     const nom = echec instanceof Error ? echec.name : '';
     const texte = echec instanceof Error ? echec.message : String(echec ?? '');
 
     if (nom === 'NotAllowedError' || /permission|denied/i.test(texte)) {
-      return "L'accès au microphone a été refusé. Autorisez-le dans la barre d'adresse du " +
-        'navigateur, à gauche, puis réessayez.';
+      return this.t('ecran.service-appels.l-acces-au-microphone-a-ete-refuse-autorisez');
     }
     if (nom === 'NotFoundError' || /device|found/i.test(texte)) {
-      return "Aucun microphone n'a été détecté. Branchez un casque ou un microphone, puis " +
-        'réessayez.';
+      return this.t('ecran.service-appels.aucun-microphone-n-a-ete-detecte-branchez');
     }
     if (nom === 'NotReadableError' || /in use|busy/i.test(texte)) {
-      return 'Votre microphone est utilisé par une autre application. Fermez-la, puis réessayez.';
+      return this.t('ecran.service-appels.votre-microphone-est-utilise-par-une-autre');
     }
-    return 'La liaison avec le serveur d\'appel n\'a pas pu être établie. Réessayez dans un ' +
-      'instant ; si cela persiste, prévenez votre équipe de soins.';
+    return this.t('ecran.service-appels.la-liaison-avec-le-serveur-d-appel-n-a-pas-pu');
   }
 
   private brancherLesEvenements(salle: Room): void {

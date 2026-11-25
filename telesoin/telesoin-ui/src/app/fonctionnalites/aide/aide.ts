@@ -14,6 +14,8 @@ import { RouterLink } from '@angular/router';
 import { SiModuleOffert } from '../../noyau/si-module-offert';
 import { GuideDUsage } from './guide-d-usage';
 import { ServiceAide } from './service-aide';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_AIDE } from './libelles-aide';
 
 /**
  * Mode d'emploi de l'application.
@@ -43,13 +45,11 @@ import { ServiceAide } from './service-aide';
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
-        <h1>Mode d'emploi</h1>
+        <h1>{{ t('ecran.aide.mode-d-emploi') }}</h1>
         <p class="ts-entete-page__precision">
-          Ce qu'on vient faire dans l'application, métier par métier.
-          <a routerLink="/integration">Connecter un appareil</a> décrit le chemin technique d'une
-          mesure — protocole, format, adresse. Pour un appareil précis, la
-          marche à suivre est sur sa fiche, à l'écran
-          <a routerLink="/objets-connectes">Objets connectés</a>.
+          {{ t('ecran.aide.ce-qu-on-vient-faire-dans-l-application-metier') }}
+          <a routerLink="/integration">{{ t('ecran.aide.connecter-un-appareil') }}</a> {{ t('ecran.aide.decrit-le-chemin-technique-d-une-mesure') }}
+          <a routerLink="/objets-connectes">{{ t('ecran.aide.objets-connectes') }}</a>.
         </p>
       </div>
     </header>
@@ -57,12 +57,12 @@ import { ServiceAide } from './service-aide';
     @if (sectionCourante(); as section) {
       <section class="ts-panneau ecran-courant" aria-labelledby="aide-ecran-courant">
         <h2 id="aide-ecran-courant" class="section__titre" tabindex="-1" #titreEcranCourant>
-          Sur l'écran « {{ section.titre }} »
+          {{ t('ecran.aide.sur-l-ecran', { section: section.titre }) }}
         </h2>
         <p class="guide__pour-qui">{{ section.pourQui }}</p>
         <p class="guide__contenu">{{ section.contenu }}</p>
         <p class="retour">
-          <a [routerLink]="section.ecran">Revenir à l'écran « {{ section.titre }} »</a>
+          <a [routerLink]="section.ecran">{{ t('ecran.aide.revenir-a-l-ecran', { section: section.titre }) }}</a>
         </p>
       </section>
     }
@@ -78,8 +78,8 @@ import { ServiceAide } from './service-aide';
     <ts-guide-d-usage *tsSiModuleOffert="'ia-assistance'" />
 
     @if (service.sectionsDuMetier().length > 0) {
-      <section class="ts-panneau" aria-label="Votre métier">
-        <h2 class="section__titre">Pour vous</h2>
+      <section class="ts-panneau" [attr.aria-label]="t('ecran.aide.votre-metier')">
+        <h2 class="section__titre">{{ t('ecran.aide.pour-vous') }}</h2>
         @for (guide of service.sectionsDuMetier(); track guide.titre) {
           <article class="guide guide--mien">
             <h3>{{ guide.titre }}</h3>
@@ -90,11 +90,10 @@ import { ServiceAide } from './service-aide';
       </section>
     }
 
-    <section class="ts-panneau" aria-label="Les autres métiers">
-      <h2 class="section__titre">Ce que font les autres</h2>
+    <section class="ts-panneau" [attr.aria-label]="t('ecran.aide.les-autres-metiers')">
+      <h2 class="section__titre">{{ t('ecran.aide.ce-que-font-les-autres') }}</h2>
       <p class="precision">
-        Lisible par tous, et c'est voulu : savoir ce que le magasinier a déjà fait explique pourquoi
-        un appareil n'est pas encore apparié.
+        {{ t('ecran.aide.lisible-par-tous-et-c-est-voulu-savoir') }}
       </p>
 
       @for (guide of service.autresSections(); track guide.titre) {
@@ -109,11 +108,10 @@ import { ServiceAide } from './service-aide';
     </section>
 
     @if (service.ecransWeb().length > 0) {
-      <section class="ts-panneau" aria-label="Les écrans">
-        <h2 class="section__titre">Les écrans</h2>
+      <section class="ts-panneau" [attr.aria-label]="t('ecran.aide.les-ecrans')">
+        <h2 class="section__titre">{{ t('ecran.aide.les-ecrans') }}</h2>
         <p class="precision">
-          Un écran à la fois : à quoi il sert, ce qu'on y fait, les règles à connaître et que faire
-          en cas de difficulté. Seuls les écrans que vous pouvez ouvrir sont décrits.
+          {{ t('ecran.aide.un-ecran-a-la-fois-a-quoi-il-sert-ce-qu-on-y') }}
         </p>
         @for (ecran of service.ecransWeb(); track ecran.ecran) {
           <details class="guide" [open]="ecran.ecran === ecranDemande()">
@@ -127,8 +125,8 @@ import { ServiceAide } from './service-aide';
       </section>
     }
 
-    <section class="ts-panneau" aria-label="Questions fréquentes">
-      <h2 class="section__titre">Ce qu'on demande souvent</h2>
+    <section class="ts-panneau" [attr.aria-label]="t('ecran.aide.questions-frequentes')">
+      <h2 class="section__titre">{{ t('ecran.aide.ce-qu-on-demande-souvent') }}</h2>
       <dl class="questions">
         @for (question of service.questionsCourantes(); track question.titre) {
           <div>
@@ -142,6 +140,7 @@ import { ServiceAide } from './service-aide';
   styleUrl: './aide.css',
 })
 export class Aide implements OnInit {
+  protected readonly t = libellesDeLEcran(LIBELLES_AIDE);
   protected readonly service = inject(ServiceAide);
 
   /** Écran d'où l'on vient, lu du paramètre « ecran » de l'adresse (aide contextuelle). */

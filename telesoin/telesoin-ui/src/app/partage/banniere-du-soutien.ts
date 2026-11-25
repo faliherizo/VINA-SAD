@@ -4,6 +4,8 @@ import { RouterLink } from '@angular/router';
 import { ContexteUtilisateur } from '../noyau/contexte-utilisateur';
 import { EcransOuverts } from '../noyau/ecrans-ouverts';
 import { AccesDeSoutien, ServiceSoutien, echeanceEnClair } from '../fonctionnalites/soutien/service-soutien';
+import { libellesDeLEcran } from '../noyau/libelles';
+import { LIBELLES_BANNIERE_DU_SOUTIEN } from './libelles-banniere-du-soutien';
 
 /**
  * Bandeau « accès de soutien en cours » (critère 16.7 du Devis : « signalé à l'utilisateur lorsque
@@ -50,17 +52,18 @@ import { AccesDeSoutien, ServiceSoutien, echeanceEnClair } from '../fonctionnali
     @if (enCours().length > 0) {
       <div class="banniere" role="status">
         <p class="banniere__texte">
-          <strong>Accès de soutien en cours</strong> :
+          <strong>{{ t('ecran.banniere-du-soutien.acces-de-soutien-en-cours') }}</strong> :
           @for (acces of enCours(); track acces.identifiant; let dernier = $last) {
-            {{ acces.demandeur }}, jusqu’au {{ echeance(acces) }}{{ dernier ? '.' : ';' }}
+            {{ t('ecran.banniere-du-soutien.jusqu', { demandeur: acces.demandeur, echeance: echeance(acces), dernier: dernier ? '.' : ';' }) }}
           }
         </p>
-        <a routerLink="/soutien">Voir les accès de soutien</a>
+        <a routerLink="/soutien">{{ t('ecran.banniere-du-soutien.voir-les-acces-de-soutien') }}</a>
       </div>
     }
   `,
 })
 export class BanniereDuSoutien {
+  protected readonly t = libellesDeLEcran(LIBELLES_BANNIERE_DU_SOUTIEN, { traduit: false });
   private readonly service = inject(ServiceSoutien);
   private readonly ecrans = inject(EcransOuverts);
   private readonly contexte = inject(ContexteUtilisateur);

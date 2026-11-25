@@ -3,6 +3,8 @@ import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_SERVICE_SECOND_FACTEUR } from './libelles-service-second-facteur';
 
 export interface EtatDuFacteur {
   readonly configure: boolean;
@@ -26,6 +28,7 @@ export interface Amorce {
  */
 @Injectable({ providedIn: 'root' })
 export class ServiceSecondFacteur {
+  private readonly t = libellesDeLEcran(LIBELLES_SERVICE_SECOND_FACTEUR);
   private readonly http = inject(HttpClient);
 
   private readonly etatCourant = signal<EtatDuFacteur | null>(null);
@@ -67,7 +70,7 @@ export class ServiceSecondFacteur {
       // Le secret disparaît de l'écran dès qu'il est confirmé : il a fait son office.
       this.amorceCourante.set(null);
       await this.charger();
-    }, 'Ce code ne correspond pas. Vérifiez l’heure de votre appareil, puis reprenez le code affiché.');
+    }, this.t('ecran.service-second-facteur.ce-code-ne-correspond-pas-verifiez-l-heure'));
   }
 
   async renouvelerLesCodesDeSecours(): Promise<void> {
@@ -102,7 +105,7 @@ export class ServiceSecondFacteur {
       await action();
     } catch {
       this.echecCourant.set(
-        messageDEchec ?? 'L’opération n’a pas abouti. Réessayez dans un instant.',
+        messageDEchec ?? this.t('ecran.service-second-facteur.l-operation-n-a-pas-abouti-reessayez'),
       );
     } finally {
       this.enCoursCourant.set(false);

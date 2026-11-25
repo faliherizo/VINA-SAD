@@ -17,6 +17,8 @@ import {
   natureEnClair,
   naturesAdmises,
 } from './service-consentements';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_CONSENTEMENTS } from './libelles-consentements';
 
 /**
  * Consentements par finalité (critère 16.18 du Devis, ADR-0028) : pour un usager, ce qu'il accepte ou
@@ -180,10 +182,9 @@ import {
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
-        <h1>Consentements par finalité</h1>
+        <h1>{{ t('ecran.consentements.consentements-par-finalite') }}</h1>
         <p class="ts-entete-page__precision">
-          Ce que l'usager accepte ou refuse pour chaque finalité, la preuve de chaque déclaration et
-          son historique. Une révocation s'ajoute à l'historique : rien ne s'efface.
+          {{ t('ecran.consentements.ce-que-l-usager-accepte-ou-refuse-pour-chaque') }}
         </p>
       </div>
     </header>
@@ -192,15 +193,15 @@ import {
 
     <section class="ts-carte" aria-labelledby="titre-usager">
       <div class="ts-carte__entete">
-        <h2 id="titre-usager">Usager</h2>
+        <h2 id="titre-usager">{{ t('ecran.consentements.usager') }}</h2>
       </div>
       <div class="ts-carte__corps">
         <form class="recherche" role="search" (ngSubmit)="rechercher()">
           <div class="champ">
-            <label for="consentements-terme">Nom, prénom ou numéro d'assurance maladie</label>
+            <label for="consentements-terme">{{ t('ecran.consentements.nom-prenom-ou-numero-d-assurance-maladie') }}</label>
             <input id="consentements-terme" class="ts-champ__controle" name="terme" [(ngModel)]="terme" />
           </div>
-          <button type="submit" class="ts-bouton">Rechercher</button>
+          <button type="submit" class="ts-bouton">{{ t('ecran.consentements.rechercher') }}</button>
         </form>
         <ul class="liste">
           @for (usager of usagers(); track usager.identifiant) {
@@ -215,18 +216,18 @@ import {
                 type="button"
                 class="ts-bouton"
                 [attr.aria-pressed]="choisi()?.identifiant === usager.identifiant"
-                [attr.aria-label]="'Voir les consentements de ' + usager.nomAffichage"
+                [attr.aria-label]="t('ecran.consentements.voir-les-consentements', { nomAffichage: usager.nomAffichage })"
                 (click)="choisir(usager)"
               >
-                Voir ses consentements
+                {{ t('ecran.consentements.voir-ses-consentements') }}
               </button>
             </li>
           } @empty {
-            <li class="vide">Aucun usager ne correspond.</li>
+            <li class="vide">{{ t('ecran.consentements.aucun-usager-ne-correspond') }}</li>
           }
         </ul>
         @if (reste()) {
-          <button type="button" class="ts-bouton ts-bouton--discret" (click)="pageSuivante()">Afficher plus d'usagers</button>
+          <button type="button" class="ts-bouton ts-bouton--discret" (click)="pageSuivante()">{{ t('ecran.consentements.afficher-plus-d-usagers') }}</button>
         }
       </div>
     </section>
@@ -234,7 +235,7 @@ import {
     @if (choisi(); as usager) {
       <section class="ts-carte" aria-labelledby="titre-finalites">
         <div class="ts-carte__entete">
-          <h2 id="titre-finalites" tabindex="-1">Consentements de {{ usager.nomAffichage }}</h2>
+          <h2 id="titre-finalites" tabindex="-1">{{ t('ecran.consentements.consentements', { nomAffichage: usager.nomAffichage }) }}</h2>
         </div>
         <div class="ts-carte__corps">
           <ul class="liste">
@@ -244,13 +245,13 @@ import {
                   <h3 class="ligne__titre">
                     {{ finalite.libelle }}
                     @if (!finalite.active) {
-                      <span class="ts-etiquette">Retirée de la liste</span>
+                      <span class="ts-etiquette">{{ t('ecran.consentements.retiree-de-la-liste') }}</span>
                     }
                   </h3>
                   <p class="ligne__meta">
                     <span class="etat">{{ etat(finalite.etat) }}</span>
                     @if (finalite.traitementEnClair) {
-                      · encadre {{ finalite.traitementEnClair }}
+                      {{ t('ecran.consentements.encadre', { traitementEnClair: finalite.traitementEnClair }) }}
                     }
                   </p>
                   <p class="ligne__meta">{{ effet(finalite) }}</p>
@@ -260,16 +261,16 @@ import {
                     type="button"
                     class="ts-bouton"
                     [attr.aria-expanded]="edition() === finalite.identifiant"
-                    [attr.aria-label]="'Consigner une déclaration pour ' + finalite.libelle"
+                    [attr.aria-label]="t('ecran.consentements.consigner-une-declaration', { finalite: finalite.libelle })"
                     (click)="ouvrir(finalite)"
                   >
-                    Consigner
+                    {{ t('ecran.consentements.consigner') }}
                   </button>
                 }
                 @if (edition() === finalite.identifiant) {
                   <form class="formulaire" (ngSubmit)="consigner(finalite)">
                     <fieldset class="cases">
-                      <legend>Déclaration de l'usager</legend>
+                      <legend>{{ t('ecran.consentements.declaration-de-l-usager') }}</legend>
                       @for (nature of natures(finalite); track nature) {
                         <label class="case">
                           <input type="radio" name="nature" [value]="nature" [(ngModel)]="formulaire.nature" required />
@@ -278,7 +279,7 @@ import {
                       }
                     </fieldset>
                     <div class="champ">
-                      <label [for]="'moyen-' + finalite.identifiant">Moyen de recueil</label>
+                      <label [for]="'moyen-' + finalite.identifiant">{{ t('ecran.consentements.moyen-de-recueil') }}</label>
                       <select
                         [id]="'moyen-' + finalite.identifiant"
                         class="ts-champ__controle"
@@ -294,7 +295,7 @@ import {
                     </div>
                     @if (formulaire.nature !== 'REVOCATION') {
                       <div class="champ">
-                        <label [for]="'version-' + finalite.identifiant">Version du texte présenté à l'usager</label>
+                        <label [for]="'version-' + finalite.identifiant">{{ t('ecran.consentements.version-du-texte-presente-a-l-usager') }}</label>
                         <input
                           [id]="'version-' + finalite.identifiant"
                           class="ts-champ__controle"
@@ -305,12 +306,12 @@ import {
                           required
                         />
                         <p class="aide" [id]="'version-aide-' + finalite.identifiant">
-                          Référence du formulaire ou du dépliant lu à l'usager, par exemple son numéro et sa version.
+                          {{ t('ecran.consentements.reference-du-formulaire-ou-du-depliant-lu') }}
                         </p>
                       </div>
                     }
                     <div class="champ">
-                      <label [for]="'motif-' + finalite.identifiant">Motif donné par l'usager (facultatif)</label>
+                      <label [for]="'motif-' + finalite.identifiant">{{ t('ecran.consentements.motif-donne-par-l-usager-facultatif') }}</label>
                       <textarea
                         [id]="'motif-' + finalite.identifiant"
                         class="ts-champ__controle"
@@ -321,25 +322,24 @@ import {
                       ></textarea>
                     </div>
                     <div class="actions">
-                      <button type="submit" class="ts-bouton">Consigner la déclaration</button>
-                      <button type="button" class="ts-bouton ts-bouton--discret" (click)="edition.set(null)">Annuler</button>
+                      <button type="submit" class="ts-bouton">{{ t('ecran.consentements.consigner-la-declaration') }}</button>
+                      <button type="button" class="ts-bouton ts-bouton--discret" (click)="edition.set(null)">{{ t('ecran.consentements.annuler') }}</button>
                     </div>
                   </form>
                 }
                 @if (finalite.historique.length > 0) {
                   <details class="traces">
-                    <summary>Historique de {{ finalite.libelle }} ({{ finalite.historique.length }})</summary>
+                    <summary>{{ t('ecran.consentements.historique', { finalite: finalite.libelle, historique: finalite.historique.length }) }}</summary>
                     <ol class="historique">
                       @for (ligne of finalite.historique; track ligne.identifiant) {
                         <li>
                           <strong>{{ libelleNature(ligne.nature) }}</strong>
-                          le {{ ligne.survenueA | date: 'medium' }}, recueilli par {{ ligne.recueilliPar }}
-                          ({{ ligne.moyen }})
+                          {{ t('ecran.consentements.le-recueilli', { survenueA: (ligne.survenueA | date: 'medium'), recueilliPar: ligne.recueilliPar, moyen: ligne.moyen }) }}
                           @if (ligne.versionDuTexte) {
-                            · texte : {{ ligne.versionDuTexte }}
+                            {{ t('ecran.consentements.texte', { versionDuTexte: ligne.versionDuTexte }) }}
                           }
                           @if (ligne.motif) {
-                            · motif : {{ ligne.motif }}
+                            {{ t('ecran.consentements.motif', { motif: ligne.motif }) }}
                           }
                         </li>
                       }
@@ -348,7 +348,7 @@ import {
                 }
               </li>
             } @empty {
-              <li class="vide">Aucune finalité n'est déclarée : complétez la liste à l'écran Référentiels.</li>
+              <li class="vide">{{ t('ecran.consentements.aucune-finalite-n-est-declaree-completez') }}</li>
             }
           </ul>
         </div>
@@ -357,6 +357,7 @@ import {
   `,
 })
 export class Consentements {
+  protected readonly t = libellesDeLEcran(LIBELLES_CONSENTEMENTS, { traduit: false });
   private readonly service = inject(ServiceConsentements);
   private readonly notifications = inject(Notifications);
   private readonly contexte = inject(ContexteUtilisateur);
@@ -412,7 +413,7 @@ export class Consentements {
     this.choisi.set(usager);
     this.edition.set(null);
     await this.chargerLesFinalites(usager);
-    this.annonce.set(`Consentements de ${usager.nomAffichage} affichés.`);
+    this.annonce.set(this.t('ecran.consentements.consentements-de-affiches', { nomAffichage: usager.nomAffichage }));
   }
 
   protected async ouvrir(finalite: FinaliteDeLUsager): Promise<void> {
@@ -450,7 +451,7 @@ export class Consentements {
       // affiché par l'intercepteur; le formulaire reste ouvert pour corriger.
       return;
     }
-    const message = `Déclaration consignée pour « ${finalite.libelle} » : ${natureEnClair(this.formulaire.nature).toLowerCase()}.`;
+    const message = this.t('ecran.consentements.declaration-consignee', { finalite: finalite.libelle, nature: natureEnClair(this.formulaire.nature).toLowerCase() });
     this.edition.set(null);
     this.notifications.succes(message);
     this.annonce.set(message);

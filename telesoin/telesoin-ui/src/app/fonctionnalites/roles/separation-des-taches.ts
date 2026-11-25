@@ -5,6 +5,8 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_SEPARATION_DES_TACHES } from './libelles-separation-des-taches';
 
 /** Critère 18.8 : deux permissions qu'une même personne ne peut détenir ensemble. */
 interface VueIncompatibilite {
@@ -32,62 +34,60 @@ const MOTIF_MAXIMAL = 500;
   imports: [DatePipe],
   template: `
     <section class="ts-carte" aria-labelledby="titre-separation">
-      <div class="ts-carte__entete"><h2 id="titre-separation">Séparation des tâches</h2></div>
+      <div class="ts-carte__entete"><h2 id="titre-separation">{{ t('ecran.separation-des-taches.separation-des-taches') }}</h2></div>
       <div class="ts-carte__corps">
         <p class="attenue">
-          Deux permissions déclarées incompatibles ne peuvent appartenir à une même personne : aucun rôle ne peut
-          les réunir, et aucune attribution ne peut les cumuler. Aucune règle n'est livrée; l'établissement déclare
-          les siennes.
+          {{ t('ecran.separation-des-taches.deux-permissions-declarees-incompatibles') }}
         </p>
         <ul class="regles">
           @for (regle of regles(); track regle.id) {
             <li class="regle">
               <div class="regle__texte">
-                <span class="ts-chiffres">{{ regle.premiere }}</span> et
+                <span class="ts-chiffres">{{ regle.premiere }}</span> {{ t('ecran.separation-des-taches.et') }}
                 <span class="ts-chiffres">{{ regle.seconde }}</span> — {{ regle.motif }}
-                <span class="signature">déclarée par {{ regle.declareePar }} le {{ regle.declareeLe | date: 'medium' }}</span>
+                <span class="signature">{{ t('ecran.separation-des-taches.declaree', { declareePar: regle.declareePar, declareeLe: (regle.declareeLe | date: 'medium') }) }}</span>
               </div>
               <button type="button" class="ts-bouton ts-bouton--compact" (click)="lever(regle)">
-                Lever<span class="ts-lecteur-ecran"> l'incompatibilité {{ regle.premiere }} et {{ regle.seconde }}</span>
+                {{ t('ecran.separation-des-taches.lever') }}<span class="ts-lecteur-ecran"> {{ t('ecran.separation-des-taches.l-incompatibilite', { premiere: regle.premiere, seconde: regle.seconde }) }}</span>
               </button>
             </li>
           } @empty {
-            <li class="attenue">{{ chargement() ? 'Chargement…' : 'Aucune incompatibilité déclarée.' }}</li>
+            <li class="attenue">{{ t(chargement() ? 'ecran.separation-des-taches.chargement' : 'ecran.separation-des-taches.aucune-incompatibilite-declaree') }}</li>
           }
         </ul>
 
         <form class="formulaire" novalidate (submit)="$event.preventDefault(); declarer()">
-          <h3 class="formulaire__titre">Déclarer une incompatibilité</h3>
+          <h3 class="formulaire__titre">{{ t('ecran.separation-des-taches.declarer-une-incompatibilite') }}</h3>
           <div class="ts-champ">
-            <label class="ts-champ__intitule" for="incompatibilite-une">Première permission</label>
+            <label class="ts-champ__intitule" for="incompatibilite-une">{{ t('ecran.separation-des-taches.premiere-permission') }}</label>
             <select
               id="incompatibilite-une"
               class="ts-champ__controle"
               required
               (change)="une.set($any($event.target).value)"
             >
-              <option value="" [selected]="une() === ''">Choisir une permission</option>
+              <option value="" [selected]="une() === ''">{{ t('ecran.separation-des-taches.choisir-une-permission') }}</option>
               @for (permission of permissions(); track permission) {
                 <option [value]="permission" [selected]="permission === une()">{{ permission }}</option>
               }
             </select>
           </div>
           <div class="ts-champ">
-            <label class="ts-champ__intitule" for="incompatibilite-autre">Seconde permission</label>
+            <label class="ts-champ__intitule" for="incompatibilite-autre">{{ t('ecran.separation-des-taches.seconde-permission') }}</label>
             <select
               id="incompatibilite-autre"
               class="ts-champ__controle"
               required
               (change)="autre.set($any($event.target).value)"
             >
-              <option value="" [selected]="autre() === ''">Choisir une permission</option>
+              <option value="" [selected]="autre() === ''">{{ t('ecran.separation-des-taches.choisir-une-permission') }}</option>
               @for (permission of permissions(); track permission) {
                 <option [value]="permission" [selected]="permission === autre()">{{ permission }}</option>
               }
             </select>
           </div>
           <div class="ts-champ formulaire__large">
-            <label class="ts-champ__intitule" for="incompatibilite-motif">Motif</label>
+            <label class="ts-champ__intitule" for="incompatibilite-motif">{{ t('ecran.separation-des-taches.motif') }}</label>
             <textarea
               id="incompatibilite-motif"
               class="ts-champ__controle"
@@ -99,14 +99,14 @@ const MOTIF_MAXIMAL = 500;
               (input)="motif.set($any($event.target).value)"
             ></textarea>
             <p id="incompatibilite-motif-aide" class="attenue">
-              Il sera cité dans chaque refus, pour dire quoi retirer. {{ motifMaximal }} caractères au plus.
+              {{ t('ecran.separation-des-taches.il-sera-cite-dans-chaque-refus-pour-dire-quoi', { motifMaximal }) }}
             </p>
           </div>
           @if (erreur()) {
             <p class="erreur formulaire__large" role="alert">{{ erreur() }}</p>
           }
           <div class="formulaire__large pied">
-            <button type="submit" class="ts-bouton ts-bouton--principal">Déclarer l'incompatibilité</button>
+            <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.separation-des-taches.declarer-l-incompatibilite') }}</button>
           </div>
         </form>
       </div>
@@ -183,6 +183,7 @@ const MOTIF_MAXIMAL = 500;
   `,
 })
 export class SeparationDesTaches implements OnInit {
+  protected readonly t = libellesDeLEcran(LIBELLES_SEPARATION_DES_TACHES);
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
 
@@ -205,11 +206,11 @@ export class SeparationDesTaches implements OnInit {
   protected async declarer(): Promise<void> {
     const motif = this.motif().trim();
     if (!this.une() || !this.autre() || !motif) {
-      this.erreur.set('Choisissez deux permissions et donnez un motif.');
+      this.erreur.set(this.t('ecran.separation-des-taches.choisissez-deux-permissions-et-donnez-un-motif'));
       return;
     }
     if (this.une() === this.autre()) {
-      this.erreur.set('Choisissez deux permissions différentes : une permission n’est pas incompatible avec elle-même.');
+      this.erreur.set(this.t('ecran.separation-des-taches.choisissez-deux-permissions-differentes'));
       return;
     }
     this.erreur.set('');
@@ -219,8 +220,8 @@ export class SeparationDesTaches implements OnInit {
       this.autre.set('');
       this.motif.set('');
       this.notifications.succes(
-        'Incompatibilité déclarée',
-        `« ${corps.une} » et « ${corps.autre} » ne pourront plus appartenir à une même personne.`,
+        this.t('ecran.separation-des-taches.incompatibilite-declaree'),
+        this.t('ecran.separation-des-taches.et-ne-pourront-plus-appartenir-a-une-meme', { une: corps.une, autre: corps.autre }),
       );
     }
   }
@@ -229,8 +230,8 @@ export class SeparationDesTaches implements OnInit {
     const adresse = urlApi(`${ADRESSE}/${encodeURIComponent(regle.id)}/levee`);
     if (await this.agir(() => firstValueFrom(this.http.post(adresse, {})))) {
       this.notifications.succes(
-        'Incompatibilité levée',
-        `« ${regle.premiere} » et « ${regle.seconde} » peuvent de nouveau être réunies; la levée reste inscrite.`,
+        this.t('ecran.separation-des-taches.incompatibilite-levee'),
+        this.t('ecran.separation-des-taches.et-peuvent-de-nouveau-etre-reunies-la-levee', { premiere: regle.premiere, seconde: regle.seconde }),
       );
     }
   }

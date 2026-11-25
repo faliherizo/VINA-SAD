@@ -14,6 +14,8 @@ import { MOTIF_DE_TRANSFERT } from './service-continuite';
 import { CarteDesRoutes } from './cartographie/carte-des-routes';
 import { COULEURS_DES_ROUTES } from './cartographie/donnees-de-la-carte';
 import { ARCHIVE_DU_FOND_DE_CARTE } from './cartographie/rendu-cartographique';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_ROUTES } from './libelles-routes';
 
 export interface VueEtape {
   readonly occurrence: string;
@@ -86,17 +88,16 @@ const MARGE = 24;
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [AnomaliesDePlanification, CarteDesRoutes, ConsignesSignalees, DatePipe, DecimalPipe, RouteExecutee],
   template: `
-    <h1>Routes de l'équipe</h1>
+    <h1>{{ t('ecran.routes.routes-de-l-equipe') }}</h1>
     <p class="introduction">
-      Chaque version du plan est conservée : une optimisation, une relance après verrouillage ou une réaffectation
-      motivée en ajoute une, sans effacer la précédente.
+      {{ t('ecran.routes.chaque-version-du-plan-est-conservee') }}
     </p>
 
     <section class="ts-carte" aria-labelledby="titre-choix">
-      <div class="ts-carte__entete"><h2 id="titre-choix">Équipe et jour</h2></div>
+      <div class="ts-carte__entete"><h2 id="titre-choix">{{ t('ecran.routes.equipe-et-jour') }}</h2></div>
       <form class="ts-carte__corps grille" (submit)="$event.preventDefault(); lire()">
         <div class="ts-champ">
-          <label class="ts-champ__intitule" for="routes-equipe">Équipe</label>
+          <label class="ts-champ__intitule" for="routes-equipe">{{ t('ecran.routes.equipe') }}</label>
           <select id="routes-equipe" class="ts-champ__controle" (change)="equipe.set($any($event.target).value)">
             @for (choix of equipes(); track choix.identifiant) {
               <option [value]="choix.identifiant" [selected]="choix.identifiant === equipe()">{{ choix.libelle }}</option>
@@ -104,19 +105,19 @@ const MARGE = 24;
           </select>
         </div>
         <div class="ts-champ">
-          <label class="ts-champ__intitule" for="routes-jour">Jour</label>
+          <label class="ts-champ__intitule" for="routes-jour">{{ t('ecran.routes.jour') }}</label>
           <input id="routes-jour" type="date" class="ts-champ__controle" [value]="jour()" (input)="jour.set($any($event.target).value)" />
         </div>
         <div class="ts-champ">
-          <label class="ts-champ__intitule" for="routes-motif">Motif de réaffectation (facultatif)</label>
+          <label class="ts-champ__intitule" for="routes-motif">{{ t('ecran.routes.motif-de-reaffectation-facultatif') }}</label>
           <input id="routes-motif" class="ts-champ__controle" maxlength="500" [value]="motif()"
                  (input)="motif.set($any($event.target).value)" aria-describedby="routes-motif-aide" />
-          <p id="routes-motif-aide" class="precision">Absence, urgence ou imprévu : la nouvelle version le dira.</p>
+          <p id="routes-motif-aide" class="precision">{{ t('ecran.routes.absence-urgence-ou-imprevu-la-nouvelle-version') }}</p>
         </div>
         <div class="actions">
-          <button type="submit" class="ts-bouton" [disabled]="!equipe()">Lire le plan</button>
+          <button type="submit" class="ts-bouton" [disabled]="!equipe()">{{ t('ecran.routes.lire-le-plan') }}</button>
           <button type="button" class="ts-bouton ts-bouton--principal" [disabled]="!equipe() || enCours()" (click)="optimiser()">
-            {{ plan() ? 'Relancer l’optimisation' : 'Optimiser les routes' }}
+            {{ t(plan() ? 'ecran.routes.relancer-l-optimisation' : 'ecran.routes.optimiser-les-routes') }}
           </button>
         </div>
       </form>
@@ -126,54 +127,51 @@ const MARGE = 24;
 
     @if (plan(); as p) {
       <p role="status" class="etat">
-        Version {{ p.version }} — {{ p.origine }}, par {{ p.par }} le {{ p.le | date: 'medium' }}.
-        {{ p.routes.length }} route(s), {{ p.nonAffectees.length }} intervention(s) non affectée(s).
+        {{ t('ecran.routes.version-par-le-route-s-intervention-s-non', { version: p.version, origine: p.origine, par: p.par, le: (p.le | date: 'medium'), routes: p.routes.length, nonAffectees: p.nonAffectees.length }) }}
       </p>
 
       <section class="ts-carte" aria-labelledby="titre-application">
-        <div class="ts-carte__entete"><h2 id="titre-application">Appliquer le plan aux assignations</h2></div>
+        <div class="ts-carte__entete"><h2 id="titre-application">{{ t('ecran.routes.appliquer-le-plan-aux-assignations') }}</h2></div>
         <form class="ts-carte__corps grille" (submit)="$event.preventDefault(); appliquer()">
           <p class="precision plein">
-            Chaque intervention revient à l'intervenant de sa route; celui qui la tenait en est retiré, et chacun
-            reçoit un avis. Une intervention conjointe, déjà commencée ou annulée reste telle quelle.
+            {{ t('ecran.routes.chaque-intervention-revient-a-l-intervenant') }}
           </p>
           <div class="ts-champ">
-            <label class="ts-champ__intitule" for="application-motif">Motif de la réaffectation</label>
+            <label class="ts-champ__intitule" for="application-motif">{{ t('ecran.routes.motif-de-la-reaffectation') }}</label>
             <select id="application-motif" class="ts-champ__controle" required
                     (change)="motifDApplication.set($any($event.target).value)">
-              <option value="" [selected]="!motifDApplication()">Choisir un motif</option>
+              <option value="" [selected]="!motifDApplication()">{{ t('ecran.routes.choisir-un-motif') }}</option>
               @for (choix of motifs(); track choix.id) {
                 <option [value]="choix.id" [selected]="choix.id === motifDApplication()">{{ choix.libelle }}</option>
               }
             </select>
           </div>
           <div class="ts-champ">
-            <label class="ts-champ__intitule" for="application-precision">Précision (facultative)</label>
+            <label class="ts-champ__intitule" for="application-precision">{{ t('ecran.routes.precision-facultative') }}</label>
             <input id="application-precision" class="ts-champ__controle" maxlength="500" [value]="precision()"
                    (input)="precision.set($any($event.target).value)" />
           </div>
           <div class="ts-champ">
-            <label class="ts-champ__intitule" for="application-acceptation">Motif d'acceptation des avertissements</label>
+            <label class="ts-champ__intitule" for="application-acceptation">{{ t('ecran.routes.motif-d-acceptation-des-avertissements') }}</label>
             <input id="application-acceptation" class="ts-champ__controle" maxlength="512" [value]="acceptation()"
                    (input)="acceptation.set($any($event.target).value)" aria-describedby="application-acceptation-aide" />
             <p id="application-acceptation-aide" class="precision">
-              Requis seulement si les contrôles d'assignation lèvent des avertissements.
+              {{ t('ecran.routes.requis-seulement-si-les-controles') }}
             </p>
           </div>
           <div class="actions">
             <button type="submit" class="ts-bouton ts-bouton--principal" [disabled]="!motifDApplication() || enCours()">
-              Appliquer aux assignations
+              {{ t('ecran.routes.appliquer-aux-assignations') }}
             </button>
           </div>
         </form>
         @if (resultat(); as r) {
           <div class="ts-carte__corps" role="status">
             <p>
-              Version {{ r.version }} appliquée : {{ r.changements.length }} intervention(s) réaffectée(s),
-              {{ r.avisEmis }} avis envoyé(s).
+              {{ t('ecran.routes.version-appliquee-intervention-s-reaffectee', { version: r.version, changements: r.changements.length, avisEmis: r.avisEmis }) }}
             </p>
             @if (r.maintenues.length) {
-              <ul class="exceptions" aria-label="Interventions laissées telles quelles">
+              <ul class="exceptions" [attr.aria-label]="t('ecran.routes.interventions-laissees-telles-quelles')">
                 @for (laissee of r.maintenues; track laissee.occurrence) {
                   <li><strong>{{ laissee.intervenant }}</strong> — {{ laissee.enClair }}</li>
                 }
@@ -190,7 +188,7 @@ const MARGE = 24;
       } @else if (traces().length) {
         <figure class="ts-carte carte">
           <svg [attr.viewBox]="'0 0 ' + largeur + ' ' + hauteur" role="img"
-               aria-label="Schéma des routes : chaque route part du point de service; le détail est dans le tableau qui suit.">
+               [attr.aria-label]="t('ecran.routes.schema-des-routes-chaque-route-part-du-point')">
             <!-- Fond clair propre au schéma, quel que soit le thème : chaque tracé y contraste à plus de 4,5:1. -->
             <rect x="0" y="0" [attr.width]="largeur" [attr.height]="hauteur" fill="#f5f7fa" />
             @for (trace of traces(); track trace.intervenant) {
@@ -203,7 +201,7 @@ const MARGE = 24;
             }
           </svg>
           <figcaption class="precision">
-            Schéma sans fond de carte (bac à sable) : carré, point de départ; cercles numérotés, séquence des visites.
+            {{ t('ecran.routes.schema-sans-fond-de-carte-bac-a-sable-carre') }}
           </figcaption>
         </figure>
       }
@@ -211,16 +209,16 @@ const MARGE = 24;
       @for (route of p.routes; track route.intervenant; let i = $index) {
         <section class="ts-carte" [attr.aria-labelledby]="'route-' + i">
           <div class="ts-carte__entete">
-            <h2 [id]="'route-' + i">Route de {{ route.intervenant }}</h2>
-            <p class="precision">{{ route.distanceKm | number: '1.1-1' }} km, {{ route.trajetMinutes }} min de trajet</p>
+            <h2 [id]="'route-' + i">{{ t('ecran.routes.route', { intervenant: route.intervenant }) }}</h2>
+            <p class="precision">{{ t('ecran.routes.km-min-de-trajet', { distanceKm: (route.distanceKm | number: '1.1-1'), trajetMinutes: route.trajetMinutes }) }}</p>
           </div>
           <div class="ts-carte__corps defilement">
             <table class="tableau">
-              <caption class="ts-lecteur-ecran">Séquence de la route de {{ route.intervenant }}</caption>
+              <caption class="ts-lecteur-ecran">{{ t('ecran.routes.sequence-de-la-route', { intervenant: route.intervenant }) }}</caption>
               <thead>
-                <tr><th scope="col">Rang</th><th scope="col">Lieu</th><th scope="col">Arrivée</th><th scope="col">Départ</th>
-                  <th scope="col">Trajet</th><th scope="col">Distance</th><th scope="col">Verrou</th>
-                  <th scope="col">Modifier</th></tr>
+                <tr><th scope="col">{{ t('ecran.routes.rang') }}</th><th scope="col">{{ t('ecran.routes.lieu') }}</th><th scope="col">{{ t('ecran.routes.arrivee') }}</th><th scope="col">{{ t('ecran.routes.depart') }}</th>
+                  <th scope="col">{{ t('ecran.routes.trajet') }}</th><th scope="col">{{ t('ecran.routes.distance') }}</th><th scope="col">{{ t('ecran.routes.verrou') }}</th>
+                  <th scope="col">{{ t('ecran.routes.modifier') }}</th></tr>
               </thead>
               <tbody>
                 @for (etape of route.etapes; track etape.occurrence; let rang = $index) {
@@ -229,13 +227,13 @@ const MARGE = 24;
                     <td data-intitule="Lieu">{{ etape.lieu }}<ts-consignes-signalees [consignes]="etape.consignes ?? []" /></td>
                     <td data-intitule="Arrivée">{{ etape.arrivee | date: 'shortTime' }}</td>
                     <td data-intitule="Départ">{{ etape.depart | date: 'shortTime' }}</td>
-                    <td data-intitule="Trajet">{{ etape.trajetMinutes }} min</td>
-                    <td data-intitule="Distance">{{ etape.distanceKm | number: '1.1-1' }} km</td>
+                    <td data-intitule="Trajet">{{ t('ecran.routes.min', { trajetMinutes: etape.trajetMinutes }) }}</td>
+                    <td data-intitule="Distance">{{ t('ecran.routes.km', { distanceKm: (etape.distanceKm | number: '1.1-1') }) }}</td>
                     <td data-intitule="Verrou">
-                      <label class="ts-lecteur-ecran" [for]="'verrou-' + etape.occurrence">Verrouiller la visite {{ rang + 1 }} chez</label>
+                      <label class="ts-lecteur-ecran" [for]="'verrou-' + etape.occurrence">{{ t('ecran.routes.verrouiller-la-visite-chez', { rang: rang + 1 }) }}</label>
                       <select [id]="'verrou-' + etape.occurrence" class="ts-champ__controle"
                               (change)="verrouiller(etape.occurrence, $any($event.target).value)">
-                        <option value="" [selected]="!p.verrous[etape.occurrence]">Aucun verrou</option>
+                        <option value="" [selected]="!p.verrous[etape.occurrence]">{{ t('ecran.routes.aucun-verrou') }}</option>
                         @for (membre of membres(); track membre) {
                           <option [value]="membre" [selected]="p.verrous[etape.occurrence] === membre">{{ membre }}</option>
                         }
@@ -244,17 +242,17 @@ const MARGE = 24;
                     <td data-intitule="Modifier">
                       <div class="actions">
                         <button type="button" class="ts-bouton ts-bouton--compact" [disabled]="rang === 0 || enCours()"
-                                [attr.aria-label]="'Monter la visite ' + (rang + 1) + ' de ' + route.intervenant"
-                                (click)="permuter(route, rang, rang - 1)">Monter</button>
+                                [attr.aria-label]="t('ecran.routes.monter-la-visite', { rang: rang + 1, intervenant: route.intervenant })"
+                                (click)="permuter(route, rang, rang - 1)">{{ t('ecran.routes.monter') }}</button>
                         <button type="button" class="ts-bouton ts-bouton--compact"
                                 [disabled]="rang === route.etapes.length - 1 || enCours()"
-                                [attr.aria-label]="'Descendre la visite ' + (rang + 1) + ' de ' + route.intervenant"
-                                (click)="permuter(route, rang, rang + 1)">Descendre</button>
+                                [attr.aria-label]="t('ecran.routes.descendre-la-visite', { rang: rang + 1, intervenant: route.intervenant })"
+                                (click)="permuter(route, rang, rang + 1)">{{ t('ecran.routes.descendre') }}</button>
                       </div>
-                      <label class="ts-lecteur-ecran" [for]="'deplacer-' + etape.occurrence">Déplacer la visite {{ rang + 1 }} vers</label>
+                      <label class="ts-lecteur-ecran" [for]="'deplacer-' + etape.occurrence">{{ t('ecran.routes.deplacer-la-visite-vers', { rang: rang + 1 }) }}</label>
                       <select [id]="'deplacer-' + etape.occurrence" class="ts-champ__controle" [disabled]="enCours()"
                               (change)="deplacer(etape.occurrence, $any($event.target).value)">
-                        <option value="" selected>Déplacer vers…</option>
+                        <option value="" selected>{{ t('ecran.routes.deplacer-vers') }}</option>
                         @for (membre of membres(); track membre) {
                           @if (membre !== route.intervenant) {
                             <option [value]="membre">{{ membre }}</option>
@@ -271,21 +269,21 @@ const MARGE = 24;
       }
 
       <section class="ts-carte" aria-labelledby="titre-exceptions">
-        <div class="ts-carte__entete"><h2 id="titre-exceptions">Interventions non affectées</h2></div>
+        <div class="ts-carte__entete"><h2 id="titre-exceptions">{{ t('ecran.routes.interventions-non-affectees') }}</h2></div>
         <div class="ts-carte__corps">
           @if (p.nonAffectees.length === 0) {
-            <p class="precision">Toutes les interventions du jour ont une route.</p>
+            <p class="precision">{{ t('ecran.routes.toutes-les-interventions-du-jour-ont-une-route') }}</p>
           } @else {
-            <ul class="exceptions" aria-label="Interventions non affectées">
+            <ul class="exceptions" [attr.aria-label]="t('ecran.routes.interventions-non-affectees')">
               @for (laissee of p.nonAffectees; track laissee.occurrence) {
-                <li><strong>{{ laissee.lieu ?? 'Lieu inconnu' }}</strong> — {{ laissee.enClair }}</li>
+                <li><strong>{{ laissee.lieu ?? t('ecran.routes.lieu-inconnu') }}</strong> — {{ laissee.enClair }}</li>
               }
             </ul>
           }
         </div>
       </section>
     } @else if (lu()) {
-      <p role="status" class="etat">Aucun plan pour cette équipe ce jour-là : lancez l'optimisation.</p>
+      <p role="status" class="etat">{{ t('ecran.routes.aucun-plan-pour-cette-equipe-ce-jour-la-lancez') }}</p>
     }
   `,
   styles: `
@@ -311,6 +309,7 @@ const MARGE = 24;
   `,
 })
 export class Routes implements OnInit {
+  protected readonly t = libellesDeLEcran(LIBELLES_ROUTES);
   private readonly http = inject(HttpClient);
   private readonly planification = inject(ServicePlanification);
   private readonly notifications = inject(Notifications);
@@ -388,7 +387,7 @@ export class Routes implements OnInit {
         { jour: this.jour(), motif: this.motif().trim() || null }));
       this.plan.set(plan);
       this.motif.set('');
-      this.notifications.succes('Routes', `Version ${plan.version} du plan : ${plan.origine.toLowerCase()}.`);
+      this.notifications.succes(this.t('ecran.routes.routes'), this.t('ecran.routes.version-du-plan', { version: plan.version, origine: plan.origine.toLowerCase() }));
     } catch {
       // Le refus du serveur (moteur indisponible, équipe hors portée) est affiché par l'intercepteur.
     } finally {
@@ -423,7 +422,7 @@ export class Routes implements OnInit {
         urlApi(`/api/planification/equipes/${encodeURIComponent(this.equipe())}/routes/modification`),
         { jour: this.jour(), intervenant, ordre, motif: this.motif().trim() || null }));
       this.plan.set(plan);
-      this.notifications.succes('Routes', `Version ${plan.version} du plan : ${plan.origine.toLowerCase()}.`);
+      this.notifications.succes(this.t('ecran.routes.routes'), this.t('ecran.routes.version-du-plan', { version: plan.version, origine: plan.origine.toLowerCase() }));
     } catch {
       // Le refus du serveur (fenêtre, quart ou compétence) est affiché par l'intercepteur; le plan reste tel quel.
     } finally {
@@ -436,8 +435,8 @@ export class Routes implements OnInit {
       await firstValueFrom(this.http.post(
         urlApi(`/api/planification/equipes/${encodeURIComponent(this.equipe())}/routes/verrous`),
         { occurrence, intervenant: intervenant || null }));
-      this.notifications.succes('Verrou', intervenant ? `Verrouillée chez ${intervenant} : relancez l'optimisation.`
-        : 'Verrou retiré : relancez l\'optimisation.');
+      this.notifications.succes(this.t('ecran.routes.verrou'), intervenant ? this.t('ecran.routes.verrouillee-chez-relancez-l-optimisation', { intervenant })
+        : this.t('ecran.routes.verrou-retire-relancez-l-optimisation'));
     } catch {
       // Le refus du serveur est affiché par l'intercepteur.
     }
@@ -451,8 +450,8 @@ export class Routes implements OnInit {
         { jour: this.jour(), motif: this.motifDApplication(), precision: this.precision().trim() || null,
           motifDAcceptation: this.acceptation().trim() || null }));
       this.resultat.set(resultat);
-      this.notifications.succes('Plan appliqué',
-        `${resultat.changements.length} intervention(s) réaffectée(s), ${resultat.avisEmis} avis envoyé(s).`);
+      this.notifications.succes(this.t('ecran.routes.plan-applique'),
+        this.t('ecran.routes.intervention-s-reaffectee-s-avis-envoye', { changements: resultat.changements.length, avisEmis: resultat.avisEmis }));
     } catch {
       // Le refus du serveur (avertissements à accepter, conflit bloquant, aucun plan) est affiché par l'intercepteur.
     } finally {

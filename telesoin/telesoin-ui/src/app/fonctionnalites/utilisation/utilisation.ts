@@ -3,6 +3,8 @@ import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/cor
 
 import { TuileIndicateur } from '../../partage/tuile-indicateur';
 import { ServiceUtilisation } from './service-utilisation';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_UTILISATION } from './libelles-utilisation';
 
 /**
  * Utilisation de la plateforme — section 12 de l'avis (lot A).
@@ -18,13 +20,13 @@ import { ServiceUtilisation } from './service-utilisation';
   template: `
     <section class="entete">
       <div>
-        <h1>Utilisation de la plateforme</h1>
+        <h1>{{ t('ecran.utilisation.utilisation-de-la-plateforme') }}</h1>
         <p class="sous-titre">
-          Mesurée depuis le journal des actes, pour la période de référence choisie.
+          {{ t('ecran.utilisation.mesuree-depuis-le-journal-des-actes') }}
         </p>
       </div>
 
-      <div class="periodes" role="group" aria-label="Période de référence">
+      <div class="periodes" role="group" [attr.aria-label]="t('ecran.utilisation.periode-de-reference')">
         @for (periode of periodes; track periode.jours) {
           <button
             type="button"
@@ -42,39 +44,39 @@ import { ServiceUtilisation } from './service-utilisation';
     @if (service.enChargement() && !service.utilisation()) {
       <div class="ts-squelette squelette-bloc"></div>
     } @else if (service.utilisation(); as utilisation) {
-      <section class="indicateurs" aria-label="Indicateurs d'utilisation">
+      <section class="indicateurs" [attr.aria-label]="t('ecran.utilisation.indicateurs-d-utilisation')">
         <ts-tuile-indicateur
-          intitule="Intervenants actifs"
+          [intitule]="t('ecran.utilisation.intervenants-actifs')"
           [valeur]="utilisation.intervenantsActifs"
           precision="section 12"
         />
         <ts-tuile-indicateur
-          intitule="Actes cliniques"
+          [intitule]="t('ecran.utilisation.actes-cliniques')"
           [valeur]="(utilisation.actesCliniques | number: '1.0-0') ?? 0"
         />
         <ts-tuile-indicateur
-          intitule="Actes journalisés"
+          [intitule]="t('ecran.utilisation.actes-journalises')"
           [valeur]="(utilisation.actesTotaux | number: '1.0-0') ?? 0"
-          precision="consultations comprises"
+          [precision]="t('ecran.utilisation.consultations-comprises')"
         />
       </section>
 
       @if (service.chargeDIntervention(); as charge) {
-        <section class="indicateurs" aria-label="Charge d'intervention">
+        <section class="indicateurs" [attr.aria-label]="t('ecran.utilisation.charge-d-intervention')">
           <ts-tuile-indicateur
-            intitule="Notes d'intervention"
+            [intitule]="t('ecran.utilisation.notes-d-intervention')"
             [valeur]="charge.nombreDeNotes"
-            precision="documentées sur la période"
+            [precision]="t('ecran.utilisation.documentees-sur-la-periode')"
           />
           <ts-tuile-indicateur
-            intitule="Temps d'intervention"
-            [valeur]="charge.dureeTotaleMinutes + ' min'"
-            precision="cumulé, section 12"
+            [intitule]="t('ecran.utilisation.temps-d-intervention')"
+            [valeur]="t('ecran.utilisation.min', { dureeTotaleMinutes: charge.dureeTotaleMinutes })"
+            [precision]="t('ecran.utilisation.cumule-section-12')"
           />
           <ts-tuile-indicateur
-            intitule="Usagers rejoints"
+            [intitule]="t('ecran.utilisation.usagers-rejoints')"
             [valeur]="charge.usagersRejoints"
-            precision="personnes distinctes"
+            [precision]="t('ecran.utilisation.personnes-distinctes')"
           />
         </section>
       }
@@ -84,30 +86,29 @@ import { ServiceUtilisation } from './service-utilisation';
         disparaissaient avec elle, alors qu'ils relèvent d'une autre permission.
       -->
       @if (service.compteursDAppels(); as appels) {
-        <section class="indicateurs" aria-label="Appels">
+        <section class="indicateurs" [attr.aria-label]="t('ecran.utilisation.appels')">
           <ts-tuile-indicateur
-            intitule="Appels aboutis"
+            [intitule]="t('ecran.utilisation.appels-aboutis')"
             [valeur]="appels.aboutis"
             precision="sur {{ appels.ouverts }} ouverts"
           />
           <ts-tuile-indicateur
-            intitule="Appels manqués"
+            [intitule]="t('ecran.utilisation.appels-manques')"
             [valeur]="appels.manques"
             [saillante]="appels.manques > appels.aboutis"
-            precision="sans réponse ou annulés"
+            [precision]="t('ecran.utilisation.sans-reponse-ou-annules')"
           />
           <ts-tuile-indicateur
-            intitule="Temps d'appel"
-            [valeur]="appels.dureeTotaleMinutes + ' min'"
-            precision="cumulé sur la période"
+            [intitule]="t('ecran.utilisation.temps-d-appel')"
+            [valeur]="t('ecran.utilisation.min', { dureeTotaleMinutes: appels.dureeTotaleMinutes })"
+            [precision]="t('ecran.utilisation.cumule-sur-la-periode')"
           />
         </section>
       }
 
       @if (service.compteursIncomplets()) {
         <p class="definition" role="note">
-          Certains compteurs ne sont pas affichés : ils relèvent d'une fonction qui n'est pas
-          offerte à votre établissement ou que votre habilitation n'ouvre pas.
+          {{ t('ecran.utilisation.certains-compteurs-ne-sont-pas-affiches-ils') }}
         </p>
       }
 
@@ -119,32 +120,32 @@ import { ServiceUtilisation } from './service-utilisation';
         n'apparaît nulle part si l'on ne montre que le total.
       -->
       @if (service.licences(); as licences) {
-        <section class="indicateurs" aria-label="Licences d'intervenants">
+        <section class="indicateurs" [attr.aria-label]="t('ecran.utilisation.licences-d-intervenants')">
           <ts-tuile-indicateur
-            intitule="Postes ouverts"
+            [intitule]="t('ecran.utilisation.postes-ouverts')"
             [valeur]="licences.postesOuverts"
-            precision="Comptes actifs portant un rôle professionnel"
+            [precision]="t('ecran.utilisation.comptes-actifs-portant-un-role-professionnel')"
           />
           <ts-tuile-indicateur
-            intitule="Postes occupés"
+            [intitule]="t('ecran.utilisation.postes-occupes')"
             [valeur]="licences.postesOccupes"
-            [precision]="'Connectés dans les ' + licences.joursDeReference + ' derniers jours'"
+            [precision]="t('ecran.utilisation.connectes-dans-les-derniers-jours', { joursDeReference: licences.joursDeReference })"
           />
           <ts-tuile-indicateur
-            intitule="Postes inutilisés"
+            [intitule]="t('ecran.utilisation.postes-inutilises')"
             [valeur]="licences.postesInutilises"
-            precision="Licences qui pourraient être rendues"
+            [precision]="t('ecran.utilisation.licences-qui-pourraient-etre-rendues')"
             [saillante]="licences.postesInutilises > 0"
           />
           <ts-tuile-indicateur
-            intitule="Postes suspendus"
+            [intitule]="t('ecran.utilisation.postes-suspendus')"
             [valeur]="licences.postesSuspendus"
-            precision="Comptes désactivés, comptés à part"
+            [precision]="t('ecran.utilisation.comptes-desactives-comptes-a-part')"
           />
         </section>
 
         <p class="definition">
-          <strong>Licences :</strong> {{ licences.definitionRetenue }}
+          <strong>{{ t('ecran.utilisation.licences') }}</strong> {{ licences.definitionRetenue }}
         </p>
       }
 
@@ -154,60 +155,58 @@ import { ServiceUtilisation } from './service-utilisation';
         la fenêtre du relevé.
       -->
       @if (service.volumetrie(); as volumetrie) {
-        <section class="indicateurs" aria-label="Volumétrie de l'établissement">
+        <section class="indicateurs" [attr.aria-label]="t('ecran.utilisation.volumetrie-de-l-etablissement')">
           <ts-tuile-indicateur
-            intitule="Usagers recrutés"
+            [intitule]="t('ecran.utilisation.usagers-recrutes')"
             [valeur]="volumetrie.usagersUniquesRecrutes"
-            precision="Usagers uniques depuis le début"
+            [precision]="t('ecran.utilisation.usagers-uniques-depuis-le-debut')"
           />
           <ts-tuile-indicateur
-            intitule="Usagers suivis"
+            [intitule]="t('ecran.utilisation.usagers-suivis')"
             [valeur]="volumetrie.usagersActifsSimultanement"
-            precision="Suivis actifs en ce moment"
+            [precision]="t('ecran.utilisation.suivis-actifs-en-ce-moment')"
           />
           @if (volumetrie.compteursDeParcDisponibles) {
             <ts-tuile-indicateur
-              intitule="Appareils actifs"
+              [intitule]="t('ecran.utilisation.appareils-actifs')"
               [valeur]="volumetrie.appareilsActifs"
-              [precision]="'Sur ' + volumetrie.appareilsTotal + ' au parc'"
+              [precision]="t('ecran.utilisation.sur-au-parc', { appareilsTotal: volumetrie.appareilsTotal })"
             />
             <ts-tuile-indicateur
-              intitule="Appareils en réserve"
+              [intitule]="t('ecran.utilisation.appareils-en-reserve')"
               [valeur]="volumetrie.appareilsEnReserve"
-              precision="Prêts à être attribués"
+              [precision]="t('ecran.utilisation.prets-a-etre-attribues')"
             />
             <ts-tuile-indicateur
-              intitule="Réattributions"
+              [intitule]="t('ecran.utilisation.reattributions')"
               [valeur]="volumetrie.appareilsReattribues"
-              precision="Appareils remis à un autre usager"
+              [precision]="t('ecran.utilisation.appareils-remis-a-un-autre-usager')"
             />
             <ts-tuile-indicateur
-              intitule="Appareils indisponibles"
+              [intitule]="t('ecran.utilisation.appareils-indisponibles')"
               [valeur]="volumetrie.appareilsIndisponibles"
-              precision="En défaut ou perdus"
+              [precision]="t('ecran.utilisation.en-defaut-ou-perdus')"
               [saillante]="volumetrie.appareilsIndisponibles > 0"
             />
           }
         </section>
 
         <p class="definition">
-          <strong>Volumétrie :</strong> état de l'établissement au moment de l'affichage, indépendant
-          de la période choisie.
+          <strong>{{ t('ecran.utilisation.volumetrie') }}</strong> {{ t('ecran.utilisation.etat-de-l-etablissement-au-moment') }}
         </p>
       }
 
       <p class="definition">
-        <strong>Définition retenue :</strong> {{ utilisation.definitionRetenue }}
+        <strong>{{ t('ecran.utilisation.definition-retenue') }}</strong> {{ utilisation.definitionRetenue }}
         <span class="definition__periode">
-          Période : du {{ utilisation.debut | date: 'medium' }} au
-          {{ utilisation.fin | date: 'medium' }}.
+          {{ t('ecran.utilisation.periode', { debut: (utilisation.debut | date: 'medium'), fin: (utilisation.fin | date: 'medium') }) }}
         </span>
       </p>
 
-      <section class="ts-carte bloc" aria-label="Répartition des actes">
-        <h2>Répartition des actes</h2>
+      <section class="ts-carte bloc" [attr.aria-label]="t('ecran.utilisation.repartition-des-actes')">
+        <h2>{{ t('ecran.utilisation.repartition-des-actes') }}</h2>
         @if (service.repartitionTriee().length === 0) {
-          <p class="vide">Aucun acte journalisé sur la période.</p>
+          <p class="vide">{{ t('ecran.utilisation.aucun-acte-journalise-sur-la-periode') }}</p>
         } @else {
           <ul class="repartition">
             @for (ligne of service.repartitionTriee(); track ligne.acte) {
@@ -215,7 +214,7 @@ import { ServiceUtilisation } from './service-utilisation';
                 <span class="acte__intitule">
                   {{ ligne.libelle }}
                   @if (ligne.clinique) {
-                    <span class="ts-badge ts-badge--information">clinique</span>
+                    <span class="ts-badge ts-badge--information">{{ t('ecran.utilisation.clinique') }}</span>
                   }
                 </span>
                 <span class="acte__barre" aria-hidden="true">
@@ -231,21 +230,21 @@ import { ServiceUtilisation } from './service-utilisation';
         }
       </section>
 
-      <section class="ts-carte bloc" aria-label="Activité par intervenant">
-        <h2>Activité par intervenant</h2>
+      <section class="ts-carte bloc" [attr.aria-label]="t('ecran.utilisation.activite-par-intervenant')">
+        <h2>{{ t('ecran.utilisation.activite-par-intervenant') }}</h2>
         @if (utilisation.auteurs.length === 0) {
-          <p class="vide">Aucun intervenant n'a agi sur la période.</p>
+          <p class="vide">{{ t('ecran.utilisation.aucun-intervenant-n-a-agi-sur-la-periode') }}</p>
         } @else {
           <div class="tableau-defilant">
             <table>
               <caption class="ts-lecteur-ecran">
-                Actes par intervenant sur {{ utilisation.joursDeReference }} jours
+                {{ t('ecran.utilisation.actes-par-intervenant-sur-jours', { joursDeReference: utilisation.joursDeReference }) }}
               </caption>
               <thead>
                 <tr>
-                  <th scope="col">Intervenant</th>
-                  <th scope="col" class="numerique">Actes cliniques</th>
-                  <th scope="col" class="numerique">Actes journalisés</th>
+                  <th scope="col">{{ t('ecran.utilisation.intervenant') }}</th>
+                  <th scope="col" class="numerique">{{ t('ecran.utilisation.actes-cliniques') }}</th>
+                  <th scope="col" class="numerique">{{ t('ecran.utilisation.actes-journalises') }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -267,8 +266,8 @@ import { ServiceUtilisation } from './service-utilisation';
       </section>
     } @else {
       <div class="ts-carte ts-etat-vide">
-        <strong>Utilisation indisponible</strong>
-        <span>Ce relevé est réservé aux profils de pilotage et d'évaluation.</span>
+        <strong>{{ t('ecran.utilisation.utilisation-indisponible') }}</strong>
+        <span>{{ t('ecran.utilisation.ce-releve-est-reserve-aux-profils-de-pilotage') }}</span>
       </div>
     }
   `,
@@ -451,6 +450,7 @@ import { ServiceUtilisation } from './service-utilisation';
   `,
 })
 export class Utilisation implements OnInit {
+  protected readonly t = libellesDeLEcran(LIBELLES_UTILISATION);
   protected readonly service = inject(ServiceUtilisation);
 
   protected readonly periodes: readonly { jours: number; libelle: string }[] = [

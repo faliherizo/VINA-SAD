@@ -12,6 +12,8 @@ import {
   libelleSituation,
   telechargerLAttestation,
 } from './modeles-destruction';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_DESTRUCTIONS } from './libelles-destructions';
 
 /**
  * Destruction des renseignements, côté établissement (FONC-S06, FONC-S07; Contrat 10.23.06).
@@ -27,24 +29,20 @@ import {
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
-        <h1>Destruction des renseignements</h1>
+        <h1>{{ t('ecran.destructions.destruction-des-renseignements') }}</h1>
         <p class="ts-entete-page__precision">
-          Les instructions de destruction données pour l’organisme, leur exécution par le fournisseur, et le compte
-          rendu ou l’attestation qui en font foi (Contrat 10.23.06).
+          {{ t('ecran.destructions.les-instructions-de-destruction-donnees') }}
         </p>
       </div>
     </header>
 
     <section class="ts-carte" aria-labelledby="titre-instructions">
       <div class="ts-carte__entete">
-        <h2 id="titre-instructions">Instructions de l’organisme</h2>
+        <h2 id="titre-instructions">{{ t('ecran.destructions.instructions-de-l-organisme') }}</h2>
       </div>
       <div class="ts-carte__corps">
         <p class="attenue">
-          Pour demander la destruction des renseignements d’un usager, adressez l’instruction au fournisseur : il la
-          consigne avec votre nom, l’exécute dans le délai fixé, et le journal d’effacement est conservé au moins
-          3 ans. Le document téléchargé dit exactement ce qui a été effacé, ce qui a été conservé et pourquoi, et ce
-          que le traitement ne couvre pas.
+          {{ t('ecran.destructions.pour-demander-la-destruction') }}
         </p>
         <ul class="instructions" aria-labelledby="titre-instructions">
           @for (instruction of instructions(); track instruction.identifiant) {
@@ -54,19 +52,17 @@ import {
                 <span [class]="'ts-badge ' + classe(instruction)">{{ situation(instruction) }}</span>
               </p>
               <p class="attenue">
-                Instruction de {{ instruction.donneePar }} du {{ instruction.recueLe }}; échéance le
-                {{ instruction.echeance }}; consignée par {{ instruction.consigneePar }} le
-                {{ instruction.consigneeA | date: 'yyyy-MM-dd HH:mm' }}.
+                {{ t('ecran.destructions.instruction-de-du-echeance-le-consignee', { donneePar: instruction.donneePar, recueLe: instruction.recueLe, echeance: instruction.echeance, consigneePar: instruction.consigneePar, consigneeA: (instruction.consigneeA | date: 'yyyy-MM-dd HH:mm') }) }}
               </p>
               @if (instruction.execution; as execution) {
                 <ts-journal-effacement [execution]="execution" [intitule]="portee(instruction)" />
                 <button type="button" class="ts-bouton ts-bouton--compact telecharger" (click)="telecharger(instruction)">
-                  Télécharger le document (PDF)<span class="ts-lecteur-ecran"> — {{ portee(instruction) }}</span>
+                  {{ t('ecran.destructions.telecharger-le-document-pdf') }}<span class="ts-lecteur-ecran"> — {{ portee(instruction) }}</span>
                 </button>
               }
             </li>
           } @empty {
-            <li class="attenue">Aucune instruction de destruction.</li>
+            <li class="attenue">{{ t('ecran.destructions.aucune-instruction-de-destruction') }}</li>
           }
         </ul>
         <p class="ts-lecteur-ecran" role="status">{{ annonce() }}</p>
@@ -110,6 +106,7 @@ import {
   `,
 })
 export class Destructions implements OnInit {
+  protected readonly t = libellesDeLEcran(LIBELLES_DESTRUCTIONS, { traduit: false });
   private readonly http = inject(HttpClient);
 
   protected readonly instructions = signal<readonly VueInstructionDeDestruction[]>([]);
@@ -129,7 +126,7 @@ export class Destructions implements OnInit {
   protected async telecharger(instruction: VueInstructionDeDestruction): Promise<void> {
     try {
       const nom = await telechargerLAttestation(this.http, `/api/destructions/${instruction.identifiant}/attestation`);
-      this.annonce.set(`Document téléchargé : ${nom}.`);
+      this.annonce.set(this.t('ecran.destructions.document-telecharge', { nom }));
     } catch {
       // L'intercepteur d'erreurs a déjà informé l'utilisateur.
     }

@@ -7,6 +7,8 @@ import { Notifications } from '../../noyau/notifications';
 import { Dialogue } from '../../partage/dialogue';
 import { SelectionReferentiel } from '../../partage/selection-referentiel';
 import { VueChamp } from '../exploitation/reglages-module';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_REFERENTIELS } from './libelles-referentiels';
 
 interface VueType {
   readonly cle: string;
@@ -71,17 +73,15 @@ export interface RapportDImport {
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
-        <h1>Référentiels</h1>
+        <h1>{{ t('ecran.referentiels.referentiels') }}</h1>
         <p class="ts-entete-page__precision">
-          Les listes de valeurs proposées dans les écrans de votre établissement. Une valeur ne se
-          supprime pas : désactivée, elle n'est plus proposée, et les données qui la portent restent
-          lisibles.
+          {{ t('ecran.referentiels.les-listes-de-valeurs-proposees') }}
         </p>
       </div>
     </header>
 
     <div class="disposition">
-      <nav class="ts-carte types" aria-label="Types de référentiels">
+      <nav class="ts-carte types" [attr.aria-label]="t('ecran.referentiels.types-de-referentiels')">
         <ul>
           @for (type of types(); track type.cle) {
             <li>
@@ -92,11 +92,11 @@ export interface RapportDImport {
                 (click)="choisir(type)"
               >
                 <span class="type__libelle">{{ type.libelle }}</span>
-                <span class="type__compte">{{ type.actives }} actives sur {{ type.valeurs }}</span>
+                <span class="type__compte">{{ t('ecran.referentiels.actives', { actives: type.actives, valeurs: type.valeurs }) }}</span>
               </button>
             </li>
           } @empty {
-            <li class="attenue">{{ chargement() ? 'Chargement…' : 'Aucun référentiel pour vos modules.' }}</li>
+            <li class="attenue">{{ t(chargement() ? 'ecran.referentiels.chargement' : 'ecran.referentiels.aucun-referentiel-pour-vos-modules') }}</li>
           }
         </ul>
       </nav>
@@ -107,35 +107,34 @@ export interface RapportDImport {
             <h2 id="titre-valeurs">{{ type.libelle }}</h2>
             <div class="echange">
               <button type="button" class="ts-bouton" (click)="exporter()">
-                Exporter (CSV)
+                {{ t('ecran.referentiels.exporter-csv') }}
               </button>
               <label class="ts-bouton fichier">
-                Importer un fichier CSV…
+                {{ t('ecran.referentiels.importer-un-fichier-csv') }}
                 <input type="file" accept=".csv,text/csv" (change)="choisirLeFichier($event)" />
               </label>
               <button type="button" class="ts-bouton ts-bouton--principal" (click)="ouvrirLAjout()">
-                Ajouter une valeur
+                {{ t('ecran.referentiels.ajouter-une-valeur') }}
               </button>
             </div>
           </div>
           <p class="ts-lecteur-ecran" role="status">{{ annonceImport() }}</p>
           @if (rapport(); as r) {
             <div class="ts-carte__corps rapport" aria-labelledby="titre-rapport">
-              <h3 id="titre-rapport">Import de « {{ nomDuFichier() }} »{{ r.applique ? ' — appliqué' : ' — aperçu' }}</h3>
+              <h3 id="titre-rapport">{{ t(r.applique ? 'ecran.referentiels.import-de-applique' : 'ecran.referentiels.import-de-apercu', { nomDuFichier: nomDuFichier() }) }}</h3>
               <p>
-                {{ compte(r, 'CREEE') }} créée(s), {{ compte(r, 'MODIFIEE') }} modifiée(s),
-                {{ compte(r, 'INCHANGEE') }} inchangée(s), {{ compte(r, 'REFUSEE') }} refusée(s).
+                {{ t('ecran.referentiels.creee-s-modifiee-s-inchangee-s-refusee', { compte: compte(r, 'CREEE'), compte2: compte(r, 'MODIFIEE'), compte3: compte(r, 'INCHANGEE'), compte4: compte(r, 'REFUSEE') }) }}
               </p>
               @if (compte(r, 'REFUSEE') > 0) {
                 <p class="refus" role="alert">
-                  Rien n'a été enregistré : corrigez les lignes refusées dans le fichier, puis importez-le de nouveau.
+                  {{ t('ecran.referentiels.rien-n-a-ete-enregistre-corrigez-les-lignes') }}
                 </p>
               }
               <div class="tableau-defilant">
                 <table>
-                  <caption class="ts-lecteur-ecran">Rapport d'import, ligne par ligne</caption>
+                  <caption class="ts-lecteur-ecran">{{ t('ecran.referentiels.rapport-d-import-ligne-par-ligne') }}</caption>
                   <thead>
-                    <tr><th scope="col">Ligne</th><th scope="col">Code</th><th scope="col">Résultat</th><th scope="col">Raison</th></tr>
+                    <tr><th scope="col">{{ t('ecran.referentiels.ligne') }}</th><th scope="col">{{ t('ecran.referentiels.code') }}</th><th scope="col">{{ t('ecran.referentiels.resultat') }}</th><th scope="col">{{ t('ecran.referentiels.raison') }}</th></tr>
                   </thead>
                   <tbody>
                     @for (ligne of r.lignes; track ligne.numero) {
@@ -150,22 +149,22 @@ export interface RapportDImport {
                 </table>
               </div>
               <div class="pied">
-                <button type="button" class="ts-bouton" (click)="abandonnerLImport()">Fermer le rapport</button>
+                <button type="button" class="ts-bouton" (click)="abandonnerLImport()">{{ t('ecran.referentiels.fermer-le-rapport') }}</button>
                 @if (!r.applique && compte(r, 'REFUSEE') === 0) {
-                  <button type="button" class="ts-bouton ts-bouton--principal" (click)="appliquerLImport()">Appliquer l'import</button>
+                  <button type="button" class="ts-bouton ts-bouton--principal" (click)="appliquerLImport()">{{ t('ecran.referentiels.appliquer-l-import') }}</button>
                 }
               </div>
             </div>
           }
           <div class="ts-carte__corps tableau-defilant">
             <table>
-              <caption class="ts-lecteur-ecran">Valeurs de {{ type.libelle }}, dans l'ordre proposé</caption>
+              <caption class="ts-lecteur-ecran">{{ t('ecran.referentiels.valeurs-de-dans-l-ordre-propose', { type: type.libelle }) }}</caption>
               <thead>
                 <tr>
-                  <th scope="col">Libellé</th>
-                  <th scope="col">Code</th>
-                  <th scope="col">État</th>
-                  <th scope="col"><span class="ts-lecteur-ecran">Actions</span></th>
+                  <th scope="col">{{ t('ecran.referentiels.libelle') }}</th>
+                  <th scope="col">{{ t('ecran.referentiels.code') }}</th>
+                  <th scope="col">{{ t('ecran.referentiels.etat') }}</th>
+                  <th scope="col"><span class="ts-lecteur-ecran">{{ t('ecran.referentiels.actions') }}</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -180,7 +179,7 @@ export interface RapportDImport {
                     <td class="ts-chiffres">{{ valeur.code }}</td>
                     <td>
                       <span class="ts-badge" [class.ts-badge--urgente]="!valeur.active">
-                        {{ valeur.active ? 'Active' : 'Désactivée' }}
+                        {{ t(valeur.active ? 'ecran.referentiels.active' : 'ecran.referentiels.desactivee') }}
                       </span>
                     </td>
                     <td class="actions">
@@ -190,7 +189,7 @@ export interface RapportDImport {
                         [disabled]="premiere"
                         (click)="deplacer(valeur, valeur.ordre - 1)"
                       >
-                        Monter<span class="ts-lecteur-ecran"> — {{ valeur.libelleFrancais }}</span>
+                        {{ t('ecran.referentiels.monter') }}<span class="ts-lecteur-ecran"> — {{ valeur.libelleFrancais }}</span>
                       </button>
                       <button
                         type="button"
@@ -198,14 +197,13 @@ export interface RapportDImport {
                         [disabled]="derniere"
                         (click)="deplacer(valeur, valeur.ordre + 1)"
                       >
-                        Descendre<span class="ts-lecteur-ecran"> — {{ valeur.libelleFrancais }}</span>
+                        {{ t('ecran.referentiels.descendre') }}<span class="ts-lecteur-ecran"> — {{ valeur.libelleFrancais }}</span>
                       </button>
                       <button type="button" class="ts-bouton ts-bouton--compact" (click)="ouvrirLaModification(valeur)">
-                        Modifier<span class="ts-lecteur-ecran"> — {{ valeur.libelleFrancais }}</span>
+                        {{ t('ecran.referentiels.modifier') }}<span class="ts-lecteur-ecran"> — {{ valeur.libelleFrancais }}</span>
                       </button>
                       <button type="button" class="ts-bouton ts-bouton--compact" (click)="basculer(valeur)">
-                        {{ valeur.active ? 'Désactiver' : 'Réactiver'
-                        }}<span class="ts-lecteur-ecran"> — {{ valeur.libelleFrancais }}</span>
+                        {{ t(valeur.active ? 'ecran.referentiels.desactiver' : 'ecran.referentiels.reactiver') }}<span class="ts-lecteur-ecran"> — {{ valeur.libelleFrancais }}</span>
                       </button>
                     </td>
                   </tr>
@@ -217,11 +215,11 @@ export interface RapportDImport {
       }
     </div>
 
-    <ts-dialogue [titre]="enModification() ? 'Modifier une valeur' : 'Ajouter une valeur'" [ouvert]="dialogueOuvert()" (ferme)="fermer()">
+    <ts-dialogue [titre]="t(enModification() ? 'ecran.referentiels.modifier-une-valeur' : 'ecran.referentiels.ajouter-une-valeur')" [ouvert]="dialogueOuvert()" (ferme)="fermer()">
       @if (dialogueOuvert() && typeCourant(); as type) {
         <form (submit)="$event.preventDefault(); enregistrer()">
           <div class="ts-champ">
-            <label class="ts-champ__intitule" for="valeur-francais">Libellé français (obligatoire)</label>
+            <label class="ts-champ__intitule" for="valeur-francais">{{ t('ecran.referentiels.libelle-francais-obligatoire') }}</label>
             <input
               id="valeur-francais"
               class="ts-champ__controle"
@@ -232,7 +230,7 @@ export interface RapportDImport {
             />
           </div>
           <div class="ts-champ">
-            <label class="ts-champ__intitule" for="valeur-anglais">Libellé anglais (facultatif)</label>
+            <label class="ts-champ__intitule" for="valeur-anglais">{{ t('ecran.referentiels.libelle-anglais-facultatif') }}</label>
             <input
               id="valeur-anglais"
               class="ts-champ__controle"
@@ -244,7 +242,7 @@ export interface RapportDImport {
           </div>
           @if (!enModification()) {
             <div class="ts-champ">
-              <label class="ts-champ__intitule" for="valeur-code">Code</label>
+              <label class="ts-champ__intitule" for="valeur-code">{{ t('ecran.referentiels.code') }}</label>
               <input
                 id="valeur-code"
                 class="ts-champ__controle ts-chiffres"
@@ -255,8 +253,7 @@ export interface RapportDImport {
                 (input)="modifier('code', $any($event.target).value.toUpperCase())"
               />
               <p id="valeur-code-aide" class="precision">
-                Majuscules, chiffres, tiret ou soulignement. Il ne changera plus : il sert aux
-                imports, exports et correspondances.
+                {{ t('ecran.referentiels.majuscules-chiffres-tiret-ou-soulignement-il') }}
               </p>
             </div>
           }
@@ -264,7 +261,7 @@ export interface RapportDImport {
             <ts-selection-referentiel
               class="ts-champ"
               [type]="type.parent"
-              libelle="Relève de"
+              [libelle]="t('ecran.referentiels.releve')"
               [valeur]="saisie().parent"
               (valeurChange)="modifierParent($event)"
             />
@@ -293,7 +290,7 @@ export interface RapportDImport {
             </div>
           }
           <div class="ts-champ">
-            <label class="ts-champ__intitule" for="valeur-externe">Code externe (I-CLSC, SNOMED…)</label>
+            <label class="ts-champ__intitule" for="valeur-externe">{{ t('ecran.referentiels.code-externe-i-clsc-snomed') }}</label>
             <input
               id="valeur-externe"
               class="ts-champ__controle ts-chiffres"
@@ -303,8 +300,8 @@ export interface RapportDImport {
             />
           </div>
           <div class="pied">
-            <button type="button" class="ts-bouton" (click)="fermer()">Annuler</button>
-            <button type="submit" class="ts-bouton ts-bouton--principal">Enregistrer</button>
+            <button type="button" class="ts-bouton" (click)="fermer()">{{ t('ecran.referentiels.annuler') }}</button>
+            <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.referentiels.enregistrer') }}</button>
           </div>
         </form>
       }
@@ -469,12 +466,13 @@ export interface RapportDImport {
   `,
 })
 export class Referentiels implements OnInit {
-  protected readonly LIBELLES_ISSUE: Readonly<Record<Issue, string>> = {
-    CREEE: 'Créée',
-    MODIFIEE: 'Modifiée',
-    INCHANGEE: 'Inchangée',
-    REFUSEE: 'Refusée',
-  };
+  protected readonly t = libellesDeLEcran(LIBELLES_REFERENTIELS);
+  protected readonly LIBELLES_ISSUE: Readonly<Record<Issue, string>> = ((t) => ({
+    get CREEE() { return t('ecran.referentiels.creee'); },
+    get MODIFIEE() { return t('ecran.referentiels.modifiee'); },
+    get INCHANGEE() { return t('ecran.referentiels.inchangee'); },
+    get REFUSEE() { return t('ecran.referentiels.refusee'); },
+  }))(this.t);
   protected readonly rapport = signal<RapportDImport | null>(null);
   protected readonly nomDuFichier = signal('');
   protected readonly annonceImport = signal('');
@@ -553,7 +551,7 @@ export class Referentiels implements OnInit {
           ? this.http.put(this.adresse(`/${encodeURIComponent(id)}`), corps)
           : this.http.post(this.adresse(''), corps),
       );
-      this.notifications.succes('Référentiel mis à jour', `« ${saisie.libelleFrancais} » enregistrée.`);
+      this.notifications.succes(this.t('ecran.referentiels.referentiel-mis-a-jour'), this.t('ecran.referentiels.enregistree', { libelleFrancais: saisie.libelleFrancais }));
       this.dialogueOuvert.set(false);
       await this.rafraichir();
     } catch {
@@ -575,10 +573,10 @@ export class Referentiels implements OnInit {
       )
     ) {
       this.notifications.succes(
-        valeur.active ? 'Valeur désactivée' : 'Valeur réactivée',
+        this.t(valeur.active ? 'ecran.referentiels.valeur-desactivee' : 'ecran.referentiels.valeur-reactivee'),
         valeur.active
-          ? `« ${valeur.libelleFrancais} » n'est plus proposée. Les données qui la portent restent lisibles.`
-          : `« ${valeur.libelleFrancais} » est de nouveau proposée.`,
+          ? this.t('ecran.referentiels.n-est-plus-proposee-les-donnees-qui-la-portent', { libelleFrancais: valeur.libelleFrancais })
+          : this.t('ecran.referentiels.est-de-nouveau-proposee', { libelleFrancais: valeur.libelleFrancais }),
       );
     }
   }
@@ -629,7 +627,7 @@ export class Referentiels implements OnInit {
       } finally {
         URL.revokeObjectURL(url);
       }
-      this.annonceImport.set(`Export téléchargé : ${nom}.`);
+      this.annonceImport.set(this.t('ecran.referentiels.export-telecharge', { nom }));
     } catch {
       // Le refus est expliqué par l'intercepteur.
     }
@@ -645,11 +643,11 @@ export class Referentiels implements OnInit {
       );
       this.rapport.set(rapport);
       if (rapport.applique) {
-        this.notifications.succes('Import appliqué.');
-        this.annonceImport.set('Import appliqué.');
+        this.notifications.succes(this.t('ecran.referentiels.import-applique'));
+        this.annonceImport.set(this.t('ecran.referentiels.import-applique'));
         await this.rafraichir();
       } else {
-        this.annonceImport.set(`Aperçu de l'import : ${this.compte(rapport, 'REFUSEE')} ligne(s) refusée(s).`);
+        this.annonceImport.set(this.t('ecran.referentiels.apercu-de-l-import-ligne-s-refusee', { compte: this.compte(rapport, 'REFUSEE') }));
       }
     } catch {
       // Fichier illisible ou colonne obligatoire absente : l'intercepteur en donne la raison.

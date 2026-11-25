@@ -11,6 +11,8 @@ import {
   aUnePageSuivante,
   pageVide,
 } from '../../partage/modeles-pagination';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_SERVICE_PROTOCOLES } from './libelles-service-protocoles';
 
 export type Parametre =
   | 'POIDS'
@@ -108,6 +110,7 @@ export interface Apercu {
  */
 @Injectable({ providedIn: 'root' })
 export class ServiceProtocoles {
+  private readonly t = libellesDeLEcran(LIBELLES_SERVICE_PROTOCOLES, { traduit: false });
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
 
@@ -173,8 +176,8 @@ export class ServiceProtocoles {
     try {
       await firstValueFrom(this.http.post(urlApi('/api/protocoles'), { code, libelle }));
       this.notifications.succes(
-        `Protocole ${code} créé.`,
-        "Aucun usager n'est concerné tant qu'il n'est pas publié.",
+        this.t('ecran.service-protocoles.protocole-cree', { code }),
+        this.t('ecran.service-protocoles.aucun-usager-n-est-concerne-tant-qu-il'),
       );
       await this.rafraichir();
       await this.ouvrir(code);
@@ -195,8 +198,8 @@ export class ServiceProtocoles {
         }),
       );
       this.notifications.succes(
-        'Brouillon enregistré.',
-        "Les usagers suivis ne sont pas affectés : seule la publication les concerne.",
+        this.t('ecran.service-protocoles.brouillon-enregistre'),
+        this.t('ecran.service-protocoles.les-usagers-suivis-ne-sont-pas-affectes-seule'),
       );
       // L'aperçu porte sur l'état simulé précédemment ; il ne vaut plus rien après modification.
       this.apercuCourant.set(null);
@@ -231,8 +234,8 @@ export class ServiceProtocoles {
         this.http.post(urlApi(`/api/protocoles/${encodeURIComponent(code)}/publication`), {}),
       );
       this.notifications.succes(
-        `Protocole ${code} publié.`,
-        'Les suivis ouverts conservent leur version : le changement ne les rattrape pas en cours de route.',
+        this.t('ecran.service-protocoles.protocole-publie', { code }),
+        this.t('ecran.service-protocoles.les-suivis-ouverts-conservent-leur-version'),
       );
       await this.ouvrir(code);
       return true;

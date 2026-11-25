@@ -9,6 +9,8 @@ import { ChampDeSaisie, FormulaireSecurite, ValeursSaisies } from './formulaire-
 import { VueEvenementDeSecurite } from './modeles-securite';
 import { DemandeDAction, RegistreSecurite } from './registre-securite';
 import { texte } from './saisies-securite';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_EVENEMENTS_DE_SECURITE } from './libelles-evenements-de-securite';
 
 /**
  * Événements de sécurité, côté établissement (FONC-S08, Contrat 10.23.05) — ce que le fournisseur a
@@ -25,32 +27,31 @@ import { texte } from './saisies-securite';
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
-        <h1>Événements de sécurité</h1>
+        <h1>{{ t('ecran.evenements-de-securite.evenements-de-securite') }}</h1>
         <p class="ts-entete-page__precision">
-          Les événements de sécurité touchant les renseignements de votre établissement, tels que le fournisseur les a
-          signalés (Contrat 10.23.05) : rubriques du signalement, mesures, preuves et rapport post-événement.
+          {{ t('ecran.evenements-de-securite.les-evenements-de-securite-touchant') }}
         </p>
       </div>
     </header>
 
     <section class="ts-carte" aria-labelledby="titre-evenements">
-      <div class="ts-carte__entete"><h2 id="titre-evenements">Registre ({{ evenements().length }})</h2></div>
+      <div class="ts-carte__entete"><h2 id="titre-evenements">{{ t('ecran.evenements-de-securite.registre', { evenements: evenements().length }) }}</h2></div>
       <div class="ts-carte__corps">
         @if (chargement()) {
-          <p class="attenue">Chargement…</p>
+          <p class="attenue">{{ t('ecran.evenements-de-securite.chargement') }}</p>
         } @else if (indisponible()) {
-          <p class="attenue">Le registre est indisponible pour le moment.</p>
+          <p class="attenue">{{ t('ecran.evenements-de-securite.le-registre-est-indisponible-pour-le-moment') }}</p>
         } @else {
-          <ts-registre-securite [evenements]="evenements()" libelle="Événements de sécurité de l’établissement"
+          <ts-registre-securite [evenements]="evenements()" [libelle]="t('ecran.evenements-de-securite.evenements-de-securite-de-l-etablissement')"
                                 (action)="choisir($event)" />
         }
       </div>
     </section>
 
-    <ts-dialogue titre="Ajouter une observation" [ouvert]="aObserver() !== null" (ferme)="aObserver.set(null)">
+    <ts-dialogue [titre]="t('ecran.evenements-de-securite.ajouter-une-observation')" [ouvert]="aObserver() !== null" (ferme)="aObserver.set(null)">
       @if (aObserver(); as evenement) {
-        <ts-formulaire-securite prefixe="observation" envoi="Ajouter l’observation" [champs]="champs"
-                                [introduction]="evenement.titre + '. Elle s’ajoute au registre, datée et signée; rien n’y est modifié.'"
+        <ts-formulaire-securite prefixe="observation" [envoi]="t('ecran.evenements-de-securite.ajouter-l-observation')" [champs]="champs"
+                                [introduction]="t('ecran.evenements-de-securite.elle-s-ajoute-au-registre-datee-et-signee-rien', { evenement: evenement.titre })"
                                 (soumis)="observer(evenement, $event)" (annule)="aObserver.set(null)" />
       }
     </ts-dialogue>
@@ -64,6 +65,7 @@ import { texte } from './saisies-securite';
   `,
 })
 export class EvenementsDeSecurite implements OnInit {
+  protected readonly t = libellesDeLEcran(LIBELLES_EVENEMENTS_DE_SECURITE);
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
 
@@ -71,9 +73,9 @@ export class EvenementsDeSecurite implements OnInit {
   protected readonly chargement = signal(true);
   protected readonly indisponible = signal(false);
   protected readonly aObserver = signal<VueEvenementDeSecurite | null>(null);
-  protected readonly champs: readonly ChampDeSaisie[] = [
-    { cle: 'texte', libelle: 'Observation', type: 'zone', obligatoire: true },
-  ];
+  protected readonly champs: readonly ChampDeSaisie[] = ((t) => ([
+    { cle: 'texte', get libelle() { return t('ecran.evenements-de-securite.observation'); }, type: 'zone', obligatoire: true },
+  ]))(this.t);
 
   ngOnInit(): void {
     void this.charger();
@@ -92,7 +94,7 @@ export class EvenementsDeSecurite implements OnInit {
       return;
     }
     this.aObserver.set(null);
-    this.notifications.succes('Observation ajoutée', `${evenement.titre}.`);
+    this.notifications.succes(this.t('ecran.evenements-de-securite.observation-ajoutee'), `${evenement.titre}.`);
     await this.charger();
   }
 

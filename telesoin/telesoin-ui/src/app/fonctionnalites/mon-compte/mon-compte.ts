@@ -14,6 +14,8 @@ import { PhotoDeProfil } from '../../partage/photo-de-profil';
 import { SelectionReferentiel } from '../../partage/selection-referentiel';
 import { ServiceProfil } from '../../partage/service-profil';
 import { Session } from '../../noyau/session';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_MON_COMPTE } from './libelles-mon-compte';
 
 interface VueRole {
   readonly code: string;
@@ -70,38 +72,37 @@ interface MonCompte {
   template: `
     <section class="entete">
       <div>
-        <h1>Mon compte</h1>
-        <p class="sous-titre">Ce que la plateforme sait de vous, et ce que vous pouvez y faire.</p>
+        <h1>{{ t('ecran.mon-compte.mon-compte') }}</h1>
+        <p class="sous-titre">{{ t('ecran.mon-compte.ce-que-la-plateforme-sait-de-vous') }}</p>
       </div>
-      <button type="button" class="ts-bouton" (click)="seDeconnecter()">Se déconnecter</button>
+      <button type="button" class="ts-bouton" (click)="seDeconnecter()">{{ t('ecran.mon-compte.se-deconnecter') }}</button>
     </section>
 
     @if (contexte.utilisateur(); as utilisateur) {
-      <section class="ts-carte bloc" aria-label="Identité">
-        <h2>Identité</h2>
+      <section class="ts-carte bloc" [attr.aria-label]="t('ecran.mon-compte.identite')">
+        <h2>{{ t('ecran.mon-compte.identite') }}</h2>
         <dl class="identite">
-          <div><dt>Nom</dt><dd>{{ utilisateur.nomAffichage }}</dd></div>
+          <div><dt>{{ t('ecran.mon-compte.nom') }}</dt><dd>{{ utilisateur.nomAffichage }}</dd></div>
           <div>
-            <dt>Identifiant</dt>
+            <dt>{{ t('ecran.mon-compte.identifiant') }}</dt>
             <dd class="ts-chiffres">{{ utilisateur.identifiant }}</dd>
           </div>
-          <div><dt>Établissement</dt><dd>{{ utilisateur.nomEtablissement }}</dd></div>
+          <div><dt>{{ t('ecran.mon-compte.etablissement') }}</dt><dd>{{ utilisateur.nomEtablissement }}</dd></div>
         </dl>
       </section>
     }
 
-    <section class="ts-carte bloc" aria-label="Mot de passe">
-      <h2>Mon mot de passe</h2>
+    <section class="ts-carte bloc" [attr.aria-label]="t('ecran.mon-compte.mot-de-passe')">
+      <h2>{{ t('ecran.mon-compte.mon-mot-de-passe') }}</h2>
       <p class="precision">
-        Douze caractères au minimum. Le changer met fin aux sessions ouvertes ailleurs&nbsp;: c'est
-        le geste utile après avoir laissé un poste ouvert.
+        {{ t('ecran.mon-compte.douze-caracteres-au-minimum-le-changer-met-fin') }}
       </p>
 
       <p class="ts-lecteur-ecran" role="status">{{ annonceMotDePasse() }}</p>
 
       <form class="mot-de-passe" (ngSubmit)="changerLeMotDePasse()">
         <div class="champ">
-          <label for="ancien-mot-de-passe">Mot de passe actuel</label>
+          <label for="ancien-mot-de-passe">{{ t('ecran.mon-compte.mot-de-passe-actuel') }}</label>
           <input
             id="ancien-mot-de-passe"
             class="ts-champ__controle"
@@ -115,7 +116,7 @@ interface MonCompte {
         </div>
 
         <div class="champ">
-          <label for="nouveau-mot-de-passe">Nouveau mot de passe</label>
+          <label for="nouveau-mot-de-passe">{{ t('ecran.mon-compte.nouveau-mot-de-passe') }}</label>
           <input
             id="nouveau-mot-de-passe"
             class="ts-champ__controle"
@@ -129,13 +130,12 @@ interface MonCompte {
             aria-describedby="nouveau-mot-de-passe-aide"
           />
           <span class="precision" id="nouveau-mot-de-passe-aide">
-            Douze caractères au minimum. Une phrase dont vous vous souvenez vaut mieux qu'un mot
-            compliqué que vous noterez.
+            {{ t('ecran.mon-compte.douze-caracteres-au-minimum-une-phrase-dont') }}
           </span>
         </div>
 
         <button type="submit" class="ts-bouton" [disabled]="!motDePasseSaisissable()">
-          Changer mon mot de passe
+          {{ t('ecran.mon-compte.changer-mon-mot-de-passe') }}
         </button>
       </form>
     </section>
@@ -144,11 +144,10 @@ interface MonCompte {
          ne sait pas qui l'appelle ; un visage et « Infirmière Tremblay, infirmière » le lui
          disent. C'est la différence entre décrocher et laisser sonner. -->
     @if (profils.profil(); as profil) {
-      <section class="ts-carte bloc" aria-label="Ce que les autres voient de moi">
-        <h2>Ce que les autres voient de moi</h2>
+      <section class="ts-carte bloc" [attr.aria-label]="t('ecran.mon-compte.ce-que-les-autres-voient-de-moi')">
+        <h2>{{ t('ecran.mon-compte.ce-que-les-autres-voient-de-moi') }}</h2>
         <p class="precision">
-          Votre nom, votre métier et votre photo sont visibles des personnes de votre établissement
-          avec qui vous êtes en lien. Ils ne donnent aucun droit supplémentaire.
+          {{ t('ecran.mon-compte.votre-nom-votre-metier-et-votre-photo') }}
         </p>
 
         <div class="portrait">
@@ -162,7 +161,7 @@ interface MonCompte {
 
           <div class="portrait__actions">
             <label class="ts-bouton fichier">
-              {{ profil.avecPhoto ? 'Changer la photo' : 'Ajouter une photo' }}
+              {{ t(profil.avecPhoto ? 'ecran.mon-compte.changer-la-photo' : 'ecran.mon-compte.ajouter-une-photo') }}
               <input
                 type="file"
                 accept="image/png,image/jpeg,image/gif,image/bmp"
@@ -171,19 +170,18 @@ interface MonCompte {
             </label>
             @if (profil.avecPhoto) {
               <button type="button" class="ts-bouton" (click)="retirerLaPhoto()">
-                Retirer la photo
+                {{ t('ecran.mon-compte.retirer-la-photo') }}
               </button>
             }
             <p class="portrait__note">
-              La photo est recadrée et ré-encodée : l'heure et le lieu de la prise de vue ne sont
-              pas conservés.
+              {{ t('ecran.mon-compte.la-photo-est-recadree-et-re-encodee-l-heure') }}
             </p>
           </div>
         </div>
 
         <form class="profil" (ngSubmit)="enregistrerLeProfil()">
           <label class="ts-champ__controle">
-            <span class="ts-champ__intitule">Nom affiché</span>
+            <span class="ts-champ__intitule">{{ t('ecran.mon-compte.nom-affiche') }}</span>
             <input
               type="text"
               class="ts-champ__controle"
@@ -194,10 +192,10 @@ interface MonCompte {
           </label>
 
           <!-- Les métiers viennent du référentiel de l'établissement (FONC-T03) : ses valeurs, dans son ordre. -->
-          <ts-selection-referentiel type="profession" libelle="Métier" [(valeur)]="professionSaisie" />
+          <ts-selection-referentiel type="profession" [libelle]="t('ecran.mon-compte.metier')" [(valeur)]="professionSaisie" />
 
           <label class="ts-champ__controle">
-            <span class="ts-champ__intitule">Précision <span class="meta">(facultatif)</span></span>
+            <span class="ts-champ__intitule">{{ t('ecran.mon-compte.precision') }} <span class="meta">{{ t('ecran.mon-compte.facultatif') }}</span></span>
             <input
               type="text"
               class="ts-champ__controle"
@@ -212,7 +210,7 @@ interface MonCompte {
             class="ts-bouton ts-bouton--principal"
             [disabled]="profils.enEnregistrement()"
           >
-            Enregistrer mon profil
+            {{ t('ecran.mon-compte.enregistrer-mon-profil') }}
           </button>
         </form>
       </section>
@@ -221,12 +219,11 @@ interface MonCompte {
     @if (enChargement()) {
       <div class="ts-squelette squelette"></div>
     } @else if (compte(); as detail) {
-      <section class="ts-carte bloc" aria-label="Ce que vous pouvez faire">
-        <h2>Ce que vous pouvez faire</h2>
+      <section class="ts-carte bloc" [attr.aria-label]="t('ecran.mon-compte.ce-que-vous-pouvez-faire')">
+        <h2>{{ t('ecran.mon-compte.ce-que-vous-pouvez-faire') }}</h2>
         @if (detail.roles.length === 0) {
           <p class="vide">
-            Aucune habilitation ne vous a encore été accordée. Adressez-vous à la personne qui vous
-            a inscrit.
+            {{ t('ecran.mon-compte.aucune-habilitation-ne-vous-a-encore-ete') }}
           </p>
         } @else {
           <ul class="roles">
@@ -241,8 +238,8 @@ interface MonCompte {
       </section>
 
       @if (detail.equipes.length > 0) {
-        <section class="ts-carte bloc" aria-label="Mes équipes">
-          <h2>Mes équipes</h2>
+        <section class="ts-carte bloc" [attr.aria-label]="t('ecran.mon-compte.mes-equipes')">
+          <h2>{{ t('ecran.mon-compte.mes-equipes') }}</h2>
           <ul class="equipes">
             @for (equipe of detail.equipes; track equipe.identifiant) {
               <li>
@@ -255,16 +252,14 @@ interface MonCompte {
       }
 
       @if (detail.estUnUsager) {
-        <section class="ts-carte bloc" aria-label="Qui a accès à mon suivi">
-          <h2>Qui a accès à mon suivi</h2>
+        <section class="ts-carte bloc" [attr.aria-label]="t('ecran.mon-compte.qui-a-acces-a-mon-suivi')">
+          <h2>{{ t('ecran.mon-compte.qui-a-acces-a-mon-suivi') }}</h2>
           <p class="precision">
-            Votre équipe de soins y a toujours accès. Les personnes ci-dessous y ont accès parce que
-            vous l'avez accepté — et vous pouvez le retirer à tout moment, sans avoir à vous
-            justifier.
+            {{ t('ecran.mon-compte.votre-equipe-de-soins-y-a-toujours-acces') }}
           </p>
 
           @if (detail.accesAccordes.length === 0) {
-            <p class="vide">Vous n'avez autorisé personne d'autre que votre équipe de soins.</p>
+            <p class="vide">{{ t('ecran.mon-compte.vous-n-avez-autorise-personne-d-autre') }}</p>
           } @else {
             <ul class="acces">
               @for (acces of detail.accesAccordes; track acces.identifiant) {
@@ -272,8 +267,7 @@ interface MonCompte {
                   <div>
                     <strong>{{ acces.beneficiaire }}</strong>
                     <span class="meta">
-                      {{ acces.libelleType }} · autorisé le
-                      {{ acces.accordeA | date: 'longDate' }}
+                      {{ t('ecran.mon-compte.autorise', { libelleType: acces.libelleType, accordeA: (acces.accordeA | date: 'longDate') }) }}
                     </span>
                     <span class="meta">{{ resume(acces) }}</span>
                   </div>
@@ -285,11 +279,11 @@ interface MonCompte {
                       [attr.aria-expanded]="enCoursDeRetrait() === acces.identifiant"
                       (click)="demanderLeRetrait(acces)"
                     >
-                      Retirer<span class="ts-lecteur-ecran"> l'accès de {{ acces.beneficiaire }}</span>
+                      {{ t('ecran.mon-compte.retirer') }}<span class="ts-lecteur-ecran"> {{ t('ecran.mon-compte.l-acces', { beneficiaire: acces.beneficiaire }) }}</span>
                     </button>
                   } @else {
                     <span class="ts-badge ts-badge--neutre">
-                      Retiré le {{ acces.revoqueA | date: 'longDate' }}
+                      {{ t('ecran.mon-compte.retire', { revoqueA: (acces.revoqueA | date: 'longDate') }) }}
                     </span>
                   }
 
@@ -299,11 +293,10 @@ interface MonCompte {
                   @if (enCoursDeRetrait() === acces.identifiant) {
                     <form class="retrait" (ngSubmit)="confirmerLeRetrait(acces)">
                       <p class="retrait__consequence">
-                        {{ acces.beneficiaire }} ne verra plus votre suivi, dès la confirmation.
-                        Vous pourrez l'autoriser de nouveau plus tard.
+                        {{ t('ecran.mon-compte.ne-verra-plus-votre-suivi-des-la-confirmation', { beneficiaire: acces.beneficiaire }) }}
                       </p>
                       <label [attr.for]="'motif-' + acces.identifiant">
-                        Motif <span class="meta">(facultatif — vous n'avez pas à vous justifier)</span>
+                        {{ t('ecran.mon-compte.motif') }} <span class="meta">{{ t('ecran.mon-compte.facultatif-vous-n-avez-pas-a-vous-justifier') }}</span>
                       </label>
                       <input
                         [id]="'motif-' + acces.identifiant"
@@ -316,10 +309,10 @@ interface MonCompte {
                       />
                       <div class="retrait__actions">
                         <button type="button" class="ts-bouton" (click)="annulerLeRetrait()">
-                          Annuler
+                          {{ t('ecran.mon-compte.annuler') }}
                         </button>
                         <button type="submit" class="ts-bouton ts-bouton--danger">
-                          Confirmer le retrait
+                          {{ t('ecran.mon-compte.confirmer-le-retrait') }}
                         </button>
                       </div>
                     </form>
@@ -578,6 +571,7 @@ interface MonCompte {
   `,
 })
 export class MonCompteEcran implements OnInit {
+  protected readonly t = libellesDeLEcran(LIBELLES_MON_COMPTE);
   protected readonly contexte = inject(ContexteUtilisateur);
 
   private readonly http = inject(HttpClient);
@@ -629,10 +623,10 @@ export class MonCompteEcran implements OnInit {
           nouveau: this.nouveauMotDePasse(),
         }),
       );
-      this.notifications.succes('Mot de passe changé.');
-      this.annonceMotDePasse.set('Votre mot de passe a été changé.');
+      this.notifications.succes(this.t('ecran.mon-compte.mot-de-passe-change'));
+      this.annonceMotDePasse.set(this.t('ecran.mon-compte.votre-mot-de-passe-a-ete-change'));
     } catch {
-      this.annonceMotDePasse.set("Le mot de passe n'a pas été changé.");
+      this.annonceMotDePasse.set(this.t('ecran.mon-compte.le-mot-de-passe-n-a-pas-ete-change'));
     } finally {
       this.ancienMotDePasse.set('');
       this.nouveauMotDePasse.set('');
@@ -648,15 +642,15 @@ export class MonCompteEcran implements OnInit {
   protected resume(acces: AccesAccorde): string {
     const permis: string[] = [];
     if (acces.consultation) {
-      permis.push('voir votre suivi');
+      permis.push(this.t('ecran.mon-compte.voir-votre-suivi'));
     }
     if (acces.saisie) {
-      permis.push('transmettre une mesure pour vous');
+      permis.push(this.t('ecran.mon-compte.transmettre-une-mesure-pour-vous'));
     }
     if (acces.notifications) {
-      permis.push('être prévenu');
+      permis.push(this.t('ecran.mon-compte.etre-prevenu'));
     }
-    return permis.length === 0 ? 'Aucun accès en cours' : `Peut ${permis.join(', ')}.`;
+    return permis.length === 0 ? this.t('ecran.mon-compte.aucun-acces-en-cours') : this.t('ecran.mon-compte.peut', { permis: permis.join(', ') });
   }
 
   protected demanderLeRetrait(acces: AccesAccorde): void {
@@ -673,13 +667,13 @@ export class MonCompteEcran implements OnInit {
       await firstValueFrom(
         this.http.post(
           urlApi(`/api/suivis/consentements/${encodeURIComponent(acces.identifiant)}/revocation`),
-          { motif: this.motif().trim() || "Retiré par l'usager" },
+          { motif: this.motif().trim() || this.t('ecran.mon-compte.retire-par-l-usager') },
         ),
       );
       this.retraitDemande.set(null);
       this.notifications.succes(
-        'Accès retiré',
-        `${acces.beneficiaire} ne voit plus votre suivi. Le changement est immédiat.`,
+        this.t('ecran.mon-compte.acces-retire'),
+        this.t('ecran.mon-compte.ne-voit-plus-votre-suivi-le-changement', { beneficiaire: acces.beneficiaire }),
       );
       await this.charger();
     } catch {

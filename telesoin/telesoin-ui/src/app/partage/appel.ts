@@ -6,6 +6,8 @@ import { ServiceAppels, VueAppel } from './service-appels';
 import { ServiceTempsReel } from './service-temps-reel';
 import { PhotoDeProfil } from './photo-de-profil';
 import { ServiceProfil } from './service-profil';
+import { libellesDeLEcran } from '../noyau/libelles';
+import { LIBELLES_APPEL } from './libelles-appel';
 
 /**
  * Appel audio et vidéo, sur le dossier d'un usager (section 10.6 de l'avis).
@@ -28,37 +30,33 @@ import { ServiceProfil } from './service-profil';
   imports: [PhotoDeProfil, SelectionReferentiel],
   template: `
     @if (service.appel(); as appel) {
-      <section class="appel" aria-label="Appel en cours" role="region">
+      <section class="appel" [attr.aria-label]="t('ecran.appel.appel-en-cours')" role="region">
         <header class="appel__entete">
           <div>
             <strong>{{ appel.libelleNature }}</strong>
             <span class="appel__etat">{{ appel.libelleEtat }}</span>
           </div>
           <p class="appel__garantie">
-            Cet appel n'est pas enregistré. Aucun appel ne l'est, jamais.
+            {{ t('ecran.appel.cet-appel-n-est-pas-enregistre-aucun-appel') }}
           </p>
         </header>
 
         <div #scene class="appel__scene" aria-live="polite">
           @if (service.pistesDistantes().length === 0) {
             <p class="appel__attente">
-              {{
-                appel.etat === 'OUVERT'
-                  ? 'En attente de votre correspondant…'
-                  : 'Liaison en cours…'
-              }}
+              {{ t(appel.etat === 'OUVERT' ? 'ecran.appel.en-attente-de-votre-correspondant' : 'ecran.appel.liaison-en-cours') }}
             </p>
           }
         </div>
 
-        <div class="appel__commandes" role="group" aria-label="Commandes de l'appel">
+        <div class="appel__commandes" role="group" [attr.aria-label]="t('ecran.appel.commandes-de-l-appel')">
           <button
             type="button"
             class="ts-bouton"
             [attr.aria-pressed]="!service.microphone()"
             (click)="service.basculerLeMicrophone()"
           >
-            {{ service.microphone() ? 'Couper le micro' : 'Rétablir le micro' }}
+            {{ t(service.microphone() ? 'ecran.appel.couper-le-micro' : 'ecran.appel.retablir-le-micro') }}
           </button>
 
           @if (appel.avecVideo) {
@@ -68,12 +66,12 @@ import { ServiceProfil } from './service-profil';
               [attr.aria-pressed]="!service.camera()"
               (click)="service.basculerLaCamera()"
             >
-              {{ service.camera() ? 'Couper la caméra' : 'Rétablir la caméra' }}
+              {{ t(service.camera() ? 'ecran.appel.couper-la-camera' : 'ecran.appel.retablir-la-camera') }}
             </button>
           }
 
           <button type="button" class="ts-bouton ts-bouton--danger" (click)="service.raccrocher()">
-            Raccrocher
+            {{ t('ecran.appel.raccrocher') }}
           </button>
         </div>
       </section>
@@ -84,7 +82,7 @@ import { ServiceProfil } from './service-profil';
       <ts-selection-referentiel
         class="nature"
         type="nature-d-appel"
-        libelle="Nature de l'appel"
+        [libelle]="t('ecran.appel.nature-de-l-appel')"
         [retenir]="parLEquipe() ? toutes : ouvertesALUsager"
         [(valeur)]="natureChoisie"
       />
@@ -93,7 +91,7 @@ import { ServiceProfil } from './service-profil';
            d'essayer une seconde fois — et le télésuivi perd le canal par lequel l'usager aurait
            signalé qu'il ne va pas bien. -->
       @if (service.correspondants().length > 0) {
-        <ul class="correspondants" aria-label="Personnes joignables">
+        <ul class="correspondants" [attr.aria-label]="t('ecran.appel.personnes-joignables')">
           @for (personne of service.correspondants(); track personne.identifiant) {
             <li class="correspondant">
               <ts-photo-de-profil
@@ -115,7 +113,7 @@ import { ServiceProfil } from './service-profil';
                     [class.pastille--en-ligne]="personne.enLigne"
                     aria-hidden="true"
                   ></span>
-                  {{ personne.enLigne ? 'connecté' : 'hors ligne' }}
+                  {{ t(personne.enLigne ? 'ecran.appel.connecte' : 'ecran.appel.hors-ligne') }}
                 </span>
               </span>
 
@@ -126,7 +124,7 @@ import { ServiceProfil } from './service-profil';
                   [disabled]="service.connexionEnCours() || !natureChoisie()"
                   (click)="appeler(true)"
                 >
-                  Appeler
+                  {{ t('ecran.appel.appeler') }}
                   <span class="ts-lecteur-ecran">{{ personne.nomAffichage }}</span>
                 </button>
                 <button
@@ -134,31 +132,30 @@ import { ServiceProfil } from './service-profil';
                   class="ts-bouton ts-bouton--compact"
                   (click)="ecrire.emit(personne.identifiant)"
                 >
-                  Écrire
-                  <span class="ts-lecteur-ecran">à {{ personne.nomAffichage }}</span>
+                  {{ t('ecran.appel.ecrire') }}
+                  <span class="ts-lecteur-ecran">{{ t('ecran.appel.a', { nomAffichage: personne.nomAffichage }) }}</span>
                 </button>
               </span>
             </li>
           }
         </ul>
         <p class="correspondants__note">
-          L'appel réunit les personnes présentes sur ce suivi, et les messages sont partagés avec
-          l'équipe de soins : rien n'est échangé en privé à l'insu des autres.
+          {{ t('ecran.appel.l-appel-reunit-les-personnes-presentes') }}
         </p>
       } @else {
         <p class="correspondants__vide">
-          Personne n'est encore rattaché à ce dossier pour un appel.
+          {{ t('ecran.appel.personne-n-est-encore-rattache-a-ce-dossier') }}
         </p>
       }
 
-      <div class="lancement" role="group" aria-label="Démarrer un appel">
+      <div class="lancement" role="group" [attr.aria-label]="t('ecran.appel.demarrer-un-appel')">
         <button
           type="button"
           class="ts-bouton"
           [disabled]="service.connexionEnCours() || !natureChoisie()"
           (click)="appeler(false)"
         >
-          Appel audio
+          {{ t('ecran.appel.appel-audio') }}
         </button>
         <button
           type="button"
@@ -166,7 +163,7 @@ import { ServiceProfil } from './service-profil';
           [disabled]="service.connexionEnCours() || !natureChoisie()"
           (click)="appeler(true)"
         >
-          Appel vidéo
+          {{ t('ecran.appel.appel-video') }}
         </button>
       </div>
     }
@@ -346,6 +343,7 @@ import { ServiceProfil } from './service-profil';
   `,
 })
 export class Appel {
+  protected readonly t = libellesDeLEcran(LIBELLES_APPEL);
   /** Usager dont on ouvre le dossier — c'est à lui que l'appel se rattache. */
   readonly identifiantUsager = input.required<string>();
 

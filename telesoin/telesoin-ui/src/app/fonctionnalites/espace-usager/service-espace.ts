@@ -6,10 +6,13 @@ import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
 import { Parametre } from '../../partage/modeles';
 import { Espace } from '../../partage/modeles-espace';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_SERVICE_ESPACE } from './libelles-service-espace';
 
 /** Chargement et alimentation de l'espace d'un usager. */
 @Injectable({ providedIn: 'root' })
 export class ServiceEspace {
+  private readonly t = libellesDeLEcran(LIBELLES_SERVICE_ESPACE);
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
 
@@ -69,7 +72,7 @@ export class ServiceEspace {
       `/api/espace-usager/${identifiantUsager}/mesures`,
       { parametre, valeur },
       identifiantUsager,
-      'Merci, votre mesure est transmise.',
+      this.t('ecran.service-espace.merci-votre-mesure-est-transmise'),
     );
   }
 
@@ -82,7 +85,7 @@ export class ServiceEspace {
       `/api/espace-usager/${identifiantUsager}/questionnaires/${codeQuestionnaire}`,
       { reponses },
       identifiantUsager,
-      'Merci, vos réponses sont transmises.',
+      this.t('ecran.service-espace.merci-vos-reponses-sont-transmises'),
     );
   }
 

@@ -17,6 +17,8 @@ import {
 } from '../fonctionnalites/questionnaires/service-questionnaires';
 import { Anomalie, evaluerFormulaire } from './evaluation-formulaire';
 import { lireJour } from './expressions';
+import { libellesDeLEcran } from '../noyau/libelles';
+import { LIBELLES_FORMULAIRE_DYNAMIQUE } from './libelles-formulaire-dynamique';
 
 /** Un formulaire publié, tel que le serveur le décrit : la version fait foi, l'écran ne l'invente pas. */
 export interface FormulairePublie {
@@ -86,7 +88,7 @@ const RANG = /^(.+)\[([0-9]{1,3})\]$/;
         <div class="erreurs" role="alert" [id]="prefixe() + '-erreurs'">
           @if (manquantes().length > 0) {
             <p>
-              Réponse attendue pour :
+              {{ t('ecran.formulaire-dynamique.reponse-attendue') }}
               @for (libelle of manquantes(); track $index; let dernier = $last) {
                 {{ libelle }}{{ dernier ? '.' : ',' }}
               }
@@ -122,7 +124,7 @@ const RANG = /^(.+)\[([0-9]{1,3})\]$/;
             <legend>{{ bloc.section.libelle }}</legend>
             @for (rang of rangsDe(bloc.section); track rang) {
               <fieldset class="ligne">
-                <legend>{{ bloc.section.libelle }} — ligne {{ rang }}</legend>
+                <legend>{{ t('ecran.formulaire-dynamique.ligne', { section: bloc.section.libelle, rang }) }}</legend>
                 @for (question of bloc.questions; track question.code) {
                   <ng-container
                     *ngTemplateOutlet="
@@ -136,7 +138,7 @@ const RANG = /^(.+)\[([0-9]{1,3})\]$/;
                   class="ts-bouton"
                   (click)="retirerLaLigne(bloc.section, rang)"
                 >
-                  Retirer la ligne {{ rang }}
+                  {{ t('ecran.formulaire-dynamique.retirer-la-ligne', { rang }) }}
                 </button>
               </fieldset>
             }
@@ -146,12 +148,12 @@ const RANG = /^(.+)\[([0-9]{1,3})\]$/;
               [disabled]="rangsDe(bloc.section).length >= bloc.section.maximum"
               (click)="ajouterUneLigne(bloc.section)"
             >
-              Ajouter une ligne — {{ bloc.section.libelle }}
+              {{ t('ecran.formulaire-dynamique.ajouter-une-ligne', { section: bloc.section.libelle }) }}
             </button>
           </fieldset>
         }
       }
-      <button type="submit" class="ts-bouton ts-bouton--principal">{{ libelleEnvoi() }}</button>
+      <button type="submit" class="ts-bouton ts-bouton--principal">{{ libelleEnvoi() ?? t('ecran.formulaire-dynamique.enregistrer-la-fiche') }}</button>
 
       <ng-template #champ let-question let-cle="cle">
         @if (estPosee(cle)) {
@@ -165,7 +167,7 @@ const RANG = /^(.+)\[([0-9]{1,3})\]$/;
                   [id]="identifiant(cle)"
                   [attr.aria-labelledby]="identifiant(cle) + '-intitule'"
                   [attr.aria-describedby]="decrit(question, cle)"
-                  >{{ calcule(cle) || 'Non calculable pour l’instant' }}</output
+                  >{{ calcule(cle) || t('ecran.formulaire-dynamique.non-calculable-pour-l-instant') }}</output
                 >
                 <ng-container *ngTemplateOutlet="suite; context: { $implicit: question, cle: cle }" />
               </div>
@@ -173,7 +175,7 @@ const RANG = /^(.+)\[([0-9]{1,3})\]$/;
             @case ('TEXTE') {
               <div class="ts-champ">
                 <label class="ts-champ__intitule" [for]="identifiant(cle)">
-                  {{ question.libelle }}{{ question.obligatoire ? ' (obligatoire)' : '' }}
+                  {{ question.libelle }}{{ (question.obligatoire ? t('ecran.formulaire-dynamique.obligatoire') : '') }}
                 </label>
                 <textarea
                   class="ts-champ__controle"
@@ -190,7 +192,7 @@ const RANG = /^(.+)\[([0-9]{1,3})\]$/;
             @case ('NUMERIQUE') {
               <div class="ts-champ">
                 <label class="ts-champ__intitule" [for]="identifiant(cle)">
-                  {{ question.libelle }}{{ question.obligatoire ? ' (obligatoire)' : '' }}
+                  {{ question.libelle }}{{ (question.obligatoire ? t('ecran.formulaire-dynamique.obligatoire') : '') }}
                 </label>
                 <input
                   type="text"
@@ -208,7 +210,7 @@ const RANG = /^(.+)\[([0-9]{1,3})\]$/;
             @case ('DATE') {
               <div class="ts-champ">
                 <label class="ts-champ__intitule" [for]="identifiant(cle)">
-                  {{ question.libelle }}{{ question.obligatoire ? ' (obligatoire)' : '' }}
+                  {{ question.libelle }}{{ (question.obligatoire ? t('ecran.formulaire-dynamique.obligatoire') : '') }}
                 </label>
                 <input
                   type="date"
@@ -229,7 +231,7 @@ const RANG = /^(.+)\[([0-9]{1,3})\]$/;
                 [attr.aria-describedby]="decrit(question, cle)"
                 [attr.aria-invalid]="enErreur(cle) ? 'true' : null"
               >
-                <legend>{{ question.libelle }}{{ question.obligatoire ? ' (obligatoire)' : '' }}</legend>
+                <legend>{{ question.libelle }}{{ (question.obligatoire ? t('ecran.formulaire-dynamique.obligatoire') : '') }}</legend>
                 @for (option of question.choix; track option.code) {
                   <label class="option">
                     <input
@@ -252,7 +254,7 @@ const RANG = /^(.+)\[([0-9]{1,3})\]$/;
                 [attr.aria-describedby]="decrit(question, cle)"
                 [attr.aria-invalid]="enErreur(cle) ? 'true' : null"
               >
-                <legend>{{ question.libelle }}{{ question.obligatoire ? ' (obligatoire)' : '' }}</legend>
+                <legend>{{ question.libelle }}{{ (question.obligatoire ? t('ecran.formulaire-dynamique.obligatoire') : '') }}</legend>
                 @for (option of options(question); track option.code) {
                   <label class="option">
                     <input
@@ -278,8 +280,7 @@ const RANG = /^(.+)\[([0-9]{1,3})\]$/;
         }
         @if (origineIntacte(cle); as origine) {
           <p class="provenance" [id]="identifiant(cle) + '-provenance'">
-            Prérempli depuis : {{ origine.libelle }}, donnée du
-            {{ origine.dateDeLaDonnee | date: 'd MMMM y, HH:mm' }}.
+            {{ t('ecran.formulaire-dynamique.prerempli-depuis-donnee', { origine: origine.libelle, dateDeLaDonnee: (origine.dateDeLaDonnee | date: 'd MMMM y, HH:mm') }) }}
           </p>
         }
         @if (erreurDe(cle); as message) {
@@ -375,8 +376,9 @@ const RANG = /^(.+)\[([0-9]{1,3})\]$/;
   `,
 })
 export class FormulaireDynamique {
+  protected readonly t = libellesDeLEcran(LIBELLES_FORMULAIRE_DYNAMIQUE);
   readonly formulaire = input.required<FormulairePublie>();
-  readonly libelleEnvoi = input('Enregistrer la fiche');
+  readonly libelleEnvoi = input<string>();
   /** Réponses au départ : préremplies à l'ouverture, ou celles d'une saisie reprise. */
   readonly reponsesInitiales = input<Readonly<Record<string, string>>>({});
   readonly origines = input<Readonly<Record<string, OrigineAffichee>>>({});
@@ -490,8 +492,8 @@ export class FormulaireDynamique {
   protected options(question: QuestionSaisie): readonly { code: string; libelle: string }[] {
     return question.type === 'OUI_NON'
       ? [
-          { code: 'OUI', libelle: 'Oui' },
-          { code: 'NON', libelle: 'Non' },
+          { code: 'OUI', libelle: this.t('ecran.formulaire-dynamique.oui') },
+          { code: 'NON', libelle: this.t('ecran.formulaire-dynamique.non') },
         ]
       : question.choix;
   }
@@ -640,6 +642,6 @@ export class FormulaireDynamique {
     const base = anomalie.cle.replace(RANG, '$1');
     const rang = RANG.exec(anomalie.cle)?.[2];
     const libelle = this.formulaire().questions.find((question) => question.code === base)?.libelle ?? base;
-    return rang ? `${libelle} (ligne ${rang})` : libelle;
+    return rang ? this.t('ecran.formulaire-dynamique.ligne-2', { libelle, rang }) : libelle;
   }
 }

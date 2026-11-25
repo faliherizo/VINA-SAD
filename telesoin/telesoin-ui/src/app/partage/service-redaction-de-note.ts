@@ -5,6 +5,8 @@ import { Observable, firstValueFrom, map } from 'rxjs';
 import { urlApi } from '../noyau/configuration';
 import { Notifications } from '../noyau/notifications';
 import { ValeurDeReferentiel } from './selection-referentiel';
+import { libellesDeLEcran } from '../noyau/libelles';
+import { LIBELLES_SERVICE_REDACTION_DE_NOTE } from './libelles-service-redaction-de-note';
 
 /** Un brouillon de note (critère 4.5, ADR-0057) : lu par son seul auteur, jamais par d'autres. */
 export interface VueBrouillonDeNote {
@@ -62,6 +64,7 @@ export interface VueGabaritDeNote {
  */
 @Injectable()
 export class ServiceRedactionDeNote {
+  private readonly t = libellesDeLEcran(LIBELLES_SERVICE_REDACTION_DE_NOTE);
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
 
@@ -120,7 +123,7 @@ export class ServiceRedactionDeNote {
   async inscrire(usager: string, identifiant: string): Promise<boolean> {
     const inscrite = await this.reussir(this.http.post(`${this.adresse(usager, identifiant)}/inscription`, {}));
     if (inscrite) {
-      this.notifications.succes('Note inscrite au dossier.');
+      this.notifications.succes(this.t('ecran.service-redaction-de-note.note-inscrite-au-dossier'));
     }
     return inscrite;
   }

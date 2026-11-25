@@ -14,6 +14,8 @@ import {
   etatDeLaFiche,
   texteOuRien,
 } from './service-dictionnaire-des-interventions';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_DICTIONNAIRE_DES_INTERVENTIONS } from './libelles-dictionnaire-des-interventions';
 
 /** Le formulaire ouvert sous une fiche : sa définition, ou une correspondance de plus. */
 interface Edition {
@@ -36,13 +38,12 @@ interface Edition {
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
-        <h1>Dictionnaire des interventions et des services</h1>
+        <h1>{{ t('ecran.dictionnaire-des-interventions.dictionnaire-des-interventions-et-des-services') }}</h1>
         <p class="ts-entete-page__precision">
-          Ce que recouvre chaque type d'intervention et chaque service, dans quelle unité on le compte, et ses
-          codes dans les nomenclatures de l'établissement. Le code et le libellé restent à l'écran des référentiels.
+          {{ t('ecran.dictionnaire-des-interventions.ce-que-recouvre-chaque-type-d-intervention') }}
         </p>
       </div>
-      <a class="ts-bouton telecharger" [href]="adresseCsv">Télécharger le dictionnaire (CSV)</a>
+      <a class="ts-bouton telecharger" [href]="adresseCsv">{{ t('ecran.dictionnaire-des-interventions.telecharger-le-dictionnaire-csv') }}</a>
     </header>
 
     <p class="ts-lecteur-ecran" role="status">{{ annonce() }}</p>
@@ -59,32 +60,30 @@ interface Edition {
                 <div class="ligne__principal">
                   <p class="ligne__titre">{{ fiche.libelle }} <span class="code">{{ fiche.code }}</span></p>
                   <p class="ligne__meta">
-                    {{ etat(fiche) }}{{ fiche.active ? '' : ' · valeur désactivée' }}
-                    {{ fiche.codeExterne ? ' · code externe ' + fiche.codeExterne : '' }}
+                    {{ etat(fiche) }}{{ (fiche.active ? '' : t('ecran.dictionnaire-des-interventions.valeur-desactivee')) }}
+                    {{ fiche.codeExterne ? (' ' + t('ecran.dictionnaire-des-interventions.code-externe', { codeExterne: fiche.codeExterne })) : '' }}
                   </p>
                   @if (fiche.definition) {
                     <dl class="proprietes">
-                      <div><dt>Définition</dt><dd>{{ fiche.definition }}</dd></div>
-                      <div><dt>Unité</dt><dd>{{ fiche.unite?.libelle ?? 'Non précisée' }}</dd></div>
-                      <div><dt>Durée normée</dt><dd>{{ fiche.dureeNormeeMinutes ? fiche.dureeNormeeMinutes + ' min' : 'Aucune' }}</dd></div>
-                      <div><dt>Valide</dt><dd>du {{ fiche.valideDu }}{{ fiche.valideAu ? ' au ' + fiche.valideAu : '' }}</dd></div>
+                      <div><dt>{{ t('ecran.dictionnaire-des-interventions.definition') }}</dt><dd>{{ fiche.definition }}</dd></div>
+                      <div><dt>{{ t('ecran.dictionnaire-des-interventions.unite') }}</dt><dd>{{ fiche.unite?.libelle ?? t('ecran.dictionnaire-des-interventions.non-precisee') }}</dd></div>
+                      <div><dt>{{ t('ecran.dictionnaire-des-interventions.duree-normee') }}</dt><dd>{{ fiche.dureeNormeeMinutes ? t('ecran.dictionnaire-des-interventions.min', { dureeNormeeMinutes: fiche.dureeNormeeMinutes }) : t('ecran.dictionnaire-des-interventions.aucune') }}</dd></div>
+                      <div><dt>{{ t('ecran.dictionnaire-des-interventions.valide') }}</dt><dd>{{ t('ecran.dictionnaire-des-interventions.du', { valideDu: fiche.valideDu, valideAu: fiche.valideAu ? (' ' + t('ecran.dictionnaire-des-interventions.au', { valideAu: fiche.valideAu })) : '' }) }}</dd></div>
                     </dl>
                   }
                   @if (fiche.correspondances.length > 0) {
-                    <ul class="correspondances" [attr.aria-label]="'Correspondances de ' + fiche.libelle">
+                    <ul class="correspondances" [attr.aria-label]="t('ecran.dictionnaire-des-interventions.correspondances', { fiche: fiche.libelle })">
                       @for (correspondance of fiche.correspondances; track correspondance.identifiant) {
                         <li>
                           <span>
                             {{ correspondance.nomenclature.libelle }} : <strong>{{ correspondance.code }}</strong>
-                            {{ correspondance.libelle ? '(' + correspondance.libelle + ')' : '' }}
-                            — du {{ correspondance.valideDu }}{{ correspondance.valideAu ? ' au ' + correspondance.valideAu : '' }}
-                            {{ correspondance.enVigueur ? '· en vigueur' : '· hors vigueur' }}
+                            {{ t(correspondance.enVigueur ? 'ecran.dictionnaire-des-interventions.du-en-vigueur' : 'ecran.dictionnaire-des-interventions.du-hors-vigueur', { correspondance: correspondance.libelle ? '(' + correspondance.libelle + ')' : '', valideDu: correspondance.valideDu, valideAu: correspondance.valideAu ? (' ' + t('ecran.dictionnaire-des-interventions.au', { valideAu: correspondance.valideAu })) : '' }) }}
                           </span>
                           @if (peutAdministrer() && correspondance.enVigueur && !correspondance.valideAu) {
                             <button type="button" class="ts-bouton ts-bouton--compact"
-                                    [attr.aria-label]="'Fermer la correspondance ' + correspondance.code + ' de ' + fiche.libelle"
+                                    [attr.aria-label]="t('ecran.dictionnaire-des-interventions.fermer-la-correspondance', { correspondance: correspondance.code, fiche: fiche.libelle })"
                                     (click)="fermer(fiche, correspondance.identifiant, correspondance.code)">
-                              Fermer
+                              {{ t('ecran.dictionnaire-des-interventions.fermer') }}
                             </button>
                           }
                         </li>
@@ -95,14 +94,14 @@ interface Edition {
                 @if (peutAdministrer()) {
                   <div class="actions">
                     <button type="button" class="ts-bouton" [attr.aria-expanded]="estOuverte(fiche, 'definition')"
-                            [attr.aria-label]="'Définir ' + fiche.libelle" (click)="ouvrir(fiche, 'definition')">
-                      Définir
+                            [attr.aria-label]="t('ecran.dictionnaire-des-interventions.definir', { fiche: fiche.libelle })" (click)="ouvrir(fiche, 'definition')">
+                      {{ t('ecran.dictionnaire-des-interventions.definir-2') }}
                     </button>
                     @if (fiche.definition) {
                       <button type="button" class="ts-bouton" [attr.aria-expanded]="estOuverte(fiche, 'correspondance')"
-                              [attr.aria-label]="'Ajouter une correspondance à ' + fiche.libelle"
+                              [attr.aria-label]="t('ecran.dictionnaire-des-interventions.ajouter-une-correspondance', { fiche: fiche.libelle })"
                               (click)="ouvrir(fiche, 'correspondance')">
-                        Ajouter une correspondance
+                        {{ t('ecran.dictionnaire-des-interventions.ajouter-une-correspondance-2') }}
                       </button>
                     }
                   </div>
@@ -110,37 +109,37 @@ interface Edition {
                 @if (estOuverte(fiche, 'definition')) {
                   <form class="formulaire" (ngSubmit)="definir(fiche)">
                     <div class="champ">
-                      <label [for]="'definition-' + fiche.valeur">Définition</label>
+                      <label [for]="'definition-' + fiche.valeur">{{ t('ecran.dictionnaire-des-interventions.definition') }}</label>
                       <textarea [id]="'definition-' + fiche.valeur" class="ts-champ__controle" name="definition"
                                 maxlength="2000" required [(ngModel)]="definition"></textarea>
                     </div>
                     <div class="grille">
                       <div class="champ">
-                        <label [for]="'unite-' + fiche.valeur">Unité de mesure</label>
+                        <label [for]="'unite-' + fiche.valeur">{{ t('ecran.dictionnaire-des-interventions.unite-de-mesure') }}</label>
                         <select [id]="'unite-' + fiche.valeur" class="ts-champ__controle" name="unite" [(ngModel)]="unite">
-                          <option value="">Non précisée</option>
+                          <option value="">{{ t('ecran.dictionnaire-des-interventions.non-precisee') }}</option>
                           @for (option of unites(); track option.id) {
                             <option [value]="option.id">{{ option.libelle }}</option>
                           }
                         </select>
                       </div>
                       <div class="champ">
-                        <label [for]="'duree-' + fiche.valeur">Durée normée (minutes)</label>
+                        <label [for]="'duree-' + fiche.valeur">{{ t('ecran.dictionnaire-des-interventions.duree-normee-minutes') }}</label>
                         <input [id]="'duree-' + fiche.valeur" class="ts-champ__controle" name="duree" type="number"
                                min="1" max="1440" inputmode="numeric" [(ngModel)]="duree" />
                       </div>
                       <div class="champ">
-                        <label [for]="'du-' + fiche.valeur">Valide du</label>
+                        <label [for]="'du-' + fiche.valeur">{{ t('ecran.dictionnaire-des-interventions.valide-2') }}</label>
                         <input [id]="'du-' + fiche.valeur" class="ts-champ__controle" name="du" type="date" [(ngModel)]="du" />
                       </div>
                       <div class="champ">
-                        <label [for]="'au-' + fiche.valeur">Valide jusqu'au (exclu, facultatif)</label>
+                        <label [for]="'au-' + fiche.valeur">{{ t('ecran.dictionnaire-des-interventions.valide-jusqu-au-exclu-facultatif') }}</label>
                         <input [id]="'au-' + fiche.valeur" class="ts-champ__controle" name="au" type="date" [(ngModel)]="au" />
                       </div>
                     </div>
                     <div class="actions">
-                      <button type="submit" class="ts-bouton ts-bouton--principal">Enregistrer la définition</button>
-                      <button type="button" class="ts-bouton ts-bouton--discret" (click)="edition.set(null)">Annuler</button>
+                      <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.dictionnaire-des-interventions.enregistrer-la-definition') }}</button>
+                      <button type="button" class="ts-bouton ts-bouton--discret" (click)="edition.set(null)">{{ t('ecran.dictionnaire-des-interventions.annuler') }}</button>
                     </div>
                   </form>
                 }
@@ -148,33 +147,33 @@ interface Edition {
                   <form class="formulaire" (ngSubmit)="ajouter(fiche)">
                     <div class="grille">
                       <div class="champ">
-                        <label [for]="'nomenclature-' + fiche.valeur">Nomenclature</label>
+                        <label [for]="'nomenclature-' + fiche.valeur">{{ t('ecran.dictionnaire-des-interventions.nomenclature') }}</label>
                         <select [id]="'nomenclature-' + fiche.valeur" class="ts-champ__controle" name="nomenclature"
                                 required [(ngModel)]="nomenclature">
-                          <option value="">— Choisissez —</option>
+                          <option value="">{{ t('ecran.dictionnaire-des-interventions.choisissez') }}</option>
                           @for (option of nomenclatures(); track option.id) {
                             <option [value]="option.id">{{ option.libelle }}</option>
                           }
                         </select>
                       </div>
                       <div class="champ">
-                        <label [for]="'code-' + fiche.valeur">Code dans la nomenclature</label>
+                        <label [for]="'code-' + fiche.valeur">{{ t('ecran.dictionnaire-des-interventions.code-dans-la-nomenclature') }}</label>
                         <input [id]="'code-' + fiche.valeur" class="ts-champ__controle" name="code" maxlength="60" required
                                [(ngModel)]="code" />
                       </div>
                       <div class="champ">
-                        <label [for]="'libelle-' + fiche.valeur">Libellé (facultatif)</label>
+                        <label [for]="'libelle-' + fiche.valeur">{{ t('ecran.dictionnaire-des-interventions.libelle-facultatif') }}</label>
                         <input [id]="'libelle-' + fiche.valeur" class="ts-champ__controle" name="libelle" maxlength="200"
                                [(ngModel)]="libelle" />
                       </div>
                       <div class="champ">
-                        <label [for]="'debut-' + fiche.valeur">Valide du</label>
+                        <label [for]="'debut-' + fiche.valeur">{{ t('ecran.dictionnaire-des-interventions.valide-2') }}</label>
                         <input [id]="'debut-' + fiche.valeur" class="ts-champ__controle" name="debut" type="date" [(ngModel)]="du" />
                       </div>
                     </div>
                     <div class="actions">
-                      <button type="submit" class="ts-bouton ts-bouton--principal">Ajouter la correspondance</button>
-                      <button type="button" class="ts-bouton ts-bouton--discret" (click)="edition.set(null)">Annuler</button>
+                      <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.dictionnaire-des-interventions.ajouter-la-correspondance') }}</button>
+                      <button type="button" class="ts-bouton ts-bouton--discret" (click)="edition.set(null)">{{ t('ecran.dictionnaire-des-interventions.annuler') }}</button>
                     </div>
                   </form>
                 }
@@ -185,8 +184,8 @@ interface Edition {
       </section>
     } @empty {
       <div class="ts-carte ts-etat-vide">
-        <strong>Aucune valeur à documenter</strong>
-        <span>Aucun type d'intervention ni service offert n'est disponible pour vos modules.</span>
+        <strong>{{ t('ecran.dictionnaire-des-interventions.aucune-valeur-a-documenter') }}</strong>
+        <span>{{ t('ecran.dictionnaire-des-interventions.aucun-type-d-intervention-ni-service-offert') }}</span>
       </div>
     }
   `,
@@ -341,6 +340,7 @@ interface Edition {
   `,
 })
 export class DictionnaireDesInterventions {
+  protected readonly t = libellesDeLEcran(LIBELLES_DICTIONNAIRE_DES_INTERVENTIONS, { traduit: false });
   private readonly service = inject(ServiceDictionnaireDesInterventions);
   private readonly contexte = inject(ContexteUtilisateur);
   private readonly notifications = inject(Notifications);
@@ -410,7 +410,7 @@ export class DictionnaireDesInterventions {
           valideDu: texteOuRien(this.du),
           valideAu: texteOuRien(this.au),
         }),
-      `Définition de « ${fiche.libelle} » enregistrée.`,
+      this.t('ecran.dictionnaire-des-interventions.definition-de-enregistree', { fiche: fiche.libelle }),
     );
   }
 
@@ -424,14 +424,14 @@ export class DictionnaireDesInterventions {
           valideDu: texteOuRien(this.du),
           valideAu: null,
         }),
-      `Correspondance ${this.code.trim()} ajoutée à « ${fiche.libelle} ».`,
+      this.t('ecran.dictionnaire-des-interventions.correspondance-ajoutee', { trim: this.code.trim(), fiche: fiche.libelle }),
     );
   }
 
   protected async fermer(fiche: FicheDuDictionnaire, correspondance: string, code: string): Promise<void> {
     await this.agir(
       () => this.service.fermerUneCorrespondance(fiche, correspondance, null),
-      `Correspondance ${code} de « ${fiche.libelle} » fermée aujourd'hui.`,
+      this.t('ecran.dictionnaire-des-interventions.correspondance-de-fermee-aujourd-hui', { code, fiche: fiche.libelle }),
     );
   }
 

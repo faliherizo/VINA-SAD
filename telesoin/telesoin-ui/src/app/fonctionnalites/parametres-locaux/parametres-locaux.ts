@@ -14,6 +14,8 @@ import {
   libelleDuParametre,
   provenance,
 } from './service-parametres-locaux';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_PARAMETRES_LOCAUX } from './libelles-parametres-locaux';
 
 /**
  * Paramètres par territoire et par unité administrative (critère 1.3 du Devis, ADR-0024).
@@ -135,11 +137,10 @@ import {
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
-        <h1>Paramètres par territoire</h1>
+        <h1>{{ t('ecran.parametres-locaux.parametres-par-territoire') }}</h1>
         <p class="ts-entete-page__precision">
-          Une valeur distincte pour un territoire ou une unité administrative. La plus précise
-          l'emporte&nbsp;: unité, puis territoire, puis établissement (écran
-          <a routerLink="/parametres">Paramètres</a>), puis défaut du module.
+          {{ t('ecran.parametres-locaux.une-valeur-distincte-pour-un-territoire') }}
+          <a routerLink="/parametres">{{ t('ecran.parametres-locaux.parametres') }}</a>{{ t('ecran.parametres-locaux.puis-defaut-du-module') }}
         </p>
       </div>
     </header>
@@ -154,7 +155,7 @@ import {
           </div>
           <div class="ts-carte__corps">
             <p class="aide">
-              Établissement : <strong>{{ valeurDe(module.etablissement, champ.cle)?.valeur }}</strong>
+              {{ t('ecran.parametres-locaux.etablissement') }} <strong>{{ valeurDe(module.etablissement, champ.cle)?.valeur }}</strong>
               ({{ provenanceDe(module.etablissement, champ.cle) }}). {{ bornes(champ) }}
             </p>
             <ul class="liste">
@@ -164,7 +165,7 @@ import {
                     *ngTemplateOutlet="ligneDuLieu; context: { lieu: territoire, module, champ }"
                   ></ng-container>
                   @if (territoire.unites.length > 0) {
-                    <ul class="liste liste--unites" [attr.aria-label]="'Unités de ' + territoire.libelle">
+                    <ul class="liste liste--unites" [attr.aria-label]="t('ecran.parametres-locaux.unites', { territoire: territoire.libelle })">
                       @for (unite of territoire.unites; track unite.code) {
                         <li class="ligne" [class.ligne--inactive]="!unite.actif">
                           <ng-container
@@ -177,7 +178,7 @@ import {
                 </li>
               } @empty {
                 <li class="vide">
-                  Aucun territoire : déclarez-les à l'écran <a routerLink="/organisation">Organisation</a>.
+                  {{ t('ecran.parametres-locaux.aucun-territoire-declarez-les-a-l-ecran') }} <a routerLink="/organisation">{{ t('ecran.parametres-locaux.organisation') }}</a>.
                 </li>
               }
             </ul>
@@ -185,19 +186,19 @@ import {
         </section>
       }
     } @empty {
-      <p class="vide">{{ chargement() ? 'Chargement…' : 'Aucun paramètre ne se règle par lieu pour vos modules.' }}</p>
+      <p class="vide">{{ t(chargement() ? 'ecran.parametres-locaux.chargement' : 'ecran.parametres-locaux.aucun-parametre-ne-se-regle-par-lieu-pour-vos') }}</p>
     }
 
     <ng-template #ligneDuLieu let-lieu="lieu" let-module="module" let-champ="champ">
       <div class="ligne__principal">
         <p class="ligne__titre">
-          {{ lieu.niveau === 'UNITE' ? 'Unité' : 'Territoire' }} — {{ lieu.libelle }}
+          {{ t(lieu.niveau === 'UNITE' ? 'ecran.parametres-locaux.unite' : 'ecran.parametres-locaux.territoire') }} — {{ lieu.libelle }}
           @if (!lieu.actif) {
-            <span class="ts-etiquette">Désactivé</span>
+            <span class="ts-etiquette">{{ t('ecran.parametres-locaux.desactive') }}</span>
           }
         </p>
         <p class="ligne__meta">
-          Vaut <strong>{{ valeurDe(lieu.valeurs, champ.cle)?.valeur }}</strong>
+          {{ t('ecran.parametres-locaux.vaut') }} <strong>{{ valeurDe(lieu.valeurs, champ.cle)?.valeur }}</strong>
           ({{ provenanceDe(lieu.valeurs, champ.cle) }})
         </p>
       </div>
@@ -206,16 +207,16 @@ import {
           type="button"
           class="ts-bouton ts-bouton--compact"
           [attr.aria-expanded]="edition() === cle(module, champ, lieu)"
-          [attr.aria-label]="'Modifier la valeur pour ' + lieu.libelle"
+          [attr.aria-label]="t('ecran.parametres-locaux.modifier-la-valeur', { lieu: lieu.libelle })"
           (click)="ouvrir(module, champ, lieu)"
         >
-          Modifier
+          {{ t('ecran.parametres-locaux.modifier') }}
         </button>
       }
       @if (edition() === cle(module, champ, lieu)) {
         <form class="formulaire" (ngSubmit)="enregistrer(module, champ, lieu, saisie.valeur)">
           <div class="champ">
-            <label [for]="'valeur-' + cle(module, champ, lieu)">Valeur pour {{ lieu.libelle }}</label>
+            <label [for]="'valeur-' + cle(module, champ, lieu)">{{ t('ecran.parametres-locaux.valeur', { lieu: lieu.libelle }) }}</label>
             <input
               [id]="'valeur-' + cle(module, champ, lieu)"
               class="ts-champ__controle"
@@ -228,7 +229,7 @@ import {
             />
           </div>
           <div class="champ">
-            <label [for]="'du-' + cle(module, champ, lieu)">À partir du</label>
+            <label [for]="'du-' + cle(module, champ, lieu)">{{ t('ecran.parametres-locaux.a-partir') }}</label>
             <input
               [id]="'du-' + cle(module, champ, lieu)"
               class="ts-champ__controle"
@@ -239,22 +240,21 @@ import {
             />
           </div>
           <div class="actions">
-            <button type="submit" class="ts-bouton">Enregistrer la valeur</button>
+            <button type="submit" class="ts-bouton">{{ t('ecran.parametres-locaux.enregistrer-la-valeur') }}</button>
             <button type="button" class="ts-bouton ts-bouton--discret" (click)="enregistrer(module, champ, lieu, '')">
-              Revenir à la valeur héritée
+              {{ t('ecran.parametres-locaux.revenir-a-la-valeur-heritee') }}
             </button>
-            <button type="button" class="ts-bouton ts-bouton--discret" (click)="edition.set(null)">Annuler</button>
+            <button type="button" class="ts-bouton ts-bouton--discret" (click)="edition.set(null)">{{ t('ecran.parametres-locaux.annuler') }}</button>
           </div>
         </form>
       }
       @if (lieu.historique.length > 0) {
         <details>
-          <summary>Historique de {{ lieu.libelle }} ({{ lieu.historique.length }})</summary>
+          <summary>{{ t('ecran.parametres-locaux.historique', { lieu: lieu.libelle, historique: lieu.historique.length }) }}</summary>
           <ul>
             @for (surcharge of lieu.historique; track surcharge.saisieA) {
               <li>
-                {{ surcharge.valeur ?? 'retour à la valeur héritée' }}, à partir du
-                {{ surcharge.effectifDu | date: 'longDate' }} — {{ surcharge.auteur }}
+                {{ t('ecran.parametres-locaux.a-partir-2', { valeur: surcharge.valeur ?? t('ecran.parametres-locaux.retour-a-la-valeur-heritee'), effectifDu: (surcharge.effectifDu | date: 'longDate'), auteur: surcharge.auteur }) }}
               </li>
             }
           </ul>
@@ -264,6 +264,7 @@ import {
   `,
 })
 export class ParametresLocaux {
+  protected readonly t = libellesDeLEcran(LIBELLES_PARAMETRES_LOCAUX, { traduit: false });
   private readonly service = inject(ServiceParametresLocaux);
   private readonly notifications = inject(Notifications);
 
@@ -293,7 +294,7 @@ export class ParametresLocaux {
 
   protected bornes(champ: VueChamp): string {
     return champ.minimum !== null && champ.maximum !== null
-      ? `De ${champ.minimum} à ${champ.maximum}.`
+      ? this.t('ecran.parametres-locaux.de', { minimum: champ.minimum, maximum: champ.maximum })
       : '';
   }
 
@@ -312,9 +313,9 @@ export class ParametresLocaux {
     try {
       await this.service.surcharger(module.module, champ.cle, lieu, valeur, this.saisie.du);
       const message = valeur
-        ? `${lieu.libelle} : ${valeur} à partir du ${this.saisie.du || 'jour même'}.`
-        : `${lieu.libelle} revient à la valeur héritée.`;
-      this.notifications.succes('Paramètre enregistré', message);
+        ? this.t('ecran.parametres-locaux.a-partir-3', { lieu: lieu.libelle, valeur, du: this.saisie.du || this.t('ecran.parametres-locaux.jour-meme') })
+        : this.t('ecran.parametres-locaux.revient-a-la-valeur-heritee', { lieu: lieu.libelle });
+      this.notifications.succes(this.t('ecran.parametres-locaux.parametre-enregistre'), message);
       this.annonce.set(message);
       this.edition.set(null);
       await this.charger();

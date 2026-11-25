@@ -5,6 +5,8 @@ import { firstValueFrom } from 'rxjs';
 import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
 import { Page, TAILLE_PAGE_PAR_DEFAUT, accumuler, aUnePageSuivante, pageVide } from '../../partage/modeles-pagination';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_SERVICE_REGISTRE } from './libelles-service-registre';
 
 /** Une fiche du registre local. */
 export interface VueUsager {
@@ -94,6 +96,7 @@ export interface Saisie {
  */
 @Injectable({ providedIn: 'root' })
 export class ServiceRegistre {
+  private readonly t = libellesDeLEcran(LIBELLES_SERVICE_REGISTRE);
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
 
@@ -176,7 +179,7 @@ export class ServiceRegistre {
       this.fiches.set(numeroPage === 0 ? page.elements : accumuler(this.fiches(), page));
       this.dernierePage.set(page);
     } catch {
-      this.notifications.erreur('Le registre n’a pas pu être chargé.');
+      this.notifications.erreur(this.t('ecran.service-registre.le-registre-n-a-pas-pu-etre-charge'));
     } finally {
       this.chargement.set(false);
     }
@@ -187,11 +190,11 @@ export class ServiceRegistre {
       const cree = await firstValueFrom(
         this.http.post<VueUsager>(urlApi('/api/registre-usagers'), saisie),
       );
-      this.notifications.succes('Fiche créée.', cree.nomAffichage);
+      this.notifications.succes(this.t('ecran.service-registre.fiche-creee'), cree.nomAffichage);
       await this.rafraichir();
       return cree;
     } catch (echec) {
-      this.notifications.erreur('La fiche n’a pas été créée.', motif(echec));
+      this.notifications.erreur(this.t('ecran.service-registre.la-fiche-n-a-pas-ete-creee'), motif(echec));
       return null;
     }
   }
@@ -212,7 +215,7 @@ export class ServiceRegistre {
       );
     } catch (echec) {
       this.annuaireCourant.set(null);
-      this.notifications.erreur('Le dossier clinique n’a pas répondu.', motif(echec));
+      this.notifications.erreur(this.t('ecran.service-registre.le-dossier-clinique-n-a-pas-repondu'), motif(echec));
     } finally {
       this.rechercheAnnuaire.set(false);
     }
@@ -236,7 +239,7 @@ export class ServiceRegistre {
         ),
       );
     } catch (echec) {
-      this.notifications.erreur('La comparaison a échoué.', motif(echec));
+      this.notifications.erreur(this.t('ecran.service-registre.la-comparaison-a-echoue'), motif(echec));
     }
   }
 
@@ -248,13 +251,13 @@ export class ServiceRegistre {
           ecraserLesEcarts,
         }),
       );
-      this.notifications.succes('Fiche rapatriée.', fiche.nomAffichage);
+      this.notifications.succes(this.t('ecran.service-registre.fiche-rapatriee'), fiche.nomAffichage);
       this.comparaisonCourante.set(null);
       this.identiteCourante.set(null);
       await Promise.all([this.rafraichir(), this.rechargerLAnnuaire()]);
       return true;
     } catch (echec) {
-      this.notifications.erreur('Le rapatriement a été refusé.', motif(echec));
+      this.notifications.erreur(this.t('ecran.service-registre.le-rapatriement-a-ete-refuse'), motif(echec));
       return false;
     }
   }
@@ -306,16 +309,16 @@ export class ServiceRegistre {
         // Un avertissement, non une erreur : les lignes valables sont bien entrées, et présenter
         // l'ensemble comme un échec ferait relancer un import déjà à moitié fait.
         this.notifications.avertissement(
-          `${compte.creees} fiche(s) créée(s), ${compte.refusees} ligne(s) refusée(s).`,
-          'Le détail des refus figure ci-dessous, ligne par ligne.',
+          this.t('ecran.service-registre.fiche-s-creee-s-ligne-s-refusee', { creees: compte.creees, refusees: compte.refusees }),
+          this.t('ecran.service-registre.le-detail-des-refus-figure-ci-dessous-ligne'),
         );
       } else {
-        this.notifications.succes(`${compte.creees} fiche(s) créée(s).`,
-          compte.deja > 0 ? `${compte.deja} personne(s) figuraient déjà au registre.` : undefined);
+        this.notifications.succes(this.t('ecran.service-registre.fiche-s-creee', { creees: compte.creees }),
+          compte.deja > 0 ? this.t('ecran.service-registre.personne-s-figuraient-deja-au-registre', { deja: compte.deja }) : undefined);
       }
       await this.rafraichir();
     } catch (echec) {
-      this.notifications.erreur('Le fichier n’a pas pu être importé.', motif(echec));
+      this.notifications.erreur(this.t('ecran.service-registre.le-fichier-n-a-pas-pu-etre-importe'), motif(echec));
     } finally {
       this.importEnCours.set(false);
     }

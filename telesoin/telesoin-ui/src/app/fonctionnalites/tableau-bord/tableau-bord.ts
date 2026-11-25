@@ -24,6 +24,8 @@ import { Dialogue } from '../../partage/dialogue';
 import { SelectionReferentiel } from '../../partage/selection-referentiel';
 import { TuileIndicateur } from '../../partage/tuile-indicateur';
 import { ServiceAlertes } from './service-alertes';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_TABLEAU_BORD } from './libelles-tableau-bord';
 
 /**
  * Tableau de bord populationnel : la vue de travail principale de l'intervenant.
@@ -56,36 +58,36 @@ import { ServiceAlertes } from './service-alertes';
   template: `
     <section class="entete">
       <div class="titre">
-        <h1>Tableau de bord populationnel</h1>
+        <h1>{{ t('ecran.tableau-bord.tableau-de-bord-populationnel') }}</h1>
         <p class="sous-titre">
-          Alertes ouvertes de l'établissement, les plus prioritaires d'abord.
+          {{ t('ecran.tableau-bord.alertes-ouvertes-de-l-etablissement-les-plus') }}
         </p>
       </div>
 
       <div class="indicateurs">
-        <ts-tuile-indicateur intitule="Alertes ouvertes" [valeur]="service.nombreTotal()" />
+        <ts-tuile-indicateur [intitule]="t('ecran.tableau-bord.alertes-ouvertes')" [valeur]="service.nombreTotal()" />
         <ts-tuile-indicateur
-          intitule="Urgentes ou critiques"
+          [intitule]="t('ecran.tableau-bord.urgentes-ou-critiques')"
           [valeur]="service.nombreCritiques()"
           [saillante]="service.nombreCritiques() > 0"
         />
         <ts-tuile-indicateur
-          intitule="Délai dépassé"
+          [intitule]="t('ecran.tableau-bord.delai-depasse')"
           [valeur]="service.nombreEscalades()"
-          precision="prise en charge attendue"
+          [precision]="t('ecran.tableau-bord.prise-en-charge-attendue')"
           [saillante]="service.nombreEscalades() > 0"
         />
         <ts-tuile-indicateur
-          intitule="Alerte la plus ancienne"
+          [intitule]="t('ecran.tableau-bord.alerte-la-plus-ancienne')"
           [valeur]="service.anciennetePlusVieilleMinutes() | anciennete"
           [numerique]="false"
-          precision="de la file"
+          [precision]="t('ecran.tableau-bord.de-la-file')"
         />
       </div>
     </section>
 
-    <section class="barre-outils" aria-label="Filtres de la file">
-      <div class="filtres" role="group" aria-label="Filtrer par niveau">
+    <section class="barre-outils" [attr.aria-label]="t('ecran.tableau-bord.filtres-de-la-file')">
+      <div class="filtres" role="group" [attr.aria-label]="t('ecran.tableau-bord.filtrer-par-niveau')">
         @for (niveau of niveaux; track niveau.valeur) {
           <button
             type="button"
@@ -105,23 +107,23 @@ import { ServiceAlertes } from './service-alertes';
         [disabled]="service.enChargement()"
         (click)="service.rafraichir()"
       >
-        {{ service.enChargement() ? 'Actualisation…' : 'Actualiser' }}
+        {{ t(service.enChargement() ? 'ecran.tableau-bord.actualisation' : 'ecran.tableau-bord.actualiser') }}
       </button>
     </section>
 
-    <section class="file" aria-label="File des alertes">
+    <section class="file" [attr.aria-label]="t('ecran.tableau-bord.file-des-alertes')">
       @if (service.enChargement() && service.elements().length === 0) {
         @for (rang of squelettes; track rang) {
           <div class="ts-squelette squelette-ligne"></div>
         }
       } @else if (service.elements().length === 0) {
         <div class="ts-carte ts-etat-vide">
-          <strong>Aucune alerte à traiter</strong>
+          <strong>{{ t('ecran.tableau-bord.aucune-alerte-a-traiter') }}</strong>
           <span>
             @if (service.nombreTotal() > 0) {
-              Aucune alerte ne correspond aux filtres appliqués.
+              {{ t('ecran.tableau-bord.aucune-alerte-ne-correspond-aux-filtres') }}
             } @else {
-              La file est vide pour votre établissement.
+              {{ t('ecran.tableau-bord.la-file-est-vide-pour-votre-etablissement') }}
             }
           </span>
         </div>
@@ -136,7 +138,7 @@ import { ServiceAlertes } from './service-alertes';
                   <ts-badge-niveau [niveau]="alerte.niveau" />
                   <span class="ts-badge ts-badge--neutre">{{ etat(alerte) }}</span>
                   @if (alerte.escaladeRequise) {
-                    <span class="ts-badge ts-badge--critique">Délai dépassé</span>
+                    <span class="ts-badge ts-badge--critique">{{ t('ecran.tableau-bord.delai-depasse') }}</span>
                   }
                   <span class="anciennete">{{ alerte.minutesEcoulees | anciennete }}</span>
                 </div>
@@ -162,7 +164,7 @@ import { ServiceAlertes } from './service-alertes';
                   }
                   @if (alerte.seuilApplique) {
                     <span class="seuil">
-                      seuil appliqué
+                      {{ t('ecran.tableau-bord.seuil-applique') }}
                       <strong class="ts-chiffres">{{ alerte.seuilApplique }}</strong>
                     </span>
                   }
@@ -177,7 +179,7 @@ import { ServiceAlertes } from './service-alertes';
                   [disabled]="alerte.etat === 'PRISE_EN_CHARGE'"
                   (click)="service.prendreEnCharge(alerte.identifiant)"
                 >
-                  Prendre en charge
+                  {{ t('ecran.tableau-bord.prendre-en-charge') }}
                 </button>
 
                 <!--
@@ -195,7 +197,7 @@ import { ServiceAlertes } from './service-alertes';
                   *tsAUnRole="rolesIntervenant"
                   (click)="basculerEscalade(alerte.identifiant)"
                 >
-                  Escalader…
+                  {{ t('ecran.tableau-bord.escalader') }}
                 </button>
 
                 <button
@@ -203,7 +205,7 @@ import { ServiceAlertes } from './service-alertes';
                   class="ts-bouton ts-bouton--compact ts-bouton--discret"
                   (click)="basculerFermeture(alerte.identifiant)"
                 >
-                  Fermer…
+                  {{ t('ecran.tableau-bord.fermer') }}
                 </button>
               </div>
             </li>
@@ -220,7 +222,7 @@ import { ServiceAlertes } from './service-alertes';
           exclusion structurelle, puisqu'un seul peut être ouvert.
         -->
         <ts-dialogue
-          titre="Escalader l'alerte"
+          [titre]="t('ecran.tableau-bord.escalader-l-alerte')"
           [ouvert]="escaladeOuverte() !== null"
           (ferme)="refermerLesFormulaires()"
         >
@@ -232,7 +234,7 @@ import { ServiceAlertes } from './service-alertes';
             <form class="escalade" (submit)="escalader($event, alerte.identifiant)">
               <label class="ts-champ">
                 <span class="ts-champ__intitule" for="motif-escalade">
-                  Pourquoi cette alerte demande quelqu'un d'autre
+                  {{ t('ecran.tableau-bord.pourquoi-cette-alerte-demande-quelqu') }}
                 </span>
                 <input
                   id="motif-escalade"
@@ -240,7 +242,7 @@ import { ServiceAlertes } from './service-alertes';
                   name="justification"
                   required
                   minlength="5"
-                  placeholder="Ex. : désaturation persistante malgré l'oxygène"
+                  [attr.placeholder]="t('ecran.tableau-bord.ex-desaturation-persistante-malgre-l-oxygene')"
                   [value]="justification()"
                   (input)="changerLaJustification($event)"
                 />
@@ -253,14 +255,14 @@ import { ServiceAlertes } from './service-alertes';
                 class="ts-bouton ts-bouton--principal"
                 [disabled]="justification().trim().length < 5"
               >
-                Escalader l'alerte
+                {{ t('ecran.tableau-bord.escalader-l-alerte') }}
               </button>
             </form>
           }
         </ts-dialogue>
 
         <ts-dialogue
-          titre="Fermer l'alerte"
+          [titre]="t('ecran.tableau-bord.fermer-l-alerte')"
           [ouvert]="fermetureOuverte() !== null"
           (ferme)="refermerLesFormulaires()"
         >
@@ -277,12 +279,12 @@ import { ServiceAlertes } from './service-alertes';
               <ts-selection-referentiel
                 class="motif"
                 type="motif-de-fermeture-d-alerte"
-                libelle="Disposition à documenter"
-                aide="Ce qui a été fait, ou constaté : un faux positif documenté recalibre les seuils."
+                [libelle]="t('ecran.tableau-bord.disposition-a-documenter')"
+                [aide]="t('ecran.tableau-bord.ce-qui-a-ete-fait-ou-constate-un-faux-positif')"
                 [(valeur)]="motifChoisi"
               />
               <button type="submit" class="ts-bouton ts-bouton--principal" [disabled]="!motifChoisi()">
-                Fermer l'alerte
+                {{ t('ecran.tableau-bord.fermer-l-alerte') }}
               </button>
             </form>
           }
@@ -521,6 +523,7 @@ import { ServiceAlertes } from './service-alertes';
   `,
 })
 export class TableauBord implements OnInit {
+  protected readonly t = libellesDeLEcran(LIBELLES_TABLEAU_BORD, { traduit: false });
   protected readonly service = inject(ServiceAlertes);
 
   protected readonly rolesIntervenant = ['ROLE_TS_INTERVENANT'] as const;
@@ -529,13 +532,13 @@ export class TableauBord implements OnInit {
   protected readonly niveaux: readonly {
     valeur: NiveauAlerte | 'TOUS';
     libelle: string;
-  }[] = [
-    { valeur: 'TOUS', libelle: 'Toutes' },
-    { valeur: 'CRITIQUE', libelle: 'Critiques' },
-    { valeur: 'URGENTE', libelle: 'Urgentes' },
-    { valeur: 'VIGILANCE', libelle: 'Vigilance' },
-    { valeur: 'INFORMATION', libelle: 'Information' },
-  ];
+  }[] = ((t) => ([
+    { valeur: 'TOUS', get libelle() { return t('ecran.tableau-bord.toutes'); } },
+    { valeur: 'CRITIQUE', get libelle() { return t('ecran.tableau-bord.critiques'); } },
+    { valeur: 'URGENTE', get libelle() { return t('ecran.tableau-bord.urgentes'); } },
+    { valeur: 'VIGILANCE', get libelle() { return t('ecran.tableau-bord.vigilance'); } },
+    { valeur: 'INFORMATION', get libelle() { return t('ecran.tableau-bord.information'); } },
+  ]))(this.t);
 
   /** Identifiant du motif choisi dans le référentiel « motif-de-fermeture-d-alerte ». */
   protected readonly motifChoisi = signal<string | null>(null);

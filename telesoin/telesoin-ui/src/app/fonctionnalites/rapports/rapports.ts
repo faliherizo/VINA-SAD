@@ -17,6 +17,8 @@ import {
   etatDuTri,
   operateurEnClair,
 } from './service-rapports';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_RAPPORTS } from './libelles-rapports';
 
 /**
  * Rapports — section 8 de l'avis (lot G), filtres, tri, vues enregistrées et détail (lot K1, critère
@@ -38,14 +40,13 @@ import {
   template: `
     <section class="entete">
       <div>
-        <h1>Rapports</h1>
+        <h1>{{ t('ecran.rapports.rapports') }}</h1>
         <p class="sous-titre">
-          Agrégations des mêmes faits que l'extraction d'évaluation — les chiffres ne peuvent pas
-          diverger.
+          {{ t('ecran.rapports.agregations-des-memes-faits-que-l-extraction') }}
         </p>
       </div>
 
-      <div class="groupe" role="group" aria-label="Période du rapport">
+      <div class="groupe" role="group" [attr.aria-label]="t('ecran.rapports.periode-du-rapport')">
         @for (periode of periodes; track periode.jours) {
           <button
             type="button"
@@ -61,7 +62,7 @@ import {
 
     <p class="ts-lecteur-ecran" role="status">{{ annonce() }}</p>
 
-    <section class="catalogue" aria-label="Rapports offerts">
+    <section class="catalogue" [attr.aria-label]="t('ecran.rapports.rapports-offerts')">
       @for (type of service.catalogue(); track type.code) {
         <button
           type="button"
@@ -75,41 +76,40 @@ import {
         </button>
       } @empty {
         <div class="ts-carte ts-etat-vide">
-          <strong>Catalogue indisponible</strong>
-          <span>Aucun rapport n'a pu être chargé.</span>
+          <strong>{{ t('ecran.rapports.catalogue-indisponible') }}</strong>
+          <span>{{ t('ecran.rapports.aucun-rapport-n-a-pu-etre-charge') }}</span>
         </div>
       }
     </section>
 
     <section class="ts-carte" aria-labelledby="titre-vues">
       <div class="ts-carte__entete">
-        <h2 id="titre-vues">Vues enregistrées</h2>
+        <h2 id="titre-vues">{{ t('ecran.rapports.vues-enregistrees') }}</h2>
       </div>
       <div class="ts-carte__corps">
-        <ul class="vues" aria-label="Vues enregistrées">
+        <ul class="vues" [attr.aria-label]="t('ecran.rapports.vues-enregistrees')">
           @for (vue of service.vues(); track vue.identifiant) {
             <li class="vue">
               <div class="vue__texte">
                 <strong>{{ vue.nom }}</strong>
                 <span>
-                  {{ vue.titreRapport }} · {{ vue.periodeJours }} jours ·
-                  {{ vue.filtres.length }} filtre(s) · {{ partageEnClair(vue) }}
+                  {{ t('ecran.rapports.jours-filtre', { titreRapport: vue.titreRapport, periodeJours: vue.periodeJours, filtres: vue.filtres.length, partageEnClair: partageEnClair(vue) }) }}
                 </span>
               </div>
               <div class="actions">
-                <button type="button" class="ts-bouton" [attr.aria-label]="'Ouvrir la vue ' + vue.nom" (click)="ouvrir(vue)">
-                  Ouvrir
+                <button type="button" class="ts-bouton" [attr.aria-label]="t('ecran.rapports.ouvrir-la-vue', { vue: vue.nom })" (click)="ouvrir(vue)">
+                  {{ t('ecran.rapports.ouvrir') }}
                 </button>
                 @if (vue.mienne) {
-                  <button type="button" class="ts-bouton ts-bouton--discret" [attr.aria-label]="'Supprimer la vue ' + vue.nom"
+                  <button type="button" class="ts-bouton ts-bouton--discret" [attr.aria-label]="t('ecran.rapports.supprimer-la-vue', { vue: vue.nom })"
                           (click)="supprimer(vue)">
-                    Supprimer
+                    {{ t('ecran.rapports.supprimer') }}
                   </button>
                 }
               </div>
             </li>
           } @empty {
-            <li class="vide">Aucune vue enregistrée. Affichez un rapport, puis enregistrez-le sous un nom.</li>
+            <li class="vide">{{ t('ecran.rapports.aucune-vue-enregistree-affichez-un-rapport') }}</li>
           }
         </ul>
       </div>
@@ -118,27 +118,26 @@ import {
     @if (service.enChargement()) {
       <div class="ts-squelette squelette-tableau"></div>
     } @else if (service.rapport(); as rapport) {
-      <section class="ts-carte" aria-label="Résultat du rapport">
+      <section class="ts-carte" [attr.aria-label]="t('ecran.rapports.resultat-du-rapport')">
         <div class="ts-carte__entete">
           <div>
             <h2 id="titre-resultat">{{ rapport.titre }}</h2>
             <p class="periode">
-              Du {{ rapport.debut | date: 'longDate' }} au {{ rapport.fin | date: 'longDate' }} ·
-              produit le {{ rapport.produitA | date: 'medium' }}
+              {{ t('ecran.rapports.du-au-produit', { debut: (rapport.debut | date: 'longDate'), fin: (rapport.fin | date: 'longDate'), produitA: (rapport.produitA | date: 'medium') }) }}
             </p>
           </div>
           <a class="ts-bouton ts-bouton--compact" [href]="adresseCsv(rapport.code)">
-            Exporter en CSV
-            <span class="ts-lecteur-ecran">— rapport {{ rapport.titre }}, tel qu'affiché</span>
+            {{ t('ecran.rapports.exporter-en-csv') }}
+            <span class="ts-lecteur-ecran">{{ t('ecran.rapports.rapport-tel-qu-affiche', { rapport: rapport.titre }) }}</span>
           </a>
         </div>
 
         <div class="ts-carte__corps">
           <form class="filtre" aria-labelledby="titre-filtre" (ngSubmit)="ajouterLeFiltre()">
-            <h3 id="titre-filtre">Filtrer le rapport</h3>
+            <h3 id="titre-filtre">{{ t('ecran.rapports.filtrer-le-rapport') }}</h3>
             <div class="filtre__champs">
               <div class="champ">
-                <label for="filtre-colonne">Colonne</label>
+                <label for="filtre-colonne">{{ t('ecran.rapports.colonne') }}</label>
                 <select id="filtre-colonne" class="ts-champ__controle" name="colonne" [(ngModel)]="colonne"
                         (ngModelChange)="operateur = 'CONTIENT'">
                   @for (nom of rapport.colonnes; track nom) {
@@ -147,7 +146,7 @@ import {
                 </select>
               </div>
               <div class="champ">
-                <label for="filtre-operateur">Comparaison</label>
+                <label for="filtre-operateur">{{ t('ecran.rapports.comparaison') }}</label>
                 <select id="filtre-operateur" class="ts-champ__controle" name="operateur" [(ngModel)]="operateur">
                   @for (choix of operateursPossibles(); track choix.code) {
                     <option [value]="choix.code">{{ choix.libelle }}</option>
@@ -155,18 +154,18 @@ import {
                 </select>
               </div>
               <div class="champ">
-                <label for="filtre-valeur">Valeur</label>
+                <label for="filtre-valeur">{{ t('ecran.rapports.valeur') }}</label>
                 <input id="filtre-valeur" class="ts-champ__controle" name="valeur" maxlength="200" [(ngModel)]="valeur"
                        [attr.inputmode]="colonneNumerique() ? 'decimal' : null" />
               </div>
-              <button type="submit" class="ts-bouton">Ajouter le filtre</button>
+              <button type="submit" class="ts-bouton">{{ t('ecran.rapports.ajouter-le-filtre') }}</button>
             </div>
             @if (service.filtres().length > 0) {
-              <ul class="filtres-actifs" aria-label="Filtres appliqués">
+              <ul class="filtres-actifs" [attr.aria-label]="t('ecran.rapports.filtres-appliques')">
                 @for (filtre of service.filtres(); track $index; let rang = $index) {
                   <li>
                     <button type="button" class="ts-bouton ts-bouton--compact" (click)="retirer(rang)"
-                            [attr.aria-label]="'Retirer le filtre : ' + filtre.colonne + ' ' + enClair(filtre.operateur) + ' ' + filtre.valeur">
+                            [attr.aria-label]="t('ecran.rapports.retirer-le-filtre', { colonne: filtre.colonne, enClair: enClair(filtre.operateur), valeur: filtre.valeur })">
                       {{ filtre.colonne }} {{ enClair(filtre.operateur) }} « {{ filtre.valeur }} » <span aria-hidden="true">×</span>
                     </button>
                   </li>
@@ -178,17 +177,16 @@ import {
           @if (rapport.vide) {
             <p class="vide">
               @if (service.filtres().length > 0) {
-                Aucune ligne ne correspond aux filtres. Retirez un filtre pour élargir le rapport.
+                {{ t('ecran.rapports.aucune-ligne-ne-correspond-aux-filtres-retirez') }}
               } @else {
-                Aucune donnée sur cette période. Ce n'est pas un résultat nul : c'est l'absence de
-                résultat, et il vaut mieux le dire que d'afficher des zéros.
+                {{ t('ecran.rapports.aucune-donnee-sur-cette-periode-ce-n-est-pas') }}
               }
             </p>
           } @else {
-            <div class="tableau-defilant" tabindex="0" role="region" [attr.aria-label]="'Tableau : ' + rapport.titre">
+            <div class="tableau-defilant" tabindex="0" role="region" [attr.aria-label]="t('ecran.rapports.tableau', { rapport: rapport.titre })">
               <table>
                 <caption class="ts-lecteur-ecran">
-                  {{ rapport.titre }} — {{ rapport.lignes.length }} lignes. Les en-têtes de colonne trient le tableau.
+                  {{ t('ecran.rapports.lignes-les-en-tetes-de-colonne-trient', { rapport: rapport.titre, lignes: rapport.lignes.length }) }}
                 </caption>
                 <thead>
                   <tr>
@@ -201,7 +199,7 @@ import {
                       </th>
                     }
                     @if (offreUnDetail()) {
-                      <th scope="col">Détail</th>
+                      <th scope="col">{{ t('ecran.rapports.detail') }}</th>
                     }
                   </tr>
                 </thead>
@@ -214,8 +212,8 @@ import {
                       @if (offreUnDetail()) {
                         <td>
                           <button type="button" class="ts-bouton ts-bouton--compact" (click)="ouvrirLeDetail(ligne)"
-                                  [attr.aria-label]="'Voir le détail : ' + designation(ligne)">
-                            Détail
+                                  [attr.aria-label]="t('ecran.rapports.voir-le-detail', { designation: designation(ligne) })">
+                            {{ t('ecran.rapports.detail') }}
                           </button>
                         </td>
                       }
@@ -226,7 +224,7 @@ import {
             </div>
 
             <details class="dictionnaire">
-              <summary>Que compte chaque colonne ?</summary>
+              <summary>{{ t('ecran.rapports.que-compte-chaque-colonne') }}</summary>
               <dl>
                 @for (colonne of rapport.colonnes; track colonne; let index = $index) {
                   <div>
@@ -239,26 +237,26 @@ import {
           }
 
           <form class="enregistrer" aria-labelledby="titre-enregistrer" (ngSubmit)="enregistrer()">
-            <h3 id="titre-enregistrer">Enregistrer cette vue</h3>
-            <p class="aide">Le rapport, la période, les filtres et le tri; jamais les chiffres, recalculés à chaque ouverture.</p>
+            <h3 id="titre-enregistrer">{{ t('ecran.rapports.enregistrer-cette-vue') }}</h3>
+            <p class="aide">{{ t('ecran.rapports.le-rapport-la-periode-les-filtres-et-le-tri') }}</p>
             <div class="filtre__champs">
               <div class="champ">
-                <label for="vue-nom">Nom de la vue</label>
+                <label for="vue-nom">{{ t('ecran.rapports.nom-de-la-vue') }}</label>
                 <input id="vue-nom" class="ts-champ__controle" name="nom" maxlength="120" required [(ngModel)]="nomDeVue" />
               </div>
               @if (peutPartager()) {
                 <div class="champ">
-                  <label for="vue-partage">Partager avec</label>
+                  <label for="vue-partage">{{ t('ecran.rapports.partager') }}</label>
                   <select id="vue-partage" class="ts-champ__controle" name="partage" [(ngModel)]="partage">
-                    <option value="PERSONNELLE">Personne d'autre</option>
+                    <option value="PERSONNELLE">{{ t('ecran.rapports.personne-d-autre') }}</option>
                     @for (equipe of equipes(); track equipe.identifiant) {
-                      <option [value]="'EQUIPE:' + equipe.identifiant">L'équipe {{ equipe.libelle }}</option>
+                      <option [value]="'EQUIPE:' + equipe.identifiant">{{ t('ecran.rapports.l-equipe', { equipe: equipe.libelle }) }}</option>
                     }
-                    <option value="ETABLISSEMENT">Tout l'établissement</option>
+                    <option value="ETABLISSEMENT">{{ t('ecran.rapports.tout-l-etablissement') }}</option>
                   </select>
                 </div>
               }
-              <button type="submit" class="ts-bouton ts-bouton--principal">Enregistrer cette vue</button>
+              <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.rapports.enregistrer-cette-vue') }}</button>
             </div>
           </form>
         </div>
@@ -268,21 +266,21 @@ import {
         <section class="ts-carte" aria-labelledby="titre-detail">
           <div class="ts-carte__entete">
             <div>
-              <h2 id="titre-detail" tabindex="-1">Détail — {{ detail.titre }}</h2>
-              <p class="periode">{{ ligneEnClair(detail.ligne) }} · {{ detail.elements.length }} élément(s)</p>
+              <h2 id="titre-detail" tabindex="-1">{{ t('ecran.rapports.detail-2', { detail: detail.titre }) }}</h2>
+              <p class="periode">{{ t('ecran.rapports.element', { ligneEnClair: ligneEnClair(detail.ligne), elements: detail.elements.length }) }}</p>
             </div>
-            <button type="button" class="ts-bouton ts-bouton--compact" (click)="fermerLeDetail()">Fermer le détail</button>
+            <button type="button" class="ts-bouton ts-bouton--compact" (click)="fermerLeDetail()">{{ t('ecran.rapports.fermer-le-detail') }}</button>
           </div>
           <div class="ts-carte__corps">
             @if (detail.tronque) {
-              <p class="aide">Seuls les {{ detail.elements.length }} premiers éléments sont montrés : resserrez la période.</p>
+              <p class="aide">{{ t('ecran.rapports.seuls-les-premiers-elements-sont-montres', { elements: detail.elements.length }) }}</p>
             }
             @if (detail.elements.length === 0) {
-              <p class="vide">Aucun élément que vous puissiez consulter derrière cette ligne.</p>
+              <p class="vide">{{ t('ecran.rapports.aucun-element-que-vous-puissiez-consulter') }}</p>
             } @else {
-              <div class="tableau-defilant" tabindex="0" role="region" aria-label="Tableau du détail">
+              <div class="tableau-defilant" tabindex="0" role="region" [attr.aria-label]="t('ecran.rapports.tableau-du-detail')">
                 <table>
-                  <caption class="ts-lecteur-ecran">Éléments comptés par la ligne {{ ligneEnClair(detail.ligne) }}</caption>
+                  <caption class="ts-lecteur-ecran">{{ t('ecran.rapports.elements-comptes-par-la-ligne', { ligneEnClair: ligneEnClair(detail.ligne) }) }}</caption>
                   <thead>
                     <tr>
                       @for (colonne of detail.colonnes; track colonne.nom) {
@@ -313,8 +311,8 @@ import {
       }
     } @else {
       <div class="ts-carte ts-etat-vide">
-        <strong>Aucun rapport sélectionné</strong>
-        <span>Choisissez un rapport ci-dessus pour le produire.</span>
+        <strong>{{ t('ecran.rapports.aucun-rapport-selectionne') }}</strong>
+        <span>{{ t('ecran.rapports.choisissez-un-rapport-ci-dessus') }}</span>
       </div>
     }
   `,
@@ -605,6 +603,7 @@ import {
   `,
 })
 export class Rapports implements OnInit {
+  protected readonly t = libellesDeLEcran(LIBELLES_RAPPORTS, { traduit: false });
   protected readonly service = inject(ServiceRapports);
   private readonly contexte = inject(ContexteUtilisateur);
   private readonly notifications = inject(Notifications);
@@ -665,35 +664,35 @@ export class Rapports implements OnInit {
   protected trier(colonne: string): void {
     this.service.trierPar(colonne);
     const tri = this.service.tri();
-    this.annonce.set(`Rapport trié par ${colonne}, ordre ${tri?.sens === 'DECROISSANT' ? 'décroissant' : 'croissant'}.`);
+    this.annonce.set(this.t(tri?.sens === 'DECROISSANT' ? 'ecran.rapports.rapport-trie-par-ordre-decroissant' : 'ecran.rapports.rapport-trie-par-ordre-croissant', { colonne }));
   }
 
   protected ajouterLeFiltre(): void {
     const colonne = this.colonneChoisie();
     if (!colonne || !this.valeur.trim()) {
-      this.notifications.erreur('Choisissez une colonne et saisissez une valeur pour filtrer.');
+      this.notifications.erreur(this.t('ecran.rapports.choisissez-une-colonne-et-saisissez-une-valeur'));
       return;
     }
     this.service.ajouterUnFiltre({ colonne, operateur: this.operateur, valeur: this.valeur });
-    this.annonce.set(`Filtre ajouté : ${colonne} ${operateurEnClair(this.operateur)} ${this.valeur.trim()}.`);
+    this.annonce.set(this.t('ecran.rapports.filtre-ajoute', { colonne, operateurEnClair: operateurEnClair(this.operateur), valeur: this.valeur.trim() }));
     this.valeur = '';
   }
 
   protected retirer(rang: number): void {
     this.service.retirerLeFiltre(rang);
-    this.annonce.set('Filtre retiré.');
+    this.annonce.set(this.t('ecran.rapports.filtre-retire'));
   }
 
   protected async enregistrer(): Promise<void> {
     if (!this.nomDeVue.trim()) {
-      this.notifications.erreur('Donnez un nom à la vue pour l’enregistrer.');
+      this.notifications.erreur(this.t('ecran.rapports.donnez-un-nom-a-la-vue-pour-l-enregistrer'));
       return;
     }
     const [portee, equipe] = this.partage.split(':') as [Partage, string | undefined];
     try {
       const vue = await this.service.enregistrerLaVue(this.nomDeVue, portee, equipe ?? null);
-      this.notifications.succes(`Vue « ${vue.nom} » enregistrée.`);
-      this.annonce.set(`Vue « ${vue.nom} » enregistrée.`);
+      this.notifications.succes(this.t('ecran.rapports.vue-enregistree', { vue: vue.nom }));
+      this.annonce.set(this.t('ecran.rapports.vue-enregistree', { vue: vue.nom }));
       this.nomDeVue = '';
     } catch {
       // Le refus du serveur — nom déjà pris, partage refusé — est présenté par l'intercepteur.
@@ -702,14 +701,14 @@ export class Rapports implements OnInit {
 
   protected async ouvrir(vue: VueEnregistree): Promise<void> {
     await this.service.ouvrirLaVue(vue);
-    this.annonce.set(`Vue « ${vue.nom} » ouverte.`);
+    this.annonce.set(this.t('ecran.rapports.vue-ouverte', { vue: vue.nom }));
   }
 
   protected async supprimer(vue: VueEnregistree): Promise<void> {
     try {
       await this.service.supprimerLaVue(vue);
-      this.notifications.succes(`Vue « ${vue.nom} » supprimée.`);
-      this.annonce.set(`Vue « ${vue.nom} » supprimée.`);
+      this.notifications.succes(this.t('ecran.rapports.vue-supprimee', { vue: vue.nom }));
+      this.annonce.set(this.t('ecran.rapports.vue-supprimee', { vue: vue.nom }));
     } catch {
       // L'intercepteur a présenté le refus.
     }
@@ -727,7 +726,7 @@ export class Rapports implements OnInit {
 
   protected fermerLeDetail(): void {
     this.service.fermerLeDetail();
-    this.annonce.set('Détail fermé.');
+    this.annonce.set(this.t('ecran.rapports.detail-ferme'));
   }
 
   protected designation(ligne: readonly string[]): string {
@@ -745,12 +744,12 @@ export class Rapports implements OnInit {
   }
 
   protected partageEnClair(vue: VueEnregistree): string {
-    const auteur = vue.mienne ? '' : ' · partagée avec vous';
+    const auteur = (vue.mienne ? '' : this.t('ecran.rapports.partagee-avec-vous'));
     switch (vue.partage) {
       case 'EQUIPE':
-        return `équipe ${vue.libelleEquipe ?? ''}${auteur}`;
+        return this.t('ecran.rapports.equipe', { libelleEquipe: vue.libelleEquipe ?? '', auteur });
       case 'ETABLISSEMENT':
-        return `tout l'établissement${auteur}`;
+        return this.t('ecran.rapports.tout-l-etablissement-2', { auteur });
       default:
         return 'personnelle';
     }

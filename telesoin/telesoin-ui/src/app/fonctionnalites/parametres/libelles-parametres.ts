@@ -1,0 +1,24 @@
+/**
+ * Libellés de `parametres.ts`, par clé du fichier de référence `i18n/interface_fr.properties`
+ * (critère 1.2, ADR-0108). La valeur ici est la valeur livrée, montrée tant que le serveur n'a pas rendu les
+ * libellés effectifs.
+ */
+export const LIBELLES_PARAMETRES = {
+  'ecran.parametres.parametres': 'Paramètres',
+  'ecran.parametres.les-reglages-propres-a-votre-etablissement':
+    "Les réglages propres à votre établissement. Une nouvelle valeur s'applique à partir de la date choisie — aujourd'hui au plus tôt — et l'ancienne reste à l'historique.",
+  'ecran.parametres.en-vigueur': '{{cle}} — en vigueur :',
+  'ecran.parametres.a-partir': 'À partir du',
+  'ecran.parametres.fixer': 'Fixer',
+  'ecran.parametres.a-venir': 'À venir :',
+  'ecran.parametres.le': '{{cle}} = {{valeur}} le {{effectifDu}}',
+  'ecran.parametres.historique': 'Historique ({{historique}})',
+  'ecran.parametres.a-partir-2': ', à partir du {{effectifDu}} — {{auteur}}',
+  'ecran.parametres.chargement': 'Chargement…',
+  'ecran.parametres.aucun-parametre-pour-vos-modules': 'Aucun paramètre pour vos modules.',
+  'ecran.parametres.de': 'De {{minimum}} à {{maximum}}.',
+  'ecran.parametres.par-defaut': '{{bornes}}Par défaut : {{defaut}}.',
+  'ecran.parametres.parametre-fixe': 'Paramètre fixé',
+  'ecran.parametres.vaudra-a-partir': '{{cle}} vaudra {{valeur}} à partir du {{du}}.',
+  'ecran.parametres.vaut': '{{cle}} vaut {{valeur}}.',
+} as const;

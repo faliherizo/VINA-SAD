@@ -11,6 +11,8 @@ import {
   aUnePageSuivante,
   pageVide,
 } from '../../partage/modeles-pagination';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_SERVICE_TACHES } from './libelles-service-taches';
 
 export type EtatTache = 'A_FAIRE' | 'EN_COURS' | 'FAITE' | 'ANNULEE';
 /**
@@ -135,6 +137,7 @@ export interface CompteursTaches {
  */
 @Injectable({ providedIn: 'root' })
 export class ServiceTaches {
+  private readonly t = libellesDeLEcran(LIBELLES_SERVICE_TACHES, { traduit: false });
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
 
@@ -182,7 +185,7 @@ export class ServiceTaches {
         firstValueFrom(
           this.http.post(urlApi('/api/taches'), { usager, libelle, echeance }),
         ) as Promise<unknown>,
-      'Tâche ouverte.',
+      this.t('ecran.service-taches.tache-ouverte'),
     );
   }
 
@@ -194,7 +197,7 @@ export class ServiceTaches {
     return this.transition(
       identifiant,
       `transitions/${encodeURIComponent(transition.code)}`,
-      `${transition.libelle} : fait.`,
+      this.t('ecran.service-taches.fait', { transition: transition.libelle }),
       motif ? { motif } : {},
     );
   }
@@ -222,7 +225,7 @@ export class ServiceTaches {
       const detail = erreur instanceof HttpErrorResponse ? erreur.error?.detail : null;
       return typeof detail === 'string' && detail.trim() ? detail : REFUS_SANS_DETAIL;
     }
-    this.notifications.succes(`${transition.libelle} : fait, réalisation consignée.`);
+    this.notifications.succes(this.t('ecran.service-taches.fait-realisation-consignee', { transition: transition.libelle }));
     await this.rafraichir();
     return null;
   }
@@ -252,7 +255,7 @@ export class ServiceTaches {
     return this.transition(
       identifiant,
       'reassignation',
-      'Tâche réassignée.',
+      this.t('ecran.service-taches.tache-reassignee'),
       motif ? { assigneA, motif } : { assigneA },
     );
   }

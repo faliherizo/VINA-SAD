@@ -5,6 +5,8 @@ import { firstValueFrom } from 'rxjs';
 import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
 import { ARRIERE_PLAN } from '../../noyau/session';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_SERVICE_MESSAGERIE } from './libelles-service-messagerie';
 
 export interface Conversation {
   readonly usager: string;
@@ -37,6 +39,7 @@ interface ResumeDeMessagerie {
  */
 @Injectable({ providedIn: 'root' })
 export class ServiceMessagerie {
+  private readonly t = libellesDeLEcran(LIBELLES_SERVICE_MESSAGERIE);
   /** Une minute : assez pour qu'un message se sache, assez rare pour ne rien coûter. */
   private static readonly PERIODE_MS = 60_000;
 
@@ -96,13 +99,13 @@ export class ServiceMessagerie {
     const filsConcernes = releve.conversations.filter((fil) => fil.messagesNonLus > 0);
     const detail =
       filsConcernes.length === 1
-        ? `De ${filsConcernes[0].nomAffichage}.`
-        : `Dans ${filsConcernes.length} conversations.`;
+        ? this.t('ecran.service-messagerie.de', { nomAffichage: filsConcernes[0].nomAffichage })
+        : this.t('ecran.service-messagerie.dans-conversations', { filsConcernes: filsConcernes.length });
 
     this.notifications.information(
-      arrivees === 1 ? 'Nouveau message' : `${arrivees} nouveaux messages`,
+      arrivees === 1 ? this.t('ecran.service-messagerie.nouveau-message') : this.t('ecran.service-messagerie.nouveaux-messages', { arrivees }),
       detail,
-      { chemin: '/messagerie', libelle: 'Aller le lire' },
+      { chemin: '/messagerie', libelle: this.t('ecran.service-messagerie.aller-le-lire') },
     );
   }
 

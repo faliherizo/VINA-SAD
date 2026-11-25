@@ -4,6 +4,8 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../noyau/configuration';
 import { Notifications } from '../noyau/notifications';
+import { libellesDeLEcran } from '../noyau/libelles';
+import { LIBELLES_SERVICE_PROFIL } from './libelles-service-profil';
 
 export interface VueProfil {
   readonly identifiant: string;
@@ -28,6 +30,7 @@ export interface VueProfil {
  */
 @Injectable({ providedIn: 'root' })
 export class ServiceProfil {
+  private readonly t = libellesDeLEcran(LIBELLES_SERVICE_PROFIL);
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
 
@@ -56,7 +59,7 @@ export class ServiceProfil {
           precision: precision.trim() || null,
         }),
       );
-      this.notifications.succes('Profil enregistré', 'Vos correspondants verront ces informations.');
+      this.notifications.succes(this.t('ecran.service-profil.profil-enregistre'), this.t('ecran.service-profil.vos-correspondants-verront-ces-informations'));
       await this.charger();
       return true;
     } catch {
@@ -73,9 +76,8 @@ export class ServiceProfil {
     try {
       await firstValueFrom(this.http.post(urlApi('/api/profils/moi/photo'), corps));
       this.notifications.succes(
-        'Photo enregistrée',
-        "Elle a été recadrée et ré-encodée : les informations de prise de vue, dont le lieu, " +
-          "n'ont pas été conservées.",
+        this.t('ecran.service-profil.photo-enregistree'),
+        this.t('ecran.service-profil.elle-a-ete-recadree-et-re-encodee'),
       );
       await this.charger();
       return true;

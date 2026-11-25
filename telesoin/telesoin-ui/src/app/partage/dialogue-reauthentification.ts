@@ -7,6 +7,8 @@ import { CLE_RETOUR_APRES_REAUTHENTIFICATION, Reauthentification } from '../noya
 import { Session } from '../noyau/session';
 import { SortieVersLeFournisseur } from '../noyau/sortie-vers-le-fournisseur';
 import { Dialogue } from './dialogue';
+import { libellesDeLEcran } from '../noyau/libelles';
+import { LIBELLES_DIALOGUE_REAUTHENTIFICATION } from './libelles-dialogue-reauthentification';
 
 /**
  * Confirmation d'identité avant une action sensible (devis 18.9; ADR-0025).
@@ -22,7 +24,7 @@ import { Dialogue } from './dialogue';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Dialogue, FormsModule],
   template: `
-    <ts-dialogue titre="Confirmez votre identité" [ouvert]="reauthentification.ouverte()" (ferme)="abandonner()">
+    <ts-dialogue [titre]="t('ecran.dialogue-reauthentification.confirmez-votre-identite')" [ouvert]="reauthentification.ouverte()" (ferme)="abandonner()">
       <!--
         Contenu rendu seulement à l'ouverture : la boîte est montée sur tous les écrans, et ses
         champs « Mot de passe » et « Code », même masqués, doubleraient ceux de l'écran de connexion
@@ -30,33 +32,32 @@ import { Dialogue } from './dialogue';
       -->
       @if (reauthentification.ouverte()) {
       <p class="explication">
-        Cette action est protégée : elle exige une preuve d'identité récente.
+        {{ t('ecran.dialogue-reauthentification.cette-action-est-protegee-elle-exige') }}
       </p>
       @if (etablissementFederation(); as etablissement) {
         <p class="explication">
-          Vous serez conduit chez le service d'identités de votre établissement, puis ramené ici.
-          Refaites ensuite l'action.
+          {{ t('ecran.dialogue-reauthentification.vous-serez-conduit-chez-le-service-d-identites') }}
         </p>
         <button type="button" class="ts-bouton ts-bouton--principal action" (click)="parLeFournisseur(etablissement)">
-          Confirmer auprès du service d'identités
+          {{ t('ecran.dialogue-reauthentification.confirmer-aupres-du-service-d-identites') }}
         </button>
       } @else {
         <form class="formulaire" (ngSubmit)="confirmer()">
           <div class="ts-champ">
-            <label class="ts-champ__intitule" for="reauthentification-mot-de-passe">Mot de passe</label>
+            <label class="ts-champ__intitule" for="reauthentification-mot-de-passe">{{ t('ecran.dialogue-reauthentification.mot-de-passe') }}</label>
             <input id="reauthentification-mot-de-passe" name="motDePasse" type="password" class="ts-champ__controle"
                    autocomplete="current-password" required [(ngModel)]="motDePasse" />
           </div>
           <div class="ts-champ">
             <label class="ts-champ__intitule" for="reauthentification-code">
-              Code du second facteur (s'il est activé)
+              {{ t('ecran.dialogue-reauthentification.code-du-second-facteur-s-il-est-active') }}
             </label>
             <input id="reauthentification-code" name="code" class="ts-champ__controle" inputmode="numeric"
                    autocomplete="one-time-code" [(ngModel)]="code" />
           </div>
           <button type="submit" class="ts-bouton ts-bouton--principal action"
                   [disabled]="enCours() || motDePasse.length === 0">
-            {{ enCours() ? 'Vérification…' : 'Confirmer' }}
+            {{ t(enCours() ? 'ecran.dialogue-reauthentification.verification' : 'ecran.dialogue-reauthentification.confirmer') }}
           </button>
         </form>
       }
@@ -92,6 +93,7 @@ import { Dialogue } from './dialogue';
   `,
 })
 export class DialogueReauthentification {
+  protected readonly t = libellesDeLEcran(LIBELLES_DIALOGUE_REAUTHENTIFICATION);
   protected readonly reauthentification = inject(Reauthentification);
   private readonly session = inject(Session);
   private readonly sortie = inject(SortieVersLeFournisseur);
@@ -114,7 +116,7 @@ export class DialogueReauthentification {
       this.effacer();
       this.reauthentification.conclure(true);
     } catch {
-      this.echec.set('Mot de passe ou code incorrect. Vérifiez-les, puis reprenez.');
+      this.echec.set(this.t('ecran.dialogue-reauthentification.mot-de-passe-ou-code-incorrect-verifiez'));
     } finally {
       this.enCours.set(false);
     }
@@ -125,7 +127,7 @@ export class DialogueReauthentification {
       sessionStorage.setItem(CLE_RETOUR_APRES_REAUTHENTIFICATION, this.routeur.url);
       this.sortie.vers(await this.session.adresseDeFederation(etablissement, true));
     } catch {
-      this.echec.set('Le service d’identités de votre établissement ne répond pas. Réessayez plus tard.');
+      this.echec.set(this.t('ecran.dialogue-reauthentification.le-service-d-identites-de-votre-etablissement'));
     }
   }
 

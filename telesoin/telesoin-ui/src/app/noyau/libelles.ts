@@ -1,5 +1,5 @@
 import { HttpClient, HttpContext, HttpHeaders } from '@angular/common/http';
-import { Injectable, inject, signal } from '@angular/core';
+import { ElementRef, Injectable, Injector, effect, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from './configuration';
@@ -9,9 +9,14 @@ import { CodeDeLangue, FRANCAIS, languePreferee, memoriserLaLangue } from './lan
 /** Paramètre d'interpolation d'un libellé : {@code {{nom}}}, espaces tolérés. */
 const PARAMETRE = /\{\{\s*([A-Za-z]\w*)\s*\}\}/g;
 
-/** Substitue à chaque {@code {{nom}}} sa valeur; un paramètre sans valeur reste tel quel. */
-export function interpoler(texte: string, parametres: Readonly<Record<string, string>>): string {
-  return texte.replace(PARAMETRE, (trouve, nom: string) => parametres[nom] ?? trouve);
+/** Les valeurs d'un libellé, par paramètre; une valeur absente (nulle) s'affiche vide, comme dans un gabarit. */
+export type Parametres = Readonly<Record<string, unknown>>;
+
+/** Substitue à chaque {@code {{nom}}} sa valeur; un paramètre qui n'est pas fourni reste tel quel. */
+export function interpoler(texte: string, parametres: Parametres): string {
+  return texte.replace(PARAMETRE, (trouve, nom: string) =>
+    nom in parametres ? String(parametres[nom] ?? '') : trouve,
+  );
 }
 
 /**
@@ -27,7 +32,8 @@ export function interpoler(texte: string, parametres: Readonly<Record<string, st
  */
 @Injectable({ providedIn: 'root' })
 export class LibellesDeLInterface {
-  private readonly http = inject(HttpClient);
+  // À la lecture seulement : un composant qui affiche ses libellés livrés n'exige aucun client HTTP.
+  private readonly injecteur = inject(Injector);
   private readonly effectifs = signal<Readonly<Record<string, string>>>({});
   private readonly choisie = signal<CodeDeLangue>(languePreferee());
   private readonly servie = signal<CodeDeLangue>(FRANCAIS);
@@ -47,7 +53,7 @@ export class LibellesDeLInterface {
    *
    * @param repli la valeur livrée, que l'écran porte, montrée tant que le serveur n'a rien dit
    */
-  libelle(cle: string, repli: string, parametres: Readonly<Record<string, string>> = {}): string {
+  libelle(cle: string, repli: string, parametres: Parametres = {}): string {
     return interpoler(this.effectifs()[cle] ?? repli, parametres);
   }
 
@@ -57,7 +63,7 @@ export class LibellesDeLInterface {
     try {
       this.effectifs.set(
         await firstValueFrom(
-          this.http.get<Record<string, string>>(urlApi('/api/interface/libelles'), {
+          this.injecteur.get(HttpClient).get<Record<string, string>>(urlApi('/api/interface/libelles'), {
             headers: new HttpHeaders({ 'Accept-Language': langue }),
             context: new HttpContext().set(SANS_ANNONCE, true),
           }),
@@ -92,7 +98,18 @@ export class LibellesDeLInterface {
 }
 
 /** Ce qu'un écran affiche pour une de ses clés, paramètres interpolés. */
-export type Traduction<C extends string> = (cle: C, parametres?: Readonly<Record<string, string>>) => string;
+export type Traduction<C extends string> = (cle: C, parametres?: Parametres) => string;
+
+/** Comment un écran sert ses libellés. */
+export interface ServiceDesLibelles {
+  /**
+   * Faux tant qu'il reste à l'écran des textes rédigés dans le code : il s'affiche alors tout entier en
+   * français, et l'annonce, plutôt que de mêler deux langues (WCAG 3.1.2).
+   */
+  readonly traduit?: boolean;
+  /** Faux pour une enveloppe qui montre le contenu d'un autre : elle n'annonce pas la langue à sa place. */
+  readonly annonce?: boolean;
+}
 
 /**
  * Les libellés d'un écran, par clé du fichier de référence (ADR-0087, ADR-0108).
@@ -100,11 +117,25 @@ export type Traduction<C extends string> = (cle: C, parametres?: Readonly<Record
  * <p>L'écran déclare ses clés et leur valeur livrée dans une constante `LIBELLES_…` — que
  * `LibellesDesEcransTest` confronte, mot pour mot, à `i18n/interface_fr.properties` — et son gabarit
  * écrit `t('cle')` : le libellé renommé par l'établissement, dans la langue servie, sinon le livré.
+ * L'élément du composant annonce la langue qu'il affiche (`lang`, WCAG 3.1.2) : un panneau traduit posé
+ * dans un écran encore français, ou l'inverse, dit vrai sur lui-même.
  * À appeler dans un contexte d'injection (initialiseur de champ d'un composant).
  */
 export function libellesDeLEcran<T extends Readonly<Record<string, string>>>(
   livres: T,
+  { traduit = true, annonce = true }: ServiceDesLibelles = {},
 ): Traduction<Extract<keyof T, string>> {
   const libelles = inject(LibellesDeLInterface);
-  return (cle, parametres = {}) => libelles.libelle(cle, livres[cle], parametres);
+  if (annonce) annoncerLaLangue(libelles, traduit);
+  return (cle, parametres = {}) =>
+    traduit || libelles.langueServie() === FRANCAIS
+      ? libelles.libelle(cle, livres[cle], parametres)
+      : interpoler(livres[cle], parametres);
+}
+
+/** Tient à jour l'attribut `lang` de l'élément du composant; un service n'a pas d'élément. */
+function annoncerLaLangue(libelles: LibellesDeLInterface, traduit: boolean): void {
+  const element = inject<ElementRef<HTMLElement>>(ElementRef, { optional: true })?.nativeElement;
+  if (element === undefined) return;
+  effect(() => element.setAttribute('lang', traduit ? libelles.langueServie() : FRANCAIS));
 }

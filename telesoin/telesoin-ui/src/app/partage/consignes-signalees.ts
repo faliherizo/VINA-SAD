@@ -1,4 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { libellesDeLEcran } from '../noyau/libelles';
+import { LIBELLES_CONSIGNES_SIGNALEES } from './libelles-consignes-signalees';
 
 /** Une consigne de sécurité en vigueur, telle que l'agenda et le suivi la reçoivent du serveur (ADR-0051). */
 export interface ConsigneSignalee {
@@ -39,7 +41,7 @@ export interface ConsigneSignalee {
   template: `
     @if (consignes().length > 0) {
       <div class="ts-avis ts-avis--avertissement consignes">
-        <p class="titre"><span aria-hidden="true">⚠</span> Attention — consignes de sécurité en vigueur</p>
+        <p class="titre"><span aria-hidden="true">⚠</span> {{ t('ecran.consignes-signalees.attention-consignes-de-securite-en-vigueur') }}</p>
         @for (consigne of consignes(); track $index) {
           <p class="consigne"><strong>{{ consigne.categorie }}</strong> : {{ consigne.texte }}</p>
         }
@@ -48,6 +50,7 @@ export interface ConsigneSignalee {
   `,
 })
 export class ConsignesSignalees {
+  protected readonly t = libellesDeLEcran(LIBELLES_CONSIGNES_SIGNALEES);
   /** Les consignes en vigueur; vide si l'usager n'en a pas ou si la personne ne peut pas les lire. */
   readonly consignes = input<readonly ConsigneSignalee[]>([]);
 }

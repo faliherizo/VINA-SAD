@@ -4,6 +4,8 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
 import { Echanges } from '../../partage/echanges';
 import { Conversation, ServiceMessagerie } from './service-messagerie';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_MESSAGERIE } from './libelles-messagerie';
 
 /**
  * Messagerie et appels — un lieu à part.
@@ -135,14 +137,13 @@ import { Conversation, ServiceMessagerie } from './service-messagerie';
   template: `
     <section class="entete">
       <div>
-        <h1>Messagerie et appels</h1>
+        <h1>{{ t('ecran.messagerie.messagerie-et-appels') }}</h1>
         <p class="vide">
-          Vos échanges avec les personnes suivies, en un seul endroit. Rien ne part par courriel : un
-          renseignement de santé ne quitte pas la plateforme.
+          {{ t('ecran.messagerie.vos-echanges-avec-les-personnes-suivies') }}
         </p>
       </div>
       <button type="button" class="ts-bouton ts-bouton--compact" (click)="rafraichir()">
-        Actualiser
+        {{ t('ecran.messagerie.actualiser') }}
       </button>
     </section>
 
@@ -151,16 +152,16 @@ import { Conversation, ServiceMessagerie } from './service-messagerie';
     <div class="disposition">
       <section class="ts-carte" aria-labelledby="titre-fils">
         <div class="ts-carte__entete">
-          <h2 id="titre-fils">Conversations</h2>
+          <h2 id="titre-fils">{{ t('ecran.messagerie.conversations') }}</h2>
           @if (service.messagesNonLus() > 0) {
-            <span class="ts-etiquette">{{ service.messagesNonLus() }} non lu(s)</span>
+            <span class="ts-etiquette">{{ t('ecran.messagerie.non-lu', { messagesNonLus: service.messagesNonLus() }) }}</span>
           }
         </div>
 
         <div class="ts-carte__corps">
           @if (service.conversations().length === 0) {
             <p class="vide">
-              Aucune conversation pour l'instant. Un fil apparaît ici dès qu'un message est échangé.
+              {{ t('ecran.messagerie.aucune-conversation-pour-l-instant-un-fil') }}
             </p>
           } @else {
             <ul class="fils">
@@ -177,7 +178,7 @@ import { Conversation, ServiceMessagerie } from './service-messagerie';
                       @if (fil.messagesNonLus > 0) {
                         <span class="fil__pastille" aria-hidden="true">{{ fil.messagesNonLus }}</span>
                         <span class="ts-lecteur-ecran">
-                          {{ fil.messagesNonLus }} message(s) non lu(s)
+                          {{ t('ecran.messagerie.message-s-non-lu', { messagesNonLus: fil.messagesNonLus }) }}
                         </span>
                       }
                     </span>
@@ -212,9 +213,9 @@ import { Conversation, ServiceMessagerie } from './service-messagerie';
           />
         } @else {
           <div class="ts-carte ts-etat-vide">
-            <strong>Choisissez une conversation</strong>
+            <strong>{{ t('ecran.messagerie.choisissez-une-conversation') }}</strong>
             <span>
-              Le fil s'ouvre à droite. Vous pourrez y écrire, et appeler si l'écrit ne suffit pas.
+              {{ t('ecran.messagerie.le-fil-s-ouvre-a-droite-vous-pourrez-y-ecrire') }}
             </span>
           </div>
         }
@@ -223,6 +224,7 @@ import { Conversation, ServiceMessagerie } from './service-messagerie';
   `,
 })
 export class Messagerie {
+  protected readonly t = libellesDeLEcran(LIBELLES_MESSAGERIE);
   /**
    * Délai avant de relever le compte à nouveau, après l'ouverture d'un fil.
    *
@@ -248,7 +250,7 @@ export class Messagerie {
 
   protected async rafraichir(): Promise<void> {
     await this.service.rafraichir();
-    this.annonce.set(`${this.service.messagesNonLus()} message(s) non lu(s).`);
+    this.annonce.set(this.t('ecran.messagerie.message-s-non-lu-2', { messagesNonLus: this.service.messagesNonLus() }));
   }
 
   /**
@@ -260,7 +262,7 @@ export class Messagerie {
    */
   protected ouvrir(fil: Conversation): void {
     this.choisi.set(fil.usager);
-    this.annonce.set(`Conversation avec ${fil.nomAffichage} ouverte.`);
+    this.annonce.set(this.t('ecran.messagerie.conversation-avec-ouverte', { nomAffichage: fil.nomAffichage }));
     setTimeout(() => void this.service.rafraichir(), Messagerie.DELAI_APRES_OUVERTURE_MS);
   }
 }

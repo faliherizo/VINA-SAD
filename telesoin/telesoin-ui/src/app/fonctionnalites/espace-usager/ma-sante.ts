@@ -22,6 +22,8 @@ import {
   tonDePreoccupation,
 } from '../../partage/modeles-sante';
 import { ServiceInterpretation } from '../interpretation/service-interpretation';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_MA_SANTE } from './libelles-ma-sante';
 
 /**
  * « Ma santé » — ce que la personne suivie voit de son propre dossier.
@@ -147,12 +149,12 @@ import { ServiceInterpretation } from '../interpretation/service-interpretation'
   template: `
     <section class="ts-carte bloc" aria-labelledby="titre-ma-sante">
       <div class="ts-carte__entete">
-        <h2 id="titre-ma-sante">Ma santé</h2>
+        <h2 id="titre-ma-sante">{{ t('ecran.ma-sante.ma-sante') }}</h2>
       </div>
 
       <div class="ts-carte__corps">
         @if (dossier(); as maSante) {
-          <h3>Mes allergies</h3>
+          <h3>{{ t('ecran.ma-sante.mes-allergies') }}</h3>
           @if (maSante.allergies.allergies.length === 0) {
             <p class="vide">{{ maSante.allergies.statut.libelle }}</p>
           } @else {
@@ -173,25 +175,25 @@ import { ServiceInterpretation } from '../interpretation/service-interpretation'
             </ul>
           }
 
-          <h3>Mes problèmes de santé suivis</h3>
+          <h3>{{ t('ecran.ma-sante.mes-problemes-de-sante-suivis') }}</h3>
           @if (problemesActifs(maSante).length === 0) {
-            <p class="vide">Aucun problème de santé consigné par votre équipe de soins.</p>
+            <p class="vide">{{ t('ecran.ma-sante.aucun-probleme-de-sante-consigne-par-votre') }}</p>
           } @else {
             <ul class="liste">
               @for (probleme of problemesActifs(maSante); track probleme.identifiant) {
                 <li class="ligne">
                   <strong>{{ probleme.libelle }}</strong>
                   <p class="ligne__detail">
-                    Constaté le {{ probleme.constateA | date: 'longDate' }}
+                    {{ t('ecran.ma-sante.constate', { constateA: (probleme.constateA | date: 'longDate') }) }}
                   </p>
                 </li>
               }
             </ul>
           }
 
-          <h3>Mes médicaments</h3>
+          <h3>{{ t('ecran.ma-sante.mes-medicaments') }}</h3>
           @if (medicationActive(maSante).length === 0) {
-            <p class="vide">Aucun médicament consigné par votre équipe de soins.</p>
+            <p class="vide">{{ t('ecran.ma-sante.aucun-medicament-consigne-par-votre-equipe') }}</p>
           } @else {
             <ul class="liste">
               @for (ligne of medicationActive(maSante); track ligne.identifiant) {
@@ -203,9 +205,9 @@ import { ServiceInterpretation } from '../interpretation/service-interpretation'
             </ul>
           }
 
-          <h3>Mes dernières consultations</h3>
+          <h3>{{ t('ecran.ma-sante.mes-dernieres-consultations') }}</h3>
           @if (maSante.consultations.length === 0) {
-            <p class="vide">Aucune consultation consignée.</p>
+            <p class="vide">{{ t('ecran.ma-sante.aucune-consultation-consignee') }}</p>
           } @else {
             <ul class="liste">
               @for (consultation of maSante.consultations.slice(0, 5); track consultation.identifiant) {
@@ -215,27 +217,26 @@ import { ServiceInterpretation } from '../interpretation/service-interpretation'
                     {{ consultation.motif }} — {{ consultation.realiseeA | date: 'longDate' }}
                   </p>
                   @if (consultation.suite) {
-                    <p class="ligne__detail">Ce qui a été décidé&nbsp;: {{ consultation.suite }}</p>
+                    <p class="ligne__detail">{{ t('ecran.ma-sante.ce-qui-a-ete-decide', { suite: consultation.suite }) }}</p>
                   }
                 </li>
               }
             </ul>
           }
         } @else {
-          <p class="vide">Vos informations de santé se chargent…</p>
+          <p class="vide">{{ t('ecran.ma-sante.vos-informations-de-sante-se-chargent') }}</p>
         }
       </div>
     </section>
 
     <section class="ts-carte bloc" aria-labelledby="titre-mon-rapport">
       <div class="ts-carte__entete">
-        <h2 id="titre-mon-rapport">Mon rapport de santé</h2>
+        <h2 id="titre-mon-rapport">{{ t('ecran.ma-sante.mon-rapport-de-sante') }}</h2>
       </div>
 
       <div class="ts-carte__corps">
         <p class="vide">
-          Après avoir répondu à un questionnaire, vous pouvez demander un rapport. Il est d'abord
-          relu par votre équipe de soins&nbsp;; il apparaît ici une fois relu.
+          {{ t('ecran.ma-sante.apres-avoir-repondu-a-un-questionnaire-vous') }}
         </p>
 
         <p class="ts-lecteur-ecran" role="status">{{ annonce() }}</p>
@@ -243,26 +244,24 @@ import { ServiceInterpretation } from '../interpretation/service-interpretation'
         @if (consentement(); as decision) {
           @if (decision.lectureActuellementPossible) {
             <button type="button" class="ts-bouton" [disabled]="demandeEnCours()" (click)="demanderMonRapport()">
-              {{ demandeEnCours() ? 'Demande en cours…' : 'Demander un rapport de santé' }}
+              {{ t(demandeEnCours() ? 'ecran.ma-sante.demande-en-cours' : 'ecran.ma-sante.demander-un-rapport-de-sante') }}
             </button>
           } @else {
             <p class="vide">
               @if (decision.empechementDeLAutorisationIa) {
                 <!-- Ni refus de sa part ni question oubliée : la personne ne doit pas croire l'un ou l'autre. -->
-                Votre établissement n'offre pas en ce moment les rapports rédigés par intelligence
-                artificielle. Les rapports déjà relus par votre équipe restent ci-dessous.
+                {{ t('ecran.ma-sante.votre-etablissement-n-offre-pas-en-ce-moment') }}
               } @else if (!decision.sollicite) {
-                Votre équipe de soins ne vous a pas encore posé la question de l'aide automatisée.
+                {{ t('ecran.ma-sante.votre-equipe-de-soins-ne-vous-a-pas-encore') }}
               } @else {
-                Vous avez refusé qu'une aide automatisée relise votre dossier. Vous pouvez changer
-                d'avis ci-dessous, à tout moment.
+                {{ t('ecran.ma-sante.vous-avez-refuse-qu-une-aide-automatisee') }}
               }
             </p>
           }
         }
 
         @if (rapports().length === 0) {
-          <p class="vide">Aucun rapport relu pour l'instant.</p>
+          <p class="vide">{{ t('ecran.ma-sante.aucun-rapport-relu-pour-l-instant') }}</p>
         } @else {
           @for (rapport of rapports(); track rapport.identifiant) {
             <article class="rapport">
@@ -272,7 +271,7 @@ import { ServiceInterpretation } from '../interpretation/service-interpretation'
               <p class="rapport__resume">{{ rapport.resume }}</p>
 
               @if (rapport.recommandations.length > 0) {
-                <h3>Ce qui est proposé</h3>
+                <h3>{{ t('ecran.ma-sante.ce-qui-est-propose') }}</h3>
                 <ul class="liste">
                   @for (suite of rapport.recommandations; track suite.libelle) {
                     <li class="ligne">
@@ -284,7 +283,7 @@ import { ServiceInterpretation } from '../interpretation/service-interpretation'
               }
 
               <p class="rapport__relu">
-                Relu par {{ rapport.reluPar }} · rédigé le {{ rapport.redigeeA | date: 'longDate' }}
+                {{ t('ecran.ma-sante.relu-par-redige', { reluPar: rapport.reluPar, redigeeA: (rapport.redigeeA | date: 'longDate') }) }}
                 @if (rapport.commentaireDuRelecteur) {
                   · « {{ rapport.commentaireDuRelecteur }} »
                 }
@@ -297,13 +296,12 @@ import { ServiceInterpretation } from '../interpretation/service-interpretation'
 
     <section class="ts-carte bloc" aria-labelledby="titre-mon-choix">
       <div class="ts-carte__entete">
-        <h2 id="titre-mon-choix">Mon choix sur l'aide automatisée</h2>
+        <h2 id="titre-mon-choix">{{ t('ecran.ma-sante.mon-choix-sur-l-aide-automatisee') }}</h2>
       </div>
 
       <div class="ts-carte__corps">
         <p class="vide">
-          Une aide automatisée peut relire vos mesures et vos réponses pour aider votre équipe de
-          soins. Vous décidez, et vous pouvez changer d'avis quand vous voulez.
+          {{ t('ecran.ma-sante.une-aide-automatisee-peut-relire-vos-mesures') }}
         </p>
 
         @if (consentement(); as decision) {
@@ -315,7 +313,7 @@ import { ServiceInterpretation } from '../interpretation/service-interpretation'
                 [checked]="choix.accorde"
                 (change)="basculerAccord($event)"
               />
-              <span>J'accepte qu'une aide automatisée relise mon dossier.</span>
+              <span>{{ t('ecran.ma-sante.j-accepte-qu-une-aide-automatisee-relise-mon') }}</span>
             </label>
 
             <label class="choix" for="choix-distant">
@@ -328,23 +326,21 @@ import { ServiceInterpretation } from '../interpretation/service-interpretation'
                 aria-describedby="choix-distant-aide"
               />
               <span>
-                J'accepte aussi que mes données, sans mon nom ni mon numéro d'assurance maladie,
-                soient relues hors de mon établissement.
+                {{ t('ecran.ma-sante.j-accepte-aussi-que-mes-donnees-sans-mon-nom') }}
                 <span class="vide" id="choix-distant-aide">
-                  Vous pouvez accepter la première sans accepter celle-ci.
+                  {{ t('ecran.ma-sante.vous-pouvez-accepter-la-premiere-sans-accepter') }}
                 </span>
               </span>
             </label>
 
-            <button type="submit" class="ts-bouton">Enregistrer mon choix</button>
+            <button type="submit" class="ts-bouton">{{ t('ecran.ma-sante.enregistrer-mon-choix') }}</button>
           </form>
 
           <p class="rapport__relu">
             @if (decision.sollicite) {
-              Dernière décision consignée le {{ decision.decideA | date: 'longDate' }}
-              par {{ decision.recueilliPar }}.
+              {{ t('ecran.ma-sante.derniere-decision-consignee', { decideA: (decision.decideA | date: 'longDate'), recueilliPar: decision.recueilliPar }) }}
             } @else {
-              Aucune décision n'a encore été consignée.
+              {{ t('ecran.ma-sante.aucune-decision-n-a-encore-ete-consignee') }}
             }
           </p>
         }
@@ -353,6 +349,7 @@ import { ServiceInterpretation } from '../interpretation/service-interpretation'
   `,
 })
 export class MaSante {
+  protected readonly t = libellesDeLEcran(LIBELLES_MA_SANTE, { traduit: false });
   readonly identifiant = input.required<string>();
 
   private readonly http = inject(HttpClient);
@@ -459,8 +456,8 @@ export class MaSante {
           autoriseLeRedacteurDistant: this.choix.accorde && this.choix.autoriseLeRedacteurDistant,
         }),
       );
-      this.notifications.succes('Votre choix a été enregistré.');
-      this.annonce.set('Votre choix a été enregistré.');
+      this.notifications.succes(this.t('ecran.ma-sante.votre-choix-a-ete-enregistre'));
+      this.annonce.set(this.t('ecran.ma-sante.votre-choix-a-ete-enregistre'));
     } catch {
       // Présenté par l'intercepteur.
     }

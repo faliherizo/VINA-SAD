@@ -9,6 +9,7 @@ import { Notifications } from '../../noyau/notifications';
 import { Dialogue } from '../../partage/dialogue';
 import { LIBELLES_DES_ROLES } from './libelles-des-roles';
 import { SeparationDesTaches } from './separation-des-taches';
+import { LIBELLES_ROLES } from './libelles-roles';
 
 interface VueRole {
   readonly id: string;
@@ -86,27 +87,26 @@ interface GroupeDePermissions {
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
-        <h1>Rôles</h1>
+        <h1>{{ t('ecran.roles.roles') }}</h1>
         <p class="ts-entete-page__precision">
-          Un rôle est un ensemble de permissions. Les rôles de départ reprennent les accès d'origine et
-          ne se modifient pas; composez un rôle personnalisé pour un besoin particulier, puis attribuez-le.
+          {{ t('ecran.roles.un-role-est-un-ensemble-de-permissions') }}
         </p>
       </div>
       <div class="ts-entete-page__actions">
         <button type="button" class="ts-bouton" [disabled]="exportEnCours()" (click)="exporterLaMatrice()">
-          Exporter la matrice des rôles (CSV)
+          {{ t('ecran.roles.exporter-la-matrice-des-roles-csv') }}
         </button>
         <button type="button" class="ts-bouton ts-bouton--principal" (click)="ouvrirLaCreation()">
-          Créer un rôle
+          {{ t('ecran.roles.creer-un-role') }}
         </button>
       </div>
     </header>
 
     <section class="ts-carte" aria-labelledby="titre-roles">
-      <div class="ts-carte__entete"><h2 id="titre-roles">Rôles de l'établissement</h2></div>
+      <div class="ts-carte__entete"><h2 id="titre-roles">{{ t('ecran.roles.roles-de-l-etablissement') }}</h2></div>
       <div class="ts-carte__corps">
         @if (roles().length === 0) {
-          <p class="attenue">{{ chargement() ? 'Chargement…' : 'Rôles indisponibles.' }}</p>
+          <p class="attenue">{{ t(chargement() ? 'ecran.roles.chargement' : 'ecran.roles.roles-indisponibles') }}</p>
         }
         <ul class="roles">
           @for (role of roles(); track role.id) {
@@ -114,12 +114,12 @@ interface GroupeDePermissions {
               <div class="role__entete">
                 <h3 class="role__titre">{{ role.libelle }} <span class="code ts-chiffres">{{ role.code }}</span></h3>
                 <span class="ts-badge" [class.ts-badge--urgente]="!role.actif">
-                  {{ role.deDepart ? 'Rôle de départ' : role.actif ? 'Personnalisé' : 'Désactivé' }}
+                  {{ role.deDepart ? t('ecran.roles.role-de-depart') : t(role.actif ? 'ecran.roles.personnalise' : 'ecran.roles.desactive') }}
                 </span>
               </div>
               <details>
                 <summary>
-                  {{ role.permissions.length }} {{ role.permissions.length > 1 ? 'permissions' : 'permission' }}<span
+                  {{ role.permissions.length }} {{ t(role.permissions.length > 1 ? 'ecran.roles.permissions' : 'ecran.roles.permission') }}<span
                     class="ts-lecteur-ecran"
                   >
                     — {{ role.libelle }}</span
@@ -129,15 +129,15 @@ interface GroupeDePermissions {
                   @for (permission of role.permissions; track permission) {
                     <li class="ts-chiffres">{{ permission }}</li>
                   } @empty {
-                    <li class="attenue">Aucune permission.</li>
+                    <li class="attenue">{{ t('ecran.roles.aucune-permission') }}</li>
                   }
                 </ul>
               </details>
               <button type="button" class="ts-bouton ts-bouton--compact historique-bouton" (click)="ouvrirLHistorique(role)">
-                Historique<span class="ts-lecteur-ecran"> — {{ role.libelle }}</span>
+                {{ t('ecran.roles.historique') }}<span class="ts-lecteur-ecran"> — {{ role.libelle }}</span>
               </button>
               @if (role.deDepart) {
-                <p class="attenue portee">Portée : tout l’établissement.</p>
+                <p class="attenue portee">{{ t('ecran.roles.portee-tout-l-etablissement') }}</p>
                 <!-- Critère 1.2 (ADR-0108) : un rôle de départ se renomme; ses permissions restent celles du modèle. -->
                 <div class="actions">
                   <!-- Un libellé à clé dans un écran encore français : il annonce sa propre langue (WCAG 3.1.2). -->
@@ -149,7 +149,7 @@ interface GroupeDePermissions {
               } @else {
                 <div class="ts-champ portee">
                   <label class="ts-champ__intitule" [attr.for]="'portee-' + role.id">
-                    Portée<span class="ts-lecteur-ecran"> — {{ role.libelle }}</span>
+                    {{ t('ecran.roles.portee') }}<span class="ts-lecteur-ecran"> — {{ role.libelle }}</span>
                   </label>
                   <select
                     class="ts-champ__controle"
@@ -164,27 +164,27 @@ interface GroupeDePermissions {
               }
               @if (!role.deDepart) {
                 <p class="titulaires">
-                  Attribué à :
+                  {{ t('ecran.roles.attribue') }}
                   @for (compte of role.comptes; track compte) {
                     <span class="titulaire">
                       {{ compte }}
                       <button type="button" class="ts-bouton ts-bouton--compact" (click)="retirer(role, compte)">
-                        Retirer<span class="ts-lecteur-ecran"> {{ role.libelle }} à {{ compte }}</span>
+                        {{ t('ecran.roles.retirer') }}<span class="ts-lecteur-ecran"> {{ t('ecran.roles.a', { role: role.libelle, compte }) }}</span>
                       </button>
                     </span>
                   } @empty {
-                    <span class="attenue">personne</span>
+                    <span class="attenue">{{ t('ecran.roles.personne') }}</span>
                   }
                 </p>
                 <div class="actions">
                   <button type="button" class="ts-bouton ts-bouton--compact" (click)="ouvrirLaModification(role)">
-                    Modifier<span class="ts-lecteur-ecran"> — {{ role.libelle }}</span>
+                    {{ t('ecran.roles.modifier') }}<span class="ts-lecteur-ecran"> — {{ role.libelle }}</span>
                   </button>
                   <button type="button" class="ts-bouton ts-bouton--compact" (click)="ouvrirLAttribution(role)">
-                    Attribuer<span class="ts-lecteur-ecran"> — {{ role.libelle }}</span>
+                    {{ t('ecran.roles.attribuer') }}<span class="ts-lecteur-ecran"> — {{ role.libelle }}</span>
                   </button>
                   <button type="button" class="ts-bouton ts-bouton--compact" (click)="basculer(role)">
-                    {{ role.actif ? 'Désactiver' : 'Réactiver' }}<span class="ts-lecteur-ecran"> — {{ role.libelle }}</span>
+                    {{ t(role.actif ? 'ecran.roles.desactiver' : 'ecran.roles.reactiver') }}<span class="ts-lecteur-ecran"> — {{ role.libelle }}</span>
                   </button>
                 </div>
               }
@@ -197,14 +197,14 @@ interface GroupeDePermissions {
     <ts-separation-des-taches [permissions]="composables()" />
 
     <ts-dialogue
-      [titre]="renommage() ? 'Renommer un rôle de départ' : enModification() ? 'Modifier un rôle' : 'Créer un rôle'"
+      [titre]="renommage() ? t('ecran.roles.renommer-un-role-de-depart') : t(enModification() ? 'ecran.roles.modifier-un-role' : 'ecran.roles.creer-un-role')"
       [ouvert]="compositionOuverte()"
       (ferme)="fermer()"
     >
       @if (compositionOuverte()) {
         <form (submit)="$event.preventDefault(); enregistrer()">
           <div class="ts-champ">
-            <label class="ts-champ__intitule" for="role-libelle">Libellé</label>
+            <label class="ts-champ__intitule" for="role-libelle">{{ t('ecran.roles.libelle') }}</label>
             <input
               id="role-libelle"
               class="ts-champ__controle"
@@ -216,7 +216,7 @@ interface GroupeDePermissions {
           </div>
           @if (!enModification()) {
             <div class="ts-champ">
-              <label class="ts-champ__intitule" for="role-code">Code</label>
+              <label class="ts-champ__intitule" for="role-code">{{ t('ecran.roles.code') }}</label>
               <input
                 id="role-code"
                 class="ts-champ__controle ts-chiffres"
@@ -226,7 +226,7 @@ interface GroupeDePermissions {
                 [value]="code()"
                 (input)="saisirLeCode($any($event.target))"
               />
-              <p id="role-code-aide" class="precision">Majuscules, chiffres ou soulignement.</p>
+              <p id="role-code-aide" class="precision">{{ t('ecran.roles.majuscules-chiffres-ou-soulignement') }}</p>
             </div>
           }
           @if (renommage()) {
@@ -248,27 +248,26 @@ interface GroupeDePermissions {
             </fieldset>
           }
           <div class="pied">
-            <button type="button" class="ts-bouton" (click)="fermer()">Annuler</button>
-            <button type="submit" class="ts-bouton ts-bouton--principal">Enregistrer</button>
+            <button type="button" class="ts-bouton" (click)="fermer()">{{ t('ecran.roles.annuler') }}</button>
+            <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.roles.enregistrer') }}</button>
           </div>
         </form>
       }
     </ts-dialogue>
 
-    <ts-dialogue titre="Historique du rôle" [ouvert]="historique() !== null" (ferme)="historique.set(null)">
+    <ts-dialogue [titre]="t('ecran.roles.historique-du-role')" [ouvert]="historique() !== null" (ferme)="historique.set(null)">
       @if (historique(); as vue) {
         <p class="attenue">
-          Versions publiées de <span class="ts-chiffres">{{ vue.code }}</span>, de la plus récente à la plus
-          ancienne. Une version ne se modifie plus.
+          {{ t('ecran.roles.versions-publiees') }} <span class="ts-chiffres">{{ vue.code }}</span>{{ t('ecran.roles.de-la-plus-recente-a-la-plus-ancienne') }}
         </p>
-        <h3 class="sous-titre">Versions</h3>
+        <h3 class="sous-titre">{{ t('ecran.roles.versions') }}</h3>
         <ul class="versions">
           @for (version of vue.versions; track version.numero) {
             <li>
-              <strong>Version {{ version.numero }}</strong> — {{ version.libelle }},
-              {{ version.actif ? 'actif' : 'désactivé' }}, {{ libelleDePortee(version.portee) }};
-              {{ version.permissions.length }} {{ version.permissions.length > 1 ? 'permissions' : 'permission' }}
-              <span class="signature">signée par {{ version.signePar }} le {{ version.signeLe | date: 'medium' }}</span>
+              <strong>{{ t('ecran.roles.version', { numero: version.numero }) }}</strong> — {{ version.libelle }},
+              {{ t(version.actif ? 'ecran.roles.actif' : 'ecran.roles.desactive-2') }}, {{ libelleDePortee(version.portee) }};
+              {{ version.permissions.length }} {{ t(version.permissions.length > 1 ? 'ecran.roles.permissions' : 'ecran.roles.permission') }}
+              <span class="signature">{{ t('ecran.roles.signee', { signePar: version.signePar, signeLe: (version.signeLe | date: 'medium') }) }}</span>
               @if (version.permissions.length > 0) {
                 <ul class="permissions">
                   @for (permission of version.permissions; track permission) {
@@ -278,29 +277,29 @@ interface GroupeDePermissions {
               }
             </li>
           } @empty {
-            <li class="attenue">Aucune version publiée.</li>
+            <li class="attenue">{{ t('ecran.roles.aucune-version-publiee') }}</li>
           }
         </ul>
-        <h3 class="sous-titre">Attributions</h3>
+        <h3 class="sous-titre">{{ t('ecran.roles.attributions') }}</h3>
         <ul class="mouvements">
           @for (mouvement of vue.mouvements; track $index) {
             <li>
-              {{ mouvement.attribution ? 'Attribué à' : 'Retiré à' }} {{ mouvement.compte }}
-              <span class="signature">par {{ mouvement.signePar }} le {{ mouvement.signeLe | date: 'medium' }}</span>
+              {{ t(mouvement.attribution ? 'ecran.roles.attribue-2' : 'ecran.roles.retire') }} {{ mouvement.compte }}
+              <span class="signature">{{ t('ecran.roles.par', { signePar: mouvement.signePar, signeLe: (mouvement.signeLe | date: 'medium') }) }}</span>
             </li>
           } @empty {
-            <li class="attenue">Aucune attribution inscrite.</li>
+            <li class="attenue">{{ t('ecran.roles.aucune-attribution-inscrite') }}</li>
           }
         </ul>
       }
     </ts-dialogue>
 
-    <ts-dialogue titre="Attribuer un rôle" [ouvert]="aAttribuer() !== null" (ferme)="aAttribuer.set(null)">
+    <ts-dialogue [titre]="t('ecran.roles.attribuer-un-role')" [ouvert]="aAttribuer() !== null" (ferme)="aAttribuer.set(null)">
       @if (aAttribuer(); as role) {
         <form (submit)="$event.preventDefault(); attribuer(role)">
-          <p>« {{ role.libelle }} » sera ajouté aux accès du compte.</p>
+          <p>{{ t('ecran.roles.sera-ajoute-aux-acces-du-compte', { role: role.libelle }) }}</p>
           <div class="ts-champ">
-            <label class="ts-champ__intitule" for="role-compte">Identifiant du compte</label>
+            <label class="ts-champ__intitule" for="role-compte">{{ t('ecran.roles.identifiant-du-compte') }}</label>
             <input
               id="role-compte"
               class="ts-champ__controle"
@@ -311,8 +310,8 @@ interface GroupeDePermissions {
             />
           </div>
           <div class="pied">
-            <button type="button" class="ts-bouton" (click)="aAttribuer.set(null)">Annuler</button>
-            <button type="submit" class="ts-bouton ts-bouton--principal">Attribuer</button>
+            <button type="button" class="ts-bouton" (click)="aAttribuer.set(null)">{{ t('ecran.roles.annuler') }}</button>
+            <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.roles.attribuer') }}</button>
           </div>
         </form>
       }
@@ -467,7 +466,7 @@ export class Roles implements OnInit {
   protected readonly enModification = computed(() => this.roleModifie() !== null);
   /** Renommage d'un rôle de départ (ADR-0108) : le libellé seul, ses permissions renvoyées telles quelles. */
   protected readonly renommage = signal(false);
-  protected readonly t = libellesDeLEcran(LIBELLES_DES_ROLES);
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_DES_ROLES, ...LIBELLES_ROLES }, { traduit: false });
   protected readonly langue = inject(LibellesDeLInterface).langueServie;
   protected readonly libelle = signal('');
   protected readonly code = signal('');
@@ -557,7 +556,7 @@ export class Roles implements OnInit {
       )
     ) {
       this.compositionOuverte.set(false);
-      this.notifications.succes('Rôle enregistré', `« ${this.libelle()} » compte ${corps.permissions.length} permission(s).`);
+      this.notifications.succes(this.t('ecran.roles.role-enregistre'), this.t('ecran.roles.compte-permission', { libelle: this.libelle(), permissions: corps.permissions.length }));
     }
   }
 
@@ -570,13 +569,13 @@ export class Roles implements OnInit {
       ))
     ) {
       this.aAttribuer.set(null);
-      this.notifications.succes('Rôle attribué', `« ${role.libelle} » est attribué à ${compte}.`);
+      this.notifications.succes(this.t('ecran.roles.role-attribue'), this.t('ecran.roles.est-attribue', { role: role.libelle, compte }));
     }
   }
 
   protected async retirer(role: VueRole, compte: string): Promise<void> {
     if (await this.agir(() => firstValueFrom(this.http.delete(this.adresseDuCompte(role, compte))))) {
-      this.notifications.succes('Rôle retiré', `« ${role.libelle} » est retiré à ${compte}.`);
+      this.notifications.succes(this.t('ecran.roles.role-retire'), this.t('ecran.roles.est-retire', { role: role.libelle, compte }));
     }
   }
 
@@ -584,7 +583,7 @@ export class Roles implements OnInit {
     const adresse = urlApi(`/api/administration/roles/${encodeURIComponent(role.id)}/portee`);
     if (await this.agir(() => firstValueFrom(this.http.put(adresse, { portee })))) {
       const libelle = PORTEES.find((offerte) => offerte.valeur === portee)?.libelle ?? portee;
-      this.notifications.succes('Portée modifiée', `« ${role.libelle} » s’exerce désormais sur : ${libelle.toLowerCase()}.`);
+      this.notifications.succes(this.t('ecran.roles.portee-modifiee'), this.t('ecran.roles.s-exerce-desormais', { role: role.libelle, toLowerCase: libelle.toLowerCase() }));
     }
   }
 
@@ -603,7 +602,7 @@ export class Roles implements OnInit {
         this.http.get(urlApi('/api/administration/roles/matrice'), { responseType: 'blob' }),
       );
       this.enregistrerLeFichier(contenu, 'matrice-des-roles.csv');
-      this.notifications.succes('Matrice exportée', 'matrice-des-roles.csv : une ligne par permission, une colonne par rôle.');
+      this.notifications.succes(this.t('ecran.roles.matrice-exportee'), this.t('ecran.roles.matrice-des-roles-csv-une-ligne-par-permission'));
     } catch {
       // L'intercepteur d'erreurs a déjà informé l'utilisateur.
     } finally {

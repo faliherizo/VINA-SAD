@@ -6,6 +6,8 @@ import { firstValueFrom } from 'rxjs';
 import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
 import { Page, aUnePageSuivante, pageVide } from '../../partage/modeles-pagination';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_JOURNAL } from './libelles-journal';
 
 interface VueEntree {
   readonly survenuA: string;
@@ -55,34 +57,33 @@ type EtatIntegrite = { readonly etat: 'en-cours' } | { readonly etat: 'indisponi
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
-        <h1>Journal des accès</h1>
+        <h1>{{ t('ecran.journal.journal-des-acces') }}</h1>
         <p class="ts-entete-page__precision">
-          Chaque acte journalisé de l'établissement : sa date, son auteur, le dossier visé et son
-          issue. Consulter ce journal y laisse aussi une trace.
+          {{ t('ecran.journal.chaque-acte-journalise-de-l-etablissement') }}
         </p>
       </div>
     </header>
 
     <section class="ts-carte" aria-labelledby="titre-periode">
       <div class="ts-carte__entete">
-        <h2 id="titre-periode">Période</h2>
+        <h2 id="titre-periode">{{ t('ecran.journal.periode') }}</h2>
       </div>
       <div class="ts-carte__corps">
         <form class="rangee" (submit)="afficher($event)">
           <div class="ts-champ">
-            <label class="ts-champ__intitule" for="journal-du">Du</label>
+            <label class="ts-champ__intitule" for="journal-du">{{ t('ecran.journal.du') }}</label>
             <input id="journal-du" class="ts-champ__controle" type="date" [value]="du()"
                    (input)="du.set($any($event.target).value)" />
           </div>
           <div class="ts-champ">
-            <label class="ts-champ__intitule" for="journal-au">Au (inclus)</label>
+            <label class="ts-champ__intitule" for="journal-au">{{ t('ecran.journal.au-inclus') }}</label>
             <input id="journal-au" class="ts-champ__controle" type="date" [value]="au()"
                    (input)="au.set($any($event.target).value)" />
           </div>
           <div class="actions">
-            <button type="submit" class="ts-bouton ts-bouton--principal">Afficher</button>
+            <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.journal.afficher') }}</button>
             <button type="button" class="ts-bouton" [disabled]="exportEnCours()" (click)="exporter()">
-              {{ exportEnCours() ? 'Export en cours…' : 'Exporter la période (CSV)' }}
+              {{ t(exportEnCours() ? 'ecran.journal.export-en-cours' : 'ecran.journal.exporter-la-periode-csv') }}
             </button>
           </div>
           <!-- Durable, non passagère : une confirmation qui s'efface d'elle-même peut disparaître
@@ -90,81 +91,73 @@ type EtatIntegrite = { readonly etat: 'en-cours' } | { readonly etat: 'indisponi
           <p class="precision" role="status">{{ dernierExport() }}</p>
         </form>
         <p class="precision">
-          Sans date : les sept derniers jours. Au plus 400 jours par consultation. L'export reprend
-          exactement la période affichée, à remettre à l'organisme sur demande; il est lui-même
-          journalisé.
+          {{ t('ecran.journal.sans-date-les-sept-derniers-jours-au-plus-400') }}
         </p>
       </div>
     </section>
 
     <section class="ts-carte bloc" aria-labelledby="titre-integrite">
       <div class="ts-carte__entete">
-        <h2 id="titre-integrite">Intégrité du journal</h2>
+        <h2 id="titre-integrite">{{ t('ecran.journal.integrite-du-journal') }}</h2>
       </div>
       <div class="ts-carte__corps">
         @switch (integrite().etat) {
           @case ('en-cours') {
-            <p role="status">Vérification de la chaîne d'empreintes en cours…</p>
+            <p role="status">{{ t('ecran.journal.verification-de-la-chaine-d-empreintes') }}</p>
           }
           @case ('indisponible') {
-            <p role="status">La vérification n'a pas pu être faite. Réessayez dans un moment.</p>
+            <p role="status">{{ t('ecran.journal.la-verification-n-a-pas-pu-etre-faite') }}</p>
           }
           @case ('connu') {
             @let vue = vueIntegrite()!;
             @if (vue.integre) {
               <p class="constat" role="status">
-                <span class="ts-badge ts-badge--succes">Vérifiée</span>
-                <span>{{ vue.entreesVerifiees }} entrée(s) scellée(s) vérifiée(s) : aucune n'a été
-                  modifiée, retirée ni intercalée.</span>
+                <span class="ts-badge ts-badge--succes">{{ t('ecran.journal.verifiee') }}</span>
+                <span>{{ t('ecran.journal.entree-s-scellee-s-verifiee-s-aucune-n-a-ete', { entreesVerifiees: vue.entreesVerifiees }) }}</span>
               </p>
             } @else {
               <p class="constat" role="alert">
-                <span class="ts-badge ts-badge--critique">Rompue</span>
+                <span class="ts-badge ts-badge--critique">{{ t('ecran.journal.rompue') }}</span>
                 <span>
-                  Rompue à l'entrée n° {{ vue.rupture?.rang }}{{ vue.rupture?.survenuA
-                    ? ', du ' + (vue.rupture?.survenuA | date: 'yyyy-MM-dd HH:mm:ss') : '' }}.
-                  {{ vue.rupture?.libelleMotif }} Les {{ vue.entreesVerifiees }} entrée(s) qui la
-                  précèdent sont intactes. Signalez-le au responsable de la sécurité.
+                  {{ t('ecran.journal.rompue-a-l-entree-n-les-entree', { rang: vue.rupture?.rang, survenuA: (vue.rupture?.survenuA ? t('ecran.journal.du-2', { survenuA: (vue.rupture?.survenuA | date: 'yyyy-MM-dd HH:mm:ss') }) : ''), libelleMotif: vue.rupture?.libelleMotif, entreesVerifiees: vue.entreesVerifiees }) }}
                 </span>
               </p>
             }
             @if (vue.entreesAnterieures > 0) {
               <p class="precision">
-                {{ vue.entreesAnterieures }} entrée(s) antérieure(s) au scellement : présentes et
-                exportables, mais non vérifiables.
+                {{ t('ecran.journal.entree-s-anterieure-s-au-scellement-presentes', { entreesAnterieures: vue.entreesAnterieures }) }}
               </p>
             }
             <p class="precision">
-              Empreinte de tête, à noter hors de la plateforme pour attester l'état du journal à
-              cette date : <code class="empreinte">{{ vue.empreinteDeTete }}</code>
+              {{ t('ecran.journal.empreinte-de-tete-a-noter-hors') }} <code class="empreinte">{{ vue.empreinteDeTete }}</code>
             </p>
           }
         }
         <button type="button" class="ts-bouton ts-bouton--compact relancer" (click)="verifier()">
-          Vérifier de nouveau
+          {{ t('ecran.journal.verifier-de-nouveau') }}
         </button>
       </div>
     </section>
 
     <section class="ts-carte bloc" aria-labelledby="titre-actes">
       <div class="ts-carte__entete">
-        <h2 id="titre-actes">Actes</h2>
+        <h2 id="titre-actes">{{ t('ecran.journal.actes') }}</h2>
       </div>
       <div class="ts-carte__corps">
         <p class="ts-lecteur-ecran" role="status">{{ annonce() }}</p>
         @if (page().elements.length === 0) {
-          <p class="vide">Aucun acte sur cette période.</p>
+          <p class="vide">{{ t('ecran.journal.aucun-acte-sur-cette-periode') }}</p>
         } @else {
           <div class="tableau-defilant">
             <table>
-              <caption class="ts-lecteur-ecran">Actes journalisés, page {{ page().numeroPage + 1 }}</caption>
+              <caption class="ts-lecteur-ecran">{{ t('ecran.journal.actes-journalises-page', { numeroPage: page().numeroPage + 1 }) }}</caption>
               <thead>
                 <tr>
-                  <th scope="col">Date</th>
-                  <th scope="col">Auteur</th>
-                  <th scope="col">Acte</th>
-                  <th scope="col">Dossier</th>
-                  <th scope="col">Issue</th>
+                  <th scope="col">{{ t('ecran.journal.date') }}</th>
+                  <th scope="col">{{ t('ecran.journal.auteur') }}</th>
+                  <th scope="col">{{ t('ecran.journal.acte') }}</th>
+                  <th scope="col">{{ t('ecran.journal.dossier') }}</th>
+                  <th scope="col">{{ t('ecran.journal.issue') }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -174,7 +167,7 @@ type EtatIntegrite = { readonly etat: 'en-cours' } | { readonly etat: 'indisponi
                     <td>
                       {{ entree.auteur }}
                       @if (entree.parLaPlateforme) {
-                        <span class="ts-badge ts-badge--information">Plateforme</span>
+                        <span class="ts-badge ts-badge--information">{{ t('ecran.journal.plateforme') }}</span>
                       }
                     </td>
                     <td>
@@ -186,7 +179,7 @@ type EtatIntegrite = { readonly etat: 'en-cours' } | { readonly etat: 'indisponi
                     <td class="ts-chiffres">{{ entree.usager ?? '—' }}</td>
                     <td>
                       <span class="ts-badge" [class.ts-badge--urgente]="!entree.reussi">
-                        {{ entree.reussi ? 'Accordé' : 'Refusé' }}
+                        {{ t(entree.reussi ? 'ecran.journal.accorde' : 'ecran.journal.refuse') }}
                       </span>
                     </td>
                   </tr>
@@ -194,13 +187,13 @@ type EtatIntegrite = { readonly etat: 'en-cours' } | { readonly etat: 'indisponi
               </tbody>
             </table>
           </div>
-          <p class="precision">« Plateforme » : acte de l'exploitation de la plateforme sur cet établissement.</p>
-          <nav class="pagination" aria-label="Pages du journal">
+          <p class="precision">{{ t('ecran.journal.plateforme-acte-de-l-exploitation') }}</p>
+          <nav class="pagination" [attr.aria-label]="t('ecran.journal.pages-du-journal')">
             <button type="button" class="ts-bouton ts-bouton--compact" [disabled]="page().numeroPage === 0"
-                    (click)="allerA(page().numeroPage - 1)">Page précédente</button>
-            <span>Page {{ page().numeroPage + 1 }} — {{ page().total }} acte(s)</span>
+                    (click)="allerA(page().numeroPage - 1)">{{ t('ecran.journal.page-precedente') }}</button>
+            <span>{{ t('ecran.journal.page-acte', { numeroPage: page().numeroPage + 1, total: page().total }) }}</span>
             <button type="button" class="ts-bouton ts-bouton--compact" [disabled]="!aUneSuite()"
-                    (click)="allerA(page().numeroPage + 1)">Page suivante</button>
+                    (click)="allerA(page().numeroPage + 1)">{{ t('ecran.journal.page-suivante') }}</button>
           </nav>
         }
       </div>
@@ -279,6 +272,7 @@ type EtatIntegrite = { readonly etat: 'en-cours' } | { readonly etat: 'indisponi
   `,
 })
 export class Journal implements OnInit {
+  protected readonly t = libellesDeLEcran(LIBELLES_JOURNAL);
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
 
@@ -331,8 +325,8 @@ export class Journal implements OnInit {
         this.http.get(urlApi('/api/utilisation/journal/export'), { params: this.periode(), responseType: 'blob' }),
       );
       this.enregistrer(contenu, this.nomDuFichier());
-      this.dernierExport.set(`Journal exporté : ${this.nomDuFichier()}.`);
-      this.notifications.succes('Journal exporté.', 'Le fichier reprend la période choisie; l\'export figure lui-même au journal.');
+      this.dernierExport.set(this.t('ecran.journal.journal-exporte', { nomDuFichier: this.nomDuFichier() }));
+      this.notifications.succes(this.t('ecran.journal.journal-exporte-2'), this.t('ecran.journal.le-fichier-reprend-la-periode-choisie-l-export'));
     } catch {
       // L'intercepteur d'erreurs a déjà informé l'utilisateur.
     } finally {
@@ -374,6 +368,6 @@ export class Journal implements OnInit {
         this.http.get<Page<VueEntree>>(urlApi('/api/utilisation/journal'), { params: parametres }),
       ).catch(() => pageVide<VueEntree>()),
     );
-    this.annonce.set(`${this.page().total} acte(s) journalisé(s) sur la période.`);
+    this.annonce.set(this.t('ecran.journal.acte-s-journalise-s-sur-la-periode', { total: this.page().total }));
   }
 }

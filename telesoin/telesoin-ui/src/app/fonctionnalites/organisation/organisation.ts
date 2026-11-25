@@ -15,6 +15,8 @@ import {
   Territoire,
   choixProposes,
 } from './service-organisation';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_ORGANISATION } from './libelles-organisation';
 
 /**
  * Organisation du réseau : territoires, points de service et équipes.
@@ -183,12 +185,9 @@ import {
   template: `
     <section class="entete" style="margin-bottom: var(--ts-espace-5)">
       <div>
-        <h1>Organisation du réseau</h1>
+        <h1>{{ t('ecran.organisation.organisation-du-reseau') }}</h1>
         <p class="vide">
-          Territoires (réseaux locaux de services), unités administratives et équipes. C'est
-          l'équipe responsable d'un épisode qui reçoit ses tâches&nbsp;; sans elle, elles retombent
-          sur la personne qui a inscrit l'usager. Types d'unité, services et programmes se
-          complètent à l'écran <a routerLink="/referentiels">Référentiels</a>.
+          {{ t('ecran.organisation.territoires-reseaux-locaux-de-services-unites') }} <a routerLink="/referentiels">{{ t('ecran.organisation.referentiels') }}</a>.
         </p>
       </div>
     </section>
@@ -200,11 +199,11 @@ import {
     } @else {
       <section class="ts-carte" style="margin-bottom: var(--ts-espace-5)" aria-labelledby="titre-mes-equipes">
         <div class="ts-carte__entete">
-          <h2 id="titre-mes-equipes">Mes équipes</h2>
+          <h2 id="titre-mes-equipes">{{ t('ecran.organisation.mes-equipes') }}</h2>
         </div>
         <div class="ts-carte__corps">
           @if (service.mesEquipes().length === 0) {
-            <p class="vide">Vous n'appartenez à aucune équipe.</p>
+            <p class="vide">{{ t('ecran.organisation.vous-n-appartenez-a-aucune-equipe') }}</p>
           } @else {
             <ul class="liste">
               @for (equipe of service.mesEquipes(); track equipe.identifiant) {
@@ -212,8 +211,7 @@ import {
                   <div class="ligne__principal">
                     <p class="ligne__titre">{{ equipe.libelle }}</p>
                     <p class="ligne__meta">
-                      Unité {{ equipe.codePointDeService }} ·
-                      {{ equipe.membres.length }} membre(s)
+                      {{ t('ecran.organisation.unite-membre', { codePointDeService: equipe.codePointDeService, membres: equipe.membres.length }) }}
                     </p>
                   </div>
                 </li>
@@ -226,10 +224,10 @@ import {
       <div class="grille">
         <section class="ts-carte">
           <div class="ts-carte__entete">
-            <h2>Territoires</h2>
+            <h2>{{ t('ecran.organisation.territoires') }}</h2>
             @if (peutAdministrer()) {
               <button type="button" class="ts-bouton ts-bouton--compact" (click)="basculer('territoire')">
-                {{ formulaireOuvert() === 'territoire' ? 'Annuler' : 'Ajouter' }}
+                {{ t(formulaireOuvert() === 'territoire' ? 'ecran.organisation.annuler' : 'ecran.organisation.ajouter') }}
               </button>
             }
           </div>
@@ -238,7 +236,7 @@ import {
             @if (formulaireOuvert() === 'territoire') {
               <form class="formulaire" (ngSubmit)="creerUnTerritoire()">
                 <div class="champ">
-                  <label for="territoire-code">Code</label>
+                  <label for="territoire-code">{{ t('ecran.organisation.code') }}</label>
                   <input
                     id="territoire-code"
                     class="ts-champ__controle"
@@ -248,11 +246,11 @@ import {
                     aria-describedby="territoire-code-aide"
                   />
                   <span class="aide" id="territoire-code-aide">
-                    Court et stable&nbsp;: il figure dans les extractions.
+                    {{ t('ecran.organisation.court-et-stable-il-figure-dans-les-extractions') }}
                   </span>
                 </div>
                 <div class="champ">
-                  <label for="territoire-libelle">Nom</label>
+                  <label for="territoire-libelle">{{ t('ecran.organisation.nom') }}</label>
                   <input
                     id="territoire-libelle"
                     class="ts-champ__controle"
@@ -261,12 +259,12 @@ import {
                     required
                   />
                 </div>
-                <button type="submit" class="ts-bouton">Créer le territoire</button>
+                <button type="submit" class="ts-bouton">{{ t('ecran.organisation.creer-le-territoire') }}</button>
               </form>
             }
 
             @if (service.territoires().length === 0) {
-              <p class="vide">Aucun territoire déclaré.</p>
+              <p class="vide">{{ t('ecran.organisation.aucun-territoire-declare') }}</p>
             } @else {
               <ul class="liste">
                 @for (territoire of service.territoires(); track territoire.code) {
@@ -275,11 +273,11 @@ import {
                       <p class="ligne__titre">
                         {{ territoire.libelle }}
                         @if (!territoire.actif) {
-                          <span class="ts-etiquette">Désactivé</span>
+                          <span class="ts-etiquette">{{ t('ecran.organisation.desactive') }}</span>
                         }
                       </p>
                       <p class="ligne__meta">
-                        {{ territoire.code }} · {{ territoire.pointsDeService }} unité(s)
+                        {{ t('ecran.organisation.unite', { territoire: territoire.code, pointsDeService: territoire.pointsDeService }) }}
                       </p>
                     </div>
                     @if (peutAdministrer()) {
@@ -287,16 +285,16 @@ import {
                         type="button"
                         class="ts-bouton ts-bouton--compact"
                         [attr.aria-expanded]="enEdition('territoire', territoire.code)"
-                        [attr.aria-label]="'Modifier le territoire ' + territoire.libelle"
+                        [attr.aria-label]="t('ecran.organisation.modifier-le-territoire', { territoire: territoire.libelle })"
                         (click)="modifierLeTerritoire(territoire)"
                       >
-                        Modifier
+                        {{ t('ecran.organisation.modifier') }}
                       </button>
                     }
                     @if (enEdition('territoire', territoire.code)) {
                       <form class="formulaire formulaire--edition" (ngSubmit)="enregistrerLeTerritoire(territoire)">
                         <div class="champ">
-                          <label [for]="'territoire-nom-' + territoire.code">Nom</label>
+                          <label [for]="'territoire-nom-' + territoire.code">{{ t('ecran.organisation.nom') }}</label>
                           <input
                             [id]="'territoire-nom-' + territoire.code"
                             class="ts-champ__controle"
@@ -307,12 +305,12 @@ import {
                         </div>
                         <label class="case">
                           <input type="checkbox" name="actif" [(ngModel)]="formModifTerritoire.actif" />
-                          Actif — décoché, il ne se propose plus, et ce qui le nomme le garde
+                          {{ t('ecran.organisation.actif-decoche-il-ne-se-propose-plus') }}
                         </label>
                         <div class="actions">
-                          <button type="submit" class="ts-bouton">Enregistrer le territoire</button>
+                          <button type="submit" class="ts-bouton">{{ t('ecran.organisation.enregistrer-le-territoire') }}</button>
                           <button type="button" class="ts-bouton ts-bouton--discret" (click)="fermerLEdition()">
-                            Annuler
+                            {{ t('ecran.organisation.annuler') }}
                           </button>
                         </div>
                       </form>
@@ -326,10 +324,10 @@ import {
 
         <section class="ts-carte">
           <div class="ts-carte__entete">
-            <h2>Unités administratives</h2>
+            <h2>{{ t('ecran.organisation.unites-administratives') }}</h2>
             @if (peutAdministrer()) {
               <button type="button" class="ts-bouton ts-bouton--compact" (click)="basculer('point')">
-                {{ formulaireOuvert() === 'point' ? 'Annuler' : 'Ajouter' }}
+                {{ t(formulaireOuvert() === 'point' ? 'ecran.organisation.annuler' : 'ecran.organisation.ajouter') }}
               </button>
             }
           </div>
@@ -338,11 +336,11 @@ import {
             @if (formulaireOuvert() === 'point') {
               <form class="formulaire" (ngSubmit)="creerUnPointDeService()">
                 <div class="champ">
-                  <label for="point-code">Code</label>
+                  <label for="point-code">{{ t('ecran.organisation.code') }}</label>
                   <input id="point-code" class="ts-champ__controle" name="code" [(ngModel)]="formPoint.code" required />
                 </div>
                 <div class="champ">
-                  <label for="point-territoire">Territoire</label>
+                  <label for="point-territoire">{{ t('ecran.organisation.territoire') }}</label>
                   <select
                     id="point-territoire"
                     class="ts-champ__controle"
@@ -357,19 +355,19 @@ import {
                   </select>
                 </div>
                 <div class="champ">
-                  <label for="point-libelle">Nom</label>
+                  <label for="point-libelle">{{ t('ecran.organisation.nom') }}</label>
                   <input id="point-libelle" class="ts-champ__controle" name="libelle" [(ngModel)]="formPoint.libelle" required />
                 </div>
                 <div class="champ">
-                  <label for="point-adresse">Adresse (facultatif)</label>
+                  <label for="point-adresse">{{ t('ecran.organisation.adresse-facultatif') }}</label>
                   <input id="point-adresse" class="ts-champ__controle" name="adresse" [(ngModel)]="formPoint.adresse" />
                 </div>
-                <button type="submit" class="ts-bouton">Créer l'unité</button>
+                <button type="submit" class="ts-bouton">{{ t('ecran.organisation.creer-l-unite') }}</button>
               </form>
             }
 
             @if (service.pointsDeService().length === 0) {
-              <p class="vide">Aucune unité administrative déclarée.</p>
+              <p class="vide">{{ t('ecran.organisation.aucune-unite-administrative-declaree') }}</p>
             } @else {
               <ul class="liste">
                 @for (point of service.pointsDeService(); track point.code) {
@@ -378,21 +376,20 @@ import {
                       <p class="ligne__titre">
                         {{ point.libelle }}
                         @if (!point.actif) {
-                          <span class="ts-etiquette">Désactivée</span>
+                          <span class="ts-etiquette">{{ t('ecran.organisation.desactivee') }}</span>
                         }
                       </p>
                       <p class="ligne__meta">
-                        {{ point.type?.libelle ?? 'Type non précisé' }} · {{ point.code }} · territoire
-                        {{ point.codeTerritoire }} · {{ point.equipes }} équipe(s)
+                        {{ t('ecran.organisation.territoire-equipe', { type: point.type?.libelle ?? t('ecran.organisation.type-non-precise'), point: point.code, codeTerritoire: point.codeTerritoire, equipes: point.equipes }) }}
                         @if (point.adresse) {
                           · {{ point.adresse }}
                         }
                       </p>
                       @if (point.services.length > 0) {
                         <p class="ligne__meta">
-                          Services :
+                          {{ t('ecran.organisation.services') }}
                           @for (offert of point.services; track offert.id; let dernier = $last) {
-                            {{ offert.libelle }}{{ offert.active ? '' : ' (retiré de la liste)' }}{{ dernier ? '' : ', ' }}
+                            {{ offert.libelle }}{{ (offert.active ? '' : t('ecran.organisation.retire-de-la-liste')) }}{{ dernier ? '' : ', ' }}
                           }
                         </p>
                       }
@@ -402,16 +399,16 @@ import {
                         type="button"
                         class="ts-bouton ts-bouton--compact"
                         [attr.aria-expanded]="enEdition('unite', point.code)"
-                        [attr.aria-label]="'Modifier l’unité ' + point.libelle"
+                        [attr.aria-label]="t('ecran.organisation.modifier-l-unite', { point: point.libelle })"
                         (click)="modifierLUnite(point)"
                       >
-                        Modifier
+                        {{ t('ecran.organisation.modifier') }}
                       </button>
                     }
                     @if (enEdition('unite', point.code)) {
                       <form class="formulaire formulaire--edition" (ngSubmit)="enregistrerLUnite(point)">
                         <div class="champ">
-                          <label [for]="'unite-nom-' + point.code">Nom</label>
+                          <label [for]="'unite-nom-' + point.code">{{ t('ecran.organisation.nom') }}</label>
                           <input
                             [id]="'unite-nom-' + point.code"
                             class="ts-champ__controle"
@@ -421,7 +418,7 @@ import {
                           />
                         </div>
                         <div class="champ">
-                          <label [for]="'unite-adresse-' + point.code">Adresse (facultatif)</label>
+                          <label [for]="'unite-adresse-' + point.code">{{ t('ecran.organisation.adresse-facultatif') }}</label>
                           <input
                             [id]="'unite-adresse-' + point.code"
                             class="ts-champ__controle"
@@ -430,21 +427,21 @@ import {
                           />
                         </div>
                         <div class="champ">
-                          <label [for]="'unite-type-' + point.code">Type d'unité</label>
+                          <label [for]="'unite-type-' + point.code">{{ t('ecran.organisation.type-d-unite') }}</label>
                           <select
                             [id]="'unite-type-' + point.code"
                             class="ts-champ__controle"
                             name="type"
                             [(ngModel)]="formModifUnite.type"
                           >
-                            <option value="">Non précisé</option>
+                            <option value="">{{ t('ecran.organisation.non-precise') }}</option>
                             @for (type of typesProposes(); track type.id) {
                               <option [value]="type.id">{{ type.libelle }}</option>
                             }
                           </select>
                         </div>
                         <fieldset class="cases">
-                          <legend>Services offerts</legend>
+                          <legend>{{ t('ecran.organisation.services-offerts') }}</legend>
                           @for (offert of servicesProposes(); track offert.id) {
                             <label class="case">
                               <input
@@ -456,17 +453,17 @@ import {
                               {{ offert.libelle }}
                             </label>
                           } @empty {
-                            <span class="aide">Aucun service à la liste : complétez-la à l'écran Référentiels.</span>
+                            <span class="aide">{{ t('ecran.organisation.aucun-service-a-la-liste-completez') }}</span>
                           }
                         </fieldset>
                         <label class="case">
                           <input type="checkbox" name="actif" [(ngModel)]="formModifUnite.actif" />
-                          Active — décochée, elle ne reçoit plus d'équipe ni de port d'attache
+                          {{ t('ecran.organisation.active-decochee-elle-ne-recoit-plus-d-equipe') }}
                         </label>
                         <div class="actions">
-                          <button type="submit" class="ts-bouton">Enregistrer l'unité</button>
+                          <button type="submit" class="ts-bouton">{{ t('ecran.organisation.enregistrer-l-unite') }}</button>
                           <button type="button" class="ts-bouton ts-bouton--discret" (click)="fermerLEdition()">
-                            Annuler
+                            {{ t('ecran.organisation.annuler') }}
                           </button>
                         </div>
                       </form>
@@ -481,10 +478,10 @@ import {
 
       <section class="ts-carte" style="margin-top: var(--ts-espace-5)" aria-labelledby="titre-equipes">
         <div class="ts-carte__entete">
-          <h2 id="titre-equipes">Équipes</h2>
+          <h2 id="titre-equipes">{{ t('ecran.organisation.equipes') }}</h2>
           @if (peutAdministrer()) {
             <button type="button" class="ts-bouton ts-bouton--compact" (click)="basculer('equipe')">
-              {{ formulaireOuvert() === 'equipe' ? 'Annuler' : 'Constituer une équipe' }}
+              {{ t(formulaireOuvert() === 'equipe' ? 'ecran.organisation.annuler' : 'ecran.organisation.constituer-une-equipe') }}
             </button>
           }
         </div>
@@ -493,7 +490,7 @@ import {
           @if (formulaireOuvert() === 'equipe') {
             <form class="formulaire" (ngSubmit)="constituerUneEquipe()">
               <div class="champ">
-                <label for="equipe-point">Unité administrative</label>
+                <label for="equipe-point">{{ t('ecran.organisation.unite-administrative') }}</label>
                 <select
                   id="equipe-point"
                   class="ts-champ__controle"
@@ -508,11 +505,11 @@ import {
                 </select>
               </div>
               <div class="champ">
-                <label for="equipe-libelle">Nom de l'équipe</label>
+                <label for="equipe-libelle">{{ t('ecran.organisation.nom-de-l-equipe') }}</label>
                 <input id="equipe-libelle" class="ts-champ__controle" name="libelle" [(ngModel)]="formEquipe.libelle" required />
               </div>
               <div class="champ">
-                <label for="equipe-membres">Membres</label>
+                <label for="equipe-membres">{{ t('ecran.organisation.membres') }}</label>
                 <input
                   id="equipe-membres"
                   class="ts-champ__controle"
@@ -522,16 +519,15 @@ import {
                   aria-describedby="equipe-membres-aide"
                 />
                 <span class="aide" id="equipe-membres-aide">
-                  Identifiants de connexion, séparés par des virgules. Une équipe sans membre ne
-                  reçoit rien.
+                  {{ t('ecran.organisation.identifiants-de-connexion-separes') }}
                 </span>
               </div>
-              <button type="submit" class="ts-bouton">Constituer l'équipe</button>
+              <button type="submit" class="ts-bouton">{{ t('ecran.organisation.constituer-l-equipe') }}</button>
             </form>
           }
 
           @if (service.equipes().length === 0) {
-            <p class="vide">Aucune équipe constituée.</p>
+            <p class="vide">{{ t('ecran.organisation.aucune-equipe-constituee') }}</p>
           } @else {
             <ul class="liste">
               @for (equipe of service.equipes(); track equipe.identifiant) {
@@ -540,10 +536,10 @@ import {
                     <p class="ligne__titre">
                       {{ equipe.libelle }}
                       @if (!equipe.active) {
-                        <span class="ts-etiquette">Désactivée</span>
+                        <span class="ts-etiquette">{{ t('ecran.organisation.desactivee') }}</span>
                       }
                     </p>
-                    <p class="ligne__meta">Unité {{ equipe.codePointDeService }}</p>
+                    <p class="ligne__meta">{{ t('ecran.organisation.unite-2', { codePointDeService: equipe.codePointDeService }) }}</p>
                     <ul class="membres">
                       @for (membre of equipe.membres; track membre) {
                         <li class="membre">
@@ -552,10 +548,10 @@ import {
                             <button
                               type="button"
                               class="ts-bouton ts-bouton--discret ts-bouton--compact"
-                              [attr.aria-label]="'Retirer ' + membre + ' de ' + equipe.libelle"
+                              [attr.aria-label]="t('ecran.organisation.retirer', { membre, equipe: equipe.libelle })"
                               (click)="retirer(equipe, membre)"
                             >
-                              Retirer
+                              {{ t('ecran.organisation.retirer-2') }}
                             </button>
                           }
                         </li>
@@ -566,14 +562,14 @@ import {
                   @if (peutAdministrer() && equipe.active) {
                     <div style="display: flex; flex-wrap: wrap; gap: var(--ts-espace-1)">
                       <button type="button" class="ts-bouton ts-bouton--compact" (click)="ajouter(equipe)">
-                        Ajouter un membre
+                        {{ t('ecran.organisation.ajouter-un-membre') }}
                       </button>
                       <button
                         type="button"
                         class="ts-bouton ts-bouton--discret ts-bouton--compact"
                         (click)="desactiver(equipe)"
                       >
-                        Désactiver
+                        {{ t('ecran.organisation.desactiver') }}
                       </button>
                     </div>
                   }
@@ -587,6 +583,7 @@ import {
   `,
 })
 export class Organisation {
+  protected readonly t = libellesDeLEcran(LIBELLES_ORGANISATION);
   protected readonly service = inject(ServiceOrganisation);
   private readonly contexte = inject(ContexteUtilisateur);
   private readonly notifications = inject(Notifications);
@@ -651,7 +648,7 @@ export class Organisation {
         this.formModifTerritoire.actif,
       );
       this.fermerLEdition();
-    }, 'Territoire enregistré.');
+    }, this.t('ecran.organisation.territoire-enregistre'));
   }
 
   /** Ouvre la description d'une unité; les listes proposées gardent ce qu'elle porte déjà. */
@@ -702,7 +699,7 @@ export class Organisation {
         actif: saisie.actif,
       });
       this.fermerLEdition();
-    }, 'Unité enregistrée.');
+    }, this.t('ecran.organisation.unite-enregistree'));
   }
 
   protected basculer(formulaire: string): void {
@@ -714,7 +711,7 @@ export class Organisation {
       await this.service.creerUnTerritoire(this.formTerritoire.code, this.formTerritoire.libelle);
       this.formTerritoire = { code: '', libelle: '' };
       this.formulaireOuvert.set(null);
-    }, 'Territoire créé.');
+    }, this.t('ecran.organisation.territoire-cree'));
   }
 
   protected async creerUnPointDeService(): Promise<void> {
@@ -727,7 +724,7 @@ export class Organisation {
       });
       this.formPoint = { code: '', codeTerritoire: '', libelle: '', adresse: '' };
       this.formulaireOuvert.set(null);
-    }, 'Unité créée.');
+    }, this.t('ecran.organisation.unite-creee'));
   }
 
   protected async constituerUneEquipe(): Promise<void> {
@@ -743,24 +740,24 @@ export class Organisation {
       });
       this.formEquipe = { codePointDeService: '', libelle: '', membres: '' };
       this.formulaireOuvert.set(null);
-    }, 'Équipe constituée.');
+    }, this.t('ecran.organisation.equipe-constituee'));
   }
 
   protected async ajouter(equipe: Equipe): Promise<void> {
-    const membre = window.prompt(`Identifiant à ajouter à « ${equipe.libelle} »`);
+    const membre = window.prompt(this.t('ecran.organisation.identifiant-a-ajouter', { equipe: equipe.libelle }));
     if (membre) {
       await this.agir(
         () => this.service.ajouterUnMembre(equipe.identifiant, membre),
-        'Membre ajouté.',
+        this.t('ecran.organisation.membre-ajoute'),
       );
     }
   }
 
   protected async retirer(equipe: Equipe, membre: string): Promise<void> {
-    if (window.confirm(`Retirer ${membre} de « ${equipe.libelle} » ?`)) {
+    if (window.confirm(this.t('ecran.organisation.retirer-3', { membre, equipe: equipe.libelle }))) {
       await this.agir(
         () => this.service.retirerUnMembre(equipe.identifiant, membre),
-        'Membre retiré.',
+        this.t('ecran.organisation.membre-retire'),
       );
     }
   }
@@ -768,11 +765,10 @@ export class Organisation {
   protected async desactiver(equipe: Equipe): Promise<void> {
     if (
       window.confirm(
-        `Désactiver « ${equipe.libelle} » ? Elle cessera de recevoir des tâches ; les épisodes ` +
-          `qu'elle a suivis la mentionnent toujours.`,
+        this.t('ecran.organisation.desactiver-elle-cessera-de-recevoir-des-taches', { equipe: equipe.libelle }),
       )
     ) {
-      await this.agir(() => this.service.desactiver(equipe.identifiant), 'Équipe désactivée.');
+      await this.agir(() => this.service.desactiver(equipe.identifiant), this.t('ecran.organisation.equipe-desactivee'));
     }
   }
 

@@ -22,6 +22,8 @@ import {
 } from '../../partage/formulaire-dynamique';
 import { PanneauDeSignature } from '../../partage/panneau-de-signature';
 import { ValeurDeReferentiel } from '../../partage/selection-referentiel';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_FORMULAIRES_CLINIQUES } from './libelles-formulaires-cliniques';
 
 /** Fiche remplie, relue avec la version qui l'a recueillie. */
 export interface VueFiche {
@@ -83,28 +85,26 @@ export const DELAI_DE_SAUVEGARDE_MS = 1500;
   template: `
     <section class="ts-carte" aria-labelledby="titre-formulaires">
       <div class="ts-carte__entete">
-        <h2 id="titre-formulaires">Formulaires cliniques</h2>
+        <h2 id="titre-formulaires">{{ t('ecran.formulaires-cliniques.formulaires-cliniques') }}</h2>
       </div>
       <div class="ts-carte__corps">
         <p class="ts-lecteur-ecran" role="status">{{ annonce() }}</p>
 
         @if (enCours().length > 0) {
-          <h3>Saisies en cours</h3>
+          <h3>{{ t('ecran.formulaires-cliniques.saisies-en-cours') }}</h3>
           <ul class="brouillons">
             @for (brouillon of enCours(); track brouillon.identifiant) {
               <li>
                 <span>
-                  {{ titreDe(brouillon.codeFormulaire) }} (version {{ brouillon.numeroVersion }}) —
-                  enregistrée le {{ brouillon.modifieeA | date: 'd MMM y, HH:mm' }},
-                  {{ brouillon.nombreDeReponses }} réponse(s)
+                  {{ t('ecran.formulaires-cliniques.version-enregistree-le-reponse', { titreDe: titreDe(brouillon.codeFormulaire), numeroVersion: brouillon.numeroVersion, modifieeA: (brouillon.modifieeA | date: 'd MMM y, HH:mm'), nombreDeReponses: brouillon.nombreDeReponses }) }}
                 </span>
                 <button
                   type="button"
                   class="ts-bouton"
-                  [attr.aria-label]="'Reprendre la saisie ' + titreDe(brouillon.codeFormulaire)"
+                  [attr.aria-label]="t('ecran.formulaires-cliniques.reprendre-la-saisie', { titreDe: titreDe(brouillon.codeFormulaire) })"
                   (click)="reprendre(brouillon.identifiant)"
                 >
-                  Reprendre
+                  {{ t('ecran.formulaires-cliniques.reprendre') }}
                 </button>
               </li>
             }
@@ -113,14 +113,14 @@ export const DELAI_DE_SAUVEGARDE_MS = 1500;
 
         @if (saisie(); as courante) {
           <div class="saisie">
-            <h3>{{ courante.formulaire.titre }} (version {{ courante.formulaire.numeroVersion }})</h3>
+            <h3>{{ t('ecran.formulaires-cliniques.version', { formulaire: courante.formulaire.titre, numeroVersion: courante.formulaire.numeroVersion }) }}</h3>
             <p class="sauvegarde" role="status" aria-live="polite">{{ etatDeSauvegarde() }}</p>
             <ts-formulaire-dynamique
               [formulaire]="courante.formulaire"
               [reponsesInitiales]="courante.reponses"
               [origines]="courante.origines"
               [aujourdhui]="courante.aujourdhui"
-              libelleEnvoi="Finaliser la fiche"
+              [libelleEnvoi]="t('ecran.formulaires-cliniques.finaliser-la-fiche')"
               (modifie)="programmerLaSauvegarde(courante, $event)"
               (soumis)="finaliser(courante, $event)"
             />
@@ -131,7 +131,7 @@ export const DELAI_DE_SAUVEGARDE_MS = 1500;
                 class="ts-bouton"
                 (click)="enregistrerMaintenant(courante)"
               >
-                Enregistrer le brouillon
+                {{ t('ecran.formulaires-cliniques.enregistrer-le-brouillon') }}
               </button>
               <button
                 id="abandonner-saisie"
@@ -139,16 +139,16 @@ export const DELAI_DE_SAUVEGARDE_MS = 1500;
                 class="ts-bouton"
                 (click)="abandonner(courante)"
               >
-                Abandonner la saisie
+                {{ t('ecran.formulaires-cliniques.abandonner-la-saisie') }}
               </button>
             </div>
           </div>
         } @else {
           <div class="choix">
             <div class="ts-champ">
-              <label class="ts-champ__intitule" for="contexte-intervention">Contexte d'intervention</label>
+              <label class="ts-champ__intitule" for="contexte-intervention">{{ t('ecran.formulaires-cliniques.contexte-d-intervention') }}</label>
               <select id="contexte-intervention" class="ts-champ__controle" (change)="choisirLeContexte($event)">
-                <option value="">Non précisé</option>
+                <option value="">{{ t('ecran.formulaires-cliniques.non-precise') }}</option>
                 @for (contexte of contextes(); track contexte.code) {
                   <option [value]="contexte.code" [selected]="contexte.code === contexteChoisi()">
                     {{ contexte.libelle }}
@@ -158,17 +158,16 @@ export const DELAI_DE_SAUVEGARDE_MS = 1500;
             </div>
             @if (applicables().length === 0) {
               <p class="vide">
-                Aucun formulaire de l'intervenant ne s'applique à cette situation. Le pilotage clinique en
-                conçoit dans l'éditeur de questionnaires, destination « intervenant ».
+                {{ t('ecran.formulaires-cliniques.aucun-formulaire-de-l-intervenant') }}
               </p>
             } @else {
               <div class="ts-champ">
-                <label class="ts-champ__intitule" for="formulaire-choisi">Formulaire à remplir</label>
+                <label class="ts-champ__intitule" for="formulaire-choisi">{{ t('ecran.formulaires-cliniques.formulaire-a-remplir') }}</label>
                 <select id="formulaire-choisi" class="ts-champ__controle" (change)="choisir($event)">
-                  <option value="">Choisir…</option>
+                  <option value="">{{ t('ecran.formulaires-cliniques.choisir') }}</option>
                   @for (formulaire of applicables(); track formulaire.code) {
                     <option [value]="formulaire.code" [selected]="formulaire.code === codeChoisi()">
-                      {{ formulaire.titre }} (version {{ formulaire.numeroVersion }})
+                      {{ t('ecran.formulaires-cliniques.version', { formulaire: formulaire.titre, numeroVersion: formulaire.numeroVersion }) }}
                     </option>
                   }
                 </select>
@@ -180,23 +179,22 @@ export const DELAI_DE_SAUVEGARDE_MS = 1500;
                 [disabled]="!codeChoisi()"
                 (click)="ouvrir()"
               >
-                Ouvrir la saisie
+                {{ t('ecran.formulaires-cliniques.ouvrir-la-saisie') }}
               </button>
             }
           </div>
         }
 
-        <h3>Fiches remplies</h3>
+        <h3>{{ t('ecran.formulaires-cliniques.fiches-remplies') }}</h3>
         @if (fiches().length === 0) {
-          <p class="vide">Aucune fiche remplie pour cette personne.</p>
+          <p class="vide">{{ t('ecran.formulaires-cliniques.aucune-fiche-remplie-pour-cette-personne') }}</p>
         } @else {
           <ul class="fiches">
             @for (fiche of fiches(); track fiche.identifiant) {
               <li>
                 <strong>{{ fiche.titre }}</strong>
                 <span class="meta">
-                  version {{ fiche.numeroVersion }} · {{ fiche.rempliA | date: 'd MMM y, HH:mm' }} ·
-                  {{ fiche.auteur }}
+                  {{ t('ecran.formulaires-cliniques.version-2', { numeroVersion: fiche.numeroVersion, rempliA: (fiche.rempliA | date: 'd MMM y, HH:mm'), auteur: fiche.auteur }) }}
                 </span>
                 <dl>
                   @for (reponse of fiche.reponses | keyvalue; track reponse.key) {
@@ -205,7 +203,7 @@ export const DELAI_DE_SAUVEGARDE_MS = 1500;
                       <dd>
                         {{ valeur(fiche, reponse.key, reponse.value) }}
                         @if (provenanceDe(fiche, reponse.key); as origine) {
-                          <span class="meta">(prérempli depuis : {{ origine.libelle }})</span>
+                          <span class="meta">{{ t('ecran.formulaires-cliniques.prerempli-depuis', { origine: origine.libelle }) }}</span>
                         }
                       </dd>
                     </div>
@@ -214,20 +212,19 @@ export const DELAI_DE_SAUVEGARDE_MS = 1500;
                 <!-- Devis 4.6, 4.7 : une fiche se corrige par une fiche nouvelle; l'originale reste lisible. -->
                 @if (fiche.ficheCorrigee) {
                   <p class="mention">
-                    Corrige une fiche antérieure, qui demeure lisible. Motif :
-                    {{ fiche.motifCorrection || 'non précisé (facultatif pour ce formulaire)' }}
+                    {{ t('ecran.formulaires-cliniques.corrige-une-fiche-anterieure-qui-demeure', { motifCorrection: fiche.motifCorrection || t('ecran.formulaires-cliniques.non-precise-facultatif-pour-ce-formulaire') }) }}
                   </p>
                 }
                 @if (fiche.corrigeePar) {
-                  <p class="mention">Corrigée par une fiche plus récente; elle demeure lisible telle quelle.</p>
+                  <p class="mention">{{ t('ecran.formulaires-cliniques.corrigee-par-une-fiche-plus-recente-elle') }}</p>
                 }
                 @if (!fiche.corrigeePar && formulaireDe(fiche); as formulaire) {
                   @if (ficheACorriger() === fiche.identifiant) {
                     <div class="correction">
-                      <h4>Corriger « {{ fiche.titre }} »</h4>
+                      <h4>{{ t('ecran.formulaires-cliniques.corriger', { fiche: fiche.titre }) }}</h4>
                       <div class="ts-champ">
                         <label class="ts-champ__intitule" [for]="'motif-correction-' + fiche.identifiant">
-                          Motif de la correction ({{ motifExige(fiche) ? 'obligatoire' : 'facultatif' }})
+                          {{ t(motifExige(fiche) ? 'ecran.formulaires-cliniques.motif-de-la-correction-obligatoire' : 'ecran.formulaires-cliniques.motif-de-la-correction-facultatif') }}
                         </label>
                         <textarea
                           [id]="'motif-correction-' + fiche.identifiant"
@@ -240,28 +237,27 @@ export const DELAI_DE_SAUVEGARDE_MS = 1500;
                           (input)="changerLeMotif($event)"
                         ></textarea>
                         <p class="meta" [id]="'aide-correction-' + fiche.identifiant">
-                          La correction est une fiche nouvelle, liée à celle-ci, avec votre nom, la date, l’heure
-                          et le motif. La fiche d’origine n’est pas modifiée.
+                          {{ t('ecran.formulaires-cliniques.la-correction-est-une-fiche-nouvelle-liee') }}
                         </p>
                       </div>
                       <ts-formulaire-dynamique
                         [formulaire]="formulaire"
                         [reponsesInitiales]="fiche.reponses"
-                        libelleEnvoi="Enregistrer la correction"
+                        [libelleEnvoi]="t('ecran.formulaires-cliniques.enregistrer-la-correction')"
                         (soumis)="corriger(fiche, $event)"
                       />
                       <button type="button" class="ts-bouton" (click)="fermerLaCorrection()">
-                        Renoncer à la correction
+                        {{ t('ecran.formulaires-cliniques.renoncer-a-la-correction') }}
                       </button>
                     </div>
                   } @else {
                     <button
                       type="button"
                       class="ts-bouton"
-                      [attr.aria-label]="'Corriger la fiche ' + fiche.titre + ' du ' + (fiche.rempliA | date: 'd MMM y, HH:mm')"
+                      [attr.aria-label]="t('ecran.formulaires-cliniques.corriger-la-fiche', { fiche: fiche.titre, rempliA: (fiche.rempliA | date: 'd MMM y, HH:mm') })"
                       (click)="ouvrirLaCorrection(fiche)"
                     >
-                      Corriger cette fiche
+                      {{ t('ecran.formulaires-cliniques.corriger-cette-fiche') }}
                     </button>
                   }
                 }
@@ -269,10 +265,10 @@ export const DELAI_DE_SAUVEGARDE_MS = 1500;
                   type="button"
                   class="ts-bouton ts-bouton--discret"
                   [attr.aria-expanded]="signatureOuverte() === fiche.identifiant"
-                  [attr.aria-label]="'Signature de la fiche ' + fiche.titre + ' du ' + (fiche.rempliA | date: 'd MMM y, HH:mm')"
+                  [attr.aria-label]="t('ecran.formulaires-cliniques.signature-de-la-fiche', { fiche: fiche.titre, rempliA: (fiche.rempliA | date: 'd MMM y, HH:mm') })"
                   (click)="basculerLaSignature(fiche.identifiant)"
                 >
-                  Signature
+                  {{ t('ecran.formulaires-cliniques.signature') }}
                 </button>
                 @if (signatureOuverte() === fiche.identifiant) {
                   <ts-panneau-de-signature
@@ -382,6 +378,7 @@ export const DELAI_DE_SAUVEGARDE_MS = 1500;
   `,
 })
 export class FormulairesCliniques implements OnInit {
+  protected readonly t = libellesDeLEcran(LIBELLES_FORMULAIRES_CLINIQUES);
   readonly identifiantUsager = input.required<string>();
 
   private readonly http = inject(HttpClient);
@@ -456,8 +453,8 @@ export class FormulairesCliniques implements OnInit {
         ),
       );
       this.saisie.set(ouverte);
-      this.etatDeSauvegarde.set('Brouillon ouvert. Il s’enregistre au fil de la saisie.');
-      this.annonce.set(`Saisie « ${ouverte.formulaire.titre} » ouverte.`);
+      this.etatDeSauvegarde.set(this.t('ecran.formulaires-cliniques.brouillon-ouvert-il-s-enregistre-au-fil'));
+      this.annonce.set(this.t('ecran.formulaires-cliniques.saisie-ouverte', { formulaire: ouverte.formulaire.titre }));
       await this.chargerLesSaisiesEnCours();
     } catch {
       // Le refus (formulaire non applicable, retiré) est expliqué par l'intercepteur.
@@ -470,8 +467,8 @@ export class FormulairesCliniques implements OnInit {
         this.http.get<VueSaisie>(urlApi(`/api/formulaires/usagers/${this.usager()}/saisies/${identifiant}`)),
       );
       this.saisie.set(reprise);
-      this.etatDeSauvegarde.set('Brouillon repris. Il s’enregistre au fil de la saisie.');
-      this.annonce.set(`Saisie « ${reprise.formulaire.titre} » reprise.`);
+      this.etatDeSauvegarde.set(this.t('ecran.formulaires-cliniques.brouillon-repris-il-s-enregistre-au-fil'));
+      this.annonce.set(this.t('ecran.formulaires-cliniques.saisie-reprise', { formulaire: reprise.formulaire.titre }));
     } catch {
       // L'intercepteur explique le refus.
     }
@@ -480,7 +477,7 @@ export class FormulairesCliniques implements OnInit {
   /** Sauvegarde automatique : après un court silence de frappe, sans jamais déplacer le focus. */
   protected programmerLaSauvegarde(saisie: VueSaisie, reponses: Record<string, string>): void {
     this.enAttente.set(reponses);
-    this.etatDeSauvegarde.set('Modifications non enregistrées…');
+    this.etatDeSauvegarde.set(this.t('ecran.formulaires-cliniques.modifications-non-enregistrees'));
     this.annulerLaMinuterie();
     this.minuterie = setTimeout(() => void this.sauvegarder(saisie), DELAI_DE_SAUVEGARDE_MS);
   }
@@ -503,8 +500,8 @@ export class FormulairesCliniques implements OnInit {
       // Refusée, la saisie reste en cours et à l'écran : rien n'est perdu.
       return;
     }
-    this.notifications.succes(`Fiche « ${saisie.formulaire.titre} » enregistrée.`);
-    this.annonce.set(`Fiche « ${saisie.formulaire.titre} » enregistrée.`);
+    this.notifications.succes(this.t('ecran.formulaires-cliniques.fiche-enregistree', { formulaire: saisie.formulaire.titre }));
+    this.annonce.set(this.t('ecran.formulaires-cliniques.fiche-enregistree', { formulaire: saisie.formulaire.titre }));
     this.fermer();
     await Promise.all([this.chargerLesFiches(), this.chargerLesSaisiesEnCours(), this.chargerLesProvenances()]);
   }
@@ -518,7 +515,7 @@ export class FormulairesCliniques implements OnInit {
     } catch {
       return;
     }
-    this.annonce.set(`Saisie « ${saisie.formulaire.titre} » abandonnée.`);
+    this.annonce.set(this.t('ecran.formulaires-cliniques.saisie-abandonnee', { formulaire: saisie.formulaire.titre }));
     this.fermer();
     await this.chargerLesSaisiesEnCours();
   }
@@ -531,7 +528,7 @@ export class FormulairesCliniques implements OnInit {
   protected valeur(fiche: VueFiche, code: string, valeur: string): string {
     const question = this.questionDe(fiche, code);
     if (question?.type === 'OUI_NON') {
-      return valeur === 'OUI' ? 'Oui' : 'Non';
+      return this.t(valeur === 'OUI' ? 'ecran.formulaires-cliniques.oui' : 'ecran.formulaires-cliniques.non');
     }
     return question?.choix.find((option) => option.code === valeur)?.libelle ?? valeur;
   }
@@ -573,7 +570,7 @@ export class FormulairesCliniques implements OnInit {
   protected async corriger(fiche: VueFiche, reponses: Record<string, string>): Promise<void> {
     const motif = this.motifDeCorrection().trim();
     if (!motif && this.motifExige(fiche)) {
-      this.annonce.set('Le motif de la correction est obligatoire pour ce formulaire.');
+      this.annonce.set(this.t('ecran.formulaires-cliniques.le-motif-de-la-correction-est-obligatoire'));
       return;
     }
     try {
@@ -586,8 +583,8 @@ export class FormulairesCliniques implements OnInit {
     } catch {
       return;
     }
-    this.notifications.succes(`Fiche « ${fiche.titre} » corrigée. La fiche d’origine demeure lisible.`);
-    this.annonce.set(`Fiche « ${fiche.titre} » corrigée.`);
+    this.notifications.succes(this.t('ecran.formulaires-cliniques.fiche-corrigee-la-fiche-d-origine-demeure', { fiche: fiche.titre }));
+    this.annonce.set(this.t('ecran.formulaires-cliniques.fiche-corrigee', { fiche: fiche.titre }));
     this.ficheACorriger.set(null);
     await this.chargerLesFiches();
   }
@@ -595,7 +592,7 @@ export class FormulairesCliniques implements OnInit {
   private async sauvegarder(saisie: VueSaisie): Promise<void> {
     const reponses = this.enAttente();
     if (reponses === null) {
-      this.etatDeSauvegarde.set('Aucune modification à enregistrer.');
+      this.etatDeSauvegarde.set(this.t('ecran.formulaires-cliniques.aucune-modification-a-enregistrer'));
       return;
     }
     try {
@@ -610,10 +607,10 @@ export class FormulairesCliniques implements OnInit {
         hour: '2-digit',
         minute: '2-digit',
       });
-      this.etatDeSauvegarde.set(`Brouillon enregistré à ${heure}.`);
+      this.etatDeSauvegarde.set(this.t('ecran.formulaires-cliniques.brouillon-enregistre', { heure }));
     } catch {
       this.etatDeSauvegarde.set(
-        'Le brouillon n’a pas pu être enregistré. Vos réponses restent à l’écran; réessayez.',
+        this.t('ecran.formulaires-cliniques.le-brouillon-n-a-pas-pu-etre-enregistre-vos'),
       );
     }
   }

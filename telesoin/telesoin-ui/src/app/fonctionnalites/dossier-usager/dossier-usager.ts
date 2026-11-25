@@ -14,6 +14,8 @@ import { SiModuleOffert } from '../../noyau/si-module-offert';
 import { FormulairesCliniques } from './formulaires-cliniques';
 import { GestionDuSuivi } from './gestion-du-suivi';
 import { ServiceDossier } from './service-dossier';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_DOSSIER_USAGER } from './libelles-dossier-usager';
 
 /**
  * Dossier de télésuivi d'un usager — lot 3.3 de la feuille de route.
@@ -46,27 +48,27 @@ import { ServiceDossier } from './service-dossier';
     BandeauConsignes,
   ],
   template: `
-    <nav class="fil" aria-label="Fil d'Ariane">
-      <a routerLink="/tableau-bord">Tableau de bord</a>
+    <nav class="fil" [attr.aria-label]="t('ecran.dossier-usager.fil-d-ariane')">
+      <a routerLink="/tableau-bord">{{ t('ecran.dossier-usager.tableau-de-bord') }}</a>
       <span aria-hidden="true">›</span>
-      <span>Dossier de télésuivi</span>
+      <span>{{ t('ecran.dossier-usager.dossier-de-telesuivi') }}</span>
     </nav>
 
     @if (service.enChargement()) {
       <div class="ts-squelette squelette"></div>
     } @else if (service.refus(); as raison) {
       <div class="ts-carte ts-etat-vide" role="status">
-        <strong>Accès refusé</strong>
+        <strong>{{ t('ecran.dossier-usager.acces-refuse') }}</strong>
         <span>{{ raison }}</span>
-        <a routerLink="/accueil" class="ts-bouton ts-bouton--compact">Revenir à l'accueil</a>
+        <a routerLink="/accueil" class="ts-bouton ts-bouton--compact">{{ t('ecran.dossier-usager.revenir-a-l-accueil') }}</a>
       </div>
     } @else if (service.estIntrouvable() || !service.dossier()) {
       <div class="ts-carte ts-etat-vide">
-        <strong>Dossier introuvable</strong>
+        <strong>{{ t('ecran.dossier-usager.dossier-introuvable') }}</strong>
         <span>
-          Aucun épisode de suivi ouvert pour cet usager dans votre établissement.
+          {{ t('ecran.dossier-usager.aucun-episode-de-suivi-ouvert-pour-cet-usager') }}
         </span>
-        <a routerLink="/tableau-bord" class="ts-bouton ts-bouton--compact">Revenir au tableau de bord</a>
+        <a routerLink="/tableau-bord" class="ts-bouton ts-bouton--compact">{{ t('ecran.dossier-usager.revenir-au-tableau-de-bord') }}</a>
       </div>
     } @else if (service.dossier(); as dossier) {
       <!-- Critère 3.5 : ce qu'il faut savoir avant d'intervenir, en tête du dossier. -->
@@ -74,50 +76,49 @@ import { ServiceDossier } from './service-dossier';
 
       <section class="entete">
         <div>
-          <h1>Dossier de télésuivi</h1>
+          <h1>{{ t('ecran.dossier-usager.dossier-de-telesuivi') }}</h1>
           <p class="sous-titre">
-            Protocole <strong>{{ dossier.codeProtocole }}</strong> · {{ dossier.etatSuivi }} ·
-            actif depuis le {{ dossier.activeA | date: 'longDate' }}
+            {{ t('ecran.dossier-usager.protocole') }} <strong>{{ dossier.codeProtocole }}</strong> {{ t('ecran.dossier-usager.actif-depuis', { etatSuivi: dossier.etatSuivi, activeA: (dossier.activeA | date: 'longDate') }) }}
           </p>
         </div>
 
         <div class="liens-dossier">
           <a class="ts-bouton ts-bouton--compact" [routerLink]="['/usagers', identifiant(), 'sante']">
-            Ouvrir le dossier de santé
+            {{ t('ecran.dossier-usager.ouvrir-le-dossier-de-sante') }}
           </a>
           @if (peutLireLaFiche()) {
             <a class="ts-bouton ts-bouton--compact" [routerLink]="['/usagers', identifiant(), 'fiche']">
-              Ouvrir la fiche de l'usager
+              {{ t('ecran.dossier-usager.ouvrir-la-fiche-de-l-usager') }}
             </a>
           }
         </div>
 
         <div class="indicateurs">
-          <ts-tuile-indicateur intitule="Jours de suivi" [valeur]="dossier.joursDeSuivi" />
+          <ts-tuile-indicateur [intitule]="t('ecran.dossier-usager.jours-de-suivi')" [valeur]="dossier.joursDeSuivi" />
           <ts-tuile-indicateur
-            intitule="Taux de transmission"
+            [intitule]="t('ecran.dossier-usager.taux-de-transmission')"
             [valeur]="dossier.adherence.tauxTransmissionPourcent + ' %'"
-            precision="des mesures attendues"
+            [precision]="t('ecran.dossier-usager.des-mesures-attendues')"
             [saillante]="dossier.adherence.tauxTransmissionPourcent < 80"
           />
           <ts-tuile-indicateur
-            intitule="Version des seuils"
+            [intitule]="t('ecran.dossier-usager.version-des-seuils')"
             [valeur]="dossier.versionSeuils"
-            precision="paramétrage en vigueur"
+            [precision]="t('ecran.dossier-usager.parametrage-en-vigueur')"
           />
-          <ts-tuile-indicateur intitule="Alertes récentes" [valeur]="dossier.alertes.length" />
+          <ts-tuile-indicateur [intitule]="t('ecran.dossier-usager.alertes-recentes')" [valeur]="dossier.alertes.length" />
         </div>
       </section>
 
       <section class="ts-carte">
         <div class="ts-carte__entete">
-          <h2>Adhésion aux mesures attendues</h2>
-          <span class="ts-etiquette">{{ dossier.adherence.attendues }} occurrences échues</span>
+          <h2>{{ t('ecran.dossier-usager.adhesion-aux-mesures-attendues') }}</h2>
+          <span class="ts-etiquette">{{ t('ecran.dossier-usager.occurrences-echues', { attendues: dossier.adherence.attendues }) }}</span>
         </div>
 
         <div class="ts-carte__corps">
           @if (dossier.adherence.attendues === 0) {
-            <p class="vide">Aucune occurrence échue : le suivi vient de commencer.</p>
+            <p class="vide">{{ t('ecran.dossier-usager.aucune-occurrence-echue-le-suivi-vient') }}</p>
           } @else {
             <div
               class="barre"
@@ -148,19 +149,19 @@ import { ServiceDossier } from './service-dossier';
               <li>
                 <span class="pastille pastille--satisfaites" aria-hidden="true"></span>
                 <strong class="ts-chiffres">{{ dossier.adherence.satisfaites }}</strong>
-                transmises à temps
+                {{ t('ecran.dossier-usager.transmises-a-temps') }}
               </li>
               <li>
                 <span class="pastille pastille--differees" aria-hidden="true"></span>
                 <strong class="ts-chiffres">{{ dossier.adherence.prisesNonTransmises }}</strong>
-                prises mais non transmises
-                <span class="cause">— barrière de connectivité</span>
+                {{ t('ecran.dossier-usager.prises-mais-non-transmises') }}
+                <span class="cause">{{ t('ecran.dossier-usager.barriere-de-connectivite') }}</span>
               </li>
               <li>
                 <span class="pastille pastille--absentes" aria-hidden="true"></span>
                 <strong class="ts-chiffres">{{ dossier.adherence.nonPrises }}</strong>
-                non prises
-                <span class="cause">— adhésion de l'usager</span>
+                {{ t('ecran.dossier-usager.non-prises') }}
+                <span class="cause">{{ t('ecran.dossier-usager.adhesion-de-l-usager') }}</span>
               </li>
             </ul>
           }
@@ -169,13 +170,13 @@ import { ServiceDossier } from './service-dossier';
 
       <section class="ts-carte">
         <div class="ts-carte__entete">
-          <h2>Tendances</h2>
-          <span class="ts-etiquette">bande verte : seuils de l'usager</span>
+          <h2>{{ t('ecran.dossier-usager.tendances') }}</h2>
+          <span class="ts-etiquette">{{ t('ecran.dossier-usager.bande-verte-seuils-de-l-usager') }}</span>
         </div>
 
         <div class="ts-carte__corps">
           @if (dossier.series.length === 0) {
-            <p class="vide">Aucune mesure enregistrée pour cet usager.</p>
+            <p class="vide">{{ t('ecran.dossier-usager.aucune-mesure-enregistree-pour-cet-usager') }}</p>
           } @else {
             <div class="tendances">
               @for (serie of dossier.series; track serie.parametre) {
@@ -206,12 +207,12 @@ import { ServiceDossier } from './service-dossier';
 
       <section class="ts-carte">
         <div class="ts-carte__entete">
-          <h2>Alertes récentes</h2>
+          <h2>{{ t('ecran.dossier-usager.alertes-recentes') }}</h2>
         </div>
 
         <div class="ts-carte__corps">
           @if (dossier.alertes.length === 0) {
-            <p class="vide">Aucune alerte pour cet usager.</p>
+            <p class="vide">{{ t('ecran.dossier-usager.aucune-alerte-pour-cet-usager') }}</p>
           } @else {
             <ul class="alertes">
               @for (alerte of dossier.alertes; track alerte.identifiant) {
@@ -412,6 +413,7 @@ import { ServiceDossier } from './service-dossier';
   `,
 })
 export class DossierUsager {
+  protected readonly t = libellesDeLEcran(LIBELLES_DOSSIER_USAGER, { traduit: false });
   /** Alimenté par le routeur grâce à `withComponentInputBinding()`. */
   readonly identifiant = input.required<string>();
 
@@ -435,9 +437,7 @@ export class DossierUsager {
       return '';
     }
     return (
-      `${adherence.satisfaites} mesures transmises à temps, ` +
-      `${adherence.prisesNonTransmises} prises mais non transmises, ` +
-      `${adherence.nonPrises} non prises, sur ${adherence.attendues} attendues.`
+      this.t('ecran.dossier-usager.mesures-transmises-a-temps-prises-mais-non', { satisfaites: adherence.satisfaites, prisesNonTransmises: adherence.prisesNonTransmises, nonPrises: adherence.nonPrises, attendues: adherence.attendues })
     );
   });
 

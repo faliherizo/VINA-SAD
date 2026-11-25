@@ -4,6 +4,8 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_SERVICE_REGLAGE_RAPPELS } from './libelles-service-reglage-rappels';
 
 export interface VueReglage {
   readonly debutDeLaJournee: string;
@@ -30,6 +32,7 @@ export interface VueReglage {
  */
 @Injectable({ providedIn: 'root' })
 export class ServiceReglageRappels {
+  private readonly t = libellesDeLEcran(LIBELLES_SERVICE_REGLAGE_RAPPELS);
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
 
@@ -64,8 +67,8 @@ export class ServiceReglageRappels {
         ),
       );
       this.notifications.succes(
-        'Horaire des rappels enregistré.',
-        'Il s’applique dès maintenant aux rappels de votre établissement.',
+        this.t('ecran.service-reglage-rappels.horaire-des-rappels-enregistre'),
+        this.t('ecran.service-reglage-rappels.il-s-applique-des-maintenant-aux-rappels'),
       );
       return true;
     } catch {

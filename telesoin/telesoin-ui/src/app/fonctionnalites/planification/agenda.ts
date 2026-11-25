@@ -26,6 +26,8 @@ import {
   refusDAssignation,
   texteOuRien,
 } from './service-planification';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_AGENDA } from './libelles-agenda';
 
 type Portee = 'moi' | 'intervenant' | 'equipe';
 type Geste = 'assigner' | 'deplacer' | 'annuler';
@@ -91,10 +93,9 @@ const JOURS_DE_LA_SEMAINE = [
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
-        <h1>Agenda</h1>
+        <h1>{{ t('ecran.agenda.agenda') }}</h1>
         <p class="ts-entete-page__precision">
-          Visites, appels, téléconsultations, rencontres, interventions conjointes et coordination, dans un même
-          agenda, en heures de l'établissement.
+          {{ t('ecran.agenda.visites-appels-teleconsultations-rencontres') }}
         </p>
       </div>
     </header>
@@ -105,34 +106,34 @@ const JOURS_DE_LA_SEMAINE = [
 
     <section class="ts-carte" aria-labelledby="titre-agenda">
       <div class="ts-carte__entete">
-        <h2 id="titre-agenda">{{ agenda()?.portee ?? 'Agenda' }}</h2>
+        <h2 id="titre-agenda">{{ agenda()?.portee ?? t('ecran.agenda.agenda') }}</h2>
       </div>
       <div class="ts-carte__corps">
         <div class="barre">
           <div class="champ">
-            <label for="agenda-vue">Affichage</label>
+            <label for="agenda-vue">{{ t('ecran.agenda.affichage') }}</label>
             <select id="agenda-vue" class="ts-champ__controle" name="vue" [ngModel]="vue()"
                     (ngModelChange)="changerDeVue($event)">
-              <option value="JOUR">Jour</option>
-              <option value="SEMAINE">Semaine</option>
+              <option value="JOUR">{{ t('ecran.agenda.jour') }}</option>
+              <option value="SEMAINE">{{ t('ecran.agenda.semaine') }}</option>
             </select>
           </div>
           @if (voitLesEquipes) {
             <div class="champ">
-              <label for="agenda-portee">Agenda de</label>
+              <label for="agenda-portee">{{ t('ecran.agenda.agenda-2') }}</label>
               <select id="agenda-portee" class="ts-champ__controle" name="portee" [ngModel]="portee()"
                       (ngModelChange)="changerDePortee($event)">
-                <option value="moi">Moi</option>
-                <option value="intervenant">Un intervenant</option>
-                <option value="equipe">Une équipe</option>
+                <option value="moi">{{ t('ecran.agenda.moi') }}</option>
+                <option value="intervenant">{{ t('ecran.agenda.un-intervenant') }}</option>
+                <option value="equipe">{{ t('ecran.agenda.une-equipe') }}</option>
               </select>
             </div>
             @if (portee() === 'intervenant') {
               <div class="champ">
-                <label for="agenda-intervenant">Intervenant</label>
+                <label for="agenda-intervenant">{{ t('ecran.agenda.intervenant') }}</label>
                 <select id="agenda-intervenant" class="ts-champ__controle" name="intervenant" [ngModel]="cible()"
                         (ngModelChange)="choisirLaCible($event)">
-                  <option value="">— Choisissez un intervenant —</option>
+                  <option value="">{{ t('ecran.agenda.choisissez-un-intervenant') }}</option>
                   @for (membre of membres(); track membre) {
                     <option [value]="membre">{{ membre }}</option>
                   }
@@ -141,10 +142,10 @@ const JOURS_DE_LA_SEMAINE = [
             }
             @if (portee() === 'equipe') {
               <div class="champ">
-                <label for="agenda-equipe">Équipe</label>
+                <label for="agenda-equipe">{{ t('ecran.agenda.equipe') }}</label>
                 <select id="agenda-equipe" class="ts-champ__controle" name="equipe" [ngModel]="cible()"
                         (ngModelChange)="choisirLaCible($event)">
-                  <option value="">— Choisissez une équipe —</option>
+                  <option value="">{{ t('ecran.agenda.choisissez-une-equipe') }}</option>
                   @for (equipe of equipes(); track equipe.identifiant) {
                     <option [value]="equipe.identifiant">{{ equipe.libelle }}</option>
                   }
@@ -152,29 +153,29 @@ const JOURS_DE_LA_SEMAINE = [
               </div>
             }
           }
-          <button type="button" class="ts-bouton" (click)="parcourir(-1)">Précédent</button>
-          <button type="button" class="ts-bouton" (click)="parcourir(0)">Aujourd'hui</button>
-          <button type="button" class="ts-bouton" (click)="parcourir(1)">Suivant</button>
+          <button type="button" class="ts-bouton" (click)="parcourir(-1)">{{ t('ecran.agenda.precedent') }}</button>
+          <button type="button" class="ts-bouton" (click)="parcourir(0)">{{ t('ecran.agenda.aujourd-hui') }}</button>
+          <button type="button" class="ts-bouton" (click)="parcourir(1)">{{ t('ecran.agenda.suivant') }}</button>
           @if (planifie) {
             <button type="button" class="ts-bouton ts-bouton--principal" [attr.aria-expanded]="planification()"
-                    (click)="basculerLaPlanification()">Planifier une intervention</button>
+                    (click)="basculerLaPlanification()">{{ t('ecran.agenda.planifier-une-intervention') }}</button>
           }
         </div>
 
         @if (planification()) {
-          <form class="formulaire" (ngSubmit)="planifier()" aria-label="Planifier une intervention">
+          <form class="formulaire" (ngSubmit)="planifier()" [attr.aria-label]="t('ecran.agenda.planifier-une-intervention')">
             <div class="grille">
               <div class="champ">
-                <label for="plan-equipe">Équipe responsable</label>
+                <label for="plan-equipe">{{ t('ecran.agenda.equipe-responsable') }}</label>
                 <select id="plan-equipe" class="ts-champ__controle" name="equipe" [(ngModel)]="saisie.equipe" required>
-                  <option value="">— Choisissez —</option>
+                  <option value="">{{ t('ecran.agenda.choisissez') }}</option>
                   @for (equipe of equipes(); track equipe.identifiant) {
                     <option [value]="equipe.identifiant">{{ equipe.libelle }}</option>
                   }
                 </select>
               </div>
               <div class="champ">
-                <label for="plan-mode">Mode</label>
+                <label for="plan-mode">{{ t('ecran.agenda.mode') }}</label>
                 <select id="plan-mode" class="ts-champ__controle" name="mode" [(ngModel)]="saisie.mode" required>
                   @for (mode of modes(); track mode.id) {
                     <option [value]="mode.id">{{ mode.libelle }}</option>
@@ -182,7 +183,7 @@ const JOURS_DE_LA_SEMAINE = [
                 </select>
               </div>
               <div class="champ">
-                <label for="plan-service">Service</label>
+                <label for="plan-service">{{ t('ecran.agenda.service') }}</label>
                 <select id="plan-service" class="ts-champ__controle" name="service" [(ngModel)]="saisie.service" required>
                   @for (service of services(); track service.id) {
                     <option [value]="service.id">{{ service.libelle }}</option>
@@ -190,7 +191,7 @@ const JOURS_DE_LA_SEMAINE = [
                 </select>
               </div>
               <div class="champ">
-                <label for="plan-priorite">Priorité</label>
+                <label for="plan-priorite">{{ t('ecran.agenda.priorite') }}</label>
                 <select id="plan-priorite" class="ts-champ__controle" name="priorite" [(ngModel)]="saisie.priorite" required>
                   @for (priorite of priorites(); track priorite.id) {
                     <option [value]="priorite.id">{{ priorite.libelle }}</option>
@@ -200,49 +201,49 @@ const JOURS_DE_LA_SEMAINE = [
             </div>
             <div class="grille">
               <div class="champ">
-                <label for="plan-recherche">Usager (facultatif) : début du nom</label>
+                <label for="plan-recherche">{{ t('ecran.agenda.usager-facultatif-debut-du-nom') }}</label>
                 <input id="plan-recherche" class="ts-champ__controle" type="search" name="recherche"
                        [(ngModel)]="recherche" (ngModelChange)="rechercher($event)" />
               </div>
               <div class="champ">
-                <label for="plan-usager">Usager</label>
+                <label for="plan-usager">{{ t('ecran.agenda.usager') }}</label>
                 <select id="plan-usager" class="ts-champ__controle" name="usager" [(ngModel)]="saisie.usager">
-                  <option value="">Aucun (rencontre ou coordination)</option>
+                  <option value="">{{ t('ecran.agenda.aucun-rencontre-ou-coordination') }}</option>
                   @for (usager of usagers(); track usager.identifiant) {
                     <option [value]="usager.identifiant">{{ usager.nomAffichage }}</option>
                   }
                 </select>
               </div>
               <div class="champ">
-                <label for="plan-lieu">Lieu</label>
+                <label for="plan-lieu">{{ t('ecran.agenda.lieu') }}</label>
                 <input id="plan-lieu" class="ts-champ__controle" type="text" name="lieu" [(ngModel)]="saisie.lieu"
                        required maxlength="300" />
               </div>
             </div>
             <div class="grille">
               <div class="champ">
-                <label for="plan-jour">Premier jour</label>
+                <label for="plan-jour">{{ t('ecran.agenda.premier-jour') }}</label>
                 <input id="plan-jour" class="ts-champ__controle" type="date" name="premierJour"
                        [(ngModel)]="saisie.premierJour" required />
               </div>
               <div class="champ">
-                <label for="plan-fenetre-debut">Fenêtre : de</label>
+                <label for="plan-fenetre-debut">{{ t('ecran.agenda.fenetre') }}</label>
                 <input id="plan-fenetre-debut" class="ts-champ__controle" type="time" name="fenetreDebut"
                        [(ngModel)]="saisie.fenetreDebut" required />
               </div>
               <div class="champ">
-                <label for="plan-fenetre-fin">Fenêtre : à</label>
+                <label for="plan-fenetre-fin">{{ t('ecran.agenda.fenetre-2') }}</label>
                 <input id="plan-fenetre-fin" class="ts-champ__controle" type="time" name="fenetreFin"
                        [(ngModel)]="saisie.fenetreFin" required />
               </div>
               <div class="champ">
-                <label for="plan-duree">Durée (minutes)</label>
+                <label for="plan-duree">{{ t('ecran.agenda.duree-minutes') }}</label>
                 <input id="plan-duree" class="ts-champ__controle" type="number" min="5" name="duree"
                        [(ngModel)]="saisie.dureeMinutes" required />
               </div>
             </div>
             <fieldset>
-              <legend>Compétences requises</legend>
+              <legend>{{ t('ecran.agenda.competences-requises') }}</legend>
               @for (competence of competences(); track competence.id) {
                 <label class="case">
                   <input type="checkbox" [name]="'requise-' + competence.code"
@@ -251,33 +252,33 @@ const JOURS_DE_LA_SEMAINE = [
                   {{ competence.libelle }}
                 </label>
               } @empty {
-                <p class="aide">Aucune compétence n'est définie à l'écran Référentiels.</p>
+                <p class="aide">{{ t('ecran.agenda.aucune-competence-n-est-definie-a-l-ecran') }}</p>
               }
             </fieldset>
             <fieldset>
-              <legend>Récurrence</legend>
+              <legend>{{ t('ecran.agenda.recurrence') }}</legend>
               <div class="grille">
                 <div class="champ">
-                  <label for="plan-frequence">Se répète</label>
+                  <label for="plan-frequence">{{ t('ecran.agenda.se-repete') }}</label>
                   <select id="plan-frequence" class="ts-champ__controle" name="frequence" [(ngModel)]="saisie.frequence">
-                    <option value="">Non : intervention unique</option>
-                    <option value="QUOTIDIENNE">Chaque jour</option>
-                    <option value="HEBDOMADAIRE">Chaque semaine</option>
+                    <option value="">{{ t('ecran.agenda.non-intervention-unique') }}</option>
+                    <option value="QUOTIDIENNE">{{ t('ecran.agenda.chaque-jour') }}</option>
+                    <option value="HEBDOMADAIRE">{{ t('ecran.agenda.chaque-semaine') }}</option>
                   </select>
                 </div>
                 @if (saisie.frequence) {
                   <div class="champ">
-                    <label for="plan-intervalle">Tous les (jours ou semaines)</label>
+                    <label for="plan-intervalle">{{ t('ecran.agenda.tous-les-jours-ou-semaines') }}</label>
                     <input id="plan-intervalle" class="ts-champ__controle" type="number" min="1" name="intervalle"
                            [(ngModel)]="saisie.intervalle" />
                   </div>
                   <div class="champ">
-                    <label for="plan-nombre">Nombre d'occurrences</label>
+                    <label for="plan-nombre">{{ t('ecran.agenda.nombre-d-occurrences') }}</label>
                     <input id="plan-nombre" class="ts-champ__controle" type="number" min="1" max="200" name="nombre"
                            [(ngModel)]="saisie.nombre" />
                   </div>
                   <div class="champ">
-                    <label for="plan-jusqu-au">Ou jusqu'au</label>
+                    <label for="plan-jusqu-au">{{ t('ecran.agenda.ou-jusqu') }}</label>
                     <input id="plan-jusqu-au" class="ts-champ__controle" type="date" name="jusquAu"
                            [(ngModel)]="saisie.jusquAu" />
                   </div>
@@ -296,44 +297,42 @@ const JOURS_DE_LA_SEMAINE = [
               }
             </fieldset>
             <div class="actions">
-              <button type="submit" class="ts-bouton ts-bouton--principal">Planifier</button>
-              <button type="button" class="ts-bouton ts-bouton--discret" (click)="basculerLaPlanification()">Fermer</button>
+              <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.agenda.planifier') }}</button>
+              <button type="button" class="ts-bouton ts-bouton--discret" (click)="basculerLaPlanification()">{{ t('ecran.agenda.fermer') }}</button>
             </div>
           </form>
         }
 
         @if (agenda(); as a) {
-          <p class="totaux">Du {{ a.du }} au {{ a.au }} · heures du fuseau {{ a.fuseau }}</p>
-          <ol class="jours" [attr.aria-label]="'Jours de ' + a.portee">
+          <p class="totaux">{{ t('ecran.agenda.du-au-heures-du-fuseau', { du: a.du, au: a.au, fuseau: a.fuseau }) }}</p>
+          <ol class="jours" [attr.aria-label]="t('ecran.agenda.jours', { portee: a.portee })">
             @for (jour of a.jours; track jour.date) {
               <li class="ligne">
                 <div class="ligne__principal">
-                  <h3 class="jour__titre">{{ jour.libelle }} — {{ jour.occurrences.length }} intervention(s)</h3>
-                  <ul class="liste" [attr.aria-label]="'Interventions, ' + jour.libelle">
+                  <h3 class="jour__titre">{{ t('ecran.agenda.intervention', { jour: jour.libelle, occurrences: jour.occurrences.length }) }}</h3>
+                  <ul class="liste" [attr.aria-label]="t('ecran.agenda.interventions', { jour: jour.libelle })">
                     @for (occ of jour.occurrences; track occ.identifiant) {
                       <li class="jour occurrence" [attr.data-statut]="occ.statut">
                         <div class="ligne__principal">
                           <p class="ligne__titre">{{ occ.debut }}–{{ occ.fin }} · {{ occ.mode.libelle }}</p>
                           <p class="statut">{{ occ.libelleStatut }}{{ occ.motifAnnulation ? ' : ' + occ.motifAnnulation : '' }}</p>
                           <p class="detail">
-                            {{ occ.usager ? occ.usager.nom : 'Sans usager' }} · {{ occ.service.libelle }} · priorité
-                            {{ occ.priorite.libelle }} · {{ occ.lieu }}
+                            {{ t('ecran.agenda.priorite-2', { usager: occ.usager ? occ.usager.nom : t('ecran.agenda.sans-usager'), service: occ.service.libelle, priorite: occ.priorite.libelle, lieu: occ.lieu }) }}
                           </p>
-                          <p class="detail">Équipe : {{ occ.equipe.libelle }} · participants : {{ participants(occ) }}</p>
+                          <p class="detail">{{ t('ecran.agenda.equipe-participants', { equipe: occ.equipe.libelle, participants: participants(occ) }) }}</p>
                           <ts-consignes-signalees [consignes]="occ.consignes ?? []" />
                           @if (occ.competencesRequises.length) {
-                            <p class="detail">Compétences requises : {{ occ.competencesRequises.join(', ') }}</p>
+                            <p class="detail">{{ t('ecran.agenda.competences-requises-2', { competencesRequises: occ.competencesRequises.join(', ') }) }}</p>
                           }
                           <p class="ligne__meta">{{ occ.recurrence }}</p>
                           <a class="lien-service" [routerLink]="['/agenda/occurrences', occ.identifiant, 'service-rendu']"
-                             [attr.aria-label]="'Service rendu, ' + occ.jour + ' ' + occ.debut + ', ' + occ.mode.libelle">
-                            Service rendu
+                             [attr.aria-label]="t('ecran.agenda.service-rendu', { jour: occ.jour, debut: occ.debut, mode: occ.mode.libelle })">
+                            {{ t('ecran.agenda.service-rendu-2') }}
                           </a>
                           @for (participant of occ.participants; track participant.intervenant) {
                             @if (participant.motifDAcceptation) {
                               <p class="ligne__meta">
-                                {{ participant.intervenant }} assigné malgré : {{ participant.avertissementsAcceptes.join(' ; ') }}
-                                — motif : {{ participant.motifDAcceptation }}
+                                {{ t('ecran.agenda.assigne-malgre-motif', { intervenant: participant.intervenant, avertissementsAcceptes: participant.avertissementsAcceptes.join(' ; '), motifDAcceptation: participant.motifDAcceptation }) }}
                               </p>
                             }
                           }
@@ -341,18 +340,18 @@ const JOURS_DE_LA_SEMAINE = [
                         @if (planifie && occ.statut !== 'ANNULEE') {
                           <div class="actions">
                             <button type="button" class="ts-bouton" [attr.aria-expanded]="estOuvert(occ, 'assigner')"
-                                    (click)="ouvrir(occ, 'assigner')">Assigner</button>
+                                    (click)="ouvrir(occ, 'assigner')">{{ t('ecran.agenda.assigner') }}</button>
                             <button type="button" class="ts-bouton" [attr.aria-expanded]="estOuvert(occ, 'deplacer')"
-                                    (click)="ouvrir(occ, 'deplacer')">Déplacer</button>
+                                    (click)="ouvrir(occ, 'deplacer')">{{ t('ecran.agenda.deplacer') }}</button>
                             <button type="button" class="ts-bouton ts-bouton--discret"
                                     [attr.aria-expanded]="estOuvert(occ, 'annuler')"
-                                    (click)="ouvrir(occ, 'annuler')">Annuler</button>
+                                    (click)="ouvrir(occ, 'annuler')">{{ t('ecran.agenda.annuler') }}</button>
                           </div>
                         }
                         @if (estOuvert(occ, 'assigner')) {
-                          <form class="formulaire" (ngSubmit)="assigner(occ)" aria-label="Assigner des intervenants">
+                          <form class="formulaire" (ngSubmit)="assigner(occ)" [attr.aria-label]="t('ecran.agenda.assigner-des-intervenants')">
                             <fieldset>
-                              <legend>Intervenants à assigner</legend>
+                              <legend>{{ t('ecran.agenda.intervenants-a-assigner') }}</legend>
                               @for (membre of membres(); track membre) {
                                 <label class="case">
                                   <input type="checkbox" [name]="'assigne-' + membre" [checked]="choisis.includes(membre)"
@@ -363,12 +362,12 @@ const JOURS_DE_LA_SEMAINE = [
                             </fieldset>
                             <label class="case">
                               <input type="checkbox" name="serie" [(ngModel)]="serie" />
-                              Cette occurrence et les suivantes de la série
+                              {{ t('ecran.agenda.cette-occurrence-et-les-suivantes-de-la-serie') }}
                             </label>
                             @if (conflits().length) {
                               <div class="champ" role="alert">
                                 <p class="statut">
-                                  {{ bloquee() ? 'Assignation bloquée par la règle de l’établissement :' : 'Avertissements : acceptez-les en donnant un motif.' }}
+                                  {{ t(bloquee() ? 'ecran.agenda.assignation-bloquee-par-la-regle' : 'ecran.agenda.avertissements-acceptez-les-en-donnant') }}
                                 </p>
                                 <ul class="conflits">
                                   @for (conflit of conflits(); track $index) {
@@ -378,7 +377,7 @@ const JOURS_DE_LA_SEMAINE = [
                               </div>
                               @if (!bloquee()) {
                                 <div class="champ">
-                                  <label for="motif-acceptation">Motif d'acceptation</label>
+                                  <label for="motif-acceptation">{{ t('ecran.agenda.motif-d-acceptation') }}</label>
                                   <textarea id="motif-acceptation" class="ts-champ__controle" name="motif"
                                             [(ngModel)]="motif" required></textarea>
                                 </div>
@@ -386,15 +385,15 @@ const JOURS_DE_LA_SEMAINE = [
                             }
                             <div class="actions">
                               <button type="submit" class="ts-bouton ts-bouton--principal">
-                                {{ conflits().length && !bloquee() ? 'Accepter et assigner' : 'Assigner' }}
+                                {{ t(conflits().length && !bloquee() ? 'ecran.agenda.accepter-et-assigner' : 'ecran.agenda.assigner') }}
                               </button>
                             </div>
                           </form>
                         }
                         @if (estOuvert(occ, 'deplacer')) {
-                          <form class="formulaire" (ngSubmit)="deplacer(occ)" aria-label="Déplacer l'occurrence">
+                          <form class="formulaire" (ngSubmit)="deplacer(occ)" [attr.aria-label]="t('ecran.agenda.deplacer-l-occurrence')">
                             <div class="champ">
-                              <label for="nouveau-debut">Nouveau début</label>
+                              <label for="nouveau-debut">{{ t('ecran.agenda.nouveau-debut') }}</label>
                               <input id="nouveau-debut" class="ts-champ__controle" type="datetime-local" name="debut"
                                      [(ngModel)]="nouveauDebut" required />
                             </div>
@@ -408,32 +407,32 @@ const JOURS_DE_LA_SEMAINE = [
                               </div>
                               @if (!bloquee()) {
                                 <div class="champ">
-                                  <label for="motif-deplacement">Motif d'acceptation</label>
+                                  <label for="motif-deplacement">{{ t('ecran.agenda.motif-d-acceptation') }}</label>
                                   <textarea id="motif-deplacement" class="ts-champ__controle" name="motif"
                                             [(ngModel)]="motif"></textarea>
                                 </div>
                               }
                             }
                             <div class="actions">
-                              <button type="submit" class="ts-bouton ts-bouton--principal">Déplacer</button>
+                              <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.agenda.deplacer') }}</button>
                             </div>
                           </form>
                         }
                         @if (estOuvert(occ, 'annuler')) {
-                          <form class="formulaire" (ngSubmit)="annuler(occ)" aria-label="Annuler l'occurrence">
+                          <form class="formulaire" (ngSubmit)="annuler(occ)" [attr.aria-label]="t('ecran.agenda.annuler-l-occurrence')">
                             <div class="champ">
-                              <label for="motif-annulation">Motif de l'annulation</label>
+                              <label for="motif-annulation">{{ t('ecran.agenda.motif-de-l-annulation') }}</label>
                               <input id="motif-annulation" class="ts-champ__controle" type="text" name="motif"
                                      [(ngModel)]="motif" required />
                             </div>
                             <div class="actions">
-                              <button type="submit" class="ts-bouton ts-bouton--principal">Annuler l'occurrence</button>
+                              <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.agenda.annuler-l-occurrence') }}</button>
                             </div>
                           </form>
                         }
                       </li>
                     } @empty {
-                      <li class="vide">Aucune intervention ce jour-là.</li>
+                      <li class="vide">{{ t('ecran.agenda.aucune-intervention-ce-jour') }}</li>
                     }
                   </ul>
                 </div>
@@ -441,7 +440,7 @@ const JOURS_DE_LA_SEMAINE = [
             }
           </ol>
         } @else {
-          <p class="vide">{{ portee() === 'moi' ? 'Chargement de l’agenda…' : 'Choisissez qui afficher.' }}</p>
+          <p class="vide">{{ t(portee() === 'moi' ? 'ecran.agenda.chargement-de-l-agenda' : 'ecran.agenda.choisissez-qui-afficher') }}</p>
         }
       </div>
     </section>
@@ -449,36 +448,36 @@ const JOURS_DE_LA_SEMAINE = [
     @if (gereLesCompetences && portee() === 'intervenant' && cible()) {
       <section class="ts-carte" aria-labelledby="titre-competences">
         <div class="ts-carte__entete">
-          <h2 id="titre-competences">Compétences reconnues à {{ cible() }}</h2>
+          <h2 id="titre-competences">{{ t('ecran.agenda.competences-reconnues', { cible: cible() }) }}</h2>
         </div>
         <div class="ts-carte__corps">
-          <ul class="liste" aria-label="Compétences reconnues">
+          <ul class="liste" [attr.aria-label]="t('ecran.agenda.competences-reconnues-2')">
             @for (competence of competencesDeLIntervenant()?.competences ?? []; track competence.id) {
               <li class="ligne">
                 <div class="ligne__principal">
                   <p class="ligne__titre">{{ competence.libelle }}</p>
-                  <p class="ligne__meta">Reconnue par {{ competence.attribueePar }}</p>
+                  <p class="ligne__meta">{{ t('ecran.agenda.reconnue', { attribueePar: competence.attribueePar }) }}</p>
                 </div>
                 <button type="button" class="ts-bouton ts-bouton--discret" (click)="retirer(competence.id)">
-                  Retirer {{ competence.libelle }}
+                  {{ t('ecran.agenda.retirer', { competence: competence.libelle }) }}
                 </button>
               </li>
             } @empty {
-              <li class="vide">Aucune compétence reconnue.</li>
+              <li class="vide">{{ t('ecran.agenda.aucune-competence-reconnue') }}</li>
             }
           </ul>
-          <form class="barre" (ngSubmit)="attribuer()" aria-label="Reconnaître une compétence">
+          <form class="barre" (ngSubmit)="attribuer()" [attr.aria-label]="t('ecran.agenda.reconnaitre-une-competence')">
             <div class="champ">
-              <label for="competence-a-reconnaitre">Compétence</label>
+              <label for="competence-a-reconnaitre">{{ t('ecran.agenda.competence') }}</label>
               <select id="competence-a-reconnaitre" class="ts-champ__controle" name="competence"
                       [(ngModel)]="competenceAReconnaitre">
-                <option value="">— Choisissez —</option>
+                <option value="">{{ t('ecran.agenda.choisissez') }}</option>
                 @for (competence of competences(); track competence.id) {
                   <option [value]="competence.id">{{ competence.libelle }}</option>
                 }
               </select>
             </div>
-            <button type="submit" class="ts-bouton ts-bouton--principal">Reconnaître</button>
+            <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.agenda.reconnaitre') }}</button>
           </form>
         </div>
       </section>
@@ -486,6 +485,7 @@ const JOURS_DE_LA_SEMAINE = [
   `,
 })
 export class Agenda {
+  protected readonly t = libellesDeLEcran(LIBELLES_AGENDA, { traduit: false });
   private readonly service = inject(ServicePlanification);
   private readonly notifications = inject(Notifications);
   private readonly contexte = inject(ContexteUtilisateur);
@@ -618,7 +618,7 @@ export class Agenda {
         frequence: s.frequence, intervalle: Number(s.intervalle) || 1, jours: s.jours,
         jusquAu: s.jusquAu || null, nombre: s.jusquAu ? null : Number(s.nombre) || null,
       } : null,
-    }), 'Intervention planifiée.', () => {
+    }), this.t('ecran.agenda.intervention-planifiee'), () => {
       this.planification.set(false);
       this.saisie = Agenda.saisieVide();
     });
@@ -627,17 +627,17 @@ export class Agenda {
   protected async assigner(occurrence: Occurrence): Promise<void> {
     await this.agir(
       () => this.service.assigner(occurrence.identifiant, this.choisis, this.serie, texteOuRien(this.motif)),
-      `Intervenants assignés : ${this.choisis.join(', ')}.`,
+      this.t('ecran.agenda.intervenants-assignes', { choisis: this.choisis.join(', ') }),
     );
   }
 
   protected async deplacer(occurrence: Occurrence): Promise<void> {
     await this.agir(() => this.service.deplacer(occurrence.identifiant, this.nouveauDebut, texteOuRien(this.motif)),
-      'Occurrence déplacée.');
+      this.t('ecran.agenda.occurrence-deplacee'));
   }
 
   protected async annuler(occurrence: Occurrence): Promise<void> {
-    await this.agir(() => this.service.annuler(occurrence.identifiant, this.motif), 'Occurrence annulée.');
+    await this.agir(() => this.service.annuler(occurrence.identifiant, this.motif), this.t('ecran.agenda.occurrence-annulee'));
   }
 
   protected async attribuer(): Promise<void> {
@@ -647,7 +647,7 @@ export class Agenda {
     try {
       this.competencesDeLIntervenant.set(await this.service.attribuer(this.cible(), this.competenceAReconnaitre));
       this.competenceAReconnaitre = '';
-      this.annonce.set('Compétence reconnue.');
+      this.annonce.set(this.t('ecran.agenda.competence-reconnue'));
     } catch {
       // Le refus du serveur est affiché par l'intercepteur.
     }
@@ -656,7 +656,7 @@ export class Agenda {
   protected async retirer(competence: string): Promise<void> {
     try {
       this.competencesDeLIntervenant.set(await this.service.retirer(this.cible(), competence));
-      this.annonce.set('Compétence retirée.');
+      this.annonce.set(this.t('ecran.agenda.competence-retiree'));
     } catch {
       // Le refus du serveur est affiché par l'intercepteur.
     }
@@ -676,7 +676,7 @@ export class Agenda {
       if (refus) {
         this.conflits.set(refus.conflits);
         this.bloquee.set(refus.bloquee);
-        this.annonce.set(refus.bloquee ? 'Assignation bloquée.' : 'Des avertissements attendent un motif.');
+        this.annonce.set(this.t(refus.bloquee ? 'ecran.agenda.assignation-bloquee' : 'ecran.agenda.des-avertissements-attendent-un-motif'));
       }
     }
   }

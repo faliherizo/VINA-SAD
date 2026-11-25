@@ -5,6 +5,8 @@ import { RouterLink } from '@angular/router';
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
 import { Synthese, tonDePreoccupation } from '../../partage/modeles-sante';
 import { ServiceInterpretation } from './service-interpretation';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_FILE_INTERPRETATION } from './libelles-file-interpretation';
 
 /**
  * File des lectures que personne n'a encore relues.
@@ -24,14 +26,13 @@ import { ServiceInterpretation } from './service-interpretation';
   template: `
     <section class="entete">
       <div>
-        <h1>Lectures en attente de revue</h1>
+        <h1>{{ t('ecran.file-interpretation.lectures-en-attente-de-revue') }}</h1>
         <p class="vide">
-          Chaque lecture attend qu'une personne soignante la valide, la corrige ou l'écarte. Tant
-          qu'elle ne l'est pas, elle ne fonde aucune décision et n'ouvre aucune tâche.
+          {{ t('ecran.file-interpretation.chaque-lecture-attend-qu-une-personne') }}
         </p>
       </div>
       <button type="button" class="ts-bouton ts-bouton--compact" (click)="rafraichir()">
-        Actualiser
+        {{ t('ecran.file-interpretation.actualiser') }}
       </button>
     </section>
 
@@ -41,10 +42,9 @@ import { ServiceInterpretation } from './service-interpretation';
       <div class="ts-squelette" style="height: 12rem"></div>
     } @else if (service.file().length === 0) {
       <div class="ts-carte ts-etat-vide">
-        <strong>Aucune lecture en attente</strong>
+        <strong>{{ t('ecran.file-interpretation.aucune-lecture-en-attente') }}</strong>
         <span>
-          Toutes les lectures produites ont été relues. C'est l'état normal d'un service qui se
-          sert de cette aide.
+          {{ t('ecran.file-interpretation.toutes-les-lectures-produites-ont-ete-relues-c') }}
         </span>
       </div>
     } @else {
@@ -60,7 +60,7 @@ import { ServiceInterpretation } from './service-interpretation';
                 <span class="vide">
                   {{ synthese.declencheur }} · {{ synthese.redigeeA | date: 'medium' }}
                   @if (synthese.perimee) {
-                    · lecture ancienne
+                    {{ t('ecran.file-interpretation.lecture-ancienne') }}
                   }
                 </span>
               </div>
@@ -73,7 +73,7 @@ import { ServiceInterpretation } from './service-interpretation';
                   [routerLink]="['/usagers', synthese.usager, 'sante']"
                   fragment="interpretation"
                 >
-                  Ouvrir le dossier pour relire
+                  {{ t('ecran.file-interpretation.ouvrir-le-dossier-pour-relire') }}
                 </a>
                 @if (peutStatuer()) {
                   <!--
@@ -88,13 +88,13 @@ import { ServiceInterpretation } from './service-interpretation';
                     class="ts-bouton ts-bouton--compact"
                     (click)="valider(synthese)"
                   >
-                    Valider sans commentaire
+                    {{ t('ecran.file-interpretation.valider-sans-commentaire') }}
                   </button>
                 }
               </div>
 
               <span class="synthese__signature">
-                Rédigée par {{ synthese.signature }} · {{ synthese.sourcesLues }} donnée(s) lue(s)
+                {{ t('ecran.file-interpretation.redigee-par-donnee-s-lue', { signature: synthese.signature, sourcesLues: synthese.sourcesLues }) }}
               </span>
             </article>
           </li>
@@ -104,6 +104,7 @@ import { ServiceInterpretation } from './service-interpretation';
   `,
 })
 export class FileInterpretation {
+  protected readonly t = libellesDeLEcran(LIBELLES_FILE_INTERPRETATION);
   protected readonly service = inject(ServiceInterpretation);
   private readonly contexte = inject(ContexteUtilisateur);
 
@@ -128,7 +129,7 @@ export class FileInterpretation {
     this.chargement.set(true);
     try {
       await this.service.chargerLaFile();
-      this.annonce.set(`${this.service.file().length} lecture(s) en attente de revue.`);
+      this.annonce.set(this.t('ecran.file-interpretation.lecture-s-en-attente-de-revue', { file: this.service.file().length }));
     } finally {
       this.chargement.set(false);
     }
@@ -137,7 +138,7 @@ export class FileInterpretation {
   protected async valider(synthese: Synthese): Promise<void> {
     try {
       await this.service.statuer(synthese.identifiant, 'VALIDEE', null);
-      this.annonce.set('Lecture validée ; elle quitte la file.');
+      this.annonce.set(this.t('ecran.file-interpretation.lecture-validee-elle-quitte-la-file'));
     } catch {
       // Présenté par l'intercepteur.
     }

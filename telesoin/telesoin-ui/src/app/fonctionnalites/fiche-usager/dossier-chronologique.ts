@@ -15,6 +15,8 @@ import {
   ServiceChronologieDuDossier,
   ValeurCitee,
 } from './service-chronologie-du-dossier';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_DOSSIER_CHRONOLOGIQUE } from './libelles-dossier-chronologique';
 
 /** Les deux lectures du dossier : ce qui est arrivé (3.6), et qui a modifié quoi (3.4). */
 export type VueDuDossier = 'chronologie' | 'historique';
@@ -219,10 +221,10 @@ export type VueDuDossier = 'chronologie' | 'historique';
     }
   `,
   template: `
-    <nav class="fil" aria-label="Fil d'Ariane">
-      <a routerLink="/registre-usagers">Usagers</a>
+    <nav class="fil" [attr.aria-label]="t('ecran.dossier-chronologique.fil-d-ariane')">
+      <a routerLink="/registre-usagers">{{ t('ecran.dossier-chronologique.usagers') }}</a>
       <span aria-hidden="true">›</span>
-      <a [routerLink]="['/usagers', identifiant(), 'fiche']">Fiche de l'usager</a>
+      <a [routerLink]="['/usagers', identifiant(), 'fiche']">{{ t('ecran.dossier-chronologique.fiche-de-l-usager') }}</a>
       <span aria-hidden="true">›</span>
       <span>{{ titre() }}</span>
     </nav>
@@ -232,17 +234,17 @@ export type VueDuDossier = 'chronologie' | 'historique';
         <h1>{{ titre() }}</h1>
         <p class="ts-entete-page__precision">
           @if (estLaChronologie()) {
-            Ce qui est arrivé, toutes rubriques confondues, la date d'effet la plus récente d'abord.
+            {{ t('ecran.dossier-chronologique.ce-qui-est-arrive-toutes-rubriques-confondues') }}
           } @else {
-            Qui a modifié quoi et quand, toutes rubriques confondues, la modification la plus récente d'abord.
+            {{ t('ecran.dossier-chronologique.qui-a-modifie-quoi-et-quand-toutes-rubriques') }}
           }
         </p>
       </div>
       <div class="liens">
         @if (estLaChronologie()) {
-          <a class="ts-bouton" [routerLink]="['/usagers', identifiant(), 'historique']">Historique du dossier</a>
+          <a class="ts-bouton" [routerLink]="['/usagers', identifiant(), 'historique']">{{ t('ecran.dossier-chronologique.historique-du-dossier') }}</a>
         } @else {
-          <a class="ts-bouton" [routerLink]="['/usagers', identifiant(), 'chronologie']">Chronologie du dossier</a>
+          <a class="ts-bouton" [routerLink]="['/usagers', identifiant(), 'chronologie']">{{ t('ecran.dossier-chronologique.chronologie-du-dossier') }}</a>
         }
       </div>
     </header>
@@ -256,19 +258,19 @@ export type VueDuDossier = 'chronologie' | 'historique';
         [attr.aria-expanded]="filtresOuverts()"
         (click)="filtresOuverts.set(!filtresOuverts())"
       >
-        Filtres{{ actifs() > 0 ? ' (' + actifs() + ' actifs)' : '' }}
+        {{ t('ecran.dossier-chronologique.filtres', { actifs: actifs() > 0 ? (' ' + t('ecran.dossier-chronologique.actifs', { actifs: actifs() })) : '' }) }}
       </button>
     </div>
 
     @if (filtresOuverts()) {
       <section class="ts-carte" id="filtres-du-dossier" aria-labelledby="titre-filtres">
         <div class="ts-carte__entete">
-          <h2 id="titre-filtres">Filtres</h2>
+          <h2 id="titre-filtres">{{ t('ecran.dossier-chronologique.filtres-2') }}</h2>
         </div>
         <form class="ts-carte__corps filtres" (ngSubmit)="appliquer()">
           @if (rubriques().length > 0) {
             <fieldset>
-              <legend>Rubriques (toutes si aucune n'est cochée)</legend>
+              <legend>{{ t('ecran.dossier-chronologique.rubriques-toutes-si-aucune-n-est-cochee') }}</legend>
               <div class="cases">
                 @for (rubrique of rubriques(); track rubrique.code) {
                   <label>
@@ -285,7 +287,7 @@ export type VueDuDossier = 'chronologie' | 'historique';
             </fieldset>
           }
           <label class="ts-champ">
-            <span class="ts-champ__intitule">Du (jour compris)</span>
+            <span class="ts-champ__intitule">{{ t('ecran.dossier-chronologique.du-jour-compris') }}</span>
             <input
               class="ts-champ__controle"
               type="date"
@@ -296,7 +298,7 @@ export type VueDuDossier = 'chronologie' | 'historique';
             />
           </label>
           <label class="ts-champ">
-            <span class="ts-champ__intitule">Au (jour compris)</span>
+            <span class="ts-champ__intitule">{{ t('ecran.dossier-chronologique.au-jour-compris') }}</span>
             <input
               class="ts-champ__controle"
               type="date"
@@ -307,32 +309,32 @@ export type VueDuDossier = 'chronologie' | 'historique';
             />
           </label>
           <label class="ts-champ">
-            <span class="ts-champ__intitule">Auteur (identifiant du compte)</span>
+            <span class="ts-champ__intitule">{{ t('ecran.dossier-chronologique.auteur-identifiant-du-compte') }}</span>
             <input class="ts-champ__controle" type="text" name="auteur" autocomplete="off" [(ngModel)]="saisie.auteur" />
           </label>
           @if (estLaChronologie()) {
             <label class="ts-champ">
-              <span class="ts-champ__intitule">Équipe</span>
+              <span class="ts-champ__intitule">{{ t('ecran.dossier-chronologique.equipe') }}</span>
               <select class="ts-champ__controle" name="equipe" [(ngModel)]="saisie.equipe">
-                <option value="">Toutes les équipes</option>
+                <option value="">{{ t('ecran.dossier-chronologique.toutes-les-equipes') }}</option>
                 @for (equipe of equipes(); track equipe.identifiant) {
                   <option [value]="equipe.identifiant">{{ equipe.libelle }}</option>
                 }
               </select>
             </label>
             <label class="ts-champ">
-              <span class="ts-champ__intitule">Service</span>
+              <span class="ts-champ__intitule">{{ t('ecran.dossier-chronologique.service') }}</span>
               <select class="ts-champ__controle" name="service" [(ngModel)]="saisie.service">
-                <option value="">Tous les services</option>
+                <option value="">{{ t('ecran.dossier-chronologique.tous-les-services') }}</option>
                 @for (service of services(); track service.identifiant) {
                   <option [value]="service.identifiant">{{ service.libelle }}</option>
                 }
               </select>
             </label>
             <label class="ts-champ">
-              <span class="ts-champ__intitule">Acte réalisé</span>
+              <span class="ts-champ__intitule">{{ t('ecran.dossier-chronologique.acte-realise') }}</span>
               <select class="ts-champ__controle" name="acte" [(ngModel)]="saisie.acte">
-                <option value="">Tous les actes</option>
+                <option value="">{{ t('ecran.dossier-chronologique.tous-les-actes') }}</option>
                 @for (acte of actes(); track acte.identifiant) {
                   <option [value]="acte.identifiant">{{ acte.libelle }}</option>
                 }
@@ -340,17 +342,17 @@ export type VueDuDossier = 'chronologie' | 'historique';
             </label>
           }
           <label class="ts-champ">
-            <span class="ts-champ__intitule">Texte cherché</span>
+            <span class="ts-champ__intitule">{{ t('ecran.dossier-chronologique.texte-cherche') }}</span>
             <input class="ts-champ__controle" type="search" name="texte" maxlength="200" [(ngModel)]="saisie.texte" />
           </label>
           @if (erreurDePeriode()) {
             <p class="erreur actions" id="erreur-periode">
-              La date « Du » doit précéder ou égaler la date « Au » : corrigez l'une des deux.
+              {{ t('ecran.dossier-chronologique.la-date-du-doit-preceder-ou-egaler-la-date') }}
             </p>
           }
           <div class="actions">
-            <button type="submit" class="ts-bouton ts-bouton--principal">Appliquer les filtres</button>
-            <button type="button" class="ts-bouton" (click)="effacer()">Effacer les filtres</button>
+            <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.dossier-chronologique.appliquer-les-filtres') }}</button>
+            <button type="button" class="ts-bouton" (click)="effacer()">{{ t('ecran.dossier-chronologique.effacer-les-filtres') }}</button>
           </div>
         </form>
       </section>
@@ -358,12 +360,12 @@ export type VueDuDossier = 'chronologie' | 'historique';
 
     @if (refus(); as raison) {
       <div class="ts-carte ts-etat-vide" role="status">
-        <strong>{{ titre() }} indisponible</strong>
+        <strong>{{ t('ecran.dossier-chronologique.indisponible', { titre: titre() }) }}</strong>
         <span>{{ raison }}</span>
       </div>
     } @else if (estLaChronologie()) {
       @if (elements(); as liste) {
-        <ol class="liste" aria-label="Éléments de la chronologie">
+        <ol class="liste" [attr.aria-label]="t('ecran.dossier-chronologique.elements-de-la-chronologie')">
           @for (element of liste; track element.rubrique + element.identifiant) {
             <li class="ts-carte">
               <article class="ts-carte__corps" [attr.aria-labelledby]="'titre-' + cle(element)">
@@ -374,7 +376,7 @@ export type VueDuDossier = 'chronologie' | 'historique';
                       <time [attr.datetime]="element.effetA">{{ element.effetA | date: 'd MMMM y, HH:mm' }}</time>
                       · {{ element.rubriqueLibelle }}
                       @if (element.auteur) {
-                        · par {{ element.auteur }}
+                        {{ t('ecran.dossier-chronologique.par', { auteur: element.auteur }) }}
                       }
                     </p>
                   </div>
@@ -383,14 +385,14 @@ export type VueDuDossier = 'chronologie' | 'historique';
                     class="ts-bouton"
                     [attr.aria-expanded]="estDeplie(element)"
                     [attr.aria-controls]="'details-' + cle(element)"
-                    [attr.aria-label]="'Détails — ' + element.titre"
+                    [attr.aria-label]="t('ecran.dossier-chronologique.details', { element: element.titre })"
                     (click)="deplier(element)"
                   >
-                    Détails
+                    {{ t('ecran.dossier-chronologique.details-2') }}
                   </button>
                 </div>
                 @if (element.signalements.length > 0) {
-                  <ul class="signalements" aria-label="Signalements">
+                  <ul class="signalements" [attr.aria-label]="t('ecran.dossier-chronologique.signalements')">
                     @for (signalement of element.signalements; track signalement) {
                       <li class="ts-etiquette">{{ signalement }}</li>
                     }
@@ -402,33 +404,33 @@ export type VueDuDossier = 'chronologie' | 'historique';
                       <p class="texte">{{ element.detail }}</p>
                     }
                     <dl>
-                      <dt>Consigné le</dt>
+                      <dt>{{ t('ecran.dossier-chronologique.consigne') }}</dt>
                       <dd>{{ element.consigneA | date: 'd MMMM y, HH:mm' }}</dd>
                       @if (element.equipe) {
-                        <dt>Équipe</dt>
+                        <dt>{{ t('ecran.dossier-chronologique.equipe') }}</dt>
                         <dd>{{ libelleDeLEquipe(element.equipe) }}</dd>
                       }
                       @if (element.service) {
-                        <dt>Service</dt>
+                        <dt>{{ t('ecran.dossier-chronologique.service') }}</dt>
                         <dd>{{ element.service.libelle }}</dd>
                       }
                       @if (element.actes && element.actes.length > 0) {
-                        <dt>Actes réalisés</dt>
+                        <dt>{{ t('ecran.dossier-chronologique.actes-realises') }}</dt>
                         <dd>{{ libellesDes(element.actes) }}</dd>
                       }
                       @if (element.lieA) {
-                        <dt>Renvoie à</dt>
+                        <dt>{{ t('ecran.dossier-chronologique.renvoie') }}</dt>
                         <dd>{{ titreDe(element.rubrique, element.lieA) }}</dd>
                       }
                     </dl>
                     @if (element.complements.length > 0) {
-                      <ul class="complements" aria-label="Compléments">
+                      <ul class="complements" [attr.aria-label]="t('ecran.dossier-chronologique.complements')">
                         @for (complement of element.complements; track $index) {
                           <li>
                             <strong>{{ complement.nature }}</strong>
                             — {{ complement.consigneA | date: 'd MMMM y, HH:mm' }}
                             @if (complement.auteur) {
-                              , par {{ complement.auteur }}
+                              {{ t('ecran.dossier-chronologique.par-2', { auteur: complement.auteur }) }}
                             }
                             <p class="texte">{{ complement.texte }}</p>
                           </li>
@@ -440,7 +442,7 @@ export type VueDuDossier = 'chronologie' | 'historique';
               </article>
             </li>
           } @empty {
-            <li class="ts-carte ts-etat-vide">Aucun élément au dossier ne correspond à ces filtres.</li>
+            <li class="ts-carte ts-etat-vide">{{ t('ecran.dossier-chronologique.aucun-element-au-dossier-ne-correspond-a-ces') }}</li>
           }
         </ol>
       } @else {
@@ -448,14 +450,14 @@ export type VueDuDossier = 'chronologie' | 'historique';
       }
     } @else {
       @if (modifications(); as liste) {
-        <ol class="liste" aria-label="Modifications du dossier">
+        <ol class="liste" [attr.aria-label]="t('ecran.dossier-chronologique.modifications-du-dossier')">
           @for (ligne of liste; track ligne.rubrique + ligne.identifiant) {
             <li class="ts-carte">
               <article class="ts-carte__corps" [attr.aria-labelledby]="'modification-' + $index">
                 <h2 class="element__titre" [id]="'modification-' + $index">{{ ligne.objet }}</h2>
                 <p class="meta">
                   <time [attr.datetime]="ligne.consigneeA">{{ ligne.consigneeA | date: 'd MMMM y, HH:mm' }}</time>
-                  · {{ ligne.rubriqueLibelle }} · par {{ ligne.auteur }}
+                  {{ t('ecran.dossier-chronologique.par-3', { rubriqueLibelle: ligne.rubriqueLibelle, auteur: ligne.auteur }) }}
                 </p>
                 @if (ligne.changements.length > 0) {
                   <ul class="changements">
@@ -467,7 +469,7 @@ export type VueDuDossier = 'chronologie' | 'historique';
               </article>
             </li>
           } @empty {
-            <li class="ts-carte ts-etat-vide">Aucune modification du dossier ne correspond à ces filtres.</li>
+            <li class="ts-carte ts-etat-vide">{{ t('ecran.dossier-chronologique.aucune-modification-du-dossier-ne-correspond') }}</li>
           }
         </ol>
       } @else {
@@ -477,12 +479,13 @@ export type VueDuDossier = 'chronologie' | 'historique';
 
     @if (resteAEcharger()) {
       <div class="suite">
-        <button type="button" class="ts-bouton" (click)="suivante()">Afficher plus</button>
+        <button type="button" class="ts-bouton" (click)="suivante()">{{ t('ecran.dossier-chronologique.afficher-plus') }}</button>
       </div>
     }
   `,
 })
 export class DossierChronologique {
+  protected readonly t = libellesDeLEcran(LIBELLES_DOSSIER_CHRONOLOGIQUE, { traduit: false });
   private readonly service = inject(ServiceChronologieDuDossier);
 
   /** Identifiant de l'usager, tiré de l'adresse. */
@@ -492,7 +495,7 @@ export class DossierChronologique {
 
   protected readonly estLaChronologie = computed(() => this.vue() === 'chronologie');
   protected readonly titre = computed(() =>
-    this.estLaChronologie() ? 'Chronologie du dossier' : 'Historique du dossier',
+    this.t(this.estLaChronologie() ? 'ecran.dossier-chronologique.chronologie-du-dossier' : 'ecran.dossier-chronologique.historique-du-dossier'),
   );
 
   protected readonly elements = signal<readonly ElementDeChronologie[] | null>(null);
@@ -517,7 +520,7 @@ export class DossierChronologique {
     if (page === null) {
       return '';
     }
-    const nom = this.estLaChronologie() ? 'élément' : 'modification';
+    const nom = this.t(this.estLaChronologie() ? 'ecran.dossier-chronologique.element' : 'ecran.dossier-chronologique.modification');
     return `${page.total} ${nom}${page.total > 1 ? 's' : ''}`;
   });
 
@@ -570,7 +573,7 @@ export class DossierChronologique {
   }
 
   protected libelleDeLEquipe(identifiant: string): string {
-    return this.equipes().find((equipe) => equipe.identifiant === identifiant)?.libelle ?? 'Équipe du dossier';
+    return this.equipes().find((equipe) => equipe.identifiant === identifiant)?.libelle ?? this.t('ecran.dossier-chronologique.equipe-du-dossier');
   }
 
   /** L'élément lié, par son titre s'il est chargé; sinon, sa rubrique suffit à le dire. */
@@ -578,7 +581,7 @@ export class DossierChronologique {
     const lie = (this.elements() ?? []).find(
       (element) => element.rubrique === rubrique && element.identifiant === identifiant,
     );
-    return lie ? `${lie.titre} du ${new Date(lie.effetA).toLocaleDateString('fr-CA')}` : 'Un élément plus ancien du dossier';
+    return lie ? `${lie.titre} du ${new Date(lie.effetA).toLocaleDateString('fr-CA')}` : this.t('ecran.dossier-chronologique.un-element-plus-ancien-du-dossier');
   }
 
   protected appliquer(): void {
@@ -622,7 +625,7 @@ export class DossierChronologique {
       }
       this.refus.set(null);
     } catch {
-      this.refus.set('Le dossier de cet usager ne peut pas être lu avec votre habilitation, ou il n’existe pas.');
+      this.refus.set(this.t('ecran.dossier-chronologique.le-dossier-de-cet-usager-ne-peut-pas-etre-lu'));
     }
   }
 }

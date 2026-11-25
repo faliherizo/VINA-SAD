@@ -30,6 +30,8 @@ import {
   natureEnClair,
   valeurEnClair,
 } from './service-plans-d-intervention';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_PLANS_D_INTERVENTION } from './libelles-plans-d-intervention';
 
 /** Le responsable en cours d'ajout sous un élément. */
 interface AjoutDeResponsable {
@@ -279,10 +281,9 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
-        <h1>Plans d'intervention</h1>
+        <h1>{{ t('ecran.plans-d-intervention.plans-d-intervention') }}</h1>
         <p class="ts-entete-page__precision">
-          PTI, plans de soins, PI, PII, PSI : problématiques, objectifs, moyens, responsables, échéances et
-          résultats. Réviser un plan ajoute une version; rien ne s'efface.
+          {{ t('ecran.plans-d-intervention.pti-plans-de-soins-pi-pii-psi-problematiques') }}
         </p>
       </div>
     </header>
@@ -291,15 +292,15 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
 
     <section class="ts-carte" aria-labelledby="titre-usager">
       <div class="ts-carte__entete">
-        <h2 id="titre-usager">Usager</h2>
+        <h2 id="titre-usager">{{ t('ecran.plans-d-intervention.usager') }}</h2>
       </div>
       <div class="ts-carte__corps">
         <form class="recherche" role="search" (ngSubmit)="rechercher()">
           <div class="champ">
-            <label for="plans-terme">Nom, prénom ou numéro d'assurance maladie</label>
+            <label for="plans-terme">{{ t('ecran.plans-d-intervention.nom-prenom-ou-numero-d-assurance-maladie') }}</label>
             <input id="plans-terme" class="ts-champ__controle" name="terme" [(ngModel)]="terme" />
           </div>
-          <button type="submit" class="ts-bouton">Rechercher</button>
+          <button type="submit" class="ts-bouton">{{ t('ecran.plans-d-intervention.rechercher') }}</button>
         </form>
         <ul class="liste">
           @for (usager of usagers(); track usager.identifiant) {
@@ -314,18 +315,18 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
                 type="button"
                 class="ts-bouton"
                 [attr.aria-pressed]="choisi()?.identifiant === usager.identifiant"
-                [attr.aria-label]="'Voir les plans de ' + usager.nomAffichage"
+                [attr.aria-label]="t('ecran.plans-d-intervention.voir-les-plans', { nomAffichage: usager.nomAffichage })"
                 (click)="choisir(usager)"
               >
-                Voir ses plans
+                {{ t('ecran.plans-d-intervention.voir-ses-plans') }}
               </button>
             </li>
           } @empty {
-            <li class="vide">Aucun usager ne correspond.</li>
+            <li class="vide">{{ t('ecran.plans-d-intervention.aucun-usager-ne-correspond') }}</li>
           }
         </ul>
         @if (reste()) {
-          <button type="button" class="ts-bouton ts-bouton--discret" (click)="pageSuivante()">Afficher plus d'usagers</button>
+          <button type="button" class="ts-bouton ts-bouton--discret" (click)="pageSuivante()">{{ t('ecran.plans-d-intervention.afficher-plus-d-usagers') }}</button>
         }
       </div>
     </section>
@@ -333,7 +334,7 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
     @if (choisi(); as usager) {
       <section class="ts-carte" aria-labelledby="titre-plans">
         <div class="ts-carte__entete">
-          <h2 id="titre-plans" tabindex="-1">Plans de {{ usager.nomAffichage }}</h2>
+          <h2 id="titre-plans" tabindex="-1">{{ t('ecran.plans-d-intervention.plans', { nomAffichage: usager.nomAffichage }) }}</h2>
         </div>
         <div class="ts-carte__corps">
           <ul class="liste">
@@ -344,25 +345,24 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
                   <p class="meta">{{ resume.type }}</p>
                   <p class="meta">
                     @if (resume.versionEnVigueur) {
-                      Version {{ resume.versionEnVigueur }} en vigueur
+                      {{ t('ecran.plans-d-intervention.version-en-vigueur', { versionEnVigueur: resume.versionEnVigueur }) }}
                     } @else {
-                      Aucune version en vigueur
+                      {{ t('ecran.plans-d-intervention.aucune-version-en-vigueur') }}
                     }
-                    · {{ resume.derniereVersion }} version(s) · {{ resume.elementsActifs }} élément(s) actif(s)
-                    · révisé le {{ resume.reviseA | date: 'mediumDate' }}
+                    {{ t('ecran.plans-d-intervention.version-s-element-s-actif-s-revise', { derniereVersion: resume.derniereVersion, elementsActifs: resume.elementsActifs, reviseA: (resume.reviseA | date: 'mediumDate') }) }}
                   </p>
                 </div>
                 <button
                   type="button"
                   class="ts-bouton"
-                  [attr.aria-label]="'Lire le plan ' + resume.titre"
+                  [attr.aria-label]="t('ecran.plans-d-intervention.lire-le-plan', { resume: resume.titre })"
                   (click)="lire(resume.identifiant)"
                 >
-                  Lire le plan
+                  {{ t('ecran.plans-d-intervention.lire-le-plan-2') }}
                 </button>
               </li>
             } @empty {
-              <li class="vide">Aucun plan pour cet usager.</li>
+              <li class="vide">{{ t('ecran.plans-d-intervention.aucun-plan-pour-cet-usager') }}</li>
             }
           </ul>
           @if (peutRediger()) {
@@ -373,27 +373,27 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
                 [attr.aria-expanded]="mode() === 'ouverture'"
                 (click)="preparerLOuverture()"
               >
-                Ouvrir un plan
+                {{ t('ecran.plans-d-intervention.ouvrir-un-plan') }}
               </button>
             </div>
           }
           @if (mode() === 'ouverture') {
             <form class="formulaire" aria-labelledby="titre-ouverture" (ngSubmit)="enregistrerLOuverture()">
-              <h3 id="titre-ouverture">Nouveau plan</h3>
+              <h3 id="titre-ouverture">{{ t('ecran.plans-d-intervention.nouveau-plan') }}</h3>
               <div class="grille">
                 <div class="champ">
-                  <label for="plan-contexte">Contexte d'intervention (facultatif)</label>
+                  <label for="plan-contexte">{{ t('ecran.plans-d-intervention.contexte-d-intervention-facultatif') }}</label>
                   <select id="plan-contexte" class="ts-champ__controle" name="contexte" [ngModel]="contexteChoisi"
                           (ngModelChange)="changerDeContexte($event)" aria-describedby="plan-contexte-aide">
-                    <option value="">Non précisé</option>
+                    <option value="">{{ t('ecran.plans-d-intervention.non-precise') }}</option>
                     @for (contexte of contextes(); track contexte.code) {
                       <option [value]="contexte.code">{{ contexte.libelle }}</option>
                     }
                   </select>
-                  <p class="aide" id="plan-contexte-aide">Certains types de plan ne sont proposés que dans un contexte.</p>
+                  <p class="aide" id="plan-contexte-aide">{{ t('ecran.plans-d-intervention.certains-types-de-plan-ne-sont-proposes') }}</p>
                 </div>
                 <div class="champ">
-                  <label for="plan-type">Type de plan</label>
+                  <label for="plan-type">{{ t('ecran.plans-d-intervention.type-de-plan') }}</label>
                   <select id="plan-type" class="ts-champ__controle" name="type" [(ngModel)]="typeChoisi" required
                           aria-describedby="plan-type-aide">
                     <option value="">—</option>
@@ -404,14 +404,14 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
                   <p class="aide" id="plan-type-aide">{{ caracteresDuType() }}</p>
                 </div>
                 <div class="champ">
-                  <label for="plan-titre">Titre du plan</label>
+                  <label for="plan-titre">{{ t('ecran.plans-d-intervention.titre-du-plan') }}</label>
                   <input id="plan-titre" class="ts-champ__controle" name="titre" maxlength="200" required
                          [(ngModel)]="titre" />
                 </div>
               </div>
               @if (nonProposes().length > 0) {
                 <div class="non-proposes" aria-labelledby="titre-non-proposes">
-                  <h4 id="titre-non-proposes">Types non proposés pour cet usager</h4>
+                  <h4 id="titre-non-proposes">{{ t('ecran.plans-d-intervention.types-non-proposes-pour-cet-usager') }}</h4>
                   <ul>
                     @for (examen of nonProposes(); track examen.type.identifiant) {
                       <li><span class="non-proposes__type">{{ examen.type.libelle }}</span> : {{ examen.motifs.join('; ') }}</li>
@@ -433,14 +433,14 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
         </div>
         <div class="ts-carte__corps">
           <dl class="proprietes">
-            <dt>Type</dt>
+            <dt>{{ t('ecran.plans-d-intervention.type') }}</dt>
             <dd>{{ lu.type.libelle }}</dd>
             @if (lu.type.professionResponsable) {
-              <dt>Profession responsable</dt>
+              <dt>{{ t('ecran.plans-d-intervention.profession-responsable') }}</dt>
               <dd>{{ lu.type.professionResponsable }}</dd>
             }
-            <dt>Version en vigueur</dt>
-            <dd>{{ lu.versionEnVigueur ? 'Version ' + lu.versionEnVigueur : 'Aucune : la première version est à venir' }}</dd>
+            <dt>{{ t('ecran.plans-d-intervention.version-en-vigueur-2') }}</dt>
+            <dd>{{ lu.versionEnVigueur ? t('ecran.plans-d-intervention.version', { versionEnVigueur: lu.versionEnVigueur }) : t('ecran.plans-d-intervention.aucune-la-premiere-version-est-a-venir') }}</dd>
           </dl>
           @if (peutRediger()) {
             <div class="actions">
@@ -450,15 +450,15 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
                 [attr.aria-expanded]="mode() === 'revision'"
                 (click)="preparerLaRevision(lu)"
               >
-                Réviser le plan
+                {{ t('ecran.plans-d-intervention.reviser-le-plan') }}
               </button>
             </div>
           }
           @if (mode() === 'revision') {
             <form class="formulaire" aria-labelledby="titre-revision" (ngSubmit)="enregistrerLaRevision(lu)">
-              <h3 id="titre-revision">Version {{ lu.chronologie[0].numero + 1 }} du plan</h3>
+              <h3 id="titre-revision">{{ t('ecran.plans-d-intervention.version-du-plan', { numero: lu.chronologie[0].numero + 1 }) }}</h3>
               <div class="champ">
-                <label for="plan-motif">Motif de la révision</label>
+                <label for="plan-motif">{{ t('ecran.plans-d-intervention.motif-de-la-revision') }}</label>
                 <textarea id="plan-motif" class="ts-champ__controle" name="motif" rows="2" maxlength="500" required
                           [(ngModel)]="contenu.motif"></textarea>
               </div>
@@ -468,35 +468,34 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
 
           @if (versionLue(); as version) {
             <h3 id="titre-version" tabindex="-1">
-              Version {{ version.resume.numero }} — {{ version.resume.situationEnClair }}, en vigueur le
-              {{ version.resume.enVigueurLe | date: 'mediumDate' }}
+              {{ t('ecran.plans-d-intervention.version-en-vigueur-3', { numero: version.resume.numero, situationEnClair: version.resume.situationEnClair, enVigueurLe: (version.resume.enVigueurLe | date: 'mediumDate') }) }}
             </h3>
             <div class="contenu">
               @for (element of version.elements; track element.cle) {
                 <article class="objectif">
                   <h4>{{ element.intention.objectif }}</h4>
                   <dl class="proprietes">
-                    <dt>État</dt>
+                    <dt>{{ t('ecran.plans-d-intervention.etat') }}</dt>
                     <dd>{{ element.suivi.etatEnClair }}</dd>
                     @if (element.suivi.motifDeCessation) {
-                      <dt>Motif de cessation</dt>
+                      <dt>{{ t('ecran.plans-d-intervention.motif-de-cessation') }}</dt>
                       <dd>{{ element.suivi.motifDeCessation }}</dd>
                     }
-                    <dt>Problématique</dt>
+                    <dt>{{ t('ecran.plans-d-intervention.problematique') }}</dt>
                     <dd>{{ element.intention.problematique }}</dd>
                     @if (element.intention.problemeDeSanteLibelle) {
-                      <dt>Problème du dossier</dt>
+                      <dt>{{ t('ecran.plans-d-intervention.probleme-du-dossier') }}</dt>
                       <dd>{{ element.intention.problemeDeSanteLibelle }}</dd>
                     }
-                    <dt>Moyens</dt>
+                    <dt>{{ t('ecran.plans-d-intervention.moyens') }}</dt>
                     <dd>{{ element.intention.moyens }}</dd>
-                    <dt>Responsables</dt>
+                    <dt>{{ t('ecran.plans-d-intervention.responsables') }}</dt>
                     <dd>{{ responsablesEnClair(element.responsables) }}</dd>
-                    <dt>Échéance</dt>
-                    <dd>{{ element.suivi.echeance ? (element.suivi.echeance | date: 'mediumDate') : 'Aucune' }}</dd>
-                    <dt>Résultat attendu</dt>
+                    <dt>{{ t('ecran.plans-d-intervention.echeance') }}</dt>
+                    <dd>{{ element.suivi.echeance ? (element.suivi.echeance | date: 'mediumDate') : t('ecran.plans-d-intervention.aucune') }}</dd>
+                    <dt>{{ t('ecran.plans-d-intervention.resultat-attendu') }}</dt>
                     <dd>{{ valeur(element.suivi.resultatAttendu) }}</dd>
-                    <dt>Résultat atteint</dt>
+                    <dt>{{ t('ecran.plans-d-intervention.resultat-atteint') }}</dt>
                     <dd>{{ valeur(element.suivi.resultatAtteint) }}</dd>
                   </dl>
                 </article>
@@ -511,61 +510,59 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
             }
           }
 
-          <h3 id="titre-chronologie">Chronologie</h3>
+          <h3 id="titre-chronologie">{{ t('ecran.plans-d-intervention.chronologie') }}</h3>
           <ol class="chronologie" aria-labelledby="titre-chronologie">
             @for (version of lu.chronologie; track version.numero) {
               <li>
-                <p class="ligne__titre">Version {{ version.numero }} — {{ version.situationEnClair }}</p>
+                <p class="ligne__titre">{{ t('ecran.plans-d-intervention.version-2', { numero: version.numero, situationEnClair: version.situationEnClair }) }}</p>
                 <p class="meta">
-                  En vigueur le {{ version.enVigueurLe | date: 'mediumDate' }} · enregistrée par {{ version.auteur }} le
-                  {{ version.enregistreeA | date: 'medium' }} · {{ bilan(version.bilan) }}
+                  {{ t('ecran.plans-d-intervention.en-vigueur-le-enregistree', { enVigueurLe: (version.enVigueurLe | date: 'mediumDate'), auteur: version.auteur, enregistreeA: (version.enregistreeA | date: 'medium'), bilan: bilan(version.bilan) }) }}
                 </p>
                 @if (version.motif) {
-                  <p class="meta">Motif : {{ version.motif }}</p>
+                  <p class="meta">{{ t('ecran.plans-d-intervention.motif', { motif: version.motif }) }}</p>
                 }
                 <button
                   type="button"
                   class="ts-bouton ts-bouton--discret"
-                  [attr.aria-label]="'Lire la version ' + version.numero"
+                  [attr.aria-label]="t('ecran.plans-d-intervention.lire-la-version', { numero: version.numero })"
                   (click)="lireLaVersion(lu, version.numero)"
                 >
-                  Lire cette version
+                  {{ t('ecran.plans-d-intervention.lire-cette-version') }}
                 </button>
               </li>
             }
           </ol>
 
           @if (lu.chronologie.length > 1) {
-            <h3 id="titre-comparer">Comparer deux versions</h3>
+            <h3 id="titre-comparer">{{ t('ecran.plans-d-intervention.comparer-deux-versions') }}</h3>
             <form class="comparer" aria-labelledby="titre-comparer" (ngSubmit)="comparer(lu)">
               <div class="champ">
-                <label for="comparer-de">Version la plus ancienne</label>
+                <label for="comparer-de">{{ t('ecran.plans-d-intervention.version-la-plus-ancienne') }}</label>
                 <select id="comparer-de" class="ts-champ__controle" name="de" [(ngModel)]="de">
                   @for (version of lu.chronologie; track version.numero) {
-                    <option [ngValue]="version.numero">Version {{ version.numero }}</option>
+                    <option [ngValue]="version.numero">{{ t('ecran.plans-d-intervention.version-3', { numero: version.numero }) }}</option>
                   }
                 </select>
               </div>
               <div class="champ">
-                <label for="comparer-a">Version la plus récente</label>
+                <label for="comparer-a">{{ t('ecran.plans-d-intervention.version-la-plus-recente') }}</label>
                 <select id="comparer-a" class="ts-champ__controle" name="a" [(ngModel)]="a">
                   @for (version of lu.chronologie; track version.numero) {
-                    <option [ngValue]="version.numero">Version {{ version.numero }}</option>
+                    <option [ngValue]="version.numero">{{ t('ecran.plans-d-intervention.version-3', { numero: version.numero }) }}</option>
                   }
                 </select>
               </div>
-              <button type="submit" class="ts-bouton">Comparer</button>
+              <button type="submit" class="ts-bouton">{{ t('ecran.plans-d-intervention.comparer') }}</button>
             </form>
           }
 
           @if (comparaison(); as resultat) {
             <h3 id="titre-comparaison" tabindex="-1">
-              De la version {{ resultat.de.numero }} à la version {{ resultat.a.numero }}
+              {{ t('ecran.plans-d-intervention.de-la-version-a-la-version', { numero: resultat.de.numero, numero2: resultat.a.numero }) }}
             </h3>
             @if (resultat.dateDEntreeEnVigueurChangee) {
               <p class="meta">
-                Date d'entrée en vigueur : {{ resultat.de.enVigueurLe | date: 'mediumDate' }} →
-                {{ resultat.a.enVigueurLe | date: 'mediumDate' }}
+                {{ t('ecran.plans-d-intervention.date-d-entree-en-vigueur', { enVigueurLe: (resultat.de.enVigueurLe | date: 'mediumDate'), enVigueurLe2: (resultat.a.enVigueurLe | date: 'mediumDate') }) }}
               </p>
             }
             <ul class="changements">
@@ -575,13 +572,13 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
                   @if (changement.ecarts.length > 0) {
                     <ul class="ecarts">
                       @for (ecart of changement.ecarts; track ecart.champ) {
-                        <li>{{ ecart.libelle }} — avant : {{ valeur(ecart.avant) }}; après : {{ valeur(ecart.apres) }}</li>
+                        <li>{{ t('ecran.plans-d-intervention.avant-apres', { ecart: ecart.libelle, valeur: valeur(ecart.avant), valeur2: valeur(ecart.apres) }) }}</li>
                       }
                     </ul>
                   }
                 </li>
               } @empty {
-                <li class="vide">Aucun élément n'a changé entre ces deux versions.</li>
+                <li class="vide">{{ t('ecran.plans-d-intervention.aucun-element-n-a-change-entre-ces-deux') }}</li>
               }
             </ul>
           }
@@ -596,52 +593,52 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
     <ng-template #editeur>
       <div class="grille">
         <div class="champ">
-          <label for="plan-en-vigueur">Date d'entrée en vigueur</label>
+          <label for="plan-en-vigueur">{{ t('ecran.plans-d-intervention.date-d-entree-en-vigueur-2') }}</label>
           <input id="plan-en-vigueur" type="date" class="ts-champ__controle" name="enVigueurLe" required
                  [(ngModel)]="contenu.enVigueurLe" />
         </div>
       </div>
       @for (element of contenu.elements; track $index; let i = $index) {
         <fieldset class="element">
-          <legend>Élément {{ i + 1 }}{{ element.cle ? '' : ' (nouveau)' }}</legend>
+          <legend>{{ t(element.cle ? 'ecran.plans-d-intervention.element' : 'ecran.plans-d-intervention.element-nouveau', { i: i + 1 }) }}</legend>
           <div class="grille">
             <div class="champ">
-              <label [for]="'problematique-' + i">Problématique</label>
+              <label [for]="'problematique-' + i">{{ t('ecran.plans-d-intervention.problematique') }}</label>
               <textarea [id]="'problematique-' + i" class="ts-champ__controle" [name]="'problematique-' + i" rows="2"
                         maxlength="1000" required [(ngModel)]="element.problematique"></textarea>
             </div>
             <div class="champ">
-              <label [for]="'probleme-' + i">Problème du dossier visé (facultatif)</label>
+              <label [for]="'probleme-' + i">{{ t('ecran.plans-d-intervention.probleme-du-dossier-vise-facultatif') }}</label>
               <select [id]="'probleme-' + i" class="ts-champ__controle" [name]="'probleme-' + i"
                       [(ngModel)]="element.problemeDeSante">
-                <option value="">Aucun</option>
+                <option value="">{{ t('ecran.plans-d-intervention.aucun') }}</option>
                 @for (probleme of problemes(); track probleme.identifiant) {
                   <option [value]="probleme.identifiant">{{ probleme.libelle }}</option>
                 }
               </select>
             </div>
             <div class="champ">
-              <label [for]="'objectif-' + i">Objectif</label>
+              <label [for]="'objectif-' + i">{{ t('ecran.plans-d-intervention.objectif') }}</label>
               <textarea [id]="'objectif-' + i" class="ts-champ__controle" [name]="'objectif-' + i" rows="2"
                         maxlength="1000" required [(ngModel)]="element.objectif"></textarea>
             </div>
             <div class="champ">
-              <label [for]="'moyens-' + i">Moyens et interventions</label>
+              <label [for]="'moyens-' + i">{{ t('ecran.plans-d-intervention.moyens-et-interventions') }}</label>
               <textarea [id]="'moyens-' + i" class="ts-champ__controle" [name]="'moyens-' + i" rows="2"
                         maxlength="2000" required [(ngModel)]="element.moyens"></textarea>
             </div>
             <div class="champ">
-              <label [for]="'echeance-' + i">Échéance (facultative)</label>
+              <label [for]="'echeance-' + i">{{ t('ecran.plans-d-intervention.echeance-facultative') }}</label>
               <input [id]="'echeance-' + i" type="date" class="ts-champ__controle" [name]="'echeance-' + i"
                      [(ngModel)]="element.echeance" />
             </div>
             <div class="champ">
-              <label [for]="'attendu-' + i">Résultat attendu (facultatif)</label>
+              <label [for]="'attendu-' + i">{{ t('ecran.plans-d-intervention.resultat-attendu-facultatif') }}</label>
               <textarea [id]="'attendu-' + i" class="ts-champ__controle" [name]="'attendu-' + i" rows="2"
                         maxlength="1000" [(ngModel)]="element.resultatAttendu"></textarea>
             </div>
             <div class="champ">
-              <label [for]="'etat-' + i">État</label>
+              <label [for]="'etat-' + i">{{ t('ecran.plans-d-intervention.etat') }}</label>
               <select [id]="'etat-' + i" class="ts-champ__controle" [name]="'etat-' + i" [(ngModel)]="element.etat">
                 @for (etat of etats; track etat) {
                   <option [value]="etat">{{ libelleEtat(etat) }}</option>
@@ -649,54 +646,54 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
               </select>
             </div>
             <div class="champ">
-              <label [for]="'atteint-' + i">Résultat atteint{{ element.etat === 'ATTEINT' ? '' : ' (facultatif)' }}</label>
+              <label [for]="'atteint-' + i">{{ t(element.etat === 'ATTEINT' ? 'ecran.plans-d-intervention.resultat-atteint' : 'ecran.plans-d-intervention.resultat-atteint-facultatif') }}</label>
               <textarea [id]="'atteint-' + i" class="ts-champ__controle" [name]="'atteint-' + i" rows="2"
                         maxlength="1000" [required]="element.etat === 'ATTEINT'"
                         [(ngModel)]="element.resultatAtteint"></textarea>
             </div>
             @if (element.etat === 'CESSE') {
               <div class="champ">
-                <label [for]="'motif-cessation-' + i">Motif de cessation</label>
+                <label [for]="'motif-cessation-' + i">{{ t('ecran.plans-d-intervention.motif-de-cessation') }}</label>
                 <textarea [id]="'motif-cessation-' + i" class="ts-champ__controle" [name]="'motif-cessation-' + i"
                           rows="2" maxlength="500" required [(ngModel)]="element.motifDeCessation"></textarea>
               </div>
             }
           </div>
           <div>
-            <p class="champ"><strong>Responsables</strong></p>
+            <p class="champ"><strong>{{ t('ecran.plans-d-intervention.responsables') }}</strong></p>
             <ul class="responsables">
               @for (responsable of element.responsables; track $index; let r = $index) {
                 <li>
                   <span>{{ libelleNature(responsable.nature) }} : {{ responsable.libelle }}</span>
                   <button type="button" class="ts-bouton ts-bouton--discret"
-                          [attr.aria-label]="'Retirer ' + responsable.libelle + ' de l’élément ' + (i + 1)"
+                          [attr.aria-label]="t('ecran.plans-d-intervention.retirer-de-l-element', { responsable: responsable.libelle, i: i + 1 })"
                           (click)="retirerLeResponsable(element, r)">
-                    Retirer
+                    {{ t('ecran.plans-d-intervention.retirer') }}
                   </button>
                 </li>
               } @empty {
-                <li class="vide">Aucun responsable nommé.</li>
+                <li class="vide">{{ t('ecran.plans-d-intervention.aucun-responsable-nomme') }}</li>
               }
             </ul>
             <div class="grille">
               <div class="champ">
-                <label [for]="'nature-' + i">Ajouter : sorte de responsable</label>
+                <label [for]="'nature-' + i">{{ t('ecran.plans-d-intervention.ajouter-sorte-de-responsable') }}</label>
                 <select [id]="'nature-' + i" class="ts-champ__controle" [name]="'nature-' + i"
                         [(ngModel)]="ajout(i).nature">
-                  <option value="INTERVENANT">Intervenant</option>
-                  <option value="EQUIPE">Équipe</option>
-                  <option value="PARTENAIRE">Partenaire (hors établissement)</option>
+                  <option value="INTERVENANT">{{ t('ecran.plans-d-intervention.intervenant') }}</option>
+                  <option value="EQUIPE">{{ t('ecran.plans-d-intervention.equipe') }}</option>
+                  <option value="PARTENAIRE">{{ t('ecran.plans-d-intervention.partenaire-hors-etablissement') }}</option>
                 </select>
               </div>
               @if (ajout(i).nature === 'PARTENAIRE') {
                 <div class="champ">
-                  <label [for]="'partenaire-' + i">Nom du partenaire</label>
+                  <label [for]="'partenaire-' + i">{{ t('ecran.plans-d-intervention.nom-du-partenaire') }}</label>
                   <input [id]="'partenaire-' + i" class="ts-champ__controle" [name]="'partenaire-' + i" maxlength="200"
                          [(ngModel)]="ajout(i).libelle" />
                 </div>
               } @else {
                 <div class="champ">
-                  <label [for]="'responsable-' + i">{{ ajout(i).nature === 'EQUIPE' ? 'Équipe' : 'Intervenant' }}</label>
+                  <label [for]="'responsable-' + i">{{ t(ajout(i).nature === 'EQUIPE' ? 'ecran.plans-d-intervention.equipe' : 'ecran.plans-d-intervention.intervenant') }}</label>
                   <select [id]="'responsable-' + i" class="ts-champ__controle" [name]="'responsable-' + i"
                           [(ngModel)]="ajout(i).reference">
                     <option value="">—</option>
@@ -709,15 +706,15 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
             </div>
             <div class="actions">
               <button type="button" class="ts-bouton ts-bouton--discret"
-                      [attr.aria-label]="'Ajouter le responsable à l’élément ' + (i + 1)"
+                      [attr.aria-label]="t('ecran.plans-d-intervention.ajouter-le-responsable-a-l-element', { i: i + 1 })"
                       (click)="ajouterLeResponsable(element, i)">
-                Ajouter le responsable
+                {{ t('ecran.plans-d-intervention.ajouter-le-responsable') }}
               </button>
               @if (!element.cle) {
                 <button type="button" class="ts-bouton ts-bouton--discret"
-                        [attr.aria-label]="'Retirer l’élément ' + (i + 1) + ' du formulaire'"
+                        [attr.aria-label]="t('ecran.plans-d-intervention.retirer-l-element-du-formulaire', { i: i + 1 })"
                         (click)="retirerLElement(i)">
-                  Retirer cet élément
+                  {{ t('ecran.plans-d-intervention.retirer-cet-element') }}
                 </button>
               }
             </div>
@@ -725,19 +722,20 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
         </fieldset>
       }
       <div class="actions">
-        <button type="button" class="ts-bouton ts-bouton--discret" (click)="ajouterUnElement()">Ajouter un élément</button>
+        <button type="button" class="ts-bouton ts-bouton--discret" (click)="ajouterUnElement()">{{ t('ecran.plans-d-intervention.ajouter-un-element') }}</button>
       </div>
       @if (erreurDEnregistrement()) {
         <p class="erreur" role="alert">{{ erreurDEnregistrement() }}</p>
       }
       <div class="actions">
-        <button type="submit" class="ts-bouton">Enregistrer</button>
-        <button type="button" class="ts-bouton ts-bouton--discret" (click)="mode.set(null)">Annuler</button>
+        <button type="submit" class="ts-bouton">{{ t('ecran.plans-d-intervention.enregistrer') }}</button>
+        <button type="button" class="ts-bouton ts-bouton--discret" (click)="mode.set(null)">{{ t('ecran.plans-d-intervention.annuler') }}</button>
       </div>
     </ng-template>
   `,
 })
 export class PlansDIntervention {
+  protected readonly t = libellesDeLEcran(LIBELLES_PLANS_D_INTERVENTION, { traduit: false });
   private readonly service = inject(ServicePlansDIntervention);
   private readonly notifications = inject(Notifications);
   private readonly contexte = inject(ContexteUtilisateur);
@@ -789,21 +787,21 @@ export class PlansDIntervention {
 
   protected responsablesEnClair(responsables: readonly { natureEnClair: string; libelle: string }[]): string {
     return responsables.length === 0
-      ? 'Aucun'
+      ? this.t('ecran.plans-d-intervention.aucun')
       : responsables.map((responsable) => `${responsable.natureEnClair} : ${responsable.libelle}`).join('; ');
   }
 
   protected caracteresDuType(): string {
     const type = this.types().find((candidat) => candidat.identifiant === this.typeChoisi);
     if (!type) {
-      return 'Le type dit qui répond du plan et qui peut y être nommé.';
+      return this.t('ecran.plans-d-intervention.le-type-dit-qui-repond-du-plan-et-qui-peut-y');
     }
     const regles = [
-      type.interdisciplinaire ? 'chaque élément actif nomme un responsable' : null,
-      type.intersectoriel ? 'peut engager des partenaires hors de l’établissement' : null,
-      type.professionResponsable ? `profession responsable : ${type.professionResponsable}` : null,
+      type.interdisciplinaire ? this.t('ecran.plans-d-intervention.chaque-element-actif-nomme-un-responsable') : null,
+      type.intersectoriel ? this.t('ecran.plans-d-intervention.peut-engager-des-partenaires-hors') : null,
+      type.professionResponsable ? this.t('ecran.plans-d-intervention.profession-responsable-2', { professionResponsable: type.professionResponsable }) : null,
     ].filter((regle): regle is string => regle !== null);
-    return regles.length > 0 ? `Ce type : ${regles.join('; ')}.` : 'Ce type n’impose pas de règle particulière.';
+    return regles.length > 0 ? this.t('ecran.plans-d-intervention.ce-type', { regles: regles.join('; ') }) : this.t('ecran.plans-d-intervention.ce-type-n-impose-pas-de-regle-particuliere');
   }
 
   protected ajout(index: number): AjoutDeResponsable {
@@ -830,7 +828,7 @@ export class PlansDIntervention {
     this.choisi.set(usager);
     this.fermer();
     await this.chargerLesPlans(usager);
-    this.annonce.set(`Plans de ${usager.nomAffichage} affichés.`);
+    this.annonce.set(this.t('ecran.plans-d-intervention.plans-de-affiches', { nomAffichage: usager.nomAffichage }));
   }
 
   protected async lire(identifiant: string): Promise<void> {
@@ -842,7 +840,7 @@ export class PlansDIntervention {
     try {
       const lu = await this.service.plan(usager.identifiant, identifiant);
       this.ouvrirLePlan(lu);
-      this.annonce.set(`Plan « ${lu.titre} » affiché.`);
+      this.annonce.set(this.t('ecran.plans-d-intervention.plan-affiche', { lu: lu.titre }));
       this.focaliser('titre-plan');
     } catch {
       // L'intercepteur a présenté le refus; la liste reste affichée.
@@ -856,7 +854,7 @@ export class PlansDIntervention {
     }
     try {
       this.versionLue.set(await this.service.version(usager.identifiant, lu.identifiant, numero));
-      this.annonce.set(`Version ${numero} affichée.`);
+      this.annonce.set(this.t('ecran.plans-d-intervention.version-affichee', { numero }));
       this.focaliser('titre-version');
     } catch {
       // L'intercepteur a présenté la panne.
@@ -872,7 +870,7 @@ export class PlansDIntervention {
     try {
       const resultat = await this.service.comparer(usager.identifiant, lu.identifiant, de, a);
       this.comparaison.set(resultat);
-      this.annonce.set(`Comparaison de la version ${de} à la version ${a} : ${resultat.changements.length} changement(s).`);
+      this.annonce.set(this.t('ecran.plans-d-intervention.comparaison-de-la-version-a-la-version', { de, a, changements: resultat.changements.length }));
       this.focaliser('titre-comparaison');
     } catch {
       // Deux fois la même version : le serveur l'a refusé, l'intercepteur l'a dit.
@@ -899,7 +897,7 @@ export class PlansDIntervention {
     this.contexteChoisi = contexte;
     this.typeChoisi = '';
     await this.chargerLesTypesProposes();
-    this.annonce.set(`${this.types().length} type(s) de plan proposé(s) dans ce contexte.`);
+    this.annonce.set(this.t('ecran.plans-d-intervention.type-s-de-plan-propose-s-dans-ce-contexte', { types: this.types().length }));
   }
 
   protected async preparerLaRevision(lu: PlanLu): Promise<void> {
@@ -938,12 +936,12 @@ export class PlansDIntervention {
       ? ajout.libelle.trim()
       : this.options(ajout.nature).find((option) => option.reference === ajout.reference)?.libelle;
     if (!libelle) {
-      this.annonce.set('Choisissez ou nommez le responsable avant de l’ajouter.');
+      this.annonce.set(this.t('ecran.plans-d-intervention.choisissez-ou-nommez-le-responsable-avant'));
       return;
     }
     element.responsables.push({ nature: ajout.nature, reference: ajout.reference, libelle });
     this.ajouts[index] = { nature: ajout.nature, reference: '', libelle: '' };
-    this.annonce.set(`${libelle} ajouté à l’élément ${index + 1}.`);
+    this.annonce.set(this.t('ecran.plans-d-intervention.ajoute-a-l-element', { libelle, index: index + 1 }));
   }
 
   protected retirerLeResponsable(element: ElementSaisi, index: number): void {
@@ -958,7 +956,7 @@ export class PlansDIntervention {
     try {
       const identifiant = await this.service.ouvrir(usager.identifiant, this.typeChoisi, this.titre, this.contenu,
         this.contexteChoisi);
-      this.succes('Plan ouvert, version 1 enregistrée.');
+      this.succes(this.t('ecran.plans-d-intervention.plan-ouvert-version-1-enregistree'));
       await this.chargerLesPlans(usager);
       await this.lire(identifiant);
     } catch (erreur) {
@@ -976,7 +974,7 @@ export class PlansDIntervention {
     try {
       const numero = await this.service.reviser(usager.identifiant, lu.identifiant, lu.chronologie[0].numero,
         this.contenu);
-      this.succes(`Version ${numero} enregistrée.`);
+      this.succes(this.t('ecran.plans-d-intervention.version-enregistree', { numero }));
       await this.chargerLesPlans(usager);
       await this.lire(lu.identifiant);
     } catch (erreur) {

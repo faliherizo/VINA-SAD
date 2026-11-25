@@ -25,6 +25,8 @@ import {
   adresseEnClair,
   saisieDe,
 } from './service-fiche-usager';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_FICHE_USAGER } from './libelles-fiche-usager';
 
 /**
  * Fiche usager SAD (critères 3.2 à 3.5 du Devis, ADR-0026) : une synthèse unique — identité,
@@ -193,44 +195,43 @@ import {
     }
   `,
   template: `
-    <nav class="fil" aria-label="Fil d'Ariane">
-      <a routerLink="/registre-usagers">Usagers</a>
+    <nav class="fil" [attr.aria-label]="t('ecran.fiche-usager.fil-d-ariane')">
+      <a routerLink="/registre-usagers">{{ t('ecran.fiche-usager.usagers') }}</a>
       <span aria-hidden="true">›</span>
-      <span>Fiche de l'usager</span>
+      <span>{{ t('ecran.fiche-usager.fiche-de-l-usager') }}</span>
     </nav>
 
     <p class="ts-lecteur-ecran" role="status">{{ annonce() }}</p>
 
     @if (refus(); as raison) {
       <div class="ts-carte ts-etat-vide" role="status">
-        <strong>Fiche indisponible</strong>
+        <strong>{{ t('ecran.fiche-usager.fiche-indisponible') }}</strong>
         <span>{{ raison }}</span>
-        <a routerLink="/registre-usagers" class="ts-bouton">Revenir aux usagers</a>
+        <a routerLink="/registre-usagers" class="ts-bouton">{{ t('ecran.fiche-usager.revenir-aux-usagers') }}</a>
       </div>
     } @else if (fiche(); as vue) {
       <header class="ts-entete-page">
         <div class="ts-entete-page__titre">
           <h1>{{ vue.identite.nomAffichage }}</h1>
           <p class="ts-entete-page__precision">
-            Fiche de l'usager — identité, coordonnées, personnes-ressources, préférences et consignes de
-            sécurité, en une synthèse.
+            {{ t('ecran.fiche-usager.fiche-de-l-usager-identite-coordonnees') }}
           </p>
         </div>
         <div class="liens">
           <a class="ts-bouton" [routerLink]="['/usagers', identifiant(), 'fiche', 'historique']">
-            Historique de la fiche
+            {{ t('ecran.fiche-usager.historique-de-la-fiche') }}
           </a>
           @if (peutLireLaChronologie()) {
             <a class="ts-bouton" [routerLink]="['/usagers', identifiant(), 'chronologie']">
-              Chronologie du dossier
+              {{ t('ecran.fiche-usager.chronologie-du-dossier') }}
             </a>
             <a class="ts-bouton" [routerLink]="['/usagers', identifiant(), 'historique']">
-              Historique du dossier
+              {{ t('ecran.fiche-usager.historique-du-dossier') }}
             </a>
           }
           @if (peutLireLaSante()) {
             <a class="ts-bouton" [routerLink]="['/usagers', identifiant(), 'sante']">
-              Dossier de santé
+              {{ t('ecran.fiche-usager.dossier-de-sante') }}
             </a>
           }
           @if (peutExporter()) {
@@ -243,27 +244,27 @@ import {
 
       <section class="ts-carte" aria-labelledby="titre-identite">
         <div class="ts-carte__entete">
-          <h2 id="titre-identite">Identité et coordonnées</h2>
+          <h2 id="titre-identite">{{ t('ecran.fiche-usager.identite-et-coordonnees') }}</h2>
         </div>
         <div class="ts-carte__corps">
           <dl class="proprietes">
-            <div><dt>Numéro d'assurance maladie</dt><dd>{{ vue.identite.namFormate }}</dd></div>
-            <div><dt>Date de naissance</dt><dd>{{ vue.identite.dateDeNaissance | date: 'longDate' }}</dd></div>
-            <div><dt>Téléphone</dt><dd>{{ vue.identite.telephone || 'Non indiqué' }}</dd></div>
-            <div><dt>Courriel</dt><dd>{{ vue.identite.courriel || 'Non indiqué' }}</dd></div>
-            <div><dt>Origine de la fiche</dt><dd>{{ vue.identite.libelleSource }}</dd></div>
-            <div><dt>Numéro de dossier</dt><dd>{{ vue.numeroDeDossier || 'Non attribué' }}</dd></div>
+            <div><dt>{{ t('ecran.fiche-usager.numero-d-assurance-maladie') }}</dt><dd>{{ vue.identite.namFormate }}</dd></div>
+            <div><dt>{{ t('ecran.fiche-usager.date-de-naissance') }}</dt><dd>{{ vue.identite.dateDeNaissance | date: 'longDate' }}</dd></div>
+            <div><dt>{{ t('ecran.fiche-usager.telephone') }}</dt><dd>{{ vue.identite.telephone || t('ecran.fiche-usager.non-indique') }}</dd></div>
+            <div><dt>{{ t('ecran.fiche-usager.courriel') }}</dt><dd>{{ vue.identite.courriel || t('ecran.fiche-usager.non-indique') }}</dd></div>
+            <div><dt>{{ t('ecran.fiche-usager.origine-de-la-fiche') }}</dt><dd>{{ vue.identite.libelleSource }}</dd></div>
+            <div><dt>{{ t('ecran.fiche-usager.numero-de-dossier') }}</dt><dd>{{ vue.numeroDeDossier || t('ecran.fiche-usager.non-attribue') }}</dd></div>
           </dl>
-          <p class="aide">L'identité se corrige à l'écran Usagers, qui la rapproche du dossier clinique.</p>
+          <p class="aide">{{ t('ecran.fiche-usager.l-identite-se-corrige-a-l-ecran-usagers') }}</p>
         </div>
       </section>
 
       <section class="ts-carte" aria-labelledby="titre-fiche">
         <div class="ts-carte__entete">
-          <h2 id="titre-fiche">Fiche SAD</h2>
+          <h2 id="titre-fiche">{{ t('ecran.fiche-usager.fiche-sad') }}</h2>
           @if (peutModifier() && !edition()) {
             <button type="button" class="ts-bouton" (click)="ouvrirLaModification()">
-              Modifier la fiche
+              {{ t('ecran.fiche-usager.modifier-la-fiche') }}
             </button>
           }
         </div>
@@ -272,15 +273,15 @@ import {
             <form class="formulaire" (ngSubmit)="enregistrer()">
               <div class="grille">
                 <div class="ts-champ">
-                  <label class="ts-champ__intitule" for="fiche-numero">Numéro de dossier</label>
+                  <label class="ts-champ__intitule" for="fiche-numero">{{ t('ecran.fiche-usager.numero-de-dossier') }}</label>
                   <input id="fiche-numero" class="ts-champ__controle" name="numero" [(ngModel)]="saisie.numeroDeDossier"
                          aria-describedby="aide-fiche-numero" />
-                  <span id="aide-fiche-numero" class="ts-champ__aide">Lettres, chiffres, points, tirets ou barres obliques.</span>
+                  <span id="aide-fiche-numero" class="ts-champ__aide">{{ t('ecran.fiche-usager.lettres-chiffres-points-tirets-ou-barres') }}</span>
                 </div>
                 <div class="ts-champ">
-                  <label class="ts-champ__intitule" for="fiche-langue">Langue de communication</label>
+                  <label class="ts-champ__intitule" for="fiche-langue">{{ t('ecran.fiche-usager.langue-de-communication') }}</label>
                   <select id="fiche-langue" class="ts-champ__controle" name="langue" [(ngModel)]="saisie.langue">
-                    <option value="">Non indiquée</option>
+                    <option value="">{{ t('ecran.fiche-usager.non-indiquee') }}</option>
                     @for (langue of proposes(listes()?.langues, vue.langue ? [vue.langue] : []); track langue.id) {
                       <option [value]="langue.id">{{ langue.libelle }}</option>
                     }
@@ -288,20 +289,20 @@ import {
                 </div>
               </div>
               <div class="ts-champ">
-                <label class="ts-champ__intitule" for="fiche-preferences">Préférences</label>
+                <label class="ts-champ__intitule" for="fiche-preferences">{{ t('ecran.fiche-usager.preferences') }}</label>
                 <textarea id="fiche-preferences" class="ts-champ__controle" name="preferences" rows="3"
                           [(ngModel)]="saisie.preferences" aria-describedby="aide-fiche-preferences"></textarea>
-                <span id="aide-fiche-preferences" class="ts-champ__aide">Moment des visites, façon d'être joint…</span>
+                <span id="aide-fiche-preferences" class="ts-champ__aide">{{ t('ecran.fiche-usager.moment-des-visites-facon-d-etre-joint') }}</span>
               </div>
 
               <fieldset>
-                <legend>Adresses</legend>
+                <legend>{{ t('ecran.fiche-usager.adresses') }}</legend>
                 @for (adresse of saisie.adresses; track $index; let rang = $index) {
                   <fieldset>
-                    <legend>Adresse {{ rang + 1 }}</legend>
+                    <legend>{{ t('ecran.fiche-usager.adresse', { rang: rang + 1 }) }}</legend>
                     <div class="grille">
                       <div class="ts-champ">
-                        <label class="ts-champ__intitule" [for]="'adresse-type-' + rang">Nature de l'adresse</label>
+                        <label class="ts-champ__intitule" [for]="'adresse-type-' + rang">{{ t('ecran.fiche-usager.nature-de-l-adresse') }}</label>
                         <select [id]="'adresse-type-' + rang" class="ts-champ__controle" [name]="'adresse-type-' + rang"
                                 [(ngModel)]="adresse.type" required>
                           <option value="">—</option>
@@ -311,71 +312,71 @@ import {
                         </select>
                       </div>
                       <div class="ts-champ">
-                        <label class="ts-champ__intitule" [for]="'adresse-civique-' + rang">Numéro civique et rue</label>
+                        <label class="ts-champ__intitule" [for]="'adresse-civique-' + rang">{{ t('ecran.fiche-usager.numero-civique-et-rue') }}</label>
                         <input [id]="'adresse-civique-' + rang" class="ts-champ__controle" [name]="'adresse-civique-' + rang"
                                [(ngModel)]="adresse.adresseCivique" required />
                       </div>
                       <div class="ts-champ">
-                        <label class="ts-champ__intitule" [for]="'adresse-complement-' + rang">Appartement ou complément</label>
+                        <label class="ts-champ__intitule" [for]="'adresse-complement-' + rang">{{ t('ecran.fiche-usager.appartement-ou-complement') }}</label>
                         <input [id]="'adresse-complement-' + rang" class="ts-champ__controle"
                                [name]="'adresse-complement-' + rang" [(ngModel)]="adresse.complement" />
                       </div>
                       <div class="ts-champ">
-                        <label class="ts-champ__intitule" [for]="'adresse-municipalite-' + rang">Municipalité</label>
+                        <label class="ts-champ__intitule" [for]="'adresse-municipalite-' + rang">{{ t('ecran.fiche-usager.municipalite') }}</label>
                         <input [id]="'adresse-municipalite-' + rang" class="ts-champ__controle"
                                [name]="'adresse-municipalite-' + rang" [(ngModel)]="adresse.municipalite" required />
                       </div>
                       <div class="ts-champ">
-                        <label class="ts-champ__intitule" [for]="'adresse-province-' + rang">Province</label>
+                        <label class="ts-champ__intitule" [for]="'adresse-province-' + rang">{{ t('ecran.fiche-usager.province') }}</label>
                         <input [id]="'adresse-province-' + rang" class="ts-champ__controle" [name]="'adresse-province-' + rang"
                                [(ngModel)]="adresse.province" />
                       </div>
                       <div class="ts-champ">
-                        <label class="ts-champ__intitule" [for]="'adresse-code-postal-' + rang">Code postal</label>
+                        <label class="ts-champ__intitule" [for]="'adresse-code-postal-' + rang">{{ t('ecran.fiche-usager.code-postal') }}</label>
                         <input [id]="'adresse-code-postal-' + rang" class="ts-champ__controle"
                                [name]="'adresse-code-postal-' + rang" [(ngModel)]="adresse.codePostal"
                                [attr.aria-describedby]="'aide-code-postal-' + rang" />
-                        <span [id]="'aide-code-postal-' + rang" class="ts-champ__aide">Forme A1A 1A1.</span>
+                        <span [id]="'aide-code-postal-' + rang" class="ts-champ__aide">{{ t('ecran.fiche-usager.forme-a1a-1a1') }}</span>
                       </div>
                     </div>
                     <div class="ts-champ">
-                      <label class="ts-champ__intitule" [for]="'adresse-indications-' + rang">Indications d'accès</label>
+                      <label class="ts-champ__intitule" [for]="'adresse-indications-' + rang">{{ t('ecran.fiche-usager.indications-d-acces') }}</label>
                       <input [id]="'adresse-indications-' + rang" class="ts-champ__controle"
                              [name]="'adresse-indications-' + rang" [(ngModel)]="adresse.indications" />
                     </div>
                     <label class="case">
                       <input type="checkbox" [name]="'adresse-prestation-' + rang" [ngModel]="adresse.lieuDePrestation"
                              (ngModelChange)="designerLeLieu(rang, $event)" />
-                      Lieu de prestation des services
+                      {{ t('ecran.fiche-usager.lieu-de-prestation-des-services') }}
                     </label>
                     <div class="actions">
                       <button type="button" class="ts-bouton ts-bouton--discret" (click)="retirer(saisie.adresses, rang)"
-                              [attr.aria-label]="'Retirer l’adresse ' + (rang + 1)">
-                        Retirer l'adresse
+                              [attr.aria-label]="t('ecran.fiche-usager.retirer-l-adresse', { rang: rang + 1 })">
+                        {{ t('ecran.fiche-usager.retirer-l-adresse-2') }}
                       </button>
                     </div>
                   </fieldset>
                 } @empty {
-                  <p class="vide">Aucune adresse.</p>
+                  <p class="vide">{{ t('ecran.fiche-usager.aucune-adresse') }}</p>
                 }
                 <div class="actions">
-                  <button type="button" class="ts-bouton" (click)="ajouterUneAdresse()">Ajouter une adresse</button>
+                  <button type="button" class="ts-bouton" (click)="ajouterUneAdresse()">{{ t('ecran.fiche-usager.ajouter-une-adresse') }}</button>
                 </div>
               </fieldset>
 
               <fieldset>
-                <legend>Personnes-ressources</legend>
+                <legend>{{ t('ecran.fiche-usager.personnes-ressources') }}</legend>
                 @for (personne of saisie.personnesRessources; track $index; let rang = $index) {
                   <fieldset>
-                    <legend>Personne-ressource {{ rang + 1 }}</legend>
+                    <legend>{{ t('ecran.fiche-usager.personne-ressource', { rang: rang + 1 }) }}</legend>
                     <div class="grille">
                       <div class="ts-champ">
-                        <label class="ts-champ__intitule" [for]="'personne-nom-' + rang">Nom</label>
+                        <label class="ts-champ__intitule" [for]="'personne-nom-' + rang">{{ t('ecran.fiche-usager.nom') }}</label>
                         <input [id]="'personne-nom-' + rang" class="ts-champ__controle" [name]="'personne-nom-' + rang"
                                [(ngModel)]="personne.nom" required />
                       </div>
                       <div class="ts-champ">
-                        <label class="ts-champ__intitule" [for]="'personne-lien-' + rang">Lien avec l'usager</label>
+                        <label class="ts-champ__intitule" [for]="'personne-lien-' + rang">{{ t('ecran.fiche-usager.lien-avec-l-usager') }}</label>
                         <select [id]="'personne-lien-' + rang" class="ts-champ__controle" [name]="'personne-lien-' + rang"
                                 [(ngModel)]="personne.lien" required>
                           <option value="">—</option>
@@ -385,7 +386,7 @@ import {
                         </select>
                       </div>
                       <div class="ts-champ">
-                        <label class="ts-champ__intitule" [for]="'personne-role-' + rang">Rôle</label>
+                        <label class="ts-champ__intitule" [for]="'personne-role-' + rang">{{ t('ecran.fiche-usager.role') }}</label>
                         <select [id]="'personne-role-' + rang" class="ts-champ__controle" [name]="'personne-role-' + rang"
                                 [(ngModel)]="personne.role" required>
                           <option value="">—</option>
@@ -395,42 +396,42 @@ import {
                         </select>
                       </div>
                       <div class="ts-champ">
-                        <label class="ts-champ__intitule" [for]="'personne-telephone-' + rang">Téléphone</label>
+                        <label class="ts-champ__intitule" [for]="'personne-telephone-' + rang">{{ t('ecran.fiche-usager.telephone') }}</label>
                         <input [id]="'personne-telephone-' + rang" class="ts-champ__controle"
                                [name]="'personne-telephone-' + rang" [(ngModel)]="personne.telephone" />
                       </div>
                       <div class="ts-champ">
-                        <label class="ts-champ__intitule" [for]="'personne-courriel-' + rang">Courriel</label>
+                        <label class="ts-champ__intitule" [for]="'personne-courriel-' + rang">{{ t('ecran.fiche-usager.courriel') }}</label>
                         <input [id]="'personne-courriel-' + rang" type="email" class="ts-champ__controle"
                                [name]="'personne-courriel-' + rang" [(ngModel)]="personne.courriel"
                                [attr.aria-describedby]="'aide-personne-' + rang" />
-                        <span [id]="'aide-personne-' + rang" class="ts-champ__aide">Un téléphone ou un courriel, au moins.</span>
+                        <span [id]="'aide-personne-' + rang" class="ts-champ__aide">{{ t('ecran.fiche-usager.un-telephone-ou-un-courriel-au-moins') }}</span>
                       </div>
                     </div>
                     <div class="actions">
                       <button type="button" class="ts-bouton ts-bouton--discret"
                               (click)="retirer(saisie.personnesRessources, rang)"
-                              [attr.aria-label]="'Retirer la personne-ressource ' + (rang + 1)">
-                        Retirer la personne
+                              [attr.aria-label]="t('ecran.fiche-usager.retirer-la-personne-ressource', { rang: rang + 1 })">
+                        {{ t('ecran.fiche-usager.retirer-la-personne') }}
                       </button>
                     </div>
                   </fieldset>
                 } @empty {
-                  <p class="vide">Aucune personne-ressource.</p>
+                  <p class="vide">{{ t('ecran.fiche-usager.aucune-personne-ressource') }}</p>
                 }
                 <div class="actions">
                   <button type="button" class="ts-bouton" (click)="ajouterUnePersonne()">
-                    Ajouter une personne-ressource
+                    {{ t('ecran.fiche-usager.ajouter-une-personne-ressource') }}
                   </button>
                 </div>
               </fieldset>
 
               <fieldset>
-                <legend>Identifiants sources</legend>
+                <legend>{{ t('ecran.fiche-usager.identifiants-sources') }}</legend>
                 @for (identifiant of saisie.identifiantsSources; track $index; let rang = $index) {
                   <div class="grille">
                     <div class="ts-champ">
-                      <label class="ts-champ__intitule" [for]="'source-systeme-' + rang">Système {{ rang + 1 }}</label>
+                      <label class="ts-champ__intitule" [for]="'source-systeme-' + rang">{{ t('ecran.fiche-usager.systeme', { rang: rang + 1 }) }}</label>
                       <select [id]="'source-systeme-' + rang" class="ts-champ__controle" [name]="'source-systeme-' + rang"
                               [(ngModel)]="identifiant.systeme" required>
                         <option value="">—</option>
@@ -440,60 +441,60 @@ import {
                       </select>
                     </div>
                     <div class="ts-champ">
-                      <label class="ts-champ__intitule" [for]="'source-valeur-' + rang">Identifiant {{ rang + 1 }}</label>
+                      <label class="ts-champ__intitule" [for]="'source-valeur-' + rang">{{ t('ecran.fiche-usager.identifiant', { rang: rang + 1 }) }}</label>
                       <input [id]="'source-valeur-' + rang" class="ts-champ__controle" [name]="'source-valeur-' + rang"
                              [(ngModel)]="identifiant.valeur" required />
                     </div>
                     <div class="actions">
                       <button type="button" class="ts-bouton ts-bouton--discret"
                               (click)="retirer(saisie.identifiantsSources, rang)"
-                              [attr.aria-label]="'Retirer l’identifiant source ' + (rang + 1)">
-                        Retirer l'identifiant
+                              [attr.aria-label]="t('ecran.fiche-usager.retirer-l-identifiant-source', { rang: rang + 1 })">
+                        {{ t('ecran.fiche-usager.retirer-l-identifiant') }}
                       </button>
                     </div>
                   </div>
                 } @empty {
-                  <p class="vide">Aucun identifiant source.</p>
+                  <p class="vide">{{ t('ecran.fiche-usager.aucun-identifiant-source') }}</p>
                 }
                 <div class="actions">
                   <button type="button" class="ts-bouton" (click)="ajouterUnIdentifiant()">
-                    Ajouter un identifiant source
+                    {{ t('ecran.fiche-usager.ajouter-un-identifiant-source') }}
                   </button>
                 </div>
               </fieldset>
 
               <div class="actions">
-                <button type="submit" class="ts-bouton ts-bouton--principal">Enregistrer la fiche</button>
-                <button type="button" class="ts-bouton" (click)="edition.set(null)">Annuler</button>
+                <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.fiche-usager.enregistrer-la-fiche') }}</button>
+                <button type="button" class="ts-bouton" (click)="edition.set(null)">{{ t('ecran.fiche-usager.annuler') }}</button>
               </div>
             </form>
           } @else {
             <dl class="proprietes">
-              <div><dt>Langue de communication</dt><dd>{{ vue.langue?.libelle || 'Non indiquée' }}</dd></div>
-              <div><dt>Préférences</dt><dd>{{ vue.preferences || 'Aucune indiquée' }}</dd></div>
+              <div><dt>{{ t('ecran.fiche-usager.langue-de-communication') }}</dt><dd>{{ vue.langue?.libelle || t('ecran.fiche-usager.non-indiquee') }}</dd></div>
+              <div><dt>{{ t('ecran.fiche-usager.preferences') }}</dt><dd>{{ vue.preferences || t('ecran.fiche-usager.aucune-indiquee') }}</dd></div>
             </dl>
 
-            <h3>Adresses</h3>
+            <h3>{{ t('ecran.fiche-usager.adresses') }}</h3>
             <ul class="liste">
               @for (adresse of vue.adresses; track $index) {
                 <li class="ligne">
                   <div class="ligne__principal">
                     <strong>{{ adresse.type.libelle }}</strong>
                     @if (adresse.lieuDePrestation) {
-                      <span class="ts-badge ts-badge--information">Lieu de prestation</span>
+                      <span class="ts-badge ts-badge--information">{{ t('ecran.fiche-usager.lieu-de-prestation') }}</span>
                     }
                     <p class="ligne__texte">{{ enClair(adresse) }}</p>
                     @if (adresse.indications) {
-                      <p class="ligne__meta">Accès : {{ adresse.indications }}</p>
+                      <p class="ligne__meta">{{ t('ecran.fiche-usager.acces', { indications: adresse.indications }) }}</p>
                     }
                   </div>
                 </li>
               } @empty {
-                <li class="vide">Aucune adresse à la fiche.</li>
+                <li class="vide">{{ t('ecran.fiche-usager.aucune-adresse-a-la-fiche') }}</li>
               }
             </ul>
 
-            <h3>Personnes-ressources</h3>
+            <h3>{{ t('ecran.fiche-usager.personnes-ressources') }}</h3>
             <ul class="liste">
               @for (personne of vue.personnesRessources; track $index) {
                 <li class="ligne">
@@ -504,18 +505,18 @@ import {
                   </div>
                 </li>
               } @empty {
-                <li class="vide">Aucune personne-ressource à la fiche.</li>
+                <li class="vide">{{ t('ecran.fiche-usager.aucune-personne-ressource-a-la-fiche') }}</li>
               }
             </ul>
 
-            <h3>Identifiants sources</h3>
+            <h3>{{ t('ecran.fiche-usager.identifiants-sources') }}</h3>
             <ul class="liste">
               @for (identifiant of vue.identifiantsSources; track $index) {
                 <li class="ligne">
                   <div class="ligne__principal">{{ identifiant.systeme.libelle }} : <strong>{{ identifiant.valeur }}</strong></div>
                 </li>
               } @empty {
-                <li class="vide">Aucun identifiant source à la fiche.</li>
+                <li class="vide">{{ t('ecran.fiche-usager.aucun-identifiant-source-a-la-fiche') }}</li>
               }
             </ul>
           }
@@ -524,13 +525,13 @@ import {
 
       <section class="ts-carte" aria-labelledby="titre-sante">
         <div class="ts-carte__entete">
-          <h2 id="titre-sante">Allergies et problèmes de santé</h2>
+          <h2 id="titre-sante">{{ t('ecran.fiche-usager.allergies-et-problemes-de-sante') }}</h2>
         </div>
         <div class="ts-carte__corps">
           @if (!peutLireLaSante()) {
-            <p class="vide">Réservé à qui consulte le dossier de santé.</p>
+            <p class="vide">{{ t('ecran.fiche-usager.reserve-a-qui-consulte-le-dossier-de-sante') }}</p>
           } @else if (sante(); as dossier) {
-            <h3>Allergies et intolérances</h3>
+            <h3>{{ t('ecran.fiche-usager.allergies-et-intolerances') }}</h3>
             <p class="ligne__meta">{{ dossier.allergies.statut.libelle }}</p>
             <ul class="liste">
               @for (allergie of allergiesOpposables(dossier); track allergie.identifiant) {
@@ -538,39 +539,39 @@ import {
                   <div class="ligne__principal">
                     <strong>{{ allergie.substance }}</strong> — {{ allergie.criticiteLibelle }}
                     @if (allergie.reaction) {
-                      <p class="ligne__meta">Réaction : {{ allergie.reaction }}</p>
+                      <p class="ligne__meta">{{ t('ecran.fiche-usager.reaction', { reaction: allergie.reaction }) }}</p>
                     }
                   </div>
                 </li>
               } @empty {
-                <li class="vide">Aucune allergie active au dossier.</li>
+                <li class="vide">{{ t('ecran.fiche-usager.aucune-allergie-active-au-dossier') }}</li>
               }
             </ul>
-            <h3>Problèmes de santé actifs</h3>
+            <h3>{{ t('ecran.fiche-usager.problemes-de-sante-actifs') }}</h3>
             <ul class="liste">
               @for (probleme of problemesActifs(dossier); track probleme.identifiant) {
                 <li class="ligne">
                   <div class="ligne__principal">
                     <strong>{{ probleme.libelle }}</strong>
-                    <p class="ligne__meta">Depuis le {{ probleme.constateA | date: 'longDate' }}</p>
+                    <p class="ligne__meta">{{ t('ecran.fiche-usager.depuis', { constateA: (probleme.constateA | date: 'longDate') }) }}</p>
                   </div>
                 </li>
               } @empty {
-                <li class="vide">Aucun problème de santé actif au dossier.</li>
+                <li class="vide">{{ t('ecran.fiche-usager.aucun-probleme-de-sante-actif-au-dossier') }}</li>
               }
             </ul>
           } @else {
-            <p class="vide">Chargement du dossier de santé…</p>
+            <p class="vide">{{ t('ecran.fiche-usager.chargement-du-dossier-de-sante') }}</p>
           }
         </div>
       </section>
 
       <section class="ts-carte" aria-labelledby="titre-consignes">
         <div class="ts-carte__entete">
-          <h2 id="titre-consignes">Consignes de sécurité</h2>
+          <h2 id="titre-consignes">{{ t('ecran.fiche-usager.consignes-de-securite') }}</h2>
           @if (peutGererLesConsignes() && !nouvelleConsigne()) {
             <button type="button" class="ts-bouton" (click)="ouvrirUneConsigne()">
-              Ajouter une consigne
+              {{ t('ecran.fiche-usager.ajouter-une-consigne') }}
             </button>
           }
         </div>
@@ -579,7 +580,7 @@ import {
             <form class="formulaire" (ngSubmit)="consigner()">
               <div class="grille">
                 <div class="ts-champ">
-                  <label class="ts-champ__intitule" for="consigne-categorie">Catégorie</label>
+                  <label class="ts-champ__intitule" for="consigne-categorie">{{ t('ecran.fiche-usager.categorie') }}</label>
                   <select id="consigne-categorie" class="ts-champ__controle" name="categorie" [(ngModel)]="saisie.categorie" required>
                     <option value="">—</option>
                     @for (categorie of categories(); track categorie.id) {
@@ -588,23 +589,23 @@ import {
                   </select>
                 </div>
                 <div class="ts-champ">
-                  <label class="ts-champ__intitule" for="consigne-debut">En vigueur à partir du</label>
+                  <label class="ts-champ__intitule" for="consigne-debut">{{ t('ecran.fiche-usager.en-vigueur-a-partir') }}</label>
                   <input id="consigne-debut" type="date" class="ts-champ__controle" name="debut" [(ngModel)]="saisie.debut" required />
                 </div>
                 <div class="ts-champ">
-                  <label class="ts-champ__intitule" for="consigne-fin">Jusqu'au</label>
+                  <label class="ts-champ__intitule" for="consigne-fin">{{ t('ecran.fiche-usager.jusqu') }}</label>
                   <input id="consigne-fin" type="date" class="ts-champ__controle" name="fin" [(ngModel)]="saisie.fin"
                          aria-describedby="aide-consigne-fin" />
-                  <span id="aide-consigne-fin" class="ts-champ__aide">Facultatif : sans fin, elle vaut jusqu'à son retrait.</span>
+                  <span id="aide-consigne-fin" class="ts-champ__aide">{{ t('ecran.fiche-usager.facultatif-sans-fin-elle-vaut-jusqu') }}</span>
                 </div>
               </div>
               <div class="ts-champ">
-                <label class="ts-champ__intitule" for="consigne-texte">Consigne</label>
+                <label class="ts-champ__intitule" for="consigne-texte">{{ t('ecran.fiche-usager.consigne') }}</label>
                 <textarea id="consigne-texte" class="ts-champ__controle" name="texte" rows="3" [(ngModel)]="saisie.texte" required></textarea>
               </div>
               <div class="actions">
-                <button type="submit" class="ts-bouton ts-bouton--principal">Enregistrer la consigne</button>
-                <button type="button" class="ts-bouton" (click)="nouvelleConsigne.set(null)">Annuler</button>
+                <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.fiche-usager.enregistrer-la-consigne') }}</button>
+                <button type="button" class="ts-bouton" (click)="nouvelleConsigne.set(null)">{{ t('ecran.fiche-usager.annuler') }}</button>
               </div>
             </form>
           }
@@ -615,39 +616,38 @@ import {
                   <strong>{{ consigne.categorie.libelle }}</strong> — <span class="etat">{{ etat(consigne) }}</span>
                   <p class="ligne__texte">{{ consigne.texte }}</p>
                   <p class="ligne__meta">
-                    Du {{ consigne.debut | date: 'longDate' }}{{ consigne.fin ? ' au ' + (consigne.fin | date: 'longDate') : '' }}
-                    · consignée par {{ consigne.auteur }}
+                    {{ t('ecran.fiche-usager.du-consignee', { debut: (consigne.debut | date: 'longDate'), fin: (consigne.fin ? (' ' + t('ecran.fiche-usager.au', { fin: (consigne.fin | date: 'longDate') })) : ''), auteur: consigne.auteur }) }}
                   </p>
                   @if (consigne.retiree) {
                     <p class="ligne__meta">
-                      Retirée par {{ consigne.retireePar }} le {{ consigne.retireeA | date: 'longDate' }} : {{ consigne.motifDeRetrait }}
+                      {{ t('ecran.fiche-usager.retiree', { retireePar: consigne.retireePar, retireeA: (consigne.retireeA | date: 'longDate'), motifDeRetrait: consigne.motifDeRetrait }) }}
                     </p>
                   }
                 </div>
                 @if (peutGererLesConsignes() && !consigne.retiree) {
                   <button type="button" class="ts-bouton"
                           [attr.aria-expanded]="retrait() === consigne.identifiant"
-                          [attr.aria-label]="'Retirer la consigne « ' + consigne.texte + ' »'"
+                          [attr.aria-label]="t('ecran.fiche-usager.retirer-la-consigne', { texte: consigne.texte })"
                           (click)="ouvrirLeRetrait(consigne)">
-                    Retirer
+                    {{ t('ecran.fiche-usager.retirer') }}
                   </button>
                 }
                 @if (retrait() === consigne.identifiant) {
                   <form class="formulaire" (ngSubmit)="retirerLaConsigne(consigne)">
                     <div class="ts-champ">
-                      <label class="ts-champ__intitule" [for]="'motif-' + consigne.identifiant">Motif du retrait</label>
+                      <label class="ts-champ__intitule" [for]="'motif-' + consigne.identifiant">{{ t('ecran.fiche-usager.motif-du-retrait') }}</label>
                       <input [id]="'motif-' + consigne.identifiant" class="ts-champ__controle" name="motif"
                              [(ngModel)]="motifDeRetrait" required />
                     </div>
                     <div class="actions">
-                      <button type="submit" class="ts-bouton ts-bouton--danger">Confirmer le retrait</button>
-                      <button type="button" class="ts-bouton" (click)="retrait.set(null)">Annuler</button>
+                      <button type="submit" class="ts-bouton ts-bouton--danger">{{ t('ecran.fiche-usager.confirmer-le-retrait') }}</button>
+                      <button type="button" class="ts-bouton" (click)="retrait.set(null)">{{ t('ecran.fiche-usager.annuler') }}</button>
                     </div>
                   </form>
                 }
               </li>
             } @empty {
-              <li class="vide">Aucune consigne de sécurité au dossier.</li>
+              <li class="vide">{{ t('ecran.fiche-usager.aucune-consigne-de-securite-au-dossier') }}</li>
             }
           </ul>
         </div>
@@ -658,6 +658,7 @@ import {
   `,
 })
 export class FicheUsager {
+  protected readonly t = libellesDeLEcran(LIBELLES_FICHE_USAGER, { traduit: false });
   private readonly service = inject(ServiceFicheUsager);
   private readonly serviceConsignes = inject(ServiceConsignes);
   private readonly contexte = inject(ContexteUtilisateur);
@@ -809,7 +810,7 @@ export class FicheUsager {
     try {
       this.fiche.set(await this.service.enregistrer(this.identifiant(), fiche.version, saisie));
       this.edition.set(null);
-      this.dire('Fiche enregistrée.');
+      this.dire(this.t('ecran.fiche-usager.fiche-enregistree'));
     } catch {
       // Le refus du serveur — saisie concurrente, valeur désactivée, numéro déjà pris — est
       // affiché par l'intercepteur; le formulaire reste ouvert pour être corrigé.
@@ -834,7 +835,7 @@ export class FicheUsager {
       await this.serviceConsignes.consigner(this.identifiant(), saisie);
       this.nouvelleConsigne.set(null);
       await this.chargerLesConsignes();
-      this.dire('Consigne de sécurité enregistrée.');
+      this.dire(this.t('ecran.fiche-usager.consigne-de-securite-enregistree'));
     } catch {
       // Refus affiché par l'intercepteur; la saisie reste ouverte.
     }
@@ -850,7 +851,7 @@ export class FicheUsager {
       await this.serviceConsignes.retirer(this.identifiant(), consigne.identifiant, this.motifDeRetrait);
       this.retrait.set(null);
       await this.chargerLesConsignes();
-      this.dire('Consigne de sécurité retirée.');
+      this.dire(this.t('ecran.fiche-usager.consigne-de-securite-retiree'));
     } catch {
       // Refus affiché par l'intercepteur.
     }
@@ -861,7 +862,7 @@ export class FicheUsager {
       this.fiche.set(await this.service.fiche(identifiant));
       this.refus.set(null);
     } catch {
-      this.refus.set('La fiche de cet usager ne peut pas être lue avec votre habilitation, ou elle n’existe pas.');
+      this.refus.set(this.t('ecran.fiche-usager.la-fiche-de-cet-usager-ne-peut-pas-etre-lue'));
       return;
     }
     await Promise.all([this.chargerLaSante(identifiant), this.chargerLesConsignes()]);
