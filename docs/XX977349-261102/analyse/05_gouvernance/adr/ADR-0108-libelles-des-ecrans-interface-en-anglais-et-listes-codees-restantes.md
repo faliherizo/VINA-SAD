@@ -115,3 +115,28 @@ plafond passe de **2 à 0**.
   l'autre. Le vérificateur est un script, comme les autres `verifier-*` : il n'est pas lancé par `mvn verify`.
 - Reste (critère 1.2 toujours 🟡) : migration des écrans restants sous le plafond; « règles » hors formulaires;
   DYN-06; question 1.2 (« administrateurs du FOURNISSEUR ») ouverte.
+
+## Complément du 2026-11-25 — les autres écrans passent aux clés
+
+- **Mesure** : 3 651 → **153** textes visibles en dur dans les gabarits (`verifier-libelles.mjs`). Les 153 restants sont
+  tous dans `services-rendus/` (108) et `facturation/` (45), repris par d'autres lots. Le vérificateur lit désormais une
+  balise entière (un `>` dans la valeur d'un attribut ne la ferme plus) : une dizaine des textes comptés était du code.
+- **Textes du code TypeScript** : messages, listes et fonctions de présentation des modules passent aussi aux clés.
+  Une fonction de présentation reçoit la traduction de l'écran (`traduire`, par défaut la valeur livrée — `livre(…)`);
+  une liste devient une fonction dont les libellés sont des accesseurs, pour suivre un changement de langue sans
+  recharger. Un texte à pluriel a une clé par forme. Les paramètres nuls s'affichent vides, comme dans un gabarit.
+- **Langue annoncée par composant** : `libellesDeLEcran` tient à jour l'attribut `lang` de l'élément du composant; un
+  panneau traduit posé dans un écran encore français (ou l'inverse) dit vrai sur lui-même. Un écran qui garde des
+  textes français déclare `{ traduit: false }` : il s'affiche **et** s'annonce tout entier en français, avec ses valeurs
+  livrées. `{ annonce: false }` sert aux enveloppes qui montrent le contenu d'un autre (dialogue).
+- **`ECRANS_TRADUITS`** : 84 adresses, segments variables compris (`/demandes/:identifiant`). N'y sont pas : la connexion,
+  le mode d'emploi, les nouveautés, le dictionnaire de données et la gouvernance de l'IA (documents servis en
+  français), les écrans des deux lots ci-dessus.
+- **Restes connus** : valeurs et messages venus du serveur (référentiels, états, refus), titres d'onglet
+  (`app.routes.ts`), titres des messages d'erreur réseau et des gardes (`noyau/intercepteurs.ts`, `garde-*.ts`), messages du
+  langage d'expressions (`partage/expressions.ts`) et de validation des fiches (`partage/evaluation-formulaire.ts`), format
+  des dates, contenu du mode d'emploi. Les traductions n'ont pas été relues par une personne de langue anglaise.
+  La réponse de `GET /api/interface/libelles` passe d'environ 400 à 5 454 clés; une surcharge reste limitée à
+  200 caractères, en deçà de certains textes livrés. Le paquet initial de l'interface mesure 538 ko
+  (avertissement à 500 ko, erreur à 1 Mo).
+

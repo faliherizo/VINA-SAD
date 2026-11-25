@@ -130,6 +130,22 @@ test.describe('Langue de l’interface (critère 1.2, US-460)', () => {
     await expect(page.getByText('Request accepted: a mandate is entrusted to you.').first()).toBeVisible();
   });
 
+  for (const [chemin, titre] of [
+    ['/agenda', 'Calendar'],
+    ['/routes', 'Team routes'],
+    ['/taches', 'Follow-up tasks'],
+    ['/registre-usagers', 'Patients'],
+  ] as const) {
+    test(`CE-10 — ${chemin} se lit et s’annonce en anglais`, async ({ page }) => {
+      test.slow();
+      await ouvrir(page, chemin);
+      await page.getByRole('button', { name: 'English', exact: true }).click();
+      await expect(page.locator('main#contenu')).toHaveAttribute('lang', 'en');
+      await expect(page.getByRole('heading', { level: 1, name: titre })).toBeVisible();
+      await verifierLEtat(page, `Langue — ${chemin} en anglais`);
+    });
+  }
+
   test('une clé que l’anglais ne rend pas s’affiche en français, le reste en anglais', async ({ page }) => {
     await ouvrir(page, '/accueil');
     // Un serveur plus ancien que l'interface : il ne connaît pas encore la clé du titre de l'accueil.

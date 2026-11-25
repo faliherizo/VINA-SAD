@@ -22,3 +22,6 @@
 | CE-06 | Le rôle de départ « Intervenant » | L'administration le renomme en lui retirant une permission | Refus : ses permissions restent celles du modèle | Les décisions d'autorisation codées ne s'affaiblissent pas |
 | CE-07 | Une alerte urgente générée il y a 3 heures (délai livré : 4 heures) | L'établissement fixe le délai des alertes urgentes à 2 heures | L'escalade est requise | Délai de prise en charge administré |
 | CE-08 | Une alerte urgente générée il y a 3 heures | Aucun délai fixé par l'établissement | Aucune escalade | Le délai livré du niveau vaut par défaut |
+| CE-09 | Un texte à paramètre (« {{jour}} — {{nombre}} intervention(s) ») | Sa traduction anglaise livrée perd un paramètre | Refus au démarrage : la traduction n'a pas les paramètres du français | Aucune donnée ne disparaît d'un écran traduit |
+| CE-10 | Écran passé aux clés (agenda, routes, tâches, dossier) | La personne choisit l'anglais | Titres, boutons, messages et listes rédigées à l'écran se lisent en anglais; `<main lang>` et l'élément de l'écran annoncent `en` | Essai de bout en bout et Karma |
+| CE-11 | Écran dont l'essentiel est un document servi en français (mode d'emploi) | La personne choisit l'anglais | L'écran s'affiche et s'annonce tout entier en français | Aucune traduction à moitié |
