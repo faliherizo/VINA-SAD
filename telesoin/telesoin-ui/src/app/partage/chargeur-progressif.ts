@@ -143,6 +143,13 @@ export class ChargeurProgressif {
     );
 
     effect((surDestruction) => {
+      /*
+       * L'observateur n'annonce qu'un changement de visibilité : une sentinelle revenue à l'écran pendant la
+       * lecture, ou restée visible après elle, ne se signalerait plus et la liste s'arrêterait là. Chaque tranche
+       * reçue réarme donc l'observation. Une lecture échouée ne change pas le compte et ne réarme rien : sinon
+       * l'échec se redemanderait sans fin.
+       */
+      this.charges();
       const repere = this.sentinelle()?.nativeElement;
       if (repere) {
         observateur.observe(repere);

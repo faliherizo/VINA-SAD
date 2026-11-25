@@ -68,6 +68,21 @@ describe('ChargeurProgressif', () => {
     expect(bouton.textContent).toContain('Chargement…');
   });
 
+  it('réarme l’observation à chaque tranche reçue, non après une lecture échouée', () => {
+    let rearmements = 0;
+    const suivre = (entrees: Record<string, unknown>) => {
+      const avant = observes;
+      regler(entrees);
+      if (observes !== avant) rearmements++;
+    };
+    suivre({ enChargement: true });
+    suivre({ enChargement: false });
+    expect(rearmements).withContext('échec : le compte n’a pas bougé').toBe(0);
+    suivre({ charges: 20 });
+    expect(rearmements).toBe(1);
+    expect(observes.length).toBe(1);
+  });
+
   it('le bouton demande la suite sans défilement', () => {
     racine().querySelector('button')!.click();
     expect(demandes).toBe(1);
