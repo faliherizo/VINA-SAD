@@ -89,13 +89,13 @@ public class LibellesDeLInterfaceController {
     private static String empreinte(Map<String, String> libelles) {
         StringBuilder contenu = new StringBuilder();
         new TreeMap<>(libelles).forEach((cle, valeur) -> contenu.append(cle).append('\u0000').append(valeur).append('\u0000'));
-        return "W/\"" + sha256(contenu.toString()) + "\"";
+        return "W/\"" + condense("SHA-256", contenu.toString()) + "\"";
     }
 
-    private static String sha256(String contenu) {
+    static String condense(String algorithme, String contenu) {
         try {
             return HexFormat.of().formatHex(
-                    MessageDigest.getInstance("SHA-256").digest(contenu.getBytes(StandardCharsets.UTF_8)));
+                    MessageDigest.getInstance(algorithme).digest(contenu.getBytes(StandardCharsets.UTF_8)));
         } catch (NoSuchAlgorithmException absent) {
             throw new IllegalStateException("SHA-256 est exigé de toute plateforme Java.", absent);
         }

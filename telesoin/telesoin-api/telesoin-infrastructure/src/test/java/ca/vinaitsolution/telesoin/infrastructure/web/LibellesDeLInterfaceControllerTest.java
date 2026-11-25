@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.infrastructure.web;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -60,5 +61,12 @@ class LibellesDeLInterfaceControllerTest {
         assertThat(controleur.effectifs(requete, "en-US").getHeaders().getETag()).isEqualTo(empreinte);
         when(gerer.effectifs(contexte, "en-US")).thenReturn(Map.of(MENU, "Settings"));
         assertThat(controleur.effectifs(requete, "en-US").getHeaders().getETag()).isNotEqualTo(empreinte);
+    }
+
+    @Test
+    @DisplayName("sans l'algorithme exigé de la plateforme, l'empreinte le dit plutôt que d'en rendre une fausse")
+    void algorithmeAbsent() {
+        assertThatThrownBy(() -> LibellesDeLInterfaceController.condense("INCONNU", "x"))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("SHA-256");
     }
 }
