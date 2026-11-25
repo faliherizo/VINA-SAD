@@ -187,7 +187,8 @@ remplir reste la permission `questionnaires.formulaires.remplir`.
 
 - Deux implémentations du langage à maintenir; toute évolution passe par le fichier de cas commun.
 - Arithmétique binaire : `arrondi(2.345, 2)` suit le double IEEE (documenté dans les cas).
-- Les modèles de paramétrage (DYN-06) ne transportent pas encore la définition enrichie.
+- ~~Les modèles de paramétrage (DYN-06) ne transportent pas encore la définition enrichie.~~ Levé par US-453
+  (2026-11-24, complément d'ADR-0009) : la définition enrichie voyage et se vérifie dans la cible.
 - L'applicabilité par profession s'appuie sur le profil, déclaré par son titulaire : acceptable pour une
   règle de pertinence, insuffisant pour une règle d'accès (à valider).
 

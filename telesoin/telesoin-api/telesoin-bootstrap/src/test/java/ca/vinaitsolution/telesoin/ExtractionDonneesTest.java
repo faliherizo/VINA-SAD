@@ -196,7 +196,13 @@ class ExtractionDonneesTest {
             List<List<String>> lignes = new ArrayList<>();
             extraireJeuDeDonnees.executer(abitibi, JeuDeDonnees.SUIVIS, toutLeProjet(), lignes::add);
 
-            assertThat(lignes).allSatisfy(ligne -> assertThat(ligne.get(1)).isEqualTo("SQ-AT"));
+            // Le pseudonyme, puis la version du sel sous laquelle il est calculé (ADR-0101; 0 : développement).
+            int rangDeLEtablissement = JeuDeDonnees.SUIVIS.entetes().indexOf("etablissement");
+            int rangDeLaVersion = JeuDeDonnees.SUIVIS.entetes().indexOf("version_du_sel");
+            assertThat(lignes).allSatisfy(ligne -> {
+                assertThat(ligne.get(rangDeLEtablissement)).isEqualTo("SQ-AT");
+                assertThat(ligne.get(rangDeLaVersion)).isEqualTo("0");
+            });
         }
     }
 

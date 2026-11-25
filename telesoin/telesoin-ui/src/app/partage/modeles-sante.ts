@@ -267,6 +267,25 @@ export function attributVrai(valeur: ValeurAttribuee | undefined, cle: string): 
   return valeur?.attributs?.[cle] === 'true';
 }
 
+/**
+ * Les volets du dossier de santé que la personne peut écrire : permission et champ d'exercice, ensemble
+ * (Devis 4.1, US-452). Le serveur vérifie chaque écriture; l'écran ne propose que ce qui est permis.
+ */
+export interface VoletsPermis {
+  readonly problemes: boolean;
+  readonly allergies: boolean;
+  readonly medication: boolean;
+  readonly consultations: boolean;
+}
+
+/** Aucun volet : la valeur tant que le serveur n'a pas répondu, ou s'il n'a pas pu répondre. */
+export const AUCUN_VOLET_PERMIS: VoletsPermis = {
+  problemes: false,
+  allergies: false,
+  medication: false,
+  consultations: false,
+};
+
 /** Les listes du dossier de santé dont l'écran lit les attributs, pas seulement les libellés. */
 export interface ListesDuDossier {
   readonly categories: readonly ValeurAttribuee[];

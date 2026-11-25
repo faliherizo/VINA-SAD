@@ -818,7 +818,10 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         "livraison_de_notification",
                         // Critères 8.4 et 19.2 (137, ADR-0096) : clients de l'API externe et révocations, en ajout
                         // seul; effacés avec l'établissement seulement (ils ne nomment aucun usager).
-                        "client_externe", "revocation_client_externe");
+                        "client_externe", "revocation_client_externe",
+                        // Critère 16.10 (142, ADR-0101) : versions enveloppées du sel de pseudonymisation, effacées
+                        // avec l'établissement (la destruction de la clé maîtresse les rendait déjà illisibles).
+                        "sel_de_pseudonymisation");
         List<String> fonctions = jdbc.queryForList("select prosrc from pg_proc where proname in "
                 + "('journal_en_ajout_seul', 'registre_securite_en_ajout_seul', 'cycle_de_vie_en_ajout_seul', "
                 + "'configuration_versionnee_en_ajout_seul', 'historique_clinique_en_ajout_seul', "
@@ -837,8 +840,8 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                 + "'invitations_au_portail_en_ajout_seul', 'pieces_jointes_en_ajout_seul', 'routes_en_ajout_seul', "
                 + "'interfaces_en_ajout_seul', 'doublons_en_ajout_seul', 'facturation_en_ajout_seul', "
                 + "'partages_de_pieces_en_ajout_seul', 'archives_en_ajout_seul', "
-                + "'livraisons_en_ajout_seul')", String.class);
-        assertThat(fonctions).hasSize(39).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
+                + "'livraisons_en_ajout_seul', 'sels_de_pseudonymisation_en_ajout_seul')", String.class);
+        assertThat(fonctions).hasSize(40).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
     }
 
     @Test

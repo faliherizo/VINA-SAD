@@ -70,4 +70,24 @@ test.describe('Clés de chiffrement (Devis 16.10, ADR-0060)', () => {
     await expect(page.locator('#panneau-cles')).toHaveCount(0);
     await expect(page.getByRole('button', { name: /^Clés — SQ-CN/ })).toBeFocused();
   });
+
+  test('l’exploitant renouvelle le sel de pseudonymisation avec un motif (ADR-0101)', async ({ page }) => {
+    await seConnecter(page, 'exploitation');
+    await simulerLApi(page, { selDePseudonymisation: true });
+    await page.goto('/exploitation');
+
+    await page.getByRole('button', { name: /^Clés — SQ-CN/ }).click();
+    const panneau = page.locator('#panneau-cles');
+    const registre = panneau.getByRole('list', { name: 'Cycle de vie de la clé de SQ-CN' });
+    await expect(registre).toContainText('Sel de pseudonymisation généré');
+    const renouveler = panneau.getByRole('button', { name: 'Renouveler le sel de pseudonymisation' });
+    await expect(renouveler).toBeDisabled();
+    await verifierLEtat(page, 'Clés — sel de pseudonymisation');
+
+    await panneau.getByLabel('Motif du renouvellement du sel').fill('Nouvelle phase d’évaluation');
+    await renouveler.click();
+    await expect(registre).toContainText('Sel de pseudonymisation renouvelé');
+    await expect(registre).toContainText('sel-v2');
+    await verifierLEtat(page, 'Clés — sel renouvelé');
+  });
 });

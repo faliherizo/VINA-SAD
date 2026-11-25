@@ -26,6 +26,8 @@ import ca.vinaitsolution.telesoin.application.questionnaire.RedigerQuestionnaire
 import ca.vinaitsolution.telesoin.application.rapport.ProduireUnRapport;
 import ca.vinaitsolution.telesoin.application.tache.GererLesTaches;
 import ca.vinaitsolution.telesoin.application.tache.MotifDeReassignation;
+import ca.vinaitsolution.telesoin.domain.exercice.DepotChampsDExercice;
+import ca.vinaitsolution.telesoin.domain.exercice.DepotReglesDeConsignation;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
 import ca.vinaitsolution.telesoin.domain.education.DepotEducation;
 import ca.vinaitsolution.telesoin.domain.intervention.DepotInterventions;
@@ -75,7 +77,9 @@ import ca.vinaitsolution.telesoin.application.interpretation.InterpreterLeDossie
 import ca.vinaitsolution.telesoin.application.interpretation.RedacteurSousAutorisation;
 import ca.vinaitsolution.telesoin.application.interpretation.RetenirUneRecommandation;
 import ca.vinaitsolution.telesoin.domain.interpretation.DepotConsentementsDAideAutomatisee;
+import ca.vinaitsolution.telesoin.application.exercice.ReglesDeConsignation;
 import ca.vinaitsolution.telesoin.application.sante.ConsulterLaChronologie;
+import ca.vinaitsolution.telesoin.application.sante.ConsulterLesVoletsPermis;
 import ca.vinaitsolution.telesoin.application.sante.ConsulterLeDossierDeSante;
 import ca.vinaitsolution.telesoin.application.sante.ResumerLeDossierDeSante;
 import ca.vinaitsolution.telesoin.application.sante.TenirLaListeDesProblemes;
@@ -213,19 +217,36 @@ public class ConfigurationCasDUtilisation {
 
     // ------------------------------------------------------------------ Dossier de santé
 
+    /*
+     * Devis 4.1 (US-452) : chaque volet du dossier de santé s'écrit sous la règle de consignation de
+     * l'établissement, lue aux mêmes registres que les notes, les formulaires et les plans (ADR-0039). Assemblée
+     * dans chaque méthode, non en bean : un bean de l'application serait mandaté par l'aspect du journal, et
+     * l'implémentation des règles est finale.
+     */
+    private static ReglesDeConsignation reglesDuDossier(
+            DepotReglesDeConsignation regles,
+            DepotChampsDExercice champs) {
+        return ReglesDeConsignation.depuis(regles, champs);
+    }
+
     @Bean
     public TenirLaListeDesProblemes tenirLaListeDesProblemes(DepotProblemes depotProblemes,
                                                              PorteeDuDossier porteeDuDossier,
+                                                             DepotReglesDeConsignation regles,
+                                                             DepotChampsDExercice champs,
                                                              Clock horloge) {
-        return new TenirLaListeDesProblemes(depotProblemes, porteeDuDossier, horloge);
+        return new TenirLaListeDesProblemes(depotProblemes, porteeDuDossier, reglesDuDossier(regles, champs), horloge);
     }
 
     @Bean
     public TenirLesAllergies tenirLesAllergies(DepotAllergies depotAllergies,
                                                PorteeDuDossier porteeDuDossier,
                                                ConsulterLesReferentiels referentiels,
+                                               DepotReglesDeConsignation regles,
+                                               DepotChampsDExercice champs,
                                                Clock horloge) {
-        return new TenirLesAllergies(depotAllergies, porteeDuDossier, referentiels, horloge);
+        return new TenirLesAllergies(new TenirLesAllergies.Sources(depotAllergies, porteeDuDossier, referentiels,
+                reglesDuDossier(regles, champs)), horloge);
     }
 
     @Bean
@@ -234,9 +255,11 @@ public class ConfigurationCasDUtilisation {
                                                                  RepertoireDesProduits repertoire,
                                                                  PorteeDuDossier porteeDuDossier,
                                                                  ConsulterLesReferentiels referentiels,
+                                                                 DepotReglesDeConsignation regles,
+                                                                 DepotChampsDExercice champs,
                                                                  Clock horloge) {
         return new TenirLeProfilMedicamenteux(new TenirLeProfilMedicamenteux.Sources(depotMedication, depotAllergies,
-                repertoire, porteeDuDossier, referentiels), horloge);
+                repertoire, porteeDuDossier, referentiels, reglesDuDossier(regles, champs)), horloge);
     }
 
     @Bean
@@ -246,9 +269,18 @@ public class ConfigurationCasDUtilisation {
                                                        DepotAllergies depotAllergies,
                                                        PorteeDuDossier porteeDuDossier,
                                                        ConsulterLesReferentiels referentiels,
+                                                       DepotReglesDeConsignation regles,
+                                                       DepotChampsDExercice champs,
                                                        Clock horloge) {
         return new TenirLesConsultations(new TenirLesConsultations.Sources(depotConsultations, depotProblemes,
-                depotMedication, depotAllergies, porteeDuDossier, referentiels), horloge);
+                depotMedication, depotAllergies, porteeDuDossier, referentiels, reglesDuDossier(regles, champs)), horloge);
+    }
+
+    @Bean
+    public ConsulterLesVoletsPermis consulterLesVoletsPermis(
+            DepotReglesDeConsignation regles,
+            DepotChampsDExercice champs) {
+        return new ConsulterLesVoletsPermis(reglesDuDossier(regles, champs));
     }
 
     @Bean
@@ -427,8 +459,10 @@ public class ConfigurationCasDUtilisation {
     }
 
     @Bean
-    public ExtraireJeuDeDonnees extraireJeuDeDonnees(DepotExtraction depotExtraction) {
-        return new ExtraireJeuDeDonnees(depotExtraction);
+    public ExtraireJeuDeDonnees extraireJeuDeDonnees(DepotExtraction depotExtraction,
+                                                     ca.vinaitsolution.telesoin.domain.cles.SelsDePseudonymisation
+                                                             sels) {
+        return new ExtraireJeuDeDonnees(depotExtraction, sels);
     }
 
     @Bean
@@ -635,12 +669,19 @@ public class ConfigurationCasDUtilisation {
                 sources, horloge);
     }
 
-    /** Volet des modèles de paramétrage (DYN-06) : les formulaires publiés se capturent en brouillons. */
+    /*
+     * Volet des modèles de paramétrage (DYN-06) : les formulaires publiés se capturent en brouillons, avec leur
+     * définition enrichie (US-453), vérifiée dans la cible — sources déclarées, codes d'applicabilité connus.
+     */
     @Bean
     public FormulairesDansLesModeles formulairesDansLesModeles(DepotRedactionQuestionnaires depot,
                                                                DepotProvenanceQuestionnaires depotProvenance,
-                                                               Clock horloge) {
-        return new FormulairesDansLesModeles(depot, depotProvenance, horloge);
+                                                               CatalogueDesSourcesDuDossier sources,
+                                                               ConsulterLesReferentiels referentiels,
+                                                               DepotOrganisation organisation, Clock horloge) {
+        return new FormulairesDansLesModeles(depot, depotProvenance, new FormulairesDansLesModeles.Verifications(
+                sources, new ca.vinaitsolution.telesoin.application.questionnaire.DimensionsDeCiblage(referentiels,
+                organisation)), horloge);
     }
 
     @Bean

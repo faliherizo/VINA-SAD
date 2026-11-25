@@ -241,9 +241,9 @@ telesoin:
     # Relais de la boîte d'envoi des notifications (ADR-0095) : toutes les dix secondes.
     notifications-ms: 10000
   evaluation:
-    # Sel de pseudonymisation. DOIT être stable dans le temps : deux extractions successives
-    # doivent se recouper, sinon l'analyse longitudinale devient impossible. En production il
-    # provient de l'environnement et n'est jamais versionné.
+    # Sel de pseudonymisation de DÉVELOPPEMENT seulement (ADR-0101) : sans coffre de clés et hors production, un sel
+    # unique, version 0. Avec un coffre, chaque établissement a son sel au coffre, enveloppé par sa clé maîtresse,
+    # stable jusqu'à son renouvellement (versionné). Le profil prod refuse de démarrer si cette variable est définie.
     sel-pseudonymisation: ${TELESOIN_SEL_PSEUDONYMISATION:sel-de-developpement-non-secret}
   tempsreel:
     # Origines admises à ouvrir la voie montante WebSocket.
@@ -478,9 +478,10 @@ telesoin:
       etablissement: ${TELESOIN_EXPLOITANT_ETABLISSEMENT:EXPLOITATION}
       mot-de-passe: ${TELESOIN_EXPLOITANT_MOT_DE_PASSE_PROVISOIRE:}
   evaluation:
-    # Sans valeur de repli : le sel de développement est public (il est dans ce dépôt), et des
-    # extractions pseudonymisées sous ce sel se réidentifieraient par simple recalcul (Devis 18.11).
-    sel-pseudonymisation: ${TELESOIN_SEL_PSEUDONYMISATION}
+    # Vide : le sel est au coffre de clés (ADR-0101). Le sel de développement est public (il est dans ce dépôt), et des
+    # extractions pseudonymisées sous lui se réidentifieraient par simple recalcul (Devis 18.11) : définir la variable
+    # en production fait refuser le démarrage.
+    sel-pseudonymisation: ${TELESOIN_SEL_PSEUDONYMISATION:}
 
 # ------------------------------------------------------------ Témoin de session, en production
 #

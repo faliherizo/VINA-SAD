@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.evaluation;
 
+import ca.vinaitsolution.telesoin.domain.cles.SelDePseudonymisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.nio.charset.StandardCharsets;
@@ -39,6 +40,11 @@ public record Pseudonyme(String valeur) {
                             .formatted(LONGUEUR_MINIMALE_DU_SEL));
         }
         return new Pseudonyme(condenser(ALGORITHME, sel + ":" + usager.valeur()));
+    }
+
+    /** Le pseudonyme sous une version du sel (ADR-0101) : la version voyage à côté, dans l'extraction. */
+    public static Pseudonyme sous(IdentifiantUsager usager, SelDePseudonymisation sel) {
+        return de(usager, sel.valeur());
     }
 
     /**

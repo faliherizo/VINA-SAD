@@ -35,6 +35,11 @@ const REFERENCES = [
   { nature: 'TYPE_DE_PLAN', reference: '00000077-0000-4000-8000-000000000001',
     libelle: 'Plan thérapeutique infirmier (PTI)', actif: true },
   { nature: 'PARAMETRE_DE_MESURE', reference: 'GLYCEMIE', libelle: 'Glycémie capillaire', actif: true },
+  // US-452 : chaque volet du dossier de santé se règle comme un tout.
+  { nature: 'PROBLEME_DE_SANTE', reference: 'volet', libelle: 'Liste des problèmes de santé', actif: true },
+  { nature: 'ALLERGIE', reference: 'volet', libelle: 'Volet allergique', actif: true },
+  { nature: 'MEDICATION', reference: 'volet', libelle: 'Profil médicamenteux', actif: true },
+  { nature: 'CONSULTATION', reference: 'volet', libelle: 'Consultations', actif: true },
 ];
 
 export async function simulerLaConsignation(page: Page): Promise<void> {

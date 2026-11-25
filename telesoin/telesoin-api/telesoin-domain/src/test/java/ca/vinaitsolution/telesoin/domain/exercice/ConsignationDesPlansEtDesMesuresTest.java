@@ -65,6 +65,7 @@ class ConsignationDesPlansEtDesMesuresTest {
     void ordreStable() {
         assertThat(NatureDeConsignation.values()).containsExactly(NatureDeConsignation.TYPE_DE_NOTE,
                 NatureDeConsignation.FICHE_DE_FORMULAIRE, NatureDeConsignation.TYPE_DE_PLAN,
-                NatureDeConsignation.PARAMETRE_DE_MESURE);
+                NatureDeConsignation.PARAMETRE_DE_MESURE, NatureDeConsignation.PROBLEME_DE_SANTE,
+                NatureDeConsignation.ALLERGIE, NatureDeConsignation.MEDICATION, NatureDeConsignation.CONSULTATION);
     }
 }

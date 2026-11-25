@@ -80,6 +80,27 @@ Décisions prises en livrant le reste de DYN-06 :
   démonstration d'un autre. Ajouter l'attribut serait une décision de données à part entière ; la
   troisième règle de conformité ci-dessus reste donc à livrer.
 
+## Complément (2026-11-24, US-453) — la définition enrichie des formulaires voyage
+
+- **Le document du modèle s'étend, sans casser les modèles déjà capturés** : `FormulaireDeModele` porte les
+  sections, les propriétés de chaque champ (section, condition et calcul **sous leur texte source**, source de
+  préremplissage), les validations croisées et la règle d'applicabilité (ADR-0032). Un modèle capturé avant se
+  relit sans eux (aucune section, aucune propriété, applicabilité universelle) : le document JSON relu de la base
+  y supplée par des valeurs vides.
+- **Les expressions voyagent en texte et sont analysées de nouveau à l'application**, par le même langage borné
+  (`Expression.analyser` : aucun `eval`, grammaire fermée, fonctions énumérées). Écartée : transporter un arbre
+  déjà analysé — un modèle doit se relire après une évolution du moteur, et l'analyse est la frontière de
+  validation.
+- **L'application rejoue les vérifications de la conception avant d'écrire** : structure qu'une publication
+  accepterait (essai sans enregistrement), sources déclarées au catalogue de la cible, codes d'applicabilité
+  connus de la cible (`DimensionsDeCiblage`, comme `PUT …/applicabilite`). Un refus est une ligne motivée du
+  rapport; rien de partiel n'est écrit. Sans annuaire, seule une applicabilité universelle s'applique (refus par
+  défaut).
+- **Idempotence et alignement** comparent aussi la définition enrichie : un formulaire identique est « déjà
+  présent », un formulaire dont la définition diffère s'aligne sur demande.
+- **Réimport à l'identique** : appliqué puis publié dans la cible, le formulaire se recapture égal au modèle
+  (`FormulairesEnrichisDansLesModelesSurPostgresTest`, BDD `US-453`).
+
 ## Liens
 
 ADR-0006, ADR-0007 · US-106.

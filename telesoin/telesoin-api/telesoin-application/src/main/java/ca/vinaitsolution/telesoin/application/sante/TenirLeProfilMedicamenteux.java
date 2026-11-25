@@ -2,9 +2,11 @@ package ca.vinaitsolution.telesoin.application.sante;
 
 import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
+import ca.vinaitsolution.telesoin.application.exercice.ReglesDeConsignation;
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.application.suivi.PorteeDuDossier;
 import ca.vinaitsolution.telesoin.domain.consentement.AccesAuDossier;
+import ca.vinaitsolution.telesoin.domain.exercice.NatureDeConsignation;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
@@ -41,6 +43,9 @@ import java.util.UUID;
  *
  * <p><strong>Portée</strong> (FONC-T01). Lire, consigner et arrêter ne s'exercent, à portée d'équipe,
  * que sur les usagers dont une équipe active de la personne est responsable.
+ *
+ * <p><strong>Champ d'exercice</strong> (Devis 4.1, US-452). Consigner et arrêter exigent qu'un champ d'exercice
+ * de la personne ouvre la règle du volet, si l'établissement en a défini une.
  */
 public class TenirLeProfilMedicamenteux {
 
@@ -53,12 +58,20 @@ public class TenirLeProfilMedicamenteux {
     private final RepertoireDesProduits repertoire;
     private final PorteeDuDossier portee;
     private final ConsulterLesReferentiels referentiels;
+    private final ReglesDeConsignation regles;
     private final Clock horloge;
 
     /** Les dépendances, regroupées : le référentiel des voies s'ajoute aux dépôts (FONC-T03). */
     public record Sources(DepotMedication depotMedication, DepotAllergies depotAllergies,
                           RepertoireDesProduits repertoire, PorteeDuDossier portee,
-                          ConsulterLesReferentiels referentiels) {
+                          ConsulterLesReferentiels referentiels, ReglesDeConsignation regles) {
+
+        /** Sans règle de consignation : la permission seule décide, comme avant US-452. */
+        public Sources(DepotMedication depotMedication, DepotAllergies depotAllergies,
+                       RepertoireDesProduits repertoire, PorteeDuDossier portee,
+                       ConsulterLesReferentiels referentiels) {
+            this(depotMedication, depotAllergies, repertoire, portee, referentiels, ReglesDeConsignation.AUCUNE);
+        }
     }
 
     public TenirLeProfilMedicamenteux(Sources sources, Clock horloge) {
@@ -67,6 +80,7 @@ public class TenirLeProfilMedicamenteux {
         this.repertoire = sources.repertoire();
         this.portee = sources.portee();
         this.referentiels = sources.referentiels();
+        this.regles = sources.regles();
         this.horloge = horloge;
     }
 
@@ -118,6 +132,7 @@ public class TenirLeProfilMedicamenteux {
     public List<VuesDuDossierDeSante.VueMedication> consigner(ContexteAutorisation contexte,
                                                                Consignation commande) {
         contexte.exigerPermission("dossier-sante.dossier.consigner", Role.ROLE_TS_INTERVENANT);
+        regles.exigerOuverte(contexte, NatureDeConsignation.MEDICATION, NatureDeConsignation.REFERENCE_DU_VOLET);
         portee.exiger(contexte, CONSIGNER, commande.usager());
         Instant maintenant = horloge.instant();
 
@@ -198,6 +213,7 @@ public class TenirLeProfilMedicamenteux {
     public List<VuesDuDossierDeSante.VueMedication> arreter(ContexteAutorisation contexte,
                                                              Arret commande) {
         contexte.exigerPermission("dossier-sante.dossier.consigner", Role.ROLE_TS_INTERVENANT);
+        regles.exigerOuverte(contexte, NatureDeConsignation.MEDICATION, NatureDeConsignation.REFERENCE_DU_VOLET);
         LigneDeMedication ligne = depotMedication.parIdentifiant(contexte, commande.ligne())
                 .orElseThrow(() -> new RessourceIntrouvable("Ligne de médication introuvable."));
         contexte.exigerMemeEtablissement(ligne.etablissement());

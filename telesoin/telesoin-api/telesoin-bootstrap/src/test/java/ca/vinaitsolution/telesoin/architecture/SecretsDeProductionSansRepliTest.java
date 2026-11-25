@@ -21,8 +21,9 @@ import org.springframework.core.io.FileSystemResource;
  * valeur de repli aux secrets — l'application refuse de démarrer plutôt que de partir avec une valeur
  * inscrite dans ce dépôt —, et la pile Docker, qui active ce profil, exige chacun d'eux du {@code .env}.
  *
- * <p>Le sel de pseudonymisation en est : publié ici, il permettrait de réidentifier une extraction par
- * simple recalcul.
+ * <p>Le sel de pseudonymisation n'en est plus un secret d'environnement : il est au coffre de clés, un par
+ * établissement (ADR-0101). La variable n'est qu'un repli de développement, que le profil {@code prod} refuse
+ * ({@code ConfigurationDesCles.choisirLesSels}) et que la pile ne transmet plus.
  */
 @DisplayName("Secrets de production sans valeur de repli (Devis 18.11)")
 class SecretsDeProductionSansRepliTest {
@@ -39,7 +40,7 @@ class SecretsDeProductionSansRepliTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"telesoin.evaluation.sel-pseudonymisation", "telesoin.media.cle-api",
+    @ValueSource(strings = {"telesoin.media.cle-api",
         "telesoin.media.secret-api", "spring.datasource.password"})
     @DisplayName("le profil prod lit le secret de l'environnement, sans repli")
     void sansRepliEnProduction(String propriete) throws IOException {
@@ -50,7 +51,7 @@ class SecretsDeProductionSansRepliTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"TELESOIN_SEL_PSEUDONYMISATION", "TELESOIN_MEDIA_CLE", "TELESOIN_MEDIA_SECRET",
+    @ValueSource(strings = {"TELESOIN_MEDIA_CLE", "TELESOIN_MEDIA_SECRET",
         "TELESOIN_BD_MOTDEPASSE"})
     @DisplayName("la pile Docker exige le secret du .env à chaque usage")
     void exigeParLaPile(String variable) throws IOException {
@@ -67,5 +68,14 @@ class SecretsDeProductionSansRepliTest {
         String configuration = Files.readString(CONFIGURATION, StandardCharsets.UTF_8);
 
         assertThat(configuration).contains("${TELESOIN_SEL_PSEUDONYMISATION:sel-de-developpement-non-secret}");
+    }
+
+    @Test
+    @DisplayName("ADR-0101 : en production, le sel est au coffre — la variable est vide par défaut, et la pile ne la passe pas")
+    void selAuCoffreEnProduction() throws IOException {
+        assertThat(profilDeProduction().getProperty("telesoin.evaluation.sel-pseudonymisation"))
+                .hasToString("${TELESOIN_SEL_PSEUDONYMISATION:}");
+        assertThat(Files.readAllLines(PILE, StandardCharsets.UTF_8))
+                .noneMatch(ligne -> ligne.contains("${TELESOIN_SEL_PSEUDONYMISATION"));
     }
 }

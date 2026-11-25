@@ -337,6 +337,7 @@ http GET /api/registre-usagers/{identifiant}/dossier/export
 http GET /api/registre-usagers/{identifiant}/dossier/historique
 http GET /api/registre-usagers/{identifiant}/fiche
 http GET /api/registre-usagers/{identifiant}/fiche/historique
+http GET /api/sante/volets-permis
 http GET /api/second-facteur
 http GET /api/services-rendus/corrections
 http GET /api/services-rendus/ecarts
@@ -450,6 +451,7 @@ http POST /api/exploitation/etablissements/{code}/administrateurs
 http POST /api/exploitation/etablissements/{code}/autorisations-ia
 http POST /api/exploitation/etablissements/{code}/autorisations-ia/{autorisation}/decisions
 http POST /api/exploitation/etablissements/{code}/cles/rotation
+http POST /api/exploitation/etablissements/{code}/cles/sel/renouvellement
 http POST /api/exploitation/etablissements/{code}/cloture
 http POST /api/exploitation/etablissements/{code}/contrat/option
 http POST /api/exploitation/etablissements/{code}/destructions

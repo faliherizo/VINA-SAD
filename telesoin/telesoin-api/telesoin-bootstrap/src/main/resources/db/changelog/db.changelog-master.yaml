@@ -276,3 +276,7 @@ databaseChangeLog:
       file: db/changelog/139-exploitation-autonome-des-donnees.sql
   - include:
       file: db/changelog/140-registre-des-incidents.sql
+  - include:
+      file: db/changelog/141-consignation-du-dossier-de-sante.sql
+  - include:
+      file: db/changelog/142-sel-de-pseudonymisation-au-coffre.sql
