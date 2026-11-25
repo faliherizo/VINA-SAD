@@ -91,6 +91,11 @@ telesoin:
     # Devis 18.11 (ADR-0114) : exige que le compte de connexion de l'application ne possède rien et ne puisse rien
     # créer (GardeDuCompteDExecution). Faux hors du profil « prod » : le poste de développement n'a qu'un compte.
     compte-d-execution-separe: false
+  base:
+    # Devis 16.9 (ADR-0116) : exige une connexion à PostgreSQL en TLS 1.2+, certificat et nom vérifiés (verify-full),
+    # sur l'adresse de l'application comme sur celle des migrations; sinon l'application ne démarre pas. Vrai sous le
+    # profil « prod »; faux ailleurs (base en mémoire, conteneurs d'essai).
+    tls-exige: false
   environnement:
     # Devis 16.12 (ADR-0086) : nature de cette instance — production, recette (ou test), formation, developpement —,
     # la même variable que le bandeau d'environnement de l'interface. Au démarrage, elle est confrontée à l'empreinte
@@ -525,6 +530,8 @@ spring:
 telesoin:
   cloisonnement:
     compte-d-execution-separe: true
+  base:
+    tls-exige: true
   media:
     # Aucune valeur de repli : l'application refuse de démarrer sans secret plutôt que de partir
     # avec un secret connu de tous.

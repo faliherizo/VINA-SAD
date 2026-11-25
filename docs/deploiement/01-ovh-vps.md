@@ -549,6 +549,11 @@ docker compose exec base psql -U telesoin -d telesoin -c 'reassign owned by tele
 Retour arrière : remettre `TELESOIN_BD_UTILISATEUR` dans l'environnement de l'API n'est plus admis en profil `prod`
 (la garde refuse le propriétaire); un retour arrière passe par la version précédente de l'image et de la composition.
 
+> 🔒 **La base se joint en TLS vérifié** (ADR-0116, Devis 16.9) : la pile démarre la base en `ssl=on`, rejette le
+> clair, et l'API se connecte en `sslmode=verify-full` avec l'autorité du volume `certificats-d-essai`. En production,
+> fournir le certificat de l'hébergeur (`TELESOIN_BD_CERTIFICAT`, `TELESOIN_BD_CLE`, `TELESOIN_BD_AUTORITE`); le profil
+> `prod` refuse de démarrer sur une connexion en clair ou sans vérification du nom.
+
 > 🔎 **Ce que la séparation ne fait pas** : l'API garde le secret du propriétaire pour les migrations de son démarrage.
 > Sortir les migrations dans une tâche de déploiement distincte est la décision encore ouverte de l'ADR-0114.
 
