@@ -82,6 +82,7 @@ test.describe('Dialogue modal', () => {
      */
     const ouvrir = page.getByRole('button', { name: 'Escalader…' }).first();
     await ouvrir.click();
+    await expect(page.getByRole('dialog')).toBeVisible();
     await page.keyboard.press('Escape');
 
     await expect(ouvrir).toBeFocused();

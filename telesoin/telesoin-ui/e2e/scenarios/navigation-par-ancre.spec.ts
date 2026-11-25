@@ -89,6 +89,8 @@ test.describe('Navigation par ancre', () => {
     await simulerLApi(page);
     await page.goto('/tableau-bord');
 
+    // Avant le rendu, une tabulation n'a rien où se poser : l'essai mesurerait sa propre précipitation.
+    await expect(page.getByRole('link', { name: /Aller au contenu principal/ })).toBeAttached();
     // Première tabulation de la page : c'est tout l'intérêt du lien d'évitement.
     await page.keyboard.press('Tab');
     const evitement = page.getByRole('link', { name: /Aller au contenu principal/ });

@@ -177,6 +177,7 @@ test.describe("Éditeurs réservés au pilotage clinique", () => {
     const configuration = navigation.getByRole('button', { name: /Configuration/ });
 
     await configuration.click();
+    await expect(configuration).toHaveAttribute('aria-expanded', 'true');
     await page.keyboard.press('Escape');
 
     // Le focus revient au bouton : le laisser dans un menu disparu renvoie au début de la page, et
