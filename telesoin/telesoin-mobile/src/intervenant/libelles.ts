@@ -1,4 +1,5 @@
 import { RaisonSansCarte } from './carte-de-tournee';
+import { NatureDeSaisie, PlanDeTournee } from './contrats';
 import { EtatDeSaisie } from './file-de-saisies';
 import { BilanDeSynchronisation } from './synchroniseur';
 import { ProvenanceDuPaquet } from './tournee';
@@ -53,6 +54,13 @@ export const libelles = {
   enFile: 'Saisie gardée sur l’appareil; elle partira au retour du réseau.',
   confirmationNature: 'Confirmation',
   noteNature: 'Note',
+  formulaireNature: 'Formulaire',
+  planDepuis: 'en vigueur depuis le',
+  problematique: 'Problématique',
+  objectif: 'Objectif',
+  moyens: 'Moyens',
+  echeance: 'Échéance',
+  resultatAttendu: 'Résultat attendu',
   carte: 'Carte de la route du jour',
   carteResume: 'Carte de la route du jour : départ et visites numérotées dans l’ordre de la route. La liste des visites, '
     + 'plus bas, en donne chaque détail.',
@@ -85,6 +93,28 @@ const ETATS: Readonly<Record<EtatDeSaisie, string>> = {
   'en-conflit': 'En conflit : une tâche de réconciliation est ouverte',
   refusee: 'Refusée',
 };
+
+const NATURES: Readonly<Record<NatureDeSaisie, string>> = {
+  CONFIRMATION_DE_SERVICE: libelles.confirmationNature,
+  NOTE_D_INTERVENTION: libelles.noteNature,
+  FORMULAIRE: libelles.formulaireNature,
+};
+
+export function libelleDeLaNature(nature: NatureDeSaisie): string {
+  return NATURES[nature];
+}
+
+/** Les lignes d'un élément de plan, dans l'ordre de lecture; ce qui manque ne s'écrit pas. */
+export function lignesDeLElement(element: PlanDeTournee['elements'][number]): readonly string[] {
+  const lignes: readonly (readonly [string, string | null])[] = [
+    [libelles.problematique, element.probleme],
+    [libelles.objectif, element.objectif],
+    [libelles.moyens, element.moyens],
+    [libelles.echeance, element.echeance],
+    [libelles.resultatAttendu, element.resultatAttendu],
+  ];
+  return lignes.filter(([, valeur]) => valeur).map(([libelle, valeur]) => `${libelle} : ${valeur}`);
+}
 
 export function libelleDeLEtat(etat: EtatDeSaisie): string {
   return ETATS[etat];

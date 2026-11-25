@@ -34,6 +34,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
  */
 public class FiltreSessionEnVigueur extends OncePerRequestFilter {
 
+    static final String REVOCATION = "revocation";
+
     private final ComptesEnVigueur comptes;
     private final FermetureDeSession fermeture;
 
@@ -50,7 +52,9 @@ public class FiltreSessionEnVigueur extends OncePerRequestFilter {
         if (utilisateur.isPresent()
                 && !comptes.enVigueur(utilisateur.get().identifiant(), utilisateur.get().etablissement())) {
             fermeture.fermer(session, FermetureDeSession.COMPTE_RETIRE);
-            reponse.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            // Le code dit à l'application mobile d'effacer ce qu'elle garde (critères 16.11 et 23.9, ADR-0118).
+            RefusDeSession.ecrire(reponse, HttpServletResponse.SC_UNAUTHORIZED, REVOCATION,
+                    "Votre accès a été retiré par votre établissement.");
             return;
         }
         chaine.doFilter(requete, reponse);

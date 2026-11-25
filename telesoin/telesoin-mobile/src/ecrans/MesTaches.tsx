@@ -12,7 +12,7 @@ import { GrosBouton } from '../composants/GrosBouton';
 import { useContenuBorne } from '../navigation';
 import { chargerLEspace, chargerLesRappels, transmettreUneMesure, viderLaFile } from '../services/api';
 import { Espace, Rappel, Tache } from '../services/contrats';
-import { lireLaFile } from '../services/file-envoi';
+import { FILE_DES_MESURES } from '../services/file-envoi';
 import { theme } from '../theme';
 
 /**
@@ -55,7 +55,7 @@ export function MesTaches() {
       // Sans réseau, l'écran conserve ce qu'il affichait : l'usager peut continuer à saisir.
       setHorsLigne(true);
     } finally {
-      setEnAttente((await lireLaFile()).length);
+      setEnAttente((await FILE_DES_MESURES.lire()).length);
       setEnChargement(false);
     }
   }, []);

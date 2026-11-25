@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.infrastructure.web;
 import ca.vinaitsolution.telesoin.application.tournee.CommandeDeSaisie;
 import ca.vinaitsolution.telesoin.application.tournee.IdentifiantClientDejaEmploye;
 import ca.vinaitsolution.telesoin.application.tournee.SaisieDeConfirmation;
+import ca.vinaitsolution.telesoin.application.tournee.SaisieDeFormulaire;
 import ca.vinaitsolution.telesoin.application.tournee.SaisieDeNote;
 import ca.vinaitsolution.telesoin.application.tournee.SynchroniserLesSaisies;
 import ca.vinaitsolution.telesoin.application.tournee.TelechargerLaTournee;
@@ -52,14 +53,14 @@ public class TerrainController {
     public record Lot(@NotNull List<@NotNull @Valid Saisie> saisies) {
     }
 
-    /** Une saisie; {@code confirmation} ou {@code note} selon sa nature. */
+    /** Une saisie; {@code confirmation}, {@code note} ou {@code formulaire} selon sa nature. */
     public record Saisie(@NotNull UUID identifiantClient, @NotNull NatureDOperation nature, @NotNull UUID occurrence,
                          @NotNull @Min(0) Integer versionAttendue, @NotNull Instant saisieA,
-                         SaisieDeConfirmation confirmation, SaisieDeNote note) {
+                         SaisieDeConfirmation confirmation, SaisieDeNote note, SaisieDeFormulaire formulaire) {
 
         CommandeDeSaisie commande() {
             return new CommandeDeSaisie(new OperationDeTerrain(identifiantClient, nature, occurrence, versionAttendue,
-                    saisieA), confirmation, note);
+                    saisieA), confirmation, note, formulaire);
         }
     }
 

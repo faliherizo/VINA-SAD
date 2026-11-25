@@ -1,3 +1,6 @@
+import type { QuestionnaireAremplir } from '../services/contrats';
+import type { PreuveEnvoyee } from './preuves';
+
 /**
  * Contrat de l'API de la tournée (lot F, ADR-0050) : `GET /api/terrain/tournee` et
  * `POST /api/terrain/synchronisations`. Les noms de champs sont ceux du serveur.
@@ -17,6 +20,28 @@ export interface VisiteDeTournee {
   readonly annulee: boolean;
   /** Version du service rendu au téléchargement; la confirmation la renvoie telle quelle. */
   readonly versionDuService: number;
+  /** Mécanismes de confirmation offerts à la personne (critère 7.6, ADR-0118); absents d'un serveur antérieur. */
+  readonly mecanismes?: readonly string[];
+}
+
+/** Un plan en vigueur, élément actif par élément actif (critère 4.2). */
+export interface PlanDeTournee {
+  readonly type: string;
+  readonly titre: string;
+  readonly version: number;
+  readonly enVigueurDepuis: string;
+  readonly elements: readonly {
+    readonly probleme: string;
+    readonly objectif: string;
+    readonly moyens: string;
+    readonly echeance: string | null;
+    readonly resultatAttendu: string | null;
+  }[];
+}
+
+/** Un formulaire emporté; sans questions s'il ne se remplit qu'en ligne. */
+export interface FormulaireDeTournee extends QuestionnaireAremplir {
+  readonly remplissable: boolean;
 }
 
 export interface DossierDeTournee {
@@ -25,6 +50,10 @@ export interface DossierDeTournee {
   readonly adresse: string | null;
   readonly consignes: readonly string[];
   readonly plans: readonly string[];
+  /** Les mêmes plans en détail; absents d'un serveur antérieur. */
+  readonly plansALire?: readonly PlanDeTournee[];
+  /** Codes des formulaires qui s'appliquent à la personne. */
+  readonly formulaires?: readonly string[];
 }
 
 export interface PaquetDeTournee {
@@ -43,6 +72,7 @@ export interface PaquetDeTournee {
    * absente d'un serveur antérieur.
    */
   readonly trajet?: TrajetDeTournee | null;
+  readonly formulaires?: readonly FormulaireDeTournee[];
 }
 
 /** Une visite de la route, à son rang (1 : la première), localisée à l'adresse déjà emportée avec elle. */
@@ -81,7 +111,7 @@ export interface ListesDeSaisie {
   readonly typesDeNote: readonly Choix[];
 }
 
-export type NatureDeSaisie = 'CONFIRMATION_DE_SERVICE' | 'NOTE_D_INTERVENTION';
+export type NatureDeSaisie = 'CONFIRMATION_DE_SERVICE' | 'NOTE_D_INTERVENTION' | 'FORMULAIRE';
 
 export interface ContenuDeConfirmation {
   readonly statut: string;
@@ -91,6 +121,15 @@ export interface ContenuDeConfirmation {
   readonly dureeMinutes: number | null;
   readonly motif: string | null;
   readonly precision: string | null;
+  /** Preuve recueillie hors ligne (ADR-0118); scellée ou comparée au lieu par le serveur au rejeu. */
+  readonly preuve?: PreuveEnvoyee;
+}
+
+/** Un formulaire rempli : la version emportée et les réponses aux questions posées. */
+export interface ContenuDeFormulaire {
+  readonly code: string;
+  readonly numeroVersion: number;
+  readonly reponses: Readonly<Record<string, string>>;
 }
 
 export interface ContenuDeNote {
@@ -110,6 +149,7 @@ export interface SaisieDeTerrain {
   readonly saisieA: string;
   readonly confirmation?: ContenuDeConfirmation;
   readonly note?: ContenuDeNote;
+  readonly formulaire?: ContenuDeFormulaire;
 }
 
 export type IssueDeSaisie = 'APPLIQUEE' | 'EN_CONFLIT' | 'REFUSEE';

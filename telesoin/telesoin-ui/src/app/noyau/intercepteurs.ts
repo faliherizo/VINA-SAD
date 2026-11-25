@@ -115,7 +115,8 @@ function titrePour(erreur: HttpErrorResponse, t: Traduction<keyof typeof LIBELLE
  *       session permet;</li>
  *   <li><strong>inactivité</strong> ou <strong>revalidation institutionnelle</strong> — retour à la
  *       connexion, avec le motif, et, pour la revalidation, l'établissement dont le fournisseur
- *       doit être revisité.</li>
+ *       doit être revisité;</li>
+ *   <li><strong>révocation</strong> — compte retiré ou établissement suspendu : retour à la connexion.</li>
  * </ul>
  */
 export const intercepteurSession: HttpInterceptorFn = (requete, suivant) => {
@@ -134,6 +135,9 @@ export const intercepteurSession: HttpInterceptorFn = (requete, suivant) => {
         void routeur.navigate(['/second-facteur-requis']);
       } else if (code === 'inactivite') {
         void routeur.navigate(['/connexion'], { queryParams: { motif: 'inactivite' } });
+      } else if (code === 'revocation') {
+        // Compte retiré ou établissement suspendu (ADR-0118) : la session est fermée, la connexion seule reste.
+        void routeur.navigate(['/connexion']);
       } else if (code === 'revalidation' && erreur instanceof HttpErrorResponse) {
         const etablissement = erreur.headers.get('X-Telesoin-Etablissement-Federation') ?? '';
         void routeur.navigate(['/connexion'], { queryParams: { revalidation: etablissement } });

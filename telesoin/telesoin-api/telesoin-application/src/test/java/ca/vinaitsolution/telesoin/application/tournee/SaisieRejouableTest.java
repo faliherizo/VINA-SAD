@@ -41,6 +41,62 @@ class SaisieRejouableTest {
     }
 
     @Test
+    @DisplayName("la preuve hors ligne se relit : la signature entière, de la position seulement son constat (ADR-0118)")
+    void preuve() {
+        OperationDeTerrain operation = operation(NatureDOperation.CONFIRMATION_DE_SERVICE);
+        PreuveDeTerrain signee = new PreuveDeTerrain(new PreuveDeTerrain.Signature("Jeanne & fils", "REPRESENTANT",
+                "M 1 1 L 2 2"), null);
+        SaisieDeConfirmation avecSignature = new SaisieDeConfirmation(UUID.randomUUID(), null, null, null, null, null,
+                signee);
+        assertThat(SaisieRejouable.decoder(operation, SaisieRejouable.encoder(new CommandeDeSaisie(operation,
+                avecSignature, null))).confirmation()).isEqualTo(avecSignature);
+        assertThat(avecSignature.enClair()).endsWith("signature de « Jeanne & fils » (REPRESENTANT, tracé manuscrit)");
+
+        for (String raison : java.util.Arrays.asList(null, "PERMISSION_REFUSEE")) {
+            SaisieDeConfirmation situee = new SaisieDeConfirmation(UUID.randomUUID(), null, null, null, null, null,
+                    new PreuveDeTerrain(null, new PreuveDeTerrain.Position(48.45, -68.52, 9.0, raison)));
+            String forme = SaisieRejouable.encoder(new CommandeDeSaisie(operation, situee, null));
+            assertThat(forme).doesNotContain("48.45", "68.52");
+            assertThat(SaisieRejouable.decoder(operation, forme).confirmation().preuve().position())
+                    .isEqualTo(new PreuveDeTerrain.Position(null, null, null, raison));
+            assertThat(situee.enClair()).doesNotContain("48.45").contains(raison == null ? "relevée" : raison);
+        }
+        assertThat(new PreuveDeTerrain(new PreuveDeTerrain.Signature("J", "USAGER", null), null).enClair())
+                .contains("nom tapé");
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> new PreuveDeTerrain(null, null))
+                .isInstanceOf(ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee.class);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> new PreuveDeTerrain(signee.signature(),
+                new PreuveDeTerrain.Position(1.0, 1.0, 1.0, null)))
+                .isInstanceOf(ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee.class);
+    }
+
+    @Test
+    @DisplayName("un formulaire se relit tel quel; son contenu en clair est borné (ADR-0118)")
+    void formulaire() {
+        OperationDeTerrain operation = operation(NatureDOperation.FORMULAIRE);
+        SaisieDeFormulaire formulaire = new SaisieDeFormulaire("CHUTES", 2, java.util.Map.of("Q1", "OUI",
+                "Q=2&", "a & b = c"));
+        CommandeDeSaisie commande = new CommandeDeSaisie(operation, null, null, formulaire);
+
+        assertThat(SaisieRejouable.decoder(operation, SaisieRejouable.encoder(commande)).formulaire())
+                .isEqualTo(formulaire);
+        assertThat(commande.enClair()).isEqualTo("Formulaire CHUTES (version 2) : Q1 = OUI; Q=2& = a & b = c");
+        assertThat(new SaisieDeFormulaire("LONG", 1, java.util.Map.of("Q", "x".repeat(6000))).enClair())
+                .hasSize(5000).endsWith("…");
+        assertThat(new SaisieDeFormulaire("VIDE", 1, null).reponses()).isEmpty();
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> new SaisieDeFormulaire(" ", 1, null))
+                .isInstanceOf(ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee.class);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> new SaisieDeFormulaire("X", 0, null))
+                .isInstanceOf(ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee.class);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> new CommandeDeSaisie(operation, null, null, null))
+                .isInstanceOf(ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee.class);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> SaisieRejouable.decoder(operation, "code=X"))
+                .isInstanceOf(ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee.class);
+        assertThat(SynchroniserLesSaisies.libelle(commande, "republié")).contains("(formulaire)");
+        assertThat(PresentationDeLaReconciliation.enClair(NatureDOperation.FORMULAIRE)).isEqualTo("Formulaire");
+    }
+
+    @Test
     @DisplayName("une note se relit telle quelle")
     void note() {
         OperationDeTerrain operation = operation(NatureDOperation.NOTE_D_INTERVENTION);

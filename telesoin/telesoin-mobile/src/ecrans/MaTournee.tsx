@@ -4,9 +4,10 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { CarteDeTournee } from '../composants/CarteDeTournee';
 import { GrosBouton } from '../composants/GrosBouton';
 import { ConfirmerAvecPreuve } from './ConfirmerAvecPreuve';
+import { FormulairesDeVisite } from './FormulairesDeVisite';
 import { Ecran } from '../navigation';
 import { TourneeDeLAppareil } from '../intervenant/appareil';
-import { Choix, ListesDeSaisie, PaquetDeTournee, VisiteDeTournee } from '../intervenant/contrats';
+import { Choix, ListesDeSaisie, PaquetDeTournee, PlanDeTournee, VisiteDeTournee } from '../intervenant/contrats';
 import {
   Construction,
   construireConfirmation,
@@ -16,9 +17,10 @@ import {
   periodeExigee,
   refus,
 } from '../intervenant/saisie';
+import { formulairesDe } from '../intervenant/formulaires';
 import { TraceDeSaisie } from '../intervenant/file-de-saisies';
 import { etatDeLaCarte, jourLocal } from '../intervenant/carte-de-tournee';
-import { bilan, expiration, libelleDeLEtat, libelles, provenance, sansCarte } from '../intervenant/libelles';
+import { bilan, expiration, libelleDeLaNature, libelleDeLEtat, libelles, lignesDeLElement, provenance, sansCarte } from '../intervenant/libelles';
 import { dossierDe, dureeEnMinutes, heureLocale, obtenirLaTournee, parJour, ProvenanceDuPaquet } from '../intervenant/tournee';
 import { theme } from '../theme';
 
@@ -157,7 +159,7 @@ export function MaTournee({ tournee }: Proprietes) {
       {traces.map((trace) => (
         <View key={trace.identifiantClient} style={styles.carte} accessible accessibilityRole="text">
           <Text style={styles.texteFort}>
-            {trace.nature === 'NOTE_D_INTERVENTION' ? libelles.noteNature : libelles.confirmationNature}
+            {libelleDeLaNature(trace.nature)}
             {' — '}
             {libelleDeLEtat(trace.etat)}
           </Text>
@@ -208,13 +210,22 @@ function Visite({ paquet, visite, ouverte, basculer, tournee, apresSaisie }: Pro
           <Text style={styles.texte}>{dossier.adresse ?? libelles.adresseInconnue}</Text>
           <Text style={styles.texteFort}>{libelles.plan}</Text>
           {dossier.plans.length === 0 ? <Text style={styles.texte}>{libelles.aucunPlan}</Text> : null}
-          {dossier.plans.map((plan) => <Text key={plan} style={styles.texte}>{plan}</Text>)}
+          {dossier.plansALire ? dossier.plansALire.map((plan) => <PlanALire key={plan.type + plan.titre} plan={plan} />)
+            : dossier.plans.map((plan) => <Text key={plan} style={styles.texte}>{plan}</Text>)}
           <Saisies
             visite={visite}
+            usager={dossier.nom}
             listes={listesUtilisables(paquet)}
             expireA={paquet.expireA}
             tournee={tournee}
             apresSaisie={apresSaisie}
+          />
+          <FormulairesDeVisite
+            formulaires={formulairesDe(paquet, visite)}
+            mettreEnFile={async (contenu) => {
+              await tournee.file.remplir(visite, contenu);
+              await apresSaisie();
+            }}
           />
         </View>
       ) : null}
@@ -222,7 +233,23 @@ function Visite({ paquet, visite, ouverte, basculer, tournee, apresSaisie }: Pro
   );
 }
 
+/** Un plan en vigueur, élément par élément (critère 4.2) : chaque ligne dit ce qu'elle porte. */
+function PlanALire({ plan }: { readonly plan: PlanDeTournee }) {
+  return (
+    <View style={styles.carte}>
+      <Text style={styles.texteFort}>{plan.titre}</Text>
+      <Text style={styles.texte}>{`${plan.type} — ${libelles.planDepuis} ${plan.enVigueurDepuis} (v${plan.version})`}</Text>
+      {plan.elements.map((element) => (
+        <View key={element.probleme + element.objectif} accessible accessibilityRole="text">
+          {lignesDeLElement(element).map((ligne) => <Text key={ligne} style={styles.texte}>{ligne}</Text>)}
+        </View>
+      ))}
+    </View>
+  );
+}
+
 interface ProprietesDeSaisies {
+  readonly usager: string;
   readonly visite: VisiteDeTournee;
   readonly listes: ListesDeSaisie | null;
   readonly expireA: string | null;
@@ -230,7 +257,7 @@ interface ProprietesDeSaisies {
   readonly apresSaisie: () => Promise<void>;
 }
 
-function Saisies({ visite, listes, expireA, tournee, apresSaisie }: ProprietesDeSaisies) {
+function Saisies({ visite, usager, listes, expireA, tournee, apresSaisie }: ProprietesDeSaisies) {
   const [statut, setStatut] = useState<string | null>(null);
   const [debut, setDebut] = useState(heureLocale(visite.jour, visite.debut));
   const [fin, setFin] = useState(heureLocale(visite.jour, visite.fin));
@@ -327,9 +354,15 @@ function Saisies({ visite, listes, expireA, tournee, apresSaisie }: ProprietesDe
           (contenu) => tournee.file.confirmer(visite, contenu),
         )}
       />
-      {/* Critère 7.6 (ADR-0103) : signature de l'usager ou position, en ligne, si l'établissement les offre. */}
+      {/* Critère 7.6 (ADR-0103, ADR-0118) : signature de l'usager ou position, en ligne ou en file, si l'établissement les offre. */}
       <ConfirmerAvecPreuve
         occurrence={visite.occurrence}
+        mecanismesEmportes={visite.mecanismes ?? []}
+        usager={usager}
+        mettreEnFile={async (contenu) => {
+          await tournee.file.confirmer(visite, contenu);
+          await apresSaisie();
+        }}
         statut={statutChoisi?.libelle ?? '—'}
         constat={() => construireConfirmation(listes, { statut, debut, fin, motif, precision })}
       />

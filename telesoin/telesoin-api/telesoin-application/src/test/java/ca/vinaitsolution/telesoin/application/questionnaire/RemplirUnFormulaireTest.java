@@ -103,6 +103,27 @@ class RemplirUnFormulaireTest {
     }
 
     @Test
+    @DisplayName("hors ligne : la version en vigueur à la saisie fait foi, datée de la saisie, jamais de l'avenir (ADR-0118)")
+    void horsLigne() {
+        depot.versions.add(grille(2, "Grille révisée", Destination.INTERVENANT, MAINTENANT.minusSeconds(600)));
+        Map<String, String> reponses = Map.of("CHUTE", "NON");
+        Instant avant = MAINTENANT.minusSeconds(1200);
+
+        remplir.remplir(INTERVENANTE, new RemplirUnFormulaire.Commande(USAGER, "GRILLE-CHUTE", reponses,
+                new RemplirUnFormulaire.HorsLigne(1, avant)));
+        assertThat(depot.reponses.getLast().numeroVersion()).isEqualTo(1);
+        assertThat(depot.reponses.getLast().repondueA()).isEqualTo(avant);
+
+        remplir.remplir(INTERVENANTE, new RemplirUnFormulaire.Commande(USAGER, "GRILLE-CHUTE", reponses,
+                new RemplirUnFormulaire.HorsLigne(2, MAINTENANT.plusSeconds(120))));
+        assertThat(depot.reponses.getLast().repondueA()).as("horloge de l'appareil en avance").isEqualTo(MAINTENANT);
+
+        assertThatThrownBy(() -> remplir.remplir(INTERVENANTE, new RemplirUnFormulaire.Commande(USAGER, "GRILLE-CHUTE",
+                reponses, new RemplirUnFormulaire.HorsLigne(1, MAINTENANT))))
+                .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("version 1");
+    }
+
+    @Test
     @DisplayName("les règles du moteur valent : obligatoire posé exigé, question masquée refusée")
     void reglesDuMoteur() {
         assertThatThrownBy(() -> remplir.remplir(INTERVENANTE, new RemplirUnFormulaire.Commande(USAGER,

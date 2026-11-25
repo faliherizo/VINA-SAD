@@ -126,6 +126,8 @@ class TourneeSurPostgresTest extends SurPostgresReel {
         UUID type = UUID.randomUUID();
         jdbc.update("insert into valeur_referentiel (id, etablissement, type_cle, code, parent_id, ordre, actif) "
                 + "values (?, ?, 'type-de-plan', 'TYPE-TERRAIN', null, 99, true)", type, code);
+        jdbc.update("insert into libelle_referentiel (valeur_id, langue, libelle) values (?, 'fr-CA', 'Plan de terrain')",
+                type);
         UUID plan = UUID.randomUUID();
         jdbc.update("insert into plan_intervention (identifiant, etablissement, usager_id, type_valeur_id, titre) "
                 + "values (?, ?, ?, ?, 'Maintien à domicile')", plan, code, louise, type);
@@ -206,6 +208,8 @@ class TourneeSurPostgresTest extends SurPostgresReel {
         assertThat(dossier.get("usager").asText()).isEqualTo(louise.toString());
         assertThat(dossier.get("adresse").asText()).contains("12, rue des Érables", "Gaspé", "Sonner deux fois");
         assertThat(dossier.get("consignes").get(0).asText()).contains("Chien en liberté dans la cour");
+        assertThat(dossier.get("plansALire").get(0).get("type").asText()).isEqualTo("Plan de terrain");
+        assertThat(dossier.get("plansALire").get(0).get("elements")).hasSize(1);
         assertThat(dossier.get("plans").get(0).asText()).isEqualTo("Maintien à domicile — Bain assisté (Deux fois "
                 + "par semaine)");
         assertThat(paquet.toString()).as("ni NAM, ni date de naissance, ni téléphone").doesNotContain("TERR",
