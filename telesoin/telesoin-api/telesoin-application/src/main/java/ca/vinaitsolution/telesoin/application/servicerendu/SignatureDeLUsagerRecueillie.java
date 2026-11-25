@@ -1,0 +1,69 @@
+package ca.vinaitsolution.telesoin.application.servicerendu;
+
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.servicerendu.ModeDeConfirmation;
+import ca.vinaitsolution.telesoin.domain.servicerendu.OccurrencePrevue;
+import ca.vinaitsolution.telesoin.domain.servicerendu.PreuveDeConfirmation;
+import ca.vinaitsolution.telesoin.domain.servicerendu.QualiteDuSignataire;
+import ca.vinaitsolution.telesoin.domain.servicerendu.SceauDeLaPreuve;
+import ca.vinaitsolution.telesoin.domain.servicerendu.SignatureDeLUsager;
+import ca.vinaitsolution.telesoin.domain.servicerendu.TraceManuscrite;
+import java.util.Optional;
+
+/**
+ * L'usager, ou son représentant, signe la confirmation du service sur l'appareil de l'intervenant (critère 7.6,
+ * ADR-0103) : il faut à l'intervenant la permission de recueillir la signature, d'être assigné à l'occurrence, et que
+ * l'occurrence ait un usager. Le récapitulatif signé est scellé par le fournisseur de signature électronique de
+ * l'établissement; seule son empreinte lui est transmise.
+ */
+final class SignatureDeLUsagerRecueillie implements MecanismeDeConfirmation {
+
+    private final OutilsDesPreuves outils;
+
+    SignatureDeLUsagerRecueillie(OutilsDesPreuves outils) {
+        this.outils = outils;
+    }
+
+    @Override
+    public ModeDeConfirmation mode() {
+        return ModeDeConfirmation.SIGNATURE_DE_L_USAGER;
+    }
+
+    @Override
+    public boolean permet(ContexteAutorisation contexte, OccurrencePrevue prevue, AccesAuxServicesRendus acces) {
+        return contexte.possedePermission("services-rendus.services.recueillir-la-signature-de-l-usager",
+                Role.ROLE_TS_INTERVENANT) && AccesAuxServicesRendus.participe(contexte, prevue)
+                && prevue.usager().isPresent();
+    }
+
+    @Override
+    public String refus() {
+        return "Seul un intervenant assigné à l'occurrence d'un usager, et qui a la permission de recueillir sa "
+                + "signature, fait signer la confirmation.";
+    }
+
+    @Override
+    public Optional<PreuveDeConfirmation> preuve(DemandeDePreuve demande) {
+        CommandePreuve.SignatureRecueillie recueillie = demande.preuve().map(CommandePreuve::signature)
+                .orElseThrow(() -> new RegleMetierViolee("Faites signer l'usager, ou son représentant : tracé ou nom "
+                        + "tapé."));
+        QualiteDuSignataire qualite = qualite(recueillie.qualite());
+        Optional<TraceManuscrite> trace = Optional.ofNullable(recueillie.trace()).filter(chemin -> !chemin.isBlank())
+                .map(TraceManuscrite::new);
+        String recapitulatif = SignatureDeLUsager.recapituler(RecapitulatifDuService.de(demande),
+                recueillie.signataire(), qualite, trace);
+        SceauDeLaPreuve sceau = outils.scellement().sceller(demande.contexte().etablissement(),
+                SceauDeLaPreuve.empreinteDe(recapitulatif));
+        return Optional.of(SignatureDeLUsager.recueillie(recueillie.signataire(), qualite, trace, recapitulatif, sceau));
+    }
+
+    private static QualiteDuSignataire qualite(String qualite) {
+        try {
+            return QualiteDuSignataire.valueOf(qualite);
+        } catch (IllegalArgumentException | NullPointerException inconnue) {
+            throw new RegleMetierViolee("Dites qui signe : l'usager, ou son représentant.");
+        }
+    }
+}

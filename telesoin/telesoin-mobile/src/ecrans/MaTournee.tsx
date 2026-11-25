@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { GrosBouton } from '../composants/GrosBouton';
+import { ConfirmerAvecPreuve } from './ConfirmerAvecPreuve';
 import { Ecran } from '../navigation';
 import { TourneeDeLAppareil } from '../intervenant/appareil';
 import { Choix, ListesDeSaisie, PaquetDeTournee, VisiteDeTournee } from '../intervenant/contrats';
@@ -301,6 +302,12 @@ function Saisies({ visite, listes, expireA, tournee, apresSaisie }: ProprietesDe
           construireConfirmation(listes, { statut, debut, fin, motif, precision }),
           (contenu) => tournee.file.confirmer(visite, contenu),
         )}
+      />
+      {/* Critère 7.6 (ADR-0103) : signature de l'usager ou position, en ligne, si l'établissement les offre. */}
+      <ConfirmerAvecPreuve
+        occurrence={visite.occurrence}
+        statut={statutChoisi?.libelle ?? '—'}
+        constat={() => construireConfirmation(listes, { statut, debut, fin, motif, precision })}
       />
 
       <Text accessibilityRole="header" style={styles.texteFort}>{libelles.note}</Text>

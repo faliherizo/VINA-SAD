@@ -11,6 +11,7 @@ import ca.vinaitsolution.telesoin.domain.servicerendu.DepotServicesRendus;
 import ca.vinaitsolution.telesoin.domain.servicerendu.Justification;
 import ca.vinaitsolution.telesoin.domain.servicerendu.ModeDeConfirmation;
 import ca.vinaitsolution.telesoin.domain.servicerendu.NatureDeRealisation;
+import ca.vinaitsolution.telesoin.domain.servicerendu.PreuveDeConfirmation;
 import ca.vinaitsolution.telesoin.domain.servicerendu.Realisation;
 import ca.vinaitsolution.telesoin.domain.servicerendu.ServiceRendu;
 import ca.vinaitsolution.telesoin.domain.servicerendu.Signature;
@@ -49,9 +50,11 @@ public class DepotServicesRendusJdbc implements DepotServicesRendus {
             + "where etablissement = :etablissement and service_rendu_id in (:services)";
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final PreuvesDeConfirmationJdbc preuves;
 
     public DepotServicesRendusJdbc(NamedParameterJdbcTemplate jdbc) {
         this.jdbc = jdbc;
+        this.preuves = new PreuvesDeConfirmationJdbc(jdbc);
     }
 
     @Override
@@ -106,6 +109,7 @@ public class DepotServicesRendusJdbc implements DepotServicesRendus {
                         .addValue("mecanisme", signature.mode().name())
                         .addValue("provenance", signature.provenance().orElse(null))
                         .addValue("correction", version.motifDeCorrection().orElse(null)));
+        signature.preuve().ifPresent(preuve -> preuves.inserer(cle(service), version.identifiant(), preuve));
         for (IdentifiantValeur tache : rendu.map(Realisation::taches).orElse(Set.of())) {
             jdbc.update("insert into service_rendu_tache (identifiant, version_id, etablissement, usager_id, "
                     + "tache_valeur_id) values (:ligne, :version, :etablissement, :usager, :tache)", cle(service)
@@ -173,10 +177,11 @@ public class DepotServicesRendusJdbc implements DepotServicesRendus {
         }
         parametres.addValue("services", entetes.keySet());
         Map<UUID, Set<IdentifiantValeur>> taches = taches(parametres);
+        Map<UUID, PreuveDeConfirmation> prouvees = preuves.desServices(parametres);
         Map<UUID, List<VersionDuServiceRendu>> versions = new HashMap<>();
         jdbc.query(VERSIONS, parametres, ligne -> {
             versions.computeIfAbsent(ligne.getObject("service_rendu_id", UUID.class), id -> new ArrayList<>())
-                    .add(version(ligne, taches));
+                    .add(version(ligne, taches, prouvees));
         });
         Map<UUID, List<DecisionSurCorrection>> decisions = decisions(parametres, versions);
         return entetes.values().stream().map(entete -> ServiceRendu.reconstituer(entete,
@@ -213,8 +218,8 @@ public class DepotServicesRendusJdbc implements DepotServicesRendus {
         return decisions;
     }
 
-    private static VersionDuServiceRendu version(ResultSet ligne, Map<UUID, Set<IdentifiantValeur>> taches)
-            throws SQLException {
+    private static VersionDuServiceRendu version(ResultSet ligne, Map<UUID, Set<IdentifiantValeur>> taches,
+                                                 Map<UUID, PreuveDeConfirmation> prouvees) throws SQLException {
         UUID identifiant = ligne.getObject("identifiant", UUID.class);
         Optional<Realisation> rendu = Optional.ofNullable(ligne.getObject("debut")).isEmpty() ? Optional.empty()
                 : Optional.of(new Realisation(new Intervalle(InstantsEnBase.lire(ligne, "debut"),
@@ -229,7 +234,8 @@ public class DepotServicesRendusJdbc implements DepotServicesRendus {
         return new VersionDuServiceRendu(identifiant, ligne.getInt("numero"), constat,
                 new Signature(ligne.getString("auteur"), InstantsEnBase.lire(ligne, "signee_a"),
                         ModeDeConfirmation.valueOf(ligne.getString("mecanisme")),
-                        Optional.ofNullable(ligne.getString("provenance"))),
+                        Optional.ofNullable(ligne.getString("provenance")),
+                        Optional.ofNullable(prouvees.get(identifiant))),
                 Optional.ofNullable(ligne.getString("motif_correction")));
     }
 }

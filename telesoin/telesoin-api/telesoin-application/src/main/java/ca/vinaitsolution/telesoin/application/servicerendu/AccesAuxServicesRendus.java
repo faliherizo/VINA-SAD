@@ -34,6 +34,9 @@ final class AccesAuxServicesRendus {
     static final String APPROUVER = "services-rendus.corrections.approuver";
     static final String ECARTS = "services-rendus.ecarts.consulter";
     static final String CONFIRMER_POUR_UN_PARTENAIRE = "services-rendus.services.confirmer-pour-un-partenaire";
+    static final String RECUEILLIR_LA_SIGNATURE = "services-rendus.services.recueillir-la-signature-de-l-usager";
+    static final String CONFIRMER_PAR_GEOLOCALISATION = "services-rendus.services.confirmer-par-geolocalisation";
+    static final String CONSIGNER_UN_APPEL = "services-rendus.services.consigner-un-appel-de-confirmation";
 
     private final SourcesDesServicesRendus sources;
 

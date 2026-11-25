@@ -3,6 +3,8 @@ package ca.vinaitsolution.telesoin.application.servicerendu;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.servicerendu.ModeDeConfirmation;
 import ca.vinaitsolution.telesoin.domain.servicerendu.OccurrencePrevue;
+import ca.vinaitsolution.telesoin.domain.servicerendu.PreuveDeConfirmation;
+import java.util.Optional;
 
 /**
  * Un mécanisme de confirmation d'un service (critère 7.6, ADR-0043) : une stratégie qui dit qui peut
@@ -18,4 +20,12 @@ interface MecanismeDeConfirmation {
 
     /** Ce qu'il faut dire à la personne à qui le mécanisme est refusé. */
     String refus();
+
+    /**
+     * La preuve que le mécanisme produit pour cette confirmation (ADR-0103), avant que rien ne soit écrit; aucune pour
+     * les mécanismes qui n'en exigent pas.
+     */
+    default Optional<PreuveDeConfirmation> preuve(DemandeDePreuve demande) {
+        return Optional.empty();
+    }
 }

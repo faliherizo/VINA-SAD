@@ -25,6 +25,7 @@ import ca.vinaitsolution.telesoin.domain.planification.ReferentielsDeLaPlanifica
 import ca.vinaitsolution.telesoin.application.servicerendu.ReglesDesServicesRendusDeLEtablissement;
 import ca.vinaitsolution.telesoin.domain.servicerendu.ModeDeConfirmation;
 import ca.vinaitsolution.telesoin.domain.servicerendu.NatureDeRealisation;
+import ca.vinaitsolution.telesoin.domain.servicerendu.PositionALaConfirmation;
 import ca.vinaitsolution.telesoin.domain.servicerendu.ReferentielsDesServicesRendus;
 import ca.vinaitsolution.telesoin.domain.servicerendu.ReglesDesServicesRendus;
 import ca.vinaitsolution.telesoin.domain.charge.ReferentielsDesCharges;
@@ -324,17 +325,24 @@ public class ConfigurationModules {
     public DescripteurDeModule moduleServicesRendus() {
         List<ChampDeConfiguration> parametres = new java.util.ArrayList<>();
         java.util.Arrays.stream(ModeDeConfirmation.values())
-                .forEach(mode -> parametres.add(ChampDeConfiguration.booleen(mode.parametre(), true)));
+                .forEach(mode -> parametres.add(ChampDeConfiguration.booleen(mode.parametre(), mode.offertParDefaut())));
         java.util.Arrays.stream(NatureDeRealisation.values()).filter(nature -> !nature.estEntierementRealise())
                 .forEach(nature -> parametres.add(ChampDeConfiguration.booleen(nature.parametre(),
                         nature.exigeUneJustificationParDefaut())));
         parametres.add(ChampDeConfiguration.entier(ReglesDesServicesRendusDeLEtablissement.TOLERANCE, 0, 240,
                 ReglesDesServicesRendus.TOLERANCE_PAR_DEFAUT));
+        // ADR-0103 : la tolérance de la confirmation géolocalisée, en mètres.
+        parametres.add(ChampDeConfiguration.entier(ReglesDesServicesRendusDeLEtablissement.TOLERANCE_DE_GEOLOCALISATION,
+                PositionALaConfirmation.TOLERANCE_MINIMALE, PositionALaConfirmation.TOLERANCE_MAXIMALE,
+                PositionALaConfirmation.TOLERANCE_PAR_DEFAUT));
         return DescripteurDeModule.declarer(ReglesDesServicesRendusDeLEtablissement.MODULE, VERSION,
                         Set.of("organisation", "usager", "planification"), Set.of("servicerendu"), false)
                 .avecPermissions("services.consulter", "services.confirmer", "services.saisir",
                         "corrections.proposer", "corrections.approuver", "ecarts.consulter",
                         "services.confirmer-pour-un-partenaire",
+                        // ADR-0103 : les trois mécanismes à preuve de la question 7.6, chacun permis par profil.
+                        "services.recueillir-la-signature-de-l-usager", "services.confirmer-par-geolocalisation",
+                        "services.consigner-un-appel-de-confirmation",
                         // Lot E5 (critères 5.6 et 3.5, ADR-0051) : suivre les interventions et leur état dérivé.
                         "interventions.suivre")
                 .avecReferentiels(ReferentielsDesServicesRendus.STATUT, ReferentielsDesServicesRendus.MOTIF,

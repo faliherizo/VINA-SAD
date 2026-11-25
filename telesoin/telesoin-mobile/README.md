@@ -226,9 +226,12 @@ application qui demande le Bluetooth sans rien en faire demande à une personne 
 qu'elle n'a aucun moyen d'évaluer. Elles seront redéclarées le jour où l'appairage existera —
 avec le code qui les justifie.
 
-`blockedPermissions` interdit en outre la localisation, le micro et la caméra : une dépendance
-transitive les ajoute parfois d'elle-même au manifeste fusionné, et une permission apparue sans que
-personne ne l'ait demandée est exactement ce qu'on ne veut pas découvrir en revue de magasin.
+`blockedPermissions` interdit en outre la localisation en arrière-plan, le micro et la caméra : une
+dépendance transitive les ajoute parfois d'elle-même au manifeste fusionné, et une permission apparue sans
+que personne ne l'ait demandée est exactement ce qu'on ne veut pas découvrir en revue de magasin. La
+localisation **pendant l'utilisation** est déclarée depuis l'ADR-0103, avec le code qui la justifie : la
+confirmation géolocalisée d'une visite, si l'établissement l'active, relève la position une seule fois, à la
+demande de l'intervenant; seuls le constat et la distance arrondie à 50 m sont conservés par le serveur.
 
 ### Construire et déposer
 

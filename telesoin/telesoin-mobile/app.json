@@ -55,11 +55,12 @@
         "backgroundColor": "#0d6270"
       },
       "permissions": [
-        "android.permission.READ_MEDIA_IMAGES"
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION"
       ],
       "blockedPermissions": [
-        "android.permission.ACCESS_FINE_LOCATION",
-        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_BACKGROUND_LOCATION",
         "android.permission.RECORD_AUDIO",
         "android.permission.CAMERA"
       ]
@@ -79,6 +80,14 @@
         "expo-notifications",
         {
           "color": "#0d6270"
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Pour confirmer sur place une visite, si votre établissement l'a activé : votre position est relevée une seule fois, à votre demande, et comparée au lieu de la visite. Seuls le constat (dans la zone ou non) et la distance arrondie à 50 m sont conservés, jamais vos coordonnées.",
+          "isAndroidBackgroundLocationEnabled": false,
+          "isIosBackgroundLocationEnabled": false
         }
       ]
     ],

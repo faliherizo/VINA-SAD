@@ -158,7 +158,10 @@ public class ConfigurationRoles {
      * la correction; le pilotage saisit a posteriori, approuve les corrections des autres et suit les écarts.
      */
     private static final List<String> MES_SERVICES_RENDUS = List.of("services-rendus.services.consulter",
-            "services-rendus.services.confirmer", "services-rendus.corrections.proposer");
+            "services-rendus.services.confirmer", "services-rendus.corrections.proposer",
+            // ADR-0103 : faire signer l'usager, confirmer géolocalisé; offerts seulement si l'établissement les active.
+            "services-rendus.services.recueillir-la-signature-de-l-usager",
+            "services-rendus.services.confirmer-par-geolocalisation");
     /*
      * Tournée hors ligne (critères 6.4, 6.8 et 6.9, ADR-0050) : l'intervenant télécharge sa tournée et
      * synchronise ce qu'il a saisi sans réseau; chaque saisie rejouée exige en plus sa propre permission.
@@ -173,6 +176,8 @@ public class ConfigurationRoles {
     private static final List<String> SERVICES_RENDUS_DES_EQUIPES = List.of("services-rendus.services.consulter",
             "services-rendus.services.saisir", "services-rendus.corrections.proposer",
             "services-rendus.corrections.approuver", "services-rendus.ecarts.consulter",
+            // ADR-0103 : consigner l'appel de confirmation; offert seulement si l'établissement l'active.
+            "services-rendus.services.consigner-un-appel-de-confirmation",
             // Lot E5 (critères 5.6 et 3.5, ADR-0051) : le suivi des interventions de ses équipes.
             "services-rendus.interventions.suivre");
     /*

@@ -24,7 +24,7 @@
         },
         {
           "titre": "Règles de l'établissement",
-          "texte": "Les paramètres du module « Services rendus » fixent les mécanismes de confirmation offerts, les statuts qui exigent une justification et la tolérance d'écart de durée, en minutes. Les statuts de réalisation, les motifs de non-réalisation et les tâches réalisées se règlent à l'écran Référentiels."
+          "texte": "Les paramètres du module « Services rendus » fixent les mécanismes de confirmation offerts, les statuts qui exigent une justification et la tolérance d'écart de durée, en minutes. Trois mécanismes produisent une preuve et restent désactivés tant que l'établissement ne les active pas : la signature de l'usager sur l'appareil de l'intervenant (tracé, ou nom tapé; le récapitulatif signé est scellé), la confirmation géolocalisée sur place (seuls le constat et la distance arrondie à 50 m sont conservés, avec la tolérance en mètres) et l'appel de confirmation consigné par l'équipe. Chacun se permet aussi par les rôles; sa preuve s'affiche sous la version qu'elle accompagne. Les statuts de réalisation, les motifs de non-réalisation et les tâches réalisées se règlent à l'écran Référentiels."
         }
       ]
     },

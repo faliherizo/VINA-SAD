@@ -12,6 +12,7 @@ import ca.vinaitsolution.telesoin.domain.servicerendu.ConstatDuService;
 import ca.vinaitsolution.telesoin.domain.servicerendu.MandatsDesPartenaires;
 import ca.vinaitsolution.telesoin.domain.servicerendu.ModeDeConfirmation;
 import ca.vinaitsolution.telesoin.domain.servicerendu.OccurrencePrevue;
+import ca.vinaitsolution.telesoin.domain.servicerendu.PreuveDeConfirmation;
 import ca.vinaitsolution.telesoin.domain.servicerendu.Realisation;
 import ca.vinaitsolution.telesoin.domain.servicerendu.ServiceRendu;
 import ca.vinaitsolution.telesoin.domain.servicerendu.VersionDuServiceRendu;
@@ -41,8 +42,20 @@ public class ConfirmerLesServicesRendus {
     private final PresentationDeLOccurrence presentation;
 
     public ConfirmerLesServicesRendus(SourcesDesServicesRendus sources) {
+        this(sources, MecanismesDeConfirmation.livres());
+    }
+
+    /**
+     * Avec les six mécanismes : ceux sans preuve, et les trois candidats de la question 7.6 (ADR-0103) — signature de
+     * l'usager, géolocalisation, appel de confirmation —, que l'établissement active par ses paramètres.
+     */
+    public ConfirmerLesServicesRendus(SourcesDesServicesRendus sources, OutilsDesPreuves outils) {
+        this(sources, MecanismesDeConfirmation.livres(outils));
+    }
+
+    private ConfirmerLesServicesRendus(SourcesDesServicesRendus sources, MecanismesDeConfirmation mecanismes) {
         this.acces = new AccesAuxServicesRendus(sources);
-        this.mecanismes = MecanismesDeConfirmation.livres();
+        this.mecanismes = mecanismes;
         this.constats = new ConstatsSaisis(acces);
         this.presentation = new PresentationDeLOccurrence(acces, mecanismes);
     }
@@ -57,7 +70,11 @@ public class ConfirmerLesServicesRendus {
         return presentation.vue(contexte, acces.occurrence(contexte, occurrence, AccesAuxServicesRendus.CONSULTER));
     }
 
-    /** Confirme le service d'une occurrence, une fois; le corriger ensuite, c'est proposer une version. */
+    /**
+     * Confirme le service d'une occurrence, une fois; le corriger ensuite, c'est proposer une version. La preuve du
+     * mécanisme, s'il en exige une, est produite — et la signature de l'usager scellée — avant que rien ne soit écrit :
+     * un fournisseur de signature injoignable ne laisse aucune confirmation sans sa preuve (ADR-0103).
+     */
     @Journalise(ActeJournalise.CONFIRMER_UN_SERVICE_RENDU)
     public VueOccurrence confirmer(ContexteAutorisation contexte, String occurrence, CommandeConstat commande) {
         if (commande == null || commande.mode() == null) {
@@ -72,10 +89,12 @@ public class ConfirmerLesServicesRendus {
             throw new RegleMetierViolee("Ce service est déjà confirmé : proposez plutôt une correction.");
         }
         ConstatDuService constat = constats.constat(contexte, prevue, commande);
+        Optional<PreuveDeConfirmation> preuve = mecanismes.preuve(commande.mode(), new DemandeDePreuve(contexte, prevue,
+                constat, Optional.ofNullable(commande.preuve()), acces));
         ServiceRendu service = ServiceRendu.confirmer(new ServiceRendu.Entete(acces.nouvelIdentifiant(),
                         contexte.etablissement(), prevue.identifiant(), prevue.intervention(), prevue.equipe(),
                         prevue.usager()),
-                new VersionDuServiceRendu(acces.nouvelIdentifiant(), 1, constat, constats.signature(contexte, commande),
+                new VersionDuServiceRendu(acces.nouvelIdentifiant(), 1, constat, constats.signature(contexte, commande, preuve),
                         Optional.empty()));
         acces.sources().services().confirmer(service);
         constaterLaPremiereIntervention(acces, contexte, prevue, constat);

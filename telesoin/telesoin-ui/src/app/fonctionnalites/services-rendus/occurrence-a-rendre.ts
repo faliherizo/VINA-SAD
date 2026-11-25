@@ -5,10 +5,19 @@ import { RouterLink } from '@angular/router';
 import { Notifications } from '../../noyau/notifications';
 import { AppelsDeLOccurrenceEncart, HeuresDeLAppel } from './appels-de-l-occurrence';
 import { ConsultationsDeLOccurrenceEncart } from './consultations-de-l-occurrence';
+import {
+  PreuveDeLaVersion,
+  SaisieDeLaPreuve,
+  SaisieDeLaPreuveEncart,
+  preuveDepuis,
+  saisieDeLaPreuveVide,
+} from './preuves-de-confirmation';
 import { STYLES_DES_HORAIRES } from '../horaires/styles-horaires';
 import {
   LIBELLES_DES_MECANISMES,
   LIBELLES_DES_SITUATIONS,
+  MECANISMES_A_PREUVE,
+  Mecanisme,
   MotifPropose,
   Nature,
   OccurrenceARendre,
@@ -18,6 +27,7 @@ import {
   aEteRendu,
   commandeDepuis,
   heureEnClair,
+  mecanismesDeCorrection,
   refusEnClair,
   saisieInitiale,
   texteOuRien,
@@ -34,7 +44,8 @@ type Geste = 'confirmer' | 'corriger';
 @Component({
   selector: 'ts-occurrence-a-rendre',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AppelsDeLOccurrenceEncart, ConsultationsDeLOccurrenceEncart, FormsModule, RouterLink],
+  imports: [AppelsDeLOccurrenceEncart, ConsultationsDeLOccurrenceEncart, FormsModule, PreuveDeLaVersion, RouterLink,
+    SaisieDeLaPreuveEncart],
   styles: [
     STYLES_DES_HORAIRES,
     `
@@ -177,6 +188,7 @@ type Geste = 'confirmer' | 'corriger';
                       {{ mecanisme(version) }} par {{ version.auteur }}, le {{ heure(version.le) }}
                       {{ version.provenance ? '· provenance : ' + version.provenance : '' }}
                     </p>
+                    <ts-preuve-de-la-version [preuve]="version.preuve" />
                     @if (version.decision; as decision) {
                       <p class="ligne__meta">
                         {{ decision.approuvee ? 'Approuvée' : 'Refusée' }} par {{ decision.par }}
@@ -224,7 +236,7 @@ type Geste = 'confirmer' | 'corriger';
                 <div class="champ">
                   <label for="saisie-mecanisme">Mécanisme de confirmation</label>
                   <select id="saisie-mecanisme" class="ts-champ__controle" name="mode" [(ngModel)]="saisie.mode" required>
-                    @for (mode of occ.mecanismes; track mode) {
+                    @for (mode of (g === 'confirmer' ? occ.mecanismes : correctionsPossibles(occ)); track mode) {
                       <option [value]="mode">{{ libellesDesMecanismes[mode] }}</option>
                     }
                   </select>
@@ -315,6 +327,10 @@ type Geste = 'confirmer' | 'corriger';
                 </div>
               }
 
+              @if (g === 'confirmer' && aUnePreuve(saisie.mode)) {
+                <ts-saisie-de-la-preuve [mode]="saisie.mode" [recapitulatif]="recapitulatif(occ)" [saisie]="preuve" />
+              }
+
               @if (g === 'corriger') {
                 <div class="champ">
                   <label for="saisie-motif-correction">Motif de la correction</label>
@@ -379,6 +395,8 @@ export class OccurrenceARendreEcran {
     motif: '', precision: '',
   };
   protected motifCorrection = '';
+  /** La preuve du mécanisme à preuve choisi (ADR-0103). */
+  protected preuve: SaisieDeLaPreuve = saisieDeLaPreuveVide();
 
   /** Les heures d'un appel relié (critère 5.8, ADR-0074) reprises dans le constat : début, fin et durée. */
   protected reprendre(heures: HeuresDeLAppel): void {
@@ -413,6 +431,30 @@ export class OccurrenceARendreEcran {
     return LIBELLES_DES_MECANISMES[version.mecanisme];
   }
 
+  protected aUnePreuve(mode: Mecanisme | ''): boolean {
+    return mode !== '' && MECANISMES_A_PREUVE.has(mode);
+  }
+
+  protected correctionsPossibles(occ: OccurrenceARendre): Mecanisme[] {
+    return mecanismesDeCorrection(occ.mecanismes);
+  }
+
+  /** Ce que l'usager relit avant de signer : le service tel qu'il est saisi, en clair. */
+  protected recapitulatif(occ: OccurrenceARendre): string {
+    const statut = occ.choix.statuts.find((choix) => choix.id === this.saisie.statut)?.libelle ?? '— à choisir —';
+    const service = occ.choix.services.find((choix) => choix.id === this.saisie.service)?.libelle ?? occ.service.libelle;
+    const lignes = [`Usager : ${occ.usager ?? '—'}`, `Service : ${service}`, `Statut : ${statut}`];
+    if (this.rendu()) {
+      lignes.push(`Période : de ${heureEnClair(this.saisie.debut)} à ${heureEnClair(this.saisie.fin)}`,
+        `Lieu : ${this.saisie.lieu || occ.lieu}`);
+    }
+    const motif = occ.choix.motifs.find((choix) => choix.id === this.saisie.motif);
+    if (motif) {
+      lignes.push(`Motif : ${motif.libelle}${this.saisie.precision ? ' — ' + this.saisie.precision : ''}`);
+    }
+    return lignes.join('\n');
+  }
+
   protected taches(version: Version): string {
     return version.taches.map((tache) => tache.libelle).join(', ');
   }
@@ -434,6 +476,9 @@ export class OccurrenceARendreEcran {
     this.erreur.set('');
     this.motifCorrection = '';
     this.reinitialiser(vue);
+    if (geste === 'corriger') {
+      this.saisie.mode = mecanismesDeCorrection(vue.mecanismes)[0] ?? '';
+    }
     this.geste.set(this.geste() === geste ? null : geste);
   }
 
@@ -447,7 +492,13 @@ export class OccurrenceARendreEcran {
     if (!vue) {
       return;
     }
-    const commande = commandeDepuis(this.saisie, this.nature());
+    const preuve = geste === 'confirmer' ? preuveDepuis(this.saisie.mode, this.preuve) : null;
+    if (typeof preuve === 'string') {
+      this.erreur.set(preuve);
+      this.annonce.set(preuve);
+      return;
+    }
+    const commande = { ...commandeDepuis(this.saisie, this.nature()), ...(preuve ? { preuve } : {}) };
     await this.agir(() => geste === 'confirmer'
       ? this.service.confirmer(vue.occurrence, commande)
       : this.service.proposer(vue.serviceRendu!.identifiant, commande, this.motifCorrection),
@@ -465,6 +516,7 @@ export class OccurrenceARendreEcran {
 
   private reinitialiser(vue: OccurrenceARendre): void {
     this.saisie = saisieInitiale(vue);
+    this.preuve = saisieDeLaPreuveVide();
     this.statutChoisi.set('');
     this.motifChoisiId.set('');
   }

@@ -347,9 +347,10 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                     .isZero();
             assertThat(lignes(table, "usager_id", garde)).as("celle d'un autre usager reste : " + table).isOne();
         }
-        // Lot G (089) : le service rendu part avec son usager, versions, tâches et décisions comprises.
+        // Lot G (089) : le service rendu part avec son usager, versions, tâches et décisions comprises; ADR-0103
+        // (143) : la preuve de sa confirmation aussi.
         for (String table : java.util.List.of("service_rendu", "service_rendu_version", "service_rendu_tache",
-                "decision_correction_service")) {
+                "decision_correction_service", "preuve_de_confirmation")) {
             assertThat(lignes(table, "usager_id", vise)).as("service rendu détruit, verrous compris : " + table)
                     .isZero();
             assertThat(lignes(table, "usager_id", garde)).as("celui d'un autre usager reste : " + table).isPositive();
@@ -721,6 +722,8 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         "sceau_de_signature",
                         // Lot G (089) : services rendus, leurs versions, tâches et décisions, en ajout seul.
                         "service_rendu", "service_rendu_version", "service_rendu_tache", "decision_correction_service",
+                        // ADR-0103 (143) : preuves des confirmations, parties avec l'usager ou l'établissement.
+                        "preuve_de_confirmation",
                         // Lot E4 (091) : attributions de cas et leurs fins, en ajout seul.
                         "attribution_de_cas", "fin_attribution_de_cas",
                         // Lot I (092) : répertoire des partenaires en versions, ententes, comptes rattachés, mandats,

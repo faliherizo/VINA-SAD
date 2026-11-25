@@ -65,6 +65,11 @@ class ListesMetierArchitectureTest {
             Map.entry("servicerendu/ModeDeConfirmation", "stratégies de confirmation codées (critère 7.6); l'établissement"
                     + " choisit celles qu'il offre"),
             Map.entry("servicerendu/NatureDEcart", "écarts calculés par le rapprochement (critère 7.4)"),
+            // ADR-0103 : preuves des mécanismes de confirmation, décidées par le calcul ou par l'appareil.
+            Map.entry("servicerendu/ConstatDePosition", "constat de la géolocalisation, calculé ou déclaré par "
+                    + "l'appareil (critère 7.6)"),
+            Map.entry("servicerendu/QualiteDuSignataire", "qui signe la confirmation : l'usager ou son représentant, "
+                    + "écrit dans le récapitulatif scellé (critère 7.6)"),
             // ADR-0051 : l'état d'une intervention se dérive (occurrence, participants, dernier constat); rien ne
             // le saisit, et les natures constatées restent celles du référentiel « statut-de-realisation ».
             Map.entry("servicerendu/EtatDeLIntervention", "états dérivés par le suivi des interventions (critère "

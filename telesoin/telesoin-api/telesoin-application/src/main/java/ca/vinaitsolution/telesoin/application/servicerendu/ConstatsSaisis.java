@@ -11,6 +11,7 @@ import ca.vinaitsolution.telesoin.domain.servicerendu.ConstatDuService;
 import ca.vinaitsolution.telesoin.domain.servicerendu.Justification;
 import ca.vinaitsolution.telesoin.domain.servicerendu.NatureDeRealisation;
 import ca.vinaitsolution.telesoin.domain.servicerendu.OccurrencePrevue;
+import ca.vinaitsolution.telesoin.domain.servicerendu.PreuveDeConfirmation;
 import ca.vinaitsolution.telesoin.domain.servicerendu.Realisation;
 import ca.vinaitsolution.telesoin.domain.servicerendu.ReferentielsDesServicesRendus;
 import ca.vinaitsolution.telesoin.domain.servicerendu.Signature;
@@ -57,9 +58,10 @@ final class ConstatsSaisis {
         return constat;
     }
 
-    Signature signature(ContexteAutorisation contexte, CommandeConstat commande) {
+    Signature signature(ContexteAutorisation contexte, CommandeConstat commande,
+                        Optional<PreuveDeConfirmation> preuve) {
         return new Signature(contexte.identifiantUtilisateur(), acces.maintenant(contexte), commande.mode(),
-                Optional.ofNullable(commande.provenance()));
+                Optional.ofNullable(commande.provenance()), preuve);
     }
 
     /** La réalisation d'un service rendu; une saisie de période sur un service qui n'a pas eu lieu est refusée. */
