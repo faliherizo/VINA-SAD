@@ -21,6 +21,7 @@ ecran WEB /agenda
 ecran WEB /changements-de-situation
 ecran WEB /charge-de-travail
 ecran WEB /charges-de-cas
+ecran WEB /clients-externes
 ecran WEB /cohorte
 ecran WEB /consentements
 ecran WEB /conservation
@@ -101,6 +102,7 @@ http DELETE /api/second-facteur
 http DELETE /api/second-facteur/comptes/{identifiantCompte}
 http DELETE /api/session
 http DELETE /api/suivis/consentements/{identifiantConsentement}
+http GET /api/administration/clients-externes
 http GET /api/administration/comptes
 http GET /api/administration/cycles-de-vie
 http GET /api/administration/cycles-de-vie/permissions-exigibles
@@ -187,6 +189,9 @@ http GET /api/exploitation/modeles-de-parametrage
 http GET /api/exploitation/modules
 http GET /api/exploitation/notes-de-version
 http GET /api/exploitation/soutien
+http GET /api/externe/v1/pieces-deposees
+http GET /api/externe/v1/portail
+http GET /api/externe/v1/services-declares
 http GET /api/extraction/dictionnaire
 http GET /api/extraction/{nomDuJeu}.csv
 http GET /api/extraction/{nomDuJeu}.json
@@ -358,6 +363,8 @@ http GET /api/utilisation/journal
 http GET /api/utilisation/journal/export
 http GET /api/utilisation/journal/integrite
 http GET /api/utilisation/licences
+http POST /api/administration/clients-externes
+http POST /api/administration/clients-externes/{client}/revocation
 http POST /api/administration/comptes
 http POST /api/administration/comptes/{identifiant}/desactivation
 http POST /api/administration/comptes/{identifiant}/reactivation
@@ -458,6 +465,11 @@ http POST /api/exploitation/modeles-de-parametrage
 http POST /api/exploitation/modeles-de-parametrage/{modele}/inscriptions
 http POST /api/exploitation/notes-de-version
 http POST /api/exploitation/notes-de-version/{note}/publication
+http POST /api/externe/v1/mandats/{mandat}/messages
+http POST /api/externe/v1/mandats/{mandat}/pieces-deposees
+http POST /api/externe/v1/mandats/{mandat}/services-declares
+http POST /api/externe/v1/orientations/{orientation}/commentaires
+http POST /api/externe/v1/orientations/{orientation}/reponse
 http POST /api/facturation/factures
 http POST /api/facturation/factures/{facture}/decision
 http POST /api/facturation/partenaires/{partenaire}/tarifs

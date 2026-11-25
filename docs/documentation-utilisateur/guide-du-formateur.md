@@ -396,6 +396,15 @@ Non. L'application du domicile la garde sur l'appareil et la transmet au retour 
 - **Déclarer un service rendu hors plan** — Sur un mandat en cours, sous « Services rendus hors plan », indiquez le jour du service, sa durée en minutes et ce qui a été fait, puis « Déclarer le service ». Un service se déclare une fois rendu, jamais à l'avance. L'établissement le reconnaît ou le conteste avec un motif; l'état s'affiche à côté du service. Les visites que l'établissement a planifiées se confirment, elles, sous « Visites à confirmer ».
 - **Déposer une pièce pour l'établissement** — Sur un mandat en cours, sous « Pièces déposées par le partenaire », donnez un titre, choisissez un fichier PDF, JPEG ou PNG de 8 Mo au plus, puis « Déposer la pièce ». Le contenu du fichier doit correspondre à son type : un fichier renommé est refusé. La pièce attend en quarantaine que l'établissement l'accepte ou la refuse; son état et, s'il y a lieu, le motif du refus s'affichent à côté d'elle.
 
+### Écran « Clients de l'API externe » — web, `/clients-externes`
+
+- **Ouvert à** : Administration des comptes
+- **À quoi sert l'écran** — Admettre le système d'un partenaire à l'API d'échange externe : il échange alors avec la plateforme sans passer par le portail — lire les demandes qui lui sont orientées, y répondre, écrire sur ses mandats, déclarer ses services, déposer des pièces — selon les scopes que vous lui accordez. Le haut de l'écran dit quel émetteur de jetons la plateforme exige, ou qu'aucun n'est configuré.
+- **Avant d'enregistrer** — Le client doit d'abord exister chez l'émetteur de jetons, qui vous en donne l'identifiant (« client_id »). Créez ensuite, dans les comptes, un compte de service au seul rôle partenaire, et rattachez-le au partenaire dans le répertoire : le système agira sous ce compte, au nom de ce partenaire seulement.
+- **Enregistrer un client** — Saisissez l'identifiant du client chez l'émetteur et le compte de service, cochez les scopes accordés, puis « Enregistrer le client ». Cochez « Exiger que chaque jeton soit lié au certificat client » si le partenaire se connecte en TLS mutuel : un jeton qui n'est pas lié à son certificat sera alors refusé.
+- **Révoquer** — « Révoquer » ouvre le champ du motif ; « Confirmer la révocation » refuse aussitôt les jetons de ce client, même encore valides chez l'émetteur. La révocation ne se défait pas : pour rétablir l'accès, enregistrez un nouveau client chez l'émetteur.
+- **En cas de difficulté** — « Opération refusée » : le message dit la règle — compte inconnu, compte qui porte un autre rôle que partenaire, identifiant de client déjà enregistré sur la plateforme, aucun scope coché. Un partenaire dont les appels sont refusés doit vérifier que son jeton vient de l'émetteur affiché, pour l'audience affichée, et qu'il porte les scopes accordés. Chaque appel admis est inscrit au journal d'utilisation.
+
 ### Parcours : Confier une demande à un partenaire
 
 - **Pour** : Intervenante, pilote clinique, partenaire

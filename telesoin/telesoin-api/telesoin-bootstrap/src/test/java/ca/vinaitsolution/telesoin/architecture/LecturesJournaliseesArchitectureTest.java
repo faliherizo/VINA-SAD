@@ -124,6 +124,8 @@ class LecturesJournaliseesArchitectureTest {
             Map.entry("antivirus", "contrôle antivirus d'un fichier reçu : il rend un verdict, ne lit ni ne garde "
                     + "rien; les dépôts qui l'appellent sont journalisés, avec le verdict d'un refus (ADR-0094)"),
             Map.entry("compte", "compte de la personne connectée"),
+            Map.entry("clientexterne", "clients de l'API d'échange externe : configuration, aucun usager; écritures et "
+                    + "appels journalisés (ADR-0096)"),
             Map.entry("cyclevie", "définition des cycles de vie : configuration"),
             Map.entry("dictionnaire", "dictionnaire des interventions et des services : définitions, unités et "
                     + "correspondances de nomenclature, sans usager; ses écritures sont journalisées (ADR-0034)"),

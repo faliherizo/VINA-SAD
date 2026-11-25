@@ -174,6 +174,9 @@ public class ConfigurationNavigation {
                 // Critère 1.2 (ADR-0087) : les libellés des écrans et des menus, surchargés par l'établissement.
                 web("/libelles-de-l-interface", PLATEFORME, ROLE_TS_ADMINISTRATION)
                         .ouvertPar("plateforme.libelles.administrer"),
+                // Critères 8.4 et 19.2 (ADR-0096) : les systèmes partenaires admis à l'API d'échange externe.
+                web("/clients-externes", "partenaires", ROLE_TS_ADMINISTRATION)
+                        .ouvertPar("partenaires.clients-externes.gerer"),
                 web("/cycles-de-vie", PLATEFORME, ROLE_TS_ADMINISTRATION)
                         .ouvertPar("plateforme.cycles-de-vie.administrer"),
                 web("/gouvernance-ia", PLATEFORME, ROLE_TS_ADMINISTRATION)

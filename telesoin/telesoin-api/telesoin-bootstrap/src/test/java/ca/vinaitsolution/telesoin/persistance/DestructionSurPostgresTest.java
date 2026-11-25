@@ -465,6 +465,13 @@ class DestructionSurPostgresTest extends SurPostgresReel {
             jdbc.update("insert into surcharge_de_libelle (identifiant, etablissement, cle, langue, valeur, auteur, "
                     + "saisie_a) values (?, ?, 'navigation.administration.libelle', 'fr', 'Gestion', 'essai', now())",
                     UUID.randomUUID(), etablissement.code());
+            // Critères 8.4 et 19.2 (137) : un client de l'API externe et sa révocation, effacés avec l'établissement.
+            UUID client = UUID.randomUUID();
+            jdbc.update("insert into client_externe (identifiant, etablissement, identifiant_de_client, compte, scopes, "
+                    + "liaison_au_certificat, enregistre_par, enregistre_le) values (?, ?, ?, 'svc', "
+                    + "'telesoin.demandes.lire', false, 'essai', now())", client, etablissement.code(), "client-" + client);
+            jdbc.update("insert into revocation_client_externe (client_id, etablissement, revoque_par, revoque_le, motif) "
+                    + "values (?, ?, 'essai', now(), 'essai')", client, etablissement.code());
         }
         // DYN-05 : l'établissement qui finit vit à l'heure de Kiritimati (UTC+14), un jour d'avance sur Toronto.
         ZoneId kiritimati = ZoneId.of("Pacific/Kiritimati");
@@ -477,6 +484,8 @@ class DestructionSurPostgresTest extends SurPostgresReel {
         assertThat(volumes(fin).get("role_version")).isPositive();
         assertThat(volumes(fin).get("incompatibilite_permissions")).isOne();
         assertThat(volumes(fin).get("surcharge_de_libelle")).isOne();
+        assertThat(volumes(fin).get("client_externe")).isOne();
+        assertThat(volumes(fin).get("revocation_client_externe")).isOne();
         String corps = """
                 {"portee":"ETABLISSEMENT","donneePar":"Jean Roy, directeur des ressources informationnelles","recueLe":"%s","finDuContrat":"%s"}
                 """.formatted(LocalDate.now(ZoneId.of("America/Toronto")), LocalDate.now(ZoneId.of("America/Toronto")).minusDays(5));
@@ -806,7 +815,10 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         // Critère 16.19 (132, ADR-0092) : dossiers archivés, effacés avec l'usager ou l'établissement.
                         "element_archive",
                         // Critères 6.5 et 6.7 (136, ADR-0095) : journal des livraisons, effacé avec l'établissement.
-                        "livraison_de_notification");
+                        "livraison_de_notification",
+                        // Critères 8.4 et 19.2 (137, ADR-0096) : clients de l'API externe et révocations, en ajout
+                        // seul; effacés avec l'établissement seulement (ils ne nomment aucun usager).
+                        "client_externe", "revocation_client_externe");
         List<String> fonctions = jdbc.queryForList("select prosrc from pg_proc where proname in "
                 + "('journal_en_ajout_seul', 'registre_securite_en_ajout_seul', 'cycle_de_vie_en_ajout_seul', "
                 + "'configuration_versionnee_en_ajout_seul', 'historique_clinique_en_ajout_seul', "

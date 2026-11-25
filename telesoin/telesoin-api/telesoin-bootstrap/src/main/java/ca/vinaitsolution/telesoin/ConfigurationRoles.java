@@ -328,7 +328,9 @@ public class ConfigurationRoles {
                         // ADR-0041 : les règles de signature de l'établissement.
                         "dossier-sante.signatures.configurer",
                         // ADR-0047 : le répertoire des partenaires, et le rattachement des comptes partenaires.
-                        REPERTOIRE_CONSULTER, REPERTOIRE_GERER, "partenaires.comptes.rattacher"),
+                        REPERTOIRE_CONSULTER, REPERTOIRE_GERER, "partenaires.comptes.rattacher",
+                        // ADR-0096 : les clients de l'API d'échange externe, sous un compte de service partenaire.
+                        "partenaires.clients-externes.gerer"),
                 de(ROLE_TS_USAGER, "Usager", false, avec(DOMICILE, PROFIL, MESSAGES, ESPACE,
                         "questionnaires.questionnaires.repondre", "telesurveillance.mesures.saisir",
                         "ia-assistance.assistant.interroger")),

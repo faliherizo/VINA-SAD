@@ -498,6 +498,14 @@ const declarees: Routes = [
       import('./fonctionnalites/libelles/libelles-de-l-interface').then((module) => module.LibellesDeLInterface),
   },
   {
+    // Critères 8.4 et 19.2 (ADR-0096) : les systèmes partenaires admis à l'API d'échange externe.
+    path: 'clients-externes',
+    title: 'Clients de l’API externe — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/clients-externes/clients-externes').then((module) => module.ClientsExternes),
+  },
+  {
     // Critère 1.3 — paramètres distincts par territoire ou unité administrative (ADR-0024).
     path: 'parametres-locaux',
     title: 'Paramètres par territoire — VINA TÉLÉSOIN',

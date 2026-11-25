@@ -458,6 +458,13 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         precision: 'Renommer les écrans et les menus, par langue',
       },
       {
+        // Critères 8.4 et 19.2 (ADR-0096) : les systèmes partenaires admis à l'API d'échange externe.
+        libelle: 'Clients de l’API externe',
+        chemin: '/clients-externes',
+        roles: ['ROLE_TS_ADMINISTRATION'],
+        precision: 'Systèmes partenaires, scopes et révocation',
+      },
+      {
         libelle: 'Registre des établissements',
         chemin: '/exploitation',
         roles: ['ROLE_TS_SUPER_ADMIN'],

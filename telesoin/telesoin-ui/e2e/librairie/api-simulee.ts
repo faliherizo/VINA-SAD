@@ -9,6 +9,7 @@ import { simulerLaPlanification } from './planification-simulee';
 import { simulerLesServicesRendus } from './services-rendus-simules';
 import { simulerLaReconciliation } from './reconciliation-simulee';
 import { simulerLesLibelles } from './libelles-simules';
+import { simulerLesClientsExternes } from './clients-externes-simules';
 import { simulerLesCharges } from './charges-simulees';
 import { simulerLeSuiviDesInterventions } from './suivi-des-interventions-simule';
 import { simulerLesNotesProgressives } from './notes-progressives-simulees';
@@ -732,7 +733,7 @@ const ECRANS_WEB: readonly string[] = [
   '/dictionnaire-de-donnees', '/dictionnaire-des-interventions',
   '/soutien', '/exploitation/soutien',
   '/signatures', '/signatures/regles',
-  '/exploitation/notes-de-version', '/regles-de-consignation', '/libelles-de-l-interface',
+  '/exploitation/notes-de-version', '/regles-de-consignation', '/libelles-de-l-interface', '/clients-externes',
 ];
 const ONGLETS_MOBILES: readonly string[] = ['taches', 'questionnaires', 'messages', 'sante', 'fiches', 'compte'];
 
@@ -2676,6 +2677,8 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
   await simulerLaReconciliation(page);
   // Critère 1.2 (ADR-0087) : les libellés de l'interface, surchargés par l'établissement et relus par la coquille.
   await simulerLesLibelles(page);
+  // Critères 8.4 et 19.2 (ADR-0096) : les clients de l'API d'échange externe, enregistrés et révoqués.
+  await simulerLesClientsExternes(page);
 
   await page.route('**/api/organisation/mes-equipes', async (route) => {
     await route.fulfill({ json: [ORGANISATION_SIMULEE.equipes[0]] as object });

@@ -49,6 +49,20 @@ public class ConfigurationOpenApi {
                         n'est accepté — le témoin est marqué « HttpOnly », donc hors de portée du \
                         code exécuté dans la page.""");
 
+        // Critères 8.4 et 19.2 (ADR-0096) : l'API d'échange externe, de système à système, par jeton porteur.
+        SecurityScheme jetonOAuth2 = new SecurityScheme()
+                .type(SecurityScheme.Type.HTTP)
+                .scheme("bearer")
+                .bearerFormat("JWT")
+                .description("""
+                        API d'échange externe (/api/externe/v1/**) seulement : jeton d'accès OAuth2 obtenu par le \
+                        système du partenaire auprès de l'émetteur configuré (client_credentials), signé, pour \
+                        l'audience de la plateforme, de courte durée; lié au certificat client (RFC 8705, \
+                        cnf.x5t#S256) si l'établissement l'exige. Le client doit être enregistré par \
+                        l'établissement, qui lui accorde ses scopes : telesoin.demandes.lire, \
+                        telesoin.demandes.repondre, telesoin.mandats.echanger, telesoin.services.declarer, \
+                        telesoin.pieces.deposer. Aucune session, aucun témoin.""");
+
         return new OpenAPI()
                 .info(new Info()
                         .title("VINA TÉLÉSOIN — interface de programmation")
@@ -71,7 +85,8 @@ public class ConfigurationOpenApi {
                         .contact(new Contact().name("Vina IT Solution").email("soutien@vinaitsolution.com"))
                         .license(new License().name("Propriétaire — usage réservé aux établissements sous licence")))
                 .servers(List.of(new Server().url(racinePublique).description("Serveur courant")))
-                .components(new Components().addSecuritySchemes("sessionParTemoin", sessionParTemoin))
+                .components(new Components().addSecuritySchemes("sessionParTemoin", sessionParTemoin)
+                        .addSecuritySchemes("jetonOAuth2", jetonOAuth2))
                 .addSecurityItem(new SecurityRequirement().addList("sessionParTemoin"));
     }
 }

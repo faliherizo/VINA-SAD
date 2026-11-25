@@ -249,7 +249,9 @@ public class ConfigurationSecurite {
                                 // Devis 16.7 (ADR-0037) : accès de soutien, par permission.
                                 "/api/administration/soutien/**",
                                 // Critère 1.2 (ADR-0087) : libellés de l'interface, par permission.
-                                "/api/administration/libelles/**")
+                                "/api/administration/libelles/**",
+                                // Critères 8.4 et 19.2 (ADR-0096) : clients de l'API d'échange externe, par permission.
+                                "/api/administration/clients-externes/**")
                             .authenticated()
                         .requestMatchers("/api/administration/**")
                             .hasAuthority("ROLE_TS_ADMINISTRATION")
