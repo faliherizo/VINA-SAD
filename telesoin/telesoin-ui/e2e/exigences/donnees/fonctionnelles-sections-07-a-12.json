@@ -6,7 +6,7 @@
     {"id": "7.3", "statut": "implementee", "titre": "Justification selon des règles configurables"},
     {"id": "7.4", "statut": "implementee", "titre": "Autorisé, planifié, rendu, facturé : les écarts"},
     {"id": "7.5", "statut": "implementee", "titre": "Correction journalisée et approuvée"},
-    {"id": "7.6", "statut": "partielle", "titre": "Mécanismes de confirmation selon les profils"},
+    {"id": "7.6", "statut": "implementee", "titre": "Mécanismes de confirmation selon les profils"},
     {"id": "8.1", "statut": "implementee", "titre": "Répertoire des partenaires"},
     {"id": "8.2", "statut": "partielle", "titre": "Portail partenaire sécurisé"},
     {"id": "8.3", "statut": "partielle", "titre": "Types de prestataires, séparation, minimum nécessaire"},
@@ -370,8 +370,186 @@
     {
       "id": "EF-7.6-5",
       "critere": "7.6",
-      "titre": "signature de l’usager, géolocalisation, appel",
-      "nonApplicable": {"motif": "mécanismes non livrés, liste à décider par l’organisme (Q-7.6)", "resteDansLaMatrice": "signature de l'usager, géolocalisation, appel"}
+      "titre": "le pilotage consigne l’appel de confirmation à l’usagère",
+      "compte": "pilote",
+      "chemin": "/agenda/occurrences/e3100000-0000-4000-8000-000000000001/service-rendu",
+      "simulations": [
+        "mecanismesAPreuve"
+      ],
+      "etapes": [
+        {
+          "faire": "choisir",
+          "champ": "Statut de réalisation",
+          "option": "Réalisé"
+        },
+        {
+          "faire": "choisir",
+          "champ": "Mécanisme de confirmation",
+          "option": "Appel de confirmation à l’usager"
+        },
+        {
+          "faire": "cliquer",
+          "nom": "Confirmer le service"
+        },
+        {
+          "faire": "element",
+          "role": "alert",
+          "premier": true
+        },
+        {
+          "faire": "etat",
+          "texte": "appel non décrit, refusé"
+        },
+        {
+          "faire": "remplir",
+          "champ": "Appel passé le",
+          "valeur": "2026-11-24T14:30"
+        },
+        {
+          "faire": "cocher",
+          "champ": "Oui",
+          "exact": true
+        },
+        {
+          "faire": "remplir",
+          "champ": "Qui a répondu",
+          "valeur": "Sophie Boucher"
+        },
+        {
+          "faire": "remplir",
+          "champ": "Ce qu’il ressort de l’appel",
+          "valeur": "Visite faite, pansement changé"
+        },
+        {
+          "faire": "cliquer",
+          "nom": "Confirmer le service"
+        },
+        {
+          "faire": "voir",
+          "texte": "joint : Sophie Boucher.",
+          "dans": {
+            "role": "list",
+            "nom": "Versions du service rendu"
+          }
+        },
+        {
+          "faire": "etat",
+          "texte": "appel consigné"
+        }
+      ]
+    },
+    {
+      "id": "EF-7.6-6",
+      "critere": "7.6",
+      "titre": "l’usagère signe, nom tapé pour qui ne peut tracer",
+      "compte": "intervenant",
+      "chemin": "/agenda/occurrences/e3100000-0000-4000-8000-000000000001/service-rendu",
+      "simulations": [
+        "mecanismesAPreuve"
+      ],
+      "etapes": [
+        {
+          "faire": "choisir",
+          "champ": "Statut de réalisation",
+          "option": "Réalisé"
+        },
+        {
+          "faire": "choisir",
+          "champ": "Mécanisme de confirmation",
+          "option": "Signature de l’usager"
+        },
+        {
+          "faire": "cocher",
+          "champ": "Taper son nom (sans tracer)"
+        },
+        {
+          "faire": "cliquer",
+          "nom": "Confirmer le service"
+        },
+        {
+          "faire": "refus",
+          "texte": "Écrivez le nom de qui signe."
+        },
+        {
+          "faire": "etat",
+          "texte": "nom exigé"
+        },
+        {
+          "faire": "remplir",
+          "champ": "Nom de qui signe",
+          "valeur": "Sophie Boucher"
+        },
+        {
+          "faire": "cliquer",
+          "nom": "Confirmer le service"
+        },
+        {
+          "faire": "voir",
+          "texte": "Signée par Sophie Boucher (l’usager), nom tapé.",
+          "dans": {
+            "role": "list",
+            "nom": "Versions du service rendu"
+          }
+        },
+        {
+          "faire": "etat",
+          "texte": "signature à la version"
+        }
+      ]
+    },
+    {
+      "id": "EF-7.6-7",
+      "critere": "7.6",
+      "titre": "confirmation géolocalisée : position exigée, refus de la partager consigné",
+      "compte": "intervenant",
+      "chemin": "/agenda/occurrences/e3100000-0000-4000-8000-000000000001/service-rendu",
+      "simulations": [
+        "mecanismesAPreuve"
+      ],
+      "etapes": [
+        {
+          "faire": "choisir",
+          "champ": "Statut de réalisation",
+          "option": "Réalisé"
+        },
+        {
+          "faire": "choisir",
+          "champ": "Mécanisme de confirmation",
+          "option": "Confirmation géolocalisée sur place"
+        },
+        {
+          "faire": "cliquer",
+          "nom": "Confirmer le service"
+        },
+        {
+          "faire": "refus",
+          "texte": "Relevez votre position"
+        },
+        {
+          "faire": "etat",
+          "texte": "position exigée"
+        },
+        {
+          "faire": "cliquer",
+          "nom": "Confirmer sans partager ma position"
+        },
+        {
+          "faire": "cliquer",
+          "nom": "Confirmer le service"
+        },
+        {
+          "faire": "voir",
+          "texte": "Position non partagée",
+          "dans": {
+            "role": "list",
+            "nom": "Versions du service rendu"
+          }
+        },
+        {
+          "faire": "etat",
+          "texte": "position non partagée"
+        }
+      ]
     },
     {
       "id": "EF-8.1-1",
@@ -748,7 +926,7 @@
       "id": "EF-8.5-4",
       "critere": "8.5",
       "titre": "un service reconnu rejoint les services rendus et la facturation",
-      "nonApplicable": {"motif": "non livré : dépend des mécanismes attendus (Q-7.6) et des règles des ententes", "resteDansLaMatrice": "Un service reconnu n'entre pas encore dans les services rendus"}
+      "nonApplicable": {"motif": "non livré : dépend des règles de facturation des ententes (9.1)", "resteDansLaMatrice": "reconnu n'entre pas encore dans les services rendus"}
     },
     {
       "id": "EF-8.6-1",

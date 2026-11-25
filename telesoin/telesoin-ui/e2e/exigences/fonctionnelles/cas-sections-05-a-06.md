@@ -160,7 +160,7 @@ Annuler et reporter une occurrence : EF-5.8-3 (même règle, ADR-0040).
 |---|---|---|---|---|
 | EF-6.3-1 | pilote | Plan optimisé | Lire le schéma et le tableau | Schéma « Schéma des routes » (image nommée); tableau de séquence avec trajet (min) et distance (km) |
 | EF-6.3-2 | pilote | Plan optimisé, téléphone 390 px | Lire le tableau | Le tableau reste lisible sans débordement ni recouvrement (contrôlé à chaque état, quatre largeurs) |
-| EF-6.3-3 | — | — | **Non applicable** | Motif : fond de carte absent — tuiles à héberger au Canada (service cartographique à fixer) |
+| EF-6.3-3 | — | — | **Non applicable** | Motif : hébergement au Canada du fond de carte non démontré (E-11); le fond auto-hébergé et les tracés sont éprouvés par `scenarios/carte-des-routes.spec.ts` (ADR-0097, ADR-0104) |
 
 ## 6.4 Horaire, route et renseignements transmis à l'intervenant — 🟡
 
@@ -168,7 +168,7 @@ Annuler et reporter une occurrence : EF-5.8-3 (même règle, ADR-0040).
 |---|---|---|---|---|
 | EF-6.4-1 | intervenant | Horaire et visites de la semaine | Ouvrir `/agenda` | La visite porte son usager, ses heures et « Attention — consignes de sécurité en vigueur » avec la consigne |
 | EF-6.4-2 | intervenant | Horaire type | Ouvrir `/mon-horaire` | Son horaire de la semaine et son port d'attache |
-| EF-6.4-3 | — | — | **Non applicable** | Motif : la **route** (cartographie, lot H) n'est pas transmise, et « Ma tournée » est un écran de l'application mobile à démontrer sur appareil réel |
+| EF-6.4-3 | — | — | **Non applicable** | Motif : la route et sa carte sont transmises à « Ma tournée » (ADR-0104), mais la démonstration sur appareil réel exige une construction native signée (E-21) |
 
 ## 6.5 Réaffectation rapide — 🟡
 

@@ -3972,12 +3972,12 @@
     {
       "id": "EF-6.3-3",
       "critere": "6.3",
-      "titre": "fond de carte",
+      "titre": "fond de carte hébergé au Canada",
       "refus": false,
       "applicable": false,
-      "motifNonApplicable": "tuiles à héberger au Canada : service cartographique à fixer",
+      "motifNonApplicable": "hébergement au Canada non démontré (E-11); fond et tracés éprouvés par scenarios/carte-des-routes.spec.ts",
       "resteDansLaMatrice": [
-        "Sans fond de carte"
+        "Hébergement au Canada"
       ]
     },
     {
@@ -4064,12 +4064,11 @@
     {
       "id": "EF-6.4-3",
       "critere": "6.4",
-      "titre": "route transmise et « Ma tournée » sur l’appareil",
+      "titre": "« Ma tournée » et sa carte sur l’appareil réel",
       "refus": false,
       "applicable": false,
-      "motifNonApplicable": "la route (cartographie, lot H) n’est pas transmise; « Ma tournée » est un écran mobile à démontrer sur appareil réel",
+      "motifNonApplicable": "démonstration sur appareil réel : construction native à signer (E-21)",
       "resteDansLaMatrice": [
-        "Route",
         "appareil réel"
       ]
     },

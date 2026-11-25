@@ -83,7 +83,9 @@ Reste : la liste des mécanismes attendus (signature de l'usager, géolocalisati
 | EF-7.6-2 | pilote | `RENCONTRE` à confirmer | « Saisie administrative a posteriori », « Réalisé » sans provenance; puis avec | **Refus** « … cite sa provenance… »; puis « Saisie administrative a posteriori par pilote.clinique · provenance : <texte> » |
 | EF-7.6-3 | partenaire | Visite d'un mandat, type qui confirme les services (simulée) | Depuis le portail, « Confirmer la visite… » | Seul « Confirmation par le partenaire » est offert |
 | EF-7.6-4 | intervenant | `RENCONTRE`, non assignée | Ouvrir l'occurrence | **Refus** : « Aucun mécanisme de confirmation ne vous est offert pour cette occurrence. » |
-| EF-7.6-5 | — | — | — | **NA** : signature de l'usager, géolocalisation, appel — non livrés, liste à décider (Q-7.6) |
+| EF-7.6-5 | pilote | `VISITE`, mécanismes à preuve activés | « Appel de confirmation à l'usager » sans détail, puis complet | **Refus** tant que l'appel n'est pas décrit; puis « joint : Sophie Boucher » à la version |
+| EF-7.6-6 | intervenant | `VISITE`, mécanismes à preuve activés | « Signature de l'usager », nom tapé, sans nom puis avec | **Refus** « Écrivez le nom de qui signe. »; puis « Signée par Sophie Boucher (l'usager), nom tapé. » |
+| EF-7.6-7 | intervenant | `VISITE`, mécanismes à preuve activés | « Confirmation géolocalisée sur place », sans position, puis en refusant de la partager | **Refus** « Relevez votre position »; puis « Position non partagée » à la version |
 
 ## Section 8 — Partenaires
 
@@ -263,7 +265,7 @@ Défauts de l'application révélés et corrigés en chemin :
 | 7.3 | ✅ | EF-7.3-1 à 4 | ✅ réussi |
 | 7.4 | ✅ | EF-7.4-1 à 3 | ✅ réussi |
 | 7.5 | ✅ | EF-7.5-1 à 3 | ✅ réussi |
-| 7.6 | 🟡 | EF-7.6-1 à 4, EF-7.6-5 (NA) | ✅ réussi + NA vérifié à la matrice |
+| 7.6 | ✅ | EF-7.6-1 à 7 | ✅ réussi |
 | 8.1 | ✅ | EF-8.1-1 à 4 | ✅ réussi |
 | 8.2 | 🟡 | EF-8.2-1 à 4 | ✅ réussi |
 | 8.3 | 🟡 | EF-8.3-1 à 4 | ✅ réussi |
