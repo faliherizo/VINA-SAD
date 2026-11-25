@@ -15,6 +15,8 @@ import {
   TypeQuestion,
   VueSerie,
 } from './service-questionnaires';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_QUESTIONNAIRES } from './libelles-questionnaires';
 
 const CHAMP_REFERENTIEL_VIDE: ChampReferentiel = {
   typeDeReferentiel: '',
@@ -61,10 +63,9 @@ interface QuestionEditable {
   template: `
     <section class="entete">
       <div>
-        <h1>Questionnaires</h1>
+        <h1>{{ t('ecran.questionnaires.questionnaires') }}</h1>
         <p class="sous-titre">
-          Création et modification sans programmation. Publier fige une version ; les réponses déjà
-          recueillies restent attachées à la leur.
+          {{ t('ecran.questionnaires.creation-et-modification-sans-programmation') }}
         </p>
       </div>
 
@@ -75,7 +76,7 @@ interface QuestionEditable {
         aria-controls="formulaire-questionnaire"
         (click)="basculerLeFormulaire()"
       >
-        Nouveau questionnaire
+        {{ t('ecran.questionnaires.nouveau-questionnaire') }}
       </button>
     </section>
 
@@ -83,15 +84,15 @@ interface QuestionEditable {
       <section
         id="formulaire-questionnaire"
         class="ts-carte formulaire"
-        aria-label="Création d'un questionnaire"
+        [attr.aria-label]="t('ecran.questionnaires.creation-d-un-questionnaire')"
       >
-        <h2>Nouveau questionnaire</h2>
+        <h2>{{ t('ecran.questionnaires.nouveau-questionnaire') }}</h2>
         <div class="formulaire__champs">
           <!-- Le code est normalisé pendant la frappe plutôt que refusé à l'envoi : le pilote
                écrivait « cat mpoc », lisait « ne convient pas », et devait deviner la règle. Ce
                qu'il tape devient ce qui sera enregistré, sous ses yeux. -->
           <label class="ts-champ">
-            <span class="ts-champ__intitule">Code</span>
+            <span class="ts-champ__intitule">{{ t('ecran.questionnaires.code') }}</span>
             <input
               #code
               type="text"
@@ -105,47 +106,45 @@ interface QuestionEditable {
               aria-describedby="aide-code"
             />
             <span id="aide-code" class="ts-champ__aide">
-              Majuscules, chiffres et tirets. Il identifie le questionnaire dans les extractions, et
-              ne changera plus une fois des réponses recueillies.
+              {{ t('ecran.questionnaires.majuscules-chiffres-et-tirets-il-identifie') }}
               @if (codeDejaPris()) {
                 <strong class="alerte-code">
-                  Ce code est déjà pris par un brouillon existant — ouvrez-le, ou choisissez-en un
-                  autre.
+                  {{ t('ecran.questionnaires.ce-code-est-deja-pris-par-un-brouillon') }}
                 </strong>
               }
             </span>
           </label>
 
           <label class="ts-champ">
-            <span class="ts-champ__intitule">Titre</span>
+            <span class="ts-champ__intitule">{{ t('ecran.questionnaires.titre') }}</span>
             <input #titre type="text" class="ts-champ__controle" autocomplete="off" required />
           </label>
         </div>
 
         <div class="formulaire__actions">
-          <button type="button" class="ts-bouton" (click)="basculerLeFormulaire()">Annuler</button>
+          <button type="button" class="ts-bouton" (click)="basculerLeFormulaire()">{{ t('ecran.questionnaires.annuler') }}</button>
           <button
             type="button"
             class="ts-bouton ts-bouton--principal"
             [disabled]="codeSaisi().length === 0 || codeDejaPris()"
             (click)="creer(titre)"
           >
-            Créer le brouillon
+            {{ t('ecran.questionnaires.creer-le-brouillon') }}
           </button>
         </div>
       </section>
     }
 
     <div class="colonnes">
-      <section class="ts-carte liste" aria-label="Brouillons de questionnaires">
+      <section class="ts-carte liste" [attr.aria-label]="t('ecran.questionnaires.brouillons-de-questionnaires')">
         <div class="ts-carte__entete">
-          <h2>Brouillons</h2>
+          <h2>{{ t('ecran.questionnaires.brouillons') }}</h2>
           <span class="ts-etiquette">{{ service.total() }}</span>
         </div>
 
         <div class="ts-carte__corps">
           @if (service.elements().length === 0) {
-            <p class="vide">Aucun brouillon pour le moment.</p>
+            <p class="vide">{{ t('ecran.questionnaires.aucun-brouillon-pour-le-moment') }}</p>
           } @else {
             <ul class="brouillons">
               @for (brouillon of service.elements(); track brouillon.code) {
@@ -160,9 +159,9 @@ interface QuestionEditable {
                     <strong>{{ brouillon.titre }}</strong>
                     <span class="ts-chiffres">{{ brouillon.code }}</span>
                     <span class="meta">
-                      {{ brouillon.questions.length }} question(s)
+                      {{ t('ecran.questionnaires.question', { questions: brouillon.questions.length }) }}
                       @if (brouillon.modifieA) {
-                        · modifié le {{ brouillon.modifieA | date: 'mediumDate' }}
+                        {{ t('ecran.questionnaires.modifie', { modifieA: (brouillon.modifieA | date: 'mediumDate') }) }}
                       }
                     </span>
                   </button>
@@ -183,20 +182,20 @@ interface QuestionEditable {
       </section>
 
       @if (service.brouillon(); as brouillon) {
-        <section class="ts-carte editeur" aria-label="Édition du questionnaire">
+        <section class="ts-carte editeur" [attr.aria-label]="t('ecran.questionnaires.edition-du-questionnaire')">
           <div class="ts-carte__entete">
             <div>
               <h2>{{ brouillon.titre }}</h2>
               <p class="meta ts-chiffres">{{ brouillon.code }}</p>
             </div>
             <button type="button" class="ts-bouton ts-bouton--compact" (click)="fermer()">
-              Fermer
+              {{ t('ecran.questionnaires.fermer') }}
             </button>
           </div>
 
           <div class="ts-carte__corps">
             <label class="ts-champ">
-              <span class="ts-champ__intitule">Titre</span>
+              <span class="ts-champ__intitule">{{ t('ecran.questionnaires.titre') }}</span>
               <input
                 type="text"
                 class="ts-champ__controle"
@@ -215,48 +214,46 @@ interface QuestionEditable {
             -->
             <details class="provenance">
               <summary>
-                Provenance et droits d'usage
+                {{ t('ecran.questionnaires.provenance-et-droits-d-usage') }}
                 @if (provenance(); as declaree) {
                   <span class="etiquette" [attr.data-publiable]="declaree.publiable">
                     {{ declaree.libelleLicence }}
                   </span>
                 } @else {
-                  <span class="etiquette" data-publiable="true">Non déclarée</span>
+                  <span class="etiquette" data-publiable="true">{{ t('ecran.questionnaires.non-declaree') }}</span>
                 }
               </summary>
 
               @if (provenance(); as declaree) {
                 @if (!declaree.publiable) {
                   <p class="ts-avis ts-avis--avertissement" role="status">
-                    Instrument sous licence de {{ declaree.source }}, dont le droit d'usage n'a pas
-                    été confirmé. La publication est refusée tant qu'il ne l'est pas.
+                    {{ t('ecran.questionnaires.instrument-sous-licence-de-dont-le-droit', { source: declaree.source }) }}
                   </p>
                 }
                 @if (declaree.droitDUsageConfirme) {
                   <p class="precision">
-                    Droit d'usage confirmé par {{ declaree.confirmePar }}
-                    le {{ declaree.confirmeA | date: 'longDate' : undefined : 'fr-CA' }}.
+                    {{ t('ecran.questionnaires.droit-d-usage-confirme', { confirmePar: declaree.confirmePar, confirmeA: (declaree.confirmeA | date: 'longDate' : undefined : 'fr-CA') }) }}
                   </p>
                 }
               }
 
               <div class="provenance__champs">
                 <div class="ts-champ">
-                  <label class="ts-champ__intitule" for="licence">Régime de droits</label>
+                  <label class="ts-champ__intitule" for="licence">{{ t('ecran.questionnaires.regime-de-droits') }}</label>
                   <select
                     id="licence"
                     class="ts-champ__controle"
                     [value]="licenceEditee()"
                     (change)="majLicence($event)"
                   >
-                    <option value="A_ETABLIR">Régime à établir</option>
-                    <option value="LIBRE">Libre de droits ou rédigé sur place</option>
-                    <option value="SOUS_LICENCE">Sous licence : droit d'usage requis</option>
+                    <option value="A_ETABLIR">{{ t('ecran.questionnaires.regime-a-etablir') }}</option>
+                    <option value="LIBRE">{{ t('ecran.questionnaires.libre-de-droits-ou-redige-sur-place') }}</option>
+                    <option value="SOUS_LICENCE">{{ t('ecran.questionnaires.sous-licence-droit-d-usage-requis') }}</option>
                   </select>
                 </div>
 
                 <div class="ts-champ">
-                  <label class="ts-champ__intitule" for="source">Détenteur ou source</label>
+                  <label class="ts-champ__intitule" for="source">{{ t('ecran.questionnaires.detenteur-ou-source') }}</label>
                   <input
                     id="source"
                     type="text"
@@ -267,7 +264,7 @@ interface QuestionEditable {
                 </div>
 
                 <div class="ts-champ">
-                  <label class="ts-champ__intitule" for="reference">Référence</label>
+                  <label class="ts-champ__intitule" for="reference">{{ t('ecran.questionnaires.reference') }}</label>
                   <input
                     id="reference"
                     type="text"
@@ -284,7 +281,7 @@ interface QuestionEditable {
                   class="ts-bouton ts-bouton--compact"
                   (click)="declarerLaProvenance(brouillon.code)"
                 >
-                  Enregistrer la provenance
+                  {{ t('ecran.questionnaires.enregistrer-la-provenance') }}
                 </button>
 
                 @if (provenance()?.droitDUsageConfirme) {
@@ -293,7 +290,7 @@ interface QuestionEditable {
                     class="ts-bouton ts-bouton--compact"
                     (click)="retirerLeDroit(brouillon.code)"
                   >
-                    Retirer le droit d'usage
+                    {{ t('ecran.questionnaires.retirer-le-droit-d-usage') }}
                   </button>
                 } @else if (licenceEditee() === 'SOUS_LICENCE') {
                   <button
@@ -301,22 +298,19 @@ interface QuestionEditable {
                     class="ts-bouton ts-bouton--compact"
                     (click)="confirmerLeDroit(brouillon.code)"
                   >
-                    Confirmer le droit d'usage
+                    {{ t('ecran.questionnaires.confirmer-le-droit-d-usage') }}
                   </button>
                 }
               </div>
             </details>
 
             <details class="provenance formulaire-dynamique">
-              <summary>Destination et champs tirés d'un référentiel</summary>
+              <summary>{{ t('ecran.questionnaires.destination-et-champs-tires-d-un-referentiel') }}</summary>
               <p class="precision">
-                Un questionnaire de l'usager se remplit dans son espace; un formulaire de
-                l'intervenant (évaluation, grille) se remplit depuis le dossier de l'usager. La
-                destination vaut pour la prochaine version publiée : les fiches déjà remplies gardent
-                la leur.
+                {{ t('ecran.questionnaires.un-questionnaire-de-l-usager-se-remplit') }}
               </p>
               <fieldset class="destination">
-                <legend>Destiné à</legend>
+                <legend>{{ t('ecran.questionnaires.destine') }}</legend>
                 <label class="destination__choix">
                   <input
                     type="radio"
@@ -325,7 +319,7 @@ interface QuestionEditable {
                     [checked]="destinationEditee() === 'USAGER'"
                     (change)="destinationChoisie.set('USAGER')"
                   />
-                  L'usager, dans son espace
+                  {{ t('ecran.questionnaires.l-usager-dans-son-espace') }}
                 </label>
                 <label class="destination__choix">
                   <input
@@ -335,38 +329,37 @@ interface QuestionEditable {
                     [checked]="destinationEditee() === 'INTERVENANT'"
                     (change)="destinationChoisie.set('INTERVENANT')"
                   />
-                  L'intervenant, au dossier de l'usager
+                  {{ t('ecran.questionnaires.l-intervenant-au-dossier-de-l-usager') }}
                 </label>
               </fieldset>
               <div class="provenance__actions">
                 <button type="button" class="ts-bouton ts-bouton--compact" (click)="destiner(brouillon.code)">
-                  Enregistrer la destination
+                  {{ t('ecran.questionnaires.enregistrer-la-destination') }}
                 </button>
               </div>
 
               @if (service.referentiels().length > 0) {
-                <h4>Question tirée d'un référentiel</h4>
+                <h4>{{ t('ecran.questionnaires.question-tiree-d-un-referentiel') }}</h4>
                 <p class="precision">
-                  Les options sont copiées des valeurs actives du référentiel, puis figées à la
-                  publication : réorganiser le référentiel ne change pas une version publiée.
+                  {{ t('ecran.questionnaires.les-options-sont-copiees-des-valeurs-actives') }}
                 </p>
                 <div class="provenance__champs">
                   <div class="ts-champ">
-                    <label class="ts-champ__intitule" for="champ-referentiel-type">Référentiel</label>
+                    <label class="ts-champ__intitule" for="champ-referentiel-type">{{ t('ecran.questionnaires.referentiel') }}</label>
                     <select
                       id="champ-referentiel-type"
                       class="ts-champ__controle"
                       [value]="champReferentiel().typeDeReferentiel"
                       (change)="majChampReferentiel('typeDeReferentiel', $event)"
                     >
-                      <option value="">Choisir…</option>
+                      <option value="">{{ t('ecran.questionnaires.choisir') }}</option>
                       @for (type of service.referentiels(); track type) {
                         <option [value]="type">{{ type }}</option>
                       }
                     </select>
                   </div>
                   <div class="ts-champ">
-                    <label class="ts-champ__intitule" for="champ-referentiel-code">Code de la question</label>
+                    <label class="ts-champ__intitule" for="champ-referentiel-code">{{ t('ecran.questionnaires.code-de-la-question') }}</label>
                     <input
                       id="champ-referentiel-code"
                       type="text"
@@ -376,7 +369,7 @@ interface QuestionEditable {
                     />
                   </div>
                   <div class="ts-champ">
-                    <label class="ts-champ__intitule" for="champ-referentiel-libelle">Libellé de la question</label>
+                    <label class="ts-champ__intitule" for="champ-referentiel-libelle">{{ t('ecran.questionnaires.libelle-de-la-question') }}</label>
                     <input
                       id="champ-referentiel-libelle"
                       type="text"
@@ -392,7 +385,7 @@ interface QuestionEditable {
                     [checked]="champReferentiel().obligatoire"
                     (change)="majObligatoireReferentiel($event)"
                   />
-                  Réponse obligatoire
+                  {{ t('ecran.questionnaires.reponse-obligatoire') }}
                 </label>
                 <div class="provenance__actions">
                   <button
@@ -401,7 +394,7 @@ interface QuestionEditable {
                     [disabled]="!champReferentielComplet()"
                     (click)="insererLeReferentiel(brouillon.code)"
                   >
-                    Ajouter la question
+                    {{ t('ecran.questionnaires.ajouter-la-question') }}
                   </button>
                 </div>
               }
@@ -409,11 +402,9 @@ interface QuestionEditable {
 
             @if (service.series().length > 0) {
               <details class="series">
-                <summary>Partir d'une série clinique</summary>
+                <summary>{{ t('ecran.questionnaires.partir-d-une-serie-clinique') }}</summary>
                 <p class="precision">
-                  Un point de départ, non un instrument validé : ces séries ne portent ni score ni
-                  interprétation automatique. Elles évitent la page blanche, devant laquelle chaque
-                  établissement recompose un questionnaire que l'évaluation ne pourra pas comparer.
+                  {{ t('ecran.questionnaires.un-point-de-depart-non-un-instrument-valide') }}
                 </p>
                 <ul class="catalogue-series">
                   @for (serie of service.series(); track serie.code) {
@@ -427,8 +418,8 @@ interface QuestionEditable {
                         class="ts-bouton ts-bouton--compact"
                         (click)="insererLaSerie(serie)"
                       >
-                        Insérer {{ serie.nombreDeQuestions }} question(s)
-                        <span class="ts-lecteur-ecran">— série {{ serie.titre }}</span>
+                        {{ t('ecran.questionnaires.inserer-question', { nombreDeQuestions: serie.nombreDeQuestions }) }}
+                        <span class="ts-lecteur-ecran">{{ t('ecran.questionnaires.serie', { serie: serie.titre }) }}</span>
                       </button>
                     </li>
                   }
@@ -436,11 +427,10 @@ interface QuestionEditable {
               </details>
             }
 
-            <h3>Questions</h3>
+            <h3>{{ t('ecran.questionnaires.questions') }}</h3>
             @if (questions().length === 0) {
               <p class="vide">
-                Aucune question. Un questionnaire sans question ne peut pas être publié : il
-                apparaîtrait à l'usager comme une tâche vide.
+                {{ t('ecran.questionnaires.aucune-question-un-questionnaire-sans-question') }}
               </p>
             }
 
@@ -449,7 +439,7 @@ interface QuestionEditable {
                 <li class="question">
                   <div class="question__champs">
                     <label class="ts-champ">
-                      <span class="ts-champ__intitule">Code</span>
+                      <span class="ts-champ__intitule">{{ t('ecran.questionnaires.code') }}</span>
                       <input
                         type="text"
                         class="ts-champ__controle"
@@ -459,7 +449,7 @@ interface QuestionEditable {
                     </label>
 
                     <label class="ts-champ large">
-                      <span class="ts-champ__intitule">Libellé présenté à l'usager</span>
+                      <span class="ts-champ__intitule">{{ t('ecran.questionnaires.libelle-presente-a-l-usager') }}</span>
                       <input
                         type="text"
                         class="ts-champ__controle"
@@ -469,7 +459,7 @@ interface QuestionEditable {
                     </label>
 
                     <label class="ts-champ">
-                      <span class="ts-champ__intitule">Type</span>
+                      <span class="ts-champ__intitule">{{ t('ecran.questionnaires.type') }}</span>
                       <select
                         class="ts-champ__controle"
                         [value]="question.type"
@@ -482,7 +472,7 @@ interface QuestionEditable {
                     </label>
 
                     <label class="ts-champ large">
-                      <span class="ts-champ__intitule">Texte d'aide (facultatif)</span>
+                      <span class="ts-champ__intitule">{{ t('ecran.questionnaires.texte-d-aide-facultatif') }}</span>
                       <input
                         type="text"
                         class="ts-champ__controle"
@@ -491,14 +481,13 @@ interface QuestionEditable {
                         [attr.aria-describedby]="'aide-aide-' + index"
                       />
                       <span [id]="'aide-aide-' + index" class="ts-champ__aide">
-                        S'affiche sous la question. Il permet de garder la question courte tout en
-                        précisant ce qu'on entend par là.
+                        {{ t('ecran.questionnaires.s-affiche-sous-la-question-il-permet-de-garder') }}
                       </span>
                     </label>
 
                     @if (exigeDesChoix(question.type)) {
                       <label class="ts-champ large">
-                        <span class="ts-champ__intitule">Choix</span>
+                        <span class="ts-champ__intitule">{{ t('ecran.questionnaires.choix') }}</span>
                         <input
                           type="text"
                           class="ts-champ__controle"
@@ -507,9 +496,7 @@ interface QuestionEditable {
                           [attr.aria-describedby]="'aide-choix-' + index"
                         />
                         <span [id]="'aide-choix-' + index" class="ts-champ__aide">
-                          Une option par point-virgule, sous la forme « CODE = libellé ». Le code
-                          part à l'extraction, le libellé s'adresse à l'usager : reformuler le
-                          libellé ne coupe donc pas la série de réponses en deux.
+                          {{ t('ecran.questionnaires.une-option-par-point-virgule-sous-la-forme') }}
                         </span>
                       </label>
                     }
@@ -520,13 +507,13 @@ interface QuestionEditable {
                         [checked]="question.obligatoire"
                         (change)="majObligatoire(index, $event)"
                       />
-                      <span>Réponse obligatoire</span>
+                      <span>{{ t('ecran.questionnaires.reponse-obligatoire') }}</span>
                     </label>
 
                     <!-- Lot A3 (ADR-0032) : section, condition et calcul déclaratifs, préremplissage. -->
-                    <div class="enrichi" role="group" [attr.aria-label]="'Propriétés enrichies de la question ' + (index + 1)">
+                    <div class="enrichi" role="group" [attr.aria-label]="t('ecran.questionnaires.proprietes-enrichies-de-la-question', { index: index + 1 })">
                       <div class="ts-champ">
-                        <label class="ts-champ__intitule" [for]="'question-section-' + index">Section (code)</label>
+                        <label class="ts-champ__intitule" [for]="'question-section-' + index">{{ t('ecran.questionnaires.section-code') }}</label>
                         <input
                           type="text"
                           class="ts-champ__controle"
@@ -536,12 +523,12 @@ interface QuestionEditable {
                           [attr.aria-describedby]="'aide-section-' + index"
                         />
                         <span [id]="'aide-section-' + index" class="ts-champ__aide">
-                          Code d'une section déclarée plus bas; les questions d'une section se suivent.
+                          {{ t('ecran.questionnaires.code-d-une-section-declaree-plus-bas') }}
                         </span>
                       </div>
                       <div class="ts-champ large">
                         <label class="ts-champ__intitule" [for]="'question-afficher-si-' + index">
-                          N'afficher que si (expression)
+                          {{ t('ecran.questionnaires.n-afficher-que-si-expression') }}
                         </label>
                         <input
                           type="text"
@@ -552,14 +539,13 @@ interface QuestionEditable {
                           [attr.aria-describedby]="'aide-afficher-si-' + index"
                         />
                         <span [id]="'aide-afficher-si-' + index" class="ts-champ__aide">
-                          Facultatif, par exemple « POIDS &gt; 100 et CHUTE ». Ne lit que des questions
-                          antérieures; à la place de la condition simple, pas en plus.
+                          {{ t('ecran.questionnaires.facultatif-par-exemple-poids-100-et-chute') }}
                         </span>
                       </div>
                       @if (question.type === 'CALCUL') {
                         <div class="ts-champ large">
                           <label class="ts-champ__intitule" [for]="'question-calcul-' + index">
-                            Calcul (expression)
+                            {{ t('ecran.questionnaires.calcul-expression') }}
                           </label>
                           <input
                             type="text"
@@ -570,14 +556,13 @@ interface QuestionEditable {
                             [attr.aria-describedby]="'aide-calcul-' + index"
                           />
                           <span [id]="'aide-calcul-' + index" class="ts-champ__aide">
-                            Par exemple « arrondi(POIDS / (TAILLE * TAILLE), 1) ». La valeur est
-                            recalculée par le serveur à l'enregistrement de la fiche.
+                            {{ t('ecran.questionnaires.par-exemple-arrondi-poids-taille-taille-1') }}
                           </span>
                         </div>
                       } @else {
                         <div class="ts-champ">
                           <label class="ts-champ__intitule" [for]="'question-source-' + index">
-                            Préremplir depuis le dossier
+                            {{ t('ecran.questionnaires.preremplir-depuis-le-dossier') }}
                           </label>
                           <select
                             class="ts-champ__controle"
@@ -585,7 +570,7 @@ interface QuestionEditable {
                             [value]="question.source"
                             (change)="majQuestion(index, 'source', $event)"
                           >
-                            <option value="">Aucune</option>
+                            <option value="">{{ t('ecran.questionnaires.aucune') }}</option>
                             @for (source of enrichi.sources(); track source.code) {
                               <option [value]="source.code" [selected]="source.code === question.source">
                                 {{ source.libelle }}
@@ -601,15 +586,15 @@ interface QuestionEditable {
                          déjà donnée, et proposer l'inverse ferait saisir une règle que le
                          serveur refuserait. -->
                     @if (index > 0) {
-                      <div class="condition" role="group" [attr.aria-label]="'Condition d’affichage de la question ' + (index + 1)">
+                      <div class="condition" role="group" [attr.aria-label]="t('ecran.questionnaires.condition-d-affichage-de-la-question', { index: index + 1 })">
                         <label class="ts-champ">
-                          <span class="ts-champ__intitule">Ne poser que si la question</span>
+                          <span class="ts-champ__intitule">{{ t('ecran.questionnaires.ne-poser-que-si-la-question') }}</span>
                           <select
                             class="ts-champ__controle"
                             [value]="question.conditionQuestion"
                             (change)="majQuestion(index, 'conditionQuestion', $event)"
                           >
-                            <option value="">— toujours poser cette question —</option>
+                            <option value="">{{ t('ecran.questionnaires.toujours-poser-cette-question') }}</option>
                             @for (anterieure of questionsAnterieures(index); track anterieure.code) {
                               <option [value]="anterieure.code">
                                 {{ anterieure.code }} — {{ anterieure.libelle }}
@@ -620,7 +605,7 @@ interface QuestionEditable {
 
                         @if (question.conditionQuestion) {
                           <label class="ts-champ">
-                            <span class="ts-champ__intitule">vaut l'une de ces réponses</span>
+                            <span class="ts-champ__intitule">{{ t('ecran.questionnaires.vaut-l-une-de-ces-reponses') }}</span>
                             <input
                               type="text"
                               class="ts-champ__controle"
@@ -629,8 +614,7 @@ interface QuestionEditable {
                               [attr.aria-describedby]="'aide-condition-' + index"
                             />
                             <span [id]="'aide-condition-' + index" class="ts-champ__aide">
-                              Codes d'option séparés par des virgules. Réponses possibles :
-                              {{ codesOffertsPar(index, question.conditionQuestion) }}
+                              {{ t('ecran.questionnaires.codes-d-option-separes-par-des-virgules', { codesOffertsPar: codesOffertsPar(index, question.conditionQuestion) }) }}
                             </span>
                           </label>
                         }
@@ -643,64 +627,62 @@ interface QuestionEditable {
                     class="ts-bouton ts-bouton--compact"
                     (click)="retirer(index)"
                   >
-                    Retirer
-                    <span class="ts-lecteur-ecran">la question {{ index + 1 }}</span>
+                    {{ t('ecran.questionnaires.retirer') }}
+                    <span class="ts-lecteur-ecran">{{ t('ecran.questionnaires.la-question', { index: index + 1 }) }}</span>
                   </button>
                 </li>
               }
             </ol>
 
             <div class="actions">
-              <button type="button" class="ts-bouton" (click)="ajouter()">Ajouter une question</button>
+              <button type="button" class="ts-bouton" (click)="ajouter()">{{ t('ecran.questionnaires.ajouter-une-question') }}</button>
               <button type="button" class="ts-bouton ts-bouton--principal" (click)="enregistrer()">
-                Enregistrer le brouillon
+                {{ t('ecran.questionnaires.enregistrer-le-brouillon') }}
               </button>
-              <button type="button" class="ts-bouton" (click)="publier()">Publier une version</button>
+              <button type="button" class="ts-bouton" (click)="publier()">{{ t('ecran.questionnaires.publier-une-version') }}</button>
             </div>
 
             @if (questions().length > 0) {
-              <h3>Aperçu — ce que l'usager verra</h3>
+              <h3>{{ t('ecran.questionnaires.apercu-ce-que-l-usager-verra') }}</h3>
               <p class="precision">
-                Une question à la fois, comme dans l'espace de l'usager. C'est la seule façon de
-                voir qu'une question est trop longue, qu'un choix manque, ou qu'un libellé se
-                comprend mal une fois isolé de sa liste.
+                {{ t('ecran.questionnaires.une-question-a-la-fois-comme-dans-l-espace') }}
               </p>
 
               @if (apercu(); as vue) {
-                <section class="apercu" aria-label="Aperçu de la question">
+                <section class="apercu" [attr.aria-label]="t('ecran.questionnaires.apercu-de-la-question')">
                   <p class="apercu__rang">
-                    Question {{ rangApercu() + 1 }} sur {{ questions().length }}
+                    {{ t('ecran.questionnaires.question-2', { rangApercu: rangApercu() + 1, questions: questions().length }) }}
                   </p>
-                  <h4 class="apercu__question">{{ vue.libelle || '(libellé à saisir)' }}</h4>
+                  <h4 class="apercu__question">{{ vue.libelle || t('ecran.questionnaires.libelle-a-saisir') }}</h4>
                   @if (vue.aide) {
                     <p class="apercu__aide">{{ vue.aide }}</p>
                   }
 
                   @if (vue.type === 'OUI_NON') {
                     <div class="apercu__options">
-                      <span class="apercu__option">Oui</span>
-                      <span class="apercu__option">Non</span>
+                      <span class="apercu__option">{{ t('ecran.questionnaires.oui') }}</span>
+                      <span class="apercu__option">{{ t('ecran.questionnaires.non') }}</span>
                     </div>
                   } @else if (exigeDesChoix(vue.type)) {
                     <div class="apercu__options">
                       @for (option of optionsDe(vue); track option.code) {
                         <span class="apercu__option">{{ option.libelle }}</span>
                       } @empty {
-                        <span class="apercu__manque">Aucun choix saisi.</span>
+                        <span class="apercu__manque">{{ t('ecran.questionnaires.aucun-choix-saisi') }}</span>
                       }
                     </div>
                   } @else if (vue.type === 'NUMERIQUE') {
-                    <div class="apercu__champ">Une valeur chiffrée</div>
+                    <div class="apercu__champ">{{ t('ecran.questionnaires.une-valeur-chiffree') }}</div>
                   } @else if (vue.type === 'DATE') {
-                    <div class="apercu__champ">Une date</div>
+                    <div class="apercu__champ">{{ t('ecran.questionnaires.une-date') }}</div>
                   } @else if (vue.type === 'CALCUL') {
-                    <div class="apercu__champ">Une valeur calculée : {{ vue.calcul || '(expression à saisir)' }}</div>
+                    <div class="apercu__champ">{{ t('ecran.questionnaires.une-valeur-calculee', { calcul: vue.calcul || t('ecran.questionnaires.expression-a-saisir') }) }}</div>
                   } @else {
-                    <div class="apercu__champ">Une réponse écrite</div>
+                    <div class="apercu__champ">{{ t('ecran.questionnaires.une-reponse-ecrite') }}</div>
                   }
 
                   @if (!vue.obligatoire) {
-                    <p class="apercu__mention">Cette question peut être laissée sans réponse.</p>
+                    <p class="apercu__mention">{{ t('ecran.questionnaires.cette-question-peut-etre-laissee-sans-reponse') }}</p>
                   }
 
                   <div class="apercu__actions">
@@ -710,7 +692,7 @@ interface QuestionEditable {
                       [disabled]="rangApercu() === 0"
                       (click)="apercuPrecedent()"
                     >
-                      Précédent
+                      {{ t('ecran.questionnaires.precedent') }}
                     </button>
                     <button
                       type="button"
@@ -718,7 +700,7 @@ interface QuestionEditable {
                       [disabled]="rangApercu() >= questions().length - 1"
                       (click)="apercuSuivant()"
                     >
-                      Continuer
+                      {{ t('ecran.questionnaires.continuer') }}
                     </button>
                   </div>
                 </section>
@@ -728,13 +710,12 @@ interface QuestionEditable {
             <ts-conception-enrichie [brouillon]="brouillon" [versions]="service.versions()" />
 
             @if (service.versions().length > 0) {
-              <h3>Versions publiées</h3>
+              <h3>{{ t('ecran.questionnaires.versions-publiees') }}</h3>
               <ul class="versions">
                 @for (version of service.versions(); track version.numeroVersion) {
                   <li>
-                    <strong>Version {{ version.numeroVersion }}</strong>
-                    — {{ version.nombreDeQuestions }} question(s), en vigueur depuis le
-                    {{ version.entreeEnVigueur | date: 'longDate' }}
+                    <strong>{{ t('ecran.questionnaires.version', { numeroVersion: version.numeroVersion }) }}</strong>
+                    {{ t('ecran.questionnaires.question-s-en-vigueur-depuis', { nombreDeQuestions: version.nombreDeQuestions, entreeEnVigueur: (version.entreeEnVigueur | date: 'longDate') }) }}
                   </li>
                 }
               </ul>
@@ -1088,6 +1069,7 @@ interface QuestionEditable {
   `,
 })
 export class Questionnaires implements OnInit {
+  protected readonly t = libellesDeLEcran(LIBELLES_QUESTIONNAIRES);
   protected readonly service = inject(ServiceQuestionnaires);
   protected readonly enrichi = inject(ServiceFormulairesEnrichis);
 
@@ -1293,13 +1275,13 @@ export class Questionnaires implements OnInit {
       (question) => question.code.trim() === codeQuestion,
     );
     if (!source) {
-      return 'aucune (choisissez d’abord une question)';
+      return this.t('ecran.questionnaires.aucune-choisissez-d-abord-une-question');
     }
     if (source.type === 'OUI_NON') {
       return 'OUI, NON';
     }
     const codes = this.versOptions(source.choix).map((option) => option.code);
-    return codes.length > 0 ? codes.join(', ') : 'aucune option définie';
+    return codes.length > 0 ? codes.join(', ') : this.t('ecran.questionnaires.aucune-option-definie');
   }
 
   /** Options de la question en cours d'aperçu, relues depuis la ligne « CODE = libellé ». */

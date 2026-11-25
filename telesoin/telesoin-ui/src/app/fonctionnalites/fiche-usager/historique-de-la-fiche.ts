@@ -3,6 +3,8 @@ import { ChangeDetectionStrategy, Component, effect, inject, input, signal } fro
 import { RouterLink } from '@angular/router';
 
 import { ServiceFicheUsager, VersionDeLaFiche } from './service-fiche-usager';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_HISTORIQUE_DE_LA_FICHE } from './libelles-historique-de-la-fiche';
 
 /**
  * Historique de la fiche (critère 3.4 du Devis, ADR-0018 et ADR-0026) : chaque modification de la
@@ -48,26 +50,26 @@ import { ServiceFicheUsager, VersionDeLaFiche } from './service-fiche-usager';
     }
   `,
   template: `
-    <nav class="fil" aria-label="Fil d'Ariane">
-      <a routerLink="/registre-usagers">Usagers</a>
+    <nav class="fil" [attr.aria-label]="t('ecran.historique-de-la-fiche.fil-d-ariane')">
+      <a routerLink="/registre-usagers">{{ t('ecran.historique-de-la-fiche.usagers') }}</a>
       <span aria-hidden="true">›</span>
-      <a [routerLink]="['/usagers', identifiant(), 'fiche']">Fiche de l'usager</a>
+      <a [routerLink]="['/usagers', identifiant(), 'fiche']">{{ t('ecran.historique-de-la-fiche.fiche-de-l-usager') }}</a>
       <span aria-hidden="true">›</span>
-      <span>Historique</span>
+      <span>{{ t('ecran.historique-de-la-fiche.historique') }}</span>
     </nav>
 
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
-        <h1>Historique de la fiche</h1>
+        <h1>{{ t('ecran.historique-de-la-fiche.historique-de-la-fiche') }}</h1>
         <p class="ts-entete-page__precision">
-          Chaque modification, la plus récente d'abord : qui, quand, et chaque champ avant et après.
+          {{ t('ecran.historique-de-la-fiche.chaque-modification-la-plus-recente-d-abord') }}
         </p>
       </div>
     </header>
 
     @if (refus(); as raison) {
       <div class="ts-carte ts-etat-vide" role="status">
-        <strong>Historique indisponible</strong>
+        <strong>{{ t('ecran.historique-de-la-fiche.historique-indisponible') }}</strong>
         <span>{{ raison }}</span>
       </div>
     } @else if (versions(); as liste) {
@@ -75,27 +77,27 @@ import { ServiceFicheUsager, VersionDeLaFiche } from './service-fiche-usager';
         <section class="ts-carte" [attr.aria-labelledby]="'version-' + version.numero">
           <div class="ts-carte__entete">
             <h2 [id]="'version-' + version.numero">
-              Version {{ version.numero }} — {{ version.survenueA | date: 'd MMMM y, HH:mm' }}
+              {{ t('ecran.historique-de-la-fiche.version', { numero: version.numero, survenueA: (version.survenueA | date: 'd MMMM y, HH:mm') }) }}
             </h2>
-            <span class="ts-etiquette">par {{ version.auteur }}</span>
+            <span class="ts-etiquette">{{ t('ecran.historique-de-la-fiche.par', { auteur: version.auteur }) }}</span>
           </div>
           <div class="ts-carte__corps">
             <div class="ts-tableau-cadre">
               <table class="ts-tableau">
-                <caption class="ts-lecteur-ecran">Champs changés par la version {{ version.numero }}</caption>
+                <caption class="ts-lecteur-ecran">{{ t('ecran.historique-de-la-fiche.champs-changes-par-la-version', { numero: version.numero }) }}</caption>
                 <thead>
                   <tr>
-                    <th scope="col">Champ</th>
-                    <th scope="col">Avant</th>
-                    <th scope="col">Après</th>
+                    <th scope="col">{{ t('ecran.historique-de-la-fiche.champ') }}</th>
+                    <th scope="col">{{ t('ecran.historique-de-la-fiche.avant') }}</th>
+                    <th scope="col">{{ t('ecran.historique-de-la-fiche.apres') }}</th>
                   </tr>
                 </thead>
                 <tbody>
                   @for (changement of version.changements; track changement.champ) {
                     <tr>
                       <th scope="row">{{ changement.libelle }}</th>
-                      <td class="valeur">{{ changement.avant ?? '(vide)' }}</td>
-                      <td class="valeur">{{ changement.apres ?? '(vide)' }}</td>
+                      <td class="valeur">{{ changement.avant ?? t('ecran.historique-de-la-fiche.vide') }}</td>
+                      <td class="valeur">{{ changement.apres ?? t('ecran.historique-de-la-fiche.vide') }}</td>
                     </tr>
                   }
                 </tbody>
@@ -104,7 +106,7 @@ import { ServiceFicheUsager, VersionDeLaFiche } from './service-fiche-usager';
           </div>
         </section>
       } @empty {
-        <p class="vide">Aucune modification depuis la création de la fiche.</p>
+        <p class="vide">{{ t('ecran.historique-de-la-fiche.aucune-modification-depuis-la-creation') }}</p>
       }
     } @else {
       <div class="ts-squelette" aria-hidden="true"></div>
@@ -112,6 +114,7 @@ import { ServiceFicheUsager, VersionDeLaFiche } from './service-fiche-usager';
   `,
 })
 export class HistoriqueDeLaFiche {
+  protected readonly t = libellesDeLEcran(LIBELLES_HISTORIQUE_DE_LA_FICHE);
   private readonly service = inject(ServiceFicheUsager);
 
   /** Identifiant de l'usager, tiré de l'adresse. */
@@ -131,7 +134,7 @@ export class HistoriqueDeLaFiche {
       this.versions.set(await this.service.historique(identifiant));
       this.refus.set(null);
     } catch {
-      this.refus.set('L’historique de cette fiche ne peut pas être lu avec votre habilitation, ou elle n’existe pas.');
+      this.refus.set(this.t('ecran.historique-de-la-fiche.l-historique-de-cette-fiche-ne-peut-pas-etre'));
     }
   }
 }

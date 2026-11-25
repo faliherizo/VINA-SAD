@@ -82,6 +82,16 @@ public class EtapesDeLaLangueDeLInterface {
         }
     }
 
+    @Quand("sa traduction {string} est livrée en {string} par {string}")
+    public void traductionLivree(String cle, String langue, String texte) {
+        try {
+            CatalogueDesLibelles.constituer(Map.of(LangueDeLibelle.FRANCAIS, catalogue.livres(LangueDeLibelle.FRANCAIS),
+                    new LangueDeLibelle(langue), Map.of(new CleDeLibelle(cle), texte)));
+        } catch (RegleMetierViolee refuse) {
+            refus = refuse;
+        }
+    }
+
     @Quand("l'établissement renomme {string} en {string} par {string}")
     public void renommer(String cle, String langue, String texte) {
         historique.add(new SurchargesDeLibelles(catalogue, historique).surcharger(new CleDeLibelle(cle),

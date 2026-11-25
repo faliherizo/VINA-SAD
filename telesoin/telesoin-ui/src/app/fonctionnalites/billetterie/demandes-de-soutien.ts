@@ -20,6 +20,9 @@ import {
   ServiceBilletterie,
 } from './service-billetterie';
 import { STYLES_BILLETTERIE } from './styles-billetterie';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_DEMANDES_DE_SOUTIEN } from './libelles-demandes-de-soutien';
+import { LIBELLES_LIBELLES_BILLETTERIE } from './libelles-libelles-billetterie';
 
 /**
  * Demandes de soutien de l'établissement (Devis 14.1, 14.2; ADR-0105) — consigner une demande, obtenir son numéro de
@@ -33,10 +36,9 @@ import { STYLES_BILLETTERIE } from './styles-billetterie';
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
-        <h1>Demandes de soutien</h1>
+        <h1>{{ t('ecran.demandes-de-soutien.demandes-de-soutien') }}</h1>
         <p class="ts-entete-page__precision">
-          Demander de l’aide au soutien de la plateforme, obtenir un numéro de référence et suivre la demande
-          jusqu’à sa fermeture.
+          {{ t('ecran.demandes-de-soutien.demander-de-l-aide-au-soutien-de-la-plateforme') }}
         </p>
       </div>
     </header>
@@ -45,12 +47,12 @@ import { STYLES_BILLETTERIE } from './styles-billetterie';
 
     <section class="ts-carte" aria-labelledby="titre-nouvelle">
       <div class="ts-carte__entete">
-        <h2 id="titre-nouvelle">Ouvrir une demande</h2>
+        <h2 id="titre-nouvelle">{{ t('ecran.demandes-de-soutien.ouvrir-une-demande') }}</h2>
       </div>
       <div class="ts-carte__corps">
         <form class="formulaire" novalidate (ngSubmit)="ouvrir()">
           <div class="champ">
-            <label for="demande-categorie">Catégorie</label>
+            <label for="demande-categorie">{{ t('ecran.demandes-de-soutien.categorie') }}</label>
             <select id="demande-categorie" class="ts-champ__controle" name="categorie" [(ngModel)]="saisie.categorie">
               @for (categorie of categories; track categorie.code) {
                 <option [value]="categorie.code">{{ categorie.libelle }}</option>
@@ -58,7 +60,7 @@ import { STYLES_BILLETTERIE } from './styles-billetterie';
             </select>
           </div>
           <div class="champ">
-            <label for="demande-gravite">Gravité perçue</label>
+            <label for="demande-gravite">{{ t('ecran.demandes-de-soutien.gravite-percue') }}</label>
             <select
               id="demande-gravite"
               class="ts-champ__controle"
@@ -71,15 +73,15 @@ import { STYLES_BILLETTERIE } from './styles-billetterie';
               }
             </select>
             <p class="aide" id="demande-gravite-aide">
-              Le soutien attribue la priorité qui fait foi; il peut la corriger.
+              {{ t('ecran.demandes-de-soutien.le-soutien-attribue-la-priorite-qui-fait-foi') }}
             </p>
           </div>
           <div class="champ">
-            <label for="demande-objet">Objet</label>
+            <label for="demande-objet">{{ t('ecran.demandes-de-soutien.objet') }}</label>
             <input id="demande-objet" class="ts-champ__controle" name="objet" maxlength="200" [(ngModel)]="saisie.objet" />
           </div>
           <div class="champ">
-            <label for="demande-description">Description du problème</label>
+            <label for="demande-description">{{ t('ecran.demandes-de-soutien.description-du-probleme') }}</label>
             <textarea
               id="demande-description"
               class="ts-champ__controle"
@@ -90,14 +92,14 @@ import { STYLES_BILLETTERIE } from './styles-billetterie';
               [(ngModel)]="saisie.description"
             ></textarea>
             <p class="aide" id="demande-description-aide">
-              Ce que vous faisiez, ce qui s’est produit, l’écran concerné. N’inscrivez aucun renseignement de santé.
+              {{ t('ecran.demandes-de-soutien.ce-que-vous-faisiez-ce-qui-s-est-produit') }}
             </p>
           </div>
           @if (erreur()) {
             <p class="erreur" role="alert">{{ erreur() }}</p>
           }
           <div class="actions">
-            <button type="submit" class="ts-bouton ts-bouton--principal" [disabled]="envoi()">Envoyer la demande</button>
+            <button type="submit" class="ts-bouton ts-bouton--principal" [disabled]="envoi()">{{ t('ecran.demandes-de-soutien.envoyer-la-demande') }}</button>
           </div>
         </form>
       </div>
@@ -105,7 +107,7 @@ import { STYLES_BILLETTERIE } from './styles-billetterie';
 
     <section class="ts-carte" aria-labelledby="titre-demandes">
       <div class="ts-carte__entete">
-        <h2 id="titre-demandes">Mes demandes</h2>
+        <h2 id="titre-demandes">{{ t('ecran.demandes-de-soutien.mes-demandes') }}</h2>
       </div>
       <div class="ts-carte__corps">
         <ul class="liste">
@@ -115,18 +117,17 @@ import { STYLES_BILLETTERIE } from './styles-billetterie';
                 <span class="numero">{{ demande.numero }}</span>
                 {{ demande.objet }}
                 <span class="ts-badge">{{ etats[demande.etat] }}</span>
-                <span class="ts-badge">Priorité : {{ priorite(demande.priorite) }}</span>
+                <span class="ts-badge">{{ t('ecran.demandes-de-soutien.priorite', { priorite: priorite(demande.priorite) }) }}</span>
               </p>
               <p class="demande__meta">
-                {{ categorie(demande.categorie) }} · ouverte le {{ demande.ouvertA | date: 'medium' }} par
-                {{ demande.demandeur }}
+                {{ t('ecran.demandes-de-soutien.ouverte', { categorie: categorie(demande.categorie), ouvertA: (demande.ouvertA | date: 'medium'), demandeur: demande.demandeur }) }}
               </p>
               <p class="demande__meta">
-                Prise en charge :
+                {{ t('ecran.demandes-de-soutien.prise-en-charge') }}
                 <span class="ts-badge" [class]="respects[demande.priseEnCharge.respect].teinte">
                   {{ echeance(demande.priseEnCharge) }}
                 </span>
-                · Résolution :
+                {{ t('ecran.demandes-de-soutien.resolution') }}
                 <span class="ts-badge" [class]="respects[demande.resolution.respect].teinte">
                   {{ echeance(demande.resolution) }}
                 </span>
@@ -139,14 +140,14 @@ import { STYLES_BILLETTERIE } from './styles-billetterie';
                   [attr.aria-controls]="'suivi-' + demande.identifiant"
                   (click)="suivre(demande)"
                 >
-                  {{ ouverte() === demande.identifiant ? 'Masquer le suivi' : 'Suivre' }}
+                  {{ t(ouverte() === demande.identifiant ? 'ecran.demandes-de-soutien.masquer-le-suivi' : 'ecran.demandes-de-soutien.suivre') }}
                   <span class="ts-lecteur-ecran">{{ demande.numero }}</span>
                 </button>
               </div>
               @if (ouverte() === demande.identifiant) {
                 <div class="formulaire" [id]="'suivi-' + demande.identifiant">
                   <p class="demande__texte">{{ demande.description }}</p>
-                  <h3 class="ts-lecteur-ecran">Historique de {{ demande.numero }}</h3>
+                  <h3 class="ts-lecteur-ecran">{{ t('ecran.demandes-de-soutien.historique', { numero: demande.numero }) }}</h3>
                   <ul class="historique">
                     @for (fait of demande.faits; track fait.identifiant) {
                       <li>
@@ -162,7 +163,7 @@ import { STYLES_BILLETTERIE } from './styles-billetterie';
                   </ul>
                   @if (demande.etat !== 'FERME') {
                     <div class="champ">
-                      <label [for]="'commentaire-' + demande.identifiant">Commentaire</label>
+                      <label [for]="'commentaire-' + demande.identifiant">{{ t('ecran.demandes-de-soutien.commentaire') }}</label>
                       <textarea
                         [id]="'commentaire-' + demande.identifiant"
                         class="ts-champ__controle"
@@ -173,12 +174,12 @@ import { STYLES_BILLETTERIE } from './styles-billetterie';
                       ></textarea>
                     </div>
                     <div class="actions">
-                      <button type="button" class="ts-bouton" (click)="commenter(demande)">Ajouter le commentaire</button>
+                      <button type="button" class="ts-bouton" (click)="commenter(demande)">{{ t('ecran.demandes-de-soutien.ajouter-le-commentaire') }}</button>
                     </div>
                   }
                   @if (demande.etat === 'RESOLU' || demande.etat === 'FERME') {
                     <div class="champ">
-                      <label [for]="'motif-' + demande.identifiant">Motif de réouverture</label>
+                      <label [for]="'motif-' + demande.identifiant">{{ t('ecran.demandes-de-soutien.motif-de-reouverture') }}</label>
                       <textarea
                         [id]="'motif-' + demande.identifiant"
                         class="ts-champ__controle"
@@ -189,10 +190,10 @@ import { STYLES_BILLETTERIE } from './styles-billetterie';
                       ></textarea>
                     </div>
                     <div class="actions">
-                      <button type="button" class="ts-bouton" (click)="rouvrir(demande)">Rouvrir la demande</button>
+                      <button type="button" class="ts-bouton" (click)="rouvrir(demande)">{{ t('ecran.demandes-de-soutien.rouvrir-la-demande') }}</button>
                       @if (demande.etat === 'RESOLU') {
                         <button type="button" class="ts-bouton ts-bouton--principal" (click)="fermer(demande)">
-                          Fermer la demande, le problème est réglé
+                          {{ t('ecran.demandes-de-soutien.fermer-la-demande-le-probleme-est-regle') }}
                         </button>
                       }
                     </div>
@@ -204,7 +205,7 @@ import { STYLES_BILLETTERIE } from './styles-billetterie';
               }
             </li>
           } @empty {
-            <li class="vide">Aucune demande de soutien.</li>
+            <li class="vide">{{ t('ecran.demandes-de-soutien.aucune-demande-de-soutien') }}</li>
           }
         </ul>
       </div>
@@ -212,17 +213,18 @@ import { STYLES_BILLETTERIE } from './styles-billetterie';
   `,
 })
 export class DemandesDeSoutien {
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_DEMANDES_DE_SOUTIEN, ...LIBELLES_LIBELLES_BILLETTERIE });
   private readonly service = inject(ServiceBilletterie);
   private readonly notifications = inject(Notifications);
 
-  protected readonly categories = CATEGORIES;
-  protected readonly priorites = PRIORITES;
-  protected readonly etats = ETATS;
-  protected readonly faits = FAITS;
-  protected readonly respects = RESPECTS;
-  protected readonly echeance = echeanceEnClair;
-  protected readonly categorie = libelleDeLaCategorie;
-  protected readonly priorite = libelleDeLaPriorite;
+  protected readonly categories = CATEGORIES(this.t);
+  protected readonly priorites = PRIORITES(this.t);
+  protected readonly etats = ETATS(this.t);
+  protected readonly faits = FAITS(this.t);
+  protected readonly respects = RESPECTS(this.t);
+  protected readonly echeance = (valeur: Parameters<typeof echeanceEnClair>[0]) => echeanceEnClair(valeur, this.t);
+  protected readonly categorie = (valeur: Parameters<typeof libelleDeLaCategorie>[0]) => libelleDeLaCategorie(valeur, this.t);
+  protected readonly priorite = (valeur: Parameters<typeof libelleDeLaPriorite>[0]) => libelleDeLaPriorite(valeur, this.t);
 
   protected readonly demandes = signal<readonly DemandeDeSoutien[]>([]);
   protected readonly ouverte = signal<string | null>(null);
@@ -246,9 +248,9 @@ export class DemandesDeSoutien {
 
   protected async ouvrir(): Promise<void> {
     const erreur = !this.saisie.objet.trim()
-      ? 'Indiquez l’objet de la demande.'
+      ? this.t('ecran.demandes-de-soutien.indiquez-l-objet-de-la-demande')
       : !this.saisie.description.trim()
-        ? 'Décrivez le problème.'
+        ? this.t('ecran.demandes-de-soutien.decrivez-le-probleme')
         : null;
     this.erreur.set(erreur);
     if (erreur) {
@@ -263,7 +265,7 @@ export class DemandesDeSoutien {
         description: this.saisie.description.trim(),
       });
       this.saisie = DemandesDeSoutien.vierge();
-      this.signaler(`Demande ${ouverte.numero} ouverte : citez ce numéro pour la suivre.`);
+      this.signaler(this.t('ecran.demandes-de-soutien.demande-ouverte-citez-ce-numero-pour-la-suivre', { numero: ouverte.numero }));
       await this.charger();
     } catch {
       // Refus du serveur : l'intercepteur le présente; la saisie reste.
@@ -289,23 +291,23 @@ export class DemandesDeSoutien {
   }
 
   protected async commenter(demande: DemandeDeSoutien): Promise<void> {
-    if (!this.exiger(this.commentaire, 'Écrivez le commentaire.')) {
+    if (!this.exiger(this.commentaire, this.t('ecran.demandes-de-soutien.ecrivez-le-commentaire'))) {
       return;
     }
-    await this.agir(this.service.commenter(demande.identifiant, this.commentaire.trim()), 'Commentaire ajouté.');
+    await this.agir(this.service.commenter(demande.identifiant, this.commentaire.trim()), this.t('ecran.demandes-de-soutien.commentaire-ajoute'));
     this.commentaire = '';
   }
 
   protected async rouvrir(demande: DemandeDeSoutien): Promise<void> {
-    if (!this.exiger(this.motif, 'Indiquez pourquoi la demande doit être rouverte.')) {
+    if (!this.exiger(this.motif, this.t('ecran.demandes-de-soutien.indiquez-pourquoi-la-demande-doit-etre'))) {
       return;
     }
-    await this.agir(this.service.rouvrir(demande.identifiant, this.motif.trim()), `Demande ${demande.numero} rouverte.`);
+    await this.agir(this.service.rouvrir(demande.identifiant, this.motif.trim()), this.t('ecran.demandes-de-soutien.demande-rouverte', { numero: demande.numero }));
     this.motif = '';
   }
 
   protected async fermer(demande: DemandeDeSoutien): Promise<void> {
-    await this.agir(this.service.fermer(demande.identifiant), `Demande ${demande.numero} fermée.`);
+    await this.agir(this.service.fermer(demande.identifiant), this.t('ecran.demandes-de-soutien.demande-fermee', { numero: demande.numero }));
   }
 
   private exiger(texte: string, message: string): boolean {

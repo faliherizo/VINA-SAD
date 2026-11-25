@@ -5,6 +5,8 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_DISPONIBILITES_DU_PARTENAIRE } from './libelles-disponibilites-du-partenaire';
 
 export interface VueDisponibilite {
   readonly du: string;
@@ -32,36 +34,35 @@ export interface VueDisponibilites {
   template: `
     @if (mode() === 'portail') {
       <section class="ts-carte" aria-labelledby="titre-disponibilites">
-        <div class="ts-carte__entete"><h2 id="titre-disponibilites">Mes disponibilités</h2></div>
+        <div class="ts-carte__entete"><h2 id="titre-disponibilites">{{ t('ecran.disponibilites-du-partenaire.mes-disponibilites') }}</h2></div>
         <div class="ts-carte__corps">
           <p class="precision">
-            Combien de nouvelles prises en charge pouvez-vous accepter? La déclaration la plus récente qui couvre un jour
-            fait foi; zéro dit que vous n'en prenez aucune.
+            {{ t('ecran.disponibilites-du-partenaire.combien-de-nouvelles-prises-en-charge-pouvez') }}
           </p>
           <form class="grille" (submit)="$event.preventDefault(); declarer()">
             <div class="ts-champ">
-              <label class="ts-champ__intitule" for="dispo-du">Du</label>
+              <label class="ts-champ__intitule" for="dispo-du">{{ t('ecran.disponibilites-du-partenaire.du') }}</label>
               <input id="dispo-du" type="date" class="ts-champ__controle" [value]="du()"
                      (input)="du.set($any($event.target).value)" />
             </div>
             <div class="ts-champ">
-              <label class="ts-champ__intitule" for="dispo-au">Au</label>
+              <label class="ts-champ__intitule" for="dispo-au">{{ t('ecran.disponibilites-du-partenaire.au') }}</label>
               <input id="dispo-au" type="date" class="ts-champ__controle" [value]="au()"
                      (input)="au.set($any($event.target).value)" />
             </div>
             <div class="ts-champ">
-              <label class="ts-champ__intitule" for="dispo-places">Places disponibles</label>
+              <label class="ts-champ__intitule" for="dispo-places">{{ t('ecran.disponibilites-du-partenaire.places-disponibles') }}</label>
               <input id="dispo-places" type="number" min="0" max="10000" class="ts-champ__controle" [value]="places()"
                      (input)="places.set($any($event.target).value)" />
             </div>
             <div class="ts-champ">
-              <label class="ts-champ__intitule" for="dispo-precision">Précision (facultative)</label>
+              <label class="ts-champ__intitule" for="dispo-precision">{{ t('ecran.disponibilites-du-partenaire.precision-facultative') }}</label>
               <input id="dispo-precision" class="ts-champ__controle" maxlength="500" [value]="precision()"
                      (input)="precision.set($any($event.target).value)" />
             </div>
             <div class="actions">
               <button type="submit" class="ts-bouton ts-bouton--principal"
-                      [disabled]="!du() || !au() || places() === '' || enCours()">Déclarer</button>
+                      [disabled]="!du() || !au() || places() === '' || enCours()">{{ t('ecran.disponibilites-du-partenaire.declarer') }}</button>
             </div>
           </form>
           <ng-container *ngTemplateOutlet="liste" />
@@ -75,16 +76,16 @@ export interface VueDisponibilites {
       @if (vue(); as v) {
         <p class="etat" role="status">
           @if (v.aujourdhui; as a) {
-            Disponibilité aujourd'hui : {{ a.places }} place(s), jusqu'au {{ a.au }}@if (a.precision) { — {{ a.precision }}}.
+            {{ t('ecran.disponibilites-du-partenaire.disponibilite-aujourd-hui-place-s-jusqu', { places: a.places, au: a.au }) }}@if (a.precision) { — {{ a.precision }}}.
           } @else {
-            Aucune disponibilité déclarée pour aujourd'hui.
+            {{ t('ecran.disponibilites-du-partenaire.aucune-disponibilite-declaree-pour-aujourd-hui') }}
           }
         </p>
         @if (v.declarees.length) {
-          <ul class="declarees" aria-label="Disponibilités déclarées">
+          <ul class="declarees" [attr.aria-label]="t('ecran.disponibilites-du-partenaire.disponibilites-declarees')">
             @for (une of v.declarees; track une.le + une.du) {
-              <li>Du {{ une.du }} au {{ une.au }} : {{ une.places }} place(s)@if (une.precision) { — {{ une.precision }}}
-                (déclarée par {{ une.par }})</li>
+              <li>{{ t('ecran.disponibilites-du-partenaire.du-au-place', { du: une.du, au: une.au, places: une.places }) }}@if (une.precision) { — {{ une.precision }}}
+                {{ t('ecran.disponibilites-du-partenaire.declaree', { par: une.par }) }}</li>
             }
           </ul>
         }
@@ -102,6 +103,7 @@ export interface VueDisponibilites {
   imports: [NgTemplateOutlet],
 })
 export class DisponibilitesDuPartenaire implements OnInit {
+  protected readonly t = libellesDeLEcran(LIBELLES_DISPONIBILITES_DU_PARTENAIRE);
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
 
@@ -136,7 +138,7 @@ export class DisponibilitesDuPartenaire implements OnInit {
       this.vue.set(await firstValueFrom(this.http.post<VueDisponibilites>(urlApi('/api/portail-partenaire/disponibilites'),
         { du: this.du(), au: this.au(), places: Number(this.places()), precision: this.precision().trim() || null })));
       this.precision.set('');
-      this.notifications.succes('Disponibilité déclarée', 'L’établissement la verra au répertoire.');
+      this.notifications.succes(this.t('ecran.disponibilites-du-partenaire.disponibilite-declaree'), this.t('ecran.disponibilites-du-partenaire.l-etablissement-la-verra-au-repertoire'));
     } catch {
       // Le refus du serveur (période passée, places hors bornes) est affiché par l'intercepteur.
     } finally {

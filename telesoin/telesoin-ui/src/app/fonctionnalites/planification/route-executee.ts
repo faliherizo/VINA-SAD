@@ -6,6 +6,8 @@ import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
 import { Choix } from '../organisation/service-organisation';
 import { ServicePlanification } from './service-planification';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_ROUTE_EXECUTEE } from './libelles-route-executee';
 
 /** Référentiel des motifs d'écart de route (critère 6.6, ADR-0070). */
 export const MOTIF_D_ECART_DE_ROUTE = 'motif-d-ecart-de-route';
@@ -45,48 +47,46 @@ export interface VueExecution {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="ts-carte" aria-labelledby="titre-execution">
-      <div class="ts-carte__entete"><h2 id="titre-execution">Route exécutée</h2></div>
+      <div class="ts-carte__entete"><h2 id="titre-execution">{{ t('ecran.route-executee.route-executee') }}</h2></div>
       <div class="ts-carte__corps">
         <p class="precision">
-          Compare chaque étape du plan à la visite réellement faite (début du service rendu confirmé). Un écart hors
-          tolérance, une visite non constatée ou faite dans un autre ordre se motive.
+          {{ t('ecran.route-executee.compare-chaque-etape-du-plan-a-la-visite') }}
         </p>
         <div class="actions">
-          <button type="button" class="ts-bouton" [disabled]="!equipe()" (click)="lire()">Comparer au réalisé</button>
+          <button type="button" class="ts-bouton" [disabled]="!equipe()" (click)="lire()">{{ t('ecran.route-executee.comparer-au-realise') }}</button>
         </div>
       </div>
       @if (execution(); as e) {
         <p role="status" class="ts-carte__corps etat">
-          Version {{ e.version }} du plan — tolérance de {{ e.toleranceMinutes }} minutes;
-          {{ nonJustifies() }} écart(s) à motiver.
+          {{ t('ecran.route-executee.version-du-plan-tolerance-de-minutes-ecart', { version: e.version, toleranceMinutes: e.toleranceMinutes, nonJustifies: nonJustifies() }) }}
         </p>
         @for (route of e.routes; track route.intervenant) {
           <div class="ts-carte__corps defilement">
             <table class="tableau">
-              <caption>Route exécutée de {{ route.intervenant }}</caption>
+              <caption>{{ t('ecran.route-executee.route-executee-2', { intervenant: route.intervenant }) }}</caption>
               <thead>
-                <tr><th scope="col">Rang prévu</th><th scope="col">Lieu</th><th scope="col">Arrivée prévue</th>
-                  <th scope="col">Arrivée réelle</th><th scope="col">Écart</th><th scope="col">Constat</th>
-                  <th scope="col">Motif de l'écart</th></tr>
+                <tr><th scope="col">{{ t('ecran.route-executee.rang-prevu') }}</th><th scope="col">{{ t('ecran.route-executee.lieu') }}</th><th scope="col">{{ t('ecran.route-executee.arrivee-prevue') }}</th>
+                  <th scope="col">{{ t('ecran.route-executee.arrivee-reelle') }}</th><th scope="col">{{ t('ecran.route-executee.ecart') }}</th><th scope="col">{{ t('ecran.route-executee.constat') }}</th>
+                  <th scope="col">{{ t('ecran.route-executee.motif-de-l-ecart') }}</th></tr>
               </thead>
               <tbody>
                 @for (etape of route.etapes; track etape.occurrence) {
                   <tr>
                     <td data-intitule="Rang prévu">{{ etape.rangPrevu }}</td>
-                    <td data-intitule="Lieu">{{ etape.lieu ?? 'Lieu inconnu' }}</td>
+                    <td data-intitule="Lieu">{{ etape.lieu ?? t('ecran.route-executee.lieu-inconnu') }}</td>
                     <td data-intitule="Arrivée prévue">{{ heure(etape.arriveePrevue) }}</td>
                     <td data-intitule="Arrivée réelle">{{ etape.arriveeReelle ? heure(etape.arriveeReelle) : '—' }}</td>
                     <td data-intitule="Écart">{{ etape.arriveeReelle ? ecart(etape.ecartMinutes) : '—' }}</td>
                     <td data-intitule="Constat">
-                      {{ etape.enClair }}@if (etape.horsSequence) {; faite au rang {{ etape.rangReel }}, hors séquence}
+                      {{ etape.enClair }}{{ etape.horsSequence ? t('ecran.route-executee.faite-au-rang-hors-sequence', { rangReel: etape.rangReel }) : '' }}
                     </td>
                     <td data-intitule="Motif de l'écart">
                       @if (etape.justification; as j) {
                         {{ j.motif }}@if (j.precision) { — {{ j.precision }}} ({{ j.par }})
                       } @else if (etape.aJustifier) {
-                        <strong>À motiver</strong>
+                        <strong>{{ t('ecran.route-executee.a-motiver') }}</strong>
                       } @else {
-                        Aucun écart
+                        {{ t('ecran.route-executee.aucun-ecart') }}
                       }
                     </td>
                   </tr>
@@ -98,33 +98,33 @@ export interface VueExecution {
         @if (aMotiver().length) {
           <form class="ts-carte__corps grille" (submit)="$event.preventDefault(); justifier()">
             <div class="ts-champ">
-              <label class="ts-champ__intitule" for="ecart-visite">Visite</label>
+              <label class="ts-champ__intitule" for="ecart-visite">{{ t('ecran.route-executee.visite') }}</label>
               <select id="ecart-visite" class="ts-champ__controle" (change)="visite.set($any($event.target).value)">
-                <option value="" [selected]="!visite()">Choisir une visite</option>
+                <option value="" [selected]="!visite()">{{ t('ecran.route-executee.choisir-une-visite') }}</option>
                 @for (une of aMotiver(); track une.occurrence) {
                   <option [value]="une.occurrence" [selected]="une.occurrence === visite()">
-                    {{ une.intervenant }}, rang {{ une.rangPrevu }} — {{ une.lieu ?? 'Lieu inconnu' }}
+                    {{ t('ecran.route-executee.rang', { intervenant: une.intervenant, rangPrevu: une.rangPrevu, lieu: une.lieu ?? t('ecran.route-executee.lieu-inconnu') }) }}
                   </option>
                 }
               </select>
             </div>
             <div class="ts-champ">
-              <label class="ts-champ__intitule" for="ecart-motif">Motif de l'écart</label>
+              <label class="ts-champ__intitule" for="ecart-motif">{{ t('ecran.route-executee.motif-de-l-ecart') }}</label>
               <select id="ecart-motif" class="ts-champ__controle" (change)="motif.set($any($event.target).value)">
-                <option value="" [selected]="!motif()">Choisir un motif</option>
+                <option value="" [selected]="!motif()">{{ t('ecran.route-executee.choisir-un-motif') }}</option>
                 @for (choix of motifs(); track choix.id) {
                   <option [value]="choix.id" [selected]="choix.id === motif()">{{ choix.libelle }}</option>
                 }
               </select>
             </div>
             <div class="ts-champ">
-              <label class="ts-champ__intitule" for="ecart-precision">Précision sur l'écart (facultative)</label>
+              <label class="ts-champ__intitule" for="ecart-precision">{{ t('ecran.route-executee.precision-sur-l-ecart-facultative') }}</label>
               <input id="ecart-precision" class="ts-champ__controle" maxlength="600" [value]="precision()"
                      (input)="precision.set($any($event.target).value)" />
             </div>
             <div class="actions">
               <button type="submit" class="ts-bouton ts-bouton--principal" [disabled]="!visite() || !motif() || enCours()">
-                Motiver l’écart
+                {{ t('ecran.route-executee.motiver-l-ecart') }}
               </button>
             </div>
           </form>
@@ -153,6 +153,7 @@ export interface VueExecution {
   `,
 })
 export class RouteExecutee {
+  protected readonly t = libellesDeLEcran(LIBELLES_ROUTE_EXECUTEE);
   private readonly http = inject(HttpClient);
   private readonly planification = inject(ServicePlanification);
   private readonly notifications = inject(Notifications);
@@ -181,7 +182,7 @@ export class RouteExecutee {
   }
 
   protected ecart(minutes: number): string {
-    return minutes > 0 ? `+${minutes} min` : `${minutes} min`;
+    return minutes > 0 ? this.t('ecran.route-executee.min', { minutes }) : this.t('ecran.route-executee.min-2', { minutes });
   }
 
   /** Les motifs se chargent à la première comparaison : l'écran des routes ne les demande pas pour rien. */
@@ -205,7 +206,7 @@ export class RouteExecutee {
         { jour: this.jour(), occurrence: this.visite(), motif: this.motif(), precision: this.precision().trim() || null })));
       this.visite.set('');
       this.precision.set('');
-      this.notifications.succes('Route exécutée', 'Le motif de l’écart est consigné.');
+      this.notifications.succes(this.t('ecran.route-executee.route-executee'), this.t('ecran.route-executee.le-motif-de-l-ecart-est-consigne'));
     } catch {
       // Le refus du serveur est affiché par l'intercepteur.
     } finally {

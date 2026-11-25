@@ -10,6 +10,8 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../noyau/configuration';
 import { Page } from './modeles-pagination';
+import { libellesDeLEcran } from '../noyau/libelles';
+import { LIBELLES_SELECTEUR_USAGER } from './libelles-selecteur-usager';
 
 /** Un usager de la cohorte, tel qu'on le choisit. */
 export interface UsagerTrouve {
@@ -50,17 +52,16 @@ export interface UsagerTrouve {
         <span class="choisi__identite">
           <strong>{{ nommer(usager) }}</strong>
           <span class="choisi__details">
-            {{ usager.codeProtocole }} · {{ usager.libelleEtat }} ·
-            {{ usager.joursDeSuivi }} jour(s) de suivi
+            {{ t('ecran.selecteur-usager.jour-s-de-suivi', { codeProtocole: usager.codeProtocole, libelleEtat: usager.libelleEtat, joursDeSuivi: usager.joursDeSuivi }) }}
           </span>
         </span>
         <button type="button" class="ts-bouton ts-bouton--compact" (click)="reprendre()">
-          Changer
+          {{ t('ecran.selecteur-usager.changer') }}
         </button>
       </div>
     } @else {
       <label class="ts-champ">
-        <span class="ts-champ__intitule">{{ intitule() }}</span>
+        <span class="ts-champ__intitule">{{ intitule() ?? t('ecran.selecteur-usager.usager') }}</span>
         <input
           type="search"
           class="ts-champ__controle"
@@ -71,23 +72,22 @@ export interface UsagerTrouve {
           [attr.aria-describedby]="'aide-recherche-usager'"
         />
         <span id="aide-recherche-usager" class="ts-champ__aide">
-          Cherchez parmi les usagers que vous suivez, puis choisissez-en un dans la liste.
+          {{ t('ecran.selecteur-usager.cherchez-parmi-les-usagers-que-vous-suivez') }}
         </span>
       </label>
 
       @if (enRecherche()) {
-        <p class="etat" role="status">Recherche…</p>
+        <p class="etat" role="status">{{ t('ecran.selecteur-usager.recherche') }}</p>
       } @else if (resultats().length === 0 && terme().length > 0) {
-        <p class="etat" role="status">Aucun usager suivi ne correspond à « {{ terme() }} ».</p>
+        <p class="etat" role="status">{{ t('ecran.selecteur-usager.aucun-usager-suivi-ne-correspond', { terme: terme() }) }}</p>
       } @else if (resultats().length > 0) {
-        <ul class="resultats" aria-label="Usagers trouvés">
+        <ul class="resultats" [attr.aria-label]="t('ecran.selecteur-usager.usagers-trouves')">
           @for (usager of resultats(); track usager.usager) {
             <li>
               <button type="button" class="resultat" (click)="retenir(usager)">
                 <strong>{{ nommer(usager) }}</strong>
                 <span class="resultat__details">
-                  {{ usager.codeProtocole }} · {{ usager.libelleEtat }} ·
-                  {{ usager.joursDeSuivi }} jour(s)
+                  {{ t('ecran.selecteur-usager.jour', { codeProtocole: usager.codeProtocole, libelleEtat: usager.libelleEtat, joursDeSuivi: usager.joursDeSuivi }) }}
                 </span>
               </button>
             </li>
@@ -170,10 +170,11 @@ export interface UsagerTrouve {
   `,
 })
 export class SelecteurUsager {
+  protected readonly t = libellesDeLEcran(LIBELLES_SELECTEUR_USAGER);
   /** Identifiant retenu, vide tant que personne n'est choisi. */
   readonly usager = model<string>('');
 
-  readonly intitule = model<string>('Usager');
+  readonly intitule = model<string>();
 
   private readonly http = inject(HttpClient);
 

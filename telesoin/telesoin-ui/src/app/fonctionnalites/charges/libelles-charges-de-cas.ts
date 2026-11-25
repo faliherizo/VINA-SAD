@@ -1,0 +1,72 @@
+/**
+ * Libellés de `charges-de-cas.ts`, par clé du fichier de référence `i18n/interface_fr.properties`
+ * (critère 1.2, ADR-0108). La valeur ici est la valeur livrée, montrée tant que le serveur n'a pas rendu les
+ * libellés effectifs.
+ */
+export const LIBELLES_CHARGES_DE_CAS = {
+  'ecran.charges-de-cas.charges-de-cas': 'Charges de cas',
+  'ecran.charges-de-cas.usagers-attribues-a-chaque-intervenant':
+    'Usagers attribués à chaque intervenant, comparés à la charge de cas cible; répartition par territoire et par programme.',
+  'ecran.charges-de-cas.charge-par-intervenant': 'Charge par intervenant',
+  'ecran.charges-de-cas.filtrer-la-charge-de-cas': 'Filtrer la charge de cas',
+  'ecran.charges-de-cas.territoire-de-l-usager': "Territoire de l'usager",
+  'ecran.charges-de-cas.tous-les-territoires': 'Tous les territoires',
+  'ecran.charges-de-cas.programme': 'Programme',
+  'ecran.charges-de-cas.tous-les-programmes': 'Tous les programmes',
+  'ecran.charges-de-cas.afficher': 'Afficher',
+  'ecran.charges-de-cas.au': 'Au {{le}}.',
+  'ecran.charges-de-cas.usagers-attribues-a-chaque-intervenant-2':
+    'Usagers attribués à chaque intervenant et cible',
+  'ecran.charges-de-cas.intervenant': 'Intervenant',
+  'ecran.charges-de-cas.port-d-attache': "Port d'attache",
+  'ecran.charges-de-cas.usagers': 'Usagers',
+  'ecran.charges-de-cas.cible': 'Cible',
+  'ecran.charges-de-cas.etat': 'État',
+  'ecran.charges-de-cas.aucun': 'Aucun',
+  'ecran.charges-de-cas.aucun-intervenant-ne-repond-a-ce-filtre': 'Aucun intervenant ne répond à ce filtre.',
+  'ecran.charges-de-cas.la-cible-est-le-parametre-charge-de-cas-cible':
+    "La cible est le paramètre « charge de cas cible par intervenant » qui vaut au port d'attache de l'intervenant (unité, puis territoire, puis établissement). Zéro signifie qu'aucune cible n'est fixée.",
+  'ecran.charges-de-cas.par-territoire-et-par-programme': 'Par territoire et par programme',
+  'ecran.charges-de-cas.charge-de-cas-par-territoire': 'Charge de cas par territoire',
+  'ecran.charges-de-cas.usager-s-rattache-s-avec-un-intervenant':
+    '{{rattaches}} usager(s) rattaché(s), {{attribues}} avec un intervenant, {{sansIntervenant}} sans intervenant.',
+  'ecran.charges-de-cas.depassee': '— dépassée de {{depassement}}',
+  'ecran.charges-de-cas.capacite-au-moins-un-intervenant-attache':
+    'Capacité : {{capacite}} au moins (un intervenant attaché n’a pas de cible) {{depassement}}',
+  'ecran.charges-de-cas.capacite': 'Capacité : {{capacite}} {{depassement}}',
+  'ecran.charges-de-cas.programmes': 'Programmes de {{lieu}}',
+  'ecran.charges-de-cas.rattache-s-avec-un-intervenant':
+    '{{programme}} : {{rattaches}} rattaché(s), {{attribues}} avec un intervenant',
+  'ecran.charges-de-cas.aucun-territoire': 'Aucun territoire.',
+  'ecran.charges-de-cas.attribuer-un-usager': 'Attribuer un usager',
+  'ecran.charges-de-cas.rechercher-un-usager-au-registre': 'Rechercher un usager au registre',
+  'ecran.charges-de-cas.nom-ou-nam-de-l-usager': "Nom ou NAM de l'usager",
+  'ecran.charges-de-cas.rechercher': 'Rechercher',
+  'ecran.charges-de-cas.usagers-trouves': 'Usagers trouvés',
+  'ecran.charges-de-cas.ne-e': 'Né(e) le {{dateDeNaissance}}',
+  'ecran.charges-de-cas.voir-les-attributions': 'Voir les attributions de {{nomAffichage}}',
+  'ecran.charges-de-cas.aucun-usager-ne-repond-a-ce-terme': 'Aucun usager ne répond à ce terme.',
+  'ecran.charges-de-cas.attributions': 'Attributions de {{h}}',
+  'ecran.charges-de-cas.nouvelle-attribution': 'Nouvelle attribution',
+  'ecran.charges-de-cas.choisir': 'Choisir…',
+  'ecran.charges-de-cas.role-aupres-de-l-usager': "Rôle auprès de l'usager",
+  'ecran.charges-de-cas.a-compter': 'À compter du',
+  'ecran.charges-de-cas.attribuer': 'Attribuer',
+  'ecran.charges-de-cas.historique-des-attributions': 'Historique des attributions de {{h}}',
+  'ecran.charges-de-cas.en-cours': '(en cours)',
+  'ecran.charges-de-cas.terminee': '(terminée)',
+  'ecran.charges-de-cas.depuis-le-attribuee': 'Depuis le {{debut}}, attribuée par {{attribueePar}}.',
+  'ecran.charges-de-cas.fin': 'Fin le {{fin}} par {{termineePar}} : {{motifDeFin}}.',
+  'ecran.charges-de-cas.terminer-l-attribution': 'Terminer l’attribution de {{intervenant}}',
+  'ecran.charges-de-cas.fin-a-compter': 'Fin à compter du',
+  'ecran.charges-de-cas.motif-de-la-fin': 'Motif de la fin',
+  'ecran.charges-de-cas.terminer-l-attribution-2': "Terminer l'attribution de {{intervenant}}",
+  'ecran.charges-de-cas.aucune-attribution-pour-cet-usager': 'Aucune attribution pour cet usager.',
+  'ecran.charges-de-cas.sur': '{{usagersRetenus}} sur {{usagers}}',
+  'ecran.charges-de-cas.charge-de-cas-affichee': 'Charge de cas affichée.',
+  'ecran.charges-de-cas.attributions-de-affichees': 'Attributions de {{nomAffichage}} affichées.',
+  'ecran.charges-de-cas.usager-attribue': 'Usager attribué.',
+  'ecran.charges-de-cas.est-attribue-e': '{{historique}} est attribué(e) à {{intervenant}}.',
+  'ecran.charges-de-cas.attribution-terminee': 'Attribution terminée.',
+  'ecran.charges-de-cas.l-attribution-de-est-terminee': "L'attribution de {{intervenant}} est terminée.",
+} as const;

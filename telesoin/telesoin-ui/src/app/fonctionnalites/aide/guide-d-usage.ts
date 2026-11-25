@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 
 import { ServiceAide } from './service-aide';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_GUIDE_D_USAGE } from './libelles-guide-d-usage';
 
 /**
  * Guide conversationnel de l'application.
@@ -20,16 +22,14 @@ import { ServiceAide } from './service-aide';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="ts-panneau guide-usage" aria-labelledby="titre-guide-usage">
-      <h2 class="section__titre" id="titre-guide-usage">Une question sur l'application ?</h2>
+      <h2 class="section__titre" id="titre-guide-usage">{{ t('ecran.guide-d-usage.une-question-sur-l-application') }}</h2>
       <p class="precision">
-        Posez-la en une phrase. Je réponds à partir du mode d'emploi ci-dessous, et je cite ce dont
-        je tire ma réponse. <strong>Je ne réponds pas sur le soin</strong> — je ne connais aucun
-        dossier.
+        {{ t('ecran.guide-d-usage.posez-la-en-une-phrase-je-reponds-a-partir') }} <strong>{{ t('ecran.guide-d-usage.je-ne-reponds-pas-sur-le-soin') }}</strong> {{ t('ecran.guide-d-usage.je-ne-connais-aucun-dossier') }}
       </p>
 
       <form class="guide-usage__forme" (submit)="poser($event)">
         <label class="ts-champ">
-          <span class="ts-champ__intitule" for="question-guide">Votre question</span>
+          <span class="ts-champ__intitule" for="question-guide">{{ t('ecran.guide-d-usage.votre-question') }}</span>
           <input
             id="question-guide"
             class="ts-champ__controle"
@@ -37,7 +37,7 @@ import { ServiceAide } from './service-aide';
             maxlength="500"
             [value]="question()"
             (input)="changerLaQuestion($event)"
-            placeholder="Ex. : comment escalader une alerte ?"
+            [attr.placeholder]="t('ecran.guide-d-usage.ex-comment-escalader-une-alerte')"
           />
         </label>
         <button
@@ -45,13 +45,12 @@ import { ServiceAide } from './service-aide';
           class="ts-bouton ts-bouton--principal"
           [disabled]="question().trim().length === 0 || service.enCours()"
         >
-          {{ service.enCours() ? 'Un instant…' : 'Demander' }}
+          {{ t(service.enCours() ? 'ecran.guide-d-usage.un-instant' : 'ecran.guide-d-usage.demander') }}
         </button>
       </form>
 
       <p class="guide-usage__avertissement">
-        N'écrivez aucun renseignement sur une personne suivie — ni nom, ni numéro d'assurance
-        maladie. Ce guide n'en a pas besoin, et n'en tiendrait aucun compte.
+        {{ t('ecran.guide-d-usage.n-ecrivez-aucun-renseignement-sur-une-personne') }}
       </p>
 
       @if (service.echec(); as echec) {
@@ -61,20 +60,20 @@ import { ServiceAide } from './service-aide';
       @if (service.reponse(); as reponse) {
         <div class="guide-usage__reponse" role="status">
           @if (reponse.issue === 'HORS_SUJET_CLINIQUE') {
-            <span class="ts-etiquette">Question de soin</span>
+            <span class="ts-etiquette">{{ t('ecran.guide-d-usage.question-de-soin') }}</span>
           }
           <p class="guide-usage__texte">{{ reponse.texte }}</p>
 
           @if (reponse.sources.length > 0) {
             <!-- Citer sa source n'est pas une formalité : c'est ce qui permet de vérifier, et ce
                  qui distingue une réponse tirée du mode d'emploi d'une réponse inventée. -->
-            <p class="guide-usage__source">D’après « {{ reponse.sources.join(' », « ') }} ».</p>
+            <p class="guide-usage__source">{{ t('ecran.guide-d-usage.d-apres', { sources: reponse.sources.join(' », « ') }) }}</p>
           }
 
           <p class="guide-usage__signature">{{ reponse.signature }}</p>
 
           <button type="button" class="ts-bouton ts-bouton--efface" (click)="service.oublier()">
-            Effacer cette réponse
+            {{ t('ecran.guide-d-usage.effacer-cette-reponse') }}
           </button>
         </div>
       }
@@ -122,6 +121,7 @@ import { ServiceAide } from './service-aide';
   `,
 })
 export class GuideDUsage {
+  protected readonly t = libellesDeLEcran(LIBELLES_GUIDE_D_USAGE, { traduit: false });
   protected readonly service = inject(ServiceAide);
 
   private readonly questionSaisie = signal('');

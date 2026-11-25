@@ -4,6 +4,8 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
 import { ContexteUtilisateur, Role } from '../../noyau/contexte-utilisateur';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_SERVICE_AIDE } from './libelles-service-aide';
 
 /**
  * Une section du mode d'emploi, telle que le serveur la publie (FONC-S10).
@@ -42,6 +44,7 @@ export interface ReponseDUsage {
  */
 @Injectable({ providedIn: 'root' })
 export class ServiceAide {
+  private readonly t = libellesDeLEcran(LIBELLES_SERVICE_AIDE);
   private readonly http = inject(HttpClient);
   private readonly contexte = inject(ContexteUtilisateur);
 
@@ -114,9 +117,7 @@ export class ServiceAide {
        */
       const tropLongue = erreur instanceof HttpErrorResponse && erreur.status === 400;
       this.echecCourant.set(
-        tropLongue
-          ? 'Votre question est trop longue. Reformulez-la en une phrase.'
-          : 'Le guide ne répond pas en ce moment. Le mode d’emploi ci-dessous reste consultable.',
+        this.t(tropLongue ? 'ecran.service-aide.votre-question-est-trop-longue-reformulez' : 'ecran.service-aide.le-guide-ne-repond-pas-en-ce-moment-le-mode'),
       );
     } finally {
       this.interrogationEnCours.set(false);

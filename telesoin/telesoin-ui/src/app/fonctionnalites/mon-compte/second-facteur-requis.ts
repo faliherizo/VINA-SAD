@@ -3,6 +3,8 @@ import { Router } from '@angular/router';
 
 import { Session } from '../../noyau/session';
 import { SecondFacteur } from './second-facteur';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_SECOND_FACTEUR_REQUIS } from './libelles-second-facteur-requis';
 
 /**
  * Second facteur imposé, à enrôler avant toute autre chose (devis 18.5; ADR-0025).
@@ -17,18 +19,16 @@ import { SecondFacteur } from './second-facteur';
   imports: [SecondFacteur],
   template: `
     <section class="entete">
-      <h1>Activez votre second facteur</h1>
+      <h1>{{ t('ecran.second-facteur-requis.activez-votre-second-facteur') }}</h1>
       <p class="explication">
-        Votre compte donne des droits étendus, ou vous vous connectez sans passer par le service
-        d'identités de votre établissement : un second facteur d'authentification y est obligatoire.
-        Activez-le ci-dessous, puis continuez.
+        {{ t('ecran.second-facteur-requis.votre-compte-donne-des-droits-etendus-ou-vous') }}
       </p>
     </section>
 
     <ts-second-facteur />
 
     <button type="button" class="ts-bouton ts-bouton--principal continuer" (click)="continuer()">
-      Continuer vers l'application
+      {{ t('ecran.second-facteur-requis.continuer-vers-l-application') }}
     </button>
   `,
   styles: `
@@ -48,6 +48,7 @@ import { SecondFacteur } from './second-facteur';
   `,
 })
 export class SecondFacteurRequis {
+  protected readonly t = libellesDeLEcran(LIBELLES_SECOND_FACTEUR_REQUIS);
   private readonly session = inject(Session);
   private readonly routeur = inject(Router);
 

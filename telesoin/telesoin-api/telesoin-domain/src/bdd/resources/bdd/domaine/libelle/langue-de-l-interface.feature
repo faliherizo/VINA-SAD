@@ -41,3 +41,8 @@ Fonctionnalité: L'interface servie en anglais, et les dernières listes codées
   Scénario: CE-08 — le délai livré par défaut
     Étant donné une alerte "URGENTE" générée il y a 180 minutes
     Alors l'escalade n'est pas requise selon le délai livré du niveau
+
+  Scénario: CE-09 — une traduction garde chaque paramètre du français
+    Étant donné des libellés livrés dont "ecran.agenda.jour" vaut "{{jour}} — {{nombre}} intervention(s)" en "fr" seulement
+    Quand sa traduction "ecran.agenda.jour" est livrée en "en" par "{{jour}}"
+    Alors les libellés livrés sont refusés parce que "n'a pas les paramètres du français"

@@ -11,6 +11,8 @@ import {
   aUnePageSuivante,
   pageVide,
 } from '../../partage/modeles-pagination';
+import { libellesDeLEcran, Traduction, livre } from '../../noyau/libelles';
+import { LIBELLES_SERVICE_TACHES } from './libelles-service-taches';
 
 export type EtatTache = 'A_FAIRE' | 'EN_COURS' | 'FAITE' | 'ANNULEE';
 /**
@@ -85,7 +87,7 @@ export interface VueRealisation {
 }
 
 /** Ce que dit le serveur d'un refus, en clair; à défaut, une phrase qui dit quoi faire. */
-const REFUS_SANS_DETAIL = 'La réalisation n’a pas pu être consignée. Vérifiez la saisie, puis réessayez.';
+const REFUS_SANS_DETAIL = (traduire: Traduction<keyof typeof LIBELLES_SERVICE_TACHES> = livre(LIBELLES_SERVICE_TACHES)) => (traduire('ecran.service-taches.la-realisation-n-a-pas-pu-etre-consignee'));
 
 /** Nature d'un pas d'historique : l'écran ne la devine pas à partir de champs absents. */
 export type NatureDEtape = 'OUVERTURE' | 'TRANSITION' | 'REASSIGNATION';
@@ -135,6 +137,7 @@ export interface CompteursTaches {
  */
 @Injectable({ providedIn: 'root' })
 export class ServiceTaches {
+  private readonly t = libellesDeLEcran(LIBELLES_SERVICE_TACHES);
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
 
@@ -182,7 +185,7 @@ export class ServiceTaches {
         firstValueFrom(
           this.http.post(urlApi('/api/taches'), { usager, libelle, echeance }),
         ) as Promise<unknown>,
-      'Tâche ouverte.',
+      this.t('ecran.service-taches.tache-ouverte'),
     );
   }
 
@@ -194,7 +197,7 @@ export class ServiceTaches {
     return this.transition(
       identifiant,
       `transitions/${encodeURIComponent(transition.code)}`,
-      `${transition.libelle} : fait.`,
+      this.t('ecran.service-taches.fait', { transition: transition.libelle }),
       motif ? { motif } : {},
     );
   }
@@ -220,9 +223,9 @@ export class ServiceTaches {
       );
     } catch (erreur) {
       const detail = erreur instanceof HttpErrorResponse ? erreur.error?.detail : null;
-      return typeof detail === 'string' && detail.trim() ? detail : REFUS_SANS_DETAIL;
+      return typeof detail === 'string' && detail.trim() ? detail : REFUS_SANS_DETAIL(this.t);
     }
-    this.notifications.succes(`${transition.libelle} : fait, réalisation consignée.`);
+    this.notifications.succes(this.t('ecran.service-taches.fait-realisation-consignee', { transition: transition.libelle }));
     await this.rafraichir();
     return null;
   }
@@ -252,7 +255,7 @@ export class ServiceTaches {
     return this.transition(
       identifiant,
       'reassignation',
-      'Tâche réassignée.',
+      this.t('ecran.service-taches.tache-reassignee'),
       motif ? { assigneA, motif } : { assigneA },
     );
   }
@@ -323,10 +326,10 @@ export class ServiceTaches {
   }
 }
 
-export const ETATS_TACHE: readonly { readonly code: EtatTache | null; readonly libelle: string }[] = [
-  { code: 'A_FAIRE', libelle: 'À faire' },
-  { code: 'EN_COURS', libelle: 'En cours' },
-  { code: 'FAITE', libelle: 'Faites' },
-  { code: 'ANNULEE', libelle: 'Annulées' },
-  { code: null, libelle: 'Toutes' },
-];
+export const ETATS_TACHE = (traduire: Traduction<keyof typeof LIBELLES_SERVICE_TACHES> = livre(LIBELLES_SERVICE_TACHES)): readonly { readonly code: EtatTache | null; readonly libelle: string }[] => ([
+  { code: 'A_FAIRE', get libelle() { return traduire('ecran.service-taches.a-faire'); } },
+  { code: 'EN_COURS', get libelle() { return traduire('ecran.service-taches.en-cours'); } },
+  { code: 'FAITE', get libelle() { return traduire('ecran.service-taches.faites'); } },
+  { code: 'ANNULEE', get libelle() { return traduire('ecran.service-taches.annulees'); } },
+  { code: null, get libelle() { return traduire('ecran.service-taches.toutes'); } },
+]);

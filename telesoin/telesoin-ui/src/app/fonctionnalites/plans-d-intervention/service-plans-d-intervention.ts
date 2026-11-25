@@ -4,6 +4,8 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
 import { Page, TAILLE_PAGE_PAR_DEFAUT } from '../../partage/modeles-pagination';
+import { Traduction, livre } from '../../noyau/libelles';
+import { LIBELLES_SERVICE_PLANS_D_INTERVENTION } from './libelles-service-plans-d-intervention';
 
 export type EtatDeLElement = 'ACTIF' | 'ATTEINT' | 'CESSE';
 export type NatureDuResponsable = 'INTERVENANT' | 'EQUIPE' | 'PARTENAIRE';
@@ -379,14 +381,14 @@ export function elementsAReviser(version: VersionLue): ElementSaisi[] {
 }
 
 /** Ce qu'une version a changé, en mots : « 1 ajouté, 2 modifiés ». Jamais la couleur seule. */
-export function bilanEnClair(bilan: Bilan): string {
+export function bilanEnClair(bilan: Bilan, traduire: Traduction<keyof typeof LIBELLES_SERVICE_PLANS_D_INTERVENTION> = livre(LIBELLES_SERVICE_PLANS_D_INTERVENTION)): string {
   const parties = [
-    accorder(bilan.ajouts, 'ajouté'),
-    accorder(bilan.modifications, 'modifié'),
+    accorder(bilan.ajouts, traduire('ecran.service-plans-d-intervention.ajoute')),
+    accorder(bilan.modifications, traduire('ecran.service-plans-d-intervention.modifie')),
     accorder(bilan.atteints, 'atteint'),
-    accorder(bilan.cessations, 'cessé'),
+    accorder(bilan.cessations, traduire('ecran.service-plans-d-intervention.cesse')),
   ].filter((partie): partie is string => partie !== null);
-  return parties.length > 0 ? parties.join(', ') : 'Date d’entrée en vigueur seulement';
+  return parties.length > 0 ? parties.join(', ') : traduire('ecran.service-plans-d-intervention.date-d-entree-en-vigueur-seulement');
 }
 
 function accorder(nombre: number, mot: string): string | null {
@@ -397,26 +399,26 @@ function accorder(nombre: number, mot: string): string | null {
 }
 
 /** Libellé d'un état, pour les listes de choix. */
-export function etatEnClair(etat: EtatDeLElement): string {
+export function etatEnClair(etat: EtatDeLElement, traduire: Traduction<keyof typeof LIBELLES_SERVICE_PLANS_D_INTERVENTION> = livre(LIBELLES_SERVICE_PLANS_D_INTERVENTION)): string {
   switch (etat) {
     case 'ATTEINT':
-      return 'Atteint';
+      return traduire('ecran.service-plans-d-intervention.atteint');
     case 'CESSE':
-      return 'Cessé';
+      return traduire('ecran.service-plans-d-intervention.cesse-2');
     default:
-      return 'Actif';
+      return traduire('ecran.service-plans-d-intervention.actif');
   }
 }
 
 /** Libellé d'une nature de responsable, pour les listes de choix. */
-export function natureEnClair(nature: NatureDuResponsable): string {
+export function natureEnClair(nature: NatureDuResponsable, traduire: Traduction<keyof typeof LIBELLES_SERVICE_PLANS_D_INTERVENTION> = livre(LIBELLES_SERVICE_PLANS_D_INTERVENTION)): string {
   switch (nature) {
     case 'EQUIPE':
-      return 'Équipe';
+      return traduire('ecran.service-plans-d-intervention.equipe');
     case 'PARTENAIRE':
-      return 'Partenaire';
+      return traduire('ecran.service-plans-d-intervention.partenaire');
     default:
-      return 'Intervenant';
+      return traduire('ecran.service-plans-d-intervention.intervenant');
   }
 }
 

@@ -1,4 +1,6 @@
 import { Parametre } from './modeles';
+import { Traduction, livre } from '../noyau/libelles';
+import { LIBELLES_MODELES_ESPACE } from './libelles-modeles-espace';
 
 /** Contrats de l'espace usager, en miroir de `ConsulterEspaceUsager` côté serveur. */
 
@@ -108,11 +110,11 @@ export function questionsPosees(
   return posees;
 }
 
-export function choixDe(question: QuestionADEmander): readonly OptionDeReponse[] {
+export function choixDe(question: QuestionADEmander, traduire: Traduction<keyof typeof LIBELLES_MODELES_ESPACE> = livre(LIBELLES_MODELES_ESPACE)): readonly OptionDeReponse[] {
   return question.type === 'OUI_NON'
     ? [
-        { code: 'OUI', libelle: 'Oui' },
-        { code: 'NON', libelle: 'Non' },
+        { code: 'OUI', libelle: traduire('ecran.modeles-espace.oui') },
+        { code: 'NON', libelle: traduire('ecran.modeles-espace.non') },
       ]
     : question.choix;
 }

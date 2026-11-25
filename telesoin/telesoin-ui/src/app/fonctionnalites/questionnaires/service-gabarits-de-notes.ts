@@ -6,6 +6,8 @@ import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
 import { ValeurDeReferentiel } from '../../partage/selection-referentiel';
 import { CiblageDeGabarit, VueGabaritDeNote } from '../../partage/service-redaction-de-note';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_SERVICE_GABARITS_DE_NOTES } from './libelles-service-gabarits-de-notes';
 
 /** Une définition de gabarit; {@code actif} à faux le retire (une version de plus, l'ancienne reste). */
 export interface DefinitionDeGabarit {
@@ -23,6 +25,7 @@ export interface DefinitionDeGabarit {
  */
 @Injectable()
 export class ServiceGabaritsDeNotes {
+  private readonly t = libellesDeLEcran(LIBELLES_SERVICE_GABARITS_DE_NOTES);
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
 
@@ -44,7 +47,7 @@ export class ServiceGabaritsDeNotes {
     } catch {
       return false;
     }
-    this.notifications.succes(definition.actif ? 'Gabarit enregistré.' : 'Gabarit retiré.');
+    this.notifications.succes(this.t(definition.actif ? 'ecran.service-gabarits-de-notes.gabarit-enregistre' : 'ecran.service-gabarits-de-notes.gabarit-retire'));
     await this.chargerLesGabarits();
     return true;
   }

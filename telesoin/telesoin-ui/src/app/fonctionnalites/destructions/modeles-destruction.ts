@@ -2,6 +2,8 @@ import { HttpClient, HttpResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
+import { Traduction, livre } from '../../noyau/libelles';
+import { LIBELLES_MODELES_DESTRUCTION } from './libelles-modeles-destruction';
 
 export type PorteeDeLaDestruction = 'USAGER' | 'ETABLISSEMENT' | 'PIECES_JOINTES';
 export type SituationDeLInstruction = 'A_EXECUTER' | 'ECHEANCE_DEPASSEE' | 'EXECUTEE_DANS_LE_DELAI' | 'EXECUTEE_HORS_DELAI';
@@ -50,30 +52,29 @@ export interface VueInstructionDeDestruction {
   readonly pieces?: readonly string[];
 }
 
-export function libellePortee(instruction: VueInstructionDeDestruction): string {
+export function libellePortee(instruction: VueInstructionDeDestruction, traduire: Traduction<keyof typeof LIBELLES_MODELES_DESTRUCTION> = livre(LIBELLES_MODELES_DESTRUCTION)): string {
   switch (instruction.portee) {
     case 'USAGER':
-      return `Usager ${instruction.usager} (en cours de contrat, 10.23.06 a)`;
+      return traduire('ecran.modeles-destruction.usager-en-cours-de-contrat-10-23-06', { usager: instruction.usager });
     case 'PIECES_JOINTES':
-      return `${instruction.pieces?.length ?? 0} pièce(s) jointe(s) de l’usager ${instruction.usager}, et elles seules `
-        + '(épuration selon le calendrier de conservation, 16.19)';
+      return traduire('ecran.modeles-destruction.piece-s-jointe-s-de-l-usager-et-elles-seules', { pieces: instruction.pieces?.length ?? 0, usager: instruction.usager });
     default:
-      return `Tout l’établissement (fin du contrat, 10.23.06 b)`;
+      return traduire('ecran.modeles-destruction.tout-l-etablissement-fin-du-contrat-10-23-06-b');
   }
 }
 
-export function libelleSituation(instruction: VueInstructionDeDestruction): string {
+export function libelleSituation(instruction: VueInstructionDeDestruction, traduire: Traduction<keyof typeof LIBELLES_MODELES_DESTRUCTION> = livre(LIBELLES_MODELES_DESTRUCTION)): string {
   switch (instruction.situation) {
     case 'A_EXECUTER':
       return instruction.joursRestants === 0
-        ? 'À exécuter — échéance aujourd’hui'
-        : `À exécuter — ${instruction.joursRestants} jour(s) restant(s)`;
+        ? traduire('ecran.modeles-destruction.a-executer-echeance-aujourd-hui')
+        : traduire('ecran.modeles-destruction.a-executer-jour-s-restant', { joursRestants: instruction.joursRestants });
     case 'ECHEANCE_DEPASSEE':
-      return `Échéance dépassée de ${-instruction.joursRestants} jour(s)`;
+      return traduire('ecran.modeles-destruction.echeance-depassee-de-jour', { joursRestants: -instruction.joursRestants });
     case 'EXECUTEE_DANS_LE_DELAI':
-      return 'Exécutée dans le délai';
+      return traduire('ecran.modeles-destruction.executee-dans-le-delai');
     case 'EXECUTEE_HORS_DELAI':
-      return 'Exécutée hors délai';
+      return traduire('ecran.modeles-destruction.executee-hors-delai');
   }
 }
 

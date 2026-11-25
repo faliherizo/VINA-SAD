@@ -12,6 +12,9 @@ import {
   porteesEnClair,
 } from './service-soutien';
 import { STYLES_SOUTIEN } from './styles-soutien';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_SOUTIEN } from './libelles-soutien';
+import { LIBELLES_SERVICE_SOUTIEN } from './libelles-service-soutien';
 
 type Geste = 'APPROUVER' | 'REFUSER' | 'REVOQUER';
 
@@ -30,11 +33,9 @@ type Geste = 'APPROUVER' | 'REFUSER' | 'REVOQUER';
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
-        <h1>Accès de soutien</h1>
+        <h1>{{ t('ecran.soutien.acces-de-soutien') }}</h1>
         <p class="ts-entete-page__precision">
-          Les accès que le soutien de la plateforme demande à votre établissement : rien n’est ouvert
-          sans votre approbation, tout accès s’éteint à son échéance, et chaque lecture faite sous lui
-          vous est montrée.
+          {{ t('ecran.soutien.les-acces-que-le-soutien-de-la-plateforme') }}
         </p>
       </div>
     </header>
@@ -43,27 +44,27 @@ type Geste = 'APPROUVER' | 'REFUSER' | 'REVOQUER';
 
     <section class="ts-carte" aria-labelledby="titre-acces">
       <div class="ts-carte__entete">
-        <h2 id="titre-acces">Demandes et accès</h2>
+        <h2 id="titre-acces">{{ t('ecran.soutien.demandes-et-acces') }}</h2>
       </div>
       <div class="ts-carte__corps">
         <ul class="liste">
           @for (acces of liste(); track acces.identifiant) {
             <li class="ligne" [class.ligne--attenuee]="acces.situation !== 'EN_ATTENTE' && acces.situation !== 'EN_COURS'">
               <div class="ligne__principal">
-                <h3 class="ligne__titre">{{ acces.situationEnClair }} — demandé par {{ acces.demandeur }}</h3>
-                <p class="ligne__meta">Motif : {{ acces.motif }} · billet {{ acces.referenceDuBillet }}</p>
-                <p class="ligne__meta">Peut lire : {{ portees(acces) }}</p>
+                <h3 class="ligne__titre">{{ t('ecran.soutien.demande', { situationEnClair: acces.situationEnClair, demandeur: acces.demandeur }) }}</h3>
+                <p class="ligne__meta">{{ t('ecran.soutien.motif-billet', { motif: acces.motif, referenceDuBillet: acces.referenceDuBillet }) }}</p>
+                <p class="ligne__meta">{{ t('ecran.soutien.peut-lire', { portees: portees(acces) }) }}</p>
                 <p class="ligne__meta">
-                  Demandé le {{ acces.demandeLe | date: 'medium' }} pour {{ acces.heuresDemandees }} h
+                  {{ t('ecran.soutien.demande-le-pour-h', { demandeLe: (acces.demandeLe | date: 'medium'), heuresDemandees: acces.heuresDemandees }) }}
                 </p>
                 @if (acces.echeanceLocale) {
-                  <p class="ligne__meta">Échéance : {{ echeance(acces) }}</p>
+                  <p class="ligne__meta">{{ t('ecran.soutien.echeance', { echeance: echeance(acces) }) }}</p>
                 }
                 @for (decision of acces.decisions; track decision.le) {
                   <p class="ligne__meta">
-                    {{ natureEnClair(decision.nature) }} par {{ decision.par }} le {{ decision.le | date: 'medium' }}
+                    {{ t('ecran.soutien.par', { natureEnClair: natureEnClair(decision.nature), par: decision.par, le: (decision.le | date: 'medium') }) }}
                     @if (decision.motif) {
-                      · motif : {{ decision.motif }}
+                      {{ t('ecran.soutien.motif', { motif: decision.motif }) }}
                     }
                   </p>
                 }
@@ -74,19 +75,19 @@ type Geste = 'APPROUVER' | 'REFUSER' | 'REVOQUER';
                     type="button"
                     class="ts-bouton ts-bouton--principal"
                     [attr.aria-expanded]="ouvert() === cle(acces, 'APPROUVER')"
-                    [attr.aria-label]="'Approuver l’accès demandé par ' + acces.demandeur"
+                    [attr.aria-label]="t('ecran.soutien.approuver-l-acces-demande', { demandeur: acces.demandeur })"
                     (click)="ouvrir(acces, 'APPROUVER')"
                   >
-                    Approuver
+                    {{ t('ecran.soutien.approuver') }}
                   </button>
                   <button
                     type="button"
                     class="ts-bouton"
                     [attr.aria-expanded]="ouvert() === cle(acces, 'REFUSER')"
-                    [attr.aria-label]="'Refuser l’accès demandé par ' + acces.demandeur"
+                    [attr.aria-label]="t('ecran.soutien.refuser-l-acces-demande', { demandeur: acces.demandeur })"
                     (click)="ouvrir(acces, 'REFUSER')"
                   >
-                    Refuser
+                    {{ t('ecran.soutien.refuser') }}
                   </button>
                 }
                 @if (peutDecider() && acces.situation === 'EN_COURS') {
@@ -94,26 +95,26 @@ type Geste = 'APPROUVER' | 'REFUSER' | 'REVOQUER';
                     type="button"
                     class="ts-bouton"
                     [attr.aria-expanded]="ouvert() === cle(acces, 'REVOQUER')"
-                    [attr.aria-label]="'Révoquer l’accès de ' + acces.demandeur"
+                    [attr.aria-label]="t('ecran.soutien.revoquer-l-acces', { demandeur: acces.demandeur })"
                     (click)="ouvrir(acces, 'REVOQUER')"
                   >
-                    Révoquer
+                    {{ t('ecran.soutien.revoquer') }}
                   </button>
                 }
                 <button
                   type="button"
                   class="ts-bouton ts-bouton--discret"
-                  [attr.aria-label]="'Voir les actes faits sous l’accès de ' + acces.demandeur"
+                  [attr.aria-label]="t('ecran.soutien.voir-les-actes-faits-sous-l-acces', { demandeur: acces.demandeur })"
                   (click)="voirLesActes(acces)"
                 >
-                  Voir les actes
+                  {{ t('ecran.soutien.voir-les-actes') }}
                 </button>
               </div>
 
               @if (ouvert() === cle(acces, 'APPROUVER')) {
                 <form class="formulaire" novalidate (ngSubmit)="approuver(acces)">
                   <div class="champ">
-                    <label for="duree-accordee">Durée accordée (heures)</label>
+                    <label for="duree-accordee">{{ t('ecran.soutien.duree-accordee-heures') }}</label>
                     <input
                       id="duree-accordee"
                       class="ts-champ__controle"
@@ -125,22 +126,22 @@ type Geste = 'APPROUVER' | 'REFUSER' | 'REVOQUER';
                       [(ngModel)]="saisie.heures"
                     />
                     <p class="aide" id="duree-accordee-aide">
-                      Laissez vide pour accorder les {{ acces.heuresDemandees }} h demandées; l’accès court à partir de maintenant.
+                      {{ t('ecran.soutien.laissez-vide-pour-accorder-les-h-demandees', { heuresDemandees: acces.heuresDemandees }) }}
                     </p>
                   </div>
                   @if (erreur()) {
                     <p class="erreur" role="alert">{{ erreur() }}</p>
                   }
                   <div class="actions">
-                    <button type="submit" class="ts-bouton ts-bouton--principal">Confirmer l’approbation</button>
-                    <button type="button" class="ts-bouton ts-bouton--discret" (click)="fermer()">Annuler</button>
+                    <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.soutien.confirmer-l-approbation') }}</button>
+                    <button type="button" class="ts-bouton ts-bouton--discret" (click)="fermer()">{{ t('ecran.soutien.annuler') }}</button>
                   </div>
                 </form>
               }
               @if (ouvert() === cle(acces, 'REFUSER') || ouvert() === cle(acces, 'REVOQUER')) {
                 <form class="formulaire" novalidate (ngSubmit)="motiver(acces)">
                   <div class="champ">
-                    <label for="motif-decision">{{ ouvert() === cle(acces, 'REFUSER') ? 'Motif du refus' : 'Motif de la révocation' }}</label>
+                    <label for="motif-decision">{{ t(ouvert() === cle(acces, 'REFUSER') ? 'ecran.soutien.motif-du-refus' : 'ecran.soutien.motif-de-la-revocation') }}</label>
                     <textarea
                       id="motif-decision"
                       class="ts-champ__controle"
@@ -155,27 +156,27 @@ type Geste = 'APPROUVER' | 'REFUSER' | 'REVOQUER';
                   }
                   <div class="actions">
                     <button type="submit" class="ts-bouton ts-bouton--principal">
-                      {{ ouvert() === cle(acces, 'REFUSER') ? 'Confirmer le refus' : 'Confirmer la révocation' }}
+                      {{ t(ouvert() === cle(acces, 'REFUSER') ? 'ecran.soutien.confirmer-le-refus' : 'ecran.soutien.confirmer-la-revocation') }}
                     </button>
-                    <button type="button" class="ts-bouton ts-bouton--discret" (click)="fermer()">Annuler</button>
+                    <button type="button" class="ts-bouton ts-bouton--discret" (click)="fermer()">{{ t('ecran.soutien.annuler') }}</button>
                   </div>
                 </form>
               }
               @if (actesDe() === acces.identifiant) {
                 <div class="resultat">
-                  <h4 class="ligne__titre">Actes faits sous cet accès</h4>
+                  <h4 class="ligne__titre">{{ t('ecran.soutien.actes-faits-sous-cet-acces') }}</h4>
                   <ol class="historique">
                     @for (acte of actes(); track acte.identifiant) {
-                      <li>{{ acte.libelle }} — {{ acte.auteur }}, le {{ acte.survenuLe | date: 'medium' }}</li>
+                      <li>{{ t('ecran.soutien.le', { acte: acte.libelle, auteur: acte.auteur, survenuLe: (acte.survenuLe | date: 'medium') }) }}</li>
                     } @empty {
-                      <li class="vide">Aucune lecture faite sous cet accès.</li>
+                      <li class="vide">{{ t('ecran.soutien.aucune-lecture-faite-sous-cet-acces') }}</li>
                     }
                   </ol>
                 </div>
               }
             </li>
           } @empty {
-            <li class="vide">Aucune demande d’accès de soutien pour votre établissement.</li>
+            <li class="vide">{{ t('ecran.soutien.aucune-demande-d-acces-de-soutien-pour-votre') }}</li>
           }
         </ul>
       </div>
@@ -183,6 +184,7 @@ type Geste = 'APPROUVER' | 'REFUSER' | 'REVOQUER';
   `,
 })
 export class Soutien {
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_SOUTIEN, ...LIBELLES_SERVICE_SOUTIEN });
   private readonly service = inject(ServiceSoutien);
   private readonly notifications = inject(Notifications);
   private readonly contexte = inject(ContexteUtilisateur);
@@ -208,7 +210,7 @@ export class Soutien {
   }
 
   protected echeance(acces: AccesDeSoutien): string {
-    return echeanceEnClair(acces);
+    return echeanceEnClair(acces, this.t);
   }
 
   protected portees(acces: AccesDeSoutien): string {
@@ -216,7 +218,7 @@ export class Soutien {
   }
 
   protected natureEnClair(nature: string): string {
-    return { APPROBATION: 'Approuvé', REFUS: 'Refusé', REVOCATION: 'Révoqué' }[nature] ?? nature;
+    return { APPROBATION: this.t('ecran.soutien.approuve'), REFUS: this.t('ecran.soutien.refuse'), REVOCATION: this.t('ecran.soutien.revoque') }[nature] ?? nature;
   }
 
   protected ouvrir(acces: AccesDeSoutien, geste: Geste): void {
@@ -233,22 +235,22 @@ export class Soutien {
   protected async approuver(acces: AccesDeSoutien): Promise<void> {
     const heures = this.saisie.heures === null || `${this.saisie.heures}` === '' ? null : Number(this.saisie.heures);
     if (heures !== null && (!Number.isInteger(heures) || heures < 1 || heures > acces.heuresDemandees)) {
-      this.erreur.set(`Indiquez une durée entière de 1 à ${acces.heuresDemandees} heures, ou laissez vide.`);
+      this.erreur.set(this.t('ecran.soutien.indiquez-une-duree-entiere-de-1-a-heures', { heuresDemandees: acces.heuresDemandees }));
       return;
     }
-    await this.decider(() => this.service.approuver(acces.identifiant, heures), 'Accès approuvé : il court jusqu’à son échéance.');
+    await this.decider(() => this.service.approuver(acces.identifiant, heures), this.t('ecran.soutien.acces-approuve-il-court-jusqu-a-son-echeance'));
   }
 
   protected async motiver(acces: AccesDeSoutien): Promise<void> {
     const motif = this.saisie.motif.trim();
     const refus = this.ouvert() === this.cle(acces, 'REFUSER');
     if (!motif) {
-      this.erreur.set(refus ? 'Indiquez le motif du refus.' : 'Indiquez le motif de la révocation.');
+      this.erreur.set(this.t(refus ? 'ecran.soutien.indiquez-le-motif-du-refus' : 'ecran.soutien.indiquez-le-motif-de-la-revocation'));
       return;
     }
     await this.decider(
       () => (refus ? this.service.refuser(acces.identifiant, motif) : this.service.revoquer(acces.identifiant, motif)),
-      refus ? 'Demande refusée : rien n’est ouvert.' : 'Accès révoqué : la lecture suivante du soutien sera refusée.',
+      this.t(refus ? 'ecran.soutien.demande-refusee-rien-n-est-ouvert' : 'ecran.soutien.acces-revoque-la-lecture-suivante-du-soutien'),
     );
   }
 

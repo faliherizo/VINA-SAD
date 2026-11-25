@@ -6,6 +6,8 @@ import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
 import { FormulairePublie } from '../../partage/formulaire-dynamique';
 import { ApplicabiliteSaisie, SectionSaisie, TypeQuestion, ValidationSaisie } from './service-questionnaires';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_SERVICE_FORMULAIRES_ENRICHIS } from './libelles-service-formulaires-enrichis';
 
 /** Source du dossier qu'un champ peut nommer pour se préremplir (critère 4.4). */
 export interface SourceDeclaree {
@@ -60,6 +62,7 @@ export interface VueRetrait {
  */
 @Injectable({ providedIn: 'root' })
 export class ServiceFormulairesEnrichis {
+  private readonly t = libellesDeLEcran(LIBELLES_SERVICE_FORMULAIRES_ENRICHIS);
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
 
@@ -120,7 +123,7 @@ export class ServiceFormulairesEnrichis {
             validations,
           }),
         ),
-      'Sections et validations enregistrées.',
+      this.t('ecran.service-formulaires-enrichis.sections-et-validations-enregistrees'),
     );
   }
 
@@ -133,7 +136,7 @@ export class ServiceFormulairesEnrichis {
             applicabilite,
           ),
         ),
-      "Règle d'applicabilité enregistrée.",
+      this.t('ecran.service-formulaires-enrichis.regle-d-applicabilite-enregistree'),
     );
   }
 
@@ -165,7 +168,7 @@ export class ServiceFormulairesEnrichis {
             { motif, effectifA },
           ),
         ),
-      `Version ${numeroVersion} retirée. Les fiches déjà remplies restent lisibles avec elle.`,
+      this.t('ecran.service-formulaires-enrichis.version-retiree-les-fiches-deja-remplies', { numeroVersion }),
     );
     if (retire) {
       await this.chargerLesRetraits(code);

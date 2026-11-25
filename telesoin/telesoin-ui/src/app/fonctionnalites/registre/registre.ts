@@ -9,6 +9,8 @@ import { TuileIndicateur } from '../../partage/tuile-indicateur';
 import { MasqueNam, NamPipe, namEstValide, normaliserNam } from '../../partage/nam';
 import { RechercheDetaillee } from '../fiche-usager/recherche-detaillee';
 import { ServiceRegistre, VueIdentite } from './service-registre';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_REGISTRE } from './libelles-registre';
 
 type Onglet = 'registre' | 'dossier-clinique' | 'fichier';
 
@@ -36,15 +38,14 @@ type Onglet = 'registre' | 'dossier-clinique' | 'fichier';
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
-        <h1>Usagers</h1>
+        <h1>{{ t('ecran.registre.usagers') }}</h1>
         <p class="ts-entete-page__precision">
-          Rechercher une personne suivie, en inscrire une, ou en importer plusieurs — depuis le
-          dossier clinique ou depuis un fichier.
+          {{ t('ecran.registre.rechercher-une-personne-suivie-en-inscrire') }}
         </p>
       </div>
 
       <div class="indicateurs">
-        <ts-tuile-indicateur intitule="Fiches au registre" [valeur]="service.total()" />
+        <ts-tuile-indicateur [intitule]="t('ecran.registre.fiches-au-registre')" [valeur]="service.total()" />
       </div>
     </header>
 
@@ -54,14 +55,12 @@ type Onglet = 'registre' | 'dossier-clinique' | 'fichier';
            fonction qu'on ne voit pas est indiscernable d'une fonction qui n'existe pas — et c'est
            la conclusion qu'on en tire. -->
       <p class="reserve" role="note">
-        L'inscription d'un usager — à la main, depuis le dossier clinique ou depuis un fichier —
-        est réservée aux agents d'inscription. Vous pouvez consulter le registre et y rechercher
-        une personne.
+        {{ t('ecran.registre.l-inscription-d-un-usager-a-la-main-depuis') }}
       </p>
     }
 
     @if (peutImporter()) {
-      <div class="ts-onglets" role="tablist" aria-label="Voies d'entrée d'une fiche">
+      <div class="ts-onglets" role="tablist" [attr.aria-label]="t('ecran.registre.voies-d-entree-d-une-fiche')">
         @for (onglet of onglets; track onglet.cle) {
           <button
             type="button"
@@ -92,11 +91,11 @@ type Onglet = 'registre' | 'dossier-clinique' | 'fichier';
         >
           <div class="ts-barre-outils">
             <label class="recherche">
-              <span class="ts-lecteur-ecran">Rechercher par nom ou numéro d'assurance maladie</span>
+              <span class="ts-lecteur-ecran">{{ t('ecran.registre.rechercher-par-nom-ou-numero-d-assurance') }}</span>
               <input
                 type="search"
                 class="ts-champ__controle"
-                placeholder="Nom, prénom ou numéro d'assurance maladie"
+                [attr.placeholder]="t('ecran.registre.nom-prenom-ou-numero-d-assurance-maladie')"
                 [value]="service.terme()"
                 (input)="rechercher($event)"
               />
@@ -109,7 +108,7 @@ type Onglet = 'registre' | 'dossier-clinique' | 'fichier';
                   [checked]="service.archives()"
                   (change)="filtrerLesArchives($event)"
                 />
-                Dossiers archivés seulement
+                {{ t('ecran.registre.dossiers-archives-seulement') }}
               </label>
             }
 
@@ -120,7 +119,7 @@ type Onglet = 'registre' | 'dossier-clinique' | 'fichier';
                 [attr.aria-expanded]="creationOuverte()"
                 (click)="basculerLaCreation()"
               >
-                {{ creationOuverte() ? 'Fermer le formulaire' : 'Nouvelle fiche' }}
+                {{ t(creationOuverte() ? 'ecran.registre.fermer-le-formulaire' : 'ecran.registre.nouvelle-fiche') }}
               </button>
             }
           </div>
@@ -137,7 +136,7 @@ type Onglet = 'registre' | 'dossier-clinique' | 'fichier';
               <div class="formulaire__grille">
                 <div class="ts-champ">
                   <label class="ts-champ__intitule" for="saisie-nam">
-                    Numéro d'assurance maladie
+                    {{ t('ecran.registre.numero-d-assurance-maladie') }}
                   </label>
                   <input
                     tsMasqueNam
@@ -153,72 +152,62 @@ type Onglet = 'registre' | 'dossier-clinique' | 'fichier';
                        réseau, et laisser partir une saisie fautive ferait revenir un refus dont
                        l'utilisateur ne saurait pas quel caractère corriger. -->
                   <span id="aide-nam" class="ts-champ__aide" [class.ts-champ__aide--erreur]="namFautif()">
-                    {{
-                      namFautif()
-                        ? 'Ce numéro ne passe pas la clé de contrôle. Vérifiez la saisie.'
-                        : 'Douze caractères : quatre lettres puis huit chiffres.'
-                    }}
+                    {{ t(namFautif() ? 'ecran.registre.ce-numero-ne-passe-pas-la-cle-de-controle' : 'ecran.registre.douze-caracteres-quatre-lettres-puis-huit') }}
                   </span>
                 </div>
 
                 <div class="ts-champ">
-                  <label class="ts-champ__intitule" for="saisie-nom">Nom de famille</label>
+                  <label class="ts-champ__intitule" for="saisie-nom">{{ t('ecran.registre.nom-de-famille') }}</label>
                   <input id="saisie-nom" class="ts-champ__controle" name="nom" autocomplete="off" [(ngModel)]="nom" />
                 </div>
 
                 <div class="ts-champ">
-                  <label class="ts-champ__intitule" for="saisie-prenom">Prénom</label>
+                  <label class="ts-champ__intitule" for="saisie-prenom">{{ t('ecran.registre.prenom') }}</label>
                   <input id="saisie-prenom" class="ts-champ__controle" name="prenom" autocomplete="off" [(ngModel)]="prenom" />
                 </div>
 
                 <div class="ts-champ">
-                  <label class="ts-champ__intitule" for="saisie-naissance">Date de naissance</label>
+                  <label class="ts-champ__intitule" for="saisie-naissance">{{ t('ecran.registre.date-de-naissance') }}</label>
                   <input id="saisie-naissance" type="date" class="ts-champ__controle" name="naissance" [(ngModel)]="dateDeNaissance" />
                 </div>
 
                 <div class="ts-champ">
-                  <label class="ts-champ__intitule" for="saisie-telephone">Téléphone</label>
+                  <label class="ts-champ__intitule" for="saisie-telephone">{{ t('ecran.registre.telephone') }}</label>
                   <input id="saisie-telephone" class="ts-champ__controle" name="telephone" autocomplete="off" aria-describedby="aide-telephone" [(ngModel)]="telephone" />
-                  <span id="aide-telephone" class="ts-champ__aide">Facultatif.</span>
+                  <span id="aide-telephone" class="ts-champ__aide">{{ t('ecran.registre.facultatif') }}</span>
                 </div>
 
                 <div class="ts-champ">
-                  <label class="ts-champ__intitule" for="saisie-courriel">Courriel</label>
+                  <label class="ts-champ__intitule" for="saisie-courriel">{{ t('ecran.registre.courriel') }}</label>
                   <input id="saisie-courriel" type="email" class="ts-champ__controle" name="courriel" autocomplete="off" aria-describedby="aide-courriel" [(ngModel)]="courriel" />
-                  <span id="aide-courriel" class="ts-champ__aide">Facultatif.</span>
+                  <span id="aide-courriel" class="ts-champ__aide">{{ t('ecran.registre.facultatif') }}</span>
                 </div>
               </div>
 
               <div class="formulaire__actions">
                 <button type="submit" class="ts-bouton ts-bouton--principal" [disabled]="!saisieComplete()">
-                  Créer la fiche
+                  {{ t('ecran.registre.creer-la-fiche') }}
                 </button>
-                <button type="button" class="ts-bouton" (click)="basculerLaCreation()">Annuler</button>
+                <button type="button" class="ts-bouton" (click)="basculerLaCreation()">{{ t('ecran.registre.annuler') }}</button>
               </div>
             </form>
           }
 
           @if (service.elements().length === 0 && !service.enChargement()) {
             <p class="ts-etat-vide">
-              {{
-                service.terme()
-                  ? 'Aucune fiche ne correspond à cette recherche.'
-                  : peutImporter()
-                    ? 'Le registre est vide. Inscrivez une personne, ou importez-en depuis le dossier clinique ou un fichier.'
-                    : 'Le registre est vide. Un agent d’inscription doit y inscrire les personnes suivies.'
-              }}
+              {{ service.terme() ? t('ecran.registre.aucune-fiche-ne-correspond-a-cette-recherche') : t(peutImporter() ? 'ecran.registre.le-registre-est-vide-inscrivez-une-personne' : 'ecran.registre.le-registre-est-vide-un-agent-d-inscription') }}
             </p>
           } @else {
             <div class="ts-tableau-cadre">
               <table class="ts-tableau">
-                <caption class="ts-lecteur-ecran">Fiches du registre des usagers</caption>
+                <caption class="ts-lecteur-ecran">{{ t('ecran.registre.fiches-du-registre-des-usagers') }}</caption>
                 <thead>
                   <tr>
-                    <th scope="col">Personne</th>
-                    <th scope="col">Numéro d'assurance maladie</th>
-                    <th scope="col">Naissance</th>
-                    <th scope="col">Coordonnées</th>
-                    <th scope="col">Origine</th>
+                    <th scope="col">{{ t('ecran.registre.personne') }}</th>
+                    <th scope="col">{{ t('ecran.registre.numero-d-assurance-maladie') }}</th>
+                    <th scope="col">{{ t('ecran.registre.naissance') }}</th>
+                    <th scope="col">{{ t('ecran.registre.coordonnees') }}</th>
+                    <th scope="col">{{ t('ecran.registre.origine') }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -270,11 +259,11 @@ type Onglet = 'registre' | 'dossier-clinique' | 'fichier';
         >
           <div class="ts-barre-outils">
             <label class="recherche">
-              <span class="ts-lecteur-ecran">Chercher au dossier clinique</span>
+              <span class="ts-lecteur-ecran">{{ t('ecran.registre.chercher-au-dossier-clinique') }}</span>
               <input
                 type="search"
                 class="ts-champ__controle"
-                placeholder="Nom, prénom ou numéro d'assurance maladie"
+                [attr.placeholder]="t('ecran.registre.nom-prenom-ou-numero-d-assurance-maladie')"
                 [(ngModel)]="termeAnnuaire"
                 (keydown.enter)="chercherAuDossierClinique()"
               />
@@ -285,17 +274,17 @@ type Onglet = 'registre' | 'dossier-clinique' | 'fichier';
               [disabled]="service.enRechercheAnnuaire()"
               (click)="chercherAuDossierClinique()"
             >
-              Chercher
+              {{ t('ecran.registre.chercher') }}
             </button>
           </div>
 
           @if (service.annuaire(); as annuaire) {
             <!-- La source est nommée, et le dire n'est pas un détail : rapatrier une identité
                  fictive dans un suivi réel est une erreur difficile à défaire. -->
-            <p class="source" role="status">Source : {{ annuaire.source }}</p>
+            <p class="source" role="status">{{ t('ecran.registre.source', { source: annuaire.source }) }}</p>
 
             @if (annuaire.identites.length === 0) {
-              <p class="ts-etat-vide">Aucune identité ne correspond à cette recherche.</p>
+              <p class="ts-etat-vide">{{ t('ecran.registre.aucune-identite-ne-correspond') }}</p>
             } @else {
               <ul class="identites">
                 @for (identite of annuaire.identites; track identite.nam) {
@@ -308,7 +297,7 @@ type Onglet = 'registre' | 'dossier-clinique' | 'fichier';
                            inscrit à l'état civil. Se tromper sur la personne qu'on inscrit est le
                            genre d'erreur qu'on ne rattrape pas d'un mot. -->
                       <span class="secondaire">
-                        Naissance : {{ identite.dateDeNaissance | date: 'longDate' }}
+                        {{ t('ecran.registre.naissance-2', { dateDeNaissance: (identite.dateDeNaissance | date: 'longDate') }) }}
                         @if (identite.telephone) {
                           · {{ identite.telephone }}
                         }
@@ -316,10 +305,10 @@ type Onglet = 'registre' | 'dossier-clinique' | 'fichier';
                     </div>
 
                     @if (identite.dejaInscrit) {
-                      <span class="ts-badge ts-badge--succes">Déjà au registre</span>
+                      <span class="ts-badge ts-badge--succes">{{ t('ecran.registre.deja-au-registre') }}</span>
                     }
                     <button type="button" class="ts-bouton" (click)="examiner(identite)">
-                      {{ identite.dejaInscrit ? 'Comparer' : 'Examiner' }}
+                      {{ t(identite.dejaInscrit ? 'ecran.registre.comparer' : 'ecran.registre.examiner') }}
                       <span class="ts-lecteur-ecran">{{ identite.nom }}, {{ identite.prenom }}</span>
                     </button>
                   </li>
@@ -328,37 +317,35 @@ type Onglet = 'registre' | 'dossier-clinique' | 'fichier';
             }
           } @else if (!service.enRechercheAnnuaire()) {
             <p class="ts-etat-vide">
-              Cherchez une personne au dossier clinique pour en rapatrier l'identité.
+              {{ t('ecran.registre.cherchez-une-personne-au-dossier-clinique') }}
             </p>
           }
 
           @if (service.comparaison(); as rapprochement) {
-            <div class="arbitrage" role="group" [attr.aria-label]="'Rapprochement de ' + rapprochement.nam">
+            <div class="arbitrage" role="group" [attr.aria-label]="t('ecran.registre.rapprochement', { nam: rapprochement.nam })">
               <h2>{{ titreDuRapprochement(rapprochement.issue) }}</h2>
 
               @if (rapprochement.issue === 'NOUVEAU') {
                 <p class="precision">
-                  Cette personne n'est pas encore au registre. Le rapatriement créera sa fiche.
+                  {{ t('ecran.registre.cette-personne-n-est-pas-encore-au-registre') }}
                 </p>
               } @else if (rapprochement.issue === 'IDENTIQUE') {
                 <p class="precision">
-                  La fiche locale et le dossier clinique disent la même chose. Rien à arbitrer.
+                  {{ t('ecran.registre.la-fiche-locale-et-le-dossier-clinique-disent') }}
                 </p>
               } @else {
                 <p class="precision">
-                  Votre équipe a pu corriger une coordonnée que le dossier clinique n'a pas encore.
-                  Rapatrier écrase la valeur locale : la comparaison est faite champ par champ, avant
-                  le geste.
+                  {{ t('ecran.registre.votre-equipe-a-pu-corriger-une-coordonnee') }}
                 </p>
 
                 <div class="ts-tableau-cadre">
                   <table class="ts-tableau">
-                    <caption class="ts-lecteur-ecran">Écarts entre le dossier clinique et la fiche locale</caption>
+                    <caption class="ts-lecteur-ecran">{{ t('ecran.registre.ecarts-entre-le-dossier-clinique-et-la-fiche') }}</caption>
                     <thead>
                       <tr>
-                        <th scope="col">Champ</th>
-                        <th scope="col">Dossier clinique</th>
-                        <th scope="col">Fiche locale</th>
+                        <th scope="col">{{ t('ecran.registre.champ') }}</th>
+                        <th scope="col">{{ t('ecran.registre.dossier-clinique') }}</th>
+                        <th scope="col">{{ t('ecran.registre.fiche-locale') }}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -380,14 +367,10 @@ type Onglet = 'registre' | 'dossier-clinique' | 'fichier';
                   class="ts-bouton ts-bouton--principal"
                   (click)="rapatrier(rapprochement.nam, rapprochement.issue === 'DIVERGENT')"
                 >
-                  {{
-                    rapprochement.issue === 'DIVERGENT'
-                      ? 'Rapatrier et écraser les écarts'
-                      : 'Rapatrier au registre'
-                  }}
+                  {{ t(rapprochement.issue === 'DIVERGENT' ? 'ecran.registre.rapatrier-et-ecraser-les-ecarts' : 'ecran.registre.rapatrier-au-registre') }}
                 </button>
                 <button type="button" class="ts-bouton" (click)="service.oublierLaComparaison()">
-                  Renoncer
+                  {{ t('ecran.registre.renoncer') }}
                 </button>
               </div>
             </div>
@@ -404,26 +387,24 @@ type Onglet = 'registre' | 'dossier-clinique' | 'fichier';
           tabindex="0"
         >
           <p class="precision">
-            Un fichier séparé par des points-virgules, des virgules ou des tabulations. La première
-            ligne porte les noms de colonnes. Les accents d'un export de tableur Windows sont lus
-            sans conversion préalable.
+            {{ t('ecran.registre.un-fichier-separe-par-des-points-virgules') }}
           </p>
 
           @if (service.format(); as format) {
             <dl class="format">
-              <dt>Colonnes reconnues</dt>
+              <dt>{{ t('ecran.registre.colonnes-reconnues') }}</dt>
               <dd>
                 @for (colonne of format.attendues; track colonne) {
                   <code>{{ colonne }}</code>
                 }
               </dd>
-              <dt>Première ligne</dt>
+              <dt>{{ t('ecran.registre.premiere-ligne') }}</dt>
               <dd><code class="format__exemple">{{ format.exemple }}</code></dd>
             </dl>
           }
 
           <div class="depot">
-            <label class="ts-champ__intitule" for="depot-fichier">Fichier d'usagers</label>
+            <label class="ts-champ__intitule" for="depot-fichier">{{ t('ecran.registre.fichier-d-usagers') }}</label>
             <input
               id="depot-fichier"
               type="file"
@@ -434,27 +415,26 @@ type Onglet = 'registre' | 'dossier-clinique' | 'fichier';
               (change)="importer($event)"
             />
             <span id="aide-depot" class="ts-champ__aide">
-              Une ligne par personne. Le numéro d'assurance maladie sert de clé : relancer le même
-              fichier ne crée pas de doublon.
+              {{ t('ecran.registre.une-ligne-par-personne-le-numero-d-assurance') }}
             </span>
           </div>
 
           @if (service.enImport()) {
-            <p role="status" class="precision">Lecture du fichier…</p>
+            <p role="status" class="precision">{{ t('ecran.registre.lecture-du-fichier') }}</p>
           }
 
           @if (service.compteRendu(); as compte) {
             <div class="compte-rendu" role="status">
-              <h2>Compte rendu de l'import</h2>
+              <h2>{{ t('ecran.registre.compte-rendu-de-l-import') }}</h2>
 
               <div class="indicateurs">
-                <ts-tuile-indicateur intitule="Lignes lues" [valeur]="compte.lues" />
-                <ts-tuile-indicateur intitule="Fiches créées" [valeur]="compte.creees" />
-                <ts-tuile-indicateur intitule="Déjà au registre" [valeur]="compte.deja" />
+                <ts-tuile-indicateur [intitule]="t('ecran.registre.lignes-lues')" [valeur]="compte.lues" />
+                <ts-tuile-indicateur [intitule]="t('ecran.registre.fiches-creees')" [valeur]="compte.creees" />
+                <ts-tuile-indicateur [intitule]="t('ecran.registre.deja-au-registre')" [valeur]="compte.deja" />
                 <!-- Saillante seulement s'il y a des refus : une tuile toujours mise en avant
                      cesse d'être un signal. -->
                 <ts-tuile-indicateur
-                  intitule="Lignes refusées"
+                  [intitule]="t('ecran.registre.lignes-refusees')"
                   [valeur]="compte.refusees"
                   [saillante]="compte.refusees > 0"
                 />
@@ -465,11 +445,11 @@ type Onglet = 'registre' | 'dossier-clinique' | 'fichier';
                      d'origine, et « 12 lignes refusées » ne dit pas lesquelles. -->
                 <div class="ts-tableau-cadre">
                   <table class="ts-tableau">
-                    <caption class="ts-lecteur-ecran">Lignes refusées et motif du refus</caption>
+                    <caption class="ts-lecteur-ecran">{{ t('ecran.registre.lignes-refusees-et-motif-du-refus') }}</caption>
                     <thead>
                       <tr>
-                        <th scope="col">Ligne</th>
-                        <th scope="col">Motif du refus</th>
+                        <th scope="col">{{ t('ecran.registre.ligne') }}</th>
+                        <th scope="col">{{ t('ecran.registre.motif-du-refus') }}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -485,7 +465,7 @@ type Onglet = 'registre' | 'dossier-clinique' | 'fichier';
               }
 
               <button type="button" class="ts-bouton" (click)="service.oublierLeCompteRendu()">
-                Fermer le compte rendu
+                {{ t('ecran.registre.fermer-le-compte-rendu') }}
               </button>
             </div>
           }
@@ -684,14 +664,15 @@ type Onglet = 'registre' | 'dossier-clinique' | 'fichier';
   `,
 })
 export class Registre implements OnInit {
+  protected readonly t = libellesDeLEcran(LIBELLES_REGISTRE);
   protected readonly service = inject(ServiceRegistre);
   private readonly contexte = inject(ContexteUtilisateur);
 
-  protected readonly onglets = [
-    { cle: 'registre' as const, libelle: 'Registre' },
-    { cle: 'dossier-clinique' as const, libelle: 'Dossier clinique' },
-    { cle: 'fichier' as const, libelle: 'Fichier' },
-  ];
+  protected readonly onglets = ((t) => ([
+    { cle: 'registre' as const, get libelle() { return t('ecran.registre.registre'); } },
+    { cle: 'dossier-clinique' as const, get libelle() { return t('ecran.registre.dossier-clinique'); } },
+    { cle: 'fichier' as const, get libelle() { return t('ecran.registre.fichier'); } },
+  ]))(this.t);
 
   private readonly ongletActif = signal<Onglet>('registre');
   protected readonly actif = this.ongletActif.asReadonly();
@@ -843,11 +824,11 @@ export class Registre implements OnInit {
   protected titreDuRapprochement(issue: 'NOUVEAU' | 'IDENTIQUE' | 'DIVERGENT'): string {
     switch (issue) {
       case 'NOUVEAU':
-        return 'Personne encore inconnue du registre';
+        return this.t('ecran.registre.personne-encore-inconnue-du-registre');
       case 'IDENTIQUE':
-        return 'Aucun écart avec le dossier clinique';
+        return this.t('ecran.registre.aucun-ecart-avec-le-dossier-clinique');
       case 'DIVERGENT':
-        return 'Écarts à arbitrer avant le rapatriement';
+        return this.t('ecran.registre.ecarts-a-arbitrer-avant-le-rapatriement');
     }
   }
 

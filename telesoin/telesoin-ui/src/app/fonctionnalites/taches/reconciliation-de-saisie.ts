@@ -6,6 +6,8 @@ import { Observable, firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_RECONCILIATION_DE_SAISIE } from './libelles-reconciliation-de-saisie';
 
 /** Un champ nommé et sa valeur, en mots. */
 export interface ChampDeReconciliation {
@@ -73,28 +75,27 @@ export interface VueReconciliation {
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
-        <h1>Réconcilier une saisie de terrain</h1>
+        <h1>{{ t('ecran.reconciliation-de-saisie.reconcilier-une-saisie-de-terrain') }}</h1>
         <p class="ts-entete-page__precision">
-          Ce que l'intervenant a saisi hors ligne, à côté de ce que le serveur sait de la visite. Heures de
-          l'établissement.
+          {{ t('ecran.reconciliation-de-saisie.ce-que-l-intervenant-a-saisi-hors-ligne-a-cote') }}
         </p>
       </div>
     </header>
 
     <p class="ts-lecteur-ecran" role="status">{{ annonce() }}</p>
-    <p><a class="retour" routerLink="/taches">Retour aux tâches</a></p>
+    <p><a class="retour" routerLink="/taches">{{ t('ecran.reconciliation-de-saisie.retour-aux-taches') }}</a></p>
 
     @if (vue(); as conflit) {
       <section class="ts-carte" aria-labelledby="titre-conflit">
         <div class="ts-carte__entete">
-          <h2 id="titre-conflit">{{ conflit.libelleNature }} en conflit</h2>
+          <h2 id="titre-conflit">{{ t('ecran.reconciliation-de-saisie.en-conflit', { libelleNature: conflit.libelleNature }) }}</h2>
         </div>
         <div class="ts-carte__corps">
           <dl class="champs">
-            <div><dt>Intervenant</dt><dd>{{ conflit.intervenant }}</dd></div>
-            <div><dt>Saisie faite le</dt><dd>{{ conflit.saisieA | date: 'yyyy-MM-dd HH:mm' }}</dd></div>
-            <div><dt>Reçue le</dt><dd>{{ conflit.recueA | date: 'yyyy-MM-dd HH:mm' }}</dd></div>
-            <div><dt>Pourquoi elle n'a pas été appliquée</dt><dd>{{ conflit.motifDuConflit ?? '—' }}</dd></div>
+            <div><dt>{{ t('ecran.reconciliation-de-saisie.intervenant') }}</dt><dd>{{ conflit.intervenant }}</dd></div>
+            <div><dt>{{ t('ecran.reconciliation-de-saisie.saisie-faite') }}</dt><dd>{{ conflit.saisieA | date: 'yyyy-MM-dd HH:mm' }}</dd></div>
+            <div><dt>{{ t('ecran.reconciliation-de-saisie.recue') }}</dt><dd>{{ conflit.recueA | date: 'yyyy-MM-dd HH:mm' }}</dd></div>
+            <div><dt>{{ t('ecran.reconciliation-de-saisie.pourquoi-elle-n-a-pas-ete-appliquee') }}</dt><dd>{{ conflit.motifDuConflit ?? '—' }}</dd></div>
           </dl>
         </div>
       </section>
@@ -102,27 +103,27 @@ export interface VueReconciliation {
       <div class="cotes">
         <section class="ts-carte" aria-labelledby="titre-saisie">
           <div class="ts-carte__entete">
-            <h2 id="titre-saisie">Saisi hors ligne</h2>
+            <h2 id="titre-saisie">{{ t('ecran.reconciliation-de-saisie.saisi-hors-ligne') }}</h2>
           </div>
           <div class="ts-carte__corps">
             <dl class="champs">
               @for (champ of conflit.saisie; track champ.libelle) {
                 <div><dt>{{ champ.libelle }}</dt><dd>{{ champ.valeur }}</dd></div>
               }
-              <div><dt>Version du service au téléchargement</dt><dd>{{ conflit.versionAttendue }}</dd></div>
+              <div><dt>{{ t('ecran.reconciliation-de-saisie.version-du-service-au-telechargement') }}</dt><dd>{{ conflit.versionAttendue }}</dd></div>
             </dl>
           </div>
         </section>
         <section class="ts-carte" aria-labelledby="titre-serveur">
           <div class="ts-carte__entete">
-            <h2 id="titre-serveur">Au serveur</h2>
+            <h2 id="titre-serveur">{{ t('ecran.reconciliation-de-saisie.au-serveur') }}</h2>
           </div>
           <div class="ts-carte__corps">
             <dl class="champs">
               @for (champ of conflit.serveur; track champ.libelle) {
                 <div><dt>{{ champ.libelle }}</dt><dd>{{ champ.valeur }}</dd></div>
               }
-              <div><dt>Version du service maintenant</dt><dd>{{ conflit.versionActuelle }}</dd></div>
+              <div><dt>{{ t('ecran.reconciliation-de-saisie.version-du-service-maintenant') }}</dt><dd>{{ conflit.versionActuelle }}</dd></div>
             </dl>
           </div>
         </section>
@@ -130,53 +131,49 @@ export interface VueReconciliation {
 
       <section class="ts-carte" aria-labelledby="titre-decision">
         <div class="ts-carte__entete">
-          <h2 id="titre-decision">Décision</h2>
+          <h2 id="titre-decision">{{ t('ecran.reconciliation-de-saisie.decision') }}</h2>
         </div>
         <div class="ts-carte__corps">
           @if (conflit.decision; as decision) {
             <p class="note">
               @if (decision.sens === 'APPLIQUEE') {
-                Saisie appliquée sous la version {{ decision.versionDuService }} du service, par {{ decision.par }}
-                le {{ decision.le | date: 'yyyy-MM-dd HH:mm' }}.
+                {{ t('ecran.reconciliation-de-saisie.saisie-appliquee-sous-la-version-du-service', { versionDuService: decision.versionDuService, par: decision.par, le: (decision.le | date: 'yyyy-MM-dd HH:mm') }) }}
               } @else {
-                Saisie écartée par {{ decision.par }} le {{ decision.le | date: 'yyyy-MM-dd HH:mm' }} :
-                {{ decision.motif }}
+                {{ t('ecran.reconciliation-de-saisie.saisie-ecartee', { par: decision.par, le: (decision.le | date: 'yyyy-MM-dd HH:mm'), motif: decision.motif }) }}
               }
             </p>
             @if (conflit.tacheAchevee === false) {
               <p class="note">
-                La tâche reste ouverte : son cycle de vie ne permet pas de l'achever d'un seul pas. Achevez-la
-                depuis la file.
+                {{ t('ecran.reconciliation-de-saisie.la-tache-reste-ouverte-son-cycle-de-vie') }}
               </p>
             }
           } @else {
             @if (!conflit.rejouable) {
               <p class="note">
-                Cette saisie a été reçue avant que le serveur la garde sous une forme rejouable : reprenez-la à la
-                main au besoin, puis écartez-la.
+                {{ t('ecran.reconciliation-de-saisie.cette-saisie-a-ete-recue-avant-que-le-serveur') }}
               </p>
             }
             <div class="actions">
               <button type="button" class="ts-bouton ts-bouton--principal"
                       [disabled]="!conflit.rejouable || enCours()" (click)="appliquer(conflit)">
-                Appliquer la saisie
+                {{ t('ecran.reconciliation-de-saisie.appliquer-la-saisie') }}
               </button>
               <button type="button" class="ts-bouton" aria-controls="ecart-de-saisie"
                       [attr.aria-expanded]="ecartOuvert()" [disabled]="enCours()"
                       (click)="ecartOuvert.set(!ecartOuvert())">
-                Écarter la saisie…
+                {{ t('ecran.reconciliation-de-saisie.ecarter-la-saisie') }}
               </button>
             </div>
             @if (ecartOuvert()) {
               <form id="ecart-de-saisie" class="formulaire" (submit)="$event.preventDefault(); ecarter(conflit)">
                 <div class="ts-champ">
-                  <label class="ts-champ__intitule" for="motif-de-l-ecart">Motif de l'écart</label>
+                  <label class="ts-champ__intitule" for="motif-de-l-ecart">{{ t('ecran.reconciliation-de-saisie.motif-de-l-ecart') }}</label>
                   <textarea id="motif-de-l-ecart" class="ts-champ__controle" maxlength="1000" [value]="motif()"
                             (input)="motif.set($any($event.target).value)"></textarea>
                 </div>
                 <div class="actions">
                   <button type="submit" class="ts-bouton ts-bouton--danger"
-                          [disabled]="!motif().trim() || enCours()">Écarter</button>
+                          [disabled]="!motif().trim() || enCours()">{{ t('ecran.reconciliation-de-saisie.ecarter') }}</button>
                 </div>
               </form>
             }
@@ -184,11 +181,12 @@ export interface VueReconciliation {
         </div>
       </section>
     } @else if (introuvable()) {
-      <p class="note">Aucune saisie en conflit n'est rattachée à cette tâche, ou vous ne pouvez pas la lire.</p>
+      <p class="note">{{ t('ecran.reconciliation-de-saisie.aucune-saisie-en-conflit-n-est-rattachee') }}</p>
     }
   `,
 })
 export class ReconciliationDeSaisie {
+  protected readonly t = libellesDeLEcran(LIBELLES_RECONCILIATION_DE_SAISIE);
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
 
@@ -215,12 +213,12 @@ export class ReconciliationDeSaisie {
 
   protected async appliquer(conflit: VueReconciliation): Promise<void> {
     await this.decider(() => this.http.post<VueReconciliation>(`${this.adresse(conflit.tache)}/application`,
-      { versionLue: conflit.versionActuelle }), 'Saisie appliquée au dossier.');
+      { versionLue: conflit.versionActuelle }), this.t('ecran.reconciliation-de-saisie.saisie-appliquee-au-dossier'));
   }
 
   protected async ecarter(conflit: VueReconciliation): Promise<void> {
     await this.decider(() => this.http.post<VueReconciliation>(`${this.adresse(conflit.tache)}/ecart`,
-      { motif: this.motif().trim() }), 'Saisie écartée.');
+      { motif: this.motif().trim() }), this.t('ecran.reconciliation-de-saisie.saisie-ecartee-2'));
   }
 
   private async decider(requete: () => Observable<VueReconciliation>, message: string): Promise<void> {
@@ -233,7 +231,7 @@ export class ReconciliationDeSaisie {
       this.annonce.set(message);
     } catch {
       // L'intercepteur a dit pourquoi dans les messages; l'état a pu changer : l'écran se relit.
-      this.annonce.set('La décision n’a pas été enregistrée : l’écran est relu.');
+      this.annonce.set(this.t('ecran.reconciliation-de-saisie.la-decision-n-a-pas-ete-enregistree-l-ecran'));
       await this.charger(this.tache());
     } finally {
       this.enCours.set(false);

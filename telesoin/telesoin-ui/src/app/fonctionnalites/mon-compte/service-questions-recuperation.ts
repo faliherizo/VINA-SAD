@@ -3,6 +3,8 @@ import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_SERVICE_QUESTIONS_RECUPERATION } from './libelles-service-questions-recuperation';
 
 export interface EtatDesQuestions {
   readonly definies: boolean;
@@ -26,6 +28,7 @@ export interface Redaction {
  */
 @Injectable({ providedIn: 'root' })
 export class ServiceQuestionsDeRecuperation {
+  private readonly t = libellesDeLEcran(LIBELLES_SERVICE_QUESTIONS_RECUPERATION);
   private readonly http = inject(HttpClient);
 
   private readonly etatCourant = signal<EtatDesQuestions | null>(null);
@@ -55,11 +58,11 @@ export class ServiceQuestionsDeRecuperation {
         this.http.put(urlApi('/api/questions-de-recuperation'), { questions }),
       );
       await this.charger();
-      this.succesCourant.set('Vos questions sont enregistrées.');
+      this.succesCourant.set(this.t('ecran.service-questions-recuperation.vos-questions-sont-enregistrees'));
       return true;
     } catch {
       this.echecCourant.set(
-        'Rédigez trois questions au moins, avec des réponses d’au moins trois caractères.',
+        this.t('ecran.service-questions-recuperation.redigez-trois-questions-au-moins'),
       );
       return false;
     } finally {
@@ -75,7 +78,7 @@ export class ServiceQuestionsDeRecuperation {
       await firstValueFrom(this.http.delete(urlApi('/api/questions-de-recuperation')));
       await this.charger();
     } catch {
-      this.echecCourant.set('L’opération n’a pas abouti. Réessayez dans un instant.');
+      this.echecCourant.set(this.t('ecran.service-questions-recuperation.l-operation-n-a-pas-abouti-reessayez'));
     } finally {
       this.enCoursCourant.set(false);
     }

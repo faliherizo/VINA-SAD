@@ -4,6 +4,9 @@ import { RouterLink } from '@angular/router';
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
 import { urlApi } from '../../noyau/configuration';
 import { ServiceIntegration } from './service-integration';
+import { interpoler, libellesDeLEcran } from '../../noyau/libelles';
+import { EXEMPLE_DE_LOT, EXEMPLE_DE_TRAME, EXEMPLE_D_APPAIRAGE, commandeDeVerification } from './exemples-d-integration';
+import { LIBELLES_INTEGRATION } from './libelles-integration';
 
 /**
  * Connecter un appareil : le contrat technique, en un seul endroit.
@@ -24,12 +27,10 @@ import { ServiceIntegration } from './service-integration';
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
-        <h1>Connecter un appareil</h1>
+        <h1>{{ t('ecran.integration.connecter-un-appareil') }}</h1>
         <p class="ts-entete-page__precision">
-          Comment une mesure part d'un appareil et arrive au dossier : protocole, format, adresse et
-          authentification. Pour installer un modèle précis chez quelqu'un, la marche à suivre est
-          sur sa fiche, à l'écran
-          <a routerLink="/objets-connectes">Objets connectés</a>.
+          {{ t('ecran.integration.comment-une-mesure-part-d-un-appareil') }}
+          <a routerLink="/objets-connectes">{{ t('ecran.integration.objets-connectes') }}</a>.
         </p>
       </div>
     </header>
@@ -39,56 +40,53 @@ import { ServiceIntegration } from './service-integration';
       Une ancre nue se résout contre la balise « base » du document — « /#chemins », c'est-à-dire
       la racine — et éjecte donc vers la page publique au lieu de défiler dans la page courante.
     -->
-    <nav class="sommaire" aria-label="Sections de la page">
-      <a [routerLink]="[]" fragment="chemins">Les deux chemins</a>
-      <a [routerLink]="[]" fragment="appairage">Appairage</a>
-      <a [routerLink]="[]" fragment="trame">Déposer une trame</a>
-      <a [routerLink]="[]" fragment="lot">Déposer un lot</a>
-      <a [routerLink]="[]" fragment="reseau">Réseau d'une passerelle</a>
-      <a routerLink="/console-objets">Console d'essai</a>
-      <a [routerLink]="[]" fragment="references">Tables de référence</a>
+    <nav class="sommaire" [attr.aria-label]="t('ecran.integration.sections-de-la-page')">
+      <a [routerLink]="[]" fragment="chemins">{{ t('ecran.integration.les-deux-chemins') }}</a>
+      <a [routerLink]="[]" fragment="appairage">{{ t('ecran.integration.appairage') }}</a>
+      <a [routerLink]="[]" fragment="trame">{{ t('ecran.integration.deposer-une-trame') }}</a>
+      <a [routerLink]="[]" fragment="lot">{{ t('ecran.integration.deposer-un-lot') }}</a>
+      <a [routerLink]="[]" fragment="reseau">{{ t('ecran.integration.reseau-d-une-passerelle') }}</a>
+      <a routerLink="/console-objets">{{ t('ecran.integration.console-d-essai') }}</a>
+      <a [routerLink]="[]" fragment="references">{{ t('ecran.integration.tables-de-reference') }}</a>
       @if (peutVoirLaDescription()) {
-        <a [routerLink]="[]" fragment="description">Description OpenAPI</a>
+        <a [routerLink]="[]" fragment="description">{{ t('ecran.integration.description-openapi') }}</a>
       }
     </nav>
 
     <!-- ------------------------------------------------------ Les deux chemins -->
     <section id="chemins" class="ts-carte bloc" aria-labelledby="titre-chemins">
-      <div class="ts-carte__entete"><h2 id="titre-chemins">Les deux chemins d'entrée</h2></div>
+      <div class="ts-carte__entete"><h2 id="titre-chemins">{{ t('ecran.integration.les-deux-chemins-d-entree') }}</h2></div>
       <div class="ts-carte__corps">
         <p>
-          Une mesure entre par l'une de deux adresses, et le choix n'est pas indifférent : il décide
-          de qui affirme l'identité de la personne mesurée.
+          {{ t('ecran.integration.une-mesure-entre-par-l-une-de-deux-adresses') }}
         </p>
 
         <div class="tableau-defilant">
 
         <table>
-          <caption class="ts-lecteur-ecran">Comparaison des deux adresses d'entrée</caption>
+          <caption class="ts-lecteur-ecran">{{ t('ecran.integration.comparaison-des-deux-adresses-d-entree') }}</caption>
           <thead>
             <tr>
-              <th scope="col">Adresse</th>
-              <th scope="col">Qui l'appelle</th>
-              <th scope="col">Qui désigne l'usager</th>
+              <th scope="col">{{ t('ecran.integration.adresse') }}</th>
+              <th scope="col">{{ t('ecran.integration.qui-l-appelle') }}</th>
+              <th scope="col">{{ t('ecran.integration.qui-designe-l-usager') }}</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td><code>POST /api/objets-connectes/trames</code></td>
-              <td>Un appareil, une passerelle, un relais de fabricant</td>
+              <td><code>{{ t('ecran.integration.post-api-objets-connectes-trames') }}</code></td>
+              <td>{{ t('ecran.integration.un-appareil-une-passerelle-un-relais') }}</td>
               <td>
-                <strong>L'appairage</strong>, à partir du numéro de série. L'appelant ne fournit
-                jamais l'usager — il ne le connaît pas, et ne doit pas pouvoir l'affirmer.
+                <strong>{{ t('ecran.integration.l-appairage') }}</strong>{{ t('ecran.integration.a-partir-du-numero-de-serie-l-appelant') }}
               </td>
             </tr>
             <tr>
-              <td><code>POST /api/ingestion/mesures</code></td>
+              <td><code>{{ t('ecran.integration.post-api-ingestion-mesures') }}</code></td>
               <td>
-                Un système déjà autorisé : application de l'usager, saisie assistée en RI ou RPA,
-                report de carnet, relais téléphonique
+                {{ t('ecran.integration.un-systeme-deja-autorise-application') }}
               </td>
               <td>
-                <strong>L'appelant</strong>, qui porte la responsabilité de l'identité transmise.
+                <strong>{{ t('ecran.integration.l-appelant') }}</strong>{{ t('ecran.integration.qui-porte-la-responsabilite-de-l-identite') }}
               </td>
             </tr>
           </tbody>
@@ -96,95 +94,53 @@ import { ServiceIntegration } from './service-integration';
           </div>
 
         <p class="avertissement">
-          <strong>Pourquoi cette séparation.</strong> Un appareil qui pourrait nommer la personne
-          mesurée permettrait, en changeant un identifiant dans une trame, d'écrire une saturation
-          au dossier de quelqu'un d'autre. Le numéro de série, lui, ne vaut que ce que l'appairage
-          en dit — et l'appairage est un geste tracé, fait par une personne habilitée.
+          <strong>{{ t('ecran.integration.pourquoi-cette-separation') }}</strong> {{ t('ecran.integration.un-appareil-qui-pourrait-nommer-la-personne') }}
         </p>
       </div>
     </section>
 
     <!-- ------------------------------------------------------------ Appairage -->
     <section id="appairage" class="ts-carte bloc" aria-labelledby="titre-appairage">
-      <div class="ts-carte__entete"><h2 id="titre-appairage">1. Apparier l'appareil</h2></div>
+      <div class="ts-carte__entete"><h2 id="titre-appairage">{{ t('ecran.integration.1-apparier-l-appareil') }}</h2></div>
       <div class="ts-carte__corps">
         <p>
-          L'appairage lie un numéro de série à une personne. Sans lui, une trame est reçue puis
-          <strong>écartée</strong> : le serveur ne devine pas à qui elle appartient.
+          {{ t('ecran.integration.l-appairage-lie-un-numero-de-serie') }}
+          <strong>{{ t('ecran.integration.ecartee') }}</strong> {{ t('ecran.integration.le-serveur-ne-devine-pas-a-qui-elle-appartient') }}
         </p>
-        <pre><code>POST /api/objets-connectes/appairages
-Content-Type: application/json
-X-XSRF-TOKEN: &lt;jeton d'anti-rejeu&gt;
-
-{{ '{' }}
-  "numeroDeSerie": "OXY-4417-002931",
-  "codeModele": "NONIN-3230",
-  "usager": "11111111-1111-4111-8111-111111111111"
-{{ '}' }}</code></pre>
+        <pre><code>{{ exempleDAppairage() }}</code></pre>
         <p>
-          Réservé aux habilitations <em>parc</em>, <em>intervenant</em>, <em>pilotage</em> et
-          <em>inscription</em>. La clôture d'un appairage exige un motif — un appareil qui cesse
-          d'émettre sans qu'on sache pourquoi est indiscernable d'un appareil en panne.
+          {{ t('ecran.integration.reserve-aux-habilitations') }} <em>{{ t('ecran.integration.parc') }}</em>, <em>{{ t('ecran.integration.intervenant') }}</em>, <em>{{ t('ecran.integration.pilotage') }}</em> {{ t('ecran.integration.et') }}
+          <em>{{ t('ecran.integration.inscription') }}</em>{{ t('ecran.integration.la-cloture-d-un-appairage-exige-un-motif') }}
         </p>
       </div>
     </section>
 
     <!-- --------------------------------------------------------- Déposer une trame -->
     <section id="trame" class="ts-carte bloc" aria-labelledby="titre-trame">
-      <div class="ts-carte__entete"><h2 id="titre-trame">2. Déposer une trame</h2></div>
+      <div class="ts-carte__entete"><h2 id="titre-trame">{{ t('ecran.integration.2-deposer-une-trame') }}</h2></div>
       <div class="ts-carte__corps">
         <p>
-          <strong>Transport</strong> : HTTPS, port 443, sur le domaine de l'établissement. Aucun
-          autre port n'est ouvert — ni MQTT direct, ni port propriétaire. Une passerelle cellulaire
-          ou un relais de fabricant traduit son protocole radio en cet appel.
+          <strong>{{ t('ecran.integration.transport') }}</strong> {{ t('ecran.integration.https-port-443-sur-le-domaine') }}
         </p>
-        <pre><code>POST /api/objets-connectes/trames
-Content-Type: application/json
-
-{{ '{' }}
-  "numeroDeSerie": "OXY-4417-002931",
-  "codeModele": "NONIN-3230",
-  "chargeHexadecimale": "0217A4015F",
-  "champs": {{ '{' }} "batterie": "84" {{ '}' }},
-  "recueA": "2026-08-20T14:31:07Z"
-{{ '}' }}</code></pre>
+        <pre><code>{{ exempleDeTrame }}</code></pre>
         <p>
-          La charge utile est transmise en <strong>hexadécimal</strong>, non en base64 : elle se
-          relit octet par octet quand on cherche pourquoi une trame n'a pas été décodée, ce que le
-          base64 interdit. Les appareils qui n'émettent pas de binaire renseignent
-          <code>champs</code> à la place.
+          {{ t('ecran.integration.la-charge-utile-est-transmise') }} <strong>{{ t('ecran.integration.hexadecimal') }}</strong>{{ t('ecran.integration.non-en-base64-elle-se-relit-octet-par-octet') }}
+          <code>{{ t('ecran.integration.champs') }}</code> {{ t('ecran.integration.a-la-place') }}
         </p>
         <p>
-          <strong>Horodatage</strong> : <code>recueA</code> est l'heure de réception. L'heure de
-          <em>prise</em> est déduite du décodage. C'est elle qui gouverne le rapprochement et
-          l'évaluation des seuils — une passerelle qui revient en ligne après trois jours de
-          coupure retransmet son tampon, et ses mesures s'inscrivent aux heures où elles ont
-          réellement été prises.
+          <strong>{{ t('ecran.integration.horodatage') }}</strong> : <code>{{ t('ecran.integration.recuea') }}</code> {{ t('ecran.integration.est-l-heure-de-reception-l-heure') }}
+          <em>{{ t('ecran.integration.prise') }}</em> {{ t('ecran.integration.est-deduite-du-decodage-c-est-elle') }}
         </p>
       </div>
     </section>
 
     <!-- ------------------------------------------------------------- Déposer un lot -->
     <section id="lot" class="ts-carte bloc" aria-labelledby="titre-lot">
-      <div class="ts-carte__entete"><h2 id="titre-lot">Déposer un lot de mesures déjà décodées</h2></div>
+      <div class="ts-carte__entete"><h2 id="titre-lot">{{ t('ecran.integration.deposer-un-lot-de-mesures-deja-decodees') }}</h2></div>
       <div class="ts-carte__corps">
-        <pre><code>POST /api/ingestion/mesures
-Content-Type: application/json
-
-[
-  {{ '{' }}
-    "usager": "11111111-1111-4111-8111-111111111111",
-    "parametre": "SATURATION_OXYGENE",
-    "valeur": 94,
-    "priseA": "2026-08-20T13:05:00Z",
-    "numeroSerieAppareil": "OXY-4417-002931",
-    "modeCollecte": "AUTOMATIQUE"
-  {{ '}' }}
-]</code></pre>
+        <pre><code>{{ exempleDeLot }}</code></pre>
         <p>
-          Cinq cents mesures au plus par lot. La réponse est <code>202 Accepted</code> et rend, pour
-          chaque mesure, l'occurrence rapprochée, le nombre d'alertes engendrées et le délai de
-          transmission — de quoi diagnostiquer une passerelle qui accumule du retard.
+          {{ t('ecran.integration.cinq-cents-mesures-au-plus-par-lot-la-reponse') }} <code>{{ t('ecran.integration.202-accepted') }}</code> {{ t('ecran.integration.et-rend-pour-chaque-mesure-l-occurrence') }}
         </p>
       </div>
     </section>
@@ -192,114 +148,99 @@ Content-Type: application/json
     <!-- ------------------------------------------------------- Tables de référence -->
     <section id="reseau" class="ts-carte bloc" aria-labelledby="titre-reseau">
       <div class="ts-carte__entete">
-        <h2 id="titre-reseau">Configurer le réseau d'une passerelle</h2>
+        <h2 id="titre-reseau">{{ t('ecran.integration.configurer-le-reseau-d-une-passerelle') }}</h2>
       </div>
 
       <div class="ts-carte__corps">
         <p>
-          Un capteur Bluetooth, Zigbee ou LoRaWAN ne joint jamais le serveur lui-même : il parle à
-          une <strong>passerelle</strong>, et c'est elle qu'on configure. Un appareil cellulaire ou
-          un relais de fabricant, lui, se configure directement.
+          {{ t('ecran.integration.un-capteur-bluetooth-zigbee-ou-lorawan') }} <strong>{{ t('ecran.integration.passerelle') }}</strong>{{ t('ecran.integration.et-c-est-elle-qu-on-configure-un-appareil') }}
         </p>
 
-        <h3>Adresse du serveur — un nom, jamais une adresse IP</h3>
+        <h3>{{ t('ecran.integration.adresse-du-serveur-un-nom-jamais-une-adresse') }}</h3>
         <div class="tableau-defilant">
           <table>
-            <caption class="ts-lecteur-ecran">Paramètres réseau à saisir sur la passerelle</caption>
+            <caption class="ts-lecteur-ecran">{{ t('ecran.integration.parametres-reseau-a-saisir-sur-la-passerelle') }}</caption>
             <thead>
               <tr>
-                <th scope="col">Paramètre</th>
-                <th scope="col">Valeur</th>
-                <th scope="col">Pourquoi</th>
+                <th scope="col">{{ t('ecran.integration.parametre') }}</th>
+                <th scope="col">{{ t('ecran.integration.valeur') }}</th>
+                <th scope="col">{{ t('ecran.integration.pourquoi') }}</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td>Adresse de dépôt</td>
-                <td><code>https://{{ hote() }}/api/objets-connectes/trames</code></td>
+                <td>{{ t('ecran.integration.adresse-de-depot') }}</td>
+                <td><code>{{ t('ecran.integration.https-api-objets-connectes-trames', { hote: hote() }) }}</code></td>
                 <td>
-                  Le certificat est délivré au <strong>nom</strong> : saisir une adresse IP fait
-                  échouer la validation TLS, et l'adresse change à chaque redéploiement.
+                  {{ t('ecran.integration.le-certificat-est-delivre') }} <strong>{{ t('ecran.integration.nom') }}</strong> {{ t('ecran.integration.saisir-une-adresse-ip-fait-echouer') }}
                 </td>
               </tr>
               <tr>
-                <td>Port</td>
-                <td>443 (HTTPS)</td>
-                <td>Aucun autre port n'est ouvert vers la plateforme.</td>
+                <td>{{ t('ecran.integration.port') }}</td>
+                <td>{{ t('ecran.integration.443-https') }}</td>
+                <td>{{ t('ecran.integration.aucun-autre-port-n-est-ouvert-vers') }}</td>
               </tr>
               <tr>
-                <td>Sortie réseau</td>
-                <td>443/TCP autorisé vers l'extérieur</td>
+                <td>{{ t('ecran.integration.sortie-reseau') }}</td>
+                <td>{{ t('ecran.integration.443-tcp-autorise-vers-l-exterieur') }}</td>
                 <td>
-                  Aucune entrée n'est requise : la passerelle appelle, elle n'est jamais appelée.
-                  Elle n'a donc besoin d'aucune redirection de port ni d'adresse IP publique.
+                  {{ t('ecran.integration.aucune-entree-n-est-requise-la-passerelle') }}
                 </td>
               </tr>
               <tr>
-                <td>Résolution de noms (DNS)</td>
-                <td>Celui de la résidence, ou 9.9.9.9</td>
-                <td>Sans résolution, le nom du serveur ne mène nulle part.</td>
+                <td>{{ t('ecran.integration.resolution-de-noms-dns') }}</td>
+                <td>{{ t('ecran.integration.celui-de-la-residence-ou-9-9-9-9') }}</td>
+                <td>{{ t('ecran.integration.sans-resolution-le-nom-du-serveur-ne-mene') }}</td>
               </tr>
               <tr>
-                <td>Horloge (NTP)</td>
-                <td>Synchronisée — <code>pool.ntp.org</code></td>
+                <td>{{ t('ecran.integration.horloge-ntp') }}</td>
+                <td>{{ t('ecran.integration.synchronisee') }} <code>{{ t('ecran.integration.pool-ntp-org') }}</code></td>
                 <td>
-                  <strong>Le point le plus souvent négligé.</strong> Une mesure porte son heure de
-                  prise, et le serveur <strong>refuse</strong> une heure située dans le futur : une
-                  passerelle dont l'horloge avance voit ses mesures rejetées. Une horloge en retard,
-                  elle, les inscrit au mauvais moment — et les seuils sont évalués sur ces heures-là.
+                  <strong>{{ t('ecran.integration.le-point-le-plus-souvent-neglige') }}</strong> {{ t('ecran.integration.une-mesure-porte-son-heure-de-prise') }} <strong>{{ t('ecran.integration.refuse') }}</strong> {{ t('ecran.integration.une-heure-situee-dans-le-futur-une-passerelle') }}
                 </td>
               </tr>
               <tr>
-                <td>Mandataire (proxy)</td>
-                <td>Selon l'établissement</td>
+                <td>{{ t('ecran.integration.mandataire-proxy') }}</td>
+                <td>{{ t('ecran.integration.selon-l-etablissement') }}</td>
                 <td>
-                  En résidence ou en CHSLD, la sortie passe souvent par un mandataire : il doit
-                  laisser passer le nom du serveur sans interception TLS, faute de quoi la
-                  passerelle refuse un certificat qu'elle ne reconnaît pas.
+                  {{ t('ecran.integration.en-residence-ou-en-chsld-la-sortie-passe') }}
                 </td>
               </tr>
             </tbody>
           </table>
         </div>
 
-        <h3>Adresse fixe sur le réseau local</h3>
+        <h3>{{ t('ecran.integration.adresse-fixe-sur-le-reseau-local') }}</h3>
         <p>
-          Elle n'est <strong>jamais nécessaire pour joindre la plateforme</strong> — la passerelle
-          sort, elle n'entre pas. Elle ne se justifie qu'à l'intérieur du domicile ou de
-          l'établissement : réserver son adresse au routeur (bail statique par adresse MAC) évite
-          qu'un technicien la cherche à chaque intervention. Le choix appartient au réseau hôte, non
-          à la plateforme.
+          {{ t('ecran.integration.elle') }} <strong>{{ t('ecran.integration.jamais-necessaire-pour-joindre-la-plateforme') }}</strong> {{ t('ecran.integration.la-passerelle-sort-elle-n-entre-pas-elle') }}
         </p>
 
-        <h3>Vérifier depuis la passerelle</h3>
+        <h3>{{ t('ecran.integration.verifier-depuis-la-passerelle') }}</h3>
         <pre class="exemple"><code>{{ verification() }}</code></pre>
         <p class="precision">
-          Une réponse <code>401</code> est un bon signe : le nom se résout, le certificat est
-          accepté, le serveur répond — il ne manque que l'authentification. Une erreur de résolution
-          ou de certificat se distingue ainsi d'un identifiant refusé.
+          {{ t('ecran.integration.une-reponse') }} <code>401</code> {{ t('ecran.integration.est-un-bon-signe-le-nom-se-resout') }}
         </p>
       </div>
     </section>
 
     <section id="references" class="ts-carte bloc" aria-labelledby="titre-references">
       <div class="ts-carte__entete">
-        <h2 id="titre-references">Tables de référence</h2>
-        <span class="ts-etiquette">lues depuis le serveur</span>
+        <h2 id="titre-references">{{ t('ecran.integration.tables-de-reference') }}</h2>
+        <span class="ts-etiquette">{{ t('ecran.integration.lues-depuis-le-serveur') }}</span>
       </div>
       <div class="ts-carte__corps">
         @if (service.enChargement()) {
           <div class="ts-squelette squelette"></div>
         } @else if (service.contrat(); as contrat) {
-          <h3>Protocoles de transport reconnus</h3>
+          <h3>{{ t('ecran.integration.protocoles-de-transport-reconnus') }}</h3>
           <div class="tableau-defilant">
           <table>
-            <caption class="ts-lecteur-ecran">Protocoles de transport et besoin de passerelle</caption>
+            <caption class="ts-lecteur-ecran">{{ t('ecran.integration.protocoles-de-transport-et-besoin') }}</caption>
             <thead>
               <tr>
-                <th scope="col">Code</th>
-                <th scope="col">Protocole</th>
-                <th scope="col">Passerelle requise</th>
+                <th scope="col">{{ t('ecran.integration.code') }}</th>
+                <th scope="col">{{ t('ecran.integration.protocole') }}</th>
+                <th scope="col">{{ t('ecran.integration.passerelle-requise') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -307,21 +248,21 @@ Content-Type: application/json
                 <tr>
                   <td><code>{{ protocole.code }}</code></td>
                   <td>{{ protocole.libelle }}</td>
-                  <td>{{ protocole.exigeUnePasserelle ? 'Oui' : 'Non' }}</td>
+                  <td>{{ t(protocole.exigeUnePasserelle ? 'ecran.integration.oui' : 'ecran.integration.non') }}</td>
                 </tr>
               }
             </tbody>
           </table>
           </div>
 
-          <h3>Formats de message décodés</h3>
+          <h3>{{ t('ecran.integration.formats-de-message-decodes') }}</h3>
           <div class="tableau-defilant">
           <table>
-            <caption class="ts-lecteur-ecran">Formats de message</caption>
+            <caption class="ts-lecteur-ecran">{{ t('ecran.integration.formats-de-message') }}</caption>
             <thead>
               <tr>
-                <th scope="col">Code</th>
-                <th scope="col">Format</th>
+                <th scope="col">{{ t('ecran.integration.code') }}</th>
+                <th scope="col">{{ t('ecran.integration.format') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -335,20 +276,19 @@ Content-Type: application/json
           </table>
           </div>
 
-          <h3>Paramètres mesurables</h3>
+          <h3>{{ t('ecran.integration.parametres-mesurables') }}</h3>
           <p class="precision">
-            Le code LOINC accompagne chaque paramètre : c'est lui qui fait foi hors de la
-            plateforme, lorsqu'une mesure part vers un dossier clinique.
+            {{ t('ecran.integration.le-code-loinc-accompagne-chaque-parametre-c') }}
           </p>
           <div class="tableau-defilant">
           <table>
-            <caption class="ts-lecteur-ecran">Paramètres, unités et codes LOINC</caption>
+            <caption class="ts-lecteur-ecran">{{ t('ecran.integration.parametres-unites-et-codes-loinc') }}</caption>
             <thead>
               <tr>
-                <th scope="col">Code</th>
-                <th scope="col">Paramètre</th>
-                <th scope="col">Unité</th>
-                <th scope="col">LOINC</th>
+                <th scope="col">{{ t('ecran.integration.code') }}</th>
+                <th scope="col">{{ t('ecran.integration.parametre') }}</th>
+                <th scope="col">{{ t('ecran.integration.unite') }}</th>
+                <th scope="col">{{ t('ecran.integration.loinc') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -364,14 +304,14 @@ Content-Type: application/json
           </table>
           </div>
 
-          <h3>Familles d'appareils</h3>
+          <h3>{{ t('ecran.integration.familles-d-appareils') }}</h3>
           <div class="tableau-defilant">
           <table>
-            <caption class="ts-lecteur-ecran">Familles d'appareils et paramètres produits</caption>
+            <caption class="ts-lecteur-ecran">{{ t('ecran.integration.familles-d-appareils-et-parametres-produits') }}</caption>
             <thead>
               <tr>
-                <th scope="col">Famille</th>
-                <th scope="col">Paramètres produits</th>
+                <th scope="col">{{ t('ecran.integration.famille') }}</th>
+                <th scope="col">{{ t('ecran.integration.parametres-produits') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -385,14 +325,14 @@ Content-Type: application/json
           </table>
           </div>
 
-          <h3>Modes de collecte</h3>
+          <h3>{{ t('ecran.integration.modes-de-collecte') }}</h3>
           <div class="tableau-defilant">
           <table>
-            <caption class="ts-lecteur-ecran">Modes de collecte</caption>
+            <caption class="ts-lecteur-ecran">{{ t('ecran.integration.modes-de-collecte') }}</caption>
             <thead>
               <tr>
-                <th scope="col">Code</th>
-                <th scope="col">Mode</th>
+                <th scope="col">{{ t('ecran.integration.code') }}</th>
+                <th scope="col">{{ t('ecran.integration.mode') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -406,7 +346,7 @@ Content-Type: application/json
           </table>
           </div>
         } @else {
-          <p class="precision">Contrat d'intégration indisponible pour l'instant.</p>
+          <p class="precision">{{ t('ecran.integration.contrat-d-integration-indisponible') }}</p>
         }
       </div>
     </section>
@@ -414,30 +354,27 @@ Content-Type: application/json
     <!-- ------------------------------------------------------- Description OpenAPI -->
     @if (peutVoirLaDescription()) {
       <section id="description" class="ts-carte bloc" aria-labelledby="titre-description">
-        <div class="ts-carte__entete"><h2 id="titre-description">Description OpenAPI</h2></div>
+        <div class="ts-carte__entete"><h2 id="titre-description">{{ t('ecran.integration.description-openapi') }}</h2></div>
         <div class="ts-carte__corps">
           <p>
-            La description complète de l'interface de programmation est engendrée depuis les
-            contrôleurs — elle ne peut donc pas dériver du code.
+            {{ t('ecran.integration.la-description-complete-de-l-interface') }}
           </p>
           <ul class="liens">
             <li>
               <a [href]="adresseSwagger()" target="_blank" rel="noopener">
-                Explorateur Swagger UI
+                {{ t('ecran.integration.explorateur-swagger-ui') }}
               </a>
-              <span class="precision">— essayer les adresses depuis le navigateur</span>
+              <span class="precision">{{ t('ecran.integration.essayer-les-adresses-depuis-le-navigateur') }}</span>
             </li>
             <li>
               <a [href]="adresseOpenApi()" target="_blank" rel="noopener">
-                Description OpenAPI (JSON)
+                {{ t('ecran.integration.description-openapi-json') }}
               </a>
-              <span class="precision">— à charger dans Postman, Insomnia ou un générateur de client</span>
+              <span class="precision">{{ t('ecran.integration.a-charger-dans-postman-insomnia') }}</span>
             </li>
           </ul>
           <p class="avertissement">
-            Elle n'est pas publique : elle cartographie des adresses qui manipulent des
-            renseignements de santé. Seules les habilitations <em>pilotage</em> et <em>parc</em> y
-            accèdent — celles qui intègrent.
+            {{ t('ecran.integration.elle-n-est-pas-publique-elle-cartographie') }} <em>{{ t('ecran.integration.pilotage') }}</em> {{ t('ecran.integration.et') }} <em>{{ t('ecran.integration.parc') }}</em> {{ t('ecran.integration.y-accedent-celles-qui-integrent') }}
           </p>
         </div>
       </section>
@@ -534,6 +471,7 @@ Content-Type: application/json
   `,
 })
 export class Integration implements OnInit {
+  protected readonly t = libellesDeLEcran(LIBELLES_INTEGRATION);
   protected readonly service = inject(ServiceIntegration);
   private readonly contexte = inject(ContexteUtilisateur);
 
@@ -551,15 +489,14 @@ export class Integration implements OnInit {
    */
   protected readonly hote = computed(() => globalThis.location?.host ?? 'telesoin.votre-etablissement.ca');
 
-  /** Commande de vérification, avec le nom réel du serveur déjà en place. */
-  protected readonly verification = computed(
-    () =>
-      `curl -sS -o /dev/null -w '%{http_code}\\n' \\
-` +
-      `  https://${this.hote()}/api/objets-connectes/trames \\
-` +
-      `  -X POST -H 'Content-Type: application/json' -d '[]'`,
+  protected readonly exempleDAppairage = computed(() =>
+    interpoler(EXEMPLE_D_APPAIRAGE, { jeton: this.t('ecran.integration.jeton-d-anti-rejeu') }),
   );
+  protected readonly exempleDeTrame = EXEMPLE_DE_TRAME;
+  protected readonly exempleDeLot = EXEMPLE_DE_LOT;
+
+  /** Commande de vérification, avec le nom réel du serveur déjà en place. */
+  protected readonly verification = computed(() => commandeDeVerification(this.hote()));
 
   ngOnInit(): void {
     void this.service.charger();

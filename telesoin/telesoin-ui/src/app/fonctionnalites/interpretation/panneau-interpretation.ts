@@ -17,6 +17,9 @@ import {
 } from '../../partage/modeles-sante';
 import { Notifications } from '../../noyau/notifications';
 import { ServiceInterpretation } from './service-interpretation';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_PANNEAU_INTERPRETATION } from './libelles-panneau-interpretation';
+import { LIBELLES_MODELES_SANTE } from '../../partage/libelles-modeles-sante';
 
 /**
  * Aide à l'interprétation, dans le dossier d'un usager.
@@ -48,8 +51,8 @@ import { ServiceInterpretation } from './service-interpretation';
     -->
     <section class="ts-carte" aria-labelledby="titre-interpretation">
       <div class="ts-carte__entete">
-        <h2 id="titre-interpretation">Aide à l'interprétation</h2>
-        <span class="ts-etiquette">Aide à la décision — ne remplace pas le jugement clinique</span>
+        <h2 id="titre-interpretation">{{ t('ecran.panneau-interpretation.aide-a-l-interpretation') }}</h2>
+        <span class="ts-etiquette">{{ t('ecran.panneau-interpretation.aide-a-la-decision-ne-remplace-pas-le-jugement') }}</span>
       </div>
 
       <div class="ts-carte__corps">
@@ -57,55 +60,51 @@ import { ServiceInterpretation } from './service-interpretation';
           <div class="consentement">
             <div class="consentement__ligne">
               <div>
-                <p class="ts-lecteur-ecran" id="etat-consentement">État du consentement</p>
+                <p class="ts-lecteur-ecran" id="etat-consentement">{{ t('ecran.panneau-interpretation.etat-du-consentement') }}</p>
                 <strong aria-describedby="etat-consentement">
                   @if (!decision.sollicite) {
-                    Consentement non recueilli
+                    {{ t('ecran.panneau-interpretation.consentement-non-recueilli') }}
                   } @else if (decision.accorde) {
-                    Consentement accordé
+                    {{ t('ecran.panneau-interpretation.consentement-accorde') }}
                   } @else {
-                    Aide automatisée refusée par la personne
+                    {{ t('ecran.panneau-interpretation.aide-automatisee-refusee-par-la-personne') }}
                   }
                 </strong>
                 <p class="vide">
                   @if (!decision.sollicite) {
-                    La question n'a jamais été posée à cette personne. Aucune lecture ne sera
-                    produite tant qu'elle ne l'aura pas été.
+                    {{ t('ecran.panneau-interpretation.la-question-n-a-jamais-ete-posee') }}
                   } @else if (decision.empechementDeLAutorisationIa && decision.accorde) {
                     <!-- Le consentement n'est pas en cause : le dire, sinon on la solliciterait de nouveau. -->
-                    Cette personne accepte une relecture automatisée; c'est l'établissement qui n'est
-                    pas autorisé à la faire rédiger par un modèle d'IA.
+                    {{ t('ecran.panneau-interpretation.cette-personne-accepte-une-relecture') }}
                   } @else if (!decision.lectureActuellementPossible && decision.accorde) {
-                    Cette personne accepte une relecture, mais refuse que ses données sortent de
-                    l'établissement. Le rédacteur configuré transmet hors du parc.
+                    {{ t('ecran.panneau-interpretation.cette-personne-accepte-une-relecture-mais') }}
                   } @else if (decision.note) {
                     {{ decision.note }}
                   }
                 </p>
                 <p class="synthese__signature">
-                  Rédacteur configuré&nbsp;: {{ decision.redacteurConfigure }}
+                  {{ t('ecran.panneau-interpretation.redacteur-configure', { redacteurConfigure: decision.redacteurConfigure }) }}
                   @if (decision.redacteurTransmetHorsDuParc) {
-                    — transmet des données hors de l'établissement
+                    {{ t('ecran.panneau-interpretation.transmet-des-donnees-hors-de-l-etablissement') }}
                   } @else {
-                    — aucune donnée ne sort du parc
+                    {{ t('ecran.panneau-interpretation.aucune-donnee-ne-sort-du-parc') }}
                   }
                   @if (decision.redacteurFondeSurUnModele) {
-                    · modèle d'intelligence artificielle, soumis à l'autorisation de l'organisme
+                    {{ t('ecran.panneau-interpretation.modele-d-intelligence-artificielle-soumis') }}
                   } @else {
-                    · règles déterministes, qui ne sont pas de l'intelligence artificielle
+                    {{ t('ecran.panneau-interpretation.regles-deterministes-qui-ne-sont-pas') }}
                   }
                 </p>
                 @if (decision.empechementDeLAutorisationIa; as empechement) {
                   <p class="ts-avis ts-avis--avertissement" role="status">
-                    Aucune nouvelle lecture ne peut être demandée&nbsp;: {{ empechement }} (Contrat 10.26).
-                    Les lectures déjà produites restent consultables et se relisent comme avant.
+                    {{ t('ecran.panneau-interpretation.aucune-nouvelle-lecture-ne-peut-etre-demandee', { empechement }) }}
                   </p>
                 }
               </div>
 
               @if (peutRecueillir()) {
                 <button type="button" class="ts-bouton ts-bouton--compact" (click)="basculerLeConsentement()">
-                  {{ consentementOuvert() ? 'Annuler' : 'Recueillir la décision' }}
+                  {{ t(consentementOuvert() ? 'ecran.panneau-interpretation.annuler' : 'ecran.panneau-interpretation.recueillir-la-decision') }}
                 </button>
               }
             </div>
@@ -120,7 +119,7 @@ import { ServiceInterpretation } from './service-interpretation';
                     [(ngModel)]="formConsentement.accorde"
                   />
                   <span>
-                    La personne accepte qu'une aide automatisée relise son dossier.
+                    {{ t('ecran.panneau-interpretation.la-personne-accepte-qu-une-aide-automatisee') }}
                   </span>
                 </label>
 
@@ -133,14 +132,12 @@ import { ServiceInterpretation } from './service-interpretation';
                     [(ngModel)]="formConsentement.autoriseLeRedacteurDistant"
                   />
                   <span>
-                    Elle accepte en outre que ses données, dépouillées de son nom et de son numéro
-                    d'assurance maladie, soient transmises à un rédacteur hébergé hors de
-                    l'établissement.
+                    {{ t('ecran.panneau-interpretation.elle-accepte-en-outre-que-ses-donnees') }}
                   </span>
                 </label>
 
                 <div class="champ">
-                  <label for="consentement-note">Note (facultatif)</label>
+                  <label for="consentement-note">{{ t('ecran.panneau-interpretation.note-facultatif') }}</label>
                   <textarea
                     id="consentement-note"
                     class="ts-champ__controle"
@@ -152,7 +149,7 @@ import { ServiceInterpretation } from './service-interpretation';
                 </div>
 
                 <div class="actions">
-                  <button type="submit" class="ts-bouton">Consigner la décision</button>
+                  <button type="submit" class="ts-bouton">{{ t('ecran.panneau-interpretation.consigner-la-decision') }}</button>
                 </div>
               </form>
             }
@@ -163,7 +160,7 @@ import { ServiceInterpretation } from './service-interpretation';
           <p class="indisponible" role="alert">
             <span>{{ message }}</span>
             <button type="button" class="ts-bouton ts-bouton--compact" (click)="demander()">
-              Réessayer
+              {{ t('ecran.panneau-interpretation.reessayer') }}
             </button>
           </p>
         }
@@ -171,7 +168,7 @@ import { ServiceInterpretation } from './service-interpretation';
         @if (peutDemander() && service.decision()?.lectureActuellementPossible) {
           <form class="demande" (ngSubmit)="demander()">
             <div class="champ">
-              <label for="lecture-motif">Motif de la demande (facultatif)</label>
+              <label for="lecture-motif">{{ t('ecran.panneau-interpretation.motif-de-la-demande-facultatif') }}</label>
               <input
                 id="lecture-motif"
                 class="ts-champ__controle"
@@ -181,22 +178,22 @@ import { ServiceInterpretation } from './service-interpretation';
                 aria-describedby="lecture-motif-aide"
               />
               <span class="vide" id="lecture-motif-aide">
-                « Tousse depuis trois jours » ne se lit pas comme un bilan de routine.
+                {{ t('ecran.panneau-interpretation.tousse-depuis-trois-jours-ne-se-lit-pas-comme') }}
               </span>
             </div>
 
             <div class="champ">
-              <label for="lecture-fenetre">Fenêtre lue</label>
+              <label for="lecture-fenetre">{{ t('ecran.panneau-interpretation.fenetre-lue') }}</label>
               <select id="lecture-fenetre" class="ts-champ__controle" name="jours" [(ngModel)]="jours">
-                <option [value]="7">7 derniers jours</option>
-                <option [value]="14">14 derniers jours</option>
-                <option [value]="30">30 derniers jours</option>
-                <option [value]="90">90 derniers jours</option>
+                <option [value]="7">{{ t('ecran.panneau-interpretation.7-derniers-jours') }}</option>
+                <option [value]="14">{{ t('ecran.panneau-interpretation.14-derniers-jours') }}</option>
+                <option [value]="30">{{ t('ecran.panneau-interpretation.30-derniers-jours') }}</option>
+                <option [value]="90">{{ t('ecran.panneau-interpretation.90-derniers-jours') }}</option>
               </select>
             </div>
 
             <button type="submit" class="ts-bouton" [disabled]="service.enRedaction()">
-              {{ service.enRedaction() ? 'Lecture en cours…' : 'Demander une lecture' }}
+              {{ t(service.enRedaction() ? 'ecran.panneau-interpretation.lecture-en-cours' : 'ecran.panneau-interpretation.demander-une-lecture') }}
             </button>
           </form>
         }
@@ -204,7 +201,7 @@ import { ServiceInterpretation } from './service-interpretation';
         <p class="ts-lecteur-ecran" role="status">{{ annonce() }}</p>
 
         @if (service.syntheses().length === 0) {
-          <p class="vide">Aucune lecture n'a encore été produite pour ce dossier.</p>
+          <p class="vide">{{ t('ecran.panneau-interpretation.aucune-lecture-n-a-encore-ete-produite') }}</p>
         } @else {
           @for (synthese of service.syntheses(); track synthese.identifiant) {
             <article class="synthese" [class.synthese--perimee]="synthese.perimee">
@@ -216,7 +213,7 @@ import { ServiceInterpretation } from './service-interpretation';
                 <span class="vide">
                   {{ synthese.declencheur }} · {{ synthese.redigeeA | date: 'medium' }}
                   @if (synthese.perimee) {
-                    · lecture ancienne, d'autres données ont pu survenir depuis
+                    {{ t('ecran.panneau-interpretation.lecture-ancienne-d-autres-donnees-ont-pu') }}
                   }
                 </span>
               </div>
@@ -228,8 +225,7 @@ import { ServiceInterpretation } from './service-interpretation';
                 }
                 @if (!synthese.statuee) {
                   <span>
-                    — cette lecture ne fonde aucune décision tant qu'une personne soignante ne l'a
-                    pas relue.
+                    {{ t('ecran.panneau-interpretation.cette-lecture-ne-fonde-aucune-decision-tant-qu') }}
                   </span>
                 }
               </p>
@@ -238,12 +234,12 @@ import { ServiceInterpretation } from './service-interpretation';
 
               @if (synthese.observations.length > 0) {
                 <div class="bloc">
-                  <h4>Ce qui a été observé</h4>
+                  <h4>{{ t('ecran.panneau-interpretation.ce-qui-a-ete-observe') }}</h4>
                   <ul>
                     @for (observation of synthese.observations; track observation.sujet + observation.constat) {
                       <li class="observation">
                         <strong>{{ observation.sujet }}</strong> — {{ observation.constat }}
-                        <span class="observation__appui">Appui&nbsp;: {{ observation.appui }}</span>
+                        <span class="observation__appui">{{ t('ecran.panneau-interpretation.appui', { appui: observation.appui }) }}</span>
                       </li>
                     }
                   </ul>
@@ -252,14 +248,14 @@ import { ServiceInterpretation } from './service-interpretation';
 
               @if (synthese.pistes.length > 0) {
                 <div class="bloc">
-                  <h4>Pistes proposées — à confirmer par examen clinique</h4>
+                  <h4>{{ t('ecran.panneau-interpretation.pistes-proposees-a-confirmer-par-examen') }}</h4>
                   <ul>
                     @for (piste of synthese.pistes; track piste.intitule) {
                       <li class="piste">
                         <strong>{{ piste.intitule }}</strong>
                         <span class="ts-etiquette">{{ piste.certitude }}</span>
                         <p class="observation__appui">{{ piste.raisonnement }}</p>
-                        <span class="observation__appui">À vérifier&nbsp;:</span>
+                        <span class="observation__appui">{{ t('ecran.panneau-interpretation.a-verifier') }}</span>
                         <ul class="piste__verifier">
                           @for (element of piste.elementsAVerifier; track element) {
                             <li>{{ element }}</li>
@@ -273,7 +269,7 @@ import { ServiceInterpretation } from './service-interpretation';
 
               @if (synthese.recommandations.length > 0) {
                 <div class="bloc">
-                  <h4>Suites proposées</h4>
+                  <h4>{{ t('ecran.panneau-interpretation.suites-proposees') }}</h4>
                   <ol>
                     @for (suite of synthese.recommandations; track suite.libelle; let rang = $index) {
                       <li class="suite">
@@ -288,7 +284,7 @@ import { ServiceInterpretation } from './service-interpretation';
                             class="ts-bouton ts-bouton--compact"
                             (click)="retenir(synthese, rang, suite.libelle)"
                           >
-                            Retenir et ouvrir une tâche
+                            {{ t('ecran.panneau-interpretation.retenir-et-ouvrir-une-tache') }}
                           </button>
                         }
                       </li>
@@ -300,29 +296,27 @@ import { ServiceInterpretation } from './service-interpretation';
               @if (peutStatuer() && !synthese.statuee) {
                 <div class="actions">
                   <button type="button" class="ts-bouton ts-bouton--compact" (click)="statuer(synthese, 'VALIDEE')">
-                    Valider
+                    {{ t('ecran.panneau-interpretation.valider') }}
                   </button>
                   <button
                     type="button"
                     class="ts-bouton ts-bouton--discret ts-bouton--compact"
                     (click)="statuer(synthese, 'CORRIGEE')"
                   >
-                    Corriger
+                    {{ t('ecran.panneau-interpretation.corriger') }}
                   </button>
                   <button
                     type="button"
                     class="ts-bouton ts-bouton--discret ts-bouton--compact"
                     (click)="statuer(synthese, 'ECARTEE')"
                   >
-                    Écarter
+                    {{ t('ecran.panneau-interpretation.ecarter') }}
                   </button>
                 </div>
               }
 
               <span class="synthese__signature">
-                Rédigée par {{ synthese.signature }} · {{ synthese.sourcesLues }} donnée(s) lue(s)
-                du {{ synthese.fenetreDebut | date: 'shortDate' }} au
-                {{ synthese.fenetreFin | date: 'shortDate' }}
+                {{ t('ecran.panneau-interpretation.redigee-par-donnee-s-lue', { signature: synthese.signature, sourcesLues: synthese.sourcesLues, fenetreDebut: (synthese.fenetreDebut | date: 'shortDate'), fenetreFin: (synthese.fenetreFin | date: 'shortDate') }) }}
               </span>
             </article>
           }
@@ -332,6 +326,7 @@ import { ServiceInterpretation } from './service-interpretation';
   `,
 })
 export class PanneauInterpretation {
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_PANNEAU_INTERPRETATION, ...LIBELLES_MODELES_SANTE });
   readonly identifiant = input.required<string>();
   /** Le pilotage clinique lit et ne provoque rien : c'est la règle du domaine, redite à l'écran. */
   readonly peutDemander = input(true);
@@ -375,7 +370,7 @@ export class PanneauInterpretation {
   }
 
   protected delai(heures: number): string {
-    return delaiLisible(heures);
+    return delaiLisible(heures, this.t);
   }
 
   protected basculerLeConsentement(): void {
@@ -401,7 +396,7 @@ export class PanneauInterpretation {
         note: this.formConsentement.note || null,
       });
       this.consentementOuvert.set(false);
-      this.annonce.set('Décision de consentement consignée.');
+      this.annonce.set(this.t('ecran.panneau-interpretation.decision-de-consentement-consignee'));
     } catch {
       // Le refus du serveur a déjà été présenté par l'intercepteur.
     }
@@ -410,10 +405,10 @@ export class PanneauInterpretation {
   protected async demander(): Promise<void> {
     try {
       await this.service.demanderUneLecture(this.identifiant(), this.jours, this.motif || null);
-      this.annonce.set('Lecture produite. Elle attend votre revue.');
+      this.annonce.set(this.t('ecran.panneau-interpretation.lecture-produite-elle-attend-votre-revue'));
       this.motif = '';
     } catch {
-      this.annonce.set("La lecture n'a pas pu être produite.");
+      this.annonce.set(this.t('ecran.panneau-interpretation.la-lecture-n-a-pas-pu-etre-produite'));
     }
   }
 
@@ -424,9 +419,7 @@ export class PanneauInterpretation {
     let commentaire: string | null = null;
     if (statut !== 'VALIDEE') {
       commentaire = window.prompt(
-        statut === 'CORRIGEE'
-          ? 'Que corrigez-vous dans cette lecture ?'
-          : 'Pourquoi écartez-vous cette lecture ?',
+        this.t(statut === 'CORRIGEE' ? 'ecran.panneau-interpretation.que-corrigez-vous-dans-cette-lecture' : 'ecran.panneau-interpretation.pourquoi-ecartez-vous-cette-lecture'),
       );
       // Corriger ou écarter sans motif est refusé par le domaine : sans lui, la personne suivante
       // verrait une lecture barrée sans savoir ce qui clochait.
@@ -436,7 +429,7 @@ export class PanneauInterpretation {
     }
     try {
       await this.service.statuer(synthese.identifiant, statut, commentaire);
-      this.annonce.set('Revue enregistrée.');
+      this.annonce.set(this.t('ecran.panneau-interpretation.revue-enregistree'));
     } catch {
       // Présenté par l'intercepteur.
     }
@@ -447,10 +440,10 @@ export class PanneauInterpretation {
       const tache = await this.service.retenirUneSuite(synthese.identifiant, rang);
       this.notifications.succes(
         tache.dejaOuverte
-          ? `« ${libelle} » avait déjà été retenue : la tâche existe.`
-          : `Tâche ouverte : « ${tache.libelle} ».`,
+          ? this.t('ecran.panneau-interpretation.avait-deja-ete-retenue-la-tache-existe', { libelle })
+          : this.t('ecran.panneau-interpretation.tache-ouverte', { tache: tache.libelle }),
       );
-      this.annonce.set(tache.dejaOuverte ? 'Tâche déjà ouverte.' : 'Tâche ouverte.');
+      this.annonce.set(this.t(tache.dejaOuverte ? 'ecran.panneau-interpretation.tache-deja-ouverte' : 'ecran.panneau-interpretation.tache-ouverte-2'));
     } catch {
       // Présenté par l'intercepteur.
     }

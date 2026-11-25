@@ -9,6 +9,8 @@ import { CLE_RETOUR_APRES_REAUTHENTIFICATION } from '../../noyau/reauthentificat
 import { OffreDeFederation, Session } from '../../noyau/session';
 import { SortieVersLeFournisseur } from '../../noyau/sortie-vers-le-fournisseur';
 import { CompteDeDemonstration, COMPTES_DE_DEMONSTRATION, METIERS } from './comptes-de-demonstration';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_CONNEXION } from './libelles-connexion';
 
 /**
  * Connexion à l'application.
@@ -33,10 +35,10 @@ import { CompteDeDemonstration, COMPTES_DE_DEMONSTRATION, METIERS } from './comp
     <main class="page" id="contenu">
       <section class="carte">
         <header class="entete">
-          <div class="marque" aria-hidden="true">VT</div>
+          <div class="marque" aria-hidden="true">{{ t('ecran.connexion.vt') }}</div>
           <div>
-            <h1>VINA TÉLÉSOIN</h1>
-            <p class="sous-titre">Soins virtuels et télésurveillance en soutien à domicile</p>
+            <h1>{{ t('ecran.connexion.vina-telesoin') }}</h1>
+            <p class="sous-titre">{{ t('ecran.connexion.soins-virtuels-et-telesurveillance-en-soutien') }}</p>
           </div>
         </header>
 
@@ -48,13 +50,12 @@ import { CompteDeDemonstration, COMPTES_DE_DEMONSTRATION, METIERS } from './comp
           -->
           <form class="formulaire" (ngSubmit)="acheverLaConnexion()">
             <p class="explication">
-              Votre compte est protégé par un second facteur. Ouvrez votre application
-              d'authentification et recopiez le code affiché.
+              {{ t('ecran.connexion.votre-compte-est-protege-par-un-second-facteur') }}
             </p>
 
             <div class="ts-champ">
               <label class="ts-champ__intitule" for="code">
-                {{ parCodeDeSecours() ? 'Code de secours' : 'Code à six chiffres' }}
+                {{ t(parCodeDeSecours() ? 'ecran.connexion.code-de-secours' : 'ecran.connexion.code-a-six-chiffres') }}
               </label>
               <input
                 id="code"
@@ -77,7 +78,7 @@ import { CompteDeDemonstration, COMPTES_DE_DEMONSTRATION, METIERS } from './comp
               class="ts-bouton ts-bouton--principal"
               [disabled]="enCours() || code.trim().length === 0"
             >
-              {{ enCours() ? 'Vérification…' : 'Continuer' }}
+              {{ t(enCours() ? 'ecran.connexion.verification' : 'ecran.connexion.continuer') }}
             </button>
 
             <!--
@@ -90,11 +91,7 @@ import { CompteDeDemonstration, COMPTES_DE_DEMONSTRATION, METIERS } from './comp
               class="ts-bouton ts-bouton--efface"
               (click)="basculerVersLeCodeDeSecours()"
             >
-              {{
-                parCodeDeSecours()
-                  ? 'J’ai mon application d’authentification'
-                  : 'Je n’ai pas mon téléphone : utiliser un code de secours'
-              }}
+              {{ t(parCodeDeSecours() ? 'ecran.connexion.j-ai-mon-application-d-authentification' : 'ecran.connexion.je-n-ai-pas-mon-telephone-utiliser-un-code') }}
             </button>
           </form>
         } @else {
@@ -110,8 +107,8 @@ import { CompteDeDemonstration, COMPTES_DE_DEMONSTRATION, METIERS } from './comp
             mot de passe avant d'y être envoyée.
           -->
           <section class="federation" aria-labelledby="titre-institutionnelle">
-            <h2 id="titre-institutionnelle">Connexion institutionnelle</h2>
-            <p class="federation__aide">Avec le compte que vous utilisez dans votre établissement.</p>
+            <h2 id="titre-institutionnelle">{{ t('ecran.connexion.connexion-institutionnelle') }}</h2>
+            <p class="federation__aide">{{ t('ecran.connexion.avec-le-compte-que-vous-utilisez-dans-votre') }}</p>
             @for (offre of federation(); track offre.etablissement) {
               <button
                 type="button"
@@ -119,24 +116,23 @@ import { CompteDeDemonstration, COMPTES_DE_DEMONSTRATION, METIERS } from './comp
                 [attr.aria-busy]="enCours() ? 'true' : null"
                 (click)="passerParLeFournisseur(offre.etablissement)"
               >
-                Se connecter avec {{ offre.libelle }}
+                {{ t('ecran.connexion.se-connecter', { offre: offre.libelle }) }}
               </button>
             }
           </section>
 
           <!-- Un trait qui porte le mot « ou » : sans lui, les deux voies se lisent comme deux
                étapes d'une même suite, et l'on croit devoir faire les deux. -->
-          <p class="federation__separateur"><span>ou</span></p>
-          <h2 class="local__titre">Compte local autorisé</h2>
+          <p class="federation__separateur"><span>{{ t('ecran.connexion.ou') }}</span></p>
+          <h2 class="local__titre">{{ t('ecran.connexion.compte-local-autorise') }}</h2>
           <p class="federation__aide">
-            Réservé aux comptes que l'établissement autorise expressément (accès d'urgence,
-            exploitation), aux usagers et à leurs proches.
+            {{ t('ecran.connexion.reserve-aux-comptes-que-l-etablissement') }}
           </p>
         }
 
         <form class="formulaire" (ngSubmit)="entrer()">
           <div class="ts-champ">
-            <label class="ts-champ__intitule" for="identifiant">Identifiant</label>
+            <label class="ts-champ__intitule" for="identifiant">{{ t('ecran.connexion.identifiant') }}</label>
             <input
               id="identifiant"
               name="identifiant"
@@ -149,7 +145,7 @@ import { CompteDeDemonstration, COMPTES_DE_DEMONSTRATION, METIERS } from './comp
           </div>
 
           <div class="ts-champ">
-            <label class="ts-champ__intitule" for="motDePasse">Mot de passe</label>
+            <label class="ts-champ__intitule" for="motDePasse">{{ t('ecran.connexion.mot-de-passe') }}</label>
             <input
               id="motDePasse"
               name="motDePasse"
@@ -171,16 +167,15 @@ import { CompteDeDemonstration, COMPTES_DE_DEMONSTRATION, METIERS } from './comp
             class="ts-bouton ts-bouton--principal"
             [disabled]="enCours() || identifiant.trim().length === 0 || motDePasse.length === 0"
           >
-            {{ enCours() ? 'Connexion…' : 'Se connecter' }}
+            {{ t(enCours() ? 'ecran.connexion.connexion' : 'ecran.connexion.se-connecter-2') }}
           </button>
         </form>
         }
 
         <details class="comptes">
-          <summary>Comptes de démonstration</summary>
+          <summary>{{ t('ecran.connexion.comptes-de-demonstration') }}</summary>
           <p class="comptes__precision">
-            Mot de passe commun : <code>{{ MOT_DE_PASSE_DEMONSTRATION }}</code>. Ces comptes
-            n'existent que dans le jeu de démonstration.
+            {{ t('ecran.connexion.mot-de-passe-commun') }} <code>{{ MOT_DE_PASSE_DEMONSTRATION }}</code>{{ t('ecran.connexion.ces-comptes-n-existent-que-dans-le-jeu') }}
           </p>
           <ul class="profils">
             @for (compte of comptes; track compte.identifiant) {
@@ -406,6 +401,7 @@ import { CompteDeDemonstration, COMPTES_DE_DEMONSTRATION, METIERS } from './comp
   `,
 })
 export class Connexion implements OnInit {
+  protected readonly t = libellesDeLEcran(LIBELLES_CONNEXION, { traduit: false });
   private readonly session = inject(Session);
   private readonly sortie = inject(SortieVersLeFournisseur);
   private readonly routeur = inject(Router);
@@ -490,7 +486,7 @@ export class Connexion implements OnInit {
       this.messageDEchec.set(
         verrou
           ? erreur.error.detail
-          : 'Ce code ne correspond pas. Vérifiez l’heure de votre appareil, puis reprenez le code affiché.',
+          : this.t('ecran.connexion.ce-code-ne-correspond-pas-verifiez-l-heure'),
       );
     } finally {
       this.connexionEnCours.set(false);
@@ -527,13 +523,13 @@ export class Connexion implements OnInit {
     const parametres = this.route.snapshot.queryParamMap;
     if (parametres.get('motif') === 'inactivite') {
       this.messageDInformation.set(
-        'Votre session a été fermée après une période d’inactivité. Reconnectez-vous pour continuer.',
+        this.t('ecran.connexion.votre-session-a-ete-fermee-apres-une-periode'),
       );
     }
     const revalidation = parametres.get('revalidation');
     if (revalidation !== null) {
       this.messageDInformation.set(
-        'Votre session doit être revalidée auprès du service d’identités de votre établissement.',
+        this.t('ecran.connexion.votre-session-doit-etre-revalidee-aupres'),
       );
       if (this.offres().some((offre) => offre.etablissement === revalidation)) {
         await this.passerParLeFournisseur(revalidation);
@@ -571,7 +567,7 @@ export class Connexion implements OnInit {
      * figurerait dans l'historique du navigateur et dans les journaux de tout intermédiaire.
      */
     this.messageDEchec.set(
-      'La connexion par le service d’identités de votre établissement n’a pas abouti. Réessayez, ou adressez-vous au soutien de votre établissement.',
+      this.t('ecran.connexion.la-connexion-par-le-service-d-identites'),
     );
   }
 
@@ -588,9 +584,9 @@ export class Connexion implements OnInit {
       return;
     }
     if (aboutie) {
-      this.notifications.succes('Identité confirmée', 'Vous pouvez refaire l’action protégée.');
+      this.notifications.succes(this.t('ecran.connexion.identite-confirmee'), this.t('ecran.connexion.vous-pouvez-refaire-l-action-protegee'));
     } else {
-      this.notifications.erreur('Identité non confirmée', 'L’action protégée n’a pas été faite.');
+      this.notifications.erreur(this.t('ecran.connexion.identite-non-confirmee'), this.t('ecran.connexion.l-action-protegee-n-a-pas-ete-faite'));
     }
     await this.routeur.navigateByUrl(destination.startsWith('/') ? destination : '/accueil');
   }
@@ -610,7 +606,7 @@ export class Connexion implements OnInit {
       this.sortie.vers(await this.session.adresseDeFederation(etablissement));
     } catch {
       this.messageDEchec.set(
-        'Le service d’identités de votre établissement n’est pas joignable. Réessayez dans quelques minutes.',
+        this.t('ecran.connexion.le-service-d-identites-de-votre-etablissement'),
       );
       this.connexionEnCours.set(false);
     }

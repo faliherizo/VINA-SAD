@@ -18,6 +18,9 @@ import {
   questionsPosees,
 } from '../../partage/modeles-espace';
 import { ServiceEspace } from './service-espace';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_ESPACE_USAGER } from './libelles-espace-usager';
+import { LIBELLES_MODELES_ESPACE } from '../../partage/libelles-modeles-espace';
 
 /**
  * Espace de l'usager : ce qu'il a à faire aujourd'hui, et rien d'autre.
@@ -42,7 +45,7 @@ import { ServiceEspace } from './service-espace';
   imports: [FormsModule, Assistant, Echanges, SuiviClinique, MaSante, SiModuleOffert, DatePipe, RouterLink],
   template: `
     @if (service.enChargement()) {
-      <p class="chargement" role="status">Chargement de votre suivi…</p>
+      <p class="chargement" role="status">{{ t('ecran.espace-usager.chargement-de-votre-suivi') }}</p>
     } @else if (service.estNonAutorise()) {
       <!--
         Un refus d'accès, dit comme tel — et non comme une panne.
@@ -53,34 +56,32 @@ import { ServiceEspace } from './service-espace';
         divulguerait précisément ce que le refus protège.
       -->
       <section class="ts-carte bloc">
-        <h1>Ce suivi n'est pas le vôtre</h1>
+        <h1>{{ t('ecran.espace-usager.ce-suivi-n-est-pas-le-votre') }}</h1>
         <p class="texte">
-          Vous n'avez pas accès à ce dossier. C'est normal si vous avez suivi un lien ancien, ou si
-          la personne ne vous a pas — ou plus — autorisé à consulter son suivi.
+          {{ t('ecran.espace-usager.vous-n-avez-pas-acces-a-ce-dossier-c') }}
         </p>
-        <a class="gros-bouton" routerLink="/accueil">Revenir à mon accueil</a>
+        <a class="gros-bouton" routerLink="/accueil">{{ t('ecran.espace-usager.revenir-a-mon-accueil') }}</a>
       </section>
     } @else if (service.estIndisponible()) {
       <section class="ts-carte bloc">
-        <h1>Votre suivi n'est pas accessible</h1>
+        <h1>{{ t('ecran.espace-usager.votre-suivi-n-est-pas-accessible') }}</h1>
         <p class="texte">
-          Nous ne parvenons pas à afficher votre suivi pour le moment. Vous pouvez réessayer dans
-          quelques minutes, ou téléphoner à votre équipe de soins.
+          {{ t('ecran.espace-usager.nous-ne-parvenons-pas-a-afficher-votre-suivi') }}
         </p>
-        <button type="button" class="gros-bouton" (click)="recharger()">Réessayer</button>
+        <button type="button" class="gros-bouton" (click)="recharger()">{{ t('ecran.espace-usager.reessayer') }}</button>
       </section>
     } @else if (service.espace(); as espace) {
       <header class="bienvenue">
-        <h1>Bonjour</h1>
+        <h1>{{ t('ecran.espace-usager.bonjour') }}</h1>
         @if (espace.toutEstFait) {
           <p class="texte">
-            Vous n'avez rien à faire pour le moment. Merci, et à bientôt.
+            {{ t('ecran.espace-usager.vous-n-avez-rien-a-faire-pour-le-moment-merci') }}
           </p>
         } @else {
           <p class="texte">
-            Voici ce qu'il y a à faire aujourd'hui.
+            {{ t('ecran.espace-usager.voici-ce-qu-il-y-a-a-faire-aujourd-hui') }}
             <strong>{{ espace.taches.length }}</strong>
-            {{ espace.taches.length > 1 ? 'mesures sont attendues' : 'mesure est attendue' }}.
+            {{ t(espace.taches.length > 1 ? 'ecran.espace-usager.mesures-sont-attendues' : 'ecran.espace-usager.mesure-est-attendue') }}.
           </p>
         }
       </header>
@@ -90,17 +91,17 @@ import { ServiceEspace } from './service-espace';
           <h2>{{ tache.libelle }}</h2>
 
           @if (tache.enRetard) {
-            <p class="rappel">Cette mesure était attendue. Vous pouvez la prendre maintenant.</p>
+            <p class="rappel">{{ t('ecran.espace-usager.cette-mesure-etait-attendue-vous-pouvez') }}</p>
           } @else {
-            <p class="texte">Prévue vers {{ tache.echeance | date: 'HH' }} h.</p>
+            <p class="texte">{{ t('ecran.espace-usager.prevue-vers-h', { echeance: (tache.echeance | date: 'HH') }) }}</p>
           }
 
           @if (tacheOuverte() === tache.identifiant) {
             <div class="saisie">
               <label class="etiquette-saisie" [attr.for]="'valeur-' + tache.identifiant">
-                Inscrivez votre {{ tache.libelle.toLowerCase() }}
+                {{ t('ecran.espace-usager.inscrivez-votre', { tache: tache.libelle.toLowerCase() }) }}
                 @if (tache.unite) {
-                  <span class="unite">en {{ tache.unite }}</span>
+                  <span class="unite">{{ t('ecran.espace-usager.en', { unite: tache.unite }) }}</span>
                 }
               </label>
 
@@ -115,7 +116,7 @@ import { ServiceEspace } from './service-espace';
                 [attr.aria-describedby]="'aide-' + tache.identifiant"
               />
               <p class="aide" [id]="'aide-' + tache.identifiant">
-                Utilisez le point ou la virgule pour les décimales.
+                {{ t('ecran.espace-usager.utilisez-le-point-ou-la-virgule') }}
               </p>
 
               <div class="actions">
@@ -125,16 +126,16 @@ import { ServiceEspace } from './service-espace';
                   [disabled]="!valeurEstValide() || service.enEnvoi()"
                   (click)="envoyerLaMesure(tache)"
                 >
-                  {{ service.enEnvoi() ? 'Envoi…' : 'Envoyer' }}
+                  {{ t(service.enEnvoi() ? 'ecran.espace-usager.envoi' : 'ecran.espace-usager.envoyer') }}
                 </button>
                 <button type="button" class="gros-bouton gros-bouton--efface" (click)="fermer()">
-                  Annuler
+                  {{ t('ecran.espace-usager.annuler') }}
                 </button>
               </div>
             </div>
           } @else {
             <button type="button" class="gros-bouton" (click)="ouvrir(tache.identifiant)">
-              Saisir ma mesure
+              {{ t('ecran.espace-usager.saisir-ma-mesure') }}
             </button>
           }
         </section>
@@ -151,7 +152,7 @@ import { ServiceEspace } from './service-espace';
                   <legend>
                     {{ question.libelle }}
                     @if (!question.obligatoire) {
-                      <span class="facultatif">(facultatif)</span>
+                      <span class="facultatif">{{ t('ecran.espace-usager.facultatif') }}</span>
                     }
                   </legend>
 
@@ -192,16 +193,16 @@ import { ServiceEspace } from './service-espace';
 
               <div class="actions">
                 <button type="submit" class="gros-bouton" [disabled]="service.enEnvoi()">
-                  {{ service.enEnvoi() ? 'Envoi…' : 'Envoyer mes réponses' }}
+                  {{ t(service.enEnvoi() ? 'ecran.espace-usager.envoi' : 'ecran.espace-usager.envoyer-mes-reponses') }}
                 </button>
                 <button type="button" class="gros-bouton gros-bouton--efface" (click)="fermer()">
-                  Annuler
+                  {{ t('ecran.espace-usager.annuler') }}
                 </button>
               </div>
             </form>
           } @else {
             <button type="button" class="gros-bouton" (click)="ouvrirLeQuestionnaire(questionnaire.code)">
-              Répondre aux questions
+              {{ t('ecran.espace-usager.repondre-aux-questions') }}
             </button>
           }
         </section>
@@ -209,7 +210,7 @@ import { ServiceEspace } from './service-espace';
 
       @if (espace.dernieresMesures.length > 0) {
         <section class="ts-carte bloc bloc--discret">
-          <h2>Ce que vous avez déjà transmis</h2>
+          <h2>{{ t('ecran.espace-usager.ce-que-vous-avez-deja-transmis') }}</h2>
           <ul class="historique">
             @for (mesure of espace.dernieresMesures; track mesure.priseA + mesure.parametre) {
               <li>
@@ -247,8 +248,7 @@ import { ServiceEspace } from './service-espace';
       <ts-suivi-clinique [identifiantUsager]="identifiant()" [vueProfessionnelle]="false" />
 
       <p class="secours" role="note">
-        En cas d'urgence, composez le <strong>911</strong>. Cet espace ne remplace pas un appel à
-        votre équipe de soins.
+        {{ t('ecran.espace-usager.en-cas-d-urgence-composez') }} <strong>911</strong>{{ t('ecran.espace-usager.cet-espace-ne-remplace-pas-un-appel-a-votre') }}
       </p>
     }
   `,
@@ -473,6 +473,7 @@ import { ServiceEspace } from './service-espace';
   `,
 })
 export class EspaceUsager {
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_ESPACE_USAGER, ...LIBELLES_MODELES_ESPACE });
   /** Alimenté par le routeur grâce à `withComponentInputBinding()`. */
   readonly identifiant = input.required<string>();
 
@@ -509,7 +510,7 @@ export class EspaceUsager {
   }
 
   protected options(question: QuestionADEmander): readonly OptionDeReponse[] {
-    return choixDe(question);
+    return choixDe(question, this.t);
   }
 
   protected valeurEstValide(): boolean {

@@ -30,6 +30,8 @@ import {
 import { ServiceSante } from './service-sante';
 import { enInstantDuJour } from '../../partage/dates';
 import { Horloge } from '../../noyau/horloge';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_DOSSIER_SANTE } from './libelles-dossier-sante';
 
 type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chronologie';
 
@@ -57,19 +59,19 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
   imports: [RouterLink, FormsModule, DatePipe, SelectionReferentiel],
   styleUrl: './dossier-sante.css',
   template: `
-    <nav class="fil" aria-label="Fil d'Ariane">
-      <a routerLink="/tableau-bord">Tableau de bord</a>
+    <nav class="fil" [attr.aria-label]="t('ecran.dossier-sante.fil-d-ariane')">
+      <a routerLink="/tableau-bord">{{ t('ecran.dossier-sante.tableau-de-bord') }}</a>
       <span aria-hidden="true">›</span>
-      <a [routerLink]="['/usagers', identifiant()]">Dossier de télésuivi</a>
+      <a [routerLink]="['/usagers', identifiant()]">{{ t('ecran.dossier-sante.dossier-de-telesuivi') }}</a>
       <span aria-hidden="true">›</span>
-      <span>Dossier de santé</span>
+      <span>{{ t('ecran.dossier-sante.dossier-de-sante') }}</span>
     </nav>
 
     <section class="entete">
       <div>
-        <h1>Dossier de santé</h1>
+        <h1>{{ t('ecran.dossier-sante.dossier-de-sante') }}</h1>
         <p class="sous-titre">
-          Problèmes, allergies, médication et consultations consignés dans votre établissement.
+          {{ t('ecran.dossier-sante.problemes-allergies-medication') }}
         </p>
       </div>
     </section>
@@ -78,13 +80,13 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
       <div class="ts-squelette" style="height: 18rem"></div>
     } @else if (service.estIntrouvable()) {
       <div class="ts-carte ts-etat-vide">
-        <strong>Dossier de santé indisponible</strong>
-        <span>Ce dossier n'est pas accessible depuis votre établissement.</span>
+        <strong>{{ t('ecran.dossier-sante.dossier-de-sante-indisponible') }}</strong>
+        <span>{{ t('ecran.dossier-sante.ce-dossier-n-est-pas-accessible-depuis-votre') }}</span>
       </div>
     } @else if (service.dossier(); as dossier) {
       @if (allergiesOpposables().length > 0) {
         <p class="avertissement">
-          <strong>Allergies&nbsp;:</strong>
+          <strong>{{ t('ecran.dossier-sante.allergies') }}</strong>
           @for (allergie of allergiesOpposables(); track allergie.identifiant) {
             <span class="criticite" [class]="'criticite criticite--' + ton(allergie.gravite)">
               {{ allergie.substance }} — {{ allergie.criticiteLibelle }}
@@ -93,7 +95,7 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
         </p>
       }
 
-      <div class="onglets" role="tablist" aria-label="Volets du dossier de santé">
+      <div class="onglets" role="tablist" [attr.aria-label]="t('ecran.dossier-sante.volets-du-dossier-de-sante')">
         @for (onglet of onglets; track onglet.cle) {
           <button
             type="button"
@@ -108,7 +110,7 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
           >
             {{ onglet.libelle }}
             <span class="onglet__compte" aria-hidden="true">{{ compte(onglet.cle) }}</span>
-            <span class="ts-lecteur-ecran">{{ compte(onglet.cle) }} élément(s)</span>
+            <span class="ts-lecteur-ecran">{{ t('ecran.dossier-sante.element', { compte: compte(onglet.cle) }) }}</span>
           </button>
         }
       </div>
@@ -123,10 +125,10 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
           tabindex="0"
         >
           <div class="ts-carte__entete">
-            <h2>Problèmes de santé</h2>
+            <h2>{{ t('ecran.dossier-sante.problemes-de-sante') }}</h2>
             @if (peutEcrire() && volets().problemes) {
               <button type="button" class="ts-bouton ts-bouton--compact" (click)="basculerLaSaisie('probleme')">
-                {{ saisieOuverte() === 'probleme' ? 'Annuler' : 'Consigner un problème' }}
+                {{ t(saisieOuverte() === 'probleme' ? 'ecran.dossier-sante.annuler' : 'ecran.dossier-sante.consigner-un-probleme') }}
               </button>
             }
           </div>
@@ -136,7 +138,7 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
               <form class="formulaire" (ngSubmit)="enregistrerLeProbleme()">
                 <div class="formulaire__grille">
                   <div class="champ">
-                    <label for="probleme-libelle">Problème constaté</label>
+                    <label for="probleme-libelle">{{ t('ecran.dossier-sante.probleme-constate') }}</label>
                     <input
                       id="probleme-libelle"
                       class="ts-champ__controle"
@@ -147,12 +149,12 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
                       aria-describedby="probleme-libelle-aide"
                     />
                     <span class="champ__aide" id="probleme-libelle-aide">
-                      Le libellé tel qu'une collègue le lira. La précision se saisit plus bas.
+                      {{ t('ecran.dossier-sante.le-libelle-tel-qu-une-collegue-le-lira') }}
                     </span>
                   </div>
 
                   <div class="champ">
-                    <label for="probleme-date">Constaté le</label>
+                    <label for="probleme-date">{{ t('ecran.dossier-sante.constate') }}</label>
                     <input
                       id="probleme-date"
                       class="ts-champ__controle"
@@ -165,7 +167,7 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
                   </div>
 
                   <div class="champ">
-                    <label for="probleme-systeme">Terminologie (facultatif)</label>
+                    <label for="probleme-systeme">{{ t('ecran.dossier-sante.terminologie-facultatif') }}</label>
                     <select
                       id="probleme-systeme"
                       class="ts-champ__controle"
@@ -173,17 +175,17 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
                       [(ngModel)]="formProbleme.systemeDeCodage"
                       aria-describedby="probleme-codage-aide"
                     >
-                      <option value="">Aucune</option>
-                      <option value="CIM_10">CIM-10</option>
-                      <option value="SNOMED_CT">SNOMED CT</option>
+                      <option value="">{{ t('ecran.dossier-sante.aucune') }}</option>
+                      <option value="CIM_10">{{ t('ecran.dossier-sante.cim-10') }}</option>
+                      <option value="SNOMED_CT">{{ t('ecran.dossier-sante.snomed-ct') }}</option>
                     </select>
                     <span class="champ__aide" id="probleme-codage-aide">
-                      Le code se donne entier ou pas du tout. Sans code, aucun doublon n'est détecté.
+                      {{ t('ecran.dossier-sante.le-code-se-donne-entier-ou-pas-du-tout') }}
                     </span>
                   </div>
 
                   <div class="champ">
-                    <label for="probleme-code">Code (facultatif)</label>
+                    <label for="probleme-code">{{ t('ecran.dossier-sante.code-facultatif') }}</label>
                     <input
                       id="probleme-code"
                       class="ts-champ__controle"
@@ -195,7 +197,7 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
                 </div>
 
                 <div class="champ">
-                  <label for="probleme-precision">Précision clinique (facultatif)</label>
+                  <label for="probleme-precision">{{ t('ecran.dossier-sante.precision-clinique-facultatif') }}</label>
                   <textarea
                     id="probleme-precision"
                     class="ts-champ__controle"
@@ -208,17 +210,17 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
 
                 <div class="formulaire__actions">
                   <button type="submit" class="ts-bouton" [disabled]="enregistrement()">
-                    Consigner
+                    {{ t('ecran.dossier-sante.consigner') }}
                   </button>
                   <button type="button" class="ts-bouton ts-bouton--discret" (click)="basculerLaSaisie(null)">
-                    Annuler
+                    {{ t('ecran.dossier-sante.annuler') }}
                   </button>
                 </div>
               </form>
             }
 
             @if (dossier.problemes.length === 0) {
-              <p class="vide">Aucun problème de santé consigné dans ce dossier.</p>
+              <p class="vide">{{ t('ecran.dossier-sante.aucun-probleme-de-sante-consigne') }}</p>
             } @else {
               <ul class="liste">
                 @for (probleme of dossier.problemes; track probleme.identifiant) {
@@ -239,17 +241,15 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
                       }
                       @if (probleme.motifDErreur) {
                         <p class="ligne__detail">
-                          <strong>Consigné par erreur&nbsp;:</strong> {{ probleme.motifDErreur }}
+                          <strong>{{ t('ecran.dossier-sante.consigne-par-erreur') }}</strong> {{ probleme.motifDErreur }}
                         </p>
                       }
                       <p class="ligne__meta">
-                        {{ probleme.statutLibelle }} · constaté le
-                        {{ probleme.constateA | date: 'longDate' }}
+                        {{ t('ecran.dossier-sante.constate-2', { statutLibelle: probleme.statutLibelle, constateA: (probleme.constateA | date: 'longDate') }) }}
                         @if (probleme.resoluA) {
-                          , résolu le {{ probleme.resoluA | date: 'longDate' }}
-                          par {{ probleme.resoluPar }}
+                          {{ t('ecran.dossier-sante.resolu', { resoluA: (probleme.resoluA | date: 'longDate'), resoluPar: probleme.resoluPar }) }}
                         }
-                        · consigné par {{ probleme.consignePar }}
+                        {{ t('ecran.dossier-sante.consigne', { consignePar: probleme.consignePar }) }}
                       </p>
                     </div>
 
@@ -260,14 +260,14 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
                           class="ts-bouton ts-bouton--compact"
                           (click)="resoudre(probleme)"
                         >
-                          Résoudre
+                          {{ t('ecran.dossier-sante.resoudre') }}
                         </button>
                         <button
                           type="button"
                           class="ts-bouton ts-bouton--discret ts-bouton--compact"
                           (click)="signalerUneErreur(probleme)"
                         >
-                          Signaler une erreur
+                          {{ t('ecran.dossier-sante.signaler-une-erreur') }}
                         </button>
                       </div>
                     }
@@ -289,10 +289,10 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
           tabindex="0"
         >
           <div class="ts-carte__entete">
-            <h2>Allergies et intolérances</h2>
+            <h2>{{ t('ecran.dossier-sante.allergies-et-intolerances') }}</h2>
             @if (peutEcrire() && volets().allergies) {
               <button type="button" class="ts-bouton ts-bouton--compact" (click)="basculerLaSaisie('allergie')">
-                {{ saisieOuverte() === 'allergie' ? 'Annuler' : 'Consigner une allergie' }}
+                {{ t(saisieOuverte() === 'allergie' ? 'ecran.dossier-sante.annuler' : 'ecran.dossier-sante.consigner-une-allergie') }}
               </button>
             }
           </div>
@@ -301,18 +301,16 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
             <p class="ligne__meta">
               <strong>{{ dossier.allergies.statut.libelle }}</strong>
               @if (dossier.allergies.statut.declarePar) {
-                — déclaré par {{ dossier.allergies.statut.declarePar }}
-                le {{ dossier.allergies.statut.declareA | date: 'longDate' }}
+                {{ t('ecran.dossier-sante.declare', { declarePar: dossier.allergies.statut.declarePar, declareA: (dossier.allergies.statut.declareA | date: 'longDate') }) }}
               }
             </p>
 
             @if (peutEcrire() && volets().allergies && !dossier.allergies.statut.questionPosee) {
               <p class="vide">
-                Personne n'a encore posé la question à cette personne. Tant qu'elle ne l'est pas,
-                l'absence de ligne ne veut pas dire qu'il n'y a pas d'allergie.
+                {{ t('ecran.dossier-sante.personne-n-a-encore-pose-la-question') }}
               </p>
               <button type="button" class="ts-bouton ts-bouton--compact" (click)="declarerAucuneAllergie()">
-                Déclarer « aucune allergie connue »
+                {{ t('ecran.dossier-sante.declarer-aucune-allergie-connue') }}
               </button>
             }
 
@@ -320,7 +318,7 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
               <form class="formulaire" (ngSubmit)="enregistrerLAllergie()">
                 <div class="formulaire__grille">
                   <div class="champ">
-                    <label for="allergie-substance">Substance en cause</label>
+                    <label for="allergie-substance">{{ t('ecran.dossier-sante.substance-en-cause') }}</label>
                     <input
                       id="allergie-substance"
                       class="ts-champ__controle"
@@ -335,21 +333,21 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
                   <ts-selection-referentiel
                     class="champ"
                     type="categorie-d-allergie"
-                    libelle="Catégorie"
-                    aide="Une catégorie médicamenteuse permet d'alerter à la saisie d'un traitement."
+                    [libelle]="t('ecran.dossier-sante.categorie')"
+                    [aide]="t('ecran.dossier-sante.une-categorie-medicamenteuse-permet-d-alerter')"
                     [(valeur)]="formAllergie.categorie"
                   />
 
                   <ts-selection-referentiel
                     class="champ"
                     type="criticite-d-allergie"
-                    libelle="Criticité"
+                    [libelle]="t('ecran.dossier-sante.criticite')"
                     [(valeur)]="formAllergie.criticite"
                   />
                 </div>
 
                 <div class="champ">
-                  <label for="allergie-reaction">Réaction observée</label>
+                  <label for="allergie-reaction">{{ t('ecran.dossier-sante.reaction-observee') }}</label>
                   <textarea
                     id="allergie-reaction"
                     class="ts-champ__controle"
@@ -362,27 +360,26 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
                   ></textarea>
                   <span class="champ__aide" id="allergie-reaction-aide">
                     @if (reactionExigee()) {
-                      Obligatoire pour cette criticité : c'est la réaction qui permet à un soignant
-                      de juger, non l'étiquette.
+                      {{ t('ecran.dossier-sante.obligatoire-pour-cette-criticite-c') }}
                     } @else {
-                      Facultative pour cette criticité, mais toujours utile au soignant suivant.
+                      {{ t('ecran.dossier-sante.facultative-pour-cette-criticite-mais-toujours') }}
                     }
                   </span>
                 </div>
 
                 <div class="formulaire__actions">
                   <button type="submit" class="ts-bouton" [disabled]="enregistrement()">
-                    Consigner
+                    {{ t('ecran.dossier-sante.consigner') }}
                   </button>
                   <button type="button" class="ts-bouton ts-bouton--discret" (click)="basculerLaSaisie(null)">
-                    Annuler
+                    {{ t('ecran.dossier-sante.annuler') }}
                   </button>
                 </div>
               </form>
             }
 
             @if (dossier.allergies.allergies.length === 0) {
-              <p class="vide">Aucune allergie consignée.</p>
+              <p class="vide">{{ t('ecran.dossier-sante.aucune-allergie-consignee') }}</p>
             } @else {
               <ul class="liste">
                 @for (allergie of dossier.allergies.allergies; track allergie.identifiant) {
@@ -405,9 +402,7 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
                         </p>
                       }
                       <p class="ligne__meta">
-                        {{ allergie.categorieLibelle }} · {{ allergie.statutLibelle }} · consignée
-                        par {{ allergie.consigneePar }} le
-                        {{ allergie.consigneeA | date: 'longDate' }}
+                        {{ t('ecran.dossier-sante.consignee', { categorieLibelle: allergie.categorieLibelle, statutLibelle: allergie.statutLibelle, consigneePar: allergie.consigneePar, consigneeA: (allergie.consigneeA | date: 'longDate') }) }}
                       </p>
                     </div>
 
@@ -418,14 +413,14 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
                           class="ts-bouton ts-bouton--discret ts-bouton--compact"
                           (click)="reviser(allergie, 'INFIRMEE')"
                         >
-                          Infirmer
+                          {{ t('ecran.dossier-sante.infirmer') }}
                         </button>
                         <button
                           type="button"
                           class="ts-bouton ts-bouton--discret ts-bouton--compact"
                           (click)="reviser(allergie, 'REQUALIFIEE')"
                         >
-                          Requalifier
+                          {{ t('ecran.dossier-sante.requalifier') }}
                         </button>
                       </div>
                     }
@@ -447,10 +442,10 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
           tabindex="0"
         >
           <div class="ts-carte__entete">
-            <h2>Profil médicamenteux</h2>
+            <h2>{{ t('ecran.dossier-sante.profil-medicamenteux') }}</h2>
             @if (peutEcrire() && volets().medication) {
               <button type="button" class="ts-bouton ts-bouton--compact" (click)="basculerLaSaisie('medicament')">
-                {{ saisieOuverte() === 'medicament' ? 'Annuler' : 'Consigner un médicament' }}
+                {{ t(saisieOuverte() === 'medicament' ? 'ecran.dossier-sante.annuler' : 'ecran.dossier-sante.consigner-un-medicament') }}
               </button>
             }
           </div>
@@ -460,7 +455,7 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
               <form class="formulaire" (ngSubmit)="enregistrerLeMedicament()">
                 <div class="formulaire__grille">
                   <div class="champ combo">
-                    <label for="medicament-nom">Médicament</label>
+                    <label for="medicament-nom">{{ t('ecran.dossier-sante.medicament') }}</label>
                     <input
                       id="medicament-nom"
                       class="ts-champ__controle"
@@ -479,12 +474,11 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
                       aria-describedby="medicament-nom-aide"
                     />
                     <span class="champ__aide" id="medicament-nom-aide">
-                      Trois caractères suffisent. Un produit absent du répertoire se saisit
-                      librement — il ne sera pas perdu.
+                      {{ t('ecran.dossier-sante.trois-caracteres-suffisent-un-produit-absent') }}
                     </span>
                     <p class="ts-lecteur-ecran" role="status">{{ annonceDesProduits() }}</p>
                     @if (produits().length > 0) {
-                      <ul class="combo__liste" id="medicament-suggestions" role="listbox" aria-label="Produits proposés">
+                      <ul class="combo__liste" id="medicament-suggestions" role="listbox" [attr.aria-label]="t('ecran.dossier-sante.produits-proposes')">
                         @for (produit of produits(); track produit.code; let i = $index) {
                           <li role="presentation">
                             <button
@@ -500,7 +494,7 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
                                 <span class="combo__retire"> — {{ produit.nomGenerique }}</span>
                               }
                               @if (!produit.actif) {
-                                <span class="combo__retire"> (retiré du répertoire)</span>
+                                <span class="combo__retire"> {{ t('ecran.dossier-sante.retire-du-repertoire') }}</span>
                               }
                             </button>
                           </li>
@@ -510,7 +504,7 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
                   </div>
 
                   <div class="champ">
-                    <label for="medicament-posologie">Posologie</label>
+                    <label for="medicament-posologie">{{ t('ecran.dossier-sante.posologie') }}</label>
                     <input
                       id="medicament-posologie"
                       class="ts-champ__controle"
@@ -525,7 +519,7 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
                   <ts-selection-referentiel
                     class="champ"
                     type="voie-d-administration"
-                    libelle="Voie d'administration"
+                    [libelle]="t('ecran.dossier-sante.voie-d-administration')"
                     [(valeur)]="formMedicament.voie"
                   />
 
@@ -533,14 +527,14 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
                   <ts-selection-referentiel
                     class="champ"
                     type="source-de-la-medication"
-                    libelle="Source de l'information"
-                    aide="Tenir pour prescrit ce qui a été déclaré de mémoire ferait conclure à tort à une non-observance."
+                    [libelle]="t('ecran.dossier-sante.source-de-l-information')"
+                    [aide]="t('ecran.dossier-sante.tenir-pour-prescrit-ce-qui-a-ete-declare')"
                     [(valeur)]="formMedicament.source"
                   />
 
                   @if (prescripteurExige()) {
                     <div class="champ">
-                      <label for="medicament-prescripteur">Prescripteur</label>
+                      <label for="medicament-prescripteur">{{ t('ecran.dossier-sante.prescripteur') }}</label>
                       <input
                         id="medicament-prescripteur"
                         class="ts-champ__controle"
@@ -553,7 +547,7 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
                   }
 
                   <div class="champ">
-                    <label for="medicament-debut">Débuté le</label>
+                    <label for="medicament-debut">{{ t('ecran.dossier-sante.debute') }}</label>
                     <input
                       id="medicament-debut"
                       class="ts-champ__controle"
@@ -568,7 +562,7 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
 
                 @if (derogationRequise()) {
                   <div class="champ">
-                    <label for="medicament-derogation">Motif de dérogation à l'allergie</label>
+                    <label for="medicament-derogation">{{ t('ecran.dossier-sante.motif-de-derogation-a-l-allergie') }}</label>
                     <textarea
                       id="medicament-derogation"
                       class="ts-champ__controle"
@@ -579,25 +573,24 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
                       aria-describedby="medicament-derogation-aide"
                     ></textarea>
                     <span class="champ__aide" id="medicament-derogation-aide">
-                      Cette personne est allergique à ce produit. La dérogation est possible — une
-                      désensibilisation, par exemple — mais elle se motive et reste au dossier.
+                      {{ t('ecran.dossier-sante.cette-personne-est-allergique-a-ce-produit') }}
                     </span>
                   </div>
                 }
 
                 <div class="formulaire__actions">
                   <button type="submit" class="ts-bouton" [disabled]="enregistrement()">
-                    Consigner
+                    {{ t('ecran.dossier-sante.consigner') }}
                   </button>
                   <button type="button" class="ts-bouton ts-bouton--discret" (click)="basculerLaSaisie(null)">
-                    Annuler
+                    {{ t('ecran.dossier-sante.annuler') }}
                   </button>
                 </div>
               </form>
             }
 
             @if (dossier.medication.length === 0) {
-              <p class="vide">Profil médicamenteux non documenté.</p>
+              <p class="vide">{{ t('ecran.dossier-sante.profil-medicamenteux-non-documente') }}</p>
             } @else {
               <ul class="liste">
                 @for (ligne of dossier.medication; track ligne.identifiant) {
@@ -606,7 +599,7 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
                       <p class="ligne__titre">
                         {{ ligne.denomination }}
                         @if (ligne.derogee) {
-                          <span class="criticite criticite--grave">Dérogation à une allergie</span>
+                          <span class="criticite criticite--grave">{{ t('ecran.dossier-sante.derogation-a-une-allergie') }}</span>
                         }
                       </p>
                       <p class="ligne__detail">
@@ -614,12 +607,12 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
                       </p>
                       @if (ligne.motifDArret) {
                         <p class="ligne__detail">
-                          <strong>Arrêté&nbsp;:</strong> {{ ligne.motifDArret }}
+                          <strong>{{ t('ecran.dossier-sante.arrete') }}</strong> {{ ligne.motifDArret }}
                         </p>
                       }
                       @if (ligne.derogationAllergie) {
                         <p class="ligne__detail">
-                          <strong>Dérogation&nbsp;:</strong> {{ ligne.derogationAllergie }}
+                          <strong>{{ t('ecran.dossier-sante.derogation') }}</strong> {{ ligne.derogationAllergie }}
                         </p>
                       }
                       <p class="ligne__meta">
@@ -627,9 +620,9 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
                         @if (ligne.prescripteur) {
                           — {{ ligne.prescripteur }}
                         }
-                        · depuis le {{ ligne.debutA | date: 'longDate' }}
+                        {{ t('ecran.dossier-sante.depuis', { debutA: (ligne.debutA | date: 'longDate') }) }}
                         @if (ligne.finA) {
-                          jusqu'au {{ ligne.finA | date: 'longDate' }}
+                          {{ t('ecran.dossier-sante.jusqu', { finA: (ligne.finA | date: 'longDate') }) }}
                         }
                       </p>
                     </div>
@@ -641,7 +634,7 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
                           class="ts-bouton ts-bouton--discret ts-bouton--compact"
                           (click)="arreter(ligne)"
                         >
-                          Arrêter
+                          {{ t('ecran.dossier-sante.arreter') }}
                         </button>
                       </div>
                     }
@@ -663,10 +656,10 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
           tabindex="0"
         >
           <div class="ts-carte__entete">
-            <h2>Consultations</h2>
+            <h2>{{ t('ecran.dossier-sante.consultations') }}</h2>
             @if (peutEcrire() && volets().consultations) {
               <button type="button" class="ts-bouton ts-bouton--compact" (click)="basculerLaSaisie('consultation')">
-                {{ saisieOuverte() === 'consultation' ? 'Annuler' : 'Consigner une consultation' }}
+                {{ t(saisieOuverte() === 'consultation' ? 'ecran.dossier-sante.annuler' : 'ecran.dossier-sante.consigner-une-consultation') }}
               </button>
             }
           </div>
@@ -679,12 +672,12 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
                   <ts-selection-referentiel
                     class="champ"
                     type="type-de-consultation"
-                    libelle="Type de consultation"
+                    [libelle]="t('ecran.dossier-sante.type-de-consultation')"
                     [(valeur)]="formConsultation.type"
                   />
 
                   <div class="champ">
-                    <label for="consultation-date">Réalisée le</label>
+                    <label for="consultation-date">{{ t('ecran.dossier-sante.realisee') }}</label>
                     <input
                       id="consultation-date"
                       class="ts-champ__controle"
@@ -698,7 +691,7 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
                 </div>
 
                 <div class="champ">
-                  <label for="consultation-motif">Motif</label>
+                  <label for="consultation-motif">{{ t('ecran.dossier-sante.motif') }}</label>
                   <input
                     id="consultation-motif"
                     class="ts-champ__controle"
@@ -710,9 +703,9 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
                 </div>
 
                 <fieldset class="formulaire__grille" style="border: 0; padding: 0; margin: 0">
-                  <legend class="ts-lecteur-ecran">Signes vitaux relevés (facultatifs)</legend>
+                  <legend class="ts-lecteur-ecran">{{ t('ecran.dossier-sante.signes-vitaux-releves-facultatifs') }}</legend>
                   <div class="champ">
-                    <label for="signes-temperature">Température (°C)</label>
+                    <label for="signes-temperature">{{ t('ecran.dossier-sante.temperature-c') }}</label>
                     <input
                       id="signes-temperature"
                       class="ts-champ__controle"
@@ -723,13 +716,12 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
                       aria-describedby="signes-temperature-aide"
                     />
                     <span class="champ__aide" id="signes-temperature-aide">
-                      La voie de mesure devient obligatoire : 38,2 axillaire et rectal ne décrivent
-                      pas le même état.
+                      {{ t('ecran.dossier-sante.la-voie-de-mesure-devient-obligatoire-38-2') }}
                     </span>
                   </div>
 
                   <div class="champ">
-                    <label for="signes-voie">Voie de mesure</label>
+                    <label for="signes-voie">{{ t('ecran.dossier-sante.voie-de-mesure') }}</label>
                     <select
                       id="signes-voie"
                       class="ts-champ__controle"
@@ -746,38 +738,38 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
                   </div>
 
                   <div class="champ">
-                    <label for="signes-systolique">Tension systolique (mm Hg)</label>
+                    <label for="signes-systolique">{{ t('ecran.dossier-sante.tension-systolique-mm-hg') }}</label>
                     <input id="signes-systolique" class="ts-champ__controle" type="number" name="tensionSystolique" [(ngModel)]="formConsultation.tensionSystolique" />
                   </div>
                   <div class="champ">
-                    <label for="signes-diastolique">Tension diastolique (mm Hg)</label>
+                    <label for="signes-diastolique">{{ t('ecran.dossier-sante.tension-diastolique-mm-hg') }}</label>
                     <input id="signes-diastolique" class="ts-champ__controle" type="number" name="tensionDiastolique" [(ngModel)]="formConsultation.tensionDiastolique" />
                   </div>
                   <div class="champ">
-                    <label for="signes-cardiaque">Fréquence cardiaque (/min)</label>
+                    <label for="signes-cardiaque">{{ t('ecran.dossier-sante.frequence-cardiaque-min') }}</label>
                     <input id="signes-cardiaque" class="ts-champ__controle" type="number" name="frequenceCardiaque" [(ngModel)]="formConsultation.frequenceCardiaque" />
                   </div>
                   <div class="champ">
-                    <label for="signes-respiratoire">Fréquence respiratoire (/min)</label>
+                    <label for="signes-respiratoire">{{ t('ecran.dossier-sante.frequence-respiratoire-min') }}</label>
                     <input id="signes-respiratoire" class="ts-champ__controle" type="number" name="frequenceRespiratoire" [(ngModel)]="formConsultation.frequenceRespiratoire" />
                   </div>
                   <div class="champ">
-                    <label for="signes-saturation">Saturation (%)</label>
+                    <label for="signes-saturation">{{ t('ecran.dossier-sante.saturation') }}</label>
                     <input id="signes-saturation" class="ts-champ__controle" type="number" name="saturation" [(ngModel)]="formConsultation.saturation" />
                   </div>
                   <div class="champ">
-                    <label for="signes-glycemie">Glycémie (mmol/L)</label>
+                    <label for="signes-glycemie">{{ t('ecran.dossier-sante.glycemie-mmol') }}</label>
                     <input id="signes-glycemie" class="ts-champ__controle" type="number" step="0.1" name="glycemie" [(ngModel)]="formConsultation.glycemie" />
                   </div>
                   <div class="champ">
-                    <label for="signes-poids">Poids (kg)</label>
+                    <label for="signes-poids">{{ t('ecran.dossier-sante.poids-kg') }}</label>
                     <input id="signes-poids" class="ts-champ__controle" type="number" step="0.1" name="poids" [(ngModel)]="formConsultation.poids" />
                   </div>
                 </fieldset>
 
                 <div class="formulaire__grille">
                   <div class="champ">
-                    <label for="consultation-referentiel">Référentiel appliqué (facultatif)</label>
+                    <label for="consultation-referentiel">{{ t('ecran.dossier-sante.referentiel-applique-facultatif') }}</label>
                     <input
                       id="consultation-referentiel"
                       class="ts-champ__controle"
@@ -787,12 +779,11 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
                       aria-describedby="consultation-referentiel-aide"
                     />
                     <span class="champ__aide" id="consultation-referentiel-aide">
-                      Conservé avec sa version : un protocole révisé ne réécrit pas les consultations
-                      passées.
+                      {{ t('ecran.dossier-sante.conserve-avec-sa-version-un-protocole-revise') }}
                     </span>
                   </div>
                   <div class="champ">
-                    <label for="consultation-version">Version du référentiel</label>
+                    <label for="consultation-version">{{ t('ecran.dossier-sante.version-du-referentiel') }}</label>
                     <input
                       id="consultation-version"
                       class="ts-champ__controle"
@@ -806,17 +797,17 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
 
                 <div class="formulaire__actions">
                   <button type="submit" class="ts-bouton" [disabled]="enregistrement()">
-                    Consigner
+                    {{ t('ecran.dossier-sante.consigner') }}
                   </button>
                   <button type="button" class="ts-bouton ts-bouton--discret" (click)="basculerLaSaisie(null)">
-                    Annuler
+                    {{ t('ecran.dossier-sante.annuler') }}
                   </button>
                 </div>
               </form>
             }
 
             @if (dossier.consultations.length === 0) {
-              <p class="vide">Aucune consultation consignée.</p>
+              <p class="vide">{{ t('ecran.dossier-sante.aucune-consultation-consignee') }}</p>
             } @else {
               <ul class="liste">
                 @for (consultation of dossier.consultations; track consultation.identifiant) {
@@ -825,10 +816,10 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
                       <p class="ligne__titre">
                         {{ consultation.typeLibelle }} — {{ consultation.motif }}
                         @if (consultation.statut === 'EN_COURS') {
-                          <span class="criticite criticite--attention">En cours</span>
+                          <span class="criticite criticite--attention">{{ t('ecran.dossier-sante.en-cours') }}</span>
                         }
                         @if (consultation.statut === 'RECTIFIEE') {
-                          <span class="criticite criticite--neutre">Rectifiée</span>
+                          <span class="criticite criticite--neutre">{{ t('ecran.dossier-sante.rectifiee') }}</span>
                         }
                       </p>
 
@@ -841,36 +832,34 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
                       }
 
                       @if (consultation.constat) {
-                        <p class="ligne__detail"><strong>Constat&nbsp;:</strong> {{ consultation.constat }}</p>
+                        <p class="ligne__detail"><strong>{{ t('ecran.dossier-sante.constat') }}</strong> {{ consultation.constat }}</p>
                       }
                       @if (consultation.suite) {
-                        <p class="ligne__detail"><strong>Suite décidée&nbsp;:</strong> {{ consultation.suite }}</p>
+                        <p class="ligne__detail"><strong>{{ t('ecran.dossier-sante.suite-decidee') }}</strong> {{ consultation.suite }}</p>
                       }
                       @if (consultation.niveauDUrgenceLibelle) {
                         <p class="ligne__detail">
-                          <strong>Urgence retenue&nbsp;:</strong> {{ consultation.niveauDUrgenceLibelle }}
+                          <strong>{{ t('ecran.dossier-sante.urgence-retenue') }}</strong> {{ consultation.niveauDUrgenceLibelle }}
                         </p>
                       }
 
                       @if (consultation.problemesFiges.length > 0) {
                         <dl class="contexte-fige">
-                          <dt>Ce qui était su au moment de la décision</dt>
-                          <dd>Problèmes actifs&nbsp;: {{ consultation.problemesFiges.join(' ; ') }}</dd>
+                          <dt>{{ t('ecran.dossier-sante.ce-qui-etait-su-au-moment-de-la-decision') }}</dt>
+                          <dd>{{ t('ecran.dossier-sante.problemes-actifs', { problemesFiges: consultation.problemesFiges.join(' ; ') }) }}</dd>
                           @if (consultation.medicationFigee.length > 0) {
-                            <dd>Médication&nbsp;: {{ consultation.medicationFigee.join(' ; ') }}</dd>
+                            <dd>{{ t('ecran.dossier-sante.medication', { medicationFigee: consultation.medicationFigee.join(' ; ') }) }}</dd>
                           }
                           @if (consultation.allergiesFigees.length > 0) {
-                            <dd>Allergies&nbsp;: {{ consultation.allergiesFigees.join(' ; ') }}</dd>
+                            <dd>{{ t('ecran.dossier-sante.allergies-2', { allergiesFigees: consultation.allergiesFigees.join(' ; ') }) }}</dd>
                           }
                         </dl>
                       }
 
                       <p class="ligne__meta">
-                        Réalisée le {{ consultation.realiseeA | date: 'longDate' }} par
-                        {{ consultation.auteur }}
+                        {{ t('ecran.dossier-sante.realisee-2', { realiseeA: (consultation.realiseeA | date: 'longDate'), auteur: consultation.auteur }) }}
                         @if (consultation.referentielCode) {
-                          · référentiel {{ consultation.referentielTitre }}
-                          (version {{ consultation.referentielVersion }})
+                          {{ t('ecran.dossier-sante.referentiel-version', { referentielTitre: consultation.referentielTitre, referentielVersion: consultation.referentielVersion }) }}
                         }
                       </p>
                     </div>
@@ -883,7 +872,7 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
                             class="ts-bouton ts-bouton--compact"
                             (click)="clore(consultation)"
                           >
-                            Conclure
+                            {{ t('ecran.dossier-sante.conclure') }}
                           </button>
                         } @else if (consultation.statut === 'CLOSE') {
                           <button
@@ -891,7 +880,7 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
                             class="ts-bouton ts-bouton--discret ts-bouton--compact"
                             (click)="rectifier(consultation)"
                           >
-                            Rectifier
+                            {{ t('ecran.dossier-sante.rectifier') }}
                           </button>
                         }
                       </div>
@@ -914,12 +903,12 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
           tabindex="0"
         >
           <div class="ts-carte__entete">
-            <h2>Chronologie du dossier</h2>
-            <span class="ts-etiquette">{{ chronologieFiltree().length }} entrée(s)</span>
+            <h2>{{ t('ecran.dossier-sante.chronologie-du-dossier') }}</h2>
+            <span class="ts-etiquette">{{ t('ecran.dossier-sante.entree', { chronologieFiltree: chronologieFiltree().length }) }}</span>
           </div>
 
           <div class="ts-carte__corps">
-            <div class="filtres" role="group" aria-label="Filtrer par type d'entrée">
+            <div class="filtres" role="group" [attr.aria-label]="t('ecran.dossier-sante.filtrer-par-type-d-entree')">
               @for (nature of natures; track nature.code) {
                 <button
                   type="button"
@@ -933,11 +922,11 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
             </div>
 
             <p class="ts-lecteur-ecran" role="status">
-              {{ chronologieFiltree().length }} entrée(s) affichée(s){{ resumeDesFiltres() }}
+              {{ t('ecran.dossier-sante.entree-s-affichee', { chronologieFiltree: chronologieFiltree().length, resumeDesFiltres: resumeDesFiltres() }) }}
             </p>
 
             @if (chronologieFiltree().length === 0) {
-              <p class="vide">Aucune entrée ne correspond aux filtres retenus.</p>
+              <p class="vide">{{ t('ecran.dossier-sante.aucune-entree-ne-correspond-aux-filtres') }}</p>
             } @else {
               <ol class="chronologie">
                 @for (entree of chronologieFiltree(); track entree.identifiant) {
@@ -946,7 +935,7 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
                       {{ entree.survenueA | date: 'longDate' }}
                       @if (saisieDecalee(entree)) {
                         <span class="entree__decalage">
-                          consigné le {{ entree.saisieA | date: 'shortDate' }}
+                          {{ t('ecran.dossier-sante.consigne-2', { saisieA: (entree.saisieA | date: 'shortDate') }) }}
                         </span>
                       }
                     </div>
@@ -971,6 +960,7 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
   `,
 })
 export class DossierSante {
+  protected readonly t = libellesDeLEcran(LIBELLES_DOSSIER_SANTE);
   readonly identifiant = input.required<string>();
   readonly peutEcrire = input(true);
 
@@ -988,26 +978,26 @@ export class DossierSante {
   /** Au jour civil local : en UTC, la date proposée passait au lendemain dès 19 h au Québec. */
   protected readonly aujourdHui = this.horloge.aujourdHui();
 
-  protected readonly onglets: readonly { cle: Onglet; libelle: string }[] = [
-    { cle: 'problemes', libelle: 'Problèmes' },
-    { cle: 'allergies', libelle: 'Allergies' },
-    { cle: 'medication', libelle: 'Médication' },
-    { cle: 'consultations', libelle: 'Consultations' },
-    { cle: 'chronologie', libelle: 'Chronologie' },
-  ];
+  protected readonly onglets: readonly { cle: Onglet; libelle: string }[] = ((t) => ([
+    { cle: 'problemes', get libelle() { return t('ecran.dossier-sante.problemes'); } },
+    { cle: 'allergies', get libelle() { return t('ecran.dossier-sante.allergies-3'); } },
+    { cle: 'medication', get libelle() { return t('ecran.dossier-sante.medication-2'); } },
+    { cle: 'consultations', get libelle() { return t('ecran.dossier-sante.consultations'); } },
+    { cle: 'chronologie', get libelle() { return t('ecran.dossier-sante.chronologie'); } },
+  ]))(this.t);
 
   /** Voies de mesure du référentiel de l'établissement; vide tant qu'elles ne sont pas chargées. */
   protected readonly voiesDeTemperature = signal<readonly { id: string; libelle: string }[]>([]);
 
-  protected readonly natures: readonly { code: NatureChronologie; libelle: string }[] = [
-    { code: 'PROBLEME', libelle: 'Problèmes' },
-    { code: 'ALLERGIE', libelle: 'Allergies' },
-    { code: 'MEDICATION', libelle: 'Médication' },
-    { code: 'CONSULTATION', libelle: 'Consultations' },
-    { code: 'MESURE', libelle: 'Mesures' },
-    { code: 'ALERTE', libelle: 'Alertes' },
-    { code: 'INTERPRETATION', libelle: 'Aide à l’interprétation' },
-  ];
+  protected readonly natures: readonly { code: NatureChronologie; libelle: string }[] = ((t) => ([
+    { code: 'PROBLEME', get libelle() { return t('ecran.dossier-sante.problemes'); } },
+    { code: 'ALLERGIE', get libelle() { return t('ecran.dossier-sante.allergies-3'); } },
+    { code: 'MEDICATION', get libelle() { return t('ecran.dossier-sante.medication-2'); } },
+    { code: 'CONSULTATION', get libelle() { return t('ecran.dossier-sante.consultations'); } },
+    { code: 'MESURE', get libelle() { return t('ecran.dossier-sante.mesures'); } },
+    { code: 'ALERTE', get libelle() { return t('ecran.dossier-sante.alertes'); } },
+    { code: 'INTERPRETATION', get libelle() { return t('ecran.dossier-sante.aide-a-l-interpretation'); } },
+  ]))(this.t);
 
   protected formProbleme = {
     libelle: '',
@@ -1128,7 +1118,7 @@ export class DossierSante {
     if (nombre === 0) {
       return '';
     }
-    return `${nombre} produit(s) proposé(s). Utilisez les flèches pour parcourir la liste.`;
+    return this.t('ecran.dossier-sante.produit-s-propose-s-utilisez-les-fleches', { nombre });
   });
 
   protected ton(gravite: number): string {
@@ -1207,7 +1197,7 @@ export class DossierSante {
 
   protected resumeDesFiltres(): string {
     const retenues = this.naturesRetenues();
-    return retenues.size === 0 ? ', aucun filtre actif.' : `, ${retenues.size} filtre(s) actif(s).`;
+    return retenues.size === 0 ? this.t('ecran.dossier-sante.aucun-filtre-actif') : this.t('ecran.dossier-sante.filtre-s-actif', { retenues: retenues.size });
   }
 
   protected saisieDecalee(entree: EntreeChronologie): boolean {
@@ -1238,7 +1228,7 @@ export class DossierSante {
 
   protected async resoudre(probleme: Probleme): Promise<void> {
     const date = window.prompt(
-      `Date de résolution de « ${probleme.libelle} » (AAAA-MM-JJ)`,
+      this.t('ecran.dossier-sante.date-de-resolution-de-aaaa-mm-jj', { probleme: probleme.libelle }),
       this.aujourdHui,
     );
     if (date) {
@@ -1249,7 +1239,7 @@ export class DossierSante {
   }
 
   protected async signalerUneErreur(probleme: Probleme): Promise<void> {
-    const motif = window.prompt(`Pourquoi « ${probleme.libelle} » a-t-il été consigné par erreur ?`);
+    const motif = window.prompt(this.t('ecran.dossier-sante.pourquoi-a-t-il-ete-consigne-par-erreur', { probleme: probleme.libelle }));
     if (motif) {
       await this.avecEnregistrement(() =>
         this.service.signalerUneErreur(probleme.identifiant, motif),
@@ -1281,8 +1271,8 @@ export class DossierSante {
   protected async reviser(allergie: Allergie, statut: string): Promise<void> {
     const motif = window.prompt(
       statut === 'INFIRMEE'
-        ? `Sur quoi vous fondez-vous pour infirmer l'allergie à « ${allergie.substance} » ?`
-        : `Sur quoi vous fondez-vous pour requalifier « ${allergie.substance} » ?`,
+        ? this.t('ecran.dossier-sante.sur-quoi-vous-fondez-vous-pour-infirmer', { substance: allergie.substance })
+        : this.t('ecran.dossier-sante.sur-quoi-vous-fondez-vous-pour-requalifier', { substance: allergie.substance }),
     );
     if (motif) {
       await this.avecEnregistrement(() =>
@@ -1377,7 +1367,7 @@ export class DossierSante {
   }
 
   protected async arreter(ligne: Medicament): Promise<void> {
-    const motif = window.prompt(`Pourquoi « ${ligne.denomination} » est-il arrêté ?`);
+    const motif = window.prompt(this.t('ecran.dossier-sante.pourquoi-est-il-arrete', { denomination: ligne.denomination }));
     if (motif) {
       await this.avecEnregistrement(() =>
         this.service.arreterUnTraitement(
@@ -1423,7 +1413,7 @@ export class DossierSante {
   }
 
   protected async clore(consultation: Consultation): Promise<void> {
-    const constat = window.prompt(`Constat de la consultation « ${consultation.motif} »`);
+    const constat = window.prompt(this.t('ecran.dossier-sante.constat-de-la-consultation', { motif: consultation.motif }));
     if (!constat) {
       return;
     }
@@ -1432,8 +1422,7 @@ export class DossierSante {
     const niveaux = this.listes().niveaux;
     const proposition = Math.max(0, niveaux.findIndex((valeur) => !attributVrai(valeur, 'exigeUneSuite'))) + 1;
     const reponse = window.prompt(
-      'Niveau d’urgence retenu (numéro) : ' +
-        niveaux.map((valeur, rang) => `${rang + 1}. ${valeur.libelle}`).join(' ; '),
+      this.t('ecran.dossier-sante.niveau-d-urgence-retenu-numero', { valeur: niveaux.map((valeur, rang) => `${rang + 1}. ${valeur.libelle}`).join(' ; ') }),
       String(proposition),
     );
     const niveau = niveaux[Number(reponse) - 1];
@@ -1441,8 +1430,8 @@ export class DossierSante {
       return;
     }
     const suite = attributVrai(niveau, 'exigeUneSuite')
-      ? window.prompt('Suite décidée (obligatoire à ce niveau d’urgence)')
-      : window.prompt('Suite décidée (facultatif)');
+      ? window.prompt(this.t('ecran.dossier-sante.suite-decidee-obligatoire-a-ce-niveau'))
+      : window.prompt(this.t('ecran.dossier-sante.suite-decidee-facultatif'));
     await this.avecEnregistrement(() =>
       this.service.cloreUneConsultation(consultation.identifiant, {
         constat,

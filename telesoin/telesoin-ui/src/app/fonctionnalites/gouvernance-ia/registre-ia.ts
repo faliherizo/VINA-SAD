@@ -1,5 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { libellesDeLEcran, Traduction, livre } from '../../noyau/libelles';
+import { LIBELLES_REGISTRE_IA } from './libelles-registre-ia';
 
 /** Une restriction ou un retrait (Contrat 10.26.03), tel que le serveur le consigne. */
 export interface VueDecisionIa {
@@ -102,73 +104,66 @@ export interface VueGouvernanceIa {
   readonly usages: readonly VueSystemeDIa[];
 }
 
-export const CATEGORIES: readonly { readonly cle: string; readonly libelle: string }[] = [
-  { cle: 'RENSEIGNEMENTS_PERSONNELS', libelle: 'Renseignements personnels' },
-  { cle: 'RENSEIGNEMENTS_DE_SANTE', libelle: 'Renseignements de santé' },
-  { cle: 'RENSEIGNEMENTS_CONFIDENTIELS', libelle: 'Renseignements confidentiels' },
-];
+export const CATEGORIES = (traduire: Traduction<keyof typeof LIBELLES_REGISTRE_IA> = livre(LIBELLES_REGISTRE_IA)): readonly { readonly cle: string; readonly libelle: string }[] => ([
+  { cle: 'RENSEIGNEMENTS_PERSONNELS', get libelle() { return traduire('ecran.registre-ia.renseignements-personnels'); } },
+  { cle: 'RENSEIGNEMENTS_DE_SANTE', get libelle() { return traduire('ecran.registre-ia.renseignements-de-sante'); } },
+  { cle: 'RENSEIGNEMENTS_CONFIDENTIELS', get libelle() { return traduire('ecran.registre-ia.renseignements-confidentiels'); } },
+]);
 
-const SITUATIONS: Readonly<Record<SituationDeLIa, { titre: string; texte: string; avertir: boolean }>> = {
+const SITUATIONS = (traduire: Traduction<keyof typeof LIBELLES_REGISTRE_IA> = livre(LIBELLES_REGISTRE_IA)): Readonly<Record<SituationDeLIa, { titre: string; texte: string; avertir: boolean }>> => ({
   AUTORISEE: {
-    titre: 'IA autorisée',
-    texte: 'Une autorisation écrite de l’organisme est en vigueur.',
+    get titre() { return traduire('ecran.registre-ia.ia-autorisee'); },
+    get texte() { return traduire('ecran.registre-ia.une-autorisation-ecrite-de-l-organisme'); },
     avertir: false,
   },
   NON_AUTORISEE: {
-    titre: 'IA non autorisée',
-    texte: 'Aucune autorisation en vigueur, et aucun module d’IA n’est activé.',
+    get titre() { return traduire('ecran.registre-ia.ia-non-autorisee'); },
+    get texte() { return traduire('ecran.registre-ia.aucune-autorisation-en-vigueur-et-aucun-module'); },
     avertir: false,
   },
   ACTIVE_SANS_AUTORISATION_ENREGISTREE: {
-    titre: 'Actif sans autorisation enregistrée',
-    texte:
-      'L’assistance par IA était active avant ce registre, et aucune autorisation écrite n’y est encore ' +
-      'inscrite. Elle reste offerte par continuité; inscrivez l’autorisation de l’organisme, ou désactivez le module.',
+    get titre() { return traduire('ecran.registre-ia.actif-sans-autorisation-enregistree'); },
+    get texte() { return traduire('ecran.registre-ia.l-assistance-par-ia-etait-active-avant'); },
     avertir: true,
   },
   SUSPENDUE: {
-    titre: 'Usage suspendu',
-    texte:
-      'Le module d’IA est activé, mais aucune autorisation n’est plus en vigueur (expirée ou retirée) : ' +
-      'ses fonctions sont refusées.',
+    get titre() { return traduire('ecran.registre-ia.usage-suspendu'); },
+    get texte() { return traduire('ecran.registre-ia.le-module-d-ia-est-active-mais-aucune'); },
     avertir: true,
   },
-};
+});
 
 /**
  * Ce que l'établissement doit lire de chaque système (ADR-0020) : pourquoi il est soumis à l'autorisation,
  * ou pourquoi il ne l'est pas. Un « non soumis » sans motif laisserait croire à un oubli.
  */
-export function regimeDuSysteme(usage: VueSystemeDIa): string {
+export function regimeDuSysteme(usage: VueSystemeDIa, traduire: Traduction<keyof typeof LIBELLES_REGISTRE_IA> = livre(LIBELLES_REGISTRE_IA)): string {
   switch (usage.assujettissement) {
     case 'PAR_SON_MOTEUR':
-      return 'modèle d’intelligence artificielle : soumis à l’autorisation, quel que soit son module';
+      return traduire('ecran.registre-ia.modele-d-intelligence-artificielle-soumis');
     case 'AUCUN_REGLES_DETERMINISTES':
-      return 'règles déterministes : pas un système d’IA au sens du contrat (10.26), non soumis à l’autorisation; ' +
-        'décrit ici par transparence';
+      return traduire('ecran.registre-ia.regles-deterministes-pas-un-systeme-d-ia');
     default:
-      return usage.soumisALAutorisation ? 'soumis à l’autorisation par son module' : 'non soumis à l’autorisation';
+      return traduire(usage.soumisALAutorisation ? 'ecran.registre-ia.soumis-a-l-autorisation-par-son-module' : 'ecran.registre-ia.non-soumis-a-l-autorisation');
   }
 }
 
 /** Où le moteur traite les données, en toutes lettres (Devis 20.3). */
-export function lieuDuMoteur(moteur: VueMoteurIa): string {
-  return `${moteur.pays === 'CA' ? 'Canada' : moteur.pays}, ${moteur.region}`;
+export function lieuDuMoteur(moteur: VueMoteurIa, traduire: Traduction<keyof typeof LIBELLES_REGISTRE_IA> = livre(LIBELLES_REGISTRE_IA)): string {
+  return `${moteur.pays === 'CA' ? traduire('ecran.registre-ia.canada') : moteur.pays}, ${moteur.region}`;
 }
 
 /** Ce qu'est le moteur, dit sans couleur : un modèle exige l'autorisation écrite, des règles non. */
-export function natureDuMoteur(moteur: VueMoteurIa): string {
-  return moteur.fondeSurUnModele
-    ? 'modèle d’intelligence artificielle, autorisation écrite requise'
-    : 'règles déclarées, sans modèle';
+export function natureDuMoteur(moteur: VueMoteurIa, traduire: Traduction<keyof typeof LIBELLES_REGISTRE_IA> = livre(LIBELLES_REGISTRE_IA)): string {
+  return traduire(moteur.fondeSurUnModele ? 'ecran.registre-ia.modele-d-intelligence-artificielle' : 'ecran.registre-ia.regles-declarees-sans-modele');
 }
 
-const ETATS: Readonly<Record<VueAutorisationIa['etat'], string>> = {
-  A_VENIR: 'À venir',
-  EN_VIGUEUR: 'En vigueur',
-  EXPIREE: 'Expirée',
-  RETIREE: 'Retirée',
-};
+const ETATS = (traduire: Traduction<keyof typeof LIBELLES_REGISTRE_IA> = livre(LIBELLES_REGISTRE_IA)): Readonly<Record<VueAutorisationIa['etat'], string>> => ({
+  get A_VENIR() { return traduire('ecran.registre-ia.a-venir'); },
+  get EN_VIGUEUR() { return traduire('ecran.registre-ia.en-vigueur'); },
+  get EXPIREE() { return traduire('ecran.registre-ia.expiree'); },
+  get RETIREE() { return traduire('ecran.registre-ia.retiree'); },
+});
 
 /**
  * Registre de la gouvernance de l'IA (FONC-S13, Contrat 10.26) : la situation de l'établissement,
@@ -190,7 +185,7 @@ const ETATS: Readonly<Record<VueAutorisationIa['etat'], string>> = {
       <strong>{{ situation(vue).titre }}.</strong> {{ situation(vue).texte }}
     </div>
 
-    <h3 class="titre" [id]="prefixe() + '-autorisations'">Autorisations écrites ({{ vue.autorisations.length }})</h3>
+    <h3 class="titre" [id]="prefixe() + '-autorisations'">{{ t('ecran.registre-ia.autorisations-ecrites', { autorisations: vue.autorisations.length }) }}</h3>
     <ul class="autorisations" [attr.aria-labelledby]="prefixe() + '-autorisations'">
       @for (autorisation of vue.autorisations; track autorisation.identifiant) {
         <li class="autorisation">
@@ -198,94 +193,87 @@ const ETATS: Readonly<Record<VueAutorisationIa['etat'], string>> = {
             <span class="ts-badge">{{ etat(autorisation) }}</span>
             <span class="autorisation__reference">{{ autorisation.reference }}</span>
             <span class="attenue">
-              écrit du {{ autorisation.dateDeLEcrit | date: 'longDate' }} · valide du
-              {{ autorisation.valideDu | date: 'longDate' }}
-              {{ autorisation.valideAu ? 'au ' + (autorisation.valideAu | date: 'longDate') + ' inclus' : 'sans échéance' }}
+              {{ t('ecran.registre-ia.ecrit-du-valide', { dateDeLEcrit: (autorisation.dateDeLEcrit | date: 'longDate'), valideDu: (autorisation.valideDu | date: 'longDate'), valideAu: (autorisation.valideAu ? t('ecran.registre-ia.au-inclus', { valideAu: (autorisation.valideAu | date: 'longDate') }) : t('ecran.registre-ia.sans-echeance')) }) }}
             </span>
             @if (modifiable() && autorisation.etat !== 'RETIREE' && autorisation.etat !== 'EXPIREE') {
               <button type="button" class="ts-bouton ts-bouton--compact" (click)="aDecider.emit(autorisation)">
-                Restreindre ou retirer<span class="ts-lecteur-ecran"> — {{ autorisation.reference }}</span>
+                {{ t('ecran.registre-ia.restreindre-ou-retirer') }}<span class="ts-lecteur-ecran"> — {{ autorisation.reference }}</span>
               </button>
             }
           </div>
           <dl class="rubriques">
-            <dt>a) Nature et finalités</dt>
+            <dt>{{ t('ecran.registre-ia.a-nature-et-finalites') }}</dt>
             <dd>{{ autorisation.natureEtFinalites }}</dd>
-            <dt>b) Données traitées</dt>
+            <dt>{{ t('ecran.registre-ia.b-donnees-traitees') }}</dt>
             <dd>
               {{ autorisation.typesDeDonnees }}
               <span class="attenue">— {{ categories(autorisation) }}</span>
             </dd>
-            <dt>c) Sécurité, gouvernance et transparence</dt>
+            <dt>{{ t('ecran.registre-ia.c-securite-gouvernance-et-transparence') }}</dt>
             <dd>{{ autorisation.mesures }}</dd>
-            <dt>d) Tiers impliqués</dt>
+            <dt>{{ t('ecran.registre-ia.d-tiers-impliques') }}</dt>
             <dd>{{ autorisation.tiers }}</dd>
-            <dt>e) Lieu d'hébergement ou de traitement</dt>
+            <dt>{{ t('ecran.registre-ia.e-lieu-d-hebergement-ou-de-traitement') }}</dt>
             <dd>{{ autorisation.lieuDeTraitement }}</dd>
-            <dt>Conditions en vigueur</dt>
-            <dd>{{ autorisation.conditionsEnVigueur.length ? autorisation.conditionsEnVigueur.join(' · ') : 'Aucune' }}</dd>
+            <dt>{{ t('ecran.registre-ia.conditions-en-vigueur') }}</dt>
+            <dd>{{ autorisation.conditionsEnVigueur.length ? autorisation.conditionsEnVigueur.join(' · ') : t('ecran.registre-ia.aucune') }}</dd>
           </dl>
           <p class="attenue">
-            Inscrite par {{ autorisation.inscritePar }} le {{ autorisation.inscriteA | date: 'medium' }}
+            {{ t('ecran.registre-ia.inscrite', { inscritePar: autorisation.inscritePar, inscriteA: (autorisation.inscriteA | date: 'medium') }) }}
           </p>
           @if (autorisation.decisions.length > 0) {
-            <ol class="decisions" aria-label="Décisions de l'organisme sur {{ autorisation.reference }}">
+            <ol class="decisions" [attr.aria-label]="t('ecran.registre-ia.decisions-de-l-organisme', { reference: autorisation.reference })">
               @for (decision of autorisation.decisions; track decision.saisieA) {
                 <li>
-                  <strong>{{ decision.nature === 'RETRAIT' ? 'Retrait' : 'Restriction' }}</strong>
-                  à partir du {{ decision.effectifDu | date: 'longDate' }} ({{ decision.reference }}) :
-                  {{ decision.texte }}
-                  <span class="attenue">— saisi par {{ decision.saisiePar }} le {{ decision.saisieA | date: 'medium' }}</span>
+                  <strong>{{ t(decision.nature === 'RETRAIT' ? 'ecran.registre-ia.retrait' : 'ecran.registre-ia.restriction') }}</strong>
+                  {{ t('ecran.registre-ia.a-partir', { effectifDu: (decision.effectifDu | date: 'longDate'), reference: decision.reference, texte: decision.texte }) }}
+                  <span class="attenue">{{ t('ecran.registre-ia.saisi', { saisiePar: decision.saisiePar, saisieA: (decision.saisieA | date: 'medium') }) }}</span>
                 </li>
               }
             </ol>
           }
         </li>
       } @empty {
-        <li class="attenue">Aucune autorisation inscrite.</li>
+        <li class="attenue">{{ t('ecran.registre-ia.aucune-autorisation-inscrite') }}</li>
       }
     </ul>
 
-    <h3 class="titre" [id]="prefixe() + '-usages'">Registre des usages et fiches (10.26.04 c, Devis 21.1-21.4)</h3>
+    <h3 class="titre" [id]="prefixe() + '-usages'">{{ t('ecran.registre-ia.registre-des-usages-et-fiches-10-26-04-c-devis') }}</h3>
     <ul class="usages" [attr.aria-labelledby]="prefixe() + '-usages'">
       @for (usage of vue.usages; track usage.cle) {
         <li class="usage">
           <h4 class="usage__nom">{{ usage.nom }}</h4>
           <p><strong>{{ usage.finalite }}</strong></p>
-          <p class="attenue">Sources : {{ usage.sources }}</p>
+          <p class="attenue">{{ t('ecran.registre-ia.sources', { sources: usage.sources }) }}</p>
           <p class="attenue">
-            Moteur : {{ usage.moteur }} ·
-            {{ usage.transmetHorsDuParc ? 'des données sortent du parc de l’établissement' : 'aucune donnée ne sort du parc' }}
-            · module {{ usage.module }}
+            {{ t(usage.transmetHorsDuParc ? 'ecran.registre-ia.moteur-des-donnees-sortent-du-parc' : 'ecran.registre-ia.moteur-aucune-donnee-ne-sort-du-parc-module', { moteur: usage.moteur, module: usage.module }) }}
           </p>
           <p class="attenue">{{ regime(usage) }}</p>
           <p class="attenue">
-            Moteur retenu : {{ usage.moteurs.retenu.signature }} — fournisseur : {{ usage.moteurs.retenu.fournisseur }}
-            — traitement : {{ lieu(usage.moteurs.retenu) }} — {{ nature(usage.moteurs.retenu) }}
+            {{ t('ecran.registre-ia.moteur-retenu-fournisseur-traitement', { signature: usage.moteurs.retenu.signature, fournisseur: usage.moteurs.retenu.fournisseur, lieu: lieu(usage.moteurs.retenu), nature: nature(usage.moteurs.retenu) }) }}
           </p>
           @if (usage.moteurs.empechement) {
             <p class="ts-avis ts-avis--avertissement">
-              <strong>Ne sert pas aujourd'hui.</strong> {{ usage.moteurs.empechement }}.
+              <strong>{{ t('ecran.registre-ia.ne-sert-pas-aujourd-hui') }}</strong> {{ usage.moteurs.empechement }}.
             </p>
           }
           @if (usage.moteurs.choixNonOffert) {
             <p class="ts-avis ts-avis--avertissement">
-              <strong>Moteur choisi retiré.</strong> La plateforme n'offre plus « {{ usage.moteurs.choixNonOffert }} » :
-              le moteur par défaut sert, sous sa propre signature.
+              <strong>{{ t('ecran.registre-ia.moteur-choisi-retire') }}</strong> {{ t('ecran.registre-ia.la-plateforme-n-offre-plus-le-moteur', { choixNonOffert: usage.moteurs.choixNonOffert }) }}
             </p>
           }
           <dl class="rubriques">
-            <dt>Résultats produits</dt>
+            <dt>{{ t('ecran.registre-ia.resultats-produits') }}</dt>
             <dd>{{ usage.fiche.resultats }}</dd>
-            <dt>Limites connues</dt>
+            <dt>{{ t('ecran.registre-ia.limites-connues') }}</dt>
             <dd>{{ usage.fiche.limites }}</dd>
-            <dt>Processus et décisions influencés</dt>
+            <dt>{{ t('ecran.registre-ia.processus-et-decisions-influences') }}</dt>
             <dd>{{ usage.fiche.decisions }}</dd>
-            <dt>Supervision humaine</dt>
+            <dt>{{ t('ecran.registre-ia.supervision-humaine') }}</dt>
             <dd>{{ usage.fiche.supervision }}</dd>
-            <dt>Évaluation</dt>
+            <dt>{{ t('ecran.registre-ia.evaluation') }}</dt>
             <dd>{{ usage.fiche.evaluation }}</dd>
-            <dt>Moteurs offerts</dt>
+            <dt>{{ t('ecran.registre-ia.moteurs-offerts') }}</dt>
             <dd>
               @for (offert of usage.moteurs.offerts; track offert.cle) {
                 <span class="offert">{{ offert.signature }} ({{ offert.fournisseur }}; {{ lieu(offert) }})</span>
@@ -293,12 +281,11 @@ const ETATS: Readonly<Record<VueAutorisationIa['etat'], string>> = {
             </dd>
           </dl>
           @if (usage.moteurs.choix.length > 0) {
-            <ol class="decisions" [attr.aria-label]="'Choix de moteur — ' + usage.nom">
+            <ol class="decisions" [attr.aria-label]="t('ecran.registre-ia.choix-de-moteur', { usage: usage.nom })">
               @for (choix of usage.moteurs.choix; track choix.saisiA) {
                 <li>
-                  <strong>{{ choix.moteur }}</strong> à partir du {{ choix.effectifDu | date: 'longDate' }} :
-                  {{ choix.motif }}
-                  <span class="attenue">— retenu par {{ choix.saisiPar }} le {{ choix.saisiA | date: 'medium' }}</span>
+                  <strong>{{ choix.moteur }}</strong> {{ t('ecran.registre-ia.a-partir-2', { effectifDu: (choix.effectifDu | date: 'longDate'), motif: choix.motif }) }}
+                  <span class="attenue">{{ t('ecran.registre-ia.retenu', { saisiPar: choix.saisiPar, saisiA: (choix.saisiA | date: 'medium') }) }}</span>
                 </li>
               }
             </ol>
@@ -393,6 +380,7 @@ const ETATS: Readonly<Record<VueAutorisationIa['etat'], string>> = {
   `,
 })
 export class RegistreIa {
+  protected readonly t = libellesDeLEcran(LIBELLES_REGISTRE_IA, { traduit: false });
   readonly gouvernance = input.required<VueGouvernanceIa>();
   /** Préfixe des identifiants : deux registres ne se partagent jamais un id dans la page. */
   readonly prefixe = input('registre-ia');
@@ -400,29 +388,29 @@ export class RegistreIa {
   readonly aDecider = output<VueAutorisationIa>();
 
   protected situation(vue: VueGouvernanceIa): { titre: string; texte: string; avertir: boolean } {
-    return SITUATIONS[vue.situation];
+    return SITUATIONS(this.t)[vue.situation];
   }
 
   protected regime(usage: VueSystemeDIa): string {
-    return regimeDuSysteme(usage);
+    return regimeDuSysteme(usage, this.t);
   }
 
   protected lieu(moteur: VueMoteurIa): string {
-    return lieuDuMoteur(moteur);
+    return lieuDuMoteur(moteur, this.t);
   }
 
   protected nature(moteur: VueMoteurIa): string {
-    return natureDuMoteur(moteur);
+    return natureDuMoteur(moteur, this.t);
   }
 
   protected etat(autorisation: VueAutorisationIa): string {
-    return ETATS[autorisation.etat];
+    return ETATS(this.t)[autorisation.etat];
   }
 
   protected categories(autorisation: VueAutorisationIa): string {
-    const libelles = CATEGORIES.filter((categorie) => autorisation.categories.includes(categorie.cle)).map(
+    const libelles = CATEGORIES(this.t).filter((categorie) => autorisation.categories.includes(categorie.cle)).map(
       (categorie) => categorie.libelle,
     );
-    return libelles.length > 0 ? libelles.join(', ') : 'aucun renseignement personnel, de santé ni confidentiel';
+    return libelles.length > 0 ? libelles.join(', ') : this.t('ecran.registre-ia.aucun-renseignement-personnel-de-sante-ni');
   }
 }

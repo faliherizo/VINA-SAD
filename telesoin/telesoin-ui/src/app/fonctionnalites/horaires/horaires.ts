@@ -19,6 +19,9 @@ import {
   plageEnClair,
 } from './service-horaires';
 import { STYLES_DES_HORAIRES } from './styles-horaires';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_HORAIRES } from './libelles-horaires';
+import { LIBELLES_SERVICE_HORAIRES } from './libelles-service-horaires';
 
 /** Le formulaire ouvert : une seule à la fois, dans le flux de la page. */
 type Edition = 'version' | 'exception' | 'absence' | null;
@@ -43,9 +46,9 @@ interface Annulation {
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
-        <h1>Gestion des horaires</h1>
+        <h1>{{ t('ecran.horaires.gestion-des-horaires') }}</h1>
         <p class="ts-entete-page__precision">
-          Horaire type, exceptions et absences des intervenants de vos équipes, en heures de l'établissement.
+          {{ t('ecran.horaires.horaire-type-exceptions-et-absences') }}
         </p>
       </div>
     </header>
@@ -54,15 +57,15 @@ interface Annulation {
 
     <section class="ts-carte" aria-labelledby="titre-intervenant">
       <div class="ts-carte__entete">
-        <h2 id="titre-intervenant">Intervenant</h2>
+        <h2 id="titre-intervenant">{{ t('ecran.horaires.intervenant') }}</h2>
       </div>
       <div class="ts-carte__corps">
         <div class="barre">
           <div class="champ">
-            <label for="intervenant-gere">Intervenant</label>
+            <label for="intervenant-gere">{{ t('ecran.horaires.intervenant') }}</label>
             <select id="intervenant-gere" class="ts-champ__controle" name="intervenant" [ngModel]="intervenant()"
                     (ngModelChange)="choisir($event)">
-              <option value="">— Choisissez un intervenant —</option>
+              <option value="">{{ t('ecran.horaires.choisissez-un-intervenant') }}</option>
               @for (candidat of intervenants(); track candidat.identifiant) {
                 <option [value]="candidat.identifiant">{{ candidat.identifiant }}</option>
               }
@@ -71,11 +74,10 @@ interface Annulation {
         </div>
         @if (choisi(); as c) {
           <p class="aide">
-            Équipes : {{ c.equipes.length ? c.equipes.join(', ') : 'aucune' }} · port d'attache :
-            {{ c.portDAttache ? c.portDAttache.libelle + ' (territoire ' + c.portDAttache.codeTerritoire + ')' : 'aucun' }}
+            {{ t('ecran.horaires.equipes-port-d-attache', { equipes: c.equipes.length ? c.equipes.join(', ') : t('ecran.horaires.aucune'), codeTerritoire: c.portDAttache ? t('ecran.horaires.territoire', { portDAttache: c.portDAttache.libelle, codeTerritoire: c.portDAttache.codeTerritoire }) : t('ecran.horaires.aucun') }) }}
           </p>
         } @else {
-          <p class="vide">Choisissez un intervenant pour gérer son horaire.</p>
+          <p class="vide">{{ t('ecran.horaires.choisissez-un-intervenant-pour-gerer') }}</p>
         }
       </div>
     </section>
@@ -83,45 +85,45 @@ interface Annulation {
     @if (horaire(); as h) {
       <section class="ts-carte" aria-labelledby="titre-semaine-geree">
         <div class="ts-carte__entete">
-          <h2 id="titre-semaine-geree">Semaine du {{ h.semaine }}</h2>
+          <h2 id="titre-semaine-geree">{{ t('ecran.horaires.semaine', { semaine: h.semaine }) }}</h2>
         </div>
         <div class="ts-carte__corps">
           <div class="barre">
-            <button type="button" class="ts-bouton" (click)="changerDeSemaine(-1)">Semaine précédente</button>
-            <button type="button" class="ts-bouton" (click)="changerDeSemaine(0)">Cette semaine</button>
-            <button type="button" class="ts-bouton" (click)="changerDeSemaine(1)">Semaine suivante</button>
+            <button type="button" class="ts-bouton" (click)="changerDeSemaine(-1)">{{ t('ecran.horaires.semaine-precedente') }}</button>
+            <button type="button" class="ts-bouton" (click)="changerDeSemaine(0)">{{ t('ecran.horaires.cette-semaine') }}</button>
+            <button type="button" class="ts-bouton" (click)="changerDeSemaine(1)">{{ t('ecran.horaires.semaine-suivante') }}</button>
           </div>
-          <p class="totaux">Heures prévues : {{ h.heuresPrevues }} · heures disponibles : {{ h.heuresDisponibles }}</p>
-          <ts-semaine-de-l-intervenant [jours]="h.jours" [libelle]="'Semaine de ' + h.intervenant" />
+          <p class="totaux">{{ t('ecran.horaires.heures-prevues-heures-disponibles', { heuresPrevues: h.heuresPrevues, heuresDisponibles: h.heuresDisponibles }) }}</p>
+          <ts-semaine-de-l-intervenant [jours]="h.jours" [libelle]="t('ecran.horaires.semaine-2', { intervenant: h.intervenant })" />
         </div>
       </section>
 
       <section class="ts-carte" aria-labelledby="titre-gestes">
         <div class="ts-carte__entete">
-          <h2 id="titre-gestes">Modifier</h2>
+          <h2 id="titre-gestes">{{ t('ecran.horaires.modifier') }}</h2>
         </div>
         <div class="ts-carte__corps">
           <div class="actions">
             <button type="button" class="ts-bouton ts-bouton--principal" [attr.aria-expanded]="edition() === 'version'"
-                    (click)="ouvrir('version')">Nouvelle version de l'horaire</button>
+                    (click)="ouvrir('version')">{{ t('ecran.horaires.nouvelle-version-de-l-horaire') }}</button>
             <button type="button" class="ts-bouton" [attr.aria-expanded]="edition() === 'exception'"
-                    (click)="ouvrir('exception')">Prévoir une exception</button>
+                    (click)="ouvrir('exception')">{{ t('ecran.horaires.prevoir-une-exception') }}</button>
             <button type="button" class="ts-bouton" [attr.aria-expanded]="edition() === 'absence'"
-                    (click)="ouvrir('absence')">Déclarer une absence</button>
+                    (click)="ouvrir('absence')">{{ t('ecran.horaires.declarer-une-absence') }}</button>
           </div>
 
           @if (edition() === 'version') {
-            <form class="formulaire" (ngSubmit)="fixerLHoraire()" aria-label="Nouvelle version de l'horaire">
+            <form class="formulaire" (ngSubmit)="fixerLHoraire()" [attr.aria-label]="t('ecran.horaires.nouvelle-version-de-l-horaire')">
               <div class="champ">
-                <label for="date-effet">À compter du</label>
+                <label for="date-effet">{{ t('ecran.horaires.a-compter') }}</label>
                 <input id="date-effet" class="ts-champ__controle" type="date" name="dateEffet" [(ngModel)]="dateEffet" required />
               </div>
               @for (quart of quarts(); track $index; let rang = $index) {
                 <fieldset>
-                  <legend>Quart {{ rang + 1 }}</legend>
+                  <legend>{{ t('ecran.horaires.quart', { rang: rang + 1 }) }}</legend>
                   <div class="grille">
                     <div class="champ">
-                      <label [for]="'quart-jour-' + rang">Jour</label>
+                      <label [for]="'quart-jour-' + rang">{{ t('ecran.horaires.jour') }}</label>
                       <select [id]="'quart-jour-' + rang" class="ts-champ__controle" [name]="'jour' + rang" [(ngModel)]="quart.jour">
                         @for (jour of jours; track jour.code) {
                           <option [value]="jour.code">{{ jour.libelle }}</option>
@@ -129,34 +131,34 @@ interface Annulation {
                       </select>
                     </div>
                     <div class="champ">
-                      <label [for]="'quart-debut-' + rang">Début</label>
+                      <label [for]="'quart-debut-' + rang">{{ t('ecran.horaires.debut') }}</label>
                       <input [id]="'quart-debut-' + rang" class="ts-champ__controle" type="time" [name]="'debut' + rang" [(ngModel)]="quart.debut" />
                     </div>
                     <div class="champ">
-                      <label [for]="'quart-fin-' + rang">Fin (plus tôt que le début : le lendemain)</label>
+                      <label [for]="'quart-fin-' + rang">{{ t('ecran.horaires.fin-plus-tot-que-le-debut-le-lendemain') }}</label>
                       <input [id]="'quart-fin-' + rang" class="ts-champ__controle" type="time" [name]="'fin' + rang" [(ngModel)]="quart.fin" />
                     </div>
                     <div class="champ">
-                      <label [for]="'quart-pause-debut-' + rang">Début de la pause</label>
+                      <label [for]="'quart-pause-debut-' + rang">{{ t('ecran.horaires.debut-de-la-pause') }}</label>
                       <input [id]="'quart-pause-debut-' + rang" class="ts-champ__controle" type="time" [name]="'debutPause' + rang" [(ngModel)]="quart.debutPause" />
                     </div>
                     <div class="champ">
-                      <label [for]="'quart-pause-fin-' + rang">Fin de la pause</label>
+                      <label [for]="'quart-pause-fin-' + rang">{{ t('ecran.horaires.fin-de-la-pause') }}</label>
                       <input [id]="'quart-pause-fin-' + rang" class="ts-champ__controle" type="time" [name]="'finPause' + rang" [(ngModel)]="quart.finPause" />
                     </div>
                   </div>
                   <div class="actions">
                     <button type="button" class="ts-bouton ts-bouton--discret" (click)="retirerLeQuart(rang)">
-                      Retirer le quart {{ rang + 1 }}
+                      {{ t('ecran.horaires.retirer-le-quart', { rang: rang + 1 }) }}
                     </button>
                   </div>
                 </fieldset>
               }
               <div class="actions">
-                <button type="button" class="ts-bouton" (click)="ajouterUnQuart()">Ajouter un quart</button>
+                <button type="button" class="ts-bouton" (click)="ajouterUnQuart()">{{ t('ecran.horaires.ajouter-un-quart') }}</button>
               </div>
               <fieldset>
-                <legend>Secteurs desservis</legend>
+                <legend>{{ t('ecran.horaires.secteurs-desservis') }}</legend>
                 @for (secteur of secteurs(); track secteur.code) {
                   <label class="case">
                     <input type="checkbox" [name]="'secteur-' + secteur.code" [checked]="secteursChoisis().includes(secteur.code)"
@@ -164,47 +166,47 @@ interface Annulation {
                     {{ secteur.libelle }}
                   </label>
                 } @empty {
-                  <p class="aide">Aucun territoire actif.</p>
+                  <p class="aide">{{ t('ecran.horaires.aucun-territoire-actif') }}</p>
                 }
               </fieldset>
               <div class="actions">
-                <button type="submit" class="ts-bouton ts-bouton--principal">Enregistrer la version</button>
-                <button type="button" class="ts-bouton ts-bouton--discret" (click)="edition.set(null)">Annuler</button>
+                <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.horaires.enregistrer-la-version') }}</button>
+                <button type="button" class="ts-bouton ts-bouton--discret" (click)="edition.set(null)">{{ t('ecran.horaires.annuler') }}</button>
               </div>
             </form>
           }
 
           @if (edition() === 'exception') {
-            <form class="formulaire" (ngSubmit)="prevoirUneException()" aria-label="Prévoir une exception">
+            <form class="formulaire" (ngSubmit)="prevoirUneException()" [attr.aria-label]="t('ecran.horaires.prevoir-une-exception')">
               <div class="grille">
                 <div class="champ">
-                  <label for="exception-date">Jour</label>
+                  <label for="exception-date">{{ t('ecran.horaires.jour') }}</label>
                   <input id="exception-date" class="ts-champ__controle" type="date" name="date" [(ngModel)]="dateException" required />
                 </div>
               </div>
               <label class="case">
                 <input type="checkbox" name="nonTravaille" [(ngModel)]="nonTravaille" />
-                Jour non travaillé
+                {{ t('ecran.horaires.jour-non-travaille') }}
               </label>
               @if (!nonTravaille) {
                 <div class="grille">
                   <div class="champ">
-                    <label for="exception-debut">Début</label>
+                    <label for="exception-debut">{{ t('ecran.horaires.debut') }}</label>
                     <input id="exception-debut" class="ts-champ__controle" type="time" name="debut" [(ngModel)]="debutException" />
                   </div>
                   <div class="champ">
-                    <label for="exception-fin">Fin</label>
+                    <label for="exception-fin">{{ t('ecran.horaires.fin') }}</label>
                     <input id="exception-fin" class="ts-champ__controle" type="time" name="fin" [(ngModel)]="finException" />
                   </div>
                 </div>
               }
               <div class="champ">
-                <label for="exception-motif">Motif</label>
+                <label for="exception-motif">{{ t('ecran.horaires.motif') }}</label>
                 <input id="exception-motif" class="ts-champ__controle" name="motif" maxlength="512" [(ngModel)]="motifException" />
               </div>
               <div class="actions">
-                <button type="submit" class="ts-bouton ts-bouton--principal">Enregistrer l'exception</button>
-                <button type="button" class="ts-bouton ts-bouton--discret" (click)="edition.set(null)">Annuler</button>
+                <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.horaires.enregistrer-l-exception') }}</button>
+                <button type="button" class="ts-bouton ts-bouton--discret" (click)="edition.set(null)">{{ t('ecran.horaires.annuler') }}</button>
               </div>
             </form>
           }
@@ -218,26 +220,26 @@ interface Annulation {
 
       <section class="ts-carte" aria-labelledby="titre-versions">
         <div class="ts-carte__entete">
-          <h2 id="titre-versions">Horaire type</h2>
+          <h2 id="titre-versions">{{ t('ecran.horaires.horaire-type') }}</h2>
         </div>
         <div class="ts-carte__corps">
-          <ul class="liste" aria-label="Versions de l'horaire">
+          <ul class="liste" [attr.aria-label]="t('ecran.horaires.versions-de-l-horaire')">
             @for (version of h.versions; track version.identifiant) {
               <li class="ligne">
                 <div class="ligne__principal">
-                  <p class="ligne__titre">Version {{ version.version }} — {{ version.libelleStatut }}, à compter du {{ version.dateEffet }}</p>
+                  <p class="ligne__titre">{{ t('ecran.horaires.version-a-compter', { version: version.version, libelleStatut: version.libelleStatut, dateEffet: version.dateEffet }) }}</p>
                   @for (quart of version.quarts; track $index) {
                     <p class="detail">{{ quart.libelleJour }} : {{ plage(quart.plage) }}</p>
                   } @empty {
-                    <p class="detail">Aucun quart régulier.</p>
+                    <p class="detail">{{ t('ecran.horaires.aucun-quart-regulier') }}</p>
                   }
                   <p class="ligne__meta">
-                    Secteurs : {{ version.secteurs.length ? nomsDesSecteurs(version.secteurs) : 'aucun' }} · inscrite par {{ version.auteur }}
+                    {{ t('ecran.horaires.secteurs-inscrite', { secteurs: version.secteurs.length ? nomsDesSecteurs(version.secteurs) : t('ecran.horaires.aucun'), auteur: version.auteur }) }}
                   </p>
                 </div>
               </li>
             } @empty {
-              <li class="vide">Aucun horaire type n'est fixé.</li>
+              <li class="vide">{{ t('ecran.horaires.aucun-horaire-type-n-est-fixe') }}</li>
             }
           </ul>
         </div>
@@ -245,75 +247,75 @@ interface Annulation {
 
       <section class="ts-carte" aria-labelledby="titre-exceptions-absences">
         <div class="ts-carte__entete">
-          <h2 id="titre-exceptions-absences">Exceptions et absences</h2>
+          <h2 id="titre-exceptions-absences">{{ t('ecran.horaires.exceptions-et-absences') }}</h2>
         </div>
         <div class="ts-carte__corps">
-          <ul class="liste" aria-label="Exceptions">
+          <ul class="liste" [attr.aria-label]="t('ecran.horaires.exceptions')">
             @for (exception of h.exceptions; track exception.identifiant) {
               <li class="ligne">
                 <div class="ligne__principal">
-                  <p class="ligne__titre">Exception du {{ exception.date }}{{ exception.annulee ? ' — Annulée' : '' }}</p>
+                  <p class="ligne__titre">{{ t(exception.annulee ? 'ecran.horaires.exception-du-annulee' : 'ecran.horaires.exception', { exception: exception.date }) }}</p>
                   <p class="ligne__meta">{{ plagesDeLException(exception) }} · {{ exception.motif }}</p>
                   @if (exception.annulee) {
-                    <p class="ligne__meta">Motif de l'annulation : {{ exception.motifAnnulation }}</p>
+                    <p class="ligne__meta">{{ t('ecran.horaires.motif-de-l-annulation', { motifAnnulation: exception.motifAnnulation }) }}</p>
                   }
                 </div>
                 @if (!exception.annulee) {
                   <div class="actions">
                     <button type="button" class="ts-bouton" [attr.aria-expanded]="estAnnulee('exception', exception.identifiant)"
-                            [attr.aria-label]="'Annuler l’exception du ' + exception.date"
-                            (click)="ouvrirLAnnulation('exception', exception.identifiant)">Annuler</button>
+                            [attr.aria-label]="t('ecran.horaires.annuler-l-exception', { exception: exception.date })"
+                            (click)="ouvrirLAnnulation('exception', exception.identifiant)">{{ t('ecran.horaires.annuler') }}</button>
                   </div>
                   @if (estAnnulee('exception', exception.identifiant)) {
                     <form class="formulaire" (ngSubmit)="annulerLException(exception.identifiant)">
                       <div class="champ">
-                        <label [for]="'motif-exception-' + exception.identifiant">Motif de l'annulation</label>
+                        <label [for]="'motif-exception-' + exception.identifiant">{{ t('ecran.horaires.motif-de-l-annulation-2') }}</label>
                         <input [id]="'motif-exception-' + exception.identifiant" class="ts-champ__controle" name="motif" maxlength="512" [(ngModel)]="motif" />
                       </div>
                       <div class="actions">
-                        <button type="submit" class="ts-bouton ts-bouton--principal">Confirmer l'annulation</button>
-                        <button type="button" class="ts-bouton ts-bouton--discret" (click)="annulation.set(null)">Garder l'exception</button>
+                        <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.horaires.confirmer-l-annulation') }}</button>
+                        <button type="button" class="ts-bouton ts-bouton--discret" (click)="annulation.set(null)">{{ t('ecran.horaires.garder-l-exception') }}</button>
                       </div>
                     </form>
                   }
                 }
               </li>
             } @empty {
-              <li class="vide">Aucune exception depuis un mois ni à venir.</li>
+              <li class="vide">{{ t('ecran.horaires.aucune-exception-depuis-un-mois-ni-a-venir') }}</li>
             }
           </ul>
-          <ul class="liste" aria-label="Absences">
+          <ul class="liste" [attr.aria-label]="t('ecran.horaires.absences')">
             @for (absence of h.absences; track absence.identifiant) {
               <li class="ligne">
                 <div class="ligne__principal">
-                  <p class="ligne__titre">{{ absence.type.libelle }}{{ absence.annulee ? ' — Annulée' : '' }}</p>
-                  <p class="ligne__meta">{{ absence.periode }} · déclarée par {{ absence.declareePar }}{{ absence.motif ? ' · ' + absence.motif : '' }}</p>
+                  <p class="ligne__titre">{{ absence.type.libelle }}{{ (absence.annulee ? ' ' + t('ecran.horaires.annulee') : '') }}</p>
+                  <p class="ligne__meta">{{ t('ecran.horaires.declaree', { periode: absence.periode, declareePar: absence.declareePar, motif: absence.motif ? ' · ' + absence.motif : '' }) }}</p>
                   @if (absence.annulee) {
-                    <p class="ligne__meta">Motif de l'annulation : {{ absence.motifAnnulation }}</p>
+                    <p class="ligne__meta">{{ t('ecran.horaires.motif-de-l-annulation', { motifAnnulation: absence.motifAnnulation }) }}</p>
                   }
                 </div>
                 @if (!absence.annulee) {
                   <div class="actions">
                     <button type="button" class="ts-bouton" [attr.aria-expanded]="estAnnulee('absence', absence.identifiant)"
-                            [attr.aria-label]="'Annuler l’absence ' + absence.type.libelle + ' ' + absence.periode"
-                            (click)="ouvrirLAnnulation('absence', absence.identifiant)">Annuler</button>
+                            [attr.aria-label]="t('ecran.horaires.annuler-l-absence', { type: absence.type.libelle, periode: absence.periode })"
+                            (click)="ouvrirLAnnulation('absence', absence.identifiant)">{{ t('ecran.horaires.annuler') }}</button>
                   </div>
                   @if (estAnnulee('absence', absence.identifiant)) {
                     <form class="formulaire" (ngSubmit)="annulerLAbsence(absence)">
                       <div class="champ">
-                        <label [for]="'motif-absence-' + absence.identifiant">Motif de l'annulation</label>
+                        <label [for]="'motif-absence-' + absence.identifiant">{{ t('ecran.horaires.motif-de-l-annulation-2') }}</label>
                         <input [id]="'motif-absence-' + absence.identifiant" class="ts-champ__controle" name="motif" maxlength="512" [(ngModel)]="motif" />
                       </div>
                       <div class="actions">
-                        <button type="submit" class="ts-bouton ts-bouton--principal">Confirmer l'annulation</button>
-                        <button type="button" class="ts-bouton ts-bouton--discret" (click)="annulation.set(null)">Garder l'absence</button>
+                        <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.horaires.confirmer-l-annulation') }}</button>
+                        <button type="button" class="ts-bouton ts-bouton--discret" (click)="annulation.set(null)">{{ t('ecran.horaires.garder-l-absence') }}</button>
                       </div>
                     </form>
                   }
                 }
               </li>
             } @empty {
-              <li class="vide">Aucune absence depuis un mois ni à venir.</li>
+              <li class="vide">{{ t('ecran.horaires.aucune-absence-depuis-un-mois-ni-a-venir') }}</li>
             }
           </ul>
         </div>
@@ -322,10 +324,11 @@ interface Annulation {
   `,
 })
 export class Horaires {
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_HORAIRES, ...LIBELLES_SERVICE_HORAIRES });
   private readonly service = inject(ServiceHoraires);
   private readonly notifications = inject(Notifications);
 
-  protected readonly jours = JOURS;
+  protected readonly jours = JOURS(this.t);
   protected readonly plage = plageEnClair;
   protected readonly intervenants = signal<readonly IntervenantGere[]>([]);
   protected readonly intervenant = signal('');
@@ -403,7 +406,7 @@ export class Horaires {
   }
 
   protected plagesDeLException(exception: ExceptionDHoraire): string {
-    return exception.plages.length === 0 ? 'Jour non travaillé' : exception.plages.map(plageEnClair).join(' ; ');
+    return exception.plages.length === 0 ? this.t('ecran.horaires.jour-non-travaille') : exception.plages.map(plageEnClair).join(' ; ');
   }
 
   protected estAnnulee(nature: Annulation['nature'], identifiant: string): boolean {
@@ -420,7 +423,7 @@ export class Horaires {
     await this.agir(
       () => this.service.fixerLHoraire(this.intervenant(),
         commandeDHoraire(this.dateEffet, this.quarts(), this.secteursChoisis())),
-      `Nouvelle version de l’horaire de ${this.intervenant()} enregistrée.`,
+      this.t('ecran.horaires.nouvelle-version-de-l-horaire-de-enregistree', { intervenant: this.intervenant() }),
     );
   }
 
@@ -428,21 +431,21 @@ export class Horaires {
     const plages = this.nonTravaille ? [] : [{ debut: this.debutException, fin: this.finException }];
     await this.agir(
       () => this.service.prevoirUneException(this.intervenant(), this.dateException, plages, this.motifException),
-      `Exception du ${this.dateException} enregistrée.`,
+      this.t('ecran.horaires.exception-du-enregistree', { dateException: this.dateException }),
     );
   }
 
   protected async declarer(commande: CommandeDAbsence): Promise<void> {
-    await this.agir(() => this.service.declarer(this.intervenant(), commande), 'Absence déclarée.');
+    await this.agir(() => this.service.declarer(this.intervenant(), commande), this.t('ecran.horaires.absence-declaree'));
   }
 
   protected async annulerLException(identifiant: string): Promise<void> {
-    await this.agir(() => this.service.annulerUneException(identifiant, this.motif), 'Exception annulée.');
+    await this.agir(() => this.service.annulerUneException(identifiant, this.motif), this.t('ecran.horaires.exception-annulee'));
   }
 
   protected async annulerLAbsence(absence: Absence): Promise<void> {
     await this.agir(() => this.service.annulerUneAbsence(absence.identifiant, this.motif),
-      `Absence ${absence.type.libelle} annulée.`);
+      this.t('ecran.horaires.absence-annulee', { type: absence.type.libelle }));
   }
 
   private async agir(action: () => Promise<unknown>, message: string): Promise<void> {

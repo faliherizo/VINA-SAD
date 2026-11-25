@@ -1,3 +1,6 @@
+import { Traduction, livre } from '../../noyau/libelles';
+import { LIBELLES_RUBRIQUES_DE_NOTE } from './libelles-rubriques-de-note';
+
 /** Les quatre rubriques d'une note de version (Devis 15.3, ADR-0038). */
 export type RubriqueDeNote = 'NOUVEAUTE' | 'MODIFICATION' | 'IMPACT_CONNU' | 'ACTION_ATTENDUE';
 
@@ -11,24 +14,24 @@ export interface ElementDeNote {
 }
 
 /** Dans l'ordre où la note se lit : ce qui arrive, ce qui change, ce qui en découle, ce qu'il faut faire. */
-export const RUBRIQUES: readonly { readonly cle: RubriqueDeNote; readonly libelle: string }[] = [
-  { cle: 'NOUVEAUTE', libelle: 'Nouveautés' },
-  { cle: 'MODIFICATION', libelle: 'Modifications' },
-  { cle: 'IMPACT_CONNU', libelle: 'Impacts connus' },
-  { cle: 'ACTION_ATTENDUE', libelle: 'Actions attendues' },
-];
+export const RUBRIQUES = (traduire: Traduction<keyof typeof LIBELLES_RUBRIQUES_DE_NOTE> = livre(LIBELLES_RUBRIQUES_DE_NOTE)): readonly { readonly cle: RubriqueDeNote; readonly libelle: string }[] => ([
+  { cle: 'NOUVEAUTE', get libelle() { return traduire('ecran.rubriques-de-note.nouveautes'); } },
+  { cle: 'MODIFICATION', get libelle() { return traduire('ecran.rubriques-de-note.modifications'); } },
+  { cle: 'IMPACT_CONNU', get libelle() { return traduire('ecran.rubriques-de-note.impacts-connus'); } },
+  { cle: 'ACTION_ATTENDUE', get libelle() { return traduire('ecran.rubriques-de-note.actions-attendues'); } },
+]);
 
-export const PUBLICS: readonly { readonly cle: PublicDeLaNote; readonly libelle: string }[] = [
-  { cle: 'UTILISATEURS', libelle: 'Pour les utilisateurs' },
-  { cle: 'ADMINISTRATEURS', libelle: 'Pour les administrateurs' },
-];
+export const PUBLICS = (traduire: Traduction<keyof typeof LIBELLES_RUBRIQUES_DE_NOTE> = livre(LIBELLES_RUBRIQUES_DE_NOTE)): readonly { readonly cle: PublicDeLaNote; readonly libelle: string }[] => ([
+  { cle: 'UTILISATEURS', get libelle() { return traduire('ecran.rubriques-de-note.pour-les-utilisateurs'); } },
+  { cle: 'ADMINISTRATEURS', get libelle() { return traduire('ecran.rubriques-de-note.pour-les-administrateurs'); } },
+]);
 
 /** Les éléments d'une rubrique, regroupés par public, en ne gardant que les publics visés. */
 export function parPublic(
   elements: readonly ElementDeNote[],
-  rubrique: RubriqueDeNote,
+  rubrique: RubriqueDeNote, traduire: Traduction<keyof typeof LIBELLES_RUBRIQUES_DE_NOTE> = livre(LIBELLES_RUBRIQUES_DE_NOTE),
 ): readonly { readonly libelle: string; readonly textes: readonly string[] }[] {
-  return PUBLICS.map((public_) => ({
+  return PUBLICS(traduire).map((public_) => ({
     libelle: public_.libelle,
     textes: elements
       .filter((element) => element.rubrique === rubrique && element.publicVise === public_.cle)

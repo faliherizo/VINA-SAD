@@ -3,6 +3,8 @@ import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angu
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_ANOMALIES_DE_PLANIFICATION } from './libelles-anomalies-de-planification';
 
 /** Une anomalie de planification; les heures sont locales à l'établissement. */
 export interface VueAnomalie {
@@ -33,22 +35,21 @@ export interface VueAnomalies {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="ts-carte" aria-labelledby="titre-anomalies">
-      <div class="ts-carte__entete"><h2 id="titre-anomalies">Anomalies de planification</h2></div>
+      <div class="ts-carte__entete"><h2 id="titre-anomalies">{{ t('ecran.anomalies-de-planification.anomalies-de-planification') }}</h2></div>
       <div class="ts-carte__corps">
         <p class="precision">
-          Interventions prévues sans intervenant, impossibles à placer sur une route, ou qui se chevauchent pour un même
-          intervenant, sur les sept prochains jours.
+          {{ t('ecran.anomalies-de-planification.interventions-prevues-sans-intervenant') }}
         </p>
-        <button type="button" class="ts-bouton" [disabled]="!equipe()" (click)="relever()">Relever les anomalies</button>
+        <button type="button" class="ts-bouton" [disabled]="!equipe()" (click)="relever()">{{ t('ecran.anomalies-de-planification.relever-les-anomalies') }}</button>
         @if (releve(); as r) {
-          <p role="status" class="etat">Du {{ r.du }} au {{ r.au }} : {{ r.anomalies.length }} anomalie(s).</p>
+          <p role="status" class="etat">{{ t('ecran.anomalies-de-planification.du-au-anomalie', { du: r.du, au: r.au, anomalies: r.anomalies.length }) }}</p>
           @if (r.anomalies.length) {
-            <ul class="anomalies" aria-label="Anomalies de planification">
+            <ul class="anomalies" [attr.aria-label]="t('ecran.anomalies-de-planification.anomalies-de-planification')">
               @for (anomalie of r.anomalies; track anomalie.occurrence + anomalie.nature) {
                 <li>
-                  <strong>{{ jourEtHeure(anomalie.debut) }}</strong> — {{ anomalie.lieu ?? 'Lieu inconnu' }} :
+                  <strong>{{ jourEtHeure(anomalie.debut) }}</strong> — {{ anomalie.lieu ?? t('ecran.anomalies-de-planification.lieu-inconnu') }} :
                   {{ anomalie.enClair }}@if (anomalie.intervenant) {, {{ anomalie.intervenant }}}@if (anomalie.autre) {
-                  (avec l'intervention de {{ jourEtHeure(anomalie.autre) }})}@if (anomalie.raison) { — {{ anomalie.raison }}}.
+                  {{ t('ecran.anomalies-de-planification.avec-l-intervention', { jourEtHeure: jourEtHeure(anomalie.autre) }) }}}@if (anomalie.raison) { — {{ anomalie.raison }}}.
                 </li>
               }
             </ul>
@@ -65,6 +66,7 @@ export interface VueAnomalies {
   `,
 })
 export class AnomaliesDePlanification {
+  protected readonly t = libellesDeLEcran(LIBELLES_ANOMALIES_DE_PLANIFICATION);
   private readonly http = inject(HttpClient);
 
   /** L'équipe dont on relève les anomalies. */
@@ -73,7 +75,7 @@ export class AnomaliesDePlanification {
   protected readonly releve = signal<VueAnomalies | null>(null);
 
   protected jourEtHeure(local: string): string {
-    return `${local.slice(0, 10)} à ${local.slice(11, 16)}`;
+    return this.t('ecran.anomalies-de-planification.a', { slice: local.slice(0, 10), slice2: local.slice(11, 16) });
   }
 
   protected async relever(): Promise<void> {

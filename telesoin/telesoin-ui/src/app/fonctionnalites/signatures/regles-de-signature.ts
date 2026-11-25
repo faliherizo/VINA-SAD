@@ -4,6 +4,9 @@ import { FormsModule } from '@angular/forms';
 import { Notifications } from '../../noyau/notifications';
 import { ServiceSignatures, VueDesRegles, VueRegle, regleEnClair } from '../../partage/service-signatures';
 import { STYLES_SIGNATURES } from './styles-signatures';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_REGLES_DE_SIGNATURE } from './libelles-regles-de-signature';
+import { LIBELLES_SERVICE_SIGNATURES } from '../../partage/libelles-service-signatures';
 
 interface Saisie {
   type: string;
@@ -28,10 +31,9 @@ interface Saisie {
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
-        <h1>Règles de signature</h1>
+        <h1>{{ t('ecran.regles-de-signature.regles-de-signature') }}</h1>
         <p class="ts-entete-page__precision">
-          Ce que chaque type de document exige : la signature de son auteur, puis la cosignature et
-          l’approbation par un rôle de l’établissement. Chaque publication ajoute une version datée.
+          {{ t('ecran.regles-de-signature.ce-que-chaque-type-de-document-exige') }}
         </p>
       </div>
     </header>
@@ -41,7 +43,7 @@ interface Saisie {
     @if (regles(); as lues) {
       <section class="ts-carte" aria-labelledby="titre-regles">
         <div class="ts-carte__entete">
-          <h2 id="titre-regles">Règles en vigueur</h2>
+          <h2 id="titre-regles">{{ t('ecran.regles-de-signature.regles-en-vigueur') }}</h2>
         </div>
         <div class="ts-carte__corps">
           <ul class="liste">
@@ -51,12 +53,12 @@ interface Saisie {
                   <h3 class="ligne__titre">{{ type.libelle }}</h3>
                   <p class="ligne__meta">{{ enClair(type.enVigueur) }}</p>
                   @if (type.versions.length > 0) {
-                    <ol class="versions" [attr.aria-label]="'Versions de la règle — ' + type.libelle">
+                    <ol class="versions" [attr.aria-label]="t('ecran.regles-de-signature.versions-de-la-regle', { type: type.libelle })">
                       @for (version of type.versions; track version.version) {
                         <li>
-                          Version {{ version.version }}, en vigueur le {{ version.enVigueurLe }} — {{ enClair(version) }}
+                          {{ t('ecran.regles-de-signature.version-en-vigueur', { version: version.version, enVigueurLe: version.enVigueurLe, enClair: enClair(version) }) }}
                           @if (version.publication; as publication) {
-                            Publiée par {{ publication.par }} le {{ publication.leLocal }} : {{ publication.motif }}
+                            {{ t('ecran.regles-de-signature.publiee', { par: publication.par, leLocal: publication.leLocal, motif: publication.motif }) }}
                           }
                         </li>
                       }
@@ -71,12 +73,12 @@ interface Saisie {
 
       <section class="ts-carte" aria-labelledby="titre-publier">
         <div class="ts-carte__entete">
-          <h2 id="titre-publier">Publier une version</h2>
+          <h2 id="titre-publier">{{ t('ecran.regles-de-signature.publier-une-version') }}</h2>
         </div>
         <div class="ts-carte__corps">
           <form class="formulaire" novalidate (ngSubmit)="publier()">
             <div class="champ">
-              <label for="regle-type">Type de document</label>
+              <label for="regle-type">{{ t('ecran.regles-de-signature.type-de-document') }}</label>
               <select id="regle-type" class="ts-champ__controle" name="type" [(ngModel)]="saisie.type">
                 @for (type of lues.types; track type.code) {
                   <option [value]="type.code">{{ type.libelle }}</option>
@@ -84,37 +86,37 @@ interface Saisie {
               </select>
             </div>
             <div class="champ">
-              <label for="regle-date">Date d’entrée en vigueur</label>
+              <label for="regle-date">{{ t('ecran.regles-de-signature.date-d-entree-en-vigueur') }}</label>
               <input id="regle-date" class="ts-champ__controle" type="date" name="enVigueurLe" [min]="lues.aujourdHui"
                      aria-describedby="regle-date-aide" [(ngModel)]="saisie.enVigueurLe" />
-              <p class="aide" id="regle-date-aide">Aujourd’hui ou plus tard : une règle ne s’applique pas rétroactivement.</p>
+              <p class="aide" id="regle-date-aide">{{ t('ecran.regles-de-signature.aujourd-hui-ou-plus-tard-une-regle') }}</p>
             </div>
             <label class="case champ--large">
               <input type="checkbox" name="signatureRequise" [(ngModel)]="saisie.signatureRequise" />
-              Signature de l’auteur requise
+              {{ t('ecran.regles-de-signature.signature-de-l-auteur-requise') }}
             </label>
             <div class="champ">
-              <label for="regle-cosignataire">Rôle qui cosigne</label>
+              <label for="regle-cosignataire">{{ t('ecran.regles-de-signature.role-qui-cosigne') }}</label>
               <select id="regle-cosignataire" class="ts-champ__controle" name="roleCosignataire"
                       [(ngModel)]="saisie.roleCosignataire">
-                <option value="">Aucune cosignature</option>
+                <option value="">{{ t('ecran.regles-de-signature.aucune-cosignature') }}</option>
                 @for (role of lues.roles; track role.code) {
                   <option [value]="role.code">{{ role.libelle }}</option>
                 }
               </select>
             </div>
             <div class="champ">
-              <label for="regle-approbateur">Rôle qui approuve</label>
+              <label for="regle-approbateur">{{ t('ecran.regles-de-signature.role-qui-approuve') }}</label>
               <select id="regle-approbateur" class="ts-champ__controle" name="roleApprobateur"
                       [(ngModel)]="saisie.roleApprobateur">
-                <option value="">Aucune approbation</option>
+                <option value="">{{ t('ecran.regles-de-signature.aucune-approbation') }}</option>
                 @for (role of lues.roles; track role.code) {
                   <option [value]="role.code">{{ role.libelle }}</option>
                 }
               </select>
             </div>
             <div class="champ champ--large">
-              <label for="regle-motif">Motif du changement</label>
+              <label for="regle-motif">{{ t('ecran.regles-de-signature.motif-du-changement') }}</label>
               <textarea id="regle-motif" class="ts-champ__controle" name="motif" rows="2" maxlength="500"
                         [attr.aria-describedby]="erreur() ? 'regle-erreur' : null" [(ngModel)]="saisie.motif"></textarea>
             </div>
@@ -122,19 +124,20 @@ interface Saisie {
               <p class="erreur champ--large" id="regle-erreur" role="alert">{{ erreur() }}</p>
             }
             <div class="actions champ--large">
-              <button type="submit" class="ts-bouton ts-bouton--principal">Publier la version</button>
+              <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.regles-de-signature.publier-la-version') }}</button>
             </div>
           </form>
         </div>
       </section>
     } @else if (illisibles()) {
-      <p class="vide">Les règles de signature n’ont pas pu être lues.</p>
+      <p class="vide">{{ t('ecran.regles-de-signature.les-regles-de-signature-n-ont-pas-pu-etre-lues') }}</p>
     } @else {
-      <p class="vide">Lecture des règles…</p>
+      <p class="vide">{{ t('ecran.regles-de-signature.lecture-des-regles') }}</p>
     }
   `,
 })
 export class ReglesDeSignature {
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_REGLES_DE_SIGNATURE, ...LIBELLES_SERVICE_SIGNATURES });
   private readonly service = inject(ServiceSignatures);
   private readonly notifications = inject(Notifications);
 
@@ -149,7 +152,7 @@ export class ReglesDeSignature {
   }
 
   protected enClair(regle: VueRegle | null): string {
-    return regleEnClair(regle);
+    return regleEnClair(regle, this.t);
   }
 
   protected async publier(): Promise<void> {
@@ -172,7 +175,7 @@ export class ReglesDeSignature {
       // Confirmation d'identité abandonnée ou règle refusée : l'intercepteur le présente.
       return;
     }
-    const publie = 'Version publiée : elle s’appliquera aux documents signés à compter de sa date.';
+    const publie = this.t('ecran.regles-de-signature.version-publiee-elle-s-appliquera');
     this.notifications.succes(publie);
     this.annonce.set(publie);
     this.saisie = vierge(this.saisie.type, this.regles()?.aujourdHui ?? '');
@@ -180,12 +183,12 @@ export class ReglesDeSignature {
 
   private verifier(): string | null {
     if (!this.saisie.enVigueurLe) {
-      return 'Indiquez la date d’entrée en vigueur.';
+      return this.t('ecran.regles-de-signature.indiquez-la-date-d-entree-en-vigueur');
     }
     if (!this.saisie.signatureRequise && (this.saisie.roleCosignataire || this.saisie.roleApprobateur)) {
-      return 'Une cosignature ou une approbation suit la signature de l’auteur : cochez « Signature de l’auteur requise ».';
+      return this.t('ecran.regles-de-signature.une-cosignature-ou-une-approbation-suit');
     }
-    return this.saisie.motif.trim() ? null : 'Indiquez le motif du changement.';
+    return this.saisie.motif.trim() ? null : this.t('ecran.regles-de-signature.indiquez-le-motif-du-changement');
   }
 
   private async charger(): Promise<void> {

@@ -3,15 +3,17 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
+import { Traduction, livre } from '../../noyau/libelles';
+import { LIBELLES_SERVICE_DICTIONNAIRE_DES_INTERVENTIONS } from './libelles-service-dictionnaire-des-interventions';
 
 export const UNITE_DE_MESURE = 'unite-de-mesure';
 export const NOMENCLATURE_EXTERNE = 'nomenclature-externe';
 
 /** Les deux référentiels que le dictionnaire documente, nommés en clair. */
-export const LISTES_DOCUMENTEES: Readonly<Record<string, string>> = {
-  'type-d-intervention': 'Types d’intervention',
-  'service-offert': 'Services offerts',
-};
+export const LISTES_DOCUMENTEES = (traduire: Traduction<keyof typeof LIBELLES_SERVICE_DICTIONNAIRE_DES_INTERVENTIONS> = livre(LIBELLES_SERVICE_DICTIONNAIRE_DES_INTERVENTIONS)): Readonly<Record<string, string>> => ({
+  get 'type-d-intervention'() { return traduire('ecran.service-dictionnaire-des-interventions.types-d-intervention'); },
+  get 'service-offert'() { return traduire('ecran.service-dictionnaire-des-interventions.services-offerts'); },
+});
 
 export interface ChoixDuDictionnaire {
   readonly identifiant: string;
@@ -83,12 +85,12 @@ export function dureeOuRien(saisie: string | number | null | undefined): number 
 }
 
 /** L'état d'une fiche, dit en clair dans la liste. */
-export function etatDeLaFiche(fiche: FicheDuDictionnaire): string {
+export function etatDeLaFiche(fiche: FicheDuDictionnaire, traduire: Traduction<keyof typeof LIBELLES_SERVICE_DICTIONNAIRE_DES_INTERVENTIONS> = livre(LIBELLES_SERVICE_DICTIONNAIRE_DES_INTERVENTIONS)): string {
   if (!fiche.definition) {
-    return 'À documenter';
+    return traduire('ecran.service-dictionnaire-des-interventions.a-documenter');
   }
   const enVigueur = fiche.correspondances.filter((correspondance) => correspondance.enVigueur).length;
-  return `Documentée · ${enVigueur} correspondance(s) en vigueur`;
+  return traduire('ecran.service-dictionnaire-des-interventions.documentee-correspondance-s-en-vigueur', { enVigueur });
 }
 
 /**

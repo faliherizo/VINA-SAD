@@ -3,6 +3,8 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
+import { Traduction, livre } from '../../noyau/libelles';
+import { LIBELLES_SERVICE_CONSTRUCTEUR_DE_RAPPORTS } from './libelles-service-constructeur-de-rapports';
 
 export type Nature = 'TEXTE' | 'NOMBRE' | 'DATE' | 'INSTANT' | 'BOOLEEN';
 export type Comparaison = 'CONTIENT' | 'EGAL' | 'AU_MOINS' | 'AU_PLUS';
@@ -54,12 +56,12 @@ export interface RapportEnregistre {
   readonly modifieA: string;
 }
 
-export const LIBELLES_DES_COMPARAISONS: Readonly<Record<Comparaison, string>> = {
+export const LIBELLES_DES_COMPARAISONS = (traduire: Traduction<keyof typeof LIBELLES_SERVICE_CONSTRUCTEUR_DE_RAPPORTS> = livre(LIBELLES_SERVICE_CONSTRUCTEUR_DE_RAPPORTS)): Readonly<Record<Comparaison, string>> => ({
   CONTIENT: 'contient',
-  EGAL: 'égal à',
-  AU_MOINS: 'au moins',
-  AU_PLUS: 'au plus',
-};
+  get EGAL() { return traduire('ecran.service-constructeur-de-rapports.egal'); },
+  get AU_MOINS() { return traduire('ecran.service-constructeur-de-rapports.au-moins'); },
+  get AU_PLUS() { return traduire('ecran.service-constructeur-de-rapports.au-plus'); },
+});
 
 /** Une définition complète : une vue, au moins une colonne, chaque filtre avec sa valeur. */
 export function definitionComplete(definition: Definition): boolean {

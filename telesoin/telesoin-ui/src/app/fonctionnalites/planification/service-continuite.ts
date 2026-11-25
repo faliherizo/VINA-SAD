@@ -4,6 +4,8 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
 import { Assignation, ChoixAffiche, Conflit, Occurrence } from './service-planification';
+import { Traduction, livre } from '../../noyau/libelles';
+import { LIBELLES_SERVICE_CONTINUITE } from './libelles-service-continuite';
 
 /** Référentiels de la continuité (ADR-0044), administrés à l'écran Référentiels. */
 export const MOTIF_DE_TRANSFERT = 'motif-de-transfert';
@@ -185,25 +187,25 @@ function urlSuspensions(usager: string): string {
 }
 
 /** Le refus du serveur en clair (« detail » d'un problem+json), ou un message de repli. */
-export function refusDeContinuite(erreur: unknown): string {
+export function refusDeContinuite(erreur: unknown, traduire: Traduction<keyof typeof LIBELLES_SERVICE_CONTINUITE> = livre(LIBELLES_SERVICE_CONTINUITE)): string {
   if (erreur instanceof HttpErrorResponse) {
     const detail = erreur.error?.detail;
     if (typeof detail === 'string' && detail.trim()) {
       return detail;
     }
     if (erreur.status === 403) {
-      return 'Vous n’avez pas la permission de faire ce geste.';
+      return traduire('ecran.service-continuite.vous-n-avez-pas-la-permission-de-faire');
     }
     if (erreur.status === 404) {
-      return 'Cet intervenant, cet usager ou cette intervention est introuvable.';
+      return traduire('ecran.service-continuite.cet-intervenant-cet-usager');
     }
   }
-  return 'Le serveur a refusé la demande.';
+  return traduire('ecran.service-continuite.le-serveur-a-refuse-la-demande');
 }
 
 /** La période d'une suspension en clair : « du 2026-11-24 au 2026-11-30 », ou « à compter du … ». */
-export function periodeEnClair(suspension: Suspension): string {
-  return suspension.au ? `du ${suspension.du} au ${suspension.au}` : `à compter du ${suspension.du}, jusqu'à la reprise`;
+export function periodeEnClair(suspension: Suspension, traduire: Traduction<keyof typeof LIBELLES_SERVICE_CONTINUITE> = livre(LIBELLES_SERVICE_CONTINUITE)): string {
+  return suspension.au ? traduire('ecran.service-continuite.du', { du: suspension.du, au: suspension.au }) : traduire('ecran.service-continuite.a-compter-du-jusqu-a-la-reprise', { du: suspension.du });
 }
 
 /** Les avertissements que l'aperçu relève, à accepter avec un motif avant d'exécuter. */

@@ -10,18 +10,20 @@ import {
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
 import { Dialogue } from '../../partage/dialogue';
 import { ServiceComptes } from './service-comptes';
+import { libellesDeLEcran, Traduction, livre } from '../../noyau/libelles';
+import { LIBELLES_ADMINISTRATION } from './libelles-administration';
 
 /** Rôles qu'une administration ouvre — l'exploitation de la plateforme n'en fait pas partie. */
-const ROLES_ACCORDABLES = [
-  { code: 'ROLE_TS_INTERVENANT', libelle: 'Intervenant clinique' },
-  { code: 'ROLE_TS_INSCRIPTION', libelle: 'Inscription au suivi' },
-  { code: 'ROLE_TS_PILOTAGE', libelle: 'Pilotage clinique' },
-  { code: 'ROLE_TS_PARC', libelle: 'Gestion du parc' },
-  { code: 'ROLE_TS_EXTRACTION', libelle: 'Extraction des données' },
-  { code: 'ROLE_TS_MILIEU_VIE', libelle: 'Personnel de milieu de vie' },
-  { code: 'ROLE_TS_PARTENAIRE', libelle: 'Partenaire du réseau' },
-  { code: 'ROLE_TS_ADMINISTRATION', libelle: 'Administration des comptes' },
-] as const;
+const ROLES_ACCORDABLES = (traduire: Traduction<keyof typeof LIBELLES_ADMINISTRATION> = livre(LIBELLES_ADMINISTRATION)) => ([
+  { code: 'ROLE_TS_INTERVENANT', get libelle() { return traduire('ecran.administration.intervenant-clinique'); } },
+  { code: 'ROLE_TS_INSCRIPTION', get libelle() { return traduire('ecran.administration.inscription-au-suivi'); } },
+  { code: 'ROLE_TS_PILOTAGE', get libelle() { return traduire('ecran.administration.pilotage-clinique'); } },
+  { code: 'ROLE_TS_PARC', get libelle() { return traduire('ecran.administration.gestion-du-parc'); } },
+  { code: 'ROLE_TS_EXTRACTION', get libelle() { return traduire('ecran.administration.extraction-des-donnees'); } },
+  { code: 'ROLE_TS_MILIEU_VIE', get libelle() { return traduire('ecran.administration.personnel-de-milieu-de-vie'); } },
+  { code: 'ROLE_TS_PARTENAIRE', get libelle() { return traduire('ecran.administration.partenaire-du-reseau'); } },
+  { code: 'ROLE_TS_ADMINISTRATION', get libelle() { return traduire('ecran.administration.administration-des-comptes'); } },
+] as const);
 
 /**
  * Comptes de l'établissement.
@@ -38,43 +40,42 @@ const ROLES_ACCORDABLES = [
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
-        <h1>Comptes de l'établissement</h1>
+        <h1>{{ t('ecran.administration.comptes-de-l-etablissement') }}</h1>
         <p class="ts-entete-page__precision">
-          {{ nomEtablissement() }} — vous ouvrez et fermez les accès de votre établissement, et de
-          lui seul. Ce rôle ne donne accès à aucune donnée de santé.
+          {{ t('ecran.administration.vous-ouvrez-et-fermez-les-acces-de-votre', { nomEtablissement: nomEtablissement() }) }}
         </p>
       </div>
     </header>
 
     <section class="ts-carte bloc" aria-labelledby="titre-ouverture">
       <div class="ts-carte__entete">
-        <h2 id="titre-ouverture">Ouvrir un compte</h2>
+        <h2 id="titre-ouverture">{{ t('ecran.administration.ouvrir-un-compte') }}</h2>
       </div>
       <div class="ts-carte__corps">
         <div class="rangee">
           <div class="ts-champ">
-            <label class="ts-champ__intitule" for="identifiant">Identifiant de connexion</label>
+            <label class="ts-champ__intitule" for="identifiant">{{ t('ecran.administration.identifiant-de-connexion') }}</label>
             <input
               id="identifiant"
               class="ts-champ__controle"
               [value]="identifiant()"
               (input)="identifiant.set($any($event.target).value)"
-              placeholder="prenom.nom"
+              [attr.placeholder]="t('ecran.administration.prenom-nom')"
               spellcheck="false"
             />
           </div>
           <div class="ts-champ">
-            <label class="ts-champ__intitule" for="nom-affiche">Nom affiché</label>
+            <label class="ts-champ__intitule" for="nom-affiche">{{ t('ecran.administration.nom-affiche') }}</label>
             <input
               id="nom-affiche"
               class="ts-champ__controle"
               [value]="nomAffichage()"
               (input)="nomAffichage.set($any($event.target).value)"
-              placeholder="Tremblay, Julie"
+              [attr.placeholder]="t('ecran.administration.tremblay-julie')"
             />
           </div>
           <div class="ts-champ">
-            <label class="ts-champ__intitule" for="mot-de-passe">Mot de passe initial</label>
+            <label class="ts-champ__intitule" for="mot-de-passe">{{ t('ecran.administration.mot-de-passe-initial') }}</label>
             <input
               id="mot-de-passe"
               class="ts-champ__controle"
@@ -87,7 +88,7 @@ const ROLES_ACCORDABLES = [
         </div>
 
         <fieldset class="roles">
-          <legend>Habilitations</legend>
+          <legend>{{ t('ecran.administration.habilitations') }}</legend>
           @for (role of rolesAccordables; track role.code) {
             <label class="role">
               <input
@@ -101,8 +102,7 @@ const ROLES_ACCORDABLES = [
         </fieldset>
 
         <p class="precision">
-          Le mot de passe initial est connu de deux personnes : la plateforme exige qu'il soit
-          changé à la première connexion.
+          {{ t('ecran.administration.le-mot-de-passe-initial-est-connu-de-deux') }}
         </p>
 
         <button
@@ -111,39 +111,35 @@ const ROLES_ACCORDABLES = [
           [disabled]="!estComplet()"
           (click)="ouvrir()"
         >
-          Ouvrir le compte
+          {{ t('ecran.administration.ouvrir-le-compte') }}
         </button>
       </div>
     </section>
 
     <section class="ts-carte bloc" aria-labelledby="titre-liste">
       <div class="ts-carte__entete">
-        <h2 id="titre-liste">Comptes existants</h2>
-        <span class="ts-etiquette">{{ service.actifs() }} actif(s)</span>
+        <h2 id="titre-liste">{{ t('ecran.administration.comptes-existants') }}</h2>
+        <span class="ts-etiquette">{{ t('ecran.administration.actif', { actifs: service.actifs() }) }}</span>
       </div>
       <div class="ts-carte__corps">
         @if (service.enChargement()) {
           <div class="ts-squelette" style="height: 10rem"></div>
         } @else if (service.comptes().length === 0) {
-          <p class="vide">Aucun compte pour l'instant.</p>
+          <p class="vide">{{ t('ecran.administration.aucun-compte-pour-l-instant') }}</p>
         } @else {
           <div class="tableau-defilant">
             <table>
               <caption class="ts-lecteur-ecran">
-                Comptes de l'établissement,
-                {{
-                  service.comptes().length
-                }}
-                lignes
+                {{ t('ecran.administration.comptes-de-l-etablissement-lignes', { comptes: service.comptes().length }) }}
               </caption>
               <thead>
                 <tr>
-                  <th scope="col">Identifiant</th>
-                  <th scope="col">Nom affiché</th>
-                  <th scope="col">Habilitations</th>
-                  <th scope="col">État</th>
+                  <th scope="col">{{ t('ecran.administration.identifiant') }}</th>
+                  <th scope="col">{{ t('ecran.administration.nom-affiche') }}</th>
+                  <th scope="col">{{ t('ecran.administration.habilitations') }}</th>
+                  <th scope="col">{{ t('ecran.administration.etat') }}</th>
                   <th scope="col">
-                    <span class="ts-lecteur-ecran">Actions</span>
+                    <span class="ts-lecteur-ecran">{{ t('ecran.administration.actions') }}</span>
                   </th>
                 </tr>
               </thead>
@@ -155,10 +151,10 @@ const ROLES_ACCORDABLES = [
                     <td class="habilitations">{{ libelles(compte.roles) }}</td>
                     <td>
                       <span class="ts-badge" [class.ts-badge--urgente]="!compte.actif">
-                        {{ compte.actif ? 'Actif' : 'Fermé' }}
+                        {{ t(compte.actif ? 'ecran.administration.actif-2' : 'ecran.administration.ferme') }}
                       </span>
                       @if (compte.verrouille) {
-                        <span class="ts-badge ts-badge--urgente">Verrouillé</span>
+                        <span class="ts-badge ts-badge--urgente">{{ t('ecran.administration.verrouille') }}</span>
                       }
                     </td>
                     <td class="actions">
@@ -168,7 +164,7 @@ const ROLES_ACCORDABLES = [
                           class="ts-bouton ts-bouton--compact"
                           (click)="service.desactiver(compte.identifiant)"
                         >
-                          Fermer<span class="ts-lecteur-ecran"> — {{ compte.identifiant }}</span>
+                          {{ t('ecran.administration.fermer') }}<span class="ts-lecteur-ecran"> — {{ compte.identifiant }}</span>
                         </button>
                       } @else {
                         <button
@@ -176,7 +172,7 @@ const ROLES_ACCORDABLES = [
                           class="ts-bouton ts-bouton--compact"
                           (click)="service.reactiver(compte.identifiant)"
                         >
-                          Rouvrir<span class="ts-lecteur-ecran"> — {{ compte.identifiant }}</span>
+                          {{ t('ecran.administration.rouvrir') }}<span class="ts-lecteur-ecran"> — {{ compte.identifiant }}</span>
                         </button>
                       }
                       <!--
@@ -192,7 +188,7 @@ const ROLES_ACCORDABLES = [
                         class="ts-bouton ts-bouton--compact"
                         (click)="basculerLaReinitialisation(compte.identifiant)"
                       >
-                        Réinitialiser…<span class="ts-lecteur-ecran">
+                        {{ t('ecran.administration.reinitialiser') }}<span class="ts-lecteur-ecran">
                           — {{ compte.identifiant }}</span
                         >
                       </button>
@@ -220,7 +216,7 @@ const ROLES_ACCORDABLES = [
                         class="ts-bouton ts-bouton--compact"
                         (click)="ouvrirLaVerification(compte.identifiant)"
                       >
-                        Vérifier l'identité…<span class="ts-lecteur-ecran">
+                        {{ t('ecran.administration.verifier-l-identite') }}<span class="ts-lecteur-ecran">
                           — {{ compte.identifiant }}</span
                         >
                       </button>
@@ -230,7 +226,7 @@ const ROLES_ACCORDABLES = [
                         class="ts-bouton ts-bouton--compact ts-bouton--danger"
                         (click)="retirerLeSecondFacteur(compte.identifiant)"
                       >
-                        Désarmer le second facteur<span class="ts-lecteur-ecran">
+                        {{ t('ecran.administration.desarmer-le-second-facteur') }}<span class="ts-lecteur-ecran">
                           — {{ compte.identifiant }}</span
                         >
                       </button>
@@ -246,21 +242,19 @@ const ROLES_ACCORDABLES = [
       sans plus voir à quel compte il se rapporte.
     -->
             <ts-dialogue
-              titre="Vérifier l'identité"
+              [titre]="t('ecran.administration.verifier-l-identite-2')"
               [ouvert]="verificationOuverte() !== null"
               (ferme)="fermerLaVerification()"
             >
               @if (verificationOuverte(); as identifiant) {
                 <p class="dialogue__contexte">{{ identifiant }}</p>
                 <p class="precision">
-                  Posez ces questions à la personne, au téléphone, et saisissez ses réponses. La
-                  casse et les accents n'ont pas d'importance.
+                  {{ t('ecran.administration.posez-ces-questions-a-la-personne-au-telephone') }}
                 </p>
 
                 @if (enoncesDeVerification().length === 0) {
                   <p class="ts-avis ts-avis--avertissement" role="status">
-                    Cette personne n'a pas rédigé de questions de récupération. Vous devrez
-                    l'identifier autrement.
+                    {{ t('ecran.administration.cette-personne-n-a-pas-redige-de-questions') }}
                   </p>
                 } @else {
                   <form class="verification" (submit)="verifier($event, identifiant)">
@@ -279,7 +273,7 @@ const ROLES_ACCORDABLES = [
                       </label>
                     }
                     <button type="submit" class="ts-bouton ts-bouton--principal">
-                      Vérifier les réponses
+                      {{ t('ecran.administration.verifier-les-reponses') }}
                     </button>
                   </form>
                 }
@@ -291,18 +285,14 @@ const ROLES_ACCORDABLES = [
                     [class.ts-avis--avertissement]="resultat !== 'concordent'"
                     role="status"
                   >
-                    {{
-                      resultat === 'concordent'
-                        ? 'Les réponses concordent. La vérification est consignée au journal.'
-                        : 'Les réponses ne concordent pas. N’ouvrez pas l’accès sur cette base.'
-                    }}
+                    {{ t(resultat === 'concordent' ? 'ecran.administration.les-reponses-concordent-la-verification' : 'ecran.administration.les-reponses-ne-concordent-pas-n-ouvrez-pas') }}
                   </p>
                 }
               }
             </ts-dialogue>
 
             <ts-dialogue
-              titre="Réinitialiser le mot de passe"
+              [titre]="t('ecran.administration.reinitialiser-le-mot-de-passe')"
               [ouvert]="reinitialisationOuverte() !== null"
               (ferme)="fermerLaReinitialisation()"
             >
@@ -316,7 +306,7 @@ const ROLES_ACCORDABLES = [
                 >
                   <label class="ts-champ">
                     <span class="ts-champ__intitule" for="mdp-reinitialisation">
-                      Mot de passe provisoire (12 caractères au moins)
+                      {{ t('ecran.administration.mot-de-passe-provisoire-12-caracteres-au-moins') }}
                     </span>
                     <input
                       id="mdp-reinitialisation"
@@ -334,14 +324,14 @@ const ROLES_ACCORDABLES = [
                prochaine ouverture de session. Une administratrice qui connaît le
                mot de passe durable d'un intervenant pourrait agir en son nom. -->
                   <p class="reinitialisation__note">
-                    La personne devra le changer dès sa prochaine connexion.
+                    {{ t('ecran.administration.la-personne-devra-le-changer-des-sa-prochaine') }}
                   </p>
                   <button
                     type="submit"
                     class="ts-bouton ts-bouton--principal"
                     [disabled]="motDePasseProvisoire().length < 12"
                   >
-                    Réinitialiser
+                    {{ t('ecran.administration.reinitialiser-2') }}
                   </button>
                 </form>
               }
@@ -442,10 +432,11 @@ const ROLES_ACCORDABLES = [
   `,
 })
 export class Administration implements OnInit {
+  protected readonly t = libellesDeLEcran(LIBELLES_ADMINISTRATION);
   protected readonly service = inject(ServiceComptes);
   private readonly contexte = inject(ContexteUtilisateur);
 
-  protected readonly rolesAccordables = ROLES_ACCORDABLES;
+  protected readonly rolesAccordables = ROLES_ACCORDABLES(this.t);
 
   protected readonly identifiant = signal('');
   protected readonly nomAffichage = signal('');
@@ -577,7 +568,7 @@ export class Administration implements OnInit {
 
   protected libelles(codes: readonly string[]): string {
     return codes
-      .map((code) => ROLES_ACCORDABLES.find((role) => role.code === code)?.libelle ?? code)
+      .map((code) => ROLES_ACCORDABLES(this.t).find((role) => role.code === code)?.libelle ?? code)
       .join(', ');
   }
 }

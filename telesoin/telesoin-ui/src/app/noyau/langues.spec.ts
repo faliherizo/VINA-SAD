@@ -30,8 +30,10 @@ describe('Langues de l’interface', () => {
     expect(langueDuContenu('/services-rendus', 'en')).toBe('en');
     expect(langueDuContenu('/demandes?categorie=URGENTES', 'en')).toBe('en');
     expect(langueDuContenu('/accueil#haut', 'en')).toBe('en');
-    expect(langueDuContenu('/demandes/42', 'en')).withContext('le détail n’est pas traduit').toBe('fr');
-    expect(langueDuContenu('/taches', 'en')).toBe('fr');
+    expect(langueDuContenu('/demandes/42', 'en')).withContext('un segment variable').toBe('en');
+    expect(langueDuContenu('/demandes/', 'en')).withContext('segment vide').toBe('fr');
+    expect(langueDuContenu('/taches', 'en')).toBe('en');
+    expect(langueDuContenu('/aide', 'en')).withContext('le mode d’emploi est servi en français').toBe('fr');
     expect(langueDuContenu('/services-rendus', 'fr')).toBe('fr');
   });
 });

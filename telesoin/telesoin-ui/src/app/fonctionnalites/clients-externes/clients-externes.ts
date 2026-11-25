@@ -5,6 +5,8 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_CLIENTS_EXTERNES } from './libelles-clients-externes';
 
 export interface VueClient {
   readonly identifiant: string;
@@ -54,11 +56,9 @@ const SAISIE_VIDE: Saisie = { identifiantDeClient: '', compte: '', scopes: [], l
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
-        <h1>Clients de l’API externe</h1>
+        <h1>{{ t('ecran.clients-externes.clients-de-l-api-externe') }}</h1>
         <p class="ts-entete-page__precision">
-          Les systèmes de vos partenaires qui échangent avec la plateforme sans passer par le portail : chacun présente
-          un jeton de l’émetteur, agit sous un compte de service rattaché à son partenaire, et n’ouvre que les scopes
-          que vous lui accordez.
+          {{ t('ecran.clients-externes.les-systemes-de-vos-partenaires-qui-echangent') }}
         </p>
       </div>
     </header>
@@ -66,40 +66,38 @@ const SAISIE_VIDE: Saisie = { identifiantDeClient: '', compte: '', scopes: [], l
     @if (administration(); as vue) {
       @if (vue.emetteur.configure) {
         <p class="ts-avis ts-avis--information">
-          Émetteur de jetons exigé : <strong class="valeur">{{ vue.emetteur.emetteur }}</strong> — audience
-          <strong class="valeur">{{ vue.emetteur.audience }}</strong>. Déclarez chaque client chez cet émetteur avant
-          de l’enregistrer ici.
+          {{ t('ecran.clients-externes.emetteur-de-jetons-exige') }} <strong class="valeur">{{ vue.emetteur.emetteur }}</strong> {{ t('ecran.clients-externes.audience') }}
+          <strong class="valeur">{{ vue.emetteur.audience }}</strong>{{ t('ecran.clients-externes.declarez-chaque-client-chez-cet-emetteur-avant') }}
         </p>
       } @else {
         <p class="ts-avis ts-avis--avertissement">
-          Aucun émetteur de jetons n’est configuré : l’API externe refuse tout appel. Les clients enregistrés ici ne
-          pourront appeler qu’une fois l’émetteur de l’organisme branché.
+          {{ t('ecran.clients-externes.aucun-emetteur-de-jetons-n-est-configure-l-api') }}
         </p>
       }
 
       <section class="ts-carte" aria-labelledby="titre-enregistrer">
-        <div class="ts-carte__entete"><h2 id="titre-enregistrer">Enregistrer un client</h2></div>
+        <div class="ts-carte__entete"><h2 id="titre-enregistrer">{{ t('ecran.clients-externes.enregistrer-un-client') }}</h2></div>
         <form class="ts-carte__corps" novalidate (submit)="$event.preventDefault(); enregistrer()">
           <div class="deux">
             <div class="ts-champ">
-              <label class="ts-champ__intitule" for="client-identifiant">Identifiant du client chez l’émetteur</label>
+              <label class="ts-champ__intitule" for="client-identifiant">{{ t('ecran.clients-externes.identifiant-du-client-chez-l-emetteur') }}</label>
               <input id="client-identifiant" class="ts-champ__controle" type="text" autocomplete="off" maxlength="255"
                      aria-describedby="client-identifiant-aide" [value]="saisie().identifiantDeClient"
                      (input)="modifier('identifiantDeClient', $any($event.target).value)" />
-              <p id="client-identifiant-aide" class="attenue">Le « client_id » que l’émetteur inscrit dans le jeton.</p>
+              <p id="client-identifiant-aide" class="attenue">{{ t('ecran.clients-externes.le-client-id-que-l-emetteur-inscrit') }}</p>
             </div>
             <div class="ts-champ">
-              <label class="ts-champ__intitule" for="client-compte">Compte de service</label>
+              <label class="ts-champ__intitule" for="client-compte">{{ t('ecran.clients-externes.compte-de-service') }}</label>
               <input id="client-compte" class="ts-champ__controle" type="text" autocomplete="off" maxlength="128"
                      aria-describedby="client-compte-aide" [value]="saisie().compte"
                      (input)="modifier('compte', $any($event.target).value)" />
               <p id="client-compte-aide" class="attenue">
-                Un compte de l’établissement au seul rôle partenaire, rattaché au partenaire dans le répertoire.
+                {{ t('ecran.clients-externes.un-compte-de-l-etablissement-au-seul-role') }}
               </p>
             </div>
           </div>
           <fieldset class="groupe">
-            <legend>Scopes accordés</legend>
+            <legend>{{ t('ecran.clients-externes.scopes-accordes') }}</legend>
             @for (scope of vue.clientsExternes.scopes; track scope.code) {
               <label class="case">
                 <input type="checkbox" [checked]="saisie().scopes.includes(scope.code)"
@@ -111,31 +109,31 @@ const SAISIE_VIDE: Saisie = { identifiantDeClient: '', compte: '', scopes: [], l
           <label class="case">
             <input type="checkbox" [checked]="saisie().liaisonAuCertificat"
                    (change)="modifierLaLiaison($any($event.target).checked)" />
-            <span>Exiger que chaque jeton soit lié au certificat client (TLS mutuel, RFC 8705)</span>
+            <span>{{ t('ecran.clients-externes.exiger-que-chaque-jeton-soit-lie-au-certificat') }}</span>
           </label>
           <div class="actions">
-            <button type="submit" class="ts-bouton ts-bouton--principal">Enregistrer le client</button>
+            <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.clients-externes.enregistrer-le-client') }}</button>
           </div>
         </form>
       </section>
 
-      <h2 class="titre-liste">Clients enregistrés</h2>
+      <h2 class="titre-liste">{{ t('ecran.clients-externes.clients-enregistres') }}</h2>
       <p class="attenue" role="status">{{ etat() }}</p>
       @for (client of vue.clientsExternes.clients; track client.identifiant) {
         <section class="ts-carte client" [attr.aria-labelledby]="'client-' + client.identifiant">
           <div class="ts-carte__entete">
             <h3 [id]="'client-' + client.identifiant" class="valeur">{{ client.identifiantDeClient }}</h3>
             @if (client.actif) {
-              <span class="ts-badge ts-badge--succes">Actif</span>
+              <span class="ts-badge ts-badge--succes">{{ t('ecran.clients-externes.actif') }}</span>
             } @else {
-              <span class="ts-badge ts-badge--neutre">Révoqué</span>
+              <span class="ts-badge ts-badge--neutre">{{ t('ecran.clients-externes.revoque') }}</span>
             }
           </div>
           <div class="ts-carte__corps">
             <dl class="details">
-              <dt>Compte de service</dt>
+              <dt>{{ t('ecran.clients-externes.compte-de-service') }}</dt>
               <dd class="valeur">{{ client.compte }}</dd>
-              <dt>Scopes accordés</dt>
+              <dt>{{ t('ecran.clients-externes.scopes-accordes') }}</dt>
               <dd>
                 <ul class="scopes">
                   @for (code of client.scopes; track code) {
@@ -143,12 +141,12 @@ const SAISIE_VIDE: Saisie = { identifiantDeClient: '', compte: '', scopes: [], l
                   }
                 </ul>
               </dd>
-              <dt>Liaison au certificat</dt>
-              <dd>{{ client.liaisonAuCertificat ? 'Exigée' : 'Non exigée' }}</dd>
-              <dt>Enregistré</dt>
+              <dt>{{ t('ecran.clients-externes.liaison-au-certificat') }}</dt>
+              <dd>{{ t(client.liaisonAuCertificat ? 'ecran.clients-externes.exigee' : 'ecran.clients-externes.non-exigee') }}</dd>
+              <dt>{{ t('ecran.clients-externes.enregistre') }}</dt>
               <dd>{{ client.enregistrePar }}, {{ client.enregistreLe | date: 'medium' }}</dd>
               @if (!client.actif) {
-                <dt>Révoqué</dt>
+                <dt>{{ t('ecran.clients-externes.revoque') }}</dt>
                 <dd>{{ client.revoquePar }}, {{ client.revoqueLe | date: 'medium' }} — {{ client.motifDeRevocation }}</dd>
               }
             </dl>
@@ -158,25 +156,24 @@ const SAISIE_VIDE: Saisie = { identifiantDeClient: '', compte: '', scopes: [], l
                 <form class="revocation" novalidate (submit)="$event.preventDefault(); revoquer(client)">
                   <div class="ts-champ">
                     <label class="ts-champ__intitule" [for]="'motif-' + client.identifiant">
-                      Motif de la révocation
+                      {{ t('ecran.clients-externes.motif-de-la-revocation') }}
                     </label>
                     <textarea #motif class="ts-champ__controle" rows="2" maxlength="500"
                               [id]="'motif-' + client.identifiant" [value]="motifSaisi()"
                               (input)="motifSaisi.set($any($event.target).value)"></textarea>
                   </div>
-                  <p class="attenue">Les jetons de ce client seront refusés aussitôt, même encore valides chez
-                    l’émetteur. La révocation ne se défait pas.</p>
+                  <p class="attenue">{{ t('ecran.clients-externes.les-jetons-de-ce-client-seront-refuses') }}</p>
                   <div class="actions">
                     <button type="submit" class="ts-bouton ts-bouton--danger">
-                      Confirmer la révocation<span class="ts-lecteur-ecran"> — {{ client.identifiantDeClient }}</span>
+                      {{ t('ecran.clients-externes.confirmer-la-revocation') }}<span class="ts-lecteur-ecran"> — {{ client.identifiantDeClient }}</span>
                     </button>
-                    <button type="button" class="ts-bouton" (click)="annuler()">Annuler</button>
+                    <button type="button" class="ts-bouton" (click)="annuler()">{{ t('ecran.clients-externes.annuler') }}</button>
                   </div>
                 </form>
               } @else {
                 <div class="actions">
                   <button type="button" class="ts-bouton" (click)="ouvrirLaRevocation(client)">
-                    Révoquer<span class="ts-lecteur-ecran"> — {{ client.identifiantDeClient }}</span>
+                    {{ t('ecran.clients-externes.revoquer') }}<span class="ts-lecteur-ecran"> — {{ client.identifiantDeClient }}</span>
                   </button>
                 </div>
               }
@@ -185,7 +182,7 @@ const SAISIE_VIDE: Saisie = { identifiantDeClient: '', compte: '', scopes: [], l
         </section>
       }
     } @else {
-      <p class="attenue" role="status">{{ chargement() ? 'Chargement…' : 'Les clients n’ont pas pu être lus.' }}</p>
+      <p class="attenue" role="status">{{ t(chargement() ? 'ecran.clients-externes.chargement' : 'ecran.clients-externes.les-clients-n-ont-pas-pu-etre-lus') }}</p>
     }
   `,
   styles: `
@@ -283,6 +280,7 @@ const SAISIE_VIDE: Saisie = { identifiantDeClient: '', compte: '', scopes: [], l
   `,
 })
 export class ClientsExternes implements OnInit {
+  protected readonly t = libellesDeLEcran(LIBELLES_CLIENTS_EXTERNES);
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
   private readonly champDuMotif = viewChild<ElementRef<HTMLTextAreaElement>>('motif');
@@ -300,9 +298,9 @@ export class ClientsExternes implements OnInit {
   protected etat(): string {
     const nombre = this.administration()?.clientsExternes.clients.length ?? 0;
     if (nombre === 0) {
-      return 'Aucun client enregistré : l’API externe n’admet encore aucun système de cet établissement.';
+      return this.t('ecran.clients-externes.aucun-client-enregistre-l-api-externe-n-admet');
     }
-    return `${nombre} client${nombre > 1 ? 's' : ''} enregistré${nombre > 1 ? 's' : ''}.`;
+    return this.t(nombre > 1 ? 'ecran.clients-externes.clients-enregistres-2' : 'ecran.clients-externes.client-enregistre', { nombre });
   }
 
   protected libelleDuScope(code: string): string {
@@ -335,7 +333,7 @@ export class ClientsExternes implements OnInit {
           liaisonAuCertificat: saisie.liaisonAuCertificat,
         }),
       );
-      this.notifications.succes('Client enregistré', `${saisie.identifiantDeClient.trim()} peut appeler l’API externe.`);
+      this.notifications.succes(this.t('ecran.clients-externes.client-enregistre-2'), this.t('ecran.clients-externes.peut-appeler-l-api-externe', { identifiantDeClient: saisie.identifiantDeClient.trim() }));
       this.saisie.set(SAISIE_VIDE);
       await this.charger();
     } catch {
@@ -362,7 +360,7 @@ export class ClientsExternes implements OnInit {
           { motif: this.motifSaisi() },
         ),
       );
-      this.notifications.succes('Client révoqué', `Les jetons de ${client.identifiantDeClient} sont désormais refusés.`);
+      this.notifications.succes(this.t('ecran.clients-externes.client-revoque'), this.t('ecran.clients-externes.les-jetons-de-sont-desormais-refuses', { identifiantDeClient: client.identifiantDeClient }));
       this.enRevocation.set(null);
       await this.charger();
     } catch {

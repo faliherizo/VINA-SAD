@@ -11,6 +11,8 @@ import {
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../noyau/configuration';
+import { libellesDeLEcran } from '../noyau/libelles';
+import { LIBELLES_PHOTO_DE_PROFIL } from './libelles-photo-de-profil';
 
 /**
  * Photo de profil, chargée par la voie authentifiée.
@@ -46,6 +48,7 @@ import { urlApi } from '../noyau/configuration';
   `,
 })
 export class PhotoDeProfil {
+  protected readonly t = libellesDeLEcran(LIBELLES_PHOTO_DE_PROFIL);
   /** Personne dont on montre le visage. */
   readonly identifiant = input.required<string>();
 
@@ -116,7 +119,7 @@ export class PhotoDeProfil {
   protected texteAlternatif(): string {
     // Vide et « aria-hidden » serait plus juste dans une liste où le nom figure déjà à côté ;
     // ici la photo peut être seule, et un nom vaut mieux qu'un silence.
-    return this.nomAffichage() ? `Photo de ${this.nomAffichage()}` : 'Photo de profil';
+    return this.nomAffichage() ? this.t('ecran.photo-de-profil.photo', { nomAffichage: this.nomAffichage() }) : this.t('ecran.photo-de-profil.photo-de-profil');
   }
 
   private async charger(identifiant: string): Promise<string | null> {

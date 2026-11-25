@@ -7,6 +7,9 @@ import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
 import { Horloge } from '../../noyau/horloge';
 import { Notifications } from '../../noyau/notifications';
 import { RegistreIa, VueGouvernanceIa, VueMoteurIa, VueSystemeDIa, lieuDuMoteur, natureDuMoteur } from './registre-ia';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_GOUVERNANCE_IA } from './libelles-gouvernance-ia';
+import { LIBELLES_REGISTRE_IA } from './libelles-registre-ia';
 
 /** Ce que l'établissement saisit pour retenir un moteur (ADR-0027). */
 interface SaisieDeChoix {
@@ -35,39 +38,34 @@ export const PERMISSION_CHOISIR_LE_MOTEUR = 'plateforme.gouvernance-ia.choisir-m
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
-        <h1>Gouvernance de l'IA</h1>
+        <h1>{{ t('ecran.gouvernance-ia.gouvernance-de-l-ia') }}</h1>
         <p class="ts-entete-page__precision">
-          Les autorisations écrites de l'organisme d'utiliser l'intelligence artificielle, leurs conditions, la
-          fiche de chaque système et le moteur que l'établissement a retenu. Pour modifier une autorisation, adressez
-          l'écrit de l'organisme à l'exploitation.
+          {{ t('ecran.gouvernance-ia.les-autorisations-ecrites-de-l-organisme') }}
         </p>
       </div>
     </header>
 
     <section class="ts-carte" aria-labelledby="titre-gouvernance">
-      <div class="ts-carte__entete"><h2 id="titre-gouvernance">Registre</h2></div>
+      <div class="ts-carte__entete"><h2 id="titre-gouvernance">{{ t('ecran.gouvernance-ia.registre') }}</h2></div>
       <div class="ts-carte__corps">
         @if (gouvernance(); as vue) {
           <ts-registre-ia [gouvernance]="vue" prefixe="gouvernance-etablissement" />
         } @else {
-          <p class="attenue">{{ chargement() ? 'Chargement…' : 'Le registre est indisponible pour le moment.' }}</p>
+          <p class="attenue">{{ t(chargement() ? 'ecran.gouvernance-ia.chargement' : 'ecran.gouvernance-ia.le-registre-est-indisponible-pour-le-moment') }}</p>
         }
       </div>
     </section>
 
     @if (gouvernance(); as vue) {
       <section class="ts-carte" aria-labelledby="titre-moteurs">
-        <div class="ts-carte__entete"><h2 id="titre-moteurs">Moteurs retenus et inventaire</h2></div>
+        <div class="ts-carte__entete"><h2 id="titre-moteurs">{{ t('ecran.gouvernance-ia.moteurs-retenus-et-inventaire') }}</h2></div>
         <div class="ts-carte__corps">
           <p class="attenue">
-            La plateforme offre, pour chaque système, les règles locales et, s'il est configuré, un moteur distant
-            dont le fournisseur et le lieu de traitement sont déclarés — toujours au Canada. Rien ne change tant que
-            l'établissement n'en retient pas un autre; un modèle d'IA n'est retenu que sous une autorisation écrite en
-            vigueur.
+            {{ t('ecran.gouvernance-ia.la-plateforme-offre-pour-chaque-systeme') }}
           </p>
           <div class="export">
             <button type="button" class="ts-bouton" [disabled]="exportEnCours()" (click)="exporter()">
-              Exporter l'inventaire et les fiches (JSON)
+              {{ t('ecran.gouvernance-ia.exporter-l-inventaire-et-les-fiches-json') }}
             </button>
             <p class="attenue" role="status">{{ dernierExport() }}</p>
           </div>
@@ -75,15 +73,15 @@ export const PERMISSION_CHOISIR_LE_MOTEUR = 'plateforme.gouvernance-ia.choisir-m
           @for (usage of vue.usages; track usage.cle) {
             <div class="systeme">
               <h3 [id]="'choix-' + usage.cle">{{ usage.nom }}</h3>
-              <p class="attenue">Moteur retenu aujourd'hui : {{ usage.moteurs.retenu.signature }}.</p>
+              <p class="attenue">{{ t('ecran.gouvernance-ia.moteur-retenu-aujourd-hui', { signature: usage.moteurs.retenu.signature }) }}</p>
               @if (!usage.moteurs.offreUnChoix) {
-                <p class="attenue">La plateforme n'offre qu'un moteur pour ce système : il n'y a rien à choisir.</p>
+                <p class="attenue">{{ t('ecran.gouvernance-ia.la-plateforme-n-offre-qu-un-moteur') }}</p>
               } @else if (!peutChoisir) {
-                <p class="attenue">Le choix du moteur est réservé à l'administration de l'établissement.</p>
+                <p class="attenue">{{ t('ecran.gouvernance-ia.le-choix-du-moteur-est-reserve') }}</p>
               } @else {
                 <form [attr.aria-labelledby]="'choix-' + usage.cle" (submit)="$event.preventDefault(); choisir(usage)">
                   <div class="ts-champ">
-                    <label class="ts-champ__intitule" [for]="'moteur-' + usage.cle">Moteur à retenir</label>
+                    <label class="ts-champ__intitule" [for]="'moteur-' + usage.cle">{{ t('ecran.gouvernance-ia.moteur-a-retenir') }}</label>
                     <select class="ts-champ__controle" [id]="'moteur-' + usage.cle" required
                             (change)="saisir(usage, 'moteur', $event)">
                       @for (offert of usage.moteurs.offerts; track offert.cle) {
@@ -94,22 +92,22 @@ export const PERMISSION_CHOISIR_LE_MOTEUR = 'plateforme.gouvernance-ia.choisir-m
                     </select>
                   </div>
                   <div class="ts-champ">
-                    <label class="ts-champ__intitule" [for]="'effet-' + usage.cle">À partir du (vide : aujourd'hui)</label>
+                    <label class="ts-champ__intitule" [for]="'effet-' + usage.cle">{{ t('ecran.gouvernance-ia.a-partir-du-vide-aujourd-hui') }}</label>
                     <input class="ts-champ__controle" type="date" [id]="'effet-' + usage.cle" [min]="aujourdHui"
                            (input)="saisir(usage, 'effectifDu', $event)" />
                   </div>
                   <div class="ts-champ">
-                    <label class="ts-champ__intitule" [for]="'motif-' + usage.cle">Motif du choix</label>
+                    <label class="ts-champ__intitule" [for]="'motif-' + usage.cle">{{ t('ecran.gouvernance-ia.motif-du-choix') }}</label>
                     <textarea class="ts-champ__controle" rows="2" required maxlength="500" [id]="'motif-' + usage.cle"
                               [attr.aria-describedby]="'motif-aide-' + usage.cle"
                               (input)="saisir(usage, 'motif', $event)"></textarea>
                     <p class="attenue" [id]="'motif-aide-' + usage.cle">
-                      Par exemple la décision de l'organisme qui fonde le choix; il est conservé avec votre nom.
+                      {{ t('ecran.gouvernance-ia.par-exemple-la-decision-de-l-organisme') }}
                     </p>
                   </div>
                   <div class="actions">
                     <button type="submit" class="ts-bouton ts-bouton--principal">
-                      Retenir ce moteur<span class="ts-lecteur-ecran"> — {{ usage.nom }}</span>
+                      {{ t('ecran.gouvernance-ia.retenir-ce-moteur') }}<span class="ts-lecteur-ecran"> — {{ usage.nom }}</span>
                     </button>
                   </div>
                 </form>
@@ -164,6 +162,7 @@ export const PERMISSION_CHOISIR_LE_MOTEUR = 'plateforme.gouvernance-ia.choisir-m
   `,
 })
 export class GouvernanceIa implements OnInit {
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_GOUVERNANCE_IA, ...LIBELLES_REGISTRE_IA }, { traduit: false });
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
 
@@ -183,7 +182,7 @@ export class GouvernanceIa implements OnInit {
   }
 
   protected libelle(moteur: VueMoteurIa): string {
-    return `${moteur.signature} — ${moteur.fournisseur} — ${lieuDuMoteur(moteur)} — ${natureDuMoteur(moteur)}`;
+    return `${moteur.signature} — ${moteur.fournisseur} — ${lieuDuMoteur(moteur, this.t)} — ${natureDuMoteur(moteur, this.t)}`;
   }
 
   /** La saisie en cours pour ce système; à défaut, le moteur retenu aujourd'hui. */
@@ -207,7 +206,7 @@ export class GouvernanceIa implements OnInit {
       // L'intercepteur d'erreurs a déjà dit pourquoi le serveur a refusé (autorisation, date, motif).
       return;
     }
-    this.notifications.succes('Moteur retenu', `${usage.nom} : le choix est consigné et journalisé.`);
+    this.notifications.succes(this.t('ecran.gouvernance-ia.moteur-retenu'), this.t('ecran.gouvernance-ia.le-choix-est-consigne-et-journalise', { usage: usage.nom }));
     this.saisies.update((courantes) => {
       const suivantes = { ...courantes };
       delete suivantes[usage.cle];
@@ -224,7 +223,7 @@ export class GouvernanceIa implements OnInit {
       );
       const nom = `inventaire-ia-${this.gouvernance()?.etablissement ?? 'etablissement'}-${this.aujourdHui}.json`;
       this.enregistrer(contenu, nom);
-      this.dernierExport.set(`Inventaire exporté : ${nom}.`);
+      this.dernierExport.set(this.t('ecran.gouvernance-ia.inventaire-exporte', { nom }));
     } catch {
       // L'intercepteur d'erreurs a déjà informé l'utilisateur.
     } finally {

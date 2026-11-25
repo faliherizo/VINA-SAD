@@ -19,6 +19,9 @@ import {
   natureEnClair,
 } from './service-demandes';
 import { STYLES_DES_DEMANDES } from './styles-demandes';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_DEMANDE } from './libelles-demande';
+import { LIBELLES_SERVICE_DEMANDES } from './libelles-service-demandes';
 
 /** Le geste dont le formulaire est ouvert; un seul à la fois, dans le flux de la page. */
 type Geste =
@@ -42,64 +45,64 @@ type Geste =
   imports: [DatePipe, FormsModule, RouterLink],
   styles: [STYLES_DES_DEMANDES],
   template: `
-    <nav aria-label="Fil d'Ariane" class="aide">
-      <a routerLink="/demandes">Demandes de services</a>
+    <nav [attr.aria-label]="t('ecran.demande.fil-d-ariane')" class="aide">
+      <a routerLink="/demandes">{{ t('ecran.demande.demandes-de-services') }}</a>
     </nav>
     <p class="ts-lecteur-ecran" role="status">{{ annonce() }}</p>
 
     @if (detail(); as vue) {
       <header class="ts-entete-page">
         <div class="ts-entete-page__titre">
-          <h1>Demande — {{ vue.demande.nomUsager }}</h1>
+          <h1>{{ t('ecran.demande.demande', { nomUsager: vue.demande.nomUsager }) }}</h1>
           <p class="ts-entete-page__precision">{{ vue.demande.objet }}</p>
         </div>
       </header>
 
       <section class="ts-carte" aria-labelledby="titre-demande">
         <div class="ts-carte__entete">
-          <h2 id="titre-demande">La demande</h2>
+          <h2 id="titre-demande">{{ t('ecran.demande.la-demande') }}</h2>
         </div>
         <div class="ts-carte__corps">
           <dl class="proprietes">
-            <div><dt>État</dt><dd>{{ vue.demande.libelleEtat }}</dd></div>
-            <div><dt>Service</dt><dd>{{ vue.demande.service.libelle }}</dd></div>
-            <div><dt>Priorité</dt><dd>{{ vue.demande.priorite.libelle }}{{ vue.demande.urgente ? ' (urgente)' : '' }}</dd></div>
-            <div><dt>Provenance</dt><dd>{{ vue.demande.provenance.libelle }}</dd></div>
-            <div><dt>Programme</dt><dd>{{ vue.demande.programme?.libelle ?? 'Non précisé' }}</dd></div>
-            <div><dt>Territoire</dt><dd>{{ vue.demande.territoire ?? 'Non rattachée' }}</dd></div>
-            <div><dt>Équipe</dt><dd>{{ vue.demande.equipe.libelle }}</dd></div>
-            <div><dt>Intervenant</dt><dd>{{ vue.demande.intervenant ?? 'Non assignée' }}</dd></div>
+            <div><dt>{{ t('ecran.demande.etat') }}</dt><dd>{{ vue.demande.libelleEtat }}</dd></div>
+            <div><dt>{{ t('ecran.demande.service') }}</dt><dd>{{ vue.demande.service.libelle }}</dd></div>
+            <div><dt>{{ t('ecran.demande.priorite') }}</dt><dd>{{ vue.demande.priorite.libelle }}{{ (vue.demande.urgente ? ' ' + t('ecran.demande.urgente') : '') }}</dd></div>
+            <div><dt>{{ t('ecran.demande.provenance') }}</dt><dd>{{ vue.demande.provenance.libelle }}</dd></div>
+            <div><dt>{{ t('ecran.demande.programme') }}</dt><dd>{{ vue.demande.programme?.libelle ?? t('ecran.demande.non-precise') }}</dd></div>
+            <div><dt>{{ t('ecran.demande.territoire') }}</dt><dd>{{ vue.demande.territoire ?? t('ecran.demande.non-rattachee') }}</dd></div>
+            <div><dt>{{ t('ecran.demande.equipe') }}</dt><dd>{{ vue.demande.equipe.libelle }}</dd></div>
+            <div><dt>{{ t('ecran.demande.intervenant') }}</dt><dd>{{ vue.demande.intervenant ?? t('ecran.demande.non-assignee') }}</dd></div>
             <div>
-              <dt>Échéance</dt>
+              <dt>{{ t('ecran.demande.echeance') }}</dt>
               <dd>
-                {{ vue.demande.echeance ? (vue.demande.echeance | date: 'short') : 'Aucune' }}
+                {{ vue.demande.echeance ? (vue.demande.echeance | date: 'short') : t('ecran.demande.aucune') }}
                 @if (vue.demande.echue) {
-                  <span class="signal">(échue)</span>
+                  <span class="signal">{{ t('ecran.demande.echue') }}</span>
                 }
               </dd>
             </div>
-            <div><dt>Éléments manquants</dt><dd>{{ vue.demande.elementsManquants ?? 'Aucun : la demande est complète' }}</dd></div>
+            <div><dt>{{ t('ecran.demande.elements-manquants') }}</dt><dd>{{ vue.demande.elementsManquants ?? t('ecran.demande.aucun-la-demande-est-complete') }}</dd></div>
           </dl>
         </div>
       </section>
 
       <section class="ts-carte" aria-labelledby="titre-delais">
         <div class="ts-carte__entete">
-          <h2 id="titre-delais">Jalons et délais</h2>
+          <h2 id="titre-delais">{{ t('ecran.demande.jalons-et-delais') }}</h2>
         </div>
         <div class="ts-carte__corps">
           <dl class="proprietes">
-            <div><dt>Réception</dt><dd>{{ vue.jalons.reception | date: 'short' }}</dd></div>
+            <div><dt>{{ t('ecran.demande.reception') }}</dt><dd>{{ vue.jalons.reception | date: 'short' }}</dd></div>
             <div>
-              <dt>Première assignation</dt>
+              <dt>{{ t('ecran.demande.premiere-assignation') }}</dt>
               <dd>{{ vue.jalons.assignation ? (vue.jalons.assignation | date: 'short') : '—' }} · {{ delai(vue.jalons.minutesAvantAssignation) }}</dd>
             </div>
             <div>
-              <dt>Première intervention</dt>
+              <dt>{{ t('ecran.demande.premiere-intervention') }}</dt>
               <dd>{{ vue.jalons.premiereIntervention ? (vue.jalons.premiereIntervention | date: 'short') : '—' }} · {{ delai(vue.jalons.minutesAvantPremiereIntervention) }}</dd>
             </div>
             <div>
-              <dt>Prise en charge</dt>
+              <dt>{{ t('ecran.demande.prise-en-charge') }}</dt>
               <dd>{{ vue.jalons.priseEnCharge ? (vue.jalons.priseEnCharge | date: 'short') : '—' }} · {{ delai(vue.jalons.minutesAvantPriseEnCharge) }}</dd>
             </div>
           </dl>
@@ -109,7 +112,7 @@ type Geste =
       @if (peutTraiter()) {
         <section class="ts-carte" aria-labelledby="titre-gestes">
           <div class="ts-carte__entete">
-            <h2 id="titre-gestes">Traiter la demande</h2>
+            <h2 id="titre-gestes">{{ t('ecran.demande.traiter-la-demande') }}</h2>
           </div>
           <div class="ts-carte__corps">
             <div class="actions">
@@ -117,18 +120,18 @@ type Geste =
                 <button type="button" class="ts-bouton" [attr.aria-expanded]="estOuvert('transition', transition.code)"
                         (click)="ouvrir({ nature: 'transition', transition })">{{ transition.libelle }}</button>
               }
-              <button type="button" class="ts-bouton" [attr.aria-expanded]="estOuvert('assignation')" (click)="ouvrir({ nature: 'assignation' })">Assigner</button>
-              <button type="button" class="ts-bouton" [attr.aria-expanded]="estOuvert('priorite')" (click)="ouvrir({ nature: 'priorite' })">Changer la priorité</button>
-              <button type="button" class="ts-bouton" [attr.aria-expanded]="estOuvert('echeance')" (click)="ouvrir({ nature: 'echeance' })">Échéance</button>
-              <button type="button" class="ts-bouton" [attr.aria-expanded]="estOuvert('completude')" (click)="ouvrir({ nature: 'completude' })">Éléments manquants</button>
+              <button type="button" class="ts-bouton" [attr.aria-expanded]="estOuvert('assignation')" (click)="ouvrir({ nature: 'assignation' })">{{ t('ecran.demande.assigner') }}</button>
+              <button type="button" class="ts-bouton" [attr.aria-expanded]="estOuvert('priorite')" (click)="ouvrir({ nature: 'priorite' })">{{ t('ecran.demande.changer-la-priorite') }}</button>
+              <button type="button" class="ts-bouton" [attr.aria-expanded]="estOuvert('echeance')" (click)="ouvrir({ nature: 'echeance' })">{{ t('ecran.demande.echeance') }}</button>
+              <button type="button" class="ts-bouton" [attr.aria-expanded]="estOuvert('completude')" (click)="ouvrir({ nature: 'completude' })">{{ t('ecran.demande.elements-manquants') }}</button>
               @if (!vue.demande.premiereInterventionA) {
-                <button type="button" class="ts-bouton" [attr.aria-expanded]="estOuvert('intervention')" (click)="ouvrir({ nature: 'intervention' })">Première intervention</button>
+                <button type="button" class="ts-bouton" [attr.aria-expanded]="estOuvert('intervention')" (click)="ouvrir({ nature: 'intervention' })">{{ t('ecran.demande.premiere-intervention') }}</button>
               }
               @if (peutOrienter()) {
-                <button type="button" class="ts-bouton" [attr.aria-expanded]="estOuvert('orientation')" (click)="ouvrir({ nature: 'orientation' })">Orienter</button>
+                <button type="button" class="ts-bouton" [attr.aria-expanded]="estOuvert('orientation')" (click)="ouvrir({ nature: 'orientation' })">{{ t('ecran.demande.orienter') }}</button>
               }
               @if (peutInscrire()) {
-                <button type="button" class="ts-bouton" (click)="inscrire()">Inscrire en liste d'attente</button>
+                <button type="button" class="ts-bouton" (click)="inscrire()">{{ t('ecran.demande.inscrire-en-liste-d-attente') }}</button>
               }
             </div>
 
@@ -136,13 +139,13 @@ type Geste =
               <form class="formulaire" (ngSubmit)="confirmer(ouvert)">
                 @switch (ouvert.nature) {
                   @case ('transition') {
-                    <p class="aide">« {{ libelleTransition(ouvert) }} » : {{ motifExige(ouvert) ? 'le motif est exigé.' : 'le motif est facultatif.' }}</p>
+                    <p class="aide">« {{ libelleTransition(ouvert) }} » : {{ t(motifExige(ouvert) ? 'ecran.demande.le-motif-est-exige' : 'ecran.demande.le-motif-est-facultatif') }}</p>
                   }
                   @case ('assignation') {
                     <div class="champ">
-                      <label for="geste-intervenant">Intervenant de l'équipe</label>
+                      <label for="geste-intervenant">{{ t('ecran.demande.intervenant-de-l-equipe') }}</label>
                       <select id="geste-intervenant" class="ts-champ__controle" name="intervenant" [(ngModel)]="valeur">
-                        <option value="">Rendre à l'équipe</option>
+                        <option value="">{{ t('ecran.demande.rendre-a-l-equipe') }}</option>
                         @for (membre of membres(); track membre) {
                           <option [value]="membre">{{ membre }}</option>
                         }
@@ -151,7 +154,7 @@ type Geste =
                   }
                   @case ('priorite') {
                     <div class="champ">
-                      <label for="geste-priorite">Nouvelle priorité</label>
+                      <label for="geste-priorite">{{ t('ecran.demande.nouvelle-priorite') }}</label>
                       <select id="geste-priorite" class="ts-champ__controle" name="priorite" [(ngModel)]="valeur" required>
                         <option value="">—</option>
                         @for (priorite of priorites(); track priorite.id) {
@@ -162,34 +165,34 @@ type Geste =
                   }
                   @case ('echeance') {
                     <div class="champ">
-                      <label for="geste-echeance">Nouvelle échéance (vide : aucune)</label>
+                      <label for="geste-echeance">{{ t('ecran.demande.nouvelle-echeance-vide-aucune') }}</label>
                       <input id="geste-echeance" type="datetime-local" class="ts-champ__controle" name="echeance" [(ngModel)]="valeur" />
                     </div>
                   }
                   @case ('completude') {
                     <div class="champ">
-                      <label for="geste-manquants">Éléments manquants (vide : la demande est complète)</label>
+                      <label for="geste-manquants">{{ t('ecran.demande.elements-manquants-vide-la-demande') }}</label>
                       <textarea id="geste-manquants" class="ts-champ__controle" name="manquants" maxlength="1000" [(ngModel)]="valeur"></textarea>
                     </div>
                   }
                   @case ('intervention') {
                     <div class="champ">
-                      <label for="geste-intervention">Date et heure de la première intervention</label>
+                      <label for="geste-intervention">{{ t('ecran.demande.date-et-heure-de-la-premiere-intervention') }}</label>
                       <input id="geste-intervention" type="datetime-local" class="ts-champ__controle" name="intervention" [(ngModel)]="valeur" required />
                     </div>
                   }
                   @case ('orientation') {
                     <div class="champ">
-                      <label for="geste-equipe">Équipe destinataire, ou partenaire du réseau</label>
+                      <label for="geste-equipe">{{ t('ecran.demande.equipe-destinataire-ou-partenaire-du-reseau') }}</label>
                       <select id="geste-equipe" class="ts-champ__controle" name="equipe" [(ngModel)]="valeur" required>
                         <option value="">—</option>
-                        <optgroup label="Équipes">
+                        <optgroup [attr.label]="t('ecran.demande.equipes')">
                           @for (equipe of autresEquipes(); track equipe.identifiant) {
                             <option [value]="equipe.identifiant">{{ equipe.libelle }}</option>
                           }
                         </optgroup>
                         @if (partenaires().length > 0) {
-                          <optgroup label="Partenaires du réseau">
+                          <optgroup [attr.label]="t('ecran.demande.partenaires-du-reseau')">
                             @for (partenaire of partenaires(); track partenaire.identifiant) {
                               <option [value]="prefixePartenaire + partenaire.identifiant">{{ partenaire.nom }}</option>
                             }
@@ -201,13 +204,13 @@ type Geste =
                 }
                 @if (demandeUnMotif(ouvert)) {
                   <div class="champ">
-                    <label for="geste-motif">Motif</label>
+                    <label for="geste-motif">{{ t('ecran.demande.motif') }}</label>
                     <input id="geste-motif" class="ts-champ__controle" name="motif" maxlength="512" [(ngModel)]="motif" />
                   </div>
                 }
                 <div class="actions">
-                  <button type="submit" class="ts-bouton ts-bouton--principal">Confirmer</button>
-                  <button type="button" class="ts-bouton ts-bouton--discret" (click)="geste.set(null)">Annuler</button>
+                  <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.demande.confirmer') }}</button>
+                  <button type="button" class="ts-bouton ts-bouton--discret" (click)="geste.set(null)">{{ t('ecran.demande.annuler') }}</button>
                 </div>
               </form>
             }
@@ -217,24 +220,24 @@ type Geste =
 
       <section class="ts-carte" aria-labelledby="titre-orientations-demande">
         <div class="ts-carte__entete">
-          <h2 id="titre-orientations-demande">Orientations</h2>
+          <h2 id="titre-orientations-demande">{{ t('ecran.demande.orientations') }}</h2>
         </div>
         <div class="ts-carte__corps">
           <ul class="liste">
             @for (orientation of orientations(); track orientation.identifiant) {
               <li class="ligne">
                 <div class="ligne__principal">
-                  <p class="ligne__titre">{{ orientation.libelleStatut }} — vers {{ versQui(orientation) }}</p>
+                  <p class="ligne__titre">{{ t('ecran.demande.vers', { libelleStatut: orientation.libelleStatut, versQui: versQui(orientation) }) }}</p>
                   <p class="ligne__meta">
-                    Par {{ orientation.proposeePar }}, le {{ orientation.proposeeA | date: 'short' }} : {{ orientation.motif }}
+                    {{ t('ecran.demande.par', { proposeePar: orientation.proposeePar, proposeeA: (orientation.proposeeA | date: 'short'), motif: orientation.motif }) }}
                   </p>
                   @if (orientation.reponduePar) {
                     <p class="ligne__meta">
-                      Réponse de {{ orientation.reponduePar }}, le {{ orientation.reponduA | date: 'short' }}{{ orientation.motifDeReponse ? ' : ' + orientation.motifDeReponse : '' }}
+                      {{ t('ecran.demande.reponse', { reponduePar: orientation.reponduePar, reponduA: (orientation.reponduA | date: 'short'), motifDeReponse: orientation.motifDeReponse ? ' : ' + orientation.motifDeReponse : '' }) }}
                     </p>
                   }
                   @if (orientation.commentaires.length > 0) {
-                    <ul class="commentaires" [attr.aria-label]="'Commentaires sur l’orientation vers ' + versQui(orientation)">
+                    <ul class="commentaires" [attr.aria-label]="t('ecran.demande.commentaires-sur-l-orientation-vers', { versQui: versQui(orientation) })">
                       @for (commentaire of orientation.commentaires; track $index) {
                         <li>{{ commentaire.auteur }} ({{ commentaire.ecritA | date: 'short' }}) : {{ commentaire.texte }}</li>
                       }
@@ -243,43 +246,43 @@ type Geste =
                   @if (peutOrienter()) {
                     <form class="barre" (ngSubmit)="commenter(orientation)">
                       <div class="champ">
-                        <label [for]="'commentaire-' + orientation.identifiant">Commentaire</label>
+                        <label [for]="'commentaire-' + orientation.identifiant">{{ t('ecran.demande.commentaire') }}</label>
                         <input [id]="'commentaire-' + orientation.identifiant" class="ts-champ__controle" name="commentaire"
                                maxlength="1000" [(ngModel)]="commentaires[orientation.identifiant]" />
                       </div>
-                      <button type="submit" class="ts-bouton">Commenter</button>
+                      <button type="submit" class="ts-bouton">{{ t('ecran.demande.commenter') }}</button>
                     </form>
                   }
                 </div>
                 <div class="actions">
                   @if (orientation.peutRepondre) {
-                    <button type="button" class="ts-bouton" [attr.aria-label]="'Accepter l’orientation vers ' + versQui(orientation)"
-                            (click)="ouvrir({ nature: 'reponse', orientation, statut: 'ACCEPTEE' })">Accepter</button>
-                    <button type="button" class="ts-bouton" [attr.aria-label]="'Refuser l’orientation vers ' + versQui(orientation)"
-                            (click)="ouvrir({ nature: 'reponse', orientation, statut: 'REFUSEE' })">Refuser</button>
+                    <button type="button" class="ts-bouton" [attr.aria-label]="t('ecran.demande.accepter-l-orientation-vers', { versQui: versQui(orientation) })"
+                            (click)="ouvrir({ nature: 'reponse', orientation, statut: 'ACCEPTEE' })">{{ t('ecran.demande.accepter') }}</button>
+                    <button type="button" class="ts-bouton" [attr.aria-label]="t('ecran.demande.refuser-l-orientation-vers', { versQui: versQui(orientation) })"
+                            (click)="ouvrir({ nature: 'reponse', orientation, statut: 'REFUSEE' })">{{ t('ecran.demande.refuser') }}</button>
                   }
                   @if (orientation.peutRetirer) {
-                    <button type="button" class="ts-bouton" [attr.aria-label]="'Retirer l’orientation vers ' + versQui(orientation)"
-                            (click)="ouvrir({ nature: 'reponse', orientation, statut: 'RETIREE' })">Retirer</button>
+                    <button type="button" class="ts-bouton" [attr.aria-label]="t('ecran.demande.retirer-l-orientation-vers', { versQui: versQui(orientation) })"
+                            (click)="ouvrir({ nature: 'reponse', orientation, statut: 'RETIREE' })">{{ t('ecran.demande.retirer') }}</button>
                   }
                 </div>
                 @if (reponseA(orientation); as ouvert) {
                   <form class="formulaire" (ngSubmit)="confirmer(ouvert)">
-                    <p class="aide">{{ libelleReponse(ouvert) }} l'orientation vers {{ versQui(orientation) }}.</p>
+                    <p class="aide">{{ t('ecran.demande.l-orientation-vers', { libelleReponse: libelleReponse(ouvert), versQui: versQui(orientation) }) }}</p>
                     <div class="champ">
-                      <label [for]="'reponse-motif-' + orientation.identifiant">Motif</label>
+                      <label [for]="'reponse-motif-' + orientation.identifiant">{{ t('ecran.demande.motif') }}</label>
                       <input [id]="'reponse-motif-' + orientation.identifiant" class="ts-champ__controle" name="motif"
                              maxlength="512" [(ngModel)]="motif" />
                     </div>
                     <div class="actions">
-                      <button type="submit" class="ts-bouton ts-bouton--principal">Confirmer la réponse</button>
-                      <button type="button" class="ts-bouton ts-bouton--discret" (click)="geste.set(null)">Annuler</button>
+                      <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.demande.confirmer-la-reponse') }}</button>
+                      <button type="button" class="ts-bouton ts-bouton--discret" (click)="geste.set(null)">{{ t('ecran.demande.annuler') }}</button>
                     </div>
                   </form>
                 }
               </li>
             } @empty {
-              <li class="vide">Cette demande n'a pas été orientée.</li>
+              <li class="vide">{{ t('ecran.demande.cette-demande-n-a-pas-ete-orientee') }}</li>
             }
           </ul>
         </div>
@@ -287,22 +290,22 @@ type Geste =
 
       <section class="ts-carte" aria-labelledby="titre-historique">
         <div class="ts-carte__entete">
-          <h2 id="titre-historique">Historique</h2>
+          <h2 id="titre-historique">{{ t('ecran.demande.historique') }}</h2>
         </div>
         <div class="ts-carte__corps">
-          <p class="aide">Chaque geste, dans l'ordre; l'historique ne se modifie ni ne s'efface.</p>
+          <p class="aide">{{ t('ecran.demande.chaque-geste-dans-l-ordre-l-historique') }}</p>
           <div class="ts-tableau-cadre">
             <table class="ts-tableau">
-              <caption class="ts-lecteur-ecran">Historique de la demande</caption>
+              <caption class="ts-lecteur-ecran">{{ t('ecran.demande.historique-de-la-demande') }}</caption>
               <thead>
                 <tr>
-                  <th scope="col">Date</th>
-                  <th scope="col">Geste</th>
-                  <th scope="col">État</th>
-                  <th scope="col">Avant</th>
-                  <th scope="col">Après</th>
-                  <th scope="col">Motif</th>
-                  <th scope="col">Par</th>
+                  <th scope="col">{{ t('ecran.demande.date') }}</th>
+                  <th scope="col">{{ t('ecran.demande.geste') }}</th>
+                  <th scope="col">{{ t('ecran.demande.etat') }}</th>
+                  <th scope="col">{{ t('ecran.demande.avant') }}</th>
+                  <th scope="col">{{ t('ecran.demande.apres') }}</th>
+                  <th scope="col">{{ t('ecran.demande.motif') }}</th>
+                  <th scope="col">{{ t('ecran.demande.par-2') }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -330,6 +333,7 @@ type Geste =
   `,
 })
 export class DemandeDeServices {
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_DEMANDE, ...LIBELLES_SERVICE_DEMANDES });
   private readonly service = inject(ServiceDemandes);
   private readonly contexte = inject(ContexteUtilisateur);
   private readonly notifications = inject(Notifications);
@@ -345,7 +349,7 @@ export class DemandeDeServices {
   /** Les partenaires qui reçoivent une orientation pour le service de la demande (ADR-0047). */
   protected readonly partenaires = signal<readonly PartenaireDestinataire[]>([]);
   protected readonly prefixePartenaire = PREFIXE_PARTENAIRE;
-  protected readonly versQui = destinataireEnClair;
+  protected readonly versQui = (valeur: Parameters<typeof destinataireEnClair>[0]) => destinataireEnClair(valeur, this.t);
   protected readonly geste = signal<Geste | null>(null);
   protected readonly annonce = signal('');
   protected valeur = '';
@@ -380,8 +384,8 @@ export class DemandeDeServices {
     });
   }
 
-  protected delai = delaiEnClair;
-  protected nature = natureEnClair;
+  protected delai = (valeur: Parameters<typeof delaiEnClair>[0]) => delaiEnClair(valeur, this.t);
+  protected nature = (valeur: Parameters<typeof natureEnClair>[0]) => natureEnClair(valeur, this.t);
 
   protected estOuvert(nature: string, transition?: string): boolean {
     const ouvert = this.geste();
@@ -409,7 +413,7 @@ export class DemandeDeServices {
     if (geste.nature !== 'reponse') {
       return '';
     }
-    return { ACCEPTEE: 'Accepter', REFUSEE: 'Refuser', RETIREE: 'Retirer' }[geste.statut];
+    return { ACCEPTEE: this.t('ecran.demande.accepter'), REFUSEE: this.t('ecran.demande.refuser'), RETIREE: this.t('ecran.demande.retirer') }[geste.statut];
   }
 
   /** Le geste ouvert, s'il porte sur la demande elle-même et non sur l'une de ses orientations. */
@@ -435,28 +439,28 @@ export class DemandeDeServices {
       switch (geste.nature) {
         case 'transition':
           await this.service.transiter(demande, geste.transition.code, this.motif);
-          return `« ${geste.transition.libelle} » enregistré.`;
+          return this.t('ecran.demande.enregistre', { transition: geste.transition.libelle });
         case 'assignation':
           await this.service.assigner(demande, this.valeur, this.motif);
-          return 'Assignation enregistrée.';
+          return this.t('ecran.demande.assignation-enregistree');
         case 'priorite':
           await this.service.prioriser(demande, this.valeur, this.motif);
-          return 'Priorité changée.';
+          return this.t('ecran.demande.priorite-changee');
         case 'echeance':
           await this.service.reporter(demande, this.valeur, this.motif);
-          return 'Échéance enregistrée.';
+          return this.t('ecran.demande.echeance-enregistree');
         case 'completude':
           await this.service.completer(demande, this.valeur);
-          return 'Éléments manquants enregistrés.';
+          return this.t('ecran.demande.elements-manquants-enregistres');
         case 'intervention':
           await this.service.declarerPremiereIntervention(demande, this.valeur);
-          return 'Première intervention déclarée.';
+          return this.t('ecran.demande.premiere-intervention-declaree');
         case 'orientation':
           await this.service.orienter(demande, this.valeur, this.motif);
-          return 'Demande orientée.';
+          return this.t('ecran.demande.demande-orientee');
         default:
           await this.service.repondre(geste.orientation.identifiant, geste.statut, this.motif);
-          return 'Réponse à l’orientation enregistrée.';
+          return this.t('ecran.demande.reponse-a-l-orientation-enregistree');
       }
     });
   }
@@ -466,14 +470,14 @@ export class DemandeDeServices {
     await this.agir(async () => {
       await this.service.commenter(orientation.identifiant, texte);
       this.commentaires[orientation.identifiant] = '';
-      return 'Commentaire ajouté.';
+      return this.t('ecran.demande.commentaire-ajoute');
     });
   }
 
   protected async inscrire(): Promise<void> {
     await this.agir(async () => {
       await this.service.inscrire(this.identifiant());
-      return 'Demande inscrite en liste d’attente.';
+      return this.t('ecran.demande.demande-inscrite-en-liste-d-attente');
     });
   }
 
@@ -500,7 +504,7 @@ export class DemandeDeServices {
       this.orientations.set(orientations);
       this.refus.set(null);
     } catch {
-      this.refus.set('Cette demande est introuvable, ou relève d’une équipe dont vous n’êtes pas membre.');
+      this.refus.set(this.t('ecran.demande.cette-demande-est-introuvable-ou-releve'));
       return;
     }
     if (this.peutTraiter() && this.equipes().length === 0) {

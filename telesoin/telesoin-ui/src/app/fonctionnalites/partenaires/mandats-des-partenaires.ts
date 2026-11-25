@@ -4,11 +4,14 @@ import { FormsModule } from '@angular/forms';
 
 import { Notifications } from '../../noyau/notifications';
 import { STYLES_DES_HORAIRES } from '../horaires/styles-horaires';
-import { refusEnClair } from '../services-rendus/service-services-rendus';
+import { LIBELLES_REFUS_DE_PARTENAIRE } from './libelles-refus-de-partenaire';
+import { refusDePartenaire } from './refus-de-partenaire';
 import { Mandat, ServicePartenaires, dateEnClair } from './service-partenaires';
 import { PiecesDeposees } from './pieces-deposees';
 import { PiecesPartagees } from './pieces-partagees';
 import { ServicesDeclares } from './services-declares';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_MANDATS_DES_PARTENAIRES } from './libelles-mandats-des-partenaires';
 
 /** Le geste ouvert : écrire, mettre fin, ou prendre un signalement en charge. */
 interface Geste {
@@ -55,9 +58,9 @@ interface Geste {
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
-        <h1>Mandats des partenaires</h1>
+        <h1>{{ t('ecran.mandats-des-partenaires.mandats-des-partenaires') }}</h1>
         <p class="ts-entete-page__precision">
-          Demandes de vos équipes confiées à un partenaire : échanges, signalements à prendre en charge, fin du mandat.
+          {{ t('ecran.mandats-des-partenaires.demandes-de-vos-equipes-confiees') }}
         </p>
       </div>
     </header>
@@ -65,53 +68,53 @@ interface Geste {
     <p class="ts-lecteur-ecran" role="status">{{ annonce() }}</p>
 
     <section class="ts-carte" aria-labelledby="titre-mandats">
-      <div class="ts-carte__entete"><h2 id="titre-mandats">Mandats</h2></div>
+      <div class="ts-carte__entete"><h2 id="titre-mandats">{{ t('ecran.mandats-des-partenaires.mandats') }}</h2></div>
       <div class="ts-carte__corps">
         @if (erreurDeLecture()) {
           <p class="erreur" role="alert">{{ erreurDeLecture() }}</p>
         }
-        <ul class="liste" aria-label="Mandats des partenaires">
+        <ul class="liste" [attr.aria-label]="t('ecran.mandats-des-partenaires.mandats-des-partenaires')">
           @for (mandat of mandats(); track mandat.identifiant) {
             <li class="ligne">
               <div class="ligne__principal">
                 <p class="ligne__titre">{{ mandat.partenaire.libelle }} · {{ mandat.service.libelle }}</p>
                 <p class="detail">{{ mandat.nomUsager }}{{ mandat.objet ? ' — ' + mandat.objet : '' }}</p>
                 <p class="detail">
-                  Équipe : {{ mandat.equipe.libelle }} · confié le {{ date(mandat.confieLe) }} par {{ mandat.acceptePar }}
+                  {{ t('ecran.mandats-des-partenaires.equipe-confie', { equipe: mandat.equipe.libelle, date: date(mandat.confieLe), acceptePar: mandat.acceptePar }) }}
                   @if (mandat.echeance) {
-                    · échéance de la demande : {{ date(mandat.echeance) }}
+                    {{ t('ecran.mandats-des-partenaires.echeance-de-la-demande', { date: date(mandat.echeance) }) }}
                   }
                 </p>
                 <p class="statut">
-                  {{ mandat.enCours ? 'En cours' : 'Terminé le ' + date(mandat.termineLe) + ' : ' + mandat.motifDeFin }}
+                  {{ mandat.enCours ? t('ecran.mandats-des-partenaires.en-cours') : t('ecran.mandats-des-partenaires.termine', { date: date(mandat.termineLe), motifDeFin: mandat.motifDeFin }) }}
                 </p>
-                <h3>Messages</h3>
-                <ul class="sous-liste" [attr.aria-label]="'Messages du mandat de ' + mandat.partenaire.libelle">
+                <h3>{{ t('ecran.mandats-des-partenaires.messages') }}</h3>
+                <ul class="sous-liste" [attr.aria-label]="t('ecran.mandats-des-partenaires.messages-du-mandat', { partenaire: mandat.partenaire.libelle })">
                   @for (message of mandat.messages; track $index) {
-                    <li>{{ message.cote === 'PARTENAIRE' ? 'Partenaire' : 'Établissement' }} — {{ message.auteur }},
+                    <li>{{ t(message.cote === 'PARTENAIRE' ? 'ecran.mandats-des-partenaires.partenaire' : 'ecran.mandats-des-partenaires.etablissement') }} — {{ message.auteur }},
                       {{ date(message.ecritLe) }} : {{ message.texte }}</li>
                   } @empty {
-                    <li>{{ mandat.partageAdmis ? 'Aucun message.' : 'Échanges retenus : l’usager n’admet pas le partage.' }}</li>
+                    <li>{{ t(mandat.partageAdmis ? 'ecran.mandats-des-partenaires.aucun-message' : 'ecran.mandats-des-partenaires.echanges-retenus-l-usager-n-admet-pas') }}</li>
                   }
                 </ul>
-                <h3>Signalements</h3>
-                <ul class="sous-liste" [attr.aria-label]="'Signalements du mandat de ' + mandat.partenaire.libelle">
+                <h3>{{ t('ecran.mandats-des-partenaires.signalements') }}</h3>
+                <ul class="sous-liste" [attr.aria-label]="t('ecran.mandats-des-partenaires.signalements-du-mandat', { partenaire: mandat.partenaire.libelle })">
                   @for (signalement of mandat.signalements; track signalement.identifiant) {
                     <li>
                       {{ signalement.nature.libelle }} — {{ signalement.description }} ({{ signalement.signalePar }},
                       {{ date(signalement.signaleLe) }})
                       @if (signalement.prisEnChargePar) {
-                        — pris en charge par {{ signalement.prisEnChargePar }} : {{ signalement.suite }}
+                        {{ t('ecran.mandats-des-partenaires.pris-en-charge', { prisEnChargePar: signalement.prisEnChargePar, suite: signalement.suite }) }}
                       } @else {
                         <button type="button" class="ts-bouton" [attr.aria-expanded]="estOuvert('prise', signalement.identifiant)"
-                                [attr.aria-label]="'Prendre en charge : ' + signalement.description"
-                                (click)="ouvrir('prise', signalement.identifiant)">Prendre en charge</button>
+                                [attr.aria-label]="t('ecran.mandats-des-partenaires.prendre-en-charge', { description: signalement.description })"
+                                (click)="ouvrir('prise', signalement.identifiant)">{{ t('ecran.mandats-des-partenaires.prendre-en-charge-2') }}</button>
                       }
                       @if (estOuvert('prise', signalement.identifiant)) {
                         <form class="formulaire" (ngSubmit)="prendreEnCharge(signalement.identifiant)"
-                              aria-label="Prendre le signalement en charge">
+                              [attr.aria-label]="t('ecran.mandats-des-partenaires.prendre-le-signalement-en-charge')">
                           <div class="champ">
-                            <label [for]="'suite-' + signalement.identifiant">Suite donnée</label>
+                            <label [for]="'suite-' + signalement.identifiant">{{ t('ecran.mandats-des-partenaires.suite-donnee') }}</label>
                             <textarea [id]="'suite-' + signalement.identifiant" class="ts-champ__controle" name="suite"
                                       maxlength="2000" [(ngModel)]="texte" required></textarea>
                           </div>
@@ -120,7 +123,7 @@ interface Geste {
                       }
                     </li>
                   } @empty {
-                    <li>Aucun signalement.</li>
+                    <li>{{ t('ecran.mandats-des-partenaires.aucun-signalement') }}</li>
                   }
                 </ul>
               </div>
@@ -130,17 +133,17 @@ interface Geste {
               @if (mandat.enCours) {
                 <div class="actions">
                   <button type="button" class="ts-bouton" [attr.aria-expanded]="estOuvert('message', mandat.identifiant)"
-                          [attr.aria-label]="'Écrire à ' + mandat.partenaire.libelle"
-                          (click)="ouvrir('message', mandat.identifiant)">Écrire au partenaire</button>
+                          [attr.aria-label]="t('ecran.mandats-des-partenaires.ecrire', { partenaire: mandat.partenaire.libelle })"
+                          (click)="ouvrir('message', mandat.identifiant)">{{ t('ecran.mandats-des-partenaires.ecrire-au-partenaire') }}</button>
                   <button type="button" class="ts-bouton" [attr.aria-expanded]="estOuvert('fin', mandat.identifiant)"
-                          [attr.aria-label]="'Mettre fin au mandat de ' + mandat.partenaire.libelle"
-                          (click)="ouvrir('fin', mandat.identifiant)">Mettre fin au mandat</button>
+                          [attr.aria-label]="t('ecran.mandats-des-partenaires.mettre-fin-au-mandat', { partenaire: mandat.partenaire.libelle })"
+                          (click)="ouvrir('fin', mandat.identifiant)">{{ t('ecran.mandats-des-partenaires.mettre-fin-au-mandat-2') }}</button>
                 </div>
               }
               @if (estOuvert('message', mandat.identifiant)) {
-                <form class="formulaire" (ngSubmit)="ecrire(mandat)" aria-label="Écrire au partenaire">
+                <form class="formulaire" (ngSubmit)="ecrire(mandat)" [attr.aria-label]="t('ecran.mandats-des-partenaires.ecrire-au-partenaire')">
                   <div class="champ">
-                    <label [for]="'message-' + mandat.identifiant">Message</label>
+                    <label [for]="'message-' + mandat.identifiant">{{ t('ecran.mandats-des-partenaires.message') }}</label>
                     <textarea [id]="'message-' + mandat.identifiant" class="ts-champ__controle" name="message"
                               maxlength="2000" [(ngModel)]="texte" required></textarea>
                   </div>
@@ -148,9 +151,9 @@ interface Geste {
                 </form>
               }
               @if (estOuvert('fin', mandat.identifiant)) {
-                <form class="formulaire" (ngSubmit)="terminer(mandat)" aria-label="Mettre fin au mandat">
+                <form class="formulaire" (ngSubmit)="terminer(mandat)" [attr.aria-label]="t('ecran.mandats-des-partenaires.mettre-fin-au-mandat-2')">
                   <div class="champ">
-                    <label [for]="'fin-' + mandat.identifiant">Motif de la fin</label>
+                    <label [for]="'fin-' + mandat.identifiant">{{ t('ecran.mandats-des-partenaires.motif-de-la-fin') }}</label>
                     <input [id]="'fin-' + mandat.identifiant" class="ts-champ__controle" name="motif" maxlength="500"
                            [(ngModel)]="texte" required />
                   </div>
@@ -159,7 +162,7 @@ interface Geste {
               }
             </li>
           } @empty {
-            <li class="vide">Aucun mandat confié à un partenaire sur les demandes de vos équipes.</li>
+            <li class="vide">{{ t('ecran.mandats-des-partenaires.aucun-mandat-confie-a-un-partenaire') }}</li>
           }
         </ul>
       </div>
@@ -170,13 +173,14 @@ interface Geste {
         <p class="erreur" role="alert">{{ erreur() }}</p>
       }
       <div class="actions">
-        <button type="submit" class="ts-bouton ts-bouton--principal">Enregistrer</button>
-        <button type="button" class="ts-bouton ts-bouton--discret" (click)="geste.set(null)">Annuler</button>
+        <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.mandats-des-partenaires.enregistrer') }}</button>
+        <button type="button" class="ts-bouton ts-bouton--discret" (click)="geste.set(null)">{{ t('ecran.mandats-des-partenaires.annuler') }}</button>
       </div>
     </ng-template>
   `,
 })
 export class MandatsDesPartenaires {
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_MANDATS_DES_PARTENAIRES, ...LIBELLES_REFUS_DE_PARTENAIRE });
   private readonly service = inject(ServicePartenaires);
   private readonly notifications = inject(Notifications);
 
@@ -206,21 +210,21 @@ export class MandatsDesPartenaires {
   protected async ecrire(mandat: Mandat): Promise<void> {
     await this.agir(async () => {
       await this.service.ecrireAuPartenaire(mandat.identifiant, this.texte);
-      return `Message envoyé à ${mandat.partenaire.libelle}.`;
+      return this.t('ecran.mandats-des-partenaires.message-envoye', { partenaire: mandat.partenaire.libelle });
     });
   }
 
   protected async terminer(mandat: Mandat): Promise<void> {
     await this.agir(async () => {
       await this.service.terminer(mandat.identifiant, this.texte);
-      return 'Mandat terminé.';
+      return this.t('ecran.mandats-des-partenaires.mandat-termine');
     });
   }
 
   protected async prendreEnCharge(signalement: string): Promise<void> {
     await this.agir(async () => {
       await this.service.prendreEnCharge(signalement, this.texte);
-      return 'Signalement pris en charge.';
+      return this.t('ecran.mandats-des-partenaires.signalement-pris-en-charge');
     });
   }
 
@@ -233,7 +237,7 @@ export class MandatsDesPartenaires {
       this.annonce.set(message);
       await this.charger();
     } catch (erreur) {
-      this.erreur.set(refusEnClair(erreur));
+      this.erreur.set(refusDePartenaire(erreur, this.t));
     }
   }
 
@@ -242,7 +246,7 @@ export class MandatsDesPartenaires {
       this.mandats.set(await this.service.mandats());
       this.erreurDeLecture.set('');
     } catch (erreur) {
-      this.erreurDeLecture.set(refusEnClair(erreur));
+      this.erreurDeLecture.set(refusDePartenaire(erreur, this.t));
     }
   }
 }

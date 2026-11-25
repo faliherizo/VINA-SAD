@@ -9,6 +9,8 @@ import {
   Synthese,
   TacheRetenue,
 } from '../../partage/modeles-sante';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_SERVICE_INTERPRETATION } from './libelles-service-interpretation';
 
 /**
  * Aide à l'interprétation clinique.
@@ -21,6 +23,7 @@ import {
  */
 @Injectable({ providedIn: 'root' })
 export class ServiceInterpretation {
+  private readonly t = libellesDeLEcran(LIBELLES_SERVICE_INTERPRETATION);
   private readonly http = inject(HttpClient);
 
   private readonly synthesesCourantes = signal<readonly Synthese[]>([]);
@@ -104,7 +107,7 @@ export class ServiceInterpretation {
       if (reponse.status === 503) {
         this.indisponible.set(
           reponse.error?.detail ??
-            "L'aide à l'interprétation est momentanément indisponible. Vous pouvez réessayer.",
+            this.t('ecran.service-interpretation.l-aide-a-l-interpretation-est-momentanement'),
         );
       }
       throw erreur;

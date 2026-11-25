@@ -5,6 +5,8 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_DONNEES } from './libelles-donnees';
 
 /** Fichier d'un paquet, tel que son manifeste le décrit (FONC-T07). */
 export interface VueFichier {
@@ -84,49 +86,42 @@ const PREFIXE = '/api/administration/donnees';
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
-        <h1>Données de l'établissement</h1>
+        <h1>{{ t('ecran.donnees.donnees-de-l-etablissement') }}</h1>
         <p class="ts-entete-page__precision">
-          Toutes les données de l'établissement, à emporter librement dans un format ouvert, et le
-          suivi des demandes de transmission de l'organisme.
+          {{ t('ecran.donnees.toutes-les-donnees-de-l-etablissement') }}
         </p>
       </div>
     </header>
 
     <section class="ts-carte" aria-labelledby="titre-export">
       <div class="ts-carte__entete">
-        <h2 id="titre-export">Exporter les données</h2>
+        <h2 id="titre-export">{{ t('ecran.donnees.exporter-les-donnees') }}</h2>
       </div>
       <div class="ts-carte__corps">
         <p class="explication">
-          L'archive ZIP contient chaque table — identités, dossiers, mesures, réponses, journal et
-          paramétrage compris — en deux formats : un fichier CSV (UTF-8) pour le tableur, et le même
-          en JSON Lines, qui garde les types (nombres, booléens, valeurs absentes, dates ISO 8601).
-          S'y ajoutent le dictionnaire des données et un manifeste donnant, pour chaque fichier, son
-          nombre de lignes et son empreinte SHA-256. Les secrets
-          d'authentification n'en font pas partie; le dictionnaire dit pourquoi. L'export est
-          journalisé.
+          {{ t('ecran.donnees.l-archive-zip-contient-chaque-table-identites') }}
         </p>
         <p class="explication forme-de-l-archive">
           @if (cle(); as enVigueur) {
-            L'archive sera chiffrée pour la clé du destinataire d'empreinte
-            <code class="empreinte">{{ groupee(enVigueur.empreinte) }}</code> (fichier <code>.zip.gpg</code>).
+            {{ t('ecran.donnees.l-archive-sera-chiffree-pour-la-cle') }}
+            <code class="empreinte">{{ groupee(enVigueur.empreinte) }}</code> {{ t('ecran.donnees.fichier') }} <code>{{ t('ecran.donnees.zip-gpg') }}</code>).
           } @else {
-            Aucune clé du destinataire n'est enregistrée : l'archive sera exportée en clair.
+            {{ t('ecran.donnees.aucune-cle-du-destinataire-n-est-enregistree') }}
           }
         </p>
         <form class="rangee" (submit)="exporter($event)">
           <div class="ts-champ">
-            <label class="ts-champ__intitule" for="donnees-demande">En réponse à une demande (facultatif)</label>
+            <label class="ts-champ__intitule" for="donnees-demande">{{ t('ecran.donnees.en-reponse-a-une-demande-facultatif') }}</label>
             <select id="donnees-demande" class="ts-champ__controle" [value]="demandeServie()"
                     (change)="demandeServie.set($any($event.target).value)">
-              <option value="">Aucune — export à l'initiative de l'établissement</option>
+              <option value="">{{ t('ecran.donnees.aucune-export-a-l-initiative') }}</option>
               @for (demande of demandesEnAttente(); track demande.identifiant) {
-                <option [value]="demande.identifiant">{{ demande.objet }} — délai : {{ demande.echeance }}</option>
+                <option [value]="demande.identifiant">{{ t('ecran.donnees.delai', { objet: demande.objet, echeance: demande.echeance }) }}</option>
               }
             </select>
           </div>
           <button type="submit" class="ts-bouton ts-bouton--principal" [disabled]="exportEnCours()">
-            {{ exportEnCours() ? 'Export en cours…' : cle() ? 'Exporter toutes les données (ZIP chiffré)' : 'Exporter toutes les données (ZIP)' }}
+            {{ exportEnCours() ? t('ecran.donnees.export-en-cours') : t(cle() ? 'ecran.donnees.exporter-toutes-les-donnees-zip-chiffre' : 'ecran.donnees.exporter-toutes-les-donnees-zip') }}
           </button>
         </form>
         <!-- Durable, non passagère : une confirmation qui s'efface peut disparaître avant d'être
@@ -137,42 +132,39 @@ const PREFIXE = '/api/administration/donnees';
 
     <section class="ts-carte bloc" aria-labelledby="titre-cle">
       <div class="ts-carte__entete">
-        <h2 id="titre-cle">Clé publique du destinataire</h2>
+        <h2 id="titre-cle">{{ t('ecran.donnees.cle-publique-du-destinataire') }}</h2>
       </div>
       <div class="ts-carte__corps">
         <p class="explication">
-          Enregistrez la clé publique OpenPGP du destinataire que l'organisme désigne : chaque archive
-          exportée ensuite est chiffrée pour elle (OpenPGP, AES-256 avec contrôle d'intégrité), et seul
-          le détenteur de la clé privée l'ouvre, par exemple avec
-          <code>gpg --output donnees.zip --decrypt donnees.zip.gpg</code>. Exigé : RSA d'au moins
-          3072 bits ou courbe elliptique d'au moins 256 bits. Ne collez jamais la clé privée.
+          {{ t('ecran.donnees.enregistrez-la-cle-publique-openpgp') }}
+          <code>{{ t('ecran.donnees.gpg-output-donnees-zip-decrypt-donnees-zip-gpg') }}</code>{{ t('ecran.donnees.exige-rsa-d-au-moins-3072-bits-ou-courbe') }}
         </p>
         @if (cle(); as enVigueur) {
           <dl class="cle-en-vigueur">
             <div>
-              <dt>Empreinte de la clé en vigueur</dt>
+              <dt>{{ t('ecran.donnees.empreinte-de-la-cle-en-vigueur') }}</dt>
               <dd><code class="empreinte">{{ groupee(enVigueur.empreinte) }}</code></dd>
             </div>
             <div>
-              <dt>Algorithme</dt>
-              <dd>{{ enVigueur.algorithme }}, {{ enVigueur.bits }} bits</dd>
+              <dt>{{ t('ecran.donnees.algorithme') }}</dt>
+              <dd>{{ t('ecran.donnees.bits', { algorithme: enVigueur.algorithme, bits: enVigueur.bits }) }}</dd>
             </div>
             <div>
-              <dt>Enregistrée</dt>
-              <dd>le {{ enVigueur.enregistreeA | date: 'yyyy-MM-dd HH:mm' }} par {{ enVigueur.enregistreePar }}</dd>
+              <dt>{{ t('ecran.donnees.enregistree') }}</dt>
+              <dd>{{ t('ecran.donnees.le', { enregistreeA: (enVigueur.enregistreeA | date: 'yyyy-MM-dd HH:mm'), enregistreePar: enVigueur.enregistreePar }) }}</dd>
             </div>
           </dl>
         } @else {
-          <p class="vide">Aucune clé enregistrée : l'archive est exportée en clair.</p>
+          <p class="vide">{{ t('ecran.donnees.aucune-cle-enregistree-l-archive-est-exportee') }}</p>
         }
         <form class="formulaire-cle" (submit)="enregistrerLaCle($event)">
           <div class="ts-champ">
             <label class="ts-champ__intitule" for="cle-armure">
-              {{ cle() ? 'Nouvelle clé publique (remplace la clé en vigueur)' : 'Clé publique OpenPGP du destinataire' }}
+              {{ t(cle() ? 'ecran.donnees.nouvelle-cle-publique-remplace-la-cle' : 'ecran.donnees.cle-publique-openpgp-du-destinataire') }}
             </label>
             <span id="cle-aide" class="ts-champ__aide">
-              Du début « -----BEGIN PGP PUBLIC KEY BLOCK----- » à la ligne de fin, par exemple la sortie de
-              <code>gpg --armor --export</code>.
+              {{ t('ecran.donnees.du-debut-begin-pgp-public-key-block-a-la-ligne') }}
+              <code>{{ t('ecran.donnees.gpg-armor-export') }}</code>.
             </span>
             <textarea id="cle-armure" class="ts-champ__controle armure" rows="6" required maxlength="65536"
                       spellcheck="false" autocomplete="off"
@@ -184,7 +176,7 @@ const PREFIXE = '/api/administration/donnees';
             }
           </div>
           <button type="submit" class="ts-bouton" [disabled]="enregistrementEnCours()">
-            {{ cle() ? 'Remplacer la clé' : 'Enregistrer la clé' }}
+            {{ t(cle() ? 'ecran.donnees.remplacer-la-cle' : 'ecran.donnees.enregistrer-la-cle') }}
           </button>
         </form>
         <p class="ts-lecteur-ecran" role="status">{{ annonceCle() }}</p>
@@ -193,52 +185,49 @@ const PREFIXE = '/api/administration/donnees';
 
     <section class="ts-carte bloc" aria-labelledby="titre-paquets">
       <div class="ts-carte__entete">
-        <h2 id="titre-paquets">Paquets produits</h2>
+        <h2 id="titre-paquets">{{ t('ecran.donnees.paquets-produits') }}</h2>
       </div>
       <div class="ts-carte__corps">
         <p class="precision">
-          La plateforme ne conserve pas les paquets. Pour vérifier un fichier reçu, comparez son
-          empreinte SHA-256 (par exemple <code>shasum -a 256 fichier.zip</code>) à celle inscrite ici :
-          celle du fichier chiffré avant de le déchiffrer, celle de l'archive après.
+          {{ t('ecran.donnees.la-plateforme-ne-conserve-pas-les-paquets') }} <code>{{ t('ecran.donnees.shasum-a-256-fichier-zip') }}</code>{{ t('ecran.donnees.a-celle-inscrite-ici-celle-du-fichier-chiffre') }}
         </p>
         @if (paquets().length === 0) {
-          <p class="vide">Aucun paquet produit pour l'instant.</p>
+          <p class="vide">{{ t('ecran.donnees.aucun-paquet-produit-pour-l-instant') }}</p>
         } @else {
           <ul class="paquets">
             @for (paquet of paquets(); track paquet.identifiant) {
               <li class="paquet">
                 <p class="paquet__resume">
                   <strong>{{ paquet.produitA | date: 'yyyy-MM-dd HH:mm' }}</strong>
-                  <span>par {{ paquet.produitPar }}</span>
-                  <span>{{ paquet.lignes | number: '1.0-0' }} ligne(s), {{ paquet.fichiers.length }} fichier(s), {{ kilooctets(paquet.octets) }}</span>
+                  <span>{{ t('ecran.donnees.par', { produitPar: paquet.produitPar }) }}</span>
+                  <span>{{ t('ecran.donnees.ligne-s-fichier', { lignes: (paquet.lignes | number: '1.0-0'), fichiers: paquet.fichiers.length, kilooctets: kilooctets(paquet.octets) }) }}</span>
                   @if (paquet.demande) {
-                    <span class="ts-badge ts-badge--information">Remis pour une demande</span>
+                    <span class="ts-badge ts-badge--information">{{ t('ecran.donnees.remis-pour-une-demande') }}</span>
                   }
                 </p>
                 <p class="precision">
-                  Empreinte de l'archive : <code class="empreinte">{{ paquet.empreinte }}</code>
+                  {{ t('ecran.donnees.empreinte-de-l-archive') }} <code class="empreinte">{{ paquet.empreinte }}</code>
                 </p>
                 @if (paquet.chiffrement; as chiffrement) {
                   <p class="precision">
-                    <span class="ts-badge ts-badge--succes">Chiffrée</span>
-                    pour la clé <code class="empreinte">{{ groupee(chiffrement.cleDuDestinataire) }}</code>;
-                    fichier chiffré de {{ kilooctets(chiffrement.octets) }}, empreinte
+                    <span class="ts-badge ts-badge--succes">{{ t('ecran.donnees.chiffree') }}</span>
+                    {{ t('ecran.donnees.pour-la-cle') }} <code class="empreinte">{{ groupee(chiffrement.cleDuDestinataire) }}</code>{{ t('ecran.donnees.fichier-chiffre-de-empreinte', { kilooctets: kilooctets(chiffrement.octets) }) }}
                     <code class="empreinte">{{ chiffrement.empreinte }}</code>
                   </p>
                 } @else {
-                  <p class="precision">Remise en clair : aucune clé du destinataire n'était enregistrée.</p>
+                  <p class="precision">{{ t('ecran.donnees.remise-en-clair-aucune-cle-du-destinataire') }}</p>
                 }
                 <details>
-                  <summary>Manifeste ({{ paquet.fichiers.length }} fichiers, schéma {{ paquet.versionDuSchema }})</summary>
+                  <summary>{{ t('ecran.donnees.manifeste-fichiers-schema', { fichiers: paquet.fichiers.length, versionDuSchema: paquet.versionDuSchema }) }}</summary>
                   <div class="tableau-defilant">
                     <table>
-                      <caption class="ts-lecteur-ecran">Fichiers du paquet du {{ paquet.produitA | date: 'yyyy-MM-dd HH:mm' }}</caption>
+                      <caption class="ts-lecteur-ecran">{{ t('ecran.donnees.fichiers-du-paquet', { produitA: (paquet.produitA | date: 'yyyy-MM-dd HH:mm') }) }}</caption>
                       <thead>
                         <tr>
-                          <th scope="col">Fichier</th>
-                          <th scope="col">Lignes</th>
-                          <th scope="col">Octets</th>
-                          <th scope="col">Empreinte SHA-256</th>
+                          <th scope="col">{{ t('ecran.donnees.fichier-2') }}</th>
+                          <th scope="col">{{ t('ecran.donnees.lignes') }}</th>
+                          <th scope="col">{{ t('ecran.donnees.octets') }}</th>
+                          <th scope="col">{{ t('ecran.donnees.empreinte-sha-256') }}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -263,47 +252,45 @@ const PREFIXE = '/api/administration/donnees';
 
     <section class="ts-carte bloc" aria-labelledby="titre-demandes">
       <div class="ts-carte__entete">
-        <h2 id="titre-demandes">Demandes de transmission</h2>
+        <h2 id="titre-demandes">{{ t('ecran.donnees.demandes-de-transmission') }}</h2>
       </div>
       <div class="ts-carte__corps">
         <p class="precision">
-          Contrat, 10.23.03 d) vi) : l'organisme obtient ses renseignements, sans frais, dans le délai
-          qu'il fixe. Consignez chaque demande reçue; la remise s'inscrit d'elle-même lorsque vous
-          exportez en réponse.
+          {{ t('ecran.donnees.contrat-10-23-03-d-vi-l-organisme-obtient-ses') }}
         </p>
         <form class="formulaire" (submit)="consigner($event)">
           <div class="ts-champ objet">
-            <label class="ts-champ__intitule" for="demande-objet">Objet de la demande</label>
+            <label class="ts-champ__intitule" for="demande-objet">{{ t('ecran.donnees.objet-de-la-demande') }}</label>
             <input id="demande-objet" class="ts-champ__controle" type="text" maxlength="500" required
                    [value]="objet()" (input)="objet.set($any($event.target).value)" />
           </div>
           <div class="ts-champ">
-            <label class="ts-champ__intitule" for="demande-recue">Reçue le</label>
+            <label class="ts-champ__intitule" for="demande-recue">{{ t('ecran.donnees.recue') }}</label>
             <input id="demande-recue" class="ts-champ__controle" type="date" required
                    [value]="recueLe()" (input)="recueLe.set($any($event.target).value)" />
           </div>
           <div class="ts-champ">
-            <label class="ts-champ__intitule" for="demande-echeance">Délai fixé par l'organisme</label>
+            <label class="ts-champ__intitule" for="demande-echeance">{{ t('ecran.donnees.delai-fixe-par-l-organisme') }}</label>
             <input id="demande-echeance" class="ts-champ__controle" type="date" required
                    [value]="echeance()" (input)="echeance.set($any($event.target).value)" />
           </div>
-          <button type="submit" class="ts-bouton" [disabled]="consignationEnCours()">Consigner la demande</button>
+          <button type="submit" class="ts-bouton" [disabled]="consignationEnCours()">{{ t('ecran.donnees.consigner-la-demande') }}</button>
         </form>
         <p class="ts-lecteur-ecran" role="status">{{ annonce() }}</p>
 
         @if (demandes().length === 0) {
-          <p class="vide">Aucune demande consignée.</p>
+          <p class="vide">{{ t('ecran.donnees.aucune-demande-consignee') }}</p>
         } @else {
           <div class="tableau-defilant">
             <table>
-              <caption class="ts-lecteur-ecran">Demandes de transmission de l'organisme</caption>
+              <caption class="ts-lecteur-ecran">{{ t('ecran.donnees.demandes-de-transmission-de-l-organisme') }}</caption>
               <thead>
                 <tr>
-                  <th scope="col">Reçue le</th>
-                  <th scope="col">Objet</th>
-                  <th scope="col">Délai</th>
-                  <th scope="col">Situation</th>
-                  <th scope="col">Remise</th>
+                  <th scope="col">{{ t('ecran.donnees.recue') }}</th>
+                  <th scope="col">{{ t('ecran.donnees.objet') }}</th>
+                  <th scope="col">{{ t('ecran.donnees.delai-2') }}</th>
+                  <th scope="col">{{ t('ecran.donnees.situation') }}</th>
+                  <th scope="col">{{ t('ecran.donnees.remise') }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -451,6 +438,7 @@ const PREFIXE = '/api/administration/donnees';
   `,
 })
 export class Donnees implements OnInit {
+  protected readonly t = libellesDeLEcran(LIBELLES_DONNEES);
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
 
@@ -491,10 +479,10 @@ export class Donnees implements OnInit {
       }));
       this.cle.set(cle);
       this.armure.set('');
-      this.annonceCle.set(`${remplacement ? 'Clé remplacée' : 'Clé enregistrée'}. Empreinte : ${Donnees.groupee(cle.empreinte)}.`);
-      this.notifications.succes(remplacement ? 'Clé du destinataire remplacée.' : 'Clé du destinataire enregistrée.');
+      this.annonceCle.set(this.t(remplacement ? 'ecran.donnees.cle-remplacee-empreinte' : 'ecran.donnees.cle-enregistree-empreinte', { groupee: Donnees.groupee(cle.empreinte) }));
+      this.notifications.succes(this.t(remplacement ? 'ecran.donnees.cle-du-destinataire-remplacee' : 'ecran.donnees.cle-du-destinataire-enregistree'));
     } catch (erreur) {
-      this.erreurCle.set(Donnees.detail(erreur));
+      this.erreurCle.set(this.detail(erreur));
     } finally {
       this.enregistrementEnCours.set(false);
     }
@@ -509,9 +497,9 @@ export class Donnees implements OnInit {
     return empreinte.match(/.{1,4}/g)?.join(' ') ?? empreinte;
   }
 
-  private static detail(erreur: unknown): string {
+  private detail(erreur: unknown): string {
     const detail = erreur instanceof HttpErrorResponse ? (erreur.error as { detail?: string } | null)?.detail : undefined;
-    return detail ?? 'La clé n\'a pas pu être enregistrée : vérifiez qu\'elle est copiée en entier.';
+    return detail ?? this.t('ecran.donnees.cle-non-enregistree');
   }
 
   protected async exporter(evenement: Event): Promise<void> {
@@ -527,9 +515,9 @@ export class Donnees implements OnInit {
       this.enregistrer(reponse.body!, nom);
       await Promise.all([this.chargerLesPaquets(), this.chargerLesDemandes()]);
       const produit = this.paquets()[0];
-      this.dernierExport.set(`Données exportées : ${nom}. Empreinte SHA-256 de l'archive : ${produit?.empreinte ?? 'inconnue'}.`);
+      this.dernierExport.set(this.t('ecran.donnees.donnees-exportees-empreinte-sha-256', { nom, empreinte: produit?.empreinte ?? 'inconnue' }));
       this.demandeServie.set('');
-      this.notifications.succes('Données exportées.', demande ? 'La remise est inscrite au registre des demandes.' : undefined);
+      this.notifications.succes(this.t('ecran.donnees.donnees-exportees'), demande ? this.t('ecran.donnees.la-remise-est-inscrite-au-registre') : undefined);
     } catch {
       // L'intercepteur d'erreurs a déjà informé l'utilisateur.
     } finally {
@@ -550,7 +538,7 @@ export class Donnees implements OnInit {
       this.recueLe.set('');
       this.echeance.set('');
       await this.chargerLesDemandes();
-      this.annonce.set('Demande consignée.');
+      this.annonce.set(this.t('ecran.donnees.demande-consignee'));
     } catch {
       // L'intercepteur d'erreurs a déjà dit quoi corriger.
     } finally {
@@ -561,13 +549,13 @@ export class Donnees implements OnInit {
   protected libelleDeSituation(demande: VueDemande): string {
     switch (demande.situation) {
       case 'EN_COURS':
-        return demande.joursRestants === 0 ? 'En cours — échéance aujourd’hui' : `En cours — ${demande.joursRestants} jour(s) restant(s)`;
+        return demande.joursRestants === 0 ? this.t('ecran.donnees.en-cours-echeance-aujourd-hui') : this.t('ecran.donnees.en-cours-jour-s-restant', { joursRestants: demande.joursRestants });
       case 'ECHEANCE_DEPASSEE':
-        return `Délai dépassé de ${-demande.joursRestants} jour(s)`;
+        return this.t('ecran.donnees.delai-depasse-de-jour', { joursRestants: -demande.joursRestants });
       case 'REMISE_DANS_LE_DELAI':
-        return 'Remise dans le délai';
+        return this.t('ecran.donnees.remise-dans-le-delai');
       case 'REMISE_EN_RETARD':
-        return 'Remise en retard';
+        return this.t('ecran.donnees.remise-en-retard');
     }
   }
 
@@ -585,7 +573,7 @@ export class Donnees implements OnInit {
   }
 
   protected kilooctets(octets: number): string {
-    return octets < 1024 * 1024 ? `${Math.max(1, Math.round(octets / 1024))} Ko` : `${(octets / (1024 * 1024)).toFixed(1)} Mo`;
+    return octets < 1024 * 1024 ? this.t('ecran.donnees.ko', { max: Math.max(1, Math.round(octets / 1024)) }) : this.t('ecran.donnees.mo', { octets: (octets / (1024 * 1024)).toFixed(1) });
   }
 
   private static nomDuFichier(reponse: HttpResponse<Blob>): string {

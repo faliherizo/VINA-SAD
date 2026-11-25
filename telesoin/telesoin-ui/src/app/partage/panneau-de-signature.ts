@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
-import { LibellesDeLInterface } from '../noyau/libelles';
+import { libellesDeLEcran, Traduction, livre } from '../noyau/libelles';
 import { Notifications } from '../noyau/notifications';
 import { CleDeLaVerification, LIBELLES_DE_LA_VERIFICATION } from './libelles-de-la-verification';
 import {
@@ -15,12 +15,14 @@ import {
   VueDuSceau,
   regleEnClair,
 } from './service-signatures';
+import { LIBELLES_PANNEAU_DE_SIGNATURE } from './libelles-panneau-de-signature';
+import { LIBELLES_SERVICE_SIGNATURES } from './libelles-service-signatures';
 
-const MESSAGES: Readonly<Record<ActionDeSignature, string>> = {
-  SIGNER: 'Document signé : son contenu est figé.',
-  COSIGNER: 'Document cosigné.',
-  APPROUVER: 'Document approuvé.',
-};
+const MESSAGES = (traduire: Traduction<keyof typeof LIBELLES_PANNEAU_DE_SIGNATURE> = livre(LIBELLES_PANNEAU_DE_SIGNATURE)): Readonly<Record<ActionDeSignature, string>> => ({
+  get SIGNER() { return traduire('ecran.panneau-de-signature.document-signe-son-contenu-est-fige'); },
+  get COSIGNER() { return traduire('ecran.panneau-de-signature.document-cosigne'); },
+  get APPROUVER() { return traduire('ecran.panneau-de-signature.document-approuve'); },
+});
 
 /**
  * Le panneau « Signature » d'un document clinique (critère 4.8, ADR-0041) : où en est sa signature, ce
@@ -35,14 +37,14 @@ const MESSAGES: Readonly<Record<ActionDeSignature, string>> = {
   imports: [FormsModule],
   template: `
     <section class="panneau" [attr.aria-labelledby]="identifiantDuTitre()">
-      <h4 [id]="identifiantDuTitre()">Signature</h4>
+      <h4 [id]="identifiantDuTitre()">{{ t('ecran.panneau-de-signature.signature') }}</h4>
       <p class="ts-lecteur-ecran" role="status">{{ annonce() }}</p>
       @if (vue(); as lue) {
         <p class="etat"><strong>{{ etatEnClair(lue) }}</strong></p>
         <p class="meta">{{ regle(lue) }}</p>
         @if (lue.integre === false) {
           <p class="erreur" role="alert">
-            Le contenu relu n’a plus l’empreinte signée : aucune décision ne peut s’y ajouter.
+            {{ t('ecran.panneau-de-signature.le-contenu-relu-n-a-plus-l-empreinte-signee') }}
           </p>
         }
         @if (lue.actes.length > 0) {
@@ -53,7 +55,7 @@ const MESSAGES: Readonly<Record<ActionDeSignature, string>> = {
           </ol>
         }
         @if (lue.empreinte) {
-          <p class="meta empreinte">Empreinte SHA-256 du contenu signé : {{ lue.empreinte }}</p>
+          <p class="meta empreinte">{{ t('ecran.panneau-de-signature.empreinte-sha-256-du-contenu-signe', { empreinte: lue.empreinte }) }}</p>
           <div class="actions">
             <button type="button" class="ts-bouton" [disabled]="enVerification()" (click)="verifier(lue)">
               {{ t('signature.verification.bouton') }}
@@ -92,14 +94,14 @@ const MESSAGES: Readonly<Record<ActionDeSignature, string>> = {
                 [attr.aria-expanded]="refusOuvert()"
                 (click)="basculerLeRefus()"
               >
-                {{ etape === 'COSIGNATURE' ? 'Refuser la cosignature' : 'Refuser l’approbation' }}
+                {{ t(etape === 'COSIGNATURE' ? 'ecran.panneau-de-signature.refuser-la-cosignature' : 'ecran.panneau-de-signature.refuser-l-approbation') }}
               </button>
             }
           </div>
         }
         @if (refusOuvert()) {
           <form class="formulaire" novalidate (ngSubmit)="refuser(lue)">
-            <label [for]="identifiantDuMotif()">Motif du refus</label>
+            <label [for]="identifiantDuMotif()">{{ t('ecran.panneau-de-signature.motif-du-refus') }}</label>
             <textarea
               [id]="identifiantDuMotif()"
               class="ts-champ__controle"
@@ -113,15 +115,15 @@ const MESSAGES: Readonly<Record<ActionDeSignature, string>> = {
               <p class="erreur" role="alert" [id]="identifiantDuMotif() + '-erreur'">{{ erreur() }}</p>
             }
             <div class="actions">
-              <button type="submit" class="ts-bouton ts-bouton--principal">Confirmer le refus</button>
-              <button type="button" class="ts-bouton ts-bouton--discret" (click)="basculerLeRefus()">Annuler</button>
+              <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.panneau-de-signature.confirmer-le-refus') }}</button>
+              <button type="button" class="ts-bouton ts-bouton--discret" (click)="basculerLeRefus()">{{ t('ecran.panneau-de-signature.annuler') }}</button>
             </div>
           </form>
         }
       } @else if (indisponible()) {
-        <p class="meta">L’état de signature de ce document n’a pas pu être lu.</p>
+        <p class="meta">{{ t('ecran.panneau-de-signature.l-etat-de-signature-de-ce-document-n-a-pas-pu') }}</p>
       } @else {
-        <p class="meta">Lecture de l’état de signature…</p>
+        <p class="meta">{{ t('ecran.panneau-de-signature.lecture-de-l-etat-de-signature') }}</p>
       }
     </section>
   `,
@@ -207,8 +209,8 @@ export class PanneauDeSignature {
   readonly document = input.required<string>();
 
   private readonly service = inject(ServiceSignatures);
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_DE_LA_VERIFICATION, ...LIBELLES_PANNEAU_DE_SIGNATURE, ...LIBELLES_SERVICE_SIGNATURES });
   private readonly notifications = inject(Notifications);
-  private readonly libelles = inject(LibellesDeLInterface);
 
   protected readonly vue = signal<VueDuDocument | null>(null);
   protected readonly indisponible = signal(false);
@@ -235,14 +237,9 @@ export class PanneauDeSignature {
     return `verification-${this.type()}-${this.document()}`;
   }
 
-  /** Un libellé de la vérification, tel que l'établissement l'affiche (ADR-0087). */
-  protected t(cle: CleDeLaVerification, parametres: Readonly<Record<string, string>> = {}): string {
-    return this.libelles.libelle(cle, LIBELLES_DE_LA_VERIFICATION[cle], parametres);
-  }
-
   /** Le verdict d'un sceau, dit en clair : valide, invalide, ou absent; puis ce que le fournisseur atteste. */
   protected sceauEnClair(sceau: VueDuSceau): string {
-    const parametres = { etape: ETAPES_EN_CLAIR[sceau.etape], nom: sceau.nom };
+    const parametres = { etape: ETAPES_EN_CLAIR(this.t)[sceau.etape], nom: sceau.nom };
     if (!sceau.fournisseur) {
       return this.t('signature.verification.sans-sceau', parametres);
     }
@@ -287,23 +284,22 @@ export class PanneauDeSignature {
   }
 
   protected etatEnClair(vue: VueDuDocument): string {
-    return ETATS_EN_CLAIR[vue.etat];
+    return ETATS_EN_CLAIR(this.t)[vue.etat];
   }
 
   protected regle(vue: VueDuDocument): string {
-    return regleEnClair(vue.regle);
+    return regleEnClair(vue.regle, this.t);
   }
 
   protected acteEnClair(acte: VueActe): string {
-    const issue = acte.issue === 'REFUSEE' ? 'refusée' : 'faite';
+    const issue = this.t(acte.issue === 'REFUSEE' ? 'ecran.panneau-de-signature.refusee' : 'ecran.panneau-de-signature.faite');
     const profession = acte.profession ? `, ${acte.profession}` : '';
-    const motif = acte.motif ? ` — motif : ${acte.motif}` : '';
-    return `${ETAPES_EN_CLAIR[acte.etape]} ${issue} par ${acte.nom} (${acte.qualite.libelle}${profession}), `
-      + `le ${acte.leLocal} (heure de l’établissement)${motif}`;
+    const motif = acte.motif ? (' ' + this.t('ecran.panneau-de-signature.motif', { motif: acte.motif })) : '';
+    return this.t('ecran.panneau-de-signature.par-le-heure-de-l-etablissement', { etape: ETAPES_EN_CLAIR(this.t)[acte.etape], issue, acte: acte.nom, qualite: acte.qualite.libelle, profession, leLocal: acte.leLocal, motif });
   }
 
   protected libelle(action: ActionDeSignature): string {
-    return { SIGNER: 'Signer le document', COSIGNER: 'Cosigner', APPROUVER: 'Approuver' }[action];
+    return { SIGNER: this.t('ecran.panneau-de-signature.signer-le-document'), COSIGNER: this.t('ecran.panneau-de-signature.cosigner'), APPROUVER: this.t('ecran.panneau-de-signature.approuver') }[action];
   }
 
   /** La décision qui peut se refuser : celle que la personne peut prendre. */
@@ -321,19 +317,19 @@ export class PanneauDeSignature {
   }
 
   protected async agir(vue: VueDuDocument, action: ActionDeSignature): Promise<void> {
-    await this.decider(() => this.service.agir(this.usager(), vue.type, vue.document, action), MESSAGES[action]);
+    await this.decider(() => this.service.agir(this.usager(), vue.type, vue.document, action), MESSAGES(this.t)[action]);
   }
 
   protected async refuser(vue: VueDuDocument): Promise<void> {
     const etape = this.etapeRefusable(vue);
     const motif = this.motif.trim();
     if (!motif) {
-      this.erreur.set('Indiquez le motif du refus : il dit à l’auteur quoi corriger.');
+      this.erreur.set(this.t('ecran.panneau-de-signature.indiquez-le-motif-du-refus-il-dit-a-l-auteur'));
       return;
     }
     if (etape) {
       await this.decider(() => this.service.refuser(this.usager(), vue.type, vue.document, etape, motif),
-        'Refus consigné : l’auteur corrigera son document par ajout.');
+        this.t('ecran.panneau-de-signature.refus-consigne-l-auteur-corrigera-son-document'));
     }
   }
 

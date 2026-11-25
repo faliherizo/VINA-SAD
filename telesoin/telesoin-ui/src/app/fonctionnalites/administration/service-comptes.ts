@@ -4,6 +4,8 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_SERVICE_COMPTES } from './libelles-service-comptes';
 
 export interface VueCompte {
   readonly identifiant: string;
@@ -24,6 +26,7 @@ export interface VueCompte {
  */
 @Injectable({ providedIn: 'root' })
 export class ServiceComptes {
+  private readonly t = libellesDeLEcran(LIBELLES_SERVICE_COMPTES);
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
 
@@ -61,8 +64,8 @@ export class ServiceComptes {
         }),
       );
       this.notifications.succes(
-        'Compte ouvert',
-        `« ${identifiant} » devra choisir son mot de passe à sa première connexion.`,
+        this.t('ecran.service-comptes.compte-ouvert'),
+        this.t('ecran.service-comptes.devra-choisir-son-mot-de-passe-a-sa-premiere', { identifiant }),
       );
       await this.charger();
       return true;
@@ -139,8 +142,8 @@ export class ServiceComptes {
         ),
       );
       this.notifications.succes(
-        'Mot de passe réinitialisé',
-        `« ${identifiant} » devra en choisir un autre à sa prochaine connexion.`,
+        this.t('ecran.service-comptes.mot-de-passe-reinitialise'),
+        this.t('ecran.service-comptes.devra-en-choisir-un-autre-a-sa-prochaine', { identifiant }),
       );
       await this.charger();
     } catch {

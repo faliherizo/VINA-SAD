@@ -11,6 +11,8 @@ import {
   aUnePageSuivante,
   pageVide,
 } from '../../partage/modeles-pagination';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_SERVICE_ALERTES } from './libelles-service-alertes';
 
 /**
  * Dix alertes par tranche — la file a sa propre taille, plus courte que les autres listes.
@@ -48,6 +50,7 @@ interface FileAlertes {
  */
 @Injectable({ providedIn: 'root' })
 export class ServiceAlertes {
+  private readonly t = libellesDeLEcran(LIBELLES_SERVICE_ALERTES);
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
 
@@ -153,16 +156,16 @@ export class ServiceAlertes {
   }
 
   async prendreEnCharge(identifiant: string): Promise<void> {
-    await this.agir(identifiant, 'prise-en-charge', {}, 'Alerte prise en charge');
+    await this.agir(identifiant, 'prise-en-charge', {}, this.t('ecran.service-alertes.alerte-prise-en-charge'));
   }
 
   /** {@code disposition} : identifiant d'un motif du référentiel « motif-de-fermeture-d-alerte ». */
   async fermer(identifiant: string, disposition: string, note?: string): Promise<void> {
-    await this.agir(identifiant, 'fermeture', { disposition, note }, 'Alerte fermée');
+    await this.agir(identifiant, 'fermeture', { disposition, note }, this.t('ecran.service-alertes.alerte-fermee'));
   }
 
   async escalader(identifiant: string, justification: string): Promise<void> {
-    await this.agir(identifiant, 'escalade', { justification }, 'Alerte escaladée');
+    await this.agir(identifiant, 'escalade', { justification }, this.t('ecran.service-alertes.alerte-escaladee'));
   }
 
   private async agir(

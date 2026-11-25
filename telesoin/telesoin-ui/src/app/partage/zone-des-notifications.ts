@@ -3,6 +3,8 @@ import { RouterLink } from '@angular/router';
 
 import { ContexteUtilisateur } from '../noyau/contexte-utilisateur';
 import { NotificationsPoussees } from './notifications-poussees';
+import { libellesDeLEcran } from '../noyau/libelles';
+import { LIBELLES_ZONE_DES_NOTIFICATIONS } from './libelles-zone-des-notifications';
 
 /**
  * Zone des notifications poussées (critères 6.5 et 6.7 du Devis, ADR-0095) : le répartiteur y voit
@@ -71,8 +73,8 @@ import { NotificationsPoussees } from './notifications-poussees';
   template: `
     <p class="ts-lecteur-ecran" role="status" aria-live="polite">{{ service.annonce() }}</p>
     @if (service.visibles().length > 0) {
-      <section class="zone" aria-label="Notifications">
-        <p class="zone__titre">Notifications</p>
+      <section class="zone" [attr.aria-label]="t('ecran.zone-des-notifications.notifications')">
+        <p class="zone__titre">{{ t('ecran.zone-des-notifications.notifications') }}</p>
         <ul class="zone__liste">
           @for (notification of service.visibles(); track notification.identifiant) {
             <li class="notification">
@@ -81,14 +83,14 @@ import { NotificationsPoussees } from './notifications-poussees';
                 <time [attr.datetime]="notification.le">({{ heure(notification.le) }})</time>
               </p>
               <span class="notification__actions">
-                <a [routerLink]="notification.lien" [attr.aria-label]="'Ouvrir : ' + notification.titre">Ouvrir</a>
+                <a [routerLink]="notification.lien" [attr.aria-label]="t('ecran.zone-des-notifications.ouvrir', { notification: notification.titre })">{{ t('ecran.zone-des-notifications.ouvrir-2') }}</a>
                 <button
                   type="button"
                   class="ts-bouton"
-                  [attr.aria-label]="'Masquer : ' + notification.titre"
+                  [attr.aria-label]="t('ecran.zone-des-notifications.masquer', { notification: notification.titre })"
                   (click)="service.masquer(notification.identifiant)"
                 >
-                  Masquer
+                  {{ t('ecran.zone-des-notifications.masquer-2') }}
                 </button>
               </span>
             </li>
@@ -99,6 +101,7 @@ import { NotificationsPoussees } from './notifications-poussees';
   `,
 })
 export class ZoneDesNotifications {
+  protected readonly t = libellesDeLEcran(LIBELLES_ZONE_DES_NOTIFICATIONS);
   protected readonly service = inject(NotificationsPoussees);
   private readonly contexte = inject(ContexteUtilisateur);
 

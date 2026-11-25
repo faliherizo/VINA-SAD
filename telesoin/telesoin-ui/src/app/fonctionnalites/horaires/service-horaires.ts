@@ -4,22 +4,24 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
 import { Choix, Territoire } from '../organisation/service-organisation';
+import { Traduction, livre } from '../../noyau/libelles';
+import { LIBELLES_SERVICE_HORAIRES } from './libelles-service-horaires';
 
 /** Référentiel des types d'absence (ADR-0033), administré à l'écran Référentiels. */
 export const TYPE_D_ABSENCE = 'type-d-absence';
 
 /** Les jours de la semaine, dans l'ordre ISO, avec leur nom tel que l'écran le montre. */
-export const JOURS = [
-  { code: 'MONDAY', libelle: 'Lundi' },
-  { code: 'TUESDAY', libelle: 'Mardi' },
-  { code: 'WEDNESDAY', libelle: 'Mercredi' },
-  { code: 'THURSDAY', libelle: 'Jeudi' },
-  { code: 'FRIDAY', libelle: 'Vendredi' },
-  { code: 'SATURDAY', libelle: 'Samedi' },
-  { code: 'SUNDAY', libelle: 'Dimanche' },
-] as const;
+export const JOURS = (traduire: Traduction<keyof typeof LIBELLES_SERVICE_HORAIRES> = livre(LIBELLES_SERVICE_HORAIRES)) => ([
+  { code: 'MONDAY', get libelle() { return traduire('ecran.service-horaires.lundi'); } },
+  { code: 'TUESDAY', get libelle() { return traduire('ecran.service-horaires.mardi'); } },
+  { code: 'WEDNESDAY', get libelle() { return traduire('ecran.service-horaires.mercredi'); } },
+  { code: 'THURSDAY', get libelle() { return traduire('ecran.service-horaires.jeudi'); } },
+  { code: 'FRIDAY', get libelle() { return traduire('ecran.service-horaires.vendredi'); } },
+  { code: 'SATURDAY', get libelle() { return traduire('ecran.service-horaires.samedi'); } },
+  { code: 'SUNDAY', get libelle() { return traduire('ecran.service-horaires.dimanche'); } },
+] as const);
 
-export type CodeDeJour = (typeof JOURS)[number]['code'];
+export type CodeDeJour = ReturnType<typeof JOURS>[number]['code'];
 
 export interface Pause {
   readonly debut: string;

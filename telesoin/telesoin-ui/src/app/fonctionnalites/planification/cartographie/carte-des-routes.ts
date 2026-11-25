@@ -7,6 +7,8 @@ import {
 import type { VueRoute } from '../routes';
 import { COULEUR_DU_FOND, DonneesDeLaCarte, donneesDeLaCarte } from './donnees-de-la-carte';
 import { ARCHIVE_DU_FOND_DE_CARTE, CarteAffichee, RenduCartographique } from './rendu-cartographique';
+import { libellesDeLEcran } from '../../../noyau/libelles';
+import { LIBELLES_CARTE_DES_ROUTES } from './libelles-carte-des-routes';
 
 type EtatDeLaCarte = 'chargement' | 'prete' | 'indisponible';
 
@@ -22,15 +24,15 @@ type EtatDeLaCarte = 'chargement' | 'prete' | 'indisponible';
   imports: [DecimalPipe],
   template: `
     <figure class="ts-carte carte" aria-labelledby="titre-carte-des-routes" [attr.data-etat]="etat()">
-      <div class="ts-carte__entete"><h2 id="titre-carte-des-routes">Carte des routes</h2></div>
+      <div class="ts-carte__entete"><h2 id="titre-carte-des-routes">{{ t('ecran.carte-des-routes.carte-des-routes') }}</h2></div>
       <div #fond class="fond" [style.background]="couleurDuFond" [hidden]="etat() === 'indisponible'"></div>
       @if (etat() === 'indisponible') {
         <p role="status" class="ts-carte__corps precision">
-          Le fond de carte n'a pas pu être affiché sur ce poste : chaque route reste détaillée dans son tableau.
+          {{ t('ecran.carte-des-routes.le-fond-de-carte-n-a-pas-pu-etre-affiche') }}
         </p>
       }
       <div class="ts-carte__corps">
-        <ul class="legende" aria-label="Légende de la carte des routes">
+        <ul class="legende" [attr.aria-label]="t('ecran.carte-des-routes.legende-de-la-carte-des-routes')">
           @for (route of donnees().routes; track route.intervenant) {
             <li>
               <svg class="echantillon" viewBox="0 0 48 16" aria-hidden="true">
@@ -39,18 +41,13 @@ type EtatDeLaCarte = 'chargement' | 'prete' | 'indisponible';
                       [attr.stroke-dasharray]="tirets(route.motif)" />
               </svg>
               <span>
-                Route de {{ route.intervenant }} — {{ route.visites }} visite(s),
-                {{ route.distanceKm | number: '1.1-1' }} km, {{ route.trajetMinutes }} min de trajet;
-                {{ route.surLeReseau ? 'tracé par les rues' : 'visites reliées en ligne droite' }}
+                {{ t(route.surLeReseau ? 'ecran.carte-des-routes.route-de-visite-s-km-min-de-trajet-trace' : 'ecran.carte-des-routes.route-de-visite-s-km-min-de-trajet-visites', { intervenant: route.intervenant, visites: route.visites, distanceKm: (route.distanceKm | number: '1.1-1'), trajetMinutes: route.trajetMinutes }) }}
               </span>
             </li>
           }
         </ul>
         <figcaption class="precision">
-          Carré : point de départ; cercles numérotés : séquence des visites; trait : le chemin planifié par les rues, ou
-          une ligne droite d'une visite à l'autre quand le plan n'a pas de tracé. Fond de carte
-          hébergé avec la plateforme — © les contributeurs d'<a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>,
-          données sous licence ODbL.
+          {{ t('ecran.carte-des-routes.carre-point-de-depart-cercles-numerotes') }}<a href="https://www.openstreetmap.org/copyright">{{ t('ecran.carte-des-routes.openstreetmap') }}</a>{{ t('ecran.carte-des-routes.donnees-sous-licence-odbl') }}
         </figcaption>
       </div>
     </figure>
@@ -66,6 +63,7 @@ type EtatDeLaCarte = 'chargement' | 'prete' | 'indisponible';
   `,
 })
 export class CarteDesRoutes {
+  protected readonly t = libellesDeLEcran(LIBELLES_CARTE_DES_ROUTES);
   readonly routes = input.required<readonly VueRoute[]>();
 
   private readonly rendu = inject(RenduCartographique);

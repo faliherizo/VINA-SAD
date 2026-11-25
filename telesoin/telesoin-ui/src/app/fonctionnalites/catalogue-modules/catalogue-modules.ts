@@ -4,6 +4,8 @@ import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_CATALOGUE_MODULES } from './libelles-catalogue-modules';
 
 interface VueModule {
   readonly cle: string;
@@ -33,37 +35,36 @@ interface VueModule {
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
-        <h1>Catalogue des modules</h1>
+        <h1>{{ t('ecran.catalogue-modules.catalogue-des-modules') }}</h1>
         <p class="ts-entete-page__precision">
-          Les modules que cette version de la plateforme sait offrir, et ce que chacun requiert.
-          Le catalogue est déclaré par le code déployé : il ne se modifie pas ici.
+          {{ t('ecran.catalogue-modules.les-modules-que-cette-version-de-la-plateforme') }}
         </p>
       </div>
     </header>
 
     <section class="ts-carte" aria-labelledby="titre-catalogue">
       <div class="ts-carte__entete">
-        <h2 id="titre-catalogue">Modules</h2>
+        <h2 id="titre-catalogue">{{ t('ecran.catalogue-modules.modules') }}</h2>
       </div>
       <div class="ts-carte__corps">
         <p class="ts-lecteur-ecran" role="status">{{ annonce() }}</p>
 
         @if (modules().length === 0) {
-          <p class="vide">{{ chargement() ? 'Chargement du catalogue…' : 'Catalogue indisponible.' }}</p>
+          <p class="vide">{{ t(chargement() ? 'ecran.catalogue-modules.chargement-du-catalogue' : 'ecran.catalogue-modules.catalogue-indisponible') }}</p>
         } @else {
           <div class="tableau-defilant">
             <table>
               <caption class="ts-lecteur-ecran">
-                Modules du catalogue, {{ modules().length }} lignes
+                {{ t('ecran.catalogue-modules.modules-du-catalogue-lignes', { modules: modules().length }) }}
               </caption>
               <thead>
                 <tr>
-                  <th scope="col">Module</th>
-                  <th scope="col">Version</th>
-                  <th scope="col">Requiert</th>
-                  <th scope="col">Nature</th>
-                  <th scope="col">Offre</th>
-                  <th scope="col">État</th>
+                  <th scope="col">{{ t('ecran.catalogue-modules.module') }}</th>
+                  <th scope="col">{{ t('ecran.catalogue-modules.version') }}</th>
+                  <th scope="col">{{ t('ecran.catalogue-modules.requiert') }}</th>
+                  <th scope="col">{{ t('ecran.catalogue-modules.nature') }}</th>
+                  <th scope="col">{{ t('ecran.catalogue-modules.offre') }}</th>
+                  <th scope="col">{{ t('ecran.catalogue-modules.etat') }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -76,18 +77,18 @@ interface VueModule {
                     <td class="ts-chiffres">{{ module.version }}</td>
                     <td>
                       @if (module.dependances.length === 0) {
-                        <span class="attenue">Aucun module</span>
+                        <span class="attenue">{{ t('ecran.catalogue-modules.aucun-module') }}</span>
                       } @else {
                         {{ libellesDe(module.dependances) }}
                       }
                     </td>
-                    <td>{{ module.socle ? 'Socle, toujours actif' : 'Activable par établissement' }}</td>
+                    <td>{{ t(module.socle ? 'ecran.catalogue-modules.socle-toujours-actif' : 'ecran.catalogue-modules.activable-par-etablissement') }}</td>
                     <td class="offre">
                       @if (module.permissions.length > 0) {
                         <details>
                           <summary>
                             {{ module.permissions.length }}
-                            {{ module.permissions.length > 1 ? 'permissions' : 'permission' }}<span
+                            {{ t(module.permissions.length > 1 ? 'ecran.catalogue-modules.permissions' : 'ecran.catalogue-modules.permission') }}<span
                               class="ts-lecteur-ecran"
                             >
                               — {{ module.libelle }}</span
@@ -101,10 +102,10 @@ interface VueModule {
                         </details>
                       }
                       @if (module.referentiels.length > 0) {
-                        <span class="offre__ligne">Référentiels : {{ module.referentiels.join(' · ') }}</span>
+                        <span class="offre__ligne">{{ t('ecran.catalogue-modules.referentiels', { referentiels: module.referentiels.join(' · ') }) }}</span>
                       }
                       @if (module.reglages.length > 0) {
-                        <span class="offre__ligne">Réglages : {{ clesDe(module.reglages) }}</span>
+                        <span class="offre__ligne">{{ t('ecran.catalogue-modules.reglages', { clesDe: clesDe(module.reglages) }) }}</span>
                       }
                       @if (module.permissions.length + module.referentiels.length + module.reglages.length === 0) {
                         <span class="attenue">—</span>
@@ -112,11 +113,11 @@ interface VueModule {
                     </td>
                     <td>
                       @if (module.retireA) {
-                        <span class="ts-badge ts-badge--urgente">Retiré</span>
-                        <span class="date">le {{ module.retireA | date: 'mediumDate' }}</span>
+                        <span class="ts-badge ts-badge--urgente">{{ t('ecran.catalogue-modules.retire') }}</span>
+                        <span class="date">{{ t('ecran.catalogue-modules.le', { retireA: (module.retireA | date: 'mediumDate') }) }}</span>
                       } @else {
-                        <span class="ts-badge">Disponible</span>
-                        <span class="date">depuis le {{ module.declareA | date: 'mediumDate' }}</span>
+                        <span class="ts-badge">{{ t('ecran.catalogue-modules.disponible') }}</span>
+                        <span class="date">{{ t('ecran.catalogue-modules.depuis', { declareA: (module.declareA | date: 'mediumDate') }) }}</span>
                       }
                     </td>
                   </tr>
@@ -173,6 +174,7 @@ interface VueModule {
   `,
 })
 export class CatalogueModules implements OnInit {
+  protected readonly t = libellesDeLEcran(LIBELLES_CATALOGUE_MODULES);
   private readonly http = inject(HttpClient);
 
   protected readonly modules = signal<readonly VueModule[]>([]);
@@ -202,6 +204,6 @@ export class CatalogueModules implements OnInit {
       ),
     );
     this.chargement.set(false);
-    this.annonce.set(`${this.modules().length} module(s) au catalogue.`);
+    this.annonce.set(this.t('ecran.catalogue-modules.module-s-au-catalogue', { modules: this.modules().length }));
   }
 }

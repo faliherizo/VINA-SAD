@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angu
 
 import { SiModuleOffert } from '../noyau/si-module-offert';
 import { ServiceAssistant } from './service-assistant';
+import { libellesDeLEcran } from '../noyau/libelles';
+import { LIBELLES_ASSISTANT } from './libelles-assistant';
 
 /**
  * Aide automatisée — section 10.6 de l'avis.
@@ -20,17 +22,15 @@ import { ServiceAssistant } from './service-assistant';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [SiModuleOffert],
   template: `
-    <section class="ts-carte assistant" aria-label="Aide automatisée">
-      <h2>Une question&nbsp;?</h2>
+    <section class="ts-carte assistant" [attr.aria-label]="t('ecran.assistant.aide-automatisee')">
+      <h2>{{ t('ecran.assistant.une-question') }}</h2>
       <p class="assistant__cadre">
-        Je peux vous dire ce qui est attendu de vous et retrouver les fiches que votre équipe vous a
-        remises. Pour tout ce qui touche votre santé, c'est votre équipe qui répond — je lui
-        transmets votre question.
+        {{ t('ecran.assistant.je-peux-vous-dire-ce-qui-est-attendu-de-vous') }}
       </p>
 
       <form class="assistant__forme" (submit)="poser($event)">
         <label class="ts-champ">
-          <span class="ts-champ__intitule" for="question-assistant">Votre question</span>
+          <span class="ts-champ__intitule" for="question-assistant">{{ t('ecran.assistant.votre-question') }}</span>
           <input
             id="question-assistant"
             class="ts-champ__controle"
@@ -38,7 +38,7 @@ import { ServiceAssistant } from './service-assistant';
             maxlength="500"
             [value]="question()"
             (input)="changerLaQuestion($event)"
-            placeholder="Ex. : quand est ma prochaine mesure ?"
+            [attr.placeholder]="t('ecran.assistant.ex-quand-est-ma-prochaine-mesure')"
           />
         </label>
         <button
@@ -46,7 +46,7 @@ import { ServiceAssistant } from './service-assistant';
           class="ts-bouton ts-bouton--principal"
           [disabled]="question().trim().length === 0 || service.enCours()"
         >
-          {{ service.enCours() ? 'Un instant…' : 'Poser ma question' }}
+          {{ t(service.enCours() ? 'ecran.assistant.un-instant' : 'ecran.assistant.poser-ma-question') }}
         </button>
       </form>
 
@@ -61,7 +61,7 @@ import { ServiceAssistant } from './service-assistant';
           @if (reponse.sources.length > 0) {
             <!-- Citer sa source n'est pas une formalité : c'est ce qui permet de vérifier, et ce
                  qui distingue une réponse tirée du dossier d'une réponse tirée d'ailleurs. -->
-            <p class="assistant__source">D'après {{ reponse.sources.join(', ') }}.</p>
+            <p class="assistant__source">{{ t('ecran.assistant.d-apres', { sources: reponse.sources.join(', ') }) }}</p>
           }
 
           <!-- FONC-T06 : la transmission part par la messagerie; sans elle, ne pas promettre un envoi
@@ -69,14 +69,14 @@ import { ServiceAssistant } from './service-assistant';
           @if (reponse.orienteVersLEquipe && reponse.messageProposeALEquipe) {
             <div class="assistant__transmission" *tsSiModuleOffert="'communication'">
               @if (reponse.motifDOrientation) {
-                <p class="assistant__source">Motif : {{ reponse.motifDOrientation }}.</p>
+                <p class="assistant__source">{{ t('ecran.assistant.motif', { motifDOrientation: reponse.motifDOrientation }) }}</p>
               }
-              <span class="ts-etiquette">Message qui sera envoyé</span>
+              <span class="ts-etiquette">{{ t('ecran.assistant.message-qui-sera-envoye') }}</span>
               <p class="assistant__propose">{{ reponse.messageProposeALEquipe }}</p>
 
               @if (transmis()) {
                 <p class="assistant__confirme">
-                  Votre message est parti. Votre équipe le lira et vous répondra ci-dessous.
+                  {{ t('ecran.assistant.votre-message-est-parti-votre-equipe-le-lira') }}
                 </p>
               } @else {
                 <button
@@ -85,7 +85,7 @@ import { ServiceAssistant } from './service-assistant';
                   [disabled]="enTransmission()"
                   (click)="transmettre(reponse.messageProposeALEquipe)"
                 >
-                  {{ enTransmission() ? 'Envoi…' : 'Transmettre à mon équipe' }}
+                  {{ t(enTransmission() ? 'ecran.assistant.envoi' : 'ecran.assistant.transmettre-a-mon-equipe') }}
                 </button>
               }
             </div>
@@ -98,7 +98,7 @@ import { ServiceAssistant } from './service-assistant';
                tablette passe d'une chambre à l'autre, et une réponse laissée à l'écran se lit par
                la personne suivante. Rien ne permettait de la retirer. -->
           <button type="button" class="ts-bouton ts-bouton--efface" (click)="effacer()">
-            Effacer cette réponse
+            {{ t('ecran.assistant.effacer-cette-reponse') }}
           </button>
         </div>
       }
@@ -187,6 +187,7 @@ import { ServiceAssistant } from './service-assistant';
   `,
 })
 export class Assistant {
+  protected readonly t = libellesDeLEcran(LIBELLES_ASSISTANT);
   readonly identifiantUsager = input.required<string>();
 
   protected readonly service = inject(ServiceAssistant);

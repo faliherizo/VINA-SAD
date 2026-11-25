@@ -4,6 +4,8 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
 import { Page, TAILLE_PAGE_PAR_DEFAUT } from '../../partage/modeles-pagination';
+import { Traduction, livre } from '../../noyau/libelles';
+import { LIBELLES_SERVICE_CONSENTEMENTS } from './libelles-service-consentements';
 
 /** Référentiel des moyens de recueil d'un consentement (critère 16.18). */
 export const MOYEN_DE_RECUEIL = 'moyen-de-recueil-du-consentement';
@@ -98,27 +100,27 @@ export class ServiceConsentements {
 }
 
 /** L'état en clair : la couleur seule ne le dit jamais. */
-export function etatEnClair(etat: EtatDuConsentement): string {
+export function etatEnClair(etat: EtatDuConsentement, traduire: Traduction<keyof typeof LIBELLES_SERVICE_CONSENTEMENTS> = livre(LIBELLES_SERVICE_CONSENTEMENTS)): string {
   switch (etat) {
     case 'ACCORDE':
-      return 'Accordé';
+      return traduire('ecran.service-consentements.accorde');
     case 'REFUSE':
-      return 'Refusé';
+      return traduire('ecran.service-consentements.refuse');
     case 'REVOQUE':
-      return 'Révoqué';
+      return traduire('ecran.service-consentements.revoque');
     default:
-      return 'Rien de consigné';
+      return traduire('ecran.service-consentements.rien-de-consigne');
   }
 }
 
-export function natureEnClair(nature: NatureDeDeclaration): string {
+export function natureEnClair(nature: NatureDeDeclaration, traduire: Traduction<keyof typeof LIBELLES_SERVICE_CONSENTEMENTS> = livre(LIBELLES_SERVICE_CONSENTEMENTS)): string {
   switch (nature) {
     case 'ACCORD':
-      return 'Accord';
+      return traduire('ecran.service-consentements.accord');
     case 'REFUS':
-      return 'Refus';
+      return traduire('ecran.service-consentements.refus');
     default:
-      return 'Révocation';
+      return traduire('ecran.service-consentements.revocation');
   }
 }
 
@@ -138,13 +140,11 @@ export function naturesAdmises(etat: EtatDuConsentement): NatureDeDeclaration[] 
 }
 
 /** Ce que la finalité fait du traitement qu'elle encadre, aujourd'hui, pour cet usager. */
-export function effetEnClair(finalite: FinaliteDeLUsager): string {
+export function effetEnClair(finalite: FinaliteDeLUsager, traduire: Traduction<keyof typeof LIBELLES_SERVICE_CONSENTEMENTS> = livre(LIBELLES_SERVICE_CONSENTEMENTS)): string {
   if (!finalite.traitement) {
-    return 'Ne gouverne aucun traitement de la plateforme : consignée pour la preuve.';
+    return traduire('ecran.service-consentements.ne-gouverne-aucun-traitement-de-la-plateforme');
   }
-  const regle = finalite.consentementExige
-    ? 'Consentement exigé : rien n’agit sans accord.'
-    : 'Agit tant que l’usager ne s’y oppose pas.';
-  const aujourdhui = finalite.admis ? 'Permis aujourd’hui.' : 'Refusé aujourd’hui.';
+  const regle = traduire(finalite.consentementExige ? 'ecran.service-consentements.consentement-exige-rien-n-agit-sans-accord' : 'ecran.service-consentements.agit-tant-que-l-usager-ne-s-y-oppose-pas');
+  const aujourdhui = traduire(finalite.admis ? 'ecran.service-consentements.permis-aujourd-hui' : 'ecran.service-consentements.refuse-aujourd-hui');
   return `${regle} ${aujourdhui}`;
 }

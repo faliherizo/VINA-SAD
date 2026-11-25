@@ -5,6 +5,8 @@ import { RouterLink } from '@angular/router';
 
 import { aUnePageSuivante, accumuler } from '../../partage/modeles-pagination';
 import { CriteresDeRecherche, ServiceFicheUsager, UsagerTrouve, criteresDonnes } from './service-fiche-usager';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_RECHERCHE_DETAILLEE } from './libelles-recherche-detaillee';
 
 function criteresVides(): CriteresDeRecherche {
   return { nom: '', prenom: '', dateDeNaissance: '', nam: '', numeroDeDossier: '', adresse: '', identifiantSource: '' };
@@ -87,63 +89,63 @@ function criteresVides(): CriteresDeRecherche {
   template: `
     <button type="button" class="ts-bouton" [attr.aria-expanded]="ouverte()" aria-controls="recherche-detaillee"
             (click)="ouverte.set(!ouverte())">
-      {{ ouverte() ? 'Fermer la recherche détaillée' : 'Recherche détaillée' }}
+      {{ t(ouverte() ? 'ecran.recherche-detaillee.fermer-la-recherche-detaillee' : 'ecran.recherche-detaillee.recherche-detaillee') }}
     </button>
 
     @if (ouverte()) {
       <div id="recherche-detaillee">
-        <form class="formulaire" role="search" aria-label="Recherche détaillée d'un usager" (ngSubmit)="rechercher()">
+        <form class="formulaire" role="search" [attr.aria-label]="t('ecran.recherche-detaillee.recherche-detaillee-d-un-usager')" (ngSubmit)="rechercher()">
           <div class="grille">
             <div class="ts-champ">
-              <label class="ts-champ__intitule" for="critere-nom">Nom</label>
+              <label class="ts-champ__intitule" for="critere-nom">{{ t('ecran.recherche-detaillee.nom') }}</label>
               <input id="critere-nom" class="ts-champ__controle" name="nom" [(ngModel)]="criteres.nom" />
             </div>
             <div class="ts-champ">
-              <label class="ts-champ__intitule" for="critere-prenom">Prénom</label>
+              <label class="ts-champ__intitule" for="critere-prenom">{{ t('ecran.recherche-detaillee.prenom') }}</label>
               <input id="critere-prenom" class="ts-champ__controle" name="prenom" [(ngModel)]="criteres.prenom" />
             </div>
             <div class="ts-champ">
-              <label class="ts-champ__intitule" for="critere-naissance">Date de naissance</label>
+              <label class="ts-champ__intitule" for="critere-naissance">{{ t('ecran.recherche-detaillee.date-de-naissance') }}</label>
               <input id="critere-naissance" type="date" class="ts-champ__controle" name="naissance"
                      [(ngModel)]="criteres.dateDeNaissance" />
             </div>
             <div class="ts-champ">
-              <label class="ts-champ__intitule" for="critere-nam">Numéro d'assurance maladie</label>
+              <label class="ts-champ__intitule" for="critere-nam">{{ t('ecran.recherche-detaillee.numero-d-assurance-maladie') }}</label>
               <input id="critere-nam" class="ts-champ__controle" name="nam" autocomplete="off" [(ngModel)]="criteres.nam" />
             </div>
             <div class="ts-champ">
-              <label class="ts-champ__intitule" for="critere-dossier">Numéro de dossier</label>
+              <label class="ts-champ__intitule" for="critere-dossier">{{ t('ecran.recherche-detaillee.numero-de-dossier') }}</label>
               <input id="critere-dossier" class="ts-champ__controle" name="dossier" [(ngModel)]="criteres.numeroDeDossier" />
             </div>
             <div class="ts-champ">
-              <label class="ts-champ__intitule" for="critere-adresse">Adresse</label>
+              <label class="ts-champ__intitule" for="critere-adresse">{{ t('ecran.recherche-detaillee.adresse') }}</label>
               <input id="critere-adresse" class="ts-champ__controle" name="adresse" aria-describedby="aide-critere-adresse"
                      [(ngModel)]="criteres.adresse" />
-              <span id="aide-critere-adresse" class="ts-champ__aide">Début de la rue, municipalité ou code postal.</span>
+              <span id="aide-critere-adresse" class="ts-champ__aide">{{ t('ecran.recherche-detaillee.debut-de-la-rue-municipalite-ou-code-postal') }}</span>
             </div>
             <div class="ts-champ">
-              <label class="ts-champ__intitule" for="critere-source">Identifiant source</label>
+              <label class="ts-champ__intitule" for="critere-source">{{ t('ecran.recherche-detaillee.identifiant-source') }}</label>
               <input id="critere-source" class="ts-champ__controle" name="source" aria-describedby="aide-critere-source"
                      [(ngModel)]="criteres.identifiantSource" />
-              <span id="aide-critere-source" class="ts-champ__aide">Numéro I-CLSC, index patient maître…</span>
+              <span id="aide-critere-source" class="ts-champ__aide">{{ t('ecran.recherche-detaillee.numero-i-clsc-index-patient-maitre') }}</span>
             </div>
           </div>
           <div class="actions">
-            <button type="submit" class="ts-bouton ts-bouton--principal">Rechercher</button>
-            <button type="button" class="ts-bouton" (click)="effacer()">Effacer les critères</button>
+            <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.recherche-detaillee.rechercher') }}</button>
+            <button type="button" class="ts-bouton" (click)="effacer()">{{ t('ecran.recherche-detaillee.effacer-les-criteres') }}</button>
           </div>
         </form>
 
         <p class="meta" role="status">{{ annonce() }}</p>
         @if (cherche()) {
-          <ul class="resultats" aria-label="Usagers trouvés">
+          <ul class="resultats" [attr.aria-label]="t('ecran.recherche-detaillee.usagers-trouves')">
             @for (usager of resultats(); track usager.identifiant) {
               <li class="resultat">
                 <div>
                   <a [routerLink]="['/usagers', usager.identifiant, 'fiche']">{{ usager.nomAffichage }}</a>
                   <p class="meta">
-                    {{ usager.namFormate }} · né(e) le {{ usager.dateDeNaissance | date: 'longDate' }}
-                    @if (usager.numeroDeDossier) { · dossier {{ usager.numeroDeDossier }} }
+                    {{ t('ecran.recherche-detaillee.ne-e', { namFormate: usager.namFormate, dateDeNaissance: (usager.dateDeNaissance | date: 'longDate') }) }}
+                    @if (usager.numeroDeDossier) { {{ t('ecran.recherche-detaillee.dossier', { numeroDeDossier: usager.numeroDeDossier }) }} }
                   </p>
                   @if (usager.adresse) {
                     <p class="meta">{{ usager.adresse }}</p>
@@ -151,11 +153,11 @@ function criteresVides(): CriteresDeRecherche {
                 </div>
               </li>
             } @empty {
-              <li class="vide">Aucun usager ne répond à tous ces critères.</li>
+              <li class="vide">{{ t('ecran.recherche-detaillee.aucun-usager-ne-repond-a-tous-ces-criteres') }}</li>
             }
           </ul>
           @if (reste()) {
-            <button type="button" class="ts-bouton ts-bouton--discret" (click)="pageSuivante()">Afficher plus d'usagers</button>
+            <button type="button" class="ts-bouton ts-bouton--discret" (click)="pageSuivante()">{{ t('ecran.recherche-detaillee.afficher-plus-d-usagers') }}</button>
           }
         }
       </div>
@@ -163,6 +165,7 @@ function criteresVides(): CriteresDeRecherche {
   `,
 })
 export class RechercheDetaillee {
+  protected readonly t = libellesDeLEcran(LIBELLES_RECHERCHE_DETAILLEE);
   private readonly service = inject(ServiceFicheUsager);
 
   protected readonly ouverte = signal(false);
@@ -175,7 +178,7 @@ export class RechercheDetaillee {
 
   protected async rechercher(): Promise<void> {
     if (Object.keys(criteresDonnes(this.criteres)).length === 0) {
-      this.annonce.set('Précisez au moins un critère.');
+      this.annonce.set(this.t('ecran.recherche-detaillee.precisez-au-moins-un-critere'));
       return;
     }
     this.page = 0;
@@ -201,7 +204,7 @@ export class RechercheDetaillee {
       this.resultats.set(accumuler(this.resultats(), page));
       this.reste.set(aUnePageSuivante(page));
       this.cherche.set(true);
-      this.annonce.set(`${page.total} usager(s) trouvé(s).`);
+      this.annonce.set(this.t('ecran.recherche-detaillee.usager-s-trouve', { total: page.total }));
     } catch {
       // L'intercepteur a présenté le refus (critère mal formé, habilitation).
       this.reste.set(false);

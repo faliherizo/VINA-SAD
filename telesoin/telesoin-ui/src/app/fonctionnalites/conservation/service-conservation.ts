@@ -3,6 +3,8 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
+import { Traduction, livre } from '../../noyau/libelles';
+import { LIBELLES_SERVICE_CONSERVATION } from './libelles-service-conservation';
 
 export type ObjetConserve = 'DOSSIER_DE_L_USAGER' | 'JOURNAL_D_UTILISATION' | 'PIECES_JOINTES';
 export type SituationDeLEpuration = 'EN_ATTENTE' | 'APPROUVEE' | 'REFUSEE';
@@ -275,35 +277,33 @@ export class ServiceConservation {
 }
 
 /** Ce que la règle en vigueur fait de la catégorie : sans règle, rien n'est détruit. */
-export function effetDeLaRegle(categorie: CategorieDeConservation): string {
+export function effetDeLaRegle(categorie: CategorieDeConservation, traduire: Traduction<keyof typeof LIBELLES_SERVICE_CONSERVATION> = livre(LIBELLES_SERVICE_CONSERVATION)): string {
   const regle = categorie.enVigueur;
   if (!categorie.objet) {
-    return 'Catégorie documentaire : la plateforme n’en épure rien.';
+    return traduire('ecran.service-conservation.categorie-documentaire-la-plateforme');
   }
   if (categorie.objet === 'PIECES_JOINTES' && !categorie.categorieDePiece) {
-    return 'Aucune catégorie de pièce jointe n’est désignée (attribut du référentiel) : rien n’est épuré.';
+    return traduire('ecran.service-conservation.aucune-categorie-de-piece-jointe');
   }
   if (!regle || ((regle.dureeMois ?? null) === null && !regle.permanente)) {
-    return 'Durée à fixer par l’établissement : rien n’est détruit tant qu’elle ne l’est pas.';
+    return traduire('ecran.service-conservation.duree-a-fixer-par-l-etablissement-rien');
   }
   if (regle.permanente) {
-    return 'Conservation permanente : rien n’est détruit.';
+    return traduire('ecran.service-conservation.conservation-permanente-rien-n-est-detruit');
   }
   if (categorie.objet === 'PIECES_JOINTES') {
-    return `Pièces « ${categorie.categorieDePiece} » épurables ${regle.dureeEnClair} après leur dépôt, sur approbation `
-      + 'seulement; le reste du dossier n’est pas touché.';
+    return traduire('ecran.service-conservation.pieces-epurables-apres-leur-depot', { categorieDePiece: categorie.categorieDePiece, dureeEnClair: regle.dureeEnClair });
   }
   if (regle.aLEcheance === 'ARCHIVER') {
-    return `Archivé ${regle.dureeEnClair} après ${regle.pointDeDepartEnClair.toLowerCase()}, sur approbation `
-      + 'seulement : le dossier est scellé dans un paquet d’archive et passe en lecture seule, sans être détruit.';
+    return traduire('ecran.service-conservation.archive-apres-sur-approbation-seulement', { dureeEnClair: regle.dureeEnClair, pointDeDepartEnClair: regle.pointDeDepartEnClair.toLowerCase() });
   }
-  return `Épurable ${regle.dureeEnClair} après ${regle.pointDeDepartEnClair.toLowerCase()}, sur approbation seulement.`;
+  return traduire('ecran.service-conservation.epurable-apres-sur-approbation-seulement', { dureeEnClair: regle.dureeEnClair, pointDeDepartEnClair: regle.pointDeDepartEnClair.toLowerCase() });
 }
 
 /** Le bilan d'une épuration en une phrase : la couleur ne le dit jamais seule. Les archivés, s'il y en a (ADR-0092). */
-export function bilanEnClair(resume: { detruits: number; archives?: number; epargnes: number; echecs: number }): string {
-  const archives = resume.archives ? `${resume.archives} archivé(s), ` : '';
-  return `${resume.detruits} détruit(s), ${archives}${resume.epargnes} épargné(s), ${resume.echecs} échec(s)`;
+export function bilanEnClair(resume: { detruits: number; archives?: number; epargnes: number; echecs: number }, traduire: Traduction<keyof typeof LIBELLES_SERVICE_CONSERVATION> = livre(LIBELLES_SERVICE_CONSERVATION)): string {
+  const archives = resume.archives ? (traduire('ecran.service-conservation.archive', { archives: resume.archives }) + ' ') : '';
+  return traduire('ecran.service-conservation.detruit-s-epargne-s-echec', { detruits: resume.detruits, archives, epargnes: resume.epargnes, echecs: resume.echecs });
 }
 
 /** Une taille de paquet lisible : « 12,3 Ko ». */

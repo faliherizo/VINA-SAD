@@ -11,6 +11,8 @@ import {
   aUnePageSuivante,
   pageVide,
 } from './modeles-pagination';
+import { libellesDeLEcran } from '../noyau/libelles';
+import { LIBELLES_SERVICE_DOSSIER_CLINIQUE } from './libelles-service-dossier-clinique';
 
 export interface VueNote {
   readonly identifiant: string;
@@ -89,6 +91,7 @@ export interface VueFiche {
  */
 @Injectable()
 export class ServiceDossierClinique {
+  private readonly t = libellesDeLEcran(LIBELLES_SERVICE_DOSSIER_CLINIQUE);
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
 
@@ -166,7 +169,7 @@ export class ServiceDossierClinique {
             { resume, motif: motif || null },
           ),
         ) as Promise<unknown>,
-      'Rectification consignée. La note d’origine demeure lisible.',
+      this.t('ecran.service-dossier-clinique.rectification-consignee-la-note-d-origine'),
     );
   }
 
@@ -177,7 +180,7 @@ export class ServiceDossierClinique {
         firstValueFrom(
           this.http.post(urlApi(`/api/interventions/${encodeURIComponent(identifiant)}/addenda`), { texte }),
         ) as Promise<unknown>,
-      'Addenda consigné. La note d’origine demeure inchangée.',
+      this.t('ecran.service-dossier-clinique.addenda-consigne-la-note-d-origine-demeure'),
     );
   }
 
@@ -201,7 +204,7 @@ export class ServiceDossierClinique {
           codeFiche,
         }),
       );
-      this.notifications.succes('Fiche remise à l’usager.');
+      this.notifications.succes(this.t('ecran.service-dossier-clinique.fiche-remise-a-l-usager'));
       await this.chargerLesRemises();
       return true;
     } catch {

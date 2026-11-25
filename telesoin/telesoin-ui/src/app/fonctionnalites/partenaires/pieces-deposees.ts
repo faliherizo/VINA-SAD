@@ -5,6 +5,9 @@ import { firstValueFrom } from 'rxjs';
 import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
 import { EtatDAnalyse, libelleDAnalyse } from '../../partage/analyse-antivirus';
+import { libellesDeLEcran, Traduction, livre } from '../../noyau/libelles';
+import { LIBELLES_PIECES_DEPOSEES } from './libelles-pieces-deposees';
+import { LIBELLES_ANALYSE_ANTIVIRUS } from '../../partage/libelles-analyse-antivirus';
 
 export interface VueDepot {
   readonly identifiant: string;
@@ -35,11 +38,11 @@ export interface VueDepotsDuMandat {
   readonly categories: readonly CategorieDeVersement[];
 }
 
-const ETATS: Record<VueDepot['etat'], string> = {
-  EN_QUARANTAINE: 'en quarantaine',
-  ACCEPTEE: 'acceptée et versée au dossier',
-  REFUSEE: 'refusée',
-};
+const ETATS = (traduire: Traduction<keyof typeof LIBELLES_PIECES_DEPOSEES> = livre(LIBELLES_PIECES_DEPOSEES)): Record<VueDepot['etat'], string> => ({
+  get EN_QUARANTAINE() { return traduire('ecran.pieces-deposees.en-quarantaine'); },
+  get ACCEPTEE() { return traduire('ecran.pieces-deposees.acceptee-et-versee-au-dossier'); },
+  get REFUSEE() { return traduire('ecran.pieces-deposees.refusee'); },
+});
 
 /** Le geste ouvert sur une pièce en quarantaine : la verser au dossier, ou la refuser. */
 type Geste = 'accepter' | 'refuser';
@@ -56,86 +59,85 @@ type Geste = 'accepter' | 'refuser';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="depots">
-      <p class="sous-titre" [id]="'titre-depots-' + mandat()">Pièces déposées par le partenaire</p>
+      <p class="sous-titre" [id]="'titre-depots-' + mandat()">{{ t('ecran.pieces-deposees.pieces-deposees-par-le-partenaire') }}</p>
       <ul class="liste" [attr.aria-labelledby]="'titre-depots-' + mandat()">
         @for (un of duMandat(); track un.identifiant) {
           <li class="depot">
             <p class="ligne-texte">
-              <strong>{{ un.titre }}</strong> — {{ un.nomDuFichier }} · {{ taille(un.taille) }} · déposée le
-              {{ un.deposeLe.slice(0, 10) }} ({{ etat(un) }}@if (un.motif) { : {{ un.motif }}})
+              <strong>{{ un.titre }}</strong> {{ t('ecran.pieces-deposees.deposee', { nomDuFichier: un.nomDuFichier, taille: taille(un.taille), slice: un.deposeLe.slice(0, 10), etat: etat(un) }) }}@if (un.motif) { : {{ un.motif }}})
             </p>
             <p class="precision">{{ analyse(un) }}</p>
             @if (mode() === 'mandat') {
               <div class="boutons">
-                <button type="button" class="ts-bouton" [attr.aria-label]="'Télécharger la pièce déposée ' + un.titre"
-                        (click)="telecharger(un)">Télécharger</button>
+                <button type="button" class="ts-bouton" [attr.aria-label]="t('ecran.pieces-deposees.telecharger-la-piece-deposee', { un: un.titre })"
+                        (click)="telecharger(un)">{{ t('ecran.pieces-deposees.telecharger') }}</button>
                 @if (un.etat === 'EN_QUARANTAINE') {
                   <button type="button" class="ts-bouton" [attr.aria-expanded]="estOuvert('accepter', un)"
-                          [attr.aria-label]="'Accepter la pièce déposée ' + un.titre"
-                          (click)="ouvrir('accepter', un)">Accepter</button>
+                          [attr.aria-label]="t('ecran.pieces-deposees.accepter-la-piece-deposee', { un: un.titre })"
+                          (click)="ouvrir('accepter', un)">{{ t('ecran.pieces-deposees.accepter') }}</button>
                   <button type="button" class="ts-bouton" [attr.aria-expanded]="estOuvert('refuser', un)"
-                          [attr.aria-label]="'Refuser la pièce déposée ' + un.titre"
-                          (click)="ouvrir('refuser', un)">Refuser</button>
+                          [attr.aria-label]="t('ecran.pieces-deposees.refuser-la-piece-deposee', { un: un.titre })"
+                          (click)="ouvrir('refuser', un)">{{ t('ecran.pieces-deposees.refuser') }}</button>
                 }
               </div>
               @if (estOuvert('accepter', un)) {
                 <form class="formulaire" novalidate (submit)="$event.preventDefault(); accepter(un)">
                   @if (un.analyse === 'NON_ANALYSE') {
                     <p class="avertissement" [id]="'depot-avertissement-' + un.identifiant">
-                      Cette pièce n'a pas été analysée par un antivirus : son acceptation sera consignée avec cet état.
+                      {{ t('ecran.pieces-deposees.cette-piece-n-a-pas-ete-analysee') }}
                     </p>
                   }
                   <div class="ts-champ">
-                    <label class="ts-champ__intitule" [for]="'depot-categorie-' + un.identifiant">Catégorie au dossier</label>
+                    <label class="ts-champ__intitule" [for]="'depot-categorie-' + un.identifiant">{{ t('ecran.pieces-deposees.categorie-au-dossier') }}</label>
                     <select [id]="'depot-categorie-' + un.identifiant" class="ts-champ__controle" [value]="categorie()"
                             [attr.aria-describedby]="un.analyse === 'NON_ANALYSE' ? 'depot-avertissement-' + un.identifiant : null"
                             (change)="categorie.set($any($event.target).value)">
-                      <option value="">Choisir une catégorie</option>
+                      <option value="">{{ t('ecran.pieces-deposees.choisir-une-categorie') }}</option>
                       @for (choix of categories(); track choix.identifiant) {
                         <option [value]="choix.identifiant">{{ choix.libelle }}</option>
                       }
                     </select>
                   </div>
                   <button type="submit" class="ts-bouton ts-bouton--principal" [disabled]="!categorie()">
-                    Verser au dossier
+                    {{ t('ecran.pieces-deposees.verser-au-dossier') }}
                   </button>
                 </form>
               }
               @if (estOuvert('refuser', un)) {
                 <form class="formulaire" novalidate (submit)="$event.preventDefault(); refuser(un)">
                   <div class="ts-champ">
-                    <label class="ts-champ__intitule" [for]="'depot-motif-' + un.identifiant">Motif du refus</label>
+                    <label class="ts-champ__intitule" [for]="'depot-motif-' + un.identifiant">{{ t('ecran.pieces-deposees.motif-du-refus') }}</label>
                     <input [id]="'depot-motif-' + un.identifiant" class="ts-champ__controle" maxlength="500"
                            [value]="motif()" (input)="motif.set($any($event.target).value)" />
                   </div>
                   <button type="submit" class="ts-bouton ts-bouton--principal" [disabled]="!motif().trim()">
-                    Refuser la pièce
+                    {{ t('ecran.pieces-deposees.refuser-la-piece') }}
                   </button>
                 </form>
               }
             }
           </li>
         } @empty {
-          <li>Aucune pièce déposée par le partenaire.</li>
+          <li>{{ t('ecran.pieces-deposees.aucune-piece-deposee-par-le-partenaire') }}</li>
         }
       </ul>
       @if (mode() === 'portail' && enCours()) {
         <form class="formulaire" novalidate (submit)="$event.preventDefault(); deposer()">
           <div class="ts-champ">
-            <label class="ts-champ__intitule" [for]="'depot-titre-' + mandat()">Titre de la pièce</label>
+            <label class="ts-champ__intitule" [for]="'depot-titre-' + mandat()">{{ t('ecran.pieces-deposees.titre-de-la-piece') }}</label>
             <input [id]="'depot-titre-' + mandat()" class="ts-champ__controle" maxlength="200" [value]="titre()"
                    (input)="titre.set($any($event.target).value)" />
           </div>
           <div class="ts-champ ts-champ--large">
-            <label class="ts-champ__intitule" [for]="'depot-fichier-' + mandat()">Fichier à déposer</label>
+            <label class="ts-champ__intitule" [for]="'depot-fichier-' + mandat()">{{ t('ecran.pieces-deposees.fichier-a-deposer') }}</label>
             <input [id]="'depot-fichier-' + mandat()" type="file" class="ts-champ__controle" accept=".pdf,.jpg,.jpeg,.png"
                    [attr.aria-describedby]="'depot-aide-' + mandat()" (change)="choisir($any($event.target).files)" />
             <p class="precision" [id]="'depot-aide-' + mandat()">
-              PDF, JPEG ou PNG; 8 Mo au plus. La pièce attend en quarantaine que l'établissement l'accepte.
+              {{ t('ecran.pieces-deposees.pdf-jpeg-ou-png-8-mo-au-plus-la-piece-attend') }}
             </p>
           </div>
           <button type="submit" class="ts-bouton ts-bouton--principal"
-                  [disabled]="!titre().trim() || !fichier() || envoi()">Déposer la pièce</button>
+                  [disabled]="!titre().trim() || !fichier() || envoi()">{{ t('ecran.pieces-deposees.deposer-la-piece') }}</button>
         </form>
       }
     </div>
@@ -159,6 +161,7 @@ type Geste = 'accepter' | 'refuser';
   `,
 })
 export class PiecesDeposees implements OnInit {
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_PIECES_DEPOSEES, ...LIBELLES_ANALYSE_ANTIVIRUS });
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
 
@@ -195,15 +198,15 @@ export class PiecesDeposees implements OnInit {
   }
 
   protected etat(un: VueDepot): string {
-    return ETATS[un.etat];
+    return ETATS(this.t)[un.etat];
   }
 
   protected analyse(un: VueDepot): string {
-    return libelleDAnalyse(un.analyse, un.detailDeLAnalyse);
+    return libelleDAnalyse(un.analyse, un.detailDeLAnalyse, this.t);
   }
 
   protected taille(octets: number): string {
-    return octets < 1024 * 1024 ? `${Math.max(1, Math.round(octets / 1024))} Ko` : `${(octets / (1024 * 1024)).toFixed(1)} Mo`;
+    return octets < 1024 * 1024 ? this.t('ecran.pieces-deposees.ko', { max: Math.max(1, Math.round(octets / 1024)) }) : this.t('ecran.pieces-deposees.mo', { octets: (octets / (1024 * 1024)).toFixed(1) });
   }
 
   protected choisir(fichiers: FileList | null): void {
@@ -232,7 +235,7 @@ export class PiecesDeposees implements OnInit {
     try {
       this.depots.set(await firstValueFrom(this.http.post<VueDepot[]>(
         urlApi(`/api/portail-partenaire/mandats/${encodeURIComponent(this.mandat())}/pieces-deposees`), formulaire)));
-      this.notifications.succes('Pièce déposée', `« ${this.titre().trim()} » attend que l’établissement l’accepte.`);
+      this.notifications.succes(this.t('ecran.pieces-deposees.piece-deposee'), this.t('ecran.pieces-deposees.attend-que-l-etablissement-l-accepte', { trim: this.titre().trim() }));
       this.titre.set('');
       this.fichier.set(null);
     } catch {
@@ -266,7 +269,7 @@ export class PiecesDeposees implements OnInit {
         `${this.urlDuMandat()}/${encodeURIComponent(un.identifiant)}/acceptation`, { categorie: this.categorie() }));
       this.afficher(acceptation.file);
       this.ouvert.set('');
-      this.notifications.succes('Pièce versée au dossier', `« ${un.titre} » est jointe au dossier de l’usager.`);
+      this.notifications.succes(this.t('ecran.pieces-deposees.piece-versee-au-dossier'), this.t('ecran.pieces-deposees.est-jointe-au-dossier-de-l-usager', { un: un.titre }));
     } catch {
       // Le refus du serveur (catégorie qui n'accepte pas le format, menace détectée) est affiché par l'intercepteur.
     }
@@ -277,7 +280,7 @@ export class PiecesDeposees implements OnInit {
       this.afficher(await firstValueFrom(this.http.post<VueDepotsDuMandat>(
         `${this.urlDuMandat()}/${encodeURIComponent(un.identifiant)}/refus`, { motif: this.motif().trim() })));
       this.ouvert.set('');
-      this.notifications.succes('Pièce refusée', `Le partenaire lira le motif du refus de « ${un.titre} ».`);
+      this.notifications.succes(this.t('ecran.pieces-deposees.piece-refusee'), this.t('ecran.pieces-deposees.le-partenaire-lira-le-motif-du-refus', { un: un.titre }));
     } catch {
       // L'intercepteur d'erreurs a déjà dit pourquoi.
     }

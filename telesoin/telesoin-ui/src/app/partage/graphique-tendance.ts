@@ -1,4 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { libellesDeLEcran } from '../noyau/libelles';
+import { LIBELLES_GRAPHIQUE_TENDANCE } from './libelles-graphique-tendance';
 
 export interface PointTendance {
   readonly priseA: string;
@@ -70,7 +72,7 @@ interface PointTrace {
 
       <table class="ts-lecteur-ecran">
         <caption>
-          {{ libelle() }} — valeurs relevées
+          {{ t('ecran.graphique-tendance.valeurs-relevees', { libelle: libelle() }) }}
         </caption>
         <tbody>
           @for (point of points(); track point.priseA) {
@@ -127,6 +129,7 @@ interface PointTrace {
   `,
 })
 export class GraphiqueTendance {
+  protected readonly t = libellesDeLEcran(LIBELLES_GRAPHIQUE_TENDANCE);
   readonly libelle = input.required<string>();
   readonly unite = input<string>('');
   readonly valeurs = input.required<readonly PointTendance[]>();
@@ -194,15 +197,13 @@ export class GraphiqueTendance {
   protected readonly resume = computed(() => {
     const valeurs = this.valeurs();
     if (valeurs.length === 0) {
-      return `${this.libelle()} : aucune mesure.`;
+      return this.t('ecran.graphique-tendance.aucune-mesure', { libelle: this.libelle() });
     }
     const derniere = valeurs[valeurs.length - 1];
     const horsSeuil = valeurs.filter((point) => this.horsSeuil(point.valeur)).length;
 
     return (
-      `${this.libelle()} : ${valeurs.length} mesure(s), ` +
-      `dernière valeur ${derniere.valeur} ${this.unite()}` +
-      (horsSeuil > 0 ? `, dont ${horsSeuil} hors des seuils.` : '.')
+      this.t('ecran.graphique-tendance.mesure-s-derniere-valeur', { libelle: this.libelle(), valeurs: valeurs.length, valeur: derniere.valeur, unite: this.unite(), horsSeuil: (horsSeuil > 0 ? this.t('ecran.graphique-tendance.dont-hors-des-seuils', { horsSeuil }) : '.') })
     );
   });
 

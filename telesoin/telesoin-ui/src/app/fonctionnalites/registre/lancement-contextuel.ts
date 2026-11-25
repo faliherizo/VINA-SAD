@@ -4,6 +4,8 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_LANCEMENT_CONTEXTUEL } from './libelles-lancement-contextuel';
 
 /**
  * Appel contextuel depuis le DCI (critère 19.10, ADR-0066) : le DCI ouvre la plateforme sur l'usager qu'il affiche,
@@ -16,12 +18,12 @@ import { urlApi } from '../../noyau/configuration';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink],
   template: `
-    <h1>Ouverture du dossier depuis le DCI</h1>
+    <h1>{{ t('ecran.lancement-contextuel.ouverture-du-dossier-depuis-le-dci') }}</h1>
     @if (erreur(); as message) {
       <p role="alert" class="erreur">{{ message }}</p>
-      <p><a routerLink="/registre-usagers">Chercher l’usager au registre</a></p>
+      <p><a routerLink="/registre-usagers">{{ t('ecran.lancement-contextuel.chercher-l-usager-au-registre') }}</a></p>
     } @else {
-      <p role="status">Ouverture du dossier de l'usager…</p>
+      <p role="status">{{ t('ecran.lancement-contextuel.ouverture-du-dossier-de-l-usager') }}</p>
     }
   `,
   styles: `
@@ -29,6 +31,7 @@ import { urlApi } from '../../noyau/configuration';
   `,
 })
 export class LancementContextuel implements OnInit {
+  protected readonly t = libellesDeLEcran(LIBELLES_LANCEMENT_CONTEXTUEL);
   private readonly http = inject(HttpClient);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -42,7 +45,7 @@ export class LancementContextuel implements OnInit {
   private async ouvrir(): Promise<void> {
     const nam = (this.route.snapshot.queryParamMap.get('nam') ?? '').trim();
     if (!nam) {
-      this.erreur.set('Le DCI n’a transmis aucun NAM : le dossier ne peut être ouvert.');
+      this.erreur.set(this.t('ecran.lancement-contextuel.le-dci-n-a-transmis-aucun-nam-le-dossier'));
       return;
     }
     try {
@@ -51,9 +54,8 @@ export class LancementContextuel implements OnInit {
       await this.router.navigate(['/usagers', trouve.identifiant]);
     } catch (refus) {
       const statut = refus instanceof HttpErrorResponse ? refus.status : 0;
-      this.erreur.set(statut === 404 ? 'Aucun dossier de l’établissement ne porte ce NAM.'
-        : statut === 403 ? 'Vos droits ne permettent pas d’ouvrir ce dossier.'
-          : 'Le dossier n’a pas pu être ouvert : réessayez, ou cherchez l’usager au registre.');
+      this.erreur.set(statut === 404 ? this.t('ecran.lancement-contextuel.aucun-dossier-de-l-etablissement-ne-porte')
+        : this.t(statut === 403 ? 'ecran.lancement-contextuel.vos-droits-ne-permettent-pas-d-ouvrir' : 'ecran.lancement-contextuel.le-dossier-n-a-pas-pu-etre-ouvert-reessayez'));
     }
   }
 }

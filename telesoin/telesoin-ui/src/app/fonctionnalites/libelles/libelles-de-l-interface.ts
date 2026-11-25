@@ -6,6 +6,8 @@ import { firstValueFrom } from 'rxjs';
 import { urlApi } from '../../noyau/configuration';
 import { LibellesDeLInterface as LibellesAffiches } from '../../noyau/libelles';
 import { Notifications } from '../../noyau/notifications';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_LIBELLES_DE_L_INTERFACE } from './libelles-libelles-de-l-interface';
 
 interface VueTraduction {
   readonly langue: string;
@@ -47,17 +49,16 @@ const LANGUES: Readonly<Record<string, string>> = { fr: 'Français', en: 'Anglai
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
-        <h1>Libellés de l’interface</h1>
+        <h1>{{ t('ecran.libelles-de-l-interface.libelles-de-l-interface') }}</h1>
         <p class="ts-entete-page__precision">
-          Renommez les écrans et les menus pour votre établissement, en français comme en anglais. Le texte livré
-          reste la référence : vous pouvez toujours y revenir.
+          {{ t('ecran.libelles-de-l-interface.renommez-les-ecrans-et-les-menus-pour-votre') }}
         </p>
       </div>
     </header>
 
     <form class="recherche" role="search" novalidate (submit)="$event.preventDefault(); rechercher()">
       <div class="ts-champ">
-        <label class="ts-champ__intitule" for="recherche-libelle">Rechercher un libellé</label>
+        <label class="ts-champ__intitule" for="recherche-libelle">{{ t('ecran.libelles-de-l-interface.rechercher-un-libelle') }}</label>
         <input
           id="recherche-libelle"
           class="ts-champ__controle"
@@ -66,7 +67,7 @@ const LANGUES: Readonly<Record<string, string>> = { fr: 'Français', en: 'Anglai
           (input)="recherche.set($any($event.target).value)"
         />
       </div>
-      <button type="submit" class="ts-bouton">Rechercher</button>
+      <button type="submit" class="ts-bouton">{{ t('ecran.libelles-de-l-interface.rechercher') }}</button>
     </form>
 
     <p class="attenue" role="status">{{ etat() }}</p>
@@ -81,24 +82,24 @@ const LANGUES: Readonly<Record<string, string>> = { fr: 'Français', en: 'Anglai
           @for (traduction of libelle.traductions; track traduction.langue) {
             <div class="traduction">
               <p class="langue"><strong>{{ langue(traduction.langue) }}</strong></p>
-              <p>Livré : {{ traduction.livre }}</p>
+              <p>{{ t('ecran.libelles-de-l-interface.livre', { livre: traduction.livre }) }}</p>
               @if (traduction.surcharge !== null) {
                 <p>
-                  Votre libellé : <strong>{{ traduction.surcharge }}</strong>
+                  {{ t('ecran.libelles-de-l-interface.votre-libelle') }} <strong>{{ traduction.surcharge }}</strong>
                   <span class="attenue"> — {{ traduction.auteur }}, {{ traduction.saisieA | date: 'medium' }}</span>
                 </p>
               } @else {
-                <p class="attenue">Aucune surcharge : le libellé livré s’affiche.</p>
+                <p class="attenue">{{ t('ecran.libelles-de-l-interface.aucune-surcharge-le-libelle-livre-s-affiche') }}</p>
               }
               @if (traduction.parametres.length > 0) {
-                <p class="attenue">Paramètres à garder : {{ parametres(traduction) }}</p>
+                <p class="attenue">{{ t('ecran.libelles-de-l-interface.parametres-a-garder', { parametres: parametres(traduction) }) }}</p>
               }
 
               @if (enEdition() === cleDEdition(libelle.cle, traduction.langue)) {
                 <form class="edition" novalidate (submit)="$event.preventDefault(); enregistrer(libelle.cle, traduction.langue)">
                   <div class="ts-champ">
                     <label class="ts-champ__intitule" [for]="identifiant(libelle.cle, traduction.langue)">
-                      Nouveau libellé ({{ langue(traduction.langue) }})
+                      {{ t('ecran.libelles-de-l-interface.nouveau-libelle', { langue: langue(traduction.langue) }) }}
                     </label>
                     <input
                       class="ts-champ__controle"
@@ -109,18 +110,18 @@ const LANGUES: Readonly<Record<string, string>> = { fr: 'Français', en: 'Anglai
                     />
                   </div>
                   <div class="actions">
-                    <button type="submit" class="ts-bouton ts-bouton--principal">Enregistrer</button>
-                    <button type="button" class="ts-bouton" (click)="annuler()">Annuler</button>
+                    <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.libelles-de-l-interface.enregistrer') }}</button>
+                    <button type="button" class="ts-bouton" (click)="annuler()">{{ t('ecran.libelles-de-l-interface.annuler') }}</button>
                   </div>
                 </form>
               } @else {
                 <div class="actions">
                   <button type="button" class="ts-bouton" (click)="modifier(libelle.cle, traduction)">
-                    Modifier<span class="ts-lecteur-ecran"> — {{ libelle.cle }} ({{ langue(traduction.langue) }})</span>
+                    {{ t('ecran.libelles-de-l-interface.modifier') }}<span class="ts-lecteur-ecran"> — {{ libelle.cle }} ({{ langue(traduction.langue) }})</span>
                   </button>
                   @if (traduction.surcharge !== null) {
                     <button type="button" class="ts-bouton" (click)="retablir(libelle.cle, traduction.langue)">
-                      Revenir au libellé livré<span class="ts-lecteur-ecran">
+                      {{ t('ecran.libelles-de-l-interface.revenir-au-libelle-livre') }}<span class="ts-lecteur-ecran">
                         — {{ libelle.cle }} ({{ langue(traduction.langue) }})</span
                       >
                     </button>
@@ -137,7 +138,7 @@ const LANGUES: Readonly<Record<string, string>> = { fr: 'Français', en: 'Anglai
               [attr.aria-expanded]="historiqueOuvert() === libelle.cle"
               (click)="basculerLHistorique(libelle.cle)"
             >
-              Historique<span class="ts-lecteur-ecran"> — {{ libelle.cle }}</span>
+              {{ t('ecran.libelles-de-l-interface.historique') }}<span class="ts-lecteur-ecran"> — {{ libelle.cle }}</span>
             </button>
           </div>
           @if (historiqueOuvert() === libelle.cle) {
@@ -148,7 +149,7 @@ const LANGUES: Readonly<Record<string, string>> = { fr: 'Français', en: 'Anglai
                 }
               </ul>
             } @else {
-              <p class="attenue">Ce libellé n’a jamais été modifié.</p>
+              <p class="attenue">{{ t('ecran.libelles-de-l-interface.ce-libelle-n-a-jamais-ete-modifie') }}</p>
             }
           }
         </div>
@@ -218,6 +219,7 @@ const LANGUES: Readonly<Record<string, string>> = { fr: 'Français', en: 'Anglai
   `,
 })
 export class LibellesDeLInterface implements OnInit {
+  protected readonly t = libellesDeLEcran(LIBELLES_LIBELLES_DE_L_INTERFACE);
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
   private readonly affiches = inject(LibellesAffiches);
@@ -236,10 +238,10 @@ export class LibellesDeLInterface implements OnInit {
 
   protected etat(): string {
     if (this.chargement()) {
-      return 'Chargement…';
+      return this.t('ecran.libelles-de-l-interface.chargement');
     }
     const nombre = this.libelles().length;
-    return nombre === 0 ? 'Aucun libellé ne correspond.' : `${nombre} libellé${nombre > 1 ? 's' : ''}.`;
+    return nombre === 0 ? this.t('ecran.libelles-de-l-interface.aucun-libelle-ne-correspond') : this.t(nombre > 1 ? 'ecran.libelles-de-l-interface.libelles' : 'ecran.libelles-de-l-interface.libelle', { nombre });
   }
 
   protected identifiant(cle: string, suffixe: string): string {
@@ -262,7 +264,7 @@ export class LibellesDeLInterface implements OnInit {
 
   /** Ce qu'un geste de l'historique a fait : le texte retenu, ou le retour au livré. */
   protected decrire(geste: VueSurcharge): string {
-    const quoi = geste.valeur === null ? 'retour au libellé livré' : `« ${geste.valeur} »`;
+    const quoi = geste.valeur === null ? this.t('ecran.libelles-de-l-interface.retour-au-libelle-livre') : `« ${geste.valeur} »`;
     return `${this.langue(geste.langue)} : ${quoi}`;
   }
 
@@ -286,7 +288,7 @@ export class LibellesDeLInterface implements OnInit {
   protected async enregistrer(cle: string, langue: string): Promise<void> {
     try {
       await firstValueFrom(this.http.put(this.adresse(cle, langue), { valeur: this.saisie() }));
-      this.notifications.succes('Libellé enregistré', `« ${this.saisie().trim()} » s’affiche désormais (${this.langue(langue)}).`);
+      this.notifications.succes(this.t('ecran.libelles-de-l-interface.libelle-enregistre'), this.t('ecran.libelles-de-l-interface.s-affiche-desormais', { saisie: this.saisie().trim(), langue: this.langue(langue) }));
       this.enEdition.set(null);
       await this.apresUnChangement(cle);
     } catch {
@@ -297,7 +299,7 @@ export class LibellesDeLInterface implements OnInit {
   protected async retablir(cle: string, langue: string): Promise<void> {
     try {
       await firstValueFrom(this.http.delete(this.adresse(cle, langue)));
-      this.notifications.succes('Libellé livré rétabli', `${cle} (${this.langue(langue)}) affiche de nouveau le texte livré.`);
+      this.notifications.succes(this.t('ecran.libelles-de-l-interface.libelle-livre-retabli'), this.t('ecran.libelles-de-l-interface.affiche-de-nouveau-le-texte-livre', { cle, langue: this.langue(langue) }));
       await this.apresUnChangement(cle);
     } catch {
       // Le refus du serveur est affiché par l'intercepteur.

@@ -1,6 +1,8 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, OnInit, inject, signal } from '@angular/core';
 
 import { ServiceQuestionsDeRecuperation } from './service-questions-recuperation';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_QUESTIONS_DE_RECUPERATION } from './libelles-questions-de-recuperation';
 
 /** Une ligne du formulaire : la question qu'on écrit, et la réponse qu'on donnera un jour. */
 interface Ligne {
@@ -25,25 +27,21 @@ interface Ligne {
   template: `
     <section class="ts-carte bloc" aria-labelledby="titre-questions">
       <div class="ts-carte__entete">
-        <h2 id="titre-questions">Questions de récupération</h2>
+        <h2 id="titre-questions">{{ t('ecran.questions-de-recuperation.questions-de-recuperation') }}</h2>
       </div>
 
       <div class="ts-carte__corps">
         <p class="explication">
-          Si vous perdez l'accès à votre compte, votre administration vous posera ces questions pour
-          s'assurer que c'est bien vous. <strong>Elles n'ouvrent aucune session</strong> : c'est
-          l'administration qui rétablit l'accès, après vous avoir reconnu.
+          {{ t('ecran.questions-de-recuperation.si-vous-perdez-l-acces-a-votre-compte-votre') }} <strong>{{ t('ecran.questions-de-recuperation.elles-n-ouvrent-aucune-session') }}</strong> {{ t('ecran.questions-de-recuperation.c-est-l-administration-qui-retablit-l-acces') }}
         </p>
         <p class="explication">
-          Écrivez-les vous-même, et choisissez des réponses que personne d'autre ne connaît — ni un
-          proche, ni un collègue. La casse et les accents n'ont pas d'importance.
+          {{ t('ecran.questions-de-recuperation.ecrivez-les-vous-meme-et-choisissez') }}
         </p>
 
         @if (service.etat(); as etat) {
           @if (etat.definies) {
             <p class="ts-avis ts-avis--information" role="status">
-              {{ etat.nombre }} questions sont enregistrées. Les réponses ne sont pas conservées :
-              les remplacer efface les précédentes.
+              {{ t('ecran.questions-de-recuperation.questions-sont-enregistrees-les-reponses', { nombre: etat.nombre }) }}
             </p>
           }
         }
@@ -51,23 +49,23 @@ interface Ligne {
         <form class="formulaire" (submit)="enregistrer($event)">
           @for (ligne of lignes(); track $index) {
             <fieldset class="ligne">
-              <legend class="ts-lecteur-ecran">Question {{ $index + 1 }}</legend>
+              <legend class="ts-lecteur-ecran">{{ t('ecran.questions-de-recuperation.question', { index: $index + 1 }) }}</legend>
 
               <label class="ts-champ">
                 <span class="ts-champ__intitule" [attr.for]="'enonce-' + $index">
-                  Question {{ $index + 1 }}
+                  {{ t('ecran.questions-de-recuperation.question', { index: $index + 1 }) }}
                 </span>
                 <input
                   [id]="'enonce-' + $index"
                   class="ts-champ__controle"
                   [value]="ligne.enonce"
                   (input)="changerLEnonce($index, $event)"
-                  [attr.placeholder]="exemples[$index % exemples.length]"
+                  [attr.placeholder]="exemples()[$index % exemples().length]"
                 />
               </label>
 
               <label class="ts-champ">
-                <span class="ts-champ__intitule" [attr.for]="'reponse-' + $index">Réponse</span>
+                <span class="ts-champ__intitule" [attr.for]="'reponse-' + $index">{{ t('ecran.questions-de-recuperation.reponse') }}</span>
                 <input
                   [id]="'reponse-' + $index"
                   class="ts-champ__controle"
@@ -82,7 +80,7 @@ interface Ligne {
           <div class="actions">
             @if (lignes().length < 5) {
               <button type="button" class="ts-bouton" (click)="ajouterUneLigne()">
-                Ajouter une question
+                {{ t('ecran.questions-de-recuperation.ajouter-une-question') }}
               </button>
             }
             <button
@@ -90,7 +88,7 @@ interface Ligne {
               class="ts-bouton ts-bouton--principal"
               [disabled]="service.enCours() || !complet()"
             >
-              Enregistrer mes questions
+              {{ t('ecran.questions-de-recuperation.enregistrer-mes-questions') }}
             </button>
             @if (service.etat()?.definies) {
               <button
@@ -99,7 +97,7 @@ interface Ligne {
                 [disabled]="service.enCours()"
                 (click)="service.retirer()"
               >
-                Retirer mes questions
+                {{ t('ecran.questions-de-recuperation.retirer-mes-questions') }}
               </button>
             }
           </div>
@@ -144,16 +142,17 @@ interface Ligne {
   `,
 })
 export class QuestionsDeRecuperation implements OnInit {
+  protected readonly t = libellesDeLEcran(LIBELLES_QUESTIONS_DE_RECUPERATION);
   protected readonly service = inject(ServiceQuestionsDeRecuperation);
 
   /** Exemples montrés en filigrane, jamais préremplis : ce sont les siennes qui protègent. */
-  protected readonly exemples = [
-    'Ex. : le surnom que me donnait mon grand-père ?',
-    'Ex. : la marque de mon premier vélo ?',
-    'Ex. : le plat que je rate toujours ?',
-    'Ex. : le nom de mon voisin d’enfance ?',
-    'Ex. : la chanson que je fredonne sans raison ?',
-  ];
+  protected readonly exemples = computed(() => [
+    this.t('ecran.questions-de-recuperation.ex-le-surnom-que-me-donnait-mon-grand-pere'),
+    this.t('ecran.questions-de-recuperation.ex-la-marque-de-mon-premier-velo'),
+    this.t('ecran.questions-de-recuperation.ex-le-plat-que-je-rate-toujours'),
+    this.t('ecran.questions-de-recuperation.ex-le-nom-de-mon-voisin-d-enfance'),
+    this.t('ecran.questions-de-recuperation.ex-la-chanson-que-je-fredonne-sans-raison'),
+  ]);
 
   private readonly lignesSaisies = signal<readonly Ligne[]>([
     { enonce: '', reponse: '' },

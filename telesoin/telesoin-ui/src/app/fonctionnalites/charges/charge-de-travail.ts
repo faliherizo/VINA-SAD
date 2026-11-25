@@ -3,6 +3,9 @@ import { FormsModule } from '@angular/forms';
 
 import { STYLES_DES_HORAIRES } from '../horaires/styles-horaires';
 import { ChargeDeTravail, Heures, ServiceCharges, enHeures, refusEnClair, tauxEnClair } from './service-charges';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_CHARGE_DE_TRAVAIL } from './libelles-charge-de-travail';
+import { LIBELLES_SERVICE_CHARGES } from './libelles-service-charges';
 
 /** Mise en page commune aux deux écrans des charges : un tableau défile dans son cadre, jamais la page. */
 export const STYLES_DES_CHARGES = `
@@ -50,9 +53,9 @@ export const STYLES_DES_CHARGES = `
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
-        <h1>Charge de travail</h1>
+        <h1>{{ t('ecran.charge-de-travail.charge-de-travail') }}</h1>
         <p class="ts-entete-page__precision">
-          Heures planifiées et heures réalisées d'une équipe et de chacun de ses intervenants.
+          {{ t('ecran.charge-de-travail.heures-planifiees-et-heures-realisees') }}
         </p>
       </div>
     </header>
@@ -61,12 +64,12 @@ export const STYLES_DES_CHARGES = `
 
     <section class="ts-carte" aria-labelledby="titre-filtres">
       <div class="ts-carte__entete">
-        <h2 id="titre-filtres">Période et filtres</h2>
+        <h2 id="titre-filtres">{{ t('ecran.charge-de-travail.periode-et-filtres') }}</h2>
       </div>
       <div class="ts-carte__corps">
-        <form class="barre" (ngSubmit)="charger()" aria-label="Choisir la période et les filtres">
+        <form class="barre" (ngSubmit)="charger()" [attr.aria-label]="t('ecran.charge-de-travail.choisir-la-periode-et-les-filtres')">
           <div class="champ">
-            <label for="travail-equipe">Équipe</label>
+            <label for="travail-equipe">{{ t('ecran.charge-de-travail.equipe') }}</label>
             <select id="travail-equipe" class="ts-champ__controle" name="equipe" [(ngModel)]="equipe">
               @for (choix of charge()?.equipes ?? []; track choix.id) {
                 <option [value]="choix.id">{{ choix.libelle }}</option>
@@ -74,44 +77,42 @@ export const STYLES_DES_CHARGES = `
             </select>
           </div>
           <div class="champ">
-            <label for="travail-du">Du</label>
+            <label for="travail-du">{{ t('ecran.charge-de-travail.du') }}</label>
             <input id="travail-du" class="ts-champ__controle" type="date" name="du" [(ngModel)]="du" />
           </div>
           <div class="champ">
-            <label for="travail-au">Au</label>
+            <label for="travail-au">{{ t('ecran.charge-de-travail.au') }}</label>
             <input id="travail-au" class="ts-champ__controle" type="date" name="au" [(ngModel)]="au" />
           </div>
           <div class="champ">
-            <label for="travail-territoire">Territoire de l'usager</label>
+            <label for="travail-territoire">{{ t('ecran.charge-de-travail.territoire-de-l-usager') }}</label>
             <select id="travail-territoire" class="ts-champ__controle" name="territoire" [(ngModel)]="territoire">
-              <option value="">Tous les territoires</option>
+              <option value="">{{ t('ecran.charge-de-travail.tous-les-territoires') }}</option>
               @for (choix of charge()?.territoires ?? []; track choix.id) {
                 <option [value]="choix.id">{{ choix.libelle }}</option>
               }
             </select>
           </div>
           <div class="champ">
-            <label for="travail-mode">Type d'activité</label>
+            <label for="travail-mode">{{ t('ecran.charge-de-travail.type-d-activite') }}</label>
             <select id="travail-mode" class="ts-champ__controle" name="mode" [(ngModel)]="mode">
-              <option value="">Tous les types</option>
+              <option value="">{{ t('ecran.charge-de-travail.tous-les-types') }}</option>
               @for (choix of charge()?.modes ?? []; track choix.id) {
                 <option [value]="choix.id">{{ choix.libelle }}</option>
               }
             </select>
           </div>
-          <button type="submit" class="ts-bouton ts-bouton--principal">Afficher</button>
+          <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.charge-de-travail.afficher') }}</button>
         </form>
         @if (erreur()) {
           <p class="erreur" role="alert">{{ erreur() }}</p>
         }
         @if (charge(); as c) {
           <p class="totaux">
-            Du {{ c.du }} au {{ c.au }} — équipe : {{ resume(c.deLEquipe) }}.
-            Activités sans intervenant assigné : {{ resume(c.nonAssignees) }}.
+            {{ t('ecran.charge-de-travail.du-au-equipe-activites-sans-intervenant', { du: c.du, au: c.au, resume: resume(c.deLEquipe), resume2: resume(c.nonAssignees) }) }}
           </p>
           <p class="note">
-            Heures directes avec l'usager : celles des types d'activité marqués « direct » au référentiel des modes
-            d'intervention (visite, appel, téléconsultation…); les autres sont indirectes.
+            {{ t('ecran.charge-de-travail.heures-directes-avec-l-usager-celles-des-types') }}
           </p>
         }
       </div>
@@ -120,29 +121,29 @@ export const STYLES_DES_CHARGES = `
     @if (charge(); as c) {
       <section class="ts-carte" aria-labelledby="titre-intervenants">
         <div class="ts-carte__entete">
-          <h2 id="titre-intervenants">Par intervenant</h2>
+          <h2 id="titre-intervenants">{{ t('ecran.charge-de-travail.par-intervenant') }}</h2>
         </div>
         <div class="ts-carte__corps">
           <div class="ts-tableau-cadre" tabindex="0" role="region" aria-labelledby="titre-intervenants">
             <table class="ts-tableau">
-              <caption class="ts-lecteur-ecran">Heures planifiées et réalisées par intervenant</caption>
+              <caption class="ts-lecteur-ecran">{{ t('ecran.charge-de-travail.heures-planifiees-et-realisees-par-intervenant') }}</caption>
               <thead>
                 <tr>
-                  <th scope="col">Intervenant</th>
-                  <th scope="col" class="nombre">Planifié</th>
-                  <th scope="col" class="nombre">Réalisé</th>
-                  <th scope="col" class="nombre">Écart</th>
-                  <th scope="col" class="nombre">Taux</th>
-                  <th scope="col" class="nombre">Direct planifié</th>
-                  <th scope="col" class="nombre">Direct réalisé</th>
-                  <th scope="col" class="nombre">Activités</th>
+                  <th scope="col">{{ t('ecran.charge-de-travail.intervenant') }}</th>
+                  <th scope="col" class="nombre">{{ t('ecran.charge-de-travail.planifie') }}</th>
+                  <th scope="col" class="nombre">{{ t('ecran.charge-de-travail.realise') }}</th>
+                  <th scope="col" class="nombre">{{ t('ecran.charge-de-travail.ecart') }}</th>
+                  <th scope="col" class="nombre">{{ t('ecran.charge-de-travail.taux') }}</th>
+                  <th scope="col" class="nombre">{{ t('ecran.charge-de-travail.direct-planifie') }}</th>
+                  <th scope="col" class="nombre">{{ t('ecran.charge-de-travail.direct-realise') }}</th>
+                  <th scope="col" class="nombre">{{ t('ecran.charge-de-travail.activites') }}</th>
                 </tr>
               </thead>
               <tbody>
                 @for (ligne of c.intervenants; track ligne.intervenant) {
                   <tr>
                     <th scope="row">
-                      {{ ligne.intervenant }}{{ ligne.membre ? '' : ' (hors équipe)' }}
+                      {{ ligne.intervenant }}{{ (ligne.membre ? '' : ' ' + t('ecran.charge-de-travail.hors-equipe')) }}
                     </th>
                     <td class="nombre">{{ duree(ligne.heures.minutesPlanifiees) }}</td>
                     <td class="nombre">{{ duree(ligne.heures.minutesRealisees) }}</td>
@@ -153,24 +154,23 @@ export const STYLES_DES_CHARGES = `
                     <td class="nombre">{{ ligne.heures.activites }}</td>
                   </tr>
                 } @empty {
-                  <tr><td colspan="8">Aucun intervenant dans cette équipe.</td></tr>
+                  <tr><td colspan="8">{{ t('ecran.charge-de-travail.aucun-intervenant-dans-cette-equipe') }}</td></tr>
                 }
               </tbody>
             </table>
           </div>
           <p class="note">
-            Chaque intervenant compte toutes les activités où il est assigné, celles d'une autre équipe comprises;
-            une intervention conjointe compte pour chacun.
+            {{ t('ecran.charge-de-travail.chaque-intervenant-compte-toutes-les-activites') }}
           </p>
         </div>
       </section>
 
       <section class="ts-carte" aria-labelledby="titre-modes">
         <div class="ts-carte__entete">
-          <h2 id="titre-modes">Par type d'activité</h2>
+          <h2 id="titre-modes">{{ t('ecran.charge-de-travail.par-type-d-activite') }}</h2>
         </div>
         <div class="ts-carte__corps">
-          <ul class="liste" aria-label="Heures par type d'activité">
+          <ul class="liste" [attr.aria-label]="t('ecran.charge-de-travail.heures-par-type-d-activite')">
             @for (ligne of c.parMode; track ligne.mode.id) {
               <li class="ligne">
                 <div class="ligne__principal">
@@ -179,7 +179,7 @@ export const STYLES_DES_CHARGES = `
                 </div>
               </li>
             } @empty {
-              <li class="vide">Aucune activité sur cette période.</li>
+              <li class="vide">{{ t('ecran.charge-de-travail.aucune-activite-sur-cette-periode') }}</li>
             }
           </ul>
         </div>
@@ -188,6 +188,7 @@ export const STYLES_DES_CHARGES = `
   `,
 })
 export class ChargeDeTravailEcran {
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_CHARGE_DE_TRAVAIL, ...LIBELLES_SERVICE_CHARGES });
   private readonly service = inject(ServiceCharges);
 
   protected readonly duree = enHeures;
@@ -207,9 +208,7 @@ export class ChargeDeTravailEcran {
   }
 
   protected resume(heures: Heures): string {
-    return `${enHeures(heures.minutesPlanifiees)} planifiées, ${enHeures(heures.minutesRealisees)} réalisées `
-      + `(${tauxEnClair(heures.tauxDeRealisation)}), ${heures.activites} activité(s); directes avec l'usager : `
-      + `${enHeures(heures.directesPlanifiees)} planifiées, ${enHeures(heures.directesRealisees)} réalisées`;
+    return this.t('ecran.charge-de-travail.planifiees-realisees-activite-s-directes', { enHeures: enHeures(heures.minutesPlanifiees), enHeures2: enHeures(heures.minutesRealisees), tauxEnClair: tauxEnClair(heures.tauxDeRealisation), activites: heures.activites, enHeures3: enHeures(heures.directesPlanifiees), enHeures4: enHeures(heures.directesRealisees) });
   }
 
   protected async charger(): Promise<void> {
@@ -223,9 +222,9 @@ export class ChargeDeTravailEcran {
       this.equipe = charge.equipe ?? '';
       this.du = charge.du;
       this.au = charge.au;
-      this.annonce.set(`Charge de travail du ${charge.du} au ${charge.au} affichée.`);
+      this.annonce.set(this.t('ecran.charge-de-travail.charge-de-travail-du-au-affichee', { du: charge.du, au: charge.au }));
     } catch (erreur) {
-      this.erreur.set(refusEnClair(erreur));
+      this.erreur.set(refusEnClair(erreur, this.t));
     }
   }
 }

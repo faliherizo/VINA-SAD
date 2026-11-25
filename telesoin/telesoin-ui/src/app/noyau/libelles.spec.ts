@@ -1,11 +1,29 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
 import { urlApi } from './configuration';
 import { intercepteurErreurs } from './intercepteurs';
-import { LibellesDeLInterface, interpoler, libellesDeLEcran } from './libelles';
+import { LibellesDeLInterface, interpoler, libellesDeLEcran, livre } from './libelles';
 import { Notifications } from './notifications';
+
+const ESSAI = { 'ecran.essai.titre': 'Titre' } as const;
+
+@Component({ selector: 'ts-essai-traduit', changeDetection: ChangeDetectionStrategy.OnPush, template: `{{ t('ecran.essai.titre') }}` })
+class EssaiTraduit {
+  protected readonly t = libellesDeLEcran(ESSAI);
+}
+
+@Component({ selector: 'ts-essai-francais', changeDetection: ChangeDetectionStrategy.OnPush, template: `{{ t('ecran.essai.titre') }}` })
+class EssaiFrancais {
+  protected readonly t = libellesDeLEcran(ESSAI, { traduit: false });
+}
+
+@Component({ selector: 'ts-essai-enveloppe', changeDetection: ChangeDetectionStrategy.OnPush, template: '' })
+class EssaiEnveloppe {
+  protected readonly t = libellesDeLEcran(ESSAI, { annonce: false });
+}
 
 /** Libellés de l'interface surchargés par l'établissement (critère 1.2, ADR-0087). */
 describe('Libellés de l’interface', () => {
@@ -129,5 +147,27 @@ describe('Libellés de l’interface', () => {
     http.expectOne(adresse).flush({ 'ecran.essai.titre': 'Title' });
     await lecture;
     expect(t('ecran.essai.titre')).toBe('Title');
+  });
+
+  it('un paramètre nul s’affiche vide; `livre` rend la valeur livrée sans rien lire', () => {
+    expect(interpoler('{{a}}-{{b}}', { a: null, b: 0 })).toBe('-0');
+    expect(livre({ 'ecran.essai.titre': 'Essai {{n}}' })('ecran.essai.titre', { n: 2 })).toBe('Essai 2');
+    expect(livre({ 'ecran.essai.titre': 'Essai' })('ecran.essai.titre')).toBe('Essai');
+  });
+
+  it('un composant traduit annonce la langue servie; un composant encore français l’affiche et l’annonce', async () => {
+    const traduit = TestBed.createComponent(EssaiTraduit);
+    const francais = TestBed.createComponent(EssaiFrancais);
+    const enveloppe = TestBed.createComponent(EssaiEnveloppe);
+    const choix = libelles.choisirLaLangue('en');
+    http.expectOne(adresse).flush({ 'ecran.essai.titre': 'Title' });
+    await choix;
+    for (const essai of [traduit, francais, enveloppe]) essai.detectChanges();
+
+    expect(traduit.nativeElement.textContent).toBe('Title');
+    expect(traduit.nativeElement.getAttribute('lang')).toBe('en');
+    expect(francais.nativeElement.textContent).toBe('Titre');
+    expect(francais.nativeElement.getAttribute('lang')).toBe('fr');
+    expect(enveloppe.nativeElement.hasAttribute('lang')).toBeFalse();
   });
 });

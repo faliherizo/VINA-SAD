@@ -5,6 +5,8 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
+import { libellesDeLEcran, Traduction, livre } from '../../noyau/libelles';
+import { LIBELLES_CYCLES_DE_VIE } from './libelles-cycles-de-vie';
 
 export interface EtatDuCycle {
   readonly code: string;
@@ -46,12 +48,12 @@ export interface VueObjet {
 const ADRESSE = '/api/administration/cycles-de-vie';
 
 /** Libellés des natures que le code lit (ADR-0004) : l'écran n'en invente pas d'autres. */
-const LIBELLES_DES_NATURES: Readonly<Record<string, string>> = {
-  A_FAIRE: 'À faire',
-  EN_COURS: 'En cours',
-  FAITE: 'Faite (clôt la tâche)',
-  ANNULEE: 'Annulée (clôt la tâche)',
-};
+const LIBELLES_DES_NATURES = (traduire: Traduction<keyof typeof LIBELLES_CYCLES_DE_VIE> = livre(LIBELLES_CYCLES_DE_VIE)): Readonly<Record<string, string>> => ({
+  get A_FAIRE() { return traduire('ecran.cycles-de-vie.a-faire'); },
+  get EN_COURS() { return traduire('ecran.cycles-de-vie.en-cours'); },
+  get FAITE() { return traduire('ecran.cycles-de-vie.faite-clot-la-tache'); },
+  get ANNULEE() { return traduire('ecran.cycles-de-vie.annulee-clot-la-tache'); },
+});
 
 /**
  * Cycles de vie (DYN-08, ADR-0011) — l'administration compose la version suivante à partir de celle
@@ -66,10 +68,9 @@ const LIBELLES_DES_NATURES: Readonly<Record<string, string>> = {
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
-        <h1>Cycles de vie</h1>
+        <h1>{{ t('ecran.cycles-de-vie.cycles-de-vie') }}</h1>
         <p class="ts-entete-page__precision">
-          Les états d'une tâche et les actions qui la font avancer, propres à votre établissement. Chaque
-          publication crée une version; une tâche déjà ouverte garde les règles de la sienne.
+          {{ t('ecran.cycles-de-vie.les-etats-d-une-tache-et-les-actions') }}
         </p>
       </div>
     </header>
@@ -80,8 +81,8 @@ const LIBELLES_DES_NATURES: Readonly<Record<string, string>> = {
       @if (enVigueur(); as courante) {
         <section class="ts-carte" aria-labelledby="titre-en-vigueur">
           <div class="ts-carte__entete">
-            <h2 id="titre-en-vigueur">Version {{ courante.version }} en vigueur</h2>
-            <span class="meta">publiée par {{ courante.publiePar }}, le {{ courante.publieA | date: 'd MMM y, HH:mm' }}</span>
+            <h2 id="titre-en-vigueur">{{ t('ecran.cycles-de-vie.version-en-vigueur', { version: courante.version }) }}</h2>
+            <span class="meta">{{ t('ecran.cycles-de-vie.publiee', { publiePar: courante.publiePar, publieA: (courante.publieA | date: 'd MMM y, HH:mm') }) }}</span>
           </div>
           <div class="ts-carte__corps">
             <ul class="resume">
@@ -89,47 +90,47 @@ const LIBELLES_DES_NATURES: Readonly<Record<string, string>> = {
                 <li>
                   <strong>{{ transition.libelle }}</strong> : {{ libelleEtat(courante, transition.de) }} →
                   {{ libelleEtat(courante, transition.vers) }}
-                  <span class="meta">({{ transition.permission }}{{ transition.motifExige ? ', motif exigé' : '' }})</span>
+                  <span class="meta">({{ transition.permission }}{{ (transition.motifExige ? t('ecran.cycles-de-vie.motif-exige') : '') }})</span>
                 </li>
               }
             </ul>
             @if (vue.versions.length > 1) {
-              <p class="meta">Versions antérieures : {{ anterieures() }}.</p>
+              <p class="meta">{{ t('ecran.cycles-de-vie.versions-anterieures', { anterieures: anterieures() }) }}</p>
             }
           </div>
         </section>
       }
 
       <form class="ts-carte" aria-labelledby="titre-suivante" (submit)="$event.preventDefault(); publier()">
-        <div class="ts-carte__entete"><h2 id="titre-suivante">Composer la version suivante</h2></div>
+        <div class="ts-carte__entete"><h2 id="titre-suivante">{{ t('ecran.cycles-de-vie.composer-la-version-suivante') }}</h2></div>
         <div class="ts-carte__corps">
           <fieldset>
-            <legend>États</legend>
+            <legend>{{ t('ecran.cycles-de-vie.etats') }}</legend>
             <div class="table-defilante">
               <table>
-                <caption class="ts-lecteur-ecran">États de la version suivante</caption>
+                <caption class="ts-lecteur-ecran">{{ t('ecran.cycles-de-vie.etats-de-la-version-suivante') }}</caption>
                 <thead>
-                  <tr><th scope="col">Code</th><th scope="col">Libellé</th><th scope="col">Nature</th><th scope="col">Initial</th><th scope="col"><span class="ts-lecteur-ecran">Retirer</span></th></tr>
+                  <tr><th scope="col">{{ t('ecran.cycles-de-vie.code') }}</th><th scope="col">{{ t('ecran.cycles-de-vie.libelle') }}</th><th scope="col">{{ t('ecran.cycles-de-vie.nature') }}</th><th scope="col">{{ t('ecran.cycles-de-vie.initial') }}</th><th scope="col"><span class="ts-lecteur-ecran">{{ t('ecran.cycles-de-vie.retirer') }}</span></th></tr>
                 </thead>
                 <tbody>
                   @for (etat of etats(); track $index; let rang = $index) {
                     <tr>
-                      <td><input class="ts-champ__controle" [attr.aria-label]="'Code de l’état ' + (rang + 1)" [value]="etat.code" (input)="majEtat(rang, 'code', $event)" /></td>
-                      <td><input class="ts-champ__controle" [attr.aria-label]="'Libellé de l’état ' + (rang + 1)" [value]="etat.libelle" (input)="majEtat(rang, 'libelle', $event)" /></td>
+                      <td><input class="ts-champ__controle" [attr.aria-label]="t('ecran.cycles-de-vie.code-de-l-etat', { rang: rang + 1 })" [value]="etat.code" (input)="majEtat(rang, 'code', $event)" /></td>
+                      <td><input class="ts-champ__controle" [attr.aria-label]="t('ecran.cycles-de-vie.libelle-de-l-etat', { rang: rang + 1 })" [value]="etat.libelle" (input)="majEtat(rang, 'libelle', $event)" /></td>
                       <td>
-                        <select class="ts-champ__controle" [attr.aria-label]="'Nature de l’état ' + (rang + 1)" (change)="majEtat(rang, 'nature', $event)">
+                        <select class="ts-champ__controle" [attr.aria-label]="t('ecran.cycles-de-vie.nature-de-l-etat', { rang: rang + 1 })" (change)="majEtat(rang, 'nature', $event)">
                           @for (nature of vue.natures; track nature) {
                             <option [value]="nature" [selected]="nature === etat.nature">{{ libelleNature(nature) }}</option>
                           }
                         </select>
                       </td>
                       <td>
-                        <input type="radio" name="etat-initial" class="choix" [attr.aria-label]="'État initial : ' + (etat.libelle || etat.code || 'état ' + (rang + 1))"
+                        <input type="radio" name="etat-initial" class="choix" [attr.aria-label]="t('ecran.cycles-de-vie.etat-initial', { etat: (etat.libelle || etat.code || t('ecran.cycles-de-vie.etat', { rang: rang + 1 })) })"
                                [checked]="etatInitial() === etat.code" (change)="etatInitial.set(etat.code)" />
                       </td>
                       <td>
                         <button type="button" class="ts-bouton ts-bouton--compact" (click)="retirerEtat(rang)">
-                          Retirer<span class="ts-lecteur-ecran"> l’état {{ etat.libelle || rang + 1 }}</span>
+                          {{ t('ecran.cycles-de-vie.retirer') }}<span class="ts-lecteur-ecran"> {{ t('ecran.cycles-de-vie.l-etat', { etat: etat.libelle || rang + 1 }) }}</span>
                         </button>
                       </td>
                     </tr>
@@ -137,11 +138,11 @@ const LIBELLES_DES_NATURES: Readonly<Record<string, string>> = {
                 </tbody>
               </table>
             </div>
-            <button type="button" class="ts-bouton ts-bouton--compact" (click)="ajouterEtat(vue)">Ajouter un état</button>
+            <button type="button" class="ts-bouton ts-bouton--compact" (click)="ajouterEtat(vue)">{{ t('ecran.cycles-de-vie.ajouter-un-etat') }}</button>
           </fieldset>
 
           <fieldset>
-            <legend>Transitions</legend>
+            <legend>{{ t('ecran.cycles-de-vie.transitions') }}</legend>
             <datalist id="permissions-connues">
               @for (permission of permissions(); track permission) {
                 <option [value]="permission"></option>
@@ -149,37 +150,37 @@ const LIBELLES_DES_NATURES: Readonly<Record<string, string>> = {
             </datalist>
             <div class="table-defilante">
               <table>
-                <caption class="ts-lecteur-ecran">Transitions de la version suivante</caption>
+                <caption class="ts-lecteur-ecran">{{ t('ecran.cycles-de-vie.transitions-de-la-version-suivante') }}</caption>
                 <thead>
-                  <tr><th scope="col">Code</th><th scope="col">Action</th><th scope="col">De</th><th scope="col">Vers</th><th scope="col">Permission</th><th scope="col">Motif</th><th scope="col"><span class="ts-lecteur-ecran">Retirer</span></th></tr>
+                  <tr><th scope="col">{{ t('ecran.cycles-de-vie.code') }}</th><th scope="col">{{ t('ecran.cycles-de-vie.action') }}</th><th scope="col">{{ t('ecran.cycles-de-vie.de') }}</th><th scope="col">{{ t('ecran.cycles-de-vie.vers') }}</th><th scope="col">{{ t('ecran.cycles-de-vie.permission') }}</th><th scope="col">{{ t('ecran.cycles-de-vie.motif') }}</th><th scope="col"><span class="ts-lecteur-ecran">{{ t('ecran.cycles-de-vie.retirer') }}</span></th></tr>
                 </thead>
                 <tbody>
                   @for (transition of transitions(); track $index; let rang = $index) {
                     <tr>
-                      <td><input class="ts-champ__controle" [attr.aria-label]="'Code de la transition ' + (rang + 1)" [value]="transition.code" (input)="majTransition(rang, 'code', $event)" /></td>
-                      <td><input class="ts-champ__controle" [attr.aria-label]="'Action de la transition ' + (rang + 1)" [value]="transition.libelle" (input)="majTransition(rang, 'libelle', $event)" /></td>
+                      <td><input class="ts-champ__controle" [attr.aria-label]="t('ecran.cycles-de-vie.code-de-la-transition', { rang: rang + 1 })" [value]="transition.code" (input)="majTransition(rang, 'code', $event)" /></td>
+                      <td><input class="ts-champ__controle" [attr.aria-label]="t('ecran.cycles-de-vie.action-de-la-transition', { rang: rang + 1 })" [value]="transition.libelle" (input)="majTransition(rang, 'libelle', $event)" /></td>
                       <td>
-                        <select class="ts-champ__controle" [attr.aria-label]="'État de départ de la transition ' + (rang + 1)" (change)="majTransition(rang, 'de', $event)">
+                        <select class="ts-champ__controle" [attr.aria-label]="t('ecran.cycles-de-vie.etat-de-depart-de-la-transition', { rang: rang + 1 })" (change)="majTransition(rang, 'de', $event)">
                           @for (etat of etats(); track $index) {
                             <option [value]="etat.code" [selected]="etat.code === transition.de">{{ etat.libelle || etat.code }}</option>
                           }
                         </select>
                       </td>
                       <td>
-                        <select class="ts-champ__controle" [attr.aria-label]="'État d’arrivée de la transition ' + (rang + 1)" (change)="majTransition(rang, 'vers', $event)">
+                        <select class="ts-champ__controle" [attr.aria-label]="t('ecran.cycles-de-vie.etat-d-arrivee-de-la-transition', { rang: rang + 1 })" (change)="majTransition(rang, 'vers', $event)">
                           @for (etat of etats(); track $index) {
                             <option [value]="etat.code" [selected]="etat.code === transition.vers">{{ etat.libelle || etat.code }}</option>
                           }
                         </select>
                       </td>
-                      <td><input class="ts-champ__controle" list="permissions-connues" [attr.aria-label]="'Permission de la transition ' + (rang + 1)" [value]="transition.permission" (input)="majTransition(rang, 'permission', $event)" /></td>
+                      <td><input class="ts-champ__controle" list="permissions-connues" [attr.aria-label]="t('ecran.cycles-de-vie.permission-de-la-transition', { rang: rang + 1 })" [value]="transition.permission" (input)="majTransition(rang, 'permission', $event)" /></td>
                       <td>
-                        <input type="checkbox" class="choix" [attr.aria-label]="'Motif exigé pour la transition ' + (rang + 1)"
+                        <input type="checkbox" class="choix" [attr.aria-label]="t('ecran.cycles-de-vie.motif-exige-pour-la-transition', { rang: rang + 1 })"
                                [checked]="transition.motifExige" (change)="majMotif(rang, $event)" />
                       </td>
                       <td>
                         <button type="button" class="ts-bouton ts-bouton--compact" (click)="retirerTransition(rang)">
-                          Retirer<span class="ts-lecteur-ecran"> la transition {{ transition.libelle || rang + 1 }}</span>
+                          {{ t('ecran.cycles-de-vie.retirer') }}<span class="ts-lecteur-ecran"> {{ t('ecran.cycles-de-vie.la-transition', { transition: transition.libelle || rang + 1 }) }}</span>
                         </button>
                       </td>
                     </tr>
@@ -187,15 +188,15 @@ const LIBELLES_DES_NATURES: Readonly<Record<string, string>> = {
                 </tbody>
               </table>
             </div>
-            <button type="button" class="ts-bouton ts-bouton--compact" (click)="ajouterTransition()">Ajouter une transition</button>
+            <button type="button" class="ts-bouton ts-bouton--compact" (click)="ajouterTransition()">{{ t('ecran.cycles-de-vie.ajouter-une-transition') }}</button>
           </fieldset>
 
           @if (refus(); as raison) {
-            <p class="refus" role="alert">Publication refusée : {{ raison }}</p>
+            <p class="refus" role="alert">{{ t('ecran.cycles-de-vie.publication-refusee', { raison }) }}</p>
           }
           <div class="actions">
-            <button type="submit" class="ts-bouton ts-bouton--principal">Publier la version {{ (enVigueur()?.version ?? 0) + 1 }}</button>
-            <button type="button" class="ts-bouton" (click)="repartirDeLaVersionEnVigueur()">Repartir de la version en vigueur</button>
+            <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.cycles-de-vie.publier-la-version', { version: (enVigueur()?.version ?? 0) + 1 }) }}</button>
+            <button type="button" class="ts-bouton" (click)="repartirDeLaVersionEnVigueur()">{{ t('ecran.cycles-de-vie.repartir-de-la-version-en-vigueur') }}</button>
           </div>
         </div>
       </form>
@@ -220,6 +221,7 @@ const LIBELLES_DES_NATURES: Readonly<Record<string, string>> = {
   `,
 })
 export class CyclesDeVie implements OnInit {
+  protected readonly t = libellesDeLEcran(LIBELLES_CYCLES_DE_VIE);
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
 
@@ -232,7 +234,7 @@ export class CyclesDeVie implements OnInit {
   protected readonly annonce = signal('');
   protected readonly enVigueur = computed(() => this.objet()?.versions[0] ?? null);
   protected readonly anterieures = computed(() =>
-    (this.objet()?.versions.slice(1) ?? []).map((version) => `version ${version.version}`).join(', '),
+    (this.objet()?.versions.slice(1) ?? []).map((version) => this.t('ecran.cycles-de-vie.version', { version: version.version })).join(', '),
   );
 
   async ngOnInit(): Promise<void> {
@@ -240,7 +242,7 @@ export class CyclesDeVie implements OnInit {
   }
 
   protected libelleNature(nature: string): string {
-    return LIBELLES_DES_NATURES[nature] ?? nature;
+    return LIBELLES_DES_NATURES(this.t)[nature] ?? nature;
   }
 
   protected libelleEtat(version: VersionDuCycle, code: string): string {
@@ -327,14 +329,14 @@ export class CyclesDeVie implements OnInit {
         }),
       );
       this.refus.set(null);
-      this.notifications.succes(`Version ${publiee.version} publiée.`);
-      this.annonce.set(`Version ${publiee.version} publiée.`);
+      this.notifications.succes(this.t('ecran.cycles-de-vie.version-publiee', { version: publiee.version }));
+      this.annonce.set(this.t('ecran.cycles-de-vie.version-publiee', { version: publiee.version }));
       await this.charger();
     } catch (erreur) {
       // La raison du refus est celle du serveur, qui valide le cycle en entier : on la garde à
       // l'écran, à côté de ce qu'il faut corriger, plutôt que dans un message qui disparaît.
       const detail = (erreur as { error?: { detail?: string } }).error?.detail;
-      this.refus.set(detail ?? 'le serveur n’a pas accepté cette version.');
+      this.refus.set(detail ?? this.t('ecran.cycles-de-vie.le-serveur-n-a-pas-accepte-cette-version'));
     }
   }
 

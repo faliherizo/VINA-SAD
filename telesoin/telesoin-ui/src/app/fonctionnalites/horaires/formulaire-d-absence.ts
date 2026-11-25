@@ -4,6 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { Choix } from '../organisation/service-organisation';
 import { CommandeDAbsence, commandeDAbsence } from './service-horaires';
 import { STYLES_DES_HORAIRES } from './styles-horaires';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_FORMULAIRE_D_ABSENCE } from './libelles-formulaire-d-absence';
 
 /**
  * Déclarer une absence (critère 5.1, ADR-0033) : son type, une journée entière ou des heures précises,
@@ -16,54 +18,55 @@ import { STYLES_DES_HORAIRES } from './styles-horaires';
   imports: [FormsModule],
   styles: [STYLES_DES_HORAIRES],
   template: `
-    <form class="formulaire" (ngSubmit)="declarer()" [attr.aria-label]="'Déclarer une absence'">
+    <form class="formulaire" (ngSubmit)="declarer()" [attr.aria-label]="t('ecran.formulaire-d-absence.declarer-une-absence')">
       <div class="grille">
         <div class="champ">
-          <label [for]="prefixe() + '-type'">Type d'absence</label>
+          <label [for]="prefixe() + '-type'">{{ t('ecran.formulaire-d-absence.type-d-absence') }}</label>
           <select [id]="prefixe() + '-type'" class="ts-champ__controle" name="type" [(ngModel)]="type" required>
-            <option value="">— Choisissez —</option>
+            <option value="">{{ t('ecran.formulaire-d-absence.choisissez') }}</option>
             @for (valeur of types(); track valeur.id) {
               <option [value]="valeur.id">{{ valeur.libelle }}</option>
             }
           </select>
         </div>
         <div class="champ">
-          <label [for]="prefixe() + '-du'">Du</label>
+          <label [for]="prefixe() + '-du'">{{ t('ecran.formulaire-d-absence.du') }}</label>
           <input [id]="prefixe() + '-du'" class="ts-champ__controle" type="date" name="du" [(ngModel)]="du" required />
         </div>
         <div class="champ">
-          <label [for]="prefixe() + '-au'">Au</label>
+          <label [for]="prefixe() + '-au'">{{ t('ecran.formulaire-d-absence.au') }}</label>
           <input [id]="prefixe() + '-au'" class="ts-champ__controle" type="date" name="au" [(ngModel)]="au" required />
         </div>
       </div>
       <label class="case">
         <input type="checkbox" name="journeeEntiere" [(ngModel)]="journeeEntiere" />
-        Journées entières
+        {{ t('ecran.formulaire-d-absence.journees-entieres') }}
       </label>
       @if (!journeeEntiere) {
         <div class="grille">
           <div class="champ">
-            <label [for]="prefixe() + '-debut'">Heure de début</label>
+            <label [for]="prefixe() + '-debut'">{{ t('ecran.formulaire-d-absence.heure-de-debut') }}</label>
             <input [id]="prefixe() + '-debut'" class="ts-champ__controle" type="time" name="debut" [(ngModel)]="debut" />
           </div>
           <div class="champ">
-            <label [for]="prefixe() + '-fin'">Heure de fin (non comprise)</label>
+            <label [for]="prefixe() + '-fin'">{{ t('ecran.formulaire-d-absence.heure-de-fin-non-comprise') }}</label>
             <input [id]="prefixe() + '-fin'" class="ts-champ__controle" type="time" name="fin" [(ngModel)]="fin" />
           </div>
         </div>
       }
       <div class="champ">
-        <label [for]="prefixe() + '-motif'">Précision (facultative)</label>
+        <label [for]="prefixe() + '-motif'">{{ t('ecran.formulaire-d-absence.precision-facultative') }}</label>
         <input [id]="prefixe() + '-motif'" class="ts-champ__controle" name="motif" maxlength="512" [(ngModel)]="motif" />
       </div>
       <div class="actions">
-        <button type="submit" class="ts-bouton ts-bouton--principal">Déclarer l'absence</button>
-        <button type="button" class="ts-bouton ts-bouton--discret" (click)="abandon.emit()">Annuler</button>
+        <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.formulaire-d-absence.declarer-l-absence') }}</button>
+        <button type="button" class="ts-bouton ts-bouton--discret" (click)="abandon.emit()">{{ t('ecran.formulaire-d-absence.annuler') }}</button>
       </div>
     </form>
   `,
 })
 export class FormulaireDAbsence {
+  protected readonly t = libellesDeLEcran(LIBELLES_FORMULAIRE_D_ABSENCE);
   readonly types = input.required<readonly Choix[]>();
   readonly prefixe = input('absence');
   readonly declaration = output<CommandeDAbsence>();

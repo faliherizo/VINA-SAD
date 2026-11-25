@@ -6,6 +6,8 @@ import {
   ServiceDictionnaireDeDonnees,
   filtrerLesTables,
 } from './service-dictionnaire-de-donnees';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_DICTIONNAIRE_DE_DONNEES } from './libelles-dictionnaire-de-donnees';
 
 /**
  * Dictionnaire de données (critère 11.3 du Devis, ADR-0034; FONC-T07) : chaque table que l'export complet
@@ -19,13 +21,12 @@ import {
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
-        <h1>Dictionnaire de données</h1>
+        <h1>{{ t('ecran.dictionnaire-de-donnees.dictionnaire-de-donnees') }}</h1>
         <p class="ts-entete-page__precision">
-          Chaque table des données de l'établissement, ses colonnes et ce qu'elles signifient — le même
-          dictionnaire que celui remis avec l'export complet. Il ne contient aucune donnée.
+          {{ t('ecran.dictionnaire-de-donnees.chaque-table-des-donnees-de-l-etablissement') }}
         </p>
       </div>
-      <a class="ts-bouton telecharger" [href]="adresseCsv">Télécharger le dictionnaire (CSV)</a>
+      <a class="ts-bouton telecharger" [href]="adresseCsv">{{ t('ecran.dictionnaire-de-donnees.telecharger-le-dictionnaire-csv') }}</a>
     </header>
 
     <p class="ts-lecteur-ecran" role="status">{{ annonce() }}</p>
@@ -33,36 +34,36 @@ import {
     @if (dictionnaire(); as contenu) {
       <section class="ts-carte" aria-labelledby="titre-tables">
         <div class="ts-carte__entete">
-          <h2 id="titre-tables">Tables ({{ tables().length }} sur {{ contenu.tables.length }})</h2>
-          <p class="aide">Version du schéma : {{ contenu.versionDuSchema }}</p>
+          <h2 id="titre-tables">{{ t('ecran.dictionnaire-de-donnees.tables', { tables: tables().length, tables2: contenu.tables.length }) }}</h2>
+          <p class="aide">{{ t('ecran.dictionnaire-de-donnees.version-du-schema', { versionDuSchema: contenu.versionDuSchema }) }}</p>
         </div>
         <div class="ts-carte__corps">
           <div class="champ recherche">
-            <label for="recherche-dictionnaire">Chercher une table, une colonne ou un mot</label>
+            <label for="recherche-dictionnaire">{{ t('ecran.dictionnaire-de-donnees.chercher-une-table-une-colonne-ou-un-mot') }}</label>
             <input id="recherche-dictionnaire" class="ts-champ__controle" type="search" name="terme"
                    [ngModel]="terme()" (ngModelChange)="chercher($event)" />
           </div>
-          <ul class="tables" aria-label="Tables décrites">
+          <ul class="tables" [attr.aria-label]="t('ecran.dictionnaire-de-donnees.tables-decrites')">
             @for (table of tables(); track table.nom) {
               <li>
                 <details class="table">
                   <summary>
                     <span class="table__nom">{{ table.nom }}</span>
-                    <span class="table__signification">{{ table.signification || 'Sans description' }}</span>
+                    <span class="table__signification">{{ table.signification || t('ecran.dictionnaire-de-donnees.sans-description') }}</span>
                   </summary>
-                  <p class="aide">Fichier {{ table.fichier }} · portée : {{ table.portee }} · {{ table.colonnes.length }} colonne(s)</p>
+                  <p class="aide">{{ t('ecran.dictionnaire-de-donnees.fichier-portee-colonne', { fichier: table.fichier, portee: table.portee, colonnes: table.colonnes.length }) }}</p>
                   <dl class="colonnes">
                     @for (colonne of table.colonnes; track colonne.nom) {
                       <div>
-                        <dt>{{ colonne.nom }} <span class="type">{{ colonne.type }}{{ colonne.obligatoire ? ', obligatoire' : '' }}</span></dt>
-                        <dd>{{ colonne.signification || 'Sans description' }}</dd>
+                        <dt>{{ colonne.nom }} <span class="type">{{ colonne.type }}{{ (colonne.obligatoire ? t('ecran.dictionnaire-de-donnees.obligatoire') : '') }}</span></dt>
+                        <dd>{{ colonne.signification || t('ecran.dictionnaire-de-donnees.sans-description') }}</dd>
                       </div>
                     }
                   </dl>
                 </details>
               </li>
             } @empty {
-              <li class="vide">Aucune table ne correspond à « {{ terme() }} ».</li>
+              <li class="vide">{{ t('ecran.dictionnaire-de-donnees.aucune-table-ne-correspond', { terme: terme() }) }}</li>
             }
           </ul>
         </div>
@@ -70,7 +71,7 @@ import {
 
       <section class="ts-carte" aria-labelledby="titre-exclusions">
         <div class="ts-carte__entete">
-          <h2 id="titre-exclusions">Ce que l'export laisse</h2>
+          <h2 id="titre-exclusions">{{ t('ecran.dictionnaire-de-donnees.ce-que-l-export-laisse') }}</h2>
         </div>
         <div class="ts-carte__corps">
           <dl class="colonnes">
@@ -85,8 +86,8 @@ import {
       </section>
     } @else if (erreur()) {
       <div class="ts-carte ts-etat-vide">
-        <strong>Dictionnaire indisponible</strong>
-        <span>Le dictionnaire n'a pas pu être lu.</span>
+        <strong>{{ t('ecran.dictionnaire-de-donnees.dictionnaire-indisponible') }}</strong>
+        <span>{{ t('ecran.dictionnaire-de-donnees.le-dictionnaire-n-a-pas-pu-etre-lu') }}</span>
       </div>
     } @else {
       <div class="ts-squelette squelette"></div>
@@ -204,6 +205,7 @@ import {
   `,
 })
 export class DictionnaireDeDonneesEcran {
+  protected readonly t = libellesDeLEcran(LIBELLES_DICTIONNAIRE_DE_DONNEES, { traduit: false });
   private readonly service = inject(ServiceDictionnaireDeDonnees);
 
   protected readonly adresseCsv = this.service.adresseCsv();
@@ -219,7 +221,7 @@ export class DictionnaireDeDonneesEcran {
 
   protected chercher(terme: string): void {
     this.terme.set(terme);
-    this.annonce.set(`${this.tables().length} table(s) correspondent.`);
+    this.annonce.set(this.t('ecran.dictionnaire-de-donnees.table-s-correspondent', { tables: this.tables().length }));
   }
 
   private async charger(): Promise<void> {

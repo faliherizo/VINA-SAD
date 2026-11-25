@@ -9,6 +9,9 @@ import {
   formaterEcart,
   libelleDeRubrique,
 } from './modeles-securite';
+import { libellesDeLEcran, Traduction, livre } from '../../noyau/libelles';
+import { LIBELLES_REGISTRE_SECURITE } from './libelles-registre-securite';
+import { LIBELLES_MODELES_SECURITE } from './libelles-modeles-securite';
 
 /** Ce qu'on peut ajouter à un événement, selon qui le lit. */
 export type ActionSurEvenement =
@@ -25,15 +28,15 @@ export interface DemandeDAction {
   readonly action: ActionSurEvenement;
 }
 
-const LIBELLES_D_ACTION: Readonly<Record<ActionSurEvenement, string>> = {
-  signaler: 'Signaler à l’organisme',
-  mesure: 'Consigner une mesure',
-  'compte-rendu': 'Rendre compte d’une mesure',
-  preuve: 'Consigner une preuve',
-  complement: 'Ajouter un complément',
-  rapport: 'Produire le rapport',
-  observation: 'Ajouter une observation',
-};
+const LIBELLES_D_ACTION = (traduire: Traduction<keyof typeof LIBELLES_REGISTRE_SECURITE> = livre(LIBELLES_REGISTRE_SECURITE)): Readonly<Record<ActionSurEvenement, string>> => ({
+  get signaler() { return traduire('ecran.registre-securite.signaler-a-l-organisme'); },
+  get mesure() { return traduire('ecran.registre-securite.consigner-une-mesure'); },
+  get 'compte-rendu'() { return traduire('ecran.registre-securite.rendre-compte-d-une-mesure'); },
+  get preuve() { return traduire('ecran.registre-securite.consigner-une-preuve'); },
+  get complement() { return traduire('ecran.registre-securite.ajouter-un-complement'); },
+  get rapport() { return traduire('ecran.registre-securite.produire-le-rapport'); },
+  get observation() { return traduire('ecran.registre-securite.ajouter-une-observation'); },
+});
 
 /**
  * Registre des événements de sécurité (FONC-S08, Contrat 10.23.05) : pour chaque événement, l'écart
@@ -61,50 +64,47 @@ const LIBELLES_D_ACTION: Readonly<Record<ActionSurEvenement, string>> = {
             </div>
             @if (evenement.signale) {
               <p class="delai">
-                Signalé {{ ecart(evenement) }} après la prise de connaissance.
+                {{ t('ecran.registre-securite.signale-apres-la-prise-de-connaissance', { ecart: ecart(evenement) }) }}
               </p>
             } @else {
               <p class="ts-avis ts-avis--avertissement">
-                <strong>Non signalé à l’organisme</strong> — {{ ecart(evenement) }} depuis la prise de connaissance.
-                Le contrat exige un signalement immédiat (10.23.05 b).
+                <strong>{{ t('ecran.registre-securite.non-signale-a-l-organisme') }}</strong> {{ t('ecran.registre-securite.depuis-la-prise-de-connaissance-le-contrat', { ecart: ecart(evenement) }) }}
               </p>
             }
             <p class="attenue">
-              {{ evenement.origine === 'DETECTION' ? 'Issu d’une détection qualifiée' : 'Saisi par l’exploitation' }}
-              · connu le {{ evenement.priseDeConnaissance | date: 'medium' }}
-              · ouvert par {{ evenement.ouvertPar }} le {{ evenement.ouvertA | date: 'medium' }}
+              {{ t(evenement.origine === 'DETECTION' ? 'ecran.registre-securite.issu-d-une-detection-qualifiee-connu-le-ouvert' : 'ecran.registre-securite.saisi-par-l-exploitation-connu-le-ouvert', { priseDeConnaissance: (evenement.priseDeConnaissance | date: 'medium'), ouvertPar: evenement.ouvertPar, ouvertA: (evenement.ouvertA | date: 'medium') }) }}
             </p>
 
             @if (evenement.signalement; as signalement) {
-              <dl class="rubriques" [attr.aria-label]="'Signalement — ' + evenement.titre">
-                <dt>i) Renseignements visés</dt>
-                <dd>{{ signalement.renseignementsVises ?? 'Non connus : ' + signalement.raisonSiInconnus }}</dd>
-                <dt>ii) Circonstances</dt>
+              <dl class="rubriques" [attr.aria-label]="t('ecran.registre-securite.signalement', { evenement: evenement.titre })">
+                <dt>{{ t('ecran.registre-securite.i-renseignements-vises') }}</dt>
+                <dd>{{ signalement.renseignementsVises ?? t('ecran.registre-securite.non-connus', { raisonSiInconnus: signalement.raisonSiInconnus }) }}</dd>
+                <dt>{{ t('ecran.registre-securite.ii-circonstances') }}</dt>
                 <dd>
                   {{ signalement.circonstances }}
-                  <span class="attenue">— cause : {{ signalement.cause ?? 'non encore établie' }}</span>
+                  <span class="attenue">{{ t('ecran.registre-securite.cause', { cause: signalement.cause ?? t('ecran.registre-securite.non-encore-etablie') }) }}</span>
                 </dd>
-                <dt>iii) Date ou période</dt>
+                <dt>{{ t('ecran.registre-securite.iii-date-ou-periode') }}</dt>
                 <dd>
                   {{ signalement.survenuDu | date: 'longDate' }}
-                  @if (signalement.survenuAu) { au {{ signalement.survenuAu | date: 'longDate' }} }
-                  @if (signalement.periodeApproximative) { (approximation) }
+                  @if (signalement.survenuAu) { {{ t('ecran.registre-securite.au', { survenuAu: (signalement.survenuAu | date: 'longDate') }) }} }
+                  @if (signalement.periodeApproximative) { {{ t('ecran.registre-securite.approximation') }} }
                 </dd>
-                <dt>iv) Prise de connaissance</dt>
+                <dt>{{ t('ecran.registre-securite.iv-prise-de-connaissance') }}</dt>
                 <dd>{{ evenement.priseDeConnaissance | date: 'medium' }}</dd>
-                <dt>v) Personnes concernées</dt>
+                <dt>{{ t('ecran.registre-securite.v-personnes-concernees') }}</dt>
                 <dd>
-                  {{ signalement.personnes }}, dont {{ signalement.personnesAuQuebec }} au Québec
-                  @if (signalement.nombresApproximatifs) { (approximation) }
+                  {{ t('ecran.registre-securite.dont-au-quebec', { personnes: signalement.personnes, personnesAuQuebec: signalement.personnesAuQuebec }) }}
+                  @if (signalement.nombresApproximatifs) { {{ t('ecran.registre-securite.approximation') }} }
                 </dd>
-                <dt>vi) Mesures</dt>
+                <dt>{{ t('ecran.registre-securite.vi-mesures') }}</dt>
                 <dd>{{ mesures(evenement) }}</dd>
               </dl>
-              <p class="attenue">Signalé par {{ signalement.signalePar }} le {{ signalement.signaleA | date: 'medium' }}</p>
+              <p class="attenue">{{ t('ecran.registre-securite.signale', { signalePar: signalement.signalePar, signaleA: (signalement.signaleA | date: 'medium') }) }}</p>
             }
 
             @if (evenement.inscriptions.length > 0) {
-              <h4 class="sous-titre">Suites ({{ evenement.inscriptions.length }})</h4>
+              <h4 class="sous-titre">{{ t('ecran.registre-securite.suites', { inscriptions: evenement.inscriptions.length }) }}</h4>
               <ol class="inscriptions">
                 @for (inscription of evenement.inscriptions; track inscription.identifiant) {
                   <li>
@@ -118,16 +118,16 @@ const LIBELLES_D_ACTION: Readonly<Record<ActionSurEvenement, string>> = {
             }
 
             @if (evenement.rapport; as rapport) {
-              <h4 class="sous-titre">Rapport post-événement (10.23.05 c)</h4>
+              <h4 class="sous-titre">{{ t('ecran.registre-securite.rapport-post-evenement-10-23-05-c') }}</h4>
               <dl class="rubriques">
-                <dt>i) Causes</dt>
+                <dt>{{ t('ecran.registre-securite.i-causes') }}</dt>
                 <dd>{{ rapport.causes }}</dd>
-                <dt>ii) Actions entreprises</dt>
+                <dt>{{ t('ecran.registre-securite.ii-actions-entreprises') }}</dt>
                 <dd>{{ rapport.actions }}</dd>
-                <dt>iii) Mesures contre la récurrence</dt>
+                <dt>{{ t('ecran.registre-securite.iii-mesures-contre-la-recurrence') }}</dt>
                 <dd>{{ rapport.mesuresDePrevention }}</dd>
               </dl>
-              <p class="attenue">Produit par {{ rapport.produitPar }} le {{ rapport.produitA | date: 'medium' }}</p>
+              <p class="attenue">{{ t('ecran.registre-securite.produit', { produitPar: rapport.produitPar, produitA: (rapport.produitA | date: 'medium') }) }}</p>
             }
 
             @if (actionsDe(evenement).length > 0) {
@@ -142,7 +142,7 @@ const LIBELLES_D_ACTION: Readonly<Record<ActionSurEvenement, string>> = {
           </article>
         </li>
       } @empty {
-        <li class="attenue">Aucun événement de sécurité inscrit.</li>
+        <li class="attenue">{{ t('ecran.registre-securite.aucun-evenement-de-securite-inscrit') }}</li>
       }
     </ul>
   `,
@@ -231,6 +231,7 @@ const LIBELLES_D_ACTION: Readonly<Record<ActionSurEvenement, string>> = {
   `,
 })
 export class RegistreSecurite {
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_REGISTRE_SECURITE, ...LIBELLES_MODELES_SECURITE });
   readonly evenements = input.required<readonly VueEvenementDeSecurite[]>();
   readonly libelle = input.required<string>();
   /** L'exploitation tient le registre; l'établissement le lit et y observe. */
@@ -238,25 +239,25 @@ export class RegistreSecurite {
   readonly action = output<DemandeDAction>();
 
   protected etape(evenement: VueEvenementDeSecurite): string {
-    return ETAPES[evenement.etape];
+    return ETAPES(this.t)[evenement.etape];
   }
 
   protected ecart(evenement: VueEvenementDeSecurite): string {
-    return formaterEcart(evenement.ecartDeSignalementSecondes);
+    return formaterEcart(evenement.ecartDeSignalementSecondes, this.t);
   }
 
   protected nature(inscription: VueInscription): string {
-    return NATURES[inscription.nature];
+    return NATURES(this.t)[inscription.nature];
   }
 
   protected precision(inscription: VueInscription): string {
     switch (inscription.nature) {
       case 'MESURE':
-        return `${inscription.precision === 'PRISE' ? 'prise le' : 'envisagée pour le'} ${inscription.date ?? ''}`;
+        return this.t(inscription.precision === 'PRISE' ? 'ecran.registre-securite.prise' : 'ecran.registre-securite.envisagee', { inscription: inscription.date ?? '' });
       case 'COMPLEMENT':
-        return libelleDeRubrique(inscription.precision);
+        return libelleDeRubrique(inscription.precision, this.t);
       case 'PREUVE':
-        return `conservée : ${inscription.precision ?? ''}`;
+        return this.t('ecran.registre-securite.conservee', { precision: inscription.precision ?? '' });
       default:
         return '';
     }
@@ -265,12 +266,12 @@ export class RegistreSecurite {
   protected mesures(evenement: VueEvenementDeSecurite): string {
     const mesures = evenement.inscriptions.filter((inscription) => inscription.nature === 'MESURE');
     return mesures.length === 0
-      ? 'Aucune mesure inscrite pour l’instant.'
+      ? this.t('ecran.registre-securite.aucune-mesure-inscrite-pour-l-instant')
       : mesures.map((mesure) => `${mesure.texte} (${this.precision(mesure)})`).join(' · ');
   }
 
   protected libelleDAction(cle: ActionSurEvenement): string {
-    return LIBELLES_D_ACTION[cle];
+    return LIBELLES_D_ACTION(this.t)[cle];
   }
 
   protected actionsDe(evenement: VueEvenementDeSecurite): ActionSurEvenement[] {

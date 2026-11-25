@@ -5,6 +5,8 @@ import { RouterLink } from '@angular/router';
 import { ChargeurProgressif } from '../../partage/chargeur-progressif';
 import { TuileIndicateur } from '../../partage/tuile-indicateur';
 import { EtatSuivi, ServiceCohorte } from './service-cohorte';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_COHORTE } from './libelles-cohorte';
 
 /**
  * Cohorte suivie — écran manquant du volet « gestion clinique et populationnelle » (section 10.1).
@@ -23,25 +25,25 @@ import { EtatSuivi, ServiceCohorte } from './service-cohorte';
   template: `
     <section class="entete">
       <div>
-        <h1>Cohorte suivie</h1>
+        <h1>{{ t('ecran.cohorte.cohorte-suivie') }}</h1>
         <p class="sous-titre">
-          Usagers de votre établissement, quel que soit l'état de leur suivi.
+          {{ t('ecran.cohorte.usagers-de-votre-etablissement-quel-que-soit') }}
         </p>
       </div>
 
       <div class="indicateurs">
-        <ts-tuile-indicateur intitule="Usagers listés" [valeur]="service.total()" />
+        <ts-tuile-indicateur [intitule]="t('ecran.cohorte.usagers-listes')" [valeur]="service.total()" />
         <ts-tuile-indicateur
-          intitule="Suivis interrompus"
+          [intitule]="t('ecran.cohorte.suivis-interrompus')"
           [valeur]="service.nombreInterrompus()"
-          precision="parmi les lignes chargées"
+          [precision]="t('ecran.cohorte.parmi-les-lignes-chargees')"
           [saillante]="service.nombreInterrompus() > 0"
         />
       </div>
     </section>
 
-    <section class="barre-outils" aria-label="Filtres de la cohorte">
-      <div class="filtres" role="group" aria-label="Filtrer par état de suivi">
+    <section class="barre-outils" [attr.aria-label]="t('ecran.cohorte.filtres-de-la-cohorte')">
+      <div class="filtres" role="group" [attr.aria-label]="t('ecran.cohorte.filtrer-par-etat-de-suivi')">
         @for (filtre of filtres; track filtre.libelle) {
           <button
             type="button"
@@ -56,43 +58,42 @@ import { EtatSuivi, ServiceCohorte } from './service-cohorte';
       </div>
 
       <label class="recherche">
-        <span class="ts-lecteur-ecran">Rechercher un usager ou un protocole</span>
+        <span class="ts-lecteur-ecran">{{ t('ecran.cohorte.rechercher-un-usager-ou-un-protocole') }}</span>
         <input
           type="search"
           class="ts-champ__controle"
-          placeholder="Rechercher un usager ou un protocole"
+          [attr.placeholder]="t('ecran.cohorte.rechercher-un-usager-ou-un-protocole')"
           [value]="service.termeRecherche()"
           (change)="rechercher($event)"
         />
       </label>
     </section>
 
-    <section aria-label="Liste des usagers suivis">
+    <section [attr.aria-label]="t('ecran.cohorte.liste-des-usagers-suivis')">
       @if (service.enChargement() && service.elements().length === 0) {
         @for (rang of squelettes; track rang) {
           <div class="ts-squelette squelette-ligne"></div>
         }
       } @else if (service.elements().length === 0) {
         <div class="ts-carte ts-etat-vide">
-          <strong>Aucun usager</strong>
-          <span>Aucun suivi ne correspond aux critères appliqués.</span>
+          <strong>{{ t('ecran.cohorte.aucun-usager') }}</strong>
+          <span>{{ t('ecran.cohorte.aucun-suivi-ne-correspond-aux-criteres') }}</span>
         </div>
       } @else {
         <div class="ts-carte">
           <div class="tableau-defilant">
             <table>
               <caption class="ts-lecteur-ecran">
-                Usagers suivis, {{ service.nombreCharges() }} lignes chargées sur
-                {{ service.total() }}
+                {{ t('ecran.cohorte.usagers-suivis-lignes-chargees', { nombreCharges: service.nombreCharges(), total: service.total() }) }}
               </caption>
               <thead>
                 <tr>
-                  <th scope="col">Usager</th>
-                  <th scope="col">Protocole</th>
-                  <th scope="col">État du suivi</th>
-                  <th scope="col" class="numerique">Jours</th>
-                  <th scope="col">Depuis le</th>
-                  <th scope="col"><span class="ts-lecteur-ecran">Actions</span></th>
+                  <th scope="col">{{ t('ecran.cohorte.usager') }}</th>
+                  <th scope="col">{{ t('ecran.cohorte.protocole') }}</th>
+                  <th scope="col">{{ t('ecran.cohorte.etat-du-suivi') }}</th>
+                  <th scope="col" class="numerique">{{ t('ecran.cohorte.jours') }}</th>
+                  <th scope="col">{{ t('ecran.cohorte.depuis') }}</th>
+                  <th scope="col"><span class="ts-lecteur-ecran">{{ t('ecran.cohorte.actions') }}</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -101,7 +102,7 @@ import { EtatSuivi, ServiceCohorte } from './service-cohorte';
                     <!-- Le nom d'abord, l'identifiant en second : une liste de quatre cents
                          « 1111…1111 » ne se parcourt pas, et l'on n'y reconnaît personne. -->
                     <th scope="row" class="usager">
-                      {{ ligne.nomAffichage ?? 'Sans fiche au registre' }}
+                      {{ ligne.nomAffichage ?? t('ecran.cohorte.sans-fiche-au-registre') }}
                       <span class="ts-chiffres identifiant">{{ abreger(ligne.usager) }}</span>
                     </th>
                     <td>{{ ligne.codeProtocole }}</td>
@@ -123,7 +124,7 @@ import { EtatSuivi, ServiceCohorte } from './service-cohorte';
                         class="ts-bouton ts-bouton--compact"
                         [routerLink]="['/usagers', ligne.usager]"
                       >
-                        Ouvrir<span class="ts-lecteur-ecran"> le dossier de l'usager</span>
+                        {{ t('ecran.cohorte.ouvrir') }}<span class="ts-lecteur-ecran"> {{ t('ecran.cohorte.le-dossier-de-l-usager') }}</span>
                       </a>
                     </td>
                   </tr>
@@ -285,16 +286,17 @@ import { EtatSuivi, ServiceCohorte } from './service-cohorte';
   `,
 })
 export class Cohorte implements OnInit {
+  protected readonly t = libellesDeLEcran(LIBELLES_COHORTE);
   protected readonly service = inject(ServiceCohorte);
 
   protected readonly squelettes = [1, 2, 3, 4, 5, 6] as const;
 
-  protected readonly filtres: readonly { libelle: string; etats: readonly EtatSuivi[] }[] = [
-    { libelle: 'Suivis en cours', etats: ['ACTIF', 'SUSPENDU'] },
-    { libelle: 'Actifs', etats: ['ACTIF'] },
-    { libelle: 'Suspendus', etats: ['SUSPENDU'] },
-    { libelle: 'Tous', etats: [] },
-  ];
+  protected readonly filtres: readonly { libelle: string; etats: readonly EtatSuivi[] }[] = ((t) => ([
+    { get libelle() { return t('ecran.cohorte.suivis-en-cours'); }, etats: ['ACTIF', 'SUSPENDU'] },
+    { get libelle() { return t('ecran.cohorte.actifs'); }, etats: ['ACTIF'] },
+    { get libelle() { return t('ecran.cohorte.suspendus'); }, etats: ['SUSPENDU'] },
+    { get libelle() { return t('ecran.cohorte.tous'); }, etats: [] },
+  ]))(this.t);
 
   ngOnInit(): void {
     void this.service.rafraichir();

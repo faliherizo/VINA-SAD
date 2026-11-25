@@ -5,6 +5,8 @@ import { firstValueFrom } from 'rxjs';
 import { urlApi } from '../../noyau/configuration';
 import { Horloge } from '../../noyau/horloge';
 import { Notifications } from '../../noyau/notifications';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_SERVICE_CONSOLE } from './libelles-service-console';
 
 export interface ModeleDisponible {
   readonly code: string;
@@ -58,6 +60,7 @@ export interface ResultatDeBanc {
  */
 @Injectable({ providedIn: 'root' })
 export class ServiceConsole {
+  private readonly t = libellesDeLEcran(LIBELLES_SERVICE_CONSOLE);
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
   private readonly horloge = inject(Horloge);
@@ -152,8 +155,8 @@ export class ServiceConsole {
         this.http.post(urlApi('/api/parc'), { numeroDeSerie, famille, modele }),
       );
       this.notifications.succes(
-        'Appareil entré au parc',
-        `« ${numeroDeSerie} » est prêt à être apparié à une personne suivie.`,
+        this.t('ecran.service-console.appareil-entre-au-parc'),
+        this.t('ecran.service-console.est-pret-a-etre-apparie-a-une-personne-suivie', { numeroDeSerie }),
       );
       return true;
     } catch {

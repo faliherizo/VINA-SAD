@@ -1,17 +1,19 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 
 import { ServiceReglageRappels } from './service-reglage-rappels';
+import { libellesDeLEcran, Traduction, livre } from '../../noyau/libelles';
+import { LIBELLES_REGLAGE_RAPPELS } from './libelles-reglage-rappels';
 
 /**
  * Fuseaux offerts. Le premier, sans code, suit le fuseau de l'établissement (DYN-05) : c'est le
  * défaut, et le seul qui suive un changement de ce fuseau. Les autres s'imposent aux rappels; le
  * Québec en couvre deux — l'Est, et l'extrême est de la Côte-Nord.
  */
-const FUSEAUX: readonly { readonly code: string; readonly libelle: string }[] = [
-  { code: '', libelle: 'Celui de l’établissement' },
-  { code: 'America/Toronto', libelle: 'Heure de l’Est (Montréal, Québec)' },
-  { code: 'America/Blanc-Sablon', libelle: 'Heure de l’Atlantique (Blanc-Sablon)' },
-];
+const FUSEAUX = (traduire: Traduction<keyof typeof LIBELLES_REGLAGE_RAPPELS> = livre(LIBELLES_REGLAGE_RAPPELS)): readonly { readonly code: string; readonly libelle: string }[] => ([
+  { code: '', get libelle() { return traduire('ecran.reglage-rappels.celui-de-l-etablissement'); } },
+  { code: 'America/Toronto', get libelle() { return traduire('ecran.reglage-rappels.heure-de-l-est-montreal-quebec'); } },
+  { code: 'America/Blanc-Sablon', get libelle() { return traduire('ecran.reglage-rappels.heure-de-l-atlantique-blanc-sablon'); } },
+]);
 
 /**
  * Horaire des rappels de l’établissement — section 10.3 de l'avis.
@@ -30,10 +32,9 @@ const FUSEAUX: readonly { readonly code: string; readonly libelle: string }[] = 
   template: `
     <section class="entete">
       <div>
-        <h1>Horaire des rappels</h1>
+        <h1>{{ t('ecran.reglage-rappels.horaire-des-rappels') }}</h1>
         <p class="sous-titre">
-          Quand un rappel peut être présenté à l'usager, et combien de temps à l'avance. Ce réglage
-          s'applique à tous les protocoles de l’établissement.
+          {{ t('ecran.reglage-rappels.quand-un-rappel-peut-etre-presente-a-l-usager') }}
         </p>
       </div>
     </section>
@@ -41,8 +42,7 @@ const FUSEAUX: readonly { readonly code: string; readonly libelle: string }[] = 
     @if (service.reglage(); as reglage) {
       @if (reglage.parDefaut) {
         <p class="ts-avis ts-avis--information" role="status">
-          Aucun horaire n’a encore été fixé pour votre établissement. Les valeurs ci-dessous sont
-          celles appliquées par défaut : une journée de service ordinaire, de 8 h à 20 h.
+          {{ t('ecran.reglage-rappels.aucun-horaire-n-a-encore-ete-fixe-pour-votre') }}
         </p>
       }
 
@@ -52,27 +52,26 @@ const FUSEAUX: readonly { readonly code: string; readonly libelle: string }[] = 
         la page — le geste paraît sans effet, et rien ne dit pourquoi.
       -->
       <form class="ts-carte formulaire" (submit)="enregistrer($event)">
-        <h2 id="titre-horaire">Heures où l'on peut déranger</h2>
+        <h2 id="titre-horaire">{{ t('ecran.reglage-rappels.heures-ou-l-on-peut-deranger') }}</h2>
         <p class="explication">
-          Hors de cette plage, aucun rappel n'est présenté, même si l'échéance est proche. Un rappel
-          qui s’affiche la nuit ne fait pas prendre la mesure : il réveille.
+          {{ t('ecran.reglage-rappels.hors-de-cette-plage-aucun-rappel') }}
         </p>
 
         <div class="formulaire__champs" role="group" aria-labelledby="titre-horaire">
           <div class="ts-champ">
-            <label class="ts-champ__intitule" for="debut">Début de la journée</label>
+            <label class="ts-champ__intitule" for="debut">{{ t('ecran.reglage-rappels.debut-de-la-journee') }}</label>
             <input id="debut" type="time" class="ts-champ__controle" [value]="debut()"
                    (change)="debut.set(valeurDe($event))" required />
           </div>
 
           <div class="ts-champ">
-            <label class="ts-champ__intitule" for="fin">Fin de la journée</label>
+            <label class="ts-champ__intitule" for="fin">{{ t('ecran.reglage-rappels.fin-de-la-journee') }}</label>
             <input id="fin" type="time" class="ts-champ__controle" [value]="fin()"
                    (change)="fin.set(valeurDe($event))" required />
           </div>
 
           <div class="ts-champ">
-            <label class="ts-champ__intitule" for="fuseau">Fuseau</label>
+            <label class="ts-champ__intitule" for="fuseau">{{ t('ecran.reglage-rappels.fuseau') }}</label>
             <select id="fuseau" class="ts-champ__controle" [value]="fuseau()"
                     (change)="fuseau.set(valeurDe($event))">
               @for (choix of fuseaux(); track choix.code) {
@@ -84,21 +83,20 @@ const FUSEAUX: readonly { readonly code: string; readonly libelle: string }[] = 
           </div>
         </div>
 
-        <h2 id="titre-delais">Avance et délai de grâce</h2>
+        <h2 id="titre-delais">{{ t('ecran.reglage-rappels.avance-et-delai-de-grace') }}</h2>
         <p class="explication">
-          Trop tôt, le rappel est oublié avant l’échéance ; trop tard, il cesse d’annoncer pour se
-          mettre à constater une mesure que la personne ne peut plus prendre.
+          {{ t('ecran.reglage-rappels.trop-tot-le-rappel-est-oublie-avant-l-echeance') }}
         </p>
 
         <div class="formulaire__champs" role="group" aria-labelledby="titre-delais">
           <div class="ts-champ">
-            <label class="ts-champ__intitule" for="avance">Avance (minutes)</label>
+            <label class="ts-champ__intitule" for="avance">{{ t('ecran.reglage-rappels.avance-minutes') }}</label>
             <input id="avance" type="number" class="ts-champ__controle" min="1" max="1440"
                    [value]="avance()" (change)="avance.set(nombreDe($event))" required />
           </div>
 
           <div class="ts-champ">
-            <label class="ts-champ__intitule" for="grace">Délai de grâce (minutes)</label>
+            <label class="ts-champ__intitule" for="grace">{{ t('ecran.reglage-rappels.delai-de-grace-minutes') }}</label>
             <input id="grace" type="number" class="ts-champ__controle" min="1" max="1440"
                    [value]="grace()" (change)="grace.set(nombreDe($event))" required />
           </div>
@@ -107,12 +105,12 @@ const FUSEAUX: readonly { readonly code: string; readonly libelle: string }[] = 
         <div class="formulaire__actions">
           <button type="submit" class="ts-bouton ts-bouton--principal"
                   [disabled]="service.enEnregistrement()">
-            {{ service.enEnregistrement() ? 'Enregistrement…' : 'Enregistrer l’horaire' }}
+            {{ t(service.enEnregistrement() ? 'ecran.reglage-rappels.enregistrement' : 'ecran.reglage-rappels.enregistrer-l-horaire') }}
           </button>
         </div>
       </form>
     } @else {
-      <p class="ts-avis" role="status">Chargement de l'horaire…</p>
+      <p class="ts-avis" role="status">{{ t('ecran.reglage-rappels.chargement-de-l-horaire') }}</p>
     }
   `,
   styles: `
@@ -162,6 +160,7 @@ const FUSEAUX: readonly { readonly code: string; readonly libelle: string }[] = 
   `,
 })
 export class ReglageRappels implements OnInit {
+  protected readonly t = libellesDeLEcran(LIBELLES_REGLAGE_RAPPELS);
   protected readonly service = inject(ServiceReglageRappels);
   /**
    * Les fuseaux offerts, plus celui que l'établissement aurait imposé hors de cette liste : sans
@@ -171,9 +170,9 @@ export class ReglageRappels implements OnInit {
   protected readonly fuseaux = computed(() => {
     const reglage = this.service.reglage();
     const impose = reglage?.fuseauImpose ? reglage.fuseau : '';
-    return FUSEAUX.some((choix) => choix.code === impose)
-      ? FUSEAUX
-      : [...FUSEAUX, { code: impose, libelle: impose }];
+    return FUSEAUX(this.t).some((choix) => choix.code === impose)
+      ? FUSEAUX(this.t)
+      : [...FUSEAUX(this.t), { code: impose, libelle: impose }];
   });
 
   protected readonly debut = signal('08:00');

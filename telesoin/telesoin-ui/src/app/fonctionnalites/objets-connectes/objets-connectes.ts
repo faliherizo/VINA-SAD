@@ -6,6 +6,8 @@ import { ChargeurProgressif } from '../../partage/chargeur-progressif';
 import { SelecteurUsager } from '../../partage/selecteur-usager';
 import { TuileIndicateur } from '../../partage/tuile-indicateur';
 import { ServiceObjetsConnectes, VueAppairage, VueModele } from './service-objets-connectes';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_OBJETS_CONNECTES } from './libelles-objets-connectes';
 
 /**
  * Objets connectés — section 9 de l'avis.
@@ -29,39 +31,37 @@ import { ServiceObjetsConnectes, VueAppairage, VueModele } from './service-objet
   template: `
     <section class="entete">
       <div>
-        <h1>Objets connectés</h1>
+        <h1>{{ t('ecran.objets-connectes.objets-connectes') }}</h1>
         <p class="sous-titre">
-          Quel appareil parle quel protocole, à qui il est connecté, et ce qu'il a transmis.
+          {{ t('ecran.objets-connectes.quel-appareil-parle-quel-protocole-a-qui-il') }}
         </p>
       </div>
 
       <div class="indicateurs">
-        <ts-tuile-indicateur intitule="Modèles pris en charge" [valeur]="service.catalogue().length" />
+        <ts-tuile-indicateur [intitule]="t('ecran.objets-connectes.modeles-pris-en-charge')" [valeur]="service.catalogue().length" />
         <ts-tuile-indicateur
-          intitule="Appareils connectés"
+          [intitule]="t('ecran.objets-connectes.appareils-connectes')"
           [valeur]="service.appareilsActifs()"
-          precision="appairages actifs"
+          [precision]="t('ecran.objets-connectes.appairages-actifs')"
         />
       </div>
     </section>
 
-    <section class="ts-carte bloc" aria-label="Catalogue des modèles">
+    <section class="ts-carte bloc" [attr.aria-label]="t('ecran.objets-connectes.catalogue-des-modeles')">
       <div class="bloc__entete">
-        <h2>Modèles pris en charge</h2>
+        <h2>{{ t('ecran.objets-connectes.modeles-pris-en-charge') }}</h2>
         <button
           type="button"
           class="ts-bouton ts-bouton--compact"
           [attr.aria-pressed]="service.sansTelephone()"
           (click)="service.basculerSansTelephone()"
         >
-          Sans téléphone ni Internet
+          {{ t('ecran.objets-connectes.sans-telephone-ni-internet') }}
         </button>
       </div>
 
       <p class="precision">
-        Le statut d'homologation est déclaratif et doit être confirmé auprès du fabricant avant tout
-        déploiement clinique. Un champ affirmant « homologué » sans référence vérifiable
-        dispenserait de poser la question.
+        {{ t('ecran.objets-connectes.le-statut-d-homologation-est-declaratif') }}
       </p>
 
       <ul class="modeles">
@@ -81,46 +81,42 @@ import { ServiceObjetsConnectes, VueAppairage, VueModele } from './service-objet
               <span class="etiquettes">
                 <span class="ts-badge ts-badge--information">{{ modele.libelleProtocole }}</span>
                 @if (!modele.exigeUnePasserelle) {
-                  <span class="ts-badge ts-badge--succes">Sans passerelle</span>
+                  <span class="ts-badge ts-badge--succes">{{ t('ecran.objets-connectes.sans-passerelle') }}</span>
                 }
               </span>
             </button>
 
             @if (modeleOuvert() === modele.code) {
               <dl [id]="'fiche-' + modele.code" class="fiche">
-                <div><dt>Statut commercial</dt><dd>{{ modele.statutCommercial }}</dd></div>
-                <div><dt>Homologation Santé Canada</dt><dd>{{ modele.homologationSanteCanada }}</dd></div>
-                <div><dt>Paramètres recueillis</dt><dd>{{ modele.parametresRecueillis.join(', ') }}</dd></div>
-                <div><dt>Précision et fiabilité</dt><dd>{{ modele.precision }}</dd></div>
-                <div><dt>Fréquence de collecte</dt><dd>toutes les {{ modele.frequenceHeures }} h</dd></div>
-                <div><dt>Mode de transmission</dt><dd>{{ modele.libelleProtocole }}</dd></div>
-                <div><dt>Format de message</dt><dd>{{ modele.libelleFormat }}</dd></div>
-                <div><dt>Connectivité requise</dt><dd>{{ modele.connectivite }}</dd></div>
+                <div><dt>{{ t('ecran.objets-connectes.statut-commercial') }}</dt><dd>{{ modele.statutCommercial }}</dd></div>
+                <div><dt>{{ t('ecran.objets-connectes.homologation-sante-canada') }}</dt><dd>{{ modele.homologationSanteCanada }}</dd></div>
+                <div><dt>{{ t('ecran.objets-connectes.parametres-recueillis') }}</dt><dd>{{ modele.parametresRecueillis.join(', ') }}</dd></div>
+                <div><dt>{{ t('ecran.objets-connectes.precision-et-fiabilite') }}</dt><dd>{{ modele.precision }}</dd></div>
+                <div><dt>{{ t('ecran.objets-connectes.frequence-de-collecte') }}</dt><dd>{{ t('ecran.objets-connectes.toutes-les-h', { frequenceHeures: modele.frequenceHeures }) }}</dd></div>
+                <div><dt>{{ t('ecran.objets-connectes.mode-de-transmission') }}</dt><dd>{{ modele.libelleProtocole }}</dd></div>
+                <div><dt>{{ t('ecran.objets-connectes.format-de-message') }}</dt><dd>{{ modele.libelleFormat }}</dd></div>
+                <div><dt>{{ t('ecran.objets-connectes.connectivite-requise') }}</dt><dd>{{ modele.connectivite }}</dd></div>
                 <div>
-                  <dt>Fonctionnement hors connexion</dt>
+                  <dt>{{ t('ecran.objets-connectes.fonctionnement-hors-connexion') }}</dt>
                   <dd>
-                    {{
-                      modele.fonctionneHorsConnexion
-                        ? modele.mesuresMemorisees + ' mesures mémorisées puis retransmises'
-                        : 'Non : la trame est perdue si le réseau manque'
-                    }}
+                    {{ modele.fonctionneHorsConnexion ? t('ecran.objets-connectes.mesures-memorisees-puis-retransmises', { mesuresMemorisees: modele.mesuresMemorisees }) : t('ecran.objets-connectes.non-la-trame-est-perdue-si-le-reseau-manque') }}
                   </dd>
                 </div>
-                <div><dt>Autonomie énergétique</dt><dd>{{ modele.autonomieJours }} jours</dd></div>
-                <div><dt>Exigences d'appariement</dt><dd>{{ modele.appariement }}</dd></div>
-                <div><dt>Accessoires et consommables</dt><dd>{{ modele.consommables }}</dd></div>
-                <div><dt>Installation</dt><dd>{{ modele.installation }}</dd></div>
-                <div><dt>Entretien</dt><dd>{{ modele.entretien }}</dd></div>
-                <div><dt>Désinfection et remise en circulation</dt><dd>{{ modele.desinfection }}</dd></div>
-                <div><dt>Durée de vie utile</dt><dd>{{ modele.dureeDeVieJours }} jours</dd></div>
-                <div><dt>Mises à jour du micrologiciel</dt><dd>{{ modele.miseAJourMicrologiciel }}</dd></div>
-                <div><dt>Cybersécurité</dt><dd>{{ modele.cybersecurite }}</dd></div>
+                <div><dt>{{ t('ecran.objets-connectes.autonomie-energetique') }}</dt><dd>{{ t('ecran.objets-connectes.jours', { autonomieJours: modele.autonomieJours }) }}</dd></div>
+                <div><dt>{{ t('ecran.objets-connectes.exigences-d-appariement') }}</dt><dd>{{ modele.appariement }}</dd></div>
+                <div><dt>{{ t('ecran.objets-connectes.accessoires-et-consommables') }}</dt><dd>{{ modele.consommables }}</dd></div>
+                <div><dt>{{ t('ecran.objets-connectes.installation') }}</dt><dd>{{ modele.installation }}</dd></div>
+                <div><dt>{{ t('ecran.objets-connectes.entretien') }}</dt><dd>{{ modele.entretien }}</dd></div>
+                <div><dt>{{ t('ecran.objets-connectes.desinfection-et-remise-en-circulation') }}</dt><dd>{{ modele.desinfection }}</dd></div>
+                <div><dt>{{ t('ecran.objets-connectes.duree-de-vie-utile') }}</dt><dd>{{ t('ecran.objets-connectes.jours-2', { dureeDeVieJours: modele.dureeDeVieJours }) }}</dd></div>
+                <div><dt>{{ t('ecran.objets-connectes.mises-a-jour-du-micrologiciel') }}</dt><dd>{{ modele.miseAJourMicrologiciel }}</dd></div>
+                <div><dt>{{ t('ecran.objets-connectes.cybersecurite') }}</dt><dd>{{ modele.cybersecurite }}</dd></div>
                 <div class="pleine-largeur">
-                  <dt>Usager sans téléphone intelligent ni Internet</dt>
+                  <dt>{{ t('ecran.objets-connectes.usager-sans-telephone-intelligent-ni-internet') }}</dt>
                   <dd>{{ modele.optionSansTelephone }}</dd>
                 </div>
                 <div class="pleine-largeur">
-                  <dt>Contrat de données</dt>
+                  <dt>{{ t('ecran.objets-connectes.contrat-de-donnees') }}</dt>
                   <dd><code>{{ modele.contratDeDonnees }}</code></dd>
                 </div>
               </dl>
@@ -128,8 +124,8 @@ import { ServiceObjetsConnectes, VueAppairage, VueModele } from './service-objet
               <!-- La marche à suivre est déduite du modèle, non recopiée : un appareil qui cesse
                    d'exiger une passerelle perd l'étape correspondante le jour même. C'est ici
                    qu'on la cherche — au moment de brancher l'appareil chez quelqu'un. -->
-              <section class="mise-en-service" [attr.aria-label]="'Mise en service — ' + modele.modele">
-                <h3>Mise en service, pas à pas</h3>
+              <section class="mise-en-service" [attr.aria-label]="t('ecran.objets-connectes.mise-en-service', { modele: modele.modele })">
+                <h3>{{ t('ecran.objets-connectes.mise-en-service-pas-a-pas') }}</h3>
                 <ol class="etapes">
                   @for (etape of modele.miseEnService; track etape.rang) {
                     <li class="etape">
@@ -145,24 +141,24 @@ import { ServiceObjetsConnectes, VueAppairage, VueModele } from './service-objet
             }
           </li>
         } @empty {
-          <li class="vide">Aucun modèle ne correspond au filtre appliqué.</li>
+          <li class="vide">{{ t('ecran.objets-connectes.aucun-modele-ne-correspond-au-filtre-applique') }}</li>
         }
       </ul>
     </section>
 
-    <section class="ts-carte bloc" aria-label="Connexion d'un appareil">
+    <section class="ts-carte bloc" [attr.aria-label]="t('ecran.objets-connectes.connexion-d-un-appareil')">
       <div class="bloc__entete">
-        <h2>Connecter un appareil</h2>
+        <h2>{{ t('ecran.objets-connectes.connecter-un-appareil') }}</h2>
       </div>
 
       <div class="saisie">
         <label class="ts-champ">
-          <span class="ts-champ__intitule">Numéro de série</span>
+          <span class="ts-champ__intitule">{{ t('ecran.objets-connectes.numero-de-serie') }}</span>
           <input #numero type="text" class="ts-champ__controle" autocomplete="off" />
         </label>
 
         <label class="ts-champ">
-          <span class="ts-champ__intitule">Modèle</span>
+          <span class="ts-champ__intitule">{{ t('ecran.objets-connectes.modele') }}</span>
           <select #modeleChoisi class="ts-champ__controle">
             @for (modele of service.catalogue(); track modele.code) {
               <option [value]="modele.code">{{ modele.libelleFamille }} — {{ modele.modele }}</option>
@@ -178,7 +174,7 @@ import { ServiceObjetsConnectes, VueAppairage, VueModele } from './service-objet
           <ts-selecteur-usager [(usager)]="usagerChoisi" />
         } @else {
           <label class="ts-champ">
-            <span class="ts-champ__intitule">Identifiant de l'usager</span>
+            <span class="ts-champ__intitule">{{ t('ecran.objets-connectes.identifiant-de-l-usager') }}</span>
             <input
               #usager
               type="text"
@@ -191,8 +187,7 @@ import { ServiceObjetsConnectes, VueAppairage, VueModele } from './service-objet
                  élargirait un accès pour une raison d'écran. L'identifiant vient de la demande de
                  livraison. -->
             <span id="aide-usager-parc" class="ts-champ__aide">
-              Repris de la demande de livraison. Votre habilitation ne donne pas accès à la liste
-              des usagers suivis.
+              {{ t('ecran.objets-connectes.repris-de-la-demande-de-livraison-votre') }}
             </span>
           </label>
         }
@@ -203,13 +198,13 @@ import { ServiceObjetsConnectes, VueAppairage, VueModele } from './service-objet
           [disabled]="peutChercherUnUsager() && usagerChoisi().length === 0"
           (click)="appairer(numero, modeleChoisi)"
         >
-          Connecter
+          {{ t('ecran.objets-connectes.connecter') }}
         </button>
       </div>
 
       <div class="saisie">
         <label class="ts-champ">
-          <span class="ts-champ__intitule">Valeur à simuler</span>
+          <span class="ts-champ__intitule">{{ t('ecran.objets-connectes.valeur-a-simuler') }}</span>
           <input #valeur type="number" step="0.1" value="94" class="ts-champ__controle" />
         </label>
 
@@ -218,12 +213,12 @@ import { ServiceObjetsConnectes, VueAppairage, VueModele } from './service-objet
           class="ts-bouton"
           (click)="simuler(numero, modeleChoisi, valeur)"
         >
-          Simuler une trame
+          {{ t('ecran.objets-connectes.simuler-une-trame') }}
         </button>
 
         @if (service.simulation(); as trame) {
           <button type="button" class="ts-bouton" (click)="service.deposerLaSimulation()">
-            Déposer cette trame
+            {{ t('ecran.objets-connectes.deposer-cette-trame') }}
           </button>
         }
       </div>
@@ -231,8 +226,7 @@ import { ServiceObjetsConnectes, VueAppairage, VueModele } from './service-objet
       @if (service.simulation(); as trame) {
         <div class="trame-simulee">
           <p class="precision">
-            Trame que produirait l'appareil. Elle traverse ensuite le décodeur de production, sans
-            chemin réservé.
+            {{ t('ecran.objets-connectes.trame-que-produirait-l-appareil-elle-traverse') }}
           </p>
           @if (trame.chargeHexadecimale) {
             <code class="ts-chiffres">{{ trame.chargeHexadecimale }}</code>
@@ -243,31 +237,31 @@ import { ServiceObjetsConnectes, VueAppairage, VueModele } from './service-objet
       }
     </section>
 
-    <section class="ts-carte bloc" aria-label="Appareils connectés">
+    <section class="ts-carte bloc" [attr.aria-label]="t('ecran.objets-connectes.appareils-connectes')">
       <div class="bloc__entete">
-        <h2>Appareils connectés</h2>
+        <h2>{{ t('ecran.objets-connectes.appareils-connectes') }}</h2>
         <span class="ts-etiquette">{{ service.total() }}</span>
       </div>
 
       @if (service.enChargement() && service.elements().length === 0) {
         <div class="ts-squelette squelette-ligne"></div>
       } @else if (service.elements().length === 0) {
-        <p class="vide">Aucun appareil n'est connecté au dossier d'un usager.</p>
+        <p class="vide">{{ t('ecran.objets-connectes.aucun-appareil-n-est-connecte-au-dossier') }}</p>
       } @else {
         <div class="tableau-defilant">
           <table>
             <caption class="ts-lecteur-ecran">
-              Appairages, {{ service.nombreCharges() }} lignes chargées sur {{ service.total() }}
+              {{ t('ecran.objets-connectes.appairages-lignes-chargees', { nombreCharges: service.nombreCharges(), total: service.total() }) }}
             </caption>
             <thead>
               <tr>
-                <th scope="col">Appareil</th>
-                <th scope="col">Modèle</th>
-                <th scope="col">Protocole</th>
-                <th scope="col">Usager</th>
-                <th scope="col">Depuis le</th>
-                <th scope="col">État</th>
-                <th scope="col"><span class="ts-lecteur-ecran">Actions</span></th>
+                <th scope="col">{{ t('ecran.objets-connectes.appareil') }}</th>
+                <th scope="col">{{ t('ecran.objets-connectes.modele') }}</th>
+                <th scope="col">{{ t('ecran.objets-connectes.protocole') }}</th>
+                <th scope="col">{{ t('ecran.objets-connectes.usager') }}</th>
+                <th scope="col">{{ t('ecran.objets-connectes.depuis') }}</th>
+                <th scope="col">{{ t('ecran.objets-connectes.etat') }}</th>
+                <th scope="col"><span class="ts-lecteur-ecran">{{ t('ecran.objets-connectes.actions') }}</span></th>
               </tr>
             </thead>
             <tbody>
@@ -280,9 +274,9 @@ import { ServiceObjetsConnectes, VueAppairage, VueModele } from './service-objet
                   <td>{{ appairage.appaireA | date: 'mediumDate' }}</td>
                   <td>
                     @if (appairage.actif) {
-                      <span class="ts-badge ts-badge--succes">Connecté</span>
+                      <span class="ts-badge ts-badge--succes">{{ t('ecran.objets-connectes.connecte') }}</span>
                     } @else {
-                      <span class="ts-badge ts-badge--neutre">Clos</span>
+                      <span class="ts-badge ts-badge--neutre">{{ t('ecran.objets-connectes.clos') }}</span>
                       @if (appairage.motifDeFin) {
                         <span class="meta">{{ appairage.motifDeFin }}</span>
                       }
@@ -294,7 +288,7 @@ import { ServiceObjetsConnectes, VueAppairage, VueModele } from './service-objet
                       class="ts-bouton ts-bouton--compact"
                       (click)="service.inspecter(appairage.numeroDeSerie)"
                     >
-                      Trames<span class="ts-lecteur-ecran"> de {{ appairage.numeroDeSerie }}</span>
+                      {{ t('ecran.objets-connectes.trames') }}<span class="ts-lecteur-ecran"> {{ t('ecran.objets-connectes.de', { numeroDeSerie: appairage.numeroDeSerie }) }}</span>
                     </button>
                     @if (appairage.actif) {
                       <button
@@ -302,7 +296,7 @@ import { ServiceObjetsConnectes, VueAppairage, VueModele } from './service-objet
                         class="ts-bouton ts-bouton--compact"
                         (click)="clore(appairage)"
                       >
-                        Clore<span class="ts-lecteur-ecran"> l'appairage de {{ appairage.numeroDeSerie }}</span>
+                        {{ t('ecran.objets-connectes.clore') }}<span class="ts-lecteur-ecran"> {{ t('ecran.objets-connectes.l-appairage', { numeroDeSerie: appairage.numeroDeSerie }) }}</span>
                       </button>
                     }
                   </td>
@@ -324,22 +318,20 @@ import { ServiceObjetsConnectes, VueAppairage, VueModele } from './service-objet
     </section>
 
     @if (service.inspecte(); as appareil) {
-      <section class="ts-carte bloc" aria-label="Trames reçues">
+      <section class="ts-carte bloc" [attr.aria-label]="t('ecran.objets-connectes.trames-recues')">
         <div class="bloc__entete">
-          <h2>Trames de {{ appareil }}</h2>
+          <h2>{{ t('ecran.objets-connectes.trames-2', { appareil }) }}</h2>
           <button type="button" class="ts-bouton ts-bouton--compact" (click)="service.inspecter(null)">
-            Fermer
+            {{ t('ecran.objets-connectes.fermer') }}
           </button>
         </div>
 
         <p class="precision">
-          Toute trame est conservée telle quelle, décodée ou refusée. C'est ce qui permet de rejouer
-          un décodage après correction d'un défaut — sans la trame d'origine, une erreur serait
-          définitive.
+          {{ t('ecran.objets-connectes.toute-trame-est-conservee-telle-quelle-decodee') }}
         </p>
 
         @if (service.trames().length === 0) {
-          <p class="vide">Aucune trame reçue de cet appareil.</p>
+          <p class="vide">{{ t('ecran.objets-connectes.aucune-trame-recue-de-cet-appareil') }}</p>
         } @else {
           <ul class="trames">
             @for (trame of service.trames(); track trame.recueA + trame.charge) {
@@ -347,7 +339,7 @@ import { ServiceObjetsConnectes, VueAppairage, VueModele } from './service-objet
                 <div class="trame__entete">
                   <strong>{{ trame.recueA | date: 'medium' }}</strong>
                   <span class="ts-badge" [class]="classeResultat(trame.resultat)">
-                    {{ trame.resultat.startsWith('DECODEE') ? 'Décodée' : 'Refusée' }}
+                    {{ t(trame.resultat.startsWith('DECODEE') ? 'ecran.objets-connectes.decodee' : 'ecran.objets-connectes.refusee') }}
                   </span>
                 </div>
                 <code class="ts-chiffres">{{ trame.charge }}</code>
@@ -645,6 +637,7 @@ import { ServiceObjetsConnectes, VueAppairage, VueModele } from './service-objet
   `,
 })
 export class ObjetsConnectes implements OnInit {
+  protected readonly t = libellesDeLEcran(LIBELLES_OBJETS_CONNECTES);
   protected readonly service = inject(ServiceObjetsConnectes);
   private readonly contexte = inject(ContexteUtilisateur);
 
@@ -716,8 +709,8 @@ export class ObjetsConnectes implements OnInit {
 
   protected async clore(appairage: VueAppairage): Promise<void> {
     const motif = window.prompt(
-      `Pourquoi cet appareil est-il déconnecté ?\n${appairage.numeroDeSerie}`,
-      'Récupération de fin de suivi',
+      `${this.t('ecran.objets-connectes.pourquoi-cet-appareil-est-il-deconnecte')}\n${appairage.numeroDeSerie}`,
+      this.t('ecran.objets-connectes.recuperation-de-fin-de-suivi'),
     );
     if (motif && motif.trim()) {
       await this.service.clore(appairage.numeroDeSerie, motif.trim());

@@ -5,6 +5,8 @@ import { firstValueFrom } from 'rxjs';
 import { urlApi } from '../../noyau/configuration';
 import { Choix } from '../organisation/service-organisation';
 import { ConsigneSignalee } from '../../partage/consignes-signalees';
+import { Traduction, livre } from '../../noyau/libelles';
+import { LIBELLES_SERVICE_PLANIFICATION } from './libelles-service-planification';
 
 /** Référentiels de la planification (ADR-0040), administrés à l'écran Référentiels. */
 export const MODE_D_INTERVENTION = 'mode-d-intervention';
@@ -245,9 +247,9 @@ export function decaler(jour: string, vue: Etendue, sens: number): string {
 }
 
 /** Les participants en clair : « inf.a, inf.b », ou « À assigner ». */
-export function participantsEnClair(occurrence: Occurrence): string {
+export function participantsEnClair(occurrence: Occurrence, traduire: Traduction<keyof typeof LIBELLES_SERVICE_PLANIFICATION> = livre(LIBELLES_SERVICE_PLANIFICATION)): string {
   return occurrence.participants.length === 0
-    ? 'À assigner'
+    ? traduire('ecran.service-planification.a-assigner')
     : occurrence.participants.map((participant) => participant.intervenant).join(', ');
 }
 

@@ -5,6 +5,8 @@ import { peutAccomplirAuDossier } from '../noyau/actes-de-soin';
 import { ContexteUtilisateur } from '../noyau/contexte-utilisateur';
 import { ServiceAppels, VueAppel } from './service-appels';
 import { ServiceTempsReel } from './service-temps-reel';
+import { libellesDeLEcran } from '../noyau/libelles';
+import { LIBELLES_APPEL_ENTRANT } from './libelles-appel-entrant';
 
 /**
  * Appel entrant : ce qui fait « sonner » l'écran du correspondant.
@@ -34,17 +36,17 @@ import { ServiceTempsReel } from './service-temps-reel';
         <div>
           <strong id="titre-appel-entrant">{{ titre(appel) }}</strong>
           <span class="sonnerie__precision">
-            {{ appel.libelleNature }} · cet appel ne sera pas enregistré.
+            {{ t('ecran.appel-entrant.cet-appel-ne-sera-pas-enregistre', { libelleNature: appel.libelleNature }) }}
           </span>
         </div>
 
         <div class="sonnerie__actions">
           <button type="button" class="ts-bouton" (click)="ignorer()">
-            {{ peutRejoindre() ? 'Pas maintenant' : 'Masquer' }}
+            {{ t(peutRejoindre() ? 'ecran.appel-entrant.pas-maintenant' : 'ecran.appel-entrant.masquer') }}
           </button>
           @if (peutRejoindre()) {
             <button type="button" class="ts-bouton ts-bouton--principal" (click)="repondre(appel)">
-              {{ vueProfessionnelle() ? 'Rejoindre' : 'Répondre' }}
+              {{ t(vueProfessionnelle() ? 'ecran.appel-entrant.rejoindre' : 'ecran.appel-entrant.repondre') }}
             </button>
           }
         </div>
@@ -97,6 +99,7 @@ import { ServiceTempsReel } from './service-temps-reel';
   `,
 })
 export class AppelEntrant {
+  protected readonly t = libellesDeLEcran(LIBELLES_APPEL_ENTRANT);
   /** Usager dont on écoute le fil d'appels. */
   readonly identifiantUsager = input.required<string>();
 
@@ -133,13 +136,13 @@ export class AppelEntrant {
   );
 
   protected titre(appel: VueAppel): string {
-    const media = appel.avecVideo ? 'Appel vidéo' : 'Appel audio';
+    const media = this.t(appel.avecVideo ? 'ecran.appel-entrant.appel-video' : 'ecran.appel-entrant.appel-audio');
     if (!this.vueProfessionnelle()) {
-      return `${media} de votre équipe de soins`;
+      return this.t('ecran.appel-entrant.de-votre-equipe-de-soins', { media });
     }
     return this.peutRejoindre()
-      ? `${media} en cours sur ce dossier`
-      : `${media} en cours sur ce dossier — vous n'y participez pas`;
+      ? this.t('ecran.appel-entrant.en-cours-sur-ce-dossier', { media })
+      : this.t('ecran.appel-entrant.en-cours-sur-ce-dossier-vous-n-y-participez', { media });
   }
 
   constructor() {

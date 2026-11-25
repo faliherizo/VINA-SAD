@@ -7,6 +7,8 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { libellesDeLEcran } from '../noyau/libelles';
+import { LIBELLES_DIALOGUE } from './libelles-dialogue';
 
 /**
  * Dialogue modal, bâti sur l'élément natif.
@@ -59,7 +61,7 @@ import {
           <button
             type="button"
             class="ts-dialogue__fermeture"
-            aria-label="Fermer"
+            [attr.aria-label]="t('ecran.dialogue.fermer')"
             (click)="fermer()"
           >
             <span aria-hidden="true">✕</span>
@@ -151,6 +153,7 @@ import {
   `,
 })
 export class Dialogue {
+  protected readonly t = libellesDeLEcran(LIBELLES_DIALOGUE, { annonce: false });
   readonly titre = input.required<string>();
   readonly ouvert = input.required<boolean>();
 

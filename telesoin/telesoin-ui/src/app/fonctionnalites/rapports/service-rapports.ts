@@ -3,6 +3,8 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
+import { Traduction, livre } from '../../noyau/libelles';
+import { LIBELLES_SERVICE_RAPPORTS } from './libelles-service-rapports';
 
 export interface VueColonne {
   readonly nom: string;
@@ -89,12 +91,12 @@ export interface EquipeDePartage {
   readonly active: boolean;
 }
 
-export const OPERATEURS:readonly { readonly code: Operateur; readonly libelle: string; readonly numerique: boolean }[] = [
-  { code: 'CONTIENT', libelle: 'contient', numerique: false },
-  { code: 'EGAL', libelle: 'égal à', numerique: false },
-  { code: 'AU_MOINS', libelle: 'au moins', numerique: true },
-  { code: 'AU_PLUS', libelle: 'au plus', numerique: true },
-];
+export const OPERATEURS = (traduire: Traduction<keyof typeof LIBELLES_SERVICE_RAPPORTS> = livre(LIBELLES_SERVICE_RAPPORTS)): readonly { readonly code: Operateur; readonly libelle: string; readonly numerique: boolean }[] => ([
+  { code: 'CONTIENT', get libelle() { return traduire('ecran.service-rapports.contient'); }, numerique: false },
+  { code: 'EGAL', get libelle() { return traduire('ecran.service-rapports.egal'); }, numerique: false },
+  { code: 'AU_MOINS', get libelle() { return traduire('ecran.service-rapports.au-moins'); }, numerique: true },
+  { code: 'AU_PLUS', get libelle() { return traduire('ecran.service-rapports.au-plus'); }, numerique: true },
+]);
 
 export const PERIODES: readonly { readonly jours: number; readonly libelle: string }[] = [
   { jours: 7, libelle: '7 jours' },
@@ -109,8 +111,8 @@ export function estNumerique(type: string | undefined): boolean {
 }
 
 /** Libellé d'une comparaison, tel que l'écran l'affiche. */
-export function operateurEnClair(code: Operateur): string {
-  return OPERATEURS.find((operateur) => operateur.code === code)?.libelle ?? code;
+export function operateurEnClair(code: Operateur, traduire: Traduction<keyof typeof LIBELLES_SERVICE_RAPPORTS> = livre(LIBELLES_SERVICE_RAPPORTS)): string {
+  return OPERATEURS(traduire).find((operateur) => operateur.code === code)?.libelle ?? code;
 }
 
 /** Le sens qui suit un clic sur l'en-tête : croissant d'abord, puis décroissant, puis croissant. */

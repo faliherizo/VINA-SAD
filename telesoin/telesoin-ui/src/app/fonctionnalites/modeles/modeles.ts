@@ -5,6 +5,8 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
+import { libellesDeLEcran, Traduction, livre } from '../../noyau/libelles';
+import { LIBELLES_MODELES } from './libelles-modeles';
 
 interface VueModele {
   readonly code: string;
@@ -37,12 +39,12 @@ interface Etablissement {
   readonly nom: string;
 }
 
-const ISSUES: Readonly<Record<Ligne['issue'], string>> = {
-  AJOUTE: 'Ajouté',
-  DEJA_PRESENT: 'Déjà présent',
-  ALIGNE: 'Aligné',
-  REFUSE: 'Refusé',
-};
+const ISSUES = (traduire: Traduction<keyof typeof LIBELLES_MODELES> = livre(LIBELLES_MODELES)): Readonly<Record<Ligne['issue'], string>> => ({
+  get AJOUTE() { return traduire('ecran.modeles.ajoute'); },
+  get DEJA_PRESENT() { return traduire('ecran.modeles.deja-present'); },
+  get ALIGNE() { return traduire('ecran.modeles.aligne-2'); },
+  get REFUSE() { return traduire('ecran.modeles.refuse'); },
+});
 
 /**
  * Modèles de paramétrage (DYN-06, US-106) — capturer le paramétrage d'un établissement pilote et
@@ -59,36 +61,32 @@ const ISSUES: Readonly<Record<Ligne['issue'], string>> = {
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
-        <h1>Modèles de paramétrage</h1>
+        <h1>{{ t('ecran.modeles.modeles-de-parametrage') }}</h1>
         <p class="ts-entete-page__precision">
-          Capturez le paramétrage d'un établissement pilote — listes de valeurs, rôles, paramètres, formulaires
-          publiés, cycles de vie configurés — puis appliquez-le aux suivants. Une application ajoute ce qui manque
-          et ne défait rien, sauf alignement.
+          {{ t('ecran.modeles.capturez-le-parametrage-d-un-etablissement') }}
         </p>
         <p class="ts-entete-page__precision">
-          Les formulaires arrivent en <strong>brouillon</strong> : leur publication reste au pilotage clinique de
-          l'établissement, qui confirme aussi son propre droit d'usage d'un instrument sous licence. Les cycles de vie
-          sont publiés, après validation, si l'établissement n'a pas déjà configuré le sien.
+          {{ t('ecran.modeles.les-formulaires-arrivent') }} <strong>{{ t('ecran.modeles.brouillon') }}</strong> {{ t('ecran.modeles.leur-publication-reste-au-pilotage-clinique') }}
         </p>
       </div>
     </header>
 
     <section class="ts-carte" aria-labelledby="titre-capture">
-      <div class="ts-carte__entete"><h2 id="titre-capture">Capturer un modèle</h2></div>
+      <div class="ts-carte__entete"><h2 id="titre-capture">{{ t('ecran.modeles.capturer-un-modele') }}</h2></div>
       <form class="ts-carte__corps grille" (submit)="$event.preventDefault(); capturer()">
         <div class="ts-champ">
-          <label class="ts-champ__intitule" for="modele-code">Code</label>
+          <label class="ts-champ__intitule" for="modele-code">{{ t('ecran.modeles.code') }}</label>
           <input id="modele-code" class="ts-champ__controle" required pattern="[a-z][a-z0-9]*(-[a-z0-9]+)*"
                  aria-describedby="modele-code-aide" [value]="code()" (input)="code.set($any($event.target).value)" />
-          <p id="modele-code-aide" class="precision">Minuscules, chiffres et tirets, par exemple « est-du-quebec ».</p>
+          <p id="modele-code-aide" class="precision">{{ t('ecran.modeles.minuscules-chiffres-et-tirets-par-exemple') }}</p>
         </div>
         <div class="ts-champ">
-          <label class="ts-champ__intitule" for="modele-libelle">Libellé</label>
+          <label class="ts-champ__intitule" for="modele-libelle">{{ t('ecran.modeles.libelle') }}</label>
           <input id="modele-libelle" class="ts-champ__controle" required [value]="libelle()"
                  (input)="libelle.set($any($event.target).value)" />
         </div>
         <div class="ts-champ">
-          <label class="ts-champ__intitule" for="modele-source">Depuis l'établissement</label>
+          <label class="ts-champ__intitule" for="modele-source">{{ t('ecran.modeles.depuis-l-etablissement') }}</label>
           <select id="modele-source" class="ts-champ__controle" (change)="source.set($any($event.target).value)">
             @for (etablissement of etablissements(); track etablissement.code) {
               <option [value]="etablissement.code" [selected]="etablissement.code === source()">
@@ -97,26 +95,23 @@ const ISSUES: Readonly<Record<Ligne['issue'], string>> = {
             }
           </select>
         </div>
-        <button type="submit" class="ts-bouton ts-bouton--principal">Capturer</button>
+        <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.modeles.capturer') }}</button>
       </form>
     </section>
 
     <section class="ts-carte" aria-labelledby="titre-modeles">
-      <div class="ts-carte__entete"><h2 id="titre-modeles">Modèles</h2></div>
+      <div class="ts-carte__entete"><h2 id="titre-modeles">{{ t('ecran.modeles.modeles') }}</h2></div>
       <div class="ts-carte__corps">
         <ul class="modeles">
           @for (modele of modeles(); track modele.code) {
             <li class="modele">
               <h3>{{ modele.libelle }} <span class="code ts-chiffres">{{ modele.code }}</span></h3>
               <p class="precision">
-                {{ modele.valeurs.length }} valeur(s), {{ modele.roles.length }} rôle(s),
-                {{ modele.parametres.length }} paramètre(s), {{ modele.formulaires?.length ?? 0 }} formulaire(s),
-                {{ modele.cycles?.length ?? 0 }} cycle(s) de vie — capturé par {{ modele.capturePar }} le
-                {{ modele.captureA | date: 'mediumDate' }}.
+                {{ t('ecran.modeles.valeur-s-role-s-parametre-s-formulaire-s-cycle', { valeurs: modele.valeurs.length, roles: modele.roles.length, parametres: modele.parametres.length, formulaires: modele.formulaires?.length ?? 0, cycles: modele.cycles?.length ?? 0, capturePar: modele.capturePar, captureA: (modele.captureA | date: 'mediumDate') }) }}
               </p>
               <form class="application" (submit)="$event.preventDefault(); appliquer(modele.code)">
                 <div class="ts-champ">
-                  <label class="ts-champ__intitule" [for]="'cible-' + modele.code">Appliquer à</label>
+                  <label class="ts-champ__intitule" [for]="'cible-' + modele.code">{{ t('ecran.modeles.appliquer') }}</label>
                   <select class="ts-champ__controle" [id]="'cible-' + modele.code" (change)="cible.set($any($event.target).value)">
                     @for (etablissement of etablissements(); track etablissement.code) {
                       <option [value]="etablissement.code" [selected]="etablissement.code === cible()">
@@ -127,13 +122,13 @@ const ISSUES: Readonly<Record<Ligne['issue'], string>> = {
                 </div>
                 <label class="case">
                   <input type="checkbox" [checked]="aligner()" (change)="aligner.set($any($event.target).checked)" />
-                  Aligner ce qui existe déjà sur le modèle
+                  {{ t('ecran.modeles.aligner-ce-qui-existe-deja-sur-le-modele') }}
                 </label>
-                <button type="submit" class="ts-bouton">Appliquer<span class="ts-lecteur-ecran"> {{ modele.libelle }}</span></button>
+                <button type="submit" class="ts-bouton">{{ t('ecran.modeles.appliquer-2') }}<span class="ts-lecteur-ecran"> {{ modele.libelle }}</span></button>
               </form>
             </li>
           } @empty {
-            <li class="precision">Aucun modèle. Capturez le paramétrage d'un établissement pilote.</li>
+            <li class="precision">{{ t('ecran.modeles.aucun-modele-capturez-le-parametrage') }}</li>
           }
         </ul>
       </div>
@@ -141,9 +136,9 @@ const ISSUES: Readonly<Record<Ligne['issue'], string>> = {
 
     <section class="ts-carte" aria-labelledby="titre-historique">
       <div class="ts-carte__entete">
-        <h2 id="titre-historique">Rapports précédents</h2>
+        <h2 id="titre-historique">{{ t('ecran.modeles.rapports-precedents') }}</h2>
         <button type="button" class="ts-bouton ts-bouton--compact" (click)="chargerLesRapports()">
-          Afficher ceux de {{ cible() }}
+          {{ t('ecran.modeles.afficher-ceux', { cible: cible() }) }}
         </button>
       </div>
       @if (historique() !== null) {
@@ -151,12 +146,12 @@ const ISSUES: Readonly<Record<Ligne['issue'], string>> = {
           @for (precedent of historique(); track precedent.appliqueA) {
             <li>
               <button type="button" class="lien" (click)="rapport.set(precedent)">
-                {{ precedent.modele }} — {{ precedent.appliqueA | date: 'medium' }}{{ precedent.aligner ? ' (aligné)' : '' }}
+                {{ precedent.modele }} — {{ precedent.appliqueA | date: 'medium' }}{{ (precedent.aligner ? ' ' + t('ecran.modeles.aligne') : '') }}
               </button>
               <span class="precision"> {{ resume(precedent) }}</span>
             </li>
           } @empty {
-            <li class="precision">Aucun modèle appliqué à {{ cible() }}.</li>
+            <li class="precision">{{ t('ecran.modeles.aucun-modele-applique', { cible: cible() }) }}</li>
           }
         </ul>
       }
@@ -165,14 +160,14 @@ const ISSUES: Readonly<Record<Ligne['issue'], string>> = {
     @if (rapport(); as r) {
       <section class="ts-carte" aria-labelledby="titre-rapport">
         <div class="ts-carte__entete">
-          <h2 id="titre-rapport" tabindex="-1">Rapport d'application — {{ r.modele }}</h2>
+          <h2 id="titre-rapport" tabindex="-1">{{ t('ecran.modeles.rapport-d-application', { modele: r.modele }) }}</h2>
         </div>
         <div class="ts-carte__corps tableau-defilant">
           <p role="status">{{ resume(r) }}</p>
           <table>
-            <caption class="ts-lecteur-ecran">Éléments du modèle et ce qu'il en est advenu</caption>
+            <caption class="ts-lecteur-ecran">{{ t('ecran.modeles.elements-du-modele-et-ce-qu-il-en-est-advenu') }}</caption>
             <thead>
-              <tr><th scope="col">Élément</th><th scope="col">Nature</th><th scope="col">Issue</th><th scope="col">Motif</th></tr>
+              <tr><th scope="col">{{ t('ecran.modeles.element') }}</th><th scope="col">{{ t('ecran.modeles.nature') }}</th><th scope="col">{{ t('ecran.modeles.issue') }}</th><th scope="col">{{ t('ecran.modeles.motif') }}</th></tr>
             </thead>
             <tbody>
               @for (ligne of r.lignes; track ligne.categorie + ligne.element) {
@@ -265,6 +260,7 @@ const ISSUES: Readonly<Record<Ligne['issue'], string>> = {
   `,
 })
 export class Modeles implements OnInit {
+  protected readonly t = libellesDeLEcran(LIBELLES_MODELES);
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
 
@@ -283,12 +279,12 @@ export class Modeles implements OnInit {
   }
 
   protected issue(ligne: Ligne): string {
-    return ISSUES[ligne.issue];
+    return ISSUES(this.t)[ligne.issue];
   }
 
   protected resume(rapport: Rapport): string {
     const compte = (issue: Ligne['issue']) => rapport.lignes.filter((ligne) => ligne.issue === issue).length;
-    return `${compte('AJOUTE')} ajouté(s), ${compte('ALIGNE')} aligné(s), ${compte('DEJA_PRESENT')} déjà présent(s), ${compte('REFUSE')} refusé(s).`;
+    return this.t('ecran.modeles.ajoute-s-aligne-s-deja-present-s-refuse', { compte: compte('AJOUTE'), compte2: compte('ALIGNE'), compte3: compte('DEJA_PRESENT'), compte4: compte('REFUSE') });
   }
 
   protected async capturer(): Promise<void> {
@@ -300,7 +296,7 @@ export class Modeles implements OnInit {
           depuis: this.source(),
         }),
       );
-      this.notifications.succes('Modèle capturé', `« ${this.libelle()} » reprend le paramétrage de ${this.source()}.`);
+      this.notifications.succes(this.t('ecran.modeles.modele-capture'), this.t('ecran.modeles.reprend-le-parametrage', { libelle: this.libelle(), source: this.source() }));
       await this.charger();
     } catch {
       // Le refus du serveur (code invalide) est affiché par l'intercepteur.
@@ -319,7 +315,7 @@ export class Modeles implements OnInit {
         ),
       );
       this.rapport.set(rapport);
-      this.notifications.succes('Modèle appliqué', this.resume(rapport));
+      this.notifications.succes(this.t('ecran.modeles.modele-applique'), this.resume(rapport));
     } catch {
       // Déjà signalé par l'intercepteur.
     }

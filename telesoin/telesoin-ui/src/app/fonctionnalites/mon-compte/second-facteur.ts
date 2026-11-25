@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 
 import { ServiceSecondFacteur } from './service-second-facteur';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_SECOND_FACTEUR } from './libelles-second-facteur';
 
 /**
  * Second facteur d'authentification, réglé par chacun pour lui-même.
@@ -21,17 +23,15 @@ import { ServiceSecondFacteur } from './service-second-facteur';
   template: `
     <section class="ts-carte bloc" aria-labelledby="titre-second-facteur">
       <div class="ts-carte__entete">
-        <h2 id="titre-second-facteur">Second facteur d'authentification</h2>
+        <h2 id="titre-second-facteur">{{ t('ecran.second-facteur.second-facteur-d-authentification') }}</h2>
       </div>
 
       <div class="ts-carte__corps">
         @if (service.etat(); as etat) {
           @if (!etat.actif && !service.amorce()) {
             <p class="explication">
-              Un code à six chiffres, changeant toutes les trente secondes, s'ajoute à votre mot de
-              passe. Il se lit dans une application d'authentification, sur votre téléphone, et
-              <strong>ne demande aucun réseau</strong> — il fonctionne là où le cellulaire ne passe
-              pas.
+              {{ t('ecran.second-facteur.un-code-a-six-chiffres-changeant-toutes') }}
+              <strong>{{ t('ecran.second-facteur.ne-demande-aucun-reseau') }}</strong> {{ t('ecran.second-facteur.il-fonctionne-la-ou-le-cellulaire-ne-passe-pas') }}
             </p>
             <button
               type="button"
@@ -39,21 +39,20 @@ import { ServiceSecondFacteur } from './service-second-facteur';
               [disabled]="service.enCours()"
               (click)="service.amorcer()"
             >
-              Activer le second facteur
+              {{ t('ecran.second-facteur.activer-le-second-facteur') }}
             </button>
           }
 
           @if (service.amorce(); as amorce) {
             <p class="explication">
-              Dans votre application d'authentification, ajoutez un compte et recopiez cette clé.
-              Elle ne sera plus affichée ensuite.
+              {{ t('ecran.second-facteur.dans-votre-application-d-authentification') }}
             </p>
-            <p class="secret ts-chiffres" aria-label="Clé à recopier">{{ groupe(amorce.secret) }}</p>
+            <p class="secret ts-chiffres" [attr.aria-label]="t('ecran.second-facteur.cle-a-recopier')">{{ groupe(amorce.secret) }}</p>
 
             <form class="rangee" (submit)="confirmer($event)">
               <label class="ts-champ">
                 <span class="ts-champ__intitule" for="code-confirmation">
-                  Code affiché par l'application
+                  {{ t('ecran.second-facteur.code-affiche-par-l-application') }}
                 </span>
                 <input
                   id="code-confirmation"
@@ -69,18 +68,17 @@ import { ServiceSecondFacteur } from './service-second-facteur';
                 class="ts-bouton ts-bouton--principal"
                 [disabled]="service.enCours() || code().trim().length === 0"
               >
-                Confirmer
+                {{ t('ecran.second-facteur.confirmer') }}
               </button>
             </form>
             <p class="explication">
-              Tant que vous n'avez pas confirmé, rien ne change : vous vous connectez comme avant.
+              {{ t('ecran.second-facteur.tant-que-vous-n-avez-pas-confirme-rien') }}
             </p>
           }
 
           @if (etat.actif) {
             <p class="ts-avis ts-avis--information" role="status">
-              Le second facteur est actif sur votre compte.
-              {{ etat.codesDeSecoursRestants }} code(s) de secours restant(s).
+              {{ t('ecran.second-facteur.le-second-facteur-est-actif-sur-votre-compte', { codesDeSecoursRestants: etat.codesDeSecoursRestants }) }}
             </p>
             <div class="rangee">
               <button
@@ -89,7 +87,7 @@ import { ServiceSecondFacteur } from './service-second-facteur';
                 [disabled]="service.enCours()"
                 (click)="service.renouvelerLesCodesDeSecours()"
               >
-                Renouveler mes codes de secours
+                {{ t('ecran.second-facteur.renouveler-mes-codes-de-secours') }}
               </button>
               <button
                 type="button"
@@ -97,7 +95,7 @@ import { ServiceSecondFacteur } from './service-second-facteur';
                 [disabled]="service.enCours()"
                 (click)="service.retirer()"
               >
-                Retirer le second facteur
+                {{ t('ecran.second-facteur.retirer-le-second-facteur') }}
               </button>
             </div>
           }
@@ -110,8 +108,7 @@ import { ServiceSecondFacteur } from './service-second-facteur';
           -->
           <div class="ts-avis ts-avis--avertissement" role="status">
             <p>
-              <strong>Notez ces codes maintenant.</strong> Ils ne seront plus affichés. Chacun ne
-              sert qu'une fois, le jour où vous n'aurez pas votre téléphone.
+              <strong>{{ t('ecran.second-facteur.notez-ces-codes-maintenant') }}</strong> {{ t('ecran.second-facteur.ils-ne-seront-plus-affiches-chacun-ne-sert-qu') }}
             </p>
             <ul class="codes">
               @for (code of codes; track code) {
@@ -119,7 +116,7 @@ import { ServiceSecondFacteur } from './service-second-facteur';
               }
             </ul>
             <button type="button" class="ts-bouton" (click)="service.oublierLesCodes()">
-              Je les ai notés
+              {{ t('ecran.second-facteur.je-les-ai-notes') }}
             </button>
           </div>
         }
@@ -172,6 +169,7 @@ import { ServiceSecondFacteur } from './service-second-facteur';
   `,
 })
 export class SecondFacteur implements OnInit {
+  protected readonly t = libellesDeLEcran(LIBELLES_SECOND_FACTEUR);
   protected readonly service = inject(ServiceSecondFacteur);
 
   private readonly codeSaisi = signal('');

@@ -16,6 +16,8 @@ import { urlApi } from '../../noyau/configuration';
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
 import { ModulesOfferts } from '../../noyau/modules-offerts';
 import { Notifications } from '../../noyau/notifications';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_GESTION_DU_SUIVI } from './libelles-gestion-du-suivi';
 
 /** Une ligne du parc, telle qu'elle est posée chez l'usager. */
 interface AppareilChezLUsager {
@@ -101,12 +103,12 @@ interface AlerteDuDossier {
   template: `
     <section class="ts-carte">
       <div class="ts-carte__entete">
-        <h2>Appareils, alertes et conduite du suivi</h2>
+        <h2>{{ t('ecran.gestion-du-suivi.appareils-alertes-et-conduite-du-suivi') }}</h2>
         <!--
           L'état est reformulé, non recopié : l'en-tête du dossier affiche déjà « Suivi actif », et
           répéter la même chaîne à deux endroits d'un même écran fait douter de laquelle fait foi.
         -->
-        <span class="ts-etiquette">{{ estSuspendu() ? 'Reprise en attente' : 'Suivi en cours' }}</span>
+        <span class="ts-etiquette">{{ t(estSuspendu() ? 'ecran.gestion-du-suivi.reprise-en-attente' : 'ecran.gestion-du-suivi.suivi-en-cours') }}</span>
       </div>
 
       <div class="ts-carte__corps">
@@ -116,26 +118,25 @@ interface AlerteDuDossier {
           <!-- FONC-T06 : le parc est un module à part; éteint, sa colonne disparaît et les alertes prennent la largeur. -->
           @if (parcOffert()) {
             <div>
-              <h3>Appareils chez la personne</h3>
+              <h3>{{ t('ecran.gestion-du-suivi.appareils-chez-la-personne') }}</h3>
               @if (!peutVoirLeParc()) {
                 <p class="vide">
-                  Le détail des appareils posés chez la personne relève de l'équipe de soins et du
-                  magasin.
+                  {{ t('ecran.gestion-du-suivi.le-detail-des-appareils-poses-chez-la-personne') }}
                 </p>
               } @else if (appareils().length === 0) {
-                <p class="vide">Aucun appareil attribué.</p>
+                <p class="vide">{{ t('ecran.gestion-du-suivi.aucun-appareil-attribue') }}</p>
               } @else {
                 <ul class="liste">
                   @for (appareil of appareils(); track appareil.numeroDeSerie) {
                     <li class="ligne">
                       <strong>{{ appareil.libelleFamille }} — {{ appareil.modele }}</strong>
                       <span class="meta">
-                        N° {{ appareil.numeroDeSerie }} · {{ appareil.libelleEtat }}
+                        {{ t('ecran.gestion-du-suivi.n', { numeroDeSerie: appareil.numeroDeSerie, libelleEtat: appareil.libelleEtat }) }}
                         @if (appareil.attribueA) {
-                          · posé le {{ appareil.attribueA | date: 'longDate' }}
+                          {{ t('ecran.gestion-du-suivi.pose', { attribueA: (appareil.attribueA | date: 'longDate') }) }}
                         }
                         @if (appareil.reattributions > 0) {
-                          · {{ appareil.reattributions }} réattribution(s)
+                          {{ t('ecran.gestion-du-suivi.reattribution', { reattributions: appareil.reattributions }) }}
                         }
                       </span>
                     </li>
@@ -146,9 +147,9 @@ interface AlerteDuDossier {
           }
 
           <div>
-            <h3>Toutes les alertes du dossier</h3>
+            <h3>{{ t('ecran.gestion-du-suivi.toutes-les-alertes-du-dossier') }}</h3>
             @if (alertes().length === 0) {
-              <p class="vide">Aucune alerte produite pour cette personne.</p>
+              <p class="vide">{{ t('ecran.gestion-du-suivi.aucune-alerte-produite-pour-cette-personne') }}</p>
             } @else {
               <ul class="liste">
                 @for (alerte of alertes(); track alerte.identifiant) {
@@ -169,11 +170,11 @@ interface AlerteDuDossier {
           <div class="actions">
             @if (estSuspendu()) {
               <button type="button" class="ts-bouton ts-bouton--compact" (click)="reactiver()">
-                Réactiver le suivi
+                {{ t('ecran.gestion-du-suivi.reactiver-le-suivi') }}
               </button>
             } @else {
               <button type="button" class="ts-bouton ts-bouton--compact" (click)="suspendre()">
-                Suspendre le suivi
+                {{ t('ecran.gestion-du-suivi.suspendre-le-suivi') }}
               </button>
             }
             <button
@@ -181,7 +182,7 @@ interface AlerteDuDossier {
               class="ts-bouton ts-bouton--discret ts-bouton--compact"
               (click)="clore()"
             >
-              Clore le suivi
+              {{ t('ecran.gestion-du-suivi.clore-le-suivi') }}
             </button>
           </div>
         }
@@ -190,6 +191,7 @@ interface AlerteDuDossier {
   `,
 })
 export class GestionDuSuivi {
+  protected readonly t = libellesDeLEcran(LIBELLES_GESTION_DU_SUIVI);
   readonly identifiant = input.required<string>();
   readonly etatSuivi = input.required<string>();
 
@@ -275,7 +277,7 @@ export class GestionDuSuivi {
 
   protected async suspendre(): Promise<void> {
     const motif = window.prompt(
-      'Pourquoi le suivi est-il suspendu ? (hospitalisation, absence prolongée…)',
+      this.t('ecran.gestion-du-suivi.pourquoi-le-suivi-est-il-suspendu'),
     );
     if (motif) {
       await this.agir(
@@ -283,7 +285,7 @@ export class GestionDuSuivi {
           firstValueFrom(
             this.http.post(urlApi(`/api/suivis/${this.identifiant()}/suspension`), { motif }),
           ),
-        'Suivi suspendu.',
+        this.t('ecran.gestion-du-suivi.suivi-suspendu'),
       );
     }
   }
@@ -294,7 +296,7 @@ export class GestionDuSuivi {
         firstValueFrom(
           this.http.post(urlApi(`/api/suivis/${this.identifiant()}/reactivation`), {}),
         ),
-      'Suivi réactivé.',
+      this.t('ecran.gestion-du-suivi.suivi-reactive'),
     );
   }
 
@@ -305,29 +307,28 @@ export class GestionDuSuivi {
    * pas dans une évaluation, alors que « douze suivis clos pour problème de connectivité » se
    * compte, et oriente ce qu'il faut corriger.
    */
-  protected readonly motifsDeCloture: readonly { code: string; libelle: string }[] = [
-    { code: 'TERMINE_COMME_PREVU', libelle: 'Suivi terminé comme prévu' },
-    { code: 'RETRAIT_VOLONTAIRE', libelle: "Retrait volontaire de l'usager" },
-    { code: 'RETRAIT_MOTIF_CLINIQUE', libelle: 'Retrait pour un motif clinique' },
-    { code: 'HOSPITALISATION', libelle: 'Hospitalisation' },
-    { code: 'CHANGEMENT_MILIEU_VIE', libelle: 'Changement de milieu de vie' },
-    { code: 'PROBLEME_ADHESION', libelle: "Problème d'adhésion" },
-    { code: 'PROBLEME_TECHNOLOGIQUE', libelle: 'Problème technologique' },
-    { code: 'PROBLEME_CONNECTIVITE', libelle: 'Problème de connectivité' },
-    { code: 'PERTE_OU_BRIS_EQUIPEMENT', libelle: "Perte ou bris de l'équipement" },
-    { code: 'DECES', libelle: 'Décès' },
-  ];
+  protected readonly motifsDeCloture: readonly { code: string; libelle: string }[] = ((t) => ([
+    { code: 'TERMINE_COMME_PREVU', get libelle() { return t('ecran.gestion-du-suivi.suivi-termine-comme-prevu'); } },
+    { code: 'RETRAIT_VOLONTAIRE', get libelle() { return t('ecran.gestion-du-suivi.retrait-volontaire-de-l-usager'); } },
+    { code: 'RETRAIT_MOTIF_CLINIQUE', get libelle() { return t('ecran.gestion-du-suivi.retrait-pour-un-motif-clinique'); } },
+    { code: 'HOSPITALISATION', get libelle() { return t('ecran.gestion-du-suivi.hospitalisation'); } },
+    { code: 'CHANGEMENT_MILIEU_VIE', get libelle() { return t('ecran.gestion-du-suivi.changement-de-milieu-de-vie'); } },
+    { code: 'PROBLEME_ADHESION', get libelle() { return t('ecran.gestion-du-suivi.probleme-d-adhesion'); } },
+    { code: 'PROBLEME_TECHNOLOGIQUE', get libelle() { return t('ecran.gestion-du-suivi.probleme-technologique'); } },
+    { code: 'PROBLEME_CONNECTIVITE', get libelle() { return t('ecran.gestion-du-suivi.probleme-de-connectivite'); } },
+    { code: 'PERTE_OU_BRIS_EQUIPEMENT', get libelle() { return t('ecran.gestion-du-suivi.perte-ou-bris-de-l-equipement'); } },
+    { code: 'DECES', get libelle() { return t('ecran.gestion-du-suivi.deces'); } },
+  ]))(this.t);
 
   protected async clore(): Promise<void> {
     const motif = window.prompt(
-      'Motif de clôture :\n' +
-        this.motifsDeCloture.map((choix) => `${choix.code} — ${choix.libelle}`).join('\n'),
+      `${this.t('ecran.gestion-du-suivi.motif-de-cloture')}\n${this.motifsDeCloture.map((choix) => `${choix.code} — ${choix.libelle}`).join('\n')}`,
       'TERMINE_COMME_PREVU',
     );
     if (!motif) {
       return;
     }
-    const note = window.prompt('Note de clôture (facultatif)');
+    const note = window.prompt(this.t('ecran.gestion-du-suivi.note-de-cloture-facultatif'));
     await this.agir(
       () =>
         firstValueFrom(
@@ -336,7 +337,7 @@ export class GestionDuSuivi {
             note: note || null,
           }),
         ),
-      'Suivi clos.',
+      this.t('ecran.gestion-du-suivi.suivi-clos'),
     );
   }
 

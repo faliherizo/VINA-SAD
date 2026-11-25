@@ -7,6 +7,9 @@ import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
 import { EtatDAnalyse, libelleDAnalyse } from '../../partage/analyse-antivirus';
 import { ValeurDeReferentiel } from '../../partage/selection-referentiel';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_PIECES_JOINTES } from './libelles-pieces-jointes';
+import { LIBELLES_ANALYSE_ANTIVIRUS } from '../../partage/libelles-analyse-antivirus';
 
 export interface VuePiece {
   readonly identifiant: string;
@@ -47,44 +50,43 @@ const EXTENSIONS: Readonly<Record<string, string>> = {
   template: `
     <section class="ts-carte pieces" aria-labelledby="titre-pieces-jointes">
       <div class="ts-carte__entete">
-        <h2 id="titre-pieces-jointes">Pièces jointes</h2>
+        <h2 id="titre-pieces-jointes">{{ t('ecran.pieces-jointes.pieces-jointes') }}</h2>
       </div>
       <div class="ts-carte__corps">
         @if (pieces(); as liste) {
           @if (liste.length === 0) {
-            <p class="precision">Aucune pièce jointe à ce dossier.</p>
+            <p class="precision">{{ t('ecran.pieces-jointes.aucune-piece-jointe-a-ce-dossier') }}</p>
           } @else {
-            <ul class="liste" aria-label="Pièces jointes au dossier">
+            <ul class="liste" [attr.aria-label]="t('ecran.pieces-jointes.pieces-jointes-au-dossier')">
               @for (piece of liste; track piece.identifiant) {
                 <li class="piece" [class.piece--retiree]="piece.retiree">
                   <p class="piece__titre">
                     <strong>{{ piece.titre }}</strong> — {{ piece.libelleCategorie }}
                     @if (piece.retiree) {
-                      <span class="ts-badge">Retirée</span>
+                      <span class="ts-badge">{{ t('ecran.pieces-jointes.retiree') }}</span>
                     }
                     @if (piece.analyse === 'NON_ANALYSE') {
-                      <span class="ts-badge">Non analysée</span>
+                      <span class="ts-badge">{{ t('ecran.pieces-jointes.non-analysee') }}</span>
                     }
                   </p>
                   <p class="piece__meta">
-                    {{ piece.nomDuFichier }} · {{ taille(piece.taille) }} · déposée par {{ piece.deposeePar }} le
-                    {{ piece.deposeeLe | date: 'medium' }}
+                    {{ t('ecran.pieces-jointes.deposee', { nomDuFichier: piece.nomDuFichier, taille: taille(piece.taille), deposeePar: piece.deposeePar, deposeeLe: (piece.deposeeLe | date: 'medium') }) }}
                   </p>
                   <p class="piece__meta" [attr.data-analyse]="piece.analyse">{{ analyse(piece) }}</p>
                   @if (piece.retiree) {
                     <p class="piece__meta">
-                      Retirée par {{ piece.retireePar }} le {{ piece.retireeLe | date: 'medium' }} : {{ piece.motifRetrait }}
+                      {{ t('ecran.pieces-jointes.retiree-2', { retireePar: piece.retireePar, retireeLe: (piece.retireeLe | date: 'medium'), motifRetrait: piece.motifRetrait }) }}
                     </p>
                   } @else {
                     <div class="piece__actions">
                       <button type="button" class="ts-bouton" (click)="telecharger(piece)">
-                        Télécharger<span class="ts-lecteur-ecran"> {{ piece.titre }}</span>
+                        {{ t('ecran.pieces-jointes.telecharger') }}<span class="ts-lecteur-ecran"> {{ piece.titre }}</span>
                       </button>
                       @if (peutDeposer()) {
                         <button type="button" class="ts-bouton" [attr.aria-expanded]="enRetrait() === piece.identifiant"
                                 [attr.aria-controls]="'retrait-' + piece.identifiant"
                                 (click)="ouvrirLeRetrait(piece.identifiant)">
-                          Retirer<span class="ts-lecteur-ecran"> {{ piece.titre }}</span>
+                          {{ t('ecran.pieces-jointes.retirer') }}<span class="ts-lecteur-ecran"> {{ piece.titre }}</span>
                         </button>
                       }
                     </div>
@@ -92,14 +94,14 @@ const EXTENSIONS: Readonly<Record<string, string>> = {
                       <form id="retrait-{{ piece.identifiant }}" class="formulaire"
                             (submit)="$event.preventDefault(); retirer(piece)">
                         <div class="ts-champ">
-                          <label class="ts-champ__intitule" for="motif-{{ piece.identifiant }}">Motif du retrait</label>
+                          <label class="ts-champ__intitule" for="motif-{{ piece.identifiant }}">{{ t('ecran.pieces-jointes.motif-du-retrait') }}</label>
                           <input id="motif-{{ piece.identifiant }}" class="ts-champ__controle" required maxlength="500"
                                  [value]="motif()" (input)="motif.set($any($event.target).value)" />
                         </div>
                         <button type="submit" class="ts-bouton ts-bouton--principal" [disabled]="!motif().trim()">
-                          Retirer la pièce
+                          {{ t('ecran.pieces-jointes.retirer-la-piece') }}
                         </button>
-                        <button type="button" class="ts-bouton" (click)="enRetrait.set(null)">Annuler</button>
+                        <button type="button" class="ts-bouton" (click)="enRetrait.set(null)">{{ t('ecran.pieces-jointes.annuler') }}</button>
                       </form>
                     }
                   }
@@ -108,38 +110,37 @@ const EXTENSIONS: Readonly<Record<string, string>> = {
             </ul>
           }
         } @else {
-          <p role="status">Chargement des pièces jointes…</p>
+          <p role="status">{{ t('ecran.pieces-jointes.chargement-des-pieces-jointes') }}</p>
         }
 
         @if (peutDeposer()) {
-          <form class="formulaire depot" (submit)="$event.preventDefault(); deposer()" aria-label="Joindre une pièce au dossier">
+          <form class="formulaire depot" (submit)="$event.preventDefault(); deposer()" [attr.aria-label]="t('ecran.pieces-jointes.joindre-une-piece-au-dossier')">
             <div class="ts-champ">
-              <label class="ts-champ__intitule" for="piece-categorie">Type de pièce</label>
+              <label class="ts-champ__intitule" for="piece-categorie">{{ t('ecran.pieces-jointes.type-de-piece') }}</label>
               <select id="piece-categorie" class="ts-champ__controle" required
                       (change)="categorie.set($any($event.target).value)">
-                <option value="" [selected]="!categorie()">Choisir…</option>
+                <option value="" [selected]="!categorie()">{{ t('ecran.pieces-jointes.choisir') }}</option>
                 @for (choix of categories(); track choix.id) {
                   <option [value]="choix.id" [selected]="choix.id === categorie()">{{ choix.libelle }}</option>
                 }
               </select>
             </div>
             <div class="ts-champ">
-              <label class="ts-champ__intitule" for="piece-titre">Titre de la pièce</label>
+              <label class="ts-champ__intitule" for="piece-titre">{{ t('ecran.pieces-jointes.titre-de-la-piece') }}</label>
               <input id="piece-titre" class="ts-champ__controle" required maxlength="200" [value]="titre()"
                      (input)="titre.set($any($event.target).value)" />
             </div>
             <div class="ts-champ">
-              <label class="ts-champ__intitule" for="piece-fichier">Fichier à joindre</label>
+              <label class="ts-champ__intitule" for="piece-fichier">{{ t('ecran.pieces-jointes.fichier-a-joindre') }}</label>
               <input id="piece-fichier" type="file" class="ts-champ__controle" required [attr.accept]="extensions()"
                      aria-describedby="piece-fichier-aide" (change)="choisir($any($event.target).files)" />
               <p id="piece-fichier-aide" class="precision">
-                PDF, JPEG, PNG, MP3 ou MP4, selon la catégorie; 8 Mo au plus. Le fichier est analysé par
-                l'antivirus — un fichier infecté est refusé —, puis chiffré.
+                {{ t('ecran.pieces-jointes.pdf-jpeg-png-mp3-ou-mp4-selon-la-categorie-8') }}
               </p>
             </div>
             <button type="submit" class="ts-bouton ts-bouton--principal"
                     [disabled]="!categorie() || !titre().trim() || !fichier() || envoi()">
-              Joindre au dossier
+              {{ t('ecran.pieces-jointes.joindre-au-dossier') }}
             </button>
           </form>
         }
@@ -199,6 +200,7 @@ const EXTENSIONS: Readonly<Record<string, string>> = {
   `,
 })
 export class PiecesJointes implements OnInit {
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_PIECES_JOINTES, ...LIBELLES_ANALYSE_ANTIVIRUS });
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
 
@@ -226,11 +228,11 @@ export class PiecesJointes implements OnInit {
   }
 
   protected analyse(piece: VuePiece): string {
-    return libelleDAnalyse(piece.analyse, piece.detailDeLAnalyse);
+    return libelleDAnalyse(piece.analyse, piece.detailDeLAnalyse, this.t);
   }
 
   protected taille(octets: number): string {
-    return octets < 1024 * 1024 ? `${Math.max(1, Math.round(octets / 1024))} Ko` : `${(octets / (1024 * 1024)).toFixed(1)} Mo`;
+    return octets < 1024 * 1024 ? this.t('ecran.pieces-jointes.ko', { max: Math.max(1, Math.round(octets / 1024)) }) : this.t('ecran.pieces-jointes.mo', { octets: (octets / (1024 * 1024)).toFixed(1) });
   }
 
   protected choisir(fichiers: FileList | null): void {
@@ -249,7 +251,7 @@ export class PiecesJointes implements OnInit {
     this.envoi.set(true);
     try {
       await firstValueFrom(this.http.post<VuePiece>(this.adresse(''), formulaire));
-      this.notifications.succes('Pièce jointe', `« ${this.titre().trim()} » est jointe au dossier.`);
+      this.notifications.succes(this.t('ecran.pieces-jointes.piece-jointe'), this.t('ecran.pieces-jointes.est-jointe-au-dossier', { trim: this.titre().trim() }));
       this.titre.set('');
       this.fichier.set(null);
       await this.charger();
@@ -286,7 +288,7 @@ export class PiecesJointes implements OnInit {
       await firstValueFrom(this.http.post<VuePiece>(this.adresse(`/${piece.identifiant}/retrait`),
         { motif: this.motif().trim() }));
       this.enRetrait.set(null);
-      this.notifications.succes('Pièce retirée', `« ${piece.titre} » est retirée du dossier.`);
+      this.notifications.succes(this.t('ecran.pieces-jointes.piece-retiree'), this.t('ecran.pieces-jointes.est-retiree-du-dossier', { piece: piece.titre }));
       await this.charger();
     } catch {
       // Le refus du serveur est affiché par l'intercepteur.

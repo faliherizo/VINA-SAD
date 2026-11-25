@@ -1,3 +1,6 @@
+import { Traduction, livre } from '../../noyau/libelles';
+import { LIBELLES_SAISIE_D_OUVERTURE } from './libelles-saisie-d-ouverture';
+
 /**
  * Règle de saisie de l'ouverture d'une tâche ponctuelle (Devis 5.7, ADR-0052), hors du composant : elle décide
  * de ce que l'écran dit avant l'envoi, et s'éprouve sans rendu.
@@ -7,12 +10,12 @@
  */
 
 /** Ce qui empêche d'ouvrir la tâche, dit en clair avec ce qu'il faut corriger; `null` si elle peut partir. */
-export function erreurDOuverture(libelle: string, echeance: string): string | null {
+export function erreurDOuverture(libelle: string, echeance: string, traduire: Traduction<keyof typeof LIBELLES_SAISIE_D_OUVERTURE> = livre(LIBELLES_SAISIE_D_OUVERTURE)): string | null {
   if (!libelle.trim()) {
-    return 'Dites ce qu’il y a à faire : le libellé de la tâche est obligatoire.';
+    return traduire('ecran.saisie-d-ouverture.dites-ce-qu-il-y-a-a-faire-le-libelle');
   }
   if (!echeance) {
-    return 'Indiquez l’échéance : une tâche ponctuelle se fait pour une date.';
+    return traduire('ecran.saisie-d-ouverture.indiquez-l-echeance-une-tache-ponctuelle');
   }
   return null;
 }

@@ -11,6 +11,8 @@ import {
   aUnePageSuivante,
   pageVide,
 } from '../../partage/modeles-pagination';
+import { libellesDeLEcran, Traduction, livre } from '../../noyau/libelles';
+import { LIBELLES_SERVICE_PROTOCOLES } from './libelles-service-protocoles';
 
 export type Parametre =
   | 'POIDS'
@@ -108,6 +110,7 @@ export interface Apercu {
  */
 @Injectable({ providedIn: 'root' })
 export class ServiceProtocoles {
+  private readonly t = libellesDeLEcran(LIBELLES_SERVICE_PROTOCOLES);
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
 
@@ -173,8 +176,8 @@ export class ServiceProtocoles {
     try {
       await firstValueFrom(this.http.post(urlApi('/api/protocoles'), { code, libelle }));
       this.notifications.succes(
-        `Protocole ${code} créé.`,
-        "Aucun usager n'est concerné tant qu'il n'est pas publié.",
+        this.t('ecran.service-protocoles.protocole-cree', { code }),
+        this.t('ecran.service-protocoles.aucun-usager-n-est-concerne-tant-qu-il'),
       );
       await this.rafraichir();
       await this.ouvrir(code);
@@ -195,8 +198,8 @@ export class ServiceProtocoles {
         }),
       );
       this.notifications.succes(
-        'Brouillon enregistré.',
-        "Les usagers suivis ne sont pas affectés : seule la publication les concerne.",
+        this.t('ecran.service-protocoles.brouillon-enregistre'),
+        this.t('ecran.service-protocoles.les-usagers-suivis-ne-sont-pas-affectes-seule'),
       );
       // L'aperçu porte sur l'état simulé précédemment ; il ne vaut plus rien après modification.
       this.apercuCourant.set(null);
@@ -231,8 +234,8 @@ export class ServiceProtocoles {
         this.http.post(urlApi(`/api/protocoles/${encodeURIComponent(code)}/publication`), {}),
       );
       this.notifications.succes(
-        `Protocole ${code} publié.`,
-        'Les suivis ouverts conservent leur version : le changement ne les rattrape pas en cours de route.',
+        this.t('ecran.service-protocoles.protocole-publie', { code }),
+        this.t('ecran.service-protocoles.les-suivis-ouverts-conservent-leur-version'),
       );
       await this.ouvrir(code);
       return true;
@@ -262,29 +265,29 @@ export class ServiceProtocoles {
   }
 }
 
-export const PARAMETRES: readonly { readonly code: Parametre; readonly libelle: string }[] = [
-  { code: 'SATURATION_OXYGENE', libelle: 'Saturation en oxygène' },
-  { code: 'FREQUENCE_CARDIAQUE', libelle: 'Fréquence cardiaque' },
-  { code: 'TENSION_SYSTOLIQUE', libelle: 'Tension artérielle systolique' },
-  { code: 'TENSION_DIASTOLIQUE', libelle: 'Tension artérielle diastolique' },
-  { code: 'POIDS', libelle: 'Poids' },
-  { code: 'TEMPERATURE', libelle: 'Température corporelle' },
-  { code: 'GLYCEMIE', libelle: 'Glycémie capillaire' },
-  { code: 'PRISE_MEDICAMENT', libelle: 'Prise de médicament' },
-  { code: 'CHUTE_DETECTEE', libelle: 'Chute détectée' },
-  { code: 'ACTIVITE', libelle: 'Activité ou mouvement' },
-];
+export const PARAMETRES = (traduire: Traduction<keyof typeof LIBELLES_SERVICE_PROTOCOLES> = livre(LIBELLES_SERVICE_PROTOCOLES)): readonly { readonly code: Parametre; readonly libelle: string }[] => ([
+  { code: 'SATURATION_OXYGENE', get libelle() { return traduire('ecran.service-protocoles.saturation-en-oxygene'); } },
+  { code: 'FREQUENCE_CARDIAQUE', get libelle() { return traduire('ecran.service-protocoles.frequence-cardiaque'); } },
+  { code: 'TENSION_SYSTOLIQUE', get libelle() { return traduire('ecran.service-protocoles.tension-arterielle-systolique'); } },
+  { code: 'TENSION_DIASTOLIQUE', get libelle() { return traduire('ecran.service-protocoles.tension-arterielle-diastolique'); } },
+  { code: 'POIDS', get libelle() { return traduire('ecran.service-protocoles.poids'); } },
+  { code: 'TEMPERATURE', get libelle() { return traduire('ecran.service-protocoles.temperature-corporelle'); } },
+  { code: 'GLYCEMIE', get libelle() { return traduire('ecran.service-protocoles.glycemie-capillaire'); } },
+  { code: 'PRISE_MEDICAMENT', get libelle() { return traduire('ecran.service-protocoles.prise-de-medicament'); } },
+  { code: 'CHUTE_DETECTEE', get libelle() { return traduire('ecran.service-protocoles.chute-detectee'); } },
+  { code: 'ACTIVITE', get libelle() { return traduire('ecran.service-protocoles.activite-ou-mouvement'); } },
+]);
 
-export const NIVEAUX: readonly { readonly code: NiveauAlerte; readonly libelle: string }[] = [
-  { code: 'INFORMATION', libelle: 'Information' },
-  { code: 'VIGILANCE', libelle: 'Vigilance' },
-  { code: 'URGENTE', libelle: 'Urgente' },
-  { code: 'CRITIQUE', libelle: 'Critique' },
-];
+export const NIVEAUX = (traduire: Traduction<keyof typeof LIBELLES_SERVICE_PROTOCOLES> = livre(LIBELLES_SERVICE_PROTOCOLES)): readonly { readonly code: NiveauAlerte; readonly libelle: string }[] => ([
+  { code: 'INFORMATION', get libelle() { return traduire('ecran.service-protocoles.information'); } },
+  { code: 'VIGILANCE', get libelle() { return traduire('ecran.service-protocoles.vigilance'); } },
+  { code: 'URGENTE', get libelle() { return traduire('ecran.service-protocoles.urgente'); } },
+  { code: 'CRITIQUE', get libelle() { return traduire('ecran.service-protocoles.critique'); } },
+]);
 
-export const TYPES_DE_REGLE: readonly { readonly code: TypeRegle; readonly libelle: string }[] = [
-  { code: 'HORS_SEUIL', libelle: 'Valeur hors seuil' },
-  { code: 'VARIATION_SUR_FENETRE', libelle: 'Variation sur une fenêtre' },
-  { code: 'ABSENCE_DE_MESURE', libelle: 'Absence de mesure' },
-  { code: 'SUR_REPONSE', libelle: 'Réponse à un questionnaire' },
-];
+export const TYPES_DE_REGLE = (traduire: Traduction<keyof typeof LIBELLES_SERVICE_PROTOCOLES> = livre(LIBELLES_SERVICE_PROTOCOLES)): readonly { readonly code: TypeRegle; readonly libelle: string }[] => ([
+  { code: 'HORS_SEUIL', get libelle() { return traduire('ecran.service-protocoles.valeur-hors-seuil'); } },
+  { code: 'VARIATION_SUR_FENETRE', get libelle() { return traduire('ecran.service-protocoles.variation-sur-une-fenetre'); } },
+  { code: 'ABSENCE_DE_MESURE', get libelle() { return traduire('ecran.service-protocoles.absence-de-mesure'); } },
+  { code: 'SUR_REPONSE', get libelle() { return traduire('ecran.service-protocoles.reponse-a-un-questionnaire'); } },
+]);

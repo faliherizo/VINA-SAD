@@ -3,6 +3,8 @@ import { ChangeDetectionStrategy, Component, effect, inject, input, signal } fro
 
 import { ContexteUtilisateur } from '../noyau/contexte-utilisateur';
 import { ConsigneDeSecurite, ServiceConsignes } from './service-consignes';
+import { libellesDeLEcran } from '../noyau/libelles';
+import { LIBELLES_BANDEAU_CONSIGNES } from './libelles-bandeau-consignes';
 
 /**
  * Bandeau des consignes de sécurité en vigueur (critère 3.5 du Devis) : ce qu'il faut savoir avant
@@ -55,15 +57,14 @@ import { ConsigneDeSecurite, ServiceConsignes } from './service-consignes';
         <!-- Un paragraphe, non un titre : le bandeau précède le titre du dossier qui l'accueille, et un
              titre de niveau 2 avant le niveau 1 fausserait la hiérarchie que suit un lecteur d'écran. -->
         <p class="titre" id="titre-consignes-en-vigueur">
-          <span aria-hidden="true">⚠</span> Attention — consignes de sécurité en vigueur
+          <span aria-hidden="true">⚠</span> {{ t('ecran.bandeau-consignes.attention-consignes-de-securite-en-vigueur') }}
         </p>
         <ul class="liste">
           @for (consigne of consignes(); track consigne.identifiant) {
             <li>
               <strong>{{ consigne.categorie.libelle }}</strong> : {{ consigne.texte }}
               <span class="periode">
-                (depuis le {{ consigne.debut | date: 'longDate' }}@if (consigne.fin) {, jusqu'au
-                  {{ consigne.fin | date: 'longDate' }}})
+                {{ t('ecran.bandeau-consignes.depuis', { debut: (consigne.debut | date: 'longDate') }) }}{{ consigne.fin ? t('ecran.bandeau-consignes.jusqu', { fin: (consigne.fin | date: 'longDate') }) : '' }})
               </span>
             </li>
           }
@@ -73,6 +74,7 @@ import { ConsigneDeSecurite, ServiceConsignes } from './service-consignes';
   `,
 })
 export class BandeauConsignes {
+  protected readonly t = libellesDeLEcran(LIBELLES_BANDEAU_CONSIGNES);
   private readonly service = inject(ServiceConsignes);
   private readonly contexte = inject(ContexteUtilisateur);
 

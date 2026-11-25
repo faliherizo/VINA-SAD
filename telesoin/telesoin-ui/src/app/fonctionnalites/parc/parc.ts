@@ -24,6 +24,9 @@ import {
   ModeleDuCatalogue,
   ServiceParc,
 } from './service-parc';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_PARC } from './libelles-parc';
+import { LIBELLES_SERVICE_PARC } from './libelles-service-parc';
 
 /** Actions logistiques proposées pour un état donné — miroir du cycle de vie côté domaine. */
 type Action =
@@ -45,47 +48,46 @@ type Action =
   template: `
     <section class="entete">
       <div>
-        <h1>Parc d'appareils</h1>
+        <h1>{{ t('ecran.parc.parc-d-appareils') }}</h1>
         <p class="sous-titre">
-          Quel appareil est chez qui, depuis quand, et ce qui doit être récupéré.
+          {{ t('ecran.parc.quel-appareil-est-chez-qui-depuis-quand') }}
           <!--
             Le lien manquait, et la question revenait par courriel : le parc dit où sont les
             appareils, jamais par où leurs mesures arrivent. Un magasinier qui constate qu'un
             oxymètre n'émet rien cherche d'abord le protocole et l'adresse.
           -->
-          <a routerLink="/integration">Comment connecter un appareil</a> — protocole, format et
-          adresse d'envoi.
+          <a routerLink="/integration">{{ t('ecran.parc.comment-connecter-un-appareil') }}</a> {{ t('ecran.parc.protocole-format-et-adresse-d-envoi') }}
         </p>
       </div>
 
       @if (service.compteurs(); as compteurs) {
         <div class="indicateurs">
-          <ts-tuile-indicateur intitule="Appareils au parc" [valeur]="compteurs.total" />
+          <ts-tuile-indicateur [intitule]="t('ecran.parc.appareils-au-parc')" [valeur]="compteurs.total" />
           <ts-tuile-indicateur
-            intitule="Actifs au domicile"
+            [intitule]="t('ecran.parc.actifs-au-domicile')"
             [valeur]="compteurs.actifs"
             precision="section 12"
           />
-          <ts-tuile-indicateur intitule="En réserve" [valeur]="compteurs.enReserve" />
+          <ts-tuile-indicateur [intitule]="t('ecran.parc.en-reserve')" [valeur]="compteurs.enReserve" />
           <ts-tuile-indicateur
-            intitule="Indisponibles"
+            [intitule]="t('ecran.parc.indisponibles')"
             [valeur]="compteurs.enDefautOuPerdus"
-            precision="défaut ou perte"
+            [precision]="t('ecran.parc.defaut-ou-perte')"
             [saillante]="compteurs.enDefautOuPerdus > 0"
           />
         </div>
       }
     </section>
 
-    <section class="barre-outils" aria-label="Filtres du parc">
+    <section class="barre-outils" [attr.aria-label]="t('ecran.parc.filtres-du-parc')">
       <label class="ts-champ">
-        <span class="ts-champ__intitule">État</span>
+        <span class="ts-champ__intitule">{{ t('ecran.parc.etat') }}</span>
         <select
           class="ts-champ__controle"
           [value]="service.etat() ?? ''"
           (change)="filtrerParEtat($event)"
         >
-          <option value="">Tous les états</option>
+          <option value="">{{ t('ecran.parc.tous-les-etats') }}</option>
           @for (etat of etats; track etat.code) {
             <option [value]="etat.code">{{ etat.libelle }}</option>
           }
@@ -93,13 +95,13 @@ type Action =
       </label>
 
       <label class="ts-champ">
-        <span class="ts-champ__intitule">Famille</span>
+        <span class="ts-champ__intitule">{{ t('ecran.parc.famille') }}</span>
         <select
           class="ts-champ__controle"
           [value]="service.famille() ?? ''"
           (change)="filtrerParFamille($event)"
         >
-          <option value="">Toutes les familles</option>
+          <option value="">{{ t('ecran.parc.toutes-les-familles') }}</option>
           @for (famille of familles; track famille.code) {
             <option [value]="famille.code">{{ famille.libelle }}</option>
           }
@@ -113,16 +115,16 @@ type Action =
         aria-controls="formulaire-entree"
         (click)="basculerLeFormulaire()"
       >
-        Entrer un appareil
+        {{ t('ecran.parc.entrer-un-appareil') }}
       </button>
     </section>
 
     @if (formulaireOuvert()) {
-      <section id="formulaire-entree" class="ts-carte formulaire" aria-label="Entrée d'un appareil">
-        <h2>Entrée en parc</h2>
+      <section id="formulaire-entree" class="ts-carte formulaire" [attr.aria-label]="t('ecran.parc.entree-d-un-appareil')">
+        <h2>{{ t('ecran.parc.entree-en-parc') }}</h2>
         <div class="formulaire__champs">
           <label class="ts-champ">
-            <span class="ts-champ__intitule">Numéro de série</span>
+            <span class="ts-champ__intitule">{{ t('ecran.parc.numero-de-serie') }}</span>
             <input
               #numero
               type="text"
@@ -132,7 +134,7 @@ type Action =
               aria-describedby="aide-numero"
             />
             <span id="aide-numero" class="ts-champ__aide">
-              Identifiant porté par l'appareil, unique dans l'établissement.
+              {{ t('ecran.parc.identifiant-porte-par-l-appareil-unique') }}
             </span>
           </label>
 
@@ -140,7 +142,7 @@ type Action =
                et laisser les deux se saisir séparément permettait d'entrer une balance déclarée
                « oxymètre ». L'inventaire s'en accommodait ; le décodeur, non. -->
           <div class="ts-champ">
-            <label class="ts-champ__intitule" for="entree-modele">Modèle</label>
+            <label class="ts-champ__intitule" for="entree-modele">{{ t('ecran.parc.modele') }}</label>
             <select
               id="entree-modele"
               class="ts-champ__controle"
@@ -148,7 +150,7 @@ type Action =
               [value]="codeModele()"
               (change)="choisirLeModele($event)"
             >
-              <option value="">Choisir un modèle…</option>
+              <option value="">{{ t('ecran.parc.choisir-un-modele') }}</option>
               <!-- Groupés par famille : c'est ce que le magasinier cherche d'abord — « il me faut
                    un oxymètre » —, et le modèle précis ensuite. Une liste plate de dix libellés
                    commençant tous par « Conforme au profil Bluetooth SIG » ne se parcourt pas. -->
@@ -159,29 +161,27 @@ type Action =
                   }
                 </optgroup>
               }
-              <option [value]="HORS_CATALOGUE">Autre modèle (hors catalogue)</option>
+              <option [value]="HORS_CATALOGUE">{{ t('ecran.parc.autre-modele-hors-catalogue') }}</option>
             </select>
             <span id="aide-modele" class="ts-champ__aide">
               @if (codeModele() === '') {
-                Le protocole et le format du modèle choisi s'afficheront ici : ce sont eux que la
-                plateforme saura décoder.
+                {{ t('ecran.parc.le-protocole-et-le-format-du-modele-choisi') }}
               } @else if (modeleChoisi(); as choisi) {
                 <!-- Le protocole et le format sont dits ici parce que c'est le moment où ils
                      comptent : ce sont eux que la plateforme saura décoder, et le magasinier
                      n'aura pas à le vérifier chez l'usager. -->
                 {{ choisi.libelleProtocole }} · {{ choisi.libelleFormat }}
                 @if (choisi.exigeUnePasserelle) {
-                  · exige une passerelle au domicile
+                  {{ t('ecran.parc.exige-une-passerelle-au-domicile') }}
                 }
               } @else {
-                Un modèle hors catalogue s'inventorie, mais la plateforme ne saura pas décoder ses
-                trames : ses mesures devront être saisies à la main.
+                {{ t('ecran.parc.un-modele-hors-catalogue-s-inventorie-mais') }}
               }
             </span>
           </div>
 
           <div class="ts-champ">
-            <label class="ts-champ__intitule" for="entree-famille">Famille</label>
+            <label class="ts-champ__intitule" for="entree-famille">{{ t('ecran.parc.famille') }}</label>
             <select
               #famille
               id="entree-famille"
@@ -196,18 +196,14 @@ type Action =
               }
             </select>
             <span id="aide-famille" class="ts-champ__aide">
-              {{
-                modeleChoisi()
-                  ? 'Imposée par le modèle choisi.'
-                  : 'À indiquer, faute de modèle au catalogue.'
-              }}
+              {{ t(modeleChoisi() ? 'ecran.parc.imposee-par-le-modele-choisi' : 'ecran.parc.a-indiquer-faute-de-modele-au-catalogue') }}
             </span>
           </div>
 
           @if (codeModele() === HORS_CATALOGUE) {
             <div class="ts-champ">
               <label class="ts-champ__intitule" for="entree-modele-libre">
-                Désignation du modèle
+                {{ t('ecran.parc.designation-du-modele') }}
               </label>
               <input
                 #modele
@@ -221,53 +217,46 @@ type Action =
         </div>
 
         <div class="formulaire__actions">
-          <button type="button" class="ts-bouton" (click)="basculerLeFormulaire()">Annuler</button>
+          <button type="button" class="ts-bouton" (click)="basculerLeFormulaire()">{{ t('ecran.parc.annuler') }}</button>
           <button
             type="button"
             class="ts-bouton ts-bouton--principal"
             [disabled]="codeModele() === ''"
             (click)="entrer(numero, famille)"
           >
-            Enregistrer
+            {{ t('ecran.parc.enregistrer') }}
           </button>
         </div>
       </section>
     }
 
-    <section aria-label="Inventaire du parc">
+    <section [attr.aria-label]="t('ecran.parc.inventaire-du-parc')">
       @if (service.enChargement() && service.elements().length === 0) {
         @for (rang of squelettes; track rang) {
           <div class="ts-squelette squelette-ligne"></div>
         }
       } @else if (service.elements().length === 0) {
         <div class="ts-carte ts-etat-vide">
-          <strong>Aucun appareil</strong>
-          <span>Aucun appareil ne correspond aux critères appliqués.</span>
+          <strong>{{ t('ecran.parc.aucun-appareil') }}</strong>
+          <span>{{ t('ecran.parc.aucun-appareil-ne-correspond-aux-criteres') }}</span>
         </div>
       } @else {
         <div class="ts-carte">
           <div class="tableau-defilant">
             <table>
               <caption class="ts-lecteur-ecran">
-                Appareils du parc,
-                {{
-                  service.nombreCharges()
-                }}
-                lignes chargées sur
-                {{
-                  service.total()
-                }}
+                {{ t('ecran.parc.appareils-du-parc-lignes-chargees', { nombreCharges: service.nombreCharges(), total: service.total() }) }}
               </caption>
               <thead>
                 <tr>
-                  <th scope="col">Numéro de série</th>
-                  <th scope="col">Famille</th>
-                  <th scope="col">État</th>
-                  <th scope="col">Usager</th>
-                  <th scope="col">Attribué le</th>
-                  <th scope="col" class="numerique">Cycles</th>
+                  <th scope="col">{{ t('ecran.parc.numero-de-serie') }}</th>
+                  <th scope="col">{{ t('ecran.parc.famille') }}</th>
+                  <th scope="col">{{ t('ecran.parc.etat') }}</th>
+                  <th scope="col">{{ t('ecran.parc.usager') }}</th>
+                  <th scope="col">{{ t('ecran.parc.attribue') }}</th>
+                  <th scope="col" class="numerique">{{ t('ecran.parc.cycles') }}</th>
                   <th scope="col">
-                    <span class="ts-lecteur-ecran">Actions</span>
+                    <span class="ts-lecteur-ecran">{{ t('ecran.parc.actions') }}</span>
                   </th>
                 </tr>
               </thead>
@@ -304,7 +293,7 @@ type Action =
                         >
                           {{ libelleAction(action) }}
                           <span class="ts-lecteur-ecran">
-                            — appareil {{ ligne.numeroDeSerie }}
+                            {{ t('ecran.parc.appareil', { numeroDeSerie: ligne.numeroDeSerie }) }}
                           </span>
                         </button>
                       } @empty {
@@ -325,15 +314,15 @@ type Action =
       pansement : dans une boîte centrée, il dit simplement de quel appareil on parle.
     -->
             <ts-dialogue
-              titre="Attribuer l'appareil"
+              [titre]="t('ecran.parc.attribuer-l-appareil')"
               [ouvert]="attributionOuverte() !== null"
               (ferme)="fermerLAttribution()"
             >
               @if (appareilAAttribuer(); as ligne) {
                 <form class="attribution__forme" (submit)="attribuer($event, ligne)">
-                  <ts-selecteur-usager [(usager)]="usagerChoisi" intitule="Confier l'appareil à" />
+                  <ts-selecteur-usager [(usager)]="usagerChoisi" [intitule]="t('ecran.parc.confier-l-appareil')" />
                   <p class="attribution__rappel">
-                    Appareil
+                    {{ t('ecran.parc.appareil-2') }}
                     <strong class="ts-chiffres">{{ ligne.numeroDeSerie }}</strong>
                     — {{ ligne.modele }}
                   </p>
@@ -342,7 +331,7 @@ type Action =
                     class="ts-bouton ts-bouton--principal"
                     [disabled]="usagerChoisi().length === 0"
                   >
-                    Attribuer
+                    {{ t('ecran.parc.attribuer') }}
                   </button>
                 </form>
               }
@@ -529,21 +518,22 @@ type Action =
   `,
 })
 export class Parc implements OnInit {
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_PARC, ...LIBELLES_SERVICE_PARC });
   protected readonly service = inject(ServiceParc);
 
   protected readonly squelettes = [1, 2, 3, 4, 5, 6] as const;
-  protected readonly familles = FAMILLES;
+  protected readonly familles = FAMILLES(this.t);
 
-  protected readonly etats: readonly { code: EtatAppareil; libelle: string }[] = [
-    { code: 'EN_STOCK', libelle: 'En réserve' },
-    { code: 'ATTRIBUE', libelle: 'Attribué' },
-    { code: 'ACTIF', libelle: 'Actif au domicile' },
-    { code: 'EN_RECUPERATION', libelle: 'Récupération demandée' },
-    { code: 'EN_DESINFECTION', libelle: 'En désinfection' },
-    { code: 'EN_DEFAUT', libelle: 'Défaut signalé' },
-    { code: 'PERDU', libelle: 'Perdu' },
-    { code: 'RETIRE', libelle: 'Retiré' },
-  ];
+  protected readonly etats: readonly { code: EtatAppareil; libelle: string }[] = ((t) => ([
+    { code: 'EN_STOCK', get libelle() { return t('ecran.parc.en-reserve'); } },
+    { code: 'ATTRIBUE', get libelle() { return t('ecran.parc.attribue-2'); } },
+    { code: 'ACTIF', get libelle() { return t('ecran.parc.actif-au-domicile'); } },
+    { code: 'EN_RECUPERATION', get libelle() { return t('ecran.parc.recuperation-demandee'); } },
+    { code: 'EN_DESINFECTION', get libelle() { return t('ecran.parc.en-desinfection'); } },
+    { code: 'EN_DEFAUT', get libelle() { return t('ecran.parc.defaut-signale'); } },
+    { code: 'PERDU', get libelle() { return t('ecran.parc.perdu'); } },
+    { code: 'RETIRE', get libelle() { return t('ecran.parc.retire'); } },
+  ]))(this.t);
 
   private readonly attributionEnCours = signal<string | null>(null);
   protected readonly attributionOuverte = this.attributionEnCours.asReadonly();
@@ -614,7 +604,7 @@ export class Parc implements OnInit {
   /** Modèles du catalogue, groupés par famille, dans l'ordre où les familles sont déclarées. */
   protected readonly modelesParFamille = computed(() => {
     const modeles = this.service.modeles();
-    return FAMILLES.map((famille) => ({
+    return FAMILLES(this.t).map((famille) => ({
       famille: famille.code,
       libelle: famille.libelle,
       modeles: modeles.filter((modele) => modele.famille === famille.code),
@@ -688,17 +678,17 @@ export class Parc implements OnInit {
   protected libelleAction(action: Action): string {
     switch (action) {
       case 'attribution':
-        return 'Attribuer…';
+        return this.t('ecran.parc.attribuer-2');
       case 'activation':
-        return 'Activer';
+        return this.t('ecran.parc.activer');
       case 'recuperation':
-        return 'Récupérer';
+        return this.t('ecran.parc.recuperer');
       case 'desinfection':
-        return 'Désinfecter';
+        return this.t('ecran.parc.desinfecter');
       case 'remise-en-stock':
-        return 'Remettre en réserve';
+        return this.t('ecran.parc.remettre-en-reserve');
       case 'defaut':
-        return 'Signaler un défaut';
+        return this.t('ecran.parc.signaler-un-defaut');
     }
   }
 
@@ -715,7 +705,7 @@ export class Parc implements OnInit {
         await this.service.activer(ligne.numeroDeSerie);
         return;
       case 'recuperation':
-        await this.service.recuperer(ligne.numeroDeSerie, 'Récupération demandée depuis le parc');
+        await this.service.recuperer(ligne.numeroDeSerie, this.t('ecran.parc.recuperation-demandee-depuis-le-parc'));
         return;
       case 'desinfection':
         await this.service.desinfecter(ligne.numeroDeSerie);
@@ -724,7 +714,7 @@ export class Parc implements OnInit {
         await this.service.remettreEnStock(ligne.numeroDeSerie);
         return;
       case 'defaut':
-        await this.service.signalerUnDefaut(ligne.numeroDeSerie, 'Défaut signalé depuis le parc');
+        await this.service.signalerUnDefaut(ligne.numeroDeSerie, this.t('ecran.parc.defaut-signale-depuis-le-parc'));
         return;
     }
   }

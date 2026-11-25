@@ -3,6 +3,8 @@ import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../noyau/configuration';
+import { libellesDeLEcran } from '../noyau/libelles';
+import { LIBELLES_SERVICE_ASSISTANT } from './libelles-service-assistant';
 
 /**
  * Réponse de l'aide automatisée.
@@ -31,6 +33,7 @@ export interface ReponseAssistant {
  */
 @Injectable({ providedIn: 'root' })
 export class ServiceAssistant {
+  private readonly t = libellesDeLEcran(LIBELLES_SERVICE_ASSISTANT);
   private readonly http = inject(HttpClient);
 
   private readonly reponseCourante = signal<ReponseAssistant | null>(null);
@@ -68,11 +71,8 @@ export class ServiceAssistant {
       const refusee = erreur instanceof HttpErrorResponse && erreur.status === 403;
       this.echecCourant.set(
         refusee
-          ? "L'aide automatisée n'est pas autorisée sur votre dossier. Vous pouvez l'autoriser "
-            + 'juste au-dessus, dans « Mon choix sur l’aide automatisée », ou écrire directement à '
-            + 'votre équipe ci-dessous.'
-          : "L'aide automatisée ne répond pas en ce moment. Votre équipe, elle, reste joignable : "
-            + 'écrivez-lui ci-dessous.',
+          ? this.t('ecran.service-assistant.l-aide-automatisee-n-est-pas-autorisee')
+          : this.t('ecran.service-assistant.l-aide-automatisee-ne-repond-pas-en-ce-moment'),
       );
     } finally {
       this.interrogationEnCours.set(false);
@@ -99,7 +99,7 @@ export class ServiceAssistant {
       return true;
     } catch {
       this.echecCourant.set(
-        "Le message n'est pas parti. Réessayez, ou écrivez directement à votre équipe ci-dessous.",
+        this.t('ecran.service-assistant.le-message-n-est-pas-parti-reessayez'),
       );
       return false;
     }

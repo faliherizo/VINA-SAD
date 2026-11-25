@@ -17,6 +17,9 @@ import {
   effetDeLaRegle,
   tailleEnClair,
 } from './service-conservation';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_CONSERVATION } from './libelles-conservation';
+import { LIBELLES_SERVICE_CONSERVATION } from './libelles-service-conservation';
 
 type ModeDeDuree = 'A_FIXER' | 'MOIS' | 'PERMANENTE';
 
@@ -204,10 +207,9 @@ const IDENTIFIANT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
-        <h1>Conservation et épuration</h1>
+        <h1>{{ t('ecran.conservation.conservation-et-epuration') }}</h1>
         <p class="ts-entete-page__precision">
-          Le calendrier de conservation approuvé par votre organisme, les gels qui suspendent toute
-          épuration, et les épurations proposées puis approuvées avant toute destruction.
+          {{ t('ecran.conservation.le-calendrier-de-conservation-approuve') }}
         </p>
       </div>
     </header>
@@ -216,13 +218,12 @@ const IDENTIFIANT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
 
     <section class="ts-carte" aria-labelledby="titre-calendrier">
       <div class="ts-carte__entete">
-        <h2 id="titre-calendrier">Calendrier de conservation</h2>
+        <h2 id="titre-calendrier">{{ t('ecran.conservation.calendrier-de-conservation') }}</h2>
       </div>
       <div class="ts-carte__corps">
         @if (calendrier(); as cal) {
           <p class="aide">
-            Dates lues au fuseau de l’établissement ({{ cal.fuseau }}), aujourd’hui {{ cal.aujourdhui }}.
-            Une catégorie dont la durée est à fixer n’est jamais épurée.
+            {{ t('ecran.conservation.dates-lues-au-fuseau-de-l-etablissement', { fuseau: cal.fuseau, aujourdhui: cal.aujourdhui }) }}
           </p>
           <ul class="liste">
             @for (categorie of cal.categories; track categorie.identifiant) {
@@ -231,19 +232,18 @@ const IDENTIFIANT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
                   <h3 class="ligne__titre">
                     {{ categorie.libelle }}
                     @if (!categorie.active) {
-                      <span class="ts-etiquette">Retirée de la liste</span>
+                      <span class="ts-etiquette">{{ t('ecran.conservation.retiree-de-la-liste') }}</span>
                     }
                   </h3>
                   <p class="ligne__meta">
                     {{ categorie.objetEnClair }}
                     @if (categorie.categorieDePiece) {
-                      — catégorie de pièce jointe « {{ categorie.categorieDePiece }} »
+                      {{ t('ecran.conservation.categorie-de-piece-jointe', { categorieDePiece: categorie.categorieDePiece }) }}
                     }
                   </p>
                   @if (categorie.enVigueur; as regle) {
                     <p class="ligne__meta">
-                      Version {{ regle.version }} en vigueur depuis le {{ regle.enVigueurLe }} :
-                      {{ regle.dureeEnClair }} · {{ regle.pointDeDepartEnClair }} · {{ regle.referenceDApprobation }}
+                      {{ t('ecran.conservation.version-en-vigueur-depuis', { version: regle.version, enVigueurLe: regle.enVigueurLe, dureeEnClair: regle.dureeEnClair, pointDeDepartEnClair: regle.pointDeDepartEnClair, referenceDApprobation: regle.referenceDApprobation }) }}
                       @if (regle.aLEcheance === 'ARCHIVER') {
                         · {{ regle.aLEcheanceEnClair }}
                       }
@@ -256,32 +256,32 @@ const IDENTIFIANT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
                     type="button"
                     class="ts-bouton"
                     [attr.aria-expanded]="edition() === categorie.identifiant"
-                    [attr.aria-label]="'Consigner une nouvelle version pour ' + categorie.libelle"
+                    [attr.aria-label]="t('ecran.conservation.consigner-une-nouvelle-version', { categorie: categorie.libelle })"
                     (click)="ouvrirLaRegle(categorie)"
                   >
-                    Nouvelle version
+                    {{ t('ecran.conservation.nouvelle-version') }}
                   </button>
                 }
                 @if (edition() === categorie.identifiant) {
                   <form class="formulaire" novalidate (ngSubmit)="consignerLaRegle(categorie)">
                     <fieldset class="cases">
-                      <legend>Durée de conservation</legend>
+                      <legend>{{ t('ecran.conservation.duree-de-conservation') }}</legend>
                       <label class="case">
                         <input type="radio" name="mode" value="A_FIXER" [(ngModel)]="regle.mode" />
-                        À fixer (rien n’est détruit)
+                        {{ t('ecran.conservation.a-fixer-rien-n-est-detruit') }}
                       </label>
                       <label class="case">
                         <input type="radio" name="mode" value="MOIS" [(ngModel)]="regle.mode" />
-                        Durée en mois
+                        {{ t('ecran.conservation.duree-en-mois') }}
                       </label>
                       <label class="case">
                         <input type="radio" name="mode" value="PERMANENTE" [(ngModel)]="regle.mode" />
-                        Conservation permanente
+                        {{ t('ecran.conservation.conservation-permanente') }}
                       </label>
                     </fieldset>
                     @if (regle.mode === 'MOIS') {
                       <div class="champ">
-                        <label for="regle-mois">Nombre de mois (1 à 1200)</label>
+                        <label for="regle-mois">{{ t('ecran.conservation.nombre-de-mois-1-a-1200') }}</label>
                         <input
                           id="regle-mois"
                           class="ts-champ__controle"
@@ -294,7 +294,7 @@ const IDENTIFIANT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
                       </div>
                     }
                     <div class="champ">
-                      <label for="regle-depart">Point de départ</label>
+                      <label for="regle-depart">{{ t('ecran.conservation.point-de-depart') }}</label>
                       <select id="regle-depart" class="ts-champ__controle" name="depart" [(ngModel)]="regle.pointDeDepart">
                         <option value="">—</option>
                         @for (point of pointsAdmis(categorie); track point.code) {
@@ -304,7 +304,7 @@ const IDENTIFIANT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
                     </div>
                     @if (categorie.objet === 'DOSSIER_DE_L_USAGER') {
                       <div class="champ">
-                        <label for="regle-echeance">À l’échéance</label>
+                        <label for="regle-echeance">{{ t('ecran.conservation.a-l-echeance') }}</label>
                         <select
                           id="regle-echeance"
                           class="ts-champ__controle"
@@ -317,17 +317,16 @@ const IDENTIFIANT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
                           }
                         </select>
                         <p class="aide" id="regle-echeance-aide">
-                          Archiver scelle le dossier dans un paquet d’archive et le met en lecture seule; il n’est
-                          pas détruit.
+                          {{ t('ecran.conservation.archiver-scelle-le-dossier-dans-un-paquet') }}
                         </p>
                       </div>
                     }
                     <div class="champ">
-                      <label for="regle-vigueur">En vigueur le</label>
+                      <label for="regle-vigueur">{{ t('ecran.conservation.en-vigueur') }}</label>
                       <input id="regle-vigueur" class="ts-champ__controle" type="date" name="vigueur" [(ngModel)]="regle.enVigueurLe" />
                     </div>
                     <div class="champ">
-                      <label for="regle-reference">Référence de l’approbation du calendrier</label>
+                      <label for="regle-reference">{{ t('ecran.conservation.reference-de-l-approbation-du-calendrier') }}</label>
                       <input
                         id="regle-reference"
                         class="ts-champ__controle"
@@ -337,32 +336,29 @@ const IDENTIFIANT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
                         [(ngModel)]="regle.reference"
                       />
                       <p class="aide" id="regle-reference-aide">
-                        Numéro de la règle au calendrier approuvé et date de son approbation.
+                        {{ t('ecran.conservation.numero-de-la-regle-au-calendrier-approuve') }}
                       </p>
                     </div>
                     @if (erreurRegle()) {
                       <p class="erreur" role="alert">{{ erreurRegle() }}</p>
                     }
                     <div class="actions">
-                      <button type="submit" class="ts-bouton ts-bouton--principal">Consigner la version</button>
-                      <button type="button" class="ts-bouton ts-bouton--discret" (click)="edition.set(null)">Annuler</button>
+                      <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.conservation.consigner-la-version') }}</button>
+                      <button type="button" class="ts-bouton ts-bouton--discret" (click)="edition.set(null)">{{ t('ecran.conservation.annuler') }}</button>
                     </div>
                   </form>
                 }
                 @if (categorie.versions.length > 0) {
                   <details class="traces">
-                    <summary>Versions de {{ categorie.libelle }} ({{ categorie.versions.length }})</summary>
+                    <summary>{{ t('ecran.conservation.versions', { categorie: categorie.libelle, versions: categorie.versions.length }) }}</summary>
                     <ol class="historique">
                       @for (version of categorie.versions; track version.identifiant) {
                         <li>
-                          <strong>Version {{ version.version }}</strong>, en vigueur le {{ version.enVigueurLe }} :
-                          {{ version.dureeEnClair }} · {{ version.pointDeDepartEnClair }} ·
-                          {{ version.referenceDApprobation }}
+                          <strong>{{ t('ecran.conservation.version', { version: version.version }) }}</strong>{{ t('ecran.conservation.en-vigueur-2', { enVigueurLe: version.enVigueurLe, dureeEnClair: version.dureeEnClair, pointDeDepartEnClair: version.pointDeDepartEnClair, referenceDApprobation: version.referenceDApprobation }) }}
                           @if (version.aLEcheance === 'ARCHIVER') {
                             · {{ version.aLEcheanceEnClair }}
                           }
-                          — consignée par {{ version.consigneePar }}
-                          le {{ version.consigneeA | date: 'medium' }}
+                          {{ t('ecran.conservation.consignee', { consigneePar: version.consigneePar, consigneeA: (version.consigneeA | date: 'medium') }) }}
                         </li>
                       }
                     </ol>
@@ -370,46 +366,45 @@ const IDENTIFIANT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
                 }
               </li>
             } @empty {
-              <li class="vide">Aucune catégorie de conservation : complétez la liste à l’écran Référentiels.</li>
+              <li class="vide">{{ t('ecran.conservation.aucune-categorie-de-conservation-completez') }}</li>
             }
           </ul>
         } @else {
-          <p class="vide">Le calendrier n’a pas pu être lu.</p>
+          <p class="vide">{{ t('ecran.conservation.le-calendrier-n-a-pas-pu-etre-lu') }}</p>
         }
       </div>
     </section>
 
     <section class="ts-carte" aria-labelledby="titre-gels">
       <div class="ts-carte__entete">
-        <h2 id="titre-gels">Gels</h2>
+        <h2 id="titre-gels">{{ t('ecran.conservation.gels') }}</h2>
       </div>
       <div class="ts-carte__corps">
         <p class="aide">
-          Un gel suspend toute épuration de l’usager ou de la catégorie visée, jusqu’à sa levée. Tant
-          qu’un gel est actif, le journal d’utilisation n’est pas épuré non plus.
+          {{ t('ecran.conservation.un-gel-suspend-toute-epuration-de-l-usager') }}
         </p>
         @if (peutGerer()) {
           <div class="entete-actions">
             <button type="button" class="ts-bouton" [attr.aria-expanded]="gelOuvert()" (click)="ouvrirLeGel()">
-              Poser un gel
+              {{ t('ecran.conservation.poser-un-gel') }}
             </button>
           </div>
           @if (gelOuvert()) {
             <form class="formulaire" novalidate (ngSubmit)="poserLeGel()">
               <fieldset class="cases">
-                <legend>Ce que le gel vise</legend>
+                <legend>{{ t('ecran.conservation.ce-que-le-gel-vise') }}</legend>
                 <label class="case">
                   <input type="radio" name="portee" value="USAGER" [(ngModel)]="gel.portee" />
-                  Un usager
+                  {{ t('ecran.conservation.un-usager') }}
                 </label>
                 <label class="case">
                   <input type="radio" name="portee" value="CATEGORIE" [(ngModel)]="gel.portee" />
-                  Une catégorie
+                  {{ t('ecran.conservation.une-categorie') }}
                 </label>
               </fieldset>
               @if (gel.portee === 'USAGER') {
                 <div class="champ">
-                  <label for="gel-usager">Identifiant de l’usager</label>
+                  <label for="gel-usager">{{ t('ecran.conservation.identifiant-de-l-usager') }}</label>
                   <input
                     id="gel-usager"
                     class="ts-champ__controle"
@@ -417,11 +412,11 @@ const IDENTIFIANT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
                     aria-describedby="gel-usager-aide"
                     [(ngModel)]="gel.usager"
                   />
-                  <p class="aide" id="gel-usager-aide">L’identifiant affiché à la fiche de l’usager (36 caractères).</p>
+                  <p class="aide" id="gel-usager-aide">{{ t('ecran.conservation.l-identifiant-affiche-a-la-fiche-de-l-usager') }}</p>
                 </div>
               } @else {
                 <div class="champ">
-                  <label for="gel-categorie">Catégorie</label>
+                  <label for="gel-categorie">{{ t('ecran.conservation.categorie') }}</label>
                   <select id="gel-categorie" class="ts-champ__controle" name="categorie" [(ngModel)]="gel.categorie">
                     <option value="">—</option>
                     @for (categorie of categories(); track categorie.identifiant) {
@@ -431,19 +426,19 @@ const IDENTIFIANT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
                 </div>
               }
               <div class="champ">
-                <label for="gel-motif">Motif du gel</label>
+                <label for="gel-motif">{{ t('ecran.conservation.motif-du-gel') }}</label>
                 <textarea id="gel-motif" class="ts-champ__controle" name="motif" rows="2" maxlength="1000" [(ngModel)]="gel.motif"></textarea>
               </div>
               <div class="champ">
-                <label for="gel-autorite">Autorité qui l’ordonne</label>
+                <label for="gel-autorite">{{ t('ecran.conservation.autorite-qui-l-ordonne') }}</label>
                 <input id="gel-autorite" class="ts-champ__controle" name="autorite" maxlength="300" [(ngModel)]="gel.autorite" />
               </div>
               @if (erreurGel()) {
                 <p class="erreur" role="alert">{{ erreurGel() }}</p>
               }
               <div class="actions">
-                <button type="submit" class="ts-bouton ts-bouton--principal">Poser le gel</button>
-                <button type="button" class="ts-bouton ts-bouton--discret" (click)="gelOuvert.set(false)">Annuler</button>
+                <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.conservation.poser-le-gel') }}</button>
+                <button type="button" class="ts-bouton ts-bouton--discret" (click)="gelOuvert.set(false)">{{ t('ecran.conservation.annuler') }}</button>
               </div>
             </form>
           }
@@ -453,16 +448,15 @@ const IDENTIFIANT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
             <li class="ligne" [class.ligne--attenuee]="!unGel.actif">
               <div class="ligne__principal">
                 <h3 class="ligne__titre">
-                  {{ cibleDuGel(unGel) }} — {{ unGel.actif ? 'Actif' : 'Levé' }}
+                  {{ cibleDuGel(unGel) }} — {{ t(unGel.actif ? 'ecran.conservation.actif' : 'ecran.conservation.leve') }}
                 </h3>
                 <p class="ligne__meta">
-                  Posé par {{ unGel.posePar }} le {{ unGel.poseA | date: 'medium' }} · autorité : {{ unGel.autorite }}
+                  {{ t('ecran.conservation.pose-par-le-autorite', { posePar: unGel.posePar, poseA: (unGel.poseA | date: 'medium'), autorite: unGel.autorite }) }}
                 </p>
-                <p class="ligne__meta">Motif : {{ unGel.motif }}</p>
+                <p class="ligne__meta">{{ t('ecran.conservation.motif', { motif: unGel.motif }) }}</p>
                 @if (unGel.levee; as levee) {
                   <p class="ligne__meta">
-                    Levé par {{ levee.par }} le {{ levee.a | date: 'medium' }} · autorité : {{ levee.autorite }} ·
-                    motif : {{ levee.motif }}
+                    {{ t('ecran.conservation.leve-par-le-autorite-motif', { par: levee.par, a: (levee.a | date: 'medium'), autorite: levee.autorite, motif: levee.motif }) }}
                   </p>
                 }
               </div>
@@ -471,34 +465,34 @@ const IDENTIFIANT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
                   type="button"
                   class="ts-bouton"
                   [attr.aria-expanded]="leveeOuverte() === unGel.identifiant"
-                  [attr.aria-label]="'Lever le gel visant ' + cibleDuGel(unGel)"
+                  [attr.aria-label]="t('ecran.conservation.lever-le-gel-visant', { cibleDuGel: cibleDuGel(unGel) })"
                   (click)="ouvrirLaLevee(unGel)"
                 >
-                  Lever
+                  {{ t('ecran.conservation.lever') }}
                 </button>
               }
               @if (leveeOuverte() === unGel.identifiant) {
                 <form class="formulaire" novalidate (ngSubmit)="leverLeGel(unGel)">
                   <div class="champ">
-                    <label for="levee-motif">Motif de la levée</label>
+                    <label for="levee-motif">{{ t('ecran.conservation.motif-de-la-levee') }}</label>
                     <textarea id="levee-motif" class="ts-champ__controle" name="motif" rows="2" maxlength="1000" [(ngModel)]="formulaireLevee.motif"></textarea>
                   </div>
                   <div class="champ">
-                    <label for="levee-autorite">Autorité qui la décide</label>
+                    <label for="levee-autorite">{{ t('ecran.conservation.autorite-qui-la-decide') }}</label>
                     <input id="levee-autorite" class="ts-champ__controle" name="autorite" maxlength="300" [(ngModel)]="formulaireLevee.autorite" />
                   </div>
                   @if (erreurLevee()) {
                     <p class="erreur" role="alert">{{ erreurLevee() }}</p>
                   }
                   <div class="actions">
-                    <button type="submit" class="ts-bouton ts-bouton--principal">Lever le gel</button>
-                    <button type="button" class="ts-bouton ts-bouton--discret" (click)="leveeOuverte.set(null)">Annuler</button>
+                    <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.conservation.lever-le-gel') }}</button>
+                    <button type="button" class="ts-bouton ts-bouton--discret" (click)="leveeOuverte.set(null)">{{ t('ecran.conservation.annuler') }}</button>
                   </div>
                 </form>
               }
             </li>
           } @empty {
-            <li class="vide">Aucun gel n’a été posé.</li>
+            <li class="vide">{{ t('ecran.conservation.aucun-gel-n-a-ete-pose') }}</li>
           }
         </ul>
       </div>
@@ -506,16 +500,15 @@ const IDENTIFIANT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
 
     <section class="ts-carte" aria-labelledby="titre-epurations">
       <div class="ts-carte__entete">
-        <h2 id="titre-epurations">Épurations</h2>
+        <h2 id="titre-epurations">{{ t('ecran.conservation.epurations') }}</h2>
       </div>
       <div class="ts-carte__corps">
         <p class="aide">
-          L’ordonnanceur repère chaque jour ce qui est échu et n’est pas gelé, et le propose. Rien n’est
-          détruit avant qu’une autre personne que celle qui a proposé ne l’approuve.
+          {{ t('ecran.conservation.l-ordonnanceur-repere-chaque-jour') }}
         </p>
         @if (peutProposer()) {
           <div class="entete-actions">
-            <button type="button" class="ts-bouton" (click)="proposer()">Proposer une épuration</button>
+            <button type="button" class="ts-bouton" (click)="proposer()">{{ t('ecran.conservation.proposer-une-epuration') }}</button>
           </div>
         }
         <ul class="liste">
@@ -523,12 +516,12 @@ const IDENTIFIANT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
             <li class="ligne">
               <div class="ligne__principal">
                 <h3 class="ligne__titre">
-                  Proposée le {{ resume.proposeeA | date: 'medium' }} — {{ resume.situationEnClair }}
+                  {{ t('ecran.conservation.proposee', { proposeeA: (resume.proposeeA | date: 'medium'), situationEnClair: resume.situationEnClair }) }}
                 </h3>
                 <p class="ligne__meta">
-                  Par {{ resume.proposeePar }} · {{ resume.elements }} élément(s)
+                  {{ t('ecran.conservation.par-element', { proposeePar: resume.proposeePar, elements: resume.elements }) }}
                   @if (resume.decideePar) {
-                    · décidée par {{ resume.decideePar }} le {{ resume.decideeA | date: 'medium' }}
+                    {{ t('ecran.conservation.decidee', { decideePar: resume.decideePar, decideeA: (resume.decideeA | date: 'medium') }) }}
                   }
                 </p>
                 @if (resume.situation === 'APPROUVEE') {
@@ -539,14 +532,14 @@ const IDENTIFIANT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
                 type="button"
                 class="ts-bouton"
                 [attr.aria-pressed]="detail()?.identifiant === resume.identifiant"
-                [attr.aria-label]="'Voir le détail de l’épuration proposée par ' + resume.proposeePar"
+                [attr.aria-label]="t('ecran.conservation.voir-le-detail-de-l-epuration-proposee', { proposeePar: resume.proposeePar })"
                 (click)="voir(resume)"
               >
-                Voir le détail
+                {{ t('ecran.conservation.voir-le-detail') }}
               </button>
             </li>
           } @empty {
-            <li class="vide">Aucune épuration n’a été proposée.</li>
+            <li class="vide">{{ t('ecran.conservation.aucune-epuration-n-a-ete-proposee') }}</li>
           }
         </ul>
       </div>
@@ -555,10 +548,10 @@ const IDENTIFIANT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
     @if (detail(); as epuration) {
       <section class="ts-carte" aria-labelledby="titre-detail">
         <div class="ts-carte__entete">
-          <h2 id="titre-detail" tabindex="-1">Épuration proposée par {{ epuration.proposeePar }} — {{ epuration.situationEnClair }}</h2>
+          <h2 id="titre-detail" tabindex="-1">{{ t('ecran.conservation.epuration-proposee', { proposeePar: epuration.proposeePar, situationEnClair: epuration.situationEnClair }) }}</h2>
         </div>
         <div class="ts-carte__corps">
-          <h3 class="ligne__titre">Ce qui est échu</h3>
+          <h3 class="ligne__titre">{{ t('ecran.conservation.ce-qui-est-echu') }}</h3>
           <ul class="liste">
             @for (element of epuration.elements; track element.rang) {
               <li class="ligne">
@@ -566,21 +559,19 @@ const IDENTIFIANT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
                   <p class="ligne__titre">
                     {{ element.rang }}. {{ element.objetEnClair }}
                     @if (element.usager) {
-                      — usager {{ element.usager }}
+                      {{ t('ecran.conservation.usager', { usager: element.usager }) }}
                     }
                   </p>
                   @if (element.aLEcheance === 'ARCHIVER') {
                     <p class="ligne__meta">
-                      Échu depuis le {{ element.echeance }} · à archiver : le dossier sera scellé dans un paquet
-                      d’archive et mis en lecture seule, sans être détruit
+                      {{ t('ecran.conservation.echu-depuis-le-a-archiver-le-dossier-sera', { echeance: element.echeance }) }}
                     </p>
                   } @else if (element.objet === 'PIECES_JOINTES') {
                     <p class="ligne__meta">
-                      Pièces déposées avant le {{ element.echeance }} · {{ element.volume }} pièce(s) · seules ces
-                      pièces seront effacées, le reste du dossier demeure
+                      {{ t('ecran.conservation.pieces-deposees-avant-le-piece-s-seules-ces', { echeance: element.echeance, volume: element.volume }) }}
                     </p>
                   } @else {
-                    <p class="ligne__meta">Échu depuis le {{ element.echeance }} · volume : {{ element.volume }}</p>
+                    <p class="ligne__meta">{{ t('ecran.conservation.echu-depuis-le-volume', { echeance: element.echeance, volume: element.volume }) }}</p>
                   }
                   <p class="ligne__meta">{{ element.fondement }}</p>
                 </div>
@@ -590,43 +581,40 @@ const IDENTIFIANT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
 
           @if (epuration.situation === 'EN_ATTENTE' && peutApprouver()) {
             <div class="ts-avis ts-avis--avertissement" role="note">
-              L’approbation détruit aussitôt, de façon définitive, les données des éléments ci-dessus — sauf les
-              dossiers à archiver, scellés puis mis en lecture seule. Chaque élément est revérifié au moment
-              d’agir : un élément gelé ou qui n’est plus échu est épargné.
+              {{ t('ecran.conservation.l-approbation-detruit-aussitot-de-facon') }}
             </div>
             <form class="formulaire" novalidate (ngSubmit)="approuver(epuration)">
               <label class="case">
                 <input type="checkbox" name="compris" [(ngModel)]="decision.compris" />
-                Je comprends que cette destruction est irréversible.
+                {{ t('ecran.conservation.je-comprends-que-cette-destruction') }}
               </label>
               <div class="champ">
-                <label for="decision-motif">Motif de la décision (obligatoire pour refuser)</label>
+                <label for="decision-motif">{{ t('ecran.conservation.motif-de-la-decision-obligatoire-pour-refuser') }}</label>
                 <textarea id="decision-motif" class="ts-champ__controle" name="motif" rows="2" maxlength="1000" [(ngModel)]="decision.motif"></textarea>
               </div>
               @if (erreurDecision()) {
                 <p class="erreur" role="alert">{{ erreurDecision() }}</p>
               }
               <div class="actions">
-                <button type="submit" class="ts-bouton ts-bouton--danger">Approuver et détruire</button>
-                <button type="button" class="ts-bouton" (click)="refuser(epuration)">Refuser l’épuration</button>
+                <button type="submit" class="ts-bouton ts-bouton--danger">{{ t('ecran.conservation.approuver-et-detruire') }}</button>
+                <button type="button" class="ts-bouton" (click)="refuser(epuration)">{{ t('ecran.conservation.refuser-l-epuration') }}</button>
               </div>
             </form>
           }
 
           @if (epuration.decision; as decidee) {
             <p class="ligne__meta">
-              {{ decidee.approuvee ? 'Approuvée' : 'Refusée' }} par {{ decidee.par }} le {{ decidee.a | date: 'medium' }}
+              {{ t(decidee.approuvee ? 'ecran.conservation.approuvee' : 'ecran.conservation.refusee', { par: decidee.par, a: (decidee.a | date: 'medium') }) }}
               @if (decidee.motif) {
-                · motif : {{ decidee.motif }}
+                {{ t('ecran.conservation.motif-2', { motif: decidee.motif }) }}
               }
             </p>
           }
 
           @if (epuration.rapport; as rapport) {
-            <h3 class="ligne__titre">Rapport d’exécution</h3>
+            <h3 class="ligne__titre">{{ t('ecran.conservation.rapport-d-execution') }}</h3>
             <p class="ligne__meta">
-              Exécutée par {{ rapport.executeePar }}, du {{ rapport.debut | date: 'medium' }} au
-              {{ rapport.fin | date: 'medium' }} : {{ bilan(rapport) }}.
+              {{ t('ecran.conservation.executee', { executeePar: rapport.executeePar, debut: (rapport.debut | date: 'medium'), fin: (rapport.fin | date: 'medium'), bilan: bilan(rapport) }) }}
             </p>
             <ul class="liste">
               @for (resultat of rapport.resultats; track resultat.rang) {
@@ -635,23 +623,22 @@ const IDENTIFIANT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
                     <p class="ligne__titre">{{ resultat.rang }}. {{ resultat.issueEnClair }}</p>
                     <p class="ligne__meta">{{ resultat.detail }}</p>
                     @if (resultat.instruction) {
-                      <p class="ligne__meta">Instruction de destruction : {{ resultat.instruction }}</p>
+                      <p class="ligne__meta">{{ t('ecran.conservation.instruction-de-destruction', { instruction: resultat.instruction }) }}</p>
                     }
                     @if ((resultat.volume ?? null) !== null) {
-                      <p class="ligne__meta">Volume : {{ resultat.volume }}</p>
+                      <p class="ligne__meta">{{ t('ecran.conservation.volume', { volume: resultat.volume }) }}</p>
                     }
                     @if (resultat.paquet; as paquet) {
                       <p class="ligne__meta">
-                        Paquet d’archive « {{ paquet.nomDuFichier }} » · {{ taille(paquet.taille) }} ·
-                        {{ paquet.chiffre ? 'chiffré pour la clé du destinataire' : 'non chiffré' }}
+                        {{ t(paquet.chiffre ? 'ecran.conservation.paquet-d-archive-chiffre-pour-la-cle' : 'ecran.conservation.paquet-d-archive-non-chiffre', { nomDuFichier: paquet.nomDuFichier, taille: taille(paquet.taille) }) }}
                       </p>
-                      <p class="ligne__meta">Empreinte SHA-256 : {{ paquet.empreinte }}</p>
+                      <p class="ligne__meta">{{ t('ecran.conservation.empreinte-sha-256', { empreinte: paquet.empreinte }) }}</p>
                     }
                     @if (resultat.effaces?.length) {
-                      <p class="ligne__meta" [id]="'effaces-' + resultat.rang">Éléments effacés ({{ resultat.effaces?.length }}) :</p>
+                      <p class="ligne__meta" [id]="'effaces-' + resultat.rang">{{ t('ecran.conservation.elements-effaces', { effaces: resultat.effaces?.length }) }}</p>
                       <ul class="effaces" [attr.aria-labelledby]="'effaces-' + resultat.rang">
                         @for (efface of resultat.effaces; track efface) {
-                          <li class="ligne__meta">Pièce jointe {{ efface }}</li>
+                          <li class="ligne__meta">{{ t('ecran.conservation.piece-jointe', { efface }) }}</li>
                         }
                       </ul>
                     }
@@ -667,37 +654,33 @@ const IDENTIFIANT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
     @if (peutConsulterLesArchives()) {
       <section class="ts-carte" aria-labelledby="titre-archives">
         <div class="ts-carte__entete">
-          <h2 id="titre-archives">Dossiers archivés</h2>
+          <h2 id="titre-archives">{{ t('ecran.conservation.dossiers-archives') }}</h2>
         </div>
         <div class="ts-carte__corps">
           <p class="aide">
-            Conservation semi-active : un dossier archivé est en lecture seule et retiré des listes courantes
-            (filtre « Dossiers archivés seulement » au registre). Son paquet scellé se télécharge ici; chaque
-            relecture est journalisée. Le versement à BAnQ se fait hors de la plateforme.
+            {{ t('ecran.conservation.conservation-semi-active-un-dossier-archive') }}
           </p>
           <ul class="liste">
             @for (archive of archives(); track archive.usager) {
               <li class="ligne">
                 <div class="ligne__principal">
-                  <h3 class="ligne__titre">{{ archive.nomAffichage ?? 'Usager ' + archive.usager }}</h3>
+                  <h3 class="ligne__titre">{{ archive.nomAffichage ?? t('ecran.conservation.usager-2', { usager: archive.usager }) }}</h3>
                   <p class="ligne__meta">
-                    Archivé le {{ archive.archiveLe | date: 'medium' }} par {{ archive.archivePar }} ·
-                    {{ archive.formatEnClair }} · {{ taille(archive.taille) }} ·
-                    {{ archive.chiffrePour ? 'chiffré pour la clé ' + archive.chiffrePour : 'non chiffré' }}
+                    {{ t('ecran.conservation.archive', { archiveLe: (archive.archiveLe | date: 'medium'), archivePar: archive.archivePar, formatEnClair: archive.formatEnClair, taille: taille(archive.taille), chiffrePour: archive.chiffrePour ? t('ecran.conservation.chiffre-pour-la-cle', { chiffrePour: archive.chiffrePour }) : t('ecran.conservation.non-chiffre') }) }}
                   </p>
-                  <p class="ligne__meta">Usager {{ archive.usager }} · empreinte SHA-256 : {{ archive.empreinte }}</p>
+                  <p class="ligne__meta">{{ t('ecran.conservation.usager-empreinte-sha-256', { usager: archive.usager, empreinte: archive.empreinte }) }}</p>
                 </div>
                 <button
                   type="button"
                   class="ts-bouton"
-                  [attr.aria-label]="'Télécharger le paquet d’archive de ' + (archive.nomAffichage ?? archive.usager)"
+                  [attr.aria-label]="t('ecran.conservation.telecharger-le-paquet-d-archive', { usager: (archive.nomAffichage ?? archive.usager) })"
                   (click)="telecharger(archive)"
                 >
-                  Télécharger le paquet
+                  {{ t('ecran.conservation.telecharger-le-paquet') }}
                 </button>
               </li>
             } @empty {
-              <li class="vide">Aucun dossier n’est archivé.</li>
+              <li class="vide">{{ t('ecran.conservation.aucun-dossier-n-est-archive') }}</li>
             }
           </ul>
         </div>
@@ -706,6 +689,7 @@ const IDENTIFIANT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
   `,
 })
 export class Conservation {
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_CONSERVATION, ...LIBELLES_SERVICE_CONSERVATION });
   private readonly service = inject(ServiceConservation);
   private readonly notifications = inject(Notifications);
   private readonly contexte = inject(ContexteUtilisateur);
@@ -760,11 +744,11 @@ export class Conservation {
   }
 
   protected effet(categorie: CategorieDeConservation): string {
-    return effetDeLaRegle(categorie);
+    return effetDeLaRegle(categorie, this.t);
   }
 
   protected bilan(resume: { detruits: number; archives?: number; epargnes: number; echecs: number }): string {
-    return bilanEnClair(resume);
+    return bilanEnClair(resume, this.t);
   }
 
   protected taille(octets: number): string {
@@ -777,7 +761,7 @@ export class Conservation {
   }
 
   protected cibleDuGel(gel: VueGel): string {
-    return gel.portee === 'USAGER' ? `Usager ${gel.usager}` : `Catégorie « ${gel.categorieLibelle ?? gel.categorie} »`;
+    return gel.portee === 'USAGER' ? this.t('ecran.conservation.usager-2', { usager: gel.usager }) : this.t('ecran.conservation.categorie-2', { categorie: gel.categorieLibelle ?? gel.categorie });
   }
 
   protected ouvrirLaRegle(categorie: CategorieDeConservation): void {
@@ -820,7 +804,7 @@ export class Conservation {
       return;
     }
     this.edition.set(null);
-    this.signaler(`Nouvelle version consignée pour « ${categorie.libelle} ».`);
+    this.signaler(this.t('ecran.conservation.nouvelle-version-consignee', { categorie: categorie.libelle }));
     await this.chargerLeCalendrier();
   }
 
@@ -848,7 +832,7 @@ export class Conservation {
       return;
     }
     this.gelOuvert.set(false);
-    this.signaler('Gel posé : toute épuration de ce qu’il vise est suspendue.');
+    this.signaler(this.t('ecran.conservation.gel-pose-toute-epuration-de-ce-qu-il-vise'));
     await this.chargerLesGels();
   }
 
@@ -859,7 +843,7 @@ export class Conservation {
   }
 
   protected async leverLeGel(gel: VueGel): Promise<void> {
-    const erreur = this.erreurMotifEtAutorite(this.formulaireLevee, 'de la levée', 'la levée');
+    const erreur = this.erreurMotifEtAutorite(this.formulaireLevee, this.t('ecran.conservation.de-la-levee'), this.t('ecran.conservation.la-levee'));
     this.erreurLevee.set(erreur);
     if (erreur) {
       return;
@@ -873,7 +857,7 @@ export class Conservation {
       return;
     }
     this.leveeOuverte.set(null);
-    this.signaler('Gel levé.');
+    this.signaler(this.t('ecran.conservation.gel-leve'));
     await this.chargerLesGels();
   }
 
@@ -885,7 +869,7 @@ export class Conservation {
       // « Rien n'est échu » ou « une proposition attend déjà » : l'intercepteur le dit.
       return;
     }
-    this.signaler('Épuration proposée : elle attend l’approbation d’une autre personne.');
+    this.signaler(this.t('ecran.conservation.epuration-proposee-elle-attend-l-approbation'));
     await this.chargerLesEpurations();
   }
 
@@ -899,12 +883,12 @@ export class Conservation {
 
   protected async approuver(epuration: VueEpuration): Promise<void> {
     if (!this.decision.compris) {
-      this.erreurDecision.set('Cochez « Je comprends que cette destruction est irréversible » pour approuver.');
+      this.erreurDecision.set(this.t('ecran.conservation.cochez-je-comprends-que-cette-destruction'));
       return;
     }
     const executee = await this.decider(
       () => this.service.approuver(epuration.identifiant, this.decision.motif.trim() || null),
-      'Épuration approuvée et exécutée : le rapport d’exécution est affiché.',
+      this.t('ecran.conservation.epuration-approuvee-et-executee-le-rapport'),
     );
     if (executee) {
       await this.chargerLesArchives();
@@ -913,11 +897,11 @@ export class Conservation {
 
   protected async refuser(epuration: VueEpuration): Promise<void> {
     if (!this.decision.motif.trim()) {
-      this.erreurDecision.set('Indiquez le motif du refus.');
+      this.erreurDecision.set(this.t('ecran.conservation.indiquez-le-motif-du-refus'));
       return;
     }
     await this.decider(() => this.service.refuser(epuration.identifiant, this.decision.motif.trim()),
-      'Épuration refusée : rien n’a été détruit.');
+      this.t('ecran.conservation.epuration-refusee-rien-n-a-ete-detruit'));
   }
 
   /** Rend vrai si la décision a été prise : un refus du serveur garde la proposition affichée. */
@@ -948,7 +932,7 @@ export class Conservation {
     lien.download = archive.nomDuFichier;
     lien.click();
     URL.revokeObjectURL(adresse);
-    this.signaler(`Paquet d’archive « ${archive.nomDuFichier} » téléchargé.`);
+    this.signaler(this.t('ecran.conservation.paquet-d-archive-telecharge', { nomDuFichier: archive.nomDuFichier }));
   }
 
   private afficher(epuration: VueEpuration): void {
@@ -960,36 +944,36 @@ export class Conservation {
   private erreurDeLaRegle(): string | null {
     const mois = Number(this.regle.mois);
     if (this.regle.mode === 'MOIS' && (!Number.isInteger(mois) || mois < 1 || mois > 1200)) {
-      return 'Indiquez une durée entière de 1 à 1200 mois.';
+      return this.t('ecran.conservation.indiquez-une-duree-entiere-de-1-a-1200-mois');
     }
     if (!this.regle.pointDeDepart) {
-      return 'Choisissez le point de départ de la durée.';
+      return this.t('ecran.conservation.choisissez-le-point-de-depart-de-la-duree');
     }
     if (!this.regle.enVigueurLe) {
-      return 'Indiquez la date d’entrée en vigueur.';
+      return this.t('ecran.conservation.indiquez-la-date-d-entree-en-vigueur');
     }
     if (!this.regle.reference.trim()) {
-      return 'Indiquez la référence de l’approbation du calendrier.';
+      return this.t('ecran.conservation.indiquez-la-reference-de-l-approbation');
     }
     return null;
   }
 
   private erreurDuGel(): string | null {
     if (this.gel.portee === 'USAGER' && !IDENTIFIANT.test(this.gel.usager.trim())) {
-      return 'Indiquez l’identifiant de l’usager, tel qu’il figure à sa fiche (36 caractères).';
+      return this.t('ecran.conservation.indiquez-l-identifiant-de-l-usager-tel-qu-il');
     }
     if (this.gel.portee === 'CATEGORIE' && !this.gel.categorie) {
-      return 'Choisissez la catégorie à geler.';
+      return this.t('ecran.conservation.choisissez-la-categorie-a-geler');
     }
-    return this.erreurMotifEtAutorite(this.gel, 'du gel', 'le gel');
+    return this.erreurMotifEtAutorite(this.gel, this.t('ecran.conservation.du-gel'), this.t('ecran.conservation.le-gel'));
   }
 
   private erreurMotifEtAutorite(saisie: { motif: string; autorite: string }, de: string, quoi: string): string | null {
     if (!saisie.motif.trim()) {
-      return `Indiquez le motif ${de}.`;
+      return this.t('ecran.conservation.indiquez-le-motif', { de });
     }
     if (!saisie.autorite.trim()) {
-      return `Indiquez l’autorité qui ordonne ${quoi}.`;
+      return this.t('ecran.conservation.indiquez-l-autorite-qui-ordonne', { quoi });
     }
     return null;
   }

@@ -5,23 +5,25 @@ import { firstValueFrom } from 'rxjs';
 import { urlApi } from '../../noyau/configuration';
 import { Page, TAILLE_PAGE_PAR_DEFAUT } from '../../partage/modeles-pagination';
 import { Choix, Equipe } from '../organisation/service-organisation';
+import { Traduction, livre } from '../../noyau/libelles';
+import { LIBELLES_SERVICE_DEMANDES } from './libelles-service-demandes';
 
 /** Référentiels des demandes (ADR-0029), administrés à l'écran Référentiels. */
 export const PRIORITE = 'priorite-de-demande';
 export const PROVENANCE = 'provenance-de-demande';
 
 /** Les vues de la file (critère 2.1), dans l'ordre où l'écran les propose. */
-export const CATEGORIES = [
-  { code: 'OUVERTES', libelle: 'Toutes' },
-  { code: 'NOUVELLES', libelle: 'Nouvelles' },
-  { code: 'URGENTES', libelle: 'Urgentes' },
-  { code: 'INCOMPLETES', libelle: 'Incomplètes' },
-  { code: 'ASSIGNEES', libelle: 'Assignées' },
-  { code: 'EN_ATTENTE', libelle: 'En attente' },
-  { code: 'ECHUES', libelle: 'Échues' },
-] as const;
+export const CATEGORIES = (traduire: Traduction<keyof typeof LIBELLES_SERVICE_DEMANDES> = livre(LIBELLES_SERVICE_DEMANDES)) => ([
+  { code: 'OUVERTES', get libelle() { return traduire('ecran.service-demandes.toutes'); } },
+  { code: 'NOUVELLES', get libelle() { return traduire('ecran.service-demandes.nouvelles'); } },
+  { code: 'URGENTES', get libelle() { return traduire('ecran.service-demandes.urgentes'); } },
+  { code: 'INCOMPLETES', get libelle() { return traduire('ecran.service-demandes.incompletes'); } },
+  { code: 'ASSIGNEES', get libelle() { return traduire('ecran.service-demandes.assignees'); } },
+  { code: 'EN_ATTENTE', get libelle() { return traduire('ecran.service-demandes.en-attente'); } },
+  { code: 'ECHUES', get libelle() { return traduire('ecran.service-demandes.echues'); } },
+] as const);
 
-export type CategorieDeFile = (typeof CATEGORIES)[number]['code'];
+export type CategorieDeFile = ReturnType<typeof CATEGORIES>[number]['code'];
 
 export interface EquipeCitee {
   readonly identifiant: string;
@@ -136,8 +138,8 @@ interface PartenaireDuRepertoire {
 }
 
 /** À qui l'orientation est adressée, en clair. */
-export function destinataireEnClair(orientation: Orientation): string {
-  return orientation.destinataire?.libelle ?? orientation.partenaire?.nom ?? 'Destinataire retiré';
+export function destinataireEnClair(orientation: Orientation, traduire: Traduction<keyof typeof LIBELLES_SERVICE_DEMANDES> = livre(LIBELLES_SERVICE_DEMANDES)): string {
+  return orientation.destinataire?.libelle ?? orientation.partenaire?.nom ?? traduire('ecran.service-demandes.destinataire-retire');
 }
 
 export interface Inscription {
@@ -400,38 +402,38 @@ export function instantOuRien(saisie: string | null | undefined): string | null 
 }
 
 /** Un délai en minutes, tel qu'on le lit : jours et heures au-delà d'une journée. */
-export function delaiEnClair(minutes: number | null): string {
+export function delaiEnClair(minutes: number | null, traduire: Traduction<keyof typeof LIBELLES_SERVICE_DEMANDES> = livre(LIBELLES_SERVICE_DEMANDES)): string {
   if (minutes === null) {
-    return 'non atteint';
+    return traduire('ecran.service-demandes.non-atteint');
   }
   if (minutes < 60) {
-    return `${minutes} min`;
+    return traduire('ecran.service-demandes.min', { minutes });
   }
   const heures = Math.floor(minutes / 60);
   if (heures < 24) {
-    return `${heures} h ${minutes % 60} min`;
+    return traduire('ecran.service-demandes.h-min', { heures, minutes: minutes % 60 });
   }
-  return `${Math.floor(heures / 24)} j ${heures % 24} h`;
+  return traduire('ecran.service-demandes.j-h', { floor: Math.floor(heures / 24), heures: heures % 24 });
 }
 
 /** Ce que consigne une ligne d'historique, en clair. */
-export function natureEnClair(evenement: EvenementDeDemande): string {
+export function natureEnClair(evenement: EvenementDeDemande, traduire: Traduction<keyof typeof LIBELLES_SERVICE_DEMANDES> = livre(LIBELLES_SERVICE_DEMANDES)): string {
   switch (evenement.nature) {
     case 'RECEPTION':
-      return 'Réception';
+      return traduire('ecran.service-demandes.reception');
     case 'TRANSITION':
-      return evenement.libelleTransition ?? 'Transition';
+      return evenement.libelleTransition ?? traduire('ecran.service-demandes.transition');
     case 'ASSIGNATION':
-      return 'Assignation';
+      return traduire('ecran.service-demandes.assignation');
     case 'PRIORISATION':
-      return 'Changement de priorité';
+      return traduire('ecran.service-demandes.changement-de-priorite');
     case 'ECHEANCE':
-      return 'Échéance';
+      return traduire('ecran.service-demandes.echeance');
     case 'COMPLETUDE':
-      return 'Éléments manquants';
+      return traduire('ecran.service-demandes.elements-manquants');
     case 'PREMIERE_INTERVENTION':
-      return 'Première intervention';
+      return traduire('ecran.service-demandes.premiere-intervention');
     default:
-      return 'Orientation acceptée';
+      return traduire('ecran.service-demandes.orientation-acceptee');
   }
 }

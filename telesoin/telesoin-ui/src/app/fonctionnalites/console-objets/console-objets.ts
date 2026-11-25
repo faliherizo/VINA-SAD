@@ -4,6 +4,8 @@ import { RouterLink } from '@angular/router';
 
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
 import { ServiceConsole } from './service-console';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_CONSOLE_OBJETS } from './libelles-console-objets';
 
 /**
  * Console d'essai : éprouver un appareil avant de le confier à quelqu'un.
@@ -23,19 +25,17 @@ import { ServiceConsole } from './service-console';
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
-        <h1>Console d'essai</h1>
+        <h1>{{ t('ecran.console-objets.console-d-essai') }}</h1>
         <p class="ts-entete-page__precision">
-          Éprouver un appareil sans toucher au dossier de personne : la charge passe par le décodeur
-          de production, et rien n'est enregistré. La mise en service vient après, si la mesure
-          ressort juste. Le chemin technique complet est décrit dans
-          <a routerLink="/integration">Connecter un appareil</a>.
+          {{ t('ecran.console-objets.eprouver-un-appareil-sans-toucher-au-dossier') }}
+          <a routerLink="/integration">{{ t('ecran.console-objets.connecter-un-appareil') }}</a>.
         </p>
       </div>
     </header>
 
     <section class="ts-carte bloc" aria-labelledby="titre-choix">
       <div class="ts-carte__entete">
-        <h2 id="titre-choix">1 · Choisir le modèle à éprouver</h2>
+        <h2 id="titre-choix">{{ t('ecran.console-objets.1-choisir-le-modele-a-eprouver') }}</h2>
       </div>
       <div class="ts-carte__corps">
         <!--
@@ -44,14 +44,14 @@ import { ServiceConsole } from './service-console';
           options : un lecteur d'écran annonce alors le catalogue entier en guise d'intitulé.
         -->
         <div class="ts-champ">
-          <label class="ts-champ__intitule" for="modele-a-eprouver">Modèle</label>
+          <label class="ts-champ__intitule" for="modele-a-eprouver">{{ t('ecran.console-objets.modele') }}</label>
           <select
             id="modele-a-eprouver"
             class="ts-champ__controle"
             [value]="modeleChoisi()"
             (change)="choisirLeModele($any($event.target).value)"
           >
-            <option value="">Choisir…</option>
+            <option value="">{{ t('ecran.console-objets.choisir') }}</option>
             @for (modele of service.modeles(); track modele.code) {
               <option [value]="modele.code">
                 {{ modele.fabricant }} {{ modele.modele }} — {{ modele.libelleFamille }}
@@ -62,14 +62,14 @@ import { ServiceConsole } from './service-console';
 
         @if (modele(); as choisi) {
           <dl class="fiche">
-            <div><dt>Protocole</dt><dd>{{ choisi.libelleProtocole }}</dd></div>
-            <div><dt>Format de trame</dt><dd>{{ choisi.libelleFormat }}</dd></div>
+            <div><dt>{{ t('ecran.console-objets.protocole') }}</dt><dd>{{ choisi.libelleProtocole }}</dd></div>
+            <div><dt>{{ t('ecran.console-objets.format-de-trame') }}</dt><dd>{{ choisi.libelleFormat }}</dd></div>
             <div>
-              <dt>Passerelle</dt>
-              <dd>{{ choisi.exigeUnePasserelle ? 'Requise' : 'Non requise' }}</dd>
+              <dt>{{ t('ecran.console-objets.passerelle') }}</dt>
+              <dd>{{ t(choisi.exigeUnePasserelle ? 'ecran.console-objets.requise' : 'ecran.console-objets.non-requise') }}</dd>
             </div>
             <div>
-              <dt>Mesures attendues</dt>
+              <dt>{{ t('ecran.console-objets.mesures-attendues') }}</dt>
               <dd>{{ choisi.parametresRecueillis.join(', ') || '—' }}</dd>
             </div>
           </dl>
@@ -79,12 +79,12 @@ import { ServiceConsole } from './service-console';
 
     <section class="ts-carte bloc" aria-labelledby="titre-essai">
       <div class="ts-carte__entete">
-        <h2 id="titre-essai">2 · Émettre une trame et lire ce que la plateforme comprend</h2>
+        <h2 id="titre-essai">{{ t('ecran.console-objets.2-emettre-une-trame-et-lire') }}</h2>
       </div>
       <div class="ts-carte__corps">
         <div class="rangee">
           <label class="ts-champ">
-            <span class="ts-champ__intitule">Valeur à simuler</span>
+            <span class="ts-champ__intitule">{{ t('ecran.console-objets.valeur-a-simuler') }}</span>
             <input
               class="ts-champ__controle"
               type="number"
@@ -99,24 +99,23 @@ import { ServiceConsole } from './service-console';
             [disabled]="!modeleChoisi() || service.enChargement()"
             (click)="eprouver()"
           >
-            Émettre une trame simulée
+            {{ t('ecran.console-objets.emettre-une-trame-simulee') }}
           </button>
         </div>
 
         <details class="repli">
-          <summary>Soumettre une charge relevée sur le terrain</summary>
+          <summary>{{ t('ecran.console-objets.soumettre-une-charge-relevee-sur-le-terrain') }}</summary>
           <p class="precision">
-            Celle qu'un fabricant a fournie, ou qu'on a captée d'un appareil réel. C'est le même
-            décodeur qui la lit — un banc indulgent ne rassurerait que sur lui-même.
+            {{ t('ecran.console-objets.celle-qu-un-fabricant-a-fournie-ou-qu-on') }}
           </p>
           <div class="rangee">
             <label class="ts-champ">
-              <span class="ts-champ__intitule">Charge hexadécimale</span>
+              <span class="ts-champ__intitule">{{ t('ecran.console-objets.charge-hexadecimale') }}</span>
               <input
                 class="ts-champ__controle"
                 [value]="chargeSaisie()"
                 (input)="chargeSaisie.set($any($event.target).value)"
-                placeholder="015E004800EA0708150E1835"
+                [attr.placeholder]="t('ecran.console-objets.015e004800ea0708150e1835')"
                 spellcheck="false"
               />
             </label>
@@ -126,14 +125,14 @@ import { ServiceConsole } from './service-console';
               [disabled]="!modeleChoisi() || !chargeSaisie() || service.enChargement()"
               (click)="eprouverLaCharge()"
             >
-              Décoder cette charge
+              {{ t('ecran.console-objets.decoder-cette-charge') }}
             </button>
           </div>
         </details>
 
         @if (service.simulation(); as trame) {
           <p class="charge">
-            <span class="charge__intitule">Trame émise</span>
+            <span class="charge__intitule">{{ t('ecran.console-objets.trame-emise') }}</span>
             <code>{{ trame.chargeHexadecimale ?? apercuDesChamps(trame.champs) }}</code>
           </p>
         }
@@ -143,19 +142,19 @@ import { ServiceConsole } from './service-console';
         @if (service.resultat(); as resultat) {
           @if (resultat.decodee) {
             <div class="verdict verdict--reussi">
-              <strong>Trame comprise.</strong>
-              Décodée comme « {{ resultat.libelleFormat }} ».
+              <strong>{{ t('ecran.console-objets.trame-comprise') }}</strong>
+              {{ t('ecran.console-objets.decodee-comme', { libelleFormat: resultat.libelleFormat }) }}
             </div>
 
             <div class="tableau-defilant">
               <table>
-                <caption class="ts-lecteur-ecran">Mesures extraites de la trame</caption>
+                <caption class="ts-lecteur-ecran">{{ t('ecran.console-objets.mesures-extraites-de-la-trame') }}</caption>
                 <thead>
                   <tr>
-                    <th scope="col">Mesure</th>
-                    <th scope="col">Valeur</th>
-                    <th scope="col">Code LOINC</th>
-                    <th scope="col">Heure de prise</th>
+                    <th scope="col">{{ t('ecran.console-objets.mesure') }}</th>
+                    <th scope="col">{{ t('ecran.console-objets.valeur') }}</th>
+                    <th scope="col">{{ t('ecran.console-objets.code-loinc') }}</th>
+                    <th scope="col">{{ t('ecran.console-objets.heure-de-prise') }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -172,13 +171,11 @@ import { ServiceConsole } from './service-console';
             </div>
           } @else {
             <div class="verdict verdict--echoue">
-              <strong>Trame non comprise.</strong>
+              <strong>{{ t('ecran.console-objets.trame-non-comprise') }}</strong>
               <span>{{ resultat.motifDEchec }}</span>
             </div>
             <p class="precision">
-              Rien n'a été enregistré. Vérifiez que le modèle choisi correspond à l'appareil : c'est
-              lui qui décide du décodeur, et deux modèles d'un même fabricant ne parlent pas
-              toujours le même format.
+              {{ t('ecran.console-objets.rien-n-a-ete-enregistre-verifiez-que-le-modele') }}
             </p>
           }
         }
@@ -187,35 +184,29 @@ import { ServiceConsole } from './service-console';
 
     <section class="ts-carte bloc" aria-labelledby="titre-service">
       <div class="ts-carte__entete">
-        <h2 id="titre-service">3 · Mettre l'appareil en service</h2>
+        <h2 id="titre-service">{{ t('ecran.console-objets.3-mettre-l-appareil-en-service') }}</h2>
       </div>
       <div class="ts-carte__corps">
         @if (!peutMettreEnService()) {
           <p class="vide">
-            Éprouver un appareil et le mettre en service sont deux gestes distincts : le premier
-            ne touche à rien, le second engage l'inventaire. Votre habilitation ouvre le banc
-            d'essai, non la gestion du parc — la mise en service revient à qui gère le parc.
+            {{ t('ecran.console-objets.eprouver-un-appareil-et-le-mettre-en-service') }}
           </p>
         } @else if (!service.essaiConcluant()) {
           <p class="vide">
-            Éprouvez d'abord une trame. Entrer au parc un appareil dont on n'a pas vu la mesure
-            ressortir revient à le tenir pour bon sans l'avoir vérifié — et le défaut se
-            découvrirait au domicile de quelqu'un.
+            {{ t('ecran.console-objets.eprouvez-d-abord-une-trame-entrer-au-parc') }}
           </p>
         } @else {
           <p class="precision">
-            L'appareil entre à l'inventaire et devient disponible pour un appairage. C'est
-            l'appairage, posé plus tard, qui le rattachera à une personne — jamais l'appareil
-            lui-même.
+            {{ t('ecran.console-objets.l-appareil-entre-a-l-inventaire-et-devient') }}
           </p>
           <div class="rangee">
             <label class="ts-champ">
-              <span class="ts-champ__intitule">Numéro de série</span>
+              <span class="ts-champ__intitule">{{ t('ecran.console-objets.numero-de-serie') }}</span>
               <input
                 class="ts-champ__controle"
                 [value]="numeroDeSerie()"
                 (input)="numeroDeSerie.set($any($event.target).value)"
-                placeholder="OXY-2026-0042"
+                [attr.placeholder]="t('ecran.console-objets.oxy-2026-0042')"
                 spellcheck="false"
               />
             </label>
@@ -225,14 +216,14 @@ import { ServiceConsole } from './service-console';
               [disabled]="!numeroDeSerie().trim()"
               (click)="mettreEnService()"
             >
-              Entrer au parc
+              {{ t('ecran.console-objets.entrer-au-parc') }}
             </button>
           </div>
           @if (misEnService()) {
             <p class="verdict verdict--reussi">
-              <strong>Prêt à être apparié.</strong>
-              L'appairage à une personne suivie se pose à l'écran
-              <a routerLink="/objets-connectes">Objets connectés</a>.
+              <strong>{{ t('ecran.console-objets.pret-a-etre-apparie') }}</strong>
+              {{ t('ecran.console-objets.l-appairage-a-une-personne-suivie-se-pose') }}
+              <a routerLink="/objets-connectes">{{ t('ecran.console-objets.objets-connectes') }}</a>.
             </p>
           }
         }
@@ -332,6 +323,7 @@ import { ServiceConsole } from './service-console';
   `,
 })
 export class ConsoleObjets implements OnInit {
+  protected readonly t = libellesDeLEcran(LIBELLES_CONSOLE_OBJETS);
   protected readonly service = inject(ServiceConsole);
   private readonly contexte = inject(ContexteUtilisateur);
 
@@ -369,8 +361,8 @@ export class ConsoleObjets implements OnInit {
       return '';
     }
     return resultat.decodee
-      ? `Trame comprise : ${resultat.lectures.length} mesure(s) extraite(s).`
-      : `Trame non comprise. ${resultat.motifDEchec ?? ''}`;
+      ? this.t('ecran.console-objets.trame-comprise-mesure-s-extraite', { lectures: resultat.lectures.length })
+      : this.t('ecran.console-objets.trame-non-comprise-2', { motifDEchec: resultat.motifDEchec ?? '' });
   });
 
   ngOnInit(): void {

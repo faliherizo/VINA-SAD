@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
 import { EspaceUsager } from './espace-usager';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_MON_SUIVI } from './libelles-mon-suivi';
 
 /**
  * Le suivi de l'usagère, à une adresse qu'elle peut retenir.
@@ -26,13 +28,14 @@ import { EspaceUsager } from './espace-usager';
       <!-- Ne devrait pas survenir : la garde de rôle exige déjà « usager ». Le dire vaut mieux
            qu'un écran blanc, qui se lit comme une panne. -->
       <section class="ts-carte ts-etat-vide">
-        <strong>Aucun suivi rattaché à votre compte</strong>
-        <span>Votre équipe de soins peut vérifier votre inscription.</span>
+        <strong>{{ t('ecran.mon-suivi.aucun-suivi-rattache-a-votre-compte') }}</strong>
+        <span>{{ t('ecran.mon-suivi.votre-equipe-de-soins-peut-verifier-votre') }}</span>
       </section>
     }
   `,
 })
 export class MonSuivi {
+  protected readonly t = libellesDeLEcran(LIBELLES_MON_SUIVI);
   private readonly contexte = inject(ContexteUtilisateur);
 
   protected readonly identifiant = computed(() => this.contexte.utilisateur()?.identifiant ?? null);

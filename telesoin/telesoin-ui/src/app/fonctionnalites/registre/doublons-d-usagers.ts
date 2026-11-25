@@ -5,6 +5,8 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_DOUBLONS_D_USAGERS } from './libelles-doublons-d-usagers';
 
 export interface VueDossier {
   readonly identifiant: string;
@@ -45,61 +47,61 @@ type Geste = 'fusion' | 'ecart' | 'annulation';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DatePipe],
   template: `
-    <h1>Doublons d'usagers</h1>
+    <h1>{{ t('ecran.doublons-d-usagers.doublons-d-usagers') }}</h1>
     <p class="introduction">
-      Une fusion désigne le dossier conservé et celui qui y est versé; elle n'efface ni ne déplace rien, et s'annule.
+      {{ t('ecran.doublons-d-usagers.une-fusion-designe-le-dossier-conserve') }}
     </p>
     <div class="case">
       <input id="doublons-tous" type="checkbox" [checked]="tous()" (change)="basculer()" />
-      <label for="doublons-tous">Afficher aussi les doublons déjà décidés</label>
+      <label for="doublons-tous">{{ t('ecran.doublons-d-usagers.afficher-aussi-les-doublons-deja-decides') }}</label>
     </div>
 
     @if (doublons(); as liste) {
       @if (liste.length === 0) {
-        <p role="status" class="etat">Aucun doublon à décider.</p>
+        <p role="status" class="etat">{{ t('ecran.doublons-d-usagers.aucun-doublon-a-decider') }}</p>
       }
       @for (doublon of liste; track doublon.identifiant) {
         <section class="ts-carte" [attr.aria-labelledby]="'doublon-' + doublon.identifiant">
           <div class="ts-carte__entete">
-            <h2 [id]="'doublon-' + doublon.identifiant">{{ doublon.conserve.nom }} et {{ doublon.verse.nom }}</h2>
+            <h2 [id]="'doublon-' + doublon.identifiant">{{ t('ecran.doublons-d-usagers.et', { conserve: doublon.conserve.nom, verse: doublon.verse.nom }) }}</h2>
             <p class="precision">
-              {{ doublon.libelleOrigine }}, le {{ doublon.signaleLe | date: 'medium' }} — {{ doublon.libelleEtat }}.
+              {{ t('ecran.doublons-d-usagers.le', { libelleOrigine: doublon.libelleOrigine, signaleLe: (doublon.signaleLe | date: 'medium'), libelleEtat: doublon.libelleEtat }) }}
             </p>
           </div>
           <div class="ts-carte__corps">
             <dl class="dossiers">
               <div>
-                <dt>Dossier conservé</dt>
-                <dd>{{ doublon.conserve.nom }}, NAM {{ doublon.conserve.nam }}, né(e) le {{ doublon.conserve.dateDeNaissance }}</dd>
+                <dt>{{ t('ecran.doublons-d-usagers.dossier-conserve') }}</dt>
+                <dd>{{ t('ecran.doublons-d-usagers.nam-ne-e', { conserve: doublon.conserve.nom, nam: doublon.conserve.nam, dateDeNaissance: doublon.conserve.dateDeNaissance }) }}</dd>
               </div>
               <div>
-                <dt>Dossier versé</dt>
-                <dd>{{ doublon.verse.nom }}, NAM {{ doublon.verse.nam }}, né(e) le {{ doublon.verse.dateDeNaissance }}</dd>
+                <dt>{{ t('ecran.doublons-d-usagers.dossier-verse') }}</dt>
+                <dd>{{ t('ecran.doublons-d-usagers.nam-ne-e-2', { verse: doublon.verse.nom, nam: doublon.verse.nam, dateDeNaissance: doublon.verse.dateDeNaissance }) }}</dd>
               </div>
             </dl>
             @if (doublon.decisions.length) {
-              <ol class="decisions" [attr.aria-label]="'Décisions sur ce doublon'">
+              <ol class="decisions" [attr.aria-label]="t('ecran.doublons-d-usagers.decisions-sur-ce-doublon')">
                 @for (decision of doublon.decisions; track $index) {
-                  <li>{{ decision.libelle }} par {{ decision.par }} le {{ decision.le | date: 'medium' }} — {{ decision.motif }}</li>
+                  <li>{{ t('ecran.doublons-d-usagers.par', { decision: decision.libelle, par: decision.par, le: (decision.le | date: 'medium'), motif: decision.motif }) }}</li>
                 }
               </ol>
             }
             @if (doublon.etat === 'PROPOSE' || doublon.etat === 'FUSIONNE') {
               <form class="geste" (submit)="$event.preventDefault()">
                 <div class="ts-champ">
-                  <label class="ts-champ__intitule" [for]="'motif-' + doublon.identifiant">Motif de la décision</label>
+                  <label class="ts-champ__intitule" [for]="'motif-' + doublon.identifiant">{{ t('ecran.doublons-d-usagers.motif-de-la-decision') }}</label>
                   <input [id]="'motif-' + doublon.identifiant" class="ts-champ__controle" required maxlength="500"
                          [value]="motif()" (input)="motif.set($any($event.target).value)" />
                 </div>
                 <div class="actions">
                   @if (doublon.etat === 'PROPOSE') {
                     <button type="button" class="ts-bouton ts-bouton--principal" [disabled]="!motif().trim()"
-                            (click)="decider(doublon, 'fusion')">Fusionner</button>
+                            (click)="decider(doublon, 'fusion')">{{ t('ecran.doublons-d-usagers.fusionner') }}</button>
                     <button type="button" class="ts-bouton" [disabled]="!motif().trim()"
-                            (click)="decider(doublon, 'ecart')">Écarter : deux personnes</button>
+                            (click)="decider(doublon, 'ecart')">{{ t('ecran.doublons-d-usagers.ecarter-deux-personnes') }}</button>
                   } @else {
                     <button type="button" class="ts-bouton" [disabled]="!motif().trim()"
-                            (click)="decider(doublon, 'annulation')">Annuler la fusion</button>
+                            (click)="decider(doublon, 'annulation')">{{ t('ecran.doublons-d-usagers.annuler-la-fusion') }}</button>
                   }
                 </div>
               </form>
@@ -108,7 +110,7 @@ type Geste = 'fusion' | 'ecart' | 'annulation';
         </section>
       }
     } @else {
-      <p role="status">Chargement des doublons…</p>
+      <p role="status">{{ t('ecran.doublons-d-usagers.chargement-des-doublons') }}</p>
     }
   `,
   styles: `
@@ -127,6 +129,7 @@ type Geste = 'fusion' | 'ecart' | 'annulation';
   `,
 })
 export class DoublonsDUsagers implements OnInit {
+  protected readonly t = libellesDeLEcran(LIBELLES_DOUBLONS_D_USAGERS);
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
 
@@ -151,7 +154,7 @@ export class DoublonsDUsagers implements OnInit {
         : urlApi(`/api/registre-usagers/doublons/${encodeURIComponent(doublon.identifiant)}/annulation`);
     try {
       const decide = await firstValueFrom(this.http.post<VueDoublon>(adresse, { motif: this.motif().trim() }));
-      this.notifications.succes('Doublon décidé', `${decide.libelleEtat}.`);
+      this.notifications.succes(this.t('ecran.doublons-d-usagers.doublon-decide'), `${decide.libelleEtat}.`);
       this.motif.set('');
       await this.charger();
     } catch {

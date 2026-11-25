@@ -3,6 +3,8 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } 
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
+import { libellesDeLEcran, Traduction, livre } from '../../noyau/libelles';
+import { LIBELLES_AVIS_D_AFFECTATION } from './libelles-avis-d-affectation';
 
 export interface AvisDAffectation {
   readonly identifiant: string;
@@ -19,10 +21,10 @@ export interface AvisDAffectation {
 const URL_DES_AVIS = '/api/planification/mes-avis-d-affectation';
 
 /** « 2026-11-24T10:00 » en « 2026-11-24 à 10 h 00 » : l'heure de l'établissement, telle que le serveur la donne. */
-export function enClair(instantLocal: string): string {
+export function enClair(instantLocal: string, traduire: Traduction<keyof typeof LIBELLES_AVIS_D_AFFECTATION> = livre(LIBELLES_AVIS_D_AFFECTATION)): string {
   const [jour, heure] = instantLocal.split('T');
   const [heures, minutes] = (heure ?? '').split(':');
-  return `${jour} à ${heures || '00'} h ${minutes || '00'}`;
+  return traduire('ecran.avis-d-affectation.a-h', { jour, heures: heures || '00', minutes: minutes || '00' });
 }
 
 /**
@@ -37,22 +39,22 @@ export function enClair(instantLocal: string): string {
     @if (avis().length) {
       <section class="ts-carte" aria-labelledby="titre-avis">
         <div class="ts-carte__entete">
-          <h2 id="titre-avis">Changements à mes interventions</h2>
-          <p class="precision">{{ nonLus() }} avis à lire</p>
+          <h2 id="titre-avis">{{ t('ecran.avis-d-affectation.changements-a-mes-interventions') }}</h2>
+          <p class="precision">{{ t('ecran.avis-d-affectation.avis-a-lire', { nonLus: nonLus() }) }}</p>
         </div>
-        <ul class="ts-carte__corps liste" aria-label="Avis d'affectation">
+        <ul class="ts-carte__corps liste" [attr.aria-label]="t('ecran.avis-d-affectation.avis-d-affectation')">
           @for (un of avis(); track un.identifiant) {
             <li class="avis" [class.avis--lu]="un.prisEnConnaissance">
               <div>
                 <p class="titre">{{ un.natureEnClair }} — {{ debut(un.debut) }}</p>
-                <p class="precision">{{ un.motif }} (par {{ un.par }}, le {{ debut(un.le) }})</p>
+                <p class="precision">{{ t('ecran.avis-d-affectation.par', { motif: un.motif, par: un.par, debut: debut(un.le) }) }}</p>
               </div>
               @if (un.prisEnConnaissance) {
-                <p class="precision">Lu</p>
+                <p class="precision">{{ t('ecran.avis-d-affectation.lu') }}</p>
               } @else {
                 <button type="button" class="ts-bouton" (click)="prendreConnaissance(un)"
-                        [attr.aria-label]="'J’en prends connaissance : ' + un.natureEnClair + ', ' + debut(un.debut)">
-                  J’en prends connaissance
+                        [attr.aria-label]="t('ecran.avis-d-affectation.j-en-prends-connaissance', { natureEnClair: un.natureEnClair, debut: debut(un.debut) })">
+                  {{ t('ecran.avis-d-affectation.j-en-prends-connaissance-2') }}
                 </button>
               }
             </li>
@@ -72,11 +74,12 @@ export function enClair(instantLocal: string): string {
   `,
 })
 export class AvisDAffectationEncart implements OnInit {
+  protected readonly t = libellesDeLEcran(LIBELLES_AVIS_D_AFFECTATION);
   private readonly http = inject(HttpClient);
 
   protected readonly avis = signal<readonly AvisDAffectation[]>([]);
   protected readonly nonLus = computed(() => this.avis().filter((un) => !un.prisEnConnaissance).length);
-  protected readonly debut = enClair;
+  protected readonly debut = (valeur: Parameters<typeof enClair>[0]) => enClair(valeur, this.t);
 
   async ngOnInit(): Promise<void> {
     try {

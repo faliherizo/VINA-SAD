@@ -11,6 +11,8 @@ import { ServiceCommunication, VueMessage } from './service-communication';
 import { peutAccomplirAuDossier } from '../noyau/actes-de-soin';
 import { ContexteUtilisateur } from '../noyau/contexte-utilisateur';
 import { ServiceTempsReel } from './service-temps-reel';
+import { libellesDeLEcran } from '../noyau/libelles';
+import { LIBELLES_ECHANGES } from './libelles-echanges';
 
 /**
  * Rappels et messagerie d'un usager — sections 10.4 et 10.6 de l'avis (lots D et F).
@@ -30,25 +32,25 @@ import { ServiceTempsReel } from './service-temps-reel';
   imports: [Appel, AppelEntrant, ChargeurProgressif, DatePipe],
   template: `
     @if (avecRappels()) {
-      <section class="ts-carte bloc" aria-label="Rappels de prise de mesure">
+      <section class="ts-carte bloc" [attr.aria-label]="t('ecran.echanges.rappels-de-prise-de-mesure')">
         <header class="bloc__entete">
-          <h2>Rappels</h2>
+          <h2>{{ t('ecran.echanges.rappels') }}</h2>
           @if (service.rappelsEnRetard() > 0) {
             <span class="ts-badge ts-badge--vigilance">
-              {{ service.rappelsEnRetard() }} en retard
+              {{ t('ecran.echanges.en-retard', { rappelsEnRetard: service.rappelsEnRetard() }) }}
             </span>
           }
         </header>
 
         @if (service.rappels().length === 0) {
-          <p class="vide">Aucune mesure attendue dans les prochaines heures.</p>
+          <p class="vide">{{ t('ecran.echanges.aucune-mesure-attendue-dans-les-prochaines') }}</p>
         } @else {
           <ul class="rappels">
             @for (rappel of service.rappels(); track rappel.occurrence) {
               <li class="rappel" [class.rappel--retard]="rappel.enRetard">
                 <span class="rappel__message">{{ rappel.message }}</span>
                 <span class="rappel__echeance">
-                  {{ rappel.enRetard ? 'Attendue le' : 'Prévue le' }}
+                  {{ t(rappel.enRetard ? 'ecran.echanges.attendue' : 'ecran.echanges.prevue') }}
                   {{ rappel.echeance | date: 'medium' }}
                 </span>
               </li>
@@ -58,9 +60,9 @@ import { ServiceTempsReel } from './service-temps-reel';
       </section>
     }
 
-    <section class="ts-carte bloc" aria-label="Appel">
+    <section class="ts-carte bloc" [attr.aria-label]="t('ecran.echanges.appel')">
       <header class="bloc__entete">
-        <h2>Appel audio et vidéo</h2>
+        <h2>{{ t('ecran.echanges.appel-audio-et-video') }}</h2>
       </header>
       <!-- Même règle que la messagerie : ne pas proposer d'appeler à qui le serveur refusera
            d'ouvrir un appel. -->
@@ -76,37 +78,34 @@ import { ServiceTempsReel } from './service-temps-reel';
       />
     </section>
 
-    <section class="ts-carte bloc" aria-label="Messagerie">
+    <section class="ts-carte bloc" [attr.aria-label]="t('ecran.echanges.messagerie')">
       <header class="bloc__entete">
-        <h2>Messagerie</h2>
+        <h2>{{ t('ecran.echanges.messagerie') }}</h2>
         @if (service.nonLus() > 0) {
-          <span class="ts-badge ts-badge--information">{{ service.nonLus() }} non lu(s)</span>
+          <span class="ts-badge ts-badge--information">{{ t('ecran.echanges.non-lu', { nonLus: service.nonLus() }) }}</span>
         }
       </header>
 
       <p class="precision">
-        Les messages restent dans la plateforme. Aucun contenu clinique ne part par courriel ni par
-        message texte.
+        {{ t('ecran.echanges.les-messages-restent-dans-la-plateforme-aucun') }}
       </p>
 
       @if (tempsReel.etat() === 'degrade') {
         <p class="precision precision--degrade" role="status">
-          La liaison instantanée n'a pas pu s'établir — votre réseau la bloque peut-être. Les
-          messages continuent d'arriver, mais à l'ouverture de l'écran plutôt qu'aussitôt.
+          {{ t('ecran.echanges.la-liaison-instantanee-n-a-pas-pu-s-etablir') }}
         </p>
       } @else if (tempsReel.etat() === 'retire') {
         <!-- Sans rôle « status » : l'avis l'a déjà annoncé une fois, le répéter ici le ferait lire
              deux fois. Ce rappel reste à l'écran après que l'avis s'est effacé. -->
         <p class="precision precision--degrade">
-          Les mises à jour en direct de ce dossier sont interrompues, car votre accès a changé. Les
-          nouveaux messages ne s'afficheront plus d'eux-mêmes.
+          {{ t('ecran.echanges.les-mises-a-jour-en-direct-de-ce-dossier') }}
         </p>
       }
 
       @if (service.enChargement() && service.messages().length === 0) {
         <div class="ts-squelette squelette-fil"></div>
       } @else if (service.messages().length === 0) {
-        <p class="vide">Aucun message pour l'instant.</p>
+        <p class="vide">{{ t('ecran.echanges.aucun-message-pour-l-instant') }}</p>
       } @else {
         <ul class="fil">
           @for (message of service.messages(); track message.identifiant) {
@@ -123,9 +122,9 @@ import { ServiceTempsReel } from './service-temps-reel';
                   class="ts-bouton ts-bouton--discret"
                   (click)="marquerLu(message)"
                 >
-                  Marquer comme lu
+                  {{ t('ecran.echanges.marquer-comme-lu') }}
                   <span class="ts-lecteur-ecran">
-                    — message du {{ message.envoyeA | date: 'short' }}
+                    {{ t('ecran.echanges.message', { envoyeA: (message.envoyeA | date: 'short') }) }}
                   </span>
                 </button>
               }
@@ -148,13 +147,12 @@ import { ServiceTempsReel } from './service-temps-reel';
              un pilote clinique peut lire un dossier, il n'écrit pas à l'usager. L'écran le dit
              plutôt que de laisser découvrir le refus après avoir rédigé. -->
         <p class="precision" role="note">
-          Votre habilitation vous permet de lire ces échanges, non d'y écrire. La messagerie est
-          réservée à l'équipe clinique, à l'usager et à ses proches autorisés.
+          {{ t('ecran.echanges.votre-habilitation-vous-permet-de-lire-ces') }}
         </p>
       } @else {
       <div class="redaction">
         <label class="ts-champ">
-          <span class="ts-champ__intitule">Nouveau message</span>
+          <span class="ts-champ__intitule">{{ t('ecran.echanges.nouveau-message') }}</span>
           <textarea
             #redaction
             class="ts-champ__controle"
@@ -162,7 +160,7 @@ import { ServiceTempsReel } from './service-temps-reel';
             [attr.aria-describedby]="'aide-redaction-' + identifiantUsager()"
           ></textarea>
           <span [id]="'aide-redaction-' + identifiantUsager()" class="ts-champ__aide">
-            Un message envoyé ne peut être ni modifié ni supprimé — il fait partie du dossier.
+            {{ t('ecran.echanges.un-message-envoye-ne-peut-etre-ni-modifie-ni') }}
           </span>
         </label>
         <button
@@ -171,7 +169,7 @@ import { ServiceTempsReel } from './service-temps-reel';
           [disabled]="service.enEnvoi()"
           (click)="envoyer(redaction)"
         >
-          Envoyer le message
+          {{ t('ecran.echanges.envoyer-le-message') }}
         </button>
       </div>
       }
@@ -313,6 +311,7 @@ import { ServiceTempsReel } from './service-temps-reel';
   `,
 })
 export class Echanges {
+  protected readonly t = libellesDeLEcran(LIBELLES_ECHANGES);
   protected readonly service = inject(ServiceCommunication);
 
   readonly identifiantUsager = input.required<string>();
@@ -382,7 +381,7 @@ export class Echanges {
     // Un refus revient à son seul auteur, jamais sur le fil : c'est ce qui distingue un message
     // rejeté d'un message diffusé.
     this.tempsReel.refus.pipe(takeUntilDestroyed()).subscribe((refus) => {
-      this.notifications.erreur('Message non transmis', refus.motif);
+      this.notifications.erreur(this.t('ecran.echanges.message-non-transmis'), refus.motif);
     });
   }
 

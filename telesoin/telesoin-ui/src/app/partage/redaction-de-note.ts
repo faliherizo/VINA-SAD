@@ -23,6 +23,8 @@ import {
   VueGabaritDeNote,
 } from './service-redaction-de-note';
 import { ValeurDeReferentiel } from './selection-referentiel';
+import { libellesDeLEcran } from '../noyau/libelles';
+import { LIBELLES_REDACTION_DE_NOTE } from './libelles-redaction-de-note';
 
 /** Délai d'inactivité avant la sauvegarde automatique, celui des formulaires (ADR-0032). */
 export const DELAI_DE_SAUVEGARDE_DE_NOTE_MS = 1500;
@@ -50,21 +52,21 @@ const DUREE_PAR_DEFAUT = '10';
   template: `
     @if (brouillons().length > 0) {
       <section class="brouillons" aria-labelledby="titre-mes-brouillons">
-        <h3 id="titre-mes-brouillons">Mes brouillons</h3>
-        <p class="precision">Visibles de vous seul; ils n'entrent au dossier qu'une fois inscrits.</p>
+        <h3 id="titre-mes-brouillons">{{ t('ecran.redaction-de-note.mes-brouillons') }}</h3>
+        <p class="precision">{{ t('ecran.redaction-de-note.visibles-de-vous-seul-ils-n-entrent-au-dossier') }}</p>
         <ul>
           @for (brouillon of brouillons(); track brouillon.identifiant) {
             <li [class.brouillons__courant]="brouillon.identifiant === courant()?.identifiant">
               <span class="brouillons__resume">
-                {{ apercu(brouillon) }} — enregistré le {{ brouillon.modifieA | date: 'd MMM y, HH:mm' }}
+                {{ t('ecran.redaction-de-note.enregistre', { apercu: apercu(brouillon), modifieA: (brouillon.modifieA | date: 'd MMM y, HH:mm') }) }}
               </span>
               <button
                 type="button"
                 class="ts-bouton"
-                [attr.aria-label]="'Reprendre le brouillon « ' + apercu(brouillon) + ' »'"
+                [attr.aria-label]="t('ecran.redaction-de-note.reprendre-le-brouillon', { apercu: apercu(brouillon) })"
                 (click)="reprendre(brouillon.identifiant)"
               >
-                Reprendre
+                {{ t('ecran.redaction-de-note.reprendre') }}
               </button>
             </li>
           }
@@ -74,9 +76,9 @@ const DUREE_PAR_DEFAUT = '10';
 
     <div class="gabarits">
       <label class="ts-champ">
-        <span class="ts-champ__intitule">Contexte d'intervention</span>
+        <span class="ts-champ__intitule">{{ t('ecran.redaction-de-note.contexte-d-intervention') }}</span>
         <select id="contexte-de-note" class="ts-champ__controle" (change)="choisirLeContexte($event)">
-          <option value="" [selected]="contexteChoisi() === ''">Non précisé</option>
+          <option value="" [selected]="contexteChoisi() === ''">{{ t('ecran.redaction-de-note.non-precise') }}</option>
           @for (contexte of contextes(); track contexte.code) {
             <option [value]="contexte.code" [selected]="contexte.code === contexteChoisi()">
               {{ contexte.libelle }}
@@ -85,14 +87,14 @@ const DUREE_PAR_DEFAUT = '10';
         </select>
       </label>
       <label class="ts-champ">
-        <span class="ts-champ__intitule">Gabarit</span>
+        <span class="ts-champ__intitule">{{ t('ecran.redaction-de-note.gabarit') }}</span>
         <select
           id="gabarit-de-note"
           class="ts-champ__controle"
           aria-describedby="aide-gabarits"
           (change)="choisirLeGabarit($event)"
         >
-          <option value="" [selected]="gabaritChoisi() === ''">Aucun : note libre</option>
+          <option value="" [selected]="gabaritChoisi() === ''">{{ t('ecran.redaction-de-note.aucun-note-libre') }}</option>
           @for (gabarit of gabarits(); track gabarit.code) {
             <option [value]="gabarit.code" [selected]="gabarit.code === gabaritChoisi()">
               {{ gabarit.libelle }}
@@ -107,15 +109,14 @@ const DUREE_PAR_DEFAUT = '10';
         [disabled]="gabaritChoisi() === ''"
         (click)="partirDuGabarit()"
       >
-        Partir du gabarit
+        {{ t('ecran.redaction-de-note.partir-du-gabarit') }}
       </button>
     </div>
     <p id="aide-gabarits" class="precision">
       @if (gabarits().length === 0) {
-        Aucun gabarit n'est proposé dans cette situation.
+        {{ t('ecran.redaction-de-note.aucun-gabarit-n-est-propose') }}
       } @else {
-        Gabarits proposés selon votre profession, votre rôle, votre service, le programme et le territoire de
-        l'usager, et le contexte déclaré.
+        {{ t('ecran.redaction-de-note.gabarits-proposes-selon-votre-profession-votre') }}
       }
     </p>
 
@@ -123,7 +124,7 @@ const DUREE_PAR_DEFAUT = '10';
       <!-- Devis 4.1 : seuls les types que les champs d'exercice de la personne permettent; le serveur le
            revérifie à l'inscription. -->
       <label class="ts-champ">
-        <span class="ts-champ__intitule">Nature</span>
+        <span class="ts-champ__intitule">{{ t('ecran.redaction-de-note.nature') }}</span>
         <select
           id="type-de-note"
           class="ts-champ__controle"
@@ -141,14 +142,14 @@ const DUREE_PAR_DEFAUT = '10';
 
       <!-- Critère 3.6 : le service rattache la note au filtre « service » de la chronologie; facultatif. -->
       <label class="ts-champ">
-        <span class="ts-champ__intitule">Service</span>
+        <span class="ts-champ__intitule">{{ t('ecran.redaction-de-note.service') }}</span>
         <select
           id="service-de-note"
           class="ts-champ__controle"
           (change)="choisirLeService($event)"
           (blur)="sauvegarderSiModifie()"
         >
-          <option value="" [selected]="serviceChoisi() === ''">Non précisé</option>
+          <option value="" [selected]="serviceChoisi() === ''">{{ t('ecran.redaction-de-note.non-precise') }}</option>
           @for (service of services(); track service.id) {
             <option [value]="service.id" [selected]="service.id === serviceChoisi()">{{ service.libelle }}</option>
           }
@@ -156,7 +157,7 @@ const DUREE_PAR_DEFAUT = '10';
       </label>
 
       <label class="ts-champ court">
-        <span class="ts-champ__intitule">Durée (min)</span>
+        <span class="ts-champ__intitule">{{ t('ecran.redaction-de-note.duree-min') }}</span>
         <input
           id="duree-de-note"
           type="number"
@@ -170,7 +171,7 @@ const DUREE_PAR_DEFAUT = '10';
       </label>
 
       <label class="ts-champ large">
-        <span class="ts-champ__intitule">Ce qui a été fait</span>
+        <span class="ts-champ__intitule">{{ t('ecran.redaction-de-note.ce-qui-a-ete-fait') }}</span>
         <textarea
           id="texte-de-note"
           class="ts-champ__controle"
@@ -184,9 +185,9 @@ const DUREE_PAR_DEFAUT = '10';
     </div>
     <p id="aide-types-permis" class="precision">
       @if (typesPermis().length === 0) {
-        Aucun type de note ne vous est permis : l’administration réserve chaque type à des champs d’exercice.
+        {{ t('ecran.redaction-de-note.aucun-type-de-note-ne-vous-est-permis') }}
       } @else {
-        Seuls les types de note que votre champ d’exercice permet de consigner sont proposés.
+        {{ t('ecran.redaction-de-note.seuls-les-types-de-note-que-votre-champ') }}
       }
     </p>
 
@@ -195,40 +196,39 @@ const DUREE_PAR_DEFAUT = '10';
     <div class="actions">
       <button id="inscrire-la-note" type="button" class="ts-bouton ts-bouton--principal" [disabled]="!inscriptible()"
               (click)="inscrire()">
-        Inscrire la note
+        {{ t('ecran.redaction-de-note.inscrire-la-note') }}
       </button>
       <button id="enregistrer-le-brouillon" type="button" class="ts-bouton" [disabled]="!aQuelqueChose()"
               (click)="sauvegarder()">
-        Enregistrer le brouillon
+        {{ t('ecran.redaction-de-note.enregistrer-le-brouillon') }}
       </button>
       @if (courant()) {
         <button id="supprimer-le-brouillon" type="button" class="ts-bouton" (click)="supprimer()">
-          Supprimer le brouillon
+          {{ t('ecran.redaction-de-note.supprimer-le-brouillon') }}
         </button>
         <button id="nouvelle-note" type="button" class="ts-bouton" (click)="nouvelleNote()">
-          Nouvelle note
+          {{ t('ecran.redaction-de-note.nouvelle-note') }}
         </button>
       }
     </div>
     <p class="precision">
-      Inscrite, la note entre au dossier et ne se modifie plus : une erreur se corrige ensuite par une
-      rectification ou un addenda.
+      {{ t('ecran.redaction-de-note.inscrite-la-note-entre-au-dossier') }}
     </p>
 
-    <ts-dialogue titre="Quitter sans perdre votre note ?" [ouvert]="sortieEnAttente()" (ferme)="rester()">
+    <ts-dialogue [titre]="t('ecran.redaction-de-note.quitter-sans-perdre-votre-note')" [ouvert]="sortieEnAttente()" (ferme)="rester()">
       <p class="dialogue__texte">
-        Votre note comporte des modifications qui ne sont pas encore enregistrées.
+        {{ t('ecran.redaction-de-note.votre-note-comporte-des-modifications') }}
       </p>
       <div class="actions">
         <button id="enregistrer-et-quitter" type="button" class="ts-bouton ts-bouton--principal"
                 (click)="enregistrerEtQuitter()">
-          Enregistrer le brouillon et quitter
+          {{ t('ecran.redaction-de-note.enregistrer-le-brouillon-et-quitter') }}
         </button>
         <button id="quitter-sans-enregistrer" type="button" class="ts-bouton" (click)="quitterSansEnregistrer()">
-          Quitter sans enregistrer
+          {{ t('ecran.redaction-de-note.quitter-sans-enregistrer') }}
         </button>
         <button id="rester-sur-la-page" type="button" class="ts-bouton" (click)="rester()">
-          Rester sur la page
+          {{ t('ecran.redaction-de-note.rester-sur-la-page') }}
         </button>
       </div>
     </ts-dialogue>
@@ -318,6 +318,7 @@ const DUREE_PAR_DEFAUT = '10';
   `,
 })
 export class RedactionDeNote implements SaisieProtegee {
+  protected readonly t = libellesDeLEcran(LIBELLES_REDACTION_DE_NOTE);
   /** Usager dont on documente le suivi. */
   readonly usager = input.required<string>();
 
@@ -388,7 +389,7 @@ export class RedactionDeNote implements SaisieProtegee {
 
   protected apercu(brouillon: VueBrouillonDeNote): string {
     const texte = brouillon.texte.trim();
-    return texte.length === 0 ? 'Brouillon sans texte' : texte.length > 60 ? `${texte.slice(0, 60)}…` : texte;
+    return texte.length === 0 ? this.t('ecran.redaction-de-note.brouillon-sans-texte') : texte.length > 60 ? `${texte.slice(0, 60)}…` : texte;
   }
 
   protected async choisirLeContexte(evenement: Event): Promise<void> {
@@ -441,7 +442,7 @@ export class RedactionDeNote implements SaisieProtegee {
     }
     const ouvert = await this.service.ouvrir(this.usager(), this.gabaritChoisi(), this.contexteChoisi());
     if (ouvert) {
-      this.afficher(ouvert, 'Brouillon ouvert depuis le gabarit. Il s’enregistre au fil de la saisie.');
+      this.afficher(ouvert, this.t('ecran.redaction-de-note.brouillon-ouvert-depuis-le-gabarit-il'));
       await this.chargerLesBrouillons(this.usager());
     }
   }
@@ -452,7 +453,7 @@ export class RedactionDeNote implements SaisieProtegee {
     }
     const repris = await this.service.reprendre(this.usager(), identifiant);
     if (repris) {
-      this.afficher(repris, 'Brouillon repris. Il s’enregistre au fil de la saisie.');
+      this.afficher(repris, this.t('ecran.redaction-de-note.brouillon-repris-il-s-enregistre-au-fil'));
     }
   }
 
@@ -463,7 +464,7 @@ export class RedactionDeNote implements SaisieProtegee {
     }
     const brouillon = this.courant();
     if (brouillon && (await this.service.inscrire(this.usager(), brouillon.identifiant))) {
-      this.vider('Note inscrite au dossier.');
+      this.vider(this.t('ecran.redaction-de-note.note-inscrite-au-dossier'));
       await this.chargerLesBrouillons(this.usager());
       this.inscrite.emit();
     }
@@ -473,7 +474,7 @@ export class RedactionDeNote implements SaisieProtegee {
     const brouillon = this.courant();
     this.annulerLaMinuterie();
     if (brouillon && (await this.service.supprimer(this.usager(), brouillon.identifiant))) {
-      this.vider('Brouillon supprimé.');
+      this.vider(this.t('ecran.redaction-de-note.brouillon-supprime'));
       await this.chargerLesBrouillons(this.usager());
     }
   }
@@ -506,7 +507,7 @@ export class RedactionDeNote implements SaisieProtegee {
 
   private marquerModifie(): void {
     this.modifie.set(true);
-    this.etat.set('Modifications non enregistrées…');
+    this.etat.set(this.t('ecran.redaction-de-note.modifications-non-enregistrees'));
     this.annulerLaMinuterie();
     this.minuterie = setTimeout(() => void this.sauvegarder(), DELAI_DE_SAUVEGARDE_DE_NOTE_MS);
   }
@@ -520,13 +521,13 @@ export class RedactionDeNote implements SaisieProtegee {
       ? await this.service.enregistrer(this.usager(), brouillon.identifiant, this.contenu())
       : null;
     if (!enregistre) {
-      this.etat.set('Le brouillon n’a pas pu être enregistré; votre texte reste à l’écran.');
+      this.etat.set(this.t('ecran.redaction-de-note.le-brouillon-n-a-pas-pu-etre-enregistre-votre'));
       return false;
     }
     this.courant.set(enregistre);
     this.modifie.set(false);
-    this.etat.set(`Brouillon enregistré à ${new Date(enregistre.modifieA).toLocaleTimeString('fr-CA', {
-      hour: '2-digit', minute: '2-digit' })}.`);
+    this.etat.set(this.t('ecran.redaction-de-note.brouillon-enregistre', { minute: new Date(enregistre.modifieA).toLocaleTimeString('fr-CA', {
+      hour: '2-digit', minute: '2-digit' }) }));
     await this.chargerLesBrouillons(this.usager());
     return true;
   }

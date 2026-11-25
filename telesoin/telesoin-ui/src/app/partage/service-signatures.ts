@@ -3,6 +3,8 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../noyau/configuration';
+import { Traduction, livre } from '../noyau/libelles';
+import { LIBELLES_SERVICE_SIGNATURES } from './libelles-service-signatures';
 
 export type EtatDeSignature =
   | 'NON_SIGNE'
@@ -125,20 +127,20 @@ export interface NouvelleRegle {
 }
 
 /** Les états, dits en clair et sans couleur. */
-export const ETATS_EN_CLAIR: Readonly<Record<EtatDeSignature, string>> = {
-  NON_SIGNE: 'Non signé',
-  A_SIGNER: 'À signer',
-  EN_ATTENTE_DE_COSIGNATURE: 'Signé — cosignature attendue',
-  EN_ATTENTE_D_APPROBATION: 'Signé — approbation attendue',
-  SIGNE: 'Signé',
-  REFUSE: 'Refusé — à corriger par ajout',
-};
+export const ETATS_EN_CLAIR = (traduire: Traduction<keyof typeof LIBELLES_SERVICE_SIGNATURES> = livre(LIBELLES_SERVICE_SIGNATURES)): Readonly<Record<EtatDeSignature, string>> => ({
+  get NON_SIGNE() { return traduire('ecran.service-signatures.non-signe'); },
+  get A_SIGNER() { return traduire('ecran.service-signatures.a-signer'); },
+  get EN_ATTENTE_DE_COSIGNATURE() { return traduire('ecran.service-signatures.signe-cosignature-attendue'); },
+  get EN_ATTENTE_D_APPROBATION() { return traduire('ecran.service-signatures.signe-approbation-attendue'); },
+  get SIGNE() { return traduire('ecran.service-signatures.signe'); },
+  get REFUSE() { return traduire('ecran.service-signatures.refuse-a-corriger-par-ajout'); },
+});
 
-export const ETAPES_EN_CLAIR: Readonly<Record<EtapeDeSignature, string>> = {
-  SIGNATURE: 'Signature',
-  COSIGNATURE: 'Cosignature',
-  APPROBATION: 'Approbation',
-};
+export const ETAPES_EN_CLAIR = (traduire: Traduction<keyof typeof LIBELLES_SERVICE_SIGNATURES> = livre(LIBELLES_SERVICE_SIGNATURES)): Readonly<Record<EtapeDeSignature, string>> => ({
+  get SIGNATURE() { return traduire('ecran.service-signatures.signature'); },
+  get COSIGNATURE() { return traduire('ecran.service-signatures.cosignature'); },
+  get APPROBATION() { return traduire('ecran.service-signatures.approbation'); },
+});
 
 /** Adresses de la signature des documents cliniques (ADR-0041). */
 @Injectable({ providedIn: 'root' })
@@ -185,16 +187,16 @@ function adresse(usager: string, type: string, document: string): string {
 }
 
 /** Ce que la règle exige, en une phrase. */
-export function regleEnClair(regle: VueRegle | null): string {
+export function regleEnClair(regle: VueRegle | null, traduire: Traduction<keyof typeof LIBELLES_SERVICE_SIGNATURES> = livre(LIBELLES_SERVICE_SIGNATURES)): string {
   if (!regle) {
-    return 'Aucune règle : la signature est possible, rien d’autre n’est attendu.';
+    return traduire('ecran.service-signatures.aucune-regle-la-signature-est-possible-rien');
   }
-  const parties = [regle.signatureRequise ? 'Signature de l’auteur requise' : 'Signature facultative'];
+  const parties = [traduire(regle.signatureRequise ? 'ecran.service-signatures.signature-de-l-auteur-requise' : 'ecran.service-signatures.signature-facultative')];
   if (regle.cosignataire) {
-    parties.push(`cosignature par le rôle « ${regle.cosignataire.libelle} »`);
+    parties.push(traduire('ecran.service-signatures.cosignature-par-le-role', { cosignataire: regle.cosignataire.libelle }));
   }
   if (regle.approbateur) {
-    parties.push(`approbation par le rôle « ${regle.approbateur.libelle} »`);
+    parties.push(traduire('ecran.service-signatures.approbation-par-le-role', { approbateur: regle.approbateur.libelle }));
   }
-  return `${parties.join(', puis ')} (règle version ${regle.version}).`;
+  return traduire('ecran.service-signatures.regle-version', { parties: parties.join(', puis '), version: regle.version });
 }

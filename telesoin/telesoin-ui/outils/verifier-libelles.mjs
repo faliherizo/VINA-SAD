@@ -51,6 +51,8 @@ export function gabarits(source) {
 
 const CONTROLE = /@(?:if|else if|for|switch|case|defer|placeholder|loading|error)\s*(?:\([^{]*\))?\s*\{|@(?:else|default|empty)\s*\{|@let\s[^;]*;|[{}]/g;
 const ATTRIBUT_LU = /(?<![[\w.-])(?:aria-label|placeholder|title|alt|label)\s*=\s*"([^"]*)"/g;
+/** Une balise entière : un `>` écrit dans la valeur d'un attribut (`i > 0`) ne la ferme pas. */
+const BALISE = /<\/?[a-zA-Z](?:[^>"']|"[^"]*"|'[^']*')*>/g;
 const LETTRE = /\p{L}/u;
 
 /** Les textes visibles d'un gabarit qui ne passent pas par une clé. */
@@ -61,7 +63,7 @@ export function textesEnDur(gabarit) {
   for (const [, valeur] of sansInterpolations.matchAll(ATTRIBUT_LU)) {
     if (LETTRE.test(valeur)) textes.push(valeur.trim());
   }
-  const sansBalises = sansInterpolations.replace(/<[^>]*>/g, '\u0000');
+  const sansBalises = sansInterpolations.replace(BALISE, '\u0000');
   for (const morceau of sansBalises.split('\u0000')) {
     const texte = morceau.replace(CONTROLE, ' ').replace(/&[a-z]+;|&#\d+;/gi, ' ').trim();
     if (LETTRE.test(texte)) textes.push(texte.replace(/\s+/g, ' '));
@@ -74,6 +76,11 @@ function ecransTraduits() {
   const bloc = source.match(/ECRANS_TRADUITS[^=]*=\s*new Map\(\[([\s\S]*?)\]\);/);
   if (!bloc) throw new Error(`ECRANS_TRADUITS introuvable dans ${LANGUES}.`);
   return [...bloc[1].matchAll(/\[\s*'[^']+',\s*'([^']+)'\s*\]/g)].map(([, fichier]) => fichier);
+}
+
+/** L'écran se déclare lui-même encore rédigé en français : il ne peut pas être listé traduit. */
+function restesEnFrancais(fichier) {
+  return /\{ traduit: false \}/.test(readFileSync(join(RACINE, fichier), 'utf8'));
 }
 
 function mesurer() {
@@ -102,12 +109,12 @@ function principal() {
   const plafonds = JSON.parse(readFileSync(PLAFONDS, 'utf8')).plafonds;
   const { montes, baisses } = comparer(comptes, plafonds);
   const total = Object.values(comptes).reduce((somme, compte) => somme + compte, 0);
-  const traduitsFautifs = ecransTraduits().filter((fichier) => (comptes[fichier] ?? 0) > 0);
+  const traduitsFautifs = ecransTraduits().filter((fichier) => (comptes[fichier] ?? 0) > 0 || restesEnFrancais(fichier));
 
   console.log(`${total} texte(s) visible(s) en dur dans ${Object.keys(comptes).length} fichier(s).`);
   if (traduitsFautifs.length > 0) {
     console.error('\nÉcrans déclarés traduits qui gardent du texte en dur :');
-    traduitsFautifs.forEach((fichier) => console.error(`  ${fichier} : ${comptes[fichier]}`));
+    traduitsFautifs.forEach((fichier) => console.error(`  ${fichier} : ${comptes[fichier] ?? 'servi en français (traduit: false)'}`));
     process.exit(1);
   }
   if (montes.length > 0) {

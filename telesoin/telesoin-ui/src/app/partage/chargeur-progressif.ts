@@ -9,6 +9,8 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { libellesDeLEcran } from '../noyau/libelles';
+import { LIBELLES_CHARGEUR_PROGRESSIF } from './libelles-chargeur-progressif';
 
 /**
  * Pied de liste : compteur « chargés / total », chargement au défilement, et commande explicite.
@@ -38,8 +40,8 @@ import {
   template: `
     <div class="pied">
       <p class="compteur" role="status">
-        <span class="ts-chiffres">{{ charges() }}</span> sur
-        <span class="ts-chiffres">{{ total() }}</span> {{ libelle() }}
+        <span class="ts-chiffres">{{ charges() }}</span> {{ t('ecran.chargeur-progressif.sur') }}
+        <span class="ts-chiffres">{{ total() }}</span> {{ libelle() ?? t('ecran.chargeur-progressif.elements') }}
       </p>
 
       @if (resteACharger()) {
@@ -69,7 +71,7 @@ import {
           [attr.aria-busy]="enChargement()"
           (click)="chargerLaSuite.emit()"
         >
-          {{ enChargement() ? 'Chargement…' : 'Charger les suivants' }}
+          {{ t(enChargement() ? 'ecran.chargeur-progressif.chargement' : 'ecran.chargeur-progressif.charger-les-suivants') }}
         </button>
       }
     </div>
@@ -103,9 +105,10 @@ import {
   `,
 })
 export class ChargeurProgressif {
+  protected readonly t = libellesDeLEcran(LIBELLES_CHARGEUR_PROGRESSIF);
   readonly charges = input.required<number>();
   readonly total = input.required<number>();
-  readonly libelle = input<string>('éléments');
+  readonly libelle = input<string>();
   readonly resteACharger = input.required<boolean>();
   readonly enChargement = input(false);
 

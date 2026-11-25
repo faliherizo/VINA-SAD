@@ -7,6 +7,8 @@ import { urlApi } from '../../noyau/configuration';
 import { Horloge } from '../../noyau/horloge';
 import { Notifications } from '../../noyau/notifications';
 import { VueChamp } from '../exploitation/reglages-module';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_PARAMETRES } from './libelles-parametres';
 
 interface VueValeur {
   readonly cle: string;
@@ -39,10 +41,9 @@ interface VueModule {
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
-        <h1>Paramètres</h1>
+        <h1>{{ t('ecran.parametres.parametres') }}</h1>
         <p class="ts-entete-page__precision">
-          Les réglages propres à votre établissement. Une nouvelle valeur s'applique à partir de la date
-          choisie — aujourd'hui au plus tôt — et l'ancienne reste à l'historique.
+          {{ t('ecran.parametres.les-reglages-propres-a-votre-etablissement') }}
         </p>
       </div>
     </header>
@@ -55,7 +56,7 @@ interface VueModule {
             <form class="parametre" (submit)="$event.preventDefault(); fixer(module.module, champ)">
               <div class="ts-champ">
                 <label class="ts-champ__intitule" [for]="identifiant(module.module, champ, 'valeur')">
-                  {{ champ.cle }} — en vigueur : <strong>{{ module.enVigueur[champ.cle] }}</strong>
+                  {{ t('ecran.parametres.en-vigueur', { cle: champ.cle }) }} <strong>{{ module.enVigueur[champ.cle] }}</strong>
                 </label>
                 <input
                   class="ts-champ__controle"
@@ -70,7 +71,7 @@ interface VueModule {
                 <p class="precision" [id]="identifiant(module.module, champ, 'aide')">{{ aide(champ) }}</p>
               </div>
               <div class="ts-champ">
-                <label class="ts-champ__intitule" [for]="identifiant(module.module, champ, 'du')">À partir du</label>
+                <label class="ts-champ__intitule" [for]="identifiant(module.module, champ, 'du')">{{ t('ecran.parametres.a-partir') }}</label>
                 <input
                   class="ts-champ__controle"
                   type="date"
@@ -80,26 +81,25 @@ interface VueModule {
                 />
               </div>
               <button type="submit" class="ts-bouton ts-bouton--principal">
-                Fixer<span class="ts-lecteur-ecran"> {{ champ.cle }}</span>
+                {{ t('ecran.parametres.fixer') }}<span class="ts-lecteur-ecran"> {{ champ.cle }}</span>
               </button>
             </form>
           }
           @if (module.aVenir.length > 0) {
             <p class="a-venir" role="note">
-              À venir :
+              {{ t('ecran.parametres.a-venir') }}
               @for (valeur of module.aVenir; track valeur.saisieA) {
-                <span>{{ valeur.cle }} = {{ valeur.valeur }} le {{ valeur.effectifDu | date: 'longDate' }}</span>
+                <span>{{ t('ecran.parametres.le', { cle: valeur.cle, valeur: valeur.valeur, effectifDu: (valeur.effectifDu | date: 'longDate') }) }}</span>
               }
             </p>
           }
           @if (module.historique.length > 0) {
             <details>
-              <summary>Historique ({{ module.historique.length }})</summary>
+              <summary>{{ t('ecran.parametres.historique', { historique: module.historique.length }) }}</summary>
               <ul class="historique">
                 @for (valeur of module.historique; track valeur.saisieA) {
                   <li>
-                    {{ valeur.cle }} = <strong>{{ valeur.valeur }}</strong>, à partir du
-                    {{ valeur.effectifDu | date: 'longDate' }} — {{ valeur.auteur }}
+                    {{ valeur.cle }} = <strong>{{ valeur.valeur }}</strong>{{ t('ecran.parametres.a-partir-2', { effectifDu: (valeur.effectifDu | date: 'longDate'), auteur: valeur.auteur }) }}
                   </li>
                 }
               </ul>
@@ -108,7 +108,7 @@ interface VueModule {
         </div>
       </section>
     } @empty {
-      <p class="attenue">{{ chargement() ? 'Chargement…' : 'Aucun paramètre pour vos modules.' }}</p>
+      <p class="attenue">{{ t(chargement() ? 'ecran.parametres.chargement' : 'ecran.parametres.aucun-parametre-pour-vos-modules') }}</p>
     }
   `,
   styles: `
@@ -156,6 +156,7 @@ interface VueModule {
   `,
 })
 export class Parametres implements OnInit {
+  protected readonly t = libellesDeLEcran(LIBELLES_PARAMETRES);
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
 
@@ -174,8 +175,8 @@ export class Parametres implements OnInit {
 
   protected aide(champ: VueChamp): string {
     const bornes =
-      champ.minimum !== null && champ.maximum !== null ? `De ${champ.minimum} à ${champ.maximum}. ` : '';
-    return `${bornes}Par défaut : ${champ.defaut ?? 'aucun'}.`;
+      champ.minimum !== null && champ.maximum !== null ? (this.t('ecran.parametres.de', { minimum: champ.minimum, maximum: champ.maximum }) + ' ') : '';
+    return this.t('ecran.parametres.par-defaut', { bornes, defaut: champ.defaut ?? 'aucun' });
   }
 
   protected saisir(module: string, champ: VueChamp, valeur: string): void {
@@ -196,8 +197,8 @@ export class Parametres implements OnInit {
         ),
       );
       this.notifications.succes(
-        'Paramètre fixé',
-        saisie.du ? `${champ.cle} vaudra ${saisie.valeur} à partir du ${saisie.du}.` : `${champ.cle} vaut ${saisie.valeur}.`,
+        this.t('ecran.parametres.parametre-fixe'),
+        saisie.du ? this.t('ecran.parametres.vaudra-a-partir', { cle: champ.cle, valeur: saisie.valeur, du: saisie.du }) : this.t('ecran.parametres.vaut', { cle: champ.cle, valeur: saisie.valeur }),
       );
       await this.charger();
     } catch {

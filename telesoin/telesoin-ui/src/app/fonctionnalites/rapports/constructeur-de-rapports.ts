@@ -18,6 +18,9 @@ import {
   VueDuCatalogue,
   definitionComplete,
 } from './service-constructeur-de-rapports';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_CONSTRUCTEUR_DE_RAPPORTS } from './libelles-constructeur-de-rapports';
+import { LIBELLES_SERVICE_CONSTRUCTEUR_DE_RAPPORTS } from './libelles-service-constructeur-de-rapports';
 
 /**
  * Constructeur de rapports (critère 11.3 du Devis, ADR-0098) : choisir une vue analytique, ses colonnes, des filtres,
@@ -31,10 +34,9 @@ import {
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
-        <h1>Constructeur de rapports</h1>
+        <h1>{{ t('ecran.constructeur-de-rapports.constructeur-de-rapports') }}</h1>
         <p class="ts-entete-page__precision">
-          Composez un rapport sur les vues analytiques de l'établissement — usagers pseudonymisés —, affichez-le,
-          exportez-le en CSV ou enregistrez-le pour le rejouer.
+          {{ t('ecran.constructeur-de-rapports.composez-un-rapport-sur-les-vues-analytiques') }}
         </p>
       </div>
     </header>
@@ -43,13 +45,13 @@ import {
 
     @if (catalogue(); as contenu) {
       <section class="ts-carte" aria-labelledby="titre-composer">
-        <div class="ts-carte__entete"><h2 id="titre-composer">Composer</h2></div>
+        <div class="ts-carte__entete"><h2 id="titre-composer">{{ t('ecran.constructeur-de-rapports.composer') }}</h2></div>
         <div class="ts-carte__corps composer">
           <div class="ts-champ">
-            <label class="ts-champ__intitule" for="vue-analytique">Vue analytique</label>
+            <label class="ts-champ__intitule" for="vue-analytique">{{ t('ecran.constructeur-de-rapports.vue-analytique') }}</label>
             <select id="vue-analytique" class="ts-champ__controle" [value]="vue()"
                     (change)="choisirLaVue($any($event.target).value)">
-              <option value="">— Choisir une vue —</option>
+              <option value="">{{ t('ecran.constructeur-de-rapports.choisir-une-vue') }}</option>
               @for (proposee of contenu.vues; track proposee.nom) {
                 <option [value]="proposee.nom">{{ proposee.nom }}</option>
               }
@@ -61,7 +63,7 @@ import {
 
           @if (vueChoisie(); as choisie) {
             <fieldset class="groupe">
-              <legend>Colonnes</legend>
+              <legend>{{ t('ecran.constructeur-de-rapports.colonnes') }}</legend>
               <ul class="colonnes">
                 @for (colonne of choisie.colonnes; track colonne.nom) {
                   <li>
@@ -76,11 +78,11 @@ import {
             </fieldset>
 
             <fieldset class="groupe">
-              <legend>Filtres</legend>
+              <legend>{{ t('ecran.constructeur-de-rapports.filtres') }}</legend>
               @for (filtre of filtres(); track $index; let rang = $index) {
                 <div class="filtre">
                   <div class="ts-champ">
-                    <label class="ts-champ__intitule" for="filtre-colonne-{{ rang }}">Colonne du filtre {{ rang + 1 }}</label>
+                    <label class="ts-champ__intitule" for="filtre-colonne-{{ rang }}">{{ t('ecran.constructeur-de-rapports.colonne-du-filtre', { rang: rang + 1 }) }}</label>
                     <select id="filtre-colonne-{{ rang }}" class="ts-champ__controle" [value]="filtre.colonne"
                             (change)="changerLeFiltre(rang, { colonne: $any($event.target).value })">
                       @for (colonne of choisie.colonnes; track colonne.nom) {
@@ -89,7 +91,7 @@ import {
                     </select>
                   </div>
                   <div class="ts-champ">
-                    <label class="ts-champ__intitule" for="filtre-comparaison-{{ rang }}">Comparaison du filtre {{ rang + 1 }}</label>
+                    <label class="ts-champ__intitule" for="filtre-comparaison-{{ rang }}">{{ t('ecran.constructeur-de-rapports.comparaison-du-filtre', { rang: rang + 1 }) }}</label>
                     <select id="filtre-comparaison-{{ rang }}" class="ts-champ__controle" [value]="filtre.operateur"
                             (change)="changerLeFiltre(rang, { operateur: $any($event.target).value })">
                       @for (comparaison of comparaisonsDe(choisie, filtre.colonne); track comparaison) {
@@ -98,13 +100,13 @@ import {
                     </select>
                   </div>
                   <div class="ts-champ">
-                    <label class="ts-champ__intitule" for="filtre-valeur-{{ rang }}">Valeur du filtre {{ rang + 1 }}</label>
+                    <label class="ts-champ__intitule" for="filtre-valeur-{{ rang }}">{{ t('ecran.constructeur-de-rapports.valeur-du-filtre', { rang: rang + 1 }) }}</label>
                     @if (natureDe(choisie, filtre.colonne) === 'BOOLEEN') {
                       <select id="filtre-valeur-{{ rang }}" class="ts-champ__controle" [value]="filtre.valeur"
                               (change)="changerLeFiltre(rang, { valeur: $any($event.target).value })">
-                        <option value="">— Choisir —</option>
-                        <option value="vrai">vrai</option>
-                        <option value="faux">faux</option>
+                        <option value="">{{ t('ecran.constructeur-de-rapports.choisir') }}</option>
+                        <option value="vrai">{{ t('ecran.constructeur-de-rapports.vrai') }}</option>
+                        <option value="faux">{{ t('ecran.constructeur-de-rapports.faux') }}</option>
                       </select>
                     } @else {
                       <input id="filtre-valeur-{{ rang }}" class="ts-champ__controle" maxlength="200"
@@ -114,27 +116,27 @@ import {
                     }
                   </div>
                   <button type="button" class="ts-bouton ts-bouton--discret retirer" (click)="retirerLeFiltre(rang)">
-                    Retirer le filtre {{ rang + 1 }}
+                    {{ t('ecran.constructeur-de-rapports.retirer-le-filtre', { rang: rang + 1 }) }}
                   </button>
                 </div>
               } @empty {
-                <p class="aide">Aucun filtre : toutes les lignes de la vue.</p>
+                <p class="aide">{{ t('ecran.constructeur-de-rapports.aucun-filtre-toutes-les-lignes-de-la-vue') }}</p>
               }
               <button type="button" class="ts-bouton" (click)="ajouterUnFiltre()" [disabled]="filtres().length >= 10">
-                Ajouter un filtre
+                {{ t('ecran.constructeur-de-rapports.ajouter-un-filtre') }}
               </button>
             </fieldset>
 
             <label class="case">
               <input type="checkbox" [checked]="compter()" (change)="compter.set($any($event.target).checked)" />
-              <span>Compter les lignes par combinaison des colonnes choisies</span>
+              <span>{{ t('ecran.constructeur-de-rapports.compter-les-lignes-par-combinaison') }}</span>
             </label>
 
             <div class="actions">
               <button type="button" class="ts-bouton ts-bouton--principal" [disabled]="!complete()"
-                      (click)="afficher()">Afficher le rapport</button>
+                      (click)="afficher()">{{ t('ecran.constructeur-de-rapports.afficher-le-rapport') }}</button>
               <button type="button" class="ts-bouton" [disabled]="!complete()" (click)="exporter()">
-                Exporter en CSV
+                {{ t('ecran.constructeur-de-rapports.exporter-en-csv') }}
               </button>
             </div>
           }
@@ -144,18 +146,18 @@ import {
       @if (apercu(); as resultat) {
         <section class="ts-carte" aria-labelledby="titre-resultat">
           <div class="ts-carte__entete">
-            <h2 id="titre-resultat" tabindex="-1">Résultat ({{ resultat.lignes.length }} ligne(s))</h2>
+            <h2 id="titre-resultat" tabindex="-1">{{ t('ecran.constructeur-de-rapports.resultat-ligne', { lignes: resultat.lignes.length }) }}</h2>
           </div>
           <div class="ts-carte__corps">
             @if (resultat.suite) {
-              <p class="aide">Les 500 premières lignes seulement : exportez en CSV pour la suite.</p>
+              <p class="aide">{{ t('ecran.constructeur-de-rapports.les-500-premieres-lignes-seulement-exportez') }}</p>
             }
             @if (resultat.lignes.length === 0) {
-              <p class="aide">Aucune ligne ne correspond.</p>
+              <p class="aide">{{ t('ecran.constructeur-de-rapports.aucune-ligne-ne-correspond') }}</p>
             } @else {
-              <div class="ts-tableau-cadre" tabindex="0" role="region" aria-label="Résultat du rapport">
+              <div class="ts-tableau-cadre" tabindex="0" role="region" [attr.aria-label]="t('ecran.constructeur-de-rapports.resultat-du-rapport')">
                 <table class="ts-tableau">
-                  <caption class="ts-lecteur-ecran">Rapport sur la vue {{ vue() }}</caption>
+                  <caption class="ts-lecteur-ecran">{{ t('ecran.constructeur-de-rapports.rapport-sur-la-vue', { vue: vue() }) }}</caption>
                   <thead>
                     <tr>
                       @for (entete of resultat.entetes; track $index) {
@@ -180,69 +182,68 @@ import {
       }
 
       <section class="ts-carte" aria-labelledby="titre-enregistrer">
-        <div class="ts-carte__entete"><h2 id="titre-enregistrer">Enregistrer</h2></div>
+        <div class="ts-carte__entete"><h2 id="titre-enregistrer">{{ t('ecran.constructeur-de-rapports.enregistrer') }}</h2></div>
         <div class="ts-carte__corps enregistrer">
           <div class="ts-champ">
-            <label class="ts-champ__intitule" for="nom-du-rapport">Nom du rapport</label>
+            <label class="ts-champ__intitule" for="nom-du-rapport">{{ t('ecran.constructeur-de-rapports.nom-du-rapport') }}</label>
             <input id="nom-du-rapport" class="ts-champ__controle" maxlength="120" [value]="nom()"
                    (input)="nom.set($any($event.target).value)" />
           </div>
           @if (peutPartager()) {
             <div class="ts-champ">
-              <label class="ts-champ__intitule" for="partage-du-rapport">Partage</label>
+              <label class="ts-champ__intitule" for="partage-du-rapport">{{ t('ecran.constructeur-de-rapports.partage') }}</label>
               <select id="partage-du-rapport" class="ts-champ__controle" [value]="partage()"
                       (change)="partage.set($any($event.target).value)">
-                <option value="PERSONNELLE">Pour moi seulement</option>
-                <option value="ETABLISSEMENT">Pour tout l'établissement</option>
+                <option value="PERSONNELLE">{{ t('ecran.constructeur-de-rapports.pour-moi-seulement') }}</option>
+                <option value="ETABLISSEMENT">{{ t('ecran.constructeur-de-rapports.pour-tout-l-etablissement') }}</option>
               </select>
             </div>
           }
           <div class="actions">
             <button type="button" class="ts-bouton ts-bouton--principal" [disabled]="!complete() || !nom().trim()"
-                    (click)="enregistrer()">Enregistrer comme nouveau rapport</button>
+                    (click)="enregistrer()">{{ t('ecran.constructeur-de-rapports.enregistrer-comme-nouveau-rapport') }}</button>
             @if (ouvert(); as courant) {
               <button type="button" class="ts-bouton" [disabled]="!complete() || !nom().trim()"
-                      (click)="mettreAJour(courant)">Mettre à jour « {{ courant.nom }} »</button>
+                      (click)="mettreAJour(courant)">{{ t('ecran.constructeur-de-rapports.mettre-a-jour', { courant: courant.nom }) }}</button>
             }
           </div>
         </div>
       </section>
 
       <section class="ts-carte" aria-labelledby="titre-enregistres">
-        <div class="ts-carte__entete"><h2 id="titre-enregistres">Rapports enregistrés</h2></div>
+        <div class="ts-carte__entete"><h2 id="titre-enregistres">{{ t('ecran.constructeur-de-rapports.rapports-enregistres') }}</h2></div>
         <div class="ts-carte__corps">
           <ul class="enregistres">
             @for (rapport of enregistres(); track rapport.identifiant) {
               <li>
                 <span class="nom">
                   <strong>{{ rapport.nom }}</strong>
-                  <span class="aide">{{ rapport.definition.vue }} · {{ rapport.partage === 'ETABLISSEMENT'
-                    ? 'partagé à l’établissement' : 'personnel' }} · {{ rapport.modifieA | date: 'medium' }}</span>
+                  <span class="aide">{{ rapport.definition.vue }} · {{ t(rapport.partage === 'ETABLISSEMENT' ? 'ecran.constructeur-de-rapports.partage-a-l-etablissement' : 'ecran.constructeur-de-rapports.personnel') }} · {{ rapport.modifieA | date: 'medium' }}</span>
                 </span>
                 <span class="boutons">
-                  <button type="button" class="ts-bouton" (click)="ouvrir(rapport)">Ouvrir « {{ rapport.nom }} »</button>
+                  <button type="button" class="ts-bouton" (click)="ouvrir(rapport)">{{ t('ecran.constructeur-de-rapports.ouvrir', { rapport: rapport.nom }) }}</button>
                   @if (rapport.mien) {
                     <button type="button" class="ts-bouton ts-bouton--danger" (click)="supprimer(rapport)">
-                      Supprimer « {{ rapport.nom }} »
+                      {{ t('ecran.constructeur-de-rapports.supprimer', { rapport: rapport.nom }) }}
                     </button>
                   }
                 </span>
               </li>
             } @empty {
-              <li class="aide">Aucun rapport enregistré.</li>
+              <li class="aide">{{ t('ecran.constructeur-de-rapports.aucun-rapport-enregistre') }}</li>
             }
           </ul>
         </div>
       </section>
     } @else if (inactif()) {
       <div class="ts-carte ts-etat-vide">
-        <strong>Constructeur non activé</strong>
+        <strong>{{ t('ecran.constructeur-de-rapports.constructeur-non-active') }}</strong>
         <span>{{ inactif() }}</span>
       </div>
     } @else if (erreur()) {
       <div class="ts-carte ts-etat-vide">
-        <strong>Catalogue indisponible</strong>
-        <span>Les vues analytiques n'ont pas pu être lues.</span>
+        <strong>{{ t('ecran.constructeur-de-rapports.catalogue-indisponible') }}</strong>
+        <span>{{ t('ecran.constructeur-de-rapports.les-vues-analytiques-n-ont-pas-pu-etre-lues') }}</span>
       </div>
     } @else {
       <div class="ts-squelette squelette"></div>
@@ -367,11 +368,12 @@ import {
   `,
 })
 export class ConstructeurDeRapports implements OnInit {
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_CONSTRUCTEUR_DE_RAPPORTS, ...LIBELLES_SERVICE_CONSTRUCTEUR_DE_RAPPORTS });
   private readonly service = inject(ServiceConstructeurDeRapports);
   private readonly notifications = inject(Notifications);
   private readonly contexte = inject(ContexteUtilisateur);
 
-  protected readonly libelles = LIBELLES_DES_COMPARAISONS;
+  protected readonly libelles = LIBELLES_DES_COMPARAISONS(this.t);
   protected readonly catalogue = signal<CatalogueAnalytique | null>(null);
   protected readonly erreur = signal(false);
   protected readonly inactif = signal<string | null>(null);
@@ -406,7 +408,7 @@ export class ConstructeurDeRapports implements OnInit {
       await this.rechargerLesEnregistres();
     } catch (echec) {
       if (echec instanceof HttpErrorResponse && echec.status === 403) {
-        this.inactif.set(String(echec.error?.detail ?? 'Le constructeur de rapports ne vous est pas ouvert.'));
+        this.inactif.set(String(echec.error?.detail ?? this.t('ecran.constructeur-de-rapports.le-constructeur-de-rapports-ne-vous-est-pas')));
       } else {
         this.erreur.set(true);
       }
@@ -477,7 +479,7 @@ export class ConstructeurDeRapports implements OnInit {
     try {
       const resultat = await this.service.apercu(this.definition());
       this.apercu.set(resultat);
-      this.annonce.set(`${resultat.lignes.length} ligne(s) affichée(s).`);
+      this.annonce.set(this.t('ecran.constructeur-de-rapports.ligne-s-affichee', { lignes: resultat.lignes.length }));
       setTimeout(() => document.getElementById('titre-resultat')?.focus());
     } catch {
       // Le refus du serveur est affiché par l'intercepteur.
@@ -496,7 +498,7 @@ export class ConstructeurDeRapports implements OnInit {
       } finally {
         URL.revokeObjectURL(adresse);
       }
-      this.annonce.set('Rapport exporté en CSV.');
+      this.annonce.set(this.t('ecran.constructeur-de-rapports.rapport-exporte-en-csv'));
     } catch {
       // Le refus du serveur est affiché par l'intercepteur.
     }
@@ -506,7 +508,7 @@ export class ConstructeurDeRapports implements OnInit {
     try {
       const rapport = await this.service.enregistrer(this.nom().trim(), this.definition(), this.partage());
       this.ouvert.set(rapport);
-      this.notifications.succes('Rapport enregistré', `« ${rapport.nom} » se rejoue depuis la liste.`);
+      this.notifications.succes(this.t('ecran.constructeur-de-rapports.rapport-enregistre'), this.t('ecran.constructeur-de-rapports.se-rejoue-depuis-la-liste', { rapport: rapport.nom }));
       await this.rechargerLesEnregistres();
     } catch {
       // Le refus du serveur (nom déjà pris, partage non permis) est affiché par l'intercepteur.
@@ -517,7 +519,7 @@ export class ConstructeurDeRapports implements OnInit {
     try {
       const rapport = await this.service.modifier(courant.identifiant, this.nom().trim(), this.definition(), this.partage());
       this.ouvert.set(rapport);
-      this.notifications.succes('Rapport mis à jour', `« ${rapport.nom} » est enregistré.`);
+      this.notifications.succes(this.t('ecran.constructeur-de-rapports.rapport-mis-a-jour'), this.t('ecran.constructeur-de-rapports.est-enregistre', { rapport: rapport.nom }));
       await this.rechargerLesEnregistres();
     } catch {
       // Le refus du serveur est affiché par l'intercepteur.
@@ -532,7 +534,7 @@ export class ConstructeurDeRapports implements OnInit {
     this.nom.set(rapport.nom);
     this.partage.set(rapport.partage);
     this.ouvert.set(rapport.mien ? rapport : null);
-    this.annonce.set(`Rapport « ${rapport.nom} » ouvert.`);
+    this.annonce.set(this.t('ecran.constructeur-de-rapports.rapport-ouvert', { rapport: rapport.nom }));
     await this.afficher();
   }
 
@@ -542,7 +544,7 @@ export class ConstructeurDeRapports implements OnInit {
       if (this.ouvert()?.identifiant === rapport.identifiant) {
         this.ouvert.set(null);
       }
-      this.annonce.set(`Rapport « ${rapport.nom} » supprimé.`);
+      this.annonce.set(this.t('ecran.constructeur-de-rapports.rapport-supprime', { rapport: rapport.nom }));
       await this.rechargerLesEnregistres();
     } catch {
       // Le refus du serveur est affiché par l'intercepteur.

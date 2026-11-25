@@ -5,6 +5,8 @@ import { Notifications } from '../../noyau/notifications';
 import {
   ServiceInterfaces, Statut, VueDetail, VueMessage, VueTableau, delaiEnClair,
 } from './service-interfaces';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_SUIVI_DES_INTERFACES } from './libelles-suivi-des-interfaces';
 
 /**
  * Tableau de suivi des interfaces (critère 19.12, ADR-0063) : par flux, les volumes, succès, erreurs, rejets,
@@ -16,37 +18,36 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DatePipe],
   template: `
-    <h1>Suivi des interfaces</h1>
+    <h1>{{ t('ecran.suivi-des-interfaces.suivi-des-interfaces') }}</h1>
     <p class="introduction">
-      Messages HL7 v2 reçus des systèmes du réseau. Rien n'est perdu sans trace : un message en erreur ou rejeté reste
-      au journal avec sa cause, et se reprend une fois la cause levée.
+      {{ t('ecran.suivi-des-interfaces.messages-hl7-v2-recus-des-systemes-du-reseau') }}
     </p>
 
     <section class="ts-carte" aria-labelledby="titre-periode">
-      <div class="ts-carte__entete"><h2 id="titre-periode">Période</h2></div>
+      <div class="ts-carte__entete"><h2 id="titre-periode">{{ t('ecran.suivi-des-interfaces.periode') }}</h2></div>
       <form class="ts-carte__corps grille" (submit)="$event.preventDefault(); charger()">
         <div class="ts-champ">
-          <label class="ts-champ__intitule" for="interfaces-jours">Derniers jours</label>
+          <label class="ts-champ__intitule" for="interfaces-jours">{{ t('ecran.suivi-des-interfaces.derniers-jours') }}</label>
           <select id="interfaces-jours" class="ts-champ__controle" (change)="jours.set(+$any($event.target).value)">
             @for (choix of periodes; track choix) {
-              <option [value]="choix" [selected]="choix === jours()">{{ choix }} jour(s)</option>
+              <option [value]="choix" [selected]="choix === jours()">{{ t('ecran.suivi-des-interfaces.jour', { choix }) }}</option>
             }
           </select>
         </div>
-        <div class="actions"><button type="submit" class="ts-bouton">Actualiser</button></div>
+        <div class="actions"><button type="submit" class="ts-bouton">{{ t('ecran.suivi-des-interfaces.actualiser') }}</button></div>
       </form>
     </section>
 
-    @if (tableau(); as t) {
+    @if (tableau(); as bilan) {
       <section class="ts-carte" aria-labelledby="titre-alertes">
-        <div class="ts-carte__entete"><h2 id="titre-alertes">Alertes</h2></div>
+        <div class="ts-carte__entete"><h2 id="titre-alertes">{{ t('ecran.suivi-des-interfaces.alertes') }}</h2></div>
         <div class="ts-carte__corps">
-          @if (t.alertes.length === 0) {
-            <p role="status">Aucune alerte : chaque flux reçoit et traite ses messages.</p>
+          @if (bilan.alertes.length === 0) {
+            <p role="status">{{ t('ecran.suivi-des-interfaces.aucune-alerte-chaque-flux-recoit-et-traite-ses') }}</p>
           } @else {
             <ul class="alertes" role="list">
-              @for (alerte of t.alertes; track $index) {
-                <li><strong>{{ natures[alerte.nature] }} — flux {{ alerte.flux }}</strong> : {{ alerte.texte }}</li>
+              @for (alerte of bilan.alertes; track $index) {
+                <li><strong>{{ t('ecran.suivi-des-interfaces.flux', { nature: natures[alerte.nature], flux: alerte.flux }) }}</strong> : {{ alerte.texte }}</li>
               }
             </ul>
           }
@@ -54,24 +55,24 @@ import {
       </section>
 
       <section class="ts-carte" aria-labelledby="titre-flux">
-        <div class="ts-carte__entete"><h2 id="titre-flux">Flux</h2></div>
+        <div class="ts-carte__entete"><h2 id="titre-flux">{{ t('ecran.suivi-des-interfaces.flux-2') }}</h2></div>
         <div class="ts-carte__corps">
           <table class="tableau">
-            <caption class="precision">Du {{ t.du | date: 'medium' }} au {{ t.au | date: 'medium' }}</caption>
+            <caption class="precision">{{ t('ecran.suivi-des-interfaces.du', { du: (bilan.du | date: 'medium'), au: (bilan.au | date: 'medium') }) }}</caption>
             <thead>
               <tr>
-                <th scope="col">Flux</th><th scope="col">Sens</th><th scope="col">Sources ou émetteur</th>
-                <th scope="col">Reçus ou émis</th>
-                <th scope="col">Traités</th><th scope="col">En erreur</th><th scope="col">Rejetés</th>
-                <th scope="col">Doublons</th><th scope="col">Reprises</th><th scope="col">Délai moyen</th>
-                <th scope="col">Délai maximal</th><th scope="col">Dernier reçu</th>
+                <th scope="col">{{ t('ecran.suivi-des-interfaces.flux-2') }}</th><th scope="col">{{ t('ecran.suivi-des-interfaces.sens') }}</th><th scope="col">{{ t('ecran.suivi-des-interfaces.sources-ou-emetteur') }}</th>
+                <th scope="col">{{ t('ecran.suivi-des-interfaces.recus-ou-emis') }}</th>
+                <th scope="col">{{ t('ecran.suivi-des-interfaces.traites') }}</th><th scope="col">{{ t('ecran.suivi-des-interfaces.en-erreur') }}</th><th scope="col">{{ t('ecran.suivi-des-interfaces.rejetes') }}</th>
+                <th scope="col">{{ t('ecran.suivi-des-interfaces.doublons') }}</th><th scope="col">{{ t('ecran.suivi-des-interfaces.reprises') }}</th><th scope="col">{{ t('ecran.suivi-des-interfaces.delai-moyen') }}</th>
+                <th scope="col">{{ t('ecran.suivi-des-interfaces.delai-maximal') }}</th><th scope="col">{{ t('ecran.suivi-des-interfaces.dernier-recu') }}</th>
               </tr>
             </thead>
             <tbody>
-              @for (flux of t.flux; track flux.code) {
+              @for (flux of bilan.flux; track flux.code) {
                 <tr>
                   <td data-intitule="Flux">{{ flux.code }}</td>
-                  <td data-intitule="Sens">{{ flux.direction === 'SORTANT' ? 'Sortant' : 'Entrant' }}</td>
+                  <td data-intitule="Sens">{{ t(flux.direction === 'SORTANT' ? 'ecran.suivi-des-interfaces.sortant' : 'ecran.suivi-des-interfaces.entrant') }}</td>
                   <td data-intitule="Sources ou émetteur">{{ flux.sources.join(', ') }}</td>
                   <td data-intitule="Reçus ou émis">{{ flux.recus }}</td>
                   <td data-intitule="Traités">{{ flux.traites }}</td>
@@ -81,10 +82,10 @@ import {
                   <td data-intitule="Reprises">{{ flux.reprises }}</td>
                   <td data-intitule="Délai moyen">{{ delai(flux.delaiMoyenMs) }}</td>
                   <td data-intitule="Délai maximal">{{ delai(flux.delaiMaximalMs) }}</td>
-                  <td data-intitule="Dernier reçu">{{ flux.dernierRecu ? (flux.dernierRecu | date: 'medium') : 'Aucun' }}</td>
+                  <td data-intitule="Dernier reçu">{{ flux.dernierRecu ? (flux.dernierRecu | date: 'medium') : t('ecran.suivi-des-interfaces.aucun') }}</td>
                 </tr>
               } @empty {
-                <tr><td colspan="12">Aucun flux n'est déclaré pour l'établissement.</td></tr>
+                <tr><td colspan="12">{{ t('ecran.suivi-des-interfaces.aucun-flux-n-est-declare-pour-l-etablissement') }}</td></tr>
               }
             </tbody>
           </table>
@@ -92,68 +93,63 @@ import {
       </section>
 
       <section class="ts-carte" aria-labelledby="titre-messages">
-        <div class="ts-carte__entete"><h2 id="titre-messages">Messages</h2></div>
+        <div class="ts-carte__entete"><h2 id="titre-messages">{{ t('ecran.suivi-des-interfaces.messages') }}</h2></div>
         <form class="ts-carte__corps grille" (submit)="$event.preventDefault(); chargerLesMessages()">
           <div class="ts-champ">
-            <label class="ts-champ__intitule" for="interfaces-flux">Flux</label>
+            <label class="ts-champ__intitule" for="interfaces-flux">{{ t('ecran.suivi-des-interfaces.flux-2') }}</label>
             <select id="interfaces-flux" class="ts-champ__controle" (change)="flux.set($any($event.target).value)">
-              <option value="">Tous les flux</option>
-              @for (f of t.flux; track f.code) {
+              <option value="">{{ t('ecran.suivi-des-interfaces.tous-les-flux') }}</option>
+              @for (f of bilan.flux; track f.code) {
                 <option [value]="f.code" [selected]="f.code === flux()">{{ f.code }}</option>
               }
             </select>
           </div>
           <div class="ts-champ">
-            <label class="ts-champ__intitule" for="interfaces-statut">Statut</label>
+            <label class="ts-champ__intitule" for="interfaces-statut">{{ t('ecran.suivi-des-interfaces.statut') }}</label>
             <select id="interfaces-statut" class="ts-champ__controle" (change)="statut.set($any($event.target).value)">
-              <option value="">Tous les statuts</option>
-              <option value="EN_ERREUR" [selected]="statut() === 'EN_ERREUR'">En erreur</option>
-              <option value="REJETE" [selected]="statut() === 'REJETE'">Rejetés</option>
-              <option value="TRAITE" [selected]="statut() === 'TRAITE'">Traités</option>
+              <option value="">{{ t('ecran.suivi-des-interfaces.tous-les-statuts') }}</option>
+              <option value="EN_ERREUR" [selected]="statut() === 'EN_ERREUR'">{{ t('ecran.suivi-des-interfaces.en-erreur') }}</option>
+              <option value="REJETE" [selected]="statut() === 'REJETE'">{{ t('ecran.suivi-des-interfaces.rejetes') }}</option>
+              <option value="TRAITE" [selected]="statut() === 'TRAITE'">{{ t('ecran.suivi-des-interfaces.traites') }}</option>
             </select>
           </div>
-          <div class="actions"><button type="submit" class="ts-bouton">Afficher les messages</button></div>
+          <div class="actions"><button type="submit" class="ts-bouton">{{ t('ecran.suivi-des-interfaces.afficher-les-messages') }}</button></div>
         </form>
         @if (messages(); as liste) {
           <div class="ts-carte__corps">
             @if (liste.length === 0) {
-              <p role="status">Aucun message pour ces critères.</p>
+              <p role="status">{{ t('ecran.suivi-des-interfaces.aucun-message-pour-ces-criteres') }}</p>
             }
             <ul class="messages" role="list">
               @for (message of liste; track message.identifiant) {
                 <li class="message">
                   <p class="message__titre">
-                    <strong>{{ message.type || 'Illisible' }}</strong> n° {{ message.identifiantDeMessage }} de
-                    {{ message.source }} — {{ message.libelleStatut }} (accusé {{ message.accuse }}{{
-                      message.codeDErreur ? ', erreur ' + message.codeDErreur : '' }})
+                    <strong>{{ message.type || t('ecran.suivi-des-interfaces.illisible') }}</strong> {{ t('ecran.suivi-des-interfaces.n-de-accuse', { identifiantDeMessage: message.identifiantDeMessage, source: message.source, libelleStatut: message.libelleStatut, accuse: message.accuse, codeDErreur: message.codeDErreur ? t('ecran.suivi-des-interfaces.erreur', { codeDErreur: message.codeDErreur }) : '' }) }}
                   </p>
                   <p class="precision">
-                    Flux {{ message.flux }}, reçu le {{ message.recuLe | date: 'medium' }}, délai {{ delai(message.delaiMs) }};
-                    {{ message.doublons }} doublon(s), {{ message.reprises }} reprise(s).
+                    {{ t('ecran.suivi-des-interfaces.flux-recu-le-delai-doublon-s-reprise', { flux: message.flux, recuLe: (message.recuLe | date: 'medium'), delai: delai(message.delaiMs), doublons: message.doublons, reprises: message.reprises }) }}
                   </p>
                   <p class="message__description">{{ message.description }}</p>
                   <div class="actions">
                     <button type="button" class="ts-bouton" (click)="ouvrir(message)"
                             [attr.aria-expanded]="detail()?.message?.identifiant === message.identifiant">
-                      Diagnostic
+                      {{ t('ecran.suivi-des-interfaces.diagnostic') }}
                     </button>
-                    <button type="button" class="ts-bouton" (click)="lire(message)">Lire le contenu</button>
+                    <button type="button" class="ts-bouton" (click)="lire(message)">{{ t('ecran.suivi-des-interfaces.lire-le-contenu') }}</button>
                     @if (message.peutEtreRepris) {
                       <button type="button" class="ts-bouton ts-bouton--principal" (click)="reprendre(message)">
-                        Reprendre
+                        {{ t('ecran.suivi-des-interfaces.reprendre') }}
                       </button>
                     }
                   </div>
                   @if (detail(); as d) {
                     @if (d.message.identifiant === message.identifiant) {
-                      <ol class="traitements" aria-label="Traitements du message {{ message.identifiantDeMessage }}">
+                      <ol class="traitements" [attr.aria-label]="t('ecran.suivi-des-interfaces.traitements-du-message', { identifiantDeMessage: message.identifiantDeMessage })">
                         @for (traitement of d.traitements; track $index) {
                           <li>
-                            <strong>{{ traitement.libelleStatut }}</strong> (accusé {{ traitement.accuse }}) le
-                            {{ traitement.le | date: 'medium' }} par {{ traitement.par }}
+                            <strong>{{ traitement.libelleStatut }}</strong> {{ t('ecran.suivi-des-interfaces.accuse', { accuse: traitement.accuse, le: (traitement.le | date: 'medium'), par: traitement.par }) }}
                             @if (traitement.codeDErreur) {
-                              — erreur {{ traitement.codeDErreur }} ({{ traitement.libelleDErreur }}){{
-                                traitement.segment ? ', segment ' + traitement.segment : '' }}
+                              {{ t('ecran.suivi-des-interfaces.erreur-2', { codeDErreur: traitement.codeDErreur, libelleDErreur: traitement.libelleDErreur, segment: traitement.segment ? t('ecran.suivi-des-interfaces.segment', { segment: traitement.segment }) : '' }) }}
                             }
                             <span class="precision bloc">{{ traitement.description }}</span>
                           </li>
@@ -163,7 +159,7 @@ import {
                   }
                   @if (contenu(); as c) {
                     @if (c.identifiant === message.identifiant) {
-                      <pre class="contenu" tabindex="0" aria-label="Contenu du message {{ message.identifiantDeMessage }}">{{ c.segments.join('\n') }}</pre>
+                      <pre class="contenu" tabindex="0" [attr.aria-label]="t('ecran.suivi-des-interfaces.contenu-du-message', { identifiantDeMessage: message.identifiantDeMessage })">{{ c.segments.join('\n') }}</pre>
                     }
                   }
                 </li>
@@ -173,7 +169,7 @@ import {
         }
       </section>
     } @else {
-      <p role="status">Chargement du suivi des interfaces…</p>
+      <p role="status">{{ t('ecran.suivi-des-interfaces.chargement-du-suivi-des-interfaces') }}</p>
     }
   `,
   styles: `
@@ -202,11 +198,12 @@ import {
   `,
 })
 export class SuiviDesInterfaces implements OnInit {
+  protected readonly t = libellesDeLEcran(LIBELLES_SUIVI_DES_INTERFACES);
   private readonly interfaces = inject(ServiceInterfaces);
   private readonly notifications = inject(Notifications);
 
   protected readonly periodes = [1, 7, 31];
-  protected readonly natures = { ERREURS: 'Erreurs', REJETS: 'Rejets', SILENCE: 'Silence' };
+  protected readonly natures = ((t) => ({ get ERREURS() { return t('ecran.suivi-des-interfaces.erreurs'); }, get REJETS() { return t('ecran.suivi-des-interfaces.rejets'); }, get SILENCE() { return t('ecran.suivi-des-interfaces.silence'); } }))(this.t);
   protected readonly jours = signal(7);
   protected readonly flux = signal('');
   protected readonly statut = signal<Statut | ''>('');
@@ -263,7 +260,7 @@ export class SuiviDesInterfaces implements OnInit {
   protected async reprendre(message: VueMessage): Promise<void> {
     try {
       const repris = await this.interfaces.reprendre(message.identifiant);
-      this.notifications.succes('Message repris', `${message.identifiantDeMessage} : ${repris.message.libelleStatut}.`);
+      this.notifications.succes(this.t('ecran.suivi-des-interfaces.message-repris'), `${message.identifiantDeMessage} : ${repris.message.libelleStatut}.`);
       this.detail.set(repris);
       await this.charger();
     } catch {

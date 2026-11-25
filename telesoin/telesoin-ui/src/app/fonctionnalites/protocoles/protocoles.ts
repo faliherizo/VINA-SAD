@@ -14,6 +14,9 @@ import {
   TYPES_DE_REGLE,
   TypeRegle,
 } from './service-protocoles';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_PROTOCOLES } from './libelles-protocoles';
+import { LIBELLES_SERVICE_PROTOCOLES } from './libelles-service-protocoles';
 
 /**
  * Éditeur de protocoles — section 10.3 de l'avis (lot C).
@@ -33,24 +36,23 @@ import {
   template: `
     <section class="entete">
       <div>
-        <h1>Protocoles de télésuivi</h1>
+        <h1>{{ t('ecran.protocoles.protocoles-de-telesuivi') }}</h1>
         <p class="sous-titre">
-          Paramètres surveillés, fréquences et règles d'alerte. Le brouillon se modifie librement ;
-          la publication engage les prochains suivis.
+          {{ t('ecran.protocoles.parametres-surveilles-frequences-et-regles') }}
         </p>
       </div>
 
       <button type="button" class="ts-bouton ts-bouton--principal" (click)="basculerLaCreation()">
-        Nouveau protocole
+        {{ t('ecran.protocoles.nouveau-protocole') }}
       </button>
     </section>
 
     @if (creationOuverte()) {
-      <section class="ts-carte formulaire" aria-label="Création d'un protocole">
-        <h2>Nouveau protocole</h2>
+      <section class="ts-carte formulaire" [attr.aria-label]="t('ecran.protocoles.creation-d-un-protocole')">
+        <h2>{{ t('ecran.protocoles.nouveau-protocole') }}</h2>
         <div class="formulaire__champs">
           <label class="ts-champ">
-            <span class="ts-champ__intitule">Code</span>
+            <span class="ts-champ__intitule">{{ t('ecran.protocoles.code') }}</span>
             <input
               #code
               type="text"
@@ -59,37 +61,37 @@ import {
               aria-describedby="aide-code"
             />
             <span id="aide-code" class="ts-champ__aide">
-              Court et stable — il figurera dans les dossiers des usagers suivis.
+              {{ t('ecran.protocoles.court-et-stable-il-figurera-dans-les-dossiers') }}
             </span>
           </label>
           <label class="ts-champ">
-            <span class="ts-champ__intitule">Intitulé</span>
+            <span class="ts-champ__intitule">{{ t('ecran.protocoles.intitule') }}</span>
             <input #libelle type="text" class="ts-champ__controle" autocomplete="off" />
           </label>
         </div>
         <div class="formulaire__actions">
-          <button type="button" class="ts-bouton" (click)="basculerLaCreation()">Annuler</button>
+          <button type="button" class="ts-bouton" (click)="basculerLaCreation()">{{ t('ecran.protocoles.annuler') }}</button>
           <button
             type="button"
             class="ts-bouton ts-bouton--principal"
             (click)="creer(code, libelle)"
           >
-            Créer le brouillon
+            {{ t('ecran.protocoles.creer-le-brouillon') }}
           </button>
         </div>
       </section>
     }
 
     <div class="colonnes">
-      <section class="liste" aria-label="Protocoles de l'établissement">
+      <section class="liste" [attr.aria-label]="t('ecran.protocoles.protocoles-de-l-etablissement')">
         @if (service.enChargement() && service.elements().length === 0) {
           @for (rang of squelettes; track rang) {
             <div class="ts-squelette squelette-ligne"></div>
           }
         } @else if (service.elements().length === 0) {
           <div class="ts-carte ts-etat-vide">
-            <strong>Aucun protocole</strong>
-            <span>Créez un premier brouillon pour commencer.</span>
+            <strong>{{ t('ecran.protocoles.aucun-protocole') }}</strong>
+            <span>{{ t('ecran.protocoles.creez-un-premier-brouillon-pour-commencer') }}</span>
           </div>
         } @else {
           <div class="ts-carte">
@@ -108,8 +110,7 @@ import {
                     <strong>{{ protocole.libelle }}</strong>
                     <span class="protocole__code ts-chiffres">{{ protocole.code }}</span>
                     <span class="protocole__resume">
-                      {{ protocole.parametres.length }} paramètre(s) ·
-                      {{ protocole.regles.length }} règle(s)
+                      {{ t('ecran.protocoles.parametre-s-regle', { parametres: protocole.parametres.length, regles: protocole.regles.length }) }}
                     </span>
                   </button>
                 </li>
@@ -128,44 +129,44 @@ import {
         }
       </section>
 
-      <section class="editeur" aria-label="Édition du protocole">
+      <section class="editeur" [attr.aria-label]="t('ecran.protocoles.edition-du-protocole')">
         @if (service.brouillon(); as brouillon) {
           <div class="ts-carte bloc">
             <header class="bloc__entete">
               <div>
                 <h2>{{ brouillon.libelle }}</h2>
                 <p class="bloc__precision">
-                  Brouillon
+                  {{ t('ecran.protocoles.brouillon') }}
                   @if (brouillon.modifieA) {
-                    · modifié le {{ brouillon.modifieA | date: 'medium' }}
+                    {{ t('ecran.protocoles.modifie', { modifieA: (brouillon.modifieA | date: 'medium') }) }}
                     @if (brouillon.modifiePar) {
-                      par {{ brouillon.modifiePar }}
+                      {{ t('ecran.protocoles.par', { modifiePar: brouillon.modifiePar }) }}
                     }
                   }
                 </p>
               </div>
               <button type="button" class="ts-bouton ts-bouton--compact" (click)="service.fermer()">
-                Fermer
+                {{ t('ecran.protocoles.fermer') }}
               </button>
             </header>
 
-            <h3>Paramètres surveillés</h3>
+            <h3>{{ t('ecran.protocoles.parametres-surveilles') }}</h3>
             @if (parametres().length === 0) {
-              <p class="vide">Aucun paramètre. Un protocole sans paramètre ne collecte rien.</p>
+              <p class="vide">{{ t('ecran.protocoles.aucun-parametre-un-protocole-sans-parametre') }}</p>
             } @else {
               <div class="tableau-defilant">
                 <table>
                   <caption class="ts-lecteur-ecran">
-                    Paramètres du protocole {{ brouillon.code }}
+                    {{ t('ecran.protocoles.parametres-du-protocole', { brouillon: brouillon.code }) }}
                   </caption>
                   <thead>
                     <tr>
-                      <th scope="col">Paramètre</th>
-                      <th scope="col" class="numerique">Fréquence (h)</th>
-                      <th scope="col" class="numerique">Tolérance (h)</th>
-                      <th scope="col" class="numerique">Seuil bas</th>
-                      <th scope="col" class="numerique">Seuil haut</th>
-                      <th scope="col"><span class="ts-lecteur-ecran">Actions</span></th>
+                      <th scope="col">{{ t('ecran.protocoles.parametre') }}</th>
+                      <th scope="col" class="numerique">{{ t('ecran.protocoles.frequence-h') }}</th>
+                      <th scope="col" class="numerique">{{ t('ecran.protocoles.tolerance-h') }}</th>
+                      <th scope="col" class="numerique">{{ t('ecran.protocoles.seuil-bas') }}</th>
+                      <th scope="col" class="numerique">{{ t('ecran.protocoles.seuil-haut') }}</th>
+                      <th scope="col"><span class="ts-lecteur-ecran">{{ t('ecran.protocoles.actions') }}</span></th>
                     </tr>
                   </thead>
                   <tbody>
@@ -182,9 +183,9 @@ import {
                             class="ts-bouton ts-bouton--compact"
                             (click)="retirerParametre(rang)"
                           >
-                            Retirer
+                            {{ t('ecran.protocoles.retirer') }}
                             <span class="ts-lecteur-ecran">
-                              le paramètre {{ libelleParametre(ligne.parametre) }}
+                              {{ t('ecran.protocoles.le-parametre', { libelleParametre: libelleParametre(ligne.parametre) }) }}
                             </span>
                           </button>
                         </td>
@@ -195,9 +196,9 @@ import {
               </div>
             }
 
-            <div class="ajout" role="group" aria-label="Ajouter un paramètre">
+            <div class="ajout" role="group" [attr.aria-label]="t('ecran.protocoles.ajouter-un-parametre')">
               <label class="ts-champ">
-                <span class="ts-champ__intitule">Paramètre</span>
+                <span class="ts-champ__intitule">{{ t('ecran.protocoles.parametre') }}</span>
                 <select #pParametre class="ts-champ__controle">
                   @for (option of tousLesParametres; track option.code) {
                     <option [value]="option.code">{{ option.libelle }}</option>
@@ -205,19 +206,19 @@ import {
                 </select>
               </label>
               <label class="ts-champ">
-                <span class="ts-champ__intitule">Fréquence (h)</span>
+                <span class="ts-champ__intitule">{{ t('ecran.protocoles.frequence-h') }}</span>
                 <input #pFrequence type="number" min="1" value="24" class="ts-champ__controle" />
               </label>
               <label class="ts-champ">
-                <span class="ts-champ__intitule">Tolérance (h)</span>
+                <span class="ts-champ__intitule">{{ t('ecran.protocoles.tolerance-h') }}</span>
                 <input #pTolerance type="number" min="1" value="4" class="ts-champ__controle" />
               </label>
               <label class="ts-champ">
-                <span class="ts-champ__intitule">Seuil bas</span>
+                <span class="ts-champ__intitule">{{ t('ecran.protocoles.seuil-bas') }}</span>
                 <input #pBas type="number" step="0.1" class="ts-champ__controle" />
               </label>
               <label class="ts-champ">
-                <span class="ts-champ__intitule">Seuil haut</span>
+                <span class="ts-champ__intitule">{{ t('ecran.protocoles.seuil-haut') }}</span>
                 <input #pHaut type="number" step="0.1" class="ts-champ__controle" />
               </label>
               <button
@@ -225,29 +226,29 @@ import {
                 class="ts-bouton"
                 (click)="ajouterParametre(pParametre, pFrequence, pTolerance, pBas, pHaut)"
               >
-                Ajouter
+                {{ t('ecran.protocoles.ajouter') }}
               </button>
             </div>
 
-            <h3>Règles d'alerte</h3>
+            <h3>{{ t('ecran.protocoles.regles-d-alerte') }}</h3>
             @if (regles().length === 0) {
               <p class="vide">
-                Aucune règle. Le protocole collectera des mesures sans jamais rien signaler.
+                {{ t('ecran.protocoles.aucune-regle-le-protocole-collectera') }}
               </p>
             } @else {
               <div class="tableau-defilant">
                 <table>
                   <caption class="ts-lecteur-ecran">
-                    Règles d'alerte du protocole {{ brouillon.code }}
+                    {{ t('ecran.protocoles.regles-d-alerte-du-protocole', { brouillon: brouillon.code }) }}
                   </caption>
                   <thead>
                     <tr>
-                      <th scope="col">Code</th>
-                      <th scope="col">Type</th>
-                      <th scope="col">Paramètre</th>
-                      <th scope="col">Niveau</th>
-                      <th scope="col">Réglage</th>
-                      <th scope="col"><span class="ts-lecteur-ecran">Actions</span></th>
+                      <th scope="col">{{ t('ecran.protocoles.code') }}</th>
+                      <th scope="col">{{ t('ecran.protocoles.type') }}</th>
+                      <th scope="col">{{ t('ecran.protocoles.parametre') }}</th>
+                      <th scope="col">{{ t('ecran.protocoles.niveau') }}</th>
+                      <th scope="col">{{ t('ecran.protocoles.reglage') }}</th>
+                      <th scope="col"><span class="ts-lecteur-ecran">{{ t('ecran.protocoles.actions') }}</span></th>
                     </tr>
                   </thead>
                   <tbody>
@@ -268,7 +269,7 @@ import {
                             class="ts-bouton ts-bouton--compact"
                             (click)="retirerRegle(rang)"
                           >
-                            Retirer<span class="ts-lecteur-ecran"> la règle {{ regle.code }}</span>
+                            {{ t('ecran.protocoles.retirer') }}<span class="ts-lecteur-ecran"> {{ t('ecran.protocoles.la-regle', { regle: regle.code }) }}</span>
                           </button>
                         </td>
                       </tr>
@@ -278,13 +279,13 @@ import {
               </div>
             }
 
-            <div class="ajout" role="group" aria-label="Ajouter une règle">
+            <div class="ajout" role="group" [attr.aria-label]="t('ecran.protocoles.ajouter-une-regle')">
               <label class="ts-champ">
-                <span class="ts-champ__intitule">Code</span>
+                <span class="ts-champ__intitule">{{ t('ecran.protocoles.code') }}</span>
                 <input #rCode type="text" class="ts-champ__controle" autocomplete="off" />
               </label>
               <label class="ts-champ">
-                <span class="ts-champ__intitule">Type</span>
+                <span class="ts-champ__intitule">{{ t('ecran.protocoles.type') }}</span>
                 <select
                   #rType
                   class="ts-champ__controle"
@@ -296,7 +297,7 @@ import {
                 </select>
               </label>
               <label class="ts-champ">
-                <span class="ts-champ__intitule">Paramètre</span>
+                <span class="ts-champ__intitule">{{ t('ecran.protocoles.parametre') }}</span>
                 <select #rParametre class="ts-champ__controle">
                   @for (option of tousLesParametres; track option.code) {
                     <option [value]="option.code">{{ option.libelle }}</option>
@@ -304,7 +305,7 @@ import {
                 </select>
               </label>
               <label class="ts-champ">
-                <span class="ts-champ__intitule">Niveau</span>
+                <span class="ts-champ__intitule">{{ t('ecran.protocoles.niveau') }}</span>
                 <select #rNiveau class="ts-champ__controle">
                   @for (option of niveaux; track option.code) {
                     <option [value]="option.code">{{ option.libelle }}</option>
@@ -312,7 +313,7 @@ import {
                 </select>
               </label>
               <label class="ts-champ">
-                <span class="ts-champ__intitule">Écart / occurrences</span>
+                <span class="ts-champ__intitule">{{ t('ecran.protocoles.ecart-occurrences') }}</span>
                 <input
                   #rReglage
                   type="number"
@@ -321,11 +322,11 @@ import {
                   aria-describedby="aide-reglage"
                 />
                 <span id="aide-reglage" class="ts-champ__aide">
-                  Écart déclencheur pour une variation, nombre d'occurrences pour une absence.
+                  {{ t('ecran.protocoles.ecart-declencheur-pour-une-variation-nombre') }}
                 </span>
               </label>
               <label class="ts-champ">
-                <span class="ts-champ__intitule">Fenêtre (j)</span>
+                <span class="ts-champ__intitule">{{ t('ecran.protocoles.fenetre-j') }}</span>
                 <input #rFenetre type="number" min="1" value="3" class="ts-champ__controle" />
               </label>
 
@@ -334,20 +335,20 @@ import {
                    cinq règles, et c'est ainsi qu'un formulaire cesse d'être rempli avec soin. -->
               @if (typeEnCours() === 'SUR_REPONSE') {
                 <label class="ts-champ">
-                  <span class="ts-champ__intitule">Questionnaire</span>
+                  <span class="ts-champ__intitule">{{ t('ecran.protocoles.questionnaire') }}</span>
                   <select
                     class="ts-champ__controle"
                     [value]="questionnaireObserve()"
                     (change)="questionnaireObserve.set($any($event.target).value)"
                   >
-                    <option value="">— choisir —</option>
+                    <option value="">{{ t('ecran.protocoles.choisir') }}</option>
                     @for (code of service.brouillon()?.questionnaires ?? []; track code) {
                       <option [value]="code">{{ code }}</option>
                     }
                   </select>
                 </label>
                 <label class="ts-champ">
-                  <span class="ts-champ__intitule">Code de la question</span>
+                  <span class="ts-champ__intitule">{{ t('ecran.protocoles.code-de-la-question') }}</span>
                   <input
                     type="text"
                     class="ts-champ__controle"
@@ -357,7 +358,7 @@ import {
                   />
                 </label>
                 <label class="ts-champ">
-                  <span class="ts-champ__intitule">Réponses déclenchantes</span>
+                  <span class="ts-champ__intitule">{{ t('ecran.protocoles.reponses-declenchantes') }}</span>
                   <input
                     type="text"
                     class="ts-champ__controle"
@@ -366,11 +367,11 @@ import {
                     (input)="reponsesDeclenchantes.set($any($event.target).value)"
                   />
                   <span id="aide-reponses" class="ts-champ__aide">
-                    Codes d'option séparés par des virgules, tels qu'ils figurent au questionnaire.
+                    {{ t('ecran.protocoles.codes-d-option-separes-par-des-virgules-tels') }}
                   </span>
                 </label>
                 <label class="ts-champ">
-                  <span class="ts-champ__intitule">Fraîcheur (h)</span>
+                  <span class="ts-champ__intitule">{{ t('ecran.protocoles.fraicheur-h') }}</span>
                   <input
                     type="number"
                     min="1"
@@ -380,7 +381,7 @@ import {
                     aria-describedby="aide-fraicheur"
                   />
                   <span id="aide-fraicheur" class="ts-champ__aide">
-                    Au-delà, la réponse est trop ancienne pour se rapporter à la mesure reçue.
+                    {{ t('ecran.protocoles.au-dela-la-reponse-est-trop-ancienne') }}
                   </span>
                 </label>
                 <label class="ts-champ interrupteur">
@@ -389,7 +390,7 @@ import {
                     [checked]="exigeMesureHorsSeuil()"
                     (change)="exigeMesureHorsSeuil.set($any($event.target).checked)"
                   />
-                  <span>Exiger aussi une mesure hors seuil</span>
+                  <span>{{ t('ecran.protocoles.exiger-aussi-une-mesure-hors-seuil') }}</span>
                 </label>
               }
 
@@ -398,16 +399,16 @@ import {
                 class="ts-bouton"
                 (click)="ajouterRegle(rCode, rType, rParametre, rNiveau, rReglage, rFenetre)"
               >
-                Ajouter
+                {{ t('ecran.protocoles.ajouter') }}
               </button>
             </div>
 
             <footer class="bloc__actions">
               <button type="button" class="ts-bouton" (click)="enregistrer()">
-                Enregistrer le brouillon
+                {{ t('ecran.protocoles.enregistrer-le-brouillon') }}
               </button>
               <button type="button" class="ts-bouton" (click)="simuler()">
-                Simuler sur {{ joursDeSimulation() }} jours
+                {{ t('ecran.protocoles.simuler-sur-jours', { joursDeSimulation: joursDeSimulation() }) }}
               </button>
               <button
                 type="button"
@@ -415,38 +416,36 @@ import {
                 [disabled]="!simulationConcluante()"
                 (click)="publier()"
               >
-                Publier
+                {{ t('ecran.protocoles.publier') }}
               </button>
             </footer>
 
             @if (!simulationConcluante()) {
               <p class="garde-fou" role="note">
-                La publication reste fermée tant que le brouillon n'a pas été simulé : c'est le seul
-                moment où l'on découvre qu'une règle produirait des dizaines d'alertes par jour.
+                {{ t('ecran.protocoles.la-publication-reste-fermee-tant') }}
               </p>
             }
           </div>
 
           @if (service.apercu(); as apercu) {
             <div class="ts-carte bloc" aria-live="polite">
-              <h3>Aperçu de la simulation</h3>
+              <h3>{{ t('ecran.protocoles.apercu-de-la-simulation') }}</h3>
               <p class="bloc__precision">
-                Rejoué sur {{ apercu.joursSimules }} jours d'historique réel — aucune alerte n'a été
-                produite.
+                {{ t('ecran.protocoles.rejoue-sur-jours-d-historique-reel-aucune', { joursSimules: apercu.joursSimules }) }}
               </p>
 
               <div class="indicateurs">
                 <ts-tuile-indicateur
-                  intitule="Déclenchements"
+                  [intitule]="t('ecran.protocoles.declenchements')"
                   [valeur]="apercu.declenchements"
                   [saillante]="apercu.declenchements > apercu.usagersExamines * 3"
                 />
                 <ts-tuile-indicateur
-                  intitule="Usagers concernés"
+                  [intitule]="t('ecran.protocoles.usagers-concernes')"
                   [valeur]="apercu.usagersConcernes"
-                  [precision]="'sur ' + apercu.usagersExamines + ' examinés'"
+                  [precision]="t('ecran.protocoles.sur-examines', { usagersExamines: apercu.usagersExamines })"
                 />
-                <ts-tuile-indicateur intitule="Mesures examinées" [valeur]="apercu.mesuresExaminees" />
+                <ts-tuile-indicateur [intitule]="t('ecran.protocoles.mesures-examinees')" [valeur]="apercu.mesuresExaminees" />
               </div>
 
               @if (apercu.avertissement) {
@@ -457,12 +456,12 @@ import {
                 <div class="tableau-defilant">
                   <table>
                     <caption class="ts-lecteur-ecran">
-                      Déclenchements par règle
+                      {{ t('ecran.protocoles.declenchements-par-regle') }}
                     </caption>
                     <thead>
                       <tr>
-                        <th scope="col">Règle</th>
-                        <th scope="col" class="numerique">Déclenchements</th>
+                        <th scope="col">{{ t('ecran.protocoles.regle') }}</th>
+                        <th scope="col" class="numerique">{{ t('ecran.protocoles.declenchements') }}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -478,7 +477,7 @@ import {
               }
 
               @if (apercu.echantillon.length > 0) {
-                <h4>Échantillon</h4>
+                <h4>{{ t('ecran.protocoles.echantillon') }}</h4>
                 <ul class="echantillon">
                   @for (exemple of apercu.echantillon; track exemple) {
                     <li>{{ exemple }}</li>
@@ -490,24 +489,23 @@ import {
 
           @if (service.versions().length > 0) {
             <div class="ts-carte bloc">
-              <h3>Versions publiées</h3>
+              <h3>{{ t('ecran.protocoles.versions-publiees') }}</h3>
               <p class="bloc__precision">
-                Un suivi ouvert conserve la version sous laquelle il a commencé : publier ne
-                rattrape jamais un usager en cours de route.
+                {{ t('ecran.protocoles.un-suivi-ouvert-conserve-la-version-sous') }}
               </p>
               <div class="tableau-defilant">
                 <table>
                   <caption class="ts-lecteur-ecran">
-                    Versions publiées du protocole
+                    {{ t('ecran.protocoles.versions-publiees-du-protocole') }}
                   </caption>
                   <thead>
                     <tr>
-                      <th scope="col" class="numerique">Version</th>
-                      <th scope="col">Intitulé</th>
-                      <th scope="col">Publiée le</th>
-                      <th scope="col">Par</th>
-                      <th scope="col" class="numerique">Paramètres</th>
-                      <th scope="col" class="numerique">Règles</th>
+                      <th scope="col" class="numerique">{{ t('ecran.protocoles.version') }}</th>
+                      <th scope="col">{{ t('ecran.protocoles.intitule') }}</th>
+                      <th scope="col">{{ t('ecran.protocoles.publiee') }}</th>
+                      <th scope="col">{{ t('ecran.protocoles.par-2') }}</th>
+                      <th scope="col" class="numerique">{{ t('ecran.protocoles.parametres') }}</th>
+                      <th scope="col" class="numerique">{{ t('ecran.protocoles.regles') }}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -528,8 +526,8 @@ import {
           }
         } @else {
           <div class="ts-carte ts-etat-vide">
-            <strong>Aucun protocole ouvert</strong>
-            <span>Choisissez un protocole dans la liste pour le modifier.</span>
+            <strong>{{ t('ecran.protocoles.aucun-protocole-ouvert') }}</strong>
+            <span>{{ t('ecran.protocoles.choisissez-un-protocole-dans-la-liste') }}</span>
           </div>
         }
       </section>
@@ -775,12 +773,13 @@ import {
   `,
 })
 export class Protocoles implements OnInit {
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_PROTOCOLES, ...LIBELLES_SERVICE_PROTOCOLES });
   protected readonly service = inject(ServiceProtocoles);
 
   protected readonly squelettes = [1, 2, 3, 4] as const;
-  protected readonly tousLesParametres = PARAMETRES;
-  protected readonly niveaux = NIVEAUX;
-  protected readonly typesDeRegle = TYPES_DE_REGLE;
+  protected readonly tousLesParametres = PARAMETRES(this.t);
+  protected readonly niveaux = NIVEAUX(this.t);
+  protected readonly typesDeRegle = TYPES_DE_REGLE(this.t);
 
   /** Type sélectionné dans le formulaire : il commande l'affichage des champs qui le concernent. */
   protected readonly typeEnCours = signal<TypeRegle>('HORS_SEUIL');
@@ -958,29 +957,29 @@ export class Protocoles implements OnInit {
   }
 
   protected libelleParametre(parametre: Parametre): string {
-    return PARAMETRES.find((option) => option.code === parametre)?.libelle ?? parametre;
+    return PARAMETRES(this.t).find((option) => option.code === parametre)?.libelle ?? parametre;
   }
 
   protected libelleNiveau(niveau: NiveauAlerte): string {
-    return NIVEAUX.find((option) => option.code === niveau)?.libelle ?? niveau;
+    return NIVEAUX(this.t).find((option) => option.code === niveau)?.libelle ?? niveau;
   }
 
   protected libelleType(type: TypeRegle): string {
-    return TYPES_DE_REGLE.find((option) => option.code === type)?.libelle ?? type;
+    return TYPES_DE_REGLE(this.t).find((option) => option.code === type)?.libelle ?? type;
   }
 
   protected reglageDe(regle: RegleSaisie): string {
     switch (regle.type) {
       case 'VARIATION_SUR_FENETRE':
-        return `écart ${regle.deltaDeclencheur ?? '—'} sur ${regle.fenetreJours ?? '—'} j`;
+        return this.t('ecran.protocoles.ecart-sur-j', { deltaDeclencheur: regle.deltaDeclencheur ?? '—', fenetreJours: regle.fenetreJours ?? '—' });
       case 'ABSENCE_DE_MESURE':
-        return `${regle.occurrencesConsecutives ?? '—'} occurrence(s) manquée(s)`;
+        return this.t('ecran.protocoles.occurrence-s-manquee', { occurrencesConsecutives: regle.occurrencesConsecutives ?? '—' });
       case 'HORS_SEUIL':
-        return 'seuils du paramètre';
+        return this.t('ecran.protocoles.seuils-du-parametre');
       case 'SUR_REPONSE':
         return regle.exigeMesureHorsSeuil
-          ? `hors seuil ET « ${regle.codeQuestion} » = ${(regle.reponsesDeclenchantes ?? []).join(' ou ')} (${regle.fenetreHeures} h)`
-          : `« ${regle.codeQuestion} » = ${(regle.reponsesDeclenchantes ?? []).join(' ou ')} (${regle.fenetreHeures} h)`;
+          ? this.t('ecran.protocoles.hors-seuil-et-h', { codeQuestion: regle.codeQuestion, reponsesDeclenchantes: (regle.reponsesDeclenchantes ?? []).join(' ou '), fenetreHeures: regle.fenetreHeures })
+          : this.t('ecran.protocoles.h', { codeQuestion: regle.codeQuestion, reponsesDeclenchantes: (regle.reponsesDeclenchantes ?? []).join(' ou '), fenetreHeures: regle.fenetreHeures });
     }
   }
 

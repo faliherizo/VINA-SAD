@@ -15,6 +15,8 @@ import {
   plageEnClair,
 } from './service-horaires';
 import { STYLES_DES_HORAIRES } from './styles-horaires';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_MON_HORAIRE } from './libelles-mon-horaire';
 
 /**
  * Mon horaire (critère 5.1 du Devis, ADR-0033) : ma semaine jour par jour, mes absences — que je déclare
@@ -28,9 +30,9 @@ import { STYLES_DES_HORAIRES } from './styles-horaires';
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
-        <h1>Mon horaire</h1>
+        <h1>{{ t('ecran.mon-horaire.mon-horaire') }}</h1>
         <p class="ts-entete-page__precision">
-          Votre semaine, vos absences et votre horaire type. Les heures sont celles de votre établissement
+          {{ t('ecran.mon-horaire.votre-semaine-vos-absences-et-votre-horaire') }}
           @if (horaire(); as h) { ({{ h.fuseau }}) }.
         </p>
       </div>
@@ -41,29 +43,29 @@ import { STYLES_DES_HORAIRES } from './styles-horaires';
     @if (horaire(); as h) {
       <section class="ts-carte" aria-labelledby="titre-semaine">
         <div class="ts-carte__entete">
-          <h2 id="titre-semaine">Semaine du {{ h.semaine }}</h2>
+          <h2 id="titre-semaine">{{ t('ecran.mon-horaire.semaine', { semaine: h.semaine }) }}</h2>
         </div>
         <div class="ts-carte__corps">
           <div class="barre">
-            <button type="button" class="ts-bouton" (click)="changerDeSemaine(-1)">Semaine précédente</button>
-            <button type="button" class="ts-bouton" (click)="changerDeSemaine(0)">Cette semaine</button>
-            <button type="button" class="ts-bouton" (click)="changerDeSemaine(1)">Semaine suivante</button>
+            <button type="button" class="ts-bouton" (click)="changerDeSemaine(-1)">{{ t('ecran.mon-horaire.semaine-precedente') }}</button>
+            <button type="button" class="ts-bouton" (click)="changerDeSemaine(0)">{{ t('ecran.mon-horaire.cette-semaine') }}</button>
+            <button type="button" class="ts-bouton" (click)="changerDeSemaine(1)">{{ t('ecran.mon-horaire.semaine-suivante') }}</button>
           </div>
-          <p class="totaux">Heures prévues : {{ h.heuresPrevues }} · heures disponibles : {{ h.heuresDisponibles }}</p>
-          <ts-semaine-de-l-intervenant [jours]="h.jours" libelle="Mes jours de la semaine" />
+          <p class="totaux">{{ t('ecran.mon-horaire.heures-prevues-heures-disponibles', { heuresPrevues: h.heuresPrevues, heuresDisponibles: h.heuresDisponibles }) }}</p>
+          <ts-semaine-de-l-intervenant [jours]="h.jours" [libelle]="t('ecran.mon-horaire.mes-jours-de-la-semaine')" />
         </div>
       </section>
 
       <section class="ts-carte" aria-labelledby="titre-absences">
         <div class="ts-carte__entete">
-          <h2 id="titre-absences">Mes absences</h2>
+          <h2 id="titre-absences">{{ t('ecran.mon-horaire.mes-absences') }}</h2>
         </div>
         <div class="ts-carte__corps">
           @if (peutDeclarer()) {
             <div class="actions">
               <button type="button" class="ts-bouton ts-bouton--principal" [attr.aria-expanded]="declaration()"
                       (click)="declaration.set(!declaration())">
-                Déclarer une absence
+                {{ t('ecran.mon-horaire.declarer-une-absence') }}
               </button>
             </div>
             @if (declaration()) {
@@ -71,41 +73,41 @@ import { STYLES_DES_HORAIRES } from './styles-horaires';
                                        (abandon)="declaration.set(false)" />
             }
           }
-          <ul class="liste" aria-label="Mes absences">
+          <ul class="liste" [attr.aria-label]="t('ecran.mon-horaire.mes-absences')">
             @for (absence of h.absences; track absence.identifiant) {
               <li class="ligne">
                 <div class="ligne__principal">
-                  <p class="ligne__titre">{{ absence.type.libelle }}{{ absence.annulee ? ' — Annulée' : '' }}</p>
+                  <p class="ligne__titre">{{ absence.type.libelle }}{{ (absence.annulee ? ' ' + t('ecran.mon-horaire.annulee') : '') }}</p>
                   <p class="ligne__meta">{{ absence.periode }}{{ absence.motif ? ' · ' + absence.motif : '' }}</p>
                   @if (absence.annulee) {
-                    <p class="ligne__meta">Motif de l'annulation : {{ absence.motifAnnulation }}</p>
+                    <p class="ligne__meta">{{ t('ecran.mon-horaire.motif-de-l-annulation', { motifAnnulation: absence.motifAnnulation }) }}</p>
                   }
                 </div>
                 @if (!absence.annulee && peutDeclarer()) {
                   <div class="actions">
                     <button type="button" class="ts-bouton" [attr.aria-expanded]="annulation() === absence.identifiant"
-                            [attr.aria-label]="'Annuler l’absence ' + absence.type.libelle + ' ' + absence.periode"
+                            [attr.aria-label]="t('ecran.mon-horaire.annuler-l-absence', { type: absence.type.libelle, periode: absence.periode })"
                             (click)="ouvrirLAnnulation(absence)">
-                      Annuler
+                      {{ t('ecran.mon-horaire.annuler') }}
                     </button>
                   </div>
                   @if (annulation() === absence.identifiant) {
                     <form class="formulaire" (ngSubmit)="annuler(absence)">
                       <div class="champ">
-                        <label [for]="'motif-annulation-' + absence.identifiant">Motif de l'annulation</label>
+                        <label [for]="'motif-annulation-' + absence.identifiant">{{ t('ecran.mon-horaire.motif-de-l-annulation-2') }}</label>
                         <input [id]="'motif-annulation-' + absence.identifiant" class="ts-champ__controle" name="motif"
                                maxlength="512" [(ngModel)]="motif" />
                       </div>
                       <div class="actions">
-                        <button type="submit" class="ts-bouton ts-bouton--principal">Confirmer l'annulation</button>
-                        <button type="button" class="ts-bouton ts-bouton--discret" (click)="annulation.set(null)">Garder l'absence</button>
+                        <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.mon-horaire.confirmer-l-annulation') }}</button>
+                        <button type="button" class="ts-bouton ts-bouton--discret" (click)="annulation.set(null)">{{ t('ecran.mon-horaire.garder-l-absence') }}</button>
                       </div>
                     </form>
                   }
                 }
               </li>
             } @empty {
-              <li class="vide">Aucune absence depuis un mois ni à venir.</li>
+              <li class="vide">{{ t('ecran.mon-horaire.aucune-absence-depuis-un-mois-ni-a-venir') }}</li>
             }
           </ul>
         </div>
@@ -113,38 +115,38 @@ import { STYLES_DES_HORAIRES } from './styles-horaires';
 
       <section class="ts-carte" aria-labelledby="titre-horaire-type">
         <div class="ts-carte__entete">
-          <h2 id="titre-horaire-type">Mon horaire type</h2>
+          <h2 id="titre-horaire-type">{{ t('ecran.mon-horaire.mon-horaire-type') }}</h2>
         </div>
         <div class="ts-carte__corps">
           @if (h.portDAttache; as port) {
-            <p class="aide">Port d'attache : {{ port.libelle }} (territoire {{ port.codeTerritoire }})</p>
+            <p class="aide">{{ t('ecran.mon-horaire.port-d-attache-territoire', { port: port.libelle, codeTerritoire: port.codeTerritoire }) }}</p>
           }
-          <ul class="liste" aria-label="Versions de mon horaire">
+          <ul class="liste" [attr.aria-label]="t('ecran.mon-horaire.versions-de-mon-horaire')">
             @for (version of h.versions; track version.identifiant) {
               <li class="ligne">
                 <div class="ligne__principal">
-                  <p class="ligne__titre">Version {{ version.version }} — {{ version.libelleStatut }}, à compter du {{ version.dateEffet }}</p>
+                  <p class="ligne__titre">{{ t('ecran.mon-horaire.version-a-compter', { version: version.version, libelleStatut: version.libelleStatut, dateEffet: version.dateEffet }) }}</p>
                   @for (quart of version.quarts; track $index) {
                     <p class="detail">{{ quart.libelleJour }} : {{ plage(quart.plage) }}</p>
                   } @empty {
-                    <p class="detail">Aucun quart régulier.</p>
+                    <p class="detail">{{ t('ecran.mon-horaire.aucun-quart-regulier') }}</p>
                   }
                   @if (version.secteurs.length > 0) {
-                    <p class="ligne__meta">Secteurs desservis : {{ secteurs(version.secteurs) }}</p>
+                    <p class="ligne__meta">{{ t('ecran.mon-horaire.secteurs-desservis', { secteurs: secteurs(version.secteurs) }) }}</p>
                   }
                 </div>
               </li>
             } @empty {
-              <li class="vide">Aucun horaire type n'a encore été fixé pour vous.</li>
+              <li class="vide">{{ t('ecran.mon-horaire.aucun-horaire-type-n-a-encore-ete-fixe') }}</li>
             }
           </ul>
           @if (h.exceptions.length > 0) {
-            <h3>Exceptions prévues</h3>
-            <ul class="liste" aria-label="Exceptions à mon horaire">
+            <h3>{{ t('ecran.mon-horaire.exceptions-prevues') }}</h3>
+            <ul class="liste" [attr.aria-label]="t('ecran.mon-horaire.exceptions-a-mon-horaire')">
               @for (exception of h.exceptions; track exception.identifiant) {
                 <li class="ligne">
                   <div class="ligne__principal">
-                    <p class="ligne__titre">{{ exception.date }}{{ exception.annulee ? ' — Annulée' : '' }}</p>
+                    <p class="ligne__titre">{{ exception.date }}{{ (exception.annulee ? ' ' + t('ecran.mon-horaire.annulee') : '') }}</p>
                     <p class="ligne__meta">{{ plages(exception.plages) }} · {{ exception.motif }}</p>
                   </div>
                 </li>
@@ -154,11 +156,12 @@ import { STYLES_DES_HORAIRES } from './styles-horaires';
         </div>
       </section>
     } @else {
-      <p class="vide">Chargement de votre horaire…</p>
+      <p class="vide">{{ t('ecran.mon-horaire.chargement-de-votre-horaire') }}</p>
     }
   `,
 })
 export class MonHoraire {
+  protected readonly t = libellesDeLEcran(LIBELLES_MON_HORAIRE);
   private readonly service = inject(ServiceHoraires);
   private readonly contexte = inject(ContexteUtilisateur);
   private readonly notifications = inject(Notifications);
@@ -182,7 +185,7 @@ export class MonHoraire {
   }
 
   protected plages(plages: Horaire['exceptions'][number]['plages']): string {
-    return plages.length === 0 ? 'Jour non travaillé' : plages.map(plageEnClair).join(' ; ');
+    return plages.length === 0 ? this.t('ecran.mon-horaire.jour-non-travaille') : plages.map(plageEnClair).join(' ; ');
   }
 
   protected secteurs(secteurs: Horaire['versions'][number]['secteurs']): string {
@@ -203,7 +206,7 @@ export class MonHoraire {
     try {
       await this.service.declarerMonAbsence(commande);
       this.declaration.set(false);
-      this.annoncer('Absence déclarée.');
+      this.annoncer(this.t('ecran.mon-horaire.absence-declaree'));
       await this.charger(this.horaire()?.semaine);
     } catch {
       // Le refus du serveur — période invalide, absence qui en chevauche une autre — est affiché par l'intercepteur.
@@ -214,7 +217,7 @@ export class MonHoraire {
     try {
       await this.service.annulerUneAbsence(absence.identifiant, this.motif);
       this.annulation.set(null);
-      this.annoncer(`Absence ${absence.type.libelle} annulée.`);
+      this.annoncer(this.t('ecran.mon-horaire.absence-annulee', { type: absence.type.libelle }));
       await this.charger(this.horaire()?.semaine);
     } catch {
       // Motif manquant : affiché par l'intercepteur.
