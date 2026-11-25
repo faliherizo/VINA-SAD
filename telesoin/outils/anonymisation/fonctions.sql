@@ -1,0 +1,94 @@
+-- Fonctions de l'anonymisation (Devis 16.12, US-474), temporaires : elles disparaissent avec la session.
+\set ON_ERROR_STOP on
+select current_database() = :'base' as bonne_base \gset
+\if :bonne_base
+\else
+    \echo 'Anonymisation refusée : TELESOIN_ANONYMISATION_BASE ne nomme pas la base connectée.'
+    select 1 / 0 as base_non_nommee;
+\endif
+
+begin;
+set local session_replication_role = replica;
+
+-- Sel de l'exécution : stable dans la transaction (une valeur, une seule valeur anonyme), oublié à la fin.
+create temporary table sel_de_l_anonymisation on commit drop as select md5(random()::text || clock_timestamp()::text) as sel;
+create temporary table nam_anonymes (origine text primary key, anonyme text not null) on commit drop;
+
+create function pg_temp.jeton(origine text) returns text language sql stable as $$
+    select substr(md5((select sel from sel_de_l_anonymisation) || '|' || origine), 1, 8)
+$$;
+
+-- Code de chaque signe dans le calcul du chiffre de contrôle du NAM (table de NumeroAssuranceMaladie).
+create function pg_temp.code_nam(signe char) returns int language sql immutable as $$
+    select case when signe between 'A' and 'I' then 193 + ascii(signe) - ascii('A')
+                when signe between 'J' and 'R' then 209 + ascii(signe) - ascii('J')
+                when signe between 'S' and 'Z' then 226 + ascii(signe) - ascii('S')
+                when signe between '0' and '9' then 240 + ascii(signe) - ascii('0')
+                else 0 end
+$$;
+
+-- NAM fictif : quatre lettres tirées du rang, né le 1er janvier 1950 (« 500101 »), chiffre de jumeau, contrôle.
+create function pg_temp.nam_fictif(rang bigint) returns text language plpgsql immutable as $$
+declare
+    lettres text := '';
+    reste bigint := rang / 10;
+    poids int[] := array[1, 3, 7, 9];
+    total int;
+    jumeau char := chr(ascii('0') + (rang % 10)::int);
+begin
+    for i in 1..4 loop
+        lettres := chr(ascii('A') + (reste % 26)::int) || lettres;
+        reste := reste / 26;
+    end loop;
+    total := 0;
+    for i in 1..4 loop
+        total := total + pg_temp.code_nam(substr(lettres, i, 1)::char) * poids[i];
+    end loop;
+    -- Année 1950, sexe M, mois 01, jour 01 : poids 1, 7, 1, 3 / 4 / 5, 7 / 6, 9 / 1.
+    total := total + pg_temp.code_nam('1') * 1 + pg_temp.code_nam('9') * 7 + pg_temp.code_nam('5') * 1
+           + pg_temp.code_nam('0') * 3 + pg_temp.code_nam('M') * 4 + pg_temp.code_nam('0') * 5
+           + pg_temp.code_nam('1') * 7 + pg_temp.code_nam('0') * 6 + pg_temp.code_nam('1') * 9
+           + pg_temp.code_nam(jumeau) * 1;
+    return lettres || '500101' || jumeau || (total % 10)::text;
+end
+$$;
+
+create function pg_temp.anonymiser(nom_table text, nom_colonne text, traitement text) returns void
+    language plpgsql as $$
+declare
+    expression text;
+begin
+    if not exists (select from information_schema.columns
+                   where table_schema = current_schema() and table_name = nom_table and column_name = nom_colonne) then
+        raise exception 'Colonne % . % absente de la base : la liste des champs est à corriger.', nom_table, nom_colonne;
+    end if;
+    if traitement = 'nam' then
+        execute format('insert into nam_anonymes (origine, anonyme) '
+                       'select origine, pg_temp.nam_fictif(%s + row_number() over (order by origine)) '
+                       'from (select distinct %I::text as origine from %I where %I is not null) valeurs '
+                       'where origine not in (select origine from nam_anonymes)',
+                       '(select count(*) from nam_anonymes)', nom_colonne, nom_table, nom_colonne);
+        expression := format('(select anonyme from nam_anonymes where origine = %I::text)', nom_colonne);
+    else
+        expression := case traitement
+            when 'nom' then format('''Anonyme-'' || pg_temp.jeton(%I::text)', nom_colonne)
+            when 'prenom' then format('''Prénom-'' || pg_temp.jeton(%I::text)', nom_colonne)
+            when 'date' then format('date_trunc(''year'', %I)', nom_colonne)
+            when 'courriel' then format('''anonyme-'' || pg_temp.jeton(%I::text) || ''@exemple.invalid''', nom_colonne)
+            when 'telephone' then '''555-0100'''
+            when 'texte' then '''Texte anonymisé'''
+            when 'vide' then 'null'
+        end;
+    end if;
+    execute format('update %I set %I = %s where %I is not null', nom_table, nom_colonne, expression, nom_colonne);
+end
+$$;
+
+-- Garde-fou : aucune valeur d'origine d'un NAM ne subsiste dans la colonne anonymisée.
+create function pg_temp.verifier_l_anonymisation() returns void language plpgsql as $$
+begin
+    if exists (select from nam_anonymes where origine = anonyme) then
+        raise exception 'Un NAM d''origine subsiste : anonymisation annulée.';
+    end if;
+end
+$$;
