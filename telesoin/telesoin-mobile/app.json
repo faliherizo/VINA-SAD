@@ -85,7 +85,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Pour confirmer sur place une visite, si votre établissement l'a activé : votre position est relevée une seule fois, à votre demande, et comparée au lieu de la visite. Seuls le constat (dans la zone ou non) et la distance arrondie à 50 m sont conservés, jamais vos coordonnées.",
+          "locationWhenInUsePermission": "Pour confirmer sur place une visite, si votre établissement l'a activé : votre position est relevée une seule fois, à votre demande, et comparée au lieu de la visite. Seuls le constat (dans la zone ou non) et la distance arrondie à 50 m ou plus sont conservés, jamais vos coordonnées.",
           "isAndroidBackgroundLocationEnabled": false,
           "isIosBackgroundLocationEnabled": false
         }

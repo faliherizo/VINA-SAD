@@ -121,7 +121,7 @@ export const libellesDesPreuves = {
   nomTape: 'En confirmant, la personne atteste par son nom tapé, faute de pouvoir tracer.',
   avisPosition:
     "Avis : votre position sera relevée une seule fois, maintenant, et comparée au lieu de la prestation. Seuls le "
-    + 'constat (dans la zone, hors zone ou indisponible) et la distance arrondie à 50 m sont conservés; vos '
+    + 'constat (dans la zone, hors zone ou indisponible) et la distance arrondie à 50 m ou plus sont conservés; vos '
     + 'coordonnées ne le sont jamais. Vous pouvez refuser : le refus est consigné tel quel.',
   relever: 'Relever ma position',
   refuser: 'Confirmer sans partager ma position',
@@ -259,6 +259,10 @@ export async function confirmerEnLigne(
     await serveur.confirmer(occurrence, commandeEnLigne(mode, entree.constat, composee.preuve));
     return { confirme: true, message: libellesDesPreuves.confirme };
   } catch (echec) {
+    // `fetch` signale l'absence de réseau par un TypeError, dont le message est en anglais.
+    if (echec instanceof TypeError) {
+      return { confirme: false, message: libellesDesPreuves.indisponible };
+    }
     return { confirme: false, message: echec instanceof Error && echec.message ? echec.message
       : libellesDesPreuves.refuse };
   }

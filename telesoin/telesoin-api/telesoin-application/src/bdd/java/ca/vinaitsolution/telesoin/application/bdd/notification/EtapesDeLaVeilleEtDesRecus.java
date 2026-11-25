@@ -9,6 +9,7 @@ import ca.vinaitsolution.telesoin.application.doubles.RoutesEnMemoire;
 import ca.vinaitsolution.telesoin.application.notification.EmettreDesNotifications;
 import ca.vinaitsolution.telesoin.application.notification.RelireLesRecus;
 import ca.vinaitsolution.telesoin.application.planification.SourcesDeLaPlanification;
+import ca.vinaitsolution.telesoin.application.planification.FrequenceDeLaVeille;
 import ca.vinaitsolution.telesoin.application.planification.VeillerSurLaPlanification;
 import ca.vinaitsolution.telesoin.domain.horaire.Intervalle;
 import ca.vinaitsolution.telesoin.domain.notification.Canal;
@@ -67,6 +68,8 @@ public class EtapesDeLaVeilleEtDesRecus {
     private VeillerSurLaPlanification veille;
     private OccurrenceDIntervention derniere;
     private Instant accepteLe;
+    private Instant maintenant = MAINTENANT;
+    private FrequenceDeLaVeille frequence = FrequenceDeLaVeille.QUINZE_MINUTES;
 
     @Etantdonné("l'équipe SAD où {string} planifie et {string} intervient, avec une veille de {int} jours")
     public void equipe(String responsable, String intervenante, int horizon) {
@@ -76,7 +79,7 @@ public class EtapesDeLaVeilleEtDesRecus {
         organisation.enregistrerEquipe(Equipe.constituer(sad, ICI, "UNITE-1", "Équipe SAD",
                 Set.of(responsable, intervenante)));
         SourcesDeLaPlanification sources = new SourcesDeLaPlanification(interventions, null, organisation, null,
-                etablissement -> Clock.fixed(MAINTENANT, TORONTO), UUID::randomUUID,
+                etablissement -> Clock.fixed(maintenant, TORONTO), UUID::randomUUID,
                 new SourcesDeLaPlanification.Controles(null, (contexte, membre, permission) ->
                         membre.equals(responsable), null, null), null);
         DepotEtablissements etablissements = new DepotEtablissements() {
@@ -96,7 +99,8 @@ public class EtapesDeLaVeilleEtDesRecus {
             }
         };
         veille = new VeillerSurLaPlanification(sources, routes, new VeillerSurLaPlanification.Perimetre(
-                etablissements, systeme -> true, etablissement -> (long) horizon),
+                etablissements, systeme -> true, etablissement -> (long) horizon,
+                etablissement -> frequence),
                 new EmettreDesNotifications(boite, (etablissement, sujet, canal) -> sujet.diffuseParDefaut(canal),
                         () -> new UUID(0x461, compteur.incrementAndGet())));
     }
@@ -141,6 +145,17 @@ public class EtapesDeLaVeilleEtDesRecus {
     @Etantdonné("la veille est passée")
     @Quand("la veille passe")
     public void veiller() {
+        veille.veiller();
+    }
+
+    @Etantdonné("l'établissement veille toutes les heures")
+    public void toutesLesHeures() {
+        frequence = FrequenceDeLaVeille.UNE_HEURE;
+    }
+
+    @Quand("la veille bat {int} minutes après l'heure")
+    public void battre(int minutes) {
+        maintenant = MAINTENANT.plus(Duration.ofMinutes(minutes));
         veille.veiller();
     }
 

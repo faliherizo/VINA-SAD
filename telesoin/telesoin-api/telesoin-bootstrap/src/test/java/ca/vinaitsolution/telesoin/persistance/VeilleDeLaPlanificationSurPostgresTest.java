@@ -79,6 +79,10 @@ class VeilleDeLaPlanificationSurPostgresTest extends SurPostgresReel {
                 compte(ici, Role.ROLE_TS_INTERVENANT));
         jdbc.update("insert into equipe (identifiant, etablissement, code_point_de_service, libelle, active) "
                 + "values (?, ?, 'CLSC', 'Soutien à domicile', true)", equipe.identifiant(), ici.code());
+        // À chaque battement : l'essai n'attend pas le prochain quart d'heure.
+        jdbc.update("insert into parametre_etablissement (etablissement, module_cle, cle, saisie_a, valeur, effectif_du, "
+                + "auteur) values (?, 'planification', 'veilleFrequenceMinutes', ?, '5', ?, 'essai')", ici.code(),
+                LocalDateTime.now(ZoneOffset.UTC), LocalDate.of(2020, 1, 1));
         for (String membre : List.of(equipe.responsable(), equipe.intervenante())) {
             jdbc.update("insert into equipe_membre (equipe_id, identifiant_utilisateur) values (?, ?)",
                     equipe.identifiant(), membre);

@@ -26,7 +26,7 @@ import ca.vinaitsolution.telesoin.domain.planification.ReferentielsDeLaPlanifica
 import ca.vinaitsolution.telesoin.application.servicerendu.ReglesDesServicesRendusDeLEtablissement;
 import ca.vinaitsolution.telesoin.domain.servicerendu.ModeDeConfirmation;
 import ca.vinaitsolution.telesoin.domain.servicerendu.NatureDeRealisation;
-import ca.vinaitsolution.telesoin.domain.servicerendu.PositionALaConfirmation;
+import ca.vinaitsolution.telesoin.domain.servicerendu.ReglesDePosition;
 import ca.vinaitsolution.telesoin.domain.servicerendu.ReferentielsDesServicesRendus;
 import ca.vinaitsolution.telesoin.domain.servicerendu.ReglesDesServicesRendus;
 import ca.vinaitsolution.telesoin.domain.charge.ReferentielsDesCharges;
@@ -322,7 +322,15 @@ public class ConfigurationModules {
                                         ca.vinaitsolution.telesoin.application.planification.VeillerSurLaPlanification
                                                 .PARAMETRE_HORIZON, 1, 31,
                                         ca.vinaitsolution.telesoin.application.planification.VeillerSurLaPlanification
-                                                .HORIZON_PAR_DEFAUT)))
+                                                .HORIZON_PAR_DEFAUT),
+                                // Critère 6.7 (ADR-0109) : le temps entre deux passages de la veille, en minutes.
+                                ChampDeConfiguration.choix(
+                                        ca.vinaitsolution.telesoin.application.planification.FrequenceDeLaVeille
+                                                .PARAMETRE,
+                                        ca.vinaitsolution.telesoin.application.planification.FrequenceDeLaVeille
+                                                .QUINZE_MINUTES.valeur(),
+                                        ca.vinaitsolution.telesoin.application.planification.FrequenceDeLaVeille
+                                                .valeurs())))
                         .toArray(ChampDeConfiguration[]::new));
     }
 
@@ -345,8 +353,12 @@ public class ConfigurationModules {
                 ReglesDesServicesRendus.TOLERANCE_PAR_DEFAUT));
         // ADR-0103 : la tolérance de la confirmation géolocalisée, en mètres.
         parametres.add(ChampDeConfiguration.entier(ReglesDesServicesRendusDeLEtablissement.TOLERANCE_DE_GEOLOCALISATION,
-                PositionALaConfirmation.TOLERANCE_MINIMALE, PositionALaConfirmation.TOLERANCE_MAXIMALE,
-                PositionALaConfirmation.TOLERANCE_PAR_DEFAUT));
+                ReglesDePosition.TOLERANCE_MINIMALE, ReglesDePosition.TOLERANCE_MAXIMALE,
+                ReglesDePosition.TOLERANCE_PAR_DEFAUT));
+        // ADR-0103 : le pas de l'arrondi de la distance conservée; jamais plus fin que la minimisation évaluée.
+        parametres.add(ChampDeConfiguration.entier(ReglesDesServicesRendusDeLEtablissement.ARRONDI_DE_LA_DISTANCE,
+                ReglesDePosition.ARRONDI_MINIMAL, ReglesDePosition.ARRONDI_MAXIMAL,
+                ReglesDePosition.ARRONDI_PAR_DEFAUT));
         return DescripteurDeModule.declarer(ReglesDesServicesRendusDeLEtablissement.MODULE, VERSION,
                         Set.of("organisation", "usager", "planification"), Set.of("servicerendu"), false)
                 .avecPermissions("services.consulter", "services.confirmer", "services.saisir",

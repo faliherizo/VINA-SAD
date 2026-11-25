@@ -694,9 +694,11 @@ class RoutesApplicationTest {
                         }
                     };
             return new VeillerSurLaPlanification(sources, routes, new VeillerSurLaPlanification.Perimetre(registre,
-                    systeme -> !sansPlanification.contains(systeme.etablissement()), etablissement -> horizon),
-                    emettre);
+                    systeme -> !sansPlanification.contains(systeme.etablissement()), etablissement -> horizon,
+                    etablissement -> frequence), emettre);
         }
+
+        private FrequenceDeLaVeille frequence = FrequenceDeLaVeille.QUINZE_MINUTES;
 
         private List<String> cles() {
             return boite.tous().stream().map(envoi -> envoi.notification().cleDIdempotence()).toList();
@@ -755,6 +757,46 @@ class RoutesApplicationTest {
                     "exploitation", MAINTENANT));
             assertThat(veille().veiller()).isZero();
             assertThat(boite.tous()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("un battement ne veille l'établissement que s'il tombe sur un multiple de sa fréquence")
+        void frequenceParEtablissement() {
+            Instant heure = Instant.parse("2026-11-23T15:00:00Z");
+            for (FrequenceDeLaVeille chacune : FrequenceDeLaVeille.values()) {
+                assertThat(chacune.estDue(heure)).as(chacune.name()).isTrue();
+            }
+            assertThat(FrequenceDeLaVeille.CINQ_MINUTES.estDue(heure.plusSeconds(301))).isTrue();
+            assertThat(FrequenceDeLaVeille.DIX_MINUTES.estDue(heure.plusSeconds(301))).isFalse();
+            assertThat(FrequenceDeLaVeille.QUINZE_MINUTES.estDue(heure.plusSeconds(15 * 60 + 2))).isTrue();
+            assertThat(FrequenceDeLaVeille.TRENTE_MINUTES.estDue(heure.plusSeconds(15 * 60))).isFalse();
+            assertThat(FrequenceDeLaVeille.UNE_HEURE.estDue(heure.plusSeconds(30 * 60))).isFalse();
+            assertThat(new VeillerSurLaPlanification.Perimetre(null, systeme -> true, null,
+                    etablissement -> FrequenceDeLaVeille.UNE_HEURE).veille(etablissements.get(0),
+                    ContexteAutorisation.systeme(ICI), heure.plusSeconds(300))).isFalse();
+        }
+
+        @Test
+        @DisplayName("la fréquence se lit aux paramètres du module « planification », un quart d'heure à défaut")
+        void frequenceParametree() {
+            ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules catalogue =
+                    ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules.constituer(List.of(
+                            ca.vinaitsolution.telesoin.domain.plateforme.DescripteurDeModule.declarer(
+                                    RegleDesConflitsDeLEtablissement.MODULE, "1", Set.of(), Set.of("planification"),
+                                    false).avecParametres(ca.vinaitsolution.telesoin.domain.plateforme
+                                    .ChampDeConfiguration.choix(FrequenceDeLaVeille.PARAMETRE, "15",
+                                            FrequenceDeLaVeille.valeurs()))));
+            java.time.Clock horloge = java.time.Clock.fixed(MAINTENANT, TORONTO);
+            java.util.function.Function<String, FrequenceDeLaVeille> lue = valeur -> FrequenceDeLaVeille.selon(
+                    new ca.vinaitsolution.telesoin.application.plateforme.ParametresDEtablissement(catalogue,
+                            new ca.vinaitsolution.telesoin.application.doubles.ParametresDEssai(horloge).avec(ICI,
+                                    RegleDesConflitsDeLEtablissement.MODULE, FrequenceDeLaVeille.PARAMETRE, valeur),
+                            horloge)).apply(ICI);
+            assertThat(lue.apply("60")).isEqualTo(FrequenceDeLaVeille.UNE_HEURE);
+            assertThat(lue.apply("5")).isEqualTo(FrequenceDeLaVeille.CINQ_MINUTES);
+            assertThat(FrequenceDeLaVeille.selon(new ca.vinaitsolution.telesoin.application.plateforme
+                    .ParametresDEtablissement(catalogue, new ca.vinaitsolution.telesoin.application.doubles
+                    .ParametresDEssai(horloge), horloge)).apply(ICI)).isEqualTo(FrequenceDeLaVeille.QUINZE_MINUTES);
         }
 
         @Test

@@ -6,7 +6,7 @@
     {"id": "7.3", "statut": "implementee", "titre": "Justification selon des règles configurables"},
     {"id": "7.4", "statut": "implementee", "titre": "Autorisé, planifié, rendu, facturé : les écarts"},
     {"id": "7.5", "statut": "implementee", "titre": "Correction journalisée et approuvée"},
-    {"id": "7.6", "statut": "implementee", "titre": "Mécanismes de confirmation selon les profils"},
+    {"id": "7.6", "statut": "partielle", "titre": "Mécanismes de confirmation selon les profils"},
     {"id": "8.1", "statut": "implementee", "titre": "Répertoire des partenaires"},
     {"id": "8.2", "statut": "partielle", "titre": "Portail partenaire sécurisé"},
     {"id": "8.3", "statut": "partielle", "titre": "Types de prestataires, séparation, minimum nécessaire"},

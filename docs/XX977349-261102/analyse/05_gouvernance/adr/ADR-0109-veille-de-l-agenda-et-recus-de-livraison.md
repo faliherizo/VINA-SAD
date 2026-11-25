@@ -68,8 +68,8 @@ Options 1 et 1.
   ligne au journal `livraison_de_notification` (rang suivant, ajout seul) et marque le reçu relu. Le simulateur
   Expo sert `getReceipts` au contrat public (tickets uniques, `DeviceNotRegistered` pour une application
   désinstallée, `InvalidCredentials`, reçus retenus).
-- **Ordonnancement** : `OrdonnanceurDeLaVeilleDePlanification` (15 min par défaut,
-  `telesoin.ordonnanceur.veille-planification-ms`) et `OrdonnanceurDesNotifications.relireLesRecus` (5 min,
+- **Ordonnancement** : `OrdonnanceurDeLaVeilleDePlanification` (un battement toutes les
+  5 min, `telesoin.ordonnanceur.veille-planification-cron`; fréquence par établissement, voir le complément) et `OrdonnanceurDesNotifications.relireLesRecus` (5 min,
   `telesoin.ordonnanceur.recus-ms`), hors cloisonnement (motif `ORDONNANCEUR`), sous ShedLock. Sans passerelle
   dans l'environnement, aucun envoi mobile n'est accepté et la relecture ne trouve rien.
 - **Interfaces** : aucun écran ne change — la notification de la veille est celle de l'ADR-0095 (zone
@@ -93,6 +93,16 @@ Options 1 et 1.
 
 ## Décisions à faire valider
 
-1. La fréquence de la veille (15 min) et l'horizon par défaut (7 jours).
+1. ~~La fréquence de la veille (15 min) et l'horizon par défaut (7 jours)~~ — acceptés comme valeurs par défaut le
+   2026-11-25, réglables par établissement.
 2. Le même texte « Une intervention reste à planifier » pour la non-assignée et le chevauchement.
 3. La durée de conservation des reçus relus (alignée sur le journal des livraisons, ADR-0095).
+
+## Complément du 2026-11-25 — fréquence par établissement
+
+Le paramètre `veilleFrequenceMinutes` (module « planification ») vaut 5, 10, 15 (défaut), 30 ou 60. Le traitement bat
+toutes les cinq minutes, aligné sur l'horloge; un établissement n'est veillé qu'aux battements qui tombent sur un multiple
+de sa fréquence (`FrequenceDeLaVeille`). Aucun état à conserver entre instances. Conséquences : un battement manqué
+(instance arrêtée, passage précédent encore sous verrou) reporte la veille au multiple suivant; `veille-planification-ms`
+et `veille-planification-delai-ms` n'existent plus, remplacés par `veille-planification-cron`. Option écartée : mémoriser
+le dernier passage par établissement — un état de plus pour un gain nul, la veille étant idempotente.

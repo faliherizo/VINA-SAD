@@ -285,4 +285,6 @@ databaseChangeLog:
   - include:
       file: db/changelog/146-formats-des-factures.sql
   - include:
+      file: db/changelog/147-arrondi-de-la-distance.sql
+  - include:
       file: db/changelog/148-recus-de-livraison.sql

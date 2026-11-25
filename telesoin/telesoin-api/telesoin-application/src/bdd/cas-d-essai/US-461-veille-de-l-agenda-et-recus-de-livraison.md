@@ -21,6 +21,7 @@
 | CE-03 | Deux visites de demain, même heure, toutes deux à « inf.a » | La veille passe | Une notification pour le chevauchement | 6.7 : chevauchement impossible signalé |
 | CE-04 | CE-01, puis la visite est confiée à « inf.a » | La veille passe | Aucune notification de plus | L'anomalie résolue ne repousse rien |
 | CE-05 | Une visite sans intervenant dans dix jours; horizon de sept jours | La veille passe | Aucune notification | Horizon paramétré par l'établissement |
+| CE-11 | Une visite demain sans intervenant; l'établissement veille toutes les heures | Un battement à 10 h 15, puis à 11 h | Rien à 10 h 15; la notification à 11 h | La fréquence de la veille est un paramètre de l'établissement |
 | CE-06 | Une visite de demain que le dernier plan de routes n'a pas pu placer | La veille passe | Aucune notification | Déjà signalée au calcul du plan (ADR-0095) |
 | CE-07 | Un envoi mobile accepté par la passerelle, il y a vingt minutes | La passerelle dit le reçu « remis » | Journal : « RECU_REMIS »; le jeton reste | 6.5 : remise à l'appareil consignée |
 | CE-08 | CE-07, mais l'application a été désinstallée | La passerelle dit « DeviceNotRegistered » | Journal : « RECU_APPAREIL_PERIME »; le jeton est retiré | Un appareil disparu ne reçoit plus rien |

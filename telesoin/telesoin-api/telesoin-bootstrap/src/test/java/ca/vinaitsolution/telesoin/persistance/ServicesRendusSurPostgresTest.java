@@ -268,7 +268,8 @@ class ServicesRendusSurPostgresTest extends SurPostgresReel {
                 .get("mecanismes").toString()).isEqualTo("[\"PAR_L_INTERVENANT\"]");
 
         for (Map.Entry<String, String> parametre : Map.of("signatureDeLUsager", "true", "geolocalisationDeLIntervenant",
-                "true", "appelDeConfirmation", "true", "toleranceDeGeolocalisationEnMetres", "200").entrySet()) {
+                "true", "appelDeConfirmation", "true", "toleranceDeGeolocalisationEnMetres", "200",
+                "arrondiDeLaDistanceEnMetres", "200").entrySet()) {
             lire(comme(put("/api/administration/parametres/services-rendus/" + parametre.getKey()), ici, "essai.admin",
                     "ROLE_TS_ADMINISTRATION").content(JSON.writeValueAsString(Map.of("valeur", parametre.getValue()))));
         }
@@ -295,7 +296,7 @@ class ServicesRendusSurPostgresTest extends SurPostgresReel {
                         Map.of("latitude", 46.8139 + 0.00108, "longitude", -71.2080, "precisionMetres", 12))))));
         JsonNode position = parPosition.get("serviceRendu").get("versions").get(0).get("preuve").get("position");
         assertThat(position.get("constat").asText()).isEqualTo("DANS_LA_ZONE");
-        assertThat(position.get("distanceMetres").asInt()).isEqualTo(100);
+        assertThat(position.get("distanceMetres").asInt()).as("120 m, au pas de 200 m réglé").isEqualTo(200);
         assertThat(position.get("toleranceMetres").asInt()).isEqualTo(200);
 
         Map<String, Object> appel = new HashMap<>(constat(ici, appelee, "APPEL_DE_CONFIRMATION", Map.of("appel", Map.of(
@@ -317,6 +318,13 @@ class ServicesRendusSurPostgresTest extends SurPostgresReel {
         assertThatThrownBy(() -> jdbc.update("insert into preuve_de_confirmation (version_id, etablissement, mecanisme, "
                 + "constat_de_position, distance_metres, tolerance_metres) values (?, ?, 'GEOLOCALISATION', "
                 + "'DANS_LA_ZONE', 120, 250)", UUID.randomUUID(), ici.code())).as("distance non arrondie")
+                .hasMessageContaining("ck_preuve_de_confirmation_position");
+        assertThat(jdbc.queryForObject("select arrondi_metres from preuve_de_confirmation where etablissement = ? and "
+                + "mecanisme = 'GEOLOCALISATION'", Integer.class, ici.code())).isEqualTo(200);
+        assertThatThrownBy(() -> jdbc.update("insert into preuve_de_confirmation (version_id, etablissement, mecanisme, "
+                + "constat_de_position, distance_metres, tolerance_metres, arrondi_metres) values (?, ?, "
+                + "'GEOLOCALISATION', 'DANS_LA_ZONE', 20, 250, 10)", UUID.randomUUID(), ici.code()))
+                .as("pas plus fin que la minimisation évaluée")
                 .hasMessageContaining("ck_preuve_de_confirmation_position");
     }
 

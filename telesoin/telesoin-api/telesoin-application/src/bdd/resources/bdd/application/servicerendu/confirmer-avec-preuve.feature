@@ -51,6 +51,12 @@ Fonctionnalité: Confirmer un service par signature de l'usager, géolocalisatio
     Quand "inf.a" confirme à 120 m du lieu
     Alors le constat de position est "HORS_DE_LA_ZONE" à 100 m pour une tolérance de 50 m
 
+  Scénario: CE-13 — l'arrondi de la distance est celui de l'établissement
+    Étant donné l'établissement active "geolocalisationDeLIntervenant"
+    Et l'arrondi de la distance est de 200 m
+    Quand "inf.a" confirme à 120 m du lieu
+    Alors le constat de position est "DANS_LA_ZONE" à 200 m pour une tolérance de 250 m
+
   Scénario: CE-08 — la permission refusée se consigne
     Étant donné l'établissement active "geolocalisationDeLIntervenant"
     Quand "inf.a" confirme sans position, l'appareil disant "PERMISSION_REFUSEE"

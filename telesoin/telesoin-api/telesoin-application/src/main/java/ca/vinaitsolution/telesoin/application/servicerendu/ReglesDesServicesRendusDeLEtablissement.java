@@ -5,7 +5,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.plateforme.ConfigurationDeModule;
 import ca.vinaitsolution.telesoin.domain.servicerendu.ModeDeConfirmation;
 import ca.vinaitsolution.telesoin.domain.servicerendu.NatureDeRealisation;
-import ca.vinaitsolution.telesoin.domain.servicerendu.PositionALaConfirmation;
+import ca.vinaitsolution.telesoin.domain.servicerendu.ReglesDePosition;
 import ca.vinaitsolution.telesoin.domain.servicerendu.RegleDeJustification;
 import ca.vinaitsolution.telesoin.domain.servicerendu.ReglesDesServicesRendus;
 import java.time.Duration;
@@ -30,6 +30,9 @@ public final class ReglesDesServicesRendusDeLEtablissement {
     /** Paramètre entier : tolérance de la confirmation géolocalisée, en mètres (ADR-0103). */
     public static final String TOLERANCE_DE_GEOLOCALISATION = "toleranceDeGeolocalisationEnMetres";
 
+    /** Paramètre entier : pas de l'arrondi de la distance conservée, en mètres (ADR-0103). */
+    public static final String ARRONDI_DE_LA_DISTANCE = "arrondiDeLaDistanceEnMetres";
+
     private ReglesDesServicesRendusDeLEtablissement() {
     }
 
@@ -48,8 +51,11 @@ public final class ReglesDesServicesRendusDeLEtablissement {
                 .collect(Collectors.toSet());
         Duration tolerance = Duration.ofMinutes(configuration.valeur(TOLERANCE).map(Long::parseLong)
                 .orElse((long) ReglesDesServicesRendus.TOLERANCE_PAR_DEFAUT));
-        int geolocalisation = configuration.valeur(TOLERANCE_DE_GEOLOCALISATION).map(Integer::parseInt)
-                .orElse(PositionALaConfirmation.TOLERANCE_PAR_DEFAUT);
-        return new ReglesDesServicesRendus(modes, new RegleDeJustification(exigees), tolerance, geolocalisation);
+        ReglesDePosition position = new ReglesDePosition(
+                configuration.valeur(TOLERANCE_DE_GEOLOCALISATION).map(Integer::parseInt)
+                        .orElse(ReglesDePosition.TOLERANCE_PAR_DEFAUT),
+                configuration.valeur(ARRONDI_DE_LA_DISTANCE).map(Integer::parseInt)
+                        .orElse(ReglesDePosition.ARRONDI_PAR_DEFAUT));
+        return new ReglesDesServicesRendus(modes, new RegleDeJustification(exigees), tolerance, position);
     }
 }

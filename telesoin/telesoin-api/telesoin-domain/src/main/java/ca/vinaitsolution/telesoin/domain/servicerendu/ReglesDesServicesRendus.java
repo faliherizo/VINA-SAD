@@ -9,11 +9,11 @@ import java.util.Set;
 /**
  * Les règles d'un établissement pour le suivi des services rendus (critères 7.3, 7.4 et 7.6, ADR-0043),
  * lues dans les paramètres du module : les mécanismes de confirmation offerts, les natures qui exigent une
- * justification, la tolérance d'écart entre la durée rendue et la durée planifiée, et la tolérance de la
+ * justification, la tolérance d'écart entre la durée rendue et la durée planifiée, et les règles de la
  * géolocalisation (ADR-0103).
  */
 public record ReglesDesServicesRendus(Set<ModeDeConfirmation> modesOfferts, RegleDeJustification justification,
-                                      Duration tolerance, int toleranceDeGeolocalisationMetres) {
+                                      Duration tolerance, ReglesDePosition position) {
 
     /** Tolérance d'écart de durée par défaut, en minutes : un paramètre de l'établissement, à valider. */
     public static final int TOLERANCE_PAR_DEFAUT = 15;
@@ -22,16 +22,13 @@ public record ReglesDesServicesRendus(Set<ModeDeConfirmation> modesOfferts, Regl
         modesOfferts = modesOfferts == null || modesOfferts.isEmpty() ? Set.of() : Set.copyOf(EnumSet.copyOf(modesOfferts));
         justification = justification == null ? RegleDeJustification.parDefaut() : justification;
         tolerance = tolerance == null || tolerance.isNegative() ? Duration.ofMinutes(TOLERANCE_PAR_DEFAUT) : tolerance;
-        if (toleranceDeGeolocalisationMetres < PositionALaConfirmation.TOLERANCE_MINIMALE
-                || toleranceDeGeolocalisationMetres > PositionALaConfirmation.TOLERANCE_MAXIMALE) {
-            toleranceDeGeolocalisationMetres = PositionALaConfirmation.TOLERANCE_PAR_DEFAUT;
-        }
+        position = position == null ? ReglesDePosition.parDefaut() : position;
     }
 
-    /** Des règles à la tolérance de géolocalisation par défaut. */
+    /** Des règles de géolocalisation par défaut. */
     public ReglesDesServicesRendus(Set<ModeDeConfirmation> modesOfferts, RegleDeJustification justification,
                                    Duration tolerance) {
-        this(modesOfferts, justification, tolerance, PositionALaConfirmation.TOLERANCE_PAR_DEFAUT);
+        this(modesOfferts, justification, tolerance, ReglesDePosition.parDefaut());
     }
 
     /** Les mécanismes déjà en service avant l'ADR-0103; ceux qui produisent une preuve attendent d'être activés. */

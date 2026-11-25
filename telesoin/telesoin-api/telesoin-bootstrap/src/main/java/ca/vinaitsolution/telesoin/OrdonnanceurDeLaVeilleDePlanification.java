@@ -10,8 +10,8 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
- * La veille périodique de l'agenda (critère 6.7, ADR-0109) : un quart d'heure entre deux passages par défaut,
- * réglable par l'environnement. Elle lit les agendas de tous les établissements — d'où le contournement nommé du
+ * La veille périodique de l'agenda (critère 6.7, ADR-0109) : un battement toutes les cinq minutes, aligné sur
+ * l'horloge; chaque établissement n'est veillé qu'à la fréquence qu'il a choisie (un quart d'heure par défaut). Elle lit les agendas de tous les établissements — d'où le contournement nommé du
  * cloisonnement, chaque lecture restant bornée à l'établissement de son contexte système — et sous le verrou des
  * tâches planifiées (ADR-0049) : avec plusieurs instances, une seule veille passe à la fois. L'idempotence de la
  * boîte d'envoi garantit qu'une anomalie ne s'annonce qu'une fois, quel que soit le nombre de passages.
@@ -28,8 +28,7 @@ public class OrdonnanceurDeLaVeilleDePlanification {
     }
 
     @HorsCloisonnement(MotifDeContournement.ORDONNANCEUR)
-    @Scheduled(initialDelayString = "${telesoin.ordonnanceur.veille-planification-delai-ms:120000}",
-            fixedDelayString = "${telesoin.ordonnanceur.veille-planification-ms:900000}")
+    @Scheduled(cron = "${telesoin.ordonnanceur.veille-planification-cron:0 */5 * * * *}")
     @SchedulerLock(name = "veiller-sur-la-planification",
             lockAtLeastFor = "${telesoin.ordonnanceur.veille-planification-verrou:PT1M}", lockAtMostFor = "PT14M")
     public void veiller() {

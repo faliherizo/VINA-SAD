@@ -463,10 +463,6 @@ TELESOIN_PORT_MEDIA_UDP=30300
 # « environment » de l'API; l'écran d'exploitation ne les désigne que par « env:OIDC_<ETABLISSEMENT> ».
 TELESOIN_FEDERATION_RETOUR=https://telesoin.vinaitsolution.com/api/session/federation/retour
 
-# ── Sel de pseudonymisation des extractions (obligatoire, sans repli) ──
-# Secret et STABLE : ne jamais le changer une fois des extractions produites.
-TELESOIN_SEL_PSEUDONYMISATION=REMPLACER   # openssl rand -hex 32
-
 # ── Premier compte d'exploitation (premier démarrage seulement, ADR-0053) ──
 # Une base neuve n'a aucun compte. Renseignez ces deux lignes, démarrez, connectez-vous et changez le mot
 # de passe (exigé à la première connexion), puis RETIREZ-les du .env. Relancer avec elles ne change rien.
@@ -891,6 +887,8 @@ curl -I https://telesoin.vinaitsolution.com      # → HTTP/2 200
 
 ## 11. Certificats SSL
 
+> Terminaison TLS éprouvée (versions refusées, HSTS) : [02-sauvegardes-immuables-et-tls.md](02-sauvegardes-immuables-et-tls.md) §7.
+
 Sur un serveur mutualisé où un certificat couvre déjà d'autres sous-domaines, **l'étendre** plutôt
 qu'en créer un second :
 
@@ -1073,6 +1071,9 @@ TELESOIN_BASE=https://telesoin.vinaitsolution.com npx playwright test --project=
 ---
 
 ## 14. Sauvegardes
+
+> Sauvegardes chiffrées et immuables, restauration à un instant donné : [02-sauvegardes-immuables-et-tls.md](02-sauvegardes-immuables-et-tls.md).
+> Le vidage ci-dessous reste une copie logique portable; il ne donne ni l'une ni l'autre.
 
 **Sauvegarder la source de vérité ; reconstruire ce qui en dérive.**
 

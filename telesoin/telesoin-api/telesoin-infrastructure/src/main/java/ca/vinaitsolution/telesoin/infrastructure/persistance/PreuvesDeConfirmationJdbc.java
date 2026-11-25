@@ -6,6 +6,7 @@ import ca.vinaitsolution.telesoin.domain.servicerendu.ModeDeConfirmation;
 import ca.vinaitsolution.telesoin.domain.servicerendu.PositionALaConfirmation;
 import ca.vinaitsolution.telesoin.domain.servicerendu.PreuveDeConfirmation;
 import ca.vinaitsolution.telesoin.domain.servicerendu.QualiteDuSignataire;
+import ca.vinaitsolution.telesoin.domain.servicerendu.ReglesDePosition;
 import ca.vinaitsolution.telesoin.domain.servicerendu.SceauDeLaPreuve;
 import ca.vinaitsolution.telesoin.domain.servicerendu.SignatureDeLUsager;
 import ca.vinaitsolution.telesoin.domain.servicerendu.TraceManuscrite;
@@ -27,7 +28,7 @@ final class PreuvesDeConfirmationJdbc {
 
     private static final String COLONNES = "version_id, mecanisme, signataire, qualite_du_signataire, trace, "
             + "recapitulatif, fournisseur, empreinte, sceau, horodate, scelle_le, constat_de_position, distance_metres, "
-            + "tolerance_metres, appele_le, joint, interlocuteur, issue";
+            + "tolerance_metres, arrondi_metres, appele_le, joint, interlocuteur, issue";
 
     private final NamedParameterJdbcTemplate jdbc;
 
@@ -57,7 +58,8 @@ final class PreuvesDeConfirmationJdbc {
             case PositionALaConfirmation position -> valeurs
                     .addValue("constat_de_position", position.constat().name())
                     .addValue("distance_metres", position.distanceMetres().orElse(null))
-                    .addValue("tolerance_metres", position.toleranceMetres());
+                    .addValue("tolerance_metres", position.toleranceMetres())
+                    .addValue("arrondi_metres", position.arrondiMetres());
             case AppelDeConfirmation appel -> valeurs.addValue("appele_le", InstantsEnBase.versBase(appel.appeleLe()))
                     .addValue("joint", appel.joint()).addValue("interlocuteur", appel.interlocuteur().orElse(null))
                     .addValue("issue", appel.issue());
@@ -65,7 +67,7 @@ final class PreuvesDeConfirmationJdbc {
         jdbc.update("insert into preuve_de_confirmation (etablissement, usager_id, " + COLONNES + ") values "
                 + "(:etablissement, :usager, :version, :mecanisme, :signataire, :qualite_du_signataire, :trace, "
                 + ":recapitulatif, :fournisseur, :empreinte, :sceau, :horodate, :scelle_le, :constat_de_position, "
-                + ":distance_metres, :tolerance_metres, :appele_le, :joint, :interlocuteur, :issue)", valeurs);
+                + ":distance_metres, :tolerance_metres, :arrondi_metres, :appele_le, :joint, :interlocuteur, :issue)", valeurs);
     }
 
     /** Les preuves des versions de ces services rendus, par version. */
@@ -80,6 +82,12 @@ final class PreuvesDeConfirmationJdbc {
         return preuves;
     }
 
+    /** Une preuve écrite avant que le pas ne se règle (Liquibase 147) n'en porte pas : il valait 50 m. */
+    private static int arrondi(ResultSet ligne) throws SQLException {
+        return Optional.ofNullable(ligne.getObject("arrondi_metres", Integer.class))
+                .orElse(ReglesDePosition.ARRONDI_PAR_DEFAUT);
+    }
+
     private static PreuveDeConfirmation lire(ResultSet ligne) throws SQLException {
         return switch (ModeDeConfirmation.valueOf(ligne.getString("mecanisme"))) {
             case SIGNATURE_DE_L_USAGER -> new SignatureDeLUsager(ligne.getString("signataire"),
@@ -91,7 +99,7 @@ final class PreuvesDeConfirmationJdbc {
             case GEOLOCALISATION -> new PositionALaConfirmation(
                     ConstatDePosition.valueOf(ligne.getString("constat_de_position")),
                     Optional.ofNullable(ligne.getObject("distance_metres", Integer.class)),
-                    ligne.getInt("tolerance_metres"));
+                    new ReglesDePosition(ligne.getInt("tolerance_metres"), arrondi(ligne)));
             default -> new AppelDeConfirmation(InstantsEnBase.lire(ligne, "appele_le"), ligne.getBoolean("joint"),
                     Optional.ofNullable(ligne.getString("interlocuteur")), ligne.getString("issue"));
         };
