@@ -98,6 +98,11 @@ services:
       TELESOIN_API_EXTERNE_EMETTEUR: ${TELESOIN_API_EXTERNE_EMETTEUR:-}
       TELESOIN_API_EXTERNE_CLES: ${TELESOIN_API_EXTERNE_CLES:-}
       TELESOIN_API_EXTERNE_AUDIENCE: ${TELESOIN_API_EXTERNE_AUDIENCE:-telesoin-api-externe}
+      # Supervision (Devis 13.8, 14.4; ADR-0049, ADR-0100). Vides : les métriques et le récepteur d'alertes restent
+      # fermés (401). Renseignés, le profil « supervision » les utilise : le collecteur lit les métriques, Alertmanager
+      # alimente le registre des incidents. Deux jetons distincts : qui lit les métriques n'écrit pas au registre.
+      TELESOIN_SUPERVISION_JETON: ${TELESOIN_SUPERVISION_JETON:-}
+      TELESOIN_ALERTMANAGER_JETON: ${TELESOIN_ALERTMANAGER_JETON:-}
     restart: unless-stopped
     read_only: true
     tmpfs:
@@ -220,10 +225,99 @@ services:
       - "${TELESOIN_PORT_EMETTEUR:-8180}:8080"
     networks: [interne]
 
+  # -------------------------------------------------------------------------
+  # Bac à sable de supervision (Devis 13.8, 14.1 à 14.5; ADR-0100) — profil « supervision » :
+  #
+  #   docker compose --profile supervision up -d
+  #
+  # Prometheus collecte l'API sous jeton et évalue les règles versionnées (outils/supervision/regles-prometheus.yml,
+  # éprouvées par promtool); Alertmanager route chaque alerte au récepteur webhook de Télésoin, qui la consigne au
+  # registre des incidents (écran « Incidents d'exploitation »); Grafana montre les indicateurs de service.
+  # Consoles publiées sur la seule boucle locale : 9090 (Prometheus), 9093 (Alertmanager), 3000 (Grafana).
+  # Chez l'hébergeur, la même configuration s'installe sur sa propre supervision; l'astreinte et la billetterie
+  # s'ajoutent comme récepteurs d'Alertmanager (Q-14.1, Q-14.2).
+  # -------------------------------------------------------------------------
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    profiles: [supervision]
+    depends_on: [api]
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=30d
+      - --web.enable-lifecycle=false
+    volumes:
+      - ./outils/supervision/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./outils/supervision/regles-prometheus.yml:/etc/prometheus/regles-prometheus.yml:ro
+      - donnees-prometheus:/prometheus
+    secrets:
+      - telesoin_supervision_jeton
+    ports:
+      - "127.0.0.1:${TELESOIN_PORT_PROMETHEUS:-9090}:9090"
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    networks: [interne]
+
+  alertmanager:
+    image: prom/alertmanager:v0.28.1
+    profiles: [supervision]
+    depends_on: [api]
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+    volumes:
+      - ./outils/supervision/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - donnees-alertmanager:/alertmanager
+    secrets:
+      - telesoin_alertmanager_jeton
+    ports:
+      - "127.0.0.1:${TELESOIN_PORT_ALERTMANAGER:-9093}:9093"
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    networks: [interne]
+
+  grafana:
+    image: grafana/grafana:12.1.0
+    profiles: [supervision]
+    depends_on: [prometheus]
+    environment:
+      GF_SECURITY_ADMIN_USER: ${TELESOIN_GRAFANA_ADMINISTRATEUR:-exploitation}
+      # Mot de passe remis en secret (fichier), jamais en clair dans l'environnement du conteneur.
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/telesoin_grafana_mot_de_passe
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_DEFAULT_LOCALE: fr-FR
+    volumes:
+      - ./outils/supervision/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./outils/supervision/grafana/tableaux:/var/lib/grafana/tableaux:ro
+      - donnees-grafana:/var/lib/grafana
+    secrets:
+      - telesoin_grafana_mot_de_passe
+    ports:
+      - "127.0.0.1:${TELESOIN_PORT_GRAFANA:-3000}:3000"
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    networks: [interne]
+
+# Secrets du profil « supervision », tirés de l'environnement (.env) : jamais écrits dans le dépôt.
+secrets:
+  telesoin_supervision_jeton:
+    environment: TELESOIN_SUPERVISION_JETON
+  telesoin_alertmanager_jeton:
+    environment: TELESOIN_ALERTMANAGER_JETON
+  telesoin_grafana_mot_de_passe:
+    environment: TELESOIN_GRAFANA_MOT_DE_PASSE
+
 volumes:
   donnees-base:
   signatures-antivirus:
   fond-de-carte:
+  donnees-prometheus:
+  donnees-alertmanager:
+  donnees-grafana:
 
 networks:
   interne:

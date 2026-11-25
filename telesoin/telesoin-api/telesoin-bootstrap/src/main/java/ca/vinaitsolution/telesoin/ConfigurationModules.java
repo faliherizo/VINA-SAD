@@ -100,7 +100,7 @@ public class ConfigurationModules {
                 // ADR-0094 : l'analyse antivirus des fichiers reçus sert les pièces jointes et les pièces déposées
                 // par les partenaires; elle est du socle, comme le chiffrement.
                 Set.of("tenant", "journal", "plateforme", "securite", "donnees", "cles", "cyclevie", "documentation",
-                        "soutien", "libelle", "antivirus", "notification"), true)
+                        "soutien", "libelle", "antivirus", "notification", "incident"), true)
                 .avecPermissions("etablissements.gerer", "modules.gerer", "journal.consulter", "parametres.administrer",
                         "gouvernance-ia.consulter", "gouvernance-ia.choisir-moteur", "evenements-securite.consulter",
                         "evenements-securite.observer",

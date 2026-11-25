@@ -250,6 +250,30 @@
     },
     {
       "surface": "WEB",
+      "chemin": "/exploitation/incidents",
+      "titre": "Incidents d'exploitation",
+      "pourQui": "Exploitation de la plateforme",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Lire, mois par mois, les incidents de la plateforme que la supervision a signalés : c'est la rubrique « incidents significatifs » du rapport d'exploitation."
+        },
+        {
+          "titre": "D'où viennent les incidents",
+          "texte": "Alertmanager envoie chaque alerte déclenchée puis résolue; Télésoin la consigne sans rien effacer. Une alerte répétée reste un seul incident."
+        },
+        {
+          "titre": "Lire le mois",
+          "texte": "Choisir le mois, puis « Afficher ». Le tableau donne le nombre d'incidents par gravité, ceux en cours, les délais dépassés et le plus long rétablissement."
+        },
+        {
+          "titre": "Délais",
+          "texte": "Seuls P1 et P2 ont un délai de rétablissement en heures d'horloge (3 h). Pour P3 et P4, aucun délai n'est calculé tant que les heures de soutien ne sont pas fixées."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
       "chemin": "/exploitation/evenements-de-securite",
       "titre": "Événements de sécurité (exploitation)",
       "pourQui": "Exploitation de la plateforme",

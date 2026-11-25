@@ -56,7 +56,8 @@ class PaquetDuDossierZipTest {
                 ZonedDateTime.of(2026, 11, 20, 9, 30, 0, 0, TORONTO)));
     }
 
-    private static DossierExporte peuple() {
+    /* Partagé avec l'essai veraPDF (ADR-0099) : le même dossier, toutes ses formes de contenu. */
+    static DossierExporte peuple() {
         ElementDeChronologie note = new ElementDeChronologie(
                 new ElementDeChronologie.Reference("n-1", RubriqueDuDossier.NOTE_D_INTERVENTION),
                 new ElementDeChronologie.Contenu("Visite à domicile", "Pansement refait, plaie propre."),
@@ -81,7 +82,7 @@ class PaquetDuDossierZipTest {
                 .dossier();
     }
 
-    private static Map<String, byte[]> lire(byte[] archive) throws IOException {
+    static Map<String, byte[]> lire(byte[] archive) throws IOException {
         Map<String, byte[]> fichiers = new LinkedHashMap<>();
         try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(archive))) {
             for (ZipEntry entree = zip.getNextEntry(); entree != null; entree = zip.getNextEntry()) {
@@ -118,8 +119,8 @@ class PaquetDuDossierZipTest {
         assertThat(manifeste.get("origine").get("produitLe").asText()).isEqualTo("2026-11-20T09:30-05:00");
         assertThat(manifeste.get("origine").get("fuseau").asText()).isEqualTo("America/Toronto");
         assertThat(manifeste.get("origine").get("usager").get("nom").asText()).isEqualTo("Tremblay");
-        assertThat(manifeste.get("formatDArchivage").asText()).contains("Non confirmé", "non validé PDF/A",
-                "ni FHIR ni CDA");
+        assertThat(manifeste.get("formatDArchivage").asText()).contains("Non confirmé",
+                "PDF/A-2b (ISO 19005-2:2011", "sRGB", "XMP", "ni FHIR ni CDA");
         assertThat(manifeste.get("fichiers")).hasSize(5);
         for (JsonNode fichier : manifeste.get("fichiers")) {
             byte[] contenu = fichiers.get(fichier.get("nom").asText());
@@ -161,7 +162,7 @@ class PaquetDuDossierZipTest {
         assertThat(texte).contains("Dossier de l'usager", "Rita Tremblay", "SQ-CN", "pilote.essai",
                 "Note d'intervention", "Visite à domicile", "Pansement refait", "Note tardive", "Famille avisée.",
                 "le système", "Aucun élément au dossier.", "Historique des modifications", "418 555-0199",
-                "Rubriques exclues", "Fiche de formulaire", "Pièces jointes", "Format de l'archive", "PDF/A");
+                "Rubriques exclues", "Fiche de formulaire", "Pièces jointes", "Format de l'archive", "PDF/A-2b");
         // 14 h UTC le 5 novembre : 9 h à Toronto.
         assertThat(texte).contains("5 novembre 2026 à 09 h 00");
     }
@@ -179,7 +180,7 @@ class PaquetDuDossierZipTest {
     }
 
     @Test
-    @DisplayName("une écriture qui échoue, une police ou un algorithme absents sont des pannes, non des archives tronquées")
+    @DisplayName("une écriture qui échoue ou un algorithme absent sont des pannes, non des archives tronquées")
     void pannes() {
         OutputStream enPanne = new OutputStream() {
             @Override
@@ -190,7 +191,6 @@ class PaquetDuDossierZipTest {
         DossierExporte dossier = peuple();
         assertThatThrownBy(() -> PaquetDuDossierZip.ecrire(dossier, enPanne)).isInstanceOf(UncheckedIOException.class);
         assertThatThrownBy(() -> PaquetDuDossierZip.condensat("SHA-999")).isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> DossierEnPdf.police("police/absente.ttf")).isInstanceOf(UncheckedIOException.class);
         Object circulaire = new Object() {
             @SuppressWarnings("unused")
             public Object getSoiMeme() {

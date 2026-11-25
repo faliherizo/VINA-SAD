@@ -5,8 +5,12 @@
 # série par gabarit d'adresse (uri), méthode et statut, en histogramme (application.yml, seuils 200 ms,
 # 500 ms, 800 ms, 1,5 s, 2 s). Aucune règle ne suppose de donnée que l'API ne publie pas.
 #
-# Non vérifié par promtool (absent du poste de construction) : seule la syntaxe YAML l'est. À passer
-# dans `promtool check rules` à l'installation du Prometheus de l'hébergeur.
+# Vérifié à chaque construction par `promtool check rules` et `promtool test rules` (essais-regles.yml), exécutés
+# dans l'image prom/prometheus (ReglesDeSupervisionPromtoolTest, ADR-0100). Chaque alerte porte une étiquette
+# `gravite` (P1 à P4, Contrat 10.19.03) : le registre des incidents de Télésoin la reprend telle quelle.
+#
+# Non couvert faute de métrique publiée : la file des notifications et les sauvegardes (SLO-9, SLO-10, journaux de
+# l'hébergeur). Une règle n'est écrite que sur une série que l'API ou l'hébergeur publie réellement.
 groups:
   - name: telesoin-sli
     interval: 1m
@@ -85,6 +89,34 @@ groups:
           gravite: P3
         annotations:
           resume: "p95 des lectures au-dessus de 800 ms depuis 15 minutes (SLO-3)."
+      # SLO-4 — p95 des écritures au-delà de 1,5 s.
+      - alert: TelesoinLatenceDEcritureHorsObjectif
+        expr: histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{application="telesoin-api", uri=~"/api/.*", method=~"POST|PUT|PATCH|DELETE"}[15m]))) > 1.5
+        for: 15m
+        labels:
+          gravite: P3
+        annotations:
+          resume: "p95 des écritures au-delà de 1,5 s depuis 15 minutes (SLO-4)."
+      # Capacité (13.8 « capacité et performance ») : des requêtes attendent une connexion à la base.
+      - alert: TelesoinPoolDeConnexionsSature
+        expr: max by (instance) (hikaricp_connections_pending{application="telesoin-api"}) > 0
+        for: 5m
+        labels:
+          gravite: P2
+        annotations:
+          resume: "Instance {{ $labels.instance }} : des requêtes attendent une connexion à la base depuis 5 minutes."
+      - alert: TelesoinMemoireDuTasPresqueComble
+        # La vieille génération seule : les autres espaces du tas n'ont pas toujours de maximum (-1).
+        expr: |
+          max by (instance) (
+            jvm_memory_used_bytes{application="telesoin-api", area="heap", id=~".*Old Gen"}
+              / jvm_memory_max_bytes{application="telesoin-api", area="heap", id=~".*Old Gen"}
+          ) > 0.9
+        for: 10m
+        labels:
+          gravite: P3
+        annotations:
+          resume: "Instance {{ $labels.instance }} : tas de la JVM occupé à plus de 90 % depuis 10 minutes."
       - alert: TelesoinRefusDeQuotaInhabituels
         expr: telesoin:refus_de_quota:taux5m > 1
         for: 10m

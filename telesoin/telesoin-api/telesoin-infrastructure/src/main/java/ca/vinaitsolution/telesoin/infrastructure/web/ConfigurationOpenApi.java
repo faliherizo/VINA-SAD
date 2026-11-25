@@ -36,6 +36,19 @@ public class ConfigurationOpenApi {
         this.racinePublique = racinePublique;
     }
 
+    /** Le schéma du récepteur d'alertes, que {@link RecepteurAlertmanagerController} exige seul (ADR-0100). */
+    public static final String JETON_D_ALERTMANAGER = "jetonDAlertmanager";
+
+    private static SecurityScheme jetonDAlertmanager() {
+        return new SecurityScheme()
+                .type(SecurityScheme.Type.HTTP)
+                .scheme("bearer")
+                .description("""
+                        Jeton porteur d'Alertmanager (TELESOIN_ALERTMANAGER_JETON), propre au seul récepteur \
+                        « POST /api/supervision/alertmanager » : ni session ni jeton d'anti-rejeu. Distinct du \
+                        jeton du collecteur de métriques. Sans jeton configuré, l'adresse reste fermée (401).""");
+    }
+
     @Bean
     public OpenAPI descriptionDeLApi() {
         SecurityScheme sessionParTemoin = new SecurityScheme()
@@ -97,7 +110,8 @@ public class ConfigurationOpenApi {
                 .servers(List.of(new Server().url(racinePublique).description("Serveur courant")))
                 .components(new Components().addSecuritySchemes("sessionParTemoin", sessionParTemoin)
                         .addSecuritySchemes("jetonOAuth2", jetonOAuth2)
-                        .addSecuritySchemes("compteDeLectureAnalytique", compteDeLectureAnalytique))
+                        .addSecuritySchemes("compteDeLectureAnalytique", compteDeLectureAnalytique)
+                        .addSecuritySchemes(JETON_D_ALERTMANAGER, jetonDAlertmanager()))
                 .addSecurityItem(new SecurityRequirement().addList("sessionParTemoin"));
     }
 }

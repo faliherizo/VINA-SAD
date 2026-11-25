@@ -1,0 +1,274 @@
+{
+  "uid": "telesoin-sli",
+  "title": "Télésoin — indicateurs de service (SLI)",
+  "schemaVersion": 39,
+  "tags": [
+    "telesoin",
+    "sli"
+  ],
+  "timezone": "America/Toronto",
+  "editable": false,
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "refresh": "30s",
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "SLO-1 — disponibilité de l'API (30 jours)",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 6
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "telesoin-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "telesoin:sli1_disponibilite_api:ratio30j",
+          "legendFormat": "SLI-1",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "telesoin-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "SLO-3 — lectures sous 800 ms (30 jours)",
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 6
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "telesoin-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "telesoin:sli3_lectures_sous_800ms:ratio30j",
+          "legendFormat": "SLI-3",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "telesoin-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "SLO-4 — écritures sous 1,5 s (30 jours)",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 6
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "telesoin-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "telesoin:sli4_ecritures_sous_1500ms:ratio30j",
+          "legendFormat": "SLI-4",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "telesoin-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Alertes actives",
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 6
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "telesoin-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (gravite) (ALERTS{alertstate=\"firing\"})",
+          "legendFormat": "{{gravite}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "telesoin-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Débit par point d'entrée (req/s)",
+      "gridPos": {
+        "x": 0,
+        "y": 6,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "telesoin-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "topk(10, telesoin:requetes_api:taux5m)",
+          "legendFormat": "{{uri}} {{method}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "telesoin-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "p95 par point d'entrée",
+      "gridPos": {
+        "x": 12,
+        "y": 6,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "telesoin-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "topk(10, telesoin:latence_api_p95:5m)",
+          "legendFormat": "{{uri}} {{method}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "telesoin-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Erreurs serveur par point d'entrée (req/s)",
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "telesoin-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "telesoin:erreurs_serveur_api:taux5m > 0",
+          "legendFormat": "{{uri}} {{method}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "telesoin-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Connexions à la base en attente",
+      "gridPos": {
+        "x": 12,
+        "y": 14,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "telesoin-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by (instance) (hikaricp_connections_pending{application=\"telesoin-api\"})",
+          "legendFormat": "{{instance}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "telesoin-prometheus"
+          }
+        }
+      ]
+    }
+  ]
+}

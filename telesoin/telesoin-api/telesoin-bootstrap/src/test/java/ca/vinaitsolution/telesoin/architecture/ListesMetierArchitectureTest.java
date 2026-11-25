@@ -242,7 +242,11 @@ class ListesMetierArchitectureTest {
             // étape exige (rôle, présence) se configure par la règle versionnée, non par ces listes.
             Map.entry("signature/Etape", "signature de l'auteur, cosignature, approbation : l'ordre imposé par le"
                     + " code (DossierDeSignature); ce que chacune exige se configure par la règle de signature"),
-            Map.entry("signature/Issue", "accordée ou refusée : un refus clôt le circuit (DossierDeSignature)"));
+            Map.entry("signature/Issue", "accordée ou refusée : un refus clôt le circuit (DossierDeSignature)"),
+            // ADR-0100 : vocabulaire fixé par le Contrat et par Alertmanager, non par l'établissement.
+            Map.entry("incident/GraviteDIncident", "priorités P1 à P4 du Contrat 10.19.03, dont le code tire la cible"
+                    + " de rétablissement; portées par l'étiquette « gravite » des règles versionnées"),
+            Map.entry("incident/EtatDuSignal", "déclenchée ou résolue : les deux états d'une alerte d'Alertmanager"));
 
     private static final Map<String, String> CYCLES_DE_VIE = Map.ofEntries(
             Map.entry("servicerendu/ServiceRendu.Situation", "en vigueur, remplacée, en attente ou refusée : se"
@@ -322,6 +326,8 @@ class ListesMetierArchitectureTest {
                     + " sa décision (ADR-0036), jamais saisie"),
             Map.entry("soutien/SituationDeLAcces", "situation d'un accès de soutien calculée de ses décisions et de"
                     + " l'horloge (ADR-0037), jamais saisie : l'expiration n'est le geste de personne"),
+            Map.entry("incident/RespectDeLaCible", "position d'un incident au regard de la cible de sa gravité,"
+                    + " calculée de ses instants et de l'horloge (ADR-0100), jamais saisie"),
             Map.entry("signature/EtatDeSignature", "état calculé des actes d'un document et de la règle figée à"
                     + " sa signature (ADR-0041), jamais saisi"),
             Map.entry("plan/SituationDeLaVersion", "situation calculée par les dates d'entrée en vigueur des"

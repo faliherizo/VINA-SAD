@@ -409,6 +409,13 @@ public enum ActeJournalise {
     TELECHARGER_UNE_ARCHIVE("Relecture du paquet d'archive du dossier d'un usager", false),
 
     /*
+     * Rapport d'exploitation, rubrique « incidents significatifs » (Devis 13.8, 14.4; ADR-0100) : la lecture du
+     * registre des incidents de la plateforme par l'exploitation. La réception des alertes, sans personne à son
+     * origine, n'est pas un acte du journal d'utilisation : le registre en ajout seul en est la trace.
+     */
+    CONSULTER_LES_INCIDENTS_D_EXPLOITATION("Consultation des incidents d'exploitation", false),
+
+    /*
      * Horaires, exceptions et absences des intervenants (critère 5.1 du Devis, ADR-0033). La version, le
      * motif et l'auteur sont dans leurs tables; le journal place ces gestes parmi les autres actes, refus
      * compris. Gérer un horaire n'est pas un acte clinique.
