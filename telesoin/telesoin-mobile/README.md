@@ -146,7 +146,7 @@ Elle vit dans `telesoin-ui`, contre le rendu web d'Expo :
 npm --prefix ../telesoin-ui run e2e:mobile-natif
 ```
 
-Vingt-huit scénarios : écran de connexion, barre d'onglets, étape du second facteur et *Mon compte*,
+Quatre-vingts scénarios environ : confirmation avec preuve (7.6), orientation, écran de connexion, barre d'onglets, étape du second facteur et *Mon compte*,
 à cinq largeurs de téléphone et de tablette. Le rendu web n'est pas le rendu natif, mais la
 **boîte** de chaque élément est calculée par le même moteur de disposition (Yoga) : ce qui se croise
 là se croise sur l'appareil.
@@ -286,8 +286,9 @@ soient pas découverts la veille du dépôt.
 
 - **Essais unitaires partiels.** Seule la tournée hors ligne de l'intervenant (`src/intervenant`) a ses
   essais (`npm test`, 96 % de lignes par fichier). Les écrans de l'usager, la file des mesures et les
-  services restent éprouvés de bout en bout seulement, par `e2e:mobile-natif` (28 scénarios); l'écran
-  « Ma tournée » n'y figure pas encore. C'est l'écart le plus visible avec le reste de la plateforme, et
+  services restent éprouvés de bout en bout seulement, par `e2e:mobile-natif`; la
+  tournée n'y est ouverte que pour la confirmation avec preuve (critère 7.6, cas dans
+  `src/ecrans/essais/cas-d-essai-confirmer-avec-preuve.md`), et **aucun essai n'a été fait sur appareil physique**. C'est l'écart le plus visible avec le reste de la plateforme, et
   il est annoncé ici plutôt que dissimulé.
 - **Appairage Bluetooth des appareils.** Ni le code, ni les autorisations : celles-ci ont été
   retirées du manifeste, parce qu'une permission déclarée sans usage est refusée par les magasins et

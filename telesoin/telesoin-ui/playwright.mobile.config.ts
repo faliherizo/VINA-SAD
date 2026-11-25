@@ -11,6 +11,9 @@ import { defineConfig, devices } from '@playwright/test';
  * <p>L'export est produit par le serveur lui-même : sans quoi ces essais passeraient sur une
  * version périmée de l'application, ce qui est pire que de ne pas les avoir.
  */
+/** Port réglable : deux copies de travail sur une même machine ne doivent pas se servir l'export l'une de l'autre. */
+const PORT = process.env.E2E_PORT ?? '4320';
+
 export default defineConfig({
   testDir: './e2e/mobile-natif',
   outputDir: './e2e/resultats-mobile',
@@ -20,7 +23,7 @@ export default defineConfig({
   use: {
     ...devices['Desktop Chrome'],
     channel: 'chrome',
-    baseURL: 'http://localhost:4320',
+    baseURL: `http://localhost:${PORT}`,
     trace: 'retain-on-failure',
   },
   webServer: {
@@ -28,8 +31,8 @@ export default defineConfig({
     // servir un répertoire serait une dépendance de trop.
     command:
       'npm --prefix ../telesoin-mobile run export:web && ' +
-      'python3 -m http.server 4320 --directory ../telesoin-mobile/dist-web',
-    url: 'http://localhost:4320',
+      `python3 -m http.server ${PORT} --directory ../telesoin-mobile/dist-web`,
+    url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,
     // L'export d'Expo compile l'application : la première exécution est longue.
     timeout: 240_000,

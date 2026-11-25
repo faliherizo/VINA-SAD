@@ -28,8 +28,11 @@ import { theme } from '../theme';
  * derrière cinq onglets vides.
  */
 
-/** Rôles qui ouvrent leur propre dossier ; les autres accompagnent quelqu'un. */
-const ROLE_USAGER = 'ROLE_TS_USAGER';
+/**
+ * Rôles qui entrent sans choisir une personne : l'usagère ouvre son propre dossier, l'intervenant sa tournée
+ * (ADR-0050). Les autres accompagnent quelqu'un.
+ */
+const ROLES_SANS_ACCOMPAGNEMENT: readonly string[] = ['ROLE_TS_USAGER', 'ROLE_TS_INTERVENANT'];
 
 interface Proprietes {
   readonly racineParDefaut: string;
@@ -113,9 +116,9 @@ export function Connexion({ racineParDefaut, onConnexion }: Proprietes) {
       roles: session.roles,
     };
 
-    if (session.roles.includes(ROLE_USAGER)) {
+    if (session.roles.some((role) => ROLES_SANS_ACCOMPAGNEMENT.includes(role))) {
       // L'usagère ouvre son propre dossier : l'identité métier rendue par le serveur *est*
-      // l'identifiant de son dossier.
+      // l'identifiant de son dossier. L'intervenant n'en ouvre aucun : ses dossiers sont ceux de sa tournée.
       preparerLIdentite(identite);
       onConnexion({
         ...identite,
