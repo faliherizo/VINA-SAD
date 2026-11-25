@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from './configuration';
 import { SANS_ANNONCE } from './intercepteurs';
+import { CodeDeLangue, FRANCAIS, languePreferee, memoriserLaLangue } from './langues';
 
 /** Paramètre d'interpolation d'un libellé : {@code {{nom}}}, espaces tolérés. */
 const PARAMETRE = /\{\{\s*([A-Za-z]\w*)\s*\}\}/g;
@@ -28,6 +29,18 @@ export function interpoler(texte: string, parametres: Readonly<Record<string, st
 export class LibellesDeLInterface {
   private readonly http = inject(HttpClient);
   private readonly effectifs = signal<Readonly<Record<string, string>>>({});
+  private readonly choisie = signal<CodeDeLangue>(languePreferee());
+  private readonly servie = signal<CodeDeLangue>(FRANCAIS);
+
+  /** La langue que la personne a choisie (ADR-0108) : demandée au serveur à chaque lecture. */
+  readonly langueChoisie = this.choisie.asReadonly();
+
+  /**
+   * La langue des libellés affichés — le français tant que ceux de la langue choisie ne sont pas
+   * arrivés. C'est elle, et non la langue choisie, que la page annonce (WCAG 3.1.1) : avant la
+   * connexion, ou si la lecture échoue, l'écran montre ses libellés livrés, en français.
+   */
+  readonly langueServie = this.servie.asReadonly();
 
   /**
    * Le libellé qui s'affiche pour cette clé.
@@ -38,24 +51,60 @@ export class LibellesDeLInterface {
     return interpoler(this.effectifs()[cle] ?? repli, parametres);
   }
 
-  /** Lit les libellés effectifs; en cas d'échec, garde ceux qu'elle avait. */
+  /** Lit les libellés effectifs dans la langue choisie; en cas d'échec, garde ceux qu'elle avait. */
   async charger(): Promise<void> {
+    const langue = this.choisie();
     try {
       this.effectifs.set(
         await firstValueFrom(
           this.http.get<Record<string, string>>(urlApi('/api/interface/libelles'), {
-            headers: new HttpHeaders({ 'Accept-Language': document.documentElement.lang || 'fr' }),
+            headers: new HttpHeaders({ 'Accept-Language': langue }),
             context: new HttpContext().set(SANS_ANNONCE, true),
           }),
         ),
       );
+      this.servir(langue);
     } catch {
       // Les libellés livrés restent affichés : voir la documentation de la classe.
     }
   }
 
+  /**
+   * Change la langue de l'interface (ADR-0108) : retenue pour les prochaines connexions de ce
+   * navigateur, puis appliquée par une nouvelle lecture des libellés — sans recharger la page.
+   */
+  async choisirLaLangue(langue: CodeDeLangue): Promise<void> {
+    this.choisie.set(langue);
+    memoriserLaLangue(langue);
+    await this.charger();
+  }
+
   /** À la déconnexion : les libellés d'un établissement ne servent pas au suivant. */
   oublier(): void {
     this.effectifs.set({});
+    this.servir(FRANCAIS);
   }
+
+  private servir(langue: CodeDeLangue): void {
+    this.servie.set(langue);
+    document.documentElement.lang = langue;
+  }
+}
+
+/** Ce qu'un écran affiche pour une de ses clés, paramètres interpolés. */
+export type Traduction<C extends string> = (cle: C, parametres?: Readonly<Record<string, string>>) => string;
+
+/**
+ * Les libellés d'un écran, par clé du fichier de référence (ADR-0087, ADR-0108).
+ *
+ * <p>L'écran déclare ses clés et leur valeur livrée dans une constante `LIBELLES_…` — que
+ * `LibellesDesEcransTest` confronte, mot pour mot, à `i18n/interface_fr.properties` — et son gabarit
+ * écrit `t('cle')` : le libellé renommé par l'établissement, dans la langue servie, sinon le livré.
+ * À appeler dans un contexte d'injection (initialiseur de champ d'un composant).
+ */
+export function libellesDeLEcran<T extends Readonly<Record<string, string>>>(
+  livres: T,
+): Traduction<Extract<keyof T, string>> {
+  const libelles = inject(LibellesDeLInterface);
+  return (cle, parametres = {}) => libelles.libelle(cle, livres[cle], parametres);
 }

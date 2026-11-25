@@ -8,7 +8,7 @@
       "etapes": [
         {
           "titre": "À quoi sert l'écran",
-          "texte": "Les alertes ouvertes de l'établissement, les plus prioritaires d'abord, avec quatre indicateurs : alertes ouvertes, urgentes ou critiques, délai dépassé, alerte la plus ancienne."
+          "texte": "Les alertes ouvertes de l'établissement, les plus prioritaires d'abord, avec quatre indicateurs : alertes ouvertes, urgentes ou critiques, délai dépassé, alerte la plus ancienne. Le délai de prise en charge de chaque niveau est un paramètre de l'établissement (« delaiPriseEnCharge…Minutes » du module de télésurveillance); par défaut, 48 heures pour une information, 24 pour une vigilance, 4 pour une urgente, 1 pour une critique."
         },
         {
           "titre": "Trier la file",

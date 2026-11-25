@@ -3,11 +3,13 @@ import { Router, RouterLink } from '@angular/router';
 
 import { ContexteUtilisateur, Role } from '../../noyau/contexte-utilisateur';
 import { EcransOuverts } from '../../noyau/ecrans-ouverts';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { CleDeLAccueil, LIBELLES_DE_L_ACCUEIL } from './libelles-de-l-accueil';
 
-/** Un espace de travail, tel qu'il est présenté à qui y a droit. */
+/** Un espace de travail, tel qu'il est présenté à qui y a droit; titre et description sont des clés (ADR-0108). */
 interface Espace {
-  readonly titre: string;
-  readonly description: string;
+  readonly titre: CleDeLAccueil;
+  readonly description: CleDeLAccueil;
   readonly chemin: string;
   readonly roles: readonly Role[];
 }
@@ -36,24 +38,21 @@ interface Espace {
   imports: [RouterLink],
   template: `
     <section class="entete">
-      <h1>Bonjour</h1>
+      <h1>{{ t('ecran.accueil.titre') }}</h1>
       <p class="sous-titre">{{ presentation() }}</p>
     </section>
 
     @if (espacesAccessibles().length === 0) {
       <div class="ts-carte ts-etat-vide">
-        <strong>Aucun espace ne vous est ouvert</strong>
-        <span>
-          Votre compte n'a pas encore reçu d'habilitation. Adressez-vous à la personne qui vous a
-          inscrit : c'est elle qui peut vous en accorder une.
-        </span>
+        <strong>{{ t('ecran.accueil.aucun-espace') }}</strong>
+        <span>{{ t('ecran.accueil.aucun-espace.precision') }}</span>
       </div>
     } @else {
-      <nav class="espaces" aria-label="Vos espaces">
+      <nav class="espaces" [attr.aria-label]="t('ecran.accueil.espaces')">
         @for (espace of espacesAccessibles(); track espace.chemin) {
           <a class="ts-carte espace" [routerLink]="espace.chemin">
-            <strong>{{ espace.titre }}</strong>
-            <span>{{ espace.description }}</span>
+            <strong>{{ t(espace.titre) }}</strong>
+            <span>{{ t(espace.description) }}</span>
           </a>
         }
       </nav>
@@ -103,25 +102,24 @@ export class Accueil {
   private readonly contexte = inject(ContexteUtilisateur);
   private readonly routeur = inject(Router);
   private readonly ecransOuverts = inject(EcransOuverts);
+  protected readonly t = libellesDeLEcran(LIBELLES_DE_L_ACCUEIL);
 
   private readonly espaces: readonly Espace[] = [
     {
-      titre: 'Ma journée',
-      description: 'Les alertes à traiter, les tâches du jour et la cohorte suivie.',
+      titre: 'ecran.accueil.espace.ma-journee.titre',
+      description: 'ecran.accueil.espace.ma-journee.description',
       chemin: '/tableau-bord',
       roles: ['ROLE_TS_INTERVENANT'],
     },
     {
-      titre: 'Pilotage clinique',
-      description: 'Protocoles, questionnaires, contenu éducatif et rapports.',
+      titre: 'ecran.accueil.espace.pilotage.titre',
+      description: 'ecran.accueil.espace.pilotage.description',
       chemin: '/protocoles',
       roles: ['ROLE_TS_PILOTAGE'],
     },
     {
-      titre: 'Inscription au suivi',
-      description:
-        "Inscrire une personne à la main, rapatrier son identité du dossier clinique, "
-        + 'ou importer un fichier.',
+      titre: 'ecran.accueil.espace.inscription.titre',
+      description: 'ecran.accueil.espace.inscription.description',
       // Vers le registre, non vers la cohorte : celle-ci liste les personnes *déjà* inscrites, et
       // c'est là que l'accueil envoyait l'agent d'inscription — devant le résultat de son travail
       // plutôt que devant l'outil qui le fait.
@@ -129,43 +127,41 @@ export class Accueil {
       roles: ['ROLE_TS_INSCRIPTION'],
     },
     {
-      titre: "Parc d'appareils",
-      description: 'Inventaire, attribution, récupération et désinfection.',
+      titre: 'ecran.accueil.espace.parc.titre',
+      description: 'ecran.accueil.espace.parc.description',
       chemin: '/parc',
       roles: ['ROLE_TS_PARC'],
     },
     {
-      titre: 'Objets connectés',
-      description: 'Modèles pris en charge, appairages et diagnostic des trames.',
+      titre: 'ecran.accueil.espace.objets-connectes.titre',
+      description: 'ecran.accueil.espace.objets-connectes.description',
       chemin: '/objets-connectes',
       roles: ['ROLE_TS_PARC', 'ROLE_TS_INTERVENANT'],
     },
     {
-      titre: 'Extraction des données',
-      description: "Jeux de données d'évaluation et dictionnaire.",
+      titre: 'ecran.accueil.espace.extraction.titre',
+      description: 'ecran.accueil.espace.extraction.description',
       chemin: '/extraction',
       roles: ['ROLE_TS_EXTRACTION'],
     },
     {
       // Première carte pour l'usagère, et seule carte qu'elle voit : l'accueil ne lui proposait
       // rien du tout, alors que tout le reste de la plateforme existe pour son suivi.
-      titre: 'Mon suivi',
-      description:
-        'Vos mesures à prendre, vos fiches, vos messages, et un assistant qui répond à vos '
-        + 'questions ou les transmet à votre équipe.',
+      titre: 'ecran.accueil.espace.mon-suivi.titre',
+      description: 'ecran.accueil.espace.mon-suivi.description',
       chemin: '/mon-suivi',
       roles: ['ROLE_TS_USAGER'],
     },
     {
-      titre: 'Les personnes que j’accompagne',
-      description: 'Ce que vous pouvez consulter, et pour qui vous pouvez transmettre.',
+      titre: 'ecran.accueil.espace.mes-acces.titre',
+      description: 'ecran.accueil.espace.mes-acces.description',
       chemin: '/mes-acces',
       roles: ['ROLE_TS_PROCHE', 'ROLE_TS_MILIEU_VIE'],
     },
     {
       // ADR-0047 : la personne d'un partenaire n'a que son portail.
-      titre: 'Portail partenaire',
-      description: 'Les demandes que l’établissement vous oriente, vos mandats, vos échanges et vos avis.',
+      titre: 'ecran.accueil.espace.portail-partenaire.titre',
+      description: 'ecran.accueil.espace.portail-partenaire.description',
       chemin: '/portail-partenaire',
       roles: ['ROLE_TS_PARTENAIRE'],
     },
@@ -192,12 +188,12 @@ export class Accueil {
   protected readonly presentation = computed(() => {
     const utilisateur = this.contexte.utilisateur();
     if (!utilisateur) {
-      return 'Vous n’êtes pas identifié.';
+      return this.t('ecran.accueil.non-identifie');
     }
     const espaces = this.espacesAccessibles();
     return espaces.length === 1
-      ? `${utilisateur.nomAffichage} — ${espaces[0].description}`
-      : `${utilisateur.nomAffichage}, voici ce qui vous est ouvert.`;
+      ? this.t('ecran.accueil.un-espace', { nom: utilisateur.nomAffichage, description: this.t(espaces[0].description) })
+      : this.t('ecran.accueil.plusieurs-espaces', { nom: utilisateur.nomAffichage });
   });
 
   constructor() {

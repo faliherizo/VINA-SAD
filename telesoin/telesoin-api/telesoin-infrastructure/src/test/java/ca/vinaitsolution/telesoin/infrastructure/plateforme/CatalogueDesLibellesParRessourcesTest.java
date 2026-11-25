@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 class CatalogueDesLibellesParRessourcesTest {
 
     @Test
-    @DisplayName("français et anglais, mêmes clés et mêmes paramètres; l'UTF-8 est lu tel quel")
+    @DisplayName("français et anglais, mêmes paramètres; l'UTF-8 est lu tel quel")
     void livres() {
         CatalogueDesLibelles catalogue = new CatalogueDesLibellesParRessources().charger();
         LangueDeLibelle anglais = new LangueDeLibelle("en");
@@ -29,6 +29,16 @@ class CatalogueDesLibellesParRessourcesTest {
                 anglais)).isEqualTo("Interface labels");
         assertThat(catalogue.livre(new CleDeLibelle("coquille.environnement.bandeau"), LangueDeLibelle.FRANCAIS))
                 .contains("{{environnement}}");
+    }
+
+    @Test
+    @DisplayName("le fichier anglais livré traduit chaque clé du français : le repli ne sert qu'aux surcharges et aux ajouts")
+    void anglaisComplet() {
+        CatalogueDesLibellesParRessources ressources = new CatalogueDesLibellesParRessources();
+
+        assertThat(ressources.lire("i18n/interface_en.properties").keySet())
+                .as("clés livrées en anglais (ADR-0108)")
+                .containsExactlyInAnyOrderElementsOf(ressources.lire("i18n/interface_fr.properties").keySet());
     }
 
     @Test

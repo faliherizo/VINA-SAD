@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.application.tableaubord;
 
+import ca.vinaitsolution.telesoin.application.alerte.DelaisDePriseEnCharge;
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.application.organisation.PorteeDesEquipes;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
@@ -18,9 +19,11 @@ import ca.vinaitsolution.telesoin.domain.suivi.DepotEpisodesSuivi;
 import ca.vinaitsolution.telesoin.domain.suivi.EpisodeSuivi;
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 
 /**
  * File de travail du tableau de bord populationnel : les alertes ouvertes de l'établissement,
@@ -41,13 +44,22 @@ public class ConsulterFileAlertes {
     private final DepotAlertes depotAlertes;
     private final DepotEpisodesSuivi depotEpisodes;
     private final PorteeDesEquipes portee;
+    private final DelaisDePriseEnCharge delais;
     private final Clock horloge;
 
+    /** Avec les délais de prise en charge livrés, pour un établissement qui ne les a pas réglés. */
     public ConsulterFileAlertes(DepotAlertes depotAlertes, DepotEpisodesSuivi depotEpisodes,
                                 PorteeDesEquipes portee, Clock horloge) {
+        this(depotAlertes, depotEpisodes, portee, DelaisDePriseEnCharge.parDefaut(), horloge);
+    }
+
+    /** @param delais délais de prise en charge par niveau, paramètres de l'établissement (ADR-0108) */
+    public ConsulterFileAlertes(DepotAlertes depotAlertes, DepotEpisodesSuivi depotEpisodes,
+                                PorteeDesEquipes portee, DelaisDePriseEnCharge delais, Clock horloge) {
         this.depotAlertes = depotAlertes;
         this.depotEpisodes = depotEpisodes;
         this.portee = portee;
+        this.delais = delais;
         this.horloge = horloge;
     }
 
@@ -89,8 +101,9 @@ public class ConsulterFileAlertes {
 
         // Le tri par priorité puis ancienneté est appliqué en base : trier la page en mémoire
         // n'ordonnerait que les vingt-cinq lignes déjà sélectionnées, ce qui n'a aucun sens.
+        Map<NiveauAlerte, Duration> delaisDeLEtablissement = delais.parNiveau(contexte.etablissement());
         Page<LigneFile> page = depotAlertes.fileOuverte(contexte, niveaux, visible, pagination)
-                .transformer(alerte -> versLigne(alerte, maintenant));
+                .transformer(alerte -> versLigne(alerte, maintenant, delaisDeLEtablissement));
 
         var compteurs = depotAlertes.compteurs(contexte, visible);
         long anciennete = compteurs.plusAnciennementGenereeA() == null
@@ -115,14 +128,15 @@ public class ConsulterFileAlertes {
                     .flatMap(EpisodeSuivi::equipeResponsable));
         }
         Instant maintenant = horloge.instant();
+        Map<NiveauAlerte, Duration> delaisDeLEtablissement = delais.parNiveau(contexte.etablissement());
 
         return depotAlertes.parUsager(contexte, usager, limite).stream()
                 .sorted(Comparator.comparing(Alerte::genereeA).reversed())
-                .map(alerte -> versLigne(alerte, maintenant))
+                .map(alerte -> versLigne(alerte, maintenant, delaisDeLEtablissement))
                 .toList();
     }
 
-    private LigneFile versLigne(Alerte alerte, Instant maintenant) {
+    private LigneFile versLigne(Alerte alerte, Instant maintenant, Map<NiveauAlerte, Duration> delaisParNiveau) {
         return new LigneFile(
                 alerte.identifiant().toString(),
                 alerte.usager().toString(),
@@ -134,6 +148,6 @@ public class ConsulterFileAlertes {
                 alerte.motif(),
                 alerte.genereeA(),
                 java.time.Duration.between(alerte.genereeA(), maintenant).toMinutes(),
-                alerte.exigeEscalade(maintenant));
+                alerte.exigeEscalade(maintenant, delaisParNiveau.get(alerte.niveau())));
     }
 }

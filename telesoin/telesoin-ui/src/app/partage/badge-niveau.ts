@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
-import { NiveauAlerte, libelleNiveau } from './modeles';
+import { libellesDeLEcran } from '../noyau/libelles';
+import { LIBELLES_DES_NIVEAUX_D_ALERTE, cleDuNiveau } from './libelles-des-niveaux-d-alerte';
+import { NiveauAlerte } from './modeles';
 
 /**
  * Badge de priorité d'une alerte.
@@ -51,7 +53,10 @@ export class BadgeNiveau {
 
   protected readonly segments = [1, 2, 3, 4] as const;
 
-  protected readonly libelle = computed(() => libelleNiveau(this.niveau()));
+  private readonly t = libellesDeLEcran(LIBELLES_DES_NIVEAUX_D_ALERTE);
+
+  /** Le libellé que l'établissement donne au niveau (ADR-0108), le livré à défaut. */
+  protected readonly libelle = computed(() => this.t(cleDuNiveau(this.niveau())));
 
   protected readonly classe = computed(() => this.niveau().toLowerCase());
 

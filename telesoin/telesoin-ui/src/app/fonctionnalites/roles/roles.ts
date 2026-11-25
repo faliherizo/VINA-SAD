@@ -4,8 +4,10 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } 
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
+import { LibellesDeLInterface, libellesDeLEcran } from '../../noyau/libelles';
 import { Notifications } from '../../noyau/notifications';
 import { Dialogue } from '../../partage/dialogue';
+import { LIBELLES_DES_ROLES } from './libelles-des-roles';
 import { SeparationDesTaches } from './separation-des-taches';
 
 interface VueRole {
@@ -136,6 +138,14 @@ interface GroupeDePermissions {
               </button>
               @if (role.deDepart) {
                 <p class="attenue portee">Portée : tout l’établissement.</p>
+                <!-- Critère 1.2 (ADR-0108) : un rôle de départ se renomme; ses permissions restent celles du modèle. -->
+                <div class="actions">
+                  <!-- Un libellé à clé dans un écran encore français : il annonce sa propre langue (WCAG 3.1.2). -->
+                  <button type="button" class="ts-bouton ts-bouton--compact" [attr.lang]="langue()"
+                          (click)="ouvrirLeRenommage(role)">
+                    {{ t('ecran.roles.renommer') }}<span class="ts-lecteur-ecran"> — {{ role.libelle }}</span>
+                  </button>
+                </div>
               } @else {
                 <div class="ts-champ portee">
                   <label class="ts-champ__intitule" [attr.for]="'portee-' + role.id">
@@ -186,7 +196,11 @@ interface GroupeDePermissions {
 
     <ts-separation-des-taches [permissions]="composables()" />
 
-    <ts-dialogue [titre]="enModification() ? 'Modifier un rôle' : 'Créer un rôle'" [ouvert]="compositionOuverte()" (ferme)="fermer()">
+    <ts-dialogue
+      [titre]="renommage() ? 'Renommer un rôle de départ' : enModification() ? 'Modifier un rôle' : 'Créer un rôle'"
+      [ouvert]="compositionOuverte()"
+      (ferme)="fermer()"
+    >
       @if (compositionOuverte()) {
         <form (submit)="$event.preventDefault(); enregistrer()">
           <div class="ts-champ">
@@ -215,7 +229,10 @@ interface GroupeDePermissions {
               <p id="role-code-aide" class="precision">Majuscules, chiffres ou soulignement.</p>
             </div>
           }
-          @for (groupe of groupes(); track groupe.module) {
+          @if (renommage()) {
+            <p class="precision" [attr.lang]="langue()">{{ t('ecran.roles.renommer.precision') }}</p>
+          }
+          @for (groupe of renommage() ? [] : groupes(); track groupe.module) {
             <fieldset class="groupe">
               <legend>{{ groupe.module }}</legend>
               @for (permission of groupe.permissions; track permission) {
@@ -448,6 +465,10 @@ export class Roles implements OnInit {
   protected readonly compositionOuverte = signal(false);
   private readonly roleModifie = signal<string | null>(null);
   protected readonly enModification = computed(() => this.roleModifie() !== null);
+  /** Renommage d'un rôle de départ (ADR-0108) : le libellé seul, ses permissions renvoyées telles quelles. */
+  protected readonly renommage = signal(false);
+  protected readonly t = libellesDeLEcran(LIBELLES_DES_ROLES);
+  protected readonly langue = inject(LibellesDeLInterface).langueServie;
   protected readonly libelle = signal('');
   protected readonly code = signal('');
   protected readonly choisies = signal<ReadonlySet<string>>(new Set());
@@ -460,6 +481,7 @@ export class Roles implements OnInit {
   }
 
   protected ouvrirLaCreation(): void {
+    this.renommage.set(false);
     this.roleModifie.set(null);
     this.libelle.set('');
     this.code.set('');
@@ -467,7 +489,13 @@ export class Roles implements OnInit {
     this.compositionOuverte.set(true);
   }
 
+  protected ouvrirLeRenommage(role: VueRole): void {
+    this.ouvrirLaModification(role);
+    this.renommage.set(true);
+  }
+
   protected ouvrirLaModification(role: VueRole): void {
+    this.renommage.set(false);
     this.roleModifie.set(role.id);
     this.libelle.set(role.libelle);
     this.code.set(role.code);

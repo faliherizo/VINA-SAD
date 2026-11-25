@@ -2,7 +2,9 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
+import { libellesDeLEcran } from '../../noyau/libelles';
 import { Notifications } from '../../noyau/notifications';
+import { LIBELLES_DES_SERVICES_RENDUS } from './libelles-des-services-rendus';
 import { STYLES_DES_HORAIRES } from '../horaires/styles-horaires';
 import {
   CorrectionAApprouver,
@@ -60,10 +62,8 @@ import {
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
-        <h1>Services rendus</h1>
-        <p class="ts-entete-page__precision">
-          Écarts entre services autorisés, planifiés et rendus, et corrections qui attendent votre approbation.
-        </p>
+        <h1>{{ t('ecran.services-rendus.titre') }}</h1>
+        <p class="ts-entete-page__precision">{{ t('ecran.services-rendus.precision') }}</p>
       </div>
     </header>
 
@@ -71,30 +71,36 @@ import {
 
     <section class="ts-carte" aria-labelledby="titre-corrections">
       <div class="ts-carte__entete">
-        <h2 id="titre-corrections">Corrections à approuver</h2>
+        <h2 id="titre-corrections">{{ t('ecran.services-rendus.corrections') }}</h2>
       </div>
       <div class="ts-carte__corps">
-        <ul class="liste" aria-label="Corrections à approuver">
+        <ul class="liste" [attr.aria-label]="t('ecran.services-rendus.corrections')">
           @for (correction of corrections(); track correction.serviceRendu) {
             <li class="ligne">
               <div class="ligne__principal">
                 <p class="ligne__titre">
-                  {{ correction.jour }} · {{ correction.usager ?? 'Sans usager' }} · {{ correction.equipe }}
+                  {{ correction.jour }} · {{ correction.usager ?? t('ecran.services-rendus.sans-usager') }} ·
+                  {{ correction.equipe }}
                 </p>
-                <p class="detail">En vigueur : {{ resume(correction.enVigueur) }}</p>
-                <p class="detail">Proposée : {{ resume(correction.proposee) }}</p>
+                <p class="detail">{{ t('ecran.services-rendus.en-vigueur', { version: resume(correction.enVigueur) }) }}</p>
+                <p class="detail">{{ t('ecran.services-rendus.proposee', { version: resume(correction.proposee) }) }}</p>
                 <p class="ligne__meta">
-                  Par {{ correction.proposee.auteur }} — motif : {{ correction.proposee.motifDeCorrection }}
+                  {{
+                    t('ecran.services-rendus.auteur-et-motif', {
+                      auteur: correction.proposee.auteur,
+                      motif: correction.proposee.motifDeCorrection ?? '',
+                    })
+                  }}
                 </p>
                 <a class="lien" [routerLink]="['/agenda/occurrences', correction.occurrence, 'service-rendu']">
-                  Voir l'occurrence du {{ correction.jour }}
+                  {{ t('ecran.services-rendus.voir-l-occurrence', { jour: correction.jour }) }}
                 </a>
               </div>
               @if (correction.peutDecider) {
                 <form class="formulaire" (ngSubmit)="decider(correction, true)"
-                      [attr.aria-label]="'Trancher la correction du ' + correction.jour">
+                      [attr.aria-label]="t('ecran.services-rendus.trancher', { jour: correction.jour })">
                   <div class="champ">
-                    <label [for]="'motif-' + correction.serviceRendu">Motif (obligatoire pour refuser)</label>
+                    <label [for]="'motif-' + correction.serviceRendu">{{ t('ecran.services-rendus.motif') }}</label>
                     <textarea [id]="'motif-' + correction.serviceRendu" class="ts-champ__controle" name="motif"
                               maxlength="500" [(ngModel)]="motifs[correction.serviceRendu]"></textarea>
                   </div>
@@ -102,16 +108,20 @@ import {
                     <p class="erreur" role="alert">{{ erreur }}</p>
                   }
                   <div class="actions">
-                    <button type="submit" class="ts-bouton ts-bouton--principal">Approuver</button>
-                    <button type="button" class="ts-bouton" (click)="decider(correction, false)">Refuser</button>
+                    <button type="submit" class="ts-bouton ts-bouton--principal">
+                      {{ t('ecran.services-rendus.approuver') }}
+                    </button>
+                    <button type="button" class="ts-bouton" (click)="decider(correction, false)">
+                      {{ t('ecran.services-rendus.refuser') }}
+                    </button>
                   </div>
                 </form>
               } @else {
-                <p class="aide">Votre propre correction : une autre personne en décide.</p>
+                <p class="aide">{{ t('ecran.services-rendus.propre-correction') }}</p>
               }
             </li>
           } @empty {
-            <li class="vide">Aucune correction n'attend d'approbation.</li>
+            <li class="vide">{{ t('ecran.services-rendus.aucune-correction') }}</li>
           }
         </ul>
       </div>
@@ -119,83 +129,107 @@ import {
 
     <section class="ts-carte" aria-labelledby="titre-ecarts">
       <div class="ts-carte__entete">
-        <h2 id="titre-ecarts">File des écarts</h2>
+        <h2 id="titre-ecarts">{{ t('ecran.services-rendus.file') }}</h2>
       </div>
       <div class="ts-carte__corps">
-        <form class="barre" (ngSubmit)="chargerLesEcarts()" aria-label="Filtrer les écarts">
+        <form class="barre" (ngSubmit)="chargerLesEcarts()" [attr.aria-label]="t('ecran.services-rendus.filtrer')">
           <div class="champ">
-            <label for="ecarts-du">Du</label>
+            <label for="ecarts-du">{{ t('ecran.services-rendus.du') }}</label>
             <input id="ecarts-du" class="ts-champ__controle" type="date" name="du" [(ngModel)]="du" />
           </div>
           <div class="champ">
-            <label for="ecarts-au">Au</label>
+            <label for="ecarts-au">{{ t('ecran.services-rendus.au') }}</label>
             <input id="ecarts-au" class="ts-champ__controle" type="date" name="au" [(ngModel)]="au" />
           </div>
           <div class="champ">
-            <label for="ecarts-equipe">Équipe</label>
+            <label for="ecarts-equipe">{{ t('ecran.services-rendus.equipe') }}</label>
             <select id="ecarts-equipe" class="ts-champ__controle" name="equipe" [(ngModel)]="equipe">
-              <option value="">Toutes mes équipes</option>
+              <option value="">{{ t('ecran.services-rendus.toutes-mes-equipes') }}</option>
               @for (choix of file()?.equipes ?? []; track choix.id) {
                 <option [value]="choix.id">{{ choix.libelle }}</option>
               }
             </select>
           </div>
-          <button type="submit" class="ts-bouton ts-bouton--principal">Afficher</button>
+          <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.services-rendus.afficher') }}</button>
         </form>
         @if (erreurDeFile()) {
           <p class="erreur" role="alert">{{ erreurDeFile() }}</p>
         }
         @if (file(); as f) {
           <p class="totaux">
-            Du {{ f.du }} au {{ f.au }} : {{ f.lignes.length }} occurrence(s) en écart sur
-            {{ f.occurrencesRapprochees }} rapprochée(s), le service facturé par les prestataires compris.
+            {{
+              t('ecran.services-rendus.totaux', {
+                du: f.du,
+                au: f.au,
+                ecarts: '' + f.lignes.length,
+                rapprochees: '' + f.occurrencesRapprochees,
+              })
+            }}
           </p>
-          <ul class="liste" aria-label="Occurrences en écart">
+          <ul class="liste" [attr.aria-label]="t('ecran.services-rendus.occurrences-en-ecart')">
             @for (ligne of f.lignes; track ligne.occurrence) {
               <li class="ligne">
                 <div class="ligne__principal">
                   <p class="ligne__titre">{{ heure(ligne.debut) }} · {{ ligne.service.libelle }}</p>
                   <p class="detail">
-                    {{ ligne.usager ?? 'Sans usager' }} · {{ ligne.equipe }} ·
-                    {{ ligne.intervenants.length ? ligne.intervenants.join(', ') : 'À assigner' }}
+                    {{ ligne.usager ?? t('ecran.services-rendus.sans-usager') }} · {{ ligne.equipe }} ·
+                    {{ ligne.intervenants.length ? ligne.intervenants.join(', ') : t('ecran.services-rendus.a-assigner') }}
                   </p>
-                  <p class="detail">Statut : {{ ligne.statut ?? 'non confirmé' }}</p>
-                  <ul class="ecarts" [attr.aria-label]="'Écarts du ' + heure(ligne.debut)">
+                  <p class="detail">
+                    {{ t('ecran.services-rendus.statut', { statut: ligne.statut ?? t('ecran.services-rendus.non-confirme') }) }}
+                  </p>
+                  <ul class="ecarts" [attr.aria-label]="t('ecran.services-rendus.ecarts-du', { heure: heure(ligne.debut) })">
                     @for (ecart of ligne.ecarts; track ecart.nature) {
                       <li>{{ ecart.libelle }}</li>
                     }
                   </ul>
                   @if (ligne.facturees?.length) {
-                    <ul class="ecarts" [attr.aria-label]="'Facturé pour l’occurrence du ' + heure(ligne.debut)">
+                    <ul class="ecarts" [attr.aria-label]="t('ecran.services-rendus.facture-pour', { heure: heure(ligne.debut) })">
                       @for (facturee of ligne.facturees; track facturee.facture + facturee.rang) {
                         <li>
-                          Facture {{ facturee.facture }} de {{ facturee.prestataire }}, ligne {{ facturee.rang }} :
-                          {{ facturee.ecarts.length ? facturee.ecarts.join('; ') : 'concorde' }}
+                          {{
+                            t('ecran.services-rendus.ligne-facturee', {
+                              facture: facturee.facture,
+                              prestataire: facturee.prestataire,
+                              rang: '' + facturee.rang,
+                              ecarts: facturee.ecarts.length
+                                ? facturee.ecarts.join('; ')
+                                : t('ecran.services-rendus.concorde'),
+                            })
+                          }}
                         </li>
                       }
                     </ul>
                   }
                   <a class="lien" [routerLink]="['/agenda/occurrences', ligne.occurrence, 'service-rendu']">
-                    Ouvrir l'occurrence du {{ heure(ligne.debut) }}
+                    {{ t('ecran.services-rendus.ouvrir-l-occurrence', { heure: heure(ligne.debut) }) }}
                   </a>
                 </div>
               </li>
             } @empty {
-              <li class="vide">Aucun écart sur cette période.</li>
+              <li class="vide">{{ t('ecran.services-rendus.aucun-ecart') }}</li>
             }
           </ul>
           @if (f.factureesSansOccurrence?.length) {
-            <h3 class="sous-titre">Facturé sans occurrence planifiée</h3>
-            <ul class="liste" aria-label="Facturé sans occurrence planifiée">
+            <h3 class="sous-titre">{{ t('ecran.services-rendus.facture-sans-occurrence') }}</h3>
+            <ul class="liste" [attr.aria-label]="t('ecran.services-rendus.facture-sans-occurrence')">
               @for (facturee of f.factureesSansOccurrence; track facturee.facture + facturee.rang) {
                 <li class="ligne">
                   <div class="ligne__principal">
                     <p class="ligne__titre">{{ facturee.jour }} · {{ facturee.service }}</p>
                     <p class="detail">
-                      {{ facturee.usager }} · facture {{ facturee.facture }} de {{ facturee.prestataire }},
-                      ligne {{ facturee.rang }}
+                      {{
+                        t('ecran.services-rendus.facture-et-ligne', {
+                          usager: facturee.usager,
+                          facture: facturee.facture,
+                          prestataire: facturee.prestataire,
+                          rang: '' + facturee.rang,
+                        })
+                      }}
                     </p>
-                    <p class="detail">{{ facturee.ecarts.length ? facturee.ecarts.join('; ') : 'Concorde' }}</p>
+                    <p class="detail">
+                      {{ facturee.ecarts.length ? facturee.ecarts.join('; ') : t('ecran.services-rendus.concorde-majuscule') }}
+                    </p>
                   </div>
                 </li>
               }
@@ -209,6 +243,7 @@ import {
 export class ServicesRendus {
   private readonly service = inject(ServiceServicesRendus);
   private readonly notifications = inject(Notifications);
+  protected readonly t = libellesDeLEcran(LIBELLES_DES_SERVICES_RENDUS);
 
   protected readonly heure = heureEnClair;
   protected readonly corrections = signal<readonly CorrectionAApprouver[]>([]);
@@ -239,7 +274,9 @@ export class ServicesRendus {
     this.erreurs.set({ ...this.erreurs(), [cle]: '' });
     try {
       await this.service.decider(cle, correction.proposee.numero, approuver, texteOuRien(this.motifs[cle]));
-      const message = approuver ? 'Correction approuvée.' : 'Correction refusée.';
+      const message = this.t(
+        approuver ? 'ecran.services-rendus.correction-approuvee' : 'ecran.services-rendus.correction-refusee',
+      );
       this.notifications.succes(message);
       this.annonce.set(message);
       await this.chargerLesCorrections();
