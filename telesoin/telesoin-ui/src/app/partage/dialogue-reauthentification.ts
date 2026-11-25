@@ -9,6 +9,7 @@ import { SortieVersLeFournisseur } from '../noyau/sortie-vers-le-fournisseur';
 import { Dialogue } from './dialogue';
 import { libellesDeLEcran } from '../noyau/libelles';
 import { LIBELLES_DIALOGUE_REAUTHENTIFICATION } from './libelles-dialogue-reauthentification';
+import { AnnonceDuRefus } from '../noyau/refus-du-serveur';
 
 /**
  * Confirmation d'identité avant une action sensible (devis 18.9; ADR-0025).
@@ -22,7 +23,7 @@ import { LIBELLES_DIALOGUE_REAUTHENTIFICATION } from './libelles-dialogue-reauth
 @Component({
   selector: 'ts-dialogue-reauthentification',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Dialogue, FormsModule],
+  imports: [AnnonceDuRefus, Dialogue, FormsModule],
   template: `
     <ts-dialogue [titre]="t('ecran.dialogue-reauthentification.confirmez-votre-identite')" [ouvert]="reauthentification.ouverte()" (ferme)="abandonner()">
       <!--
@@ -62,7 +63,7 @@ import { LIBELLES_DIALOGUE_REAUTHENTIFICATION } from './libelles-dialogue-reauth
         </form>
       }
       @if (echec()) {
-        <p class="echec" role="alert">{{ echec() }}</p>
+        <p class="echec" role="alert" [tsRefusDuServeur]="echec()">{{ echec() }}</p>
       }
       }
     </ts-dialogue>

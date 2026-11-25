@@ -87,7 +87,7 @@ export interface VueRealisation {
 }
 
 /** Ce que dit le serveur d'un refus, en clair; à défaut, une phrase qui dit quoi faire. */
-const REFUS_SANS_DETAIL = (traduire: Traduction<keyof typeof LIBELLES_SERVICE_TACHES> = livre(LIBELLES_SERVICE_TACHES)) => (traduire('ecran.service-taches.la-realisation-n-a-pas-pu-etre-consignee'));
+const REFUS_SANS_DETAIL = (traduire: Traduction<keyof typeof LIBELLES_SERVICE_TACHES>) => (traduire('ecran.service-taches.la-realisation-n-a-pas-pu-etre-consignee'));
 
 /** Nature d'un pas d'historique : l'écran ne la devine pas à partir de champs absents. */
 export type NatureDEtape = 'OUVERTURE' | 'TRANSITION' | 'REASSIGNATION';

@@ -7,6 +7,7 @@ import { STYLES_SIGNATURES } from './styles-signatures';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_REGLES_DE_SIGNATURE } from './libelles-regles-de-signature';
 import { LIBELLES_SERVICE_SIGNATURES } from '../../partage/libelles-service-signatures';
+import { AnnonceDuRefus } from '../../noyau/refus-du-serveur';
 
 interface Saisie {
   type: string;
@@ -26,7 +27,7 @@ interface Saisie {
 @Component({
   selector: 'ts-regles-de-signature',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule],
+  imports: [AnnonceDuRefus, FormsModule],
   styles: STYLES_SIGNATURES,
   template: `
     <header class="ts-entete-page">
@@ -121,7 +122,7 @@ interface Saisie {
                         [attr.aria-describedby]="erreur() ? 'regle-erreur' : null" [(ngModel)]="saisie.motif"></textarea>
             </div>
             @if (erreur()) {
-              <p class="erreur champ--large" id="regle-erreur" role="alert">{{ erreur() }}</p>
+              <p class="erreur champ--large" id="regle-erreur" role="alert" [tsRefusDuServeur]="erreur()">{{ erreur() }}</p>
             }
             <div class="actions champ--large">
               <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.regles-de-signature.publier-la-version') }}</button>

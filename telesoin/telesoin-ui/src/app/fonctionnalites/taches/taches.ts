@@ -30,6 +30,7 @@ import { LIBELLES_TACHES } from './libelles-taches';
 import { LIBELLES_SERVICE_TACHES } from './libelles-service-taches';
 import { LIBELLES_SAISIE_D_OUVERTURE } from './libelles-saisie-d-ouverture';
 import { LIBELLES_SAISIE_DE_REALISATION } from './libelles-saisie-de-realisation';
+import { AnnonceDuRefus } from '../../noyau/refus-du-serveur';
 
 /**
  * File des tâches de suivi — section 8 de l'avis (lot G).
@@ -47,7 +48,7 @@ import { LIBELLES_SAISIE_DE_REALISATION } from './libelles-saisie-de-realisation
 @Component({
   selector: 'ts-taches',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SelecteurUsager, TuileIndicateur, ChargeurProgressif, DatePipe, RouterLink, Dialogue],
+  imports: [AnnonceDuRefus, SelecteurUsager, TuileIndicateur, ChargeurProgressif, DatePipe, RouterLink, Dialogue],
   template: `
     <section class="entete">
       <div>
@@ -135,7 +136,7 @@ import { LIBELLES_SAISIE_DE_REALISATION } from './libelles-saisie-de-realisation
         </div>
 
         @if (erreurDOuverture(); as erreur) {
-          <p class="realisation__erreur" role="alert">{{ erreur }}</p>
+          <p class="realisation__erreur" role="alert" [tsRefusDuServeur]="erreur">{{ erreur }}</p>
         }
 
         <div class="formulaire__actions">
@@ -214,7 +215,7 @@ import { LIBELLES_SAISIE_DE_REALISATION } from './libelles-saisie-de-realisation
             />
           </label>
           @if (erreurDeRealisation(); as erreur) {
-            <p id="erreur-realisation" class="realisation__erreur" role="alert">{{ erreur }}</p>
+            <p id="erreur-realisation" class="realisation__erreur" role="alert" [tsRefusDuServeur]="erreur">{{ erreur }}</p>
           }
           <div class="formulaire__actions realisation__actions">
             <button type="button" class="ts-bouton" (click)="fermerLAchevement()">{{ t('ecran.taches.annuler') }}</button>

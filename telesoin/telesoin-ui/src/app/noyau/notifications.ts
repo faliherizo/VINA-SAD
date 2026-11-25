@@ -1,5 +1,7 @@
 import { Injectable, signal } from '@angular/core';
 
+import { CodeDeLangue } from './langues';
+
 export type TonNotification = 'succes' | 'information' | 'avertissement' | 'erreur';
 
 export interface Notification {
@@ -15,6 +17,8 @@ export interface Notification {
    * ne conduit jamais hors de la plateforme.
    */
   readonly lien?: string;
+  /** La langue du titre, quand le message vient de la coquille et non de l'écran affiché (ADR-0108). */
+  readonly langue?: CodeDeLangue;
   /** Ce que le lien propose de faire, écrit à l'impératif. */
   readonly libelleDuLien?: string;
 }
@@ -61,6 +65,7 @@ export class Notifications {
     titre: string,
     detail?: string,
     lien?: { chemin: string; libelle: string },
+    langue?: CodeDeLangue,
   ): void {
     const notification: Notification = {
       identifiant: ++this.compteur,
@@ -69,6 +74,7 @@ export class Notifications {
       detail,
       lien: lien?.chemin,
       libelleDuLien: lien?.libelle,
+      langue,
     };
     this.file.update((messages) => [...messages, notification].slice(-PILE_MAXIMALE));
 
@@ -95,8 +101,8 @@ export class Notifications {
     this.publier('avertissement', titre, detail, lien);
   }
 
-  erreur(titre: string, detail?: string): void {
-    this.publier('erreur', titre, detail);
+  erreur(titre: string, detail?: string, langue?: CodeDeLangue): void {
+    this.publier('erreur', titre, detail, undefined, langue);
   }
 
   /**

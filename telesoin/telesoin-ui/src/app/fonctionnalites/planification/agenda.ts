@@ -26,14 +26,14 @@ import {
   refusDAssignation,
   texteOuRien,
 } from './service-planification';
-import { libellesDeLEcran, Traduction, livre } from '../../noyau/libelles';
+import { libellesDeLEcran, Traduction } from '../../noyau/libelles';
 import { LIBELLES_AGENDA } from './libelles-agenda';
 import { LIBELLES_SERVICE_PLANIFICATION } from './libelles-service-planification';
 
 type Portee = 'moi' | 'intervenant' | 'equipe';
 type Geste = 'assigner' | 'deplacer' | 'annuler';
 
-const JOURS_DE_LA_SEMAINE = (traduire: Traduction<keyof typeof LIBELLES_AGENDA> = livre(LIBELLES_AGENDA)) => ([
+const JOURS_DE_LA_SEMAINE = (traduire: Traduction<keyof typeof LIBELLES_AGENDA>) => ([
   { code: 'MONDAY', get libelle() { return traduire('ecran.agenda.lundi'); } },
   { code: 'TUESDAY', get libelle() { return traduire('ecran.agenda.mardi'); } },
   { code: 'WEDNESDAY', get libelle() { return traduire('ecran.agenda.mercredi'); } },

@@ -23,6 +23,7 @@ import { STYLES_BILLETTERIE } from './styles-billetterie';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_DEMANDES_DE_SOUTIEN } from './libelles-demandes-de-soutien';
 import { LIBELLES_LIBELLES_BILLETTERIE } from './libelles-libelles-billetterie';
+import { AnnonceDuRefus } from '../../noyau/refus-du-serveur';
 
 /**
  * Demandes de soutien de l'établissement (Devis 14.1, 14.2; ADR-0105) — consigner une demande, obtenir son numéro de
@@ -31,7 +32,7 @@ import { LIBELLES_LIBELLES_BILLETTERIE } from './libelles-libelles-billetterie';
 @Component({
   selector: 'ts-demandes-de-soutien',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, FormsModule],
+  imports: [AnnonceDuRefus, DatePipe, FormsModule],
   styles: STYLES_BILLETTERIE,
   template: `
     <header class="ts-entete-page">
@@ -96,7 +97,7 @@ import { LIBELLES_LIBELLES_BILLETTERIE } from './libelles-libelles-billetterie';
             </p>
           </div>
           @if (erreur()) {
-            <p class="erreur" role="alert">{{ erreur() }}</p>
+            <p class="erreur" role="alert" [tsRefusDuServeur]="erreur()">{{ erreur() }}</p>
           }
           <div class="actions">
             <button type="submit" class="ts-bouton ts-bouton--principal" [disabled]="envoi()">{{ t('ecran.demandes-de-soutien.envoyer-la-demande') }}</button>
@@ -199,7 +200,7 @@ import { LIBELLES_LIBELLES_BILLETTERIE } from './libelles-libelles-billetterie';
                     </div>
                   }
                   @if (erreurDeSuivi()) {
-                    <p class="erreur" role="alert">{{ erreurDeSuivi() }}</p>
+                    <p class="erreur" role="alert" [tsRefusDuServeur]="erreurDeSuivi()">{{ erreurDeSuivi() }}</p>
                   }
                 </div>
               }

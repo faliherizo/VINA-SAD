@@ -8,6 +8,7 @@ import { Notifications } from '../../noyau/notifications';
 import { LIBELLES_DES_FACTURES_DES_PRESTATAIRES } from './libelles-des-factures';
 import { TAILLE_MAXIMALE, fichierEnBase64 } from './modele-de-format';
 import { DetailDuPartenaire, Partenaire, ServicePartenaires } from '../partenaires/service-partenaires';
+import { LIBELLES_FACTURES_DES_PRESTATAIRES } from './libelles-factures-des-prestataires';
 
 export interface VueTarif {
   readonly identifiant: string;
@@ -69,19 +70,18 @@ export function enDollars(cents: number | null | undefined): string {
   selector: 'ts-factures-des-prestataires',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h1>Factures des prestataires</h1>
+    <h1>{{ t('ecran.factures-des-prestataires.factures-des-prestataires') }}</h1>
     <p class="introduction">
-      Chaque ligne facturée est rapprochée de l'entente et de son tarif, du mandat confié et du service réalisé.
-      Une facture s'approuve — avec un motif si des écarts demeurent — ou se conteste.
+      {{ t('ecran.factures-des-prestataires.chaque-ligne-facturee-est-rapprochee') }}
     </p>
 
     <section class="ts-carte" aria-labelledby="titre-prestataire">
-      <div class="ts-carte__entete"><h2 id="titre-prestataire">Choix du prestataire</h2></div>
+      <div class="ts-carte__entete"><h2 id="titre-prestataire">{{ t('ecran.factures-des-prestataires.choix-du-prestataire') }}</h2></div>
       <div class="ts-carte__corps grille">
         <div class="ts-champ">
-          <label class="ts-champ__intitule" for="facturation-partenaire">Prestataire</label>
+          <label class="ts-champ__intitule" for="facturation-partenaire">{{ t('ecran.factures-des-prestataires.prestataire') }}</label>
           <select id="facturation-partenaire" class="ts-champ__controle" (change)="choisir($any($event.target).value)">
-            <option value="">Choisir…</option>
+            <option value="">{{ t('ecran.factures-des-prestataires.choisir') }}</option>
             @for (partenaire of partenaires(); track partenaire.identifiant) {
               <option [value]="partenaire.identifiant">{{ partenaire.fiche.nom }}</option>
             }
@@ -92,56 +92,55 @@ export function enDollars(cents: number | null | undefined): string {
 
     @if (detail(); as d) {
       <section class="ts-carte" aria-labelledby="titre-tarifs">
-        <div class="ts-carte__entete"><h2 id="titre-tarifs">Tarifs des ententes</h2></div>
+        <div class="ts-carte__entete"><h2 id="titre-tarifs">{{ t('ecran.factures-des-prestataires.tarifs-des-ententes') }}</h2></div>
         <div class="ts-carte__corps">
           @if (tarifs().length === 0) {
-            <p role="status">Aucun tarif : chaque ligne facturée sera « sans tarif ».</p>
+            <p role="status">{{ t('ecran.factures-des-prestataires.aucun-tarif-chaque-ligne-facturee-sera') }}</p>
           }
           <ul class="tarifs" role="list">
             @for (tarif of tarifs(); track tarif.identifiant) {
-              <li>{{ nomDuService(tarif.service) }} : {{ dollars(tarif.prixEnCents) }} par {{ tarif.unite === 'HEURE' ? 'heure' : 'visite' }},
-                du {{ tarif.du }}{{ tarif.au ? ' au ' + tarif.au : '' }}</li>
+              <li>{{ t(tarif.unite === 'HEURE' ? 'ecran.factures-des-prestataires.par-heure' : 'ecran.factures-des-prestataires.par-visite', { nomDuService: nomDuService(tarif.service), dollars: dollars(tarif.prixEnCents), du: tarif.du, au: tarif.au ? (' ' + t('ecran.factures-des-prestataires.au', { au: tarif.au })) : '' }) }}</li>
             }
           </ul>
           <form class="grille" (submit)="$event.preventDefault(); ajouterUnTarif()">
             <div class="ts-champ">
-              <label class="ts-champ__intitule" for="tarif-entente">Entente</label>
+              <label class="ts-champ__intitule" for="tarif-entente">{{ t('ecran.factures-des-prestataires.entente') }}</label>
               <select id="tarif-entente" class="ts-champ__controle" (change)="entente.set($any($event.target).value)">
-                <option value="">Choisir…</option>
+                <option value="">{{ t('ecran.factures-des-prestataires.choisir') }}</option>
                 @for (uneEntente of d.ententes; track uneEntente.identifiant) {
                   <option [value]="uneEntente.identifiant">{{ uneEntente.reference }}</option>
                 }
               </select>
             </div>
             <div class="ts-champ">
-              <label class="ts-champ__intitule" for="tarif-service">Service</label>
+              <label class="ts-champ__intitule" for="tarif-service">{{ t('ecran.factures-des-prestataires.service') }}</label>
               <select id="tarif-service" class="ts-champ__controle" (change)="service.set($any($event.target).value)">
-                <option value="">Choisir…</option>
+                <option value="">{{ t('ecran.factures-des-prestataires.choisir') }}</option>
                 @for (unService of servicesDeLEntente(); track unService.identifiant) {
                   <option [value]="unService.identifiant">{{ unService.libelle }}</option>
                 }
               </select>
             </div>
             <div class="ts-champ">
-              <label class="ts-champ__intitule" for="tarif-unite">Unité</label>
+              <label class="ts-champ__intitule" for="tarif-unite">{{ t('ecran.factures-des-prestataires.unite') }}</label>
               <select id="tarif-unite" class="ts-champ__controle" (change)="unite.set($any($event.target).value)">
-                <option value="HEURE">Heure</option>
-                <option value="VISITE">Visite</option>
+                <option value="HEURE">{{ t('ecran.factures-des-prestataires.heure') }}</option>
+                <option value="VISITE">{{ t('ecran.factures-des-prestataires.visite') }}</option>
               </select>
             </div>
             <div class="ts-champ">
-              <label class="ts-champ__intitule" for="tarif-prix">Prix unitaire ($)</label>
+              <label class="ts-champ__intitule" for="tarif-prix">{{ t('ecran.factures-des-prestataires.prix-unitaire') }}</label>
               <input id="tarif-prix" class="ts-champ__controle" inputmode="decimal" [value]="prix()"
                      (input)="prix.set($any($event.target).value)" />
             </div>
             <div class="ts-champ">
-              <label class="ts-champ__intitule" for="tarif-du">À compter du</label>
+              <label class="ts-champ__intitule" for="tarif-du">{{ t('ecran.factures-des-prestataires.a-compter') }}</label>
               <input id="tarif-du" type="date" class="ts-champ__controle" [value]="tarifDu()"
                      (input)="tarifDu.set($any($event.target).value)" />
             </div>
             <div class="actions">
               <button type="submit" class="ts-bouton" [disabled]="!entente() || !service() || !prixEnCents() || !tarifDu()">
-                Ajouter le tarif
+                {{ t('ecran.factures-des-prestataires.ajouter-le-tarif') }}
               </button>
             </div>
           </form>
@@ -149,20 +148,20 @@ export function enDollars(cents: number | null | undefined): string {
       </section>
 
       <section class="ts-carte" aria-labelledby="titre-import">
-        <div class="ts-carte__entete"><h2 id="titre-import">Importer une facture</h2></div>
+        <div class="ts-carte__entete"><h2 id="titre-import">{{ t('ecran.factures-des-prestataires.importer-une-facture') }}</h2></div>
         <form class="ts-carte__corps grille" (submit)="$event.preventDefault(); importer()">
           <div class="ts-champ">
-            <label class="ts-champ__intitule" for="facture-numero">Numéro de la facture</label>
+            <label class="ts-champ__intitule" for="facture-numero">{{ t('ecran.factures-des-prestataires.numero-de-la-facture') }}</label>
             <input id="facture-numero" class="ts-champ__controle" maxlength="60" [value]="numero()"
                    (input)="numero.set($any($event.target).value)" />
           </div>
           <div class="ts-champ">
-            <label class="ts-champ__intitule" for="facture-du">Période du</label>
+            <label class="ts-champ__intitule" for="facture-du">{{ t('ecran.factures-des-prestataires.periode') }}</label>
             <input id="facture-du" type="date" class="ts-champ__controle" [value]="du()"
                    (input)="du.set($any($event.target).value)" />
           </div>
           <div class="ts-champ">
-            <label class="ts-champ__intitule" for="facture-au">au</label>
+            <label class="ts-champ__intitule" for="facture-au">{{ t('ecran.factures-des-prestataires.au-2') }}</label>
             <input id="facture-au" type="date" class="ts-champ__controle" [value]="au()"
                    (input)="au.set($any($event.target).value)" />
           </div>
@@ -177,29 +176,26 @@ export function enDollars(cents: number | null | undefined): string {
           </div>
           <div class="actions">
             <button type="submit" class="ts-bouton ts-bouton--principal"
-                    [disabled]="!numero().trim() || !du() || !au() || !fichier()">Importer et rapprocher</button>
+                    [disabled]="!numero().trim() || !du() || !au() || !fichier()">{{ t('ecran.factures-des-prestataires.importer-et-rapprocher') }}</button>
           </div>
         </form>
       </section>
     }
 
     <section class="ts-carte" aria-labelledby="titre-factures">
-      <div class="ts-carte__entete"><h2 id="titre-factures">Factures reçues</h2></div>
+      <div class="ts-carte__entete"><h2 id="titre-factures">{{ t('ecran.factures-des-prestataires.factures-recues') }}</h2></div>
       <div class="ts-carte__corps">
         @if (factures().length === 0) {
-          <p role="status">Aucune facture reçue.</p>
+          <p role="status">{{ t('ecran.factures-des-prestataires.aucune-facture-recue') }}</p>
         }
         <ul class="factures" role="list">
           @for (facture of factures(); track facture.identifiant) {
             <li class="facture">
               <p class="facture__titre">
-                <strong>Facture {{ facture.numero }}</strong>, du {{ facture.du }} au {{ facture.au }} :
-                {{ dollars(facture.montantEnCents) }} — {{ facture.lignesEnEcart }} ligne(s) en écart sur {{ facture.lignes }}
-                ({{ dollars(facture.montantEnEcartEnCents) }}).
-                {{ facture.decision === 'APPROUVEE' ? 'Approuvée.' : facture.decision === 'CONTESTEE' ? 'Contestée.' : 'À décider.' }}
+                <strong>{{ t('ecran.factures-des-prestataires.facture', { numero: facture.numero }) }}</strong>{{ t('ecran.factures-des-prestataires.du-au-ligne-s-en-ecart', { du: facture.du, au: facture.au, dollars: dollars(facture.montantEnCents), lignesEnEcart: facture.lignesEnEcart, lignes: facture.lignes, dollars2: dollars(facture.montantEnEcartEnCents), decision: facture.decision === 'APPROUVEE' ? t('ecran.factures-des-prestataires.approuvee') : t(facture.decision === 'CONTESTEE' ? 'ecran.factures-des-prestataires.contestee' : 'ecran.factures-des-prestataires.a-decider') }) }}
               </p>
               <button type="button" class="ts-bouton" (click)="ouvrir(facture)"
-                      [attr.aria-expanded]="ouverte()?.identifiant === facture.identifiant">Détail</button>
+                      [attr.aria-expanded]="ouverte()?.identifiant === facture.identifiant">{{ t('ecran.factures-des-prestataires.detail') }}</button>
             </li>
           }
         </ul>
@@ -208,13 +204,13 @@ export function enDollars(cents: number | null | undefined): string {
 
     @if (ouverte(); as f) {
       <section class="ts-carte" aria-labelledby="titre-detail">
-        <div class="ts-carte__entete"><h2 id="titre-detail">Facture {{ f.numero }} : rapprochement</h2></div>
+        <div class="ts-carte__entete"><h2 id="titre-detail">{{ t('ecran.factures-des-prestataires.facture-rapprochement', { numero: f.numero }) }}</h2></div>
         <div class="ts-carte__corps">
           <table class="tableau">
             <thead>
               <tr>
-                <th scope="col">Ligne</th><th scope="col">NAM</th><th scope="col">Jour</th><th scope="col">Service</th>
-                <th scope="col">Quantité</th><th scope="col">Facturé</th><th scope="col">Au tarif</th><th scope="col">Écarts</th>
+                <th scope="col">{{ t('ecran.factures-des-prestataires.ligne') }}</th><th scope="col">{{ t('ecran.factures-des-prestataires.nam') }}</th><th scope="col">{{ t('ecran.factures-des-prestataires.jour') }}</th><th scope="col">{{ t('ecran.factures-des-prestataires.service') }}</th>
+                <th scope="col">{{ t('ecran.factures-des-prestataires.quantite') }}</th><th scope="col">{{ t('ecran.factures-des-prestataires.facture-2') }}</th><th scope="col">{{ t('ecran.factures-des-prestataires.au-tarif') }}</th><th scope="col">{{ t('ecran.factures-des-prestataires.ecarts') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -227,28 +223,28 @@ export function enDollars(cents: number | null | undefined): string {
                   <td data-intitule="Quantité">{{ ligne.quantite }}</td>
                   <td data-intitule="Facturé">{{ dollars(ligne.montantEnCents) }}</td>
                   <td data-intitule="Au tarif">{{ dollars(ligne.montantAttenduEnCents) }}</td>
-                  <td data-intitule="Écarts">{{ ligne.libellesDEcarts.length ? ligne.libellesDEcarts.join(' ; ') : 'Concorde' }}</td>
+                  <td data-intitule="Écarts">{{ ligne.libellesDEcarts.length ? ligne.libellesDEcarts.join(' ; ') : t('ecran.factures-des-prestataires.concorde') }}</td>
                 </tr>
               }
             </tbody>
           </table>
           @if (f.decision) {
-            <p role="status">{{ f.decision === 'APPROUVEE' ? 'Approuvée' : 'Contestée' }} par {{ f.decideePar }}{{ f.motif ? ' — ' + f.motif : '' }}.</p>
+            <p role="status">{{ t(f.decision === 'APPROUVEE' ? 'ecran.factures-des-prestataires.approuvee-2' : 'ecran.factures-des-prestataires.contestee-2', { decideePar: f.decideePar, motif: f.motif ? ' — ' + f.motif : '' }) }}</p>
           } @else {
             <form class="grille decision" (submit)="$event.preventDefault(); decider(f)">
               <div class="ts-champ">
-                <label class="ts-champ__intitule" for="decision-issue">Décision</label>
+                <label class="ts-champ__intitule" for="decision-issue">{{ t('ecran.factures-des-prestataires.decision') }}</label>
                 <select id="decision-issue" class="ts-champ__controle" (change)="issue.set($any($event.target).value)">
-                  <option value="APPROUVEE">Approuver</option>
-                  <option value="CONTESTEE">Contester</option>
+                  <option value="APPROUVEE">{{ t('ecran.factures-des-prestataires.approuver') }}</option>
+                  <option value="CONTESTEE">{{ t('ecran.factures-des-prestataires.contester') }}</option>
                 </select>
               </div>
               <div class="ts-champ">
-                <label class="ts-champ__intitule" for="decision-motif">Motif</label>
+                <label class="ts-champ__intitule" for="decision-motif">{{ t('ecran.factures-des-prestataires.motif') }}</label>
                 <input id="decision-motif" class="ts-champ__controle" maxlength="500" [value]="motif()"
                        (input)="motif.set($any($event.target).value)" />
               </div>
-              <div class="actions"><button type="submit" class="ts-bouton ts-bouton--principal">Décider</button></div>
+              <div class="actions"><button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.factures-des-prestataires.decider') }}</button></div>
             </form>
           }
         </div>
@@ -282,7 +278,7 @@ export class FacturesDesPrestataires implements OnInit {
   private readonly partenairesService = inject(ServicePartenaires);
   private readonly notifications = inject(Notifications);
 
-  protected readonly t = libellesDeLEcran(LIBELLES_DES_FACTURES_DES_PRESTATAIRES);
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_DES_FACTURES_DES_PRESTATAIRES, ...LIBELLES_FACTURES_DES_PRESTATAIRES });
   protected readonly partenaires = signal<readonly Partenaire[]>([]);
   protected readonly partenaire = signal('');
   protected readonly detail = signal<DetailDuPartenaire | null>(null);
@@ -357,7 +353,7 @@ export class FacturesDesPrestataires implements OnInit {
         urlApi(`/api/facturation/partenaires/${encodeURIComponent(this.partenaire())}/tarifs`),
         { entente: this.entente(), service: this.service(), unite: this.unite(), prixEnCents: this.prixEnCents(),
           du: this.tarifDu(), au: null }));
-      this.notifications.succes('Tarif ajouté', `${this.dollars(this.prixEnCents())} par ${this.unite() === 'HEURE' ? 'heure' : 'visite'}.`);
+      this.notifications.succes(this.t('ecran.factures-des-prestataires.tarif-ajoute'), this.t(this.unite() === 'HEURE' ? 'ecran.factures-des-prestataires.par-heure-2' : 'ecran.factures-des-prestataires.par-visite-2', { dollars: this.dollars(this.prixEnCents()) }));
       this.prix.set('');
       await this.chargerLesTarifs();
     } catch {
@@ -376,7 +372,7 @@ export class FacturesDesPrestataires implements OnInit {
       const facture = await firstValueFrom(this.http.post<VueFacture>(urlApi('/api/facturation/factures'),
         { partenaire: this.partenaire(), numero: this.numero().trim(), du: this.du(), au: this.au(),
           fichier: this.fichier() }));
-      this.notifications.succes('Facture rapprochée', `${facture.lignesEnEcart} ligne(s) en écart sur ${facture.lignes}.`);
+      this.notifications.succes(this.t('ecran.factures-des-prestataires.facture-rapprochee'), this.t('ecran.factures-des-prestataires.ligne-s-en-ecart', { lignesEnEcart: facture.lignesEnEcart, lignes: facture.lignes }));
       this.ouverte.set(facture);
       await this.chargerLesFactures();
     } catch {

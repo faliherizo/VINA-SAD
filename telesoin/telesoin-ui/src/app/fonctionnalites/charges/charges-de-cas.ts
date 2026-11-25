@@ -18,6 +18,7 @@ import {
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_CHARGES_DE_CAS } from './libelles-charges-de-cas';
 import { LIBELLES_SERVICE_CHARGES } from './libelles-service-charges';
+import { AnnonceDuRefus } from '../../noyau/refus-du-serveur';
 
 /**
  * La charge de cas (critère 5.10 du Devis, ADR-0045) : par intervenant, ses usagers attribués comparés à la
@@ -28,7 +29,7 @@ import { LIBELLES_SERVICE_CHARGES } from './libelles-service-charges';
 @Component({
   selector: 'ts-charges-de-cas',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule],
+  imports: [AnnonceDuRefus, FormsModule],
   styles: [
     STYLES_DES_HORAIRES,
     STYLES_DES_CHARGES,
@@ -90,7 +91,7 @@ import { LIBELLES_SERVICE_CHARGES } from './libelles-service-charges';
           <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.charges-de-cas.afficher') }}</button>
         </form>
         @if (erreur()) {
-          <p class="erreur" role="alert">{{ erreur() }}</p>
+          <p class="erreur" role="alert" [tsRefusDuServeur]="erreur()">{{ erreur() }}</p>
         }
         @if (charge(); as c) {
           <p class="totaux">{{ t('ecran.charges-de-cas.au', { le: c.le }) }}</p>
@@ -223,7 +224,7 @@ import { LIBELLES_SERVICE_CHARGES } from './libelles-service-charges';
               </div>
             </div>
             @if (erreurDAttribution()) {
-              <p class="erreur" role="alert">{{ erreurDAttribution() }}</p>
+              <p class="erreur" role="alert" [tsRefusDuServeur]="erreurDAttribution()">{{ erreurDAttribution() }}</p>
             }
             <div class="actions">
               <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.charges-de-cas.attribuer') }}</button>
@@ -262,7 +263,7 @@ import { LIBELLES_SERVICE_CHARGES } from './libelles-service-charges';
                       </div>
                     </div>
                     @if (erreursDeFin()[attribution.identifiant]; as erreurDeFin) {
-                      <p class="erreur" role="alert">{{ erreurDeFin }}</p>
+                      <p class="erreur" role="alert" [tsRefusDuServeur]="erreurDeFin">{{ erreurDeFin }}</p>
                     }
                     <div class="actions">
                       <button type="submit" class="ts-bouton">{{ t('ecran.charges-de-cas.terminer-l-attribution-2', { intervenant: attribution.intervenant }) }}</button>

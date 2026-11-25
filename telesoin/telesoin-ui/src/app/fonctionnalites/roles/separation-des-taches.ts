@@ -7,6 +7,7 @@ import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_SEPARATION_DES_TACHES } from './libelles-separation-des-taches';
+import { AnnonceDuRefus } from '../../noyau/refus-du-serveur';
 
 /** Critère 18.8 : deux permissions qu'une même personne ne peut détenir ensemble. */
 interface VueIncompatibilite {
@@ -31,7 +32,7 @@ const MOTIF_MAXIMAL = 500;
 @Component({
   selector: 'ts-separation-des-taches',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe],
+  imports: [AnnonceDuRefus, DatePipe],
   template: `
     <section class="ts-carte" aria-labelledby="titre-separation">
       <div class="ts-carte__entete"><h2 id="titre-separation">{{ t('ecran.separation-des-taches.separation-des-taches') }}</h2></div>
@@ -103,7 +104,7 @@ const MOTIF_MAXIMAL = 500;
             </p>
           </div>
           @if (erreur()) {
-            <p class="erreur formulaire__large" role="alert">{{ erreur() }}</p>
+            <p class="erreur formulaire__large" role="alert" [tsRefusDuServeur]="erreur()">{{ erreur() }}</p>
           }
           <div class="formulaire__large pied">
             <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.separation-des-taches.declarer-l-incompatibilite') }}</button>

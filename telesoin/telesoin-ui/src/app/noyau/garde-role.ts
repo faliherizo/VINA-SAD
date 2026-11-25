@@ -2,6 +2,8 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router, UrlTree } from '@angular/router';
 
 import { ContexteUtilisateur, Role } from './contexte-utilisateur';
+import { libellesDeLEcran } from './libelles';
+import { LIBELLES_DES_REFUS } from './libelles-des-refus';
 import { Notifications } from './notifications';
 
 /**
@@ -39,10 +41,10 @@ export function gardePermission(permission: string, ...rolesDeDepart: readonly R
 
 /** Renvoie à l'accueil en disant pourquoi, plutôt que d'ouvrir un écran dont tout serait refusé. */
 function refuser(): UrlTree {
+  const t = libellesDeLEcran(LIBELLES_DES_REFUS, { annonce: false });
   inject(Notifications).erreur(
-    'Écran non accessible',
-    "Votre habilitation ne permet pas d'ouvrir cet écran. Adressez-vous à la personne qui " +
-      'gère les accès de votre établissement.',
+    t('garde.non-accessible'),
+    t('garde.non-accessible.precision'),
   );
   return inject(Router).createUrlTree(['/accueil']);
 }

@@ -32,6 +32,11 @@ import {
   saisieInitiale,
   texteOuRien,
 } from './service-services-rendus';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_OCCURRENCE_A_RENDRE } from './libelles-occurrence-a-rendre';
+import { LIBELLES_SERVICE_SERVICES_RENDUS } from './libelles-service-services-rendus';
+import { LIBELLES_PREUVES_DE_CONFIRMATION } from './libelles-preuves-de-confirmation';
+import { AnnonceDuRefus } from '../../noyau/refus-du-serveur';
 
 type Geste = 'confirmer' | 'corriger';
 
@@ -44,7 +49,7 @@ type Geste = 'confirmer' | 'corriger';
 @Component({
   selector: 'ts-occurrence-a-rendre',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AppelsDeLOccurrenceEncart, ConsultationsDeLOccurrenceEncart, FormsModule, PreuveDeLaVersion, RouterLink,
+  imports: [AnnonceDuRefus, AppelsDeLOccurrenceEncart, ConsultationsDeLOccurrenceEncart, FormsModule, PreuveDeLaVersion, RouterLink,
     SaisieDeLaPreuveEncart],
   styles: [
     STYLES_DES_HORAIRES,
@@ -108,34 +113,34 @@ type Geste = 'confirmer' | 'corriger';
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
-        <h1>Service rendu</h1>
+        <h1>{{ t('ecran.occurrence-a-rendre.service-rendu') }}</h1>
         <p class="ts-entete-page__precision">
-          Ce qui était prévu, ce qui a été rendu, et les écarts entre les deux. Heures de l'établissement.
+          {{ t('ecran.occurrence-a-rendre.ce-qui-etait-prevu-ce-qui-a-ete-rendu') }}
         </p>
       </div>
     </header>
 
     <p class="ts-lecteur-ecran" role="status">{{ annonce() }}</p>
-    <p><a class="retour" routerLink="/agenda">Retour à l'agenda</a></p>
+    <p><a class="retour" routerLink="/agenda">{{ t('ecran.occurrence-a-rendre.retour-a-l-agenda') }}</a></p>
 
     @if (vue(); as occ) {
       <section class="ts-carte" aria-labelledby="titre-prevu">
         <div class="ts-carte__entete">
-          <h2 id="titre-prevu">Ce qui était prévu</h2>
+          <h2 id="titre-prevu">{{ t('ecran.occurrence-a-rendre.ce-qui-etait-prevu') }}</h2>
         </div>
         <div class="ts-carte__corps">
           <dl class="prevu">
-            <div><dt>Début</dt><dd>{{ heure(occ.debut) }}</dd></div>
-            <div><dt>Fin</dt><dd>{{ heure(occ.fin) }}</dd></div>
-            <div><dt>Durée prévue</dt><dd>{{ occ.dureeMinutes }} min</dd></div>
-            <div><dt>Usager</dt><dd>{{ occ.usager ?? 'Sans usager' }}</dd></div>
-            <div><dt>Équipe</dt><dd>{{ occ.equipe }}</dd></div>
-            <div><dt>Service planifié</dt><dd>{{ occ.service.libelle }}</dd></div>
-            <div><dt>Lieu</dt><dd>{{ occ.lieu }}</dd></div>
-            <div><dt>Intervenants</dt><dd>{{ occ.intervenants.length ? occ.intervenants.join(', ') : 'À assigner' }}</dd></div>
+            <div><dt>{{ t('ecran.occurrence-a-rendre.debut') }}</dt><dd>{{ heure(occ.debut) }}</dd></div>
+            <div><dt>{{ t('ecran.occurrence-a-rendre.fin') }}</dt><dd>{{ heure(occ.fin) }}</dd></div>
+            <div><dt>{{ t('ecran.occurrence-a-rendre.duree-prevue') }}</dt><dd>{{ t('ecran.occurrence-a-rendre.min', { dureeMinutes: occ.dureeMinutes }) }}</dd></div>
+            <div><dt>{{ t('ecran.occurrence-a-rendre.usager') }}</dt><dd>{{ occ.usager ?? t('ecran.occurrence-a-rendre.sans-usager') }}</dd></div>
+            <div><dt>{{ t('ecran.occurrence-a-rendre.equipe') }}</dt><dd>{{ occ.equipe }}</dd></div>
+            <div><dt>{{ t('ecran.occurrence-a-rendre.service-planifie') }}</dt><dd>{{ occ.service.libelle }}</dd></div>
+            <div><dt>{{ t('ecran.occurrence-a-rendre.lieu') }}</dt><dd>{{ occ.lieu }}</dd></div>
+            <div><dt>{{ t('ecran.occurrence-a-rendre.intervenants') }}</dt><dd>{{ occ.intervenants.length ? occ.intervenants.join(', ') : t('ecran.occurrence-a-rendre.a-assigner') }}</dd></div>
           </dl>
           @if (occ.annulee) {
-            <p class="statut">Occurrence annulée à la planification : il n'y a pas de service à confirmer.</p>
+            <p class="statut">{{ t('ecran.occurrence-a-rendre.occurrence-annulee-a-la-planification-il-n-y') }}</p>
           }
         </div>
       </section>
@@ -145,14 +150,14 @@ type Geste = 'confirmer' | 'corriger';
 
       <section class="ts-carte" aria-labelledby="titre-ecarts">
         <div class="ts-carte__entete">
-          <h2 id="titre-ecarts">Écarts</h2>
+          <h2 id="titre-ecarts">{{ t('ecran.occurrence-a-rendre.ecarts') }}</h2>
         </div>
         <div class="ts-carte__corps">
-          <ul class="liste" aria-label="Écarts de l'occurrence">
+          <ul class="liste" [attr.aria-label]="t('ecran.occurrence-a-rendre.ecarts-de-l-occurrence')">
             @for (ecart of occ.ecarts; track ecart.nature) {
               <li class="ligne"><p class="statut">{{ ecart.libelle }}</p></li>
             } @empty {
-              <li class="vide">Aucun écart : autorisé, planifié et rendu concordent.</li>
+              <li class="vide">{{ t('ecran.occurrence-a-rendre.aucun-ecart-autorise-planifie-et-rendu') }}</li>
             }
           </ul>
         </div>
@@ -161,51 +166,48 @@ type Geste = 'confirmer' | 'corriger';
       @if (occ.serviceRendu; as rendu) {
         <section class="ts-carte" aria-labelledby="titre-versions">
           <div class="ts-carte__entete">
-            <h2 id="titre-versions">Service rendu et ses versions</h2>
+            <h2 id="titre-versions">{{ t('ecran.occurrence-a-rendre.service-rendu-et-ses-versions') }}</h2>
           </div>
           <div class="ts-carte__corps">
-            <ol class="liste" aria-label="Versions du service rendu">
+            <ol class="liste" [attr.aria-label]="t('ecran.occurrence-a-rendre.versions-du-service-rendu')">
               @for (version of rendu.versions; track version.numero) {
                 <li class="ligne version" [attr.data-situation]="version.situation">
                   <div class="ligne__principal">
-                    <p class="ligne__titre">Version {{ version.numero }} — {{ version.statut.libelle }}</p>
+                    <p class="ligne__titre">{{ t('ecran.occurrence-a-rendre.version', { numero: version.numero, statut: version.statut.libelle }) }}</p>
                     <p class="statut">{{ situation(version) }}</p>
-                    <p class="detail">Service : {{ version.service.libelle }}</p>
+                    <p class="detail">{{ t('ecran.occurrence-a-rendre.service', { service: version.service.libelle }) }}</p>
                     @if (version.debut) {
                       <p class="detail">
-                        De {{ heure(version.debut) }} à {{ heure(version.fin) }} · {{ version.dureeMinutes }} min ·
-                        {{ version.lieu }}
+                        {{ t('ecran.occurrence-a-rendre.de-a-min', { heure: heure(version.debut), heure2: heure(version.fin), dureeMinutes: version.dureeMinutes, lieu: version.lieu }) }}
                       </p>
-                      <p class="detail">Tâches : {{ version.taches.length ? taches(version) : 'aucune cochée' }}</p>
+                      <p class="detail">{{ t('ecran.occurrence-a-rendre.taches', { version: version.taches.length ? taches(version) : t('ecran.occurrence-a-rendre.aucune-cochee') }) }}</p>
                     }
                     @if (version.motif) {
-                      <p class="detail">Motif : {{ version.motif.libelle }}{{ version.precision ? ' — ' + version.precision : '' }}</p>
+                      <p class="detail">{{ t('ecran.occurrence-a-rendre.motif', { motif: version.motif.libelle, precision: version.precision ? ' — ' + version.precision : '' }) }}</p>
                     }
                     @if (version.motifDeCorrection) {
-                      <p class="detail">Motif de la correction : {{ version.motifDeCorrection }}</p>
+                      <p class="detail">{{ t('ecran.occurrence-a-rendre.motif-de-la-correction', { motifDeCorrection: version.motifDeCorrection }) }}</p>
                     }
                     <p class="ligne__meta">
-                      {{ mecanisme(version) }} par {{ version.auteur }}, le {{ heure(version.le) }}
-                      {{ version.provenance ? '· provenance : ' + version.provenance : '' }}
+                      {{ t('ecran.occurrence-a-rendre.par', { mecanisme: mecanisme(version), auteur: version.auteur, heure: heure(version.le), provenance: version.provenance ? t('ecran.occurrence-a-rendre.provenance', { provenance: version.provenance }) : '' }) }}
                     </p>
                     <ts-preuve-de-la-version [preuve]="version.preuve" />
                     @if (version.decision; as decision) {
                       <p class="ligne__meta">
-                        {{ decision.approuvee ? 'Approuvée' : 'Refusée' }} par {{ decision.par }}
-                        {{ decision.motif ? '— ' + decision.motif : '' }}
+                        {{ t(decision.approuvee ? 'ecran.occurrence-a-rendre.approuvee' : 'ecran.occurrence-a-rendre.refusee', { par: decision.par, motif: decision.motif ? '— ' + decision.motif : '' }) }}
                       </p>
                     }
                   </div>
                   @if (occ.peutApprouver && version.situation === 'EN_ATTENTE') {
-                    <form class="formulaire" (ngSubmit)="decider(version, true)" aria-label="Trancher la correction">
+                    <form class="formulaire" (ngSubmit)="decider(version, true)" [attr.aria-label]="t('ecran.occurrence-a-rendre.trancher-la-correction')">
                       <div class="champ">
-                        <label for="motif-decision">Motif (obligatoire pour refuser)</label>
+                        <label for="motif-decision">{{ t('ecran.occurrence-a-rendre.motif-obligatoire-pour-refuser') }}</label>
                         <textarea id="motif-decision" class="ts-champ__controle" name="motifDecision"
                                   maxlength="500" [(ngModel)]="motifDecision"></textarea>
                       </div>
                       <div class="actions">
-                        <button type="submit" class="ts-bouton ts-bouton--principal">Approuver la correction</button>
-                        <button type="button" class="ts-bouton" (click)="decider(version, false)">Refuser la correction</button>
+                        <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.occurrence-a-rendre.approuver-la-correction') }}</button>
+                        <button type="button" class="ts-bouton" (click)="decider(version, false)">{{ t('ecran.occurrence-a-rendre.refuser-la-correction') }}</button>
                       </div>
                     </form>
                   }
@@ -213,11 +215,11 @@ type Geste = 'confirmer' | 'corriger';
               }
             </ol>
             @if (rendu.correctionEnAttente) {
-              <p class="aide">La version {{ rendu.correctionEnAttente }} attend son approbation par une autre personne.</p>
+              <p class="aide">{{ t('ecran.occurrence-a-rendre.la-version-attend-son-approbation', { correctionEnAttente: rendu.correctionEnAttente }) }}</p>
             } @else if (occ.peutProposer) {
               <div class="actions">
                 <button type="button" class="ts-bouton" [attr.aria-expanded]="geste() === 'corriger'"
-                        (click)="ouvrir('corriger')">Proposer une correction</button>
+                        (click)="ouvrir('corriger')">{{ t('ecran.occurrence-a-rendre.proposer-une-correction') }}</button>
               </div>
             }
           </div>
@@ -227,14 +229,14 @@ type Geste = 'confirmer' | 'corriger';
       @if (geste(); as g) {
         <section class="ts-carte" aria-labelledby="titre-saisie">
           <div class="ts-carte__entete">
-            <h2 id="titre-saisie">{{ g === 'confirmer' ? 'Confirmer le service' : 'Proposer une correction' }}</h2>
+            <h2 id="titre-saisie">{{ t(g === 'confirmer' ? 'ecran.occurrence-a-rendre.confirmer-le-service' : 'ecran.occurrence-a-rendre.proposer-une-correction') }}</h2>
           </div>
           <div class="ts-carte__corps">
             <form class="formulaire" (ngSubmit)="enregistrer(g)"
-                  [attr.aria-label]="g === 'confirmer' ? 'Confirmer le service' : 'Proposer une correction'">
+                  [attr.aria-label]="t(g === 'confirmer' ? 'ecran.occurrence-a-rendre.confirmer-le-service' : 'ecran.occurrence-a-rendre.proposer-une-correction')">
               <div class="grille">
                 <div class="champ">
-                  <label for="saisie-mecanisme">Mécanisme de confirmation</label>
+                  <label for="saisie-mecanisme">{{ t('ecran.occurrence-a-rendre.mecanisme-de-confirmation') }}</label>
                   <select id="saisie-mecanisme" class="ts-champ__controle" name="mode" [(ngModel)]="saisie.mode" required>
                     @for (mode of (g === 'confirmer' ? occ.mecanismes : correctionsPossibles(occ)); track mode) {
                       <option [value]="mode">{{ libellesDesMecanismes[mode] }}</option>
@@ -243,23 +245,23 @@ type Geste = 'confirmer' | 'corriger';
                 </div>
                 @if (saisie.mode === 'SAISIE_ADMINISTRATIVE') {
                   <div class="champ">
-                    <label for="saisie-provenance">Provenance (feuille de route, appel…)</label>
+                    <label for="saisie-provenance">{{ t('ecran.occurrence-a-rendre.provenance-feuille-de-route-appel') }}</label>
                     <input id="saisie-provenance" class="ts-champ__controle" type="text" name="provenance"
                            maxlength="500" [(ngModel)]="saisie.provenance" required />
                   </div>
                 }
                 <div class="champ">
-                  <label for="saisie-statut">Statut de réalisation</label>
+                  <label for="saisie-statut">{{ t('ecran.occurrence-a-rendre.statut-de-realisation') }}</label>
                   <select id="saisie-statut" class="ts-champ__controle" name="statut" [ngModel]="saisie.statut"
                           (ngModelChange)="choisirLeStatut($event)" required>
-                    <option value="">— Choisissez —</option>
+                    <option value="">{{ t('ecran.occurrence-a-rendre.choisissez') }}</option>
                     @for (statut of occ.choix.statuts; track statut.id) {
                       <option [value]="statut.id">{{ statut.libelle }}</option>
                     }
                   </select>
                 </div>
                 <div class="champ">
-                  <label for="saisie-service">Service rendu</label>
+                  <label for="saisie-service">{{ t('ecran.occurrence-a-rendre.service-rendu') }}</label>
                   <select id="saisie-service" class="ts-champ__controle" name="service" [(ngModel)]="saisie.service">
                     @for (service of occ.choix.services; track service.id) {
                       <option [value]="service.id">{{ service.libelle }}</option>
@@ -271,28 +273,28 @@ type Geste = 'confirmer' | 'corriger';
               @if (rendu()) {
                 <div class="grille">
                   <div class="champ">
-                    <label for="saisie-debut">Début</label>
+                    <label for="saisie-debut">{{ t('ecran.occurrence-a-rendre.debut') }}</label>
                     <input id="saisie-debut" class="ts-champ__controle" type="datetime-local" name="debut"
                            [(ngModel)]="saisie.debut" required />
                   </div>
                   <div class="champ">
-                    <label for="saisie-fin">Fin</label>
+                    <label for="saisie-fin">{{ t('ecran.occurrence-a-rendre.fin') }}</label>
                     <input id="saisie-fin" class="ts-champ__controle" type="datetime-local" name="fin"
                            [(ngModel)]="saisie.fin" required />
                   </div>
                   <div class="champ">
-                    <label for="saisie-duree">Durée effective (minutes, facultative)</label>
+                    <label for="saisie-duree">{{ t('ecran.occurrence-a-rendre.duree-effective-minutes-facultative') }}</label>
                     <input id="saisie-duree" class="ts-champ__controle" type="number" min="1" name="duree"
                            [(ngModel)]="saisie.dureeMinutes" />
                   </div>
                   <div class="champ">
-                    <label for="saisie-lieu">Lieu</label>
+                    <label for="saisie-lieu">{{ t('ecran.occurrence-a-rendre.lieu') }}</label>
                     <input id="saisie-lieu" class="ts-champ__controle" type="text" name="lieu" maxlength="300"
                            [(ngModel)]="saisie.lieu" required />
                   </div>
                 </div>
                 <fieldset>
-                  <legend>Tâches réalisées</legend>
+                  <legend>{{ t('ecran.occurrence-a-rendre.taches-realisees') }}</legend>
                   @for (tache of occ.choix.taches; track tache.id) {
                     <label class="case">
                       <input type="checkbox" [name]="'tache-' + tache.id" [checked]="saisie.taches.includes(tache.id)"
@@ -300,7 +302,7 @@ type Geste = 'confirmer' | 'corriger';
                       {{ tache.libelle }}
                     </label>
                   } @empty {
-                    <p class="aide">Aucune tâche n'est définie à l'écran Référentiels.</p>
+                    <p class="aide">{{ t('ecran.occurrence-a-rendre.aucune-tache-n-est-definie-a-l-ecran') }}</p>
                   }
                 </fieldset>
               }
@@ -308,10 +310,10 @@ type Geste = 'confirmer' | 'corriger';
               @if (nature() && nature() !== 'REALISE') {
                 <div class="grille">
                   <div class="champ">
-                    <label for="saisie-motif">{{ justificationExigee() ? 'Motif (exigé)' : 'Motif (facultatif)' }}</label>
+                    <label for="saisie-motif">{{ t(justificationExigee() ? 'ecran.occurrence-a-rendre.motif-exige' : 'ecran.occurrence-a-rendre.motif-facultatif') }}</label>
                     <select id="saisie-motif" class="ts-champ__controle" name="motif" [ngModel]="saisie.motif"
                             (ngModelChange)="choisirLeMotif($event)" [required]="justificationExigee()">
-                      <option value="">— Aucun —</option>
+                      <option value="">{{ t('ecran.occurrence-a-rendre.aucun') }}</option>
                       @for (motif of occ.choix.motifs; track motif.id) {
                         <option [value]="motif.id">{{ motif.libelle }}</option>
                       }
@@ -319,7 +321,7 @@ type Geste = 'confirmer' | 'corriger';
                   </div>
                   @if (motifChoisi()?.precisionExigee) {
                     <div class="champ">
-                      <label for="saisie-precision">Précision du motif</label>
+                      <label for="saisie-precision">{{ t('ecran.occurrence-a-rendre.precision-du-motif') }}</label>
                       <input id="saisie-precision" class="ts-champ__controle" type="text" name="precision"
                              maxlength="500" [(ngModel)]="saisie.precision" required />
                     </div>
@@ -333,44 +335,45 @@ type Geste = 'confirmer' | 'corriger';
 
               @if (g === 'corriger') {
                 <div class="champ">
-                  <label for="saisie-motif-correction">Motif de la correction</label>
+                  <label for="saisie-motif-correction">{{ t('ecran.occurrence-a-rendre.motif-de-la-correction-2') }}</label>
                   <textarea id="saisie-motif-correction" class="ts-champ__controle" name="motifCorrection"
                             maxlength="500" [(ngModel)]="motifCorrection" required></textarea>
                 </div>
               }
 
               @if (erreur()) {
-                <p class="erreur" role="alert">{{ erreur() }}</p>
+                <p class="erreur" role="alert" [tsRefusDuServeur]="erreur()">{{ erreur() }}</p>
               }
               <div class="actions">
                 <button type="submit" class="ts-bouton ts-bouton--principal">
-                  {{ g === 'confirmer' ? 'Confirmer le service' : 'Soumettre la correction' }}
+                  {{ t(g === 'confirmer' ? 'ecran.occurrence-a-rendre.confirmer-le-service' : 'ecran.occurrence-a-rendre.soumettre-la-correction') }}
                 </button>
                 @if (g === 'corriger') {
-                  <button type="button" class="ts-bouton ts-bouton--discret" (click)="fermer()">Fermer</button>
+                  <button type="button" class="ts-bouton ts-bouton--discret" (click)="fermer()">{{ t('ecran.occurrence-a-rendre.fermer') }}</button>
                 }
               </div>
             </form>
           </div>
         </section>
       } @else if (!occ.serviceRendu && !occ.annulee && !occ.mecanismes.length) {
-        <p class="aide">Aucun mécanisme de confirmation ne vous est offert pour cette occurrence.</p>
+        <p class="aide">{{ t('ecran.occurrence-a-rendre.aucun-mecanisme-de-confirmation-ne-vous') }}</p>
       }
       @if (!geste() && erreur()) {
-        <p class="erreur" role="alert">{{ erreur() }}</p>
+        <p class="erreur" role="alert" [tsRefusDuServeur]="erreur()">{{ erreur() }}</p>
       }
     } @else {
-      <p class="vide" [attr.role]="erreur() ? 'alert' : null">{{ erreur() || 'Chargement de l’occurrence…' }}</p>
+      <p class="vide" [attr.role]="erreur() ? 'alert' : null">{{ erreur() || t('ecran.occurrence-a-rendre.chargement-de-l-occurrence') }}</p>
     }
   `,
 })
 export class OccurrenceARendreEcran {
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_OCCURRENCE_A_RENDRE, ...LIBELLES_SERVICE_SERVICES_RENDUS, ...LIBELLES_PREUVES_DE_CONFIRMATION });
   private readonly service = inject(ServiceServicesRendus);
   private readonly notifications = inject(Notifications);
 
   readonly occurrence = input.required<string>();
 
-  protected readonly libellesDesMecanismes = LIBELLES_DES_MECANISMES;
+  protected readonly libellesDesMecanismes = LIBELLES_DES_MECANISMES(this.t);
   protected readonly heure = heureEnClair;
   protected readonly vue = signal<OccurrenceARendre | null>(null);
   protected readonly geste = signal<Geste | null>(null);
@@ -402,7 +405,7 @@ export class OccurrenceARendreEcran {
   protected reprendre(heures: HeuresDeLAppel): void {
     this.saisie = { ...this.saisie, debut: heures.debut.slice(0, 16), fin: heures.fin.slice(0, 16),
       dureeMinutes: heures.minutes };
-    this.annonce.set(`Heures de l’appel reprises : de ${heures.debut.slice(11, 16)} à ${heures.fin.slice(11, 16)}.`);
+    this.annonce.set(this.t('ecran.occurrence-a-rendre.heures-de-l-appel-reprises', { slice: heures.debut.slice(11, 16), slice2: heures.fin.slice(11, 16) }));
   }
   protected motifDecision = '';
 
@@ -424,11 +427,11 @@ export class OccurrenceARendreEcran {
   }
 
   protected situation(version: Version): string {
-    return LIBELLES_DES_SITUATIONS[version.situation];
+    return LIBELLES_DES_SITUATIONS(this.t)[version.situation];
   }
 
   protected mecanisme(version: Version): string {
-    return LIBELLES_DES_MECANISMES[version.mecanisme];
+    return LIBELLES_DES_MECANISMES(this.t)[version.mecanisme];
   }
 
   protected aUnePreuve(mode: Mecanisme | ''): boolean {
@@ -441,16 +444,16 @@ export class OccurrenceARendreEcran {
 
   /** Ce que l'usager relit avant de signer : le service tel qu'il est saisi, en clair. */
   protected recapitulatif(occ: OccurrenceARendre): string {
-    const statut = occ.choix.statuts.find((choix) => choix.id === this.saisie.statut)?.libelle ?? '— à choisir —';
+    const statut = occ.choix.statuts.find((choix) => choix.id === this.saisie.statut)?.libelle ?? this.t('ecran.occurrence-a-rendre.a-choisir');
     const service = occ.choix.services.find((choix) => choix.id === this.saisie.service)?.libelle ?? occ.service.libelle;
-    const lignes = [`Usager : ${occ.usager ?? '—'}`, `Service : ${service}`, `Statut : ${statut}`];
+    const lignes = [this.t('ecran.occurrence-a-rendre.usager-2', { usager: occ.usager ?? '—' }), this.t('ecran.occurrence-a-rendre.service', { service }), this.t('ecran.occurrence-a-rendre.statut', { statut })];
     if (this.rendu()) {
-      lignes.push(`Période : de ${heureEnClair(this.saisie.debut)} à ${heureEnClair(this.saisie.fin)}`,
-        `Lieu : ${this.saisie.lieu || occ.lieu}`);
+      lignes.push(this.t('ecran.occurrence-a-rendre.periode', { heureEnClair: heureEnClair(this.saisie.debut), heureEnClair2: heureEnClair(this.saisie.fin) }),
+        this.t('ecran.occurrence-a-rendre.lieu-2', { lieu: this.saisie.lieu || occ.lieu }));
     }
     const motif = occ.choix.motifs.find((choix) => choix.id === this.saisie.motif);
     if (motif) {
-      lignes.push(`Motif : ${motif.libelle}${this.saisie.precision ? ' — ' + this.saisie.precision : ''}`);
+      lignes.push(this.t('ecran.occurrence-a-rendre.motif', { motif: motif.libelle, precision: this.saisie.precision ? ' — ' + this.saisie.precision : '' }));
     }
     return lignes.join('\n');
   }
@@ -492,7 +495,7 @@ export class OccurrenceARendreEcran {
     if (!vue) {
       return;
     }
-    const preuve = geste === 'confirmer' ? preuveDepuis(this.saisie.mode, this.preuve) : null;
+    const preuve = geste === 'confirmer' ? preuveDepuis(this.saisie.mode, this.preuve, this.t) : null;
     if (typeof preuve === 'string') {
       this.erreur.set(preuve);
       this.annonce.set(preuve);
@@ -502,7 +505,7 @@ export class OccurrenceARendreEcran {
     await this.agir(() => geste === 'confirmer'
       ? this.service.confirmer(vue.occurrence, commande)
       : this.service.proposer(vue.serviceRendu!.identifiant, commande, this.motifCorrection),
-    geste === 'confirmer' ? 'Service confirmé.' : 'Correction soumise : elle attend son approbation.');
+    this.t(geste === 'confirmer' ? 'ecran.occurrence-a-rendre.service-confirme' : 'ecran.occurrence-a-rendre.correction-soumise-elle-attend-son-approbation'));
   }
 
   protected async decider(version: Version, approuver: boolean): Promise<void> {
@@ -511,7 +514,7 @@ export class OccurrenceARendreEcran {
       return;
     }
     await this.agir(() => this.service.decider(rendu.identifiant, version.numero, approuver,
-      texteOuRien(this.motifDecision)), approuver ? 'Correction approuvée.' : 'Correction refusée.');
+      texteOuRien(this.motifDecision)), this.t(approuver ? 'ecran.occurrence-a-rendre.correction-approuvee' : 'ecran.occurrence-a-rendre.correction-refusee'));
   }
 
   private reinitialiser(vue: OccurrenceARendre): void {
@@ -530,7 +533,7 @@ export class OccurrenceARendreEcran {
       this.notifications.succes(message);
       this.annonce.set(message);
     } catch (erreur) {
-      this.erreur.set(refusEnClair(erreur));
+      this.erreur.set(refusEnClair(erreur, this.t));
       this.annonce.set(this.erreur());
     }
   }
@@ -545,7 +548,7 @@ export class OccurrenceARendreEcran {
       this.geste.set(aConfirmer ? 'confirmer' : null);
     } catch (erreur) {
       this.vue.set(null);
-      this.erreur.set(refusEnClair(erreur));
+      this.erreur.set(refusEnClair(erreur, this.t));
     }
   }
 }

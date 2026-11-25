@@ -1,11 +1,4 @@
 {
-  "total": 151,
-  "plafonds": {
-    "fonctionnalites/facturation/factures-des-prestataires.ts": 43,
-    "fonctionnalites/services-rendus/appels-de-l-occurrence.ts": 6,
-    "fonctionnalites/services-rendus/consultations-de-l-occurrence.ts": 5,
-    "fonctionnalites/services-rendus/occurrence-a-rendre.ts": 49,
-    "fonctionnalites/services-rendus/preuves-de-confirmation.ts": 27,
-    "fonctionnalites/services-rendus/suivi-des-interventions.ts": 21
-  }
+  "total": 0,
+  "plafonds": {}
 }

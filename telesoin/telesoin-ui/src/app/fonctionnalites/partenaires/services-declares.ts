@@ -4,7 +4,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
-import { libellesDeLEcran, Traduction, livre } from '../../noyau/libelles';
+import { libellesDeLEcran, Traduction } from '../../noyau/libelles';
 import { LIBELLES_SERVICES_DECLARES } from './libelles-services-declares';
 
 export interface VueServiceDeclare {
@@ -21,7 +21,7 @@ export interface VueServiceDeclare {
   readonly decideLe: string | null;
 }
 
-const ETATS = (traduire: Traduction<keyof typeof LIBELLES_SERVICES_DECLARES> = livre(LIBELLES_SERVICES_DECLARES)): Record<VueServiceDeclare['etat'], string> => ({
+const ETATS = (traduire: Traduction<keyof typeof LIBELLES_SERVICES_DECLARES>): Record<VueServiceDeclare['etat'], string> => ({
   get A_DECIDER() { return traduire('ecran.services-declares.en-attente-de-l-etablissement'); },
   RECONNU: 'reconnu',
   get CONTESTE() { return traduire('ecran.services-declares.conteste'); },

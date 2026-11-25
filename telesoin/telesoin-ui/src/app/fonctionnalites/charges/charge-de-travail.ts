@@ -6,6 +6,7 @@ import { ChargeDeTravail, Heures, ServiceCharges, enHeures, refusEnClair, tauxEn
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_CHARGE_DE_TRAVAIL } from './libelles-charge-de-travail';
 import { LIBELLES_SERVICE_CHARGES } from './libelles-service-charges';
+import { AnnonceDuRefus } from '../../noyau/refus-du-serveur';
 
 /** Mise en page commune aux deux écrans des charges : un tableau défile dans son cadre, jamais la page. */
 export const STYLES_DES_CHARGES = `
@@ -48,7 +49,7 @@ export const STYLES_DES_CHARGES = `
 @Component({
   selector: 'ts-charge-de-travail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule],
+  imports: [AnnonceDuRefus, FormsModule],
   styles: [STYLES_DES_HORAIRES, STYLES_DES_CHARGES],
   template: `
     <header class="ts-entete-page">
@@ -105,7 +106,7 @@ export const STYLES_DES_CHARGES = `
           <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.charge-de-travail.afficher') }}</button>
         </form>
         @if (erreur()) {
-          <p class="erreur" role="alert">{{ erreur() }}</p>
+          <p class="erreur" role="alert" [tsRefusDuServeur]="erreur()">{{ erreur() }}</p>
         }
         @if (charge(); as c) {
           <p class="totaux">

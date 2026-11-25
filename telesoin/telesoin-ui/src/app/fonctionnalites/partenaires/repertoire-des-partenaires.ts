@@ -20,6 +20,7 @@ import {
 } from './service-partenaires';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_REPERTOIRE_DES_PARTENAIRES } from './libelles-repertoire-des-partenaires';
+import { AnnonceDuRefus } from '../../noyau/refus-du-serveur';
 
 /** La fiche telle que le formulaire la tient : un responsable principal, des cases pour la desserte. */
 interface Saisie {
@@ -62,7 +63,7 @@ function texte(valeur: string): string | null {
 @Component({
   selector: 'ts-repertoire-des-partenaires',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DisponibilitesDuPartenaire, FormsModule, NgTemplateOutlet],
+  imports: [AnnonceDuRefus, DisponibilitesDuPartenaire, FormsModule, NgTemplateOutlet],
   styles: [
     STYLES_DES_HORAIRES,
     `
@@ -115,7 +116,7 @@ function texte(valeur: string): string | null {
       <div class="ts-carte__entete"><h2 id="titre-partenaires">{{ t('ecran.repertoire-des-partenaires.partenaires') }}</h2></div>
       <div class="ts-carte__corps">
         @if (erreurDeLecture()) {
-          <p class="erreur" role="alert">{{ erreurDeLecture() }}</p>
+          <p class="erreur" role="alert" [tsRefusDuServeur]="erreurDeLecture()">{{ erreurDeLecture() }}</p>
         }
         <ul class="liste" [attr.aria-label]="t('ecran.repertoire-des-partenaires.partenaires-du-repertoire')">
           @for (partenaire of partenaires(); track partenaire.identifiant) {
@@ -271,7 +272,7 @@ function texte(valeur: string): string | null {
 
     <ng-template #erreurEtActions>
       @if (erreur()) {
-        <p class="erreur" role="alert">{{ erreur() }}</p>
+        <p class="erreur" role="alert" [tsRefusDuServeur]="erreur()">{{ erreur() }}</p>
       }
       <div class="actions">
         <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.repertoire-des-partenaires.enregistrer') }}</button>

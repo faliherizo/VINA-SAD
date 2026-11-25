@@ -22,6 +22,7 @@ import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_CONTINUITE } from './libelles-continuite';
 import { LIBELLES_SERVICE_PLANIFICATION } from './libelles-service-planification';
 import { LIBELLES_SERVICE_CONTINUITE } from './libelles-service-continuite';
+import { AnnonceDuRefus } from '../../noyau/refus-du-serveur';
 
 /**
  * Continuité des suivis (critères 2.7, 5.5, 5.11 et 5.12 du Devis, ADR-0044). Le pilotage y remplace un
@@ -33,7 +34,7 @@ import { LIBELLES_SERVICE_CONTINUITE } from './libelles-service-continuite';
 @Component({
   selector: 'ts-continuite',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule],
+  imports: [AnnonceDuRefus, FormsModule],
   styles: [
     STYLES_DES_HORAIRES,
     `
@@ -113,7 +114,7 @@ import { LIBELLES_SERVICE_CONTINUITE } from './libelles-service-continuite';
           <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.continuite.afficher-ses-interventions') }}</button>
         </form>
         @if (erreurARemplacer()) {
-          <p class="erreur" role="alert">{{ erreurARemplacer() }}</p>
+          <p class="erreur" role="alert" [tsRefusDuServeur]="erreurARemplacer()">{{ erreurARemplacer() }}</p>
         }
         @if (aRemplacer(); as liste) {
           <ul class="liste" [attr.aria-label]="t('ecran.continuite.interventions-a-venir', { sortantAffiche: sortantAffiche() })">
@@ -210,7 +211,7 @@ import { LIBELLES_SERVICE_CONTINUITE } from './libelles-service-continuite';
               </div>
             }
             @if (erreurDeRemplacement()) {
-              <p class="erreur" role="alert">{{ erreurDeRemplacement() }}</p>
+              <p class="erreur" role="alert" [tsRefusDuServeur]="erreurDeRemplacement()">{{ erreurDeRemplacement() }}</p>
             }
             <div class="actions">
               <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.continuite.remplacer-2') }}</button>
@@ -291,7 +292,7 @@ import { LIBELLES_SERVICE_CONTINUITE } from './libelles-service-continuite';
             </fieldset>
             <p class="note">{{ t('ecran.continuite.les-interventions-de-la-periode-pour-ces') }}</p>
             @if (erreurDeSuspension()) {
-              <p class="erreur" role="alert">{{ erreurDeSuspension() }}</p>
+              <p class="erreur" role="alert" [tsRefusDuServeur]="erreurDeSuspension()">{{ erreurDeSuspension() }}</p>
             }
             <div class="actions">
               <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.continuite.suspendre-les-services-2') }}</button>
@@ -330,7 +331,7 @@ import { LIBELLES_SERVICE_CONTINUITE } from './libelles-service-continuite';
                       </div>
                     </div>
                     @if (erreursDeReprise()[suspension.identifiant]; as erreurDeReprise) {
-                      <p class="erreur" role="alert">{{ erreurDeReprise }}</p>
+                      <p class="erreur" role="alert" [tsRefusDuServeur]="erreurDeReprise">{{ erreurDeReprise }}</p>
                     }
                     <div class="actions">
                       <button type="submit" class="ts-bouton">{{ t('ecran.continuite.reprendre-les-services') }}</button>
@@ -401,7 +402,7 @@ import { LIBELLES_SERVICE_CONTINUITE } from './libelles-service-continuite';
             <p class="note">{{ t('ecran.continuite.sans-usager-choisi-plus-haut-le-transfert') }}</p>
           }
           @if (erreurDeTransfert()) {
-            <p class="erreur" role="alert">{{ erreurDeTransfert() }}</p>
+            <p class="erreur" role="alert" [tsRefusDuServeur]="erreurDeTransfert()">{{ erreurDeTransfert() }}</p>
           }
           <div class="actions">
             <button type="submit" class="ts-bouton">{{ t('ecran.continuite.voir-l-apercu') }}</button>

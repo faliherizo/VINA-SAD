@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 
 import { ServiceReglageRappels } from './service-reglage-rappels';
-import { libellesDeLEcran, Traduction, livre } from '../../noyau/libelles';
+import { libellesDeLEcran, Traduction } from '../../noyau/libelles';
 import { LIBELLES_REGLAGE_RAPPELS } from './libelles-reglage-rappels';
 
 /**
@@ -9,7 +9,7 @@ import { LIBELLES_REGLAGE_RAPPELS } from './libelles-reglage-rappels';
  * défaut, et le seul qui suive un changement de ce fuseau. Les autres s'imposent aux rappels; le
  * Québec en couvre deux — l'Est, et l'extrême est de la Côte-Nord.
  */
-const FUSEAUX = (traduire: Traduction<keyof typeof LIBELLES_REGLAGE_RAPPELS> = livre(LIBELLES_REGLAGE_RAPPELS)): readonly { readonly code: string; readonly libelle: string }[] => ([
+const FUSEAUX = (traduire: Traduction<keyof typeof LIBELLES_REGLAGE_RAPPELS>): readonly { readonly code: string; readonly libelle: string }[] => ([
   { code: '', get libelle() { return traduire('ecran.reglage-rappels.celui-de-l-etablissement'); } },
   { code: 'America/Toronto', get libelle() { return traduire('ecran.reglage-rappels.heure-de-l-est-montreal-quebec'); } },
   { code: 'America/Blanc-Sablon', get libelle() { return traduire('ecran.reglage-rappels.heure-de-l-atlantique-blanc-sablon'); } },

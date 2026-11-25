@@ -7,6 +7,7 @@ import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_DONNEES } from './libelles-donnees';
+import { AnnonceDuRefus } from '../../noyau/refus-du-serveur';
 
 /** Fichier d'un paquet, tel que son manifeste le décrit (FONC-T07). */
 export interface VueFichier {
@@ -82,7 +83,7 @@ const PREFIXE = '/api/administration/donnees';
 @Component({
   selector: 'ts-donnees',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, DecimalPipe],
+  imports: [AnnonceDuRefus, DatePipe, DecimalPipe],
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
@@ -172,7 +173,7 @@ const PREFIXE = '/api/administration/donnees';
                       [attr.aria-describedby]="erreurCle() ? 'cle-aide cle-erreur' : 'cle-aide'"
                       [value]="armure()" (input)="armure.set($any($event.target).value)"></textarea>
             @if (erreurCle()) {
-              <span id="cle-erreur" class="ts-champ__aide ts-champ__aide--erreur">{{ erreurCle() }}</span>
+              <span id="cle-erreur" class="ts-champ__aide ts-champ__aide--erreur" [tsRefusDuServeur]="erreurCle()">{{ erreurCle() }}</span>
             }
           </div>
           <button type="submit" class="ts-bouton" [disabled]="enregistrementEnCours()">

@@ -5,7 +5,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
-import { libellesDeLEcran, Traduction, livre } from '../../noyau/libelles';
+import { libellesDeLEcran, Traduction } from '../../noyau/libelles';
 import { LIBELLES_CYCLES_DE_VIE } from './libelles-cycles-de-vie';
 
 export interface EtatDuCycle {
@@ -48,7 +48,7 @@ export interface VueObjet {
 const ADRESSE = '/api/administration/cycles-de-vie';
 
 /** Libellés des natures que le code lit (ADR-0004) : l'écran n'en invente pas d'autres. */
-const LIBELLES_DES_NATURES = (traduire: Traduction<keyof typeof LIBELLES_CYCLES_DE_VIE> = livre(LIBELLES_CYCLES_DE_VIE)): Readonly<Record<string, string>> => ({
+const LIBELLES_DES_NATURES = (traduire: Traduction<keyof typeof LIBELLES_CYCLES_DE_VIE>): Readonly<Record<string, string>> => ({
   get A_FAIRE() { return traduire('ecran.cycles-de-vie.a-faire'); },
   get EN_COURS() { return traduire('ecran.cycles-de-vie.en-cours'); },
   get FAITE() { return traduire('ecran.cycles-de-vie.faite-clot-la-tache'); },

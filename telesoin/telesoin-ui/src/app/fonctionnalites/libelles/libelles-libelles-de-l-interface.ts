@@ -31,4 +31,5 @@ export const LIBELLES_LIBELLES_DE_L_INTERFACE = {
   'ecran.libelles-de-l-interface.libelle-livre-retabli': 'Libellé livré rétabli',
   'ecran.libelles-de-l-interface.affiche-de-nouveau-le-texte-livre':
     '{{cle}} ({{langue}}) affiche de nouveau le texte livré.',
+  'ecran.libelles-de-l-interface.afficher-plus': 'Afficher plus de libellés',
 } as const;

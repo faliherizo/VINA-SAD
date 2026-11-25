@@ -15,6 +15,7 @@ import { STYLES_SOUTIEN } from './styles-soutien';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_SOUTIEN } from './libelles-soutien';
 import { LIBELLES_SERVICE_SOUTIEN } from './libelles-service-soutien';
+import { AnnonceDuRefus } from '../../noyau/refus-du-serveur';
 
 type Geste = 'APPROUVER' | 'REFUSER' | 'REVOQUER';
 
@@ -28,7 +29,7 @@ type Geste = 'APPROUVER' | 'REFUSER' | 'REVOQUER';
 @Component({
   selector: 'ts-soutien',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, FormsModule],
+  imports: [AnnonceDuRefus, DatePipe, FormsModule],
   styles: STYLES_SOUTIEN,
   template: `
     <header class="ts-entete-page">
@@ -130,7 +131,7 @@ type Geste = 'APPROUVER' | 'REFUSER' | 'REVOQUER';
                     </p>
                   </div>
                   @if (erreur()) {
-                    <p class="erreur" role="alert">{{ erreur() }}</p>
+                    <p class="erreur" role="alert" [tsRefusDuServeur]="erreur()">{{ erreur() }}</p>
                   }
                   <div class="actions">
                     <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.soutien.confirmer-l-approbation') }}</button>
@@ -152,7 +153,7 @@ type Geste = 'APPROUVER' | 'REFUSER' | 'REVOQUER';
                     ></textarea>
                   </div>
                   @if (erreur()) {
-                    <p class="erreur" role="alert">{{ erreur() }}</p>
+                    <p class="erreur" role="alert" [tsRefusDuServeur]="erreur()">{{ erreur() }}</p>
                   }
                   <div class="actions">
                     <button type="submit" class="ts-bouton ts-bouton--principal">

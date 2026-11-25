@@ -4,7 +4,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
 import { Dossier } from '../../partage/modeles-dossier';
-import { Traduction, livre, libellesDeLEcran } from '../../noyau/libelles';
+import { Traduction, libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_SERVICE_DOSSIER } from './libelles-service-dossier';
 
 /** Chargement du dossier de télésuivi d'un usager. */
@@ -49,7 +49,7 @@ export class ServiceDossier {
   }
 }
 
-function raisonDuRefus(erreur: unknown, traduire: Traduction<keyof typeof LIBELLES_SERVICE_DOSSIER> = livre(LIBELLES_SERVICE_DOSSIER)): string | null {
+function raisonDuRefus(erreur: unknown, traduire: Traduction<keyof typeof LIBELLES_SERVICE_DOSSIER>): string | null {
   if (!(erreur instanceof HttpErrorResponse) || erreur.status !== 403) {
     return null;
   }

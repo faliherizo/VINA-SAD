@@ -3,6 +3,8 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
+import { Traduction, livre } from '../../noyau/libelles';
+import { LIBELLES_SERVICE_SERVICES_RENDUS } from './libelles-service-services-rendus';
 
 export type Mecanisme =
   | 'PAR_L_INTERVENANT'
@@ -237,30 +239,30 @@ export interface CommandeConstat {
   readonly preuve?: CommandePreuve | null;
 }
 
-export const LIBELLES_DES_MECANISMES: Readonly<Record<Mecanisme, string>> = {
-  PAR_L_INTERVENANT: 'Confirmation par l’intervenant',
-  SAISIE_ADMINISTRATIVE: 'Saisie administrative a posteriori',
-  PAR_LE_PARTENAIRE: 'Confirmation par le partenaire',
-  SIGNATURE_DE_L_USAGER: 'Signature de l’usager',
-  GEOLOCALISATION: 'Confirmation géolocalisée sur place',
-  APPEL_DE_CONFIRMATION: 'Appel de confirmation à l’usager',
-};
+export const LIBELLES_DES_MECANISMES = (traduire: Traduction<keyof typeof LIBELLES_SERVICE_SERVICES_RENDUS> = livre(LIBELLES_SERVICE_SERVICES_RENDUS)): Readonly<Record<Mecanisme, string>> => ({
+  get PAR_L_INTERVENANT() { return traduire('ecran.service-services-rendus.confirmation-par-l-intervenant'); },
+  get SAISIE_ADMINISTRATIVE() { return traduire('ecran.service-services-rendus.saisie-administrative-a-posteriori'); },
+  get PAR_LE_PARTENAIRE() { return traduire('ecran.service-services-rendus.confirmation-par-le-partenaire'); },
+  get SIGNATURE_DE_L_USAGER() { return traduire('ecran.service-services-rendus.signature-de-l-usager'); },
+  get GEOLOCALISATION() { return traduire('ecran.service-services-rendus.confirmation-geolocalisee-sur-place'); },
+  get APPEL_DE_CONFIRMATION() { return traduire('ecran.service-services-rendus.appel-de-confirmation-a-l-usager'); },
+});
 
-export const LIBELLES_DES_CONSTATS_DE_POSITION: Readonly<Record<ConstatDePosition, string>> = {
-  DANS_LA_ZONE: 'Dans la zone du lieu de la prestation',
-  HORS_DE_LA_ZONE: 'Hors de la zone du lieu de la prestation',
-  PERMISSION_REFUSEE: 'Position non partagée : permission refusée à l’appareil',
-  POSITION_INDISPONIBLE: 'Position indisponible : l’appareil n’a pas pu la relever',
-  PRECISION_INSUFFISANTE: 'Position trop imprécise pour trancher',
-  LIEU_NON_LOCALISE: 'Lieu de la prestation non localisé : rien à quoi comparer',
-};
+export const LIBELLES_DES_CONSTATS_DE_POSITION = (traduire: Traduction<keyof typeof LIBELLES_SERVICE_SERVICES_RENDUS> = livre(LIBELLES_SERVICE_SERVICES_RENDUS)): Readonly<Record<ConstatDePosition, string>> => ({
+  get DANS_LA_ZONE() { return traduire('ecran.service-services-rendus.dans-la-zone-du-lieu-de-la-prestation'); },
+  get HORS_DE_LA_ZONE() { return traduire('ecran.service-services-rendus.hors-de-la-zone-du-lieu-de-la-prestation'); },
+  get PERMISSION_REFUSEE() { return traduire('ecran.service-services-rendus.position-non-partagee-permission-refusee'); },
+  get POSITION_INDISPONIBLE() { return traduire('ecran.service-services-rendus.position-indisponible-l-appareil-n-a-pas-pu'); },
+  get PRECISION_INSUFFISANTE() { return traduire('ecran.service-services-rendus.position-trop-imprecise-pour-trancher'); },
+  get LIEU_NON_LOCALISE() { return traduire('ecran.service-services-rendus.lieu-de-la-prestation-non-localise-rien-a-quoi'); },
+});
 
-export const LIBELLES_DES_SITUATIONS: Readonly<Record<Situation, string>> = {
-  EN_VIGUEUR: 'En vigueur',
-  REMPLACEE: 'Remplacée par une correction approuvée',
-  EN_ATTENTE: 'Correction en attente d’approbation',
-  REFUSEE: 'Correction refusée',
-};
+export const LIBELLES_DES_SITUATIONS = (traduire: Traduction<keyof typeof LIBELLES_SERVICE_SERVICES_RENDUS> = livre(LIBELLES_SERVICE_SERVICES_RENDUS)): Readonly<Record<Situation, string>> => ({
+  get EN_VIGUEUR() { return traduire('ecran.service-services-rendus.en-vigueur'); },
+  get REMPLACEE() { return traduire('ecran.service-services-rendus.remplacee-par-une-correction-approuvee'); },
+  get EN_ATTENTE() { return traduire('ecran.service-services-rendus.correction-en-attente-d-approbation'); },
+  get REFUSEE() { return traduire('ecran.service-services-rendus.correction-refusee'); },
+});
 
 /**
  * Services rendus, corrections et rapprochement (critères 7.1 à 7.6 du Devis, ADR-0043). Les heures
@@ -314,20 +316,20 @@ export function aEteRendu(nature: Nature | null | undefined): boolean {
 }
 
 /** Le refus du serveur en clair (« detail » d'un problem+json), ou un message de repli. */
-export function refusEnClair(erreur: unknown): string {
+export function refusEnClair(erreur: unknown, traduire: Traduction<keyof typeof LIBELLES_SERVICE_SERVICES_RENDUS> = livre(LIBELLES_SERVICE_SERVICES_RENDUS)): string {
   if (erreur instanceof HttpErrorResponse) {
     const detail = erreur.error?.detail;
     if (typeof detail === 'string' && detail.trim()) {
       return detail;
     }
     if (erreur.status === 403) {
-      return 'Vous n’avez pas la permission de faire ce geste.';
+      return traduire('ecran.service-services-rendus.vous-n-avez-pas-la-permission-de-faire');
     }
     if (erreur.status === 404) {
-      return 'Cette occurrence ou ce service rendu est introuvable.';
+      return traduire('ecran.service-services-rendus.cette-occurrence-ou-ce-service-rendu');
     }
   }
-  return 'Le serveur a refusé la demande.';
+  return traduire('ecran.service-services-rendus.le-serveur-a-refuse-la-demande');
 }
 
 /** « 2026-11-24T09:00:00 » → « 2026-11-24 09:00 »; rien → « — ». */

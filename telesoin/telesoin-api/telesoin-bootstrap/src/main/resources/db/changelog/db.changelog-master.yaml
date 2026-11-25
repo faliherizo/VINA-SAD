@@ -288,3 +288,5 @@ databaseChangeLog:
       file: db/changelog/147-arrondi-de-la-distance.sql
   - include:
       file: db/changelog/148-recus-de-livraison.sql
+  - include:
+      file: db/changelog/149-longueur-des-surcharges-de-libelles.sql

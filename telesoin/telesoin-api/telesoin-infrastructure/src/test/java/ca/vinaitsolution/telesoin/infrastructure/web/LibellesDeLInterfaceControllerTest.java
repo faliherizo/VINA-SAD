@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.ResponseEntity;
 
 /** Le point d'entrée des libellés transmet chaque geste au cas d'utilisation, sous le contexte de la requête. */
 @DisplayName("Point d'entrée des libellés de l'interface (critère 1.2, ADR-0087)")
@@ -50,6 +51,14 @@ class LibellesDeLInterfaceControllerTest {
                 new LibellesDeLInterfaceController.DemandeDeLibelle("Gestion"))).isSameAs(gestion);
         assertThat(controleur.surcharger(requete, MENU, "fr", null)).isSameAs(retour);
         assertThat(controleur.retablir(requete, MENU, "fr")).isSameAs(retour);
-        assertThat(controleur.effectifs(requete, "en-US")).containsEntry(MENU, "Administration");
+        ResponseEntity<Map<String, String>> effectifs = controleur.effectifs(requete, "en-US");
+        assertThat(effectifs.getBody()).containsEntry(MENU, "Administration");
+        assertThat(effectifs.getHeaders().getCacheControl()).contains("no-cache", "private");
+        assertThat(effectifs.getHeaders().getVary()).contains("Accept-Language");
+        String empreinte = effectifs.getHeaders().getETag();
+        assertThat(empreinte).startsWith("W/\"");
+        assertThat(controleur.effectifs(requete, "en-US").getHeaders().getETag()).isEqualTo(empreinte);
+        when(gerer.effectifs(contexte, "en-US")).thenReturn(Map.of(MENU, "Settings"));
+        assertThat(controleur.effectifs(requete, "en-US").getHeaders().getETag()).isNotEqualTo(empreinte);
     }
 }

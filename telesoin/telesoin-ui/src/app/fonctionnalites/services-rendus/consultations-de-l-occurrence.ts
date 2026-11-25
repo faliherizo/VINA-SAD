@@ -4,6 +4,8 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_CONSULTATIONS_DE_L_OCCURRENCE } from './libelles-consultations-de-l-occurrence';
 
 /** Une consultation consignée au dossier de santé; l'heure est locale à l'établissement. */
 export interface ConsultationTenue {
@@ -31,24 +33,24 @@ export interface ConsultationsDeLOccurrence {
       @if (c.reliees.length || c.candidates.length) {
         <section class="ts-carte" aria-labelledby="titre-consultations-occurrence">
           <div class="ts-carte__entete">
-            <h2 id="titre-consultations-occurrence">Consultations consignées ce jour-là</h2>
+            <h2 id="titre-consultations-occurrence">{{ t('ecran.consultations-de-l-occurrence.consultations-consignees-ce-jour') }}</h2>
           </div>
           <div class="ts-carte__corps">
             @if (c.reliees.length) {
-              <ul class="consultations" aria-label="Consultations reliées à l'occurrence">
+              <ul class="consultations" [attr.aria-label]="t('ecran.consultations-de-l-occurrence.consultations-reliees-a-l-occurrence')">
                 @for (une of c.reliees; track une.consultation) {
-                  <li>Reliée : {{ description(une) }}</li>
+                  <li>{{ t('ecran.consultations-de-l-occurrence.reliee', { description: description(une) }) }}</li>
                 }
               </ul>
             }
             @if (c.candidates.length) {
-              <ul class="consultations" aria-label="Consultations à relier">
+              <ul class="consultations" [attr.aria-label]="t('ecran.consultations-de-l-occurrence.consultations-a-relier')">
                 @for (une of c.candidates; track une.consultation) {
                   <li>
                     {{ description(une) }}
                     <button type="button" class="ts-bouton" [disabled]="enCours()"
-                            [attr.aria-label]="'Relier la consultation de ' + heure(une.realiseeA)" (click)="relier(une)">
-                      Relier
+                            [attr.aria-label]="t('ecran.consultations-de-l-occurrence.relier-la-consultation', { heure: heure(une.realiseeA) })" (click)="relier(une)">
+                      {{ t('ecran.consultations-de-l-occurrence.relier') }}
                     </button>
                   </li>
                 }
@@ -66,6 +68,7 @@ export interface ConsultationsDeLOccurrence {
   `,
 })
 export class ConsultationsDeLOccurrenceEncart implements OnInit {
+  protected readonly t = libellesDeLEcran(LIBELLES_CONSULTATIONS_DE_L_OCCURRENCE);
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
 
@@ -93,7 +96,7 @@ export class ConsultationsDeLOccurrenceEncart implements OnInit {
 
   protected description(une: ConsultationTenue): string {
     const motif = une.motif ? ` — ${une.motif}` : '';
-    return `Consultation de ${this.heure(une.realiseeA)} par ${une.auteur}${motif}`;
+    return this.t('ecran.consultations-de-l-occurrence.consultation', { heure: this.heure(une.realiseeA), auteur: une.auteur, motif });
   }
 
   protected async relier(une: ConsultationTenue): Promise<void> {
@@ -101,7 +104,7 @@ export class ConsultationsDeLOccurrenceEncart implements OnInit {
     try {
       this.consultations.set(await firstValueFrom(this.http.post<ConsultationsDeLOccurrence>(this.url(),
         { consultation: une.consultation })));
-      this.notifications.succes('Consultation reliée', 'La consultation est reliée à l’occurrence.');
+      this.notifications.succes(this.t('ecran.consultations-de-l-occurrence.consultation-reliee'), this.t('ecran.consultations-de-l-occurrence.la-consultation-est-reliee-a-l-occurrence'));
     } catch {
       // Le refus du serveur est affiché par l'intercepteur.
     } finally {

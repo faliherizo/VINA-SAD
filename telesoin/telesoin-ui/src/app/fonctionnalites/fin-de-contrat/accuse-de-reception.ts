@@ -6,6 +6,7 @@ import { firstValueFrom } from 'rxjs';
 import { urlApi } from '../../noyau/configuration';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_ACCUSE_DE_RECEPTION } from './libelles-accuse-de-reception';
+import { AnnonceDuRefus } from '../../noyau/refus-du-serveur';
 
 interface AccuseConsigne {
   readonly code: string;
@@ -25,7 +26,7 @@ interface AccuseConsigne {
 @Component({
   selector: 'ts-accuse-de-reception',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe],
+  imports: [AnnonceDuRefus, DatePipe],
   template: `
     <div class="page">
       <section class="carte" aria-labelledby="titre-accuse">
@@ -73,7 +74,7 @@ interface AccuseConsigne {
                      [value]="fonction()" (input)="fonction.set($any($event.target).value)" />
             </div>
             @if (refus()) {
-              <p class="echec" role="alert">{{ refus() }}</p>
+              <p class="echec" role="alert" [tsRefusDuServeur]="refus()">{{ refus() }}</p>
             }
             <button type="submit" class="ts-bouton ts-bouton--principal" [disabled]="!estComplet() || enCours()">
               {{ t('ecran.accuse-de-reception.accuser-reception') }}

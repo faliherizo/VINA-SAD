@@ -110,7 +110,7 @@ export const CATEGORIES = (traduire: Traduction<keyof typeof LIBELLES_REGISTRE_I
   { cle: 'RENSEIGNEMENTS_CONFIDENTIELS', get libelle() { return traduire('ecran.registre-ia.renseignements-confidentiels'); } },
 ]);
 
-const SITUATIONS = (traduire: Traduction<keyof typeof LIBELLES_REGISTRE_IA> = livre(LIBELLES_REGISTRE_IA)): Readonly<Record<SituationDeLIa, { titre: string; texte: string; avertir: boolean }>> => ({
+const SITUATIONS = (traduire: Traduction<keyof typeof LIBELLES_REGISTRE_IA>): Readonly<Record<SituationDeLIa, { titre: string; texte: string; avertir: boolean }>> => ({
   AUTORISEE: {
     get titre() { return traduire('ecran.registre-ia.ia-autorisee'); },
     get texte() { return traduire('ecran.registre-ia.une-autorisation-ecrite-de-l-organisme'); },
@@ -158,7 +158,7 @@ export function natureDuMoteur(moteur: VueMoteurIa, traduire: Traduction<keyof t
   return traduire(moteur.fondeSurUnModele ? 'ecran.registre-ia.modele-d-intelligence-artificielle' : 'ecran.registre-ia.regles-declarees-sans-modele');
 }
 
-const ETATS = (traduire: Traduction<keyof typeof LIBELLES_REGISTRE_IA> = livre(LIBELLES_REGISTRE_IA)): Readonly<Record<VueAutorisationIa['etat'], string>> => ({
+const ETATS = (traduire: Traduction<keyof typeof LIBELLES_REGISTRE_IA>): Readonly<Record<VueAutorisationIa['etat'], string>> => ({
   get A_VENIR() { return traduire('ecran.registre-ia.a-venir'); },
   get EN_VIGUEUR() { return traduire('ecran.registre-ia.en-vigueur'); },
   get EXPIREE() { return traduire('ecran.registre-ia.expiree'); },

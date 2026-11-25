@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { urlApi } from '../noyau/configuration';
 import { libellesDeLEcran } from '../noyau/libelles';
 import { LIBELLES_SELECTION_REFERENTIEL } from './libelles-selection-referentiel';
+import { AnnonceDuRefus } from '../noyau/refus-du-serveur';
 
 /** Une valeur de référentiel, telle que l'API la rend (US-203). */
 export interface ValeurDeReferentiel {
@@ -32,6 +33,7 @@ let compteur = 0;
 @Component({
   selector: 'ts-selection-referentiel',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [AnnonceDuRefus],
   template: `
     <label class="ts-champ__intitule" [for]="identifiant">{{ libelle() }}</label>
     <select
@@ -50,7 +52,7 @@ let compteur = 0;
       <span class="aide" [id]="identifiant + '-aide'">{{ aide() }}</span>
     }
     @if (erreur()) {
-      <p class="erreur" [id]="identifiant + '-erreur'" role="alert">{{ erreur() }}</p>
+      <p class="erreur" [id]="identifiant + '-erreur'" role="alert" [tsRefusDuServeur]="erreur()">{{ erreur() }}</p>
     }
   `,
   styles: `

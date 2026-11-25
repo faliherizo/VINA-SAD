@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import ca.vinaitsolution.telesoin.domain.libelle.CatalogueDesLibelles;
 import ca.vinaitsolution.telesoin.domain.libelle.CleDeLibelle;
 import ca.vinaitsolution.telesoin.domain.libelle.LangueDeLibelle;
+import ca.vinaitsolution.telesoin.domain.libelle.SurchargesDeLibelles;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -39,6 +40,15 @@ class CatalogueDesLibellesParRessourcesTest {
         assertThat(ressources.lire("i18n/interface_en.properties").keySet())
                 .as("clés livrées en anglais (ADR-0108)")
                 .containsExactlyInAnyOrderElementsOf(ressources.lire("i18n/interface_fr.properties").keySet());
+    }
+
+    @Test
+    @DisplayName("chaque texte livré peut être surchargé à sa longueur : aucun ne dépasse la limite d'une surcharge")
+    void longueurs() {
+        CatalogueDesLibelles catalogue = new CatalogueDesLibellesParRessources().charger();
+
+        catalogue.langues().forEach(langue -> assertThat(catalogue.livres(langue).values())
+                .allMatch(texte -> texte.length() <= SurchargesDeLibelles.LONGUEUR_MAXIMALE));
     }
 
     @Test

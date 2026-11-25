@@ -1,0 +1,80 @@
+/**
+ * Libellés de `occurrence-a-rendre.ts`, par clé du fichier de référence `i18n/interface_fr.properties`
+ * (critère 1.2, ADR-0108). La valeur ici est la valeur livrée, montrée tant que le serveur n'a pas rendu les
+ * libellés effectifs.
+ */
+export const LIBELLES_OCCURRENCE_A_RENDRE = {
+  'ecran.occurrence-a-rendre.service-rendu': 'Service rendu',
+  'ecran.occurrence-a-rendre.ce-qui-etait-prevu-ce-qui-a-ete-rendu':
+    "Ce qui était prévu, ce qui a été rendu, et les écarts entre les deux. Heures de l'établissement.",
+  'ecran.occurrence-a-rendre.retour-a-l-agenda': "Retour à l'agenda",
+  'ecran.occurrence-a-rendre.ce-qui-etait-prevu': 'Ce qui était prévu',
+  'ecran.occurrence-a-rendre.debut': 'Début',
+  'ecran.occurrence-a-rendre.fin': 'Fin',
+  'ecran.occurrence-a-rendre.duree-prevue': 'Durée prévue',
+  'ecran.occurrence-a-rendre.min': '{{dureeMinutes}} min',
+  'ecran.occurrence-a-rendre.usager': 'Usager',
+  'ecran.occurrence-a-rendre.sans-usager': 'Sans usager',
+  'ecran.occurrence-a-rendre.equipe': 'Équipe',
+  'ecran.occurrence-a-rendre.service-planifie': 'Service planifié',
+  'ecran.occurrence-a-rendre.lieu': 'Lieu',
+  'ecran.occurrence-a-rendre.intervenants': 'Intervenants',
+  'ecran.occurrence-a-rendre.a-assigner': 'À assigner',
+  'ecran.occurrence-a-rendre.occurrence-annulee-a-la-planification-il-n-y':
+    "Occurrence annulée à la planification : il n'y a pas de service à confirmer.",
+  'ecran.occurrence-a-rendre.ecarts': 'Écarts',
+  'ecran.occurrence-a-rendre.ecarts-de-l-occurrence': "Écarts de l'occurrence",
+  'ecran.occurrence-a-rendre.aucun-ecart-autorise-planifie-et-rendu':
+    'Aucun écart : autorisé, planifié et rendu concordent.',
+  'ecran.occurrence-a-rendre.service-rendu-et-ses-versions': 'Service rendu et ses versions',
+  'ecran.occurrence-a-rendre.versions-du-service-rendu': 'Versions du service rendu',
+  'ecran.occurrence-a-rendre.version': 'Version {{numero}} — {{statut}}',
+  'ecran.occurrence-a-rendre.service': 'Service : {{service}}',
+  'ecran.occurrence-a-rendre.de-a-min': 'De {{heure}} à {{heure2}} · {{dureeMinutes}} min · {{lieu}}',
+  'ecran.occurrence-a-rendre.aucune-cochee': 'aucune cochée',
+  'ecran.occurrence-a-rendre.taches': 'Tâches : {{version}}',
+  'ecran.occurrence-a-rendre.motif': 'Motif : {{motif}}{{precision}}',
+  'ecran.occurrence-a-rendre.motif-de-la-correction': 'Motif de la correction : {{motifDeCorrection}}',
+  'ecran.occurrence-a-rendre.provenance': '· provenance : {{provenance}}',
+  'ecran.occurrence-a-rendre.par': '{{mecanisme}} par {{auteur}}, le {{heure}} {{provenance}}',
+  'ecran.occurrence-a-rendre.approuvee': 'Approuvée par {{par}} {{motif}}',
+  'ecran.occurrence-a-rendre.refusee': 'Refusée par {{par}} {{motif}}',
+  'ecran.occurrence-a-rendre.trancher-la-correction': 'Trancher la correction',
+  'ecran.occurrence-a-rendre.motif-obligatoire-pour-refuser': 'Motif (obligatoire pour refuser)',
+  'ecran.occurrence-a-rendre.approuver-la-correction': 'Approuver la correction',
+  'ecran.occurrence-a-rendre.refuser-la-correction': 'Refuser la correction',
+  'ecran.occurrence-a-rendre.la-version-attend-son-approbation':
+    'La version {{correctionEnAttente}} attend son approbation par une autre personne.',
+  'ecran.occurrence-a-rendre.proposer-une-correction': 'Proposer une correction',
+  'ecran.occurrence-a-rendre.confirmer-le-service': 'Confirmer le service',
+  'ecran.occurrence-a-rendre.mecanisme-de-confirmation': 'Mécanisme de confirmation',
+  'ecran.occurrence-a-rendre.provenance-feuille-de-route-appel': 'Provenance (feuille de route, appel…)',
+  'ecran.occurrence-a-rendre.statut-de-realisation': 'Statut de réalisation',
+  'ecran.occurrence-a-rendre.choisissez': '— Choisissez —',
+  'ecran.occurrence-a-rendre.duree-effective-minutes-facultative': 'Durée effective (minutes, facultative)',
+  'ecran.occurrence-a-rendre.taches-realisees': 'Tâches réalisées',
+  'ecran.occurrence-a-rendre.aucune-tache-n-est-definie-a-l-ecran':
+    "Aucune tâche n'est définie à l'écran Référentiels.",
+  'ecran.occurrence-a-rendre.motif-exige': 'Motif (exigé)',
+  'ecran.occurrence-a-rendre.motif-facultatif': 'Motif (facultatif)',
+  'ecran.occurrence-a-rendre.aucun': '— Aucun —',
+  'ecran.occurrence-a-rendre.precision-du-motif': 'Précision du motif',
+  'ecran.occurrence-a-rendre.motif-de-la-correction-2': 'Motif de la correction',
+  'ecran.occurrence-a-rendre.soumettre-la-correction': 'Soumettre la correction',
+  'ecran.occurrence-a-rendre.fermer': 'Fermer',
+  'ecran.occurrence-a-rendre.aucun-mecanisme-de-confirmation-ne-vous':
+    'Aucun mécanisme de confirmation ne vous est offert pour cette occurrence.',
+  'ecran.occurrence-a-rendre.chargement-de-l-occurrence': 'Chargement de l’occurrence…',
+  'ecran.occurrence-a-rendre.heures-de-l-appel-reprises':
+    'Heures de l’appel reprises : de {{slice}} à {{slice2}}.',
+  'ecran.occurrence-a-rendre.a-choisir': '— à choisir —',
+  'ecran.occurrence-a-rendre.usager-2': 'Usager : {{usager}}',
+  'ecran.occurrence-a-rendre.statut': 'Statut : {{statut}}',
+  'ecran.occurrence-a-rendre.periode': 'Période : de {{heureEnClair}} à {{heureEnClair2}}',
+  'ecran.occurrence-a-rendre.lieu-2': 'Lieu : {{lieu}}',
+  'ecran.occurrence-a-rendre.service-confirme': 'Service confirmé.',
+  'ecran.occurrence-a-rendre.correction-soumise-elle-attend-son-approbation':
+    'Correction soumise : elle attend son approbation.',
+  'ecran.occurrence-a-rendre.correction-approuvee': 'Correction approuvée.',
+  'ecran.occurrence-a-rendre.correction-refusee': 'Correction refusée.',
+} as const;

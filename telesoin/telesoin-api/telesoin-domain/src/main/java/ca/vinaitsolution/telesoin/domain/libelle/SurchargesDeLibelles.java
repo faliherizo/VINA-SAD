@@ -19,8 +19,8 @@ import java.util.regex.Pattern;
  */
 public final class SurchargesDeLibelles {
 
-    /** Un libellé de menu, une précision ou un titre : deux cents caractères suffisent largement. */
-    public static final int LONGUEUR_MAXIMALE = 200;
+    /** Assez pour renommer le plus long texte livré (522 caractères, ADR-0108); vérifié sur les fichiers livrés. */
+    public static final int LONGUEUR_MAXIMALE = 1000;
 
     /*
      * Aucun HTML : l'interface affiche le texte tel quel, mais un chevron ou une entité saisis ici

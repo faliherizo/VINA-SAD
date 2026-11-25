@@ -66,9 +66,9 @@ class SurchargesDeLibellesTest {
 
         assertThatThrownBy(() -> surcharges.surcharger(MENU, FRANCAIS, null, "a", MIDI)).hasMessageContaining("vide");
         assertThatThrownBy(() -> surcharges.surcharger(MENU, FRANCAIS, "   ", "a", MIDI)).hasMessageContaining("vide");
-        assertThatThrownBy(() -> surcharges.surcharger(MENU, FRANCAIS, "x".repeat(201), "a", MIDI))
-                .hasMessageContaining("201 caractères : 200 au plus");
-        assertThat(surcharges.surcharger(MENU, FRANCAIS, "x".repeat(200), "a", MIDI).valeur()).isPresent();
+        assertThatThrownBy(() -> surcharges.surcharger(MENU, FRANCAIS, "x".repeat(1001), "a", MIDI))
+                .hasMessageContaining("1001 caractères : 1000 au plus");
+        assertThat(surcharges.surcharger(MENU, FRANCAIS, "x".repeat(1000), "a", MIDI).valeur()).isPresent();
         assertThatThrownBy(() -> surcharges.surcharger(MENU, FRANCAIS, "deux\nlignes", "a", MIDI))
                 .hasMessageContaining("une seule ligne");
         for (String html : new String[] {"<b>Gras</b>", "a > b", "Tom &amp; Jerry", "&#60;script"}) {

@@ -140,3 +140,22 @@ plafond passe de **2 à 0**.
   200 caractères, en deçà de certains textes livrés. Le paquet initial de l'interface mesure 538 ko
   (avertissement à 500 ko, erreur à 1 Mo).
 
+### Suite du 2026-11-25 — zéro texte en dur, langue des refus, taille de la lecture
+
+- **Mesure** : **0** texte visible en dur dans les gabarits; `services-rendus/` et `facturation/` sont passés aux clés;
+  **87** adresses dans `ECRANS_TRADUITS`; 5 899 clés livrées. Le plafond est à zéro : un texte ajouté en dur échoue.
+- **WCAG 3.1.2** : messages réseau, gardes et **titres d'onglet** (`TitresDesPages`) passent par une clé. Un refus rédigé
+  par le serveur reste en français et l'annonce : l'intercepteur le retient (`RefusDuServeur`), le message et l'alerte
+  de l'écran (`[tsRefusDuServeur]`) portent `lang="fr"`.
+- **Terminologie anglaise — à valider** : « usager » se traduit par *patient*, le terme du menu existant; *client* est
+  réservé au sens technique (clients de l'API externe, certificat client). **Aucune traduction n'a été relue par une
+  personne de langue anglaise.**
+- **`GET /api/interface/libelles`** : 488 Ko en français (467 en anglais), **121 Ko (120) une fois compressés** (gzip 6; environ
+  148 Ko au niveau 1, celui de nginx par défaut). La compression du mandataire couvre aussi l'API (`gzip_proxied any`);
+  une empreinte faible (`ETag`) et `Cache-Control: no-cache, private` rendent un 304 sans corps tant que rien n'a changé.
+- **Longueur d'une surcharge** : 200 → **1 000** caractères (domaine, colonne — Liquibase 149); le plus long texte livré en compte
+  522, et un essai refuse tout texte livré plus long que la limite. L'écran des libellés les montre par cinquante.
+- **Restes** : valeurs venues du serveur (référentiels, états), format des dates, messages du langage d'expressions et de
+  validation des fiches, documents servis en français (mode d'emploi, nouveautés, dictionnaire de données, gouvernance de
+  l'IA), connexion; un refus du serveur inséré dans une phrase traduite (publication d'un cycle de vie, export du dossier)
+  n'est pas annoncé à part. Le paquet initial mesure 546 ko.

@@ -17,7 +17,7 @@ export interface Saisie {
   readonly succes: string;
 }
 
-const ETATS_DE_MESURE = (traduire: Traduction<keyof typeof LIBELLES_SAISIES_SECURITE> = livre(LIBELLES_SAISIES_SECURITE)) => ([
+const ETATS_DE_MESURE = (traduire: Traduction<keyof typeof LIBELLES_SAISIES_SECURITE>) => ([
   { valeur: 'PRISE', get libelle() { return traduire('ecran.saisies-securite.prise'); } },
   { valeur: 'ENVISAGEE', get libelle() { return traduire('ecran.saisies-securite.envisagee'); } },
 ]);
@@ -43,7 +43,7 @@ function mesure(valeurs: ValeursSaisies): object {
   return { description: texte(valeurs, 'description'), etat: texte(valeurs, 'etat'), date: texte(valeurs, 'date') };
 }
 
-const SIGNALEMENT = (traduire: Traduction<keyof typeof LIBELLES_SAISIES_SECURITE> = livre(LIBELLES_SAISIES_SECURITE)): Saisie => ({
+const SIGNALEMENT = (traduire: Traduction<keyof typeof LIBELLES_SAISIES_SECURITE>): Saisie => ({
   get titre() { return traduire('ecran.saisies-securite.signaler-a-l-organisme'); },
   get envoi() { return traduire('ecran.saisies-securite.signaler'); },
   get introduction() { return traduire('ecran.saisies-securite.les-renseignements-disponibles-maintenant-10'); },
@@ -89,7 +89,7 @@ const SIGNALEMENT = (traduire: Traduction<keyof typeof LIBELLES_SAISIES_SECURITE
   }),
 });
 
-const MESURE = (traduire: Traduction<keyof typeof LIBELLES_SAISIES_SECURITE> = livre(LIBELLES_SAISIES_SECURITE)): Saisie => ({
+const MESURE = (traduire: Traduction<keyof typeof LIBELLES_SAISIES_SECURITE>): Saisie => ({
   get titre() { return traduire('ecran.saisies-securite.consigner-une-mesure'); },
   get envoi() { return traduire('ecran.saisies-securite.consigner-la-mesure'); },
   get introduction() { return traduire('ecran.saisies-securite.une-mesure-de-resolution-ou-d-attenuation'); },
@@ -103,7 +103,7 @@ const MESURE = (traduire: Traduction<keyof typeof LIBELLES_SAISIES_SECURITE> = l
   corps: mesure,
 });
 
-const PREUVE = (traduire: Traduction<keyof typeof LIBELLES_SAISIES_SECURITE> = livre(LIBELLES_SAISIES_SECURITE)): Saisie => ({
+const PREUVE = (traduire: Traduction<keyof typeof LIBELLES_SAISIES_SECURITE>): Saisie => ({
   get titre() { return traduire('ecran.saisies-securite.consigner-une-preuve'); },
   get envoi() { return traduire('ecran.saisies-securite.consigner-la-preuve'); },
   get introduction() { return traduire('ecran.saisies-securite.ce-qu-est-la-piece-et-ou-elle-est-preservee-10'); },
@@ -116,7 +116,7 @@ const PREUVE = (traduire: Traduction<keyof typeof LIBELLES_SAISIES_SECURITE> = l
   corps: (valeurs) => ({ description: texte(valeurs, 'description'), conservation: texte(valeurs, 'conservation') }),
 });
 
-const COMPLEMENT = (traduire: Traduction<keyof typeof LIBELLES_SAISIES_SECURITE | keyof typeof LIBELLES_MODELES_SECURITE> = livre({ ...LIBELLES_SAISIES_SECURITE, ...LIBELLES_MODELES_SECURITE })): Saisie => ({
+const COMPLEMENT = (traduire: Traduction<keyof typeof LIBELLES_SAISIES_SECURITE | keyof typeof LIBELLES_MODELES_SECURITE>): Saisie => ({
   get titre() { return traduire('ecran.saisies-securite.ajouter-un-complement'); },
   get envoi() { return traduire('ecran.saisies-securite.ajouter-le-complement'); },
   get introduction() { return traduire('ecran.saisies-securite.une-information-connue-apres-le-signalement'); },
@@ -136,7 +136,7 @@ const COMPLEMENT = (traduire: Traduction<keyof typeof LIBELLES_SAISIES_SECURITE 
   corps: (valeurs) => ({ rubrique: texte(valeurs, 'rubrique'), texte: texte(valeurs, 'texte') }),
 });
 
-const RAPPORT = (traduire: Traduction<keyof typeof LIBELLES_SAISIES_SECURITE> = livre(LIBELLES_SAISIES_SECURITE)): Saisie => ({
+const RAPPORT = (traduire: Traduction<keyof typeof LIBELLES_SAISIES_SECURITE>): Saisie => ({
   get titre() { return traduire('ecran.saisies-securite.produire-le-rapport-post-evenement'); },
   get envoi() { return traduire('ecran.saisies-securite.produire-le-rapport'); },
   get introduction() { return traduire('ecran.saisies-securite.le-rapport-communique-a-l-organisme-au-terme'); },
@@ -154,7 +154,7 @@ const RAPPORT = (traduire: Traduction<keyof typeof LIBELLES_SAISIES_SECURITE> = 
   }),
 });
 
-function compteRendu(evenement: VueEvenementDeSecurite, traduire: Traduction<keyof typeof LIBELLES_SAISIES_SECURITE> = livre(LIBELLES_SAISIES_SECURITE)): Saisie {
+function compteRendu(evenement: VueEvenementDeSecurite, traduire: Traduction<keyof typeof LIBELLES_SAISIES_SECURITE>): Saisie {
   const mesures = evenement.inscriptions.filter((inscription) => inscription.nature === 'MESURE');
   return {
     titre: traduire('ecran.saisies-securite.rendre-compte-d-une-mesure'),

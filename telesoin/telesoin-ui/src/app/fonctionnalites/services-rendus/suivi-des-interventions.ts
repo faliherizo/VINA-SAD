@@ -11,6 +11,10 @@ import {
   participantsEnClair,
   refusDuSuivi,
 } from './service-suivi-des-interventions';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_SUIVI_DES_INTERVENTIONS } from './libelles-suivi-des-interventions';
+import { LIBELLES_SERVICE_SUIVI_DES_INTERVENTIONS } from './libelles-service-suivi-des-interventions';
+import { AnnonceDuRefus } from '../../noyau/refus-du-serveur';
 
 /**
  * Le suivi des interventions d'une équipe (critère 5.6 du Devis, ADR-0051) : sur une période d'au plus 92 jours,
@@ -22,7 +26,7 @@ import {
 @Component({
   selector: 'ts-suivi-des-interventions',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, ConsignesSignalees],
+  imports: [AnnonceDuRefus, FormsModule, ConsignesSignalees],
   styles: [
     STYLES_DES_HORAIRES,
     STYLES_DES_CHARGES,
@@ -55,9 +59,9 @@ import {
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
-        <h1>Suivi des interventions</h1>
+        <h1>{{ t('ecran.suivi-des-interventions.suivi-des-interventions') }}</h1>
         <p class="ts-entete-page__precision">
-          L'état de chaque intervention d'une équipe : planifiée, non assignée, réalisée, refusée, reportée, annulée…
+          {{ t('ecran.suivi-des-interventions.l-etat-de-chaque-intervention-d-une-equipe') }}
         </p>
       </div>
     </header>
@@ -66,12 +70,12 @@ import {
 
     <section class="ts-carte" aria-labelledby="titre-filtres-suivi">
       <div class="ts-carte__entete">
-        <h2 id="titre-filtres-suivi">Période et filtres</h2>
+        <h2 id="titre-filtres-suivi">{{ t('ecran.suivi-des-interventions.periode-et-filtres') }}</h2>
       </div>
       <div class="ts-carte__corps">
-        <form class="barre" (ngSubmit)="charger()" aria-label="Choisir la période et les filtres du suivi">
+        <form class="barre" (ngSubmit)="charger()" [attr.aria-label]="t('ecran.suivi-des-interventions.choisir-la-periode-et-les-filtres-du-suivi')">
           <div class="champ">
-            <label for="suivi-equipe">Équipe</label>
+            <label for="suivi-equipe">{{ t('ecran.suivi-des-interventions.equipe') }}</label>
             <select id="suivi-equipe" class="ts-champ__controle" name="equipe" [(ngModel)]="equipe">
               @for (choix of suivi()?.equipes ?? []; track choix.id) {
                 <option [value]="choix.id">{{ choix.libelle }}</option>
@@ -79,41 +83,40 @@ import {
             </select>
           </div>
           <div class="champ">
-            <label for="suivi-du">Du</label>
+            <label for="suivi-du">{{ t('ecran.suivi-des-interventions.du') }}</label>
             <input id="suivi-du" class="ts-champ__controle" type="date" name="du" [(ngModel)]="du" />
           </div>
           <div class="champ">
-            <label for="suivi-au">Au</label>
+            <label for="suivi-au">{{ t('ecran.suivi-des-interventions.au') }}</label>
             <input id="suivi-au" class="ts-champ__controle" type="date" name="au" [(ngModel)]="au" />
           </div>
           <div class="champ">
-            <label for="suivi-etat">État</label>
+            <label for="suivi-etat">{{ t('ecran.suivi-des-interventions.etat') }}</label>
             <select id="suivi-etat" class="ts-champ__controle" name="etat" [(ngModel)]="etat">
-              <option value="">Tous les états</option>
+              <option value="">{{ t('ecran.suivi-des-interventions.tous-les-etats') }}</option>
               @for (choix of suivi()?.etats ?? []; track choix.id) {
                 <option [value]="choix.id">{{ choix.libelle }}</option>
               }
             </select>
           </div>
           <div class="champ">
-            <label for="suivi-intervenant">Intervenant</label>
+            <label for="suivi-intervenant">{{ t('ecran.suivi-des-interventions.intervenant') }}</label>
             <select id="suivi-intervenant" class="ts-champ__controle" name="intervenant" [(ngModel)]="intervenant">
-              <option value="">Tous les intervenants</option>
+              <option value="">{{ t('ecran.suivi-des-interventions.tous-les-intervenants') }}</option>
               @for (nom of suivi()?.intervenants ?? []; track nom) {
                 <option [value]="nom">{{ nom }}</option>
               }
             </select>
           </div>
-          <button type="submit" class="ts-bouton ts-bouton--principal">Afficher</button>
+          <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.suivi-des-interventions.afficher') }}</button>
         </form>
         @if (erreur()) {
-          <p class="erreur" role="alert">{{ erreur() }}</p>
+          <p class="erreur" role="alert" [tsRefusDuServeur]="erreur()">{{ erreur() }}</p>
         }
         @if (suivi(); as s) {
-          <p class="totaux">Du {{ s.du }} au {{ s.au }} — {{ s.total }} intervention(s).</p>
+          <p class="totaux">{{ t('ecran.suivi-des-interventions.du-au-intervention', { du: s.du, au: s.au, total: s.total }) }}</p>
           <p class="note">
-            L'état se déduit : le dernier constat en vigueur du service rendu, sinon l'annulation ou la suspension
-            à la planification, sinon l'absence de tout intervenant assigné.
+            {{ t('ecran.suivi-des-interventions.l-etat-se-deduit-le-dernier-constat-en-vigueur') }}
           </p>
         }
       </div>
@@ -122,10 +125,10 @@ import {
     @if (suivi(); as s) {
       <section class="ts-carte" aria-labelledby="titre-decompte">
         <div class="ts-carte__entete">
-          <h2 id="titre-decompte">Décompte par état</h2>
+          <h2 id="titre-decompte">{{ t('ecran.suivi-des-interventions.decompte-par-etat') }}</h2>
         </div>
         <div class="ts-carte__corps">
-          <ul class="decompte" aria-label="Nombre d'interventions par état">
+          <ul class="decompte" [attr.aria-label]="t('ecran.suivi-des-interventions.nombre-d-interventions-par-etat')">
             @for (ligne of s.decompte; track ligne.etat) {
               <li><span>{{ ligne.libelle }}</span> <span class="nombre">{{ ligne.nombre }}</span></li>
             }
@@ -135,24 +138,24 @@ import {
 
       <section class="ts-carte" aria-labelledby="titre-interventions-suivies">
         <div class="ts-carte__entete">
-          <h2 id="titre-interventions-suivies">Interventions</h2>
+          <h2 id="titre-interventions-suivies">{{ t('ecran.suivi-des-interventions.interventions') }}</h2>
         </div>
         <div class="ts-carte__corps">
-          <ul class="liste" aria-label="Interventions suivies">
+          <ul class="liste" [attr.aria-label]="t('ecran.suivi-des-interventions.interventions-suivies')">
             @for (une of s.interventions; track une.occurrence) {
               <li class="ligne" [attr.data-etat]="une.etat">
                 <div class="ligne__principal">
                   <p class="ligne__titre">{{ une.jour }} · {{ horaire(une) }} · {{ une.mode.libelle }}</p>
-                  <p class="statut">État : {{ une.libelleEtat }}{{ une.statut ? ' (constat : ' + une.statut + ')' : '' }}</p>
+                  <p class="statut">{{ t('ecran.suivi-des-interventions.etat-2', { libelleEtat: une.libelleEtat, statut: une.statut ? (' ' + t('ecran.suivi-des-interventions.constat', { statut: une.statut })) : '' }) }}</p>
                   <p class="detail">
-                    {{ une.usager ? une.usager.nom : 'Sans usager' }} · {{ une.service.libelle }}
+                    {{ une.usager ? une.usager.nom : t('ecran.suivi-des-interventions.sans-usager') }} · {{ une.service.libelle }}
                   </p>
-                  <p class="detail">Participants : {{ participants(une) }}</p>
+                  <p class="detail">{{ t('ecran.suivi-des-interventions.participants', { participants: participants(une) }) }}</p>
                   <ts-consignes-signalees [consignes]="une.consignes" />
                 </div>
               </li>
             } @empty {
-              <li class="vide">Aucune intervention sur cette période pour ces filtres.</li>
+              <li class="vide">{{ t('ecran.suivi-des-interventions.aucune-intervention-sur-cette-periode-pour-ces') }}</li>
             }
           </ul>
         </div>
@@ -161,10 +164,11 @@ import {
   `,
 })
 export class SuiviDesInterventionsEcran {
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_SUIVI_DES_INTERVENTIONS, ...LIBELLES_SERVICE_SUIVI_DES_INTERVENTIONS });
   private readonly service = inject(ServiceSuiviDesInterventions);
 
-  protected readonly horaire = horaireEnClair;
-  protected readonly participants = participantsEnClair;
+  protected readonly horaire = (valeur: Parameters<typeof horaireEnClair>[0]) => horaireEnClair(valeur, this.t);
+  protected readonly participants = (valeur: Parameters<typeof participantsEnClair>[0]) => participantsEnClair(valeur, this.t);
   protected readonly suivi = signal<SuiviDesInterventions | null>(null);
   protected readonly erreur = signal('');
   protected readonly annonce = signal('');
@@ -190,9 +194,9 @@ export class SuiviDesInterventionsEcran {
       this.equipe = suivi.equipe ?? '';
       this.du = suivi.du;
       this.au = suivi.au;
-      this.annonce.set(`Suivi du ${suivi.du} au ${suivi.au} affiché : ${suivi.interventions.length} intervention(s).`);
+      this.annonce.set(this.t('ecran.suivi-des-interventions.suivi-du-au-affiche-intervention', { du: suivi.du, au: suivi.au, interventions: suivi.interventions.length }));
     } catch (erreur) {
-      this.erreur.set(refusDuSuivi(erreur));
+      this.erreur.set(refusDuSuivi(erreur, this.t));
     }
   }
 }

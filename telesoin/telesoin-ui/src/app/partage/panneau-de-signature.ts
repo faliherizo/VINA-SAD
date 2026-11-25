@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
-import { libellesDeLEcran, Traduction, livre } from '../noyau/libelles';
+import { libellesDeLEcran, Traduction } from '../noyau/libelles';
 import { Notifications } from '../noyau/notifications';
 import { CleDeLaVerification, LIBELLES_DE_LA_VERIFICATION } from './libelles-de-la-verification';
 import {
@@ -17,8 +17,9 @@ import {
 } from './service-signatures';
 import { LIBELLES_PANNEAU_DE_SIGNATURE } from './libelles-panneau-de-signature';
 import { LIBELLES_SERVICE_SIGNATURES } from './libelles-service-signatures';
+import { AnnonceDuRefus } from '../noyau/refus-du-serveur';
 
-const MESSAGES = (traduire: Traduction<keyof typeof LIBELLES_PANNEAU_DE_SIGNATURE> = livre(LIBELLES_PANNEAU_DE_SIGNATURE)): Readonly<Record<ActionDeSignature, string>> => ({
+const MESSAGES = (traduire: Traduction<keyof typeof LIBELLES_PANNEAU_DE_SIGNATURE>): Readonly<Record<ActionDeSignature, string>> => ({
   get SIGNER() { return traduire('ecran.panneau-de-signature.document-signe-son-contenu-est-fige'); },
   get COSIGNER() { return traduire('ecran.panneau-de-signature.document-cosigne'); },
   get APPROUVER() { return traduire('ecran.panneau-de-signature.document-approuve'); },
@@ -34,7 +35,7 @@ const MESSAGES = (traduire: Traduction<keyof typeof LIBELLES_PANNEAU_DE_SIGNATUR
 @Component({
   selector: 'ts-panneau-de-signature',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule],
+  imports: [AnnonceDuRefus, FormsModule],
   template: `
     <section class="panneau" [attr.aria-labelledby]="identifiantDuTitre()">
       <h4 [id]="identifiantDuTitre()">{{ t('ecran.panneau-de-signature.signature') }}</h4>
@@ -112,7 +113,7 @@ const MESSAGES = (traduire: Traduction<keyof typeof LIBELLES_PANNEAU_DE_SIGNATUR
               [(ngModel)]="motif"
             ></textarea>
             @if (erreur()) {
-              <p class="erreur" role="alert" [id]="identifiantDuMotif() + '-erreur'">{{ erreur() }}</p>
+              <p class="erreur" role="alert" [id]="identifiantDuMotif() + '-erreur'" [tsRefusDuServeur]="erreur()">{{ erreur() }}</p>
             }
             <div class="actions">
               <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.panneau-de-signature.confirmer-le-refus') }}</button>

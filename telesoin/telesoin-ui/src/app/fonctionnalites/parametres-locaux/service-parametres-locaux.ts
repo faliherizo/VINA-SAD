@@ -87,7 +87,7 @@ export function provenance(valeur: ValeurResolue, traduire: Traduction<keyof typ
 }
 
 /** Les paramètres connus portent un nom lisible; un nouveau garde sa clé jusqu'à ce qu'on le nomme. */
-const LIBELLES = (traduire: Traduction<keyof typeof LIBELLES_SERVICE_PARAMETRES_LOCAUX> = livre(LIBELLES_SERVICE_PARAMETRES_LOCAUX)): Readonly<Record<string, string>> => ({
+const LIBELLES = (traduire: Traduction<keyof typeof LIBELLES_SERVICE_PARAMETRES_LOCAUX>): Readonly<Record<string, string>> => ({
   get chargeDeCasCibleParIntervenant() { return traduire('ecran.service-parametres-locaux.charge-de-cas-cible-par-intervenant-0-aucune'); },
 });
 

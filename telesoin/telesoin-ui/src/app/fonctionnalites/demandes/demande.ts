@@ -22,6 +22,7 @@ import { STYLES_DES_DEMANDES } from './styles-demandes';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_DEMANDE } from './libelles-demande';
 import { LIBELLES_SERVICE_DEMANDES } from './libelles-service-demandes';
+import { AnnonceDuRefus } from '../../noyau/refus-du-serveur';
 
 /** Le geste dont le formulaire est ouvert; un seul à la fois, dans le flux de la page. */
 type Geste =
@@ -42,7 +43,7 @@ type Geste =
 @Component({
   selector: 'ts-demande',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, FormsModule, RouterLink],
+  imports: [AnnonceDuRefus, DatePipe, FormsModule, RouterLink],
   styles: [STYLES_DES_DEMANDES],
   template: `
     <nav [attr.aria-label]="t('ecran.demande.fil-d-ariane')" class="aide">
@@ -326,7 +327,7 @@ type Geste =
         </div>
       </section>
     } @else if (refus()) {
-      <p class="vide">{{ refus() }}</p>
+      <p class="vide" [tsRefusDuServeur]="refus()">{{ refus() }}</p>
     } @else {
       <div class="ts-squelette" aria-hidden="true"></div>
     }

@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, OnInit, inject, signal } 
 import { ServiceQuestionsDeRecuperation } from './service-questions-recuperation';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_QUESTIONS_DE_RECUPERATION } from './libelles-questions-de-recuperation';
+import { AnnonceDuRefus } from '../../noyau/refus-du-serveur';
 
 /** Une ligne du formulaire : la question qu'on écrit, et la réponse qu'on donnera un jour. */
 interface Ligne {
@@ -24,6 +25,7 @@ interface Ligne {
 @Component({
   selector: 'ts-questions-de-recuperation',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [AnnonceDuRefus],
   template: `
     <section class="ts-carte bloc" aria-labelledby="titre-questions">
       <div class="ts-carte__entete">
@@ -107,7 +109,7 @@ interface Ligne {
           <p class="ts-avis ts-avis--information" role="status">{{ message }}</p>
         }
         @if (service.echec(); as echec) {
-          <p class="ts-avis ts-avis--avertissement" role="alert">{{ echec }}</p>
+          <p class="ts-avis ts-avis--avertissement" role="alert" [tsRefusDuServeur]="echec">{{ echec }}</p>
         }
       </div>
     </section>

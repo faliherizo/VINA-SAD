@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
@@ -30,6 +30,9 @@ interface VueSurcharge {
   readonly auteur: string;
   readonly saisieA: string;
 }
+
+/** Nombre de libellés montrés à la fois. */
+const TRANCHE = 50;
 
 /** Nom de chaque langue livrée, dans la langue de l'écran. */
 const LANGUES: Readonly<Record<string, string>> = { fr: 'Français', en: 'Anglais' };
@@ -72,7 +75,7 @@ const LANGUES: Readonly<Record<string, string>> = { fr: 'Français', en: 'Anglai
 
     <p class="attenue" role="status">{{ etat() }}</p>
 
-    @for (libelle of libelles(); track libelle.cle) {
+    @for (libelle of montres(); track libelle.cle) {
       <section class="ts-carte" [attr.aria-labelledby]="identifiant(libelle.cle, 'titre')">
         <div class="ts-carte__entete">
           <h2 [id]="identifiant(libelle.cle, 'titre')">{{ titre(libelle) }}</h2>
@@ -155,6 +158,10 @@ const LANGUES: Readonly<Record<string, string>> = { fr: 'Français', en: 'Anglai
         </div>
       </section>
     }
+
+    @if (reste()) {
+      <button type="button" class="ts-bouton" (click)="montrerLaSuite()">{{ t('ecran.libelles-de-l-interface.afficher-plus') }}</button>
+    }
   `,
   styles: `
     .recherche {
@@ -225,6 +232,10 @@ export class LibellesDeLInterface implements OnInit {
   private readonly affiches = inject(LibellesAffiches);
 
   protected readonly libelles = signal<readonly VueLibelle[]>([]);
+  /** Plusieurs milliers de libellés (ADR-0108) : montrés par tranches, la recherche portant sur tous. */
+  private readonly nombreMontre = signal(TRANCHE);
+  protected readonly montres = computed(() => this.libelles().slice(0, this.nombreMontre()));
+  protected readonly reste = computed(() => this.libelles().length > this.nombreMontre());
   protected readonly chargement = signal(true);
   protected readonly recherche = signal('');
   protected readonly enEdition = signal<string | null>(null);
@@ -234,6 +245,10 @@ export class LibellesDeLInterface implements OnInit {
 
   ngOnInit(): void {
     void this.charger();
+  }
+
+  protected montrerLaSuite(): void {
+    this.nombreMontre.update((nombre) => nombre + TRANCHE);
   }
 
   protected etat(): string {

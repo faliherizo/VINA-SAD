@@ -4,6 +4,7 @@ import { SiModuleOffert } from '../noyau/si-module-offert';
 import { ServiceAssistant } from './service-assistant';
 import { libellesDeLEcran } from '../noyau/libelles';
 import { LIBELLES_ASSISTANT } from './libelles-assistant';
+import { AnnonceDuRefus } from '../noyau/refus-du-serveur';
 
 /**
  * Aide automatisée — section 10.6 de l'avis.
@@ -20,7 +21,7 @@ import { LIBELLES_ASSISTANT } from './libelles-assistant';
 @Component({
   selector: 'ts-assistant',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SiModuleOffert],
+  imports: [AnnonceDuRefus, SiModuleOffert],
   template: `
     <section class="ts-carte assistant" [attr.aria-label]="t('ecran.assistant.aide-automatisee')">
       <h2>{{ t('ecran.assistant.une-question') }}</h2>
@@ -51,7 +52,7 @@ import { LIBELLES_ASSISTANT } from './libelles-assistant';
       </form>
 
       @if (service.echec(); as echec) {
-        <p class="assistant__echec" role="alert">{{ echec }}</p>
+        <p class="assistant__echec" role="alert" [tsRefusDuServeur]="echec">{{ echec }}</p>
       }
 
       @if (service.reponse(); as reponse) {

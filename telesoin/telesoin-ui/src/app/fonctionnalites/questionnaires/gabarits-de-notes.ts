@@ -3,10 +3,10 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@ang
 import { CiblageDeGabarit, VueGabaritDeNote } from '../../partage/service-redaction-de-note';
 import { Dimension, ServiceFormulairesEnrichis } from './service-formulaires-enrichis';
 import { ServiceGabaritsDeNotes } from './service-gabarits-de-notes';
-import { libellesDeLEcran, Traduction, livre } from '../../noyau/libelles';
+import { libellesDeLEcran, Traduction } from '../../noyau/libelles';
 import { LIBELLES_GABARITS_DE_NOTES } from './libelles-gabarits-de-notes';
 
-const DIMENSIONS = (traduire: Traduction<keyof typeof LIBELLES_GABARITS_DE_NOTES> = livre(LIBELLES_GABARITS_DE_NOTES)): readonly { readonly cle: Dimension; readonly libelle: string }[] => ([
+const DIMENSIONS = (traduire: Traduction<keyof typeof LIBELLES_GABARITS_DE_NOTES>): readonly { readonly cle: Dimension; readonly libelle: string }[] => ([
   { cle: 'professions', get libelle() { return traduire('ecran.gabarits-de-notes.professions'); } },
   { cle: 'roles', get libelle() { return traduire('ecran.gabarits-de-notes.roles'); } },
   { cle: 'services', get libelle() { return traduire('ecran.gabarits-de-notes.services'); } },

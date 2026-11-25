@@ -5,12 +5,13 @@ import { FormsModule } from '@angular/forms';
 import { Notifications } from '../../noyau/notifications';
 import { refusEnClair } from '../../partage/refus-en-clair';
 import { CiblageLu, Ciblages, ServicePlansDIntervention, TypeDePlan } from './service-plans-d-intervention';
-import { libellesDeLEcran, Traduction, livre } from '../../noyau/libelles';
+import { libellesDeLEcran, Traduction } from '../../noyau/libelles';
 import { LIBELLES_CIBLAGE_DES_TYPES_DE_PLAN } from './libelles-ciblage-des-types-de-plan';
 import { LIBELLES_REFUS_EN_CLAIR } from '../../partage/libelles-refus-en-clair';
+import { AnnonceDuRefus } from '../../noyau/refus-du-serveur';
 
 /** Les dimensions d'un ciblage, dans l'ordre du serveur, et ce que l'écran en dit. */
-const DIMENSIONS = (traduire: Traduction<keyof typeof LIBELLES_CIBLAGE_DES_TYPES_DE_PLAN> = livre(LIBELLES_CIBLAGE_DES_TYPES_DE_PLAN)): readonly { readonly cle: string; readonly libelle: string }[] => ([
+const DIMENSIONS = (traduire: Traduction<keyof typeof LIBELLES_CIBLAGE_DES_TYPES_DE_PLAN>): readonly { readonly cle: string; readonly libelle: string }[] => ([
   { cle: 'professions', get libelle() { return traduire('ecran.ciblage-des-types-de-plan.professions'); } },
   { cle: 'roles', get libelle() { return traduire('ecran.ciblage-des-types-de-plan.roles'); } },
   { cle: 'services', get libelle() { return traduire('ecran.ciblage-des-types-de-plan.services'); } },
@@ -30,7 +31,7 @@ const DIMENSIONS = (traduire: Traduction<keyof typeof LIBELLES_CIBLAGE_DES_TYPES
 @Component({
   selector: 'ts-ciblage-des-types-de-plan',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, FormsModule],
+  imports: [AnnonceDuRefus, DatePipe, FormsModule],
   template: `
     <section class="ts-carte" aria-labelledby="titre-ciblage">
       <div class="ts-carte__entete">
@@ -85,7 +86,7 @@ const DIMENSIONS = (traduire: Traduction<keyof typeof LIBELLES_CIBLAGE_DES_TYPES
             }
           }
           @if (erreur()) {
-            <p class="erreur" role="alert">{{ erreur() }}</p>
+            <p class="erreur" role="alert" [tsRefusDuServeur]="erreur()">{{ erreur() }}</p>
           }
           <button type="submit" class="ts-bouton ts-bouton--principal" [disabled]="!typeChoisi()">
             {{ t('ecran.ciblage-des-types-de-plan.enregistrer-le-ciblage') }}

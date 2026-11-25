@@ -144,7 +144,7 @@ describe('ServiceProtocoles', () => {
   });
 
   it('propose chaque valeur de saisie une seule fois', () => {
-    for (const liste of [PARAMETRES, NIVEAUX, TYPES_DE_REGLE]) {
+    for (const liste of [PARAMETRES(), NIVEAUX(), TYPES_DE_REGLE()]) {
       expect(new Set(liste.map((option) => option.code)).size).toBe(liste.length);
     }
   });

@@ -20,6 +20,7 @@ import {
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_CONSERVATION } from './libelles-conservation';
 import { LIBELLES_SERVICE_CONSERVATION } from './libelles-service-conservation';
+import { AnnonceDuRefus } from '../../noyau/refus-du-serveur';
 
 type ModeDeDuree = 'A_FIXER' | 'MOIS' | 'PERMANENTE';
 
@@ -41,7 +42,7 @@ const IDENTIFIANT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
 @Component({
   selector: 'ts-conservation',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, FormsModule],
+  imports: [AnnonceDuRefus, DatePipe, FormsModule],
   styles: `
     .ts-carte + .ts-carte {
       margin-top: var(--ts-espace-5);
@@ -340,7 +341,7 @@ const IDENTIFIANT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
                       </p>
                     </div>
                     @if (erreurRegle()) {
-                      <p class="erreur" role="alert">{{ erreurRegle() }}</p>
+                      <p class="erreur" role="alert" [tsRefusDuServeur]="erreurRegle()">{{ erreurRegle() }}</p>
                     }
                     <div class="actions">
                       <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.conservation.consigner-la-version') }}</button>
@@ -434,7 +435,7 @@ const IDENTIFIANT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
                 <input id="gel-autorite" class="ts-champ__controle" name="autorite" maxlength="300" [(ngModel)]="gel.autorite" />
               </div>
               @if (erreurGel()) {
-                <p class="erreur" role="alert">{{ erreurGel() }}</p>
+                <p class="erreur" role="alert" [tsRefusDuServeur]="erreurGel()">{{ erreurGel() }}</p>
               }
               <div class="actions">
                 <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.conservation.poser-le-gel') }}</button>
@@ -482,7 +483,7 @@ const IDENTIFIANT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
                     <input id="levee-autorite" class="ts-champ__controle" name="autorite" maxlength="300" [(ngModel)]="formulaireLevee.autorite" />
                   </div>
                   @if (erreurLevee()) {
-                    <p class="erreur" role="alert">{{ erreurLevee() }}</p>
+                    <p class="erreur" role="alert" [tsRefusDuServeur]="erreurLevee()">{{ erreurLevee() }}</p>
                   }
                   <div class="actions">
                     <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.conservation.lever-le-gel') }}</button>
@@ -593,7 +594,7 @@ const IDENTIFIANT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
                 <textarea id="decision-motif" class="ts-champ__controle" name="motif" rows="2" maxlength="1000" [(ngModel)]="decision.motif"></textarea>
               </div>
               @if (erreurDecision()) {
-                <p class="erreur" role="alert">{{ erreurDecision() }}</p>
+                <p class="erreur" role="alert" [tsRefusDuServeur]="erreurDecision()">{{ erreurDecision() }}</p>
               }
               <div class="actions">
                 <button type="submit" class="ts-bouton ts-bouton--danger">{{ t('ecran.conservation.approuver-et-detruire') }}</button>

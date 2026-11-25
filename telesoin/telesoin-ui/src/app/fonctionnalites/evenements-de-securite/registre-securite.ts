@@ -9,7 +9,7 @@ import {
   formaterEcart,
   libelleDeRubrique,
 } from './modeles-securite';
-import { libellesDeLEcran, Traduction, livre } from '../../noyau/libelles';
+import { libellesDeLEcran, Traduction } from '../../noyau/libelles';
 import { LIBELLES_REGISTRE_SECURITE } from './libelles-registre-securite';
 import { LIBELLES_MODELES_SECURITE } from './libelles-modeles-securite';
 
@@ -28,7 +28,7 @@ export interface DemandeDAction {
   readonly action: ActionSurEvenement;
 }
 
-const LIBELLES_D_ACTION = (traduire: Traduction<keyof typeof LIBELLES_REGISTRE_SECURITE> = livre(LIBELLES_REGISTRE_SECURITE)): Readonly<Record<ActionSurEvenement, string>> => ({
+const LIBELLES_D_ACTION = (traduire: Traduction<keyof typeof LIBELLES_REGISTRE_SECURITE>): Readonly<Record<ActionSurEvenement, string>> => ({
   get signaler() { return traduire('ecran.registre-securite.signaler-a-l-organisme'); },
   get mesure() { return traduire('ecran.registre-securite.consigner-une-mesure'); },
   get 'compte-rendu'() { return traduire('ecran.registre-securite.rendre-compte-d-une-mesure'); },

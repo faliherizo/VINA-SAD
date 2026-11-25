@@ -1,23 +1,20 @@
-import { HttpContextToken, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, from, switchMap, throwError } from 'rxjs';
 
 import { ContexteUtilisateur } from './contexte-utilisateur';
+import { Traduction, libellesDeLEcran, LibellesDeLInterface } from './libelles';
+import { LIBELLES_DES_REFUS } from './libelles-des-refus';
 import { Notifications } from './notifications';
 import { Reauthentification } from './reauthentification';
+import { RefusDuServeur } from './refus-du-serveur';
+import { SANS_ANNONCE } from './sans-annonce';
+
+export { SANS_ANNONCE } from './sans-annonce';
 
 /** En-tête par lequel le serveur dit pourquoi il refuse une session (ADR-0025). */
 export const ENTETE_SESSION = 'X-Telesoin-Session';
-
-/**
- * Requête dont l'échec ne s'annonce pas : l'appelant a de quoi s'en passer.
- *
- * <p>C'est le cas des libellés de l'interface (critère 1.2, ADR-0087) : s'ils ne peuvent pas être lus,
- * l'interface garde ses libellés livrés. Annoncer cet échec ouvrirait un message d'erreur à chaque
- * chargement, pour une panne que personne n'a à corriger.
- */
-export const SANS_ANNONCE = new HttpContextToken<boolean>(() => false);
 
 /**
  * Transmet l'identité et l'établissement de l'utilisateur au serveur.
@@ -53,9 +50,13 @@ export const intercepteurContexte: HttpInterceptorFn = (requete, suivant) => {
  */
 export const intercepteurErreurs: HttpInterceptorFn = (requete, suivant) => {
   const notifications = inject(Notifications);
+  const refus = inject(RefusDuServeur);
+  const langue = inject(LibellesDeLInterface).langueServie;
+  const t = libellesDeLEcran(LIBELLES_DES_REFUS, { annonce: false });
 
   return suivant(requete).pipe(
     catchError((erreur: HttpErrorResponse) => {
+      refus.recevoir(erreur.error?.detail);
       // La sonde de session est muette : au démarrage, l'absence de session est le cas normal
       // d'un visiteur non connecté, et l'annoncer comme une erreur ferait s'ouvrir un bandeau
       // rouge sur l'écran de connexion lui-même.
@@ -67,7 +68,7 @@ export const intercepteurErreurs: HttpInterceptorFn = (requete, suivant) => {
         !estUneSondeDeSession(requete.url, requete.method) &&
         !erreur.headers?.get(ENTETE_SESSION)
       ) {
-        notifications.erreur(titrePour(erreur), erreur.error?.detail ?? undefined);
+        notifications.erreur(titrePour(erreur, t), erreur.error?.detail ?? undefined, langue());
       }
       return throwError(() => erreur);
     }),
@@ -81,24 +82,24 @@ function estUneSondeDeSession(url: string, methode: string): boolean {
 /** Code stable d'une fonction appartenant à un module que l'établissement n'a pas (US-104). */
 const MODULE_INDISPONIBLE = 'erreur.module-indisponible';
 
-function titrePour(erreur: HttpErrorResponse): string {
+function titrePour(erreur: HttpErrorResponse, t: Traduction<keyof typeof LIBELLES_DES_REFUS>): string {
   // « Introuvable » laisserait croire à une panne ou à un lien mort : la fonction existe, mais
   // l'établissement ne l'a pas — c'est à son administration, non au soutien technique, qu'il faut
   // s'adresser.
   if (erreur.error?.code === MODULE_INDISPONIBLE) {
-    return 'Fonction non offerte à votre établissement';
+    return t('erreur.module-indisponible.titre');
   }
   switch (erreur.status) {
     case 0:
-      return 'Service injoignable';
+      return t('erreur.injoignable');
     case 403:
-      return 'Accès refusé';
+      return t('erreur.acces-refuse');
     case 404:
-      return 'Ressource introuvable';
+      return t('erreur.introuvable');
     case 422:
-      return 'Opération refusée';
+      return t('erreur.refusee');
     default:
-      return 'Une erreur est survenue';
+      return t('erreur.autre');
   }
 }
 

@@ -10,11 +10,11 @@ import {
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
 import { Dialogue } from '../../partage/dialogue';
 import { ServiceComptes } from './service-comptes';
-import { libellesDeLEcran, Traduction, livre } from '../../noyau/libelles';
+import { libellesDeLEcran, Traduction } from '../../noyau/libelles';
 import { LIBELLES_ADMINISTRATION } from './libelles-administration';
 
 /** Rôles qu'une administration ouvre — l'exploitation de la plateforme n'en fait pas partie. */
-const ROLES_ACCORDABLES = (traduire: Traduction<keyof typeof LIBELLES_ADMINISTRATION> = livre(LIBELLES_ADMINISTRATION)) => ([
+const ROLES_ACCORDABLES = (traduire: Traduction<keyof typeof LIBELLES_ADMINISTRATION>) => ([
   { code: 'ROLE_TS_INTERVENANT', get libelle() { return traduire('ecran.administration.intervenant-clinique'); } },
   { code: 'ROLE_TS_INSCRIPTION', get libelle() { return traduire('ecran.administration.inscription-au-suivi'); } },
   { code: 'ROLE_TS_PILOTAGE', get libelle() { return traduire('ecran.administration.pilotage-clinique'); } },

@@ -4,7 +4,7 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } 
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
-import { LibellesDeLInterface, libellesDeLEcran, Traduction, livre } from '../../noyau/libelles';
+import { LibellesDeLInterface, libellesDeLEcran, Traduction } from '../../noyau/libelles';
 import { Notifications } from '../../noyau/notifications';
 import { Dialogue } from '../../partage/dialogue';
 import { LIBELLES_DES_ROLES } from './libelles-des-roles';
@@ -52,7 +52,7 @@ interface VueHistorique {
 }
 
 /** Libellés des portées offertes; l'ordre est celui de la liste déroulante. */
-const PORTEES = (traduire: Traduction<keyof typeof LIBELLES_ROLES> = livre(LIBELLES_ROLES)): readonly { readonly valeur: Portee; readonly libelle: string }[] => ([
+const PORTEES = (traduire: Traduction<keyof typeof LIBELLES_ROLES>): readonly { readonly valeur: Portee; readonly libelle: string }[] => ([
   { valeur: 'ETABLISSEMENT', get libelle() { return traduire('ecran.roles.tout-l-etablissement'); } },
   { valeur: 'EQUIPE', get libelle() { return traduire('ecran.roles.les-usagers-de-ses-equipes-seulement'); } },
 ]);

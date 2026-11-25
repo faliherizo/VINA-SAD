@@ -3,6 +3,8 @@ import { CanActivateFn, Router } from '@angular/router';
 
 import { ContexteUtilisateur } from './contexte-utilisateur';
 import { EcransOuverts, entreeDuPlan, rolesDuChemin } from './ecrans-ouverts';
+import { libellesDeLEcran } from './libelles';
+import { LIBELLES_DES_REFUS } from './libelles-des-refus';
 import { Notifications } from './notifications';
 
 /**
@@ -22,6 +24,7 @@ export const gardeEcranOuvert: CanActivateFn = async (_route, etat) => {
   const contexte = inject(ContexteUtilisateur);
   const routeur = inject(Router);
   const notifications = inject(Notifications);
+  const t = libellesDeLEcran(LIBELLES_DES_REFUS, { annonce: false });
 
   const entree = entreeDuPlan(etat.url);
   if (entree === null) {
@@ -36,15 +39,13 @@ export const gardeEcranOuvert: CanActivateFn = async (_route, etat) => {
   if (servi === false && parSesRoles) {
     // Ses rôles l'ouvriraient : c'est le module qui n'est pas offert à l'établissement.
     notifications.erreur(
-      'Fonction non offerte à votre établissement',
-      "Cet écran appartient à un module qui n'est pas activé pour votre établissement. " +
-        'Adressez-vous à la personne qui gère les accès de votre établissement.',
+      t('erreur.module-indisponible.titre'),
+      t('garde.module-indisponible.precision'),
     );
   } else {
     notifications.erreur(
-      'Écran non accessible',
-      "Votre habilitation ne permet pas d'ouvrir cet écran. Adressez-vous à la personne qui " +
-        'gère les accès de votre établissement.',
+      t('garde.non-accessible'),
+      t('garde.non-accessible.precision'),
     );
   }
   return routeur.createUrlTree(['/accueil']);

@@ -174,4 +174,16 @@ describe('Écran des libellés de l’interface', () => {
     expect(ecran()['titre']({ cle: 'a.b', traductions: [] } as never)).toBe('a.b');
     expect(ecran()['titre']({ cle: 'a.b', traductions: [bandeau.traductions[1]] } as never)).toBe('{{environnement}}');
   });
+
+  it('montre les libellés par tranches de cinquante', async () => {
+    const recherche = page().querySelector<HTMLFormElement>('form')!;
+    recherche.dispatchEvent(new Event('submit'));
+    await servirLaListe(Array.from({ length: 70 }, (_, rang) => ({ ...menu, cle: `ecran.essai.texte-${rang}` })));
+    expect(texte()).toContain('70 libellés.');
+    expect(page().querySelectorAll('h2').length).toBe(50);
+    bouton('Afficher plus de libellés').click();
+    fixture.detectChanges();
+    expect(page().querySelectorAll('h2').length).toBe(70);
+    expect(bouton('Afficher plus de libellés')).toBeUndefined();
+  });
 });

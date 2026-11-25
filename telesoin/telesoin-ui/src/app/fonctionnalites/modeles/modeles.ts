@@ -39,7 +39,7 @@ interface Etablissement {
   readonly nom: string;
 }
 
-const ISSUES = (traduire: Traduction<keyof typeof LIBELLES_MODELES> = livre(LIBELLES_MODELES)): Readonly<Record<Ligne['issue'], string>> => ({
+export const ISSUES = (traduire: Traduction<keyof typeof LIBELLES_MODELES> = livre(LIBELLES_MODELES)): Readonly<Record<Ligne['issue'], string>> => ({
   get AJOUTE() { return traduire('ecran.modeles.ajoute'); },
   get DEJA_PRESENT() { return traduire('ecran.modeles.deja-present'); },
   get ALIGNE() { return traduire('ecran.modeles.aligne-2'); },

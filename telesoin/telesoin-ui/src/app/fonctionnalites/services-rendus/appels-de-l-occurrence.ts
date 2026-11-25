@@ -4,6 +4,8 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
+import { libellesDeLEcran } from '../../noyau/libelles';
+import { LIBELLES_APPELS_DE_L_OCCURRENCE } from './libelles-appels-de-l-occurrence';
 
 /** Un appel tenu avec l'usager; heures locales à l'établissement, nulles si l'appel n'a pas abouti. */
 export interface AppelTenu {
@@ -39,17 +41,17 @@ export interface HeuresDeLAppel {
     @if (appels(); as a) {
       @if (a.relies.length || a.candidats.length) {
         <section class="ts-carte" aria-labelledby="titre-appels-occurrence">
-          <div class="ts-carte__entete"><h2 id="titre-appels-occurrence">Appels avec l'usager ce jour-là</h2></div>
+          <div class="ts-carte__entete"><h2 id="titre-appels-occurrence">{{ t('ecran.appels-de-l-occurrence.appels-avec-l-usager-ce-jour') }}</h2></div>
           <div class="ts-carte__corps">
             @if (a.relies.length) {
-              <ul class="appels" aria-label="Appels reliés à l'occurrence">
+              <ul class="appels" [attr.aria-label]="t('ecran.appels-de-l-occurrence.appels-relies-a-l-occurrence')">
                 @for (appel of a.relies; track appel.appel) {
                   <li>
-                    Relié : {{ description(appel) }}
+                    {{ t('ecran.appels-de-l-occurrence.relie', { description: description(appel) }) }}
                     @if (appel.debut && appel.fin && appel.minutes !== null) {
                       <button type="button" class="ts-bouton"
                               (click)="heures.emit({ debut: appel.debut, fin: appel.fin, minutes: appel.minutes })">
-                        Reprendre ces heures
+                        {{ t('ecran.appels-de-l-occurrence.reprendre-ces-heures') }}
                       </button>
                     }
                   </li>
@@ -57,13 +59,13 @@ export interface HeuresDeLAppel {
               </ul>
             }
             @if (a.candidats.length) {
-              <ul class="appels" aria-label="Appels à relier">
+              <ul class="appels" [attr.aria-label]="t('ecran.appels-de-l-occurrence.appels-a-relier')">
                 @for (appel of a.candidats; track appel.appel) {
                   <li>
                     {{ description(appel) }}
                     <button type="button" class="ts-bouton" [disabled]="enCours()"
-                            [attr.aria-label]="'Relier l’appel ouvert à ' + heure(appel.ouvertA)" (click)="relier(appel)">
-                      Relier
+                            [attr.aria-label]="t('ecran.appels-de-l-occurrence.relier-l-appel-ouvert', { heure: heure(appel.ouvertA) })" (click)="relier(appel)">
+                      {{ t('ecran.appels-de-l-occurrence.relier') }}
                     </button>
                   </li>
                 }
@@ -81,6 +83,7 @@ export interface HeuresDeLAppel {
   `,
 })
 export class AppelsDeLOccurrenceEncart implements OnInit {
+  protected readonly t = libellesDeLEcran(LIBELLES_APPELS_DE_L_OCCURRENCE);
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
 
@@ -109,17 +112,17 @@ export class AppelsDeLOccurrenceEncart implements OnInit {
   }
 
   protected description(appel: AppelTenu): string {
-    const genre = appel.avecVideo ? 'Appel vidéo' : 'Appel audio';
+    const genre = this.t(appel.avecVideo ? 'ecran.appels-de-l-occurrence.appel-video' : 'ecran.appels-de-l-occurrence.appel-audio');
     return appel.debut && appel.fin
-      ? `${genre} de ${this.heure(appel.debut)} à ${this.heure(appel.fin)} (${appel.minutes} min)`
-      : `${genre} ouvert à ${this.heure(appel.ouvertA)}, sans conversation`;
+      ? this.t('ecran.appels-de-l-occurrence.de-a-min', { genre, heure: this.heure(appel.debut), heure2: this.heure(appel.fin), minutes: appel.minutes })
+      : this.t('ecran.appels-de-l-occurrence.ouvert-a-sans-conversation', { genre, heure: this.heure(appel.ouvertA) });
   }
 
   protected async relier(appel: AppelTenu): Promise<void> {
     this.enCours.set(true);
     try {
       this.appels.set(await firstValueFrom(this.http.post<AppelsDeLOccurrence>(this.url(), { appel: appel.appel })));
-      this.notifications.succes('Appel relié', 'L’appel est relié à l’occurrence.');
+      this.notifications.succes(this.t('ecran.appels-de-l-occurrence.appel-relie'), this.t('ecran.appels-de-l-occurrence.l-appel-est-relie-a-l-occurrence'));
     } catch {
       // Le refus du serveur est affiché par l'intercepteur.
     } finally {

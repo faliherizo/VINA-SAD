@@ -122,7 +122,7 @@ describe('ServiceParc', () => {
   }
 
   it('propose chaque famille une seule fois, avec son libellé', () => {
-    expect(new Set(FAMILLES.map((famille) => famille.code)).size).toBe(FAMILLES.length);
-    expect(FAMILLES.every((famille) => famille.libelle.trim().length > 0)).toBeTrue();
+    expect(new Set(FAMILLES().map((famille) => famille.code)).size).toBe(FAMILLES().length);
+    expect(FAMILLES().every((famille) => famille.libelle.trim().length > 0)).toBeTrue();
   });
 });

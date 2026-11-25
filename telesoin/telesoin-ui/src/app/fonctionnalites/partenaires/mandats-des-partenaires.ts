@@ -12,6 +12,7 @@ import { PiecesPartagees } from './pieces-partagees';
 import { ServicesDeclares } from './services-declares';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_MANDATS_DES_PARTENAIRES } from './libelles-mandats-des-partenaires';
+import { AnnonceDuRefus } from '../../noyau/refus-du-serveur';
 
 /** Le geste ouvert : écrire, mettre fin, ou prendre un signalement en charge. */
 interface Geste {
@@ -27,7 +28,7 @@ interface Geste {
 @Component({
   selector: 'ts-mandats-des-partenaires',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, NgTemplateOutlet, PiecesDeposees, PiecesPartagees, ServicesDeclares],
+  imports: [AnnonceDuRefus, FormsModule, NgTemplateOutlet, PiecesDeposees, PiecesPartagees, ServicesDeclares],
   styles: [
     STYLES_DES_HORAIRES,
     `
@@ -71,7 +72,7 @@ interface Geste {
       <div class="ts-carte__entete"><h2 id="titre-mandats">{{ t('ecran.mandats-des-partenaires.mandats') }}</h2></div>
       <div class="ts-carte__corps">
         @if (erreurDeLecture()) {
-          <p class="erreur" role="alert">{{ erreurDeLecture() }}</p>
+          <p class="erreur" role="alert" [tsRefusDuServeur]="erreurDeLecture()">{{ erreurDeLecture() }}</p>
         }
         <ul class="liste" [attr.aria-label]="t('ecran.mandats-des-partenaires.mandats-des-partenaires')">
           @for (mandat of mandats(); track mandat.identifiant) {
@@ -170,7 +171,7 @@ interface Geste {
 
     <ng-template #erreurEtActions>
       @if (erreur()) {
-        <p class="erreur" role="alert">{{ erreur() }}</p>
+        <p class="erreur" role="alert" [tsRefusDuServeur]="erreur()">{{ erreur() }}</p>
       }
       <div class="actions">
         <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.mandats-des-partenaires.enregistrer') }}</button>

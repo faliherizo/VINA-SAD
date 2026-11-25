@@ -11,6 +11,7 @@ import { ModulesOfferts } from './noyau/modules-offerts';
 import { Notifications } from './noyau/notifications';
 import { LibellesDeLInterface, libellesDeLEcran } from './noyau/libelles';
 import { LIBELLES_DE_LA_COQUILLE } from './noyau/libelles-de-la-coquille';
+import { RefusDuServeur } from './noyau/refus-du-serveur';
 import { autreLangue, langueDuContenu } from './noyau/langues';
 import {
   EntreeDeNavigation,
@@ -233,9 +234,9 @@ const BANDEAU_D_ENVIRONNEMENT = 'Environnement de {{environnement}} — les donn
         <div class="message" [attr.data-ton]="message.ton">
           <div class="message__texte">
             <!-- Un message vient de l'écran affiché : il parle sa langue (ADR-0108). -->
-            <strong [attr.lang]="langueDuContenu()">{{ message.titre }}</strong>
+            <strong [attr.lang]="message.langue ?? langueDuContenu()">{{ message.titre }}</strong>
             @if (message.detail) {
-              <span [attr.lang]="langueDuContenu()">{{ message.detail }}</span>
+              <span [attr.lang]="refusDuServeur.estEnFrancais(message.detail) ? 'fr' : (message.langue ?? langueDuContenu())">{{ message.detail }}</span>
             }
             @if (message.lien) {
               <!--
@@ -716,6 +717,7 @@ export class App implements OnInit {
   private readonly libelles = inject(LibellesDeLInterface);
   protected readonly t = libellesDeLEcran(LIBELLES_DE_LA_COQUILLE, { annonce: false });
   protected readonly notifications = inject(Notifications);
+  protected readonly refusDuServeur = inject(RefusDuServeur);
   protected readonly messagerie = inject(ServiceMessagerie);
   private readonly session = inject(Session);
   private readonly routeur = inject(Router);

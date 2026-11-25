@@ -146,6 +146,31 @@ test.describe('Langue de l’interface (critère 1.2, US-460)', () => {
     });
   }
 
+  test('CE-12 — titre d’onglet et message réseau en anglais; le refus du serveur annonce le français', async ({ page }) => {
+    test.slow();
+    await ouvrir(page, '/charge-de-travail');
+    await page.getByRole('button', { name: 'English', exact: true }).click();
+    await expect(page).toHaveTitle('Workload — VINA TÉLÉSOIN');
+    const refus = 'Cette équipe relève d’un autre établissement.';
+    await page.route('**/api/**', (route) =>
+      route.request().url().includes('charge') ? route.fulfill({ status: 422, json: { detail: refus } }) : route.fallback(),
+    );
+    await page.locator('main form').first().evaluate((formulaire: HTMLFormElement) => formulaire.requestSubmit());
+    const message = page.getByRole('region', { name: 'Messages' });
+    await expect(message.locator('strong', { hasText: 'Operation refused' }).first()).toHaveAttribute('lang', 'en');
+    await expect(message.locator('span', { hasText: refus }).first()).toHaveAttribute('lang', 'fr');
+    await expect(page.locator('main [role="alert"]', { hasText: refus })).toHaveAttribute('lang', 'fr');
+    await verifierLAccessibilite(page, 'Langue — refus du serveur dans une page anglaise');
+  });
+
+  test('CE-12 — une garde explique son refus en anglais', async ({ page }) => {
+    await ouvrir(page, '/accueil', 'partenaire');
+    await page.getByRole('button', { name: 'English', exact: true }).click();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await page.goto('/agenda');
+    await expect(page.locator('strong', { hasText: 'Screen not accessible' })).toBeVisible();
+  });
+
   test('une clé que l’anglais ne rend pas s’affiche en français, le reste en anglais', async ({ page }) => {
     await ouvrir(page, '/accueil');
     // Un serveur plus ancien que l'interface : il ne connaît pas encore la clé du titre de l'accueil.

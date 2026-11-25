@@ -35,14 +35,14 @@ export interface LigneFile {
   readonly escaladeRequise: boolean;
 }
 
-const LIBELLES_NIVEAU = (traduire: Traduction<keyof typeof LIBELLES_MODELES> = livre(LIBELLES_MODELES)): Readonly<Record<NiveauAlerte, string>> => ({
+const LIBELLES_NIVEAU = (traduire: Traduction<keyof typeof LIBELLES_MODELES>): Readonly<Record<NiveauAlerte, string>> => ({
   get INFORMATION() { return traduire('ecran.modeles.information'); },
   get VIGILANCE() { return traduire('ecran.modeles.vigilance'); },
   get URGENTE() { return traduire('ecran.modeles.urgente'); },
   get CRITIQUE() { return traduire('ecran.modeles.critique'); },
 });
 
-const LIBELLES_ETAT = (traduire: Traduction<keyof typeof LIBELLES_MODELES> = livre(LIBELLES_MODELES)): Readonly<Record<EtatAlerte, string>> => ({
+const LIBELLES_ETAT = (traduire: Traduction<keyof typeof LIBELLES_MODELES>): Readonly<Record<EtatAlerte, string>> => ({
   get GENEREE() { return traduire('ecran.modeles.nouvelle'); },
   get CONSULTEE() { return traduire('ecran.modeles.consultee'); },
   get PRISE_EN_CHARGE() { return traduire('ecran.modeles.prise-en-charge'); },
@@ -50,7 +50,7 @@ const LIBELLES_ETAT = (traduire: Traduction<keyof typeof LIBELLES_MODELES> = liv
   get FERMEE() { return traduire('ecran.modeles.fermee'); },
 });
 
-const LIBELLES_PARAMETRE = (traduire: Traduction<keyof typeof LIBELLES_MODELES> = livre(LIBELLES_MODELES)): Readonly<Record<Parametre, string>> => ({
+const LIBELLES_PARAMETRE = (traduire: Traduction<keyof typeof LIBELLES_MODELES>): Readonly<Record<Parametre, string>> => ({
   get POIDS() { return traduire('ecran.modeles.poids'); },
   get TEMPERATURE() { return traduire('ecran.modeles.temperature'); },
   get SATURATION_OXYGENE() { return traduire('ecran.modeles.saturation-en-oxygene'); },

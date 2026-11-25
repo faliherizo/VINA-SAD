@@ -2,12 +2,13 @@ import { registerLocaleData } from '@angular/common';
 import localeFrCa from '@angular/common/locales/fr-CA';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { ApplicationConfig, LOCALE_ID, provideZonelessChangeDetection } from '@angular/core';
-import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from '@angular/router';
+import { provideRouter, TitleStrategy, withComponentInputBinding, withInMemoryScrolling } from '@angular/router';
 
 import { intercepteurContexte, intercepteurErreurs, intercepteurSession } from './noyau/intercepteurs';
 import { routes } from './app.routes';
 import { RenduCartographique } from './fonctionnalites/planification/cartographie/rendu-cartographique';
 import { RenduMapLibre } from './fonctionnalites/planification/cartographie/rendu-maplibre';
+import { TitresDesPages } from './noyau/titres-des-pages';
 
 // Dates, nombres et pluriels en français canadien. Le socle `angular-tra` procède de même
 // (`registerLocaleData(localeFr)` dans son module racine) ; sans cet enregistrement, toute
@@ -27,6 +28,7 @@ export const configurationApplication: ApplicationConfig = {
     provideZonelessChangeDetection(),
     // Rendu cartographique de l'écran des routes (ADR-0097) : MapLibre GL JS, chargé à la demande.
     { provide: RenduCartographique, useClass: RenduMapLibre },
+    { provide: TitleStrategy, useExisting: TitresDesPages },
     provideRouter(
       routes,
       withComponentInputBinding(),

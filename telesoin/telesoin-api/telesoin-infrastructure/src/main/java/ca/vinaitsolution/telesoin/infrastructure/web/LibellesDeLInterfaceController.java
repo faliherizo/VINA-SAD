@@ -5,8 +5,16 @@ import ca.vinaitsolution.telesoin.application.libelle.GererLesLibellesDeLInterfa
 import ca.vinaitsolution.telesoin.application.libelle.GererLesLibellesDeLInterface.VueSurcharge;
 import ca.vinaitsolution.telesoin.infrastructure.securite.FournisseurContexte;
 import jakarta.servlet.http.HttpServletRequest;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -62,11 +70,34 @@ public class LibellesDeLInterfaceController {
         return gerer.retablir(fournisseurContexte.depuis(requete), cle, langue);
     }
 
-    /** Les libellés effectifs de l'établissement de la personne connectée, dans la langue de la requête. */
+    /**
+     * Les libellés effectifs de l'établissement de la personne connectée, dans la langue de la requête.
+     *
+     * <p>Plusieurs milliers de textes (ADR-0108) : l'empreinte évite de les retransmettre s'ils n'ont pas changé
+     * (304). La réponse est privée et toujours revalidée : elle dépend de l'établissement et de la langue. Une
+     * empreinte faible survit à la compression du mandataire.
+     */
     @GetMapping("/api/interface/libelles")
-    public Map<String, String> effectifs(HttpServletRequest requete,
-                                         @RequestHeader(name = "Accept-Language", defaultValue = FRANCAIS)
-                                         String langue) {
-        return gerer.effectifs(fournisseurContexte.depuis(requete), langue);
+    public ResponseEntity<Map<String, String>> effectifs(HttpServletRequest requete,
+                                                         @RequestHeader(name = "Accept-Language", defaultValue = FRANCAIS)
+                                                         String langue) {
+        Map<String, String> effectifs = gerer.effectifs(fournisseurContexte.depuis(requete), langue);
+        return ResponseEntity.ok().cacheControl(CacheControl.noCache().cachePrivate())
+                .varyBy(HttpHeaders.ACCEPT_LANGUAGE, HttpHeaders.COOKIE).eTag(empreinte(effectifs)).body(effectifs);
+    }
+
+    private static String empreinte(Map<String, String> libelles) {
+        StringBuilder contenu = new StringBuilder();
+        new TreeMap<>(libelles).forEach((cle, valeur) -> contenu.append(cle).append('\u0000').append(valeur).append('\u0000'));
+        return "W/\"" + sha256(contenu.toString()) + "\"";
+    }
+
+    private static String sha256(String contenu) {
+        try {
+            return HexFormat.of().formatHex(
+                    MessageDigest.getInstance("SHA-256").digest(contenu.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException absent) {
+            throw new IllegalStateException("SHA-256 est exigé de toute plateforme Java.", absent);
+        }
     }
 }

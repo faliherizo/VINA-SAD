@@ -54,7 +54,7 @@ describe('ServiceExtraction', () => {
     const requeteDuJeu = (suffixe: string) =>
       http.expectOne((requete) => requete.url === urlApi(`/api/extraction/jeu%20a${suffixe}`));
 
-    for (const { code, suffixe } of FORMATS) {
+    for (const { code, suffixe } of FORMATS()) {
       it(`remet le fichier « ${suffixe} », puis libère son adresse`, async () => {
         const succes = spyOn(TestBed.inject(Notifications), 'succes');
         const fin = service.extraire('jeu a', '2026-01-01', '2026-02-01', code);

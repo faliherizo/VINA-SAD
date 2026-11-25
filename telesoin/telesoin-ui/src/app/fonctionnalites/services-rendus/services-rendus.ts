@@ -15,6 +15,9 @@ import {
   refusEnClair,
   texteOuRien,
 } from './service-services-rendus';
+import { LIBELLES_SERVICES_RENDUS } from './libelles-services-rendus';
+import { LIBELLES_SERVICE_SERVICES_RENDUS } from './libelles-service-services-rendus';
+import { AnnonceDuRefus } from '../../noyau/refus-du-serveur';
 
 /**
  * La file des écarts et les corrections à approuver (critères 7.4, 7.5 et 9.1 du Devis, ADR-0043) : sur une
@@ -26,7 +29,7 @@ import {
 @Component({
   selector: 'ts-services-rendus',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, RouterLink],
+  imports: [AnnonceDuRefus, FormsModule, RouterLink],
   styles: [
     STYLES_DES_HORAIRES,
     `
@@ -105,7 +108,7 @@ import {
                               maxlength="500" [(ngModel)]="motifs[correction.serviceRendu]"></textarea>
                   </div>
                   @if (erreurs()[correction.serviceRendu]; as erreur) {
-                    <p class="erreur" role="alert">{{ erreur }}</p>
+                    <p class="erreur" role="alert" [tsRefusDuServeur]="erreur">{{ erreur }}</p>
                   }
                   <div class="actions">
                     <button type="submit" class="ts-bouton ts-bouton--principal">
@@ -153,7 +156,7 @@ import {
           <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.services-rendus.afficher') }}</button>
         </form>
         @if (erreurDeFile()) {
-          <p class="erreur" role="alert">{{ erreurDeFile() }}</p>
+          <p class="erreur" role="alert" [tsRefusDuServeur]="erreurDeFile()">{{ erreurDeFile() }}</p>
         }
         @if (file(); as f) {
           <p class="totaux">
@@ -243,7 +246,7 @@ import {
 export class ServicesRendus {
   private readonly service = inject(ServiceServicesRendus);
   private readonly notifications = inject(Notifications);
-  protected readonly t = libellesDeLEcran(LIBELLES_DES_SERVICES_RENDUS);
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_DES_SERVICES_RENDUS, ...LIBELLES_SERVICES_RENDUS, ...LIBELLES_SERVICE_SERVICES_RENDUS });
 
   protected readonly heure = heureEnClair;
   protected readonly corrections = signal<readonly CorrectionAApprouver[]>([]);
@@ -264,7 +267,7 @@ export class ServicesRendus {
 
   protected resume(version: Version): string {
     const periode = version.debut ? ` · ${heureEnClair(version.debut)}–${heureEnClair(version.fin).slice(11)}` : '';
-    const duree = version.dureeMinutes ? ` · ${version.dureeMinutes} min` : '';
+    const duree = version.dureeMinutes ? (' ' + this.t('ecran.services-rendus.min', { dureeMinutes: version.dureeMinutes })) : '';
     const motif = version.motif ? ` · ${version.motif.libelle}` : '';
     return `${version.statut.libelle} · ${version.service.libelle}${periode}${duree}${motif}`;
   }
@@ -282,7 +285,7 @@ export class ServicesRendus {
       await this.chargerLesCorrections();
       await this.chargerLesEcarts();
     } catch (erreur) {
-      this.erreurs.set({ ...this.erreurs(), [cle]: refusEnClair(erreur) });
+      this.erreurs.set({ ...this.erreurs(), [cle]: refusEnClair(erreur, this.t) });
     }
   }
 
@@ -294,7 +297,7 @@ export class ServicesRendus {
       this.du = file.du;
       this.au = file.au;
     } catch (erreur) {
-      this.erreurDeFile.set(refusEnClair(erreur));
+      this.erreurDeFile.set(refusEnClair(erreur, this.t));
     }
   }
 

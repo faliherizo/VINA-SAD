@@ -34,6 +34,7 @@ import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_PLANS_D_INTERVENTION } from './libelles-plans-d-intervention';
 import { LIBELLES_SERVICE_PLANS_D_INTERVENTION } from './libelles-service-plans-d-intervention';
 import { LIBELLES_REFUS_EN_CLAIR } from '../../partage/libelles-refus-en-clair';
+import { AnnonceDuRefus } from '../../noyau/refus-du-serveur';
 
 /** Le responsable en cours d'ajout sous un élément. */
 interface AjoutDeResponsable {
@@ -60,7 +61,7 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
 @Component({
   selector: 'ts-plans-d-intervention',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CiblageDesTypesDePlan, DatePipe, FormsModule, NgTemplateOutlet, PanneauDeSignature],
+  imports: [AnnonceDuRefus, CiblageDesTypesDePlan, DatePipe, FormsModule, NgTemplateOutlet, PanneauDeSignature],
   styles: `
     .ts-carte + .ts-carte {
       margin-top: var(--ts-espace-5);
@@ -727,7 +728,7 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
         <button type="button" class="ts-bouton ts-bouton--discret" (click)="ajouterUnElement()">{{ t('ecran.plans-d-intervention.ajouter-un-element') }}</button>
       </div>
       @if (erreurDEnregistrement()) {
-        <p class="erreur" role="alert">{{ erreurDEnregistrement() }}</p>
+        <p class="erreur" role="alert" [tsRefusDuServeur]="erreurDEnregistrement()">{{ erreurDEnregistrement() }}</p>
       }
       <div class="actions">
         <button type="submit" class="ts-bouton">{{ t('ecran.plans-d-intervention.enregistrer') }}</button>

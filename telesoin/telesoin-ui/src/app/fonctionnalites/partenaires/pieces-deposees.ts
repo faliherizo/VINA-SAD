@@ -5,7 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
 import { EtatDAnalyse, libelleDAnalyse } from '../../partage/analyse-antivirus';
-import { libellesDeLEcran, Traduction, livre } from '../../noyau/libelles';
+import { libellesDeLEcran, Traduction } from '../../noyau/libelles';
 import { LIBELLES_PIECES_DEPOSEES } from './libelles-pieces-deposees';
 import { LIBELLES_ANALYSE_ANTIVIRUS } from '../../partage/libelles-analyse-antivirus';
 
@@ -38,7 +38,7 @@ export interface VueDepotsDuMandat {
   readonly categories: readonly CategorieDeVersement[];
 }
 
-const ETATS = (traduire: Traduction<keyof typeof LIBELLES_PIECES_DEPOSEES> = livre(LIBELLES_PIECES_DEPOSEES)): Record<VueDepot['etat'], string> => ({
+const ETATS = (traduire: Traduction<keyof typeof LIBELLES_PIECES_DEPOSEES>): Record<VueDepot['etat'], string> => ({
   get EN_QUARANTAINE() { return traduire('ecran.pieces-deposees.en-quarantaine'); },
   get ACCEPTEE() { return traduire('ecran.pieces-deposees.acceptee-et-versee-au-dossier'); },
   get REFUSEE() { return traduire('ecran.pieces-deposees.refusee'); },

@@ -12,12 +12,13 @@ import {
   RegleDeConsignation,
   ServiceReglesDeConsignation,
 } from './service-regles-de-consignation';
-import { libellesDeLEcran, Traduction, livre } from '../../noyau/libelles';
+import { libellesDeLEcran, Traduction } from '../../noyau/libelles';
 import { LIBELLES_REGLES_DE_CONSIGNATION } from './libelles-regles-de-consignation';
 import { LIBELLES_REFUS_EN_CLAIR } from '../../partage/libelles-refus-en-clair';
+import { AnnonceDuRefus } from '../../noyau/refus-du-serveur';
 
 /** Les catégories d'information clinique qu'une règle désigne, dans l'ordre du serveur (ADR-0039, ADR-0056). */
-const NATURES = (traduire: Traduction<keyof typeof LIBELLES_REGLES_DE_CONSIGNATION> = livre(LIBELLES_REGLES_DE_CONSIGNATION)): readonly { readonly valeur: NatureDeConsignation; readonly libelle: string }[] => ([
+const NATURES = (traduire: Traduction<keyof typeof LIBELLES_REGLES_DE_CONSIGNATION>): readonly { readonly valeur: NatureDeConsignation; readonly libelle: string }[] => ([
   { valeur: 'TYPE_DE_NOTE', get libelle() { return traduire('ecran.regles-de-consignation.type-de-note'); } },
   { valeur: 'FICHE_DE_FORMULAIRE', get libelle() { return traduire('ecran.regles-de-consignation.formulaire-clinique'); } },
   { valeur: 'TYPE_DE_PLAN', get libelle() { return traduire('ecran.regles-de-consignation.type-de-plan-d-intervention'); } },
@@ -43,7 +44,7 @@ const NATURES = (traduire: Traduction<keyof typeof LIBELLES_REGLES_DE_CONSIGNATI
 @Component({
   selector: 'ts-regles-de-consignation',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, FormsModule],
+  imports: [AnnonceDuRefus, DatePipe, FormsModule],
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
@@ -124,7 +125,7 @@ const NATURES = (traduire: Traduction<keyof typeof LIBELLES_REGLES_DE_CONSIGNATI
             {{ t('ecran.regles-de-consignation.toute-correction-exige-un-motif') }}
           </label>
           @if (erreurDeRegle()) {
-            <p class="erreur" role="alert">{{ erreurDeRegle() }}</p>
+            <p class="erreur" role="alert" [tsRefusDuServeur]="erreurDeRegle()">{{ erreurDeRegle() }}</p>
           }
           <button type="submit" class="ts-bouton ts-bouton--principal" [disabled]="!reference.trim()">
             {{ t('ecran.regles-de-consignation.enregistrer-la-regle') }}

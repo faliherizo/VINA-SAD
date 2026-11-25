@@ -14,6 +14,7 @@ import { LIBELLES_REFUS_DE_PARTENAIRE } from './libelles-refus-de-partenaire';
 import { refusDePartenaire } from './refus-de-partenaire';
 import { LIBELLES_DU_PORTAIL_PARTENAIRE } from './libelles-du-portail-partenaire';
 import { Mandat, OrientationRecue, Portail, ServicePartenaires, VisiteDuMandat, dateEnClair } from './service-partenaires';
+import { AnnonceDuRefus } from '../../noyau/refus-du-serveur';
 
 /** Le geste ouvert : refuser, commenter, écrire ou signaler. */
 interface Geste {
@@ -29,7 +30,7 @@ interface Geste {
 @Component({
   selector: 'ts-portail-partenaire',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DisponibilitesDuPartenaire, FormsModule, PiecesDeposees, PiecesPartagees, ServicesDeclares, NgTemplateOutlet,
+  imports: [AnnonceDuRefus, DisponibilitesDuPartenaire, FormsModule, PiecesDeposees, PiecesPartagees, ServicesDeclares, NgTemplateOutlet,
     RouterLink],
   styles: [
     STYLES_DES_HORAIRES,
@@ -81,7 +82,7 @@ interface Geste {
     <p class="ts-lecteur-ecran" role="status">{{ annonce() }}</p>
 
     @if (refus()) {
-      <p class="erreur" role="alert">{{ refus() }}</p>
+      <p class="erreur" role="alert" [tsRefusDuServeur]="refus()">{{ refus() }}</p>
     }
 
     @if (portail(); as p) {
@@ -351,7 +352,7 @@ interface Geste {
 
     <ng-template #erreurEtActions>
       @if (erreur()) {
-        <p class="erreur" role="alert">{{ erreur() }}</p>
+        <p class="erreur" role="alert" [tsRefusDuServeur]="erreur()">{{ erreur() }}</p>
       }
       <div class="actions">
         <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.portail-partenaire.envoyer') }}</button>

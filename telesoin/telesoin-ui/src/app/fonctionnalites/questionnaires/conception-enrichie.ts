@@ -18,7 +18,7 @@ import {
   VueEssai,
 } from './service-formulaires-enrichis';
 import { ApplicabiliteSaisie, VueBrouillon, VueVersion } from './service-questionnaires';
-import { libellesDeLEcran, Traduction, livre } from '../../noyau/libelles';
+import { libellesDeLEcran, Traduction } from '../../noyau/libelles';
 import { LIBELLES_CONCEPTION_ENRICHIE } from './libelles-conception-enrichie';
 
 interface SectionEditable {
@@ -35,7 +35,7 @@ interface ValidationEditable {
   codeQuestion: string;
 }
 
-const DIMENSIONS = (traduire: Traduction<keyof typeof LIBELLES_CONCEPTION_ENRICHIE> = livre(LIBELLES_CONCEPTION_ENRICHIE)): readonly { readonly cle: Dimension; readonly libelle: string }[] => ([
+const DIMENSIONS = (traduire: Traduction<keyof typeof LIBELLES_CONCEPTION_ENRICHIE>): readonly { readonly cle: Dimension; readonly libelle: string }[] => ([
   { cle: 'professions', get libelle() { return traduire('ecran.conception-enrichie.professions'); } },
   { cle: 'roles', get libelle() { return traduire('ecran.conception-enrichie.roles'); } },
   { cle: 'services', get libelle() { return traduire('ecran.conception-enrichie.services'); } },

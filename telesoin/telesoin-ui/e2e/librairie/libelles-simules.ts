@@ -10,7 +10,7 @@ import { identiteDuScenario } from './connexion';
  * surcharges modifient et que les lectures relisent — comme le serveur.
  *
  * <p>Reprend les règles du serveur qui se voient à l'écran : clé existante seulement, texte non vide d'au plus
- * 200 caractères, aucun HTML, paramètres {@code {{nom}}} du libellé livré conservés; revenir au livré sans
+ * 1000 caractères, aucun HTML, paramètres {@code {{nom}}} du libellé livré conservés; revenir au livré sans
  * surcharge est refusé; la surcharge s'applique aux libellés que la coquille relit.
  */
 
@@ -74,7 +74,7 @@ function probleme(route: Route, detail: string) {
 function refus(livre: string, texte: string): string | null {
   const retenu = texte.trim();
   if (!retenu) return 'Le libellé ne peut pas être vide : « Revenir au libellé livré » rend celui d’origine.';
-  if (retenu.length > 200) return `Le libellé compte ${retenu.length} caractères : 200 au plus.`;
+  if (retenu.length > 1000) return `Le libellé compte ${retenu.length} caractères : 1000 au plus.`;
   if (/[<>]|&#?\w+;/.test(retenu)) return 'Le libellé est du texte seul : ni chevron « < > », ni balise, ni entité HTML.';
   const attendus = parametres(livre).join(',');
   if (attendus !== parametres(retenu).join(',')) {

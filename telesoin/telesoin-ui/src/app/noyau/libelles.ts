@@ -3,7 +3,7 @@ import { ElementRef, Injectable, Injector, effect, inject, signal } from '@angul
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from './configuration';
-import { SANS_ANNONCE } from './intercepteurs';
+import { SANS_ANNONCE } from './sans-annonce';
 import { CodeDeLangue, FRANCAIS, languePreferee, memoriserLaLangue } from './langues';
 
 /** Paramètre d'interpolation d'un libellé : {@code {{nom}}}, espaces tolérés. */
