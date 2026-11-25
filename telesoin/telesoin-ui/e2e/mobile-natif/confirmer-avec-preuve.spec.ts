@@ -130,9 +130,9 @@ test.describe('7.6 — ouverture et mécanismes offerts', () => {
     expect(interdites).toEqual([]);
   });
 
-  test('CP-01 : l’avis dit que le réseau est exigé, et rien n’est lu avant le geste', async ({ page }) => {
+  test('CP-01 : l’avis dit ce que fait le serveur et que la file garde la preuve, et rien n’est lu avant le geste', async ({ page }) => {
     const serveur = await ouvrirLaFiche(page);
-    await expect(page.getByText(/Cette confirmation exige le réseau maintenant/)).toBeVisible();
+    await expect(page.getByText(/Sans réseau, la confirmation et sa preuve se gardent en file/)).toBeVisible();
     expect(serveur.lectures).toEqual([]);
   });
 
@@ -189,6 +189,9 @@ test.describe('7.6 — ouverture et mécanismes offerts', () => {
     await ouverture(page).click();
     await expect(alerte(page, 'Le serveur ne répond pas : confirmez hors ligne')).toBeVisible();
     await expect(confirmation(page)).toHaveCount(0);
+    // US-477 : relire les mécanismes reste possible; la tournée de l'essai n'en emporte aucun, la file n'est pas offerte.
+    await expect(page.getByRole('button', { name: 'Réessayer' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Mettre en file avec sa preuve' })).toHaveCount(0);
   });
 
   test('CP-07 : sans statut de réalisation, rien ne part', async ({ page }) => {
