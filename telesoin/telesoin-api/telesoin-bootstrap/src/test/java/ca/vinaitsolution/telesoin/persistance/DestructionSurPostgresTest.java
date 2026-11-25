@@ -789,6 +789,9 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         // Critère 9.1 (146, ADR-0110) : formats d'import des factures, essais et mises en vigueur, en
                         // ajout seul; effacés avec l'établissement seulement (ils ne nomment aucun usager).
                         "format_de_facture", "essai_de_format_de_facture", "mise_en_vigueur_de_format",
+                        // Critère 9.1 (152, US-469) : versions des grilles tarifaires et leurs tarifs, en ajout seul;
+                        // effacées avec l'établissement seulement.
+                        "grille_tarifaire", "tarif_de_grille",
                         // Lot H2 (113) : avis d'affectation et prises de connaissance; effacés avec l'établissement.
                         "avis_d_affectation", "prise_de_connaissance_d_avis",
                         // Lot H4 (114) : motifs des écarts de route; effacés avec l'établissement.

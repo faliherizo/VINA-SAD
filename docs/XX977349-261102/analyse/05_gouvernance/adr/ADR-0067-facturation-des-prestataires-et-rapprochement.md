@@ -54,6 +54,20 @@ Option 1.
 - Hors portée : export vers le système financier, contestation transmise au prestataire, écarts de facturation dans la
   file des écarts de 7.4.
 
+## Complément (2026-11-25, US-469, Liquibase 152) — grilles tarifaires importées
+
+Les tarifs d'un prestataire s'importent aussi en **grille CSV** (`reference;service;unite;prix;du;au`). Options
+considérées : (1) saisie un à un, seule offerte jusqu'ici — écartée comme unique voie pour les grilles réelles de
+l'organisme; (2) import qui écrit ce qui se lit et ignore le reste — écartée : une grille partielle fausserait le
+rapprochement sans le dire; (3) **retenue** : **essai à blanc** (chaque ligne acceptée ou refusée avec son numéro et sa
+raison, rien n'est écrit), puis **mise en vigueur** avec un motif d'une grille **sans ligne refusée**, en une
+transaction. Chaque mise en vigueur est une **version datée** (`grille_tarifaire` : numéro, empreinte SHA-256 du
+fichier, nombre de tarifs, motif, auteur; `tarif_de_grille` relie ses tarifs; ajout seul, cloisonné). Les tarifs étant
+immuables, une grille nouvelle ne ferme pas les anciens : pour un même service et un même jour, **le tarif inscrit le
+plus récemment l'emporte** (`Tarif.enVigueur`, utilisé par le rapprochement) — au lieu du premier trouvé. Preuves :
+`GrillesTarifairesTest`, `ImporterLesGrillesTarifairesTest`, BDD US-469, `FacturationSurPostgresTest` › grilles,
+Karma `grille-tarifaire.spec.ts`.
+
 ## Décisions à faire valider
 
 1. Format des factures de chaque type de prestataire, et codes de service attendus.

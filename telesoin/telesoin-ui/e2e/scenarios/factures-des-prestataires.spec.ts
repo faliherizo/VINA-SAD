@@ -3,6 +3,7 @@ import { Page, expect, test } from '@playwright/test';
 import { verifierLAccessibilite } from '../librairie/accessibilite';
 import { simulerLApi } from '../librairie/api-simulee';
 import { seConnecter } from '../librairie/connexion';
+import grille from '../donnees/grille-tarifaire.json' with { type: 'json' };
 import {
   verifierAucunDebordement,
   verifierAucunRecouvrementGeneral,
@@ -70,5 +71,39 @@ test.describe('Factures des prestataires (lot G2)', () => {
     await detail.getByRole('button', { name: 'Décider' }).click();
     await expect(detail).toContainText('Contestée par pilote.clinique — Visite du 19 novembre non réalisée');
     await verifierLEtat(page, 'Factures — contestée');
+  });
+
+  // Cas : telesoin-api/telesoin-application/src/bdd/cas-d-essai/US-469-grilles-tarifaires-importees.md (CE-02, CE-03).
+  test('grille tarifaire : essai à blanc, refus ligne par ligne, mise en vigueur motivée (US-469)', async ({ page }) => {
+    test.slow();
+    await seConnecter(page, 'pilote');
+    await simulerLApi(page);
+    const versions: object[] = [];
+    let premierEssai = true;
+    await page.route('**/api/facturation/partenaires/*/grilles/essai', (route) => {
+      const reponse = premierEssai ? grille.essaiRefuse : grille.essaiAccepte;
+      premierEssai = false;
+      return route.fulfill({ json: reponse });
+    });
+    await page.route('**/api/facturation/partenaires/*/grilles', (route) => {
+      if (route.request().method() === 'POST') {
+        versions.push(grille.version);
+        return route.fulfill({ status: 201, json: grille.version });
+      }
+      return route.fulfill({ json: versions });
+    });
+    await page.goto('/factures-des-prestataires');
+    await page.getByLabel('Prestataire', { exact: true }).selectOption({ label: 'EÉSAD de la Côte' });
+    await page.getByLabel('Fichier de la grille').setInputFiles({ name: 'grille.csv', mimeType: 'text/csv',
+      buffer: Buffer.from(grille.fichier) });
+    await page.getByRole('button', { name: 'Essayer à blanc' }).click();
+    await expect(page.getByText('Ligne 3 : Entente « E-9 » inconnue pour ce prestataire.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Mettre en vigueur' })).toHaveCount(0);
+    await verifierLEtat(page, 'Factures — grille refusée');
+    await page.getByRole('button', { name: 'Essayer à blanc' }).click();
+    await page.getByLabel('Motif de la mise en vigueur').fill('Grille 2027');
+    await page.getByRole('button', { name: 'Mettre en vigueur' }).click();
+    await expect(page.getByText(/Version 1 : 1 tarif\(s\), par pilote\.clinique/)).toBeVisible();
+    await verifierLEtat(page, 'Factures — grille en vigueur');
   });
 });

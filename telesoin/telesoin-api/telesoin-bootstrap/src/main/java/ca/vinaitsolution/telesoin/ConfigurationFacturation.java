@@ -28,6 +28,31 @@ public class ConfigurationFacturation {
                 parametres::fuseau, horloge, UUID::randomUUID);
     }
 
+    /** Les grilles tarifaires importées (US-469) : services de l'établissement par code ou code externe. */
+    @Bean
+    public ca.vinaitsolution.telesoin.application.facturation.ImporterLesGrillesTarifaires importerLesGrillesTarifaires(
+            ca.vinaitsolution.telesoin.domain.facturation.DepotGrillesTarifaires grilles, DepotPartenaires partenaires,
+            ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels referentiels, Clock horloge) {
+        return new ca.vinaitsolution.telesoin.application.facturation.ImporterLesGrillesTarifaires(
+                new ca.vinaitsolution.telesoin.application.facturation.ImporterLesGrillesTarifaires.Registres(grilles,
+                        partenaires, etablissement -> servicesParCode(referentiels.referentiel(etablissement,
+                        "service-offert").valeurs())), horloge, UUID::randomUUID);
+    }
+
+    /** Chaque service par son code et, s'il en a un, son code externe. */
+    static java.util.Map<String, ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur> servicesParCode(
+            java.util.List<ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel> valeurs) {
+        java.util.Map<String, ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur> parCode =
+                new java.util.HashMap<>();
+        for (ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel valeur : valeurs) {
+            parCode.put(valeur.code(), valeur.id());
+            if (valeur.codeExterne() != null && !valeur.codeExterne().isBlank()) {
+                parCode.put(valeur.codeExterne(), valeur.id());
+            }
+        }
+        return parCode;
+    }
+
     @Bean
     public GererLesFormatsDeFacture gererLesFormatsDeFacture(DepotFormatsDeFacture formats,
                                                              DepotPartenaires partenaires, ServicesConnus services,

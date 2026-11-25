@@ -137,6 +137,7 @@ public enum ActeJournalise {
     PRENDRE_ACTE_D_UNE_ANNULATION_DE_SITUATION("Annulation d'un changement de situation prise en acte", true),
     ECARTER_UN_CHANGEMENT_DE_SITUATION("Changement de situation écarté", true),
     CONSULTER_LES_DOUBLONS_D_USAGERS("Consultation des doublons d'usagers", true),
+    METTRE_EN_VIGUEUR_UNE_GRILLE_TARIFAIRE("Grille tarifaire d'un prestataire mise en vigueur", false),
     ADMINISTRER_LES_TARIFS("Ajout d'un tarif à une entente de prestataire", false),
     IMPORTER_UNE_FACTURE("Import et rapprochement d'une facture de prestataire", true),
     CONSULTER_LES_FACTURES("Consultation des factures de prestataires et de leurs écarts", true),

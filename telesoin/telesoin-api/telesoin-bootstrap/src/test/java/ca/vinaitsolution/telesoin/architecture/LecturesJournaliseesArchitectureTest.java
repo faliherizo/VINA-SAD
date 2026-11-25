@@ -178,6 +178,10 @@ class LecturesJournaliseesArchitectureTest {
             Map.entry("RapprocherLesFactures.formatEnVigueur", CONFIGURATION + " : nom du format d'import (ADR-0110)"),
             Map.entry("GererLesFormatsDeFacture.formats", CONFIGURATION + " : formats d'import (ADR-0110)"),
             Map.entry("RapprocherLesFactures.tarifs", CONFIGURATION + " : tarifs des ententes (ADR-0067)"),
+            Map.entry("ImporterLesGrillesTarifaires.essayer", CONFIGURATION + " : essai à blanc d'une grille tarifaire, "
+                    + "sans usager ni écriture (US-469)"),
+            Map.entry("ImporterLesGrillesTarifaires.versions", CONFIGURATION + " : versions des grilles tarifaires "
+                    + "(US-469)"),
             Map.entry("PermissionsConnuesDesComptes.detient", "permissions que les rôles d'un compte lui donnent, sans "
                     + "renseignement de santé; lues aussi par la veille planifiée de l'agenda pour trouver les "
                     + "responsables d'une équipe (ADR-0109)"),

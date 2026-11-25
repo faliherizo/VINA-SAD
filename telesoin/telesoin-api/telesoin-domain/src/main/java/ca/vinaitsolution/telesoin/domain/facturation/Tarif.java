@@ -7,6 +7,8 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -35,6 +37,15 @@ public record Tarif(UUID identifiant, IdentifiantEtablissement etablissement, UU
     /** Vrai si le tarif vaut pour ce service ce jour-là. */
     public boolean couvre(IdentifiantValeur leService, LocalDate jour) {
         return service.equals(leService) && !jour.isBefore(du) && au.filter(jour::isAfter).isEmpty();
+    }
+
+    /**
+     * Le tarif qui vaut pour ce service ce jour-là : parmi ceux qui le couvrent, le plus récemment inscrit l'emporte —
+     * une grille nouvelle (US-469) remplace ainsi les tarifs plus anciens sur les jours qu'elle couvre.
+     */
+    public static Optional<Tarif> enVigueur(List<Tarif> tarifs, IdentifiantValeur service, LocalDate jour) {
+        return tarifs.stream().filter(tarif -> tarif.couvre(service, jour))
+                .max(Comparator.comparing(Tarif::inscritLe).thenComparing(Tarif::du));
     }
 
     /** Le montant attendu pour cette quantité, en cents, arrondi au cent. */

@@ -69,8 +69,7 @@ public final class RapprochementDeFacture {
         if (faits.couvertures().stream().noneMatch(couverture -> couverture.couvre(service, ligne.jour()))) {
             ecarts.add(EcartDeFacture.HORS_ENTENTE);
         }
-        Optional<Tarif> tarif = faits.tarifs().stream().filter(candidat -> candidat.couvre(service, ligne.jour()))
-                .findFirst();
+        Optional<Tarif> tarif = Tarif.enVigueur(faits.tarifs(), service, ligne.jour());
         if (tarif.isEmpty()) {
             ecarts.add(EcartDeFacture.TARIF_ABSENT);
             return Optional.empty();
@@ -101,8 +100,7 @@ public final class RapprochementDeFacture {
             ecarts.add(EcartDeFacture.NON_REALISE);
             return;
         }
-        Optional<UniteDeTarif> unite = faits.tarifs().stream().filter(tarif -> tarif.couvre(service, ligne.jour()))
-                .map(Tarif::unite).findFirst();
+        Optional<UniteDeTarif> unite = Tarif.enVigueur(faits.tarifs(), service, ligne.jour()).map(Tarif::unite);
         // Une quantité convertie (minutes) se compare au centième, comme le réalisé.
         BigDecimal facturee = ligne.quantite().setScale(2, RoundingMode.HALF_UP);
         unite.map(laUnite -> quantite(realises, laUnite)).filter(realisee -> facturee.compareTo(realisee) > 0)

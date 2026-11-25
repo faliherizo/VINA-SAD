@@ -217,6 +217,7 @@ http GET /api/facturation/factures
 http GET /api/facturation/factures/{facture}
 http GET /api/facturation/formats
 http GET /api/facturation/partenaires/{partenaire}/format
+http GET /api/facturation/partenaires/{partenaire}/grilles
 http GET /api/facturation/partenaires/{partenaire}/tarifs
 http GET /api/formulaires
 http GET /api/formulaires/usagers/{usager}/applicables
@@ -508,6 +509,8 @@ http POST /api/facturation/formats
 http POST /api/facturation/formats/retours
 http POST /api/facturation/formats/{format}/activation
 http POST /api/facturation/formats/{format}/essais
+http POST /api/facturation/partenaires/{partenaire}/grilles
+http POST /api/facturation/partenaires/{partenaire}/grilles/essai
 http POST /api/facturation/partenaires/{partenaire}/tarifs
 http POST /api/fin-de-contrat/accuse-de-reception
 http POST /api/formulaires/usagers/{usager}/fiches/{fiche}/correction

@@ -1,0 +1,27 @@
+{
+  "fichier": "reference;service;unite;prix;du;au\nE-2027;AIDE;HEURE;45;2027-01-01;\nE-9;AIDE;JOUR;45;2027-01-01;\n",
+  "essaiRefuse": {
+    "acceptees": 1,
+    "refus": [
+      {
+        "ligne": 3,
+        "motif": "Entente « E-9 » inconnue pour ce prestataire."
+      }
+    ],
+    "applicable": false
+  },
+  "essaiAccepte": {
+    "acceptees": 1,
+    "refus": [],
+    "applicable": true
+  },
+  "version": {
+    "identifiant": "g9000000-0000-4000-8000-000000000001",
+    "numero": 1,
+    "tarifs": 1,
+    "empreinte": "abababababababababababababababababababababababababababababababab",
+    "motif": "Grille 2027",
+    "par": "pilote.clinique",
+    "le": "2027-01-02T10:00:00Z"
+  }
+}
