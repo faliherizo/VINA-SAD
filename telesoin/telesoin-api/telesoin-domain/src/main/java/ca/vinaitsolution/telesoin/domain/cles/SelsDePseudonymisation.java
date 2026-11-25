@@ -1,4 +1,4 @@
-package ca.vinaitsolution.telesoin.domain.evaluation;
+package ca.vinaitsolution.telesoin.domain.cles;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 

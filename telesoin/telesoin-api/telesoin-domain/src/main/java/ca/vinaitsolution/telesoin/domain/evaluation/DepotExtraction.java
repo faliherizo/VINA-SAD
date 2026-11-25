@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.evaluation;
 
+import ca.vinaitsolution.telesoin.domain.cles.SelDePseudonymisation;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import java.util.List;
 import java.util.function.Consumer;

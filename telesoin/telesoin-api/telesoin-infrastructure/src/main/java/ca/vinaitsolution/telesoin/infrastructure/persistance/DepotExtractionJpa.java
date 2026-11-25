@@ -5,7 +5,7 @@ import ca.vinaitsolution.telesoin.domain.evaluation.DepotExtraction;
 import ca.vinaitsolution.telesoin.domain.evaluation.JeuDeDonnees;
 import ca.vinaitsolution.telesoin.domain.evaluation.PeriodeExtraction;
 import ca.vinaitsolution.telesoin.domain.evaluation.Pseudonyme;
-import ca.vinaitsolution.telesoin.domain.evaluation.SelDePseudonymisation;
+import ca.vinaitsolution.telesoin.domain.cles.SelDePseudonymisation;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import jakarta.persistence.EntityManager;

@@ -4,7 +4,7 @@ import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.domain.evaluation.DepotExtraction;
 import ca.vinaitsolution.telesoin.domain.evaluation.JeuDeDonnees;
 import ca.vinaitsolution.telesoin.domain.evaluation.PeriodeExtraction;
-import ca.vinaitsolution.telesoin.domain.evaluation.SelsDePseudonymisation;
+import ca.vinaitsolution.telesoin.domain.cles.SelsDePseudonymisation;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.Role;

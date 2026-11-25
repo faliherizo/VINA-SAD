@@ -1,4 +1,4 @@
-package ca.vinaitsolution.telesoin.domain.evaluation;
+package ca.vinaitsolution.telesoin.domain.cles;
 
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 
@@ -15,7 +15,7 @@ import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
  */
 public record SelDePseudonymisation(int version, String valeur) {
 
-    /** Longueur minimale, celle qu'exige {@link Pseudonyme#de}. */
+    /** Longueur minimale, celle qu'exige {@link ca.vinaitsolution.telesoin.domain.evaluation.Pseudonyme#de}. */
     public static final int LONGUEUR_MINIMALE = 16;
 
     public SelDePseudonymisation {

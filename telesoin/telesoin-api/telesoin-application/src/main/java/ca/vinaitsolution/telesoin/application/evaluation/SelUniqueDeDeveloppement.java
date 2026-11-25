@@ -1,7 +1,7 @@
 package ca.vinaitsolution.telesoin.application.evaluation;
 
-import ca.vinaitsolution.telesoin.domain.evaluation.SelDePseudonymisation;
-import ca.vinaitsolution.telesoin.domain.evaluation.SelsDePseudonymisation;
+import ca.vinaitsolution.telesoin.domain.cles.SelDePseudonymisation;
+import ca.vinaitsolution.telesoin.domain.cles.SelsDePseudonymisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 
 /**

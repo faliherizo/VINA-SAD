@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.domain.cles.CleEnveloppee;
+import ca.vinaitsolution.telesoin.domain.cles.SelDePseudonymisation;
 import ca.vinaitsolution.telesoin.domain.cles.SelEnveloppe;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;

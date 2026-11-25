@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.evaluation;
 
+import ca.vinaitsolution.telesoin.domain.cles.SelDePseudonymisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.nio.charset.StandardCharsets;

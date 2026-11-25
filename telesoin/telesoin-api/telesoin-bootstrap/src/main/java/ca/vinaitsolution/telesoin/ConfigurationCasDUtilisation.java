@@ -460,7 +460,7 @@ public class ConfigurationCasDUtilisation {
 
     @Bean
     public ExtraireJeuDeDonnees extraireJeuDeDonnees(DepotExtraction depotExtraction,
-                                                     ca.vinaitsolution.telesoin.domain.evaluation.SelsDePseudonymisation
+                                                     ca.vinaitsolution.telesoin.domain.cles.SelsDePseudonymisation
                                                              sels) {
         return new ExtraireJeuDeDonnees(depotExtraction, sels);
     }

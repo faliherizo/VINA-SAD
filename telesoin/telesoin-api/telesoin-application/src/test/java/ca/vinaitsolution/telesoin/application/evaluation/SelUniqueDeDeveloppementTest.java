@@ -3,7 +3,7 @@ package ca.vinaitsolution.telesoin.application.evaluation;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import ca.vinaitsolution.telesoin.domain.evaluation.SelsDePseudonymisation;
+import ca.vinaitsolution.telesoin.domain.cles.SelsDePseudonymisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.util.concurrent.atomic.AtomicInteger;

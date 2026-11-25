@@ -185,6 +185,9 @@ class LecturesJournaliseesArchitectureTest {
             // ADR-0056 : le ciblage de chaque type de plan et les valeurs offertes, sans usager; cibler est
             // journalisé (CIBLER_UN_TYPE_DE_PLAN).
             Map.entry("CiblerLesTypesDePlan.ciblages", CONFIGURATION),
+            // US-452 : les volets que la personne peut écrire, d'après sa permission et ses champs d'exercice; ne
+            // nomme aucun usager.
+            Map.entry("ConsulterLesVoletsPermis.executer", CONFIGURATION),
             Map.entry("DimensionsDeCiblage.offertes", "valeurs de référentiel, territoires et rôles qu'un ciblage peut "
                     + "nommer, sans usager"),
             Map.entry("ConsulterLeDictionnaireDeDonnees.lire", "description des tables et colonnes exportées, "

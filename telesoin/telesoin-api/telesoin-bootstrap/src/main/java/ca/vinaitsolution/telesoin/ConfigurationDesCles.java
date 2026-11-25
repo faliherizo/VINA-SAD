@@ -5,7 +5,7 @@ import ca.vinaitsolution.telesoin.application.cles.GererLesCles;
 import ca.vinaitsolution.telesoin.application.cles.SelsAuCoffre;
 import ca.vinaitsolution.telesoin.application.evaluation.SelUniqueDeDeveloppement;
 import ca.vinaitsolution.telesoin.domain.cles.DepotSelsEnveloppes;
-import ca.vinaitsolution.telesoin.domain.evaluation.SelsDePseudonymisation;
+import ca.vinaitsolution.telesoin.domain.cles.SelsDePseudonymisation;
 import ca.vinaitsolution.telesoin.domain.cles.ChiffrementDesDonnees;
 import ca.vinaitsolution.telesoin.domain.cles.RegistreDesCles;
 import ca.vinaitsolution.telesoin.domain.cles.ServiceDeCles;

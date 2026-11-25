@@ -11,7 +11,7 @@ import ca.vinaitsolution.telesoin.application.doubles.ServiceDeClesEnMemoire;
 import ca.vinaitsolution.telesoin.domain.cles.CleDetruite;
 import ca.vinaitsolution.telesoin.domain.cles.EvenementDeCle;
 import ca.vinaitsolution.telesoin.domain.evaluation.Pseudonyme;
-import ca.vinaitsolution.telesoin.domain.evaluation.SelDePseudonymisation;
+import ca.vinaitsolution.telesoin.domain.cles.SelDePseudonymisation;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
