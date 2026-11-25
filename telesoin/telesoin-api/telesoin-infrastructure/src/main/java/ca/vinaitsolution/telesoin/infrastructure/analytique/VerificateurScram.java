@@ -24,11 +24,20 @@ final class VerificateurScram {
     static final int ITERATIONS = 4096;
     private static final int OCTETS_DE_SEL = 16;
 
+    private static final String DERIVATION = "PBKDF2WithHmacSHA256";
+
     private final Supplier<byte[]> sels;
+    private final String derivation;
 
     /** @param sels fournit {@value #OCTETS_DE_SEL} octets aléatoires à chaque appel */
     VerificateurScram(Supplier<byte[]> sels) {
+        this(sels, DERIVATION);
+    }
+
+    /** Pour éprouver le refus d'une plateforme à laquelle la dérivation manquerait. */
+    VerificateurScram(Supplier<byte[]> sels, String derivation) {
         this.sels = sels;
+        this.derivation = derivation;
     }
 
     String pour(String motDePasse) {
@@ -37,7 +46,7 @@ final class VerificateurScram {
             throw new IllegalArgumentException("Un sel SCRAM compte 16 octets.");
         }
         try {
-            byte[] sale = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+            byte[] sale = SecretKeyFactory.getInstance(derivation)
                     .generateSecret(new PBEKeySpec(motDePasse.toCharArray(), sel, ITERATIONS, 256)).getEncoded();
             byte[] cleClient = hmac(sale, "Client Key");
             byte[] cleStockee = MessageDigest.getInstance("SHA-256").digest(cleClient);
