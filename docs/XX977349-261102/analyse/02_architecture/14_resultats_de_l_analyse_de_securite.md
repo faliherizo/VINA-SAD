@@ -1,8 +1,8 @@
-# Analyse de sécurité outillée — 2026-11-24
+# Analyse de sécurité outillée — 2026-11-25
 
 > Résumé produit par `telesoin/outils/securite/analyser.sh` (ADR-0106) : ne pas éditer à la main, relancer l'analyse.
 
-**Décision : ÉCHEC** — 1 vulnérabilité(s) bloquante(s) non acceptée(s), 2 acceptée(s) par exception, 1 analyse(s) en échec.
+**Décision : RÉUSSITE** — 0 vulnérabilité(s) bloquante(s) non acceptée(s), 2 acceptée(s) par exception, 0 analyse(s) en échec.
 
 ## Outils et bases
 
@@ -12,8 +12,8 @@
 | OWASP ZAP (image) | zaproxy/zap-stable:2.16.1 |
 | npm | 10.9.4 |
 | OWASP Dependency-Check | 12.1.3 |
-| Révision analysée | 816f97cb-dirty |
-| Horodatage | 20261124-212640 |
+| Révision analysée | 927b174c-dirty |
+| Horodatage | 20261125-021448 |
 | Base NVD (Dependency-Check) | locale, NON mise à jour par cette exécution (--nvd-hors-ligne) |
 | Trivy | 0.58.1 |
 | Base Trivy (vulnérabilités), mise à jour | 2026-11-24T19:04:37.825391144Z |
@@ -32,7 +32,7 @@
 | image-api | ok | image construite, analysée et inventoriée (CycloneDX) |
 | image-ui | ok | image construite, analysée et inventoriée (CycloneDX) |
 | zap-base | ok | zap-baseline.py, interface et relais nginx |
-| zap-api | echec | voir journal.txt |
+| zap-api | ok | zap-api-scan.py, 510 chemins OpenAPI, anonyme, mode sûr (passif, ZAP_API_ACTIF=0) |
 
 ## Décompte par outil et cible
 
@@ -42,14 +42,12 @@
 | npm-audit — telesoin-mobile | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
 | trivy — depot | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
 | trivy — image-api | 2 | 0 | 4 | 0 | 0 | 0 | 2 |
-| zap — api | 0 | 0 | 1 | 5 | 4 | 1 | 0 |
+| zap — api | 0 | 0 | 1 | 4 | 4 | 0 | 0 |
 | zap — base | 0 | 0 | 1 | 2 | 3 | 0 | 0 |
 
 ## Bloquantes
 
-| Outil | Cible | Identifiant | Composant | Version | Sévérité | Correctif | Exception |
-|---|---|---|---|---|---|---|---|
-| zap | api | zap-10010 | http://ui:8080 |  | FAIBLE |  | — |
+Aucun.
 
 ## Acceptées par exception
 

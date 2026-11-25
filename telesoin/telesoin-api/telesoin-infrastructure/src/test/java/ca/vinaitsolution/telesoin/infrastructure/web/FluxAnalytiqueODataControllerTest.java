@@ -60,7 +60,7 @@ class FluxAnalytiqueODataControllerTest {
 
     @BeforeEach
     void preparer() {
-        mvc = MockMvcBuilders.standaloneSetup(new FluxAnalytiqueODataController(flux, 1)).build();
+        mvc = MockMvcBuilders.standaloneSetup(new FluxAnalytiqueODataController(flux, 1, false)).build();
         when(flux.authentifier("bi_sq_cn_bi", "secret")).thenReturn(compte);
         when(flux.authentifier(eq("bi_sq_cn_bi"), eq("mauvais"))).thenThrow(new LireLeFluxAnalytique.LectureRefusee());
         when(flux.catalogue(compte)).thenReturn(CATALOGUE);
@@ -75,6 +75,20 @@ class FluxAnalytiqueODataControllerTest {
         return List.of(new Cellule.Texte(etat), new Cellule.Nombre(new BigDecimal("1.5")),
                 new Cellule.Jour(LocalDate.parse("2026-11-20")), new Cellule.Moment(Instant.parse("2026-11-20T14:00:00Z")),
                 new Cellule.Booleen(false));
+    }
+
+    @Test
+    @DisplayName("TLS exigé : en clair, refus sans invitation à s'authentifier ni lecture du mot de passe; chiffré, servi")
+    void connexionChiffree() throws Exception {
+        MockMvc enProduction = MockMvcBuilders.standaloneSetup(new FluxAnalytiqueODataController(flux, 1, true)).build();
+
+        for (String chemin : List.of(RACINE, RACINE + "/$metadata", RACINE + "/demandes")) {
+            enProduction.perform(avecCompte(get(chemin), "secret")).andExpect(status().isForbidden())
+                    .andExpect(header().doesNotExist(HttpHeaders.WWW_AUTHENTICATE))
+                    .andExpect(jsonPath("$.error.code").value("ConnexionNonChiffree"));
+        }
+        org.mockito.Mockito.verifyNoInteractions(flux);
+        enProduction.perform(avecCompte(get(RACINE).secure(true), "secret")).andExpect(status().isOk());
     }
 
     @Test

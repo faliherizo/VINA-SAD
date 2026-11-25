@@ -151,7 +151,8 @@ demarrer_api() {
   docker rm -f "$RESEAU-api" >/dev/null 2>&1 || true
   docker run -d --name "$RESEAU-api" --network "$RESEAU" --network-alias api -p "127.0.0.1:$PORT_API:8080" \
     -e SPRING_PROFILES_ACTIVE=dev telesoin-api:analyse --telesoin.securite.entetes-de-developpement="$1" \
-    --server.servlet.session.cookie.http-only=true --server.servlet.session.cookie.same-site=lax >>"$JOURNAL"
+    --server.servlet.session.cookie.http-only=true --server.servlet.session.cookie.same-site=lax \
+    --telesoin.analytique.odata.tls-exige=true >>"$JOURNAL"
   local attente=0
   until curl -fsS "http://127.0.0.1:$PORT_API/actuator/health/readiness" >/dev/null 2>&1; do
     sleep 5; attente=$((attente + 5))

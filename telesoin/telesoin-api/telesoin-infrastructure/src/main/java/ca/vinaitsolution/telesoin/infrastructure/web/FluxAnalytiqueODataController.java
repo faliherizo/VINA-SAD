@@ -52,12 +52,19 @@ public class FluxAnalytiqueODataController {
 
     private final LireLeFluxAnalytique flux;
     private final int page;
+    private final boolean tlsExige;
 
-    /** @param page lignes par page servie avant le lien vers la suivante (1 000 par défaut) */
+    /**
+     * @param page     lignes par page servie avant le lien vers la suivante (1 000 par défaut)
+     * @param tlsExige refuse toute connexion non chiffrée, d'après le protocole d'origine transmis par le relais
+     *                 (ADR-0098) : l'authentification de base y ferait circuler le mot de passe en clair
+     */
     public FluxAnalytiqueODataController(LireLeFluxAnalytique flux,
-                                         @Value("${telesoin.analytique.odata.page:1000}") int page) {
+                                         @Value("${telesoin.analytique.odata.page:1000}") int page,
+                                         @Value("${telesoin.analytique.odata.tls-exige:true}") boolean tlsExige) {
         this.flux = flux;
         this.page = page;
+        this.tlsExige = tlsExige;
     }
 
     /** Document de service : les ensembles, un par vue analytique. */
@@ -129,6 +136,12 @@ public class FluxAnalytiqueODataController {
         return erreur(HttpStatus.BAD_REQUEST, "RequeteInvalide", invalide.getMessage());
     }
 
+    /** Sans en-tête {@code WWW-Authenticate} : l'outil n'est pas invité à envoyer son mot de passe en clair. */
+    @ExceptionHandler(ConnexionNonChiffree.class)
+    public ResponseEntity<String> nonChiffree(ConnexionNonChiffree connexion) {
+        return erreur(HttpStatus.FORBIDDEN, "ConnexionNonChiffree", connexion.getMessage());
+    }
+
     @ExceptionHandler(OptionNonServie.class)
     public ResponseEntity<String> nonServie(OptionNonServie option) {
         return erreur(HttpStatus.NOT_IMPLEMENTED, "OptionNonServie", option.getMessage());
@@ -147,7 +160,17 @@ public class FluxAnalytiqueODataController {
         }
     }
 
+    /** La lecture a été demandée hors TLS. */
+    static class ConnexionNonChiffree extends RuntimeException {
+        ConnexionNonChiffree() {
+            super("Ce flux se lit seulement par une connexion chiffrée : utilisez l'adresse en https.");
+        }
+    }
+
     private LireLeFluxAnalytique.CompteAuthentifie authentifier(HttpServletRequest requete) {
+        if (tlsExige && !requete.isSecure()) {
+            throw new ConnexionNonChiffree();
+        }
         String entete = requete.getHeader(HttpHeaders.AUTHORIZATION);
         if (entete == null || !entete.regionMatches(true, 0, "Basic ", 0, 6)) {
             throw new LireLeFluxAnalytique.LectureRefusee();
