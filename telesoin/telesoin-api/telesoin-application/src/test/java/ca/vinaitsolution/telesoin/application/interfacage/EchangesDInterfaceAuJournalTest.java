@@ -81,7 +81,9 @@ class EchangesDInterfaceAuJournalTest {
                         ca.vinaitsolution.telesoin.domain.interfacage.CodeDAccuse.AE, Optional.empty(), "PID",
                         "Usager inconnu", "systeme", RECU));
         echanges.consigner(premier, new byte[] {1});
-        assertThat(echanges.consigner(premier, new byte[] {1})).isFalse();
+        journalDInterface.course = true;
+        assertThat(echanges.consigner(premier, new byte[] {1})).as("perdant de la course : doublon").isFalse();
+        journalDInterface.course = false;
         assertThat(journal.contenu).hasSize(1);
 
         echanges.ajouter(premier.reprendre(traite("pilote")));
