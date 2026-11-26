@@ -4,6 +4,7 @@ import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.Pagination;
 import ca.vinaitsolution.telesoin.domain.sante.AllergieOuIntolerance;
 import ca.vinaitsolution.telesoin.domain.sante.Codification;
 import ca.vinaitsolution.telesoin.domain.sante.Consultation;
@@ -23,6 +24,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Limit;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -286,6 +288,18 @@ public final class DepotsSanteJpa {
                                             int limite) {
             return repository.findByEtablissementAndUsagerIdOrderByRealiseeADesc(
                             contexte.etablissement().code(), usager.valeur(), Limit.of(limite))
+                    .stream()
+                    .map(DepotsSanteJpa::versDomaine)
+                    .toList();
+        }
+
+        @Override
+        @Transactional(readOnly = true)
+        public List<Consultation> duDossierParPage(ContexteAutorisation contexte, IdentifiantUsager usager,
+                                                   Pagination pagination) {
+            return repository.findByEtablissementAndUsagerIdOrderByRealiseeAAscIdentifiantAsc(
+                            contexte.etablissement().code(), usager.valeur(),
+                            PageRequest.of(pagination.numeroPage(), pagination.taillePage()))
                     .stream()
                     .map(DepotsSanteJpa::versDomaine)
                     .toList();

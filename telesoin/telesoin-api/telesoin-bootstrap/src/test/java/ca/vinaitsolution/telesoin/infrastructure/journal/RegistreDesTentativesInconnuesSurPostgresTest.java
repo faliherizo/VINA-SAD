@@ -100,6 +100,42 @@ class RegistreDesTentativesInconnuesSurPostgresTest extends SurPostgresReel {
         assertThat(jdbc.sql("select count(*) from tentative_sur_compte_inconnu").query(Long.class).single()).isZero();
     }
 
+    @Test
+    @DisplayName("US-508 : lu par période et par page, les plus récentes d'abord, répétitions comptées dans la période")
+    void lectureParPeriode() {
+        RegistreDesTentativesInconnues registre = new RegistreDesTentativesInconnues(jdbc, new SecureRandom());
+        Instant jour = Instant.parse("2026-11-19T12:00:00Z");
+        for (int rang = 0; rang < 230; rang++) {
+            registre.consigner("robot." + (rang % 3), "mot-de-passe", jour.minusSeconds(rang * 60L));
+        }
+        registre.consigner("robot.0", "mot-de-passe", jour.minus(java.time.Duration.ofDays(40)));
+        registre.consigner("autre", "mot-de-passe", jour.plus(java.time.Duration.ofDays(2)));
+        ca.vinaitsolution.telesoin.domain.partage.FenetreTemporelle periode =
+                new ca.vinaitsolution.telesoin.domain.partage.FenetreTemporelle(jour.minus(java.time.Duration.ofDays(1)),
+                        jour);
+
+        var premiere = registre.pendant(periode, new ca.vinaitsolution.telesoin.domain.partage.Pagination(0, 200));
+        var seconde = registre.pendant(periode, new ca.vinaitsolution.telesoin.domain.partage.Pagination(1, 200));
+
+        assertThat(premiere.total()).as("ni l'ancienne, ni la future").isEqualTo(230);
+        assertThat(premiere.elements()).hasSize(200);
+        assertThat(seconde.elements()).hasSize(30);
+        assertThat(premiere.elements().getFirst().survenueA()).isEqualTo(jour);
+        assertThat(premiere.elements()).isSortedAccordingTo(java.util.Comparator.comparing(
+                ca.vinaitsolution.telesoin.domain.identite.TentativeSurCompteInconnu::survenueA).reversed());
+        assertThat(premiere.elements().getFirst().repetitions()).as("robot.0 : 77 dans la période, non 78")
+                .isEqualTo(77);
+        assertThat(premiere.elements().get(1).repetitions()).isEqualTo(77);
+        assertThat(premiere.elements().get(2).repetitions()).isEqualTo(76);
+        assertThat(premiere.elements()).allSatisfy(tentative -> {
+            assertThat(tentative.empreinte()).matches("[0-9a-f]{64}").doesNotContain("robot");
+            assertThat(tentative.voie()).isEqualTo("mot-de-passe");
+        });
+        assertThat(registre.pendant(new ca.vinaitsolution.telesoin.domain.partage.FenetreTemporelle(
+                jour.minus(java.time.Duration.ofDays(100)), jour.minus(java.time.Duration.ofDays(90))),
+                ca.vinaitsolution.telesoin.domain.partage.Pagination.premiere()).estVide()).isTrue();
+    }
+
     private static String hmac(String cle, String identifiant) throws Exception {
         Mac mac = Mac.getInstance("HmacSHA256");
         mac.init(new SecretKeySpec(HexFormat.of().parseHex(cle), "HmacSHA256"));

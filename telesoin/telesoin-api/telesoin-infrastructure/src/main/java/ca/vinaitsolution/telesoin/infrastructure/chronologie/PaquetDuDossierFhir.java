@@ -19,9 +19,10 @@ public class PaquetDuDossierFhir implements ProducteurDuPaquetDuDossier {
         return FormatDuDossierExporte.FHIR_R4;
     }
 
+    /** Écrit en flux dans une archive temporaire chiffrée : les pièces jointes y passent une à une (ADR-0130). */
     @Override
     public PaquetDuDossier produire(DossierExporte dossier) {
-        byte[] octets = DossierEnFhir.octets(dossier);
-        return new PaquetDuDossier(DossierEnFhir.nomDeFichier(dossier), octets, PaquetDuDossierZip.sha256(octets));
+        return ArchiveTemporaire.produire(DossierEnFhir.nomDeFichier(dossier),
+                sortie -> DossierEnFhir.ecrire(dossier, sortie));
     }
 }

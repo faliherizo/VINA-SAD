@@ -4,6 +4,7 @@ import ca.vinaitsolution.telesoin.domain.chronologie.ComplementDElement;
 import ca.vinaitsolution.telesoin.domain.chronologie.DossierExporte;
 import ca.vinaitsolution.telesoin.domain.chronologie.ElementDeChronologie;
 import ca.vinaitsolution.telesoin.domain.chronologie.ModificationDuDossier;
+import ca.vinaitsolution.telesoin.domain.chronologie.PieceDuDossier;
 import ca.vinaitsolution.telesoin.domain.chronologie.RubriqueExclue;
 import ca.vinaitsolution.telesoin.domain.chronologie.Signalement;
 import com.lowagie.text.Document;
@@ -66,6 +67,7 @@ final class DossierEnPdf {
                 DocumentPdfA.police());
         redaction.entete(dossier);
         dossier.incluses().forEach(redaction::rubrique);
+        dossier.piecesJointes().ifPresent(redaction::pieces);
         redaction.exclusions(dossier);
         redaction.format();
         document.close();
@@ -123,6 +125,30 @@ final class DossierEnPdf {
         ajouter(quand(modification.consigneeA()) + " — " + modification.auteur() + " — "
                 + modification.description().objet(), texte, 2);
         modification.description().changements().forEach(changement -> ajouter("• " + changement, texte, 0));
+    }
+
+    /** Les pièces jointes, décrites : leur contenu est à part dans l'archive, ou désigné (ADR-0130). */
+    private void pieces(DossierExporte.PiecesJointes joint) {
+        ajouter("Pièces jointes", rubrique, 14);
+        if (joint.pieces().isEmpty()) {
+            ajouter("Aucune pièce jointe au dossier.", texte, 2);
+            return;
+        }
+        for (PieceDuDossier piece : joint.pieces()) {
+            PieceDuDossier.Fichier fichier = piece.fichier();
+            ajouter(quand(piece.depot().le()) + " — " + piece.description().titre() + " ("
+                    + piece.description().categorie() + ")", intitule, 6);
+            ajouter("Déposée par " + piece.depot().par() + " — " + fichier.nom() + ", " + fichier.typeDuContenu()
+                    + ", " + fichier.taille() + " octets — antivirus : " + piece.depot().analyse(), texte, 0);
+            ajouter("SHA-256 : " + fichier.empreinte(), texte, 0);
+            if (piece.estRetiree()) {
+                PieceDuDossier.Retrait retrait = piece.retrait().orElseThrow();
+                ajouter("Retirée du dossier le " + quand(retrait.le()) + " par " + retrait.par() + " : "
+                        + retrait.motif() + ". Son contenu n'est pas livré.", texte, 0);
+            } else if (joint.contenusJoints()) {
+                ajouter("Fichier de l'archive : " + piece.cheminDansLArchive(), texte, 0);
+            }
+        }
     }
 
     private void exclusions(DossierExporte dossier) {

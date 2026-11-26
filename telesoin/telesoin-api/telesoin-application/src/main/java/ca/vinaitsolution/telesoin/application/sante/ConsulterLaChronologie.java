@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.application.sante;
 
+import ca.vinaitsolution.telesoin.application.chronologie.LectureDUneRubrique;
 import ca.vinaitsolution.telesoin.application.suivi.PorteeDuDossier;
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
@@ -116,14 +117,40 @@ public class ConsulterLaChronologie {
      * la rubrique « dossier de santé » de la chronologie unifiée (ADR-0042), qui journalise sa propre lecture.
      */
     List<Entree> entrees(ContexteAutorisation contexte, IdentifiantUsager usager) {
+        return assembler(contexte, usager, new Volets(
+                depots.consultations().duDossier(contexte, usager, CONSULTATIONS_MAXIMUM),
+                depots.mesures().dernieresMesures(contexte, usager, MESURES_MAXIMUM),
+                depots.alertes().parUsager(contexte, usager, ALERTES_MAXIMUM),
+                depots.syntheses().parUsager(contexte, usager, SYNTHESES_MAXIMUM)));
+    }
+
+    /**
+     * Les sept sources lues <strong>entières</strong>, page après page, sans les plafonds de l'écran (ADR-0130) :
+     * l'export du dossier emporte toutes les consultations, mesures, alertes et synthèses. Droits déjà vérifiés par
+     * l'appelant, comme pour {@link #entrees}.
+     */
+    List<Entree> toutesLesEntrees(ContexteAutorisation contexte, IdentifiantUsager usager) {
+        return assembler(contexte, usager, new Volets(
+                LectureDUneRubrique.parPages(page -> depots.consultations().duDossierParPage(contexte, usager, page)),
+                LectureDUneRubrique.parPages(page -> depots.mesures().duDossierParPage(contexte, usager, page)),
+                LectureDUneRubrique.parPages(page -> depots.alertes().duDossierParPage(contexte, usager, page)),
+                LectureDUneRubrique.parPages(page -> depots.syntheses().duDossierParPage(contexte, usager, page))));
+    }
+
+    /** Les quatre volets que l'écran plafonne, lus selon l'usage : plafonnés à l'écran, entiers à l'export. */
+    private record Volets(List<Consultation> consultations, List<Mesure> mesures, List<Alerte> alertes,
+                          List<SyntheseClinique> syntheses) {
+    }
+
+    private List<Entree> assembler(ContexteAutorisation contexte, IdentifiantUsager usager, Volets volets) {
         List<Entree> entrees = new ArrayList<>();
         ajouterLesProblemes(contexte, usager, entrees);
         ajouterLesAllergies(contexte, usager, entrees);
         ajouterLaMedication(contexte, usager, entrees);
-        ajouterLesConsultations(contexte, usager, entrees);
-        ajouterLesMesures(contexte, usager, entrees);
-        ajouterLesAlertes(contexte, usager, entrees);
-        ajouterLesSyntheses(contexte, usager, entrees);
+        ajouterLesConsultations(contexte, volets.consultations(), entrees);
+        volets.mesures().forEach(mesure -> entrees.add(entree(mesure)));
+        volets.alertes().forEach(alerte -> entrees.add(entree(alerte)));
+        volets.syntheses().forEach(synthese -> entrees.add(entree(synthese)));
 
         entrees.sort(Comparator.comparing(Entree::survenueA).reversed()
                 .thenComparing(Entree::natureLibelle));
@@ -171,11 +198,10 @@ public class ConsulterLaChronologie {
         }
     }
 
-    private void ajouterLesConsultations(ContexteAutorisation contexte, IdentifiantUsager usager,
+    private void ajouterLesConsultations(ContexteAutorisation contexte, List<Consultation> consultations,
                                          List<Entree> entrees) {
         LibellesDesConsultations libelles = LibellesDesConsultations.de(referentiels, contexte.etablissement());
-        for (Consultation consultation
-                : depots.consultations().duDossier(contexte, usager, CONSULTATIONS_MAXIMUM)) {
+        for (Consultation consultation : consultations) {
             entrees.add(new Entree(consultation.identifiant().toString(), Nature.CONSULTATION,
                     Nature.CONSULTATION.libelle(),
                     "%s — %s".formatted(libelles.type(consultation.type()), consultation.motif()),
@@ -184,34 +210,24 @@ public class ConsulterLaChronologie {
         }
     }
 
-    private void ajouterLesMesures(ContexteAutorisation contexte, IdentifiantUsager usager,
-                                   List<Entree> entrees) {
-        for (Mesure mesure : depots.mesures().dernieresMesures(contexte, usager, MESURES_MAXIMUM)) {
-            entrees.add(new Entree(mesure.identifiant().toString(), Nature.MESURE,
-                    Nature.MESURE.libelle(), mesure.parametre().libelle(),
-                    "%s %s".formatted(mesure.valeur(), mesure.unite().symbole()),
-                    mesure.priseA(), mesure.recueA(), mesure.modeCollecte().libelle()));
-        }
+    private static Entree entree(Mesure mesure) {
+        return new Entree(mesure.identifiant().toString(), Nature.MESURE,
+                Nature.MESURE.libelle(), mesure.parametre().libelle(),
+                "%s %s".formatted(mesure.valeur(), mesure.unite().symbole()),
+                mesure.priseA(), mesure.recueA(), mesure.modeCollecte().libelle());
     }
 
-    private void ajouterLesAlertes(ContexteAutorisation contexte, IdentifiantUsager usager,
-                                   List<Entree> entrees) {
-        for (Alerte alerte : depots.alertes().parUsager(contexte, usager, ALERTES_MAXIMUM)) {
-            entrees.add(new Entree(alerte.identifiant().toString(), Nature.ALERTE,
-                    Nature.ALERTE.libelle(), alerte.motif(),
-                    "%s — %s".formatted(alerte.niveau().name(), alerte.etat().name()),
-                    alerte.genereeA(), alerte.genereeA(), "règle " + alerte.codeRegle()));
-        }
+    private static Entree entree(Alerte alerte) {
+        return new Entree(alerte.identifiant().toString(), Nature.ALERTE,
+                Nature.ALERTE.libelle(), alerte.motif(),
+                "%s — %s".formatted(alerte.niveau().name(), alerte.etat().name()),
+                alerte.genereeA(), alerte.genereeA(), "règle " + alerte.codeRegle());
     }
 
-    private void ajouterLesSyntheses(ContexteAutorisation contexte, IdentifiantUsager usager,
-                                     List<Entree> entrees) {
-        for (SyntheseClinique synthese
-                : depots.syntheses().parUsager(contexte, usager, SYNTHESES_MAXIMUM)) {
-            entrees.add(new Entree(synthese.identifiant().toString(), Nature.INTERPRETATION,
-                    Nature.INTERPRETATION.libelle(), synthese.niveau().libelle(),
-                    synthese.etatLisible(), synthese.redigeeA(), synthese.redigeeA(),
-                    synthese.signature()));
-        }
+    private static Entree entree(SyntheseClinique synthese) {
+        return new Entree(synthese.identifiant().toString(), Nature.INTERPRETATION,
+                Nature.INTERPRETATION.libelle(), synthese.niveau().libelle(),
+                synthese.etatLisible(), synthese.redigeeA(), synthese.redigeeA(),
+                synthese.signature());
     }
 }

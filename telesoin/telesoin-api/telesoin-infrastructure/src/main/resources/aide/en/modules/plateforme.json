@@ -274,6 +274,34 @@
     },
     {
       "surface": "WEB",
+      "chemin": "/exploitation/tentatives-sur-compte-inconnu",
+      "titre": "Attempts on unknown accounts",
+      "pourQui": "Platform operations",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Read the sign-in attempts on an identifier that no account bears: the platform records them without any institution, since the identifier belongs to no one."
+        },
+        {
+          "titre": "What is kept",
+          "texte": "Never the entered identifier: only its hash, computed under a key specific to the database. Two attempts on the same identifier have the same hash; the “Attempts on this hash” column counts them within the period, and “Repeated” flags five attempts or more."
+        },
+        {
+          "titre": "Choose the period",
+          "texte": "Choose the first and last day, then “Show”. Without a choice, the last thirty days. The period does not exceed 400 days: the register does not keep more."
+        },
+        {
+          "titre": "Browse",
+          "texte": "Most recent attempts first, by pages; “Next page” and “Previous page” move through them."
+        },
+        {
+          "titre": "Traceability",
+          "texte": "Every consultation of this register is written to the log, refusals included."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
       "chemin": "/exploitation/billetterie",
       "titre": "Support ticketing",
       "pourQui": "Platform support",

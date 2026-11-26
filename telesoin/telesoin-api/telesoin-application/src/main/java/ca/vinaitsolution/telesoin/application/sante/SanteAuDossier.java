@@ -68,7 +68,14 @@ public class SanteAuDossier implements SourceDeLaChronologie {
                 () -> lecture.entrees(contexte, usager).stream().map(SanteAuDossier::element).toList());
     }
 
-    private void exigerLaLecture(ContexteAutorisation contexte, IdentifiantUsager usager) {
+    /** Les sept volets entiers, sans les plafonds de l'écran (ADR-0130) : l'export du dossier les emporte tous. */
+    @Override
+    public List<ElementDeChronologie> tousLesElements(ContexteAutorisation contexte, IdentifiantUsager usager) {
+        return LectureDUneRubrique.siLisible(() -> exigerLaLecture(contexte, usager),
+                () -> lecture.toutesLesEntrees(contexte, usager).stream().map(SanteAuDossier::element).toList());
+    }
+
+        private void exigerLaLecture(ContexteAutorisation contexte, IdentifiantUsager usager) {
         contexte.exigerPermission("dossier-sante.dossier.consulter", Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
         portee.exigerLAcces(contexte, usager, AccesAuDossier.Action.CONSULTER);
     }

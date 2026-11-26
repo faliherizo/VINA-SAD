@@ -1,10 +1,18 @@
 package ca.vinaitsolution.telesoin.infrastructure.journal;
 
+import ca.vinaitsolution.telesoin.domain.identite.RegistreDesTentativesSurCompteInconnu;
+import ca.vinaitsolution.telesoin.domain.identite.TentativeSurCompteInconnu;
+import ca.vinaitsolution.telesoin.domain.partage.FenetreTemporelle;
+import ca.vinaitsolution.telesoin.domain.partage.Page;
+import ca.vinaitsolution.telesoin.domain.partage.Pagination;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
+import java.sql.Timestamp;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import javax.crypto.Mac;
@@ -21,9 +29,12 @@ import org.springframework.stereotype.Component;
  * saisi n'est jamais conservé : seule son empreinte HMAC-SHA256, sous une clé propre à la base tirée au premier usage,
  * l'est — elle rapproche les tentatives répétées sur un même identifiant sans permettre de le retrouver par une simple
  * liste de noms candidats.
+ *
+ * <p>Il se lit par période, page par page, les plus récentes d'abord (US-508, ADR-0130, Liquibase 174) : chaque
+ * tentative avec le nombre de celles de la période qui portent la même empreinte, compté par la base.
  */
 @Component
-public class RegistreDesTentativesInconnues {
+public class RegistreDesTentativesInconnues implements RegistreDesTentativesSurCompteInconnu {
 
     private final JdbcClient jdbc;
     private final SecureRandom alea;
@@ -44,6 +55,24 @@ public class RegistreDesTentativesInconnues {
         jdbc.sql("insert into tentative_sur_compte_inconnu (identifiant, survenue_a, empreinte, voie) values (?, ?, ?, ?)")
                 .params(UUID.randomUUID(), java.sql.Timestamp.from(survenue), empreinte, voie).update();
         return empreinte;
+    }
+
+    @Override
+    public Page<TentativeSurCompteInconnu> pendant(FenetreTemporelle periode, Pagination pagination) {
+        Timestamp debut = Timestamp.from(periode.debut());
+        // PostgreSQL garde la microseconde : la dernière nanoseconde du jour, arrondie, tomberait au jour suivant.
+        Timestamp fin = Timestamp.from(periode.fin().truncatedTo(ChronoUnit.MICROS));
+        long total = jdbc.sql("select count(*) from tentative_sur_compte_inconnu where survenue_a between ? and ?")
+                .params(debut, fin).query(Long.class).single();
+        List<TentativeSurCompteInconnu> tentatives = jdbc.sql("select identifiant, survenue_a, empreinte, voie, "
+                        + "count(*) over (partition by empreinte) as repetitions from tentative_sur_compte_inconnu "
+                        + "where survenue_a between ? and ? order by survenue_a desc, identifiant limit ? offset ?")
+                .params(debut, fin, pagination.taillePage(), pagination.decalage())
+                .query((ligne, rang) -> new TentativeSurCompteInconnu(ligne.getObject("identifiant", UUID.class),
+                        ligne.getTimestamp("survenue_a").toInstant(), ligne.getString("empreinte"),
+                        ligne.getString("voie"), ligne.getLong("repetitions")))
+                .list();
+        return Page.de(tentatives, pagination, total);
     }
 
     private String empreinte(String identifiant) {

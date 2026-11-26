@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin;
 
 import ca.vinaitsolution.telesoin.application.antivirus.ControleAntivirus;
 import ca.vinaitsolution.telesoin.application.piecejointe.JoindreAuDossier;
+import ca.vinaitsolution.telesoin.application.piecejointe.PiecesJointesAuDossier;
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.application.suivi.PorteeDuDossier;
 import ca.vinaitsolution.telesoin.domain.cles.ChiffrementDesDonnees;
@@ -77,5 +78,14 @@ public class ConfigurationDesPiecesJointes {
                                              ConsulterLesReferentiels referentiels, Clock horloge) {
         return new JoindreAuDossier(new JoindreAuDossier.Stockage(depot, entrepot, chiffrement, antivirus),
                 new JoindreAuDossier.Dossiers(usagers, portee, referentiels), horloge, UUID::randomUUID);
+    }
+
+    /** Les pièces jointes dans l'export du dossier (critère 3.8, ADR-0130), sous la garde de leur consultation. */
+    @Bean
+    public PiecesJointesAuDossier piecesJointesAuDossier(DepotPiecesJointes depot, EntrepotDeDocuments entrepot,
+                                                         ChiffrementDesDonnees chiffrement, PorteeDuDossier portee,
+                                                         ConsulterLesReferentiels referentiels) {
+        return new PiecesJointesAuDossier(depot, new PiecesJointesAuDossier.Contenus(entrepot, chiffrement), portee,
+                referentiels);
     }
 }

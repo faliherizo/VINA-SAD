@@ -1,20 +1,20 @@
 {
   "resourceType" : "Bundle",
-  "id" : "9b2b3834-037b-3b88-a2cf-8ab07a358324",
+  "id" : "9cd357ac-0aa3-3b8d-870b-7f4fb9443d77",
   "identifier" : {
     "system" : "urn:ietf:rfc:3986",
-    "value" : "urn:uuid:9b2b3834-037b-3b88-a2cf-8ab07a358324"
+    "value" : "urn:uuid:9cd357ac-0aa3-3b8d-870b-7f4fb9443d77"
   },
   "type" : "document",
-  "timestamp" : "2026-11-24T05:21:28.112702-05:00",
+  "timestamp" : "2026-11-26T09:58:39.425758-05:00",
   "entry" : [ {
-    "fullUrl" : "urn:uuid:061a16e9-00d8-3d1f-9a79-2bd5452726a0",
+    "fullUrl" : "urn:uuid:4f95335f-916c-360d-8a50-20f3e3060e1a",
     "resource" : {
       "resourceType" : "Composition",
-      "id" : "061a16e9-00d8-3d1f-9a79-2bd5452726a0",
+      "id" : "4f95335f-916c-360d-8a50-20f3e3060e1a",
       "identifier" : {
         "system" : "urn:ietf:rfc:3986",
-        "value" : "urn:uuid:061a16e9-00d8-3d1f-9a79-2bd5452726a0"
+        "value" : "urn:uuid:4f95335f-916c-360d-8a50-20f3e3060e1a"
       },
       "status" : "final",
       "type" : {
@@ -28,7 +28,7 @@
       "subject" : {
         "reference" : "urn:uuid:11111111-1111-4111-8111-111111111111"
       },
-      "date" : "2026-11-24T05:21:28.112702-05:00",
+      "date" : "2026-11-26T09:58:39.425758-05:00",
       "author" : [ {
         "display" : "essai.export.fhir"
       } ],
@@ -90,7 +90,7 @@
         },
         "text" : {
           "status" : "generated",
-          "div" : "<div xmlns=\"http://www.w3.org/1999/xhtml\"><ul><li>2024-06-07T05:20:41.091407Z — Maladie pulmonaire obstructive chronique</li><li>2025-10-20T05:20:41.091407Z — Insuffisance cardiaque</li><li>2026-07-27T05:20:41.091407Z — Pneumonie acquise en communauté</li><li>2026-08-16T05:20:41.091407Z — Résolution — Pneumonie acquise en communauté</li></ul></div>"
+          "div" : "<div xmlns=\"http://www.w3.org/1999/xhtml\"><ul><li>2024-06-09T09:53:39.809966Z — Maladie pulmonaire obstructive chronique</li><li>2025-10-22T09:53:39.809966Z — Insuffisance cardiaque</li><li>2026-07-29T09:53:39.809966Z — Pneumonie acquise en communauté</li><li>2026-08-18T09:53:39.809966Z — Résolution — Pneumonie acquise en communauté</li></ul></div>"
         },
         "entry" : [ {
           "reference" : "urn:uuid:57a4be32-6eda-3723-8949-9ded7dc547e0"
@@ -113,7 +113,7 @@
         },
         "text" : {
           "status" : "generated",
-          "div" : "<div xmlns=\"http://www.w3.org/1999/xhtml\"><ul><li>2026-10-25T05:20:41.091407Z — Arachide</li><li>2026-10-25T05:20:41.091407Z — Pénicilline</li></ul></div>"
+          "div" : "<div xmlns=\"http://www.w3.org/1999/xhtml\"><ul><li>2026-10-27T09:53:39.809966Z — Arachide</li><li>2026-10-27T09:53:39.809966Z — Pénicilline</li></ul></div>"
         },
         "entry" : [ {
           "reference" : "urn:uuid:1aa012fb-ca19-38a9-a051-94b908222760"
@@ -132,7 +132,7 @@
         },
         "text" : {
           "status" : "generated",
-          "div" : "<div xmlns=\"http://www.w3.org/1999/xhtml\"><ul><li>2024-09-15T05:20:41.091407Z — Début — Tiotropium 18 µg, inhalateur</li><li>2025-10-30T05:20:41.091407Z — Début — Furosémide 40 mg, comprimé</li><li>2026-01-28T05:20:41.091407Z — Début — Metoprolol 50 mg, comprimé</li><li>2026-09-25T05:20:41.091407Z — Arrêt — Metoprolol 50 mg, comprimé</li></ul></div>"
+          "div" : "<div xmlns=\"http://www.w3.org/1999/xhtml\"><ul><li>2024-09-17T09:53:39.809966Z — Début — Tiotropium 18 µg, inhalateur</li><li>2025-11-01T09:53:39.809966Z — Début — Furosémide 40 mg, comprimé</li><li>2026-01-30T09:53:39.809966Z — Début — Metoprolol 50 mg, comprimé</li><li>2026-09-27T09:53:39.809966Z — Arrêt — Metoprolol 50 mg, comprimé</li></ul></div>"
         },
         "entry" : [ {
           "reference" : "urn:uuid:091f679e-0d46-3082-b7dc-675e131ea4cf"
@@ -155,7 +155,7 @@
         },
         "text" : {
           "status" : "generated",
-          "div" : "<div xmlns=\"http://www.w3.org/1999/xhtml\"><ul><li>2026-11-19T05:20:41.091407Z — Téléconsultation — Essoufflement croissant depuis trois jours</li><li>2026-11-23T05:20:41.091407Z — Appel de suivi — Suivi de l'exacerbation</li></ul></div>"
+          "div" : "<div xmlns=\"http://www.w3.org/1999/xhtml\"><ul><li>2026-11-21T09:53:39.809966Z — Téléconsultation — Essoufflement croissant depuis trois jours</li><li>2026-11-25T09:53:39.809966Z — Appel de suivi — Suivi de l'exacerbation</li></ul></div>"
         },
         "entry" : [ {
           "reference" : "urn:uuid:89f4419c-0a48-349f-8533-700561253a03"
@@ -174,7 +174,7 @@
         },
         "text" : {
           "status" : "generated",
-          "div" : "<div xmlns=\"http://www.w3.org/1999/xhtml\"><ul><li>2026-11-22T05:20:40.688188Z — Saturation en oxygène</li><li>2026-11-23T05:20:40.688188Z — Saturation en oxygène</li><li>2026-11-24T05:00:40.688188Z — Saturation en oxygène</li></ul></div>"
+          "div" : "<div xmlns=\"http://www.w3.org/1999/xhtml\"><ul><li>2026-11-24T09:53:38.939756Z — Saturation en oxygène</li><li>2026-11-25T09:53:38.939756Z — Saturation en oxygène</li><li>2026-11-26T09:33:38.939756Z — Saturation en oxygène</li></ul></div>"
         },
         "entry" : [ {
           "reference" : "urn:uuid:7153215f-9877-345a-a9cd-698909588c9d"
@@ -195,7 +195,7 @@
         },
         "text" : {
           "status" : "generated",
-          "div" : "<div xmlns=\"http://www.w3.org/1999/xhtml\"><ul><li>2026-11-24T05:02:40.712245Z — Saturation en oxygène à 87 %, hors des bornes ≥ 92</li></ul></div>"
+          "div" : "<div xmlns=\"http://www.w3.org/1999/xhtml\"><ul><li>2026-11-26T09:35:39.066042Z — Saturation en oxygène à 87 %, hors des bornes ≥ 92</li></ul></div>"
         },
         "entry" : [ {
           "reference" : "urn:uuid:9e11654a-d961-34bf-997a-c3e2603e70de"
@@ -227,6 +227,20 @@
         "text" : {
           "status" : "generated",
           "div" : "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p>Aucun élément au dossier.</p></div>"
+        }
+      }, {
+        "title" : "Pièces jointes",
+        "code" : {
+          "coding" : [ {
+            "system" : "urn:telesoin:etablissement:SQ-CN:rubrique-du-dossier",
+            "code" : "PIECES_JOINTES",
+            "display" : "Pièces jointes"
+          } ],
+          "text" : "Pièces jointes"
+        },
+        "text" : {
+          "status" : "generated",
+          "div" : "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p>Aucune pièce jointe au dossier.</p></div>"
         }
       }, {
         "title" : "Fiche de formulaire",
@@ -317,32 +331,10 @@
           "text" : "Le module qui tient cette rubrique n'est pas offert par l'établissement."
         }
       }, {
-        "title" : "Pièces jointes",
-        "code" : {
-          "coding" : [ {
-            "system" : "urn:telesoin:etablissement:SQ-CN:rubrique-du-dossier",
-            "code" : "PIECES_JOINTES",
-            "display" : "Pièces jointes"
-          } ],
-          "text" : "Pièces jointes"
-        },
-        "text" : {
-          "status" : "generated",
-          "div" : "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p>Rubrique exclue de l'export. L'application ne tient pas encore cette rubrique.</p></div>"
-        },
-        "emptyReason" : {
-          "coding" : [ {
-            "system" : "urn:telesoin:etablissement:SQ-CN:raison-d-exclusion",
-            "code" : "NON_TENUE",
-            "display" : "L'application ne tient pas encore cette rubrique."
-          } ],
-          "text" : "L'application ne tient pas encore cette rubrique."
-        }
-      }, {
         "title" : "Limites de l'export",
         "text" : {
           "status" : "generated",
-          "div" : "<div xmlns=\"http://www.w3.org/1999/xhtml\"><ul><li>Format d'archivage de l'établissement non confirmé (question 3.8 : PDF/A, FHIR ou CDA). Ce Bundle suit FHIR R4 (4.0.1) sans profil canadien ni québécois; ses codes sont locaux, sous le système urn:telesoin:etablissement:&lt;code&gt;.</li><li>Chaque rubrique est lue par la source de la chronologie du dossier (ADR-0042), sous sa propre permission et sa portée d'équipe : l'export ne contient jamais plus que ce que la personne peut lire.</li><li>Plafonds de lecture des sources (ADR-0042) : au plus 200 notes et 200 fiches de formulaire par lecture, et la limite propre aux sources du dossier de santé; au-delà, les éléments les plus anciens n'y figurent pas.</li></ul></div>"
+          "div" : "<div xmlns=\"http://www.w3.org/1999/xhtml\"><ul><li>Format d'archivage de l'établissement non confirmé (question 3.8 : PDF/A, FHIR ou CDA). Ce Bundle suit FHIR R4 (4.0.1) sans profil canadien ni québécois; ses codes sont locaux, sous le système urn:telesoin:etablissement:&lt;code&gt;.</li><li>Chaque rubrique est lue par la source de la chronologie du dossier (ADR-0042), sous sa propre permission et sa portée d'équipe : l'export ne contient jamais plus que ce que la personne peut lire.</li><li>Rubriques lues entières, page après page : les plafonds de lecture de la chronologie et du dossier de santé (60 mesures, 30 alertes, 30 consultations, 10 synthèses à l'écran) ne s'appliquent pas à l'export (ADR-0113, ADR-0130).</li><li>Pièces jointes versées au dossier, sous le droit de les consulter : chaque contenu en clair sous pieces-jointes/, son empreinte SHA-256 revérifiée à la lecture et donnée au manifeste; une pièce retirée du dossier est décrite sans son contenu; les pièces déposées par un partenaire, en quarantaine ou refusées, n'appartiennent pas au dossier et n'y figurent pas (ADR-0089, ADR-0130).</li></ul></div>"
         }
       } ]
     }
@@ -389,8 +381,8 @@
       "subject" : {
         "reference" : "urn:uuid:11111111-1111-4111-8111-111111111111"
       },
-      "onsetDateTime" : "2024-06-07T05:20:41.091407Z",
-      "recordedDate" : "2026-10-25T05:20:41.091407Z",
+      "onsetDateTime" : "2024-06-09T09:53:39.809966Z",
+      "recordedDate" : "2026-10-27T09:53:39.809966Z",
       "recorder" : {
         "display" : "inf.tremblay"
       },
@@ -413,8 +405,8 @@
       "subject" : {
         "reference" : "urn:uuid:11111111-1111-4111-8111-111111111111"
       },
-      "onsetDateTime" : "2025-10-20T05:20:41.091407Z",
-      "recordedDate" : "2026-10-25T05:20:41.091407Z",
+      "onsetDateTime" : "2025-10-22T09:53:39.809966Z",
+      "recordedDate" : "2026-10-27T09:53:39.809966Z",
       "recorder" : {
         "display" : "inf.tremblay"
       },
@@ -437,8 +429,8 @@
       "subject" : {
         "reference" : "urn:uuid:11111111-1111-4111-8111-111111111111"
       },
-      "onsetDateTime" : "2026-07-27T05:20:41.091407Z",
-      "recordedDate" : "2026-07-29T05:20:41.091407Z",
+      "onsetDateTime" : "2026-07-29T09:53:39.809966Z",
+      "recordedDate" : "2026-07-31T09:53:39.809966Z",
       "recorder" : {
         "display" : "inf.tremblay"
       },
@@ -461,8 +453,8 @@
       "subject" : {
         "reference" : "urn:uuid:11111111-1111-4111-8111-111111111111"
       },
-      "onsetDateTime" : "2026-08-16T05:20:41.091407Z",
-      "recordedDate" : "2026-08-16T05:20:41.091407Z",
+      "onsetDateTime" : "2026-08-18T09:53:39.809966Z",
+      "recordedDate" : "2026-08-18T09:53:39.809966Z",
       "recorder" : {
         "display" : "dr.gagnon"
       }
@@ -482,7 +474,7 @@
       "patient" : {
         "reference" : "urn:uuid:11111111-1111-4111-8111-111111111111"
       },
-      "recordedDate" : "2026-10-25T05:20:41.091407Z",
+      "recordedDate" : "2026-10-27T09:53:39.809966Z",
       "recorder" : {
         "display" : "inf.tremblay"
       },
@@ -505,7 +497,7 @@
       "patient" : {
         "reference" : "urn:uuid:11111111-1111-4111-8111-111111111111"
       },
-      "recordedDate" : "2026-10-25T05:20:41.091407Z",
+      "recordedDate" : "2026-10-27T09:53:39.809966Z",
       "recorder" : {
         "display" : "inf.tremblay"
       },
@@ -529,8 +521,8 @@
       "subject" : {
         "reference" : "urn:uuid:11111111-1111-4111-8111-111111111111"
       },
-      "effectiveDateTime" : "2024-09-15T05:20:41.091407Z",
-      "dateAsserted" : "2026-10-25T05:20:41.091407Z",
+      "effectiveDateTime" : "2024-09-17T09:53:39.809966Z",
+      "dateAsserted" : "2026-10-27T09:53:39.809966Z",
       "informationSource" : {
         "display" : "inf.tremblay"
       },
@@ -554,8 +546,8 @@
       "subject" : {
         "reference" : "urn:uuid:11111111-1111-4111-8111-111111111111"
       },
-      "effectiveDateTime" : "2025-10-30T05:20:41.091407Z",
-      "dateAsserted" : "2026-10-25T05:20:41.091407Z",
+      "effectiveDateTime" : "2025-11-01T09:53:39.809966Z",
+      "dateAsserted" : "2026-10-27T09:53:39.809966Z",
       "informationSource" : {
         "display" : "inf.tremblay"
       },
@@ -579,8 +571,8 @@
       "subject" : {
         "reference" : "urn:uuid:11111111-1111-4111-8111-111111111111"
       },
-      "effectiveDateTime" : "2026-01-28T05:20:41.091407Z",
-      "dateAsserted" : "2026-10-25T05:20:41.091407Z",
+      "effectiveDateTime" : "2026-01-30T09:53:39.809966Z",
+      "dateAsserted" : "2026-10-27T09:53:39.809966Z",
       "informationSource" : {
         "display" : "inf.tremblay"
       },
@@ -604,8 +596,8 @@
       "subject" : {
         "reference" : "urn:uuid:11111111-1111-4111-8111-111111111111"
       },
-      "effectiveDateTime" : "2026-09-25T05:20:41.091407Z",
-      "dateAsserted" : "2026-09-25T05:20:41.091407Z",
+      "effectiveDateTime" : "2026-09-27T09:53:39.809966Z",
+      "dateAsserted" : "2026-09-27T09:53:39.809966Z",
       "informationSource" : {
         "display" : "dr.gagnon"
       },
@@ -634,7 +626,7 @@
       "subject" : {
         "reference" : "urn:uuid:11111111-1111-4111-8111-111111111111"
       },
-      "date" : "2026-11-19T05:20:41.091407Z",
+      "date" : "2026-11-21T09:53:39.809966Z",
       "author" : [ {
         "display" : "inf.tremblay"
       } ],
@@ -648,7 +640,7 @@
       } ],
       "context" : {
         "period" : {
-          "start" : "2026-11-19T05:20:41.091407Z"
+          "start" : "2026-11-21T09:53:39.809966Z"
         }
       }
     }
@@ -673,7 +665,7 @@
       "subject" : {
         "reference" : "urn:uuid:11111111-1111-4111-8111-111111111111"
       },
-      "date" : "2026-11-23T05:20:41.091407Z",
+      "date" : "2026-11-25T09:53:39.809966Z",
       "author" : [ {
         "display" : "inf.tremblay"
       } ],
@@ -687,7 +679,7 @@
       } ],
       "context" : {
         "period" : {
-          "start" : "2026-11-23T05:20:41.091407Z"
+          "start" : "2026-11-25T09:53:39.809966Z"
         }
       }
     }
@@ -712,7 +704,7 @@
       "subject" : {
         "reference" : "urn:uuid:11111111-1111-4111-8111-111111111111"
       },
-      "date" : "2026-11-22T05:20:40.688188Z",
+      "date" : "2026-11-24T09:53:38.939756Z",
       "author" : [ {
         "display" : "Transmission automatique de l'appareil"
       } ],
@@ -726,7 +718,7 @@
       } ],
       "context" : {
         "period" : {
-          "start" : "2026-11-22T05:20:40.688188Z"
+          "start" : "2026-11-24T09:53:38.939756Z"
         }
       }
     }
@@ -751,7 +743,7 @@
       "subject" : {
         "reference" : "urn:uuid:11111111-1111-4111-8111-111111111111"
       },
-      "date" : "2026-11-23T05:20:40.688188Z",
+      "date" : "2026-11-25T09:53:38.939756Z",
       "author" : [ {
         "display" : "Transmission automatique de l'appareil"
       } ],
@@ -765,7 +757,7 @@
       } ],
       "context" : {
         "period" : {
-          "start" : "2026-11-23T05:20:40.688188Z"
+          "start" : "2026-11-25T09:53:38.939756Z"
         }
       }
     }
@@ -790,7 +782,7 @@
       "subject" : {
         "reference" : "urn:uuid:11111111-1111-4111-8111-111111111111"
       },
-      "date" : "2026-11-24T05:02:40.688188Z",
+      "date" : "2026-11-26T09:35:38.939756Z",
       "author" : [ {
         "display" : "Transmission automatique de l'appareil"
       } ],
@@ -804,7 +796,7 @@
       } ],
       "context" : {
         "period" : {
-          "start" : "2026-11-24T05:00:40.688188Z"
+          "start" : "2026-11-26T09:33:38.939756Z"
         }
       }
     }
@@ -829,7 +821,7 @@
       "subject" : {
         "reference" : "urn:uuid:11111111-1111-4111-8111-111111111111"
       },
-      "date" : "2026-11-24T05:02:40.712245Z",
+      "date" : "2026-11-26T09:35:39.066042Z",
       "author" : [ {
         "display" : "règle SPO2-BAS"
       } ],
@@ -843,7 +835,7 @@
       } ],
       "context" : {
         "period" : {
-          "start" : "2026-11-24T05:02:40.712245Z"
+          "start" : "2026-11-26T09:35:39.066042Z"
         }
       }
     }

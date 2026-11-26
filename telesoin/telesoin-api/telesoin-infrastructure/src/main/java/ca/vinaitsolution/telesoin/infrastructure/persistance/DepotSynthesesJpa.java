@@ -10,6 +10,7 @@ import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.PorteeDeLecture;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.Pagination;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -17,6 +18,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Limit;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -98,6 +100,17 @@ public class DepotSynthesesJpa implements DepotSyntheses {
                                             int limite) {
         return repository.findByEtablissementAndUsagerIdOrderByRedigeeADesc(
                         contexte.etablissement().code(), usager.valeur(), Limit.of(limite)).stream()
+                .map(DepotSynthesesJpa::versDomaine)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<SyntheseClinique> duDossierParPage(ContexteAutorisation contexte, IdentifiantUsager usager,
+                                                   Pagination pagination) {
+        return repository.findByEtablissementAndUsagerIdOrderByRedigeeAAscIdentifiantAsc(
+                        contexte.etablissement().code(), usager.valeur(),
+                        PageRequest.of(pagination.numeroPage(), pagination.taillePage())).stream()
                 .map(DepotSynthesesJpa::versDomaine)
                 .toList();
     }

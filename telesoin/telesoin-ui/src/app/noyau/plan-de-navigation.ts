@@ -520,6 +520,12 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         precision: 'Incidents signalés par la supervision, mois par mois',
       },
       {
+        libelle: 'Tentatives sur compte inconnu',
+        chemin: '/exploitation/tentatives-sur-compte-inconnu',
+        roles: ['ROLE_TS_SUPER_ADMIN'],
+        precision: 'Connexions sur un identifiant que personne ne porte, par période',
+      },
+      {
         libelle: 'Billetterie du soutien',
         chemin: '/exploitation/billetterie',
         roles: ['ROLE_TS_SUPER_ADMIN'],

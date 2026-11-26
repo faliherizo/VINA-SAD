@@ -151,6 +151,18 @@ public final class DepotsEnMemoire {
                     .limit(limite)
                     .toList();
         }
+
+        @Override
+        public List<Mesure> duDossierParPage(ContexteAutorisation contexte, IdentifiantUsager usager,
+                                          Pagination pagination) {
+            return contenu.stream()
+                    .filter(x -> x.usager().equals(usager))
+                    .filter(x -> x.etablissement().equals(contexte.etablissement()))
+                    .sorted(Comparator.comparing(Mesure::priseA).thenComparing(Mesure::identifiant))
+                    .skip(pagination.decalage())
+                    .limit(pagination.taillePage())
+                    .toList();
+        }
     }
 
     public static class MesuresAttendues implements DepotMesuresAttendues {
@@ -327,6 +339,19 @@ public final class DepotsEnMemoire {
                     .filter(alerte -> alerte.usager().equals(usager))
                     .filter(alerte -> alerte.etablissement().equals(contexte.etablissement()))
                     .limit(limite)
+                    .map(Alertes::copie)
+                    .toList();
+        }
+
+        @Override
+        public List<Alerte> duDossierParPage(ContexteAutorisation contexte, IdentifiantUsager usager,
+                                          Pagination pagination) {
+            return contenu.stream()
+                    .filter(x -> x.usager().equals(usager))
+                    .filter(x -> x.etablissement().equals(contexte.etablissement()))
+                    .sorted(Comparator.comparing(Alerte::genereeA).thenComparing(Alerte::identifiant))
+                    .skip(pagination.decalage())
+                    .limit(pagination.taillePage())
                     .map(Alertes::copie)
                     .toList();
         }
@@ -623,6 +648,18 @@ public final class DepotsEnMemoire {
         }
 
         @Override
+        public List<SyntheseClinique> duDossierParPage(ContexteAutorisation contexte, IdentifiantUsager usager,
+                                          Pagination pagination) {
+            return contenu.stream()
+                    .filter(x -> x.usager().equals(usager))
+                    .filter(x -> x.etablissement().equals(contexte.etablissement()))
+                    .sorted(Comparator.comparing(SyntheseClinique::redigeeA).thenComparing(SyntheseClinique::identifiant))
+                    .skip(pagination.decalage())
+                    .limit(pagination.taillePage())
+                    .toList();
+        }
+
+        @Override
         public List<SyntheseClinique> enAttenteDeRevue(ContexteAutorisation contexte, PorteeDeLecture portee,
                                                        int limite) {
             return contenu.stream()
@@ -862,6 +899,19 @@ public final class DepotsEnMemoire {
                             consultation.etablissement().equals(contexte.etablissement()))
                     .sorted(Comparator.comparing(Consultation::realiseeA).reversed())
                     .limit(limite)
+                    .map(Consultations::copie)
+                    .toList();
+        }
+
+        @Override
+        public List<Consultation> duDossierParPage(ContexteAutorisation contexte, IdentifiantUsager usager,
+                                                   Pagination pagination) {
+            return contenu.stream()
+                    .filter(consultation -> consultation.usager().equals(usager))
+                    .filter(consultation -> consultation.etablissement().equals(contexte.etablissement()))
+                    .sorted(Comparator.comparing(Consultation::realiseeA).thenComparing(Consultation::identifiant))
+                    .skip(pagination.decalage())
+                    .limit(pagination.taillePage())
                     .map(Consultations::copie)
                     .toList();
         }

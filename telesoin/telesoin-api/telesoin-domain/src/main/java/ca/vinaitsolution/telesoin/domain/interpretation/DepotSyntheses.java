@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.domain.interpretation;
 
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.Pagination;
 import ca.vinaitsolution.telesoin.domain.partage.PorteeDeLecture;
 import java.util.List;
 import java.util.Optional;
@@ -20,6 +21,13 @@ public interface DepotSyntheses {
     /** Synthèses d'un usager, de la plus récente à la plus ancienne. */
     List<SyntheseClinique> parUsager(ContexteAutorisation contexte, IdentifiantUsager usager,
                                      int limite);
+
+    /**
+     * Les synthèses de l'usager, page par page, de la plus anciennement rédigée à la plus récente — identifiant en second critère, pour un ordre total :
+     * l'export du dossier les lit toutes, sans plafond et sans les tenir toutes dans une seule requête (ADR-0130).
+     */
+    List<SyntheseClinique> duDossierParPage(ContexteAutorisation contexte, IdentifiantUsager usager, Pagination pagination);
+
 
     /**
      * Synthèses en attente de revue dans l'établissement du contexte, de la plus préoccupante à la

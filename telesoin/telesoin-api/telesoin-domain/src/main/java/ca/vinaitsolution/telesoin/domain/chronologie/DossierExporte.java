@@ -7,11 +7,14 @@ import java.time.LocalDate;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
-import java.util.stream.Stream;
+import java.util.UUID;
 
 /**
  * Le dossier d'un usager tel qu'il sera exporté (critère 3.8 du Devis, ADR-0054) : chaque rubrique que la
@@ -27,14 +30,17 @@ import java.util.stream.Stream;
  * chacune, les éléments et les modifications du plus ancien au plus récent, comme se lit un dossier papier.
  * Les doublons qu'une source rendrait deux fois ne comptent qu'une fois, comme dans la chronologie.
  *
- * <p>Les pièces jointes ({@link RubriqueExclue#PIECES_JOINTES}) figurent toujours parmi les exclusions :
- * l'application n'en tient aucune.
+ * <p><strong>Pièces jointes</strong> (ADR-0130). Lues par leur source sous ses propres droits, elles sont décrites
+ * de la plus ancienne à la plus récente; leur contenu, lu une pièce à la fois au moment où le producteur l'écrit,
+ * n'est jamais tenu en entier par le dossier. Une pièce retirée est décrite sans son contenu. Sans source lue, les
+ * pièces sont exclues avec leur raison ({@link RubriqueExclue#CODE_PIECES_JOINTES}).
  */
 public final class DossierExporte {
 
     private final EnTete entete;
     private final List<RubriqueExportee> incluses;
     private final List<RubriqueExclue> exclues;
+    private final PiecesJointes piecesJointes;
 
     /**
      * L'usager, tel que l'archive le nomme. Sans son numéro d'assurance maladie : l'identifiant du registre
@@ -77,10 +83,64 @@ public final class DossierExporte {
         }
     }
 
-    private DossierExporte(EnTete entete, List<RubriqueExportee> incluses, List<RubriqueExclue> exclues) {
+    /** Lit le contenu en clair d'une pièce, sous les droits de l'export qui l'a assemblée. */
+    @FunctionalInterface
+    public interface LecteurDesContenus {
+        byte[] contenu(PieceDuDossier piece);
+    }
+
+    /**
+     * Les pièces jointes du dossier exporté. Leurs contenus sont joints à l'archive, ou portés ailleurs — le paquet de
+     * l'établissement les range une fois pour tous les dossiers (ADR-0113) : le dossier les désigne alors sans les lire.
+     */
+    public static final class PiecesJointes {
+
+        private final List<PieceDuDossier> pieces;
+        private final Map<UUID, LecteurDesContenus> lecteurs;
+        private final boolean contenusJoints;
+
+        private PiecesJointes(List<PieceDuDossier> pieces, Map<UUID, LecteurDesContenus> lecteurs,
+                              boolean contenusJoints) {
+            this.pieces = List.copyOf(pieces);
+            this.lecteurs = Map.copyOf(lecteurs);
+            this.contenusJoints = contenusJoints;
+        }
+
+        /** De la plus anciennement déposée à la plus récente, retirées comprises. */
+        public List<PieceDuDossier> pieces() {
+            return pieces;
+        }
+
+        /** Vrai si l'archive porte les contenus; faux s'ils sont portés par un autre fichier du paquet. */
+        public boolean contenusJoints() {
+            return contenusJoints;
+        }
+
+        /** Les pièces dont l'archive porte le contenu : toutes celles qui n'ont pas été retirées. */
+        public List<PieceDuDossier> livrees() {
+            return contenusJoints ? pieces.stream().filter(PieceDuDossier::contenuExporte).toList() : List.of();
+        }
+
+        /**
+         * Le contenu d'une pièce livrée, lu à l'instant : le producteur l'écrit puis l'oublie avant la suivante.
+         *
+         * @throws RegleMetierViolee si la pièce n'est pas livrée par cette archive
+         */
+        public byte[] contenu(PieceDuDossier piece) {
+            if (!contenusJoints || piece == null || piece.estRetiree() || !lecteurs.containsKey(piece.identifiant())) {
+                throw new RegleMetierViolee("refus.domaine.chronologie.piece-non-livree",
+                        "Cette pièce jointe n'est pas livrée par l'archive du dossier.");
+            }
+            return lecteurs.get(piece.identifiant()).contenu(piece);
+        }
+    }
+
+    private DossierExporte(EnTete entete, List<RubriqueExportee> incluses, List<RubriqueExclue> exclues,
+                           PiecesJointes piecesJointes) {
         this.entete = entete;
         this.incluses = List.copyOf(incluses);
         this.exclues = List.copyOf(exclues);
+        this.piecesJointes = piecesJointes;
     }
 
     public static Assemblage assembler(EnTete entete) {
@@ -102,6 +162,11 @@ public final class DossierExporte {
         return exclues;
     }
 
+    /** Les pièces jointes, si elles ont été lues; sinon, elles figurent parmi les exclusions. */
+    public Optional<PiecesJointes> piecesJointes() {
+        return Optional.ofNullable(piecesJointes);
+    }
+
     /** Ce que les sources ont rendu, rubrique par rubrique, et ce qu'elles n'ont pas pu rendre. */
     public static final class Assemblage {
 
@@ -111,6 +176,11 @@ public final class DossierExporte {
         private final Map<RubriqueDuDossier, List<ModificationDuDossier>> modifications =
                 new EnumMap<>(RubriqueDuDossier.class);
         private final Map<RubriqueDuDossier, RaisonDExclusion> exclusions = new EnumMap<>(RubriqueDuDossier.class);
+        private final Map<UUID, PieceDuDossier> pieces = new LinkedHashMap<>();
+        private final Map<UUID, LecteurDesContenus> lecteurs = new LinkedHashMap<>();
+        private boolean piecesTenues;
+        private boolean contenusAilleurs;
+        private RaisonDExclusion exclusionDesPieces;
 
         private Assemblage(EnTete entete) {
             this.entete = entete;
@@ -141,15 +211,53 @@ public final class DossierExporte {
             return this;
         }
 
+        /** Ce qu'une source des pièces jointes a rendu, et de quoi lire chaque contenu; même vide, elle est lue. */
+        public Assemblage piecesLues(List<PieceDuDossier> lues, LecteurDesContenus lecteur) {
+            if (lecteur == null) {
+                throw new RegleMetierViolee("refus.domaine.chronologie.pieces-sans-lecteur",
+                        "Les pièces jointes lues viennent avec de quoi lire leur contenu.");
+            }
+            piecesTenues = true;
+            lues.forEach(piece -> {
+                pieces.putIfAbsent(piece.identifiant(), piece);
+                lecteurs.putIfAbsent(piece.identifiant(), lecteur);
+            });
+            return this;
+        }
+
+        /** Les pièces ne sont pas lues, et pourquoi; la première raison l'emporte, comme pour les rubriques. */
+        public Assemblage piecesExclues(RaisonDExclusion raison) {
+            if (raison == null) {
+                throw new RegleMetierViolee("refus.domaine.chronologie.pieces-sans-raison",
+                        "Des pièces jointes exclues de l'export le sont pour une raison.");
+            }
+            exclusionDesPieces = exclusionDesPieces == null ? raison : exclusionDesPieces;
+            return this;
+        }
+
+        /** Les contenus sont portés par un autre fichier du paquet : le dossier désigne les pièces sans les lire. */
+        public Assemblage contenusDesPiecesAilleurs() {
+            contenusAilleurs = true;
+            return this;
+        }
+
         public DossierExporte dossier() {
             List<RubriqueExportee> incluses = Arrays.stream(RubriqueDuDossier.values())
                     .filter(rubrique -> !exclusions.containsKey(rubrique))
                     .filter(rubrique -> elements.containsKey(rubrique) || modifications.containsKey(rubrique))
                     .map(this::exportee).toList();
-            List<RubriqueExclue> exclues = Stream.concat(exclusions.entrySet().stream()
-                            .map(exclusion -> RubriqueExclue.de(exclusion.getKey(), exclusion.getValue())),
-                    Stream.of(RubriqueExclue.PIECES_JOINTES)).toList();
-            return new DossierExporte(entete, incluses, exclues);
+            List<RubriqueExclue> exclues = new ArrayList<>(exclusions.entrySet().stream()
+                    .map(exclusion -> RubriqueExclue.de(exclusion.getKey(), exclusion.getValue())).toList());
+            if (exclusionDesPieces != null || !piecesTenues) {
+                exclues.add(RubriqueExclue.piecesJointes(exclusionDesPieces == null ? RaisonDExclusion.NON_TENUE
+                        : exclusionDesPieces));
+                return new DossierExporte(entete, incluses, exclues, null);
+            }
+            List<PieceDuDossier> ordonnees = pieces.values().stream().sorted(Comparator
+                    .comparing((PieceDuDossier piece) -> piece.depot().le())
+                    .thenComparing(PieceDuDossier::identifiant)).toList();
+            return new DossierExporte(entete, incluses, exclues,
+                    new PiecesJointes(ordonnees, lecteurs, !contenusAilleurs));
         }
 
         private RubriqueExportee exportee(RubriqueDuDossier rubrique) {

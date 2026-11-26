@@ -262,6 +262,12 @@ class EnregistrerMesureRecueTest {
         public List<Mesure> dernieresMesures(ContexteAutorisation contexte, IdentifiantUsager usager, int limite) {
             return contenu.stream().limit(limite).toList();
         }
+
+        @Override
+        public List<Mesure> duDossierParPage(ContexteAutorisation contexte, IdentifiantUsager usager,
+                                             ca.vinaitsolution.telesoin.domain.partage.Pagination pagination) {
+            return List.of();
+        }
     }
 
     @Test
@@ -523,6 +529,12 @@ class EnregistrerMesureRecueTest {
                     .filter(alerte -> alerte.usager().equals(usager))
                     .limit(limite)
                     .toList();
+        }
+
+        @Override
+        public List<Alerte> duDossierParPage(ContexteAutorisation contexte, IdentifiantUsager usager,
+                                             ca.vinaitsolution.telesoin.domain.partage.Pagination pagination) {
+            return List.of();
         }
     }
 

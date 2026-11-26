@@ -3,10 +3,10 @@ package ca.vinaitsolution.telesoin.infrastructure.chronologie;
 import ca.vinaitsolution.telesoin.domain.chronologie.DossierExporte;
 import ca.vinaitsolution.telesoin.domain.chronologie.FormatDuDossierExporte;
 import ca.vinaitsolution.telesoin.domain.chronologie.PaquetDuDossier;
+import ca.vinaitsolution.telesoin.domain.chronologie.PieceDuDossier;
 import ca.vinaitsolution.telesoin.domain.chronologie.ProducteurDuPaquetDuDossier;
 import ca.vinaitsolution.telesoin.domain.signature.ScellementDesArchives;
 import ca.vinaitsolution.telesoin.infrastructure.donnees.SceauDuManifeste;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.io.UncheckedIOException;
@@ -27,6 +27,8 @@ import org.springframework.stereotype.Component;
  * <ul>
  *   <li>{@code dossier.pdf} — le document lisible et imprimable;</li>
  *   <li>{@code rubriques/<rubrique>.json} — le contenu structuré de chaque rubrique incluse;</li>
+ *   <li>{@code rubriques/pieces_jointes.json} et {@code pieces-jointes/<identifiant>-<nom>} — la description de
+ *       chaque pièce jointe, et le contenu en clair de chacune qui n'a pas été retirée (ADR-0130);</li>
  *   <li>{@code manifeste.json} — l'origine (usager, établissement, date, auteur), le format d'archivage tel
  *       qu'il est, l'empreinte SHA-256 et la taille de chaque autre fichier, les rubriques incluses et
  *       celles exclues avec leur raison, et les limites connues de l'export.</li>
@@ -37,6 +39,9 @@ import org.springframework.stereotype.Component;
  *
  * <p>Le manifeste ne peut pas contenir sa propre empreinte, ni celle de l'archive : celle-ci accompagne la
  * réponse et s'affiche à l'écran. Les entrées sont datées de l'export, non de l'horloge du serveur.
+ *
+ * <p><strong>Mémoire bornée</strong> (ADR-0130) : l'archive s'écrit dans une {@link ArchiveTemporaire} chiffrée, et
+ * chaque pièce jointe y passe seule — lue, écrite, oubliée avant la suivante.
  */
 @Component
 public class PaquetDuDossierZip implements ProducteurDuPaquetDuDossier {
@@ -64,10 +69,7 @@ public class PaquetDuDossierZip implements ProducteurDuPaquetDuDossier {
 
     @Override
     public PaquetDuDossier produire(DossierExporte dossier) {
-        ByteArrayOutputStream octets = new ByteArrayOutputStream();
-        ecrire(dossier, octets, scellement);
-        byte[] archive = octets.toByteArray();
-        return new PaquetDuDossier(nomDeFichier(dossier), archive, sha256(archive));
+        return ArchiveTemporaire.produire(nomDeFichier(dossier), sortie -> ecrire(dossier, sortie, scellement));
     }
 
     /* Visible des essais : une destination qui échoue rend le rattrapage atteignable. */
@@ -83,6 +85,14 @@ public class PaquetDuDossierZip implements ProducteurDuPaquetDuDossier {
             for (DossierExporte.RubriqueExportee rubrique : dossier.incluses()) {
                 fichiers.add(ajouter(zip, date, DossierEnJson.fichierDe(rubrique),
                         DossierEnJson.rubrique(dossier, rubrique)));
+            }
+            if (dossier.piecesJointes().isPresent()) {
+                DossierExporte.PiecesJointes joint = dossier.piecesJointes().get();
+                fichiers.add(ajouter(zip, date, DossierEnJson.FICHIER_DES_PIECES,
+                        DossierEnJson.pieces(dossier, joint)));
+                for (PieceDuDossier piece : joint.livrees()) {
+                    fichiers.add(ajouter(zip, date, piece.cheminDansLArchive(), joint.contenu(piece)));
+                }
             }
             byte[] manifeste = DossierEnJson.manifeste(dossier, fichiers);
             ajouter(zip, date, MANIFESTE, manifeste);

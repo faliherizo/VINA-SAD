@@ -16,6 +16,7 @@ import ca.vinaitsolution.telesoin.application.suivi.PorteeDuDossier;
 import ca.vinaitsolution.telesoin.application.usager.FicheAuDossier;
 import ca.vinaitsolution.telesoin.domain.alerte.DepotAlertes;
 import ca.vinaitsolution.telesoin.domain.chronologie.ProducteurDuPaquetDuDossier;
+import ca.vinaitsolution.telesoin.domain.chronologie.SourceDesPiecesJointes;
 import ca.vinaitsolution.telesoin.domain.chronologie.SourceDeLHistorique;
 import ca.vinaitsolution.telesoin.domain.chronologie.SourceDeLaChronologie;
 import ca.vinaitsolution.telesoin.domain.consentement.DepotDeclarationsDeConsentement;
@@ -54,18 +55,18 @@ public class ConfigurationChronologieDuDossier {
     }
 
     /**
-     * Export du dossier (critère 3.8, ADR-0054) : les mêmes sources, sous une permission propre; un producteur par
-     * format, archive ZIP ou Bundle FHIR R4 (ADR-0088).
+     * Export du dossier (critère 3.8, ADR-0054) : les mêmes sources, sous une permission propre, et les pièces jointes
+     * (ADR-0130); un producteur par format, archive ZIP ou Bundle FHIR R4 (ADR-0088).
      */
     @Bean
     public ExporterLeDossier exporterLeDossier(List<SourceDeLaChronologie> chronologie,
                                                List<SourceDeLHistorique> historique, DepotUsagers usagers,
                                                PorteeDuDossier portee, ParametresDEtablissement calendrier,
-                                               GardeDesModules garde,
+                                               GardeDesModules garde, List<SourceDesPiecesJointes> pieces,
                                                List<ProducteurDuPaquetDuDossier> producteurs) {
         return new ExporterLeDossier(new ConsulterLeDossierChronologique.Sources(chronologie, historique),
                 new ConsulterLeDossierChronologique.Acces(usagers, portee, calendrier, garde::modulesOfferts),
-                producteurs);
+                pieces, producteurs);
     }
 
     @Bean

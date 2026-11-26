@@ -43,4 +43,11 @@ public interface DepotAlertes {
     }
 
     List<Alerte> parUsager(ContexteAutorisation contexte, IdentifiantUsager usager, int limite);
+
+    /**
+     * Les alertes de l'usager, page par page, de la plus anciennement générée à la plus récente — identifiant en second critère, pour un ordre total :
+     * l'export du dossier les lit toutes, sans plafond et sans les tenir toutes dans une seule requête (ADR-0130).
+     */
+    List<Alerte> duDossierParPage(ContexteAutorisation contexte, IdentifiantUsager usager, Pagination pagination);
+
 }

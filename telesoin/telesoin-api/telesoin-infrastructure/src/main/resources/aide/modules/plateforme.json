@@ -274,6 +274,34 @@
     },
     {
       "surface": "WEB",
+      "chemin": "/exploitation/tentatives-sur-compte-inconnu",
+      "titre": "Tentatives sur compte inconnu",
+      "pourQui": "Exploitation de la plateforme",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Lire les tentatives de connexion sur un identifiant qu'aucun compte ne porte : la plateforme les consigne sans établissement, puisque l'identifiant n'appartient à personne."
+        },
+        {
+          "titre": "Ce qui est conservé",
+          "texte": "Jamais l'identifiant saisi : seulement son empreinte, calculée sous une clé propre à la base. Deux tentatives sur le même identifiant ont la même empreinte; la colonne « Tentatives sur cette empreinte » les compte dans la période, et « Répétée » signale cinq tentatives ou plus."
+        },
+        {
+          "titre": "Choisir la période",
+          "texte": "Choisir le premier et le dernier jour, puis « Afficher ». Sans choix, les trente derniers jours. La période ne dépasse pas 400 jours : le registre n'en garde pas davantage."
+        },
+        {
+          "titre": "Parcourir",
+          "texte": "Les tentatives les plus récentes d'abord, par pages; « Page suivante » et « Page précédente » les parcourent."
+        },
+        {
+          "titre": "Traçabilité",
+          "texte": "Chaque consultation de ce registre est inscrite au journal, refus compris."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
       "chemin": "/exploitation/billetterie",
       "titre": "Billetterie du soutien",
       "pourQui": "Soutien de la plateforme",

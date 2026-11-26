@@ -67,6 +67,10 @@ public final class Repositories {
         List<MesureJpa> findByUsagerIdAndEtablissementOrderByPriseADesc(UUID usagerId,
                                                                        String etablissement,
                                                                        Limit limite);
+
+        /** Page de l'export du dossier (ADR-0130) : ordre total, du plus ancien au plus récent. */
+        List<MesureJpa> findByUsagerIdAndEtablissementOrderByPriseAAscIdAsc(UUID usagerId, String etablissement,
+                                                                            Pageable page);
     }
 
     public interface MesureAttendueRepository extends JpaRepository<MesureAttendueJpa, UUID> {
@@ -149,6 +153,10 @@ public final class Repositories {
 
         List<SanteJpa.ConsultationJpa> findByEtablissementAndUsagerIdOrderByRealiseeADesc(
                 String etablissement, UUID usagerId, Limit limite);
+
+        /** Page de l'export du dossier (ADR-0130) : ordre total, de la plus ancienne à la plus récente. */
+        List<SanteJpa.ConsultationJpa> findByEtablissementAndUsagerIdOrderByRealiseeAAscIdentifiantAsc(
+                String etablissement, UUID usagerId, Pageable page);
     }
 
     /**
@@ -183,6 +191,10 @@ public final class Repositories {
 
         List<SyntheseCliniqueJpa> findByEtablissementAndUsagerIdOrderByRedigeeADesc(
                 String etablissement, UUID usagerId, Limit limite);
+
+        /** Page de l'export du dossier (ADR-0130) : ordre total, de la plus ancienne à la plus récente. */
+        List<SyntheseCliniqueJpa> findByEtablissementAndUsagerIdOrderByRedigeeAAscIdentifiantAsc(
+                String etablissement, UUID usagerId, Pageable page);
 
         /*
          * Le niveau est stocké en texte : un tri sur la colonne serait alphabétique. Le rang explicite
@@ -306,6 +318,10 @@ public final class Repositories {
         List<AlerteJpa> findByUsagerIdAndEtablissementOrderByGenereeADesc(UUID usagerId,
                                                                          String etablissement,
                                                                          Limit limite);
+
+        /** Page de l'export du dossier (ADR-0130) : ordre total, de la plus ancienne à la plus récente. */
+        List<AlerteJpa> findByUsagerIdAndEtablissementOrderByGenereeAAscIdAsc(UUID usagerId, String etablissement,
+                                                                              Pageable page);
     }
 
     public interface EpisodeSuiviRepository extends JpaRepository<EpisodeSuiviJpa, UUID> {

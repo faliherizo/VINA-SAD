@@ -312,3 +312,5 @@ databaseChangeLog:
       file: db/changelog/167-signatures-personnelles.sql
   - include:
       file: db/changelog/170-imports-de-demarrage.sql
+  - include:
+      file: db/changelog/174-lecture-des-tentatives-sur-compte-inconnu.sql

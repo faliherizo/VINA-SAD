@@ -27,6 +27,7 @@ import java.util.regex.Pattern;
  *       {@code DocumentReference}, narratif;</li>
  *   <li>sections : texte, entrées ou sous-sections (cmp-1); raison d'absence seulement sans entrée (cmp-2);
  *       narratif XHTML dans l'espace de noms XHTML;</li>
+ *   <li>{@code Attachment} : des données ont leur {@code contentType} (att-1);</li>
  *   <li>dates, instants et dates-heures selon les expressions régulières de FHIR R4;</li>
  *   <li>aucun codage ne se réclame de SNOMED CT ni de LOINC : les codes de l'export sont locaux.</li>
  * </ul>
@@ -43,7 +44,7 @@ public final class ReglesMinimalesFhirR4 {
             + "T([01]\\d|2[0-3]):[0-5]\\d:([0-5]\\d|60)(\\.\\d+)?(Z|[+-]((0\\d|1[0-3]):[0-5]\\d|14:00))");
     private static final Set<String> DATES = Set.of("birthDate");
     private static final Set<String> DATES_HEURES = Set.of("timestamp", "date", "recordedDate", "onsetDateTime",
-            "effectiveDateTime", "dateAsserted", "time", "start");
+            "effectiveDateTime", "dateAsserted", "time", "start", "creation");
     private static final Set<String> SYSTEMES_INTERDITS = Set.of("http://snomed.info/sct", "http://loinc.org");
     private static final Map<String, Set<String>> STATUTS = Map.of(
             "Composition", Set.of("preliminary", "final", "amended", "entered-in-error"),
@@ -137,8 +138,13 @@ public final class ReglesMinimalesFhirR4 {
                     violations.add("MedicationStatement : medication[x] manquant");
                 }
             }
-            case "DocumentReference" -> ressource.path("content").forEach(contenu ->
-                    exigerPresent(type + ".content", contenu, "attachment"));
+            case "DocumentReference" -> ressource.path("content").forEach(contenu -> {
+                exigerPresent(type + ".content", contenu, "attachment");
+                JsonNode piece = contenu.path("attachment");
+                if (piece.has("data") && !piece.has("contentType")) {
+                    violations.add("Attachment : données sans contentType (att-1)");
+                }
+            });
             case "Organization" -> {
                 if (ressource.path("identifier").isMissingNode() && ressource.path("name").isMissingNode()) {
                     violations.add("Organization : ni identifiant ni nom (org-1)");

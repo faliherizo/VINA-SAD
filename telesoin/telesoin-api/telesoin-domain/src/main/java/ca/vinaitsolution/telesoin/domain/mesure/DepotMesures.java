@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.domain.mesure;
 
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.Pagination;
 import ca.vinaitsolution.telesoin.domain.protocole.Parametre;
 import java.time.Instant;
 import java.util.List;
@@ -22,4 +23,11 @@ public interface DepotMesures {
                             Parametre parametre, Instant depuis, Instant jusqua);
 
     List<Mesure> dernieresMesures(ContexteAutorisation contexte, IdentifiantUsager usager, int limite);
+
+    /**
+     * Les mesures de l'usager, page par page, de la plus anciennement prise à la plus récente — identifiant en second critère, pour un ordre total :
+     * l'export du dossier les lit toutes, sans plafond et sans les tenir toutes dans une seule requête (ADR-0130).
+     */
+    List<Mesure> duDossierParPage(ContexteAutorisation contexte, IdentifiantUsager usager, Pagination pagination);
+
 }

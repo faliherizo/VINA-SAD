@@ -1,7 +1,10 @@
 package ca.vinaitsolution.telesoin.application.chronologie;
 
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
+import ca.vinaitsolution.telesoin.domain.partage.Pagination;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
@@ -38,5 +41,24 @@ public final class LectureDUneRubrique {
             return false;
         }
         return true;
+    }
+
+    /**
+     * Toutes les pages d'une lecture, de la première à celle qui en rend moins qu'une page pleine (ADR-0130) : l'export
+     * du dossier lit une source entière sans plafond, sans jamais demander plus d'une page à la fois.
+     *
+     * @param page la lecture d'une page, dans un ordre total
+     */
+    public static <T> List<T> parPages(Function<Pagination, List<T>> page) {
+        List<T> toutes = new ArrayList<>();
+        Pagination courante = new Pagination(0, Pagination.TAILLE_MAXIMALE);
+        List<T> lue = page.apply(courante);
+        toutes.addAll(lue);
+        while (lue.size() == courante.taillePage()) {
+            courante = courante.suivante();
+            lue = page.apply(courante);
+            toutes.addAll(lue);
+        }
+        return toutes;
     }
 }

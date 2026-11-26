@@ -4,14 +4,21 @@ import ca.vinaitsolution.telesoin.domain.chronologie.ComplementDElement;
 import ca.vinaitsolution.telesoin.domain.chronologie.DossierExporte;
 import ca.vinaitsolution.telesoin.domain.chronologie.ElementDeChronologie;
 import ca.vinaitsolution.telesoin.domain.chronologie.ModificationDuDossier;
+import ca.vinaitsolution.telesoin.domain.chronologie.PieceDuDossier;
 import ca.vinaitsolution.telesoin.domain.chronologie.RubriqueDuDossier;
 import ca.vinaitsolution.telesoin.domain.chronologie.RubriqueExclue;
 import ca.vinaitsolution.telesoin.domain.chronologie.Signalement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.core.JsonGenerator;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.databind.SerializerProvider;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.fasterxml.jackson.databind.ser.std.StdSerializer;
+import java.io.IOException;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
@@ -39,6 +46,10 @@ import java.util.stream.Stream;
  *       ne porte pas; aucun statut clinique, que la vue ne porte pas non plus — sauf le statut obligatoire de
  *       {@code MedicationStatement}, dit {@code unknown};</li>
  *   <li>{@code DocumentReference} — toute autre rubrique : le texte de l'élément en pièce {@code text/plain};</li>
+ *   <li>{@code DocumentReference} — chaque pièce jointe (ADR-0130) : son contenu en {@code attachment.data}, lu au
+ *       moment de l'écrire, avec sa taille et son empreinte SHA-1 ({@code hash}, seul algorithme admis par R4); une
+ *       pièce retirée est {@code entered-in-error}, sans contenu. Au paquet de l'établissement, qui porte déjà chaque
+ *       fichier, {@code attachment.url} désigne le fichier du paquet au lieu de le copier;</li>
  *   <li>{@code Composition} — une section par rubrique, incluse ou exclue avec sa raison, l'historique des
  *       modifications en narratif, et les limites de l'export.</li>
  * </ul>
@@ -59,6 +70,7 @@ final class DossierEnFhir {
     static final String REGISTRE_DES_ETABLISSEMENTS = "urn:telesoin:registre-des-etablissements";
     static final String TYPE_DE_DOCUMENT = "EXPORT_DU_DOSSIER";
     static final String TITRE = "Export du dossier de l'usager";
+    static final String LIBELLE_DES_PIECES = "Pièces jointes";
     static final String FORMAT_D_ARCHIVAGE = "Format d'archivage de l'établissement non confirmé (question 3.8 : "
             + "PDF/A, FHIR ou CDA). Ce Bundle suit FHIR R4 (4.0.1) sans profil canadien ni québécois; ses codes "
             + "sont locaux, sous le système urn:telesoin:etablissement:<code>.";
@@ -100,10 +112,24 @@ final class DossierEnFhir {
     record Nom(String family, List<String> given) {
     }
 
-    record Piece(String contentType, String data, String title) {
+    /** Un {@code Attachment} FHIR : le texte d'un élément, ou une pièce jointe. */
+    sealed interface Attachment permits Piece, Joint {
     }
 
-    record Contenu(Piece attachment) {
+    record Piece(String contentType, String data, String title) implements Attachment {
+    }
+
+    /**
+     * Une pièce jointe, écrite par {@link EcritureDuJoint} : son contenu n'est lu qu'au moment où le Bundle l'écrit,
+     * pour qu'une pièce seulement soit en mémoire à la fois.
+     *
+     * @param url le fichier du paquet qui porte le contenu, s'il n'est pas joint; sinon {@code null}
+     */
+    @JsonSerialize(using = EcritureDuJoint.class)
+    record Joint(PieceDuDossier piece, DossierExporte.PiecesJointes joint, String url) implements Attachment {
+    }
+
+    record Contenu(Attachment attachment) {
     }
 
     record Periode(String start) {
@@ -135,8 +161,8 @@ final class DossierEnFhir {
     }
 
     record DocumentReference(String resourceType, String id, List<Identifiant> identifier, String status,
-                             Concept type, Renvoi subject, String date, List<Renvoi> author, String description,
-                             List<Contenu> content, Contexte context) implements Ressource {
+                             Concept type, List<Concept> category, Renvoi subject, String date, List<Renvoi> author,
+                             String description, List<Contenu> content, Contexte context) implements Ressource {
     }
 
     record Section(String title, Concept code, Narratif text, List<Renvoi> entry, Concept emptyReason) {
@@ -192,6 +218,10 @@ final class DossierEnFhir {
         String element(RubriqueDuDossier rubrique) {
             return prefixe + ":element:" + rubrique.name().toLowerCase(Locale.ROOT).replace('_', '-');
         }
+
+        String pieceJointe() {
+            return prefixe + ":piece-jointe";
+        }
     }
 
     private DossierEnFhir() {
@@ -199,6 +229,11 @@ final class DossierEnFhir {
 
     static byte[] octets(DossierExporte dossier) {
         return json(bundle(dossier));
+    }
+
+    /** Le Bundle écrit en flux : les pièces jointes y passent une à une (ADR-0130). */
+    static void ecrire(DossierExporte dossier, OutputStream sortie) throws IOException {
+        JSON.writeValue(sortie, bundle(dossier));
     }
 
     static Bundle bundle(DossierExporte dossier) {
@@ -218,6 +253,12 @@ final class DossierEnFhir {
             elements.addAll(entrees);
             sections.add(incluse(rubrique, entrees, systemes));
         }
+        dossier.piecesJointes().ifPresent(joint -> {
+            List<Entree> pieces = joint.pieces().stream().map(piece -> piece(piece, joint, usager, systemes))
+                    .toList();
+            elements.addAll(pieces);
+            sections.add(pieces(joint, pieces, systemes));
+        });
         dossier.exclues().forEach(exclue -> sections.add(exclue(exclue, systemes)));
         sections.add(limites());
 
@@ -283,10 +324,47 @@ final class DossierEnFhir {
                 element.contenu().titre());
         Renvoi auteur = auteur(imputation.auteur());
         return new DocumentReference("DocumentReference", lieu.id(), identifiants(element, lieu), "current",
-                concept(lieu.systemes().rubrique(), rubrique.name(), rubrique.libelle()), lieu.usager(),
+                concept(lieu.systemes().rubrique(), rubrique.name(), rubrique.libelle()), List.of(), lieu.usager(),
                 instant(imputation.consigneA()), auteur == null ? List.of() : List.of(auteur),
                 element.contenu().titre(), List.of(new Contenu(piece)),
                 new Contexte(new Periode(instant(imputation.effetA()))));
+    }
+
+    /**
+     * Une pièce jointe : {@code current} et son contenu, ou {@code entered-in-error} et rien d'autre que sa description
+     * et le motif du retrait. Au paquet, le contenu est désigné par le fichier qui le porte (ADR-0130).
+     */
+    private static Entree piece(PieceDuDossier piece, DossierExporte.PiecesJointes joint, String usager,
+                                Systemes systemes) {
+        String fullUrl = urn("piece-jointe:" + usager + ":" + piece.identifiant());
+        String description = piece.retrait().map(retrait -> piece.description().titre() + " — retirée du dossier le "
+                + instant(retrait.le()) + " par " + retrait.par() + " : " + retrait.motif())
+                .orElse(piece.description().titre());
+        String url = joint.contenusJoints() ? null
+                : "pieces-jointes/" + usager + "/" + piece.identifiant() + "-" + piece.fichier().nom();
+        return new Entree(fullUrl, new DocumentReference("DocumentReference", id(fullUrl),
+                List.of(new Identifiant(systemes.pieceJointe(), piece.identifiant().toString())),
+                piece.estRetiree() ? "entered-in-error" : "current",
+                concept(systemes.rubrique(), RubriqueExclue.CODE_PIECES_JOINTES, LIBELLE_DES_PIECES),
+                List.of(new Concept(List.of(), piece.description().categorie())), new Renvoi("urn:uuid:" + usager, null),
+                instant(piece.depot().le()), List.of(new Renvoi(null, piece.depot().par())), description,
+                List.of(new Contenu(new Joint(piece, joint, url))), null));
+    }
+
+    private static Section pieces(DossierExporte.PiecesJointes joint, List<Entree> entrees, Systemes systemes) {
+        StringBuilder div = new StringBuilder(XHTML);
+        if (joint.pieces().isEmpty()) {
+            div.append("<p>Aucune pièce jointe au dossier.</p>");
+        } else {
+            div.append("<ul>");
+            joint.pieces().forEach(piece -> div.append("<li>").append(echapper(instant(piece.depot().le()) + " — "
+                    + piece.description().titre() + " (" + piece.fichier().nom() + ")"
+                    + (piece.estRetiree() ? " — retirée, contenu non livré" : ""))).append("</li>"));
+            div.append("</ul>");
+        }
+        return new Section(LIBELLE_DES_PIECES, concept(systemes.rubrique(), RubriqueExclue.CODE_PIECES_JOINTES,
+                LIBELLE_DES_PIECES), new Narratif("generated", div.append("</div>").toString()),
+                entrees.stream().map(entree -> new Renvoi(entree.fullUrl(), null)).toList(), null);
     }
 
     private static List<Identifiant> identifiants(ElementDeChronologie element, Lieu lieu) {
@@ -398,6 +476,38 @@ final class DossierEnFhir {
     /** Le narratif est du XHTML : le texte saisi y entre échappé, jamais comme balisage. */
     static String echapper(String texte) {
         return texte.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
+    }
+
+    /**
+     * Écrit l'{@code Attachment} d'une pièce jointe : son contenu n'est lu qu'ici, au moment de l'écrire, puis oublié.
+     * {@code hash} est le SHA-1 du contenu, en Base64 — le seul algorithme que R4 admet pour ce champ; l'empreinte
+     * SHA-256 de l'établissement reste au manifeste de l'archive et dans la description de la pièce au dossier.
+     */
+    static final class EcritureDuJoint extends StdSerializer<Joint> {
+
+        EcritureDuJoint() {
+            super(Joint.class);
+        }
+
+        @Override
+        public void serialize(Joint joint, JsonGenerator sortie, SerializerProvider fournisseur) throws IOException {
+            PieceDuDossier.Fichier fichier = joint.piece().fichier();
+            sortie.writeStartObject();
+            sortie.writeStringField("contentType", fichier.typeDuContenu());
+            if (joint.joint().contenusJoints() && joint.piece().contenuExporte()) {
+                byte[] contenu = joint.joint().contenu(joint.piece());
+                sortie.writeBinaryField("data", contenu);
+                sortie.writeStringField("hash", Base64.getEncoder().encodeToString(
+                        PaquetDuDossierZip.condensat("SHA-1").digest(contenu)));
+            }
+            if (joint.url() != null) {
+                sortie.writeStringField("url", joint.url());
+            }
+            sortie.writeNumberField("size", fichier.taille());
+            sortie.writeStringField("title", fichier.nom());
+            sortie.writeStringField("creation", instant(joint.piece().depot().le()));
+            sortie.writeEndObject();
+        }
     }
 
     /* Visible des essais : le rattrapage imposé par Jackson y devient atteignable. */

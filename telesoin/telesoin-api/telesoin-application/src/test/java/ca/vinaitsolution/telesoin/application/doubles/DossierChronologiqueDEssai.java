@@ -88,6 +88,10 @@ public final class DossierChronologiqueDEssai {
     public final DeclarationsDeConsentementEnMemoire declarations = new DeclarationsDeConsentementEnMemoire();
     public final FicheUsagerEnMemoire.Historique historiqueDeLaFiche = new FicheUsagerEnMemoire.Historique();
     public final DepotsEnMemoire.Problemes problemes = new DepotsEnMemoire.Problemes();
+    public final DepotsEnMemoire.Consultations consultations = new DepotsEnMemoire.Consultations();
+    public final DepotsEnMemoire.Mesures mesures = new DepotsEnMemoire.Mesures();
+    public final DepotsEnMemoire.Alertes alertes = new DepotsEnMemoire.Alertes();
+    public final DepotsEnMemoire.Syntheses syntheses = new DepotsEnMemoire.Syntheses();
     public final Set<CleDeModule> modulesInactifs = new HashSet<>();
     public final PorteeDuDossier portee = PorteesDEssai.duDossier(new DepotsEnMemoire.Consentements(), horloge);
     public final ConsulterLeDossierChronologique.Sources sources;
@@ -128,9 +132,8 @@ public final class DossierChronologiqueDEssai {
                         new InterventionsAuDossier(sourcesDeLaPlanification),
                         new ConsentementsAuDossier(declarations, banc.referentiels.consultation()),
                         new SanteAuDossier(new ConsulterLaChronologie.Depots(problemes, new DepotsEnMemoire.Allergies(),
-                                new DepotsEnMemoire.Medication(), new DepotsEnMemoire.Consultations(),
-                                new DepotsEnMemoire.Mesures(), new DepotsEnMemoire.Alertes(),
-                                new DepotsEnMemoire.Syntheses()), portee, banc.referentiels.consultation())),
+                                new DepotsEnMemoire.Medication(), consultations, mesures, alertes, syntheses), portee,
+                                banc.referentiels.consultation())),
                 List.of(new NotesAuDossier(banc.interventions, banc.referentiels.consultation(), portee,
                                 etablissement -> Duration.ofHours(24)),
                         new FichesAuDossier(banc.formulaires, banc.corrections),
@@ -144,6 +147,37 @@ public final class DossierChronologiqueDEssai {
         dossier = new ConsulterLeDossierChronologique(sources, acces);
     }
 
+    /** Les pièces jointes du dossier, déposées par le vrai cas d'utilisation sur des doubles en mémoire (ADR-0130). */
+    public final PiecesJointesEnMemoire depotDesPieces = new PiecesJointesEnMemoire();
+    public final EntrepotDeDocumentsEnMemoire entrepot = new EntrepotDeDocumentsEnMemoire();
+    private final ServiceDeClesEnMemoire cles = new ServiceDeClesEnMemoire();
+    public final ca.vinaitsolution.telesoin.application.cles.ChiffrerAuRepos chiffrement =
+            new ca.vinaitsolution.telesoin.application.cles.ChiffrerAuRepos(cles,
+                    new ca.vinaitsolution.telesoin.application.cles.GererLesCles(cles, new RegistreDesClesEnMemoire(),
+                            horloge, UUID::randomUUID), new java.security.SecureRandom());
+
+    /** Joindre au dossier, antivirus simulé, sur le registre et la portée de ce banc. */
+    public ca.vinaitsolution.telesoin.application.piecejointe.JoindreAuDossier joindre() {
+        return new ca.vinaitsolution.telesoin.application.piecejointe.JoindreAuDossier(
+                new ca.vinaitsolution.telesoin.application.piecejointe.JoindreAuDossier.Stockage(depotDesPieces,
+                        entrepot, chiffrement, new ca.vinaitsolution.telesoin.application.antivirus.ControleAntivirus(
+                        new AnalyseurDeFichiersSimule(), ca.vinaitsolution.telesoin.domain.antivirus
+                        .RegleDesFichiersNonAnalyses.ACCEPTER_EN_LE_SIGNALANT)),
+                new ca.vinaitsolution.telesoin.application.piecejointe.JoindreAuDossier.Dossiers(banc.usagers, portee,
+                        banc.referentiels.consultation()), horloge, UUID::randomUUID);
+    }
+
+    /** La vraie source des pièces jointes de l'export, sur les mêmes doubles. */
+    public ca.vinaitsolution.telesoin.application.piecejointe.PiecesJointesAuDossier sourceDesPieces() {
+        return new ca.vinaitsolution.telesoin.application.piecejointe.PiecesJointesAuDossier(depotDesPieces,
+                new ca.vinaitsolution.telesoin.application.piecejointe.PiecesJointesAuDossier.Contenus(entrepot,
+                        chiffrement), portee, banc.referentiels.consultation());
+    }
+
+    /** Les sources des pièces jointes que l'export lira (ADR-0130); aucune par défaut : les pièces sont non tenues. */
+    public final List<ca.vinaitsolution.telesoin.domain.chronologie.SourceDesPiecesJointes> piecesJointes =
+            new java.util.ArrayList<>();
+
     /**
      * L'export du dossier (lot B4, ADR-0054) sur les mêmes sources, mis en forme par cette fonction quel que soit
      * le format choisi (ADR-0088).
@@ -155,7 +189,7 @@ public final class DossierChronologiqueDEssai {
 
     /** L'export du dossier sur les mêmes sources, avec ces producteurs. */
     public ExporterLeDossier exporter(List<ProducteurDuPaquetDuDossier> producteurs) {
-        return new ExporterLeDossier(sources, acces, producteurs);
+        return new ExporterLeDossier(sources, acces, piecesJointes, producteurs);
     }
 
     /** Un producteur d'essai : il déclare son format et confie la mise en forme à la fonction donnée. */
