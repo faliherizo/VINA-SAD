@@ -226,8 +226,12 @@ test.describe('Langue de l’interface (critère 1.2, US-460)', () => {
     await verifierLEtat(page, 'Langue — mon compte en français');
 
     const retenue = page.waitForRequest((requete) => requete.url().endsWith('/api/mon-compte/langue') && requete.method() === 'PUT');
+    // ADR-0123 : la liste des métiers, déjà lue, se relit dans la nouvelle langue.
+    const metiersRelus = page.waitForRequest((requete) => requete.url().endsWith('/api/referentiels/profession')
+      && (requete.headers()['accept-language'] ?? '').startsWith('en'));
     await profil.getByRole('radio', { name: 'English' }).check();
     expect((await retenue).postDataJSON()).toEqual({ langue: 'en' });
+    await metiersRelus;
     await expect(page.getByRole('group', { name: DONNEES.profil.legendeAnglaise })).toBeVisible();
     await expect(page.getByRole('heading', { level: 2, name: DONNEES.profil.titreAnglais })).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
@@ -238,6 +242,18 @@ test.describe('Langue de l’interface (critère 1.2, US-460)', () => {
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await expect(page.getByRole('group', { name: DONNEES.profil.legendeAnglaise })).toBeVisible();
+  });
+
+  test('CE-16 — l’enrôlement obligatoire du second facteur suit la langue du profil (ADR-0123)', async ({ page }) => {
+    test.slow();
+    await ouvrir(page, '/accueil', 'pilote');
+    // La personne a retenu l'anglais à son profil; ce navigateur, lui, n'a rien retenu.
+    await page.route('**/api/mon-compte/langue', (route) => route.fulfill({ json: { langue: 'en', offertes: ['en', 'fr'] } }));
+    await page.evaluate(() => localStorage.removeItem('telesoin.langue'));
+    await page.goto('/second-facteur-requis');
+    await expect(page.getByRole('heading', { name: DONNEES.enrolement.titreAnglais })).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await verifierLEtat(page, 'Langue — enrôlement du second facteur en anglais');
   });
 
   test('CE-15 — les dates suivent la langue choisie, sans rechargement (US-486)', async ({ page }) => {
