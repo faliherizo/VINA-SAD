@@ -123,6 +123,16 @@ détruite à la fin.
 des politiques réellement appliquées, sans installer Calico ni Cilium. Limite : c'est kube-router qui applique les
 politiques en local, Cilium sur AKS; seules des politiques standard sont écrites, que les deux appliquent.
 
+### 7. Constats du déploiement réel, et corrections
+
+| Constat | Correction |
+|---|---|
+| **L'API ne démarrait pas** sous le compte d'exécution avec le rôle applicatif : `GardeDuTransportVersLaBase` lit `pg_stat_ssl` de sa propre session, mais après `set role telesoin_application` (ADR-0090) la ligne de la session ouverte par `telesoin_execution` (ADR-0114) n'est plus visible (zéro ligne, constaté au `psql`) — refus « connexion non chiffrée » alors qu'elle l'était. La combinaison ADR-0090 × ADR-0114 × ADR-0116 touchait aussi le profil `prod` de docker-compose. | La garde lit le protocole sous le compte de connexion, dans une transaction annulée (`set local role none`) : la connexion retrouve son rôle aussitôt. Essais : `GardeDuTransportVersLaBaseTest` › lectureSousLeCompteDeConnexion, `TlsVersLaBaseTest` › gardeSousLeRoleApplicatif (PostgreSQL réel); classe à 100 % de lignes et de branches |
+| **Liquibase sans contexte joue tout**, les 19 changements `contextFilter:demo` compris : `TELESOIN_CONTEXTES_BD` vide (défaut du profil `prod`) ne donne pas « structure seule » | Le chart exige un contexte (`base.contextes`, `production` par défaut, refus du rendu s'il est vide); constaté sur k3d : 19 changements écartés pour contexte. Le défaut vide de `application.yml` et de docker-compose **n'est pas modifié ici** (hors du lot) : à corriger à part |
+| Un pod neuf est refusé quelques secondes par les politiques réseau, le temps que son adresse parvienne au moteur (kube-router; Cilium a le même délai de propagation des identités) | Le travail de migration attend la base (`pg_isready`, 2 min au plus) avant d'agir |
+| Les certificats d'essai produits par LibreSSL (macOS) portent des clés EC à paramètres explicites, refusés par OpenSSL 3 (libpq, nginx) | Le script les produit dans l'image d'outillage (OpenSSL 3), comme docker-compose |
+| Artemis : `-Xms512M` du profil par défaut au-dessus de `--java-memory` | `JAVA_ARGS_APPEND=-Xms<memoireJava>` |
+
 ## Options écartées
 
 - **Kustomize** : pas de valeurs requises ni de refus du rendu, pas de crochets ordonnés (la migration avant l'API
