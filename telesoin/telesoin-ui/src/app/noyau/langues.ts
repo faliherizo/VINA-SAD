@@ -104,6 +104,7 @@ export const ECRANS_TRADUITS: ReadonlyMap<string, string> = new Map([
   ['/fin-de-contrat', 'fonctionnalites/fin-de-contrat/accuse-de-reception.ts'],
   ['/horaire-des-rappels', 'fonctionnalites/rappels/reglage-rappels.ts'],
   ['/horaires', 'fonctionnalites/horaires/horaires.ts'],
+  ['/import-de-demarrage', 'fonctionnalites/import-de-demarrage/import-de-demarrage.ts'],
   ['/integration', 'fonctionnalites/integration/integration.ts'],
   ['/interfaces', 'fonctionnalites/interfaces/suivi-des-interfaces.ts'],
   ['/interpretations', 'fonctionnalites/interpretation/file-interpretation.ts'],

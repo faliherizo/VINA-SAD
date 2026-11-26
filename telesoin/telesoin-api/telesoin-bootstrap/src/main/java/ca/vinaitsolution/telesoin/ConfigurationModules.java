@@ -476,12 +476,13 @@ public class ConfigurationModules {
     public DescripteurDeModule moduleTelesurveillance() {
         return DescripteurDeModule.declarer("telesurveillance", VERSION,
                 Set.of("usager", "questionnaires"),
-                Set.of("suivi", "mesure", "protocole", "alerte", "cohorte", "tache", "tableaubord"),
+                // Critère 19.13 (ADR-0128) : l'import des dossiers de démarrage, usagers et suivis.
+                Set.of("suivi", "mesure", "protocole", "alerte", "cohorte", "tache", "tableaubord", "demarrage"),
                 false)
                 .avecPermissions("alertes.consulter", "alertes.traiter", "cohorte.consulter", "protocoles.configurer",
                         "protocoles.consulter", "taches.consulter", "taches.gerer", "taches.compter", "mesures.saisir",
                         "mesures.saisir-pour-autrui", "suivis.gerer", "suivis.inscrire", "suivis.reattribuer",
-                        "domicile.consulter")
+                        "domicile.consulter", "demarrage.importer")
                 .avecReferentiels("motif-de-fermeture-d-alerte")
                 // Devis 2.7, 5.5 — la réassignation d'une tâche est toujours tracée; le motif est
                 // exigé par défaut, et l'établissement qui fait circuler ses tâches au fil des quarts

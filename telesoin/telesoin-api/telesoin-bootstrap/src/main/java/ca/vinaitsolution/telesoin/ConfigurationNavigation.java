@@ -174,6 +174,9 @@ public class ConfigurationNavigation {
                         .ouvertPar("plateforme.journal.consulter"),
                 web("/referentiels", "referentiel", ROLE_TS_ADMINISTRATION)
                         .ouvertPar("referentiel.referentiels.administrer"),
+                // Critère 19.13 (ADR-0128) : l'importation initiale des dossiers de démarrage.
+                web("/import-de-demarrage", TELESURVEILLANCE, ROLE_TS_ADMINISTRATION)
+                        .ouvertPar("telesurveillance.demarrage.importer"),
                 web("/roles", "identite", ROLE_TS_ADMINISTRATION).ouvertPar("identite.roles.administrer"),
                 // Lot D2 (critères 4.1 et 4.7, ADR-0039) : règles de consignation et champs d'exercice.
                 web("/regles-de-consignation", "identite", ROLE_TS_ADMINISTRATION)

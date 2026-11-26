@@ -7,7 +7,7 @@
 > **Aucun effort ni aucune date intermédiaire n'est inscrit** : seuls l'échéance du Devis
 > (implantation complète au plus tard le 31 mars 2027) et les délais du Contrat sont repris; le reste
 > est « à fixer » (§ 7). Le critère 19.13 (outil d'import des données de démarrage) relève du lot
-> TI 16 et n'est pas traité ici.
+> TI 16 : l'outil est réalisé depuis le 2026-11-26 (ADR-0128, § 6.1).
 
 | Critère | Section | Preuve dans le dépôt |
 |---|---|---|
@@ -61,7 +61,7 @@ Lots logiciels encore ouverts, d'après le planificateur — sans estimation d'e
 | TI 3 Chiffrement au repos | 16.8, 16.10, 22.4, 20.2 | Bloqué | Choix du KMS (QR-19) |
 | TI 5 à 8 Interfaces HL7, index, I-CLSC, DCI | Section 19 | Bloqué | QR-24 |
 | TI 13 Haute disponibilité, observabilité | 17.5, 13.8, 14.4, 19.2 | En intégration | — |
-| TI 16 (reste) Import des données de démarrage | 19.13 | À traiter | Formats sources (§ 6) |
+| TI 16 (reste) Import des données de démarrage | 19.13 | Outil réalisé (ADR-0128); données réelles à importer | Formats sources (§ 6, ⛔ Q-13.13) |
 
 ## 4. Risques
 
@@ -93,9 +93,11 @@ jamais chargé en production (`TELESOIN_CONTEXTES_BD` vide); canaux EAS `essai` 
 | Reproduire un paramétrage éprouvé | Modèles de paramétrage capturés d'un établissement pilote et appliqués à un autre, idempotents, rapport conservé (`GererLesModeles`, `InscrireSelonUnModele`, ADR-0009) |
 | Inscrire un établissement | Registre des établissements, contrat, modules, premier administrateur (`09` § 9.5) |
 | Vérifier un paquet de données | Export ZIP avec manifeste SHA-256 et réimport vérifié sur PostgreSQL (ADR-0038) — utile au rapprochement |
+| Reprendre les usagers et leur suivi de départ | Import des dossiers de démarrage (`/import-de-demarrage`, ADR-0128) : format Télésoin publié en gabarit, contrôles de qualité ligne par ligne, rapprochement par NAM (fiche divergente à trancher, jamais écrasée), simulation sans écriture, exécution idempotente en une transaction, rapport conservé et téléchargeable |
 
-**Ce qui n'existe pas** : l'import des usagers, dossiers, épisodes et autres données cliniques de
-démarrage (19.13, reste du lot TI 16).
+**Ce qui n'existe pas** : la reprise des adresses de la fiche, des consentements déjà recueillis et de
+l'historique clinique (mesures, notes, plans) — ADR-0128 en donne les raisons; l'inventaire des systèmes
+sources et leur extraction vers le format de démarrage restent à mener avec l'organisme (⛔ Q-13.13).
 
 ### 6.2 Stratégie proposée
 

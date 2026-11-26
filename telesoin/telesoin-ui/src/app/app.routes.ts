@@ -513,6 +513,14 @@ const declarees: Routes = [
       import('./fonctionnalites/parametres/parametres').then((module) => module.Parametres),
   },
   {
+    // Critère 19.13 (ADR-0128) : l'importation initiale des dossiers de démarrage.
+    path: 'import-de-demarrage',
+    title: 'Import des dossiers de démarrage — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/import-de-demarrage/import-de-demarrage').then((module) => module.ImportDeDemarrage),
+  },
+  {
     // Critère 1.2 (ADR-0087) : les libellés des écrans et des menus, surchargés par l'établissement.
     path: 'libelles-de-l-interface',
     title: 'Libellés de l’interface — VINA TÉLÉSOIN',

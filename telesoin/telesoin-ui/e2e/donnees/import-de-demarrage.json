@@ -1,0 +1,38 @@
+{
+  "description": "Critère 19.13 (ADR-0128, US-501) : données des scénarios de l'import des dossiers de démarrage. Le fichier déposé, les réponses du serveur simulé (format, simulation, exécution) et l'import déjà exécuté que la liste montre.",
+  "fichier": {
+    "nom": "cohorte-demarrage.csv",
+    "contenu": "nam;nom;prenom;date_de_naissance;telephone;courriel;protocole;version_protocole;equipe\nTREL48031212;Tremblay;Louise;1948-03-12;418-555-0148;;INSUF-CARD;2;7e1b6f0e-0000-4000-8000-000000000001\nGAGR52110518;Gagnon;Robert;1952-11-05;;;;;\nLAVJ50010111;Lavoie;Jean;1950-13-01;;;;;\nTREM55033902;Tremblay-Côté;Marie;1955-03-12;;;;;\n"
+  },
+  "colonnes": [
+    { "nom": "nam", "requise": true },
+    { "nom": "nom", "requise": true },
+    { "nom": "prenom", "requise": true },
+    { "nom": "date_de_naissance", "requise": true },
+    { "nom": "telephone", "requise": false },
+    { "nom": "courriel", "requise": false },
+    { "nom": "protocole", "requise": false },
+    { "nom": "version_protocole", "requise": false },
+    { "nom": "equipe", "requise": false }
+  ],
+  "comptes": { "lues": 4, "nouveaux": 1, "existants": 1, "aTrancher": 1, "refusees": 1, "suivisOuverts": 1, "suivisDejaOuverts": 0 },
+  "lignes": [
+    { "numero": 2, "issue": "NOUVEL_USAGER", "suivi": "OUVERTURE", "usager": null, "raison": null, "ecarts": [] },
+    { "numero": 3, "issue": "A_TRANCHER", "suivi": "AUCUN", "usager": "44444444-4444-4444-8444-444444444444",
+      "raison": "La fiche du registre diffère du fichier : tranchez au registre avant de rejouer la ligne.",
+      "ecarts": ["nom", "telephone"] },
+    { "numero": 4, "issue": "REFUSEE", "suivi": "AUCUN", "usager": null,
+      "raison": "Date de naissance illisible : « 1950-13-01 ». Attendu : AAAA-MM-JJ.", "ecarts": [] },
+    { "numero": 5, "issue": "USAGER_EXISTANT", "suivi": "AUCUN", "usager": "55555555-5555-4555-8555-555555555555",
+      "raison": null, "ecarts": [] }
+  ],
+  "importExecute": {
+    "identifiant": "a1b2c3d4-0000-4000-8000-000000000001",
+    "auteur": "admin.demarrage",
+    "le": "2026-11-20T15:00:00Z",
+    "nomFichier": "premier-lot.csv",
+    "empreinte": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "comptes": { "lues": 120, "nouveaux": 118, "existants": 0, "aTrancher": 0, "refusees": 2, "suivisOuverts": 97, "suivisDejaOuverts": 0 }
+  },
+  "refusColonneInconnue": "La colonne « adresse » n'est pas du format de démarrage : retirez-la ou renommez-la selon le gabarit."
+}

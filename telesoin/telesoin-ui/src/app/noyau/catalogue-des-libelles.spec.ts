@@ -87,6 +87,7 @@ import { LIBELLES_LECTURE_INTERPRETATION } from '../fonctionnalites/interpretati
 import { LIBELLES_PANNEAU_INTERPRETATION } from '../fonctionnalites/interpretation/libelles-panneau-interpretation';
 import { LIBELLES_SERVICE_INTERPRETATION } from '../fonctionnalites/interpretation/libelles-service-interpretation';
 import { LIBELLES_JOURNAL } from '../fonctionnalites/journal/libelles-journal';
+import { LIBELLES_IMPORT_DE_DEMARRAGE } from '../fonctionnalites/import-de-demarrage/libelles-import-de-demarrage';
 import { LIBELLES_LIBELLES_DE_L_INTERFACE } from '../fonctionnalites/libelles/libelles-libelles-de-l-interface';
 import { LIBELLES_MES_ACCES } from '../fonctionnalites/mes-acces/libelles-mes-acces';
 import { LIBELLES_MESSAGERIE } from '../fonctionnalites/messagerie/libelles-messagerie';
@@ -315,6 +316,7 @@ describe('Catalogue des libellés livrés', () => {
     LIBELLES_PANNEAU_INTERPRETATION,
     LIBELLES_SERVICE_INTERPRETATION,
     LIBELLES_JOURNAL,
+    LIBELLES_IMPORT_DE_DEMARRAGE,
     LIBELLES_LIBELLES_DE_L_INTERFACE,
     LIBELLES_MES_ACCES,
     LIBELLES_MESSAGERIE,

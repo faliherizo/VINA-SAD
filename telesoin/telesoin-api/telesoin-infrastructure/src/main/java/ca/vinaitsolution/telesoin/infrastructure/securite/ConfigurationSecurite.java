@@ -282,7 +282,9 @@ public class ConfigurationSecurite {
                                 // Critère 1.2 (ADR-0087) : libellés de l'interface, par permission.
                                 "/api/administration/libelles/**",
                                 // Critères 8.4 et 19.2 (ADR-0096) : clients de l'API d'échange externe, par permission.
-                                "/api/administration/clients-externes/**")
+                                "/api/administration/clients-externes/**",
+                                // Critère 19.13 (ADR-0128) : import des dossiers de démarrage, par permission.
+                                "/api/administration/import-de-demarrage/**")
                             .authenticated()
                         .requestMatchers("/api/administration/**")
                             .hasAuthority("ROLE_TS_ADMINISTRATION")

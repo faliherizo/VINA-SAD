@@ -155,9 +155,10 @@ public class RegistreUsagersController {
      *
      * <p>UTF-8 d'abord ; si le contenu porte le caractère de remplacement, c'est qu'il n'était pas
      * en UTF-8 et l'on relit en Latin-1. Sans cela, « Côté » devient « CÃ´tÃ© » dans la fiche, et
-     * l'erreur ne se voit qu'à l'écran de l'intervenante, des jours plus tard.
+     * l'erreur ne se voit qu'à l'écran de l'intervenante, des jours plus tard. L'import de démarrage
+     * (ADR-0128) décode de la même façon.
      */
-    private static String decoder(byte[] octets) {
+    static String decoder(byte[] octets) {
         String utf8 = new String(octets, StandardCharsets.UTF_8);
         return utf8.indexOf('�') >= 0 ? new String(octets, StandardCharsets.ISO_8859_1) : utf8;
     }

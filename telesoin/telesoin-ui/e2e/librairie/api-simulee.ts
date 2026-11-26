@@ -9,6 +9,7 @@ import { simulerLaPlanification } from './planification-simulee';
 import { simulerLesServicesRendus } from './services-rendus-simules';
 import { simulerLaReconciliation } from './reconciliation-simulee';
 import { simulerLesLibelles } from './libelles-simules';
+import { simulerLImportDeDemarrage } from './import-de-demarrage-simule';
 import { simulerLesClientsExternes } from './clients-externes-simules';
 import { simulerLExploitationAutonome } from './exploitation-autonome-simulee';
 import { simulerLesCharges } from './charges-simulees';
@@ -740,7 +741,7 @@ const ECRANS_WEB: readonly string[] = [
   '/dictionnaire-de-donnees', '/dictionnaire-des-interventions',
   '/soutien', '/exploitation/soutien',
   '/signatures', '/signatures/regles',
-  '/exploitation/notes-de-version', '/regles-de-consignation', '/libelles-de-l-interface', '/clients-externes',
+  '/exploitation/notes-de-version', '/regles-de-consignation', '/libelles-de-l-interface', '/clients-externes', '/import-de-demarrage',
   '/constructeur-de-rapports', '/exploitation/lecture-analytique',
 ];
 const ONGLETS_MOBILES: readonly string[] = ['taches', 'questionnaires', 'messages', 'sante', 'fiches', 'compte'];
@@ -2726,6 +2727,8 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
   await simulerLaReconciliation(page);
   // Critère 1.2 (ADR-0087) : les libellés de l'interface, surchargés par l'établissement et relus par la coquille.
   await simulerLesLibelles(page);
+  // Critère 19.13 (ADR-0128) : l'import des dossiers de démarrage, simulé puis exécuté, et ses rapports.
+  await simulerLImportDeDemarrage(page);
   // Critères 8.4 et 19.2 (ADR-0096) : les clients de l'API d'échange externe, enregistrés et révoqués.
   await simulerLesClientsExternes(page);
   // Critère 11.3 (ADR-0098) : constructeur de rapports et comptes de lecture analytique.

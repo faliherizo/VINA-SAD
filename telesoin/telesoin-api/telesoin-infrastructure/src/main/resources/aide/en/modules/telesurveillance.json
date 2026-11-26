@@ -109,6 +109,34 @@
       ]
     },
     {
+      "surface": "WEB",
+      "chemin": "/import-de-demarrage",
+      "titre": "Start-up record import",
+      "pourQui": "Facility administration",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "At start-up, bring in the clients and the follow-up that makes their starting record — published protocol, version and responsible team — from a file in the Télésoin format. The format is Télésoin's, not that of a source system: each extraction is mapped to these columns. Consents and addresses are not brought in: a consent is collected from the person, and addresses are entered in the record, with their reference lists."
+        },
+        {
+          "titre": "Prepare the file",
+          "texte": "“Download the template” gives the header and an example row. Required: nam, nom, prenom, date_de_naissance (YYYY-MM-DD). Optional: telephone, courriel. To open a follow-up: protocole, version_protocole and equipe (identifier of the responsible team), all three together. An unknown column makes the whole file rejected: nothing is silently ignored."
+        },
+        {
+          "titre": "Simulate, then run",
+          "texte": "“Simulate” checks each row and matches it against the registry without writing anything. “Run the import” is offered only after simulating the same file; it creates the new records and opens the follow-ups in a single transaction, then keeps its report. Replaying the same file creates nothing more: each person is found by their health insurance number, and an identical follow-up already open is not reopened."
+        },
+        {
+          "titre": "Read the report",
+          "texte": "The counts say how many records are new, found, to resolve or rejected, and how many follow-ups were opened. “Rows to review” gives, by row number in the file, the reason for a rejection (required field empty, invalid or duplicate number, unreadable date, unpublished protocol, unknown team) or for a decision to make. A “To resolve” row wrote nothing: the registry record differs from the file (the differing fields are named), or another follow-up is open. “Open the record” leads to the record to resolve it; then replay the file."
+        },
+        {
+          "titre": "Find an import again",
+          "texte": "“Completed imports” lists the facility's imports, most recent first; “View” reopens the report, “CSV” downloads it. A simulation leaves no report. Each simulation, run and consultation is recorded in the log."
+        }
+      ]
+    },
+    {
       "surface": "MOBILE",
       "chemin": "taches",
       "titre": "My measurements",

@@ -117,6 +117,15 @@ Jamais. Ce n'est pas un réglage qu'on pourrait activer : le jeton d'accès au s
 - **Publier** — « Simuler sur N jours » rejoue le brouillon sur l'historique réel ; « Publier » reste fermé tant que le brouillon n'a pas été simulé. Un suivi ouvert conserve la version sous laquelle il a commencé : publier ne rattrape jamais un usager en cours de route.
 - **En cas de difficulté** — Un protocole sans paramètre ne collecte rien ; sans règle, il collecte sans jamais rien signaler. Le code doit rester court et stable : il figurera dans les dossiers.
 
+### Écran « Import des dossiers de démarrage » — web, `/import-de-demarrage`
+
+- **Ouvert à** : Administration des comptes
+- **À quoi sert l'écran** — Reprendre, au démarrage, les usagers et le suivi qui fait leur dossier de départ — protocole publié, version et équipe responsable — à partir d'un fichier au format de Télésoin. Le format est celui de Télésoin, non celui d'un système source : chaque extraction se ramène à ces colonnes. Les consentements et les adresses ne sont pas repris : un consentement se recueille auprès de la personne, et les adresses se saisissent à la fiche, avec leurs référentiels.
+- **Préparer le fichier** — « Télécharger le gabarit » donne l'en-tête et une ligne d'exemple. Requis : nam, nom, prenom, date_de_naissance (AAAA-MM-JJ). Facultatifs : telephone, courriel. Pour ouvrir un suivi : protocole, version_protocole et equipe (identifiant de l'équipe responsable), les trois ensemble. Une colonne inconnue fait refuser le fichier entier : rien n'est ignoré en silence.
+- **Simuler, puis exécuter** — « Simuler » contrôle chaque ligne et la rapproche du registre sans rien écrire. « Exécuter l'import » n'est offert qu'après la simulation du même fichier; il crée les fiches nouvelles et ouvre les suivis en une seule transaction, puis conserve son rapport. Rejouer le même fichier ne crée rien de plus : chaque personne est retrouvée par son NAM, et un suivi identique déjà ouvert n'est pas rouvert.
+- **Lire le rapport** — Les comptes disent combien de fiches sont nouvelles, retrouvées, à trancher ou refusées, et combien de suivis sont ouverts. « Lignes à revoir » donne, par numéro de ligne du fichier, la raison d'un refus (champ requis vide, NAM invalide ou en double, date illisible, protocole non publié, équipe inconnue) ou d'un arbitrage. Une ligne « À trancher » n'a rien écrit : la fiche du registre diffère du fichier (les champs qui diffèrent sont nommés), ou un autre suivi est ouvert. « Ouvrir la fiche » mène à la fiche pour trancher; puis rejouez le fichier.
+- **Retrouver un import** — « Imports exécutés » liste les imports de l'établissement, les plus récents d'abord; « Consulter » rouvre le rapport, « CSV » le télécharge. Une simulation ne laisse aucun rapport. Chaque simulation, exécution et consultation est inscrite au journal.
+
 ### Écran « Mes mesures » — mobile, onglet `taches`
 
 - **Ouvert à** : Personnel de milieu de vie, Proche aidant, Personne suivie
