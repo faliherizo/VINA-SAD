@@ -9,6 +9,20 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.application.doubles.DossierChronologiqueDEssai;
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.domain.alerte.Alerte;
+import ca.vinaitsolution.telesoin.domain.alerte.NiveauAlerte;
+import ca.vinaitsolution.telesoin.domain.alerte.SignalementAlerte;
+import ca.vinaitsolution.telesoin.domain.chronologie.PieceDuDossier;
+import ca.vinaitsolution.telesoin.domain.chronologie.SourceDesPiecesJointes;
+import ca.vinaitsolution.telesoin.domain.interpretation.NiveauDePreoccupation;
+import ca.vinaitsolution.telesoin.domain.interpretation.Observation;
+import ca.vinaitsolution.telesoin.domain.interpretation.SyntheseClinique;
+import ca.vinaitsolution.telesoin.domain.mesure.Mesure;
+import ca.vinaitsolution.telesoin.domain.protocole.Parametre;
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import ca.vinaitsolution.telesoin.domain.sante.Consultation;
+import java.math.BigDecimal;
+import java.util.Optional;
 import ca.vinaitsolution.telesoin.domain.chronologie.DossierExporte;
 import ca.vinaitsolution.telesoin.domain.chronologie.FormatDuDossierExporte;
 import ca.vinaitsolution.telesoin.domain.chronologie.PaquetDuDossier;
@@ -91,7 +105,7 @@ class ExporterLeDossierTest {
         assertThat(plans.modifications()).hasSize(2);
         // Le pilotage ne remplit pas de formulaires : la rubrique est exclue, et dite.
         assertThat(raison(produit, RubriqueDuDossier.FICHE_DE_FORMULAIRE)).isEqualTo(RaisonDExclusion.DROIT_MANQUANT);
-        assertThat(produit.exclues()).contains(RubriqueExclue.PIECES_JOINTES);
+        assertThat(produit.exclues()).contains(RubriqueExclue.piecesJointes(RaisonDExclusion.NON_TENUE));
     }
 
     @Test
@@ -180,9 +194,10 @@ class ExporterLeDossierTest {
         assertThat(fhir.format()).isEqualTo(FHIR_R4);
         assertThat(fhir.paquet().nomDeFichier()).isEqualTo("dossier.fhir.json");
         assertThat(incluses(produit)).contains(RubriqueDuDossier.PROBLEME_DE_SANTE);
-        assertThat(fhir.precisionAuJournal()).isEqualTo("Format d'export : " + FHIR_R4.libelle());
+        assertThat(fhir.precisionAuJournal()).isEqualTo("Format d'export : " + FHIR_R4.libelle()
+                + "; pièces jointes livrées : 0");
         assertThat(deuxFormats.exporter(essai.pilote, essai.rita, ARCHIVE).precisionAuJournal())
-                .isEqualTo("Format d'export : " + ARCHIVE.libelle());
+                .isEqualTo("Format d'export : " + ARCHIVE.libelle() + "; pièces jointes livrées : 0");
         assertThat(appeles).containsExactly(FHIR_R4, ARCHIVE);
     }
 
@@ -287,5 +302,140 @@ class ExporterLeDossierTest {
             appeles.add(format);
             return new PaquetDuDossier(nom, new byte[] {1}, EMPREINTE);
         });
+    }
+
+    /** Une source des pièces jointes d'essai : deux pièces, dont une retirée; garde et contenu comptés. */
+    private static final class PiecesDEssai implements SourceDesPiecesJointes {
+
+        final List<UUID> lues = new ArrayList<>();
+        boolean lisible = true;
+        final PieceDuDossier versee = new PieceDuDossier(new UUID(9, 1),
+                new PieceDuDossier.Description("Photo clinique", "Plaie au talon"),
+                new PieceDuDossier.Fichier("plaie.png", "image/png", 3, "ab".repeat(32)),
+                new PieceDuDossier.Depot("inf.essai", MAINTENANT.minus(Duration.ofDays(2)), "SAIN"), Optional.empty());
+        final PieceDuDossier retiree = new PieceDuDossier(new UUID(9, 2),
+                new PieceDuDossier.Description("Document clinique", "Résumé d'un autre usager"),
+                new PieceDuDossier.Fichier("resume.pdf", "application/pdf", 4, "ef".repeat(32)),
+                new PieceDuDossier.Depot("inf.essai", MAINTENANT.minus(Duration.ofDays(1)), "NON_ANALYSE"),
+                Optional.of(new PieceDuDossier.Retrait("inf.essai", MAINTENANT, "Mauvais usager")));
+
+        @Override
+        public CleDeModule module() {
+            return new CleDeModule("dossier-sante");
+        }
+
+        @Override
+        public boolean estLisible(ContexteAutorisation contexte, IdentifiantUsager usager) {
+            return lisible;
+        }
+
+        @Override
+        public List<PieceDuDossier> pieces(ContexteAutorisation contexte, IdentifiantUsager usager) {
+            return List.of(retiree, versee);
+        }
+
+        @Override
+        public byte[] contenu(ContexteAutorisation contexte, IdentifiantUsager usager, PieceDuDossier piece) {
+            lues.add(piece.identifiant());
+            return new byte[] {1, 2, 3};
+        }
+    }
+
+    private ExporterLeDossier avecPieces(PiecesDEssai pieces) {
+        essai.piecesJointes.add(pieces);
+        return essai.exporter(dossier -> {
+            produit = dossier;
+            dossier.piecesJointes().ifPresent(joint -> joint.livrees().forEach(joint::contenu));
+            return new PaquetDuDossier("dossier.zip", new byte[] {1}, EMPREINTE);
+        });
+    }
+
+    @Test
+    @DisplayName("ADR-0130 : les pièces jointes lisibles entrent au dossier; seules les versées sont livrées, une à une")
+    void piecesJointes() {
+        PiecesDEssai pieces = new PiecesDEssai();
+
+        DossierProduit produitParLExport = avecPieces(pieces).exporter(essai.pilote, essai.rita, ARCHIVE);
+
+        DossierExporte.PiecesJointes joint = produit.piecesJointes().orElseThrow();
+        assertThat(joint.pieces()).containsExactly(pieces.versee, pieces.retiree);
+        assertThat(joint.contenusJoints()).isTrue();
+        assertThat(pieces.lues).as("le contenu de la pièce retirée n'est jamais lu").containsExactly(new UUID(9, 1));
+        assertThat(produit.exclues()).extracting(RubriqueExclue::code).doesNotContain("PIECES_JOINTES");
+        assertThat(produitParLExport.piecesLivrees()).isOne();
+        assertThat(produitParLExport.precisionAuJournal()).endsWith("pièces jointes livrées : 1");
+    }
+
+    @Test
+    @DisplayName("ADR-0130 : pièces illisibles exclues pour droit manquant; module inactif, pour module inactif")
+    void piecesExclues() {
+        PiecesDEssai pieces = new PiecesDEssai();
+        pieces.lisible = false;
+        ExporterLeDossier export = avecPieces(pieces);
+
+        DossierProduit sansDroit = export.exporter(essai.pilote, essai.rita, ARCHIVE);
+        assertThat(produit.exclues()).contains(RubriqueExclue.piecesJointes(RaisonDExclusion.DROIT_MANQUANT));
+        assertThat(sansDroit.piecesLivrees()).isZero();
+
+        essai.modulesInactifs.add(new CleDeModule("dossier-sante"));
+        export.exporter(essai.pilote, essai.rita, ARCHIVE);
+        assertThat(produit.exclues()).contains(RubriqueExclue.piecesJointes(RaisonDExclusion.MODULE_INACTIF));
+        assertThat(pieces.lues).isEmpty();
+    }
+
+    @Test
+    @DisplayName("ADR-0130 : au paquet de l'établissement, les pièces sont désignées, aucun contenu n'est lu")
+    void piecesAuPaquet() {
+        PiecesDEssai pieces = new PiecesDEssai();
+        ExporterLeDossier export = avecPieces(pieces);
+
+        assertThat(export.bundlePourLePaquet(ExporterLeDossier.contexteDExport(ICI, "admin.b"), essai.rita))
+                .isPresent();
+        assertThat(produit.piecesJointes().orElseThrow().contenusJoints()).isFalse();
+        assertThat(produit.piecesJointes().orElseThrow().pieces()).hasSize(2);
+        assertThat(pieces.lues).isEmpty();
+    }
+
+    @Test
+    @DisplayName("ADR-0130 : les volets de santé sont exportés entiers, au-delà des plafonds de l'écran et d'une page")
+    void santeSansPlafond() {
+        for (int rang = 0; rang < 250; rang++) {
+            essai.mesures.enregistrer(Mesure.automatique(essai.rita, ICI, Parametre.SATURATION_OXYGENE,
+                    new BigDecimal("95"), MAINTENANT.minus(Duration.ofMinutes(rang + 1L)), MAINTENANT, "OXY-1"));
+        }
+        for (int rang = 0; rang < 45; rang++) {
+            essai.alertes.enregistrer(Alerte.generer(new SignalementAlerte(essai.rita, ICI, "REGLE-SPO2",
+                    "saturation basse " + rang, NiveauAlerte.CRITIQUE, Parametre.SATURATION_OXYGENE,
+                    new BigDecimal("85"), null, 1, UUID.randomUUID(), null), MAINTENANT.minus(Duration.ofHours(rang))));
+            essai.consultations.enregistrer(Consultation.consigner(new Consultation.Ouverture(essai.rita, ICI,
+                    new IdentifiantValeur(essai.banc.referentiels.valeur(ICI, Consultation.REFERENTIEL_DU_TYPE,
+                            "TELECONSULTATION")), "suivi " + rang, MAINTENANT.minus(Duration.ofDays(rang + 1L)),
+                    "inf.essai", null, null, null), MAINTENANT));
+        }
+        for (int rang = 0; rang < 15; rang++) {
+            essai.syntheses.enregistrer(new SyntheseClinique(UUID.randomUUID(), essai.rita, ICI,
+                    SyntheseClinique.Declencheur.DEMANDE_PROFESSIONNELLE, MAINTENANT.minus(Duration.ofDays(rang)),
+                    MAINTENANT.minus(Duration.ofDays(rang + 3L)), MAINTENANT.minus(Duration.ofDays(rang)), 4,
+                    NiveauDePreoccupation.A_SURVEILLER, "Saturation en baisse.", "Vos mesures sont à surveiller.",
+                    List.of(new Observation("Saturation", "Baisse de 3 points", "4 mesures")), List.of(), List.of(),
+                    "local-" + rang, null));
+        }
+
+        export.exporter(essai.pilote, essai.rita, FHIR_R4);
+
+        assertThat(elements(RubriqueDuDossier.MESURE)).as("plafond d'écran 60, page de 200").isEqualTo(250);
+        assertThat(elements(RubriqueDuDossier.ALERTE)).as("plafond d'écran 30").isEqualTo(45);
+        assertThat(elements(RubriqueDuDossier.CONSULTATION)).as("plafond d'écran 30").isEqualTo(45);
+        assertThat(elements(RubriqueDuDossier.AIDE_A_L_INTERPRETATION)).as("plafond d'écran 10").isEqualTo(15);
+        assertThat(essai.sources.chronologie().stream()
+                .filter(source -> source.rubriques().contains(RubriqueDuDossier.MESURE)).findFirst().orElseThrow()
+                .elements(essai.pilote, essai.rita).stream()
+                .filter(element -> element.rubrique() == RubriqueDuDossier.MESURE).count())
+                .as("la chronologie à l'écran garde son plafond").isEqualTo(60);
+    }
+
+    private long elements(RubriqueDuDossier rubrique) {
+        return produit.incluses().stream().filter(incluse -> incluse.rubrique() == rubrique).findFirst()
+                .orElseThrow().elements().size();
     }
 }

@@ -8,6 +8,7 @@ import ca.vinaitsolution.telesoin.domain.chronologie.DossierExporte;
 import ca.vinaitsolution.telesoin.domain.chronologie.ElementDeChronologie;
 import ca.vinaitsolution.telesoin.domain.chronologie.ModificationDuDossier;
 import ca.vinaitsolution.telesoin.domain.chronologie.PaquetDuDossier;
+import ca.vinaitsolution.telesoin.domain.chronologie.PieceDuDossier;
 import ca.vinaitsolution.telesoin.domain.chronologie.RaisonDExclusion;
 import ca.vinaitsolution.telesoin.domain.chronologie.RubriqueDuDossier;
 import ca.vinaitsolution.telesoin.domain.chronologie.Signalement;
@@ -82,6 +83,28 @@ class PaquetDuDossierZipTest {
                 .dossier();
     }
 
+    /** Une photo versée et un résumé retiré, avec leur contenu réel, compté à chaque lecture (ADR-0130). */
+    static final String PHOTO_ETABLISSEMENT = "SQ-CN";
+    static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n', 1, 2, 3};
+    static final PieceDuDossier PHOTO = new PieceDuDossier(new UUID(9, 1),
+            new PieceDuDossier.Description("Photo clinique", "Plaie au talon"),
+            new PieceDuDossier.Fichier("plaie.png", "image/png", PNG.length, PaquetDuDossierZip.sha256(PNG)),
+            new PieceDuDossier.Depot("inf.essai", LE, "SAIN"), Optional.empty());
+    static final PieceDuDossier RETIREE = new PieceDuDossier(new UUID(9, 2),
+            new PieceDuDossier.Description("Document clinique", "Résumé d'un autre usager"),
+            new PieceDuDossier.Fichier("resume.pdf", "application/pdf", 9, "ef".repeat(32)),
+            new PieceDuDossier.Depot("inf.essai", LE.plusSeconds(60), "NON_ANALYSE"),
+            Optional.of(new PieceDuDossier.Retrait("inf.essai", LE.plusSeconds(120), "Mauvais usager")));
+
+    static DossierExporte avecPieces(List<UUID> lues) {
+        return assemblage()
+                .chronologieLue(Set.of(RubriqueDuDossier.NOTE_D_INTERVENTION), List.of())
+                .piecesLues(List.of(RETIREE, PHOTO), piece -> {
+                    lues.add(piece.identifiant());
+                    return PNG.clone();
+                }).dossier();
+    }
+
     static Map<String, byte[]> lire(byte[] archive) throws IOException {
         Map<String, byte[]> fichiers = new LinkedHashMap<>();
         try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(archive))) {
@@ -153,7 +176,8 @@ class PaquetDuDossierZipTest {
                 .containsExactly("FICHE_DE_FORMULAIRE", "PIECES_JOINTES");
         assertThat(manifeste.get("rubriquesExclues").get(0).get("raison").asText()).isEqualTo("DROIT_MANQUANT");
         assertThat(manifeste.get("rubriquesExclues").get(1).get("motif").asText()).contains("ne tient pas");
-        assertThat(manifeste.get("limites")).hasSize(2);
+        assertThat(manifeste.get("limites")).hasSize(3);
+        assertThat(manifeste.get("limites").get(1).asText()).contains("page après page", "ne s'appliquent pas");
 
         JsonNode note = JSON.readTree(fichiers.get("rubriques/note_d_intervention.json"));
         assertThat(note.get("usager").asText()).isEqualTo(RITA.valeur().toString());
@@ -231,5 +255,83 @@ class PaquetDuDossierZipTest {
             }
         };
         assertThatThrownBy(() -> DossierEnJson.json(circulaire)).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("ADR-0130 : chaque pièce versée est dans l'archive, en clair, empreinte au manifeste; la retirée est décrite")
+    void piecesJointes() throws IOException {
+        List<UUID> lues = new java.util.ArrayList<>();
+        PaquetDuDossier paquet = new PaquetDuDossierZip().produire(avecPieces(lues));
+
+        Map<String, byte[]> fichiers = lire(paquet.octets());
+        String chemin = "pieces-jointes/" + PHOTO.identifiant() + "-plaie.png";
+        assertThat(fichiers.keySet()).containsExactly("dossier.pdf", "rubriques/note_d_intervention.json",
+                "rubriques/pieces_jointes.json", chemin, "manifeste.json");
+        assertThat(fichiers.get(chemin)).isEqualTo(PNG);
+        assertThat(lues).as("une lecture, de la seule pièce versée").containsExactly(PHOTO.identifiant());
+
+        JsonNode manifeste = JSON.readTree(fichiers.get("manifeste.json"));
+        JsonNode photo = java.util.stream.StreamSupport.stream(manifeste.get("fichiers").spliterator(), false)
+                .filter(fichier -> fichier.get("nom").asText().equals(chemin)).findFirst().orElseThrow();
+        assertThat(photo.get("sha256").asText()).isEqualTo(PHOTO.fichier().empreinte());
+        assertThat(photo.get("octets").asLong()).isEqualTo(PNG.length);
+        assertThat(manifeste.get("rubriquesIncluses").findValuesAsText("code")).containsExactly(
+                "NOTE_D_INTERVENTION", "PIECES_JOINTES");
+        assertThat(manifeste.get("rubriquesIncluses").get(1).get("elements").asInt()).isEqualTo(2);
+        assertThat(manifeste.get("rubriquesExclues")).isEmpty();
+
+        JsonNode pieces = JSON.readTree(fichiers.get("rubriques/pieces_jointes.json"));
+        assertThat(pieces.get("format").asText()).isEqualTo("telesoin-dossier-usager/pieces-jointes/1");
+        assertThat(pieces.get("pieces")).hasSize(2);
+        JsonNode versee = pieces.get("pieces").get(0);
+        assertThat(versee.get("fichier").asText()).isEqualTo(chemin);
+        assertThat(versee.get("categorie").asText()).isEqualTo("Photo clinique");
+        assertThat(versee.get("analyseAntivirus").asText()).isEqualTo("SAIN");
+        assertThat(versee.get("retiree").asBoolean()).isFalse();
+        JsonNode retiree = pieces.get("pieces").get(1);
+        assertThat(retiree.get("retiree").asBoolean()).isTrue();
+        assertThat(retiree.get("motifDuRetrait").asText()).isEqualTo("Mauvais usager");
+        assertThat(retiree.get("fichier").isNull()).as("le contenu d'une pièce retirée n'est pas livré").isTrue();
+
+        assertThat(texteDuPdf(fichiers.get("dossier.pdf"))).contains("Pièces jointes", "Plaie au talon",
+                "Photo clinique", chemin, "Résumé d'un autre usager", "Mauvais usager", "Son contenu n'est pas livré",
+                PHOTO.fichier().empreinte());
+    }
+
+    @Test
+    @DisplayName("ADR-0130 : sans pièce au dossier, la rubrique est dite vide; non tenue, elle est exclue")
+    void piecesVidesOuNonTenues() throws IOException {
+        DossierExporte vide = assemblage().piecesLues(List.of(), piece -> new byte[0]).dossier();
+        Map<String, byte[]> fichiers = lire(new PaquetDuDossierZip().produire(vide).octets());
+        assertThat(fichiers.keySet()).containsExactly("dossier.pdf", "rubriques/pieces_jointes.json",
+                "manifeste.json");
+        assertThat(texteDuPdf(fichiers.get("dossier.pdf"))).contains("Aucune pièce jointe au dossier.");
+    }
+
+    @Test
+    @DisplayName("ADR-0130 : l'archive vit dans un fichier temporaire chiffré, effacé une fois libérée")
+    void fichierTemporaire() throws IOException {
+        java.util.Set<java.nio.file.Path> avant = temporaires();
+        PaquetDuDossier paquet = new PaquetDuDossierZip().produire(avecPieces(new java.util.ArrayList<>()));
+        byte[] clair = paquet.octets();
+        assertThat(paquet.taille()).isEqualTo(clair.length);
+        java.util.Set<java.nio.file.Path> nouveaux = temporaires();
+        nouveaux.removeAll(avant);
+        java.nio.file.Path temporaire = nouveaux.stream().findFirst().orElseThrow();
+        byte[] surDisque = java.nio.file.Files.readAllBytes(temporaire);
+        assertThat(surDisque).as("chiffré sur disque").isNotEqualTo(clair);
+        assertThat(java.util.Arrays.copyOf(surDisque, 4)).isNotEqualTo(java.util.Arrays.copyOf(clair, 4));
+        assertThat(new String(surDisque, java.nio.charset.StandardCharsets.ISO_8859_1))
+                .doesNotContain("manifeste.json", "pieces-jointes/");
+        paquet.liberer();
+        assertThat(temporaire).doesNotExist();
+    }
+
+    private static java.util.Set<java.nio.file.Path> temporaires() throws IOException {
+        try (java.util.stream.Stream<java.nio.file.Path> fichiers = java.nio.file.Files.list(
+                java.nio.file.Path.of(System.getProperty("java.io.tmpdir")))) {
+            return fichiers.filter(chemin -> chemin.getFileName().toString().startsWith("telesoin-dossier-"))
+                    .collect(java.util.stream.Collectors.toCollection(java.util.HashSet::new));
+        }
     }
 }

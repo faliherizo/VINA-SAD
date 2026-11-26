@@ -130,7 +130,9 @@ class ExportDuDossierSurPostgresTest extends SurPostgresReel {
             assertThat(exclue.get("code").asText()).isEqualTo("FICHE_DE_FORMULAIRE");
             assertThat(exclue.get("raison").asText()).isEqualTo("DROIT_MANQUANT");
         });
-        assertThat(manifeste.get("rubriquesExclues").findValuesAsText("code")).contains("PIECES_JOINTES");
+        // Les pièces jointes sont tenues (ADR-0130) : sans pièce au dossier, la rubrique est incluse, vide.
+        assertThat(manifeste.get("rubriquesExclues").findValuesAsText("code")).doesNotContain("PIECES_JOINTES");
+        assertThat(manifeste.get("rubriquesIncluses").findValuesAsText("code")).contains("PIECES_JOINTES");
         assertThat(manifeste.get("rubriquesIncluses").findValuesAsText("code"))
                 .contains("NOTE_D_INTERVENTION", "FICHE_USAGER").doesNotContain("FICHE_DE_FORMULAIRE");
         assertThat(fichiers.keySet()).doesNotContain("rubriques/fiche_de_formulaire.json");
@@ -158,7 +160,7 @@ class ExportDuDossierSurPostgresTest extends SurPostgresReel {
         assertThat(jdbc.queryForObject("select precision_de_l_acte from journal_utilisation where etablissement = ? "
                 + "and usager_id = ? and acte = 'EXPORTER_LE_DOSSIER_D_UN_USAGER' and reussi", String.class, ici.code(),
                 identifiant)).isEqualTo("Format d'export : Archive ZIP : document PDF lisible, JSON par rubrique, "
-                + "manifeste");
+                + "manifeste; pièces jointes livrées : 0");
     }
 
     /**
@@ -197,7 +199,8 @@ class ExportDuDossierSurPostgresTest extends SurPostgresReel {
         List<String> precisions = jdbc.queryForList("select precision_de_l_acte from journal_utilisation "
                 + "where etablissement = ? and auteur = ? and acte = 'EXPORTER_LE_DOSSIER_D_UN_USAGER' and reussi", String.class,
                 capitale.code(), PILOTE_FHIR);
-        assertThat(precisions).contains("Format d'export : FHIR R4 : Bundle de type document, en JSON");
+        assertThat(precisions).anyMatch(precision -> precision.startsWith(
+                "Format d'export : FHIR R4 : Bundle de type document, en JSON; pièces jointes livrées : "));
     }
 
     /** Un NAM valide et propre à l'essai : la base refuse deux usagers au même NAM. */

@@ -704,6 +704,16 @@ const declarees: Routes = [
       ),
   },
   {
+    // Devis 18.13, 16.13 — registre des tentatives sur compte inconnu, en lecture par l'exploitation (ADR-0130).
+    path: 'exploitation/tentatives-sur-compte-inconnu',
+    title: 'Tentatives sur compte inconnu — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/exploitation/tentatives-compte-inconnu').then(
+        (module) => module.TentativesCompteInconnu,
+      ),
+  },
+  {
     // Devis 14.2, 13.8 — file du soutien de la plateforme : qualifier, prendre en charge, résoudre (ADR-0105).
     path: 'exploitation/billetterie',
     title: 'Billetterie du soutien — VINA TÉLÉSOIN',

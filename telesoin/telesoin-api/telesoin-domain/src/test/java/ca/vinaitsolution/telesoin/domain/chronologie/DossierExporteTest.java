@@ -6,10 +6,15 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -90,12 +95,13 @@ class DossierExporteTest {
     class Assemblage {
 
         @Test
-        @DisplayName("un dossier sans source lue ne contient rien, et dit toujours l'absence des pièces jointes")
+        @DisplayName("un dossier sans source lue ne contient rien, et dit les pièces jointes non tenues")
         void vide() {
             DossierExporte dossier = DossierExporte.assembler(ENTETE).dossier();
             assertThat(dossier.entete()).isEqualTo(ENTETE);
             assertThat(dossier.incluses()).isEmpty();
-            assertThat(dossier.exclues()).containsExactly(RubriqueExclue.PIECES_JOINTES);
+            assertThat(dossier.exclues()).containsExactly(RubriqueExclue.piecesJointes(RaisonDExclusion.NON_TENUE));
+            assertThat(dossier.piecesJointes()).isEmpty();
         }
 
         @Test
@@ -151,7 +157,7 @@ class DossierExporteTest {
             assertThat(dossier.exclues()).containsExactly(
                     new RubriqueExclue("NOTE_D_INTERVENTION", "Note d'intervention", RaisonDExclusion.DROIT_MANQUANT),
                     new RubriqueExclue("DEMANDE_DE_SERVICES", "Demande de services", RaisonDExclusion.MODULE_INACTIF),
-                    RubriqueExclue.PIECES_JOINTES);
+                    RubriqueExclue.piecesJointes(RaisonDExclusion.NON_TENUE));
             DossierExporte.Assemblage assemblage = DossierExporte.assembler(ENTETE);
             Set<RubriqueDuDossier> alertes = Set.of(RubriqueDuDossier.ALERTE);
             assertThatThrownBy(() -> assemblage.exclure(alertes, null)).isInstanceOf(RegleMetierViolee.class);
@@ -166,6 +172,138 @@ class DossierExporteTest {
             assertThatThrownBy(incluses::clear).isInstanceOf(UnsupportedOperationException.class);
             List<ElementDeChronologie> elements = incluses.getFirst().elements();
             assertThatThrownBy(elements::clear).isInstanceOf(UnsupportedOperationException.class);
+        }
+    }
+
+    private static PieceDuDossier piece(long numero, Instant depot, Optional<PieceDuDossier.Retrait> retrait) {
+        return new PieceDuDossier(new UUID(9, numero), new PieceDuDossier.Description("Photo clinique", "Plaie " + numero),
+                new PieceDuDossier.Fichier("plaie-" + numero + ".png", "image/png", 10 + numero, "cd".repeat(32)),
+                new PieceDuDossier.Depot("inf.essai", depot, "SAIN"), retrait);
+    }
+
+    private static final PieceDuDossier.Retrait RETRAIT =
+            new PieceDuDossier.Retrait("inf.essai", Instant.parse("2026-11-06T12:00:00Z"), "Mauvais usager");
+
+    @Nested
+    @DisplayName("Pièces jointes (ADR-0130)")
+    class PiecesJointes {
+
+        @Test
+        @DisplayName("lues : décrites de la plus ancienne à la plus récente, sans doublon; les retirées ne sont pas livrées")
+        void lues() {
+            PieceDuDossier recente = piece(2, JOUR.plusSeconds(60), Optional.empty());
+            PieceDuDossier ancienne = piece(1, JOUR, Optional.empty());
+            PieceDuDossier retiree = piece(3, JOUR.plusSeconds(120), Optional.of(RETRAIT));
+            List<String> lues = new ArrayList<>();
+            DossierExporte dossier = DossierExporte.assembler(ENTETE)
+                    .piecesLues(List.of(recente, ancienne, retiree, ancienne), piece -> {
+                        lues.add(piece.fichier().nom());
+                        return new byte[] {(byte) piece.identifiant().getLeastSignificantBits()};
+                    }).dossier();
+            DossierExporte.PiecesJointes joint = dossier.piecesJointes().orElseThrow();
+            assertThat(dossier.exclues()).isEmpty();
+            assertThat(joint.pieces()).containsExactly(ancienne, recente, retiree);
+            assertThat(joint.contenusJoints()).isTrue();
+            assertThat(joint.livrees()).containsExactly(ancienne, recente);
+            assertThat(lues).as("aucun contenu lu avant qu'on le demande").isEmpty();
+            assertThat(joint.contenu(recente)).containsExactly(2);
+            assertThat(lues).containsExactly("plaie-2.png");
+            assertThatThrownBy(() -> joint.contenu(retiree)).isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> joint.contenu(null)).isInstanceOf(RegleMetierViolee.class);
+            PieceDuDossier etrangere = piece(4, JOUR, Optional.empty());
+            assertThatThrownBy(() -> joint.contenu(etrangere)).isInstanceOf(RegleMetierViolee.class);
+            assertThat(retiree.estRetiree()).isTrue();
+            assertThat(retiree.contenuExporte()).isFalse();
+            assertThat(ancienne.cheminDansLArchive()).isEqualTo("pieces-jointes/" + ancienne.identifiant()
+                    + "-plaie-1.png");
+        }
+
+        @Test
+        @DisplayName("à pièces égales en date, l'identifiant ordonne")
+        void ordreTotal() {
+            PieceDuDossier deux = piece(2, JOUR, Optional.empty());
+            PieceDuDossier un = piece(1, JOUR, Optional.empty());
+            DossierExporte dossier = DossierExporte.assembler(ENTETE).piecesLues(List.of(deux, un), p -> new byte[1])
+                    .dossier();
+            assertThat(dossier.piecesJointes().orElseThrow().pieces()).containsExactly(un, deux);
+        }
+
+        @Test
+        @DisplayName("portées ailleurs (paquet de l'établissement) : décrites, aucune livrée, aucun contenu lu")
+        void ailleurs() {
+            PieceDuDossier une = piece(1, JOUR, Optional.empty());
+            DossierExporte dossier = DossierExporte.assembler(ENTETE)
+                    .piecesLues(List.of(une), piece -> {
+                        throw new AssertionError("ne doit pas être lu");
+                    })
+                    .contenusDesPiecesAilleurs().dossier();
+            DossierExporte.PiecesJointes joint = dossier.piecesJointes().orElseThrow();
+            assertThat(joint.pieces()).containsExactly(une);
+            assertThat(joint.contenusJoints()).isFalse();
+            assertThat(joint.livrees()).isEmpty();
+            assertThatThrownBy(() -> joint.contenu(une)).isInstanceOf(RegleMetierViolee.class);
+        }
+
+        @Test
+        @DisplayName("exclues : la première raison l'emporte, même si une source les a lues; sans raison, refusé")
+        void exclues() {
+            DossierExporte dossier = DossierExporte.assembler(ENTETE)
+                    .piecesLues(List.of(piece(1, JOUR, Optional.empty())), piece -> new byte[1])
+                    .piecesExclues(RaisonDExclusion.DROIT_MANQUANT)
+                    .piecesExclues(RaisonDExclusion.MODULE_INACTIF).dossier();
+            assertThat(dossier.piecesJointes()).isEmpty();
+            assertThat(dossier.exclues()).containsExactly(RubriqueExclue.piecesJointes(RaisonDExclusion.DROIT_MANQUANT));
+            DossierExporte.Assemblage assemblage = DossierExporte.assembler(ENTETE);
+            List<PieceDuDossier> aucune = List.of();
+            assertThatThrownBy(() -> assemblage.piecesExclues(null)).isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> assemblage.piecesLues(aucune, null)).isInstanceOf(RegleMetierViolee.class);
+        }
+
+        @Test
+        @DisplayName("une source lue sans pièce : la rubrique est incluse, vide")
+        void vide() {
+            DossierExporte dossier = DossierExporte.assembler(ENTETE).piecesLues(List.of(), piece -> new byte[1])
+                    .dossier();
+            assertThat(dossier.piecesJointes().orElseThrow().pieces()).isEmpty();
+            assertThat(dossier.exclues()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("une pièce porte sa description, son fichier, son dépôt et son retrait; chacun gardé")
+        void gardes() {
+            UUID id = new UUID(9, 1);
+            PieceDuDossier.Description description = new PieceDuDossier.Description("C", "T");
+            PieceDuDossier.Fichier fichier = new PieceDuDossier.Fichier("a.pdf", "application/pdf", 1, "cd".repeat(32));
+            PieceDuDossier.Depot depot = new PieceDuDossier.Depot("p", JOUR, "SAIN");
+            assertThat(new PieceDuDossier(id, description, fichier, depot, null).retrait()).isEmpty();
+            assertThatThrownBy(() -> new PieceDuDossier(null, description, fichier, depot, Optional.empty()))
+                    .isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new PieceDuDossier(id, null, fichier, depot, Optional.empty()))
+                    .isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new PieceDuDossier(id, description, null, depot, Optional.empty()))
+                    .isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new PieceDuDossier(id, description, fichier, null, Optional.empty()))
+                    .isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new PieceDuDossier.Description(null, "T")).isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new PieceDuDossier.Description("C", " ")).isInstanceOf(RegleMetierViolee.class);
+            String sha = "cd".repeat(32);
+            assertThatThrownBy(() -> new PieceDuDossier.Fichier(" ", "t", 1, sha)).isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new PieceDuDossier.Fichier("a/b", "t", 1, sha))
+                    .isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new PieceDuDossier.Fichier("a\\b", "t", 1, sha))
+                    .isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new PieceDuDossier.Fichier("a", null, 1, sha)).isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new PieceDuDossier.Fichier("a", "t", 0, sha)).isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new PieceDuDossier.Fichier("a", "t", 1, null))
+                    .isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new PieceDuDossier.Fichier("a", "t", 1, "AB".repeat(32)))
+                    .isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new PieceDuDossier.Depot(null, JOUR, "SAIN")).isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new PieceDuDossier.Depot("p", null, "SAIN")).isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new PieceDuDossier.Depot("p", JOUR, " ")).isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new PieceDuDossier.Retrait(" ", JOUR, "m")).isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new PieceDuDossier.Retrait("p", null, "m")).isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new PieceDuDossier.Retrait("p", JOUR, null)).isInstanceOf(RegleMetierViolee.class);
         }
     }
 
@@ -185,7 +323,8 @@ class DossierExporteTest {
             assertThatThrownBy(() -> new RubriqueExclue("C", " ", RaisonDExclusion.NON_TENUE))
                     .isInstanceOf(RegleMetierViolee.class);
             assertThatThrownBy(() -> new RubriqueExclue("C", "L", null)).isInstanceOf(RegleMetierViolee.class);
-            assertThat(RubriqueExclue.PIECES_JOINTES.raison()).isEqualTo(RaisonDExclusion.NON_TENUE);
+            assertThat(RubriqueExclue.piecesJointes(RaisonDExclusion.DROIT_MANQUANT)).isEqualTo(new RubriqueExclue(
+                    "PIECES_JOINTES", "Pièces jointes", RaisonDExclusion.DROIT_MANQUANT));
             assertThat(RaisonDExclusion.DROIT_MANQUANT.libelle()).contains("pas le droit de lire");
             assertThat(RaisonDExclusion.MODULE_INACTIF.libelle()).contains("n'est pas offert");
             assertThat(RaisonDExclusion.NON_TENUE.libelle()).contains("ne tient pas");
@@ -209,6 +348,55 @@ class DossierExporteTest {
             assertThat(paquet.octets()).containsExactly(1, 2, 3);
             assertThat(paquet.nomDeFichier()).isEqualTo("dossier.zip");
             assertThat(paquet.empreinte()).isEqualTo(EMPREINTE);
+            assertThat(paquet.taille()).isEqualTo(3);
+            paquet.liberer();
+            assertThat(paquet.octets()).as("en mémoire, libérer ne rend rien illisible").containsExactly(1, 2, 3);
+        }
+
+        @Test
+        @DisplayName("un contenu tenu ailleurs se lit en flux, se libère, et une lecture en échec se dit")
+        void contenuAilleurs() throws IOException {
+            List<String> libere = new ArrayList<>();
+            PaquetDuDossier paquet = new PaquetDuDossier("dossier.zip", new PaquetDuDossier.Contenu() {
+                @Override
+                public long taille() {
+                    return 2;
+                }
+
+                @Override
+                public InputStream ouvrir() {
+                    return new ByteArrayInputStream(new byte[] {7, 8});
+                }
+
+                @Override
+                public void liberer() {
+                    libere.add("oui");
+                }
+            }, EMPREINTE);
+            try (InputStream flux = paquet.ouvrir()) {
+                assertThat(flux.readAllBytes()).containsExactly(7, 8);
+            }
+            assertThat(paquet.octets()).containsExactly(7, 8);
+            paquet.liberer();
+            assertThat(libere).containsExactly("oui");
+
+            PaquetDuDossier illisible = new PaquetDuDossier("dossier.zip", new PaquetDuDossier.Contenu() {
+                @Override
+                public long taille() {
+                    return 1;
+                }
+
+                @Override
+                public InputStream ouvrir() throws IOException {
+                    throw new IOException("disque");
+                }
+
+                @Override
+                public void liberer() {
+                    // rien
+                }
+            }, EMPREINTE);
+            assertThatThrownBy(illisible::octets).isInstanceOf(UncheckedIOException.class);
         }
 
         @Test
@@ -218,7 +406,10 @@ class DossierExporteTest {
             byte[] vide = {};
             assertThatThrownBy(() -> new PaquetDuDossier(null, octets, EMPREINTE)).isInstanceOf(RegleMetierViolee.class);
             assertThatThrownBy(() -> new PaquetDuDossier(" ", octets, EMPREINTE)).isInstanceOf(RegleMetierViolee.class);
-            assertThatThrownBy(() -> new PaquetDuDossier("d", null, EMPREINTE)).isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new PaquetDuDossier("d", (byte[]) null, EMPREINTE))
+                    .isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new PaquetDuDossier("d", (PaquetDuDossier.Contenu) null, EMPREINTE))
+                    .isInstanceOf(RegleMetierViolee.class);
             assertThatThrownBy(() -> new PaquetDuDossier("d", vide, EMPREINTE)).isInstanceOf(RegleMetierViolee.class);
             assertThatThrownBy(() -> new PaquetDuDossier("d", octets, null)).isInstanceOf(RegleMetierViolee.class);
             assertThatThrownBy(() -> new PaquetDuDossier("d", octets, "AB".repeat(32)))

@@ -48,6 +48,7 @@ ecran WEB /exploitation/modeles-de-parametrage
 ecran WEB /exploitation/modules
 ecran WEB /exploitation/notes-de-version
 ecran WEB /exploitation/soutien
+ecran WEB /exploitation/tentatives-sur-compte-inconnu
 ecran WEB /extraction
 ecran WEB /factures-des-prestataires
 ecran WEB /faits-iclsc
@@ -205,6 +206,7 @@ http GET /api/exploitation/modeles-de-parametrage
 http GET /api/exploitation/modules
 http GET /api/exploitation/notes-de-version
 http GET /api/exploitation/soutien
+http GET /api/exploitation/tentatives-sur-compte-inconnu
 http GET /api/externe/v1/pieces-deposees
 http GET /api/externe/v1/portail
 http GET /api/externe/v1/services-declares

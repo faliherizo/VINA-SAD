@@ -81,6 +81,7 @@ export const LIBELLES_DES_TITRES = {
   'titre.evenements-de-securite-exploitation': 'Événements de sécurité (exploitation)',
   'titre.lecture-analytique-exploitation': 'Lecture analytique (exploitation)',
   'titre.incidents-d-exploitation': 'Incidents d’exploitation',
+  'titre.tentatives-sur-compte-inconnu': 'Tentatives sur compte inconnu',
   'titre.billetterie-du-soutien': 'Billetterie du soutien',
   'titre.acces-de-soutien-exploitation': 'Accès de soutien (exploitation)',
   'titre.destruction-des-renseignements-exploitation': 'Destruction des renseignements (exploitation)',

@@ -427,6 +427,11 @@ public enum ActeJournalise {
      * origine, n'est pas un acte du journal d'utilisation : le registre en ajout seul en est la trace.
      */
     CONSULTER_LES_INCIDENTS_D_EXPLOITATION("Consultation des incidents d'exploitation", false),
+    /*
+     * Registre des tentatives sur compte inconnu (Devis 18.13, 16.13; ADR-0130) : sa lecture par l'exploitation est
+     * elle-même tracée — une liste de tentatives d'intrusion se consulte, elle ne se parcourt pas sans trace.
+     */
+    CONSULTER_LES_TENTATIVES_SUR_COMPTE_INCONNU("Consultation du registre des tentatives sur compte inconnu", false),
 
     /*
      * Billetterie du soutien (Devis 14.1, 14.2, 13.8; ADR-0105) : l'établissement ouvre et suit ses demandes; le

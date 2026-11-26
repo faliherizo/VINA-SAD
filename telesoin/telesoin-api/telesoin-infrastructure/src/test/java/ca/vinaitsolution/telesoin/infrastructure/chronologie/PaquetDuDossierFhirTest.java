@@ -270,4 +270,75 @@ class PaquetDuDossierFhirTest {
         Object vide = new Object();
         assertThatThrownBy(() -> DossierEnFhir.json(vide)).isInstanceOf(IllegalStateException.class);
     }
+
+    @Test
+    @DisplayName("ADR-0130 : chaque pièce versée est un DocumentReference qui porte son contenu, taille et SHA-1; la retirée, non")
+    void piecesJointes() throws IOException {
+        List<UUID> lues = new java.util.ArrayList<>();
+        PaquetDuDossier paquet = new PaquetDuDossierFhir().produire(PaquetDuDossierZipTest.avecPieces(lues));
+        byte[] octets = paquet.octets();
+        paquet.liberer();
+        JsonNode bundle = JSON.readTree(octets);
+
+        assertThat(ReglesMinimalesFhirR4.violations(octets)).isEmpty();
+        List<JsonNode> pieces = ressources(bundle, "DocumentReference").stream().filter(document ->
+                document.path("type").path("coding").path(0).path("code").asText().equals("PIECES_JOINTES")).toList();
+        assertThat(pieces).hasSize(2);
+        JsonNode photo = pieces.get(0);
+        assertThat(photo.get("status").asText()).isEqualTo("current");
+        assertThat(photo.get("identifier").get(0).get("system").asText()).isEqualTo(
+                "urn:telesoin:etablissement:" + PaquetDuDossierZipTest.PHOTO_ETABLISSEMENT + ":piece-jointe");
+        assertThat(photo.get("category").get(0).get("text").asText()).isEqualTo("Photo clinique");
+        assertThat(photo.get("description").asText()).isEqualTo("Plaie au talon");
+        JsonNode joint = photo.get("content").get(0).get("attachment");
+        assertThat(java.util.Base64.getDecoder().decode(joint.get("data").asText()))
+                .isEqualTo(PaquetDuDossierZipTest.PNG);
+        assertThat(joint.get("hash").asText()).isEqualTo(java.util.Base64.getEncoder().encodeToString(
+                PaquetDuDossierZip.condensat("SHA-1").digest(PaquetDuDossierZipTest.PNG)));
+        assertThat(joint.get("contentType").asText()).isEqualTo("image/png");
+        assertThat(joint.get("size").asLong()).isEqualTo(PaquetDuDossierZipTest.PNG.length);
+        assertThat(joint.get("title").asText()).isEqualTo("plaie.png");
+        assertThat(joint.get("creation").asText()).isEqualTo("2026-11-05T14:00:00Z");
+        assertThat(joint.has("url")).isFalse();
+
+        JsonNode retiree = pieces.get(1);
+        assertThat(retiree.get("status").asText()).isEqualTo("entered-in-error");
+        assertThat(retiree.get("description").asText()).contains("Mauvais usager");
+        assertThat(retiree.get("content").get(0).get("attachment").has("data")).isFalse();
+        assertThat(lues).containsExactly(PaquetDuDossierZipTest.PHOTO.identifiant());
+
+        JsonNode section = section(bundle, "PIECES_JOINTES");
+        assertThat(section.get("entry")).hasSize(2);
+        assertThat(section.has("emptyReason")).isFalse();
+        assertThat(section.get("text").get("div").asText()).contains("Plaie au talon", "retirée, contenu non livré");
+    }
+
+    @Test
+    @DisplayName("ADR-0130 : au paquet de l'établissement, la pièce désigne son fichier du paquet, sans contenu copié")
+    void piecesAuPaquet() throws IOException {
+        List<UUID> lues = new java.util.ArrayList<>();
+        DossierExporte dossier = DossierExporte.assembler(PaquetDuDossierZipTest.avecPieces(lues).entete())
+                .piecesLues(List.of(PaquetDuDossierZipTest.PHOTO), piece -> {
+                    throw new AssertionError("aucun contenu lu au paquet");
+                }).contenusDesPiecesAilleurs().dossier();
+        byte[] octets = DossierEnFhir.octets(dossier);
+
+        assertThat(ReglesMinimalesFhirR4.violations(octets)).isEmpty();
+        JsonNode joint = ressources(JSON.readTree(octets), "DocumentReference").getFirst().get("content").get(0)
+                .get("attachment");
+        assertThat(joint.has("data")).isFalse();
+        assertThat(joint.get("url").asText()).isEqualTo("pieces-jointes/"
+                + dossier.entete().usager().identifiant().valeur() + "/" + PaquetDuDossierZipTest.PHOTO.identifiant()
+                + "-plaie.png");
+    }
+
+    @Test
+    @DisplayName("ADR-0130 : sans pièce au dossier, la section le dit, sans entrée")
+    void sansPiece() throws IOException {
+        DossierExporte dossier = DossierExporte.assembler(PaquetDuDossierZipTest.avecPieces(new java.util.ArrayList<>())
+                .entete()).piecesLues(List.of(), piece -> new byte[0]).dossier();
+        JsonNode section = section(JSON.readTree(DossierEnFhir.octets(dossier)), "PIECES_JOINTES");
+        assertThat(section.has("entry")).isFalse();
+        assertThat(section.get("text").get("div").asText()).contains("Aucune pièce jointe au dossier.");
+    }
 }

@@ -66,6 +66,12 @@ class DossierEnPdfAVeraPdfTest {
     }
 
     @Test
+    @DisplayName("ADR-0130 : un dossier avec ses pièces jointes — livrée et retirée, empreintes — est conforme")
+    void dossierAvecPieces() throws Exception {
+        exigerLaConformite(documentDe(PaquetDuDossierZipTest.avecPieces(new java.util.ArrayList<>())));
+    }
+
+    @Test
     @DisplayName("un dossier sans rubrique lisible est conforme aussi")
     void dossierVide() throws Exception {
         DossierExporte vide = DossierExporte.assembler(new DossierExporte.EnTete(

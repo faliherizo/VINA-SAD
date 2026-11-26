@@ -7,6 +7,7 @@ import ca.vinaitsolution.telesoin.domain.chronologie.ProducteurDuPaquetDuDossier
 import ca.vinaitsolution.telesoin.domain.chronologie.RaisonDExclusion;
 import ca.vinaitsolution.telesoin.domain.chronologie.SourceDeLHistorique;
 import ca.vinaitsolution.telesoin.domain.chronologie.SourceDeLaChronologie;
+import ca.vinaitsolution.telesoin.domain.chronologie.SourceDesPiecesJointes;
 import ca.vinaitsolution.telesoin.domain.chronologie.PaquetDuDossier;
 import ca.vinaitsolution.telesoin.domain.conservation.ArchivageApprouve;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
@@ -43,9 +44,11 @@ import java.util.function.Predicate;
  * l'établissement de la personne (sinon « introuvable »); la portée d'équipe de cette permission. Une trace au
  * journal par export, l'usager nommé, réussi ou refusé (ADR-0031).
  *
- * <p><strong>Synchrone, en mémoire</strong>. Un dossier est lu entier, sans les plafonds de la chronologie
- * (ADR-0113) : il tient en mémoire, et l'archive est entièrement produite avant d'être envoyée — un refus ou une panne reste
- * alors une réponse d'erreur lisible, non une archive tronquée. Aucune copie n'est conservée sur le serveur.
+ * <p><strong>Complet, en mémoire bornée</strong> (ADR-0113, ADR-0130). Un dossier est lu entier, sans les plafonds
+ * de la chronologie, chaque source page après page; ses <strong>pièces jointes</strong> y entrent selon leurs propres
+ * droits ({@link SourceDesPiecesJointes}), leur contenu lu une pièce à la fois par le producteur. L'archive est
+ * entièrement produite — dans un fichier temporaire chiffré par le producteur — avant d'être envoyée : un refus ou
+ * une panne reste une réponse d'erreur lisible, non une archive tronquée; le fichier est effacé une fois remis.
  *
  * <p><strong>Format</strong> (ADR-0088). La personne choisit l'archive ZIP ou le Bundle FHIR R4; chaque format est
  * produit par la réalisation du port {@link ProducteurDuPaquetDuDossier} qui le déclare. Le contenu ne dépend
@@ -62,17 +65,20 @@ public class ExporterLeDossier {
 
     private final ConsulterLeDossierChronologique.Sources sources;
     private final ConsulterLeDossierChronologique.Acces acces;
+    private final List<SourceDesPiecesJointes> pieces;
     private final Map<FormatDuDossierExporte, ProducteurDuPaquetDuDossier> producteurs;
 
     /**
+     * @param pieces      les sources des pièces jointes; aucune : les pièces sont dites non tenues
      * @param producteurs un producteur et un seul par format : un format sans producteur serait offert à
      *                    l'écran et refusé au serveur, deux rendraient le choix arbitraire
      */
     public ExporterLeDossier(ConsulterLeDossierChronologique.Sources sources,
-                             ConsulterLeDossierChronologique.Acces acces,
+                             ConsulterLeDossierChronologique.Acces acces, List<SourceDesPiecesJointes> pieces,
                              List<ProducteurDuPaquetDuDossier> producteurs) {
         this.sources = sources;
         this.acces = acces;
+        this.pieces = List.copyOf(pieces);
         this.producteurs = parFormat(producteurs);
     }
 
@@ -99,7 +105,9 @@ public class ExporterLeDossier {
         Usager lu = acces.usagers().parIdentifiant(contexte, usager)
                 .orElseThrow(() -> new RessourceIntrouvable("Usager introuvable."));
         acces.portee().exiger(contexte, EXPORTER, usager);
-        return new DossierProduit(format, producteurs.get(format).produire(assembler(contexte, usager, lu)));
+        DossierExporte dossier = assembler(contexte, usager, lu, true);
+        return new DossierProduit(format, producteurs.get(format).produire(dossier),
+                dossier.piecesJointes().map(joint -> joint.livrees().size()).orElse(0));
     }
 
     /**
@@ -118,20 +126,28 @@ public class ExporterLeDossier {
                 approbation.etablissement(), Set.of(), EnumSet.allOf(Role.class));
         Usager lu = acces.usagers().parIdentifiant(archivage, usager)
                 .orElseThrow(() -> new RessourceIntrouvable("Usager introuvable."));
-        return producteurs.get(format).produire(assembler(archivage, usager, lu));
+        return producteurs.get(format).produire(assembler(archivage, usager, lu, true));
     }
 
     /**
      * Le dossier entier de cet usager en Bundle FHIR R4, pour le paquet de l'établissement (critère 22.2, ADR-0113) :
      * l'export de l'établissement, déjà autorisé et journalisé, en tient lieu — comme l'approbation pour l'archivage.
-     * Chaque dossier ainsi emporté laisse sa trace au journal, sous l'auteur de l'export.
+     * Chaque dossier ainsi emporté laisse sa trace au journal, sous l'auteur de l'export. Les pièces jointes y sont
+     * désignées, non copiées : le paquet porte déjà chacune une fois (ADR-0130).
      *
      * @param export le contexte de {@link #contexteDExport}
      */
     @Journalise(ActeJournalise.EXPORTER_LE_DOSSIER_D_UN_USAGER)
     public java.util.Optional<byte[]> bundlePourLePaquet(ContexteAutorisation export, IdentifiantUsager usager) {
-        return acces.usagers().parIdentifiant(export, usager).map(lu -> producteurs.get(FormatDuDossierExporte.FHIR_R4)
-                .produire(assembler(export, usager, lu)).octets());
+        return acces.usagers().parIdentifiant(export, usager).map(lu -> {
+            PaquetDuDossier paquet = producteurs.get(FormatDuDossierExporte.FHIR_R4)
+                    .produire(assembler(export, usager, lu, false));
+            try {
+                return paquet.octets();
+            } finally {
+                paquet.liberer();
+            }
+        });
     }
 
     /** Le contexte de l'export de l'établissement : son auteur, tous les rôles, comme l'archivage. */
@@ -139,11 +155,17 @@ public class ExporterLeDossier {
         return new ContexteAutorisation("export:" + auteur, etablissement, Set.of(), EnumSet.allOf(Role.class));
     }
 
-    private DossierExporte assembler(ContexteAutorisation contexte, IdentifiantUsager usager, Usager lu) {
+    /** @param contenusJoints faux : les contenus des pièces sont portés par un autre fichier du paquet */
+    private DossierExporte assembler(ContexteAutorisation contexte, IdentifiantUsager usager, Usager lu,
+                                     boolean contenusJoints) {
         Lecture lecture = new Lecture(contexte, usager, acces.modulesOfferts().apply(contexte),
                 DossierExporte.assembler(entete(contexte, lu)));
         sources.chronologie().forEach(lecture::chronologie);
         sources.historique().forEach(lecture::historique);
+        pieces.forEach(lecture::pieces);
+        if (!contenusJoints) {
+            lecture.assemblage().contenusDesPiecesAilleurs();
+        }
         return lecture.assemblage().dossier();
     }
 
@@ -170,6 +192,13 @@ public class ExporterLeDossier {
             exclusion(source.module(), () -> source.estLisible(contexte, usager)).ifPresentOrElse(
                     raison -> assemblage.exclure(source.rubriques(), raison),
                     () -> assemblage.historiqueLu(source.rubriques(), source.modifications(contexte, usager)));
+        }
+
+        void pieces(SourceDesPiecesJointes source) {
+            exclusion(source.module(), () -> source.estLisible(contexte, usager)).ifPresentOrElse(
+                    assemblage::piecesExclues,
+                    () -> assemblage.piecesLues(source.pieces(contexte, usager),
+                            piece -> source.contenu(contexte, usager, piece)));
         }
 
         private Optional<RaisonDExclusion> exclusion(CleDeModule module, BooleanSupplier lisible) {

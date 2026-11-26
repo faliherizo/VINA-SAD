@@ -237,7 +237,7 @@ public final class MondeDeLaConservation {
                 }).toList();
         return new ExporterLeDossier(new ConsulterLeDossierChronologique.Sources(List.of(), List.of()),
                 new ConsulterLeDossierChronologique.Acces(registre, null, etablissement -> HORLOGE,
-                        contexte -> module -> true), producteurs);
+                        contexte -> module -> true), List.of(), producteurs);
     }
 
     /** Une photo clinique jointe au dossier de l'usager ce jour-là (midi au fuseau de l'établissement). */

@@ -99,6 +99,7 @@ export const ECRANS_TRADUITS: ReadonlyMap<string, string> = new Map([
   ['/exploitation/modules', 'fonctionnalites/catalogue-modules/catalogue-modules.ts'],
   ['/exploitation/notes-de-version', 'fonctionnalites/exploitation/notes-de-version.ts'],
   ['/exploitation/soutien', 'fonctionnalites/soutien/soutien-exploitation.ts'],
+  ['/exploitation/tentatives-sur-compte-inconnu', 'fonctionnalites/exploitation/tentatives-compte-inconnu.ts'],
   ['/extraction', 'fonctionnalites/extraction/extraction.ts'],
   ['/gouvernance-ia', 'fonctionnalites/gouvernance-ia/gouvernance-ia.ts'],
   ['/fin-de-contrat', 'fonctionnalites/fin-de-contrat/accuse-de-reception.ts'],

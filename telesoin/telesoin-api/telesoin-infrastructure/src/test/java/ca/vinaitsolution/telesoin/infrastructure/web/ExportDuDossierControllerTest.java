@@ -15,6 +15,10 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.infrastructure.securite.FournisseurContexte;
 import jakarta.servlet.http.HttpServletRequest;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
@@ -22,6 +26,7 @@ import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -58,16 +63,17 @@ class ExportDuDossierControllerTest {
                 }).toList();
     }
 
-    private ResponseEntity<byte[]> reponse(FormatDuDossierExporte format, String nom, byte[] octets) {
+    private ResponseEntity<Resource> reponse(FormatDuDossierExporte format, String nom, PaquetDuDossier paquet) {
         ExporterLeDossier exporter = new ExporterLeDossier(
-                new ConsulterLeDossierChronologique.Sources(List.of(), List.of()), null, producteurs()) {
+                new ConsulterLeDossierChronologique.Sources(List.of(), List.of()), null, List.of(), producteurs()) {
             @Override
             public DossierProduit exporter(ContexteAutorisation contexte, IdentifiantUsager usager,
                                            FormatDuDossierExporte demande) {
                 assertThat(contexte).isSameAs(pilote);
                 recu[0] = usager;
                 formatRecu[0] = demande;
-                return new DossierProduit(demande, new PaquetDuDossier(nom, octets, EMPREINTE));
+                assertThat(paquet.nomDeFichier()).isEqualTo(nom);
+                return new DossierProduit(demande, paquet, 0);
             }
         };
         FournisseurContexte fournisseur = new FournisseurContexte(null) {
@@ -82,9 +88,26 @@ class ExportDuDossierControllerTest {
 
     @Test
     @DisplayName("archive en pièce jointe sous son nom, sans cache, empreinte en en-tête; contexte et usager transmis")
-    void reponse() {
-        ResponseEntity<byte[]> reponse = reponse(FormatDuDossierExporte.ARCHIVE,
-                "dossier-" + USAGER + "-2026-11-20.zip", new byte[] {'P', 'K'});
+    void reponse() throws IOException {
+        String nom = "dossier-" + USAGER + "-2026-11-20.zip";
+        List<String> liberations = new ArrayList<>();
+        PaquetDuDossier paquet = new PaquetDuDossier(nom, new PaquetDuDossier.Contenu() {
+            @Override
+            public long taille() {
+                return 2;
+            }
+
+            @Override
+            public InputStream ouvrir() {
+                return new ByteArrayInputStream(new byte[] {'P', 'K'});
+            }
+
+            @Override
+            public void liberer() {
+                liberations.add("libérée");
+            }
+        }, EMPREINTE);
+        ResponseEntity<Resource> reponse = reponse(FormatDuDossierExporte.ARCHIVE, nom, paquet);
 
         assertThat(recu[0]).isEqualTo(new IdentifiantUsager(USAGER));
         assertThat(formatRecu[0]).isEqualTo(FormatDuDossierExporte.ARCHIVE);
@@ -94,14 +117,24 @@ class ExportDuDossierControllerTest {
                 .isEqualTo("attachment; filename=\"dossier-" + USAGER + "-2026-11-20.zip\"");
         assertThat(reponse.getHeaders().getCacheControl()).isEqualTo("no-store");
         assertThat(reponse.getHeaders().getFirst(ExportDuDossierController.EMPREINTE)).isEqualTo(EMPREINTE);
-        assertThat(reponse.getBody()).containsExactly('P', 'K');
+        assertThat(reponse.getHeaders().getContentLength()).isEqualTo(2);
+        Resource corps = reponse.getBody();
+        assertThat(corps.contentLength()).isEqualTo(2);
+        assertThat(corps.getFilename()).isEqualTo(nom);
+        assertThat(corps.getDescription()).contains(nom);
+        assertThat(liberations).as("rien n'est libéré avant la remise").isEmpty();
+        try (InputStream flux = corps.getInputStream()) {
+            assertThat(flux.readAllBytes()).containsExactly('P', 'K');
+        }
+        assertThat(liberations).as("l'archive est libérée une fois remise").containsExactly("libérée");
     }
 
     @Test
     @DisplayName("FHIR R4 : le Bundle en pièce jointe, annoncé application/fhir+json, empreinte en en-tête")
     void fhir() {
-        ResponseEntity<byte[]> reponse = reponse(FormatDuDossierExporte.FHIR_R4,
-                "dossier-" + USAGER + "-2026-11-20.fhir.json", new byte[] {'{', '}'});
+        String nom = "dossier-" + USAGER + "-2026-11-20.fhir.json";
+        ResponseEntity<Resource> reponse = reponse(FormatDuDossierExporte.FHIR_R4, nom,
+                new PaquetDuDossier(nom, new byte[] {'{', '}'}, EMPREINTE));
 
         assertThat(formatRecu[0]).isEqualTo(FormatDuDossierExporte.FHIR_R4);
         assertThat(reponse.getHeaders().getContentType()).hasToString("application/fhir+json");

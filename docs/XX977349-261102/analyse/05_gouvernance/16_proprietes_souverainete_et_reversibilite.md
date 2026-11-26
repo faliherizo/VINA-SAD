@@ -214,6 +214,17 @@ empreinte et son nombre de lignes. **Exemple** :
 `DonneesDeLEtablissementSurPostgresTest` › dossiersFhirDuPaquet sur les données de démonstration fictives
 (`-Dexemple-fhir-paquet.consigner=true`).
 
+**Export complet et pièces jointes (critères 3.8 et 22.2, ADR-0130).** L'export d'un dossier n'est plus tronqué :
+chaque rubrique, dossier de santé compris, est lue entière, page après page. Les pièces jointes versées au dossier y
+entrent selon le droit de les consulter : dans l'archive, `rubriques/pieces_jointes.json` les décrit (catégorie,
+titre, fichier, type, taille, SHA-256, dépôt, verdict antivirus, retrait) et chaque contenu figure en clair sous
+`pieces-jointes/<identifiant>-<nom>`, son empreinte au manifeste scellé; en FHIR R4, chaque pièce est un
+`DocumentReference` dont `attachment.data` porte le contenu (Base64), avec `size` et `hash` (SHA-1, seul algorithme
+admis par R4). Une pièce retirée du dossier est décrite sans son contenu (`entered-in-error`); les pièces déposées
+par un partenaire, en quarantaine ou refusées, n'appartiennent pas au dossier. Au paquet de l'établissement, qui
+porte déjà chaque fichier sous `pieces-jointes/<usager>/<pièce>-<nom>`, le Bundle de `fhir/dossiers.ndjson` désigne
+ce fichier par `attachment.url` au lieu de le copier.
+
 ### 5.5.1 Sceau de l'archive et vérification hors ligne (Q-20.2b, ADR-0113)
 
 Le **manifeste** de chaque archive — celle de l'établissement, celle de fin de contrat et celle d'un dossier — porte

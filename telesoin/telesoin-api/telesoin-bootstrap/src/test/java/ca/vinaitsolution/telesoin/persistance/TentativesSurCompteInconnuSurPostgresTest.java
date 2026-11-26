@@ -70,4 +70,38 @@ class TentativesSurCompteInconnuSurPostgresTest extends SurPostgresReel {
 
         assertThat(jdbc.update("delete from tentative_sur_compte_inconnu where identifiant = ?", ancienne)).isOne();
     }
+
+    @Autowired private ca.vinaitsolution.telesoin.application.identite.ConsulterLesTentativesSurCompteInconnu consulter;
+
+    @Test
+    @DisplayName("US-508 : l'exploitation lit le registre; la lecture, refus compris, est journalisée; l'index de la période existe")
+    void lectureJournalisee() {
+        String identifiant = "lecture." + UUID.randomUUID() + "@exemple.invalid";
+        registre.consigner(identifiant, "mot-de-passe", Instant.now());
+        registre.consigner(identifiant, "mot-de-passe", Instant.now());
+        var ici = ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement.capitaleNationale();
+        var exploitation = new ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation("exploitant.us508",
+                ici, java.util.Set.of(), java.util.Set.of(ca.vinaitsolution.telesoin.domain.partage.Role
+                .ROLE_TS_SUPER_ADMIN));
+        var pilote = new ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation("pilote.us508", ici,
+                java.util.Set.of(), java.util.Set.of(ca.vinaitsolution.telesoin.domain.partage.Role.ROLE_TS_PILOTAGE));
+
+        var vue = consulter.pendant(exploitation, null, null,
+                ca.vinaitsolution.telesoin.domain.partage.Pagination.premiere());
+        assertThatThrownBy(() -> consulter.pendant(pilote, null, null,
+                ca.vinaitsolution.telesoin.domain.partage.Pagination.premiere()))
+                .isInstanceOf(ca.vinaitsolution.telesoin.domain.partage.AccesRefuse.class);
+
+        assertThat(vue.total()).isGreaterThanOrEqualTo(2);
+        assertThat(vue.tentatives().getFirst().repetitions()).isGreaterThanOrEqualTo(2);
+        assertThat(vue.tentatives()).noneMatch(tentative -> tentative.empreinte().contains("lecture"));
+        assertThat(jdbc.queryForObject("select count(*) from journal_utilisation where etablissement = ? and acte = ? "
+                + "and auteur = ? and reussi", Long.class, ici.code(),
+                "CONSULTER_LES_TENTATIVES_SUR_COMPTE_INCONNU", "exploitant.us508")).isOne();
+        assertThat(jdbc.queryForObject("select count(*) from journal_utilisation where etablissement = ? and acte = ? "
+                + "and auteur = ? and not reussi", Long.class, ici.code(),
+                "CONSULTER_LES_TENTATIVES_SUR_COMPTE_INCONNU", "pilote.us508")).isOne();
+        assertThat(jdbc.queryForObject("select count(*) from pg_indexes where indexname = "
+                + "'ix_tentative_sur_compte_inconnu_survenue'", Long.class)).isOne();
+    }
 }

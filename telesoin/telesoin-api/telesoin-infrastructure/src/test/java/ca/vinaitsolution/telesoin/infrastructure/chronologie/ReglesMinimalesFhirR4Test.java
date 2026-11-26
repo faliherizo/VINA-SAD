@@ -94,6 +94,10 @@ class ReglesMinimalesFhirR4Test {
                 "medication[x] manquant");
         attendre(bundle -> ((ObjectNode) ressource(bundle, "DocumentReference").get("content").get(0))
                 .remove("attachment"), "DocumentReference.content : attachment manquant");
+        attendre(bundle -> ((ObjectNode) ressource(bundle, "DocumentReference").get("content").get(0)
+                .get("attachment")).remove("contentType"), "att-1");
+        attendre(bundle -> ((ObjectNode) ressource(bundle, "DocumentReference").get("content").get(0)
+                .get("attachment")).put("creation", "2026-11-05"), "date-heure invalide");
         attendre(bundle -> ressource(bundle, "Organization").remove("identifier"), "org-1");
     }
 

@@ -1,0 +1,221 @@
+{
+  "page1": {
+    "du": "2026-10-21",
+    "au": "2026-11-19",
+    "fuseau": "America/Toronto",
+    "tentatives": [
+      {
+        "identifiant": "00000508-0000-4000-8000-000000000001",
+        "survenueA": "2026-11-19T15:00:00Z",
+        "empreinte": "4e393924778f74314cb3a76265e73bf725336b938113f8361852b36151cab078",
+        "voie": "mot-de-passe",
+        "repetitions": 10
+      },
+      {
+        "identifiant": "00000508-0000-4000-8000-000000000002",
+        "survenueA": "2026-11-19T14:43:00Z",
+        "empreinte": "f6e09e5be7ad5a785952e70c1fc6d4267de1e9925e77ae20f3c3afe696056b77",
+        "voie": "mot-de-passe",
+        "repetitions": 10
+      },
+      {
+        "identifiant": "00000508-0000-4000-8000-000000000003",
+        "survenueA": "2026-11-19T14:26:00Z",
+        "empreinte": "4e393924778f74314cb3a76265e73bf725336b938113f8361852b36151cab078",
+        "voie": "mot-de-passe",
+        "repetitions": 10
+      },
+      {
+        "identifiant": "00000508-0000-4000-8000-000000000004",
+        "survenueA": "2026-11-19T14:09:00Z",
+        "empreinte": "f6e09e5be7ad5a785952e70c1fc6d4267de1e9925e77ae20f3c3afe696056b77",
+        "voie": "mot-de-passe",
+        "repetitions": 10
+      },
+      {
+        "identifiant": "00000508-0000-4000-8000-000000000005",
+        "survenueA": "2026-11-19T13:52:00Z",
+        "empreinte": "4e393924778f74314cb3a76265e73bf725336b938113f8361852b36151cab078",
+        "voie": "mot-de-passe",
+        "repetitions": 10
+      },
+      {
+        "identifiant": "00000508-0000-4000-8000-000000000006",
+        "survenueA": "2026-11-19T13:35:00Z",
+        "empreinte": "f6e09e5be7ad5a785952e70c1fc6d4267de1e9925e77ae20f3c3afe696056b77",
+        "voie": "mot-de-passe",
+        "repetitions": 10
+      },
+      {
+        "identifiant": "00000508-0000-4000-8000-000000000007",
+        "survenueA": "2026-11-19T13:18:00Z",
+        "empreinte": "4e393924778f74314cb3a76265e73bf725336b938113f8361852b36151cab078",
+        "voie": "mot-de-passe",
+        "repetitions": 10
+      },
+      {
+        "identifiant": "00000508-0000-4000-8000-000000000008",
+        "survenueA": "2026-11-19T13:01:00Z",
+        "empreinte": "f6e09e5be7ad5a785952e70c1fc6d4267de1e9925e77ae20f3c3afe696056b77",
+        "voie": "mot-de-passe",
+        "repetitions": 10
+      },
+      {
+        "identifiant": "00000508-0000-4000-8000-000000000009",
+        "survenueA": "2026-11-19T12:44:00Z",
+        "empreinte": "4e393924778f74314cb3a76265e73bf725336b938113f8361852b36151cab078",
+        "voie": "mot-de-passe",
+        "repetitions": 10
+      },
+      {
+        "identifiant": "00000508-0000-4000-8000-000000000010",
+        "survenueA": "2026-11-19T12:27:00Z",
+        "empreinte": "f6e09e5be7ad5a785952e70c1fc6d4267de1e9925e77ae20f3c3afe696056b77",
+        "voie": "mot-de-passe",
+        "repetitions": 10
+      },
+      {
+        "identifiant": "00000508-0000-4000-8000-000000000011",
+        "survenueA": "2026-11-19T12:10:00Z",
+        "empreinte": "4e393924778f74314cb3a76265e73bf725336b938113f8361852b36151cab078",
+        "voie": "mot-de-passe",
+        "repetitions": 10
+      },
+      {
+        "identifiant": "00000508-0000-4000-8000-000000000012",
+        "survenueA": "2026-11-19T11:53:00Z",
+        "empreinte": "f6e09e5be7ad5a785952e70c1fc6d4267de1e9925e77ae20f3c3afe696056b77",
+        "voie": "mot-de-passe",
+        "repetitions": 10
+      },
+      {
+        "identifiant": "00000508-0000-4000-8000-000000000013",
+        "survenueA": "2026-11-19T11:36:00Z",
+        "empreinte": "4e393924778f74314cb3a76265e73bf725336b938113f8361852b36151cab078",
+        "voie": "mot-de-passe",
+        "repetitions": 10
+      },
+      {
+        "identifiant": "00000508-0000-4000-8000-000000000014",
+        "survenueA": "2026-11-19T11:19:00Z",
+        "empreinte": "f6e09e5be7ad5a785952e70c1fc6d4267de1e9925e77ae20f3c3afe696056b77",
+        "voie": "mot-de-passe",
+        "repetitions": 10
+      },
+      {
+        "identifiant": "00000508-0000-4000-8000-000000000015",
+        "survenueA": "2026-11-19T11:02:00Z",
+        "empreinte": "4e393924778f74314cb3a76265e73bf725336b938113f8361852b36151cab078",
+        "voie": "mot-de-passe",
+        "repetitions": 10
+      },
+      {
+        "identifiant": "00000508-0000-4000-8000-000000000016",
+        "survenueA": "2026-11-19T10:45:00Z",
+        "empreinte": "f6e09e5be7ad5a785952e70c1fc6d4267de1e9925e77ae20f3c3afe696056b77",
+        "voie": "mot-de-passe",
+        "repetitions": 10
+      },
+      {
+        "identifiant": "00000508-0000-4000-8000-000000000017",
+        "survenueA": "2026-11-19T10:28:00Z",
+        "empreinte": "4e393924778f74314cb3a76265e73bf725336b938113f8361852b36151cab078",
+        "voie": "mot-de-passe",
+        "repetitions": 10
+      },
+      {
+        "identifiant": "00000508-0000-4000-8000-000000000018",
+        "survenueA": "2026-11-19T10:11:00Z",
+        "empreinte": "f6e09e5be7ad5a785952e70c1fc6d4267de1e9925e77ae20f3c3afe696056b77",
+        "voie": "mot-de-passe",
+        "repetitions": 10
+      },
+      {
+        "identifiant": "00000508-0000-4000-8000-000000000019",
+        "survenueA": "2026-11-19T09:54:00Z",
+        "empreinte": "4e393924778f74314cb3a76265e73bf725336b938113f8361852b36151cab078",
+        "voie": "mot-de-passe",
+        "repetitions": 10
+      },
+      {
+        "identifiant": "00000508-0000-4000-8000-000000000020",
+        "survenueA": "2026-11-19T09:37:00Z",
+        "empreinte": "f6e09e5be7ad5a785952e70c1fc6d4267de1e9925e77ae20f3c3afe696056b77",
+        "voie": "mot-de-passe",
+        "repetitions": 10
+      },
+      {
+        "identifiant": "00000508-0000-4000-8000-000000000021",
+        "survenueA": "2026-11-19T09:20:00Z",
+        "empreinte": "1dc419c5e68d62c1d4d6b0f8f30984b50e19785a571606da58820fa62ff38082",
+        "voie": "mot-de-passe",
+        "repetitions": 1
+      },
+      {
+        "identifiant": "00000508-0000-4000-8000-000000000022",
+        "survenueA": "2026-11-19T09:03:00Z",
+        "empreinte": "14275990dac81c5a9e70b614247e783fae02638807bf8bcf33366b09b3dc6b39",
+        "voie": "mot-de-passe",
+        "repetitions": 1
+      },
+      {
+        "identifiant": "00000508-0000-4000-8000-000000000023",
+        "survenueA": "2026-11-19T08:46:00Z",
+        "empreinte": "0bf7ecf56775c6a35d93ee7cc46b7b0541693e40b7a3bae3489096ef9a14dc53",
+        "voie": "mot-de-passe",
+        "repetitions": 1
+      },
+      {
+        "identifiant": "00000508-0000-4000-8000-000000000024",
+        "survenueA": "2026-11-19T08:29:00Z",
+        "empreinte": "9892619e15c1c57000f9e454a9d1c11bec9fdcee2751721b25fd6dab663e08d5",
+        "voie": "mot-de-passe",
+        "repetitions": 1
+      },
+      {
+        "identifiant": "00000508-0000-4000-8000-000000000025",
+        "survenueA": "2026-11-19T08:12:00Z",
+        "empreinte": "c43d6bc2388bad36dbb1d09734fd402d9f33d5b92e7aae3cb821658ee2f3a4c1",
+        "voie": "mot-de-passe",
+        "repetitions": 1
+      }
+    ],
+    "page": 0,
+    "taille": 25,
+    "total": 26,
+    "pages": 2
+  },
+  "page2": {
+    "du": "2026-10-21",
+    "au": "2026-11-19",
+    "fuseau": "America/Toronto",
+    "tentatives": [
+      {
+        "identifiant": "00000508-0000-4000-8000-000000000026",
+        "survenueA": "2026-10-22T09:30:00Z",
+        "empreinte": "acf9d5ec538536a548d4d844e48c1b5c8921be6afaca2f141bfddd0d4d464649",
+        "voie": "mot-de-passe",
+        "repetitions": 1
+      }
+    ],
+    "page": 1,
+    "taille": 25,
+    "total": 26,
+    "pages": 2
+  },
+  "vide": {
+    "du": "2026-01-01",
+    "au": "2026-01-31",
+    "fuseau": "America/Toronto",
+    "tentatives": [],
+    "page": 0,
+    "taille": 25,
+    "total": 0,
+    "pages": 0
+  },
+  "refus": {
+    "title": "Règle métier non respectée",
+    "status": 422,
+    "detail": "Le premier jour de la période ne peut pas suivre le dernier."
+  }
+}

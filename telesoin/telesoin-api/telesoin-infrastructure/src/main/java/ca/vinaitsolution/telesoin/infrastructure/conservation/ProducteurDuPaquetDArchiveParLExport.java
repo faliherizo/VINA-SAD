@@ -27,6 +27,10 @@ public class ProducteurDuPaquetDArchiveParLExport implements ProducteurDuPaquetD
     public PaquetEnClair produire(ArchivageApprouve approbation, UUID usager) {
         PaquetDuDossier paquet = export.archiver(approbation, new IdentifiantUsager(usager),
                 FormatDuDossierExporte.valueOf(format.name()));
-        return new PaquetEnClair(paquet.nomDeFichier(), paquet.octets(), format);
+        try {
+            return new PaquetEnClair(paquet.nomDeFichier(), paquet.octets(), format);
+        } finally {
+            paquet.liberer();
+        }
     }
 }

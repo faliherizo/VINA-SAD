@@ -73,6 +73,16 @@ public final class DepotsJpa {
                             usager.valeur(), contexte.etablissement().code(), Limit.of(limite))
                     .stream().map(MappeursJpa::versDomaine).toList();
         }
+
+        @Override
+        @Transactional(readOnly = true)
+        public List<Mesure> duDossierParPage(ContexteAutorisation contexte, IdentifiantUsager usager,
+                                             Pagination pagination) {
+            return repository.findByUsagerIdAndEtablissementOrderByPriseAAscIdAsc(usager.valeur(),
+                            contexte.etablissement().code(), PageRequest.of(pagination.numeroPage(),
+                                    pagination.taillePage()))
+                    .stream().map(MappeursJpa::versDomaine).toList();
+        }
     }
 
     @Repository
@@ -218,6 +228,16 @@ public final class DepotsJpa {
         public List<Alerte> parUsager(ContexteAutorisation contexte, IdentifiantUsager usager, int limite) {
             return repository.findByUsagerIdAndEtablissementOrderByGenereeADesc(
                             usager.valeur(), contexte.etablissement().code(), Limit.of(limite))
+                    .stream().map(MappeursJpa::versDomaine).toList();
+        }
+
+        @Override
+        @Transactional(readOnly = true)
+        public List<Alerte> duDossierParPage(ContexteAutorisation contexte, IdentifiantUsager usager,
+                                             Pagination pagination) {
+            return repository.findByUsagerIdAndEtablissementOrderByGenereeAAscIdAsc(usager.valeur(),
+                            contexte.etablissement().code(), PageRequest.of(pagination.numeroPage(),
+                                    pagination.taillePage()))
                     .stream().map(MappeursJpa::versDomaine).toList();
         }
     }
