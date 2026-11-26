@@ -55,6 +55,7 @@ ecran WEB /formats-de-factures
 ecran WEB /gouvernance-ia
 ecran WEB /horaire-des-rappels
 ecran WEB /horaires
+ecran WEB /import-de-demarrage
 ecran WEB /integration
 ecran WEB /interfaces
 ecran WEB /interpretations
@@ -119,6 +120,11 @@ http GET /api/administration/donnees/cle-du-destinataire
 http GET /api/administration/donnees/demandes
 http GET /api/administration/donnees/export
 http GET /api/administration/donnees/paquets
+http GET /api/administration/import-de-demarrage/format
+http GET /api/administration/import-de-demarrage/gabarit
+http GET /api/administration/import-de-demarrage/rapports
+http GET /api/administration/import-de-demarrage/rapports/{identifiant}
+http GET /api/administration/import-de-demarrage/rapports/{identifiant}/csv
 http GET /api/administration/libelles
 http GET /api/administration/libelles/{cle}/historique
 http GET /api/administration/parametres
@@ -401,6 +407,8 @@ http POST /api/administration/comptes/{identifiant}/reactivation
 http POST /api/administration/comptes/{identifiant}/reinitialisation
 http POST /api/administration/cycles-de-vie/{objet}/versions
 http POST /api/administration/donnees/demandes
+http POST /api/administration/import-de-demarrage/execution
+http POST /api/administration/import-de-demarrage/simulation
 http POST /api/administration/referentiels/{type}/import
 http POST /api/administration/referentiels/{type}/valeurs
 http POST /api/administration/referentiels/{type}/valeurs/{id}/desactivation

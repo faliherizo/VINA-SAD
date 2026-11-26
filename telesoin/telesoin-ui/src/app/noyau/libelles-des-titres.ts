@@ -58,6 +58,7 @@ export const LIBELLES_DES_TITRES = {
   'titre.comptes-de-l-etablissement': "Comptes de l'établissement",
   'titre.journal-des-acces': 'Journal des accès',
   'titre.parametres': 'Paramètres',
+  'titre.import-des-dossiers-de-demarrage': 'Import des dossiers de démarrage',
   'titre.libelles-de-l-interface': 'Libellés de l’interface',
   'titre.clients-de-l-api-externe': 'Clients de l’API externe',
   'titre.parametres-par-territoire': 'Paramètres par territoire',

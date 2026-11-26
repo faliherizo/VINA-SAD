@@ -337,6 +337,14 @@ const ECRANS: readonly Ecran[] = [
     rangees: [],
   },
   {
+    // Critère 19.13 — import des dossiers de démarrage (ADR-0128).
+    nom: 'Import des dossiers de démarrage',
+    compte: 'administration' as const,
+    chemin: '/import-de-demarrage',
+    pret: '.ts-carte',
+    rangees: [],
+  },
+  {
     // Critère 1.2 — libellés de l'interface surchargés par l'établissement (ADR-0087).
     nom: 'Libellés de l’interface',
     compte: 'administration' as const,

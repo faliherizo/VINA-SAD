@@ -83,6 +83,8 @@ class LecturesJournaliseesArchitectureTest {
             Map.entry("conservation", "calendrier de conservation, gels désignant un usager, épuration et "
                     + "destruction des dossiers échus (ADR-0036)"),
             Map.entry("demande", "demandes de services : motif, besoins, usager visé"),
+            Map.entry("demarrage", "import des dossiers de démarrage : identités rapprochées du registre, suivis "
+                    + "ouverts et rapports qui désignent les fiches (ADR-0128)"),
             Map.entry("donnees", "export et destruction de toutes les données de l'établissement"),
             Map.entry("piecejointe", "pièces jointes au dossier : consultation et téléchargement journalisés (ADR-0061)"),
             Map.entry("facturation", "factures de prestataires : lignes nominatives (NAM), consultation, import et "
@@ -177,6 +179,8 @@ class LecturesJournaliseesArchitectureTest {
     private static final Map<String, String> EXCEPTIONS = Map.ofEntries(
             Map.entry("FaitsAvecLesServicesDeclares.faits", "adaptateur du port des faits, appelé par le rapprochement "
                     + "d'une facture, lui-même journalisé (ADR-0119)"),
+            Map.entry("ImporterLesDonneesDeDemarrage.format", CONFIGURATION + " : colonnes et gabarit du format de "
+                    + "démarrage (ADR-0128)"),
             Map.entry("RapprocherLesFactures.formatEnVigueur", CONFIGURATION + " : nom du format d'import (ADR-0110)"),
             Map.entry("GererLesFormatsDeFacture.formats", CONFIGURATION + " : formats d'import (ADR-0110)"),
             Map.entry("RapprocherLesFactures.tarifs", CONFIGURATION + " : tarifs des ententes (ADR-0067)"),

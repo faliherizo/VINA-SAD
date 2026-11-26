@@ -699,7 +699,14 @@ public enum ActeJournalise {
      */
     OUVRIR_UNE_SIGNATURE_PERSONNELLE("Signature personnelle ouverte chez le fournisseur de signature", true),
     CONCLURE_UNE_SIGNATURE_PERSONNELLE("Signature personnelle consignée avec sa preuve", true),
-    ANNULER_UNE_SIGNATURE_PERSONNELLE("Signature personnelle abandonnée chez le fournisseur", true);
+    ANNULER_UNE_SIGNATURE_PERSONNELLE("Signature personnelle abandonnée chez le fournisseur", true),
+    /**
+     * Importation initiale des dossiers de démarrage (critère 19.13, ADR-0128) : la simulation lit le registre sans rien
+     * écrire; l'exécution crée les fiches et ouvre les suivis, et conserve son rapport.
+     */
+    SIMULER_UN_IMPORT_DE_DEMARRAGE("Import de démarrage simulé : contrôle et rapprochement, sans écriture", false),
+    IMPORTER_LES_DONNEES_DE_DEMARRAGE("Import de démarrage exécuté : fiches créées et suivis ouverts", false),
+    CONSULTER_LES_RAPPORTS_DE_DEMARRAGE("Rapports d'import de démarrage consultés", false);
 
     private final String libelle;
     private final boolean clinique;

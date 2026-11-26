@@ -469,6 +469,13 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         precision: 'Listes de valeurs proposées dans les écrans',
       },
       {
+        // Critère 19.13 (ADR-0128) : l'importation initiale des dossiers de démarrage.
+        libelle: 'Import de démarrage',
+        chemin: '/import-de-demarrage',
+        roles: ['ROLE_TS_ADMINISTRATION'],
+        precision: 'Reprendre les usagers et leur suivi de départ d’un fichier',
+      },
+      {
         // Critère 1.2 (ADR-0087) : les libellés des écrans et des menus, surchargés par l'établissement.
         libelle: 'Libellés de l’interface',
         chemin: '/libelles-de-l-interface',

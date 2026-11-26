@@ -109,6 +109,34 @@
       ]
     },
     {
+      "surface": "WEB",
+      "chemin": "/import-de-demarrage",
+      "titre": "Import des dossiers de démarrage",
+      "pourQui": "Administration de l'établissement",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Reprendre, au démarrage, les usagers et le suivi qui fait leur dossier de départ — protocole publié, version et équipe responsable — à partir d'un fichier au format de Télésoin. Le format est celui de Télésoin, non celui d'un système source : chaque extraction se ramène à ces colonnes. Les consentements et les adresses ne sont pas repris : un consentement se recueille auprès de la personne, et les adresses se saisissent à la fiche, avec leurs référentiels."
+        },
+        {
+          "titre": "Préparer le fichier",
+          "texte": "« Télécharger le gabarit » donne l'en-tête et une ligne d'exemple. Requis : nam, nom, prenom, date_de_naissance (AAAA-MM-JJ). Facultatifs : telephone, courriel. Pour ouvrir un suivi : protocole, version_protocole et equipe (identifiant de l'équipe responsable), les trois ensemble. Une colonne inconnue fait refuser le fichier entier : rien n'est ignoré en silence."
+        },
+        {
+          "titre": "Simuler, puis exécuter",
+          "texte": "« Simuler » contrôle chaque ligne et la rapproche du registre sans rien écrire. « Exécuter l'import » n'est offert qu'après la simulation du même fichier; il crée les fiches nouvelles et ouvre les suivis en une seule transaction, puis conserve son rapport. Rejouer le même fichier ne crée rien de plus : chaque personne est retrouvée par son NAM, et un suivi identique déjà ouvert n'est pas rouvert."
+        },
+        {
+          "titre": "Lire le rapport",
+          "texte": "Les comptes disent combien de fiches sont nouvelles, retrouvées, à trancher ou refusées, et combien de suivis sont ouverts. « Lignes à revoir » donne, par numéro de ligne du fichier, la raison d'un refus (champ requis vide, NAM invalide ou en double, date illisible, protocole non publié, équipe inconnue) ou d'un arbitrage. Une ligne « À trancher » n'a rien écrit : la fiche du registre diffère du fichier (les champs qui diffèrent sont nommés), ou un autre suivi est ouvert. « Ouvrir la fiche » mène à la fiche pour trancher; puis rejouez le fichier."
+        },
+        {
+          "titre": "Retrouver un import",
+          "texte": "« Imports exécutés » liste les imports de l'établissement, les plus récents d'abord; « Consulter » rouvre le rapport, « CSV » le télécharge. Une simulation ne laisse aucun rapport. Chaque simulation, exécution et consultation est inscrite au journal."
+        }
+      ]
+    },
+    {
       "surface": "MOBILE",
       "chemin": "taches",
       "titre": "Mes mesures",

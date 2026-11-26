@@ -161,6 +161,10 @@ class ListesMetierArchitectureTest {
             Map.entry("sante/SystemeDeCodage", "systèmes de codage normalisés"),
             Map.entry("assistance/ReponseDUsage.Issue", "issue d'un algorithme"),
             Map.entry("usager/RapprochementUsager.Issue", "issue d'un algorithme"),
+            // ADR-0128 : le format de démarrage est celui de Télésoin, publié en gabarit; ses issues sont calculées.
+            Map.entry("demarrage/ColonneDeDemarrage", "colonnes du format de démarrage publié, lues par le contrôle"),
+            Map.entry("demarrage/IssueDeLigne", "issue d'un algorithme : contrôle et rapprochement d'une ligne"),
+            Map.entry("demarrage/IssueDuSuivi", "issue d'un algorithme : suivi à ouvrir, déjà ouvert ou aucun"),
             Map.entry("plateforme/RapportDApplication.Issue", "issue de l'application d'un modèle"),
             Map.entry("plateforme/CategorieDeRenseignements", "catégories du contrat : RP, RS, confidentiels (10.26.02 b)"),
             Map.entry("plateforme/NatureDeLaDecisionIa", "restriction ou retrait, prévus au contrat (10.26.03)"),
