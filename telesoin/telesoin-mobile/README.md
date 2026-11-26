@@ -195,9 +195,21 @@ ou en partie; un statut autre que « réalisé » exige un motif, et un motif ma
 (`src/intervenant/saisie.ts`). Le serveur rejoue chaque saisie avec ses propres règles et reste juge. Un
 paquet sans ces listes — serveur plus ancien — bloque la saisie et le dit : l'appareil n'invente aucun code.
 
-**Ce qui reste externe.** La distribution et la configuration par MDM (Intune, AppConfig, configurations
-gérées Android) et l'**effacement à distance** par l'organisation (question 23.8); la **durée maximale**
-de conservation hors ligne (question 6.8) — 24 h par défaut et 72 h au plus en attendant.
+**Formulaires hors ligne (ADR-0118, ADR-0129).** Les formulaires de l'usager visité s'emportent et se
+remplissent sans réseau, dates (« AAAA-MM-JJ », jour existant) et choix multiples (cases à cocher, réponse « A,B »)
+compris; le serveur revalide tout au rejeu. Un formulaire à calculs, sections, validations croisées ou règle
+d'applicabilité est nommé « à remplir en ligne » : le moteur d'expressions ne vit que sur le serveur.
+
+**Configuration gérée par MDM (ADR-0129).** `src/geree/configuration-geree.ts` lit, derrière le port
+`SourceDeConfigurationGeree`, les clés `racineApi`, `etablissement` et `ordreDEffacement` poussées par la console :
+iOS AppConfig (`com.apple.configuration.managed`, lu par `Settings` de React Native), Android Managed Configurations
+(module Expo local `modules/configuration-geree`, restrictions déclarées par `plugins/configuration-geree.js`). La
+valeur gérée prime; une valeur invalide est écartée et dite; un ordre d'effacement nouveau efface tournée, saisies,
+mesures, clés et session une fois. Capacités et exemples AppConfig / Intune : `17_architecture_client.md` § 4.1.
+
+**Ce qui reste externe.** Le MDM retenu par l'organisme, l'Intune App SDK et les App Protection Policies, et la
+démonstration sur appareil inscrit (question 23.8); la **durée maximale** de conservation hors ligne (question 6.8)
+— 24 h par défaut et 72 h au plus en attendant.
 
 **Essais.** `npm test` compile `src/intervenant` (hors `appareil.ts`) vers `.essais/` et lance
 `node --test` : file d'envoi, chiffrement avec doublure du trousseau et inspection automatisée du

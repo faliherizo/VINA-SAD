@@ -1,0 +1,6 @@
+{
+  "name": "configuration-geree",
+  "version": "1.0.0",
+  "description": "Module Expo local : lecture des restrictions d'application Android (configuration gérée par MDM, ADR-0129).",
+  "private": true
+}

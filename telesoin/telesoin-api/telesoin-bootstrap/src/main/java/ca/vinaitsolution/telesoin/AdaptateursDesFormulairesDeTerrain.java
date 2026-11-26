@@ -18,7 +18,8 @@ import java.util.List;
 
 /**
  * Les formulaires de la tournée (critères 4.9 et 6.8, ADR-0118), branchés sur les cas d'utilisation du module des
- * questionnaires : applicabilité, champ d'exercice et moteur sont les siens.
+ * questionnaires : applicabilité, champ d'exercice et moteur sont les siens. Ce qui se remplit hors ligne, dates et choix
+ * multiples compris, est décidé par le domaine ({@link VersionQuestionnaire#seRemplitHorsLigne()}, ADR-0129).
  */
 final class AdaptateursDesFormulairesDeTerrain implements FormulairesDeTerrain {
 
@@ -49,9 +50,8 @@ final class AdaptateursDesFormulairesDeTerrain implements FormulairesDeTerrain {
     }
 
     static FormulaireDeTournee formulaire(VersionQuestionnaire version) {
-        boolean remplissable = !version.estEnrichie()
-                && version.questions().stream().allMatch(Question::estRendueParLeMobile);
-        return new FormulaireDeTournee(version.code(), version.numeroVersion(), version.titre(), remplissable,
+        return new FormulaireDeTournee(version.code(), version.numeroVersion(), version.titre(),
+                version.seRemplitHorsLigne(),
                 version.questions().stream().map(AdaptateursDesFormulairesDeTerrain::question).toList());
     }
 

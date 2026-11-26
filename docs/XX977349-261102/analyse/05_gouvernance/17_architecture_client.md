@@ -75,13 +75,57 @@ suite de l'organisme. Aucun complément bureautique n'est requis.
 | Canal | Composant installé | Déploiement administré | Droits administratifs |
 |---|---|---|---|
 | Web (poste, tablette, téléphone) | **Aucun** : ni extension, ni module, ni agent, ni certificat, ni pilote, ni complément bureautique (fiche réseau § 10; CSP à origine propre) | Sans objet | Aucun |
-| Application mobile de l'usager | L'application VINA TÉLÉSOIN (`ca.vinaitsolution.telesoin`), distribuée par les magasins d'applications (construction EAS, canaux `essai` et `production`) | Par les magasins; compatibilité avec la gestion des appareils (MDM) **à confirmer** (23.8, lot TI 4) | Aucun |
-| Application mobile de l'intervenant | La même application VINA TÉLÉSOIN, ouverte au rôle intervenant (onglets « Tournée » et « Compte ») | Par les magasins; MDM **à confirmer** (23.8) | Aucun |
+| Application mobile de l'usager | L'application VINA TÉLÉSOIN (`ca.vinaitsolution.telesoin`), distribuée par les magasins d'applications (construction EAS, canaux `essai` et `production`) | Par les magasins, ou poussée par la console MDM de l'organisme (magasin géré); configuration gérée et effacement sélectif : § 4.1 (ADR-0129); MDM retenu **à confirmer** (23.8) | Aucun |
+| Application mobile de l'intervenant | La même application VINA TÉLÉSOIN, ouverte au rôle intervenant (onglets « Tournée » et « Compte ») | Idem, § 4.1 | Aucun |
 
 Permissions demandées par l'application mobile : photothèque (photo de profil, ré-encodée, métadonnées de lieu
 effacées) et, depuis l'ADR-0103, localisation **pendant l'utilisation** pour la confirmation géolocalisée d'une visite
 (relevée une fois, à la demande; seuls le constat et la distance arrondie sont conservés); localisation en
 arrière-plan, micro et caméra **bloqués** (`app.json`).
+
+### 4.1 Gestion par MDM : capacités supportées (23.8, ADR-0129)
+
+L'application suit les deux standards que toutes les consoles MDM courantes (Microsoft Intune, Workspace ONE, Jamf,
+IBM MaaS360, Google Endpoint Management) savent pousser : **AppConfig** sur iOS (dictionnaire
+`com.apple.configuration.managed` dans `NSUserDefaults`) et **Managed Configurations** sur Android (restrictions
+d'application, déclarées par `res/xml/app_restrictions.xml`, que le plugin `plugins/configuration-geree.js` produit à la
+construction). Aucun SDK propriétaire n'est intégré : le MDM de l'organisme n'est pas connu (question 23.8).
+
+| Capacité | Ce que l'application offre | Ce qui relève de l'organisme ou reste externe |
+|---|---|---|
+| Déploiement administré | Application publiée aux magasins (EAS); assignable comme application gérée par Apple Business Manager (Apps et livres) et Managed Google Play, ou en application privée construite pour l'organisme | Inscription des appareils, assignation aux groupes; démonstration sur appareil inscrit ⛔ |
+| Configuration | Clés gérées `racineApi` (https seulement), `etablissement`, `ordreDEffacement`; la valeur gérée **prime** sur la saisie locale; une valeur invalide est écartée et dite à l'écran de connexion; relue à chaque retour au premier plan | Valeurs propres à l'organisme |
+| Mise à jour | Nouvelles versions par les magasins (ou la console, qui pousse la version publiée); aucune mise à jour de code hors magasin (pas d'`expo-updates`) | Politique de mise à jour forcée de la console |
+| Retrait | Le retrait de l'application gérée supprime son bac à sable (coffres chiffrés, file des saisies, session); sur iOS, la clé restée au trousseau (`WHEN_UNLOCKED_THIS_DEVICE_ONLY`) n'ouvre plus rien, le texte chiffré étant parti avec l'application | — |
+| Effacement sélectif | Une valeur nouvelle de `ordreDEffacement` efface la tournée, les saisies en attente, les mesures, leurs clés et la session, sans désinstaller; appliquée une fois, reprise si incomplète. Aussi : effacement à la révocation par le serveur, à la déconnexion, à l'échéance (ADR-0050, ADR-0118) | Effacement sélectif propre à Intune App Protection (MAM) ⛔ |
+| Séparation des données organisationnelles | Données de l'organisation seulement dans le bac à sable de l'application, chiffrées (AES-GCM, clé au trousseau); rien n'est écrit en stockage partagé; `etablissement` géré : un compte d'un autre établissement est refusé, et une session gardée qui ne correspond plus est effacée | Restrictions copier-coller, capture d'écran, ouverture dans des applications non gérées (Intune App Protection Policies, App SDK) ⛔ |
+
+**Exemple — iOS AppConfig** (fichier de configuration d'application, Intune « Paramètres de configuration », format
+XML; même dictionnaire pour Workspace ONE ou Jamf) :
+
+```xml
+<dict>
+  <key>racineApi</key>
+  <string>https://telesoin.cisss-exemple.gouv.qc.ca</string>
+  <key>etablissement</key>
+  <string>CISSS-EXEMPLE</string>
+  <key>ordreDEffacement</key>
+  <string>2026-11-26-appareil-perdu-0042</string>
+</dict>
+```
+
+**Exemple — Android Managed Configurations** (Intune : stratégie de configuration d'application, appareils gérés,
+format « concepteur de configuration »; les clés sont lues du magasin géré) :
+
+| Clé de configuration | Type | Valeur |
+|---|---|---|
+| `racineApi` | Chaîne | `https://telesoin.cisss-exemple.gouv.qc.ca` |
+| `etablissement` | Chaîne | `CISSS-EXEMPLE` |
+| `ordreDEffacement` | Chaîne | `2026-11-26-appareil-perdu-0042` |
+
+Pour effacer un appareil, l'administrateur change `ordreDEffacement` (n'importe quelle valeur nouvelle, une ligne,
+128 caractères au plus) pour cet appareil ou ce groupe; l'application l'applique à la prochaine ouverture ou au retour
+au premier plan. Valeurs, noms d'hôte et codes ci-dessus sont des exemples, non ceux de l'organisme.
 
 ---
 
@@ -142,7 +186,9 @@ l'ordre de lecture et de tabulation.
 2. ~~Aucune application de l'intervenant~~ : la tournée hors ligne de l'intervenant existe dans l'application
    mobile (lot F, ADR-0050, ADR-0078, ADR-0118) — horaire, fiches, consignes, plans, formulaires simples,
    confirmation (avec preuve), notes, chiffrées et effacées à l'échéance, à la déconnexion ou à la révocation.
-   Restent : l'effacement à distance par MDM (23.8) et un formulaire enrichi, qui se remplit en ligne.
+   Depuis l'ADR-0129, l'effacement sélectif se commande aussi par la console MDM (§ 4.1), et les dates et choix
+   multiples se remplissent hors ligne. Reste : un formulaire à calculs, sections, validations croisées ou règle
+   d'applicabilité, qui se remplit en ligne (le moteur d'expressions ne vit que sur le serveur).
 3. **Pas d'appel audio ou vidéo dans l'application mobile** (caméra et micro bloqués); par le
    navigateur du téléphone, oui.
 4. ~~Application mobile en portrait seulement~~ : levée le 2026-11-24 (ADR-0085); les différences

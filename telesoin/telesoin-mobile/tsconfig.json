@@ -16,5 +16,5 @@
     "types": []
   },
   "include": ["src/**/*.ts", "src/**/*.tsx", "index.ts"],
-  "exclude": ["src/intervenant/essais", "src/mise-en-page/essais"]
+  "exclude": ["src/intervenant/essais", "src/mise-en-page/essais", "src/local/essais", "src/geree/essais"]
 }

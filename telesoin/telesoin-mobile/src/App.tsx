@@ -44,6 +44,13 @@ import {
 import { fermerLaSession, ouvrirLaSession, restaurerLaSession, Session } from './services/session';
 import { VEILLE_DE_REVOCATION, etatDeLaSessionCourante, fermerLaSessionServeur } from './services/api';
 import { effacerLAppareil } from './local/etat-de-session';
+import {
+  AUCUNE_CONFIGURATION_GEREE,
+  ConfigurationGeree,
+  etablissementPermis,
+  suivreLaConfigurationGeree,
+} from './geree/configuration-geree';
+import { effacementSelectifDeLAppareil, sourceDeLAppareil } from './geree/source-de-l-appareil';
 import { COFFRE_DES_MESURES } from './services/file-envoi';
 import { theme } from './theme';
 import { RACINE_PAR_DEFAUT } from './services/serveur';
@@ -60,6 +67,9 @@ import { RACINE_PAR_DEFAUT } from './services/serveur';
  */
 
 const PERIODE_VEILLE_MS = 30_000;
+
+/** La configuration gérée par la console MDM de l'organisme (critère 23.8, ADR-0129). */
+const SOURCE_GEREE = sourceDeLAppareil();
 
 /** Rôle qui ouvre la tournée hors ligne (lot F, ADR-0050). */
 const ROLE_INTERVENANT = 'ROLE_TS_INTERVENANT';
@@ -83,6 +93,9 @@ function Application() {
   const [session, setSession] = useState<Session | null>(null);
   const [enRestauration, setEnRestauration] = useState(true);
   const [avisDeRevocation, setAvisDeRevocation] = useState(false);
+  const [geree, setGeree] = useState<ConfigurationGeree>(AUCUNE_CONFIGURATION_GEREE);
+  const [configurationLue, setConfigurationLue] = useState(false);
+  const [avisDEffacement, setAvisDEffacement] = useState(false);
   const [ongletActif, setOngletActif] = useState('taches');
   const [messagesNonLus, setMessagesNonLus] = useState(0);
   const [fichesNonLues, setFichesNonLues] = useState(0);
@@ -159,7 +172,43 @@ function Application() {
   const messagerieOfferte = moduleAMontrer(modulesOfferts, 'communication');
   const fichesOffertes = moduleAMontrer(modulesOfferts, 'education');
 
+  /*
+   * Configuration gérée (critère 23.8, ADR-0129) : lue avant de restaurer la session, puis à chaque retour au premier
+   * plan. Un ordre d'effacement sélectif nouveau efface les données de l'organisation — tournée, saisies en attente,
+   * mesures, clés, session — et laisse l'application installée.
+   */
   useEffect(() => {
+    const effacement = effacementSelectifDeLAppareil(() => effacerLAppareil([
+      () => tournee.coffre.effacerTout(),
+      () => COFFRE_DES_MESURES.effacerTout(),
+      // La session gardée désigne son serveur : c'est à lui, et à nul autre, que la fermeture est demandée.
+      async () => {
+        if (await restaurerLaSession()) {
+          await fermerLaSessionServeur();
+        }
+        await fermerLaSession();
+      },
+    ]));
+    const suivi = suivreLaConfigurationGeree(SOURCE_GEREE, effacement, (etat) => {
+      setGeree(etat.configuration);
+      if (etat.effacement === 'efface') {
+        setSession(null);
+        setAvisDEffacement(true);
+        setOngletActif('taches');
+        setMessagesNonLus(0);
+        setFichesNonLues(0);
+        setMessageArrive(null);
+        setAppelEntrant(null);
+      }
+    });
+    void suivi.premiereLecture.then(() => setConfigurationLue(true));
+    return suivi.arreter;
+  }, [tournee]);
+
+  useEffect(() => {
+    if (!configurationLue) {
+      return;
+    }
     void (async () => {
       /*
        * Deux vérifications, dans cet ordre, et la seconde est indispensable.
@@ -170,6 +219,18 @@ function Application() {
        * dont chaque écran répondrait « refusé », sans dire pourquoi.
        */
       const locale = await restaurerLaSession();
+      /*
+       * Une session ouverte auprès d'un autre serveur ou d'un autre établissement que ceux qu'impose désormais
+       * l'organisation ne se rouvre pas : ses données s'effacent (séparation des données, ADR-0129).
+       */
+      if (locale && (!etablissementPermis(geree, locale.etablissement)
+        || (geree.racineApi !== null && geree.racineApi !== locale.racineApi))) {
+        await effacerLAppareil([() => tournee.coffre.effacerTout(), () => COFFRE_DES_MESURES.effacerTout(),
+          () => fermerLaSession()]);
+        setSession(null);
+        setEnRestauration(false);
+        return;
+      }
       const etat = locale ? await etatDeLaSessionCourante() : 'inconnue';
       if (etat === 'revoquee') {
         // La veille de révocation, qui vient de l'entendre, efface l'appareil.
@@ -186,7 +247,8 @@ function Application() {
       }
       setEnRestauration(false);
     })();
-  }, [tournee]);
+    // La configuration lue une fois suffit : la restauration n'a lieu qu'à l'ouverture.
+  }, [tournee, configurationLue]);
 
   /**
    * Veille périodique : appels entrants et comptes non lus.
@@ -315,6 +377,7 @@ function Application() {
     await ouvrirLaSession(choisie);
     VEILLE_DE_REVOCATION.sessionOuverte();
     setAvisDeRevocation(false);
+    setAvisDEffacement(false);
     setSession(choisie);
   }, [tournee]);
 
@@ -337,6 +400,8 @@ function Application() {
         <Connexion
           racineParDefaut={RACINE_PAR_DEFAUT}
           revoquee={avisDeRevocation}
+          geree={geree}
+          effacee={avisDEffacement}
           onConnexion={(choisie) => void ouvrir(choisie)}
         />
       </SafeAreaView>
