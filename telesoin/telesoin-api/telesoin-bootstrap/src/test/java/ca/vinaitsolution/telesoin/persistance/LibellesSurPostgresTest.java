@@ -140,4 +140,36 @@ class LibellesSurPostgresTest extends SurPostgresReel {
         assertThatThrownBy(() -> jdbc.update("delete from surcharge_de_libelle where etablissement = ?", ici.code()))
                 .hasMessageContaining("immuable");
     }
+
+    /**
+     * Essai de sécurité (ADR-0120) : sans session, seuls les libellés livrés de l'écran de connexion se lisent — ni
+     * une surcharge d'établissement, ni une autre clé; tout le reste des libellés demeure fermé.
+     */
+    @Test
+    @DisplayName("sans session : les seuls libellés livrés de la connexion, sans surcharge; le reste demeure fermé")
+    void avantConnexionSansFuite() throws Exception {
+        String identifiant = "ecran.connexion.identifiant";
+        mvc.perform(admin(put("/api/administration/libelles/{cle}/fr", identifiant), IdentifiantEtablissement.capitaleNationale())
+                        .content("{\"valeur\":\"Code d'accès de la Capitale\"}"))
+                .andExpect(status().isOk());
+        try {
+            mvc.perform(get("/api/interface/libelles/connexion").header("Accept-Language", "fr-CA"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$['%s']".formatted(identifiant)).value("Identifiant"))
+                    .andExpect(jsonPath("$['%s']".formatted(MENU)).doesNotExist())
+                    .andExpect(jsonPath("$['%s']".formatted(BANDEAU)).doesNotExist());
+            String reponse = mvc.perform(get("/api/interface/libelles/connexion").header("Accept-Language", "en"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$['%s']".formatted(identifiant)).value("Identifier"))
+                    .andReturn().getResponse().getContentAsString();
+            assertThat(reponse).doesNotContain("Capitale").doesNotContain("\"navigation.").doesNotContain("\"coquille.");
+
+            mvc.perform(get("/api/interface/libelles")).andExpect(status().isUnauthorized());
+            mvc.perform(put("/api/interface/libelles/connexion").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                    .andExpect(status().is4xxClientError());
+        } finally {
+            mvc.perform(admin(delete("/api/administration/libelles/{cle}/fr", identifiant),
+                    IdentifiantEtablissement.capitaleNationale()));
+        }
+    }
 }

@@ -1,8 +1,10 @@
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 
+import { urlApi } from '../../noyau/configuration';
+import { LibellesDeLInterface } from '../../noyau/libelles';
 import { Notifications } from '../../noyau/notifications';
 import { CLE_RETOUR_APRES_REAUTHENTIFICATION } from '../../noyau/reauthentification';
 import { Session } from '../../noyau/session';
@@ -223,6 +225,73 @@ describe('Connexion', () => {
       await monter({ federation: 'reauthentification-refusee' });
       expect(notifications.erreur).toHaveBeenCalled();
       expect(TestBed.inject(Router).navigateByUrl).toHaveBeenCalledWith('/accueil');
+    });
+  });
+
+  describe('dans la langue choisie, avant la connexion (critère 1.2, ADR-0120)', () => {
+    const avantConnexion = urlApi('/api/interface/libelles/connexion');
+
+    afterEach(() => {
+      localStorage.removeItem('telesoin.langue');
+      document.documentElement.lang = 'fr';
+    });
+
+    async function laisserFiler(): Promise<void> {
+      for (let tour = 0; tour < 3; tour++) await new Promise((resolution) => setTimeout(resolution, 0));
+      fixture.detectChanges();
+    }
+
+    it('en français, aucun libellé n’est demandé; le bouton propose l’anglais, nommé et annoncé en anglais', async () => {
+      localStorage.removeItem('telesoin.langue');
+      const ecran = await monter();
+      TestBed.inject(HttpTestingController).expectNone(avantConnexion);
+      const bouton = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('button.langue')!;
+
+      expect(bouton.textContent?.trim()).toBe('English');
+      expect(bouton.getAttribute('lang')).toBe('en');
+      expect(ecran.metierDe({ identifiant: 'dr.gagnon' })).toContain('protocoles');
+      expect(ecran.metierDe({ identifiant: 'inconnu' })).toBe('');
+    });
+
+    it('choisir l’anglais : les libellés livrés de l’écran, servis et annoncés en anglais; le refus du mot de passe aussi', async () => {
+      localStorage.removeItem('telesoin.langue');
+      const ecran = await monter();
+      const http = TestBed.inject(HttpTestingController);
+      (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('button.langue')!.click();
+      const requete = http.expectOne(avantConnexion);
+      expect(requete.request.headers.get('Accept-Language')).toBe('en');
+      requete.flush({
+        'ecran.connexion.identifiant': 'Identifier',
+        'ecran.connexion.identifiant-ou-mot-de-passe-incorrect': 'Incorrect identifier or password.',
+      });
+      await laisserFiler();
+
+      expect(texte()).toContain('Identifier');
+      expect((fixture.nativeElement as HTMLElement).getAttribute('lang')).toBe('en');
+      expect(document.documentElement.lang).toBe('en');
+      expect(localStorage.getItem('telesoin.langue')).toBe('en');
+      expect((fixture.nativeElement as HTMLElement).querySelector('button.langue')?.textContent?.trim()).toBe('Français');
+
+      session.ouvrirParMotDePasse.and.rejectWith(new HttpErrorResponse({ status: 401 }));
+      ecran.identifiant = 'x';
+      ecran.motDePasse = 'y';
+      await ecran.entrer();
+      expect(ecran.echec()).toBe('Incorrect identifier or password.');
+
+      fixture.destroy();
+      expect(document.documentElement.lang).withContext('les autres écrans publics restent en français').toBe('fr');
+    });
+
+    it('la langue retenue par ce navigateur sert dès l’ouverture; une lecture en échec laisse l’écran en français', async () => {
+      localStorage.setItem('telesoin.langue', 'en');
+      await monter();
+      const http = TestBed.inject(HttpTestingController);
+      http.expectOne(avantConnexion).flush('panne', { status: 503, statusText: 'Indisponible' });
+      await laisserFiler();
+
+      expect(document.documentElement.lang).toBe('fr');
+      expect((fixture.nativeElement as HTMLElement).getAttribute('lang')).toBe('fr');
+      expect(TestBed.inject(LibellesDeLInterface).langueChoisie()).toBe('en');
     });
   });
 });

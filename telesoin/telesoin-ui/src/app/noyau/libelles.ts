@@ -12,6 +12,9 @@ const PARAMETRE = /\{\{\s*([A-Za-z]\w*)\s*\}\}/g;
 /** Où la langue de la personne connectée est retenue, à son profil (ADR-0120). */
 const LANGUE_DU_PROFIL = '/api/mon-compte/langue';
 
+/** Les libellés de l'écran de connexion, lisibles sans session (ADR-0120). */
+const LIBELLES_AVANT_CONNEXION = '/api/interface/libelles/connexion';
+
 /** La langue retenue au profil, absente si la personne n'en a choisi aucune. */
 interface LangueDuProfil {
   readonly langue: string | null;
@@ -43,6 +46,8 @@ export class LibellesDeLInterface {
   // À la lecture seulement : un composant qui affiche ses libellés livrés n'exige aucun client HTTP.
   private readonly injecteur = inject(Injector);
   private readonly effectifs = signal<Readonly<Record<string, string>>>({});
+  /** Avant la connexion : les seuls libellés livrés de l'écran de connexion, dans la langue choisie (ADR-0120). */
+  private readonly avantConnexion = signal<Readonly<Record<string, string>>>({});
   private readonly choisie = signal<CodeDeLangue>(languePreferee());
   private readonly servie = signal<CodeDeLangue>(FRANCAIS);
   private connectee = false;
@@ -63,7 +68,7 @@ export class LibellesDeLInterface {
    * @param repli la valeur livrée, que l'écran porte, montrée tant que le serveur n'a rien dit
    */
   libelle(cle: string, repli: string, parametres: Parametres = {}): string {
-    return interpoler(this.effectifs()[cle] ?? repli, parametres);
+    return interpoler(this.effectifs()[cle] ?? this.avantConnexion()[cle] ?? repli, parametres);
   }
 
   /** Lit les libellés effectifs dans la langue choisie; en cas d'échec, garde ceux qu'elle avait. */
@@ -115,6 +120,50 @@ export class LibellesDeLInterface {
   oublier(): void {
     this.connectee = false;
     this.effectifs.set({});
+    this.avantConnexion.set({});
+    this.servir(FRANCAIS);
+  }
+
+  /**
+   * L'écran de connexion dans la langue choisie, avant qu'on sache qui regarde (ADR-0120) : les libellés
+   * livrés de ses seules clés, sans surcharge d'établissement. En français, ceux que l'écran porte suffisent.
+   * Une lecture en échec laisse l'écran en français, et l'annonce ainsi.
+   */
+  async chargerAvantConnexion(): Promise<void> {
+    const langue = this.choisie();
+    if (this.connectee || langue === FRANCAIS) {
+      this.oublierAvantConnexion();
+      return;
+    }
+    try {
+      const livres = await firstValueFrom(
+        this.injecteur.get(HttpClient).get<Record<string, string>>(urlApi(LIBELLES_AVANT_CONNEXION), {
+          headers: new HttpHeaders({ 'Accept-Language': langue }),
+          context: new HttpContext().set(SANS_ANNONCE, true),
+        }),
+      );
+      if (this.connectee) return;
+      this.avantConnexion.set(livres);
+      this.servir(langue);
+    } catch {
+      // L'écran garde ses libellés livrés, en français.
+    }
+  }
+
+  /** Change de langue sur l'écran de connexion : retenue par ce navigateur, puis appliquée à l'écran. */
+  async choisirAvantConnexion(langue: CodeDeLangue): Promise<void> {
+    this.choisie.set(langue);
+    memoriserLaLangue(langue);
+    await this.chargerAvantConnexion();
+  }
+
+  /**
+   * En quittant l'écran de connexion sans s'être connecté : ses libellés ne valent pas pour les autres écrans
+   * publics, qui s'affichent et s'annoncent alors en français.
+   */
+  oublierAvantConnexion(): void {
+    if (this.connectee) return;
+    this.avantConnexion.set({});
     this.servir(FRANCAIS);
   }
 

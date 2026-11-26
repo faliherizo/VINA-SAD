@@ -69,6 +69,7 @@ export const ECRANS_TRADUITS: ReadonlyMap<string, string> = new Map([
   ['/charges-de-cas', 'fonctionnalites/charges/charges-de-cas.ts'],
   ['/clients-externes', 'fonctionnalites/clients-externes/clients-externes.ts'],
   ['/cohorte', 'fonctionnalites/cohorte/cohorte.ts'],
+  ['/connexion', 'fonctionnalites/connexion/connexion.ts'],
   ['/consentements', 'fonctionnalites/consentements/consentements.ts'],
   ['/conservation', 'fonctionnalites/conservation/conservation.ts'],
   ['/console-objets', 'fonctionnalites/console-objets/console-objets.ts'],

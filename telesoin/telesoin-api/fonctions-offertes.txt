@@ -231,6 +231,7 @@ http GET /api/horaires/intervenants
 http GET /api/horaires/intervenants/{intervenant}
 http GET /api/horaires/mon-horaire
 http GET /api/interface/libelles
+http GET /api/interface/libelles/connexion
 http GET /api/interfaces/changements-de-situation
 http GET /api/interfaces/messages
 http GET /api/interfaces/messages/{message}
@@ -251,6 +252,7 @@ http GET /api/mandats-partenaires/{mandat}/pieces-deposees
 http GET /api/mandats-partenaires/{mandat}/pieces-deposees/{depot}/contenu
 http GET /api/mandats-partenaires/{mandat}/services-declares
 http GET /api/mon-compte
+http GET /api/mon-compte/langue
 http GET /api/navigation
 http GET /api/navigation/modules
 http GET /api/notifications
@@ -671,6 +673,7 @@ http PUT /api/exploitation/notes-de-version/{note}
 http PUT /api/formulaires/usagers/{usager}/saisies/{saisie}
 http PUT /api/interventions/gabarits/{code}
 http PUT /api/interventions/usagers/{usager}/brouillons/{brouillon}
+http PUT /api/mon-compte/langue
 http PUT /api/notifications/appareils
 http PUT /api/organisation/parametres-locaux/{module}/{cle}
 http PUT /api/organisation/points-de-service/{code}

@@ -111,6 +111,13 @@ export async function simulerLesLibelles(page: Page): Promise<void> {
     await route.fulfill({ json: { langue: langueDuProfil, offertes: ['en', 'fr'] } });
   });
 
+  /* Avant la connexion (ADR-0120) : les libellés livrés des seules clés de l'écran de connexion, sans surcharge. */
+  await page.route('**/api/interface/libelles/connexion', async (route) => {
+    const langue = langueDeLaRequete(route);
+    const livres = { ...REFERENCE['fr'], ...REFERENCE[langue] };
+    await route.fulfill({ json: Object.fromEntries(Object.entries(livres).filter(([cle]) => cle.startsWith('ecran.connexion.'))) });
+  });
+
   await page.route('**/api/interface/libelles', async (route) => {
     const langue = langueDeLaRequete(route);
     const livres = { ...REFERENCE['fr'], ...REFERENCE[langue] };

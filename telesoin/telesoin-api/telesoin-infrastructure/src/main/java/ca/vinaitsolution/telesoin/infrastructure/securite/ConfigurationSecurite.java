@@ -202,6 +202,13 @@ public class ConfigurationSecurite {
                         // Sondes de disponibilité, interrogées par l'orchestrateur de conteneurs.
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                         /*
+                         * Critère 1.2 (ADR-0120) — les libellés de l'écran de connexion, pour le traduire avant
+                         * qu'on sache qui regarde. Lecture seule, valeurs livrées des seules clés « ecran.connexion. »,
+                         * sans surcharge d'établissement : rien que l'application publiée ne montre déjà.
+                         */
+                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/interface/libelles/connexion")
+                            .permitAll()
+                        /*
                          * Description OpenAPI : authentifiée, et réservée à qui intègre.
                          *
                          * Elle cartographie toutes les adresses qui manipulent des renseignements
@@ -283,6 +290,8 @@ public class ConfigurationSecurite {
                         // cas d'utilisation vérifie que le module du référentiel est offert.
                         .requestMatchers("/api/referentiels/**").authenticated()
                         .requestMatchers("/api/mon-compte").authenticated()
+                        // Critère 1.2 (ADR-0120) : sa propre langue d'interface, et seulement la sienne.
+                        .requestMatchers("/api/mon-compte/langue").authenticated()
                         /*
                          * DYN-04 (élément 4) : ces fonctions décident par permission dans leur cas
                          * d'utilisation. La porte du transport ne peut plus filtrer par rôle codé,
@@ -290,8 +299,6 @@ public class ConfigurationSecurite {
                          *
                          * La lecture du dossier de santé n'est plus une exception (FONC-T01, DYN-09) :
                          * sa vue d'ensemble et sa chronologie exigent la consultation du dossier dans
-                        // Critère 1.2 (ADR-0120) : sa propre langue d'interface, et seulement la sienne.
-                        .requestMatchers("/api/mon-compte/langue").authenticated()
                          * leur cas d'utilisation, ce qui tient à l'écart l'usager et le proche que le
                          * titre d'accès admet — comme le faisait cette porte par rôle codé. Le
                          * catalogue des rapports n'en est plus une non plus : son cas d'utilisation

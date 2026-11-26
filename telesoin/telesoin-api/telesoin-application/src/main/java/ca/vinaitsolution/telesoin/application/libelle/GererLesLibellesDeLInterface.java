@@ -33,6 +33,9 @@ public class GererLesLibellesDeLInterface {
 
     static final String ADMINISTRER = "plateforme.libelles.administrer";
 
+    /** Les clés de l'écran de connexion : les seules qui se lisent sans session (ADR-0120). */
+    static final String AVANT_CONNEXION = "ecran.connexion.";
+
     private final CatalogueDesLibelles catalogue;
     private final DepotSurchargesDeLibelles depot;
     private final Clock horloge;
@@ -107,11 +110,30 @@ public class GererLesLibellesDeLInterface {
      * @param etiquette langue de la requête ({@code Accept-Language})
      */
     public Map<String, String> effectifs(ContexteAutorisation contexte, String etiquette) {
-        LangueDeLibelle demandee = LangueDeLibelle.depuisEtiquette(etiquette);
-        LangueDeLibelle langue = catalogue.langues().contains(demandee) ? demandee : LangueDeLibelle.FRANCAIS;
         Map<String, String> effectifs = new TreeMap<>();
-        charger(contexte).effectifs(langue).forEach((cle, valeur) -> effectifs.put(cle.valeur(), valeur));
+        charger(contexte).effectifs(servie(etiquette)).forEach((cle, valeur) -> effectifs.put(cle.valeur(), valeur));
         return effectifs;
+    }
+
+    /**
+     * Les libellés de l'écran de connexion, lus sans session (ADR-0120) : les valeurs <strong>livrées</strong>
+     * des seules clés {@code ecran.connexion.*}, dans la langue demandée — le français si elle n'est pas
+     * livrée. Avant la connexion, l'établissement n'est pas connu : aucune surcharge n'est rendue, et rien
+     * d'autre que les textes que le fournisseur publie avec l'application ne sort.
+     *
+     * @param etiquette langue de la requête ({@code Accept-Language})
+     */
+    public Map<String, String> avantConnexion(String etiquette) {
+        LangueDeLibelle langue = servie(etiquette);
+        Map<String, String> livres = new TreeMap<>();
+        catalogue.cles().stream().filter(cle -> cle.valeur().startsWith(AVANT_CONNEXION))
+                .forEach(cle -> livres.put(cle.valeur(), catalogue.livre(cle, langue)));
+        return livres;
+    }
+
+    private LangueDeLibelle servie(String etiquette) {
+        LangueDeLibelle demandee = LangueDeLibelle.depuisEtiquette(etiquette);
+        return catalogue.langues().contains(demandee) ? demandee : LangueDeLibelle.FRANCAIS;
     }
 
     private SurchargesDeLibelles charger(ContexteAutorisation contexte) {

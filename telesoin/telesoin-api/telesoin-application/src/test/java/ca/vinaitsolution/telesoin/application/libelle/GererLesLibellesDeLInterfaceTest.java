@@ -143,4 +143,24 @@ class GererLesLibellesDeLInterfaceTest {
         assertThat(gerer.lister(personnalise, null)).hasSize(3);
         assertThat(gerer.effectifs(pilote, "fr")).hasSize(3);
     }
+
+    @Test
+    @DisplayName("avant la connexion : les seules clés de l'écran de connexion, livrées, sans surcharge, dans la langue demandée")
+    void avantConnexion() {
+        String titre = "ecran.connexion.identifiant";
+        String accueil = "ecran.connexion.mot-de-passe";
+        SurchargesEnMemoire surcharges = new SurchargesEnMemoire();
+        GererLesLibellesDeLInterface connexion = new GererLesLibellesDeLInterface(CatalogueDesLibelles.constituer(
+                Map.of(LangueDeLibelle.FRANCAIS, Map.of(new CleDeLibelle(titre), "Identifiant",
+                                new CleDeLibelle(accueil), "Mot de passe", new CleDeLibelle(MENU), "Administration"),
+                        EN, Map.of(new CleDeLibelle(titre), "Username"))),
+                surcharges, Clock.fixed(MIDI, ZoneOffset.UTC));
+        connexion.surcharger(admin(CAPITALE), titre, "en", "Login of the establishment");
+
+        assertThat(connexion.avantConnexion("en-US")).containsExactlyInAnyOrderEntriesOf(
+                Map.of(titre, "Username", accueil, "Mot de passe"));
+        assertThat(connexion.avantConnexion("es")).containsExactlyInAnyOrderEntriesOf(
+                Map.of(titre, "Identifiant", accueil, "Mot de passe"));
+        assertThat(connexion.avantConnexion(null)).containsEntry(titre, "Identifiant").doesNotContainKey(MENU);
+    }
 }

@@ -64,6 +64,22 @@ class LibellesDeLInterfaceControllerTest {
     }
 
     @Test
+    @DisplayName("avant la connexion : les libellés de l'écran, revalidés par empreinte, selon la seule langue")
+    void avantConnexion() {
+        GererLesLibellesDeLInterface gerer = mock(GererLesLibellesDeLInterface.class);
+        when(gerer.avantConnexion("en")).thenReturn(Map.of("ecran.connexion.identifiant", "Username"));
+        LibellesDeLInterfaceController controleur = new LibellesDeLInterfaceController(gerer,
+                mock(FournisseurContexte.class));
+
+        ResponseEntity<Map<String, String>> livres = controleur.avantConnexion("en");
+
+        assertThat(livres.getBody()).containsEntry("ecran.connexion.identifiant", "Username");
+        assertThat(livres.getHeaders().getCacheControl()).contains("no-cache").doesNotContain("private");
+        assertThat(livres.getHeaders().getVary()).containsExactly("Accept-Language");
+        assertThat(livres.getHeaders().getETag()).startsWith("W/\"");
+    }
+
+    @Test
     @DisplayName("sans l'algorithme exigé de la plateforme, l'empreinte le dit plutôt que d'en rendre une fausse")
     void algorithmeAbsent() {
         assertThatThrownBy(() -> LibellesDeLInterfaceController.condense("INCONNU", "x"))

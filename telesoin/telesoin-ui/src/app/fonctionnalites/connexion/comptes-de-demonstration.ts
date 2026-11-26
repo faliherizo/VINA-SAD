@@ -83,16 +83,17 @@ export const COMPTES_DE_DEMONSTRATION: readonly CompteDeDemonstration[] = [
   },
 ];
 
-/** Description du métier de chaque compte, pour que le choix se fasse sans deviner. */
+/**
+ * Clé du libellé qui décrit le métier de chaque compte, pour que le choix se fasse sans deviner (valeurs dans
+ * `libelles-connexion.ts`, traduites comme le reste de l'écran).
+ */
 export const METIERS: Readonly<Record<string, string>> = {
-  'inf.tremblay': 'Suit une cohorte, traite les alertes, documente ses interventions.',
-  'louise.tremblay':
-    'Transmet ses mesures, répond aux questionnaires, échange avec son équipe.',
-  'proche.demonstration': 'Accompagne une personne qui l’y a autorisée.',
-  'agent.inscription':
-    'Inscrit les usagers : à la main, depuis le dossier clinique ou depuis un fichier.',
-  'admin.capitale': 'Ouvre et ferme les accès de son établissement. Aucune donnée de santé.',
-  'dr.gagnon': 'Rédige les protocoles et les questionnaires, produit les rapports.',
-  'magasin.capitale': 'Gère l’inventaire des appareils et leur attribution.',
-  'rpa.demonstration': 'Accompagne les résidents qui l’y ont autorisée.',
+  'inf.tremblay': 'ecran.connexion.metier.inf-tremblay',
+  'louise.tremblay': 'ecran.connexion.metier.louise-tremblay',
+  'proche.demonstration': 'ecran.connexion.metier.proche-demonstration',
+  'agent.inscription': 'ecran.connexion.metier.agent-inscription',
+  'admin.capitale': 'ecran.connexion.metier.admin-capitale',
+  'dr.gagnon': 'ecran.connexion.metier.dr-gagnon',
+  'magasin.capitale': 'ecran.connexion.metier.magasin-capitale',
+  'rpa.demonstration': 'ecran.connexion.metier.rpa-demonstration',
 };

@@ -30,10 +30,32 @@ français (`traduit: false`) parce que la lecture des libellés exige une sessio
   de langue par une personne connectée — bouton de l'en-tête ou choix de « Mon compte » (`ts-langue-du-profil`) — est
   retenu au profil. Un profil injoignable n'empêche pas le choix : il vaut alors pour ce navigateur.
 
+### 2. L'écran de connexion traduit, sans session (US-484)
+
+- Point d'entrée anonyme `GET /api/interface/libelles/connexion` (seule exception à « libellés pour toute personne
+  authentifiée », déclarée dans `ConfigurationSecurite`, en lecture seule) : `GererLesLibellesDeLInterface.avantConnexion`
+  rend les **valeurs livrées des seules clés `ecran.connexion.*`** dans la langue demandée (`Accept-Language`), le
+  français à défaut. L'établissement n'étant pas connu, **aucune surcharge** n'est rendue : rien ne sort que
+  l'application publiée ne montre déjà. Réponse revalidée par empreinte, `Vary: Accept-Language`.
+- L'écran de connexion passe aux écrans traduits (`traduit: true`, `ECRANS_TRADUITS`); il porte son propre bouton de
+  langue (l'en-tête n'y est pas affiché). Les descriptions des comptes de démonstration et le refus « identifiant ou
+  mot de passe incorrect » passent aux clés; un refus rédigé par le serveur (limitation de débit, connexion
+  institutionnelle exigée) s'annonce dans sa langue (`tsRefusDuServeur`).
+- Les libellés lus avant la connexion sont tenus à part des libellés effectifs (`LibellesDeLInterface.avantConnexion`)
+  et oubliés en quittant l'écran sans se connecter : les autres écrans publics, qui ne sont pas traduits, ne
+  s'annoncent pas en anglais.
+- Essai de sécurité : `LibellesSurPostgresTest.avantConnexionSansFuite` — sans session, ni surcharge
+  d'établissement, ni clé hors de la connexion; `/api/interface/libelles` reste fermé (401).
+
 ## Options écartées
 
 - **Préférence dans une table distincte** : une table de plus à cloisonner, à exporter et à détruire pour une seule
   valeur liée au compte.
+- **Ouvrir `/api/interface/libelles` sans session** : il rend tous les libellés, surcharges de l'établissement
+  comprises — l'établissement d'un visiteur anonyme n'est pas connu, et un paramètre fourni par l'appelant
+  ouvrirait les surcharges de n'importe quel établissement.
+- **Livrer les libellés de la connexion dans le paquet de l'interface** : ils ne seraient plus administrables ni
+  vérifiés au démarrage avec le fichier de référence.
 - **Décision par le serveur seul** (`/api/interface/libelles` ignorant `Accept-Language` au profit du profil) : la
   page ne saurait plus quelle langue elle sert avant la réponse, et l'en-tête `lang` mentirait pendant l'échange.
 

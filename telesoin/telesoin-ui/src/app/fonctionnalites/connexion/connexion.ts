@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { FormsModule } from '@angular/forms';
@@ -9,7 +9,9 @@ import { CLE_RETOUR_APRES_REAUTHENTIFICATION } from '../../noyau/reauthentificat
 import { OffreDeFederation, Session } from '../../noyau/session';
 import { SortieVersLeFournisseur } from '../../noyau/sortie-vers-le-fournisseur';
 import { CompteDeDemonstration, COMPTES_DE_DEMONSTRATION, METIERS } from './comptes-de-demonstration';
-import { libellesDeLEcran } from '../../noyau/libelles';
+import { autreLangue } from '../../noyau/langues';
+import { LibellesDeLInterface, Traduction, libellesDeLEcran } from '../../noyau/libelles';
+import { AnnonceDuRefus } from '../../noyau/refus-du-serveur';
 import { LIBELLES_CONNEXION } from './libelles-connexion';
 
 /**
@@ -30,16 +32,28 @@ import { LIBELLES_CONNEXION } from './libelles-connexion';
 @Component({
   selector: 'ts-connexion',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule],
+  imports: [FormsModule, AnnonceDuRefus],
   template: `
     <main class="page" id="contenu">
       <section class="carte">
         <header class="entete">
           <div class="marque" aria-hidden="true">{{ t('ecran.connexion.vt') }}</div>
-          <div>
+          <div class="entete__titre">
             <h1>{{ t('ecran.connexion.vina-telesoin') }}</h1>
             <p class="sous-titre">{{ t('ecran.connexion.soins-virtuels-et-telesurveillance-en-soutien') }}</p>
           </div>
+          <!--
+            Langue de l'écran (critère 1.2, ADR-0120), choisie avant de se connecter : le bouton porte le nom de
+            l'autre langue, écrit et annoncé dans cette langue (WCAG 3.1.2), comme celui de l'en-tête.
+          -->
+          <button
+            type="button"
+            class="ts-bouton ts-bouton--discret ts-bouton--compact langue"
+            [attr.lang]="langueProposee().code"
+            (click)="changerDeLangue()"
+          >
+            {{ langueProposee().nom }}
+          </button>
         </header>
 
         @if (attendLeSecondFacteur()) {
@@ -70,7 +84,7 @@ import { LIBELLES_CONNEXION } from './libelles-connexion';
             </div>
 
             @if (echec()) {
-              <p class="echec" role="alert">{{ echec() }}</p>
+              <p class="echec" role="alert" [tsRefusDuServeur]="echec()">{{ echec() }}</p>
             }
 
             <button
@@ -159,7 +173,7 @@ import { LIBELLES_CONNEXION } from './libelles-connexion';
           @if (echec()) {
             <!-- Un seul message pour toutes les causes d'échec : distinguer « ce compte n'existe
                  pas » de « ce mot de passe est faux » offrirait la liste des comptes à qui essaie. -->
-            <p class="echec" role="alert">{{ echec() }}</p>
+            <p class="echec" role="alert" [tsRefusDuServeur]="echec()">{{ echec() }}</p>
           }
 
           <button
@@ -219,6 +233,17 @@ import { LIBELLES_CONNEXION } from './libelles-connexion';
       display: flex;
       align-items: center;
       gap: var(--ts-espace-4);
+    }
+
+    .entete__titre {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .langue {
+      align-self: flex-start;
+      /* Cible confortable : cet écran est le premier que voit un usager âgé. */
+      min-height: 44px;
     }
 
     .marque {
@@ -400,8 +425,12 @@ import { LIBELLES_CONNEXION } from './libelles-connexion';
     }
   `,
 })
-export class Connexion implements OnInit {
-  protected readonly t = libellesDeLEcran(LIBELLES_CONNEXION, { traduit: false });
+export class Connexion implements OnInit, OnDestroy {
+  protected readonly t = libellesDeLEcran(LIBELLES_CONNEXION);
+  private readonly libelles = inject(LibellesDeLInterface);
+
+  /** L'autre langue offerte : celle que propose le bouton (ADR-0120). */
+  protected readonly langueProposee = computed(() => autreLangue(this.libelles.langueChoisie()));
   private readonly session = inject(Session);
   private readonly sortie = inject(SortieVersLeFournisseur);
   private readonly routeur = inject(Router);
@@ -423,7 +452,13 @@ export class Connexion implements OnInit {
   protected readonly echec = this.messageDEchec.asReadonly();
 
   protected metierDe(compte: CompteDeDemonstration): string {
-    return METIERS[compte.identifiant] ?? '';
+    const cle = METIERS[compte.identifiant] as keyof typeof LIBELLES_CONNEXION | undefined;
+    return cle === undefined ? '' : this.t(cle);
+  }
+
+  /** Passe à l'autre langue; l'écran est relu dans cette langue, sans recharger la page (ADR-0120). */
+  protected changerDeLangue(): void {
+    void this.libelles.choisirAvantConnexion(this.langueProposee().code);
   }
 
   /** Remplit le formulaire sans le soumettre : la connexion reste un geste explicite. */
@@ -459,7 +494,7 @@ export class Connexion implements OnInit {
       }
       await this.routeur.navigate([session.secondFacteurAEnroler ? '/second-facteur-requis' : '/accueil']);
     } catch (erreur) {
-      this.messageDEchec.set(messageDeRefus(erreur));
+      this.messageDEchec.set(messageDeRefus(erreur, this.t));
     } finally {
       this.connexionEnCours.set(false);
     }
@@ -507,6 +542,7 @@ export class Connexion implements OnInit {
    * l'application ne saurait pas qu'elle vient d'être authentifiée si elle ne le demandait pas.
    */
   async ngOnInit(): Promise<void> {
+    void this.libelles.chargerAvantConnexion();
     this.offres.set(await this.session.offresDeFederation());
     await this.traiterLeMotif();
     await this.traiterLeRetourDeFederation();
@@ -612,6 +648,10 @@ export class Connexion implements OnInit {
     }
   }
 
+  ngOnDestroy(): void {
+    this.libelles.oublierAvantConnexion();
+  }
+
   protected basculerVersLeCodeDeSecours(): void {
     this.codeDeSecoursChoisi.update((courant) => !courant);
     this.code = '';
@@ -626,12 +666,12 @@ export class Connexion implements OnInit {
  * institutionnelle exigée — dite seulement après un mot de passe juste, elle indique la bonne
  * porte — et la limitation de débit, qui dit d'attendre plutôt que de s'acharner.
  */
-function messageDeRefus(erreur: unknown): string {
+function messageDeRefus(erreur: unknown, t: Traduction<keyof typeof LIBELLES_CONNEXION>): string {
   if (erreur instanceof HttpErrorResponse) {
     const detail = typeof erreur.error?.detail === 'string' ? erreur.error.detail : null;
     if (detail && (erreur.error?.code === 'connexion-institutionnelle-exigee' || erreur.status === 429)) {
       return detail;
     }
   }
-  return 'Identifiant ou mot de passe incorrect.';
+  return t('ecran.connexion.identifiant-ou-mot-de-passe-incorrect');
 }

@@ -86,6 +86,19 @@ public class LibellesDeLInterfaceController {
                 .varyBy(HttpHeaders.ACCEPT_LANGUAGE, HttpHeaders.COOKIE).eTag(empreinte(effectifs)).body(effectifs);
     }
 
+    /**
+     * Les libellés de l'écran de connexion, sans session (ADR-0120) : valeurs livrées des seules clés
+     * {@code ecran.connexion.*}, sans surcharge d'établissement. Identiques pour tous : la réponse ne dépend que
+     * de la langue.
+     */
+    @GetMapping("/api/interface/libelles/connexion")
+    public ResponseEntity<Map<String, String>> avantConnexion(@RequestHeader(name = "Accept-Language",
+            defaultValue = FRANCAIS) String langue) {
+        Map<String, String> livres = gerer.avantConnexion(langue);
+        return ResponseEntity.ok().cacheControl(CacheControl.noCache())
+                .varyBy(HttpHeaders.ACCEPT_LANGUAGE).eTag(empreinte(livres)).body(livres);
+    }
+
     private static String empreinte(Map<String, String> libelles) {
         StringBuilder contenu = new StringBuilder();
         new TreeMap<>(libelles).forEach((cle, valeur) -> contenu.append(cle).append('\u0000').append(valeur).append('\u0000'));
