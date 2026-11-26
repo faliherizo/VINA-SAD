@@ -1,6 +1,7 @@
-import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { libellesDeLEcran, Traduction, livre } from '../../noyau/libelles';
+import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
+import { CITATION, LibellesDeLInterface, libellesDeLEcran, scinder, Traduction, livre } from '../../noyau/libelles';
+import { DateRegionale } from '../../noyau/formats-regionaux';
+import { FRANCAIS } from '../../noyau/langues';
 import { LIBELLES_REGISTRE_IA } from './libelles-registre-ia';
 
 /** Une restriction ou un retrait (Contrat 10.26.03), tel que le serveur le consigne. */
@@ -89,6 +90,8 @@ export interface VueSystemeDIa {
   readonly assujettissement: 'PAR_SON_MODULE' | 'PAR_SON_MOTEUR' | 'AUCUN_REGLES_DETERMINISTES';
   readonly fiche: VueFicheIa;
   readonly moteurs: VueMoteursDuSysteme;
+  /** Langue du nom, de la finalité, des sources et de la fiche (critère 1.2, ADR-0122). */
+  readonly langue: string;
 }
 
 export type SituationDeLIa =
@@ -173,11 +176,15 @@ const ETATS = (traduire: Traduction<keyof typeof LIBELLES_REGISTRE_IA>): Readonl
  *
  * <p>Lecture seule : l'exploitation y branche ses actions par {@link aDecider}; l'établissement le
  * consulte tel quel. La situation est dite en toutes lettres, jamais par la seule couleur.
+ *
+ * <p>Critère 1.2 (ADR-0122) : le registre suit la langue choisie, la fiche de chaque système aussi quand elle y est
+ * rédigée (sinon elle s'annonce en français). Ce que des personnes ont saisi — rubriques et décisions de l'organisme,
+ * motifs des choix — et les empêchements rédigés par le serveur restent tels quels, annoncés en français (WCAG 3.1.2).
  */
 @Component({
   selector: 'ts-registre-ia',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe],
+  imports: [DateRegionale],
   template: `
     @let vue = gouvernance();
     <div class="ts-avis" [class.ts-avis--avertissement]="situation(vue).avertir"
@@ -203,20 +210,24 @@ const ETATS = (traduire: Traduction<keyof typeof LIBELLES_REGISTRE_IA>): Readonl
           </div>
           <dl class="rubriques">
             <dt>{{ t('ecran.registre-ia.a-nature-et-finalites') }}</dt>
-            <dd>{{ autorisation.natureEtFinalites }}</dd>
+            <dd [attr.lang]="saisie()">{{ autorisation.natureEtFinalites }}</dd>
             <dt>{{ t('ecran.registre-ia.b-donnees-traitees') }}</dt>
             <dd>
-              {{ autorisation.typesDeDonnees }}
+              <span [attr.lang]="saisie()">{{ autorisation.typesDeDonnees }}</span>
               <span class="attenue">— {{ categories(autorisation) }}</span>
             </dd>
             <dt>{{ t('ecran.registre-ia.c-securite-gouvernance-et-transparence') }}</dt>
-            <dd>{{ autorisation.mesures }}</dd>
+            <dd [attr.lang]="saisie()">{{ autorisation.mesures }}</dd>
             <dt>{{ t('ecran.registre-ia.d-tiers-impliques') }}</dt>
-            <dd>{{ autorisation.tiers }}</dd>
+            <dd [attr.lang]="saisie()">{{ autorisation.tiers }}</dd>
             <dt>{{ t('ecran.registre-ia.e-lieu-d-hebergement-ou-de-traitement') }}</dt>
-            <dd>{{ autorisation.lieuDeTraitement }}</dd>
+            <dd [attr.lang]="saisie()">{{ autorisation.lieuDeTraitement }}</dd>
             <dt>{{ t('ecran.registre-ia.conditions-en-vigueur') }}</dt>
-            <dd>{{ autorisation.conditionsEnVigueur.length ? autorisation.conditionsEnVigueur.join(' · ') : t('ecran.registre-ia.aucune') }}</dd>
+            @if (autorisation.conditionsEnVigueur.length) {
+              <dd [attr.lang]="saisie()">{{ autorisation.conditionsEnVigueur.join(' · ') }}</dd>
+            } @else {
+              <dd>{{ t('ecran.registre-ia.aucune') }}</dd>
+            }
           </dl>
           <p class="attenue">
             {{ t('ecran.registre-ia.inscrite', { inscritePar: autorisation.inscritePar, inscriteA: (autorisation.inscriteA | date: 'medium') }) }}
@@ -226,7 +237,8 @@ const ETATS = (traduire: Traduction<keyof typeof LIBELLES_REGISTRE_IA>): Readonl
               @for (decision of autorisation.decisions; track decision.saisieA) {
                 <li>
                   <strong>{{ t(decision.nature === 'RETRAIT' ? 'ecran.registre-ia.retrait' : 'ecran.registre-ia.restriction') }}</strong>
-                  {{ t('ecran.registre-ia.a-partir', { effectifDu: (decision.effectifDu | date: 'longDate'), reference: decision.reference, texte: decision.texte }) }}
+                  @let phrase = scinder(t('ecran.registre-ia.a-partir', { effectifDu: (decision.effectifDu | date: 'longDate'), reference: decision.reference, texte: citation }));
+                  {{ phrase[0] }}<span [attr.lang]="saisie()">{{ decision.texte }}</span>{{ phrase[1] }}
                   <span class="attenue">{{ t('ecran.registre-ia.saisi', { saisiePar: decision.saisiePar, saisieA: (decision.saisieA | date: 'medium') }) }}</span>
                 </li>
               }
@@ -242,9 +254,10 @@ const ETATS = (traduire: Traduction<keyof typeof LIBELLES_REGISTRE_IA>): Readonl
     <ul class="usages" [attr.aria-labelledby]="prefixe() + '-usages'">
       @for (usage of vue.usages; track usage.cle) {
         <li class="usage">
-          <h4 class="usage__nom">{{ usage.nom }}</h4>
-          <p><strong>{{ usage.finalite }}</strong></p>
-          <p class="attenue">{{ t('ecran.registre-ia.sources', { sources: usage.sources }) }}</p>
+          @let sources = scinder(t('ecran.registre-ia.sources', { sources: citation }));
+          <h4 class="usage__nom" [attr.lang]="langueDe(usage)">{{ usage.nom }}</h4>
+          <p [attr.lang]="langueDe(usage)"><strong>{{ usage.finalite }}</strong></p>
+          <p class="attenue">{{ sources[0] }}<span [attr.lang]="langueDe(usage)">{{ usage.sources }}</span>{{ sources[1] }}</p>
           <p class="attenue">
             {{ t(usage.transmetHorsDuParc ? 'ecran.registre-ia.moteur-des-donnees-sortent-du-parc' : 'ecran.registre-ia.moteur-aucune-donnee-ne-sort-du-parc-module', { moteur: usage.moteur, module: usage.module }) }}
           </p>
@@ -254,7 +267,7 @@ const ETATS = (traduire: Traduction<keyof typeof LIBELLES_REGISTRE_IA>): Readonl
           </p>
           @if (usage.moteurs.empechement) {
             <p class="ts-avis ts-avis--avertissement">
-              <strong>{{ t('ecran.registre-ia.ne-sert-pas-aujourd-hui') }}</strong> {{ usage.moteurs.empechement }}.
+              <strong>{{ t('ecran.registre-ia.ne-sert-pas-aujourd-hui') }}</strong> <span [attr.lang]="saisie()">{{ usage.moteurs.empechement }}</span>.
             </p>
           }
           @if (usage.moteurs.choixNonOffert) {
@@ -264,15 +277,15 @@ const ETATS = (traduire: Traduction<keyof typeof LIBELLES_REGISTRE_IA>): Readonl
           }
           <dl class="rubriques">
             <dt>{{ t('ecran.registre-ia.resultats-produits') }}</dt>
-            <dd>{{ usage.fiche.resultats }}</dd>
+            <dd [attr.lang]="langueDe(usage)">{{ usage.fiche.resultats }}</dd>
             <dt>{{ t('ecran.registre-ia.limites-connues') }}</dt>
-            <dd>{{ usage.fiche.limites }}</dd>
+            <dd [attr.lang]="langueDe(usage)">{{ usage.fiche.limites }}</dd>
             <dt>{{ t('ecran.registre-ia.processus-et-decisions-influences') }}</dt>
-            <dd>{{ usage.fiche.decisions }}</dd>
+            <dd [attr.lang]="langueDe(usage)">{{ usage.fiche.decisions }}</dd>
             <dt>{{ t('ecran.registre-ia.supervision-humaine') }}</dt>
-            <dd>{{ usage.fiche.supervision }}</dd>
+            <dd [attr.lang]="langueDe(usage)">{{ usage.fiche.supervision }}</dd>
             <dt>{{ t('ecran.registre-ia.evaluation') }}</dt>
-            <dd>{{ usage.fiche.evaluation }}</dd>
+            <dd [attr.lang]="langueDe(usage)">{{ usage.fiche.evaluation }}</dd>
             <dt>{{ t('ecran.registre-ia.moteurs-offerts') }}</dt>
             <dd>
               @for (offert of usage.moteurs.offerts; track offert.cle) {
@@ -284,7 +297,8 @@ const ETATS = (traduire: Traduction<keyof typeof LIBELLES_REGISTRE_IA>): Readonl
             <ol class="decisions" [attr.aria-label]="t('ecran.registre-ia.choix-de-moteur', { usage: usage.nom })">
               @for (choix of usage.moteurs.choix; track choix.saisiA) {
                 <li>
-                  <strong>{{ choix.moteur }}</strong> {{ t('ecran.registre-ia.a-partir-2', { effectifDu: (choix.effectifDu | date: 'longDate'), motif: choix.motif }) }}
+                  @let motif = scinder(t('ecran.registre-ia.a-partir-2', { effectifDu: (choix.effectifDu | date: 'longDate'), motif: citation }));
+                  <strong>{{ choix.moteur }}</strong> {{ motif[0] }}<span [attr.lang]="saisie()">{{ choix.motif }}</span>{{ motif[1] }}
                   <span class="attenue">{{ t('ecran.registre-ia.retenu', { saisiPar: choix.saisiPar, saisiA: (choix.saisiA | date: 'medium') }) }}</span>
                 </li>
               }
@@ -380,12 +394,25 @@ const ETATS = (traduire: Traduction<keyof typeof LIBELLES_REGISTRE_IA>): Readonl
   `,
 })
 export class RegistreIa {
-  protected readonly t = libellesDeLEcran(LIBELLES_REGISTRE_IA, { traduit: false });
+  protected readonly t = libellesDeLEcran(LIBELLES_REGISTRE_IA);
+  private readonly libelles = inject(LibellesDeLInterface);
+  protected readonly citation = CITATION;
+  protected readonly scinder = scinder;
   readonly gouvernance = input.required<VueGouvernanceIa>();
   /** Préfixe des identifiants : deux registres ne se partagent jamais un id dans la page. */
   readonly prefixe = input('registre-ia');
   readonly modifiable = input(false);
   readonly aDecider = output<VueAutorisationIa>();
+
+  /** La langue de la fiche d'un système quand elle diffère de celle de l'écran; rien sinon. */
+  protected langueDe(usage: VueSystemeDIa): string | null {
+    return usage.langue && usage.langue !== this.libelles.langueServie() ? usage.langue : null;
+  }
+
+  /** Le français de ce que des personnes ont saisi, quand l'écran sert une autre langue; rien sinon. */
+  protected saisie(): string | null {
+    return this.libelles.langueServie() === FRANCAIS ? null : FRANCAIS;
+  }
 
   protected situation(vue: VueGouvernanceIa): { titre: string; texte: string; avertir: boolean } {
     return SITUATIONS(this.t)[vue.situation];

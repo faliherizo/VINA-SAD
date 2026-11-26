@@ -8,6 +8,7 @@ import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
 import ca.vinaitsolution.telesoin.application.plateforme.ConsulterLaGouvernanceDeLIa.VueGouvernanceIa;
 import ca.vinaitsolution.telesoin.application.plateforme.GererLesAutorisationsIa.DemandeDAutorisationIa;
 import ca.vinaitsolution.telesoin.application.plateforme.GererLesAutorisationsIa.DemandeDeDecisionIa;
+import ca.vinaitsolution.telesoin.domain.libelle.LangueDeLibelle;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
@@ -336,6 +337,46 @@ class GouvernanceIaApplicationTest {
             assertThat(exploitation.usages().getLast().soumisALAutorisation())
                     .as("des règles déterministes : déclarées, mais pas de l'IA (ADR-0020)").isFalse();
             assertThat(exploitation.usages().getLast().assujettissement()).isEqualTo("AUCUN_REGLES_DETERMINISTES");
+        }
+
+        @Test
+        @DisplayName("critère 1.2 (ADR-0122) : la fiche se lit dans la langue de l'écran, entière, sinon entière en français")
+        void ficheDansLaLangueDeLEcran() {
+            LangueDeLibelle anglais = new LangueDeLibelle("en");
+            TraductionDesLibelles bilingue = new TraductionDesLibelles() {
+                @Override
+                public Optional<String> traduire(String cle) {
+                    return TRADUCTION.traduire(cle);
+                }
+
+                @Override
+                public Optional<String> traduire(String cle, LangueDeLibelle langue) {
+                    // L'aide à l'interprétation n'a pas sa rubrique « limites » en anglais : elle reste en français.
+                    return langue.equals(anglais) && !cle.equals("ia.systeme.interpretation.limites")
+                            ? Optional.of("“" + cle + "”") : TraductionDesLibelles.super.traduire(cle, langue);
+                }
+            };
+            ConsulterLaGouvernanceDeLIa bilingues = new ConsulterLaGouvernanceDeLIa(etablissements, modules,
+                    new PerimetreDeLIa(CATALOGUE, List.of(
+                            declare("assistant", IA, "Assistant local (règles)", false, false),
+                            declare("interpretation", new CleDeModule("education"), "Rédacteur local", false, false)),
+                            bilingue), vise -> HORLOGE);
+
+            List<PerimetreDeLIa.VueSystemeDIa> enAnglais = bilingues.pourLEtablissement(
+                    administration(Set.of("plateforme.gouvernance-ia.consulter")), anglais).usages();
+            List<PerimetreDeLIa.VueSystemeDIa> enFrancais = bilingues.pourLExploitation(exploitant(), "SQ-GIM").usages();
+
+            assertThat(enAnglais.getFirst().langue()).isEqualTo("en");
+            assertThat(enAnglais.getFirst().nom()).isEqualTo("“ia.systeme.assistant.nom”");
+            assertThat(enAnglais.getFirst().fiche().evaluation()).isEqualTo("“ia.systeme.assistant.evaluation”");
+            assertThat(enAnglais.getLast().langue()).isEqualTo("fr");
+            assertThat(enAnglais.getLast().fiche()).isEqualTo(enFrancais.getLast().fiche());
+            assertThat(enAnglais.getLast().nom()).isEqualTo("« ia.systeme.interpretation.nom »");
+            assertThat(enFrancais).extracting(PerimetreDeLIa.VueSystemeDIa::langue).containsOnly("fr");
+            assertThat(bilingues.pourLExploitation(exploitant(), "SQ-GIM", anglais).usages().getFirst().langue())
+                    .isEqualTo("en");
+            assertThat(perimetre.usagesPour(GIM, anglais)).extracting(PerimetreDeLIa.VueSystemeDIa::langue)
+                    .as("sans autre langue livrée, le français").containsOnly("fr");
         }
 
         @Test

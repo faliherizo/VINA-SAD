@@ -6,13 +6,37 @@ import {
   ServiceDictionnaireDeDonnees,
   filtrerLesTables,
 } from './service-dictionnaire-de-donnees';
-import { libellesDeLEcran } from '../../noyau/libelles';
+import { LibellesDeLInterface, libellesDeLEcran } from '../../noyau/libelles';
+import { FRANCAIS } from '../../noyau/langues';
 import { LIBELLES_DICTIONNAIRE_DE_DONNEES } from './libelles-dictionnaire-de-donnees';
+
+type CleDuDictionnaire = keyof typeof LIBELLES_DICTIONNAIRE_DE_DONNEES;
+
+/** Les portées que le serveur écrit en clair (PerimetreDeLExport), par clé de libellé. */
+const PORTEES: Readonly<Record<string, CleDuDictionnaire>> = {
+  'établissement': 'ecran.dictionnaire-de-donnees.portee.etablissement',
+  commune: 'ecran.dictionnaire-de-donnees.portee.commune',
+  'établissement ou commune': 'ecran.dictionnaire-de-donnees.portee.etablissement-ou-commune',
+  'vue analytique pseudonymisée': 'ecran.dictionnaire-de-donnees.portee.vue-analytique-pseudonymisee',
+};
+
+/** Les natures des colonnes des vues analytiques, écrites en clair (DictionnaireDeDonneesDuSchema.type). */
+const TYPES: Readonly<Record<string, CleDuDictionnaire>> = {
+  texte: 'ecran.dictionnaire-de-donnees.type.texte',
+  nombre: 'ecran.dictionnaire-de-donnees.type.nombre',
+  date: 'ecran.dictionnaire-de-donnees.type.date',
+  'instant (UTC)': 'ecran.dictionnaire-de-donnees.type.instant-utc',
+  'booléen': 'ecran.dictionnaire-de-donnees.type.booleen',
+};
 
 /**
  * Dictionnaire de données (critère 11.3 du Devis, ADR-0034; FONC-T07) : chaque table que l'export complet
  * emporte, ses colonnes, leur type et leur signification tirée des commentaires de la base, puis ce que
  * l'export laisse et pourquoi. Une recherche réduit la liste; chaque table s'ouvre sur ses colonnes.
+ *
+ * <p>Critère 1.2 (ADR-0122) : l'écran, les portées et les natures de colonnes suivent la langue choisie; les
+ * descriptions et les motifs d'exclusion sont les commentaires de la base, rédigés en français et remis tels quels
+ * avec l'export — ils s'annoncent en français (WCAG 3.1.2), et l'écran le dit.
  */
 @Component({
   selector: 'ts-dictionnaire-de-donnees',
@@ -25,6 +49,9 @@ import { LIBELLES_DICTIONNAIRE_DE_DONNEES } from './libelles-dictionnaire-de-don
         <p class="ts-entete-page__precision">
           {{ t('ecran.dictionnaire-de-donnees.chaque-table-des-donnees-de-l-etablissement') }}
         </p>
+        @if (langueDesDescriptions()) {
+          <p class="ts-entete-page__precision">{{ t('ecran.dictionnaire-de-donnees.descriptions-en-francais') }}</p>
+        }
       </div>
       <a class="ts-bouton telecharger" [href]="adresseCsv">{{ t('ecran.dictionnaire-de-donnees.telecharger-le-dictionnaire-csv') }}</a>
     </header>
@@ -49,14 +76,22 @@ import { LIBELLES_DICTIONNAIRE_DE_DONNEES } from './libelles-dictionnaire-de-don
                 <details class="table">
                   <summary>
                     <span class="table__nom">{{ table.nom }}</span>
-                    <span class="table__signification">{{ table.signification || t('ecran.dictionnaire-de-donnees.sans-description') }}</span>
+                    @if (table.signification) {
+                      <span class="table__signification" [attr.lang]="langueDesDescriptions()">{{ table.signification }}</span>
+                    } @else {
+                      <span class="table__signification">{{ t('ecran.dictionnaire-de-donnees.sans-description') }}</span>
+                    }
                   </summary>
-                  <p class="aide">{{ t('ecran.dictionnaire-de-donnees.fichier-portee-colonne', { fichier: table.fichier, portee: table.portee, colonnes: table.colonnes.length }) }}</p>
+                  <p class="aide">{{ t('ecran.dictionnaire-de-donnees.fichier-portee-colonne', { fichier: table.fichier, portee: portee(table.portee), colonnes: table.colonnes.length }) }}</p>
                   <dl class="colonnes">
                     @for (colonne of table.colonnes; track colonne.nom) {
                       <div>
-                        <dt>{{ colonne.nom }} <span class="type">{{ colonne.type }}{{ (colonne.obligatoire ? t('ecran.dictionnaire-de-donnees.obligatoire') : '') }}</span></dt>
-                        <dd>{{ colonne.signification || t('ecran.dictionnaire-de-donnees.sans-description') }}</dd>
+                        <dt>{{ colonne.nom }} <span class="type">{{ type(colonne.type) }}{{ (colonne.obligatoire ? t('ecran.dictionnaire-de-donnees.obligatoire') : '') }}</span></dt>
+                        @if (colonne.signification) {
+                          <dd [attr.lang]="langueDesDescriptions()">{{ colonne.signification }}</dd>
+                        } @else {
+                          <dd>{{ t('ecran.dictionnaire-de-donnees.sans-description') }}</dd>
+                        }
                       </div>
                     }
                   </dl>
@@ -78,7 +113,7 @@ import { LIBELLES_DICTIONNAIRE_DE_DONNEES } from './libelles-dictionnaire-de-don
             @for (exclusion of contenu.exclusions; track exclusion.objet) {
               <div>
                 <dt>{{ exclusion.objet }}</dt>
-                <dd>{{ exclusion.motif }}</dd>
+                <dd [attr.lang]="langueDesDescriptions()">{{ exclusion.motif }}</dd>
               </div>
             }
           </dl>
@@ -205,8 +240,14 @@ import { LIBELLES_DICTIONNAIRE_DE_DONNEES } from './libelles-dictionnaire-de-don
   `,
 })
 export class DictionnaireDeDonneesEcran {
-  protected readonly t = libellesDeLEcran(LIBELLES_DICTIONNAIRE_DE_DONNEES, { traduit: false });
+  protected readonly t = libellesDeLEcran(LIBELLES_DICTIONNAIRE_DE_DONNEES);
   private readonly service = inject(ServiceDictionnaireDeDonnees);
+  private readonly libelles = inject(LibellesDeLInterface);
+
+  /** Le français des commentaires de la base, quand l'écran sert une autre langue; rien sinon. */
+  protected readonly langueDesDescriptions = computed(() =>
+    this.libelles.langueServie() === FRANCAIS ? null : FRANCAIS,
+  );
 
   protected readonly adresseCsv = this.service.adresseCsv();
   protected readonly dictionnaire = signal<DictionnaireDeDonnees | null>(null);
@@ -222,6 +263,18 @@ export class DictionnaireDeDonneesEcran {
   protected chercher(terme: string): void {
     this.terme.set(terme);
     this.annonce.set(this.t('ecran.dictionnaire-de-donnees.table-s-correspondent', { tables: this.tables().length }));
+  }
+
+  /** Une portée connue, dans la langue de l'écran; une autre, telle que le serveur l'écrit. */
+  protected portee(portee: string): string {
+    const cle = PORTEES[portee];
+    return cle ? this.t(cle) : portee;
+  }
+
+  /** Une nature de colonne analytique, dans la langue de l'écran; un type SQL reste tel quel. */
+  protected type(type: string): string {
+    const cle = TYPES[type];
+    return cle ? this.t(cle) : type;
   }
 
   private async charger(): Promise<void> {

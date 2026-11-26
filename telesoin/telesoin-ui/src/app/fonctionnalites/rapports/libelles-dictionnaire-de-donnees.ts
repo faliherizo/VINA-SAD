@@ -22,4 +22,15 @@ export const LIBELLES_DICTIONNAIRE_DE_DONNEES = {
   'ecran.dictionnaire-de-donnees.dictionnaire-indisponible': 'Dictionnaire indisponible',
   'ecran.dictionnaire-de-donnees.le-dictionnaire-n-a-pas-pu-etre-lu': "Le dictionnaire n'a pas pu être lu.",
   'ecran.dictionnaire-de-donnees.table-s-correspondent': '{{tables}} table(s) correspondent.',
+  'ecran.dictionnaire-de-donnees.portee.etablissement': 'établissement',
+  'ecran.dictionnaire-de-donnees.portee.commune': 'commune',
+  'ecran.dictionnaire-de-donnees.portee.etablissement-ou-commune': 'établissement ou commune',
+  'ecran.dictionnaire-de-donnees.portee.vue-analytique-pseudonymisee': 'vue analytique pseudonymisée',
+  'ecran.dictionnaire-de-donnees.type.texte': 'texte',
+  'ecran.dictionnaire-de-donnees.type.nombre': 'nombre',
+  'ecran.dictionnaire-de-donnees.type.date': 'date',
+  'ecran.dictionnaire-de-donnees.type.instant-utc': 'instant (UTC)',
+  'ecran.dictionnaire-de-donnees.type.booleen': 'booléen',
+  'ecran.dictionnaire-de-donnees.descriptions-en-francais':
+    "Les descriptions des tables et des colonnes, et les motifs de ce que l'export laisse, sont rédigés en français : ce sont les commentaires de la base, remis tels quels avec l'export.",
 } as const;

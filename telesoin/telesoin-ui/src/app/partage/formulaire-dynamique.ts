@@ -19,6 +19,7 @@ import {
 import { Anomalie, evaluerFormulaire } from './evaluation-formulaire';
 import { lireJour } from './expressions';
 import { libellesDeLEcran } from '../noyau/libelles';
+import { LIBELLES_EVALUATION_FORMULAIRE } from './libelles-evaluation-formulaire';
 import { LIBELLES_FORMULAIRE_DYNAMIQUE } from './libelles-formulaire-dynamique';
 
 /** Un formulaire publié, tel que le serveur le décrit : la version fait foi, l'écran ne l'invente pas. */
@@ -378,6 +379,8 @@ const RANG = /^(.+)\[([0-9]{1,3})\]$/;
 })
 export class FormulaireDynamique {
   protected readonly t = libellesDeLEcran(LIBELLES_FORMULAIRE_DYNAMIQUE);
+  /** Les anomalies de la saisie, dans la langue de l'écran (ADR-0122). */
+  private readonly tEvaluation = libellesDeLEcran(LIBELLES_EVALUATION_FORMULAIRE, { annonce: false });
   readonly formulaire = input.required<FormulairePublie>();
   readonly libelleEnvoi = input<string>();
   /** Réponses au départ : préremplies à l'ouverture, ou celles d'une saisie reprise. */
@@ -416,7 +419,7 @@ export class FormulaireDynamique {
   });
 
   protected readonly evaluation = computed(() =>
-    evaluerFormulaire(this.formulaire(), this.reponsesAffichees(), this.jour()),
+    evaluerFormulaire(this.formulaire(), this.reponsesAffichees(), this.jour(), this.tEvaluation),
   );
   private readonly posees = computed(() => new Set(this.evaluation().posees));
   /**

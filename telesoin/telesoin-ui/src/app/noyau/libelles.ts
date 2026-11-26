@@ -5,9 +5,8 @@ import { firstValueFrom } from 'rxjs';
 import { urlApi } from './configuration';
 import { SANS_ANNONCE } from './sans-annonce';
 import { CodeDeLangue, FRANCAIS, LANGUES_OFFERTES, languePreferee, memoriserLaLangue } from './langues';
+import { Parametres, Traduction, interpoler } from './textes-livres';
 
-/** Paramètre d'interpolation d'un libellé : {@code {{nom}}}, espaces tolérés. */
-const PARAMETRE = /\{\{\s*([A-Za-z]\w*)\s*\}\}/g;
 
 /** Où la langue de la personne connectée est retenue, à son profil (ADR-0120). */
 const LANGUE_DU_PROFIL = '/api/mon-compte/langue';
@@ -20,15 +19,8 @@ interface LangueDuProfil {
   readonly langue: string | null;
 }
 
-/** Les valeurs d'un libellé, par paramètre; une valeur absente (nulle) s'affiche vide, comme dans un gabarit. */
-export type Parametres = Readonly<Record<string, unknown>>;
-
-/** Substitue à chaque {@code {{nom}}} sa valeur; un paramètre qui n'est pas fourni reste tel quel. */
-export function interpoler(texte: string, parametres: Parametres): string {
-  return texte.replace(PARAMETRE, (trouve, nom: string) =>
-    nom in parametres ? String(parametres[nom] ?? '') : trouve,
-  );
-}
+export { interpoler, livre } from './textes-livres';
+export type { Parametres, Traduction } from './textes-livres';
 
 /** Tient la place d'une valeur citée dans une phrase traduite, le temps de la scinder. */
 export const CITATION = '\u0000';
@@ -211,16 +203,6 @@ export class LibellesDeLInterface {
   }
 }
 
-/** Ce qu'un écran affiche pour une de ses clés, paramètres interpolés. */
-export type Traduction<C extends string> = (cle: C, parametres?: Parametres) => string;
-
-/**
- * La traduction qui ne connaît que les valeurs livrées : ce que rend une fonction de présentation appelée sans
- * la langue de l'écran (essai, message composé hors d'un composant).
- */
-export function livre<T extends Readonly<Record<string, string>>>(livres: T): Traduction<Extract<keyof T, string>> {
-  return (cle, parametres = {}) => interpoler(livres[cle], parametres);
-}
 
 /** Comment un écran sert ses libellés. */
 export interface ServiceDesLibelles {

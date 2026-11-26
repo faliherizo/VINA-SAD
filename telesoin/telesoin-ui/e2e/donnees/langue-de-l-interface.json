@@ -24,5 +24,12 @@
     "sectionAnglaise": "In the “Population dashboard” screen",
     "ecransAnglais": "The screens",
     "titreDeLEcranAnglais": "Population dashboard"
+  },
+  "dictionnaire": {
+    "titreAnglais": "Data dictionary",
+    "avisAnglais": "Table and column descriptions, and the reasons for what the export leaves out, are written in French"
+  },
+  "gouvernance": {
+    "titreAnglais": "AI governance"
   }
 }

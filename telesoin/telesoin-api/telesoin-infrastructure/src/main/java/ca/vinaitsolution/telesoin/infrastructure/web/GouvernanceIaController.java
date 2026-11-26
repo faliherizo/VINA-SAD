@@ -6,6 +6,7 @@ import ca.vinaitsolution.telesoin.application.plateforme.ExporterLInventaireDeLI
 import ca.vinaitsolution.telesoin.application.plateforme.GererLesAutorisationsIa;
 import ca.vinaitsolution.telesoin.application.plateforme.PerimetreDeLIa;
 import ca.vinaitsolution.telesoin.application.plateforme.VueAutorisationIa;
+import ca.vinaitsolution.telesoin.domain.libelle.LangueDeLibelle;
 import ca.vinaitsolution.telesoin.infrastructure.securite.FournisseurContexte;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.UUID;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -50,8 +52,11 @@ public class GouvernanceIaController {
 
     @GetMapping(REGISTRE)
     public ConsulterLaGouvernanceDeLIa.VueGouvernanceIa registre(HttpServletRequest requete,
-                                                                 @PathVariable String code) {
-        return consulter.pourLExploitation(fournisseurContexte.depuis(requete), code);
+                                                                 @PathVariable String code,
+                                                                 @RequestHeader(name = "Accept-Language",
+                                                                         required = false) String langue) {
+        return consulter.pourLExploitation(fournisseurContexte.depuis(requete), code,
+                LangueDeLibelle.depuisEtiquette(langue));
     }
 
     @PostMapping(REGISTRE)
@@ -69,8 +74,11 @@ public class GouvernanceIaController {
     }
 
     @GetMapping("/api/gouvernance-ia")
-    public ConsulterLaGouvernanceDeLIa.VueGouvernanceIa pourLEtablissement(HttpServletRequest requete) {
-        return consulter.pourLEtablissement(fournisseurContexte.depuis(requete));
+    public ConsulterLaGouvernanceDeLIa.VueGouvernanceIa pourLEtablissement(HttpServletRequest requete,
+                                                                           @RequestHeader(name = "Accept-Language",
+                                                                                   required = false) String langue) {
+        // Critère 1.2 (ADR-0122) : la fiche des systèmes dans la langue de l'écran; l'inventaire exporté reste français.
+        return consulter.pourLEtablissement(fournisseurContexte.depuis(requete), LangueDeLibelle.depuisEtiquette(langue));
     }
 
     @PostMapping("/api/gouvernance-ia/systemes/{systeme}/moteur")

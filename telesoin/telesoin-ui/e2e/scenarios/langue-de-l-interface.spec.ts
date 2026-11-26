@@ -272,4 +272,24 @@ test.describe('Langue de l’interface (critère 1.2, US-460)', () => {
     await page.getByRole('button', { name: 'Français', exact: true }).click();
     await expect(page.getByRole('heading', { level: 2, name: DONNEES.aide.titreFrancais })).toBeVisible();
   });
+
+  test('CE-17 — dictionnaire de données et gouvernance de l’IA en anglais; ce que la source rédige en français s’annonce en français (US-488)', async ({ page }) => {
+    test.slow();
+    await seConnecter(page, 'administration');
+    await simulerLApi(page);
+    await page.goto('/dictionnaire-de-donnees');
+    await page.getByRole('button', { name: 'English', exact: true }).click();
+
+    await expect(page.getByRole('heading', { level: 1, name: DONNEES.dictionnaire.titreAnglais })).toBeVisible();
+    await expect(page.locator('main#contenu')).toHaveAttribute('lang', 'en');
+    await expect(page.getByText(DONNEES.dictionnaire.avisAnglais)).toBeVisible();
+    await expect(page.locator('.table__signification[lang="fr"]').first()).toBeVisible();
+    await verifierLEtat(page, 'Langue — dictionnaire de données en anglais');
+
+    await page.goto('/gouvernance-ia');
+    await expect(page.getByRole('heading', { level: 1, name: DONNEES.gouvernance.titreAnglais })).toBeVisible();
+    await expect(page.locator('main#contenu')).toHaveAttribute('lang', 'en');
+    await expect(page.locator('.rubriques dd[lang="fr"]').first()).toBeVisible();
+    await verifierLEtat(page, 'Langue — gouvernance de l’IA en anglais');
+  });
 });
