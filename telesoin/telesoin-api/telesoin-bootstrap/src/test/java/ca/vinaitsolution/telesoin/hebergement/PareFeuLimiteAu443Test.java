@@ -117,6 +117,7 @@ class PareFeuLimiteAu443Test extends SurPostgresReel {
         api = new GenericContainer<>(IMAGE_NGINX).withNetwork(reseau).withNetworkAliases("api")
                 .withCopyToContainer(Transferable.of("""
                         worker_processes 1;
+                        error_log /dev/stderr notice;
                         pid /tmp/nginx.pid;
                         events { worker_connections 256; }
                         stream { server { listen 8080; proxy_pass host.testcontainers.internal:%d; proxy_timeout 1h; } }
