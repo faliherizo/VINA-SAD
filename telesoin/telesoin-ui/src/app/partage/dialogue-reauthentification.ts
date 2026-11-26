@@ -9,7 +9,7 @@ import { SortieVersLeFournisseur } from '../noyau/sortie-vers-le-fournisseur';
 import { Dialogue } from './dialogue';
 import { libellesDeLEcran } from '../noyau/libelles';
 import { LIBELLES_DIALOGUE_REAUTHENTIFICATION } from './libelles-dialogue-reauthentification';
-import { AnnonceDuRefus } from '../noyau/refus-du-serveur';
+import { AnnonceDuRefus } from '../noyau/annonce-du-refus';
 
 /**
  * Confirmation d'identité avant une action sensible (devis 18.9; ADR-0025).

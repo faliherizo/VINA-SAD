@@ -17,7 +17,7 @@ import {
 } from './service-services-rendus';
 import { LIBELLES_SERVICES_RENDUS } from './libelles-services-rendus';
 import { LIBELLES_SERVICE_SERVICES_RENDUS } from './libelles-service-services-rendus';
-import { AnnonceDuRefus } from '../../noyau/refus-du-serveur';
+import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
 
 /**
  * La file des écarts et les corrections à approuver (critères 7.4, 7.5 et 9.1 du Devis, ADR-0043) : sur une

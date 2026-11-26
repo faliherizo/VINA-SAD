@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, OnInit, inject, signal } 
 import { ServiceQuestionsDeRecuperation } from './service-questions-recuperation';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_QUESTIONS_DE_RECUPERATION } from './libelles-questions-de-recuperation';
-import { AnnonceDuRefus } from '../../noyau/refus-du-serveur';
+import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
 
 /** Une ligne du formulaire : la question qu'on écrit, et la réponse qu'on donnera un jour. */
 interface Ligne {

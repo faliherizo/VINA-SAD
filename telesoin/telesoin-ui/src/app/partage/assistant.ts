@@ -4,7 +4,7 @@ import { SiModuleOffert } from '../noyau/si-module-offert';
 import { ServiceAssistant } from './service-assistant';
 import { libellesDeLEcran } from '../noyau/libelles';
 import { LIBELLES_ASSISTANT } from './libelles-assistant';
-import { AnnonceDuRefus } from '../noyau/refus-du-serveur';
+import { AnnonceDuRefus } from '../noyau/annonce-du-refus';
 
 /**
  * Aide automatisée — section 10.6 de l'avis.

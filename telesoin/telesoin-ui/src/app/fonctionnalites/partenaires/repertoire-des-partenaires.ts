@@ -20,7 +20,7 @@ import {
 } from './service-partenaires';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_REPERTOIRE_DES_PARTENAIRES } from './libelles-repertoire-des-partenaires';
-import { AnnonceDuRefus } from '../../noyau/refus-du-serveur';
+import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
 
 /** La fiche telle que le formulaire la tient : un responsable principal, des cases pour la desserte. */
 interface Saisie {

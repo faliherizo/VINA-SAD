@@ -18,7 +18,7 @@ import {
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_CHARGES_DE_CAS } from './libelles-charges-de-cas';
 import { LIBELLES_SERVICE_CHARGES } from './libelles-service-charges';
-import { AnnonceDuRefus } from '../../noyau/refus-du-serveur';
+import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
 
 /**
  * La charge de cas (critère 5.10 du Devis, ADR-0045) : par intervenant, ses usagers attribués comparés à la

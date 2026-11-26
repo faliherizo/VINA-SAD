@@ -14,7 +14,7 @@ import {
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_SUIVI_DES_INTERVENTIONS } from './libelles-suivi-des-interventions';
 import { LIBELLES_SERVICE_SUIVI_DES_INTERVENTIONS } from './libelles-service-suivi-des-interventions';
-import { AnnonceDuRefus } from '../../noyau/refus-du-serveur';
+import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
 
 /**
  * Le suivi des interventions d'une équipe (critère 5.6 du Devis, ADR-0051) : sur une période d'au plus 92 jours,

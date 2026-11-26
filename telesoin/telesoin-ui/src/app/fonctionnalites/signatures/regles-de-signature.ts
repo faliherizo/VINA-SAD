@@ -7,7 +7,7 @@ import { STYLES_SIGNATURES } from './styles-signatures';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_REGLES_DE_SIGNATURE } from './libelles-regles-de-signature';
 import { LIBELLES_SERVICE_SIGNATURES } from '../../partage/libelles-service-signatures';
-import { AnnonceDuRefus } from '../../noyau/refus-du-serveur';
+import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
 
 interface Saisie {
   type: string;

@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@ang
 import { ServiceSecondFacteur } from './service-second-facteur';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_SECOND_FACTEUR } from './libelles-second-facteur';
-import { AnnonceDuRefus } from '../../noyau/refus-du-serveur';
+import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
 
 /**
  * Second facteur d'authentification, réglé par chacun pour lui-même.

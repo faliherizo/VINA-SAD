@@ -23,7 +23,7 @@ import { STYLES_BILLETTERIE } from './styles-billetterie';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_DEMANDES_DE_SOUTIEN } from './libelles-demandes-de-soutien';
 import { LIBELLES_LIBELLES_BILLETTERIE } from './libelles-libelles-billetterie';
-import { AnnonceDuRefus } from '../../noyau/refus-du-serveur';
+import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
 
 /**
  * Demandes de soutien de l'établissement (Devis 14.1, 14.2; ADR-0105) — consigner une demande, obtenir son numéro de

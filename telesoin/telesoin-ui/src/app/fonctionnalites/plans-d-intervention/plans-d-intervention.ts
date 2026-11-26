@@ -37,7 +37,7 @@ import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_PLANS_D_INTERVENTION } from './libelles-plans-d-intervention';
 import { LIBELLES_SERVICE_PLANS_D_INTERVENTION } from './libelles-service-plans-d-intervention';
 import { LIBELLES_REFUS_EN_CLAIR } from '../../partage/libelles-refus-en-clair';
-import { AnnonceDuRefus } from '../../noyau/refus-du-serveur';
+import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
 
 /** Le responsable en cours d'ajout sous un élément. */
 interface AjoutDeResponsable {

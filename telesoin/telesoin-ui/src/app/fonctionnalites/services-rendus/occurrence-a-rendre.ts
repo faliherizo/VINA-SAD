@@ -36,7 +36,7 @@ import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_OCCURRENCE_A_RENDRE } from './libelles-occurrence-a-rendre';
 import { LIBELLES_SERVICE_SERVICES_RENDUS } from './libelles-service-services-rendus';
 import { LIBELLES_PREUVES_DE_CONFIRMATION } from './libelles-preuves-de-confirmation';
-import { AnnonceDuRefus } from '../../noyau/refus-du-serveur';
+import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
 
 type Geste = 'confirmer' | 'corriger';
 

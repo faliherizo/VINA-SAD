@@ -6,7 +6,7 @@ import { ChargeDeTravail, Heures, ServiceCharges, enHeures, refusEnClair, tauxEn
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_CHARGE_DE_TRAVAIL } from './libelles-charge-de-travail';
 import { LIBELLES_SERVICE_CHARGES } from './libelles-service-charges';
-import { AnnonceDuRefus } from '../../noyau/refus-du-serveur';
+import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
 
 /** Mise en page commune aux deux écrans des charges : un tableau défile dans son cadre, jamais la page. */
 export const STYLES_DES_CHARGES = `

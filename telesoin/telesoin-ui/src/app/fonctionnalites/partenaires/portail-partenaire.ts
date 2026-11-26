@@ -14,7 +14,7 @@ import { LIBELLES_REFUS_DE_PARTENAIRE } from './libelles-refus-de-partenaire';
 import { refusDePartenaire } from './refus-de-partenaire';
 import { LIBELLES_DU_PORTAIL_PARTENAIRE } from './libelles-du-portail-partenaire';
 import { Mandat, OrientationRecue, Portail, ServicePartenaires, VisiteDuMandat, dateEnClair } from './service-partenaires';
-import { AnnonceDuRefus } from '../../noyau/refus-du-serveur';
+import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
 
 /** Le geste ouvert : refuser, commenter, écrire ou signaler. */
 interface Geste {

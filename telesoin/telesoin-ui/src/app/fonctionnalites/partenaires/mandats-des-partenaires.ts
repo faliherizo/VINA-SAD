@@ -12,7 +12,7 @@ import { PiecesPartagees } from './pieces-partagees';
 import { ServicesDeclares } from './services-declares';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_MANDATS_DES_PARTENAIRES } from './libelles-mandats-des-partenaires';
-import { AnnonceDuRefus } from '../../noyau/refus-du-serveur';
+import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
 
 /** Le geste ouvert : écrire, mettre fin, ou prendre un signalement en charge. */
 interface Geste {

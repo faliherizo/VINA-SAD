@@ -17,7 +17,7 @@ import {
 } from './service-signatures';
 import { LIBELLES_PANNEAU_DE_SIGNATURE } from './libelles-panneau-de-signature';
 import { LIBELLES_SERVICE_SIGNATURES } from './libelles-service-signatures';
-import { AnnonceDuRefus } from '../noyau/refus-du-serveur';
+import { AnnonceDuRefus } from '../noyau/annonce-du-refus';
 
 const MESSAGES = (traduire: Traduction<keyof typeof LIBELLES_PANNEAU_DE_SIGNATURE>): Readonly<Record<ActionDeSignature, string>> => ({
   get SIGNER() { return traduire('ecran.panneau-de-signature.document-signe-son-contenu-est-fige'); },

@@ -5,7 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { urlApi } from '../noyau/configuration';
 import { LibellesDeLInterface, libellesDeLEcran } from '../noyau/libelles';
 import { LIBELLES_SELECTION_REFERENTIEL } from './libelles-selection-referentiel';
-import { AnnonceDuRefus } from '../noyau/refus-du-serveur';
+import { AnnonceDuRefus } from '../noyau/annonce-du-refus';
 
 /** Une valeur de référentiel, telle que l'API la rend (US-203). */
 export interface ValeurDeReferentiel {

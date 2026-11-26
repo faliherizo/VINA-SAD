@@ -22,7 +22,7 @@ import { STYLES_DES_DEMANDES } from './styles-demandes';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_DEMANDE } from './libelles-demande';
 import { LIBELLES_SERVICE_DEMANDES } from './libelles-service-demandes';
-import { AnnonceDuRefus } from '../../noyau/refus-du-serveur';
+import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
 
 /** Le geste dont le formulaire est ouvert; un seul à la fois, dans le flux de la page. */
 type Geste =

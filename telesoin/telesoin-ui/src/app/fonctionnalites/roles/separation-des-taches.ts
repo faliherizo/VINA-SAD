@@ -7,7 +7,7 @@ import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_SEPARATION_DES_TACHES } from './libelles-separation-des-taches';
-import { AnnonceDuRefus } from '../../noyau/refus-du-serveur';
+import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
 
 /** Critère 18.8 : deux permissions qu'une même personne ne peut détenir ensemble. */
 interface VueIncompatibilite {

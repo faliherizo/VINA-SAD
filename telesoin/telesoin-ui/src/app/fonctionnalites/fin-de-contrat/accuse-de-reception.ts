@@ -6,7 +6,7 @@ import { firstValueFrom } from 'rxjs';
 import { urlApi } from '../../noyau/configuration';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_ACCUSE_DE_RECEPTION } from './libelles-accuse-de-reception';
-import { AnnonceDuRefus } from '../../noyau/refus-du-serveur';
+import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
 
 interface AccuseConsigne {
   readonly code: string;

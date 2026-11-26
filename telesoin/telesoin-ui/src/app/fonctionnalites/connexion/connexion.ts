@@ -10,7 +10,7 @@ import { OffreDeFederation, Session } from '../../noyau/session';
 import { SortieVersLeFournisseur } from '../../noyau/sortie-vers-le-fournisseur';
 import { CompteDeDemonstration, COMPTES_DE_DEMONSTRATION, METIERS } from './comptes-de-demonstration';
 import { LibellesDeLInterface, Traduction, libellesDeLEcran } from '../../noyau/libelles';
-import { AnnonceDuRefus } from '../../noyau/refus-du-serveur';
+import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
 import { LIBELLES_CONNEXION } from './libelles-connexion';
 
 /**

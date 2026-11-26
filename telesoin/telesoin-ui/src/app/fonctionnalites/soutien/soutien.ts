@@ -15,7 +15,7 @@ import { STYLES_SOUTIEN } from './styles-soutien';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_SOUTIEN } from './libelles-soutien';
 import { LIBELLES_SERVICE_SOUTIEN } from './libelles-service-soutien';
-import { AnnonceDuRefus } from '../../noyau/refus-du-serveur';
+import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
 
 type Geste = 'APPROUVER' | 'REFUSER' | 'REVOQUER';
 

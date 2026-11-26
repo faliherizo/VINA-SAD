@@ -20,7 +20,7 @@ import {
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_CONSERVATION } from './libelles-conservation';
 import { LIBELLES_SERVICE_CONSERVATION } from './libelles-service-conservation';
-import { AnnonceDuRefus } from '../../noyau/refus-du-serveur';
+import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
 
 type ModeDeDuree = 'A_FIXER' | 'MOIS' | 'PERMANENTE';
 

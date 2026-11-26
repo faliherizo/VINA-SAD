@@ -8,7 +8,7 @@ import { CiblageLu, Ciblages, ServicePlansDIntervention, TypeDePlan } from './se
 import { libellesDeLEcran, Traduction } from '../../noyau/libelles';
 import { LIBELLES_CIBLAGE_DES_TYPES_DE_PLAN } from './libelles-ciblage-des-types-de-plan';
 import { LIBELLES_REFUS_EN_CLAIR } from '../../partage/libelles-refus-en-clair';
-import { AnnonceDuRefus } from '../../noyau/refus-du-serveur';
+import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
 
 /** Les dimensions d'un ciblage, dans l'ordre du serveur, et ce que l'écran en dit. */
 const DIMENSIONS = (traduire: Traduction<keyof typeof LIBELLES_CIBLAGE_DES_TYPES_DE_PLAN>): readonly { readonly cle: string; readonly libelle: string }[] => ([

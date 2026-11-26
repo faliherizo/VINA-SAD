@@ -1,7 +1,8 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
-import { AnnonceDuRefus, PhraseAvecRefus, RefusDuServeur } from './refus-du-serveur';
+import { AnnonceDuRefus, PhraseAvecRefus } from './annonce-du-refus';
+import { RefusDuServeur } from './refus-du-serveur';
 
 @Component({ imports: [AnnonceDuRefus], template: '<p [tsRefusDuServeur]="texte()">{{ texte() }}</p>' })
 class Essai {

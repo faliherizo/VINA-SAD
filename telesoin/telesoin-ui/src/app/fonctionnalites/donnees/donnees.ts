@@ -7,7 +7,7 @@ import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_DONNEES } from './libelles-donnees';
-import { AnnonceDuRefus } from '../../noyau/refus-du-serveur';
+import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
 
 /** Fichier d'un paquet, tel que son manifeste le décrit (FONC-T07). */
 export interface VueFichier {

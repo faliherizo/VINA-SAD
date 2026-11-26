@@ -22,7 +22,7 @@ import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_CONTINUITE } from './libelles-continuite';
 import { LIBELLES_SERVICE_PLANIFICATION } from './libelles-service-planification';
 import { LIBELLES_SERVICE_CONTINUITE } from './libelles-service-continuite';
-import { AnnonceDuRefus } from '../../noyau/refus-du-serveur';
+import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
 
 /**
  * Continuité des suivis (critères 2.7, 5.5, 5.11 et 5.12 du Devis, ADR-0044). Le pilotage y remplace un

@@ -5,7 +5,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
-import { PhraseAvecRefus } from '../../noyau/refus-du-serveur';
+import { PhraseAvecRefus } from '../../noyau/annonce-du-refus';
 import { libellesDeLEcran, Traduction } from '../../noyau/libelles';
 import { LIBELLES_CYCLES_DE_VIE } from './libelles-cycles-de-vie';
 

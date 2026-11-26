@@ -7,7 +7,7 @@ import {
   ServiceExportDuDossier,
 } from './service-export-du-dossier';
 import { libellesDeLEcran } from '../../noyau/libelles';
-import { PhraseAvecRefus } from '../../noyau/refus-du-serveur';
+import { PhraseAvecRefus } from '../../noyau/annonce-du-refus';
 import { LIBELLES_EXPORT_DU_DOSSIER } from './libelles-export-du-dossier';
 import { LIBELLES_SERVICE_EXPORT_DU_DOSSIER } from './libelles-service-export-du-dossier';
 
