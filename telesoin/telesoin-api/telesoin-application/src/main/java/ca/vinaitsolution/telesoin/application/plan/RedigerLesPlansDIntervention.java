@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.application.plan;
 
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.application.plan.VuesDesPlans.VueDemandeDOrigine;
 import ca.vinaitsolution.telesoin.application.plan.VuesDesPlans.VueOption;
 import ca.vinaitsolution.telesoin.application.plan.VuesDesPlans.VueResponsablesPossibles;
 import ca.vinaitsolution.telesoin.application.plan.VuesDesPlans.VueTypePropose;
@@ -12,7 +13,9 @@ import ca.vinaitsolution.telesoin.domain.organisation.Equipe;
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.plan.DemandesDOrigine;
 import ca.vinaitsolution.telesoin.domain.plan.PlanDIntervention;
 import ca.vinaitsolution.telesoin.domain.plan.TypeDePlan;
 import ca.vinaitsolution.telesoin.domain.plan.VersionDuPlan;
@@ -45,8 +48,16 @@ public class RedigerLesPlansDIntervention {
     private final Clock horloge;
     private final Supplier<UUID> identifiants;
 
-    /** Les annuaires où se vérifient les responsables nommés. */
-    public record Annuaires(DepotOrganisation organisation, DepotComptes comptes) {
+    /**
+     * Les annuaires où se vérifie ce qu'un plan nomme : ses responsables, et la demande de services d'où il découle
+     * (ADR-0124).
+     */
+    public record Annuaires(DepotOrganisation organisation, DepotComptes comptes, DemandesDOrigine demandes) {
+
+        /** Sans demandes de services lisibles : un plan ne peut alors découler d'aucune. */
+        public Annuaires(DepotOrganisation organisation, DepotComptes comptes) {
+            this(organisation, comptes, DemandesDOrigine.AUCUNE);
+        }
     }
 
     /** L'horloge et la source d'identifiants, injectées pour que les essais soient déterministes. */
@@ -77,7 +88,8 @@ public class RedigerLesPlansDIntervention {
      * Ouvrir un plan.
      *
      * @param type                  identifiant d'une valeur active du référentiel « type-de-plan »
-     * @param demandeDeService      demande de services d'où le plan découle (lot C), identifiant opaque facultatif
+     * @param demandeDeService      demande de services d'où le plan découle, facultative : une demande de cet usager
+     *                              que la personne peut lire (ADR-0124)
      * @param contexteDIntervention code du référentiel « contexte-d-intervention » que la personne déclare, ou
      *                              {@code null} (critère 4.9)
      */
@@ -127,15 +139,30 @@ public class RedigerLesPlansDIntervention {
                 .toList();
     }
 
+    /**
+     * Les demandes de services de l'usager d'où un plan peut découler : celles que la personne peut lire, les plus
+     * récentes d'abord (critère 4.2, ADR-0124).
+     */
+    @Journalise(ActeJournalise.CONSULTER_LES_DEMANDES_D_ORIGINE_POSSIBLES)
+    public List<VueDemandeDOrigine> demandesPossibles(ContexteAutorisation contexte, IdentifiantUsager usager) {
+        exigerLaRedaction(contexte, usager);
+        return saisie.annuaires().demandes().deLUsager(contexte, usager).stream()
+                .filter(demande -> demande.concerne(usager))
+                .map(VueDemandeDOrigine::de)
+                .toList();
+    }
+
     @Journalise(ActeJournalise.OUVRIR_UN_PLAN_D_INTERVENTION)
     public UUID ouvrir(ContexteAutorisation contexte, IdentifiantUsager usager, Ouverture ouverture) {
         exigerLaRedaction(contexte, usager);
         TypeDePlan type = TypeDePlan.depuis(acces.referentiels().exigerActive(contexte.etablissement(),
                 TypeDePlan.REFERENTIEL, ouverture.type()));
         proposes.exigerALOuverture(contexte, usager, ouverture.contexteDIntervention(), type);
+        Optional<UUID> demande = Optional.ofNullable(ouverture.demandeDeService())
+                .map(choisie -> exigerLaDemandeDOrigine(contexte, usager, choisie));
         PlanDIntervention.EnteteDuPlan entete = new PlanDIntervention.EnteteDuPlan(identifiants.get(),
                 contexte.etablissement(), usager, new PlanDIntervention.Designation(type.id(), ouverture.titre(),
-                        Optional.ofNullable(ouverture.demandeDeService())));
+                        demande));
         PlanDIntervention plan = PlanDIntervention.ouvrir(entete, type,
                 saisie.contenu(contexte, usager, Optional.empty(), ouverture.contenu()), auteur(contexte));
         acces.depot().ouvrir(plan);
@@ -153,6 +180,21 @@ public class RedigerLesPlansDIntervention {
                 saisie.contenu(contexte, usager, Optional.of(plan.derniere()), revision.contenu()), auteur(contexte));
         acces.depot().ajouterVersion(plan, version);
         return version.numero();
+    }
+
+    /**
+     * La demande choisie existe dans l'établissement, la personne peut la lire, et c'est une demande de cet usager :
+     * un identifiant saisi à la main ne rattache pas un plan à la demande d'un autre.
+     */
+    private UUID exigerLaDemandeDOrigine(ContexteAutorisation contexte, IdentifiantUsager usager, UUID choisie) {
+        DemandesDOrigine.DemandeDOrigine demande = saisie.annuaires().demandes().lisible(contexte, choisie)
+                .orElseThrow(() -> new RegleMetierViolee("La demande de services choisie est introuvable dans votre "
+                        + "établissement ou hors de votre portée : choisissez-la parmi les demandes de l'usager."));
+        if (!demande.concerne(usager)) {
+            throw new RegleMetierViolee("La demande de services choisie concerne un autre usager : un plan ne découle "
+                    + "que d'une demande de son propre usager.");
+        }
+        return demande.identifiant();
     }
 
     private PlanDIntervention.Auteur auteur(ContexteAutorisation contexte) {

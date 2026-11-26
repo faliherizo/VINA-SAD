@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.application.demande;
 
 import ca.vinaitsolution.telesoin.application.demande.VuesDesDemandes.VueDemande;
 import ca.vinaitsolution.telesoin.application.demande.VuesDesDemandes.VueDetail;
+import ca.vinaitsolution.telesoin.application.demande.VuesDesDemandes.VuePlanIssu;
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.domain.cyclevie.DefinitionDeCycleDeVie;
 import ca.vinaitsolution.telesoin.domain.demande.CategorieDeFile;
@@ -9,6 +10,7 @@ import ca.vinaitsolution.telesoin.domain.demande.DemandeDeService;
 import ca.vinaitsolution.telesoin.domain.demande.DepotDemandes;
 import ca.vinaitsolution.telesoin.domain.demande.EvenementDeDemande;
 import ca.vinaitsolution.telesoin.domain.demande.JalonsDeLaDemande;
+import ca.vinaitsolution.telesoin.domain.demande.PlansIssusDesDemandes;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.Page;
@@ -32,9 +34,17 @@ import java.util.UUID;
 public class ConsulterLesDemandes {
 
     private final AccesAuxDemandes acces;
+    private final PlansIssusDesDemandes plans;
 
+    /** Sans plans d'intervention lisibles : une demande se lit sans les plans qui en découlent. */
     public ConsulterLesDemandes(SourcesDesDemandes sources) {
+        this(sources, PlansIssusDesDemandes.AUCUN);
+    }
+
+    /** @param plans les plans d'intervention, lus pour nommer ceux qui découlent d'une demande (ADR-0124) */
+    public ConsulterLesDemandes(SourcesDesDemandes sources, PlansIssusDesDemandes plans) {
         this.acces = new AccesAuxDemandes(sources);
+        this.plans = plans;
     }
 
     /**
@@ -78,9 +88,13 @@ public class ConsulterLesDemandes {
         RedactionDesVues redaction = new RedactionDesVues(acces, contexte);
         DefinitionDeCycleDeVie cycle = redaction.cycleDe(demande);
         List<EvenementDeDemande> historique = acces.sources().demandes().historique(contexte, demande.identifiant());
+        List<VuePlanIssu> issus = plans.issusDe(contexte, demande.usager(), demande.identifiant()).stream()
+                .map(plan -> new VuePlanIssu(plan.identifiant().toString(), plan.usager().toString(), plan.type(),
+                        plan.titre()))
+                .toList();
         return new VueDetail(redaction.demande(demande),
                 RedactionDesVues.jalons(JalonsDeLaDemande.de(demande.recueA(), historique)),
-                historique.stream().map(ligne -> redaction.evenement(ligne, cycle)).toList());
+                historique.stream().map(ligne -> redaction.evenement(ligne, cycle)).toList(), issus);
     }
 
     private DepotDemandes.Lecture lecture(ContexteAutorisation contexte, RedactionDesVues redaction) {

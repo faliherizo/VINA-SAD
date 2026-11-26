@@ -83,6 +83,22 @@ type Geste =
               </dd>
             </div>
             <div><dt>{{ t('ecran.demande.elements-manquants') }}</dt><dd>{{ vue.demande.elementsManquants ?? t('ecran.demande.aucun-la-demande-est-complete') }}</dd></div>
+            <div>
+              <dt>{{ t('ecran.demande.plans-d-intervention-issus') }}</dt>
+              <dd>
+                @if (vue.plans?.length) {
+                  <ul class="plans-issus">
+                    @for (plan of vue.plans; track plan.identifiant) {
+                      <li>
+                        <a routerLink="/plans-d-intervention" [queryParams]="{ usager: plan.usager, plan: plan.identifiant }">{{ t('ecran.demande.plan-issu', { type: plan.type, titre: plan.titre }) }}</a>
+                      </li>
+                    }
+                  </ul>
+                } @else {
+                  {{ t('ecran.demande.aucun-plan-issu') }}
+                }
+              </dd>
+            </div>
           </dl>
         </div>
       </section>

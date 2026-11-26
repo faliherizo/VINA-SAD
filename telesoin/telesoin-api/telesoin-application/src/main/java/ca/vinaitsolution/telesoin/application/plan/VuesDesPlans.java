@@ -1,11 +1,13 @@
 package ca.vinaitsolution.telesoin.application.plan;
 
 import ca.vinaitsolution.telesoin.application.questionnaire.DimensionsDeCiblage;
+import ca.vinaitsolution.telesoin.domain.plan.DemandesDOrigine.DemandeDOrigine;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * Ce que les écrans lisent d'un plan d'intervention (critères 4.2 et 4.11). Tout y est dit en clair —
@@ -79,10 +81,35 @@ public final class VuesDesPlans {
      * Un plan, sa chronologie (la plus récente d'abord) et la version à lire d'abord : celle qui est en
      * vigueur, ou la plus récente si aucune ne l'est encore.
      *
+     * @param demandeDeService la demande de services d'où découle le plan, {@code null} s'il n'en découle d'aucune
      * @param versionEnVigueur numéro de la version en vigueur aujourd'hui, {@code null} si aucune
      */
-    public record VuePlan(String identifiant, VueTypeDePlan type, String titre, String demandeDeService,
+    public record VuePlan(String identifiant, VueTypeDePlan type, String titre, VueDemandeDOrigine demandeDeService,
                           Integer versionEnVigueur, List<VueVersionResumee> chronologie, VueVersion courante) {
+
+        /** Le même plan, sa demande d'origine nommée telle que la personne peut la lire. */
+        VuePlan avecDemande(VueDemandeDOrigine demande) {
+            return new VuePlan(identifiant, type, titre, demande, versionEnVigueur, chronologie, courante);
+        }
+    }
+
+    /**
+     * Une demande de services d'où un plan découle, ou qu'une ouverture peut viser (critère 4.2, ADR-0124).
+     *
+     * @param libelle le service demandé et l'objet abrégé; {@code null}, comme l'état et la réception, quand la
+     *                personne ne peut pas lire la demande ({@code lisible} faux) : seul l'identifiant reste
+     */
+    public record VueDemandeDOrigine(String identifiant, String libelle, String etat, Instant recueA,
+                                     boolean lisible) {
+
+        static VueDemandeDOrigine de(DemandeDOrigine demande) {
+            return new VueDemandeDOrigine(demande.identifiant().toString(), demande.libelle(), demande.etat(),
+                    demande.recueA(), true);
+        }
+
+        static VueDemandeDOrigine illisible(UUID demande) {
+            return new VueDemandeDOrigine(demande.toString(), null, null, null, false);
+        }
     }
 
     /** Une ligne de la liste des plans d'un usager. */

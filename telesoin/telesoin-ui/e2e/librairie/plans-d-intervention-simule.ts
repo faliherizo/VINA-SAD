@@ -1,5 +1,7 @@
 import { Page, Route } from '@playwright/test';
 
+import registreUsagers from '../donnees/registre-usagers.json' with { type: 'json' };
+
 /**
  * Doublure des plans d'intervention (lot D1, critères 4.2 et 4.11, ADR-0030) : les cinq types semés par
  * le serveur, les responsables possibles, et des plans propres à la page que l'ouverture et la révision
@@ -43,7 +45,30 @@ interface Plan {
   usager: string;
   type: (typeof TYPES)[number];
   titre: string;
+  /** La demande de services d'où le plan découle (ADR-0124), parmi DEMANDES_D_ORIGINE. */
+  demande?: string;
   versions: Version[];
+}
+
+/**
+ * Les demandes de services que la page peut lire, telles que le port des plans les nomme (critère 4.2, ADR-0124) :
+ * mêmes identifiants et usagers que la doublure des demandes (demandes-simulees.ts).
+ */
+const DEMANDES_D_ORIGINE = [
+  { identifiant: 'd0000001-0000-4000-8000-000000000001', usager: '9629ae7d-c43e-47d5-bb40-74b3af9d01a8',
+    libelle: 'Soins infirmiers — Soins de plaie après chirurgie de la hanche, congé prévu demain.', etat: 'Reçue',
+    recueA: '2026-11-18T09:00:00Z', lisible: true },
+  { identifiant: 'd0000001-0000-4000-8000-000000000002', usager: '0e8633a8-e99a-453c-bb22-c04341345641',
+    libelle: 'Soins infirmiers — Aide au bain deux fois par semaine.', etat: 'En traitement',
+    recueA: '2026-11-08T09:00:00Z', lisible: true },
+];
+
+function demandeDOrigine(plan: Plan) {
+  const demande = DEMANDES_D_ORIGINE.find((candidate) => candidate.identifiant === plan.demande);
+  if (!plan.demande) return null;
+  if (!demande) return { identifiant: plan.demande, libelle: null, etat: null, recueA: null, lisible: false };
+  const { usager: _usager, ...vue } = demande;
+  return vue;
 }
 
 /** Aujourd'hui au calendrier du poste, comme le champ de date de l'écran. */
@@ -97,6 +122,7 @@ function planDeDepart(): Plan {
     usager: '9629ae7d-c43e-47d5-bb40-74b3af9d01a8',
     type: TYPES[0],
     titre: 'PTI — soins de plaie',
+    demande: 'd0000001-0000-4000-8000-000000000001',
     versions: [
       { numero: 1, enVigueurLe: '2026-10-01', auteur: 'inf.tremblay', enregistreeA: '2026-10-01T14:00:00Z', motif: null,
         elements: [element('00000080-0000-4000-8000-000000000001', 'Cicatrisation de la plaie', 'ACTIF',
@@ -157,7 +183,7 @@ function vuePlan(plan: Plan) {
   const enVigueur = [...plan.versions].reverse().find((version) => version.enVigueurLe <= AUJOURDHUI);
   const courante = enVigueur ?? plan.versions.at(-1)!;
   return {
-    identifiant: plan.identifiant, type: plan.type, titre: plan.titre, demandeDeService: null,
+    identifiant: plan.identifiant, type: plan.type, titre: plan.titre, demandeDeService: demandeDOrigine(plan),
     versionEnVigueur: enVigueur?.numero ?? null,
     chronologie: [...plan.versions].reverse().map((version) => resume(plan, version)),
     courante: { resume: resume(plan, courante), elements: courante.elements },
@@ -284,6 +310,13 @@ export async function simulerLesPlansDIntervention(page: Page): Promise<void> {
   const plans: Plan[] = [planDeDepart()];
   let compteur = 1;
 
+  // Un usager du registre par son identifiant : le lien d'une demande vers ses plans l'ouvre ainsi (ADR-0124).
+  await page.route(/\/api\/registre-usagers\/[0-9a-f-]{36}$/, async (route) => {
+    const identifiant = new URL(route.request().url()).pathname.split('/').at(-1);
+    const usager = registreUsagers.elements.find((candidat) => candidat.identifiant === identifiant);
+    await route.fulfill(usager ? { json: usager } : { status: 404, contentType: 'application/problem+json',
+      json: { title: 'Introuvable', status: 404, detail: 'Usager introuvable.' } });
+  });
   await page.route('**/api/plans-d-intervention/types', async (route) => {
     await route.fulfill({ json: TYPES });
   });
@@ -317,6 +350,11 @@ export async function simulerLesPlansDIntervention(page: Page): Promise<void> {
     const url = new URL(route.request().url());
     const [, usager, identifiant, sorte, numero] = url.pathname.split('/api/plans-d-intervention/usagers')[1].split('/');
     const plan = plans.find((candidat) => candidat.identifiant === identifiant && candidat.usager === usager);
+    if (identifiant === 'demandes-possibles') {
+      await route.fulfill({ json: DEMANDES_D_ORIGINE.filter((demande) => demande.usager === usager)
+        .map(({ usager: _usager, ...vue }) => vue) });
+      return;
+    }
     if (identifiant === 'types-proposes') {
       await route.fulfill({ json: typesProposes(ciblages, url.searchParams.get('contexte')) });
       return;
@@ -326,7 +364,8 @@ export async function simulerLesPlansDIntervention(page: Page): Promise<void> {
         await route.fulfill({ json: plans.filter((candidat) => candidat.usager === usager).map(vueResume) });
         return;
       }
-      const corps = route.request().postDataJSON() as { type: string; titre: string; contenu: ContenuRecu };
+      const corps = route.request().postDataJSON() as { type: string; titre: string; contenu: ContenuRecu;
+        demandeDeService?: string };
       const type = TYPES.find((candidat) => candidat.identifiant === corps.type);
       if (!type || !corps.titre || !corps.contenu?.elements?.length) {
         await route.fulfill({ status: 400, contentType: 'application/problem+json', json: { title: 'Requête invalide', status: 400, detail: 'Indiquez le type, le titre et au moins un élément.' } });
@@ -343,9 +382,19 @@ export async function simulerLesPlansDIntervention(page: Page): Promise<void> {
         await refuser(route, motifDuRefus);
         return;
       }
+      // La demande choisie est une demande de cet usager, lisible : le serveur le vérifie (ADR-0124).
+      const origine = DEMANDES_D_ORIGINE.find((demande) => demande.identifiant === corps.demandeDeService);
+      if (corps.demandeDeService && !origine) {
+        await refuser(route, 'La demande de services choisie est introuvable dans votre établissement ou hors de votre portée : choisissez-la parmi les demandes de l\'usager.');
+        return;
+      }
+      if (origine && origine.usager !== usager) {
+        await refuser(route, 'La demande de services choisie concerne un autre usager : un plan ne découle que d\'une demande de son propre usager.');
+        return;
+      }
       compteur++;
       const nouveau: Plan = { identifiant: `00000079-0000-4000-8000-${String(compteur).padStart(12, '0')}`, usager, type,
-        titre: corps.titre, versions: [{ numero: 1, enVigueurLe: corps.contenu.enVigueurLe, auteur: 'inf.tremblay',
+        titre: corps.titre, demande: origine?.identifiant, versions: [{ numero: 1, enVigueurLe: corps.contenu.enVigueurLe, auteur: 'inf.tremblay',
           enregistreeA: '2026-11-19T15:00:00Z', motif: null,
           elements: corps.contenu.elements.map((recu, rang) => versElement(recu, rang, compteur)) }] };
       plans.push(nouveau);

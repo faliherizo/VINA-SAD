@@ -118,4 +118,11 @@ export const LIBELLES_PLANS_D_INTERVENTION = {
   'ecran.plans-d-intervention.ajoute-a-l-element': '{{libelle}} ajouté à l’élément {{index}}.',
   'ecran.plans-d-intervention.plan-ouvert-version-1-enregistree': 'Plan ouvert, version 1 enregistrée.',
   'ecran.plans-d-intervention.version-enregistree': 'Version {{numero}} enregistrée.',
+  'ecran.plans-d-intervention.demande-de-services-facultative': 'Demande de services d’origine (facultatif)',
+  'ecran.plans-d-intervention.aucune-demande': 'Aucune',
+  'ecran.plans-d-intervention.demande-option': '{{libelle}} — {{etat}}, reçue le {{recueA}}',
+  'ecran.plans-d-intervention.demande-de-services-aide': 'Le plan découle d’une demande de cet usager que vous pouvez lire; le serveur le vérifie.',
+  'ecran.plans-d-intervention.demande-de-services': 'Demande de services',
+  'ecran.plans-d-intervention.demande-etat-et-reception': '— {{etat}}, reçue le {{recueA}}',
+  'ecran.plans-d-intervention.demande-non-lisible': 'Demande de services hors de votre accès',
 } as const;

@@ -68,7 +68,7 @@ final class LectureDesPlans {
         VersionDuPlan courante = plan.enVigueurAu(jour).orElse(plan.derniere());
         PlanDIntervention.Designation designation = plan.entete().designation();
         return new VuePlan(plan.identifiant().toString(), type(types.apply(designation.type())), designation.titre(),
-                designation.demandeDeService().map(UUID::toString).orElse(null),
+                designation.demandeDeService().map(VuesDesPlans.VueDemandeDOrigine::illisible).orElse(null),
                 plan.enVigueurAu(jour).map(VersionDuPlan::numero).orElse(null),
                 plan.versions().reversed().stream().map(version -> resume(plan, version)).toList(),
                 version(plan, courante));

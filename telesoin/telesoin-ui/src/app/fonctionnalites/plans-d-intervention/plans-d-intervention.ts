@@ -2,6 +2,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { DateRegionale } from '../../noyau/formats-regionaux';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
 import { Notifications } from '../../noyau/notifications';
@@ -13,6 +14,7 @@ import {
   Comparaison,
   ContenuSaisi,
   ContexteDIntervention,
+  DemandeDOrigine,
   ElementSaisi,
   EtatDeLElement,
   NatureDuResponsable,
@@ -62,7 +64,8 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
 @Component({
   selector: 'ts-plans-d-intervention',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AnnonceDuRefus, CiblageDesTypesDePlan, DateRegionale, FormsModule, NgTemplateOutlet, PanneauDeSignature],
+  imports: [AnnonceDuRefus, CiblageDesTypesDePlan, DateRegionale, FormsModule, NgTemplateOutlet, PanneauDeSignature,
+    RouterLink],
   styles: `
     .ts-carte + .ts-carte {
       margin-top: var(--ts-espace-5);
@@ -412,6 +415,17 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
                   <input id="plan-titre" class="ts-champ__controle" name="titre" maxlength="200" required
                          [(ngModel)]="titre" />
                 </div>
+                <div class="champ">
+                  <label for="plan-demande">{{ t('ecran.plans-d-intervention.demande-de-services-facultative') }}</label>
+                  <select id="plan-demande" class="ts-champ__controle" name="demande" [(ngModel)]="demandeChoisie"
+                          aria-describedby="plan-demande-aide">
+                    <option value="">{{ t('ecran.plans-d-intervention.aucune-demande') }}</option>
+                    @for (demande of demandesPossibles(); track demande.identifiant) {
+                      <option [value]="demande.identifiant">{{ t('ecran.plans-d-intervention.demande-option', { libelle: demande.libelle, etat: demande.etat, recueA: (demande.recueA | date: 'mediumDate') }) }}</option>
+                    }
+                  </select>
+                  <p class="aide" id="plan-demande-aide">{{ t('ecran.plans-d-intervention.demande-de-services-aide') }}</p>
+                </div>
               </div>
               @if (nonProposes().length > 0) {
                 <div class="non-proposes" aria-labelledby="titre-non-proposes">
@@ -442,6 +456,17 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
             @if (lu.type.professionResponsable) {
               <dt>{{ t('ecran.plans-d-intervention.profession-responsable') }}</dt>
               <dd>{{ lu.type.professionResponsable }}</dd>
+            }
+            @if (lu.demandeDeService; as demande) {
+              <dt>{{ t('ecran.plans-d-intervention.demande-de-services') }}</dt>
+              <dd>
+                @if (demande.lisible) {
+                  <a [routerLink]="['/demandes', demande.identifiant]">{{ demande.libelle }}</a>
+                  {{ t('ecran.plans-d-intervention.demande-etat-et-reception', { etat: demande.etat, recueA: (demande.recueA | date: 'mediumDate') }) }}
+                } @else {
+                  {{ t('ecran.plans-d-intervention.demande-non-lisible') }}
+                }
+              </dd>
             }
             <dt>{{ t('ecran.plans-d-intervention.version-en-vigueur-2') }}</dt>
             <dd>{{ lu.versionEnVigueur ? t('ecran.plans-d-intervention.version', { versionEnVigueur: lu.versionEnVigueur }) : t('ecran.plans-d-intervention.aucune-la-premiere-version-est-a-venir') }}</dd>
@@ -743,6 +768,7 @@ export class PlansDIntervention {
   private readonly service = inject(ServicePlansDIntervention);
   private readonly notifications = inject(Notifications);
   private readonly contexte = inject(ContexteUtilisateur);
+  private readonly route = inject(ActivatedRoute);
 
   protected readonly usagers = signal<readonly UsagerTrouve[]>([]);
   protected readonly choisi = signal<UsagerTrouve | null>(null);
@@ -756,6 +782,8 @@ export class PlansDIntervention {
     this.proposes().filter((examen) => examen.propose).map((examen) => examen.type));
   protected readonly nonProposes = computed(() => this.proposes().filter((examen) => !examen.propose));
   protected readonly contextes = signal<readonly ContexteDIntervention[]>([]);
+  /** Les demandes de services de l'usager d'où le plan ouvert peut découler (critère 4.2, ADR-0124). */
+  protected readonly demandesPossibles = signal<readonly DemandeDOrigine[]>([]);
   protected readonly erreurDEnregistrement = signal('');
   protected readonly problemes = signal<readonly ProblemeDuDossier[]>([]);
   protected readonly possibles = signal<ResponsablesPossibles>({ equipes: [], intervenants: [] });
@@ -775,6 +803,7 @@ export class PlansDIntervention {
   protected terme = '';
   protected typeChoisi = '';
   protected contexteChoisi = '';
+  protected demandeChoisie = '';
   protected titre = '';
   protected contenu: ContenuSaisi = { enVigueurLe: '', motif: '', elements: [] };
   protected de = 1;
@@ -782,6 +811,12 @@ export class PlansDIntervention {
 
   constructor() {
     void this.chargerLesUsagers();
+    // Un lien depuis une demande de services (ADR-0124) nomme l'usager et le plan : l'écran s'ouvre sur eux.
+    const parametres = this.route.snapshot.queryParamMap;
+    const usager = parametres.get('usager');
+    if (usager) {
+      void this.ouvrirDepuisLeLien(usager, parametres.get('plan'));
+    }
   }
 
   protected bilan = (valeur: Parameters<typeof bilanEnClair>[0]) => bilanEnClair(valeur, this.t);
@@ -888,6 +923,7 @@ export class PlansDIntervention {
     }
     this.typeChoisi = '';
     this.contexteChoisi = '';
+    this.demandeChoisie = '';
     this.titre = '';
     this.contenu = { enVigueurLe: aujourdhui(), motif: '', elements: [elementVierge()] };
     this.ajouts = [];
@@ -959,7 +995,7 @@ export class PlansDIntervention {
     }
     try {
       const identifiant = await this.service.ouvrir(usager.identifiant, this.typeChoisi, this.titre, this.contenu,
-        this.contexteChoisi);
+        this.contexteChoisi, this.demandeChoisie);
       this.succes(this.t('ecran.plans-d-intervention.plan-ouvert-version-1-enregistree'));
       await this.chargerLesPlans(usager);
       await this.lire(identifiant);
@@ -1016,15 +1052,17 @@ export class PlansDIntervention {
   /** Les listes du formulaire; à l'ouverture seulement, les contextes et les types proposés. */
   private async chargerLesListes(aLOuverture: boolean): Promise<void> {
     const usager = this.choisi();
-    const [possibles, problemes, contextes] = await Promise.allSettled([
+    const [possibles, problemes, contextes, demandes] = await Promise.allSettled([
       this.service.responsables(),
       usager ? this.service.problemes(usager.identifiant) : Promise.resolve([]),
       aLOuverture ? this.service.contextes() : Promise.resolve([]),
+      aLOuverture && usager ? this.service.demandesPossibles(usager.identifiant) : Promise.resolve([]),
       aLOuverture ? this.chargerLesTypesProposes() : Promise.resolve(),
     ]);
     this.possibles.set(possibles.status === 'fulfilled' ? possibles.value : { equipes: [], intervenants: [] });
     this.problemes.set(problemes.status === 'fulfilled' ? problemes.value.filter((probleme) => probleme.actif) : []);
     this.contextes.set(contextes.status === 'fulfilled' ? contextes.value : []);
+    this.demandesPossibles.set(demandes.status === 'fulfilled' ? demandes.value : []);
   }
 
   /** Les types examinés pour l'usager choisi, dans le contexte déclaré; aucun si la lecture échoue. */
@@ -1034,6 +1072,19 @@ export class PlansDIntervention {
       this.proposes.set(usager ? await this.service.typesProposes(usager.identifiant, this.contexteChoisi) : []);
     } catch {
       this.proposes.set([]);
+    }
+  }
+
+  /** L'usager nommé par le lien, puis le plan s'il en nomme un; un lien périmé laisse la recherche affichée. */
+  private async ouvrirDepuisLeLien(identifiant: string, plan: string | null): Promise<void> {
+    try {
+      await this.choisir(await this.service.usager(identifiant));
+    } catch {
+      // L'intercepteur a présenté le refus : usager introuvable ou hors de portée.
+      return;
+    }
+    if (plan) {
+      await this.lire(plan);
     }
   }
 

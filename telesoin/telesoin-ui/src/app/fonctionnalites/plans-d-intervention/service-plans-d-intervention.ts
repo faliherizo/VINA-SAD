@@ -123,11 +123,23 @@ export interface VersionLue {
   readonly elements: readonly ElementLu[];
 }
 
+/**
+ * Une demande de services d'où un plan découle ou peut découler (critère 4.2, ADR-0124). Une demande que la personne ne
+ * peut plus lire garde son identifiant, sans libellé (`lisible` faux).
+ */
+export interface DemandeDOrigine {
+  readonly identifiant: string;
+  readonly libelle?: string | null;
+  readonly etat?: string | null;
+  readonly recueA?: string | null;
+  readonly lisible: boolean;
+}
+
 export interface PlanLu {
   readonly identifiant: string;
   readonly type: TypeDePlan;
   readonly titre: string;
-  readonly demandeDeService?: string | null;
+  readonly demandeDeService?: DemandeDOrigine | null;
   readonly versionEnVigueur?: number | null;
   readonly chronologie: readonly VersionResumee[];
   readonly courante: VersionLue;
@@ -226,6 +238,17 @@ export class ServicePlansDIntervention {
     );
   }
 
+  /** Un usager du registre, pour ouvrir ses plans depuis un lien (une demande de services, ADR-0124). */
+  usager(identifiant: string): Promise<UsagerTrouve> {
+    return firstValueFrom(this.http.get<UsagerTrouve>(urlApi(`/api/registre-usagers/${encodeURIComponent(identifiant)}`)));
+  }
+
+  /** Les demandes de services de l'usager d'où un plan peut découler : celles que la personne peut lire. */
+  demandesPossibles(usager: string): Promise<DemandeDOrigine[]> {
+    return firstValueFrom(this.http.get<DemandeDOrigine[]>(
+      urlApi(`/api/plans-d-intervention/usagers/${encodeURIComponent(usager)}/demandes-possibles`)));
+  }
+
   types(): Promise<TypeDePlan[]> {
     return firstValueFrom(this.http.get<TypeDePlan[]>(urlApi('/api/plans-d-intervention/types')));
   }
@@ -288,10 +311,12 @@ export class ServicePlansDIntervention {
     );
   }
 
-  async ouvrir(usager: string, type: string, titre: string, contenu: ContenuSaisi, contexte = ''): Promise<string> {
+  async ouvrir(usager: string, type: string, titre: string, contenu: ContenuSaisi, contexte = '',
+    demande = ''): Promise<string> {
     const accuse = await firstValueFrom(
       this.http.post<{ identifiant: string }>(adresse(usager), {
         type, titre: titre.trim(), contenu: envoi(contenu), ...(contexte ? { contexteDIntervention: contexte } : {}),
+        ...(demande ? { demandeDeService: demande } : {}),
       }),
     );
     return accuse.identifiant;

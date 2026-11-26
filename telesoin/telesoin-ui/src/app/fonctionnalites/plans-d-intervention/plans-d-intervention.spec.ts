@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 
 import { urlApi } from '../../noyau/configuration';
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
@@ -30,6 +31,7 @@ describe('Plans d’intervention', () => {
     lireLaVersion(plan: PlanLu, numero: number): Promise<void>;
     comparer(plan: PlanLu): Promise<void>;
     preparerLOuverture(): Promise<void>;
+    demandeChoisie: string;
     preparerLaRevision(plan: PlanLu): Promise<void>;
     ajouterUnElement(): void;
     retirerLElement(index: number): void;
@@ -84,10 +86,12 @@ describe('Plans d’intervention', () => {
     return (fixture.nativeElement as HTMLElement).textContent ?? '';
   }
 
-  function creer(): void {
+  function creer(lien?: Record<string, string>): void {
     TestBed.configureTestingModule({
       imports: [PlansDIntervention],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
+        ...(lien ? [{ provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(lien) } } }]
+          : [])],
     });
     serveur = TestBed.inject(HttpTestingController);
     notifications = TestBed.inject(Notifications);
@@ -127,6 +131,8 @@ describe('Plans d’intervention', () => {
           motifs: [] },
         { type: { identifiant: 't3', libelle: 'PII', interdisciplinaire: true, intersectoriel: false }, propose: false,
           motifs: ['réservé par l’établissement à d’autres champs d’exercice', 'profession hors de : ERGO'] }]);
+      serveur.expectOne(`${plans}/demandes-possibles`).flush([{ identifiant: 'd1',
+        libelle: 'Soins infirmiers — Plaie au talon', etat: 'Reçue', recueA: '2027-03-01T15:00:00Z', lisible: true }]);
     }
     serveur.expectOne(urlApi('/api/plans-d-intervention/responsables')).flush({
       equipes: [{ reference: 'q1', libelle: 'Soins infirmiers SAD' }],
@@ -316,6 +322,7 @@ describe('Plans d’intervention', () => {
     serveur.expectOne(urlApi('/api/referentiels/contexte-d-intervention')).error(new ProgressEvent('panne'));
     serveur.expectOne(urlApi('/api/plans-d-intervention/responsables')).error(new ProgressEvent('panne'));
     serveur.expectOne(urlApi('/api/usagers/u1/sante')).error(new ProgressEvent('panne'));
+    serveur.expectOne(`${plans}/demandes-possibles`).error(new ProgressEvent('panne'));
     await ouverture;
     await stabiliser();
     expect(texte()).not.toContain('Types non proposés');
@@ -406,5 +413,93 @@ describe('Plans d’intervention', () => {
     expect(texte()).toContain('PTI de M. Gagnon');
     expect(texte()).not.toContain('Ouvrir un plan');
     expect(texte()).not.toContain('Réviser le plan');
+  });
+  it('ouvre un plan sur une demande de services de l’usager, choisie dans la liste (4.2, ADR-0124)', async () => {
+    await choisirLUsager();
+    const ouverture = ecran.preparerLOuverture();
+    await listes();
+    await ouverture;
+    await stabiliser();
+    expect(Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('#plan-demande option'))
+      .map((option) => option.textContent?.trim())).toEqual(['Aucune', jasmine.stringContaining(
+        'Soins infirmiers — Plaie au talon — Reçue, reçue le') as unknown as string]);
+    ecran.typeChoisi = 't1';
+    ecran.titre = 'PTI';
+    ecran.demandeChoisie = 'd1';
+
+    const enregistrement = ecran.enregistrerLOuverture();
+    const envoi = serveur.expectOne((r) => r.url === plans && r.method === 'POST');
+    expect(envoi.request.body.demandeDeService).toBe('d1');
+    envoi.flush({ identifiant: 'p1' });
+    await new Promise((resolution) => setTimeout(resolution, 0));
+    serveur.expectOne((r) => r.url === plans && r.method === 'GET').flush([]);
+    await new Promise((resolution) => setTimeout(resolution, 0));
+    serveur.expectOne(`${plans}/p1`).flush({ ...plan, demandeDeService: { identifiant: 'd1',
+      libelle: 'Soins infirmiers — Plaie au talon', etat: 'Reçue', recueA: '2027-03-01T15:00:00Z', lisible: true } });
+    await enregistrement;
+    await stabiliser();
+    const lien = (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>('dd a[href="/demandes/d1"]');
+    expect(lien?.textContent?.trim()).toBe('Soins infirmiers — Plaie au talon');
+    expect(texte()).toContain('— Reçue, reçue le');
+  });
+
+  it('sans demande choisie, l’ouverture n’en envoie aucune', async () => {
+    await choisirLUsager();
+    const ouverture = ecran.preparerLOuverture();
+    await listes();
+    await ouverture;
+    ecran.typeChoisi = 't1';
+    const enregistrement = ecran.enregistrerLOuverture();
+    const envoi = serveur.expectOne((r) => r.url === plans && r.method === 'POST');
+    expect('demandeDeService' in envoi.request.body).toBeFalse();
+    envoi.flush({ detail: 'refus' }, { status: 422, statusText: 'Unprocessable' });
+    await enregistrement;
+  });
+
+  it('une demande d’origine hors d’accès se dit sans lien', async () => {
+    await choisirLUsager();
+    const lecture = ecran.lire('p1');
+    serveur.expectOne(`${plans}/p1`).flush({ ...plan, demandeDeService: { identifiant: 'd9', lisible: false } });
+    await lecture;
+    await stabiliser();
+    expect(texte()).toContain('Demande de services hors de votre accès');
+    expect((fixture.nativeElement as HTMLElement).querySelector('a[href^="/demandes/"]')).toBeNull();
+  });
+
+  it('un lien depuis une demande ouvre l’usager et le plan qu’il nomme', async () => {
+    serveur.verify();
+    TestBed.resetTestingModule();
+    creer({ usager: 'u1', plan: 'p1' });
+    serveur.expectOne((r) => r.url === registre).flush({ elements: [], numeroPage: 0, taillePage: 25, total: 0 });
+    serveur.expectOne(urlApi('/api/registre-usagers/u1')).flush(usager);
+    await new Promise((resolution) => setTimeout(resolution, 0));
+    serveur.expectOne(plans).flush([]);
+    await new Promise((resolution) => setTimeout(resolution, 0));
+    serveur.expectOne(`${plans}/p1`).flush(plan);
+    await stabiliser();
+    expect(texte()).toContain('Plans de Gagnon, Paul');
+    expect(texte()).toContain('PTI de M. Gagnon');
+  });
+
+  it('un lien vers un usager hors d’accès laisse la recherche, sans plan', async () => {
+    serveur.verify();
+    TestBed.resetTestingModule();
+    creer({ usager: 'u9' });
+    serveur.expectOne((r) => r.url === registre).flush({ elements: [usager], numeroPage: 0, taillePage: 25, total: 1 });
+    serveur.expectOne(urlApi('/api/registre-usagers/u9')).flush({}, { status: 404, statusText: 'Introuvable' });
+    await stabiliser();
+    expect(texte()).not.toContain('Plans de');
+  });
+
+  it('un lien qui ne nomme que l’usager ouvre ses plans, sans en lire un', async () => {
+    serveur.verify();
+    TestBed.resetTestingModule();
+    creer({ usager: 'u1' });
+    serveur.expectOne((r) => r.url === registre).flush({ elements: [], numeroPage: 0, taillePage: 25, total: 0 });
+    serveur.expectOne(urlApi('/api/registre-usagers/u1')).flush(usager);
+    await new Promise((resolution) => setTimeout(resolution, 0));
+    serveur.expectOne(plans).flush([]);
+    await stabiliser();
+    expect(texte()).toContain('Plans de Gagnon, Paul');
   });
 });

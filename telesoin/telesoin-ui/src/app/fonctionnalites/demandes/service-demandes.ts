@@ -86,10 +86,19 @@ export interface EvenementDeDemande {
   readonly consigneA: string;
 }
 
+/** Un plan d'intervention qui découle de la demande, lisible par la personne (critère 4.2, ADR-0124). */
+export interface PlanIssu {
+  readonly identifiant: string;
+  readonly usager: string;
+  readonly type: string;
+  readonly titre: string;
+}
+
 export interface DetailDeDemande {
   readonly demande: Demande;
   readonly jalons: Jalons;
   readonly historique: readonly EvenementDeDemande[];
+  readonly plans?: readonly PlanIssu[];
 }
 
 export interface Commentaire {

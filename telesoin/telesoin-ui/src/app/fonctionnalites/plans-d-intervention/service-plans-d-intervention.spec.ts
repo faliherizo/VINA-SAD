@@ -135,6 +135,23 @@ describe('Service des plans d’intervention', () => {
     expect(second.request.body.contexteDIntervention).toBe('DOMICILE');
     second.flush({ identifiant: 'p2' });
     expect(await avec).toBe('p2');
+
+    const surDemande = service.ouvrir('u 1', 't', 'PTI', contenu, '', 'd 1');
+    const troisieme = http.expectOne((r) => r.url === plans && r.method === 'POST');
+    expect(troisieme.request.body.demandeDeService).toBe('d 1');
+    expect(troisieme.request.body.contexteDIntervention).toBeUndefined();
+    troisieme.flush({ identifiant: 'p3' });
+    expect(await surDemande).toBe('p3');
+  });
+
+  it('lit un usager du registre et les demandes de services d’où un plan peut découler (ADR-0124)', async () => {
+    const lu = service.usager('u 1');
+    http.expectOne(urlApi('/api/registre-usagers/u%201')).flush({ identifiant: 'u 1', nomAffichage: 'Gagnon, Paul' });
+    expect((await lu).nomAffichage).toBe('Gagnon, Paul');
+
+    const possibles = service.demandesPossibles('u 1');
+    http.expectOne(`${plans}/demandes-possibles`).flush([{ identifiant: 'd1', libelle: 'Soins', lisible: true }]);
+    expect((await possibles)[0].libelle).toBe('Soins');
   });
 
   it('lit les plans, un plan, une version et une comparaison', async () => {

@@ -224,8 +224,9 @@ Reste : éléments du dossier de santé sous leur seule permission, sans règle 
 | EF-4.2-2 | intervenant | Ouverture d'un plan | PTI avec un partenaire hors établissement, puis PSI | **Refus** : « n'engage pas de partenaire hors de l'établissement »; le PSI s'enregistre en version 1, partenaire nommé. |
 | EF-4.2-3 | intervenant | PTI lu | Réviser : élément 1 atteint, élément 2 cessé (motif) | « Version 3 enregistrée. », « 1 atteint, 1 cessé ». |
 | EF-4.2-4 | pilote | PTI lu | Lire | **Refus** : ni « Ouvrir un plan » ni « Réviser le plan ». |
+| EF-4.2-5 | intervenant | PTI lu (découle de la demande urgente de Boucher, Sophie) | Suivre le lien de la demande, puis celui du plan issu; ouvrir un PI en choisissant la même demande | Le plan nomme « Soins infirmiers — Soins de plaie… »; la demande liste « Plans d’intervention issus de la demande » et le lien ramène au PTI; le PI s'enregistre (« Plan ouvert, version 1 enregistrée. ») et nomme sa demande. |
 
-Reste : gabarits normés non confirmés; lecture mobile (lot F); lien plan → demande opaque.
+Reste : gabarits normés non confirmés.
 
 ### 4.3 — Formulaires configurables (obligatoires, listes, calculs, conditions, validations croisées) · ✅
 
@@ -337,7 +338,7 @@ Résultat : ✅ = essai exécuté et vert; NA = non applicable, essai déclaré 
 | 3.7 | 🟡 | EF-3.7-1 à 4 | 4 ✅ |
 | 3.8 | 🟡 | EF-3.8-1 à 4 | 4 ✅ |
 | 4.1 | 🟡 | EF-4.1-1 à 4 | 4 ✅ |
-| 4.2 | 🟡 | EF-4.2-1 à 4 | 4 ✅ |
+| 4.2 | 🟡 | EF-4.2-1 à 5 | 5 ✅ |
 | 4.3 | ✅ | EF-4.3-1 à 4 | 4 ✅ |
 | 4.4 | ✅ | EF-4.4-1, 2 | 2 ✅ |
 | 4.5 | 🟡 | EF-4.5-1 à 3; EF-4.5-4 (NA) | 3 ✅, 1 NA |

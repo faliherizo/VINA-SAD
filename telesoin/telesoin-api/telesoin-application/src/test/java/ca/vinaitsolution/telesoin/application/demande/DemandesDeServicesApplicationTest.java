@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.application.demande;
 import ca.vinaitsolution.telesoin.application.doubles.ConsentementsParFinaliteDEssai;
 import ca.vinaitsolution.telesoin.domain.consentement.ConsentementsParFinalite;
 import ca.vinaitsolution.telesoin.domain.demande.PartenairesDestinataires;
+import ca.vinaitsolution.telesoin.domain.demande.PlansIssusDesDemandes;
 import java.util.HashMap;
 import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -94,6 +95,7 @@ class DemandesDeServicesApplicationTest {
     private ConstaterLaPremiereIntervention constater;
     private IdentifiantUsager louise;
     private CyclesDeVieDEssai depotDesCycles;
+    private SourcesDesDemandes sources;
 
     @BeforeEach
     void preparer() {
@@ -120,7 +122,7 @@ class DemandesDeServicesApplicationTest {
         CyclesDeVie cycles = new CyclesDeVie(List.of(CycleDeVieDesDemandes.DECLARATION), depotDesCycles,
                 modules, Clock.fixed(MAINTENANT, ZoneOffset.UTC));
         AtomicLong compteur = new AtomicLong();
-        SourcesDesDemandes sources = new SourcesDesDemandes(demandes, usagers, organisation,
+        sources = new SourcesDesDemandes(demandes, usagers, organisation,
                 referentiels.consultation(), cycles, CALENDRIER, () -> new UUID(0xD, compteur.incrementAndGet()));
         gerer = new GererLesDemandes(sources, rattachements);
         consulter = new ConsulterLesDemandes(sources);
@@ -612,6 +614,97 @@ class DemandesDeServicesApplicationTest {
 
             assertThatThrownBy(() -> orienter.orienterVersUnPartenaire(en(Role.ROLE_TS_INTERVENANT), demande, eesad,
                     "m")).isInstanceOf(ca.vinaitsolution.telesoin.domain.consentement.ConsentementManquant.class);
+        }
+    }
+    @Nested
+    @DisplayName("Lien avec les plans d'intervention (critère 4.2, ADR-0124)")
+    class LienAvecLesPlans {
+
+        private DemandesPourLesPlans pourLesPlans;
+
+        @BeforeEach
+        void brancher() {
+            pourLesPlans = new DemandesPourLesPlans(sources);
+        }
+
+        @Test
+        @DisplayName("les demandes de l'usager se nomment par le service et l'objet, avec leur état et leur réception")
+        void demandesDeLUsager() {
+            VueDemande recue = recue("URGENTE");
+
+            assertThat(pourLesPlans.deLUsager(en(Role.ROLE_TS_INTERVENANT), louise)).singleElement()
+                    .satisfies(demande -> {
+                        assertThat(demande.identifiant()).hasToString(recue.identifiant());
+                        assertThat(demande.usager()).isEqualTo(louise);
+                        assertThat(demande.libelle()).isEqualTo("Soins infirmiers — Soins de plaie après chirurgie");
+                        assertThat(demande.etat()).isEqualTo("Reçue");
+                        assertThat(demande.recueA()).isEqualTo(MAINTENANT.minus(Duration.ofDays(1)));
+                    });
+            assertThat(pourLesPlans.lisible(en(Role.ROLE_TS_INTERVENANT), UUID.fromString(recue.identifiant())))
+                    .hasValueSatisfying(demande -> assertThat(demande.etat()).isEqualTo("Reçue"));
+        }
+
+        @Test
+        @DisplayName("une demande hors de la portée d'équipe de la personne n'existe pas pour les plans")
+        void horsDeLaPortee() {
+            UUID nord = UUID.fromString(recue("URGENTE").identifiant());
+
+            assertThat(pourLesPlans.deLUsager(coteEnEquipe(), louise)).isEmpty();
+            assertThat(pourLesPlans.lisible(coteEnEquipe(), nord)).isEmpty();
+        }
+
+        @Test
+        @DisplayName("sans la permission de consulter les demandes, aucune ne se montre")
+        void sansPermission() {
+            UUID nord = UUID.fromString(recue("URGENTE").identifiant());
+            ContexteAutorisation sansDroit = new ContexteAutorisation("inf.gagnon", ICI, Set.of(), Set.of(),
+                    Set.of());
+
+            assertThat(pourLesPlans.deLUsager(sansDroit, louise)).isEmpty();
+            assertThat(pourLesPlans.lisible(sansDroit, nord)).isEmpty();
+        }
+
+        @Test
+        @DisplayName("une demande inconnue, ou d'un autre établissement, n'existe pas pour les plans")
+        void inconnueOuAilleurs() {
+            UUID nord = UUID.fromString(recue("URGENTE").identifiant());
+            ContexteAutorisation voisin = new ContexteAutorisation("inf.gagnon", VOISIN, Set.of(),
+                    Set.of(Role.ROLE_TS_INTERVENANT), Set.copyOf(TOUTES));
+
+            assertThat(pourLesPlans.lisible(en(Role.ROLE_TS_INTERVENANT), new UUID(0xF, 0xF))).isEmpty();
+            assertThat(pourLesPlans.lisible(voisin, nord)).isEmpty();
+            assertThat(pourLesPlans.deLUsager(voisin, louise)).isEmpty();
+        }
+
+        @Test
+        @DisplayName("l'objet tient sur une ligne : espaces réduits, abrégé au-delà de 80 caractères")
+        void objetAbrege() {
+            assertThat(DemandesPourLesPlans.abrege("  Soins\n de   plaie  ")).isEqualTo("Soins de plaie");
+            String long80 = "x".repeat(DemandesPourLesPlans.OBJET_AFFICHE);
+            assertThat(DemandesPourLesPlans.abrege(long80)).isEqualTo(long80);
+            assertThat(DemandesPourLesPlans.abrege(long80 + "y")).hasSize(DemandesPourLesPlans.OBJET_AFFICHE)
+                    .endsWith("…");
+        }
+
+        @Test
+        @DisplayName("une demande se lit avec les plans qui en découlent; sans port des plans, avec aucun")
+        void plansIssus() {
+            String identifiant = recue("URGENTE").identifiant();
+            UUID plan = new UUID(0xA, 1);
+            PlansIssusDesDemandes plans = (contexte, usager, demande) -> demande.toString().equals(identifiant)
+                    ? List.of(new PlansIssusDesDemandes.PlanIssu(plan, usager, "Plan d'intervention (PI)", "PI de Louise"))
+                    : List.of();
+
+            VueDetail detail = new ConsulterLesDemandes(sources, plans).consulter(en(Role.ROLE_TS_INTERVENANT),
+                    identifiant);
+
+            assertThat(detail.plans()).singleElement().satisfies(issu -> {
+                assertThat(issu.identifiant()).isEqualTo(plan.toString());
+                assertThat(issu.usager()).isEqualTo(louise.toString());
+                assertThat(issu.type()).isEqualTo("Plan d'intervention (PI)");
+                assertThat(issu.titre()).isEqualTo("PI de Louise");
+            });
+            assertThat(consulter.consulter(en(Role.ROLE_TS_INTERVENANT), identifiant).plans()).isEmpty();
         }
     }
 }

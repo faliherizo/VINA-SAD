@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.application.plan;
 
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.application.plan.VuesDesPlans.VueComparaison;
+import ca.vinaitsolution.telesoin.application.plan.VuesDesPlans.VueDemandeDOrigine;
 import ca.vinaitsolution.telesoin.application.plan.VuesDesPlans.VuePlan;
 import ca.vinaitsolution.telesoin.application.plan.VuesDesPlans.VueResumeDuPlan;
 import ca.vinaitsolution.telesoin.application.plan.VuesDesPlans.VueTypeDePlan;
@@ -12,6 +13,7 @@ import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.plan.DemandesDOrigine;
 import ca.vinaitsolution.telesoin.domain.plan.PlanDIntervention;
 import ca.vinaitsolution.telesoin.domain.plan.TypeDePlan;
 import java.util.Comparator;
@@ -32,10 +34,19 @@ public class ConsulterLesPlansDIntervention {
     private static final String CONSULTER = "dossier-sante.plans.consulter";
 
     private final AccesAuxPlans acces;
+    private final DemandesDOrigine demandes;
 
+    /** Sans demandes de services lisibles : la demande d'origine d'un plan se montre par son seul identifiant. */
     public ConsulterLesPlansDIntervention(AccesAuxPlans.Dependances dependances, PorteeDuDossier portee,
                                           CalendrierDesEtablissements calendrier) {
+        this(dependances, portee, calendrier, DemandesDOrigine.AUCUNE);
+    }
+
+    /** @param demandes les demandes de services, lues pour nommer la demande d'où découle un plan (ADR-0124) */
+    public ConsulterLesPlansDIntervention(AccesAuxPlans.Dependances dependances, PorteeDuDossier portee,
+                                          CalendrierDesEtablissements calendrier, DemandesDOrigine demandes) {
         this.acces = new AccesAuxPlans(dependances, portee, calendrier);
+        this.demandes = demandes;
     }
 
     /** Les types de plan que l'établissement propose aujourd'hui, avec ce que leurs attributs décident. */
@@ -60,11 +71,21 @@ public class ConsulterLesPlansDIntervention {
                 .toList();
     }
 
-    /** Un plan : sa version en vigueur (ou la plus récente) et sa chronologie. */
+    /**
+     * Un plan : sa version en vigueur (ou la plus récente), sa chronologie, et la demande de services d'où il découle,
+     * nommée si la personne peut la lire (ADR-0124).
+     */
     @Journalise(ActeJournalise.CONSULTER_LES_PLANS_D_INTERVENTION)
     public VuePlan plan(ContexteAutorisation contexte, IdentifiantUsager usager, UUID plan) {
         exigerLaLecture(contexte, usager);
-        return acces.lecture(contexte, usager).plan(acces.plan(contexte, usager, plan));
+        PlanDIntervention lu = acces.plan(contexte, usager, plan);
+        VuePlan vue = acces.lecture(contexte, usager).plan(lu);
+        return lu.entete().designation().demandeDeService()
+                .map(demande -> vue.avecDemande(demandes.lisible(contexte, demande)
+                        .filter(origine -> origine.concerne(usager))
+                        .map(VueDemandeDOrigine::de)
+                        .orElseGet(() -> VueDemandeDOrigine.illisible(demande))))
+                .orElse(vue);
     }
 
     /** Une version donnée du plan, telle qu'elle a été arrêtée. */

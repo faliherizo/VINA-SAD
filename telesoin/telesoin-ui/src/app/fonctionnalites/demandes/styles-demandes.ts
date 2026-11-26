@@ -147,6 +147,18 @@ export const STYLES_DES_DEMANDES = `
     overflow-wrap: anywhere;
   }
 
+  /* Plans issus de la demande (ADR-0124) : chaque lien, seul sur sa ligne, est une cible de 44 px (WCAG 2.5.8). */
+  .plans-issus {
+    margin: 0;
+    padding-left: var(--ts-espace-4);
+  }
+
+  .plans-issus a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
   .commentaires {
     margin: var(--ts-espace-2) 0 0;
     padding-left: var(--ts-espace-4);

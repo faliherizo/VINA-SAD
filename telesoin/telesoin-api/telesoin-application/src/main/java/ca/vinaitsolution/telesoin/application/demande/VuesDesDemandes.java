@@ -47,6 +47,15 @@ public final class VuesDesDemandes {
                                Instant survenueA, Instant consigneA) {
     }
 
-    public record VueDetail(VueDemande demande, VueJalons jalons, List<VueEvenement> historique) {
+    /**
+     * Une demande, ses jalons, son historique, et les plans d'intervention qui en découlent (critère 4.2, ADR-0124) —
+     * ceux que la personne peut lire.
+     */
+    public record VueDetail(VueDemande demande, VueJalons jalons, List<VueEvenement> historique,
+                            List<VuePlanIssu> plans) {
+    }
+
+    /** Un plan d'intervention qui découle de la demande : de quoi le nommer et y naviguer. */
+    public record VuePlanIssu(String identifiant, String usager, String type, String titre) {
     }
 }
