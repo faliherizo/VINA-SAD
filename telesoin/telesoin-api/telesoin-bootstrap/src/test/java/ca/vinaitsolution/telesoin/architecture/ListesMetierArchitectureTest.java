@@ -45,11 +45,6 @@ class ListesMetierArchitectureTest {
             Map.entry("journal/EcartDAncrage.Motif", "constats de la confrontation aux témoins externes, codés (ADR-0115)"),
             Map.entry("journal/NatureDAncrage", "nature technique du témoin déposé au coffre : tête ou ancre (ADR-0115)"),
             Map.entry("journal/MotifDeRupture", "constats de la vérification d'empreintes, codés"),
-            // ADR-0115 : ce que le témoin externe atteste, et les écarts que la confrontation constate, lus par le code.
-            Map.entry("journal/NatureDAncrage", "ce dont un témoin externe du journal atteste (fin de chaîne, reprise"
-                    + " après épuration), écrit et relu par le code"),
-            Map.entry("journal/EcartDAncrage.Motif", "écarts constatés par la confrontation du journal à ses témoins"
-                    + " externes, codés"),
             Map.entry("plateforme/Surface", "mécanique de la navigation"),
             Map.entry("plateforme/TypeDeChamp", "types du schéma de configuration"),
             Map.entry("objetconnecte/ProtocoleTransport", "protocoles de transport normalisés"),
