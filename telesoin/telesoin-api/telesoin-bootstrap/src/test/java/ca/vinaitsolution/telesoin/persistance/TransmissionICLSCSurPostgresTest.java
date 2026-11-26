@@ -223,7 +223,16 @@ class TransmissionICLSCSurPostgresTest extends SurPostgresReel {
                 .isEqualTo(422);
         assertThat(lire(comme(post("/api/interfaces/iclsc/faits/" + fait + "/acceptation"), ici, "pil.essai",
                 "ROLE_TS_PILOTAGE").content("{}")).get("issue").asText()).isEqualTo("ACCEPTE");
-        assertThat(lire(comme(get("/api/interfaces/iclsc/faits"), ici, "pil.essai", "ROLE_TS_PILOTAGE"))).hasSize(1);
+        JsonNode restant = lire(comme(get("/api/interfaces/iclsc/faits"), ici, "pil.essai", "ROLE_TS_PILOTAGE"));
+        assertThat(restant).hasSize(1);
+        JsonNode ecarte = lire(comme(post("/api/interfaces/iclsc/faits/" + restant.get(0).get("identifiant").asText()
+                + "/ecart"), ici, "pil.essai", "ROLE_TS_PILOTAGE").content("{\"motif\":\"Doublon du lot L-0\"}"));
+        assertThat(ecarte.get("issue").asText()).isEqualTo("ECARTE");
+        assertThat(ecarte.get("motif").asText()).isEqualTo("Doublon du lot L-0");
+        assertThat(lire(comme(get("/api/interfaces/iclsc/faits"), ici, "pil.essai", "ROLE_TS_PILOTAGE"))).isEmpty();
+        assertThat(lire(comme(get("/api/interfaces/iclsc/faits").param("aDecider", "false"), ici, "pil.essai",
+                "ROLE_TS_PILOTAGE"))).extracting(vue -> vue.get("issue").asText())
+                .containsExactlyInAnyOrder("ACCEPTE", "ECARTE");
         assertThat(lire(comme(get("/api/interfaces/suivi"), ici, "pil.essai", "ROLE_TS_PILOTAGE")).get("flux")
                 .toString()).contains("iclsc-entrant");
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> jdbc.update(
