@@ -4644,9 +4644,9 @@
       "titre": "formulaires hors ligne, durée maximale et MDM",
       "refus": false,
       "applicable": false,
-      "motifNonApplicable": "formulaires (A3) non emportés hors ligne; question 6.8 (durée maximale, MDM) ouverte",
+      "motifNonApplicable": "formulaires à calculs ou sections répétées remplis en ligne seulement (ADR-0129); question 6.8 (durée maximale) ouverte",
       "resteDansLaMatrice": [
-        "A3",
+        "sections répétées",
         "question 6.8"
       ]
     },

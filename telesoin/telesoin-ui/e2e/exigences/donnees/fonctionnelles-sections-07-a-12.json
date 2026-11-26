@@ -926,7 +926,7 @@
       "id": "EF-8.5-4",
       "critere": "8.5",
       "titre": "un service reconnu rejoint les services rendus et la facturation",
-      "nonApplicable": {"motif": "non livré : dépend des règles de facturation des ententes (9.1)", "resteDansLaMatrice": "reconnu n'entre pas encore dans les services rendus"}
+      "nonApplicable": {"motif": "non livré : dépend des règles de facturation des ententes (9.1)", "resteDansLaMatrice": "ne devient pas un service rendu d'une occurrence"}
     },
     {
       "id": "EF-8.6-1",
