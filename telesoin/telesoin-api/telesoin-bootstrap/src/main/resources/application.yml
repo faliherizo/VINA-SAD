@@ -19,7 +19,9 @@ spring:
   liquibase:
     enabled: true
     change-log: classpath:db/changelog/db.changelog-master.yaml
-    contexts: ${TELESOIN_CONTEXTES_BD:}   # vide en production : structure seule, aucune donnée de démonstration
+    # Liquibase applique TOUS les changements quand aucun contexte n'est donné, ceux marqués « demo » compris :
+    # le profil prod impose donc « production » par défaut (ADR-0136 § 7).
+    contexts: ${TELESOIN_CONTEXTES_BD:}
   jackson:
     default-property-inclusion: non_null
   # Devis 17.5 (ADR-0049) : sessions HTTP en base, partagées par toutes les instances de l'API. Une
@@ -553,6 +555,8 @@ spring:
   # Devis 18.11 (ADR-0114) : les migrations se connectent sous le compte propriétaire du schéma, le seul à pouvoir le
   # modifier; l'application, sous le compte d'exécution ci-dessus. Aucune valeur de repli : deux comptes, deux secrets.
   liquibase:
+    # Sans contexte, Liquibase chargerait aussi les 19 changements « demo » : la production exige le sien.
+    contexts: ${TELESOIN_CONTEXTES_BD:production}
     url: ${TELESOIN_BD_URL}
     user: ${TELESOIN_BD_MIGRATION_UTILISATEUR}
     password: ${TELESOIN_BD_MIGRATION_MOTDEPASSE}

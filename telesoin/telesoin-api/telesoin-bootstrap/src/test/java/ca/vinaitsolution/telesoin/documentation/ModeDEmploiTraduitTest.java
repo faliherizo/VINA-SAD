@@ -31,7 +31,7 @@ class ModeDEmploiTraduitTest {
             "https?://\\S+|(?<![\\w/])/(?:api|[a-z])[\\w/{}:.\\-]*|`[^`]+`|\\b[A-Z][A-Z0-9_]{3,}\\b|\\b\\d+-\\d\\b");
 
     /** Gabarits de saisie qu'une langue peut écrire autrement (AAAA → YYYY). */
-    private static final List<String> GABARITS = List.of("AAAA", "NNNNNN");
+    private static final List<String> GABARITS = List.of("AAAA", "YYYY", "NNNNNN");
 
     private static ModeDEmploiLivre livre;
 

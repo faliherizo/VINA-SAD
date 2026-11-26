@@ -28,6 +28,7 @@ class IsolementDesPartenairesArchitectureTest {
 
     private static final JavaClasses CLASSES = new ClassFileImporter()
             .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+            .withImportOption(new SansArchivesDEssai())
             .importPackages("ca.vinaitsolution.telesoin");
 
     /**

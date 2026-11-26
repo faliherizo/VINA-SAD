@@ -80,7 +80,7 @@ et Production (13.14). Le document `09` § 9.1 en propose six (développement, i
 acceptation, formation, préproduction, production); la question de savoir si des environnements
 supplémentaires côté fournisseur sont admis reste posée (10_exigences_du_devis, partie B, § 4).
 Dans le dépôt : profils `dev`, `test-postgres`, `prod` (`application.yml`); contexte Liquibase `demo`
-jamais chargé en production (`TELESOIN_CONTEXTES_BD` vide); canaux EAS `essai` et `production`
+jamais chargé en production (profil `prod` : contexte `production` par défaut; un contexte vide chargerait aussi `demo`); canaux EAS `essai` et `production`
 (`telesoin-mobile/eas.json`).
 
 ## 6. Migration, essais, anomalies, préparation et accompagnement (13.13)

@@ -18,7 +18,7 @@ import com.tngtech.archunit.library.Architectures;
  */
 @AnalyzeClasses(
         packages = "ca.vinaitsolution.telesoin",
-        importOptions = ImportOption.DoNotIncludeTests.class)
+        importOptions = {ImportOption.DoNotIncludeTests.class, SansArchivesDEssai.class})
 class ReglesArchitectureTest {
 
     @ArchTest

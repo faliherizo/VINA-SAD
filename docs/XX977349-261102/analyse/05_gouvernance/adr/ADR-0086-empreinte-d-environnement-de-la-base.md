@@ -13,7 +13,7 @@
 ## Contexte et problème
 
 Les données fictives existaient déjà : la cohorte de démonstration n'est semée que sous le contexte Liquibase
-`demo`, jamais en production (`TELESOIN_CONTEXTES_BD` vide). Mais rien n'empêchait de restaurer une **sauvegarde de
+`demo`, jamais en production (profil `prod` : contexte `production` par défaut — un contexte vide chargerait aussi `demo`, ADR-0136 § 7). Mais rien n'empêchait de restaurer une **sauvegarde de
 production** dans un environnement de test ou de formation : l'application y démarrait, et servait des
 renseignements de santé réels à des personnes en formation, sur une plateforme moins protégée. L'interdiction n'était
 qu'écrite. Le devis demande qu'elle soit technique.
