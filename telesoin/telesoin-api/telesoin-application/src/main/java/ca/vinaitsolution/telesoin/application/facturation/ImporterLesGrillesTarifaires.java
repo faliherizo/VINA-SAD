@@ -122,11 +122,20 @@ public class ImporterLesGrillesTarifaires {
     }
 
     static String empreinte(String contenu) {
+        return condenser("SHA-256", contenu);
+    }
+
+    /**
+     * L'algorithme est un paramètre, comme dans {@code ArchivageDesDossiers} et {@code EmpreinteDuContenu} : le
+     * rattrapage imposé par {@code MessageDigest.getInstance} devient atteignable par un essai.
+     */
+    static String condenser(String algorithme, String contenu) {
         try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+            return HexFormat.of().formatHex(MessageDigest.getInstance(algorithme)
                     .digest(contenu.getBytes(StandardCharsets.UTF_8)));
         } catch (NoSuchAlgorithmException absente) {
-            throw new IllegalStateException("SHA-256 est exigé de toute JVM.", absente);
+            throw new IllegalStateException("L'algorithme « %s » devrait être disponible.".formatted(algorithme),
+                    absente);
         }
     }
 }
