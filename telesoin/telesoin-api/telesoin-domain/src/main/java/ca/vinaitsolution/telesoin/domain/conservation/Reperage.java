@@ -27,10 +27,6 @@ public record Reperage(List<ElementDEpuration> dossiers, Optional<SeuilDuJournal
         public SeuilDuJournal {
             geles = Set.copyOf(geles);
         }
-
-        public SeuilDuJournal(LocalDate avant, String fondement) {
-            this(avant, fondement, Set.of());
-        }
     }
 
     public Reperage {
