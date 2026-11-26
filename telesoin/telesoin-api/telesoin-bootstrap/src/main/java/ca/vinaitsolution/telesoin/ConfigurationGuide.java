@@ -6,6 +6,8 @@ import ca.vinaitsolution.telesoin.application.plateforme.GardeDesModules;
 import ca.vinaitsolution.telesoin.application.plateforme.MoteursDIa;
 import ca.vinaitsolution.telesoin.domain.documentation.DepotAide;
 import ca.vinaitsolution.telesoin.domain.assistance.GuideDeLApplication;
+import ca.vinaitsolution.telesoin.domain.libelle.CatalogueDesLibelles;
+import ca.vinaitsolution.telesoin.domain.libelle.LangueDeLibelle;
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotAutorisationsIa;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotChoixDesMoteursIa;
@@ -55,11 +57,16 @@ public class ConfigurationGuide {
     /** Seul moteur distant que le guide connaît. */
     private static final String OUVERT = "ouvert";
 
-    /** Un fichier de mode d'emploi par module du catalogue (FONC-S10). */
+    /**
+     * Un fichier de mode d'emploi par module du catalogue (FONC-S10), traduit dans chaque autre langue de
+     * l'interface (critère 1.2, ADR-0122) : les langues offertes sont celles des libellés livrés, non une liste
+     * de plus à tenir.
+     */
     @Bean
-    public DepotAide depotAide(ObjectMapper lecteur, CatalogueDesModules catalogue) {
+    public DepotAide depotAide(ObjectMapper lecteur, CatalogueDesModules catalogue, CatalogueDesLibelles libelles) {
         return new DepotAideRessource(lecteur,
-                catalogue.modules().stream().map(DescripteurDeModule::cle).toList());
+                catalogue.modules().stream().map(DescripteurDeModule::cle).toList(),
+                libelles.langues().stream().filter(langue -> !langue.equals(LangueDeLibelle.FRANCAIS)).toList());
     }
 
     @Bean

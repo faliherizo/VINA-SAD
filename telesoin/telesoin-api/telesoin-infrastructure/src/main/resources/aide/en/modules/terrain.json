@@ -1,0 +1,32 @@
+{
+  "ecrans": [
+    {
+      "surface": "MOBILE",
+      "chemin": "tournee",
+      "titre": "My rounds",
+      "pourQui": "Home care worker",
+      "etapes": [
+        {
+          "titre": "Download your rounds before leaving",
+          "texte": "Open “My rounds” while the phone has a network connection: the application downloads your visits for the day (and for the following days if the establishment has set it that way), and for each person visited their name, the address of the place where services are delivered, the safety instructions in effect and a summary of the plan in effect. Nothing else from their record is taken along."
+        },
+        {
+          "titre": "Read the intervention sheet",
+          "texte": "Tap a visit to open its sheet. Safety instructions are at the top, spelled out in full: read them before going in. A cancelled visit stays on the schedule, marked as such, without a sheet."
+        },
+        {
+          "titre": "Enter data without a network",
+          "texte": "Confirm the service rendered (status, period or reason) and write your intervention note, even without a network. Each entry goes into the device's queue with its status: pending, sent, in conflict or refused."
+        },
+        {
+          "titre": "Synchronize",
+          "texte": "Entries are sent automatically when the screen is open and the network comes back, or with “Synchronize now”. If someone confirmed the visit before you, your entry overwrites nothing: it is kept and a reconciliation task is opened for the team, which will apply it or discard it with a reason. A refused entry says why."
+        },
+        {
+          "titre": "What stays on the phone",
+          "texte": "The rounds erase themselves at the expiry set by the establishment, even without a network, and everything is erased when you sign out. An entry leaves the device as soon as the server acknowledges receipt. Without a secure keychain on the device, nothing is written to the phone: the screen says so, and an unsent entry is lost if the application is closed."
+        }
+      ]
+    }
+  ]
+}

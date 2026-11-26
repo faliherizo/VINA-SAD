@@ -5,6 +5,7 @@ import { provideRouter } from '@angular/router';
 
 import { urlApi } from '../../noyau/configuration';
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
+import { LibellesDeLInterface } from '../../noyau/libelles';
 import { Aide } from './aide';
 import { SectionDAide } from './service-aide';
 
@@ -19,20 +20,20 @@ describe('Écran du mode d’emploi', () => {
   const sections: SectionDAide[] = [
     {
       titre: 'Suivre sa cohorte au quotidien', pourQui: 'Intervenante', roles: ['ROLE_TS_INTERVENANT'],
-      contenu: 'Commencer par le tableau de bord.', module: 'telesurveillance', surface: null, ecran: null,
+      contenu: 'Commencer par le tableau de bord.', module: 'telesurveillance', surface: null, ecran: null, langue: 'fr',
     },
     {
       titre: 'Les appels sont-ils enregistrés ?', pourQui: 'Tout le monde', roles: [],
-      contenu: 'Jamais.', module: 'communication', surface: null, ecran: null,
+      contenu: 'Jamais.', module: 'communication', surface: null, ecran: null, langue: 'fr',
     },
     {
       titre: 'Tableau de bord populationnel', pourQui: 'Intervenante, pilote clinique', roles: [],
       contenu: 'Traiter une alerte — Prendre en charge.', module: 'telesurveillance', surface: 'WEB',
-      ecran: '/tableau-bord',
+      ecran: '/tableau-bord', langue: 'fr',
     },
     {
       titre: 'Cohorte suivie', pourQui: 'Intervenante', roles: [],
-      contenu: 'Chercher — Ouvrir.', module: 'telesurveillance', surface: 'WEB', ecran: '/cohorte',
+      contenu: 'Chercher — Ouvrir.', module: 'telesurveillance', surface: 'WEB', ecran: '/cohorte', langue: 'fr',
     },
   ];
 
@@ -68,7 +69,11 @@ describe('Écran du mode d’emploi', () => {
     });
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.verify();
+    localStorage.removeItem('telesoin.langue');
+    document.documentElement.lang = 'fr';
+  });
 
   it('présente la section de l’écran d’où l’on vient, et y pose le focus', async () => {
     await ouvrir('/tableau-bord');
@@ -115,5 +120,59 @@ describe('Écran du mode d’emploi', () => {
 
     expect(element().querySelector('ts-guide-d-usage')).toBeNull();
     expect(element().querySelectorAll('[aria-label="Les écrans"] details').length).toBe(2);
+  });
+
+  describe('critère 1.2 — servi dans la langue choisie (ADR-0122)', () => {
+    const enAnglais: SectionDAide[] = [
+      { ...sections[0], titre: 'Following your cohort day to day', contenu: 'Start with the dashboard.', langue: 'en' },
+      sections[1],
+      { ...sections[2], titre: 'Population dashboard', contenu: 'Handle an alert — Take charge.', langue: 'en' },
+      sections[3],
+    ];
+
+    async function passerALAnglais(): Promise<void> {
+      const choix = TestBed.inject(LibellesDeLInterface).choisirLaLangue('en');
+      http.expectOne(urlApi('/api/interface/libelles')).flush({
+        'ecran.aide.sur-l-ecran': 'On the “{{section}}” screen',
+        'ecran.aide.revenir-a-l-ecran': 'Back to the “{{section}}” screen',
+      });
+      await choix;
+      fixture.detectChanges();
+      http.expectOne(urlApi('/api/aide')).flush(enAnglais);
+      await new Promise((resolution) => setTimeout(resolution, 0));
+      fixture.detectChanges();
+      await fixture.whenStable();
+    }
+
+    it('relit le mode d’emploi dans la nouvelle langue, sans recharger la page', async () => {
+      await ouvrir('/tableau-bord');
+
+      await passerALAnglais();
+
+      const titre = element().querySelector<HTMLElement>('#aide-ecran-courant');
+      expect(titre?.textContent?.trim()).toBe('On the “Population dashboard” screen');
+      expect(element().querySelector('.ecran-courant .guide__contenu')?.textContent).toBe('Handle an alert — Take charge.');
+      expect(element().getAttribute('lang')).toBe('en');
+    });
+
+    it('une page non traduite s’affiche en français et l’annonce; une page traduite n’annonce rien de plus', async () => {
+      await ouvrir('/cohorte');
+
+      await passerALAnglais();
+
+      const courante = element().querySelector('.ecran-courant');
+      expect(courante?.querySelector('#aide-ecran-courant span')?.getAttribute('lang')).toBe('fr');
+      expect(courante?.querySelector('.guide__contenu')?.getAttribute('lang')).toBe('fr');
+      expect(courante?.querySelector('.retour span')?.getAttribute('lang')).toBe('fr');
+      const ecrans = Array.from(element().querySelectorAll('[aria-label="Les écrans"] details, [aria-label="Screens"] details'));
+      expect(ecrans.map((detail) => detail.getAttribute('lang'))).toEqual([null, 'fr']);
+      expect(element().querySelector('.questions div')?.getAttribute('lang')).toBe('fr');
+    });
+
+    it('en français, aucune section n’annonce une autre langue', async () => {
+      await ouvrir('/tableau-bord');
+
+      expect(element().querySelectorAll('.guide[lang], .questions [lang], .ecran-courant [lang]').length).toBe(0);
+    });
   });
 });

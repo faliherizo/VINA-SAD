@@ -1,0 +1,30 @@
+{
+  "ecrans": [
+    {
+      "surface": "WEB",
+      "chemin": "/essai",
+      "titre": "Test screen",
+      "pourQui": "Worker",
+      "etapes": [
+        { "titre": "What the screen is for", "texte": "Try." },
+        { "titre": "If something goes wrong", "texte": "Start again." }
+      ]
+    },
+    {
+      "surface": "MOBILE",
+      "chemin": "essai",
+      "titre": "Test tab",
+      "pourQui": "Patient",
+      "etapes": [{ "titre": "Enter", "texte": "Send." }]
+    }
+  ],
+  "parcours": [
+    {
+      "titre": "Test path",
+      "pourQui": "Clinical manager",
+      "roles": ["ROLE_TS_PILOTAGE"],
+      "etapes": [{ "titre": "Begin", "texte": "At the beginning." }]
+    }
+  ],
+  "questions": [{ "question": "Test question?", "reponse": "Test answer." }]
+}

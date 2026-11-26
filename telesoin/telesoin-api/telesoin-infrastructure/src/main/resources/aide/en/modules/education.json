@@ -1,0 +1,24 @@
+{
+  "ecrans": [
+    {
+      "surface": "MOBILE",
+      "chemin": "fiches",
+      "titre": "My sheets",
+      "pourQui": "Patient, family caregiver, living environment staff",
+      "etapes": [
+        {
+          "titre": "What the tab is for",
+          "texte": "The information sheets your team has given you, new or already read."
+        },
+        {
+          "titre": "Read a sheet",
+          "texte": "“Read”, then “I have read this sheet”: indicating it saves your team from explaining it to you again over the phone. “Back” returns to the list."
+        },
+        {
+          "titre": "If you run into difficulty",
+          "texte": "Sheets are not available offline: they come back with the network. “Your team has not given you a sheet yet”: there is nothing to read for now."
+        }
+      ]
+    }
+  ]
+}

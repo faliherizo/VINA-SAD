@@ -30,6 +30,19 @@ export function interpoler(texte: string, parametres: Parametres): string {
   );
 }
 
+/** Tient la place d'une valeur citée dans une phrase traduite, le temps de la scinder. */
+export const CITATION = '\u0000';
+
+/**
+ * Une phrase traduite qui cite un texte d'une autre langue (titre d'une page d'aide non traduite, source du guide),
+ * coupée autour de la citation : l'écran pose la citation dans son propre élément, qui annonce sa langue
+ * (WCAG 3.1.2, ADR-0122). La phrase est interpolée avec {@link CITATION} à la place de la valeur citée.
+ */
+export function scinder(phrase: string): readonly [string, string] {
+  const rang = phrase.indexOf(CITATION);
+  return rang < 0 ? [phrase, ''] : [phrase.slice(0, rang), phrase.slice(rang + CITATION.length)];
+}
+
 /**
  * Libellés de l'interface que l'établissement a pu renommer (critère 1.2, ADR-0087).
  *

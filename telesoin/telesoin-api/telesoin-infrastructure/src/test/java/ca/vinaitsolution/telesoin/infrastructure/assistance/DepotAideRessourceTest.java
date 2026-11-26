@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import ca.vinaitsolution.telesoin.domain.documentation.ArticleDAide;
 import ca.vinaitsolution.telesoin.domain.documentation.RattachementDAide;
 import ca.vinaitsolution.telesoin.domain.documentation.SectionDAide;
+import ca.vinaitsolution.telesoin.domain.libelle.LangueDeLibelle;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule;
 import ca.vinaitsolution.telesoin.domain.plateforme.Surface;
@@ -33,9 +34,14 @@ class DepotAideRessourceTest {
             .map(CleDeModule::new)
             .toList();
     private static final CleDeModule ESSAI = new CleDeModule("essai");
+    private static final LangueDeLibelle ANGLAIS = new LangueDeLibelle("en");
 
     private final List<ArticleDAide> livres =
-            new DepotAideRessource(new ObjectMapper(), MODULES_LIVRES).articles();
+            new DepotAideRessource(new ObjectMapper(), MODULES_LIVRES, List.of(ANGLAIS)).articles();
+
+    private static DepotAideRessource essai(String racine, CleDeModule... modules) {
+        return new DepotAideRessource(new ObjectMapper(), List.of(modules), List.of(ANGLAIS), racine);
+    }
 
     private static List<SectionDAide> sections(List<ArticleDAide> articles) {
         return articles.stream().map(ArticleDAide::section).toList();
@@ -55,8 +61,7 @@ class DepotAideRessourceTest {
     @Test
     @DisplayName("rattache chaque rubrique : l'écran à sa surface, le parcours et la question au module")
     void rattache_chaque_rubrique() {
-        List<ArticleDAide> articles = new DepotAideRessource(new ObjectMapper(),
-                List.of(ESSAI), "/aide-essai/").articles();
+        List<ArticleDAide> articles = essai("/aide-essai/", ESSAI).articles();
 
         assertThat(articles).extracting(ArticleDAide::rattachement).containsExactly(
                 RattachementDAide.aLEcran(ESSAI, Surface.WEB, "/essai"),
@@ -97,10 +102,8 @@ class DepotAideRessourceTest {
     @Test
     @DisplayName("un module sans fichier n'apporte rien, mais un corpus entièrement vide est refusé")
     void module_sans_fichier() {
-        assertThat(new DepotAideRessource(new ObjectMapper(),
-                List.of(new CleDeModule("absent"), ESSAI), "/aide-essai/").articles()).hasSize(4);
-        assertThatThrownBy(() -> new DepotAideRessource(new ObjectMapper(),
-                List.of(new CleDeModule("absent")), "/aide-essai/"))
+        assertThat(essai("/aide-essai/", new CleDeModule("absent"), ESSAI).articles()).hasSize(4);
+        assertThatThrownBy(() -> essai("/aide-essai/", new CleDeModule("absent")))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("vide");
     }
@@ -108,12 +111,10 @@ class DepotAideRessourceTest {
     @Test
     @DisplayName("un fichier illisible ou une surface inconnue fait échouer le démarrage")
     void fichier_illisible() {
-        assertThatThrownBy(() -> new DepotAideRessource(new ObjectMapper(),
-                List.of(new CleDeModule("illisible")), "/aide-essai/"))
+        assertThatThrownBy(() -> essai("/aide-essai/", new CleDeModule("illisible")))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("illisible.json");
-        assertThatThrownBy(() -> new DepotAideRessource(new ObjectMapper(),
-                List.of(new CleDeModule("surface-inconnue")), "/aide-essai/"))
+        assertThatThrownBy(() -> essai("/aide-essai/", new CleDeModule("surface-inconnue")))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("surface-inconnue.json");
     }
@@ -121,10 +122,53 @@ class DepotAideRessourceTest {
     @Test
     @DisplayName("le corpus ne se laisse pas modifier, et n'est pas relu à chaque appel")
     void expose_une_liste_immuable() {
-        DepotAideRessource depot = new DepotAideRessource(new ObjectMapper(), MODULES_LIVRES);
+        DepotAideRessource depot = new DepotAideRessource(new ObjectMapper(), MODULES_LIVRES, List.of(ANGLAIS));
 
         assertThat(depot.articles()).isSameAs(depot.articles());
+        assertThat(depot.articles(ANGLAIS)).isSameAs(depot.articles(ANGLAIS));
         assertThatThrownBy(() -> depot.articles().add(livres.get(0)))
                 .isInstanceOf(UnsupportedOperationException.class);
+        assertThatThrownBy(() -> depot.articles(ANGLAIS).add(livres.get(0)))
+                .isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    @DisplayName("ADR-0122 — la page traduite garde ses rattachements, change son texte et porte sa langue")
+    void sert_la_page_traduite() {
+        DepotAideRessource depot = essai("/aide-essai/", ESSAI);
+
+        List<ArticleDAide> anglais = depot.articles(ANGLAIS);
+
+        assertThat(anglais).extracting(ArticleDAide::rattachement)
+                .containsExactlyElementsOf(depot.articles().stream().map(ArticleDAide::rattachement).toList());
+        assertThat(anglais).extracting(ArticleDAide::langue).containsOnly(ANGLAIS);
+        assertThat(anglais.get(0).section().contenu())
+                .isEqualTo("What the screen is for — Try.\nIf something goes wrong — Start again.");
+        assertThat(anglais.get(2).section().roles()).containsExactly(Role.ROLE_TS_PILOTAGE);
+        assertThat(anglais.get(3).section().pourQui()).isEqualTo("Everyone");
+        assertThat(depot.articles()).extracting(ArticleDAide::langue).containsOnly(LangueDeLibelle.FRANCAIS);
+    }
+
+    @Test
+    @DisplayName("ADR-0122 — une page sans traduction, ou une langue non déclarée, est servie en français")
+    void repli_francais_par_page() {
+        DepotAideRessource depot = essai("/aide-essai/", ESSAI, new CleDeModule("surface-valide-absente"));
+        DepotAideRessource sansTraduction = new DepotAideRessource(new ObjectMapper(),
+                List.of(ESSAI), List.of(), "/aide-essai/");
+        DepotAideRessource avecPageFrancaise = essai("/aide-essai-traduction-absente/", ESSAI);
+
+        assertThat(depot.articles(ANGLAIS)).hasSize(4);
+        assertThat(sansTraduction.articles(ANGLAIS)).isSameAs(sansTraduction.articles());
+        assertThat(depot.articles(new LangueDeLibelle("de"))).isSameAs(depot.articles());
+        assertThat(avecPageFrancaise.articles(ANGLAIS)).isEqualTo(avecPageFrancaise.articles())
+                .extracting(ArticleDAide::langue).containsOnly(LangueDeLibelle.FRANCAIS);
+    }
+
+    @Test
+    @DisplayName("ADR-0122 — une traduction illisible fait échouer le démarrage, comme le français")
+    void traduction_illisible() {
+        assertThatThrownBy(() -> essai("/aide-essai-traduction-illisible/", ESSAI))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("/en/modules/essai.json");
     }
 }

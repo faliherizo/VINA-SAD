@@ -4,11 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import ca.vinaitsolution.telesoin.domain.documentation.ArticleDAide;
 import ca.vinaitsolution.telesoin.domain.documentation.RattachementDAide;
+import ca.vinaitsolution.telesoin.domain.libelle.LangueDeLibelle;
 import ca.vinaitsolution.telesoin.domain.plateforme.EcranDeNavigation;
 import java.util.List;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /**
  * FONC-S10 (Contrat 10.15, 0.01.08) — le mode d'emploi couvre <strong>chaque</strong> écran du
@@ -19,6 +21,9 @@ import org.junit.jupiter.api.Test;
  * nommé. Le contrat exige une documentation remise avec la Solution (10.15) et permettant de
  * l'utiliser adéquatement (0.01.08 b) : un écran non documenté y manque, quelle que soit la
  * qualité du reste.
+ *
+ * <p>Chaque vérification vaut pour <strong>chaque langue</strong> de l'interface (critère 1.2, ADR-0122) : la
+ * section d'aide d'un écran et le lien qui y ramène (chemin de l'écran) existent dans chacune.
  */
 @DisplayName("FONC-S10 — le mode d'emploi couvre la navigation")
 class ModeDEmploiCouvreLaNavigationTest {
@@ -30,22 +35,27 @@ class ModeDEmploiCouvreLaNavigationTest {
         livre = ModeDEmploiLivre.charger();
     }
 
-    private static List<RattachementDAide> sectionsDEcran() {
-        return livre.articles.stream()
+    static List<LangueDeLibelle> langues() {
+        return List.copyOf(livre.langues);
+    }
+
+    private static List<RattachementDAide> sectionsDEcran(LangueDeLibelle langue) {
+        return livre.articles(langue).stream()
                 .map(ArticleDAide::rattachement)
                 .filter(RattachementDAide::porteSurUnEcran)
                 .toList();
     }
 
-    @Test
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("langues")
     @DisplayName("chaque écran du plan, web et mobile, a sa section — une seule")
-    void chaqueEcranASaSection() {
+    void chaqueEcranASaSection(LangueDeLibelle langue) {
         List<String> sansSection = livre.ecrans().stream()
-                .filter(ecran -> sectionsDEcran().stream().noneMatch(s -> s.designe(ecran)))
+                .filter(ecran -> sectionsDEcran(langue).stream().noneMatch(s -> s.designe(ecran)))
                 .map(ecran -> ecran.surface() + " " + ecran.chemin())
                 .toList();
         List<String> enDouble = livre.ecrans().stream()
-                .filter(ecran -> sectionsDEcran().stream().filter(s -> s.designe(ecran)).count() > 1)
+                .filter(ecran -> sectionsDEcran(langue).stream().filter(s -> s.designe(ecran)).count() > 1)
                 .map(ecran -> ecran.surface() + " " + ecran.chemin())
                 .toList();
 
@@ -55,11 +65,12 @@ class ModeDEmploiCouvreLaNavigationTest {
         assertThat(enDouble).as("écrans documentés deux fois").isEmpty();
     }
 
-    @Test
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("langues")
     @DisplayName("aucune section ne décrit un écran absent du plan")
-    void aucuneSectionOrpheline() {
+    void aucuneSectionOrpheline(LangueDeLibelle langue) {
         List<EcranDeNavigation> ecrans = livre.ecrans();
-        List<String> orphelines = sectionsDEcran().stream()
+        List<String> orphelines = sectionsDEcran(langue).stream()
                 .filter(section -> ecrans.stream().noneMatch(section::designe))
                 .map(section -> section.surface() + " " + section.ecran())
                 .toList();
@@ -67,11 +78,12 @@ class ModeDEmploiCouvreLaNavigationTest {
         assertThat(orphelines).as("sections d'écrans que le plan ne déclare pas").isEmpty();
     }
 
-    @Test
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("langues")
     @DisplayName("la section d'un écran est rangée dans le fichier du module qui le fournit")
-    void rangeeDansSonModule() {
+    void rangeeDansSonModule(LangueDeLibelle langue) {
         List<String> malRangees = livre.ecrans().stream()
-                .flatMap(ecran -> sectionsDEcran().stream()
+                .flatMap(ecran -> sectionsDEcran(langue).stream()
                         .filter(section -> section.designe(ecran))
                         .filter(section -> !section.module().equals(ecran.module()))
                         .map(section -> ecran.chemin() + " : " + section.module() + " au lieu de "

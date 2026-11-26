@@ -23,9 +23,10 @@ import donnees from './donnees/documentation.json' with { type: 'json' };
  * modules actifs et les écrans ouverts, sur PostgreSQL (ModeDEmploiSurPostgresTest).
  */
 const LIVRE = modeDEmploiLivre();
+const LIVRE_ANGLAIS = modeDEmploiLivre('en');
 
-function titreDe(chemin: string): string {
-  const section = LIVRE.find((candidate) => candidate.surface === 'WEB' && candidate.ecran === chemin);
+function titreDe(chemin: string, livre = LIVRE): string {
+  const section = livre.find((candidate) => candidate.surface === 'WEB' && candidate.ecran === chemin);
   if (!section) {
     throw new Error(`Aucune section livrée pour ${chemin}`);
   }
@@ -46,6 +47,34 @@ test.describe('FONC-S10 — aide contextuelle par écran', () => {
       await expect(titre).toBeVisible();
       await expect(titre).toBeFocused();
       await verifierLAccessibilite(page, `FONC-S10 — aide de ${chemin}`);
+    });
+  }
+
+  /*
+   * Critère 1.2 (ADR-0122) : les mêmes ancres en anglais — le bouton de l'écran ouvre sa section traduite, le
+   * focus sur son titre, et le lien de retour y ramène. Que chaque écran ait sa section dans chaque langue est
+   * prouvé à la construction (ModeDEmploiCouvreLaNavigationTest, ModeDEmploiTraduitTest).
+   */
+  for (const { compte, chemin } of donnees.aideContextuelle) {
+    test(`en anglais, depuis ${chemin}, « User guide for this screen » ouvre la section traduite`, async ({ page }) => {
+      await seConnecter(page, compte as NomDeCompte);
+      await simulerLApi(page);
+      await page.goto(chemin);
+      await page.getByRole('button', { name: 'English', exact: true }).click();
+      await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+
+      await page.getByRole('link', { name: 'User guide for this screen' }).click();
+
+      await expect(page).toHaveURL(new RegExp(`/aide\\?ecran=${encodeURIComponent(chemin)}$`));
+      const titre = page.getByRole('heading', { level: 2, name: `In the “${titreDe(chemin, LIVRE_ANGLAIS)}” screen` });
+      await expect(titre).toBeVisible();
+      await expect(titre).toBeFocused();
+      await expect(page.locator('main#contenu')).toHaveAttribute('lang', 'en');
+      await page.getByRole('link', { name: `Return to the “${titreDe(chemin, LIVRE_ANGLAIS)}” screen` }).click();
+      await expect(page).toHaveURL(new RegExp(`${chemin}$`));
+      await page.goto(`/aide?ecran=${encodeURIComponent(chemin)}`);
+      await expect(page.getByRole('heading', { level: 2, name: `In the “${titreDe(chemin, LIVRE_ANGLAIS)}” screen` })).toBeVisible();
+      await verifierLAccessibilite(page, `ADR-0122 — aide de ${chemin} en anglais`);
     });
   }
 

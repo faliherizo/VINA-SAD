@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { urlApi } from '../../noyau/configuration';
+import { LibellesDeLInterface } from '../../noyau/libelles';
 import { GuideDUsage } from './guide-d-usage';
 
 /** Guide d'usage : l'avertissement précède la saisie, une question vide ne part pas, la réponse cite sa source. */
@@ -41,7 +42,11 @@ describe('Guide d’usage', () => {
     fixture.detectChanges();
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.verify();
+    localStorage.removeItem('telesoin.langue');
+    document.documentElement.lang = 'fr';
+  });
 
   function poser(question: string): void {
     saisir('#question-guide', question);
@@ -85,5 +90,37 @@ describe('Guide d’usage', () => {
     await stabiliser();
     expect(racine().querySelector('[role="alert"]')!.textContent).toContain('Le guide ne répond pas');
     expect(racine().querySelector<HTMLInputElement>('#question-guide')!.value).toBe('Quelle dose ?');
+  });
+
+  it('ADR-0122 — en anglais, la réponse et les sections citées, rédigées en français, l’annoncent', async () => {
+    const choix = TestBed.inject(LibellesDeLInterface).choisirLaLangue('en');
+    http.expectOne(urlApi('/api/interface/libelles')).flush({
+      'ecran.guide-d-usage.d-apres': 'According to “{{sources}}”.',
+      'ecran.guide-d-usage.demander': 'Ask',
+    });
+    await choix;
+    fixture.detectChanges();
+
+    saisir('#question-guide', 'Escalate?');
+    bouton('Ask').click();
+    fixture.detectChanges();
+    http.expectOne(QUESTIONS).flush({ texte: 'Ouvrez l’alerte.', sources: ['Alertes', 'Escalade'], issue: 'EXPLIQUEE',
+      signature: 'Guide' });
+    await stabiliser();
+
+    expect(racine().querySelector('.guide-usage__texte')?.getAttribute('lang')).toBe('fr');
+    const source = racine().querySelector('.guide-usage__source');
+    expect(source?.textContent).toBe('According to “Alertes”, “Escalade”.');
+    expect(source?.querySelector('span')?.getAttribute('lang')).toBe('fr');
+    expect(racine().getAttribute('lang')).toBe('en');
+  });
+
+  it('en français, rien n’est annoncé dans une autre langue', async () => {
+    poser('Escalade ?');
+    http.expectOne(QUESTIONS).flush({ texte: 'Ouvrez l’alerte.', sources: ['Alertes'], issue: 'EXPLIQUEE', signature: 'G' });
+    await stabiliser();
+
+    expect(racine().querySelector('.guide-usage__texte')?.hasAttribute('lang')).toBeFalse();
+    expect(racine().querySelector('.guide-usage__source span')?.hasAttribute('lang')).toBeFalse();
   });
 });

@@ -1,0 +1,187 @@
+{
+  "ecrans": [
+    {
+      "surface": "WEB",
+      "chemin": "/parc",
+      "titre": "Device fleet",
+      "pourQui": "Equipment manager, care worker, clinical lead",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Which device is with whom, since when, and what must be retrieved. Filters by status and by family."
+        },
+        {
+          "titre": "Add a device",
+          "texte": "“Add a device”: serial number (unique within the establishment) and model; the family is set by the model. A model outside the catalogue can be inventoried, but the platform will not know how to decode its frames: its measurements will have to be entered by hand."
+        },
+        {
+          "titre": "Moving a device through its cycle",
+          "texte": "Depending on the status, a single action is offered: “Assign…” (in stock), “Activate” (assigned), “Retrieve” (active at home), “Disinfect” (retrieval requested), “Return to stock” (being disinfected). “Report a defect” is offered as long as the device is in stock, assigned or active."
+        },
+        {
+          "titre": "If you run into trouble",
+          "texte": "“No device matches the criteria applied”: broaden the filters. “How to connect a device” leads to the technical documentation."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/objets-connectes",
+      "titre": "Connected devices",
+      "pourQui": "Equipment manager, care worker, clinical lead, registration agent",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "The catalogue of supported models and their data sheet, the devices connected to records, and the frames received."
+        },
+        {
+          "titre": "Model data sheet",
+          "texte": "Commissioning is detailed there step by step. The licensing status is declarative and must be confirmed with the manufacturer before any clinical deployment."
+        },
+        {
+          "titre": "Connect a device",
+          "texte": "Serial number, model and patient, then “Connect”. “Simulate a frame” then “Submit this frame” lets you test the chain."
+        },
+        {
+          "titre": "Monitoring and removing",
+          "texte": "“Frames” shows what the device has transmitted, decoded or refused with the reason; every frame is kept as is. “Close” ends the pairing when the device is removed."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/integration",
+      "titre": "Connect a device",
+      "pourQui": "Equipment manager, clinical lead, care worker, registration agent",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "The technical documentation of a measurement's path: protocol, format, address and authentication. The reference tables there are read from the server."
+        },
+        {
+          "titre": "Connection rules",
+          "texte": "HTTPS on port 443 only. Without pairing, a frame is received and then discarded. Five hundred measurements at most per batch. The server address is configured by its name, never by an IP address. The server refuses a time that is in the future."
+        },
+        {
+          "titre": "Checking",
+          "texte": "From the gateway, a “401” response is a good sign: the network and the certificate work, only authentication is missing. The OpenAPI description is reserved for the clinical management and fleet authorizations."
+        },
+        {
+          "titre": "If you run into trouble",
+          "texte": "“Integration contract unavailable for now”: try again later."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/console-objets",
+      "titre": "Test console",
+      "pourQui": "Equipment manager, care worker, clinical lead, account administration",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Test a model's frames with the production decoder, without recording anything, before entrusting the device to someone."
+        },
+        {
+          "titre": "Try it",
+          "texte": "Choose the model, then “Send a simulated frame”, or “Decode this payload” for a hexadecimal payload captured in the field."
+        },
+        {
+          "titre": "Commission",
+          "texte": "After a successful test, the equipment manager enters the serial number and chooses “Add to the fleet”. The other authorizations open the test bench, not the fleet."
+        },
+        {
+          "titre": "If you run into trouble",
+          "texte": "“Frame not understood”: nothing has been recorded; check that the chosen model matches the device."
+        }
+      ]
+    }
+  ],
+  "parcours": [
+    {
+      "titre": "Commissioning a device",
+      "pourQui": "Equipment manager",
+      "roles": [
+        "ROLE_TS_PARC"
+      ],
+      "etapes": [
+        {
+          "titre": "Adding the device to the fleet",
+          "texte": "Fleet screen. The model is chosen from the catalogue: its code is what tells the platform how to read its frames. A model outside the catalogue can be inventoried, but its measurements will have to be entered by hand."
+        },
+        {
+          "titre": "Following the model's procedure",
+          "texte": "Connected devices screen, model data sheet: commissioning is detailed there step by step — preparation, gateway if needed, pairing, verification."
+        },
+        {
+          "titre": "Checking before leaving the home",
+          "texte": "Take a measurement in front of the person, then find it in their record. Otherwise, you leave without knowing whether the device transmits, and silence is mistaken for the absence of a measurement."
+        },
+        {
+          "titre": "On removal: closing the pairing",
+          "texte": "Otherwise the following measurements would go to the previous person's record. Then disinfection before returning the device to circulation."
+        },
+        {
+          "titre": "When nothing arrives: tracing the measurement's path",
+          "texte": "“Connect a device” screen. It shows the route a measurement takes — protocol, format, sending address — and helps locate where the chain breaks: silent device, gateway that no longer transmits, or pairing closed by mistake. It is also the page to send to a manufacturer who wants to connect a model not in the catalogue."
+        }
+      ]
+    },
+    {
+      "titre": "Connecting a device — technical contract",
+      "pourQui": "Equipment manager, clinical management, manufacturer or integrator",
+      "roles": [
+        "ROLE_TS_PARC",
+        "ROLE_TS_PILOTAGE"
+      ],
+      "etapes": [
+        {
+          "titre": "A single door: HTTPS on port 443",
+          "texte": "No other port is open to the platform — neither direct MQTT nor a proprietary port. A gateway or a manufacturer's relay translates the device's radio protocol (Bluetooth, LoRaWAN, Zigbee, cellular) into an HTTPS call. This is what makes it possible to expose only one surface, and to protect it once."
+        },
+        {
+          "titre": "Two entry paths, and what sets them apart",
+          "texte": "“POST /api/objets-connectes/trames” is the path for devices: the person measured is deduced from the pairing, based on the serial number. “POST /api/ingestion/mesures” is the one for systems already authorized — patient application, assisted entry in RI or RPA, telephone relay, transfer from a logbook — and it is then the caller who designates the person, and who answers for it."
+        },
+        {
+          "titre": "Why a device never names the person",
+          "texte": "Because changing an identifier in a frame would be enough to write an oxygen saturation into someone else's record. The serial number is worth only what the pairing says about it — and pairing is a traced action, performed by an authorized person. Closing the pairing on removal falls under the same rule."
+        },
+        {
+          "titre": "The time that counts is the time of measurement",
+          "texte": "Never the time of receipt. A gateway that comes back online after a three-day outage retransmits its whole buffer at once: its measurements are recorded at the times they were actually taken, and thresholds are evaluated on those times. This is what makes a late transmission readable rather than misleading."
+        },
+        {
+          "titre": "The binary payload is transmitted in hexadecimal",
+          "texte": "And not in base64: hexadecimal can be read byte by byte when looking for why a frame was not decoded. The recognized formats are GATT binary (IEEE-11073), Cayenne LPP, Zigbee ZCL IAS Zone, the platform's normalized JSON and a manufacturer's JSON accompanied by its mapping table."
+        },
+        {
+          "titre": "Each parameter carries its LOINC code",
+          "texte": "Oxygen saturation 59408-5, weight 29463-7, blood glucose 2339-0, temperature 8310-5. This code is what counts outside the platform, and what allows a measurement to travel to a clinical record without losing its meaning."
+        },
+        {
+          "titre": "Configuring the network: a name, never an IP address",
+          "texte": "It is the gateways that are configured, not the sensors. The submission address is entered there as a name (the certificate is issued to the name: an IP address makes validation fail, and it changes with each redeployment), outbound traffic on port 443 is allowed, and name resolution is checked. No inbound access is required: the gateway calls, it is never called — so no port forwarding and no public address."
+        },
+        {
+          "titre": "The gateway clock, the thing everyone forgets",
+          "texte": "A measurement carries its time of measurement, and the server refuses a time that is in the future: a gateway whose clock runs fast has its measurements rejected, with nothing on screen explaining why. A clock that runs slow records them at the wrong time, and thresholds are evaluated on those times. Synchronizing the time (NTP) is part of commissioning, just like pairing."
+        },
+        {
+          "titre": "Checking before leaving the premises",
+          "texte": "From the gateway, call the submission address: a “401” response is a good sign — the name resolves, the certificate is accepted, the server responds, only authentication is missing. This is what distinguishes a network problem from an identifier problem, and it can be established with a single command."
+        },
+        {
+          "titre": "The complete tables are up to date in the application",
+          "texte": "“Connect a device” screen: protocols, formats, device families, parameters and collection modes are read there from the server, never copied — copied documentation becomes wrong at the first change, and no one notices before losing hours. The complete OpenAPI description is offered there to those with the integration authorization."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "question": "The device does not transmit. What should I check?",
+      "reponse": "That it is paired with the record of the right person, that the gateway is plugged in if the model requires one, and that its date and time are correct: a date off by more than five minutes causes its measurements to be refused."
+    }
+  ]
+}

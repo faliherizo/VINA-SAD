@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import ca.vinaitsolution.telesoin.domain.documentation.ArticleDAide;
 import ca.vinaitsolution.telesoin.domain.documentation.RattachementDAide;
 import ca.vinaitsolution.telesoin.domain.documentation.SectionDAide;
+import ca.vinaitsolution.telesoin.domain.libelle.LangueDeLibelle;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
@@ -59,6 +60,10 @@ class ConsulterLeModeDEmploiTest {
     private static final ArticleDAide PARCOURS_EDUCATION = article(
             RattachementDAide.auModule(EDUCATION), "Remettre une fiche");
 
+    private static final LangueDeLibelle ANGLAIS = new LangueDeLibelle("en");
+    private static final ArticleDAide JOURNAL_EN = new ArticleDAide(JOURNAL.rattachement(),
+            new SectionDAide("Log", "Everyone", List.of(), "Log content"), ANGLAIS);
+
     private final Map<IdentifiantEtablissement, ModulesDuTenant> etats = new HashMap<>();
     private final DepotModulesDuTenant depot = new DepotModulesDuTenant() {
         @Override
@@ -73,7 +78,8 @@ class ConsulterLeModeDEmploiTest {
     };
 
     private final ConsulterLeModeDEmploi consulter = new ConsulterLeModeDEmploi(
-            () -> List.of(JOURNAL, FICHES_WEB, FICHES_MOBILE, QUESTION_SOCLE, PARCOURS_EDUCATION),
+            langue -> langue.equals(ANGLAIS) ? List.of(JOURNAL_EN, QUESTION_SOCLE)
+                    : List.of(JOURNAL, FICHES_WEB, FICHES_MOBILE, QUESTION_SOCLE, PARCOURS_EDUCATION),
             PLAN, new GardeDesModules(CATALOGUE, depot, vise -> HORLOGE));
 
     private static ArticleDAide article(RattachementDAide rattachement, String titre) {
@@ -118,5 +124,13 @@ class ConsulterLeModeDEmploiTest {
 
         assertThat(offert.test(EDUCATION)).isTrue();
         assertThat(offert.test(PLATEFORME)).isTrue();
+    }
+
+    @Test
+    @DisplayName("critère 1.2 (ADR-0122) — la langue choisie change la rédaction, non le filtre")
+    void dansLaLangueChoisie() {
+        assertThat(consulter.executer(en(Role.ROLE_TS_PILOTAGE), ANGLAIS)).containsExactly(JOURNAL_EN, QUESTION_SOCLE);
+        assertThat(consulter.executer(en(Role.ROLE_TS_PILOTAGE), LangueDeLibelle.FRANCAIS))
+                .containsExactly(JOURNAL, QUESTION_SOCLE);
     }
 }

@@ -94,7 +94,7 @@ test.describe('Langue de l’interface (critère 1.2, US-460)', () => {
 
   test('un écran encore rédigé en français annonce le français dans une page anglaise; retour au français', async ({ page }) => {
     test.slow();
-    await ouvrir(page, '/aide');
+    await ouvrir(page, '/nouveautes');
     await page.getByRole('button', { name: 'English', exact: true }).click();
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await expect(page.locator('main#contenu')).toHaveAttribute('lang', 'fr');
@@ -252,5 +252,24 @@ test.describe('Langue de l’interface (critère 1.2, US-460)', () => {
     await expect(page.locator('main#contenu')).toHaveAttribute('lang', 'en');
     await expect(date).toHaveText(new RegExp(DONNEES.dates.moisAnglais));
     await verifierLEtat(page, 'Langue — dates de la chronologie en anglais');
+  });
+
+  test('CE-16 — le mode d’emploi se lit en anglais, mêmes sections, page annoncée en anglais (US-487)', async ({ page }) => {
+    test.slow();
+    await ouvrir(page, '/aide?ecran=%2Ftableau-bord');
+    await expect(page.getByRole('heading', { level: 2, name: DONNEES.aide.titreFrancais })).toBeVisible();
+
+    await page.getByRole('button', { name: 'English', exact: true }).click();
+
+    await expect(page.getByRole('heading', { level: 1, name: DONNEES.aide.titreAnglais })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: DONNEES.aide.sectionAnglaise })).toBeVisible();
+    await expect(page.locator('main#contenu')).toHaveAttribute('lang', 'en');
+    await expect(page.locator('.ecran-courant [lang="fr"]')).toHaveCount(0);
+    await expect(page.getByRole('region', { name: DONNEES.aide.ecransAnglais }).locator('details[open] summary'))
+      .toContainText(DONNEES.aide.titreDeLEcranAnglais);
+    await verifierLEtat(page, 'Langue — mode d’emploi en anglais');
+
+    await page.getByRole('button', { name: 'Français', exact: true }).click();
+    await expect(page.getByRole('heading', { level: 2, name: DONNEES.aide.titreFrancais })).toBeVisible();
   });
 });

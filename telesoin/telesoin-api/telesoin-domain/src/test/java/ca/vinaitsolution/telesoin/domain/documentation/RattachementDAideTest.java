@@ -8,6 +8,7 @@ import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule;
 import ca.vinaitsolution.telesoin.domain.plateforme.EcranDeNavigation;
 import ca.vinaitsolution.telesoin.domain.plateforme.Surface;
+import ca.vinaitsolution.telesoin.domain.libelle.LangueDeLibelle;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -74,6 +75,10 @@ class RattachementDAideTest {
         RattachementDAide rattachement = RattachementDAide.auModule(TELESURVEILLANCE);
 
         assertThat(new ArticleDAide(rattachement, section).section()).isEqualTo(section);
+        assertThat(new ArticleDAide(rattachement, section).langue()).isEqualTo(LangueDeLibelle.FRANCAIS);
+        assertThat(new ArticleDAide(rattachement, section, new LangueDeLibelle("en")).langue().code()).isEqualTo("en");
+        assertThatThrownBy(() -> new ArticleDAide(rattachement, section, null))
+                .isInstanceOf(RegleMetierViolee.class);
         assertThatThrownBy(() -> new ArticleDAide(null, section))
                 .isInstanceOf(RegleMetierViolee.class);
         assertThatThrownBy(() -> new ArticleDAide(rattachement, null))

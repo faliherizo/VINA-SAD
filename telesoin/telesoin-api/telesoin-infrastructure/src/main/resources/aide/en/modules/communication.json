@@ -1,0 +1,82 @@
+{
+  "ecrans": [
+    {
+      "surface": "WEB",
+      "chemin": "/messagerie",
+      "titre": "Messages and calls",
+      "pourQui": "Patient, authorized family members, care worker, clinical lead",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Conversations on the left, the selected thread on the right: written messages and audio or video calls."
+        },
+        {
+          "titre": "Write",
+          "texte": "Choose a conversation, write your message, then “Send the message”. “Mark as read” indicates that the thread has been read; “Refresh” reloads the list."
+        },
+        {
+          "titre": "Rules",
+          "texte": "Nothing is sent by email: health information does not leave the platform. A sent message can be neither edited nor deleted — it is part of the record."
+        },
+        {
+          "titre": "If you run into trouble",
+          "texte": "“No conversation for now”: a thread appears as soon as a message is exchanged. If the real-time connection cannot be established, your network may be blocking it. Some authorizations allow reading the exchanges, not writing in them."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/horaire-des-rappels",
+      "titre": "Reminder schedule",
+      "pourQui": "Clinical lead, care worker, registration agent",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Set when reminders may be presented to patients, and how far in advance. This setting applies to all the establishment's protocols."
+        },
+        {
+          "titre": "Configure",
+          "texte": "Start and end of day, time zone, lead time and grace period — in minutes, from 1 to 1440 —, then “Save the schedule”. The time zone is optional: “That of the establishment” follows the time zone set in the settings (platform module); a chosen time zone applies to reminders only. The other fields are mandatory."
+        },
+        {
+          "titre": "Rule",
+          "texte": "Outside this range, no reminder is presented, even if the due time is near."
+        },
+        {
+          "titre": "As long as nothing is set",
+          "texte": "The screen says so and shows the values applied by default, from 8 a.m. to 8 p.m."
+        }
+      ]
+    },
+    {
+      "surface": "MOBILE",
+      "chemin": "messages",
+      "titre": "Messages",
+      "pourQui": "Patient, family caregiver, living-environment staff",
+      "etapes": [
+        {
+          "titre": "Writing to your team",
+          "texte": "“Write to my team” field, then “Send”. “Mark as read” indicates that you have read it."
+        },
+        {
+          "titre": "A question?",
+          "texte": "“A question? Ask the automated help” opens the automated help, if you have authorized it in the Health tab."
+        },
+        {
+          "titre": "Rules",
+          "texte": "Your messages are shared with your care team; a sent message can be neither edited nor deleted. In an emergency, dial 911: messaging does not replace a call."
+        },
+        {
+          "titre": "Without a network",
+          "texte": "Your previous messages remain readable; a new message will only be sent once the connection is back."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "question": "Are calls recorded?",
+      "reponse": "Never. It is not a setting that could be turned on: the access token to the media server does not grant that permission, and no recording component is deployed."
+    }
+  ]
+}

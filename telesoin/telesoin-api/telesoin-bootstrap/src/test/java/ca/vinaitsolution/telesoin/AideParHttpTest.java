@@ -96,6 +96,24 @@ class AideParHttpTest {
     }
 
     @Test
+    @DisplayName("critère 1.2 (ADR-0122) — servi dans la langue de la requête, mêmes écrans, langue de chaque section")
+    void servi_dans_la_langue_de_la_requete() {
+        HttpHeaders anglais = entetes("inf.tremblay", "ROLE_TS_PARC");
+        anglais.set(HttpHeaders.ACCEPT_LANGUAGE, "en-CA,en;q=0.9");
+        List<Map<String, Object>> enAnglais = client.exchange("/api/aide", HttpMethod.GET,
+                new HttpEntity<>(anglais), new ParameterizedTypeReference<List<Map<String, Object>>>() { }).getBody();
+        List<Map<String, Object>> enFrancais = modeDEmploi("ROLE_TS_PARC").getBody();
+
+        assertThat(enAnglais).extracting(section -> section.get("ecran"))
+                .containsExactlyElementsOf(enFrancais.stream().map(section -> section.get("ecran")).toList());
+        assertThat(enAnglais).extracting(section -> section.get("langue")).containsOnly("en");
+        assertThat(enFrancais).extracting(section -> section.get("langue")).containsOnly("fr");
+        assertThat(enAnglais).filteredOn(section -> "/parc".equals(section.get("ecran")))
+                .singleElement()
+                .satisfies(section -> assertThat(section.get("titre")).isEqualTo("Device fleet"));
+    }
+
+    @Test
     @DisplayName("le guide explique, en citant une section du mode d'emploi")
     void le_guide_explique_en_citant_sa_source() {
         ResponseEntity<Map<String, Object>> reponse =

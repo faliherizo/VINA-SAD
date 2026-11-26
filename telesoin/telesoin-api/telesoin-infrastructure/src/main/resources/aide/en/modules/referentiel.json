@@ -1,0 +1,60 @@
+{
+  "ecrans": [
+    {
+      "surface": "WEB",
+      "chemin": "/referentiels",
+      "titre": "Reference lists",
+      "pourQui": "Account administration",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Manage the value lists offered in the establishment's screens. Choose a list on the left: its number of active values is shown there."
+        },
+        {
+          "titre": "Adding or editing",
+          "texte": "“Add a value”: French label (mandatory), English label (optional), code, and if needed an external code. “Edit”, “Move up” and “Move down” adjust an existing value and its order. Some lists carry checkboxes that the platform reads instead of the code: in “Safety instruction categories”, check “exigeDeuxIntervenants” so that an instruction of this category triggers a check, when a planned intervention is assigned, that no worker goes alone (checked by default on “Two-person visit” only)."
+        },
+        {
+          "titre": "Exchanging with a spreadsheet",
+          "texte": "“Export (CSV)” downloads the values of the displayed type: code, labels, active (yes or no), parent, external code and attributes. Correct the file, then “Import a CSV file…”: the screen first shows a preview, line by line (created, modified, unchanged, refused and why). A single refused line and nothing is saved; with no refusal, “Apply the import” saves everything. A value missing from the file stays in place, and “active” set to “no” deactivates it: the import never deletes."
+        },
+        {
+          "titre": "Rules",
+          "texte": "A value is not deleted: once deactivated, it is no longer offered, and the data that carry it remain readable. “Reactivate” offers it again. The code — capital letters, digits, hyphen or underscore — will not change again: it is used for imports, exports and mappings."
+        },
+        {
+          "titre": "If you run into trouble",
+          "texte": "“No reference list for your modules”: no active module of the establishment declares a value list."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/dictionnaire-des-interventions",
+      "titre": "Dictionary of interventions and services",
+      "pourQui": "Administration, clinical management, evaluation",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Document each type of intervention and each service offered: what it covers, in which unit it is counted, its standard duration if there is one, since when the definition applies, and its codes in the establishment's nomenclatures (I-CLSC, local nomenclature…)."
+        },
+        {
+          "titre": "Define",
+          "texte": "Choose a value, then “Define”: definition (mandatory), unit of measure, standard duration in minutes, valid from and to. The code, the label and the activation remain on the reference lists screen."
+        },
+        {
+          "titre": "Mappings",
+          "texte": "“Add the mapping”: the nomenclature, the code, an optional label and the start date. A nomenclature has only one code at a time for a value: “Close” ends the old one, then add the new one. A closed mapping remains readable for the past."
+        },
+        {
+          "titre": "Download",
+          "texte": "“Download the dictionary (CSV)” saves one line per mapping, to reconcile reports with the establishment's nomenclatures."
+        },
+        {
+          "titre": "Rule",
+          "texte": "Only the establishment's administration modifies the dictionary, and each modification is recorded in the log. No unit, duration or code is supplied by default: they come from the establishment."
+        }
+      ]
+    }
+  ]
+}

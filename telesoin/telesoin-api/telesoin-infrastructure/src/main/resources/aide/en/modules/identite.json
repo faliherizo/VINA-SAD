@@ -1,0 +1,161 @@
+{
+  "ecrans": [
+    {
+      "surface": "WEB",
+      "chemin": "/administration",
+      "titre": "Establishment accounts",
+      "pourQui": "Account administration",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Open, close and troubleshoot the accounts of your establishment, and of your establishment only. This role gives no access to any health data."
+        },
+        {
+          "titre": "Open an account",
+          "texte": "“Login identifier”, “Display name”, “Initial password” (at least 12 characters) and at least one authorization, then “Open the account”. The initial password is known to two people: the platform requires it to be changed at the first sign-in."
+        },
+        {
+          "titre": "Troubleshoot",
+          "texte": "“Close” and “Reopen” an account. “Reset…” assigns a temporary password that the person will have to change at their next sign-in. “Verify identity…” compares their answers with the recovery questions; the verification is recorded in the log. “Disable the second factor” removes it."
+        },
+        {
+          "titre": "If something goes wrong",
+          "texte": "“The answers do not match”: do not open access on this basis. A person who has not written any recovery questions must be identified another way."
+        },
+        {
+          "titre": "Mandatory second factor",
+          "texte": "The second factor is mandatory for administration accounts and for authorized local access. When signing in, such an account without a second factor is taken to “Activate your second factor” and cannot do anything else until it has activated one. “Disable the second factor” is for a lost phone: the person will have to activate a new one at their next sign-in."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/roles",
+      "titre": "Roles",
+      "pourQui": "Account administration",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Compose roles from the modules' permissions, assign them to accounts, separate duties between permissions and export the role matrix."
+        },
+        {
+          "titre": "Compose and assign",
+          "texte": "“Create a role”: label, code (capital letters, digits or underscore) and permissions by module, then “Save”. “Assign” asks for the account identifier; “Remove” takes the role away from a holder; “Deactivate” and “Reactivate” take it out of use or put it back into use."
+        },
+        {
+          "titre": "History",
+          "texte": "“History” lists the published versions of the role, from most recent to oldest — label, permissions, scope, activation — with who signed it and when, then its assignments and removals. Each modification publishes a new version; none can be modified or erased. The initial roles are signed “Platform”."
+        },
+        {
+          "titre": "Separation of duties",
+          "texte": "Under “Separation of duties”, choose a “First permission”, a “Second permission” and a “Reason”, then “Declare the incompatibility”: no role can combine these two permissions any longer, and no assignment can give both to the same person, initial roles and deactivated roles included. A refusal names the two permissions and cites the reason. A pair that a role already combines is refused: first remove one of the two from that role. “Lift” puts the pair back into use; the lifted rule remains on record. No rule is supplied: the establishment declares its own."
+        },
+        {
+          "titre": "Role matrix",
+          "texte": "“Export the role matrix (CSV)” downloads one row per permission and one column per role — X when the role grants it, deactivated roles flagged —, and for each permission those declared incompatible with it. The export is recorded in the log."
+        },
+        {
+          "titre": "Rule",
+          "texte": "The initial roles carry the original access: “Rename” changes their label for your establishment, but their permissions cannot be modified — compose a custom role for a particular need."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/regles-de-consignation",
+      "titre": "Documentation rules",
+      "pourQui": "Account administration",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Decide which scopes of practice may record each note type, each clinical form, each type of intervention plan and each measured parameter, whether correcting them requires a reason, and which scopes of practice the establishment recognizes for each account. The server checks this at every entry, rectification, addendum and sheet correction, when a plan is opened and at each of its revisions, and at each measurement a worker enters for a patient. No rule is seeded: without a rule, the permission alone decides."
+        },
+        {
+          "titre": "Define a rule",
+          "texte": "“Type of information”: “Note type”, “Clinical form”, “Type of intervention plan” or “Measured parameter”. Then choose the value from the list: only those in the establishment's catalogue appear there (a form must be published for workers). If the server refuses — a form withdrawn in the meantime, for example —, the reason is shown under the form, which keeps what was entered. Check the “Authorized scopes of practice” — none checked: all scopes, the permission to record is enough. “Any correction requires a reason”: checked by default. Then “Save the rule”. Redefining a rule adds a more recent definition, which prevails; the previous ones remain in the register."
+        },
+        {
+          "titre": "Scopes of practice of an account",
+          "texte": "“Account identifier”, then “Show”: the recognized scopes and their register. “Recognize this scope” adds one; “Remove” takes it away. Each action is recorded in the register with who did it and when, and added to the log."
+        },
+        {
+          "titre": "Rule",
+          "texte": "Without a defined rule, a type remains open to anyone who has permission to record, and correcting it requires a reason. The scopes of practice are the values of the “profession” reference list: complete it on the reference lists screen. The profession a person declares in their profile grants no rights."
+        },
+        {
+          "titre": "If something goes wrong",
+          "texte": "“Account not found in this establishment”: check the login identifier. “No value … in “profession””: the value has been withdrawn from the reference list; reload the screen."
+        }
+      ]
+    },
+    {
+      "surface": "MOBILE",
+      "chemin": "compte",
+      "titre": "My account",
+      "pourQui": "Patient, family caregiver, living environment staff",
+      "etapes": [
+        {
+          "titre": "Who I am",
+          "texte": "Your photo, your name and your establishment. “Change my name and occupation” changes what your team sees."
+        },
+        {
+          "titre": "Who has access to my data",
+          "texte": "The list of people you have authorized. “Remove this access” asks you why, then removes it; a removed access remains displayed with its date."
+        },
+        {
+          "titre": "Password",
+          "texte": "“If I forget my password”: write your recovery questions. “Change my password” replaces it."
+        },
+        {
+          "titre": "User guide",
+          "texte": "The application's user guide opens from this tab."
+        },
+        {
+          "titre": "End the session",
+          "texte": "“Sign me out”. Measurements taken without a network connection remain stored on the device and will be sent the next time you open the application."
+        }
+      ]
+    }
+  ],
+  "parcours": [
+    {
+      "titre": "Open and close access",
+      "pourQui": "Account administration",
+      "roles": [
+        "ROLE_TS_ADMINISTRATION"
+      ],
+      "etapes": [
+        {
+          "titre": "Create an account",
+          "texte": "The establishment is yours; it is not chosen. The initial password is temporary: the person will have to change it at their first sign-in."
+        },
+        {
+          "titre": "Deactivate rather than delete",
+          "texte": "A deleted account would make the usage log, which identifies its acts, unreadable. It is deactivated instead, and its acts remain attributable."
+        }
+      ]
+    },
+    {
+      "titre": "Sign in through the establishment's identity service",
+      "pourQui": "Establishment staff",
+      "roles": [
+        "ROLE_TS_INTERVENANT",
+        "ROLE_TS_INSCRIPTION",
+        "ROLE_TS_PILOTAGE",
+        "ROLE_TS_PARC",
+        "ROLE_TS_EXTRACTION",
+        "ROLE_TS_ADMINISTRATION"
+      ],
+      "etapes": [
+        {
+          "titre": "Institutional sign-in",
+          "texte": "On the sign-in screen, “Sign in with” followed by the name of your establishment's service takes you to that service: you enter your establishment password there, never here. You come back signed in."
+        },
+        {
+          "titre": "Authorized local account",
+          "texte": "If your establishment requires institutional sign-in, the platform password is refused for staff, except for accounts authorized by operations (emergency access, operations). The message then tells you which button to use."
+        }
+      ]
+    }
+  ]
+}

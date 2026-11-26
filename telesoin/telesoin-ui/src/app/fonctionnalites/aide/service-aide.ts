@@ -24,6 +24,11 @@ export interface SectionDAide {
   readonly surface: 'WEB' | 'MOBILE' | null;
   /** Chemin web ou onglet mobile documenté ; absent pour un parcours ou une question courante. */
   readonly ecran: string | null;
+  /**
+   * Langue du texte servi (critère 1.2, ADR-0122) : celle que l'interface a demandée, ou le français pour une page
+   * qui n'est pas traduite.
+   */
+  readonly langue: string;
 }
 
 /** Ce que le guide rend. Trois issues, dont une qui refuse. */
@@ -91,6 +96,7 @@ export class ServiceAide {
     return this.ecransWeb().find((section) => section.ecran === chemin);
   }
 
+  /** Lit le mode d'emploi dans la langue de l'interface, jointe à la requête (`Accept-Language`, ADR-0121). */
   async charger(): Promise<void> {
     this.sectionsLues.set(
       await firstValueFrom(this.http.get<SectionDAide[]>(urlApi('/api/aide'))),

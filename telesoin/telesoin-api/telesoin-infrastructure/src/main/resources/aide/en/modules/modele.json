@@ -1,0 +1,28 @@
+{
+  "ecrans": [
+    {
+      "surface": "WEB",
+      "chemin": "/exploitation/modeles-de-parametrage",
+      "titre": "Configuration templates",
+      "pourQui": "Platform operations",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Capture the configuration of a pilot establishment — value lists, roles, settings, published forms, configured life cycles — and apply it to other establishments."
+        },
+        {
+          "titre": "Capture",
+          "texte": "“Code” (lowercase letters, digits and hyphens), “Label” and “From the establishment”, then “Capture”."
+        },
+        {
+          "titre": "Apply",
+          "texte": "“Apply to” an establishment, then “Apply”. Applying adds what is missing and undoes nothing, unless “Align what already exists with the template” is checked. The application report details each item, its outcome and the reason for any refusal."
+        },
+        {
+          "titre": "Forms and life cycles",
+          "texte": "A form arrives as a draft: publishing it remains up to the establishment's clinical management, which also confirms its own right to use a licensed instrument. A life cycle is published, after validation, if the establishment still follows the default cycle; if it has configured its own, it keeps it, unless aligned."
+        }
+      ]
+    }
+  ]
+}

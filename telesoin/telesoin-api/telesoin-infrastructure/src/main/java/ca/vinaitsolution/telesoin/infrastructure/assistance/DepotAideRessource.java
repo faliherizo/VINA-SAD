@@ -4,6 +4,7 @@ import ca.vinaitsolution.telesoin.domain.documentation.ArticleDAide;
 import ca.vinaitsolution.telesoin.domain.documentation.DepotAide;
 import ca.vinaitsolution.telesoin.domain.documentation.RattachementDAide;
 import ca.vinaitsolution.telesoin.domain.documentation.SectionDAide;
+import ca.vinaitsolution.telesoin.domain.libelle.LangueDeLibelle;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule;
 import ca.vinaitsolution.telesoin.domain.plateforme.Surface;
@@ -14,6 +15,8 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.stream.StreamSupport;
 
 /**
@@ -34,60 +37,84 @@ import java.util.stream.StreamSupport;
  * trouve pas » à tout — deux symptômes que l'on mettrait des jours à rattacher à leur cause. Un
  * module sans fichier, lui, est admis : l'essai de couverture de la navigation refuse qu'un écran
  * reste sans section, ce qui suffit à empêcher l'oubli.
+ *
+ * <p><strong>Traductions</strong> (critère 1.2, ADR-0122) : {@code aide/<langue>/modules/<module>.json}, même
+ * structure que le français. Une page (un module) non traduite est servie en français, et chaque article porte
+ * la langue de son texte. Une langue qui n'est pas déclarée est servie en français. Une traduction illisible
+ * fait échouer le démarrage, comme le français.
  */
 public class DepotAideRessource implements DepotAide {
 
-    private static final String RACINE = "/aide/modules/";
+    private static final String RACINE = "/aide/";
 
-    private final List<ArticleDAide> articles;
+    /** Le public des questions courantes, qui ne portent aucun rôle, dans la langue de la page. */
+    private static final Map<String, String> POUR_TOUT_LE_MONDE = Map.of("fr", "Tout le monde", "en", "Everyone");
 
-    public DepotAideRessource(ObjectMapper lecteur, Collection<CleDeModule> modules) {
-        this(lecteur, modules, RACINE);
+    private final Map<LangueDeLibelle, List<ArticleDAide>> articles = new TreeMap<>();
+
+    public DepotAideRessource(ObjectMapper lecteur, Collection<CleDeModule> modules,
+                              Collection<LangueDeLibelle> traductions) {
+        this(lecteur, modules, traductions, RACINE);
     }
 
-    DepotAideRessource(ObjectMapper lecteur, Collection<CleDeModule> modules, String racine) {
-        List<ArticleDAide> lus = new ArrayList<>();
+    DepotAideRessource(ObjectMapper lecteur, Collection<CleDeModule> modules,
+                       Collection<LangueDeLibelle> traductions, String racine) {
+        List<ArticleDAide> francais = new ArrayList<>();
         for (CleDeModule module : modules) {
-            lus.addAll(lire(lecteur, module, racine + module.valeur() + ".json"));
+            francais.addAll(lire(lecteur, module, racine + "modules/" + module.valeur() + ".json",
+                    LangueDeLibelle.FRANCAIS));
         }
-        if (lus.isEmpty()) {
-            throw new IllegalStateException("Mode d'emploi vide : " + racine);
+        if (francais.isEmpty()) {
+            throw new IllegalStateException("Mode d'emploi vide : " + racine + "modules/");
         }
-        this.articles = List.copyOf(lus);
+        articles.put(LangueDeLibelle.FRANCAIS, List.copyOf(francais));
+        for (LangueDeLibelle langue : traductions) {
+            List<ArticleDAide> traduits = new ArrayList<>();
+            for (CleDeModule module : modules) {
+                List<ArticleDAide> page = lire(lecteur, module,
+                        racine + langue.code() + "/modules/" + module.valeur() + ".json", langue);
+                traduits.addAll(page.isEmpty() ? duModule(francais, module) : page);
+            }
+            articles.putIfAbsent(langue, List.copyOf(traduits));
+        }
     }
 
     @Override
-    public List<ArticleDAide> articles() {
-        return articles;
+    public List<ArticleDAide> articles(LangueDeLibelle langue) {
+        return articles.getOrDefault(langue, articles.get(LangueDeLibelle.FRANCAIS));
+    }
+
+    private static List<ArticleDAide> duModule(List<ArticleDAide> articles, CleDeModule module) {
+        return articles.stream().filter(article -> article.rattachement().module().equals(module)).toList();
     }
 
     private static List<ArticleDAide> lire(ObjectMapper lecteur, CleDeModule module,
-                                           String chemin) {
+                                           String chemin, LangueDeLibelle langue) {
         try (InputStream flux = DepotAideRessource.class.getResourceAsStream(chemin)) {
             if (flux == null) {
                 return List.of();
             }
-            return articlesDu(lecteur.readTree(flux), module);
+            return articlesDu(lecteur.readTree(flux), module, langue);
         } catch (IOException | RuntimeException erreur) {
             throw new IllegalStateException("Mode d'emploi illisible : " + chemin, erreur);
         }
     }
 
-    private static List<ArticleDAide> articlesDu(JsonNode fichier, CleDeModule module) {
+    private static List<ArticleDAide> articlesDu(JsonNode fichier, CleDeModule module, LangueDeLibelle langue) {
         List<ArticleDAide> lus = new ArrayList<>();
         for (JsonNode ecran : fichier.path("ecrans")) {
             RattachementDAide rattachement = RattachementDAide.aLEcran(module,
                     Surface.valueOf(ecran.path("surface").asText()), ecran.path("chemin").asText());
-            lus.add(new ArticleDAide(rattachement, section(ecran)));
+            lus.add(new ArticleDAide(rattachement, section(ecran), langue));
         }
         for (JsonNode parcours : fichier.path("parcours")) {
-            lus.add(new ArticleDAide(RattachementDAide.auModule(module), section(parcours)));
+            lus.add(new ArticleDAide(RattachementDAide.auModule(module), section(parcours), langue));
         }
         for (JsonNode question : fichier.path("questions")) {
             // Les questions courantes ne portent aucun rôle : elles valent pour tout le monde.
             lus.add(new ArticleDAide(RattachementDAide.auModule(module), new SectionDAide(
-                    question.path("question").asText(), "Tout le monde", List.of(),
-                    question.path("reponse").asText())));
+                    question.path("question").asText(), POUR_TOUT_LE_MONDE.getOrDefault(langue.code(), "Tout le monde"),
+                    List.of(), question.path("reponse").asText()), langue));
         }
         return lus;
     }

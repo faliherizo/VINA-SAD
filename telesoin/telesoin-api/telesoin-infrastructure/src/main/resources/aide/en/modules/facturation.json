@@ -1,0 +1,56 @@
+{
+  "ecrans": [
+    {
+      "surface": "WEB",
+      "chemin": "/factures-des-prestataires",
+      "titre": "Provider invoices",
+      "pourQui": "Clinical lead",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Reconcile provider invoices (EÉSAD, residences, suppliers) with what was authorized and what was delivered: each billed line is checked against the agreement and its rate, against the mandate given to the provider for the patient, and against the service delivered that day."
+        },
+        {
+          "titre": "Rates",
+          "texte": "Choose the provider, then, for one of its agreements, the service, the unit (hour or visit), the unit price and the start date. A rate cannot be changed: a new rate takes over."
+        },
+        {
+          "titre": "Import a rate schedule",
+          "texte": "Under the rates, “Import a rate schedule”: a CSV file with the header reference;service;unite;prix;du;au — the agreement reference, the service code, HEURE or VISITE, the price in dollars, the period (end optional). “Dry run” reports each line as accepted or refused, with its number and its reason, without recording anything. With no refused line, write a reason then “Put into effect”: the schedule becomes a dated version, whose rates prevail over older ones for the days they cover."
+        },
+        {
+          "titre": "Import an invoice",
+          "texte": "Enter the number and the billed period, then the file (2 MiB at most). The screen states the format in effect for this provider: with no other setting, it is the delivered format TFP1 — a header line “nam;date;service;quantite;montant”, then one line per service (date AAAA-MM-JJ, amount in dollars). An unreadable line or one outside the period causes the import to be refused, stating which one."
+        },
+        {
+          "titre": "Reading the gaps and deciding",
+          "texte": "“Detail” shows each line, the billed amount and the amount at the rate, and its gaps in plain words: unknown patient or service, outside the agreement, not authorized, not delivered, excess quantity, no rate, amount not matching the rate, unit different from the rate's, already billed. Approve — a reason is required if gaps remain — or dispute with a reason. The decision is final and logged."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/formats-de-factures",
+      "titre": "Invoice formats",
+      "pourQui": "Clinical lead",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Specify how a provider's invoice file is read, without development. The delivered format, TFP1, applies as long as no other is in effect; a provider's format prevails over the one for all providers."
+        },
+        {
+          "titre": "Describing a version",
+          "texte": "Under “Describe a new version”, name the format and choose the provider concerned. Enter the encoding, the separator and the lines to skip, then the column of each field: its name in the header, or its position starting from 1. Specify the date format (AAAA, MM, JJ), how numbers are written and the units. Mappings are entered one per line, “file code = value”. A version cannot be changed: “Reuse in a new version” starts from an existing version."
+        },
+        {
+          "titre": "Dry run",
+          "texte": "“Dry run” reads a file without importing anything: the summary gives the lines read, the amount, the unknown service codes and each faulty line. Only the file's fingerprint and the result are recorded."
+        },
+        {
+          "titre": "Putting into effect, going back",
+          "texte": "After a successful trial, “Put into effect” asks for a reason; the provider's subsequent invoices are read this way. “Return to the inherited format” restores the establishment's format, or TFP1. The history keeps each change, its author and its reason."
+        }
+      ]
+    }
+  ]
+}

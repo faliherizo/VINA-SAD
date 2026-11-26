@@ -1,0 +1,72 @@
+{
+  "ecrans": [
+    {
+      "surface": "WEB",
+      "chemin": "/questionnaires",
+      "titre": "Questionnaires",
+      "pourQui": "Clinical manager",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Create and edit questionnaires without programming."
+        },
+        {
+          "titre": "Write",
+          "texte": "“New questionnaire” (code and title), then “Create the draft”. “Add a question”, or “Start from a clinical series” to insert ready-made questions; “Save the draft”. The preview shows what the patient will see."
+        },
+        {
+          "titre": "Destination",
+          "texte": "The questionnaire is addressed to the patient, in their own space, or to the worker, in the patient's record. The options of a field taken from a reference list are frozen at publication."
+        },
+        {
+          "titre": "Publish",
+          "texte": "“Publish a version” freezes a version: answers already collected remain attached to theirs. A questionnaire without questions cannot be published; for a licensed instrument, publication is refused until the right of use is confirmed."
+        },
+        {
+          "titre": "Enriched fields",
+          "texte": "For a worker's form: “Date”, “Multiple choice” and “Calculated value” types. Under each question: “Section” (code of a section), “Display only if” (a condition, for example “contient(SIGNES, 'ECOULEMENT')”), “Calculation” for a calculated value (for example “arrondi(POIDS / (TAILLE * TAILLE), 1)”), and “Source” to pre-fill the question from the record (patient file, health record, latest measurement). A condition or a calculation reads only the questions placed before it."
+        },
+        {
+          "titre": "Sections and cross-validations",
+          "texte": "“Sections and cross-validations”: a section groups consecutive questions; “Repeatable” lets several rows be filled in (one per wound, per medication), up to the maximum indicated. A cross-validation states what must be true (for example “FIN >= DEBUT”) and what to correct otherwise; its message is displayed under the chosen question. “Save the structure”."
+        },
+        {
+          "titre": "Applicability",
+          "texte": "Check, by dimension — professions, roles, services, programs, territories, intervention contexts —, whom the tool is intended for. A dimension with no box checked restricts nothing. “Save the applicability”; the next published version inherits it."
+        },
+        {
+          "titre": "Try before publishing",
+          "texte": "“Test the draft” displays the form as it would be published; fill it in, then “Have the server evaluate the entry”: the verdict shows the questions asked, the calculated values and the validations triggered. Nothing is saved, neither version nor form."
+        },
+        {
+          "titre": "Withdraw a version",
+          "texte": "“Dated withdrawal of a version”: choose the version, say why, and, if needed, from when (otherwise now). Withdrawing the version in effect withdraws the tool without bringing back the old one; forms already filled in remain readable with their version. Publishing a new version makes it available again."
+        },
+        {
+          "titre": "If you run into difficulty",
+          "texte": "“This code is already used by an existing draft”: open that draft, or choose another code. A refused expression indicates the position of the character to correct. A form intended for the patient cannot use the new features: the mobile application cannot display them."
+        },
+        {
+          "titre": "Intervention note templates",
+          "texte": "At the bottom of the screen: a template offers starting text, and if needed a note type, to the care worker who is writing. Check, by dimension (professions, roles, services, programs, territories, intervention contexts), whom it is intended for; a dimension with no box checked restricts nothing. Each save is a new version; “Remove” stops offering it without affecting drafts or notes already written, “Restore” offers it again."
+        }
+      ]
+    },
+    {
+      "surface": "MOBILE",
+      "chemin": "questionnaires",
+      "titre": "Questionnaires",
+      "pourQui": "Patient, family caregiver, living environment staff",
+      "etapes": [
+        {
+          "titre": "Answer",
+          "texte": "“Answer” opens a questionnaire. “Send my answers” remains inactive as long as a question is waiting for its answer; “Back” closes it."
+        },
+        {
+          "titre": "If you run into difficulty",
+          "texte": "“No questionnaire to fill in today”: there is nothing to do. Questionnaires are not available offline; if sending fails, try again when the network is back."
+        }
+      ]
+    }
+  ]
+}
