@@ -105,7 +105,7 @@ class ConsentementsParFinaliteSurPostgresTest extends SurPostgresReel {
     }
 
     @Test
-    @DisplayName("les cinq finalités du Devis et trois moyens de recueil sont semés, avec leurs attributs")
+    @DisplayName("les cinq finalités du Devis et quatre moyens de recueil (dont « depuis son espace », US-472) sont semés")
     void semence() throws Exception {
         IdentifiantEtablissement ici = nouvelEtablissement();
         UUID usager = usager(ici);
@@ -118,7 +118,7 @@ class ConsentementsParFinaliteSurPostgresTest extends SurPostgresReel {
                 .andExpect(jsonPath("$[?(@.traitement == 'COMMUNICATIONS')].admis").value(true))
                 .andExpect(jsonPath("$[?(@.etat == 'NON_DECLARE')]", hasSize(5)));
         assertThat(jdbc.queryForObject("select count(*) from valeur_referentiel where etablissement = ? and type_cle = "
-                + "'moyen-de-recueil-du-consentement'", Long.class, ici.code())).isEqualTo(3);
+                + "'moyen-de-recueil-du-consentement'", Long.class, ici.code())).isEqualTo(4);
     }
 
     @Test

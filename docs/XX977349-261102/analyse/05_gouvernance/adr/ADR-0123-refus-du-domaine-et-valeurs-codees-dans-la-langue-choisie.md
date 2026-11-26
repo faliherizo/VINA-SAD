@@ -37,7 +37,7 @@ session limitée n'atteignait ni la langue du profil ni les libellés : l'écran
   rendus, facturation; planification, horaires, organisation, notes d'intervention) : **774 constructions**
   passées aux clés.
 - **Cliquet** : `RefusDuDomaineArchitectureTest` compte, au texte des sources, les refus construits sans clé —
-  plafond **1 315** = nombre restant réel, qu'un lot oblige à abaisser — et vérifie que chaque clé est déclarée en
+  plafond **1 315** à la livraison du lot (**1 314** après l'intégration des lots parallèles) = nombre restant réel, qu'un lot oblige à abaisser — et vérifie que chaque clé est déclarée en
   français **mot pour mot** avec le gabarit du code, traduite en anglais, et qu'aucune clé n'est orpheline.
 
 ### 2. Les valeurs codées exposées suivent la langue de la requête (US-491)

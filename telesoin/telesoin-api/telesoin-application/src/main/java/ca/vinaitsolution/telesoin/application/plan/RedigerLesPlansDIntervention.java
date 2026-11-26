@@ -188,11 +188,13 @@ public class RedigerLesPlansDIntervention {
      */
     private UUID exigerLaDemandeDOrigine(ContexteAutorisation contexte, IdentifiantUsager usager, UUID choisie) {
         DemandesDOrigine.DemandeDOrigine demande = saisie.annuaires().demandes().lisible(contexte, choisie)
-                .orElseThrow(() -> new RegleMetierViolee("La demande de services choisie est introuvable dans votre "
-                        + "établissement ou hors de votre portée : choisissez-la parmi les demandes de l'usager."));
+                .orElseThrow(() -> new RegleMetierViolee("refus.application.plan.demande-choisie-introuvable",
+                        "La demande de services choisie est introuvable dans votre établissement ou hors de votre "
+                        + "portée : choisissez-la parmi les demandes de l'usager."));
         if (!demande.concerne(usager)) {
-            throw new RegleMetierViolee("La demande de services choisie concerne un autre usager : un plan ne découle "
-                    + "que d'une demande de son propre usager.");
+            throw new RegleMetierViolee("refus.application.plan.demande-choisie-autre-usager",
+                    "La demande de services choisie concerne un autre usager : un plan ne découle que d'une demande "
+                    + "de son propre usager.");
         }
         return demande.identifiant();
     }

@@ -16,7 +16,8 @@ public record ArticleDAide(RattachementDAide rattachement, SectionDAide section,
 
     public ArticleDAide {
         if (rattachement == null || section == null || langue == null) {
-            throw new RegleMetierViolee("Un article d'aide porte une section, son rattachement et sa langue.");
+            throw new RegleMetierViolee("refus.domaine.documentation.article-aide-porte-section-rattachement-langue",
+                    "Un article d'aide porte une section, son rattachement et sa langue.");
         }
     }
 
