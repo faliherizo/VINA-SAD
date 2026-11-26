@@ -290,6 +290,8 @@ public class ConfigurationSecurite {
                          *
                          * La lecture du dossier de santé n'est plus une exception (FONC-T01, DYN-09) :
                          * sa vue d'ensemble et sa chronologie exigent la consultation du dossier dans
+                        // Critère 1.2 (ADR-0120) : sa propre langue d'interface, et seulement la sienne.
+                        .requestMatchers("/api/mon-compte/langue").authenticated()
                          * leur cas d'utilisation, ce qui tient à l'écart l'usager et le proche que le
                          * titre d'accès admet — comme le faisait cette porte par rôle codé. Le
                          * catalogue des rapports n'en est plus une non plus : son cas d'utilisation

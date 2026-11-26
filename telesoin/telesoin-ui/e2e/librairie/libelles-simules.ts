@@ -100,6 +100,17 @@ export async function simulerLesLibelles(page: Page): Promise<void> {
   });
   const normaliser = (texte: string) => texte.normalize('NFD').replace(/\p{M}/gu, '').replace(/’/g, '\'').toLowerCase();
 
+  /* La langue retenue au profil (ADR-0120) : propre à la page, comme une session; « de » est refusée comme au serveur. */
+  let langueDuProfil: string | null = null;
+  await page.route('**/api/mon-compte/langue', async (route) => {
+    if (route.request().method() === 'PUT') {
+      const langue = (route.request().postDataJSON() as { langue?: string } | null)?.langue ?? '';
+      if (!['fr', 'en'].includes(langue)) return probleme(route, `La langue « ${langue} » n'est pas offerte par l'interface.`);
+      langueDuProfil = langue;
+    }
+    await route.fulfill({ json: { langue: langueDuProfil, offertes: ['en', 'fr'] } });
+  });
+
   await page.route('**/api/interface/libelles', async (route) => {
     const langue = langueDeLaRequete(route);
     const livres = { ...REFERENCE['fr'], ...REFERENCE[langue] };

@@ -66,8 +66,10 @@ import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
 import ca.vinaitsolution.telesoin.domain.plateforme.DescripteurDeModule;
 import ca.vinaitsolution.telesoin.domain.plateforme.ModuleAuCatalogue;
 import ca.vinaitsolution.telesoin.infrastructure.plateforme.TraductionParRessources;
+import ca.vinaitsolution.telesoin.application.libelle.ChoisirLaLangueDuProfil;
 import ca.vinaitsolution.telesoin.application.libelle.GererLesLibellesDeLInterface;
 import ca.vinaitsolution.telesoin.domain.libelle.CatalogueDesLibelles;
+import ca.vinaitsolution.telesoin.domain.libelle.DepotPreferencesDeLangue;
 import ca.vinaitsolution.telesoin.domain.libelle.DepotSurchargesDeLibelles;
 import ca.vinaitsolution.telesoin.infrastructure.plateforme.CatalogueDesLibellesParRessources;
 import java.time.Clock;
@@ -631,6 +633,13 @@ public class ConfigurationModules {
     public GererLesLibellesDeLInterface gererLesLibellesDeLInterface(CatalogueDesLibelles catalogue,
                                                                      DepotSurchargesDeLibelles depot, Clock horloge) {
         return new GererLesLibellesDeLInterface(catalogue, depot, horloge);
+    }
+
+    /* Critère 1.2 (ADR-0120) : la langue de l'interface retenue au profil. */
+    @Bean
+    public ChoisirLaLangueDuProfil choisirLaLangueDuProfil(CatalogueDesLibelles catalogue,
+                                                           DepotPreferencesDeLangue depot) {
+        return new ChoisirLaLangueDuProfil(catalogue, depot);
     }
 
     @Bean

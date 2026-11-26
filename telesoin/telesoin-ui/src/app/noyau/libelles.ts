@@ -4,10 +4,18 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from './configuration';
 import { SANS_ANNONCE } from './sans-annonce';
-import { CodeDeLangue, FRANCAIS, languePreferee, memoriserLaLangue } from './langues';
+import { CodeDeLangue, FRANCAIS, LANGUES_OFFERTES, languePreferee, memoriserLaLangue } from './langues';
 
 /** Paramètre d'interpolation d'un libellé : {@code {{nom}}}, espaces tolérés. */
 const PARAMETRE = /\{\{\s*([A-Za-z]\w*)\s*\}\}/g;
+
+/** Où la langue de la personne connectée est retenue, à son profil (ADR-0120). */
+const LANGUE_DU_PROFIL = '/api/mon-compte/langue';
+
+/** La langue retenue au profil, absente si la personne n'en a choisi aucune. */
+interface LangueDuProfil {
+  readonly langue: string | null;
+}
 
 /** Les valeurs d'un libellé, par paramètre; une valeur absente (nulle) s'affiche vide, comme dans un gabarit. */
 export type Parametres = Readonly<Record<string, unknown>>;
@@ -37,6 +45,7 @@ export class LibellesDeLInterface {
   private readonly effectifs = signal<Readonly<Record<string, string>>>({});
   private readonly choisie = signal<CodeDeLangue>(languePreferee());
   private readonly servie = signal<CodeDeLangue>(FRANCAIS);
+  private connectee = false;
 
   /** La langue que la personne a choisie (ADR-0108) : demandée au serveur à chaque lecture. */
   readonly langueChoisie = this.choisie.asReadonly();
@@ -76,19 +85,62 @@ export class LibellesDeLInterface {
   }
 
   /**
+   * À la connexion : la langue retenue au profil de la personne prime sur celle du navigateur (ADR-0120),
+   * puis les libellés de son établissement sont lus dans cette langue. Sans préférence au profil, ou si
+   * elle ne peut être lue, la langue retenue par ce navigateur vaut — le français à défaut.
+   */
+  async chargerPourLaPersonne(): Promise<void> {
+    this.connectee = true;
+    const retenue = await this.langueDuProfil();
+    if (retenue !== undefined) {
+      this.choisie.set(retenue);
+      memoriserLaLangue(retenue);
+    }
+    await this.charger();
+  }
+
+  /**
    * Change la langue de l'interface (ADR-0108) : retenue pour les prochaines connexions de ce
-   * navigateur, puis appliquée par une nouvelle lecture des libellés — sans recharger la page.
+   * navigateur et, la personne étant connectée, à son profil (ADR-0120); puis appliquée par une
+   * nouvelle lecture des libellés — sans recharger la page.
    */
   async choisirLaLangue(langue: CodeDeLangue): Promise<void> {
     this.choisie.set(langue);
     memoriserLaLangue(langue);
+    if (this.connectee) await this.retenirAuProfil(langue);
     await this.charger();
   }
 
   /** À la déconnexion : les libellés d'un établissement ne servent pas au suivant. */
   oublier(): void {
+    this.connectee = false;
     this.effectifs.set({});
     this.servir(FRANCAIS);
+  }
+
+  private async langueDuProfil(): Promise<CodeDeLangue | undefined> {
+    try {
+      const profil = await firstValueFrom(
+        this.injecteur.get(HttpClient).get<LangueDuProfil>(urlApi(LANGUE_DU_PROFIL), {
+          context: new HttpContext().set(SANS_ANNONCE, true),
+        }),
+      );
+      return LANGUES_OFFERTES.find((offerte) => offerte.code === profil?.langue)?.code;
+    } catch {
+      return undefined;
+    }
+  }
+
+  private async retenirAuProfil(langue: CodeDeLangue): Promise<void> {
+    try {
+      await firstValueFrom(
+        this.injecteur.get(HttpClient).put<LangueDuProfil>(urlApi(LANGUE_DU_PROFIL), { langue }, {
+          context: new HttpContext().set(SANS_ANNONCE, true),
+        }),
+      );
+    } catch {
+      // Le choix vaut pour ce navigateur; le profil le retiendra au prochain choix réussi.
+    }
   }
 
   private servir(langue: CodeDeLangue): void {

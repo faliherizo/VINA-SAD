@@ -832,13 +832,14 @@ export class App implements OnInit {
 
   /*
    * Les libellés renommés par l'établissement (critère 1.2, ADR-0087) suivent aussi l'identité : lus à la
-   * connexion, oubliés à la déconnexion — ceux d'un établissement ne servent pas au suivant.
+   * connexion, dans la langue retenue au profil (ADR-0120), oubliés à la déconnexion — ceux d'un
+   * établissement ne servent pas au suivant.
    */
   private readonly suiviDesLibelles = effect(() => {
     const utilisateur = this.contexte.utilisateur();
     this.libelles.oublier();
     if (utilisateur) {
-      void this.libelles.charger();
+      void this.libelles.chargerPourLaPersonne();
     }
   });
 

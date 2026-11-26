@@ -136,6 +136,72 @@ describe('Libellés de l’interface', () => {
     http = autreHttp;
   });
 
+  it('à la connexion, la langue retenue au profil prime sur celle du navigateur (ADR-0120)', async () => {
+    localStorage.setItem('telesoin.langue', 'fr');
+    const lecture = libelles.chargerPourLaPersonne();
+    http.expectOne(urlApi('/api/mon-compte/langue')).flush({ langue: 'en', offertes: ['en', 'fr'] });
+    await Promise.resolve();
+    await Promise.resolve();
+    const requete = http.expectOne(adresse);
+    expect(requete.request.headers.get('Accept-Language')).toBe('en');
+    requete.flush({ 'ecran.accueil.titre': 'Hello' });
+    await lecture;
+
+    expect(libelles.langueChoisie()).toBe('en');
+    expect(libelles.langueServie()).toBe('en');
+    expect(localStorage.getItem('telesoin.langue')).withContext('ce navigateur suit le profil').toBe('en');
+  });
+
+  it('sans préférence au profil, ou si elle ne se lit pas, la langue du navigateur vaut', async () => {
+    localStorage.setItem('telesoin.langue', 'en');
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    const neuf = TestBed.inject(LibellesDeLInterface);
+    http = TestBed.inject(HttpTestingController);
+
+    const sansPreference = neuf.chargerPourLaPersonne();
+    http.expectOne(urlApi('/api/mon-compte/langue')).flush({ langue: null, offertes: ['en', 'fr'] });
+    await Promise.resolve();
+    await Promise.resolve();
+    http.expectOne(adresse).flush({});
+    await sansPreference;
+    expect(neuf.langueChoisie()).toBe('en');
+
+    const enPanne = neuf.chargerPourLaPersonne();
+    http.expectOne(urlApi('/api/mon-compte/langue')).flush('panne', { status: 503, statusText: 'Indisponible' });
+    await Promise.resolve();
+    await Promise.resolve();
+    http.expectOne(adresse).flush({});
+    await enPanne;
+    expect(neuf.langueChoisie()).toBe('en');
+  });
+
+  it('connectée, la personne qui change de langue la retient à son profil; déconnectée, au navigateur seul', async () => {
+    const connexion = libelles.chargerPourLaPersonne();
+    http.expectOne(urlApi('/api/mon-compte/langue')).flush({ langue: null, offertes: ['en', 'fr'] });
+    await Promise.resolve();
+    await Promise.resolve();
+    http.expectOne(adresse).flush({});
+    await connexion;
+
+    const choix = libelles.choisirLaLangue('en');
+    const retenue = http.expectOne(urlApi('/api/mon-compte/langue'));
+    expect(retenue.request.method).toBe('PUT');
+    expect(retenue.request.body).toEqual({ langue: 'en' });
+    retenue.flush('refus', { status: 404, statusText: 'Introuvable' });
+    await Promise.resolve();
+    await Promise.resolve();
+    http.expectOne(adresse).flush({});
+    await choix;
+    expect(libelles.langueChoisie()).withContext('un profil injoignable n’empêche pas le choix').toBe('en');
+
+    libelles.oublier();
+    const horsSession = libelles.choisirLaLangue('fr');
+    http.expectOne(adresse).flush({});
+    await horsSession;
+    http.expectNone(urlApi('/api/mon-compte/langue'));
+  });
+
   it('libellesDeLEcran : la clé de l’écran, sa valeur livrée en repli, ses paramètres', async () => {
     const t = TestBed.runInInjectionContext(() =>
       libellesDeLEcran({ 'ecran.essai.titre': 'Titre', 'ecran.essai.compte': '{{n}} élément(s)' } as const),

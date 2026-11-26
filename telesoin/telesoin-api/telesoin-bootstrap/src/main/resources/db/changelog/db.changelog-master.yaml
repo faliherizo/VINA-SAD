@@ -290,3 +290,5 @@ databaseChangeLog:
       file: db/changelog/148-recus-de-livraison.sql
   - include:
       file: db/changelog/149-longueur-des-surcharges-de-libelles.sql
+  - include:
+      file: db/changelog/162-langue-preferee-au-profil.sql

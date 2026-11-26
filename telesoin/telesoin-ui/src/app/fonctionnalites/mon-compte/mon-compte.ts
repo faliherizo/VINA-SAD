@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { QuestionsDeRecuperation } from './questions-de-recuperation';
 import { SecondFacteur } from './second-facteur';
+import { LangueDuProfil } from './langue-du-profil';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -68,7 +69,7 @@ interface MonCompte {
 @Component({
   selector: 'ts-mon-compte',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, FormsModule, PhotoDeProfil, SecondFacteur, QuestionsDeRecuperation, SelectionReferentiel],
+  imports: [DatePipe, FormsModule, PhotoDeProfil, SecondFacteur, LangueDuProfil, QuestionsDeRecuperation, SelectionReferentiel],
   template: `
     <section class="entete">
       <div>
@@ -89,6 +90,8 @@ interface MonCompte {
           </div>
           <div><dt>{{ t('ecran.mon-compte.etablissement') }}</dt><dd>{{ utilisateur.nomEtablissement }}</dd></div>
         </dl>
+        <!-- Critère 1.2 (ADR-0120) : la langue de l'interface, retenue au profil. -->
+        <ts-langue-du-profil />
       </section>
     }
 
