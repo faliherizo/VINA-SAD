@@ -250,6 +250,8 @@ demontrer_sur_android() {
   }
   avion() { "$ADB" -s "$serie" shell cmd connectivity airplane-mode "$1"; }
 
+  # Une passe interrompue peut avoir laissé le mode avion : on repart toujours avec le réseau.
+  avion disable
   jouer android "$serie" 00-remise-a-zero.yaml
   gerer racineApi "$(donnee configurationGeree.racineApiImposee)"
   jouer android "$serie" 05-serveur-impose.yaml
