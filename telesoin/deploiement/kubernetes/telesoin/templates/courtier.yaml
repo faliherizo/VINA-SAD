@@ -156,7 +156,7 @@ spec:
               valueFrom: { secretKeyRef: { name: {{ $secret }}, key: ARTEMIS_PASSWORD } }
             # Console et Jolokia sur la boucle locale; mémoire bornée sous la limite du conteneur.
             - { name: EXTRA_ARGS, value: "--host 127.0.0.1 --http-host 127.0.0.1 --relax-jolokia --no-amqp-acceptor --no-mqtt-acceptor --no-hornetq-acceptor --java-memory {{ .Values.courtier.memoireJava }}" }
-            - { name: JAVA_ARGS_APPEND, value: "-Djava.io.tmpdir=/tmp" }
+            - { name: JAVA_ARGS_APPEND, value: "-Xms{{ .Values.courtier.memoireJava }} -Djava.io.tmpdir=/tmp" }
           ports:
             - { name: grappe, containerPort: 61616, protocol: TCP }
           startupProbe:

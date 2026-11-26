@@ -51,14 +51,34 @@ public class GardeDuTransportVersLaBase implements ApplicationRunner, Ordered {
             throw new IllegalStateException("La connexion à la base doit vérifier son certificat et son nom : ajoutez "
                     + "« sslmode=verify-full » et « sslrootcert » à l'adresse JDBC (Devis 16.9, ADR-0116).");
         });
-        try (Connection connexion = source.getConnection(); Statement instruction = connexion.createStatement();
-             ResultSet resultat = instruction.executeQuery(
-                     "select ssl, version from pg_stat_ssl where pid = pg_backend_pid()")) {
-            if (!resultat.next() || !resultat.getBoolean(1) || !PROTOCOLES_ADMIS.contains(resultat.getString(2))) {
+        try (Connection connexion = source.getConnection()) {
+            String protocole = protocoleDeLaConnexion(connexion);
+            if (protocole == null || !PROTOCOLES_ADMIS.contains(protocole)) {
                 throw new IllegalStateException("La connexion à la base n'est pas chiffrée en TLS 1.2 ou plus : "
                         + "l'application refuse de démarrer (Devis 16.9, ADR-0116).");
             }
-            JOURNAL.info("Connexion à la base chiffrée ({}), certificat et nom vérifiés.", resultat.getString(2));
+            JOURNAL.info("Connexion à la base chiffrée ({}), certificat et nom vérifiés.", protocole);
+        }
+    }
+
+    /**
+     * Le protocole TLS de cette connexion, ou {@code null} si elle est en clair. La connexion porte le rôle applicatif
+     * (ADR-0090), qui ne voit pas la ligne de {@code pg_stat_ssl} de la session ouverte par le compte d'exécution
+     * (ADR-0114) : la lecture se fait sous le compte de connexion, le temps d'une transaction annulée
+     * ({@code set local role none}), et la connexion retrouve son rôle aussitôt.
+     */
+    private static String protocoleDeLaConnexion(Connection connexion) throws SQLException {
+        boolean validationAutomatique = connexion.getAutoCommit();
+        connexion.setAutoCommit(false);
+        try (Statement instruction = connexion.createStatement()) {
+            instruction.execute("set local role none");
+            try (ResultSet resultat = instruction.executeQuery(
+                    "select ssl, version from pg_stat_ssl where pid = pg_backend_pid()")) {
+                return resultat.next() && resultat.getBoolean(1) ? resultat.getString(2) : null;
+            }
+        } finally {
+            connexion.rollback();
+            connexion.setAutoCommit(validationAutomatique);
         }
     }
 
