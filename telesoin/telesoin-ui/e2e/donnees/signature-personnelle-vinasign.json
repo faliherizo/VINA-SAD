@@ -1,0 +1,37 @@
+{
+  "origine": "https://signer.vinasign.essai",
+  "enveloppe": "6f1c2a9e-0b3d-4c55-9e1a-2b7d3f4a5c61",
+  "usager": "9629ae7d-c43e-47d5-bb40-74b3af9d01a8",
+  "type": "version-de-plan",
+  "document": "00000079-0000-4000-8000-000000000001-v2",
+  "niveau": "renforce",
+  "aSigner": {
+    "type": "version-de-plan", "libelleDuType": "Version de plan d’intervention",
+    "document": "00000079-0000-4000-8000-000000000001-v2", "titre": "PTI — soins de plaie, version 2",
+    "auteur": "inf.tremblay", "etat": "A_SIGNER", "empreinte": null, "integre": null,
+    "regle": { "version": 1, "enVigueurLe": "2026-11-01", "signatureRequise": true,
+      "cosignataire": { "code": "PILOTAGE", "libelle": "Pilotage clinique" }, "approbateur": null, "publication": null },
+    "actes": [], "actions": ["SIGNER"], "fuseau": "America/Toronto",
+    "signaturePersonnelle": { "exigee": true, "fournisseur": "vinasign", "niveau": "renforce",
+      "origine": "https://signer.vinasign.essai", "derniere": null }
+  },
+  "signe": {
+    "etat": "EN_ATTENTE_DE_COSIGNATURE", "empreinte": "3f9a0c4be1d27f6a58e3b9c2d1047a6e5f8b2c9d0e1f3a4b5c6d7e8f9a0b1c2d",
+    "integre": true, "actions": [],
+    "actes": [{ "etape": "SIGNATURE", "issue": "ACCORDEE", "identifiant": "inf.tremblay", "nom": "Julie Tremblay",
+      "qualite": { "code": "INTERVENANT", "libelle": "Intervenant" }, "profession": "Infirmière ou infirmier",
+      "le": "2026-11-26T15:00:00Z", "leLocal": "2026-11-26 10:00", "motif": null }]
+  },
+  "verification": {
+    "empreinteSignee": "3f9a0c4be1d27f6a58e3b9c2d1047a6e5f8b2c9d0e1f3a4b5c6d7e8f9a0b1c2d",
+    "empreinteRecalculee": "3f9a0c4be1d27f6a58e3b9c2d1047a6e5f8b2c9d0e1f3a4b5c6d7e8f9a0b1c2d",
+    "contenuIntegre": true, "fuseau": "America/Toronto",
+    "sceaux": [{ "etape": "SIGNATURE", "nom": "Julie Tremblay", "fournisseur": "vinasign",
+      "scelleLe": "2026-11-26T15:00:02Z", "scelleLeLocal": "2026-11-26 10:00", "horodate": true, "valide": true,
+      "signataire": "CN=Cachet VinaSign", "horodatage": "2026-11-26T15:00:02Z", "horodatageLocal": "2026-11-26 10:00",
+      "niveau": "CAdES-B-T",
+      "personnelle": { "fournisseur": "vinasign", "enveloppe": "6f1c2a9e-0b3d-4c55-9e1a-2b7d3f4a5c61",
+        "niveau": "renforce", "methodes": ["otp", "pwd"], "authentifieeA": "2026-11-26T14:59:40Z",
+        "authentifieeALocal": "2026-11-26 09:59", "signeeLe": "2026-11-26T15:00:00Z", "signeeLeLocal": "2026-11-26 10:00" } }]
+  }
+}

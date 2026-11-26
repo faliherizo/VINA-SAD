@@ -63,6 +63,48 @@ export interface VueDuDocument {
   readonly actes: readonly VueActe[];
   readonly actions: readonly ActionDeSignature[];
   readonly fuseau: string;
+  /** Ce que l'établissement exige de la signature personnelle (ADR-0126); absent si rien n'est exigé ni ouvert. */
+  readonly signaturePersonnelle?: VueDeLaSignaturePersonnelle | null;
+}
+
+/** La dernière signature personnelle de la personne sur ce document, et son état chez le fournisseur. */
+export interface VueDeLaSignatureOuverte {
+  readonly enveloppe: string;
+  readonly etape: EtapeDeSignature;
+  readonly etat: 'EN_COURS' | 'SIGNEE' | 'CONCLUE' | 'REFUSEE' | 'EXPIREE' | 'ANNULEE';
+  readonly ouverteLe: string;
+  readonly ouverteLeLocal: string;
+}
+
+/** La signature personnelle chez le fournisseur (VinaSign, ADR-0126). */
+export interface VueDeLaSignaturePersonnelle {
+  readonly exigee: boolean;
+  readonly fournisseur: string | null;
+  readonly niveau: string | null;
+  /** L'origine de l'interface du fournisseur : la seule qu'on intègre, la seule qu'on écoute. */
+  readonly origine: string | null;
+  readonly derniere: VueDeLaSignatureOuverte | null;
+}
+
+/** La session ouverte chez le fournisseur : l'adresse à intégrer (éphémère, à usage unique). */
+export interface VueDeLaSession {
+  readonly enveloppe: string;
+  readonly etape: EtapeDeSignature;
+  readonly adresse: string;
+  readonly origine: string;
+  readonly expireLe: string;
+}
+
+/** La preuve d'un acte signé en personne chez le fournisseur (ADR-0126). */
+export interface VueDeLaPreuvePersonnelle {
+  readonly fournisseur: string;
+  readonly enveloppe: string;
+  readonly niveau: string;
+  readonly methodes: readonly string[];
+  readonly authentifieeA: string;
+  readonly authentifieeALocal: string;
+  readonly signeeLe: string;
+  readonly signeeLeLocal: string;
 }
 
 /** Le sceau d'un acte accordé, vérifié contre l'empreinte du contenu relu (ADR-0093). */
@@ -79,6 +121,8 @@ export interface VueDuSceau {
   readonly horodatage: string | null;
   readonly horodatageLocal: string | null;
   readonly niveau: string | null;
+  /** Absente pour un acte scellé directement (ADR-0093). */
+  readonly personnelle?: VueDeLaPreuvePersonnelle | null;
 }
 
 /** La vérification de la signature d'un document (critère 4.8, ADR-0093). */
@@ -167,6 +211,29 @@ export class ServiceSignatures {
   /** Recalcule l'empreinte et fait vérifier chaque sceau par son fournisseur (ADR-0093); simple lecture. */
   verifier(usager: string, type: string, document: string): Promise<VueDeLaVerification> {
     return firstValueFrom(this.http.get<VueDeLaVerification>(urlApi(`${adresse(usager, type, document)}/verification`)));
+  }
+
+  /**
+   * Ouvre la signature personnelle chez le fournisseur (ADR-0126) : un acte de signature, qui exige de confirmer son
+   * identité — c'est cette preuve que Télésoin atteste au fournisseur.
+   */
+  ouvrirSignaturePersonnelle(usager: string, type: string, document: string,
+                             etape: EtapeDeSignature): Promise<VueDeLaSession> {
+    return firstValueFrom(this.http.post<VueDeLaSession>(
+      urlApi(`${adresse(usager, type, document)}/signature-personnelle`), { etape }));
+  }
+
+  /** Consigne l'acte signé chez le fournisseur : le serveur relit l'état chez lui. */
+  conclureSignaturePersonnelle(usager: string, type: string, document: string,
+                               enveloppe: string): Promise<VueDuDocument> {
+    return firstValueFrom(this.http.post<VueDuDocument>(urlApi(
+      `${adresse(usager, type, document)}/signature-personnelle/${encodeURIComponent(enveloppe)}/conclusion`), {}));
+  }
+
+  /** Abandonne une signature personnelle non signée (fenêtre fermée, refus, échec). */
+  annulerSignaturePersonnelle(usager: string, type: string, document: string, enveloppe: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(urlApi(
+      `${adresse(usager, type, document)}/signature-personnelle/${encodeURIComponent(enveloppe)}/annulation`), {}));
   }
 
   aTraiter(): Promise<VueATraiter[]> {

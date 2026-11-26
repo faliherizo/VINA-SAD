@@ -213,4 +213,89 @@ describe('PanneauDeSignature', () => {
       expect(texte()).not.toContain('Vérification de la signature');
     });
   });
+
+  describe('signature personnelle dans VinaSign (ADR-0126)', () => {
+    const exigee = { exigee: true, fournisseur: 'vinasign', niveau: 'renforce', origine: 'https://signer.vinasign.essai',
+      derniere: null };
+    const session = { enveloppe: 'env-0001', etape: 'SIGNATURE', adresse: 'https://signer.vinasign.essai/integre/j',
+      origine: 'https://signer.vinasign.essai', expireLe: '2026-11-26T15:05:00Z' };
+
+    it('l’établissement l’exige : « Signer » ouvre la session de VinaSign, puis l’acte conclu met le panneau à jour', async () => {
+      await creer({ ...aSigner, signaturePersonnelle: exigee });
+      expect(texte()).toContain('exige la signature personnelle dans VinaSign (niveau renforce)');
+      bouton('Signer le document').click();
+      const ouverture = serveur.expectOne(`${adresse}/signature-personnelle`);
+      expect(ouverture.request.body).toEqual({ etape: 'SIGNATURE' });
+      ouverture.flush(session);
+      await stabiliser();
+      const iframe = (fixture.nativeElement as HTMLElement).querySelector('iframe')!;
+      expect(iframe.src).toBe(session.adresse);
+      window.dispatchEvent(new MessageEvent('message', { origin: session.origine, source: iframe.contentWindow,
+        data: { source: 'vinasign', avis: 'signed' } }));
+      await stabiliser();
+      serveur.expectOne(`${adresse}/signature-personnelle/env-0001/conclusion`).flush(aCosigner);
+      await stabiliser();
+      expect(texte()).toContain('Signature faite par Julie');
+      expect(notifications.succes).toHaveBeenCalledWith('Document signé : son contenu est figé.');
+      expect((fixture.nativeElement as HTMLElement).querySelector('iframe')).toBeNull();
+    });
+
+    it('ouverture refusée (identité non confirmée, VinaSign injoignable) : aucune fenêtre', async () => {
+      await creer({ ...aSigner, signaturePersonnelle: exigee });
+      bouton('Signer le document').click();
+      serveur.expectOne(`${adresse}/signature-personnelle`).flush({}, { status: 503, statusText: 'Indisponible' });
+      await stabiliser();
+      expect((fixture.nativeElement as HTMLElement).querySelector('iframe')).toBeNull();
+    });
+
+    it('fenêtre fermée sans signer : l’enveloppe est abandonnée et l’état relu', async () => {
+      await creer({ ...aSigner, signaturePersonnelle: exigee });
+      bouton('Signer le document').click();
+      serveur.expectOne(`${adresse}/signature-personnelle`).flush(session);
+      await stabiliser();
+      (fixture.nativeElement as HTMLElement).querySelector('dialog')!.close();
+      let annulation = serveur.match(`${adresse}/signature-personnelle/env-0001/annulation`);
+      for (let essai = 0; annulation.length === 0 && essai < 50; essai++) {
+        await stabiliser();
+        annulation = serveur.match(`${adresse}/signature-personnelle/env-0001/annulation`);
+      }
+      annulation[0].flush(null);
+      await stabiliser();
+      serveur.expectOne(adresse).flush({ ...aSigner, signaturePersonnelle: exigee });
+      await stabiliser();
+      expect((fixture.nativeElement as HTMLElement).querySelector('iframe')).toBeNull();
+    });
+
+    it('signée dans VinaSign mais pas encore consignée : le panneau le dit et la consigne', async () => {
+      await creer({ ...aSigner, actions: [], signaturePersonnelle: { ...exigee, derniere: { enveloppe: 'env-0001',
+        etape: 'SIGNATURE', etat: 'SIGNEE', ouverteLe: '2026-11-26T15:00:00Z', ouverteLeLocal: '2026-11-26 10:00' } } });
+      expect(texte()).toContain('pas encore consignée dans Télésoin');
+      bouton('Consigner ma signature VinaSign').click();
+      serveur.expectOne(`${adresse}/signature-personnelle/env-0001/conclusion`).flush(aCosigner);
+      await stabiliser();
+      expect(notifications.succes).toHaveBeenCalledWith('Document signé : son contenu est figé.');
+    });
+
+    it('la vérification dit la preuve personnelle de l’acte', async () => {
+      await creer(aCosigner);
+      bouton('Vérifier la signature').click();
+      serveur.expectOne(`${adresse}/verification`).flush({ empreinteSignee: 'ab'.repeat(32),
+        empreinteRecalculee: 'ab'.repeat(32), contenuIntegre: true, fuseau: 'America/Toronto', sceaux: [
+          { etape: 'SIGNATURE', nom: 'Julie', fournisseur: 'vinasign', scelleLe: '2026-11-19T15:00:00Z',
+            scelleLeLocal: '2026-11-19 10:00', horodate: true, valide: true, signataire: null, horodatage: null,
+            horodatageLocal: null, niveau: null, personnelle: { fournisseur: 'vinasign', enveloppe: 'env-0001',
+              niveau: 'renforce', methodes: ['otp', 'pwd'], authentifieeA: '2026-11-19T14:59:00Z',
+              authentifieeALocal: '2026-11-19 09:59', signeeLe: '2026-11-19T15:00:00Z', signeeLeLocal: '2026-11-19 10:00' } },
+          { etape: 'COSIGNATURE', nom: 'Marc', fournisseur: 'vinasign', scelleLe: '2026-11-19T15:00:00Z',
+            scelleLeLocal: '2026-11-19 10:00', horodate: true, valide: true, signataire: null, horodatage: null,
+            horodatageLocal: null, niveau: null, personnelle: { fournisseur: 'vinasign', enveloppe: 'env-0002',
+              niveau: 'simple', methodes: [], authentifieeA: '2026-11-19T14:59:00Z',
+              authentifieeALocal: '2026-11-19 09:59', signeeLe: '2026-11-19T15:00:00Z', signeeLeLocal: '2026-11-19 10:00' } },
+        ] });
+      await stabiliser();
+      expect(texte()).toContain('signé en personne dans VinaSign le 2026-11-19 10:00 (enveloppe env-0001, niveau renforce, '
+        + 'authentification otp + pwd attestée le 2026-11-19 09:59)');
+      expect(texte()).toContain('authentification — attestée');
+    });
+  });
 });

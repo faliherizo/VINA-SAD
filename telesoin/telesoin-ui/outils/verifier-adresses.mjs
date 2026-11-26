@@ -47,6 +47,11 @@ const DEROGATIONS = new Map([
   ],
   ['POST /api/ingestion/mesures', 'ingestion machine : passerelles et simulateur, jamais un écran'],
   [
+    'POST /api/integrations/vinasign/evenements',
+    'point d’entrée de système (ADR-0126) : les webhooks signés HMAC de VinaSign, émis par son serveur, jamais par '
+      + 'un écran; éprouvé par EvenementsVinaSignControllerTest et SignaturesPersonnellesSurPostgresTest',
+  ],
+  [
     'POST /api/formulaires/{code}/usagers/{usager}',
     'saisie d’une fiche en une fois (DYN-07), conservée pour les clients d’API : depuis le lot A3 '
       + '(ADR-0032), l’écran passe par la saisie progressive et sa finalisation, qui revalident de même',

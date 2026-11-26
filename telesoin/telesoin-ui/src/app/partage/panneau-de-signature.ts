@@ -8,8 +8,10 @@ import {
   ActionDeSignature,
   ETAPES_EN_CLAIR,
   ETATS_EN_CLAIR,
+  EtapeDeSignature,
   ServiceSignatures,
   VueActe,
+  VueDeLaSession,
   VueDeLaVerification,
   VueDuDocument,
   VueDuSceau,
@@ -18,12 +20,18 @@ import {
 import { LIBELLES_PANNEAU_DE_SIGNATURE } from './libelles-panneau-de-signature';
 import { LIBELLES_SERVICE_SIGNATURES } from './libelles-service-signatures';
 import { AnnonceDuRefus } from '../noyau/annonce-du-refus';
+import { FenetreDeSignaturePersonnelle } from './fenetre-de-signature-personnelle';
+import { LIBELLES_SIGNATURE_PERSONNELLE } from './libelles-signature-personnelle';
 
 const MESSAGES = (traduire: Traduction<keyof typeof LIBELLES_PANNEAU_DE_SIGNATURE>): Readonly<Record<ActionDeSignature, string>> => ({
   get SIGNER() { return traduire('ecran.panneau-de-signature.document-signe-son-contenu-est-fige'); },
   get COSIGNER() { return traduire('ecran.panneau-de-signature.document-cosigne'); },
   get APPROUVER() { return traduire('ecran.panneau-de-signature.document-approuve'); },
 });
+
+const ACTION_DE_L_ETAPE: Readonly<Record<EtapeDeSignature, ActionDeSignature>> = {
+  SIGNATURE: 'SIGNER', COSIGNATURE: 'COSIGNER', APPROBATION: 'APPROUVER',
+};
 
 /**
  * Le panneau « Signature » d'un document clinique (critère 4.8, ADR-0041) : où en est sa signature, ce
@@ -35,7 +43,7 @@ const MESSAGES = (traduire: Traduction<keyof typeof LIBELLES_PANNEAU_DE_SIGNATUR
 @Component({
   selector: 'ts-panneau-de-signature',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AnnonceDuRefus, FormsModule],
+  imports: [AnnonceDuRefus, FormsModule, FenetreDeSignaturePersonnelle],
   template: `
     <section class="panneau" [attr.aria-labelledby]="identifiantDuTitre()">
       <h4 [id]="identifiantDuTitre()">{{ t('ecran.panneau-de-signature.signature') }}</h4>
@@ -81,6 +89,17 @@ const MESSAGES = (traduire: Traduction<keyof typeof LIBELLES_PANNEAU_DE_SIGNATUR
         } @else if (verificationEchouee()) {
           <p class="erreur">{{ t('signature.verification.indisponible') }}</p>
         }
+        @if (lue.signaturePersonnelle?.exigee) {
+          <p class="meta">{{ t('signature.personnelle.exigee', { niveau: lue.signaturePersonnelle?.niveau ?? '' }) }}</p>
+        }
+        @if (lue.signaturePersonnelle?.derniere?.etat === 'SIGNEE') {
+          <div class="actions">
+            <p class="meta">{{ t('signature.personnelle.a-consigner') }}</p>
+            <button type="button" class="ts-bouton ts-bouton--principal" (click)="consignerLaSignaturePersonnelle(lue)">
+              {{ t('signature.personnelle.consigner') }}
+            </button>
+          </div>
+        }
         @if (lue.actions.length > 0) {
           <div class="actions">
             @for (action of lue.actions; track action) {
@@ -120,6 +139,16 @@ const MESSAGES = (traduire: Traduction<keyof typeof LIBELLES_PANNEAU_DE_SIGNATUR
               <button type="button" class="ts-bouton ts-bouton--discret" (click)="basculerLeRefus()">{{ t('ecran.panneau-de-signature.annuler') }}</button>
             </div>
           </form>
+        }
+        @if (sessionPersonnelle(); as session) {
+          <ts-fenetre-de-signature-personnelle
+            [usager]="usager()"
+            [type]="lue.type"
+            [document]="lue.document"
+            [session]="session"
+            (conclue)="signatureConclue($event, session)"
+            (abandonnee)="signatureAbandonnee()"
+          />
         }
       } @else if (indisponible()) {
         <p class="meta">{{ t('ecran.panneau-de-signature.l-etat-de-signature-de-ce-document-n-a-pas-pu') }}</p>
@@ -210,7 +239,8 @@ export class PanneauDeSignature {
   readonly document = input.required<string>();
 
   private readonly service = inject(ServiceSignatures);
-  protected readonly t = libellesDeLEcran({ ...LIBELLES_DE_LA_VERIFICATION, ...LIBELLES_PANNEAU_DE_SIGNATURE, ...LIBELLES_SERVICE_SIGNATURES });
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_DE_LA_VERIFICATION, ...LIBELLES_PANNEAU_DE_SIGNATURE,
+    ...LIBELLES_SERVICE_SIGNATURES, ...LIBELLES_SIGNATURE_PERSONNELLE });
   private readonly notifications = inject(Notifications);
 
   protected readonly vue = signal<VueDuDocument | null>(null);
@@ -221,6 +251,8 @@ export class PanneauDeSignature {
   protected readonly verification = signal<VueDeLaVerification | null>(null);
   protected readonly enVerification = signal(false);
   protected readonly verificationEchouee = signal(false);
+  /** La session de VinaSign affichée, quand l'établissement exige la signature personnelle (ADR-0126). */
+  protected readonly sessionPersonnelle = signal<VueDeLaSession | null>(null);
   protected motif = '';
 
   constructor() {
@@ -252,6 +284,11 @@ export class PanneauDeSignature {
       sceau.horodatageLocal ? this.t('signature.verification.horodatage', { horodatage: sceau.horodatageLocal }) : null,
       sceau.signataire ? this.t('signature.verification.certificat', { signataire: sceau.signataire }) : null,
       sceau.niveau ? this.t('signature.verification.niveau', { niveau: sceau.niveau }) : null,
+      sceau.personnelle ? this.t('signature.personnelle.preuve', {
+        fournisseur: this.fournisseurEnClair(sceau.personnelle.fournisseur), signeeLe: sceau.personnelle.signeeLeLocal,
+        enveloppe: sceau.personnelle.enveloppe, niveau: sceau.personnelle.niveau,
+        methodes: sceau.personnelle.methodes.join(' + ') || '—', authentifieeA: sceau.personnelle.authentifieeALocal,
+      }) : null,
     ].filter((partie): partie is string => partie !== null);
     return [verdict, ...attestations].join('; ');
   }
@@ -318,7 +355,48 @@ export class PanneauDeSignature {
   }
 
   protected async agir(vue: VueDuDocument, action: ActionDeSignature): Promise<void> {
+    if (vue.signaturePersonnelle?.exigee) {
+      await this.ouvrirLaSignaturePersonnelle(vue, action);
+      return;
+    }
     await this.decider(() => this.service.agir(this.usager(), vue.type, vue.document, action), MESSAGES(this.t)[action]);
+  }
+
+  /**
+   * L'établissement exige la signature personnelle (ADR-0126) : la session de VinaSign s'ouvre après la confirmation
+   * d'identité que l'intercepteur demande — celle que Télésoin atteste à VinaSign —, puis s'affiche en fenêtre.
+   */
+  private async ouvrirLaSignaturePersonnelle(vue: VueDuDocument, action: ActionDeSignature): Promise<void> {
+    const etape: EtapeDeSignature = ({ SIGNER: 'SIGNATURE', COSIGNER: 'COSIGNATURE', APPROUVER: 'APPROBATION' } as const)[action];
+    try {
+      this.sessionPersonnelle.set(await this.service.ouvrirSignaturePersonnelle(this.usager(), vue.type, vue.document,
+        etape));
+    } catch {
+      // Confirmation d'identité abandonnée, VinaSign injoignable ou attestation refusée : l'intercepteur le présente.
+    }
+  }
+
+  protected signatureConclue(vue: VueDuDocument, session: VueDeLaSession): void {
+    this.sessionPersonnelle.set(null);
+    this.verification.set(null);
+    this.vue.set(vue);
+    const message = MESSAGES(this.t)[ACTION_DE_L_ETAPE[session.etape]];
+    this.notifications.succes(message);
+    this.annonce.set(message);
+  }
+
+  protected async signatureAbandonnee(): Promise<void> {
+    this.sessionPersonnelle.set(null);
+    await this.charger(this.usager(), this.type(), this.document());
+  }
+
+  /** La signature est faite chez VinaSign, la fenêtre a été fermée avant la consignation : on la consigne. */
+  protected async consignerLaSignaturePersonnelle(vue: VueDuDocument): Promise<void> {
+    const derniere = vue.signaturePersonnelle?.derniere;
+    if (derniere) {
+      await this.decider(() => this.service.conclureSignaturePersonnelle(this.usager(), vue.type, vue.document,
+        derniere.enveloppe), MESSAGES(this.t)[ACTION_DE_L_ETAPE[derniere.etape]]);
+    }
   }
 
   protected async refuser(vue: VueDuDocument): Promise<void> {
