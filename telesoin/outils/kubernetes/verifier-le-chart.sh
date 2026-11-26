@@ -287,10 +287,14 @@ liens="$(kubectl -n "$ESPACE" logs deploy/api -c api 2>/dev/null | grep -i -E 'c
 
 # ---------------------------------------------------------------------------------------------------------------- 6
 etape "6. Politiques réseau et Pod Security"
+# Un pod neuf n'est soumis à ses politiques qu'une fois son adresse propagée au moteur : la sonde attend d'abord que
+# le DNS (seule sortie admise à tous) réponde, puis essaie sa cible dix fois sur 30 s. Une seule réussite vaut « JOINT » :
+# un refus n'est jamais un simple retard de propagation.
 sonde() { # nom, étiquettes, hôte, port
+    local commande="for i in \$(seq 30); do nc -z -w 2 kube-dns.kube-system.svc.cluster.local 53 && break; sleep 2; done; r=REFUSE; for i in \$(seq 10); do nc -z -w 3 $3 $4 && { r=JOINT; break; }; sleep 3; done; echo \$r"
     kubectl -n "$ESPACE" run "$1" --restart=Never --image=nginxinc/nginx-unprivileged:1.29-alpine --image-pull-policy=Never \
-        --labels="$2" --overrides='{"spec":{"automountServiceAccountToken":false,"securityContext":{"runAsNonRoot":true,"runAsUser":101,"seccompProfile":{"type":"RuntimeDefault"}},"containers":[{"name":"sonde","image":"nginxinc/nginx-unprivileged:1.29-alpine","imagePullPolicy":"Never","command":["sh","-c","nc -z -w 5 '"$3"' '"$4"' && echo JOINT || echo REFUSE"],"securityContext":{"allowPrivilegeEscalation":false,"readOnlyRootFilesystem":true,"capabilities":{"drop":["ALL"]}}}]}}' >/dev/null
-    kubectl -n "$ESPACE" wait --for=jsonpath='{.status.phase}'=Succeeded "pod/$1" --timeout=90s >/dev/null 2>&1 || true
+        --labels="$2" --overrides='{"spec":{"automountServiceAccountToken":false,"securityContext":{"runAsNonRoot":true,"runAsUser":101,"seccompProfile":{"type":"RuntimeDefault"}},"containers":[{"name":"sonde","image":"nginxinc/nginx-unprivileged:1.29-alpine","imagePullPolicy":"Never","command":["sh","-c","'"$commande"'"],"securityContext":{"allowPrivilegeEscalation":false,"readOnlyRootFilesystem":true,"capabilities":{"drop":["ALL"]}}}]}}' >/dev/null
+    kubectl -n "$ESPACE" wait --for=jsonpath='{.status.phase}'=Succeeded "pod/$1" --timeout=180s >/dev/null 2>&1 || true
     kubectl -n "$ESPACE" logs "$1" 2>/dev/null | tail -1
     kubectl -n "$ESPACE" delete pod "$1" --wait=false >/dev/null 2>&1 || true
 }
