@@ -12,6 +12,7 @@ import ca.vinaitsolution.telesoin.domain.conservation.ArchivageApprouve;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
@@ -42,8 +43,8 @@ import java.util.function.Predicate;
  * l'établissement de la personne (sinon « introuvable »); la portée d'équipe de cette permission. Une trace au
  * journal par export, l'usager nommé, réussi ou refusé (ADR-0031).
  *
- * <p><strong>Synchrone, en mémoire</strong>. Un dossier se borne aux plafonds de lecture de ses sources : il
- * tient en mémoire, et l'archive est entièrement produite avant d'être envoyée — un refus ou une panne reste
+ * <p><strong>Synchrone, en mémoire</strong>. Un dossier est lu entier, sans les plafonds de la chronologie
+ * (ADR-0113) : il tient en mémoire, et l'archive est entièrement produite avant d'être envoyée — un refus ou une panne reste
  * alors une réponse d'erreur lisible, non une archive tronquée. Aucune copie n'est conservée sur le serveur.
  *
  * <p><strong>Format</strong> (ADR-0088). La personne choisit l'archive ZIP ou le Bundle FHIR R4; chaque format est
@@ -120,6 +121,24 @@ public class ExporterLeDossier {
         return producteurs.get(format).produire(assembler(archivage, usager, lu));
     }
 
+    /**
+     * Le dossier entier de cet usager en Bundle FHIR R4, pour le paquet de l'établissement (critère 22.2, ADR-0113) :
+     * l'export de l'établissement, déjà autorisé et journalisé, en tient lieu — comme l'approbation pour l'archivage.
+     * Chaque dossier ainsi emporté laisse sa trace au journal, sous l'auteur de l'export.
+     *
+     * @param export le contexte de {@link #contexteDExport}
+     */
+    @Journalise(ActeJournalise.EXPORTER_LE_DOSSIER_D_UN_USAGER)
+    public java.util.Optional<byte[]> bundlePourLePaquet(ContexteAutorisation export, IdentifiantUsager usager) {
+        return acces.usagers().parIdentifiant(export, usager).map(lu -> producteurs.get(FormatDuDossierExporte.FHIR_R4)
+                .produire(assembler(export, usager, lu)).octets());
+    }
+
+    /** Le contexte de l'export de l'établissement : son auteur, tous les rôles, comme l'archivage. */
+    public static ContexteAutorisation contexteDExport(IdentifiantEtablissement etablissement, String auteur) {
+        return new ContexteAutorisation("export:" + auteur, etablissement, Set.of(), EnumSet.allOf(Role.class));
+    }
+
     private DossierExporte assembler(ContexteAutorisation contexte, IdentifiantUsager usager, Usager lu) {
         Lecture lecture = new Lecture(contexte, usager, acces.modulesOfferts().apply(contexte),
                 DossierExporte.assembler(entete(contexte, lu)));
@@ -144,7 +163,7 @@ public class ExporterLeDossier {
         void chronologie(SourceDeLaChronologie source) {
             exclusion(source.module(), () -> source.estLisible(contexte, usager)).ifPresentOrElse(
                     raison -> assemblage.exclure(source.rubriques(), raison),
-                    () -> assemblage.chronologieLue(source.rubriques(), source.elements(contexte, usager)));
+                    () -> assemblage.chronologieLue(source.rubriques(), source.tousLesElements(contexte, usager)));
         }
 
         void historique(SourceDeLHistorique source) {

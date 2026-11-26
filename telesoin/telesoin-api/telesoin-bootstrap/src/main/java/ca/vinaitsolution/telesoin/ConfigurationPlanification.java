@@ -4,7 +4,10 @@ import ca.vinaitsolution.telesoin.application.identite.ChargementDesRoles;
 import ca.vinaitsolution.telesoin.application.notification.EmettreDesNotifications;
 import ca.vinaitsolution.telesoin.application.planification.FrequenceDeLaVeille;
 import ca.vinaitsolution.telesoin.application.planification.VeillerSurLaPlanification;
+import ca.vinaitsolution.telesoin.domain.planification.DepotAnomaliesRelevees;
+import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
 import ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule;
+import ca.vinaitsolution.telesoin.domain.profil.DepotProfils;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
 import ca.vinaitsolution.telesoin.application.planification.EcritureNotifiee;
 import ca.vinaitsolution.telesoin.application.planification.AssignerLesIntervenants;
@@ -96,9 +99,14 @@ public class ConfigurationPlanification {
                                                  @Value("${telesoin.routes.itineraires:}") String itineraires,
                                                  @Value("${telesoin.routes.optimiseur:}") String optimiseur,
                                                  DepotLieux lieux, DepotRoutes routes, DepotPortsDAttache portsDAttache,
-                                                 TransactionUnique transaction, EmettreDesNotifications notifications) {
+                                                 TransactionUnique transaction, EmettreDesNotifications notifications,
+                                                 DepotProfils profils, DepotComptes comptes,
+                                                 ParametresDEtablissement parametres,
+                                                 ConsulterLesReferentiels referentiels) {
         return new PlanifierLesRoutes(sources, ConfigurationDesRoutes.moteurs(geocodeur, itineraires, optimiseur),
-                new PlanifierLesRoutes.Registres(lieux, routes, portsDAttache),
+                new PlanifierLesRoutes.Registres(lieux, routes, portsDAttache, new PlanifierLesRoutes.Composition(
+                        AdaptateursDeLaCompositionDesRoutes.categories(profils, comptes),
+                        AdaptateursDeLaCompositionDesRoutes.regles(parametres, referentiels))),
                 new EcritureNotifiee(transaction, notifications));
     }
 
@@ -121,12 +129,14 @@ public class ConfigurationPlanification {
      * offerte, jusqu'à l'horizon que chacun fixe.
      */
     @Bean
-    public VeillerSurLaPlanification veillerSurLaPlanification(DepotRoutes routes, DepotEtablissements etablissements,
+    public VeillerSurLaPlanification veillerSurLaPlanification(DepotRoutes routes,
+                                                               DepotAnomaliesRelevees relevees,
+                                                               DepotEtablissements etablissements,
                                                                GardeDesModules garde,
                                                                ParametresDEtablissement parametres,
                                                                EmettreDesNotifications notifications) {
-        return new VeillerSurLaPlanification(sources, routes, new VeillerSurLaPlanification.Perimetre(etablissements,
-                planificationOfferte(garde), VeillerSurLaPlanification.horizonSelon(parametres),
+        return new VeillerSurLaPlanification(sources, new VeillerSurLaPlanification.Suivi(routes, relevees),
+                new VeillerSurLaPlanification.Perimetre(etablissements, planificationOfferte(garde), VeillerSurLaPlanification.horizonSelon(parametres),
                 FrequenceDeLaVeille.selon(parametres)), notifications);
     }
 

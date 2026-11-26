@@ -3,6 +3,8 @@ import { expect, test } from '@playwright/test';
 import { verifierLAccessibilite } from '../librairie/accessibilite';
 import { simulerLApi } from '../librairie/api-simulee';
 import { seConnecter } from '../librairie/connexion';
+import index from '../donnees/index-patient.json' with { type: 'json' };
+import { verifierAucunDebordement, verifierAucunRecouvrementGeneral, verifierLesCibles } from '../librairie/mise-en-page';
 
 /**
  * Registre des usagers — les trois voies d'entrée d'une fiche.
@@ -166,5 +168,42 @@ test.describe('Registre des usagers — habilitations', () => {
     await page.goto('/registre-usagers');
 
     await expect(page).toHaveURL(/\/accueil/);
+  });
+});
+
+/** Cas : telesoin-api/telesoin-application/src/bdd/cas-d-essai/US-466-interroger-l-index-patient.md. */
+test.describe('Index patient interrogé à l’inscription (US-466)', () => {
+  test('l’index propose, l’agent choisit; un index muet laisse l’inscription à la main', async ({ page }) => {
+    await seConnecter(page, 'inscription');
+    await simulerLApi(page);
+    let reponse: { status: number; json: object } = { status: 503, json: index.muet };
+    await page.route('**/api/registre-usagers/index-patient/recherche', (route) => route.fulfill(reponse));
+    await page.route('**/api/registre-usagers/index-patient/retenue', (route) => {
+      expect(route.request().postDataJSON()).toEqual({ identifiant: 'IPM-1' });
+      return route.fulfill({ json: index.retenue });
+    });
+    await page.goto('/registre-usagers');
+    await page.getByRole('tab', { name: 'Index patient' }).click();
+    const panneau = page.getByRole('tabpanel');
+    const interroger = panneau.getByRole('button', { name: 'Interroger l’index' });
+    await expect(interroger).toBeDisabled();
+    await panneau.getByLabel('Nom de famille').fill('Tremblay');
+    await panneau.getByLabel('Prénom').fill('Louise');
+    await interroger.click();
+    await expect(panneau.getByRole('alert')).toContainText('ne répond pas');
+    reponse = { status: 200, json: index.deux };
+    await interroger.click();
+    await expect(panneau.getByRole('listitem')).toHaveCount(2);
+    for (const largeur of [390, 768, 1280, 1680]) {
+      await page.setViewportSize({ width: largeur, height: 900 });
+      await verifierAucunDebordement(page, `Index patient — ${largeur}`);
+      await verifierAucunRecouvrementGeneral(page, `Index patient — ${largeur}`);
+      await verifierLesCibles(page, `Index patient — ${largeur}`);
+    }
+    await verifierLAccessibilite(page, 'Index patient — réponses');
+    await expect(panneau.getByText('Prénom — index : Lise; registre : Lise-Anne')).toBeVisible();
+    await expect(panneau.getByRole('listitem').nth(1).getByRole('button')).toHaveCount(0);
+    await panneau.getByRole('button', { name: /^Inscrire/ }).click();
+    await expect(page.getByText('Fiche créée depuis l’index patient.')).toBeVisible();
   });
 });

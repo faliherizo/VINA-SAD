@@ -27,7 +27,9 @@
       {
         "survenuA": "2026-11-17T13:30:00Z",
         "auteur": "exploitation",
-        "roles": ["ROLE_TS_SUPER_ADMIN"],
+        "roles": [
+          "ROLE_TS_SUPER_ADMIN"
+        ],
         "acte": "ADMINISTRER_LES_MODULES",
         "libelleActe": "Activation ou désactivation d'un module",
         "usager": null,
@@ -38,7 +40,9 @@
       {
         "survenuA": "2026-11-17T14:02:11Z",
         "auteur": "inf.tremblay",
-        "roles": ["ROLE_TS_INTERVENANT"],
+        "roles": [
+          "ROLE_TS_INTERVENANT"
+        ],
         "acte": "CONSULTER_DOSSIER",
         "libelleActe": "Consultation d'un dossier",
         "usager": "44444444-4444-4444-8444-444444444444",
@@ -50,5 +54,25 @@
     "numeroPage": 0,
     "taillePage": 25,
     "total": 2
+  },
+  "temoinsConcordants": {
+    "etat": "CONCORDANT",
+    "temoinsDeTete": 24,
+    "temoinsDEpuration": 1,
+    "dernierRang": 1284,
+    "ecarts": []
+  },
+  "temoinsDiscordants": {
+    "etat": "DISCORDANT",
+    "temoinsDeTete": 24,
+    "temoinsDEpuration": 1,
+    "dernierRang": 1284,
+    "ecarts": [
+      {
+        "rang": 1284,
+        "motif": "ENTREES_DISPARUES",
+        "libelle": "Des entrées ont disparu : le coffre atteste un rang que le journal n'atteint plus."
+      }
+    ]
   }
 }

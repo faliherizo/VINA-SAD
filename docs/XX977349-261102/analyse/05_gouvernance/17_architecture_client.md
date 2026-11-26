@@ -5,8 +5,8 @@
 > installer), **23.12** (fonctions par canal, appareil et mode connecté ou hors ligne) et **23.6**
 > (fonctions absentes ou différentes selon le type d'appareil, § 5.1). Révision 2026-11-24. Complète la [fiche réseau](../02_architecture/11_fiche_reseau_et_securite_des_postes.md)
 > (23.5, 23.10). Les versions minimales qui ne figurent pas dans le dépôt ne sont pas inscrites : elles
-> sont « à confirmer » (§ 6). L'application mobile de l'**intervenant** n'existe pas encore (lot F, en
-> cours) : la matrice décrit ce qui existe.
+> sont « à confirmer » (§ 6). L'application mobile porte, pour le rôle intervenant, la **tournée hors ligne**
+> (lot F, ADR-0050, ADR-0118). Révision du 2026-11-25 : canal `msedge`, mesure de bande passante, tournée.
 
 | Critère | Section | Preuve dans le dépôt |
 |---|---|---|
@@ -27,9 +27,9 @@
 | Largeur d'écran | 320 px | 1280 px et plus pour les écrans de gestion | Mise en page vérifiée à 320, 390, 430, 600, 768, 1024, 1280 et 1680 px, et téléphone couché 844 × 390 (débordement, chevauchement, alignement, cibles) |
 | Tablette | Navigateur à jour; ou application mobile de l'usager sur iPad (`supportsTablet`) | — | Les deux orientations sont prises en charge, web comme application (ADR-0085, § 5.1) |
 | Téléphone — usager | Application VINA TÉLÉSOIN (iOS, Android) ou navigateur | Application | Versions minimales d'iOS et d'Android **à confirmer** selon le SDK Expo 57 (Q-23.2) |
-| Téléphone — intervenant | Navigateur seulement aujourd'hui | — | Application intervenant : lot F |
+| Téléphone — intervenant | Application VINA TÉLÉSOIN, rôle intervenant (tournée hors ligne), ou navigateur | Application | Mêmes versions minimales que l'usager, **à confirmer** (Q-23.2) |
 | Réseau | HTTPS 443 sortant | WebSocket autorisé par le mandataire (immédiateté) | Fiche réseau §§ 3, 6 |
-| Bande passante | Non mesurée | — | Ordres de grandeur seulement (fiche réseau § 8) |
+| Bande passante | Premier chargement de l'interface web : **151 Kio** (gzip; 133 Kio brotli), soit ≈ 3,1 s à 400 kbit/s, 0,8 s à 1,5 Mbit/s; application entière, tous écrans chargés : 1 251 Kio gzip | 1,5 Mbit/s et plus | Mesure reproductible du 2026-11-25 sur la construction de production : `npm run build && npm run mesurer:bande-passante` (`outils/mesurer-bande-passante.mjs`). Hors mesure : échanges avec l'API pendant l'usage, latence, média des appels (fiche réseau § 8) |
 | Caméra et micro | Requis pour les appels audio et vidéo, **web seulement** | Casque | Autorisation standard du navigateur au moment de l'appel; l'application mobile bloque caméra et micro (`blockedPermissions`) |
 | Notifications | Dans l'application seulement | — | Aucune notification poussée (fiche réseau § 7); courriel facultatif, sans contenu clinique |
 | Impression | Lecteur PDF du poste | — | Documents PDF générés (§ 2); aucune impression propre à l'application |
@@ -62,7 +62,7 @@ suite de l'organisme. Aucun complément bureautique n'est requis.
 | Portée | Versions de Windows et de Microsoft Edge Chromium activement soutenues par Microsoft et déployées par l'organisme; navigateurs et systèmes mobiles du § 1 |
 | Principe | La solution n'exige ni version figée, ni mode de compatibilité, ni composant installé : elle suit le navigateur à jour |
 | Qualification d'une nouvelle version | Exécution de la suite de bout en bout (scénarios, accessibilité axe-core, mise en page à huit largeurs) sur la nouvelle version; anomalies au processus de changement ([05](05_processus_de_changement.md)) |
-| Edge | Les essais tournent aujourd'hui sur **Chrome** (même moteur Chromium qu'Edge); **ajouter le canal `msedge`** à `playwright.config.ts` est à faire (aucun code modifié par ce livrable) |
+| Edge | Projet Playwright `msedge` (`npm run e2e:msedge` : mise en page et navigation), **créé seulement si Edge est installé** sur le poste (ou `E2E_EDGE=1`) : ailleurs il n'existe pas, plutôt que de passer sans avoir tourné. Edge est **absent** du poste de développement : ces essais n'ont pas encore été exécutés dans Edge |
 | Versions préliminaires | Qualification sur les canaux bêta d'Edge avant leur diffusion générale : proposée, non outillée |
 | Dépendances du client | Mises à jour suivies par Dependabot (npm, interface et mobile) |
 | Délais habituels de prise en charge | *À fixer* (Q-23.4) |
@@ -76,7 +76,7 @@ suite de l'organisme. Aucun complément bureautique n'est requis.
 |---|---|---|---|
 | Web (poste, tablette, téléphone) | **Aucun** : ni extension, ni module, ni agent, ni certificat, ni pilote, ni complément bureautique (fiche réseau § 10; CSP à origine propre) | Sans objet | Aucun |
 | Application mobile de l'usager | L'application VINA TÉLÉSOIN (`ca.vinaitsolution.telesoin`), distribuée par les magasins d'applications (construction EAS, canaux `essai` et `production`) | Par les magasins; compatibilité avec la gestion des appareils (MDM) **à confirmer** (23.8, lot TI 4) | Aucun |
-| Application mobile de l'intervenant | N'existe pas encore (lot F) | — | — |
+| Application mobile de l'intervenant | La même application VINA TÉLÉSOIN, ouverte au rôle intervenant (onglets « Tournée » et « Compte ») | Par les magasins; MDM **à confirmer** (23.8) | Aucun |
 
 Permissions demandées par l'application mobile : photothèque (photo de profil, ré-encodée, métadonnées de lieu
 effacées) et, depuis l'ADR-0103, localisation **pendant l'utilisation** pour la confirmation géolocalisée d'une visite
@@ -95,7 +95,8 @@ l'usager. **Hors ligne** = disponible sans réseau.
 |---|:-:|:-:|:-:|---|
 | Espace usager (mon suivi, personnes accompagnées) | ✔ | ✔ | — | ✘ |
 | Communication et rappels (messagerie, appels, horaire des rappels) | ✔ (appels compris) | ✔ (appels si caméra et micro) | Messages ✔, appels ✘ | ✘ |
-| Télésurveillance (tableau de bord, cohorte, tâches, protocoles) | ✔ | ✔ | Mes mesures ✔ | **Mobile : saisie des mesures mise en file, envoyée au retour du réseau avec l'heure réelle de prise** (`file-envoi.ts`) |
+| Télésurveillance (tableau de bord, cohorte, tâches, protocoles) | ✔ | ✔ | Mes mesures ✔ | **Mobile : saisie des mesures mise en file chiffrée, envoyée au retour du réseau avec l'heure réelle de prise** (`local/file-des-mesures.ts`, ADR-0118) |
+| Tournée de l'intervenant (horaire, fiches, consignes, plans, formulaires, confirmation avec preuve, notes) | Agenda ✔ | Agenda ✔ | ✔ (rôle intervenant) | **Mobile : tout, chiffré au coffre, synchronisé au retour du réseau** (ADR-0050, ADR-0118); un formulaire enrichi se remplit en ligne |
 | Usagers, rattachements, consentements | ✔ | ✔ | — | ✘ |
 | Dossier de santé, plans, signatures | ✔ | ✔ | Ma santé ✔ | ✘ |
 | Demandes de services, listes d'attente | ✔ | ✔ | — | ✘ |
@@ -138,8 +139,10 @@ l'ordre de lecture et de tabulation.
 ### Limitations déclarées (fonctions obligatoires du Devis)
 
 1. **Aucun mode hors ligne sur le web** (aucun *service worker*).
-2. **Aucune application de l'intervenant** et donc **aucun hors ligne sécurisé de l'intervenant**
-   (6.8, 6.9) : lot F en cours, dépendant du lot TI 4 (stockage chiffré, MDM).
+2. ~~Aucune application de l'intervenant~~ : la tournée hors ligne de l'intervenant existe dans l'application
+   mobile (lot F, ADR-0050, ADR-0078, ADR-0118) — horaire, fiches, consignes, plans, formulaires simples,
+   confirmation (avec preuve), notes, chiffrées et effacées à l'échéance, à la déconnexion ou à la révocation.
+   Restent : l'effacement à distance par MDM (23.8) et un formulaire enrichi, qui se remplit en ligne.
 3. **Pas d'appel audio ou vidéo dans l'application mobile** (caméra et micro bloqués); par le
    navigateur du téléphone, oui.
 4. ~~Application mobile en portrait seulement~~ : levée le 2026-11-24 (ADR-0085); les différences

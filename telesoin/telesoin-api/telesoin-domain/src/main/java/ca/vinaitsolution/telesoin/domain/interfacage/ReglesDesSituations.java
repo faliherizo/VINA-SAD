@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
@@ -33,7 +34,11 @@ public record ReglesDesSituations(Set<String> typesDHebergement, Set<String> dep
             Set.of("20"), Set.of("01", "06"), Set.of("03", "04", "05"));
 
     /** Les messages que ces règles lisent; tout autre type est refusé par le moteur. */
-    public static final Set<String> EVENEMENTS = Set.of("ADT^A01", "ADT^A03", "ADT^A04", "ADT^A08", "ADT^A31");
+    public static final Set<String> EVENEMENTS = Set.of("ADT^A01", "ADT^A03", "ADT^A04", "ADT^A08", "ADT^A31",
+            "ADT^A11", "ADT^A13");
+
+    /** Les annulations, et l'événement qu'elles annulent : une admission (A11), une sortie (A13). */
+    private static final Map<String, String> ANNULATIONS = Map.of("A11", "A01", "A13", "A03");
 
     public ReglesDesSituations {
         typesDHebergement = Set.copyOf(typesDHebergement);
@@ -77,6 +82,31 @@ public record ReglesDesSituations(Set<String> typesDHebergement, Set<String> dep
                     default -> Optional.empty();
                 };
         return nature.map(lue -> new SituationLue(lue, survenue(message, lue, fuseau), identifiants));
+    }
+
+    /**
+     * Ce que le message annule : l'événement (A01, A03), le séjour (PV1-19, vide s'il n'est pas dit), le patient, et
+     * si l'événement annulé avait, d'après le message, une incidence sur les services.
+     */
+    public record AnnulationLue(String evenement, String sejour, boolean avecIncidence,
+                                List<IdentifiantDuPatient> identifiants) {
+    }
+
+    /** L'annulation que dit le message, s'il en est une. */
+    public Optional<AnnulationLue> annulation(MessageHl7 message) {
+        String evenement = ANNULATIONS.get(message.entete().evenement());
+        if (evenement == null) {
+            return Optional.empty();
+        }
+        SegmentHl7 pv1 = message.exiger("PV1");
+        boolean incidence = ("A01".equals(evenement) ? admission(pv1) : sortie(pv1)).isPresent();
+        return Optional.of(new AnnulationLue(evenement, sejour(message), incidence,
+                identifiants(message.exiger("PID"))));
+    }
+
+    /** Le numéro de séjour (PV1-19, CX-1), vide s'il n'est pas dit. */
+    public static String sejour(MessageHl7 message) {
+        return message.premier("PV1").map(pv1 -> pv1.composantDe(pv1.champ(19), 1).strip()).orElse("");
     }
 
     private Optional<NatureDeSituation> admission(SegmentHl7 pv1) {

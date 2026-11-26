@@ -13,7 +13,6 @@ import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.tournee.ConflitDeTerrain;
 import ca.vinaitsolution.telesoin.domain.tournee.DecisionDeReconciliation;
 import ca.vinaitsolution.telesoin.domain.tournee.DepotConflitsDeTerrain;
-import ca.vinaitsolution.telesoin.domain.tournee.NatureDOperation;
 import ca.vinaitsolution.telesoin.domain.tournee.OccurrencesDeTerrain;
 import ca.vinaitsolution.telesoin.domain.tournee.OperationDeTerrain;
 import java.time.Instant;
@@ -42,7 +41,14 @@ public class ReconcilierLesSaisies {
 
     /** Ce que la réconciliation lit et ce par quoi elle rejoue, toujours par un port. */
     public record Ports(DepotConflitsDeTerrain conflits, OccurrencesDeTerrain occurrences,
-                        ServicesDeLaReconciliation services, NotesDeTerrain notes, TachesDeReconciliation taches) {
+                        ServicesDeLaReconciliation services, NotesDeTerrain notes, FormulairesDeTerrain formulaires,
+                        TachesDeReconciliation taches) {
+
+        /** Sans formulaires. */
+        public Ports(DepotConflitsDeTerrain conflits, OccurrencesDeTerrain occurrences,
+                     ServicesDeLaReconciliation services, NotesDeTerrain notes, TachesDeReconciliation taches) {
+            this(conflits, occurrences, services, notes, FormulairesDeTerrain.AUCUN, taches);
+        }
     }
 
     /** L'unité de travail et le calendrier de l'établissement : injectés. */
@@ -111,11 +117,12 @@ public class ReconcilierLesSaisies {
         CommandeDeSaisie saisie = relue(conflit).orElseThrow(() -> new RegleMetierViolee("Cette saisie a été reçue "
                 + "avant que le serveur la garde sous une forme rejouable : reprenez-la à la main, puis écartez-la."));
         OperationDeTerrain operation = saisie.operation();
-        if (operation.nature() == NatureDOperation.CONFIRMATION_DE_SERVICE) {
-            ports.services().verser(contexte, operation.occurrence(), saisie.confirmation(),
-                    provenance(conflit, fuseau(contexte)));
-        } else {
-            ports.notes().consigner(contexte, conflit.usager(), saisie.note());
+        switch (operation.nature()) {
+            case CONFIRMATION_DE_SERVICE -> ports.services().verser(contexte, operation.occurrence(),
+                    saisie.confirmation(), provenance(conflit, saisie.confirmation(), fuseau(contexte)));
+            case NOTE_D_INTERVENTION -> ports.notes().consigner(contexte, conflit.usager(), saisie.note());
+            case FORMULAIRE -> ports.formulaires().remplir(contexte, conflit.usager(), saisie.formulaire(),
+                    operation.saisieA());
         }
     }
 
@@ -124,10 +131,11 @@ public class ReconcilierLesSaisies {
                 .map(forme -> SaisieRejouable.decoder(conflit.recue().operation(), forme));
     }
 
-    private static String provenance(ConflitDeTerrain conflit, ZoneId fuseau) {
-        return "Saisie hors ligne de %s du %s, réconciliée (ADR-0084)".formatted(
+    private static String provenance(ConflitDeTerrain conflit, SaisieDeConfirmation saisie, ZoneId fuseau) {
+        return "Saisie hors ligne de %s du %s, réconciliée (ADR-0084)%s".formatted(
                 conflit.recue().emetteur().intervenant(),
-                LocalDateTime.ofInstant(conflit.recue().operation().saisieA(), fuseau).withSecond(0).withNano(0));
+                LocalDateTime.ofInstant(conflit.recue().operation().saisieA(), fuseau).withSecond(0).withNano(0),
+                saisie.preuve() == null ? "" : "; " + saisie.preuve().enClair());
     }
 
     private VueReconciliation vue(ContexteAutorisation contexte, Lecture lecture, Boolean achevee) {
@@ -136,8 +144,7 @@ public class ReconcilierLesSaisies {
         Optional<CommandeDeSaisie> relue = lisible(conflit);
         return new VueReconciliation(lecture.tache().toString(), operation.occurrence().toString(),
                 conflit.usager().valeur().toString(), conflit.recue().emetteur().intervenant(),
-                operation.nature().name(), operation.nature() == NatureDOperation.CONFIRMATION_DE_SERVICE
-                        ? "Confirmation de service" : "Note d'intervention",
+                operation.nature().name(), PresentationDeLaReconciliation.enClair(operation.nature()),
                 operation.saisieA(), conflit.recue().recueA(), conflit.recue().issue().motif().orElse(null),
                 PresentationDeLaReconciliation.saisie(conflit, relue, lecture.etat(), fuseau(contexte)),
                 PresentationDeLaReconciliation.serveur(lecture.etat()), operation.versionAttendue(),

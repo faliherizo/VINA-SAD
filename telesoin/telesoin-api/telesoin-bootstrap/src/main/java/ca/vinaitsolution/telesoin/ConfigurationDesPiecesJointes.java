@@ -8,6 +8,7 @@ import ca.vinaitsolution.telesoin.domain.cles.ChiffrementDesDonnees;
 import ca.vinaitsolution.telesoin.domain.piecejointe.DepotPiecesJointes;
 import ca.vinaitsolution.telesoin.domain.piecejointe.EntrepotDeDocuments;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
+import ca.vinaitsolution.telesoin.domain.signature.ScellementDesArchives;
 import ca.vinaitsolution.telesoin.infrastructure.documents.BacASableAzurite;
 import ca.vinaitsolution.telesoin.infrastructure.documents.EntrepotDeDocumentsAzureBlob;
 import ca.vinaitsolution.telesoin.infrastructure.documents.EntrepotDeDocumentsIndisponible;
@@ -44,11 +45,27 @@ public class ConfigurationDesPiecesJointes {
         return new EntrepotDeDocumentsAzureBlob(client.buildClient());
     }
 
-    /** Les contenus que le paquet d'export verse en clair (critère 3.7, ADR-0061). */
+    /**
+     * Les contenus que le paquet d'export verse en clair (critère 3.7, ADR-0061), le sceau de son manifeste et le
+     * dossier clinique de chaque usager en FHIR R4 (critères 20.2, 22.1, 22.2, ADR-0113).
+     */
     @Bean
     public ProducteurDePaquetZip.Contenus contenusDuPaquet(EntrepotDeDocuments entrepot,
-                                                          ChiffrementDesDonnees chiffrement) {
-        return new ProducteurDePaquetZip.Contenus(entrepot, chiffrement);
+                                                          ChiffrementDesDonnees chiffrement,
+                                                          ScellementDesArchives scellement,
+                                                          ca.vinaitsolution.telesoin.application.chronologie
+                                                                  .ExporterLeDossier exporter,
+                                                          org.springframework.transaction.PlatformTransactionManager
+                                                                  transactions) {
+        // Chaque dossier se produit dans sa propre transaction : le paquet est lu en lecture seule, et un dossier qui
+        // ne se produit pas (fiche illisible, module inactif) ne doit pas faire échouer tout le paquet.
+        org.springframework.transaction.support.TransactionTemplate parDossier =
+                new org.springframework.transaction.support.TransactionTemplate(transactions);
+        parDossier.setPropagationBehavior(org.springframework.transaction.TransactionDefinition
+                .PROPAGATION_REQUIRES_NEW);
+        return new ProducteurDePaquetZip.Contenus(entrepot, chiffrement, scellement, (etablissement, usager, auteur) ->
+                parDossier.execute(etat -> exporter.bundlePourLePaquet(ca.vinaitsolution.telesoin.application
+                        .chronologie.ExporterLeDossier.contexteDExport(etablissement, auteur), usager)));
     }
 
     /** Joindre au dossier, après le contrôle antivirus configuré par {@link ConfigurationAntivirus} (ADR-0094). */

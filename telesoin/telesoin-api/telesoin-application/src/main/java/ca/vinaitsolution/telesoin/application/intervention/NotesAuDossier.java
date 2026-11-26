@@ -81,12 +81,15 @@ public class NotesAuDossier implements SourceDeLaChronologie, SourceDeLHistoriqu
     @Override
     public List<ElementDeChronologie> elements(ContexteAutorisation contexte, IdentifiantUsager usager) {
         return LectureDUneRubrique.siLisible(() -> exigerLaLecture(contexte, usager), () -> {
-            Lecture lecture = lire(contexte, usager);
-            Set<UUID> rectifiees = lecture.notes().stream().map(NoteIntervention::noteRectifiee)
-                    .filter(java.util.Objects::nonNull).collect(Collectors.toSet());
-            Duration tardive = seuil.seuil(contexte.etablissement());
-            return lecture.notes().stream().map(note -> element(note, lecture, rectifiees, tardive)).toList();
+            return elements(lire(contexte, usager), contexte);
         });
+    }
+
+    private List<ElementDeChronologie> elements(Lecture lecture, ContexteAutorisation contexte) {
+        Set<UUID> rectifiees = lecture.notes().stream().map(NoteIntervention::noteRectifiee)
+                .filter(java.util.Objects::nonNull).collect(Collectors.toSet());
+        Duration tardive = seuil.seuil(contexte.etablissement());
+        return lecture.notes().stream().map(note -> element(note, lecture, rectifiees, tardive)).toList();
     }
 
     @Override
@@ -116,7 +119,22 @@ public class NotesAuDossier implements SourceDeLaChronologie, SourceDeLHistoriqu
     }
 
     private Lecture lire(ContexteAutorisation contexte, IdentifiantUsager usager) {
-        List<NoteIntervention> notes = depot.notesDe(contexte, usager, new Pagination(0, NOTES_LUES)).elements();
+        return lire(contexte, usager, depot.notesDe(contexte, usager, new Pagination(0, NOTES_LUES)).elements());
+    }
+
+    /** Toutes les notes, page après page : l'export du dossier n'a pas de plafond (ADR-0113). */
+    @Override
+    public List<ElementDeChronologie> tousLesElements(ContexteAutorisation contexte, IdentifiantUsager usager) {
+        return LectureDUneRubrique.siLisible(() -> exigerLaLecture(contexte, usager), () -> {
+            List<NoteIntervention> toutes = new java.util.ArrayList<>();
+            for (int page = 0; toutes.size() == page * NOTES_LUES; page++) {
+                toutes.addAll(depot.notesDe(contexte, usager, new Pagination(page, NOTES_LUES)).elements());
+            }
+            return elements(lire(contexte, usager, toutes), contexte);
+        });
+    }
+
+    private Lecture lire(ContexteAutorisation contexte, IdentifiantUsager usager, List<NoteIntervention> notes) {
         Map<UUID, List<AddendaDeNote>> addenda = depot.addendaDe(contexte,
                 notes.stream().map(NoteIntervention::identifiant).toList()).stream()
                 .collect(Collectors.groupingBy(AddendaDeNote::note));

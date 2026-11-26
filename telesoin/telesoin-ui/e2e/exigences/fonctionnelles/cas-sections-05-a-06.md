@@ -58,7 +58,7 @@ Reste (hors critère) : règles RFC 5545 mensuelles ou annuelles, géocodage du 
 | EF-5.4-1 | pilote | Alerte « Hospitalisation — Tremblay, Louise » reçue par ADT | Choisir un motif de suspension, préciser, « Suspendre les services » | L'alerte quitte la liste à décider; dans les changements décidés, « Services suspendus par pilote.clinique » |
 | EF-5.4-2 | pilote | Alerte « Retour à domicile — Gagnon, Paul » | Constater l'absence de « Suspendre les services »; tenter d'écarter sans motif; puis avec « Services déjà repris » | **Refus** sans motif : « Écarter l'alerte » reste inactif; puis « Aucun changement de situation à décider. » et « Écarté par pilote.clinique … Services déjà repris » |
 | EF-5.4-3 | usager | — | Tenter `/changements-de-situation` | **Refus** : l'écran n'est pas atteint |
-| EF-5.4-4 | — | — | **Non applicable** | Motif : essai contre les systèmes sources réels de l'organisme (QR-24 : ADT du CH, registre des décès, codes réels) et annulation d'un ADT (A11, A13) — ni l'un ni l'autre n'existe dans la suite simulée |
+| EF-5.4-4 | — | — | **Non applicable** | Motif : essai contre les systèmes sources réels de l'organisme (QR-24 : ADT du CH, registre des décès, codes réels), absents de la suite simulée |
 
 ## 5.5 Transférer ou réassigner avec traçabilité — ✅
 

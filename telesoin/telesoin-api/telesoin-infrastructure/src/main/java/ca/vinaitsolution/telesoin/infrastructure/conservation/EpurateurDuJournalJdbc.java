@@ -9,6 +9,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,6 +35,9 @@ import org.springframework.transaction.support.TransactionTemplate;
  */
 @Component
 public class EpurateurDuJournalJdbc implements EpurateurDuJournal, RegistreDesAncres {
+
+    private static final String VISEES = "where etablissement = :etablissement and survenu_a < :avant "
+            + "and (rang is null or rang <= :rang) and (usager_id is null or usager_id not in (:geles))";
 
     private final JdbcClient jdbc;
     private final TransactionTemplate transaction;
@@ -63,18 +67,19 @@ public class EpurateurDuJournalJdbc implements EpurateurDuJournal, RegistreDesAn
     }
 
     @Override
-    public EpurationDuJournal epurer(EpurationApprouvee approbation, Instant avant) {
+    public EpurationDuJournal epurer(EpurationApprouvee approbation, Instant avant, Set<UUID> geles) {
         return transaction.execute(etat -> {
             String etablissement = approbation.etablissement().code();
             LocalDateTime seuil = Horodatages.versBase(avant);
             TeteDeChaine precedente = ancre(approbation.etablissement());
-            long rang = Math.max(precedente.rang(), dernierRangAnterieur(etablissement, seuil));
+            long rang = Math.max(precedente.rang(), Math.min(dernierRangAnterieur(etablissement, seuil),
+                    RetenueDuJournal.premierRang(jdbc, approbation.etablissement(), geles) - 1));
             Empreinte empreinte = rang == precedente.rang() ? precedente.empreinte()
                     : new Empreinte(jdbc.sql("select empreinte from journal_utilisation where etablissement = ? and rang = ?")
                             .params(etablissement, rang).query(String.class).single());
-            long visees = jdbc.sql("select count(*) from journal_utilisation where etablissement = ? and survenu_a < ? "
-                            + "and (rang is null or rang <= ?)")
-                    .params(etablissement, seuil, rang).query(Long.class).single();
+            long visees = jdbc.sql("select count(*) from journal_utilisation " + VISEES)
+                    .param("etablissement", etablissement).param("avant", seuil).param("rang", rang)
+                    .param("geles", RetenueDuJournal.liste(geles)).query(Long.class).single();
             UUID ancre = identifiants.get();
             jdbc.sql("insert into ancre_du_journal (identifiant, etablissement, epuration, jusqu_au, rang, empreinte, "
                             + "entrees_epurees, posee_a) values (?, ?, ?, ?, ?, ?, ?, ?)")
@@ -83,9 +88,9 @@ public class EpurateurDuJournalJdbc implements EpurateurDuJournal, RegistreDesAn
                     .update();
             jdbc.sql("select set_config('telesoin.epuration_du_journal_en_cours', ?, true)").params(ancre.toString())
                     .query(String.class).single();
-            int retirees = jdbc.sql("delete from journal_utilisation where etablissement = ? and survenu_a < ? "
-                            + "and (rang is null or rang <= ?)")
-                    .params(etablissement, seuil, rang).update();
+            int retirees = jdbc.sql("delete from journal_utilisation " + VISEES)
+                    .param("etablissement", etablissement).param("avant", seuil).param("rang", rang)
+                    .param("geles", RetenueDuJournal.liste(geles)).update();
             return new EpurationDuJournal(retirees, new TeteDeChaine(rang, empreinte));
         });
     }

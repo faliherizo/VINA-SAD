@@ -12,7 +12,8 @@ import { LIBELLES_CHANGEMENTS_DE_SITUATION } from './libelles-changements-de-sit
 /**
  * Changements de situation reçus des systèmes sources (critère 5.4, ADR-0063) : une hospitalisation, un hébergement,
  * un décès ou un retour à domicile arrive comme une alerte; l'équipe suspend les services — avec le motif et la
- * période de la suspension (5.11) — ou écarte l'alerte avec un motif. Rien n'est suspendu d'office.
+ * période de la suspension (5.11) — ou écarte l'alerte avec un motif. Rien n'est suspendu d'office. Une annulation
+ * par la source (US-465) ne reprend aucun service : l'équipe en prend acte, avec un motif.
  */
 @Component({
   selector: 'ts-changements-de-situation',
@@ -41,11 +42,33 @@ import { LIBELLES_CHANGEMENTS_DE_SITUATION } from './libelles-changements-de-sit
             </p>
           </div>
           <div class="ts-carte__corps">
-            @if (!changement.aDecider) {
+            @if (changement.annulation; as annulation) {
+              <p role="status">
+                {{ t('ecran.changements-de-situation.annule-par-la-source', { source: annulation.source, le: (annulation.le | date: 'medium') }) }}
+              </p>
+              @if (annulation.par) {
+                <p role="status">
+                  {{ t('ecran.changements-de-situation.annulation-prise-en-acte', { par: annulation.par, le: (annulation.priseLe | date: 'medium'), motif: annulation.motif }) }}
+                </p>
+              }
+            }
+            @if (changement.issue) {
               <p role="status">
                 {{ t(changement.issue === 'SUSPENDU' ? 'ecran.changements-de-situation.services-suspendus' : 'ecran.changements-de-situation.ecarte', { decidePar: changement.decidePar, decideLe: (changement.decideLe | date: 'medium'), motif: changement.motif ? ' — ' + changement.motif : '' }) }}
               </p>
-            } @else {
+            }
+            @if (changement.aDecider && changement.annulation) {
+              <form class="grille" (submit)="$event.preventDefault(); prendreActe(changement)">
+                <div class="ts-champ">
+                  <label class="ts-champ__intitule" [for]="'acte-' + changement.identifiant">{{ t('ecran.changements-de-situation.motif-de-la-prise-en-acte') }}</label>
+                  <input [id]="'acte-' + changement.identifiant" class="ts-champ__controle" required maxlength="500"
+                         [value]="motifActe()" (input)="motifActe.set($any($event.target).value)" />
+                </div>
+                <div class="actions">
+                  <button type="submit" class="ts-bouton" [disabled]="!motifActe().trim()">{{ t('ecran.changements-de-situation.prendre-acte') }}</button>
+                </div>
+              </form>
+            } @else if (changement.aDecider) {
               @if (changement.proposeUneSuspension) {
                 <form class="grille" (submit)="$event.preventDefault(); suspendre(changement)">
                   <div class="ts-champ">
@@ -123,6 +146,7 @@ export class ChangementsDeSituation implements OnInit {
   protected readonly au = signal('');
   protected readonly precision = signal('');
   protected readonly motifEcart = signal('');
+  protected readonly motifActe = signal('');
 
   ngOnInit(): void {
     void this.charger();
@@ -153,6 +177,17 @@ export class ChangementsDeSituation implements OnInit {
       await this.interfaces.ecarter(changement.identifiant, this.motifEcart().trim());
       this.notifications.succes(this.t('ecran.changements-de-situation.alerte-ecartee'), `${changement.nomUsager} : ${changement.libelleNature}.`);
       this.motifEcart.set('');
+      await this.charger();
+    } catch {
+      // Le refus du serveur est affiché par l'intercepteur.
+    }
+  }
+
+  protected async prendreActe(changement: VueChangement): Promise<void> {
+    try {
+      await this.interfaces.prendreActe(changement.identifiant, this.motifActe().trim());
+      this.notifications.succes(this.t('ecran.changements-de-situation.annulation-prise-en-acte-titre'), `${changement.nomUsager} : ${changement.libelleNature}.`);
+      this.motifActe.set('');
       await this.charger();
     } catch {
       // Le refus du serveur est affiché par l'intercepteur.

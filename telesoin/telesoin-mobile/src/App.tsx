@@ -42,7 +42,9 @@ import {
   viderLaFile,
 } from './services/api';
 import { fermerLaSession, ouvrirLaSession, restaurerLaSession, Session } from './services/session';
-import { fermerLaSessionServeur, sessionCourante } from './services/api';
+import { VEILLE_DE_REVOCATION, etatDeLaSessionCourante, fermerLaSessionServeur } from './services/api';
+import { effacerLAppareil } from './local/etat-de-session';
+import { COFFRE_DES_MESURES } from './services/file-envoi';
 import { theme } from './theme';
 import { RACINE_PAR_DEFAUT } from './services/serveur';
 
@@ -80,6 +82,7 @@ export function App() {
 function Application() {
   const [session, setSession] = useState<Session | null>(null);
   const [enRestauration, setEnRestauration] = useState(true);
+  const [avisDeRevocation, setAvisDeRevocation] = useState(false);
   const [ongletActif, setOngletActif] = useState('taches');
   const [messagesNonLus, setMessagesNonLus] = useState(0);
   const [fichesNonLues, setFichesNonLues] = useState(0);
@@ -167,15 +170,23 @@ function Application() {
        * dont chaque écran répondrait « refusé », sans dire pourquoi.
        */
       const locale = await restaurerLaSession();
-      if (locale && (await sessionCourante()) === null) {
+      const etat = locale ? await etatDeLaSessionCourante() : 'inconnue';
+      if (etat === 'revoquee') {
+        // La veille de révocation, qui vient de l'entendre, efface l'appareil.
+        setSession(null);
+      } else if (etat === 'fermee') {
         await fermerLaSession();
         setSession(null);
       } else {
+        // Ouverte, ou inconnue faute de réseau : hors ligne, l'application s'ouvre sur ce que l'appareil garde.
+        if (locale) {
+          await tournee.coffre.attribuerA(locale.identifiantUtilisateur);
+        }
         setSession(locale);
       }
       setEnRestauration(false);
     })();
-  }, []);
+  }, [tournee]);
 
   /**
    * Veille périodique : appels entrants et comptes non lus.
@@ -279,6 +290,34 @@ function Application() {
     setAppelEntrant(null);
   }, [tournee]);
 
+  /*
+   * Session révoquée par le serveur (critères 16.11 et 23.9, ADR-0118) : compte désactivé ou détruit, établissement
+   * suspendu. Tout ce que l'appareil garde s'efface, saisies en attente comprises — le serveur ne les recevrait plus.
+   */
+  useEffect(() => VEILLE_DE_REVOCATION.ecouter(() => {
+    void effacerLAppareil([
+      () => tournee.coffre.effacerTout(),
+      () => COFFRE_DES_MESURES.effacerTout(),
+      () => fermerLaSession(),
+    ]).then(() => {
+      setSession(null);
+      setAvisDeRevocation(true);
+      setOngletActif('taches');
+      setMessagesNonLus(0);
+      setFichesNonLues(0);
+      setMessageArrive(null);
+      setAppelEntrant(null);
+    });
+  }), [tournee]);
+
+  const ouvrir = useCallback(async (choisie: Session) => {
+    await tournee.coffre.attribuerA(choisie.identifiantUtilisateur);
+    await ouvrirLaSession(choisie);
+    VEILLE_DE_REVOCATION.sessionOuverte();
+    setAvisDeRevocation(false);
+    setSession(choisie);
+  }, [tournee]);
+
   if (enRestauration) {
     return (
       <SafeAreaView style={styles.racine}>
@@ -297,9 +336,8 @@ function Application() {
         <StatusBar style="auto" />
         <Connexion
           racineParDefaut={RACINE_PAR_DEFAUT}
-          onConnexion={(choisie) => {
-            void ouvrirLaSession(choisie).then(() => setSession(choisie));
-          }}
+          revoquee={avisDeRevocation}
+          onConnexion={(choisie) => void ouvrir(choisie)}
         />
       </SafeAreaView>
     );

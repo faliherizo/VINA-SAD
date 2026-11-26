@@ -172,9 +172,9 @@ les essais de non-régression, l'échéancier et la note de version (ADR-0038).
 
 ## 6. Interfaces entrantes et sortantes (19.11)
 
-Interfaces **réalisées** dans le dépôt. Les interfaces HL7 v2, I-CLSC, index patient et DCI/DPE
-(19.3 à 19.10) ne le sont pas : leurs fiches seront produites avec leur conception (lots TI 5 à 8,
-QR-24).
+Interfaces **réalisées** dans le dépôt (mise à jour 2026-11-25, d'après le code). Les interfaces du réseau
+(HL7 v2, I-CLSC, index patient, DCI) sont réalisées et éprouvées sur bac à sable ou simulateur; leurs spécifications
+réelles (systèmes sources, cadre normatif I-CLSC, index régional, DCI) restent à recevoir de l'organisme (QR-24).
 
 | Interface | Sens | Protocole et format | Correspondances | Règles d'erreur | Responsabilités |
 |---|---|---|---|---|---|
@@ -185,10 +185,19 @@ QR-24).
 | Annuaire du dossier clinique | Sortante | FHIR, adresse `telesoin.dossier-clinique.url`; vide = annuaire de démonstration fictif (`AnnuaireFhirDossierClinique`) | — | Lecture seule | ORG (DCI), SOUM |
 | Moteurs d'IA distants | Sortante | HTTPS vers l'API Anthropic ou un point de conversation ouvert (`AssistantClaude`, `AssistantOuvert`, `GuideOuvert`, `InterpreteCliniqueClaude`) | — | Réponse non conforme écartée (contrats d'assistant) | SOUM; fournisseur retenu |
 | Appels audio et vidéo | Bidirectionnelle (poste ↔ média) | WebRTC par LiveKit; relais TURN sur 443/TLS (ADR-0048) | — | Reprise décrite en `11_fiche_reseau` § 9 | SOUM |
-| Export de l'établissement | Sortante (fichier) | ZIP : CSV et JSON Lines par table, dictionnaire, manifeste SHA-256 (ADR-0014, ADR-0038) | Dictionnaire tiré des commentaires PostgreSQL | Journalisé (`EXPORTER_LES_DONNEES`) | ORG demande, SOUM produit |
+| Export de l'établissement | Sortante (fichier) | ZIP : CSV et JSON Lines par table, dictionnaire, dossiers en FHIR R4 (NDJSON), manifeste SHA-256 scellé; OpenPGP pour la clé du destinataire (ADR-0014, ADR-0038, ADR-0083, ADR-0113) | Dictionnaire tiré des commentaires PostgreSQL | Journalisé (`EXPORTER_LES_DONNEES`) | ORG demande, SOUM produit |
 | Import des référentiels | Entrante (fichier) | CSV, séparateur déduit; tout ou rien, aperçu, simulation | Codes externes | Ligne refusée avec motif | ORG |
+| Moteur d'interface HL7 v2 — changements de situation | Entrante | HL7 v2.3+ sur MLLP (TLS 1.3 possible), un port par flux `telesoin.interfaces.hl7.flux`; ADT A01, A03, A04, A08, A31, annulations A11, A13 (ADR-0063, `MoteurHl7`, `SignalerLesChangementsDeSituation`) | Systèmes sources au référentiel `systeme-source` (MSH-3, CX-4); types de patient (PV1-18) et dispositions (PV1-36) en paramètres de l'établissement | ACK original : AA, AE (contenu, reprise possible), AR (rejet), segment ERR (table 0357); journal chiffré en ajout seul, doublons par MSH-10, reprise au suivi des interfaces | ORG (systèmes sources), SOUM (moteur) |
+| Index patient maître — identités | Entrante | HL7 v2 sur MLLP, flux de traitement `index-patient` : A28, A31, A04, A08, A47, A40, A24, A37 (ADR-0065, `SynchroniserAvecLIndexPatient`) | Système source `IPM`; NAM sous l'autorité RAMQ (JHN) | Comme ci-dessus; doublons proposés, jamais fusionnés d'office | ORG (index), SOUM |
+| Index patient maître — interrogation | Sortante | QBP^Q22 / RSP^K22 sur MLLP (`telesoin.interfaces.index-patient.*`, délai 10 s) (ADR-0111, `InterrogerLIndexPatient`) | Critères QPD `@PID.3.1`, `@PID.5.1.1`, `@PID.5.2`, `@PID.7.1`; NAM sous RAMQ | QAK `NF` = aucune réponse; AE/AR, délai, réponse inattendue : refus 503 avec l'explication; interrogation consignée | ORG (index), SOUM |
+| DCI — versement des notes | Sortante | HL7 v2 MDM^T02 / T10 sur MLLP, toutes les 5 min (`telesoin.interfaces.dci.*`) (ADR-0066, `TransmettreAuDci`) | Patient par NAM (RAMQ/JHN); type de note du référentiel | Seul AA vaut versement; AE/AR ou injoignable : en erreur, réémis | ORG (DCI), SOUM |
+| I-CLSC — transmission | Sortante (fichier) | Lots TSI1 (format d'hypothèse) déposés par SFTP chaque nuit, empreinte de la clé d'hôte exigée (ADR-0064, `TransmettreAICLSC`) | Identifiant I-CLSC de l'usager (système `ICLSC`); code externe du service | Lot en erreur conservé et redéposé à l'identique | ORG (I-CLSC), SOUM |
+| I-CLSC — réception | Entrante (fichier) | Lots TSI1 déposés par I-CLSC, lus par SFTP chaque heure (`repertoire-entrant`) (ADR-0112, `RecevoirDICLSC`) | Identifiant I-CLSC porté à la fiche; NAM pour un identifiant reçu | Lot altéré rejeté entier; ligne fautive refusée avec son numéro; fait sans usager : lot en erreur, reprise; doublon de lot sans effet | ORG (I-CLSC), SOUM |
+| Sceau électronique | Sortante | HTTPS vers VinaSign, mode « empreinte », OAuth 2.0 `private_key_jwt` (ADR-0093); fournisseur `interne` par défaut | — | Fournisseur injoignable : l'acte ou l'export échoue (503), rien sans sceau | SOUM (VinaSign) |
+| Notifications mobiles | Sortante | Expo Push (`/--/api/v2/push/send`, reçus `/getReceipts`) (ADR-0095, ADR-0109) | Jeton d'appareil | 429/5xx repris; jeton mort retiré | SOUM; ORG (comptes APNs, FCM) |
+| Export d'un dossier | Sortante (fichier) | ZIP (PDF/A-2b, JSON, manifeste scellé) ou Bundle FHIR R4 `document` (ADR-0054, ADR-0088, ADR-0099, ADR-0113) | Codes locaux `urn:telesoin:etablissement:<code>:…` | Journalisé (`EXPORTER_LE_DOSSIER_D_UN_USAGER`) | ORG demande, SOUM produit |
 
-**Caractères** : UTF-8 partout (base initialisée en `fr_CA.UTF-8`, `docker-compose.yml`; CSV
+**Caractères** : UTF-8 partout (base initialisée en `fr_CA.UTF-8`, `docker-compose.yml`; HL7 v2 : jeu de caractères déclaré par flux, `encodage`; CSV
 `text/csv; charset=UTF-8`).
 **Niveaux de service et coûts récurrents des interfaces** : *à fixer* (Q-19.11).
 

@@ -31,6 +31,7 @@ import ca.vinaitsolution.telesoin.domain.journal.DepotJournal;
 import ca.vinaitsolution.telesoin.domain.journal.EntreeJournal;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -39,6 +40,7 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -203,7 +205,7 @@ class ConservationSurPostgresTest extends SurPostgresReel {
         assertThatThrownBy(() -> epurations.decider(approbation.proposition()))
                 .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("décidée");
 
-        EpurateurDuJournal.EpurationDuJournal faite = epurateur.epurer(approbation, maintenant);
+        EpurateurDuJournal.EpurationDuJournal faite = epurateur.epurer(approbation, maintenant, Set.of());
 
         assertThat(faite.entrees()).isEqualTo(2);
         assertThat(faite.ancre().rang()).isEqualTo(2);
@@ -228,6 +230,37 @@ class ConservationSurPostgresTest extends SurPostgresReel {
                 maintenant), regle.categorie(), 1, regle.termes());
         assertThatThrownBy(() -> calendrier.ajouter(concurrente)).isInstanceOf(RegleMetierViolee.class)
                 .hasMessageContaining("vient d'être consignée");
+    }
+
+    @Test
+    @DisplayName("US-471 : le gel d'un usager n'arrête l'épuration du journal qu'à la première entrée qui le désigne")
+    void journalEpureJusquAuGel() throws Exception {
+        IdentifiantEtablissement ici = nouvelEtablissement();
+        UUID gele = usagerInscritLe(ici, LocalDate.of(2020, 1, 1));
+        Instant ancien = Instant.now().minus(800, ChronoUnit.DAYS);
+        List<UUID> usagers = Arrays.asList(null, gele, null);
+        for (int i = 0; i < usagers.size(); i++) {
+            journal.consigner(EntreeJournal.de(ici, "inf.ancien", Set.of(Role.ROLE_TS_INTERVENANT),
+                    ActeJournalise.CONSULTER_COHORTE, usagers.get(i) == null ? null : new IdentifiantUsager(usagers.get(i)),
+                    ancien.plusSeconds(i), 5, true));
+        }
+        regle(ici, "Journal d'utilisation", 12, "DATE_DE_L_ENTREE");
+        lire(admin(post("/api/conservation/gels"), ici, "admin.a").content(JSON.writeValueAsString(Map.of(
+                "usager", gele.toString(), "motif", "Recours", "autorite", "Contentieux 2026-44"))), 201);
+
+        JsonNode proposee = lire(admin(post("/api/conservation/epurations"), ici, "admin.a"), 201);
+        assertThat(proposee.get("elements").get(0).get("volume").asInt()).isOne();
+        JsonNode executee = lire(admin(post("/api/conservation/epurations/" + proposee.get("identifiant").asText()
+                + "/approbation"), ici, "admin.b").content("{}"), 200);
+
+        JsonNode resultat = executee.get("rapport").get("resultats").get(0);
+        assertThat(resultat.get("volume").asInt()).isOne();
+        assertThat(resultat.get("detail").asText()).contains("première entrée qui désigne un usager gelé");
+        assertThat(jdbc.queryForObject("select count(*) from journal_utilisation where etablissement = ? and auteur = "
+                + "'inf.ancien'", Long.class, ici.code())).as("l'entrée gelée et celle qui la suit").isEqualTo(2);
+        assertThat(verifier.executer(new ContexteAutorisation("admin.a", ici, Set.of(),
+                Set.of(Role.ROLE_TS_ADMINISTRATION))).integre()).isTrue();
+        lire(admin(post("/api/conservation/epurations"), ici, "admin.a"), 422);
     }
 
     @Test

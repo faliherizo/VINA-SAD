@@ -38,6 +38,21 @@ export interface VueIntegrite {
   } | null;
 }
 
+/** Confrontation du journal aux témoins du coffre externe (Devis 16.14, ADR-0115). */
+export interface VueAncrages {
+  readonly etat: 'NON_CONFIGURE' | 'INJOIGNABLE' | 'AUCUN_TEMOIN' | 'CONCORDANT' | 'DISCORDANT';
+  readonly temoinsDeTete: number;
+  readonly temoinsDEpuration: number;
+  readonly dernierRang: number;
+  readonly ecarts: readonly { readonly rang: number; readonly motif: string; readonly libelle: string }[];
+}
+
+type EtatAncrages =
+  | { readonly etat: 'a-faire' }
+  | { readonly etat: 'en-cours' }
+  | { readonly etat: 'indisponible' }
+  | { readonly etat: 'connu'; readonly vue: VueAncrages };
+
 type EtatIntegrite = { readonly etat: 'en-cours' } | { readonly etat: 'indisponible' } | { readonly etat: 'connu'; readonly vue: VueIntegrite };
 
 /**
@@ -135,6 +150,54 @@ type EtatIntegrite = { readonly etat: 'en-cours' } | { readonly etat: 'indisponi
         }
         <button type="button" class="ts-bouton ts-bouton--compact relancer" (click)="verifier()">
           {{ t('ecran.journal.verifier-de-nouveau') }}
+        </button>
+        <h3 class="sous-titre">{{ t('ecran.journal.temoins-externes') }}</h3>
+        <p class="precision">{{ t('ecran.journal.temoins-explication') }}</p>
+        <div class="temoins">
+          @switch (ancrages().etat) {
+            @case ('en-cours') {
+              <p role="status">{{ t('ecran.journal.confrontation-en-cours') }}</p>
+            }
+            @case ('indisponible') {
+              <p role="status">{{ t('ecran.journal.temoins-indisponible') }}</p>
+            }
+            @case ('connu') {
+              @let temoins = vueAncrages()!;
+              @switch (temoins.etat) {
+                @case ('CONCORDANT') {
+                  <p class="constat" role="status">
+                    <span class="ts-badge ts-badge--succes">{{ t('ecran.journal.temoins-concordants') }}</span>
+                    <span>{{ t('ecran.journal.temoins-concordants-detail', { tete: temoins.temoinsDeTete, epuration: temoins.temoinsDEpuration, rang: temoins.dernierRang }) }}</span>
+                  </p>
+                }
+                @case ('DISCORDANT') {
+                  <div role="alert">
+                    <p class="constat">
+                      <span class="ts-badge ts-badge--critique">{{ t('ecran.journal.temoins-discordants') }}</span>
+                      <span>{{ t('ecran.journal.temoins-signaler') }}</span>
+                    </p>
+                    <ul class="ecarts">
+                      @for (ecart of temoins.ecarts; track ecart.rang) {
+                        <li>{{ t('ecran.journal.temoins-ecart', { rang: ecart.rang, libelle: ecart.libelle }) }}</li>
+                      }
+                    </ul>
+                  </div>
+                }
+                @case ('NON_CONFIGURE') {
+                  <p role="status">{{ t('ecran.journal.temoins-non-configure') }}</p>
+                }
+                @case ('INJOIGNABLE') {
+                  <p role="status">{{ t('ecran.journal.temoins-injoignable') }}</p>
+                }
+                @default {
+                  <p role="status">{{ t('ecran.journal.temoins-aucun') }}</p>
+                }
+              }
+            }
+          }
+        </div>
+        <button type="button" class="ts-bouton ts-bouton--compact relancer" (click)="confronter()">
+          {{ t('ecran.journal.confronter-aux-temoins') }}
         </button>
       </div>
     </section>
@@ -254,6 +317,20 @@ type EtatIntegrite = { readonly etat: 'en-cours' } | { readonly etat: 'indisponi
       margin-top: var(--ts-espace-3);
     }
 
+    .sous-titre {
+      margin: var(--ts-espace-5) 0 0;
+      font-size: var(--ts-taille-m);
+    }
+
+    .temoins {
+      margin-top: var(--ts-espace-3);
+    }
+
+    .ecarts {
+      margin: var(--ts-espace-2) 0 0;
+      padding-left: var(--ts-espace-5);
+    }
+
     .pagination {
       display: flex;
       flex-wrap: wrap;
@@ -282,6 +359,7 @@ export class Journal implements OnInit {
   protected readonly annonce = signal('');
   protected readonly integrite = signal<EtatIntegrite>({ etat: 'en-cours' });
   protected readonly exportEnCours = signal(false);
+  protected readonly ancrages = signal<EtatAncrages>({ etat: 'a-faire' });
 
   ngOnInit(): void {
     void this.charger(0);
@@ -295,6 +373,22 @@ export class Journal implements OnInit {
   protected vueIntegrite(): VueIntegrite | null {
     const etat = this.integrite();
     return etat.etat === 'connu' ? etat.vue : null;
+  }
+
+  protected vueAncrages(): VueAncrages | null {
+    const etat = this.ancrages();
+    return etat.etat === 'connu' ? etat.vue : null;
+  }
+
+  /** Sur demande : la confrontation relit tout le coffre, ce qu'un simple affichage ne justifie pas. */
+  protected async confronter(): Promise<void> {
+    this.ancrages.set({ etat: 'en-cours' });
+    try {
+      const vue = await firstValueFrom(this.http.get<VueAncrages>(urlApi('/api/utilisation/journal/ancrages')));
+      this.ancrages.set({ etat: 'connu', vue });
+    } catch {
+      this.ancrages.set({ etat: 'indisponible' });
+    }
   }
 
   protected afficher(evenement: Event): void {

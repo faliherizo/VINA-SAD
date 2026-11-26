@@ -7,6 +7,7 @@ import { SiModuleOffert } from '../../noyau/si-module-offert';
 import { Assistant } from '../../partage/assistant';
 import { Echanges } from '../../partage/echanges';
 import { MaSante } from './ma-sante';
+import { MesConsentements } from './mes-consentements';
 import { SuiviClinique } from '../../partage/suivi-clinique';
 import { Parametre } from '../../partage/modeles';
 import {
@@ -42,7 +43,7 @@ import { LIBELLES_MODELES_ESPACE } from '../../partage/libelles-modeles-espace';
 @Component({
   selector: 'ts-espace-usager',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, Assistant, Echanges, SuiviClinique, MaSante, SiModuleOffert, DateRegionale, RouterLink],
+  imports: [FormsModule, Assistant, Echanges, SuiviClinique, MaSante, MesConsentements, SiModuleOffert, DateRegionale, RouterLink],
   template: `
     @if (service.enChargement()) {
       <p class="chargement" role="status">{{ t('ecran.espace-usager.chargement-de-votre-suivi') }}</p>
@@ -229,6 +230,9 @@ import { LIBELLES_MODELES_ESPACE } from '../../partage/libelles-modeles-espace';
         Les fiches remises (contenu éducatif) se règlent dans « ts-suivi-clinique » lui-même.
       -->
       <ts-ma-sante *tsSiModuleOffert="'dossier-sante'" [identifiant]="identifiant()" />
+
+      <!-- Devis 16.18 (US-472) : l'usager se prononce lui-même; masqué pour toute autre personne. -->
+      <ts-mes-consentements [identifiant]="identifiant()" />
 
       <!--
         L'aide automatisée juste au-dessus du fil, non dans un écran à part.

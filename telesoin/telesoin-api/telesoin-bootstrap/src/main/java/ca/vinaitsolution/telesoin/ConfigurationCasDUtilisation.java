@@ -527,9 +527,10 @@ public class ConfigurationCasDUtilisation {
             HoraireDesRappels horaireDesRappels,
             ca.vinaitsolution.telesoin.domain.communication.DepotCommunication depotCommunication,
             ca.vinaitsolution.telesoin.domain.communication.PasserelleDEnvoi passerelle,
-            ca.vinaitsolution.telesoin.domain.consentement.ConsentementsParFinalite consentementsParFinalite, Clock horloge) {
+            ca.vinaitsolution.telesoin.domain.consentement.ConsentementsParFinalite consentementsParFinalite, Clock horloge,
+            ca.vinaitsolution.telesoin.application.journal.TraceDesNotifications trace) {
         return new NotifierLesMesuresManquees(depotMesuresAttendues, depotUsagers, horaireDesRappels,
-                depotCommunication, passerelle, consentementsParFinalite, horloge);
+                depotCommunication, trace.autourDe(passerelle), consentementsParFinalite, horloge);
     }
 
     @Bean

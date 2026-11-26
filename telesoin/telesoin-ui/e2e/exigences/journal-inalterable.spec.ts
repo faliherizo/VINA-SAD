@@ -50,6 +50,28 @@ test.describe('FONC-S02 — journal inaltérable, exportable, plateforme compris
     await verifierLAccessibilite(page, 'FONC-S02 — journal, chaîne rompue');
   });
 
+  test('16.14 — la confrontation aux témoins externes se fait sur demande; concordante, puis discordante en alerte', async ({ page }) => {
+    await page.goto('/journal');
+    const integrite = page.getByRole('region', { name: 'Intégrité du journal' });
+    await expect(integrite.getByRole('heading', { name: 'Témoins externes' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Confronter aux témoins' }).click();
+    await expect(integrite.getByRole('status').filter({ hasText: 'Concordants' }))
+      .toContainText(`jusqu’au rang ${donnees.temoinsConcordants.dernierRang}`);
+    await verifierLAccessibilite(page, '16.14 — journal, témoins concordants');
+
+    await page.route('**/api/utilisation/journal/ancrages', (route) => route.fulfill({ json: donnees.temoinsDiscordants }));
+    await page.getByRole('button', { name: 'Confronter aux témoins' }).click();
+    const alerte = integrite.getByRole('alert');
+    await expect(alerte).toContainText('Discordants');
+    await expect(alerte).toContainText(`Rang ${donnees.temoinsDiscordants.ecarts[0].rang} : ${donnees.temoinsDiscordants.ecarts[0].libelle}`);
+    await verifierLAccessibilite(page, '16.14 — journal, témoins discordants');
+    const ecran = 'journal, témoins discordants';
+    await verifierAucunDebordement(page, ecran);
+    await verifierAucunTexteRecouvert(page, ecran);
+    await verifierLesCibles(page, ecran);
+  });
+
   test("la vérification se relance sur demande", async ({ page }) => {
     await page.goto('/journal');
     const etat = page.getByRole('region', { name: 'Intégrité du journal' }).getByRole('status');

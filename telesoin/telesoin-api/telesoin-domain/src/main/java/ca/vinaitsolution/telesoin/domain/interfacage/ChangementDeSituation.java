@@ -12,17 +12,29 @@ import java.util.UUID;
  * un hébergement, un décès ou un retour à domicile, rapproché d'un usager par son identifiant source. C'est une alerte
  * à l'équipe, non une décision : la suspension est proposée, jamais faite d'office. Il se décide une seule fois —
  * suspendre (la suspension est nommée) ou écarter, avec un motif —, et reste au dossier avec le message qui l'a dit.
+ *
+ * <p>La source peut l'annuler (ADT^A11, A13) : rien n'est alors repris ni levé d'office. Décidé ou non, il redevient à
+ * traiter jusqu'à ce que l'équipe prenne acte de l'annulation, avec un motif (US-465).
  */
 public record ChangementDeSituation(UUID identifiant, IdentifiantEtablissement etablissement, IdentifiantUsager usager,
                                     NatureDeSituation nature, Instant survenue, Signalement signalement,
-                                    Optional<Decision> decision) {
+                                    Optional<Decision> decision, Optional<Annulation> annulation) {
 
     public static final int MOTIF_MAXIMUM = 500;
 
-    /** D'où vient l'alerte : le message au journal, sa source (MSH-3) et l'instant où elle est arrivée. */
-    public record Signalement(UUID message, String source, Instant le) {
+    /**
+     * D'où vient l'alerte : le message au journal, sa source (MSH-3), l'instant où elle est arrivée et l'épisode dont
+     * elle parle : l'événement qui l'a dite (A01, A03…) et le séjour (PV1-19), s'ils sont connus.
+     */
+    public record Signalement(UUID message, String source, Instant le, String evenement, String sejour) {
+
+        public Signalement(UUID message, String source, Instant le) {
+            this(message, source, le, "", "");
+        }
 
         public Signalement {
+            evenement = evenement == null ? "" : evenement;
+            sejour = sejour == null ? "" : sejour.strip();
             if (message == null || source == null || source.isBlank() || le == null) {
                 throw new RegleMetierViolee("Un changement de situation nomme le message et la source qui l'ont dit.");
             }
@@ -56,6 +68,37 @@ public record ChangementDeSituation(UUID identifiant, IdentifiantEtablissement e
         }
     }
 
+    /** L'annulation par la source : le message qui l'a dite, sa source, l'instant, et la prise en acte de l'équipe. */
+    public record Annulation(UUID message, String source, Instant le, Optional<PriseEnActe> acte) {
+
+        public Annulation {
+            if (message == null || source == null || source.isBlank() || le == null) {
+                throw new RegleMetierViolee("Une annulation nomme le message et la source qui l'ont dite.");
+            }
+            acte = acte == null ? Optional.empty() : acte;
+        }
+    }
+
+    /** L'équipe a pris acte de l'annulation : ce qu'elle en a conclu, qui et quand. */
+    public record PriseEnActe(String motif, String par, Instant le) {
+
+        public PriseEnActe {
+            motif = motif == null ? "" : motif.strip();
+            if (motif.isEmpty() || motif.length() > MOTIF_MAXIMUM) {
+                throw new RegleMetierViolee("Prendre acte d'une annulation exige un motif de 500 caractères au plus.");
+            }
+            if (par == null || par.isBlank() || le == null) {
+                throw new RegleMetierViolee("Une prise en acte a un auteur et un instant.");
+            }
+        }
+    }
+
+    public ChangementDeSituation(UUID identifiant, IdentifiantEtablissement etablissement, IdentifiantUsager usager,
+                                 NatureDeSituation nature, Instant survenue, Signalement signalement,
+                                 Optional<Decision> decision) {
+        this(identifiant, etablissement, usager, nature, survenue, signalement, decision, Optional.empty());
+    }
+
     public ChangementDeSituation {
         if (identifiant == null || etablissement == null || usager == null || nature == null || survenue == null
                 || signalement == null) {
@@ -63,18 +106,43 @@ public record ChangementDeSituation(UUID identifiant, IdentifiantEtablissement e
                     + "source.");
         }
         decision = decision == null ? Optional.empty() : decision;
+        annulation = annulation == null ? Optional.empty() : annulation;
     }
 
+    /** Attend l'équipe : pas encore décidé, ou annulé par la source sans que l'équipe en ait pris acte. */
     public boolean estADecider() {
-        return decision.isEmpty();
+        return annulation.map(dite -> dite.acte().isEmpty()).orElse(decision.isEmpty());
     }
 
     /** Le changement décidé; une seconde décision est refusée. */
     public ChangementDeSituation decider(Decision retenue) {
-        if (!estADecider()) {
+        if (decision.isPresent()) {
             throw new RegleMetierViolee("Ce changement de situation a déjà été traité.");
+        }
+        if (annulation.isPresent()) {
+            throw new RegleMetierViolee("Ce changement de situation a été annulé par la source : prenez-en acte.");
         }
         return new ChangementDeSituation(identifiant, etablissement, usager, nature, survenue, signalement,
                 Optional.of(retenue));
+    }
+
+    /** Le changement annulé par la source; sa décision, s'il en a une, demeure. */
+    public ChangementDeSituation annuler(UUID message, String source, Instant le) {
+        if (annulation.isPresent()) {
+            throw new RegleMetierViolee("Ce changement de situation a déjà été annulé par la source.");
+        }
+        return avec(new Annulation(message, source, le, Optional.empty()));
+    }
+
+    /** L'annulation dont l'équipe prend acte, une seule fois. */
+    public ChangementDeSituation prendreActe(PriseEnActe acte) {
+        Annulation dite = annulation.filter(recue -> recue.acte().isEmpty()).orElseThrow(() ->
+                new RegleMetierViolee("Aucune annulation de ce changement n'attend d'être prise en acte."));
+        return avec(new Annulation(dite.message(), dite.source(), dite.le(), Optional.of(acte)));
+    }
+
+    private ChangementDeSituation avec(Annulation dite) {
+        return new ChangementDeSituation(identifiant, etablissement, usager, nature, survenue, signalement, decision,
+                Optional.of(dite));
     }
 }

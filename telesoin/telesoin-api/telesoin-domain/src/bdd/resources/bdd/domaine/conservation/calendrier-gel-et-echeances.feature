@@ -64,13 +64,13 @@ Fonctionnalité: Calendrier de conservation, gel et repérage de l'échu (Devis 
     Quand on repère l'échu
     Alors le seuil du journal est le "2025-11-19"
 
-  Scénario: CE-10 — tout gel suspend l'épuration du journal
+  Scénario: CE-10 — le gel d'un usager arrête l'épuration du journal à la première entrée qui le désigne
     Étant donné la règle du journal fixée à 12 mois
     Et un usager inscrit le "2020-01-01"
     Et un gel posé sur cet usager
     Quand on repère l'échu
-    Alors le journal n'a pas de seuil
-    Et une raison contient "journal d'utilisation est suspendue"
+    Alors le seuil du journal est le "2025-11-19"
+    Et une raison contient "jusqu'à la première entrée"
 
   Scénario: CE-11 — une version ne prend pas effet avant la précédente
     Étant donné la règle du dossier fixée à 24 mois après "INSCRIPTION" en vigueur le "2026-06-01"

@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.infrastructure.web;
 
+import ca.vinaitsolution.telesoin.domain.interfacage.IndexPatientIndisponible;
 import ca.vinaitsolution.telesoin.application.identite.TropDeTentatives;
 import ca.vinaitsolution.telesoin.domain.interpretation.InterpretationIndisponible;
 import ca.vinaitsolution.telesoin.domain.libelle.CatalogueDesLibelles;
@@ -157,6 +158,14 @@ public class GestionnaireErreurs {
         // Une seule phrase avec le message du domaine, rédigé en français : elle s'annonce en français.
         duDomaine(probleme, exception.getMessage()
                 + " Vous pouvez réessayer ; le dossier reste consultable entre-temps.");
+        return probleme;
+    }
+
+    /** L'index patient n'a pas répondu, ou a refusé : l'inscription à la main reste ouverte (ADR-0111). */
+    @ExceptionHandler(IndexPatientIndisponible.class)
+    public ProblemDetail indexPatientIndisponible(IndexPatientIndisponible exception) {
+        ProblemDetail probleme = probleme(HttpStatus.SERVICE_UNAVAILABLE, "index-patient-indisponible");
+        duDomaine(probleme, exception.getMessage());
         return probleme;
     }
 

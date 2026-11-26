@@ -19,7 +19,7 @@
 | CE-07 | Règle « fin du dernier épisode »; épisode encore ouvert | Repérer l'échu | Aucun élément | Sans point de départ survenu, rien ne court |
 | CE-08 | Règle du journal à 6 mois | Consigner la règle | Refus | Le journal se conserve au moins 12 mois (Devis 16.14, Contrat 10.12.01) |
 | CE-09 | Règle du journal à 12 mois; entrées de 13 mois | Repérer l'échu | Seuil du journal à aujourd'hui moins 12 mois | Épuration du journal par seuil de date |
-| CE-10 | Règle du journal à 12 mois; un gel actif sur un usager | Repérer l'échu | Aucun seuil; raison « gel » | Le journal ne sait pas épargner une entrée au milieu de sa chaîne : tout gel le suspend |
+| CE-10 | Règle du journal à 12 mois; un gel actif sur un usager | Repérer l'échu | Seuil maintenu, borné par l'usager gelé; raison « première entrée » | Le gel n'arrête l'épuration qu'à la première entrée visée (US-471, ADR-0115) |
 | CE-11 | Version 1 en vigueur depuis le 2026-06-01 | Consigner une version 2 en vigueur le 2026-01-01 | Refus | Une version ne s'insère pas avant celle qu'elle remplace |
 | CE-12 | Proposition d'épuration par « admin.a » | « admin.a » l'approuve | Refus (accès) | Celle qui propose n'approuve pas |
 | CE-13 | Proposition d'épuration par « admin.a » | « admin.b » l'approuve | Approuvée; épuration approuvée remise au moteur de destruction | Aucune destruction sans approbation d'une autre personne |

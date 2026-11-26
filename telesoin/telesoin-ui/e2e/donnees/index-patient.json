@@ -1,0 +1,48 @@
+{
+  "deux": {
+    "personnes": [
+      {
+        "identifiant": "IPM-1",
+        "nam": "TREL48531216",
+        "nom": "Tremblay",
+        "prenom": "Louise",
+        "dateDeNaissance": "1948-03-12",
+        "telephone": "418-555-0100",
+        "issue": "NOUVEAU",
+        "ecarts": []
+      },
+      {
+        "identifiant": "IPM-2",
+        "nam": "TREL50010112",
+        "nom": "Tremblay",
+        "prenom": "Lise",
+        "dateDeNaissance": "1950-01-01",
+        "telephone": null,
+        "issue": "DIVERGENT",
+        "ecarts": [
+          {
+            "champ": "prenom",
+            "libelle": "Prénom",
+            "dossierClinique": "Lise",
+            "local": "Lise-Anne"
+          }
+        ]
+      }
+    ],
+    "illisibles": 1,
+    "limiteAtteinte": false
+  },
+  "aucune": {
+    "personnes": [],
+    "illisibles": 0,
+    "limiteAtteinte": false
+  },
+  "retenue": {
+    "usager": "u0000000-0000-4000-8000-000000000001",
+    "creee": true
+  },
+  "muet": {
+    "title": "Index patient indisponible",
+    "detail": "L'index patient ne répond pas (IllegalStateException) : réessayez, ou inscrivez la personne à la main."
+  }
+}

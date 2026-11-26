@@ -75,6 +75,7 @@ import rapprochement from '../donnees/rapprochement-divergent.json' with { type:
 import registreUsagers from '../donnees/registre-usagers.json' with { type: 'json' };
 import utilisation from '../donnees/utilisation.json' with { type: 'json' };
 import volumetrie from '../donnees/volumetrie.json' with { type: 'json' };
+import mesConsentements from '../donnees/mes-consentements.json' with { type: 'json' };
 
 /**
  * Interception des appels d'API et réponse par fixtures JSON.
@@ -734,7 +735,7 @@ const ECRANS_WEB: readonly string[] = [
   '/exploitation/incidents', '/exploitation/billetterie', '/demandes-de-soutien',
   '/nouveautes', '/destructions', '/exploitation/destructions', '/rattachements', '/parametres-locaux',
   '/consentements', '/demandes', '/listes-d-attente', '/plans-d-intervention', '/conservation',
-  '/mon-horaire', '/disponibilites-de-l-equipe', '/horaires', '/agenda', '/continuite', '/routes', '/interfaces', '/changements-de-situation', '/factures-des-prestataires', '/formats-de-factures', '/doublons-d-usagers', '/lancement-contextuel', '/services-rendus', '/suivi-des-interventions', '/charge-de-travail', '/charges-de-cas',
+  '/mon-horaire', '/disponibilites-de-l-equipe', '/horaires', '/agenda', '/continuite', '/routes', '/interfaces', '/changements-de-situation', '/faits-iclsc', '/factures-des-prestataires', '/formats-de-factures', '/doublons-d-usagers', '/lancement-contextuel', '/services-rendus', '/suivi-des-interventions', '/charge-de-travail', '/charges-de-cas',
   '/partenaires', '/mandats-partenaires', '/portail-partenaire',
   '/dictionnaire-de-donnees', '/dictionnaire-des-interventions',
   '/soutien', '/exploitation/soutien',
@@ -1742,6 +1743,9 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
   await page.route('**/api/utilisation/journal/integrite', async (route) => {
     await route.fulfill({ json: journalInalterable.integre as object });
   });
+  await page.route('**/api/utilisation/journal/ancrages', async (route) => {
+    await route.fulfill({ json: journalInalterable.temoinsConcordants as object });
+  });
   await page.route('**/api/utilisation/journal/export**', async (route) => {
     await route.fulfill({
       status: 200,
@@ -2623,6 +2627,14 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
     await route.fulfill({ json: (options.consentementAide ?? CONSENTEMENT_SIMULE) as object });
   });
 
+  // Devis 16.18 (US-472) — l'usager se prononce lui-même (données : e2e/donnees/mes-consentements.json).
+  await page.route('**/api/registre-usagers/*/mes-consentements', async (route) => {
+    if (route.request().method() === 'POST') {
+      await route.fulfill({ status: 201, json: { identifiant: 'd2', message: 'Déclaration consignée.' } });
+      return;
+    }
+    await route.fulfill({ json: mesConsentements.avant });
+  });
   await page.route('**/api/espace-usager/*/consentement-aide', async (route) => {
     await route.fulfill({ json: (options.consentementAide ?? CONSENTEMENT_SIMULE) as object });
   });

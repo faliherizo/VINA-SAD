@@ -22,7 +22,9 @@ import {
   VersionDeLaPlateforme,
   VueSession,
 } from './contrats';
-import { lireLaFile, marquerUnEchec, mettreEnAttente, oublierLeDossier, retirer } from './file-envoi';
+import { EtatDeSession, VeilleDeRevocation, etatDeSession } from '../local/etat-de-session';
+import { suiteDeLEnvoi } from '../local/file-des-mesures';
+import { FILE_DES_MESURES } from './file-envoi';
 import { RACINE_PAR_DEFAUT } from './serveur';
 import { PaquetDeTournee, ReponseDeSynchronisation, SaisieDeTerrain } from '../intervenant/contrats';
 import { CommandeConstatEnLigne, OccurrenceEnLigne } from '../intervenant/preuves';
@@ -100,6 +102,13 @@ function entetes(): Record<string, string> {
  */
 const AVEC_SESSION: RequestInit = { credentials: 'include' };
 
+/** Toute réponse passe par elle : une session révoquée par le serveur se constate à la première requête. */
+export const VEILLE_DE_REVOCATION = new VeilleDeRevocation();
+
+async function appeler(adresse: string, options: RequestInit): Promise<Response> {
+  return VEILLE_DE_REVOCATION.observer(await fetch(adresse, options));
+}
+
 /**
  * Jeton anti-rejeu de la session courante.
  *
@@ -127,7 +136,7 @@ function entetesDEcriture(): Record<string, string> {
 }
 
 export async function chargerLEspace(): Promise<Espace> {
-  const reponse = await fetch(
+  const reponse = await appeler(
     `${configuration.racineApi}/api/espace-usager/${configuration.identifiantUsager}`,
     { ...AVEC_SESSION, headers: entetes() },
   );
@@ -148,13 +157,13 @@ export async function transmettreUneMesure(
   valeur: number,
   priseA: Date = new Date(),
 ): Promise<boolean> {
-  const enAttente = await mettreEnAttente(configuration.identifiantUsager, parametre, valeur, priseA);
+  const enAttente = await FILE_DES_MESURES.mettreEnAttente(configuration.identifiantUsager, parametre, valeur, priseA);
   return envoyer(enAttente);
 }
 
 /** Vide la file : appelée au retour du réseau et au démarrage de l'application. */
 export async function viderLaFile(): Promise<number> {
-  const file = await lireLaFile();
+  const file = await FILE_DES_MESURES.lire();
   let transmises = 0;
 
   for (const mesure of file) {
@@ -167,7 +176,7 @@ export async function viderLaFile(): Promise<number> {
 
 async function envoyer(mesure: MesureEnAttente): Promise<boolean> {
   try {
-    const reponse = await fetch(
+    const reponse = await appeler(
       // Le dossier de la mesure, non le dossier courant : voir « MesureEnAttente.usager ».
       `${configuration.racineApi}/api/espace-usager/${mesure.usager}/mesures`,
       {
@@ -184,31 +193,27 @@ async function envoyer(mesure: MesureEnAttente): Promise<boolean> {
       },
     );
 
-    if (reponse.ok) {
-      await retirer(mesure.identifiantLocal);
-      return true;
-    }
-
-    // 404 ou 410 : le dossier n'existe plus (détruit sur instruction, Contrat 10.23.06) — tout ce qui
-    // l'attend encore sur l'appareil s'efface avec lui, non seulement cette mesure-ci.
-    if (reponse.status === 404 || reponse.status === 410) {
-      await oublierLeDossier(mesure.usager);
-      return false;
-    }
-
-    // 4xx : le serveur refuse définitivement — inutile de réessayer indéfiniment.
-    if (reponse.status >= 400 && reponse.status < 500) {
-      await retirer(mesure.identifiantLocal);
-      return false;
-    }
-
-    await marquerUnEchec(mesure.identifiantLocal);
-    return false;
+    return await appliquerLaSuite(mesure, reponse.ok, reponse.status);
   } catch {
     // Réseau absent : la mesure reste en file, elle partira au prochain passage.
-    await marquerUnEchec(mesure.identifiantLocal);
     return false;
   }
+}
+
+async function appliquerLaSuite(mesure: MesureEnAttente, recue: boolean, statut: number): Promise<boolean> {
+  if (recue) {
+    await FILE_DES_MESURES.retirer(mesure.identifiantLocal);
+    return true;
+  }
+  const suite = suiteDeLEnvoi(statut);
+  if (suite === 'oublier-le-dossier') {
+    await FILE_DES_MESURES.oublierLeDossier(mesure.usager);
+  } else if (suite === 'compter') {
+    await FILE_DES_MESURES.compterUnRefus(mesure.identifiantLocal);
+  } else if (suite === 'retirer') {
+    await FILE_DES_MESURES.retirer(mesure.identifiantLocal);
+  }
+  return false;
 }
 
 
@@ -222,7 +227,7 @@ async function envoyer(mesure: MesureEnAttente): Promise<boolean> {
  * l'indisponibilité. Avaler l'erreur ici priverait chaque écran de ce choix.
  */
 async function lire<T>(chemin: string): Promise<T> {
-  const reponse = await fetch(`${configuration.racineApi}${chemin}`, { ...AVEC_SESSION, headers: entetes() });
+  const reponse = await appeler(`${configuration.racineApi}${chemin}`, { ...AVEC_SESSION, headers: entetes() });
   if (!reponse.ok) {
     throw new ErreurApi(`Ressource indisponible (${reponse.status})`, reponse.status);
   }
@@ -230,7 +235,7 @@ async function lire<T>(chemin: string): Promise<T> {
 }
 
 async function ecrire<T>(chemin: string, corps: unknown, methode = 'POST'): Promise<T | null> {
-  const reponse = await fetch(`${configuration.racineApi}${chemin}`, {
+  const reponse = await appeler(`${configuration.racineApi}${chemin}`, {
     ...AVEC_SESSION,
     method: methode,
     headers: entetesDEcriture(),
@@ -317,40 +322,6 @@ export async function repondreAuQuestionnaire(
   );
 }
 
-/**
- * Questions effectivement posées, au vu des réponses déjà données.
- *
- * <p>Même règle que sur le web : les conditions ne portent que vers l'amont, garantie tenue à
- * l'enregistrement du questionnaire. Le calcul est refait ici pour que la question de relance
- * apparaisse à l'instant où l'usager coche — sur un réseau de domicile, un aller-retour entre deux
- * questions se voit, et la personne croit l'application bloquée.
- *
- * <p>Ce n'est pas le téléphone qui décide : le serveur recalcule le même parcours à la soumission,
- * et refuse toute réponse à une question qu'il n'a pas posée.
- */
-export function questionsPosees(
-  questions: readonly QuestionnaireAremplir['questions'][number][],
-  reponses: Record<string, string>,
-): readonly QuestionnaireAremplir['questions'][number][] {
-  const retenues: Record<string, string> = {};
-  const posees: QuestionnaireAremplir['questions'][number][] = [];
-
-  for (const question of questions) {
-    const condition = question.condition;
-    const dejaRepondu = retenues[condition?.codeQuestion ?? ''];
-    if (condition && (dejaRepondu === undefined
-        || !condition.valeursAttendues.includes(dejaRepondu))) {
-      continue;
-    }
-    posees.push(question);
-    const reponse = reponses[question.code];
-    if (reponse !== undefined && reponse !== '') {
-      retenues[question.code] = reponse;
-    }
-  }
-  return posees;
-}
-
 // -------------------------------------------------------------------------- Assistant
 
 /**
@@ -385,7 +356,7 @@ export async function ouvrirUneSession(
   identifiant: string,
   motDePasse: string,
 ): Promise<VueSession> {
-  const reponse = await fetch(`${configuration.racineApi}/api/session`, {
+  const reponse = await appeler(`${configuration.racineApi}/api/session`, {
     ...AVEC_SESSION,
     method: 'POST',
     headers: entetes(),
@@ -418,7 +389,7 @@ export async function acheverAvecLeSecondFacteur(
   code: string,
   codeDeSecours: boolean,
 ): Promise<VueSession> {
-  const reponse = await fetch(`${configuration.racineApi}/api/session/second-facteur`, {
+  const reponse = await appeler(`${configuration.racineApi}/api/session/second-facteur`, {
     ...AVEC_SESSION,
     method: 'POST',
     headers: entetesDEcriture(),
@@ -441,28 +412,28 @@ export async function acheverAvecLeSecondFacteur(
 }
 
 /**
- * Session déjà ouverte, s'il y en a une.
- *
- * <p>Interrogée au démarrage : c'est ce qui permet de ne rien conserver d'exploitable sur
- * l'appareil. Une personne âgée ne doit pas ressaisir son mot de passe chaque matin, et le témoin
- * suffit à s'en souvenir sans qu'aucun secret ne dorme dans le stockage local.
+ * Ce que le serveur dit de la session gardée par l'appareil, interrogé au démarrage : c'est ce qui permet de ne rien
+ * conserver d'exploitable. Sans réseau, on ne conclut pas à son absence : l'état est inconnu, et l'application s'ouvre
+ * hors ligne sur ce que l'appareil garde encore.
  */
-export async function sessionCourante(): Promise<VueSession | null> {
+export async function etatDeLaSessionCourante(): Promise<EtatDeSession> {
   try {
-    const reponse = await fetch(`${configuration.racineApi}/api/session`, {
+    const reponse = await appeler(`${configuration.racineApi}/api/session`, {
       ...AVEC_SESSION,
       headers: entetes(),
     });
-    return reponse.ok ? retenirLeJeton((await reponse.json()) as VueSession) : null;
+    if (reponse.ok) {
+      retenirLeJeton((await reponse.json()) as VueSession);
+    }
+    return etatDeSession(reponse);
   } catch {
-    // Sans réseau, on ne conclut pas à l'absence de session : on ne sait simplement pas.
-    return null;
+    return etatDeSession(null);
   }
 }
 
 export async function fermerLaSessionServeur(): Promise<void> {
   try {
-    await fetch(`${configuration.racineApi}/api/session`, {
+    await appeler(`${configuration.racineApi}/api/session`, {
       ...AVEC_SESSION,
       method: 'DELETE',
       headers: entetesDEcriture(),
@@ -481,7 +452,7 @@ export async function fermerLaSessionServeur(): Promise<void> {
  * vérifie une identité. Un écran qui les afficherait les montrerait à qui emprunte le téléphone.
  */
 export async function chargerMesQuestionsDeRecuperation(): Promise<EtatDesQuestions> {
-  const reponse = await fetch(`${configuration.racineApi}/api/questions-de-recuperation`, {
+  const reponse = await appeler(`${configuration.racineApi}/api/questions-de-recuperation`, {
     ...AVEC_SESSION,
     headers: entetes(),
   });
@@ -501,7 +472,7 @@ export async function chargerMesQuestionsDeRecuperation(): Promise<EtatDesQuesti
 export async function definirMesQuestionsDeRecuperation(
   questions: readonly RedactionDeQuestion[],
 ): Promise<void> {
-  const reponse = await fetch(`${configuration.racineApi}/api/questions-de-recuperation`, {
+  const reponse = await appeler(`${configuration.racineApi}/api/questions-de-recuperation`, {
     ...AVEC_SESSION,
     method: 'PUT',
     headers: entetesDEcriture(),
@@ -529,7 +500,7 @@ export async function definirMesQuestionsDeRecuperation(
  * que l'application demande.
  */
 export async function changerMonMotDePasse(ancien: string, nouveau: string): Promise<void> {
-  const reponse = await fetch(`${configuration.racineApi}/api/session/mot-de-passe`, {
+  const reponse = await appeler(`${configuration.racineApi}/api/session/mot-de-passe`, {
     ...AVEC_SESSION,
     method: 'POST',
     headers: entetesDEcriture(),
@@ -581,7 +552,7 @@ export async function deposerMaPhoto(uri: string, nomDuFichier: string, type: st
   const enTetes = entetesDEcriture();
   delete enTetes['Content-Type'];
 
-  const reponse = await fetch(`${configuration.racineApi}/api/profils/moi/photo`, {
+  const reponse = await appeler(`${configuration.racineApi}/api/profils/moi/photo`, {
     ...AVEC_SESSION,
     method: 'POST',
     headers: enTetes,
@@ -844,7 +815,7 @@ export async function confirmerLOccurrence(
   occurrence: string,
   commande: CommandeConstatEnLigne,
 ): Promise<OccurrenceEnLigne> {
-  const reponse = await fetch(
+  const reponse = await appeler(
     `${configuration.racineApi}/api/services-rendus/occurrences/${encodeURIComponent(occurrence)}`,
     { ...AVEC_SESSION, method: 'POST', headers: entetesDEcriture(), body: JSON.stringify(commande) },
   );

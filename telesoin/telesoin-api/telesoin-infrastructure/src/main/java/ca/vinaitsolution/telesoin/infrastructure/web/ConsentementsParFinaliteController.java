@@ -65,6 +65,26 @@ public class ConsentementsParFinaliteController {
         return new EspaceUsagerController.Accuse(declaration.toString(), "Déclaration consignée.");
     }
 
+    /** Devis 16.18 (US-472) : ce que l'usager déclare lui-même; le moyen et le texte sont fixés par le serveur. */
+    public record DemandePourSoi(@NotNull UUID finalite, @NotNull DeclarationDeConsentement.Nature nature,
+                                 @Size(max = 512) String motif) {
+    }
+
+    @GetMapping("/{identifiant}/mes-consentements")
+    public List<GererLesConsentementsParFinalite.VueFinalite> consulterPourSoi(HttpServletRequest requete,
+                                                                              @PathVariable UUID identifiant) {
+        return gerer.consulterPourSoi(contexte(requete), new IdentifiantUsager(identifiant));
+    }
+
+    @PostMapping("/{identifiant}/mes-consentements")
+    @ResponseStatus(HttpStatus.CREATED)
+    public EspaceUsagerController.Accuse declarerPourSoi(HttpServletRequest requete, @PathVariable UUID identifiant,
+                                                         @Valid @RequestBody DemandePourSoi demande) {
+        UUID declaration = gerer.declarerPourSoi(contexte(requete), new IdentifiantUsager(identifiant),
+                demande.finalite(), demande.nature(), demande.motif());
+        return new EspaceUsagerController.Accuse(declaration.toString(), "Déclaration consignée.");
+    }
+
     private ContexteAutorisation contexte(HttpServletRequest requete) {
         return fournisseurContexte.depuis(requete);
     }

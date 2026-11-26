@@ -1,0 +1,187 @@
+package ca.vinaitsolution.telesoin.hebergement;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Pattern;
+import liquibase.Scope;
+import liquibase.command.CommandScope;
+import liquibase.resource.ClassLoaderResourceAccessor;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.MethodOrderer;
+import org.junit.jupiter.api.Order;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
+import org.junit.jupiter.api.TestMethodOrder;
+import org.testcontainers.containers.Container.ExecResult;
+import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.utility.MountableFile;
+
+/**
+ * Anonymisation d'une copie de la base (Devis 16.12, US-475) : le script livré ({@code outils/anonymisation}), sa
+ * liste de champs, sur une base PostgreSQL migrée et peuplée de la cohorte de démonstration. Chaque valeur
+ * identifiante d'origine est ensuite cherchée dans <strong>toutes</strong> les colonnes textuelles de la base.
+ */
+@Testcontainers(disabledWithoutDocker = true)
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+@TestMethodOrder(MethodOrderer.OrderAnnotation.class)
+@DisplayName("Anonymisation outillée d'une copie de la base (Devis 16.12, US-475)")
+class AnonymisationSurPostgresTest {
+
+    private static final String SCRIPTS = "/tmp/anonymisation";
+
+    private PostgreSQLContainer<?> base;
+    private final Set<String> identifiants = new LinkedHashSet<>();
+    private final List<LocalDate> naissances = new ArrayList<>();
+
+    @BeforeAll
+    @SuppressWarnings("resource") // arrêté en fin de classe
+    void preparer() throws Exception {
+        base = new PostgreSQLContainer<>("postgres:16-alpine").withDatabaseName("copie").withUsername("telesoin")
+                .withPassword("telesoin");
+        base.start();
+        Scope.child(Map.of(Scope.Attr.resourceAccessor.name(), new ClassLoaderResourceAccessor()), () ->
+                new CommandScope("update").addArgumentValue("url", base.getJdbcUrl())
+                        .addArgumentValue("username", "telesoin").addArgumentValue("password", "telesoin")
+                        .addArgumentValue("changelogFile", "db/changelog/db.changelog-master.yaml")
+                        .addArgumentValue("contexts", "demo").execute());
+        try (Connection connexion = connexion(); Statement instruction = connexion.createStatement();
+             ResultSet usagers = instruction.executeQuery(
+                     "select nam, nom, prenom, telephone, courriel, date_naissance from usager")) {
+            while (usagers.next()) {
+                for (int colonne = 1; colonne <= 5; colonne++) {
+                    String valeur = usagers.getString(colonne);
+                    if (valeur != null && valeur.length() >= 4) {
+                        identifiants.add(valeur);
+                    }
+                }
+                naissances.add(usagers.getDate(6).toLocalDate());
+            }
+        }
+        base.copyFileToContainer(MountableFile.forHostPath("../../outils/anonymisation"), SCRIPTS);
+    }
+
+    @AfterAll
+    void arreter() {
+        if (base != null) {
+            base.stop();
+        }
+    }
+
+    private Connection connexion() throws SQLException {
+        return DriverManager.getConnection(base.getJdbcUrl(), "telesoin", "telesoin");
+    }
+
+    private ExecResult anonymiser(String baseNommee) throws Exception {
+        return base.execInContainer("sh", "-c", "PGUSER=telesoin PGDATABASE=copie TELESOIN_ANONYMISATION_BASE="
+                + baseNommee + " sh " + SCRIPTS + "/anonymiser.sh");
+    }
+
+    @Test
+    @Order(1)
+    @DisplayName("une base qui n'est pas celle nommée n'est pas touchée")
+    void baseNommee() throws Exception {
+        ExecResult refus = anonymiser("production");
+
+        assertThat(refus.getExitCode()).isNotZero();
+        assertThat(refus.getStdout() + refus.getStderr()).contains("ne nomme pas la base");
+        assertThat(restantes()).as("rien n'a changé").isNotEmpty();
+    }
+
+    @Test
+    @Order(2)
+    @DisplayName("après l'anonymisation, aucune valeur identifiante d'origine ne subsiste dans aucune colonne de la base")
+    void aucuneValeurNeSubsiste() throws Exception {
+        assertThat(identifiants).as("cohorte de démonstration chargée").hasSizeGreaterThan(10);
+
+        ExecResult resultat = anonymiser("copie");
+
+        assertThat(resultat.getExitCode()).as(resultat.getStderr()).isZero();
+        assertThat(restantes()).isEmpty();
+    }
+
+    @Test
+    @Order(3)
+    @DisplayName("les NAM fictifs sont valides et uniques; les naissances ne gardent que l'année")
+    void donneesExploitables() throws Exception {
+        List<String> nams = new ArrayList<>();
+        try (Connection connexion = connexion(); Statement instruction = connexion.createStatement();
+             ResultSet usagers = instruction.executeQuery("select nam, date_naissance from usager")) {
+            while (usagers.next()) {
+                nams.add(usagers.getString(1));
+                LocalDate naissance = usagers.getDate(2).toLocalDate();
+                assertThat(naissance.getDayOfYear()).isOne();
+            }
+        }
+        assertThat(nams).hasSize(naissances.size()).doesNotHaveDuplicates()
+                .allMatch(NumeroAssuranceMaladie::estValide);
+    }
+
+    @Test
+    @Order(4)
+    @DisplayName("une colonne de la liste absente de la base fait tout échouer, sans rien écrire")
+    void colonneAbsente() throws Exception {
+        base.execInContainer("sh", "-c", "cp " + SCRIPTS + "/champs-identifiants.conf /tmp/faux.conf && "
+                + "echo 'usager colonne_inexistante texte' >> /tmp/faux.conf");
+        String avant = premierNom();
+
+        ExecResult resultat = base.execInContainer("sh", "-c", "PGUSER=telesoin PGDATABASE=copie "
+                + "TELESOIN_ANONYMISATION_BASE=copie sh " + SCRIPTS + "/anonymiser.sh /tmp/faux.conf");
+
+        assertThat(resultat.getExitCode()).isNotZero();
+        assertThat(resultat.getStderr()).contains("absente de la base");
+        assertThat(premierNom()).isEqualTo(avant);
+    }
+
+    private String premierNom() throws SQLException {
+        try (Connection connexion = connexion(); Statement instruction = connexion.createStatement();
+             ResultSet nom = instruction.executeQuery("select nom from usager order by identifiant limit 1")) {
+            nom.next();
+            return nom.getString(1);
+        }
+    }
+
+    /** Chaque valeur d'origine encore présente, avec la colonne où elle l'est. */
+    private List<String> restantes() throws SQLException {
+        List<String> trouvees = new ArrayList<>();
+        try (Connection connexion = connexion(); Statement instruction = connexion.createStatement()) {
+            List<String[]> colonnes = new ArrayList<>();
+            try (ResultSet liste = instruction.executeQuery("select table_schema, table_name, column_name "
+                    + "from information_schema.columns where table_schema in ('public') and data_type in "
+                    + "('character varying', 'text', 'json', 'jsonb', 'character') and table_name not like 'databasechangelog%'")) {
+                while (liste.next()) {
+                    colonnes.add(new String[] {liste.getString(1), liste.getString(2), liste.getString(3)});
+                }
+            }
+            for (String[] colonne : colonnes) {
+                try (ResultSet valeurs = instruction.executeQuery("select \"" + colonne[2] + "\"::text from \""
+                        + colonne[0] + "\".\"" + colonne[1] + "\" where \"" + colonne[2] + "\" is not null")) {
+                    while (valeurs.next()) {
+                        String contenu = valeurs.getString(1);
+                        for (String identifiant : identifiants) {
+                            if (Pattern.compile("(?<![\\p{L}\\p{N}])" + Pattern.quote(identifiant) + "(?![\\p{L}\\p{N}])")
+                                    .matcher(contenu).find()) {
+                                trouvees.add(colonne[1] + "." + colonne[2] + " : " + identifiant);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return trouvees.stream().distinct().toList();
+    }
+}

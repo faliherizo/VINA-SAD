@@ -518,7 +518,7 @@
     {
       "id": "FONC-P07",
       "titre": "Notes évolutives",
-      "statut": "partielle",
+      "statut": "implementee",
       "story": "US-408",
       "critere": "Une note ne se modifie pas : une correction s'ajoute et la désigne.",
       "verifications": [
@@ -553,14 +553,22 @@
     {
       "id": "FONC-P10",
       "titre": "Fin d'épisode",
-      "statut": "partielle",
+      "statut": "implementee",
       "story": "US-411",
-      "critere": "Un épisode de suivi se clôt; la charge d'un intervenant se transfère après aperçu (lot E3); le transfert d'un épisode entre équipes reste à livrer.",
+      "critere": "Un épisode de suivi se clôt; la charge d'un intervenant se transfère après aperçu (lot E3); l'épisode se transfère à une autre équipe, motivé (US-481).",
       "verifications": [
         {
           "compte": "intervenant",
           "chemin": "/cohorte",
           "titre": "Cohorte suivie"
+        },
+        {
+          "compte": "pilote",
+          "chemin": "/usagers/44444444-4444-4444-8444-444444444444",
+          "titre": "Dossier de télésuivi",
+          "textes": [
+            "Transférer le suivi à une autre équipe"
+          ]
         }
       ]
     },

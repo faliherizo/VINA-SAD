@@ -84,7 +84,7 @@ Tous sont fournis par l'environnement; aucun n'est versionné (`.env` ignoré, `
 
 | Secret ou compte technique | Variable | Valeur de repli dans le dépôt | Comportement en production | Action avant la mise en service |
 |---|---|---|---|---|
-| Compte de base de données | `TELESOIN_BD_UTILISATEUR`, `TELESOIN_BD_MOTDEPASSE` | Utilisateur `telesoin` par défaut; mot de passe **sans repli** (la pile refuse de démarrer) | Profil `prod` : aucun repli | Mot de passe généré, unique par environnement; le même compte est propriétaire du schéma et utilisé par l'application (Liquibase au démarrage) — séparation à étudier (Q-18.11b) |
+| Compte de base de données | `TELESOIN_BD_UTILISATEUR`, `TELESOIN_BD_MOTDEPASSE` | Utilisateur `telesoin` par défaut; mot de passe **sans repli** (la pile refuse de démarrer) | Profil `prod` : aucun repli | Deux mots de passe générés, uniques par environnement : propriétaire du schéma (migrations) et compte d'exécution de l'API (`TELESOIN_BD_EXECUTION_*`, sans repli), séparés depuis l'ADR-0114 |
 | Clé et secret du serveur média | `TELESOIN_MEDIA_CLE`, `TELESOIN_MEDIA_SECRET` | Clé `devkey` dans `.env.exemple` seulement (développement); `docker-compose.yml` exige les deux du `.env` (`:?`) | Profil `prod` : aucun repli dans `application.yml`; démarrage refusé sans eux (`SecretsDeProductionSansRepliTest`) | Clé propre à l'environnement; secret ≥ 32 octets |
 | Secret du relais TURN | `TELESOIN_RELAIS_SECRET` | Vide (aucun relais) | Exigé dès qu'une adresse de relais est fournie (ADR-0048) | Générer ≥ 32 octets |
 | Sel de pseudonymisation des extractions | Au coffre de clés, un par établissement (ADR-0101); `TELESOIN_SEL_PSEUDONYMISATION` en développement seulement | `sel-de-developpement-non-secret` sans coffre et hors profil `prod` seulement (version 0) | Profil `prod` : sel au coffre, enveloppé par la clé maîtresse; **démarrage refusé si la variable est définie**; la pile Docker ne la passe plus (2026-11-24, `ConfigurationDesClesTest`, `SecretsDeProductionSansRepliTest`) | Rien à fournir : généré à la première extraction; renouvellement motivé à l'écran d'exploitation des clés, consigné au registre |
@@ -148,6 +148,6 @@ Aucun document du dépôt ne remplace ces attestations : les deux critères rest
 | Q-18.10b | Ouverture avec approbation a posteriori en cas de niveau 1 sans approbateur joignable : acceptée? | Organisme |
 | Q-18.10c | Fréquence de revue des comptes privilégiés | Soumissionnaire (et organisme pour ses administrateurs) |
 | Q-18.11a | ~~Procédure d'amorçage du premier compte d'exploitation en production~~ — réglée par ADR-0053 (2026-11-20) | Soumissionnaire |
-| Q-18.11b | Séparer le compte propriétaire du schéma et le compte d'exécution de l'application | Soumissionnaire |
+| Q-18.11b | ~~Séparer le compte propriétaire du schéma et le compte d'exécution de l'application~~ — réglée par ADR-0114 (2026-11-25); reste ouvert : sortir les migrations de l'API | Soumissionnaire |
 | Q-16.6 | Destinataire et canal des avis de vulnérabilité chez l'organisme | Organisme |
 | Q-16.2 | Essai d'intrusion par un organisme qualifié, ou acceptation des essais de l'organisme | Soumissionnaire |

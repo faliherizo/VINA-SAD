@@ -33,6 +33,36 @@ Fonctionnalité: Veiller sur l'agenda entre deux plans, et relire les reçus de 
     Et la veille passe
     Alors "inf.b" a reçu 1 notification « Une intervention reste à planifier »
 
+  Scénario: US-479 CE-01 — résolue puis revenue à l'identique, l'anomalie est de nouveau poussée
+    Étant donné une visite demain à 10 h sans intervenant
+    Et la veille est passée
+    Quand la visite est confiée à "inf.a"
+    Et la veille passe
+    Et l'intervenant est retiré de la visite
+    Et la veille passe
+    Alors "inf.b" a reçu 2 notification « Une intervention reste à planifier »
+
+  Scénario: US-479 CE-02 — revenue, elle ne se répète pas tant qu'elle dure
+    Étant donné une visite demain à 10 h sans intervenant
+    Et la veille est passée
+    Quand la visite est confiée à "inf.a"
+    Et la veille passe
+    Et l'intervenant est retiré de la visite
+    Et la veille passe
+    Et la veille passe
+    Et la veille passe
+    Alors "inf.b" a reçu 2 notification « Une intervention reste à planifier »
+
+  Scénario: US-479 CE-03 — signalée par le plan du jour, résolue puis revenue, elle est poussée par la veille
+    Étant donné une visite demain à 10 h sans intervenant
+    Et le dernier plan de routes de demain n'a pas pu la placer
+    Et la veille est passée
+    Quand la visite est confiée à "inf.a"
+    Et la veille passe
+    Et l'intervenant est retiré de la visite
+    Et la veille passe
+    Alors "inf.b" a reçu 1 notification « Une intervention reste à planifier »
+
   Scénario: CE-05 — hors de l'horizon, rien
     Étant donné une visite dans 10 jours à 10 h sans intervenant
     Quand la veille passe

@@ -8,6 +8,7 @@ import {
   LIBELLES_DES_MECANISMES,
   LIBELLES_DES_QUALITES,
   MecanismeMobile,
+  MiseEnFile,
   Point,
   QualiteDuSignataire,
   Releve,
@@ -16,6 +17,7 @@ import {
   SaisieDeLaPreuve,
   cheminDuTrace,
   confirmerEnLigne,
+  confirmerHorsLigne,
   etatDeLaPosition,
   libellesDesPreuves,
   mecanismesMobiles,
@@ -39,17 +41,23 @@ interface Proprietes {
   /** Le constat saisi dans la fiche, construit par les règles de la saisie. */
   readonly constat: () => Construction<ContenuDeConfirmation>;
   readonly statut: string;
+  /** Mécanismes emportés avec la tournée, employés quand le serveur ne répond pas (ADR-0118). */
+  readonly mecanismesEmportes: readonly string[];
+  /** Nom de l'usager emporté avec la tournée, pour le récapitulatif hors ligne. */
+  readonly usager: string | null;
+  readonly mettreEnFile: MiseEnFile;
 }
 
 type Etat = { readonly phase: 'ferme' } | { readonly phase: 'chargement' }
   | { readonly phase: 'pret'; readonly mecanismes: readonly MecanismeMobile[]; readonly dejaConfirme: boolean;
-      readonly usager: string | null }
+      readonly usager: string | null; readonly horsLigne: boolean }
   | { readonly phase: 'indisponible' };
 
 /** Pas, en points, entre deux points dessinés d'un même trait : un trait continu sans bibliothèque de dessin. */
 const PAS_DU_DESSIN = 3;
 
-export function ConfirmerAvecPreuve({ occurrence, constat, statut }: Proprietes) {
+export function ConfirmerAvecPreuve({ occurrence, constat, statut, mecanismesEmportes, usager, mettreEnFile }
+  : Proprietes) {
   const [etat, setEtat] = useState<Etat>({ phase: 'ferme' });
   const [mode, setMode] = useState<MecanismeMobile | null>(null);
   const [saisie, setSaisie] = useState<SaisieDeLaPreuve>(SAISIE_VIDE);
@@ -57,20 +65,30 @@ export function ConfirmerAvecPreuve({ occurrence, constat, statut }: Proprietes)
   const completer = (champs: Partial<SaisieDeLaPreuve>) => setSaisie((actuelle) => ({ ...actuelle, ...champs }));
   const [message, setMessage] = useState<string | null>(null);
   const [enCours, setEnCours] = useState(false);
+  const [reseauPerdu, setReseauPerdu] = useState(false);
+  const emportes = mecanismesMobiles(mecanismesEmportes);
 
   const ouvrir = async () => {
     setEtat({ phase: 'chargement' });
     try {
       const lue = await CONFIRMATIONS_EN_LIGNE.occurrence(occurrence);
       const mecanismes = mecanismesMobiles(lue.mecanismes);
-      setEtat({ phase: 'pret', mecanismes, dejaConfirme: lue.serviceRendu !== null, usager: lue.usager });
+      setEtat({ phase: 'pret', mecanismes, dejaConfirme: lue.serviceRendu !== null, usager: lue.usager,
+        horsLigne: false });
+      setReseauPerdu(false);
+      setMessage(null);
       setMode(mecanismes[0] ?? null);
     } catch {
       setEtat({ phase: 'indisponible' });
     }
   };
 
-  const confirmer = async () => {
+  const poursuivreHorsLigne = () => {
+    setEtat({ phase: 'pret', mecanismes: emportes, dejaConfirme: false, usager, horsLigne: true });
+    setMode(emportes[0] ?? null);
+  };
+
+  const confirmer = async (horsLigne: boolean) => {
     const construit = constat();
     if ('erreur' in construit) {
       setMessage(construit.erreur);
@@ -81,9 +99,11 @@ export function ConfirmerAvecPreuve({ occurrence, constat, statut }: Proprietes)
     }
     setEnCours(true);
     try {
-      const resultat = await confirmerEnLigne(CONFIRMATIONS_EN_LIGNE, occurrence, mode,
-        { constat: construit.contenu, saisie });
+      const entree = { constat: construit.contenu, saisie };
+      const resultat = horsLigne ? await confirmerHorsLigne(mettreEnFile, mode, entree)
+        : await confirmerEnLigne(CONFIRMATIONS_EN_LIGNE, occurrence, mode, entree);
       setMessage(resultat.message);
+      setReseauPerdu('horsLigne' in resultat && resultat.horsLigne === true);
       if (resultat.confirme && etat.phase === 'pret') {
         setEtat({ ...etat, mecanismes: [], dejaConfirme: true });
       }
@@ -104,7 +124,15 @@ export function ConfirmerAvecPreuve({ occurrence, constat, statut }: Proprietes)
     return <Text style={styles.texte} accessibilityLiveRegion="polite">{libellesDesPreuves.chargement}</Text>;
   }
   if (etat.phase === 'indisponible') {
-    return <Text style={styles.texteFort} accessibilityRole="alert">{libellesDesPreuves.indisponible}</Text>;
+    return (
+      <View style={styles.bloc}>
+        <Text style={styles.texteFort} accessibilityRole="alert">{libellesDesPreuves.indisponible}</Text>
+        <GrosBouton libelle={libellesDesPreuves.reessayer} onPress={() => void ouvrir()} />
+        {emportes.length > 0 ? (
+          <GrosBouton libelle={libellesDesPreuves.mettreEnFile} variante="efface" onPress={poursuivreHorsLigne} />
+        ) : null}
+      </View>
+    );
   }
 
   const construit = constat();
@@ -138,7 +166,16 @@ export function ConfirmerAvecPreuve({ occurrence, constat, statut }: Proprietes)
           {mode === 'GEOLOCALISATION' ? (
             <Position releve={saisie.releve} changer={(releve) => completer({ releve })} />
           ) : null}
-          <GrosBouton libelle={libellesDesPreuves.confirmer} enCours={enCours} onPress={() => void confirmer()} />
+          {etat.horsLigne ? (
+            <GrosBouton libelle={libellesDesPreuves.reessayer} variante="efface" onPress={() => void ouvrir()} />
+          ) : (
+            <GrosBouton libelle={libellesDesPreuves.confirmer} enCours={enCours}
+              onPress={() => void confirmer(false)} />
+          )}
+          {etat.horsLigne || reseauPerdu ? (
+            <GrosBouton libelle={libellesDesPreuves.mettreEnFile} enCours={enCours}
+              variante={etat.horsLigne ? undefined : 'efface'} onPress={() => void confirmer(true)} />
+          ) : null}
           {message ? <Text style={styles.texteFort} accessibilityRole="alert">{message}</Text> : null}
         </>
       ) : null}

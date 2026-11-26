@@ -131,8 +131,13 @@ public enum ActeJournalise {
     REPRENDRE_UN_MESSAGE_D_INTERFACE("Reprise d'un message d'interface", false),
     CONSULTER_LES_CHANGEMENTS_DE_SITUATION("Consultation des changements de situation reçus", true),
     SUSPENDRE_APRES_UN_CHANGEMENT_DE_SITUATION("Suspension des services à la suite d'un changement de situation", true),
+    INTERROGER_L_INDEX_PATIENT("Index patient interrogé à l'inscription d'un usager", false),
+    CONSULTER_LES_FAITS_RECUS_D_ICLSC("Consultation des faits reçus d'I-CLSC", true),
+    DECIDER_UN_FAIT_RECU_D_ICLSC("Fait reçu d'I-CLSC accepté ou écarté", true),
+    PRENDRE_ACTE_D_UNE_ANNULATION_DE_SITUATION("Annulation d'un changement de situation prise en acte", true),
     ECARTER_UN_CHANGEMENT_DE_SITUATION("Changement de situation écarté", true),
     CONSULTER_LES_DOUBLONS_D_USAGERS("Consultation des doublons d'usagers", true),
+    METTRE_EN_VIGUEUR_UNE_GRILLE_TARIFAIRE("Grille tarifaire d'un prestataire mise en vigueur", false),
     ADMINISTRER_LES_TARIFS("Ajout d'un tarif à une entente de prestataire", false),
     IMPORTER_UNE_FACTURE("Import et rapprochement d'une facture de prestataire", true),
     CONSULTER_LES_FACTURES("Consultation des factures de prestataires et de leurs écarts", true),
@@ -380,6 +385,8 @@ public enum ActeJournalise {
     /* Transmissions (devis 16.13) : ce qui quitte la plateforme ou parvient à une autre personne. */
     ENVOYER_UN_MESSAGE("Message transmis à un usager ou à son équipe", true),
     TRANSMETTRE_LES_DONNEES("Remise du paquet de données à l'organisme consignée", false),
+    /** US-474 : notification émise par l'ordonnanceur et remise à son canal (rappel, avis de l'application). */
+    TRANSMETTRE_UNE_NOTIFICATION("Notification transmise par l'ordonnanceur", false),
 
     /* Actions administratives (devis 16.13) restées sans trace jusqu'au lot 11. */
     ADMINISTRER_UN_ETABLISSEMENT("Établissement ou contrat administré par l'exploitation", false),

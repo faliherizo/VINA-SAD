@@ -50,6 +50,7 @@ ecran WEB /exploitation/notes-de-version
 ecran WEB /exploitation/soutien
 ecran WEB /extraction
 ecran WEB /factures-des-prestataires
+ecran WEB /faits-iclsc
 ecran WEB /formats-de-factures
 ecran WEB /gouvernance-ia
 ecran WEB /horaire-des-rappels
@@ -216,6 +217,7 @@ http GET /api/facturation/factures
 http GET /api/facturation/factures/{facture}
 http GET /api/facturation/formats
 http GET /api/facturation/partenaires/{partenaire}/format
+http GET /api/facturation/partenaires/{partenaire}/grilles
 http GET /api/facturation/partenaires/{partenaire}/tarifs
 http GET /api/formulaires
 http GET /api/formulaires/usagers/{usager}/applicables
@@ -233,6 +235,7 @@ http GET /api/horaires/mon-horaire
 http GET /api/interface/libelles
 http GET /api/interface/libelles/connexion
 http GET /api/interfaces/changements-de-situation
+http GET /api/interfaces/iclsc/faits
 http GET /api/interfaces/messages
 http GET /api/interfaces/messages/{message}
 http GET /api/interfaces/messages/{message}/contenu
@@ -508,6 +511,8 @@ http POST /api/facturation/formats
 http POST /api/facturation/formats/retours
 http POST /api/facturation/formats/{format}/activation
 http POST /api/facturation/formats/{format}/essais
+http POST /api/facturation/partenaires/{partenaire}/grilles
+http POST /api/facturation/partenaires/{partenaire}/grilles/essai
 http POST /api/facturation/partenaires/{partenaire}/tarifs
 http POST /api/fin-de-contrat/accuse-de-reception
 http POST /api/formulaires/usagers/{usager}/fiches/{fiche}/correction
@@ -523,7 +528,10 @@ http POST /api/horaires/intervenants/{intervenant}/versions
 http POST /api/horaires/mon-horaire/absences
 http POST /api/ingestion/mesures
 http POST /api/interfaces/changements-de-situation/{changement}/ecart
+http POST /api/interfaces/changements-de-situation/{changement}/prise-en-acte
 http POST /api/interfaces/changements-de-situation/{changement}/suspension
+http POST /api/interfaces/iclsc/faits/{fait}/acceptation
+http POST /api/interfaces/iclsc/faits/{fait}/ecart
 http POST /api/interfaces/messages/{message}/reprise
 http POST /api/interpretations/{identifiant}/recommandations/{rang}/retenir
 http POST /api/interpretations/{identifiant}/revue
@@ -608,6 +616,8 @@ http POST /api/registre-usagers/doublons/{doublon}/annulation
 http POST /api/registre-usagers/doublons/{doublon}/ecart
 http POST /api/registre-usagers/doublons/{doublon}/fusion
 http POST /api/registre-usagers/import
+http POST /api/registre-usagers/index-patient/recherche
+http POST /api/registre-usagers/index-patient/retenue
 http POST /api/registre-usagers/{identifiant}/consentements-par-finalite
 http POST /api/registre-usagers/{identifiant}/consignes-de-securite
 http POST /api/registre-usagers/{identifiant}/consignes-de-securite/{consigne}/retrait
@@ -635,6 +645,7 @@ http POST /api/soutien/demandes/{demande}/reouverture
 http POST /api/suivis/consentements/{identifiantConsentement}/revocation
 http POST /api/suivis/{identifiantUsager}/cloture
 http POST /api/suivis/{identifiantUsager}/consentements
+http POST /api/suivis/{identifiantUsager}/equipe
 http POST /api/suivis/{identifiantUsager}/reactivation
 http POST /api/suivis/{identifiantUsager}/suspension
 http POST /api/supervision/alertmanager

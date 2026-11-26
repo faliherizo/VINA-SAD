@@ -15,6 +15,10 @@
           "texte": "Choisissez le prestataire, puis, pour une de ses ententes, le service, l'unité (heure ou visite), le prix unitaire et la date de début. Un tarif ne se modifie pas : un nouveau tarif prend le relais."
         },
         {
+          "titre": "Importer une grille tarifaire",
+          "texte": "Sous les tarifs, « Importer une grille tarifaire » : un fichier CSV avec l'en-tête reference;service;unite;prix;du;au — la référence de l'entente, le code du service, HEURE ou VISITE, le prix en dollars, la période (fin facultative). « Essayer à blanc » dit chaque ligne acceptée ou refusée, avec son numéro et sa raison, sans rien inscrire. Sans ligne refusée, écrivez un motif puis « Mettre en vigueur » : la grille devient une version datée, dont les tarifs l'emportent sur les plus anciens pour les jours qu'ils couvrent."
+        },
+        {
           "titre": "Importer une facture",
           "texte": "Indiquez le numéro et la période facturée, puis le fichier (2 Mio au plus). L'écran dit le format en vigueur pour ce prestataire : sans autre réglage, c'est le format livré TFP1 — une ligne d'en-tête « nam;date;service;quantite;montant », puis une ligne par service (date AAAA-MM-JJ, montant en dollars). Une ligne illisible ou hors période fait refuser l'import, en disant laquelle."
         },

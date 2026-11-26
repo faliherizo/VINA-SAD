@@ -1,6 +1,7 @@
 import { CoffreDeTournee } from './coffre';
 import {
   ContenuDeConfirmation,
+  ContenuDeFormulaire,
   ContenuDeNote,
   NatureDeSaisie,
   ResultatDeSaisie,
@@ -71,6 +72,10 @@ export class FileDeSaisies {
     return this.ajouter(visite, 'NOTE_D_INTERVENTION', { note });
   }
 
+  remplir(visite: VisiteDeTournee, formulaire: ContenuDeFormulaire): Promise<TraceDeSaisie> {
+    return this.ajouter(visite, 'FORMULAIRE', { formulaire });
+  }
+
   async enAttente(): Promise<readonly SaisieDeTerrain[]> {
     return (await this.contenu()).enAttente;
   }
@@ -125,7 +130,7 @@ export class FileDeSaisies {
   private async ajouter(
     visite: VisiteDeTournee,
     nature: NatureDeSaisie,
-    contenu: Pick<SaisieDeTerrain, 'confirmation' | 'note'>,
+    contenu: Pick<SaisieDeTerrain, 'confirmation' | 'note' | 'formulaire'>,
   ): Promise<TraceDeSaisie> {
     const { enAttente, traces } = await this.contenu();
     if (enAttente.length >= MAXIMUM_EN_ATTENTE) {

@@ -53,6 +53,13 @@ public class ConfigurationSignatureElectronique {
      * Le registre des fournisseurs, partagé par le sceau des actes de signature (ADR-0093) et celui des signatures de
      * l'usager qui confirment un service (ADR-0103) : un seul choix de fournisseur par établissement.
      */
+    /** Le manifeste des archives d'export scellé par le même fournisseur que les actes (ADR-0113). */
+    @Bean
+    public ca.vinaitsolution.telesoin.domain.signature.ScellementDesArchives scellementDesArchives(
+            FournisseursDeSignatureElectronique fournisseurs) {
+        return new ca.vinaitsolution.telesoin.application.signature.ScellementDesArchivesParLeFournisseur(fournisseurs);
+    }
+
     @Bean
     public FournisseursDeSignatureElectronique fournisseursDeSignatureElectronique(Environment environnement,
                                                                                  Clock horloge) {

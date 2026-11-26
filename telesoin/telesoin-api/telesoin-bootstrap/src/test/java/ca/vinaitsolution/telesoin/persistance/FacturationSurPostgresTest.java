@@ -75,6 +75,50 @@ class FacturationSurPostgresTest extends SurPostgresReel {
     }
 
     @Test
+    @DisplayName("US-469 : grille CSV essayée à blanc, refus ligne par ligne, versions datées en ajout seul")
+    void grilles() throws Exception {
+        IdentifiantEtablissement ici = nouvelEtablissement();
+        jdbc.update("insert into territoire (code, etablissement, libelle, actif) values ('GASPE', ?, 'RLS Gaspé', true)",
+                ici.code());
+        UUID soins = valeur(ici, "service-offert", "SOINS_INFIRMIERS");
+        Map<String, Object> fiche = new HashMap<>(Map.of("nom", "EÉSAD des Monts", "type",
+                valeur(ici, "type-de-partenaire", "EESAD").toString(), "telephone", "418-555-0102", "courriel",
+                "accueil@eesad.ca", "territoires", List.of("GASPE"), "services", List.of(soins.toString()),
+                "capacite", 10, "responsables", List.of(Map.of("nom", "Julie Cyr", "fonction", "Directrice",
+                        "courriel", "julie@eesad.ca"))));
+        UUID eesad = UUID.fromString(lire(comme(post("/api/partenaires"), ici, "pil.essai", "ROLE_TS_PILOTAGE")
+                .content(JSON.writeValueAsString(fiche))).get("partenaire").get("identifiant").asText());
+        lire(comme(post("/api/partenaires/" + eesad + "/ententes"), ici, "pil.essai", "ROLE_TS_PILOTAGE")
+                .content(JSON.writeValueAsString(Map.of("reference", "E-2027", "services", List.of(soins.toString()),
+                        "debut", "2027-01-01"))));
+        String adresse = "/api/facturation/partenaires/" + eesad + "/grilles";
+        String fautive = "reference;service;unite;prix;du;au\nE-2027;SOINS_INFIRMIERS;HEURE;45;2027-01-01;\n"
+                + "E-9;SOINS_INFIRMIERS;JOUR;0;hier;\n";
+        JsonNode essai = lire(comme(post(adresse + "/essai"), ici, "pil.essai", "ROLE_TS_PILOTAGE")
+                .content(JSON.writeValueAsString(Map.of("contenu", fautive))));
+        assertThat(essai.get("acceptees").asInt()).isEqualTo(1);
+        assertThat(essai.get("refus").get(0).get("ligne").asInt()).isEqualTo(3);
+        assertThat(mvc.perform(comme(post(adresse), ici, "pil.essai", "ROLE_TS_PILOTAGE").content(
+                JSON.writeValueAsString(Map.of("contenu", fautive, "motif", "Grille 2027")))).andReturn()
+                .getResponse().getStatus()).isEqualTo(422);
+        String bonne = "reference;service;unite;prix;du;au\nE-2027;SOINS_INFIRMIERS;HEURE;45;2027-01-01;\n";
+        assertThat(lire(comme(post(adresse), ici, "pil.essai", "ROLE_TS_PILOTAGE").content(JSON.writeValueAsString(
+                Map.of("contenu", bonne, "motif", "Grille 2027")))).get("numero").asInt()).isEqualTo(1);
+        assertThat(lire(comme(post(adresse), ici, "pil.essai", "ROLE_TS_PILOTAGE").content(JSON.writeValueAsString(
+                Map.of("contenu", bonne.replace(";45;2027-01-01", ";50;2027-03-01"), "motif", "Indexation"))))
+                .get("numero").asInt()).isEqualTo(2);
+        assertThat(lire(comme(get(adresse), ici, "pil.essai", "ROLE_TS_PILOTAGE"))).hasSize(2);
+        assertThat(lire(comme(get("/api/facturation/partenaires/" + eesad + "/tarifs"), ici, "pil.essai",
+                "ROLE_TS_PILOTAGE"))).hasSize(2);
+        assertThat(jdbc.queryForObject("select count(*) from tarif_de_grille where etablissement = ?", Long.class,
+                ici.code())).isEqualTo(2);
+        assertThatThrownBy(() -> jdbc.update("delete from grille_tarifaire where etablissement = ?", ici.code()))
+                .hasMessageContaining("immuable");
+        assertThat(mvc.perform(comme(get(adresse), ici, "inf.essai", "ROLE_TS_INTERVENANT")).andReturn().getResponse()
+                .getStatus()).isEqualTo(403);
+    }
+
+    @Test
     @DisplayName("tarif, import, rapprochement ligne à ligne, contestation, doublon d'une facture à l'autre")
     void deBoutEnBout() throws Exception {
         IdentifiantEtablissement ici = nouvelEtablissement();

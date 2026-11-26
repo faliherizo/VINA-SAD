@@ -47,6 +47,13 @@ public class ChangementsDeSituationController {
         return gerer.suspendre(fournisseurContexte.depuis(requete), changement, commande);
     }
 
+    /** Prendre acte de l'annulation par la source (US-465) : le motif est exigé. */
+    @PostMapping("/{changement}/prise-en-acte")
+    public GererLesChangementsDeSituation.VueChangement prendreActe(HttpServletRequest requete,
+            @PathVariable UUID changement, @Valid @RequestBody DemandeEcart demande) {
+        return gerer.prendreActe(fournisseurContexte.depuis(requete), changement, demande.motif());
+    }
+
     @PostMapping("/{changement}/ecart")
     public GererLesChangementsDeSituation.VueChangement ecarter(HttpServletRequest requete,
             @PathVariable UUID changement, @Valid @RequestBody DemandeEcart demande) {

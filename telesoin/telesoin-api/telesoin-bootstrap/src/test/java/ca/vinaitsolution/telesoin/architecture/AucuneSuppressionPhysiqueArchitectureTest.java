@@ -88,6 +88,9 @@ class AucuneSuppressionPhysiqueArchitectureTest {
                     + "remplacés en bloc; documentation de la plateforme, non clinique; la base refuse de toucher aux "
                     + "éléments d'une note publiée (Liquibase 084), et la rédaction est journalisée "
                     + "(REDIGER_UNE_NOTE_DE_VERSION)"),
+            Map.entry("AnomaliesReleveesJdbc", "Devis 6.7 (ADR-0117) : une anomalie relevée par la veille s'oublie dès que "
+                    + "son intervention a commencé; état technique de la veille (empreinte, rang), sans usager ni "
+                    + "donnée clinique"),
             Map.entry("CompteurParFenetreJdbc", "Devis 19.2 (ADR-0049) : fenêtres de quota closes oubliées chaque minute; "
                     + "compteurs techniques (empreinte d'un client et nombre de requêtes), sans usager ni donnée "
                     + "clinique"),

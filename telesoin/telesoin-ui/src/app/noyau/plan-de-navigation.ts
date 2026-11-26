@@ -224,6 +224,12 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         precision: 'Hospitalisations, hébergements, décès et retours signalés par les systèmes sources',
       },
       {
+        libelle: 'Reçus d’I-CLSC',
+        chemin: '/faits-iclsc',
+        roles: ['ROLE_TS_PILOTAGE'],
+        precision: 'Demandes, épisodes, assignations, statuts et identifiants reçus d’I-CLSC, à accepter ou écarter',
+      },
+      {
         libelle: 'Suivi des interfaces',
         chemin: '/interfaces',
         roles: ['ROLE_TS_PILOTAGE'],

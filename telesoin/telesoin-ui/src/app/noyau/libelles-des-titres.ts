@@ -33,6 +33,7 @@ export const LIBELLES_DES_TITRES = {
   'titre.formats-des-factures': 'Formats des factures',
   'titre.suivi-des-interfaces': 'Suivi des interfaces',
   'titre.changements-de-situation': 'Changements de situation',
+  'titre.recus-d-i-clsc': 'Reçus d’I-CLSC',
   'titre.repertoire-des-partenaires': 'Répertoire des partenaires',
   'titre.mandats-des-partenaires': 'Mandats des partenaires',
   'titre.portail-partenaire': 'Portail partenaire',

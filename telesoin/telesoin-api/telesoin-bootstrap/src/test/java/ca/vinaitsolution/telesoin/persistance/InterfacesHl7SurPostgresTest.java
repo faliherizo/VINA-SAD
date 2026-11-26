@@ -203,8 +203,9 @@ class InterfacesHl7SurPostgresTest extends SurPostgresReel {
         JsonNode flux = tableau.get("flux").get(0);
         assertThat(flux.get("code").asText()).isEqualTo("adt-essai");
         // Les rejets de l'autre essai, sur le même flux, peuvent s'ajouter aux reçus : on compte ce qui est propre ici.
-        assertThat(List.of(flux.get("traites").asLong(), flux.get("enErreur").asLong(), flux.get("doublons").asLong()))
-                .containsExactly(1L, 1L, 1L);
+        // L'essai des annulations (US-465) ajoute ses messages traités au même flux, selon l'ordre des essais.
+        assertThat(List.of(flux.get("enErreur").asLong(), flux.get("doublons").asLong())).containsExactly(1L, 1L);
+        assertThat(flux.get("traites").asLong()).isIn(1L, 3L);
         assertThat(flux.get("recus").asLong()).isGreaterThanOrEqualTo(2L);
         assertThat(tableau.get("alertes").get(0).get("nature").asText()).isEqualTo("ERREURS");
 
@@ -245,6 +246,33 @@ class InterfacesHl7SurPostgresTest extends SurPostgresReel {
                 .hasMessageContaining("ajout seul");
         assertThat(jdbc.queryForObject("select count(*) from journal_utilisation where etablissement = ? and acte = "
                 + "'LIRE_UN_MESSAGE_D_INTERFACE'", Long.class, ICI)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("une admission annulée (A11) reste à traiter; la prise en acte, par l'équipe, est figée (US-465)")
+    void annulationDeBoutEnBout() throws Exception {
+        String suffixe = UUID.randomUUID().toString().substring(0, 6);
+        String louise = usagerPortant("Tremblay", "R-88-" + suffixe);
+        assertThat(envoyer(new byte[0], adt("A01", "A1-" + suffixe, "R-88-" + suffixe, "I"),
+                adt("A11", "A2-" + suffixe, "R-88-" + suffixe, "I"))).allSatisfy(accuse ->
+                assertThat(accuse).contains("MSA|AA|"));
+        JsonNode annule = lire(comme(get("/api/interfaces/changements-de-situation"), "pil.essai", "ROLE_TS_PILOTAGE"));
+        assertThat(annule).anySatisfy(vue -> {
+            assertThat(vue.get("usager").asText()).isEqualTo(louise);
+            assertThat(vue.get("annulation").get("source").asText()).isEqualTo("DCI_CHU");
+        });
+        String changement = jdbc.queryForObject("select identifiant from changement_de_situation where usager_id = ?",
+                UUID.class, UUID.fromString(louise)).toString();
+        assertThat(mvc.perform(comme(post("/api/interfaces/changements-de-situation/" + changement + "/prise-en-acte"),
+                "pil.essai", "ROLE_TS_PILOTAGE").content("{\"motif\":\"\"}")).andReturn().getResponse().getStatus())
+                .isEqualTo(400);
+        assertThat(lire(comme(post("/api/interfaces/changements-de-situation/" + changement + "/prise-en-acte"),
+                "pil.essai", "ROLE_TS_PILOTAGE").content("{\"motif\":\"Services maintenus\"}")).get("annulation")
+                .get("motif").asText()).isEqualTo("Services maintenus");
+        for (String table : List.of("annulation_de_changement", "prise_en_acte_d_annulation")) {
+            assertThatThrownBy(() -> jdbc.update("delete from " + table + " where etablissement = ?", ICI))
+                    .hasMessageContaining("ajout seul");
+        }
     }
 
     @Test

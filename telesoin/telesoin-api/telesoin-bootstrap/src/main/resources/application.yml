@@ -88,6 +88,14 @@ telesoin:
     # en base. Créé par la migration 130. Vide : la connexion garde son rôle de connexion, qui doit alors être ce rôle
     # non propriétaire; l'application refuse de démarrer si la base ne la cloisonne pas (GardeDuCloisonnement).
     role-applicatif: ${TELESOIN_BD_ROLE_APPLICATIF:telesoin_application}
+    # Devis 18.11 (ADR-0114) : exige que le compte de connexion de l'application ne possède rien et ne puisse rien
+    # créer (GardeDuCompteDExecution). Faux hors du profil « prod » : le poste de développement n'a qu'un compte.
+    compte-d-execution-separe: false
+  base:
+    # Devis 16.9 (ADR-0116) : exige une connexion à PostgreSQL en TLS 1.2+, certificat et nom vérifiés (verify-full),
+    # sur l'adresse de l'application comme sur celle des migrations; sinon l'application ne démarre pas. Vrai sous le
+    # profil « prod »; faux ailleurs (base en mémoire, conteneurs d'essai).
+    tls-exige: false
   environnement:
     # Devis 16.12 (ADR-0086) : nature de cette instance — production, recette (ou test), formation, developpement —,
     # la même variable que le bandeau d'environnement de l'interface. Au démarrage, elle est confrontée à l'empreinte
@@ -217,18 +225,41 @@ telesoin:
       port: ${TELESOIN_DCI_PORT:2575}
       tls: ${TELESOIN_DCI_TLS:false}
       encodage: ${TELESOIN_DCI_ENCODAGE:UTF-8}
+    index-patient:
+      # Interrogation de l'index patient à l'inscription (critère 19.9, ADR-0111) : QBP^Q22 émis par MLLP, « tls »
+      # chiffre avec le magasin de confiance de la JVM. Sans hôte, l'écran le dit et l'inscription se fait à la main.
+      hote: ${TELESOIN_INDEX_PATIENT_HOTE:}
+      port: ${TELESOIN_INDEX_PATIENT_PORT:2575}
+      tls: ${TELESOIN_INDEX_PATIENT_TLS:false}
+      encodage: ${TELESOIN_INDEX_PATIENT_ENCODAGE:UTF-8}
+      delai-secondes: ${TELESOIN_INDEX_PATIENT_DELAI:10}
     iclsc:
       # Transmission à I-CLSC (critère 2.6, ADR-0064) : lots TSI1 déposés par SFTP chaque nuit. « actif » ouvre
       # l'ordonnanceur; sans hôte, un lot reste en erreur, conservé. L'empreinte de la clé d'hôte (SHA256:…) est
       # exigée : un autre serveur ne reçoit rien. Bac à sable : serveur SFTP embarqué des essais.
       actif: ${TELESOIN_ICLSC_ACTIF:false}
       hote: ${TELESOIN_ICLSC_HOTE:}
+      # Réception des lots qu'I-CLSC dépose (critère 19.8, ADR-0112) : même serveur, autre répertoire; chaque heure.
+      repertoire-entrant: ${TELESOIN_ICLSC_REPERTOIRE_ENTRANT:./sortant}
       port: ${TELESOIN_ICLSC_PORT:22}
       utilisateur: ${TELESOIN_ICLSC_UTILISATEUR:}
       cle-privee: ${TELESOIN_ICLSC_CLE_PRIVEE:}
       mot-de-passe: ${TELESOIN_ICLSC_MOT_DE_PASSE:}
       empreinte-hote: ${TELESOIN_ICLSC_EMPREINTE_HOTE:}
       repertoire: ${TELESOIN_ICLSC_REPERTOIRE:.}
+  journal:
+    ancrage:
+      # Coffre externe des témoins du journal (Devis 16.14, ADR-0115) : stockage S3 à verrou d'objet, seau dont le verrou
+      # par défaut est en mode COMPLIANCE d'au moins « verrou-minimal » (12 mois : Devis 16.14). Adresse vide : aucun
+      # témoin n'est déposé, et l'écran du journal le dit. « autorite » : certificat PEM de l'autorité du coffre; vide,
+      # celles de la JVM. Bac à sable : le coffre MinIO du profil « sauvegarde » de la pile.
+      adresse: ${TELESOIN_ANCRAGE_ADRESSE:}
+      seau: ${TELESOIN_ANCRAGE_SEAU:telesoin-temoins-du-journal}
+      region: ${TELESOIN_ANCRAGE_REGION:ca-central-1}
+      cle: ${TELESOIN_ANCRAGE_CLE:}
+      secret: ${TELESOIN_ANCRAGE_SECRET:}
+      autorite: ${TELESOIN_ANCRAGE_AUTORITE:}
+      verrou-minimal: ${TELESOIN_ANCRAGE_VERROU_MINIMAL:P366D}
   documents:
     # Entrepôt des contenus de pièces jointes (critère 3.7, ADR-0061) : adresse Blob du compte de stockage de la
     # plateforme. Vide : les pièces jointes sont indisponibles, et le disent. Le bac à sable est l'émulateur Azurite.
@@ -498,8 +529,19 @@ spring:
     username: ${TELESOIN_BD_UTILISATEUR}
     password: ${TELESOIN_BD_MOTDEPASSE}
     driver-class-name: org.postgresql.Driver
+  # Devis 18.11 (ADR-0114) : les migrations se connectent sous le compte propriétaire du schéma, le seul à pouvoir le
+  # modifier; l'application, sous le compte d'exécution ci-dessus. Aucune valeur de repli : deux comptes, deux secrets.
+  liquibase:
+    url: ${TELESOIN_BD_URL}
+    user: ${TELESOIN_BD_MIGRATION_UTILISATEUR}
+    password: ${TELESOIN_BD_MIGRATION_MOTDEPASSE}
+    driver-class-name: org.postgresql.Driver
 
 telesoin:
+  cloisonnement:
+    compte-d-execution-separe: true
+  base:
+    tls-exige: true
   media:
     # Aucune valeur de repli : l'application refuse de démarrer sans secret plutôt que de partir
     # avec un secret connu de tous.

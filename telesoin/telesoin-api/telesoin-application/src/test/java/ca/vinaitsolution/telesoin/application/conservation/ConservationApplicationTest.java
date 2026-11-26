@@ -303,11 +303,30 @@ class ConservationApplicationTest {
             assertThat(executee.rapport().resultats().getFirst().volume()).isEqualTo(2L);
             assertThat(monde.journal).hasSize(1);
 
+            // ADR-0115 : le gel d'un usager ne suspend plus le journal; l'épurateur reçoit l'usager et s'arrête avant
+            // sa première entrée (règle éprouvée sur PostgreSQL par ConservationSurPostgresTest).
             monde.journal.addFirst(Instant.parse("2024-06-01T00:00:00Z"));
             VueEpuration seconde = monde.epurer.proposer(adminA);
             UUID usager = monde.inscrire(LocalDate.of(2026, 1, 1));
             monde.gelsDeConservation.gelerLUsager(adminA, new IdentifiantUsager(usager), new Motifs("m", "a"));
-            VueEpuration suspendue = monde.epurer.approuver(adminB, seconde.identifiant(), null);
+            VueEpuration retenue = monde.epurer.approuver(adminB, seconde.identifiant(), null);
+            assertThat(retenue.rapport().resultats().getFirst().detail())
+                    .contains("Gel actif : l'épuration s'est arrêtée à la première entrée qui désigne un usager gelé.");
+            assertThat(monde.gelesAuJournal.getLast()).containsExactly(usager);
+            assertThat(monde.journal).hasSize(1);
+        }
+
+        @Test
+        @DisplayName("ADR-0115 : un gel de la catégorie « journal » suspend toute l'épuration entre proposition et approbation")
+        void journalSousGelDeCategorie() {
+            regleDuJournal(12);
+            monde.journal.add(Instant.parse("2024-01-01T00:00:00Z"));
+            monde.journal.add(Instant.parse("2026-11-01T00:00:00Z"));
+            VueEpuration proposee = monde.epurer.proposer(adminA);
+            monde.gelsDeConservation.gelerLaCategorie(adminA, JOURNAL.id().valeur(), new Motifs("Enquête", "CAI"));
+
+            VueEpuration suspendue = monde.epurer.approuver(adminB, proposee.identifiant(), null);
+
             assertThat(suspendue.rapport().resultats().getFirst().detail()).contains("n'est plus admise");
             assertThat(monde.journal).hasSize(2);
         }

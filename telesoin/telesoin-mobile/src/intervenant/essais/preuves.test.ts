@@ -11,6 +11,7 @@ import {
   cheminDuTrace,
   commandeEnLigne,
   confirmerEnLigne,
+  confirmerHorsLigne,
   etatDeLaPosition,
   libellesDesPreuves,
   localisateurSur,
@@ -140,7 +141,31 @@ describe('Preuves de confirmation sur l’appareil (ADR-0103)', () => {
       { confirme: false, message: libellesDesPreuves.refuse });
     serveur.refus = new TypeError('Network request failed');
     assert.deepEqual(await confirmerEnLigne(serveur, 'o1', 'PAR_L_INTERVENANT', { constat: CONSTAT, saisie: SAISIE_VIDE }),
-      { confirme: false, message: libellesDesPreuves.indisponible }, 'réseau absent : dit en français');
+      { confirme: false, message: libellesDesPreuves.indisponible, horsLigne: true }, 'réseau absent : dit en français');
+    serveur.refus = Object.assign(new Error('Confirmation refusée (503)'), { statut: 503 });
+    assert.deepEqual(await confirmerEnLigne(serveur, 'o1', 'PAR_L_INTERVENANT', { constat: CONSTAT, saisie: SAISIE_VIDE }),
+      { confirme: false, message: 'Confirmation refusée (503)', horsLigne: true }, 'panne : la file reste offerte');
+    serveur.refus = Object.assign(new Error('Déjà confirmé'), { statut: 422 });
+    assert.deepEqual(await confirmerEnLigne(serveur, 'o1', 'PAR_L_INTERVENANT', { constat: CONSTAT, saisie: SAISIE_VIDE }),
+      { confirme: false, message: 'Déjà confirmé' }, 'un refus ne se met jamais en file');
     assert.equal(serveur.recues.length, 0);
+  });
+
+  it('hors ligne, la confirmation entre en file avec sa preuve; incomplète, elle n’y entre pas', async () => {
+    const recues: ContenuDeConfirmation[] = [];
+    const file = async (constat: ContenuDeConfirmation) => recues.push(constat);
+    const signee = { ...SAISIE_VIDE, signataire: 'Louise', moyen: 'NOM_TAPE' as const };
+    assert.deepEqual(await confirmerHorsLigne(file, 'SIGNATURE_DE_L_USAGER', { constat: CONSTAT, saisie: signee }),
+      { confirme: true, message: libellesDesPreuves.enFile });
+    await confirmerHorsLigne(file, 'PAR_L_INTERVENANT', { constat: CONSTAT, saisie: SAISIE_VIDE });
+    assert.deepEqual(recues, [{ ...CONSTAT, preuve: { signature: { signataire: 'Louise', qualite: 'USAGER',
+      trace: null } } }, CONSTAT]);
+    assert.equal((await confirmerHorsLigne(file, 'GEOLOCALISATION', { constat: CONSTAT, saisie: SAISIE_VIDE }))
+      .confirme, false);
+    const pleine = () => Promise.reject(new Error('File pleine'));
+    assert.deepEqual(await confirmerHorsLigne(pleine, 'SIGNATURE_DE_L_USAGER', { constat: CONSTAT, saisie: signee }),
+      { confirme: false, message: 'File pleine' });
+    assert.equal((await confirmerHorsLigne(() => Promise.reject('panne'), 'SIGNATURE_DE_L_USAGER',
+      { constat: CONSTAT, saisie: signee })).message, 'panne');
   });
 });

@@ -12,6 +12,6 @@
     "outDir": ".essais",
     "types": ["node"]
   },
-  "include": ["src/intervenant/**/*.ts", "src/mise-en-page/**/*.ts"],
-  "exclude": ["src/intervenant/appareil.ts", "src/intervenant/notifications-de-l-appareil.ts", "src/intervenant/en-ligne.ts"]
+  "include": ["src/intervenant/**/*.ts", "src/local/**/*.ts", "src/mise-en-page/**/*.ts"],
+  "exclude": ["src/intervenant/appareil.ts", "src/intervenant/notifications-de-l-appareil.ts", "src/intervenant/en-ligne.ts", "src/intervenant/coffre-de-l-appareil.ts"]
 }

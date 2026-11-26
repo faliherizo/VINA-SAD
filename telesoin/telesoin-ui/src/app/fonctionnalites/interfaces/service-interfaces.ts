@@ -86,6 +86,16 @@ export interface VueChangement {
   readonly motif: string | null;
   readonly decidePar: string | null;
   readonly decideLe: string | null;
+  readonly annulation: VueAnnulation | null;
+}
+
+/** L'annulation par la source (A11, A13), et la prise en acte de l'équipe s'il en est une (US-465). */
+export interface VueAnnulation {
+  readonly source: string;
+  readonly le: string;
+  readonly motif: string | null;
+  readonly par: string | null;
+  readonly priseLe: string | null;
 }
 
 export interface CommandeSuspension {
@@ -94,6 +104,26 @@ export interface CommandeSuspension {
   readonly du: string;
   readonly au: string | null;
   readonly services: readonly string[];
+}
+
+/** Un fait reçu d'I-CLSC tel que l'équipe le voit (critère 19.8, ADR-0112). */
+export interface VueFaitICLSC {
+  readonly identifiant: string;
+  readonly usager: string;
+  readonly nomUsager: string;
+  readonly nature: string;
+  readonly libelleNature: string;
+  readonly identifiantICLSC: string;
+  readonly objet: string;
+  readonly survenu: string;
+  readonly codeDeService: string;
+  readonly detail: string;
+  readonly recuLe: string;
+  readonly aDecider: boolean;
+  readonly issue: string | null;
+  readonly motif: string | null;
+  readonly decidePar: string | null;
+  readonly decideLe: string | null;
 }
 
 /** Suivi des interfaces HL7 v2 et changements de situation reçus (critères 19.12 et 5.4, ADR-0063). */
@@ -136,6 +166,27 @@ export class ServiceInterfaces {
   suspendre(changement: string, commande: CommandeSuspension): Promise<VueChangement> {
     return firstValueFrom(this.http.post<VueChangement>(
       urlApi(`/api/interfaces/changements-de-situation/${encodeURIComponent(changement)}/suspension`), commande));
+  }
+
+  faitsICLSC(aDecider: boolean): Promise<VueFaitICLSC[]> {
+    return firstValueFrom(this.http.get<VueFaitICLSC[]>(urlApi('/api/interfaces/iclsc/faits'),
+      { params: new HttpParams().set('aDecider', aDecider) }));
+  }
+
+  accepterFaitICLSC(fait: string, motif: string | null): Promise<VueFaitICLSC> {
+    return firstValueFrom(this.http.post<VueFaitICLSC>(
+      urlApi(`/api/interfaces/iclsc/faits/${encodeURIComponent(fait)}/acceptation`), { motif }));
+  }
+
+  ecarterFaitICLSC(fait: string, motif: string): Promise<VueFaitICLSC> {
+    return firstValueFrom(this.http.post<VueFaitICLSC>(
+      urlApi(`/api/interfaces/iclsc/faits/${encodeURIComponent(fait)}/ecart`), { motif }));
+  }
+
+  /** Prendre acte de l'annulation par la source : rien n'est repris d'office. */
+  prendreActe(changement: string, motif: string): Promise<VueChangement> {
+    return firstValueFrom(this.http.post<VueChangement>(
+      urlApi(`/api/interfaces/changements-de-situation/${encodeURIComponent(changement)}/prise-en-acte`), { motif }));
   }
 
   ecarter(changement: string, motif: string): Promise<VueChangement> {

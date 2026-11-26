@@ -37,9 +37,11 @@ const ROLES_SANS_ACCOMPAGNEMENT: readonly string[] = ['ROLE_TS_USAGER', 'ROLE_TS
 interface Proprietes {
   readonly racineParDefaut: string;
   readonly onConnexion: (session: Session) => void;
+  /** Vrai si le serveur vient de révoquer la session, et l'appareil d'être effacé. */
+  readonly revoquee?: boolean;
 }
 
-export function Connexion({ racineParDefaut, onConnexion }: Proprietes) {
+export function Connexion({ racineParDefaut, onConnexion, revoquee = false }: Proprietes) {
   // Bornée et centrée sur tablette ou téléphone couché (Devis 23.6).
   const borne = useContenuBorne();
   const [racine, setRacine] = useState(racineParDefaut);
@@ -302,6 +304,11 @@ export function Connexion({ racineParDefaut, onConnexion }: Proprietes) {
       <Text style={styles.precision}>
         Entrez l'identifiant et le mot de passe que votre équipe de soins vous a remis.
       </Text>
+      {revoquee ? (
+        <Text style={styles.precision} accessibilityRole="alert">
+          Votre accès a été retiré par votre établissement. Ce que cet appareil gardait a été effacé.
+        </Text>
+      ) : null}
 
       <View style={styles.champBloc}>
         <Text style={styles.etiquette} nativeID="etiquette-identifiant">

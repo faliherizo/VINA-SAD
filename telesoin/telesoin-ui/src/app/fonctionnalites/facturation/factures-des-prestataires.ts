@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { urlApi } from '../../noyau/configuration';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { Notifications } from '../../noyau/notifications';
+import { GrilleTarifaire } from './grille-tarifaire';
 import { LIBELLES_DES_FACTURES_DES_PRESTATAIRES } from './libelles-des-factures';
 import { TAILLE_MAXIMALE, fichierEnBase64 } from './modele-de-format';
 import { DetailDuPartenaire, Partenaire, ServicePartenaires } from '../partenaires/service-partenaires';
@@ -69,6 +70,7 @@ export function enDollars(cents: number | null | undefined): string {
 @Component({
   selector: 'ts-factures-des-prestataires',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [GrilleTarifaire],
   template: `
     <h1>{{ t('ecran.factures-des-prestataires.factures-des-prestataires') }}</h1>
     <p class="introduction">
@@ -144,6 +146,7 @@ export function enDollars(cents: number | null | undefined): string {
               </button>
             </div>
           </form>
+          <ts-grille-tarifaire [partenaire]="partenaire()" (appliquee)="rechargerLesTarifs()" />
         </div>
       </section>
 
@@ -403,6 +406,11 @@ export class FacturesDesPrestataires implements OnInit {
     } catch {
       // Le refus du serveur (motif exigé) est affiché par l'intercepteur.
     }
+  }
+
+  /** Une grille vient d'entrer en vigueur (US-469) : ses tarifs s'affichent. */
+  protected async rechargerLesTarifs(): Promise<void> {
+    await this.chargerLesTarifs();
   }
 
   private async chargerLesTarifs(): Promise<void> {

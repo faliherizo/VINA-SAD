@@ -60,6 +60,30 @@ class ConfierLesSuivisTest {
     }
 
     @Test
+    @DisplayName("FONC-P10 : l'épisode passe directement à une autre équipe, motivé; une équipe dissoute, la même, ou "
+            + "sans motif, refusé")
+    void transfertEntreEquipes() {
+        assertThatThrownBy(() -> confier.transferer(COORDONNATRICE, usager, OUEST, " "))
+                .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("pourquoi");
+        assertThatThrownBy(() -> confier.transferer(COORDONNATRICE, usager, NORD, "Déménagement"))
+                .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("équipe active");
+        assertThatThrownBy(() -> confier.transferer(COORDONNATRICE, usager, EST, "Déménagement"))
+                .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("déjà tenu");
+        assertThatThrownBy(() -> confier.transferer(INFIRMIERE, usager, OUEST, "Déménagement"))
+                .isInstanceOf(ca.vinaitsolution.telesoin.domain.partage.AccesRefuse.class);
+        assertThatThrownBy(() -> confier.transferer(COORDONNATRICE, new IdentifiantUsager(UUID.randomUUID()), OUEST,
+                "Déménagement")).isInstanceOf(ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable.class);
+        assertThatThrownBy(() -> confier.transferer(COORDONNATRICE, usager,
+                new IdentifiantEquipe(UUID.randomUUID()), "Déménagement")).isInstanceOf(RegleMetierViolee.class);
+
+        confier.transferer(COORDONNATRICE, usager, OUEST, "  Déménagement à l'ouest ");
+
+        EpisodeSuivi episode = episodes.episodeOuvertDe(COORDONNATRICE, usager).orElseThrow();
+        assertThat(episode.equipeResponsable()).contains(OUEST);
+        assertThat(episode.transitions().getLast().note()).endsWith("— Déménagement à l'ouest");
+    }
+
+    @Test
     @DisplayName("l'intervenante qui reçoit, d'une autre équipe, emporte le suivi dans la sienne, motif à l'historique")
     void passeALEquipeDeLEntrante() {
         ConfierLesSuivis.SuiviAConfier aConfier = confier.aConfier(COORDONNATRICE, usager, "inf.gagnon").orElseThrow();

@@ -364,7 +364,8 @@ public class ConfigurationReferentiels {
         return TypeDeReferentiel.declarer(FinaliteDeConsentement.REFERENTIEL_DU_MOYEN, "usager").valeurs(
                 de("VERBAL_EN_PERSONNE", "Verbalement, en personne").enAnglais("Verbally, in person"),
                 de("VERBAL_AU_TELEPHONE", "Verbalement, au téléphone").enAnglais("Verbally, by phone"),
-                de("ECRIT_SIGNE", "Formulaire écrit signé").enAnglais("Signed written form"));
+                de("ECRIT_SIGNE", "Formulaire écrit signé").enAnglais("Signed written form"),
+                de("ESPACE_DE_L_USAGER", "Par l'usager, depuis son espace").enAnglais("By the patient, from their space"));
     }
 
     /**
@@ -414,7 +415,10 @@ public class ConfigurationReferentiels {
      */
     @Bean
     public TypeDeReferentiel serviceOffert() {
-        return TypeDeReferentiel.declarer(ReferentielsDeLOrganisation.SERVICE_OFFERT, "organisation").valeurs(
+        return TypeDeReferentiel.declarer(ReferentielsDeLOrganisation.SERVICE_OFFERT, "organisation")
+                // Critère 6.1 (ADR-0119) : les professions qui rendent le service, si les routes les distinguent.
+                .attribut(ChampDeConfiguration.texteFacultatif(AdaptateursDeLaCompositionDesRoutes.ATTRIBUT_PROFESSIONS))
+                .valeurs(
                 de("SOINS_INFIRMIERS", "Soins infirmiers").enAnglais("Nursing care"),
                 de("AIDE_A_DOMICILE", "Aide à domicile").enAnglais("Home help"),
                 de("READAPTATION", "Réadaptation").enAnglais("Rehabilitation"),

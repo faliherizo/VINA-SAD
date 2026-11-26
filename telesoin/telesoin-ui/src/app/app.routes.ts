@@ -294,6 +294,13 @@ const declarees: Routes = [
       import('./fonctionnalites/interfaces/changements-de-situation').then((module) => module.ChangementsDeSituation),
   },
   {
+    // Critère 19.8 (ADR-0112) : faits reçus d'I-CLSC, à décider par l'équipe.
+    path: 'faits-iclsc',
+    title: 'Reçus d’I-CLSC — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () => import('./fonctionnalites/interfaces/faits-iclsc').then((module) => module.FaitsICLSC),
+  },
+  {
     // Critères 8.1 et 8.3 (ADR-0047) : répertoire des partenaires, ententes et comptes du portail.
     path: 'partenaires',
     title: 'Répertoire des partenaires — VINA TÉLÉSOIN',

@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { urlApi } from '../../noyau/configuration';
 import { FacturesDesPrestataires, VueFacture, enDollars } from './factures-des-prestataires';
+import { GrilleTarifaire } from './grille-tarifaire';
 
 /** Factures des prestataires (critère 9.1, ADR-0067) : tarifs, import, rapprochement, décision. */
 describe('Factures des prestataires', () => {
@@ -66,7 +67,21 @@ describe('Factures des prestataires', () => {
     await stabiliser();
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    // La grille tarifaire (US-469) lit ses versions : son propre essai la couvre.
+    http.match((r) => r.url.includes('/grilles')).forEach((requete) => requete.flush([]));
+    http.verify();
+  });
+
+  it('une grille mise en vigueur fait relire les tarifs (US-469)', async () => {
+    await choisirLePartenaire();
+    const grille = fixture.debugElement.query((element) => element.name === 'ts-grille-tarifaire');
+    expect(grille).withContext('la grille tarifaire suit les tarifs').not.toBeNull();
+    (grille.componentInstance as GrilleTarifaire).appliquee.emit();
+    await stabiliser();
+    http.expectOne(urlApi('/api/facturation/partenaires/p-1/tarifs')).flush([tarif]);
+    await stabiliser();
+  });
 
   it('choisit un prestataire : ses tarifs, ses factures; ajoute un tarif en dollars', async () => {
     expect(racine().textContent).toContain('Aucune facture reçue');

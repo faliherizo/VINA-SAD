@@ -4,7 +4,7 @@
 fictives ou adéquatement anonymisées). **Décision d'architecture** :
 [ADR-0086](adr/ADR-0086-empreinte-d-environnement-de-la-base.md). **Story** : US-437.
 **Statut** : le contrôle technique est réalisé et éprouvé sur PostgreSQL; la procédure est **à faire valider par
-l'organisme**, et le script d'anonymisation qu'elle exige (§ 4) reste à établir avec lui.
+l'organisme**. Le script d'anonymisation qu'elle exige (§ 4) est **outillé** (`telesoin/outils/anonymisation`, US-475); sa **liste de champs** reste à arrêter avec l'organisme.
 
 ## 1. Règle
 
@@ -58,7 +58,7 @@ Réservée aux essais qui exigent le volume ou la diversité de la production (e
 | 1 | Demande écrite : motif, environnement visé, durée de conservation | Demandeur (exploitation ou organisme) |
 | 2 | **Autorisation écrite** de l'organisme (responsable de la protection des renseignements personnels) | Organisme |
 | 3 | Restaurer la sauvegarde **dans la zone de production**, sur une base isolée, sans instance applicative : une instance qui ne serait pas de production refuserait d'ailleurs d'y démarrer | Exploitation (accès privilégié, document 13 § 1.2) |
-| 4 | Appliquer le **script d'anonymisation validé** : noms, NAM, dates de naissance, adresses, téléphones, courriels et textes libres (notes, motifs, messages) remplacés par des valeurs fictives — non masqués —; pièces jointes, signatures et journaux d'utilisation retirés; comptes réels désactivés et leurs empreintes de mot de passe effacées | Exploitation |
+| 4 | Appliquer le **script d'anonymisation validé** (`outils/anonymisation/anonymiser.sh`, liste `champs-identifiants.conf` : une ligne par colonne, traitements `nam`, `nom`, `prenom`, `date`, `courriel`, `telephone`, `texte`, `vide`; une même valeur reçoit partout la même valeur fictive; NAM fictifs valides; une colonne absente fait tout échouer; éprouvé par `AnonymisationSurPostgresTest` : aucune valeur identifiante d'origine des usagers ne subsiste dans aucune colonne textuelle de la base de démonstration) : noms, NAM, dates de naissance, adresses, téléphones, courriels et textes libres (notes, motifs, messages) remplacés par des valeurs fictives — non masqués —; pièces jointes, signatures et journaux d'utilisation retirés; comptes réels désactivés et leurs empreintes de mot de passe effacées | Exploitation |
 | 5 | **Contrôle par une seconde personne** : échantillon vérifié, aucune valeur réelle retrouvée; puis **ré-estampillage** (§ 5) | Seconde personne distincte, autorisée au § 6 |
 | 6 | Sauvegarder la copie anonymisée, la restaurer dans l'environnement cible; détruire la base intermédiaire | Exploitation |
 | 7 | Consigner le procès-verbal : autorisation, script et version, contrôleur, identifiant de la nouvelle empreinte | Exploitation, remis à l'organisme |

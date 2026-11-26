@@ -119,7 +119,8 @@ class ExportDuDossierSurPostgresTest extends SurPostgresReel {
         assertThat(manifeste.get("origine").get("etablissement").asText()).isEqualTo(ici.code());
         assertThat(manifeste.get("origine").get("produitPar").asText()).isEqualTo(PILOTE);
         assertThat(manifeste.get("origine").get("usager").get("identifiant").asText()).isEqualTo(louise);
-        assertThat(manifeste.get("fichiers")).hasSize(fichiers.size() - 1);
+        // Le manifeste ne se décrit pas, ni le sceau qui le scelle (ADR-0113).
+        assertThat(manifeste.get("fichiers")).hasSize(fichiers.size() - 2);
         for (JsonNode fichier : manifeste.get("fichiers")) {
             assertThat(fichier.get("sha256").asText()).as(fichier.get("nom").asText())
                     .isEqualTo(sha256(fichiers.get(fichier.get("nom").asText())));

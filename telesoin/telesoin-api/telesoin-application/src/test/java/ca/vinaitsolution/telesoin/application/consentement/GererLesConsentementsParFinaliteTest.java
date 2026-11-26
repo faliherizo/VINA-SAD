@@ -119,6 +119,51 @@ class GererLesConsentementsParFinaliteTest {
         });
     }
 
+    private static ContexteAutorisation lUsager(IdentifiantUsager qui) {
+        return new ContexteAutorisation(qui.toString(), CAPITALE, Set.of(), EnumSet.of(Role.ROLE_TS_USAGER));
+    }
+
+    @Test
+    @DisplayName("US-472 : l'usager consigne puis révoque lui-même, depuis son espace; moyen et texte fixés par le serveur")
+    void parLUsagerLuiMeme() {
+        referentiels.ajouter(CAPITALE, FinaliteDeConsentement.REFERENTIEL_DU_MOYEN,
+                GererLesConsentementsParFinalite.MOYEN_DE_L_ESPACE, Map.of());
+
+        gerer.declarerPourSoi(lUsager(USAGER), USAGER, finalite("RECHERCHE"), Nature.ACCORD, null);
+        gerer.declarerPourSoi(lUsager(USAGER), USAGER, finalite("RECHERCHE"), Nature.REVOCATION, "Je change d'avis");
+
+        VueFinalite recherche = gerer.consulterPourSoi(lUsager(USAGER), USAGER).stream()
+                .filter(vue -> vue.traitement().equals("RECHERCHE")).findFirst().orElseThrow();
+        assertThat(recherche.etat()).isEqualTo("REVOQUE");
+        assertThat(recherche.historique()).extracting(GererLesConsentementsParFinalite.VueDeclaration::recueilliPar)
+                .containsOnly(USAGER.toString());
+        assertThat(recherche.historique()).extracting(GererLesConsentementsParFinalite.VueDeclaration::moyen)
+                .containsOnly(GererLesConsentementsParFinalite.MOYEN_DE_L_ESPACE);
+        assertThat(recherche.historique()).extracting(GererLesConsentementsParFinalite.VueDeclaration::versionDuTexte)
+                .containsExactly(null, GererLesConsentementsParFinalite.TEXTE_DE_L_ESPACE);
+    }
+
+    @Test
+    @DisplayName("US-472 : nul ne se prononce depuis l'espace pour un autre, ni l'équipe par cette voie")
+    void seulementPourSoi() {
+        IdentifiantUsager autre = IdentifiantUsager.de("22222222-2222-4222-8222-222222222222");
+        UUID recherche = finalite("RECHERCHE");
+
+        assertThatThrownBy(() -> gerer.declarerPourSoi(lUsager(autre), USAGER, recherche, Nature.ACCORD, null))
+                .isInstanceOf(AccesRefuse.class);
+        assertThatThrownBy(() -> gerer.consulterPourSoi(en(Role.ROLE_TS_INTERVENANT), USAGER))
+                .isInstanceOf(AccesRefuse.class);
+        assertThatThrownBy(() -> gerer.declarerPourSoi(lUsager(USAGER), USAGER, recherche, null, null))
+                .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("accord, d'un refus");
+    }
+
+    @Test
+    @DisplayName("US-472 : sans moyen « espace de l'usager » à l'établissement, la déclaration est refusée en le disant")
+    void sansMoyenDeLEspace() {
+        assertThatThrownBy(() -> gerer.declarerPourSoi(lUsager(USAGER), USAGER, finalite("RECHERCHE"), Nature.REFUS,
+                null)).isInstanceOf(RegleMetierViolee.class).hasMessageContaining("votre équipe de soins");
+    }
+
     @Test
     @DisplayName("la révocation s'ajoute, datée, sans retirer l'accord; l'historique se lit du plus récent au plus ancien")
     void revocation() {

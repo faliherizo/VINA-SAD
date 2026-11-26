@@ -128,7 +128,7 @@ class JournalTechniqueSansRenseignementDeSanteTest {
     @DisplayName("le journal de sécurité nomme le compte de connexion, jamais un renseignement de santé")
     void authentifications() {
         JournalDesAuthentificationsAuJournal journal = new JournalDesAuthentificationsAuJournal(
-                mock(DepotJournal.class), Clock.fixed(Instant.parse("2026-11-19T12:00:00Z"), ZoneOffset.UTC));
+                mock(DepotJournal.class), mock(RegistreDesTentativesInconnues.class), Clock.fixed(Instant.parse("2026-11-19T12:00:00Z"), ZoneOffset.UTC));
         IdentifiantEtablissement ici = IdentifiantEtablissement.capitaleNationale();
 
         journal.refus(ici, "inf.tremblay", "mot de passe erroné");

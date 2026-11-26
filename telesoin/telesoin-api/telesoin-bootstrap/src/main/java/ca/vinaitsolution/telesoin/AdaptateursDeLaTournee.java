@@ -4,6 +4,7 @@ import ca.vinaitsolution.telesoin.application.intervention.DocumenterUneInterven
 import ca.vinaitsolution.telesoin.application.planification.ConsulterLAgenda;
 import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueChoix;
 import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueOccurrence;
+import ca.vinaitsolution.telesoin.application.servicerendu.ConfirmerLesServicesRendus;
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
@@ -13,6 +14,7 @@ import ca.vinaitsolution.telesoin.domain.plan.DepotPlansDIntervention;
 import ca.vinaitsolution.telesoin.domain.plan.ElementDuPlan;
 import ca.vinaitsolution.telesoin.domain.plan.EtatDeLElement;
 import ca.vinaitsolution.telesoin.domain.plan.PlanDIntervention;
+import ca.vinaitsolution.telesoin.domain.plan.TypeDePlan;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
 import ca.vinaitsolution.telesoin.domain.route.Coordonnees;
@@ -29,6 +31,7 @@ import ca.vinaitsolution.telesoin.domain.tournee.ItineraireDuJour;
 import ca.vinaitsolution.telesoin.domain.tournee.ListesDeSaisie;
 import ca.vinaitsolution.telesoin.domain.tournee.ListesDeTerrain;
 import ca.vinaitsolution.telesoin.domain.tournee.OccurrencesDeTerrain;
+import ca.vinaitsolution.telesoin.domain.tournee.PlanDeTournee;
 import ca.vinaitsolution.telesoin.domain.tournee.TrajetDeTournee;
 import ca.vinaitsolution.telesoin.domain.tournee.VisiteDeTournee;
 import ca.vinaitsolution.telesoin.domain.tournee.VisitesDeLIntervenant;
@@ -110,13 +113,16 @@ final class AdaptateursDeLaTournee {
                     .collect(Collectors.groupingBy(ConsigneDeSecurite::usager, Collectors.mapping(
                             consigne -> categories.apply(consigne.categorie()).libelles().francais() + " : "
                                     + consigne.texte(), Collectors.toList())));
+            Function<IdentifiantValeur, ValeurDeReferentiel> types = referentiels.resolveur(contexte.etablissement(),
+                    TypeDePlan.REFERENTIEL);
             Map<IdentifiantUsager, DossierDeTournee> dossiers = new LinkedHashMap<>();
             for (Usager usager : registres.usagers().parIdentifiants(contexte, usagers)) {
                 IdentifiantUsager identifiant = usager.identifiant();
+                List<PlanDIntervention> enVigueur = registres.plans().deLUsager(contexte.etablissement(), identifiant);
                 dossiers.put(identifiant, new DossierDeTournee(identifiant, usager.nomAffichage(),
                         adresses.getOrDefault(identifiant, Optional.empty()),
                         consignes.getOrDefault(identifiant, List.of()),
-                        plans(registres.plans().deLUsager(contexte.etablissement(), identifiant), aujourdHui)));
+                        plans(enVigueur, aujourdHui), plansALire(enVigueur, aujourdHui, types)));
             }
             return dossiers;
         };
@@ -146,6 +152,24 @@ final class AdaptateursDeLaTournee {
                         .filter(element -> element.etat() == EtatDeLElement.ACTIF)
                         .map(AdaptateursDeLaTournee::objectif).collect(Collectors.joining(" ; "))))
                 .toList();
+    }
+
+    /** Les mêmes plans, élément actif par élément actif, pour la lecture sur l'appareil (critère 4.2). */
+    static List<PlanDeTournee> plansALire(List<PlanDIntervention> plans, LocalDate aujourdHui,
+                                          Function<IdentifiantValeur, ValeurDeReferentiel> types) {
+        return plans.stream().sorted(Comparator.comparing(plan -> plan.entete().designation().titre()))
+                .flatMap(plan -> plan.enVigueurAu(aujourdHui).stream().map(version -> new PlanDeTournee(
+                        types.apply(plan.entete().designation().type()).libelles().francais(),
+                        plan.entete().designation().titre(), version.numero(), version.enVigueurLe(),
+                        version.elements().stream().filter(element -> element.etat() == EtatDeLElement.ACTIF)
+                                .map(AdaptateursDeLaTournee::element).toList())))
+                .toList();
+    }
+
+    private static PlanDeTournee.Element element(ElementDuPlan element) {
+        return new PlanDeTournee.Element(element.intention().problematique(), element.intention().objectif(),
+                element.intention().moyens(), element.suivi().echeance().orElse(null),
+                element.suivi().resultats().attendu().orElse(null));
     }
 
     private static String objectif(ElementDuPlan element) {
@@ -204,7 +228,8 @@ final class AdaptateursDeLaTournee {
      * L'usager et la version du service d'une occurrence où la personne est assignée. Une occurrence d'un autre,
      * ou d'un autre établissement, est introuvable : la tournée ne rejoue que ce qui est la sienne.
      */
-    static OccurrencesDeTerrain occurrences(OccurrencesPrevues prevues, DepotServicesRendus services) {
+    static OccurrencesDeTerrain occurrences(OccurrencesPrevues prevues, DepotServicesRendus services,
+                                            ConfirmerLesServicesRendus confirmer) {
         return new OccurrencesDeTerrain() {
             @Override
             public Optional<IdentifiantUsager> usagerDe(ContexteAutorisation contexte, UUID occurrence) {
@@ -215,6 +240,11 @@ final class AdaptateursDeLaTournee {
             public int versionDuService(ContexteAutorisation contexte, UUID occurrence) {
                 return services.deLOccurrence(contexte, occurrence).map(service -> service.versions().size())
                         .orElse(0);
+            }
+
+            @Override
+            public List<String> mecanismes(ContexteAutorisation contexte, UUID occurrence) {
+                return confirmer.mecanismesOfferts(contexte, assignee(prevues, contexte, occurrence));
             }
         };
     }

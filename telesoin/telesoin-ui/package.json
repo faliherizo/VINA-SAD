@@ -15,6 +15,8 @@
     "demonstration": "playwright test --project=demonstration",
     "demonstration:film": "playwright test --project=demonstration && node e2e/demonstration/assembler.mjs",
     "verifier-adresses": "node outils/verifier-adresses.mjs",
+    "mesurer:bande-passante": "node outils/mesurer-bande-passante.mjs",
+    "e2e:msedge": "playwright test --project=msedge",
     "e2e:mobile-natif": "playwright test --config=playwright.mobile.config.ts",
     "verifier-jetons": "node outils/verifier-jetons.mjs",
     "test:couverture": "ng test --watch=false --browsers=ChromeHeadless --code-coverage && node outils/verifier-couverture-ui.mjs",

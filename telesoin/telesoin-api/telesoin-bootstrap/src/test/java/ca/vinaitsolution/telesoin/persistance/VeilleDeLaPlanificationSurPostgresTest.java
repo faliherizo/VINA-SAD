@@ -9,10 +9,14 @@ import ca.vinaitsolution.telesoin.application.planification.VeillerSurLaPlanific
 import ca.vinaitsolution.telesoin.domain.identite.CompteUtilisateur;
 import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
 import ca.vinaitsolution.telesoin.domain.identite.EmpreinteMotDePasse;
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.planification.DepotAnomaliesRelevees;
 import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.CloisonnementDeLaBase;
 import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.MotifDeContournement;
+import ca.vinaitsolution.telesoin.infrastructure.persistance.ContratDesAnomaliesRelevees;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
@@ -27,6 +31,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -53,6 +58,7 @@ class VeilleDeLaPlanificationSurPostgresTest extends SurPostgresReel {
     @Autowired private CloisonnementDeLaBase cloisonnement;
     @Autowired private OrdonnanceurDeLaVeilleDePlanification ordonnanceur;
     @Autowired private VeillerSurLaPlanification veille;
+    @Autowired private DepotAnomaliesRelevees relevees;
 
     /*
      * Un passage de plus, sans le verrou de l'ordonnanceur : celui-ci tient au moins une minute, et un second appel
@@ -136,6 +142,12 @@ class VeilleDeLaPlanificationSurPostgresTest extends SurPostgresReel {
                 LocalDateTime.now(ZoneOffset.UTC).minusDays(1));
     }
 
+    /** Déplace l'occurrence de quelques heures, comme le ferait un déplacement à l'agenda. */
+    private void decaler(UUID occurrence, int heures) {
+        jdbc.update("update occurrence_intervention set debut = debut + make_interval(hours => ?), "
+                + "fin = fin + make_interval(hours => ?) where identifiant = ?", heures, heures, occurrence);
+    }
+
     private List<String> deposees(IdentifiantEtablissement ici) {
         return jdbc.queryForList("select destinataire || '/' || sujet || '/' || canal from envoi_de_notification "
                 + "where etablissement = ? and cle_d_idempotence like 'INTERVENTION_A_PLANIFIER:veille:%' order by 1",
@@ -149,7 +161,7 @@ class VeilleDeLaPlanificationSurPostgresTest extends SurPostgresReel {
         Equipe ailleurs = equipe();
         UUID libre = visite(ici, 10);
         visite(ici, 14, ici.intervenante());
-        visite(ici, 14, ici.intervenante());
+        UUID chevauchante = visite(ici, 14, ici.intervenante());
         visite(ici, 16, ici.intervenante());
         visite(ailleurs, 10);
 
@@ -175,8 +187,51 @@ class VeilleDeLaPlanificationSurPostgresTest extends SurPostgresReel {
         passer();
         assertThat(deposees(ici.ici())).as("l'anomalie résolue ne repousse rien").hasSize(2);
 
+        decaler(chevauchante, 4);
+        passer();
+        assertThat(deposees(ici.ici())).as("le chevauchement résolu ne pousse rien").hasSize(2);
+        decaler(chevauchante, -4);
+        passer();
+        passer();
+        assertThat(deposees(ici.ici())).as("revenue à l'identique, poussée de nouveau, une fois").hasSize(3);
+
         visite(ici, 8);
         passer();
-        assertThat(deposees(ici.ici())).as("une anomalie nouvelle est poussée").hasSize(3);
+        assertThat(deposees(ici.ici())).as("une anomalie nouvelle est poussée").hasSize(4);
+        assertThat(cloisonnement.restreindreA(ailleurs.ici(), () -> jdbc.queryForObject("select count(*) from "
+                + "anomalie_relevee where etablissement = ?", Integer.class, ici.ici().code())))
+                .as("les anomalies relevées sont cloisonnées").isZero();
+    }
+
+    @Nested
+    @DisplayName("Contrat des anomalies relevées, sur PostgreSQL (ADR-0117)")
+    class Contrat extends ContratDesAnomaliesRelevees {
+
+        private IdentifiantEtablissement chezNous;
+
+        private IdentifiantEtablissement chezNous() {
+            if (chezNous == null) {
+                chezNous = nouvelEtablissement();
+            }
+            return chezNous;
+        }
+
+        @Override
+        protected DepotAnomaliesRelevees depot() {
+            return relevees;
+        }
+
+        @Override
+        protected ContexteAutorisation contexte() {
+            return ContexteAutorisation.systeme(chezNous());
+        }
+
+        @Override
+        protected IdentifiantEquipe equipe() {
+            UUID identifiant = UUID.randomUUID();
+            jdbc.update("insert into equipe (identifiant, etablissement, code_point_de_service, libelle, active) "
+                    + "values (?, ?, 'CLSC', 'Équipe', true)", identifiant, chezNous().code());
+            return new IdentifiantEquipe(identifiant);
+        }
     }
 }

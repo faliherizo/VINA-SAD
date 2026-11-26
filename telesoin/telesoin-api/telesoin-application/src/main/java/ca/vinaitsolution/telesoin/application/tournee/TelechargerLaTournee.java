@@ -13,6 +13,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.tournee.DossierDeTournee;
+import ca.vinaitsolution.telesoin.domain.tournee.FormulaireDeTournee;
 import ca.vinaitsolution.telesoin.domain.tournee.DossiersAVisiter;
 import ca.vinaitsolution.telesoin.domain.tournee.ItineraireDuJour;
 import ca.vinaitsolution.telesoin.domain.tournee.ListesDeTerrain;
@@ -24,6 +25,7 @@ import ca.vinaitsolution.telesoin.domain.tournee.VisitesDeLIntervenant;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -51,7 +53,13 @@ public class TelechargerLaTournee {
 
     /** Ce que la tournée lit des autres modules, toujours par un port; l'itinéraire du jour vient des routes. */
     public record Lectures(VisitesDeLIntervenant visites, DossiersAVisiter dossiers, OccurrencesDeTerrain occurrences,
-                           ListesDeTerrain listes, ItineraireDuJour itineraire) {
+                           ListesDeTerrain listes, ItineraireDuJour itineraire, FormulairesDeTerrain formulaires) {
+
+        /** Sans formulaires. */
+        public Lectures(VisitesDeLIntervenant visites, DossiersAVisiter dossiers, OccurrencesDeTerrain occurrences,
+                        ListesDeTerrain listes, ItineraireDuJour itineraire) {
+            this(visites, dossiers, occurrences, listes, itineraire, FormulairesDeTerrain.AUCUN);
+        }
     }
 
     public TelechargerLaTournee(Lectures lectures, CalendrierDesEtablissements calendrier,
@@ -75,11 +83,23 @@ public class TelechargerLaTournee {
         Map<IdentifiantUsager, DossierDeTournee> dossiers = usagersVisites.isEmpty() ? Map.of()
                 : lectures.dossiers().dossiers(contexte, usagersVisites);
 
+        Map<IdentifiantUsager, List<FormulaireDeTournee>> formulaires = new LinkedHashMap<>();
+        dossiers.keySet().forEach(usager -> formulaires.put(usager, lectures.formulaires().applicables(contexte,
+                usager)));
+
         return new VuePaquet(contexte.identifiantUtilisateur(), aujourdHui, dernierJour, maintenant,
                 reglesDuJour.expiration(maintenant),
                 visites.stream().map(visite -> vue(contexte, visite)).toList(),
-                usagersVisites.stream().map(dossiers::get).filter(Objects::nonNull).map(TelechargerLaTournee::vue)
-                        .toList(), lectures.listes().listes(contexte), trajet(contexte, aujourdHui, visites));
+                usagersVisites.stream().map(dossiers::get).filter(Objects::nonNull)
+                        .map(dossier -> vue(dossier, formulaires.getOrDefault(dossier.usager(), List.of()))).toList(),
+                lectures.listes().listes(contexte), trajet(contexte, aujourdHui, visites), distincts(formulaires));
+    }
+
+    private static List<FormulaireDeTournee> distincts(Map<IdentifiantUsager, List<FormulaireDeTournee>> parUsager) {
+        Map<String, FormulaireDeTournee> parCode = new LinkedHashMap<>();
+        parUsager.values().stream().flatMap(List::stream)
+                .forEach(formulaire -> parCode.putIfAbsent(formulaire.code(), formulaire));
+        return List.copyOf(parCode.values());
     }
 
     /**
@@ -112,11 +132,13 @@ public class TelechargerLaTournee {
         return new VueVisite(visite.occurrence().toString(), visite.jour(), visite.horaire().debut(),
                 visite.horaire().fin(), visite.prestation().mode(), visite.prestation().service(),
                 visite.prestation().lieu(), visite.usager().map(IdentifiantUsager::toString).orElse(null),
-                visite.annulee(), version);
+                visite.annulee(), version,
+                visite.annulee() ? List.of() : lectures.occurrences().mecanismes(contexte, visite.occurrence()));
     }
 
-    private static VueDossier vue(DossierDeTournee dossier) {
+    private static VueDossier vue(DossierDeTournee dossier, List<FormulaireDeTournee> formulaires) {
         return new VueDossier(dossier.usager().toString(), dossier.nom(), dossier.adresse().orElse(null),
-                dossier.consignes(), dossier.plans());
+                dossier.consignes(), dossier.plans(), dossier.plansALire(),
+                formulaires.stream().map(FormulaireDeTournee::code).toList());
     }
 }

@@ -4,12 +4,17 @@ import ca.vinaitsolution.telesoin.application.intervention.DocumenterUneInterven
 import ca.vinaitsolution.telesoin.application.planification.ConsulterLAgenda;
 import ca.vinaitsolution.telesoin.application.plateforme.ParametresDEtablissement;
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
+import ca.vinaitsolution.telesoin.application.questionnaire.RemplirUnFormulaire;
+import ca.vinaitsolution.telesoin.application.questionnaire.SaisirUnFormulaire;
 import ca.vinaitsolution.telesoin.application.servicerendu.CommandeConstat;
+import ca.vinaitsolution.telesoin.application.servicerendu.CommandePreuve;
 import ca.vinaitsolution.telesoin.application.servicerendu.ConfirmerLesServicesRendus;
 import ca.vinaitsolution.telesoin.application.servicerendu.CorrigerLesServicesRendus;
 import ca.vinaitsolution.telesoin.application.tache.GererLesTaches;
 import ca.vinaitsolution.telesoin.application.tournee.ConfirmationsDeTerrain;
+import ca.vinaitsolution.telesoin.application.tournee.FormulairesDeTerrain;
 import ca.vinaitsolution.telesoin.application.tournee.NotesDeTerrain;
+import ca.vinaitsolution.telesoin.application.tournee.PreuveDeTerrain;
 import ca.vinaitsolution.telesoin.application.tournee.ReconcilierLesSaisies;
 import ca.vinaitsolution.telesoin.application.tournee.ReglesDeLaTourneeDeLEtablissement;
 import ca.vinaitsolution.telesoin.application.tournee.SynchroniserLesSaisies;
@@ -58,17 +63,26 @@ public class ConfigurationTournee {
                                                      ConsulterLesReferentiels referentiels,
                                                      OccurrencesDeTerrain occurrencesDeTerrain,
                                                      DocumenterUneIntervention documenter,
-                                                     ParametresDEtablissement parametres, DepotRoutes routes) {
+                                                     ParametresDEtablissement parametres, DepotRoutes routes,
+                                                     FormulairesDeTerrain formulairesDeTerrain) {
         return new TelechargerLaTournee(new TelechargerLaTournee.Lectures(AdaptateursDeLaTournee.visites(agenda),
                 AdaptateursDeLaTournee.dossiers(new AdaptateursDeLaTournee.Registres(usagers, fiches, consignes, plans),
                         referentiels, parametres), occurrencesDeTerrain,
-                AdaptateursDeLaTournee.listes(referentiels, documenter), AdaptateursDeLaTournee.itineraire(routes)),
+                AdaptateursDeLaTournee.listes(referentiels, documenter), AdaptateursDeLaTournee.itineraire(routes),
+                formulairesDeTerrain),
                 parametres, ReglesDeLaTourneeDeLEtablissement.selon(parametres));
     }
 
     @Bean
-    public OccurrencesDeTerrain occurrencesDeTerrain(OccurrencesPrevues prevues, DepotServicesRendus services) {
-        return AdaptateursDeLaTournee.occurrences(prevues, services);
+    public OccurrencesDeTerrain occurrencesDeTerrain(OccurrencesPrevues prevues, DepotServicesRendus services,
+                                                     ConfirmerLesServicesRendus confirmer) {
+        return AdaptateursDeLaTournee.occurrences(prevues, services, confirmer);
+    }
+
+    /** Les formulaires emportés et versés par la tournée (critère 6.8, ADR-0118). */
+    @Bean
+    public FormulairesDeTerrain formulairesDeTerrain(SaisirUnFormulaire saisir, RemplirUnFormulaire remplir) {
+        return new AdaptateursDesFormulairesDeTerrain(saisir, remplir);
     }
 
     @Bean
@@ -77,10 +91,11 @@ public class ConfigurationTournee {
                                                          ConfirmerLesServicesRendus confirmer,
                                                          DocumenterUneIntervention documenter, GererLesTaches taches,
                                                          OccurrencesPrevues prevues, DepotOperationsDeTerrain journal,
+                                                         FormulairesDeTerrain formulaires,
                                                          TransactionTemplate transactions,
                                                          ParametresDEtablissement parametres) {
         return new SynchroniserLesSaisies(new SynchroniserLesSaisies.Rejeu(occurrences, confirmations(confirmer),
-                notes(documenter), reconciliations(prevues, taches, parametres)), journal,
+                notes(documenter), formulaires, reconciliations(prevues, taches, parametres)), journal,
                 new SynchroniserLesSaisies.Moyens(unite(transactions), parametres, UUID::randomUUID));
     }
 
@@ -97,18 +112,44 @@ public class ConfigurationTournee {
                                                        DocumenterUneIntervention documenter, GererLesTaches taches,
                                                        ConsulterLesReferentiels referentiels,
                                                        TransactionTemplate transactions,
-                                                       ParametresDEtablissement parametres) {
+                                                       ParametresDEtablissement parametres,
+                                                       FormulairesDeTerrain formulaires) {
         return new ReconcilierLesSaisies(new ReconcilierLesSaisies.Ports(conflits, occurrences,
                 AdaptateursDeLaReconciliation.services(confirmer, corriger, referentiels), notes(documenter),
+                formulaires,
                 AdaptateursDeLaReconciliation.taches(taches)),
                 new ReconcilierLesSaisies.Moyens(unite(transactions), parametres));
     }
 
-    /** La confirmation par l'intervenant assigné; service, lieu et tâches sont ceux du planifié. */
+    /**
+     * La confirmation par l'intervenant assigné; service, lieu et tâches sont ceux du planifié. La preuve saisie hors
+     * ligne dit le mécanisme (ADR-0118) : la signature se scelle et la position se compare au lieu ici, au rejeu.
+     */
     static ConfirmationsDeTerrain confirmations(ConfirmerLesServicesRendus confirmer) {
         return (contexte, occurrence, saisie) -> confirmer.confirmer(contexte, occurrence.toString(),
-                new CommandeConstat(ModeDeConfirmation.PAR_L_INTERVENANT, null, saisie.statut(), null, saisie.debut(),
-                        saisie.fin(), saisie.dureeMinutes(), null, List.of(), saisie.motif(), saisie.precision()));
+                new CommandeConstat(mecanisme(saisie.preuve()), null, saisie.statut(), null, saisie.debut(),
+                        saisie.fin(), saisie.dureeMinutes(), null, List.of(), saisie.motif(), saisie.precision(),
+                        preuve(saisie.preuve())));
+    }
+
+    static ModeDeConfirmation mecanisme(PreuveDeTerrain preuve) {
+        if (preuve == null) {
+            return ModeDeConfirmation.PAR_L_INTERVENANT;
+        }
+        return preuve.signature() != null ? ModeDeConfirmation.SIGNATURE_DE_L_USAGER
+                : ModeDeConfirmation.GEOLOCALISATION;
+    }
+
+    private static CommandePreuve preuve(PreuveDeTerrain preuve) {
+        if (preuve == null) {
+            return null;
+        }
+        PreuveDeTerrain.Signature signature = preuve.signature();
+        PreuveDeTerrain.Position position = preuve.position();
+        return new CommandePreuve(signature == null ? null : new CommandePreuve.SignatureRecueillie(
+                signature.signataire(), signature.qualite(), signature.trace()),
+                position == null ? null : new CommandePreuve.PositionRelevee(position.latitude(),
+                        position.longitude(), position.precisionMetres(), position.indisponible()), null);
     }
 
     /** La note d'intervention, datée de la visite. */

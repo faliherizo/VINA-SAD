@@ -15,7 +15,7 @@ describe('Changements de situation', () => {
     identifiant: 'c-1', usager: 'u-1', nomUsager: 'Tremblay, Louise', nature: 'HOSPITALISATION',
     libelleNature: 'Hospitalisation', proposeUneSuspension: true, survenue: '2026-11-24T12:15:00Z', source: 'DCI_CHU',
     signaleLe: '2026-11-24T12:16:00Z', aDecider: true, issue: null, suspension: null, motif: null, decidePar: null,
-    decideLe: null,
+    decideLe: null, annulation: null,
   };
   const retour: VueChangement = { ...hospitalisation, identifiant: 'c-2', nature: 'RETOUR_A_DOMICILE',
     libelleNature: 'Retour à domicile', proposeUneSuspension: false };
@@ -113,6 +113,34 @@ describe('Changements de situation', () => {
     expect(racine().textContent).toContain('Services suspendus par pilote');
     expect(racine().textContent).toContain('Hospitalisé au CHU');
     expect(racine().textContent).toContain('Écarté par pilote');
+  });
+
+  it('une annulation par la source revient à traiter : on en prend acte avec un motif, sans suspendre', async () => {
+    const annulation = { source: 'DCI_CHU', le: '2026-11-24T14:00:00Z', motif: null, par: null, priseLe: null };
+    racine().querySelector<HTMLInputElement>('#situations-decides')!.click();
+    http.expectOne((r) => r.url === liste).flush([{ ...decide, aDecider: true, annulation },
+      { ...hospitalisation, identifiant: 'c-5', aDecider: false,
+        annulation: { ...annulation, motif: 'Séjour annulé', par: 'pilote', priseLe: '2026-11-24T15:00:00Z' } }]);
+    await stabiliser();
+    const sections = racine().querySelectorAll('section');
+    expect(sections[0].textContent).toContain('Annulé par DCI_CHU');
+    expect(sections[0].textContent).toContain('Services suspendus par pilote');
+    expect(bouton('Suspendre les services', sections[0])).toBeUndefined();
+    expect(sections[1].textContent).toContain('Annulation prise en acte par pilote');
+    expect(sections[1].querySelector('form')).toBeNull();
+    expect(bouton('Prendre acte', sections[0]).disabled).toBeTrue();
+    saisir('#acte-c-3', ' Services à reprendre ');
+    fixture.detectChanges();
+    bouton('Prendre acte', sections[0]).click();
+    const requete = http.expectOne(urlApi('/api/interfaces/changements-de-situation/c-3/prise-en-acte'));
+    expect(requete.request.body).toEqual({ motif: 'Services à reprendre' });
+    requete.flush({}, { status: 422, statusText: 'Refusé' });
+    await stabiliser();
+    bouton('Prendre acte', racine()).click();
+    http.expectOne(urlApi('/api/interfaces/changements-de-situation/c-3/prise-en-acte')).flush(decide);
+    await stabiliser();
+    http.expectOne((r) => r.url === liste).flush([]);
+    await stabiliser();
   });
 
   it('sans motifs de suspension lisibles, la liste reste vide sans bloquer l’écran', async () => {

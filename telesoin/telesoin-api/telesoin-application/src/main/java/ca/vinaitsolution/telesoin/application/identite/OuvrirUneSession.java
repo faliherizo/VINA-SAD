@@ -164,6 +164,7 @@ public class OuvrirUneSession {
                 identifiants.identifiant().trim().toLowerCase());
         if (trouve.isEmpty()) {
             empreintes.correspond(identifiants.motDePasse(), EMPREINTE_LEURRE);
+            journal.compteInconnu(identifiants.identifiant(), "mot-de-passe");
             throw refus();
         }
         CompteUtilisateur compte = trouve.get();

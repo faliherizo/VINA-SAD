@@ -1,0 +1,24 @@
+{
+  "identifiant": "c9000000-0000-4000-8000-000000000009",
+  "usager": "u0000000-0000-4000-8000-000000000003",
+  "nomUsager": "Roy, Jeanne",
+  "nature": "HOSPITALISATION",
+  "libelleNature": "Hospitalisation",
+  "proposeUneSuspension": true,
+  "survenue": "2026-11-23T12:15:00Z",
+  "source": "DCI_CHU",
+  "signaleLe": "2026-11-23T12:59:00Z",
+  "aDecider": true,
+  "issue": "SUSPENDU",
+  "suspension": "s9000000-0000-4000-8000-000000000009",
+  "motif": "Hospitalisée",
+  "decidePar": "pilote.clinique",
+  "decideLe": "2026-11-23T13:30:00Z",
+  "annulation": {
+    "source": "DCI_CHU",
+    "le": "2026-11-24T14:00:00Z",
+    "motif": null,
+    "par": null,
+    "priseLe": null
+  }
+}

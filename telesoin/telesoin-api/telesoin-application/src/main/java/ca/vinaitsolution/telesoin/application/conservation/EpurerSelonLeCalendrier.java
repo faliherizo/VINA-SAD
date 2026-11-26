@@ -208,7 +208,7 @@ public class EpurerSelonLeCalendrier {
         elements.addAll(reperage.pieces());
         reperage.journal().ifPresent(seuil -> {
             long entrees = portes.faits().entreesDuJournalAvant(etablissement,
-                    seuil.avant().atStartOfDay(zone).toInstant());
+                    seuil.avant().atStartOfDay(zone).toInstant(), seuil.geles());
             if (entrees > 0) {
                 elements.add(ElementDEpuration.journal(seuil.avant(), entrees, seuil.fondement()));
             }
@@ -324,9 +324,12 @@ public class EpurerSelonLeCalendrier {
         LocalDate approuve = element.echeance();
         LocalDate enVigueur = actuel.journal().get().avant();
         LocalDate seuil = enVigueur.isBefore(approuve) ? enVigueur : approuve;
-        EpurateurDuJournal.EpurationDuJournal faite = epurateur.epurer(approbation, seuil.atStartOfDay(zone).toInstant());
-        return Resultat.detruit(rang, "Entrées antérieures au %s retirées; la chaîne se vérifie depuis le rang %d."
-                .formatted(seuil, faite.ancre().rang()), Optional.empty(), faite.entrees());
+        EpurateurDuJournal.EpurationDuJournal faite = epurateur.epurer(approbation,
+                seuil.atStartOfDay(zone).toInstant(), actuel.journal().get().geles());
+        String retenue = actuel.journal().get().geles().isEmpty() ? ""
+                : " Gel actif : l'épuration s'est arrêtée à la première entrée qui désigne un usager gelé.";
+        return Resultat.detruit(rang, "Entrées antérieures au %s retirées; la chaîne se vérifie depuis le rang %d.%s"
+                .formatted(seuil, faite.ancre().rang(), retenue), Optional.empty(), faite.entrees());
     }
 
     private Optional<PropositionDEpuration> enAttente(IdentifiantEtablissement etablissement) {

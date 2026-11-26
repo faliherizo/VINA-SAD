@@ -5,9 +5,9 @@ import { GrosBouton } from '../composants/GrosBouton';
 import { Ecran } from '../navigation';
 import {
   chargerLesQuestionnaires,
-  questionsPosees,
   repondreAuQuestionnaire,
 } from '../services/api';
+import { questionsPosees } from '../local/parcours';
 import { QuestionADEmander, QuestionnaireAremplir } from '../services/contrats';
 import { theme } from '../theme';
 
@@ -147,7 +147,7 @@ export function MesQuestionnaires() {
   );
 }
 
-function Question({
+export function Question({
   question,
   valeur,
   onRepondre,

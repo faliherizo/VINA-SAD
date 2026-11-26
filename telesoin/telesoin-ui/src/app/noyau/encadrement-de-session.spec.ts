@@ -94,6 +94,12 @@ describe('Encadrement de la session', () => {
     expect(routeur.navigate).toHaveBeenCalledWith(['/connexion'], { queryParams: { motif: 'inactivite' } });
   });
 
+  it('révocation : retour à la connexion', () => {
+    http.get('/api/alertes').subscribe({ error: () => undefined });
+    refuser('/api/alertes', 401, 'revocation');
+    expect(routeur.navigate).toHaveBeenCalledWith(['/connexion']);
+  });
+
   it('revalidation : retour à la connexion, avec l’établissement dont le fournisseur doit être revisité', () => {
     http.get('/api/alertes').subscribe({ error: () => undefined });
     refuser('/api/alertes', 401, 'revalidation', { 'X-Telesoin-Etablissement-Federation': 'SQ-CN' });

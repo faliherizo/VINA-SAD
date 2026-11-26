@@ -24,8 +24,21 @@ class JournalDesAuthentificationsAuJournalTest {
     private static final IdentifiantEtablissement SQ_CN = IdentifiantEtablissement.capitaleNationale();
 
     private final DepotJournal depot = mock(DepotJournal.class);
+    private final RegistreDesTentativesInconnues tentatives = mock(RegistreDesTentativesInconnues.class);
     private final JournalDesAuthentificationsAuJournal journal = new JournalDesAuthentificationsAuJournal(depot,
-            Clock.fixed(MAINTENANT, ZoneOffset.UTC));
+            tentatives, Clock.fixed(MAINTENANT, ZoneOffset.UTC));
+
+    @Test
+    @DisplayName("US-474 : un compte inconnu va au registre d'exploitation, jamais au journal d'un établissement")
+    void compteInconnu() {
+        org.mockito.Mockito.when(tentatives.consigner("inconnu@x", "mot-de-passe", MAINTENANT)).thenReturn("ab");
+        journal.compteInconnu("inconnu@x", "mot-de-passe");
+        verify(tentatives).consigner("inconnu@x", "mot-de-passe", MAINTENANT);
+        org.mockito.Mockito.verifyNoInteractions(depot);
+
+        doThrow(new IllegalStateException("registre indisponible")).when(tentatives).consigner(any(), any(), any());
+        journal.compteInconnu("inconnu@x", "mot-de-passe");
+    }
 
     @Test
     @DisplayName("refus et réussites deviennent des ouvertures de session au journal de l'établissement")

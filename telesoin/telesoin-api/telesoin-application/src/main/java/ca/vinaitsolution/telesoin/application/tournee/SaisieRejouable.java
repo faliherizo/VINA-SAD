@@ -1,7 +1,6 @@
 package ca.vinaitsolution.telesoin.application.tournee;
 
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
-import ca.vinaitsolution.telesoin.domain.tournee.NatureDOperation;
 import ca.vinaitsolution.telesoin.domain.tournee.OperationDeTerrain;
 import java.net.URLDecoder;
 import java.net.URLEncoder;
@@ -10,6 +9,7 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -23,31 +23,63 @@ import java.util.stream.Collectors;
  */
 public final class SaisieRejouable {
 
+    private static final String SIGNATAIRE = "signataire";
+    private static final String POSITION = "position";
+    private static final String RELEVEE = "RELEVEE";
+    private static final String REPONSE = "reponse.";
+
     private SaisieRejouable() {
     }
 
     /** La forme rejouable de la saisie. */
     public static String encoder(CommandeDeSaisie saisie) {
-        Map<String, Object> champs = new LinkedHashMap<>();
-        if (saisie.confirmation() != null) {
-            SaisieDeConfirmation confirmation = saisie.confirmation();
-            champs.put("statut", confirmation.statut());
-            champs.put("debut", confirmation.debut());
-            champs.put("fin", confirmation.fin());
-            champs.put("dureeMinutes", confirmation.dureeMinutes());
-            champs.put("motif", confirmation.motif());
-            champs.put("precision", confirmation.precision());
-        } else {
-            SaisieDeNote note = saisie.note();
-            champs.put("type", note.type());
-            champs.put("resume", note.resume());
-            champs.put("dureeMinutes", note.dureeMinutes());
-            champs.put("realiseeA", note.realiseeA());
-        }
+        Map<String, Object> champs = switch (saisie.operation().nature()) {
+            case CONFIRMATION_DE_SERVICE -> champs(saisie.confirmation());
+            case NOTE_D_INTERVENTION -> champs(saisie.note());
+            case FORMULAIRE -> champs(saisie.formulaire());
+        };
         return champs.entrySet().stream().filter(champ -> champ.getValue() != null)
-                .map(champ -> champ.getKey() + "=" + URLEncoder.encode(champ.getValue().toString(),
-                        StandardCharsets.UTF_8))
+                .map(champ -> URLEncoder.encode(champ.getKey(), StandardCharsets.UTF_8) + "="
+                        + URLEncoder.encode(champ.getValue().toString(), StandardCharsets.UTF_8))
                 .collect(Collectors.joining("&"));
+    }
+
+    private static Map<String, Object> champs(SaisieDeConfirmation confirmation) {
+        Map<String, Object> champs = new LinkedHashMap<>();
+        champs.put("statut", confirmation.statut());
+        champs.put("debut", confirmation.debut());
+        champs.put("fin", confirmation.fin());
+        champs.put("dureeMinutes", confirmation.dureeMinutes());
+        champs.put("motif", confirmation.motif());
+        champs.put("precision", confirmation.precision());
+        PreuveDeTerrain preuve = confirmation.preuve();
+        if (preuve != null && preuve.signature() != null) {
+            champs.put(SIGNATAIRE, preuve.signature().signataire());
+            champs.put("qualite", preuve.signature().qualite());
+            champs.put("trace", preuve.signature().trace());
+        } else if (preuve != null) {
+            // Jamais les coordonnées (ADR-0103) : seulement qu'une position a été relevée, ou pourquoi non.
+            champs.put(POSITION, preuve.position().indisponible() == null ? RELEVEE
+                    : preuve.position().indisponible());
+        }
+        return champs;
+    }
+
+    private static Map<String, Object> champs(SaisieDeNote note) {
+        Map<String, Object> champs = new LinkedHashMap<>();
+        champs.put("type", note.type());
+        champs.put("resume", note.resume());
+        champs.put("dureeMinutes", note.dureeMinutes());
+        champs.put("realiseeA", note.realiseeA());
+        return champs;
+    }
+
+    private static Map<String, Object> champs(SaisieDeFormulaire formulaire) {
+        Map<String, Object> champs = new LinkedHashMap<>();
+        champs.put("code", formulaire.code());
+        champs.put("numeroVersion", formulaire.numeroVersion());
+        new TreeMap<>(formulaire.reponses()).forEach((question, reponse) -> champs.put(REPONSE + question, reponse));
+        return champs;
     }
 
     /**
@@ -58,25 +90,50 @@ public final class SaisieRejouable {
     public static CommandeDeSaisie decoder(OperationDeTerrain operation, String forme) {
         try {
             Map<String, String> champs = champs(forme);
-            if (operation.nature() == NatureDOperation.CONFIRMATION_DE_SERVICE) {
-                return new CommandeDeSaisie(operation, new SaisieDeConfirmation(lu(champs, "statut", UUID::fromString),
-                        lu(champs, "debut", LocalDateTime::parse), lu(champs, "fin", LocalDateTime::parse),
-                        lu(champs, "dureeMinutes", Integer::valueOf), lu(champs, "motif", UUID::fromString),
-                        champs.get("precision")), null);
-            }
-            return new CommandeDeSaisie(operation, null, new SaisieDeNote(lu(champs, "type", UUID::fromString),
-                    champs.get("resume"), Integer.parseInt(champs.get("dureeMinutes")),
-                    lu(champs, "realiseeA", Instant::parse)));
+            return switch (operation.nature()) {
+                case CONFIRMATION_DE_SERVICE -> new CommandeDeSaisie(operation, confirmation(champs), null);
+                case NOTE_D_INTERVENTION -> new CommandeDeSaisie(operation, null, new SaisieDeNote(
+                        lu(champs, "type", UUID::fromString), champs.get("resume"),
+                        Integer.parseInt(champs.get("dureeMinutes")), lu(champs, "realiseeA", Instant::parse)));
+                case FORMULAIRE -> new CommandeDeSaisie(operation, null, null, formulaire(champs));
+            };
         } catch (RuntimeException illisible) {
             throw new RegleMetierViolee("La saisie conservée ne se relit pas : elle ne peut qu'être écartée.");
         }
+    }
+
+    private static SaisieDeConfirmation confirmation(Map<String, String> champs) {
+        return new SaisieDeConfirmation(lu(champs, "statut", UUID::fromString), lu(champs, "debut", LocalDateTime::parse),
+                lu(champs, "fin", LocalDateTime::parse), lu(champs, "dureeMinutes", Integer::valueOf),
+                lu(champs, "motif", UUID::fromString), champs.get("precision"), preuve(champs));
+    }
+
+    private static PreuveDeTerrain preuve(Map<String, String> champs) {
+        if (champs.containsKey(SIGNATAIRE)) {
+            return new PreuveDeTerrain(new PreuveDeTerrain.Signature(champs.get(SIGNATAIRE), champs.get("qualite"),
+                    champs.get("trace")), null);
+        }
+        String position = champs.get(POSITION);
+        return position == null ? null : new PreuveDeTerrain(null, new PreuveDeTerrain.Position(null, null, null,
+                RELEVEE.equals(position) ? null : position));
+    }
+
+    private static SaisieDeFormulaire formulaire(Map<String, String> champs) {
+        Map<String, String> reponses = new LinkedHashMap<>();
+        champs.forEach((cle, valeur) -> {
+            if (cle.startsWith(REPONSE)) {
+                reponses.put(cle.substring(REPONSE.length()), valeur);
+            }
+        });
+        return new SaisieDeFormulaire(champs.get("code"), Integer.parseInt(champs.get("numeroVersion")), reponses);
     }
 
     private static Map<String, String> champs(String forme) {
         Map<String, String> champs = new LinkedHashMap<>();
         for (String champ : forme.split("&")) {
             int egal = champ.indexOf('=');
-            champs.put(champ.substring(0, egal), URLDecoder.decode(champ.substring(egal + 1), StandardCharsets.UTF_8));
+            champs.put(URLDecoder.decode(champ.substring(0, egal), StandardCharsets.UTF_8),
+                    URLDecoder.decode(champ.substring(egal + 1), StandardCharsets.UTF_8));
         }
         return champs;
     }

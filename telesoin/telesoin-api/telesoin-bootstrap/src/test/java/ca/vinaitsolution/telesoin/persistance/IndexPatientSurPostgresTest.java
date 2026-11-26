@@ -60,6 +60,9 @@ class IndexPatientSurPostgresTest extends SurPostgresReel {
         proprietes.add("telesoin.interfaces.hl7.flux[0].etablissement", () -> ICI);
         proprietes.add("telesoin.interfaces.hl7.flux[0].port", () -> "0");
         proprietes.add("telesoin.interfaces.hl7.flux[0].sources[0]", () -> "IPM_RSS");
+        proprietes.add("telesoin.interfaces.index-patient.hote", () -> "127.0.0.1");
+        proprietes.add("telesoin.interfaces.index-patient.port", () -> INDEX.port.getLocalPort());
+        proprietes.add("telesoin.interfaces.index-patient.delai-secondes", () -> "1");
     }
 
     /** Un service de clés qui n'enveloppe pas : l'enveloppe est éprouvée sur son bac à sable. */
@@ -161,6 +164,75 @@ class IndexPatientSurPostgresTest extends SurPostgresReel {
         }
         assertThat(entree.read()).isEqualTo(0x0D);
         return lu.toString(StandardCharsets.UTF_8);
+    }
+
+    /** Un index simulé : il répond à chaque QBP^Q22 reçu par MLLP, ou se tait si l'identifiant cherché est « MUET ». */
+    private static final class IndexSimule implements Runnable {
+
+        private final java.net.ServerSocket port;
+        private volatile String pid = "";
+
+        IndexSimule() {
+            try {
+                port = new java.net.ServerSocket(0, 5, java.net.InetAddress.getLoopbackAddress());
+            } catch (IOException occupe) {
+                throw new java.io.UncheckedIOException(occupe);
+            }
+            Thread.ofVirtual().start(this);
+        }
+
+        @Override
+        public void run() {
+            while (!port.isClosed()) {
+                try (Socket connexion = port.accept()) {
+                    String recu = accuse(connexion.getInputStream());
+                    if (recu.contains("MUET")) {
+                        Thread.sleep(3000);
+                        continue;
+                    }
+                    String id = ca.vinaitsolution.telesoin.domain.interfacage.MessageHl7.analyser(recu).entete()
+                            .identifiant();
+                    String reponse = "MSH|^~\\&|IPM|RSS|TELESOIN||20270301100000||RSP^K22^RSP_K21|R1|P|2.5\rMSA|AA|" + id
+                            + "\rQAK|" + id + "|" + (pid.isEmpty() ? "NF" : "OK") + "\r" + pid;
+                    connexion.getOutputStream().write(("\u000b" + reponse + "\u001c\r").getBytes(
+                            StandardCharsets.UTF_8));
+                } catch (IOException | InterruptedException close) {
+                    // L'essai suivant rouvre une connexion.
+                }
+            }
+        }
+    }
+
+    private static final IndexSimule INDEX = new IndexSimule();
+
+    @Test
+    @DisplayName("interrogé à l'inscription : réponse, aucune, muet; la personne retenue est créée une seule fois (US-466)")
+    void interroger() throws Exception {
+        String nam = nam();
+        String ipm = "Q-" + UUID.randomUUID().toString().substring(0, 6);
+        String recherche = "{\"nom\":\"Roy\",\"prenom\":\"Jeanne\"}";
+        MockHttpServletRequestBuilder chercher = comme(post("/api/registre-usagers/index-patient/recherche"),
+                "commis.essai", "ROLE_TS_INSCRIPTION").content(recherche);
+        assertThat(lire(chercher).get("personnes")).isEmpty();
+        INDEX.pid = pid(ipm, nam, "Roy");
+        JsonNode personne = lire(chercher).get("personnes").get(0);
+        assertThat(personne.get("issue").asText()).isEqualTo("NOUVEAU");
+        String retenue = "{\"identifiant\":\"" + ipm + "\"}";
+        assertThat(lire(comme(post("/api/registre-usagers/index-patient/retenue"), "commis.essai",
+                "ROLE_TS_INSCRIPTION").content(retenue)).get("creee").asBoolean()).isTrue();
+        assertThat(lire(comme(post("/api/registre-usagers/index-patient/retenue"), "commis.essai",
+                "ROLE_TS_INSCRIPTION").content(retenue)).get("creee").asBoolean()).isFalse();
+        assertThat(jdbc.queryForObject("select count(*) from usager where etablissement = ? and nam = ?", Long.class,
+                ICI, nam)).isEqualTo(1);
+        MockHttpServletResponse muet = mvc.perform(comme(post("/api/registre-usagers/index-patient/recherche"),
+                "commis.essai", "ROLE_TS_INSCRIPTION").content("{\"nom\":\"MUET\",\"prenom\":\"X\"}")).andReturn()
+                .getResponse();
+        assertThat(muet.getStatus()).isEqualTo(503);
+        assertThat(muet.getContentAsString(StandardCharsets.UTF_8)).contains("ne répond pas");
+        assertThat(jdbc.queryForObject("select count(*) from message_d_interface where etablissement = ? and flux = "
+                + "'index-patient-interrogation'", Long.class, ICI)).isEqualTo(5);
+        assertThat(mvc.perform(comme(post("/api/registre-usagers/index-patient/recherche"), "inf.essai",
+                "ROLE_TS_INTERVENANT").content(recherche)).andReturn().getResponse().getStatus()).isEqualTo(403);
     }
 
     @Test

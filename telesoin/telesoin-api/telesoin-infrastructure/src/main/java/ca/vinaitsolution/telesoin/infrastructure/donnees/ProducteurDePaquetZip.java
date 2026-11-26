@@ -2,11 +2,15 @@ package ca.vinaitsolution.telesoin.infrastructure.donnees;
 
 import ca.vinaitsolution.telesoin.domain.cles.ChiffrementDesDonnees;
 import ca.vinaitsolution.telesoin.domain.donnees.ContenuDuPaquet;
+import ca.vinaitsolution.telesoin.domain.donnees.DossiersCliniquesDuPaquet;
 import ca.vinaitsolution.telesoin.domain.donnees.EnTeteDuPaquet;
 import ca.vinaitsolution.telesoin.domain.donnees.FichierDuPaquet;
 import ca.vinaitsolution.telesoin.domain.donnees.ProducteurDePaquet;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import ca.vinaitsolution.telesoin.domain.plateforme.ModuleInactif;
 import ca.vinaitsolution.telesoin.domain.piecejointe.EntrepotDeDocuments;
+import ca.vinaitsolution.telesoin.domain.signature.ScellementDesArchives;
 import java.io.BufferedWriter;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -64,8 +68,23 @@ public class ProducteurDePaquetZip implements ProducteurDePaquet {
      * l'établissement et versés au paquet en clair, à côté de la table qui les décrit — l'organisme reçoit ses
      * documents lisibles, non des chiffrés qu'il ne pourrait ouvrir.
      */
-    public record Contenus(EntrepotDeDocuments entrepot, ChiffrementDesDonnees chiffrement) {
+    public record Contenus(EntrepotDeDocuments entrepot, ChiffrementDesDonnees chiffrement,
+                           ScellementDesArchives scellement, DossiersCliniquesDuPaquet dossiers) {
+
+        /**
+         * Les pièces jointes seules, sans sceau ni dossier FHIR : réservé aux essais qui ne portent pas sur eux.
+         */
+        public Contenus(EntrepotDeDocuments entrepot, ChiffrementDesDonnees chiffrement) {
+            this(entrepot, chiffrement, ScellementDesArchives.AUCUN, DossiersCliniquesDuPaquet.AUCUN);
+        }
     }
+
+    /** Le fichier des dossiers cliniques en FHIR R4 : un Bundle par usager, une ligne chacun (ADR-0113). */
+    static final String DOSSIERS_FHIR = "fhir/dossiers.ndjson";
+    /** Les dossiers qu'aucun Bundle ne rend, chacun avec sa raison : jamais tus. */
+    static final String DOSSIERS_NON_PRODUITS = "fhir/dossiers-non-produits.ndjson";
+    private static final com.fasterxml.jackson.databind.ObjectMapper JSON =
+            new com.fasterxml.jackson.databind.ObjectMapper();
 
     private final Contenus contenus;
 
@@ -104,12 +123,18 @@ public class ProducteurDePaquetZip implements ProducteurDePaquet {
             fichiers.add(ecrireLaTable(cible, table.fichierJsonLignes(), table, entete, Format.JSON_LIGNES));
         }
         fichiers.addAll(ecrireLesPiecesJointes(cible, entete));
+        fichiers.addAll(ecrireLesDossiersFhir(cible, entete));
         fichiers.add(cible.ajouter("dictionnaire.json",
                 DescriptionDuPaquet.dictionnaireJson(tables, perimetre.exclusions()), 0));
         DescriptionDuPaquet.ContenuTexte dictionnaire = DescriptionDuPaquet.dictionnaireCsv(tables);
         fichiers.add(cible.ajouter("dictionnaire.csv", dictionnaire.octets(), dictionnaire.lignes()));
-        fichiers.add(cible.ajouter("manifeste.json",
-                DescriptionDuPaquet.manifeste(entete, version, fichiers, perimetre.exclusions()), 0));
+        byte[] manifeste = DescriptionDuPaquet.manifeste(entete, version, fichiers, perimetre.exclusions());
+        fichiers.add(cible.ajouter("manifeste.json", manifeste, 0));
+        // Le sceau scelle le manifeste, qui porte l'empreinte de chaque autre fichier : il n'y figure donc pas.
+        for (Map.Entry<String, byte[]> sceau : SceauDuManifeste.fichiers(contenus.scellement()
+                .sceller(entete.etablissement(), manifeste)).entrySet()) {
+            fichiers.add(cible.ajouter(sceau.getKey(), sceau.getValue(), 0));
+        }
         zip.finish();
         archive.flush();
         return new ContenuDuPaquet(version, fichiers, archive.empreinte(), archive.octets());
@@ -128,6 +153,45 @@ public class ProducteurDePaquetZip implements ProducteurDePaquet {
                     contenus.entrepot().lire(entete.etablissement(), usager, identifiant));
             fichiers.add(cible.ajouter("pieces-jointes/" + usager.valeur() + "/" + identifiant + "-"
                     + piece.get("nom_du_fichier"), clair, 0));
+        }
+        return fichiers;
+    }
+
+    /**
+     * Le dossier de chaque usager de l'établissement en Bundle FHIR R4, une ligne JSON par usager (NDJSON), par le même
+     * producteur que l'export d'un dossier (ADR-0088, ADR-0113). Aucun fichier si aucun dossier n'est produit.
+     */
+    private List<FichierDuPaquet> ecrireLesDossiersFhir(Archive cible, EnTeteDuPaquet entete) throws IOException {
+        List<UUID> usagers = lecture.queryForList("select identifiant from usager where etablissement = :etablissement "
+                + "order by identifiant", Map.of("etablissement", entete.etablissement().code()), UUID.class);
+        java.io.ByteArrayOutputStream lignes = new java.io.ByteArrayOutputStream();
+        java.io.ByteArrayOutputStream manques = new java.io.ByteArrayOutputStream();
+        long nombre = 0;
+        long manquants = 0;
+        for (UUID usager : usagers) {
+            try {
+                java.util.Optional<byte[]> bundle = contenus.dossiers().bundleFhir(entete.etablissement(),
+                        new IdentifiantUsager(usager), entete.produitPar());
+                if (bundle.isPresent()) {
+                    lignes.write(JSON.writeValueAsBytes(JSON.readTree(bundle.get())));
+                    lignes.write('\n');
+                    nombre++;
+                }
+            } catch (RegleMetierViolee | ModuleInactif illisible) {
+                // Une fiche que le registre ne relit plus (NAM invalide…), ou un module inactif : dit, non tu, et le
+                // reste suit.
+                manques.write(JSON.writeValueAsBytes(Map.of("usager", usager.toString(), "raison",
+                        illisible.getMessage())));
+                manques.write('\n');
+                manquants++;
+            }
+        }
+        List<FichierDuPaquet> fichiers = new ArrayList<>();
+        if (nombre > 0) {
+            fichiers.add(cible.ajouter(DOSSIERS_FHIR, lignes.toByteArray(), nombre));
+        }
+        if (manquants > 0) {
+            fichiers.add(cible.ajouter(DOSSIERS_NON_PRODUITS, manques.toByteArray(), manquants));
         }
         return fichiers;
     }
