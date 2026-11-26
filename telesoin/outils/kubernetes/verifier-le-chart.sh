@@ -162,6 +162,7 @@ construire() {
 construire telesoin-api:k8s-essai "$RACINE/telesoin-api"
 construire telesoin-ui:k8s-essai "$RACINE/telesoin-ui"
 construire telesoin-base:k8s-essai --target base -f "$RACINE/outils/sauvegarde/Dockerfile" "$RACINE/outils"
+construire telesoin-outillage:k8s-essai --target outillage -f "$RACINE/outils/sauvegarde/Dockerfile" "$RACINE/outils"
 for image in nginxinc/nginx-unprivileged:1.29-alpine clamav/clamav:1.4 livekit/livekit-server:v1.9 apache/activemq-artemis:2.40.0; do
     docker image inspect "$image" >/dev/null 2>&1 || docker pull -q "$image" >/dev/null
 done
@@ -171,8 +172,15 @@ k3d cluster create "$GRAPPE" --no-lb --wait --timeout 300s \
     --k3s-arg "--disable=traefik@server:0" --k3s-arg "--disable=servicelb@server:0" >/dev/null
 export KUBECONFIG="$TRAVAIL/kubeconfig"
 k3d kubeconfig get "$GRAPPE" >"$KUBECONFIG"
-k3d image import -c "$GRAPPE" telesoin-api:k8s-essai telesoin-ui:k8s-essai telesoin-base:k8s-essai \
-    nginxinc/nginx-unprivileged:1.29-alpine clamav/clamav:1.4 livekit/livekit-server:v1.9 apache/activemq-artemis:2.40.0 >/dev/null
+# Une image à la fois, trois essais chacune : sur un hôte chargé, le démon Docker répond parfois 500 à l'import.
+for image in telesoin-api:k8s-essai telesoin-ui:k8s-essai telesoin-base:k8s-essai nginxinc/nginx-unprivileged:1.29-alpine \
+    clamav/clamav:1.4 livekit/livekit-server:v1.9 apache/activemq-artemis:2.40.0; do
+    for essai in 1 2 3; do
+        k3d image import -c "$GRAPPE" "$image" >/dev/null 2>&1 && break
+        [ "$essai" = 3 ] && { echo "Import impossible : $image" >&2; exit 70; }
+        sleep 5
+    done
+done
 ok "grappe $GRAPPE ($(kubectl version -o json | python3 -c 'import json,sys; print(json.load(sys.stdin)["serverVersion"]["gitVersion"])')), images importées"
 
 kubectl create namespace "$ESPACE" >/dev/null
@@ -193,7 +201,11 @@ else
 fi
 
 # Certificats d'ESSAI (même outil que docker-compose) : une autorité éphémère, un certificat aux noms des services.
-TELESOIN_CERTIFICATS_JOURS=2 sh "$RACINE/outils/tls/generer-certificats-d-essai.sh" "$TRAVAIL/certificats" \
+# Produits dans l'image d'outillage (OpenSSL 3) : LibreSSL de macOS écrit des clés EC à paramètres explicites, que
+# OpenSSL 3 (libpq, nginx) refuse à la vérification.
+mkdir -p "$TRAVAIL/certificats" && chmod 0777 "$TRAVAIL/certificats"
+docker run --rm -e TELESOIN_CERTIFICATS_JOURS=2 -v "$TRAVAIL/certificats:/certificats" telesoin-outillage:k8s-essai \
+    generer-certificats-d-essai.sh /certificats \
     postgresql clamav media ui courtier-temps-reel "*.courtier-paire.$ESPACE.svc.cluster.local" >/dev/null
 kubectl -n "$ESPACE" create secret generic telesoin-certificats-internes \
     --from-file="$TRAVAIL/certificats/ca.crt" --from-file="$TRAVAIL/certificats/public.crt" \
@@ -235,6 +247,9 @@ compte="$(kubectl -n "$ESPACE" logs job/migration -c compte-d-execution 2>/dev/n
 
 psql_local() { kubectl -n "$ESPACE" exec deploy/postgresql -- psql -X -A -t -U telesoin -d telesoin -c "$1"; }
 ok "changements appliqués : $(psql_local 'select count(*) from databasechangelog') ; propriétaire des tables : $(psql_local "select string_agg(distinct tableowner, ',') from pg_tables where schemaname = 'public'")"
+demo="$(psql_local "select count(*) from databasechangelog where contexts like '%demo%'")"
+[ "$demo" = 0 ] && ok "contexte « production » : aucun changement de démonstration appliqué" \
+    || echec "$demo changements de démonstration appliqués sous le contexte « production »"
 connecte="$(psql_local "select string_agg(distinct usename, ',') from pg_stat_activity where datname = 'telesoin' and backend_type = 'client backend' and usename <> 'telesoin'")"
 [ "$connecte" = "telesoin_execution" ] && ok "l'API est connectée sous le seul compte d'exécution ($connecte)" \
     || echec "comptes connectés inattendus : « $connecte »"

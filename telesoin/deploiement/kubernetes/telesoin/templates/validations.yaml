@@ -22,3 +22,6 @@ exigé (⛔ tant que l'abonnement n'est pas souscrit), et la base doit avoir son
 {{- if lt (int .Values.api.repliques) 2 }}
 {{- fail "api.repliques doit valoir au moins 2 (Devis 17.5, ADR-0049)" }}
 {{- end }}
+{{- if not .Values.base.contextes }}
+{{- fail "base.contextes ne peut être vide : Liquibase sans contexte joue aussi les données de démonstration (« production » ou « demo »)" }}
+{{- end }}

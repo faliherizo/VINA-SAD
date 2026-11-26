@@ -133,7 +133,12 @@ spec:
         - name: compte-d-execution
           image: {{ include "telesoin.image" (list . .Values.images.outillageBase) }}
           imagePullPolicy: {{ .Values.images.politiqueDeTirage }}
-          command: ["compte-d-execution.sh"]
+          # Attente de la base (au plus 2 min) : un pod neuf n'est admis par les politiques réseau qu'une fois son
+          # adresse propagée au moteur de politiques, ce qui peut prendre quelques secondes.
+          command:
+            - sh
+            - -c
+            - for essai in $(seq 60); do pg_isready -q && break; sleep 2; done; exec compte-d-execution.sh
           securityContext:
             {{- include "telesoin.securiteConteneur" . | nindent 12 }}
           env:

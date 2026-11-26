@@ -28,7 +28,7 @@ base:
   hote: ""                     # <serveur>.postgres.database.azure.com (⛔ abonnement)
   # Autorités publiques du certificat de Flexible Server, telles que Microsoft les désigne (⛔ à reprendre à la souscription).
   autoritePem: ""
-  contextes: ""
+  contextes: production       # structure seule : aucune donnée de démonstration
   reseau: []                   # sous-réseau délégué de Flexible Server (⛔ plan d'adressage)
 
 api:

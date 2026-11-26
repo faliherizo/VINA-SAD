@@ -93,8 +93,10 @@ base:
   # que Microsoft désigne pour le service (à reprendre de sa documentation à la souscription). Vide : l'autorité interne
   # (ca.crt du secret des certificats internes), cas de la grappe locale; refusé avec « keyvault ».
   autoritePem: ""
-  # Contextes Liquibase (TELESOIN_CONTEXTES_BD) : vide en production; « demo » pour la démonstration.
-  contextes: ""
+  # Contexte Liquibase du travail de migration. Jamais vide : Liquibase sans contexte joue TOUS les changements, ceux
+  # marqués « contextFilter:demo » compris. « production » ne retient que la structure; « demo » ajoute la cohorte
+  # fictive (démonstration, formation).
+  contextes: production
   # Destinations réseau de la base, pour les politiques réseau (sortie de l'API et de la migration).
   reseau: []
   #  - ipBlock: { cidr: 10.20.4.0/24 }   # sous-réseau délégué de Flexible Server
