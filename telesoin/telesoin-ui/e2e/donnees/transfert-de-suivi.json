@@ -1,0 +1,7 @@
+{
+  "usager": "44444444-4444-4444-8444-444444444444",
+  "equipe": { "identifiant": "e1", "libelle": "Équipe de télésuivi A" },
+  "motif": "Déménagement de l'usager sur le territoire de l'équipe A",
+  "titreDuFormulaire": "Transférer le suivi à une autre équipe",
+  "erreurAttendue": "Choisissez l'équipe qui reçoit le suivi et écrivez le motif"
+}

@@ -24,9 +24,9 @@
 |---|---:|---:|---:|---:|---:|
 | SOURCE (FONC-S) | 16 | 12 | 2 | 0 | 2 |
 | MANDAT (DYN) | 9 | 6 | 3 | 0 | 0 |
-| PROPOSITION SAD (FONC-P) | 14 | 4 | 8 | 2 | 0 |
+| PROPOSITION SAD (FONC-P) | 14 | 6 | 6 | 2 | 0 |
 | Transversales (FONC-T) | 7 | 4 | 3 | 0 | 0 |
-| **Total** | **46** | **26** | **16** | **2** | **2** |
+| **Total** | **46** | **28** | **14** | **2** | **2** |
 
 **Lecture honnête** : la solution actuelle couvre bien la **télésurveillance** (mesures, protocoles,
 alertes, questionnaires, messagerie, dossier de santé) et le **socle multi-établissement**. Elle ne
@@ -83,7 +83,7 @@ exigences PROPOSITION restent à confirmer par le Devis, non reçu.
 | FONC-P07 | Notes évolutives, correction tracée | ✅ | `DocumenterUneIntervention` : note non modifiable, correction ajoutée et liée (AD-24); notes et addenda au registre des types signables (`NotesDInterventionSignables`, types `note-d-intervention` et `addenda-de-note`, depuis f0275e78) : signature, cosignature et approbation selon la règle publiée, empreinte du contenu liée à la signature (la note, en ajout seul, est verrouillée par construction) | — (vérifié le 2026-11-25 : l'écart « source note à ajouter » était déjà comblé) | `SignaturesApplicationTest` › notesEtAddenda; BDD `signature-des-documents.feature` CE-13, CE-14 et la règle « note »; Karma `suivi-clinique.spec.ts`; `sad.spec.ts` › P07 | US-408 |
 | FONC-P08 | Statistiques I-CLSC | ❌ | — | Tout | fixme | US-409 |
 | FONC-P09 | Services d'aide, équipements | 🟡 | Parc d'appareils (cycle logistique) | Services d'aide, EÉSAD, fournitures | `sad.spec.ts` › P09 | US-410 |
-| FONC-P10 | Fin d'épisode, transfert | 🟡 | Clôture d'épisode de suivi (`GererEpisodeSuivi`); transfert de charge entre intervenants après aperçu (lot E3, ADR-0044, `/continuite`); **transfert d'un épisode entre équipes** (US-481, ADR-0119 : `ConfierLesSuivis.transferer`, `POST /api/suivis/{usager}/equipe`, écran « Gestion du suivi ») | Contrôle axe-core et mise en page du formulaire de transfert dans un scénario de bout en bout : non ajouté | `sad.spec.ts` › P10; `ConfierLesSuivisTest` › transfertEntreEquipes; BDD US-481; Karma `transfert-de-suivi.spec.ts` | US-411, US-481 |
+| FONC-P10 | Fin d'épisode, transfert | ✅ | Clôture d'épisode de suivi (`GererEpisodeSuivi`); transfert de charge entre intervenants après aperçu (lot E3, ADR-0044, `/continuite`); **transfert d'un épisode entre équipes** (US-481, ADR-0119 : `ConfierLesSuivis.transferer`, `POST /api/suivis/{usager}/equipe`, écran « Gestion du suivi ») | — | `sad.spec.ts` › P10; `ConfierLesSuivisTest` › transfertEntreEquipes; BDD US-481; Karma `transfert-de-suivi.spec.ts`; e2e `transfert-de-suivi.spec.ts` (axe-core par état, quatre largeurs, clavier) | US-411, US-481 |
 | FONC-P11 | Messagerie, notifications | ✅ | Messagerie et temps réel, rappels réglables | — | `sad.spec.ts` › P11 | US-412 |
 | FONC-P12 | Tableaux de bord | 🟡 | File d'alertes, cohorte, rapports, volumétrie; rapports filtrés, triés, vues enregistrées et détail des délais des demandes (lot K1, ADR-0034) | Indicateurs SAD (visites, charge) | `sad.spec.ts` › P12, `rapports-et-vues.spec.ts` | US-413 |
 | FONC-P13 | Télésurveillance | ✅ | Ingestion, protocoles, alertes, questionnaires, objets connectés | — | `sad.spec.ts` › P13 | Existant |

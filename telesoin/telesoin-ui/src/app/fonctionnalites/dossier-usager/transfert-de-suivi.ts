@@ -37,7 +37,7 @@ export interface EquipeProposee {
   `,
   template: `
     @if (peutTransferer()) {
-      <form (submit)="transferer($event)" [attr.aria-describedby]="erreur() ? 'erreur-transfert' : null">
+      <form novalidate (submit)="transferer($event)" [attr.aria-describedby]="erreur() ? 'erreur-transfert' : null">
         <h3>{{ t('ecran.gestion-du-suivi.transferer-a-une-autre-equipe') }}</h3>
         <div class="ts-champ">
           <label class="ts-champ__intitule" for="equipe-transfert">{{ t('ecran.gestion-du-suivi.equipe-qui-recoit') }}</label>
