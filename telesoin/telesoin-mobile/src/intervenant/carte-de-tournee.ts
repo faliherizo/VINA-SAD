@@ -6,8 +6,8 @@ import { PaquetDeTournee, TrajetDeTournee, VisiteDeTournee } from './contrats';
  * visites reste l'alternative complète : la carte ne dit rien qu'elle ne dise déjà.
  *
  * <p>Le fond de carte est l'archive PMTiles hébergée avec la plateforme (ADR-0097) : aucune tuile, police ni icône
- * d'un service tiers. Aucun libellé n'est dessiné dans la carte, faute de polices hébergées; les numéros sont des vues
- * posées par-dessus.
+ * d'un service tiers. Les noms des voies s'écrivent avec les glyphes déposés à côté de l'archive (ADR-0124); les
+ * numéros des visites sont des vues posées par-dessus.
  */
 
 /** Longitude puis latitude, dans l'ordre de GeoJSON et de MapLibre. */
@@ -176,16 +176,19 @@ export function adresseDuFondDeCarte(reglage: string | undefined, racine: string
 /** Une couche du style, au format de la spécification MapLibre. */
 export interface CoucheDuStyle {
   readonly id: string;
-  readonly type: 'background' | 'line' | 'circle';
+  readonly type: 'background' | 'line' | 'circle' | 'symbol';
   readonly source?: string;
   readonly 'source-layer'?: string;
+  readonly minzoom?: number;
+  readonly filter?: unknown;
   readonly layout?: Readonly<Record<string, unknown>>;
   readonly paint: Readonly<Record<string, unknown>>;
 }
 
-/** Le style complet : fond PMTiles, voies, tracé et départ — aucune police, aucune planche d'icônes. */
+/** Le style complet : fond PMTiles, voies et leurs noms, tracé et départ — aucune planche d'icônes. */
 export interface StyleDeLaCarte {
   readonly version: 8;
+  readonly glyphs: string;
   readonly sources: Readonly<Record<string, unknown>>;
   readonly layers: readonly CoucheDuStyle[];
 }
@@ -198,10 +201,21 @@ function largeurDesVoies(bordure: number): unknown {
   return ['interpolate', ['linear'], ['zoom'], 10, ['*', 0.5, parClasse], 16, ['*', 3, parClasse]];
 }
 
+/** Police des noms de voies, comme sur la carte web : glyphes de Noto Sans déposés à côté de l'archive (ADR-0124). */
+export const POLICE_DES_NOMS = 'Noto Sans Regular';
+/** Noms des voies : 4,5:1 au moins sur le fond, la voie et sa bordure (WCAG 1.4.3), vérifié par calcul. */
+export const COULEUR_DES_NOMS = '#3b4654';
+
+/** L'adresse des glyphes : le répertoire de l'archive, où le fond de carte les dépose avec elle. */
+export function adresseDesGlyphes(archive: string): string {
+  return `${archive.slice(0, archive.lastIndexOf('/') + 1)}glyphes/{fontstack}/{range}.pbf`;
+}
+
 /** Le style de la carte de la tournée, sur la même archive et avec les mêmes couleurs que la carte web. */
 export function styleDeLaCarte(archive: string, donnees: DonneesDeLaCarte): StyleDeLaCarte {
   return {
     version: 8,
+    glyphs: adresseDesGlyphes(archive),
     sources: {
       fond: { type: 'vector', url: `pmtiles://${archive}` },
       trace: { type: 'geojson', data: { type: 'Feature', properties: {},
@@ -217,6 +231,12 @@ export function styleDeLaCarte(archive: string, donnees: DonneesDeLaCarte): Styl
       { id: 'voies', type: 'line', source: 'fond', 'source-layer': 'voies',
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: { 'line-color': COULEUR_DES_VOIES, 'line-width': largeurDesVoies(0) } },
+      { id: 'noms-des-voies', type: 'symbol', source: 'fond', 'source-layer': 'voies', minzoom: 12,
+        filter: ['has', 'nom'],
+        layout: { 'symbol-placement': 'line', 'text-field': ['get', 'nom'], 'text-font': [POLICE_DES_NOMS],
+          'text-size': ['interpolate', ['linear'], ['zoom'], 12, 11, 16, 14], 'text-max-angle': 30,
+          'symbol-spacing': 300 },
+        paint: { 'text-color': COULEUR_DES_NOMS, 'text-halo-color': COULEUR_DES_VOIES, 'text-halo-width': 1.5 } },
       { id: 'trace', type: 'line', source: 'trace', layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: { 'line-color': COULEUR_DU_TRACE, 'line-width': 5,
           ...(donnees.surLeReseau ? {} : { 'line-dasharray': [2, 1.5] }) } },

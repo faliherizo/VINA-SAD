@@ -21,6 +21,11 @@ export const COULEUR_DU_FOND = '#f5f7fa';
 export const COULEUR_DES_VOIES = '#ffffff';
 /** Bordure des voies, plus foncée que le fond pour que le réseau se lise sans concurrencer les routes. */
 export const BORDURE_DES_VOIES = '#d3d9e0';
+/**
+ * Noms des voies (ADR-0124) : texte foncé sur un halo de la couleur des voies, pour se lire à 4,5:1 au moins sur le
+ * fond, sur la voie et sur sa bordure (WCAG 1.4.3), vérifié par calcul dans les essais.
+ */
+export const COULEUR_DES_NOMS = '#3b4654';
 
 export interface RouteDessinee {
   readonly intervenant: string;
