@@ -28,6 +28,9 @@ public final class CatalogueDesLibellesParRessources {
     /** Les refus rédigés par le gestionnaire des erreurs (ADR-0121), mêmes règles que les libellés. */
     private static final String GABARIT_DES_REFUS = "i18n/refus_%s.properties";
 
+    /** Les libellés des valeurs codées que le serveur expose (ADR-0123), mêmes règles que les libellés. */
+    private static final String GABARIT_DES_VALEURS = "i18n/valeurs_%s.properties";
+
     private final ClassLoader chargeur;
     private final String gabarit;
 
@@ -48,6 +51,12 @@ public final class CatalogueDesLibellesParRessources {
     public static CatalogueDesLibellesParRessources desRefus() {
         return new CatalogueDesLibellesParRessources(CatalogueDesLibellesParRessources.class.getClassLoader(),
                 GABARIT_DES_REFUS);
+    }
+
+    /** Les libellés des valeurs codées exposées par le serveur, par langue (ADR-0123). */
+    public static CatalogueDesLibellesParRessources desValeurs() {
+        return new CatalogueDesLibellesParRessources(CatalogueDesLibellesParRessources.class.getClassLoader(),
+                GABARIT_DES_VALEURS);
     }
 
     public CatalogueDesLibelles charger() {

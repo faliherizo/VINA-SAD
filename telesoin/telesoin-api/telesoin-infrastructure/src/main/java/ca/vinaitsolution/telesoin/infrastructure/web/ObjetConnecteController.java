@@ -64,17 +64,21 @@ public class ObjetConnecteController {
     private final ConsulterLeCatalogueDesAppareils catalogue;
     private final FournisseurContexte fournisseurContexte;
     private final java.time.Clock horloge;
+    /** Critère 1.2 (ADR-0123) : protocoles, formats, familles, paramètres et modes, dans la langue demandée. */
+    private final LibellesDesValeurs valeurs;
 
     public ObjetConnecteController(ConnecterUnAppareil connecterUnAppareil,
                                    RecevoirUneTrame recevoirUneTrame,
                                    ConsulterLeCatalogueDesAppareils catalogue,
                                    FournisseurContexte fournisseurContexte,
-                                   java.time.Clock horloge) {
+                                   java.time.Clock horloge,
+                                   LibellesDesValeurs valeurs) {
         this.connecterUnAppareil = connecterUnAppareil;
         this.recevoirUneTrame = recevoirUneTrame;
         this.catalogue = catalogue;
         this.fournisseurContexte = fournisseurContexte;
         this.horloge = horloge;
+        this.valeurs = valeurs;
     }
 
     // ------------------------------------------------------------------ Charges utiles
@@ -143,22 +147,24 @@ public class ObjetConnecteController {
         catalogue.exigerLaConsultation(contexte(requete));
         return new ContratDIntegration(
                 java.util.Arrays.stream(ProtocoleTransport.values())
-                        .map(protocole -> new VueProtocole(protocole.name(), protocole.libelle(),
+                        .map(protocole -> new VueProtocole(protocole.name(),
+                                valeurs.libelle(protocole, protocole.libelle()),
                                 protocole.exigeUnePasserelle()))
                         .toList(),
                 java.util.Arrays.stream(FormatMessage.values())
-                        .map(format -> new VueFormat(format.name(), format.libelle()))
+                        .map(format -> new VueFormat(format.name(), valeurs.libelle(format, format.libelle())))
                         .toList(),
                 java.util.Arrays.stream(FamilleAppareil.values())
-                        .map(famille -> new VueFamille(famille.name(), famille.libelle(),
+                        .map(famille -> new VueFamille(famille.name(), valeurs.libelle(famille, famille.libelle()),
                                 famille.parametresProduits().stream().map(Enum::name).toList()))
                         .toList(),
                 java.util.Arrays.stream(Parametre.values())
-                        .map(parametre -> new VueParametre(parametre.name(), parametre.libelle(),
+                        .map(parametre -> new VueParametre(parametre.name(),
+                                valeurs.libelle(parametre, parametre.libelle()),
                                 parametre.uniteCanonique().symbole(), parametre.codeLoinc()))
                         .toList(),
                 java.util.Arrays.stream(ModeCollecte.values())
-                        .map(mode -> new VueModeCollecte(mode.name(), mode.libelle()))
+                        .map(mode -> new VueModeCollecte(mode.name(), valeurs.libelle(mode, mode.libelle())))
                         .toList());
     }
 
@@ -187,7 +193,7 @@ public class ObjetConnecteController {
     public List<VueModele> catalogue(HttpServletRequest requete,
                                      @RequestParam(required = false) Boolean sansTelephone) {
         return catalogue.modeles(contexte(requete), Boolean.TRUE.equals(sansTelephone)).stream()
-                .map(ObjetConnecteController::versVue).toList();
+                .map(this::versVue).toList();
     }
 
     @GetMapping("/modeles/{code}")
@@ -285,23 +291,23 @@ public class ObjetConnecteController {
             trame = new TrameRecue("BANC-ESSAI", demande.codeModele(), octets(demande.chargeHexadecimale()),
                     demande.champs() == null ? Map.of() : demande.champs(), horloge.instant());
         } catch (IllegalArgumentException erreur) {
-            return ResultatDeBanc.enEchec(modele,
+            return ResultatDeBanc.enEchec(modele, libelleDuFormat(modele),
                     "Charge hexadécimale illisible : " + erreur.getMessage());
         }
 
         try {
             List<LectureDecodee> lectures = DecodeurDeTrames.decoder(modele, trame);
             if (lectures.isEmpty()) {
-                return ResultatDeBanc.enEchec(modele,
+                return ResultatDeBanc.enEchec(modele, libelleDuFormat(modele),
                         "Le décodeur n'a rien trouvé : la charge est syntaxiquement lisible, mais "
                                 + "ne porte aucune mesure exploitable pour ce modèle.");
             }
             return new ResultatDeBanc(true, modele.code(), modele.format().name(),
-                    modele.format().libelle(), modele.protocole().name(),
-                    lectures.stream().map(ObjetConnecteController::versVue).toList(), null);
+                    libelleDuFormat(modele), modele.protocole().name(),
+                    lectures.stream().map(this::versVue).toList(), null);
         } catch (RuntimeException erreur) {
             // Le message du domaine est rendu tel quel : c'est lui qui dit ce qui cloche.
-            return ResultatDeBanc.enEchec(modele, erreur.getMessage());
+            return ResultatDeBanc.enEchec(modele, libelleDuFormat(modele), erreur.getMessage());
         }
     }
 
@@ -314,9 +320,9 @@ public class ObjetConnecteController {
                                  String libelleFormat, String protocole,
                                  List<VueLectureDecodee> lectures, String motifDEchec) {
 
-        static ResultatDeBanc enEchec(ModeleAppareil modele, String motif) {
-            return new ResultatDeBanc(false, modele.code(), modele.format().name(),
-                    modele.format().libelle(), modele.protocole().name(), List.of(), motif);
+        static ResultatDeBanc enEchec(ModeleAppareil modele, String libelleFormat, String motif) {
+            return new ResultatDeBanc(false, modele.code(), modele.format().name(), libelleFormat,
+                    modele.protocole().name(), List.of(), motif);
         }
     }
 
@@ -324,8 +330,13 @@ public class ObjetConnecteController {
                                     String unite, String codeLoinc, Instant priseA) {
     }
 
-    private static VueLectureDecodee versVue(LectureDecodee lecture) {
-        return new VueLectureDecodee(lecture.parametre().name(), lecture.parametre().libelle(),
+    private String libelleDuFormat(ModeleAppareil modele) {
+        return valeurs.libelle(modele.format(), modele.format().libelle());
+    }
+
+    private VueLectureDecodee versVue(LectureDecodee lecture) {
+        return new VueLectureDecodee(lecture.parametre().name(),
+                valeurs.libelle(lecture.parametre(), lecture.parametre().libelle()),
                 lecture.valeur(), lecture.parametre().uniteCanonique().symbole(),
                 lecture.parametre().codeLoinc(), lecture.priseA());
     }
@@ -381,15 +392,16 @@ public class ObjetConnecteController {
                 demande.champs(), recueA);
     }
 
-    private static VueModele versVue(ModeleAppareil modele) {
+    private VueModele versVue(ModeleAppareil modele) {
         return new VueModele(
                 modele.code(), modele.fabricant(), modele.modele(),
-                modele.famille().name(), modele.famille().libelle(),
-                modele.statutCommercial().libelle(), modele.homologationSanteCanada(),
+                modele.famille().name(), valeurs.libelle(modele.famille(), modele.famille().libelle()),
+                valeurs.libelle(modele.statutCommercial(), modele.statutCommercial().libelle()),
+                modele.homologationSanteCanada(),
                 modele.parametresRecueillis().stream().map(Enum::name).toList(),
                 modele.precision(), modele.frequenceDeCollecte().toHours(),
-                modele.protocole().name(), modele.protocole().libelle(),
-                modele.format().name(), modele.format().libelle(),
+                modele.protocole().name(), valeurs.libelle(modele.protocole(), modele.protocole().libelle()),
+                modele.format().name(), libelleDuFormat(modele),
                 modele.connectivite(), modele.protocole().exigeUnePasserelle(),
                 modele.fonctionneHorsConnexion(), modele.mesuresMemorisees(),
                 modele.autonomie().toDays(), modele.appariement(), modele.consommables(),
