@@ -284,6 +284,8 @@ class TourneeTest {
             assertThat(minimal.adresse()).isEmpty();
             assertThat(minimal.consignes()).isEmpty();
             assertThat(minimal.plans()).isEmpty();
+            assertThat(minimal.plansALire()).isEmpty();
+            assertThat(new DossierDeTournee(usager, "Jeanne T.", null, null, null, null).plansALire()).isEmpty();
             assertThatThrownBy(() -> new DossierDeTournee(null, "Jeanne T.", Optional.empty(), List.of(), List.of()))
                     .isInstanceOf(RegleMetierViolee.class);
             assertThatThrownBy(() -> new DossierDeTournee(usager, null, Optional.empty(), List.of(), List.of()))

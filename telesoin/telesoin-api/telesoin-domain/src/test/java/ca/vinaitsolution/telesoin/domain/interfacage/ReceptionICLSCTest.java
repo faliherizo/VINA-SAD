@@ -32,17 +32,18 @@ class ReceptionICLSCTest {
     @Test
     @DisplayName("un lot se lit; une ligne fautive est refusée seule, avec son numéro et sa raison")
     void lire() {
-        LotRecuDICLSC lu = LotRecuDICLSC.lire(lot("EN|TSI1|CN|L-1|2027-03-01T10:00:00Z|5", null,
+        LotRecuDICLSC lu = LotRecuDICLSC.lire(lot("EN|TSI1|CN|L-1|2027-03-01T10:00:00Z|6", null,
                 "FA|DEMANDE|K1|I-77|D-1|2027-02-28T14:00:00Z|SAD|OUVERTE",
                 "FA|IDENTIFIANT|K2|I-55|||| trel48531216",
                 "FA|INCONNUE|K3|I-77|D|2027-02-28T14:00:00Z||",
                 "FA|STATUT|K4|I-77|D|hier||",
-                "FB|STATUT"));
+                "FB|STATUT",
+                "FB|STATUT|K5|I-77|D|2027-02-28T14:00:00Z||"));
         assertThat(lu.numero()).isEqualTo("L-1");
         assertThat(lu.etablissement()).isEqualTo("CN");
         assertThat(lu.genereLe()).isEqualTo(LE);
         assertThat(lu.faits()).extracting(FaitRecuDICLSC::cle).containsExactly("K1");
-        assertThat(lu.refusees()).extracting(LotRecuDICLSC.LigneRefusee::ligne).containsExactly(3, 4, 5, 6);
+        assertThat(lu.refusees()).extracting(LotRecuDICLSC.LigneRefusee::ligne).containsExactly(3, 4, 5, 6, 7);
     }
 
     @Test
@@ -64,7 +65,8 @@ class ReceptionICLSCTest {
                 lot("EN|TSI1|CN|L|2027-03-01T10:00:00Z|2", null, fait),
                 lot("EN|TSI1|CN|L|2027-03-01T10:00:00Z|1", "FIN|1|0", fait),
                 lot("EN|TSI1|CN|L|2027-03-01T10:00:00Z|1", "FIN|2|0", fait),
-                lot("EN|TSI1|CN|L|2027-03-01T10:00:00Z|1", "FINI", fait), "EN|TSI1".getBytes(StandardCharsets.UTF_8),
+                lot("EN|TSI1|CN|L|2027-03-01T10:00:00Z|1", "FINI", fait),
+                lot("EN|TSI1|CN|L|2027-03-01T10:00:00Z|1", "FAX|1|0", fait), "EN|TSI1".getBytes(StandardCharsets.UTF_8),
                 lot("EN|TSI1|CN|L|maintenant|1", null, fait)}) {
             assertThatThrownBy(() -> LotRecuDICLSC.lire(rejete)).isInstanceOf(RefusHl7.class)
                     .satisfies(refus -> assertThat(((RefusHl7) refus).accuse()).isEqualTo(CodeDAccuse.AR));

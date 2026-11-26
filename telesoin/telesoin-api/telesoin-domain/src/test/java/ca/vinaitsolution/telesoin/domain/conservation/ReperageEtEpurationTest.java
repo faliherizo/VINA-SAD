@@ -201,6 +201,18 @@ class ReperageEtEpurationTest {
         }
 
         @Test
+        @DisplayName("US-471 : levé, le gel d'une catégorie ne suspend plus le journal")
+        void gelDUneCategorieLeve() {
+            regle(journal(), DureeDeConservation.enMois(12), PointDeDepart.DATE_DE_L_ENTREE);
+            gels.add(GelDeConservation.surLaCategorie(UUID.randomUUID(), ICI, new IdentifiantValeur(UUID.randomUUID()),
+                    new ActeDeGel("Recours", "Contentieux", "admin.a", MAINTENANT))
+                    .lever(new ActeDeGel("Recours clos", "Contentieux", "admin.b", MAINTENANT)));
+            Reperage reperage = reperer();
+            assertThat(reperage.journal()).isPresent();
+            assertThat(reperage.raisons()).noneMatch(raison -> raison.contains("journal d'utilisation est donc suspendue"));
+        }
+
+        @Test
         @DisplayName("sans règle du journal, rien n'en est épuré")
         void sansRegle() {
             assertThat(reperer().journal()).isEmpty();
