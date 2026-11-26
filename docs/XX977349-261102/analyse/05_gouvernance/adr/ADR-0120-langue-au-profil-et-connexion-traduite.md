@@ -62,5 +62,5 @@ français (`traduit: false`) parce que la lecture des libellés exige une sessio
 ## Conséquences
 
 - Le choix suit la personne d'un poste à l'autre; le navigateur garde le dernier choix pour l'écran de connexion.
-- Pendant l'enrôlement obligatoire du second facteur, la session limitée n'atteint pas `/api/mon-compte/langue` : la
-  langue du navigateur vaut jusqu'à la fin de l'enrôlement.
+- Pendant l'enrôlement obligatoire du second facteur, la session limitée n'atteignait pas `/api/mon-compte/langue` :
+  la langue du navigateur valait jusqu'à la fin de l'enrôlement. Levé par ADR-0123 (US-492).
