@@ -1,0 +1,112 @@
+{{- $racine := . }}
+{{- $composant := dict "racine" $racine "composant" "ui" }}
+{{- $mediaOrigine := .Values.ui.mediaOrigine | default "ws://localhost:7980 wss://localhost:7980" }}
+# Configuration d'exécution de l'interface. Le point d'entrée de l'image (telesoin-ui/point-entree.sh) écrit ces deux
+# fichiers au démarrage, ce qu'un système de fichiers en lecture seule interdit : le chart les rend à l'identique et
+# outils/kubernetes/verifier-le-chart.sh compare, octet pour octet, ce que sert le pod à ce qu'écrit le script.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ui-configuration
+  labels:
+    {{- include "telesoin.etiquettes" $composant | nindent 4 }}
+data:
+  configuration.json: |
+    {
+      "racineApi": "",
+      "environnement": "{{ .Values.environnement }}",
+      "version": "{{ .Values.version }}",
+      "fondDeCarte": "{{ .Values.ui.fondDeCarte }}"
+    }
+  politique-contenu.conf: |
+    add_header Content-Security-Policy "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self' blob:; connect-src 'self' {{ $mediaOrigine }}{{ if .Values.ui.tuilesOrigine }} {{ .Values.ui.tuilesOrigine }}{{ end }}; frame-src 'self'{{ if .Values.ui.vinasignOrigine }} {{ .Values.ui.vinasignOrigine }}{{ end }}; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'" always;
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ui
+  labels:
+    {{- include "telesoin.etiquettes" $composant | nindent 4 }}
+spec:
+  replicas: {{ .Values.ui.repliques }}
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  selector:
+    matchLabels:
+      {{- include "telesoin.selecteur" $composant | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "telesoin.etiquettes" $composant | nindent 8 }}
+      annotations:
+        checksum/configuration: {{ printf "%s%s" $mediaOrigine (toJson .Values.ui) | sha256sum }}
+    spec:
+      serviceAccountName: telesoin-services
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        {{- include "telesoin.securitePod" 101 | nindent 8 }}
+      {{- include "telesoin.repartition" (dict "racine" $racine "composant" "ui" "regle" .Values.ui.repartitionParZone) | nindent 6 }}
+      containers:
+        - name: ui
+          image: {{ include "telesoin.image" (list . .Values.images.ui) }}
+          imagePullPolicy: {{ .Values.images.politiqueDeTirage }}
+          # nginx sans le point d'entrée de l'image : la configuration qu'il écrirait est montée ci-dessous.
+          command: ["nginx", "-g", "daemon off;"]
+          securityContext:
+            {{- include "telesoin.securiteConteneur" . | nindent 12 }}
+          ports:
+            - { name: http, containerPort: 8080, protocol: TCP }
+          readinessProbe:
+            httpGet: { path: /, port: http }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /, port: http }
+            periodSeconds: 20
+          lifecycle:
+            preStop:
+              sleep: { seconds: 5 }
+          resources:
+            {{- toYaml .Values.ui.ressources | nindent 12 }}
+          volumeMounts:
+            - { name: temporaire, mountPath: /tmp }
+            - { name: configuration, mountPath: /usr/share/nginx/html/assets/configuration.json, subPath: configuration.json, readOnly: true }
+            - { name: configuration, mountPath: /etc/nginx/politique-contenu.conf, subPath: politique-contenu.conf, readOnly: true }
+        # Chiffrement de bout en bout depuis l'Application Gateway (ADR-0133 § 4.2) : le relais TLS des services internes
+        # ouvre 8443 devant nginx; seul ce port est admis par la politique réseau.
+        {{- include "telesoin.relaisTls" (dict "racine" $racine "port" 8443 "amont" 8080 "sonde" "nc -z 127.0.0.1 8080") | nindent 8 }}
+      volumes:
+        - name: temporaire
+          emptyDir: { sizeLimit: 64Mi }
+        - name: configuration
+          configMap:
+            name: ui-configuration
+        {{- include "telesoin.volumesRelaisTls" . | nindent 8 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ui
+  labels:
+    {{- include "telesoin.etiquettes" $composant | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "telesoin.selecteur" $composant | nindent 4 }}
+  ports:
+    - { name: https, port: 8443, targetPort: tls, protocol: TCP }
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: ui
+  labels:
+    {{- include "telesoin.etiquettes" $composant | nindent 4 }}
+spec:
+  maxUnavailable: {{ .Values.ui.pdb.indisponiblesAuPlus }}
+  selector:
+    matchLabels:
+      {{- include "telesoin.selecteur" $composant | nindent 6 }}

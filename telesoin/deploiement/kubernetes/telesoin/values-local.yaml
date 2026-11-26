@@ -1,0 +1,68 @@
+# ---------------------------------------------------------------------------
+# Grappe locale de vérification (k3d), utilisée par outils/kubernetes/verifier-le-chart.sh — jamais un environnement.
+#
+# Écarts avec AKS, et seulement eux : PostgreSQL en pod (outils/kubernetes/postgresql-local.yaml, TLS vérifié par la
+# même autorité d'essai que les liens internes); secrets Kubernetes créés par le script au lieu du Key Vault; une seule
+# zone; ni entrée Application Gateway ni Load Balancer; coffre de clés et stockage Azure non configurés (fonctions
+# indisponibles, et dites telles).
+# ---------------------------------------------------------------------------
+environnement: recette
+
+images:
+  politiqueDeTirage: Never
+  api: { depot: telesoin-api, etiquette: k8s-essai }
+  ui: { depot: telesoin-ui, etiquette: k8s-essai }
+  outillageBase: { depot: telesoin-base, etiquette: k8s-essai }
+
+secrets:
+  fournisseur: kubernetes
+
+base:
+  hote: postgresql
+  reseau:
+    - podSelector:
+        matchLabels: { app.kubernetes.io/name: postgresql }
+
+api:
+  repliques: 2
+  repartitionParZone: ScheduleAnyway
+  autoscaling: { actif: true, minimum: 2, maximum: 3, cibleCpu: 80 }
+  ressources:
+    requests: { cpu: 100m, memory: 512Mi }
+    limits: { memory: 1Gi }
+  configuration:
+    TELESOIN_MEDIA_ADRESSE: wss://telesoin.local
+    TELESOIN_ORIGINES_APPLICATION: https://telesoin.local
+    TELESOIN_FEDERATION_RETOUR: https://telesoin.local/api/session/federation/retour
+    TELESOIN_ANCRAGE_TYPE: s3
+
+ui:
+  repliques: 1
+  repartitionParZone: ScheduleAnyway
+  mediaOrigine: wss://telesoin.local
+
+entree:
+  actif: false
+
+clamav:
+  actif: true
+  miseAJour: false
+  ressources:
+    requests: { cpu: 100m, memory: 1Gi }
+    limits: { memory: 2Gi }
+
+media:
+  ipPublique: 127.0.0.1
+  servicePublic:
+    actif: false
+  ressources:
+    requests: { cpu: 50m, memory: 64Mi }
+    limits: { memory: 512Mi }
+
+courtier:
+  repliques: 2
+  repartitionParZone: ScheduleAnyway
+  memoireJava: 256M
+  ressources:
+    requests: { cpu: 50m, memory: 384Mi }
+    limits: { memory: 640Mi }

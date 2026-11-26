@@ -1,0 +1,101 @@
+# ---------------------------------------------------------------------------
+# PostgreSQL de la grappe LOCALE de vérification (outils/kubernetes/verifier-le-chart.sh) — jamais en production, où la
+# base est Azure Database for PostgreSQL – Flexible Server, hors grappe (ADR-0133, ADR-0136).
+#
+# Même image et même démarrage que la pile docker-compose (telesoin-base, outils/sauvegarde/base) : TLS 1.2+ exigé de
+# toute connexion réseau (pg_hba « hostnossl … reject », ADR-0116), certificat de l'autorité d'essai au nom
+# « postgresql ». Écart connu avec Azure : le propriétaire du schéma est ici super-utilisateur du conteneur;
+# le cas sans super-utilisateur est éprouvé par MigrationsSansSuperUtilisateurSurPostgresTest (ADR-0134).
+# Données éphémères (emptyDir) : la grappe est détruite après la vérification.
+# ---------------------------------------------------------------------------
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgresql
+  labels: { app.kubernetes.io/name: postgresql, app.kubernetes.io/part-of: telesoin-verification }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app.kubernetes.io/name: postgresql }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: postgresql, app.kubernetes.io/part-of: telesoin-verification }
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 70
+        runAsGroup: 70
+        fsGroup: 70
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: postgresql
+          image: telesoin-base:k8s-essai
+          imagePullPolicy: Never
+          args: ["postgres"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            capabilities: { drop: ["ALL"] }
+            seccompProfile: { type: RuntimeDefault }
+          env:
+            - { name: POSTGRES_DB, value: telesoin }
+            - { name: POSTGRES_USER, value: telesoin }
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: telesoin-migration, key: TELESOIN_BD_MOTDEPASSE } }
+            - { name: POSTGRES_INITDB_ARGS, value: "--locale=fr_CA.UTF-8 --encoding=UTF8" }
+            - { name: LANG, value: fr_CA.utf8 }
+            - { name: TELESOIN_BD_TLS, value: actif }
+            - { name: TELESOIN_BD_CERTIFICAT, value: /certificats/public.crt }
+            - { name: TELESOIN_BD_CLE, value: /certificats/private.key }
+          ports:
+            - { name: postgresql, containerPort: 5432 }
+          readinessProbe:
+            exec: { command: ["pg_isready", "-h", "127.0.0.1", "-U", "telesoin", "-d", "telesoin"] }
+            periodSeconds: 5
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { memory: 512Mi }
+          volumeMounts:
+            - { name: donnees, mountPath: /var/lib/postgresql }
+            - { name: connecteur, mountPath: /var/run/postgresql }
+            - { name: temporaire, mountPath: /tmp }
+            - { name: certificats, mountPath: /certificats, readOnly: true }
+      volumes:
+        - { name: donnees, emptyDir: { sizeLimit: 2Gi } }
+        - { name: connecteur, emptyDir: { sizeLimit: 1Mi } }
+        - { name: temporaire, emptyDir: { sizeLimit: 64Mi } }
+        - name: certificats
+          secret: { secretName: telesoin-certificats-internes, defaultMode: 0440 }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgresql
+  labels: { app.kubernetes.io/name: postgresql, app.kubernetes.io/part-of: telesoin-verification }
+spec:
+  selector: { app.kubernetes.io/name: postgresql }
+  ports:
+    - { name: postgresql, port: 5432, targetPort: postgresql }
+---
+# Seuls l'API et le travail de migration joignent la base (le refus par défaut du chart couvre le reste).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: postgresql
+  labels: { app.kubernetes.io/name: postgresql, app.kubernetes.io/part-of: telesoin-verification }
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: postgresql }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - { key: app.kubernetes.io/component, operator: In, values: [api, migration] }
+      ports:
+        - { protocol: TCP, port: 5432 }
+  egress: []

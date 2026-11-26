@@ -1,0 +1,58 @@
+{{- $racine := . }}
+# Relais TLS des services internes (ADR-0131) : les fichiers du docker-compose, à l'identique.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: relais-tls-de-service
+  labels:
+    {{- include "telesoin.etiquettes" (dict "racine" $racine "composant" "relais-tls") | nindent 4 }}
+data:
+  nginx.conf: |-
+{{ .Files.Get "files/relais-tls-de-service.nginx.conf" | indent 4 }}
+  service.conf.stream-template: |-
+{{ .Files.Get "files/relais-tls-de-service.conf.stream-template" | indent 4 }}
+---
+# Configuration non secrète de l'API (mêmes variables que docker-compose.yml).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: api-configuration
+  labels:
+    {{- include "telesoin.etiquettes" (dict "racine" $racine "composant" "api") | nindent 4 }}
+data:
+  SPRING_PROFILES_ACTIVE: prod
+  # Les migrations sont jouées par le travail « migration », sous le propriétaire du schéma, avant le déploiement
+  # (ADR-0114, ADR-0136) : l'API ne connaît ni ne reçoit le mot de passe du propriétaire.
+  SPRING_LIQUIBASE_ENABLED: "false"
+  TELESOIN_ENVIRONNEMENT: {{ .Values.environnement | quote }}
+  TELESOIN_BD_URL: {{ include "telesoin.urlJdbc" . | quote }}
+  TELESOIN_BD_UTILISATEUR: {{ .Values.base.compteDExecution | quote }}
+  TELESOIN_BD_ROLE_APPLICATIF: {{ .Values.base.roleApplicatif | quote }}
+  TELESOIN_CONTEXTES_BD: {{ .Values.base.contextes | quote }}
+  {{- if .Values.clamav.actif }}
+  TELESOIN_ANTIVIRUS_CLAMAV_HOTE: clamav
+  TELESOIN_ANTIVIRUS_CLAMAV_PORT: "3311"
+  TELESOIN_ANTIVIRUS_CLAMAV_AUTORITE: /certificats/ca.crt
+  {{- end }}
+  {{- if .Values.courtier.actif }}
+  TELESOIN_TEMPSREEL_COURTIER_HOTE: courtier-temps-reel
+  TELESOIN_TEMPSREEL_COURTIER_PORT: "61614"
+  TELESOIN_TEMPSREEL_COURTIER_UTILISATEUR: {{ .Values.courtier.utilisateur | quote }}
+  TELESOIN_TEMPSREEL_COURTIER_AUTORITE: /certificats/ca.crt
+  {{- end }}
+  {{- range $cle, $valeur := .Values.api.configuration }}
+  {{ $cle }}: {{ $valeur | quote }}
+  {{- end }}
+{{- if .Values.base.autoritePem }}
+---
+# Autorité du certificat de PostgreSQL (verify-full, ADR-0116) : certificats publics, non secrets.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: base-autorite
+  labels:
+    {{- include "telesoin.etiquettes" (dict "racine" $racine "composant" "base") | nindent 4 }}
+data:
+  ca.crt: |-
+{{ .Values.base.autoritePem | indent 4 }}
+{{- end }}

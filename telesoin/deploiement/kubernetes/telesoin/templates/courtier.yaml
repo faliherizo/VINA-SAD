@@ -1,0 +1,232 @@
+{{- if .Values.courtier.actif }}
+{{- $racine := . }}
+{{- $composant := dict "racine" $racine "composant" "courtier" }}
+{{- $secret := .Values.secrets.noms.courtier }}
+{{- $domaine := printf "courtier-paire.%s.svc.cluster.local" .Release.Namespace }}
+# Courtier temps réel (ADR-0131) en paire symétrique (ADR-0136) : deux Artemis reliés par une connexion de grappe en
+# TLS vérifié (61616, nom compris), messages redistribués à la demande vers le courtier qui porte l'abonné. Rien n'est
+# durable : la voie temps réel ne transporte que des diffusions éphémères. STOMP n'écoute que sur la boucle locale, son
+# relais TLS (61614) est le seul port ouvert aux API.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: courtier-configuration
+  labels:
+    {{- include "telesoin.etiquettes" $composant | nindent 4 }}
+data:
+  # Rendu par « preparer.sh » au démarrage de chaque courtier (@NOM@, @GRAPPE_UTILISATEUR@, @GRAPPE_MOTDEPASSE@).
+  broker.xml.modele: |
+    <?xml version='1.0'?>
+    <configuration xmlns="urn:activemq" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="urn:activemq /schema/artemis-configuration.xsd">
+      <core xmlns="urn:activemq:core">
+        <name>@NOM@</name>
+        <persistence-enabled>false</persistence-enabled>
+        <security-enabled>true</security-enabled>
+        <paging-directory>data/paging</paging-directory>
+        <bindings-directory>data/bindings</bindings-directory>
+        <journal-directory>data/journal</journal-directory>
+        <large-messages-directory>data/large-messages</large-messages-directory>
+        <connectors>
+          <connector name="moi">tcp://@NOM@.{{ $domaine }}:61616?sslEnabled=true;trustStoreType=PEMCA;trustStorePath=/certificats/ca.crt;verifyHost=true</connector>
+          {{- range $rang := until (int .Values.courtier.repliques) }}
+          <connector name="courtier-{{ $rang }}">tcp://courtier-{{ $rang }}.{{ $domaine }}:61616?sslEnabled=true;trustStoreType=PEMCA;trustStorePath=/certificats/ca.crt;verifyHost=true</connector>
+          {{- end }}
+        </connectors>
+        <acceptors>
+          <acceptor name="stomp">tcp://127.0.0.1:61613?protocols=STOMP;useEpoll=true;stompEnableMessageId=true</acceptor>
+          <acceptor name="grappe">tcp://0.0.0.0:61616?protocols=CORE;sslEnabled=true;keyStoreType=PEM;keyStorePath=/var/lib/artemis-tls/courtier.pem;enabledProtocols=TLSv1.2,TLSv1.3</acceptor>
+        </acceptors>
+        <cluster-user>@GRAPPE_UTILISATEUR@</cluster-user>
+        <cluster-password>@GRAPPE_MOTDEPASSE@</cluster-password>
+        <cluster-connections>
+          <cluster-connection name="paire">
+            <connector-ref>moi</connector-ref>
+            <retry-interval>1000</retry-interval>
+            <use-duplicate-detection>true</use-duplicate-detection>
+            <message-load-balancing>ON_DEMAND</message-load-balancing>
+            <max-hops>1</max-hops>
+            <static-connectors>
+              {{- range $rang := until (int .Values.courtier.repliques) }}
+              <connector-ref>courtier-{{ $rang }}</connector-ref>
+              {{- end }}
+            </static-connectors>
+          </cluster-connection>
+        </cluster-connections>
+        <security-settings>
+          <security-setting match="#">
+            <permission type="createNonDurableQueue" roles="amq"/>
+            <permission type="deleteNonDurableQueue" roles="amq"/>
+            <permission type="createDurableQueue" roles="amq"/>
+            <permission type="deleteDurableQueue" roles="amq"/>
+            <permission type="createAddress" roles="amq"/>
+            <permission type="deleteAddress" roles="amq"/>
+            <permission type="consume" roles="amq"/>
+            <permission type="browse" roles="amq"/>
+            <permission type="send" roles="amq"/>
+            <permission type="manage" roles="amq"/>
+          </security-setting>
+        </security-settings>
+        <address-settings>
+          <address-setting match="#">
+            <auto-create-queues>true</auto-create-queues>
+            <auto-create-addresses>true</auto-create-addresses>
+            <redistribution-delay>0</redistribution-delay>
+            <max-size-bytes>64MB</max-size-bytes>
+            <address-full-policy>DROP</address-full-policy>
+          </address-setting>
+        </address-settings>
+      </core>
+    </configuration>
+  preparer.sh: |
+    #!/bin/bash
+    # Rend broker.xml pour ce courtier et réunit clé et certificat en un PEM (format « PEM » d'Artemis). Un certificat
+    # du Key Vault lu comme secret porte déjà la clé : il est repris tel quel.
+    set -euo pipefail
+    modele="$(cat /configuration/broker.xml.modele)"
+    modele="${modele//@NOM@/$TELESOIN_COURTIER_NOM}"
+    modele="${modele//@GRAPPE_UTILISATEUR@/$TELESOIN_COURTIER_GRAPPE_UTILISATEUR}"
+    modele="${modele//@GRAPPE_MOTDEPASSE@/$TELESOIN_COURTIER_GRAPPE_MOTDEPASSE}"
+    printf '%s\n' "$modele" > /rendu/broker.xml
+    if grep -q "PRIVATE KEY" /certificats/public.crt; then
+      cp /certificats/public.crt /tls/courtier.pem
+    else
+      cat /certificats/private.key /certificats/public.crt > /tls/courtier.pem
+    fi
+    chmod 0400 /tls/courtier.pem
+    echo "Courtier $TELESOIN_COURTIER_NOM préparé."
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: courtier
+  labels:
+    {{- include "telesoin.etiquettes" $composant | nindent 4 }}
+spec:
+  serviceName: courtier-paire
+  replicas: {{ .Values.courtier.repliques }}
+  podManagementPolicy: Parallel
+  selector:
+    matchLabels:
+      {{- include "telesoin.selecteur" $composant | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "telesoin.etiquettes" $composant | nindent 8 }}
+      annotations:
+        checksum/configuration: {{ toJson .Values.courtier | sha256sum }}
+    spec:
+      serviceAccountName: telesoin-services
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        {{- include "telesoin.securitePod" 1001 | nindent 8 }}
+      {{- include "telesoin.repartition" (dict "racine" $racine "composant" "courtier" "regle" .Values.courtier.repartitionParZone) | nindent 6 }}
+      initContainers:
+        - name: preparer
+          image: {{ include "telesoin.image" (list . .Values.images.courtier) }}
+          imagePullPolicy: {{ .Values.images.politiqueDeTirage }}
+          command: ["bash", "/configuration/preparer.sh"]
+          securityContext:
+            {{- include "telesoin.securiteConteneur" . | nindent 12 }}
+          env:
+            - name: TELESOIN_COURTIER_NOM
+              valueFrom: { fieldRef: { fieldPath: metadata.name } }
+            - { name: TELESOIN_COURTIER_GRAPPE_UTILISATEUR, value: {{ .Values.courtier.utilisateurGrappe | quote }} }
+            - name: TELESOIN_COURTIER_GRAPPE_MOTDEPASSE
+              valueFrom: { secretKeyRef: { name: {{ $secret }}, key: TELESOIN_COURTIER_GRAPPE_MOTDEPASSE } }
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+            limits: { memory: 64Mi }
+          volumeMounts:
+            - { name: configuration, mountPath: /configuration, readOnly: true }
+            - { name: rendu, mountPath: /rendu }
+            - { name: tls, mountPath: /tls }
+            - { name: certificats-internes, mountPath: /certificats, readOnly: true }
+      containers:
+        - name: artemis
+          image: {{ include "telesoin.image" (list . .Values.images.courtier) }}
+          imagePullPolicy: {{ .Values.images.politiqueDeTirage }}
+          securityContext:
+            {{- include "telesoin.securiteConteneur" . | nindent 12 }}
+          env:
+            - { name: ARTEMIS_USER, value: {{ .Values.courtier.utilisateur | quote }} }
+            - name: ARTEMIS_PASSWORD
+              valueFrom: { secretKeyRef: { name: {{ $secret }}, key: ARTEMIS_PASSWORD } }
+            # Console et Jolokia sur la boucle locale; mémoire bornée sous la limite du conteneur.
+            - { name: EXTRA_ARGS, value: "--host 127.0.0.1 --http-host 127.0.0.1 --relax-jolokia --no-amqp-acceptor --no-mqtt-acceptor --no-hornetq-acceptor --java-memory {{ .Values.courtier.memoireJava }}" }
+            - { name: JAVA_ARGS_APPEND, value: "-Djava.io.tmpdir=/tmp" }
+          ports:
+            - { name: grappe, containerPort: 61616, protocol: TCP }
+          startupProbe:
+            exec: { command: ["bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/61613"] }
+            periodSeconds: 5
+            failureThreshold: 60
+          livenessProbe:
+            exec: { command: ["bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/61613"] }
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.courtier.ressources | nindent 12 }}
+          volumeMounts:
+            - { name: instance, mountPath: /var/lib/artemis-instance }
+            - { name: rendu, mountPath: /var/lib/artemis-instance/etc-override, readOnly: true }
+            - { name: tls, mountPath: /var/lib/artemis-tls, readOnly: true }
+            - { name: certificats-internes, mountPath: /certificats, readOnly: true }
+            - { name: temporaire, mountPath: /tmp }
+        {{- include "telesoin.relaisTls" (dict "racine" $racine "port" 61614 "amont" 61613 "sonde" "nc -z 127.0.0.1 61613") | nindent 8 }}
+      volumes:
+        - name: configuration
+          configMap:
+            name: courtier-configuration
+        - name: rendu
+          emptyDir: { sizeLimit: 1Mi }
+        - name: tls
+          emptyDir: { medium: Memory, sizeLimit: 1Mi }
+        - name: instance
+          emptyDir: { sizeLimit: 1Gi }
+        - name: temporaire
+          emptyDir: { sizeLimit: 128Mi }
+        {{- include "telesoin.volumesRelaisTls" . | nindent 8 }}
+---
+# Découverte des deux courtiers entre eux (connexion de grappe), y compris avant qu'ils soient prêts.
+apiVersion: v1
+kind: Service
+metadata:
+  name: courtier-paire
+  labels:
+    {{- include "telesoin.etiquettes" $composant | nindent 4 }}
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector:
+    {{- include "telesoin.selecteur" $composant | nindent 4 }}
+  ports:
+    - { name: grappe, port: 61616, targetPort: grappe, protocol: TCP }
+---
+# Service que joignent les API (TELESOIN_TEMPSREEL_COURTIER_HOTE=courtier-temps-reel) : un courtier prêt, l'un ou l'autre.
+apiVersion: v1
+kind: Service
+metadata:
+  name: courtier-temps-reel
+  labels:
+    {{- include "telesoin.etiquettes" $composant | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "telesoin.selecteur" $composant | nindent 4 }}
+  ports:
+    - { name: stomp-tls, port: 61614, targetPort: tls, protocol: TCP }
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: courtier
+  labels:
+    {{- include "telesoin.etiquettes" $composant | nindent 4 }}
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      {{- include "telesoin.selecteur" $composant | nindent 6 }}
+{{- end }}

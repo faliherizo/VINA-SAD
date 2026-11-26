@@ -1,0 +1,117 @@
+{{- if .Values.media.actif }}
+{{- $racine := . }}
+{{- $composant := dict "racine" $racine "composant" "media" }}
+{{- $secret := .Values.secrets.noms.media }}
+# Serveur média des appels (section 10.6). Aucun composant d'enregistrement n'est déployé (media/livekit.yaml).
+# Signalisation et API sur la boucle locale, derrière le relais TLS 7443 (ADR-0131) que l'Application Gateway joint
+# pour /rtc; trafic média direct (7981/TCP, 30300/UDP) par l'IP publique dédiée du Load Balancer (ADR-0133 § 4.1).
+# Une seule instance : plusieurs serveurs LiveKit exigent un Redis partagé (reste nommé à ADR-0136).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: media-configuration
+  labels:
+    {{- include "telesoin.etiquettes" $composant | nindent 4 }}
+data:
+  livekit.yaml: |-
+{{ .Files.Get "files/livekit.yaml" | indent 4 }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: media
+  labels:
+    {{- include "telesoin.etiquettes" $composant | nindent 4 }}
+spec:
+  replicas: 1
+  revisionHistoryLimit: 5
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "telesoin.selecteur" $composant | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "telesoin.etiquettes" $composant | nindent 8 }}
+      annotations:
+        checksum/configuration: {{ .Files.Get "files/livekit.yaml" | sha256sum }}
+    spec:
+      serviceAccountName: telesoin-services
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        {{- include "telesoin.securitePod" 65532 | nindent 8 }}
+      containers:
+        - name: livekit
+          image: {{ include "telesoin.image" (list . .Values.images.media) }}
+          imagePullPolicy: {{ .Values.images.politiqueDeTirage }}
+          args:
+            - --config
+            - /etc/livekit/livekit.yaml
+            - --node-ip
+            - {{ .Values.media.ipPublique | quote }}
+            - --bind
+            - 127.0.0.1
+          securityContext:
+            {{- include "telesoin.securiteConteneur" . | nindent 12 }}
+          env:
+            - name: TELESOIN_MEDIA_CLE
+              valueFrom: { secretKeyRef: { name: {{ $secret }}, key: TELESOIN_MEDIA_CLE } }
+            - name: TELESOIN_MEDIA_SECRET
+              valueFrom: { secretKeyRef: { name: {{ $secret }}, key: TELESOIN_MEDIA_SECRET } }
+            - name: LIVEKIT_KEYS
+              value: "$(TELESOIN_MEDIA_CLE): $(TELESOIN_MEDIA_SECRET)"
+          ports:
+            - { name: rtc-tcp, containerPort: 7981, protocol: TCP }
+            - { name: rtc-udp, containerPort: 30300, protocol: UDP }
+          resources:
+            {{- toYaml .Values.media.ressources | nindent 12 }}
+          volumeMounts:
+            - { name: configuration, mountPath: /etc/livekit, readOnly: true }
+            - { name: temporaire, mountPath: /tmp }
+        {{- include "telesoin.relaisTls" (dict "racine" $racine "port" 7443 "amont" 7880 "sonde" "wget -q -O /dev/null http://127.0.0.1:7880/") | nindent 8 }}
+      volumes:
+        - name: configuration
+          configMap:
+            name: media-configuration
+        - name: temporaire
+          emptyDir: { sizeLimit: 64Mi }
+        {{- include "telesoin.volumesRelaisTls" . | nindent 8 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: media
+  labels:
+    {{- include "telesoin.etiquettes" $composant | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "telesoin.selecteur" $composant | nindent 4 }}
+  ports:
+    - { name: https, port: 7443, targetPort: tls, protocol: TCP }
+{{- if .Values.media.servicePublic.actif }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: media-public
+  labels:
+    {{- include "telesoin.etiquettes" $composant | nindent 4 }}
+  {{- with .Values.media.servicePublic.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  type: LoadBalancer
+  # L'adresse du poste est conservée : LiveKit la voit telle quelle dans les échanges ICE.
+  externalTrafficPolicy: Local
+  selector:
+    {{- include "telesoin.selecteur" $composant | nindent 4 }}
+  ports:
+    - { name: rtc-tcp, port: 7981, targetPort: rtc-tcp, protocol: TCP }
+    - { name: rtc-udp, port: 30300, targetPort: rtc-udp, protocol: UDP }
+{{- end }}
+{{- end }}

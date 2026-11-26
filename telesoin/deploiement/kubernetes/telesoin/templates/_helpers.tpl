@@ -1,0 +1,192 @@
+{{/*
+Étiquettes communes et sélecteurs. Les noms sont fixes (voir values.yaml) : « composant » distingue les pods.
+*/}}
+{{- define "telesoin.etiquettes" -}}
+app.kubernetes.io/name: telesoin
+app.kubernetes.io/instance: {{ .racine.Release.Name }}
+app.kubernetes.io/part-of: telesoin
+app.kubernetes.io/managed-by: {{ .racine.Release.Service }}
+app.kubernetes.io/version: {{ .racine.Values.version | quote }}
+app.kubernetes.io/component: {{ .composant }}
+helm.sh/chart: {{ printf "%s-%s" .racine.Chart.Name .racine.Chart.Version }}
+{{- end }}
+
+{{- define "telesoin.selecteur" -}}
+app.kubernetes.io/name: telesoin
+app.kubernetes.io/instance: {{ .racine.Release.Name }}
+app.kubernetes.io/component: {{ .composant }}
+{{- end }}
+
+{{/* Adresse d'une image : registre facultatif, dépôt, étiquette. Arguments : (list $ .Values.images.x). */}}
+{{- define "telesoin.image" -}}
+{{- $racine := index . 0 -}}
+{{- $image := index . 1 -}}
+{{- if $racine.Values.images.registre -}}
+{{ printf "%s/%s:%s" $racine.Values.images.registre $image.depot $image.etiquette }}
+{{- else -}}
+{{ printf "%s:%s" $image.depot $image.etiquette }}
+{{- end -}}
+{{- end }}
+
+{{/* Pod Security « restricted » au niveau du pod. Argument : l'identifiant numérique du compte de l'image. */}}
+{{- define "telesoin.securitePod" -}}
+runAsNonRoot: true
+runAsUser: {{ . }}
+runAsGroup: {{ . }}
+fsGroup: {{ . }}
+seccompProfile:
+  type: RuntimeDefault
+{{- end }}
+
+{{/* Pod Security « restricted » au niveau du conteneur : système de fichiers en lecture seule, capacités retirées. */}}
+{{- define "telesoin.securiteConteneur" -}}
+allowPrivilegeEscalation: false
+readOnlyRootFilesystem: true
+runAsNonRoot: true
+capabilities:
+  drop: ["ALL"]
+seccompProfile:
+  type: RuntimeDefault
+{{- end }}
+
+{{- define "telesoin.keyvault" -}}
+{{- eq .Values.secrets.fournisseur "keyvault" -}}
+{{- end }}
+
+{{/*
+Volume du pilote CSI (Key Vault) d'un pod : sa présence déclenche la synchronisation du secret Kubernetes que le pod
+lit. Arguments : dict racine, classe (nom de la SecretProviderClass).
+*/}}
+{{- define "telesoin.volumeCsi" -}}
+{{- if eq .racine.Values.secrets.fournisseur "keyvault" }}
+- name: coffre-de-secrets
+  csi:
+    driver: secrets-store.csi.k8s.io
+    readOnly: true
+    volumeAttributes:
+      secretProviderClass: {{ .classe }}
+{{- end }}
+{{- end }}
+
+{{- define "telesoin.montageCsi" -}}
+{{- if eq .Values.secrets.fournisseur "keyvault" }}
+- name: coffre-de-secrets
+  mountPath: /mnt/coffre-de-secrets
+  readOnly: true
+{{- end }}
+{{- end }}
+
+{{/*
+Relais TLS d'un service interne (Devis 16.9, ADR-0131), en conteneur voisin : même espace réseau que le service, qui
+n'écoute que sur la boucle locale. Configuration identique au docker-compose (files/, comparé à outils/tls par
+outils/kubernetes/verifier-le-chart.sh). Arguments : dict racine, port, amont, sonde (commande de disponibilité).
+*/}}
+{{- define "telesoin.relaisTls" -}}
+- name: relais-tls
+  image: {{ include "telesoin.image" (list .racine .racine.Values.images.relaisTls) }}
+  imagePullPolicy: {{ .racine.Values.images.politiqueDeTirage }}
+  securityContext:
+    {{- include "telesoin.securiteConteneur" . | nindent 4 }}
+    runAsUser: 101
+    runAsGroup: 101
+  env:
+    - { name: TELESOIN_TLS_SERVICE_PORT, value: {{ .port | quote }} }
+    - { name: TELESOIN_TLS_SERVICE_AMONT, value: {{ .amont | quote }} }
+  ports:
+    - { name: tls, containerPort: {{ .port }}, protocol: TCP }
+  readinessProbe:
+    exec:
+      command: ["sh", "-c", {{ .sonde | quote }}]
+    periodSeconds: 10
+    failureThreshold: 3
+  livenessProbe:
+    tcpSocket: { port: {{ .port }} }
+    periodSeconds: 20
+  resources:
+    requests: { cpu: 10m, memory: 16Mi }
+    limits: { memory: 64Mi }
+  volumeMounts:
+    - { name: relais-tls-configuration, mountPath: /etc/nginx/nginx.conf, subPath: nginx.conf, readOnly: true }
+    - { name: relais-tls-configuration, mountPath: /etc/nginx/templates/service.conf.stream-template, subPath: service.conf.stream-template, readOnly: true }
+    - { name: relais-tls-flux, mountPath: /etc/nginx/stream-conf.d }
+    - { name: relais-tls-temporaire, mountPath: /tmp }
+    - { name: certificats-internes, mountPath: /certificats, readOnly: true }
+    {{- include "telesoin.montageCsi" .racine | nindent 4 }}
+{{- end }}
+
+{{- define "telesoin.volumesRelaisTls" -}}
+- name: relais-tls-configuration
+  configMap:
+    name: relais-tls-de-service
+- name: relais-tls-flux
+  emptyDir: { sizeLimit: 1Mi }
+- name: relais-tls-temporaire
+  emptyDir: { sizeLimit: 16Mi }
+- name: certificats-internes
+  secret:
+    secretName: {{ .Values.secrets.noms.certificatsInternes }}
+    defaultMode: 0440
+{{- include "telesoin.volumeCsi" (dict "racine" . "classe" "telesoin-services") }}
+{{- end }}
+
+{{/* Répartition sur les zones et les nœuds. Arguments : dict racine, composant, regle (DoNotSchedule | ScheduleAnyway). */}}
+{{- define "telesoin.repartition" -}}
+topologySpreadConstraints:
+  - maxSkew: 1
+    topologyKey: topology.kubernetes.io/zone
+    whenUnsatisfiable: {{ .regle }}
+    labelSelector:
+      matchLabels:
+        {{- include "telesoin.selecteur" . | nindent 8 }}
+  - maxSkew: 1
+    topologyKey: kubernetes.io/hostname
+    whenUnsatisfiable: ScheduleAnyway
+    labelSelector:
+      matchLabels:
+        {{- include "telesoin.selecteur" . | nindent 8 }}
+affinity:
+  podAntiAffinity:
+    preferredDuringSchedulingIgnoredDuringExecution:
+      - weight: 100
+        podAffinityTerm:
+          topologyKey: topology.kubernetes.io/zone
+          labelSelector:
+            matchLabels:
+              {{- include "telesoin.selecteur" . | nindent 14 }}
+{{- end }}
+
+{{/* Autorité de la base dans les pods qui la joignent (verify-full, ADR-0116) : /certificats-base/ca.crt. */}}
+{{- define "telesoin.urlJdbc" -}}
+{{- $hote := required "base.hote est requis : nom du serveur PostgreSQL (Flexible Server)" .Values.base.hote -}}
+jdbc:postgresql://{{ $hote }}:{{ .Values.base.port }}/{{ .Values.base.nom }}?sslmode=verify-full&sslrootcert=/certificats-base/ca.crt
+{{- end }}
+
+{{/*
+Volume de l'autorité de la base : le ConfigMap rendu de base.autoritePem, ou à défaut le ca.crt d'un secret (grappe
+locale). Arguments : dict racine, configMap (nom), secret (nom).
+*/}}
+{{- define "telesoin.volumeAutoriteBase" -}}
+- name: base-autorite
+  {{- if .racine.Values.base.autoritePem }}
+  configMap:
+    name: {{ .configMap }}
+  {{- else }}
+  secret:
+    secretName: {{ .secret }}
+    defaultMode: 0440
+    items:
+      - { key: ca.crt, path: ca.crt }
+  {{- end }}
+{{- end }}
+
+{{/* Sortie vers le DNS de la grappe (CoreDNS, k8s-app=kube-dns sur AKS comme sur k3s). */}}
+{{- define "telesoin.sortieDns" -}}
+- to:
+    - namespaceSelector:
+        matchLabels: { kubernetes.io/metadata.name: kube-system }
+      podSelector:
+        matchLabels: { k8s-app: kube-dns }
+  ports:
+    - { protocol: UDP, port: 53 }
+    - { protocol: TCP, port: 53 }
+{{- end }}

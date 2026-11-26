@@ -1,0 +1,66 @@
+# ---------------------------------------------------------------------------
+# Production — AKS en Canada Central, trois zones (ADR-0133, ADR-0136).
+#
+#   helm upgrade --install telesoin deploiement/kubernetes/telesoin -n telesoin \
+#     -f deploiement/kubernetes/telesoin/values-production.yaml -f <valeurs de l'abonnement>.yaml
+#
+# Les valeurs laissées vides dépendent de l'abonnement Azure, des noms publics ou de l'hébergeur (⛔) : elles viennent
+# d'un fichier de valeurs tenu par l'exploitation, hors dépôt. Le rendu échoue tant qu'il en manque une.
+# ---------------------------------------------------------------------------
+environnement: production
+
+images:
+  registre: ""                 # <registre>.azurecr.io (⛔ abonnement)
+  politiqueDeTirage: IfNotPresent
+
+secrets:
+  fournisseur: keyvault
+  keyVault:
+    nom: ""                    # ⛔ abonnement
+    locataire: ""              # ⛔ abonnement
+
+identites:
+  api: { clientId: "" }        # ⛔ identité gérée de l'API
+  migration: { clientId: "" }  # ⛔ identité gérée des migrations (seule à lire le mot de passe du propriétaire)
+  services: { clientId: "" }   # ⛔ identité gérée des services internes
+
+base:
+  hote: ""                     # <serveur>.postgres.database.azure.com (⛔ abonnement)
+  # Autorités publiques du certificat de Flexible Server, telles que Microsoft les désigne (⛔ à reprendre à la souscription).
+  autoritePem: ""
+  contextes: ""
+  reseau: []                   # sous-réseau délégué de Flexible Server (⛔ plan d'adressage)
+
+api:
+  repliques: 3
+  repartitionParZone: DoNotSchedule
+  autoscaling: { actif: true, minimum: 3, maximum: 9, cibleCpu: 70 }
+  configuration:
+    TELESOIN_ANCRAGE_TYPE: azure-blob
+    TELESOIN_ANTIVIRUS_SI_NON_ANALYSE: REFUSER
+
+ui:
+  repliques: 3
+  repartitionParZone: DoNotSchedule
+
+entree:
+  actif: true
+  hote: ""                     # nom public (E-13 ⛔)
+  certificatAppGw: ""          # ⛔ certificat public au Key Vault
+  racineDeConfianceAppGw: ""   # ⛔ racine interne chargée dans la passerelle
+  reseau: []                   # sous-réseau de l'Application Gateway (⛔ plan d'adressage)
+
+clamav:
+  actif: true
+  miseAJour: true
+
+media:
+  actif: true
+  ipPublique: ""               # IP publique dédiée du Load Balancer (⛔ abonnement)
+  servicePublic:
+    actif: true
+
+courtier:
+  actif: true
+  repliques: 2
+  repartitionParZone: DoNotSchedule

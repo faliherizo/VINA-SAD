@@ -1,0 +1,129 @@
+{{- if .Values.clamav.actif }}
+{{- $racine := . }}
+{{- $composant := dict "racine" $racine "composant" "clamav" }}
+# Antivirus des fichiers reçus (Devis 3.7, 8.4; ADR-0094). clamd n'écoute que sur la boucle locale; son relais TLS
+# (3311) est le seul port joignable, par l'API seulement (Devis 16.9, ADR-0131). Le point d'entrée de l'image (qui
+# réécrit sa configuration et change de compte) n'est pas utilisé : clamd et freshclam tournent sous le compte clamav
+# avec la configuration ci-dessous, système de fichiers en lecture seule.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: clamav-configuration
+  labels:
+    {{- include "telesoin.etiquettes" $composant | nindent 4 }}
+data:
+  clamd.conf: |
+    Foreground yes
+    LogTime yes
+    PidFile /tmp/clamd.pid
+    TemporaryDirectory /tmp
+    DatabaseDirectory /var/lib/clamav
+    TCPSocket 3310
+    TCPAddr 127.0.0.1
+    # Au-dessus du plafond des pièces transmises par l'API (25 Mio, telesoin.antivirus.clamav.taille-maximale).
+    StreamMaxLength 30M
+    MaxThreads 10
+    # Un rechargement des signatures ne double pas la mémoire : les analyses attendent quelques secondes.
+    ConcurrentDatabaseReload no
+  freshclam.conf: |
+    Foreground yes
+    PidFile /tmp/freshclam.pid
+    DatabaseDirectory /var/lib/clamav
+    DatabaseMirror database.clamav.net
+    NotifyClamd /etc/clamav-telesoin/clamd.conf
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: clamav
+  labels:
+    {{- include "telesoin.etiquettes" $composant | nindent 4 }}
+spec:
+  replicas: 1
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      {{- include "telesoin.selecteur" $composant | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "telesoin.etiquettes" $composant | nindent 8 }}
+    spec:
+      serviceAccountName: telesoin-services
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        {{- include "telesoin.securitePod" 100 | nindent 8 }}
+      initContainers:
+        # Les signatures de l'image, recopiées dans un volume que freshclam peut mettre à jour.
+        - name: signatures
+          image: {{ include "telesoin.image" (list . .Values.images.clamav) }}
+          imagePullPolicy: {{ .Values.images.politiqueDeTirage }}
+          command: ["sh", "-c", "cp /var/lib/clamav/*.cvd /signatures/"]
+          securityContext:
+            {{- include "telesoin.securiteConteneur" . | nindent 12 }}
+          resources:
+            requests: { cpu: 50m, memory: 32Mi }
+            limits: { memory: 128Mi }
+          volumeMounts:
+            - { name: signatures, mountPath: /signatures }
+      containers:
+        - name: clamd
+          image: {{ include "telesoin.image" (list . .Values.images.clamav) }}
+          imagePullPolicy: {{ .Values.images.politiqueDeTirage }}
+          command: ["clamd", "--foreground", "--config-file=/etc/clamav-telesoin/clamd.conf"]
+          securityContext:
+            {{- include "telesoin.securiteConteneur" . | nindent 12 }}
+          # Le chargement des signatures prend une à trois minutes.
+          startupProbe:
+            exec: { command: ["nc", "-z", "127.0.0.1", "3310"] }
+            periodSeconds: 10
+            failureThreshold: 36
+          livenessProbe:
+            exec: { command: ["nc", "-z", "127.0.0.1", "3310"] }
+            periodSeconds: 30
+          resources:
+            {{- toYaml .Values.clamav.ressources | nindent 12 }}
+          volumeMounts:
+            - { name: configuration, mountPath: /etc/clamav-telesoin, readOnly: true }
+            - { name: signatures, mountPath: /var/lib/clamav }
+            - { name: temporaire, mountPath: /tmp }
+        {{- if .Values.clamav.miseAJour }}
+        - name: freshclam
+          image: {{ include "telesoin.image" (list . .Values.images.clamav) }}
+          imagePullPolicy: {{ .Values.images.politiqueDeTirage }}
+          command: ["freshclam", "--daemon", "--foreground", "--stdout", "--checks=12", "--config-file=/etc/clamav-telesoin/freshclam.conf"]
+          securityContext:
+            {{- include "telesoin.securiteConteneur" . | nindent 12 }}
+          resources:
+            requests: { cpu: 10m, memory: 64Mi }
+            limits: { memory: 512Mi }
+          volumeMounts:
+            - { name: configuration, mountPath: /etc/clamav-telesoin, readOnly: true }
+            - { name: signatures, mountPath: /var/lib/clamav }
+            - { name: temporaire, mountPath: /tmp }
+        {{- end }}
+        {{- include "telesoin.relaisTls" (dict "racine" $racine "port" 3311 "amont" 3310 "sonde" "nc -z 127.0.0.1 3310") | nindent 8 }}
+      volumes:
+        - name: configuration
+          configMap:
+            name: clamav-configuration
+        - name: signatures
+          emptyDir: { sizeLimit: 1Gi }
+        - name: temporaire
+          emptyDir: { sizeLimit: 512Mi }
+        {{- include "telesoin.volumesRelaisTls" . | nindent 8 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: clamav
+  labels:
+    {{- include "telesoin.etiquettes" $composant | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "telesoin.selecteur" $composant | nindent 4 }}
+  ports:
+    - { name: tls, port: 3311, targetPort: tls, protocol: TCP }
+{{- end }}

@@ -1,0 +1,34 @@
+# ---------------------------------------------------------------------------
+# Démonstration et formation sur AKS (Devis 13.14 : environnement distinct, données fictives, ADR-0136) : mêmes
+# mécanismes que la production, abonnement et Key Vault distincts, contexte Liquibase « demo » (cohorte fictive),
+# deux répliques. Le serveur OVH de démonstration reste en docker-compose (ADR-0133).
+# ---------------------------------------------------------------------------
+environnement: formation
+
+secrets:
+  fournisseur: keyvault
+
+base:
+  contextes: demo
+
+api:
+  repliques: 2
+  repartitionParZone: ScheduleAnyway
+  autoscaling: { actif: true, minimum: 2, maximum: 3, cibleCpu: 75 }
+  ressources:
+    requests: { cpu: 250m, memory: 768Mi }
+    limits: { memory: 1280Mi }
+  configuration:
+    TELESOIN_ANCRAGE_TYPE: azure-blob
+
+ui:
+  repliques: 2
+  repartitionParZone: ScheduleAnyway
+
+clamav:
+  miseAJour: true
+
+courtier:
+  repliques: 2
+  repartitionParZone: ScheduleAnyway
+  memoireJava: 384M

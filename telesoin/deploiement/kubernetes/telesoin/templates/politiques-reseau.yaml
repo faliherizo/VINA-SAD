@@ -1,0 +1,198 @@
+{{- $racine := . }}
+{{- $sel := dict "racine" $racine }}
+# Politiques réseau : refus par défaut, entrée comme sortie, puis les seuls flux de la fiche (ADR-0133 § 4.2,
+# ADR-0136). Le travail de migration a la sienne (migration.yaml).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: refus-par-defaut
+  labels:
+    {{- include "telesoin.etiquettes" (dict "racine" $racine "composant" "reseau") | nindent 4 }}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: sortie-dns
+  labels:
+    {{- include "telesoin.etiquettes" (dict "racine" $racine "composant" "reseau") | nindent 4 }}
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    {{- include "telesoin.sortieDns" . | nindent 4 }}
+---
+# Interface : depuis l'Application Gateway seulement, sur le relais TLS; vers l'API seulement.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ui
+  labels:
+    {{- include "telesoin.etiquettes" (dict "racine" $racine "composant" "ui") | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "telesoin.selecteur" (dict "racine" $racine "composant" "ui") | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    {{- if .Values.entree.reseau }}
+    - from:
+        {{- toYaml .Values.entree.reseau | nindent 8 }}
+      ports:
+        - { protocol: TCP, port: 8443 }
+    {{- end }}
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- include "telesoin.selecteur" (dict "racine" $racine "composant" "api") | nindent 14 }}
+      ports:
+        - { protocol: TCP, port: 8080 }
+---
+# API : depuis l'interface et la supervision; vers la base, l'antivirus, le courtier et les services Azure (HTTPS).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: api
+  labels:
+    {{- include "telesoin.etiquettes" (dict "racine" $racine "composant" "api") | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "telesoin.selecteur" (dict "racine" $racine "composant" "api") | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- include "telesoin.selecteur" (dict "racine" $racine "composant" "ui") | nindent 14 }}
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: {{ .Values.api.supervision.espaceDeNoms }} }
+      ports:
+        - { protocol: TCP, port: 8080 }
+  egress:
+    {{- if .Values.base.reseau }}
+    - to:
+        {{- toYaml .Values.base.reseau | nindent 8 }}
+      ports:
+        - { protocol: TCP, port: {{ .Values.base.port }} }
+    {{- end }}
+    {{- if .Values.clamav.actif }}
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- include "telesoin.selecteur" (dict "racine" $racine "composant" "clamav") | nindent 14 }}
+      ports:
+        - { protocol: TCP, port: 3311 }
+    {{- end }}
+    {{- if .Values.courtier.actif }}
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- include "telesoin.selecteur" (dict "racine" $racine "composant" "courtier") | nindent 14 }}
+      ports:
+        - { protocol: TCP, port: 61614 }
+    {{- end }}
+    {{- if .Values.api.sortiesHttps }}
+    - to:
+        {{- toYaml .Values.api.sortiesHttps | nindent 8 }}
+      ports:
+        - { protocol: TCP, port: 443 }
+    {{- end }}
+{{- if .Values.clamav.actif }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: clamav
+  labels:
+    {{- include "telesoin.etiquettes" (dict "racine" $racine "composant" "clamav") | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "telesoin.selecteur" (dict "racine" $racine "composant" "clamav") | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- include "telesoin.selecteur" (dict "racine" $racine "composant" "api") | nindent 14 }}
+      ports:
+        - { protocol: TCP, port: 3311 }
+  egress:
+    {{- if and .Values.clamav.miseAJour .Values.clamav.sorties }}
+    # freshclam : base de signatures (HTTPS).
+    - to:
+        {{- toYaml .Values.clamav.sorties | nindent 8 }}
+      ports:
+        - { protocol: TCP, port: 443 }
+    {{- end }}
+{{- end }}
+{{- if .Values.media.actif }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: media
+  labels:
+    {{- include "telesoin.etiquettes" (dict "racine" $racine "composant" "media") | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "telesoin.selecteur" (dict "racine" $racine "composant" "media") | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    {{- if .Values.entree.reseau }}
+    # Signalisation (/rtc) par l'Application Gateway, sur le relais TLS.
+    - from:
+        {{- toYaml .Values.entree.reseau | nindent 8 }}
+      ports:
+        - { protocol: TCP, port: 7443 }
+    {{- end }}
+    # Média des postes, de n'importe où : c'est le rôle de l'IP publique dédiée.
+    - ports:
+        - { protocol: TCP, port: 7981 }
+        - { protocol: UDP, port: 30300 }
+  egress:
+    # Vérifications ICE vers les candidats des postes (UDP), sans autre sortie.
+    - to:
+        - ipBlock: { cidr: 0.0.0.0/0 }
+      ports:
+        - { protocol: UDP }
+{{- end }}
+{{- if .Values.courtier.actif }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: courtier
+  labels:
+    {{- include "telesoin.etiquettes" (dict "racine" $racine "composant" "courtier") | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "telesoin.selecteur" (dict "racine" $racine "composant" "courtier") | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- include "telesoin.selecteur" (dict "racine" $racine "composant" "api") | nindent 14 }}
+      ports:
+        - { protocol: TCP, port: 61614 }
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- include "telesoin.selecteur" (dict "racine" $racine "composant" "courtier") | nindent 14 }}
+      ports:
+        - { protocol: TCP, port: 61616 }
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- include "telesoin.selecteur" (dict "racine" $racine "composant" "courtier") | nindent 14 }}
+      ports:
+        - { protocol: TCP, port: 61616 }
+{{- end }}

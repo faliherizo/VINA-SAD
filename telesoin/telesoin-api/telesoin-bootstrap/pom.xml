@@ -67,6 +67,15 @@
       <groupId>org.liquibase</groupId>
       <artifactId>liquibase-core</artifactId>
     </dependency>
+    <!-- Dépendance facultative de liquibase-core : son outil en ligne de commande. Le travail « migration » de
+         Kubernetes joue les migrations avec le jar de l'API, sous le propriétaire du schéma, et l'API ne migre
+         plus (ADR-0136). Même version de Liquibase, mêmes fichiers, mêmes sommes de contrôle que sous Spring. -->
+    <dependency>
+      <groupId>info.picocli</groupId>
+      <artifactId>picocli</artifactId>
+      <version>4.7.7</version>
+      <scope>runtime</scope>
+    </dependency>
     <dependency>
       <groupId>com.h2database</groupId>
       <artifactId>h2</artifactId>
