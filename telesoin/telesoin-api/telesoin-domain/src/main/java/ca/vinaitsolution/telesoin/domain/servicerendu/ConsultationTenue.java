@@ -14,7 +14,8 @@ public record ConsultationTenue(UUID consultation, IdentifiantUsager usager, Ins
 
     public ConsultationTenue {
         if (consultation == null || usager == null || realiseeA == null || auteur == null || auteur.isBlank()) {
-            throw new RegleMetierViolee("Une consultation tenue nomme sa consultation, son usager, son moment et son "
+            throw new RegleMetierViolee("refus.domaine.servicerendu.consultation-tenue-nomme-sa-consultation-son",
+                    "Une consultation tenue nomme sa consultation, son usager, son moment et son "
                     + "auteur.");
         }
         motif = motif == null ? "" : motif;

@@ -26,7 +26,8 @@ public record ServiceDeclareParLePartenaire(UUID identifiant, IdentifiantEtablis
         public Prestation {
             description = Coordonnees.nettoyer(description, TEXTE_MAXIMAL, "La description du service");
             if (rendu == null || description == null) {
-                throw new RegleMetierViolee("Un service déclaré dit le jour où il a été rendu et ce qui a été fait.");
+                throw new RegleMetierViolee("refus.domaine.partenaire.service-declare-dit-jour-ete-rendu-ete-fait",
+                        "Un service déclaré dit le jour où il a été rendu et ce qui a été fait.");
             }
             if (dureeEnMinutes < 1 || dureeEnMinutes > DUREE_MAXIMALE) {
                 throw new RegleMetierViolee("La durée d'un service se compte de 1 à %d minutes."
@@ -40,10 +41,12 @@ public record ServiceDeclareParLePartenaire(UUID identifiant, IdentifiantEtablis
         public Decision {
             motif = Coordonnees.nettoyer(motif, TEXTE_MAXIMAL, "Le motif");
             if (par == null || par.isBlank() || le == null) {
-                throw new RegleMetierViolee("Une décision sur un service déclaré est imputable et datée.");
+                throw new RegleMetierViolee("refus.domaine.partenaire.decision-service-declare-imputable-datee",
+                        "Une décision sur un service déclaré est imputable et datée.");
             }
             if (!reconnu && motif == null) {
-                throw new RegleMetierViolee("Contester un service déclaré exige un motif.");
+                throw new RegleMetierViolee("refus.domaine.partenaire.contester-service-declare-exige-motif",
+                        "Contester un service déclaré exige un motif.");
             }
         }
     }
@@ -57,7 +60,8 @@ public record ServiceDeclareParLePartenaire(UUID identifiant, IdentifiantEtablis
         Objects.requireNonNull(prestation, "prestation");
         decision = decision == null ? Optional.empty() : decision;
         if (declarePar == null || declarePar.isBlank() || declareLe == null) {
-            throw new RegleMetierViolee("Un service déclaré est imputable et daté.");
+            throw new RegleMetierViolee("refus.domaine.partenaire.service-declare-imputable-date",
+                    "Un service déclaré est imputable et daté.");
         }
     }
 
@@ -69,10 +73,12 @@ public record ServiceDeclareParLePartenaire(UUID identifiant, IdentifiantEtablis
                                                          Declaration declaration) {
         mandat.exigerEnCours();
         if (prestation.rendu().isAfter(declaration.aujourdhui())) {
-            throw new RegleMetierViolee("Un service se déclare une fois rendu, pas à l'avance.");
+            throw new RegleMetierViolee("refus.domaine.partenaire.service-declare-fois-rendu-avance",
+                    "Un service se déclare une fois rendu, pas à l'avance.");
         }
         if (prestation.rendu().isBefore(declaration.confieLe())) {
-            throw new RegleMetierViolee("Un service déclaré est rendu après que le mandat a été confié.");
+            throw new RegleMetierViolee("refus.domaine.partenaire.service-declare-rendu-apres-mandat-ete-confie",
+                    "Un service déclaré est rendu après que le mandat a été confié.");
         }
         return new ServiceDeclareParLePartenaire(identifiant, mandat.etablissement(), mandat.identifiant(),
                 mandat.partenaire(), mandat.usager(), prestation, declaration.par(), declaration.le(),
@@ -91,7 +97,8 @@ public record ServiceDeclareParLePartenaire(UUID identifiant, IdentifiantEtablis
     public ServiceDeclareParLePartenaire decider(Decision laDecision) {
         Objects.requireNonNull(laDecision, "decision");
         if (estDecide()) {
-            throw new RegleMetierViolee("Ce service déclaré a déjà été reconnu ou contesté.");
+            throw new RegleMetierViolee("refus.domaine.partenaire.service-declare-deja-ete-reconnu-conteste",
+                    "Ce service déclaré a déjà été reconnu ou contesté.");
         }
         return new ServiceDeclareParLePartenaire(identifiant, etablissement, mandat, partenaire, usager, prestation,
                 declarePar, declareLe, Optional.of(laDecision));

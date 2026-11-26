@@ -51,7 +51,8 @@ public class GererLesListesDAttente {
         AccesAuxDemandes.exigerLaGestionDesListes(contexte);
         DemandeDeService inscrite = acces.demande(contexte, demande, AccesAuxDemandes.GERER_LES_LISTES);
         if (listes.activeDe(contexte, inscrite.identifiant()).isPresent()) {
-            throw new RegleMetierViolee("Cette demande est déjà inscrite sur la liste d'attente de son service.");
+            throw new RegleMetierViolee("refus.application.demande.demande-deja-inscrite-liste-attente-son-service",
+                    "Cette demande est déjà inscrite sur la liste d'attente de son service.");
         }
         InscriptionEnListeDAttente inscription = InscriptionEnListeDAttente.inscrire(
                 acces.sources().identifiants().get(), inscrite, acces.sources().identifiants().get(),
@@ -133,7 +134,8 @@ public class GererLesListesDAttente {
 
     private static UUID exiger(UUID service) {
         if (service == null) {
-            throw new RegleMetierViolee("Une liste d'attente est celle d'un service : choisissez-le.");
+            throw new RegleMetierViolee("refus.application.demande.liste-attente-celle-service-choisissez",
+                    "Une liste d'attente est celle d'un service : choisissez-le.");
         }
         return service;
     }

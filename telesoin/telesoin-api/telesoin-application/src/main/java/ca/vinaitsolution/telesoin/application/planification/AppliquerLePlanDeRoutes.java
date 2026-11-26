@@ -82,11 +82,13 @@ public class AppliquerLePlanDeRoutes {
     public VueApplication appliquer(ContexteAutorisation contexte, UUID equipe, CommandeApplication commande) {
         AccesALaPlanification.exigerLaPlanification(contexte);
         if (commande == null || commande.jour() == null) {
-            throw new RegleMetierViolee("Choisissez le jour du plan à appliquer.");
+            throw new RegleMetierViolee("refus.application.planification.choisissez-jour-plan-appliquer",
+                    "Choisissez le jour du plan à appliquer.");
         }
         Equipe lue = acces.equipe(contexte, equipe, AccesALaPlanification.PLANIFIER);
         VersionDePlan version = routes.derniere(contexte, lue.identifiant(), commande.jour())
-                .orElseThrow(() -> new RegleMetierViolee("Aucun plan de routes pour ce jour : optimisez d'abord les "
+                .orElseThrow(() -> new RegleMetierViolee("refus.application.planification.aucun-plan-routes-jour-optimisez-abord-routes",
+                        "Aucun plan de routes pour ce jour : optimisez d'abord les "
                         + "routes."));
         ValeurDeReferentiel motif = acces.sources().referentiels().exigerActive(contexte.etablissement(),
                 ReferentielsDeLaPlanification.MOTIF_DE_TRANSFERT, commande.motif());

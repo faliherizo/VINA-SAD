@@ -77,7 +77,8 @@ public class GererLesDoublonsDUsagers {
     private DoublonDUsagers doublon(ContexteAutorisation contexte, UUID identifiant) {
         exiger(contexte);
         return doublons.parIdentifiant(contexte, identifiant)
-                .orElseThrow(() -> new RessourceIntrouvable("Doublon introuvable."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.usager.doublon-introuvable",
+                        "Doublon introuvable."));
     }
 
     private VueDoublon decider(ContexteAutorisation contexte, DoublonDUsagers decide) {

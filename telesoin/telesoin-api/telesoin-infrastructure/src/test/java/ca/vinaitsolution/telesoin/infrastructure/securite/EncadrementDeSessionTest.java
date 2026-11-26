@@ -133,6 +133,11 @@ class EncadrementDeSessionTest {
             assertThat(refusee.getHeader(RefusDeSession.ENTETE)).isEqualTo("second-facteur-a-enroler");
             assertThat(passer(protection, "POST", "/api/second-facteur/confirmation").getStatus()).isEqualTo(200);
             assertThat(passer(protection, "GET", "/api/session").getStatus()).isEqualTo(200);
+            // Critère 1.2 (ADR-0123) : l'enrôlement s'affiche dans la langue du profil.
+            assertThat(passer(protection, "GET", "/api/mon-compte/langue").getStatus()).isEqualTo(200);
+            assertThat(passer(protection, "PUT", "/api/mon-compte/langue").getStatus()).isEqualTo(200);
+            assertThat(passer(protection, "GET", "/api/interface/libelles").getStatus()).isEqualTo(200);
+            assertThat(passer(protection, "GET", "/api/interface/libelles/autre").getStatus()).isEqualTo(403);
             EtablirLaSessionHttp.constaterLEnrolement(session);
             assertThat(passer(protection, "GET", "/api/alertes").getStatus()).isEqualTo(200);
             EtablirLaSessionHttp.constaterLEnrolement(null);

@@ -16,11 +16,13 @@ public record DecisionSurCorrection(UUID identifiant, UUID version, boolean appr
 
     public DecisionSurCorrection {
         if (identifiant == null || version == null || par == null || par.isBlank() || le == null) {
-            throw new RegleMetierViolee("Une décision vise une correction, et nomme son auteur et sa date.");
+            throw new RegleMetierViolee("refus.domaine.servicerendu.decision-vise-correction-nomme-son-auteur-sa",
+                    "Une décision vise une correction, et nomme son auteur et sa date.");
         }
         motif = motif == null ? Optional.empty() : motif.map(String::strip).filter(texte -> !texte.isEmpty());
         if (!approuvee && motif.isEmpty()) {
-            throw new RegleMetierViolee("Un refus dit pourquoi : le motif est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.servicerendu.refus-dit-pourquoi-motif-obligatoire",
+                    "Un refus dit pourquoi : le motif est obligatoire.");
         }
         if (motif.map(String::length).orElse(0) > MOTIF_MAXIMAL) {
             throw new RegleMetierViolee("Le motif tient en %d caractères.".formatted(MOTIF_MAXIMAL));

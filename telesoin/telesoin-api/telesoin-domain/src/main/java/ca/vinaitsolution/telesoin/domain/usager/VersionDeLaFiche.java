@@ -10,7 +10,8 @@ public record VersionDeLaFiche(int numero, ModificationDeLaFiche modification) {
 
     public VersionDeLaFiche {
         if (numero < 1 || modification == null) {
-            throw new RegleMetierViolee("Une version de fiche a un rang à partir de 1 et une modification.");
+            throw new RegleMetierViolee("refus.domaine.usager.version-fiche-rang-partir-1-modification",
+                    "Une version de fiche a un rang à partir de 1 et une modification.");
         }
     }
 }

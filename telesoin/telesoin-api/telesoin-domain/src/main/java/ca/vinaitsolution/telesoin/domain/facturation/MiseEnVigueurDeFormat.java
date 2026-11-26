@@ -17,7 +17,8 @@ public record MiseEnVigueurDeFormat(UUID identifiant, Optional<UUID> prestataire
     public MiseEnVigueurDeFormat {
         if (identifiant == null || prestataire == null || format == null || par == null || par.isBlank()
                 || le == null) {
-            throw new RegleMetierViolee("Un changement de format a un auteur et un instant.");
+            throw new RegleMetierViolee("refus.domaine.facturation.changement-format-auteur-instant",
+                    "Un changement de format a un auteur et un instant.");
         }
         motif = TexteDeFormat.exiger(motif, MOTIF_MAXIMUM, "Le motif du changement de format");
     }

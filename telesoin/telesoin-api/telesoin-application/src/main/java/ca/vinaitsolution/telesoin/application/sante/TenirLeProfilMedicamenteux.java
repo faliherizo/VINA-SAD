@@ -215,7 +215,8 @@ public class TenirLeProfilMedicamenteux {
         contexte.exigerPermission("dossier-sante.dossier.consigner", Role.ROLE_TS_INTERVENANT);
         regles.exigerOuverte(contexte, NatureDeConsignation.MEDICATION, NatureDeConsignation.REFERENCE_DU_VOLET);
         LigneDeMedication ligne = depotMedication.parIdentifiant(contexte, commande.ligne())
-                .orElseThrow(() -> new RessourceIntrouvable("Ligne de médication introuvable."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.sante.ligne-medication-introuvable",
+                        "Ligne de médication introuvable."));
         contexte.exigerMemeEtablissement(ligne.etablissement());
         portee.exiger(contexte, CONSIGNER, ligne.usager());
 

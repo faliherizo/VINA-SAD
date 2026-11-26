@@ -19,12 +19,14 @@ public record ModificationDeLaFiche(IdentifiantUsager usager, IdentifiantEtablis
 
     public ModificationDeLaFiche {
         if (usager == null || etablissement == null || survenueA == null) {
-            throw new RegleMetierViolee("Une modification nomme son usager, son établissement et son instant.");
+            throw new RegleMetierViolee("refus.domaine.usager.modification-nomme-son-usager-son-etablissement",
+                    "Une modification nomme son usager, son établissement et son instant.");
         }
         auteur = SaisieDeFiche.exige(auteur, 128, "L'auteur d'une modification de fiche");
         changements = changements == null ? List.of() : List.copyOf(changements);
         if (changements.isEmpty()) {
-            throw new RegleMetierViolee("Une modification de fiche porte au moins un changement.");
+            throw new RegleMetierViolee("refus.domaine.usager.modification-fiche-porte-moins-changement",
+                    "Une modification de fiche porte au moins un changement.");
         }
     }
 }

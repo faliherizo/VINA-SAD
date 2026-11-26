@@ -19,7 +19,8 @@ public record SignatureDeVersion(String par, Instant le) {
 
     public SignatureDeVersion {
         if (par == null || par.isBlank() || le == null) {
-            throw new RegleMetierViolee("Une version publiée est signée : par qui, et quand.");
+            throw new RegleMetierViolee("refus.domaine.partage.version-publiee-signee-quand",
+                    "Une version publiée est signée : par qui, et quand.");
         }
     }
 

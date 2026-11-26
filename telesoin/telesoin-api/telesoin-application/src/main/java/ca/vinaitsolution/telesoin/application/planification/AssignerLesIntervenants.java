@@ -62,7 +62,8 @@ public class AssignerLesIntervenants {
         OccurrenceDIntervention depart = PlanifierLesInterventions.occurrence(acces, contexte, occurrence);
         acces.exigerLEquipeCouverte(contexte, depart.equipe(), AccesALaPlanification.PLANIFIER);
         if (!depart.estActive()) {
-            throw new RegleMetierViolee("Cette occurrence est annulée : elle ne reçoit plus personne.");
+            throw new RegleMetierViolee("refus.application.planification.occurrence-annulee-recoit-plus-personne",
+                    "Cette occurrence est annulée : elle ne reçoit plus personne.");
         }
         Set<String> intervenants = intervenants(contexte, commande);
         List<Placement> placements = new ArrayList<>();
@@ -71,7 +72,8 @@ public class AssignerLesIntervenants {
                     .forEach(intervenant -> placements.add(new Placement(cible, intervenant)));
         }
         if (placements.isEmpty()) {
-            throw new RegleMetierViolee("Ces intervenants participent déjà à ces occurrences.");
+            throw new RegleMetierViolee("refus.application.planification.intervenants-participent-deja-occurrences",
+                    "Ces intervenants participent déjà à ces occurrences.");
         }
         InterventionPlanifiee intervention = intervention(contexte, depart);
         Map<Placement, List<Conflit>> conflits = controleur.controler(contexte, placements,
@@ -89,7 +91,8 @@ public class AssignerLesIntervenants {
         OccurrenceDIntervention trouvee = PlanifierLesInterventions.occurrence(acces, contexte, occurrence);
         acces.exigerLEquipeCouverte(contexte, trouvee.equipe(), AccesALaPlanification.PLANIFIER);
         if (commande == null || commande.debut() == null) {
-            throw new RegleMetierViolee("Un déplacement donne le nouveau début de l'occurrence.");
+            throw new RegleMetierViolee("refus.application.planification.deplacement-donne-nouveau-debut-occurrence",
+                    "Un déplacement donne le nouveau début de l'occurrence.");
         }
         Instant debut = commande.debut().atZone(acces.fuseau(contexte)).toInstant();
         OccurrenceDIntervention deplacee = trouvee.deplacer(new Intervalle(debut,
@@ -122,7 +125,8 @@ public class AssignerLesIntervenants {
 
     private Set<String> intervenants(ContexteAutorisation contexte, CommandeAssignation commande) {
         if (commande == null || commande.intervenants() == null || commande.intervenants().isEmpty()) {
-            throw new RegleMetierViolee("Choisissez au moins un intervenant à assigner.");
+            throw new RegleMetierViolee("refus.application.planification.choisissez-moins-intervenant-assigner",
+                    "Choisissez au moins un intervenant à assigner.");
         }
         Set<String> intervenants = new LinkedHashSet<>();
         for (String intervenant : commande.intervenants()) {

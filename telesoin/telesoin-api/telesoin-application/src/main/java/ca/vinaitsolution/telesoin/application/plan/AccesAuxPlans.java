@@ -59,7 +59,8 @@ public final class AccesAuxPlans {
     /** L'usager existe dans l'établissement, et relève de la portée de cette permission. */
     void exigerLUsager(ContexteAutorisation contexte, String permission, IdentifiantUsager usager) {
         usagers.parIdentifiant(contexte, usager)
-                .orElseThrow(() -> new RessourceIntrouvable("Usager introuvable."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.plan.usager-introuvable",
+                        "Usager introuvable."));
         portee.exiger(contexte, permission, usager);
     }
 
@@ -75,7 +76,8 @@ public final class AccesAuxPlans {
     }
 
     private static RessourceIntrouvable introuvable() {
-        return new RessourceIntrouvable("Plan d'intervention introuvable pour cet usager.");
+        return new RessourceIntrouvable("refus.application.plan.plan-intervention-introuvable-usager",
+                "Plan d'intervention introuvable pour cet usager.");
     }
 
     /** Les types de plan de l'établissement, actifs ou non. */

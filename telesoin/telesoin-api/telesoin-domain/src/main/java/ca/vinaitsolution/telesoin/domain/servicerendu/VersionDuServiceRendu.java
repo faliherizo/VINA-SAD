@@ -21,18 +21,21 @@ public record VersionDuServiceRendu(UUID identifiant, int numero, ConstatDuServi
 
     public VersionDuServiceRendu {
         if (identifiant == null || numero < 1 || constat == null || signature == null) {
-            throw new RegleMetierViolee("Une version d'un service rendu a un numéro, un constat et une signature.");
+            throw new RegleMetierViolee("refus.domaine.servicerendu.version-service-rendu-numero-constat-signature",
+                    "Une version d'un service rendu a un numéro, un constat et une signature.");
         }
         motifDeCorrection = motifDeCorrection == null ? Optional.empty()
                 : motifDeCorrection.map(String::strip).filter(texte -> !texte.isEmpty());
         if (numero > 1 && motifDeCorrection.isEmpty()) {
-            throw new RegleMetierViolee("Une correction dit pourquoi elle corrige : le motif est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.servicerendu.correction-dit-pourquoi-corrige-motif",
+                    "Une correction dit pourquoi elle corrige : le motif est obligatoire.");
         }
         if (numero > 1 && signature.mode().exigeUnePreuve()) {
             throw new RegleMetierViolee(CORRECTION_SANS_PREUVE);
         }
         if (numero == 1 && motifDeCorrection.isPresent()) {
-            throw new RegleMetierViolee("La confirmation d'un service n'est pas une correction.");
+            throw new RegleMetierViolee("refus.domaine.servicerendu.confirmation-service-correction",
+                    "La confirmation d'un service n'est pas une correction.");
         }
         if (motifDeCorrection.map(String::length).orElse(0) > MOTIF_MAXIMAL) {
             throw new RegleMetierViolee("Le motif tient en %d caractères.".formatted(MOTIF_MAXIMAL));

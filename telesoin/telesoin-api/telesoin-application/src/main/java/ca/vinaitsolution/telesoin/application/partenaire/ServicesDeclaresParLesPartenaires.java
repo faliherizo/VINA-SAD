@@ -54,7 +54,8 @@ public class ServicesDeclaresParLesPartenaires {
         Partenaire partenaire = acces.exigerLePartenaireDeLaPersonne(contexte);
         Mandat lu = acces.mandatDuPartenaire(contexte, mandat, partenaire);
         if (commande == null || commande.dureeEnMinutes() == null) {
-            throw new RegleMetierViolee("Indiquez le jour, la durée et ce qui a été fait.");
+            throw new RegleMetierViolee("refus.application.partenaire.indiquez-jour-duree-ete-fait",
+                    "Indiquez le jour, la durée et ce qui a été fait.");
         }
         ZoneId zone = acces.horloge(contexte).getZone();
         services.declarer(ServiceDeclareParLePartenaire.declarer(acces.nouvelIdentifiant(), lu,
@@ -91,7 +92,8 @@ public class ServicesDeclaresParLesPartenaires {
                 .filter(candidat -> candidat.mandat().equals(lu.identifiant()))
                 .orElseThrow(() -> new RessourceIntrouvable("Service déclaré introuvable : " + service));
         if (commande == null || commande.reconnu() == null) {
-            throw new RegleMetierViolee("Dites si le service est reconnu ou contesté.");
+            throw new RegleMetierViolee("refus.application.partenaire.dites-si-service-reconnu-conteste",
+                    "Dites si le service est reconnu ou contesté.");
         }
         services.decider(trouve.decider(new Decision(commande.reconnu(), commande.motif(),
                 contexte.identifiantUtilisateur(), acces.maintenant(contexte))));

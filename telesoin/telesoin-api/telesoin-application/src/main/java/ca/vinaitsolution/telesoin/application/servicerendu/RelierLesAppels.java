@@ -61,7 +61,8 @@ public class RelierLesAppels {
         ZoneId fuseau = acces.fuseau(contexte);
         AppelTenu tenu = appelsDuJour(contexte, prevue, fuseau).stream()
                 .filter(candidat -> candidat.appel().equals(appel)).findFirst()
-                .orElseThrow(() -> new RegleMetierViolee("Cet appel n'a pas été tenu avec l'usager le jour de "
+                .orElseThrow(() -> new RegleMetierViolee("refus.application.servicerendu.appel-ete-tenu-avec-usager-jour-occurrence",
+                        "Cet appel n'a pas été tenu avec l'usager le jour de "
                         + "l'occurrence."));
         LienDAppel.exigerCompatible(prevue, tenu, tenu.ouvertA().atZone(fuseau).toLocalDate());
         boolean dejaRelie = liens.deLOccurrence(contexte, prevue.identifiant()).stream()

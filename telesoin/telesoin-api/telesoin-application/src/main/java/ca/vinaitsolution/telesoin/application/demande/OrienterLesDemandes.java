@@ -95,7 +95,8 @@ public class OrienterLesDemandes {
         AccesAuxDemandes.exigerLOrientation(contexte);
         DemandeDeService orientee = acces.demande(contexte, demande, AccesAuxDemandes.ORIENTER);
         if (partenaire == null) {
-            throw new RegleMetierViolee("Choisissez le partenaire vers qui orienter la demande.");
+            throw new RegleMetierViolee("refus.application.demande.choisissez-partenaire-vers-orienter-demande",
+                    "Choisissez le partenaire vers qui orienter la demande.");
         }
         PartenaireDestinataire destinataire = partenaires.partenaire(contexte, partenaire)
                 .orElseThrow(() -> new RessourceIntrouvable("Partenaire introuvable : " + partenaire));
@@ -108,7 +109,8 @@ public class OrienterLesDemandes {
                                     String motif) {
         if (orientations.deLaDemande(contexte, orientee.identifiant()).stream()
                 .anyMatch(OrientationDeDemande::estEnAttenteDeReponse)) {
-            throw new RegleMetierViolee("Une orientation de cette demande attend déjà sa réponse.");
+            throw new RegleMetierViolee("refus.application.demande.orientation-demande-attend-deja-sa-reponse",
+                    "Une orientation de cette demande attend déjà sa réponse.");
         }
         OrientationDeDemande orientation = OrientationDeDemande.proposer(acces.sources().identifiants().get(), orientee,
                 destinataire, motif,
@@ -130,7 +132,8 @@ public class OrienterLesDemandes {
         OrientationDeDemande lue = charger(contexte, orientation);
         StatutDOrientation decision = decision(statut);
         IdentifiantEquipe repondante = decision == StatutDOrientation.RETIREE ? lue.emettrice()
-                : equipeDestinataire(lue).orElseThrow(() -> new AccesRefuse("Seul le partenaire accepte ou refuse une "
+                : equipeDestinataire(lue).orElseThrow(() -> new AccesRefuse("refus.application.demande.seul-partenaire-accepte-refuse-orientation-lui",
+                        "Seul le partenaire accepte ou refuse une "
                         + "orientation qui lui est adressée, depuis son portail; votre équipe peut la retirer."));
         acces.exigerLaPortee(contexte, AccesAuxDemandes.ORIENTER, repondante);
         OrientationDeDemande repondue = lue.repondre(new OrientationDeDemande.Reponse(decision,
@@ -145,7 +148,8 @@ public class OrienterLesDemandes {
             confiee = Optional.of(demande);
         }
         if (!orientations.repondre(repondue)) {
-            throw new RegleMetierViolee("Cette orientation vient de recevoir une autre réponse : rechargez.");
+            throw new RegleMetierViolee("refus.application.demande.orientation-vient-recevoir-autre-reponse",
+                    "Cette orientation vient de recevoir une autre réponse : rechargez.");
         }
         confiee.ifPresent(acces.sources().demandes()::enregistrer);
         return vues(contexte, List.of(repondue)).getFirst();

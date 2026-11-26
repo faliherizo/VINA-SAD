@@ -66,7 +66,8 @@ public class PartagerLesPieces {
         boolean dejaPartagee = partages.desMandats(contexte, List.of(lu.identifiant())).stream()
                 .anyMatch(partage -> partage.estActif() && partage.piece().equals(decrite.piece()));
         if (dejaPartagee) {
-            throw new RegleMetierViolee("Cette pièce est déjà ouverte au partenaire sur ce mandat.");
+            throw new RegleMetierViolee("refus.application.partenaire.piece-deja-ouverte-partenaire-mandat",
+                    "Cette pièce est déjà ouverte au partenaire sur ce mandat.");
         }
         partages.ajouter(new PartageDePiece(acces.nouvelIdentifiant(), contexte.etablissement(), lu.identifiant(),
                 lu.partenaire(), lu.usager(), decrite.piece(), contexte.identifiantUtilisateur(),

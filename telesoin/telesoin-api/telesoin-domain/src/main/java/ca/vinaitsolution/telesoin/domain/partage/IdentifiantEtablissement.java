@@ -12,7 +12,8 @@ public record IdentifiantEtablissement(String code) implements java.io.Serializa
 
     public IdentifiantEtablissement {
         if (code == null || code.isBlank()) {
-            throw new RegleMetierViolee("L'identifiant d'établissement est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.partage.identifiant-etablissement-obligatoire",
+                    "L'identifiant d'établissement est obligatoire.");
         }
         code = code.trim().toUpperCase();
     }

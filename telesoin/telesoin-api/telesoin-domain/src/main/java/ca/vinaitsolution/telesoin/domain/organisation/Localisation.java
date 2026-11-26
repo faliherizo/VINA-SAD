@@ -13,7 +13,8 @@ public record Localisation(String codeTerritoire, Optional<String> codeUnite) {
 
     public Localisation {
         if (codeTerritoire == null || codeTerritoire.isBlank()) {
-            throw new RegleMetierViolee("Un paramètre local se lit toujours dans un territoire.");
+            throw new RegleMetierViolee("refus.domaine.organisation.parametre-local-lit-toujours-territoire",
+                    "Un paramètre local se lit toujours dans un territoire.");
         }
         codeTerritoire = codeTerritoire.trim().toUpperCase();
         codeUnite = codeUnite == null ? Optional.empty() : codeUnite.map(code -> code.trim().toUpperCase());

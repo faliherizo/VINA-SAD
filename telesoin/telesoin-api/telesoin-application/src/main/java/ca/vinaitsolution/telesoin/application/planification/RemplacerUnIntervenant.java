@@ -118,7 +118,8 @@ public class RemplacerUnIntervenant {
     public VueAssignation remplacer(ContexteAutorisation contexte, String occurrence, CommandeRemplacement commande) {
         AccesALaPlanification.exigerLaContinuite(contexte);
         if (commande == null) {
-            throw new RegleMetierViolee("Un remplacement nomme l'intervenant qui part et celui qui le remplace.");
+            throw new RegleMetierViolee("refus.application.planification.remplacement-nomme-intervenant-part-celui",
+                    "Un remplacement nomme l'intervenant qui part et celui qui le remplace.");
         }
         OccurrenceDIntervention depart = occurrenceARemplacer(contexte, occurrence, commande.sortant());
         String entrant = acces.intervenantCouvert(contexte, commande.entrant(), AccesALaPlanification.CONTINUITE);
@@ -151,10 +152,12 @@ public class RemplacerUnIntervenant {
         OccurrenceDIntervention trouvee = PlanifierLesInterventions.occurrence(acces, contexte, occurrence);
         acces.exigerLEquipeCouverte(contexte, trouvee.equipe(), AccesALaPlanification.CONTINUITE);
         if (!trouvee.estPrevue()) {
-            throw new RegleMetierViolee("Seule une occurrence prévue — ni annulée, ni suspendue — change d'intervenant.");
+            throw new RegleMetierViolee("refus.application.planification.seule-occurrence-prevue-ni-annulee-ni-suspendue",
+                    "Seule une occurrence prévue — ni annulée, ni suspendue — change d'intervenant.");
         }
         if (sortant == null || !trouvee.intervenants().contains(sortant.strip())) {
-            throw new RegleMetierViolee("Choisissez un intervenant qui participe à cette occurrence.");
+            throw new RegleMetierViolee("refus.application.planification.choisissez-intervenant-participe-occurrence",
+                    "Choisissez un intervenant qui participe à cette occurrence.");
         }
         return trouvee;
     }

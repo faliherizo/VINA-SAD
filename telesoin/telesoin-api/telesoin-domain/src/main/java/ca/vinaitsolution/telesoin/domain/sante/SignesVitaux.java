@@ -43,19 +43,20 @@ public record SignesVitaux(
             exigerDansLIntervalle("La température", temperature, "25", "45", "°C");
             if (voieDeTemperature == null) {
                 throw new RegleMetierViolee(
-                        "Une température se consigne avec sa voie de mesure : 38,2 °C par voie "
+                        "refus.domaine.sante.temperature-consigne-avec-sa-voie-mesure-38-2-c", "Une température se consigne avec sa voie de mesure : 38,2 °C par voie "
                                 + "axillaire et par voie rectale ne décrivent pas le même état.");
             }
         }
         if (temperature == null && voieDeTemperature != null) {
-            throw new RegleMetierViolee("Une voie de mesure sans température ne relève rien.");
+            throw new RegleMetierViolee("refus.domaine.sante.voie-mesure-sans-temperature-releve-rien",
+                    "Une voie de mesure sans température ne relève rien.");
         }
         exigerEntier("La tension systolique", tensionSystolique, 40, 300, "mm Hg");
         exigerEntier("La tension diastolique", tensionDiastolique, 20, 200, "mm Hg");
         if (tensionSystolique != null && tensionDiastolique != null
                 && tensionDiastolique >= tensionSystolique) {
             throw new RegleMetierViolee(
-                    "La tension diastolique ne peut pas atteindre la systolique — les deux valeurs "
+                    "refus.domaine.sante.tension-diastolique-peut-atteindre-systolique", "La tension diastolique ne peut pas atteindre la systolique — les deux valeurs "
                             + "sont probablement inversées.");
         }
         exigerEntier("La fréquence cardiaque", frequenceCardiaque, 20, 250, "battements par minute");

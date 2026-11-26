@@ -285,6 +285,11 @@ class ReglesDAuthentificationSurPostgresTest extends SurPostgresReel {
         assertThat(limitee.getHeader("X-Telesoin-Session")).isEqualTo("second-facteur-a-enroler");
         assertThat(mvc.perform(get("/api/second-facteur").session(sessionDe(local))).andReturn().getResponse()
                 .getStatus()).isEqualTo(200);
+        // Critère 1.2 (ADR-0123) : la langue du profil et les libellés s'appliquent dès l'enrôlement.
+        assertThat(mvc.perform(get("/api/mon-compte/langue").session(sessionDe(local))).andReturn().getResponse()
+                .getStatus()).isEqualTo(200);
+        assertThat(mvc.perform(get("/api/interface/libelles").session(sessionDe(local))).andReturn().getResponse()
+                .getStatus()).isEqualTo(200);
 
         // Le retrait se date et se signe, il ne s'efface pas; le compte retombe sous la règle commune.
         assertThat(mvc.perform(exploitation(delete("/api/exploitation/etablissements/{code}/acces-locaux/{compte}",

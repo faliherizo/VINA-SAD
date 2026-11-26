@@ -63,20 +63,24 @@ public final class Consentement {
                          Instant accordeA, String recueilliPar) {
         this.identifiant = Objects.requireNonNull(identifiant);
         if (usager == null || etablissement == null) {
-            throw new RegleMetierViolee("Un consentement porte toujours son usager et son établissement.");
+            throw new RegleMetierViolee("refus.domaine.consentement.consentement-porte-toujours-son-usager-son",
+                    "Un consentement porte toujours son usager et son établissement.");
         }
         if (beneficiaire == null || beneficiaire.isBlank()) {
-            throw new RegleMetierViolee("Le bénéficiaire d'un consentement doit être identifié.");
+            throw new RegleMetierViolee("refus.domaine.consentement.beneficiaire-consentement-doit-etre-identifie",
+                    "Le bénéficiaire d'un consentement doit être identifié.");
         }
         if (typeBeneficiaire == null || portee == null) {
-            throw new RegleMetierViolee("Le type de bénéficiaire et la portée sont obligatoires.");
+            throw new RegleMetierViolee("refus.domaine.consentement.type-beneficiaire-portee-obligatoires",
+                    "Le type de bénéficiaire et la portée sont obligatoires.");
         }
         if (accordeA == null) {
-            throw new RegleMetierViolee("La date d'octroi d'un consentement est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.consentement.date-octroi-consentement-obligatoire",
+                    "La date d'octroi d'un consentement est obligatoire.");
         }
         if (recueilliPar == null || recueilliPar.isBlank()) {
             throw new RegleMetierViolee(
-                    "L'intervenant ayant recueilli le consentement doit être identifié.");
+                    "refus.domaine.consentement.intervenant-ayant-recueilli-consentement-doit", "L'intervenant ayant recueilli le consentement doit être identifié.");
         }
         this.usager = usager;
         this.etablissement = etablissement;
@@ -122,10 +126,12 @@ public final class Consentement {
      */
     public void revoquer(String motif, Instant maintenant) {
         if (revoqueA != null) {
-            throw new RegleMetierViolee("Ce consentement est déjà révoqué.");
+            throw new RegleMetierViolee("refus.domaine.consentement.consentement-deja-revoque",
+                    "Ce consentement est déjà révoqué.");
         }
         if (maintenant.isBefore(accordeA)) {
-            throw new RegleMetierViolee("Un consentement ne peut pas être révoqué avant d'avoir été accordé.");
+            throw new RegleMetierViolee("refus.domaine.consentement.consentement-peut-etre-revoque-avant-avoir-ete",
+                    "Un consentement ne peut pas être révoqué avant d'avoir été accordé.");
         }
         revoqueA = maintenant;
         motifRevocation = motif;

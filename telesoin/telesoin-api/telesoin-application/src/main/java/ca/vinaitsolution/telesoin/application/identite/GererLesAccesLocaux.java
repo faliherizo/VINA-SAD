@@ -66,7 +66,8 @@ public class GererLesAccesLocaux {
                                    Autorisation autorisation) {
         IdentifiantEtablissement etablissement = etablissementInscrit(contexte, code);
         if (autorisation == null || autorisation.compte() == null || autorisation.revoirAvant() == null) {
-            throw new RegleMetierViolee("Une autorisation nomme son compte et sa date de revue.");
+            throw new RegleMetierViolee("refus.application.identite.autorisation-nomme-son-compte-sa-date-revue",
+                    "Une autorisation nomme son compte et sa date de revue.");
         }
         String compte = autorisation.compte().trim().toLowerCase();
         boolean deLEtablissement = comptes.parIdentifiantDeConnexion(compte)

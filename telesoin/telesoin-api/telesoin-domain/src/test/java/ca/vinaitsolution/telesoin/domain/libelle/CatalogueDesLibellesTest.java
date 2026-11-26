@@ -43,6 +43,9 @@ class CatalogueDesLibellesTest {
         assertThat(catalogue.livre(BANDEAU, EN)).isEqualTo("Environnement de {{nom}}");
         assertThat(catalogue.livres(EN)).containsOnlyKeys(BANDEAU, MENU);
         assertThat(catalogue.livres(LangueDeLibelle.FRANCAIS)).containsEntry(MENU, "Administration");
+        assertThat(catalogue.traduction(MENU, EN)).as("ADR-0123 : la traduction déclarée").contains("Settings");
+        assertThat(catalogue.traduction(BANDEAU, EN)).as("sans le repli sur le français").isEmpty();
+        assertThat(catalogue.traduction(MENU, new LangueDeLibelle("es"))).isEmpty();
     }
 
     @Test

@@ -37,7 +37,8 @@ public record StructureDuFichier(EncodageDeFacture encodage, SeparateurDeChamps 
 
     public StructureDuFichier {
         if (encodage == null || separateur == null || ignorees == null) {
-            throw new RegleMetierViolee("Un format dit l'encodage, le séparateur et les lignes à ignorer du fichier.");
+            throw new RegleMetierViolee("refus.domaine.facturation.format-dit-encodage-separateur-lignes-ignorer",
+                    "Un format dit l'encodage, le séparateur et les lignes à ignorer du fichier.");
         }
     }
 }

@@ -79,7 +79,8 @@ public class PiecesDeposeesParLesPartenaires {
         lu.exigerEnCours();
         acces.exigerLePartage(contexte, lu.usager());
         if (commande == null) {
-            throw new RegleMetierViolee("Joignez un fichier et donnez-lui un titre.");
+            throw new RegleMetierViolee("refus.application.partenaire.joignez-fichier-donnez-lui-titre",
+                    "Joignez un fichier et donnez-lui un titre.");
         }
         Analyse analyse = reception.antivirus().exigerAdmissible(commande.nomDuFichier(), commande.contenu());
         Fichier fichier = Fichier.recu(commande.titre(), commande.nomDuFichier(), commande.typeDeclare(),
@@ -122,7 +123,8 @@ public class PiecesDeposeesParLesPartenaires {
         DepotDuMandat lu = depotDuMandat(contexte, mandat, depot);
         PieceDeposeeParLePartenaire trouve = lu.depot();
         if (categorie == null) {
-            throw new RegleMetierViolee("Choisissez la catégorie où verser la pièce au dossier.");
+            throw new RegleMetierViolee("refus.application.partenaire.choisissez-categorie-verser-piece-dossier",
+                    "Choisissez la catégorie où verser la pièce au dossier.");
         }
         UUID piece = acces.nouvelIdentifiant();
         PieceDeposeeParLePartenaire acceptee = trouve.accepter(piece, categorie, contexte.identifiantUtilisateur(),

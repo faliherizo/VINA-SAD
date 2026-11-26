@@ -8,12 +8,20 @@ import ca.vinaitsolution.telesoin.domain.libelle.CleDeLibelle;
 import ca.vinaitsolution.telesoin.domain.libelle.LangueDeLibelle;
 import ca.vinaitsolution.telesoin.infrastructure.plateforme.CatalogueDesLibellesParRessources;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
+import ca.vinaitsolution.telesoin.domain.partage.MotifDeRefus;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
+import ca.vinaitsolution.telesoin.domain.partage.RefusMotive;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.cles.CleDetruite;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.plateforme.ModuleInactif;
 import jakarta.validation.ConstraintViolationException;
+import java.text.NumberFormat;
+import java.time.format.DateTimeFormatter;
+import java.time.format.FormatStyle;
 import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.util.Optional;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -36,7 +44,8 @@ import org.springframework.web.context.request.ServletRequestAttributes;
  *       affiche tels quels ; c'est pourquoi les contraintes de validation portent toutes un
  *       {@code message} explicite plutôt que le libellé technique par défaut. Les titres et les refus
  *       que ce gestionnaire rédige lui-même suivent la langue de la requête ({@code Accept-Language},
- *       {@code i18n/refus_<langue>.properties}, ADR-0121); ceux du domaine restent en français. La
+ *       {@code i18n/refus_<langue>.properties}, ADR-0121), comme les refus du domaine qui portent leur
+ *       motif traduisible (ADR-0123); les autres restent en français. La
  *       propriété {@code langue} dit en quelle langue est rédigé le {@code detail}, pour que
  *       l'interface l'annonce (WCAG 3.1.2) ;</li>
  *   <li><strong>aucune trace technique n'est exposée</strong> — ni classe, ni pile d'appels, ni
@@ -90,14 +99,14 @@ public class GestionnaireErreurs {
     @ExceptionHandler(RegleMetierViolee.class)
     public ProblemDetail regleMetierViolee(RegleMetierViolee exception) {
         ProblemDetail probleme = probleme(HttpStatus.UNPROCESSABLE_ENTITY, "regle-metier");
-        duDomaine(probleme, exception.getMessage());
+        duDomaine(probleme, exception);
         return probleme;
     }
 
     @ExceptionHandler(AccesRefuse.class)
     public ProblemDetail accesRefuse(AccesRefuse exception) {
         ProblemDetail probleme = probleme(HttpStatus.FORBIDDEN, "acces-refuse");
-        duDomaine(probleme, exception.getMessage());
+        duDomaine(probleme, exception);
         return probleme;
     }
 
@@ -119,7 +128,7 @@ public class GestionnaireErreurs {
     @ExceptionHandler(ModuleInactif.class)
     public ProblemDetail moduleInactif(ModuleInactif exception) {
         ProblemDetail probleme = probleme(HttpStatus.NOT_FOUND, "module-inactif");
-        duDomaine(probleme, exception.getMessage());
+        duDomaine(probleme, exception);
         probleme.setProperty("code", ModuleInactif.CODE);
         probleme.setProperty("module", exception.module().valeur());
         return probleme;
@@ -132,14 +141,14 @@ public class GestionnaireErreurs {
     @ExceptionHandler(CleDetruite.class)
     public ProblemDetail cleDetruite(CleDetruite exception) {
         ProblemDetail probleme = probleme(HttpStatus.GONE, "contenu-detruit");
-        duDomaine(probleme, exception.getMessage());
+        duDomaine(probleme, exception);
         return probleme;
     }
 
     @ExceptionHandler(RessourceIntrouvable.class)
     public ProblemDetail ressourceIntrouvable(RessourceIntrouvable exception) {
         ProblemDetail probleme = probleme(HttpStatus.NOT_FOUND, "introuvable");
-        duDomaine(probleme, exception.getMessage());
+        duDomaine(probleme, exception);
         return probleme;
     }
 
@@ -165,7 +174,7 @@ public class GestionnaireErreurs {
     @ExceptionHandler(IndexPatientIndisponible.class)
     public ProblemDetail indexPatientIndisponible(IndexPatientIndisponible exception) {
         ProblemDetail probleme = probleme(HttpStatus.SERVICE_UNAVAILABLE, "index-patient-indisponible");
-        duDomaine(probleme, exception.getMessage());
+        duDomaine(probleme, exception);
         return probleme;
     }
 
@@ -193,6 +202,36 @@ public class GestionnaireErreurs {
     private static void duDomaine(ProblemDetail probleme, String detail) {
         probleme.setDetail(detail);
         probleme.setProperty(LANGUE, LangueDeLibelle.FRANCAIS.code());
+    }
+
+    /**
+     * Un refus du domaine : dans la langue demandée s'il porte un motif que cette langue traduit (ADR-0123),
+     * sinon tel que le domaine l'a rédigé, en français — et la propriété {@code langue} le dit.
+     */
+    private void duDomaine(ProblemDetail probleme, RuntimeException exception) {
+        LangueDeLibelle langue = langueDemandee();
+        Optional<String> traduit = exception instanceof RefusMotive motive && !LangueDeLibelle.FRANCAIS.equals(langue)
+                ? motive.motif().flatMap(motif -> traduire(motif, langue)) : Optional.empty();
+        traduit.ifPresentOrElse(texte -> {
+            probleme.setDetail(texte);
+            probleme.setProperty(LANGUE, langue.code());
+        }, () -> duDomaine(probleme, exception.getMessage()));
+    }
+
+    private Optional<String> traduire(MotifDeRefus motif, LangueDeLibelle langue) {
+        Locale region = Locale.forLanguageTag(langue.code() + "-CA");
+        return refus.traduction(new CleDeLibelle(motif.cle()), langue)
+                .map(gabarit -> motif.rediger(gabarit, parametre -> miseEnForme(parametre, region)));
+    }
+
+    /** Un nombre ou un jour cité, à la forme de la langue demandée. */
+    private static String miseEnForme(ParametreDeRefus parametre, Locale region) {
+        return switch (parametre) {
+            case ParametreDeRefus.Nombre nombre -> NumberFormat.getIntegerInstance(region).format(nombre.valeur());
+            case ParametreDeRefus.Jour jour ->
+                    DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(region).format(jour.valeur());
+            case ParametreDeRefus.Texte texte -> texte.enFrancais();
+        };
     }
 
     /** La langue de la requête en cours, si elle est livrée; le français hors requête ou à défaut. */
@@ -224,7 +263,7 @@ public class GestionnaireErreurs {
     @ExceptionHandler(TropDeTentatives.class)
     public org.springframework.http.ResponseEntity<ProblemDetail> tropDeTentatives(TropDeTentatives exception) {
         ProblemDetail probleme = probleme(HttpStatus.TOO_MANY_REQUESTS, "trop-de-tentatives");
-        duDomaine(probleme, exception.getMessage());
+        duDomaine(probleme, exception);
         return org.springframework.http.ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
                 .header("Retry-After", Long.toString(Math.max(1, exception.attente().toSeconds())))
                 .body(probleme);

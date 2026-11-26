@@ -27,10 +27,12 @@ public record PlageDuJour(LocalTime debut, LocalTime fin, List<Pause> pauses) {
 
     public PlageDuJour {
         if (debut == null || fin == null) {
-            throw new RegleMetierViolee("Une plage horaire a une heure de début et une heure de fin.");
+            throw new RegleMetierViolee("refus.domaine.horaire.plage-horaire-heure-debut-heure-fin",
+                    "Une plage horaire a une heure de début et une heure de fin.");
         }
         if (debut.equals(fin)) {
-            throw new RegleMetierViolee("Une plage horaire finit à une autre heure que celle où elle commence; "
+            throw new RegleMetierViolee("refus.domaine.horaire.plage-horaire-finit-autre-heure-celle-commence",
+                    "Une plage horaire finit à une autre heure que celle où elle commence; "
                     + "un quart de 24 heures se saisit en deux plages.");
         }
         LocalTime depart = debut;

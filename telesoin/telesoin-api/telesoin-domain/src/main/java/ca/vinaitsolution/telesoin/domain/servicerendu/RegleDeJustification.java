@@ -33,7 +33,8 @@ public record RegleDeJustification(Set<NatureDeRealisation> exigees) {
     /** Refuse le constat dont la nature exige une justification qu'il ne porte pas. */
     public void exigerJustifie(ConstatDuService constat) {
         if (exige(constat.nature()) && constat.justification().isEmpty()) {
-            throw new RegleMetierViolee("Ce service n'a pas été entièrement réalisé : choisissez le motif qui le "
+            throw new RegleMetierViolee("refus.domaine.servicerendu.service-ete-entierement-realise-choisissez-motif",
+                    "Ce service n'a pas été entièrement réalisé : choisissez le motif qui le "
                     + "justifie.");
         }
     }

@@ -36,7 +36,8 @@ public record RegistreDesFormats(List<FormatDeFacture> versions, List<EssaiDeFor
 
     public FormatDeFacture version(UUID identifiant) {
         return versions.stream().filter(version -> version.identifiant().equals(identifiant)).findFirst()
-                .orElseThrow(() -> new RessourceIntrouvable("Version de format introuvable."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.domaine.facturation.version-format-introuvable",
+                        "Version de format introuvable."));
     }
 
     /** La version qui lit les factures de ce prestataire; aucune : le format livré. */
@@ -56,10 +57,12 @@ public record RegistreDesFormats(List<FormatDeFacture> versions, List<EssaiDeFor
     public MiseEnVigueurDeFormat activer(UUID identifiant, Geste geste) {
         FormatDeFacture version = version(identifiant);
         if (!estEssayee(version)) {
-            throw new RegleMetierViolee("Une version ne s'active qu'après un essai à blanc réussi sur un fichier.");
+            throw new RegleMetierViolee("refus.domaine.facturation.version-active-apres-essai-blanc-reussi-fichier",
+                    "Une version ne s'active qu'après un essai à blanc réussi sur un fichier.");
         }
         if (estEnVigueur(version)) {
-            throw new RegleMetierViolee("Cette version est déjà en vigueur.");
+            throw new RegleMetierViolee("refus.domaine.facturation.version-deja-vigueur",
+                    "Cette version est déjà en vigueur.");
         }
         return new MiseEnVigueurDeFormat(geste.identifiant(), version.prestataire(), Optional.of(identifiant),
                 geste.motif(), geste.par(), geste.le());
@@ -68,7 +71,8 @@ public record RegistreDesFormats(List<FormatDeFacture> versions, List<EssaiDeFor
     /** Le retour au format hérité, s'il y en a un propre à quitter. */
     public MiseEnVigueurDeFormat retablir(Optional<UUID> prestataire, Geste geste) {
         if (propre(prestataire).isEmpty()) {
-            throw new RegleMetierViolee("Aucun format propre n'est en vigueur ici : le format hérité l'est déjà.");
+            throw new RegleMetierViolee("refus.domaine.facturation.aucun-format-propre-vigueur-ici-format-herite",
+                    "Aucun format propre n'est en vigueur ici : le format hérité l'est déjà.");
         }
         return new MiseEnVigueurDeFormat(geste.identifiant(), prestataire, Optional.empty(), geste.motif(),
                 geste.par(), geste.le());

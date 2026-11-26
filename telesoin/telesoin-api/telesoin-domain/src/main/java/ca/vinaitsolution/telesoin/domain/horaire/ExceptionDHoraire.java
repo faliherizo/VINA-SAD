@@ -24,17 +24,21 @@ public record ExceptionDHoraire(UUID identifiant, IdentifiantEtablissement etabl
 
     public ExceptionDHoraire {
         if (identifiant == null || etablissement == null || auteur == null || auteur.isBlank() || consigneA == null) {
-            throw new RegleMetierViolee("Une exception d'horaire appartient à un établissement, et nomme son auteur "
+            throw new RegleMetierViolee("refus.domaine.horaire.exception-horaire-appartient-etablissement-nomme",
+                    "Une exception d'horaire appartient à un établissement, et nomme son auteur "
                     + "et sa date.");
         }
         if (intervenant == null || intervenant.isBlank()) {
-            throw new RegleMetierViolee("Une exception d'horaire nomme son intervenant.");
+            throw new RegleMetierViolee("refus.domaine.horaire.exception-horaire-nomme-son-intervenant",
+                    "Une exception d'horaire nomme son intervenant.");
         }
         if (date == null) {
-            throw new RegleMetierViolee("Une exception d'horaire vise un jour.");
+            throw new RegleMetierViolee("refus.domaine.horaire.exception-horaire-vise-jour",
+                    "Une exception d'horaire vise un jour.");
         }
         if (motif == null || motif.isBlank()) {
-            throw new RegleMetierViolee("Une exception d'horaire dit pourquoi : le motif est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.horaire.exception-horaire-dit-pourquoi-motif-obligatoire",
+                    "Une exception d'horaire dit pourquoi : le motif est obligatoire.");
         }
         motif = motif.strip();
         if (motif.length() > Annulation.MOTIF_MAXIMAL) {
@@ -69,7 +73,8 @@ public record ExceptionDHoraire(UUID identifiant, IdentifiantEtablissement etabl
     /** La même exception, annulée; une seule annulation, jamais réécrite. */
     public ExceptionDHoraire annuler(Annulation annulation) {
         if (!estActive()) {
-            throw new RegleMetierViolee("Cette exception d'horaire est déjà annulée.");
+            throw new RegleMetierViolee("refus.domaine.horaire.exception-horaire-deja-annulee",
+                    "Cette exception d'horaire est déjà annulée.");
         }
         return new ExceptionDHoraire(identifiant, etablissement, intervenant, date, plages, motif, auteur, consigneA,
                 annulation);

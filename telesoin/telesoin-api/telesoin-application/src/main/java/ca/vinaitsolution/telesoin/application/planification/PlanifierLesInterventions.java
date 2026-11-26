@@ -64,7 +64,8 @@ public class PlanifierLesInterventions {
     public VueIntervention planifier(ContexteAutorisation contexte, CommandeIntervention commande) {
         AccesALaPlanification.exigerLaPlanification(contexte);
         if (commande == null || commande.equipe() == null) {
-            throw new RegleMetierViolee("Une intervention est planifiée pour une équipe : choisissez-la.");
+            throw new RegleMetierViolee("refus.application.planification.intervention-planifiee-equipe-choisissez",
+                    "Une intervention est planifiée pour une équipe : choisissez-la.");
         }
         Equipe equipe = acces.equipe(contexte, commande.equipe(), AccesALaPlanification.PLANIFIER);
         Optional<IdentifiantUsager> usager = Optional.ofNullable(commande.usager()).map(IdentifiantUsager::new);
@@ -113,7 +114,8 @@ public class PlanifierLesInterventions {
 
     private Caracteristiques caracteristiques(ContexteAutorisation contexte, CommandeIntervention commande) {
         if (commande.fenetreDebut() == null || commande.fenetreFin() == null || commande.dureeMinutes() == null) {
-            throw new RegleMetierViolee("Une intervention a une fenêtre horaire et une durée.");
+            throw new RegleMetierViolee("refus.application.planification.intervention-fenetre-horaire-duree",
+                    "Une intervention a une fenêtre horaire et une durée.");
         }
         Set<IdentifiantValeur> competences = commande.competences() == null ? Set.of()
                 : commande.competences().stream().map(id -> active(contexte, ReferentielsDeLaPlanification.COMPETENCE, id))

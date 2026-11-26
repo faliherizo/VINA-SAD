@@ -14,7 +14,8 @@ public record ColonneDeFacture(String nom, Integer position) {
     public ColonneDeFacture {
         nom = nom == null || nom.isBlank() ? null : TexteDeFormat.exiger(nom, NOM_MAXIMUM, "Le nom d'une colonne");
         if ((nom == null) == (position == null)) {
-            throw new RegleMetierViolee("Une colonne se désigne par son nom ou par sa position, l'un ou l'autre.");
+            throw new RegleMetierViolee("refus.domaine.facturation.colonne-designe-son-nom-sa-position-autre",
+                    "Une colonne se désigne par son nom ou par sa position, l'un ou l'autre.");
         }
         if (position != null && (position < 1 || position > POSITION_MAXIMUM)) {
             throw new RegleMetierViolee("La position d'une colonne va de 1 à " + POSITION_MAXIMUM + ".");

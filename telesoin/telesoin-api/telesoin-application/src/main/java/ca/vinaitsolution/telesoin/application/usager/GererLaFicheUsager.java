@@ -150,7 +150,8 @@ public class GererLaFicheUsager {
 
     private Usager existant(ContexteAutorisation contexte, IdentifiantUsager usager) {
         return usagers.parIdentifiant(contexte, usager)
-                .orElseThrow(() -> new RessourceIntrouvable("Aucune fiche pour cet usager."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.usager.aucune-fiche-usager",
+                        "Aucune fiche pour cet usager."));
     }
 
     private FicheUsager ficheDe(ContexteAutorisation contexte, IdentifiantUsager usager) {
@@ -162,7 +163,8 @@ public class GererLaFicheUsager {
         nouveau.numeroDeDossier().filter(numero -> !precedent.numeroDeDossier().equals(Optional.of(numero)))
                 .flatMap(numero -> fiches.porteurDuNumeroDeDossier(contexte, numero))
                 .filter(porteur -> !porteur.equals(usager)).ifPresent(porteur -> {
-                    throw new RegleMetierViolee("Ce numéro de dossier est déjà celui d'un autre usager.");
+                    throw new RegleMetierViolee("refus.application.usager.numero-dossier-deja-celui-autre-usager",
+                            "Ce numéro de dossier est déjà celui d'un autre usager.");
                 });
         for (IdentifiantSource identifiant : nouveau.identifiantsAjoutesDepuis(precedent)) {
             fiches.porteurDeLIdentifiant(contexte, identifiant).filter(porteur -> !porteur.equals(usager))

@@ -56,5 +56,7 @@ française (`toFixed`), et des refus du serveur toujours rédigés en français.
 
 - Les essais Karma qui attendaient le format américain par défaut de l'environnement d'essai (« 1,234 », « 3.0 Mo »)
   attendent désormais le français canadien, comme en production.
-- Une valeur déjà lue du serveur (liste de choix) garde sa langue jusqu'à la prochaine lecture de l'écran.
+- Une valeur déjà lue du serveur (liste de choix) garde sa langue jusqu'à la prochaine lecture de l'écran. Les
+  listes de référentiel des formulaires se relisent désormais au changement de langue; les refus du domaine passent
+  aux clés par lots (ADR-0123).
 - Les tubes impurs se réévaluent à chaque rendu de leur écran : coût négligeable devant la mise en forme elle-même.

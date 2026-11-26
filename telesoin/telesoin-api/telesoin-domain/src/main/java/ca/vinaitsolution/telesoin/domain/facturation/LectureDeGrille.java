@@ -58,7 +58,8 @@ public final class LectureDeGrille {
                                Map<String, IdentifiantValeur> services) {
         List<String> lignes = contenu == null ? List.of() : contenu.strip().lines().toList();
         if (lignes.isEmpty()) {
-            throw new RegleMetierViolee("La grille est vide : un en-tête puis une ligne par tarif sont attendus.");
+            throw new RegleMetierViolee("refus.domaine.facturation.grille-vide-tete-puis-ligne-tarif-attendus",
+                    "La grille est vide : un en-tête puis une ligne par tarif sont attendus.");
         }
         String separateur = lignes.getFirst().contains(";") ? ";" : ",";
         List<String> entete = List.of(lignes.getFirst().replace("﻿", "").toLowerCase(Locale.ROOT)
@@ -76,7 +77,8 @@ public final class LectureDeGrille {
             try {
                 LigneLue lue = ligne(rang + 1, lignes.get(rang).split(separateur, -1), ententes, services);
                 if (!vues.add(lue.entente() + "|" + lue.service() + "|" + lue.unite() + "|" + lue.du())) {
-                    throw new RegleMetierViolee("Ligne en double : même entente, service, unité et début.");
+                    throw new RegleMetierViolee("refus.domaine.facturation.ligne-double-meme-entente-service-unite-debut",
+                            "Ligne en double : même entente, service, unité et début.");
                 }
                 lues.add(lue);
             } catch (RegleMetierViolee fautive) {
@@ -89,7 +91,8 @@ public final class LectureDeGrille {
     private static LigneLue ligne(int numero, String[] champs, Map<String, EntenteConnue> ententes,
                                   Map<String, IdentifiantValeur> services) {
         if (champs.length != COLONNES.size()) {
-            throw new RegleMetierViolee("Six colonnes sont attendues.");
+            throw new RegleMetierViolee("refus.domaine.facturation.six-colonnes-attendues",
+                    "Six colonnes sont attendues.");
         }
         EntenteConnue entente = Optional.ofNullable(ententes.get(champs[0].strip())).orElseThrow(() ->
                 new RegleMetierViolee("Entente « " + champs[0].strip() + " » inconnue pour ce prestataire."));
@@ -103,7 +106,7 @@ public final class LectureDeGrille {
         LocalDate du = date(champs[4], "début");
         Optional<LocalDate> au = champs[5].isBlank() ? Optional.empty() : Optional.of(date(champs[5], "fin"));
         if (au.filter(fin -> fin.isBefore(du)).isPresent()) {
-            throw new RegleMetierViolee("La fin précède le début.");
+            throw new RegleMetierViolee("refus.domaine.facturation.fin-precede-debut", "La fin précède le début.");
         }
         return new LigneLue(numero, entente.identifiant(), service, unite, prix, du, au);
     }

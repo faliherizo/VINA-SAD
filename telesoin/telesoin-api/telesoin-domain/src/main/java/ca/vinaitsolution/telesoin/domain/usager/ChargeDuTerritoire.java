@@ -21,7 +21,8 @@ public record ChargeDuTerritoire(String codeTerritoire, long usagers, List<Unite
 
         public Unite {
             if (intervenants < 0 || cibleParIntervenant < 0) {
-                throw new RegleMetierViolee("Une unité ne compte ni intervenants ni cible négatifs.");
+                throw new RegleMetierViolee("refus.domaine.usager.unite-compte-ni-intervenants-ni-cible-negatifs",
+                        "Une unité ne compte ni intervenants ni cible négatifs.");
             }
         }
 
@@ -36,7 +37,8 @@ public record ChargeDuTerritoire(String codeTerritoire, long usagers, List<Unite
 
     public ChargeDuTerritoire {
         if (usagers < 0) {
-            throw new RegleMetierViolee("Un territoire ne compte pas d'usagers négatifs.");
+            throw new RegleMetierViolee("refus.domaine.usager.territoire-compte-usagers-negatifs",
+                    "Un territoire ne compte pas d'usagers négatifs.");
         }
         unites = unites == null ? List.of() : List.copyOf(unites);
     }

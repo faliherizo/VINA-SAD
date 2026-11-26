@@ -22,7 +22,8 @@ public record ServiceFacture(String facture, String prestataire, int rang, Optio
     public ServiceFacture {
         if (facture == null || facture.isBlank() || prestataire == null || prestataire.isBlank() || rang < 1
                 || jour == null || codeDeService == null || codeDeService.isBlank()) {
-            throw new RegleMetierViolee("Un service facturé nomme sa facture, son prestataire, son rang, son jour et "
+            throw new RegleMetierViolee("refus.domaine.servicerendu.service-facture-nomme-sa-facture-son-prestataire",
+                    "Un service facturé nomme sa facture, son prestataire, son rang, son jour et "
                     + "son service.");
         }
         usager = usager == null ? Optional.empty() : usager;

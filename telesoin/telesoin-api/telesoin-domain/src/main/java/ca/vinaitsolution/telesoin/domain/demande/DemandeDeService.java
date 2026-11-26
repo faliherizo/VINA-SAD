@@ -63,7 +63,8 @@ public final class DemandeDeService {
 
         public Rattachements {
             if (service == null || provenance == null) {
-                throw new RegleMetierViolee("Une demande nomme le service demandé et sa provenance.");
+                throw new RegleMetierViolee("refus.domaine.demande.demande-nomme-service-demande-sa-provenance",
+                        "Une demande nomme le service demandé et sa provenance.");
             }
             programme = programme == null ? Optional.empty() : programme;
             territoire = territoire == null ? Optional.empty()
@@ -82,7 +83,8 @@ public final class DemandeDeService {
 
         public Priorisation {
             if (priorite == null) {
-                throw new RegleMetierViolee("Une demande porte toujours une priorité.");
+                throw new RegleMetierViolee("refus.domaine.demande.demande-porte-toujours-priorite",
+                        "Une demande porte toujours une priorité.");
             }
         }
     }
@@ -110,7 +112,8 @@ public final class DemandeDeService {
                              Rattachements rattachements, String objet, Instant recueA) {
         this.identifiant = Objects.requireNonNull(identifiant, "identifiant");
         if (usager == null || etablissement == null) {
-            throw new RegleMetierViolee("Une demande porte toujours son usager et son établissement.");
+            throw new RegleMetierViolee("refus.domaine.demande.demande-porte-toujours-son-usager-son",
+                    "Une demande porte toujours son usager et son établissement.");
         }
         this.usager = usager;
         this.etablissement = etablissement;
@@ -128,7 +131,8 @@ public final class DemandeDeService {
     public static DemandeDeService recevoir(Reception reception, DefinitionDeCycleDeVie cycle, Acte acte) {
         Objects.requireNonNull(reception, "reception");
         if (reception.recueA() == null || reception.recueA().isAfter(acte.maintenant())) {
-            throw new RegleMetierViolee("Une demande est reçue au plus tard au moment où on la consigne.");
+            throw new RegleMetierViolee("refus.domaine.demande.demande-recue-plus-tard-moment-consigne",
+                    "Une demande est reçue au plus tard au moment où on la consigne.");
         }
         DemandeDeService demande = new DemandeDeService(reception.identifiant(), reception.usager(),
                 reception.etablissement(), reception.rattachements(), reception.objet(), reception.recueA());
@@ -192,10 +196,12 @@ public final class DemandeDeService {
         exigerOuverte("Une demande close ne change plus de porteur.");
         Changement changement = new Changement(intervenant, nouvelIntervenant);
         if (changement.estNul()) {
-            throw new RegleMetierViolee("La demande est déjà confiée à ce porteur : rien n'est réassigné.");
+            throw new RegleMetierViolee("refus.domaine.demande.demande-deja-confiee-porteur-rien-reassigne",
+                    "La demande est déjà confiée à ce porteur : rien n'est réassigné.");
         }
         if (intervenant != null && estVide(motif)) {
-            throw new RegleMetierViolee("La réassignation exige un motif.");
+            throw new RegleMetierViolee("refus.domaine.demande.reassignation-exige-motif",
+                    "La réassignation exige un motif.");
         }
         intervenant = changement.apres();
         consigner(acte.ligne(), Nature.ASSIGNATION, null, changement, motif, acte.imputation(acte.maintenant()));
@@ -206,7 +212,8 @@ public final class DemandeDeService {
         exigerOuverte("Une demande close ne change plus de priorité.");
         Objects.requireNonNull(nouvelle, "priorité");
         if (nouvelle.equals(priorite)) {
-            throw new RegleMetierViolee("La demande a déjà cette priorité.");
+            throw new RegleMetierViolee("refus.domaine.demande.demande-deja-priorite",
+                    "La demande a déjà cette priorité.");
         }
         exigerMotif(motif, "Le changement de priorité exige un motif.");
         Changement changement = new Changement(priorite.valeur().toString(), nouvelle.valeur().toString());
@@ -219,7 +226,8 @@ public final class DemandeDeService {
         exigerOuverte("Une demande close n'a plus d'échéance à tenir.");
         Changement changement = new Changement(Objects.toString(echeance, null), Objects.toString(nouvelleEcheance, null));
         if (changement.estNul()) {
-            throw new RegleMetierViolee("La demande a déjà cette échéance.");
+            throw new RegleMetierViolee("refus.domaine.demande.demande-deja-echeance",
+                    "La demande a déjà cette échéance.");
         }
         exigerMotif(motif, "Le report d'une échéance exige un motif.");
         fixerPriorisation(new Priorisation(priorite, nouvelleEcheance));
@@ -234,7 +242,8 @@ public final class DemandeDeService {
         exigerOuverte("Une demande close ne se complète plus.");
         Changement changement = new Changement(elementsManquants, exigerElementsManquants(manquants));
         if (changement.estNul()) {
-            throw new RegleMetierViolee("Rien ne change à la complétude de la demande.");
+            throw new RegleMetierViolee("refus.domaine.demande.rien-change-completude-demande",
+                    "Rien ne change à la complétude de la demande.");
         }
         elementsManquants = changement.apres();
         consigner(acte.ligne(), Nature.COMPLETUDE, null, changement, null, acte.imputation(acte.maintenant()));
@@ -248,13 +257,16 @@ public final class DemandeDeService {
      */
     public void declarerPremiereIntervention(Instant le, Acte acte) {
         if (nature == NatureDeDemande.ANNULEE) {
-            throw new RegleMetierViolee("Une demande annulée n'a donné lieu à aucune intervention.");
+            throw new RegleMetierViolee("refus.domaine.demande.demande-annulee-donne-lieu-aucune-intervention",
+                    "Une demande annulée n'a donné lieu à aucune intervention.");
         }
         if (premiereInterventionA != null) {
-            throw new RegleMetierViolee("La première intervention de cette demande est déjà déclarée.");
+            throw new RegleMetierViolee("refus.domaine.demande.premiere-intervention-demande-deja-declaree",
+                    "La première intervention de cette demande est déjà déclarée.");
         }
         if (le == null || le.isBefore(recueA) || le.isAfter(acte.maintenant())) {
-            throw new RegleMetierViolee("La première intervention se situe entre la réception et maintenant.");
+            throw new RegleMetierViolee("refus.domaine.demande.premiere-intervention-situe-entre-reception",
+                    "La première intervention se situe entre la réception et maintenant.");
         }
         premiereInterventionA = le;
         consigner(acte.ligne(), Nature.PREMIERE_INTERVENTION, null, new Changement(null, le.toString()), null,
@@ -288,7 +300,8 @@ public final class DemandeDeService {
         Changement changement = new Changement(equipe.valeur().toString(),
                 exigerEquipe(nouvelleEquipe).valeur().toString());
         if (changement.estNul()) {
-            throw new RegleMetierViolee("La demande relève déjà de cette équipe.");
+            throw new RegleMetierViolee("refus.domaine.demande.demande-releve-deja-equipe",
+                    "La demande relève déjà de cette équipe.");
         }
         equipe = nouvelleEquipe;
         intervenant = null;
@@ -338,7 +351,8 @@ public final class DemandeDeService {
     private void fixerPriorisation(Priorisation priorisation) {
         Objects.requireNonNull(priorisation, "priorisation");
         if (priorisation.echeance() != null && !priorisation.echeance().isAfter(recueA)) {
-            throw new RegleMetierViolee("L'échéance suit la réception de la demande.");
+            throw new RegleMetierViolee("refus.domaine.demande.echeance-suit-reception-demande",
+                    "L'échéance suit la réception de la demande.");
         }
         priorite = priorisation.priorite();
         echeance = priorisation.echeance();
@@ -362,7 +376,8 @@ public final class DemandeDeService {
 
     private static IdentifiantEquipe exigerEquipe(IdentifiantEquipe equipe) {
         if (equipe == null) {
-            throw new RegleMetierViolee("Une demande relève toujours d'une équipe : sans elle, elle n'est le travail "
+            throw new RegleMetierViolee("refus.domaine.demande.demande-releve-toujours-equipe-sans-travail",
+                    "Une demande relève toujours d'une équipe : sans elle, elle n'est le travail "
                     + "de personne.");
         }
         return equipe;
@@ -370,7 +385,8 @@ public final class DemandeDeService {
 
     private static String exigerObjet(String objet) {
         if (estVide(objet)) {
-            throw new RegleMetierViolee("L'objet de la demande est obligatoire : ce qui est demandé, pour qui.");
+            throw new RegleMetierViolee("refus.domaine.demande.objet-demande-obligatoire-demande",
+                    "L'objet de la demande est obligatoire : ce qui est demandé, pour qui.");
         }
         if (objet.strip().length() > OBJET_MAXIMAL) {
             throw new RegleMetierViolee("L'objet d'une demande tient en %d caractères.".formatted(OBJET_MAXIMAL));

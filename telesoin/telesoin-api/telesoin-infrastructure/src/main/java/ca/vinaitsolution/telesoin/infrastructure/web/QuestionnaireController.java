@@ -51,11 +51,15 @@ public class QuestionnaireController {
 
     private final RedigerQuestionnaire redigerQuestionnaire;
     private final FournisseurContexte fournisseurContexte;
+    /** Critère 1.2 (ADR-0123) : les types de question dans la langue demandée. */
+    private final LibellesDesValeurs valeurs;
 
     public QuestionnaireController(RedigerQuestionnaire redigerQuestionnaire,
-                                   FournisseurContexte fournisseurContexte) {
+                                   FournisseurContexte fournisseurContexte,
+                                   LibellesDesValeurs valeurs) {
         this.redigerQuestionnaire = redigerQuestionnaire;
         this.fournisseurContexte = fournisseurContexte;
+        this.valeurs = valeurs;
     }
 
     public record DemandeCreation(@NotBlank String code, @NotBlank String titre) {
@@ -120,7 +124,8 @@ public class QuestionnaireController {
     @GetMapping("/types-de-question")
     public List<VueTypeQuestion> typesDeQuestion(HttpServletRequest requete) {
         return redigerQuestionnaire.typesDeQuestion(contexte(requete)).stream()
-                .map(type -> new VueTypeQuestion(type.name(), type.libelle(), type.exigeDesChoix()))
+                .map(type -> new VueTypeQuestion(type.name(), valeurs.libelle(type, type.libelle()),
+                        type.exigeDesChoix()))
                 .toList();
     }
 

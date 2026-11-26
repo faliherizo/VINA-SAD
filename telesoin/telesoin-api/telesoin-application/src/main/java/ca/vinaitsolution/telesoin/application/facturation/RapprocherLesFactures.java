@@ -93,10 +93,12 @@ public class RapprocherLesFactures {
         exiger(contexte);
         EntenteDePartenariat entente = registres.partenaires().ententes(contexte, partenaire).stream()
                 .filter(candidate -> candidate.identifiant().equals(commande.entente())).findFirst()
-                .orElseThrow(() -> new RessourceIntrouvable("Entente introuvable pour ce partenaire."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.facturation.entente-introuvable-partenaire",
+                        "Entente introuvable pour ce partenaire."));
         IdentifiantValeur service = new IdentifiantValeur(commande.service());
         if (!entente.services().contains(service)) {
-            throw new RegleMetierViolee("L'entente ne couvre pas ce service : un tarif ne s'y applique pas.");
+            throw new RegleMetierViolee("refus.application.facturation.entente-couvre-service-tarif-applique",
+                    "L'entente ne couvre pas ce service : un tarif ne s'y applique pas.");
         }
         Tarif tarif = new Tarif(identifiants.get(), contexte.etablissement(), entente.identifiant(), service,
                 commande.unite(), commande.prixEnCents(), commande.du(), Optional.ofNullable(commande.au()),
@@ -114,9 +116,11 @@ public class RapprocherLesFactures {
     public VueFacture importer(ContexteAutorisation contexte, Reception reception) {
         exiger(contexte);
         registres.partenaires().partenaire(contexte, reception.partenaire())
-                .orElseThrow(() -> new RessourceIntrouvable("Partenaire introuvable."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.facturation.partenaire-introuvable",
+                        "Partenaire introuvable."));
         if (reception.du() == null || reception.au() == null) {
-            throw new RegleMetierViolee("Indiquez la période facturée.");
+            throw new RegleMetierViolee("refus.application.facturation.indiquez-periode-facturee",
+                    "Indiquez la période facturée.");
         }
         Optional<FormatDeFacture> format = registres.formats().registre(contexte).enVigueur(reception.partenaire());
         LectureDeFacture.Lecture lecture = lire(reception, format);
@@ -183,7 +187,8 @@ public class RapprocherLesFactures {
 
     private FactureDePrestataire trouver(ContexteAutorisation contexte, UUID identifiant) {
         return registres.factures().parIdentifiant(contexte, identifiant)
-                .orElseThrow(() -> new RessourceIntrouvable("Facture introuvable."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.facturation.facture-introuvable",
+                        "Facture introuvable."));
     }
 
     private static VueTarif vue(Tarif tarif) {

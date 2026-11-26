@@ -86,7 +86,8 @@ public class RattacherLesUsagers {
     public void rattacher(ContexteAutorisation contexte, IdentifiantUsager usager, CommandeRattachement commande) {
         exigerLaGestion(contexte);
         usagers.parIdentifiant(contexte, usager)
-                .orElseThrow(() -> new RessourceIntrouvable("Aucune fiche pour cet usager."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.usager.aucune-fiche-usager",
+                        "Aucune fiche pour cet usager."));
         RattachementDeLUsager precedent = rattachements.deCes(contexte, List.of(usager)).stream().findFirst()
                 .orElseGet(() -> RattachementDeLUsager.aucun(usager, contexte.etablissement()));
         Set<IdentifiantValeur> programmes = commande.programmes() == null ? Set.of()

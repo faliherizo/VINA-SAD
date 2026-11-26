@@ -22,7 +22,8 @@ public record SurchargeDeParametre(CibleDeSurcharge cible, CleDeModule module, S
     public SurchargeDeParametre {
         if (cible == null || module == null || cle == null || valeur == null || effectifDu == null
                 || auteur == null || saisieA == null) {
-            throw new RegleMetierViolee("Une surcharge de paramètre porte sa cible, son module, sa clé, sa "
+            throw new RegleMetierViolee("refus.domaine.organisation.surcharge-parametre-porte-sa-cible-son-module-sa",
+                    "Une surcharge de paramètre porte sa cible, son module, sa clé, sa "
                     + "valeur ou son retour à l'héritage, sa date d'effet, son auteur et son instant de saisie.");
         }
     }

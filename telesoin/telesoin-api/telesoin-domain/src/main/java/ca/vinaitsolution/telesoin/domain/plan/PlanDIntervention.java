@@ -41,7 +41,8 @@ public final class PlanDIntervention {
 
         public EnteteDuPlan {
             if (identifiant == null || etablissement == null || usager == null || designation == null) {
-                throw new RegleMetierViolee("Un plan porte un identifiant, un établissement, un usager et un type.");
+                throw new RegleMetierViolee("refus.domaine.plan.plan-porte-identifiant-etablissement-usager-type",
+                        "Un plan porte un identifiant, un établissement, un usager et un type.");
             }
         }
     }
@@ -76,7 +77,8 @@ public final class PlanDIntervention {
      */
     public static PlanDIntervention ouvrir(EnteteDuPlan entete, TypeDePlan type, Contenu contenu, Auteur auteur) {
         if (!type.id().equals(entete.designation().type())) {
-            throw new RegleMetierViolee("Le type fourni n'est pas celui du plan.");
+            throw new RegleMetierViolee("refus.domaine.plan.type-fourni-celui-plan",
+                    "Le type fourni n'est pas celui du plan.");
         }
         if (!type.estActif()) {
             throw new RegleMetierViolee("« %s » est désactivé et ne peut plus être choisi.".formatted(type.libelle()));
@@ -89,7 +91,7 @@ public final class PlanDIntervention {
     /** Un plan tel que le dépôt l'a lu, avec toutes ses versions. */
     public static PlanDIntervention reconstituer(EnteteDuPlan entete, List<VersionDuPlan> versions) {
         if (versions.isEmpty()) {
-            throw new RegleMetierViolee("Un plan a au moins une version.");
+            throw new RegleMetierViolee("refus.domaine.plan.plan-moins-version", "Un plan a au moins une version.");
         }
         return new PlanDIntervention(entete, versions);
     }
@@ -122,10 +124,12 @@ public final class PlanDIntervention {
         public Passation {
             if (sortant == null || sortant.isBlank() || entrant == null
                     || entrant.nature() != Responsable.Nature.INTERVENANT) {
-                throw new RegleMetierViolee("Une passation va d'un intervenant à un autre.");
+                throw new RegleMetierViolee("refus.domaine.plan.passation-va-intervenant-autre",
+                        "Une passation va d'un intervenant à un autre.");
             }
             if (dateDEffet == null || motif == null || motif.isBlank()) {
-                throw new RegleMetierViolee("Une passation a une date d'effet et un motif.");
+                throw new RegleMetierViolee("refus.domaine.plan.passation-date-effet-motif",
+                        "Une passation a une date d'effet et un motif.");
             }
         }
     }
@@ -143,7 +147,8 @@ public final class PlanDIntervention {
      */
     public VersionDuPlan confier(TypeDePlan type, Passation passation, Auteur auteur) {
         if (!estConfieA(passation.sortant())) {
-            throw new RegleMetierViolee("Ce plan ne confie aucun élément actif à l'intervenant qui part.");
+            throw new RegleMetierViolee("refus.domaine.plan.plan-confie-aucun-element-actif-intervenant-part",
+                    "Ce plan ne confie aucun élément actif à l'intervenant qui part.");
         }
         VersionDuPlan derniere = derniere();
         LocalDate enVigueurLe = passation.dateDEffet().isBefore(derniere.enVigueurLe()) ? derniere.enVigueurLe()
@@ -163,7 +168,8 @@ public final class PlanDIntervention {
         boolean elementRetire = derniere.elements().stream()
                 .anyMatch(element -> nouvelle.element(element.cle()).isEmpty());
         if (elementRetire) {
-            throw new RegleMetierViolee("Un élément ne se retire pas d'un plan : indiquez qu'il est cessé, avec son "
+            throw new RegleMetierViolee("refus.domaine.plan.element-retire-plan-indiquez-cesse-avec-son",
+                    "Un élément ne se retire pas d'un plan : indiquez qu'il est cessé, avec son "
                     + "motif, ou atteint.");
         }
         if (nouvelle.enVigueurLe().isBefore(derniere.enVigueurLe())) {

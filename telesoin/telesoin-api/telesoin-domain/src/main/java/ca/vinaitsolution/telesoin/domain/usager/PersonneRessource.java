@@ -27,7 +27,8 @@ public record PersonneRessource(String nom, IdentifiantValeur lien, IdentifiantV
     public PersonneRessource {
         nom = SaisieDeFiche.exige(nom, 120, "Le nom de la personne-ressource");
         if (lien == null || role == null) {
-            throw new RegleMetierViolee("Une personne-ressource précise son lien avec l'usager et son rôle.");
+            throw new RegleMetierViolee("refus.domaine.usager.personne-ressource-precise-son-lien-avec-usager",
+                    "Une personne-ressource précise son lien avec l'usager et son rôle.");
         }
         telephone = SaisieDeFiche.facultatif(telephone, 40, "Le téléphone de la personne-ressource");
         courriel = SaisieDeFiche.courriel(courriel, "Le courriel de la personne-ressource");

@@ -42,10 +42,12 @@ public class DisponibilitesDesPartenaires {
         AccesAuxPartenaires.exigerLePortail(contexte);
         Partenaire partenaire = acces.exigerLePartenaireDeLaPersonne(contexte);
         if (commande == null || commande.du() == null || commande.au() == null || commande.places() == null) {
-            throw new RegleMetierViolee("Indiquez la période et le nombre de places.");
+            throw new RegleMetierViolee("refus.application.partenaire.indiquez-periode-nombre-places",
+                    "Indiquez la période et le nombre de places.");
         }
         if (commande.au().isBefore(acces.aujourdhui(contexte))) {
-            throw new RegleMetierViolee("Une disponibilité se déclare pour aujourd'hui ou plus tard.");
+            throw new RegleMetierViolee("refus.application.partenaire.disponibilite-declare-aujourd-hui-plus-tard",
+                    "Une disponibilité se déclare pour aujourd'hui ou plus tard.");
         }
         disponibilites.ajouter(new DisponibiliteDuPartenaire(acces.nouvelIdentifiant(), contexte.etablissement(),
                 partenaire.identifiant(), commande.du(), commande.au(), commande.places(), commande.precision(),

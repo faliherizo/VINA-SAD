@@ -35,7 +35,8 @@ public record CriteresDeRecherche(Optional<String> nom, Optional<String> prenom,
         identifiantSource = SaisieDeFiche.facultatif(identifiantSource, 64, "L'identifiant source cherché");
         if (Stream.of(nom, prenom, dateDeNaissance, nam, numeroDeDossier, adresse, identifiantSource)
                 .allMatch(Optional::isEmpty)) {
-            throw new RegleMetierViolee("Précisez au moins un critère de recherche.");
+            throw new RegleMetierViolee("refus.domaine.usager.precisez-moins-critere-recherche",
+                    "Précisez au moins un critère de recherche.");
         }
     }
 

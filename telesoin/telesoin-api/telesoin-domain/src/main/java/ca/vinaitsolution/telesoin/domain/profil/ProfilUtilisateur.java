@@ -76,17 +76,20 @@ public final class ProfilUtilisateur {
 
         public Photo {
             if (contenu == null || contenu.length == 0) {
-                throw new RegleMetierViolee("Une photo de profil sans contenu n'en est pas une.");
+                throw new RegleMetierViolee("refus.domaine.profil.photo-profil-sans-contenu",
+                        "Une photo de profil sans contenu n'en est pas une.");
             }
             if (contenu.length > OCTETS_MAXIMUM) {
                 throw new RegleMetierViolee(
                         "La photo dépasse %d Ko après traitement.".formatted(OCTETS_MAXIMUM / 1024));
             }
             if (typeMime == null || typeMime.isBlank()) {
-                throw new RegleMetierViolee("Le type de la photo est obligatoire.");
+                throw new RegleMetierViolee("refus.domaine.profil.type-photo-obligatoire",
+                        "Le type de la photo est obligatoire.");
             }
             if (deposeeA == null) {
-                throw new RegleMetierViolee("La date de dépôt de la photo est obligatoire.");
+                throw new RegleMetierViolee("refus.domaine.profil.date-depot-photo-obligatoire",
+                        "La date de dépôt de la photo est obligatoire.");
             }
             contenu = contenu.clone();
         }
@@ -99,10 +102,12 @@ public final class ProfilUtilisateur {
 
     private ProfilUtilisateur(String identifiantUtilisateur, IdentifiantEtablissement etablissement) {
         if (identifiantUtilisateur == null || identifiantUtilisateur.isBlank()) {
-            throw new RegleMetierViolee("Un profil porte toujours l'identifiant de son titulaire.");
+            throw new RegleMetierViolee("refus.domaine.profil.profil-porte-toujours-identifiant-son-titulaire",
+                    "Un profil porte toujours l'identifiant de son titulaire.");
         }
         if (etablissement == null) {
-            throw new RegleMetierViolee("Un profil porte toujours son établissement.");
+            throw new RegleMetierViolee("refus.domaine.profil.profil-porte-toujours-son-etablissement",
+                    "Un profil porte toujours son établissement.");
         }
         this.identifiantUtilisateur = identifiantUtilisateur.trim();
         this.etablissement = etablissement;
@@ -149,21 +154,25 @@ public final class ProfilUtilisateur {
     public void decrire(String nouveauNom, IdentifiantValeur nouvelleProfession, String precision,
                         Instant maintenant) {
         if (nouveauNom == null || nouveauNom.isBlank()) {
-            throw new RegleMetierViolee("Le nom affiché est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.profil.nom-affiche-obligatoire",
+                    "Le nom affiché est obligatoire.");
         }
         String nom = nouveauNom.strip();
         if (nom.length() > 120) {
-            throw new RegleMetierViolee("Le nom affiché tient en 120 caractères.");
+            throw new RegleMetierViolee("refus.domaine.profil.nom-affiche-tient-120-caracteres",
+                    "Le nom affiché tient en 120 caractères.");
         }
         if (nom.chars().anyMatch(caractere -> Character.isISOControl(caractere))) {
             throw new RegleMetierViolee(
-                    "Le nom affiché ne peut pas contenir de caractère de mise en forme.");
+                    "refus.domaine.profil.nom-affiche-peut-contenir-caractere-mise-forme", "Le nom affiché ne peut pas contenir de caractère de mise en forme.");
         }
         if (nouvelleProfession == null) {
-            throw new RegleMetierViolee("La profession est obligatoire ; une valeur générique comme « Autre » convient.");
+            throw new RegleMetierViolee("refus.domaine.profil.profession-obligatoire-valeur-generique-comme",
+                    "La profession est obligatoire ; une valeur générique comme « Autre » convient.");
         }
         if (precision != null && precision.strip().length() > 120) {
-            throw new RegleMetierViolee("La précision de profession tient en 120 caractères.");
+            throw new RegleMetierViolee("refus.domaine.profil.precision-profession-tient-120-caracteres",
+                    "La précision de profession tient en 120 caractères.");
         }
 
         this.nomAffichage = nom;
@@ -174,7 +183,7 @@ public final class ProfilUtilisateur {
 
     public void deposerLaPhoto(Photo nouvellePhoto, Instant maintenant) {
         if (nouvellePhoto == null) {
-            throw new RegleMetierViolee("Aucune photo à déposer.");
+            throw new RegleMetierViolee("refus.domaine.profil.aucune-photo-deposer", "Aucune photo à déposer.");
         }
         this.photo = nouvellePhoto;
         this.modifieA = maintenant;

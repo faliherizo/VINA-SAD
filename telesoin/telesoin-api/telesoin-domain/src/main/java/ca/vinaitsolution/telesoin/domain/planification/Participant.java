@@ -16,23 +16,27 @@ public record Participant(String intervenant, String assignePar, Instant assigne
 
     public Participant {
         if (intervenant == null || intervenant.isBlank()) {
-            throw new RegleMetierViolee("Un participant nomme son intervenant.");
+            throw new RegleMetierViolee("refus.domaine.planification.participant-nomme-son-intervenant",
+                    "Un participant nomme son intervenant.");
         }
         if (assignePar == null || assignePar.isBlank() || assigneA == null) {
-            throw new RegleMetierViolee("Une assignation nomme son auteur et sa date.");
+            throw new RegleMetierViolee("refus.domaine.planification.assignation-nomme-son-auteur-sa-date",
+                    "Une assignation nomme son auteur et sa date.");
         }
         intervenant = intervenant.strip();
         avertissementsAcceptes = avertissementsAcceptes == null ? List.of() : List.copyOf(avertissementsAcceptes);
         boolean sansMotif = motifDAcceptation == null || motifDAcceptation.isBlank();
         if (!avertissementsAcceptes.isEmpty() && sansMotif) {
-            throw new RegleMetierViolee("Un avertissement accepté dit pourquoi : le motif est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.planification.avertissement-accepte-dit-pourquoi-motif",
+                    "Un avertissement accepté dit pourquoi : le motif est obligatoire.");
         }
         motifDAcceptation = sansMotif || avertissementsAcceptes.isEmpty() ? null : motifDAcceptation.strip();
         if (motifDAcceptation != null && motifDAcceptation.length() > MOTIF_MAXIMAL) {
             throw new RegleMetierViolee("Le motif tient en %d caractères.".formatted(MOTIF_MAXIMAL));
         }
         if (avertissementsAcceptes.stream().anyMatch(Conflit::estBloquant)) {
-            throw new RegleMetierViolee("Un conflit bloquant ne s'accepte pas.");
+            throw new RegleMetierViolee("refus.domaine.planification.conflit-bloquant-accepte",
+                    "Un conflit bloquant ne s'accepte pas.");
         }
     }
 }

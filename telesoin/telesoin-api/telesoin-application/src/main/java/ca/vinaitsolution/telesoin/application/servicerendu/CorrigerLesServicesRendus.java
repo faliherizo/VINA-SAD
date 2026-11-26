@@ -57,7 +57,8 @@ public class CorrigerLesServicesRendus {
     public VueOccurrence proposer(ContexteAutorisation contexte, String serviceRendu, CommandeCorrection commande) {
         AccesAuxServicesRendus.exigerLaProposition(contexte);
         if (commande == null || commande.constat() == null || commande.constat().mode() == null) {
-            throw new RegleMetierViolee("Choisissez le mécanisme par lequel vous corrigez.");
+            throw new RegleMetierViolee("refus.application.servicerendu.choisissez-mecanisme-lequel-vous-corrigez",
+                    "Choisissez le mécanisme par lequel vous corrigez.");
         }
         if (commande.constat().mode().exigeUnePreuve()) {
             throw new RegleMetierViolee(VersionDuServiceRendu.CORRECTION_SANS_PREUVE);
@@ -78,7 +79,8 @@ public class CorrigerLesServicesRendus {
         AccesAuxServicesRendus.exigerLApprobation(contexte);
         Suivi suivi = acces.suivi(contexte, serviceRendu, AccesAuxServicesRendus.APPROUVER);
         if (commande == null || commande.approuver() == null) {
-            throw new RegleMetierViolee("Dites si vous approuvez ou refusez la correction.");
+            throw new RegleMetierViolee("refus.application.servicerendu.dites-si-vous-approuvez-refusez-correction",
+                    "Dites si vous approuvez ou refusez la correction.");
         }
         DecisionSurCorrection decision = suivi.service().decider(acces.nouvelIdentifiant(), numero,
                 commande.approuver(), contexte.identifiantUtilisateur(), acces.maintenant(contexte), commande.motif());

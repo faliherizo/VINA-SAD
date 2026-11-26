@@ -25,10 +25,11 @@ public record CorrectionDeFiche(UUID identifiant, IdentifiantEtablissement etabl
         if (identifiant == null || etablissement == null || usager == null || ficheCorrigee == null
                 || ficheCorrective == null || auteur == null || auteur.isBlank() || consigneeA == null) {
             throw new RegleMetierViolee(
-                    "Une correction de fiche désigne ses deux fiches, son usager, son auteur et son instant.");
+                    "refus.domaine.questionnaire.correction-fiche-designe-ses-deux-fiches-son", "Une correction de fiche désigne ses deux fiches, son usager, son auteur et son instant.");
         }
         if (ficheCorrigee.equals(ficheCorrective)) {
-            throw new RegleMetierViolee("Une fiche ne se corrige pas elle-même.");
+            throw new RegleMetierViolee("refus.domaine.questionnaire.fiche-corrige-meme",
+                    "Une fiche ne se corrige pas elle-même.");
         }
     }
 
@@ -39,21 +40,25 @@ public record CorrectionDeFiche(UUID identifiant, IdentifiantEtablissement etabl
     public static CorrectionDeFiche corriger(ReponseQuestionnaire originale, ReponseQuestionnaire corrective,
                                              MotifDeCorrection motif) {
         if (motif == null) {
-            throw new RegleMetierViolee("Une correction passe par la règle de son formulaire, qui dit si le motif "
+            throw new RegleMetierViolee("refus.domaine.questionnaire.correction-passe-regle-son-formulaire-dit-si",
+                    "Une correction passe par la règle de son formulaire, qui dit si le motif "
                     + "est requis.");
         }
         if (!originale.usager().equals(corrective.usager())
                 || !originale.etablissement().equals(corrective.etablissement())
                 || !originale.codeQuestionnaire().equals(corrective.codeQuestionnaire())
                 || originale.numeroVersion() != corrective.numeroVersion()) {
-            throw new RegleMetierViolee("Une correction se remplit sur le même formulaire, dans la même version, "
+            throw new RegleMetierViolee("refus.domaine.questionnaire.correction-remplit-meme-formulaire-meme-version",
+                    "Une correction se remplit sur le même formulaire, dans la même version, "
                     + "pour le même usager.");
         }
         if (corrective.repondueA().isBefore(originale.repondueA())) {
-            throw new RegleMetierViolee("Une correction suit la fiche qu'elle corrige.");
+            throw new RegleMetierViolee("refus.domaine.questionnaire.correction-suit-fiche-corrige",
+                    "Une correction suit la fiche qu'elle corrige.");
         }
         if (originale.reponses().equals(corrective.reponses())) {
-            throw new RegleMetierViolee("Cette correction ne change aucune réponse : il n'y a rien à corriger.");
+            throw new RegleMetierViolee("refus.domaine.questionnaire.correction-change-aucune-reponse-rien-corriger",
+                    "Cette correction ne change aucune réponse : il n'y a rien à corriger.");
         }
         return new CorrectionDeFiche(UUID.randomUUID(), corrective.etablissement(), corrective.usager(),
                 originale.identifiant(), corrective.identifiant(), motif.texte().orElse(null), corrective.auteur(),

@@ -53,7 +53,8 @@ public record EvenementDeDemande(UUID identifiant, Nature nature, String etat, N
 
         public Imputation {
             if (auteur == null || auteur.isBlank()) {
-                throw new RegleMetierViolee("Chaque pas d'une demande est imputable.");
+                throw new RegleMetierViolee("refus.domaine.demande.chaque-demande-imputable",
+                        "Chaque pas d'une demande est imputable.");
             }
             Objects.requireNonNull(survenueA, "survenueA");
             Objects.requireNonNull(consigneA, "consigneA");
@@ -66,10 +67,12 @@ public record EvenementDeDemande(UUID identifiant, Nature nature, String etat, N
         Objects.requireNonNull(natureEtat, "natureEtat");
         Objects.requireNonNull(imputation, "imputation");
         if (etat == null || etat.isBlank() || versionDuCycle < 1) {
-            throw new RegleMetierViolee("Une ligne d'historique dit où est la demande, sous quelle version du cycle.");
+            throw new RegleMetierViolee("refus.domaine.demande.ligne-historique-dit-demande-sous-quelle-version",
+                    "Une ligne d'historique dit où est la demande, sous quelle version du cycle.");
         }
         if ((nature == Nature.TRANSITION) != (transition != null)) {
-            throw new RegleMetierViolee("Seule une transition du cycle nomme la transition empruntée.");
+            throw new RegleMetierViolee("refus.domaine.demande.seule-transition-cycle-nomme-transition",
+                    "Seule une transition du cycle nomme la transition empruntée.");
         }
         changement = changement == null ? Changement.AUCUN : changement;
         motif = motif == null || motif.isBlank() ? null : motif.strip();

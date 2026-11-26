@@ -86,7 +86,8 @@ final class LectureDeLigne {
     private void exigerLePrestataire(List<String> champs) {
         if (rangs.containsKey(ChampDeFacture.PRESTATAIRE)
                 && !prestataire.equals(format.codes().prestataires().get(valeur(champs, ChampDeFacture.PRESTATAIRE)))) {
-            throw new RegleMetierViolee("la ligne nomme un autre prestataire que celui de la facture.");
+            throw new RegleMetierViolee("refus.domaine.facturation.ligne-nomme-autre-prestataire-celui-facture",
+                    "la ligne nomme un autre prestataire que celui de la facture.");
         }
     }
 
@@ -96,7 +97,8 @@ final class LectureDeLigne {
         }
         UniteFacturee unite = format.codes().unites().get(valeur(champs, ChampDeFacture.UNITE));
         if (unite == null) {
-            throw new RegleMetierViolee("unité inconnue de la table de correspondance.");
+            throw new RegleMetierViolee("refus.domaine.facturation.unite-inconnue-table-correspondance",
+                    "unité inconnue de la table de correspondance.");
         }
         return unite;
     }
@@ -105,7 +107,8 @@ final class LectureDeLigne {
         String nam = valeur(champs, ChampDeFacture.NAM).replace(" ", "").replace("-", "")
                 .toUpperCase(java.util.Locale.ROOT);
         if (!NAM.matcher(nam).matches()) {
-            throw new RegleMetierViolee("NAM illisible (12 lettres et chiffres au plus).");
+            throw new RegleMetierViolee("refus.domaine.facturation.nam-illisible-12-lettres-chiffres-plus",
+                    "NAM illisible (12 lettres et chiffres au plus).");
         }
         return nam;
     }
@@ -117,7 +120,8 @@ final class LectureDeLigne {
             return traduit;
         }
         if (!CODE.matcher(code).matches()) {
-            throw new RegleMetierViolee("code de service illisible (lettres, chiffres, espace, _ . / -; 60 au plus).");
+            throw new RegleMetierViolee("refus.domaine.facturation.code-service-illisible-lettres-chiffres-espace",
+                    "code de service illisible (lettres, chiffres, espace, _ . / -; 60 au plus).");
         }
         return code;
     }
@@ -137,7 +141,8 @@ final class LectureDeLigne {
 
     private static List<String> decouper(StructureDuFichier structure, String brute) {
         if (brute.length() > LONGUEUR_MAXIMALE) {
-            throw new RegleMetierViolee("la ligne dépasse 4 000 caractères.");
+            throw new RegleMetierViolee("refus.domaine.facturation.ligne-depasse-4-000-caracteres",
+                    "la ligne dépasse 4 000 caractères.");
         }
         return DecoupageDeLigne.decouper(brute, structure.separateur().signe(), structure.guillemets());
     }

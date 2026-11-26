@@ -11,7 +11,7 @@ public record Responsable(String nom, String fonction, Coordonnees coordonnees) 
         nom = Coordonnees.nettoyer(nom, NOM_MAXIMAL, "Le nom du responsable");
         fonction = Coordonnees.nettoyer(fonction, NOM_MAXIMAL, "La fonction du responsable");
         if (nom == null) {
-            throw new RegleMetierViolee("Un responsable est nommé.");
+            throw new RegleMetierViolee("refus.domaine.partenaire.responsable-nomme", "Un responsable est nommé.");
         }
         if (coordonnees == null) {
             throw new RegleMetierViolee("Donnez un téléphone ou un courriel pour joindre « %s ».".formatted(nom));

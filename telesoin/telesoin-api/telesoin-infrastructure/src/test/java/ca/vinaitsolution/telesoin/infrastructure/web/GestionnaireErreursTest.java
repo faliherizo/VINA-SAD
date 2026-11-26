@@ -3,9 +3,15 @@ package ca.vinaitsolution.telesoin.infrastructure.web;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ca.vinaitsolution.telesoin.domain.interpretation.InterpretationIndisponible;
+import ca.vinaitsolution.telesoin.domain.libelle.CatalogueDesLibelles;
+import ca.vinaitsolution.telesoin.domain.libelle.CleDeLibelle;
+import ca.vinaitsolution.telesoin.domain.libelle.LangueDeLibelle;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
+import java.time.LocalDate;
+import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -150,5 +156,51 @@ class GestionnaireErreursTest {
         assertThat(probleme.getTitle()).isEqualTo("Données invalides");
         assertThat(probleme.getDetail()).isEqualTo("La requête est invalide.");
         assertThat(probleme.getProperties()).containsEntry("langue", "fr");
+    }
+
+    @Test
+    @DisplayName("ADR-0123 : un refus du domaine passé aux clés se traduit dans la langue demandée, et le dit")
+    void refusDuDomaineParCle() {
+        RegleMetierViolee refus = new RegleMetierViolee("refus.domaine.partage.identifiant-usager-obligatoire",
+                "L'identifiant d'usager est obligatoire.");
+
+        requeteEn("en-CA");
+        ProblemDetail enAnglais = gestionnaire.regleMetierViolee(refus);
+        assertThat(enAnglais.getDetail()).isEqualTo("The patient identifier is required.");
+        assertThat(enAnglais.getProperties()).containsEntry("langue", "en");
+
+        requeteEn("fr-CA");
+        ProblemDetail enFrancais = gestionnaire.regleMetierViolee(refus);
+        assertThat(enFrancais.getDetail()).isEqualTo("L'identifiant d'usager est obligatoire.");
+        assertThat(enFrancais.getProperties()).containsEntry("langue", "fr");
+    }
+
+    @Test
+    @DisplayName("ADR-0123 : les données citées prennent la forme de la langue; une clé non traduite reste en français")
+    void refusDuDomaineAvecDonnees() {
+        var catalogue = CatalogueDesLibelles.constituer(Map.of(
+                LangueDeLibelle.FRANCAIS, Map.of(
+                        new CleDeLibelle("refus.titre.introuvable"), "Introuvable",
+                        new CleDeLibelle("refus.titre.acces-refuse"), "Refusé",
+                        new CleDeLibelle("refus.domaine.essai.limite"),
+                        "{{code}} : {{maximum}} au plus avant le {{jour}}.",
+                        new CleDeLibelle("refus.domaine.essai.seul"), "Seul."),
+                new LangueDeLibelle("en"), Map.of(
+                        new CleDeLibelle("refus.domaine.essai.limite"),
+                        "{{code}}: at most {{maximum}} before {{jour}}.")));
+        GestionnaireErreurs traducteur = new GestionnaireErreurs(catalogue);
+        requeteEn("en");
+
+        ProblemDetail introuvable = traducteur.ressourceIntrouvable(new RessourceIntrouvable("refus.domaine.essai.limite",
+                "{{code}} : {{maximum}} au plus avant le {{jour}}.",
+                ParametreDeRefus.texte("code", "AB"),
+                ParametreDeRefus.nombre("maximum", 1500),
+                ParametreDeRefus.jour("jour", LocalDate.of(2026, 3, 9))));
+        assertThat(introuvable.getDetail()).isEqualTo("AB: at most 1,500 before March 9, 2026.");
+        assertThat(introuvable.getProperties()).containsEntry("langue", "en");
+
+        ProblemDetail seul = traducteur.accesRefuse(new AccesRefuse("refus.domaine.essai.seul", "Seul."));
+        assertThat(seul.getDetail()).isEqualTo("Seul.");
+        assertThat(seul.getProperties()).containsEntry("langue", "fr");
     }
 }

@@ -78,7 +78,8 @@ public class GererLeRepertoireDesPartenaires {
         Partenaire.Version version = lu.modifier(fiche(contexte, commande), contexte.identifiantUtilisateur(),
                 acces.maintenant(contexte));
         if (!acces.sources().partenaires().ajouterUneVersion(lu.identifiant(), version)) {
-            throw new RegleMetierViolee("La fiche de ce partenaire vient d'être modifiée par une autre personne : "
+            throw new RegleMetierViolee("refus.application.partenaire.fiche-partenaire-vient-etre-modifiee-autre",
+                    "La fiche de ce partenaire vient d'être modifiée par une autre personne : "
                     + "rechargez.");
         }
         return detail(contexte, lu);
@@ -90,7 +91,8 @@ public class GererLeRepertoireDesPartenaires {
         AccesAuxPartenaires.exigerLaGestionDuRepertoire(contexte);
         Partenaire lu = acces.partenaire(contexte, partenaire);
         if (commande == null) {
-            throw new RegleMetierViolee("Décrivez l'entente : référence, services couverts et période.");
+            throw new RegleMetierViolee("refus.application.partenaire.decrivez-entente-reference-services-couverts",
+                    "Décrivez l'entente : référence, services couverts et période.");
         }
         EntenteDePartenariat entente = new EntenteDePartenariat(acces.nouvelIdentifiant(), lu.identifiant(),
                 contexte.etablissement(), commande.reference(), services(contexte, commande.services()),
@@ -139,7 +141,8 @@ public class GererLeRepertoireDesPartenaires {
         CompteDePartenaire retire = compte.retirer(new CompteDePartenaire.Retrait(contexte.identifiantUtilisateur(),
                 acces.maintenant(contexte), motif));
         if (!acces.sources().partenaires().retirer(retire)) {
-            throw new RegleMetierViolee("Ce rattachement vient d'être retiré par une autre personne : rechargez.");
+            throw new RegleMetierViolee("refus.application.partenaire.rattachement-vient-etre-retire-autre-personne",
+                    "Ce rattachement vient d'être retiré par une autre personne : rechargez.");
         }
         return detail(contexte, lu);
     }
@@ -167,7 +170,8 @@ public class GererLeRepertoireDesPartenaires {
     /** La fiche saisie, chaque valeur vérifiée : type et services actifs, territoires connus et actifs. */
     private FicheDuPartenaire fiche(ContexteAutorisation contexte, CommandeFiche commande) {
         if (commande == null) {
-            throw new RegleMetierViolee("Remplissez la fiche du partenaire.");
+            throw new RegleMetierViolee("refus.application.partenaire.remplissez-fiche-partenaire",
+                    "Remplissez la fiche du partenaire.");
         }
         IdentifiantValeur type = acces.sources().referentiels().exigerActive(contexte.etablissement(),
                 ReferentielsDesPartenaires.TYPE, commande.type()).id();

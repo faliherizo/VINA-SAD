@@ -20,22 +20,27 @@ public record ConstatDuService(Statut statut, IdentifiantValeur service, Optiona
 
     public ConstatDuService {
         if (statut == null) {
-            throw new RegleMetierViolee("Dites ce qu'il est advenu du service : choisissez son statut.");
+            throw new RegleMetierViolee("refus.domaine.servicerendu.dites-advenu-service-choisissez-son-statut",
+                    "Dites ce qu'il est advenu du service : choisissez son statut.");
         }
         if (service == null) {
-            throw new RegleMetierViolee("Un service rendu nomme le service.");
+            throw new RegleMetierViolee("refus.domaine.servicerendu.service-rendu-nomme-service",
+                    "Un service rendu nomme le service.");
         }
         realisation = realisation == null ? Optional.empty() : realisation;
         justification = justification == null ? Optional.empty() : justification;
         NatureDeRealisation nature = statut.nature();
         if (nature.aEteRendu() && realisation.isEmpty()) {
-            throw new RegleMetierViolee("Un service réalisé, même en partie, dit quand, combien de temps et où.");
+            throw new RegleMetierViolee("refus.domaine.servicerendu.service-realise-meme-partie-dit-quand-combien",
+                    "Un service réalisé, même en partie, dit quand, combien de temps et où.");
         }
         if (!nature.aEteRendu() && realisation.isPresent()) {
-            throw new RegleMetierViolee("Un service qui n'a pas eu lieu ne porte ni période, ni durée, ni tâche.");
+            throw new RegleMetierViolee("refus.domaine.servicerendu.service-eu-lieu-porte-ni-periode-ni-duree-ni",
+                    "Un service qui n'a pas eu lieu ne porte ni période, ni durée, ni tâche.");
         }
         if (nature.estEntierementRealise() && justification.isPresent()) {
-            throw new RegleMetierViolee("Un service entièrement réalisé n'a rien à justifier.");
+            throw new RegleMetierViolee("refus.domaine.servicerendu.service-entierement-realise-rien-justifier",
+                    "Un service entièrement réalisé n'a rien à justifier.");
         }
     }
 
@@ -46,7 +51,8 @@ public record ConstatDuService(Statut statut, IdentifiantValeur service, Optiona
     /** On confirme ce qui a eu lieu, jamais ce qui reste à venir. */
     public void exigerAccompliAvant(Instant maintenant) {
         if (realisation.filter(rendu -> rendu.periode().fin().isAfter(maintenant)).isPresent()) {
-            throw new RegleMetierViolee("Un service se confirme une fois rendu : sa fin est encore à venir.");
+            throw new RegleMetierViolee("refus.domaine.servicerendu.service-confirme-fois-rendu-sa-fin-encore-venir",
+                    "Un service se confirme une fois rendu : sa fin est encore à venir.");
         }
     }
 }

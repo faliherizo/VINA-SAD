@@ -17,10 +17,11 @@ public record CibleDeSurcharge(String niveau, String code) {
     public CibleDeSurcharge {
         if (!TERRITOIRE.equals(niveau) && !UNITE.equals(niveau)) {
             throw new RegleMetierViolee(
-                    "Un paramètre se surcharge pour un territoire ou pour une unité administrative.");
+                    "refus.domaine.organisation.parametre-surcharge-territoire-unite", "Un paramètre se surcharge pour un territoire ou pour une unité administrative.");
         }
         if (code == null || code.isBlank()) {
-            throw new RegleMetierViolee("La surcharge nomme le territoire ou l'unité qu'elle vise.");
+            throw new RegleMetierViolee("refus.domaine.organisation.surcharge-nomme-territoire-unite-vise",
+                    "La surcharge nomme le territoire ou l'unité qu'elle vise.");
         }
         code = code.trim().toUpperCase();
     }

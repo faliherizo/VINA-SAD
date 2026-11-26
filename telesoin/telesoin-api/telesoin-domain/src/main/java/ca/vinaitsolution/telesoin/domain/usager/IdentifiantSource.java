@@ -20,7 +20,8 @@ public record IdentifiantSource(IdentifiantValeur systeme, String valeur) {
 
     public IdentifiantSource {
         if (systeme == null) {
-            throw new RegleMetierViolee("Un identifiant source nomme le système qui l'a attribué.");
+            throw new RegleMetierViolee("refus.domaine.usager.identifiant-source-nomme-systeme-attribue",
+                    "Un identifiant source nomme le système qui l'a attribué.");
         }
         valeur = SaisieDeFiche.exige(valeur, 64, "La valeur de l'identifiant source");
     }

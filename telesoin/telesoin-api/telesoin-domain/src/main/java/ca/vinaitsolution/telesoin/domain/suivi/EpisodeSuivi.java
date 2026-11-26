@@ -37,7 +37,8 @@ public final class EpisodeSuivi {
         this.identifiant = Objects.requireNonNull(identifiant);
         this.ouverture = Objects.requireNonNull(ouverture);
         if (activeA == null) {
-            throw new RegleMetierViolee("La date d'activation du suivi est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.suivi.date-activation-suivi-obligatoire",
+                    "La date d'activation du suivi est obligatoire.");
         }
         this.activeA = activeA;
         this.equipeResponsable = ouverture.equipeResponsable();
@@ -68,7 +69,8 @@ public final class EpisodeSuivi {
      */
     public void suspendre(String motif, String auteur, Instant maintenant) {
         if (etat != EtatSuivi.ACTIF) {
-            throw new RegleMetierViolee("Seul un suivi actif peut être suspendu.");
+            throw new RegleMetierViolee("refus.domaine.suivi.seul-suivi-actif-peut-etre-suspendu",
+                    "Seul un suivi actif peut être suspendu.");
         }
         etat = EtatSuivi.SUSPENDU;
         transitions.add(new TransitionSuivi(EtatSuivi.SUSPENDU, maintenant, auteur, motif));
@@ -76,7 +78,8 @@ public final class EpisodeSuivi {
 
     public void reactiver(String auteur, Instant maintenant) {
         if (etat != EtatSuivi.SUSPENDU) {
-            throw new RegleMetierViolee("Seul un suivi suspendu peut être réactivé.");
+            throw new RegleMetierViolee("refus.domaine.suivi.seul-suivi-suspendu-peut-etre-reactive",
+                    "Seul un suivi suspendu peut être réactivé.");
         }
         etat = EtatSuivi.ACTIF;
         transitions.add(new TransitionSuivi(EtatSuivi.ACTIF, maintenant, auteur, "Réactivation du suivi"));
@@ -85,10 +88,12 @@ public final class EpisodeSuivi {
     /** Clôture de l'épisode avec un motif codifié — jamais une note libre seule (question 11). */
     public void clore(EtatSuivi motif, String note, String auteur, Instant maintenant) {
         if (motif == null || !motif.estTerminal()) {
-            throw new RegleMetierViolee("La clôture d'un suivi exige un motif terminal codifié.");
+            throw new RegleMetierViolee("refus.domaine.suivi.cloture-suivi-exige-motif-terminal-codifie",
+                    "La clôture d'un suivi exige un motif terminal codifié.");
         }
         if (etat.estTerminal()) {
-            throw new RegleMetierViolee("Cet épisode de suivi est déjà clos.");
+            throw new RegleMetierViolee("refus.domaine.suivi.episode-suivi-deja-clos",
+                    "Cet épisode de suivi est déjà clos.");
         }
         etat = motif;
         clotureA = maintenant;
@@ -105,10 +110,12 @@ public final class EpisodeSuivi {
      */
     public void reattribuer(IdentifiantEquipe nouvelleEquipe, String motif, String auteur, Instant maintenant) {
         if (etat.estTerminal()) {
-            throw new RegleMetierViolee("Un épisode clos ne peut plus être réattribué.");
+            throw new RegleMetierViolee("refus.domaine.suivi.episode-clos-peut-plus-etre-reattribue",
+                    "Un épisode clos ne peut plus être réattribué.");
         }
         if (nouvelleEquipe == null) {
-            throw new RegleMetierViolee("Un épisode se réattribue à une équipe.");
+            throw new RegleMetierViolee("refus.domaine.suivi.episode-reattribue-equipe",
+                    "Un épisode se réattribue à une équipe.");
         }
         equipeResponsable = nouvelleEquipe;
         String note = "Réattribution à l'équipe " + nouvelleEquipe;

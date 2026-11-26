@@ -47,17 +47,20 @@ public final class Equipe {
                                     String codePointDeService, String libelle,
                                     Set<String> membres) {
         if (identifiant == null || etablissement == null) {
-            throw new RegleMetierViolee("Une équipe porte toujours son identifiant et son établissement.");
+            throw new RegleMetierViolee("refus.domaine.organisation.equipe-porte-toujours-son-identifiant-son",
+                    "Une équipe porte toujours son identifiant et son établissement.");
         }
         if (codePointDeService == null || codePointDeService.isBlank()) {
-            throw new RegleMetierViolee("Une équipe est rattachée à un point de service.");
+            throw new RegleMetierViolee("refus.domaine.organisation.equipe-rattachee-point-service",
+                    "Une équipe est rattachée à un point de service.");
         }
         if (libelle == null || libelle.isBlank()) {
-            throw new RegleMetierViolee("Le libellé de l'équipe est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.organisation.libelle-equipe-obligatoire",
+                    "Le libellé de l'équipe est obligatoire.");
         }
         if (membres == null || membres.isEmpty()) {
             throw new RegleMetierViolee(
-                    "Une équipe sans membre recevrait des épisodes que personne ne consulte.");
+                    "refus.domaine.organisation.equipe-sans-membre-recevrait-episodes-personne", "Une équipe sans membre recevrait des épisodes que personne ne consulte.");
         }
         return new Equipe(identifiant, etablissement, codePointDeService.trim().toUpperCase(),
                 libelle.trim(), membres, true);
@@ -73,14 +76,16 @@ public final class Equipe {
 
     public void renommer(String nouveauLibelle) {
         if (nouveauLibelle == null || nouveauLibelle.isBlank()) {
-            throw new RegleMetierViolee("Le libellé de l'équipe est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.organisation.libelle-equipe-obligatoire",
+                    "Le libellé de l'équipe est obligatoire.");
         }
         libelle = nouveauLibelle.trim();
     }
 
     public void ajouterUnMembre(String identifiantUtilisateur) {
         if (identifiantUtilisateur == null || identifiantUtilisateur.isBlank()) {
-            throw new RegleMetierViolee("L'identifiant du membre est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.organisation.identifiant-membre-obligatoire",
+                    "L'identifiant du membre est obligatoire.");
         }
         membres.add(identifiantUtilisateur.trim());
     }
@@ -88,7 +93,7 @@ public final class Equipe {
     public void retirerUnMembre(String identifiantUtilisateur) {
         if (membres.size() == 1 && membres.contains(identifiantUtilisateur)) {
             throw new RegleMetierViolee(
-                    "Retirer le dernier membre laisserait les épisodes de cette équipe sans personne "
+                    "refus.domaine.organisation.retirer-dernier-membre-laisserait-episodes", "Retirer le dernier membre laisserait les épisodes de cette équipe sans personne "
                             + "pour les suivre. Désactivez l'équipe après avoir réattribué ses suivis.");
         }
         membres.remove(identifiantUtilisateur);
@@ -104,7 +109,8 @@ public final class Equipe {
 
     public void reactiver() {
         if (membres.isEmpty()) {
-            throw new RegleMetierViolee("Une équipe sans membre ne peut pas être réactivée.");
+            throw new RegleMetierViolee("refus.domaine.organisation.equipe-sans-membre-peut-etre-reactivee",
+                    "Une équipe sans membre ne peut pas être réactivée.");
         }
         active = true;
     }

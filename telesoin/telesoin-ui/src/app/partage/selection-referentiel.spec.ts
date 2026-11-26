@@ -3,6 +3,8 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { urlApi } from '../noyau/configuration';
+import { FRANCAIS, memoriserLaLangue } from '../noyau/langues';
+import { LibellesDeLInterface } from '../noyau/libelles';
 import { SelectionReferentiel } from './selection-referentiel';
 
 /**
@@ -72,6 +74,29 @@ describe('Sélection dans un référentiel', () => {
     select().value = 'a';
     select().dispatchEvent(new Event('change'));
     expect(fixture.componentInstance.valeur()).toBe('a');
+  });
+
+  it('relit la liste au changement de langue, dans la nouvelle langue, en gardant la valeur choisie (ADR-0123)', async () => {
+    fixture.componentRef.setInput('valeur', 'b');
+    await repondre(valeurs);
+    const libelles = TestBed.inject(LibellesDeLInterface);
+
+    const choix = libelles.choisirLaLangue('en');
+    http.expectOne(urlApi('/api/interface/libelles')).flush({});
+    await choix;
+    fixture.detectChanges();
+    http
+      .expectOne((r) => r.url === adresse)
+      .flush([
+        { id: 'a', code: 'APPEL', libelle: 'Call', active: true, parent: null },
+        { id: 'b', code: 'VISITE', libelle: 'Visit', active: true, parent: null },
+      ]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(Array.from(select().options).map((option) => option.textContent?.trim())).toEqual(['Call', 'Visit']);
+    expect(fixture.componentInstance.valeur()).toBe('b');
+    memoriserLaLangue(FRANCAIS);
   });
 
   it('transmet le parent d’une liste dépendante', async () => {

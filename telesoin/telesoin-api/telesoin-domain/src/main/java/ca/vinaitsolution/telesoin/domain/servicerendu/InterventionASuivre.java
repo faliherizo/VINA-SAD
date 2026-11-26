@@ -28,7 +28,8 @@ public record InterventionASuivre(UUID occurrence, IdentifiantEquipe equipe, Opt
     public InterventionASuivre {
         if (occurrence == null || equipe == null || mode == null || service == null || jour == null
                 || periode == null || situation == null) {
-            throw new RegleMetierViolee("Une intervention à suivre porte son occurrence, son équipe, son mode, son "
+            throw new RegleMetierViolee("refus.domaine.servicerendu.intervention-suivre-porte-son-occurrence-son",
+                    "Une intervention à suivre porte son occurrence, son équipe, son mode, son "
                     + "service, son jour, sa période et sa situation à la planification.");
         }
         usager = usager == null ? Optional.empty() : usager;

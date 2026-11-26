@@ -15,10 +15,12 @@ public record Quart(DayOfWeek jour, PlageDuJour plage) {
 
     public Quart {
         if (jour == null) {
-            throw new RegleMetierViolee("Un quart nomme le jour de la semaine où il commence.");
+            throw new RegleMetierViolee("refus.domaine.horaire.quart-nomme-jour-semaine-commence",
+                    "Un quart nomme le jour de la semaine où il commence.");
         }
         if (plage == null) {
-            throw new RegleMetierViolee("Un quart a une heure de début et une heure de fin.");
+            throw new RegleMetierViolee("refus.domaine.horaire.quart-heure-debut-heure-fin",
+                    "Un quart a une heure de début et une heure de fin.");
         }
     }
 

@@ -23,7 +23,8 @@ public record FormatDeDate(String motif) {
     public FormatDeDate {
         motif = motif == null ? "" : motif.strip().toUpperCase(java.util.Locale.ROOT);
         if (!ADMIS.matcher(motif).matches()) {
-            throw new RegleMetierViolee("Le format de date combine AAAA (ou AA), MM et JJ, une fois chacun, par exemple "
+            throw new RegleMetierViolee("refus.domaine.facturation.format-date-combine-aaaa-aa-mm-jj-fois-chacun",
+                    "Le format de date combine AAAA (ou AA), MM et JJ, une fois chacun, par exemple "
                     + "AAAA-MM-JJ ou JJ/MM/AAAA.");
         }
     }

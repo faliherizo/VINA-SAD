@@ -45,10 +45,12 @@ public record ContenuDeLaFiche(Optional<String> numeroDeDossier, Optional<Identi
         personnesRessources = borner(personnesRessources, PERSONNES_AU_PLUS, "personnes-ressources");
         identifiantsSources = borner(identifiantsSources, IDENTIFIANTS_AU_PLUS, "identifiants sources");
         if (adresses.stream().filter(AdresseDeLUsager::lieuDePrestation).count() > 1) {
-            throw new RegleMetierViolee("Une seule adresse est le lieu de prestation : c'est là que l'équipe se rend.");
+            throw new RegleMetierViolee("refus.domaine.usager.seule-adresse-lieu-prestation-c-equipe-rend",
+                    "Une seule adresse est le lieu de prestation : c'est là que l'équipe se rend.");
         }
         if (new HashSet<>(identifiantsSources).size() < identifiantsSources.size()) {
-            throw new RegleMetierViolee("Un même identifiant source figure deux fois à la fiche.");
+            throw new RegleMetierViolee("refus.domaine.usager.meme-identifiant-source-figure-deux-fois-fiche",
+                    "Un même identifiant source figure deux fois à la fiche.");
         }
     }
 

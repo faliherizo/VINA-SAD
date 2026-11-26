@@ -99,7 +99,8 @@ public class SeConnecterParFederation {
             demande = new DemandeDeFederation(configuration.etablissement(), generateur.etat(), generateur.etat(),
                     generateur.etat(), invite, horloge.instant(), compteAttendu);
         } catch (RegleMetierViolee invalide) {
-            throw new AccesRefuse("Cette demande de connexion institutionnelle est incomplète.");
+            throw new AccesRefuse("refus.application.identite.demande-connexion-institutionnelle-incomplete",
+                    "Cette demande de connexion institutionnelle est incomplète.");
         }
         try {
             return new Depart(protocole.adresseDAutorisation(configuration, demande), demande);
@@ -243,6 +244,7 @@ public class SeConnecterParFederation {
     }
 
     private static AccesRefuse refus() {
-        return new AccesRefuse("Connexion refusée par le fournisseur d'identités.");
+        return new AccesRefuse("refus.application.identite.connexion-refusee-fournisseur-identites",
+                "Connexion refusée par le fournisseur d'identités.");
     }
 }

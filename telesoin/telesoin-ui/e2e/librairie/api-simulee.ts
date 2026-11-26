@@ -756,6 +756,11 @@ function ecransDesRoles(roles: readonly string[] | null): readonly string[] {
   );
 }
 
+/** Une requête qui demande l'anglais (« Accept-Language »). */
+function enAnglais(route: Route): boolean {
+  return (route.request().headers()['accept-language'] ?? '').toLowerCase().startsWith('en');
+}
+
 export async function simulerLApi(page: Page, options: Options = {}): Promise<void> {
   // Rôles de la session ouverte par l'écran de connexion, quand le scénario n'en injecte pas.
   let rolesDeLaSession: readonly string[] | null = null;
@@ -1353,7 +1358,8 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
     const valeurs = (referentiels.get(type) ?? [])
       .filter((valeur) => valeur['active'])
       .sort((a, b) => Number(a['ordre']) - Number(b['ordre']))
-      .map((valeur) => ({ ...valeur, libelle: valeur['libelleFrancais'] }));
+      // Comme le serveur (ADR-0121) : le libellé anglais à une requête en anglais, le français à défaut.
+      .map((valeur) => ({ ...valeur, libelle: (enAnglais(route) ? valeur['libelleAnglais'] : null) ?? valeur['libelleFrancais'] }));
     await route.fulfill({ json: valeurs });
   });
 

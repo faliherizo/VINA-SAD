@@ -16,7 +16,8 @@ public record LienDeConsultation(UUID occurrence, UUID consultation, Identifiant
     public LienDeConsultation {
         if (occurrence == null || consultation == null || etablissement == null || par == null || par.isBlank()
                 || le == null) {
-            throw new RegleMetierViolee("Un lien de consultation nomme son occurrence, sa consultation, son auteur et "
+            throw new RegleMetierViolee("refus.domaine.servicerendu.lien-consultation-nomme-son-occurrence-sa",
+                    "Un lien de consultation nomme son occurrence, sa consultation, son auteur et "
                     + "sa date.");
         }
     }
@@ -29,10 +30,12 @@ public record LienDeConsultation(UUID occurrence, UUID consultation, Identifiant
     public static void exigerCompatible(OccurrencePrevue prevue, ConsultationTenue consultation,
                                         LocalDate jourDeLaConsultation) {
         if (prevue.usager().filter(consultation.usager()::equals).isEmpty()) {
-            throw new RegleMetierViolee("Cette consultation n'a pas été tenue avec l'usager de l'occurrence.");
+            throw new RegleMetierViolee("refus.domaine.servicerendu.consultation-ete-tenue-avec-usager-occurrence",
+                    "Cette consultation n'a pas été tenue avec l'usager de l'occurrence.");
         }
         if (!jourDeLaConsultation.equals(prevue.jour())) {
-            throw new RegleMetierViolee("Cette consultation n'a pas eu lieu le jour de l'occurrence.");
+            throw new RegleMetierViolee("refus.domaine.servicerendu.consultation-eu-lieu-jour-occurrence",
+                    "Cette consultation n'a pas eu lieu le jour de l'occurrence.");
         }
     }
 }

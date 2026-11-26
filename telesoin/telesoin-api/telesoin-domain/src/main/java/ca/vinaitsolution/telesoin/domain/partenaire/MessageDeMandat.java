@@ -19,10 +19,11 @@ public record MessageDeMandat(UUID identifiant, UUID mandat, String auteur, Cote
         Objects.requireNonNull(mandat, "mandat");
         texte = Coordonnees.nettoyer(texte, TEXTE_MAXIMAL, "Un message");
         if (auteur == null || auteur.isBlank() || cote == null || ecritLe == null) {
-            throw new RegleMetierViolee("Un message est imputable, daté, et dit de quel côté il vient.");
+            throw new RegleMetierViolee("refus.domaine.partenaire.message-imputable-date-dit-quel-cote-vient",
+                    "Un message est imputable, daté, et dit de quel côté il vient.");
         }
         if (texte == null) {
-            throw new RegleMetierViolee("Un message porte un texte.");
+            throw new RegleMetierViolee("refus.domaine.partenaire.message-porte-texte", "Un message porte un texte.");
         }
     }
 }

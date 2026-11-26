@@ -46,7 +46,8 @@ public record ReglesDesServicesRendus(Set<ModeDeConfirmation> modesOfferts, Regl
     /** Refuse un mécanisme que l'établissement n'offre pas. */
     public void exigerOffert(ModeDeConfirmation mode) {
         if (mode == null || !offre(mode)) {
-            throw new RegleMetierViolee("Ce mécanisme de confirmation n'est pas offert dans votre établissement.");
+            throw new RegleMetierViolee("refus.domaine.servicerendu.mecanisme-confirmation-offert-votre",
+                    "Ce mécanisme de confirmation n'est pas offert dans votre établissement.");
         }
     }
 }

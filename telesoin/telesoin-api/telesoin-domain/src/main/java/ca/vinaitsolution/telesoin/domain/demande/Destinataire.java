@@ -23,7 +23,8 @@ public sealed interface Destinataire permits Destinataire.Equipe, Destinataire.P
 
         public Equipe {
             if (equipe == null) {
-                throw new RegleMetierViolee("Une orientation vers une équipe la nomme.");
+                throw new RegleMetierViolee("refus.domaine.demande.orientation-vers-equipe-nomme",
+                        "Une orientation vers une équipe la nomme.");
             }
         }
 
@@ -43,7 +44,8 @@ public sealed interface Destinataire permits Destinataire.Equipe, Destinataire.P
 
         public Partenaire {
             if (partenaire == null) {
-                throw new RegleMetierViolee("Une orientation vers un partenaire le nomme.");
+                throw new RegleMetierViolee("refus.domaine.demande.orientation-vers-partenaire-nomme",
+                        "Une orientation vers un partenaire le nomme.");
             }
         }
 

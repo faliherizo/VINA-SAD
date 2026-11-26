@@ -34,7 +34,8 @@ public record Mandat(UUID identifiant, IdentifiantEtablissement etablissement, U
         public Fin {
             motif = Coordonnees.nettoyer(motif, MOTIF_MAXIMAL, "Le motif de la fin du mandat");
             if (par == null || par.isBlank() || le == null || motif == null) {
-                throw new RegleMetierViolee("La fin d'un mandat dit qui y a mis fin, quand et pourquoi.");
+                throw new RegleMetierViolee("refus.domaine.partenaire.fin-mandat-dit-mis-fin-quand-pourquoi",
+                        "La fin d'un mandat dit qui y a mis fin, quand et pourquoi.");
             }
         }
     }
@@ -45,14 +46,17 @@ public record Mandat(UUID identifiant, IdentifiantEtablissement etablissement, U
         fin = fin == null ? Optional.empty() : fin;
         if (partenaire == null || entente == null || orientation == null || demande == null || usager == null
                 || equipe == null || service == null) {
-            throw new RegleMetierViolee("Un mandat nomme son partenaire, son entente, l'orientation acceptée, la "
+            throw new RegleMetierViolee("refus.domaine.partenaire.mandat-nomme-son-partenaire-son-entente",
+                    "Un mandat nomme son partenaire, son entente, l'orientation acceptée, la "
                     + "demande, l'usager, l'équipe qui le suit et le service confié.");
         }
         if (acceptePar == null || acceptePar.isBlank() || confieLe == null) {
-            throw new RegleMetierViolee("Un mandat dit qui l'a accepté et quand.");
+            throw new RegleMetierViolee("refus.domaine.partenaire.mandat-dit-accepte-quand",
+                    "Un mandat dit qui l'a accepté et quand.");
         }
         if (fin.filter(laFin -> laFin.le().isBefore(confieLe)).isPresent()) {
-            throw new RegleMetierViolee("Un mandat ne prend pas fin avant d'avoir été confié.");
+            throw new RegleMetierViolee("refus.domaine.partenaire.mandat-prend-fin-avant-avoir-ete-confie",
+                    "Un mandat ne prend pas fin avant d'avoir été confié.");
         }
     }
 
@@ -69,7 +73,7 @@ public record Mandat(UUID identifiant, IdentifiantEtablissement etablissement, U
     public Mandat terminer(Fin laFin) {
         Objects.requireNonNull(laFin, "fin");
         if (!estEnCours()) {
-            throw new RegleMetierViolee("Ce mandat a déjà pris fin.");
+            throw new RegleMetierViolee("refus.domaine.partenaire.mandat-deja-pris-fin", "Ce mandat a déjà pris fin.");
         }
         return new Mandat(identifiant, etablissement, partenaire, entente, orientation, demande, usager, equipe,
                 service, acceptePar, confieLe, Optional.of(laFin));
@@ -78,7 +82,8 @@ public record Mandat(UUID identifiant, IdentifiantEtablissement etablissement, U
     /** On n'écrit et ne signale que sur un mandat en cours. */
     public void exigerEnCours() {
         if (!estEnCours()) {
-            throw new RegleMetierViolee("Ce mandat a pris fin : il ne s'y échange plus rien.");
+            throw new RegleMetierViolee("refus.domaine.partenaire.mandat-pris-fin-echange-plus-rien",
+                    "Ce mandat a pris fin : il ne s'y échange plus rien.");
         }
     }
 }

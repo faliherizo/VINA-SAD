@@ -16,10 +16,12 @@ public record FenetreHoraire(LocalTime debut, LocalTime fin) {
 
     public FenetreHoraire {
         if (debut == null || fin == null) {
-            throw new RegleMetierViolee("Une fenêtre horaire a un début et une fin.");
+            throw new RegleMetierViolee("refus.domaine.planification.fenetre-horaire-debut-fin",
+                    "Une fenêtre horaire a un début et une fin.");
         }
         if (!fin.isAfter(debut)) {
-            throw new RegleMetierViolee("La fenêtre horaire finit après son début, le même jour.");
+            throw new RegleMetierViolee("refus.domaine.planification.fenetre-horaire-finit-apres-son-debut-meme-jour",
+                    "La fenêtre horaire finit après son début, le même jour.");
         }
     }
 

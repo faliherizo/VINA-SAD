@@ -112,12 +112,13 @@ public class GererLesComptes {
         CompteUtilisateur compte = charger(contexte.identifiantUtilisateur());
 
         if (!empreintes.correspond(ancien, compte.empreinteMotDePasse())) {
-            throw new AccesRefuse("L'ancien mot de passe ne correspond pas.");
+            throw new AccesRefuse("refus.application.identite.ancien-mot-passe-correspond",
+                    "L'ancien mot de passe ne correspond pas.");
         }
         politique.exigerAcceptable(contexte.etablissement(), nouveau);
         if (empreintes.correspond(nouveau, compte.empreinteMotDePasse())) {
             throw new RegleMetierViolee(
-                    "Le nouveau mot de passe est identique à l'ancien : le changer n'aurait aucun "
+                    "refus.application.identite.nouveau-mot-passe-identique-ancien-changer", "Le nouveau mot de passe est identique à l'ancien : le changer n'aurait aucun "
                             + "effet.");
         }
 
@@ -147,7 +148,7 @@ public class GererLesComptes {
 
         if (compte.identifiant().equals(contexte.identifiantUtilisateur())) {
             throw new RegleMetierViolee(
-                    "Vous ne pouvez pas désactiver votre propre compte : l'établissement se "
+                    "refus.application.identite.vous-pouvez-desactiver-votre-propre-compte", "Vous ne pouvez pas désactiver votre propre compte : l'établissement se "
                             + "retrouverait sans administrateur.");
         }
         compte.desactiver();
@@ -167,7 +168,8 @@ public class GererLesComptes {
 
     private CompteUtilisateur charger(String identifiant) {
         return depot.parIdentifiantDeConnexion(identifiant == null ? "" : identifiant.toLowerCase())
-                .orElseThrow(() -> new RessourceIntrouvable("Compte introuvable."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.identite.compte-introuvable",
+                        "Compte introuvable."));
     }
 
     /**
@@ -206,7 +208,7 @@ public class GererLesComptes {
         if (demandes.contains(Role.ROLE_TS_SUPER_ADMIN)
                 && !contexte.possede(Role.ROLE_TS_SUPER_ADMIN)) {
             throw new AccesRefuse(
-                    "L'administration d'un établissement n'accorde pas le rôle d'exploitant de la "
+                    "refus.application.identite.administration-etablissement-accorde-role", "L'administration d'un établissement n'accorde pas le rôle d'exploitant de la "
                             + "plateforme : il traverse les établissements, elle non.");
         }
         return demandes;
@@ -214,7 +216,8 @@ public class GererLesComptes {
 
     private static Set<Role> rolesDepuis(Set<String> codes) {
         if (codes == null || codes.isEmpty()) {
-            throw new RegleMetierViolee("Un compte porte au moins un rôle.");
+            throw new RegleMetierViolee("refus.application.identite.compte-porte-moins-role",
+                    "Un compte porte au moins un rôle.");
         }
         Set<Role> roles = EnumSet.noneOf(Role.class);
         for (String code : codes) {

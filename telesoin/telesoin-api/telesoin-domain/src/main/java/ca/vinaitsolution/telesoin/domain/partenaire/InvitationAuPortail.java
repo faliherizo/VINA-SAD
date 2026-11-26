@@ -38,13 +38,16 @@ public record InvitationAuPortail(UUID identifiant, IdentifiantEtablissement eta
 
     public InvitationAuPortail {
         if (identifiant == null || etablissement == null || partenaire == null || emiseLe == null) {
-            throw new RegleMetierViolee("Une invitation nomme son établissement, son partenaire et son instant.");
+            throw new RegleMetierViolee("refus.domaine.partenaire.invitation-nomme-son-etablissement-son",
+                    "Une invitation nomme son établissement, son partenaire et son instant.");
         }
         if (destinataire == null || destinataire.isBlank()) {
-            throw new RegleMetierViolee("Une invitation part vers le courriel du partenaire.");
+            throw new RegleMetierViolee("refus.domaine.partenaire.invitation-part-vers-courriel-partenaire",
+                    "Une invitation part vers le courriel du partenaire.");
         }
         if (avis == null || avis.isEmpty()) {
-            throw new RegleMetierViolee("Une invitation signale au moins un avis.");
+            throw new RegleMetierViolee("refus.domaine.partenaire.invitation-signale-moins-avis",
+                    "Une invitation signale au moins un avis.");
         }
         avis = Set.copyOf(avis);
     }

@@ -19,7 +19,8 @@ public record Coordonnees(String adresse, String telephone, String courriel) {
         telephone = nettoyer(telephone, TELEPHONE_MAXIMAL, "Le téléphone");
         courriel = nettoyer(courriel, COURRIEL_MAXIMAL, "Le courriel");
         if (telephone == null && courriel == null) {
-            throw new RegleMetierViolee("Donnez au moins un téléphone ou un courriel pour joindre le partenaire.");
+            throw new RegleMetierViolee("refus.domaine.partenaire.donnez-moins-telephone-courriel-joindre",
+                    "Donnez au moins un téléphone ou un courriel pour joindre le partenaire.");
         }
         if (courriel != null && !COURRIEL.matcher(courriel).matches()) {
             throw new RegleMetierViolee("Le courriel « %s » n'est pas une adresse valide.".formatted(courriel));

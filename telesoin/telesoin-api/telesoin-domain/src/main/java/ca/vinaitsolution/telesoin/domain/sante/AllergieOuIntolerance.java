@@ -76,17 +76,20 @@ public final class AllergieOuIntolerance {
                                   Instant maintenant) {
         this.identifiant = Objects.requireNonNull(identifiant, "L'identifiant est obligatoire.");
         if (declaration.usager() == null || declaration.etablissement() == null) {
-            throw new RegleMetierViolee("Une allergie porte toujours son usager et son établissement.");
+            throw new RegleMetierViolee("refus.domaine.sante.allergie-porte-toujours-son-usager-son",
+                    "Une allergie porte toujours son usager et son établissement.");
         }
         if (declaration.substance() == null || declaration.substance().isBlank()) {
-            throw new RegleMetierViolee("La substance en cause est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.sante.substance-cause-obligatoire",
+                    "La substance en cause est obligatoire.");
         }
         if (declaration.substance().length() > LONGUEUR_MAXIMALE_DE_LA_SUBSTANCE) {
             throw new RegleMetierViolee("Le nom de la substance ne dépasse pas %d caractères."
                     .formatted(LONGUEUR_MAXIMALE_DE_LA_SUBSTANCE));
         }
         if (declaration.categorie() == null || declaration.criticite() == null) {
-            throw new RegleMetierViolee("La catégorie et la criticité sont obligatoires.");
+            throw new RegleMetierViolee("refus.domaine.sante.categorie-criticite-obligatoires",
+                    "La catégorie et la criticité sont obligatoires.");
         }
         if (declaration.reaction() != null
                 && declaration.reaction().length() > LONGUEUR_MAXIMALE_DE_LA_REACTION) {
@@ -94,7 +97,8 @@ public final class AllergieOuIntolerance {
                     .formatted(LONGUEUR_MAXIMALE_DE_LA_REACTION));
         }
         if (auteur == null || auteur.isBlank()) {
-            throw new RegleMetierViolee("La consignation d'une allergie est toujours imputable.");
+            throw new RegleMetierViolee("refus.domaine.sante.consignation-allergie-toujours-imputable",
+                    "La consignation d'une allergie est toujours imputable.");
         }
         Objects.requireNonNull(maintenant, "L'horodatage est obligatoire.");
 
@@ -180,7 +184,7 @@ public final class AllergieOuIntolerance {
                         String nouvelleReaction, String motif, String auteur, Instant maintenant) {
         if (nouveauStatut == null || nouveauStatut == StatutAllergie.CONFIRMEE) {
             throw new RegleMetierViolee(
-                    "Une révision infirme ou requalifie ; confirmer à nouveau ne change rien.");
+                    "refus.domaine.sante.revision-infirme-requalifie-confirmer-nouveau", "Une révision infirme ou requalifie ; confirmer à nouveau ne change rien.");
         }
         if (statut != StatutAllergie.CONFIRMEE) {
             throw new RegleMetierViolee(
@@ -188,10 +192,12 @@ public final class AllergieOuIntolerance {
                             .formatted(statut.libelle().toLowerCase(Locale.FRENCH)));
         }
         if (motif == null || motif.isBlank()) {
-            throw new RegleMetierViolee("Réviser une allergie demande de dire sur quoi l'on se fonde.");
+            throw new RegleMetierViolee("refus.domaine.sante.reviser-allergie-demande-dire-quoi-fonde",
+                    "Réviser une allergie demande de dire sur quoi l'on se fonde.");
         }
         if (auteur == null || auteur.isBlank()) {
-            throw new RegleMetierViolee("La révision d'une allergie est toujours imputable.");
+            throw new RegleMetierViolee("refus.domaine.sante.revision-allergie-toujours-imputable",
+                    "La révision d'une allergie est toujours imputable.");
         }
         Objects.requireNonNull(criticiteRetenue, "La criticité retenue est obligatoire.");
         String reactionRetenue = nouvelleReaction == null || nouvelleReaction.isBlank()

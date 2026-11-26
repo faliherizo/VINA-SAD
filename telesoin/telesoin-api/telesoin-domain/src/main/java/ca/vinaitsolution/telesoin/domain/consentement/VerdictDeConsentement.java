@@ -12,7 +12,8 @@ public record VerdictDeConsentement(boolean estAdmis, String motif) {
 
     public VerdictDeConsentement {
         if (!estAdmis && (motif == null || motif.isBlank())) {
-            throw new RegleMetierViolee("Un refus faute de consentement porte toujours son motif.");
+            throw new RegleMetierViolee("refus.domaine.consentement.refus-faute-consentement-porte-toujours-son",
+                    "Un refus faute de consentement porte toujours son motif.");
         }
     }
 

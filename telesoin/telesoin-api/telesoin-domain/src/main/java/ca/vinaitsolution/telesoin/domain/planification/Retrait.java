@@ -16,19 +16,23 @@ public record Retrait(String intervenant, String remplacant, MotifDeChangement m
 
     public Retrait {
         if (intervenant == null || intervenant.isBlank() || remplacant == null || remplacant.isBlank()) {
-            throw new RegleMetierViolee("Un remplacement nomme l'intervenant retiré et celui qui le remplace.");
+            throw new RegleMetierViolee("refus.domaine.planification.remplacement-nomme-intervenant-retire-celui",
+                    "Un remplacement nomme l'intervenant retiré et celui qui le remplace.");
         }
         if (motif == null) {
-            throw new RegleMetierViolee("Un remplacement dit pourquoi : choisissez un motif.");
+            throw new RegleMetierViolee("refus.domaine.planification.remplacement-dit-pourquoi-choisissez-motif",
+                    "Un remplacement dit pourquoi : choisissez un motif.");
         }
         if (par == null || par.isBlank() || le == null) {
-            throw new RegleMetierViolee("Un remplacement nomme son auteur et sa date.");
+            throw new RegleMetierViolee("refus.domaine.planification.remplacement-nomme-son-auteur-sa-date",
+                    "Un remplacement nomme son auteur et sa date.");
         }
         intervenant = intervenant.strip();
         remplacant = remplacant.strip();
         transfert = transfert == null ? Optional.empty() : transfert;
         if (remplacant.equals(intervenant)) {
-            throw new RegleMetierViolee("Un intervenant ne se remplace pas lui-même.");
+            throw new RegleMetierViolee("refus.domaine.planification.intervenant-remplace-lui-meme",
+                    "Un intervenant ne se remplace pas lui-même.");
         }
     }
 }

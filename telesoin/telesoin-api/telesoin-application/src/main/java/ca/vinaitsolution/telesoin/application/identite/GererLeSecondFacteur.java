@@ -69,7 +69,7 @@ public class GererLeSecondFacteur {
         depotFacteurs.parCompte(compte).ifPresent(existant -> {
             if (existant.estActif()) {
                 throw new AccesRefuse(
-                        "Un second facteur est déjà actif sur ce compte. Retirez-le avant d'en "
+                        "refus.application.identite.second-facteur-deja-actif-compte-retirez-avant", "Un second facteur est déjà actif sur ce compte. Retirez-le avant d'en "
                                 + "inscrire un autre.");
             }
         });
@@ -104,7 +104,8 @@ public class GererLeSecondFacteur {
         // l'administration peut le réinitialiser (appareil perdu), et le compte devra alors en
         // enrôler un nouveau à sa connexion suivante.
         if (PolitiqueDAuthentification.imposeLeSecondFacteur(contexte.roles(), false)) {
-            throw new AccesRefuse("Le second facteur est imposé à votre compte : il ne peut pas être retiré.");
+            throw new AccesRefuse("refus.application.identite.second-facteur-impose-votre-compte-peut-etre",
+                    "Le second facteur est imposé à votre compte : il ne peut pas être retiré.");
         }
         exigerLeFacteur(contexte.identifiantUtilisateur());
         depotFacteurs.retirer(contexte.identifiantUtilisateur());
@@ -127,7 +128,8 @@ public class GererLeSecondFacteur {
 
     private SecondFacteur exigerLeFacteur(String compte) {
         return depotFacteurs.parCompte(compte)
-                .orElseThrow(() -> new AccesRefuse("Aucun second facteur n'est inscrit."));
+                .orElseThrow(() -> new AccesRefuse("refus.application.identite.aucun-second-facteur-inscrit",
+                        "Aucun second facteur n'est inscrit."));
     }
 
     /**

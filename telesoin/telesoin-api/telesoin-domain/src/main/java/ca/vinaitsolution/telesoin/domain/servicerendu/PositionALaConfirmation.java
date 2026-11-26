@@ -24,7 +24,8 @@ public record PositionALaConfirmation(ConstatDePosition constat, Optional<Intege
         Objects.requireNonNull(regles, "regles");
         distanceMetres = Objects.requireNonNullElse(distanceMetres, Optional.<Integer>empty());
         if (constat.estMesure() != distanceMetres.isPresent()) {
-            throw new RegleMetierViolee("Une distance accompagne un constat mesuré, et lui seul.");
+            throw new RegleMetierViolee("refus.domaine.servicerendu.distance-accompagne-constat-mesure-lui-seul",
+                    "Une distance accompagne un constat mesuré, et lui seul.");
         }
         if (!distanceMetres.map(regles::estArrondie).orElse(true)) {
             throw new RegleMetierViolee("La distance conservée est arrondie à %d m.".formatted(regles.arrondiMetres()));
@@ -34,7 +35,8 @@ public record PositionALaConfirmation(ConstatDePosition constat, Optional<Intege
     /** Pourquoi l'appareil n'a pas de position à donner : refus de la permission, ou position introuvable. */
     public static PositionALaConfirmation sansReleve(ConstatDePosition raison, ReglesDePosition regles) {
         if (raison == null || !raison.estDeLAppareil()) {
-            throw new RegleMetierViolee("Sans position, l'appareil dit pourquoi : permission refusée, ou position "
+            throw new RegleMetierViolee("refus.domaine.servicerendu.sans-position-appareil-dit-pourquoi-permission",
+                    "Sans position, l'appareil dit pourquoi : permission refusée, ou position "
                     + "indisponible.");
         }
         return new PositionALaConfirmation(raison, Optional.empty(), regles);
@@ -51,7 +53,8 @@ public record PositionALaConfirmation(ConstatDePosition constat, Optional<Intege
         Objects.requireNonNull(position, "position");
         Objects.requireNonNull(regles, "regles");
         if (Double.isNaN(precisionMetres) || precisionMetres < 0) {
-            throw new RegleMetierViolee("L'incertitude de la position est un nombre de mètres positif.");
+            throw new RegleMetierViolee("refus.domaine.servicerendu.incertitude-position-nombre-metres-positif",
+                    "L'incertitude de la position est un nombre de mètres positif.");
         }
         if (lieu.isEmpty()) {
             return new PositionALaConfirmation(ConstatDePosition.LIEU_NON_LOCALISE, Optional.empty(), regles);

@@ -113,7 +113,8 @@ public final class MesureAttendue {
     /** Annule l'occurrence — suspension du suivi, clôture, ou changement de version de protocole. */
     public void annuler(Instant maintenant) {
         if (statut.estResolue()) {
-            throw new RegleMetierViolee("Une occurrence déjà résolue ne peut pas être annulée.");
+            throw new RegleMetierViolee("refus.domaine.mesure.occurrence-deja-resolue-peut-etre-annulee",
+                    "Une occurrence déjà résolue ne peut pas être annulée.");
         }
         statut = StatutMesureAttendue.ANNULEE;
         resolueA = maintenant;

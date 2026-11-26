@@ -39,20 +39,24 @@ public record RegleDeRecurrence(FrequenceDeRecurrence frequence, int intervalle,
 
     public RegleDeRecurrence {
         if (frequence == null) {
-            throw new RegleMetierViolee("Une récurrence a une fréquence : chaque jour ou chaque semaine.");
+            throw new RegleMetierViolee("refus.domaine.planification.recurrence-frequence-chaque-jour-chaque-semaine",
+                    "Une récurrence a une fréquence : chaque jour ou chaque semaine.");
         }
         if (intervalle < 1 || intervalle > INTERVALLE_MAXIMAL) {
             throw new RegleMetierViolee("L'intervalle d'une récurrence va de 1 à %d.".formatted(INTERVALLE_MAXIMAL));
         }
         jours = jours == null || jours.isEmpty() ? Set.of() : Set.copyOf(EnumSet.copyOf(jours));
         if (frequence == FrequenceDeRecurrence.HEBDOMADAIRE && jours.isEmpty()) {
-            throw new RegleMetierViolee("Une récurrence hebdomadaire nomme au moins un jour de la semaine.");
+            throw new RegleMetierViolee("refus.domaine.planification.recurrence-hebdomadaire-nomme-moins-jour-semaine",
+                    "Une récurrence hebdomadaire nomme au moins un jour de la semaine.");
         }
         if (frequence == FrequenceDeRecurrence.QUOTIDIENNE && !jours.isEmpty()) {
-            throw new RegleMetierViolee("Une récurrence quotidienne ne choisit pas de jours de la semaine.");
+            throw new RegleMetierViolee("refus.domaine.planification.recurrence-quotidienne-choisit-jours-semaine",
+                    "Une récurrence quotidienne ne choisit pas de jours de la semaine.");
         }
         if ((jusquAu == null) == (nombre == null)) {
-            throw new RegleMetierViolee("Une récurrence est bornée par une date de fin ou par un nombre "
+            throw new RegleMetierViolee("refus.domaine.planification.recurrence-bornee-date-fin-nombre-occurrences",
+                    "Une récurrence est bornée par une date de fin ou par un nombre "
                     + "d'occurrences, l'un ou l'autre.");
         }
         if (nombre != null && (nombre < 1 || nombre > NOMBRE_MAXIMAL)) {
@@ -64,7 +68,8 @@ public record RegleDeRecurrence(FrequenceDeRecurrence frequence, int intervalle,
     public List<LocalDate> jours(LocalDate premierJour) {
         LocalDate horizon = premierJour.plusDays(HORIZON_EN_JOURS - 1L);
         if (jusquAu != null && (jusquAu.isBefore(premierJour) || jusquAu.isAfter(horizon))) {
-            throw new RegleMetierViolee("La date de fin d'une récurrence suit son premier jour, d'un an au plus.");
+            throw new RegleMetierViolee("refus.domaine.planification.date-fin-recurrence-suit-son-premier-jour-an",
+                    "La date de fin d'une récurrence suit son premier jour, d'un an au plus.");
         }
         LocalDate dernier = jusquAu == null ? horizon : jusquAu;
         int plafond = nombre == null ? NOMBRE_MAXIMAL : nombre;
@@ -75,7 +80,8 @@ public record RegleDeRecurrence(FrequenceDeRecurrence frequence, int intervalle,
                     .formatted(nombre));
         }
         if (resultat.isEmpty()) {
-            throw new RegleMetierViolee("Cette récurrence ne donne aucune occurrence : vérifiez ses jours et sa fin.");
+            throw new RegleMetierViolee("refus.domaine.planification.recurrence-donne-aucune-occurrence-verifiez-ses",
+                    "Cette récurrence ne donne aucune occurrence : vérifiez ses jours et sa fin.");
         }
         return List.copyOf(resultat);
     }

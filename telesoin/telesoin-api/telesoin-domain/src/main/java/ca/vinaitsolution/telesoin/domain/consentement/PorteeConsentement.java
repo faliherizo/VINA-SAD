@@ -16,7 +16,8 @@ public record PorteeConsentement(
 
     public PorteeConsentement {
         if (!consultationMesures && !saisieMesures && !receptionNotifications) {
-            throw new RegleMetierViolee("Un consentement doit accorder au moins une permission.");
+            throw new RegleMetierViolee("refus.domaine.consentement.consentement-doit-accorder-moins-permission",
+                    "Un consentement doit accorder au moins une permission.");
         }
     }
 

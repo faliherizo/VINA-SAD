@@ -73,7 +73,8 @@ public class PortailDuPartenaire {
         OrientationDeDemande repondue = lue.repondre(new OrientationDeDemande.Reponse(decision,
                 contexte.identifiantUtilisateur(), maintenant, motif));
         if (!acces.sources().ailleurs().orientations().repondre(repondue)) {
-            throw new RegleMetierViolee("Cette orientation vient de recevoir une autre réponse : rechargez.");
+            throw new RegleMetierViolee("refus.application.partenaire.orientation-vient-recevoir-autre-reponse",
+                    "Cette orientation vient de recevoir une autre réponse : rechargez.");
         }
         mandat.ifPresent(acces.sources().mandats()::confier);
         return portail(contexte, partenaire);
@@ -129,7 +130,8 @@ public class PortailDuPartenaire {
         IdentifiantValeur service = demande.rattachements().service();
         EntenteDePartenariat entente = acces.sources().partenaires().ententes(contexte, partenaire.identifiant())
                 .stream().filter(candidate -> candidate.couvre(service, acces.aujourdhui(contexte))).findFirst()
-                .orElseThrow(() -> new RegleMetierViolee("Aucune entente en vigueur ne couvre ce service : "
+                .orElseThrow(() -> new RegleMetierViolee("refus.application.partenaire.aucune-entente-vigueur-couvre-service",
+                        "Aucune entente en vigueur ne couvre ce service : "
                         + "l'établissement doit la renouveler avant que vous puissiez accepter."));
         return new Mandat(acces.nouvelIdentifiant(), contexte.etablissement(), partenaire.identifiant(),
                 entente.identifiant(), lue.identifiant(), lue.demande(), lue.usager(), lue.emettrice(), service,

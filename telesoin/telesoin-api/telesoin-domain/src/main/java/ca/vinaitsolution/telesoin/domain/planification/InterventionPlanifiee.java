@@ -51,27 +51,32 @@ public record InterventionPlanifiee(UUID identifiant, IdentifiantEtablissement e
     public InterventionPlanifiee {
         if (identifiant == null || etablissement == null || creeePar == null || creeePar.isBlank()
                 || creeeA == null) {
-            throw new RegleMetierViolee("Une intervention appartient à un établissement, et nomme qui l'a planifiée "
+            throw new RegleMetierViolee("refus.domaine.planification.intervention-appartient-etablissement-nomme",
+                    "Une intervention appartient à un établissement, et nomme qui l'a planifiée "
                     + "et quand.");
         }
         if (equipe == null) {
-            throw new RegleMetierViolee("Une intervention est planifiée pour une équipe, qui en répond.");
+            throw new RegleMetierViolee("refus.domaine.planification.intervention-planifiee-equipe-repond",
+                    "Une intervention est planifiée pour une équipe, qui en répond.");
         }
         if (caracteristiques == null || premierJour == null) {
-            throw new RegleMetierViolee("Une intervention a ses caractéristiques et un premier jour.");
+            throw new RegleMetierViolee("refus.domaine.planification.intervention-ses-caracteristiques-premier-jour",
+                    "Une intervention a ses caractéristiques et un premier jour.");
         }
         usager = usager == null ? Optional.empty() : usager;
         recurrence = recurrence == null ? Optional.empty() : recurrence;
         rattachement = rattachement == null ? Rattachement.AUCUN : rattachement;
         if (usager.isEmpty() && !rattachement.estVide()) {
-            throw new RegleMetierViolee("Une intervention rattachée à une demande ou à un plan est celle de son usager.");
+            throw new RegleMetierViolee("refus.domaine.planification.intervention-rattachee-demande-plan-celle-son",
+                    "Une intervention rattachée à une demande ou à un plan est celle de son usager.");
         }
     }
 
     /** Refuse une intervention qui commencerait avant aujourd'hui : on ne planifie pas dans le passé. */
     public void exigerAVenir(LocalDate aujourdHui) {
         if (premierJour.isBefore(aujourdHui)) {
-            throw new RegleMetierViolee("Une intervention se planifie à compter d'aujourd'hui, au calendrier de "
+            throw new RegleMetierViolee("refus.domaine.planification.intervention-planifie-compter-aujourd-hui",
+                    "Une intervention se planifie à compter d'aujourd'hui, au calendrier de "
                     + "l'établissement.");
         }
     }

@@ -30,11 +30,13 @@ public record FactureDePrestataire(UUID identifiant, IdentifiantEtablissement et
 
         public Decision {
             if (issue == null || par == null || par.isBlank() || le == null) {
-                throw new RegleMetierViolee("Une décision sur une facture a une issue, un auteur et un instant.");
+                throw new RegleMetierViolee("refus.domaine.facturation.decision-facture-issue-auteur-instant",
+                        "Une décision sur une facture a une issue, un auteur et un instant.");
             }
             motif = motif == null ? "" : motif.strip();
             if (motif.length() > MOTIF_MAXIMUM) {
-                throw new RegleMetierViolee("Le motif tient en 500 caractères.");
+                throw new RegleMetierViolee("refus.domaine.facturation.motif-tient-500-caracteres",
+                        "Le motif tient en 500 caractères.");
             }
         }
     }
@@ -50,18 +52,22 @@ public record FactureDePrestataire(UUID identifiant, IdentifiantEtablissement et
     public FactureDePrestataire {
         if (identifiant == null || etablissement == null || partenaire == null || du == null || au == null
                 || recuePar == null || recuePar.isBlank() || recueLe == null) {
-            throw new RegleMetierViolee("Une facture nomme son prestataire, sa période et qui l'a reçue.");
+            throw new RegleMetierViolee("refus.domaine.facturation.facture-nomme-son-prestataire-sa-periode-recue",
+                    "Une facture nomme son prestataire, sa période et qui l'a reçue.");
         }
         numero = numero == null ? "" : numero.strip();
         if (numero.isEmpty() || numero.length() > 60) {
-            throw new RegleMetierViolee("Le numéro de la facture tient en 1 à 60 caractères.");
+            throw new RegleMetierViolee("refus.domaine.facturation.numero-facture-tient-1-60-caracteres",
+                    "Le numéro de la facture tient en 1 à 60 caractères.");
         }
         if (au.isBefore(du)) {
-            throw new RegleMetierViolee("La période facturée ne finit pas avant d'avoir commencé.");
+            throw new RegleMetierViolee("refus.domaine.facturation.periode-facturee-finit-avant-avoir-commence",
+                    "La période facturée ne finit pas avant d'avoir commencé.");
         }
         lignes = List.copyOf(lignes);
         if (lignes.isEmpty()) {
-            throw new RegleMetierViolee("Une facture porte au moins une ligne.");
+            throw new RegleMetierViolee("refus.domaine.facturation.facture-porte-moins-ligne",
+                    "Une facture porte au moins une ligne.");
         }
         decision = decision == null ? Optional.empty() : decision;
     }
@@ -82,10 +88,12 @@ public record FactureDePrestataire(UUID identifiant, IdentifiantEtablissement et
     /** La facture décidée; une seconde décision, une contestation sans motif ou une approbation d'écarts sans motif sont refusées. */
     public FactureDePrestataire decider(Decision retenue) {
         if (decision.isPresent()) {
-            throw new RegleMetierViolee("Cette facture est déjà décidée.");
+            throw new RegleMetierViolee("refus.domaine.facturation.facture-deja-decidee",
+                    "Cette facture est déjà décidée.");
         }
         if (retenue.motif().isEmpty() && (retenue.issue() == Issue.CONTESTEE || lignesEnEcart() > 0)) {
-            throw new RegleMetierViolee("Contester une facture, ou l'approuver malgré ses écarts, exige un motif.");
+            throw new RegleMetierViolee("refus.domaine.facturation.contester-facture-approuver-malgre-ses-ecarts",
+                    "Contester une facture, ou l'approuver malgré ses écarts, exige un motif.");
         }
         return new FactureDePrestataire(identifiant, etablissement, partenaire, numero, du, au, recuePar, recueLe,
                 lignes, Optional.of(retenue), format);

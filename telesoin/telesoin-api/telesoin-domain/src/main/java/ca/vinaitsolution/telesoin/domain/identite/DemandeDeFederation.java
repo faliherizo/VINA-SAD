@@ -46,16 +46,20 @@ public record DemandeDeFederation(IdentifiantEtablissement etablissement, String
 
     public DemandeDeFederation {
         if (etablissement == null || invite == null || creeeA == null) {
-            throw new RegleMetierViolee("Une demande de fédération nomme son établissement et son instant.");
+            throw new RegleMetierViolee("refus.domaine.identite.demande-federation-nomme-son-etablissement-son",
+                    "Une demande de fédération nomme son établissement et son instant.");
         }
         if (etat == null || etat.length() < 32 || nonce == null || nonce.length() < 32) {
-            throw new RegleMetierViolee("L'état et le nonce sont des valeurs imprévisibles d'au moins 32 caractères.");
+            throw new RegleMetierViolee("refus.domaine.identite.etat-nonce-valeurs-imprevisibles-moins-32",
+                    "L'état et le nonce sont des valeurs imprévisibles d'au moins 32 caractères.");
         }
         if (verificateur == null || !VERIFICATEUR.matcher(verificateur).matches()) {
-            throw new RegleMetierViolee("Le vérificateur PKCE compte de 43 à 128 caractères non réservés.");
+            throw new RegleMetierViolee("refus.domaine.identite.verificateur-pkce-compte-43-128-caracteres-non",
+                    "Le vérificateur PKCE compte de 43 à 128 caractères non réservés.");
         }
         if ((invite == Invite.CONNEXION) != (compteAttendu == null)) {
-            throw new RegleMetierViolee("Seule la réauthentification attend un compte.");
+            throw new RegleMetierViolee("refus.domaine.identite.seule-reauthentification-attend-compte",
+                    "Seule la réauthentification attend un compte.");
         }
     }
 

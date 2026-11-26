@@ -32,10 +32,14 @@ import org.springframework.web.filter.OncePerRequestFilter;
  */
 public class FiltreProtectionDesActions extends OncePerRequestFilter {
 
-    /** Ce qu'une session limitée à l'enrôlement peut encore atteindre. */
+    /**
+     * Ce qu'une session limitée à l'enrôlement peut encore atteindre. La langue du profil et les libellés de
+     * l'interface en font partie (critère 1.2, ADR-0123) : l'enrôlement s'affiche dans la langue de la personne,
+     * non dans celle du navigateur; ni l'une ni les autres ne disent rien de plus que ce que la session sait déjà.
+     */
     private static final List<String> PERMIS_PENDANT_L_ENROLEMENT = List.of("/api/session", "/api/session/**",
-            "/api/second-facteur", "/api/second-facteur/**", "/api/mon-compte", "/api/navigation",
-            "/api/navigation/modules");
+            "/api/second-facteur", "/api/second-facteur/**", "/api/mon-compte", "/api/mon-compte/langue",
+            "/api/interface/libelles", "/api/navigation", "/api/navigation/modules");
 
     private static final AntPathMatcher CORRESPONDANCE = new AntPathMatcher();
 

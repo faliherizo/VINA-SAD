@@ -196,9 +196,11 @@ public class SaisirUnFormulaire {
     private SaisieEnCours charger(ContexteAutorisation contexte, IdentifiantUsager usager, UUID identifiant) {
         SaisieEnCours saisie = ports.saisies().parIdentifiant(contexte, identifiant)
                 .filter(trouvee -> trouvee.usager().equals(usager))
-                .orElseThrow(() -> new RessourceIntrouvable("Saisie introuvable pour cet usager."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.questionnaire.saisie-introuvable-usager",
+                        "Saisie introuvable pour cet usager."));
         if (!saisie.appartientA(contexte.identifiantUtilisateur())) {
-            throw new AccesRefuse("Une saisie en cours n'est reprise que par la personne qui l'a ouverte.");
+            throw new AccesRefuse("refus.application.questionnaire.saisie-cours-reprise-personne-ouverte",
+                    "Une saisie en cours n'est reprise que par la personne qui l'a ouverte.");
         }
         return saisie;
     }
@@ -210,6 +212,7 @@ public class SaisirUnFormulaire {
 
     private void exigerUsager(ContexteAutorisation contexte, IdentifiantUsager usager) {
         ports.usagers().parIdentifiant(contexte, usager)
-                .orElseThrow(() -> new RessourceIntrouvable("Usager introuvable dans cet établissement."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.questionnaire.usager-introuvable-etablissement",
+                        "Usager introuvable dans cet établissement."));
     }
 }

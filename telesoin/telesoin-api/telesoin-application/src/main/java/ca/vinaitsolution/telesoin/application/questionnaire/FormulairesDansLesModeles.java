@@ -163,7 +163,8 @@ public class FormulairesDansLesModeles implements VoletDeModele<FormulaireDeMode
             return;
         }
         if (verifications.dimensions() == null) {
-            throw new RegleMetierViolee("Aucun annuaire de l'établissement ne vérifie la règle d'applicabilité de "
+            throw new RegleMetierViolee("refus.application.questionnaire.aucun-annuaire-etablissement-verifie-regle",
+                    "Aucun annuaire de l'établissement ne vérifie la règle d'applicabilité de "
                     + "ce formulaire : elle ne s'applique pas.");
         }
         verifications.dimensions().exigerConnues(ecriture, candidat.applicabilite());

@@ -20,10 +20,12 @@ public record Choix(String code, String libelle) {
 
     public Choix {
         if (code == null || code.isBlank()) {
-            throw new RegleMetierViolee("Le code d'une option de réponse est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.questionnaire.code-option-reponse-obligatoire",
+                    "Le code d'une option de réponse est obligatoire.");
         }
         if (libelle == null || libelle.isBlank()) {
-            throw new RegleMetierViolee("Le libellé d'une option de réponse est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.questionnaire.libelle-option-reponse-obligatoire",
+                    "Le libellé d'une option de réponse est obligatoire.");
         }
         code = code.trim().toUpperCase().replace(' ', '_');
         libelle = libelle.trim();
@@ -42,7 +44,8 @@ public record Choix(String code, String libelle) {
      */
     public static Choix depuisLeLibelle(String libelle) {
         if (libelle == null || libelle.isBlank()) {
-            throw new RegleMetierViolee("Le libellé d'une option de réponse est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.questionnaire.libelle-option-reponse-obligatoire",
+                    "Le libellé d'une option de réponse est obligatoire.");
         }
         String code = java.text.Normalizer.normalize(libelle, java.text.Normalizer.Form.NFD)
                 .replaceAll("\\p{M}", "")

@@ -24,7 +24,8 @@ public record TraceManuscrite(String chemin) {
                     .formatted(LONGUEUR_MAXIMALE));
         }
         if (chemin.split(" L ", -1).length - 1 < SEGMENTS_MINIMAUX) {
-            throw new RegleMetierViolee("Le tracé est trop court pour une signature : faites signer de nouveau, ou "
+            throw new RegleMetierViolee("refus.domaine.servicerendu.trace-trop-court-signature-faites-signer-nouveau",
+                    "Le tracé est trop court pour une signature : faites signer de nouveau, ou "
                     + "faites taper le nom.");
         }
     }

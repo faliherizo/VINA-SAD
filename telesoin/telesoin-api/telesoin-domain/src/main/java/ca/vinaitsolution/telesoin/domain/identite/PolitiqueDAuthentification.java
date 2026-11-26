@@ -45,7 +45,8 @@ public record PolitiqueDAuthentification(boolean connexionInstitutionnelleObliga
 
     public PolitiqueDAuthentification {
         if (verrouillage == null) {
-            throw new RegleMetierViolee("Une politique d'authentification fixe ses seuils de verrouillage.");
+            throw new RegleMetierViolee("refus.domaine.identite.politique-authentification-fixe-ses-seuils",
+                    "Une politique d'authentification fixe ses seuils de verrouillage.");
         }
         exigerPositive(inactivite, "délai d'inactivité");
         exigerPositive(fenetreDeReauthentification, "fenêtre de réauthentification");

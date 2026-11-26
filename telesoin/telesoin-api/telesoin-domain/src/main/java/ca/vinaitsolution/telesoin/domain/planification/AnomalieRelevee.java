@@ -21,10 +21,12 @@ public record AnomalieRelevee(String empreinte, int rang, Optional<Instant> reso
     public AnomalieRelevee {
         resolueLe = resolueLe == null ? Optional.empty() : resolueLe;
         if (empreinte == null || empreinte.isBlank() || interventionLe == null) {
-            throw new RegleMetierViolee("Une anomalie relevée a son empreinte et l'instant de son intervention.");
+            throw new RegleMetierViolee("refus.domaine.planification.anomalie-relevee-son-empreinte-instant-son",
+                    "Une anomalie relevée a son empreinte et l'instant de son intervention.");
         }
         if (rang < 1 || !enCours && resolueLe.isEmpty()) {
-            throw new RegleMetierViolee("Une anomalie relevée a un rang d'apparition; résolue, elle dit depuis quand.");
+            throw new RegleMetierViolee("refus.domaine.planification.anomalie-relevee-rang-apparition-resolue-dit",
+                    "Une anomalie relevée a un rang d'apparition; résolue, elle dit depuis quand.");
         }
     }
 

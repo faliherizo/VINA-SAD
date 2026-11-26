@@ -37,19 +37,24 @@ public record ReponseQuestionnaire(
     public ReponseQuestionnaire {
         Objects.requireNonNull(identifiant, "L'identifiant de la réponse est obligatoire.");
         if (usager == null || etablissement == null) {
-            throw new RegleMetierViolee("Une réponse porte toujours son usager et son établissement.");
+            throw new RegleMetierViolee("refus.domaine.questionnaire.reponse-porte-toujours-son-usager-son",
+                    "Une réponse porte toujours son usager et son établissement.");
         }
         if (codeQuestionnaire == null || codeQuestionnaire.isBlank()) {
-            throw new RegleMetierViolee("Le questionnaire répondu doit être identifié.");
+            throw new RegleMetierViolee("refus.domaine.questionnaire.questionnaire-repondu-doit-etre-identifie",
+                    "Le questionnaire répondu doit être identifié.");
         }
         if (repondueA == null) {
-            throw new RegleMetierViolee("L'horodatage de la réponse est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.questionnaire.horodatage-reponse-obligatoire",
+                    "L'horodatage de la réponse est obligatoire.");
         }
         if (auteur == null || auteur.isBlank()) {
-            throw new RegleMetierViolee("L'auteur de la réponse doit être identifié.");
+            throw new RegleMetierViolee("refus.domaine.questionnaire.auteur-reponse-doit-etre-identifie",
+                    "L'auteur de la réponse doit être identifié.");
         }
         if (modeCollecte == null) {
-            throw new RegleMetierViolee("Le mode de collecte est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.questionnaire.mode-collecte-obligatoire",
+                    "Le mode de collecte est obligatoire.");
         }
         reponses = reponses == null ? Map.of() : Map.copyOf(reponses);
     }

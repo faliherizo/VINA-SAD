@@ -19,7 +19,8 @@ public record Effectif(int participants, List<String> consignesExigeantDeux) {
 
     public Effectif {
         if (participants < 1) {
-            throw new RegleMetierViolee("Une assignation place au moins l'intervenant qu'elle nomme.");
+            throw new RegleMetierViolee("refus.domaine.planification.assignation-place-moins-intervenant-nomme",
+                    "Une assignation place au moins l'intervenant qu'elle nomme.");
         }
         consignesExigeantDeux = consignesExigeantDeux == null ? List.of() : List.copyOf(consignesExigeantDeux);
     }

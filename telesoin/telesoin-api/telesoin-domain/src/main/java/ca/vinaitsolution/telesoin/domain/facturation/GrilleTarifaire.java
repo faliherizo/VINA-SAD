@@ -19,11 +19,13 @@ public record GrilleTarifaire(UUID identifiant, IdentifiantEtablissement etablis
         motif = motif == null ? "" : motif.strip();
         if (identifiant == null || etablissement == null || partenaire == null || numero < 1 || empreinte == null
                 || tarifs < 1 || par == null || par.isBlank() || le == null) {
-            throw new RegleMetierViolee("Une grille a son prestataire, son numéro, son empreinte, ses tarifs et son "
+            throw new RegleMetierViolee("refus.domaine.facturation.grille-son-prestataire-son-numero-son-empreinte",
+                    "Une grille a son prestataire, son numéro, son empreinte, ses tarifs et son "
                     + "auteur.");
         }
         if (motif.isEmpty() || motif.length() > MOTIF_MAXIMUM) {
-            throw new RegleMetierViolee("Mettre une grille en vigueur exige un motif de 300 caractères au plus.");
+            throw new RegleMetierViolee("refus.domaine.facturation.mettre-grille-vigueur-exige-motif-300-caracteres",
+                    "Mettre une grille en vigueur exige un motif de 300 caractères au plus.");
         }
     }
 }

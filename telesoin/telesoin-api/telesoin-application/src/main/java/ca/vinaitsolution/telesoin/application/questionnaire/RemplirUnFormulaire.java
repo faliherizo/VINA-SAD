@@ -165,11 +165,13 @@ public class RemplirUnFormulaire {
         exigerUsager(contexte, correction.usager());
         ReponseQuestionnaire originale = depot.reponse(contexte, correction.fiche())
                 .filter(fiche -> fiche.usager().equals(correction.usager()))
-                .orElseThrow(() -> new RessourceIntrouvable("Fiche introuvable pour cet usager."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.questionnaire.fiche-introuvable-usager",
+                        "Fiche introuvable pour cet usager."));
         VersionQuestionnaire version = depot.version(contexte.etablissement(), originale.codeQuestionnaire(),
                         originale.numeroVersion())
                 .filter(trouvee -> trouvee.destination() == Destination.INTERVENANT)
-                .orElseThrow(() -> new RessourceIntrouvable("Fiche introuvable pour cet usager."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.questionnaire.fiche-introuvable-usager",
+                        "Fiche introuvable pour cet usager."));
         RegleDeConsignation regle = consignation.regles().exigerOuverte(contexte,
                 NatureDeConsignation.FICHE_DE_FORMULAIRE, version.code());
 
@@ -221,6 +223,7 @@ public class RemplirUnFormulaire {
 
     private void exigerUsager(ContexteAutorisation contexte, IdentifiantUsager usager) {
         usagers.parIdentifiant(contexte, usager)
-                .orElseThrow(() -> new RessourceIntrouvable("Usager introuvable dans cet établissement."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.questionnaire.usager-introuvable-etablissement",
+                        "Usager introuvable dans cet établissement."));
     }
 }

@@ -56,7 +56,8 @@ public class RelierLesConsultations {
         ZoneId fuseau = acces.fuseau(contexte);
         ConsultationTenue tenue = duJour(contexte, prevue, fuseau).stream()
                 .filter(candidate -> candidate.consultation().equals(consultation)).findFirst()
-                .orElseThrow(() -> new RegleMetierViolee("Cette consultation n'a pas été tenue avec l'usager le jour "
+                .orElseThrow(() -> new RegleMetierViolee("refus.application.servicerendu.consultation-ete-tenue-avec-usager-jour",
+                        "Cette consultation n'a pas été tenue avec l'usager le jour "
                         + "de l'occurrence."));
         LienDeConsultation.exigerCompatible(prevue, tenue, tenue.realiseeA().atZone(fuseau).toLocalDate());
         boolean dejaReliee = liens.deLOccurrence(contexte, prevue.identifiant()).stream()

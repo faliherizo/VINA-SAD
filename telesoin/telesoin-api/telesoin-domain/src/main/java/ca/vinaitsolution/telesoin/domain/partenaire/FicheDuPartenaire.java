@@ -29,10 +29,11 @@ public record FicheDuPartenaire(String nom, IdentifiantValeur type, Coordonnees 
         nom = Coordonnees.nettoyer(nom, NOM_MAXIMAL, "Le nom du partenaire");
         motif = Coordonnees.nettoyer(motif, MOTIF_MAXIMAL, "Le motif du statut");
         if (nom == null) {
-            throw new RegleMetierViolee("Un partenaire est nommé.");
+            throw new RegleMetierViolee("refus.domaine.partenaire.partenaire-nomme", "Un partenaire est nommé.");
         }
         if (type == null || coordonnees == null || statut == null) {
-            throw new RegleMetierViolee("Un partenaire a un type, des coordonnées et un statut.");
+            throw new RegleMetierViolee("refus.domaine.partenaire.partenaire-type-coordonnees-statut",
+                    "Un partenaire a un type, des coordonnées et un statut.");
         }
         territoires = territoires == null ? Set.of() : territoires.stream().filter(code -> code != null && !code.isBlank())
                 .map(code -> code.strip().toUpperCase()).collect(Collectors.toUnmodifiableSet());
@@ -42,25 +43,30 @@ public record FicheDuPartenaire(String nom, IdentifiantValeur type, Coordonnees 
         exigerLaDesserte(territoires, services);
         exigerDesResponsables(responsables);
         if (capacite.filter(valeur -> valeur < 1).isPresent()) {
-            throw new RegleMetierViolee("Une capacité déclarée compte au moins un mandat.");
+            throw new RegleMetierViolee("refus.domaine.partenaire.capacite-declaree-compte-moins-mandat",
+                    "Une capacité déclarée compte au moins un mandat.");
         }
         if (statut == StatutDuPartenaire.SUSPENDU && motif == null) {
-            throw new RegleMetierViolee("Une suspension dit pourquoi le partenaire est suspendu.");
+            throw new RegleMetierViolee("refus.domaine.partenaire.suspension-dit-pourquoi-partenaire-suspendu",
+                    "Une suspension dit pourquoi le partenaire est suspendu.");
         }
     }
 
     private static void exigerLaDesserte(Set<String> territoires, Set<IdentifiantValeur> services) {
         if (territoires.isEmpty()) {
-            throw new RegleMetierViolee("Nommez au moins un territoire desservi par le partenaire.");
+            throw new RegleMetierViolee("refus.domaine.partenaire.nommez-moins-territoire-desservi-partenaire",
+                    "Nommez au moins un territoire desservi par le partenaire.");
         }
         if (services.isEmpty()) {
-            throw new RegleMetierViolee("Nommez au moins un service offert par le partenaire.");
+            throw new RegleMetierViolee("refus.domaine.partenaire.nommez-moins-service-offert-partenaire",
+                    "Nommez au moins un service offert par le partenaire.");
         }
     }
 
     private static void exigerDesResponsables(List<Responsable> responsables) {
         if (responsables.isEmpty()) {
-            throw new RegleMetierViolee("Nommez au moins un responsable chez le partenaire.");
+            throw new RegleMetierViolee("refus.domaine.partenaire.nommez-moins-responsable-chez-partenaire",
+                    "Nommez au moins un responsable chez le partenaire.");
         }
         if (responsables.size() > RESPONSABLES_MAXIMAUX) {
             throw new RegleMetierViolee("Le répertoire retient au plus %d responsables par partenaire."

@@ -47,7 +47,8 @@ final class SignatureDeLUsagerRecueillie implements MecanismeDeConfirmation {
     @Override
     public Optional<PreuveDeConfirmation> preuve(DemandeDePreuve demande) {
         CommandePreuve.SignatureRecueillie recueillie = demande.preuve().map(CommandePreuve::signature)
-                .orElseThrow(() -> new RegleMetierViolee("Faites signer l'usager, ou son représentant : tracé ou nom "
+                .orElseThrow(() -> new RegleMetierViolee("refus.application.servicerendu.faites-signer-usager-son-representant-trace-nom",
+                        "Faites signer l'usager, ou son représentant : tracé ou nom "
                         + "tapé."));
         QualiteDuSignataire qualite = qualite(recueillie.qualite());
         Optional<TraceManuscrite> trace = Optional.ofNullable(recueillie.trace()).filter(chemin -> !chemin.isBlank())
@@ -63,7 +64,8 @@ final class SignatureDeLUsagerRecueillie implements MecanismeDeConfirmation {
         try {
             return QualiteDuSignataire.valueOf(qualite);
         } catch (IllegalArgumentException | NullPointerException inconnue) {
-            throw new RegleMetierViolee("Dites qui signe : l'usager, ou son représentant.");
+            throw new RegleMetierViolee("refus.application.servicerendu.dites-signe-usager-son-representant",
+                    "Dites qui signe : l'usager, ou son représentant.");
         }
     }
 }

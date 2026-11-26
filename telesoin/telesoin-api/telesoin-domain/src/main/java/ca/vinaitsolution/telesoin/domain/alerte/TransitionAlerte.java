@@ -14,10 +14,12 @@ public record TransitionAlerte(EtatAlerte etat, Instant survenueA, String auteur
 
     public TransitionAlerte {
         if (etat == null || survenueA == null) {
-            throw new RegleMetierViolee("Une transition d'alerte porte toujours un état et un horodatage.");
+            throw new RegleMetierViolee("refus.domaine.alerte.transition-alerte-porte-toujours-etat-horodatage",
+                    "Une transition d'alerte porte toujours un état et un horodatage.");
         }
         if (auteur == null || auteur.isBlank()) {
-            throw new RegleMetierViolee("Une transition d'alerte porte toujours son auteur.");
+            throw new RegleMetierViolee("refus.domaine.alerte.transition-alerte-porte-toujours-son-auteur",
+                    "Une transition d'alerte porte toujours son auteur.");
         }
     }
 

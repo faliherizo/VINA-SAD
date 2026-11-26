@@ -18,10 +18,12 @@ public record Pagination(int numeroPage, int taillePage) {
 
     public Pagination {
         if (numeroPage < 0) {
-            throw new RegleMetierViolee("Le numéro de page ne peut pas être négatif.");
+            throw new RegleMetierViolee("refus.domaine.partage.numero-page-peut-etre-negatif",
+                    "Le numéro de page ne peut pas être négatif.");
         }
         if (taillePage < 1) {
-            throw new RegleMetierViolee("La taille de page doit être d'au moins un élément.");
+            throw new RegleMetierViolee("refus.domaine.partage.taille-page-doit-etre-moins-element",
+                    "La taille de page doit être d'au moins un élément.");
         }
         if (taillePage > TAILLE_MAXIMALE) {
             throw new RegleMetierViolee(

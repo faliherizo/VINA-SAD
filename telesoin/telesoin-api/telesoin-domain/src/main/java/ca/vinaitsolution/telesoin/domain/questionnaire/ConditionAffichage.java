@@ -28,7 +28,7 @@ public record ConditionAffichage(String codeQuestion, Set<String> valeursAttendu
     public ConditionAffichage {
         if (codeQuestion == null || codeQuestion.isBlank()) {
             throw new RegleMetierViolee(
-                    "Une condition d'affichage désigne toujours la question dont elle dépend.");
+                    "refus.domaine.questionnaire.condition-affichage-designe-toujours-question", "Une condition d'affichage désigne toujours la question dont elle dépend.");
         }
         codeQuestion = codeQuestion.trim();
         valeursAttendues = valeursAttendues == null
@@ -39,7 +39,7 @@ public record ConditionAffichage(String codeQuestion, Set<String> valeursAttendu
             // Une condition sans valeur attendue ne serait jamais satisfaite : la question ne
             // s'afficherait jamais, et l'auteur croirait l'avoir ajoutée.
             throw new RegleMetierViolee(
-                    "Une condition d'affichage attend au moins une réponse déclenchante.");
+                    "refus.domaine.questionnaire.condition-affichage-attend-moins-reponse", "Une condition d'affichage attend au moins une réponse déclenchante.");
         }
     }
 

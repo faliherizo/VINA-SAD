@@ -17,7 +17,8 @@ public record Conflit(String intervenant, NatureDeConflit nature, GraviteDeConfl
 
     public Conflit {
         if (intervenant == null || intervenant.isBlank() || nature == null || gravite == null) {
-            throw new RegleMetierViolee("Un conflit nomme son intervenant, sa nature et sa gravité.");
+            throw new RegleMetierViolee("refus.domaine.planification.conflit-nomme-son-intervenant-sa-nature-sa",
+                    "Un conflit nomme son intervenant, sa nature et sa gravité.");
         }
         periodes = periodes == null ? List.of() : List.copyOf(periodes);
         competences = competences == null ? Set.of() : Set.copyOf(competences);

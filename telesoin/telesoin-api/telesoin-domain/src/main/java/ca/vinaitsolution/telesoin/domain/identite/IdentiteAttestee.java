@@ -18,7 +18,8 @@ public record IdentiteAttestee(String identifiant, Instant authentifieeA, boolea
 
     public IdentiteAttestee {
         if (identifiant == null || identifiant.isBlank()) {
-            throw new RegleMetierViolee("Une identité attestée porte un identifiant.");
+            throw new RegleMetierViolee("refus.domaine.identite.identite-attestee-porte-identifiant",
+                    "Une identité attestée porte un identifiant.");
         }
         identifiant = identifiant.strip().toLowerCase();
     }

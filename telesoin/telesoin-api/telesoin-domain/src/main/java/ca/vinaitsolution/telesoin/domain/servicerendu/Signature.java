@@ -16,15 +16,18 @@ public record Signature(String auteur, Instant le, ModeDeConfirmation mode, Opti
 
     public Signature {
         if (auteur == null || auteur.isBlank() || le == null) {
-            throw new RegleMetierViolee("Une confirmation nomme son auteur et sa date.");
+            throw new RegleMetierViolee("refus.domaine.servicerendu.confirmation-nomme-son-auteur-sa-date",
+                    "Une confirmation nomme son auteur et sa date.");
         }
         if (mode == null) {
-            throw new RegleMetierViolee("Choisissez le mécanisme de confirmation.");
+            throw new RegleMetierViolee("refus.domaine.servicerendu.choisissez-mecanisme-confirmation",
+                    "Choisissez le mécanisme de confirmation.");
         }
         provenance = provenance == null ? Optional.empty()
                 : provenance.map(String::strip).filter(texte -> !texte.isEmpty());
         if (mode.exigeUneProvenance() && provenance.isEmpty()) {
-            throw new RegleMetierViolee("Une saisie a posteriori cite sa provenance : feuille de route, appel de "
+            throw new RegleMetierViolee("refus.domaine.servicerendu.saisie-posteriori-cite-sa-provenance-feuille",
+                    "Une saisie a posteriori cite sa provenance : feuille de route, appel de "
                     + "l'intervenant…");
         }
         if (provenance.map(String::length).orElse(0) > PROVENANCE_MAXIMALE) {
@@ -41,15 +44,18 @@ public record Signature(String auteur, Instant le, ModeDeConfirmation mode, Opti
 
     private static void exigerLaPreuve(ModeDeConfirmation mode, Optional<PreuveDeConfirmation> preuve, Instant le) {
         if (mode.exigeUnePreuve() && preuve.map(PreuveDeConfirmation::mode).filter(mode::equals).isEmpty()) {
-            throw new RegleMetierViolee("Ce mécanisme de confirmation exige sa preuve : signature de l'usager, "
+            throw new RegleMetierViolee("refus.domaine.servicerendu.mecanisme-confirmation-exige-sa-preuve-signature",
+                    "Ce mécanisme de confirmation exige sa preuve : signature de l'usager, "
                     + "position ou appel, selon le cas.");
         }
         if (!mode.exigeUnePreuve() && preuve.isPresent()) {
-            throw new RegleMetierViolee("Ce mécanisme de confirmation ne porte pas de preuve.");
+            throw new RegleMetierViolee("refus.domaine.servicerendu.mecanisme-confirmation-porte-preuve",
+                    "Ce mécanisme de confirmation ne porte pas de preuve.");
         }
         if (preuve.filter(AppelDeConfirmation.class::isInstance).map(AppelDeConfirmation.class::cast)
                 .filter(appel -> appel.appeleLe().isAfter(le)).isPresent()) {
-            throw new RegleMetierViolee("Un appel de confirmation a eu lieu avant d'être consigné.");
+            throw new RegleMetierViolee("refus.domaine.servicerendu.appel-confirmation-eu-lieu-avant-etre-consigne",
+                    "Un appel de confirmation a eu lieu avant d'être consigné.");
         }
     }
 }

@@ -24,7 +24,8 @@ public class FreinDesTentatives {
 
         public Limite {
             if (tentatives < 1 || fenetre == null || fenetre.isNegative() || fenetre.isZero()) {
-                throw new RegleMetierViolee("Une limite de débit compte au moins une tentative sur une durée positive.");
+                throw new RegleMetierViolee("refus.application.identite.limite-debit-compte-moins-tentative-duree",
+                        "Une limite de débit compte au moins une tentative sur une durée positive.");
             }
         }
     }

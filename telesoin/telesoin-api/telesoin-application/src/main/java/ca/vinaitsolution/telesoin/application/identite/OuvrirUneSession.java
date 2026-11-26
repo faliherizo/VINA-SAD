@@ -304,7 +304,8 @@ public class OuvrirUneSession {
             "$2a$10$7EqJtq98hPqEX7fNZaFWoOa1u7Y8XmZ2xk5nQ0lQ8y3nT1oI3sK9C";
 
     private static AccesRefuse refus() {
-        return new AccesRefuse("Identifiant ou mot de passe incorrect.");
+        return new AccesRefuse("refus.application.identite.identifiant-mot-passe-incorrect",
+                "Identifiant ou mot de passe incorrect.");
     }
 
     private static boolean estVide(String valeur) {

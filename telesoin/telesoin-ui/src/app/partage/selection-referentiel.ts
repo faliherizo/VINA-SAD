@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, effect, inject, input, model, signa
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../noyau/configuration';
-import { libellesDeLEcran } from '../noyau/libelles';
+import { LibellesDeLInterface, libellesDeLEcran } from '../noyau/libelles';
 import { LIBELLES_SELECTION_REFERENTIEL } from './libelles-selection-referentiel';
 import { AnnonceDuRefus } from '../noyau/refus-du-serveur';
 
@@ -28,7 +28,8 @@ let compteur = 0;
  * sans livraison. La valeur retenue est l'identifiant — jamais le code ni le libellé, que
  * l'administration peut changer.
  *
- * <p>Le chargement est annoncé ({@code aria-busy}); un échec est dit, en clair, à côté du champ.
+ * <p>Le chargement est annoncé ({@code aria-busy}); un échec est dit, en clair, à côté du champ. Un changement de
+ * langue relit la liste, dans la nouvelle langue.
  */
 @Component({
   selector: 'ts-selection-referentiel',
@@ -109,7 +110,14 @@ export class SelectionReferentiel {
     return references.length > 0 ? references.join(' ') : null;
   }
 
+  private readonly libelles = inject(LibellesDeLInterface);
+
+  /*
+   * Relue au changement de langue (critère 1.2, ADR-0123) : le serveur rend les libellés du référentiel dans la
+   * langue que la requête demande, et la valeur retenue — un identifiant — survit à la relecture.
+   */
   private readonly chargement = effect(() => {
+    this.libelles.langueChoisie();
     void this.charger(this.type(), this.parent(), this.retenir());
   });
 

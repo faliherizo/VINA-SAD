@@ -13,10 +13,12 @@ public record Annulation(String par, Instant le, String motif) {
 
     public Annulation {
         if (par == null || par.isBlank() || le == null) {
-            throw new RegleMetierViolee("Une annulation nomme son auteur et sa date.");
+            throw new RegleMetierViolee("refus.domaine.horaire.annulation-nomme-son-auteur-sa-date",
+                    "Une annulation nomme son auteur et sa date.");
         }
         if (motif == null || motif.isBlank()) {
-            throw new RegleMetierViolee("Une annulation dit pourquoi : le motif est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.horaire.annulation-dit-pourquoi-motif-obligatoire",
+                    "Une annulation dit pourquoi : le motif est obligatoire.");
         }
         motif = motif.strip();
         if (motif.length() > MOTIF_MAXIMAL) {

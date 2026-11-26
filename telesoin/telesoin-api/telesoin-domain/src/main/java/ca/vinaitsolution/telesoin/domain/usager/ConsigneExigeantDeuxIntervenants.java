@@ -16,7 +16,8 @@ public record ConsigneExigeantDeuxIntervenants(String enClair, LocalDate debut, 
 
     public ConsigneExigeantDeuxIntervenants {
         if (enClair == null || enClair.isBlank() || debut == null) {
-            throw new RegleMetierViolee("Une consigne qui exige deux intervenants se dit en clair, avec son début.");
+            throw new RegleMetierViolee("refus.domaine.usager.consigne-exige-deux-intervenants-dit-clair-avec",
+                    "Une consigne qui exige deux intervenants se dit en clair, avec son début.");
         }
         fin = fin == null ? Optional.empty() : fin;
     }

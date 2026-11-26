@@ -56,7 +56,8 @@ public record ElementDuPlan(UUID cle, Intention intention, List<Responsable> res
             echeance = Objects.requireNonNullElse(echeance, Optional.empty());
             resultats = Objects.requireNonNullElse(resultats, new Resultats(Optional.empty(), Optional.empty()));
             if (etat == null) {
-                throw new RegleMetierViolee("Indiquez si l'élément est actif, atteint ou cessé.");
+                throw new RegleMetierViolee("refus.domaine.plan.indiquez-si-element-actif-atteint-cesse",
+                        "Indiquez si l'élément est actif, atteint ou cessé.");
             }
             motifDeCessation = TexteDuPlan.facultatif(motifDeCessation, "Le motif de cessation", 500);
             exigerLaCoherence(etat, resultats, motifDeCessation);
@@ -64,20 +65,24 @@ public record ElementDuPlan(UUID cle, Intention intention, List<Responsable> res
 
         private static void exigerLaCoherence(EtatDeLElement etat, Resultats resultats, Optional<String> motif) {
             if (etat == EtatDeLElement.CESSE && motif.isEmpty()) {
-                throw new RegleMetierViolee("Un élément cessé dit pourquoi : indiquez le motif de cessation.");
+                throw new RegleMetierViolee("refus.domaine.plan.element-cesse-dit-pourquoi-indiquez-motif",
+                        "Un élément cessé dit pourquoi : indiquez le motif de cessation.");
             }
             if (etat != EtatDeLElement.CESSE && motif.isPresent()) {
-                throw new RegleMetierViolee("Seul un élément cessé porte un motif de cessation.");
+                throw new RegleMetierViolee("refus.domaine.plan.seul-element-cesse-porte-motif-cessation",
+                        "Seul un élément cessé porte un motif de cessation.");
             }
             if (etat == EtatDeLElement.ATTEINT && resultats.atteint().isEmpty()) {
-                throw new RegleMetierViolee("Un objectif atteint dit ce qui a été atteint : indiquez le résultat atteint.");
+                throw new RegleMetierViolee("refus.domaine.plan.objectif-atteint-dit-ete-atteint-indiquez",
+                        "Un objectif atteint dit ce qui a été atteint : indiquez le résultat atteint.");
             }
         }
     }
 
     public ElementDuPlan {
         if (cle == null || intention == null || suivi == null) {
-            throw new RegleMetierViolee("Un élément du plan porte une clé, une intention et un suivi.");
+            throw new RegleMetierViolee("refus.domaine.plan.element-plan-porte-cle-intention-suivi",
+                    "Un élément du plan porte une clé, une intention et un suivi.");
         }
         responsables = List.copyOf(Objects.requireNonNullElse(responsables, List.of()));
         if (responsables.size() > RESPONSABLES_MAXIMUM) {

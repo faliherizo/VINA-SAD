@@ -26,16 +26,20 @@ public record Absence(UUID identifiant, IdentifiantEtablissement etablissement, 
     public Absence {
         if (identifiant == null || etablissement == null || declareePar == null || declareePar.isBlank()
                 || declareeA == null) {
-            throw new RegleMetierViolee("Une absence appartient à un établissement, et nomme qui l'a déclarée et quand.");
+            throw new RegleMetierViolee("refus.domaine.horaire.absence-appartient-etablissement-nomme-declaree",
+                    "Une absence appartient à un établissement, et nomme qui l'a déclarée et quand.");
         }
         if (intervenant == null || intervenant.isBlank()) {
-            throw new RegleMetierViolee("Une absence nomme son intervenant.");
+            throw new RegleMetierViolee("refus.domaine.horaire.absence-nomme-son-intervenant",
+                    "Une absence nomme son intervenant.");
         }
         if (type == null) {
-            throw new RegleMetierViolee("Une absence a un type : choisissez-le dans la liste.");
+            throw new RegleMetierViolee("refus.domaine.horaire.absence-type-choisissez-liste",
+                    "Une absence a un type : choisissez-le dans la liste.");
         }
         if (periode == null) {
-            throw new RegleMetierViolee("Une absence a un début et une fin.");
+            throw new RegleMetierViolee("refus.domaine.horaire.absence-debut-fin",
+                    "Une absence a un début et une fin.");
         }
         intervenant = intervenant.strip();
         motif = motif == null || motif.isBlank() ? null : motif.strip();
@@ -55,7 +59,8 @@ public record Absence(UUID identifiant, IdentifiantEtablissement etablissement, 
     /** La même absence, annulée; une seule annulation, jamais réécrite. */
     public Absence annuler(Annulation annulation) {
         if (!estActive()) {
-            throw new RegleMetierViolee("Cette absence est déjà annulée.");
+            throw new RegleMetierViolee("refus.domaine.horaire.absence-deja-annulee",
+                    "Cette absence est déjà annulée.");
         }
         return new Absence(identifiant, etablissement, intervenant, type, periode, motif, declareePar, declareeA,
                 annulation);

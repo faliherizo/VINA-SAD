@@ -28,7 +28,8 @@ public final class ServiceRendu {
         public Entete {
             if (identifiant == null || etablissement == null || occurrence == null || intervention == null
                     || equipe == null) {
-                throw new RegleMetierViolee("Un service rendu appartient à une occurrence planifiée, à son équipe et à "
+                throw new RegleMetierViolee("refus.domaine.servicerendu.service-rendu-appartient-occurrence-planifiee",
+                        "Un service rendu appartient à une occurrence planifiée, à son équipe et à "
                         + "son établissement.");
             }
             usager = usager == null ? Optional.empty() : usager;
@@ -61,7 +62,8 @@ public final class ServiceRendu {
     /** La confirmation : la première version, qui vaut tout de suite. */
     public static ServiceRendu confirmer(Entete entete, VersionDuServiceRendu confirmation) {
         if (entete == null || confirmation == null || confirmation.numero() != 1) {
-            throw new RegleMetierViolee("Un service rendu naît de sa confirmation, sa première version.");
+            throw new RegleMetierViolee("refus.domaine.servicerendu.service-rendu-nait-sa-confirmation-sa-premiere",
+                    "Un service rendu naît de sa confirmation, sa première version.");
         }
         return new ServiceRendu(entete, List.of(confirmation), List.of());
     }
@@ -70,7 +72,8 @@ public final class ServiceRendu {
     public static ServiceRendu reconstituer(Entete entete, List<VersionDuServiceRendu> versions,
                                             List<DecisionSurCorrection> decisions) {
         if (entete == null || versions == null || versions.isEmpty()) {
-            throw new RegleMetierViolee("Un service rendu relu a au moins sa confirmation.");
+            throw new RegleMetierViolee("refus.domaine.servicerendu.service-rendu-relu-moins-sa-confirmation",
+                    "Un service rendu relu a au moins sa confirmation.");
         }
         return new ServiceRendu(entete, versions, decisions == null ? List.of() : decisions);
     }
@@ -82,10 +85,12 @@ public final class ServiceRendu {
     public VersionDuServiceRendu proposer(UUID identifiant, ConstatDuService constat, Signature signature,
                                           String motif) {
         if (correctionEnAttente().isPresent()) {
-            throw new RegleMetierViolee("Une correction attend déjà son approbation : faites-la trancher d'abord.");
+            throw new RegleMetierViolee("refus.domaine.servicerendu.correction-attend-deja-son-approbation-faites",
+                    "Une correction attend déjà son approbation : faites-la trancher d'abord.");
         }
         if (enVigueur().constat().equals(constat)) {
-            throw new RegleMetierViolee("Cette correction ne change rien au service rendu.");
+            throw new RegleMetierViolee("refus.domaine.servicerendu.correction-change-rien-service-rendu",
+                    "Cette correction ne change rien au service rendu.");
         }
         VersionDuServiceRendu correction = new VersionDuServiceRendu(identifiant, derniere().numero() + 1, constat,
                 signature, Optional.ofNullable(motif));
@@ -100,7 +105,8 @@ public final class ServiceRendu {
                 .filter(version -> version.numero() == numero)
                 .orElseThrow(() -> new RegleMetierViolee("La version %d n'attend aucune approbation.".formatted(numero)));
         if (attendue.signature().auteur().equals(par)) {
-            throw new RegleMetierViolee("On n'approuve pas sa propre correction : une autre personne en décide.");
+            throw new RegleMetierViolee("refus.domaine.servicerendu.approuve-sa-propre-correction-autre-personne",
+                    "On n'approuve pas sa propre correction : une autre personne en décide.");
         }
         DecisionSurCorrection decision = new DecisionSurCorrection(identifiant, attendue.identifiant(), approuver, par,
                 le, Optional.ofNullable(motif));

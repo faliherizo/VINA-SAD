@@ -135,7 +135,8 @@ public class GererLesUsagers {
                 Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_INTERVENANT,
                 Role.ROLE_TS_PILOTAGE);
         return versVue(depot.parIdentifiant(contexte, identifiant)
-                .orElseThrow(() -> new RessourceIntrouvable("Aucune fiche pour cet usager.")));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.usager.aucune-fiche-usager",
+                        "Aucune fiche pour cet usager.")));
     }
 
     @Journalise(ActeJournalise.INSCRIRE_USAGER)
@@ -183,7 +184,7 @@ public class GererLesUsagers {
         NumeroAssuranceMaladie numero = new NumeroAssuranceMaladie(nam);
         Usager.Identite source = annuaire.parNam(numero)
                 .orElseThrow(() -> new RessourceIntrouvable(
-                        "Aucune personne portant ce numéro dans le dossier clinique."));
+                        "refus.application.usager.aucune-personne-portant-numero-dossier-clinique", "Aucune personne portant ce numéro dans le dossier clinique."));
 
         return RapprochementUsager.comparer(source, depot.parNam(contexte, numero));
     }
@@ -202,14 +203,14 @@ public class GererLesUsagers {
         NumeroAssuranceMaladie numero = new NumeroAssuranceMaladie(nam);
         Usager.Identite source = annuaire.parNam(numero)
                 .orElseThrow(() -> new RessourceIntrouvable(
-                        "Aucune personne portant ce numéro dans le dossier clinique."));
+                        "refus.application.usager.aucune-personne-portant-numero-dossier-clinique", "Aucune personne portant ce numéro dans le dossier clinique."));
 
         Optional<Usager> local = depot.parNam(contexte, numero);
         RapprochementUsager rapprochement = RapprochementUsager.comparer(source, local);
 
         if (rapprochement.demandeUnArbitrage() && !ecraserLesEcarts) {
             throw new RegleMetierViolee(
-                    "La fiche locale diffère du dossier clinique : examinez les écarts et "
+                    "refus.application.usager.fiche-locale-differe-dossier-clinique-examinez", "La fiche locale diffère du dossier clinique : examinez les écarts et "
                             + "confirmez la mise à jour avant de rapatrier.");
         }
         return versVue(enregistrer(contexte, source, SourceUsager.DOSSIER_CLINIQUE));

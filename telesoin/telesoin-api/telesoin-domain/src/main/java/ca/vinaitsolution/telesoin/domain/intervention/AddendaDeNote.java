@@ -24,16 +24,19 @@ public record AddendaDeNote(UUID identifiant, UUID note, IdentifiantUsager usage
 
     public AddendaDeNote {
         if (identifiant == null || note == null || usager == null || etablissement == null) {
-            throw new RegleMetierViolee("Un addenda porte sa note, son usager et son établissement.");
+            throw new RegleMetierViolee("refus.domaine.intervention.addenda-porte-sa-note-son-usager-son",
+                    "Un addenda porte sa note, son usager et son établissement.");
         }
         if (texte == null || texte.isBlank()) {
-            throw new RegleMetierViolee("Un addenda vide ne complète rien.");
+            throw new RegleMetierViolee("refus.domaine.intervention.addenda-vide-complete-rien",
+                    "Un addenda vide ne complète rien.");
         }
         if (texte.strip().length() > TEXTE_MAXIMAL) {
             throw new RegleMetierViolee("Un addenda tient en %d caractères.".formatted(TEXTE_MAXIMAL));
         }
         if (auteur == null || auteur.isBlank() || consigneA == null) {
-            throw new RegleMetierViolee("Un addenda est imputable à son auteur, à son instant.");
+            throw new RegleMetierViolee("refus.domaine.intervention.addenda-imputable-son-auteur-son-instant",
+                    "Un addenda est imputable à son auteur, à son instant.");
         }
         texte = texte.strip();
     }
