@@ -1,11 +1,12 @@
-import { DatePipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, signal, untracked } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
 import { ElementDeNote, RUBRIQUES, RubriqueDeNote, parPublic } from './rubriques-de-note';
-import { libellesDeLEcran } from '../../noyau/libelles';
+import { CITATION, LibellesDeLInterface, libellesDeLEcran, scinder } from '../../noyau/libelles';
+import { DateRegionale } from '../../noyau/formats-regionaux';
+import { FRANCAIS } from '../../noyau/langues';
 import { LIBELLES_NOUVEAUTES } from './libelles-nouveautes';
 import { LIBELLES_RUBRIQUES_DE_NOTE } from './libelles-rubriques-de-note';
 
@@ -31,6 +32,8 @@ export interface VueNoteDeVersion {
   readonly dateDEffet: string;
   readonly enVigueur: boolean;
   readonly elements: readonly ElementDeNote[];
+  /** Langue du titre et des éléments (ADR-0122); absente d'un serveur antérieur, qui sert le français. */
+  readonly langue?: string;
 }
 
 export interface VueNouveautes {
@@ -50,11 +53,16 @@ export interface VueNouveautes {
  *
  * <p>Devis 15.3 (ADR-0038) — les notes de version publiées avant chaque mise à jour viennent en
  * premier : ce qui va changer, par rubrique et par public, avec la date d'effet en production.
+ *
+ * <p>Critère 1.2 (ADR-0122) : l'écran suit la langue choisie, et relit les notes quand elle change. Une note de
+ * version se lit en anglais si l'exploitation l'a rédigée entière en anglais; sinon elle s'affiche en français,
+ * l'annonce (`lang`) et le dit. Les notes de livraison sont les messages de l'historique des changements, rédigés en
+ * français : elles s'annoncent en français. Rien n'est traduit automatiquement.
  */
 @Component({
   selector: 'ts-nouveautes',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe],
+  imports: [DateRegionale],
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
@@ -108,9 +116,13 @@ export interface VueNouveautes {
           </p>
           @for (note of annonces(); track note.numeroDeVersion) {
             <article class="annonce" [attr.aria-labelledby]="'annonce-' + $index">
+              @let titre = scinder(t('ecran.nouveautes.version-2', { numeroDeVersion: note.numeroDeVersion, note: citation }));
               <h3 class="annonce__titre" [id]="'annonce-' + $index">
-                {{ t('ecran.nouveautes.version-2', { numeroDeVersion: note.numeroDeVersion, note: note.titre }) }}
+                {{ titre[0] }}<span [attr.lang]="langueDe(note)">{{ note.titre }}</span>{{ titre[1] }}
               </h3>
+              @if (langueDe(note)) {
+                <p class="precision">{{ t('ecran.nouveautes.note-en-francais') }}</p>
+              }
               <p class="annonce__meta">
                 <span class="ts-badge">{{ t(note.enVigueur ? 'ecran.nouveautes.en-vigueur' : 'ecran.nouveautes.a-venir') }}</span>
                 <span>
@@ -126,7 +138,7 @@ export interface VueNouveautes {
                     <h4 class="annonce__rubrique">{{ rubrique.libelle }}</h4>
                     @for (groupe of parPublic; track groupe.libelle) {
                       <p class="annonce__public">{{ groupe.libelle }}</p>
-                      <ul class="annonce__elements">
+                      <ul class="annonce__elements" [attr.lang]="langueDe(note)">
                         @for (texte of groupe.textes; track $index) {
                           <li>{{ texte }}</li>
                         }
@@ -153,7 +165,7 @@ export interface VueNouveautes {
           <ol class="notes">
             @for (note of vues.notes; track note.commit) {
               <li class="note">
-                <p class="note__titre">{{ note.titre }}</p>
+                <p class="note__titre" [attr.lang]="langueDesLivraisons()">{{ note.titre }}</p>
                 <p class="note__meta">
                   <time [attr.datetime]="note.date">{{ note.date | date: 'longDate' : 'UTC' }}</time>
                   {{ t('ecran.nouveautes.commit-2') }} <span class="ts-chiffres">{{ note.commit }}</span>
@@ -280,9 +292,12 @@ export interface VueNouveautes {
     }
   `,
 })
-export class Nouveautes implements OnInit {
-  protected readonly t = libellesDeLEcran({ ...LIBELLES_NOUVEAUTES, ...LIBELLES_RUBRIQUES_DE_NOTE }, { traduit: false });
+export class Nouveautes {
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_NOUVEAUTES, ...LIBELLES_RUBRIQUES_DE_NOTE });
   private readonly http = inject(HttpClient);
+  private readonly libelles = inject(LibellesDeLInterface);
+  protected readonly citation = CITATION;
+  protected readonly scinder = scinder;
 
   protected readonly nouveautes = signal<VueNouveautes | null>(null);
   protected readonly chargement = signal(true);
@@ -297,8 +312,21 @@ export class Nouveautes implements OnInit {
     return parPublic(note.elements, rubrique, this.t);
   }
 
-  ngOnInit(): void {
-    void this.charger();
+  /** Lu à l'ouverture, puis relu dans la nouvelle langue quand la personne en change (ADR-0122). */
+  private readonly lecture = effect(() => {
+    this.libelles.langueServie();
+    untracked(() => void this.charger());
+  });
+
+  /** La langue d'une note quand elle diffère de celle de l'écran (pas de version anglaise); rien sinon. */
+  protected langueDe(note: VueNoteDeVersion): string | null {
+    const langue = note.langue ?? FRANCAIS;
+    return langue !== this.libelles.langueServie() ? langue : null;
+  }
+
+  /** Le français des messages de l'historique, quand l'écran sert une autre langue; rien sinon. */
+  protected langueDesLivraisons(): string | null {
+    return this.libelles.langueServie() === FRANCAIS ? null : FRANCAIS;
   }
 
   private async charger(): Promise<void> {

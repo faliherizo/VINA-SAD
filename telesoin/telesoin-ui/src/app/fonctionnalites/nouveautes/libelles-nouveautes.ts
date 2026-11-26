@@ -34,4 +34,5 @@ export const LIBELLES_NOUVEAUTES = {
   'ecran.nouveautes.note-de-version': ', {{parues}} note de version.',
   'ecran.nouveautes.version-notes-de-livraison': 'Version {{numero}}, {{notes}} notes de livraison{{parues}}',
   'ecran.nouveautes.version-note-de-livraison': 'Version {{numero}}, {{notes}} note de livraison{{parues}}',
+  'ecran.nouveautes.note-en-francais': "Cette note n'a pas de version anglaise : elle s'affiche en français.",
 } as const;

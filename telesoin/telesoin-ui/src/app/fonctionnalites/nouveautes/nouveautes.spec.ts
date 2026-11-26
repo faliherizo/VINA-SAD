@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { urlApi } from '../../noyau/configuration';
+import { LibellesDeLInterface } from '../../noyau/libelles';
 import { Nouveautes, VueNouveautes } from './nouveautes';
 
 const NOUVEAUTES: VueNouveautes = {
@@ -42,7 +43,48 @@ describe('Nouveautés', () => {
     await fixture.whenStable();
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.verify();
+    localStorage.removeItem('telesoin.langue');
+    document.documentElement.lang = 'fr';
+  });
+
+  it('ADR-0122 — relue en anglais; une note sans version anglaise et les notes de livraison s’annoncent en français', async () => {
+    http.expectOne(urlApi('/api/nouveautes')).flush(NOUVEAUTES);
+    await stabiliser(fixture);
+    expect(page.querySelector('.note__titre')!.hasAttribute('lang')).toBeFalse();
+
+    const choix = TestBed.inject(LibellesDeLInterface).choisirLaLangue('en');
+    http.expectOne(urlApi('/api/interface/libelles')).flush({
+      'ecran.nouveautes.note-en-francais': 'This note has no English version: it is shown in French.',
+    });
+    await choix;
+    fixture.detectChanges();
+    const element = { rubrique: 'NOUVEAUTE', publicVise: 'UTILISATEURS', texte: 'JSON Lines export' };
+    http.expectOne(urlApi('/api/nouveautes')).flush({
+      ...NOUVEAUTES,
+      notesDeVersion: [
+        { numeroDeVersion: '2.4.0', titre: 'December release', publieeLe: '2026-12-01', dateDEffet: '2026-12-08',
+          enVigueur: false, elements: [element], langue: 'en' },
+        { numeroDeVersion: '2.3.0', titre: 'Mise à jour de novembre', publieeLe: '2026-11-01', dateDEffet: '2026-11-08',
+          enVigueur: true, elements: [{ ...element, texte: 'Menu réorganisé' }], langue: 'fr' },
+        { numeroDeVersion: '2.2.0', titre: 'Ancienne', publieeLe: '2026-10-01', dateDEffet: '2026-10-08',
+          enVigueur: true, elements: [{ ...element, texte: 'Rien' }] },
+      ],
+    });
+    await stabiliser(fixture);
+
+    const annonces = page.querySelectorAll('.annonce');
+    expect(annonces[0]!.querySelector('h3 span')!.hasAttribute('lang')).toBeFalse();
+    expect(annonces[0]!.querySelector('.annonce__elements')!.hasAttribute('lang')).toBeFalse();
+    expect(annonces[0]!.textContent).not.toContain('This note has no English version');
+    expect(annonces[1]!.querySelector('h3 span')!.getAttribute('lang')).toBe('fr');
+    expect(annonces[1]!.querySelector('.annonce__elements')!.getAttribute('lang')).toBe('fr');
+    expect(annonces[1]!.textContent).toContain('This note has no English version: it is shown in French.');
+    expect(annonces[2]!.querySelector('h3 span')!.getAttribute('lang')).withContext('serveur antérieur').toBe('fr');
+    expect(page.querySelector('.note__titre')!.getAttribute('lang')).toBe('fr');
+    expect(page.getAttribute('lang')).toBe('en');
+  });
 
   it('dit qu’il charge tant que la réponse n’est pas venue', () => {
     expect(page.textContent).toContain('Chargement des nouveautés…');

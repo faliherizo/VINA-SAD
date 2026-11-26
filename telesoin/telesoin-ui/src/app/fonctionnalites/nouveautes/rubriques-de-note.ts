@@ -11,6 +11,8 @@ export interface ElementDeNote {
   readonly rubrique: RubriqueDeNote;
   readonly publicVise: PublicDeLaNote;
   readonly texte: string;
+  /** Version anglaise facultative, rédigée par l'exploitation (ADR-0122); absente ou nulle sinon. */
+  readonly texteAnglais?: string | null;
 }
 
 /** Dans l'ordre où la note se lit : ce qui arrive, ce qui change, ce qui en découle, ce qu'il faut faire. */

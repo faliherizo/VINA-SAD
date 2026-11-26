@@ -92,14 +92,15 @@ test.describe('Langue de l’interface (critère 1.2, US-460)', () => {
     await verifierLEtat(page, 'Langue — réception d’une demande en anglais');
   });
 
-  test('un écran encore rédigé en français annonce le français dans une page anglaise; retour au français', async ({ page }) => {
+  test('un contenu rédigé en français annonce le français dans un écran anglais; retour au français (US-489)', async ({ page }) => {
     test.slow();
     await ouvrir(page, '/nouveautes');
     await page.getByRole('button', { name: 'English', exact: true }).click();
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-    await expect(page.locator('main#contenu')).toHaveAttribute('lang', 'fr');
+    await expect(page.locator('main#contenu')).toHaveAttribute('lang', 'en');
+    await expect(page.locator('.note__titre[lang="fr"]').first()).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible();
-    await verifierLEtat(page, 'Langue — écran non traduit dans une page anglaise');
+    await verifierLEtat(page, 'Langue — contenu français dans un écran anglais');
 
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');

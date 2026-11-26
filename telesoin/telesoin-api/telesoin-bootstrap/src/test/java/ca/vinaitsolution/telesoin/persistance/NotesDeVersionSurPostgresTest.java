@@ -76,6 +76,23 @@ class NotesDeVersionSurPostgresTest extends SurPostgresReel {
     }
 
     @Test
+    @DisplayName("critère 1.2 (ADR-0122, Liquibase 163) : la version anglaise facultative s'inscrit et se relit")
+    void versionAnglaise() {
+        NoteDeVersion note = NoteDeVersion.rediger(UUID.randomUUID(), new ContenuDeLaNote(numero(), "Version",
+                LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 8), List.of(
+                new ElementDeNote(RubriqueDeNote.NOUVEAUTE, PublicDeLaNote.UTILISATEURS, "Export", "Export"),
+                element(RubriqueDeNote.IMPACT_CONNU, PublicDeLaNote.UTILISATEURS, "Écran fermé")), "Release"),
+                new NoteDeVersion.Signature("exploitation.a", REDIGEE_A));
+        depot.enregistrer(note);
+
+        ContenuDeLaNote relu = depot.parIdentifiant(note.identifiant()).orElseThrow().contenu();
+        assertThat(relu).isEqualTo(note.contenu());
+        assertThat(relu.titreAnglais()).isEqualTo("Release");
+        assertThat(relu.elements()).extracting(ElementDeNote::texteAnglais).containsExactly("Export", null);
+        assertThat(relu.estRedigeeEnAnglais()).isFalse();
+    }
+
+    @Test
     @DisplayName("publiée, une note est figée par la base : ni elle ni ses éléments ne changent")
     void publieeFigee() {
         NoteDeVersion note = brouillon(numero(), List.of(
