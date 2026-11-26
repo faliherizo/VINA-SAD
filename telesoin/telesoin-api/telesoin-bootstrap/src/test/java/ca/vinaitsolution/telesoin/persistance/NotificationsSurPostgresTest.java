@@ -60,7 +60,7 @@ class NotificationsSurPostgresTest extends SurPostgresReel {
     private static final String RENFORT = "essai.notif.renfort";
     private static final String SANS_APPAREIL = "essai.notif.sans-appareil";
 
-    @Autowired private ca.vinaitsolution.telesoin.application.journal.TraceDesNotifications trace;
+    @Autowired private ca.vinaitsolution.telesoin.application.communication.TraceDesNotifications trace;
     @Autowired private MockMvc mvc;
     @Autowired private JdbcTemplate jdbc;
     @Autowired private BoiteDEnvoi boite;

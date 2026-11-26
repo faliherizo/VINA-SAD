@@ -1,6 +1,6 @@
 package ca.vinaitsolution.telesoin;
 
-import ca.vinaitsolution.telesoin.application.journal.TraceDesNotifications;
+import ca.vinaitsolution.telesoin.application.communication.TraceDesNotifications;
 import ca.vinaitsolution.telesoin.domain.journal.DepotJournal;
 import ca.vinaitsolution.telesoin.application.notification.ConsulterMesNotifications;
 import ca.vinaitsolution.telesoin.application.notification.EmettreDesNotifications;

@@ -84,6 +84,11 @@ class JournauxTechniquesArchitectureTest {
                     + "refusée; jamais la clé (ADR-0060)"),
             Map.entry("OrdonnanceurDesInvitationsAuPortail", "nombre d'invitations au portail partenaire remises "
                     + "(ADR-0059)"),
+            Map.entry("GardeDuCompteDExecution", "nom du compte d'exécution de la base au démarrage, ou les droits "
+                    + "en trop; aucune donnée (ADR-0114)"),
+            Map.entry("GardeDuTransportVersLaBase", "version de TLS de la connexion à la base; aucune donnée (ADR-0116)"),
+            Map.entry("OrdonnanceurDesAncrages", "nombres de témoins déposés au coffre et d'établissements en échec; "
+                    + "ni empreinte, ni usager (ADR-0115)"),
             Map.entry("OrdonnanceurDeLaVeilleDePlanification", "nombre de notifications d'anomalie déposées par la "
                     + "veille; ni usager, ni lieu, ni intervention (ADR-0109)"),
             Map.entry("CompteurDesInterfacesMicrometer", "code du flux, nature et lieu d'une panne d'interface; jamais "

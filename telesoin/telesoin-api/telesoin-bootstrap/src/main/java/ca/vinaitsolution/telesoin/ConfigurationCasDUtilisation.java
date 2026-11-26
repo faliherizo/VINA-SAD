@@ -528,7 +528,7 @@ public class ConfigurationCasDUtilisation {
             ca.vinaitsolution.telesoin.domain.communication.DepotCommunication depotCommunication,
             ca.vinaitsolution.telesoin.domain.communication.PasserelleDEnvoi passerelle,
             ca.vinaitsolution.telesoin.domain.consentement.ConsentementsParFinalite consentementsParFinalite, Clock horloge,
-            ca.vinaitsolution.telesoin.application.journal.TraceDesNotifications trace) {
+            ca.vinaitsolution.telesoin.application.communication.TraceDesNotifications trace) {
         return new NotifierLesMesuresManquees(depotMesuresAttendues, depotUsagers, horaireDesRappels,
                 depotCommunication, trace.autourDe(passerelle), consentementsParFinalite, horloge);
     }

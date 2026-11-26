@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.NotificationsEnMemoire;
-import ca.vinaitsolution.telesoin.application.journal.TraceDesNotifications;
+import ca.vinaitsolution.telesoin.application.communication.TraceDesNotifications;
 import ca.vinaitsolution.telesoin.application.notification.LivrerLesNotifications;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.notification.Canal;

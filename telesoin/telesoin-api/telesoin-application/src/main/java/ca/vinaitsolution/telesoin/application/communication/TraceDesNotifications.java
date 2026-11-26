@@ -1,4 +1,4 @@
-package ca.vinaitsolution.telesoin.application.journal;
+package ca.vinaitsolution.telesoin.application.communication;
 
 import ca.vinaitsolution.telesoin.domain.communication.EnvoiNotification;
 import ca.vinaitsolution.telesoin.domain.communication.PasserelleDEnvoi;

@@ -42,6 +42,8 @@ class ListesMetierArchitectureTest {
 
     private static final Map<String, String> TECHNIQUES = Map.ofEntries(
             Map.entry("journal/ActeJournalise", "actes rattachés au code par @Journalise"),
+            Map.entry("journal/EcartDAncrage.Motif", "constats de la confrontation aux témoins externes, codés (ADR-0115)"),
+            Map.entry("journal/NatureDAncrage", "nature technique du témoin déposé au coffre : tête ou ancre (ADR-0115)"),
             Map.entry("journal/MotifDeRupture", "constats de la vérification d'empreintes, codés"),
             Map.entry("plateforme/Surface", "mécanique de la navigation"),
             Map.entry("plateforme/TypeDeChamp", "types du schéma de configuration"),

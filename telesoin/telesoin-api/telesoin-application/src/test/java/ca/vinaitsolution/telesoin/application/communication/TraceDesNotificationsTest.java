@@ -1,4 +1,4 @@
-package ca.vinaitsolution.telesoin.application.journal;
+package ca.vinaitsolution.telesoin.application.communication;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
