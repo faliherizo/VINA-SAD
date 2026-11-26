@@ -11,8 +11,9 @@
 #
 # En une transaction : chaque colonne de la liste est remplacée selon son traitement — une même valeur d'origine
 # reçoit partout la même valeur anonyme (sel aléatoire propre à l'exécution, jamais conservé) —; les déclencheurs
-# d'ajout seul sont levés pour la seule durée de la transaction (session_replication_role), ce qui exige un
-# super-utilisateur. Une colonne absente de la base fait tout échouer. Rien n'est écrit si une étape échoue.
+# d'ajout seul sont levés pour la seule durée de la transaction : par session_replication_role sous un
+# super-utilisateur, sinon table par table par le propriétaire du schéma (Azure Flexible Server, ADR-0134), et
+# rétablis avant la validation. Une colonne absente de la base fait tout échouer. Rien n'est écrit si une étape échoue.
 # ---------------------------------------------------------------------------
 set -eu
 
@@ -35,7 +36,7 @@ while read -r table colonne traitement; do
     esac
     echo "select pg_temp.anonymiser('$table', '$colonne', '$traitement');" >> "$instructions"
 done < "$lignes"
-printf 'select pg_temp.verifier_l_anonymisation();\ncommit;\n' >> "$instructions"
+printf 'select pg_temp.retablir_les_declencheurs();\nselect pg_temp.verifier_l_anonymisation();\ncommit;\n' >> "$instructions"
 
 psql -X -q -v ON_ERROR_STOP=1 -v base="$TELESOIN_ANONYMISATION_BASE" -f "$instructions"
 echo "Base « $TELESOIN_ANONYMISATION_BASE » anonymisée selon $champs. Ré-estampiller son environnement avant usage."

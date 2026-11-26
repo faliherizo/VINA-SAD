@@ -54,9 +54,10 @@ class AnonymisationSurPostgresTest {
         base = new PostgreSQLContainer<>("postgres:16-alpine").withDatabaseName("copie").withUsername("telesoin")
                 .withPassword("telesoin");
         base.start();
+        preparerLeServeur(base);
         Scope.child(Map.of(Scope.Attr.resourceAccessor.name(), new ClassLoaderResourceAccessor()), () ->
                 new CommandScope("update").addArgumentValue("url", base.getJdbcUrl())
-                        .addArgumentValue("username", "telesoin").addArgumentValue("password", "telesoin")
+                        .addArgumentValue("username", proprietaire()).addArgumentValue("password", motDePasse())
                         .addArgumentValue("changelogFile", "db/changelog/db.changelog-master.yaml")
                         .addArgumentValue("contexts", "demo").execute());
         try (Connection connexion = connexion(); Statement instruction = connexion.createStatement();
@@ -82,12 +83,30 @@ class AnonymisationSurPostgresTest {
         }
     }
 
+    /** Le propriétaire du schéma, sous lequel migrations et anonymisation se jouent : ici, le super-utilisateur. */
+    protected String proprietaire() {
+        return "telesoin";
+    }
+
+    protected String motDePasse() {
+        return "telesoin";
+    }
+
+    /** Ce qui précède les migrations sur le serveur démarré, sous son super-utilisateur : rien ici. */
+    protected void preparerLeServeur(PostgreSQLContainer<?> serveur) throws SQLException {
+        // Le super-utilisateur du conteneur est lui-même le propriétaire.
+    }
+
+    protected PostgreSQLContainer<?> base() {
+        return base;
+    }
+
     private Connection connexion() throws SQLException {
-        return DriverManager.getConnection(base.getJdbcUrl(), "telesoin", "telesoin");
+        return DriverManager.getConnection(base.getJdbcUrl(), proprietaire(), motDePasse());
     }
 
     private ExecResult anonymiser(String baseNommee) throws Exception {
-        return base.execInContainer("sh", "-c", "PGUSER=telesoin PGDATABASE=copie TELESOIN_ANONYMISATION_BASE="
+        return base.execInContainer("sh", "-c", "PGUSER=" + proprietaire() + " PGDATABASE=copie TELESOIN_ANONYMISATION_BASE="
                 + baseNommee + " sh " + SCRIPTS + "/anonymiser.sh");
     }
 
@@ -139,7 +158,7 @@ class AnonymisationSurPostgresTest {
                 + "echo 'usager colonne_inexistante texte' >> /tmp/faux.conf");
         String avant = premierNom();
 
-        ExecResult resultat = base.execInContainer("sh", "-c", "PGUSER=telesoin PGDATABASE=copie "
+        ExecResult resultat = base.execInContainer("sh", "-c", "PGUSER=" + proprietaire() + " PGDATABASE=copie "
                 + "TELESOIN_ANONYMISATION_BASE=copie sh " + SCRIPTS + "/anonymiser.sh /tmp/faux.conf");
 
         assertThat(resultat.getExitCode()).isNotZero();

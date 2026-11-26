@@ -8,7 +8,15 @@ select current_database() = :'base' as bonne_base \gset
 \endif
 
 begin;
+-- Les déclencheurs d'ajout seul sont levés pour la seule durée de la transaction. Sous un super-utilisateur, par
+-- session_replication_role. Sans lui (Azure Flexible Server, ADR-0134), le propriétaire du schéma les lève table par
+-- table (« disable trigger user », droit du propriétaire), et pg_temp.retablir_les_declencheurs les rétablit avant
+-- la validation : la copie n'est jamais validée sans eux.
+select rolsuper as super_utilisateur from pg_roles where rolname = current_user \gset
+\if :super_utilisateur
 set local session_replication_role = replica;
+\endif
+create temporary table declencheurs_leves (nom_table text primary key) on commit drop;
 
 -- Sel de l'exécution : stable dans la transaction (une valeur, une seule valeur anonyme), oublié à la fin.
 create temporary table sel_de_l_anonymisation on commit drop as select md5(random()::text || clock_timestamp()::text) as sel;
@@ -80,7 +88,23 @@ begin
             when 'vide' then 'null'
         end;
     end if;
+    if current_setting('session_replication_role') <> 'replica'
+       and not exists (select from declencheurs_leves where declencheurs_leves.nom_table = anonymiser.nom_table) then
+        execute format('alter table %I disable trigger user', nom_table);
+        insert into declencheurs_leves values (nom_table);
+    end if;
     execute format('update %I set %I = %s where %I is not null', nom_table, nom_colonne, expression, nom_colonne);
+end
+$$;
+
+-- Rétablit les déclencheurs levés table par table, dans la transaction même, avant sa validation.
+create function pg_temp.retablir_les_declencheurs() returns void language plpgsql as $$
+declare
+    levee record;
+begin
+    for levee in select nom_table from declencheurs_leves loop
+        execute format('alter table %I enable trigger user', levee.nom_table);
+    end loop;
 end
 $$;
 
