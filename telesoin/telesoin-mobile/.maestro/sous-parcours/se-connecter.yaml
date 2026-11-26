@@ -1,0 +1,19 @@
+# Connexion de l'intervenant de démonstration, sur l'adresse de la doublure de l'API (RACINE).
+appId: ca.vinaitsolution.telesoin
+---
+- extendedWaitUntil:
+    visible: "Votre identifiant"
+    timeout: 180000
+- tapOn: ".*Adresse du serveur"
+- tapOn: "http://localhost:8080"
+- eraseText: 40
+- inputText: ${RACINE}
+- tapOn: "Votre identifiant"
+- inputText: ${IDENTIFIANT}
+- tapOn: "Votre mot de passe"
+- inputText: ${MOT_DE_PASSE}
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Me connecter"
+    direction: DOWN
+- tapOn: "Me connecter"

@@ -1,0 +1,12 @@
+# MG-01 (US-514) : une adresse https imposée par la console MDM remplace le champ d'adresse.
+appId: ca.vinaitsolution.telesoin
+name: MG-01 serveur imposé par la configuration gérée
+tags: [us-514]
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Serveur réglé par votre organisation : https://telesoin\\.exemple\\.ca"
+    timeout: 120000
+- assertNotVisible: ".*Adresse du serveur"
+- takeScreenshot: MG-01-serveur-impose
+- stopApp

@@ -1,0 +1,23 @@
+# MG-05 (US-514) : l'ordre déjà appliqué n'efface rien une seconde fois; la nouvelle session vit.
+appId: ca.vinaitsolution.telesoin
+name: MG-05 reconnexion après effacement
+tags: [us-514]
+env:
+  IDENTIFIANT: inf.roy
+  MOT_DE_PASSE: Telesoin2026!
+---
+# Le parcours précédent laisse l'appareil couché, clavier ouvert : on repart debout.
+- setOrientation: PORTRAIT
+- stopApp
+- launchApp
+- hideKeyboard
+- runFlow: sous-parcours/se-connecter.yaml
+- extendedWaitUntil:
+    visible: "Tournée à jour, téléchargée à l’instant\\."
+    timeout: 60000
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Tournée gardée chiffrée sur l'appareil; la clé est dans le trousseau du système\\."
+    timeout: 90000
+- assertNotVisible: "Votre organisation a effacé de cet appareil.*"

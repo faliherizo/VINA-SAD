@@ -1,0 +1,21 @@
+# AP-03 (US-513) : l'application tuée puis rouverte relit la clé au trousseau et déchiffre le brouillon.
+appId: ca.vinaitsolution.telesoin
+name: AP-03 brouillon repris après fermeture
+tags: [us-513]
+env:
+  BROUILLON: Pansement refait au talon
+---
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Tournée gardée chiffrée sur l'appareil; la clé est dans le trousseau du système\\."
+    timeout: 90000
+- scrollUntilVisible:
+    element: ".*Tremblay, Louise.*Ouvrir la fiche"
+    direction: DOWN
+- tapOn: ".*Tremblay, Louise.*Ouvrir la fiche"
+- scrollUntilVisible:
+    element: ${BROUILLON}
+    direction: DOWN
+- assertVisible: ${BROUILLON}
+- takeScreenshot: AP-03-brouillon-repris

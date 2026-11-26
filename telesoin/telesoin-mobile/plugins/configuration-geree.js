@@ -38,13 +38,27 @@ function echapper(texte) {
   return texte.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
+/** Une chaîne de ressource Android : en plus du XML, l'apostrophe et le guillemet droits s'échappent. */
+function echapperLaChaine(texte) {
+  return texte.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/'/g, "\\'")
+    .replace(/"/g, '\\"');
+}
+
+const nomDeLaChaine = (cle, partie) => `restriction_${cle}_${partie}`;
+
+/*
+ * Le titre et la description d'une restriction sont des références à des chaînes, non du texte : `android:description`
+ * n'accepte qu'une référence, et aapt refuse la construction sinon (constaté à la première construction native,
+ * ADR-0132). Les chaînes vivent dans leur propre fichier de valeurs, que la console MDM lit par la même ressource.
+ */
+
 /** Le contenu de `res/xml/app_restrictions.xml`. */
 function xmlDesRestrictions(restrictions = RESTRICTIONS) {
-  const lignes = restrictions.map(({ cle, titre, description }) => [
+  const lignes = restrictions.map(({ cle }) => [
     '  <restriction',
     `    android:key="${echapper(cle)}"`,
-    `    android:title="${echapper(titre)}"`,
-    `    android:description="${echapper(description)}"`,
+    `    android:title="@string/${nomDeLaChaine(cle, 'titre')}"`,
+    `    android:description="@string/${nomDeLaChaine(cle, 'description')}"`,
     '    android:restrictionType="string"',
     '    android:defaultValue="" />',
   ].join('\n'));
@@ -55,6 +69,15 @@ function xmlDesRestrictions(restrictions = RESTRICTIONS) {
     '</restrictions>',
     '',
   ].join('\n');
+}
+
+/** Le contenu de `res/values/restrictions_gerees.xml` : titres et descriptions des restrictions. */
+function chainesDesRestrictions(restrictions = RESTRICTIONS) {
+  const lignes = restrictions.flatMap(({ cle, titre, description }) => [
+    `  <string name="${nomDeLaChaine(cle, 'titre')}">${echapperLaChaine(titre)}</string>`,
+    `  <string name="${nomDeLaChaine(cle, 'description')}">${echapperLaChaine(description)}</string>`,
+  ]);
+  return ['<?xml version="1.0" encoding="utf-8"?>', '<resources>', ...lignes, '</resources>', ''].join('\n');
 }
 
 /** Mentionne la ressource au manifeste, dans l'application principale. */
@@ -69,6 +92,9 @@ function ecrireLaRessource(racineAndroid) {
   const repertoire = path.join(racineAndroid, 'app', 'src', 'main', 'res', 'xml');
   fs.mkdirSync(repertoire, { recursive: true });
   fs.writeFileSync(path.join(repertoire, `${RESSOURCE}.xml`), xmlDesRestrictions());
+  const valeurs = path.join(racineAndroid, 'app', 'src', 'main', 'res', 'values');
+  fs.mkdirSync(valeurs, { recursive: true });
+  fs.writeFileSync(path.join(valeurs, 'restrictions_gerees.xml'), chainesDesRestrictions());
 }
 
 function avecConfigurationGeree(config) {
@@ -85,5 +111,6 @@ function avecConfigurationGeree(config) {
 module.exports = avecConfigurationGeree;
 module.exports.RESTRICTIONS = RESTRICTIONS;
 module.exports.xmlDesRestrictions = xmlDesRestrictions;
+module.exports.chainesDesRestrictions = chainesDesRestrictions;
 module.exports.declarerAuManifeste = declarerAuManifeste;
 module.exports.ecrireLaRessource = ecrireLaRessource;

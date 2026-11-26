@@ -1,0 +1,9 @@
+# AP-07 (US-513) : réseau rétabli par le script; la note part d'elle-même, sans geste (retour du réseau ou minuterie).
+appId: ca.vinaitsolution.telesoin
+name: AP-07 synchronisation au retour du réseau
+tags: [us-513]
+---
+- extendedWaitUntil:
+    visible: "Note — Envoyée"
+    timeout: 90000
+- takeScreenshot: AP-07-envoyee

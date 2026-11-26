@@ -157,8 +157,19 @@ describe('Plugin Expo des restrictions Android (23.8, ADR-0129)', () => {
       assert.match(xml, new RegExp(`android:key="${cle}"`));
     }
     assert.match(xml, /android:restrictionType="string"/);
-    assert.match(plugin.xmlDesRestrictions([{ cle: 'a', titre: 'x < y & "z"', description: 'd' }]),
-      /android:title="x &lt; y &amp; &quot;z&quot;"/);
+  });
+
+  it('renvoie titre et description à des chaînes de ressource, seules admises par aapt (ADR-0132)', () => {
+    const xml: string = plugin.xmlDesRestrictions([{ cle: 'a', titre: 'x', description: 'd' }]);
+    assert.match(xml, /android:title="@string\/restriction_a_titre"/);
+    assert.match(xml, /android:description="@string\/restriction_a_description"/);
+    assert.doesNotMatch(plugin.xmlDesRestrictions(), /android:(title|description)="[^@]/);
+    const chaines: string = plugin.chainesDesRestrictions([{ cle: 'a', titre: `l'x < y & "z"`, description: 'd' }]);
+    assert.match(chaines, /<string name="restriction_a_titre">l\\'x &lt; y &amp; \\"z\\"<\/string>/);
+    assert.match(chaines, /<string name="restriction_a_description">d<\/string>/);
+    for (const cle of CLES_GEREES) {
+      assert.match(plugin.chainesDesRestrictions(), new RegExp(`name="restriction_${cle}_description"`));
+    }
   });
 
   it('mentionne la ressource au manifeste et l’écrit dans le projet Android', async () => {
@@ -173,6 +184,8 @@ describe('Plugin Expo des restrictions Android (23.8, ADR-0129)', () => {
       await config.mods.android.dangerous({ ...config, modRequest: { platformProjectRoot: racine } });
       const ecrit = readFileSync(join(racine, 'app', 'src', 'main', 'res', 'xml', 'app_restrictions.xml'), 'utf8');
       assert.equal(ecrit, plugin.xmlDesRestrictions());
+      const chaines = readFileSync(join(racine, 'app', 'src', 'main', 'res', 'values', 'restrictions_gerees.xml'), 'utf8');
+      assert.equal(chaines, plugin.chainesDesRestrictions());
     } finally {
       rmSync(racine, { recursive: true, force: true });
     }

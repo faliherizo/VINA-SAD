@@ -1,0 +1,22 @@
+# OR-01, OR-02 (US-515) : écran de connexion, clavier logiciel ouvert, en portrait puis en paysage.
+appId: ca.vinaitsolution.telesoin
+name: OR-01 OR-02 connexion, clavier et paysage
+tags: [us-515]
+---
+- launchApp
+- setOrientation: ${ORIENTATION || 'PORTRAIT'}
+- extendedWaitUntil:
+    visible: "Votre identifiant"
+    timeout: 120000
+- tapOn: "Votre identifiant"
+- takeScreenshot: OR-clavier-${NOM || 'PORTRAIT'}
+# En paysage, Android ouvre l'éditeur plein écran du clavier : on le referme avant de chercher le bouton.
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Me connecter"
+    direction: DOWN
+- assertVisible: "Me connecter"
+- scrollUntilVisible:
+    element: "VINA TÉLÉSOIN"
+    direction: UP
+- takeScreenshot: OR-connexion-${NOM || 'PORTRAIT'}
