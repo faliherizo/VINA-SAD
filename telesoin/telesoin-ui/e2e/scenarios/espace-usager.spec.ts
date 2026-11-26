@@ -210,6 +210,7 @@ test.describe("Espace de l'usager", () => {
 
   test('offre des cibles d’au moins 44 pixels de haut', async ({ page }) => {
     const bouton = page.getByRole('button', { name: 'Saisir ma mesure' }).first();
+    await expect(bouton).toBeVisible();
     const boite = await bouton.boundingBox();
 
     expect(boite?.height ?? 0).toBeGreaterThanOrEqual(44);

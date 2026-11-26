@@ -64,7 +64,7 @@ test.describe('Notes de version (critère 15.3)', () => {
     await ouvrir(page);
 
     await page.getByLabel('Numéro de version').fill('0.4.0');
-    await page.getByLabel('Titre').fill('Mise à jour de janvier');
+    await page.getByLabel('Titre', { exact: true }).fill('Mise à jour de janvier');
     await page.getByLabel('Publication prévue le').fill('2027-01-04');
     await page.getByLabel('Date d\'effet en production').fill('2027-01-11');
     const nouveautes = page.getByRole('group', { name: 'Nouveautés' });
@@ -90,12 +90,12 @@ test.describe('Notes de version (critère 15.3)', () => {
     await ouvrir(page);
 
     await page.getByLabel('Numéro de version').fill('0.2.0');
-    await page.getByLabel('Titre').fill('Doublon');
+    await page.getByLabel('Titre', { exact: true }).fill('Doublon');
     await page.getByLabel('Publication prévue le').fill('2027-01-04');
     await page.locator('#note-effet').fill('2027-01-11');
     await page.getByRole('button', { name: 'Enregistrer le brouillon' }).click();
     await expect(page.getByText('Une note annonce déjà la version 0.2.0.').first()).toBeVisible();
-    await expect(page.getByLabel('Titre')).toHaveValue('Doublon');
+    await expect(page.getByLabel('Titre', { exact: true })).toHaveValue('Doublon');
     await verifierLEtat(page, 'Notes de version — version déjà annoncée');
 
     await page.getByLabel('Numéro de version').fill('0.5.0');
