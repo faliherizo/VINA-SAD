@@ -387,6 +387,11 @@ public enum ActeJournalise {
     TRANSMETTRE_LES_DONNEES("Remise du paquet de données à l'organisme consignée", false),
     /** US-474 : notification émise par l'ordonnanceur et remise à son canal (rappel, avis de l'application). */
     TRANSMETTRE_UNE_NOTIFICATION("Notification transmise par l'ordonnanceur", false),
+    /**
+     * ADR-0135 : échange d'interface (HL7, I-CLSC, DCI) consigné au journal d'interface (19.14), versé aussi au journal
+     * d'utilisation si l'établissement le règle — par ses références seulement, sans rien du contenu.
+     */
+    CONSIGNER_UN_ECHANGE_D_INTERFACE("Échange d'interface (HL7, I-CLSC, DCI) consigné", false),
 
     /* Actions administratives (devis 16.13) restées sans trace jusqu'au lot 11. */
     ADMINISTRER_UN_ETABLISSEMENT("Établissement ou contrat administré par l'exploitation", false),
@@ -597,6 +602,8 @@ public enum ActeJournalise {
     TELECHARGER_UNE_PIECE_PARTAGEE("Téléchargement par un partenaire d'une pièce jointe partagée", true),
     DECLARER_UN_SERVICE_PAR_LE_PARTENAIRE("Service rendu hors plan déclaré par un partenaire", true),
     DECIDER_D_UN_SERVICE_DECLARE("Service déclaré par un partenaire reconnu ou contesté", true),
+    /** ADR-0135 : service déclaré reconnu, devenu le service rendu d'une occurrence planifiée de son mandat. */
+    RATTACHER_UN_SERVICE_DECLARE("Service déclaré reconnu, rattaché au service rendu d'une occurrence", true),
     CONSULTER_LES_SERVICES_DECLARES("Consultation des services déclarés par les partenaires", true),
     DEPOSER_UNE_PIECE_PAR_LE_PARTENAIRE("Pièce déposée en quarantaine par un partenaire sur un mandat", true),
     CONSULTER_LES_PIECES_DEPOSEES("Consultation des pièces déposées par les partenaires", true),

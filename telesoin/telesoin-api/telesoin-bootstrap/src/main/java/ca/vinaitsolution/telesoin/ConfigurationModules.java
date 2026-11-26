@@ -408,7 +408,10 @@ public class ConfigurationModules {
                         ChampDeConfiguration.texteFacultatif(ReglesDesSituations.DEPARTS_PAR_DECES),
                         ChampDeConfiguration.texteFacultatif(ReglesDesSituations.DEPARTS_A_DOMICILE),
                         ChampDeConfiguration.texteFacultatif(ReglesDesSituations.DEPARTS_EN_HEBERGEMENT),
-                        ChampDeConfiguration.entier(ConfigurationDesInterfaces.SILENCE_ADMIS, 1, 168, 24));
+                        ChampDeConfiguration.entier(ConfigurationDesInterfaces.SILENCE_ADMIS, 1, 168, 24),
+                        // Devis 16.13 (ADR-0135) : les échanges d'interface aussi au journal d'utilisation.
+                        ChampDeConfiguration.booleen(ca.vinaitsolution.telesoin.application.interfacage
+                                .EchangesDInterfaceAuJournal.PARAMETRE, true));
     }
 
     /**

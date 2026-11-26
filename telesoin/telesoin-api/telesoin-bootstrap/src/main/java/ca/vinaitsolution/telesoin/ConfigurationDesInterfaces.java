@@ -1,7 +1,10 @@
 package ca.vinaitsolution.telesoin;
 
 import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.CloisonnementDeLaBase;
+import ca.vinaitsolution.telesoin.application.interfacage.EchangesDInterfaceAuJournal;
 import ca.vinaitsolution.telesoin.application.interfacage.GererLesChangementsDeSituation;
+import ca.vinaitsolution.telesoin.domain.journal.DepotJournal;
+import ca.vinaitsolution.telesoin.infrastructure.persistance.DepotMessagesDInterfaceJdbc;
 import ca.vinaitsolution.telesoin.application.interfacage.InterrogerLIndexPatient;
 import ca.vinaitsolution.telesoin.application.interfacage.MoteurHl7;
 import ca.vinaitsolution.telesoin.application.interfacage.RecevoirDICLSC;
@@ -71,6 +74,7 @@ import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
 import org.springframework.core.env.Environment;
 
 /**
@@ -104,6 +108,25 @@ public class ConfigurationDesInterfaces {
     public List<DeclarationDeFlux> declarationsDeFlux(Environment environnement) {
         return Binder.get(environnement).bind("telesoin.interfaces.hl7.flux",
                 Bindable.listOf(DeclarationDeFlux.class)).orElse(List.of());
+    }
+
+    /**
+     * Le journal d'interface (19.14) dont chaque échange est versé aussi au journal d'utilisation de l'établissement,
+     * s'il le règle — vrai par défaut (Devis 16.13 et 18.13, ADR-0135).
+     */
+    @Bean
+    @Primary
+    public DepotMessagesDInterface echangesDInterfaceAuJournal(DepotMessagesDInterfaceJdbc journalDInterface,
+                                                               DepotJournal journal,
+                                                               ParametresDEtablissement parametres) {
+        return new EchangesDInterfaceAuJournal(journalDInterface, journal,
+                etablissement -> consignerAuJournalDUtilisation(parametres, etablissement), UUID::randomUUID);
+    }
+
+    static boolean consignerAuJournalDUtilisation(ParametresDEtablissement parametres,
+                                                  IdentifiantEtablissement etablissement) {
+        return parametres.enVigueur(etablissement, MODULE.valeur()).valeur(EchangesDInterfaceAuJournal.PARAMETRE)
+                .map(Boolean::parseBoolean).orElse(true);
     }
 
     @Bean

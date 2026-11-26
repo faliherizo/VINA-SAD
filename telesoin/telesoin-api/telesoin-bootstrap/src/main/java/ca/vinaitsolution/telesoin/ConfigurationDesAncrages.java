@@ -4,6 +4,7 @@ import ca.vinaitsolution.telesoin.application.journal.AncrerLeJournal;
 import ca.vinaitsolution.telesoin.application.journal.VerifierLesAncragesDuJournal;
 import ca.vinaitsolution.telesoin.domain.journal.ChaineDuJournal;
 import ca.vinaitsolution.telesoin.domain.journal.CoffreDesAncrages;
+import ca.vinaitsolution.telesoin.domain.journal.PeriodeDesTemoins;
 import ca.vinaitsolution.telesoin.domain.journal.RegistreDesAncres;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
 import ca.vinaitsolution.telesoin.domain.journal.CoffreDesAncragesInjoignable;
@@ -50,7 +51,14 @@ public class ConfigurationDesAncrages {
     public record Coffre(@DefaultValue("") String adresse, @DefaultValue("telesoin-temoins-du-journal") String seau,
                          @DefaultValue("ca-central-1") String region, @DefaultValue("") String cle,
                          @DefaultValue("") String secret, @DefaultValue("") String autorite,
-                         @DefaultValue("P366D") Period verrouMinimal, @DefaultValue("s3") String type) {
+                         @DefaultValue("P366D") Period verrouMinimal, @DefaultValue("s3") String type,
+                         @DefaultValue("PT15M") Duration periode) {
+    }
+
+    /** La période de dépôt des témoins (ADR-0135), de 5 à 60 minutes : hors de ses bornes, le démarrage échoue. */
+    @Bean
+    public PeriodeDesTemoins periodeDesTemoins(Coffre coffre) {
+        return new PeriodeDesTemoins(coffre.periode());
     }
 
     private static final String S3 = "s3";

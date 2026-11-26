@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import ca.vinaitsolution.telesoin.application.journal.AncrerLeJournal;
+import ca.vinaitsolution.telesoin.domain.journal.PeriodeDesTemoins;
 import ca.vinaitsolution.telesoin.infrastructure.journal.CoffreDesAncragesAbsent;
 import ca.vinaitsolution.telesoin.infrastructure.journal.CoffreDesAncragesS3;
 import ca.vinaitsolution.telesoin.domain.journal.CoffreDesAncragesInjoignable;
@@ -35,7 +36,7 @@ class ConfigurationDesAncragesTest {
 
     private static ConfigurationDesAncrages.Coffre coffre(String adresse, String cle, String autorite, String type) {
         return new ConfigurationDesAncrages.Coffre(adresse, "seau", "ca-central-1", cle, "secret", autorite,
-                Period.ofMonths(13), type);
+                Period.ofMonths(13), type, Duration.ofMinutes(15));
     }
 
     /** Un service Blob simulé dont le conteneur porte, ou non, l'immuabilité au niveau de la version. */
@@ -116,12 +117,39 @@ class ConfigurationDesAncragesTest {
         AncrerLeJournal ancrer = mock(AncrerLeJournal.class);
         when(ancrer.ancrerPourLOrdonnanceur()).thenReturn(new AncrerLeJournal.Bilan(2, 0),
                 new AncrerLeJournal.Bilan(0, 1), new AncrerLeJournal.Bilan(0, 0));
-        OrdonnanceurDesAncrages ordonnanceur = new OrdonnanceurDesAncrages(ancrer);
+        OrdonnanceurDesAncrages ordonnanceur = new OrdonnanceurDesAncrages(ancrer, PeriodeDesTemoins.parDefaut());
 
         ordonnanceur.ancrerLeJournal();
         ordonnanceur.ancrerLeJournal();
         ordonnanceur.ancrerLeJournal();
 
         verify(ancrer, times(3)).ancrerPourLOrdonnanceur();
+    }
+
+    @Test
+    @DisplayName("la période de dépôt des témoins se règle de 5 à 60 minutes; hors bornes, le démarrage échoue (ADR-0135)")
+    void periodeDesTemoins() {
+        ConfigurationDesAncrages.Coffre parDefaut = coffre("", "", "");
+        assertThat(configuration.periodeDesTemoins(parDefaut).duree()).isEqualTo(Duration.ofMinutes(15));
+        assertThat(configuration.periodeDesTemoins(new ConfigurationDesAncrages.Coffre("", "seau", "r", "", "", "",
+                Period.ofDays(366), "s3", Duration.ofMinutes(5))).duree()).isEqualTo(Duration.ofMinutes(5));
+        assertThatThrownBy(() -> configuration.periodeDesTemoins(new ConfigurationDesAncrages.Coffre("", "seau", "r",
+                "", "", "", Period.ofDays(366), "s3", Duration.ofMinutes(2))))
+                .isInstanceOf(ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee.class);
+        assertThatThrownBy(() -> configuration.periodeDesTemoins(new ConfigurationDesAncrages.Coffre("", "seau", "r",
+                "", "", "", Period.ofDays(366), "s3", Duration.ofHours(2))))
+                .isInstanceOf(ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee.class);
+    }
+
+    @Test
+    @DisplayName("l'ordonnanceur suit la période réglée, et son verrou reste plus court que la plus courte période")
+    void ordonnanceurSuitLaPeriode() throws NoSuchMethodException {
+        java.lang.reflect.Method passage = OrdonnanceurDesAncrages.class.getMethod("ancrerLeJournal");
+        assertThat(passage.getAnnotation(org.springframework.scheduling.annotation.Scheduled.class).fixedDelayString())
+                .isEqualTo("${telesoin.journal.ancrage.periode:PT15M}");
+        String verrou = passage.getAnnotation(net.javacrumbs.shedlock.spring.annotation.SchedulerLock.class)
+                .lockAtLeastFor();
+        assertThat(Duration.parse(verrou.substring(verrou.indexOf(':') + 1, verrou.length() - 1)))
+                .isLessThan(PeriodeDesTemoins.MINIMALE);
     }
 }

@@ -14,6 +14,12 @@ public interface DepotServicesDeclares {
     /** Consigne la décision d'un service; la déclaration elle-même ne change pas. */
     void decider(ServiceDeclareParLePartenaire decide);
 
+    /**
+     * Consigne qu'un service reconnu est devenu le service rendu d'une occurrence (ADR-0135), une seule fois : la
+     * facturation ne le compte plus comme déclaration, puisque le service rendu le porte.
+     */
+    void rattacher(ServiceDeclareParLePartenaire reconnu, ServicesRendusDesServicesDeclares.Rattachement rattachement);
+
     Optional<ServiceDeclareParLePartenaire> service(ContexteAutorisation contexte, UUID identifiant);
 
     /** Les services de ces mandats, du plus récemment déclaré au plus ancien. */

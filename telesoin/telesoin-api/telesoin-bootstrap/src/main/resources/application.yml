@@ -266,6 +266,9 @@ telesoin:
       secret: ${TELESOIN_ANCRAGE_SECRET:}
       autorite: ${TELESOIN_ANCRAGE_AUTORITE:}
       verrou-minimal: ${TELESOIN_ANCRAGE_VERROU_MINIMAL:P366D}
+      # Période de dépôt des témoins (ADR-0135) : de PT5M à PT1H; un quart d'heure par défaut. Hors bornes, l'API ne
+      # démarre pas. Un dépôt n'écrit au coffre que si la tête a avancé (sinon, une lecture d'en-tête).
+      periode: ${TELESOIN_ANCRAGE_PERIODE:PT15M}
   documents:
     # Entrepôt des contenus de pièces jointes (critère 3.7, ADR-0061) : adresse Blob du compte de stockage de la
     # plateforme. Vide : les pièces jointes sont indisponibles, et le disent. Le bac à sable est l'émulateur Azurite.

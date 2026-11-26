@@ -21,9 +21,22 @@ create temporary table declencheurs_leves (nom_table text primary key) on commit
 -- Sel de l'exécution : stable dans la transaction (une valeur, une seule valeur anonyme), oublié à la fin.
 create temporary table sel_de_l_anonymisation on commit drop as select md5(random()::text || clock_timestamp()::text) as sel;
 create temporary table nam_anonymes (origine text primary key, anonyme text not null) on commit drop;
+-- Colonnes déjà traitées : une colonne ne se traite qu'une fois (une seconde passe pseudonymiserait le pseudonyme).
+create temporary table colonnes_traitees (nom_table text, nom_colonne text, primary key (nom_table, nom_colonne))
+    on commit drop;
+-- Clés étrangères levées le temps de pseudonymiser les identifiants de connexion qu'elles relient (ADR-0135), et
+-- reposées avant la validation : les reposer revérifie chaque ligne, et une seule référence rompue fait tout échouer.
+create temporary table contraintes_levees (nom_table text, nom text, definition text, primary key (nom_table, nom))
+    on commit drop;
 
 create function pg_temp.jeton(origine text) returns text language sql stable as $$
     select substr(md5((select sel from sel_de_l_anonymisation) || '|' || origine), 1, 8)
+$$;
+
+-- Pseudonyme d'un identifiant de connexion (ADR-0135) : seize signes, pour qu'aucune collision ne heurte l'unicité
+-- d'un compte; le sel de l'exécution, oublié à la fin, le rend non réversible et le garde stable dans toute la base.
+create function pg_temp.pseudonyme(origine text) returns text language sql stable as $$
+    select 'compte-' || substr(md5((select sel from sel_de_l_anonymisation) || '|compte|' || origine), 1, 16)
 $$;
 
 -- Code de chaque signe dans le calcul du chiffre de contrôle du NAM (table de NumeroAssuranceMaladie).
@@ -70,6 +83,14 @@ begin
                    where table_schema = current_schema() and table_name = nom_table and column_name = nom_colonne) then
         raise exception 'Colonne % . % absente de la base : la liste des champs est à corriger.', nom_table, nom_colonne;
     end if;
+    if exists (select from colonnes_traitees t where t.nom_table = anonymiser.nom_table
+               and t.nom_colonne = anonymiser.nom_colonne) then
+        return;
+    end if;
+    insert into colonnes_traitees values (nom_table, nom_colonne);
+    if traitement = 'identifiant' then
+        perform pg_temp.lever_les_cles_etrangeres(nom_table, nom_colonne);
+    end if;
     if traitement = 'nam' then
         execute format('insert into nam_anonymes (origine, anonyme) '
                        'select origine, pg_temp.nam_fictif(%s + row_number() over (order by origine)) '
@@ -86,6 +107,11 @@ begin
             when 'telephone' then '''555-0100'''
             when 'texte' then '''Texte anonymisé'''
             when 'vide' then 'null'
+            -- Un UUID n'est pas un identifiant de connexion : c'est la clé d'une fiche (l'usager titulaire d'un
+            -- compte), laissée intacte pour ne rompre aucun lien.
+            when 'identifiant' then format('case when %I::text ~* ''^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-'
+                                           '[0-9a-f]{4}-[0-9a-f]{12}$'' then %I else pg_temp.pseudonyme(%I::text) end',
+                                           nom_colonne, nom_colonne, nom_colonne)
         end;
     end if;
     if current_setting('session_replication_role') <> 'replica'
@@ -94,6 +120,77 @@ begin
         insert into declencheurs_leves values (nom_table);
     end if;
     execute format('update %I set %I = %s where %I is not null', nom_table, nom_colonne, expression, nom_colonne);
+end
+$$;
+
+-- Toutes les colonnes textuelles dont la table et le nom répondent aux motifs (« * » : n'importe quelle suite), pour
+-- les identifiants de connexion que gardent auteurs, décideurs et déclarants (« * *_par identifiant », ADR-0135) :
+-- une colonne ajoutée plus tard est traitée sans retoucher la liste. Un motif qui ne désigne rien fait tout échouer.
+create function pg_temp.anonymiser_selon(motif_table text, motif_colonne text, traitement text) returns void
+    language plpgsql as $$
+declare
+    colonne record;
+    trouvees int := 0;
+begin
+    for colonne in
+        select c.table_name::text as nom_table, c.column_name::text as nom_colonne
+        from information_schema.columns c join information_schema.tables t
+          on t.table_schema = c.table_schema and t.table_name = c.table_name and t.table_type = 'BASE TABLE'
+        where c.table_schema = current_schema() and c.data_type in ('character varying', 'text')
+          and c.table_name not like 'databasechangelog%'
+          and c.table_name like replace(replace(motif_table, '_', '\_'), '*', '%')
+          and c.column_name like replace(replace(motif_colonne, '_', '\_'), '*', '%')
+        order by 1, 2
+    loop
+        perform pg_temp.anonymiser(colonne.nom_table, colonne.nom_colonne, traitement);
+        trouvees := trouvees + 1;
+    end loop;
+    if trouvees = 0 then
+        raise exception 'Motif % . % : aucune colonne de la base; la liste des champs est à corriger.', motif_table,
+            motif_colonne;
+    end if;
+end
+$$;
+
+-- Lève les clés étrangères qui relient cette colonne (ADR-0135) et pseudonymise de même chaque colonne qui la
+-- référence : un identifiant de connexion change partout à la fois, quelle que soit la liste. Les définitions sont
+-- gardées pour être reposées avant la validation.
+create function pg_temp.lever_les_cles_etrangeres(nom_table text, nom_colonne text) returns void
+    language plpgsql as $$
+declare
+    cle record;
+begin
+    for cle in
+        select c.conname, c.conrelid::regclass::text as enfant, c.confrelid::regclass::text as parent,
+               pg_get_constraintdef(c.oid) as definition,
+               (select a.attname from pg_attribute a where a.attrelid = c.conrelid and a.attnum = c.conkey[1])::text
+                   as colonne_enfant
+        from pg_constraint c
+        where c.contype = 'f' and c.connamespace = current_schema()::regnamespace
+          and ((c.confrelid = nom_table::regclass and exists (select from pg_attribute a where a.attrelid = c.confrelid
+                and a.attnum = any (c.confkey) and a.attname = nom_colonne))
+            or (c.conrelid = nom_table::regclass and exists (select from pg_attribute a where a.attrelid = c.conrelid
+                and a.attnum = any (c.conkey) and a.attname = nom_colonne)))
+    loop
+        if not exists (select from contraintes_levees l where l.nom_table = cle.enfant and l.nom = cle.conname) then
+            insert into contraintes_levees values (cle.enfant, cle.conname, cle.definition);
+            execute format('alter table %I drop constraint %I', cle.enfant, cle.conname);
+        end if;
+        if cle.parent = nom_table then
+            perform pg_temp.anonymiser(cle.enfant, cle.colonne_enfant, 'identifiant');
+        end if;
+    end loop;
+end
+$$;
+
+-- Repose les clés étrangères levées : PostgreSQL revérifie chaque ligne, et une référence rompue fait tout échouer.
+create function pg_temp.reposer_les_cles_etrangeres() returns void language plpgsql as $$
+declare
+    levee record;
+begin
+    for levee in select nom_table, nom, definition from contraintes_levees loop
+        execute format('alter table %I add constraint %I %s', levee.nom_table, levee.nom, levee.definition);
+    end loop;
 end
 $$;
 
@@ -108,11 +205,17 @@ begin
 end
 $$;
 
--- Garde-fou : aucune valeur d'origine d'un NAM ne subsiste dans la colonne anonymisée.
+-- Garde-fous : aucune valeur d'origine d'un NAM ne subsiste dans la colonne anonymisée; si les identifiants de
+-- connexion sont traités, aucun compte du personnel n'en garde un d'origine (ADR-0135).
 create function pg_temp.verifier_l_anonymisation() returns void language plpgsql as $$
 begin
     if exists (select from nam_anonymes where origine = anonyme) then
         raise exception 'Un NAM d''origine subsiste : anonymisation annulée.';
+    end if;
+    if exists (select from colonnes_traitees where nom_table = 'compte_utilisateur' and nom_colonne = 'identifiant')
+       and exists (select from compte_utilisateur where identifiant not like 'compte-%'
+                   and identifiant !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$') then
+        raise exception 'Un identifiant de connexion d''origine subsiste : anonymisation annulée.';
     end if;
 end
 $$;

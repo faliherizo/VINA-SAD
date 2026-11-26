@@ -47,6 +47,7 @@ class AnonymisationSurPostgresTest {
     private PostgreSQLContainer<?> base;
     private final Set<String> identifiants = new LinkedHashSet<>();
     private final List<LocalDate> naissances = new ArrayList<>();
+    private final Map<String, String> comptesDOrigine = new java.util.HashMap<>();
 
     @BeforeAll
     @SuppressWarnings("resource") // arrêté en fin de classe
@@ -71,6 +72,13 @@ class AnonymisationSurPostgresTest {
                     }
                 }
                 naissances.add(usagers.getDate(6).toLocalDate());
+            }
+        }
+        try (Connection connexion = connexion(); Statement instruction = connexion.createStatement();
+             ResultSet comptes = instruction.executeQuery("select identifiant, identifiant_metier from compte_utilisateur")) {
+            while (comptes.next()) {
+                comptesDOrigine.put(comptes.getString(1), comptes.getString(2));
+                identifiants.add(comptes.getString(1));
             }
         }
         base.copyFileToContainer(MountableFile.forHostPath("../../outils/anonymisation"), SCRIPTS);
@@ -148,6 +156,37 @@ class AnonymisationSurPostgresTest {
         }
         assertThat(nams).hasSize(naissances.size()).doesNotHaveDuplicates()
                 .allMatch(NumeroAssuranceMaladie::estValide);
+    }
+
+    @Test
+    @Order(3)
+    @DisplayName("les identifiants de connexion sont des pseudonymes stables, cohérents entre colonnes et tables, et "
+            + "les clés étrangères tiennent (ADR-0135)")
+    void identifiantsDeConnexionPseudonymises() throws Exception {
+        assertThat(comptesDOrigine).as("comptes de démonstration chargés").hasSizeGreaterThan(5);
+        Map<String, String> apres = new java.util.HashMap<>();
+        try (Connection connexion = connexion(); Statement instruction = connexion.createStatement();
+             ResultSet comptes = instruction.executeQuery("select identifiant, identifiant_metier from compte_utilisateur")) {
+            while (comptes.next()) {
+                apres.put(comptes.getString(1), comptes.getString(2));
+            }
+        }
+        assertThat(apres).hasSameSizeAs(comptesDOrigine);
+        assertThat(apres.keySet()).allMatch(identifiant -> identifiant.matches("compte-[0-9a-f]{16}"))
+                .doesNotContainAnyElementsOf(comptesDOrigine.keySet());
+        long personnel = comptesDOrigine.entrySet().stream().filter(compte -> compte.getKey().equals(compte.getValue()))
+                .count();
+        assertThat(apres.entrySet().stream().filter(compte -> compte.getKey().equals(compte.getValue())).count())
+                .as("même identifiant de connexion et identité métier : même pseudonyme").isEqualTo(personnel);
+        assertThat(apres.values()).as("l'identité métier d'un usager titulaire (UUID de sa fiche) reste intacte")
+                .containsAll(comptesDOrigine.values().stream().filter(valeur -> valeur.matches("[0-9a-f-]{36}"))
+                        .toList());
+        try (Connection connexion = connexion(); Statement instruction = connexion.createStatement();
+             ResultSet orphelins = instruction.executeQuery("select count(*) from compte_role r where not exists "
+                     + "(select 1 from compte_utilisateur c where c.identifiant = r.compte)")) {
+            orphelins.next();
+            assertThat(orphelins.getLong(1)).as("rôles toujours rattachés à leur compte").isZero();
+        }
     }
 
     @Test

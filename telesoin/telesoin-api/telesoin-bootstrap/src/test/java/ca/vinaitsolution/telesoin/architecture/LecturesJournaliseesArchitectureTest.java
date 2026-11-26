@@ -175,8 +175,19 @@ class LecturesJournaliseesArchitectureTest {
     private static final String REGISTRE_DES_DONNEES = "registre de l'exploitation : dates, portée et empreintes, "
             + "aucune donnée de l'établissement";
 
+    private static final String ECHANGES_D_INTERFACE = "adaptateur du journal d'interface (ADR-0135) : délègue au dépôt, "
+            + "et ses appelants — moteur, suivi des interfaces — sont journalisés ou sans personne connectée";
+
     /** Méthode (classe.méthode) laissée sans trace → pourquoi ce n'est pas une lecture à journaliser. */
     private static final Map<String, String> EXCEPTIONS = Map.ofEntries(
+            Map.entry("RattacherLesServicesDeclares.rattacher", "servi au port des partenaires par la composition, "
+                    + "appelé seulement par la décision sur un service déclaré, journalisée; il consigne lui-même "
+                    + "RATTACHER_UN_SERVICE_DECLARE (ADR-0135)"),
+            Map.entry("EchangesDInterfaceAuJournal.parProvenance", ECHANGES_D_INTERFACE),
+            Map.entry("EchangesDInterfaceAuJournal.parIdentifiant", ECHANGES_D_INTERFACE),
+            Map.entry("EchangesDInterfaceAuJournal.contenu", ECHANGES_D_INTERFACE),
+            Map.entry("EchangesDInterfaceAuJournal.rechercher", ECHANGES_D_INTERFACE),
+            Map.entry("EchangesDInterfaceAuJournal.bilan", ECHANGES_D_INTERFACE),
             Map.entry("FaitsAvecLesServicesDeclares.faits", "adaptateur du port des faits, appelé par le rapprochement "
                     + "d'une facture, lui-même journalisé (ADR-0119)"),
             Map.entry("ImporterLesDonneesDeDemarrage.format", CONFIGURATION + " : colonnes et gabarit du format de "

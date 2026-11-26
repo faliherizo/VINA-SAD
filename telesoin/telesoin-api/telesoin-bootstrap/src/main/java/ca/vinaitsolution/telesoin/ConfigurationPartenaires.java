@@ -28,6 +28,14 @@ import ca.vinaitsolution.telesoin.domain.partenaire.DepotPartagesDePieces;
 import ca.vinaitsolution.telesoin.domain.partenaire.DepotPartenaires;
 import ca.vinaitsolution.telesoin.domain.partenaire.DepotPiecesDeposees;
 import ca.vinaitsolution.telesoin.domain.partenaire.DepotServicesDeclares;
+import ca.vinaitsolution.telesoin.domain.partenaire.ServicesRendusDesServicesDeclares;
+import ca.vinaitsolution.telesoin.application.servicerendu.RattacherLesServicesDeclares;
+import ca.vinaitsolution.telesoin.domain.servicerendu.ServiceDeclareReconnu;
+import ca.vinaitsolution.telesoin.application.facturation.FaitsAvecLesServicesDeclares;
+import ca.vinaitsolution.telesoin.application.plateforme.ParametresDEtablissement;
+import ca.vinaitsolution.telesoin.domain.continuite.TransactionUnique;
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partenaire.Mandat;
 import ca.vinaitsolution.telesoin.domain.cles.ChiffrementDesDonnees;
 import ca.vinaitsolution.telesoin.domain.piecejointe.DepotPiecesJointes;
@@ -54,6 +62,7 @@ import org.springframework.context.annotation.Configuration;
 public class ConfigurationPartenaires {
 
     static final CleDeModule MODULE = new CleDeModule("partenaires");
+    private static final CleDeModule FACTURATION = new CleDeModule("facturation");
 
     private final SourcesDesPartenaires sources;
 
@@ -99,8 +108,38 @@ public class ConfigurationPartenaires {
 
     /** Les services rendus hors plan, déclarés par les partenaires (critère 8.5, ADR-0081). */
     @Bean
-    public ServicesDeclaresParLesPartenaires servicesDeclaresParLesPartenaires(DepotServicesDeclares services) {
-        return new ServicesDeclaresParLesPartenaires(sources, services);
+    public ServicesDeclaresParLesPartenaires servicesDeclaresParLesPartenaires(
+            DepotServicesDeclares services, RattacherLesServicesDeclares rattacher,
+            ParametresDEtablissement parametres, GardeDesModules garde, TransactionUnique transaction) {
+        return new ServicesDeclaresParLesPartenaires(sources, services, new ServicesDeclaresParLesPartenaires
+                .Rattachements(servicesRendus(rattacher), etablissement -> rattacher(parametres, garde, etablissement),
+                travail -> transaction.executer(() -> {
+                    travail.run();
+                    return null;
+                })));
+    }
+
+    /**
+     * Le port des partenaires servi par le suivi des services rendus (ADR-0135) : ce module-ci ne requiert pas l'autre,
+     * la composition traduit la déclaration reconnue — signée par qui l'a reconnue, à l'instant de la décision.
+     */
+    static ServicesRendusDesServicesDeclares servicesRendus(RattacherLesServicesDeclares rattacher) {
+        return (contexte, mandat, reconnu) -> rattacher.rattacher(contexte, new ServiceDeclareReconnu(
+                        reconnu.identifiant(), reconnu.usager(), confie(mandat), reconnu.prestation().rendu(),
+                        java.time.Duration.ofMinutes(reconnu.prestation().dureeEnMinutes()),
+                        reconnu.decision().orElseThrow().par(), reconnu.decision().orElseThrow().le()))
+                .map(cree -> new ServicesRendusDesServicesDeclares.Rattachement(cree.occurrence(), cree.serviceRendu()));
+    }
+
+    /**
+     * Critère 8.5 (ADR-0135) : un service reconnu devient le service rendu de son occurrence si l'établissement compte
+     * les services déclarés comme rendus — le réglage de la facturation, éteint par défaut (ADR-0119).
+     */
+    static boolean rattacher(ParametresDEtablissement parametres, GardeDesModules garde,
+                             IdentifiantEtablissement etablissement) {
+        return garde.estActif(ContexteAutorisation.systeme(etablissement), FACTURATION)
+                && parametres.enVigueur(etablissement, FACTURATION.valeur())
+                .valeur(FaitsAvecLesServicesDeclares.PARAMETRE).map(Boolean::parseBoolean).orElse(false);
     }
 
     /**

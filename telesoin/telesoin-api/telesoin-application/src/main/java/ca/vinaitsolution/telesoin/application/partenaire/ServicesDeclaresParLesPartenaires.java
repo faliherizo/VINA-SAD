@@ -12,6 +12,10 @@ import ca.vinaitsolution.telesoin.domain.partenaire.ServiceDeclareParLePartenair
 import ca.vinaitsolution.telesoin.domain.partenaire.ServiceDeclareParLePartenaire.Decision;
 import ca.vinaitsolution.telesoin.domain.partenaire.ServiceDeclareParLePartenaire.Declaration;
 import ca.vinaitsolution.telesoin.domain.partenaire.ServiceDeclareParLePartenaire.Prestation;
+import ca.vinaitsolution.telesoin.domain.partenaire.ServicesRendusDesServicesDeclares;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import java.util.function.Predicate;
+import java.util.function.Consumer;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -29,10 +33,31 @@ public class ServicesDeclaresParLesPartenaires {
 
     private final AccesAuxPartenaires acces;
     private final DepotServicesDeclares services;
+    private final Rattachements rattachements;
+
+    /**
+     * Le rattachement d'un service reconnu au service rendu de son occurrence (ADR-0135) : le suivi des services rendus
+     * qui le fait, l'établissement qui le règle (éteint par défaut), et la transaction qui écrit la décision et le
+     * rattachement ensemble.
+     */
+    public record Rattachements(ServicesRendusDesServicesDeclares servicesRendus,
+                                Predicate<IdentifiantEtablissement> regle, Consumer<Runnable> transaction) {
+
+        /** Aucun rattachement : un service reconnu reste une déclaration. */
+        public static Rattachements aucun() {
+            return new Rattachements(ServicesRendusDesServicesDeclares.aucun(), etablissement -> false, Runnable::run);
+        }
+    }
 
     public ServicesDeclaresParLesPartenaires(SourcesDesPartenaires sources, DepotServicesDeclares services) {
+        this(sources, services, Rattachements.aucun());
+    }
+
+    public ServicesDeclaresParLesPartenaires(SourcesDesPartenaires sources, DepotServicesDeclares services,
+                                             Rattachements rattachements) {
         this.acces = new AccesAuxPartenaires(sources);
         this.services = services;
+        this.rattachements = rattachements;
     }
 
     /** Le jour, la durée en minutes et ce qui a été fait. */
@@ -95,9 +120,26 @@ public class ServicesDeclaresParLesPartenaires {
             throw new RegleMetierViolee("refus.application.partenaire.dites-si-service-reconnu-conteste",
                     "Dites si le service est reconnu ou contesté.");
         }
-        services.decider(trouve.decider(new Decision(commande.reconnu(), commande.motif(),
-                contexte.identifiantUtilisateur(), acces.maintenant(contexte))));
+        ServiceDeclareParLePartenaire decide = trouve.decider(new Decision(commande.reconnu(), commande.motif(),
+                contexte.identifiantUtilisateur(), acces.maintenant(contexte)));
+        rattachements.transaction().accept(() -> {
+            services.decider(decide);
+            rattacherSiReconnu(contexte, lu, decide);
+        });
         return duMandat(contexte, mandat);
+    }
+
+    /**
+     * Un service reconnu devient le service rendu de l'occurrence qu'il concerne, si l'établissement le règle (critère
+     * 8.5, ADR-0135). La décision ne se prend qu'une fois : le rattachement non plus.
+     */
+    private void rattacherSiReconnu(ContexteAutorisation contexte, Mandat mandat, ServiceDeclareParLePartenaire decide) {
+        if (!decide.decision().map(Decision::reconnu).orElse(false)
+                || !rattachements.regle().test(contexte.etablissement())) {
+            return;
+        }
+        rattachements.servicesRendus().rattacher(contexte, mandat, decide)
+                .ifPresent(rattachement -> services.rattacher(decide, rattachement));
     }
 
     private VueServiceDeclare vue(ContexteAutorisation contexte, ServiceDeclareParLePartenaire service) {

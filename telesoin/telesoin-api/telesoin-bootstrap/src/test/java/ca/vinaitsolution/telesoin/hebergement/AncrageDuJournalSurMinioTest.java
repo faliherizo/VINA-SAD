@@ -122,7 +122,8 @@ class AncrageDuJournalSurMinioTest extends ContratDuCoffreDesAncrages {
     private CoffreDesAncrages adaptateur(String seau) throws Exception {
         return new ConfigurationDesAncrages().coffreDesAncrages(new ConfigurationDesAncrages.Coffre(
                 "https://localhost:" + coffre.getMappedPort(9000), seau, "ca-central-1", "temoins",
-                "temoins-secret-essai", autorite.toString(), Period.ofDays(366), "s3"), Clock.systemUTC());
+                "temoins-secret-essai", autorite.toString(), Period.ofDays(366), "s3",
+                java.time.Duration.ofMinutes(15)), Clock.systemUTC());
     }
 
     @Test
