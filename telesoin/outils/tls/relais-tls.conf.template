@@ -8,8 +8,12 @@
 #   TELESOIN_TLS_HOTE_PUBLIC    hôte et port tels que le navigateur les demande (telesoin.example.ca, ou localhost:4443)
 #   TELESOIN_TLS_PORT_PUBLIC    port HTTPS public (443, ou 4443 au bac à sable)
 #   TELESOIN_TLS_RESOLVEUR      résolveur DNS, pour joindre le répondeur OCSP de l'autorité
+#   TELESOIN_TLS_PORT_ECOUTE    port TLS écouté dans le conteneur (8443; 443 au bac à sable du pare-feu, ADR-0131)
+#   TELESOIN_TLS_MEDIA_AMONT    relais TLS du serveur média (https://media:7443) : signalisation /rtc sur le même
+#                               443 que l'application (Devis 23.5, ADR-0131), certificat vérifié contre ca.crt
 #
-# Le certificat et sa clé sont montés dans /certificats (public.crt, private.key) : produits à l'exécution
+# Le certificat et sa clé sont montés dans /certificats (public.crt, private.key), avec l'autorité des liens
+# internes (ca.crt) qui signe le certificat du serveur média : produits à l'exécution
 # au bac à sable (generer-certificats-d-essai.sh), fournis par l'hébergeur ou une autorité publique ailleurs.
 # ---------------------------------------------------------------------------
 
@@ -32,8 +36,8 @@ server {
 }
 
 server {
-    listen 8443 ssl;
-    listen [::]:8443 ssl;
+    listen ${TELESOIN_TLS_PORT_ECOUTE} ssl;
+    listen [::]:${TELESOIN_TLS_PORT_ECOUTE} ssl;
     http2 on;
     server_name _;
     server_tokens off;
@@ -64,6 +68,28 @@ server {
     add_header Strict-Transport-Security "max-age=63072000; includeSubDomains" always;
 
     client_max_body_size 9m;
+
+    # Signalisation et API du serveur média (Devis 16.9, 23.5 — ADR-0131) : le navigateur joint LiveKit par la même
+    # origine et le même 443 que l'application; le relais le joint en TLS, certificat et nom (« media ») vérifiés
+    # contre l'autorité des liens internes. Adresse en variable : résolue à la demande, le relais démarre même si le
+    # serveur média n'est pas encore là.
+    location /rtc {
+        set $amont_media ${TELESOIN_TLS_MEDIA_AMONT};
+        proxy_pass $amont_media;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connexion_relayee;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_ssl_verify on;
+        proxy_ssl_verify_depth 2;
+        proxy_ssl_trusted_certificate /certificats/ca.crt;
+        proxy_ssl_server_name on;
+        proxy_ssl_protocols TLSv1.2 TLSv1.3;
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+        proxy_buffering off;
+    }
 
     location / {
         proxy_pass ${TELESOIN_TLS_AMONT};

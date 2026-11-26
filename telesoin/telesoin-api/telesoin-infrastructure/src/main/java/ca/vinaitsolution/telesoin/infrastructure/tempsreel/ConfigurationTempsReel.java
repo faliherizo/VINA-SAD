@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.infrastructure.tempsreel;
 
 import java.util.List;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.messaging.simp.config.ChannelRegistration;
@@ -36,10 +37,11 @@ import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerCo
  * {@code /app} reçoit des envois ({@link AutorisationDesDestinations}). ADR-0022 retrace la faille
  * que ces trois gardes ferment.
  *
- * <p><strong>Le courtier est en mémoire.</strong> Il convient à un pilote de 400 usagers sur une
- * seule instance ; il ne convient pas à plusieurs instances, où deux participants connectés à des
- * nœuds différents ne se verraient pas. Le passage à un courtier externe est une décision
- * d'exploitation, pas une réécriture : seule cette classe change.
+ * <p><strong>Le courtier est une donnée d'exploitation</strong> ({@link CourtierDesDiffusions},
+ * ADR-0131). En mémoire par défaut — un poste seul, une instance unique —; relais STOMP vers un
+ * courtier externe partagé quand plusieurs instances servent ensemble, sans quoi deux participants
+ * connectés à des instances différentes ne se verraient pas. Les trois gardes ci-dessus ne dépendent
+ * pas de ce choix.
  */
 @Configuration
 @EnableWebSocketMessageBroker
@@ -49,7 +51,7 @@ public class ConfigurationTempsReel implements WebSocketMessageBrokerConfigurer 
     public static final String PREFIXE_APPLICATION = "/app";
 
     /** Préfixe des destinations de diffusion. */
-    public static final String PREFIXE_DIFFUSION = "/topic";
+    public static final String PREFIXE_DIFFUSION = CourtierDesDiffusions.PREFIXE_DIFFUSION;
 
     /** Préfixe des destinations individuelles — support de la séparation refus / diffusion. */
     public static final String PREFIXE_INDIVIDUEL = "/user";
@@ -59,7 +61,7 @@ public class ConfigurationTempsReel implements WebSocketMessageBrokerConfigurer 
 
     @Override
     public void configureMessageBroker(MessageBrokerRegistry registre) {
-        registre.enableSimpleBroker(PREFIXE_DIFFUSION, "/queue");
+        courtier.configurer(registre);
         registre.setApplicationDestinationPrefixes(PREFIXE_APPLICATION);
         registre.setUserDestinationPrefix(PREFIXE_INDIVIDUEL);
     }
@@ -68,12 +70,15 @@ public class ConfigurationTempsReel implements WebSocketMessageBrokerConfigurer 
     private final IdentiteDeLaSessionStomp identite;
     private final AutorisationDesDestinations destinations;
     private final RevalidationDesDiffusions diffusions;
+    private final CourtierDesDiffusions courtier;
 
     private final List<String> originesAutorisees;
 
     public ConfigurationTempsReel(PoigneeDeMainAuthentifiee poigneeDeMain, IdentiteDeLaSessionStomp identite,
                                   AutorisationDesDestinations destinations, RevalidationDesDiffusions diffusions,
-                                  @Value("${telesoin.tempsreel.origines:}") List<String> origines) {
+                                  @Value("${telesoin.tempsreel.origines:}") List<String> origines,
+                                  ObjectProvider<CourtierDesDiffusions> courtier) {
+        this.courtier = courtier.getIfAvailable(CourtierEnMemoire::new);
         this.poigneeDeMain = poigneeDeMain;
         this.identite = identite;
         this.destinations = destinations;

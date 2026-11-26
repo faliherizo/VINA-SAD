@@ -132,6 +132,12 @@ Le relais (`outils/tls/relais-tls.conf.template`, nginx non privilégié) se pla
 - **agrafage OCSP** actif dès que le certificat désigne un répondeur; ignoré pour un certificat d'essai (nginx
   l'écrit au démarrage) ou d'une autorité qui ne publie plus que des listes de révocation.
 
+Le relais sert aussi **`/rtc`** — signalisation du serveur média — sur le même 443, vers le relais TLS du serveur
+média (`TELESOIN_TLS_MEDIA_AMONT`, certificat vérifié contre `/certificats/ca.crt`); les liens internes en TLS
+(antivirus, serveur média, courtier temps réel) sont décrits au chapitre
+[`03-temps-reel-multi-instance-et-liens-internes-tls.md`](03-temps-reel-multi-instance-et-liens-internes-tls.md)
+(ADR-0131).
+
 En production, le certificat (`public.crt`, `private.key` dans le volume `/certificats`) vient de l'hébergeur ou
 d'une autorité publique; le guide OVH (`01-ovh-vps.md`) décrit l'équivalent sur un nginx d'hôte avec certbot.
 

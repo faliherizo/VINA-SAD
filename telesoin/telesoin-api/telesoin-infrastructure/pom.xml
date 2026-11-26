@@ -53,6 +53,11 @@
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-websocket</artifactId>
     </dependency>
+    <!-- Relais STOMP vers un courtier externe partagé par les instances (ADR-0131) : client TCP de Spring. -->
+    <dependency>
+      <groupId>io.projectreactor.netty</groupId>
+      <artifactId>reactor-netty-core</artifactId>
+    </dependency>
     <!-- Signature des jetons d'accès au serveur média, en HS256. -->
     <dependency>
       <groupId>com.nimbusds</groupId>
@@ -176,6 +181,13 @@
       <groupId>org.bouncycastle</groupId>
       <artifactId>bcprov-jdk18on</artifactId>
       <version>${bouncycastle.version}</version>
+    </dependency>
+    <!-- Essais des liens internes en TLS (ADR-0131) : autorité et certificats produits en mémoire, jamais versionnés. -->
+    <dependency>
+      <groupId>org.bouncycastle</groupId>
+      <artifactId>bcpkix-jdk18on</artifactId>
+      <version>${bouncycastle.version}</version>
+      <scope>test</scope>
     </dependency>
     <!-- Bac à sable du service de clés : l'émulateur Azure Key Vault « Lowkey Vault », en conteneur (ADR-0060). -->
     <dependency>

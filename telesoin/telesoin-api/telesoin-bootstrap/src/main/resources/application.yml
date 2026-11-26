@@ -276,6 +276,9 @@ telesoin:
       delai-de-reponse: ${TELESOIN_ANTIVIRUS_DELAI_DE_REPONSE:PT30S}
       # Octets transmis au plus (25 Mio) : sous le StreamMaxLength par défaut de clamd, au-dessus du plafond des pièces.
       taille-maximale: ${TELESOIN_ANTIVIRUS_TAILLE_MAXIMALE:26214400}
+      # PEM de l'autorité des liens internes (ADR-0131). Renseignée : clamd est joint en TLS vérifié, nom d'hôte
+      # compris, par son relais TLS (port 3311 de la pile). Vide : en clair — refusé en production.
+      autorite: ${TELESOIN_ANTIVIRUS_CLAMAV_AUTORITE:}
     # Ce qu'on fait d'un fichier non analysé (service indisponible, délai dépassé, aucun analyseur) : REFUSER, ou
     # ACCEPTER_EN_LE_SIGNALANT (l'état « non analysé » est conservé, affiché et journalisé). Une menace est toujours
     # refusée.
@@ -317,6 +320,20 @@ telesoin:
     # Vide par défaut : une valeur oubliée produit un refus visible, jamais une ouverture
     # silencieuse à n'importe quelle origine.
     origines: ${TELESOIN_ORIGINES_APPLICATION:}
+    # Courtier des diffusions temps réel (ADR-0131). Hôte vide : courtier en mémoire, une seule instance (poste de
+    # développement). Renseigné : relais STOMP vers un courtier externe partagé (ActiveMQ Artemis au bac à sable,
+    # profil « courtier » du docker-compose), pour que plusieurs instances de l'API servent ensemble. « autorite » :
+    # PEM de l'autorité des liens internes; renseignée, le lien est en TLS vérifié (nom compris). Exigée en production.
+    courtier:
+      hote: ${TELESOIN_TEMPSREEL_COURTIER_HOTE:}
+      port: ${TELESOIN_TEMPSREEL_COURTIER_PORT:61613}
+      utilisateur: ${TELESOIN_TEMPSREEL_COURTIER_UTILISATEUR:}
+      mot-de-passe: ${TELESOIN_TEMPSREEL_COURTIER_MOT_DE_PASSE:}
+      autorite: ${TELESOIN_TEMPSREEL_COURTIER_AUTORITE:}
+  liens-internes:
+    # Devis 16.9 (ADR-0131) : exige TLS vers l'antivirus et le courtier temps réel quand ils sont utilisés; sinon
+    # l'application ne démarre pas. Vrai sous le profil « prod ».
+    tls-exige: false
   interpretation:
     # Aide à l'interprétation clinique — décision d'architecture AD-30.
     #
@@ -541,6 +558,8 @@ telesoin:
   cloisonnement:
     compte-d-execution-separe: true
   base:
+    tls-exige: true
+  liens-internes:
     tls-exige: true
   media:
     # Aucune valeur de repli : l'application refuse de démarrer sans secret plutôt que de partir
