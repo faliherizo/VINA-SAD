@@ -241,14 +241,10 @@ describe('Connexion', () => {
       fixture.detectChanges();
     }
 
-    it('en français, aucun libellé n’est demandé; le bouton propose l’anglais, nommé et annoncé en anglais', async () => {
+    it('en français, aucun libellé n’est demandé; les métiers des comptes se lisent par clé', async () => {
       localStorage.removeItem('telesoin.langue');
       const ecran = await monter();
       TestBed.inject(HttpTestingController).expectNone(avantConnexion);
-      const bouton = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('button.langue')!;
-
-      expect(bouton.textContent?.trim()).toBe('English');
-      expect(bouton.getAttribute('lang')).toBe('en');
       expect(ecran.metierDe({ identifiant: 'dr.gagnon' })).toContain('protocoles');
       expect(ecran.metierDe({ identifiant: 'inconnu' })).toBe('');
     });
@@ -257,20 +253,20 @@ describe('Connexion', () => {
       localStorage.removeItem('telesoin.langue');
       const ecran = await monter();
       const http = TestBed.inject(HttpTestingController);
-      (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('button.langue')!.click();
+      const choix = TestBed.inject(LibellesDeLInterface).choisirAvantConnexion('en');
       const requete = http.expectOne(avantConnexion);
       expect(requete.request.headers.get('Accept-Language')).toBe('en');
       requete.flush({
         'ecran.connexion.identifiant': 'Identifier',
         'ecran.connexion.identifiant-ou-mot-de-passe-incorrect': 'Incorrect identifier or password.',
       });
+      await choix;
       await laisserFiler();
 
       expect(texte()).toContain('Identifier');
       expect((fixture.nativeElement as HTMLElement).getAttribute('lang')).toBe('en');
       expect(document.documentElement.lang).toBe('en');
       expect(localStorage.getItem('telesoin.langue')).toBe('en');
-      expect((fixture.nativeElement as HTMLElement).querySelector('button.langue')?.textContent?.trim()).toBe('Français');
 
       session.ouvrirParMotDePasse.and.rejectWith(new HttpErrorResponse({ status: 401 }));
       ecran.identifiant = 'x';

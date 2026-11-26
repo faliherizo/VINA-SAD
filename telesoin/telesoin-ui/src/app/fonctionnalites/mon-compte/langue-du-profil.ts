@@ -63,6 +63,13 @@ import { LIBELLES_LANGUE_DU_PROFIL } from './libelles-langue-du-profil';
       min-height: 44px;
       cursor: pointer;
     }
+
+    /* Cible d'au moins 24 px (WCAG 2.5.8), en plus de l'intitulé qui l'agrandit. */
+    .langue input {
+      width: 24px;
+      height: 24px;
+      margin: 0;
+    }
   `,
 })
 export class LangueDuProfil {

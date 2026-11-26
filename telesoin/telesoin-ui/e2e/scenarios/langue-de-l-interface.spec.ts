@@ -2,7 +2,8 @@ import { Page, expect, test } from '@playwright/test';
 
 import { verifierLAccessibilite } from '../librairie/accessibilite';
 import { simulerLApi } from '../librairie/api-simulee';
-import { seConnecter } from '../librairie/connexion';
+import { seConnecter, seDeconnecter } from '../librairie/connexion';
+import DONNEES from '../donnees/langue-de-l-interface.json' with { type: 'json' };
 import {
   verifierAucunDebordement,
   verifierAucunRecouvrementGeneral,
@@ -190,5 +191,66 @@ test.describe('Langue de l’interface (critère 1.2, US-460)', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Bonjour' })).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'Your workspaces' })).toBeVisible();
     await verifierLEtat(page, 'Langue — accueil avec repli français');
+  });
+
+  /* Cas : scenarios/langue-de-l-interface.cas.md; données : donnees/langue-de-l-interface.json. */
+  test('CE-13 — l’écran de connexion en anglais, avant toute session (US-484)', async ({ page }) => {
+    test.slow();
+    await seDeconnecter(page);
+    await simulerLApi(page);
+    await page.goto('/connexion');
+    await expect(page.getByRole('heading', { name: DONNEES.connexion.titreFrancais })).toBeVisible();
+    const versLAnglais = page.getByRole('button', { name: DONNEES.connexion.boutonVersLAnglais, exact: true });
+    await expect(versLAnglais).toHaveAttribute('lang', 'en');
+    await verifierLEtat(page, 'Langue — connexion en français');
+
+    await versLAnglais.click();
+    await expect(page.getByLabel(DONNEES.connexion.identifiantAnglais)).toBeVisible();
+    await expect(page.getByRole('button', { name: DONNEES.connexion.connexionAnglaise, exact: true })).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(page.locator('ts-connexion')).toHaveAttribute('lang', 'en');
+    await page.getByText(DONNEES.connexion.comptesDeDemonstrationAnglais).click();
+    await expect(page.getByText(DONNEES.connexion.metierAnglais)).toBeVisible();
+    await verifierLEtat(page, 'Langue — connexion en anglais, comptes ouverts');
+
+    await page.getByRole('button', { name: DONNEES.connexion.boutonVersLeFrancais, exact: true }).click();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+    await expect(page.getByLabel('Identifiant')).toBeVisible();
+  });
+
+  test('CE-14 — la langue choisie dans « Mon compte » est retenue au profil (US-483)', async ({ page }) => {
+    test.slow();
+    await ouvrir(page, '/mon-compte');
+    const profil = page.getByRole('group', { name: DONNEES.profil.legendeFrancaise });
+    await expect(profil).toBeVisible();
+    await verifierLEtat(page, 'Langue — mon compte en français');
+
+    const retenue = page.waitForRequest((requete) => requete.url().endsWith('/api/mon-compte/langue') && requete.method() === 'PUT');
+    await profil.getByRole('radio', { name: 'English' }).check();
+    expect((await retenue).postDataJSON()).toEqual({ langue: 'en' });
+    await expect(page.getByRole('group', { name: DONNEES.profil.legendeAnglaise })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: DONNEES.profil.titreAnglais })).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await verifierLEtat(page, 'Langue — mon compte en anglais');
+
+    // Un autre poste : le navigateur ne retient rien, le profil sert l'anglais dès la connexion.
+    await page.evaluate(() => localStorage.removeItem('telesoin.langue'));
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(page.getByRole('group', { name: DONNEES.profil.legendeAnglaise })).toBeVisible();
+  });
+
+  test('CE-15 — les dates suivent la langue choisie, sans rechargement (US-486)', async ({ page }) => {
+    test.slow();
+    await seConnecter(page, 'intervenant');
+    await simulerLApi(page);
+    await page.goto(`/usagers/${DONNEES.dates.usager}/chronologie`);
+    const date = page.locator('main time').first();
+    await expect(date).toHaveText(new RegExp(DONNEES.dates.moisFrancais));
+
+    await page.getByRole('button', { name: 'English', exact: true }).click();
+    await expect(page.locator('main#contenu')).toHaveAttribute('lang', 'en');
+    await expect(date).toHaveText(new RegExp(DONNEES.dates.moisAnglais));
+    await verifierLEtat(page, 'Langue — dates de la chronologie en anglais');
   });
 });

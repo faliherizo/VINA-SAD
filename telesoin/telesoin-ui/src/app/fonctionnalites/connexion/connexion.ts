@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { FormsModule } from '@angular/forms';
@@ -9,7 +9,6 @@ import { CLE_RETOUR_APRES_REAUTHENTIFICATION } from '../../noyau/reauthentificat
 import { OffreDeFederation, Session } from '../../noyau/session';
 import { SortieVersLeFournisseur } from '../../noyau/sortie-vers-le-fournisseur';
 import { CompteDeDemonstration, COMPTES_DE_DEMONSTRATION, METIERS } from './comptes-de-demonstration';
-import { autreLangue } from '../../noyau/langues';
 import { LibellesDeLInterface, Traduction, libellesDeLEcran } from '../../noyau/libelles';
 import { AnnonceDuRefus } from '../../noyau/refus-du-serveur';
 import { LIBELLES_CONNEXION } from './libelles-connexion';
@@ -42,18 +41,6 @@ import { LIBELLES_CONNEXION } from './libelles-connexion';
             <h1>{{ t('ecran.connexion.vina-telesoin') }}</h1>
             <p class="sous-titre">{{ t('ecran.connexion.soins-virtuels-et-telesurveillance-en-soutien') }}</p>
           </div>
-          <!--
-            Langue de l'écran (critère 1.2, ADR-0120), choisie avant de se connecter : le bouton porte le nom de
-            l'autre langue, écrit et annoncé dans cette langue (WCAG 3.1.2), comme celui de l'en-tête.
-          -->
-          <button
-            type="button"
-            class="ts-bouton ts-bouton--discret ts-bouton--compact langue"
-            [attr.lang]="langueProposee().code"
-            (click)="changerDeLangue()"
-          >
-            {{ langueProposee().nom }}
-          </button>
         </header>
 
         @if (attendLeSecondFacteur()) {
@@ -240,12 +227,6 @@ import { LIBELLES_CONNEXION } from './libelles-connexion';
       min-width: 0;
     }
 
-    .langue {
-      align-self: flex-start;
-      /* Cible confortable : cet écran est le premier que voit un usager âgé. */
-      min-height: 44px;
-    }
-
     .marque {
       display: grid;
       place-items: center;
@@ -429,8 +410,6 @@ export class Connexion implements OnInit, OnDestroy {
   protected readonly t = libellesDeLEcran(LIBELLES_CONNEXION);
   private readonly libelles = inject(LibellesDeLInterface);
 
-  /** L'autre langue offerte : celle que propose le bouton (ADR-0120). */
-  protected readonly langueProposee = computed(() => autreLangue(this.libelles.langueChoisie()));
   private readonly session = inject(Session);
   private readonly sortie = inject(SortieVersLeFournisseur);
   private readonly routeur = inject(Router);
@@ -456,10 +435,6 @@ export class Connexion implements OnInit, OnDestroy {
     return cle === undefined ? '' : this.t(cle);
   }
 
-  /** Passe à l'autre langue; l'écran est relu dans cette langue, sans recharger la page (ADR-0120). */
-  protected changerDeLangue(): void {
-    void this.libelles.choisirAvantConnexion(this.langueProposee().code);
-  }
 
   /** Remplit le formulaire sans le soumettre : la connexion reste un geste explicite. */
   protected preremplir(compte: CompteDeDemonstration): void {

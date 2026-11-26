@@ -1056,7 +1056,13 @@ export class App implements OnInit {
 
   /** Passe à l'autre langue offerte; les libellés sont relus, sans recharger la page (ADR-0108). */
   protected changerDeLangue(): void {
-    void this.libelles.choisirLaLangue(this.langueProposee().code);
+    const langue = this.langueProposee().code;
+    // Sur l'écran de connexion, sans session : ses seuls libellés, lus sans session (ADR-0120).
+    if (!this.contexte.utilisateur() && this.cheminCourant().split(/[?#]/)[0] === '/connexion') {
+      void this.libelles.choisirAvantConnexion(langue);
+      return;
+    }
+    void this.libelles.choisirLaLangue(langue);
   }
 
   protected changerTheme(): void {

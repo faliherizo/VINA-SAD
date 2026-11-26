@@ -1,0 +1,11 @@
+# Cas e2e — langue de l'interface (critère 1.2)
+
+Scénarios de `scenarios/langue-de-l-interface.spec.ts`; données attendues dans `donnees/langue-de-l-interface.json`.
+Chaque état est éprouvé : axe-core sans violation, aucun débordement ni recouvrement, cibles ≥ 24 px (44 px sur la
+connexion), aux quatre largeurs.
+
+| Cas | Story | Situation | Geste | Attendu |
+|---|---|---|---|---|
+| CE-13 | US-484 | Aucune session, navigateur en français | Ouvrir `/connexion`, choisir « English » | Libellés de l'écran en anglais (« Sign in », « Identifier », métiers des comptes), `<html lang="en">`, hôte de l'écran `lang="en"`; retour « Français » |
+| CE-14 | US-483 | Personne connectée, « Mon compte » | Choisir « English » dans « Langue de l'interface » | Langue retenue au profil (`PUT /api/mon-compte/langue`), écran en anglais; une nouvelle connexion sur un navigateur en français sert l'anglais |
+| CE-15 | US-486 | Intervenante connectée, chronologie d'un dossier (dates « d MMMM y, HH:mm ») | Choisir « English » | Les mois passent du français à l'anglais sans rechargement |

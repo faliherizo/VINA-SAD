@@ -37,8 +37,8 @@ français (`traduit: false`) parce que la lecture des libellés exige une sessio
   rend les **valeurs livrées des seules clés `ecran.connexion.*`** dans la langue demandée (`Accept-Language`), le
   français à défaut. L'établissement n'étant pas connu, **aucune surcharge** n'est rendue : rien ne sort que
   l'application publiée ne montre déjà. Réponse revalidée par empreinte, `Vary: Accept-Language`.
-- L'écran de connexion passe aux écrans traduits (`traduit: true`, `ECRANS_TRADUITS`); il porte son propre bouton de
-  langue (l'en-tête n'y est pas affiché). Les descriptions des comptes de démonstration et le refus « identifiant ou
+- L'écran de connexion passe aux écrans traduits (`traduit: true`, `ECRANS_TRADUITS`); le bouton de langue de
+  l'en-tête, sans session et sur `/connexion`, lit ces seuls libellés (`LibellesDeLInterface.choisirAvantConnexion`). Les descriptions des comptes de démonstration et le refus « identifiant ou
   mot de passe incorrect » passent aux clés; un refus rédigé par le serveur (limitation de débit, connexion
   institutionnelle exigée) s'annonce dans sa langue (`tsRefusDuServeur`).
 - Les libellés lus avant la connexion sont tenus à part des libellés effectifs (`LibellesDeLInterface.avantConnexion`)

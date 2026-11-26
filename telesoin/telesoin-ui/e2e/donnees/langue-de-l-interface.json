@@ -1,0 +1,21 @@
+{
+  "connexion": {
+    "boutonVersLAnglais": "English",
+    "boutonVersLeFrancais": "Français",
+    "titreFrancais": "VINA TÉLÉSOIN",
+    "connexionAnglaise": "Sign in",
+    "identifiantAnglais": "Identifier",
+    "comptesDeDemonstrationAnglais": "Demonstration accounts",
+    "metierAnglais": "Writes protocols and questionnaires, produces reports."
+  },
+  "profil": {
+    "legendeFrancaise": "Langue de l'interface",
+    "legendeAnglaise": "Interface language",
+    "titreAnglais": "Identity"
+  },
+  "dates": {
+    "usager": "11111111-1111-4111-8111-111111111111",
+    "moisFrancais": "\\b(janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)\\b",
+    "moisAnglais": "\\b(January|February|March|April|May|June|July|August|September|October|November|December)\\b"
+  }
+}
