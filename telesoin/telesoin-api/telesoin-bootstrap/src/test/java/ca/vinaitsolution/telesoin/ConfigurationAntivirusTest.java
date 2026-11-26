@@ -8,6 +8,8 @@ import ca.vinaitsolution.telesoin.domain.antivirus.EtatDAnalyse;
 import ca.vinaitsolution.telesoin.domain.antivirus.RegleDesFichiersNonAnalyses;
 import ca.vinaitsolution.telesoin.infrastructure.antivirus.AnalyseurClamAv;
 import ca.vinaitsolution.telesoin.infrastructure.antivirus.AnalyseurDeFichiersNonBranche;
+import ca.vinaitsolution.telesoin.infrastructure.transport.CanalEnClair;
+import ca.vinaitsolution.telesoin.infrastructure.transport.CanalTls;
 import java.time.Duration;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -22,7 +24,7 @@ class ConfigurationAntivirusTest {
 
     private static ConfigurationAntivirus.ServiceClamAv service(String hote) {
         return new ConfigurationAntivirus.ServiceClamAv(hote, 3310, Duration.ofSeconds(2), Duration.ofSeconds(30),
-                26_214_400);
+                26_214_400, "");
     }
 
     @Test
@@ -31,6 +33,22 @@ class ConfigurationAntivirusTest {
         assertThat(configuration.analyseurDeFichiers(service(""))).isInstanceOf(AnalyseurDeFichiersNonBranche.class);
         assertThat(configuration.analyseurDeFichiers(service(null))).isInstanceOf(AnalyseurDeFichiersNonBranche.class);
         assertThat(configuration.analyseurDeFichiers(service(" clamav "))).isInstanceOf(AnalyseurClamAv.class);
+    }
+
+    @Test
+    @DisplayName("avec une autorité, clamd est joint en TLS vérifié; sans, en clair (ADR-0131)")
+    void canal() throws Exception {
+        ConfigurationAntivirus.ServiceClamAv chiffre = new ConfigurationAntivirus.ServiceClamAv("clamav", 3311,
+                Duration.ofSeconds(2), Duration.ofSeconds(30), 26_214_400,
+                GardeDesLiensInternesTest.autorite().toString());
+
+        assertThat(chiffre.estChiffre()).isTrue();
+        assertThat(chiffre.canal()).isInstanceOf(CanalTls.class);
+        assertThat(service("clamav").estChiffre()).isFalse();
+        assertThat(service("clamav").canal()).isInstanceOf(CanalEnClair.class);
+        assertThat(new ConfigurationAntivirus.ServiceClamAv("clamav", 3311, Duration.ofSeconds(2),
+                Duration.ofSeconds(30), 1, null).estChiffre()).isFalse();
+        assertThat(configuration.analyseurDeFichiers(chiffre)).isInstanceOf(AnalyseurClamAv.class);
     }
 
     @Test

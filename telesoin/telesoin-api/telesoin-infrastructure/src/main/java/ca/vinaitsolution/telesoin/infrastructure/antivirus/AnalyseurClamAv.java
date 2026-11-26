@@ -3,11 +3,12 @@ package ca.vinaitsolution.telesoin.infrastructure.antivirus;
 import ca.vinaitsolution.telesoin.domain.antivirus.Analyse;
 import ca.vinaitsolution.telesoin.domain.antivirus.AnalyseurDeFichiers;
 import ca.vinaitsolution.telesoin.domain.antivirus.EtatDAnalyse;
+import ca.vinaitsolution.telesoin.infrastructure.transport.CanalEnClair;
+import ca.vinaitsolution.telesoin.infrastructure.transport.CanalVersLeService;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.net.SocketTimeoutException;
 import java.nio.ByteBuffer;
@@ -25,6 +26,10 @@ import java.util.Objects;
  * de l'adaptateur, vérifiée avant tout envoi, ou le {@code StreamMaxLength} du service) ou une réponse inattendue
  * donnent « non analysé » avec la raison, jamais une exception ni un « sain ». Le contenu ne quitte que vers le
  * service désigné par la configuration; il n'est jamais écrit sur disque ici.
+ *
+ * <p>Le canal est une donnée de configuration (ADR-0131) : en clair sur le poste de développement, en TLS vérifié
+ * ailleurs — {@code clamd} n'offrant pas TLS, un relais TLS partage son espace réseau et {@code clamd} n'écoute que
+ * sur la boucle locale. Un certificat refusé donne « non analysé », comme un service injoignable.
  */
 public class AnalyseurClamAv implements AnalyseurDeFichiers {
 
@@ -34,6 +39,7 @@ public class AnalyseurClamAv implements AnalyseurDeFichiers {
     private static final String TROUVE = " FOUND";
 
     private final Service service;
+    private final CanalVersLeService canal;
 
     /** Où joindre {@code clamd}, combien attendre, et la plus grande taille qu'on lui confie. */
     public record Service(String hote, int port, Duration delaiDeConnexion, Duration delaiDeReponse,
@@ -54,8 +60,14 @@ public class AnalyseurClamAv implements AnalyseurDeFichiers {
         }
     }
 
+    /** Joint {@code clamd} en clair : poste de développement seulement. */
     public AnalyseurClamAv(Service service) {
+        this(service, new CanalEnClair());
+    }
+
+    public AnalyseurClamAv(Service service, CanalVersLeService canal) {
         this.service = Objects.requireNonNull(service, "service");
+        this.canal = Objects.requireNonNull(canal, "canal");
     }
 
     @Override
@@ -65,9 +77,7 @@ public class AnalyseurClamAv implements AnalyseurDeFichiers {
             return Analyse.nonAnalysee("Fichier de %d octets au-delà de la limite d'analyse antivirus (%d octets)."
                     .formatted(octets.length, service.tailleMaximale()));
         }
-        try (Socket connexion = new Socket()) {
-            connexion.connect(new InetSocketAddress(service.hote(), service.port()),
-                    (int) service.delaiDeConnexion().toMillis());
+        try (Socket connexion = canal.ouvrir(service.hote(), service.port(), service.delaiDeConnexion())) {
             connexion.setSoTimeout((int) service.delaiDeReponse().toMillis());
             transmettre(connexion.getOutputStream(), octets);
             return interpreter(lireLaReponse(connexion.getInputStream()));

@@ -6,7 +6,8 @@
 #
 # Produit dans <dossier> une autorité d'essai (ca.crt) et un certificat de serveur ECDSA P-256 valable
 # TELESOIN_CERTIFICATS_JOURS jours, 30 par défaut (public.crt, private.key — les noms qu'attendent MinIO et
-# le relais TLS), couvrant les noms donnés, « localhost » et 127.0.0.1. La clé de l'autorité est détruite
+# le relais TLS), couvrant les noms donnés, « localhost » et 127.0.0.1 — les noms donnés seuls si
+# TELESOIN_CERTIFICATS_NOMS_EXACTS=1, pour éprouver la vérification du nom (ADR-0131). La clé de l'autorité est détruite
 # aussitôt : elle ne signera rien d'autre. En production, le certificat vient de l'hébergeur ou d'une
 # autorité publique (E-13).
 # ---------------------------------------------------------------------------
@@ -21,8 +22,11 @@ shift
 jours="${TELESOIN_CERTIFICATS_JOURS:-30}"
 
 noms="DNS:localhost,IP:127.0.0.1"
+if [ "${TELESOIN_CERTIFICATS_NOMS_EXACTS:-0}" = "1" ]; then
+    noms=""
+fi
 for nom in "$@"; do
-    noms="$noms,DNS:$nom"
+    noms="${noms:+$noms,}DNS:$nom"
 done
 
 mkdir -p "$dossier"

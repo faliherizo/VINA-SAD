@@ -11,6 +11,8 @@ import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.Network;
 import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.images.builder.ImageFromDockerfile;
+import org.testcontainers.images.builder.Transferable;
+import org.testcontainers.utility.MountableFile;
 
 /**
  * Socle des essais d'hébergement (ADR-0107) : les images construites depuis {@code telesoin/outils} — celles que la
@@ -80,16 +82,47 @@ final class BacASableDHebergement {
      * les rend en mémoire : rien n'est écrit sur le poste.
      */
     static CertificatsDEssai certificats(GenericContainer<?> outillage, String... noms) throws Exception {
-        String[] commande = new String[noms.length + 2];
-        commande[0] = "generer-certificats-d-essai.sh";
-        commande[1] = "/tmp/certificats";
-        System.arraycopy(noms, 0, commande, 2, noms.length);
-        var resultat = outillage.execInContainer(commande);
+        return certificats(outillage, false, noms);
+    }
+
+    /**
+     * Comme {@link #certificats(GenericContainer, String...)}; {@code nomsExacts} : le certificat ne couvre que les
+     * noms donnés, sans « localhost » — pour éprouver la vérification du nom par le client (ADR-0131).
+     */
+    static CertificatsDEssai certificats(GenericContainer<?> outillage, boolean nomsExacts, String... noms)
+            throws Exception {
+        java.util.List<String> commande = new java.util.ArrayList<>(java.util.List.of("env",
+                "TELESOIN_CERTIFICATS_NOMS_EXACTS=" + (nomsExacts ? "1" : "0"),
+                "generer-certificats-d-essai.sh", "/tmp/certificats"));
+        commande.addAll(java.util.List.of(noms));
+        var resultat = outillage.execInContainer(commande.toArray(String[]::new));
         if (resultat.getExitCode() != 0) {
             throw new IllegalStateException("certificats d'essai non produits : " + resultat.getStderr());
         }
         return new CertificatsDEssai(lire(outillage, "ca.crt"), lire(outillage, "public.crt"),
                 lire(outillage, "private.key"));
+    }
+
+    /**
+     * Le relais TLS livré d'un service interne ({@code outils/tls/relais-tls-de-service.*}, ADR-0131), dans l'espace
+     * réseau du service : il ouvre {@code port} en TLS et relaie vers {@code amont} sur la boucle locale. Les ports
+     * publiés se déclarent donc sur le conteneur du service.
+     */
+    @SuppressWarnings("resource") // arrêté par l'appelant
+    static GenericContainer<?> relaisTlsDeService(GenericContainer<?> service, CertificatsDEssai certificats, int port,
+                                                  int amont) {
+        return new GenericContainer<>(IMAGE_NGINX)
+                .withNetworkMode("container:" + service.getContainerId())
+                .withCopyFileToContainer(MountableFile.forHostPath(outil("tls/relais-tls-de-service.nginx.conf")),
+                        "/etc/nginx/nginx.conf")
+                .withCopyFileToContainer(
+                        MountableFile.forHostPath(outil("tls/relais-tls-de-service.conf.stream-template")),
+                        "/etc/nginx/templates/service-" + port + ".conf.stream-template")
+                .withCopyToContainer(Transferable.of(certificats.certificat(), 0644), "/certificats/public.crt")
+                .withCopyToContainer(Transferable.of(certificats.cle(), 0644), "/certificats/private.key")
+                .withEnv("TELESOIN_TLS_SERVICE_PORT", String.valueOf(port))
+                .withEnv("TELESOIN_TLS_SERVICE_AMONT", String.valueOf(amont))
+                .waitingFor(Wait.forLogMessage(".*start worker process.*", 1).withStartupTimeout(DEMARRAGE));
     }
 
     private static byte[] lire(GenericContainer<?> outillage, String fichier) {

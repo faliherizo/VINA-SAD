@@ -36,7 +36,7 @@ faits **par le serveur**, jamais par le poste.
 |---|---|---|---|---|
 | 443 | TCP, TLS (HTTPS) | Domaine de l'application | Application, API REST | **Oui** |
 | 443 | TCP, TLS, montée en WebSocket | Domaine de l'application, `/ws/telesoin` | Temps réel (messages, présence, sonnerie des appels) — STOMP | **Oui** (repli dégradé sinon, §6) |
-| 443 | TCP, TLS, WebSocket | `/media` (ou `TELESOIN_MEDIA_ADRESSE`) | Signalisation des appels | **Oui** pour les appels |
+| 443 | TCP, TLS, WebSocket | Domaine de l'application, `/rtc` (`TELESOIN_MEDIA_ADRESSE=wss://<domaine>`, ADR-0131) | Signalisation des appels | **Oui** pour les appels |
 | 443 | TCP, TLS (TURN sur TLS) | Domaine du relais | Média relayé des appels | **Oui** pour les appels si les deux lignes suivantes sont fermées |
 | 30300 | UDP | `TELESOIN_MEDIA_IP` | Média direct (RTP/RTCP multiplexé) | Non — préféré s'il passe |
 | 7981 | TCP | `TELESOIN_MEDIA_IP` | Média direct, repli TCP de LiveKit | Non |
@@ -138,7 +138,9 @@ sécurité** des postes et appareils de l'organisme :
 2. 🏛️ **Montée en WebSocket** autorisée par le mandataire (§6). Sans elle, la solution fonctionne en
    mode dégradé, sans immédiateté.
 
-**Limite de la preuve** : la configuration et les essais automatisés établissent ce que le serveur
-annonce et ce que le client transmet. **Aucun essai réel derrière un pare-feu limité au 443 n'a pu
-être fait** dans l'environnement de développement; une démonstration sur l'hébergement cible reste à
-produire avant de déclarer 23.5 et 23.10 conformes.
+**Preuve au bac à sable (ADR-0131, 2026-11-26)** : `PareFeuLimiteAu443Test` simule un poste dont le pare-feu
+(iptables) refuse toute sortie sauf TCP/443, avec un vrai Chromium qui vérifie les certificats; il y parcourt
+l'interface, l'API, le WebSocket temps réel et un appel (signalisation `/rtc` par le relais TLS, média par le relais
+TURN en TLS sur le 443 d'une adresse IP dédiée), et constate que les autres ports sont injoignables
+(`telesoin/bac-a-sable/pare-feu-443`). **Reste à produire** : la même démonstration chez l'organisme, sur
+l'hébergement réel et derrière son propre pare-feu, avec les noms et certificats publics — hors logiciel.
