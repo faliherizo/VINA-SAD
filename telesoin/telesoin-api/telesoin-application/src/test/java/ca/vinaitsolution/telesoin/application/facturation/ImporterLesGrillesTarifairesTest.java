@@ -65,4 +65,15 @@ class ImporterLesGrillesTarifairesTest {
         assertThatThrownBy(() -> importer.versions(PILOTE, UUID.randomUUID()))
                 .isInstanceOf(RessourceIntrouvable.class);
     }
+
+    @Test
+    @DisplayName("l'empreinte d'une grille est son SHA-256; un algorithme absent de la JVM se dit, sans empreinte fausse")
+    void empreinte() {
+        assertThat(ImporterLesGrillesTarifaires.empreinte("abc"))
+                .isEqualTo("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+        assertThatThrownBy(() -> ImporterLesGrillesTarifaires.condenser("SHA-INCONNU", "abc"))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("SHA-INCONNU")
+                .hasCauseInstanceOf(java.security.NoSuchAlgorithmException.class);
+    }
 }

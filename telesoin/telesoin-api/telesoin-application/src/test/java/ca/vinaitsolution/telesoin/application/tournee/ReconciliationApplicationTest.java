@@ -227,6 +227,34 @@ class ReconciliationApplicationTest {
         }
 
         @Test
+        @DisplayName("un formulaire en conflit se lit par son code, sa version et ses réponses, questions en ordre")
+        void formulaire() {
+            CommandeDeSaisie fiche = new CommandeDeSaisie(new OperationDeTerrain(UUID.randomUUID(),
+                    NatureDOperation.FORMULAIRE, UUID.randomUUID(), 0, Instant.parse("2027-03-01T14:56:00Z")), null,
+                    null, new SaisieDeFormulaire("CHUTES", 2, Map.of("Q2", "Barres posées", "Q1", "OUI", "Q3", " ")));
+
+            VueReconciliation vue = reconcilier.consulter(equipe(), conflit(fiche, true).toString());
+
+            assertThat(vue.libelleNature()).isEqualTo("Formulaire");
+            assertThat(libelles(vue.saisie())).containsExactly("Formulaire : CHUTES (version 2)", "Q1 : OUI",
+                    "Q2 : Barres posées");
+        }
+
+        @Test
+        @DisplayName("la preuve recueillie hors ligne accompagne la confirmation en conflit (ADR-0118)")
+        void preuve() {
+            CommandeDeSaisie signee = new CommandeDeSaisie(confirmation().operation(), new SaisieDeConfirmation(
+                    REALISE, null, null, null, null, null, new PreuveDeTerrain(new PreuveDeTerrain.Signature("Jeanne",
+                    "USAGER", null), null)), null);
+
+            VueReconciliation vue = reconcilier.consulter(equipe(), conflit(signee, true).toString());
+
+            assertThat(libelles(vue.saisie())).containsExactly("Statut : Réalisé",
+                    "Preuve recueillie hors ligne : " + signee.confirmation().preuve().enClair());
+            assertThat(signee.confirmation().preuve().enClair()).contains("Jeanne", "nom tapé");
+        }
+
+        @Test
         @DisplayName("une saisie reçue avant la forme rejouable se montre en clair et ne peut qu'être écartée")
         void enClairSeulement() {
             String tache = conflit(confirmation(), false).toString();

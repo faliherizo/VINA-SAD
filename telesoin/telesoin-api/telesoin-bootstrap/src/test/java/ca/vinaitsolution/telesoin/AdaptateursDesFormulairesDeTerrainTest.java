@@ -2,7 +2,13 @@ package ca.vinaitsolution.telesoin;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ca.vinaitsolution.telesoin.application.questionnaire.SaisirUnFormulaire;
 import ca.vinaitsolution.telesoin.application.tournee.PreuveDeTerrain;
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.questionnaire.Applicabilite;
 import ca.vinaitsolution.telesoin.domain.questionnaire.Choix;
 import ca.vinaitsolution.telesoin.domain.questionnaire.ConditionAffichage;
 import ca.vinaitsolution.telesoin.domain.questionnaire.Destination;
@@ -11,9 +17,12 @@ import ca.vinaitsolution.telesoin.domain.questionnaire.TypeQuestion;
 import ca.vinaitsolution.telesoin.domain.questionnaire.VersionQuestionnaire;
 import ca.vinaitsolution.telesoin.domain.servicerendu.ModeDeConfirmation;
 import ca.vinaitsolution.telesoin.domain.tournee.FormulaireDeTournee;
+import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -59,5 +68,33 @@ class AdaptateursDesFormulairesDeTerrainTest {
                 null), null))).isEqualTo(ModeDeConfirmation.SIGNATURE_DE_L_USAGER);
         assertThat(ConfigurationTournee.mecanisme(new PreuveDeTerrain(null, new PreuveDeTerrain.Position(1.0, 2.0,
                 3.0, null)))).isEqualTo(ModeDeConfirmation.GEOLOCALISATION);
+    }
+
+    @Test
+    @DisplayName("un formulaire réservé par sa règle d'applicabilité relève du moteur enrichi : il ne se remplit pas "
+            + "hors ligne")
+    void enrichiParSonApplicabilite() {
+        VersionQuestionnaire cible = new VersionQuestionnaire("CHUTES-INF", 1, "Chutes (infirmières)",
+                List.of(Question.ouiNon("Q1", "Chute?", true)), List.of(), LE, Destination.INTERVENANT, List.of(),
+                List.of(), new Applicabilite(Set.of("INFIRMIERE"), Set.of(), Set.of(), Set.of(), Set.of(), Set.of()));
+
+        FormulaireDeTournee emporte = AdaptateursDesFormulairesDeTerrain.formulaire(cible);
+
+        assertThat(cible.estEnrichie()).isTrue();
+        assertThat(emporte.remplissable()).isFalse();
+        assertThat(emporte.code()).isEqualTo("CHUTES-INF");
+    }
+
+    @Test
+    @DisplayName("sans le droit de remplir un formulaire, la tournée s'emporte sans formulaire, sans lire le module")
+    void sansLeDroitDeRemplir() {
+        // Ports absents : le refus du droit précède toute lecture, que l'essai démontre ainsi.
+        SaisirUnFormulaire saisir = new SaisirUnFormulaire(new SaisirUnFormulaire.Ports(null, null, null, null, null,
+                null), UUID::randomUUID, Clock.fixed(LE, ZoneOffset.UTC));
+        ContexteAutorisation inscription = new ContexteAutorisation("adm.inscription", new IdentifiantEtablissement("ICI"),
+                Set.of(), Set.of(Role.ROLE_TS_INSCRIPTION));
+
+        assertThat(new AdaptateursDesFormulairesDeTerrain(saisir, null).applicables(inscription,
+                new IdentifiantUsager(UUID.randomUUID()))).isEmpty();
     }
 }
