@@ -30,11 +30,21 @@ public final class CompteDExecutionDEssai {
 
     public static ExecResult jouer(PostgreSQLContainer<?> base, String compte, String motDePasse)
             throws IOException, InterruptedException {
+        return jouer(base, new Proprietaire(base.getUsername(), base.getDatabaseName(), base.getPassword()), compte,
+                motDePasse);
+    }
+
+    /** Le propriétaire du schéma sous lequel le script se joue, quand il n'est pas le compte du conteneur. */
+    public record Proprietaire(String compte, String base, String motDePasse) {
+    }
+
+    public static ExecResult jouer(PostgreSQLContainer<?> base, Proprietaire proprietaire, String compte,
+                                   String motDePasse) throws IOException, InterruptedException {
         base.copyFileToContainer(
                 MountableFile.forHostPath("../../outils/sauvegarde/base/compte-d-execution.sh", 0755), SCRIPT);
         return base.execInContainer(ExecConfig.builder().user("postgres").command(new String[] {"sh", "-c",
-            String.join(" ", List.of("TELESOIN_BD_UTILISATEUR=" + base.getUsername(),
-                "TELESOIN_BD_NOM=" + base.getDatabaseName(), "TELESOIN_BD_MOTDEPASSE=" + base.getPassword(),
+            String.join(" ", List.of("TELESOIN_BD_UTILISATEUR=" + proprietaire.compte(),
+                "TELESOIN_BD_NOM=" + proprietaire.base(), "TELESOIN_BD_MOTDEPASSE=" + proprietaire.motDePasse(),
                 "TELESOIN_BD_EXECUTION_UTILISATEUR=" + compte,
                 "TELESOIN_BD_EXECUTION_MOTDEPASSE=" + motDePasse, SCRIPT))}).build());
     }
