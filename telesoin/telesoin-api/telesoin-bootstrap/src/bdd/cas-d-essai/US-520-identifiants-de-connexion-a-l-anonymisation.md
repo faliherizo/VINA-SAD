@@ -13,6 +13,7 @@
 | CE-02 | Même base | Anonymiser | Chaque compte : `compte-<16 signes>`; identifiant de connexion et identité métier égaux avant le restent après | Pseudonyme stable, cohérent entre colonnes et tables |
 | CE-03 | Compte de l'usager titulaire (identité métier = UUID de sa fiche) | Anonymiser | L'UUID reste intact | Aucun lien rompu |
 | CE-04 | Rôles, second facteur et questions de récupération reliés au compte par clé étrangère | Anonymiser | Clés reposées et revérifiées; aucun rôle orphelin | Intégrité référentielle |
+| CE-04b | Colonnes « *_par » et « auteur » de toutes les tables (motif) | Anonymiser | Chacune traitée, y compris le journal d'utilisation; un motif sans colonne fait tout échouer | Liste qui suit le schéma |
 | CE-05 | Liste des textes libres vide (défaut) | Anonymiser | Rien de plus n'est traité | La liste est celle de l'organisme |
 | CE-06 | Une colonne de la liste absente | Anonymiser | Échec, rien n'est écrit | Liste fidèle au schéma |
 | CE-07 | Propriétaire sans super-utilisateur | Anonymiser | Même résultat; aucun déclencheur resté levé | Azure Flexible Server |

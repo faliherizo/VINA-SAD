@@ -68,9 +68,12 @@ de l'organisme n'est inventée : la décision reste nommée ⛔.
 - **Intégrité référentielle** : traiter une colonne lève les clés étrangères qui la relient, pseudonymise d'elle-même
   chaque colonne qui la référence, puis **repose** les clés avant la validation — PostgreSQL revérifie alors chaque ligne;
   une référence rompue fait tout échouer, sans rien écrire. Une colonne n'est traitée qu'une fois.
-- **Liste** : `compte_utilisateur.identifiant` et `identifiant_metier` dans `champs-identifiants.conf`; les colonnes
-  qui gardent un identifiant de connexion sans clé étrangère s'y ajoutent, et l'essai `AnonymisationSurPostgresTest`
-  cherche désormais aussi chaque identifiant de connexion d'origine dans **toutes** les colonnes textuelles.
+- **Liste** : `compte_utilisateur.identifiant` et `identifiant_metier`, `compte_role.compte`,
+  `equipe_membre.identifiant_utilisateur`, `consentement.beneficiaire`, et, **par motif**, toute colonne textuelle
+  nommée `*_par` ou `auteur` de toute table (« * *_par identifiant ») — une migration future est couverte sans
+  retoucher la liste; un motif qui ne désigne rien fait tout échouer. L'essai `AnonymisationSurPostgresTest` cherche
+  chaque identifiant de connexion d'origine dans **toutes** les colonnes textuelles. Une valeur technique d'auteur
+  (« systeme », « ordonnanceur ») reçoit, elle aussi, son pseudonyme : la copie n'en perd que le nom.
 - **Textes libres réels** : second fichier `textes-libres.conf`, lu par défaut, même format, **vide** (exemples
   commentés) : la liste est celle de l'organisme. Une colonne chiffrée au repos ne s'y met pas (le fichier le dit).
 - **Garde-fou** : la vérification finale refuse de valider si un compte garde un identifiant d'origine.
