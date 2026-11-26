@@ -7,6 +7,7 @@ import {
   ServiceExportDuDossier,
 } from './service-export-du-dossier';
 import { libellesDeLEcran } from '../../noyau/libelles';
+import { PhraseAvecRefus } from '../../noyau/refus-du-serveur';
 import { LIBELLES_EXPORT_DU_DOSSIER } from './libelles-export-du-dossier';
 import { LIBELLES_SERVICE_EXPORT_DU_DOSSIER } from './libelles-service-export-du-dossier';
 
@@ -20,6 +21,7 @@ import { LIBELLES_SERVICE_EXPORT_DU_DOSSIER } from './libelles-service-export-du
  */
 @Component({
   selector: 'ts-export-du-dossier',
+  imports: [PhraseAvecRefus],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -64,7 +66,7 @@ import { LIBELLES_SERVICE_EXPORT_DU_DOSSIER } from './libelles-service-export-du
       {{ t(enCours() ? 'ecran.export-du-dossier.export-en-cours' : 'ecran.export-du-dossier.exporter-le-dossier') }}
     </button>
     @if (erreur(); as raison) {
-      <p class="message message--erreur" role="alert">{{ t('ecran.export-du-dossier.l-export-du-dossier-a-echoue', { raison }) }}</p>
+      <p class="message message--erreur" role="alert"><ts-phrase-avec-refus [phrase]="t('ecran.export-du-dossier.l-export-du-dossier-a-echoue', { raison })" /></p>
     }
     <p class="message" role="status">{{ resultat() }}</p>
   `,

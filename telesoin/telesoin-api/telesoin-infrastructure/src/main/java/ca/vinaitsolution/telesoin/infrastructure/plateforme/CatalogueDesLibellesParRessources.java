@@ -25,21 +25,35 @@ public final class CatalogueDesLibellesParRessources {
 
     static final List<String> LANGUES = List.of("fr", "en");
     private static final String GABARIT = "i18n/interface_%s.properties";
+    /** Les refus rédigés par le gestionnaire des erreurs (ADR-0121), mêmes règles que les libellés. */
+    private static final String GABARIT_DES_REFUS = "i18n/refus_%s.properties";
 
     private final ClassLoader chargeur;
+    private final String gabarit;
 
     public CatalogueDesLibellesParRessources() {
         this(CatalogueDesLibellesParRessources.class.getClassLoader());
     }
 
     CatalogueDesLibellesParRessources(ClassLoader chargeur) {
+        this(chargeur, GABARIT);
+    }
+
+    private CatalogueDesLibellesParRessources(ClassLoader chargeur, String gabarit) {
         this.chargeur = chargeur;
+        this.gabarit = gabarit;
+    }
+
+    /** Les refus du serveur, par langue (ADR-0121) : un fichier incohérent empêche le démarrage. */
+    public static CatalogueDesLibellesParRessources desRefus() {
+        return new CatalogueDesLibellesParRessources(CatalogueDesLibellesParRessources.class.getClassLoader(),
+                GABARIT_DES_REFUS);
     }
 
     public CatalogueDesLibelles charger() {
         Map<LangueDeLibelle, Map<CleDeLibelle, String>> parLangue = new LinkedHashMap<>();
         for (String langue : LANGUES) {
-            parLangue.put(new LangueDeLibelle(langue), lire(GABARIT.formatted(langue)));
+            parLangue.put(new LangueDeLibelle(langue), lire(gabarit.formatted(langue)));
         }
         return CatalogueDesLibelles.constituer(parLangue);
     }

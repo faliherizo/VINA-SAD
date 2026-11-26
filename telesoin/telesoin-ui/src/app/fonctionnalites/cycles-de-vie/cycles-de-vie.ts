@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
+import { PhraseAvecRefus } from '../../noyau/refus-du-serveur';
 import { libellesDeLEcran, Traduction } from '../../noyau/libelles';
 import { LIBELLES_CYCLES_DE_VIE } from './libelles-cycles-de-vie';
 
@@ -64,7 +65,7 @@ const LIBELLES_DES_NATURES = (traduire: Traduction<keyof typeof LIBELLES_CYCLES_
 @Component({
   selector: 'ts-cycles-de-vie',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DateRegionale],
+  imports: [DateRegionale, PhraseAvecRefus],
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
@@ -192,7 +193,7 @@ const LIBELLES_DES_NATURES = (traduire: Traduction<keyof typeof LIBELLES_CYCLES_
           </fieldset>
 
           @if (refus(); as raison) {
-            <p class="refus" role="alert">{{ t('ecran.cycles-de-vie.publication-refusee', { raison }) }}</p>
+            <p class="refus" role="alert"><ts-phrase-avec-refus [phrase]="t('ecran.cycles-de-vie.publication-refusee', { raison })" /></p>
           }
           <div class="actions">
             <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.cycles-de-vie.publier-la-version', { version: (enVigueur()?.version ?? 0) + 1 }) }}</button>

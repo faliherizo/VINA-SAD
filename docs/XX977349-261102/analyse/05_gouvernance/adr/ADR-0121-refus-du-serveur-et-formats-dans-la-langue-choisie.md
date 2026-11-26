@@ -29,7 +29,24 @@ française (`toFixed`), et des refus du serveur toujours rédigés en français.
   anglais pour la conservation).
 - Les données régionales `fr-CA` et `en-CA` sont enregistrées avec les tubes.
 
+### 2. Refus et valeurs du serveur dans la langue choisie (US-485)
+
+- L'interface joint la langue choisie (`Accept-Language`) à **chaque** requête (`intercepteurContexte`), sauf à
+  celles qui fixent la leur : les valeurs que le serveur localise déjà (référentiels, `libelles().en(langue)`)
+  suivent la langue de l'interface.
+- `GestionnaireErreurs` rédige ses **titres** et les refus qu'il compose lui-même (habilitations, fichier trop
+  volumineux, requête invalide) dans la langue de la requête, depuis `i18n/refus_<langue>.properties`, chargés et
+  vérifiés comme les libellés (mêmes clés, mêmes paramètres, repli sur le français). Les refus **du domaine** restent
+  rédigés en français. Chaque problème porte une propriété **`langue`** : la langue de son `detail`.
+- L'interface retient chaque refus avec sa langue déclarée (`RefusDuServeur`) et l'annonce dans cette langue
+  (`tsRefusDuServeur`); une phrase traduite qui **cite** un refus (« Publication refused: … ») l'annonce par morceau
+  (`ts-phrase-avec-refus`) : le refus dans sa langue, le reste dans celle de l'écran. Un refus reçu en `Blob`
+  (export du dossier) est déclaré par le service qui le lit.
+
 ## Options écartées
+
+- **Traduire chaque message du domaine** (plusieurs centaines, souvent composés de données) : à faire par clés de
+  message dans le domaine, story distincte; d'ici là, ils s'annoncent en français.
 
 - **`LOCALE_ID` choisi au démarrage puis rechargement de la page à chaque changement de langue** : perd l'état de
   l'écran et contredit ADR-0108 (changement sans rechargement).
@@ -39,4 +56,5 @@ française (`toFixed`), et des refus du serveur toujours rédigés en français.
 
 - Les essais Karma qui attendaient le format américain par défaut de l'environnement d'essai (« 1,234 », « 3.0 Mo »)
   attendent désormais le français canadien, comme en production.
+- Une valeur déjà lue du serveur (liste de choix) garde sa langue jusqu'à la prochaine lecture de l'écran.
 - Les tubes impurs se réévaluent à chaque rendu de leur écran : coût négligeable devant la mise en forme elle-même.

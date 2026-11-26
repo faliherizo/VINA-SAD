@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { urlApi } from '../../noyau/configuration';
 import { Traduction, livre, libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_SERVICE_EXPORT_DU_DOSSIER } from './libelles-service-export-du-dossier';
+import { RefusDuServeur } from '../../noyau/refus-du-serveur';
 
 /** L'en-tête qui porte l'empreinte SHA-256 de l'archive (ExportDuDossierController). */
 export const ENTETE_EMPREINTE = 'X-Telesoin-Empreinte-Sha256';
@@ -46,6 +47,7 @@ export class ExportImpossible extends Error {}
 export class ServiceExportDuDossier {
   private readonly t = libellesDeLEcran(LIBELLES_SERVICE_EXPORT_DU_DOSSIER);
   private readonly http = inject(HttpClient);
+  private readonly refus = inject(RefusDuServeur);
 
   async exporter(usager: string, format: FormatDExport = 'ARCHIVE'): Promise<ArchiveDuDossier> {
     let reponse: HttpResponse<Blob>;
@@ -58,7 +60,7 @@ export class ServiceExportDuDossier {
         }),
       );
     } catch (erreur) {
-      throw new ExportImpossible(await messageDeLErreur(erreur, this.t));
+      throw new ExportImpossible(await messageDeLErreur(erreur, this.t, this.refus));
     }
     return {
       nom: nomDuFichier(reponse, format),
@@ -90,7 +92,7 @@ export function nomDuFichier(reponse: HttpResponse<Blob>, format: FormatDExport 
  * Ce que la personne doit savoir d'un échec : pourquoi, et quoi faire. Les refus connus ont leur phrase;
  * sinon, le détail rédigé par le serveur (réponse `problem+json`, reçue ici en Blob), ou une phrase générale.
  */
-export async function messageDeLErreur(erreur: unknown, traduire: Traduction<keyof typeof LIBELLES_SERVICE_EXPORT_DU_DOSSIER> = livre(LIBELLES_SERVICE_EXPORT_DU_DOSSIER)): Promise<string> {
+export async function messageDeLErreur(erreur: unknown, traduire: Traduction<keyof typeof LIBELLES_SERVICE_EXPORT_DU_DOSSIER> = livre(LIBELLES_SERVICE_EXPORT_DU_DOSSIER), refus?: RefusDuServeur): Promise<string> {
   if (!(erreur instanceof HttpErrorResponse)) {
     return traduire('ecran.service-export-du-dossier.l-export-du-dossier-a-echoue-reessayez-si');
   }
@@ -101,19 +103,24 @@ export async function messageDeLErreur(erreur: unknown, traduire: Traduction<key
       return traduire('ecran.service-export-du-dossier.vous-n-avez-pas-la-permission-d-exporter');
     case 404:
       return traduire('ecran.service-export-du-dossier.cet-usager-est-introuvable-dans-votre');
-    default:
-      return (await detailDu(erreur.error))
-        ?? traduire('ecran.service-export-du-dossier.l-export-du-dossier-a-echoue-reessayez-si');
+    default: {
+      const probleme = await detailDu(erreur.error);
+      // Reçu en Blob, le refus échappe à l'intercepteur : on le déclare, avec sa langue (ADR-0121).
+      if (probleme !== null) refus?.recevoir(probleme.detail, probleme.langue);
+      return probleme?.detail ?? traduire('ecran.service-export-du-dossier.l-export-du-dossier-a-echoue-reessayez-si');
+    }
   }
 }
 
-async function detailDu(corps: unknown): Promise<string | null> {
+async function detailDu(corps: unknown): Promise<{ detail: string; langue: unknown } | null> {
   if (!(corps instanceof Blob)) {
     return null;
   }
   try {
-    const probleme = JSON.parse(await corps.text()) as { detail?: unknown };
-    return typeof probleme.detail === 'string' && probleme.detail.trim() !== '' ? probleme.detail : null;
+    const probleme = JSON.parse(await corps.text()) as { detail?: unknown; langue?: unknown };
+    return typeof probleme.detail === 'string' && probleme.detail.trim() !== ''
+      ? { detail: probleme.detail, langue: probleme.langue }
+      : null;
   } catch {
     return null;
   }

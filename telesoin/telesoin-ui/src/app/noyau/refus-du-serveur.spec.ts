@@ -1,11 +1,16 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
-import { AnnonceDuRefus, RefusDuServeur } from './refus-du-serveur';
+import { AnnonceDuRefus, PhraseAvecRefus, RefusDuServeur } from './refus-du-serveur';
 
 @Component({ imports: [AnnonceDuRefus], template: '<p [tsRefusDuServeur]="texte()">{{ texte() }}</p>' })
 class Essai {
   readonly texte = signal<string | null>('Le mandat est terminé.');
+}
+
+@Component({ imports: [PhraseAvecRefus], template: '<p><ts-phrase-avec-refus [phrase]="phrase()" /></p>' })
+class EssaiDePhrase {
+  readonly phrase = signal('Publication refused: La transition est orpheline.');
 }
 
 describe('Refus du serveur annoncés en français (WCAG 3.1.2)', () => {
@@ -34,5 +39,33 @@ describe('Refus du serveur annoncés en français (WCAG 3.1.2)', () => {
     for (let rang = 0; rang < 50; rang++) refus.recevoir(`refus ${rang}`);
     expect(refus.estEnFrancais('premier')).toBeFalse();
     expect(refus.estEnFrancais('refus 49')).toBeTrue();
+  });
+
+  it('un refus rédigé par le serveur dans la langue demandée l’annonce; une langue inconnue vaut le français (ADR-0121)', () => {
+    const refus = TestBed.inject(RefusDuServeur);
+    const essai = TestBed.createComponent(Essai);
+    refus.recevoir('Le mandat est terminé.', 'en');
+    essai.detectChanges();
+
+    expect(essai.nativeElement.querySelector('p').lang).toBe('en');
+    expect(refus.estEnFrancais('Le mandat est terminé.')).toBeFalse();
+    refus.recevoir('Refus.', 'de');
+    expect(refus.langueDe('Refus.')).toBe('fr');
+  });
+
+  it('une phrase traduite qui cite un refus l’annonce dans sa langue, le reste dans celle de l’écran (ADR-0121)', () => {
+    const refus = TestBed.inject(RefusDuServeur);
+    refus.recevoir('La transition est orpheline.');
+    refus.recevoir('orpheline');
+    const essai = TestBed.createComponent(EssaiDePhrase);
+    essai.detectChanges();
+    const morceaux = Array.from(essai.nativeElement.querySelectorAll('span') as NodeListOf<HTMLElement>);
+
+    expect(morceaux.map((morceau) => [morceau.textContent, morceau.getAttribute('lang')])).toEqual([
+      ['Publication refused: ', null],
+      ['La transition est orpheline.', 'fr'],
+    ]);
+    expect(refus.morceaux('Rien à citer.')).toEqual([{ texte: 'Rien à citer.', langue: null }]);
+    expect(refus.morceaux('orpheline')).toEqual([{ texte: 'orpheline', langue: 'fr' }]);
   });
 });

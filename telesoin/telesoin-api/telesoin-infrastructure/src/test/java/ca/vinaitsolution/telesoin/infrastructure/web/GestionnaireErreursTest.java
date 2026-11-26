@@ -3,15 +3,22 @@ package ca.vinaitsolution.telesoin.infrastructure.web;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ca.vinaitsolution.telesoin.domain.interpretation.InterpretationIndisponible;
+import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
+import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.MethodParameter;
 import org.springframework.http.ProblemDetail;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.BeanPropertyBindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.validation.ObjectError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 /**
  * Traduction des erreurs en réponses HTTP.
@@ -83,5 +90,65 @@ class GestionnaireErreursTest {
 
         assertThat(probleme.getStatus()).isEqualTo(413);
         assertThat(probleme.getDetail()).contains("taille permise");
+    }
+
+    @AfterEach
+    void sansRequete() {
+        RequestContextHolder.resetRequestAttributes();
+    }
+
+    private static void requeteEn(String langue) {
+        MockHttpServletRequest requete = new MockHttpServletRequest();
+        if (langue != null) {
+            requete.addHeader("Accept-Language", langue);
+        }
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(requete));
+    }
+
+    @Test
+    @DisplayName("ADR-0121 : en anglais, les titres et les refus rédigés ici le sont en anglais, et le disent")
+    void refusEnAnglais() {
+        requeteEn("en-CA,en;q=0.9");
+
+        ProblemDetail cadre = gestionnaire.accesRefuseParLeCadre(new AccessDeniedException("x"));
+        assertThat(cadre.getTitle()).isEqualTo("Access denied");
+        assertThat(cadre.getDetail()).isEqualTo("Your authorizations do not allow this operation.");
+        assertThat(cadre.getProperties()).containsEntry("langue", "en");
+
+        ProblemDetail fichier = gestionnaire.fichierTropGros(
+                new org.springframework.web.multipart.MaxUploadSizeExceededException(1L));
+        assertThat(fichier.getTitle()).isEqualTo("File too large");
+        assertThat(fichier.getProperties()).containsEntry("langue", "en");
+    }
+
+    @Test
+    @DisplayName("ADR-0121 : un refus du domaine garde son texte français, sous un titre traduit, et s'annonce en français")
+    void refusDuDomaineEnAnglais() {
+        requeteEn("en");
+
+        ProblemDetail regle = gestionnaire.regleMetierViolee(new RegleMetierViolee("La date est passée."));
+        assertThat(regle.getTitle()).isEqualTo("Business rule not met");
+        assertThat(regle.getDetail()).isEqualTo("La date est passée.");
+        assertThat(regle.getProperties()).containsEntry("langue", "fr");
+        assertThat(gestionnaire.accesRefuse(new AccesRefuse("Non.")).getTitle()).isEqualTo("Access denied");
+        assertThat(gestionnaire.ressourceIntrouvable(new RessourceIntrouvable("Absent.")).getTitle())
+                .isEqualTo("Resource not found");
+    }
+
+    @Test
+    @DisplayName("ADR-0121 : sans en-tête, ou dans une langue non livrée, le français; un corps vide de message reçoit le refus général")
+    void langueParDefaut() throws NoSuchMethodException {
+        requeteEn("es-MX");
+        assertThat(gestionnaire.accesRefuseParLeCadre(new AccessDeniedException("x")).getTitle()).isEqualTo("Accès refusé");
+        requeteEn(null);
+        var resultat = new BeanPropertyBindingResult(new Object(), "demande");
+        resultat.addError(new FieldError("demande", "nom", null));
+        var parametre = new MethodParameter(GestionnaireErreursTest.class.getDeclaredMethod("langueParDefaut"), -1);
+
+        ProblemDetail probleme = gestionnaire.corpsInvalide(new MethodArgumentNotValidException(parametre, resultat));
+
+        assertThat(probleme.getTitle()).isEqualTo("Données invalides");
+        assertThat(probleme.getDetail()).isEqualTo("La requête est invalide.");
+        assertThat(probleme.getProperties()).containsEntry("langue", "fr");
     }
 }

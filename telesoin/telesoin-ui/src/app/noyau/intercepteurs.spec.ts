@@ -52,6 +52,18 @@ describe('Intercepteurs HTTP', () => {
       requete.flush({});
     });
 
+    it('joint la langue choisie à chaque requête, sauf si elle en fixe une (ADR-0121)', () => {
+      http.get('/api/essai').subscribe();
+      http.get('/api/autre', { headers: { 'Accept-Language': 'en' } }).subscribe();
+
+      const essai = serveur.expectOne('/api/essai');
+      expect(essai.request.headers.get('Accept-Language')).toBe('fr');
+      essai.flush({});
+      const autre = serveur.expectOne('/api/autre');
+      expect(autre.request.headers.get('Accept-Language')).toBe('en');
+      autre.flush({});
+    });
+
     it('joint l’identité, l’établissement et les rôles de la personne connectée', () => {
       contexte.definir({
         identifiant: 'inf.tremblay',

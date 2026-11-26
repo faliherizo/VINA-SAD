@@ -2,6 +2,10 @@ package ca.vinaitsolution.telesoin.infrastructure.web;
 
 import ca.vinaitsolution.telesoin.application.identite.TropDeTentatives;
 import ca.vinaitsolution.telesoin.domain.interpretation.InterpretationIndisponible;
+import ca.vinaitsolution.telesoin.domain.libelle.CatalogueDesLibelles;
+import ca.vinaitsolution.telesoin.domain.libelle.CleDeLibelle;
+import ca.vinaitsolution.telesoin.domain.libelle.LangueDeLibelle;
+import ca.vinaitsolution.telesoin.infrastructure.plateforme.CatalogueDesLibellesParRessources;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.cles.CleDetruite;
@@ -18,6 +22,8 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 /**
  * Traduction des exceptions en réponses HTTP, au format {@code application/problem+json}.
@@ -25,15 +31,32 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
  * <p>Deux règles constantes :
  *
  * <ul>
- *   <li><strong>les messages sont rédigés en français, à l'intention de l'utilisateur</strong> —
- *       l'interface les affiche tels quels ; c'est pourquoi les contraintes de validation portent
- *       toutes un {@code message} explicite plutôt que le libellé technique par défaut ;</li>
+ *   <li><strong>les messages sont rédigés à l'intention de l'utilisateur</strong> — l'interface les
+ *       affiche tels quels ; c'est pourquoi les contraintes de validation portent toutes un
+ *       {@code message} explicite plutôt que le libellé technique par défaut. Les titres et les refus
+ *       que ce gestionnaire rédige lui-même suivent la langue de la requête ({@code Accept-Language},
+ *       {@code i18n/refus_<langue>.properties}, ADR-0121); ceux du domaine restent en français. La
+ *       propriété {@code langue} dit en quelle langue est rédigé le {@code detail}, pour que
+ *       l'interface l'annonce (WCAG 3.1.2) ;</li>
  *   <li><strong>aucune trace technique n'est exposée</strong> — ni classe, ni pile d'appels, ni
  *       fragment de requête. Un attaquant n'apprend rien de nos erreurs.</li>
  * </ul>
  */
 @RestControllerAdvice
 public class GestionnaireErreurs {
+
+    /** Propriété du problème qui dit la langue du {@code detail} (ADR-0121). */
+    static final String LANGUE = "langue";
+
+    private final CatalogueDesLibelles refus;
+
+    public GestionnaireErreurs() {
+        this(CatalogueDesLibellesParRessources.desRefus().charger());
+    }
+
+    GestionnaireErreurs(CatalogueDesLibelles refus) {
+        this.refus = refus;
+    }
 
     /** Violation d'une contrainte sur un corps de requête : un message par champ fautif. */
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -44,9 +67,8 @@ public class GestionnaireErreurs {
             parChamp.putIfAbsent(champ, erreur.getDefaultMessage());
         });
 
-        ProblemDetail probleme = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
-        probleme.setTitle("Données invalides");
-        probleme.setDetail(premierMessage(parChamp));
+        ProblemDetail probleme = probleme(HttpStatus.BAD_REQUEST, "donnees-invalides");
+        premierMessage(probleme, parChamp);
         probleme.setProperty("champs", parChamp);
         return probleme;
     }
@@ -58,26 +80,23 @@ public class GestionnaireErreurs {
         exception.getConstraintViolations().forEach(violation ->
                 parChamp.putIfAbsent(violation.getPropertyPath().toString(), violation.getMessage()));
 
-        ProblemDetail probleme = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
-        probleme.setTitle("Paramètre invalide");
-        probleme.setDetail(premierMessage(parChamp));
+        ProblemDetail probleme = probleme(HttpStatus.BAD_REQUEST, "parametre-invalide");
+        premierMessage(probleme, parChamp);
         probleme.setProperty("champs", parChamp);
         return probleme;
     }
 
     @ExceptionHandler(RegleMetierViolee.class)
     public ProblemDetail regleMetierViolee(RegleMetierViolee exception) {
-        ProblemDetail probleme = ProblemDetail.forStatus(HttpStatus.UNPROCESSABLE_ENTITY);
-        probleme.setTitle("Règle métier non respectée");
-        probleme.setDetail(exception.getMessage());
+        ProblemDetail probleme = probleme(HttpStatus.UNPROCESSABLE_ENTITY, "regle-metier");
+        duDomaine(probleme, exception.getMessage());
         return probleme;
     }
 
     @ExceptionHandler(AccesRefuse.class)
     public ProblemDetail accesRefuse(AccesRefuse exception) {
-        ProblemDetail probleme = ProblemDetail.forStatus(HttpStatus.FORBIDDEN);
-        probleme.setTitle("Accès refusé");
-        probleme.setDetail(exception.getMessage());
+        ProblemDetail probleme = probleme(HttpStatus.FORBIDDEN, "acces-refuse");
+        duDomaine(probleme, exception.getMessage());
         return probleme;
     }
 
@@ -87,9 +106,8 @@ public class GestionnaireErreurs {
      */
     @ExceptionHandler(AccessDeniedException.class)
     public ProblemDetail accesRefuseParLeCadre(AccessDeniedException exception) {
-        ProblemDetail probleme = ProblemDetail.forStatus(HttpStatus.FORBIDDEN);
-        probleme.setTitle("Accès refusé");
-        probleme.setDetail("Vos habilitations ne permettent pas cette opération.");
+        ProblemDetail probleme = probleme(HttpStatus.FORBIDDEN, "acces-refuse");
+        redige(probleme, "refus.detail.habilitations");
         return probleme;
     }
 
@@ -99,9 +117,8 @@ public class GestionnaireErreurs {
      */
     @ExceptionHandler(ModuleInactif.class)
     public ProblemDetail moduleInactif(ModuleInactif exception) {
-        ProblemDetail probleme = ProblemDetail.forStatus(HttpStatus.NOT_FOUND);
-        probleme.setTitle("Fonction non offerte à cet établissement");
-        probleme.setDetail(exception.getMessage());
+        ProblemDetail probleme = probleme(HttpStatus.NOT_FOUND, "module-inactif");
+        duDomaine(probleme, exception.getMessage());
         probleme.setProperty("code", ModuleInactif.CODE);
         probleme.setProperty("module", exception.module().valeur());
         return probleme;
@@ -113,17 +130,15 @@ public class GestionnaireErreurs {
      */
     @ExceptionHandler(CleDetruite.class)
     public ProblemDetail cleDetruite(CleDetruite exception) {
-        ProblemDetail probleme = ProblemDetail.forStatus(HttpStatus.GONE);
-        probleme.setTitle("Contenu détruit");
-        probleme.setDetail(exception.getMessage());
+        ProblemDetail probleme = probleme(HttpStatus.GONE, "contenu-detruit");
+        duDomaine(probleme, exception.getMessage());
         return probleme;
     }
 
     @ExceptionHandler(RessourceIntrouvable.class)
     public ProblemDetail ressourceIntrouvable(RessourceIntrouvable exception) {
-        ProblemDetail probleme = ProblemDetail.forStatus(HttpStatus.NOT_FOUND);
-        probleme.setTitle("Ressource introuvable");
-        probleme.setDetail(exception.getMessage());
+        ProblemDetail probleme = probleme(HttpStatus.NOT_FOUND, "introuvable");
+        duDomaine(probleme, exception.getMessage());
         return probleme;
     }
 
@@ -138,15 +153,45 @@ public class GestionnaireErreurs {
      */
     @ExceptionHandler(InterpretationIndisponible.class)
     public ProblemDetail interpretationIndisponible(InterpretationIndisponible exception) {
-        ProblemDetail probleme = ProblemDetail.forStatus(HttpStatus.SERVICE_UNAVAILABLE);
-        probleme.setTitle("Aide à l'interprétation indisponible");
-        probleme.setDetail(exception.getMessage()
+        ProblemDetail probleme = probleme(HttpStatus.SERVICE_UNAVAILABLE, "interpretation-indisponible");
+        // Une seule phrase avec le message du domaine, rédigé en français : elle s'annonce en français.
+        duDomaine(probleme, exception.getMessage()
                 + " Vous pouvez réessayer ; le dossier reste consultable entre-temps.");
         return probleme;
     }
 
-    private String premierMessage(Map<String, String> parChamp) {
-        return parChamp.values().stream().findFirst().orElse("La requête est invalide.");
+    /** Le message de la première contrainte, rédigé en français; à défaut, le refus général, dans la langue demandée. */
+    private void premierMessage(ProblemDetail probleme, Map<String, String> parChamp) {
+        parChamp.values().stream().filter(message -> message != null && !message.isBlank()).findFirst()
+                .ifPresentOrElse(message -> duDomaine(probleme, message),
+                        () -> redige(probleme, "refus.detail.requete-invalide"));
+    }
+
+    private ProblemDetail probleme(HttpStatus statut, String titre) {
+        ProblemDetail probleme = ProblemDetail.forStatus(statut);
+        probleme.setTitle(refus.livre(new CleDeLibelle("refus.titre." + titre), langueDemandee()));
+        return probleme;
+    }
+
+    /** Un refus rédigé ici, dans la langue demandée. */
+    private void redige(ProblemDetail probleme, String cle) {
+        LangueDeLibelle langue = langueDemandee();
+        probleme.setDetail(refus.livre(new CleDeLibelle(cle), langue));
+        probleme.setProperty(LANGUE, langue.code());
+    }
+
+    /** Un refus rédigé par le domaine, en français. */
+    private static void duDomaine(ProblemDetail probleme, String detail) {
+        probleme.setDetail(detail);
+        probleme.setProperty(LANGUE, LangueDeLibelle.FRANCAIS.code());
+    }
+
+    /** La langue de la requête en cours, si elle est livrée; le français hors requête ou à défaut. */
+    private LangueDeLibelle langueDemandee() {
+        String etiquette = RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes requete
+                ? requete.getRequest().getHeader("Accept-Language") : null;
+        LangueDeLibelle demandee = LangueDeLibelle.depuisEtiquette(etiquette);
+        return refus.langues().contains(demandee) ? demandee : LangueDeLibelle.FRANCAIS;
     }
 
     /**
@@ -157,9 +202,8 @@ public class GestionnaireErreurs {
      */
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ProblemDetail fichierTropGros(MaxUploadSizeExceededException exception) {
-        ProblemDetail probleme = ProblemDetail.forStatus(HttpStatus.PAYLOAD_TOO_LARGE);
-        probleme.setTitle("Fichier trop volumineux");
-        probleme.setDetail("Ce fichier dépasse la taille permise. Choisissez un fichier plus léger.");
+        ProblemDetail probleme = probleme(HttpStatus.PAYLOAD_TOO_LARGE, "fichier-trop-volumineux");
+        redige(probleme, "refus.detail.fichier-trop-volumineux");
         return probleme;
     }
 
@@ -170,9 +214,8 @@ public class GestionnaireErreurs {
      */
     @ExceptionHandler(TropDeTentatives.class)
     public org.springframework.http.ResponseEntity<ProblemDetail> tropDeTentatives(TropDeTentatives exception) {
-        ProblemDetail probleme = ProblemDetail.forStatus(HttpStatus.TOO_MANY_REQUESTS);
-        probleme.setTitle("Trop de tentatives");
-        probleme.setDetail(exception.getMessage());
+        ProblemDetail probleme = probleme(HttpStatus.TOO_MANY_REQUESTS, "trop-de-tentatives");
+        duDomaine(probleme, exception.getMessage());
         return org.springframework.http.ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
                 .header("Retry-After", Long.toString(Math.max(1, exception.attente().toSeconds())))
                 .body(probleme);

@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 
 import { urlApi } from '../../noyau/configuration';
+import { RefusDuServeur } from '../../noyau/refus-du-serveur';
 import {
   ENTETE_EMPREINTE,
   ExportImpossible,
@@ -85,6 +86,16 @@ describe('ServiceExportDuDossier', () => {
     const enCours = service.exporter(USAGER);
     http.expectOne(exportAuFormat('ARCHIVE')).flush(new Blob(), { status: 403, statusText: 'Interdit' });
     await expectAsync(enCours).toBeRejectedWithError(ExportImpossible, /permission d'exporter ce dossier/);
+  });
+
+  it('un refus reçu en Blob est déclaré avec sa langue, pour être annoncé dans la phrase qui le cite (ADR-0121)', async () => {
+    const enCours = service.exporter(USAGER);
+    http.expectOne(exportAuFormat('ARCHIVE')).flush(
+      new Blob([JSON.stringify({ detail: 'Le dossier est archivé.', langue: 'fr' })]),
+      { status: 422, statusText: 'Refusé' },
+    );
+    await expectAsync(enCours).toBeRejectedWithError(ExportImpossible, 'Le dossier est archivé.');
+    expect(TestBed.inject(RefusDuServeur).langueDe('Le dossier est archivé.')).toBe('fr');
   });
 
   it('enregistre l’archive sous son nom, puis libère l’adresse temporaire', () => {

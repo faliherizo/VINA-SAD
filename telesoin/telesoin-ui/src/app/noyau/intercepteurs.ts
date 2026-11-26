@@ -23,9 +23,17 @@ export const ENTETE_SESSION = 'X-Telesoin-Session';
  * l'authentification OpenID Connect selon le patron « backend for frontend » à témoin HttpOnly, où
  * le navigateur ne porte plus aucune habilitation. Ces en-têtes disparaîtront à ce moment-là.
  */
-export const intercepteurContexte: HttpInterceptorFn = (requete, suivant) => {
+export const intercepteurContexte: HttpInterceptorFn = (demande, suivant) => {
   const contexte = inject(ContexteUtilisateur);
   const utilisateur = contexte.utilisateur();
+  /*
+   * La langue choisie accompagne chaque requête (ADR-0121) : les valeurs que le serveur rend (référentiels)
+   * et les refus qu'il rédige lui-même suivent la langue de l'interface. Une requête qui fixe sa propre
+   * langue la garde.
+   */
+  const requete = demande.headers.has('Accept-Language')
+    ? demande
+    : demande.clone({ setHeaders: { 'Accept-Language': inject(LibellesDeLInterface).langueChoisie() } });
 
   if (!utilisateur) {
     return suivant(requete);
@@ -45,8 +53,9 @@ export const intercepteurContexte: HttpInterceptorFn = (requete, suivant) => {
 /**
  * Traduit les erreurs du serveur en messages destinés à l'utilisateur.
  *
- * Le serveur répond en `application/problem+json` : le champ `detail` est déjà rédigé en français à
- * l'intention de l'intervenant. Aucune trace technique n'est présentée.
+ * Le serveur répond en `application/problem+json` : le champ `detail` est déjà rédigé à l'intention de
+ * l'intervenant, et sa propriété `langue` dit en quelle langue (ADR-0121). Aucune trace technique n'est
+ * présentée.
  */
 export const intercepteurErreurs: HttpInterceptorFn = (requete, suivant) => {
   const notifications = inject(Notifications);
@@ -56,7 +65,7 @@ export const intercepteurErreurs: HttpInterceptorFn = (requete, suivant) => {
 
   return suivant(requete).pipe(
     catchError((erreur: HttpErrorResponse) => {
-      refus.recevoir(erreur.error?.detail);
+      refus.recevoir(erreur.error?.detail, erreur.error?.langue);
       // La sonde de session est muette : au démarrage, l'absence de session est le cas normal
       // d'un visiteur non connecté, et l'annoncer comme une erreur ferait s'ouvrir un bandeau
       // rouge sur l'écran de connexion lui-même.
