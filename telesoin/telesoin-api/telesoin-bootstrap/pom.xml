@@ -30,6 +30,14 @@
       <type>test-jar</type>
       <scope>test</scope>
     </dependency>
+    <!-- Contrat du coffre des témoins du journal, rejoué contre le coffre S3 sur MinIO (ADR-0134). -->
+    <dependency>
+      <groupId>ca.vinaitsolution.telesoin</groupId>
+      <artifactId>telesoin-application</artifactId>
+      <version>${project.version}</version>
+      <type>test-jar</type>
+      <scope>test</scope>
+    </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-actuator</artifactId>

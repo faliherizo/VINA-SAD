@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.ConfigurationDesAncrages;
+import ca.vinaitsolution.telesoin.application.journal.ContratDuCoffreDesAncrages;
 import ca.vinaitsolution.telesoin.hebergement.BacASableDHebergement.CertificatsDEssai;
 import ca.vinaitsolution.telesoin.domain.journal.AncrageDuJournal;
 import ca.vinaitsolution.telesoin.domain.journal.CoffreDesAncrages;
@@ -17,6 +18,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Period;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -32,19 +34,22 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 /**
  * Témoins externes du journal sur un coffre S3 réel à verrou COMPLIANCE (Devis 16.14, ADR-0115, US-471), MinIO comme
  * pour les sauvegardes (ADR-0107) : le seau et le compte sont préparés par le script livré, l'adaptateur est celui que
- * la configuration de l'application construit, joint en TLS sous l'autorité d'essai.
+ * la configuration de l'application construit, joint en TLS sous l'autorité d'essai. Le contrat du port
+ * ({@link ContratDuCoffreDesAncrages}, ADR-0134) y est rejoué, comme contre le coffre Azure Blob sur Azurite.
  */
 @Testcontainers(disabledWithoutDocker = true)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @DisplayName("Témoins du journal sur un coffre S3 à verrou COMPLIANCE (Devis 16.14, ADR-0115)")
-class AncrageDuJournalSurMinioTest {
+class AncrageDuJournalSurMinioTest extends ContratDuCoffreDesAncrages {
 
     private static final String SEAU = "telesoin-temoins-du-journal";
     private static final IdentifiantEtablissement ICI = new IdentifiantEtablissement("T-ANCRE");
     private static final AncrageDuJournal TEMOIN = new AncrageDuJournal(ICI, NatureDAncrage.TETE,
             new TeteDeChaine(42, new Empreinte("ab".repeat(32))));
 
+    private static final AtomicInteger COMPTEUR = new AtomicInteger();
     private Network reseau;
+    private CoffreDesAncrages adaptateurDuContrat;
     private GenericContainer<?> outillage;
     private GenericContainer<?> coffre;
     private Path autorite;
@@ -70,6 +75,17 @@ class AncrageDuJournalSurMinioTest {
         ExecResult preparation = outil("preparer-le-coffre-des-temoins.sh");
         assertThat(preparation.getExitCode()).as(preparation.getStderr()).isZero();
         assertThat(preparation.getStdout()).contains("COMPLIANCE");
+        adaptateurDuContrat = adaptateur(SEAU);
+    }
+
+    @Override
+    protected CoffreDesAncrages coffre() {
+        return adaptateurDuContrat;
+    }
+
+    @Override
+    protected IdentifiantEtablissement nouvelEtablissement() {
+        return new IdentifiantEtablissement("S3-" + COMPTEUR.incrementAndGet());
     }
 
     @AfterAll
@@ -106,7 +122,7 @@ class AncrageDuJournalSurMinioTest {
     private CoffreDesAncrages adaptateur(String seau) throws Exception {
         return new ConfigurationDesAncrages().coffreDesAncrages(new ConfigurationDesAncrages.Coffre(
                 "https://localhost:" + coffre.getMappedPort(9000), seau, "ca-central-1", "temoins",
-                "temoins-secret-essai", autorite.toString(), Period.ofDays(366)), Clock.systemUTC());
+                "temoins-secret-essai", autorite.toString(), Period.ofDays(366), "s3"), Clock.systemUTC());
     }
 
     @Test

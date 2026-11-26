@@ -6,8 +6,16 @@ import ca.vinaitsolution.telesoin.domain.journal.ChaineDuJournal;
 import ca.vinaitsolution.telesoin.domain.journal.CoffreDesAncrages;
 import ca.vinaitsolution.telesoin.domain.journal.RegistreDesAncres;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
+import ca.vinaitsolution.telesoin.domain.journal.CoffreDesAncragesInjoignable;
 import ca.vinaitsolution.telesoin.infrastructure.journal.CoffreDesAncragesAbsent;
+import ca.vinaitsolution.telesoin.infrastructure.journal.CoffreDesAncragesAzureBlob;
 import ca.vinaitsolution.telesoin.infrastructure.journal.CoffreDesAncragesS3;
+import ca.vinaitsolution.telesoin.infrastructure.journal.ImmuabiliteVerrouilleeAzure;
+import com.azure.core.credential.TokenCredential;
+import com.azure.identity.DefaultAzureCredentialBuilder;
+import com.azure.storage.blob.BlobServiceClientBuilder;
+import com.azure.storage.common.policy.RequestRetryOptions;
+import com.azure.storage.common.policy.RetryPolicyType;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
@@ -29,8 +37,10 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * Témoins externes du journal (Devis 16.14, ADR-0115). Sans adresse, aucun coffre : rien n'est déposé et l'écran le
- * dit; avec une adresse, un stockage S3 à verrou d'objet. Un coffre en clair ({@code http}) fait échouer le démarrage.
+ * Témoins externes du journal (Devis 16.14, ADR-0115, ADR-0134). Sans adresse, aucun coffre : rien n'est déposé et
+ * l'écran le dit. Avec une adresse, le {@code type} choisit le stockage : {@code s3}, un seau à verrou d'objet
+ * COMPLIANCE; {@code azure-blob}, un conteneur Azure Blob à immuabilité au niveau de la version, joint par l'identité
+ * gérée de la plateforme, et vérifié dès le démarrage. Un coffre en clair ({@code http}) fait échouer le démarrage.
  */
 @Configuration
 @EnableConfigurationProperties(ConfigurationDesAncrages.Coffre.class)
@@ -40,8 +50,11 @@ public class ConfigurationDesAncrages {
     public record Coffre(@DefaultValue("") String adresse, @DefaultValue("telesoin-temoins-du-journal") String seau,
                          @DefaultValue("ca-central-1") String region, @DefaultValue("") String cle,
                          @DefaultValue("") String secret, @DefaultValue("") String autorite,
-                         @DefaultValue("P366D") Period verrouMinimal) {
+                         @DefaultValue("P366D") Period verrouMinimal, @DefaultValue("s3") String type) {
     }
+
+    private static final String S3 = "s3";
+    private static final String AZURE_BLOB = "azure-blob";
 
     @Bean
     public CoffreDesAncrages coffreDesAncrages(Coffre coffre, Clock horloge)
@@ -53,12 +66,41 @@ public class ConfigurationDesAncrages {
         if (!"https".equals(adresse.getScheme())) {
             throw new IllegalStateException("Le coffre des témoins du journal se joint en TLS (« https ») : Devis 16.9.");
         }
+        if (AZURE_BLOB.equals(coffre.type())) {
+            return coffreAzure(coffre, new DefaultAzureCredentialBuilder().build());
+        }
+        if (!S3.equals(coffre.type())) {
+            throw new IllegalStateException("Type de coffre des témoins inconnu : « " + coffre.type()
+                    + " » (attendu : « s3 » ou « azure-blob »).");
+        }
         if (coffre.cle().isBlank() || coffre.secret().isBlank()) {
             throw new IllegalStateException("Le coffre des témoins du journal exige sa clé d'accès et son secret.");
         }
         return new CoffreDesAncragesS3(new CoffreDesAncragesS3.Reglages(adresse, coffre.seau(), coffre.region(),
-                coffre.cle(), coffre.secret(), Duration.ofDays(coffre.verrouMinimal().getDays()
-                        + coffre.verrouMinimal().toTotalMonths() * 30)), client(coffre.autorite()), horloge);
+                coffre.cle(), coffre.secret(), duree(coffre.verrouMinimal())), client(coffre.autorite()), horloge);
+    }
+
+    /**
+     * Le coffre Azure Blob, sous l'identité donnée (en production, l'identité gérée). Sa garde est jouée ici : un
+     * conteneur injoignable ou sans immuabilité au niveau de la version empêche l'application de démarrer.
+     */
+    static CoffreDesAncragesAzureBlob coffreAzure(Coffre coffre, TokenCredential identite) {
+        CoffreDesAncragesAzureBlob azure = new CoffreDesAncragesAzureBlob(new BlobServiceClientBuilder()
+                .endpoint(coffre.adresse().strip()).credential(identite)
+                .retryOptions(new RequestRetryOptions(RetryPolicyType.EXPONENTIAL, 3, 20, null, null, null))
+                .buildClient().getBlobContainerClient(coffre.seau()), new ImmuabiliteVerrouilleeAzure(
+                duree(coffre.verrouMinimal())));
+        try {
+            azure.exigerLeConteneur();
+        } catch (CoffreDesAncragesInjoignable refus) {
+            throw new IllegalStateException("Démarrage refusé : le coffre Azure Blob des témoins du journal n'est pas "
+                    + "vérifiable ou n'est pas immuable (ADR-0134). " + refus.getMessage(), refus);
+        }
+        return azure;
+    }
+
+    private static Duration duree(Period verrouMinimal) {
+        return Duration.ofDays(verrouMinimal.getDays() + verrouMinimal.toTotalMonths() * 30);
     }
 
     private static HttpClient client(String autorite) throws IOException, GeneralSecurityException {
