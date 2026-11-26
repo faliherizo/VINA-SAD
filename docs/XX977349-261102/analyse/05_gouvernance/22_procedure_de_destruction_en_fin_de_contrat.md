@@ -3,7 +3,8 @@
 > Livrable documentaire du Devis, critère **22.4** (après confirmation par l'organisme de la récupération des données,
 > suppression sécurisée dans les environnements sous le contrôle du soumissionnaire, sauvegardes comprises; engagements
 > des sous-traitants; attestation remise). Révision 2026-11-25. **Rédigé à partir du code** (FONC-S06, FONC-S07,
-> ADR-0015, ADR-0060, ADR-0107). Aucun sous-traitant n'est nommé ni engagé ici : l'hébergeur n'est pas désigné (E-10).
+> ADR-0015, ADR-0060, ADR-0107). Révision 2026-11-26 : l'hébergeur de production est désigné — **Microsoft Azure**, régions Canada Central et Canada
+> East (ADR-0133); son engagement écrit n'est pas encore obtenu (⛔, § 4).
 
 ## 1. Préalable : la récupération confirmée
 
@@ -30,7 +31,7 @@ Conservé délibérément : le journal d'effacement (preuve), sans donnée de sa
 |---|---|---|
 | Sauvegardes pgBackRest au coffre à verrou (ADR-0107) | **Rien ne peut les effacer avant l'échéance du verrou** (COMPLIANCE), par conception : elles expirent à l'échéance (rétention ≤ verrou, 35 jours par défaut). Les données chiffrées au repos par la clé de l'établissement (ADR-0060) y deviennent illisibles dès la destruction de la clé | Expiration naturelle à constater et à inscrire à l'attestation (date de la dernière sauvegarde contenant l'établissement + durée du verrou) |
 | Témoins du journal (ADR-0115) | Rang et empreinte seulement, sans donnée de l'établissement; expirent à l'échéance de leur verrou | Aucun renseignement personnel |
-| Répliques de l'hébergeur, copies hors ligne | Hors logiciel | **À confirmer par l'hébergeur** |
+| Répliques et copies chez Microsoft (réplique synchrone de zone, réplique interrégion et sauvegardes géoredondantes de Flexible Server en Canada East, réplique RA-GZRS des pièces jointes, copie immuable) | Suppression des répliques et des conteneurs; sauvegardes gérées et copie immuable expirées à l'échéance de leur rétention, illisibles dès la destruction de la clé de l'établissement ([`02_architecture/15`](../02_architecture/15_hebergement_de_production_azure.md) § 10) | Dates d'échéance à inscrire à l'attestation; engagement de Microsoft sur les supports physiques ⛔ |
 | Environnements de test et de formation | Ne contiennent que des données fictives ou anonymisées (document 19; empreinte d'environnement, ADR-0086) | Vérifier qu'aucune copie anonymisée de l'établissement n'est conservée au-delà de son usage |
 
 ## 4. Sous-traitants
@@ -44,7 +45,9 @@ tiers (document 10) — le soumissionnaire obtient, avant la mise en service, un
 3. une attestation écrite, remise au soumissionnaire puis jointe à l'attestation remise à l'organisme.
 
 À la fin du contrat, le soumissionnaire avise chaque sous-traitant, recueille son attestation et la joint à la sienne.
-**Aucun engagement de sous-traitant n'est obtenu à ce jour** : l'hébergeur n'est pas désigné (E-10).
+**Aucun engagement de sous-traitant n'est obtenu à ce jour.** Le sous-traitant d'hébergement est désigné — Microsoft
+(Azure, ADR-0133) —; son engagement prend la forme de ses conditions des produits et de son addenda sur la protection
+des données, à joindre avec l'abonnement et à confronter aux trois points ci-dessus (⛔).
 
 ## 5. Attestation remise à l'organisme
 

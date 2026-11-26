@@ -110,7 +110,7 @@ flowchart LR
   P --> J[(Dossier et journal<br/>de l'établissement)]
 ```
 
-**Engagement (à signer)** : les données, documents, requêtes et résultats de l'organisme ne sont pas
+**Engagement (à signer — [dossier](24_dossier_a_signer.md), S-16)** : les données, documents, requêtes et résultats de l'organisme ne sont pas
 utilisés pour entraîner, réentraîner ou améliorer un modèle destiné à d'autres clients ou à un usage
 général sans autorisation écrite préalable de l'organisme. Avant qu'un moteur distant soit offert,
 le SOUMISSIONNAIRE verse au dossier la **clause contractuelle « sans entraînement »** du fournisseur

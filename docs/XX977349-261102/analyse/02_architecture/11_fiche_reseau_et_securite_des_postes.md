@@ -47,11 +47,12 @@ direct, puis relais TLS. Un poste limité au 443 joint l'appel par le relais san
 
 **Côté hébergement** (pour mémoire, sans effet sur le réseau de l'organisme) : 443/TCP public vers
 le relais — adresse IP dédiée, ou aiguillage SNI du 443 de l'hôte vers le port TLS du relais (5349)
-en passage TLS sans terminaison 🏗️; ports d'allocation du relais 49160-49200/UDP locaux à l'hôte.
+en passage TLS sans terminaison 🏗️; en production sur Azure, **adresse IP publique dédiée** sur Azure Load Balancer
+(ADR-0133, [15](15_hebergement_de_production_azure.md) § 4), non éprouvée; ports d'allocation du relais 49160-49200/UDP locaux à l'hôte.
 
 ## 4. DNS
 
-- Résolution publique des noms du §2 (enregistrements A/AAAA chez l'hébergeur 🏗️). Aucun
+- Résolution publique des noms du §2 (enregistrements A/AAAA dans Azure DNS en production, ADR-0133 🏗️). Aucun
   enregistrement interne, aucune zone de l'organisme à modifier.
 - Enregistrement CAA recommandé pour l'autorité de certification retenue (déploiement de référence :
   Let's Encrypt).

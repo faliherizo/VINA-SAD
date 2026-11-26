@@ -6,7 +6,12 @@
 > ce qui demande une décision ou un engagement chiffré est marqué « à fixer » et repris au § 7, puis
 > transmis à l'organisme ([questions_issues_de_la_realisation.md](../questions/questions_issues_de_la_realisation.md), § I).
 > Ce document ne vaut pas engagement signé : la déclaration du § 1 et la matrice du § 2 doivent être
-> signées par une personne habilitée du SOUMISSIONNAIRE.
+> signées par une personne habilitée du SOUMISSIONNAIRE. Les engagements de ce document sont réunis, avec leur bloc
+> de signature, dans le [dossier prêt à signer](24_dossier_a_signer.md) (S-01 à S-05, S-14).
+>
+> **Révision 2026-11-26 (ADR-0133)** : l'hébergeur de production est désigné — **Microsoft Azure, régions Canada
+> Central (principale) et Canada East (relève)**. Le serveur OVH de Beauharnois reste l'hébergement de développement
+> et de démonstration.
 
 | Critère | Section | Preuve dans le dépôt |
 |---|---|---|
@@ -32,7 +37,7 @@
 > sont énumérés au tableau 1.2, et s'engage à tenir cette liste à jour selon le mécanisme de veille
 > décrit au § 1.3.
 >
-> Signataire : *à fixer* · Fonction : *à fixer* · Date : *à fixer*
+> Signataire, fonction et date : bloc de signature au [dossier prêt à signer](24_dossier_a_signer.md), S-01.
 
 ### 1.2 Références et mécanismes qui les mettent en œuvre
 
@@ -46,7 +51,7 @@ contient ni le texte de ces lois ni d'avis juridique.
 | Loi sur l'accès aux documents des organismes publics et sur la protection des renseignements personnels (A-2.1), modifiée par la Loi 25 | Protection des renseignements personnels, incidents de confidentialité, EFVP | Registre des événements de sécurité à six rubriques (`TenirLeRegistreDeSecurite`); consentements par finalité (ADR-0028); destruction et attestation (`DetruireLesDonnees`, `AttestationEnPdf`) |
 | Loi sur les renseignements de santé et de services sociaux (R-22.1) | Accès aux renseignements de santé, journalisation | Journal inaltérable chaîné (ADR-0013), lectures journalisées (ADR-0031, `LecturesJournaliseesArchitectureTest`), cloisonnement par établissement (`CloisonnementMultiLocataireTest`) |
 | Directive gouvernementale sur la sécurité de l'information | Gestion des risques, vulnérabilités, accès | [03](03_gestion_des_vulnerabilites_et_correctifs.md), [05](05_processus_de_changement.md), ADR-0025 (identités), ADR-0037 (accès de soutien) |
-| Orientations du ministère de la Cybersécurité et du Numérique en matière infonuagique | Choix et qualification de l'hébergeur | **À confirmer par l'hébergeur** (classification Pb-E-M : QR-30) |
+| Orientations du ministère de la Cybersécurité et du Numérique en matière infonuagique | Choix et qualification de l'hébergeur | Hébergeur désigné : Microsoft Azure, régions canadiennes (ADR-0133); qualification au regard de la cote Pb-E-M **à confirmer** (QR-30) |
 | Cadre de certification TGV (Contrat 10.27) | Certification des produits technologiques | Aucune certification détenue (16.1, QR-28) |
 
 ### 1.3 Veille réglementaire
@@ -65,8 +70,9 @@ contient ni le texte de ces lois ni d'avis juridique.
 **R** réalise · **A** approuve et répond · **C** consulté · **I** informé.
 SOUM = SOUMISSIONNAIRE (EXP exploitation, DEV équipe produit, RSI-F responsable de la sécurité du
 fournisseur); ORG = organisme public et ses établissements (dont l'administrateur du tenant);
-HÉB = hébergeur infonuagique canadien (sous-traitant, **à désigner**); TIERS = autres tiers
-nommés au § 3.
+HÉB = hébergeur infonuagique : **Microsoft Azure**, régions Canada Central et Canada East, sous-traitant du
+SOUMISSIONNAIRE (ADR-0133; partage détaillé : [`02_architecture/15_hebergement_de_production_azure.md`](../02_architecture/15_hebergement_de_production_azure.md) § 6);
+TIERS = autres tiers nommés au § 3.
 
 Principe (13.2, 13.6) : le SOUMISSIONNAIRE est **A** sur toute ligne de son périmètre, y compris
 lorsque HÉB ou un TIERS réalise. L'organisme n'ouvre, ne coordonne ni ne suit d'incident auprès d'un
@@ -75,22 +81,22 @@ tiers du SOUMISSIONNAIRE.
 | # | Domaine (13.3) | SOUM | ORG | HÉB | TIERS | Ce que le dépôt établit / ce qui reste |
 |---:|---|:-:|:-:|:-:|:-:|---|
 | 1 | Application (API, interface web, application mobile) | R/A | C (paramétrage du tenant : R) | — | — | Code, essais et chaîne de livraison du dépôt; le paramétrage métier est dans les données de chaque tenant (`09` § 9.4) |
-| 2 | Systèmes d'exploitation | A | I | R | — | Images de base épinglées : `eclipse-temurin:21-jre-alpine`, `nginx-unprivileged:1.27-alpine`, `postgres:16-alpine`, `livekit-server:v1.9`, `coturn:4.6.3`; SE des hôtes **à confirmer par l'hébergeur** |
-| 3 | Bases de données | R/A | I | R (si base gérée) | — | PostgreSQL 16, schéma par Liquibase (`db.changelog-master.yaml`); service géré ou non : **à confirmer par l'hébergeur** |
+| 2 | Systèmes d'exploitation | A | I | R | — | Images de base épinglées : `eclipse-temurin:21-jre-alpine`, `nginx-unprivileged:1.27-alpine`, `postgres:16-alpine`, `livekit-server:v1.9`, `coturn:4.6.3`; hôtes, image de nœud AKS publiée et système de Flexible Server : Microsoft; mise à niveau des images de nœud : SOUM (ADR-0133) |
+| 3 | Bases de données | R/A | I | R (base gérée) | — | PostgreSQL 16, schéma par Liquibase (`db.changelog-master.yaml`); **Azure Database for PostgreSQL – Flexible Server** en haute disponibilité de zone (ADR-0133) : moteur, correctifs mineurs et réplication par Microsoft |
 | 4 | Intergiciels (serveur web, média, relais) | R/A | I | C | — | nginx (relais et en-têtes), LiveKit (média), coturn (relais TURN 443, ADR-0048); aucun courtier de messages |
-| 5 | Infrastructure (calcul, réseau, équilibreur, WAF) | A | I | R | TIERS si CDN/WAF | Topologie cible `09` § 9.2 (proposée, non en service) |
-| 6 | Stockage | A | I | R | — | Volume de base; stockage objet chiffré prévu (`09` § 9.2), non réalisé (chiffrement au repos : lot TI 3, QR-19) |
+| 5 | Infrastructure (calcul, réseau, équilibreur, WAF) | A | I | R | — | AKS, Application Gateway v2 + WAF, Load Balancer (ADR-0133); topologie cible `15` § 3 (non en service) |
+| 6 | Stockage | A | I | R | — | Azure Blob Storage (RA-GZRS) pour les pièces jointes chiffrées par établissement (ADR-0061); conteneurs à immuabilité verrouillée pour les témoins et la copie des sauvegardes (ADR-0133) |
 | 7 | Interfaces (OIDC, SMTP, IA, DCI, objets connectés; HL7 et I-CLSC à venir) | R/A | C (fournit IdP, relais SMTP, accès d'essai) | — | R (fournisseur IA retenu) | § 6 |
 | 8 | Surveillance | R/A | I | R (plateforme) | — | Sondes Actuator `liveness`/`readiness`; script de santé d'une pile unique (`01-ovh-vps.md` § 16); supervision outillée : lot TI 13 (non intégré) |
 | 9 | Incidents | R/A | C (déclare, priorise) | R (infrastructure) | C | [12_soutien_incidents_et_mco.md](12_soutien_incidents_et_mco.md) |
-| 10 | Sauvegardes et restaurations | A | I | R | — | Procédure d'une pile unique (`01-ovh-vps.md` §§ 14, 14.1 : vidage quotidien vérifié et chiffré, restauration); cible PITR `08` § 8.3; **à confirmer par l'hébergeur** |
+| 10 | Sauvegardes et restaurations | A | I | R | — | Sauvegardes gérées de Flexible Server (PITR, géoredondance en Canada East) et copie immuable indépendante (ADR-0133 § 3); mécanisme éprouvé en bac à sable (ADR-0107); procédure de démonstration OVH : `01-ovh-vps.md` §§ 14, 14.1 |
 | 11 | Correctifs | R/A | I (note de version) | R (infrastructure) | — | [03](03_gestion_des_vulnerabilites_et_correctifs.md), [04](04_registre_des_correctifs.md) |
 | 12 | Mises à niveau | R/A | C (changement majeur : acceptation) | R (infrastructure) | — | [05](05_processus_de_changement.md) § 5 |
 | 13 | Capacité | R/A | C (volumes prévus) | R | — | Plan et essai de fumée JMeter (`10_sla_sli_slo_essais_de_charge.md`); aucun essai sur l'hébergement cible |
-| 14 | Continuité et reprise | R/A | C (essais) | R | — | Cible `08` §§ 8.3-8.4 (proposée); essais de restauration : aucun résultat consigné |
+| 14 | Continuité et reprise | R/A | C (essais) | R | — | Cible `08` §§ 8.3-8.4; relève de Canada Central vers Canada East (`15` § 5); restauration éprouvée en bac à sable (ADR-0107), aucun essai sur Azure |
 
-Ce qui reste : désigner l'hébergeur (§ 3) et lui faire confirmer les lignes 2, 3, 5, 6, 10, 14;
-faire signer la matrice (Q-13.3).
+Ce qui reste : faire confirmer les lignes 2, 3, 5, 6, 10, 14 par les conditions de l'abonnement Azure (conditions
+des produits, addenda sur la protection des données) ⛔; signer la matrice ([dossier prêt à signer](24_dossier_a_signer.md), S-03).
 
 ---
 
@@ -98,16 +104,18 @@ faire signer la matrice (Q-13.3).
 
 | Tiers | Rôle | Données de l'organisme reçues | Statut dans le dépôt |
 |---|---|---|---|
-| Hébergeur infonuagique canadien | Calcul, stockage, réseau, sauvegardes | Toutes | **À désigner** (QR-30). Région canadienne imposée au contrat du tenant (`telesoin.hebergement.regions`, défaut « Canada — Québec, Canada — Ontario »). OVHcloud Beauharnois n'apparaît que pour une démonstration ou un pilote sur un serveur unique (`docs/deploiement/01-ovh-vps.md` § 1.1) |
+| **Microsoft (Azure)**, hébergeur infonuagique | Calcul, base gérée, stockage, coffre de clés, réseau, sauvegardes, supervision, pare-feu applicatif | Toutes | **Désigné le 2026-11-26** (ADR-0133) : Canada Central (Toronto) principale, Canada East (Québec) relève; Azure Policy limitant les emplacements à ces deux régions. Engagement écrit de sous-traitance et attestations SOC 2 / ISO à joindre avec l'abonnement ⛔; qualification Pb-E-M (QR-30). OVHcloud Beauharnois reste l'hébergement de développement et de démonstration (`docs/deploiement/01-ovh-vps.md` § 1.1), jamais la production |
 | Fournisseur d'un moteur d'IA distant (Anthropic, ou un fournisseur au protocole ouvert) | Rédaction de l'aide à l'interprétation, assistant, guide | Celles du système concerné ([15](15_declaration_de_l_intelligence_artificielle.md)) | **Aucun retenu par défaut** : règles locales; un moteur distant n'est offert qu'avec un lieu canadien déclaré et retenu par l'établissement sous autorisation écrite (ADR-0027) |
 | Relais SMTP | Notifications par courriel, sans contenu clinique | Adresse du destinataire | Relais **de l'établissement** (`PasserelleCourrielSmtp`); canal `aucun` par défaut (`telesoin.notifications.canal`) |
 | Fournisseur d'identités de l'établissement | Authentification fédérée | Identifiant, attributs approuvés | Fourni par l'organisme (ADR-0025, QR-29) |
 | Éditeurs de logiciels libres intégrés (Spring, Angular, Expo, PostgreSQL, LiveKit, coturn, nginx, Temurin) | Composantes du logiciel | Aucune (logiciel exécuté chez l'hébergeur) | Nomenclature CycloneDX ([02](02_nomenclature_logicielle_sbom.md)) |
 | GitHub (dépôt, Dependabot, Actions) | Chaîne de livraison | Aucune donnée de l'organisme (code seulement) | `.github/dependabot.yml`, `.github/workflows/securite-chaine-de-livraison.yml` |
 | Expo / EAS, Apple App Store, Google Play | Construction et distribution de l'application mobile | Aucune donnée de l'organisme | `telesoin-mobile/eas.json` (canaux `essai`, `production`); `projectId` « à-renseigner-par-eas-init » |
-| Billetterie, téléphonie sans frais, CDN/WAF, coffre de secrets, outil de supervision | Soutien et exploitation | Selon l'outil | **Non choisis** (Q-13.6) |
+| CDN/WAF, coffre de secrets, outil de supervision | Exploitation | Selon l'outil | **Retenus chez Microsoft** (ADR-0133) : Application Gateway + WAF (régional, aucun point de présence hors du Canada), Key Vault, Azure Monitor et Managed Grafana avec Prometheus dans AKS |
+| Billetterie | Soutien | Demandes de soutien | Billetterie de Télésoin (ADR-0105); un ITSM de l'organisme se brancherait derrière les mêmes ports |
+| Téléphonie sans frais | Soutien | Appels | **Non choisie** (Q-13.6, Q-14.1) |
 
-**Engagement de guichet unique (à signer)** : le SOUMISSIONNAIRE reçoit, qualifie et suit jusqu'à
+**Engagement de guichet unique (à signer — [dossier](24_dossier_a_signer.md), S-04)** : le SOUMISSIONNAIRE reçoit, qualifie et suit jusqu'à
 leur fermeture toutes les demandes et tous les incidents de l'organisme, y compris lorsque la cause
 relève d'un tiers du tableau ci-dessus; il coordonne lui-même le tiers et rend compte à l'organisme.
 
@@ -164,7 +172,7 @@ contient aucun calendrier de soutien.
 vulnérabilités ([03](03_gestion_des_vulnerabilites_et_correctifs.md) § 2). Une annonce de fin de
 soutien devient une demande de changement **majeur** ([05](05_processus_de_changement.md) § 1).
 
-**Engagement (à signer)** : tout abandon de soutien affectant la solution est annoncé à l'organisme
+**Engagement (à signer — [dossier](24_dossier_a_signer.md), S-05)** : tout abandon de soutien affectant la solution est annoncé à l'organisme
 au moins un an à l'avance (exigence 13.10), avec un plan de transition comprenant la version cible,
 les essais de non-régression, l'échéancier et la note de version (ADR-0038).
 
@@ -208,8 +216,8 @@ réelles (systèmes sources, cadre normatif I-CLSC, index régional, DCI) resten
 | Réf. | Point | Qui |
 |---|---|---|
 | Q-13.1 | Valider la liste des références réglementaires (§ 1.2) et fixer la fréquence de la veille | Soumissionnaire (conseil juridique); l'organisme peut compléter la liste |
-| Q-13.3 | Désigner l'hébergeur et lui faire confirmer les lignes 2, 3, 5, 6, 10, 14 de la matrice; signataire de la matrice | Soumissionnaire, hébergeur |
-| Q-13.6 | Choisir la billetterie, la téléphonie sans frais, le CDN/WAF, le coffre de secrets et l'outil de supervision; les ajouter à la liste des tiers | Soumissionnaire |
+| Q-13.3 | ~~Désigner l'hébergeur~~ — **tranché le 2026-11-26 : Microsoft Azure** (ADR-0133). Reste : confirmation des lignes 2, 3, 5, 6, 10, 14 par les conditions de l'abonnement; signature de la matrice (dossier, S-03) | Soumissionnaire, Microsoft |
+| Q-13.6 | CDN/WAF, coffre de secrets et supervision **retenus** (Azure, ADR-0133); billetterie réalisée (ADR-0105). Reste : la téléphonie sans frais | Soumissionnaire |
 | Q-13.10 | Relever les dates de fin de soutien de chaque composante à la date du dépôt; décider de la migration Spring Boot 4.x | Soumissionnaire |
 | Q-19.11 | Niveaux de service et coûts récurrents attendus par interface; fiches des interfaces HL7 / I-CLSC / index / DCI après QR-24 | Organisme, puis soumissionnaire |
 | QR-31 | Passerelle d'interface locale requise ou non (§ 4) | Organisme (question existante) |

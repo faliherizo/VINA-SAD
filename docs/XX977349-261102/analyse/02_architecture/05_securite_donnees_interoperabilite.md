@@ -148,4 +148,5 @@ insertion refusée, oubli du contexte, identités, contournements, garde), `Cloi
 barrières 1 et 2 : `CloisonnementMultiLocataireTest`, `CloisonnementParLocataireTest`,
 `LecturesCloisonneesSurPostgresTest`, `IntrusionHttpSurPostgresTest`.
 
-**Reste hors du logiciel** : le schéma physique avec les emplacements réels d'hébergement, qui dépend de l'hébergeur.
+**Schéma physique** : cible sur Microsoft Azure, Canada Central et Canada East ([15](15_hebergement_de_production_azure.md) § 3, ADR-0133).
+**Reste hors du logiciel** : les ressources réelles, relevées à la souscription de l'abonnement.

@@ -339,7 +339,7 @@ impact, dans les sections « Points ambigus » des parties A et B de ce document
 |---|---|
 | **Question** | Que recouvre la classification « **Pb-E-M** » (protégé B, intégrité élevée, disponibilité moyenne?), quelle grille de correspondance est attendue et quelle **qualification d'hébergeur** est exigée (fournisseur infonuagique qualifié par le gouvernement du Québec?)? |
 | **Source officielle** | Devis 20.3, 20.4; Contrat 10.23.04; Formulaire, annexe « Infrastructures informatiques pour l'hébergement ». |
-| **Statut / Prio** | Ouverte · **P0** (choix et coût de l'hébergement) |
+| **Statut / Prio** | Ouverte · **P0** — le soumissionnaire a retenu Microsoft Azure, régions canadiennes, le 2026-11-26 (ADR-0133); reste à confirmer que ce choix satisfait la cote Pb-E-M et quelle attestation joindre |
 
 ### QR-31 — Passerelle d'interface hébergée par le fournisseur
 
@@ -410,8 +410,8 @@ transmettre » distingue ce qui se pose à l'organisme de ce que le soumissionna
 | # | Question ou point à fixer | Critère | Livrable | À transmettre | Prio |
 |---|---|---|---|---|---|
 | Q-13.1 | Liste des références réglementaires à déclarer (l'organisme souhaite-t-il la compléter?) et fréquence de la veille | 13.1 | 10 § 1 | Oui (liste) / interne (veille, validation juridique) | P0 |
-| Q-13.3 | Hébergeur retenu et confirmation de ses lignes de la matrice des responsabilités; signataire | 13.2, 13.3 | 10 § 2 | Interne (dépend de QR-30) | P0 |
-| Q-13.6 | Choix de la billetterie, de la téléphonie sans frais, du CDN/WAF, du coffre de secrets et de l'outil de supervision | 13.6, 14.1 | 10 § 3 | Interne | P0 |
+| Q-13.3 | ~~Hébergeur retenu~~ — **tranché le 2026-11-26 : Microsoft Azure, Canada Central et Canada East** (ADR-0133). Reste : confirmation de ses lignes de la matrice par les conditions de l'abonnement; signature (dossier prêt, `05_gouvernance/24_dossier_a_signer.md`, S-03) | 13.2, 13.3 | 10 § 2 | Interne | P0 |
+| Q-13.6 | ~~Billetterie, CDN/WAF, coffre de secrets, supervision~~ — billetterie réalisée (ADR-0105); WAF, coffre et supervision retenus sur Azure (ADR-0133). Reste : la téléphonie sans frais | 13.6, 14.1 | 10 § 3 | Interne | P0 |
 | Q-13.10 | Dates de fin de soutien des composantes à la date du dépôt; migration Spring Boot 4.x | 13.10 | 10 § 5 | Interne | P0 |
 | Q-13.12a | Recalage des dates et des efforts sur le 31 mars 2027 (la feuille de route interne va à mars 2028) | 13.12 | 11 § 1 | Interne (dépend de QR-27) | P0 |
 | Q-13.12b | Ordre de mise en service des deux lots et disponibilité des équipes pilotes | 13.12 | 11 § 2 | Oui | P1 |

@@ -21,7 +21,7 @@
 
 ## 1. Propriété et absence d'utilisation secondaire (20.1)
 
-**Engagement (à signer)** : l'organisme public demeure propriétaire de ses données, documents,
+**Engagement (à signer — [dossier](24_dossier_a_signer.md), S-15)** : l'organisme public demeure propriétaire de ses données, documents,
 configurations et métadonnées (Contrat 10.09). Le SOUMISSIONNAIRE n'en fait **aucune utilisation
 secondaire, analytique ou d'intelligence artificielle** sans autorisation écrite de l'organisme.
 
@@ -66,7 +66,7 @@ au Contrat 10.23.04; la configuration des moteurs d'IA le refuse déjà au déma
 
 | Dépendance | Catégorie | Criticité pour le service | Données reçues | Inventaire source | Évaluation |
 |---|---|---|---|---|---|
-| Hébergeur canadien | Service infonuagique, sous-traitant | Critique | Toutes | À désigner (QR-30) | À la désignation |
+| Microsoft Azure (Canada Central, Canada East) | Service infonuagique, sous-traitant | Critique | Toutes | ADR-0133; [`02_architecture/15`](../02_architecture/15_hebergement_de_production_azure.md) | À la souscription; dépendance à un seul fournisseur atténuée par l'export complet et l'architecture en ports; qualification Pb-E-M (QR-30) |
 | PostgreSQL | Composant logiciel | Critique | Toutes (exécuté chez l'hébergeur) | Nomenclature, `docker-compose.yml` | Première revue |
 | Spring Boot, Java | Composant logiciel | Critique | — | Nomenclature | Première revue (soutien de la branche 3.5 : [10](10_gouvernance_raci_tiers_et_composantes.md) § 5) |
 | Angular, nginx | Composant logiciel | Critique | — | Nomenclature | Première revue |

@@ -26,9 +26,9 @@
 | Administration d'un établissement (`ROLE_TS_ADMINISTRATION`) | Application, par établissement | Second facteur imposé, ou MFA attestée par le fournisseur d'identités (`amr`); réauthentification avant toute modification d'administration (ADR-0025) | Revue par l'établissement |
 | Accès local autorisé (exception à la connexion institutionnelle) | Application | Motif fermé (URGENCE, EXPLOITATION, CONTINUITE), justification écrite, auteur, échéance de revue au plus d'un an; échu, il ne dispense plus de rien; journalisé `ADMINISTRER_LES_ACCES_LOCAUX` | Seconde approbation (§ 1.2) |
 | Accès de soutien aux données d'un établissement | Application | Demande motivée avec référence de billet, approuvée par l'établissement, bornée par son plafond, révocable, vérifiée à chaque requête, journalisée (ADR-0037) | — |
-| Comptes racines de l'infrastructure (console de l'hébergeur, hôtes, base) | Hébergeur | — | **À confirmer par l'hébergeur** : clés racines supprimées ou limitées, MFA matérielle |
+| Comptes racines de l'infrastructure (console de l'hébergeur, hôtes, base) | Azure (Entra ID, abonnement; ADR-0133) | — | Rôles permanents supprimés au profit de PIM (juste-à-temps, MFA, double approbation); clés d'accès partagé des comptes de stockage désactivées; à mettre en place à l'ouverture de l'abonnement ⛔ |
 | Comptes d'accès d'urgence (« bris de glace ») de l'infrastructure | Hébergeur, coffre | — | Comptes distincts, scellés dans le coffre |
-| Accès d'administration de l'infrastructure | Bastion proposé à accès juste-à-temps, MFA, session enregistrée (`09` § 9.2) | — | **À confirmer par l'hébergeur** |
+| Accès d'administration de l'infrastructure | Azure Bastion (enregistrement des sessions) et PIM, juste-à-temps, MFA (ADR-0133) | — | À mettre en place sur l'abonnement ⛔; conservation des sessions (Q-16.7b) |
 
 ### 1.2 Utilisation d'un compte racine ou d'accès d'urgence — deux niveaux d'approbation
 
@@ -61,8 +61,8 @@ l'organisme (Q-18.10b); elle n'est pas présumée.
   de l'exploitant; elle ne les écrit nulle part; un secret renouvelé prend effet au redémarrage
   (`CoffreParVariablesDEnvironnement`). Les secrets de client OIDC sont désignés par établissement par
   `env:NOM`, jamais saisis en clair (ADR-0025).
-- Le coffre lui-même (produit, région canadienne, journal d'accès, rotation) est **à choisir et à
-  confirmer par l'hébergeur** (Q-13.6). Le déploiement sur serveur unique ne fournit qu'un fichier
+- Le coffre lui-même est **Azure Key Vault Premium**, Canada Central (ADR-0133; adaptateur d'ADR-0060); journal
+  d'accès et rotation à régler sur l'abonnement ⛔. Le déploiement sur serveur unique ne fournit qu'un fichier
   `.env` en `chmod 600`, sans rotation tracée (`docs/deploiement/01-ovh-vps.md` § 18).
 
 ---
@@ -94,7 +94,7 @@ Tous sont fournis par l'environnement; aucun n'est versionné (`.env` ignoré, `
 | Clé de chiffrement des sauvegardes (serveur unique) | `TELESOIN_CLE_SAUVEGARDE` | Aucune | Sauvegarde en clair si absente (`01-ovh-vps.md` § 14) | Remplacée par le chiffrement de l'hébergeur (à confirmer) |
 | Certificat et clé privée du relais | `TELESOIN_RELAIS_CERTIFICATS` | Répertoire hors dépôt | — | Certificat de l'hébergement |
 | Clé d'API NVD de la CI | Coffre de la CI | — | Chaîne de livraison seulement | — |
-| Comptes d'infrastructure (hôtes, console, base gérée) | — | — | **À confirmer par l'hébergeur** | Inventaire tenu par l'exploitation |
+| Comptes d'infrastructure (abonnement Azure, Flexible Server, AKS) | — | — | À relever à l'ouverture de l'abonnement ⛔ | Inventaire tenu par l'exploitation, signé avant la mise en service ([dossier](24_dossier_a_signer.md), S-17) |
 
 ### 2.3 Procédure avant la mise en service (par environnement)
 

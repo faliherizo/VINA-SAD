@@ -10,16 +10,21 @@
 | Environnement | Usage | Données | Accès | Hébergement |
 |---|---|---|---|---|
 | Développement local | Poste de l'équipe (Docker Compose existant) | Synthétiques (modèle `demonstration`) | Équipe | Poste |
+| Démonstration | Démonstrations, essais d'intégration sur une pile unique | Synthétiques | Équipe, invités | **OVH, VPS de Beauharnois** (`docs/deploiement/01-ovh-vps.md`) — jamais la production |
 | Intégration | Chaque fusion sur `develop` : essais E2E, accessibilité, sécurité | Synthétiques | Équipe | Canada |
-| Acceptation | Validation par les établissements, essais de conformité de l'organisme | Synthétiques ou anonymisées | Équipe + établissements | Canada |
-| Formation | Formation des utilisateurs (US-309) | Synthétiques réalistes | Établissements | Canada |
-| Préproduction | Répétition de la mise en production, de la relève et de la destruction | Synthétiques | Exploitation | Canada, identique à la production |
-| Production | Service | Réelles | Utilisateurs autorisés | Canada, deux régions |
+| Acceptation | Validation par les établissements, essais de conformité de l'organisme | Synthétiques ou anonymisées | Équipe + établissements | Azure, Canada Central (abonnement distinct) |
+| Formation | Formation des utilisateurs (US-309) | Synthétiques réalistes | Établissements | Azure, Canada Central (abonnement distinct) |
+| Préproduction | Répétition de la mise en production, de la relève et de la destruction | Synthétiques | Exploitation | Azure, Canada Central et Canada East, identique à la production |
+| Production | Service | Réelles | Utilisateurs autorisés | **Microsoft Azure, Canada Central (principale) et Canada East (relève)** — ADR-0133 |
 
 Aucune donnée réelle hors de la production. Comptes, secrets, bases et clés distincts par
 environnement.
 
 ## 9.2 Topologie de production
+
+> Topologie **logique**, indépendante du fournisseur. Sa réalisation sur Microsoft Azure (hébergeur de production
+> désigné le 2026-11-26, ADR-0133) — services, schéma physique, ports, frontières de responsabilité — est au document
+> [15](15_hebergement_de_production_azure.md). Cible non en service : aucun abonnement souscrit.
 
 ```mermaid
 flowchart TB

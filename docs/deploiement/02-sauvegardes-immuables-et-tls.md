@@ -12,8 +12,12 @@ la reprise, exposer l'application en HTTPS.*
 | **Essais** | `SauvegardesImmuablesEtRestaurationTest`, `RelaisTlsTest` (module `telesoin-bootstrap`, `mvn verify`) |
 
 > **Ce qui est éprouvé, et où.** Tout ce chapitre est exécuté par les essais ci-dessus, en bac à sable : MinIO tient
-> lieu du stockage objet de l'hébergeur, un certificat d'essai tient lieu du certificat public. Le jour où
-> l'hébergeur est désigné (E-10, E-13), seules les **adresses, comptes et certificats** changent — pas la procédure.
+> lieu du stockage objet de l'hébergeur, un certificat d'essai tient lieu du certificat public.
+> **Hébergeur de production désigné le 2026-11-26 : Microsoft Azure (ADR-0133).** Azure Blob ne parle pas l'API S3 et
+> Flexible Server n'admet pas d'`archive_command` : en production, la base est sauvegardée par le service géré avec
+> une copie immuable indépendante, et ce chapitre devient le **repli** (pgBackRest en dépôt `azure` vers un conteneur
+> Blob à immuabilité verrouillée) si cette copie ne tient pas le RPO de 1 h. Il reste la référence des essais de
+> restauration (vérification table par table) et de la terminaison TLS.
 > Le vidage `pg_dump` du guide OVH (`01-ovh-vps.md` §14) reste utile comme copie logique portable d'une version de
 > PostgreSQL à l'autre; il ne donne ni restauration à un instant donné ni immuabilité.
 

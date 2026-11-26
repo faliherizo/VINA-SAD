@@ -60,6 +60,10 @@ fiabilité.
 | Perte du stockage objet | 2 h | 15 min | Réplication inter-région, versionnement des objets |
 | Compromission (rançongiciel) | 4 h | **1 h** (Devis 17.2) | Sauvegardes et journaux de transactions archivés au fil de l'eau (60 s au plus) dans un coffre à verrou d'objet en mode conformité, chiffrés, compte de sauvegarde séparé (ADR-0107) |
 
+Réalisation sur Microsoft Azure (ADR-0133) : réplique synchrone = haute disponibilité de zone de Flexible Server en
+Canada Central; 2e région = Canada East; stockage objet en RA-GZRS; mécanismes par scénario et preuves restant à
+produire au document [15](15_hebergement_de_production_azure.md) § 5. **Aucune cible n'est mesurée sur Azure.**
+
 Justification des cibles : la résolution P1 est de **3 h** (10.19.03); un RTO de 2 h laisse 1 h de
 marge entre la détection et la remise en service. Une interruption ≥ 5 jours étant un motif de
 résiliation, la relève inter-région est une nécessité contractuelle, pas un luxe.
@@ -68,12 +72,12 @@ résiliation, la relève inter-région est une nécessité contractuelle, pas un
 
 ```mermaid
 flowchart LR
-  subgraph R1[Région canadienne principale]
+  subgraph R1["Région principale — Azure Canada Central (Toronto)"]
     LB1[Équilibreur] --> A1[API ×N] --> P[(PostgreSQL primaire)]
     P -- synchrone --> S[(Réplique zone B)]
     A1 --> O1[(Objets chiffrés)]
   end
-  subgraph R2[Région canadienne de relève]
+  subgraph R2["Région de relève — Azure Canada East (Québec)"]
     LB2[Équilibreur en attente] --> A2[API à froid / à chaud réduit]
     D[(Réplique asynchrone)]
     O2[(Objets répliqués)]

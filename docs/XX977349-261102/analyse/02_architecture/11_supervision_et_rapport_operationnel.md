@@ -44,7 +44,7 @@ Prometheus (collecteur de fichiers texte ou passerelle) et rend un code de sorti
 d'échec. Son compte est un **accès local inventorié** (ADR-0025) sans autre droit que sa propre
 session; ses secrets (`TELESOIN_SONDE_*`) viennent de l'environnement. Vérifié : calcul TOTP contre les
 vecteurs de la RFC 6238; parcours contre une instance locale (voir le journal du lot TI 13). Non
-vérifié : exécution depuis deux régions (🏗️ hébergeur).
+vérifié : exécution depuis deux régions (🏗️ : Canada East vers Canada Central sur Azure, [15](15_hebergement_de_production_azure.md) § 8).
 
 ## 11.3 Règles et alertes
 
@@ -94,8 +94,9 @@ registre, P1/P2 sans attente, inhibition des alertes dérivées d'une instance i
 [`grafana/`](../../../../telesoin/outils/supervision/grafana). Secrets (`TELESOIN_SUPERVISION_JETON`,
 `TELESOIN_ALERTMANAGER_JETON`, `TELESOIN_GRAFANA_MOT_DE_PASSE`) tirés du `.env`, remis en secrets Docker.
 Preuve de bout en bout : `SupervisionDeBoutEnBoutSurPostgresTest` (Alertmanager réel → récepteur → PostgreSQL).
-Chez l'hébergeur, les mêmes fichiers s'installent sur sa supervision; l'astreinte et l'outil de billetterie
-s'ajoutent comme récepteurs d'Alertmanager.
+Sur Azure (ADR-0133), les mêmes fichiers s'installent dans AKS (Prometheus et Alertmanager), avec écriture distante
+vers Azure Monitor pour la conservation; l'astreinte et l'outil de billetterie s'ajoutent comme récepteurs
+d'Alertmanager.
 
 ## 11.4 Exemple de rapport opérationnel mensuel — sources
 

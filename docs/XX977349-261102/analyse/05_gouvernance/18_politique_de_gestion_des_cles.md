@@ -11,7 +11,7 @@ séquestre restent à fixer avec l'organisme (**QR-19**).
 |---|---|---|
 | Clé maîtresse d'un établissement (RSA 3072) | Coffre de clés (Azure Key Vault, région Canada) — ne le quitte jamais | Les clés de données de l'établissement |
 | Clé de données (AES-256, une par contenu) | Enveloppée par la clé maîtresse, à côté du contenu chiffré; en clair seulement en mémoire, le temps de l'opération | Un contenu (document, pièce jointe) |
-| Clés de l'hébergement (volumes, sauvegardes, journaux) | Service de l'hébergeur | Le stockage sous-jacent (🏗️, hors du logiciel) |
+| Clés de l'hébergement (volumes, sauvegardes, journaux) | Chiffrement de service d'Azure, **clés gérées par le client** au Key Vault de production (ADR-0133) | Le stockage sous-jacent (🏗️ : à démontrer sur l'abonnement) |
 
 ## 2. Cycle de vie
 

@@ -64,6 +64,8 @@ Markdown, mode d'emploi), selon les modalités du Contrat; la licence correspond
 
 ### 2.4 Engagement (à signer)
 
+Bloc de signature : [dossier prêt à signer](24_dossier_a_signer.md), S-09.
+
 Le SOUMISSIONNAIRE remet, **avant le début des activités de formation**, le plan détaillé précisant
 pour chaque clientèle : contenus, prérequis, durée, mode de prestation, matériel fourni et calendrier
 (15.6). La durée et le calendrier de chaque session sont à fixer avec l'organisme (Q-15.6).
@@ -77,7 +79,7 @@ pour chaque clientèle : contenus, prérequis, durée, mode de prestation, maté
 | Qualifier le changement | Un changement qui modifie substantiellement les processus de travail est **majeur** ([05](05_processus_de_changement.md) § 1) |
 | Documenter avant la mise à jour | Note de version publiée avant la date d'effet, rubrique « actions attendues » par public (ADR-0038) |
 | Mettre à jour la documentation | Le mode d'emploi est livré avec la version; le guide du formateur est régénéré **dans le même changement** (porte `GuideDuFormateurTest`) |
-| Former ou accompagner | Session ciblée sur les écrans et parcours modifiés, pour les clientèles touchées; sans frais additionnels lorsque prévu au Contrat (engagement à signer) |
+| Former ou accompagner | Session ciblée sur les écrans et parcours modifiés, pour les clientèles touchées; sans frais additionnels lorsque prévu au Contrat (engagement à signer — [dossier](24_dossier_a_signer.md), S-08) |
 
 ---
 

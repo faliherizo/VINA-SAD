@@ -23,7 +23,7 @@
 | Élément | Exigence reprise | Mise en œuvre proposée | État |
 |---|---|---|---|
 | Langue | Français (14.1; Contrat 10.03) | Personnel francophone; documentation et aide de l'application en français | Aide en français dans le dépôt |
-| Heures — soutien aux utilisateurs | 8 h à 17 h, heure du Québec, jours ouvrables (14.1) | Heures reprises telles quelles | Engagement à signer |
+| Heures — soutien aux utilisateurs | 8 h à 17 h, heure du Québec, jours ouvrables (14.1) | Heures reprises telles quelles | Engagement à signer — [dossier](24_dossier_a_signer.md), S-06 |
 | Heures — soutien technique | Heures de soutien technique du Contrat; niveaux 1 et 2 en dehors des heures (Contrat 10.19.02) | Astreinte pour les niveaux 1 et 2 | Organisation de l'astreinte *à fixer* (Q-14.2) |
 | Téléphone | Ligne sans frais (14.1, 14.2) | — | **Numéro à fixer** (Q-14.1) |
 | Moyen électronique | Au moins un (14.1, 14.2) | Billetterie de Télésoin (écran « Demandes de soutien ») et adresse de courriel du soutien | **Billetterie réalisée** (ADR-0105); adresse de courriel à fixer (Q-14.1); un ITSM de l'organisme se brancherait derrière les mêmes ports |
@@ -179,12 +179,12 @@ consigné, sa transmission est humaine — journal de réalisation, item 14).
 | Maintien des versions supportées | Veille des éditeurs, inventaire et préavis | [10](10_gouvernance_raci_tiers_et_composantes.md) § 5; Dependabot |
 | Maintenance des bases de données | Migrations Liquibase versionnées, appliquées au démarrage, vérifiées par somme de contrôle; `ddl-auto: validate` | `db.changelog-master.yaml`, `application.yml` |
 | Maintenance des interfaces fournies | Essais de contrat par adaptateur (assistant, guide, fédération) | `ContratDAssistantTest`, `ContratDuGuideTest`; interfaces HL7 à venir |
-| Renouvellement des composantes d'infrastructure | Réalisé par l'hébergeur sous la responsabilité du SOUMISSIONNAIRE | **À confirmer par l'hébergeur** |
+| Renouvellement des composantes d'infrastructure | Réalisé par Microsoft (Azure, ADR-0133) sous la responsabilité du SOUMISSIONNAIRE | Partage décrit ([`02_architecture/15`](../02_architecture/15_hebergement_de_production_azure.md) § 6); confirmation par les conditions de l'abonnement ⛔ |
 | Gestion de la capacité | Plan et essai JMeter; seuils SLO en CSV | `10_sla_sli_slo_essais_de_charge.md`, `telesoin/performance/` — aucun essai sur l'hébergement cible |
-| Sauvegardes et restaurations | § 5.1 | Procédure d'une pile unique; cible à confirmer par l'hébergeur |
+| Sauvegardes et restaurations | § 5.1 | Cible Azure (`15` § 5), mécanisme éprouvé en bac à sable (ADR-0107); aucun essai sur Azure |
 | Correction des vulnérabilités | Politique, délais, mesure compensatoire, registre | [03](03_gestion_des_vulnerabilites_et_correctifs.md), [04](04_registre_des_correctifs.md) |
 
-**Engagement (à signer)** : ces activités sont fournies sans frais additionnels autres que ceux
+**Engagement (à signer — [dossier](24_dossier_a_signer.md), S-07)** : ces activités sont fournies sans frais additionnels autres que ceux
 indiqués au bordereau de prix (14.6).
 
 ### 5.1 Continuité et sauvegarde — ce qui existe
