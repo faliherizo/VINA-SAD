@@ -199,6 +199,20 @@ class PaquetDuDossierZipTest {
     }
 
     @Test
+    @DisplayName("écrite sans fournisseur de sceau, l'archive s'arrête au manifeste : ni sceau ni signature")
+    void sansSceau() throws IOException {
+        java.io.ByteArrayOutputStream destination = new java.io.ByteArrayOutputStream();
+
+        PaquetDuDossierZip.ecrire(peuple(), destination);
+
+        Map<String, byte[]> fichiers = lire(destination.toByteArray());
+        assertThat(fichiers.keySet()).startsWith("dossier.pdf").endsWith("manifeste.json")
+                .doesNotContain("manifeste.sceau.json", "manifeste.p7s");
+        assertThat(new PaquetDuDossierZip().format())
+                .isEqualTo(ca.vinaitsolution.telesoin.domain.chronologie.FormatDuDossierExporte.ARCHIVE);
+    }
+
+    @Test
     @DisplayName("une écriture qui échoue ou un algorithme absent sont des pannes, non des archives tronquées")
     void pannes() {
         OutputStream enPanne = new OutputStream() {

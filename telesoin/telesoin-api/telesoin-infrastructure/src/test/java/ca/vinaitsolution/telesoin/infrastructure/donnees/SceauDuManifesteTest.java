@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.infrastructure.donnees;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.domain.signature.EmpreinteDuContenu;
 import ca.vinaitsolution.telesoin.domain.signature.SceauElectronique;
@@ -46,5 +47,21 @@ class SceauDuManifesteTest {
         assertThat(description.get("signature").asText()).isEqualTo(SceauDuManifeste.SIGNATURE);
         assertThat(description.get("horodate").asBoolean()).isTrue();
         assertThat(description.get("verification").asText()).contains("openssl cms -verify");
+    }
+
+    @Test
+    @DisplayName("une description du sceau impossible à écrire est une erreur dite, jamais un sceau vide ou tronqué")
+    void descriptionImpossible() {
+        Object illisible = new Object() {
+            @SuppressWarnings("unused")
+            public String getValeur() {
+                throw new IllegalArgumentException("illisible");
+            }
+        };
+
+        assertThatThrownBy(() -> SceauDuManifeste.json(illisible))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Description du sceau impossible à écrire.")
+                .hasCauseInstanceOf(com.fasterxml.jackson.core.JsonProcessingException.class);
     }
 }
