@@ -4,7 +4,6 @@ import ca.vinaitsolution.telesoin.domain.signature.SceauElectronique;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
-import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -48,12 +47,17 @@ public final class SceauDuManifeste {
         description.put("horodate", sceau.horodate());
         description.put("signature", sceau.signature().map(cms -> SIGNATURE).orElse(null));
         description.put("verification", sceau.signature().isPresent() ? VERIFICATION_CMS : VERIFICATION_INTERNE);
+        fichiers.put(DESCRIPTION, json(description));
+        sceau.signature().ifPresent(cms -> fichiers.put(SIGNATURE, Base64.getDecoder().decode(cms)));
+        return fichiers;
+    }
+
+    /* Visible des essais, comme DescriptionDuPaquet.json : le rattrapage imposé par Jackson y devient atteignable. */
+    static byte[] json(Object description) {
         try {
-            fichiers.put(DESCRIPTION, JSON.writeValueAsString(description).getBytes(StandardCharsets.UTF_8));
+            return JSON.writeValueAsBytes(description);
         } catch (JsonProcessingException impossible) {
             throw new IllegalStateException("Description du sceau impossible à écrire.", impossible);
         }
-        sceau.signature().ifPresent(cms -> fichiers.put(SIGNATURE, Base64.getDecoder().decode(cms)));
-        return fichiers;
     }
 }

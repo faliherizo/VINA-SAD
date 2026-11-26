@@ -7,6 +7,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import ca.vinaitsolution.telesoin.application.interfacage.RecevoirDICLSC;
 import ca.vinaitsolution.telesoin.application.interfacage.TransmettreAICLSC;
 import ca.vinaitsolution.telesoin.application.plateforme.GardeDesModules;
 import ca.vinaitsolution.telesoin.domain.interfacage.DepotDeFichiers;
@@ -57,5 +58,32 @@ class OrdonnanceurDeLaTransmissionICLSCTest {
                 new ConfigurationDesInterfaces.Garde(modules, null)).transmettre();
         verify(transmettre).executer(actif);
         verify(transmettre, never()).executer(inactif);
+    }
+
+    @Test
+    @DisplayName("chaque heure, seuls les établissements où le module des interfaces est actif reçoivent d'I-CLSC")
+    void recevoir() {
+        IdentifiantEtablissement actif = IdentifiantEtablissement.capitaleNationale();
+        IdentifiantEtablissement inactif = IdentifiantEtablissement.abitibiTemiscamingue();
+        DepotEtablissements etablissements = mock(DepotEtablissements.class);
+        when(etablissements.tous()).thenReturn(List.of(
+                Etablissement.inscrire(actif, "Capitale-Nationale", "essai", Instant.EPOCH),
+                Etablissement.inscrire(inactif, "Abitibi", "essai", Instant.EPOCH)));
+        GardeDesModules modules = mock(GardeDesModules.class);
+        when(modules.estActif(any(), any(CleDeModule.class))).thenAnswer(appel ->
+                ((ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation) appel.getArgument(0))
+                        .etablissement().equals(actif));
+        TransmettreAICLSC transmettre = mock(TransmettreAICLSC.class);
+        RecevoirDICLSC recevoir = mock(RecevoirDICLSC.class);
+        when(recevoir.executer(actif)).thenReturn(new RecevoirDICLSC.Bilan(2, 5));
+        OrdonnanceurDeLaTransmissionICLSC ordonnanceur = new OrdonnanceurDeLaTransmissionICLSC(transmettre,
+                etablissements, new ConfigurationDesInterfaces.Garde(modules, null));
+        ordonnanceur.recevoirAvec(recevoir);
+
+        ordonnanceur.recevoir();
+
+        verify(recevoir).executer(actif);
+        verify(recevoir, never()).executer(inactif);
+        verify(transmettre, never()).executer(any());
     }
 }

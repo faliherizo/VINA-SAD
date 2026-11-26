@@ -15,6 +15,7 @@ import ca.vinaitsolution.telesoin.domain.donnees.ProducteurDePaquet;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.infrastructure.donnees.ClesOpenPgpDEssai;
 import ca.vinaitsolution.telesoin.infrastructure.donnees.PerimetreDeLExport;
+import ca.vinaitsolution.telesoin.infrastructure.donnees.ProducteurDePaquetZip;
 import ca.vinaitsolution.telesoin.infrastructure.donnees.SchemaDeLaBase;
 import ca.vinaitsolution.telesoin.infrastructure.donnees.TableDuSchema;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -62,6 +63,10 @@ class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
     @Autowired private JdbcTemplate jdbc;
     @Autowired private SchemaDeLaBase schema;
     @Autowired private ProducteurDePaquet producteur;
+    @Autowired private javax.sql.DataSource source;
+    @Autowired private org.springframework.transaction.PlatformTransactionManager transactions;
+    @Autowired private ca.vinaitsolution.telesoin.domain.piecejointe.EntrepotDeDocuments entrepot;
+    @Autowired private ca.vinaitsolution.telesoin.domain.cles.ChiffrementDesDonnees chiffrement;
 
     private static MockHttpServletRequestBuilder en(MockHttpServletRequestBuilder requete,
                                                    IdentifiantEtablissement etablissement, String roles) {
@@ -559,6 +564,24 @@ class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
         mvc.perform(en(get("/api/administration/donnees/paquets"), ici, "ROLE_TS_PILOTAGE"))
                 .andExpect(status().isForbidden());
         mvc.perform(en(get(DEMANDES), ici, "ROLE_TS_EXTRACTION")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("des contenus sans sceau ni dossier FHIR : le paquet garde ses tables et son manifeste, sans fhir/ ni sceau")
+    void contenusSansSceauNiDossier() throws Exception {
+        IdentifiantEtablissement ici = nouvelEtablissement();
+        peupler(ici, "sanssceau");
+        ProducteurDePaquetZip.Contenus contenus = new ProducteurDePaquetZip.Contenus(entrepot, chiffrement);
+        ProducteurDePaquetZip sansSceau = new ProducteurDePaquetZip(schema, source, transactions, contenus);
+        java.io.ByteArrayOutputStream archive = new java.io.ByteArrayOutputStream();
+
+        sansSceau.produire(new EnTeteDuPaquet(UUID.randomUUID(), ici, Instant.now(), "admin"), archive);
+
+        Map<String, byte[]> paquet = decompresser(archive.toByteArray());
+        assertThat(paquet).containsKeys("manifeste.json", "dictionnaire.json", "donnees/usager.csv");
+        assertThat(texte(paquet, "donnees/usager.csv")).contains("Nom-sanssceau");
+        assertThat(paquet.keySet()).noneMatch(nom -> nom.startsWith("fhir/"))
+                .doesNotContain("manifeste.sceau.json", "manifeste.p7s");
     }
 
     @Test
