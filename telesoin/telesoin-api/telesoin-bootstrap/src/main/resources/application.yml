@@ -253,6 +253,10 @@ telesoin:
       # par défaut est en mode COMPLIANCE d'au moins « verrou-minimal » (12 mois : Devis 16.14). Adresse vide : aucun
       # témoin n'est déposé, et l'écran du journal le dit. « autorite » : certificat PEM de l'autorité du coffre; vide,
       # celles de la JVM. Bac à sable : le coffre MinIO du profil « sauvegarde » de la pile.
+      # « type » (ADR-0134) : « s3 » (défaut) ou « azure-blob » — production sur Azure (ADR-0133) : « adresse » est
+      # alors le point Blob du compte (https://<compte>.blob.core.windows.net), « seau » le conteneur à immuabilité au
+      # niveau de la version et à politique par défaut verrouillée; l'identité gérée s'authentifie (ni clé ni secret).
+      type: ${TELESOIN_ANCRAGE_TYPE:s3}
       adresse: ${TELESOIN_ANCRAGE_ADRESSE:}
       seau: ${TELESOIN_ANCRAGE_SEAU:telesoin-temoins-du-journal}
       region: ${TELESOIN_ANCRAGE_REGION:ca-central-1}
