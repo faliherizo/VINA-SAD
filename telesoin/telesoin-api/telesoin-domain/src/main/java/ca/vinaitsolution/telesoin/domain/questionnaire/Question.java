@@ -134,6 +134,14 @@ public record Question(String code, String libelle, String aide, TypeQuestion ty
     }
 
     /**
+     * La question se remplit-elle hors ligne pendant une visite (critère 6.8, ADR-0129) ? Ses propriétés enrichies —
+     * section, expression d'affichage, calcul, préremplissage — relèvent du moteur, qui ne vit que sur le serveur.
+     */
+    public boolean seRemplitHorsLigne() {
+        return type.seSaisitHorsLigne() && proprietes.estVide();
+    }
+
+    /**
      * Cette question est-elle posée, au vu des réponses déjà données ?
      *
      * <p>Sans condition, elle l'est toujours : c'est le cas de la très grande majorité, et faire

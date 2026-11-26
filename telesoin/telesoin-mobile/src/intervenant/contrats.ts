@@ -1,4 +1,4 @@
-import type { QuestionnaireAremplir } from '../services/contrats';
+import type { QuestionADEmander, QuestionnaireAremplir, TypeQuestion } from '../services/contrats';
 import type { PreuveEnvoyee } from './preuves';
 
 /**
@@ -39,9 +39,21 @@ export interface PlanDeTournee {
   }[];
 }
 
+/**
+ * Types qu'une question de la tournée peut porter : ceux de l'application de l'usager, plus la date (« AAAA-MM-JJ ») et
+ * le choix multiple (codes séparés par des virgules), saisis hors ligne depuis ADR-0129. La valeur calculée n'en est
+ * pas : le formulaire qui en porte reste en ligne.
+ */
+export type TypeDeQuestionDeTournee = TypeQuestion | 'DATE' | 'CHOIX_MULTIPLE';
+
+export interface QuestionDeTournee extends Omit<QuestionADEmander, 'type'> {
+  readonly type: TypeDeQuestionDeTournee;
+}
+
 /** Un formulaire emporté; sans questions s'il ne se remplit qu'en ligne. */
-export interface FormulaireDeTournee extends QuestionnaireAremplir {
+export interface FormulaireDeTournee extends Omit<QuestionnaireAremplir, 'questions'> {
   readonly remplissable: boolean;
+  readonly questions: readonly QuestionDeTournee[];
 }
 
 export interface DossierDeTournee {

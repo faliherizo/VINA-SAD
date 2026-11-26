@@ -110,6 +110,17 @@ public record VersionQuestionnaire(String code, int numeroVersion, String titre,
         return !estRenduMobile(questions, sections, validations, applicabilite);
     }
 
+    /**
+     * La version se remplit-elle hors ligne, dans la tournée de l'intervenant (critère 6.8, ADR-0118, ADR-0129) ? Oui
+     * si l'appareil n'a rien à évaluer : ni section répétée, ni validation croisée, ni règle d'applicabilité, ni
+     * question calculée ou à propriétés enrichies. Dates et choix multiples s'y saisissent; le serveur revalide tout
+     * à la synchronisation.
+     */
+    public boolean seRemplitHorsLigne() {
+        return sections.isEmpty() && validations.isEmpty() && applicabilite.estUniverselle()
+                && questions.stream().allMatch(Question::seRemplitHorsLigne);
+    }
+
     public Optional<Section> section(String codeSection) {
         return sections.stream().filter(section -> section.code().equals(codeSection)).findFirst();
     }

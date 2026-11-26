@@ -4,7 +4,7 @@ import { describe, it } from 'node:test';
 import { questionsPosees } from '../../local/parcours';
 import { FormulaireDeTournee } from '../contrats';
 import { FileDeSaisies } from '../file-de-saisies';
-import { construireFormulaire, formulairesDe } from '../formulaires';
+import { basculerUnChoix, codesChoisis, construireFormulaire, formulairesDe } from '../formulaires';
 import { libelleDeLaNature, lignesDeLElement } from '../libelles';
 import { coffreChiffre, HorlogeReglable, identifiantsSuivis, PAQUET, VISITE } from './doublures';
 
@@ -15,6 +15,18 @@ const FORMULAIRE: FormulaireDeTournee = {
     { code: 'Q2', libelle: 'Combien?', type: 'NUMERIQUE', choix: [], obligatoire: true,
       condition: { codeQuestion: 'Q1', valeursAttendues: ['OUI'] } },
     { code: 'Q3', libelle: 'Remarque', type: 'TEXTE', choix: [], obligatoire: false },
+  ],
+};
+
+const AIDES = [{ code: 'CANNE', libelle: 'Canne' }, { code: 'MARCHETTE', libelle: 'Marchette' },
+  { code: 'FAUTEUIL', libelle: 'Fauteuil' }];
+
+/** ADR-0129 : une date et un choix multiple, remplis hors ligne. */
+const VISITE_A_DOMICILE: FormulaireDeTournee = {
+  code: 'VISITE', numeroVersion: 1, titre: 'Visite à domicile', remplissable: true,
+  questions: [
+    { code: 'CHUTE_LE', libelle: 'Dernière chute', type: 'DATE', choix: [], obligatoire: true },
+    { code: 'AIDES', libelle: 'Aides', type: 'CHOIX_MULTIPLE', choix: AIDES, obligatoire: false },
   ],
 };
 
@@ -40,6 +52,36 @@ describe('Formulaires de la tournée hors ligne (6.8)', () => {
       { erreur: 'Répondez aux questions obligatoires : Combien?' });
     assert.deepEqual(construireFormulaire(FORMULAIRE, { Q1: 'OUI', Q2: 'deux' }),
       { erreur: 'Écrivez un nombre à : Combien?' });
+  });
+
+  it('coche et décoche un choix multiple dans l’ordre des choix offerts (ADR-0129)', () => {
+    assert.equal(basculerUnChoix('', 'FAUTEUIL', AIDES), 'FAUTEUIL');
+    assert.equal(basculerUnChoix('FAUTEUIL', 'CANNE', AIDES), 'CANNE,FAUTEUIL');
+    assert.equal(basculerUnChoix('CANNE,FAUTEUIL', 'CANNE', AIDES), 'FAUTEUIL');
+    assert.deepEqual(codesChoisis(' CANNE , ,MARCHETTE'), ['CANNE', 'MARCHETTE']);
+  });
+
+  it('accepte une date qui existe et des choix offerts, tels que le serveur les lit (ADR-0129)', () => {
+    assert.deepEqual(construireFormulaire(VISITE_A_DOMICILE, { CHUTE_LE: ' 2024-02-29 ', AIDES: 'CANNE,MARCHETTE' }),
+      { contenu: { code: 'VISITE', numeroVersion: 1, reponses: { CHUTE_LE: '2024-02-29', AIDES: 'CANNE,MARCHETTE' } } });
+    assert.deepEqual(construireFormulaire(VISITE_A_DOMICILE, { CHUTE_LE: '2027-03-01', AIDES: '' }),
+      { contenu: { code: 'VISITE', numeroVersion: 1, reponses: { CHUTE_LE: '2027-03-01' } } });
+  });
+
+  it('dit quelle date ou quel choix ne se lit pas (ADR-0129)', () => {
+    const date = 'Écrivez une date qui existe, au format AAAA-MM-JJ, à : Dernière chute';
+    assert.deepEqual(construireFormulaire(VISITE_A_DOMICILE, { CHUTE_LE: '2027-02-30' }), { erreur: date });
+    assert.deepEqual(construireFormulaire(VISITE_A_DOMICILE, { CHUTE_LE: '01/03/2027' }), { erreur: date });
+    assert.deepEqual(construireFormulaire(VISITE_A_DOMICILE, { CHUTE_LE: '2027-13-01' }), { erreur: date });
+    const choix = 'Cochez seulement des choix offerts à : Aides';
+    assert.deepEqual(construireFormulaire(VISITE_A_DOMICILE, { CHUTE_LE: '2027-03-01', AIDES: 'CANNE,BEQUILLE' }),
+      { erreur: choix });
+    assert.deepEqual(construireFormulaire(VISITE_A_DOMICILE, { CHUTE_LE: '2027-03-01', AIDES: 'CANNE,CANNE' }),
+      { erreur: choix });
+    assert.deepEqual(construireFormulaire(VISITE_A_DOMICILE, { CHUTE_LE: '2027-03-01', AIDES: ',' }),
+      { erreur: choix });
+    assert.deepEqual(construireFormulaire(VISITE_A_DOMICILE, {}),
+      { erreur: 'Répondez aux questions obligatoires : Dernière chute' });
   });
 
   it('entre dans la file chiffrée et s’y nomme', async () => {

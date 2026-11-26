@@ -12,9 +12,11 @@ import ca.vinaitsolution.telesoin.domain.questionnaire.Applicabilite;
 import ca.vinaitsolution.telesoin.domain.questionnaire.Choix;
 import ca.vinaitsolution.telesoin.domain.questionnaire.ConditionAffichage;
 import ca.vinaitsolution.telesoin.domain.questionnaire.Destination;
+import ca.vinaitsolution.telesoin.domain.questionnaire.ProprietesDuChamp;
 import ca.vinaitsolution.telesoin.domain.questionnaire.Question;
 import ca.vinaitsolution.telesoin.domain.questionnaire.TypeQuestion;
 import ca.vinaitsolution.telesoin.domain.questionnaire.VersionQuestionnaire;
+import ca.vinaitsolution.telesoin.domain.questionnaire.expression.Expression;
 import ca.vinaitsolution.telesoin.domain.servicerendu.ModeDeConfirmation;
 import ca.vinaitsolution.telesoin.domain.tournee.FormulaireDeTournee;
 import java.time.Clock;
@@ -52,9 +54,24 @@ class AdaptateursDesFormulairesDeTerrainTest {
         assertThat(emporte.questions().getFirst().condition()).isNull();
 
         VersionQuestionnaire dates = new VersionQuestionnaire("DATES", 1, "Dates", List.of(
-                new Question("D", "Quand?", null, TypeQuestion.DATE, List.of(), true)), List.of(), LE,
-                Destination.INTERVENANT);
-        assertThat(AdaptateursDesFormulairesDeTerrain.formulaire(dates)).satisfies(enLigne -> {
+                new Question("D", "Quand?", null, TypeQuestion.DATE, List.of(), true),
+                new Question("M", "Aides", null, TypeQuestion.CHOIX_MULTIPLE,
+                        List.of(new Choix("CANNE", "Canne"), new Choix("MARCHETTE", "Marchette")), false)),
+                List.of(), LE, Destination.INTERVENANT);
+        assertThat(AdaptateursDesFormulairesDeTerrain.formulaire(dates)).as("ADR-0129").satisfies(horsLigne -> {
+            assertThat(horsLigne.remplissable()).isTrue();
+            assertThat(horsLigne.questions()).extracting(FormulaireDeTournee.QuestionDeTournee::type)
+                    .containsExactly("DATE", "CHOIX_MULTIPLE");
+            assertThat(horsLigne.questions().get(1).choix()).extracting(FormulaireDeTournee.ChoixDeTournee::code)
+                    .containsExactly("CANNE", "MARCHETTE");
+        });
+
+        VersionQuestionnaire calcul = new VersionQuestionnaire("IMC", 1, "IMC", List.of(
+                new Question("POIDS", "Poids", null, TypeQuestion.NUMERIQUE, List.of(), true),
+                new Question("IMC", "IMC", null, TypeQuestion.CALCUL, List.of(), false, null,
+                        new ProprietesDuChamp(null, null, Expression.analyser("POIDS / 2"), null))),
+                List.of(), LE, Destination.INTERVENANT);
+        assertThat(AdaptateursDesFormulairesDeTerrain.formulaire(calcul)).satisfies(enLigne -> {
             assertThat(enLigne.remplissable()).isFalse();
             assertThat(enLigne.questions()).isEmpty();
         });
