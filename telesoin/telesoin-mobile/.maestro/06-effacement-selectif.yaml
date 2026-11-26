@@ -1,0 +1,22 @@
+# MG-03 (US-514) : l'ordre d'effacement poussé par la console, l'application revenue au premier plan efface la
+# tournée, les saisies en attente et la session. iOS relit NSUserDefaults au lancement (RELANCER=oui).
+appId: ca.vinaitsolution.telesoin
+name: MG-03 effacement sélectif commandé par la configuration gérée
+tags: [us-514]
+---
+- runFlow:
+    when:
+      true: ${RELANCER === 'oui'}
+    commands:
+      - stopApp
+      - launchApp
+- runFlow:
+    when:
+      true: ${RELANCER !== 'oui'}
+    commands:
+      - launchApp
+- extendedWaitUntil:
+    visible: "Votre organisation a effacé de cet appareil la tournée, les saisies en attente et la session\\."
+    timeout: 120000
+- assertVisible: "Votre identifiant"
+- takeScreenshot: MG-03-efface

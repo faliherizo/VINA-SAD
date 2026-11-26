@@ -1,0 +1,59 @@
+{
+  "compte": { "identifiant": "inf.roy", "motDePasse": "Telesoin2026!" },
+  "session": {
+    "identifiant": "22222222-2222-4222-8222-222222222222",
+    "nomAffichage": "Anne Roy",
+    "etablissement": "SQ-CN",
+    "nomEtablissement": "Capitale-Nationale",
+    "roles": ["ROLE_TS_INTERVENANT"],
+    "motDePasseAChanger": false,
+    "jetonAntiRejeu": "jeton-de-demonstration"
+  },
+  "navigation": ["tournee", "compte"],
+  "modules": [],
+  "tournee": {
+    "intervenant": "inf.roy",
+    "du": "AUJOURDHUI",
+    "au": "AUJOURDHUI",
+    "telechargeA": "MAINTENANT",
+    "expireA": "2099-01-01T00:00:00Z",
+    "visites": [
+      {
+        "occurrence": "o-1", "jour": "AUJOURDHUI", "debut": "09:00", "fin": "09:45", "mode": "Domicile",
+        "service": "Soins infirmiers", "lieu": null, "usager": "u-1", "annulee": false, "versionDuService": 0
+      }
+    ],
+    "dossiers": [
+      {
+        "usager": "u-1", "nom": "Tremblay, Louise", "adresse": "12 rue des Érables, Rimouski",
+        "consignes": ["Chien dans la cour : sonner avant d'entrer"], "plans": []
+      }
+    ],
+    "listes": {
+      "statuts": [{ "id": "st-1", "libelle": "Réalisé", "nature": "REALISE", "precisionExigee": false }],
+      "motifs": [],
+      "typesDeNote": [{ "id": "tn-1", "libelle": "Visite", "nature": null, "precisionExigee": false }]
+    },
+    "trajet": null
+  },
+  "marqueurs": {
+    "usager": "Tremblay, Louise",
+    "consigne": "Chien dans la cour",
+    "brouillon": "Pansement refait au talon",
+    "noteHorsLigne": "Saisie en mode avion au talon"
+  },
+  "configurationGeree": {
+    "racineApiImposee": "https://telesoin.exemple.ca",
+    "racineApiRefusee": "http://telesoin.exemple.ca",
+    "ordreDEffacement": "ordre-demonstration-1"
+  },
+  "attendus": {
+    "chiffre": "Tournée gardée chiffrée sur l'appareil; la clé est dans le trousseau du système.",
+    "brouillonChiffre": "Note en cours gardée chiffrée sur l’appareil : elle se reprend après fermeture.",
+    "horsLigne": "Hors ligne : tournée téléchargée le",
+    "enFile": "Saisie gardée sur l’appareil; elle partira au retour du réseau.",
+    "effacee": "Votre organisation a effacé de cet appareil la tournée, les saisies en attente et la session.",
+    "serveurImpose": "Serveur réglé par votre organisation : https://telesoin.exemple.ca",
+    "refusRacine": "Réglage de votre organisation écarté — racineApi"
+  }
+}

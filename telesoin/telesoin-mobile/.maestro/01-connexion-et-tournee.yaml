@@ -1,0 +1,37 @@
+# AP-01, AP-02 (US-513) : connexion, tournée téléchargée puis gardée chiffrée, brouillon de note gardé au coffre.
+appId: ca.vinaitsolution.telesoin
+name: AP-01 AP-02 connexion, tournée chiffrée et brouillon
+tags: [us-513]
+env:
+  IDENTIFIANT: inf.roy
+  MOT_DE_PASSE: Telesoin2026!
+  BROUILLON: Pansement refait au talon
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- runFlow: sous-parcours/se-connecter.yaml
+- extendedWaitUntil:
+    visible: "Tournée à jour, téléchargée à l’instant\\."
+    timeout: 60000
+- assertVisible: "Tournée gardée chiffrée sur l'appareil; la clé est dans le trousseau du système\\."
+- takeScreenshot: AP-01-tournee
+- scrollUntilVisible:
+    element: ".*Tremblay, Louise.*Ouvrir la fiche"
+    direction: DOWN
+- tapOn: ".*Tremblay, Louise.*Ouvrir la fiche"
+- assertVisible: ".*Chien dans la cour.*"
+- takeScreenshot: AP-01-fiche
+- scrollUntilVisible:
+    element: "Texte de la note"
+    direction: DOWN
+- tapOn: "Texte de la note"
+- inputText: ${BROUILLON}
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Note en cours gardée chiffrée sur l’appareil.*"
+    direction: DOWN
+# Le brouillon part au coffre après 800 ms de silence de frappe.
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: AP-02-brouillon

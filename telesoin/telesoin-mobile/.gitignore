@@ -8,3 +8,8 @@ dist-web/
 
 # Essais compilés de la tournée hors ligne et leur rapport de couverture (npm test).
 .essais/
+
+# Projets natifs engendrés par « expo prebuild » (CNG, ADR-0132) : jamais versionnés, reproduits par outils/demontrer-sur-appareils.sh.
+android/
+ios/
+.maestro/resultats/

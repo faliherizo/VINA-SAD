@@ -1,0 +1,40 @@
+# AP-05, AP-06 (US-513) : réseau coupé par le script avant ce parcours; tournée rouverte de l'appareil, note mise en file.
+appId: ca.vinaitsolution.telesoin
+name: AP-05 AP-06 saisie hors ligne
+tags: [us-513]
+env:
+  NOTE: Saisie en mode avion au talon
+---
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Hors ligne : tournée téléchargée le .*"
+    timeout: 90000
+- takeScreenshot: AP-05-hors-ligne
+- scrollUntilVisible:
+    element: ".*Tremblay, Louise.*Ouvrir la fiche"
+    direction: DOWN
+- tapOn: ".*Tremblay, Louise.*Ouvrir la fiche"
+- assertVisible: ".*Chien dans la cour.*"
+- scrollUntilVisible:
+    element: "Visite"
+    direction: DOWN
+- tapOn:
+    text: "Visite"
+- scrollUntilVisible:
+    element: "Texte de la note"
+    direction: DOWN
+- tapOn: "Texte de la note"
+- eraseText: 60
+- inputText: ${NOTE}
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Mettre la note en file"
+    direction: DOWN
+- tapOn: "Mettre la note en file"
+- scrollUntilVisible:
+    element: "Note — En attente d’envoi"
+    direction: DOWN
+    timeout: 30000
+- assertVisible: "Note — En attente d’envoi"
+- takeScreenshot: AP-06-en-file

@@ -1,0 +1,12 @@
+# MG-02 (US-514) : une adresse en clair poussée par la console est écartée, et l'écran le dit.
+appId: ca.vinaitsolution.telesoin
+name: MG-02 adresse en clair écartée
+tags: [us-514]
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Réglage de votre organisation écarté — racineApi : .*"
+    timeout: 120000
+- assertVisible: ".*Adresse du serveur"
+- takeScreenshot: MG-02-adresse-ecartee
+- stopApp

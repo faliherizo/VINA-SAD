@@ -1,0 +1,17 @@
+# OR-03, OR-04 (US-515) : la tournée et ses deux onglets, dans l'orientation demandée.
+appId: ca.vinaitsolution.telesoin
+name: OR-03 OR-04 tournée selon l'orientation
+tags: [us-515]
+---
+- launchApp
+- setOrientation: ${ORIENTATION || 'PORTRAIT'}
+- extendedWaitUntil:
+    visible: "Ma tournée"
+    timeout: 120000
+- assertVisible: "Tournée"
+- assertVisible: "Compte"
+- takeScreenshot: OR-tournee-${NOM || 'PORTRAIT'}
+- scrollUntilVisible:
+    element: ".*Tremblay, Louise.*Ouvrir la fiche"
+    direction: DOWN
+- assertVisible: ".*Tremblay, Louise.*Ouvrir la fiche"

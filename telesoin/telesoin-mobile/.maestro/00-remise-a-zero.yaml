@@ -1,0 +1,11 @@
+# Application neuve : données et trousseau effacés, puis arrêtée — le script peut alors injecter la configuration gérée.
+appId: ca.vinaitsolution.telesoin
+name: Remise à zéro
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible: "Votre identifiant"
+    timeout: 180000
+- stopApp
