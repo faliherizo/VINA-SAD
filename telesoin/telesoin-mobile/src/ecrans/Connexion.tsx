@@ -3,7 +3,16 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 
 import { GrosBouton } from '../composants/GrosBouton';
 import { Ecran, useContenuBorne } from '../navigation';
-import { acheverAvecLeSecondFacteur, mesAcces, ouvrirUneSession } from '../services/api';
+import {
+  AUCUNE_CONFIGURATION_GEREE,
+  ConfigurationGeree,
+  etablissementPermis,
+  libellesDeLaConfigurationGeree,
+  racineEnVigueur,
+  refusADire,
+  refusDEtablissement,
+} from '../geree/configuration-geree';
+import { acheverAvecLeSecondFacteur, fermerLaSessionServeur, mesAcces, ouvrirUneSession } from '../services/api';
 import { UsagerAccessible, VueSession } from '../services/contrats';
 import { preparerLIdentite, Session } from '../services/session';
 import { theme } from '../theme';
@@ -39,9 +48,15 @@ interface Proprietes {
   readonly onConnexion: (session: Session) => void;
   /** Vrai si le serveur vient de révoquer la session, et l'appareil d'être effacé. */
   readonly revoquee?: boolean;
+  /** Ce que la console MDM de l'organisme impose (critère 23.8, ADR-0129); rien par défaut. */
+  readonly geree?: ConfigurationGeree;
+  /** Vrai si un ordre d'effacement sélectif de l'organisme vient d'être appliqué. */
+  readonly effacee?: boolean;
 }
 
-export function Connexion({ racineParDefaut, onConnexion, revoquee = false }: Proprietes) {
+export function Connexion({
+  racineParDefaut, onConnexion, revoquee = false, geree = AUCUNE_CONFIGURATION_GEREE, effacee = false,
+}: Proprietes) {
   // Bornée et centrée sur tablette ou téléphone couché (Devis 23.6).
   const borne = useContenuBorne();
   const [racine, setRacine] = useState(racineParDefaut);
@@ -56,7 +71,8 @@ export function Connexion({ racineParDefaut, onConnexion, revoquee = false }: Pr
   const [parCodeDeSecours, setParCodeDeSecours] = useState(false);
   const [code, setCode] = useState('');
 
-  const adresse = racine.trim().replace(/\/+$/, '');
+  // L'adresse imposée par l'organisation prime sur celle que la personne saisirait (ADR-0129).
+  const adresse = racineEnVigueur(geree, racine.trim().replace(/\/+$/, ''));
 
   const continuer = async () => {
     setEnCours(true);
@@ -110,6 +126,15 @@ export function Connexion({ racineParDefaut, onConnexion, revoquee = false }: Pr
    * de demander qui l'on accompagne.
    */
   const poursuivreAvec = async (session: VueSession) => {
+    /*
+     * Appareil réservé à un établissement par la console MDM : un compte d'ailleurs n'y ouvre pas de session, et le
+     * serveur la ferme aussitôt — les données de deux organisations ne se côtoient pas sur le même appareil.
+     */
+    if (!etablissementPermis(geree, session.etablissement)) {
+      await fermerLaSessionServeur();
+      setEchec(refusDEtablissement(geree));
+      return;
+    }
     const identite = {
       racineApi: adresse,
       identifiantUtilisateur: session.identifiant,
@@ -309,6 +334,14 @@ export function Connexion({ racineParDefaut, onConnexion, revoquee = false }: Pr
           Votre accès a été retiré par votre établissement. Ce que cet appareil gardait a été effacé.
         </Text>
       ) : null}
+      {effacee ? (
+        <Text style={styles.precision} accessibilityRole="alert">
+          {libellesDeLaConfigurationGeree.effacee}
+        </Text>
+      ) : null}
+      {refusADire(geree).map((refus) => (
+        <Text key={refus} style={styles.echec} accessibilityRole="alert">{refus}</Text>
+      ))}
 
       <View style={styles.champBloc}>
         <Text style={styles.etiquette} nativeID="etiquette-identifiant">
@@ -346,37 +379,43 @@ export function Connexion({ racineParDefaut, onConnexion, revoquee = false }: Pr
         />
       </View>
 
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ expanded: adresseVisible }}
-        style={styles.repli}
-        onPress={() => setAdresseVisible((visible) => !visible)}
-      >
-        <Text style={styles.replisTexte}>
-          {adresseVisible ? '▾' : '▸'} Adresse du serveur
-        </Text>
-      </Pressable>
+      {geree.racineApi !== null ? (
+        <Text style={styles.precision}>{libellesDeLaConfigurationGeree.serveurImpose + adresse}</Text>
+      ) : (
+        <>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: adresseVisible }}
+            style={styles.repli}
+            onPress={() => setAdresseVisible((visible) => !visible)}
+          >
+            <Text style={styles.replisTexte}>
+              {adresseVisible ? '▾' : '▸'} Adresse du serveur
+            </Text>
+          </Pressable>
 
-      {adresseVisible ? (
-        <View style={styles.champBloc}>
-          <Text style={styles.etiquette} nativeID="etiquette-adresse">
-            Adresse du serveur
-          </Text>
-          <TextInput
-            accessibilityLabelledBy="etiquette-adresse"
-            accessibilityLabel="Adresse du serveur"
-            style={styles.champ}
-            value={racine}
-            onChangeText={setRacine}
-            autoCapitalize="none"
-            autoCorrect={false}
-            keyboardType="url"
-          />
-          <Text style={styles.precision}>
-            À modifier seulement si l'équipe technique vous l'a demandé.
-          </Text>
-        </View>
-      ) : null}
+          {adresseVisible ? (
+            <View style={styles.champBloc}>
+              <Text style={styles.etiquette} nativeID="etiquette-adresse">
+                Adresse du serveur
+              </Text>
+              <TextInput
+                accessibilityLabelledBy="etiquette-adresse"
+                accessibilityLabel="Adresse du serveur"
+                style={styles.champ}
+                value={racine}
+                onChangeText={setRacine}
+                autoCapitalize="none"
+                autoCorrect={false}
+                keyboardType="url"
+              />
+              <Text style={styles.precision}>
+                À modifier seulement si l'équipe technique vous l'a demandé.
+              </Text>
+            </View>
+          ) : null}
+        </>
+      )}
 
       {echec ? (
         <Text style={styles.echec} accessibilityRole="alert">

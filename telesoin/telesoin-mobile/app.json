@@ -90,7 +90,8 @@
           "isIosBackgroundLocationEnabled": false
         }
       ],
-      "@maplibre/maplibre-react-native"
+      "@maplibre/maplibre-react-native",
+      "./plugins/configuration-geree.js"
     ],
     "extra": {
       "eas": {
