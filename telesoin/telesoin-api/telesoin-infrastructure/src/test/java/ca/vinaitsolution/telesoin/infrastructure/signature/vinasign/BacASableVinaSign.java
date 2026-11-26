@@ -36,31 +36,16 @@ import org.testcontainers.utility.DockerImageName;
  * <p>Images construites depuis les sources de VinaSign par {@code telesoin/outils/vinasign/preparer-images.sh}.
  * Absentes, les essais sont ignorés en le disant, sauf si {@code -Dvinasign.exige=true} les rend obligatoires.
  *
- * <p>Deux écarts au déploiement de VinaSign, tous deux hors du chemin éprouvé, et signalés à son équipe :
- * <ul>
- *   <li>le jar de VinaSign ne déclare aucun {@code JdbcConnectionDetails} hors de spring-boot-docker-compose : le
- *       serveur ne démarre pas sur une base désignée par {@code VINASIGN_DB_URL}. Le harnais ajoute, par
- *       {@code spring.main.sources}, la définition que Spring Boot aurait faite ({@code PropertiesJdbcConnectionDetails});</li>
- *   <li>le stockage objet (Azurite) et l'antivirus ne servent qu'au mode « document » : une chaîne de connexion bien
- *       formée, sans service derrière, suffit au démarrage.</li>
- * </ul>
+ * <p>Le stockage objet (Azurite) et l'antivirus ne servent qu'au mode « document » de VinaSign : une chaîne de
+ * connexion bien formée, sans service derrière, suffit au démarrage. La connexion à la base désignée par
+ * {@code VINASIGN_DB_URL} est fournie par VinaSign lui-même ({@code ConnexionBaseEnvironnement}) : le harnais n'y ajoute
+ * plus rien, un second {@code JdbcConnectionDetails} empêcherait le serveur de démarrer.
  */
 final class BacASableVinaSign implements AutoCloseable {
 
     static final String IMAGE_SERVEUR = System.getProperty("vinasign.image", "vinasign-serveur:telesoin");
     static final String IMAGE_ICP = System.getProperty("vinasign.image-icp", "vinasign-icp:telesoin");
     static final String EMETTEUR = "http://vinasign.essai";
-
-    private static final String CONNEXION_A_LA_BASE = """
-            <?xml version="1.0" encoding="UTF-8"?>
-            <beans xmlns="http://www.springframework.org/schema/beans"
-                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-                   xsi:schemaLocation="http://www.springframework.org/schema/beans
-                     https://www.springframework.org/schema/beans/spring-beans.xsd">
-              <bean class="org.springframework.boot.autoconfigure.jdbc.PropertiesJdbcConnectionDetails"
-                    autowire="constructor"/>
-            </beans>
-            """;
 
     private final Network reseau = Network.newNetwork();
     private final GenericContainer<?> base;
@@ -87,7 +72,6 @@ final class BacASableVinaSign implements AutoCloseable {
         serveur = new GenericContainer<>(DockerImageName.parse(IMAGE_SERVEUR)).withNetwork(reseau).withExposedPorts(8300)
                 .withEnv(environnement(motDePasse, motDePasseApplicatif, motDePasseDuCachet))
                 .withCopyToContainer(Transferable.of(cachet, 0644), "/tmp/cachet.p12")
-                .withCopyToContainer(Transferable.of(CONNEXION_A_LA_BASE), "/tmp/connexion-base.xml")
                 .waitingFor(Wait.forHttp("/actuator/health").forStatusCode(200)
                         .withStartupTimeout(Duration.ofMinutes(6)));
         serveur.start();
@@ -108,8 +92,7 @@ final class BacASableVinaSign implements AutoCloseable {
                 Map.entry("VINASIGN_CACHET_MAGASIN", "/tmp/cachet.p12"),
                 Map.entry("VINASIGN_CACHET_MOT_DE_PASSE", motDePasseDuCachet),
                 Map.entry("VINASIGN_ENVIRONNEMENT", "bac-a-sable"),
-                Map.entry("VINASIGN_HORODATAGE_URL", "http://icp:28090/tsa"),
-                Map.entry("SPRING_MAIN_SOURCES", "file:/tmp/connexion-base.xml"));
+                Map.entry("VINASIGN_HORODATAGE_URL", "http://icp:28090/tsa"));
     }
 
     /** Démarre le bac à sable; ignore l'essai si les images de VinaSign ne sont pas construites ici. */
