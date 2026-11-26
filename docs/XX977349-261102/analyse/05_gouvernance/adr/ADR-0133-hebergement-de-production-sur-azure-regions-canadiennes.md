@@ -58,7 +58,7 @@ adaptateurs déjà écrits, et ce qui ne pourra être démontré qu'avec l'abonn
 
 | Pièce de la pile | Service Azure retenu | Adaptateur ou réglage existant | Écart |
 |---|---|---|---|
-| Interface web (nginx), API Spring Boot, ordonnanceur | **Azure Kubernetes Service (AKS)**, nœuds sur les trois zones de Canada Central, grappe privée, identité de charge de travail | Images du dépôt; `readiness` et arrêt gracieux (ADR-0049) | Manifestes Kubernetes à écrire (aucun dans le dépôt) |
+| Interface web (nginx), API Spring Boot, ordonnanceur | **Azure Kubernetes Service (AKS)**, nœuds sur les trois zones de Canada Central, grappe privée, identité de charge de travail | Images du dépôt; `readiness` et arrêt gracieux (ADR-0049) | Manifestes Kubernetes à écrire (aucun dans le dépôt) — **réalisés par ADR-0136** (chart Helm, installation sur l'abonnement ⛔) |
 | Serveur média LiveKit et relais TURN coturn | AKS (groupe de nœuds dédié) derrière **Azure Load Balancer Standard** avec une **adresse IP publique dédiée** au 443 du relais | `docker-compose.relais.yml`, ADR-0048, ADR-0131 | Passage TLS de bout en bout en couche 4, non éprouvé sur Azure |
 | Courtier temps réel ActiveMQ Artemis | AKS, paire primaire / secours | Profil `courtier`, ADR-0131 | Haute disponibilité d'Artemis non éprouvée |
 | Antivirus (ClamAV, D-11) et moteurs cartographiques (OSRM, VROOM, géocodeur, archive PMTiles) | AKS | ADR-0094, ADR-0062, ADR-0097 | Produit antivirus et extrait cartographique de la région complète inchangés (D-11, E-11) |
