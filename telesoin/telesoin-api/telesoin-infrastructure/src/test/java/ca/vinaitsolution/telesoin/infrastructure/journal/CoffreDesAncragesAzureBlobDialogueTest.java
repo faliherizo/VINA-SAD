@@ -41,6 +41,7 @@ class CoffreDesAncragesAzureBlobDialogueTest {
     private static final String CREATION = "Thu, 26 Nov 2026 12:00:00 GMT";
 
     private final List<String> requetes = new ArrayList<>();
+    private int statutDuDepot = 201;
     private HttpServer serveur;
 
     private CoffreDesAncragesAzureBlob coffre(String mode, String echeance) throws IOException {
@@ -64,7 +65,7 @@ class CoffreDesAncragesAzureBlobDialogueTest {
             echange.sendResponseHeaders(200, -1);
         } else if ("PUT".equals(methode)) {
             echange.getRequestBody().readAllBytes();
-            echange.sendResponseHeaders(201, -1);
+            echange.sendResponseHeaders(statutDuDepot, -1);
         } else {
             echange.getResponseHeaders().add("x-ms-blob-type", "BlockBlob");
             echange.getResponseHeaders().add("x-ms-creation-time", CREATION);
@@ -106,5 +107,16 @@ class CoffreDesAncragesAzureBlobDialogueTest {
             arreter();
             serveur = null;
         }
+    }
+
+    @Test
+    @DisplayName("un dépôt refusé pour une autre raison qu'un témoin déjà présent : le port le dit, avec le statut")
+    void depotRefuse() throws IOException {
+        statutDuDepot = 403;
+        CoffreDesAncragesAzureBlob coffre = coffre("locked", "Sat, 27 Nov 2027 12:00:00 GMT");
+
+        assertThatThrownBy(() -> coffre.deposer(TEMOIN)).isInstanceOf(CoffreDesAncragesInjoignable.class)
+                .hasMessageContaining("dépôt du témoin, statut 403");
+        assertThat(requetes).noneMatch(requete -> requete.startsWith("HEAD"));
     }
 }

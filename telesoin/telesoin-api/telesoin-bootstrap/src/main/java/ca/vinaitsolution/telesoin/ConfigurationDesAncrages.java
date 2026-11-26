@@ -11,7 +11,7 @@ import ca.vinaitsolution.telesoin.infrastructure.journal.CoffreDesAncragesAbsent
 import ca.vinaitsolution.telesoin.infrastructure.journal.CoffreDesAncragesAzureBlob;
 import ca.vinaitsolution.telesoin.infrastructure.journal.CoffreDesAncragesS3;
 import ca.vinaitsolution.telesoin.infrastructure.journal.ImmuabiliteVerrouilleeAzure;
-import com.azure.core.credential.TokenCredential;
+import com.azure.storage.blob.BlobContainerClient;
 import com.azure.identity.DefaultAzureCredentialBuilder;
 import com.azure.storage.blob.BlobServiceClientBuilder;
 import com.azure.storage.common.policy.RequestRetryOptions;
@@ -55,6 +55,8 @@ public class ConfigurationDesAncrages {
 
     private static final String S3 = "s3";
     private static final String AZURE_BLOB = "azure-blob";
+    private static final RequestRetryOptions REPRISES_AZURE =
+            new RequestRetryOptions(RetryPolicyType.EXPONENTIAL, 3, 20, null, null, null);
 
     @Bean
     public CoffreDesAncrages coffreDesAncrages(Coffre coffre, Clock horloge)
@@ -67,7 +69,9 @@ public class ConfigurationDesAncrages {
             throw new IllegalStateException("Le coffre des témoins du journal se joint en TLS (« https ») : Devis 16.9.");
         }
         if (AZURE_BLOB.equals(coffre.type())) {
-            return coffreAzure(coffre, new DefaultAzureCredentialBuilder().build());
+            return coffreAzure(new BlobServiceClientBuilder().endpoint(adresse.toString())
+                    .credential(new DefaultAzureCredentialBuilder().build()).retryOptions(REPRISES_AZURE).buildClient()
+                    .getBlobContainerClient(coffre.seau()), duree(coffre.verrouMinimal()));
         }
         if (!S3.equals(coffre.type())) {
             throw new IllegalStateException("Type de coffre des témoins inconnu : « " + coffre.type()
@@ -81,15 +85,12 @@ public class ConfigurationDesAncrages {
     }
 
     /**
-     * Le coffre Azure Blob, sous l'identité donnée (en production, l'identité gérée). Sa garde est jouée ici : un
-     * conteneur injoignable ou sans immuabilité au niveau de la version empêche l'application de démarrer.
+     * Le coffre Azure Blob sur ce conteneur, et sa garde jouée ici : un conteneur injoignable ou sans immuabilité au
+     * niveau de la version empêche l'application de démarrer (ADR-0134).
      */
-    static CoffreDesAncragesAzureBlob coffreAzure(Coffre coffre, TokenCredential identite) {
-        CoffreDesAncragesAzureBlob azure = new CoffreDesAncragesAzureBlob(new BlobServiceClientBuilder()
-                .endpoint(coffre.adresse().strip()).credential(identite)
-                .retryOptions(new RequestRetryOptions(RetryPolicyType.EXPONENTIAL, 3, 20, null, null, null))
-                .buildClient().getBlobContainerClient(coffre.seau()), new ImmuabiliteVerrouilleeAzure(
-                duree(coffre.verrouMinimal())));
+    static CoffreDesAncragesAzureBlob coffreAzure(BlobContainerClient conteneur, Duration verrouMinimal) {
+        CoffreDesAncragesAzureBlob azure = new CoffreDesAncragesAzureBlob(conteneur,
+                new ImmuabiliteVerrouilleeAzure(verrouMinimal));
         try {
             azure.exigerLeConteneur();
         } catch (CoffreDesAncragesInjoignable refus) {

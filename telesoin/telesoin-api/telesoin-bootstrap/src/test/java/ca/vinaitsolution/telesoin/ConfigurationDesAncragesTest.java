@@ -11,14 +11,18 @@ import ca.vinaitsolution.telesoin.application.journal.AncrerLeJournal;
 import ca.vinaitsolution.telesoin.infrastructure.journal.CoffreDesAncragesAbsent;
 import ca.vinaitsolution.telesoin.infrastructure.journal.CoffreDesAncragesS3;
 import ca.vinaitsolution.telesoin.domain.journal.CoffreDesAncragesInjoignable;
-import com.azure.core.credential.AccessToken;
-import com.azure.core.credential.TokenCredential;
+import ca.vinaitsolution.telesoin.infrastructure.documents.BacASableAzurite;
+import ca.vinaitsolution.telesoin.infrastructure.journal.CoffreDesAncragesAzureBlob;
+import com.azure.storage.blob.BlobContainerClient;
+import com.azure.storage.blob.BlobServiceClientBuilder;
+import com.sun.net.httpserver.HttpServer;
+import java.io.IOException;
+import java.net.InetSocketAddress;
 import java.time.Clock;
-import java.time.OffsetDateTime;
+import java.time.Duration;
 import java.time.Period;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import reactor.core.publisher.Mono;
 
 @DisplayName("Configuration et ordonnanceur des témoins du journal (Devis 16.14, ADR-0115)")
 class ConfigurationDesAncragesTest {
@@ -34,9 +38,20 @@ class ConfigurationDesAncragesTest {
                 Period.ofMonths(13), type);
     }
 
-    /** Une identité qui rend toujours le même jeton : l'essai ne dépend d'aucun compte Azure. */
-    private static final TokenCredential IDENTITE_D_ESSAI = contexte -> Mono.just(new AccessToken("jeton-d-essai",
-            OffsetDateTime.now().plusHours(1)));
+    /** Un service Blob simulé dont le conteneur porte, ou non, l'immuabilité au niveau de la version. */
+    private static BlobContainerClient conteneurSimule(HttpServer serveur, boolean immuable) {
+        serveur.createContext("/", echange -> {
+            echange.getResponseHeaders().add("ETag", "\"0x1\"");
+            echange.getResponseHeaders().add("Last-Modified", "Thu, 26 Nov 2026 12:00:00 GMT");
+            echange.getResponseHeaders().add("x-ms-immutable-storage-with-versioning-enabled", String.valueOf(immuable));
+            echange.sendResponseHeaders(200, -1);
+            echange.close();
+        });
+        serveur.start();
+        return new BlobServiceClientBuilder().connectionString(BacASableAzurite.chaineDeConnexion("http://127.0.0.1:"
+                + serveur.getAddress().getPort() + "/" + BacASableAzurite.COMPTE)).buildClient()
+                .getBlobContainerClient("temoins");
+    }
 
     @Test
     @DisplayName("sans adresse, aucun coffre; avec une adresse https et des secrets, le coffre S3")
@@ -68,12 +83,31 @@ class ConfigurationDesAncragesTest {
     }
 
     @Test
-    @DisplayName("un coffre Azure Blob injoignable au démarrage : l'application refuse de démarrer, en le nommant")
-    void azureInjoignableAuDemarrage() {
-        assertThatThrownBy(() -> ConfigurationDesAncrages.coffreAzure(coffre("https://127.0.0.1:1", "", "",
-                "azure-blob"), IDENTITE_D_ESSAI)).isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Démarrage refusé").hasMessageContaining("ADR-0134")
-                .hasCauseInstanceOf(CoffreDesAncragesInjoignable.class);
+    @DisplayName("un conteneur Azure Blob immuable au niveau de la version : le coffre Azure Blob est construit")
+    void azureImmuable() throws IOException {
+        HttpServer serveur = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        try {
+            assertThat(ConfigurationDesAncrages.coffreAzure(conteneurSimule(serveur, true), Duration.ofDays(366)))
+                    .isInstanceOf(CoffreDesAncragesAzureBlob.class);
+        } finally {
+            serveur.stop(0);
+        }
+    }
+
+    @Test
+    @DisplayName("un conteneur Azure Blob sans immuabilité, ou injoignable : l'application refuse de démarrer, en le nommant")
+    void azureRefuseAuDemarrage() throws IOException {
+        HttpServer serveur = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        try {
+            assertThatThrownBy(() -> ConfigurationDesAncrages.coffreAzure(conteneurSimule(serveur, false),
+                    Duration.ofDays(366))).isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("Démarrage refusé").hasMessageContaining("immuabilité au niveau de la version")
+                    .hasCauseInstanceOf(CoffreDesAncragesInjoignable.class);
+        } finally {
+            serveur.stop(0);
+        }
+        assertThatThrownBy(() -> configuration.coffreDesAncrages(coffre("https://127.0.0.1:1", "", "", "azure-blob"),
+                Clock.systemUTC())).isInstanceOf(IllegalStateException.class).hasMessageContaining("Démarrage refusé");
     }
 
     @Test

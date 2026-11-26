@@ -234,9 +234,15 @@ la protection des données, niveaux de service) ⛔.
 ## 9. Journalisation (16.14)
 
 - Journal d'utilisation chaîné en base (ADR-0013), inchangé.
-- **Témoins externes** (ADR-0115) : conteneur Blob à immuabilité au niveau de la version, politique de rétention
-  temporelle **verrouillée** ≥ 366 jours. L'adaptateur actuel parle S3 : un **adaptateur Azure Blob est à écrire**
-  derrière le port `CoffreDesAncrages`, sous le même contrat.
+- **Témoins externes** (ADR-0115, ADR-0134) : conteneur Blob à immuabilité au niveau de la version, politique de
+  rétention temporelle par défaut **verrouillée** ≥ 366 jours, posée par l'exploitation sur le plan de contrôle.
+  Adaptateur `CoffreDesAncragesAzureBlob` derrière le port `CoffreDesAncrages`, choisi par
+  `TELESOIN_ANCRAGE_TYPE=azure-blob` (adresse : point Blob du compte; `TELESOIN_ANCRAGE_SEAU` : le conteneur;
+  identité gérée, rôle *Storage Blob Data Contributor* sur ce seul conteneur). Il n'écrase jamais (`If-None-Match: *`),
+  refuse de démarrer si le conteneur n'a pas l'immuabilité au niveau de la version, et relit chaque témoin déposé :
+  rétention `Locked` d'au moins 366 jours depuis sa création, sinon refus. Contrat du port éprouvé en mémoire, sur
+  MinIO (S3) et sur Azurite; Azurite n'appliquant aucune politique d'immuabilité, leur effet réel (refus de
+  suppression, versions retenues, en-têtes renvoyés) est à constater sur l'abonnement ⛔.
 - Horloge : synchronisation de l'heure des hôtes par la plateforme Azure (nœuds AKS et services gérés); attestation de
   Microsoft à joindre ⛔.
 - Accès : rôles Azure limités, lecture des journaux de la plateforme sous PIM.
@@ -265,6 +271,28 @@ Procédure : `05_gouvernance/22_procedure_de_destruction_en_fin_de_contrat.md`. 
 | Qualification pour la cote Pb-E-M | Organisme ou gouvernement (QR-30) | 20.4 |
 | Noms de domaine et certificats publics définitifs | Choix des noms (E-13) | 16.9, 23.10 |
 | Coûts | Dimensionnement puis calculateur de prix | Bordereau |
+| Effet réel de l'immuabilité verrouillée sur le conteneur des témoins (refus de suppression, versions retenues, en-têtes de politique renvoyés) | Azurite ne l'applique pas; exige le compte de stockage réel (ADR-0134) | 16.14 |
+| Rôles prédéfinis réellement portés par `azure_pg_admin`, version du serveur, `log_statement` à `none` | Constat sur le serveur réel; l'essai vaut pour le cas le plus strict (ADR-0134) | 16.12, 18.11 |
 
-Restes logiciels nommés par ce choix (non externes, à planifier) : manifestes Kubernetes; adaptateur Azure Blob du
-coffre des témoins; essai des migrations Liquibase sous un administrateur non superutilisateur de Flexible Server.
+Restes logiciels nommés par ce choix : manifestes Kubernetes (à planifier). **Réalisés le 2026-11-26 (ADR-0134)** :
+l'adaptateur Azure Blob du coffre des témoins, et l'essai des migrations sous un administrateur non super-utilisateur
+(§ 12).
+
+## 12. Base sans super-utilisateur (Flexible Server, ADR-0134)
+
+L'administrateur du serveur Flexible Server est `NOSUPERUSER INHERIT CREATEDB CREATEROLE`, membre d'`azure_pg_admin`;
+seul Microsoft est super-utilisateur. L'essai `MigrationsSansSuperUtilisateurSurPostgresTest` rejoue ce modèle (avec
+un `azure_pg_admin` sans aucun rôle prédéfini, le cas le plus strict) : création de la base, compte d'exécution
+(`compte-d-execution.sh`, ADR-0114), **toutes** les migrations Liquibase, puis l'application sous
+`telesoin_execution`.
+
+- **`azure.extensions` : vide.** Aucune migration ne crée d'extension (`plpgsql` est intégrée; `gen_random_uuid()` est
+  du cœur de PostgreSQL). `shared_preload_libraries` n'a rien à porter pour Télésoin.
+- **Aucune migration corrigée** : aucune n'exige le super-utilisateur (ni `ALTER SYSTEM`, ni attribut réservé).
+- **Paramètre de serveur** : `log_statement` reste à `none` (défaut d'Azure) — le script du compte d'exécution ne peut
+  plus masquer lui-même son `ALTER ROLE … PASSWORD` des journaux, ce réglage étant réservé au super-utilisateur.
+- **Outillage corrigé** : le script du compte d'exécution ne nomme plus `SUPERUSER`, `REPLICATION` ni `BYPASSRLS` que
+  s'ils sont portés; l'anonymisation d'une copie (16.12) lève les déclencheurs d'ajout seul table par table, sous le
+  propriétaire, et les rétablit avant la validation (`AnonymisationSansSuperUtilisateurSurPostgresTest`).
+- La révocation d'un compte de lecture analytique n'interrompt ses sessions ouvertes que si `azure_pg_admin` porte
+  `pg_signal_backend`; sinon elles perdent l'accès avec le groupe (comportement prévu par Liquibase 139).
