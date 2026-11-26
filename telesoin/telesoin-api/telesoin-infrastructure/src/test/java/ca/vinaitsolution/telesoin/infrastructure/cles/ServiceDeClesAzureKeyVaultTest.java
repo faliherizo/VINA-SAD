@@ -12,6 +12,7 @@ import com.github.nagyesta.lowkeyvault.http.management.RecoveryLevel;
 import com.github.nagyesta.lowkeyvault.testcontainers.LowkeyVaultClientFactory;
 import com.github.nagyesta.lowkeyvault.testcontainers.LowkeyVaultContainer;
 import java.net.URI;
+import java.time.Duration;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -35,6 +36,8 @@ class ServiceDeClesAzureKeyVaultTest extends ContratDuServiceDeCles {
     @BeforeAll
     static void demarrer() {
         coffre = lowkeyVault(IMAGE).build();
+        // Le coffre met plus d'une minute à démarrer sur un poste chargé : même délai que les autres conteneurs.
+        coffre.withStartupTimeout(Duration.ofMinutes(3));
         coffre.start();
         LowkeyVaultClientFactory clients = coffre.getClientFactory();
         // Un coffre dont la purge est permise, comme un coffre réel sans protection contre la purge; le coffre par

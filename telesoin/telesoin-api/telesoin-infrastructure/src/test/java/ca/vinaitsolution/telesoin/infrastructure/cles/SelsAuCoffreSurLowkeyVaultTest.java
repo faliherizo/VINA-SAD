@@ -23,6 +23,7 @@ import com.github.nagyesta.lowkeyvault.testcontainers.LowkeyVaultContainer;
 import java.net.URI;
 import java.security.SecureRandom;
 import java.time.Clock;
+import java.time.Duration;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -52,6 +53,8 @@ class SelsAuCoffreSurLowkeyVaultTest extends ContratDesSelsDePseudonymisation {
     @BeforeAll
     static void demarrer() {
         coffre = lowkeyVault(IMAGE).build();
+        // Le coffre met plus d'une minute à démarrer sur un poste chargé : même délai que les autres conteneurs.
+        coffre.withStartupTimeout(Duration.ofMinutes(3));
         coffre.start();
         LowkeyVaultClientFactory clients = coffre.getClientFactory();
         String purgeable = coffre.getVaultBaseUrl("telesoin");
