@@ -166,6 +166,7 @@ public class SessionController {
         }
 
         etablir.deposer(requete, reponse, etape.session());
+        EtablirLaSessionHttp.constaterLesMethodes(requete.getSession(), java.util.Set.of("pwd"));
         return vueDe(etape.session(), requete);
     }
 
@@ -204,6 +205,16 @@ public class SessionController {
         // celui sous lequel on agit.
         etablir.renouveler(requete);
         etablir.deposer(requete, reponse, ouverte);
+        // Ce que Télésoin a vérifié lui-même : le mot de passe d'une connexion locale, le code temporel (un code de
+        // secours n'en est pas un); la connexion institutionnelle n'atteste que le code local.
+        java.util.Set<String> methodes = new java.util.TreeSet<>();
+        if (ouverte.cadre().etablissementFederation() == null) {
+            methodes.add("pwd");
+        }
+        if (!demande.codeDeSecours()) {
+            methodes.add("otp");
+        }
+        EtablirLaSessionHttp.constaterLesMethodes(requete.getSession(), methodes);
         return vueDe(ouverte, requete);
     }
 
@@ -238,8 +249,10 @@ public class SessionController {
             throw new AccesRefuse("Confirmez votre identité auprès du service d'identités de votre établissement.");
         }
         frein.exiger(requete.getRemoteAddr(), compte);
-        EtablirLaSessionHttp.constaterUneReauthentification(session,
-                ouvrirUneSession.reauthentifier(compte, demande.motDePasse(), demande.code()));
+        OuvrirUneSession.PreuveDIdentite preuve = ouvrirUneSession.reauthentifierAvecLesMethodes(compte,
+                demande.motDePasse(), demande.code());
+        EtablirLaSessionHttp.constaterUneReauthentification(session, preuve.instant());
+        EtablirLaSessionHttp.constaterLesMethodes(session, preuve.methodes());
     }
 
     private static List<String> permissionsDe(ContexteAutorisation contexte) {

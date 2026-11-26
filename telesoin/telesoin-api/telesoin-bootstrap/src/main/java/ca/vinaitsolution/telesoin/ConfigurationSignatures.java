@@ -64,6 +64,16 @@ public class ConfigurationSignatures {
         return new SignerLesDocuments(portes, scellement);
     }
 
+    /** La signature personnelle chez le fournisseur, quand l'établissement l'exige (ADR-0126). */
+    @Bean
+    public ca.vinaitsolution.telesoin.application.signature.SignerEnPersonne signerEnPersonne(
+            SignerLesDocuments signer, ca.vinaitsolution.telesoin.application.signature.SignaturesPersonnelles personnelles,
+            ca.vinaitsolution.telesoin.domain.signature.DepotSignaturesPersonnelles depot,
+            ScellementDesSignatures scellement) {
+        return new ca.vinaitsolution.telesoin.application.signature.SignerEnPersonne(signer, personnelles, depot,
+                scellement, portes);
+    }
+
     @Bean
     public FileDesSignatures fileDesSignatures() {
         return new FileDesSignatures(portes);

@@ -8,6 +8,8 @@ import ca.vinaitsolution.telesoin.application.doubles.PorteesDEssai;
 import ca.vinaitsolution.telesoin.application.doubles.ReferentielsDEssai;
 import ca.vinaitsolution.telesoin.application.doubles.RolesEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.SignatureElectroniqueDEssai;
+import ca.vinaitsolution.telesoin.application.doubles.SignaturePersonnelleDEssai;
+import ca.vinaitsolution.telesoin.application.doubles.SignaturesPersonnellesEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.SignaturesEnMemoire;
 import ca.vinaitsolution.telesoin.application.identite.ChargementDesRoles;
 import ca.vinaitsolution.telesoin.application.plan.VersionsDePlanSignables;
@@ -90,6 +92,12 @@ public final class MondeDesSignatures {
     /** Le fournisseur tiers d'essai; un établissement absent de {@link #fournisseurs} scelle en interne. */
     public final SignatureElectroniqueDEssai tiers;
     public final Map<IdentifiantEtablissement, String> fournisseurs = new HashMap<>();
+    /** La signature personnelle exigée, par établissement (ADR-0126); absent : aucune. */
+    public final Map<IdentifiantEtablissement, ReglageDeSignaturePersonnelle> personnelles = new HashMap<>();
+    public final SignaturesPersonnellesEnMemoire preuvesPersonnelles = new SignaturesPersonnellesEnMemoire();
+    public final SignaturePersonnelleDEssai enPersonne;
+    public final SignerEnPersonne signerEnPersonne;
+    public final RecevoirLesEvenementsDeSignature evenements;
     public final FileDesSignatures file;
     public final ConfigurerLesSignatures configurer;
     public final IdentifiantUsager usager;
@@ -114,11 +122,16 @@ public final class MondeDesSignatures {
                 new QualitesDesIntervenants(chargement, roles, profils, referentiels.consultation()), usagers,
                 PorteesDEssai.duDossier(new DepotsEnMemoire.Consentements(), horloge), horodatage);
         tiers = new SignatureElectroniqueDEssai(horloge);
+        enPersonne = new SignaturePersonnelleDEssai(horloge, tiers);
+        SignaturesPersonnelles registre = new SignaturesPersonnelles(List.of(enPersonne),
+                etablissement -> Optional.ofNullable(personnelles.get(etablissement)));
         ScellementDesSignatures scellement = new ScellementDesSignatures(new FournisseursDeSignatureElectronique(
                 List.of(new SignatureAuthentifieeInterne(horloge), tiers),
                 etablissement -> fournisseurs.getOrDefault(etablissement, SignatureAuthentifieeInterne.FOURNISSEUR)),
-                signatures, Runnable::run);
+                signatures, Runnable::run, registre, preuvesPersonnelles);
         signer = new SignerLesDocuments(portes, scellement);
+        signerEnPersonne = new SignerEnPersonne(signer, registre, preuvesPersonnelles, scellement, portes);
+        evenements = new RecevoirLesEvenementsDeSignature(preuvesPersonnelles, preuvesPersonnelles, Runnable::run);
         file = new FileDesSignatures(portes);
         configurer = new ConfigurerLesSignatures(portes);
         usager = inscrire(ICI);
@@ -200,6 +213,12 @@ public final class MondeDesSignatures {
     public void regle(String type, String cosignataire, String approbateur) {
         configurer.publier(ADMINISTRATRICE, new ConfigurerLesSignatures.NouvelleRegle(type, AUJOURD_HUI, true,
                 cosignataire, approbateur, "Règle d'essai"));
+    }
+
+    /** L'établissement exige la signature personnelle chez le fournisseur d'essai, au niveau renforcé (ADR-0126). */
+    public void exigerLaSignaturePersonnelle() {
+        personnelles.put(ICI, new ReglageDeSignaturePersonnelle(SignaturePersonnelleDEssai.FOURNISSEUR,
+                ca.vinaitsolution.telesoin.domain.signature.NiveauDeSignature.RENFORCE, SignaturePersonnelleDEssai.ORIGINE));
     }
 
     /** Retire au superviseur son rôle « SUPERVISION ». */

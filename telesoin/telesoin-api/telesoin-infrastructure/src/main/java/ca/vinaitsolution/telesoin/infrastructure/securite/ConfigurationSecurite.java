@@ -126,7 +126,14 @@ public class ConfigurationSecurite {
                                         org.springframework.security.web.util.matcher
                                                 .AntPathRequestMatcher.antMatcher(
                                                         org.springframework.http.HttpMethod.POST,
-                                                        "/api/fin-de-contrat/accuse-de-reception"));
+                                                        "/api/fin-de-contrat/accuse-de-reception"),
+                                        // ADR-0126 : les événements du fournisseur de signature arrivent de son
+                                        // serveur, sans session ni créance ambiante; ce qui les autorise est la
+                                        // signature HMAC horodatée de leur corps, vérifiée par le contrôleur.
+                                        org.springframework.security.web.util.matcher
+                                                .AntPathRequestMatcher.antMatcher(
+                                                        org.springframework.http.HttpMethod.POST,
+                                                        "/api/integrations/vinasign/evenements"));
                     }
                 })
                 // La session existe désormais : c'est elle qui porte l'identité, et le témoin qui
@@ -195,6 +202,15 @@ public class ConfigurationSecurite {
                          */
                         .requestMatchers(org.springframework.http.HttpMethod.GET,
                                 "/api/analytique/odata", "/api/analytique/odata/**")
+                            .permitAll()
+                        /*
+                         * Critère 4.8 (ADR-0126) — événements signés du fournisseur de signature (webhooks de
+                         * VinaSign) : émis par son serveur, sans session. Le refus vient du contrôleur, qui exige la
+                         * signature HMAC-SHA256 du corps par le secret partagé, horodatée de moins de cinq minutes;
+                         * un événement ne fait que changer l'état d'une signature ouverte, jamais consigner un acte.
+                         */
+                        .requestMatchers(org.springframework.http.HttpMethod.POST,
+                                "/api/integrations/vinasign/evenements")
                             .permitAll()
                         // Comptes d'accès : administration de son propre établissement, et rien
                         // d'autre. Ce rôle ne donne accès à aucune donnée de santé.

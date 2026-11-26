@@ -308,3 +308,5 @@ databaseChangeLog:
       file: db/changelog/162-langue-preferee-au-profil.sql
   - include:
       file: db/changelog/163-notes-de-version-en-anglais.sql
+  - include:
+      file: db/changelog/167-signatures-personnelles.sql

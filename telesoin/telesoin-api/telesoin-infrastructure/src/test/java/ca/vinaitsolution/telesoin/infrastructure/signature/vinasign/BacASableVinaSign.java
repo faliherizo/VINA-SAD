@@ -46,6 +46,10 @@ final class BacASableVinaSign implements AutoCloseable {
     static final String IMAGE_SERVEUR = System.getProperty("vinasign.image", "vinasign-serveur:telesoin");
     static final String IMAGE_ICP = System.getProperty("vinasign.image-icp", "vinasign-icp:telesoin");
     static final String EMETTEUR = "http://vinasign.essai";
+    /** L'origine de Télésoin déclarée par l'application cliente : seule autorisée à intégrer ses sessions (VS-055). */
+    static final String ORIGINE_TELESOIN = "https://telesoin.essai";
+    /** L'interface du signataire de VinaSign (VS-046) : l'adresse des sessions intégrées commence par elle. */
+    static final String URL_SIGNATAIRE = "https://signer.vinasign.essai";
 
     private final Network reseau = Network.newNetwork();
     private final GenericContainer<?> base;
@@ -92,6 +96,7 @@ final class BacASableVinaSign implements AutoCloseable {
                 Map.entry("VINASIGN_CACHET_MAGASIN", "/tmp/cachet.p12"),
                 Map.entry("VINASIGN_CACHET_MOT_DE_PASSE", motDePasseDuCachet),
                 Map.entry("VINASIGN_ENVIRONNEMENT", "bac-a-sable"),
+                Map.entry("VINASIGN_SIGNATAIRE_URL", URL_SIGNATAIRE),
                 Map.entry("VINASIGN_HORODATAGE_URL", "http://icp:28090/tsa"));
     }
 
@@ -119,7 +124,8 @@ final class BacASableVinaSign implements AutoCloseable {
 
     /**
      * Enregistre l'application cliente Télésoin, comme l'exploitation de VinaSign le fait (VS-011) : une organisation
-     * active au plan par défaut, puis l'application de bac à sable avec sa clé publique et la portée de signature.
+     * active au plan par défaut, puis l'application de bac à sable avec sa clé publique, les portées de la signature
+     * d'empreinte et de la signature personnelle (ADR-0126), et l'origine de Télésoin.
      */
     AccesVinaSign enregistrer(KeyPair cles) throws IOException, InterruptedException {
         String organisation = UUID.randomUUID().toString();
@@ -136,8 +142,9 @@ final class BacASableVinaSign implements AutoCloseable {
                   select '%1$s', '%2$s', 'Télésoin', (select v.code from referentiel_valeur v
                     join referentiel_type t on t.id = v.type_id where t.code = 'environnement-application'
                     and v.tenant_id is null and v.actif order by v.ordre limit 1), '%3$s'::jsonb,
-                    array['empreintes-signer'], array[]::text[];
-                """.formatted(organisation, client, jwks));
+                    array['empreintes-signer', 'enveloppes-creer', 'signataires-gerer', 'enveloppes-envoyer',
+                    'enveloppes-lire', 'sessions-creer'], array['%4$s']::text[];
+                """.formatted(organisation, client, jwks, ORIGINE_TELESOIN));
         return new AccesVinaSign(adresse(), EMETTEUR, client, (RSAPrivateKey) cles.getPrivate(), Optional.of(kid));
     }
 

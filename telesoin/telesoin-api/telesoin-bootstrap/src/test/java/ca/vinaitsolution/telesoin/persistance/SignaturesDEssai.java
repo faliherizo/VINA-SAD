@@ -7,7 +7,8 @@ import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
- * Une règle, un document signé, sa signature et son sceau dans chaque table du lot A4 (Liquibase 087 et 134), pour
+ * Une règle, un document signé, sa signature, son sceau et sa preuve personnelle dans chaque table du lot A4
+ * (Liquibase 087, 134 et 167), pour
  * que l'export complet et les destructions s'éprouvent sur ces tables en ajout seul.
  */
 final class SignaturesDEssai {
@@ -36,5 +37,19 @@ final class SignaturesDEssai {
         jdbc.update("insert into sceau_de_signature (acte_de_signature, etablissement, usager_id, fournisseur, empreinte, "
                 + "signature, horodate, scelle_le) values (?, ?, ?, 'vinasign', ?, ?, true, ?)", acte, code, usager,
                 "0".repeat(64), "sceau-" + marque, LocalDateTime.of(2027, 3, 1, 15, 0));
+        // Liquibase 167 (ADR-0126) : la signature personnelle qui a fondé l'acte, sa preuve, et l'événement reçu.
+        String enveloppe = UUID.randomUUID().toString();
+        jdbc.update("insert into signature_personnelle (enveloppe, fournisseur, etablissement, usager_id, type_document, "
+                + "document, etape, empreinte, intervenant, niveau, methodes, authentifiee_a, etat, ouverte_le, close_le) "
+                + "values (?, 'vinasign', ?, ?, 'version-de-plan', ?, 'SIGNATURE', ?, 'inf', 'renforce', 'otp pwd', ?, "
+                + "'CONCLUE', ?, ?)", enveloppe, code, usager, "personnelle-" + marque, "0".repeat(64),
+                LocalDateTime.of(2027, 3, 1, 14, 59), LocalDateTime.of(2027, 3, 1, 15, 0), LocalDateTime.of(2027, 3, 1, 15, 1));
+        jdbc.update("insert into preuve_de_signature_personnelle (acte_de_signature, etablissement, usager_id, fournisseur, "
+                + "enveloppe, signataire_fournisseur, niveau, methodes, authentifiee_a, signee_le) values (?, ?, ?, "
+                + "'vinasign', ?, ?, 'renforce', 'otp pwd', ?, ?)", acte, code, usager, enveloppe, "preuve-" + marque,
+                LocalDateTime.of(2027, 3, 1, 14, 59), LocalDateTime.of(2027, 3, 1, 15, 0));
+        jdbc.update("insert into evenement_de_signature_recu (fournisseur, identifiant, type, enveloppe, etablissement, "
+                + "recu_le) values ('vinasign', ?, 'signer.signed', ?, ?, ?)", UUID.randomUUID().toString(), enveloppe,
+                code, LocalDateTime.of(2027, 3, 1, 15, 0));
     }
 }

@@ -530,6 +530,7 @@ http POST /api/horaires/intervenants/{intervenant}/exceptions
 http POST /api/horaires/intervenants/{intervenant}/versions
 http POST /api/horaires/mon-horaire/absences
 http POST /api/ingestion/mesures
+http POST /api/integrations/vinasign/evenements
 http POST /api/interfaces/changements-de-situation/{changement}/ecart
 http POST /api/interfaces/changements-de-situation/{changement}/prise-en-acte
 http POST /api/interfaces/changements-de-situation/{changement}/suspension
@@ -642,6 +643,9 @@ http POST /api/signatures/usagers/{usager}/documents/{type}/{document}/approbati
 http POST /api/signatures/usagers/{usager}/documents/{type}/{document}/cosignature
 http POST /api/signatures/usagers/{usager}/documents/{type}/{document}/refus
 http POST /api/signatures/usagers/{usager}/documents/{type}/{document}/signature
+http POST /api/signatures/usagers/{usager}/documents/{type}/{document}/signature-personnelle
+http POST /api/signatures/usagers/{usager}/documents/{type}/{document}/signature-personnelle/{enveloppe}/annulation
+http POST /api/signatures/usagers/{usager}/documents/{type}/{document}/signature-personnelle/{enveloppe}/conclusion
 http POST /api/soutien/demandes
 http POST /api/soutien/demandes/{demande}/commentaires
 http POST /api/soutien/demandes/{demande}/fermeture

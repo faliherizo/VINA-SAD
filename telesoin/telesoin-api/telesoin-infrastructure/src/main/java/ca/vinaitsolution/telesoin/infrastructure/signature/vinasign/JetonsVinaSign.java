@@ -35,14 +35,22 @@ public final class JetonsVinaSign {
     private final RestClient client;
     private final Clock horloge;
     private final Supplier<UUID> identifiants;
+    private final String portees;
     private String jeton;
     private Instant echeance = Instant.EPOCH;
 
     public JetonsVinaSign(AccesVinaSign acces, RestClient client, Clock horloge, Supplier<UUID> identifiants) {
+        this(acces, client, horloge, identifiants, AccesVinaSign.PORTEE);
+    }
+
+    /** @param portees les portées demandées, séparées par une espace (RFC 6749) */
+    public JetonsVinaSign(AccesVinaSign acces, RestClient client, Clock horloge, Supplier<UUID> identifiants,
+                          String portees) {
         this.acces = acces;
         this.client = client;
         this.horloge = horloge;
         this.identifiants = identifiants;
+        this.portees = portees;
     }
 
     /** Un jeton valide encore au moins trente secondes. */
@@ -64,7 +72,7 @@ public final class JetonsVinaSign {
         MultiValueMap<String, String> formulaire = new LinkedMultiValueMap<>();
         formulaire.add("grant_type", "client_credentials");
         formulaire.add("client_id", acces.clientId());
-        formulaire.add("scope", AccesVinaSign.PORTEE);
+        formulaire.add("scope", portees);
         formulaire.add("client_assertion_type", "urn:ietf:params:oauth:client-assertion-type:jwt-bearer");
         formulaire.add("client_assertion", assertion());
         try {

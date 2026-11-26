@@ -692,7 +692,14 @@ public enum ActeJournalise {
     OUVRIR_UN_COMPTE_DE_LECTURE_ANALYTIQUE("Compte PostgreSQL de lecture analytique ouvert pour un établissement",
             false),
     REVOQUER_UN_COMPTE_DE_LECTURE_ANALYTIQUE("Compte PostgreSQL de lecture analytique révoqué", false),
-    LIRE_LE_FLUX_ANALYTIQUE("Vue analytique lue par le flux OData, sous un compte de lecture", false);
+    LIRE_LE_FLUX_ANALYTIQUE("Vue analytique lue par le flux OData, sous un compte de lecture", false),
+    /**
+     * Signature personnelle chez le fournisseur (critère 4.8, ADR-0126) : l'ouverture atteste l'identité de la personne
+     * au fournisseur; la conclusion consigne l'acte avec sa preuve; l'annulation abandonne l'enveloppe.
+     */
+    OUVRIR_UNE_SIGNATURE_PERSONNELLE("Signature personnelle ouverte chez le fournisseur de signature", true),
+    CONCLURE_UNE_SIGNATURE_PERSONNELLE("Signature personnelle consignée avec sa preuve", true),
+    ANNULER_UNE_SIGNATURE_PERSONNELLE("Signature personnelle abandonnée chez le fournisseur", true);
 
     private final String libelle;
     private final boolean clinique;

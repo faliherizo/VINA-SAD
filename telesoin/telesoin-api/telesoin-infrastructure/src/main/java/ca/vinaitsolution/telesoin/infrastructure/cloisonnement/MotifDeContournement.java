@@ -55,7 +55,14 @@ public enum MotifDeContournement {
      * Vérification qu'un identifiant unique sur toute la plateforme — identifiant de connexion, appareil apparié —
      * n'est pas déjà pris dans un autre établissement. La lecture ne rend qu'un booléen.
      */
-    VERIFICATION_D_UNICITE("verification-d-unicite", false);
+    VERIFICATION_D_UNICITE("verification-d-unicite", false),
+
+    /**
+     * Événement signé d'un fournisseur de signature (ADR-0126) : il ne nomme qu'une enveloppe; l'établissement de la
+     * signature personnelle qu'elle désigne n'est connu qu'après l'avoir retrouvée. Seuls l'état de cette signature et
+     * le journal des événements sont écrits.
+     */
+    FOURNISSEUR_DE_SIGNATURE("fournisseur-de-signature", false);
 
     private final String valeur;
     private final boolean droitsDuProprietaire;

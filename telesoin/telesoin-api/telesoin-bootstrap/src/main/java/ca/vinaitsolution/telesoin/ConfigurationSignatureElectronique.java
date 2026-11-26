@@ -1,6 +1,16 @@
 package ca.vinaitsolution.telesoin;
 
 import ca.vinaitsolution.telesoin.application.signature.FournisseursDeSignatureElectronique;
+import ca.vinaitsolution.telesoin.application.signature.RecevoirLesEvenementsDeSignature;
+import ca.vinaitsolution.telesoin.application.signature.SignaturesPersonnelles;
+import ca.vinaitsolution.telesoin.domain.signature.DepotEvenementsDeSignature;
+import ca.vinaitsolution.telesoin.domain.signature.DepotSignaturesPersonnelles;
+import ca.vinaitsolution.telesoin.domain.signature.NiveauDeSignature;
+import ca.vinaitsolution.telesoin.domain.signature.ServiceDeSignaturePersonnelle;
+import ca.vinaitsolution.telesoin.infrastructure.signature.ChoixDeLaSignaturePersonnelleParConfiguration;
+import ca.vinaitsolution.telesoin.infrastructure.signature.vinasign.AttestationsVinaSign;
+import ca.vinaitsolution.telesoin.infrastructure.signature.vinasign.EvenementsVinaSign;
+import ca.vinaitsolution.telesoin.infrastructure.signature.vinasign.SignaturePersonnelleVinaSign;
 import ca.vinaitsolution.telesoin.application.signature.ScellementDesSignatures;
 import ca.vinaitsolution.telesoin.application.signature.SignatureAuthentifieeInterne;
 import ca.vinaitsolution.telesoin.domain.signature.DepotSceauxDeSignature;
@@ -44,9 +54,69 @@ public class ConfigurationSignatureElectronique {
     @Bean
     public ScellementDesSignatures scellementDesSignatures(FournisseursDeSignatureElectronique fournisseurs,
                                                            DepotSceauxDeSignature sceaux,
-                                                           TransactionTemplate transactions) {
+                                                           TransactionTemplate transactions,
+                                                           SignaturesPersonnelles personnelles,
+                                                           DepotSignaturesPersonnelles preuves) {
         return new ScellementDesSignatures(fournisseurs, sceaux,
+                travail -> transactions.executeWithoutResult(statut -> travail.run()), personnelles, preuves);
+    }
+
+    /**
+     * La signature personnelle chez le fournisseur (ADR-0126) : offerte par VinaSign dès que son adresse et l'origine
+     * de son interface du signataire sont configurées; exigée par établissement
+     * ({@code …personnelle.par-etablissement.<code>=vinasign}). Aucun établissement nommé : rien ne change.
+     */
+    @Bean
+    public SignaturesPersonnelles signaturesPersonnelles(Environment environnement, Clock horloge) {
+        Binder lecteur = Binder.get(environnement);
+        Optional<SignaturePersonnelleVinaSign> vinaSign = vinaSignEnPersonne(lecteur, horloge);
+        Map<String, String> origines = vinaSign.map(service -> Map.of(service.fournisseur(),
+                lecteur.bind(PREFIXE + ".vinasign.origine-signataire", String.class).orElse(""))).orElse(Map.of());
+        return new SignaturesPersonnelles(vinaSign.<List<ServiceDeSignaturePersonnelle>>map(List::of).orElse(List.of()),
+                new ChoixDeLaSignaturePersonnelleParConfiguration(
+                        lecteur.bind(PREFIXE + ".personnelle.par-etablissement", Bindable.mapOf(String.class, String.class))
+                                .orElse(Map.of()),
+                        new NiveauDeSignature(lecteur.bind(PREFIXE + ".personnelle.niveau", String.class)
+                                .orElse(NiveauDeSignature.RENFORCE.code())),
+                        lecteur.bind(PREFIXE + ".personnelle.niveau-par-etablissement",
+                                Bindable.mapOf(String.class, String.class)).orElse(Map.of()),
+                        origines));
+    }
+
+    /**
+     * Les événements signés de VinaSign, s'il en a les secrets (au coffre; deux pendant une rotation). Sans secret, le
+     * bean est nul et le point d'entrée répond 404 : un webhook qu'on ne sait pas authentifier n'est pas reçu.
+     */
+    @Bean
+    public EvenementsVinaSign evenementsVinaSign(Environment environnement, Clock horloge) {
+        List<String> secrets = Binder.get(environnement).bind(PREFIXE + ".vinasign.secrets-webhook",
+                Bindable.listOf(String.class)).orElse(List.of()).stream().filter(secret -> !secret.isBlank()).toList();
+        return secrets.isEmpty() ? null : new EvenementsVinaSign(secrets, Duration.ofMinutes(5), horloge);
+    }
+
+    @Bean
+    public RecevoirLesEvenementsDeSignature recevoirLesEvenementsDeSignature(DepotSignaturesPersonnelles signatures,
+                                                                             DepotEvenementsDeSignature evenements,
+                                                                             TransactionTemplate transactions) {
+        return new RecevoirLesEvenementsDeSignature(signatures, evenements,
                 travail -> transactions.executeWithoutResult(statut -> travail.run()));
+    }
+
+    static Optional<SignaturePersonnelleVinaSign> vinaSignEnPersonne(Binder lecteur, Clock horloge) {
+        String prefixe = PREFIXE + ".vinasign";
+        if (lecteur.bind(prefixe + ".origine-signataire", String.class).orElse("").isBlank()) {
+            return Optional.empty();
+        }
+        return acces(lecteur).map(acces -> {
+            RestClient client = client(lecteur);
+            SignatureElectroniqueVinaSign cachet = new SignatureElectroniqueVinaSign(acces,
+                    new JetonsVinaSign(acces, client, horloge, UUID::randomUUID), client, horloge);
+            return new SignaturePersonnelleVinaSign(acces, new JetonsVinaSign(acces, client, horloge, UUID::randomUUID,
+                    SignaturePersonnelleVinaSign.PORTEES), new AttestationsVinaSign(acces, horloge, UUID::randomUUID),
+                    cachet, client, horloge, new SignaturePersonnelleVinaSign.Reglages(
+                    lecteur.bind(prefixe + ".type-signataire", String.class).orElse("utilisateur-application"),
+                    Duration.ofMinutes(lecteur.bind(prefixe + ".duree-enveloppe-minutes", Integer.class).orElse(60))));
+        });
     }
 
     /**
@@ -76,24 +146,30 @@ public class ConfigurationSignatureElectronique {
     }
 
     static Optional<ServiceDeSignatureElectronique> vinaSign(Binder lecteur, Clock horloge) {
+        return acces(lecteur).map(acces -> {
+            RestClient client = client(lecteur);
+            return new SignatureElectroniqueVinaSign(acces,
+                    new JetonsVinaSign(acces, client, horloge, UUID::randomUUID), client, horloge);
+        });
+    }
+
+    private static Optional<AccesVinaSign> acces(Binder lecteur) {
         String prefixe = PREFIXE + ".vinasign";
         Optional<String> serveur = lecteur.bind(prefixe + ".serveur", String.class).map(Optional::of).orElse(Optional.empty())
                 .filter(valeur -> !valeur.isBlank());
-        if (serveur.isEmpty()) {
-            return Optional.empty();
-        }
-        AccesVinaSign acces = new AccesVinaSign(URI.create(serveur.get()),
+        return serveur.map(adresse -> new AccesVinaSign(URI.create(adresse),
                 lecteur.bind(prefixe + ".emetteur", String.class).orElse(""),
                 lecteur.bind(prefixe + ".client-id", String.class).orElse(""),
                 AccesVinaSign.clePrivee(lecteur.bind(prefixe + ".cle-privee", String.class).orElse("")),
-                lecteur.bind(prefixe + ".kid", String.class).map(Optional::of).orElse(Optional.empty()));
-        Duration delai = Duration.ofSeconds(lecteur.bind(prefixe + ".delai-secondes", Integer.class).orElse(20));
+                lecteur.bind(prefixe + ".kid", String.class).map(Optional::of).orElse(Optional.empty())));
+    }
+
+    private static RestClient client(Binder lecteur) {
+        Duration delai = Duration.ofSeconds(lecteur.bind(PREFIXE + ".vinasign.delai-secondes", Integer.class).orElse(20));
         SimpleClientHttpRequestFactory fabrique = new SimpleClientHttpRequestFactory();
         fabrique.setConnectTimeout((int) delai.toMillis());
         fabrique.setReadTimeout((int) delai.toMillis());
-        RestClient client = RestClient.builder().requestFactory(fabrique).build();
-        return Optional.of(new SignatureElectroniqueVinaSign(acces,
-                new JetonsVinaSign(acces, client, horloge, UUID::randomUUID), client, horloge));
+        return RestClient.builder().requestFactory(fabrique).build();
     }
 
     static void exigerDesFournisseursOfferts(List<ServiceDeSignatureElectronique> offerts, String parDefaut,

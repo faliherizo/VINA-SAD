@@ -389,7 +389,8 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                 .as("la compétence d'un intervenant ne nomme aucun usager").isEqualTo(2);
         // Lot A4 (087) : les signatures de l'usager partent avec lui, verrous compris; la règle, qui ne nomme
         // personne, reste.
-        for (String table : java.util.List.of("document_signe", "acte_de_signature", "sceau_de_signature")) {
+        for (String table : java.util.List.of("document_signe", "acte_de_signature", "sceau_de_signature",
+                "signature_personnelle", "preuve_de_signature_personnelle")) {
             assertThat(lignes(table, "usager_id", vise)).as("signature détruite : " + table).isZero();
             assertThat(lignes(table, "usager_id", garde)).as("celle d'un autre usager reste : " + table).isOne();
         }
@@ -842,7 +843,10 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         "signal_d_alerte",
                         // Devis 18.13 (155, US-474) : registre d'exploitation des tentatives sur compte inconnu et sa
                         // clé, sans établissement; épurable après 13 mois seulement.
-                        "tentative_sur_compte_inconnu", "cle_des_tentatives");
+                        "tentative_sur_compte_inconnu", "cle_des_tentatives",
+                        // ADR-0126 (167) : preuves des signatures personnelles, parties avec l'usager ou
+                        // l'établissement; journal des événements du fournisseur, avec l'établissement.
+                        "preuve_de_signature_personnelle", "evenement_de_signature_recu");
         List<String> fonctions = jdbc.queryForList("select prosrc from pg_proc where proname in "
                 + "('journal_en_ajout_seul', 'registre_securite_en_ajout_seul', 'cycle_de_vie_en_ajout_seul', "
                 + "'configuration_versionnee_en_ajout_seul', 'historique_clinique_en_ajout_seul', "
@@ -861,8 +865,9 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                 + "'invitations_au_portail_en_ajout_seul', 'pieces_jointes_en_ajout_seul', 'routes_en_ajout_seul', "
                 + "'interfaces_en_ajout_seul', 'doublons_en_ajout_seul', 'facturation_en_ajout_seul', "
                 + "'partages_de_pieces_en_ajout_seul', 'archives_en_ajout_seul', "
-                + "'livraisons_en_ajout_seul', 'sels_de_pseudonymisation_en_ajout_seul', 'billetterie_en_ajout_seul')", String.class);
-        assertThat(fonctions).hasSize(41).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
+                + "'livraisons_en_ajout_seul', 'sels_de_pseudonymisation_en_ajout_seul', 'billetterie_en_ajout_seul', "
+                + "'evenements_de_signature_en_ajout_seul')", String.class);
+        assertThat(fonctions).hasSize(42).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
     }
 
     @Test

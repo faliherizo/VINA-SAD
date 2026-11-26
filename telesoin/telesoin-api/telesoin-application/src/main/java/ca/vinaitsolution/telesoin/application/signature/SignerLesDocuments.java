@@ -2,6 +2,8 @@ package ca.vinaitsolution.telesoin.application.signature;
 
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.application.signature.VuesDesSignatures.Action;
+import ca.vinaitsolution.telesoin.application.signature.VuesDesSignatures.VueDeLaSignatureOuverte;
+import ca.vinaitsolution.telesoin.application.signature.VuesDesSignatures.VueDeLaSignaturePersonnelle;
 import ca.vinaitsolution.telesoin.application.signature.VuesDesSignatures.VueDeLaVerification;
 import ca.vinaitsolution.telesoin.application.signature.VuesDesSignatures.VueDuSceau;
 import ca.vinaitsolution.telesoin.application.signature.VuesDesSignatures.VueDuDocument;
@@ -18,12 +20,14 @@ import ca.vinaitsolution.telesoin.domain.signature.Etape;
 import ca.vinaitsolution.telesoin.domain.signature.EtatDeSignature;
 import ca.vinaitsolution.telesoin.domain.signature.Intervenant;
 import ca.vinaitsolution.telesoin.domain.signature.RegleDeSignature;
+import ca.vinaitsolution.telesoin.domain.signature.PreuveDeSignaturePersonnelle;
 import ca.vinaitsolution.telesoin.domain.signature.SceauElectronique;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 /**
  * Signer, cosigner, approuver ou refuser un document clinique, et lire où en est sa signature (critère 4.8
@@ -62,37 +66,88 @@ public class SignerLesDocuments {
 
     @Journalise(ActeJournalise.SIGNER_UN_DOCUMENT)
     public VueDuDocument signer(ContexteAutorisation contexte, IdentifiantUsager usager, Designation designation) {
-        contexte.exigerPermission(SIGNER, Role.ROLE_TS_INTERVENANT);
-        DocumentSignable document = lire(contexte, SIGNER, usager, designation);
-        if (dossier(contexte, document).isPresent()) {
-            throw new ActeDeSignatureEnConflit("Ce document est déjà signé : il ne se modifie plus et ne se signe "
-                    + "pas deux fois; une correction s'y ajoute.");
-        }
-        DossierDeSignature signe = DossierDeSignature.signer(portes.horodatage().nouvelIdentifiant(), document,
-                DossierDeSignature.RegleAppliquee.de(regleDuJour(contexte, document)), portes.qualites().de(contexte),
-                portes.horodatage().maintenant(), portes.horodatage().nouvelIdentifiant());
-        scellement.consigner(signe, portes.dossiers()::ouvrir);
-        return vue(contexte, document, Optional.of(signe));
+        return accorder(contexte, usager, designation, Etape.SIGNATURE, portes.qualites().de(contexte),
+                scellement::consigner);
     }
 
     @Journalise(ActeJournalise.COSIGNER_UN_DOCUMENT)
     public VueDuDocument cosigner(ContexteAutorisation contexte, IdentifiantUsager usager, Designation designation) {
-        contexte.exigerPermission(COSIGNER, Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
-        DocumentSignable document = lire(contexte, COSIGNER, usager, designation);
-        DossierDeSignature cosigne = signe(contexte, document).cosigner(portes.qualites().de(contexte),
-                document.empreinte(), portes.horodatage().maintenant(), portes.horodatage().nouvelIdentifiant());
-        scellement.consigner(cosigne, portes.dossiers()::consigner);
-        return vue(contexte, document, Optional.of(cosigne));
+        return accorder(contexte, usager, designation, Etape.COSIGNATURE, portes.qualites().de(contexte),
+                scellement::consigner);
     }
 
     @Journalise(ActeJournalise.APPROUVER_UN_DOCUMENT)
     public VueDuDocument approuver(ContexteAutorisation contexte, IdentifiantUsager usager, Designation designation) {
-        contexte.exigerPermission(APPROUVER, Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
-        DocumentSignable document = lire(contexte, APPROUVER, usager, designation);
-        DossierDeSignature approuve = signe(contexte, document).approuver(portes.qualites().de(contexte),
-                document.empreinte(), portes.horodatage().maintenant(), portes.horodatage().nouvelIdentifiant());
-        scellement.consigner(approuve, portes.dossiers()::consigner);
-        return vue(contexte, document, Optional.of(approuve));
+        return accorder(contexte, usager, designation, Etape.APPROBATION, portes.qualites().de(contexte),
+                scellement::consigner);
+    }
+
+    /** Comment un acte accordé s'écrit : scellé directement (ADR-0093), ou avec la preuve d'une signature personnelle. */
+    @FunctionalInterface
+    interface Consignation {
+        void consigner(DossierDeSignature dossier, Consumer<DossierDeSignature> ecriture);
+    }
+
+    /**
+     * Le document que cette personne peut signer, cosigner ou approuver maintenant : mêmes contrôles que l'acte —
+     * permission, usager, portée, état du dossier, auteur, rôle exigé —, sans rien écrire (ADR-0126 : ouvrir une
+     * signature personnelle n'a de sens que si l'acte pourra être consigné).
+     */
+    DocumentSignable preparer(ContexteAutorisation contexte, IdentifiantUsager usager, Designation designation,
+                              Etape etape, Intervenant moi) {
+        DocumentSignable document = lire(contexte, exigerLaPermission(contexte, etape), usager, designation);
+        acte(contexte, document, etape, moi);
+        return document;
+    }
+
+    /**
+     * Accorde l'étape et la consigne comme dit; rend l'état du document. La personne est lue par l'appelant
+     * journalisé, qui la passe (la lecture de sa qualité reste ainsi rattachée à un acte au journal).
+     */
+    VueDuDocument accorder(ContexteAutorisation contexte, IdentifiantUsager usager, Designation designation, Etape etape,
+                           Intervenant moi, Consignation consignation) {
+        DocumentSignable document = lire(contexte, exigerLaPermission(contexte, etape), usager, designation);
+        DossierDeSignature accorde = acte(contexte, document, etape, moi);
+        consignation.consigner(accorde, etape == Etape.SIGNATURE ? portes.dossiers()::ouvrir
+                : portes.dossiers()::consigner);
+        return vue(contexte, document, Optional.of(accorde));
+    }
+
+    private static String exigerLaPermission(ContexteAutorisation contexte, Etape etape) {
+        return switch (etape) {
+            case SIGNATURE -> {
+                contexte.exigerPermission(SIGNER, Role.ROLE_TS_INTERVENANT);
+                yield SIGNER;
+            }
+            case COSIGNATURE -> {
+                contexte.exigerPermission(COSIGNER, Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
+                yield COSIGNER;
+            }
+            case APPROBATION -> {
+                contexte.exigerPermission(APPROUVER, Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
+                yield APPROUVER;
+            }
+        };
+    }
+
+    /** Le dossier une fois l'étape accordée par cette personne; le domaine refuse ce qui ne se peut pas. */
+    private DossierDeSignature acte(ContexteAutorisation contexte, DocumentSignable document, Etape etape,
+                                    Intervenant moi) {
+        if (etape == Etape.SIGNATURE) {
+            if (dossier(contexte, document).isPresent()) {
+                throw new ActeDeSignatureEnConflit("Ce document est déjà signé : il ne se modifie plus et ne se signe "
+                        + "pas deux fois; une correction s'y ajoute.");
+            }
+            return DossierDeSignature.signer(portes.horodatage().nouvelIdentifiant(), document,
+                    DossierDeSignature.RegleAppliquee.de(regleDuJour(contexte, document)), moi,
+                    portes.horodatage().maintenant(), portes.horodatage().nouvelIdentifiant());
+        }
+        DossierDeSignature signe = signe(contexte, document);
+        return etape == Etape.COSIGNATURE
+                ? signe.cosigner(moi, document.empreinte(), portes.horodatage().maintenant(),
+                        portes.horodatage().nouvelIdentifiant())
+                : signe.approuver(moi, document.empreinte(), portes.horodatage().maintenant(),
+                        portes.horodatage().nouvelIdentifiant());
     }
 
     /** Refuse la cosignature ou l'approbation attendue, motif à l'appui. */
@@ -121,17 +176,19 @@ public class SignerLesDocuments {
         DossierDeSignature signe = signe(contexte, document);
         Map<UUID, SceauElectronique> sceaux = scellement.sceaux(contexte.etablissement(),
                 signe.document().identifiant());
+        Map<UUID, PreuveDeSignaturePersonnelle> preuves = scellement.preuves(contexte.etablissement(),
+                signe.document().identifiant());
         LectureDesSignatures lecture = new LectureDesSignatures(List.of(), portes.fuseau(contexte.etablissement()));
         List<VueDuSceau> verifies = signe.actes().stream().filter(ActeDeSignature::estAccordee)
                 .map(acte -> lecture.sceau(acte, Optional.ofNullable(sceaux.get(acte.identifiant())).map(
                         sceau -> new LectureDesSignatures.Verifie(sceau, scellement.verifier(document.empreinte(),
-                                sceau)))))
+                                sceau))), Optional.ofNullable(preuves.get(acte.identifiant()))))
                 .toList();
         return new VueDeLaVerification(signe.document().empreinte().hex(), document.empreinte().hex(),
                 signe.estIntegre(document.empreinte()), verifies, lecture.fuseau());
     }
 
-    private DocumentSignable lire(ContexteAutorisation contexte, String permission, IdentifiantUsager usager,
+    DocumentSignable lire(ContexteAutorisation contexte, String permission, IdentifiantUsager usager,
                                   Designation designation) {
         SourceDeDocuments source = portes.sources().source(designation.type());
         portes.exigerLUsager(contexte, permission, usager);
@@ -171,14 +228,32 @@ public class SignerLesDocuments {
             return new VueDuDocument(document.reference().type().code(), libelleDuType,
                     document.reference().identifiant(), document.titre(), document.auteur(), etat, null, null,
                     regle.map(lecture::regle).orElse(null), List.of(),
-                    peutSigner ? List.of(Action.SIGNER) : List.of(), lecture.fuseau());
+                    peutSigner ? List.of(Action.SIGNER) : List.of(), lecture.fuseau(),
+                    personnelle(contexte, document, lecture));
         }
         DossierDeSignature signe = dossier.get();
         return new VueDuDocument(document.reference().type().code(), libelleDuType,
                 document.reference().identifiant(), signe.document().titre(), document.auteur(), signe.etat(),
                 signe.document().empreinte().hex(), signe.estIntegre(document.empreinte()),
                 lecture.regle(signe.regle()), signe.actes().stream().map(lecture::acte).toList(),
-                actions(contexte, signe, moi), lecture.fuseau());
+                actions(contexte, signe, moi), lecture.fuseau(), personnelle(contexte, document, lecture));
+    }
+
+    /**
+     * Ce que l'établissement exige de la signature personnelle, et la dernière que cette personne a ouverte sur ce
+     * document (ADR-0126) : l'écran y lit s'il ouvre la session du fournisseur, et s'il reste une signature à consigner.
+     */
+    private VueDeLaSignaturePersonnelle personnelle(ContexteAutorisation contexte, DocumentSignable document,
+                                                    LectureDesSignatures lecture) {
+        VueDeLaSignatureOuverte derniere = scellement.derniere(contexte.etablissement(), document.reference(),
+                contexte.identifiantUtilisateur()).map(ouverte -> new VueDeLaSignatureOuverte(
+                ouverte.enveloppe().identifiant(), ouverte.demande().etape(), ouverte.etat().name(), ouverte.ouverteLe(),
+                lecture.local(ouverte.ouverteLe()))).orElse(null);
+        return scellement.personnelle(contexte.etablissement())
+                .map(reglage -> new VueDeLaSignaturePersonnelle(true, reglage.fournisseur(), reglage.niveau().code(),
+                        reglage.origine(), derniere))
+                .orElseGet(() -> derniere == null ? null
+                        : new VueDeLaSignaturePersonnelle(false, null, null, null, derniere));
     }
 
     private static List<Action> actions(ContexteAutorisation contexte, DossierDeSignature dossier, Intervenant moi) {

@@ -218,6 +218,18 @@ public class OuvrirUneSession {
      * @return l'instant de la nouvelle preuve d'identité
      */
     public Instant reauthentifier(String identifiantCompte, String motDePasse, String code) {
+        return reauthentifierAvecLesMethodes(identifiantCompte, motDePasse, code).instant();
+    }
+
+    /**
+     * La nouvelle preuve d'identité et les méthodes réellement franchies (RFC 8176) : {@code pwd}, puis {@code otp} si le
+     * second facteur était actif et son code accepté. Ce qu'une signature personnelle atteste (ADR-0126).
+     */
+    public record PreuveDIdentite(Instant instant, java.util.Set<String> methodes) {
+    }
+
+    /** Comme {@link #reauthentifier}, en disant aussi quelles méthodes la preuve a franchies. */
+    public PreuveDIdentite reauthentifierAvecLesMethodes(String identifiantCompte, String motDePasse, String code) {
         Instant maintenant = horloge.instant();
         if (estVide(identifiantCompte) || estVide(motDePasse)) {
             throw refus();
@@ -230,7 +242,8 @@ public class OuvrirUneSession {
             throw refus();
         }
         journal.reussite(compte.etablissement(), compte.identifiant(), "réauthentification");
-        return maintenant;
+        return new PreuveDIdentite(maintenant, facteur.isPresent() ? java.util.Set.of("pwd", "otp")
+                : java.util.Set.of("pwd"));
     }
 
     /** Le code saisi, et s'il s'agit d'un code de secours. */

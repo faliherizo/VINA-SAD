@@ -255,6 +255,11 @@ class ListesMetierArchitectureTest {
             Map.entry("signature/Etape", "signature de l'auteur, cosignature, approbation : l'ordre imposé par le"
                     + " code (DossierDeSignature); ce que chacune exige se configure par la règle de signature"),
             Map.entry("signature/Issue", "accordée ou refusée : un refus clôt le circuit (DossierDeSignature)"),
+            Map.entry("signature/IssueDeSignaturePersonnelle.Statut", "états d'une enveloppe du fournisseur vus de "
+                    + "Télésoin (ADR-0126) : en cours, signée, refusée, expirée, annulée; ce sont ceux du fournisseur, "
+                    + "traduits par son adaptateur"),
+            Map.entry("signature/SignaturePersonnelleEnCours.Etat", "cycle de vie d'une signature personnelle "
+                    + "(ADR-0126) : seuls EN_COURS et SIGNEE attendent; l'état CONCLUE suit la consignation de l'acte"),
             // ADR-0100 : vocabulaire fixé par le Contrat et par Alertmanager, non par l'établissement.
             Map.entry("incident/GraviteDIncident", "priorités P1 à P4 du Contrat 10.19.03, dont le code tire la cible"
                     + " de rétablissement; portées par l'étiquette « gravite » des règles versionnées"),

@@ -124,6 +124,29 @@ public class EtablirLaSessionHttp {
     /** Une nouvelle preuve d'identité vient d'être faite : les actions sensibles redeviennent permises. */
     public static void constaterUneReauthentification(HttpSession session, Instant instant) {
         session.setAttribute(AUTHENTIFIEE_A, instant);
+        session.setAttribute(METHODES, "");
+    }
+
+    /**
+     * Les méthodes d'authentification de la dernière preuve d'identité (RFC 8176 : {@code pwd}, {@code otp}), telles
+     * que Télésoin les a vérifiées lui-même, pour les attester à un fournisseur de signature (ADR-0126). Une preuve
+     * faite chez un fournisseur d'identités n'en porte aucune : Télésoin n'en atteste que ce qu'il a vu.
+     */
+    static final String METHODES = "telesoin.session.methodes-d-authentification";
+
+    /** Une preuve d'identité et ses méthodes; une chaîne, pour que la session reste sérialisable. */
+    public static void constaterLesMethodes(HttpSession session, java.util.Set<String> methodes) {
+        session.setAttribute(METHODES, String.join(" ", new java.util.TreeSet<>(methodes)));
+    }
+
+    /** La dernière preuve d'identité de la session et ses méthodes, si la session en a une. */
+    public static java.util.Optional<ca.vinaitsolution.telesoin.domain.signature.PreuveDAuthentification> preuve(
+            HttpSession session) {
+        if (session == null || !(session.getAttribute(AUTHENTIFIEE_A) instanceof Instant instant)) {
+            return java.util.Optional.empty();
+        }
+        return java.util.Optional.of(ca.vinaitsolution.telesoin.domain.signature.PreuveDAuthentification.lue(instant,
+                session.getAttribute(METHODES) instanceof String methodes ? methodes : ""));
     }
 
     /** Le second facteur imposé est désormais actif : la session cesse d'être limitée à son enrôlement. */

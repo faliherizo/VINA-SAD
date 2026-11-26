@@ -28,7 +28,16 @@ import java.util.stream.Collectors;
 final class SimulateurVinaSign implements AutoCloseable {
 
     enum Panne { AUCUNE, JETON_REFUSE, JETON_VIDE, JETON_REVOQUE, SERVEUR_EN_PANNE, SANS_SIGNATURE, CORPS_VIDE,
-        SANS_SIGNATAIRE }
+        SANS_SIGNATAIRE, ATTESTATION_REFUSEE }
+
+    /** Une enveloppe « empreinte » du simulateur (VS-020 à VS-046) : référence, signataire, statuts, événements. */
+    private record Enveloppe(String id, String reference, String signataire, String sujet, String niveau, String statut,
+                             String statutDuSignataire, String signeeLe) {
+
+        Enveloppe avec(String nouveauStatut, String nouveauStatutDuSignataire, String le) {
+            return new Enveloppe(id, reference, signataire, sujet, niveau, nouveauStatut, nouveauStatutDuSignataire, le);
+        }
+    }
 
     static final String EMETTEUR = "http://vinasign.simule";
     static final String CLIENT = "telesoin-essai";
@@ -40,6 +49,9 @@ final class SimulateurVinaSign implements AutoCloseable {
     private final AtomicInteger jetonsEmis = new AtomicInteger();
     private volatile Panne panne = Panne.AUCUNE;
     private volatile String dernierKid;
+    private final java.util.Map<String, Enveloppe> enveloppes = new java.util.concurrent.ConcurrentHashMap<>();
+    private volatile String derniereAttestation;
+    private volatile String derniereReference;
 
     SimulateurVinaSign(RSAPublicKey clePublique) throws IOException {
         this.clePublique = clePublique;
@@ -47,6 +59,7 @@ final class SimulateurVinaSign implements AutoCloseable {
         serveur.createContext("/oauth2/token", this::jeton);
         serveur.createContext("/api/v1/empreintes/signature", this::signer);
         serveur.createContext("/api/v1/verifications", this::verifier);
+        serveur.createContext("/api/v1/envelopes", this::enveloppes);
         serveur.start();
     }
 
@@ -77,7 +90,8 @@ final class SimulateurVinaSign implements AutoCloseable {
             repondre(echange, 200, Map.of("token_type", "Bearer"));
             return;
         }
-        repondre(echange, 200, Map.of("access_token", "jeton-" + jetonsEmis.incrementAndGet(), "token_type", "Bearer",
+        repondre(echange, 200, Map.of("access_token", "jeton-" + jetonsEmis.incrementAndGet() + "-"
+                + formulaire.get("scope").split(" ").length, "token_type", "Bearer",
                 "expires_in", 299, "scope", formulaire.get("scope")));
     }
 
@@ -86,7 +100,8 @@ final class SimulateurVinaSign implements AutoCloseable {
             SignedJWT assertion = SignedJWT.parse(formulaire.get("client_assertion"));
             dernierKid = assertion.getHeader().getKeyID();
             return "client_credentials".equals(formulaire.get("grant_type"))
-                    && CLIENT.equals(formulaire.get("client_id")) && "empreintes-signer".equals(formulaire.get("scope"))
+                    && CLIENT.equals(formulaire.get("client_id"))
+                    && java.util.Set.of(formulaire.get("scope").split(" ")).contains("empreintes-signer")
                     && assertion.verify(new RSASSAVerifier(clePublique))
                     && CLIENT.equals(assertion.getJWTClaimsSet().getIssuer())
                     && CLIENT.equals(assertion.getJWTClaimsSet().getSubject())
@@ -99,7 +114,7 @@ final class SimulateurVinaSign implements AutoCloseable {
 
     private void signer(HttpExchange echange) throws IOException {
         String autorisation = echange.getRequestHeaders().getFirst("Authorization");
-        if (panne == Panne.JETON_REVOQUE || autorisation == null || !autorisation.matches("Bearer jeton-\\d+")) {
+        if (panne == Panne.JETON_REVOQUE || autorisation == null || !autorisation.matches("Bearer jeton-\\d+-\\d+")) {
             repondre(echange, 401, Map.of("status", 401));
             return;
         }
@@ -132,6 +147,117 @@ final class SimulateurVinaSign implements AutoCloseable {
         repondre(echange, 200, Map.of("integre", integre, "niveau", "CAdES-B-T", "signatures", List.of(Map.of(
                 "signataire", "CN=Cachet simulé", "valide", integre, "horodatage", "2026-11-24T19:50:45Z",
                 "horodatageDeDocument", false))));
+    }
+
+    /** Le signataire signe dans la session intégrée (ce que l'iframe ferait). */
+    void signer(String enveloppe) {
+        enveloppes.computeIfPresent(enveloppe, (id, e) -> e.avec("terminee", "signe", "2026-11-26T15:00:00Z"));
+    }
+
+    /** Le signataire refuse dans la session intégrée. */
+    void refuser(String enveloppe) {
+        enveloppes.computeIfPresent(enveloppe, (id, e) -> e.avec("refusee", "refuse", null));
+    }
+
+    String derniereAttestation() {
+        return derniereAttestation;
+    }
+
+    String derniereReference() {
+        return derniereReference;
+    }
+
+    private void enveloppes(HttpExchange echange) throws IOException {
+        String autorisation = echange.getRequestHeaders().getFirst("Authorization");
+        if (panne == Panne.JETON_REVOQUE || autorisation == null || !autorisation.matches("Bearer jeton-\\d+-6")) {
+            repondre(echange, 401, Map.of("status", 401));
+            return;
+        }
+        if (panne == Panne.SERVEUR_EN_PANNE) {
+            repondre(echange, 503, Map.of("status", 503));
+            return;
+        }
+        String[] chemin = echange.getRequestURI().getPath().replaceFirst("^/api/v1/envelopes/?", "").split("/");
+        String methode = echange.getRequestMethod();
+        if (chemin[0].isEmpty() && "POST".equals(methode)) {
+            creer(echange);
+            return;
+        }
+        Enveloppe enveloppe = enveloppes.get(chemin[0]);
+        if (enveloppe == null) {
+            repondre(echange, 404, Map.of("status", 404, "detail", "Enveloppe introuvable."));
+            return;
+        }
+        String action = chemin.length > 1 ? chemin[1] : "";
+        switch (methode + " " + action) {
+            case "PUT signers" -> definirLeSignataire(echange, enveloppe);
+            case "POST send" -> repondre(echange, 200, vue(enveloppes.compute(enveloppe.id(),
+                    (id, e) -> e.avec("envoyee", "en-attente", null))));
+            case "POST sessions" -> session(echange, enveloppe);
+            case "POST cancel" -> annuler(echange, enveloppe);
+            default -> repondre(echange, 200, vue(enveloppe));
+        }
+    }
+
+    private void creer(HttpExchange echange) throws IOException {
+        JsonNode corps = JSON.readTree(echange.getRequestBody());
+        derniereReference = corps.path("externalReference").asText();
+        String id = java.util.UUID.randomUUID().toString();
+        enveloppes.put(id, new Enveloppe(id, derniereReference, null, null, null, "brouillon", null, null));
+        repondre(echange, 201, vue(enveloppes.get(id)));
+    }
+
+    private void definirLeSignataire(HttpExchange echange, Enveloppe enveloppe) throws IOException {
+        JsonNode signataire = JSON.readTree(echange.getRequestBody()).path(0);
+        Enveloppe definie = new Enveloppe(enveloppe.id(), enveloppe.reference(), java.util.UUID.randomUUID().toString(),
+                signataire.path("sujetExterne").asText(), signataire.path("niveau").asText(), enveloppe.statut(),
+                "en-attente", null);
+        enveloppes.put(enveloppe.id(), definie);
+        repondre(echange, 200, vue(definie));
+    }
+
+    /** VS-044 : l'attestation est vérifiée comme VinaSign le fait — signature, émetteur, audience, sujet, seconde preuve. */
+    private void session(HttpExchange echange, Enveloppe enveloppe) throws IOException {
+        JsonNode corps = JSON.readTree(echange.getRequestBody());
+        derniereAttestation = corps.path("attestation").asText();
+        if (panne == Panne.ATTESTATION_REFUSEE || !attestationValide(derniereAttestation, enveloppe)) {
+            repondre(echange, 403, Map.of("status", 403, "detail", "Niveau renforcé : une seconde preuve (amr) est exigée."));
+            return;
+        }
+        repondre(echange, 201, Map.of("url", "https://signer.vinasign.simule/integre/" + enveloppe.id(),
+                "expireLe", "2099-01-01T00:05:00Z"));
+    }
+
+    private boolean attestationValide(String attestation, Enveloppe enveloppe) {
+        try {
+            SignedJWT jwt = SignedJWT.parse(attestation);
+            List<String> amr = jwt.getJWTClaimsSet().getStringListClaim("amr");
+            return jwt.verify(new RSASSAVerifier(clePublique)) && CLIENT.equals(jwt.getJWTClaimsSet().getIssuer())
+                    && jwt.getJWTClaimsSet().getAudience().equals(List.of(EMETTEUR + "/attestations"))
+                    && enveloppe.sujet().equals(jwt.getJWTClaimsSet().getSubject())
+                    && jwt.getJWTClaimsSet().getDateClaim("auth_time") != null
+                    && (!"renforce".equals(enveloppe.niveau()) || amr.contains("otp"));
+        } catch (Exception illisible) {
+            return false;
+        }
+    }
+
+    private void annuler(HttpExchange echange, Enveloppe enveloppe) throws IOException {
+        if (!java.util.Set.of("brouillon", "envoyee").contains(enveloppe.statut())) {
+            repondre(echange, 409, Map.of("status", 409, "detail", "Transition interdite."));
+            return;
+        }
+        repondre(echange, 200, vue(enveloppes.compute(enveloppe.id(), (id, e) -> e.avec("annulee", "en-attente",
+                null))));
+    }
+
+    private static Map<String, Object> vue(Enveloppe enveloppe) {
+        List<Map<String, Object>> signataires = enveloppe.signataire() == null ? List.of()
+                : List.of(Map.of("id", enveloppe.signataire(), "statut", enveloppe.statutDuSignataire(), "ordre", 1));
+        List<Map<String, Object>> evenements = enveloppe.signeeLe() == null ? List.of()
+                : List.of(Map.of("type", "signataire-a-signe", "survenuLe", enveloppe.signeeLe()));
+        return Map.of("id", enveloppe.id(), "referenceExterne", enveloppe.reference(), "mode", "empreinte",
+                "statut", enveloppe.statut(), "signataires", signataires, "evenements", evenements);
     }
 
     private static Map<String, String> formulaire(String corps) {
