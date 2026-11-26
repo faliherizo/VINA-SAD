@@ -42,7 +42,10 @@ l'émulateur Android le sont.
 
 - **Projets natifs non versionnés** (Continuous Native Generation) : `expo prebuild` les produit à chaque passe,
   `android/` et `ios/` sont ignorés; le plugin `configuration-geree.js` et le module local sont donc éprouvés tels que
-  livrés. Construction de développement locale (Debug, Metro), sans signature de distribution.
+  livrés. Construction de développement locale (Debug), sans signature de distribution. Sur Android, le code
+  JavaScript est **embarqué dans l'APK** (`expo export:embed`) et aucune redirection vers Metro n'est posée : en mode
+  avion, la construction de développement perdait Metro et affichait « Unable to load script » au lieu de l'écran
+  hors ligne. iOS lit Metro (le simulateur garde le réseau de l'hôte, la coupure se fait dans la doublure).
 - **Parcours Maestro** `telesoin-mobile/.maestro/*.yaml`, données `donnees/demonstration.json`, cas d'essai
   `cas-d-essai/US-513..515`. Le script `outils/demontrer-sur-appareils.sh` démarre doublure, Metro et appareil,
   installe, joue les parcours et fait entre eux ce qu'un parcours ne peut pas faire :

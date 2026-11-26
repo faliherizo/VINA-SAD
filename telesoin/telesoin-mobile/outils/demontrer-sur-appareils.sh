@@ -94,9 +94,11 @@ hierarchie() {
 # Aucun marqueur de santé en clair dans un répertoire (ou un fichier) copié de l'appareil.
 sans_clair() {
   local chemin=$1 marqueur
+  # LC_ALL=C partout où l'on cherche dans le stockage : en UTF-8, grep abandonne une base SQLite aux octets
+  # invalides et ne trouve rien — un « aucun texte en clair » vrai par défaut. En C, il compare les octets.
   for marqueur in "$(donnee marqueurs.usager)" "$(donnee marqueurs.consigne)" "$(donnee marqueurs.brouillon)" \
       "$(donnee marqueurs.noteHorsLigne)"; do
-    if grep -r -a -q -F "$marqueur" "$chemin"; then echo "en clair : $marqueur"; return 1; fi
+    if LC_ALL=C grep -r -a -q -F "$marqueur" "$chemin"; then echo "en clair : $marqueur"; return 1; fi
   done
 }
 
@@ -104,7 +106,9 @@ sans_clair() {
 saisie_recue() {
   doublure GET etat | node -e '
     const etat = JSON.parse(require("fs").readFileSync(0, "utf8"));
-    const notes = etat.saisies.filter((s) => s.note && s.note.resume === process.argv[1]);
+    // Le clavier Android peut redoubler le dernier mot saisi par Maestro (suggestion validée à la perte du focus) :
+    // la note se reconnaît à son début; ce qui est éprouvé ici est son unicité et son heure de saisie.
+    const notes = etat.saisies.filter((s) => s.note && s.note.resume.startsWith(process.argv[1]));
     if (notes.length !== 1) throw new Error(`${notes.length} note(s) reçue(s)`);
     if (!(Date.parse(notes[0].saisieA) < Date.parse(notes[0].recueA))) throw new Error("heure de saisie perdue");
     console.log(JSON.stringify(notes[0]));' "$(donnee marqueurs.noteHorsLigne)"
@@ -147,7 +151,7 @@ demontrer_sur_ios() {
   jouer ios "$udid" 02-brouillon-repris.yaml
   donnees_app=$(xcrun simctl get_app_container "$udid" "$PAQUET" data)
   controler "[ios] AP-04 coffre de tournée présent, chiffré (aucun marqueur en clair)" \
-    bash -c "grep -r -a -q 'telesoin.tournee.' '$donnees_app/Library' && ! grep -r -a -q 'telesoin.tournee.cle' '$donnees_app/Library'"
+    bash -c "LC_ALL=C grep -r -a -q 'telesoin.tournee.' '$donnees_app/Library' && ! LC_ALL=C grep -r -a -q 'telesoin.tournee.cle' '$donnees_app/Library'"
   controler "[ios] AP-04 aucun texte de santé en clair dans le conteneur" sans_clair "$donnees_app"
 
   # Le simulateur iOS n'a pas de mode avion : la doublure ferme chaque connexion sans répondre.
@@ -160,7 +164,7 @@ demontrer_sur_ios() {
 
   gerer ordreDEffacement "$(donnee configurationGeree.ordreDEffacement)"
   jouer ios "$udid" 06-effacement-selectif.yaml RELANCER=oui
-  controler "[ios] MG-04 coffre de tournée effacé" bash -c "! grep -r -a -q 'telesoin.tournee.' '$donnees_app/Library'"
+  controler "[ios] MG-04 coffre de tournée effacé" bash -c "! LC_ALL=C grep -r -a -q 'telesoin.tournee.' '$donnees_app/Library'"
   for orientation in PORTRAIT LANDSCAPE_LEFT; do
     SUFFIXE=-$orientation jouer ios "$udid" 07-orientation-connexion.yaml "ORIENTATION=$orientation" "NOM=$orientation"
     hierarchie ios "$udid" "connexion-$orientation" 1
@@ -232,11 +236,17 @@ demontrer_sur_android() {
       | "$ADB" -s "$serie" shell "cat > $restrictions && chown system:system $restrictions && chmod 600 $restrictions && restorecon $restrictions"
   }
   oublier() { "$ADB" -s "$serie" shell rm -f "$restrictions"; }
+  # Copie le conteneur de l'application dans stockage-<étape> (gardé pour l'examen), lié en « stockage ».
   lire_le_stockage() {
-    rm -rf "$SORTIES/android/stockage"; mkdir -p "$SORTIES/android/stockage"
+    local copie="$SORTIES/android/stockage-$1"
+    # AsyncStorage écrit sur un fil d'arrière-plan : un court délai laisse la dernière écriture aboutir.
+    sleep 3
+    rm -rf "$copie"; mkdir -p "$copie"
     "$ADB" -s "$serie" exec-out run-as "$PAQUET" tar -c databases shared_prefs files 2>/dev/null \
-      | tar -x -C "$SORTIES/android/stockage" 2>/dev/null
-    ls "$SORTIES/android/stockage/databases" >/dev/null
+      | tar -x -C "$copie" 2>/dev/null
+    rm -f "$SORTIES/android/stockage"; ln -s "$copie" "$SORTIES/android/stockage"
+    LC_ALL=C grep -r -a -o -h 'telesoin\.[a-z.-]*' "$copie/databases" "$copie/shared_prefs" 2>/dev/null \
+      | sort -u | sed "s/^/[$1] clé : /" >>"$SORTIES/controles.log"
   }
   avion() { "$ADB" -s "$serie" shell cmd connectivity airplane-mode "$1"; }
 
@@ -251,25 +261,25 @@ demontrer_sur_android() {
   jouer android "$serie" 01-connexion-et-tournee.yaml "RACINE=$racine"
   hierarchie android "$serie" fiche-de-visite "$densite"
   jouer android "$serie" 02-brouillon-repris.yaml
-  lire_le_stockage
+  lire_le_stockage apres-brouillon
   controler "[android] AP-04 coffre de tournée présent, chiffré; clé hors d'AsyncStorage" \
-    bash -c "grep -r -a -q 'telesoin.tournee.' '$SORTIES/android/stockage/databases' && ! grep -r -a -q 'telesoin.tournee.cle' '$SORTIES/android/stockage/databases'"
+    bash -c "LC_ALL=C grep -r -a -q 'telesoin.tournee.' '$SORTIES/android/stockage/databases/' && ! LC_ALL=C grep -r -a -q 'telesoin.tournee.cle' '$SORTIES/android/stockage/databases/'"
   controler "[android] AP-04 clé du coffre au magasin de SecureStore (chiffrée par le Keystore)" \
-    grep -r -q 'telesoin.tournee.cle' "$SORTIES/android/stockage/shared_prefs"
-  controler "[android] AP-04 aucun texte de santé en clair dans le stockage" sans_clair "$SORTIES/android/stockage"
+    LC_ALL=C grep -r -q 'telesoin.tournee.cle' "$SORTIES/android/stockage/shared_prefs/"
+  controler "[android] AP-04 aucun texte de santé en clair dans le stockage" sans_clair "$SORTIES/android/stockage/"
 
   avion enable
   jouer android "$serie" 03-saisie-hors-ligne.yaml
-  lire_le_stockage
-  controler "[android] AP-06 note hors ligne gardée chiffrée" sans_clair "$SORTIES/android/stockage"
+  lire_le_stockage hors-ligne
+  controler "[android] AP-06 note hors ligne gardée chiffrée" sans_clair "$SORTIES/android/stockage/"
   avion disable
   jouer android "$serie" 04-retour-du-reseau.yaml
   controler "[android] AP-07 note reçue une fois, à son heure de saisie" saisie_recue
 
   gerer ordreDEffacement "$(donnee configurationGeree.ordreDEffacement)"
   jouer android "$serie" 06-effacement-selectif.yaml RELANCER=non
-  lire_le_stockage
-  controler "[android] MG-04 coffre de tournée et sa clé effacés" bash -c "! grep -r -a -q 'telesoin.tournee.' '$SORTIES/android/stockage'"
+  lire_le_stockage apres-effacement
+  controler "[android] MG-04 coffre de tournée et sa clé effacés" bash -c "! LC_ALL=C grep -r -a -q 'telesoin.tournee.' '$SORTIES/android/stockage/'"
   for orientation in PORTRAIT LANDSCAPE_LEFT; do
     SUFFIXE=-$orientation jouer android "$serie" 07-orientation-connexion.yaml "ORIENTATION=$orientation" "NOM=$orientation"
     hierarchie android "$serie" "connexion-$orientation" "$densite"

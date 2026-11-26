@@ -297,7 +297,8 @@ soient pas découverts la veille du dépôt.
 ## Démonstration sur simulateur et émulateur (ADR-0132)
 
 `outils/demontrer-sur-appareils.sh [ios|android|tous]` produit les projets natifs (`expo prebuild`; `android/` et
-`ios/` ne sont pas versionnés), démarre la doublure de l'API (`outils/api-de-demonstration.mjs`, port 8089) et Metro,
+`ios/` ne sont pas versionnés), démarre la doublure de l'API (`outils/api-de-demonstration.mjs`, port 8089) — et Metro pour iOS seulement : sur
+Android le code JavaScript est embarqué dans l'APK, pour que le mode avion ne coupe pas l'application de son code —,
 démarre l'appareil, installe la construction de développement et joue les parcours **Maestro** de `.maestro/`
 (cas d'essai `.maestro/cas-d-essai/US-513` à `US-515`, données `.maestro/donnees/demonstration.json`). Entre les
 parcours, le script coupe le réseau (mode avion de l'émulateur; sur le simulateur iOS, qui n'en a pas, la doublure
@@ -308,7 +309,8 @@ journaux et bilan : `.maestro/resultats/<horodatage>/` (hors dépôt).
 
 Prérequis : SDK Android et une image d'émulateur `google_apis` (root, pour écrire les restrictions d'application);
 Maestro; pour iOS, **Xcode 26 ou plus** — Expo 57 apporte des paquets Swift en `swift-tools-version: 6.2`, qu'Xcode
-16 refuse (« package 'apple' is using Swift tools version 6.2.0 but the installed version is 6.0.0 »).
+16 refuse (« package 'apple' is using Swift tools version 6.2.0 but the installed version is 6.0.0 »). Xcode 26
+exige lui-même macOS 15 ou plus : sur un Mac en macOS 14 (Xcode 16.2 au plus), la passe iOS ne se construit pas.
 
 ## Ce qui n'est pas encore là
 

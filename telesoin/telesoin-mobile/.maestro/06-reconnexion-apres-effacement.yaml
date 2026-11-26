@@ -6,11 +6,11 @@ env:
   IDENTIFIANT: inf.roy
   MOT_DE_PASSE: Telesoin2026!
 ---
-# Le parcours précédent laisse l'appareil couché, clavier ouvert : on repart debout.
+# Le parcours précédent laisse l'appareil couché, clavier ouvert : on repart debout, application relancée
+# (pas de « hideKeyboard » ici : sans clavier ouvert, Android le traduit en « retour » et quitte l'application).
 - setOrientation: PORTRAIT
 - stopApp
 - launchApp
-- hideKeyboard
 - runFlow: sous-parcours/se-connecter.yaml
 - extendedWaitUntil:
     visible: "Tournée à jour, téléchargée à l’instant\\."
