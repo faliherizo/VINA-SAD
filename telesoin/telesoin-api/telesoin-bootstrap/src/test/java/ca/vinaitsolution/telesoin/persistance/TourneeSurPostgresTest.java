@@ -407,6 +407,80 @@ class TourneeSurPostgresTest extends SurPostgresReel {
                 .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("quelqu'un d'autre");
     }
 
+    private Map<String, Object> confirmationAvecPreuve(UUID occurrence, String realise, LocalDate jour,
+                                                       Map<String, Object> preuve) {
+        return Map.of("identifiantClient", UUID.randomUUID().toString(), "nature", "CONFIRMATION_DE_SERVICE",
+                "occurrence", occurrence.toString(), "versionAttendue", 0,
+                "saisieA", Instant.now().minusSeconds(600).toString(),
+                "confirmation", Map.of("statut", realise, "debut", jour + "T09:00", "fin", jour + "T09:50",
+                        "preuve", preuve));
+    }
+
+    @Test
+    @DisplayName("6.8, 7.6 (ADR-0118) — la preuve recueillie hors ligne désigne le mécanisme au rejeu : la signature "
+            + "se scelle, la position se constate; sans coordonnée gardée")
+    void preuvesHorsLigne() throws Exception {
+        IdentifiantEtablissement ici = nouvelEtablissement();
+        UUID louise = louise(ici);
+        UUID equipe = equipe(ici);
+        LocalDate hier = LocalDate.now(FUSEAU).minusDays(1);
+        UUID signee = visite(ici, equipe, louise, hier);
+        UUID situee = visite(ici, equipe, louise, hier);
+        String realise = valeur(ici, "statut-de-realisation", "REALISE");
+        for (String mecanisme : List.of("signatureDeLUsager", "geolocalisationDeLIntervenant")) {
+            lire(comme(put("/api/administration/parametres/services-rendus/" + mecanisme), ici, "essai.admin",
+                    "ROLE_TS_ADMINISTRATION").content("{\"valeur\":\"true\"}"));
+        }
+        String trace = "M 10 10 L 20 20 L 30 25 L 40 20 L 50 30 L 60 35";
+
+        JsonNode resultats = synchroniser(ici, List.of(
+                confirmationAvecPreuve(signee, realise, hier, Map.of("signature", Map.of("signataire",
+                        "Louise Tremblay", "qualite", "USAGER", "trace", trace))),
+                confirmationAvecPreuve(situee, realise, hier, Map.of("position", Map.of("indisponible",
+                        "PERMISSION_REFUSEE")))));
+
+        assertThat(resultats).extracting(resultat -> resultat.get("issue").asText())
+                .containsExactly("APPLIQUEE", "APPLIQUEE");
+        assertThat(jdbc.queryForList("select p.mecanisme from preuve_de_confirmation p join service_rendu_version v on "
+                + "v.identifiant = p.version_id join service_rendu s on s.identifiant = v.service_rendu_id where "
+                + "s.occurrence_id = ?", String.class, signee)).containsExactly("SIGNATURE_DE_L_USAGER");
+        assertThat(jdbc.queryForList("select p.mecanisme from preuve_de_confirmation p join service_rendu_version v on "
+                + "v.identifiant = p.version_id join service_rendu s on s.identifiant = v.service_rendu_id where "
+                + "s.occurrence_id = ?", String.class, situee)).containsExactly("GEOLOCALISATION");
+    }
+
+    @Test
+    @DisplayName("6.8 (ADR-0118) — un formulaire rempli hors ligne se verse au dossier sur la version emportée, avec "
+            + "le moteur des formulaires")
+    void formulaireHorsLigne() throws Exception {
+        IdentifiantEtablissement ici = nouvelEtablissement();
+        UUID louise = louise(ici);
+        UUID visite = visite(ici, equipe(ici), louise, LocalDate.now(FUSEAU).minusDays(1));
+        for (MockHttpServletRequestBuilder etape : List.of(
+                post("/api/questionnaires").content("{\"code\":\"TERRAIN-CONTACT\",\"titre\":\"Contact à domicile\"}"),
+                post("/api/questionnaires/TERRAIN-CONTACT/champs-referentiel").content("{\"codeQuestion\":\"MODALITE\","
+                        + "\"libelle\":\"Modalité\",\"typeDeReferentiel\":\"type-d-intervention\",\"obligatoire\":true}"),
+                put("/api/questionnaires/TERRAIN-CONTACT/destination").content("{\"destination\":\"INTERVENANT\"}"),
+                post("/api/questionnaires/TERRAIN-CONTACT/publication"))) {
+            assertThat(statut(pilote(etape, ici))).isBetween(200, 299);
+        }
+        Map<String, Object> fiche = Map.of("identifiantClient", UUID.randomUUID().toString(), "nature", "FORMULAIRE",
+                "occurrence", visite.toString(), "versionAttendue", 0, "saisieA", Instant.now().toString(),
+                "formulaire", Map.of("code", "TERRAIN-CONTACT", "numeroVersion", 1,
+                        "reponses", Map.of("MODALITE", "ENSEIGNEMENT")));
+
+        JsonNode resultat = synchroniser(ici, List.of(fiche)).get(0);
+
+        assertThat(resultat.get("issue").asText()).as(resultat.toString()).isEqualTo("APPLIQUEE");
+        JsonNode fiches = lire(intervenante(get("/api/formulaires/usagers/" + louise + "/fiches"), ici));
+        assertThat(fiches).singleElement().satisfies(versee -> {
+            assertThat(versee.get("codeFormulaire").asText()).isEqualTo("TERRAIN-CONTACT");
+            assertThat(versee.get("numeroVersion").asInt()).isOne();
+            assertThat(versee.get("auteur").asText()).isEqualTo(INTERVENANTE);
+            assertThat(versee.get("reponses").get("MODALITE").asText()).isEqualTo("ENSEIGNEMENT");
+        });
+    }
+
     @Test
     @DisplayName("6.9 — une saisie hors de la tournée est refusée et rien n'en est gardé; un lot vide ou mal formé")
     void refus() throws Exception {
