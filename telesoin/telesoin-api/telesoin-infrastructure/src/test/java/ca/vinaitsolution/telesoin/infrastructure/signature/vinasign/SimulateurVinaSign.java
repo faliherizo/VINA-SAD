@@ -12,6 +12,8 @@ import java.net.URI;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.security.interfaces.RSAPublicKey;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.List;
@@ -151,7 +153,10 @@ final class SimulateurVinaSign implements AutoCloseable {
 
     /** Le signataire signe dans la session intégrée (ce que l'iframe ferait). */
     void signer(String enveloppe) {
-        enveloppes.computeIfPresent(enveloppe, (id, e) -> e.avec("terminee", "signe", "2026-11-26T15:00:00Z"));
+        // L'heure de signature est celle du moment, comme chez VinaSign : une heure figée faisait échouer le contrat
+        // (signée il y a moins de dix minutes) selon l'heure à laquelle la suite tournait.
+        String maintenant = Instant.now().truncatedTo(ChronoUnit.SECONDS).toString();
+        enveloppes.computeIfPresent(enveloppe, (id, e) -> e.avec("terminee", "signe", maintenant));
     }
 
     /** Le signataire refuse dans la session intégrée. */
