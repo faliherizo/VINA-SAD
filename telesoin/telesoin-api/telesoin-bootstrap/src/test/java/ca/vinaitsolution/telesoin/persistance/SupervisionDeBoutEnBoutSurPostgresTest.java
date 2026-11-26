@@ -23,7 +23,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.testcontainers.Testcontainers;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.images.builder.Transferable;
@@ -62,7 +61,6 @@ class SupervisionDeBoutEnBoutSurPostgresTest extends SurPostgresReel {
     }
 
     private void demarrerAlertmanager() {
-        Testcontainers.exposeHostPorts(port);
         String configuration = """
                 route:
                   receiver: telesoin
@@ -73,7 +71,7 @@ class SupervisionDeBoutEnBoutSurPostgresTest extends SurPostgresReel {
                 receivers:
                   - name: telesoin
                     webhook_configs:
-                      - url: http://host.testcontainers.internal:%d%s
+                      - url: http://host.docker.internal:%d%s
                         send_resolved: true
                         http_config:
                           authorization:
@@ -81,6 +79,9 @@ class SupervisionDeBoutEnBoutSurPostgresTest extends SurPostgresReel {
                             credentials: %s
                 """.formatted(port, ADRESSE, JETON);
         alertmanager = new GenericContainer<>(DockerImageName.parse("prom/alertmanager:v0.28.1"))
+                // L'hôte est joint par la passerelle de Docker, et non par Testcontainers.exposeHostPorts : ce dernier
+                // est global à la JVM et empêche ensuite tout conteneur à espace réseau partagé (relais TLS, ADR-0131).
+                .withExtraHost("host.docker.internal", "host-gateway")
                 .withCopyToContainer(Transferable.of(configuration), "/etc/alertmanager/alertmanager.yml")
                 .withExposedPorts(9093)
                 .waitingFor(Wait.forHttp("/-/ready").forStatusCode(200).withStartupTimeout(Duration.ofMinutes(2)));

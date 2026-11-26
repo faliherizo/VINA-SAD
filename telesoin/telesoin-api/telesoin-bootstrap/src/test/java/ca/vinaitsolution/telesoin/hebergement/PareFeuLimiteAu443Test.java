@@ -5,6 +5,8 @@ import static ca.vinaitsolution.telesoin.hebergement.BacASableDHebergement.IMAGE
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ca.vinaitsolution.telesoin.domain.communication.EmetteurJetonMedia;
+import ca.vinaitsolution.telesoin.infrastructure.tempsreel.EmetteurJetonAvecRelais;
+import ca.vinaitsolution.telesoin.infrastructure.tempsreel.RelaisTurn;
 import ca.vinaitsolution.telesoin.domain.communication.JetonAccesMedia;
 import ca.vinaitsolution.telesoin.domain.communication.SessionAppel;
 import ca.vinaitsolution.telesoin.domain.identite.CompteUtilisateur;
@@ -93,6 +95,7 @@ class PareFeuLimiteAu443Test extends SurPostgresReel {
     @Autowired private DepotUsagers usagers;
     @Autowired private DiffuseurTempsReel diffuseur;
     @Autowired private EmetteurJetonMedia emetteur;
+    @Autowired private RelaisTurn relaisTurn;
 
     private Network reseau;
     private GenericContainer<?> outillage;
@@ -108,19 +111,21 @@ class PareFeuLimiteAu443Test extends SurPostgresReel {
     @BeforeAll
     @SuppressWarnings("resource") // arrêtés en fin de classe
     void demarrer() throws Exception {
-        org.testcontainers.Testcontainers.exposeHostPorts(port);
         reseau = Network.newNetwork();
         outillage = BacASableDHebergement.outillage(reseau);
         outillage.start();
         CertificatsDEssai certificats = BacASableDHebergement.certificats(outillage, RELAIS, TURN, "media");
 
         api = new GenericContainer<>(IMAGE_NGINX).withNetwork(reseau).withNetworkAliases("api")
+                // Hôte joint par la passerelle de Docker : exposeHostPorts, global à la JVM, empêcherait les relais TLS
+                // à espace réseau partagé de démarrer.
+                .withExtraHost("host.docker.internal", "host-gateway")
                 .withCopyToContainer(Transferable.of("""
                         worker_processes 1;
                         error_log /dev/stderr notice;
                         pid /tmp/nginx.pid;
                         events { worker_connections 256; }
-                        stream { server { listen 8080; proxy_pass host.testcontainers.internal:%d; proxy_timeout 1h; } }
+                        stream { server { listen 8080; proxy_pass host.docker.internal:%d; proxy_timeout 1h; } }
                         """.formatted(port)), "/etc/nginx/nginx.conf")
                 .waitingFor(Wait.forLogMessage(".*start worker process.*", 1).withStartupTimeout(DEMARRAGE));
         ui = new GenericContainer<>(IMAGE_NGINX).withNetwork(reseau).withNetworkAliases("ui")
@@ -235,7 +240,8 @@ class PareFeuLimiteAu443Test extends SurPostgresReel {
         IdentifiantUsager usager = usagerDe(ici);
         SessionAppel appel = SessionAppel.ouvrir(new SessionAppel.Ouverture(usager, ici,
                 new IdentifiantValeur(UUID.randomUUID()), true, intervenante, null), Instant.now());
-        JetonAccesMedia jeton = emetteur.emettre(appel, intervenante, true);
+        // Comme PasserUnAppel en production : le relais TURN s'ajoute au jeton LiveKit (ConfigurationCasDUtilisation).
+        JetonAccesMedia jeton = new EmetteurJetonAvecRelais(emetteur, relaisTurn).emettre(appel, intervenante, true);
         assertThat(jeton.relais()).as("l'API annonce le relais TURN/TLS 443").isNotEmpty();
 
         ObjectMapper json = new ObjectMapper();

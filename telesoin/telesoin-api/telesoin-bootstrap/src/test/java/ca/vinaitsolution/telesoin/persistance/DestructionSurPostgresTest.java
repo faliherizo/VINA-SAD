@@ -814,6 +814,9 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         // Lot I5 (122) : services déclarés par les partenaires et décisions; effacés avec
                         // l'établissement, ou avec l'usager qu'ils nomment.
                         "service_declare_partenaire", "decision_service_declare",
+                        // Critère 8.5 (182, ADR-0135) : rattachement d'un service déclaré à son service rendu, en
+                        // ajout seul; effacé avec l'établissement, ou avec l'usager qu'il nomme (usager_id).
+                        "service_declare_rattache",
                         // Critère 6.9 (125) : décisions de réconciliation des saisies de terrain; effacées avec
                         // l'établissement, ou avec l'usager qu'elles nomment.
                         "reconciliation_de_terrain",
