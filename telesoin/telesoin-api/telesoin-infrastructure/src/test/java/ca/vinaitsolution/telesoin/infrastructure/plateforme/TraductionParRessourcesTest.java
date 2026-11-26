@@ -1,10 +1,15 @@
 package ca.vinaitsolution.telesoin.infrastructure.plateforme;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import ca.vinaitsolution.telesoin.application.plateforme.TraductionDesLibelles;
 import ca.vinaitsolution.telesoin.domain.libelle.LangueDeLibelle;
+import java.io.IOException;
+import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.Reader;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Properties;
@@ -54,5 +59,66 @@ class TraductionParRessourcesTest {
 
         assertThat(francais.stringPropertyNames()).anyMatch(cle -> cle.startsWith("ia.systeme."));
         assertThat(manquantes).isEmpty();
+    }
+
+    @Test
+    @DisplayName("un fichier de langue livré mais illisible est une erreur de livraison, jamais une langue vide")
+    void fichierIllisible() throws Exception {
+        TraductionDesLibelles isolee = (TraductionDesLibelles) new ChargeurAuFichierIllisible()
+                .loadClass(TraductionParRessources.class.getName()).getConstructor().newInstance();
+
+        assertThat(isolee.traduire("ia.systeme.guide.nom")).as("le français reste lisible")
+                .contains("Guide de l'application");
+        assertThatThrownBy(() -> isolee.traduire("ia.systeme.guide.nom", new LangueDeLibelle("xx")))
+                .isInstanceOf(UncheckedIOException.class)
+                .hasMessage("Libellés illisibles : /i18n/libelles_xx.properties")
+                .hasRootCauseMessage("support illisible");
+    }
+
+    /*
+     * La classe sous essai est redéfinie dans ce chargeur pour que son fichier « xx » vienne d'un support qui échoue à
+     * la lecture : la ressource se lit par le chargeur de la classe, que rien d'autre ne permet de substituer.
+     */
+    private static final class ChargeurAuFichierIllisible extends ClassLoader {
+
+        private static final String ILLISIBLE = "i18n/libelles_xx.properties";
+
+        ChargeurAuFichierIllisible() {
+            super(TraductionParRessourcesTest.class.getClassLoader());
+        }
+
+        @Override
+        protected Class<?> loadClass(String nom, boolean resoudre) throws ClassNotFoundException {
+            if (!TraductionParRessources.class.getName().equals(nom)) {
+                return super.loadClass(nom, resoudre);
+            }
+            synchronized (getClassLoadingLock(nom)) {
+                Class<?> chargee = findLoadedClass(nom);
+                if (chargee != null) {
+                    return chargee;
+                }
+                try (InputStream octets = getParent().getResourceAsStream(nom.replace('.', '/') + ".class")) {
+                    byte[] code = octets.readAllBytes();
+                    // Le domaine de protection de l'original situe la classe : sans emplacement, JaCoCo ne
+                    // l'instrumente pas.
+                    return defineClass(nom, code, 0, code.length, TraductionParRessources.class.getProtectionDomain());
+                } catch (IOException erreur) {
+                    throw new ClassNotFoundException(nom, erreur);
+                }
+            }
+        }
+
+        @Override
+        public InputStream getResourceAsStream(String nom) {
+            if (!ILLISIBLE.equals(nom)) {
+                return super.getResourceAsStream(nom);
+            }
+            return new InputStream() {
+                @Override
+                public int read() throws IOException {
+                    throw new IOException("support illisible");
+                }
+            };
+        }
     }
 }

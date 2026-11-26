@@ -200,6 +200,24 @@ class JournalInalterableSurPostgresTest extends SurPostgresReel {
     }
 
     @Test
+    @DisplayName("Devis 16.14 : sans coffre, la confrontation aux témoins le dit; réservée à qui consulte le journal")
+    void ancrages() throws Exception {
+        IdentifiantEtablissement ici = nouvelEtablissement();
+        consigner(ici, 2);
+        // Un journal non vide : l'absence de coffre ne se confond pas avec un journal sans entrée à attester.
+        for (String roles : List.of("ROLE_TS_ADMINISTRATION", "ROLE_TS_PILOTAGE")) {
+            mvc.perform(en(get("/api/utilisation/journal/ancrages"), ici, "consultant", roles))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.etat").value("NON_CONFIGURE"))
+                    .andExpect(jsonPath("$.temoinsDeTete").value(0))
+                    .andExpect(jsonPath("$.dernierRang").value(0))
+                    .andExpect(jsonPath("$.ecarts").isEmpty());
+        }
+        mvc.perform(en(get("/api/utilisation/journal/ancrages"), ici, "inf", "ROLE_TS_INTERVENANT"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     @DisplayName("DYN-SA-09 : l'acte de l'exploitation paraît au journal de l'établissement visé, et là seulement")
     void journalPlateforme() throws Exception {
         IdentifiantEtablissement vise = nouvelEtablissement();
