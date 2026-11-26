@@ -26,16 +26,20 @@ public record PointDeService(String code, IdentifiantEtablissement etablissement
 
     public PointDeService {
         if (code == null || code.isBlank()) {
-            throw new RegleMetierViolee("Le code du point de service est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.organisation.code-point-service-obligatoire",
+                    "Le code du point de service est obligatoire.");
         }
         if (etablissement == null) {
-            throw new RegleMetierViolee("Un point de service appartient toujours à un établissement.");
+            throw new RegleMetierViolee("refus.domaine.organisation.point-service-appartient-toujours-etablissement",
+                    "Un point de service appartient toujours à un établissement.");
         }
         if (codeTerritoire == null || codeTerritoire.isBlank()) {
-            throw new RegleMetierViolee("Un point de service est rattaché à un territoire.");
+            throw new RegleMetierViolee("refus.domaine.organisation.point-service-rattache-territoire",
+                    "Un point de service est rattaché à un territoire.");
         }
         if (libelle == null || libelle.isBlank()) {
-            throw new RegleMetierViolee("Le libellé du point de service est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.organisation.libelle-point-service-obligatoire",
+                    "Le libellé du point de service est obligatoire.");
         }
         code = code.trim().toUpperCase();
         codeTerritoire = codeTerritoire.trim().toUpperCase();

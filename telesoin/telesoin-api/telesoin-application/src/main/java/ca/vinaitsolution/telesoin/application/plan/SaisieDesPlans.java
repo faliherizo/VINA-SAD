@@ -71,7 +71,8 @@ public final class SaisieDesPlans {
     PlanDIntervention.Contenu contenu(ContexteAutorisation contexte, IdentifiantUsager usager,
                                       Optional<VersionDuPlan> precedente, Contenu saisi) {
         if (saisi == null || saisi.elements() == null) {
-            throw new RegleMetierViolee("Un plan porte au moins une problématique, avec son objectif et ses moyens.");
+            throw new RegleMetierViolee("refus.application.plan.plan-porte-moins-problematique-avec-son-objectif",
+                    "Un plan porte au moins une problématique, avec son objectif et ses moyens.");
         }
         Map<UUID, String> problemes = saisi.elements().stream()
                 .anyMatch(element -> element != null && element.intention() != null
@@ -86,12 +87,14 @@ public final class SaisieDesPlans {
     private ElementDuPlan element(ContexteAutorisation contexte, Optional<VersionDuPlan> precedente,
                                   Map<UUID, String> problemes, SaisieDElement saisi) {
         if (saisi == null || saisi.intention() == null || saisi.suivi() == null) {
-            throw new RegleMetierViolee("Chaque élément du plan dit sa problématique, son objectif, ses moyens et son état.");
+            throw new RegleMetierViolee("refus.application.plan.chaque-element-plan-dit-sa-problematique-son",
+                    "Chaque élément du plan dit sa problématique, son objectif, ses moyens et son état.");
         }
         UUID cle = cle(precedente, saisi.cle());
         SaisieDIntention intention = saisi.intention();
         if (intention.problemeDeSante() != null && !problemes.containsKey(intention.problemeDeSante())) {
-            throw new RegleMetierViolee("Le problème de santé visé ne figure pas au dossier de cet usager.");
+            throw new RegleMetierViolee("refus.application.plan.probleme-sante-vise-figure-dossier-usager",
+                    "Le problème de santé visé ne figure pas au dossier de cet usager.");
         }
         SaisieDeSuivi suivi = saisi.suivi();
         List<Responsable> responsables = Objects.requireNonNullElse(saisi.responsables(), List.<SaisieDeResponsable>of())
@@ -112,7 +115,8 @@ public final class SaisieDesPlans {
             return identifiants.get();
         }
         if (precedente.flatMap(version -> version.element(saisie)).isEmpty()) {
-            throw new RegleMetierViolee("Cet élément ne figure pas dans la version précédente du plan : "
+            throw new RegleMetierViolee("refus.application.plan.element-figure-version-precedente-plan-element",
+                    "Cet élément ne figure pas dans la version précédente du plan : "
                     + "un élément nouveau s'ajoute sans clé.");
         }
         return saisie;
@@ -121,7 +125,8 @@ public final class SaisieDesPlans {
     private Responsable responsable(ContexteAutorisation contexte, Optional<VersionDuPlan> precedente,
                                     SaisieDeResponsable saisi) {
         if (saisi == null || saisi.nature() == null) {
-            throw new RegleMetierViolee("Indiquez s'il s'agit d'un intervenant, d'une équipe ou d'un partenaire.");
+            throw new RegleMetierViolee("refus.application.plan.indiquez-agit-intervenant-equipe-partenaire",
+                    "Indiquez s'il s'agit d'un intervenant, d'une équipe ou d'un partenaire.");
         }
         if (saisi.nature() == Responsable.Nature.PARTENAIRE) {
             return Responsable.partenaire(saisi.libelle());
@@ -144,7 +149,8 @@ public final class SaisieDesPlans {
         return annuaires.organisation().equipe(contexte, new IdentifiantEquipe(identifiant))
                 .filter(equipe -> equipe.estActive() && equipe.etablissement().equals(contexte.etablissement()))
                 .map(equipe -> Responsable.equipe(identifiant, equipe.libelle()))
-                .orElseThrow(() -> new RegleMetierViolee("Cette équipe n'existe pas ou n'est plus active dans "
+                .orElseThrow(() -> new RegleMetierViolee("refus.application.plan.equipe-existe-plus-active-etablissement",
+                        "Cette équipe n'existe pas ou n'est plus active dans "
                         + "l'établissement."));
     }
 
@@ -154,7 +160,8 @@ public final class SaisieDesPlans {
                 : annuaires.comptes().parIdentifiantDeConnexion(reference);
         return compte.filter(lu -> lu.estActif() && lu.etablissement().equals(contexte.etablissement()))
                 .map(lu -> Responsable.intervenant(lu.identifiant(), lu.nomAffichage()))
-                .orElseThrow(() -> new RegleMetierViolee("Cet intervenant n'a pas de compte actif dans "
+                .orElseThrow(() -> new RegleMetierViolee("refus.application.plan.intervenant-compte-actif-etablissement",
+                        "Cet intervenant n'a pas de compte actif dans "
                         + "l'établissement."));
     }
 
@@ -162,7 +169,8 @@ public final class SaisieDesPlans {
         try {
             return UUID.fromString(Objects.requireNonNullElse(reference, ""));
         } catch (IllegalArgumentException invalide) {
-            throw new RegleMetierViolee("Indiquez l'équipe responsable par son identifiant.");
+            throw new RegleMetierViolee("refus.application.plan.indiquez-equipe-responsable-son-identifiant",
+                    "Indiquez l'équipe responsable par son identifiant.");
         }
     }
 }

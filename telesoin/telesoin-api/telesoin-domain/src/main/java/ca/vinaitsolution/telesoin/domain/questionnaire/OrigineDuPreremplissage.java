@@ -19,10 +19,12 @@ public record OrigineDuPreremplissage(String source, String libelle, String vale
 
     public OrigineDuPreremplissage {
         if (source == null || source.isBlank() || libelle == null || libelle.isBlank()) {
-            throw new RegleMetierViolee("Une provenance nomme sa source.");
+            throw new RegleMetierViolee("refus.domaine.questionnaire.provenance-nomme-sa-source",
+                    "Une provenance nomme sa source.");
         }
         if (valeurLue == null || dateDeLaDonnee == null) {
-            throw new RegleMetierViolee("Une provenance porte la valeur lue et sa date.");
+            throw new RegleMetierViolee("refus.domaine.questionnaire.provenance-porte-valeur-lue-sa-date",
+                    "Une provenance porte la valeur lue et sa date.");
         }
     }
 }

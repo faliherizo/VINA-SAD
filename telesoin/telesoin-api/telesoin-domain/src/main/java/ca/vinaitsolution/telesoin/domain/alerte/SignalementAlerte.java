@@ -32,13 +32,16 @@ public record SignalementAlerte(
 
     public SignalementAlerte {
         if (usager == null || etablissement == null) {
-            throw new RegleMetierViolee("Un signalement porte toujours son usager et son établissement.");
+            throw new RegleMetierViolee("refus.domaine.alerte.signalement-porte-toujours-son-usager-son",
+                    "Un signalement porte toujours son usager et son établissement.");
         }
         if (codeRegle == null || codeRegle.isBlank()) {
-            throw new RegleMetierViolee("Un signalement porte toujours le code de la règle qui l'a produit.");
+            throw new RegleMetierViolee("refus.domaine.alerte.signalement-porte-toujours-code-regle-produit",
+                    "Un signalement porte toujours le code de la règle qui l'a produit.");
         }
         if (niveau == null || parametre == null) {
-            throw new RegleMetierViolee("Le niveau et le paramètre observé sont obligatoires.");
+            throw new RegleMetierViolee("refus.domaine.alerte.niveau-parametre-observe-obligatoires",
+                    "Le niveau et le paramètre observé sont obligatoires.");
         }
     }
 

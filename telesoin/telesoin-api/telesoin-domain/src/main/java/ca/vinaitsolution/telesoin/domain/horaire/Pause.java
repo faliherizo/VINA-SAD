@@ -12,10 +12,12 @@ public record Pause(LocalTime debut, LocalTime fin) {
 
     public Pause {
         if (debut == null || fin == null) {
-            throw new RegleMetierViolee("Une pause a une heure de début et une heure de fin.");
+            throw new RegleMetierViolee("refus.domaine.horaire.pause-heure-debut-heure-fin",
+                    "Une pause a une heure de début et une heure de fin.");
         }
         if (debut.equals(fin)) {
-            throw new RegleMetierViolee("Une pause finit à une autre heure que celle où elle commence.");
+            throw new RegleMetierViolee("refus.domaine.horaire.pause-finit-autre-heure-celle-commence",
+                    "Une pause finit à une autre heure que celle où elle commence.");
         }
     }
 }

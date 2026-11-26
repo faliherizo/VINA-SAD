@@ -15,7 +15,8 @@ public record MotifDeChangement(IdentifiantValeur motif, Optional<String> precis
 
     public MotifDeChangement {
         if (motif == null) {
-            throw new RegleMetierViolee("Un transfert, une réassignation ou une suspension dit pourquoi : choisissez "
+            throw new RegleMetierViolee("refus.domaine.planification.transfert-reassignation-suspension-dit-pourquoi",
+                    "Un transfert, une réassignation ou une suspension dit pourquoi : choisissez "
                     + "un motif.");
         }
         precision = precision == null ? Optional.empty()

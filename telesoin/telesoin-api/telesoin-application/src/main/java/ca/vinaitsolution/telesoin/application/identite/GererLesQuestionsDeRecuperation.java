@@ -79,7 +79,7 @@ public class GererLesQuestionsDeRecuperation {
         exigerLAdministrationDesComptes(contexte);
         QuestionsDeRecuperation questions = depotQuestions.parCompte(identifiantCompte)
                 .orElseThrow(() -> new AccesRefuse(
-                        "Cette personne n'a pas rédigé de questions de récupération."));
+                        "refus.application.identite.personne-redige-questions-recuperation", "Cette personne n'a pas rédigé de questions de récupération."));
         return new EnoncesDuCompte(identifiantCompte, questions.enonces());
     }
 
@@ -97,7 +97,7 @@ public class GererLesQuestionsDeRecuperation {
         exigerLAdministrationDesComptes(contexte);
         QuestionsDeRecuperation questions = depotQuestions.parCompte(identifiantCompte)
                 .orElseThrow(() -> new AccesRefuse(
-                        "Cette personne n'a pas rédigé de questions de récupération."));
+                        "refus.application.identite.personne-redige-questions-recuperation", "Cette personne n'a pas rédigé de questions de récupération."));
 
         boolean concordent = questions.concordent(reponses, empreintes, horloge.instant());
         // Le compteur de tentatives est enregistré dans les deux cas : sans cela, le verrou ne

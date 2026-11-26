@@ -94,23 +94,26 @@ public final class CompteUtilisateur {
 
     public static CompteUtilisateur ouvrir(Ouverture ouverture, Instant maintenant) {
         if (ouverture.identifiant() == null || ouverture.identifiant().isBlank()) {
-            throw new RegleMetierViolee("Un compte porte toujours un identifiant de connexion.");
+            throw new RegleMetierViolee("refus.domaine.identite.compte-porte-toujours-identifiant-connexion",
+                    "Un compte porte toujours un identifiant de connexion.");
         }
         if (ouverture.etablissement() == null) {
             throw new RegleMetierViolee(
-                    "Un compte appartient à un établissement : sans lui, ses lectures ne seraient "
+                    "refus.domaine.identite.compte-appartient-etablissement-sans-lui-ses", "Un compte appartient à un établissement : sans lui, ses lectures ne seraient "
                             + "cloisonnées par rien.");
         }
         if (ouverture.nomAffichage() == null || ouverture.nomAffichage().isBlank()) {
-            throw new RegleMetierViolee("Le nom affiché est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.identite.nom-affiche-obligatoire",
+                    "Le nom affiché est obligatoire.");
         }
         if (ouverture.roles() == null || ouverture.roles().isEmpty()) {
             throw new RegleMetierViolee(
-                    "Un compte sans rôle ouvre une application entièrement vide : mieux vaut le "
+                    "refus.domaine.identite.compte-sans-role-ouvre-application-entierement", "Un compte sans rôle ouvre une application entièrement vide : mieux vaut le "
                             + "refuser que de laisser croire à une panne.");
         }
         if (ouverture.empreinteMotDePasse() == null || ouverture.empreinteMotDePasse().isBlank()) {
-            throw new RegleMetierViolee("Un compte sans empreinte de mot de passe ne s'ouvre pas.");
+            throw new RegleMetierViolee("refus.domaine.identite.compte-sans-empreinte-mot-passe-ouvre",
+                    "Un compte sans empreinte de mot de passe ne s'ouvre pas.");
         }
 
         CompteUtilisateur compte = new CompteUtilisateur(ouverture.identifiant().trim().toLowerCase(),
@@ -185,7 +188,8 @@ public final class CompteUtilisateur {
      */
     public void changerLeMotDePasse(String nouvelleEmpreinte, Instant maintenant) {
         if (nouvelleEmpreinte == null || nouvelleEmpreinte.isBlank()) {
-            throw new RegleMetierViolee("Une empreinte vide ne remplace pas un mot de passe.");
+            throw new RegleMetierViolee("refus.domaine.identite.empreinte-vide-remplace-mot-passe",
+                    "Une empreinte vide ne remplace pas un mot de passe.");
         }
         empreinteMotDePasse = nouvelleEmpreinte;
         motDePasseAChanger = false;

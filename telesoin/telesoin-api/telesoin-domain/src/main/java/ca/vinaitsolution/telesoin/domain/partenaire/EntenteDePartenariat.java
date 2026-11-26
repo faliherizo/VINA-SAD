@@ -32,16 +32,20 @@ public record EntenteDePartenariat(UUID identifiant, UUID partenaire, Identifian
         services = services == null ? Set.of() : Set.copyOf(services);
         fin = fin == null ? Optional.empty() : fin;
         if (reference == null || debut == null) {
-            throw new RegleMetierViolee("Une entente a une référence et une date de début.");
+            throw new RegleMetierViolee("refus.domaine.partenaire.entente-reference-date-debut",
+                    "Une entente a une référence et une date de début.");
         }
         if (services.isEmpty()) {
-            throw new RegleMetierViolee("Une entente couvre au moins un service.");
+            throw new RegleMetierViolee("refus.domaine.partenaire.entente-couvre-moins-service",
+                    "Une entente couvre au moins un service.");
         }
         if (fin.filter(dernierJour -> dernierJour.isBefore(debut)).isPresent()) {
-            throw new RegleMetierViolee("Une entente ne finit pas avant d'avoir commencé.");
+            throw new RegleMetierViolee("refus.domaine.partenaire.entente-finit-avant-avoir-commence",
+                    "Une entente ne finit pas avant d'avoir commencé.");
         }
         if (inscritePar == null || inscritePar.isBlank() || inscriteLe == null) {
-            throw new RegleMetierViolee("Une entente est imputable et datée.");
+            throw new RegleMetierViolee("refus.domaine.partenaire.entente-imputable-datee",
+                    "Une entente est imputable et datée.");
         }
     }
 
@@ -58,7 +62,8 @@ public record EntenteDePartenariat(UUID identifiant, UUID partenaire, Identifian
     /** Une entente ne couvre que des services que le partenaire offre. */
     public void exigerOfferts(FicheDuPartenaire fiche) {
         if (!fiche.services().containsAll(services)) {
-            throw new RegleMetierViolee("Une entente ne couvre que des services que le partenaire offre.");
+            throw new RegleMetierViolee("refus.domaine.partenaire.entente-couvre-services-partenaire-offre",
+                    "Une entente ne couvre que des services que le partenaire offre.");
         }
     }
 }

@@ -24,10 +24,12 @@ public record FicheUsager(IdentifiantUsager usager, IdentifiantEtablissement eta
 
     public FicheUsager {
         if (usager == null || etablissement == null || contenu == null) {
-            throw new RegleMetierViolee("Une fiche nomme son usager, son établissement et son contenu.");
+            throw new RegleMetierViolee("refus.domaine.usager.fiche-nomme-son-usager-son-etablissement-son",
+                    "Une fiche nomme son usager, son établissement et son contenu.");
         }
         if (version < 0) {
-            throw new RegleMetierViolee("La version d'une fiche n'est jamais négative.");
+            throw new RegleMetierViolee("refus.domaine.usager.version-fiche-jamais-negative",
+                    "La version d'une fiche n'est jamais négative.");
         }
     }
 
@@ -51,7 +53,8 @@ public record FicheUsager(IdentifiantUsager usager, IdentifiantEtablissement eta
     public Optional<Revision> reviser(int versionLue, ContenuDeLaFiche nouveau,
                                       Function<IdentifiantValeur, String> libelle, String auteur, Instant maintenant) {
         if (versionLue != version) {
-            throw new RegleMetierViolee("La fiche a été modifiée par quelqu'un d'autre depuis son ouverture : "
+            throw new RegleMetierViolee("refus.domaine.usager.fiche-ete-modifiee-quelqu-autre-depuis-son",
+                    "La fiche a été modifiée par quelqu'un d'autre depuis son ouverture : "
                     + "rechargez-la avant d'enregistrer, pour ne pas effacer ce qui a été saisi.");
         }
         List<ChangementDeChamp> changements = ChangementDeChamp.duContenu(contenu, nouveau, libelle);

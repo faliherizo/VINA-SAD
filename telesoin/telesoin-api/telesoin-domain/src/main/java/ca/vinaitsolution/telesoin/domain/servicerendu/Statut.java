@@ -8,7 +8,8 @@ public record Statut(IdentifiantValeur valeur, NatureDeRealisation nature) {
 
     public Statut {
         if (valeur == null || nature == null) {
-            throw new RegleMetierViolee("Dites ce qu'il est advenu du service : choisissez son statut.");
+            throw new RegleMetierViolee("refus.domaine.servicerendu.dites-advenu-service-choisissez-son-statut",
+                    "Dites ce qu'il est advenu du service : choisissez son statut.");
         }
     }
 }

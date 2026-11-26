@@ -42,19 +42,23 @@ public record GabaritDeNote(UUID identifiant, IdentifiantEtablissement etablisse
 
     public GabaritDeNote {
         if (identifiant == null || etablissement == null) {
-            throw new RegleMetierViolee("Un gabarit porte son identifiant et son établissement.");
+            throw new RegleMetierViolee("refus.domaine.intervention.gabarit-porte-son-identifiant-son-etablissement",
+                    "Un gabarit porte son identifiant et son établissement.");
         }
         if (code == null || !CODE.matcher(code).matches()) {
-            throw new RegleMetierViolee("Le code d'un gabarit tient en 1 à 64 lettres, chiffres, « - » ou « _ ».");
+            throw new RegleMetierViolee("refus.domaine.intervention.code-gabarit-tient-1-64-lettres-chiffres",
+                    "Le code d'un gabarit tient en 1 à 64 lettres, chiffres, « - » ou « _ ».");
         }
         if (version < 1) {
-            throw new RegleMetierViolee("Les versions d'un gabarit se comptent à partir de 1.");
+            throw new RegleMetierViolee("refus.domaine.intervention.versions-gabarit-comptent-partir-1",
+                    "Les versions d'un gabarit se comptent à partir de 1.");
         }
         libelle = exigerTexte(libelle, LIBELLE_MAXIMAL, "Le libellé");
         texte = exigerTexte(texte, BrouillonDeNote.TEXTE_MAXIMAL, "Le texte du gabarit");
         applicabilite = applicabilite == null ? Applicabilite.UNIVERSELLE : applicabilite;
         if (definiPar == null || definiPar.isBlank() || definiA == null) {
-            throw new RegleMetierViolee("Une définition de gabarit est imputable à son auteur, à son instant.");
+            throw new RegleMetierViolee("refus.domaine.intervention.definition-gabarit-imputable-son-auteur-son",
+                    "Une définition de gabarit est imputable à son auteur, à son instant.");
         }
     }
 
@@ -68,7 +72,8 @@ public record GabaritDeNote(UUID identifiant, IdentifiantEtablissement etablisse
         precedent.filter(anterieur -> !anterieur.etablissement().equals(etablissement)
                         || !anterieur.code().equals(code))
                 .ifPresent(autre -> {
-                    throw new RegleMetierViolee("La version précédente doit être celle du même gabarit.");
+                    throw new RegleMetierViolee("refus.domaine.intervention.version-precedente-doit-etre-celle-meme-gabarit",
+                            "La version précédente doit être celle du même gabarit.");
                 });
         return new GabaritDeNote(identifiant, etablissement, code,
                 precedent.map(anterieur -> anterieur.version() + 1).orElse(1), definition.libelle(),

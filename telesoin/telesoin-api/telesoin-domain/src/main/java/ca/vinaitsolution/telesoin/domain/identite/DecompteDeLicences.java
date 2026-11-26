@@ -37,7 +37,8 @@ public record DecompteDeLicences(long postesOuverts, long postesOccupes, long po
 
     public DecompteDeLicences {
         if (postesOuverts < 0 || postesOccupes < 0 || postesSuspendus < 0) {
-            throw new RegleMetierViolee("Un décompte de licences ne peut pas être négatif.");
+            throw new RegleMetierViolee("refus.domaine.identite.decompte-licences-peut-etre-negatif",
+                    "Un décompte de licences ne peut pas être négatif.");
         }
         if (postesOccupes > postesOuverts) {
             throw new RegleMetierViolee(
@@ -45,7 +46,8 @@ public record DecompteDeLicences(long postesOuverts, long postesOccupes, long po
                             .formatted(postesOccupes, postesOuverts));
         }
         if (joursDeReference <= 0) {
-            throw new RegleMetierViolee("La période de référence doit couvrir au moins un jour.");
+            throw new RegleMetierViolee("refus.domaine.identite.periode-reference-doit-couvrir-moins-jour",
+                    "La période de référence doit couvrir au moins un jour.");
         }
     }
 
@@ -58,12 +60,14 @@ public record DecompteDeLicences(long postesOuverts, long postesOccupes, long po
     public static DecompteDeLicences etablir(Collection<CompteUtilisateur> comptes,
                                              Instant maintenant, Duration reference) {
         if (comptes == null || maintenant == null || reference == null) {
-            throw new RegleMetierViolee("Le registre, l'instant et la période sont tous requis.");
+            throw new RegleMetierViolee("refus.domaine.identite.registre-instant-periode-tous-requis",
+                    "Le registre, l'instant et la période sont tous requis.");
         }
         if (reference.compareTo(Duration.ofDays(1)) < 0) {
             // Le décompte est rendu en jours : une période plus courte s'arrondirait à zéro et
             // rendrait la définition qui accompagne le chiffre littéralement fausse.
-            throw new RegleMetierViolee("La période de référence doit couvrir au moins une journée.");
+            throw new RegleMetierViolee("refus.domaine.identite.periode-reference-doit-couvrir-moins-journee",
+                    "La période de référence doit couvrir au moins une journée.");
         }
 
         Instant seuil = maintenant.minus(reference);

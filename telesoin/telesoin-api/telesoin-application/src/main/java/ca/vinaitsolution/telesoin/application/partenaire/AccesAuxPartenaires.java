@@ -86,7 +86,8 @@ final class AccesAuxPartenaires {
 
     /** Comme {@link #partenaireDeLaPersonne}, ou le refus qui dit pourquoi le portail reste fermé. */
     Partenaire exigerLePartenaireDeLaPersonne(ContexteAutorisation contexte) {
-        return partenaireDeLaPersonne(contexte).orElseThrow(() -> new AccesRefuse("Votre compte n'est rattaché à "
+        return partenaireDeLaPersonne(contexte).orElseThrow(() -> new AccesRefuse("refus.application.partenaire.votre-compte-rattache-aucun-partenaire-actif",
+                "Votre compte n'est rattaché à "
                 + "aucun partenaire actif dont le type ouvre le portail : adressez-vous à l'établissement."));
     }
 

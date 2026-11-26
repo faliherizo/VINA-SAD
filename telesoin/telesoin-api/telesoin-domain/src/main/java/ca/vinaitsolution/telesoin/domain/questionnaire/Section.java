@@ -24,7 +24,8 @@ public record Section(String code, String libelle, boolean repetable, int maximu
     public Section {
         code = code == null ? null : code.trim().toUpperCase();
         if (code == null || !CODE.matcher(code).matches()) {
-            throw new RegleMetierViolee("Le code d'une section est en majuscules, chiffres, tirets ou traits bas.");
+            throw new RegleMetierViolee("refus.domaine.questionnaire.code-section-majuscules-chiffres-tirets-traits",
+                    "Le code d'une section est en majuscules, chiffres, tirets ou traits bas.");
         }
         if (libelle == null || libelle.isBlank()) {
             throw new RegleMetierViolee("La section « %s » a un intitulé : c'est lui que lit l'intervenante."
@@ -32,7 +33,8 @@ public record Section(String code, String libelle, boolean repetable, int maximu
         }
         libelle = libelle.trim();
         if (libelle.length() > 200) {
-            throw new RegleMetierViolee("L'intitulé d'une section tient en 200 caractères.");
+            throw new RegleMetierViolee("refus.domaine.questionnaire.intitule-section-tient-200-caracteres",
+                    "L'intitulé d'une section tient en 200 caractères.");
         }
         if (!repetable) {
             maximum = 1;

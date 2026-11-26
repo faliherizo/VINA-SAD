@@ -23,13 +23,16 @@ public record AccesLocalAutorise(IdentifiantEtablissement etablissement, String 
     public AccesLocalAutorise {
         if (etablissement == null || estVide(compte) || motif == null || estVide(autorisePar)
                 || autoriseLe == null || revoirAvant == null) {
-            throw new RegleMetierViolee("Une autorisation d'accès local nomme son compte, son motif et son auteur.");
+            throw new RegleMetierViolee("refus.domaine.identite.autorisation-acces-local-nomme-son-compte-son",
+                    "Une autorisation d'accès local nomme son compte, son motif et son auteur.");
         }
         if (estVide(justification)) {
-            throw new RegleMetierViolee("Une autorisation d'accès local se justifie par écrit.");
+            throw new RegleMetierViolee("refus.domaine.identite.autorisation-acces-local-justifie-ecrit",
+                    "Une autorisation d'accès local se justifie par écrit.");
         }
         if (!revoirAvant.isAfter(autoriseLe) || revoirAvant.isAfter(autoriseLe.plus(DUREE_MAXIMALE))) {
-            throw new RegleMetierViolee("Une autorisation d'accès local se revoit dans l'année qui suit.");
+            throw new RegleMetierViolee("refus.domaine.identite.autorisation-acces-local-revoit-annee-suit",
+                    "Une autorisation d'accès local se revoit dans l'année qui suit.");
         }
         compte = compte.trim().toLowerCase();
         justification = justification.strip();

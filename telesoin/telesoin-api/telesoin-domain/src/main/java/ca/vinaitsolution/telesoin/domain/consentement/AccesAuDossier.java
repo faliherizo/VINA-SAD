@@ -101,7 +101,7 @@ public final class AccesAuDossier {
                               Action action, List<Consentement> consentements, Instant maintenant) {
         if (!admet(contexte, usager, action, consentements, maintenant)) {
             throw new AccesRefuse(
-                    "Aucun titre ne permet cet accès au dossier : ni identité de l'usager, ni rôle "
+                    "refus.domaine.consentement.aucun-titre-permet-acces-dossier-ni-identite", "Aucun titre ne permet cet accès au dossier : ni identité de l'usager, ni rôle "
                             + "professionnel, ni consentement actif de portée suffisante.");
         }
     }

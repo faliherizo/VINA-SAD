@@ -32,16 +32,20 @@ public record HoraireType(UUID identifiant, IdentifiantEtablissement etablisseme
 
     public HoraireType {
         if (identifiant == null || etablissement == null || auteur == null || auteur.isBlank() || consigneA == null) {
-            throw new RegleMetierViolee("Un horaire type appartient à un établissement, et nomme son auteur et sa date.");
+            throw new RegleMetierViolee("refus.domaine.horaire.horaire-type-appartient-etablissement-nomme-son",
+                    "Un horaire type appartient à un établissement, et nomme son auteur et sa date.");
         }
         if (intervenant == null || intervenant.isBlank()) {
-            throw new RegleMetierViolee("Un horaire type nomme son intervenant.");
+            throw new RegleMetierViolee("refus.domaine.horaire.horaire-type-nomme-son-intervenant",
+                    "Un horaire type nomme son intervenant.");
         }
         if (version < 1) {
-            throw new RegleMetierViolee("Les versions d'un horaire se numérotent à partir de 1.");
+            throw new RegleMetierViolee("refus.domaine.horaire.versions-horaire-numerotent-partir-1",
+                    "Les versions d'un horaire se numérotent à partir de 1.");
         }
         if (dateEffet == null) {
-            throw new RegleMetierViolee("Un horaire type s'applique à compter d'une date d'effet.");
+            throw new RegleMetierViolee("refus.domaine.horaire.horaire-type-applique-compter-date-effet",
+                    "Un horaire type s'applique à compter d'une date d'effet.");
         }
         intervenant = intervenant.strip();
         quarts = quarts == null ? List.of()

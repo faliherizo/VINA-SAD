@@ -29,31 +29,38 @@ public record VersionQuestionnaire(String code, int numeroVersion, String titre,
 
     public VersionQuestionnaire {
         if (code == null || code.isBlank()) {
-            throw new RegleMetierViolee("Le code d'un questionnaire est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.questionnaire.code-questionnaire-obligatoire-2",
+                    "Le code d'un questionnaire est obligatoire.");
         }
         if (numeroVersion < 1) {
-            throw new RegleMetierViolee("Le numéro de version d'un questionnaire commence à 1.");
+            throw new RegleMetierViolee("refus.domaine.questionnaire.numero-version-questionnaire-commence-1",
+                    "Le numéro de version d'un questionnaire commence à 1.");
         }
         if (titre == null || titre.isBlank()) {
-            throw new RegleMetierViolee("Le titre d'un questionnaire est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.questionnaire.titre-questionnaire-obligatoire-2",
+                    "Le titre d'un questionnaire est obligatoire.");
         }
         if (entreeEnVigueur == null) {
-            throw new RegleMetierViolee("La date d'entrée en vigueur est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.questionnaire.date-entree-vigueur-obligatoire",
+                    "La date d'entrée en vigueur est obligatoire.");
         }
         questions = questions == null ? List.of() : List.copyOf(questions);
         if (questions.isEmpty()) {
-            throw new RegleMetierViolee("Un questionnaire comporte au moins une question.");
+            throw new RegleMetierViolee("refus.domaine.questionnaire.questionnaire-comporte-moins-question",
+                    "Un questionnaire comporte au moins une question.");
         }
         long codesDistincts = questions.stream().map(Question::code).distinct().count();
         if (codesDistincts != questions.size()) {
-            throw new RegleMetierViolee("Deux questions ne peuvent pas partager le même code.");
+            throw new RegleMetierViolee("refus.domaine.questionnaire.deux-questions-peuvent-partager-meme-code",
+                    "Deux questions ne peuvent pas partager le même code.");
         }
         validerLesConditions(questions);
 
         regles = regles == null ? List.of() : List.copyOf(regles);
         validerLesRegles(questions, regles);
         if (destination == null) {
-            throw new RegleMetierViolee("La destination d'un questionnaire est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.questionnaire.destination-questionnaire-obligatoire",
+                    "La destination d'un questionnaire est obligatoire.");
         }
         sections = sections == null ? List.of() : List.copyOf(sections);
         validations = validations == null ? List.of() : List.copyOf(validations);
@@ -145,7 +152,7 @@ public record VersionQuestionnaire(String code, int numeroVersion, String titre,
         long codesDistincts = regles.stream().map(RegleReponse::code).distinct().count();
         if (codesDistincts != regles.size()) {
             throw new RegleMetierViolee(
-                    "Deux règles de réponse ne peuvent pas partager le même code : la tâche "
+                    "refus.domaine.questionnaire.deux-regles-reponse-peuvent-partager-meme-code", "Deux règles de réponse ne peuvent pas partager le même code : la tâche "
                             + "produite serait inattribuable à sa règle.");
         }
 

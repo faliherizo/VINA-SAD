@@ -65,34 +65,40 @@ public record NoteIntervention(UUID identifiant, IdentifiantUsager usager,
 
     public NoteIntervention {
         if (usager == null || etablissement == null) {
-            throw new RegleMetierViolee("Une note porte toujours son usager et son établissement.");
+            throw new RegleMetierViolee("refus.domaine.intervention.note-porte-toujours-son-usager-son-etablissement",
+                    "Une note porte toujours son usager et son établissement.");
         }
         if (type == null) {
-            throw new RegleMetierViolee("Le type d'intervention est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.intervention.type-intervention-obligatoire",
+                    "Le type d'intervention est obligatoire.");
         }
         if (resume == null || resume.isBlank()) {
-            throw new RegleMetierViolee("Une note sans résumé ne documente rien.");
+            throw new RegleMetierViolee("refus.domaine.intervention.note-sans-resume-documente-rien",
+                    "Une note sans résumé ne documente rien.");
         }
         if (resume.length() > RESUME_MAXIMAL) {
             throw new RegleMetierViolee(
                     "Le résumé ne peut pas dépasser %d caractères.".formatted(RESUME_MAXIMAL));
         }
         if (duree == null || duree.isNegative() || duree.isZero()) {
-            throw new RegleMetierViolee("La durée de l'intervention doit être positive.");
+            throw new RegleMetierViolee("refus.domaine.intervention.duree-intervention-doit-etre-positive",
+                    "La durée de l'intervention doit être positive.");
         }
         if (duree.compareTo(DUREE_MAXIMALE) > 0) {
             throw new RegleMetierViolee(
-                    "Une intervention de plus de huit heures relève d'une erreur de saisie.");
+                    "refus.domaine.intervention.intervention-plus-huit-heures-releve-erreur", "Une intervention de plus de huit heures relève d'une erreur de saisie.");
         }
         if (auteur == null || auteur.isBlank()) {
-            throw new RegleMetierViolee("Une note clinique est toujours imputable à son auteur.");
+            throw new RegleMetierViolee("refus.domaine.intervention.note-clinique-toujours-imputable-son-auteur",
+                    "Une note clinique est toujours imputable à son auteur.");
         }
         if (realiseeA == null || consigneeA == null) {
-            throw new RegleMetierViolee("Les horodatages de réalisation et de consignation sont requis.");
+            throw new RegleMetierViolee("refus.domaine.intervention.horodatages-realisation-consignation-requis",
+                    "Les horodatages de réalisation et de consignation sont requis.");
         }
         if (realiseeA.isAfter(consigneeA)) {
             throw new RegleMetierViolee(
-                    "Une intervention ne peut pas avoir été réalisée après avoir été consignée.");
+                    "refus.domaine.intervention.intervention-peut-avoir-ete-realisee-apres-avoir", "Une intervention ne peut pas avoir été réalisée après avoir été consignée.");
         }
         resume = resume.trim();
         motifRectification = motifCoherent(noteRectifiee, motifRectification);
@@ -101,7 +107,8 @@ public record NoteIntervention(UUID identifiant, IdentifiantUsager usager,
     private static String motifCoherent(UUID noteRectifiee, String saisi) {
         String motif = saisi == null || saisi.isBlank() ? null : saisi.strip();
         if (motif != null && noteRectifiee == null) {
-            throw new RegleMetierViolee("Seule une rectification porte un motif de rectification.");
+            throw new RegleMetierViolee("refus.domaine.intervention.seule-rectification-porte-motif-rectification",
+                    "Seule une rectification porte un motif de rectification.");
         }
         if (motif != null && motif.length() > MOTIF_MAXIMAL) {
             throw new RegleMetierViolee(
@@ -128,7 +135,7 @@ public record NoteIntervention(UUID identifiant, IdentifiantUsager usager,
                                       Instant maintenant) {
         if (motif == null) {
             throw new RegleMetierViolee(
-                    "Une rectification passe par la règle de son type, qui dit si le motif est requis.");
+                    "refus.domaine.intervention.rectification-passe-regle-son-type-dit-si-motif", "Une rectification passe par la règle de son type, qui dit si le motif est requis.");
         }
         return new NoteIntervention(UUID.randomUUID(), usager, etablissement, type, nouveauResume,
                 duree, alerteLiee, identifiant, motif.texte().orElse(null), auteurRectification, realiseeA,
@@ -141,7 +148,8 @@ public record NoteIntervention(UUID identifiant, IdentifiantUsager usager,
      */
     public NoteIntervention auService(IdentifiantValeur service) {
         if (estRectification()) {
-            throw new RegleMetierViolee("Une rectification garde le service de la note qu'elle corrige.");
+            throw new RegleMetierViolee("refus.domaine.intervention.rectification-garde-service-note-corrige",
+                    "Une rectification garde le service de la note qu'elle corrige.");
         }
         return new NoteIntervention(identifiant, usager, etablissement, type, resume, duree, alerteLiee,
                 noteRectifiee, motifRectification, auteur, realiseeA, consigneeA, service);
@@ -153,7 +161,8 @@ public record NoteIntervention(UUID identifiant, IdentifiantUsager usager,
      */
     public AddendaDeNote completer(String texte, String auteurAddenda, Instant maintenant) {
         if (maintenant == null || maintenant.isBefore(consigneeA)) {
-            throw new RegleMetierViolee("Un addenda suit la note qu'il complète.");
+            throw new RegleMetierViolee("refus.domaine.intervention.addenda-suit-note-complete",
+                    "Un addenda suit la note qu'il complète.");
         }
         return new AddendaDeNote(UUID.randomUUID(), identifiant, usager, etablissement, texte, auteurAddenda,
                 maintenant);

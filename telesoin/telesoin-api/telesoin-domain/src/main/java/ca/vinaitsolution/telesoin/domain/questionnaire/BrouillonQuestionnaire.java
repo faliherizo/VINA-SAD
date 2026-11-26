@@ -37,7 +37,8 @@ public final class BrouillonQuestionnaire {
 
     private BrouillonQuestionnaire(String code, IdentifiantEtablissement etablissement, String titre) {
         if (code == null || code.isBlank()) {
-            throw new RegleMetierViolee("Le code du questionnaire est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.questionnaire.code-questionnaire-obligatoire",
+                    "Le code du questionnaire est obligatoire.");
         }
         if (!code.matches("^[A-Z0-9][A-Z0-9-]{1,63}$")) {
             throw new RegleMetierViolee(
@@ -74,7 +75,8 @@ public final class BrouillonQuestionnaire {
      */
     public void destiner(Destination nouvelle, String auteur, Instant maintenant) {
         if (nouvelle == null) {
-            throw new RegleMetierViolee("La destination d'un questionnaire est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.questionnaire.destination-questionnaire-obligatoire",
+                    "La destination d'un questionnaire est obligatoire.");
         }
         this.destination = nouvelle;
         marquerModifie(auteur, maintenant);
@@ -115,7 +117,8 @@ public final class BrouillonQuestionnaire {
 
     public void renommer(String nouveauTitre) {
         if (nouveauTitre == null || nouveauTitre.isBlank()) {
-            throw new RegleMetierViolee("Le titre du questionnaire est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.questionnaire.titre-questionnaire-obligatoire",
+                    "Le titre du questionnaire est obligatoire.");
         }
         this.titre = nouveauTitre.trim();
     }
@@ -129,7 +132,8 @@ public final class BrouillonQuestionnaire {
         List<Question> retenues = nouvelles == null ? List.of() : nouvelles;
         long distincts = retenues.stream().map(Question::code).distinct().count();
         if (distincts != retenues.size()) {
-            throw new RegleMetierViolee("Deux questions ne peuvent pas partager le même code.");
+            throw new RegleMetierViolee("refus.domaine.questionnaire.deux-questions-peuvent-partager-meme-code",
+                    "Deux questions ne peuvent pas partager le même code.");
         }
         questions.clear();
         questions.addAll(retenues);
@@ -145,7 +149,7 @@ public final class BrouillonQuestionnaire {
     public VersionQuestionnaire publier(int numeroVersion, Instant maintenant) {
         if (questions.isEmpty()) {
             throw new RegleMetierViolee(
-                    "Un questionnaire publiable comporte au moins une question.");
+                    "refus.domaine.questionnaire.questionnaire-publiable-comporte-moins-question", "Un questionnaire publiable comporte au moins une question.");
         }
         return new VersionQuestionnaire(code, numeroVersion, titre, List.copyOf(questions), List.of(),
                 maintenant, destination, sections, validations, applicabilite);
@@ -153,7 +157,8 @@ public final class BrouillonQuestionnaire {
 
     private void marquerModifie(String auteur, Instant maintenant) {
         if (auteur == null || auteur.isBlank()) {
-            throw new RegleMetierViolee("La modification d'un questionnaire est toujours imputable.");
+            throw new RegleMetierViolee("refus.domaine.questionnaire.modification-questionnaire-toujours-imputable",
+                    "La modification d'un questionnaire est toujours imputable.");
         }
         this.modifiePar = auteur;
         this.modifieA = Objects.requireNonNull(maintenant);

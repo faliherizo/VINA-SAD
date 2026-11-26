@@ -111,13 +111,15 @@ public class GererLesConsignesDeSecurite {
     public void retirer(ContexteAutorisation contexte, IdentifiantUsager usager, UUID consigne, String motif) {
         exigerLaGestion(contexte);
         ConsigneDeSecurite trouvee = consignes.parIdentifiant(contexte, usager, consigne)
-                .orElseThrow(() -> new RessourceIntrouvable("Aucune consigne de ce numéro pour cet usager."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.usager.aucune-consigne-numero-usager",
+                        "Aucune consigne de ce numéro pour cet usager."));
         consignes.retirer(trouvee.retirer(motif, contexte.identifiantUtilisateur(), maintenant(contexte)));
     }
 
     private void existant(ContexteAutorisation contexte, IdentifiantUsager usager) {
         usagers.parIdentifiant(contexte, usager)
-                .orElseThrow(() -> new RessourceIntrouvable("Aucune fiche pour cet usager."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.usager.aucune-fiche-usager",
+                        "Aucune fiche pour cet usager."));
     }
 
     private Instant maintenant(ContexteAutorisation contexte) {

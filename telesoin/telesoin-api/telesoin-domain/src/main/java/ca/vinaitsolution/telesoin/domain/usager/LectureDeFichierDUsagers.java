@@ -87,7 +87,7 @@ public final class LectureDeFichierDUsagers {
 
     public static Compte lire(String contenu) {
         if (contenu == null || contenu.isBlank()) {
-            throw new RegleMetierViolee("Le fichier est vide.");
+            throw new RegleMetierViolee("refus.domaine.usager.fichier-vide", "Le fichier est vide.");
         }
 
         List<String> lignes = contenu.lines()
@@ -96,7 +96,8 @@ public final class LectureDeFichierDUsagers {
                 .toList();
 
         if (lignes.isEmpty()) {
-            throw new RegleMetierViolee("Le fichier ne contient aucune ligne.");
+            throw new RegleMetierViolee("refus.domaine.usager.fichier-contient-aucune-ligne",
+                    "Le fichier ne contient aucune ligne.");
         }
         if (lignes.size() - 1 > LIGNES_MAXIMUM) {
             throw new RegleMetierViolee(
@@ -167,7 +168,7 @@ public final class LectureDeFichierDUsagers {
         // Pas de contrôle sur une chaîne blanche : l'unique appelant est valeurAt, qui rend déjà
         // null pour une cellule vide. Le rajouter serait une branche que rien ne peut atteindre.
         if (valeur == null) {
-            throw new RegleMetierViolee("Date de naissance absente.");
+            throw new RegleMetierViolee("refus.domaine.usager.date-naissance-absente", "Date de naissance absente.");
         }
         String propre = valeur.strip();
         try {
@@ -211,7 +212,7 @@ public final class LectureDeFichierDUsagers {
         }
         if (meilleur == 0) {
             throw new RegleMetierViolee(
-                    "Aucun séparateur reconnu dans l'en-tête. Séparateurs admis : point-virgule, "
+                    "refus.domaine.usager.aucun-separateur-reconnu-tete-separateurs-admis", "Aucun séparateur reconnu dans l'en-tête. Séparateurs admis : point-virgule, "
                             + "virgule, tabulation ou barre verticale.");
         }
         return retenu;

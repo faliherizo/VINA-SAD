@@ -33,7 +33,8 @@ public record AdresseDeLUsager(IdentifiantValeur type, String adresseCivique, Op
 
     public AdresseDeLUsager {
         if (type == null) {
-            throw new RegleMetierViolee("Une adresse précise sa nature (domicile, adresse postale…).");
+            throw new RegleMetierViolee("refus.domaine.usager.adresse-precise-sa-nature-domicile-adresse",
+                    "Une adresse précise sa nature (domicile, adresse postale…).");
         }
         adresseCivique = SaisieDeFiche.exige(adresseCivique, 200, "Le numéro civique et la rue");
         complement = SaisieDeFiche.facultatif(complement, 100, "Le complément d'adresse");

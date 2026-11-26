@@ -44,24 +44,28 @@ public record ConfigurationDeFederation(IdentifiantEtablissement etablissement, 
 
     public ConfigurationDeFederation {
         if (etablissement == null || secret == null || estVide(modifieePar) || modifieeA == null) {
-            throw new RegleMetierViolee("Un fournisseur d'identités appartient à un établissement, désigne son "
+            throw new RegleMetierViolee("refus.domaine.identite.fournisseur-identites-appartient-etablissement",
+                    "Un fournisseur d'identités appartient à un établissement, désigne son "
                     + "secret et porte son auteur.");
         }
         libelle = exigerLibelle(libelle);
         exigerEmetteur(emetteur);
         if (estVide(identifiantClient) || identifiantClient.strip().length() > 255) {
-            throw new RegleMetierViolee("L'identifiant de client attribué par le fournisseur est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.identite.identifiant-client-attribue-fournisseur",
+                    "L'identifiant de client attribué par le fournisseur est obligatoire.");
         }
         identifiantClient = identifiantClient.strip();
         if (revendicationDIdentifiant == null || !REVENDICATION.matcher(revendicationDIdentifiant.strip()).matches()) {
-            throw new RegleMetierViolee("La revendication portant l'identifiant institutionnel est un nom simple "
+            throw new RegleMetierViolee("refus.domaine.identite.revendication-portant-identifiant-institutionnel",
+                    "La revendication portant l'identifiant institutionnel est un nom simple "
                     + "(par exemple « preferred_username » ou « oid »).");
         }
         revendicationDIdentifiant = revendicationDIdentifiant.strip();
         portees = supplementaires(portees);
         approbationDesAttributs = estVide(approbationDesAttributs) ? null : approbationDesAttributs.strip();
         if (!portees.isEmpty() && approbationDesAttributs == null) {
-            throw new RegleMetierViolee("Une portée au-delà d'« openid » fait transmettre des attributs que "
+            throw new RegleMetierViolee("refus.domaine.identite.portee-dela-openid-fait-transmettre-attributs",
+                    "Une portée au-delà d'« openid » fait transmettre des attributs que "
                     + "l'autorisation n'utilise pas : elle exige la référence de l'approbation de l'organisme.");
         }
     }
@@ -75,7 +79,8 @@ public record ConfigurationDeFederation(IdentifiantEtablissement etablissement, 
 
     private static String exigerLibelle(String libelle) {
         if (estVide(libelle) || libelle.strip().length() > LONGUEUR_LIBELLE) {
-            throw new RegleMetierViolee("Le libellé, affiché sur le bouton de connexion, compte de 1 à 80 caractères.");
+            throw new RegleMetierViolee("refus.domaine.identite.libelle-affiche-bouton-connexion-compte-1-80",
+                    "Le libellé, affiché sur le bouton de connexion, compte de 1 à 80 caractères.");
         }
         return libelle.strip();
     }
@@ -90,12 +95,14 @@ public record ConfigurationDeFederation(IdentifiantEtablissement etablissement, 
     private static void exigerEmetteur(URI emetteur) {
         if (emetteur == null || !emetteur.isAbsolute() || emetteur.getHost() == null
                 || emetteur.getQuery() != null || emetteur.getFragment() != null) {
-            throw new RegleMetierViolee("L'émetteur est l'adresse absolue publiée par le fournisseur.");
+            throw new RegleMetierViolee("refus.domaine.identite.emetteur-adresse-absolue-publiee-fournisseur",
+                    "L'émetteur est l'adresse absolue publiée par le fournisseur.");
         }
         String schema = emetteur.getScheme().toLowerCase(Locale.ROOT);
         boolean local = "localhost".equals(emetteur.getHost()) || "127.0.0.1".equals(emetteur.getHost());
         if (!"https".equals(schema) && !("http".equals(schema) && local)) {
-            throw new RegleMetierViolee("L'émetteur se joint en HTTPS : la découverte et les clefs de signature "
+            throw new RegleMetierViolee("refus.domaine.identite.emetteur-joint-https-decouverte-clefs-signature",
+                    "L'émetteur se joint en HTTPS : la découverte et les clefs de signature "
                     + "transitent par ce canal.");
         }
     }

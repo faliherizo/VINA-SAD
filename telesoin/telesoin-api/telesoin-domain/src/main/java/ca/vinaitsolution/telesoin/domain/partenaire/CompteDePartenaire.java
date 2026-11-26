@@ -23,7 +23,8 @@ public record CompteDePartenaire(UUID identifiant, UUID partenaire, IdentifiantE
         public Retrait {
             motif = Coordonnees.nettoyer(motif, MOTIF_MAXIMAL, "Le motif du retrait");
             if (par == null || par.isBlank() || le == null || motif == null) {
-                throw new RegleMetierViolee("Un retrait de compte dit qui l'a retiré, quand et pourquoi.");
+                throw new RegleMetierViolee("refus.domaine.partenaire.retrait-compte-dit-retire-quand-pourquoi",
+                        "Un retrait de compte dit qui l'a retiré, quand et pourquoi.");
             }
         }
     }
@@ -34,11 +35,13 @@ public record CompteDePartenaire(UUID identifiant, UUID partenaire, IdentifiantE
         Objects.requireNonNull(etablissement, "etablissement");
         retrait = retrait == null ? Optional.empty() : retrait;
         if (compte == null || compte.isBlank()) {
-            throw new RegleMetierViolee("Nommez le compte à rattacher au partenaire.");
+            throw new RegleMetierViolee("refus.domaine.partenaire.nommez-compte-rattacher-partenaire",
+                    "Nommez le compte à rattacher au partenaire.");
         }
         compte = compte.strip();
         if (rattachePar == null || rattachePar.isBlank() || rattacheLe == null) {
-            throw new RegleMetierViolee("Un rattachement de compte est imputable et daté.");
+            throw new RegleMetierViolee("refus.domaine.partenaire.rattachement-compte-imputable-date",
+                    "Un rattachement de compte est imputable et daté.");
         }
     }
 
@@ -50,7 +53,8 @@ public record CompteDePartenaire(UUID identifiant, UUID partenaire, IdentifiantE
     public CompteDePartenaire retirer(Retrait leRetrait) {
         Objects.requireNonNull(leRetrait, "retrait");
         if (!estActif()) {
-            throw new RegleMetierViolee("Ce compte n'est déjà plus rattaché au partenaire.");
+            throw new RegleMetierViolee("refus.domaine.partenaire.compte-deja-plus-rattache-partenaire",
+                    "Ce compte n'est déjà plus rattaché au partenaire.");
         }
         return new CompteDePartenaire(identifiant, partenaire, etablissement, compte, rattachePar, rattacheLe,
                 Optional.of(leRetrait));

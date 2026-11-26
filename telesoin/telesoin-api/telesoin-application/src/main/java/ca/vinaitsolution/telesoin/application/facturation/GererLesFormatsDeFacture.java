@@ -90,7 +90,7 @@ public class GererLesFormatsDeFacture {
     public VueVersion enregistrer(ContexteAutorisation contexte, CommandeFormat commande) {
         exiger(contexte);
         if (commande.description() == null) {
-            throw new RegleMetierViolee("Décrivez le format.");
+            throw new RegleMetierViolee("refus.application.facturation.decrivez-format", "Décrivez le format.");
         }
         Optional<UUID> prestataire = Optional.ofNullable(commande.prestataire());
         prestataire.ifPresent(qui -> exigerPartenaire(contexte, qui));
@@ -110,7 +110,8 @@ public class GererLesFormatsDeFacture {
         FormatDeFacture version = registres.formats().registre(contexte).version(identifiant);
         UUID prestataire = version.prestataire().orElse(commande.prestataire());
         if (prestataire == null) {
-            throw new RegleMetierViolee("Indiquez le prestataire dont vient le fichier.");
+            throw new RegleMetierViolee("refus.application.facturation.indiquez-prestataire-dont-vient-fichier",
+                    "Indiquez le prestataire dont vient le fichier.");
         }
         exigerPartenaire(contexte, prestataire);
         FichierDeFacture fichier = new FichierDeFacture(prestataire, commande.fichier());
@@ -144,7 +145,8 @@ public class GererLesFormatsDeFacture {
 
     private void exigerPartenaire(ContexteAutorisation contexte, UUID partenaire) {
         registres.partenaires().partenaire(contexte, partenaire)
-                .orElseThrow(() -> new RessourceIntrouvable("Partenaire introuvable."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.facturation.partenaire-introuvable",
+                        "Partenaire introuvable."));
     }
 
     private RegistreDesFormats.Geste geste(ContexteAutorisation contexte, String motif) {

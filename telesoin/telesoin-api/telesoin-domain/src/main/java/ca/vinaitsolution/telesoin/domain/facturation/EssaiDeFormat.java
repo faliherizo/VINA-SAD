@@ -14,7 +14,8 @@ public record EssaiDeFormat(UUID identifiant, UUID format, String empreinte, int
     public EssaiDeFormat {
         if (identifiant == null || format == null || empreinte == null || empreinte.length() != 64 || lignesLues < 0
                 || erreurs < 0 || par == null || par.isBlank() || le == null) {
-            throw new RegleMetierViolee("Un essai dit la version, l'empreinte du fichier, son résultat et son auteur.");
+            throw new RegleMetierViolee("refus.domaine.facturation.essai-dit-version-empreinte-fichier-son-resultat",
+                    "Un essai dit la version, l'empreinte du fichier, son résultat et son auteur.");
         }
     }
 

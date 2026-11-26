@@ -43,7 +43,8 @@ public final class HistoriqueDuConsentement {
         boolean etrangere = declarations.stream().anyMatch(declaration -> !declaration.etablissement().equals(etablissement)
                 || !declaration.usager().equals(usager) || !declaration.finalite().equals(finalite));
         if (etrangere) {
-            throw new RegleMetierViolee("L'historique d'un consentement ne réunit que les déclarations d'un usager, "
+            throw new RegleMetierViolee("refus.domaine.consentement.historique-consentement-reunit-declarations",
+                    "L'historique d'un consentement ne réunit que les déclarations d'un usager, "
                     + "d'un établissement et d'une finalité.");
         }
         this.declarations = declarations.stream()
@@ -71,7 +72,8 @@ public final class HistoriqueDuConsentement {
         Objects.requireNonNull(preuve, "La preuve d'une déclaration est obligatoire.");
         derniere().ifPresent(precedente -> {
             if (preuve.survenueA().isBefore(precedente.preuve().survenueA())) {
-                throw new RegleMetierViolee("Une déclaration ne peut pas précéder la dernière consignée pour "
+                throw new RegleMetierViolee("refus.domaine.consentement.declaration-peut-preceder-derniere-consignee",
+                        "Une déclaration ne peut pas précéder la dernière consignée pour "
                         + "cette finalité.");
             }
         });
@@ -85,18 +87,22 @@ public final class HistoriqueDuConsentement {
         boolean accorde = etat == EtatDuConsentement.ACCORDE;
         if (nature == Nature.ACCORD) {
             if (accorde && Objects.equals(derniere().orElseThrow().preuve().versionDuTexte(), preuve.versionDuTexte())) {
-                throw new RegleMetierViolee("L'usager a déjà consenti à cette finalité sur cette version du texte.");
+                throw new RegleMetierViolee("refus.domaine.consentement.usager-deja-consenti-finalite-version-texte",
+                        "L'usager a déjà consenti à cette finalité sur cette version du texte.");
             }
         } else if (nature == Nature.REFUS) {
             if (accorde) {
-                throw new RegleMetierViolee("Un consentement accordé ne se refuse pas : il se révoque, ce qui "
+                throw new RegleMetierViolee("refus.domaine.consentement.consentement-accorde-refuse-revoque-garde-trace",
+                        "Un consentement accordé ne se refuse pas : il se révoque, ce qui "
                         + "garde la trace de ce qui est retiré.");
             }
             if (etat == EtatDuConsentement.REFUSE) {
-                throw new RegleMetierViolee("Le refus de l'usager est déjà consigné pour cette finalité.");
+                throw new RegleMetierViolee("refus.domaine.consentement.refus-usager-deja-consigne-finalite",
+                        "Le refus de l'usager est déjà consigné pour cette finalité.");
             }
         } else if (!accorde) {
-            throw new RegleMetierViolee("Aucun consentement accordé n'est en vigueur pour cette finalité : "
+            throw new RegleMetierViolee("refus.domaine.consentement.aucun-consentement-accorde-vigueur-finalite-rien",
+                    "Aucun consentement accordé n'est en vigueur pour cette finalité : "
                     + "il n'y a rien à révoquer.");
         }
     }

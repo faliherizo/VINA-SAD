@@ -44,15 +44,18 @@ public record TransitionDeTache(UUID identifiant, String de, String vers, String
         Objects.requireNonNull(identifiant, "identifiant");
         Objects.requireNonNull(survenueA, "survenueA");
         if (vers == null || vers.isBlank() || versionDuCycle < 1) {
-            throw new RegleMetierViolee("Une ligne d'historique dit où la tâche est arrivée, sous quelle version.");
+            throw new RegleMetierViolee("refus.domaine.tache.ligne-historique-dit-tache-arrivee-sous-quelle",
+                    "Une ligne d'historique dit où la tâche est arrivée, sous quelle version.");
         }
         exigerUneNatureCoherente(de, vers, transition, reassignation);
         // Une réassignation n'a jamais de transition (contrôlé ci-dessus) : l'absence de transition suffit.
         if (realisation != null && transition == null) {
-            throw new RegleMetierViolee("Seule une transition du cycle porte une note de réalisation.");
+            throw new RegleMetierViolee("refus.domaine.tache.seule-transition-cycle-porte-note-realisation",
+                    "Seule une transition du cycle porte une note de réalisation.");
         }
         if (auteur == null || auteur.isBlank()) {
-            throw new RegleMetierViolee("Chaque pas d'une tâche est imputable.");
+            throw new RegleMetierViolee("refus.domaine.tache.chaque-tache-imputable",
+                    "Chaque pas d'une tâche est imputable.");
         }
         motif = motif == null || motif.isBlank() ? null : motif.strip();
         // Même borne que le motif de clôture : un motif refusé ici l'est avant que la tâche ne bouge,
@@ -77,11 +80,12 @@ public record TransitionDeTache(UUID identifiant, String de, String vers, String
     private static void exigerUneNatureCoherente(String de, String vers, String transition,
                                                  ChangementDePorteur reassignation) {
         if (reassignation == null && (de == null) != (transition == null)) {
-            throw new RegleMetierViolee("Seule l'ouverture d'une tâche n'a ni état de départ ni transition.");
+            throw new RegleMetierViolee("refus.domaine.tache.seule-ouverture-tache-ni-etat-depart-ni",
+                    "Seule l'ouverture d'une tâche n'a ni état de départ ni transition.");
         }
         if (reassignation != null && (transition != null || !vers.equals(de))) {
             throw new RegleMetierViolee(
-                    "Une réassignation change le porteur, non l'état : elle reste dans l'état courant, sans transition.");
+                    "refus.domaine.tache.reassignation-change-porteur-non-etat-reste-etat", "Une réassignation change le porteur, non l'état : elle reste dans l'état courant, sans transition.");
         }
     }
 
@@ -95,7 +99,8 @@ public record TransitionDeTache(UUID identifiant, String de, String vers, String
             intervenantAvant = intervenantAvant == null || intervenantAvant.isBlank() ? null : intervenantAvant.strip();
             intervenantApres = intervenantApres == null || intervenantApres.isBlank() ? null : intervenantApres.strip();
             if (Objects.equals(intervenantAvant, intervenantApres)) {
-                throw new RegleMetierViolee("La tâche est déjà confiée à ce porteur : rien n'est réassigné.");
+                throw new RegleMetierViolee("refus.domaine.tache.tache-deja-confiee-porteur-rien-reassigne",
+                        "La tâche est déjà confiée à ce porteur : rien n'est réassigné.");
             }
         }
     }

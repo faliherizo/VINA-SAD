@@ -70,10 +70,11 @@ public final class LigneDeMedication {
         this.identifiant = Objects.requireNonNull(identifiant, "L'identifiant est obligatoire.");
         if (prescription.usager() == null || prescription.etablissement() == null) {
             throw new RegleMetierViolee(
-                    "Une ligne de médication porte toujours son usager et son établissement.");
+                    "refus.domaine.sante.ligne-medication-porte-toujours-son-usager-son", "Une ligne de médication porte toujours son usager et son établissement.");
         }
         if (prescription.denominationSaisie() == null || prescription.denominationSaisie().isBlank()) {
-            throw new RegleMetierViolee("Le médicament doit être nommé.");
+            throw new RegleMetierViolee("refus.domaine.sante.medicament-doit-etre-nomme",
+                    "Le médicament doit être nommé.");
         }
         if (prescription.denominationSaisie().length() > LONGUEUR_MAXIMALE_DE_LA_DENOMINATION) {
             throw new RegleMetierViolee("La dénomination ne dépasse pas %d caractères."
@@ -81,23 +82,27 @@ public final class LigneDeMedication {
         }
         if (prescription.posologie() == null || prescription.posologie().isBlank()) {
             throw new RegleMetierViolee(
-                    "La posologie est obligatoire : un médicament sans dose ne se vérifie pas.");
+                    "refus.domaine.sante.posologie-obligatoire-medicament-sans-dose", "La posologie est obligatoire : un médicament sans dose ne se vérifie pas.");
         }
         if (prescription.posologie().length() > LONGUEUR_MAXIMALE_DE_LA_POSOLOGIE) {
             throw new RegleMetierViolee("La posologie ne dépasse pas %d caractères."
                     .formatted(LONGUEUR_MAXIMALE_DE_LA_POSOLOGIE));
         }
         if (prescription.voie() == null || prescription.source() == null) {
-            throw new RegleMetierViolee("La voie d'administration et la source sont obligatoires.");
+            throw new RegleMetierViolee("refus.domaine.sante.voie-administration-source-obligatoires",
+                    "La voie d'administration et la source sont obligatoires.");
         }
         if (prescription.debutA() == null) {
-            throw new RegleMetierViolee("La date de début est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.sante.date-debut-obligatoire",
+                    "La date de début est obligatoire.");
         }
         if (consignation.consigneePar() == null || consignation.consigneePar().isBlank()) {
-            throw new RegleMetierViolee("La consignation d'un médicament est toujours imputable.");
+            throw new RegleMetierViolee("refus.domaine.sante.consignation-medicament-toujours-imputable",
+                    "La consignation d'un médicament est toujours imputable.");
         }
         if (consignation.consigneeA() == null) {
-            throw new RegleMetierViolee("L'horodatage de la consignation est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.sante.horodatage-consignation-obligatoire",
+                    "L'horodatage de la consignation est obligatoire.");
         }
 
         this.usager = prescription.usager();
@@ -142,10 +147,12 @@ public final class LigneDeMedication {
         Objects.requireNonNull(consignation, "La consignation est obligatoire.");
         Instant maintenant = consignation.consigneeA();
         if (maintenant == null) {
-            throw new RegleMetierViolee("L'horodatage de la consignation est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.sante.horodatage-consignation-obligatoire",
+                    "L'horodatage de la consignation est obligatoire.");
         }
         if (prescription.debutA() != null && prescription.debutA().isAfter(maintenant)) {
-            throw new RegleMetierViolee("La date de début ne peut pas être dans le futur.");
+            throw new RegleMetierViolee("refus.domaine.sante.date-debut-peut-etre-futur",
+                    "La date de début ne peut pas être dans le futur.");
         }
         LigneDeMedication ligne = new LigneDeMedication(UUID.randomUUID(), prescription, consignation);
         exigerLePrescripteurSelonLaSource(ValeurLue.exiger(source, ligne.source),
@@ -195,24 +202,28 @@ public final class LigneDeMedication {
     public void arreter(Instant finDuTraitement, String motif, String auteur, Instant maintenant) {
         if (finA != null) {
             throw new RegleMetierViolee(
-                    "Ce traitement est déjà arrêté. Le reprendre se consigne comme une nouvelle ligne.");
+                    "refus.domaine.sante.traitement-deja-arrete-reprendre-consigne-comme", "Ce traitement est déjà arrêté. Le reprendre se consigne comme une nouvelle ligne.");
         }
         if (finDuTraitement == null) {
-            throw new RegleMetierViolee("La date d'arrêt est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.sante.date-arret-obligatoire",
+                    "La date d'arrêt est obligatoire.");
         }
         if (finDuTraitement.isBefore(debutA)) {
-            throw new RegleMetierViolee("Un traitement ne s'arrête pas avant d'avoir commencé.");
+            throw new RegleMetierViolee("refus.domaine.sante.traitement-arrete-avant-avoir-commence",
+                    "Un traitement ne s'arrête pas avant d'avoir commencé.");
         }
         if (finDuTraitement.isAfter(maintenant)) {
-            throw new RegleMetierViolee("La date d'arrêt ne peut pas être dans le futur.");
+            throw new RegleMetierViolee("refus.domaine.sante.date-arret-peut-etre-futur",
+                    "La date d'arrêt ne peut pas être dans le futur.");
         }
         if (motif == null || motif.isBlank()) {
             throw new RegleMetierViolee(
-                    "Arrêter un traitement demande de dire pourquoi : c'est la question qui suit "
+                    "refus.domaine.sante.arreter-traitement-demande-dire-pourquoi-c", "Arrêter un traitement demande de dire pourquoi : c'est la question qui suit "
                             + "toute décompensation.");
         }
         if (auteur == null || auteur.isBlank()) {
-            throw new RegleMetierViolee("L'arrêt d'un traitement est toujours imputable.");
+            throw new RegleMetierViolee("refus.domaine.sante.arret-traitement-toujours-imputable",
+                    "L'arrêt d'un traitement est toujours imputable.");
         }
         this.finA = finDuTraitement;
         this.motifDArret = motif.strip();

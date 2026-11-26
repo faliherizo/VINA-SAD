@@ -35,13 +35,15 @@ public record CorrespondanceDesCodes(Map<String, UniteFacturee> unites, Map<Stri
         }
         return codes.entrySet().stream().collect(Collectors.toUnmodifiableMap(entree -> code(entree.getKey()),
                 entree -> valeur.apply(exiger(entree.getValue())), (premiere, seconde) -> {
-                    throw new RegleMetierViolee("Un code du fichier ne se traduit qu'une fois.");
+                    throw new RegleMetierViolee("refus.domaine.facturation.code-fichier-traduit-fois",
+                            "Un code du fichier ne se traduit qu'une fois.");
                 }));
     }
 
     private static <V> V exiger(V valeur) {
         if (valeur == null) {
-            throw new RegleMetierViolee("Chaque code du fichier a sa correspondance.");
+            throw new RegleMetierViolee("refus.domaine.facturation.chaque-code-fichier-sa-correspondance",
+                    "Chaque code du fichier a sa correspondance.");
         }
         return valeur;
     }

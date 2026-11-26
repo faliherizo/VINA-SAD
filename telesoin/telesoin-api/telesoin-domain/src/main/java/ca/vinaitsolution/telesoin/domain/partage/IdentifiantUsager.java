@@ -7,7 +7,8 @@ public record IdentifiantUsager(UUID valeur) {
 
     public IdentifiantUsager {
         if (valeur == null) {
-            throw new RegleMetierViolee("L'identifiant d'usager est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.partage.identifiant-usager-obligatoire",
+                    "L'identifiant d'usager est obligatoire.");
         }
     }
 

@@ -125,7 +125,7 @@ public class TenirLaListeDesProblemes {
         }
         if (systemeFourni != codeFourni) {
             throw new RegleMetierViolee(
-                    "Le codage se donne entier ou pas du tout : un code sans terminologie ne se "
+                    "refus.application.sante.codage-donne-entier-tout-code-sans-terminologie", "Le codage se donne entier ou pas du tout : un code sans terminologie ne se "
                             + "résout pas, une terminologie sans code ne désigne rien.");
         }
         return new Codification(commande.systeme(), commande.code());
@@ -173,7 +173,8 @@ public class TenirLaListeDesProblemes {
 
     private ProblemeDeSante charger(ContexteAutorisation contexte, UUID identifiant) {
         ProblemeDeSante probleme = depotProblemes.parIdentifiant(contexte, identifiant)
-                .orElseThrow(() -> new RessourceIntrouvable("Problème de santé introuvable."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.sante.probleme-sante-introuvable",
+                        "Problème de santé introuvable."));
         contexte.exigerMemeEtablissement(probleme.etablissement());
         portee.exiger(contexte, CONSIGNER, probleme.usager());
         return probleme;

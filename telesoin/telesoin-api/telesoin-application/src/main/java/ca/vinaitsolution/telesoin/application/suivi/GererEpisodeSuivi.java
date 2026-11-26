@@ -64,7 +64,7 @@ public class GererEpisodeSuivi {
                 Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_INTERVENANT);
         EpisodeSuivi episode = depotEpisodes.episodeOuvertDe(contexte, usager)
                 .orElseThrow(() -> new RessourceIntrouvable(
-                        "Aucun épisode de suivi ouvert pour cet usager dans votre établissement."));
+                        "refus.application.suivi.aucun-episode-suivi-ouvert-usager-votre", "Aucun épisode de suivi ouvert pour cet usager dans votre établissement."));
         contexte.exigerMemeEtablissement(episode.etablissement());
         return episode;
     }

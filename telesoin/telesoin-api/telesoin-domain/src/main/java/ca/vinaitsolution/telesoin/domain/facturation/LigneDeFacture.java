@@ -21,10 +21,12 @@ public record LigneDeFacture(int rang, String nam, LocalDate jour, String codeDe
     public LigneDeFacture {
         if (rang < 1 || nam == null || nam.isBlank() || jour == null || codeDeService == null
                 || codeDeService.isBlank() || quantite == null) {
-            throw new RegleMetierViolee("Une ligne de facture a un rang, un NAM, un jour, un service et une quantité.");
+            throw new RegleMetierViolee("refus.domaine.facturation.ligne-facture-rang-nam-jour-service-quantite",
+                    "Une ligne de facture a un rang, un NAM, un jour, un service et une quantité.");
         }
         if (quantite.signum() <= 0 || montantEnCents < 0) {
-            throw new RegleMetierViolee("Une ligne de facture a une quantité positive et un montant non négatif.");
+            throw new RegleMetierViolee("refus.domaine.facturation.ligne-facture-quantite-positive-montant-non",
+                    "Une ligne de facture a une quantité positive et un montant non négatif.");
         }
     }
 

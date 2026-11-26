@@ -17,13 +17,16 @@ public record PortDAttache(IdentifiantEtablissement etablissement, String interv
 
     public PortDAttache {
         if (etablissement == null) {
-            throw new RegleMetierViolee("Un port d'attache appartient toujours à un établissement.");
+            throw new RegleMetierViolee("refus.domaine.organisation.port-attache-appartient-toujours-etablissement",
+                    "Un port d'attache appartient toujours à un établissement.");
         }
         if (intervenant == null || intervenant.isBlank()) {
-            throw new RegleMetierViolee("Le port d'attache nomme son intervenant.");
+            throw new RegleMetierViolee("refus.domaine.organisation.port-attache-nomme-son-intervenant",
+                    "Le port d'attache nomme son intervenant.");
         }
         if (codeUnite == null || codeUnite.isBlank()) {
-            throw new RegleMetierViolee("Le port d'attache nomme son unité administrative.");
+            throw new RegleMetierViolee("refus.domaine.organisation.port-attache-nomme-son-unite-administrative",
+                    "Le port d'attache nomme son unité administrative.");
         }
         intervenant = intervenant.trim();
         codeUnite = codeUnite.trim().toUpperCase();

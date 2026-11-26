@@ -15,13 +15,16 @@ public record OuvertureEpisode(
 
     public OuvertureEpisode {
         if (usager == null || etablissement == null) {
-            throw new RegleMetierViolee("Un épisode de suivi porte toujours son usager et son établissement.");
+            throw new RegleMetierViolee("refus.domaine.suivi.episode-suivi-porte-toujours-son-usager-son",
+                    "Un épisode de suivi porte toujours son usager et son établissement.");
         }
         if (codeProtocole == null || codeProtocole.isBlank()) {
-            throw new RegleMetierViolee("Un épisode de suivi est toujours rattaché à un protocole.");
+            throw new RegleMetierViolee("refus.domaine.suivi.episode-suivi-toujours-rattache-protocole",
+                    "Un épisode de suivi est toujours rattaché à un protocole.");
         }
         if (numeroVersionProtocole < 1) {
-            throw new RegleMetierViolee("La version du protocole rattachée à l'épisode est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.suivi.version-protocole-rattachee-episode-obligatoire",
+                    "La version du protocole rattachée à l'épisode est obligatoire.");
         }
     }
 }

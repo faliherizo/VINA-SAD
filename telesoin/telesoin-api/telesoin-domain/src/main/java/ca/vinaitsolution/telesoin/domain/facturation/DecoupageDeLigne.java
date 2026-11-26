@@ -53,7 +53,8 @@ final class DecoupageDeLigne {
     private List<String> finir() {
         clore();
         if (ouvert) {
-            throw new RegleMetierViolee("un guillemet ouvert n'est pas refermé.");
+            throw new RegleMetierViolee("refus.domaine.facturation.guillemet-ouvert-referme",
+                    "un guillemet ouvert n'est pas refermé.");
         }
         if (champs.size() > CHAMPS_MAXIMUM) {
             throw new RegleMetierViolee("la ligne porte plus de " + CHAMPS_MAXIMUM + " champs.");

@@ -38,14 +38,16 @@ public record ProvenanceQuestionnaire(
 
     public ProvenanceQuestionnaire {
         if (code == null || code.isBlank()) {
-            throw new RegleMetierViolee("La provenance porte toujours le code de son questionnaire.");
+            throw new RegleMetierViolee("refus.domaine.questionnaire.provenance-porte-toujours-code-son-questionnaire",
+                    "La provenance porte toujours le code de son questionnaire.");
         }
         if (etablissement == null) {
-            throw new RegleMetierViolee("La provenance porte toujours son établissement.");
+            throw new RegleMetierViolee("refus.domaine.questionnaire.provenance-porte-toujours-son-etablissement",
+                    "La provenance porte toujours son établissement.");
         }
         if (licence == null) {
             throw new RegleMetierViolee(
-                    "Le régime de droits est obligatoire : ne pas savoir se déclare, et se "
+                    "refus.domaine.questionnaire.regime-droits-obligatoire-savoir-declare", "Le régime de droits est obligatoire : ne pas savoir se déclare, et se "
                             + "distingue de « libre ».");
         }
         source = normaliser(source);
@@ -54,14 +56,14 @@ public record ProvenanceQuestionnaire(
 
         if (licence == Licence.SOUS_LICENCE && source == null) {
             throw new RegleMetierViolee(
-                    "Un instrument sous licence nomme son détenteur : sans lui, le droit d'usage "
+                    "refus.domaine.questionnaire.instrument-sous-licence-nomme-son-detenteur-sans", "Un instrument sous licence nomme son détenteur : sans lui, le droit d'usage "
                             + "ne peut être ni vérifié ni renouvelé.");
         }
         // Un droit confirmé sans auteur ni date ne prouve rien : c'est l'imputation qui en fait une
         // pièce opposable, non la confirmation elle-même.
         if ((confirmePar == null) != (confirmeA == null)) {
             throw new RegleMetierViolee(
-                    "Un droit d'usage confirmé porte à la fois qui l'a vérifié et quand.");
+                    "refus.domaine.questionnaire.droit-usage-confirme-porte-fois-verifie-quand", "Un droit d'usage confirmé porte à la fois qui l'a vérifié et quand.");
         }
     }
 
@@ -75,10 +77,12 @@ public record ProvenanceQuestionnaire(
     /** Confirme le droit d'usage, en l'imputant à qui l'a vérifié. */
     public ProvenanceQuestionnaire confirmerLeDroitDUsage(String verificateur, Instant maintenant) {
         if (verificateur == null || verificateur.isBlank()) {
-            throw new RegleMetierViolee("La confirmation d'un droit d'usage est toujours imputable.");
+            throw new RegleMetierViolee("refus.domaine.questionnaire.confirmation-droit-usage-toujours-imputable",
+                    "La confirmation d'un droit d'usage est toujours imputable.");
         }
         if (maintenant == null) {
-            throw new RegleMetierViolee("La date de confirmation est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.questionnaire.date-confirmation-obligatoire",
+                    "La date de confirmation est obligatoire.");
         }
         return new ProvenanceQuestionnaire(code, etablissement, licence, source, reference,
                 verificateur, maintenant);

@@ -29,6 +29,7 @@ public class OuvrirLeDossierEnContexte {
                 Role.ROLE_TS_PILOTAGE);
         return usagers.parNam(contexte, new NumeroAssuranceMaladie(nam))
                 .map(usager -> usager.identifiant().valeur().toString())
-                .orElseThrow(() -> new RessourceIntrouvable("Aucun dossier de l'établissement pour ce NAM."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.usager.aucun-dossier-etablissement-nam",
+                        "Aucun dossier de l'établissement pour ce NAM."));
     }
 }

@@ -23,11 +23,13 @@ public record ChangementDePriorite(UUID identifiant, IdentifiantValeur avant, Id
         Objects.requireNonNull(apres, "apres");
         Objects.requireNonNull(survenuA, "survenuA");
         if (auteur == null || auteur.isBlank()) {
-            throw new RegleMetierViolee("Un changement de priorité est imputable.");
+            throw new RegleMetierViolee("refus.domaine.demande.changement-priorite-imputable",
+                    "Un changement de priorité est imputable.");
         }
         motif = motif == null || motif.isBlank() ? null : motif.strip();
         if (avant != null && motif == null) {
-            throw new RegleMetierViolee("Un changement de priorité en liste d'attente exige un motif.");
+            throw new RegleMetierViolee("refus.domaine.demande.changement-priorite-liste-attente-exige-motif",
+                    "Un changement de priorité en liste d'attente exige un motif.");
         }
         if (motif != null && motif.length() > EvenementDeDemande.MOTIF_MAXIMAL) {
             throw new RegleMetierViolee("Un motif tient en %d caractères.".formatted(EvenementDeDemande.MOTIF_MAXIMAL));

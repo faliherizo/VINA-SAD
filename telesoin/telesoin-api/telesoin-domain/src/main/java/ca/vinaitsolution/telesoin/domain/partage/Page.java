@@ -15,7 +15,8 @@ public record Page<T>(List<T> elements, int numeroPage, int taillePage, long tot
     public Page {
         elements = elements == null ? List.of() : List.copyOf(elements);
         if (numeroPage < 0 || taillePage < 1 || total < 0) {
-            throw new RegleMetierViolee("Page mal formée : numéro, taille ou total invalide.");
+            throw new RegleMetierViolee("refus.domaine.partage.page-mal-formee-numero-taille-total-invalide",
+                    "Page mal formée : numéro, taille ou total invalide.");
         }
     }
 

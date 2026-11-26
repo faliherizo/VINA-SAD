@@ -68,10 +68,12 @@ public final class SecondFacteur {
     /** Amorce : le secret est remis, mais rien n'est encore exigé à la connexion. */
     public static SecondFacteur amorcer(String identifiantCompte, String secret) {
         if (identifiantCompte == null || identifiantCompte.isBlank()) {
-            throw new RegleMetierViolee("Un second facteur se rattache à un compte.");
+            throw new RegleMetierViolee("refus.domaine.identite.second-facteur-rattache-compte",
+                    "Un second facteur se rattache à un compte.");
         }
         if (secret == null || secret.isBlank()) {
-            throw new RegleMetierViolee("Un second facteur sans secret ne vérifie rien.");
+            throw new RegleMetierViolee("refus.domaine.identite.second-facteur-sans-secret-verifie-rien",
+                    "Un second facteur sans secret ne vérifie rien.");
         }
         return new SecondFacteur(identifiantCompte, secret, Etat.EN_ATTENTE_DE_PREUVE);
     }
@@ -132,12 +134,13 @@ public final class SecondFacteur {
     public List<String> confirmer(String code, CalculTotp calcul, GenerateurDeSecret generateur,
                                   EmpreinteMotDePasse empreinte, Instant maintenant) {
         if (etat == Etat.ACTIF) {
-            throw new RegleMetierViolee("Ce second facteur est déjà actif.");
+            throw new RegleMetierViolee("refus.domaine.identite.second-facteur-deja-actif",
+                    "Ce second facteur est déjà actif.");
         }
         Long pas = pasConcordant(code, calcul, maintenant);
         if (pas == null) {
             throw new RegleMetierViolee(
-                    "Ce code ne correspond pas. Vérifiez l'heure de votre appareil, puis reprenez "
+                    "refus.domaine.identite.code-correspond-verifiez-heure-votre-appareil", "Ce code ne correspond pas. Vérifiez l'heure de votre appareil, puis reprenez "
                             + "le code affiché.");
         }
         etat = Etat.ACTIF;
@@ -152,11 +155,12 @@ public final class SecondFacteur {
      */
     public boolean verifier(String code, CalculTotp calcul, Instant maintenant) {
         if (etat != Etat.ACTIF) {
-            throw new RegleMetierViolee("Ce second facteur n'est pas actif.");
+            throw new RegleMetierViolee("refus.domaine.identite.second-facteur-actif",
+                    "Ce second facteur n'est pas actif.");
         }
         if (estVerrouilleA(maintenant)) {
             throw new RegleMetierViolee(
-                    "Trop de codes erronés. Reprenez dans quelques minutes.");
+                    "refus.domaine.identite.trop-codes-errones-reprenez-quelques-minutes", "Trop de codes erronés. Reprenez dans quelques minutes.");
         }
         Long pas = pasConcordant(code, calcul, maintenant);
         if (pas == null) {
@@ -179,10 +183,12 @@ public final class SecondFacteur {
     public boolean consommerUnCodeDeSecours(String code, EmpreinteMotDePasse empreinte,
                                             Instant maintenant) {
         if (etat != Etat.ACTIF) {
-            throw new RegleMetierViolee("Ce second facteur n'est pas actif.");
+            throw new RegleMetierViolee("refus.domaine.identite.second-facteur-actif",
+                    "Ce second facteur n'est pas actif.");
         }
         if (estVerrouilleA(maintenant)) {
-            throw new RegleMetierViolee("Trop de codes erronés. Reprenez dans quelques minutes.");
+            throw new RegleMetierViolee("refus.domaine.identite.trop-codes-errones-reprenez-quelques-minutes",
+                    "Trop de codes erronés. Reprenez dans quelques minutes.");
         }
         String trouvee = empreintesDeSecours.stream()
                 .filter(candidate -> empreinte.correspond(normaliser(code), candidate))
@@ -202,7 +208,8 @@ public final class SecondFacteur {
     public List<String> renouvelerLesCodesDeSecours(GenerateurDeSecret generateur,
                                                     EmpreinteMotDePasse empreinte) {
         if (etat != Etat.ACTIF) {
-            throw new RegleMetierViolee("Ce second facteur n'est pas actif.");
+            throw new RegleMetierViolee("refus.domaine.identite.second-facteur-actif",
+                    "Ce second facteur n'est pas actif.");
         }
         return engendrerLesCodesDeSecours(generateur, empreinte);
     }

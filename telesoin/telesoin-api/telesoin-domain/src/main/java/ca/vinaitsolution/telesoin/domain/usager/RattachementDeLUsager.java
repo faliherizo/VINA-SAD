@@ -28,7 +28,8 @@ public record RattachementDeLUsager(IdentifiantUsager usager, IdentifiantEtablis
 
     public RattachementDeLUsager {
         if (usager == null || etablissement == null) {
-            throw new RegleMetierViolee("Un rattachement nomme son usager et son établissement.");
+            throw new RegleMetierViolee("refus.domaine.usager.rattachement-nomme-son-usager-son-etablissement",
+                    "Un rattachement nomme son usager et son établissement.");
         }
         territoire = territoire == null ? Optional.empty()
                 : territoire.filter(code -> !code.isBlank()).map(code -> code.trim().toUpperCase());

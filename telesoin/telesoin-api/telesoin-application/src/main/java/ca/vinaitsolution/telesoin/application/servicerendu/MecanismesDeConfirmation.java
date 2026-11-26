@@ -50,7 +50,8 @@ final class MecanismesDeConfirmation {
      */
     Optional<PreuveDeConfirmation> preuve(ModeDeConfirmation mode, DemandeDePreuve demande) {
         if (!mode.exigeUnePreuve() && demande.preuve().isPresent()) {
-            throw new RegleMetierViolee("Ce mécanisme de confirmation ne porte pas de preuve.");
+            throw new RegleMetierViolee("refus.application.servicerendu.mecanisme-confirmation-porte-preuve",
+                    "Ce mécanisme de confirmation ne porte pas de preuve.");
         }
         return parMode.get(mode).preuve(demande);
     }
@@ -69,7 +70,8 @@ final class MecanismesDeConfirmation {
         regles.exigerOffert(mode);
         MecanismeDeConfirmation mecanisme = parMode.get(mode);
         if (mecanisme == null) {
-            throw new RegleMetierViolee("Ce mécanisme de confirmation n'est pas offert dans votre établissement.");
+            throw new RegleMetierViolee("refus.application.servicerendu.mecanisme-confirmation-offert-votre",
+                    "Ce mécanisme de confirmation n'est pas offert dans votre établissement.");
         }
         if (!mecanisme.permet(contexte, prevue, acces)) {
             throw new AccesRefuse(mecanisme.refus());

@@ -7,7 +7,8 @@ public record IdentifiantEquipe(UUID valeur) {
 
     public IdentifiantEquipe {
         if (valeur == null) {
-            throw new RegleMetierViolee("L'identifiant d'équipe est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.partage.identifiant-equipe-obligatoire",
+                    "L'identifiant d'équipe est obligatoire.");
         }
     }
 

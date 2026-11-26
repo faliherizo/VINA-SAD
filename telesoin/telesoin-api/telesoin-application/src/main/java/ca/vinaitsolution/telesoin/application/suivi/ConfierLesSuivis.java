@@ -87,7 +87,8 @@ public class ConfierLesSuivis {
     @Journalise(ActeJournalise.REATTRIBUER_SUIVI)
     public void confier(ContexteAutorisation contexte, IdentifiantUsager usager, String entrant, String motif) {
         SuiviAConfier aConfier = aConfier(contexte, usager, entrant)
-                .orElseThrow(() -> new RegleMetierViolee("Ce suivi n'a pas à changer d'équipe."));
+                .orElseThrow(() -> new RegleMetierViolee("refus.application.suivi.suivi-changer-equipe",
+                        "Ce suivi n'a pas à changer d'équipe."));
         aConfier.empechement().ifPresent(raison -> {
             throw new RegleMetierViolee(raison);
         });
@@ -108,15 +109,19 @@ public class ConfierLesSuivis {
                            String motif) {
         contexte.exigerPermission(REATTRIBUER, Role.ROLE_TS_PILOTAGE);
         if (motif == null || motif.isBlank()) {
-            throw new RegleMetierViolee("Dites pourquoi le suivi change d'équipe.");
+            throw new RegleMetierViolee("refus.application.suivi.dites-pourquoi-suivi-change-equipe",
+                    "Dites pourquoi le suivi change d'équipe.");
         }
         EpisodeSuivi episode = episodes.episodeOuvertDe(contexte, usager)
-                .orElseThrow(() -> new RessourceIntrouvable("Aucun épisode de suivi ouvert pour cet usager."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.suivi.aucun-episode-suivi-ouvert-usager",
+                        "Aucun épisode de suivi ouvert pour cet usager."));
         Equipe equipe = organisation.equipe(contexte, vers).filter(Equipe::estActive)
                 .filter(trouvee -> trouvee.etablissement().equals(contexte.etablissement()))
-                .orElseThrow(() -> new RegleMetierViolee("Choisissez une équipe active de votre établissement."));
+                .orElseThrow(() -> new RegleMetierViolee("refus.application.suivi.choisissez-equipe-active-votre-etablissement",
+                        "Choisissez une équipe active de votre établissement."));
         if (episode.equipeResponsable().filter(equipe.identifiant()::equals).isPresent()) {
-            throw new RegleMetierViolee("Ce suivi est déjà tenu par cette équipe.");
+            throw new RegleMetierViolee("refus.application.suivi.suivi-deja-tenu-equipe",
+                    "Ce suivi est déjà tenu par cette équipe.");
         }
         episode.reattribuer(equipe.identifiant(), borne(motif.strip()), contexte.identifiantUtilisateur(),
                 horloge.instant());

@@ -9,10 +9,12 @@ public record TransitionSuivi(EtatSuivi etat, Instant survenueA, String auteur, 
 
     public TransitionSuivi {
         if (etat == null || survenueA == null) {
-            throw new RegleMetierViolee("Une transition de suivi porte toujours un état et un horodatage.");
+            throw new RegleMetierViolee("refus.domaine.suivi.transition-suivi-porte-toujours-etat-horodatage",
+                    "Une transition de suivi porte toujours un état et un horodatage.");
         }
         if (auteur == null || auteur.isBlank()) {
-            throw new RegleMetierViolee("Une transition de suivi porte toujours son auteur.");
+            throw new RegleMetierViolee("refus.domaine.suivi.transition-suivi-porte-toujours-son-auteur",
+                    "Une transition de suivi porte toujours son auteur.");
         }
     }
 

@@ -107,10 +107,12 @@ public final class BrouillonDeNote {
 
     private BrouillonDeNote(Etat etat) {
         if (etat.identifiant() == null || etat.etablissement() == null || etat.usager() == null) {
-            throw new RegleMetierViolee("Un brouillon porte son identifiant, son établissement et son usager.");
+            throw new RegleMetierViolee("refus.domaine.intervention.brouillon-porte-son-identifiant-son",
+                    "Un brouillon porte son identifiant, son établissement et son usager.");
         }
         if (etat.auteur() == null || etat.auteur().isBlank()) {
-            throw new RegleMetierViolee("Un brouillon est toujours imputable à son auteur.");
+            throw new RegleMetierViolee("refus.domaine.intervention.brouillon-toujours-imputable-son-auteur",
+                    "Un brouillon est toujours imputable à son auteur.");
         }
         this.identifiant = etat.identifiant();
         this.etablissement = etat.etablissement();
@@ -167,7 +169,8 @@ public final class BrouillonDeNote {
     public void marquerInscrit(String qui, NoteIntervention inscrite, Instant maintenant) {
         exigerModifiablePar(qui);
         if (!inscrite.usager().equals(usager) || !inscrite.auteur().equals(auteur)) {
-            throw new RegleMetierViolee("Un brouillon s'inscrit en note de son usager, sous le nom de son auteur.");
+            throw new RegleMetierViolee("refus.domaine.intervention.brouillon-inscrit-note-son-usager-sous-nom-son",
+                    "Un brouillon s'inscrit en note de son usager, sous le nom de son auteur.");
         }
         fermer(StatutDeBrouillon.INSCRIT, maintenant);
         this.note = inscrite.identifiant();
@@ -188,7 +191,8 @@ public final class BrouillonDeNote {
 
     private void exigerModifiablePar(String qui) {
         if (!appartientA(qui)) {
-            throw new AccesRefuse("Un brouillon de note n'est repris que par la personne qui l'a ouvert.");
+            throw new AccesRefuse("refus.domaine.intervention.brouillon-note-repris-personne-ouvert",
+                    "Un brouillon de note n'est repris que par la personne qui l'a ouvert.");
         }
         if (statut != StatutDeBrouillon.EN_COURS) {
             throw new RegleMetierViolee(statut == StatutDeBrouillon.INSCRIT

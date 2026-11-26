@@ -36,10 +36,12 @@ public record ContexteAutorisation(
 
     public ContexteAutorisation {
         if (identifiantUtilisateur == null || identifiantUtilisateur.isBlank()) {
-            throw new RegleMetierViolee("L'identifiant de l'utilisateur est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.partage.identifiant-utilisateur-obligatoire",
+                    "L'identifiant de l'utilisateur est obligatoire.");
         }
         if (etablissement == null) {
-            throw new RegleMetierViolee("Le contexte d'autorisation doit porter un établissement.");
+            throw new RegleMetierViolee("refus.domaine.partage.contexte-autorisation-doit-porter-etablissement",
+                    "Le contexte d'autorisation doit porter un établissement.");
         }
         equipes = equipes == null ? Set.of() : Set.copyOf(equipes);
         roles = roles == null || roles.isEmpty() ? EnumSet.noneOf(Role.class) : EnumSet.copyOf(roles);
@@ -140,7 +142,8 @@ public record ContexteAutorisation(
      */
     public void exigerMemeEtablissement(IdentifiantEtablissement etablissementDeLaDonnee) {
         if (!etablissement.equals(etablissementDeLaDonnee)) {
-            throw new AccesRefuse("La donnée appartient à un autre établissement que celui du contexte courant.");
+            throw new AccesRefuse("refus.domaine.partage.donnee-appartient-autre-etablissement-celui",
+                    "La donnée appartient à un autre établissement que celui du contexte courant.");
         }
     }
 

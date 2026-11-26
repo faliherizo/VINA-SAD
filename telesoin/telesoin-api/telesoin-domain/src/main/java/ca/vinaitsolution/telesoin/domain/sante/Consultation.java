@@ -88,24 +88,27 @@ public final class Consultation {
         this.identifiant = Objects.requireNonNull(identifiant, "L'identifiant est obligatoire.");
         if (ouverture.usager() == null || ouverture.etablissement() == null) {
             throw new RegleMetierViolee(
-                    "Une consultation porte toujours son usager et son établissement.");
+                    "refus.domaine.sante.consultation-porte-toujours-son-usager-son", "Une consultation porte toujours son usager et son établissement.");
         }
         if (ouverture.type() == null) {
-            throw new RegleMetierViolee("Le type de consultation est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.sante.type-consultation-obligatoire",
+                    "Le type de consultation est obligatoire.");
         }
         if (ouverture.motif() == null || ouverture.motif().isBlank()) {
             throw new RegleMetierViolee(
-                    "Le motif est obligatoire : une consultation sans motif ne raconte rien.");
+                    "refus.domaine.sante.motif-obligatoire-consultation-sans-motif", "Le motif est obligatoire : une consultation sans motif ne raconte rien.");
         }
         if (ouverture.motif().length() > LONGUEUR_MAXIMALE_DU_MOTIF) {
             throw new RegleMetierViolee("Le motif ne dépasse pas %d caractères."
                     .formatted(LONGUEUR_MAXIMALE_DU_MOTIF));
         }
         if (ouverture.realiseeA() == null) {
-            throw new RegleMetierViolee("La date de réalisation est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.sante.date-realisation-obligatoire",
+                    "La date de réalisation est obligatoire.");
         }
         if (ouverture.auteur() == null || ouverture.auteur().isBlank()) {
-            throw new RegleMetierViolee("Une consultation est toujours imputable.");
+            throw new RegleMetierViolee("refus.domaine.sante.consultation-toujours-imputable",
+                    "Une consultation est toujours imputable.");
         }
         Objects.requireNonNull(consigneeA, "L'horodatage de consignation est obligatoire.");
 
@@ -134,11 +137,12 @@ public final class Consultation {
 
         public ReferentielApplique {
             if (code == null || code.isBlank()) {
-                throw new RegleMetierViolee("Un référentiel appliqué porte son code.");
+                throw new RegleMetierViolee("refus.domaine.sante.referentiel-applique-porte-son-code",
+                        "Un référentiel appliqué porte son code.");
             }
             if (version <= 0) {
                 throw new RegleMetierViolee(
-                        "Un référentiel appliqué porte sa version : sans elle, une révision "
+                        "refus.domaine.sante.referentiel-applique-porte-sa-version-sans", "Un référentiel appliqué porte sa version : sans elle, une révision "
                                 + "ultérieure rendrait la consultation incompréhensible.");
             }
             code = code.strip();
@@ -167,7 +171,7 @@ public final class Consultation {
         if (ouverture.realiseeA() != null) {
             if (ouverture.realiseeA().isAfter(maintenant)) {
                 throw new RegleMetierViolee(
-                        "La date de réalisation ne peut pas être dans le futur.");
+                        "refus.domaine.sante.date-realisation-peut-etre-futur", "La date de réalisation ne peut pas être dans le futur.");
             }
             if (ouverture.realiseeA().isBefore(maintenant.minus(ANTERIORITE_MAXIMALE))) {
                 throw new RegleMetierViolee(
@@ -207,19 +211,21 @@ public final class Consultation {
      */
     public void clore(Conclusion conclusion, ContexteFige contexte, Instant maintenant) {
         if (statut != StatutConsultation.EN_COURS) {
-            throw new RegleMetierViolee("Cette consultation est déjà close.");
+            throw new RegleMetierViolee("refus.domaine.sante.consultation-deja-close",
+                    "Cette consultation est déjà close.");
         }
         Objects.requireNonNull(conclusion, "La conclusion est obligatoire.");
         if (conclusion.constat() == null || conclusion.constat().isBlank()) {
             throw new RegleMetierViolee(
-                    "Conclure une consultation demande d'énoncer le constat.");
+                    "refus.domaine.sante.conclure-consultation-demande-enoncer-constat", "Conclure une consultation demande d'énoncer le constat.");
         }
         if (conclusion.constat().length() > LONGUEUR_MAXIMALE_DU_CONSTAT) {
             throw new RegleMetierViolee("Le constat ne dépasse pas %d caractères."
                     .formatted(LONGUEUR_MAXIMALE_DU_CONSTAT));
         }
         if (conclusion.niveauDUrgence() == null) {
-            throw new RegleMetierViolee("Le niveau d'urgence retenu est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.sante.niveau-urgence-retenu-obligatoire",
+                    "Le niveau d'urgence retenu est obligatoire.");
         }
         boolean suiteFournie = conclusion.suite() != null && !conclusion.suite().isBlank();
         if (conclusion.niveauDUrgence().attributVrai(EXIGE_UNE_SUITE) && !suiteFournie) {
@@ -260,14 +266,15 @@ public final class Consultation {
         // « pas close », et l'annoncer ainsi enverrait chercher une clôture qui a bien eu lieu.
         if (rectifieePar != null) {
             throw new RegleMetierViolee(
-                    "Cette consultation a déjà été rectifiée. Rectifiez plutôt sa rectification.");
+                    "refus.domaine.sante.consultation-deja-ete-rectifiee-rectifiez-plutot", "Cette consultation a déjà été rectifiée. Rectifiez plutôt sa rectification.");
         }
         if (statut != StatutConsultation.CLOSE) {
             throw new RegleMetierViolee(
-                    "Seule une consultation close se rectifie : celle-ci est encore en cours.");
+                    "refus.domaine.sante.seule-consultation-close-rectifie-celle-ci", "Seule une consultation close se rectifie : celle-ci est encore en cours.");
         }
         if (rectification.equals(identifiant)) {
-            throw new RegleMetierViolee("Une consultation ne se rectifie pas elle-même.");
+            throw new RegleMetierViolee("refus.domaine.sante.consultation-rectifie-meme",
+                    "Une consultation ne se rectifie pas elle-même.");
         }
         this.rectifieePar = rectification;
         this.statut = StatutConsultation.RECTIFIEE;

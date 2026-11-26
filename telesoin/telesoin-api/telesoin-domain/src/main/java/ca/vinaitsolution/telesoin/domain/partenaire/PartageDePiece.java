@@ -33,7 +33,8 @@ public record PartageDePiece(UUID identifiant, IdentifiantEtablissement etabliss
     public PartageDePiece {
         if (identifiant == null || etablissement == null || mandat == null || partenaire == null || usager == null
                 || piece == null || par == null || par.isBlank() || le == null) {
-            throw new RegleMetierViolee("Un partage nomme son mandat, son partenaire, l'usager, la pièce, son auteur "
+            throw new RegleMetierViolee("refus.domaine.partenaire.partage-nomme-son-mandat-son-partenaire-usager",
+                    "Un partage nomme son mandat, son partenaire, l'usager, la pièce, son auteur "
                     + "et sa date.");
         }
         retrait = retrait == null ? Optional.empty() : retrait;
@@ -46,7 +47,7 @@ public record PartageDePiece(UUID identifiant, IdentifiantEtablissement etabliss
     /** Le même partage, retiré; une seule fois. */
     public PartageDePiece retirer(Retrait leRetrait) {
         if (!estActif()) {
-            throw new RegleMetierViolee("Ce partage est déjà retiré.");
+            throw new RegleMetierViolee("refus.domaine.partenaire.partage-deja-retire", "Ce partage est déjà retiré.");
         }
         return new PartageDePiece(identifiant, etablissement, mandat, partenaire, usager, piece, par, le,
                 Optional.of(leRetrait));

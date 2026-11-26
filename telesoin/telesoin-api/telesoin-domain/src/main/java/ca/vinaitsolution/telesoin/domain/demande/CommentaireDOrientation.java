@@ -19,10 +19,11 @@ public record CommentaireDOrientation(UUID identifiant, UUID orientation, String
         Objects.requireNonNull(orientation, "orientation");
         Objects.requireNonNull(ecritA, "ecritA");
         if (auteur == null || auteur.isBlank()) {
-            throw new RegleMetierViolee("Un commentaire est imputable.");
+            throw new RegleMetierViolee("refus.domaine.demande.commentaire-imputable", "Un commentaire est imputable.");
         }
         if (texte == null || texte.isBlank()) {
-            throw new RegleMetierViolee("Un commentaire porte un texte.");
+            throw new RegleMetierViolee("refus.domaine.demande.commentaire-porte-texte",
+                    "Un commentaire porte un texte.");
         }
         texte = texte.strip();
         if (texte.length() > TEXTE_MAXIMAL) {

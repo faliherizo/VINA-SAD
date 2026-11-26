@@ -58,7 +58,8 @@ public record SaisieDeFormat(EncodageDeFacture encodage, SeparateurDeChamps sepa
         for (Colonne colonne : colonnes == null ? List.<Colonne>of() : colonnes) {
             if (colonne.champ() == null || retenues.put(colonne.champ(),
                     new ColonneDeFacture(colonne.nom(), colonne.position())) != null) {
-                throw new RegleMetierViolee("Chaque champ de la facture a une seule colonne.");
+                throw new RegleMetierViolee("refus.application.facturation.chaque-champ-facture-seule-colonne",
+                        "Chaque champ de la facture a une seule colonne.");
             }
         }
         return retenues;

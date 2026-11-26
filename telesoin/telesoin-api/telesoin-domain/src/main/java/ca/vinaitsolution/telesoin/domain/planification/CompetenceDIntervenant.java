@@ -18,10 +18,12 @@ public record CompetenceDIntervenant(IdentifiantEtablissement etablissement, Str
 
     public CompetenceDIntervenant {
         if (etablissement == null || intervenant == null || intervenant.isBlank() || competence == null) {
-            throw new RegleMetierViolee("Une compétence reconnue nomme son intervenant et sa compétence.");
+            throw new RegleMetierViolee("refus.domaine.planification.competence-reconnue-nomme-son-intervenant-sa",
+                    "Une compétence reconnue nomme son intervenant et sa compétence.");
         }
         if (attribueePar == null || attribueePar.isBlank() || attribueeA == null) {
-            throw new RegleMetierViolee("Une compétence reconnue nomme qui l'a attribuée et quand.");
+            throw new RegleMetierViolee("refus.domaine.planification.competence-reconnue-nomme-attribuee-quand",
+                    "Une compétence reconnue nomme qui l'a attribuée et quand.");
         }
         intervenant = intervenant.strip();
     }

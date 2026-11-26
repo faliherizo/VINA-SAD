@@ -29,7 +29,8 @@ public record DisponibiliteDuPartenaire(UUID identifiant, IdentifiantEtablisseme
     public DisponibiliteDuPartenaire {
         if (identifiant == null || etablissement == null || partenaire == null || du == null || au == null
                 || par == null || par.isBlank() || le == null) {
-            throw new RegleMetierViolee("Une disponibilité nomme son partenaire, sa période, son auteur et sa date.");
+            throw new RegleMetierViolee("refus.domaine.partenaire.disponibilite-nomme-son-partenaire-sa-periode",
+                    "Une disponibilité nomme son partenaire, sa période, son auteur et sa date.");
         }
         if (au.isBefore(du) || ChronoUnit.DAYS.between(du, au) >= JOURS_MAXIMUM) {
             throw new RegleMetierViolee("La période va du premier au dernier jour, %d jours au plus."

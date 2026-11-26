@@ -14,7 +14,8 @@ public record Justification(IdentifiantValeur motif, Optional<String> precision)
 
     public Justification {
         if (motif == null) {
-            throw new RegleMetierViolee("Une justification nomme son motif.");
+            throw new RegleMetierViolee("refus.domaine.servicerendu.justification-nomme-son-motif",
+                    "Une justification nomme son motif.");
         }
         precision = precision == null ? Optional.empty()
                 : precision.map(String::strip).filter(texte -> !texte.isEmpty());
@@ -27,7 +28,8 @@ public record Justification(IdentifiantValeur motif, Optional<String> precision)
     public static Justification selon(IdentifiantValeur motif, boolean precisionExigee, String precision) {
         Justification justification = new Justification(motif, Optional.ofNullable(precision));
         if (precisionExigee && justification.precision().isEmpty()) {
-            throw new RegleMetierViolee("Ce motif demande une précision : expliquez ce qui s'est passé.");
+            throw new RegleMetierViolee("refus.domaine.servicerendu.motif-demande-precision-expliquez-passe",
+                    "Ce motif demande une précision : expliquez ce qui s'est passé.");
         }
         return justification;
     }

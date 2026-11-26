@@ -50,11 +50,13 @@ public final class QuestionsDeRecuperation {
 
         public Question {
             if (enonce == null || enonce.isBlank()) {
-                throw new RegleMetierViolee("Une question de récupération porte un énoncé.");
+                throw new RegleMetierViolee("refus.domaine.identite.question-recuperation-porte-enonce",
+                        "Une question de récupération porte un énoncé.");
             }
             enonce = enonce.trim();
             if (empreinteDeLaReponse == null || empreinteDeLaReponse.isBlank()) {
-                throw new RegleMetierViolee("Une question sans réponse ne gage rien.");
+                throw new RegleMetierViolee("refus.domaine.identite.question-sans-reponse-gage-rien",
+                        "Une question sans réponse ne gage rien.");
             }
         }
     }
@@ -77,7 +79,8 @@ public final class QuestionsDeRecuperation {
                                                   List<Redaction> redactions,
                                                   EmpreinteMotDePasse empreintes) {
         if (identifiantCompte == null || identifiantCompte.isBlank()) {
-            throw new RegleMetierViolee("Ces questions se rattachent à un compte.");
+            throw new RegleMetierViolee("refus.domaine.identite.questions-rattachent-compte",
+                    "Ces questions se rattachent à un compte.");
         }
         List<Redaction> proposees = redactions == null ? List.of() : redactions;
         if (proposees.size() < MINIMUM || proposees.size() > MAXIMUM) {
@@ -98,7 +101,8 @@ public final class QuestionsDeRecuperation {
             if (enonces.contains(enonce.toLowerCase(Locale.FRENCH))) {
                 // Deux fois la même question ne compte que pour une : on croirait avoir trois
                 // gages là où l'on en a deux.
-                throw new RegleMetierViolee("Deux questions identiques ne valent pas mieux qu'une.");
+                throw new RegleMetierViolee("refus.domaine.identite.deux-questions-identiques-valent-mieux",
+                        "Deux questions identiques ne valent pas mieux qu'une.");
             }
             enonces.add(enonce.toLowerCase(Locale.FRENCH));
             retenues.add(new Question(enonce, empreintes.calculer(reponse)));
@@ -155,7 +159,7 @@ public final class QuestionsDeRecuperation {
                               Instant maintenant) {
         if (estVerrouilleA(maintenant)) {
             throw new RegleMetierViolee(
-                    "Trop de tentatives. Adressez-vous directement à votre administration.");
+                    "refus.domaine.identite.trop-tentatives-adressez-vous-directement-votre", "Trop de tentatives. Adressez-vous directement à votre administration.");
         }
         if (reponses == null || reponses.size() != questions.size()) {
             constaterUnEchec(maintenant);

@@ -23,7 +23,8 @@ public final class Partenaire {
         public Version {
             Objects.requireNonNull(fiche, "fiche");
             if (numero < 1 || auteur == null || auteur.isBlank() || inscriteLe == null) {
-                throw new RegleMetierViolee("Une version de partenaire est numérotée, imputable et datée.");
+                throw new RegleMetierViolee("refus.domaine.partenaire.version-partenaire-numerotee-imputable-datee",
+                        "Une version de partenaire est numérotée, imputable et datée.");
             }
         }
     }
@@ -37,12 +38,14 @@ public final class Partenaire {
         this.identifiant = Objects.requireNonNull(identifiant, "identifiant");
         this.etablissement = Objects.requireNonNull(etablissement, "etablissement");
         if (versions == null || versions.isEmpty()) {
-            throw new RegleMetierViolee("Un partenaire a au moins sa version d'inscription.");
+            throw new RegleMetierViolee("refus.domaine.partenaire.partenaire-moins-sa-version-inscription",
+                    "Un partenaire a au moins sa version d'inscription.");
         }
         this.versions = new ArrayList<>(versions.stream().sorted(Comparator.comparingInt(Version::numero)).toList());
         for (int rang = 0; rang < this.versions.size(); rang++) {
             if (this.versions.get(rang).numero() != rang + 1) {
-                throw new RegleMetierViolee("Les versions d'un partenaire se suivent sans trou, à partir de 1.");
+                throw new RegleMetierViolee("refus.domaine.partenaire.versions-partenaire-suivent-sans-trou-partir-1",
+                        "Les versions d'un partenaire se suivent sans trou, à partir de 1.");
             }
         }
     }
@@ -60,7 +63,8 @@ public final class Partenaire {
     public Version modifier(FicheDuPartenaire fiche, String auteur, Instant le) {
         Objects.requireNonNull(fiche, "fiche");
         if (fiche.equals(fiche())) {
-            throw new RegleMetierViolee("Rien n'a changé dans la fiche du partenaire.");
+            throw new RegleMetierViolee("refus.domaine.partenaire.rien-change-fiche-partenaire",
+                    "Rien n'a changé dans la fiche du partenaire.");
         }
         Version version = new Version(versions.size() + 1, fiche, auteur, le);
         versions.add(version);

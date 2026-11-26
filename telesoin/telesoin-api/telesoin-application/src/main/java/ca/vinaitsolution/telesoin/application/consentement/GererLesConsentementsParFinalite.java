@@ -92,7 +92,8 @@ public class GererLesConsentementsParFinalite {
     public UUID declarer(ContexteAutorisation contexte, IdentifiantUsager usager, Declaration declaration) {
         contexte.exigerPermission(GERER, Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_INTERVENANT);
         if (declaration == null || declaration.nature() == null) {
-            throw new RegleMetierViolee("Indiquez s'il s'agit d'un accord, d'un refus ou d'une révocation.");
+            throw new RegleMetierViolee("refus.application.consentement.indiquez-agit-accord-refus-revocation",
+                    "Indiquez s'il s'agit d'un accord, d'un refus ou d'une révocation.");
         }
         return consigner(contexte, usager, declaration);
     }
@@ -124,12 +125,14 @@ public class GererLesConsentementsParFinalite {
                                 String motif) {
         exigerLUsagerLuiMeme(contexte, usager);
         if (nature == null) {
-            throw new RegleMetierViolee("Indiquez s'il s'agit d'un accord, d'un refus ou d'une révocation.");
+            throw new RegleMetierViolee("refus.application.consentement.indiquez-agit-accord-refus-revocation",
+                    "Indiquez s'il s'agit d'un accord, d'un refus ou d'une révocation.");
         }
         UUID moyen = referentiels.referentiel(contexte.etablissement(), FinaliteDeConsentement.REFERENTIEL_DU_MOYEN)
                 .valeurs().stream().filter(valeur -> MOYEN_DE_L_ESPACE.equals(valeur.code()) && valeur.active())
                 .findFirst().map(valeur -> valeur.id().valeur())
-                .orElseThrow(() -> new RegleMetierViolee("Votre établissement ne recueille pas encore les consentements "
+                .orElseThrow(() -> new RegleMetierViolee("refus.application.consentement.votre-etablissement-recueille-encore",
+                        "Votre établissement ne recueille pas encore les consentements "
                         + "depuis votre espace : adressez-vous à votre équipe de soins."));
         return consigner(contexte, usager, new Declaration(finalite, nature, moyen,
                 nature == Nature.REVOCATION ? null : TEXTE_DE_L_ESPACE, motif));
@@ -144,7 +147,8 @@ public class GererLesConsentementsParFinalite {
 
     private static void exigerLUsagerLuiMeme(ContexteAutorisation contexte, IdentifiantUsager usager) {
         if (!contexte.possede(Role.ROLE_TS_USAGER) || !contexte.identifiantUtilisateur().equals(usager.toString())) {
-            throw new AccesRefuse("Seul l'usager lui-même se prononce depuis son espace sur ses consentements.");
+            throw new AccesRefuse("refus.application.consentement.seul-usager-lui-meme-prononce-depuis-son-espace",
+                    "Seul l'usager lui-même se prononce depuis son espace sur ses consentements.");
         }
     }
 
@@ -182,7 +186,8 @@ public class GererLesConsentementsParFinalite {
                     declaration.finalite()).id();
         }
         if (declaration.finalite() == null) {
-            throw new RegleMetierViolee("Indiquez la finalité dont le consentement est révoqué.");
+            throw new RegleMetierViolee("refus.application.consentement.indiquez-finalite-dont-consentement-revoque",
+                    "Indiquez la finalité dont le consentement est révoqué.");
         }
         return referentiels.referentiel(contexte.etablissement(), FinaliteDeConsentement.REFERENTIEL)
                 .valeur(new IdentifiantValeur(declaration.finalite())).id();
@@ -190,7 +195,8 @@ public class GererLesConsentementsParFinalite {
 
     private void exigerLUsager(ContexteAutorisation contexte, IdentifiantUsager usager) {
         depotUsagers.parIdentifiant(contexte, usager)
-                .orElseThrow(() -> new RessourceIntrouvable("Aucune fiche pour cet usager."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.consentement.aucune-fiche-usager",
+                        "Aucune fiche pour cet usager."));
     }
 
     private static VueFinalite versVue(FinaliteDeConsentement finalite, List<DeclarationDeConsentement> declarations,

@@ -76,10 +76,12 @@ public final class Tache {
     public static Tache ouvrir(Ouverture ouverture, DefinitionDeCycleDeVie cycle, Instant maintenant) {
         Objects.requireNonNull(ouverture, "ouverture");
         if (ouverture.usager() == null || ouverture.etablissement() == null) {
-            throw new RegleMetierViolee("Une tâche porte toujours son usager et son établissement.");
+            throw new RegleMetierViolee("refus.domaine.tache.tache-porte-toujours-son-usager-son",
+                    "Une tâche porte toujours son usager et son établissement.");
         }
         if (ouverture.creePar() == null || ouverture.creePar().isBlank()) {
-            throw new RegleMetierViolee("La création d'une tâche est toujours imputable.");
+            throw new RegleMetierViolee("refus.domaine.tache.creation-tache-toujours-imputable",
+                    "La création d'une tâche est toujours imputable.");
         }
         Tache tache = new Tache(UUID.randomUUID(), ouverture.usager(), ouverture.etablissement(),
                 ouverture.origine() == null ? OrigineTache.MANUELLE : ouverture.origine(),
@@ -146,10 +148,12 @@ public final class Tache {
 
     public void renommer(String nouveauLibelle) {
         if (nouveauLibelle == null || nouveauLibelle.isBlank()) {
-            throw new RegleMetierViolee("Le libellé de la tâche est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.tache.libelle-tache-obligatoire",
+                    "Le libellé de la tâche est obligatoire.");
         }
         if (nouveauLibelle.length() > 500) {
-            throw new RegleMetierViolee("Le libellé d'une tâche ne peut pas dépasser 500 caractères.");
+            throw new RegleMetierViolee("refus.domaine.tache.libelle-tache-peut-depasser-500-caracteres",
+                    "Le libellé d'une tâche ne peut pas dépasser 500 caractères.");
         }
         libelle = nouveauLibelle.trim();
     }
@@ -157,7 +161,7 @@ public final class Tache {
     public void reporterA(Instant nouvelleEcheance) {
         if (nouvelleEcheance == null) {
             throw new RegleMetierViolee(
-                    "Une tâche sans échéance ne remonte jamais dans la liste : l'échéance est requise.");
+                    "refus.domaine.tache.tache-sans-echeance-remonte-jamais-liste", "Une tâche sans échéance ne remonte jamais dans la liste : l'échéance est requise.");
         }
         echeance = nouvelleEcheance;
     }
@@ -170,7 +174,7 @@ public final class Tache {
         boolean sansIntervenant = intervenant == null || intervenant.isBlank();
         if (sansIntervenant && equipe == null) {
             throw new RegleMetierViolee(
-                    "Une tâche doit être portée par un intervenant ou, à défaut, par une équipe.");
+                    "refus.domaine.tache.tache-doit-etre-portee-intervenant-defaut-equipe", "Une tâche doit être portée par un intervenant ou, à défaut, par une équipe.");
         }
         assigneA = sansIntervenant ? null : intervenant.trim();
         equipeAssignee = equipe;
@@ -189,10 +193,12 @@ public final class Tache {
      */
     public void reassigner(Reassignation demande, boolean motifExige) {
         if (etat.estTerminale()) {
-            throw new RegleMetierViolee("Une tâche close ne change plus de porteur : il dit qui en répondait.");
+            throw new RegleMetierViolee("refus.domaine.tache.tache-close-change-plus-porteur-dit-repondait",
+                    "Une tâche close ne change plus de porteur : il dit qui en répondait.");
         }
         if (motifExige && (demande.motif() == null || demande.motif().isBlank())) {
-            throw new RegleMetierViolee("La réassignation exige un motif : sans lui, la personne qui reprend la "
+            throw new RegleMetierViolee("refus.domaine.tache.reassignation-exige-motif-sans-lui-personne",
+                    "La réassignation exige un motif : sans lui, la personne qui reprend la "
                     + "tâche ne saura pas pourquoi elle lui revient.");
         }
         // La ligne est formée avant tout changement : un motif trop long ou un porteur inchangé est
@@ -262,7 +268,8 @@ public final class Tache {
                     + "besoin durée et moment).").formatted(transition.libelle()));
         }
         if (note.estPosterieureA(passage.maintenant())) {
-            throw new RegleMetierViolee("La réalisation ne peut pas être datée dans le futur.");
+            throw new RegleMetierViolee("refus.domaine.tache.realisation-peut-etre-datee-futur",
+                    "La réalisation ne peut pas être datée dans le futur.");
         }
         return note;
     }

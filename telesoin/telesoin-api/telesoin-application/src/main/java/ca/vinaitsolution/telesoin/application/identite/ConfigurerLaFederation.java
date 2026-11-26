@@ -70,7 +70,8 @@ public class ConfigurerLaFederation {
     public VueFederation enregistrer(ContexteAutorisation contexte, @EtablissementVise String code, Reglage reglage) {
         IdentifiantEtablissement etablissement = etablissementInscrit(contexte, code);
         if (reglage == null) {
-            throw new RegleMetierViolee("Le réglage du fournisseur est vide.");
+            throw new RegleMetierViolee("refus.application.identite.reglage-fournisseur-vide",
+                    "Le réglage du fournisseur est vide.");
         }
         ConfigurationDeFederation configuration = new ConfigurationDeFederation(etablissement, reglage.libelle(),
                 emetteur(reglage.emetteur()), reglage.identifiantClient(),
@@ -95,7 +96,8 @@ public class ConfigurerLaFederation {
         try {
             return URI.create(saisi == null ? "" : saisi.strip());
         } catch (IllegalArgumentException malFormee) {
-            throw new RegleMetierViolee("L'émetteur n'est pas une adresse valide.");
+            throw new RegleMetierViolee("refus.application.identite.emetteur-adresse-valide",
+                    "L'émetteur n'est pas une adresse valide.");
         }
     }
 

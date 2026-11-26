@@ -64,11 +64,13 @@ public record DoublonDUsagers(UUID identifiant, IdentifiantEtablissement etablis
 
         public Decision {
             if (etat == null || etat == Etat.PROPOSE || par == null || par.isBlank() || le == null) {
-                throw new RegleMetierViolee("Une décision sur un doublon a une issue, un auteur et un instant.");
+                throw new RegleMetierViolee("refus.domaine.usager.decision-doublon-issue-auteur-instant",
+                        "Une décision sur un doublon a une issue, un auteur et un instant.");
             }
             motif = motif == null ? "" : motif.strip();
             if (motif.isEmpty() || motif.length() > MOTIF_MAXIMUM) {
-                throw new RegleMetierViolee("Une décision sur un doublon est motivée, en 500 caractères au plus.");
+                throw new RegleMetierViolee("refus.domaine.usager.decision-doublon-motivee-500-caracteres-plus",
+                        "Une décision sur un doublon est motivée, en 500 caractères au plus.");
             }
         }
     }
@@ -76,10 +78,12 @@ public record DoublonDUsagers(UUID identifiant, IdentifiantEtablissement etablis
     public DoublonDUsagers {
         if (identifiant == null || etablissement == null || conserve == null || verse == null || origine == null
                 || signaleLe == null) {
-            throw new RegleMetierViolee("Un doublon nomme deux dossiers, son origine et sa date.");
+            throw new RegleMetierViolee("refus.domaine.usager.doublon-nomme-deux-dossiers-son-origine-sa-date",
+                    "Un doublon nomme deux dossiers, son origine et sa date.");
         }
         if (conserve.equals(verse)) {
-            throw new RegleMetierViolee("Un dossier n'est pas le doublon de lui-même.");
+            throw new RegleMetierViolee("refus.domaine.usager.dossier-doublon-lui-meme",
+                    "Un dossier n'est pas le doublon de lui-même.");
         }
         message = message == null ? Optional.empty() : message;
         decisions = decisions == null ? List.of() : List.copyOf(decisions);

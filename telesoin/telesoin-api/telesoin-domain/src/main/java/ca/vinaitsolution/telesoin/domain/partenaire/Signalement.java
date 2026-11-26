@@ -23,7 +23,8 @@ public record Signalement(UUID identifiant, UUID mandat, IdentifiantValeur natur
         public PriseEnCharge {
             suite = Coordonnees.nettoyer(suite, TEXTE_MAXIMAL, "La suite donnée");
             if (par == null || par.isBlank() || le == null || suite == null) {
-                throw new RegleMetierViolee("Une prise en charge dit qui l'a faite, quand et quelle suite elle donne.");
+                throw new RegleMetierViolee("refus.domaine.partenaire.prise-charge-dit-faite-quand-quelle-suite-donne",
+                        "Une prise en charge dit qui l'a faite, quand et quelle suite elle donne.");
             }
         }
     }
@@ -34,10 +35,12 @@ public record Signalement(UUID identifiant, UUID mandat, IdentifiantValeur natur
         priseEnCharge = priseEnCharge == null ? Optional.empty() : priseEnCharge;
         description = Coordonnees.nettoyer(description, TEXTE_MAXIMAL, "La description du signalement");
         if (nature == null || description == null) {
-            throw new RegleMetierViolee("Un signalement a une nature et une description.");
+            throw new RegleMetierViolee("refus.domaine.partenaire.signalement-nature-description",
+                    "Un signalement a une nature et une description.");
         }
         if (signalePar == null || signalePar.isBlank() || signaleLe == null) {
-            throw new RegleMetierViolee("Un signalement est imputable et daté.");
+            throw new RegleMetierViolee("refus.domaine.partenaire.signalement-imputable-date",
+                    "Un signalement est imputable et daté.");
         }
     }
 
@@ -49,7 +52,8 @@ public record Signalement(UUID identifiant, UUID mandat, IdentifiantValeur natur
     public Signalement prendreEnCharge(PriseEnCharge laPrise) {
         Objects.requireNonNull(laPrise, "priseEnCharge");
         if (estPrisEnCharge()) {
-            throw new RegleMetierViolee("Ce signalement est déjà pris en charge.");
+            throw new RegleMetierViolee("refus.domaine.partenaire.signalement-deja-pris-charge",
+                    "Ce signalement est déjà pris en charge.");
         }
         return new Signalement(identifiant, mandat, nature, description, signalePar, signaleLe, Optional.of(laPrise));
     }

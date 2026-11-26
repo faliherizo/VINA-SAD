@@ -71,7 +71,8 @@ public class ImporterLesGrillesTarifaires {
     public VueGrille mettreEnVigueur(ContexteAutorisation contexte, UUID partenaire, Fichier fichier) {
         LectureDeGrille.Lecture lecture = lire(contexte, partenaire, fichier);
         if (!lecture.estApplicable()) {
-            throw new RegleMetierViolee("La grille a des lignes refusées : corrigez-les, essayez-la de nouveau, puis "
+            throw new RegleMetierViolee("refus.application.facturation.grille-lignes-refusees-corrigez-essayez-nouveau",
+                    "La grille a des lignes refusées : corrigez-les, essayez-la de nouveau, puis "
                     + "mettez-la en vigueur.");
         }
         Instant maintenant = horloge.instant();
@@ -106,7 +107,8 @@ public class ImporterLesGrillesTarifaires {
     private void exiger(ContexteAutorisation contexte, UUID partenaire) {
         contexte.exigerPermission(RapprocherLesFactures.RAPPROCHER, Role.ROLE_TS_PILOTAGE);
         registres.partenaires().partenaire(contexte, partenaire)
-                .orElseThrow(() -> new RessourceIntrouvable("Partenaire introuvable."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.facturation.partenaire-introuvable",
+                        "Partenaire introuvable."));
     }
 
     private static VueEssai vue(LectureDeGrille.Lecture lecture) {

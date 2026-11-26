@@ -22,10 +22,12 @@ public record Caracteristiques(IdentifiantValeur service, IdentifiantValeur mode
 
     public Caracteristiques {
         if (service == null || mode == null || priorite == null) {
-            throw new RegleMetierViolee("Une intervention nomme son service, son mode et sa priorité.");
+            throw new RegleMetierViolee("refus.domaine.planification.intervention-nomme-son-service-son-mode-sa",
+                    "Une intervention nomme son service, son mode et sa priorité.");
         }
         if (lieu == null || lieu.isBlank()) {
-            throw new RegleMetierViolee("Une intervention a un lieu : une adresse, un point de service, « au "
+            throw new RegleMetierViolee("refus.domaine.planification.intervention-lieu-adresse-point-service",
+                    "Une intervention a un lieu : une adresse, un point de service, « au "
                     + "téléphone ».");
         }
         lieu = lieu.strip();
@@ -33,10 +35,12 @@ public record Caracteristiques(IdentifiantValeur service, IdentifiantValeur mode
             throw new RegleMetierViolee("Le lieu tient en %d caractères.".formatted(LIEU_MAXIMAL));
         }
         if (fenetre == null || duree == null || duree.compareTo(DUREE_MINIMALE) < 0) {
-            throw new RegleMetierViolee("Une intervention a une fenêtre horaire et dure au moins cinq minutes.");
+            throw new RegleMetierViolee("refus.domaine.planification.intervention-fenetre-horaire-dure-moins-cinq",
+                    "Une intervention a une fenêtre horaire et dure au moins cinq minutes.");
         }
         if (!fenetre.admet(duree)) {
-            throw new RegleMetierViolee("La durée de l'intervention dépasse sa fenêtre horaire.");
+            throw new RegleMetierViolee("refus.domaine.planification.duree-intervention-depasse-sa-fenetre-horaire",
+                    "La durée de l'intervention dépasse sa fenêtre horaire.");
         }
         competencesRequises = competencesRequises == null ? Set.of() : Set.copyOf(competencesRequises);
     }

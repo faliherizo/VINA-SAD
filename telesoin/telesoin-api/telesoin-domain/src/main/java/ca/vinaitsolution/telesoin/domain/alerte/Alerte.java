@@ -63,7 +63,8 @@ public final class Alerte {
         this.identifiant = Objects.requireNonNull(identifiant);
         this.signalement = Objects.requireNonNull(signalement);
         if (genereeA == null) {
-            throw new RegleMetierViolee("L'horodatage de génération d'une alerte est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.alerte.horodatage-generation-alerte-obligatoire",
+                    "L'horodatage de génération d'une alerte est obligatoire.");
         }
         this.genereeA = genereeA;
         this.equipeResponsable = signalement.equipeResponsable();
@@ -128,7 +129,8 @@ public final class Alerte {
     public void fermer(ValeurDeReferentiel motif, String note, String intervenant, Instant maintenant) {
         exigerIntervenant(intervenant);
         if (motif == null) {
-            throw new RegleMetierViolee("La fermeture d'une alerte exige une disposition documentée.");
+            throw new RegleMetierViolee("refus.domaine.alerte.fermeture-alerte-exige-disposition-documentee",
+                    "La fermeture d'une alerte exige une disposition documentée.");
         }
         transitionner(EtatAlerte.FERMEE, intervenant, maintenant, note);
         disposition = motif.id();
@@ -138,7 +140,8 @@ public final class Alerte {
 
     public void reattribuer(IdentifiantEquipe nouvelleEquipe, String auteur, Instant maintenant) {
         if (etat.estTerminal()) {
-            throw new RegleMetierViolee("Une alerte fermée ne peut plus être réattribuée.");
+            throw new RegleMetierViolee("refus.domaine.alerte.alerte-fermee-peut-plus-etre-reattribuee",
+                    "Une alerte fermée ne peut plus être réattribuée.");
         }
         equipeResponsable = nouvelleEquipe;
         transitions.add(new TransitionAlerte(etat, maintenant, auteur,
@@ -173,7 +176,8 @@ public final class Alerte {
 
     private void exigerIntervenant(String intervenant) {
         if (intervenant == null || intervenant.isBlank()) {
-            throw new RegleMetierViolee("L'intervenant doit être identifié — la traçabilité l'exige.");
+            throw new RegleMetierViolee("refus.domaine.alerte.intervenant-doit-etre-identifie-tracabilite",
+                    "L'intervenant doit être identifié — la traçabilité l'exige.");
         }
     }
 

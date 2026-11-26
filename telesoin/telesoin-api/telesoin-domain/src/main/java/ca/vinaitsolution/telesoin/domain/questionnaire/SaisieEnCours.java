@@ -64,10 +64,12 @@ public final class SaisieEnCours {
     private SaisieEnCours(Etat etat) {
         this.identifiant = Objects.requireNonNull(etat.identifiant());
         if (etat.etablissement() == null || etat.usager() == null) {
-            throw new RegleMetierViolee("Une saisie porte son établissement et son usager.");
+            throw new RegleMetierViolee("refus.domaine.questionnaire.saisie-porte-son-etablissement-son-usager",
+                    "Une saisie porte son établissement et son usager.");
         }
         if (etat.auteur() == null || etat.auteur().isBlank()) {
-            throw new RegleMetierViolee("Une saisie est toujours imputable.");
+            throw new RegleMetierViolee("refus.domaine.questionnaire.saisie-toujours-imputable",
+                    "Une saisie est toujours imputable.");
         }
         this.etablissement = etat.etablissement();
         this.usager = etat.usager();
@@ -181,7 +183,8 @@ public final class SaisieEnCours {
 
     private void exigerModifiablePar(String qui) {
         if (!auteur.equals(qui)) {
-            throw new AccesRefuse("Une saisie en cours n'est reprise que par la personne qui l'a ouverte.");
+            throw new AccesRefuse("refus.domaine.questionnaire.saisie-cours-reprise-personne-ouverte",
+                    "Une saisie en cours n'est reprise que par la personne qui l'a ouverte.");
         }
         if (statut != StatutDeSaisie.EN_COURS) {
             throw new RegleMetierViolee(statut == StatutDeSaisie.FINALISEE

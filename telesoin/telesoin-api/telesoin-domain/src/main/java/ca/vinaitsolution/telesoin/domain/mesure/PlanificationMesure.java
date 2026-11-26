@@ -23,13 +23,16 @@ public record PlanificationMesure(
 
     public PlanificationMesure {
         if (usager == null || etablissement == null) {
-            throw new RegleMetierViolee("Une planification porte toujours son usager et son établissement.");
+            throw new RegleMetierViolee("refus.domaine.mesure.planification-porte-toujours-son-usager-son",
+                    "Une planification porte toujours son usager et son établissement.");
         }
         if (parametre == null || echeance == null) {
-            throw new RegleMetierViolee("Une planification porte toujours un paramètre et une échéance.");
+            throw new RegleMetierViolee("refus.domaine.mesure.planification-porte-toujours-parametre-echeance",
+                    "Une planification porte toujours un paramètre et une échéance.");
         }
         if (tolerance == null || tolerance.isNegative()) {
-            throw new RegleMetierViolee("La tolérance d'une occurrence attendue ne peut pas être négative.");
+            throw new RegleMetierViolee("refus.domaine.mesure.tolerance-occurrence-attendue-peut-etre-negative",
+                    "La tolérance d'une occurrence attendue ne peut pas être négative.");
         }
     }
 

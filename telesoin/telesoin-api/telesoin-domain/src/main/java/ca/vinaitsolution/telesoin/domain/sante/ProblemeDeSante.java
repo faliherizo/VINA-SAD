@@ -47,11 +47,11 @@ public final class ProblemeDeSante {
         this.identifiant = Objects.requireNonNull(identifiant, "L'identifiant est obligatoire.");
         if (description.usager() == null || description.etablissement() == null) {
             throw new RegleMetierViolee(
-                    "Un problème de santé porte toujours son usager et son établissement.");
+                    "refus.domaine.sante.probleme-sante-porte-toujours-son-usager-son", "Un problème de santé porte toujours son usager et son établissement.");
         }
         if (description.libelle() == null || description.libelle().isBlank()) {
             throw new RegleMetierViolee(
-                    "Un problème sans libellé ne dit pas de quoi la personne souffre.");
+                    "refus.domaine.sante.probleme-sans-libelle-dit-quoi-personne-souffre", "Un problème sans libellé ne dit pas de quoi la personne souffre.");
         }
         if (description.libelle().length() > LONGUEUR_MAXIMALE_DU_LIBELLE) {
             throw new RegleMetierViolee(
@@ -65,14 +65,16 @@ public final class ProblemeDeSante {
         }
         if (description.constateA() == null) {
             throw new RegleMetierViolee(
-                    "La date de constatation est obligatoire : un problème sans date ne se situe pas "
+                    "refus.domaine.sante.date-constatation-obligatoire-probleme-sans-date", "La date de constatation est obligatoire : un problème sans date ne se situe pas "
                             + "dans l'histoire de la personne.");
         }
         if (consignation.consignePar() == null || consignation.consignePar().isBlank()) {
-            throw new RegleMetierViolee("La consignation d'un problème est toujours imputable.");
+            throw new RegleMetierViolee("refus.domaine.sante.consignation-probleme-toujours-imputable",
+                    "La consignation d'un problème est toujours imputable.");
         }
         if (consignation.consigneA() == null) {
-            throw new RegleMetierViolee("L'horodatage de la consignation est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.sante.horodatage-consignation-obligatoire",
+                    "L'horodatage de la consignation est obligatoire.");
         }
         this.usager = description.usager();
         this.etablissement = description.etablissement();
@@ -108,7 +110,7 @@ public final class ProblemeDeSante {
         if (description != null && description.constateA() != null
                 && description.constateA().isAfter(maintenant)) {
             throw new RegleMetierViolee(
-                    "La date de constatation ne peut pas être dans le futur.");
+                    "refus.domaine.sante.date-constatation-peut-etre-futur", "La date de constatation ne peut pas être dans le futur.");
         }
         return new ProblemeDeSante(UUID.randomUUID(),
                 Objects.requireNonNull(description, "La description est obligatoire."),
@@ -140,17 +142,20 @@ public final class ProblemeDeSante {
     public void resoudre(Instant resolutionA, String auteur, Instant maintenant) {
         exigerStatut(StatutProbleme.ACTIF, "Seul un problème actif se résout.");
         if (resolutionA == null) {
-            throw new RegleMetierViolee("La date de résolution est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.sante.date-resolution-obligatoire",
+                    "La date de résolution est obligatoire.");
         }
         if (resolutionA.isBefore(constateA)) {
             throw new RegleMetierViolee(
-                    "Un problème ne se résout pas avant d'avoir été constaté.");
+                    "refus.domaine.sante.probleme-resout-avant-avoir-ete-constate", "Un problème ne se résout pas avant d'avoir été constaté.");
         }
         if (resolutionA.isAfter(maintenant)) {
-            throw new RegleMetierViolee("La date de résolution ne peut pas être dans le futur.");
+            throw new RegleMetierViolee("refus.domaine.sante.date-resolution-peut-etre-futur",
+                    "La date de résolution ne peut pas être dans le futur.");
         }
         if (auteur == null || auteur.isBlank()) {
-            throw new RegleMetierViolee("La résolution d'un problème est toujours imputable.");
+            throw new RegleMetierViolee("refus.domaine.sante.resolution-probleme-toujours-imputable",
+                    "La résolution d'un problème est toujours imputable.");
         }
         this.statut = StatutProbleme.RESOLU;
         this.resoluA = resolutionA;
@@ -166,14 +171,16 @@ public final class ProblemeDeSante {
      */
     public void marquerErrone(String motif, String auteur, Instant maintenant) {
         if (statut == StatutProbleme.ERRONE) {
-            throw new RegleMetierViolee("Ce problème est déjà signalé comme consigné par erreur.");
+            throw new RegleMetierViolee("refus.domaine.sante.probleme-deja-signale-comme-consigne-erreur",
+                    "Ce problème est déjà signalé comme consigné par erreur.");
         }
         if (motif == null || motif.isBlank()) {
             throw new RegleMetierViolee(
-                    "Signaler une erreur de consignation demande de dire laquelle.");
+                    "refus.domaine.sante.signaler-erreur-consignation-demande-dire", "Signaler une erreur de consignation demande de dire laquelle.");
         }
         if (auteur == null || auteur.isBlank()) {
-            throw new RegleMetierViolee("Ce signalement est toujours imputable.");
+            throw new RegleMetierViolee("refus.domaine.sante.signalement-toujours-imputable",
+                    "Ce signalement est toujours imputable.");
         }
         Objects.requireNonNull(maintenant, "L'horodatage est obligatoire.");
         this.statut = StatutProbleme.ERRONE;

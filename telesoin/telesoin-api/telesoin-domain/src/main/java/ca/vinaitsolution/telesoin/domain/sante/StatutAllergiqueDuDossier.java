@@ -29,14 +29,17 @@ public record StatutAllergiqueDuDossier(
         Objects.requireNonNull(usager, "L'usager est obligatoire.");
         Objects.requireNonNull(etablissement, "L'établissement est obligatoire.");
         if (etat == null) {
-            throw new RegleMetierViolee("L'état du volet allergique est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.sante.etat-volet-allergique-obligatoire",
+                    "L'état du volet allergique est obligatoire.");
         }
         if (etat != Etat.NON_DOCUMENTE) {
             if (declareA == null) {
-                throw new RegleMetierViolee("Une déclaration porte sa date.");
+                throw new RegleMetierViolee("refus.domaine.sante.declaration-porte-sa-date",
+                        "Une déclaration porte sa date.");
             }
             if (declarePar == null || declarePar.isBlank()) {
-                throw new RegleMetierViolee("Une déclaration est toujours imputable.");
+                throw new RegleMetierViolee("refus.domaine.sante.declaration-toujours-imputable",
+                        "Une déclaration est toujours imputable.");
             }
             declarePar = declarePar.strip();
         } else {

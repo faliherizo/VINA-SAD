@@ -87,7 +87,8 @@ public class ConfirmerLesServicesRendus {
     @Journalise(ActeJournalise.CONFIRMER_UN_SERVICE_RENDU)
     public VueOccurrence confirmer(ContexteAutorisation contexte, String occurrence, CommandeConstat commande) {
         if (commande == null || commande.mode() == null) {
-            throw new RegleMetierViolee("Choisissez le mécanisme de confirmation.");
+            throw new RegleMetierViolee("refus.application.servicerendu.choisissez-mecanisme-confirmation",
+                    "Choisissez le mécanisme de confirmation.");
         }
         OccurrencePrevue prevue = commande.mode() == ModeDeConfirmation.PAR_LE_PARTENAIRE
                 ? acces.occurrenceDuPartenaire(contexte, occurrence)
@@ -95,7 +96,8 @@ public class ConfirmerLesServicesRendus {
         mecanismes.exiger(commande.mode(), contexte, prevue, acces, acces.regles(contexte));
         prevue.exigerActive();
         if (acces.sources().services().deLOccurrence(contexte, prevue.identifiant()).isPresent()) {
-            throw new RegleMetierViolee("Ce service est déjà confirmé : proposez plutôt une correction.");
+            throw new RegleMetierViolee("refus.application.servicerendu.service-deja-confirme-proposez-plutot-correction",
+                    "Ce service est déjà confirmé : proposez plutôt une correction.");
         }
         ConstatDuService constat = constats.constat(contexte, prevue, commande);
         Optional<PreuveDeConfirmation> preuve = mecanismes.preuve(commande.mode(), new DemandeDePreuve(contexte, prevue,

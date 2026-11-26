@@ -27,11 +27,13 @@ public record SceauDeLaPreuve(String fournisseur, String empreinte, Optional<Str
     public SceauDeLaPreuve {
         if (fournisseur == null || fournisseur.isBlank() || empreinte == null
                 || !HEXADECIMAL.matcher(empreinte).matches() || scelleLe == null) {
-            throw new RegleMetierViolee("Un sceau nomme son fournisseur, l'empreinte SHA-256 scellée et l'instant.");
+            throw new RegleMetierViolee("refus.domaine.servicerendu.sceau-nomme-son-fournisseur-empreinte-sha-256",
+                    "Un sceau nomme son fournisseur, l'empreinte SHA-256 scellée et l'instant.");
         }
         signature = Objects.requireNonNullElse(signature, Optional.<String>empty());
         if (horodate && signature.isEmpty()) {
-            throw new RegleMetierViolee("Un sceau horodaté porte sa signature : le jeton d'horodatage y est inclus.");
+            throw new RegleMetierViolee("refus.domaine.servicerendu.sceau-horodate-porte-sa-signature-jeton",
+                    "Un sceau horodaté porte sa signature : le jeton d'horodatage y est inclus.");
         }
     }
 

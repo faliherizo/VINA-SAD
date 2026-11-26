@@ -70,7 +70,7 @@ public class InscrireUsagerAuSuivi {
 
         depotEpisodes.episodeOuvert(commande.usager()).ifPresent(existant -> {
             throw new RegleMetierViolee(
-                    "Cet usager a déjà un épisode de suivi ouvert : deux protocoles concurrents "
+                    "refus.application.suivi.usager-deja-episode-suivi-ouvert-deux-protocoles", "Cet usager a déjà un épisode de suivi ouvert : deux protocoles concurrents "
                             + "produiraient des occurrences attendues contradictoires.");
         });
 

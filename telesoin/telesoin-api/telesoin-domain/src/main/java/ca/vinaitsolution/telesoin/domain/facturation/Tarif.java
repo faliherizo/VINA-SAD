@@ -23,14 +23,17 @@ public record Tarif(UUID identifiant, IdentifiantEtablissement etablissement, UU
     public Tarif {
         if (identifiant == null || etablissement == null || entente == null || service == null || unite == null
                 || du == null || inscritPar == null || inscritPar.isBlank() || inscritLe == null) {
-            throw new RegleMetierViolee("Un tarif nomme son entente, son service, son unité, sa période et son auteur.");
+            throw new RegleMetierViolee("refus.domaine.facturation.tarif-nomme-son-entente-son-service-son-unite-sa",
+                    "Un tarif nomme son entente, son service, son unité, sa période et son auteur.");
         }
         if (prixEnCents <= 0) {
-            throw new RegleMetierViolee("Le prix unitaire d'un tarif est positif.");
+            throw new RegleMetierViolee("refus.domaine.facturation.prix-unitaire-tarif-positif",
+                    "Le prix unitaire d'un tarif est positif.");
         }
         au = au == null ? Optional.empty() : au;
         if (au.filter(dernier -> dernier.isBefore(du)).isPresent()) {
-            throw new RegleMetierViolee("Un tarif ne finit pas avant d'avoir commencé.");
+            throw new RegleMetierViolee("refus.domaine.facturation.tarif-finit-avant-avoir-commence",
+                    "Un tarif ne finit pas avant d'avoir commencé.");
         }
     }
 

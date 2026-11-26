@@ -22,10 +22,12 @@ public record ProduitDuRepertoire(String code, String denomination, String nomGe
 
     public ProduitDuRepertoire {
         if (code == null || code.isBlank()) {
-            throw new RegleMetierViolee("Un produit du répertoire porte un code.");
+            throw new RegleMetierViolee("refus.domaine.sante.produit-repertoire-porte-code",
+                    "Un produit du répertoire porte un code.");
         }
         if (denomination == null || denomination.isBlank()) {
-            throw new RegleMetierViolee("Un produit du répertoire porte une dénomination.");
+            throw new RegleMetierViolee("refus.domaine.sante.produit-repertoire-porte-denomination",
+                    "Un produit du répertoire porte une dénomination.");
         }
         code = code.strip();
         denomination = denomination.strip();

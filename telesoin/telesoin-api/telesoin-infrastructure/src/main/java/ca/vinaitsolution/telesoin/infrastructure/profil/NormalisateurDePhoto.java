@@ -54,7 +54,7 @@ public class NormalisateurDePhoto {
 
     public PhotoNormalisee normaliser(byte[] recu) {
         if (recu == null || recu.length == 0) {
-            throw new RegleMetierViolee("Aucun fichier reçu.");
+            throw new RegleMetierViolee("refus.infrastructure.profil.aucun-fichier-recu", "Aucun fichier reçu.");
         }
         if (recu.length > OCTETS_RECUS_MAXIMUM) {
             throw new RegleMetierViolee(
@@ -78,13 +78,14 @@ public class NormalisateurDePhoto {
             Iterator<ImageReader> lecteurs = flux == null ? null : ImageIO.getImageReaders(flux);
             if (lecteurs == null || !lecteurs.hasNext()) {
                 throw new RegleMetierViolee(
-                        "Ce fichier n'est pas une image. Choisissez une photo au format JPEG ou PNG.");
+                        "refus.infrastructure.profil.fichier-image-choisissez-photo-format-jpeg-png", "Ce fichier n'est pas une image. Choisissez une photo au format JPEG ou PNG.");
             }
             ImageReader lecteur = lecteurs.next();
             try {
                 lecteur.setInput(flux, true, true);
                 if ((long) lecteur.getWidth(0) * lecteur.getHeight(0) > PIXELS_MAXIMUM) {
-                    throw new RegleMetierViolee("Cette image est trop grande pour être traitée.");
+                    throw new RegleMetierViolee("refus.infrastructure.profil.image-trop-grande-etre-traitee",
+                            "Cette image est trop grande pour être traitée.");
                 }
                 return lecteur.read(0);
             } finally {
@@ -92,7 +93,7 @@ public class NormalisateurDePhoto {
             }
         } catch (IOException | IllegalArgumentException | IllegalStateException illisible) {
             throw new RegleMetierViolee(
-                    "Ce fichier n'est pas une image que la plateforme sache lire. Formats "
+                    "refus.infrastructure.profil.fichier-image-plateforme-sache-lire-formats", "Ce fichier n'est pas une image que la plateforme sache lire. Formats "
                             + "acceptés : JPEG, PNG, GIF, BMP.");
         }
     }
@@ -128,10 +129,12 @@ public class NormalisateurDePhoto {
         ByteArrayOutputStream sortie = new ByteArrayOutputStream();
         try {
             if (!ImageIO.write(image, "png", sortie)) {
-                throw new RegleMetierViolee("La photo n'a pas pu être ré-encodée.");
+                throw new RegleMetierViolee("refus.infrastructure.profil.photo-pu-etre-re-encodee",
+                        "La photo n'a pas pu être ré-encodée.");
             }
         } catch (IOException echec) {
-            throw new RegleMetierViolee("La photo n'a pas pu être ré-encodée.");
+            throw new RegleMetierViolee("refus.infrastructure.profil.photo-pu-etre-re-encodee",
+                    "La photo n'a pas pu être ré-encodée.");
         }
         return sortie.toByteArray();
     }

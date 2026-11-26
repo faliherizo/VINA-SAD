@@ -22,15 +22,18 @@ public record AppelDeConfirmation(Instant appeleLe, boolean joint, Optional<Stri
 
     public AppelDeConfirmation {
         if (appeleLe == null) {
-            throw new RegleMetierViolee("Dites quand l'appel a eu lieu.");
+            throw new RegleMetierViolee("refus.domaine.servicerendu.dites-quand-appel-eu-lieu",
+                    "Dites quand l'appel a eu lieu.");
         }
         interlocuteur = Objects.requireNonNullElse(interlocuteur, Optional.<String>empty()).map(String::strip)
                 .filter(texte -> !texte.isEmpty());
         if (joint && interlocuteur.isEmpty()) {
-            throw new RegleMetierViolee("Un appel qui a joint quelqu'un dit qui a répondu.");
+            throw new RegleMetierViolee("refus.domaine.servicerendu.appel-joint-quelqu-dit-repondu",
+                    "Un appel qui a joint quelqu'un dit qui a répondu.");
         }
         if (!joint && interlocuteur.isPresent()) {
-            throw new RegleMetierViolee("Un appel qui n'a joint personne n'a pas d'interlocuteur.");
+            throw new RegleMetierViolee("refus.domaine.servicerendu.appel-joint-personne-interlocuteur",
+                    "Un appel qui n'a joint personne n'a pas d'interlocuteur.");
         }
         if (interlocuteur.map(String::length).orElse(0) > INTERLOCUTEUR_MAXIMAL) {
             throw new RegleMetierViolee("L'interlocuteur tient en %d caractères.".formatted(INTERLOCUTEUR_MAXIMAL));

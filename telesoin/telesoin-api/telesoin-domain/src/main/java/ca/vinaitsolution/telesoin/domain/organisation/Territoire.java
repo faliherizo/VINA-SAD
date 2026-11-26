@@ -24,13 +24,16 @@ public record Territoire(String code, IdentifiantEtablissement etablissement, St
 
     public Territoire {
         if (code == null || code.isBlank()) {
-            throw new RegleMetierViolee("Le code du territoire est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.organisation.code-territoire-obligatoire",
+                    "Le code du territoire est obligatoire.");
         }
         if (etablissement == null) {
-            throw new RegleMetierViolee("Un territoire appartient toujours à un établissement.");
+            throw new RegleMetierViolee("refus.domaine.organisation.territoire-appartient-toujours-etablissement",
+                    "Un territoire appartient toujours à un établissement.");
         }
         if (libelle == null || libelle.isBlank()) {
-            throw new RegleMetierViolee("Le libellé du territoire est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.organisation.libelle-territoire-obligatoire",
+                    "Le libellé du territoire est obligatoire.");
         }
         code = code.trim().toUpperCase();
         libelle = libelle.trim();

@@ -32,13 +32,16 @@ public record Question(String code, String libelle, String aide, TypeQuestion ty
 
     public Question {
         if (code == null || code.isBlank()) {
-            throw new RegleMetierViolee("Le code d'une question est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.questionnaire.code-question-obligatoire",
+                    "Le code d'une question est obligatoire.");
         }
         if (libelle == null || libelle.isBlank()) {
-            throw new RegleMetierViolee("Le libellé d'une question est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.questionnaire.libelle-question-obligatoire",
+                    "Le libellé d'une question est obligatoire.");
         }
         if (type == null) {
-            throw new RegleMetierViolee("Le type d'une question est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.questionnaire.type-question-obligatoire",
+                    "Le type d'une question est obligatoire.");
         }
         aide = aide == null || aide.isBlank() ? null : aide.trim();
         choix = choix == null ? List.of() : List.copyOf(choix);
@@ -50,7 +53,7 @@ public record Question(String code, String libelle, String aide, TypeQuestion ty
         long codesDistincts = choix.stream().map(Choix::code).distinct().count();
         if (codesDistincts != choix.size()) {
             throw new RegleMetierViolee(
-                    "Deux options de réponse ne peuvent pas partager le même code : la réponse "
+                    "refus.domaine.questionnaire.deux-options-reponse-peuvent-partager-meme-code", "Deux options de réponse ne peuvent pas partager le même code : la réponse "
                             + "recueillie serait inattribuable à l'analyse.");
         }
         proprietes = proprietes == null ? ProprietesDuChamp.AUCUNE : proprietes;

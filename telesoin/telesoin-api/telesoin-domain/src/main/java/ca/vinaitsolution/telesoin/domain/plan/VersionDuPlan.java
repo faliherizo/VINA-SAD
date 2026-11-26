@@ -30,7 +30,8 @@ public record VersionDuPlan(int numero, Enregistrement enregistrement, Optional<
 
         public Enregistrement {
             if (enVigueurLe == null) {
-                throw new RegleMetierViolee("Indiquez la date d'entrée en vigueur de la version.");
+                throw new RegleMetierViolee("refus.domaine.plan.indiquez-date-entree-vigueur-version",
+                        "Indiquez la date d'entrée en vigueur de la version.");
             }
             auteur = TexteDuPlan.exiger(auteur, "L'auteur de la version", 128);
             Objects.requireNonNull(enregistreeA, "instant d'enregistrement");
@@ -39,12 +40,14 @@ public record VersionDuPlan(int numero, Enregistrement enregistrement, Optional<
 
     public VersionDuPlan {
         if (numero < 1) {
-            throw new RegleMetierViolee("Les versions d'un plan se numérotent à partir de 1.");
+            throw new RegleMetierViolee("refus.domaine.plan.versions-plan-numerotent-partir-1",
+                    "Les versions d'un plan se numérotent à partir de 1.");
         }
         Objects.requireNonNull(enregistrement, "enregistrement");
         motif = TexteDuPlan.facultatif(motif, "Le motif de la révision", 500);
         if (numero > 1 && motif.isEmpty()) {
-            throw new RegleMetierViolee("Une révision dit pourquoi le plan change : indiquez le motif.");
+            throw new RegleMetierViolee("refus.domaine.plan.revision-dit-pourquoi-plan-change-indiquez-motif",
+                    "Une révision dit pourquoi le plan change : indiquez le motif.");
         }
         elements = List.copyOf(Objects.requireNonNullElse(elements, List.of()));
         exigerDesElements(elements);
@@ -52,7 +55,8 @@ public record VersionDuPlan(int numero, Enregistrement enregistrement, Optional<
 
     private static void exigerDesElements(List<ElementDuPlan> elements) {
         if (elements.isEmpty()) {
-            throw new RegleMetierViolee("Un plan porte au moins une problématique, avec son objectif et ses moyens.");
+            throw new RegleMetierViolee("refus.domaine.plan.plan-porte-moins-problematique-avec-son-objectif",
+                    "Un plan porte au moins une problématique, avec son objectif et ses moyens.");
         }
         if (elements.size() > ELEMENTS_MAXIMUM) {
             throw new RegleMetierViolee("Un plan porte au plus %d éléments.".formatted(ELEMENTS_MAXIMUM));
@@ -60,7 +64,8 @@ public record VersionDuPlan(int numero, Enregistrement enregistrement, Optional<
         Set<UUID> cles = new HashSet<>();
         for (ElementDuPlan element : elements) {
             if (!cles.add(element.cle())) {
-                throw new RegleMetierViolee("Un même élément figure deux fois dans la version.");
+                throw new RegleMetierViolee("refus.domaine.plan.meme-element-figure-deux-fois-version",
+                        "Un même élément figure deux fois dans la version.");
             }
         }
     }

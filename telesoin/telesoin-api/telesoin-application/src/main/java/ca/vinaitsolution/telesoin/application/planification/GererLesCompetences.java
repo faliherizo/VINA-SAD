@@ -50,7 +50,8 @@ public class GererLesCompetences {
         String vise = acces.intervenantCouvert(contexte, intervenant, AccesALaPlanification.COMPETENCES);
         IdentifiantValeur retiree = new IdentifiantValeur(AccesALaPlanification.cle(competence, "Compétence"));
         if (!acces.sources().competences().retirer(contexte, vise, retiree)) {
-            throw new RessourceIntrouvable("Cet intervenant ne détient pas cette compétence.");
+            throw new RessourceIntrouvable("refus.application.planification.intervenant-detient-competence",
+                    "Cet intervenant ne détient pas cette compétence.");
         }
         return vue(contexte, vise);
     }

@@ -17,7 +17,8 @@ public record AppelTenu(UUID appel, IdentifiantUsager usager, Instant ouvertA, O
 
     public AppelTenu {
         if (appel == null || usager == null || ouvertA == null) {
-            throw new RegleMetierViolee("Un appel tenu nomme son appel, son usager et son ouverture.");
+            throw new RegleMetierViolee("refus.domaine.servicerendu.appel-tenu-nomme-son-appel-son-usager-son",
+                    "Un appel tenu nomme son appel, son usager et son ouverture.");
         }
         demarreA = demarreA == null ? Optional.empty() : demarreA;
         termineA = termineA == null ? Optional.empty() : termineA;

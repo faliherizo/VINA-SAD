@@ -13,7 +13,8 @@ public record ConsigneSignalee(String categorie, String texte) {
 
     public ConsigneSignalee {
         if (categorie == null || categorie.isBlank() || texte == null || texte.isBlank()) {
-            throw new RegleMetierViolee("Une consigne signalée dit sa catégorie et son texte.");
+            throw new RegleMetierViolee("refus.domaine.usager.consigne-signalee-dit-sa-categorie-son-texte",
+                    "Une consigne signalée dit sa catégorie et son texte.");
         }
     }
 }

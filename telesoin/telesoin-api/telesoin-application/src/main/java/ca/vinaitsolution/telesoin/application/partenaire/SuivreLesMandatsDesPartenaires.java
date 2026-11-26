@@ -62,7 +62,8 @@ public class SuivreLesMandatsDesPartenaires {
         Signalement pris = lu.prendreEnCharge(new Signalement.PriseEnCharge(contexte.identifiantUtilisateur(),
                 acces.maintenant(contexte), suite));
         if (!acces.sources().mandats().prendreEnCharge(pris)) {
-            throw new RegleMetierViolee("Ce signalement vient d'être pris en charge par une autre personne : "
+            throw new RegleMetierViolee("refus.application.partenaire.signalement-vient-etre-pris-charge-autre",
+                    "Ce signalement vient d'être pris en charge par une autre personne : "
                     + "rechargez.");
         }
         return vues(contexte, List.of(mandat)).getFirst();
@@ -76,7 +77,8 @@ public class SuivreLesMandatsDesPartenaires {
         Mandat termine = lu.terminer(new Mandat.Fin(contexte.identifiantUtilisateur(), acces.maintenant(contexte),
                 motif));
         if (!acces.sources().mandats().terminer(termine)) {
-            throw new RegleMetierViolee("Ce mandat vient de prendre fin par une autre personne : rechargez.");
+            throw new RegleMetierViolee("refus.application.partenaire.mandat-vient-prendre-fin-autre-personne",
+                    "Ce mandat vient de prendre fin par une autre personne : rechargez.");
         }
         return vues(contexte, List.of(termine)).getFirst();
     }

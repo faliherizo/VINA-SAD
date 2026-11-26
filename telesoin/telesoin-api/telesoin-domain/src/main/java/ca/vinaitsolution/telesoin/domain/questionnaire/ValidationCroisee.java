@@ -23,7 +23,8 @@ public record ValidationCroisee(String code, Expression expression, String messa
     public ValidationCroisee {
         code = code == null ? null : code.trim().toUpperCase();
         if (code == null || !CODE.matcher(code).matches()) {
-            throw new RegleMetierViolee("Le code d'une validation est en majuscules, chiffres, tirets ou traits bas.");
+            throw new RegleMetierViolee("refus.domaine.questionnaire.code-validation-majuscules-chiffres-tirets",
+                    "Le code d'une validation est en majuscules, chiffres, tirets ou traits bas.");
         }
         if (expression == null) {
             throw new RegleMetierViolee("La validation « %s » porte une expression.".formatted(code));
@@ -34,7 +35,8 @@ public record ValidationCroisee(String code, Expression expression, String messa
         }
         message = message.trim();
         if (message.length() > 300) {
-            throw new RegleMetierViolee("Le message d'une validation tient en 300 caractères.");
+            throw new RegleMetierViolee("refus.domaine.questionnaire.message-validation-tient-300-caracteres",
+                    "Le message d'une validation tient en 300 caractères.");
         }
         if (codeQuestion == null || codeQuestion.isBlank()) {
             throw new RegleMetierViolee(

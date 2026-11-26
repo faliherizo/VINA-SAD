@@ -30,7 +30,8 @@ public record OrientationDeDemande(UUID identifiant, UUID demande, IdentifiantEt
 
         public Proposition {
             if (par == null || par.isBlank() || le == null) {
-                throw new RegleMetierViolee("Une orientation est imputable et datée.");
+                throw new RegleMetierViolee("refus.domaine.demande.orientation-imputable-datee",
+                        "Une orientation est imputable et datée.");
             }
         }
     }
@@ -42,10 +43,12 @@ public record OrientationDeDemande(UUID identifiant, UUID demande, IdentifiantEt
             Objects.requireNonNull(statut, "statut");
             motif = motif == null || motif.isBlank() ? null : motif.strip();
             if (statut == StatutDOrientation.PROPOSEE || par == null || par.isBlank() || le == null) {
-                throw new RegleMetierViolee("Une réponse dit qui a répondu, quand, et ce qui a été décidé.");
+                throw new RegleMetierViolee("refus.domaine.demande.reponse-dit-repondu-quand-ete-decide",
+                        "Une réponse dit qui a répondu, quand, et ce qui a été décidé.");
             }
             if (motif == null && statut != StatutDOrientation.ACCEPTEE) {
-                throw new RegleMetierViolee("Un refus ou un retrait d'orientation exige un motif.");
+                throw new RegleMetierViolee("refus.domaine.demande.refus-retrait-orientation-exige-motif",
+                        "Un refus ou un retrait d'orientation exige un motif.");
             }
             if (motif != null && motif.length() > EvenementDeDemande.MOTIF_MAXIMAL) {
                 throw new RegleMetierViolee("Un motif tient en %d caractères."
@@ -59,13 +62,16 @@ public record OrientationDeDemande(UUID identifiant, UUID demande, IdentifiantEt
         Objects.requireNonNull(demande, "demande");
         Objects.requireNonNull(proposition, "proposition");
         if (etablissement == null || usager == null || emettrice == null || destinataire == null) {
-            throw new RegleMetierViolee("Une orientation nomme sa demande, son équipe émettrice et son destinataire.");
+            throw new RegleMetierViolee("refus.domaine.demande.orientation-nomme-sa-demande-son-equipe",
+                    "Une orientation nomme sa demande, son équipe émettrice et son destinataire.");
         }
         if (destinataire.equals(new Destinataire.Equipe(emettrice))) {
-            throw new RegleMetierViolee("La demande relève déjà de cette équipe : rien n'est orienté.");
+            throw new RegleMetierViolee("refus.domaine.demande.demande-releve-deja-equipe-rien-oriente",
+                    "La demande relève déjà de cette équipe : rien n'est orienté.");
         }
         if (motif == null || motif.isBlank()) {
-            throw new RegleMetierViolee("Une orientation dit pourquoi la demande est orientée.");
+            throw new RegleMetierViolee("refus.domaine.demande.orientation-dit-pourquoi-demande-orientee",
+                    "Une orientation dit pourquoi la demande est orientée.");
         }
         motif = motif.strip();
         if (motif.length() > MOTIF_MAXIMAL) {
@@ -77,7 +83,8 @@ public record OrientationDeDemande(UUID identifiant, UUID demande, IdentifiantEt
     public static OrientationDeDemande proposer(UUID identifiant, DemandeDeService demande, Destinataire destinataire,
                                                 String motif, Proposition proposition) {
         if (demande.nature().estClose()) {
-            throw new RegleMetierViolee("Une demande close ne s'oriente plus.");
+            throw new RegleMetierViolee("refus.domaine.demande.demande-close-oriente-plus",
+                    "Une demande close ne s'oriente plus.");
         }
         return new OrientationDeDemande(identifiant, demande.identifiant(), demande.etablissement(), demande.usager(),
                 demande.equipe(), destinataire, motif, proposition, null);

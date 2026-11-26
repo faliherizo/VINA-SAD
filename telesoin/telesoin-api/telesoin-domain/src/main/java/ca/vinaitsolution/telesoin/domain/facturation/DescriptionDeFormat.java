@@ -17,7 +17,8 @@ public record DescriptionDeFormat(StructureDuFichier structure, Map<ChampDeFactu
 
     public DescriptionDeFormat {
         if (structure == null || colonnes == null || ecriture == null || codes == null) {
-            throw new RegleMetierViolee("Un format dit la structure du fichier, ses colonnes, ses valeurs et ses codes.");
+            throw new RegleMetierViolee("refus.domaine.facturation.format-dit-structure-fichier-ses-colonnes-ses",
+                    "Un format dit la structure du fichier, ses colonnes, ses valeurs et ses codes.");
         }
         colonnes = colonnes.isEmpty() ? Map.of() : Collections.unmodifiableMap(new EnumMap<>(colonnes));
         exigerLesColonnes(structure, colonnes);
@@ -46,21 +47,25 @@ public record DescriptionDeFormat(StructureDuFichier structure, Map<ChampDeFactu
             throw new RegleMetierViolee("Ces champs n'ont pas de colonne : " + String.join(", ", absents) + ".");
         }
         if (!structure.entete() && colonnes.values().stream().anyMatch(ColonneDeFacture::parNom)) {
-            throw new RegleMetierViolee("Sans ligne d'en-tête, chaque colonne se désigne par sa position.");
+            throw new RegleMetierViolee("refus.domaine.facturation.sans-ligne-tete-chaque-colonne-designe-sa",
+                    "Sans ligne d'en-tête, chaque colonne se désigne par sa position.");
         }
         long distinctes = colonnes.values().stream().map(colonne -> colonne.parNom()
                 ? ColonneDeFacture.normaliser(colonne.nom()) : "#" + colonne.position()).distinct().count();
         if (distinctes < colonnes.size()) {
-            throw new RegleMetierViolee("Deux champs ne se lisent pas dans la même colonne.");
+            throw new RegleMetierViolee("refus.domaine.facturation.deux-champs-lisent-meme-colonne",
+                    "Deux champs ne se lisent pas dans la même colonne.");
         }
     }
 
     private static void exigerLesTables(Map<ChampDeFacture, ColonneDeFacture> colonnes, CorrespondanceDesCodes codes) {
         if (colonnes.containsKey(ChampDeFacture.UNITE) == codes.unites().isEmpty()) {
-            throw new RegleMetierViolee("La colonne de l'unité et la correspondance des unités vont ensemble.");
+            throw new RegleMetierViolee("refus.domaine.facturation.colonne-unite-correspondance-unites-vont",
+                    "La colonne de l'unité et la correspondance des unités vont ensemble.");
         }
         if (colonnes.containsKey(ChampDeFacture.PRESTATAIRE) == codes.prestataires().isEmpty()) {
-            throw new RegleMetierViolee("La colonne du prestataire et la correspondance des prestataires vont ensemble.");
+            throw new RegleMetierViolee("refus.domaine.facturation.colonne-prestataire-correspondance-prestataires",
+                    "La colonne du prestataire et la correspondance des prestataires vont ensemble.");
         }
     }
 }

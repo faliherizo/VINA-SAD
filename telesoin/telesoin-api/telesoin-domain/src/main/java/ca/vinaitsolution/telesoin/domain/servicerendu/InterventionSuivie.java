@@ -13,7 +13,8 @@ public record InterventionSuivie(InterventionASuivre prevue, Optional<Statut> co
 
     public InterventionSuivie {
         if (prevue == null) {
-            throw new RegleMetierViolee("Une intervention suivie porte son occurrence planifiée.");
+            throw new RegleMetierViolee("refus.domaine.servicerendu.intervention-suivie-porte-son-occurrence",
+                    "Une intervention suivie porte son occurrence planifiée.");
         }
         constat = constat == null ? Optional.empty() : constat;
     }

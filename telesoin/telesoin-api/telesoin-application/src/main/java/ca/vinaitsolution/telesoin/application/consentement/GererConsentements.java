@@ -111,7 +111,8 @@ public class GererConsentements {
      */
     public void revoquer(ContexteAutorisation contexte, UUID identifiant, String motif) {
         Consentement consentement = depotConsentements.parIdentifiant(contexte, identifiant)
-                .orElseThrow(() -> new RessourceIntrouvable("Consentement introuvable."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.consentement.consentement-introuvable",
+                        "Consentement introuvable."));
         contexte.exigerMemeEtablissement(consentement.etablissement());
 
         boolean estLEquipe = contexte.possedePermission("usager.consentements.gerer",

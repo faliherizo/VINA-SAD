@@ -41,12 +41,14 @@ final class ConstatsSaisis {
 
     ConstatDuService constat(ContexteAutorisation contexte, OccurrencePrevue prevue, CommandeConstat commande) {
         if (commande == null) {
-            throw new RegleMetierViolee("Dites ce qu'il est advenu du service.");
+            throw new RegleMetierViolee("refus.application.servicerendu.dites-advenu-service",
+                    "Dites ce qu'il est advenu du service.");
         }
         ValeurDeReferentiel statut = active(contexte, ReferentielsDesServicesRendus.STATUT, commande.statut());
         NatureDeRealisation nature = statut.attribut(ReferentielsDesServicesRendus.ATTRIBUT_NATURE)
                 .map(NatureDeRealisation::valueOf)
-                .orElseThrow(() -> new RegleMetierViolee("Ce statut ne déclare pas sa nature : faites-la préciser au "
+                .orElseThrow(() -> new RegleMetierViolee("refus.application.servicerendu.statut-declare-sa-nature-faites-preciser",
+                        "Ce statut ne déclare pas sa nature : faites-la préciser au "
                         + "référentiel."));
         IdentifiantValeur service = commande.service() == null ? prevue.service()
                 : active(contexte, ReferentielsDeLOrganisation.SERVICE_OFFERT, commande.service()).id();
@@ -72,7 +74,8 @@ final class ConstatsSaisis {
                 || !taches.isEmpty();
         if (!nature.aEteRendu()) {
             if (saisie) {
-                throw new RegleMetierViolee("Un service qui n'a pas eu lieu ne porte ni période, ni durée, ni tâche.");
+                throw new RegleMetierViolee("refus.application.servicerendu.service-eu-lieu-porte-ni-periode-ni-duree-ni",
+                        "Un service qui n'a pas eu lieu ne porte ni période, ni durée, ni tâche.");
             }
             return Optional.empty();
         }

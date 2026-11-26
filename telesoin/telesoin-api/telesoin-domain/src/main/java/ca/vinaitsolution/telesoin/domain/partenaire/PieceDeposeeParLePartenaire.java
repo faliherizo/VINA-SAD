@@ -41,13 +41,16 @@ public record PieceDeposeeParLePartenaire(UUID identifiant, IdentifiantEtablisse
             titre = Coordonnees.nettoyer(titre, TITRE_MAXIMAL, "Le titre de la pièce");
             nom = assainir(nom);
             if (titre == null || format == null) {
-                throw new RegleMetierViolee("Une pièce déposée porte un titre et un format reconnu.");
+                throw new RegleMetierViolee("refus.domaine.partenaire.piece-deposee-porte-titre-format-reconnu",
+                        "Une pièce déposée porte un titre et un format reconnu.");
             }
             if (taille <= 0 || taille > TAILLE_MAXIMALE) {
-                throw new RegleMetierViolee("Un fichier déposé n'est pas vide et ne dépasse pas 8 Mo.");
+                throw new RegleMetierViolee("refus.domaine.partenaire.fichier-depose-vide-depasse-8-mo",
+                        "Un fichier déposé n'est pas vide et ne dépasse pas 8 Mo.");
             }
             if (empreinte == null || !empreinte.matches("[0-9a-f]{64}")) {
-                throw new RegleMetierViolee("Une pièce déposée porte l'empreinte SHA-256 de son contenu.");
+                throw new RegleMetierViolee("refus.domaine.partenaire.piece-deposee-porte-empreinte-sha-256-son",
+                        "Une pièce déposée porte l'empreinte SHA-256 de son contenu.");
             }
         }
 
@@ -57,10 +60,12 @@ public record PieceDeposeeParLePartenaire(UUID identifiant, IdentifiantEtablisse
          */
         public static Fichier recu(String titre, String nomDeclare, String typeDeclare, byte[] contenu) {
             if (contenu == null || contenu.length == 0 || contenu.length > TAILLE_MAXIMALE) {
-                throw new RegleMetierViolee("Un fichier déposé n'est pas vide et ne dépasse pas 8 Mo.");
+                throw new RegleMetierViolee("refus.domaine.partenaire.fichier-depose-vide-depasse-8-mo",
+                        "Un fichier déposé n'est pas vide et ne dépasse pas 8 Mo.");
             }
             FormatDePieceDeposee format = FormatDePieceDeposee.reconnaitre(contenu).orElseThrow(() ->
-                    new RegleMetierViolee("Seuls les fichiers PDF, JPEG et PNG se déposent : le contenu reçu n'en est "
+                    new RegleMetierViolee("refus.domaine.partenaire.seuls-fichiers-pdf-jpeg-png-deposent-contenu",
+                            "Seuls les fichiers PDF, JPEG et PNG se déposent : le contenu reçu n'en est "
                             + "pas un."));
             String declare = typeDeclare == null ? "" : typeDeclare.split(";")[0].strip().toLowerCase(Locale.ROOT);
             if (!format.typeDuContenu().equals(declare)) {
@@ -80,7 +85,8 @@ public record PieceDeposeeParLePartenaire(UUID identifiant, IdentifiantEtablisse
             String propre = dernier.substring(dernier.lastIndexOf('/') + 1)
                     .replaceAll("[^\\p{L}\\p{N} ._()-]", "_").strip().replaceFirst("^\\.+", "");
             if (propre.isBlank()) {
-                throw new RegleMetierViolee("Le nom du fichier est obligatoire.");
+                throw new RegleMetierViolee("refus.domaine.partenaire.nom-fichier-obligatoire",
+                        "Le nom du fichier est obligatoire.");
             }
             return propre.length() > NOM_MAXIMAL ? propre.substring(propre.length() - NOM_MAXIMAL) : propre;
         }
@@ -91,7 +97,8 @@ public record PieceDeposeeParLePartenaire(UUID identifiant, IdentifiantEtablisse
 
         public Trace {
             if (par == null || par.isBlank() || le == null) {
-                throw new RegleMetierViolee("Une pièce déposée nomme qui l'a déposée, et quand.");
+                throw new RegleMetierViolee("refus.domaine.partenaire.piece-deposee-nomme-deposee-quand",
+                        "Une pièce déposée nomme qui l'a déposée, et quand.");
             }
         }
     }
@@ -105,20 +112,24 @@ public record PieceDeposeeParLePartenaire(UUID identifiant, IdentifiantEtablisse
         public Decision {
             motif = Coordonnees.nettoyer(motif, TEXTE_MAXIMAL, "Le motif");
             if (par == null || par.isBlank() || le == null) {
-                throw new RegleMetierViolee("Une décision sur une pièce déposée est imputable et datée.");
+                throw new RegleMetierViolee("refus.domaine.partenaire.decision-piece-deposee-imputable-datee",
+                        "Une décision sur une pièce déposée est imputable et datée.");
             }
             if (acceptee && (categorie == null || piece == null)) {
-                throw new RegleMetierViolee("Accepter une pièce la verse au dossier, dans une catégorie.");
+                throw new RegleMetierViolee("refus.domaine.partenaire.accepter-piece-verse-dossier-categorie",
+                        "Accepter une pièce la verse au dossier, dans une catégorie.");
             }
             if (!acceptee && motif == null) {
-                throw new RegleMetierViolee("Refuser une pièce déposée exige un motif.");
+                throw new RegleMetierViolee("refus.domaine.partenaire.refuser-piece-deposee-exige-motif",
+                        "Refuser une pièce déposée exige un motif.");
             }
         }
     }
 
     public PieceDeposeeParLePartenaire {
         if (identifiant == null || etablissement == null || mandat == null || partenaire == null || usager == null) {
-            throw new RegleMetierViolee("Une pièce déposée nomme son mandat, son partenaire et l'usager.");
+            throw new RegleMetierViolee("refus.domaine.partenaire.piece-deposee-nomme-son-mandat-son-partenaire",
+                    "Une pièce déposée nomme son mandat, son partenaire et l'usager.");
         }
         Objects.requireNonNull(fichier, "fichier");
         Objects.requireNonNull(analyse, "analyse");
@@ -146,7 +157,8 @@ public record PieceDeposeeParLePartenaire(UUID identifiant, IdentifiantEtablisse
     public PieceDeposeeParLePartenaire accepter(UUID piece, UUID categorie, String par, Instant le) {
         exigerEnQuarantaine();
         if (analyse.estUneMenace()) {
-            throw new RegleMetierViolee("L'analyse antivirus a détecté une menace : cette pièce ne s'accepte pas.");
+            throw new RegleMetierViolee("refus.domaine.partenaire.analyse-antivirus-detecte-menace-piece-accepte",
+                    "L'analyse antivirus a détecté une menace : cette pièce ne s'accepte pas.");
         }
         return decidee(new Decision(true, null, categorie, piece, par, le));
     }
@@ -167,7 +179,8 @@ public record PieceDeposeeParLePartenaire(UUID identifiant, IdentifiantEtablisse
 
     private void exigerEnQuarantaine() {
         if (!estEnQuarantaine()) {
-            throw new RegleMetierViolee("Cette pièce déposée a déjà été acceptée ou refusée.");
+            throw new RegleMetierViolee("refus.domaine.partenaire.piece-deposee-deja-ete-acceptee-refusee",
+                    "Cette pièce déposée a déjà été acceptée ou refusée.");
         }
     }
 

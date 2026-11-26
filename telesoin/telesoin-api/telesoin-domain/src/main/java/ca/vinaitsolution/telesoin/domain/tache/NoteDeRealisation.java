@@ -31,7 +31,8 @@ public record NoteDeRealisation(String constat, Integer dureeEnMinutes, Instant 
 
     public NoteDeRealisation {
         if (constat == null || constat.isBlank()) {
-            throw new RegleMetierViolee("Le constat de réalisation est obligatoire : dites ce qui a été fait.");
+            throw new RegleMetierViolee("refus.domaine.tache.constat-realisation-obligatoire-dites-ete-fait",
+                    "Le constat de réalisation est obligatoire : dites ce qui a été fait.");
         }
         constat = constat.strip();
         if (constat.length() > CONSTAT_MAXIMAL) {

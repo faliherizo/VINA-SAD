@@ -7,10 +7,12 @@ public record FenetreTemporelle(Instant debut, Instant fin) {
 
     public FenetreTemporelle {
         if (debut == null || fin == null) {
-            throw new RegleMetierViolee("Les bornes d'une fenêtre temporelle sont obligatoires.");
+            throw new RegleMetierViolee("refus.domaine.partage.bornes-fenetre-temporelle-obligatoires",
+                    "Les bornes d'une fenêtre temporelle sont obligatoires.");
         }
         if (fin.isBefore(debut)) {
-            throw new RegleMetierViolee("La fin d'une fenêtre temporelle ne peut pas précéder son début.");
+            throw new RegleMetierViolee("refus.domaine.partage.fin-fenetre-temporelle-peut-preceder-son-debut",
+                    "La fin d'une fenêtre temporelle ne peut pas précéder son début.");
         }
     }
 

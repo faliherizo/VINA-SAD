@@ -47,14 +47,16 @@ final class ConfirmationGeolocalisee implements MecanismeDeConfirmation {
     @Override
     public Optional<PreuveDeConfirmation> preuve(DemandeDePreuve demande) {
         CommandePreuve.PositionRelevee relevee = demande.preuve().map(CommandePreuve::position)
-                .orElseThrow(() -> new RegleMetierViolee("Relevez votre position, ou dites pourquoi l'appareil n'en a "
+                .orElseThrow(() -> new RegleMetierViolee("refus.application.servicerendu.relevez-votre-position-dites-pourquoi-appareil",
+                        "Relevez votre position, ou dites pourquoi l'appareil n'en a "
                         + "pas."));
         ReglesDePosition regles = demande.acces().regles(demande.contexte()).position();
         if (relevee.indisponible() != null) {
             return Optional.of(PositionALaConfirmation.sansReleve(raison(relevee.indisponible()), regles));
         }
         if (relevee.latitude() == null || relevee.longitude() == null || relevee.precisionMetres() == null) {
-            throw new RegleMetierViolee("Une position relevée a sa latitude, sa longitude et son incertitude.");
+            throw new RegleMetierViolee("refus.application.servicerendu.position-relevee-sa-latitude-sa-longitude-son",
+                    "Une position relevée a sa latitude, sa longitude et son incertitude.");
         }
         String lieu = demande.constat().realisation().map(Realisation::lieu).orElse(demande.prevue().lieu());
         return Optional.of(PositionALaConfirmation.evaluer(new Coordonnees(relevee.latitude(), relevee.longitude()),
@@ -66,7 +68,8 @@ final class ConfirmationGeolocalisee implements MecanismeDeConfirmation {
         try {
             return ConstatDePosition.valueOf(indisponible);
         } catch (IllegalArgumentException inconnue) {
-            throw new RegleMetierViolee("Sans position, l'appareil dit pourquoi : permission refusée, ou position "
+            throw new RegleMetierViolee("refus.application.servicerendu.sans-position-appareil-dit-pourquoi-permission",
+                    "Sans position, l'appareil dit pourquoi : permission refusée, ou position "
                     + "indisponible.");
         }
     }

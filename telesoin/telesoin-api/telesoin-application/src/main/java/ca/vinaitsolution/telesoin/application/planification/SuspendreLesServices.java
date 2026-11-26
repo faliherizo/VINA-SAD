@@ -69,7 +69,8 @@ public class SuspendreLesServices {
         AccesALaPlanification.exigerLaContinuite(contexte);
         IdentifiantUsager vise = usager(contexte, usager);
         if (commande == null || commande.du() == null) {
-            throw new RegleMetierViolee("Une suspension dit à compter de quel jour.");
+            throw new RegleMetierViolee("refus.application.planification.suspension-dit-compter-quel-jour",
+                    "Une suspension dit à compter de quel jour.");
         }
         Set<IdentifiantValeur> services = commande.services() == null ? Set.of() : commande.services().stream()
                 .map(service -> active(contexte, ReferentielsDeLOrganisation.SERVICE_OFFERT, service))
@@ -107,7 +108,8 @@ public class SuspendreLesServices {
         contexte.exigerMemeEtablissement(trouvee.etablissement());
         acces.exigerLUsager(contexte, trouvee.usager(), AccesALaPlanification.CONTINUITE);
         if (commande == null || commande.le() == null) {
-            throw new RegleMetierViolee("Une reprise dit à compter de quel jour les services reprennent.");
+            throw new RegleMetierViolee("refus.application.planification.reprise-dit-compter-quel-jour-services",
+                    "Une reprise dit à compter de quel jour les services reprennent.");
         }
         SuspensionDesServices reprise = trouvee.reprendre(new Reprise(commande.le(), Optional.ofNullable(commande.note()),
                 geste(contexte)), acces.aujourdHui(contexte));

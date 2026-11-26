@@ -140,7 +140,8 @@ public class TransfererLaCharge {
 
     private Calcul calculer(ContexteAutorisation contexte, CommandeTransfert commande) {
         if (commande == null) {
-            throw new RegleMetierViolee("Un transfert nomme l'intervenant qui part et celui qui reçoit.");
+            throw new RegleMetierViolee("refus.application.planification.transfert-nomme-intervenant-part-celui-recoit",
+                    "Un transfert nomme l'intervenant qui part et celui qui reçoit.");
         }
         String sortant = acces.intervenantCouvert(contexte, commande.sortant(), AccesALaPlanification.CONTINUITE);
         String entrant = acces.intervenantCouvert(contexte, commande.entrant(), AccesALaPlanification.CONTINUITE);

@@ -15,7 +15,8 @@ public record LienDAppel(UUID occurrence, UUID appel, IdentifiantEtablissement e
     public LienDAppel {
         if (occurrence == null || appel == null || etablissement == null || par == null || par.isBlank()
                 || le == null) {
-            throw new RegleMetierViolee("Un lien d'appel nomme son occurrence, son appel, son auteur et sa date.");
+            throw new RegleMetierViolee("refus.domaine.servicerendu.lien-appel-nomme-son-occurrence-son-appel-son",
+                    "Un lien d'appel nomme son occurrence, son appel, son auteur et sa date.");
         }
     }
 
@@ -26,10 +27,12 @@ public record LienDAppel(UUID occurrence, UUID appel, IdentifiantEtablissement e
      */
     public static void exigerCompatible(OccurrencePrevue prevue, AppelTenu appel, java.time.LocalDate jourDeLAppel) {
         if (prevue.usager().filter(appel.usager()::equals).isEmpty()) {
-            throw new RegleMetierViolee("Cet appel n'a pas été tenu avec l'usager de l'occurrence.");
+            throw new RegleMetierViolee("refus.domaine.servicerendu.appel-ete-tenu-avec-usager-occurrence",
+                    "Cet appel n'a pas été tenu avec l'usager de l'occurrence.");
         }
         if (!jourDeLAppel.equals(prevue.jour())) {
-            throw new RegleMetierViolee("Cet appel n'a pas eu lieu le jour de l'occurrence.");
+            throw new RegleMetierViolee("refus.domaine.servicerendu.appel-eu-lieu-jour-occurrence",
+                    "Cet appel n'a pas eu lieu le jour de l'occurrence.");
         }
     }
 }

@@ -19,7 +19,8 @@ public record FormatDeFacture(UUID identifiant, IdentifiantEtablissement etablis
     public FormatDeFacture {
         if (identifiant == null || etablissement == null || prestataire == null || numero < 1 || description == null
                 || creePar == null || creePar.isBlank() || creeLe == null) {
-            throw new RegleMetierViolee("Une version de format a un numéro, une description, un auteur et un instant.");
+            throw new RegleMetierViolee("refus.domaine.facturation.version-format-numero-description-auteur-instant",
+                    "Une version de format a un numéro, une description, un auteur et un instant.");
         }
         nom = TexteDeFormat.exiger(nom, NOM_MAXIMUM, "Le nom du format");
     }

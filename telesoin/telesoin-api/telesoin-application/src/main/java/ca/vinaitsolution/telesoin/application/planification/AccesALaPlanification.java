@@ -79,7 +79,8 @@ final class AccesALaPlanification {
     /** Refuse un geste sur une équipe hors de la portée de cette permission. */
     void exigerLEquipeCouverte(ContexteAutorisation contexte, IdentifiantEquipe equipe, String permission) {
         if (contexte.estLimiteeALEquipe(permission) && !mesEquipes(contexte).contains(equipe)) {
-            throw new AccesRefuse("Cette intervention relève d'une équipe dont vous n'êtes pas membre : votre rôle "
+            throw new AccesRefuse("refus.application.planification.intervention-releve-equipe-dont-vous-etes-membre",
+                    "Cette intervention relève d'une équipe dont vous n'êtes pas membre : votre rôle "
                     + "limite ce geste à vos équipes.");
         }
     }
@@ -95,7 +96,8 @@ final class AccesALaPlanification {
             throw new RessourceIntrouvable("Intervenant introuvable dans l'organisation : " + intervenant);
         }
         if (contexte.estLimiteeALEquipe(permission) && siennes.stream().noneMatch(mesEquipes(contexte)::contains)) {
-            throw new AccesRefuse("Cet intervenant n'est membre d'aucune de vos équipes : votre rôle limite ce geste "
+            throw new AccesRefuse("refus.application.planification.intervenant-membre-aucune-vos-equipes-votre-role",
+                    "Cet intervenant n'est membre d'aucune de vos équipes : votre rôle limite ce geste "
                     + "à vos équipes.");
         }
         return vise;
@@ -104,7 +106,8 @@ final class AccesALaPlanification {
     /** L'usager existe dans l'établissement, et relève de la portée de cette permission. */
     void exigerLUsager(ContexteAutorisation contexte, IdentifiantUsager usager, String permission) {
         sources.dossiers().usagers().parIdentifiant(contexte, usager)
-                .orElseThrow(() -> new RessourceIntrouvable("Usager introuvable."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.planification.usager-introuvable",
+                        "Usager introuvable."));
         sources.dossiers().portee().exiger(contexte, permission, usager);
     }
 

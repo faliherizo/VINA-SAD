@@ -100,14 +100,17 @@ public class SuivreLaRouteExecutee {
     @Journalise(ActeJournalise.JUSTIFIER_UN_ECART_DE_ROUTE)
     public VueExecution justifier(ContexteAutorisation contexte, UUID equipe, CommandeJustification commande) {
         if (commande == null) {
-            throw new RegleMetierViolee("Choisissez le jour, la visite et le motif de l'écart.");
+            throw new RegleMetierViolee("refus.application.planification.choisissez-jour-visite-motif-ecart",
+                    "Choisissez le jour, la visite et le motif de l'écart.");
         }
         VersionDePlan version = plan(contexte, equipe, commande.jour());
         EtapeExecutee etape = comparer(contexte, version).stream()
                 .filter(une -> une.occurrence().equals(commande.occurrence())).findFirst()
-                .orElseThrow(() -> new RegleMetierViolee("Cette visite n'est pas sur le plan de routes du jour."));
+                .orElseThrow(() -> new RegleMetierViolee("refus.application.planification.visite-plan-routes-jour",
+                        "Cette visite n'est pas sur le plan de routes du jour."));
         if (!etape.aJustifier()) {
-            throw new RegleMetierViolee("Cette visite s'est déroulée comme prévu : aucun écart à justifier.");
+            throw new RegleMetierViolee("refus.application.planification.visite-deroulee-comme-prevu-aucun-ecart",
+                    "Cette visite s'est déroulée comme prévu : aucun écart à justifier.");
         }
         ValeurDeReferentiel motif = acces.sources().referentiels().exigerActive(contexte.etablissement(),
                 ReferentielsDeLaPlanification.MOTIF_D_ECART_DE_ROUTE, commande.motif());
@@ -120,11 +123,13 @@ public class SuivreLaRouteExecutee {
     private VersionDePlan plan(ContexteAutorisation contexte, UUID equipe, LocalDate jour) {
         AccesALaPlanification.exigerLaPlanification(contexte);
         if (jour == null) {
-            throw new RegleMetierViolee("Choisissez le jour de la route.");
+            throw new RegleMetierViolee("refus.application.planification.choisissez-jour-route",
+                    "Choisissez le jour de la route.");
         }
         Equipe lue = acces.equipe(contexte, equipe, AccesALaPlanification.PLANIFIER);
         return routes.derniere(contexte, lue.identifiant(), jour)
-                .orElseThrow(() -> new RegleMetierViolee("Aucun plan de routes pour ce jour : la route exécutée se "
+                .orElseThrow(() -> new RegleMetierViolee("refus.application.planification.aucun-plan-routes-jour-route-executee-compare",
+                        "Aucun plan de routes pour ce jour : la route exécutée se "
                         + "compare à un plan."));
     }
 

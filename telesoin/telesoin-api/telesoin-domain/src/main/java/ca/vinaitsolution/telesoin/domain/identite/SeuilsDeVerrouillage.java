@@ -28,7 +28,8 @@ public record SeuilsDeVerrouillage(int echecs, Duration duree) {
                     .formatted(ECHECS_MINIMUM, ECHECS_MAXIMUM));
         }
         if (duree == null || duree.compareTo(DUREE_MINIMALE) < 0 || duree.compareTo(DUREE_MAXIMALE) > 0) {
-            throw new RegleMetierViolee("Un verrouillage dure de cinq minutes à vingt-quatre heures.");
+            throw new RegleMetierViolee("refus.domaine.identite.verrouillage-dure-cinq-minutes-vingt-quatre",
+                    "Un verrouillage dure de cinq minutes à vingt-quatre heures.");
         }
     }
 }

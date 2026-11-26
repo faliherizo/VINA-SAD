@@ -17,7 +17,8 @@ public record ReferenceDeSecret(String valeur) {
 
     public ReferenceDeSecret {
         if (valeur == null || !FORME.matcher(valeur.strip()).matches()) {
-            throw new RegleMetierViolee("Le secret se désigne par « env:NOM_DE_VARIABLE » (majuscules, chiffres, "
+            throw new RegleMetierViolee("refus.domaine.identite.secret-designe-env-nom-variable-majuscules",
+                    "Le secret se désigne par « env:NOM_DE_VARIABLE » (majuscules, chiffres, "
                     + "soulignés) : la valeur elle-même ne s'inscrit jamais ici.");
         }
         valeur = valeur.strip();

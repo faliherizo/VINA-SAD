@@ -31,7 +31,8 @@ public record OccurrencePrevue(UUID identifiant, UUID intervention, IdentifiantE
     public OccurrencePrevue {
         if (identifiant == null || intervention == null || etablissement == null || equipe == null || jour == null
                 || periode == null || service == null || duree == null) {
-            throw new RegleMetierViolee("Une occurrence prévue a son intervention, son équipe, sa période et son "
+            throw new RegleMetierViolee("refus.domaine.servicerendu.occurrence-prevue-son-intervention-son-equipe-sa",
+                    "Une occurrence prévue a son intervention, son équipe, sa période et son "
                     + "service.");
         }
         usager = usager == null ? Optional.empty() : usager;
@@ -43,7 +44,8 @@ public record OccurrencePrevue(UUID identifiant, UUID intervention, IdentifiantE
     /** On ne confirme pas ce qui a été annulé à la planification : il n'y avait plus rien à rendre. */
     public void exigerActive() {
         if (annulee) {
-            throw new RegleMetierViolee("Cette occurrence a été annulée à la planification : il n'y a pas de service à "
+            throw new RegleMetierViolee("refus.domaine.servicerendu.occurrence-ete-annulee-planification-service",
+                    "Cette occurrence a été annulée à la planification : il n'y a pas de service à "
                     + "confirmer.");
         }
     }

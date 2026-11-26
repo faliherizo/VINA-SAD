@@ -88,7 +88,8 @@ final class AccesAuxDemandes {
 
     void exigerLaPortee(ContexteAutorisation contexte, String permission, IdentifiantEquipe equipe) {
         if (!couvre(contexte, permission, equipe)) {
-            throw new AccesRefuse("Cette équipe n'est pas l'une des vôtres : votre rôle limite ce geste à vos équipes.");
+            throw new AccesRefuse("refus.application.demande.equipe-votres-votre-role-limite-geste-vos",
+                    "Cette équipe n'est pas l'une des vôtres : votre rôle limite ce geste à vos équipes.");
         }
     }
 
@@ -99,7 +100,8 @@ final class AccesAuxDemandes {
     /** Une équipe active de l'établissement : on ne confie pas une demande à une équipe dissoute. */
     Equipe equipeActive(ContexteAutorisation contexte, UUID equipe) {
         if (equipe == null) {
-            throw new RegleMetierViolee("Une demande relève toujours d'une équipe : choisissez-la.");
+            throw new RegleMetierViolee("refus.application.demande.demande-releve-toujours-equipe-choisissez",
+                    "Une demande relève toujours d'une équipe : choisissez-la.");
         }
         Equipe trouvee = sources.organisation().equipe(contexte, new IdentifiantEquipe(equipe))
                 .orElseThrow(() -> new RessourceIntrouvable("Équipe introuvable : " + equipe));

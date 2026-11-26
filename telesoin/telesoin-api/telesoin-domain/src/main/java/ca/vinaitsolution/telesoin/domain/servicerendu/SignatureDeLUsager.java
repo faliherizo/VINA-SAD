@@ -21,11 +21,13 @@ public record SignatureDeLUsager(String nom, QualiteDuSignataire qualite, Option
     public SignatureDeLUsager {
         nom = exigerLeNom(nom);
         if (qualite == null) {
-            throw new RegleMetierViolee("Dites qui signe : l'usager, ou son représentant.");
+            throw new RegleMetierViolee("refus.domaine.servicerendu.dites-signe-usager-son-representant",
+                    "Dites qui signe : l'usager, ou son représentant.");
         }
         trace = Objects.requireNonNullElse(trace, Optional.<TraceManuscrite>empty());
         if (recapitulatif == null || recapitulatif.isBlank() || sceau == null) {
-            throw new RegleMetierViolee("Une signature de l'usager porte le récapitulatif signé et son sceau.");
+            throw new RegleMetierViolee("refus.domaine.servicerendu.signature-usager-porte-recapitulatif-signe-son",
+                    "Une signature de l'usager porte le récapitulatif signé et son sceau.");
         }
     }
 
@@ -38,7 +40,8 @@ public record SignatureDeLUsager(String nom, QualiteDuSignataire qualite, Option
                                                 SceauDeLaPreuve sceau) {
         SignatureDeLUsager signature = new SignatureDeLUsager(nom, qualite, trace, recapitulatif, sceau);
         if (!signature.estIntegre()) {
-            throw new RegleMetierViolee("Le sceau ne porte pas sur le récapitulatif signé.");
+            throw new RegleMetierViolee("refus.domaine.servicerendu.sceau-porte-recapitulatif-signe",
+                    "Le sceau ne porte pas sur le récapitulatif signé.");
         }
         return signature;
     }
@@ -50,7 +53,8 @@ public record SignatureDeLUsager(String nom, QualiteDuSignataire qualite, Option
     public static String recapituler(String service, String nom, QualiteDuSignataire qualite,
                                      Optional<TraceManuscrite> trace) {
         if (service == null || service.isBlank()) {
-            throw new RegleMetierViolee("Le récapitulatif du service à signer est vide.");
+            throw new RegleMetierViolee("refus.domaine.servicerendu.recapitulatif-service-signer-vide",
+                    "Le récapitulatif du service à signer est vide.");
         }
         String signe = trace.map(tracee -> "tracé manuscrit, empreinte SHA-256 " + tracee.empreinte())
                 .orElse("nom tapé par le signataire");

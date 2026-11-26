@@ -36,10 +36,12 @@ public record NumeroAssuranceMaladie(String valeur) {
     public NumeroAssuranceMaladie {
         valeur = normaliser(valeur);
         if (!estStructurellementValide(valeur)) {
-            throw new RegleMetierViolee("Le numéro d'assurance maladie doit comporter quatre lettres suivies de huit chiffres.");
+            throw new RegleMetierViolee("refus.domaine.partage.numero-assurance-maladie-doit-comporter-quatre",
+                    "Le numéro d'assurance maladie doit comporter quatre lettres suivies de huit chiffres.");
         }
         if (!chiffreDeControleEstValide(valeur)) {
-            throw new RegleMetierViolee("Le chiffre de contrôle du numéro d'assurance maladie est invalide.");
+            throw new RegleMetierViolee("refus.domaine.partage.chiffre-controle-numero-assurance-maladie",
+                    "Le chiffre de contrôle du numéro d'assurance maladie est invalide.");
         }
     }
 

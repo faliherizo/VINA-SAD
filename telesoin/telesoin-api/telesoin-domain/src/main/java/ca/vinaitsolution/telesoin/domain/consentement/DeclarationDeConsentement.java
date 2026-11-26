@@ -48,12 +48,14 @@ public record DeclarationDeConsentement(UUID identifiant, IdentifiantEtablisseme
 
         public Preuve {
             if (survenueA == null) {
-                throw new RegleMetierViolee("L'instant d'une déclaration de consentement est obligatoire.");
+                throw new RegleMetierViolee("refus.domaine.consentement.instant-declaration-consentement-obligatoire",
+                        "L'instant d'une déclaration de consentement est obligatoire.");
             }
             recueilliPar = exigerTexte(recueilliPar, LONGUEUR_DE_L_AUTEUR,
                     "La personne qui a recueilli la déclaration doit être identifiée");
             if (moyen == null) {
-                throw new RegleMetierViolee("Le moyen par lequel la déclaration a été recueillie est obligatoire.");
+                throw new RegleMetierViolee("refus.domaine.consentement.moyen-lequel-declaration-ete-recueillie",
+                        "Le moyen par lequel la déclaration a été recueillie est obligatoire.");
             }
             versionDuTexte = facultatif(versionDuTexte, LONGUEUR_DE_LA_VERSION, "La version du texte présenté");
             motif = facultatif(motif, LONGUEUR_DU_MOTIF, "Le motif");
@@ -71,16 +73,19 @@ public record DeclarationDeConsentement(UUID identifiant, IdentifiantEtablisseme
     public DeclarationDeConsentement {
         if (identifiant == null || etablissement == null || usager == null || finalite == null) {
             throw new RegleMetierViolee(
-                    "Une déclaration de consentement porte son identifiant, son établissement, son usager et sa finalité.");
+                    "refus.domaine.consentement.declaration-consentement-porte-son-identifiant", "Une déclaration de consentement porte son identifiant, son établissement, son usager et sa finalité.");
         }
         if (rang < 1) {
-            throw new RegleMetierViolee("Le rang d'une déclaration de consentement commence à 1.");
+            throw new RegleMetierViolee("refus.domaine.consentement.rang-declaration-consentement-commence-1",
+                    "Le rang d'une déclaration de consentement commence à 1.");
         }
         if (nature == null || preuve == null) {
-            throw new RegleMetierViolee("Une déclaration de consentement porte sa nature et sa preuve.");
+            throw new RegleMetierViolee("refus.domaine.consentement.declaration-consentement-porte-sa-nature-sa",
+                    "Une déclaration de consentement porte sa nature et sa preuve.");
         }
         if (nature != Nature.REVOCATION && preuve.versionDuTexte() == null) {
-            throw new RegleMetierViolee("La version du texte présenté à l'usager est obligatoire pour un accord "
+            throw new RegleMetierViolee("refus.domaine.consentement.version-texte-presente-usager-obligatoire-accord",
+                    "La version du texte présenté à l'usager est obligatoire pour un accord "
                     + "ou un refus : c'est sur ce texte qu'il s'est prononcé.");
         }
     }

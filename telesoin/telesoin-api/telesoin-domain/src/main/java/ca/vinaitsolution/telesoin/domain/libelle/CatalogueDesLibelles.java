@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.domain.libelle;
 
 import java.util.Collections;
 import java.util.Map;
+import java.util.Optional;
 import java.util.SortedMap;
 import java.util.SortedSet;
 import java.util.TreeMap;
@@ -22,11 +23,15 @@ import java.util.TreeSet;
 public final class CatalogueDesLibelles {
 
     private final SortedMap<LangueDeLibelle, SortedMap<CleDeLibelle, String>> livres;
+    /** Les seules valeurs que chaque fichier déclare, sans le repli sur le français. */
+    private final Map<LangueDeLibelle, Map<CleDeLibelle, String>> traduites;
     private final SortedSet<CleDeLibelle> cles;
 
     private CatalogueDesLibelles(SortedMap<LangueDeLibelle, SortedMap<CleDeLibelle, String>> livres,
+                                 Map<LangueDeLibelle, Map<CleDeLibelle, String>> traduites,
                                  SortedSet<CleDeLibelle> cles) {
         this.livres = livres;
+        this.traduites = traduites;
         this.cles = cles;
     }
 
@@ -40,13 +45,16 @@ public final class CatalogueDesLibelles {
         }
         SortedMap<CleDeLibelle, String> reference = new TreeMap<>(parLangue.get(LangueDeLibelle.FRANCAIS));
         SortedMap<LangueDeLibelle, SortedMap<CleDeLibelle, String>> livres = new TreeMap<>();
+        Map<LangueDeLibelle, Map<CleDeLibelle, String>> traduites = new TreeMap<>();
         parLangue.forEach((langue, valeurs) -> {
             exigerConcordance(reference, langue, valeurs);
             SortedMap<CleDeLibelle, String> completees = new TreeMap<>(reference);
             completees.putAll(valeurs);
             livres.put(langue, Collections.unmodifiableSortedMap(completees));
+            traduites.put(langue, Map.copyOf(valeurs));
         });
         return new CatalogueDesLibelles(Collections.unmodifiableSortedMap(livres),
+                Collections.unmodifiableMap(traduites),
                 Collections.unmodifiableSortedSet(new TreeSet<>(reference.keySet())));
     }
 
@@ -75,6 +83,14 @@ public final class CatalogueDesLibelles {
     /** La valeur livrée d'une clé connue dans une langue offerte. */
     public String livre(CleDeLibelle cle, LangueDeLibelle langue) {
         return exigerLangue(langue).get(exigerCle(cle));
+    }
+
+    /**
+     * La valeur qu'un fichier déclare pour cette clé dans cette langue, sans repli sur le français : vide pour
+     * une clé inconnue, une langue non livrée ou une clé que la langue ne traduit pas encore (ADR-0123).
+     */
+    public Optional<String> traduction(CleDeLibelle cle, LangueDeLibelle langue) {
+        return Optional.ofNullable(traduites.getOrDefault(langue, Map.of()).get(cle));
     }
 
     /** Toutes les valeurs livrées d'une langue offerte, par clé. */

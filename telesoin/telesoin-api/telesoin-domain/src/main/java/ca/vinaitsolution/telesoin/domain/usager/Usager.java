@@ -45,13 +45,16 @@ public final class Usager {
     private Usager(IdentifiantUsager identifiant, IdentifiantEtablissement etablissement,
                    Instant creeA, String creePar) {
         if (identifiant == null || etablissement == null) {
-            throw new RegleMetierViolee("Un usager porte toujours son identifiant et son établissement.");
+            throw new RegleMetierViolee("refus.domaine.usager.usager-porte-toujours-son-identifiant-son",
+                    "Un usager porte toujours son identifiant et son établissement.");
         }
         if (creeA == null) {
-            throw new RegleMetierViolee("La date de création de la fiche est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.usager.date-creation-fiche-obligatoire",
+                    "La date de création de la fiche est obligatoire.");
         }
         if (creePar == null || creePar.isBlank()) {
-            throw new RegleMetierViolee("La création d'une fiche d'usager est toujours imputable.");
+            throw new RegleMetierViolee("refus.domaine.usager.creation-fiche-usager-toujours-imputable",
+                    "La création d'une fiche d'usager est toujours imputable.");
         }
         this.identifiant = identifiant;
         this.etablissement = etablissement;
@@ -100,7 +103,7 @@ public final class Usager {
     private void appliquer(Identite identite) {
         if (identite == null || identite.nam() == null) {
             throw new RegleMetierViolee(
-                    "Le numéro d'assurance maladie est obligatoire : c'est lui qui permet de "
+                    "refus.domaine.usager.numero-assurance-maladie-obligatoire-c-lui", "Le numéro d'assurance maladie est obligatoire : c'est lui qui permet de "
                             + "rapprocher la fiche du dossier clinique, et d'éviter les doublons.");
         }
         this.nam = identite.nam();
@@ -108,7 +111,8 @@ public final class Usager {
         this.prenom = exiger(identite.prenom(), "Le prénom est obligatoire.");
 
         if (identite.dateDeNaissance() == null) {
-            throw new RegleMetierViolee("La date de naissance est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.usager.date-naissance-obligatoire",
+                    "La date de naissance est obligatoire.");
         }
         this.dateDeNaissance = identite.dateDeNaissance();
         this.telephone = facultatif(identite.telephone());

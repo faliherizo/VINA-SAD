@@ -40,7 +40,8 @@ public record Responsable(Nature nature, String reference, String libelle) {
 
     public Responsable {
         if (nature == null) {
-            throw new RegleMetierViolee("Indiquez s'il s'agit d'un intervenant, d'une équipe ou d'un partenaire.");
+            throw new RegleMetierViolee("refus.domaine.plan.indiquez-agit-intervenant-equipe-partenaire",
+                    "Indiquez s'il s'agit d'un intervenant, d'une équipe ou d'un partenaire.");
         }
         libelle = TexteDuPlan.exiger(libelle, "Le nom du responsable", LIBELLE_MAXIMUM);
         reference = nature == Nature.PARTENAIRE ? null

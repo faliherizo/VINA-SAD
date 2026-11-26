@@ -52,7 +52,8 @@ public final class FormulairesConsignables implements CatalogueDeConsignation {
     public String exigerConnue(IdentifiantEtablissement etablissement, String saisie) {
         String code = Optional.ofNullable(saisie).orElse("").strip().toUpperCase(Locale.ROOT);
         if (!CODE.matcher(code).matches()) {
-            throw new RegleMetierViolee("Un formulaire se désigne par son code (lettres, chiffres, - et _).");
+            throw new RegleMetierViolee("refus.application.questionnaire.formulaire-designe-son-code-lettres-chiffres",
+                    "Un formulaire se désigne par son code (lettres, chiffres, - et _).");
         }
         if (offerts(etablissement).stream().noneMatch(version -> version.code().equals(code))) {
             throw new RegleMetierViolee(("Le formulaire « %s » n'existe pas au catalogue des formulaires cliniques "

@@ -39,7 +39,8 @@ public final class CalculDeDisponibilite {
     /** La disponibilité du premier au dernier jour inclus, au fuseau donné. */
     public static DisponibiliteEffective calculer(Donnees donnees, ZoneId fuseau, LocalDate du, LocalDate au) {
         if (du == null || au == null || au.isBefore(du)) {
-            throw new RegleMetierViolee("La période de disponibilité va d'un jour au même jour ou à un jour suivant.");
+            throw new RegleMetierViolee("refus.domaine.horaire.periode-disponibilite-va-jour-meme-jour-jour",
+                    "La période de disponibilité va d'un jour au même jour ou à un jour suivant.");
         }
         Intervalle fenetre = new Intervalle(du.atStartOfDay(fuseau).toInstant(),
                 au.plusDays(1).atStartOfDay(fuseau).toInstant());

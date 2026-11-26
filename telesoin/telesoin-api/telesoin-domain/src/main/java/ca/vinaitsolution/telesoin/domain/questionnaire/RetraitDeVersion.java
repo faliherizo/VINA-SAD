@@ -28,21 +28,25 @@ public record RetraitDeVersion(String code, int numeroVersion, IdentifiantEtabli
 
     public RetraitDeVersion {
         if (code == null || code.isBlank() || numeroVersion < 1 || etablissement == null) {
-            throw new RegleMetierViolee("Un retrait désigne une version publiée de l'établissement.");
+            throw new RegleMetierViolee("refus.domaine.questionnaire.retrait-designe-version-publiee-etablissement",
+                    "Un retrait désigne une version publiée de l'établissement.");
         }
         if (effectifA == null || consigneA == null) {
-            throw new RegleMetierViolee("Un retrait est daté.");
+            throw new RegleMetierViolee("refus.domaine.questionnaire.retrait-date", "Un retrait est daté.");
         }
         if (auteur == null || auteur.isBlank()) {
-            throw new RegleMetierViolee("Un retrait est toujours imputable.");
+            throw new RegleMetierViolee("refus.domaine.questionnaire.retrait-toujours-imputable",
+                    "Un retrait est toujours imputable.");
         }
         if (motif == null || motif.isBlank()) {
-            throw new RegleMetierViolee("Un retrait dit pourquoi la version cesse d'être offerte : le motif est "
+            throw new RegleMetierViolee("refus.domaine.questionnaire.retrait-dit-pourquoi-version-cesse-etre-offerte",
+                    "Un retrait dit pourquoi la version cesse d'être offerte : le motif est "
                     + "obligatoire.");
         }
         motif = motif.trim();
         if (motif.length() > 500) {
-            throw new RegleMetierViolee("Le motif d'un retrait tient en 500 caractères.");
+            throw new RegleMetierViolee("refus.domaine.questionnaire.motif-retrait-tient-500-caracteres",
+                    "Le motif d'un retrait tient en 500 caractères.");
         }
     }
 
@@ -51,7 +55,8 @@ public record RetraitDeVersion(String code, int numeroVersion, IdentifiantEtabli
                                            Instant effectifA, String auteur, String motif, Instant maintenant) {
         Instant effectif = effectifA == null ? maintenant : effectifA;
         if (effectif.isBefore(maintenant.minus(TOLERANCE))) {
-            throw new RegleMetierViolee("Un retrait ne se date pas dans le passé : les fiches déjà remplies avec "
+            throw new RegleMetierViolee("refus.domaine.questionnaire.retrait-date-passe-fiches-deja-remplies-avec",
+                    "Un retrait ne se date pas dans le passé : les fiches déjà remplies avec "
                     + "cette version l'ont été régulièrement.");
         }
         return new RetraitDeVersion(version.code(), version.numeroVersion(), etablissement, effectif, maintenant,

@@ -52,7 +52,8 @@ public record ComparaisonDeVersions(VersionDuPlan de, VersionDuPlan a, List<Chan
     /** Compare une version à une version plus récente du même plan. */
     public static ComparaisonDeVersions entre(VersionDuPlan de, VersionDuPlan a) {
         if (de.numero() >= a.numero()) {
-            throw new RegleMetierViolee("Comparez une version à une version plus récente du même plan.");
+            throw new RegleMetierViolee("refus.domaine.plan.comparez-version-version-plus-recente-meme-plan",
+                    "Comparez une version à une version plus récente du même plan.");
         }
         List<Changement> changements = new ArrayList<>();
         for (ElementDuPlan element : a.elements()) {

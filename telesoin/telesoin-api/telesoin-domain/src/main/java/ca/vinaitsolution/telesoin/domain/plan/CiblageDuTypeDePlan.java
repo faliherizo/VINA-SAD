@@ -27,7 +27,8 @@ public record CiblageDuTypeDePlan(IdentifiantEtablissement etablissement, Identi
 
     public CiblageDuTypeDePlan {
         if (etablissement == null || type == null) {
-            throw new RegleMetierViolee("Un ciblage désigne son établissement et son type de plan.");
+            throw new RegleMetierViolee("refus.domaine.plan.ciblage-designe-son-etablissement-son-type-plan",
+                    "Un ciblage désigne son établissement et son type de plan.");
         }
         applicabilite = applicabilite == null ? Applicabilite.UNIVERSELLE : applicabilite;
         definition = definition == null ? Optional.empty() : definition;

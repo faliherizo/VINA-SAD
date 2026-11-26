@@ -37,7 +37,8 @@ public record RegleReponse(String code, String codeQuestion, Set<String> valeurs
                             + "soulignés — « " + code + " » ne convient pas.");
         }
         if (codeQuestion == null || codeQuestion.isBlank()) {
-            throw new RegleMetierViolee("Une règle de réponse désigne toujours sa question.");
+            throw new RegleMetierViolee("refus.domaine.questionnaire.regle-reponse-designe-toujours-sa-question",
+                    "Une règle de réponse désigne toujours sa question.");
         }
         codeQuestion = codeQuestion.trim();
         valeursDeclenchantes = valeursDeclenchantes == null
@@ -46,26 +47,29 @@ public record RegleReponse(String code, String codeQuestion, Set<String> valeurs
                         .filter(valeur -> !valeur.isEmpty()).toList());
         if (valeursDeclenchantes.isEmpty()) {
             throw new RegleMetierViolee(
-                    "Une règle de réponse attend au moins une réponse déclenchante : sans cela, "
+                    "refus.domaine.questionnaire.regle-reponse-attend-moins-reponse-declenchante", "Une règle de réponse attend au moins une réponse déclenchante : sans cela, "
                             + "elle ne se déclencherait jamais et l'auteur la croirait active.");
         }
         if (consigne == null || consigne.isBlank()) {
             // La tâche produite porte cette phrase : sans elle, l'intervenant reçoit « à faire »
             // sans savoir quoi, et la tâche est fermée sans avoir servi.
             throw new RegleMetierViolee(
-                    "Une règle de réponse dit ce qu'il faut faire : la consigne est obligatoire.");
+                    "refus.domaine.questionnaire.regle-reponse-dit-faut-faire-consigne", "Une règle de réponse dit ce qu'il faut faire : la consigne est obligatoire.");
         }
         consigne = consigne.trim();
         if (consigne.length() > 200) {
-            throw new RegleMetierViolee("La consigne d'une règle de réponse tient en 200 caractères.");
+            throw new RegleMetierViolee("refus.domaine.questionnaire.consigne-regle-reponse-tient-200-caracteres",
+                    "La consigne d'une règle de réponse tient en 200 caractères.");
         }
         delai = delai == null ? DELAI_PAR_DEFAUT : delai;
         if (delai.isNegative() || delai.isZero()) {
-            throw new RegleMetierViolee("Le délai d'une règle de réponse est strictement positif.");
+            throw new RegleMetierViolee("refus.domaine.questionnaire.delai-regle-reponse-strictement-positif",
+                    "Le délai d'une règle de réponse est strictement positif.");
         }
         if (delai.compareTo(Duration.ofDays(30)) > 0) {
             // Une échéance à plus d'un mois n'est pas un suivi : c'est un oubli programmé.
-            throw new RegleMetierViolee("Le délai d'une règle de réponse ne dépasse pas trente jours.");
+            throw new RegleMetierViolee("refus.domaine.questionnaire.delai-regle-reponse-depasse-trente-jours",
+                    "Le délai d'une règle de réponse ne dépasse pas trente jours.");
         }
     }
 

@@ -8,10 +8,12 @@ public record EcritureDesValeurs(FormatDeDate date, SeparateurDecimal decimale, 
 
     public EcritureDesValeurs {
         if (date == null || decimale == null || milliers == null || montant == null || quantite == null) {
-            throw new RegleMetierViolee("Un format dit l'écriture des dates et des nombres, et leurs unités.");
+            throw new RegleMetierViolee("refus.domaine.facturation.format-dit-ecriture-dates-nombres-leurs-unites",
+                    "Un format dit l'écriture des dates et des nombres, et leurs unités.");
         }
         if (milliers.seConfondAvec(decimale)) {
-            throw new RegleMetierViolee("Le même signe ne sépare pas à la fois les milliers et les décimales.");
+            throw new RegleMetierViolee("refus.domaine.facturation.meme-signe-separe-fois-milliers-decimales",
+                    "Le même signe ne sépare pas à la fois les milliers et les décimales.");
         }
     }
 }

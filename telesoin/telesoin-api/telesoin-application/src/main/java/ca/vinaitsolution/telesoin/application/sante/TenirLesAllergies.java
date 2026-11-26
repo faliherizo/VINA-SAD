@@ -142,7 +142,8 @@ public class TenirLesAllergies {
         exigerLeVolet(contexte);
         AllergieOuIntolerance allergie = depotAllergies
                 .parIdentifiant(contexte, commande.allergie())
-                .orElseThrow(() -> new RessourceIntrouvable("Allergie introuvable."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.sante.allergie-introuvable",
+                        "Allergie introuvable."));
         contexte.exigerMemeEtablissement(allergie.etablissement());
         portee.exiger(contexte, CONSIGNER, allergie.usager());
 
@@ -179,7 +180,7 @@ public class TenirLesAllergies {
         portee.exiger(contexte, CONSIGNER_UNE_ALLERGIE, usager);
         if (!depotAllergies.duDossier(contexte, usager).isEmpty()) {
             throw new RegleMetierViolee(
-                    "Ce dossier porte déjà au moins une allergie : « aucune allergie connue » le "
+                    "refus.application.sante.dossier-porte-deja-moins-allergie-aucune", "Ce dossier porte déjà au moins une allergie : « aucune allergie connue » le "
                             + "contredirait.");
         }
         depotAllergies.enregistrerLeStatut(StatutAllergiqueDuDossier.aucuneConnue(usager,

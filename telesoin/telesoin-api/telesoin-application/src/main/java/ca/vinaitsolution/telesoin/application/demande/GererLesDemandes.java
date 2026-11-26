@@ -143,7 +143,8 @@ public class GererLesDemandes {
 
     private IdentifiantUsager usagerExistant(ContexteAutorisation contexte, UUID usager) {
         if (usager == null) {
-            throw new RegleMetierViolee("Une demande est faite pour un usager du registre : choisissez-le.");
+            throw new RegleMetierViolee("refus.application.demande.demande-faite-usager-registre-choisissez",
+                    "Une demande est faite pour un usager du registre : choisissez-le.");
         }
         IdentifiantUsager identifiant = new IdentifiantUsager(usager);
         acces.sources().usagers().parIdentifiant(contexte, identifiant)

@@ -155,7 +155,8 @@ public class PlanifierLesRoutes {
         AccesALaPlanification.exigerLaPlanification(contexte);
         Equipe lue = acces.equipe(contexte, equipe, AccesALaPlanification.PLANIFIER);
         VersionDePlan derniere = registres.routes().derniere(contexte, lue.identifiant(), jour)
-                .orElseThrow(() -> new RegleMetierViolee("Aucun plan de routes pour ce jour : optimisez d'abord les "
+                .orElseThrow(() -> new RegleMetierViolee("refus.application.planification.aucun-plan-routes-jour-optimisez-abord-routes",
+                        "Aucun plan de routes pour ce jour : optimisez d'abord les "
                         + "routes."));
         Lecture lecture = lire(contexte, lue, jour);
         PlanDeRoutes plan = ModificationDeRoute.modifier(derniere.plan(), lecture.probleme(),

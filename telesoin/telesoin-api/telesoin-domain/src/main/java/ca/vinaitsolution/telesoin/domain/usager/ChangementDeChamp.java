@@ -50,7 +50,8 @@ public record ChangementDeChamp(String champ, String avant, String apres) {
             throw new RegleMetierViolee("Champ de fiche inconnu : « %s ».".formatted(champ));
         }
         if (Objects.equals(avant, apres)) {
-            throw new RegleMetierViolee("Un changement porte sur une valeur qui change.");
+            throw new RegleMetierViolee("refus.domaine.usager.changement-porte-valeur-change",
+                    "Un changement porte sur une valeur qui change.");
         }
     }
 

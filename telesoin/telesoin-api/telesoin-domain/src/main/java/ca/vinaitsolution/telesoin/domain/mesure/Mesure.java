@@ -43,10 +43,12 @@ public record Mesure(
     public Mesure {
         Objects.requireNonNull(identifiant, "L'identifiant de la mesure est obligatoire.");
         if (usager == null || etablissement == null) {
-            throw new RegleMetierViolee("Une mesure porte toujours son usager et son établissement.");
+            throw new RegleMetierViolee("refus.domaine.mesure.mesure-porte-toujours-son-usager-son",
+                    "Une mesure porte toujours son usager et son établissement.");
         }
         if (parametre == null || valeur == null || unite == null) {
-            throw new RegleMetierViolee("Une mesure porte toujours un paramètre, une valeur et une unité.");
+            throw new RegleMetierViolee("refus.domaine.mesure.mesure-porte-toujours-parametre-valeur-unite",
+                    "Une mesure porte toujours un paramètre, une valeur et une unité.");
         }
         if (unite != parametre.uniteCanonique()) {
             throw new RegleMetierViolee(
@@ -55,7 +57,7 @@ public record Mesure(
         }
         if (priseA == null || recueA == null) {
             throw new RegleMetierViolee(
-                    "Les heures de prise et de réception sont toutes deux obligatoires — leur écart est une donnée d'évaluation.");
+                    "refus.domaine.mesure.heures-prise-reception-toutes-deux-obligatoires", "Les heures de prise et de réception sont toutes deux obligatoires — leur écart est une donnée d'évaluation.");
         }
         /*
          * Réception antérieure à la prise : impossible — au-delà de la dérive d'horloge tolérée.
@@ -70,14 +72,16 @@ public record Mesure(
          * d'être prise » de trois secondes ne produit pas un délai négatif.
          */
         if (recueA.isBefore(priseA.minus(AVANCE_TOLEREE))) {
-            throw new RegleMetierViolee("Une mesure ne peut pas être reçue avant d'avoir été prise.");
+            throw new RegleMetierViolee("refus.domaine.mesure.mesure-peut-etre-recue-avant-avoir-ete-prise",
+                    "Une mesure ne peut pas être reçue avant d'avoir été prise.");
         }
         if (modeCollecte == null) {
-            throw new RegleMetierViolee("Le mode de collecte est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.mesure.mode-collecte-obligatoire",
+                    "Le mode de collecte est obligatoire.");
         }
         if (modeCollecte.estInstrumentale() && (numeroSerieAppareil == null || numeroSerieAppareil.isBlank())) {
             throw new RegleMetierViolee(
-                    "Une mesure instrumentale doit identifier l'appareil qui l'a produite.");
+                    "refus.domaine.mesure.mesure-instrumentale-doit-identifier-appareil", "Une mesure instrumentale doit identifier l'appareil qui l'a produite.");
         }
     }
 
@@ -121,7 +125,8 @@ public record Mesure(
                                 Parametre parametre, BigDecimal valeur, Instant priseA,
                                 Instant recueA, ModeCollecte modeCollecte) {
         if (modeCollecte.estInstrumentale()) {
-            throw new RegleMetierViolee("Ce mode de collecte désigne une transmission automatique.");
+            throw new RegleMetierViolee("refus.domaine.mesure.mode-collecte-designe-transmission-automatique",
+                    "Ce mode de collecte désigne une transmission automatique.");
         }
         return new Mesure(UUID.randomUUID(), usager, etablissement, parametre, valeur,
                 parametre.uniteCanonique(), priseA, recueA, null, modeCollecte, null);

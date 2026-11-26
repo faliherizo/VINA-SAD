@@ -16,14 +16,17 @@ public record Realisation(Intervalle periode, Duration duree, String lieu, Set<I
 
     public Realisation {
         if (periode == null) {
-            throw new RegleMetierViolee("Un service rendu dit quand il a commencé et quand il a fini.");
+            throw new RegleMetierViolee("refus.domaine.servicerendu.service-rendu-dit-quand-commence-quand-fini",
+                    "Un service rendu dit quand il a commencé et quand il a fini.");
         }
         if (duree == null || duree.toMinutes() < 1 || duree.compareTo(periode.duree()) > 0) {
-            throw new RegleMetierViolee("La durée du service compte au moins une minute, et au plus le temps entre "
+            throw new RegleMetierViolee("refus.domaine.servicerendu.duree-service-compte-moins-minute-plus-temps",
+                    "La durée du service compte au moins une minute, et au plus le temps entre "
                     + "son début et sa fin.");
         }
         if (lieu == null || lieu.isBlank()) {
-            throw new RegleMetierViolee("Un service rendu dit où il l'a été.");
+            throw new RegleMetierViolee("refus.domaine.servicerendu.service-rendu-dit-ete",
+                    "Un service rendu dit où il l'a été.");
         }
         lieu = lieu.strip();
         if (lieu.length() > LIEU_MAXIMAL) {

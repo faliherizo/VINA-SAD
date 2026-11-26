@@ -38,10 +38,12 @@ final class AppelDeConfirmationConsigne implements MecanismeDeConfirmation {
     @Override
     public Optional<PreuveDeConfirmation> preuve(DemandeDePreuve demande) {
         CommandePreuve.AppelConsigne appel = demande.preuve().map(CommandePreuve::appel)
-                .orElseThrow(() -> new RegleMetierViolee("Consignez l'appel : quand, joint ou non, et ce qu'il en "
+                .orElseThrow(() -> new RegleMetierViolee("refus.application.servicerendu.consignez-appel-quand-joint-non-ressort",
+                        "Consignez l'appel : quand, joint ou non, et ce qu'il en "
                         + "ressort."));
         if (appel.appeleLe() == null || appel.joint() == null) {
-            throw new RegleMetierViolee("Dites quand l'appel a eu lieu, et s'il a joint quelqu'un.");
+            throw new RegleMetierViolee("refus.application.servicerendu.dites-quand-appel-eu-lieu-joint-quelqu",
+                    "Dites quand l'appel a eu lieu, et s'il a joint quelqu'un.");
         }
         return Optional.of(new AppelDeConfirmation(appel.appeleLe().atZone(demande.acces().fuseau(demande.contexte()))
                 .toInstant(), appel.joint(), Optional.ofNullable(appel.interlocuteur()), appel.issue()));

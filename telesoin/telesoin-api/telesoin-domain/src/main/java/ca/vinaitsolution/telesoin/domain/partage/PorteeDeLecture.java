@@ -24,7 +24,8 @@ public record PorteeDeLecture(boolean limiteeAuxEquipes, Set<IdentifiantEquipe> 
     public PorteeDeLecture {
         equipes = equipes == null ? Set.of() : Set.copyOf(equipes);
         if (!limiteeAuxEquipes && !equipes.isEmpty()) {
-            throw new RegleMetierViolee("Une portée d'établissement ne désigne aucune équipe.");
+            throw new RegleMetierViolee("refus.domaine.partage.portee-etablissement-designe-aucune-equipe",
+                    "Une portée d'établissement ne désigne aucune équipe.");
         }
     }
 

@@ -43,7 +43,8 @@ public record OccurrenceDIntervention(UUID identifiant, UUID intervention, Ident
     public OccurrenceDIntervention {
         if (identifiant == null || intervention == null || etablissement == null || equipe == null || jour == null
                 || periode == null) {
-            throw new RegleMetierViolee("Une occurrence appartient à une intervention, un jour et une période.");
+            throw new RegleMetierViolee("refus.domaine.planification.occurrence-appartient-intervention-jour-periode",
+                    "Une occurrence appartient à une intervention, un jour et une période.");
         }
         usager = usager == null ? Optional.empty() : usager;
         participants = participants == null ? List.of() : List.copyOf(participants);
@@ -106,7 +107,8 @@ public record OccurrenceDIntervention(UUID identifiant, UUID intervention, Ident
     public OccurrenceDIntervention deplacer(Intervalle nouvelle, ZoneId fuseau, Instant maintenant) {
         exigerPrevue();
         if (nouvelle.debut().isBefore(maintenant)) {
-            throw new RegleMetierViolee("On ne déplace pas une occurrence dans le passé.");
+            throw new RegleMetierViolee("refus.domaine.planification.deplace-occurrence-passe",
+                    "On ne déplace pas une occurrence dans le passé.");
         }
         return new OccurrenceDIntervention(identifiant, intervention, etablissement, equipe, usager,
                 LocalDate.ofInstant(nouvelle.debut(), fuseau), nouvelle, true, annulation, participants, suspension,
@@ -133,7 +135,8 @@ public record OccurrenceDIntervention(UUID identifiant, UUID intervention, Ident
     public OccurrenceDIntervention remplacer(Retrait retrait, Participant remplacant) {
         exigerPrevue();
         if (!remplacant.intervenant().equals(retrait.remplacant())) {
-            throw new RegleMetierViolee("Le remplaçant assigné est celui que nomme le remplacement.");
+            throw new RegleMetierViolee("refus.domaine.planification.remplacant-assigne-celui-nomme-remplacement",
+                    "Le remplaçant assigné est celui que nomme le remplacement.");
         }
         if (!intervenants().contains(retrait.intervenant())) {
             throw new RegleMetierViolee(retrait.intervenant() + " ne participe pas à cette occurrence.");
@@ -152,7 +155,8 @@ public record OccurrenceDIntervention(UUID identifiant, UUID intervention, Ident
     public OccurrenceDIntervention suspendre(UUID parLaSuspension) {
         exigerPrevue();
         if (parLaSuspension == null) {
-            throw new RegleMetierViolee("Une occurrence se suspend par une suspension des services nommée.");
+            throw new RegleMetierViolee("refus.domaine.planification.occurrence-suspend-suspension-services-nommee",
+                    "Une occurrence se suspend par une suspension des services nommée.");
         }
         return new OccurrenceDIntervention(identifiant, intervention, etablissement, equipe, usager, jour, periode,
                 deplacee, annulation, participants, parLaSuspension, retraits);
@@ -162,7 +166,8 @@ public record OccurrenceDIntervention(UUID identifiant, UUID intervention, Ident
     public OccurrenceDIntervention reprendre(UUID laSuspension) {
         exigerActive();
         if (suspension == null || !suspension.equals(laSuspension)) {
-            throw new RegleMetierViolee("Cette occurrence n'est pas tenue par cette suspension.");
+            throw new RegleMetierViolee("refus.domaine.planification.occurrence-tenue-suspension",
+                    "Cette occurrence n'est pas tenue par cette suspension.");
         }
         return new OccurrenceDIntervention(identifiant, intervention, etablissement, equipe, usager, jour, periode,
                 deplacee, annulation, participants, null, retraits);
@@ -184,14 +189,16 @@ public record OccurrenceDIntervention(UUID identifiant, UUID intervention, Ident
 
     private void exigerActive() {
         if (!estActive()) {
-            throw new RegleMetierViolee("Cette occurrence est annulée : elle ne change plus.");
+            throw new RegleMetierViolee("refus.domaine.planification.occurrence-annulee-change-plus",
+                    "Cette occurrence est annulée : elle ne change plus.");
         }
     }
 
     private void exigerPrevue() {
         exigerActive();
         if (estSuspendue()) {
-            throw new RegleMetierViolee("Cette occurrence est suspendue avec les services de l'usager : reprenez "
+            throw new RegleMetierViolee("refus.domaine.planification.occurrence-suspendue-avec-services-usager",
+                    "Cette occurrence est suspendue avec les services de l'usager : reprenez "
                     + "les services d'abord.");
         }
     }

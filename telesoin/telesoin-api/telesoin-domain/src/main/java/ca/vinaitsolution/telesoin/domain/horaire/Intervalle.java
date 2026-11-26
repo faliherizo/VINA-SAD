@@ -20,10 +20,12 @@ public record Intervalle(Instant debut, Instant fin) {
 
     public Intervalle {
         if (debut == null || fin == null) {
-            throw new RegleMetierViolee("Une période a un début et une fin.");
+            throw new RegleMetierViolee("refus.domaine.horaire.periode-debut-fin",
+                    "Une période a un début et une fin.");
         }
         if (!fin.isAfter(debut)) {
-            throw new RegleMetierViolee("Une période finit après son début.");
+            throw new RegleMetierViolee("refus.domaine.horaire.periode-finit-apres-son-debut",
+                    "Une période finit après son début.");
         }
     }
 

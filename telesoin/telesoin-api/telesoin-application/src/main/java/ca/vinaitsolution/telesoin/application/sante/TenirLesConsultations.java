@@ -201,7 +201,8 @@ public class TenirLesConsultations {
 
     private Consultation charger(ContexteAutorisation contexte, UUID identifiant) {
         Consultation consultation = depotConsultations.parIdentifiant(contexte, identifiant)
-                .orElseThrow(() -> new RessourceIntrouvable("Consultation introuvable."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.sante.consultation-introuvable",
+                        "Consultation introuvable."));
         contexte.exigerMemeEtablissement(consultation.etablissement());
         portee.exiger(contexte, CONSIGNER, consultation.usager());
         return consultation;

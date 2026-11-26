@@ -47,10 +47,12 @@ public final class InscriptionEnListeDAttente {
             Objects.requireNonNull(demande, "demande");
             Objects.requireNonNull(inscriteA, "inscriteA");
             if (etablissement == null || usager == null || service == null || equipe == null) {
-                throw new RegleMetierViolee("Une inscription nomme son usager, son service et son équipe.");
+                throw new RegleMetierViolee("refus.domaine.demande.inscription-nomme-son-usager-son-service-son",
+                        "Une inscription nomme son usager, son service et son équipe.");
             }
             if (inscritePar == null || inscritePar.isBlank()) {
-                throw new RegleMetierViolee("Une inscription en liste d'attente est imputable.");
+                throw new RegleMetierViolee("refus.domaine.demande.inscription-liste-attente-imputable",
+                        "Une inscription en liste d'attente est imputable.");
             }
         }
     }
@@ -60,7 +62,8 @@ public final class InscriptionEnListeDAttente {
 
         public Sortie {
             if (par == null || par.isBlank() || le == null || motif == null || motif.isBlank()) {
-                throw new RegleMetierViolee("La sortie d'une liste d'attente dit qui l'a décidée, quand et pourquoi.");
+                throw new RegleMetierViolee("refus.domaine.demande.sortie-liste-attente-dit-decidee-quand-pourquoi",
+                        "La sortie d'une liste d'attente dit qui l'a décidée, quand et pourquoi.");
             }
             motif = motif.strip();
             if (motif.length() > EvenementDeDemande.MOTIF_MAXIMAL) {
@@ -88,7 +91,8 @@ public final class InscriptionEnListeDAttente {
     public static InscriptionEnListeDAttente inscrire(UUID identifiant, DemandeDeService laDemande, UUID ligne,
                                                       String auteur, Instant maintenant) {
         if (laDemande.nature().estClose()) {
-            throw new RegleMetierViolee("Une demande close ne s'inscrit pas en liste d'attente.");
+            throw new RegleMetierViolee("refus.domaine.demande.demande-close-inscrit-liste-attente",
+                    "Une demande close ne s'inscrit pas en liste d'attente.");
         }
         InscriptionEnListeDAttente inscription = new InscriptionEnListeDAttente(new Fiche(identifiant,
                 laDemande.identifiant(), laDemande.etablissement(), laDemande.usager(),
@@ -110,10 +114,12 @@ public final class InscriptionEnListeDAttente {
     public void changerDePriorite(IdentifiantValeur nouvelle, String motif, ChangementDePriorite.Auteur auteur) {
         exigerInscrite();
         if (Objects.equals(nouvelle, priorite)) {
-            throw new RegleMetierViolee("L'inscription a déjà cette priorité.");
+            throw new RegleMetierViolee("refus.domaine.demande.inscription-deja-priorite",
+                    "L'inscription a déjà cette priorité.");
         }
         if (motif == null || motif.isBlank()) {
-            throw new RegleMetierViolee("Un changement de priorité en liste d'attente exige un motif.");
+            throw new RegleMetierViolee("refus.domaine.demande.changement-priorite-liste-attente-exige-motif",
+                    "Un changement de priorité en liste d'attente exige un motif.");
         }
         ChangementDePriorite changement = new ChangementDePriorite(auteur.ligne(), priorite, nouvelle, auteur.par(),
                 auteur.le(), motif);
@@ -139,7 +145,8 @@ public final class InscriptionEnListeDAttente {
 
     private void exigerInscrite() {
         if (sortie != null) {
-            throw new RegleMetierViolee("Cette inscription est déjà sortie de la liste d'attente.");
+            throw new RegleMetierViolee("refus.domaine.demande.inscription-deja-sortie-liste-attente",
+                    "Cette inscription est déjà sortie de la liste d'attente.");
         }
     }
 
