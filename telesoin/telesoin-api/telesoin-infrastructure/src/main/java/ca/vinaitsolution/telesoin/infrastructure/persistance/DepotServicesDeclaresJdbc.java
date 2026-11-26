@@ -7,6 +7,7 @@ import ca.vinaitsolution.telesoin.domain.partenaire.DepotServicesDeclares;
 import ca.vinaitsolution.telesoin.domain.partenaire.ServiceDeclareParLePartenaire;
 import ca.vinaitsolution.telesoin.domain.partenaire.ServiceDeclareParLePartenaire.Decision;
 import ca.vinaitsolution.telesoin.domain.partenaire.ServiceDeclareParLePartenaire.Prestation;
+import ca.vinaitsolution.telesoin.domain.partenaire.ServicesRendusDesServicesDeclares.Rattachement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -62,6 +63,19 @@ public class DepotServicesDeclaresJdbc implements DepotServicesDeclares {
                         .addValue("usager", decide.usager().valeur()).addValue("reconnu", decision.reconnu())
                         .addValue("motif", decision.motif()).addValue("par", decision.par())
                         .addValue("le", utc(decision.le())));
+    }
+
+    /** ADR-0135, Liquibase 182 : une fois par service reconnu, et un service rendu ne porte qu'une déclaration. */
+    @Override
+    @Transactional
+    public void rattacher(ServiceDeclareParLePartenaire reconnu, Rattachement rattachement) {
+        jdbc.update("insert into service_declare_rattache (service_id, etablissement, usager_id, occurrence_id, "
+                        + "service_rendu_id, rattache_le) values (:id, :etab, :usager, :occurrence, :serviceRendu, :le)",
+                new MapSqlParameterSource("id", reconnu.identifiant()).addValue("etab", reconnu.etablissement().code())
+                        .addValue("usager", reconnu.usager().valeur())
+                        .addValue("occurrence", rattachement.occurrence())
+                        .addValue("serviceRendu", rattachement.serviceRendu())
+                        .addValue("le", utc(reconnu.decision().orElseThrow().le())));
     }
 
     @Override

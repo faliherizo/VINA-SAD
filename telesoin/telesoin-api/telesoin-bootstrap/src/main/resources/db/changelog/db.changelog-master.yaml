@@ -314,3 +314,5 @@ databaseChangeLog:
       file: db/changelog/170-imports-de-demarrage.sql
   - include:
       file: db/changelog/174-lecture-des-tentatives-sur-compte-inconnu.sql
+  - include:
+      file: db/changelog/182-services-declares-rattaches.sql

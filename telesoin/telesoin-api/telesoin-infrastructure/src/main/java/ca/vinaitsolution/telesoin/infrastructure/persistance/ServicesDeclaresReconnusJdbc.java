@@ -16,7 +16,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Les services déclarés hors plan et reconnus (critère 8.5, ADR-0119, Liquibase 122) : le service est celui du mandat
- * sous lequel le prestataire les a déclarés.
+ * sous lequel le prestataire les a déclarés. Un service rattaché au service rendu d'une occurrence (ADR-0135,
+ * Liquibase 182) n'y figure plus : le service rendu le compte déjà, une seule fois.
  */
 @Repository
 public class ServicesDeclaresReconnusJdbc implements ServicesDeclaresReconnus {
@@ -35,7 +36,8 @@ public class ServicesDeclaresReconnusJdbc implements ServicesDeclaresReconnus {
                         + "from service_declare_partenaire s join decision_service_declare d on d.service_id = "
                         + "s.identifiant join mandat_partenaire m on m.identifiant = s.mandat_id "
                         + "where s.etablissement = :etab and s.partenaire_id = :partenaire and d.reconnu "
-                        + "and s.rendu between :du and :au order by s.rendu",
+                        + "and s.rendu between :du and :au and not exists (select 1 from service_declare_rattache r "
+                        + "where r.service_id = s.identifiant) order by s.rendu",
                 new MapSqlParameterSource("etab", contexte.etablissement().code()).addValue("partenaire", partenaire)
                         .addValue("du", du).addValue("au", au),
                 (ligne, rang) -> new FaitsDuPrestataire.Realise(

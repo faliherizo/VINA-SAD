@@ -834,13 +834,18 @@ class PartenairesApplicationTest {
 
         private final java.util.List<ca.vinaitsolution.telesoin.domain.partenaire.ServiceDeclareParLePartenaire> declares =
                 new java.util.ArrayList<>();
+        private final java.util.Map<UUID, ca.vinaitsolution.telesoin.domain.partenaire.ServicesRendusDesServicesDeclares
+                .Rattachement> rattaches = new java.util.HashMap<>();
         private ServicesDeclaresParLesPartenaires services;
         private final java.time.LocalDate aujourdhui = java.time.LocalDate.of(2027, 3, 10);
 
         @BeforeEach
         void preparer() {
-            services = new ServicesDeclaresParLesPartenaires(monde.sources,
-                    new ca.vinaitsolution.telesoin.domain.partenaire.DepotServicesDeclares() {
+            services = new ServicesDeclaresParLesPartenaires(monde.sources, declaresEnMemoire());
+        }
+
+        private ca.vinaitsolution.telesoin.domain.partenaire.DepotServicesDeclares declaresEnMemoire() {
+            return new ca.vinaitsolution.telesoin.domain.partenaire.DepotServicesDeclares() {
                         @Override
                         public void declarer(ca.vinaitsolution.telesoin.domain.partenaire.ServiceDeclareParLePartenaire un) {
                             declares.add(0, un);
@@ -849,6 +854,13 @@ class PartenairesApplicationTest {
                         @Override
                         public void decider(ca.vinaitsolution.telesoin.domain.partenaire.ServiceDeclareParLePartenaire un) {
                             declares.replaceAll(autre -> autre.identifiant().equals(un.identifiant()) ? un : autre);
+                        }
+
+                        @Override
+                        public void rattacher(ca.vinaitsolution.telesoin.domain.partenaire.ServiceDeclareParLePartenaire un,
+                                              ca.vinaitsolution.telesoin.domain.partenaire
+                                                      .ServicesRendusDesServicesDeclares.Rattachement rattachement) {
+                            rattaches.put(un.identifiant(), rattachement);
                         }
 
                         @Override
@@ -862,7 +874,7 @@ class PartenairesApplicationTest {
                                 desMandats(ContexteAutorisation contexte, java.util.Collection<UUID> mandats) {
                             return declares.stream().filter(un -> mandats.contains(un.mandat())).toList();
                         }
-                    });
+                    };
         }
 
         @Test
@@ -905,6 +917,57 @@ class PartenairesApplicationTest {
             assertThatThrownBy(() -> services.decider(intervenante(), id, bain,
                     new ServicesDeclaresParLesPartenaires.CommandeDecision(false, "Non")))
                     .hasMessageContaining("déjà");
+        }
+
+        @Test
+        @DisplayName("ADR-0135 : réglé, un service reconnu devient le service rendu de son occurrence, une fois, dans la "
+                + "même transaction que la décision; contesté ou non réglé, il reste une déclaration")
+        void rattachementAuServiceRendu() {
+            Mandat mandat = mandatDeLouise();
+            String id = mandat.identifiant().toString();
+            java.util.List<UUID> demandes = new java.util.ArrayList<>();
+            java.util.concurrent.atomic.AtomicInteger transactions = new java.util.concurrent.atomic.AtomicInteger();
+            java.util.Set<ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement> regles =
+                    new java.util.HashSet<>();
+            ServicesDeclaresParLesPartenaires.Rattachements rattachements = new ServicesDeclaresParLesPartenaires
+                    .Rattachements((contexte, leMandat, reconnu) -> {
+                        demandes.add(reconnu.identifiant());
+                        assertThat(leMandat.identifiant()).isEqualTo(mandat.identifiant());
+                        return java.util.Optional.of(new ca.vinaitsolution.telesoin.domain.partenaire
+                                .ServicesRendusDesServicesDeclares.Rattachement(new UUID(1, 1), new UUID(1, 2)));
+                    }, regles::contains, new ca.vinaitsolution.telesoin.domain.continuite.TransactionUnique() {
+                        @Override
+                        public <T> T executer(java.util.function.Supplier<T> travail) {
+                            transactions.incrementAndGet();
+                            return travail.get();
+                        }
+                    });
+            ServicesDeclaresParLesPartenaires avecRattachement = new ServicesDeclaresParLesPartenaires(monde.sources,
+                    declaresEnMemoire(), rattachements);
+            java.util.function.Supplier<String> declarer = () -> avecRattachement.declarer(duPartenaire(JULIE), id,
+                    new ServicesDeclaresParLesPartenaires.CommandeService(aujourdhui, 30, "Aide")).getFirst()
+                    .identifiant();
+
+            String nonRegle = declarer.get();
+            avecRattachement.decider(intervenante(), id, nonRegle,
+                    new ServicesDeclaresParLesPartenaires.CommandeDecision(true, null));
+            assertThat(demandes).as("établissement qui ne le règle pas").isEmpty();
+
+            regles.add(mandat.etablissement());
+            String conteste = declarer.get();
+            avecRattachement.decider(intervenante(), id, conteste,
+                    new ServicesDeclaresParLesPartenaires.CommandeDecision(false, "Pas fait"));
+            assertThat(demandes).as("contesté").isEmpty();
+
+            String reconnu = declarer.get();
+            avecRattachement.decider(intervenante(), id, reconnu,
+                    new ServicesDeclaresParLesPartenaires.CommandeDecision(true, null));
+            assertThat(demandes).containsExactly(UUID.fromString(reconnu));
+            assertThat(rattaches).containsOnlyKeys(UUID.fromString(reconnu));
+            assertThat(transactions).hasValue(3);
+            assertThatThrownBy(() -> avecRattachement.decider(intervenante(), id, reconnu,
+                    new ServicesDeclaresParLesPartenaires.CommandeDecision(true, null))).hasMessageContaining("déjà");
+            assertThat(demandes).as("une seule fois").hasSize(1);
         }
 
         @Test
