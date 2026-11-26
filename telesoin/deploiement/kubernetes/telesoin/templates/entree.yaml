@@ -1,0 +1,52 @@
+{{- if .Values.entree.actif }}
+{{- $racine := . }}
+{{- /*
+Entrée publique par Azure Application Gateway v2 + WAF (contrôleur AGIC, ADR-0133) : TLS public terminé à la
+passerelle (certificat du Key Vault), HTTP redirigé, puis chiffrement de bout en bout vers les relais TLS des pods,
+vérifiés contre la racine interne chargée dans la passerelle. Deux objets : un nom d'hôte de dorsale par service, que
+le certificat interne porte (ui, media).
+*/}}
+{{- $cibles := list (dict "nom" "ui" "chemin" "/" "service" "ui" "port" 8443 "sonde" "/") }}
+{{- if .Values.media.actif }}
+{{- $cibles = append $cibles (dict "nom" "media-signalisation" "chemin" "/rtc" "service" "media" "port" 7443 "sonde" "/") }}
+{{- end }}
+{{- range $cible := $cibles }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ $cible.nom }}
+  labels:
+    {{- include "telesoin.etiquettes" (dict "racine" $racine "composant" $cible.service) | nindent 4 }}
+  annotations:
+    appgw.ingress.kubernetes.io/ssl-redirect: "true"
+    appgw.ingress.kubernetes.io/backend-protocol: "https"
+    appgw.ingress.kubernetes.io/backend-hostname: {{ $cible.service | quote }}
+    appgw.ingress.kubernetes.io/health-probe-path: {{ $cible.sonde | quote }}
+    {{- with $racine.Values.entree.racineDeConfianceAppGw }}
+    appgw.ingress.kubernetes.io/appgw-trusted-root-certificate: {{ . | quote }}
+    {{- end }}
+    {{- with $racine.Values.entree.certificatAppGw }}
+    appgw.ingress.kubernetes.io/appgw-ssl-certificate: {{ . | quote }}
+    {{- end }}
+    {{- with $racine.Values.entree.politiqueWaf }}
+    appgw.ingress.kubernetes.io/waf-policy-for-path: {{ . | quote }}
+    {{- end }}
+    # Voie temps réel et signalisation : connexions WebSocket longues (une heure, comme le relais nginx).
+    appgw.ingress.kubernetes.io/request-timeout: "3600"
+    appgw.ingress.kubernetes.io/connection-draining: "true"
+    appgw.ingress.kubernetes.io/connection-draining-timeout: "30"
+spec:
+  ingressClassName: {{ $racine.Values.entree.classe }}
+  rules:
+    - host: {{ $racine.Values.entree.hote | quote }}
+      http:
+        paths:
+          - path: {{ $cible.chemin }}
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ $cible.service }}
+                port: { number: {{ $cible.port }} }
+---
+{{- end }}
+{{- end }}

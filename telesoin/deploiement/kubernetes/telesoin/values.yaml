@@ -1,0 +1,225 @@
+# ---------------------------------------------------------------------------
+# Télésoin sur Kubernetes — valeurs par défaut (ADR-0136).
+#
+# Les défauts sont ceux de la production sur AKS (ADR-0133) : secrets au Key Vault par le pilote CSI, identité de
+# charge de travail, Application Gateway en entrée, PostgreSQL géré hors grappe. Chaque environnement les complète :
+#
+#   values-production.yaml      production, Canada Central, trois zones
+#   values-demonstration.yaml   démonstration et formation (données fictives, contexte « demo »)
+#   values-local.yaml           grappe locale de vérification (k3d) : base en pod, secrets Kubernetes
+#
+# Ce qui dépend de l'abonnement (locataire Entra ID, identités, noms des ressources) n'a pas de défaut : le rendu
+# échoue tant que la valeur manque (« required »), plutôt que de déployer une valeur inventée.
+#
+# Les noms des objets sont fixes (api, ui, clamav, media, courtier-temps-reel) : l'interface relaie vers « api » et les
+# certificats internes portent ces noms. Une seule installation par espace de noms.
+# ---------------------------------------------------------------------------
+
+# Nature de l'environnement (Devis 16.12, ADR-0086), commune à l'API et à l'interface.
+environnement: production
+version: "0.1.0"
+
+images:
+  # Registre des images (Azure Container Registry en production). Vide : images locales.
+  registre: ""
+  politiqueDeTirage: IfNotPresent
+  api: { depot: telesoin-api, etiquette: "0.1.0" }
+  ui: { depot: telesoin-ui, etiquette: "0.1.0" }
+  # PostgreSQL 16 + scripts de l'outillage (compte d'exécution, ADR-0114) : client psql du travail de migration.
+  outillageBase: { depot: telesoin-base, etiquette: "16" }
+  relaisTls: { depot: nginxinc/nginx-unprivileged, etiquette: "1.29-alpine" }
+  clamav: { depot: clamav/clamav, etiquette: "1.4" }
+  media: { depot: livekit/livekit-server, etiquette: v1.9 }
+  courtier: { depot: apache/activemq-artemis, etiquette: "2.40.0" }
+
+# ---------------------------------------------------------------------------- Secrets
+secrets:
+  # « keyvault » : Azure Key Vault par le pilote Secrets Store CSI (SecretProviderClass), synchronisés en secrets
+  # Kubernetes que les pods lisent. « kubernetes » : secrets Kubernetes créés hors du chart (grappe locale seulement).
+  fournisseur: keyvault
+  keyVault:
+    nom: ""          # requis avec « keyvault » (⛔ abonnement)
+    locataire: ""    # identifiant du locataire Entra ID (⛔ abonnement)
+  # Noms des secrets Kubernetes lus par les pods (créés par la synchronisation du CSI, ou à la main).
+  noms:
+    api: telesoin-api
+    migration: telesoin-migration
+    media: telesoin-media
+    courtier: telesoin-courtier
+    certificatsInternes: telesoin-certificats-internes
+  # Noms des secrets au Key Vault, par clé du secret Kubernetes. Le certificat interne est un certificat du Key Vault
+  # lu comme secret : clé privée et chaîne dans un seul PEM, que nginx et Artemis lisent tels quels.
+  objetsKeyVault:
+    api:
+      TELESOIN_BD_MOTDEPASSE: telesoin-bd-execution-motdepasse
+      TELESOIN_MEDIA_CLE: telesoin-media-cle
+      TELESOIN_MEDIA_SECRET: telesoin-media-secret
+      TELESOIN_RELAIS_SECRET: telesoin-relais-secret
+      TELESOIN_TEMPSREEL_COURTIER_MOT_DE_PASSE: telesoin-courtier-motdepasse
+      TELESOIN_SUPERVISION_JETON: telesoin-supervision-jeton
+      TELESOIN_ALERTMANAGER_JETON: telesoin-alertmanager-jeton
+      ca.crt: telesoin-autorite-interne
+    migration:
+      TELESOIN_BD_MOTDEPASSE: telesoin-bd-proprietaire-motdepasse
+      TELESOIN_BD_EXECUTION_MOTDEPASSE: telesoin-bd-execution-motdepasse
+    media:
+      TELESOIN_MEDIA_CLE: telesoin-media-cle
+      TELESOIN_MEDIA_SECRET: telesoin-media-secret
+    courtier:
+      ARTEMIS_PASSWORD: telesoin-courtier-motdepasse
+      TELESOIN_COURTIER_GRAPPE_MOTDEPASSE: telesoin-courtier-grappe-motdepasse
+    certificatsInternes:
+      ca.crt: telesoin-autorite-interne
+      public.crt: telesoin-certificat-interne
+      private.key: telesoin-certificat-interne
+
+# Identités de charge de travail (Entra ID) : une par fonction. La migration seule lit le mot de passe du propriétaire
+# du schéma; l'API, celui du compte d'exécution (ADR-0114). Requises avec « keyvault » (⛔ abonnement).
+identites:
+  api: { clientId: "" }
+  migration: { clientId: "" }
+  services: { clientId: "" }   # antivirus, serveur média, courtier : lecture de leurs seuls secrets
+
+# ---------------------------------------------------------------------------- Base de données
+base:
+  # Azure Database for PostgreSQL – Flexible Server, accès privé seulement (ADR-0133).
+  hote: ""                       # requis : <serveur>.postgres.database.azure.com
+  port: 5432
+  nom: telesoin
+  proprietaire: telesoin         # administrateur du serveur, propriétaire du schéma (migrations)
+  compteDExecution: telesoin_execution
+  roleApplicatif: telesoin_application
+  # Autorité du certificat du serveur (verify-full, ADR-0116), en PEM : pour Flexible Server, les autorités publiques
+  # que Microsoft désigne pour le service (à reprendre de sa documentation à la souscription). Vide : l'autorité interne
+  # (ca.crt du secret des certificats internes), cas de la grappe locale; refusé avec « keyvault ».
+  autoritePem: ""
+  # Contexte Liquibase du travail de migration. Jamais vide : Liquibase sans contexte joue TOUS les changements, ceux
+  # marqués « contextFilter:demo » compris. « production » ne retient que la structure; « demo » ajoute la cohorte
+  # fictive (démonstration, formation).
+  contextes: production
+  # Destinations réseau de la base, pour les politiques réseau (sortie de l'API et de la migration).
+  reseau: []
+  #  - ipBlock: { cidr: 10.20.4.0/24 }   # sous-réseau délégué de Flexible Server
+
+# ---------------------------------------------------------------------------- API
+api:
+  repliques: 3
+  ressources:
+    requests: { cpu: 500m, memory: 1Gi }
+    limits: { memory: 1536Mi }
+  # Répartition sur les zones de disponibilité : DoNotSchedule en production (une perte de zone laisse des répliques
+  # ailleurs), ScheduleAnyway là où la grappe n'a qu'une zone.
+  repartitionParZone: DoNotSchedule
+  autoscaling:
+    actif: true
+    minimum: 3
+    maximum: 9
+    cibleCpu: 70
+  pdb: { indisponiblesAuPlus: 1 }
+  # Variables non secrètes de l'API (même nommage que docker-compose.yml). Les secrets viennent de secrets.noms.api.
+  configuration:
+    TELESOIN_MEDIA_ADRESSE: ""
+    TELESOIN_ORIGINES_APPLICATION: ""
+    TELESOIN_FEDERATION_RETOUR: ""
+    TELESOIN_RELAIS_ADRESSES: ""
+    TELESOIN_COFFRE_DE_CLES: ""
+    TELESOIN_ENTREPOT_DE_DOCUMENTS: ""
+    TELESOIN_ANCRAGE_TYPE: azure-blob
+    TELESOIN_ANCRAGE_ADRESSE: ""
+    TELESOIN_ANCRAGE_SEAU: telesoin-temoins-du-journal
+    TELESOIN_ANTIVIRUS_SI_NON_ANALYSE: ACCEPTER_EN_LE_SIGNALANT
+    TELESOIN_API_EXTERNE_EMETTEUR: ""
+    TELESOIN_API_EXTERNE_CLES: ""
+    TELESOIN_API_EXTERNE_AUDIENCE: telesoin-api-externe
+    TELESOIN_EXPLOITANT_INITIAL: ""
+    TELESOIN_EXPLOITANT_NOM: ""
+    TELESOIN_EXPLOITANT_ETABLISSEMENT: EXPLOITATION
+  # Sorties HTTPS de l'API (Key Vault, Blob, Entra ID pour l'identité de charge de travail, fournisseurs d'identités) :
+  # la liste blanche par nom de domaine est tenue par le pare-feu de sortie d'Azure (fiche réseau); ici, le port.
+  sortiesHttps:
+    - ipBlock:
+        cidr: 0.0.0.0/0
+  # Espaces de noms autorisés à lire /actuator/prometheus (Prometheus dans AKS, ADR-0100).
+  supervision:
+    espaceDeNoms: supervision
+
+# ---------------------------------------------------------------------------- Migrations
+migration:
+  # Travail exécuté avant chaque installation et mise à niveau (crochet Helm) : compte d'exécution remis en
+  # conformité, puis migrations Liquibase sous le propriétaire du schéma. L'API ne migre jamais (ADR-0136).
+  delaiSecondes: 900
+  ressources:
+    requests: { cpu: 250m, memory: 512Mi }
+    limits: { memory: 1Gi }
+
+# ---------------------------------------------------------------------------- Interface
+ui:
+  repliques: 3
+  ressources:
+    requests: { cpu: 50m, memory: 64Mi }
+    limits: { memory: 256Mi }
+  repartitionParZone: DoNotSchedule
+  pdb: { indisponiblesAuPlus: 1 }
+  # Origines du serveur média ajoutées à « connect-src » (TELESOIN_MEDIA_ORIGINE de l'image).
+  mediaOrigine: ""
+  fondDeCarte: ""
+  tuilesOrigine: ""
+  vinasignOrigine: ""
+
+# ---------------------------------------------------------------------------- Entrée
+entree:
+  actif: true
+  classe: azure-application-gateway
+  hote: ""                         # requis : nom public (E-13 ⛔)
+  # Certificat public importé du Key Vault dans l'Application Gateway (annotation appgw-ssl-certificate).
+  certificatAppGw: ""
+  # Racine de confiance de l'autorité interne chargée dans l'Application Gateway : chiffrement de bout en bout vers
+  # les relais TLS des pods (backend-protocol https).
+  racineDeConfianceAppGw: ""
+  # Politique WAF (identifiant de ressource), facultative ici si elle est posée sur la passerelle.
+  politiqueWaf: ""
+  # Sous-réseau de l'Application Gateway : seule origine admise vers l'interface et la signalisation média.
+  reseau: []
+  #  - ipBlock: { cidr: 10.20.1.0/24 }
+
+# ---------------------------------------------------------------------------- Antivirus
+clamav:
+  actif: true
+  ressources:
+    requests: { cpu: 250m, memory: 1536Mi }
+    limits: { memory: 3Gi }
+  # freshclam met les signatures à jour (sortie HTTPS vers la base de signatures). Faux : signatures de l'image.
+  miseAJour: true
+  sorties:
+    - ipBlock:
+        cidr: 0.0.0.0/0
+
+# ---------------------------------------------------------------------------- Serveur média
+media:
+  actif: true
+  ressources:
+    requests: { cpu: 250m, memory: 256Mi }
+    limits: { memory: 1Gi }
+  # Adresse annoncée dans les candidats ICE (--node-ip) : l'IP publique dédiée du Load Balancer en production.
+  ipPublique: ""
+  # Service LoadBalancer des ports média (7981/TCP, 30300/UDP), IP publique dédiée (ADR-0133 § 4.1).
+  servicePublic:
+    actif: true
+    annotations: {}
+    #  service.beta.kubernetes.io/azure-pip-name: pip-telesoin-media
+    #  service.beta.kubernetes.io/azure-load-balancer-resource-group: rg-telesoin-reseau
+
+# ---------------------------------------------------------------------------- Courtier temps réel
+courtier:
+  actif: true
+  # Paire Artemis en grappe symétrique (ADR-0136) : chaque API se relie au service; un message publié sur un courtier
+  # est relayé aux abonnés de l'autre. La perte d'un courtier fait reconnecter ses API à l'autre.
+  repliques: 2
+  utilisateur: telesoin
+  utilisateurGrappe: telesoin-grappe
+  # Tas Java d'Artemis (--java-memory), sous la limite mémoire du conteneur.
+  memoireJava: 512M
+  ressources:
+    requests: { cpu: 100m, memory: 512Mi }
+    limits: { memory: 1Gi }
+  repartitionParZone: DoNotSchedule

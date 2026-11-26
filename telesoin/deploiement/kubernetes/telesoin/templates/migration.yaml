@@ -1,0 +1,205 @@
+{{- $racine := . }}
+{{- $composant := dict "racine" $racine "composant" "migration" }}
+{{- $kv := eq .Values.secrets.fournisseur "keyvault" }}
+{{- $secret := .Values.secrets.noms.migration }}
+{{- /*
+Migrations sous le propriétaire du schéma (Devis 18.11, ADR-0114, ADR-0134, ADR-0136), avant toute installation ou
+mise à niveau (crochet Helm) : l'API ne démarre sur le nouveau schéma qu'une fois le travail réussi, et seul ce
+travail lit le mot de passe du propriétaire. Le compte de service, la classe de secrets et la politique réseau du
+travail sont des crochets de poids inférieur : ils existent avant lui, à la première installation comme ensuite.
+*/}}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: telesoin-migration
+  labels:
+    {{- include "telesoin.etiquettes" $composant | nindent 4 }}
+  annotations:
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-weight: "-10"
+    helm.sh/hook-delete-policy: before-hook-creation
+    {{- if $kv }}
+    azure.workload.identity/client-id: {{ .Values.identites.migration.clientId | quote }}
+    azure.workload.identity/tenant-id: {{ .Values.secrets.keyVault.locataire | quote }}
+    {{- end }}
+automountServiceAccountToken: false
+---
+{{- if $kv }}
+apiVersion: secrets-store.csi.x-k8s.io/v1
+kind: SecretProviderClass
+metadata:
+  name: telesoin-migration
+  labels:
+    {{- include "telesoin.etiquettes" $composant | nindent 4 }}
+  annotations:
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-weight: "-10"
+    helm.sh/hook-delete-policy: before-hook-creation
+spec:
+  provider: azure
+  parameters:
+    usePodIdentity: "false"
+    clientID: {{ .Values.identites.migration.clientId | quote }}
+    keyvaultName: {{ .Values.secrets.keyVault.nom | quote }}
+    tenantId: {{ .Values.secrets.keyVault.locataire | quote }}
+    objects: |
+      array:
+      {{- range $cle, $objet := .Values.secrets.objetsKeyVault.migration }}
+        - |
+          objectName: {{ $objet }}
+          objectType: secret
+          objectAlias: {{ $cle }}
+      {{- end }}
+  secretObjects:
+    - secretName: {{ $secret }}
+      type: Opaque
+      data:
+        {{- range $cle, $objet := .Values.secrets.objetsKeyVault.migration }}
+        - { objectName: {{ $cle }}, key: {{ $cle }} }
+        {{- end }}
+---
+{{- end }}
+{{- if .Values.base.autoritePem }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: migration-base-autorite
+  labels:
+    {{- include "telesoin.etiquettes" $composant | nindent 4 }}
+  annotations:
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-weight: "-10"
+    helm.sh/hook-delete-policy: before-hook-creation
+data:
+  ca.crt: |-
+{{ .Values.base.autoritePem | indent 4 }}
+---
+{{- end }}
+# Refus par défaut (politiques-reseau.yaml) : le travail ne joint que la base et le DNS.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: migration
+  labels:
+    {{- include "telesoin.etiquettes" $composant | nindent 4 }}
+  annotations:
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-weight: "-10"
+    helm.sh/hook-delete-policy: before-hook-creation
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "telesoin.selecteur" $composant | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress:
+    - to:
+        {{- toYaml .Values.base.reseau | nindent 8 }}
+      ports:
+        - { protocol: TCP, port: {{ .Values.base.port }} }
+    {{- include "telesoin.sortieDns" . | nindent 4 }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: migration
+  labels:
+    {{- include "telesoin.etiquettes" $composant | nindent 4 }}
+  annotations:
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-weight: "0"
+    helm.sh/hook-delete-policy: before-hook-creation
+spec:
+  backoffLimit: 2
+  activeDeadlineSeconds: {{ .Values.migration.delaiSecondes }}
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        {{- include "telesoin.etiquettes" $composant | nindent 8 }}
+        {{- if $kv }}
+        azure.workload.identity/use: "true"
+        {{- end }}
+    spec:
+      serviceAccountName: telesoin-migration
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      restartPolicy: Never
+      securityContext:
+        {{- include "telesoin.securitePod" 70 | nindent 8 }}
+      initContainers:
+        # 1. Compte d'exécution créé ou remis en conformité (outils/sauvegarde/base/compte-d-execution.sh), sous le
+        #    propriétaire, par TCP en TLS vérifié : le script ne connaît que les variables libpq.
+        - name: compte-d-execution
+          image: {{ include "telesoin.image" (list . .Values.images.outillageBase) }}
+          imagePullPolicy: {{ .Values.images.politiqueDeTirage }}
+          # Attente de la base (au plus 2 min) : un pod neuf n'est admis par les politiques réseau qu'une fois son
+          # adresse propagée au moteur de politiques, ce qui peut prendre quelques secondes.
+          command:
+            - sh
+            - -c
+            - for essai in $(seq 60); do pg_isready -q && break; sleep 2; done; exec compte-d-execution.sh
+          securityContext:
+            {{- include "telesoin.securiteConteneur" . | nindent 12 }}
+          env:
+            - { name: PGHOST, value: {{ required "base.hote est requis" .Values.base.hote | quote }} }
+            - { name: PGPORT, value: {{ .Values.base.port | quote }} }
+            - { name: PGSSLMODE, value: verify-full }
+            - { name: PGSSLROOTCERT, value: /certificats-base/ca.crt }
+            - { name: PGCONNECT_TIMEOUT, value: "10" }
+            - { name: TELESOIN_BD_NOM, value: {{ .Values.base.nom | quote }} }
+            - { name: TELESOIN_BD_UTILISATEUR, value: {{ .Values.base.proprietaire | quote }} }
+            - { name: TELESOIN_BD_EXECUTION_UTILISATEUR, value: {{ .Values.base.compteDExecution | quote }} }
+            - name: PGPASSWORD
+              valueFrom: { secretKeyRef: { name: {{ $secret }}, key: TELESOIN_BD_MOTDEPASSE } }
+            - name: TELESOIN_BD_MOTDEPASSE
+              valueFrom: { secretKeyRef: { name: {{ $secret }}, key: TELESOIN_BD_MOTDEPASSE } }
+            - name: TELESOIN_BD_EXECUTION_MOTDEPASSE
+              valueFrom: { secretKeyRef: { name: {{ $secret }}, key: TELESOIN_BD_EXECUTION_MOTDEPASSE } }
+          resources:
+            requests: { cpu: 50m, memory: 32Mi }
+            limits: { memory: 128Mi }
+          volumeMounts:
+            - { name: base-autorite, mountPath: /certificats-base, readOnly: true }
+            - { name: temporaire, mountPath: /tmp }
+            {{- include "telesoin.montageCsi" . | nindent 12 }}
+      containers:
+        # 2. Migrations Liquibase du jar de l'API (même journal des changements, mêmes noms de fichiers que sous
+        #    Spring) : outil en ligne de commande de liquibase-core, lancé par le chargeur de Spring Boot.
+        - name: migrations
+          image: {{ include "telesoin.image" (list . .Values.images.api) }}
+          imagePullPolicy: {{ .Values.images.politiqueDeTirage }}
+          command:
+            - java
+            - -Dloader.main=liquibase.integration.commandline.LiquibaseCommandLine
+            - -cp
+            - /application/application.jar
+            - org.springframework.boot.loader.launch.PropertiesLauncher
+            - update
+          securityContext:
+            {{- include "telesoin.securiteConteneur" . | nindent 12 }}
+            runAsUser: 100
+            runAsGroup: 100
+          env:
+            - { name: JAVA_TOOL_OPTIONS, value: "-XX:MaxRAMPercentage=75 -Duser.timezone=America/Toronto -Djava.io.tmpdir=/tmp" }
+            - { name: LIQUIBASE_COMMAND_URL, value: {{ include "telesoin.urlJdbc" . | quote }} }
+            - { name: LIQUIBASE_COMMAND_USERNAME, value: {{ .Values.base.proprietaire | quote }} }
+            - { name: LIQUIBASE_COMMAND_CHANGELOG_FILE, value: db/changelog/db.changelog-master.yaml }
+            {{- if .Values.base.contextes }}
+            - { name: LIQUIBASE_COMMAND_CONTEXTS, value: {{ .Values.base.contextes | quote }} }
+            {{- end }}
+            - { name: LIQUIBASE_ANALYTICS_ENABLED, value: "false" }
+            - { name: LIQUIBASE_SHOW_BANNER, value: "false" }
+            - name: LIQUIBASE_COMMAND_PASSWORD
+              valueFrom: { secretKeyRef: { name: {{ $secret }}, key: TELESOIN_BD_MOTDEPASSE } }
+          resources:
+            {{- toYaml .Values.migration.ressources | nindent 12 }}
+          volumeMounts:
+            - { name: base-autorite, mountPath: /certificats-base, readOnly: true }
+            - { name: temporaire, mountPath: /tmp }
+            {{- include "telesoin.montageCsi" . | nindent 12 }}
+      volumes:
+        - name: temporaire
+          emptyDir: { sizeLimit: 256Mi }
+        {{- include "telesoin.volumeAutoriteBase" (dict "racine" $racine "configMap" "migration-base-autorite" "secret" $secret) | nindent 8 }}
+        {{- include "telesoin.volumeCsi" (dict "racine" $racine "classe" "telesoin-migration") | nindent 8 }}

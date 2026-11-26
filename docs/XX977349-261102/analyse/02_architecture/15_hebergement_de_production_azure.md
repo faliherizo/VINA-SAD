@@ -274,7 +274,8 @@ Procédure : `05_gouvernance/22_procedure_de_destruction_en_fin_de_contrat.md`. 
 | Effet réel de l'immuabilité verrouillée sur le conteneur des témoins (refus de suppression, versions retenues, en-têtes de politique renvoyés) | Azurite ne l'applique pas; exige le compte de stockage réel (ADR-0134) | 16.14 |
 | Rôles prédéfinis réellement portés par `azure_pg_admin`, version du serveur, `log_statement` à `none` | Constat sur le serveur réel; l'essai vaut pour le cas le plus strict (ADR-0134) | 16.12, 18.11 |
 
-Restes logiciels nommés par ce choix : manifestes Kubernetes (à planifier). **Réalisés le 2026-11-26 (ADR-0134)** :
+Restes logiciels nommés par ce choix : manifestes Kubernetes — **réalisés le 2026-11-26 (ADR-0136)** : chart Helm
+`telesoin/deploiement/kubernetes/telesoin`, vérifié sur une grappe locale, guide [`docs/deploiement/04-azure-aks.md`](../../../deploiement/04-azure-aks.md). **Réalisés le 2026-11-26 (ADR-0134)** :
 l'adaptateur Azure Blob du coffre des témoins, et l'essai des migrations sous un administrateur non super-utilisateur
 (§ 12).
 

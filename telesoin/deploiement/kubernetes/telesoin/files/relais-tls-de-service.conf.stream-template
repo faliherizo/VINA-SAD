@@ -1,0 +1,28 @@
+# ---------------------------------------------------------------------------
+# Relais TLS d'un service interne (Devis 16.9 — ADR-0131) : clamd (antivirus), LiveKit (signalisation et API du
+# serveur média), ActiveMQ Artemis (courtier temps réel). Gabarit lu au démarrage par l'image nginx (envsubst).
+#
+#   TELESOIN_TLS_SERVICE_PORT    port TLS ouvert au réseau de la pile (3311, 7443, 61614)
+#   TELESOIN_TLS_SERVICE_AMONT   port du service sur la boucle locale (3310, 7880, 61613)
+#
+# Certificat et clé du service dans /certificats (public.crt, private.key) : autorité interne de l'hébergeur, ou
+# certificats d'essai produits par generer-certificats-d-essai.sh. Le client vérifie le certificat et le nom.
+# ---------------------------------------------------------------------------
+server {
+    listen ${TELESOIN_TLS_SERVICE_PORT} ssl;
+
+    ssl_certificate     /certificats/public.crt;
+    ssl_certificate_key /certificats/private.key;
+
+    # Mêmes réglages que le relais public (relais-tls.conf.template) : TLS 1.2 et 1.3 seulement, suites ECDHE + AEAD.
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305;
+    ssl_prefer_server_ciphers off;
+    ssl_session_tickets off;
+    ssl_handshake_timeout 10s;
+
+    proxy_pass 127.0.0.1:${TELESOIN_TLS_SERVICE_AMONT};
+    proxy_connect_timeout 5s;
+    # Connexions longues : voie temps réel et signalisation média restent ouvertes, analyses de gros fichiers.
+    proxy_timeout 1h;
+}

@@ -1,0 +1,9 @@
+apiVersion: v2
+name: telesoin
+description: >-
+  Télésoin sur Kubernetes (production sur Azure AKS, ADR-0133 et ADR-0136) — API, interface, antivirus, serveur média,
+  courtier temps réel en paire, migrations sous le propriétaire du schéma; PostgreSQL est le service géré, hors grappe.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+kubeVersion: ">=1.30.0-0"

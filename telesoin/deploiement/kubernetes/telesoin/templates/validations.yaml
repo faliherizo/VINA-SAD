@@ -1,0 +1,27 @@
+{{- /*
+Refus du rendu plutôt qu'un déploiement à moitié configuré : avec le Key Vault, chaque identifiant de l'abonnement est
+exigé (⛔ tant que l'abonnement n'est pas souscrit), et la base doit avoir son autorité propre.
+*/ -}}
+{{- if not (has .Values.secrets.fournisseur (list "keyvault" "kubernetes")) }}
+{{- fail (printf "secrets.fournisseur doit valoir « keyvault » ou « kubernetes », non « %s »" .Values.secrets.fournisseur) }}
+{{- end }}
+{{- if eq .Values.secrets.fournisseur "keyvault" }}
+{{- $_ := required "secrets.keyVault.nom est requis avec le fournisseur keyvault" .Values.secrets.keyVault.nom }}
+{{- $_ := required "secrets.keyVault.locataire est requis avec le fournisseur keyvault" .Values.secrets.keyVault.locataire }}
+{{- $_ := required "identites.api.clientId est requis avec le fournisseur keyvault" .Values.identites.api.clientId }}
+{{- $_ := required "identites.migration.clientId est requis avec le fournisseur keyvault" .Values.identites.migration.clientId }}
+{{- $_ := required "identites.services.clientId est requis avec le fournisseur keyvault" .Values.identites.services.clientId }}
+{{- $_ := required "base.autoritePem est requis avec le fournisseur keyvault : autorité publique du serveur géré" .Values.base.autoritePem }}
+{{- end }}
+{{- if and .Values.entree.actif (not .Values.entree.hote) }}
+{{- fail "entree.hote est requis quand l'entrée est active (nom public, E-13)" }}
+{{- end }}
+{{- if and .Values.media.actif (not .Values.media.ipPublique) }}
+{{- fail "media.ipPublique est requis : adresse annoncée dans les candidats ICE (--node-ip)" }}
+{{- end }}
+{{- if lt (int .Values.api.repliques) 2 }}
+{{- fail "api.repliques doit valoir au moins 2 (Devis 17.5, ADR-0049)" }}
+{{- end }}
+{{- if not .Values.base.contextes }}
+{{- fail "base.contextes ne peut être vide : Liquibase sans contexte joue aussi les données de démonstration (« production » ou « demo »)" }}
+{{- end }}

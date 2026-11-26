@@ -15,11 +15,13 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.List;
+import javax.sql.DataSource;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
+import org.springframework.jdbc.datasource.DelegatingDataSource;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.testcontainers.containers.Container.ExecResult;
 import org.testcontainers.containers.GenericContainer;
@@ -140,5 +142,36 @@ class TlsVersLaBaseTest {
                 "essai-tls"), List.of(verifiee), true).run(null)).doesNotThrowAnyException();
         assertThatThrownBy(() -> new GardeDuTransportVersLaBase(new DriverManagerDataSource(requise, "telesoin",
                 "essai-tls"), List.of(requise), true).run(null)).hasMessageContaining("verify-full");
+    }
+
+    @Test
+    @DisplayName("la garde lit le TLS de la connexion même sous le rôle applicatif endossé (ADR-0090, ADR-0114)")
+    void gardeSousLeRoleApplicatif() throws SQLException {
+        try (Connection admin = connexion("sslmode=verify-full&sslrootcert=" + autorite);
+             Statement instruction = admin.createStatement()) {
+            instruction.execute("create role role_applicatif_tls nologin");
+            instruction.execute("create role execution_tls login password 'essai-execution'");
+            instruction.execute("grant role_applicatif_tls to execution_tls");
+        }
+        String verifiee = adresse("sslmode=verify-full&sslrootcert=" + autorite);
+        DataSource sousLeRole = new DelegatingDataSource(new DriverManagerDataSource(verifiee, "execution_tls",
+                "essai-execution")) {
+            @Override
+            public Connection getConnection() throws SQLException {
+                Connection connexion = super.getConnection();
+                try (Statement role = connexion.createStatement()) {
+                    role.execute("select set_config('role', 'role_applicatif_tls', false)");
+                }
+                return connexion;
+            }
+        };
+
+        assertThatCode(() -> new GardeDuTransportVersLaBase(sousLeRole, List.of(verifiee), true).run(null))
+                .doesNotThrowAnyException();
+        try (Connection connexion = sousLeRole.getConnection(); Statement instruction = connexion.createStatement();
+             ResultSet resultat = instruction.executeQuery("select current_user")) {
+            resultat.next();
+            assertThat(resultat.getString(1)).isEqualTo("role_applicatif_tls");
+        }
     }
 }

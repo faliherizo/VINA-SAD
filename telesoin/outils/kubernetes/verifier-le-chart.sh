@@ -1,0 +1,321 @@
+#!/usr/bin/env bash
+# ---------------------------------------------------------------------------
+# Vérifie le chart Helm de Télésoin (ADR-0136) sans abonnement Azure.
+#
+#   outils/kubernetes/verifier-le-chart.sh               rendu, schémas, puis déploiement réel sur une grappe k3d
+#   outils/kubernetes/verifier-le-chart.sh --sans-grappe rendu et schémas seulement (rapide, sans Docker)
+#
+#   TELESOIN_GARDER_LA_GRAPPE=1   laisse la grappe en place à la fin (sinon détruite, même en cas d'échec)
+#
+# Étapes :
+#   1. fichiers partagés avec docker-compose identiques (relais TLS, livekit.yaml);
+#   2. helm lint des trois jeux de valeurs (production, démonstration, local);
+#   3. helm template + kubeconform strict (Kubernetes 1.31), SecretProviderClass validée par le schéma de sa CRD
+#      (catalogue datreeio), à défaut ignorée en le disant; refus du rendu de production sans les valeurs ⛔;
+#   4. grappe k3d (k3s : son contrôleur de politiques réseau applique les NetworkPolicy, sans Calico ni Cilium),
+#      espace de noms en Pod Security « restricted », PostgreSQL en pod (TLS), secrets Kubernetes à la place du CSI;
+#      rendu de production soumis à l'admission du serveur (dry-run) : aucune violation « restricted »;
+#   5. installation : migrations jouées par le travail, API prête, interface servie en TLS vérifié et relayant l'API,
+#      configuration de l'interface identique à celle du point d'entrée de l'image, paire de courtiers reliée;
+#   6. politiques réseau : un pod quelconque ne joint ni la base ni l'API; le même pod, aux étiquettes de l'API, joint
+#      la base (témoin positif); un pod privilégié est refusé.
+# ---------------------------------------------------------------------------
+set -euo pipefail
+
+RACINE="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+CHART="$RACINE/deploiement/kubernetes/telesoin"
+GRAPPE=telesoin-verification
+ESPACE=telesoin
+K8S_VERSION=1.31.0
+SANS_GRAPPE=0
+[ "${1:-}" = "--sans-grappe" ] && SANS_GRAPPE=1
+
+TRAVAIL="$(mktemp -d)"
+echecs=0
+etape() { printf '\n== %s\n' "$*"; }
+ok() { printf '  ok : %s\n' "$*"; }
+echec() { printf '  ÉCHEC : %s\n' "$*" >&2; echecs=$((echecs + 1)); }
+
+nettoyer() {
+    rm -rf "$TRAVAIL"
+    if [ "$SANS_GRAPPE" = 0 ] && [ "${TELESOIN_GARDER_LA_GRAPPE:-0}" != 1 ] && command -v k3d >/dev/null \
+        && k3d cluster list -o json 2>/dev/null | grep -q "\"name\":\"$GRAPPE\""; then
+        k3d cluster delete "$GRAPPE" >/dev/null 2>&1 && echo "Grappe $GRAPPE détruite."
+    fi
+}
+trap nettoyer EXIT
+
+outil() {
+    command -v "$1" >/dev/null && return 0
+    if command -v brew >/dev/null; then
+        echo "Installation de $1 (brew)…"
+        brew install "$1" >/dev/null
+    else
+        echo "Outil absent : $1 (https://github.com/$2)" >&2
+        exit 69
+    fi
+}
+outil helm helm/helm
+outil kubeconform yannh/kubeconform
+
+# Valeurs de VALIDATION des identifiants de l'abonnement (⛔) : elles ne servent qu'au rendu, jamais à un déploiement.
+Z=00000000-0000-0000-0000-000000000000
+openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 1 -subj "/CN=Autorite de validation" \
+    -keyout "$TRAVAIL/validation.key" -out "$TRAVAIL/validation.crt" 2>/dev/null
+VALIDATION=(--set images.registre=registre.invalid --set secrets.keyVault.nom=kv-validation
+    --set secrets.keyVault.locataire=$Z --set identites.api.clientId=$Z --set identites.migration.clientId=$Z
+    --set identites.services.clientId=$Z --set base.hote=base.invalid --set-file "base.autoritePem=$TRAVAIL/validation.crt"
+    --set entree.hote=telesoin.invalid --set media.ipPublique=192.0.2.10
+    --set 'base.reseau[0].ipBlock.cidr=192.0.2.0/28' --set 'entree.reseau[0].ipBlock.cidr=192.0.2.16/28')
+
+# ---------------------------------------------------------------------------------------------------------------- 1
+etape "1. Fichiers partagés avec docker-compose"
+for paire in "outils/tls/relais-tls-de-service.nginx.conf:relais-tls-de-service.nginx.conf" \
+             "outils/tls/relais-tls-de-service.conf.stream-template:relais-tls-de-service.conf.stream-template" \
+             "media/livekit.yaml:livekit.yaml"; do
+    source_compose="${paire%%:*}"
+    if cmp -s "$RACINE/$source_compose" "$CHART/files/${paire##*:}"; then
+        ok "$source_compose identique"
+    else
+        echec "$source_compose diffère de deploiement/kubernetes/telesoin/files/${paire##*:} : recopier"
+    fi
+done
+
+# ---------------------------------------------------------------------------------------------------------------- 2
+etape "2. helm lint"
+for jeu in production demonstration local; do
+    supplement=()
+    [ "$jeu" = local ] || supplement=("${VALIDATION[@]}")
+    if helm lint "$CHART" --strict -f "$CHART/values-$jeu.yaml" ${supplement[@]+"${supplement[@]}"} >"$TRAVAIL/lint-$jeu.txt" 2>&1; then
+        ok "values-$jeu.yaml : $(tail -1 "$TRAVAIL/lint-$jeu.txt")"
+    else
+        cat "$TRAVAIL/lint-$jeu.txt" >&2
+        echec "helm lint values-$jeu.yaml"
+    fi
+done
+
+# ---------------------------------------------------------------------------------------------------------------- 3
+etape "3. helm template + kubeconform (Kubernetes $K8S_VERSION, strict)"
+if helm template telesoin "$CHART" -n "$ESPACE" -f "$CHART/values-production.yaml" >/dev/null 2>"$TRAVAIL/refus.txt"; then
+    echec "le rendu de production passe sans les identifiants de l'abonnement"
+else
+    ok "rendu de production refusé sans les valeurs ⛔ : $(grep -o 'error.*' "$TRAVAIL/refus.txt" | head -1)"
+fi
+CATALOGUE='https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
+for jeu in production demonstration local; do
+    supplement=()
+    [ "$jeu" = local ] || supplement=("${VALIDATION[@]}")
+    helm template telesoin "$CHART" -n "$ESPACE" -f "$CHART/values-$jeu.yaml" ${supplement[@]+"${supplement[@]}"} >"$TRAVAIL/rendu-$jeu.yaml"
+    if kubeconform -strict -summary -kubernetes-version "$K8S_VERSION" -schema-location default \
+        -schema-location "$CATALOGUE" "$TRAVAIL/rendu-$jeu.yaml" >"$TRAVAIL/kubeconform-$jeu.txt" 2>&1; then
+        ok "values-$jeu.yaml : $(tail -1 "$TRAVAIL/kubeconform-$jeu.txt")"
+    elif kubeconform -strict -summary -kubernetes-version "$K8S_VERSION" -skip SecretProviderClass \
+        "$TRAVAIL/rendu-$jeu.yaml" >"$TRAVAIL/kubeconform-$jeu.txt" 2>&1; then
+        ok "values-$jeu.yaml : $(tail -1 "$TRAVAIL/kubeconform-$jeu.txt") — SecretProviderClass IGNORÉE (schéma de la CRD injoignable)"
+    else
+        cat "$TRAVAIL/kubeconform-$jeu.txt" >&2
+        echec "kubeconform values-$jeu.yaml"
+    fi
+done
+# Chaque conteneur rendu, de chaque jeu, porte le profil « restricted » : contrôle statique, doublé à l'étape 4 par
+# l'admission du serveur.
+for jeu in production demonstration local; do
+    if python3 - "$TRAVAIL/rendu-$jeu.yaml" <<'PY'
+import sys, yaml
+fautes = []
+for doc in yaml.safe_load_all(open(sys.argv[1])):
+    if not doc or doc.get("kind") not in ("Deployment", "StatefulSet", "Job"):
+        continue
+    pod = doc["spec"]["template"]["spec"]
+    if pod.get("automountServiceAccountToken") is not False:
+        fautes.append(f'{doc["metadata"]["name"]} : jeton de compte de service monté')
+    for c in pod.get("initContainers", []) + pod["containers"]:
+        s = c.get("securityContext", {})
+        nom = f'{doc["metadata"]["name"]}/{c["name"]}'
+        if s.get("readOnlyRootFilesystem") is not True: fautes.append(f"{nom} : système de fichiers inscriptible")
+        if s.get("allowPrivilegeEscalation") is not False: fautes.append(f"{nom} : élévation de privilèges")
+        if s.get("capabilities", {}).get("drop") != ["ALL"]: fautes.append(f"{nom} : capacités non retirées")
+        if s.get("runAsNonRoot") is not True: fautes.append(f"{nom} : root admis")
+        if "resources" not in c or "memory" not in c["resources"].get("limits", {}): fautes.append(f"{nom} : sans limite mémoire")
+if fautes: print("\n".join(fautes))
+sys.exit(1 if fautes else 0)
+PY
+    then ok "values-$jeu.yaml : chaque conteneur en lecture seule, sans capacité, non root, mémoire bornée"
+    else echec "profil restricted incomplet (values-$jeu.yaml)"
+    fi
+done
+
+if [ "$SANS_GRAPPE" = 1 ]; then
+    etape "Grappe locale non demandée (--sans-grappe)"
+    [ "$echecs" = 0 ] && echo "Vérification du chart réussie (sans grappe)." || echo "$echecs échec(s)." >&2
+    exit "$echecs"
+fi
+
+# ---------------------------------------------------------------------------------------------------------------- 4
+etape "4. Grappe k3d, images, espace de noms restricted, base locale"
+outil k3d k3d-io/k3d
+outil kubectl kubernetes/kubectl
+construire() {
+    local image="$1"; shift
+    docker image inspect "$image" >/dev/null 2>&1 || { echo "Construction de $image…"; docker build -q -t "$image" "$@" >/dev/null; }
+}
+construire telesoin-api:k8s-essai "$RACINE/telesoin-api"
+construire telesoin-ui:k8s-essai "$RACINE/telesoin-ui"
+construire telesoin-base:k8s-essai --target base -f "$RACINE/outils/sauvegarde/Dockerfile" "$RACINE/outils"
+construire telesoin-outillage:k8s-essai --target outillage -f "$RACINE/outils/sauvegarde/Dockerfile" "$RACINE/outils"
+for image in nginxinc/nginx-unprivileged:1.29-alpine clamav/clamav:1.4 livekit/livekit-server:v1.9 apache/activemq-artemis:2.40.0; do
+    docker image inspect "$image" >/dev/null 2>&1 || docker pull -q "$image" >/dev/null
+done
+
+k3d cluster delete "$GRAPPE" >/dev/null 2>&1 || true
+k3d cluster create "$GRAPPE" --no-lb --wait --timeout 300s \
+    --k3s-arg "--disable=traefik@server:0" --k3s-arg "--disable=servicelb@server:0" >/dev/null
+export KUBECONFIG="$TRAVAIL/kubeconfig"
+k3d kubeconfig get "$GRAPPE" >"$KUBECONFIG"
+# Une image à la fois, trois essais chacune : sur un hôte chargé, le démon Docker répond parfois 500 à l'import.
+for image in telesoin-api:k8s-essai telesoin-ui:k8s-essai telesoin-base:k8s-essai nginxinc/nginx-unprivileged:1.29-alpine \
+    clamav/clamav:1.4 livekit/livekit-server:v1.9 apache/activemq-artemis:2.40.0; do
+    for essai in 1 2 3; do
+        k3d image import -c "$GRAPPE" "$image" >/dev/null 2>&1 && break
+        [ "$essai" = 3 ] && { echo "Import impossible : $image" >&2; exit 70; }
+        sleep 5
+    done
+done
+ok "grappe $GRAPPE ($(kubectl version -o json | python3 -c 'import json,sys; print(json.load(sys.stdin)["serverVersion"]["gitVersion"])')), images importées"
+
+kubectl create namespace "$ESPACE" >/dev/null
+kubectl label namespace "$ESPACE" pod-security.kubernetes.io/enforce=restricted \
+    pod-security.kubernetes.io/enforce-version=latest pod-security.kubernetes.io/warn=restricted >/dev/null
+
+# Le rendu de PRODUCTION soumis à l'admission du serveur : toute violation « restricted » paraîtrait en avertissement.
+grep -v '^#' "$TRAVAIL/rendu-production.yaml" | python3 -c '
+import sys, yaml
+docs = [d for d in yaml.safe_load_all(sys.stdin) if d and d["kind"] in ("Deployment", "StatefulSet", "Job")]
+print(yaml.safe_dump_all(docs))' >"$TRAVAIL/charges-production.yaml"
+if kubectl apply -n "$ESPACE" --dry-run=server -f "$TRAVAIL/charges-production.yaml" >"$TRAVAIL/admission.txt" 2>&1 \
+    && ! grep -qi "violate\|forbidden" "$TRAVAIL/admission.txt"; then
+    ok "rendu de production admis en « restricted » par le serveur ($(grep -c 'created (server dry run)' "$TRAVAIL/admission.txt") charges de travail)"
+else
+    cat "$TRAVAIL/admission.txt" >&2
+    echec "rendu de production refusé par l'admission « restricted »"
+fi
+
+# Certificats d'ESSAI (même outil que docker-compose) : une autorité éphémère, un certificat aux noms des services.
+# Produits dans l'image d'outillage (OpenSSL 3) : LibreSSL de macOS écrit des clés EC à paramètres explicites, que
+# OpenSSL 3 (libpq, nginx) refuse à la vérification.
+mkdir -p "$TRAVAIL/certificats" && chmod 0777 "$TRAVAIL/certificats"
+docker run --rm -e TELESOIN_CERTIFICATS_JOURS=2 -v "$TRAVAIL/certificats:/certificats" telesoin-outillage:k8s-essai \
+    generer-certificats-d-essai.sh /certificats \
+    postgresql clamav media ui courtier-temps-reel "*.courtier-paire.$ESPACE.svc.cluster.local" >/dev/null
+kubectl -n "$ESPACE" create secret generic telesoin-certificats-internes \
+    --from-file="$TRAVAIL/certificats/ca.crt" --from-file="$TRAVAIL/certificats/public.crt" \
+    --from-file="$TRAVAIL/certificats/private.key" >/dev/null
+alea() { openssl rand -hex 24; }
+MDP_PROPRIETAIRE="$(alea)"; MDP_EXECUTION="$(alea)"; MDP_COURTIER="$(alea)"; CLE_MEDIA="cle$(openssl rand -hex 4)"; SECRET_MEDIA="$(alea)"
+kubectl -n "$ESPACE" create secret generic telesoin-migration \
+    --from-literal=TELESOIN_BD_MOTDEPASSE="$MDP_PROPRIETAIRE" --from-literal=TELESOIN_BD_EXECUTION_MOTDEPASSE="$MDP_EXECUTION" >/dev/null
+kubectl -n "$ESPACE" create secret generic telesoin-api \
+    --from-literal=TELESOIN_BD_MOTDEPASSE="$MDP_EXECUTION" --from-literal=TELESOIN_MEDIA_CLE="$CLE_MEDIA" \
+    --from-literal=TELESOIN_MEDIA_SECRET="$SECRET_MEDIA" --from-literal=TELESOIN_TEMPSREEL_COURTIER_MOT_DE_PASSE="$MDP_COURTIER" \
+    --from-file="$TRAVAIL/certificats/ca.crt" >/dev/null
+kubectl -n "$ESPACE" create secret generic telesoin-media \
+    --from-literal=TELESOIN_MEDIA_CLE="$CLE_MEDIA" --from-literal=TELESOIN_MEDIA_SECRET="$SECRET_MEDIA" >/dev/null
+kubectl -n "$ESPACE" create secret generic telesoin-courtier \
+    --from-literal=ARTEMIS_PASSWORD="$MDP_COURTIER" --from-literal=TELESOIN_COURTIER_GRAPPE_MOTDEPASSE="$(alea)" >/dev/null
+
+kubectl -n "$ESPACE" apply -f "$RACINE/outils/kubernetes/postgresql-local.yaml" >/dev/null
+kubectl -n "$ESPACE" rollout status deployment/postgresql --timeout=180s >/dev/null && ok "PostgreSQL local prêt (TLS exigé)"
+
+# ---------------------------------------------------------------------------------------------------------------- 5
+etape "5. Installation du chart (values-local.yaml)"
+debut=$(date +%s)
+if helm upgrade --install telesoin "$CHART" -n "$ESPACE" -f "$CHART/values-local.yaml" \
+    --set-file "base.autoritePem=$TRAVAIL/certificats/ca.crt" --wait --timeout 20m >"$TRAVAIL/helm.txt" 2>&1; then
+    ok "helm install --wait réussi en $(( $(date +%s) - debut )) s"
+else
+    cat "$TRAVAIL/helm.txt" >&2
+    kubectl -n "$ESPACE" get pods -o wide >&2 || true
+    kubectl -n "$ESPACE" logs job/migration --all-containers >&2 || true
+    echec "installation du chart"
+fi
+kubectl -n "$ESPACE" get pods -o wide
+
+migration="$(kubectl -n "$ESPACE" logs job/migration -c migrations 2>/dev/null | grep -E 'Liquibase command .update. was executed successfully|UPDATE SUMMARY|Run: ' | tr '\n' ' ')"
+compte="$(kubectl -n "$ESPACE" logs job/migration -c compte-d-execution 2>/dev/null | tail -1)"
+[ -n "$migration" ] && ok "migrations : $migration" || echec "aucune trace de migration réussie"
+[ -n "$compte" ] && ok "compte d'exécution : $compte" || echec "compte d'exécution non préparé"
+
+psql_local() { kubectl -n "$ESPACE" exec deploy/postgresql -- psql -X -A -t -U telesoin -d telesoin -c "$1"; }
+ok "changements appliqués : $(psql_local 'select count(*) from databasechangelog') ; propriétaire des tables : $(psql_local "select string_agg(distinct tableowner, ',') from pg_tables where schemaname = 'public'")"
+demo="$(psql_local "select count(*) from databasechangelog where contexts like '%demo%'")"
+[ "$demo" = 0 ] && ok "contexte « production » : aucun changement de démonstration appliqué" \
+    || echec "$demo changements de démonstration appliqués sous le contexte « production »"
+connecte="$(psql_local "select string_agg(distinct usename, ',') from pg_stat_activity where datname = 'telesoin' and backend_type = 'client backend' and usename <> 'telesoin'")"
+[ "$connecte" = "telesoin_execution" ] && ok "l'API est connectée sous le seul compte d'exécution ($connecte)" \
+    || echec "comptes connectés inattendus : « $connecte »"
+
+pret="$(kubectl -n "$ESPACE" exec deploy/api -c api -- wget -q -O - http://127.0.0.1:8080/actuator/health/readiness 2>/dev/null || true)"
+[ "$pret" = '{"status":"UP"}' ] && ok "API prête : $pret" || echec "API non prête : $pret"
+
+kubectl -n "$ESPACE" port-forward service/ui 18443:8443 >/dev/null 2>&1 &
+relais=$!
+sleep 3
+page="$(curl -s --cacert "$TRAVAIL/certificats/ca.crt" --resolve ui:18443:127.0.0.1 https://ui:18443/ | grep -o '<title>[^<]*</title>' || true)"
+[ -n "$page" ] && ok "interface servie en TLS vérifié (nom « ui ») : $page" || echec "interface non servie"
+statut_api="$(curl -s -o /dev/null -w '%{http_code}' --cacert "$TRAVAIL/certificats/ca.crt" --resolve ui:18443:127.0.0.1 https://ui:18443/api/openapi || true)"
+case "$statut_api" in
+    401|403) ok "relais /api de l'interface vers l'API : $statut_api (refus de l'API sans session, attendu)" ;;
+    *) echec "relais /api : statut $statut_api" ;;
+esac
+csp_pod="$(curl -s -D - -o /dev/null --cacert "$TRAVAIL/certificats/ca.crt" --resolve ui:18443:127.0.0.1 https://ui:18443/ | grep -i '^content-security-policy' | tr -d '\r' || true)"
+kill "$relais" 2>/dev/null || true
+
+# La configuration montée doit être celle qu'écrirait le point d'entrée de l'image, aux mêmes variables.
+attendu="$(docker run --rm --entrypoint sh -e TELESOIN_ENVIRONNEMENT=recette -e TELESOIN_VERSION=0.1.0 \
+    -e TELESOIN_MEDIA_ORIGINE=wss://telesoin.local telesoin-ui:k8s-essai -c \
+    '/docker-entrypoint.d/40-configuration-telesoin.sh >/dev/null && cat /etc/nginx/politique-contenu.conf /usr/share/nginx/html/assets/configuration.json')"
+servi="$(kubectl -n "$ESPACE" exec deploy/ui -c ui -- cat /etc/nginx/politique-contenu.conf /usr/share/nginx/html/assets/configuration.json)"
+[ "$attendu" = "$servi" ] && ok "configuration de l'interface identique à celle du point d'entrée de l'image" \
+    || { diff <(echo "$attendu") <(echo "$servi") >&2 || true; echec "configuration de l'interface divergente"; }
+[ -n "$csp_pod" ] && ok "politique de contenu servie : ${csp_pod:0:90}…" || echec "politique de contenu absente"
+
+grappe_courtier="$(kubectl -n "$ESPACE" logs courtier-0 -c artemis 2>/dev/null | grep -c 'AMQ221027' || true)"
+[ "${grappe_courtier:-0}" -ge 1 ] && ok "paire de courtiers reliée en TLS (AMQ221027 : pont de grappe connecté, courtier-0)" \
+    || echec "pont de grappe des courtiers non connecté"
+liens="$(kubectl -n "$ESPACE" logs deploy/api -c api 2>/dev/null | grep -i -E 'courtier|clamav|antivirus' | grep -i -E 'tls|connect|relais' | head -2 | cut -c1-160 || true)"
+[ -n "$liens" ] && echo "  (journal de l'API) $liens"
+
+# ---------------------------------------------------------------------------------------------------------------- 6
+etape "6. Politiques réseau et Pod Security"
+# Un pod neuf n'est soumis à ses politiques qu'une fois son adresse propagée au moteur : la sonde attend d'abord que
+# le DNS (seule sortie admise à tous) réponde, puis essaie sa cible dix fois sur 30 s. Une seule réussite vaut « JOINT » :
+# un refus n'est jamais un simple retard de propagation.
+sonde() { # nom, étiquettes, hôte, port
+    local commande="for i in \$(seq 30); do nc -z -w 2 kube-dns.kube-system.svc.cluster.local 53 && break; sleep 2; done; r=REFUSE; for i in \$(seq 10); do nc -z -w 3 $3 $4 && { r=JOINT; break; }; sleep 3; done; echo \$r"
+    kubectl -n "$ESPACE" run "$1" --restart=Never --image=nginxinc/nginx-unprivileged:1.29-alpine --image-pull-policy=Never \
+        --labels="$2" --overrides='{"spec":{"automountServiceAccountToken":false,"securityContext":{"runAsNonRoot":true,"runAsUser":101,"seccompProfile":{"type":"RuntimeDefault"}},"containers":[{"name":"sonde","image":"nginxinc/nginx-unprivileged:1.29-alpine","imagePullPolicy":"Never","command":["sh","-c","'"$commande"'"],"securityContext":{"allowPrivilegeEscalation":false,"readOnlyRootFilesystem":true,"capabilities":{"drop":["ALL"]}}}]}}' >/dev/null
+    kubectl -n "$ESPACE" wait --for=jsonpath='{.status.phase}'=Succeeded "pod/$1" --timeout=180s >/dev/null 2>&1 || true
+    kubectl -n "$ESPACE" logs "$1" 2>/dev/null | tail -1
+    kubectl -n "$ESPACE" delete pod "$1" --wait=false >/dev/null 2>&1 || true
+}
+r="$(sonde intrus-base app=intrus postgresql 5432)"
+[ "$r" = REFUSE ] && ok "pod non autorisé → postgresql:5432 : bloqué" || echec "pod non autorisé → postgresql:5432 : $r"
+r="$(sonde intrus-api app=intrus api 8080)"
+[ "$r" = REFUSE ] && ok "pod non autorisé → api:8080 : bloqué" || echec "pod non autorisé → api:8080 : $r"
+r="$(sonde intrus-clamav app=intrus clamav 3311)"
+[ "$r" = REFUSE ] && ok "pod non autorisé → clamav:3311 : bloqué" || echec "pod non autorisé → clamav:3311 : $r"
+r="$(sonde temoin-api "app.kubernetes.io/name=telesoin,app.kubernetes.io/instance=telesoin,app.kubernetes.io/component=api" postgresql 5432)"
+[ "$r" = JOINT ] && ok "témoin aux étiquettes de l'API → postgresql:5432 : joint (la politique distingue, elle n'isole pas tout)" \
+    || echec "témoin aux étiquettes de l'API → postgresql:5432 : $r"
+if kubectl -n "$ESPACE" run privilegie --restart=Never --image=nginxinc/nginx-unprivileged:1.29-alpine \
+    --image-pull-policy=Never --privileged >"$TRAVAIL/privilegie.txt" 2>&1; then
+    kubectl -n "$ESPACE" delete pod privilegie --wait=false >/dev/null 2>&1 || true
+    echec "pod privilégié admis dans l'espace de noms"
+else
+    ok "pod privilégié refusé : $(grep -o 'violates PodSecurity "restricted:[^"]*"' "$TRAVAIL/privilegie.txt" | head -1)"
+fi
+
+etape "Bilan"
+kubectl -n "$ESPACE" get deploy,statefulset,job,hpa,pdb,networkpolicy
+if [ "$echecs" = 0 ]; then echo "Vérification du chart réussie."; else echo "$echecs échec(s)." >&2; fi
+exit "$echecs"
