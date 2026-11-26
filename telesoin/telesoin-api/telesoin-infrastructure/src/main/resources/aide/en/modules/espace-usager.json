@@ -1,0 +1,101 @@
+{
+  "ecrans": [
+    {
+      "surface": "WEB",
+      "chemin": "/mon-suivi",
+      "titre": "My follow-up",
+      "pourQui": "Patient",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "What you have to do today — measurements and questionnaires —, what you have already sent, and your exchanges with your care team."
+        },
+        {
+          "titre": "Submitting a measurement",
+          "texte": "“Enter my measurement”, type in the value, then “Send”; “Cancel” closes the form. “Send” stays inactive until the value is greater than zero. A period or a comma can be used for decimals."
+        },
+        {
+          "titre": "Answer the questions",
+          "texte": "“Answer the questions”, then “Send my answers”. Optional questions are marked “(optional)”."
+        },
+        {
+          "titre": "If you run into trouble",
+          "texte": "“This measurement was expected”: you can take it now. If your follow-up does not appear, “Try again”. “No follow-up attached to your account”: your care team can check your registration."
+        },
+        {
+          "titre": "In an emergency",
+          "texte": "Dial 911: the application does not replace a call to your care team."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/mes-acces",
+      "titre": "The people I support",
+      "pourQui": "Family caregiver, living environment staff",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Each person who has authorized you, and what they allow you to see and do. What is not authorized is shown too, for example “Submit a measurement — not authorized”."
+        },
+        {
+          "titre": "Opening a follow-up",
+          "texte": "“Open their follow-up” takes you to the person's space, as long as their follow-up is ongoing. A completed follow-up can still be viewed for what was sent, but there is nothing left to do."
+        },
+        {
+          "titre": "Rule",
+          "texte": "The person can withdraw an access at any time, and the change takes effect immediately."
+        },
+        {
+          "titre": "If you run into trouble",
+          "texte": "“No access for now”: no one has authorized you yet. The clinical team is the one that collects this authorization."
+        }
+      ]
+    }
+  ],
+  "parcours": [
+    {
+      "titre": "Sending your measurements",
+      "pourQui": "Patient",
+      "roles": [
+        "ROLE_TS_USAGER"
+      ],
+      "etapes": [
+        {
+          "titre": "Doing what is asked today",
+          "texte": "Your space shows one thing at a time. If a device transmits on its own, you have nothing to enter."
+        },
+        {
+          "titre": "Answering the questions",
+          "texte": "A few questions, sometimes one more depending on your answers. You can go back before sending."
+        },
+        {
+          "titre": "Writing to your team",
+          "texte": "Your messages stay in the application and are shared with your care team. In an emergency, dial 911: messaging does not replace a call."
+        },
+        {
+          "titre": "Deciding who sees your follow-up",
+          "texte": "My account screen. There you see who has access to your record, and you can withdraw that access yourself. The withdrawal takes effect immediately."
+        }
+      ]
+    },
+    {
+      "titre": "Supporting a person",
+      "pourQui": "Family caregiver, living environment staff",
+      "roles": [
+        "ROLE_TS_PROCHE",
+        "ROLE_TS_MILIEU_VIE"
+      ],
+      "etapes": [
+        {
+          "titre": "Seeing who has authorized you",
+          "texte": "The people I support screen. It is the patient who opens this access, from their own account — no one can do it on their behalf."
+        },
+        {
+          "titre": "Within the limits of what is consented",
+          "texte": "Viewing their measurements, entering measurements for them, receiving their alerts: each of these scopes is granted separately, and can be withdrawn separately."
+        }
+      ]
+    }
+  ]
+}

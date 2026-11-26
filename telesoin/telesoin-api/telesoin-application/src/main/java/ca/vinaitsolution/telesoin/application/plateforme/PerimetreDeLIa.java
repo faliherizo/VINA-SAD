@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.application.plateforme;
 
+import ca.vinaitsolution.telesoin.domain.libelle.LangueDeLibelle;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.plateforme.AssujettissementALAutorisationIa;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
@@ -25,6 +26,10 @@ import java.util.Optional;
  * <p>La fiche est assemblée au démarrage à partir des libellés traduits; une rubrique manquante empêche
  * le démarrage, comme pour les modules (RG-103-6) : un inventaire incomplet ne se découvre pas le jour où
  * l'organisme le demande. Le moteur, lui, se lit à chaque consultation : il dépend de l'établissement.
+ *
+ * <p>Nom, finalité, sources et fiche se lisent aussi dans la langue de l'écran (critère 1.2, ADR-0122) : une fiche
+ * n'est servie dans une autre langue que si toutes ses rubriques y sont rédigées, sinon elle reste entière en
+ * français — jamais un mélange — et la vue dit sa langue.
  */
 public class PerimetreDeLIa {
 
@@ -90,36 +95,51 @@ public class PerimetreDeLIa {
      * @param assujettissement     pourquoi : son module, son moteur (un modèle), ou rien — des règles
      *                             déterministes, qui ne sont pas un système d'IA au sens de 10.26
      *                             (ADR-0020); le registre le dit plutôt que de le taire
+     * @param langue               langue du nom, de la finalité, des sources et de la fiche (ADR-0122)
      */
     public record VueSystemeDIa(String cle, String nom, String module, String finalite, String sources, String moteur,
                                 boolean transmetHorsDuParc, boolean soumisALAutorisation, String assujettissement,
-                                VueFicheIa fiche, VueMoteursDuSysteme moteurs) {
+                                VueFicheIa fiche, VueMoteursDuSysteme moteurs, String langue) {
     }
 
-    private record Textes(String nom, String finalite, String sources, VueFicheIa fiche) {
+    private record Textes(String nom, String finalite, String sources, VueFicheIa fiche, LangueDeLibelle langue) {
+
+        static Textes de(List<String> lus, LangueDeLibelle langue) {
+            return new Textes(lus.get(0), lus.get(1), lus.get(2),
+                    new VueFicheIa(lus.get(3), lus.get(4), lus.get(5), lus.get(6), lus.get(7)), langue);
+        }
     }
 
     private final CatalogueDesModules catalogue;
     private final List<DeclarationDeSysteme> declarations;
+    private final TraductionDesLibelles traduction;
+    private final Map<String, List<String>> cles = new LinkedHashMap<>();
     private final Map<String, Textes> textes = new LinkedHashMap<>();
 
     public PerimetreDeLIa(CatalogueDesModules catalogue, List<DeclarationDeSysteme> declarations,
                           TraductionDesLibelles traduction) {
         this.catalogue = catalogue;
         this.declarations = List.copyOf(declarations);
+        this.traduction = traduction;
         for (DeclarationDeSysteme declaration : this.declarations) {
             SystemeDIa systeme = systeme(declaration, declaration.moteurs().offerts().getFirst());
-            List<String> cles = new ArrayList<>(List.of(systeme.cleNom(), systeme.cleFinalite(), systeme.cleSources()));
-            cles.addAll(systeme.clesDeLaFiche());
-            List<String> lus = cles.stream().map(cle -> traduire(traduction, systeme.cle(), cle)).toList();
-            textes.put(systeme.cle(), new Textes(lus.get(0), lus.get(1), lus.get(2),
-                    new VueFicheIa(lus.get(3), lus.get(4), lus.get(5), lus.get(6), lus.get(7))));
+            List<String> clesDuSysteme = new ArrayList<>(
+                    List.of(systeme.cleNom(), systeme.cleFinalite(), systeme.cleSources()));
+            clesDuSysteme.addAll(systeme.clesDeLaFiche());
+            cles.put(systeme.cle(), List.copyOf(clesDuSysteme));
+            textes.put(systeme.cle(), Textes.de(clesDuSysteme.stream()
+                    .map(cle -> traduire(traduction, systeme.cle(), cle)).toList(), LangueDeLibelle.FRANCAIS));
         }
     }
 
-    /** Les systèmes, tels qu'ils servent cet établissement aujourd'hui. */
+    /** Les systèmes, tels qu'ils servent cet établissement aujourd'hui, décrits en français. */
     public List<VueSystemeDIa> usagesPour(IdentifiantEtablissement etablissement) {
-        return declarations.stream().map(declaration -> vue(declaration, etablissement)).toList();
+        return usagesPour(etablissement, LangueDeLibelle.FRANCAIS);
+    }
+
+    /** Les mêmes, décrits dans la langue demandée quand chaque fiche y est rédigée, en français sinon. */
+    public List<VueSystemeDIa> usagesPour(IdentifiantEtablissement etablissement, LangueDeLibelle langue) {
+        return declarations.stream().map(declaration -> vue(declaration, etablissement, langue)).toList();
     }
 
     /** Les moteurs offerts pour un système déclaré. */
@@ -132,11 +152,12 @@ public class PerimetreDeLIa {
         return modules.situationDeLIaLe(jour, catalogue);
     }
 
-    private VueSystemeDIa vue(DeclarationDeSysteme declaration, IdentifiantEtablissement etablissement) {
+    private VueSystemeDIa vue(DeclarationDeSysteme declaration, IdentifiantEtablissement etablissement,
+                              LangueDeLibelle langue) {
         MoteursDIa<?> moteurs = declaration.moteurs();
         MoteurDIa retenu = moteurs.retenuPour(etablissement);
         SystemeDIa systeme = systeme(declaration, retenu);
-        Textes texte = textes.get(systeme.cle());
+        Textes texte = textesEn(systeme.cle(), langue);
         VueMoteursDuSysteme vueMoteurs = new VueMoteursDuSysteme(VueMoteurIa.de(retenu),
                 moteurs.offerts().stream().map(VueMoteurIa::de).toList(), moteurs.offreUnChoix(),
                 moteurs.historiquePour(etablissement).stream().map(VueChoixDeMoteurIa::de).toList(),
@@ -145,7 +166,19 @@ public class PerimetreDeLIa {
         return new VueSystemeDIa(systeme.cle(), texte.nom(), systeme.module().valeur(), texte.finalite(),
                 texte.sources(), systeme.moteur(), systeme.transmetHorsDuParc(),
                 systeme.estSoumisALAutorisation(moduleSoumis(declaration)), systeme.assujettissement().name(),
-                texte.fiche(), vueMoteurs);
+                texte.fiche(), vueMoteurs, texte.langue().code());
+    }
+
+    /** La fiche entière dans cette langue si chacune de ses rubriques y est rédigée, sinon entière en français. */
+    private Textes textesEn(String systeme, LangueDeLibelle langue) {
+        Textes francais = textes.get(systeme);
+        if (LangueDeLibelle.FRANCAIS.equals(langue)) {
+            return francais;
+        }
+        List<Optional<String>> lus = cles.get(systeme).stream().map(cle -> traduction.traduire(cle, langue)).toList();
+        return lus.stream().allMatch(Optional::isPresent)
+                ? Textes.de(lus.stream().map(Optional::orElseThrow).toList(), langue)
+                : francais;
     }
 
     private SystemeDIa systeme(DeclarationDeSysteme declaration, MoteurDIa moteur) {

@@ -20,5 +20,19 @@
     "usager": "11111111-1111-4111-8111-111111111111",
     "moisFrancais": "\\b(janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)\\b",
     "moisAnglais": "\\b(January|February|March|April|May|June|July|August|September|October|November|December)\\b"
+  },
+  "aide": {
+    "titreFrancais": "Sur l'écran « Tableau de bord populationnel »",
+    "titreAnglais": "User guide",
+    "sectionAnglaise": "In the “Population dashboard” screen",
+    "ecransAnglais": "The screens",
+    "titreDeLEcranAnglais": "Population dashboard"
+  },
+  "dictionnaire": {
+    "titreAnglais": "Data dictionary",
+    "avisAnglais": "Table and column descriptions, and the reasons for what the export leaves out, are written in French"
+  },
+  "gouvernance": {
+    "titreAnglais": "AI governance"
   }
 }

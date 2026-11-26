@@ -196,3 +196,59 @@ describe('Langage d’expressions — propriétés propres au navigateur', () =>
     expect(estRecevable(question('TEXTE'), 'libre')).toBeTrue();
   });
 });
+
+/** Critère 1.2 (ADR-0122) — les messages du langage et des anomalies d'une saisie, par clé et dans la langue de l'écran. */
+describe('Langage d’expressions — messages par clé', () => {
+  const ANGLAIS: Readonly<Record<string, string>> = {
+    'ecran.expressions.expression-invalide': 'Invalid expression (position {{position}}): {{detail}}',
+    'ecran.expressions.fonction-inconnue': 'the function “{{fonction}}” does not exist.',
+    'ecran.evaluation-formulaire.obligatoire': '“{{question}}” is required.',
+    'ecran.evaluation-formulaire.question-inconnue': 'Unknown question in this questionnaire: {{cle}}.',
+  };
+  const enAnglais = (cle: string, parametres: Readonly<Record<string, unknown>> = {}): string =>
+    (ANGLAIS[cle] ?? cle).replace(/\{\{(\w+)\}\}/g, (_, nom: string) => String(parametres[nom]));
+
+  function refus(source: string): ExpressionInvalide {
+    try {
+      Expression.analyser(source);
+    } catch (erreur) {
+      return erreur as ExpressionInvalide;
+    }
+    throw new Error(`« ${source} » aurait dû être refusée`);
+  }
+
+  it('rédige le refus en français par défaut, et dans la langue de l’écran sur demande', () => {
+    const erreur = refus('inconnue(1)');
+
+    expect(erreur.cle).toBe('ecran.expressions.fonction-inconnue');
+    expect(erreur.parametres).toEqual({ fonction: 'inconnue' });
+    expect(erreur.message).toBe('Expression invalide (position 0) : la fonction « inconnue » n\'existe pas.');
+    expect(erreur.traduire(enAnglais)).toBe('Invalid expression (position 0): the function “inconnue” does not exist.');
+  });
+
+  it('chaque refus porte une clé livrée et ses paramètres', () => {
+    const sources = ['', "'ouvert", '1.', '1 < 2 < 3', '(1', 'et', '1 +', '@', ')', 'si(1)',
+      `${'('.repeat(21)}1${')'.repeat(21)}`, `'${'a'.repeat(201)}'`, `${'A'.repeat(65)}`, '1234567890123456',
+      'x'.repeat(501), Array.from({ length: 101 }, () => '1').join('+'),
+      `somme(${Array.from({ length: 51 }, () => '1').join(',')})`];
+    for (const source of sources) {
+      const erreur = refus(source);
+      expect(erreur.message).withContext(source).toMatch(/^Expression invalide \(position \d+\) : \S/);
+      expect(erreur.message).withContext(source).not.toContain('{{');
+    }
+  });
+
+  it('les anomalies d’une saisie suivent la langue de l’écran; le message d’une validation reste celui de l’auteur', () => {
+    const definition = {
+      questions: [{ code: 'Q', libelle: 'Poids', type: 'NUMERIQUE', choix: [], obligatoire: true }],
+      validations: [{ code: 'V', expression: 'faux', message: 'Message de l’auteur.', codeQuestion: 'Q' }],
+    };
+
+    const francais = evaluerFormulaire(definition, { X: '1' }, 0).anomalies.map((anomalie) => anomalie.message);
+    const anglais = evaluerFormulaire(definition, { X: '1' }, 0, enAnglais).anomalies.map((anomalie) => anomalie.message);
+
+    expect(francais).toEqual(['Question inconnue dans ce questionnaire : X.', '« Poids » est obligatoire.',
+      'Message de l’auteur.']);
+    expect(anglais).toEqual(['Unknown question in this questionnaire: X.', '“Poids” is required.', 'Message de l’auteur.']);
+  });
+});

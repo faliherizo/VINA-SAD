@@ -1,0 +1,30 @@
+{
+  "ecrans": [
+    {
+      "surface": "WEB",
+      "chemin": "/essai",
+      "titre": "Écran d'essai",
+      "pourQui": "Intervenante",
+      "etapes": [
+        { "titre": "À quoi sert l'écran", "texte": "Essayer." },
+        { "titre": "En cas de difficulté", "texte": "Recommencer." }
+      ]
+    },
+    {
+      "surface": "MOBILE",
+      "chemin": "essai",
+      "titre": "Onglet d'essai",
+      "pourQui": "Personne suivie",
+      "etapes": [{ "titre": "Saisir", "texte": "Envoyer." }]
+    }
+  ],
+  "parcours": [
+    {
+      "titre": "Parcours d'essai",
+      "pourQui": "Pilote clinique",
+      "roles": ["ROLE_TS_PILOTAGE"],
+      "etapes": [{ "titre": "Commencer", "texte": "Par le début." }]
+    }
+  ],
+  "questions": [{ "question": "Question d'essai ?", "reponse": "Réponse d'essai." }]
+}

@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 
 import { ServiceAide } from './service-aide';
-import { libellesDeLEcran } from '../../noyau/libelles';
+import { CITATION, LibellesDeLInterface, libellesDeLEcran, scinder } from '../../noyau/libelles';
+import { FRANCAIS } from '../../noyau/langues';
 import { LIBELLES_GUIDE_D_USAGE } from './libelles-guide-d-usage';
 
 /**
@@ -16,6 +17,9 @@ import { LIBELLES_GUIDE_D_USAGE } from './libelles-guide-d-usage';
  * dans une question, et une question peut partir chez un fournisseur si l'établissement a configuré
  * un moteur distant. Le dire avant qu'on écrive est le seul moment où cela sert ; le dire après
  * serait un regret.
+ *
+ * <p>Le guide répond depuis le mode d'emploi <strong>français</strong> (ADR-0122) : sa réponse et les sections
+ * qu'il cite s'annoncent en français dans un écran servi en anglais (WCAG 3.1.2).
  */
 @Component({
   selector: 'ts-guide-d-usage',
@@ -62,12 +66,13 @@ import { LIBELLES_GUIDE_D_USAGE } from './libelles-guide-d-usage';
           @if (reponse.issue === 'HORS_SUJET_CLINIQUE') {
             <span class="ts-etiquette">{{ t('ecran.guide-d-usage.question-de-soin') }}</span>
           }
-          <p class="guide-usage__texte">{{ reponse.texte }}</p>
+          <p class="guide-usage__texte" [attr.lang]="langueDuGuide()">{{ reponse.texte }}</p>
 
           @if (reponse.sources.length > 0) {
             <!-- Citer sa source n'est pas une formalité : c'est ce qui permet de vérifier, et ce
                  qui distingue une réponse tirée du mode d'emploi d'une réponse inventée. -->
-            <p class="guide-usage__source">{{ t('ecran.guide-d-usage.d-apres', { sources: reponse.sources.join(' », « ') }) }}</p>
+            @let source = scinder(t('ecran.guide-d-usage.d-apres', { sources: citation }));
+            <p class="guide-usage__source">{{ source[0] }}<span [attr.lang]="langueDuGuide()">{{ reponse.sources.join(separateur()) }}</span>{{ source[1] }}</p>
           }
 
           <p class="guide-usage__signature">{{ reponse.signature }}</p>
@@ -121,8 +126,21 @@ import { LIBELLES_GUIDE_D_USAGE } from './libelles-guide-d-usage';
   `,
 })
 export class GuideDUsage {
-  protected readonly t = libellesDeLEcran(LIBELLES_GUIDE_D_USAGE, { traduit: false });
+  protected readonly t = libellesDeLEcran(LIBELLES_GUIDE_D_USAGE);
   protected readonly service = inject(ServiceAide);
+  private readonly libelles = inject(LibellesDeLInterface);
+  protected readonly citation = CITATION;
+  protected readonly scinder = scinder;
+
+  /** Le français, langue des réponses du guide, quand l'écran en sert une autre; rien sinon. */
+  protected langueDuGuide(): string | null {
+    return this.libelles.langueServie() === FRANCAIS ? null : FRANCAIS;
+  }
+
+  /** Les sections citées, séparées par les guillemets de la phrase qui les cite. */
+  protected separateur(): string {
+    return this.libelles.langueServie() === FRANCAIS ? ' », « ' : '”, “';
+  }
 
   private readonly questionSaisie = signal('');
   protected readonly question = this.questionSaisie.asReadonly();

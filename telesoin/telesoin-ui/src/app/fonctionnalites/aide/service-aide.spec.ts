@@ -25,7 +25,7 @@ describe('Service du mode d’emploi', () => {
       contenu: 'Commencer par le tableau de bord.',
       module: 'telesurveillance',
       surface: null,
-      ecran: null,
+      ecran: null, langue: 'fr',
     },
     {
       titre: 'Mettre un appareil en service',
@@ -34,7 +34,7 @@ describe('Service du mode d’emploi', () => {
       contenu: 'Écran Parc.',
       module: 'objets-connectes',
       surface: null,
-      ecran: null,
+      ecran: null, langue: 'fr',
     },
     {
       titre: 'Les appels sont-ils enregistrés ?',
@@ -43,7 +43,7 @@ describe('Service du mode d’emploi', () => {
       contenu: 'Jamais.',
       module: 'communication',
       surface: null,
-      ecran: null,
+      ecran: null, langue: 'fr',
     },
     {
       titre: 'Tableau de bord populationnel',
@@ -52,7 +52,7 @@ describe('Service du mode d’emploi', () => {
       contenu: 'À quoi sert l’écran — Les alertes ouvertes.',
       module: 'telesurveillance',
       surface: 'WEB',
-      ecran: '/tableau-bord',
+      ecran: '/tableau-bord', langue: 'fr',
     },
     {
       titre: 'Mes mesures',
@@ -61,7 +61,7 @@ describe('Service du mode d’emploi', () => {
       contenu: 'Saisir une mesure — Envoyer.',
       module: 'telesurveillance',
       surface: 'MOBILE',
-      ecran: 'taches',
+      ecran: 'taches', langue: 'fr',
     },
   ];
 

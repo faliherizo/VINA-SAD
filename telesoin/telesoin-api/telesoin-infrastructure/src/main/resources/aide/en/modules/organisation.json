@@ -1,0 +1,64 @@
+{
+  "ecrans": [
+    {
+      "surface": "WEB",
+      "chemin": "/organisation",
+      "titre": "Network organization",
+      "pourQui": "Clinical lead, care worker, registration agent",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "The structure of the establishment: territories (local service networks), administrative units (CLSC, service points, home bases) and teams. The team responsible for an episode receives its tasks; without one, they fall back on the person who registered the patient."
+        },
+        {
+          "titre": "Building the network",
+          "texte": "Reserved for clinical management: “Add” a territory, then a unit in that territory, then “Form a team” — unit, name and members (login identifiers separated by commas)."
+        },
+        {
+          "titre": "Describing a unit",
+          "texte": "“Edit” a unit: its name, its address, its type (CLSC, service point, home base) and the services it offers. Types, services and programs are lists of the establishment: they are completed on the Reference lists screen, without development."
+        },
+        {
+          "titre": "Deactivating without deleting",
+          "texte": "“Deactivate” a territory or a unit removes it from the choices: nothing new is attached to it any more. Patients, workers, teams and settings that name it keep it, and it remains readable. “Reactivate” makes it available again."
+        },
+        {
+          "titre": "Keeping teams up to date",
+          "texte": "“Add a member”, “Remove” a member, “Deactivate” a team: it stops receiving tasks, and the episodes it followed still mention it."
+        },
+        {
+          "titre": "If you run into trouble",
+          "texte": "“The territory is deactivated”: reactivate it before adding a unit to it. A team without members receives nothing. “You do not belong to any team”: ask clinical management to add you to one."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/parametres-locaux",
+      "titre": "Settings by territory",
+      "pourQui": "Establishment administration",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Set, for a territory or an administrative unit, a value different from the establishment's — for example a lower target caseload in a CLSC with long travel distances. Only the settings that the platform reads by location appear here."
+        },
+        {
+          "titre": "Reading where a value comes from",
+          "texte": "Each value shows its origin: “unit”, “territory”, “establishment” or “default”. The most specific prevails: unit, then territory, then establishment, then module default."
+        },
+        {
+          "titre": "Setting a value",
+          "texte": "Choose the location, enter the value and its effective date, then “Save”. A value never applies before its date: today at the earliest."
+        },
+        {
+          "titre": "Return to the inherited value",
+          "texte": "“Return to the inherited value” brings the location back to the value of the level above, starting on the chosen date. Nothing is erased: the history keeps each value, its author and its date."
+        },
+        {
+          "titre": "If you run into trouble",
+          "texte": "“… is deactivated”: a deactivated location no longer receives values; reactivate it on the Organization screen. “applies to the whole establishment”: this setting is configured on the Settings screen."
+        }
+      ]
+    }
+  ]
+}

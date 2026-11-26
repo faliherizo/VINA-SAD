@@ -1,0 +1,562 @@
+{
+  "ecrans": [
+    {
+      "surface": "WEB",
+      "chemin": "/journal",
+      "titre": "Access log",
+      "pourQui": "Account administration, clinical manager",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Every logged act of the establishment: its date, its author, the record concerned and its outcome (“Granted” or “Refused”). Viewing this log also leaves a trace in it."
+        },
+        {
+          "titre": "Choose the period",
+          "texte": "“From” and “To (included)” fields, then “Show”. Without a date: the last seven days. At most 400 days per query. “Previous page” and “Next page” move through the results."
+        },
+        {
+          "titre": "Export",
+          "texte": "“Export the period (CSV)” covers exactly the period displayed, to be provided to the organization on request; the export is itself logged."
+        },
+        {
+          "titre": "Verify integrity",
+          "texte": "“Verify again” recalculates the chain of fingerprints. Note the head fingerprint outside the platform. If the chain is broken, the screen indicates the entry concerned: report it to the security officer."
+        },
+        {
+          "titre": "If something goes wrong",
+          "texte": "“No act over this period”: widen the period. “The verification could not be done”: try again in a moment. Entries prior to sealing remain exportable, but cannot be verified."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/utilisation",
+      "titre": "Platform usage",
+      "pourQui": "Clinical manager, evaluation",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "What the platform is actually used for, measured from the log of acts: active workers, acts, notes and intervention time, calls, and seats opened, occupied or unused."
+        },
+        {
+          "titre": "Choose the period",
+          "texte": "“7 days”, “30 days” or “90 days”."
+        },
+        {
+          "titre": "If something goes wrong",
+          "texte": "“No act logged over the period”: choose a longer period."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/parametres",
+      "titre": "Settings",
+      "pourQui": "Account administration",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "The establishment's dated settings, presented by module."
+        },
+        {
+          "titre": "Set a value",
+          "texte": "Enter the value, the “Starting on” date, then “Set”. The value in effect is shown next to the field, and “History” expands the past values."
+        },
+        {
+          "titre": "Rules",
+          "texte": "A new value applies from the chosen date — today at the earliest — and the old one remains in the history. A value is mandatory and must respect the limits shown; a scheduled value is shown under “Upcoming”. “fuseauHoraire” (plateforme module) is the establishment's time zone, for example America/Toronto: it determines the day on which an effective date begins and the boundaries of the access log. Identite module: “connexionInstitutionnelleObligatoire” refuses the local password for staff, except for local access authorized by operations; “verrouillageApresEchecs” and “verrouillageDureeMinutes” control account lockout; “sessionInactiviteMinutes” closes an inactive session; “reauthentificationApresMinutes” sets the age beyond which a sensitive action asks for your identity again; “revalidationInstitutionnelleMinutes” limits the duration of a session opened through the identity service. These values apply to sessions opened after their effective date."
+        },
+        {
+          "titre": "If something goes wrong",
+          "texte": "“No setting for your modules”: no active module of the establishment declares a setting."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/libelles-de-l-interface",
+      "titre": "Interface labels",
+      "pourQui": "Account administration",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Rename, for your establishment only, the screens and menus of the interface — the name of a menu, of an entry and the sentence that describes it, the title, the buttons and the headings of the screens converted to keys (home, service requests, services rendered, header), the names of alert levels —, in French as well as in English. The text delivered with the platform remains the reference: you can always return to it. Everyone chooses the language of their interface with the “English” or “Français” button in the header; an untranslated label is displayed in French."
+        },
+        {
+          "titre": "Find a label",
+          "texte": "Enter a word in “Search for a label” then “Search”: the search covers the key, the delivered text and your text, ignoring accents and capitalization. Each row shows the key, then, for each language, the delivered text and yours if there is one, with who entered it and when."
+        },
+        {
+          "titre": "Rename",
+          "texte": "“Edit” opens the field for the chosen language. Enter the new text, then “Save”. The menu changes the next time the interface loads, without a restart; your own screen is reloaded immediately. “Return to the delivered label” restores the original text. “History” shows each change to the key, most recent first; nothing is erased from it."
+        },
+        {
+          "titre": "Rules",
+          "texte": "A label fits on one line, in 1000 characters at most, and contains no angle bracket “< >”, tag or HTML entity. A delivered text that contains a parameter in double braces, such as “{{environnement}}”, must keep it as is: the interface puts the value there when displaying it. Only delivered keys can be renamed."
+        },
+        {
+          "titre": "If something goes wrong",
+          "texte": "“Operation refused”: the message states the rule to follow — empty text, too long, HTML, parameter lost or added. “No label matches”: widen the search or clear it. A menu that keeps the old name is updated the next time the page loads."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/gouvernance-ia",
+      "titre": "AI governance",
+      "pourQui": "Account administration",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "View the organization's written authorizations to use AI and the fact sheet of each system (purpose, data, outputs, limitations, decisions influenced, oversight, evaluation, engine, supplier and place of processing); select the engine for each system; export the inventory."
+        },
+        {
+          "titre": "Select an engine",
+          "texte": "Under “Engines selected and inventory”, choose the engine, the effective date (empty: today) and the reason, then “Select this engine”. An AI model can only be selected under a written authorization in effect on that date; returning to the local rules is always allowed. The choice is dated, kept with your name and logged."
+        },
+        {
+          "titre": "Export the inventory",
+          "texte": "“Export the inventory and fact sheets (JSON)” produces the inventory of systems, their fact sheets, the third parties that receive data and the register of authorizations, as it applies on that day. The export is logged."
+        },
+        {
+          "titre": "Rule",
+          "texte": "Authorizations are not modified here: to change one, send the organization's written document to operations. No engine processed outside Canada is offered (Devis 20.3)."
+        },
+        {
+          "titre": "If something goes wrong",
+          "texte": "“No authorization in effect, and no AI module is activated” describes the normal situation of an establishment without AI. “Not in use today”: the selected engine is a model whose authorization has expired or been withdrawn; select the local rules or have a new authorization recorded. “The register is unavailable at the moment”: try again later."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/evenements-de-securite",
+      "titre": "Security events",
+      "pourQui": "Account administration",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Read the establishment's security events as the supplier reported them (Contrat 10.23.05), with their measures and reports."
+        },
+        {
+          "titre": "Add an observation",
+          "texte": "“Add an observation” on an event: the “Observation” field is mandatory. It is added to the register, dated and signed; nothing in it is modified."
+        },
+        {
+          "titre": "To watch",
+          "texte": "An event not reported to the organization is highlighted with the time elapsed since it became known: the contract requires immediate reporting."
+        },
+        {
+          "titre": "If something goes wrong",
+          "texte": "“No security event recorded”: the register is empty for your establishment."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/donnees",
+      "titre": "Establishment data",
+      "pourQui": "Account administration",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Export all of the establishment's data in an open format, and track the organization's transmission requests."
+        },
+        {
+          "titre": "Export",
+          "texte": "“Export all data (ZIP)” produces an archive: each table in two formats — a UTF-8 CSV file (“donnees” folder) for spreadsheets, and the same in JSON Lines (“donnees-jsonl” folder), which keeps types: numbers, booleans, missing values, ISO 8601 dates — with the data dictionary and a manifest of SHA-256 fingerprints of each file. Authentication secrets are not part of it. The export is logged, and the platform does not keep the packages: save the archive."
+        },
+        {
+          "titre": "Encrypt for the recipient",
+          "texte": "Paste into “Recipient’s OpenPGP public key” the public key designated by the organization (output of gpg --armor --export), then “Register the key”. Each archive is then encrypted for it (.zip.gpg file) and only the holder of the private key can open it: gpg --output donnees.zip --decrypt donnees.zip.gpg. An RSA key of fewer than 3072 bits, or an expired, revoked or private key, is refused, with the reason under the field. “Replace the key” registers a new one. Without a key, the archive is sent unencrypted."
+        },
+        {
+          "titre": "Record a request",
+          "texte": "“Subject of the request”, “Received on” and “Time frame set by the organization” are mandatory, then “Record the request”. The time remaining or the overrun is displayed for each request."
+        },
+        {
+          "titre": "Respond to a request",
+          "texte": "Choose the request under “In response to a request” before exporting: the delivery is recorded automatically."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/exploitation",
+      "titre": "Establishment registry",
+      "pourQui": "Platform operations",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Register, put into service, suspend, reactivate and close establishments. This registry opens and closes tenants; it does not enter any of them."
+        },
+        {
+          "titre": "Register",
+          "texte": "“Code” (permanent) and “Last name”, optionally “Register in preparation” — closed to sessions until it is put into service — and a “Configuration template”, then “Record”. The chosen template is applied to the new establishment in the same action; the summary of its report is displayed under the form, and the full report can be reread in “Configuration templates”."
+        },
+        {
+          "titre": "For each establishment",
+          "texte": "“Administrators” opens an administration account (temporary password of at least 12 characters; the account receives only the administration role). “Modules” activates or deactivates a module, on an optional effective date. “Contract” records the contract and its options. In “Modules”, “Configure” opens a module's settings; “Settings history” there lists each saved version, signed and dated, which can no longer be modified. “Identities” declares the establishment's identity provider (OpenID Connect): button label, issuer, client identifier, reference to the secret in the form env:NOM_DE_VARIABLE — never the secret itself —, identifier claim, then “Save the provider”; the screen states whether the secret is supplied to the server. The same panel holds the inventory of authorized local access: account, reason, justification and review date, at most one year later."
+        },
+        {
+          "titre": "Rules",
+          "texte": "Suspending erases nothing. “Begin closure” and “Close permanently” ask for confirmation: closure is permanent. Deactivating a module deletes no data: it comes back unchanged if the module is reactivated. Only add a scope beyond “openid” (name, email) with the reference of the organization's approval: only the identifier is needed to find the account."
+        },
+        {
+          "titre": "If something goes wrong",
+          "texte": "“Establishment suspended: reactivate it before opening an administration account in it.” An activated AI module remains unavailable as long as no AI authorization is in effect."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/exploitation/modules",
+      "titre": "Module catalogue",
+      "pourQui": "Platform operations",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "List, read-only, the modules that the deployed version can offer: version, dependencies, nature, permissions and status."
+        },
+        {
+          "titre": "Rule",
+          "texte": "The catalogue is declared by the deployed code: it is not modified here. A “Foundation, always active” module cannot be deactivated; the others are activated per establishment, from the establishment registry."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/exploitation/notes-de-version",
+      "titre": "Release notes",
+      "pourQui": "Platform operations",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Write the note for an update, then publish it before it is deployed to production: once published, it appears in the “What’s new” screen of every account from its publication date."
+        },
+        {
+          "titre": "Write a draft",
+          "texte": "“Version number”, “Title”, “Publication planned on” and “Effective date in production” are mandatory; publication comes before the effective date. Each section — new features, changes, known impacts, expected actions — has two areas, one for users and one for administrators: one item per line. Then “Save the draft”."
+        },
+        {
+          "titre": "Edit",
+          "texte": "“Edit” reopens a draft in the form. A published note can no longer be modified: what has been announced stays as announced."
+        },
+        {
+          "titre": "Publish",
+          "texte": "“Publish” freezes the note. Publication is refused on or after the effective date, and for a note without any new feature or change. Only one note per version number."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/exploitation/incidents",
+      "titre": "Operational incidents",
+      "pourQui": "Platform operations",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Read, month by month, the platform incidents reported by monitoring: this is the “significant incidents” section of the operations report."
+        },
+        {
+          "titre": "Where incidents come from",
+          "texte": "Alertmanager sends each alert when it fires and then when it is resolved; Télésoin records it without erasing anything. A repeated alert remains a single incident."
+        },
+        {
+          "titre": "Read the month",
+          "texte": "Choose the month, then “Show”. The table gives the number of incidents by severity, those in progress, the missed time frames and the longest recovery."
+        },
+        {
+          "titre": "Time frames",
+          "texte": "Only P1 and P2 have a recovery time frame in clock hours (3 h). For P3 and P4, no time frame is calculated as long as support hours have not been set."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/exploitation/billetterie",
+      "titre": "Support ticketing",
+      "pourQui": "Platform support",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Handle the support requests of all establishments and those that monitoring opens for a P1 or P2 alert: qualify, take on, comment, resolve, close."
+        },
+        {
+          "titre": "Read the queue",
+          "texte": "Each request shows its reference number, its status, its priority and its deadlines for taking on and resolution; a missed deadline is flagged in words."
+        },
+        {
+          "titre": "Qualify and take on",
+          "texte": "Choose the priority level (Contrat 10.19.01), then “Take on”: the callback is what stops the response time; the resolution time then starts."
+        },
+        {
+          "titre": "Comment and resolve",
+          "texte": "A public comment is read by the requester; check “Internal note” for a note they will not read. “Resolve” requires the fix or workaround applied."
+        },
+        {
+          "titre": "Time frames",
+          "texte": "The targets are those of Devis 14.1 and Contrat 10.19.03, counted in support hours (8 a.m. to 5 p.m., business days, excluding statutory holidays) or by the clock for emergencies; a target that has not been set is not calculated."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/exploitation/evenements-de-securite",
+      "titre": "Security events (operations)",
+      "pourQui": "Platform operations",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Detect, qualify and report security events, document measures and evidence, then produce the post-event report."
+        },
+        {
+          "titre": "Detect and qualify",
+          "texte": "“Run detection”, then “Qualify” each detection: open it as an event or dismiss it, with a mandatory reason. A detection is only a suggestion."
+        },
+        {
+          "titre": "Follow an event",
+          "texte": "“Open an event” (establishment concerned, title, when it became known), then “Report to the organization”, “Record a measure”, “Record evidence”, “Add a supplement” and “Produce the report”."
+        },
+        {
+          "titre": "Rules",
+          "texte": "The moment the event became known starts the reporting time frame: if left empty, it is now. Nothing is erased: each addition is dated and signed."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/cycles-de-vie",
+      "titre": "Life cycles",
+      "pourQui": "Establishment administration",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "It defines the statuses of a task and the actions that move it forward, specific to your establishment. Each publication creates a version; a task already open keeps the rules of the version under which it was created."
+        },
+        {
+          "titre": "Read the version in effect",
+          "texte": "The “Version N in effect” card lists each action in the form “Action: starting status → ending status”, with the required permission and, where applicable, “reason required”."
+        },
+        {
+          "titre": "Compose the next version",
+          "texte": "In “Compose the next version”, “Add a status”, then enter its code, its label and its nature (To do, In progress, Done, Cancelled): the nature is what the queue and the counters read. Check the initial status. “Add a transition”: code, action, starting status, ending status, permission and, if needed, “Reason required”."
+        },
+        {
+          "titre": "Publish",
+          "texte": "“Publish version N” sends the entire version to the server, which checks it. “Start again from the version in effect” discards the changes."
+        },
+        {
+          "titre": "If something goes wrong",
+          "texte": "“Publication refused: …” gives the reason, for example an unreachable status, a status with no way out other than closing the task, or a permission that no module declares. Correct the line concerned and publish again."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/nouveautes",
+      "titre": "What’s new",
+      "pourQui": "Any account",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "It tells you which version of the platform is in service, what the next update will change for you, and what has been delivered."
+        },
+        {
+          "titre": "Version in service",
+          "texte": "The “Version in service” card gives the version, the commit and the build date. “Unknown: built outside the git repository” means the version was built without history: in that case, give the version and the date."
+        },
+        {
+          "titre": "Release notes",
+          "texte": "The “Release notes” card presents each announced update, with its effective date: “Upcoming” until it is deployed, “In effect” afterwards. Each note is published before its deployment and is read by section — new features, changes, known impacts, expected actions — with the intended audience: users or administrators. Read the expected actions before the effective date."
+        },
+        {
+          "titre": "Delivery notes",
+          "texte": "The “Delivery notes” card lists the deliveries, most recent first, with their commit and the requirements delivered."
+        },
+        {
+          "titre": "If something goes wrong",
+          "texte": "“What’s new is unavailable at the moment”: try again later; the version is also shown in the mobile application, Account tab."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/destructions",
+      "titre": "Destruction of information",
+      "pourQui": "Establishment administration",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Read-only: the destruction instructions given by your organization and the documents that attest to them (Contrat 10.23.06). The destruction itself is carried out by operations."
+        },
+        {
+          "titre": "Read an instruction",
+          "texte": "The “Instructions from the organization” card shows each instruction: its scope (one patient or the whole establishment), who gave it, its deadline and its status. Once executed, “Erasure log” expands, table by table, the rows erased, the SHA-256 fingerprint and the tables kept with their reason."
+        },
+        {
+          "titre": "Download the document",
+          "texte": "“Download the document (PDF)” produces the report (one patient) or the certificate (end of contract). It states what was done, and what was not."
+        },
+        {
+          "titre": "If something goes wrong",
+          "texte": "“No destruction instruction”: no instruction has been recorded for your establishment. A destruction request is sent to operations through the channels provided for in the contract."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/exploitation/destructions",
+      "titre": "Destruction of information (operations)",
+      "pourQui": "Platform operations",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Record an organization's destruction instruction, execute it, keep the erasure log for 3 years and produce the certificate (annexe 10.23.06 C)."
+        },
+        {
+          "titre": "Record an instruction",
+          "texte": "In “Record an instruction”, choose the establishment and the scope: one patient (their identifier and the time frame set by the organization) or the whole establishment, possible only if it has been closed. Indicate who gave it on behalf of the organization (name and position) and the date of the instruction, then “Record the instruction”."
+        },
+        {
+          "titre": "Execute",
+          "texte": "“Execute the destruction” opens a confirmation: the destruction is permanent. The server erases in a single transaction, recounts each table and cancels everything if a row remains. “The erasure log has been recorded” confirms the execution."
+        },
+        {
+          "titre": "Certificate",
+          "texte": "“Download the certificate (PDF)” produces the document faithful to the log; the signature fields are to be filled in by the authorized person."
+        },
+        {
+          "titre": "If something goes wrong",
+          "texte": "Destruction of the whole establishment is refused until it is closed, and closure awaits the delivery of the end-of-contract package (Establishment registry screen, “End of contract”)."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/demandes-de-soutien",
+      "titre": "Support requests",
+      "pourQui": "Establishment staff",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Ask platform support for help, get a reference number and follow the request until it is closed."
+        },
+        {
+          "titre": "Open a request",
+          "texte": "Choose the category and the perceived severity, write a subject and describe the problem, without any health information. The reference number (SOU-AAAA-NNNNNN) is displayed immediately: quote it on the phone."
+        },
+        {
+          "titre": "Track",
+          "texte": "The list shows the status, the priority assigned by support and the deadlines for taking on and resolution. “Track” opens the history and lets you add a comment."
+        },
+        {
+          "titre": "Reopen or close",
+          "texte": "A resolved request is closed with one click when the problem is fixed, or reopened with a reason if it comes back."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/soutien",
+      "titre": "Support access",
+      "pourQui": "Establishment administration",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Authorize, refuse or withdraw the access that platform support requests to your establishment (Devis 16.7), and see what it has read. Nothing is opened without your approval; access ends by itself at its expiry, in your establishment's time."
+        },
+        {
+          "titre": "Read a request",
+          "texte": "Each request indicates who is making it, its reason, the support ticket reference, what it allows to be read (settings in effect, usage log without the patient concerned) and the duration requested. Its status is “On hold”, “In progress”, “Refused”, “Revoked” or “Expired”."
+        },
+        {
+          "titre": "Approve or refuse",
+          "texte": "Under a request “On hold”, “Approve” opens access for the duration requested, or for less if you enter a “Duration granted (hours)”. “Refuse” requires a reason. You are asked for your identity again if your last confirmation is old."
+        },
+        {
+          "titre": "Revoke an ongoing access",
+          "texte": "Under an access “In progress”, enter a reason then “Revoke”: support's next read is refused. As long as an access is in progress, a banner indicates it at the top of each page."
+        },
+        {
+          "titre": "See what was read",
+          "texte": "“View the acts” lists each read made under the access, with its scope, its author and its time. The same reads appear in your establishment's access log, marked as made by the platform."
+        },
+        {
+          "titre": "If something goes wrong",
+          "texte": "“Already decided”: another person from administration answered before you; refresh. The maximum duration that can be requested from you is the “soutienDureeMaximaleHeures” setting on the Settings screen."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/exploitation/soutien",
+      "titre": "Support access (operations)",
+      "pourQui": "Platform operations",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Request from an establishment a support access that is justified, limited in time and limited to what needs to be read, then read under that access once the establishment has approved it (Devis 16.7). No health information is accessible this way."
+        },
+        {
+          "titre": "Request access",
+          "texte": "In “Request access”, enter the establishment's code, the reason and the support ticket reference, check what needs to be read (settings in effect, usage log) and the duration in hours, at most the ceiling set by the establishment, then “Send the request”."
+        },
+        {
+          "titre": "Track your requests",
+          "texte": "“Access requests” shows each request and its status. Nothing can be read while it is “On hold”; the expiry is displayed in the establishment's time once access is approved."
+        },
+        {
+          "titre": "Read under an ongoing access",
+          "texte": "Under an access “In progress”, “Read the settings” or “Read the log” displays what the scope allows. Each read is checked at that very moment, linked to the access and added to the establishment's log."
+        },
+        {
+          "titre": "If something goes wrong",
+          "texte": "“Access denied”: the access has expired, been revoked, or does not cover this read; make a new request. Only the person who requested the access can use it."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/exploitation/lecture-analytique",
+      "titre": "Analytical read access (operations)",
+      "pourQui": "Platform operations",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Open and revoke the PostgreSQL read accounts for an establishment's analytical views. An account reads only the pseudonymized views of its establishment's “analytique” schema — never a table, never another establishment —, directly in the database or through the OData feed (Power BI, Excel)."
+        },
+        {
+          "titre": "Open an account",
+          "texte": "Choose the establishment, name the use (for example “powerbi”), then “Open the account”. The establishment must first have activated the “accesEnLectureAnalytique” setting of the “rapports” module."
+        },
+        {
+          "titre": "Deliver the password",
+          "texte": "The password is displayed only once, with the account name, the schema and the address of the OData feed. Deliver it through a secure channel, then “I have delivered the password”. It is not kept anywhere: if it is lost, the account is revoked and another one is opened."
+        },
+        {
+          "titre": "Revoke",
+          "texte": "“Revoke” immediately removes the connection and access to the views, even for a session already open. The account remains in the register, revoked; its name is not reassigned."
+        },
+        {
+          "titre": "If something goes wrong",
+          "texte": "“Operation refused”: read access has not been activated by the establishment, or an account with that name already exists — name another use. Each opening and each revocation is added to the establishment's log."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "question": "Why am I refused access to a screen?",
+      "reponse": "Two messages, two causes. “Screen not accessible”: your authorization does not open it. “Function not offered to your establishment”: the module for this screen is not activated for your establishment. In both cases, contact the person who manages access for your establishment. A screen missing from your navigation bar is not hidden from you by mistake, and its user guide is not displayed either."
+    },
+    {
+      "question": "Why am I asked to confirm my identity?",
+      "reponse": "Some actions are protected: changing a setting or an account in the administration console, exporting or destroying data. If your last proof of identity is too old, a “Confirm your identity” box opens: your password, and your second-factor code if it is activated, or a pass through your establishment's identity service. The action is then redone for you — or, after the identity service, must be redone."
+    },
+    {
+      "question": "Why did my session close?",
+      "reponse": "After a period of inactivity set by your establishment, the session closes: a shared workstation does not stay open to anyone passing by. A session opened through the establishment's identity service must also be revalidated there periodically: the sign-in screen sends you back there automatically, and if your account has been deactivated in the establishment's directory, access is refused."
+    }
+  ]
+}

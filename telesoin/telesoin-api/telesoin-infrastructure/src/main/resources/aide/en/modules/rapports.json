@@ -1,0 +1,108 @@
+{
+  "ecrans": [
+    {
+      "surface": "WEB",
+      "chemin": "/rapports",
+      "titre": "Reports",
+      "pourQui": "Clinical manager, evaluation",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Aggregations of the same facts as the evaluation extraction: the figures cannot diverge."
+        },
+        {
+          "titre": "Produce a report",
+          "texte": "Choose the period (from 7 days to 1 year), then the report. “Export to CSV” saves the report as displayed, filters and sorting included; “What does each column count?” explains each column."
+        },
+        {
+          "titre": "Filter and sort",
+          "texte": "“Add the filter”: a column, a comparison (contains, equal, at least, at most — the last two on number columns) and a value; filters are cumulative. Clicking a column name sorts the table; a second click reverses the order."
+        },
+        {
+          "titre": "Saved views",
+          "texte": "“Save this view” keeps the report, period, filters and sorting under a name. Clinical management can share it with one of its teams or with the establishment. A view keeps no figures: opening it recalculates the report under your own rights. Only the person who saved it can delete it."
+        },
+        {
+          "titre": "See the detail",
+          "texte": "On reports that offer it (request turnaround times), a row's “Detail” lists the requests it counts, with the patient, the team and the turnaround time, and opens each request. The list shows only the requests you would see in the request queue, and viewing it is recorded in the log."
+        },
+        {
+          "titre": "If something goes wrong",
+          "texte": "“No data for this period” is not a zero result: it is the absence of a result. “No row matches the filters”: remove a filter."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/dictionnaire-de-donnees",
+      "titre": "Data dictionary",
+      "pourQui": "Clinical management, evaluation, administration",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Describe each table and each column of the establishment's data: its type, whether it is mandatory and what it means. It is the same dictionary as the one provided in the full data export."
+        },
+        {
+          "titre": "Search",
+          "texte": "Type a table name, a column name or a word from their meaning: only the matching tables remain displayed. Open a table to read its columns."
+        },
+        {
+          "titre": "Download",
+          "texte": "“Download the dictionary (CSV)” saves one row per column, for a spreadsheet or an analysis tool of the establishment."
+        },
+        {
+          "titre": "Rule",
+          "texte": "The dictionary contains no data: only names and meanings. “What the export leaves out” states which tables or columns are not exported, and why."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/constructeur-de-rapports",
+      "titre": "Report builder",
+      "pourQui": "Clinical manager, evaluation",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Compose your own report on the establishment's analytical views — requests, planned occurrences, services rendered —, display it, export it to CSV or save it. Patients are pseudonymized there: no name, no NAM, no clinical text. The views and their columns are those of the data dictionary."
+        },
+        {
+          "titre": "Compose",
+          "texte": "Choose an “Analytical view”, check the columns to show, then “Add a filter” if needed: column, comparison (contains, equal to, at least, at most) and value — a day in yyyy-mm-dd form for a date, “true” or “false” for a checkbox. Check “Count rows by combination of the chosen columns” to get a table of counts."
+        },
+        {
+          "titre": "Display and export",
+          "texte": "“Display the report” shows the first 500 rows; “Export to CSV” downloads up to 50,000, which can be opened in Excel."
+        },
+        {
+          "titre": "Save",
+          "texte": "Name the report, then “Save as a new report”. With the sharing right, it can be shown to the whole establishment. A report keeps only its definition: opening it recalculates it with the current day's data, under your rights. Only its author can update or delete it."
+        },
+        {
+          "titre": "If something goes wrong",
+          "texte": "“Builder not activated”: the establishment's administration activates it through the “constructeurDeRapports” setting of the “rapports” module. “Operation refused”: the message says which column, comparison or value to correct, or that the name is already taken."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/extraction",
+      "titre": "Extraction of evaluation data",
+      "pourQui": "Evaluation, clinical manager",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Download the evaluation datasets, in an open format, with documented columns and identifiers pseudonymized consistently from one extraction to the next."
+        },
+        {
+          "titre": "Extract",
+          "texte": "“Start” and “End” of the period, the format of each dataset — CSV, workbook, JSON or PDF —, then “Extract”."
+        },
+        {
+          "titre": "Rule",
+          "texte": "The period must be filled in, in order, and must not exceed fifteen months."
+        }
+      ]
+    }
+  ]
+}

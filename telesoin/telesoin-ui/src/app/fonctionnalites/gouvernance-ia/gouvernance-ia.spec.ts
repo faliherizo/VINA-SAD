@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { urlApi } from '../../noyau/configuration';
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
+import { LibellesDeLInterface } from '../../noyau/libelles';
 import { GouvernanceIa, PERMISSION_CHOISIR_LE_MOTEUR } from './gouvernance-ia';
 import {
   RegistreIa,
@@ -90,6 +91,7 @@ export const GOUVERNANCE: VueGouvernanceIa = {
       transmetHorsDuParc: false,
       soumisALAutorisation: true,
       assujettissement: 'PAR_SON_MODULE',
+      langue: 'fr',
       fiche: FICHE,
       moteurs: {
         retenu: { ...REGLES, cle: 'assistant-local', signature: 'Assistant local v1' },
@@ -110,6 +112,7 @@ export const GOUVERNANCE: VueGouvernanceIa = {
       transmetHorsDuParc: false,
       soumisALAutorisation: false,
       assujettissement: 'AUCUN_REGLES_DETERMINISTES',
+      langue: 'fr',
       fiche: FICHE,
       moteurs: {
         retenu: REGLES,
@@ -173,7 +176,39 @@ describe('Gouvernance de l’IA — établissement', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.verify();
+    localStorage.removeItem('telesoin.langue');
+    document.documentElement.lang = 'fr';
+  });
+
+  it('ADR-0122 — en anglais : fiche traduite sans annonce, fiche en repli et saisies annoncées en français', async () => {
+    definir(undefined);
+    creer();
+    const choix = TestBed.inject(LibellesDeLInterface).choisirLaLangue('en');
+    http.expectOne(urlApi('/api/interface/libelles')).flush({
+      'ecran.registre-ia.sources': 'Sources: {{sources}}',
+      'ecran.registre-ia.a-partir-2': 'from {{effectifDu}}: {{motif}}',
+    });
+    await choix;
+    await charger({
+      ...GOUVERNANCE,
+      usages: [{ ...GOUVERNANCE.usages[0], nom: 'Home assistant', sources: 'Next measurements', langue: 'en' },
+        { ...GOUVERNANCE.usages[1], moteurs: { ...GOUVERNANCE.usages[1].moteurs, empechement: 'Autorisation expirée' } }],
+    });
+    const racine = fixture.nativeElement as HTMLElement;
+
+    const noms = Array.from(racine.querySelectorAll('.usage__nom'));
+    expect(noms.map((nom) => nom.getAttribute('lang'))).toEqual([null, 'fr']);
+    expect(racine.querySelector('.usage .attenue span')?.parentElement?.textContent).toBe('Sources: Next measurements');
+    expect(racine.querySelector('.usage .attenue span')?.hasAttribute('lang')).toBeFalse();
+    expect(racine.querySelector('.rubriques dd')?.getAttribute('lang')).withContext('rubrique saisie').toBe('fr');
+    const enFrancais = Array.from(racine.querySelectorAll('[lang="fr"]')).map((noeud) => noeud.textContent?.trim());
+    expect(enFrancais).toEqual(jasmine.arrayContaining(['Usagers majeurs', 'Retour aux règles locales', 'Autorisation expirée',
+      'Moteur local seulement · Usagers majeurs']));
+    expect(racine.querySelector('h3[id="choix-interpretation"]')?.getAttribute('lang')).toBe('fr');
+    expect(racine.querySelector('h3[id="choix-assistant"]')?.hasAttribute('lang')).toBeFalse();
+  });
 
   it('montre la situation, les rubriques a) à e), les conditions, les décisions et les usages', async () => {
     creer();

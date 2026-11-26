@@ -1,0 +1,48 @@
+{
+  "ecrans": [
+    {
+      "surface": "WEB",
+      "chemin": "/conservation",
+      "titre": "Retention and purging",
+      "pourQui": "Establishment administration",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Apply the retention schedule approved by your organization (Devis 16.19): how long each category of data is retained, the holds that suspend all purging, and the purges that destroy what has expired, after approval, with their execution report."
+        },
+        {
+          "titre": "Set a retention period",
+          "texte": "In “Retention schedule”, “New version” under the category: choose “To be set”, a period in months or “Permanent retention”, the starting point (enrolment, last activity, end of the last episode, or date of the entry for the log), the effective date and the reference of the schedule's approval, then “Record the version”. Previous versions remain readable under “Versions of…”. As long as a period is to be set, nothing is destroyed. The usage log is retained for at least 12 months."
+        },
+        {
+          "titre": "Purge the attachments of a document category",
+          "texte": "To retain a type of document for less time than the record, create, in the Reference lists screen, a retention category whose retained object is “PIECES_JOINTES” and whose attribute “Code of the targeted attachment category” repeats the code of an attachment category (for example PHOTO_CLINIQUE). Then set its period here, starting from the “Attachment filing”. At expiry, only the attachments of this category filed before the threshold are proposed, patient by patient; on approval, they are erased along with their removals and their shares with partners, and the rest of the record remains. A hold on the patient or on the category retains them."
+        },
+        {
+          "titre": "Archive a record at expiry",
+          "texte": "Under the category of the patient record, “New version”, choose “At expiry: Archive (semi-active retention)”. At expiry, the record is proposed for archiving rather than destruction. On approval by another person, it is sealed in an archive package (the record export), encrypted for the recipient's key if it is registered, filed with its SHA-256 fingerprint, then made read-only: any write to the record is refused, and it leaves the registry list (“Archived records only” box to find it again). A record is archived only once; a hold retains its archiving."
+        },
+        {
+          "titre": "Reread an archived record",
+          "texte": "The “Archived records” section lists each archived record, its package, its format, its size and its fingerprint. “Download the package” returns it as it was sealed, after verifying its fingerprint again; each rereading is recorded in the log, with the patient named. The actual transfer to BAnQ is done outside the platform: download the package and transfer it according to your organization's procedure."
+        },
+        {
+          "titre": "Place or lift a hold",
+          "texte": "In “Holds”, “Place a hold”: target a patient (their identifier, as shown on their file) or a category, indicate the reason and the authority ordering it, then “Place the hold”. As long as it is active, nothing it targets is purged, and neither is the usage log. “Lift” removes it, with its own reason and authority; the lifted hold remains in the history."
+        },
+        {
+          "titre": "Propose, approve or refuse a purge",
+          "texte": "Each day the scheduler proposes what has expired and is not on hold; “Propose a purge” does so immediately. “View details” lists each item, its expiry date and the rule on which it is based. A person other than the one who proposed it checks “I understand that this destruction is irreversible” then “Approve and destroy”, or gives a reason and “Refuse the purge”. A record to be archived is not destroyed: it is sealed, then made read-only."
+        },
+        {
+          "titre": "Read the execution report",
+          "texte": "After approval, “Execution report” states, item by item, what was destroyed (with the destruction instruction, also visible in the Destruction of information screen), spared — on hold or no longer expired at the time of action — or failed. For attachments, “Erased items” names each erased attachment by its identifier. An archived record is reported as “Archived”, with the patient, its package and its SHA-256 fingerprint. The report is retained."
+        },
+        {
+          "titre": "If you run into difficulty",
+          "texte": "“Nothing has expired”: no data has exceeded its period, or the periods are still to be set. “A proposal is already waiting”: first decide on the one that is waiting. “The person who proposes does not approve it”: ask another person in the administration. “This patient's record is archived”: it is read-only; reread it through its package."
+        }
+      ]
+    }
+  ]
+}

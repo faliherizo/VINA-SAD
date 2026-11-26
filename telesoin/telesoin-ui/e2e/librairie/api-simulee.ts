@@ -1769,11 +1769,13 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
    * (ModeDEmploiSurPostgresTest). Déclarée après la doublure générale de « /api/aide », elle la
    * remplace.
    */
-  const modeDEmploi = modeDEmploiLivre();
+  const modeDEmploi = { fr: modeDEmploiLivre('fr'), en: modeDEmploiLivre('en') } as const;
   await page.route('**/api/aide', async (route) => {
     const fermes = new Set(options.ecransFermes ?? []);
+    // Critère 1.2 (ADR-0122) : la langue de la requête, le français à défaut — comme le serveur.
+    const langue = (route.request().headers()['accept-language'] ?? '').slice(0, 2).toLowerCase() === 'en' ? 'en' : 'fr';
     await route.fulfill({
-      json: modeDEmploi.filter((section) => section.ecran === null || !fermes.has(section.ecran)),
+      json: modeDEmploi[langue].filter((section) => section.ecran === null || !fermes.has(section.ecran)),
     });
   });
 

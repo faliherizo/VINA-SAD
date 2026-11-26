@@ -1,0 +1,100 @@
+{
+  "ecrans": [
+    {
+      "surface": "WEB",
+      "chemin": "/services-rendus",
+      "titre": "Services rendered: gaps and corrections to approve",
+      "pourQui": "Clinical manager",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "For each planned intervention of your teams, it reconciles what was authorized (the service request or the intervention plan it stems from), what was planned and what was rendered, and lists the occurrences where the three do not match. It also brings together the corrections to services rendered that are awaiting your approval."
+        },
+        {
+          "titre": "Read the gap queue",
+          "texte": "Choose the period (31 days at most) and, if needed, a team, then “Show”. Each occurrence with a gap states which gaps, in words: no authorization (no request or plan in effect authorizes it), service outside what the request authorizes, past occurrence whose service has not been confirmed, service not fully delivered, service rendered different from the planned service, duration rendered different from the planned duration beyond the establishment's tolerance. “Open the occurrence” leads to its service rendered."
+        },
+        {
+          "titre": "The billed service",
+          "texte": "The lines of provider invoices received on the “Provider invoices” screen join the queue: under each occurrence, the lines that bill it (same patient, same day, same service), with their gaps; a discordant line puts the occurrence in a “Billed by a provider” gap. Lines billed for a patient in the queue without an occurrence they bill are listed separately, under “Billed without a planned occurrence”. The other lines remain on the invoices screen."
+        },
+        {
+          "titre": "Approve or refuse a correction",
+          "texte": "Each correction shows the version in force and the proposed version, its author and its reason. “Approve” makes the correction take effect; “Refuse” requires a reason, and the refused correction remains on file. You never decide on your own correction: another person with permission to approve decides on it. Each decision is logged."
+        },
+        {
+          "titre": "Establishment rules",
+          "texte": "The settings of the “Services rendered” module set the confirmation mechanisms offered, the statuses that require a justification and the duration gap tolerance, in minutes. Three mechanisms produce proof and remain deactivated until the establishment activates them: the patient's signature on the worker's device (drawn, or typed name; the signed summary is sealed), geolocated on-site confirmation (only the finding and the distance rounded to 50 m or more are kept, with the tolerance in metres) and the confirmation call recorded by the team. Each one is also granted through roles; its proof is shown under the version it accompanies. Completion statuses, non-completion reasons and completed tasks are set on the Reference lists screen."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/suivi-des-interventions",
+      "titre": "Intervention tracking",
+      "pourQui": "Clinical manager",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "For a team within your scope and a period, it shows each planned intervention with its status: planned, unassigned, delivered, partially delivered, not delivered, refused, postponed, cancelled, suspended with the patient's services, or replaced. A count gives the number of interventions in each status, zero included."
+        },
+        {
+          "titre": "Where the status comes from",
+          "texte": "Nobody enters it: it is derived. The latest finding in force for the service rendered sets the status (delivered, refused, postponed…). Without a finding, an intervention cancelled in planning is cancelled, an intervention held by a suspension of services is suspended, an intervention scheduled without any worker is unassigned; the others are planned, with the note “moved” if their time has changed. A correction to a service rendered that is awaiting approval does not change the status yet."
+        },
+        {
+          "titre": "Choose the period and filters",
+          "texte": "Choose the team, the period (92 days at most; by default the current month) and, if needed, a status or a worker, then “Show”. The count follows the worker filter; the status filter keeps only the rows with that status. The team sees its interventions, assigned or not, and those where one of its members is assigned elsewhere."
+        },
+        {
+          "titre": "Safety instructions",
+          "texte": "Under the patient, “Safety instructions in effect” recalls the category and text of each instruction recorded on their sheet and in effect today (risk at home, travel instruction, two-person intervention). They are shown only to people who can read the instructions."
+        },
+        {
+          "titre": "If something goes wrong",
+          "texte": "“The period runs from the first to the last day, 92 days at most”: shorten the period. “Choose a tracking status”: the requested status does not exist. “Team not found”: the team is not within your scope."
+        }
+      ]
+    }
+  ],
+  "parcours": [
+    {
+      "titre": "Confirm and correct a service rendered",
+      "pourQui": "Worker, clinical manager",
+      "roles": [
+        "ROLE_TS_INTERVENANT",
+        "ROLE_TS_PILOTAGE"
+      ],
+      "etapes": [
+        {
+          "titre": "Open an occurrence",
+          "texte": "In the calendar, “Service rendered” under an intervention opens what was planned (time, patient, team, service, place, duration, workers), the service rendered and all its versions, and the occurrence's gaps."
+        },
+        {
+          "titre": "Choose the confirmation mechanism",
+          "texte": "The worker assigned to the occurrence confirms the service herself (“Confirmation by the worker”). Clinical management can enter it after the fact (“Administrative entry after the fact”) by citing its source: route sheet, call from the worker. Only the mechanisms that the establishment offers and that your role allows are proposed."
+        },
+        {
+          "titre": "State what was rendered",
+          "texte": "Choose the status: delivered, partially delivered, not delivered, refused, cancelled, postponed or replaced. A service delivered, even partially, states its start, end, actual duration (a break is deducted from it), place and the tasks completed. A service that did not take place has neither period nor task. The service rendered is by default the one that was planned."
+        },
+        {
+          "titre": "Justify",
+          "texte": "When the service was not fully delivered, choose the reason that justifies it; “Other reason” asks for details. The statuses that require a reason are set by the establishment."
+        },
+        {
+          "titre": "Correct",
+          "texte": "A confirmed service cannot be modified: “Propose a correction” adds a new version, with the reason for the correction. It awaits approval by another person; until then, the previous version remains in force. Only one correction can be pending at a time."
+        },
+        {
+          "titre": "First intervention of a request",
+          "texte": "When the intervention stems from a service request, the first service rendered, even partially, records the request's first intervention: it no longer needs to be declared by hand."
+        },
+        {
+          "titre": "If something goes wrong",
+          "texte": "“This service was not fully delivered: choose the reason that justifies it”: choose a reason. “A service is confirmed once rendered”: its end is still to come. “This service is already confirmed”: propose a correction instead. “You cannot approve your own correction”: another person decides on it."
+        }
+      ]
+    }
+  ]
+}

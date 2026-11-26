@@ -1,0 +1,185 @@
+{
+  "ecrans": [
+    {
+      "surface": "WEB",
+      "chemin": "/partenaires",
+      "titre": "Partner directory",
+      "pourQui": "Clinical lead, administration, care worker (read only)",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "It keeps the network's partners and providers to whom the establishment can refer a request: EÉSAD, private seniors' residences, intermediate and family-type resources, other authorized suppliers. Each partner has its contact information, the territories it serves, the services it offers, its capacity, its contact persons and its status."
+        },
+        {
+          "titre": "Registering or editing a partner",
+          "texte": "“Register a partner” opens the partner record: name, type, telephone or email, at least one territory served, at least one service offered, at least one contact person. The capacity (the number of mandates it holds at the same time) is optional; it is compared with the current mandates, without blocking anything. Each change adds a version of the record: the history shows what the partner was at each point in time."
+        },
+        {
+          "titre": "Suspending a partner",
+          "texte": "Choose the “Suspended” status and say why. A suspended partner no longer receives referrals and its portal closes; its mandates and exchanges remain readable."
+        },
+        {
+          "titre": "Partner availability",
+          "texte": "A partner's open record shows the availability it has declared for today (number of new cases it can accept, and until when) and its upcoming declarations. Check it before referring a request; zero places means it is taking none."
+        },
+        {
+          "titre": "Base agreements",
+          "texte": "An agreement states which services the establishment can entrust to the partner, and for what period. A request is referred to a partner only if an agreement in effect covers the requested service. An agreement cannot be changed: a revised agreement is recorded as a new one. Rates are not kept here."
+        },
+        {
+          "titre": "Portal accounts",
+          "texte": "The administration attaches to the partner the account of a person who holds the “Partner” role: this account opens the portal on the partner's behalf. An account is attached to only one partner. Removing an attachment requires a reason and immediately closes the portal to the person."
+        },
+        {
+          "titre": "Rules by partner type",
+          "texte": "On the Reference lists screen, each partner type states whether its partners open the portal (and receive referrals) and whether they confirm the services they deliver. The kinds of reports are configured there too."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/mandats-partenaires",
+      "titre": "Mandates entrusted to partners",
+      "pourQui": "Care worker, clinical lead",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "It brings together the mandates that partners have accepted on your teams' requests: the patient, the service entrusted, the request's due date, the messages exchanged and the deviations or events reported by the partner."
+        },
+        {
+          "titre": "Referring a request to a partner",
+          "texte": "From the request, “Refer to a partner” offers the active partners with an agreement that covers the requested service. The patient must allow sharing with network partners (consent by purpose). The partner accepts or declines from its portal; as long as it has not answered, your team can withdraw the referral. Accepting entrusts a mandate to it; the request remains with your team."
+        },
+        {
+          "titre": "Exchanging with the partner",
+          "texte": "Write to the partner under the mandate. Messages cannot be changed. Attachments are not offered yet."
+        },
+        {
+          "titre": "Handling a report",
+          "texte": "A deviation or an event reported by the partner awaits your handling: state the follow-up you are giving it. The partner is notified in its portal."
+        },
+        {
+          "titre": "End the mandate",
+          "texte": "“End the mandate” requires a reason. The partner can no longer write or report on it; what was exchanged remains readable."
+        },
+        {
+          "titre": "Consent withdrawn",
+          "texte": "If the patient withdraws their consent to sharing with partners, the mandate no longer shows their name or the exchanges, neither to you nor to the partner, and nothing more can be written on it."
+        },
+        {
+          "titre": "Opening an attachment to the partner",
+          "texte": "Nothing in the record is shared by default. On an ongoing mandate, under “Documents open to the partner”, choose a document from the record then “Open to the partner”: the partner will read and download it from its portal, as long as the mandate is ongoing and the patient allows sharing with partners. “Withdraw sharing” closes it to the partner immediately; sharing and withdrawals remain recorded."
+        },
+        {
+          "titre": "Acknowledging or disputing a declared service",
+          "texte": "Under “Services rendered outside the plan”, the partner declares the services delivered on the mandate that you had not planned: day, duration and what was done. “Grant” accepts them; “Dispute” asks for a reason, which the partner will read in its portal. The decision can be made only once."
+        },
+        {
+          "titre": "Accepting or declining a document filed by the partner",
+          "texte": "Under “Documents filed by the partner”, the files the partner has filed wait in quarantine: nothing enters the record on its own. “Download” lets you examine the file. “Accept” asks for the category in which to file the document: it then joins the record's attachments. “Decline” asks for a reason, which the partner will read in its portal. The “Antivirus” line gives the status of the scan; “not scanned” means that no antivirus is connected: you can accept the document, and the acceptance is recorded with that status. The decision can be made only once."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/portail-partenaire",
+      "titre": "Partner portal",
+      "pourQui": "Person from a network partner",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "It shows you what the establishment entrusts to you, and nothing else: your notices, the requests referred to you and your mandates."
+        },
+        {
+          "titre": "Your notices",
+          "texte": "Notices state what is waiting for an action from you (new request to accept or decline, message from the establishment, upcoming due date of a request), then what has changed (request withdrawn, mandate ended, report handled, upcoming end of an agreement). They are in the portal. When a new notice is waiting for you, an email alerts you at the address in your record, at most once an hour: it only says that something new is waiting for you, never what or for whom; open the portal to read it."
+        },
+        {
+          "titre": "Declaring your availability",
+          "texte": "Under “My availability”, enter the period (from, to), the number of new cases you can accept and, if needed, a note, then “Declare”. The most recent declaration covering a day is the one that counts: to close a week, declare zero places for that week. The establishment reads it in the directory before referring a request to you."
+        },
+        {
+          "titre": "Accepting or declining a request",
+          "texte": "“Accept” entrusts a mandate on the request to you. “Decline” requires a reason. You can comment on the request before answering. If no agreement in effect covers the service, the establishment must first renew it."
+        },
+        {
+          "titre": "Exchanging, reporting, confirming",
+          "texte": "Under each mandate, write to the team that follows it and report a deviation or an event that requires follow-up. The visits planned on the request appear under “Visits to confirm”: open one to confirm the service delivered, through the “Confirmation by the partner” mechanism."
+        },
+        {
+          "titre": "What you do not see",
+          "texte": "The patient's record is not open to you. If the patient does not allow sharing with partners, their name and the exchanges are withheld. An ended mandate remains readable, but nothing more can be written on it."
+        },
+        {
+          "titre": "Reading shared documents",
+          "texte": "Under “Shared documents”, you find the documents the establishment has opened to you on your ongoing mandates. “Download” saves the document on your computer: keep it in accordance with your agreement. A document disappears from the list when the establishment withdraws the sharing, when the mandate ends or when the patient no longer allows sharing."
+        },
+        {
+          "titre": "Declaring a service rendered outside the plan",
+          "texte": "On an ongoing mandate, under “Services rendered outside the plan”, enter the day of the service, its duration in minutes and what was done, then “Declare the service”. A service is declared once delivered, never in advance. The establishment acknowledges or disputes it with a reason; the status appears next to the service. Visits that the establishment has planned are confirmed under “Visits to confirm” instead."
+        },
+        {
+          "titre": "Filing a document for the establishment",
+          "texte": "On an ongoing mandate, under “Documents filed by the partner”, give a title, choose a PDF, JPEG or PNG file of 8 MB at most, then “File the document”. The file's content must match its type: a renamed file is refused. The document waits in quarantine until the establishment accepts or declines it; its status and, where applicable, the reason for refusal appear next to it."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/clients-externes",
+      "titre": "External API clients",
+      "pourQui": "Establishment administration",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Admit a partner's system to the external exchange API: it then exchanges with the platform without going through the portal — reading the requests referred to it, answering them, writing on its mandates, declaring its services, filing documents — according to the scopes you grant it. The top of the screen states which token issuer the platform requires, or that none is configured."
+        },
+        {
+          "titre": "Before registering",
+          "texte": "The client must first exist at the token issuer, which gives you its identifier (“client_id”). Then create, in the accounts, a service account with the partner role only, and attach it to the partner in the directory: the system will act under this account, on behalf of this partner only."
+        },
+        {
+          "titre": "Register a client",
+          "texte": "Enter the client's identifier at the issuer and the service account, check the scopes granted, then “Register the client”. Check “Require each token to be bound to the client certificate” if the partner connects using mutual TLS: a token that is not bound to its certificate will then be refused."
+        },
+        {
+          "titre": "Revoke",
+          "texte": "“Revoke” opens the reason field; “Confirm revocation” immediately refuses this client's tokens, even those still valid at the issuer. Revocation cannot be undone: to restore access, register a new client at the issuer."
+        },
+        {
+          "titre": "If you run into trouble",
+          "texte": "“Operation refused”: the message states the rule — unknown account, account holding a role other than partner, client identifier already registered on the platform, no scope checked. A partner whose calls are refused must check that its token comes from the displayed issuer, for the displayed audience, and that it carries the granted scopes. Each admitted call is recorded in the usage log."
+        }
+      ]
+    }
+  ],
+  "parcours": [
+    {
+      "titre": "Entrusting a request to a partner",
+      "pourQui": "Care worker, clinical lead, partner",
+      "roles": [
+        "ROLE_TS_INTERVENANT",
+        "ROLE_TS_PILOTAGE",
+        "ROLE_TS_PARTENAIRE"
+      ],
+      "etapes": [
+        {
+          "titre": "Refer",
+          "texte": "On the request, choose the partner and say why you are referring the request."
+        },
+        {
+          "titre": "The partner answers",
+          "texte": "In its portal, the partner accepts, or declines giving a reason. Acceptance entrusts a mandate to it."
+        },
+        {
+          "titre": "Following the mandate",
+          "texte": "On the “Partner mandates” screen, read the messages, handle the reports and, when the time comes, end the mandate."
+        },
+        {
+          "titre": "If you run into trouble",
+          "texte": "“No agreement in effect with this partner covers the requested service”: register or renew the agreement in the directory. “The patient refused to consent…”: consent to sharing with partners is collected on the Consents screen. “Your account is not attached to any active partner”: the administration must attach your account."
+        }
+      ]
+    }
+  ]
+}

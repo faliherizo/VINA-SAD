@@ -1,0 +1,76 @@
+{
+  "ecrans": [
+    {
+      "surface": "WEB",
+      "chemin": "/interfaces",
+      "titre": "Interface monitoring",
+      "pourQui": "Clinical manager, interface officer",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Monitor the HL7 v2 messages that network systems send to the platform: by feed, the messages received, processed, in error and rejected, duplicates, retries and reception delays. The alerts say what to check: messages in error to retry, rejections to review with the sender, or a feed that has been silent for too long."
+        },
+        {
+          "titre": "Diagnose a message",
+          "texte": "Filter by feed and by status, then “Diagnosis”: each processing of the message is listed with the acknowledgement returned (AA accepted, AE error, AR reject), the HL7 error code, the segment concerned and what needs to be corrected. Descriptions never repeat a patient's identifier."
+        },
+        {
+          "titre": "Retry",
+          "texte": "A message in error or rejected is retried once the cause has been removed — for example, the identifier added to the patient file. The retry rereads the stored, encrypted message as it was received; it is added to the processing history without erasing it. A message already processed is not retried: if it comes back from the sender, it is a duplicate, and it receives the same acknowledgement."
+        },
+        {
+          "titre": "Transmission to I-CLSC",
+          "texte": "The outgoing “iclsc” feed carries the batches transmitted each night to I-CLSC: openings, statuses, assignments and closures of requests, interventions carried out and their corrections, for patients who carry their I-CLSC identifier. Each fact is sent only once. A batch that could not be filed remains in error, stored: it is filed again on the next run, or with “Resume”."
+        },
+        {
+          "titre": "Read the content",
+          "texte": "“Read the content” displays the message segment by segment. It names patients: reading it requires its own permission and is logged."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/faits-iclsc",
+      "titre": "Received from I-CLSC",
+      "pourQui": "Clinical manager",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "See what I-CLSC has filed: requests, episodes, assignments, statuses and I-CLSC identifiers, matched to the patient by their I-CLSC identifier (or by their HIN for an identifier). I-CLSC remains the source system: nothing is applied automatically."
+        },
+        {
+          "titre": "Accept or dismiss",
+          "texte": "“Accept” marks the fact as taken into account; for an identifier, “Add the identifier to the record” adds it to the patient's source identifiers — refused if it is already carried by another file. “Dismiss” requires a reason. The decision is kept with its author and its date."
+        },
+        {
+          "titre": "A batch in error",
+          "texte": "A fact whose patient does not yet carry the I-CLSC identifier leaves its batch in error in interface monitoring (iclsc-entrant feed): add the identifier to the file, then retry the batch. A batch received twice is processed only once."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/changements-de-situation",
+      "titre": "Status changes",
+      "pourQui": "Clinical manager",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Receive, from authorized source systems, changes in a patient's situation: a hospitalization, an admission to residential care, a death or a return home. Each change is an alert to the team, matched to the patient by their source identifier; nothing is suspended automatically."
+        },
+        {
+          "titre": "Suspend services",
+          "texte": "For a hospitalization, a residential care admission or a death, choose the suspension reason, the first day and, if needed, the last, then “Suspend services”. The suspension is the one from the Continuity screen: upcoming interventions are put on hold, and resume on return."
+        },
+        {
+          "titre": "Dismiss the alert",
+          "texte": "If the change has no impact — services already resumed, an error at the source —, write the reason and “Dismiss the alert”. The decision is kept with its author and its date."
+        },
+        {
+          "titre": "Acknowledge a cancellation",
+          "texte": "The source can cancel an admission or a discharge. The change is then shown as cancelled and must be handled again, even if it had been decided: no service is resumed or lifted automatically. Check the situation, adjust the suspension if needed in the Continuity screen, write what you conclude, then “Acknowledge the cancellation”."
+        }
+      ]
+    }
+  ]
+}

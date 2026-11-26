@@ -92,14 +92,15 @@ test.describe('Langue de l’interface (critère 1.2, US-460)', () => {
     await verifierLEtat(page, 'Langue — réception d’une demande en anglais');
   });
 
-  test('un écran encore rédigé en français annonce le français dans une page anglaise; retour au français', async ({ page }) => {
+  test('un contenu rédigé en français annonce le français dans un écran anglais; retour au français (US-489)', async ({ page }) => {
     test.slow();
-    await ouvrir(page, '/aide');
+    await ouvrir(page, '/nouveautes');
     await page.getByRole('button', { name: 'English', exact: true }).click();
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-    await expect(page.locator('main#contenu')).toHaveAttribute('lang', 'fr');
+    await expect(page.locator('main#contenu')).toHaveAttribute('lang', 'en');
+    await expect(page.locator('.note__titre[lang="fr"]').first()).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible();
-    await verifierLEtat(page, 'Langue — écran non traduit dans une page anglaise');
+    await verifierLEtat(page, 'Langue — contenu français dans un écran anglais');
 
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
@@ -268,5 +269,44 @@ test.describe('Langue de l’interface (critère 1.2, US-460)', () => {
     await expect(page.locator('main#contenu')).toHaveAttribute('lang', 'en');
     await expect(date).toHaveText(new RegExp(DONNEES.dates.moisAnglais));
     await verifierLEtat(page, 'Langue — dates de la chronologie en anglais');
+  });
+
+  test('CE-17 — le mode d’emploi se lit en anglais, mêmes sections, page annoncée en anglais (US-487)', async ({ page }) => {
+    test.slow();
+    await ouvrir(page, '/aide?ecran=%2Ftableau-bord');
+    await expect(page.getByRole('heading', { level: 2, name: DONNEES.aide.titreFrancais })).toBeVisible();
+
+    await page.getByRole('button', { name: 'English', exact: true }).click();
+
+    await expect(page.getByRole('heading', { level: 1, name: DONNEES.aide.titreAnglais })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: DONNEES.aide.sectionAnglaise })).toBeVisible();
+    await expect(page.locator('main#contenu')).toHaveAttribute('lang', 'en');
+    await expect(page.locator('.ecran-courant [lang="fr"]')).toHaveCount(0);
+    await expect(page.getByRole('region', { name: DONNEES.aide.ecransAnglais }).locator('details[open] summary'))
+      .toContainText(DONNEES.aide.titreDeLEcranAnglais);
+    await verifierLEtat(page, 'Langue — mode d’emploi en anglais');
+
+    await page.getByRole('button', { name: 'Français', exact: true }).click();
+    await expect(page.getByRole('heading', { level: 2, name: DONNEES.aide.titreFrancais })).toBeVisible();
+  });
+
+  test('CE-18 — dictionnaire de données et gouvernance de l’IA en anglais; ce que la source rédige en français s’annonce en français (US-488)', async ({ page }) => {
+    test.slow();
+    await seConnecter(page, 'administration');
+    await simulerLApi(page);
+    await page.goto('/dictionnaire-de-donnees');
+    await page.getByRole('button', { name: 'English', exact: true }).click();
+
+    await expect(page.getByRole('heading', { level: 1, name: DONNEES.dictionnaire.titreAnglais })).toBeVisible();
+    await expect(page.locator('main#contenu')).toHaveAttribute('lang', 'en');
+    await expect(page.getByText(DONNEES.dictionnaire.avisAnglais)).toBeVisible();
+    await expect(page.locator('.table__signification[lang="fr"]').first()).toBeVisible();
+    await verifierLEtat(page, 'Langue — dictionnaire de données en anglais');
+
+    await page.goto('/gouvernance-ia');
+    await expect(page.getByRole('heading', { level: 1, name: DONNEES.gouvernance.titreAnglais })).toBeVisible();
+    await expect(page.locator('main#contenu')).toHaveAttribute('lang', 'en');
+    await expect(page.locator('.rubriques dd[lang="fr"]').first()).toBeVisible();
+    await verifierLEtat(page, 'Langue — gouvernance de l’IA en anglais');
   });
 });

@@ -1,0 +1,96 @@
+{
+  "ecrans": [
+    {
+      "surface": "WEB",
+      "chemin": "/demandes",
+      "titre": "Service requests",
+      "pourQui": "Worker, clinical manager, enrolment agent",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "The work queue of requests sent to home support: new, urgent, incomplete, assigned, on hold and overdue, with a counter for each category. If your role is limited to your teams, you only see your teams' requests."
+        },
+        {
+          "titre": "Receive a request",
+          "texte": "“Receive a request”: search for the patient by name, then choose the requested service, the source, the priority and the team taking it on. The program, territory, due date and missing items are optional; without a territory, the patient's territory is used. Date the receipt as the day the request arrived."
+        },
+        {
+          "titre": "Handle a request",
+          "texte": "Open a request to take it on, put it on hold, refuse it, close it or reopen it. The actions offered are those of your establishment's life cycle; putting on hold, refusing, closing, cancelling and reopening require a reason."
+        },
+        {
+          "titre": "Assign, prioritize, complete",
+          "texte": "Entrust the request to a member of its team, or hand it back to the team. A reassignment, or a change of priority or due date, requires a reason. Note what is missing to handle it: it then appears among the incomplete requests until you clear the note."
+        },
+        {
+          "titre": "Turnaround times",
+          "texte": "The request shows its milestones: receipt, first assignment, first intervention and taking on, and the time elapsed since receipt. Record the date of the first intervention with the patient. The “Service request turnaround times” report gives their mean, median and percentiles by service and by territory."
+        },
+        {
+          "titre": "Refer to another team",
+          "texte": "“Refer” offers the request to another team, with the reason. The receiving team sees it under “Referrals to handle”, can comment, then accepts — the request is then entrusted to it — or refuses with a reason. As long as no answer has come, your team can withdraw the referral."
+        },
+        {
+          "titre": "History",
+          "texte": "Every action leaves a line: who, when, what changed and why. The history can be neither modified nor erased."
+        },
+        {
+          "titre": "If something goes wrong",
+          "texte": "“… requires a reason”: write the reason for the action. “is not a member of the team”: only a person from the team holding the request can receive it. “Request not found”: it belongs to a team you are not a member of."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/listes-d-attente",
+      "titre": "Waiting lists by service",
+      "pourQui": "Worker, clinical manager, enrolment agent",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "The waiting list of a service: the registered requests, sorted by priority then by registration date, with the number of days each one has been waiting."
+        },
+        {
+          "titre": "Place a request on the list",
+          "texte": "From a request, “Place on a waiting list” puts it on its service's list, at its current priority. A request can only be on a list once at a time."
+        },
+        {
+          "titre": "Change a priority",
+          "texte": "“Change the priority” requires a reason. Every change is kept: “History” shows the original priority and each change, with its author, date and reason."
+        },
+        {
+          "titre": "Remove from the list",
+          "texte": "“Remove from the list” when the person is taken on, refuses the service or moves, with the reason. The registration remains readable in the request's history."
+        },
+        {
+          "titre": "If something goes wrong",
+          "texte": "Empty list: check the selected service; if your role is limited to your teams, you only see your teams' registrations."
+        }
+      ]
+    }
+  ],
+  "parcours": [
+    {
+      "titre": "Receive and refer a service request",
+      "pourQui": "Enrolment agent, worker",
+      "roles": [
+        "ROLE_TS_INSCRIPTION",
+        "ROLE_TS_INTERVENANT"
+      ],
+      "etapes": [
+        {
+          "titre": "Receive",
+          "texte": "Requests screen, “Receive a request”: the patient, the service, the source, the priority and the team. Note what is missing, if anything is."
+        },
+        {
+          "titre": "Take on or refer",
+          "texte": "The team's worker takes the request on, or refers it to the team for the patient's area, which accepts or refuses it with a reason."
+        },
+        {
+          "titre": "If there is no capacity, place it on a waiting list",
+          "texte": "Place the request on its service's list; adjust its priority with a reason as the situation changes, and remove it from the list when it is taken on."
+        }
+      ]
+    }
+  ]
+}

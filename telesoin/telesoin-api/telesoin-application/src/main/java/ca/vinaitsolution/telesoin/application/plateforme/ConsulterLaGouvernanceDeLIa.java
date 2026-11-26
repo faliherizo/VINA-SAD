@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.application.plateforme;
 
+import ca.vinaitsolution.telesoin.domain.libelle.LangueDeLibelle;
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
@@ -45,25 +46,36 @@ public class ConsulterLaGouvernanceDeLIa {
     }
 
     public VueGouvernanceIa pourLExploitation(ContexteAutorisation contexte, String code) {
+        return pourLExploitation(contexte, code, LangueDeLibelle.FRANCAIS);
+    }
+
+    /** Le registre d'un établissement, les systèmes décrits dans la langue de l'écran (ADR-0122). */
+    public VueGouvernanceIa pourLExploitation(ContexteAutorisation contexte, String code, LangueDeLibelle langue) {
         contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
         IdentifiantEtablissement etablissement = new IdentifiantEtablissement(code);
         if (etablissements.parIdentifiant(etablissement).isEmpty()) {
             throw new RessourceIntrouvable("Aucun établissement inscrit sous le code « %s ».".formatted(code));
         }
-        return vue(etablissement);
+        return vue(etablissement, langue);
     }
 
+    /** Le registre de l'établissement, les systèmes décrits en français : celui que l'inventaire exporte. */
     public VueGouvernanceIa pourLEtablissement(ContexteAutorisation contexte) {
-        contexte.exigerPermission("plateforme.gouvernance-ia.consulter", Role.ROLE_TS_ADMINISTRATION);
-        return vue(contexte.etablissement());
+        return pourLEtablissement(contexte, LangueDeLibelle.FRANCAIS);
     }
 
-    private VueGouvernanceIa vue(IdentifiantEtablissement etablissement) {
+    /** Le même registre, les systèmes décrits dans la langue de l'écran (ADR-0122). */
+    public VueGouvernanceIa pourLEtablissement(ContexteAutorisation contexte, LangueDeLibelle langue) {
+        contexte.exigerPermission("plateforme.gouvernance-ia.consulter", Role.ROLE_TS_ADMINISTRATION);
+        return vue(contexte.etablissement(), langue);
+    }
+
+    private VueGouvernanceIa vue(IdentifiantEtablissement etablissement, LangueDeLibelle langue) {
         LocalDate aujourdHui = calendrier.aujourdHui(etablissement);
         ModulesDuTenant etat = modules.de(etablissement);
         return new VueGouvernanceIa(etablissement.code(), perimetre.situation(etat, aujourdHui).name(),
                 etat.autorisations().autorisations().stream()
                         .map(autorisation -> VueAutorisationIa.de(autorisation, aujourdHui)).toList(),
-                perimetre.usagesPour(etablissement));
+                perimetre.usagesPour(etablissement, langue));
     }
 }

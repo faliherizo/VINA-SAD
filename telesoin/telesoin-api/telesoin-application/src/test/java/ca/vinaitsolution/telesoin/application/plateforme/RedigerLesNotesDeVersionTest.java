@@ -59,9 +59,29 @@ class RedigerLesNotesDeVersionTest {
         assertThat(vue.publieePar()).isNull();
         assertThat(vue.publieeA()).isNull();
         assertThat(vue.elements()).containsExactly(
-                new VueElement(RubriqueDeNote.NOUVEAUTE, PublicDeLaNote.UTILISATEURS, "Export JSON Lines"),
-                new VueElement(RubriqueDeNote.ACTION_ATTENDUE, PublicDeLaNote.ADMINISTRATEURS, "Relire le dictionnaire"));
+                new VueElement(RubriqueDeNote.NOUVEAUTE, PublicDeLaNote.UTILISATEURS, "Export JSON Lines", null),
+                new VueElement(RubriqueDeNote.ACTION_ATTENDUE, PublicDeLaNote.ADMINISTRATEURS, "Relire le dictionnaire",
+                        null));
+        assertThat(vue.titreAnglais()).isNull();
+        assertThat(vue.redigeeEnAnglais()).isFalse();
         assertThat(rediger.lister(EXPLOITATION)).containsExactly(vue);
+    }
+
+    @Test
+    @DisplayName("critère 1.2 (ADR-0122) : la version anglaise saisie est retenue, et dite entière ou non")
+    void versionAnglaise() {
+        VueNoteDeVersion vue = rediger.rediger(EXPLOITATION, new Redaction("2.5.0", "Version 2.5.0",
+                LocalDate.of(2026, 11, 30), LocalDate.of(2026, 12, 8), List.of(new ElementSaisi(RubriqueDeNote.NOUVEAUTE,
+                PublicDeLaNote.UTILISATEURS, "Export JSON Lines", "JSON Lines export")), "Release 2.5.0"));
+        VueNoteDeVersion enPartie = rediger.modifier(EXPLOITATION, vue.identifiant(), new Redaction("2.5.0",
+                "Version 2.5.0", LocalDate.of(2026, 11, 30), LocalDate.of(2026, 12, 8),
+                List.of(new ElementSaisi(RubriqueDeNote.NOUVEAUTE, PublicDeLaNote.UTILISATEURS, "Export JSON Lines")),
+                "Release 2.5.0"));
+
+        assertThat(vue.titreAnglais()).isEqualTo("Release 2.5.0");
+        assertThat(vue.elements().getFirst().texteAnglais()).isEqualTo("JSON Lines export");
+        assertThat(vue.redigeeEnAnglais()).isTrue();
+        assertThat(enPartie.redigeeEnAnglais()).isFalse();
     }
 
     @Test

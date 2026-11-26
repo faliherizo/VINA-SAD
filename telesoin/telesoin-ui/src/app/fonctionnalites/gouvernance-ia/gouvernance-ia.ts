@@ -7,7 +7,7 @@ import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
 import { Horloge } from '../../noyau/horloge';
 import { Notifications } from '../../noyau/notifications';
 import { RegistreIa, VueGouvernanceIa, VueMoteurIa, VueSystemeDIa, lieuDuMoteur, natureDuMoteur } from './registre-ia';
-import { libellesDeLEcran } from '../../noyau/libelles';
+import { LibellesDeLInterface, libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_GOUVERNANCE_IA } from './libelles-gouvernance-ia';
 import { LIBELLES_REGISTRE_IA } from './libelles-registre-ia';
 
@@ -30,6 +30,9 @@ export const PERMISSION_CHOISIR_LE_MOTEUR = 'plateforme.gouvernance-ia.choisir-m
  * fournisseur, qui la tient. Le choix du moteur, lui, appartient à l'établissement (ADR-0027) : il se
  * fait ici, daté et motivé, et un modèle n'est retenu que sous autorisation en vigueur — c'est le
  * serveur qui le décide et qui dit pourquoi. L'inventaire et les fiches s'exportent pour l'organisme.
+ *
+ * <p>Critère 1.2 (ADR-0122) : l'écran et la fiche des systèmes suivent la langue choisie; l'inventaire exporté
+ * reste en français, la langue des documents remis à l'organisme.
  */
 @Component({
   selector: 'ts-gouvernance-ia',
@@ -72,7 +75,7 @@ export const PERMISSION_CHOISIR_LE_MOTEUR = 'plateforme.gouvernance-ia.choisir-m
 
           @for (usage of vue.usages; track usage.cle) {
             <div class="systeme">
-              <h3 [id]="'choix-' + usage.cle">{{ usage.nom }}</h3>
+              <h3 [id]="'choix-' + usage.cle" [attr.lang]="langueDe(usage)">{{ usage.nom }}</h3>
               <p class="attenue">{{ t('ecran.gouvernance-ia.moteur-retenu-aujourd-hui', { signature: usage.moteurs.retenu.signature }) }}</p>
               @if (!usage.moteurs.offreUnChoix) {
                 <p class="attenue">{{ t('ecran.gouvernance-ia.la-plateforme-n-offre-qu-un-moteur') }}</p>
@@ -107,7 +110,7 @@ export const PERMISSION_CHOISIR_LE_MOTEUR = 'plateforme.gouvernance-ia.choisir-m
                   </div>
                   <div class="actions">
                     <button type="submit" class="ts-bouton ts-bouton--principal">
-                      {{ t('ecran.gouvernance-ia.retenir-ce-moteur') }}<span class="ts-lecteur-ecran"> — {{ usage.nom }}</span>
+                      {{ t('ecran.gouvernance-ia.retenir-ce-moteur') }}<span class="ts-lecteur-ecran"> — <span [attr.lang]="langueDe(usage)">{{ usage.nom }}</span></span>
                     </button>
                   </div>
                 </form>
@@ -162,7 +165,8 @@ export const PERMISSION_CHOISIR_LE_MOTEUR = 'plateforme.gouvernance-ia.choisir-m
   `,
 })
 export class GouvernanceIa implements OnInit {
-  protected readonly t = libellesDeLEcran({ ...LIBELLES_GOUVERNANCE_IA, ...LIBELLES_REGISTRE_IA }, { traduit: false });
+  protected readonly t = libellesDeLEcran({ ...LIBELLES_GOUVERNANCE_IA, ...LIBELLES_REGISTRE_IA });
+  private readonly libelles = inject(LibellesDeLInterface);
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
 
@@ -179,6 +183,11 @@ export class GouvernanceIa implements OnInit {
 
   ngOnInit(): void {
     void this.charger();
+  }
+
+  /** La langue du nom d'un système quand elle diffère de celle de l'écran (fiche non traduite); rien sinon. */
+  protected langueDe(usage: VueSystemeDIa): string | null {
+    return usage.langue && usage.langue !== this.libelles.langueServie() ? usage.langue : null;
   }
 
   protected libelle(moteur: VueMoteurIa): string {

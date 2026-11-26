@@ -34,7 +34,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Repository
 public class DepotNotesDeVersionJdbc implements DepotNotesDeVersion {
 
-    private static final String NOTES = "select identifiant, numero_de_version, titre, publication_prevue_le, "
+    private static final String NOTES = "select identifiant, numero_de_version, titre, titre_en, publication_prevue_le, "
             + "date_d_effet, redigee_par, redigee_a, publiee_par, publiee_a from note_de_version ";
 
     private final JdbcClient jdbc;
@@ -67,6 +67,7 @@ public class DepotNotesDeVersionJdbc implements DepotNotesDeVersion {
         valeurs.put("identifiant", note.identifiant());
         valeurs.put("numero", contenu.numeroDeVersion());
         valeurs.put("titre", contenu.titre());
+        valeurs.put("titreEn", contenu.titreAnglais());
         valeurs.put("publication", contenu.publicationPrevueLe());
         valeurs.put("effet", contenu.dateDEffet());
         valeurs.put("etat", note.etat().name());
@@ -75,15 +76,15 @@ public class DepotNotesDeVersionJdbc implements DepotNotesDeVersion {
         valeurs.put("publieePar", note.publication().map(NoteDeVersion.Signature::par).orElse(null));
         valeurs.put("publieeA", note.publication().map(signature -> versBase(signature.a())).orElse(null));
         try {
-            int modifiees = jdbc.sql("update note_de_version set numero_de_version = :numero, titre = :titre, "
+            int modifiees = jdbc.sql("update note_de_version set numero_de_version = :numero, titre = :titre, titre_en = :titreEn, "
                     + "publication_prevue_le = :publication, date_d_effet = :effet, etat = :etat, "
                     + "publiee_par = :publieePar, publiee_a = :publieeA where identifiant = :identifiant")
                     .params(valeurs).update();
             if (modifiees == 0) {
-                jdbc.sql("insert into note_de_version (identifiant, numero_de_version, titre, publication_prevue_le, "
-                        + "date_d_effet, etat, redigee_par, redigee_a, publiee_par, publiee_a) values (:identifiant, "
-                        + ":numero, :titre, :publication, :effet, :etat, :redigeePar, :redigeeA, :publieePar, "
-                        + ":publieeA)").params(valeurs).update();
+                jdbc.sql("insert into note_de_version (identifiant, numero_de_version, titre, titre_en, "
+                        + "publication_prevue_le, date_d_effet, etat, redigee_par, redigee_a, publiee_par, publiee_a) "
+                        + "values (:identifiant, :numero, :titre, :titreEn, :publication, :effet, :etat, :redigeePar, "
+                        + ":redigeeA, :publieePar, :publieeA)").params(valeurs).update();
             }
         } catch (DuplicateKeyException concurrente) {
             throw new NoteDeVersionInvalide("Une note annonce déjà la version %s."
@@ -98,9 +99,10 @@ public class DepotNotesDeVersionJdbc implements DepotNotesDeVersion {
         jdbc.sql("delete from note_de_version_element where note = ?").param(note).update();
         for (int rang = 0; rang < elements.size(); rang++) {
             ElementDeNote element = elements.get(rang);
-            jdbc.sql("insert into note_de_version_element (note, rang, rubrique, public_vise, texte) "
-                            + "values (?, ?, ?, ?, ?)")
-                    .params(note, rang + 1, element.rubrique().name(), element.publicVise().name(), element.texte())
+            jdbc.sql("insert into note_de_version_element (note, rang, rubrique, public_vise, texte, texte_en) "
+                            + "values (?, ?, ?, ?, ?, ?)")
+                    .params(note, rang + 1, element.rubrique().name(), element.publicVise().name(), element.texte(),
+                            element.texteAnglais())
                     .update();
         }
     }
@@ -109,7 +111,7 @@ public class DepotNotesDeVersionJdbc implements DepotNotesDeVersion {
     private Map<UUID, List<ElementDeNote>> elements(UUID note) {
         Map<UUID, List<ElementDeNote>> parNote = new LinkedHashMap<>();
         String filtre = note == null ? "" : "where note = :note ";
-        JdbcClient.StatementSpec requete = jdbc.sql("select note, rubrique, public_vise, texte "
+        JdbcClient.StatementSpec requete = jdbc.sql("select note, rubrique, public_vise, texte, texte_en "
                 + "from note_de_version_element " + filtre + "order by note, rang");
         if (note != null) {
             requete = requete.param("note", note);
@@ -117,7 +119,8 @@ public class DepotNotesDeVersionJdbc implements DepotNotesDeVersion {
         requete.query((ResultSet ligne) -> {
             parNote.computeIfAbsent(ligne.getObject("note", UUID.class), cle -> new ArrayList<>())
                     .add(new ElementDeNote(RubriqueDeNote.valueOf(ligne.getString("rubrique")),
-                            PublicDeLaNote.valueOf(ligne.getString("public_vise")), ligne.getString("texte")));
+                            PublicDeLaNote.valueOf(ligne.getString("public_vise")), ligne.getString("texte"),
+                            ligne.getString("texte_en")));
         });
         return parNote;
     }
@@ -130,7 +133,7 @@ public class DepotNotesDeVersionJdbc implements DepotNotesDeVersion {
                 new ContenuDeLaNote(ligne.getString("numero_de_version"), ligne.getString("titre"),
                         ligne.getObject("publication_prevue_le", LocalDate.class),
                         ligne.getObject("date_d_effet", LocalDate.class),
-                        elements.getOrDefault(identifiant, List.of())),
+                        elements.getOrDefault(identifiant, List.of()), ligne.getString("titre_en")),
                 new NoteDeVersion.Signature(ligne.getString("redigee_par"), depuisBase(ligne, "redigee_a")),
                 publieePar == null ? null : new NoteDeVersion.Signature(publieePar, depuisBase(ligne, "publiee_a")));
     }

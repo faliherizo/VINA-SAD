@@ -12,6 +12,12 @@
  * {@code Map}, jamais comme propriétés d'objet — « constructor » ou « __proto__ » ne désignent rien.
  */
 
+import { Parametres, Traduction, livre } from '../noyau/textes-livres';
+import { LIBELLES_EXPRESSIONS } from './libelles-expressions';
+
+/** Les messages du langage d'expressions, par clé (critère 1.2, ADR-0122). */
+export type CleDExpression = Extract<keyof typeof LIBELLES_EXPRESSIONS, string>;
+
 export type Valeur =
   | { readonly nature: 'nombre'; readonly valeur: number }
   | { readonly nature: 'texte'; readonly valeur: string }
@@ -34,13 +40,28 @@ const PROFONDEUR_MAXIMALE = 20;
 const ARGUMENTS_MAXIMUM = 50;
 const PUISSANCES_DE_DIX = [1, 10, 100, 1e3, 1e4, 1e5, 1e6];
 
-/** Expression refusée à l'analyse, avec la position du caractère fautif (à partir de 0). */
+/**
+ * Expression refusée à l'analyse, avec la position du caractère fautif (à partir de 0).
+ *
+ * <p>Le motif est une clé de libellé et ses paramètres (critère 1.2, ADR-0122) : {@link message} le dit en
+ * français, {@link traduire} dans la langue de l'écran qui l'affiche.
+ */
 export class ExpressionInvalide extends Error {
   constructor(
-    message: string,
+    readonly cle: CleDExpression,
     readonly position: number,
+    readonly parametres: Parametres = {},
   ) {
-    super(`Expression invalide (position ${position}) : ${message}`);
+    super('');
+    this.message = this.traduire(livre(LIBELLES_EXPRESSIONS));
+  }
+
+  /** Le refus rédigé avec ces libellés : « Expression invalide (position n) : motif ». */
+  traduire(t: Traduction<CleDExpression>): string {
+    return t('ecran.expressions.expression-invalide', {
+      position: this.position,
+      detail: t(this.cle, this.parametres),
+    });
   }
 }
 
@@ -189,21 +210,17 @@ const estEspace = (c: string): boolean => c === ' ' || c === '\t' || c === '\n' 
 
 function decouper(source: string): readonly Lexeme[] {
   if (/^\s*$/.test(source)) {
-    throw new ExpressionInvalide("l'expression est vide.", 0);
+    throw new ExpressionInvalide('ecran.expressions.vide', 0);
   }
   if (source.length > LONGUEUR_MAXIMALE) {
-    throw new ExpressionInvalide(
-      `une expression tient en ${LONGUEUR_MAXIMALE} caractères.`,
-      LONGUEUR_MAXIMALE,
-    );
+    throw new ExpressionInvalide('ecran.expressions.trop-longue', LONGUEUR_MAXIMALE, {
+      maximum: LONGUEUR_MAXIMALE,
+    });
   }
   const lexemes: Lexeme[] = [];
   const ajouter = (nature: NatureDeLexeme, texteLu: string, position: number): void => {
     if (lexemes.length >= ELEMENTS_MAXIMUM) {
-      throw new ExpressionInvalide(
-        `une expression compte au plus ${ELEMENTS_MAXIMUM} éléments.`,
-        position,
-      );
+      throw new ExpressionInvalide('ecran.expressions.trop-d-elements', position, { maximum: ELEMENTS_MAXIMUM });
     }
     lexemes.push({ nature, texte: texteLu, position });
   };
@@ -218,23 +235,23 @@ function decouper(source: string): readonly Lexeme[] {
       if (curseur < source.length && source.charAt(curseur) === '.') {
         curseur++;
         if (curseur >= source.length || !estChiffre(source.charAt(curseur))) {
-          throw new ExpressionInvalide('un chiffre est attendu après le point décimal.', curseur);
+          throw new ExpressionInvalide('ecran.expressions.chiffre-apres-le-point', curseur);
         }
         while (curseur < source.length && estChiffre(source.charAt(curseur))) curseur++;
       }
       const lu = source.substring(debut, curseur);
       if (lu.replace('.', '').length > CHIFFRES_MAXIMUM) {
-        throw new ExpressionInvalide(`un nombre compte au plus ${CHIFFRES_MAXIMUM} chiffres.`, debut);
+        throw new ExpressionInvalide('ecran.expressions.trop-de-chiffres', debut, { maximum: CHIFFRES_MAXIMUM });
       }
       ajouter('NOMBRE', lu, debut);
     } else if (courant === "'") {
       const fin = source.indexOf("'", debut + 1);
       if (fin < 0) {
-        throw new ExpressionInvalide("le texte ouvert par une apostrophe n'est pas refermé.", debut);
+        throw new ExpressionInvalide('ecran.expressions.texte-non-referme', debut);
       }
       const lu = source.substring(debut + 1, fin);
       if (lu.length > TEXTE_MAXIMUM) {
-        throw new ExpressionInvalide(`un texte compte au plus ${TEXTE_MAXIMUM} caractères.`, debut);
+        throw new ExpressionInvalide('ecran.expressions.texte-trop-long', debut, { maximum: TEXTE_MAXIMUM });
       }
       curseur = fin + 1;
       ajouter('TEXTE', lu, debut);
@@ -246,7 +263,7 @@ function decouper(source: string): readonly Lexeme[] {
         curseur++;
       }
       if (curseur - debut > NOM_MAXIMUM) {
-        throw new ExpressionInvalide(`un nom compte au plus ${NOM_MAXIMUM} caractères.`, debut);
+        throw new ExpressionInvalide('ecran.expressions.nom-trop-long', debut, { maximum: NOM_MAXIMUM });
       }
       ajouter('NOM', source.substring(debut, curseur), debut);
     } else {
@@ -258,7 +275,7 @@ function decouper(source: string): readonly Lexeme[] {
         curseur++;
         ajouter('OPERATEUR', courant, debut);
       } else {
-        throw new ExpressionInvalide(`caractère inattendu « ${courant} ».`, debut);
+        throw new ExpressionInvalide('ecran.expressions.caractere-inattendu', debut, { caractere: courant });
       }
     }
   }
@@ -310,7 +327,7 @@ class Analyseur {
     const racine = this.ou();
     const reste = this.courant();
     if (reste.nature !== 'FIN') {
-      throw new ExpressionInvalide(`élément inattendu « ${reste.texte} ».`, reste.position);
+      throw new ExpressionInvalide('ecran.expressions.element-inattendu', reste.position, { element: reste.texte });
     }
     return racine;
   }
@@ -356,10 +373,7 @@ class Analyseur {
       droite: this.addition(),
     };
     if (this.estComparaison()) {
-      throw new ExpressionInvalide(
-        "deux comparaisons s'enchaînent : reliez-les par « et ».",
-        this.courant().position,
-      );
+      throw new ExpressionInvalide('ecran.expressions.comparaisons-enchainees', this.courant().position);
     }
     return comparee;
   }
@@ -404,7 +418,7 @@ class Analyseur {
       case 'NOM':
         return this.nom(lexeme);
       case 'FIN':
-        throw new ExpressionInvalide("l'expression est incomplète.", lexeme.position);
+        throw new ExpressionInvalide('ecran.expressions.incomplete', lexeme.position);
       default:
         return this.parenthese(lexeme);
     }
@@ -417,7 +431,7 @@ class Analyseur {
       return { sorte: 'litteral', valeur: booleen(nomLu === 'vrai') };
     }
     if (MOTS_RESERVES.has(nomLu)) {
-      throw new ExpressionInvalide(`le mot « ${nomLu} » est mal placé.`, lexeme.position);
+      throw new ExpressionInvalide('ecran.expressions.mot-mal-place', lexeme.position, { mot: nomLu });
     }
     this.avancer();
     if (!this.est('OPERATEUR', '(')) {
@@ -425,7 +439,7 @@ class Analyseur {
     }
     const arite = ARITES.get(nomLu);
     if (!arite) {
-      throw new ExpressionInvalide(`la fonction « ${nomLu} » n'existe pas.`, lexeme.position);
+      throw new ExpressionInvalide('ecran.expressions.fonction-inconnue', lexeme.position, { fonction: nomLu });
     }
     this.avancer();
     this.entrer(lexeme.position);
@@ -440,20 +454,17 @@ class Analyseur {
     this.exigerFermeture();
     this.profondeur--;
     if (argumentsLus.length > ARGUMENTS_MAXIMUM) {
-      throw new ExpressionInvalide(
-        `un appel compte au plus ${ARGUMENTS_MAXIMUM} arguments.`,
-        lexeme.position,
-      );
+      throw new ExpressionInvalide('ecran.expressions.trop-d-arguments', lexeme.position, { maximum: ARGUMENTS_MAXIMUM });
     }
     if (argumentsLus.length < arite[0] || argumentsLus.length > arite[1]) {
-      throw new ExpressionInvalide(`« ${nomLu} » n'attend pas ce nombre d'arguments.`, lexeme.position);
+      throw new ExpressionInvalide('ecran.expressions.nombre-d-arguments', lexeme.position, { fonction: nomLu });
     }
     return { sorte: 'appel', fonction: nomLu, arguments: argumentsLus };
   }
 
   private parenthese(lexeme: Lexeme): Noeud {
     if (!(lexeme.nature === 'OPERATEUR' && lexeme.texte === '(')) {
-      throw new ExpressionInvalide(`élément inattendu « ${lexeme.texte} ».`, lexeme.position);
+      throw new ExpressionInvalide('ecran.expressions.element-inattendu', lexeme.position, { element: lexeme.texte });
     }
     this.avancer();
     this.entrer(lexeme.position);
@@ -465,10 +476,7 @@ class Analyseur {
 
   private exigerFermeture(): void {
     if (!this.est('OPERATEUR', ')')) {
-      throw new ExpressionInvalide(
-        'une parenthèse fermante « ) » est attendue.',
-        this.courant().position,
-      );
+      throw new ExpressionInvalide('ecran.expressions.parenthese-attendue', this.courant().position);
     }
     this.avancer();
   }
@@ -476,10 +484,7 @@ class Analyseur {
   private entrer(position: number): void {
     this.profondeur++;
     if (this.profondeur > PROFONDEUR_MAXIMALE) {
-      throw new ExpressionInvalide(
-        `une expression s'imbrique sur au plus ${PROFONDEUR_MAXIMALE} niveaux.`,
-        position,
-      );
+      throw new ExpressionInvalide('ecran.expressions.trop-imbriquee', position, { maximum: PROFONDEUR_MAXIMALE });
     }
   }
 

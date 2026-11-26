@@ -11,6 +11,7 @@
       "transmetHorsDuParc": false,
       "soumisALAutorisation": true,
       "assujettissement": "PAR_SON_MODULE",
+      "langue": "fr",
       "fiche": {
         "resultats": "Une réponse courte qui cite ses sources dans le dossier, ou une orientation vers l'équipe.",
         "limites": "Ne reçoit ni valeurs de mesures, ni alertes : oriente toute question de santé vers l'équipe.",
@@ -55,6 +56,7 @@
       "transmetHorsDuParc": false,
       "soumisALAutorisation": true,
       "assujettissement": "PAR_SON_MODULE",
+      "langue": "fr",
       "fiche": {
         "resultats": "Une explication tirée du mode d'emploi, citant la section consultée.",
         "limites": "Ne connaît que le mode d'emploi des écrans ouverts à la personne.",
@@ -99,6 +101,7 @@
       "transmetHorsDuParc": false,
       "soumisALAutorisation": false,
       "assujettissement": "AUCUN_REGLES_DETERMINISTES",
+      "langue": "fr",
       "fiche": {
         "resultats": "Une synthèse : observations, pistes et recommandations, signée par son moteur.",
         "limites": "Période bornée, sans identifiant direct; un modèle peut se tromper, d'où la revue.",
@@ -152,6 +155,7 @@
       "transmetHorsDuParc": false,
       "soumisALAutorisation": false,
       "assujettissement": "AUCUN_REGLES_DETERMINISTES",
+      "langue": "fr",
       "fiche": {
         "resultats": "Une alerte portant son niveau, le seuil appliqué et une explication.",
         "limites": "Applique les seuils tels que le protocole les fixe, sans apprentissage.",

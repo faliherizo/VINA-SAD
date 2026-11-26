@@ -45,26 +45,38 @@ public class RedigerLesNotesDeVersion {
         this.identifiants = identifiants;
     }
 
-    /** Un élément tel que saisi. */
-    public record ElementSaisi(RubriqueDeNote rubrique, PublicDeLaNote publicVise, String texte) {
+    /** Un élément tel que saisi, avec sa version anglaise facultative (critère 1.2, ADR-0122). */
+    public record ElementSaisi(RubriqueDeNote rubrique, PublicDeLaNote publicVise, String texte, String texteAnglais) {
+
+        public ElementSaisi(RubriqueDeNote rubrique, PublicDeLaNote publicVise, String texte) {
+            this(rubrique, publicVise, texte, null);
+        }
     }
 
     /** Une note telle que saisie : le domaine en décide la validité. */
     public record Redaction(String numeroDeVersion, String titre, LocalDate publicationPrevueLe, LocalDate dateDEffet,
-                            List<ElementSaisi> elements) {
+                            List<ElementSaisi> elements, String titreAnglais) {
+
+        public Redaction(String numeroDeVersion, String titre, LocalDate publicationPrevueLe, LocalDate dateDEffet,
+                         List<ElementSaisi> elements) {
+            this(numeroDeVersion, titre, publicationPrevueLe, dateDEffet, elements, null);
+        }
     }
 
-    public record VueElement(RubriqueDeNote rubrique, PublicDeLaNote publicVise, String texte) {
+    /** @param texteAnglais {@code null} si l'élément n'a pas de version anglaise */
+    public record VueElement(RubriqueDeNote rubrique, PublicDeLaNote publicVise, String texte, String texteAnglais) {
     }
 
     /**
      * @param publieePar {@code null} pour un brouillon
      * @param publieeA   {@code null} pour un brouillon
+     * @param titreAnglais {@code null} si la note n'a pas de titre anglais
+     * @param redigeeEnAnglais titre et éléments ont leur version anglaise : la note se lit en anglais
      */
     public record VueNoteDeVersion(UUID identifiant, String numeroDeVersion, String titre,
                                    LocalDate publicationPrevueLe, LocalDate dateDEffet, EtatDeLaNote etat,
                                    String redigeePar, Instant redigeeA, String publieePar, Instant publieeA,
-                                   List<VueElement> elements) {
+                                   List<VueElement> elements, String titreAnglais, boolean redigeeEnAnglais) {
 
         public static VueNoteDeVersion de(NoteDeVersion note) {
             ContenuDeLaNote contenu = note.contenu();
@@ -73,7 +85,8 @@ public class RedigerLesNotesDeVersion {
                     note.redaction().a(), note.publication().map(NoteDeVersion.Signature::par).orElse(null),
                     note.publication().map(NoteDeVersion.Signature::a).orElse(null),
                     contenu.elements().stream().map(element -> new VueElement(element.rubrique(),
-                            element.publicVise(), element.texte())).toList());
+                            element.publicVise(), element.texte(), element.texteAnglais())).toList(),
+                    contenu.titreAnglais(), contenu.estRedigeeEnAnglais());
         }
     }
 
@@ -134,6 +147,7 @@ public class RedigerLesNotesDeVersion {
         List<ElementSaisi> saisis = redaction.elements() == null ? List.of() : redaction.elements();
         return new ContenuDeLaNote(redaction.numeroDeVersion(), redaction.titre(), redaction.publicationPrevueLe(),
                 redaction.dateDEffet(), saisis.stream()
-                .map(saisi -> new ElementDeNote(saisi.rubrique(), saisi.publicVise(), saisi.texte())).toList());
+                .map(saisi -> new ElementDeNote(saisi.rubrique(), saisi.publicVise(), saisi.texte(),
+                        saisi.texteAnglais())).toList(), redaction.titreAnglais());
     }
 }

@@ -1,0 +1,194 @@
+{
+  "ecrans": [
+    {
+      "surface": "WEB",
+      "chemin": "/tableau-bord",
+      "titre": "Population dashboard",
+      "pourQui": "Care worker, clinical manager",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "The establishment's open alerts, highest priority first, with four indicators: open alerts, urgent or critical, time limit exceeded, oldest alert. The response time for each level is an establishment setting (“delaiPriseEnCharge…Minutes” of the remote monitoring module); by default, 48 hours for an information alert, 24 for a watch alert, 4 for an urgent one, 1 for a critical one."
+        },
+        {
+          "titre": "Sort the queue",
+          "texte": "Filters by level: “All”, “Critical”, “Urgent”, “Vigilance”, “Information”. “Refresh” reloads the queue."
+        },
+        {
+          "titre": "Handle an alert",
+          "texte": "The reason for the alert opens the person's record. “Take on” (care worker); “Escalate…” asks why the alert calls for someone else, in at least five characters; “Close…” asks for the disposition to document, for example “Documented false positive” or “No action required”."
+        },
+        {
+          "titre": "If you run into difficulty",
+          "texte": "“No alert to handle”: no filter matches, or the establishment's queue is empty."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/cohorte",
+      "titre": "Monitored cohort",
+      "pourQui": "Enrolment agent, care worker, clinical manager",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "The establishment's patients, whatever the status of their monitoring."
+        },
+        {
+          "titre": "Search",
+          "texte": "Filters “Monitoring in progress”, “Active”, “Suspended”, “All”, and search by patient or protocol. “Open” leads to the remote monitoring record."
+        },
+        {
+          "titre": "In the remote monitoring record",
+          "texte": "Days of monitoring, transmission rate, threshold version, recent alerts and trends. “Open the health record”; “Suspend monitoring” asks for a reason; “Close monitoring” asks for a closing reason chosen from a list."
+        },
+        {
+          "titre": "What to watch for",
+          "texte": "The most worrying person is sometimes the one who triggers nothing — precisely because they are no longer transmitting."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/taches",
+      "titre": "Follow-up tasks",
+      "pourQui": "Care worker, clinical manager, enrolment agent, storekeeper",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "What remains to be done for the cohort, from most urgent to least pressing."
+        },
+        {
+          "titre": "Open a task",
+          "texte": "“Open a task”: the patient, what needs to be done and the due date, then “Open the task”. The task goes to the team responsible for this patient's episode."
+        },
+        {
+          "titre": "Move it forward",
+          "texte": "The actions on the row are those of your establishment's life cycle, and only those you have permission to take (by default “Start”, “Finish”, “Cancel…”). An action marked “…” first asks for a reason. “Reassign…” gives the task to another person, with a reason: required by default, optional if your establishment has set it that way (setting “tacheMotifDeReassignationExige”). The reassignment is recorded in the task history."
+        },
+        {
+          "titre": "Document completion",
+          "texte": "“Finish…” opens “Document completion” above the list: the finding (required, 2000 characters at most), the actual duration in minutes (optional, from 1 to 1440) and the date and time of completion, in your establishment's time — the present moment by default, never in the future. “Finish and record” completes the task; the note is recorded in the history with your name and can no longer be changed. Whatever prevents submission is spelled out under the fields, which you do not have to re-enter."
+        },
+        {
+          "titre": "View the history",
+          "texte": "“History” on a task's row: the opening, then each action, in order — the starting and ending status, who took it, when, and the reason entered. A “Reassignment” says to whom the task was assigned and to whom it is now assigned (“the team” if it goes back to the team alone), who decided it, when and why. The action that completed the task carries its “Completion”: the date and time, the actual duration if it was noted, and the finding. Nothing in it can be erased or corrected. A task opened before the history was kept shows only its beginning, and the screen says so."
+        },
+        {
+          "titre": "Reconcile a field entry",
+          "texte": "A “Offline entry to reconcile” task is created when an entry made without a network could not be applied when the network came back. “Reconcile the entry” opens, side by side, what the worker entered and what the server knows about the visit. “Apply the entry” adds it to the record under the displayed version of the service: if someone has changed it in the meantime, nothing is applied and the screen reloads. “Discard the entry…” asks for a reason, which the worker will be able to read. The decision is taken only once, remains recorded and completes the task; the entry itself is never erased."
+        },
+        {
+          "titre": "If you run into difficulty",
+          "texte": "“No task”: nothing matches the criteria. The status filter is set to “To do” by default; “All” and “Late only” broaden or narrow the list."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/protocoles",
+      "titre": "Remote monitoring protocols",
+      "pourQui": "Clinical manager",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Monitored parameters, frequencies and alert rules. The draft can be changed freely; publication commits the next monitoring episodes."
+        },
+        {
+          "titre": "Write",
+          "texte": "“New protocol” (code and title), then “Create the draft”. Add the parameters (frequency, tolerance, thresholds) and the alert rules; “Save the draft”."
+        },
+        {
+          "titre": "Publish",
+          "texte": "“Simulate over N days” replays the draft on the real history; “Publish” stays closed until the draft has been simulated. An open monitoring episode keeps the version under which it began: publishing never catches up with a patient part-way through."
+        },
+        {
+          "titre": "If you run into difficulty",
+          "texte": "A protocol without parameters collects nothing; without rules, it collects without ever flagging anything. The code must remain short and stable: it will appear in the records."
+        }
+      ]
+    },
+    {
+      "surface": "MOBILE",
+      "chemin": "taches",
+      "titre": "My measurements",
+      "pourQui": "Patient, family caregiver, living environment staff",
+      "etapes": [
+        {
+          "titre": "What the tab is for",
+          "texte": "The measurements expected today, and what you have already sent. Reminders are displayed first."
+        },
+        {
+          "titre": "Enter a measurement",
+          "texte": "“Enter my measurement”, type in the value, then “Send”. “Cancel” closes without sending anything. “This measurement was expected”: you can take it now."
+        },
+        {
+          "titre": "Without a network",
+          "texte": "You can still enter your measurements: they are saved on the device and will be sent as soon as the network comes back. The number of measurements waiting is displayed."
+        },
+        {
+          "titre": "In an emergency",
+          "texte": "Dial 911: the application does not replace a call to your care team."
+        }
+      ]
+    }
+  ],
+  "parcours": [
+    {
+      "titre": "Follow your cohort day to day",
+      "pourQui": "Care worker",
+      "roles": [
+        "ROLE_TS_INTERVENANT"
+      ],
+      "etapes": [
+        {
+          "titre": "Start with the dashboard",
+          "texte": "The alert queue, highest priority first. Each alert shows the value that triggered it and the threshold that applied that day."
+        },
+        {
+          "titre": "Also look at who is saying nothing",
+          "texte": "Cohort screen. The most worrying person is sometimes the one who triggers nothing — precisely because they are no longer transmitting."
+        },
+        {
+          "titre": "Open the record, document on the spot",
+          "texte": "Measurements, trend, thresholds applied, connected devices. The intervention is written at the bottom of the record, in a draft saved automatically (and when leaving each field, or with “Save the draft”): only you see it, it can be resumed later from “My drafts”, and it enters the record only when you click “Enter the note”. A template, suggested according to your profession, your role, your service, the patient and the declared intervention context, starts the text (“Start from the template”). “Service”, optional, links the note to the service offered under which the intervention was carried out: it is this service that the “Service” filter of the record timeline uses. Leaving the record with an unsaved entry opens a dialogue: save and leave, leave without saving, or stay. Once entered, a note cannot be erased: “Correct” adds a new note that refers to the previous one, which remains readable and unchanged. The reason for the correction is required, unless the establishment has made it optional for this type of note, and is displayed under the correcting note; a correction made before this requirement shows “Reason: not recorded (earlier)”. “Add an addendum” supplements a note without correcting it: the addendum is displayed under it, with its author, date and time. “Signature”, under a note or an addendum, opens its signature panel: sign, co-sign or approve according to the establishment's rule for intervention notes and for their addenda; an addendum is signed separately, without changing the note. “Type” offers only the note types your scope of practice allows. A note recorded long after the intervention carries the mention “Late note”, with the time elapsed (threshold: setting “noteTardiveApresMinutes” of the health record)."
+        },
+        {
+          "titre": "Call, write, teach",
+          "texte": "Message, audio or video call, handing over a teaching sheet — all from the record. No call is ever recorded. Writing, calling, entering a measurement or requesting a reading are acts of care: they are offered according to your role's permissions and, if your role is limited to your teams, for their patients only."
+        }
+      ]
+    },
+    {
+      "titre": "Set up protocols and questionnaires",
+      "pourQui": "Clinical manager",
+      "roles": [
+        "ROLE_TS_PILOTAGE"
+      ],
+      "etapes": [
+        {
+          "titre": "Write a protocol",
+          "texte": "Monitored parameters, expected frequency, reference thresholds, alert rules. A published version can no longer be changed: a new one is published, and monitoring episodes in progress keep theirs."
+        },
+        {
+          "titre": "Compose a questionnaire",
+          "texte": "Follow-up questions are asked only if the answer calls for them. The server recalculates the same path on submission and refuses any answer to a question it did not ask."
+        },
+        {
+          "titre": "Publish educational content",
+          "texte": "A sheet handed over remains in the version in which it was handed over: a later correction does not change what the person declared they had read."
+        },
+        {
+          "titre": "Read what the platform is used for",
+          "texte": "Reports, Usage and Extraction screens. Evaluation datasets are pseudonymized: no patient name leaves them."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "question": "A measurement was taken without a network. Is it lost?",
+      "reponse": "No. The home application keeps it on the device and sends it when the network comes back, keeping the actual time it was taken — a Tuesday measurement remains a Tuesday measurement."
+    }
+  ]
+}

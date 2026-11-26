@@ -1,0 +1,60 @@
+{
+  "ecrans": [
+    {
+      "surface": "WEB",
+      "chemin": "/charge-de-travail",
+      "titre": "Workload of a team and its workers",
+      "pourQui": "Clinical manager",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "It compares, over a period, planned hours (the interventions in the calendar) with delivered hours (the duration of confirmed services rendered), for the team and for each of its workers, then by activity type (home visit, call, teleconsultation, meeting, coordination…)."
+        },
+        {
+          "titre": "Choose the team, the period and the filters",
+          "texte": "Choose the team (among those in your scope), the period — 92 days at most; by default, the current month —, then, if needed, the patient's territory of residence and the activity type, and “Show”. An activity without a patient (meeting, coordination) does not reside in any territory: a territory filter excludes it."
+        },
+        {
+          "titre": "Read the hours",
+          "texte": "The team counts each of its activities once, assigned or not; activities with no assigned worker are counted separately. Each worker counts all the activities to which they are assigned, including those of another team they are helping out: a joint intervention counts for each one. A cancelled occurrence no longer counts in the planned hours. The delivered hours are the duration of the version in effect of the service rendered; a pending correction does not count yet."
+        },
+        {
+          "titre": "Direct and indirect hours",
+          "texte": "Direct hours are those spent with the patient: the time of activity types marked “direct” in the reference list of intervention modes (seeded: home visit, call, teleconsultation, joint intervention). Interprofessional meetings and coordination are indirect. The administrator sets the “direct” attribute of each mode in Reference lists; an added mode is indirect until it has been marked. The table by worker and the totals give the direct planned and direct delivered hours."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/charges-de-cas",
+      "titre": "Caseloads and patient assignment",
+      "pourQui": "Clinical manager",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "It shows, as of today, how many patients each worker follows, compared with the target caseload of their home base, then the distribution by territory of residence and by program: assigned patients, patients who have a worker, capacity of the workers attached to the territory. This is where a patient is assigned to a worker and where an assignment is ended."
+        },
+        {
+          "titre": "The target",
+          "texte": "The target is the “target caseload per worker” setting of the Patients module: set for the establishment, it can be overridden by territory or by unit in the “Settings by territory” screen. It applies at the worker's home base; without a home base, the establishment's value applies. Zero means that no target is set: the screen then shows neither an overload nor an available place."
+        },
+        {
+          "titre": "Filter by territory or by program",
+          "texte": "The filters apply to the patient. With a filter, each worker shows their selected patients out of all their patients, and only those who have some, or whose home base is in the chosen territory, appear."
+        },
+        {
+          "titre": "Assign a patient",
+          "texte": "Search for the patient by name or HIN, open their assignments, choose the worker, their role with the patient and, if needed, the day from which the assignment applies (today by default, never in the future), then “Assign”. An exclusive role, such as the lead worker, has only one holder at a time: first end the current assignment. Roles are set in the Reference lists screen (“Roles with the patient”)."
+        },
+        {
+          "titre": "End an assignment",
+          "texte": "An assignment cannot be changed: it is ended, as of a given day, with a reason (departure, reorientation, assignment error). It remains in the patient's history, with who assigned it and who ended it. Changing workers means ending one assignment and adding another."
+        },
+        {
+          "titre": "If you run into difficulty",
+          "texte": "“This role has only one holder at a time”: end the assignment of its holder. “This patient is already assigned to…”: they already are, to that worker. “Choose a worker who is a member of an active team within your scope”: the worker is not a member of any of your teams. “Say why the assignment is ending”: the reason is required."
+        }
+      ]
+    }
+  ]
+}

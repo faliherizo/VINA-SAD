@@ -1,0 +1,107 @@
+{
+  "ecrans": [
+    {
+      "surface": "WEB",
+      "chemin": "/mon-horaire",
+      "titre": "My schedule and absences",
+      "pourQui": "Worker, clinical manager, enrolment agent",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Your week, day by day: your available hours, your absences, and the status of each day spelled out in words (“Available”, “Partially available”, “Absent”, “No shift scheduled”). Times are in your establishment's time zone."
+        },
+        {
+          "titre": "Change week",
+          "texte": "“Previous week” and “Next week” move through the weeks; “This week” returns to the current one. The total of scheduled and available hours for the week is shown under the buttons."
+        },
+        {
+          "titre": "Report an absence",
+          "texte": "“Report an absence”: choose the type, then the first and last day. “Full days” is checked by default; uncheck it to enter a start time and an end time (the end is not included). Add a note if you wish. An absence of a few hours only removes those hours from your day. An absence can also be reported after the fact."
+        },
+        {
+          "titre": "Cancel an absence",
+          "texte": "“Cancel” under an absence, with the reason. The cancelled absence remains visible, marked “Cancelled”, with its reason."
+        },
+        {
+          "titre": "Your standard schedule",
+          "texte": "The version of your standard schedule in effect — shifts per day, breaks, areas served — and upcoming ones. They are set by the person who manages your team's schedules."
+        },
+        {
+          "titre": "If something goes wrong",
+          "texte": "“A reported absence already covers part of this period”: cancel the existing absence or choose other hours. “A period ends after it starts”: the end must come after the start."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/disponibilites-de-l-equipe",
+      "titre": "Team availability",
+      "pourQui": "Clinical manager",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "A team's week, from Monday to Sunday: for each day, each member, their status spelled out in words, their available hours and their absences with their type. One list per day, readable on a phone."
+        },
+        {
+          "titre": "Choose the team and the week",
+          "texte": "Choose the team, then move through the weeks. If your role is limited to your teams, you only see your teams."
+        },
+        {
+          "titre": "Read a day",
+          "texte": "Each day's heading gives the number of available members. “Partially available” indicates an absence of a few hours within a shift; the remaining hours are listed."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/horaires",
+      "titre": "Schedule management",
+      "pourQui": "Clinical manager",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Set a worker's standard schedule, plan a one-off exception, report or cancel their absences, and view their week. First choose the worker: their home base and teams are displayed."
+        },
+        {
+          "titre": "Set the standard schedule",
+          "texte": "“New version of the schedule”: the effective date (today or later, never in the past), then one shift per working day — start, end and, if needed, a break. An end earlier than the start ends the shift the next day (night shift). Check the areas served: these are the establishment's territories. The previous version applies until the day before the effective date and remains readable."
+        },
+        {
+          "titre": "Plan an exception",
+          "texte": "“Plan an exception” replaces, for one day, the shifts starting on that day: “Non-working day” is checked by default; uncheck it to enter other hours. The reason is mandatory. Only one active exception per day: cancel it to plan another."
+        },
+        {
+          "titre": "Absences",
+          "texte": "Report an absence for the worker, with its type; cancel it with a reason. Absence types are set on the Reference lists screen."
+        },
+        {
+          "titre": "If something goes wrong",
+          "texte": "“A schedule does not apply retroactively”: choose an effective date of today or later. “Two shifts overlap”: a night shift spills over into the next day; shift the following shift. “This worker is not a member of any of your teams”: your role limits management to your teams."
+        }
+      ]
+    }
+  ],
+  "parcours": [
+    {
+      "titre": "Maintain a team's schedules and absences",
+      "pourQui": "Clinical manager",
+      "roles": [
+        "ROLE_TS_PILOTAGE"
+      ],
+      "etapes": [
+        {
+          "titre": "Set the standard schedules",
+          "texte": "Schedule management screen: for each worker, a version of the schedule starting on its effective date, with its shifts, breaks and areas."
+        },
+        {
+          "titre": "Make one-off adjustments",
+          "texte": "A shift swap or a training day: “Plan an exception” for that day, with the reason. An absence: report it with its type."
+        },
+        {
+          "titre": "Read the team's week",
+          "texte": "Team availability screen: who is available each day, and at what times."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,140 @@
+{
+  "ecrans": [
+    {
+      "surface": "WEB",
+      "chemin": "/agenda",
+      "titre": "Calendar and intervention scheduling",
+      "pourQui": "Care worker, clinical manager",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "A single calendar for all activities: home visits, calls, teleconsultations, interprofessional meetings, joint interventions and coordination activities. Each intervention shows its mode, its time, the patient, the service, the priority, the location, its participants and its status spelled out in full (“Planned”, “Moved”, “Cancelled”). Times are in your establishment's time zone."
+        },
+        {
+          "titre": "Changes to my interventions",
+          "texte": "When a route plan gives you an intervention or takes one away from you, a notice appears at the top of your calendar: the nature of the change, the time of the intervention, the reason, who decided it and when. “I acknowledge this” marks it as read; it remains readable for thirty days. You see only your own notices."
+        },
+        {
+          "titre": "Choose what to look at",
+          "texte": "“Day” or “Week”, then “My calendar”, a worker's calendar or a team's (these last two are reserved for clinical management, within the scope of your teams). “Previous”, “Today” and “Next” move through the days or weeks. A team's calendar also shows the interventions still waiting for their participants."
+        },
+        {
+          "titre": "Safety instructions",
+          "texte": "When the patient of an intervention has safety instructions in effect today (risk at the home, travel instruction, two-person intervention), the intervention recalls them under the heading “Safety instructions in effect”, with their category and their text, framed and preceded by the word “Caution”. They are recorded and removed from the patient file; only people who can read the instructions see them. An instruction whose category requires two workers (“Two-person intervention” by default) is also checked at assignment: see “Conflicts: warning or blocking”."
+        },
+        {
+          "titre": "Schedule an intervention",
+          "texte": "“Schedule an intervention”: the team responsible for it, the patient (optional for a meeting or a coordination activity), the mode, the service, the priority, the location, the duration in minutes and the time window in which it must take place. Check the required skills. For a recurring intervention, choose “Every day” or “Every week” (with its days), the interval, then the end date or the number of occurrences: a series does not exceed one year. Each occurrence is planned at the start of the window."
+        },
+        {
+          "titre": "Assign workers",
+          "texte": "“Assign” under an intervention: check one or more workers (several for a joint intervention), and if needed “This occurrence and the following ones in the series”. Before assigning, the platform checks for overlap with another intervention, availability (schedule, break, absence), the required skills, the permission to carry out the intervention and, for a patient with a safety instruction requiring two workers, that no one goes alone."
+        },
+        {
+          "titre": "Conflicts: warning or blocking",
+          "texte": "Conflicts are displayed in full. A warning is accepted by writing the reason, then “Accept and assign”: the reason is kept with the assignment. A blocking conflict prevents the assignment: first grant the missing skill, or choose someone else. “A safety instruction requires two workers” names the instruction concerned: check two workers in the same assignment, or add the second to an intervention that already has one. This conflict blocks by default; what warns and what blocks is set in the settings of the “Scheduling” module."
+        },
+        {
+          "titre": "Move or cancel an occurrence",
+          "texte": "“Move” gives a single occurrence a new start; its participants are checked again. “Cancel” asks for a reason; the cancelled occurrence remains visible in the calendar. The other occurrences of the series do not change."
+        },
+        {
+          "titre": "A worker's skills",
+          "texte": "When viewing a worker's calendar, the “Skills granted” section lets clinical management grant or remove a skill. The list of skills, modes and priorities is set in the Reference lists screen."
+        },
+        {
+          "titre": "If you run into difficulty",
+          "texte": "“The duration of the intervention exceeds its time window”: widen the window or shorten the duration. “An intervention can be scheduled from today onward”: choose a first day in the future. “This worker is not a member of any of your teams”: your role limits scheduling to your teams."
+        },
+        {
+          "titre": "Link a call to the service rendered",
+          "texte": "For a scheduled call or teleconsultation, open “Service rendered”: the calls held with the patient that day are offered there. “Link” attaches the call to the intervention; “Use these times” copies the start, end and duration of the conversation into the finding, which you then confirm. Consultations recorded in the patient's health record that day, once closed, are offered there too: “Link” attaches them to the intervention."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/continuite",
+      "titre": "Continuity of follow-up",
+      "pourQui": "Clinical manager",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Ensure continuity of follow-up when a worker is absent or leaves, or when a patient cannot receive their services. Three actions: replace a worker on their upcoming interventions, suspend then resume a patient's services, transfer a caseload to another worker. Each action requires a reason and remains in the history; nothing is erased."
+        },
+        {
+          "titre": "Replace a worker",
+          "texte": "Choose the worker to replace and, if needed, a period, then “Show their interventions”. Interventions for which they are unavailable (absence, schedule, break) are flagged. “Possible replacements” under an intervention lists the workers of your teams with the conflicts the platform finds for each one (overlap, availability, skills, permission). Choose an eligible replacement and a reason, check “This occurrence and the following ones in the series” if needed, then “Replace”."
+        },
+        {
+          "titre": "Warnings and blocks",
+          "texte": "A warning is accepted by writing the reason for acceptance, which is kept with the replacement. A blocking conflict rules out the replacement: choose someone else or first resolve the cause (for example, grant the missing skill). Replacing the worker alone at a patient whose instruction requires two workers would leave them alone: first assign a second worker. For the same reason, a caseload transfer leaves in place the interventions of these patients where the departing worker is alone. What warns and what blocks is set in the settings of the “Scheduling” module."
+        },
+        {
+          "titre": "Suspend and resume services",
+          "texte": "Search for the patient by name, then “Choose…”. Give the reason (hospitalization, absence…), the first day and, if you know it, the last, then “Suspend services”: their interventions in that period are put on hold. To resume, give the day of resumption and a note if needed, then “Resume services”: the interventions still to come are restored."
+        },
+        {
+          "titre": "Transfer a caseload",
+          "texte": "Choose the departing worker, the receiving worker, the effective date and the reason. If a patient was chosen above, check “Only the follow-up of …” to transfer only that follow-up; otherwise, the whole caseload goes as a block. “View the preview” shows what will move (scheduled interventions, tasks, service requests, intervention plans with an active element assigned to the departing worker and, for a patient's follow-up, their follow-up episode) and what will stay in place, with the reason; nothing is written yet. A plan receives a new version that names the receiving worker; the episode moves to the receiving worker's team if they are not already a member. Write the reason for acceptance if there are warnings, then “Transfer”."
+        },
+        {
+          "titre": "If you run into difficulty",
+          "texte": "“You do not have permission to do this”: continuity is reserved for clinical management. A period of more than one quarter is refused: narrow it. A resumption cannot precede the start of the suspension. Reasons are set in the Reference lists screen (“Replacement and transfer reasons”, “Service suspension reasons”)."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/routes",
+      "titre": "Team routes",
+      "pourQui": "Clinical manager (dispatcher)",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Produce and read a team's routes for a day: each worker's sequence of visits, the planned arrival and departure times, the travel time and distance from the previous stop, on a diagram and in a table. Interventions that no route could accommodate are listed with their reason."
+        },
+        {
+          "titre": "Safety instructions",
+          "texte": "Under a visit's location, a “Caution — safety instructions in effect” box recalls the category and text of each instruction for the patient visited (dog to be tied up, two-person intervention…). Only instructions in effect that day are displayed, and only if you are allowed to read them; an instruction is edited or removed from the patient file."
+        },
+        {
+          "titre": "Scheduling anomalies",
+          "texte": "“Find anomalies” lists, for the chosen team and the next seven days, the planned interventions that no one is covering, those that the day's latest route plan could not place (with its reason), and the interventions of the same worker that overlap (with the time of the other intervention). Assign, move or reassign from the calendar, then check again."
+        },
+        {
+          "titre": "Optimize",
+          "texte": "Choose the team and the day, then “Optimize routes”. The optimization takes into account time windows, durations, required skills, priority, each worker's shift (absences removed) and their starting point (the service point of their home base, failing that the team's). Only coordinates and durations leave the platform: no name or record."
+        },
+        {
+          "titre": "Lock and rerun",
+          "texte": "In the “Lock” column, choose the worker with whom a visit must stay, then “Rerun the optimization”: the new version respects the lock. “No lock” releases the visit."
+        },
+        {
+          "titre": "Edit a route by hand",
+          "texte": "In the “Edit” column, “Move up” and “Move down” change the order of visits on a route; “Move to…” takes the visit to the end of another worker's route. Times are recalculated and a new “Manual edit” version is added, with the reassignment reason if one is written. The edit is refused, with the reason given, if a visit would arrive after its window, if the route would exceed the shift, or if the worker does not have the required skills."
+        },
+        {
+          "titre": "Reassign",
+          "texte": "In case of absence, emergency or an unforeseen event, write the reassignment reason and then rerun: the version carries the reason. A worker absent that day is no longer offered."
+        },
+        {
+          "titre": "Apply to assignments",
+          "texte": "The plan does not change the calendar until it is applied. Under “Apply the plan to assignments”, choose the reason for the reassignment (absence, departure, load balancing…), add a clarification if needed, then “Apply to assignments”. Each intervention goes to the worker of its route; the worker who held it is removed from it with this reason. Assignment checks apply: if they raise warnings, write a reason for acceptance and apply again; a blocking conflict refuses the whole. A joint intervention, or one already started or cancelled, stays as it is and is named with its reason. Each affected worker receives a notice in their calendar."
+        },
+        {
+          "titre": "Versions",
+          "texte": "Each optimization adds a version to the plan; previous versions are kept and cannot be changed."
+        },
+        {
+          "titre": "Route carried out",
+          "texte": "Under “Route carried out”, “Compare with actual” sets each step of the plan against the visit actually made: the planned arrival, the actual arrival (start of the confirmed service rendered), the deviation in minutes and the finding — on time, late, early, not recorded, or done in a different order. The tolerance that separates “on time” from a deviation is a setting of the scheduling module. For each deviation, choose the visit and the reason (traffic, emergency at a patient's home…), add a clarification if needed, then “Justify the deviation”. A reason is added to the previous ones, which remain kept; the most recent is displayed."
+        },
+        {
+          "titre": "If you run into difficulty",
+          "texte": "“Location not found”: the intervention's address could not be located; correct it at scheduling. “No qualified worker”: grant the skill to a team member or assign by hand. A routing engine that is not configured is reported: contact platform operations."
+        }
+      ]
+    }
+  ]
+}

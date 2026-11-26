@@ -100,7 +100,7 @@ class PoserUneQuestionDUsageTest {
             }
         };
         return new ConsulterLeModeDEmploi(
-                () -> List.of(
+                langue -> List.of(
                         new ArticleDAide(RattachementDAide.auModule(PLATEFORME), POUR_LE_PILOTE),
                         new ArticleDAide(RattachementDAide.auModule(PLATEFORME), POUR_LE_MAGASIN),
                         new ArticleDAide(RattachementDAide.auModule(RAPPORTS), D_UN_MODULE_INACTIF),

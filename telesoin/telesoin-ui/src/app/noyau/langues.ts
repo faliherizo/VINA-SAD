@@ -53,13 +53,14 @@ export function autreLangue(langue: CodeDeLangue): LangueOfferte {
  *
  * <p>Sur ces écrans, le contenu principal annonce la langue servie; sur les autres, il annonce le
  * français, qu'il affiche encore (WCAG 3.1.1 et 3.1.2) : la coquille traduite n'y fait pas mentir le
- * contenu. N'y figurent ni les écrans dont l'essentiel est un document servi en français (mode d'emploi,
- * nouveautés, dictionnaire de données, gouvernance de l'IA), ni ceux qui gardent un texte dans leur code.
+ * contenu. Un écran qui affiche un document servi dans la langue choisie, avec repli français par page (mode
+ * d'emploi, ADR-0122), y figure : chaque page en repli annonce elle-même sa langue.
  * `outils/verifier-libelles.mjs` refuse qu'un fichier listé ici garde un texte en dur.
  */
 export const ECRANS_TRADUITS: ReadonlyMap<string, string> = new Map([
   ['/accueil', 'fonctionnalites/accueil/accueil.ts'],
   ['/administration', 'fonctionnalites/administration/administration.ts'],
+  ['/aide', 'fonctionnalites/aide/aide.ts'],
   ['/agenda/occurrences/:occurrence/service-rendu', 'fonctionnalites/services-rendus/occurrence-a-rendre.ts'],
   ['/suivi-des-interventions', 'fonctionnalites/services-rendus/suivi-des-interventions.ts'],
   ['/factures-des-prestataires', 'fonctionnalites/facturation/factures-des-prestataires.ts'],
@@ -82,6 +83,7 @@ export const ECRANS_TRADUITS: ReadonlyMap<string, string> = new Map([
   ['/demandes-de-soutien', 'fonctionnalites/billetterie/demandes-de-soutien.ts'],
   ['/demandes/:identifiant', 'fonctionnalites/demandes/demande.ts'],
   ['/destructions', 'fonctionnalites/destructions/destructions.ts'],
+  ['/dictionnaire-de-donnees', 'fonctionnalites/rapports/dictionnaire-de-donnees.ts'],
   ['/dictionnaire-des-interventions', 'fonctionnalites/dictionnaire-des-interventions/dictionnaire-des-interventions.ts'],
   ['/disponibilites-de-l-equipe', 'fonctionnalites/horaires/disponibilites-de-l-equipe.ts'],
   ['/donnees', 'fonctionnalites/donnees/donnees.ts'],
@@ -98,6 +100,7 @@ export const ECRANS_TRADUITS: ReadonlyMap<string, string> = new Map([
   ['/exploitation/notes-de-version', 'fonctionnalites/exploitation/notes-de-version.ts'],
   ['/exploitation/soutien', 'fonctionnalites/soutien/soutien-exploitation.ts'],
   ['/extraction', 'fonctionnalites/extraction/extraction.ts'],
+  ['/gouvernance-ia', 'fonctionnalites/gouvernance-ia/gouvernance-ia.ts'],
   ['/fin-de-contrat', 'fonctionnalites/fin-de-contrat/accuse-de-reception.ts'],
   ['/horaire-des-rappels', 'fonctionnalites/rappels/reglage-rappels.ts'],
   ['/horaires', 'fonctionnalites/horaires/horaires.ts'],
@@ -116,6 +119,7 @@ export const ECRANS_TRADUITS: ReadonlyMap<string, string> = new Map([
   ['/mon-espace/:identifiant', 'fonctionnalites/espace-usager/espace-usager.ts'],
   ['/mon-horaire', 'fonctionnalites/horaires/mon-horaire.ts'],
   ['/mon-suivi', 'fonctionnalites/espace-usager/mon-suivi.ts'],
+  ['/nouveautes', 'fonctionnalites/nouveautes/nouveautes.ts'],
   ['/objets-connectes', 'fonctionnalites/objets-connectes/objets-connectes.ts'],
   ['/organisation', 'fonctionnalites/organisation/organisation.ts'],
   ['/parametres', 'fonctionnalites/parametres/parametres.ts'],

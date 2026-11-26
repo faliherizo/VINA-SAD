@@ -71,6 +71,32 @@ class NoteDeVersionTest {
     class Contenu {
 
         @Test
+        @DisplayName("critère 1.2 (ADR-0122) : version anglaise facultative; lisible en anglais seulement si elle est entière")
+        void versionAnglaise() {
+            ElementDeNote traduit = new ElementDeNote(RubriqueDeNote.NOUVEAUTE, PublicDeLaNote.UTILISATEURS, "Export",
+                    "  JSON Lines export ");
+            ContenuDeLaNote entiere = new ContenuDeLaNote("2.4", "Version de décembre", LE_1ER, LE_8, List.of(traduit),
+                    " December release ");
+            ContenuDeLaNote sansTitre = new ContenuDeLaNote("2.4", "t", LE_1ER, LE_8, List.of(traduit), "  ");
+            ContenuDeLaNote enPartie = new ContenuDeLaNote("2.4", "t", LE_1ER, LE_8, List.of(traduit, NOUVEAUTE), "T");
+
+            assertThat(traduit.texteAnglais()).isEqualTo("JSON Lines export");
+            assertThat(NOUVEAUTE.texteAnglais()).isNull();
+            assertThat(entiere.titreAnglais()).isEqualTo("December release");
+            assertThat(entiere.estRedigeeEnAnglais()).isTrue();
+            assertThat(sansTitre.titreAnglais()).isNull();
+            assertThat(sansTitre.estRedigeeEnAnglais()).isFalse();
+            assertThat(enPartie.estRedigeeEnAnglais()).isFalse();
+            assertThat(contenu(List.of(NOUVEAUTE)).titreAnglais()).isNull();
+            assertThatThrownBy(() -> new ContenuDeLaNote("2.4", "t", LE_1ER, LE_8, List.of(),
+                    "x".repeat(ContenuDeLaNote.LONGUEUR_DU_TITRE + 1)))
+                    .isInstanceOf(NoteDeVersionInvalide.class).hasMessageContaining("titre anglais");
+            assertThatThrownBy(() -> new ElementDeNote(RubriqueDeNote.NOUVEAUTE, PublicDeLaNote.UTILISATEURS, "x",
+                    "x".repeat(ElementDeNote.LONGUEUR_DU_TEXTE + 1)))
+                    .isInstanceOf(NoteDeVersionInvalide.class).hasMessageContaining("texte anglais");
+        }
+
+        @Test
         @DisplayName("rogne numéro et titre, et copie ses éléments")
         void complet() {
             ContenuDeLaNote lu = contenu(List.of(NOUVEAUTE));

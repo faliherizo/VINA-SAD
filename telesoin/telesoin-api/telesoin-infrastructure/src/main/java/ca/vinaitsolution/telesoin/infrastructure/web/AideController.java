@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.application.documentation.ConsulterLeModeDEmpl
 import ca.vinaitsolution.telesoin.domain.documentation.ArticleDAide;
 import ca.vinaitsolution.telesoin.domain.documentation.RattachementDAide;
 import ca.vinaitsolution.telesoin.domain.documentation.SectionDAide;
+import ca.vinaitsolution.telesoin.domain.libelle.LangueDeLibelle;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.infrastructure.securite.FournisseurContexte;
 import jakarta.servlet.http.HttpServletRequest;
@@ -15,6 +16,7 @@ import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -51,9 +53,10 @@ public class AideController {
      * @param module  module documenté (FONC-S10)
      * @param surface {@code WEB} ou {@code MOBILE} pour la section d'un écran; absent sinon
      * @param ecran   chemin web ou onglet mobile documenté; absent pour un parcours ou une question
+     * @param langue  langue du texte servi (critère 1.2, ADR-0122) : le français pour une page non traduite
      */
     public record VueSection(String titre, String pourQui, List<String> roles, String contenu,
-                             String module, String surface, String ecran) {
+                             String module, String surface, String ecran, String langue) {
     }
 
     /**
@@ -68,11 +71,13 @@ public class AideController {
 
     /**
      * Le mode d'emploi de la personne : modules actifs de son établissement, écrans qu'elle peut
-     * ouvrir (FONC-S10).
+     * ouvrir (FONC-S10), dans la langue de la requête — le français pour une page non traduite (ADR-0122).
      */
     @GetMapping
-    public List<VueSection> modeDEmploi(HttpServletRequest requete) {
-        return consulterLeModeDEmploi.executer(fournisseurContexte.depuis(requete)).stream()
+    public List<VueSection> modeDEmploi(HttpServletRequest requete,
+                                        @RequestHeader(name = "Accept-Language", required = false) String langue) {
+        return consulterLeModeDEmploi.executer(fournisseurContexte.depuis(requete),
+                        LangueDeLibelle.depuisEtiquette(langue)).stream()
                 .map(AideController::exposer)
                 .toList();
     }
@@ -91,6 +96,6 @@ public class AideController {
                 section.roles().stream().map(Enum::name).toList(), section.contenu(),
                 rattachement.module().valeur(),
                 rattachement.porteSurUnEcran() ? rattachement.surface().name() : null,
-                rattachement.ecran());
+                rattachement.ecran(), article.langue().code());
     }
 }

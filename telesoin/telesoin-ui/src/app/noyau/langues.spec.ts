@@ -33,7 +33,8 @@ describe('Langues de l’interface', () => {
     expect(langueDuContenu('/demandes/42', 'en')).withContext('un segment variable').toBe('en');
     expect(langueDuContenu('/demandes/', 'en')).withContext('segment vide').toBe('fr');
     expect(langueDuContenu('/taches', 'en')).toBe('en');
-    expect(langueDuContenu('/aide', 'en')).withContext('le mode d’emploi est servi en français').toBe('fr');
+    expect(langueDuContenu('/aide?ecran=%2Ftaches', 'en')).withContext('le mode d’emploi est traduit (ADR-0122)').toBe('en');
+    expect(langueDuContenu('/adresse-inconnue', 'en')).withContext('une adresse non déclarée annonce le français').toBe('fr');
     expect(langueDuContenu('/services-rendus', 'fr')).toBe('fr');
   });
 });

@@ -1,0 +1,195 @@
+{
+  "ecrans": [
+    {
+      "surface": "WEB",
+      "chemin": "/registre-usagers",
+      "titre": "Patients",
+      "pourQui": "Enrolment agent, care worker, clinical manager",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Search for a patient, enrol one, or import several — from the clinical record or from a file. Four tabs: “Registry”, “Clinical record”, “Patient index”, “File”."
+        },
+        {
+          "titre": "Enrol a person",
+          "texte": "“New file”: health insurance number, family name, first name, date of birth; telephone and email are optional. Then “Create the file”. The number is checked as you type: four letters then eight digits, and its check digit."
+        },
+        {
+          "titre": "Retrieve from the clinical record",
+          "texte": "“Search”, then “Examine” or “Compare”: the differences with the local file are shown field by field. “Retrieve and overwrite the differences” replaces the local value; “Give up” abandons."
+        },
+        {
+          "titre": "Query the patient index",
+          "texte": "“Patient index” tab: health insurance number, or last name and first name, then “Query the index”. The index suggests, you choose: “Register” creates the file, “Link to the record” carries the index identifier over to an identical file. A file that differs is not overwritten: the differences are shown. If the index does not respond, enrol the person by hand."
+        },
+        {
+          "titre": "Import a file",
+          "texte": ".csv, .txt or .tsv file. The health insurance number serves as the key: running the same file again creates no duplicate. The report lists each refused line with its reason."
+        },
+        {
+          "titre": "Detailed search",
+          "texte": "“Detailed search”: last name, first name, date of birth, health insurance number, record number, address (start of the street, municipality or postal code) and source identifier (I-CLSC, master patient index), each in its own field. The criteria given are combined; at least one is required. Each person found leads to their file."
+        },
+        {
+          "titre": "Open the patient file",
+          "texte": "A person's name in the registry, or “Open the patient file” from their record, opens their summary file: identity and contact information, record number, language, preferences, addresses (including the place where services are delivered), resource persons, source identifiers, allergies and active health problems, and safety instructions."
+        },
+        {
+          "titre": "Edit the file",
+          "texte": "“Edit the file” opens the form in place of the file. Only one address is the place where services are delivered; a resource person has a relationship, a role and at least a telephone number or an email address; the postal code has the format A1A 1A1. “Save the file”: if someone has changed it in the meantime, the save is refused — reload the page to start again from their version. Identity (name, HIN, birth) is corrected in the registry."
+        },
+        {
+          "titre": "File history",
+          "texte": "“File history”: each change, most recent first, with its author, its date and time, and each field before and after — identity included. The history cannot be corrected."
+        },
+        {
+          "titre": "Record timeline",
+          "texte": "From the file, “Record timeline”: everything that has happened to the person, most recent effective date first — intervention notes (with their addenda and corrections, late notes flagged), form entries and their corrections, plan versions, service requests and their steps, scheduled interventions (cancelled ones included), services delivered (with the tasks carried out), consents, and the health record. Only the sections your role allows you to read appear. “Filters”: sections, period (from… to…, days inclusive), author, team, service, act performed and text searched in the title, the detail and the additions — only the services and acts present in the record are offered; an intervention note is kept by the “Service” filter when the service was specified when it was written; “Apply filters” reloads the first page. “Details” expands an item: its documentation, its additions, its flags."
+        },
+        {
+          "titre": "Record history",
+          "texte": "“Record history”: who changed what and when, across all sections — versions of the file field by field, corrections and addenda to notes, corrections to forms, plan versions, request steps, consent declarations, scheduling and cancellation of interventions. It is read from the histories that each section keeps in append-only mode: nothing in it can be changed."
+        },
+        {
+          "titre": "Attachments to the record",
+          "texte": "In the patient's health record, the “Attachments” section lists the attached documents, photos and media. To attach one: choose the category, give a title, choose the file (PDF, JPEG, PNG, MP3 or MP4 depending on the category, 8 MB at most), then “Attach to the record”. The format is checked against the content: a renamed file is refused. The content is encrypted with the establishment's key. “Download” saves the attachment without displaying it online. “Remove” asks for a reason: the attachment stays listed, as removed, and can no longer be downloaded; it is retained and destroyed with the record. Categories, their formats and their sizes are set in the Reference lists screen (“Record attachment categories”)."
+        },
+        {
+          "titre": "Export the record",
+          "texte": "From the file, choose the export format, then “Export the record”. The “ZIP archive” format downloads “dossier.pdf”, a readable and printable document; one JSON file per section in “rubriques”; and “manifeste.json”, which gives the author, the date, the establishment, the SHA-256 fingerprint of each file, the sections included and those excluded with their reason (module not offered, section you are not allowed to read, attachments the application does not yet hold). The “FHIR R4” format downloads a single JSON file, a FHIR R4 Bundle of type document: health problems, allergies and medication as FHIR resources, the other sections as documents, the excluded sections with their reason; labels remain free text and the codes are specific to the establishment, with no SNOMED CT or LOINC code. The screen shows the file name and its fingerprint: note it down to verify the received file later. The button appears only with the permission to export, assigned by default to clinical management; each export is recorded in the log, with its format. The establishment's archiving format (PDF/A, FHIR, CDA) is not yet confirmed: the document is not a PDF/A."
+        },
+        {
+          "titre": "Fill in a clinical form",
+          "texte": "In the patient's record, “Clinical forms”: choose the “Intervention context” — the list offers only the forms that apply —, the form, then “Open the entry”. Answers taken from the record are already filled in, with their source. The draft saves itself a few seconds after each change; “Entries in progress” lets you resume it later. “Finalize the form” saves it to the record after verification; “Abandon the entry” closes it without saving anything. A completed form cannot be changed: “Correct this form” opens the same pre-filled form, with a “Reason for the correction” (required unless the establishment has made it optional for this form); “Save the correction” adds a new form, linked to the original, which remains readable with the mention “Corrected by a more recent form”. Only the forms your scope of practice allows are offered."
+        },
+        {
+          "titre": "Safety instructions",
+          "texte": "“Add an instruction”: category, text, start date and, if known, end date. An instruction in effect is displayed as a “Caution” banner at the top of the file, of the remote monitoring record and of the health record. An instruction whose category requires two workers (“Two-person intervention” by default) also prevents assigning a single worker to the patient's scheduled interventions, as long as it is not removed. It cannot be deleted: “Remove”, with a reason; it remains readable among the patient's instructions."
+        },
+        {
+          "titre": "Rule",
+          "texte": "Enrolment and import are reserved for enrolment agents; other occupations consult the registry and search for a person in it. The file can be read by those who consult the registry; it is edited by enrolment and by the care worker; safety instructions are given and removed by the care worker and clinical management."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/rattachements",
+      "titre": "Assignments",
+      "pourQui": "Clinical manager, establishment administration",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Assign each patient to their territory of residence and to their programs (SAPA, DP-DI-TSA, physical health…), each worker to their home base, and see the resulting caseload by territory."
+        },
+        {
+          "titre": "Assign a patient",
+          "texte": "“Patients” section: search for the person, “Edit”, choose their territory and check their programs, then “Save”. A patient can remain without a territory: one is not invented for them."
+        },
+        {
+          "titre": "Set a home base",
+          "texte": "“Workers” section: “Edit”, choose the worker's home unit, or “None”. Their teams are set in the Organization screen."
+        },
+        {
+          "titre": "Read the territories' load",
+          "texte": "“Territory load” section: assigned patients, attached workers and capacity, unit by unit, according to the target caseload that applies there (and its source). A target of zero means that no target is set: set it in the Settings screen, or by location in the Settings by territory screen."
+        },
+        {
+          "titre": "If you run into difficulty",
+          "texte": "“… is deactivated”: a deactivated territory, unit or program can no longer be chosen; whatever already carries it keeps it. Assignment neither opens nor closes access to the record."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/consentements",
+      "titre": "Consents by purpose",
+      "pourQui": "Enrolment agent, care worker, clinical manager",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Record what the patient accepts or refuses for each purpose — communications, portal, research, connected devices, sharing with network partners — with the proof: who collected it, when, by what means and on which version of the information text. The history of each purpose is shown beneath it, from the most recent declaration to the oldest."
+        },
+        {
+          "titre": "Record an agreement or a refusal",
+          "texte": "Search for the patient, “View their consents”, then “Record” under the purpose. Choose “Agreement” or “Refusal”, the means of collection, and indicate the reference of the version of the text presented (for example the number and version of the form). The reason is optional. The time and your identity are added by the platform."
+        },
+        {
+          "titre": "Revoke",
+          "texte": "An agreement in effect is not refused: it is revoked. “Record”, then “Revocation” and the means by which the patient requested it. The revocation is dated; the agreement it withdraws remains in the history, and the processing concerned stops from the next processing run."
+        },
+        {
+          "titre": "Read the effect",
+          "texte": "Each purpose states the processing it governs and whether it is acting today. “Consent required”: nothing acts until an agreement is recorded. Otherwise, the processing acts as long as the patient has not objected to it. Purposes, their processing and this rule are set in the Reference lists screen (“finalite-de-consentement”)."
+        },
+        {
+          "titre": "If you run into difficulty",
+          "texte": "“… is deactivated”: a purpose or a means removed from the list can no longer be chosen for an agreement or a refusal; a revocation always remains possible. A device pairing, a reminder or a living environment's access refused “for lack of consent” names the purpose concerned: record the patient's declaration here, if appropriate."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/doublons-d-usagers",
+      "titre": "Duplicate patients",
+      "pourQui": "Enrolment staff, clinical manager",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Decide on records that might be the same person: the master patient index flags them (merge A40, link A24), or a matching finds a HIN already carried by another record. Nothing is merged automatically."
+        },
+        {
+          "titre": "Merge or dismiss",
+          "texte": "Compare the two records (name, HIN, date of birth), write the reason, then “Merge” — the merged record joins the record kept — or “Dismiss: two people”. The merge neither erases nor moves any data."
+        },
+        {
+          "titre": "Undo a merge",
+          "texte": "“Also show duplicates already decided”, then, on a merge, write the reason and “Undo the merge”: the two records become distinct again. An unlink received from the index (A37) does the same. Each decision remains in the duplicate's history."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/lancement-contextuel",
+      "titre": "Opening the record from the EMR",
+      "pourQui": "Worker, clinical manager, enrolment",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "The electronic medical record (EMR) opens the platform on the patient it is displaying, identified by their HIN. If you are already in a session — with the same identity as in the EMR —, you go straight to the record, without signing in again."
+        },
+        {
+          "titre": "If the record does not open",
+          "texte": "The screen says why: no record of the establishment has this HIN, or your rights do not allow you to open it. The “Search for the patient in the registry” link leads to the registry. The opening is logged as a consultation of the registry."
+        }
+      ]
+    }
+  ],
+  "parcours": [
+    {
+      "titre": "Enrol a person for follow-up",
+      "pourQui": "Enrolment agent",
+      "roles": [
+        "ROLE_TS_INSCRIPTION"
+      ],
+      "etapes": [
+        {
+          "titre": "Create their file",
+          "texte": "Patients screen. Three ways to choose from: by hand, by retrieving their identity from the clinical record, or by importing a file. The health insurance number serves as the key — running the same file again creates no duplicate."
+        },
+        {
+          "titre": "Arbitrate differences before retrieving",
+          "texte": "If the file already exists, the differences with the clinical record are shown field by field. Your team may have corrected a telephone number that the record does not have yet: retrieving would overwrite it."
+        },
+        {
+          "titre": "Open their follow-up episode",
+          "texte": "Cohort screen. Choose the protocol: it decides which parameters are monitored, how often, and the thresholds that will trigger an alert."
+        },
+        {
+          "titre": "Collect consents",
+          "texte": "A family caregiver sees nothing until the person has authorized it. The person can withdraw this access themselves, at any time, from their own space."
+        }
+      ]
+    }
+  ]
+}

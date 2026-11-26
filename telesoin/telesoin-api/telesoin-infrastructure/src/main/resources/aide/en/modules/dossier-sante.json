@@ -1,0 +1,136 @@
+{
+  "ecrans": [
+    {
+      "surface": "WEB",
+      "chemin": "/interpretations",
+      "titre": "Readings awaiting review",
+      "pourQui": "Care worker, clinical lead",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "The readings produced by the interpretation aid, awaiting review. As long as a reading has not been reviewed, it supports no decision and opens no task."
+        },
+        {
+          "titre": "Reviewing",
+          "texte": "“Open the record to review” takes you to the person's health record. “Validate without comment” (care worker) removes the reading from the queue. In the record: “Validate”, “Correct” or “Discard” — the last two require a reason —, or “Retain and open a task”."
+        },
+        {
+          "titre": "Rule",
+          "texte": "Clinical management reads the queue, but does not rule on it."
+        },
+        {
+          "titre": "If you run into trouble",
+          "texte": "“No reading pending”: everything has been reviewed. “Reading not found”: it does not exist, or it belongs to the record of another establishment."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/plans-d-intervention",
+      "titre": "Intervention plans",
+      "pourQui": "Care worker (writing and reading), clinical lead (reading and targeting of types)",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Produce and follow up a patient's plans — PTI, care plan, PI, PII, PSI or any other type the establishment has added — and read how they evolve: each issue with its objective, its means, the people responsible, its due date, the expected result and the achieved result, and its status (active, achieved or discontinued)."
+        },
+        {
+          "titre": "Open a plan",
+          "texte": "Search for the patient, “View their plans”, then “Open a plan”. If needed, declare the intervention context, then choose the type: only the types that your scope of practice allows (documentation rules) and that the establishment has targeted to your situation are offered; the others are named under the title, with the reason. Give a title and the effective date, then describe at least one item. An issue can be linked to a problem in the record's problem list. The people responsible are chosen among the establishment's workers and teams; a PSI can also name a partner (organization, resource) in free text."
+        },
+        {
+          "titre": "Revising",
+          "texte": "“Revise the plan” loads the most recent version into a form. Change what needs changing, add items, and enter the reason for the revision and its effective date. An item cannot be removed: set it to “Discontinued” with its reason, or to “Achieved” with the achieved result. Each revision adds a version; none is ever rewritten."
+        },
+        {
+          "titre": "Reading how a plan evolves",
+          "texte": "The timeline lists the versions, from most recent to oldest, with their effective date, their author, their status (in effect, upcoming, replaced) and what they changed. “Compare” two versions shows, item by item, what was added, modified, achieved or discontinued, and each field before and after. “In effect” does not mean signed: the signature is not offered."
+        },
+        {
+          "titre": "Signing a version",
+          "texte": "Under the displayed version, the “Signature” panel shows where its signature stands. The author of the version signs it: the “Confirm your identity” box opens at each signature, then the version is frozen by its fingerprint. If the establishment's rule requires it, another person holding the designated role co-signs it, then approves it; they can also refuse, giving a reason. A signed version can no longer be changed: it is corrected by revising the plan."
+        },
+        {
+          "titre": "If you run into trouble",
+          "texte": "“Another version has been saved”: someone revised the plan while you were entering data; reopen it before starting again. “… does not involve a partner”: only an intersectoral type (PSI) accepts a partner. “… is interdisciplinary”: each active item of a PII or a PSI names a person responsible. Types and their attributes are configured on the Reference lists screen (“type-de-plan”)."
+        },
+        {
+          "titre": "Targeting plan types",
+          "texte": "Clinical management finds, at the bottom of the screen, “Targeting of plan types”: each active type is shown there with its targeting (“Offered to everyone” or the named values). Choose a type: its current targeting is checked; check the professions, roles, services, programs, territories and intervention contexts to which it is offered — no box checked in a dimension: it restricts nothing —, then “Save the targeting”. It is a relevance rule: who may write a type falls under the documentation rules. An unknown code is refused, and the reason appears under the form."
+        }
+      ]
+    },
+    {
+      "surface": "MOBILE",
+      "chemin": "sante",
+      "titre": "My health",
+      "pourQui": "Patient, family caregiver, living environment staff",
+      "etapes": [
+        {
+          "titre": "What the tab is for",
+          "texte": "Your allergies, the health problems being followed, your medications and your latest consultations."
+        },
+        {
+          "titre": "Health report",
+          "texte": "“Request a health report”. Your care team reviews it before it appears here."
+        },
+        {
+          "titre": "Automated help",
+          "texte": "“I agree that automated help may review my record”, then, if you wish, that your data, without your name or health insurance number, may be reviewed outside your establishment. You decide, and you can change your mind whenever you want."
+        },
+        {
+          "titre": "Without a network",
+          "texte": "Your health information is not available offline; it reappears as soon as the connection is restored."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/signatures",
+      "titre": "Documents to co-sign or approve",
+      "pourQui": "Care worker, clinical lead",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "The list of clinical documents signed by their author whose next step falls to you: the co-signature or approval that the establishment's rule reserves for a role you hold. Only the patients within your team scope appear; the oldest signatures first."
+        },
+        {
+          "titre": "Decide",
+          "texte": "“Open” displays the document and its “Signature” panel. “Co-sign” or “Approve” asks you to confirm your identity, for each act. “Refuse” asks for a reason; a refusal closes the circuit: the author then corrects their document by addition."
+        },
+        {
+          "titre": "Rule",
+          "texte": "You do not co-sign or approve your own document. It is the role required by the rule, held at the time of the act, that decides; the profession declared in the profile is recorded with the act but grants no right."
+        },
+        {
+          "titre": "If you run into trouble",
+          "texte": "“Nothing to co-sign or approve”: no document is waiting for a role you hold. “Document in another state”: someone decided in the meantime; reread the document."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/signatures/regles",
+      "titre": "Signature rules",
+      "pourQui": "Establishment administration",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Configure, for each document type (intervention plan version, clinical form record), whether the author's signature is required, which role co-signs after the author and which role approves last."
+        },
+        {
+          "titre": "Publishing a rule",
+          "texte": "Choose the type, check “Author’s signature required”, choose if needed the role that co-signs and the one that approves, the effective date and the reason, then “Publish the version”. The “Confirm your identity” box may open."
+        },
+        {
+          "titre": "Rule",
+          "texte": "A rule cannot be changed: each publication adds a dated version, which never applies before today. A signed document keeps the rule that was in effect on the day it was signed."
+        },
+        {
+          "titre": "If you run into trouble",
+          "texte": "“is not an active role”: the role has been deactivated; choose another one. A co-signature or an approval requires the signature to be required."
+        }
+      ]
+    }
+  ]
+}

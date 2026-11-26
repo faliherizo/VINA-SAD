@@ -9,6 +9,11 @@ import {
   pourLaFiche,
   texte,
 } from './expressions';
+import { Traduction, livre } from '../noyau/textes-livres';
+import { LIBELLES_EVALUATION_FORMULAIRE } from './libelles-evaluation-formulaire';
+
+/** Les messages des anomalies d'une saisie, par clé (critère 1.2, ADR-0122). */
+export type TraductionDeLEvaluation = Traduction<Extract<keyof typeof LIBELLES_EVALUATION_FORMULAIRE, string>>;
 
 /**
  * Évaluation d'une saisie contre la définition publiée d'un formulaire (critère 4.3 du Devis,
@@ -130,12 +135,17 @@ function codesChoisis(reponse: string): string[] {
 }
 
 /** Évalue une saisie; {@code aujourdhui} est la date du jour en jours depuis le 1970-01-01. */
+/**
+ * @param t les messages des anomalies dans la langue de l'écran (ADR-0122); le français livré à défaut. Le message
+ *          d'une validation croisée est celui que l'auteur du formulaire a rédigé, rendu tel quel.
+ */
 export function evaluerFormulaire(
   definition: DefinitionEvaluee,
   reponses: Readonly<Record<string, string>>,
   aujourdhui: number,
+  t: TraductionDeLEvaluation = livre(LIBELLES_EVALUATION_FORMULAIRE),
 ): Evaluation {
-  return new Evaluateur(definition, reponses, aujourdhui).evaluer();
+  return new Evaluateur(definition, reponses, aujourdhui, t).evaluer();
 }
 
 class Evaluateur {
@@ -154,6 +164,7 @@ class Evaluateur {
     private readonly definition: DefinitionEvaluee,
     private readonly reponses: Readonly<Record<string, string>>,
     private readonly aujourdhui: number,
+    private readonly t: TraductionDeLEvaluation,
   ) {
     definition.questions.forEach((question) => this.parCode.set(question.code, question));
     (definition.sections ?? []).forEach((section) => this.sections.set(section.code, section));
@@ -190,7 +201,7 @@ class Evaluateur {
       const base = repetee ? repetee[1] : cle;
       const question = this.parCode.get(base);
       if (!question) {
-        this.signaler(cle, 'INCONNUE', base, `Question inconnue dans ce questionnaire : ${cle}.`);
+        this.signaler(cle, 'INCONNUE', base, this.t('ecran.evaluation-formulaire.question-inconnue', { cle }));
         continue;
       }
       const groupe = this.groupeDe(question);
@@ -200,15 +211,15 @@ class Evaluateur {
           'INCONNUE',
           base,
           repetee
-            ? `« ${question.libelle} » ne se répète pas.`
-            : `« ${question.libelle} » se répète : sa réponse porte le rang de sa ligne.`,
+            ? this.t('ecran.evaluation-formulaire.ne-se-repete-pas', { question: question.libelle })
+            : this.t('ecran.evaluation-formulaire.se-repete', { question: question.libelle }),
         );
         continue;
       }
       if (groupe && repetee) {
         const rang = Number(repetee[2]);
         if (rang < 1 || rang > groupe.maximum) {
-          this.signaler(cle, 'INCONNUE', question.code, `« ${groupe.libelle} » compte au plus ${groupe.maximum} ligne(s).`);
+          this.signaler(cle, 'INCONNUE', question.code, this.t('ecran.evaluation-formulaire.lignes-au-plus', { groupe: groupe.libelle, maximum: groupe.maximum }));
           continue;
         }
         this.occurrences.set(groupe.code, Math.max(this.occurrences.get(groupe.code) ?? 0, rang));
@@ -221,7 +232,7 @@ class Evaluateur {
     const saisie = brute != null && brute.trim().length > 0;
     if (!this.estPosee(question, rang)) {
       if (saisie) {
-        this.signaler(cle, 'HORS_PARCOURS', question.code, `« ${question.libelle} » n'était pas posée dans ce parcours.`);
+        this.signaler(cle, 'HORS_PARCOURS', question.code, this.t('ecran.evaluation-formulaire.hors-parcours', { question: question.libelle }));
       }
       return;
     }
@@ -237,13 +248,13 @@ class Evaluateur {
     }
     if (!saisie) {
       if (question.obligatoire) {
-        this.signaler(cle, 'MANQUANTE', question.code, `« ${question.libelle} » est obligatoire.`);
+        this.signaler(cle, 'MANQUANTE', question.code, this.t('ecran.evaluation-formulaire.obligatoire', { question: question.libelle }));
       }
       return;
     }
     const valeur = brute as string;
     if (!estRecevable(question, valeur)) {
-      this.signaler(cle, 'IRRECEVABLE', question.code, `Réponse non recevable pour « ${question.libelle} ».`);
+      this.signaler(cle, 'IRRECEVABLE', question.code, this.t('ecran.evaluation-formulaire.non-recevable', { question: question.libelle }));
       return;
     }
     this.retenues[cle] = valeur.trim();
