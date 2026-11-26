@@ -105,3 +105,11 @@ consigne l'événement; le document — ici un renseignement de santé — ne qu
   - **7.6** (signature de l'usager comme mécanisme de confirmation du service) : non livré dans ce lot. Il exigerait
     le parcours signataire de VinaSign (invité ou session intégrée, VS-ADR-007) et la réponse Q-7.6 de l'organisme;
     il reste nommé au registre (D-06).
+
+> **Complété par ADR-0126** (2026-11-26) : l'option 3 — la signature personnelle du professionnel dans une session
+> intégrée de VinaSign, identité attestée par Télésoin (`amr`, `auth_time`) — est livrée derrière un second port
+> (`ServiceDeSignaturePersonnelle`), exigée par établissement et par configuration, niveau renforcé par défaut. Les
+> établissements qui ne l'exigent pas gardent le sceau de cette décision. Les webhooks de VinaSign y sont reçus
+> (signés HMAC, idempotents) pour tenir l'état des signatures personnelles. La signature de l'usager (7.6) reste non
+> livrée : voir les défauts de VinaSign relevés par l'ADR-0126.
+

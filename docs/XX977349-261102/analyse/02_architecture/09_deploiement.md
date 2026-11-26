@@ -118,3 +118,42 @@ flowchart LR
 | 6. Créer les comptes, former | Admin du tenant, formateurs | US-309 |
 | 7. Pilote sur une équipe, puis vagues | Établissement, fournisseur | Roadmap R5-R6 |
 | 8. Passer le tenant « actif » | Super-admin | US-101 |
+
+## 9.6 Signature électronique par VinaSign (ADR-0093, ADR-0126)
+
+Par défaut, aucune variable n'est requise : les actes sont scellés par la signature authentifiée interne. VinaSign
+s'active par configuration, et chaque établissement le retient ou non.
+
+**Variables d'environnement du serveur** (liaison Spring de `telesoin.signature-electronique.*`) :
+
+| Variable | Rôle | Défaut |
+|---|---|---|
+| `TELESOIN_SIGNATUREELECTRONIQUE_VINASIGN_SERVEUR` | Adresse de l'API de VinaSign | vide : VinaSign non offert |
+| `TELESOIN_SIGNATUREELECTRONIQUE_VINASIGN_EMETTEUR` | Émetteur des jetons de VinaSign (audience de l'assertion; `…/attestations` pour l'attestation) | — |
+| `TELESOIN_SIGNATUREELECTRONIQUE_VINASIGN_CLIENTID` | `client_id` de l'application cliente Télésoin | — |
+| `TELESOIN_SIGNATUREELECTRONIQUE_VINASIGN_CLEPRIVEE` | Clé privée RSA PKCS#8 (PEM) de Télésoin — **au coffre**, jamais dans un fichier | — |
+| `TELESOIN_SIGNATUREELECTRONIQUE_VINASIGN_KID` | Identifiant de la clé dans le JWKS enregistré | vide |
+| `TELESOIN_SIGNATUREELECTRONIQUE_VINASIGN_ORIGINESIGNATAIRE` | Origine de l'interface du signataire (iframe), ex. `https://signer.vinasign.ca`; requise pour la signature personnelle | vide : signature personnelle non offerte |
+| `TELESOIN_SIGNATUREELECTRONIQUE_VINASIGN_SECRETSWEBHOOK` | Un ou deux secrets HMAC des webhooks (rotation), séparés par une virgule — **au coffre** | vide : `POST /api/integrations/vinasign/evenements` répond 404 |
+| `TELESOIN_SIGNATUREELECTRONIQUE_VINASIGN_TYPESIGNATAIRE` | Type de signataire du référentiel de VinaSign | `utilisateur-application` |
+| `TELESOIN_SIGNATUREELECTRONIQUE_VINASIGN_DUREEENVELOPPEMINUTES` | Échéance d'une enveloppe de signature personnelle | 60 |
+| `TELESOIN_SIGNATUREELECTRONIQUE_FOURNISSEUR`, `…_PARETABLISSEMENT_<CODE>` | Sceau des actes : `interne` ou `vinasign` (ADR-0093) | `interne` |
+| `TELESOIN_SIGNATUREELECTRONIQUE_PERSONNELLE_PARETABLISSEMENT_<CODE>` | Établissement qui **exige** la signature personnelle : `vinasign` | aucun |
+| `TELESOIN_SIGNATUREELECTRONIQUE_PERSONNELLE_NIVEAU`, `…_NIVEAUPARETABLISSEMENT_<CODE>` | Niveau exigé (`simple`, `renforce`) — D-04 | `renforce` |
+
+**Variable de l'image de l'interface** : `TELESOIN_VINASIGN_ORIGINE` (même valeur que l'origine du signataire) ajoute
+cette seule origine à `frame-src` de la politique de contenu; sans elle, aucune iframe tierce ne s'affiche.
+
+Un fournisseur nommé (sceau ou signature personnelle) mais non configuré **fait refuser le démarrage**.
+
+**Enregistrement de Télésoin chez VinaSign** (par l'exploitation de VinaSign, VS-011, VS-013, VS-091) :
+
+1. Générer la paire RSA 2048 de Télésoin; déposer la clé privée au coffre; remettre le JWKS public (avec `kid`).
+2. Enregistrer l'application cliente dans l'organisation de l'organisme, environnement de production, avec les
+   portées `empreintes-signer` (sceau) et, pour la signature personnelle, `enveloppes-creer signataires-gerer
+   enveloppes-envoyer enveloppes-lire sessions-creer`; déclarer l'**origine de Télésoin** (ex.
+   `https://telesoin.organisme.ca`) parmi les origines d'intégration : c'est elle que `frame-ancestors` autorisera.
+3. Créer la destination de webhooks `https://<télésoin>/api/integrations/vinasign/evenements` (événements
+   `signer.signed`, `signer.declined`, `envelope.expired`, `envelope.cancelled`); déposer le secret remis au coffre,
+   puis, à la rotation, les deux secrets le temps de la bascule.
+4. Vérifier : un acte signé dans un établissement d'essai, puis « Vérifier la signature » au panneau.
