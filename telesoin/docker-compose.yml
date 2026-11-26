@@ -385,15 +385,6 @@ services:
       - no-new-privileges:true
     networks: [interne]
 
-# Secrets du profil « supervision », tirés de l'environnement (.env) : jamais écrits dans le dépôt.
-secrets:
-  telesoin_supervision_jeton:
-    environment: TELESOIN_SUPERVISION_JETON
-  telesoin_alertmanager_jeton:
-    environment: TELESOIN_ALERTMANAGER_JETON
-  telesoin_grafana_mot_de_passe:
-    environment: TELESOIN_GRAFANA_MOT_DE_PASSE
-
   # ---------------------------------------------------------------------------
   # Profils « sauvegarde » et « tls » (ADR-0107) — bac à sable de ce que l'hébergeur fournira (E-10, E-13).
   # ---------------------------------------------------------------------------
@@ -507,6 +498,15 @@ secrets:
     security_opt:
       - no-new-privileges:true
     networks: [interne]
+
+# Secrets du profil « supervision », tirés de l'environnement (.env) : jamais écrits dans le dépôt.
+secrets:
+  telesoin_supervision_jeton:
+    environment: TELESOIN_SUPERVISION_JETON
+  telesoin_alertmanager_jeton:
+    environment: TELESOIN_ALERTMANAGER_JETON
+  telesoin_grafana_mot_de_passe:
+    environment: TELESOIN_GRAFANA_MOT_DE_PASSE
 
 volumes:
   donnees-base:

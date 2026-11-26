@@ -28,6 +28,8 @@ import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.plan.DemandesDOrigine;
+import ca.vinaitsolution.telesoin.domain.plan.DemandesDOrigine.DemandeDOrigine;
 import ca.vinaitsolution.telesoin.domain.plan.EtatDeLElement;
 import ca.vinaitsolution.telesoin.domain.plan.PlanDIntervention;
 import ca.vinaitsolution.telesoin.domain.plan.Responsable;
@@ -40,7 +42,9 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -76,6 +80,23 @@ class PlansDInterventionApplicationTest {
     private final DepotsEnMemoire.Organisation organisation = new DepotsEnMemoire.Organisation();
     private final DepotsEnMemoire.Comptes comptes = new DepotsEnMemoire.Comptes();
     private final ReferentielsDEssai referentiels = new ReferentielsDEssai();
+    /**
+     * Les demandes de services que le port laisse lire. Il rend toutes celles qu'on lui a données, quel que soit
+     * l'usager demandé : les plans doivent revérifier l'usager eux-mêmes (ADR-0124).
+     */
+    private final Map<UUID, DemandeDOrigine> demandesLisibles = new LinkedHashMap<>();
+    private final DemandesDOrigine demandes = new DemandesDOrigine() {
+        @Override
+        public List<DemandeDOrigine> deLUsager(ContexteAutorisation contexte, IdentifiantUsager vise) {
+            return List.copyOf(demandesLisibles.values());
+        }
+
+        @Override
+        public Optional<DemandeDOrigine> lisible(ContexteAutorisation contexte, UUID demande) {
+            return Optional.ofNullable(demandesLisibles.get(demande));
+        }
+    };
+    private AccesAuxPlans.Dependances dependances;
     private ConsulterLesPlansDIntervention consulter;
     private RedigerLesPlansDIntervention rediger;
     private IdentifiantUsager usager;
@@ -84,14 +105,15 @@ class PlansDInterventionApplicationTest {
     @BeforeEach
     void preparer() {
         AtomicLong compteur = new AtomicLong();
-        AccesAuxPlans.Dependances dependances = new AccesAuxPlans.Dependances(plans, usagers,
+        dependances = new AccesAuxPlans.Dependances(plans, usagers,
                 new ProblemesPourLesPlans(problemes),
                 referentiels.consultation());
         consulter = new ConsulterLesPlansDIntervention(dependances,
-                PorteesDEssai.duDossier(new DepotsEnMemoire.Consentements(), HORLOGE), etablissement -> HORLOGE);
+                PorteesDEssai.duDossier(new DepotsEnMemoire.Consentements(), HORLOGE), etablissement -> HORLOGE,
+                demandes);
         rediger = new RedigerLesPlansDIntervention(dependances,
                 PorteesDEssai.duDossier(new DepotsEnMemoire.Consentements(), HORLOGE),
-                new RedigerLesPlansDIntervention.Annuaires(organisation, comptes),
+                new RedigerLesPlansDIntervention.Annuaires(organisation, comptes, demandes),
                 new RedigerLesPlansDIntervention.Sources(HORLOGE, () -> new UUID(0xB, compteur.incrementAndGet())));
         usager = inscrire(ICI);
         ProblemeDeSante plaie = ProblemeDeSante.consigner(new ProblemeDeSante.Description(usager, ICI,
@@ -145,6 +167,18 @@ class PlansDInterventionApplicationTest {
 
     private static SaisieDeResponsable equipe(Object identifiant) {
         return new SaisieDeResponsable(Responsable.Nature.EQUIPE, String.valueOf(identifiant), "ignoré");
+    }
+
+    private UUID demandeDe(IdentifiantUsager vise, String libelle) {
+        UUID demande = new UUID(0xD, demandesLisibles.size() + 1L);
+        demandesLisibles.put(demande, new DemandeDOrigine(demande, vise, libelle, "Reçue", MAINTENANT));
+        return demande;
+    }
+
+    private UUID ouvrirUnPsi(UUID demande) {
+        return rediger.ouvrir(INFIRMIERE, usager, new RedigerLesPlansDIntervention.Ouverture(type("PSI"),
+                "PSI", demande, new Contenu(AUJOURDHUI, null, List.of(plaie(null, "Maintien à domicile", actif(),
+                        new SaisieDeResponsable(Responsable.Nature.PARTENAIRE, null, "Coopérative de soutien"))))));
     }
 
     private UUID ouvrirUnPti() {
@@ -231,12 +265,11 @@ class PlansDInterventionApplicationTest {
         @Test
         @DisplayName("un PSI engage un partenaire nommé; il découle, s'il y a lieu, d'une demande de services")
         void psiAvecPartenaire() {
-            UUID demande = UUID.randomUUID();
-            UUID plan = rediger.ouvrir(INFIRMIERE, usager, new RedigerLesPlansDIntervention.Ouverture(type("PSI"),
-                    "PSI", demande, new Contenu(AUJOURDHUI, null, List.of(plaie(null, "Maintien à domicile", actif(),
-                            new SaisieDeResponsable(Responsable.Nature.PARTENAIRE, null, "Coopérative de soutien"))))));
+            UUID demande = demandeDe(usager, "Soins infirmiers — Plaie au talon");
+            UUID plan = ouvrirUnPsi(demande);
             VuePlan vue = consulter.plan(INFIRMIERE, usager, plan);
-            assertThat(vue.demandeDeService()).isEqualTo(demande.toString());
+            assertThat(vue.demandeDeService()).isEqualTo(new VuesDesPlans.VueDemandeDOrigine(demande.toString(),
+                    "Soins infirmiers — Plaie au talon", "Reçue", MAINTENANT, true));
             assertThat(vue.courante().elements().getFirst().responsables()).singleElement()
                     .extracting(VuesDesPlans.VueResponsable::natureEnClair).isEqualTo("Partenaire");
         }
@@ -411,6 +444,96 @@ class PlansDInterventionApplicationTest {
                     quiFuit, usagers, new ProblemesPourLesPlans(problemes), referentiels.consultation()),
                     PorteesDEssai.duDossier(new DepotsEnMemoire.Consentements(), HORLOGE), etablissement -> HORLOGE);
             assertThatThrownBy(() -> fuyant.plan(INFIRMIERE, usager, plan)).isInstanceOf(AccesRefuse.class);
+        }
+    }
+    @Nested
+    @DisplayName("Lien avec la demande de services (critère 4.2, ADR-0124)")
+    class DemandeDOrigineDuPlan {
+
+        @Test
+        @DisplayName("les demandes proposées à l'ouverture sont celles de l'usager, même si le port en rend d'autres")
+        void demandesPossibles() {
+            UUID sienne = demandeDe(usager, "Soins infirmiers — Plaie au talon");
+            demandeDe(IdentifiantUsager.de(new UUID(9, 9).toString()), "Ergothérapie — Autre usager");
+
+            assertThat(rediger.demandesPossibles(INFIRMIERE, usager)).singleElement().satisfies(demande -> {
+                assertThat(demande.identifiant()).isEqualTo(sienne.toString());
+                assertThat(demande.libelle()).isEqualTo("Soins infirmiers — Plaie au talon");
+                assertThat(demande.lisible()).isTrue();
+            });
+        }
+
+        @Test
+        @DisplayName("la demande d'un autre usager est refusée à l'ouverture, et aucun plan n'est ouvert")
+        void demandeDUnAutreUsager() {
+            UUID autre = demandeDe(IdentifiantUsager.de(new UUID(9, 9).toString()), "Ergothérapie — Autre usager");
+
+            assertThatThrownBy(() -> ouvrirUnPsi(autre)).isInstanceOf(RegleMetierViolee.class)
+                    .hasMessageContaining("concerne un autre usager");
+            assertThat(consulter.plans(INFIRMIERE, usager)).isEmpty();
+        }
+
+        @Test
+        @DisplayName("une demande introuvable ou hors de portée est refusée à l'ouverture")
+        void demandeIntrouvable() {
+            assertThatThrownBy(() -> ouvrirUnPsi(new UUID(0xE, 1))).isInstanceOf(RegleMetierViolee.class)
+                    .hasMessageContaining("introuvable dans votre établissement ou hors de votre portée");
+            assertThat(consulter.plans(INFIRMIERE, usager)).isEmpty();
+        }
+
+        @Test
+        @DisplayName("une demande devenue illisible garde son identifiant, sans libellé")
+        void demandeDevenueIllisible() {
+            UUID demande = demandeDe(usager, "Soins infirmiers — Plaie au talon");
+            UUID plan = ouvrirUnPsi(demande);
+            demandesLisibles.clear();
+
+            assertThat(consulter.plan(INFIRMIERE, usager, plan).demandeDeService()).isEqualTo(
+                    new VuesDesPlans.VueDemandeDOrigine(demande.toString(), null, null, null, false));
+        }
+
+        @Test
+        @DisplayName("une demande que le port attribue à un autre usager ne se nomme pas sous le plan")
+        void demandeAttribueeAilleurs() {
+            UUID demande = demandeDe(usager, "Soins infirmiers — Plaie au talon");
+            UUID plan = ouvrirUnPsi(demande);
+            demandesLisibles.put(demande, new DemandeDOrigine(demande, IdentifiantUsager.de(new UUID(9, 9).toString()),
+                    "Ergothérapie", "Reçue", MAINTENANT));
+
+            assertThat(consulter.plan(INFIRMIERE, usager, plan).demandeDeService().lisible()).isFalse();
+        }
+
+        @Test
+        @DisplayName("sans port des demandes, la lecture garde l'identifiant et l'ouverture refuse toute demande")
+        void sansPortDesDemandes() {
+            UUID demande = demandeDe(usager, "Soins infirmiers — Plaie au talon");
+            UUID plan = ouvrirUnPsi(demande);
+            ConsulterLesPlansDIntervention sansPort = new ConsulterLesPlansDIntervention(dependances,
+                    PorteesDEssai.duDossier(new DepotsEnMemoire.Consentements(), HORLOGE), etablissement -> HORLOGE);
+
+            assertThat(sansPort.plan(INFIRMIERE, usager, plan).demandeDeService().lisible()).isFalse();
+            assertThat(new RedigerLesPlansDIntervention.Annuaires(organisation, comptes).demandes())
+                    .isSameAs(DemandesDOrigine.AUCUNE);
+        }
+
+        @Test
+        @DisplayName("les plans issus d'une demande se lisent depuis elle, sous les droits de lecture des plans")
+        void plansIssusDeLaDemande() {
+            UUID demande = demandeDe(usager, "Soins infirmiers — Plaie au talon");
+            UUID plan = ouvrirUnPsi(demande);
+            ouvrirUnPti();
+            PlansPourLesDemandes issus = new PlansPourLesDemandes(dependances,
+                    PorteesDEssai.duDossier(new DepotsEnMemoire.Consentements(), HORLOGE), etablissement -> HORLOGE);
+
+            assertThat(issus.issusDe(INFIRMIERE, usager, demande)).singleElement().satisfies(issu -> {
+                assertThat(issu.identifiant()).isEqualTo(plan);
+                assertThat(issu.usager()).isEqualTo(usager);
+                assertThat(issu.type()).isEqualTo(consulter.plan(INFIRMIERE, usager, plan).type().libelle());
+                assertThat(issu.titre()).isEqualTo("PSI");
+            });
+            assertThat(issus.issusDe(INFIRMIERE, usager, new UUID(0xE, 2))).isEmpty();
+            ContexteAutorisation sansDroit = new ContexteAutorisation("adm.roy", ICI, Set.of(), Set.of());
+            assertThat(issus.issusDe(sansDroit, usager, demande)).isEmpty();
         }
     }
 }

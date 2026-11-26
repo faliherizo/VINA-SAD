@@ -86,4 +86,7 @@ export const LIBELLES_DEMANDE = {
   'ecran.demande.demande-inscrite-en-liste-d-attente': 'Demande inscrite en liste d’attente.',
   'ecran.demande.cette-demande-est-introuvable-ou-releve':
     'Cette demande est introuvable, ou relève d’une équipe dont vous n’êtes pas membre.',
+  'ecran.demande.plans-d-intervention-issus': 'Plans d’intervention issus de la demande',
+  'ecran.demande.aucun-plan-issu': 'Aucun plan d’intervention n’en découle.',
+  'ecran.demande.plan-issu': '{{type}} — {{titre}}',
 } as const;

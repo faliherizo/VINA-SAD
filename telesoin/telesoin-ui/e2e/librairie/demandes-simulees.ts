@@ -161,6 +161,9 @@ function detail(demande: Etat) {
       minutesAvantPriseEnCharge: minutes(demande.recueA, prise),
     },
     historique: demande.historique,
+    // Les plans d'intervention qui découlent de la demande (ADR-0124), comme les nomme la doublure des plans.
+    plans: demande.identifiant === DEMANDE_URGENTE ? [{ identifiant: '00000079-0000-4000-8000-000000000001',
+      usager: demande.usager, type: 'Plan thérapeutique infirmier (PTI)', titre: 'PTI — soins de plaie' }] : [],
   };
 }
 

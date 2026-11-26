@@ -945,6 +945,31 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
     await expect(bouton(page, refus(cas))).toHaveCount(0);
     await verifierLEtat(page, cas, 'plan en lecture seule');
   },
+  'EF-4.2-5': async (page, cas) => {
+    await lireLePti(page);
+    const demande = page.getByRole('link', { name: valeur(cas, 'demande') });
+    await expect(demande).toBeVisible();
+    await verifierLEtat(page, cas, 'plan nommant sa demande');
+    await demande.click();
+    await expect(page).toHaveURL(/\/demandes\/d0000001-0000-4000-8000-000000000001$/);
+    await expect(page.getByText(attendu(cas, 'rubrique'))).toBeVisible();
+    await verifierLEtat(page, cas, 'demande nommant son plan');
+    await page.getByRole('link', { name: valeur(cas, 'planIssu') }).click();
+    await expect(page.getByRole('heading', { name: 'PTI — soins de plaie' })).toBeVisible();
+    await bouton(page, 'Ouvrir un plan').click();
+    await page.getByLabel('Type de plan').selectOption({ label: 'Plan thérapeutique infirmier (PTI)' });
+    await page.getByLabel('Titre du plan').fill(valeur(cas, 'titre'));
+    await page.getByLabel('Demande de services d’origine (facultatif)').selectOption({ index: 1 });
+    await page.getByLabel('Problématique').fill('Retour à domicile');
+    await page.getByLabel('Objectif', { exact: true }).fill('Autonomie aux soins');
+    await page.getByLabel('Moyens et interventions').fill('Enseignement');
+    await verifierLEtat(page, cas, 'ouverture sur une demande');
+    await bouton(page, 'Enregistrer').click();
+    await expect(page.getByText(attendu(cas, 'ouvert')).first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: valeur(cas, 'titre') })).toBeVisible();
+    await expect(page.getByRole('link', { name: valeur(cas, 'demande') })).toBeVisible();
+    await verifierLEtat(page, cas, 'plan ouvert sur sa demande');
+  },
 
   // 4.3 — Formulaires configurables
   'EF-4.3-1': async (page, cas) => {

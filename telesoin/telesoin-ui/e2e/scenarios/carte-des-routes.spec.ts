@@ -19,9 +19,13 @@ import {
  * est celle que produit bac-a-sable/tuiles/generer-les-tuiles.sh (voies de Rimouski, © contributeurs OpenStreetMap,
  * ODbL), servie ici en requêtes de plage HTTP comme nginx la sert. La page tourne sous la politique de contenu de
  * production, et toute requête vers une autre origine que celle de l'application est refusée et fait échouer l'essai.
+ * Les noms des voies s'écrivent avec les glyphes déposés à côté de l'archive (ADR-0124, US-495), servis eux aussi par
+ * l'origine de l'application.
  */
 const RACINE = process.cwd();
 const ARCHIVE = readFileSync(resolve(RACINE, 'e2e/donnees/cartographie/rimouski.pmtiles'));
+/** La seule plage que les noms de Rimouski exigent : U+0000 à U+00FF (latin et accents du français). */
+const GLYPHES = readFileSync(resolve(RACINE, 'e2e/donnees/cartographie/glyphes/Noto Sans Regular/0-255.pbf'));
 const POLITIQUE = /Content-Security-Policy "([^"]+)"/.exec(readFileSync(resolve(RACINE, 'politique-contenu.conf'), 'utf8'))![1];
 
 const LARGEURS = [
@@ -35,6 +39,7 @@ interface Reseau {
   readonly externes: string[];
   readonly plages: number[];
   readonly violations: string[];
+  readonly glyphes?: string[];
 }
 
 /** Sert l'archive comme nginx : 206 et Content-Range pour une plage, l'archive entière sinon. */
@@ -52,6 +57,15 @@ async function servirLeFondDeCarte(page: Page, reseau: Reseau): Promise<void> {
       status: 206, body: ARCHIVE.subarray(debut, fin + 1), contentType: 'application/octet-stream',
       headers: { 'Content-Range': `bytes ${debut}-${fin}/${ARCHIVE.length}`, 'Accept-Ranges': 'bytes', ETag: '"essai"' },
     });
+  });
+  await page.route('**/tuiles/glyphes/**', async (route) => {
+    const demande = decodeURIComponent(new URL(route.request().url()).pathname);
+    reseau.glyphes?.push(demande);
+    if (demande.endsWith('/tuiles/glyphes/Noto Sans Regular/0-255.pbf')) {
+      await route.fulfill({ status: 200, body: GLYPHES, contentType: 'application/x-protobuf' });
+      return;
+    }
+    await route.fulfill({ status: 404, body: '' });
   });
   await page.route('**/assets/configuration.json', (route) => route.fulfill({
     json: { racineApi: '', environnement: 'developpement', version: '0.1.0', fondDeCarte: '/tuiles/rimouski.pmtiles' },
@@ -110,7 +124,7 @@ test.describe('Carte des routes sur le fond de carte hébergé (6.3, ADR-0097)',
 
   test('le répartiteur voit les routes sur le fond de carte : tracés, séquence, légende, attribution', async ({ page, context, baseURL }) => {
     test.slow();
-    const reseau: Reseau = { externes: [], plages: [], violations: [] };
+    const reseau: Reseau = { externes: [], plages: [], violations: [], glyphes: [] };
     page.on('console', (message) => {
       if (/Content Security Policy|Refused to/i.test(message.text())) reseau.violations.push(message.text());
     });
@@ -136,6 +150,10 @@ test.describe('Carte des routes sur le fond de carte hébergé (6.3, ADR-0097)',
       .toContainText('12, rue des Érables');
     await expect.poll(() => reseau.plages.length, 'les tuiles sont lues par plages dans l’archive').toBeGreaterThan(1);
     expect(Math.max(...reseau.plages), 'aucune lecture de l’archive entière').toBeLessThan(ARCHIVE.length);
+    await expect.poll(() => reseau.glyphes, 'les noms des voies sont mis en page avec les glyphes hébergés (ADR-0124)')
+      .toContain('/tuiles/glyphes/Noto Sans Regular/0-255.pbf');
+    expect(reseau.glyphes!.every((glyphe) => glyphe.startsWith('/tuiles/glyphes/Noto Sans Regular/')),
+      'une seule police, à côté de l’archive').toBe(true);
 
     await page.getByRole('region', { name: /Carte des routes/ }).focus();
     await page.keyboard.press('ArrowRight');

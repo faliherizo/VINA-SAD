@@ -1,8 +1,9 @@
 #!/bin/zsh
-# Vérification de l'interface de develop : adresses, e2e chrome+mobile, exigences (Maven et Karma faits avant).
+# Vérification de l'interface de develop : adresses, fichiers Compose, e2e chrome+mobile, exigences (Maven et Karma faits avant).
 TAG=$1; L=/Users/faliherizo/project/soins-virtuel/.claude/outils/journaux; mkdir -p $L
 cd ${RACINE:-/Users/faliherizo/project/soins-virtuel}/telesoin/telesoin-ui
 npm run -s verifier-adresses 2>&1 | tail -1
+../outils/verifier-compose.sh > $L/$TAG-compose.log 2>&1; echo COMPOSE=$?
 if [ -f outils/verifier-libelles.mjs ]; then npm run -s verifier-libelles > $L/$TAG-libelles.log 2>&1; echo LIBELLES=$?; fi
 for v in methodes jetons classes acces; do npm run -s verifier-$v > $L/$TAG-$v.log 2>&1; echo $v=$?; done
 while lsof -iTCP:4310 -sTCP:LISTEN >/dev/null 2>&1; do sleep 20; done

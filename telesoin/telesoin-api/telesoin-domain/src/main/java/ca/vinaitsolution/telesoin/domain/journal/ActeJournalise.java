@@ -658,6 +658,13 @@ public enum ActeJournalise {
     CONSULTER_LES_TYPES_DE_PLAN_PROPOSES("Consultation des types de plan proposés pour un usager, selon le champ "
             + "d'exercice et le ciblage", false),
 
+    /*
+     * Demandes de services d'où un plan peut découler (critère 4.2 du Devis, ADR-0124) : service, objet et état des
+     * demandes d'un usager, lus pour en choisir une à l'ouverture d'un plan.
+     */
+    CONSULTER_LES_DEMANDES_D_ORIGINE_POSSIBLES("Consultation des demandes de services d'un usager d'où un plan "
+            + "d'intervention peut découler", false),
+
     /* Ciblage d'un type de plan (critère 4.9 du Devis, ADR-0056) : configuration, aucun usager. */
     CIBLER_UN_TYPE_DE_PLAN("Ciblage d'un type de plan d'intervention par profession, rôle, service, programme, "
             + "territoire ou contexte", false),

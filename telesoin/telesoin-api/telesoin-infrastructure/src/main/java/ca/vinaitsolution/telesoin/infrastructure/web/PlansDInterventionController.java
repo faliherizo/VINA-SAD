@@ -79,7 +79,8 @@ public class PlansDInterventionController {
 
     /**
      * {@code type} : identifiant d'une valeur du référentiel « type-de-plan »; {@code demandeDeService} :
-     * demande de services d'où découle le plan, facultative; {@code contexteDIntervention} : code du
+     * demande de services d'où découle le plan, facultative — une demande de cet usager que la personne peut lire,
+     * parmi {@code demandes-possibles} (ADR-0124); {@code contexteDIntervention} : code du
      * référentiel « contexte-d-intervention » déclaré, facultatif (critère 4.9).
      */
     public record DemandeDOuverture(@NotNull UUID type, @NotBlank @Size(max = 200) String titre, UUID demandeDeService,
@@ -118,6 +119,16 @@ public class PlansDInterventionController {
                                                            @RequestParam(required = false) @Size(max = 64)
                                                            String contexte) {
         return rediger.typesProposes(contexte(requete), new IdentifiantUsager(usager), contexte);
+    }
+
+    /**
+     * Les demandes de services de l'usager d'où un plan peut découler : celles que la personne peut lire (critère
+     * 4.2, ADR-0124). L'ouverture n'accepte que l'une d'elles.
+     */
+    @GetMapping("/usagers/{usager}/demandes-possibles")
+    public List<VuesDesPlans.VueDemandeDOrigine> demandesPossibles(HttpServletRequest requete,
+                                                                   @PathVariable UUID usager) {
+        return rediger.demandesPossibles(contexte(requete), new IdentifiantUsager(usager));
     }
 
     @GetMapping("/responsables")

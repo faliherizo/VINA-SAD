@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.application.plan.AccesAuxPlans;
 import ca.vinaitsolution.telesoin.application.plan.CiblerLesTypesDePlan;
 import ca.vinaitsolution.telesoin.application.plan.ConfierLesPlans;
 import ca.vinaitsolution.telesoin.application.plan.ConsulterLesPlansDIntervention;
+import ca.vinaitsolution.telesoin.application.plan.PlansPourLesDemandes;
 import ca.vinaitsolution.telesoin.application.plan.RedigerLesPlansDIntervention;
 import ca.vinaitsolution.telesoin.application.plan.TypesDePlanProposes;
 import ca.vinaitsolution.telesoin.application.questionnaire.DimensionsDeCiblage;
@@ -12,11 +13,13 @@ import ca.vinaitsolution.telesoin.application.questionnaire.SituationsDeSaisie;
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.application.sante.ProblemesPourLesPlans;
 import ca.vinaitsolution.telesoin.application.suivi.PorteeDuDossier;
+import ca.vinaitsolution.telesoin.domain.demande.PlansIssusDesDemandes;
 import ca.vinaitsolution.telesoin.domain.exercice.DepotChampsDExercice;
 import ca.vinaitsolution.telesoin.domain.exercice.DepotReglesDeConsignation;
 import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
 import ca.vinaitsolution.telesoin.domain.organisation.DepotOrganisation;
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
+import ca.vinaitsolution.telesoin.domain.plan.DemandesDOrigine;
 import ca.vinaitsolution.telesoin.domain.plan.DepotCiblagesDesTypesDePlan;
 import ca.vinaitsolution.telesoin.domain.plan.DepotPlansDIntervention;
 import ca.vinaitsolution.telesoin.domain.sante.DepotProblemes;
@@ -44,9 +47,20 @@ public class ConfigurationPlansDIntervention {
                                                                          DepotProblemes problemes,
                                                                          ConsulterLesReferentiels referentiels,
                                                                          PorteeDuDossier portee,
-                                                                         CalendrierDesEtablissements calendrier) {
+                                                                         CalendrierDesEtablissements calendrier,
+                                                                         DemandesDOrigine demandes) {
         return new ConsulterLesPlansDIntervention(new AccesAuxPlans.Dependances(plans, usagers,
-                new ProblemesPourLesPlans(problemes), referentiels), portee, calendrier);
+                new ProblemesPourLesPlans(problemes), referentiels), portee, calendrier, demandes);
+    }
+
+    /** Les plans tels que les demandes de services les lisent, sans lire leurs tables (ADR-0124). */
+    @Bean
+    public PlansIssusDesDemandes plansPourLesDemandes(DepotPlansDIntervention plans, DepotUsagers usagers,
+                                                      DepotProblemes problemes, ConsulterLesReferentiels referentiels,
+                                                      PorteeDuDossier portee, CalendrierDesEtablissements calendrier) {
+        return new LiensEntrePlansEtDemandes.PlansVusParLesDemandes(new PlansPourLesDemandes(
+                new AccesAuxPlans.Dependances(plans, usagers, new ProblemesPourLesPlans(problemes), referentiels),
+                portee, calendrier));
     }
 
     /*
@@ -63,12 +77,13 @@ public class ConfigurationPlansDIntervention {
                                                                      DepotReglesDeConsignation regles,
                                                                      DepotChampsDExercice champs,
                                                                      DepotCiblagesDesTypesDePlan ciblages,
-                                                                     SituationsDeSaisie situations, Clock horloge) {
+                                                                     SituationsDeSaisie situations, Clock horloge,
+                                                                     DemandesDOrigine demandes) {
         TypesDePlanProposes proposes = new TypesDePlanProposes(ReglesDeConsignation.depuis(regles, champs), ciblages,
                 situations);
         return new RedigerLesPlansDIntervention(new AccesAuxPlans.Dependances(plans, usagers,
                 new ProblemesPourLesPlans(problemes), referentiels),
-                new RedigerLesPlansDIntervention.Annuaires(organisation, comptes),
+                new RedigerLesPlansDIntervention.Annuaires(organisation, comptes, demandes),
                 new RedigerLesPlansDIntervention.Sources(horloge, UUID::randomUUID),
                 new RedigerLesPlansDIntervention.Encadrement(portee, proposes));
     }

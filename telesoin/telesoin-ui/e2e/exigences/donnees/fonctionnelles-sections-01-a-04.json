@@ -289,7 +289,7 @@
     },
     {
       "id": "4.2", "titre": "Plans requis au SAD", "statut": "partielle",
-      "reste": "Gabarits normés non confirmés; lecture mobile (lot F); lien plan → demande opaque.",
+      "reste": "Gabarits normés non confirmés.",
       "cas": [
         { "id": "EF-4.2-1", "titre": "un plan se lit avec ses versions et sa chronologie", "compte": "intervenant", "chemin": "/plans-d-intervention",
           "attendus": { "enVigueur": "Version 2 — En vigueur", "remplacee": "Version 1 — Remplacée", "changements": "1 ajouté, 1 modifié", "profession": "Infirmière ou infirmier" } },
@@ -301,7 +301,10 @@
           "valeurs": { "motif": "Bilan de fin d’épisode", "atteint": "Plaie refermée le 18 novembre", "cessation": "Hébergement en CHSLD" },
           "attendus": { "enregistree": "Version 3 enregistrée.", "bilan": "1 atteint, 1 cessé" } },
         { "id": "EF-4.2-4", "titre": "le pilotage lit sans ouvrir ni réviser", "compte": "pilote", "chemin": "/plans-d-intervention",
-          "refus": "Réviser le plan" }
+          "refus": "Réviser le plan" },
+        { "id": "EF-4.2-5", "titre": "le plan et sa demande de services se nomment et se lient l'un l'autre", "compte": "intervenant", "chemin": "/plans-d-intervention",
+          "valeurs": { "demande": "Soins infirmiers — Soins de plaie après chirurgie de la hanche, congé prévu demain.", "planIssu": "Plan thérapeutique infirmier (PTI) — PTI — soins de plaie", "titre": "PI — retour à domicile" },
+          "attendus": { "rubrique": "Plans d’intervention issus de la demande", "ouvert": "Plan ouvert, version 1 enregistrée." } }
       ]
     },
     {

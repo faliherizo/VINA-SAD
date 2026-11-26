@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.domain.demande.PartenairesDestinataires;
 import ca.vinaitsolution.telesoin.application.cyclevie.CyclesDeVie;
 import ca.vinaitsolution.telesoin.application.demande.ConsulterLesDemandes;
 import ca.vinaitsolution.telesoin.application.demande.DemandesAuDossier;
+import ca.vinaitsolution.telesoin.application.demande.DemandesPourLesPlans;
 import ca.vinaitsolution.telesoin.application.demande.GererLesDemandes;
 import ca.vinaitsolution.telesoin.application.demande.GererLesListesDAttente;
 import ca.vinaitsolution.telesoin.application.demande.OrienterLesDemandes;
@@ -14,8 +15,10 @@ import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentie
 import ca.vinaitsolution.telesoin.domain.demande.DepotDemandes;
 import ca.vinaitsolution.telesoin.domain.demande.DepotListesDAttente;
 import ca.vinaitsolution.telesoin.domain.demande.DepotOrientations;
+import ca.vinaitsolution.telesoin.domain.demande.PlansIssusDesDemandes;
 import ca.vinaitsolution.telesoin.domain.organisation.DepotOrganisation;
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
+import ca.vinaitsolution.telesoin.domain.plan.DemandesDOrigine;
 import ca.vinaitsolution.telesoin.domain.usager.DepotRattachementsDesUsagers;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
 import java.util.UUID;
@@ -58,9 +61,16 @@ public class ConfigurationDemandes {
         return new DemandesAuDossier(sources);
     }
 
+    /** Une demande se lit avec les plans d'intervention qui en découlent, lus par leur port (ADR-0124). */
     @Bean
-    public ConsulterLesDemandes consulterLesDemandes() {
-        return new ConsulterLesDemandes(sources);
+    public ConsulterLesDemandes consulterLesDemandes(PlansIssusDesDemandes plans) {
+        return new ConsulterLesDemandes(sources, plans);
+    }
+
+    /** Les demandes telles que les plans d'intervention les lisent, sans lire leurs tables (ADR-0124). */
+    @Bean
+    public DemandesDOrigine demandesPourLesPlans() {
+        return new LiensEntrePlansEtDemandes.DemandesVuesParLesPlans(new DemandesPourLesPlans(sources));
     }
 
     @Bean

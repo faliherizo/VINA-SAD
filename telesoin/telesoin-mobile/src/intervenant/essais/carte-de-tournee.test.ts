@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import {
-  adresseDuFondDeCarte, BORDURE_DES_VOIES, COULEUR_DES_VOIES, COULEUR_DU_FOND, COULEUR_DU_TRACE, decoderLaPolyligne,
-  donneesDeLaCarte, etatDeLaCarte, jourLocal, rapportDeContraste, styleDeLaCarte, TEXTE_DU_REPERE,
+  adresseDesGlyphes, adresseDuFondDeCarte, BORDURE_DES_VOIES, COULEUR_DES_NOMS, COULEUR_DES_VOIES, COULEUR_DU_FOND, COULEUR_DU_TRACE, decoderLaPolyligne,
+  donneesDeLaCarte, etatDeLaCarte, jourLocal, POLICE_DES_NOMS, rapportDeContraste, styleDeLaCarte, TEXTE_DU_REPERE,
 } from '../carte-de-tournee';
 import { PaquetDeTournee, TrajetDeTournee } from '../contrats';
 import { libelles, sansCarte } from '../libelles';
@@ -103,15 +103,25 @@ describe('Carte de la tournée — ce qu’elle montre', () => {
 });
 
 describe('Carte de la tournée — style et fond', () => {
-  it('CE-08 : le style ne lit que l’archive configurée — ni police, ni planche d’icônes, ni service tiers', () => {
+  it('CE-08 : le style ne lit que l’archive configurée et ses glyphes — ni planche d’icônes, ni service tiers', () => {
     const donnees = donneesDeLaCarte(TRAJET, PAQUET.visites);
     const style = styleDeLaCarte(EN_LIGNE.archive, donnees);
     const texte = JSON.stringify(style);
 
     assert.deepEqual(style.sources['fond'], { type: 'vector', url: `pmtiles://${EN_LIGNE.archive}` });
-    assert.ok(!('glyphs' in style) && !('sprite' in style));
-    assert.deepEqual([...texte.matchAll(/https?:\/\/[^"]+/g)].map((trouve) => trouve[0]), [EN_LIGNE.archive]);
-    assert.deepEqual(style.layers.map((couche) => couche.id), ['fond', 'voies-bordure', 'voies', 'trace', 'depart']);
+    assert.ok(!('sprite' in style));
+    const glyphes = adresseDesGlyphes(EN_LIGNE.archive);
+    assert.equal(style.glyphs, glyphes);
+    assert.ok(glyphes.endsWith('/glyphes/{fontstack}/{range}.pbf'));
+    assert.equal(glyphes.slice(0, glyphes.indexOf('glyphes/')), EN_LIGNE.archive.slice(0, EN_LIGNE.archive.lastIndexOf('/') + 1));
+    assert.deepEqual([...texte.matchAll(/https?:\/\/[^"]+/g)].map((trouve) => trouve[0]), [glyphes, EN_LIGNE.archive]);
+    assert.deepEqual(style.layers.map((couche) => couche.id),
+      ['fond', 'voies-bordure', 'voies', 'noms-des-voies', 'trace', 'depart']);
+    const noms = style.layers.find((couche) => couche.id === 'noms-des-voies')!;
+    assert.deepEqual(noms.layout?.['text-field'], ['get', 'nom']);
+    assert.deepEqual(noms.layout?.['text-font'], [POLICE_DES_NOMS]);
+    assert.equal(noms.layout?.['symbol-placement'], 'line');
+    assert.deepEqual(noms.filter, ['has', 'nom']);
     assert.equal(style.layers.find((couche) => couche.id === 'trace')!.paint['line-dasharray'], undefined);
     const enLigneDroite = styleDeLaCarte(EN_LIGNE.archive, { ...donnees, surLeReseau: false });
     assert.deepEqual(enLigneDroite.layers.find((couche) => couche.id === 'trace')!.paint['line-dasharray'], [2, 1.5]);
@@ -122,6 +132,9 @@ describe('Carte de la tournée — style et fond', () => {
       assert.ok(rapportDeContraste(COULEUR_DU_TRACE, surface) >= 3, surface);
     }
     assert.ok(rapportDeContraste(TEXTE_DU_REPERE, COULEUR_DU_TRACE) >= 4.5);
+    for (const surface of [COULEUR_DU_FOND, COULEUR_DES_VOIES, BORDURE_DES_VOIES]) {
+      assert.ok(rapportDeContraste(COULEUR_DES_NOMS, surface) >= 4.5, `noms sur ${surface}`);
+    }
     assert.ok(Math.abs(rapportDeContraste('#000000', '#ffffff') - 21) < 1e-6);
   });
 
