@@ -180,9 +180,9 @@ class LecturesJournaliseesArchitectureTest {
 
     /** Méthode (classe.méthode) laissée sans trace → pourquoi ce n'est pas une lecture à journaliser. */
     private static final Map<String, String> EXCEPTIONS = Map.ofEntries(
-            Map.entry("RattacherLesServicesDeclares.rattacher", "adaptateur du port des partenaires, appelé par la "
-                    + "décision sur un service déclaré, journalisée; il consigne lui-même RATTACHER_UN_SERVICE_DECLARE "
-                    + "(ADR-0135)"),
+            Map.entry("RattacherLesServicesDeclares.rattacher", "servi au port des partenaires par la composition, "
+                    + "appelé seulement par la décision sur un service déclaré, journalisée; il consigne lui-même "
+                    + "RATTACHER_UN_SERVICE_DECLARE (ADR-0135)"),
             Map.entry("EchangesDInterfaceAuJournal.parProvenance", ECHANGES_D_INTERFACE),
             Map.entry("EchangesDInterfaceAuJournal.parIdentifiant", ECHANGES_D_INTERFACE),
             Map.entry("EchangesDInterfaceAuJournal.contenu", ECHANGES_D_INTERFACE),

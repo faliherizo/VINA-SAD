@@ -29,6 +29,8 @@ import ca.vinaitsolution.telesoin.domain.partenaire.DepotPartenaires;
 import ca.vinaitsolution.telesoin.domain.partenaire.DepotPiecesDeposees;
 import ca.vinaitsolution.telesoin.domain.partenaire.DepotServicesDeclares;
 import ca.vinaitsolution.telesoin.domain.partenaire.ServicesRendusDesServicesDeclares;
+import ca.vinaitsolution.telesoin.application.servicerendu.RattacherLesServicesDeclares;
+import ca.vinaitsolution.telesoin.domain.servicerendu.ServiceDeclareReconnu;
 import ca.vinaitsolution.telesoin.application.facturation.FaitsAvecLesServicesDeclares;
 import ca.vinaitsolution.telesoin.application.plateforme.ParametresDEtablissement;
 import ca.vinaitsolution.telesoin.domain.continuite.TransactionUnique;
@@ -107,11 +109,26 @@ public class ConfigurationPartenaires {
     /** Les services rendus hors plan, déclarés par les partenaires (critère 8.5, ADR-0081). */
     @Bean
     public ServicesDeclaresParLesPartenaires servicesDeclaresParLesPartenaires(
-            DepotServicesDeclares services, ServicesRendusDesServicesDeclares servicesRendus,
+            DepotServicesDeclares services, RattacherLesServicesDeclares rattacher,
             ParametresDEtablissement parametres, GardeDesModules garde, TransactionUnique transaction) {
         return new ServicesDeclaresParLesPartenaires(sources, services, new ServicesDeclaresParLesPartenaires
-                .Rattachements(servicesRendus, etablissement -> rattacher(parametres, garde, etablissement),
-                transaction));
+                .Rattachements(servicesRendus(rattacher), etablissement -> rattacher(parametres, garde, etablissement),
+                travail -> transaction.executer(() -> {
+                    travail.run();
+                    return null;
+                })));
+    }
+
+    /**
+     * Le port des partenaires servi par le suivi des services rendus (ADR-0135) : ce module-ci ne requiert pas l'autre,
+     * la composition traduit la déclaration reconnue — signée par qui l'a reconnue, à l'instant de la décision.
+     */
+    static ServicesRendusDesServicesDeclares servicesRendus(RattacherLesServicesDeclares rattacher) {
+        return (contexte, mandat, reconnu) -> rattacher.rattacher(contexte, new ServiceDeclareReconnu(
+                        reconnu.identifiant(), reconnu.usager(), confie(mandat), reconnu.prestation().rendu(),
+                        java.time.Duration.ofMinutes(reconnu.prestation().dureeEnMinutes()),
+                        reconnu.decision().orElseThrow().par(), reconnu.decision().orElseThrow().le()))
+                .map(cree -> new ServicesRendusDesServicesDeclares.Rattachement(cree.occurrence(), cree.serviceRendu()));
     }
 
     /**

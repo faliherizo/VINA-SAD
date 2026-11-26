@@ -26,7 +26,7 @@ import java.util.function.Supplier;
  * est celui du traitement (« systeme » à la réception, la personne qui reprend un message). Une panne du journal
  * d'utilisation ne défait pas l'échange : le journal d'interface le garde.
  */
-public final class EchangesDInterfaceAuJournal implements DepotMessagesDInterface {
+public class EchangesDInterfaceAuJournal implements DepotMessagesDInterface {
 
     /** Paramètre du module « interfaces » : verser aussi les échanges au journal d'utilisation. */
     public static final String PARAMETRE = "consignerAuJournalDUtilisation";

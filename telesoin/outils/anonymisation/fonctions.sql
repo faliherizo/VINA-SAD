@@ -123,6 +123,35 @@ begin
 end
 $$;
 
+-- Toutes les colonnes textuelles dont la table et le nom répondent aux motifs (« * » : n'importe quelle suite), pour
+-- les identifiants de connexion que gardent auteurs, décideurs et déclarants (« * *_par identifiant », ADR-0135) :
+-- une colonne ajoutée plus tard est traitée sans retoucher la liste. Un motif qui ne désigne rien fait tout échouer.
+create function pg_temp.anonymiser_selon(motif_table text, motif_colonne text, traitement text) returns void
+    language plpgsql as $$
+declare
+    colonne record;
+    trouvees int := 0;
+begin
+    for colonne in
+        select c.table_name::text as nom_table, c.column_name::text as nom_colonne
+        from information_schema.columns c join information_schema.tables t
+          on t.table_schema = c.table_schema and t.table_name = c.table_name and t.table_type = 'BASE TABLE'
+        where c.table_schema = current_schema() and c.data_type in ('character varying', 'text')
+          and c.table_name not like 'databasechangelog%'
+          and c.table_name like replace(replace(motif_table, '_', '\_'), '*', '%')
+          and c.column_name like replace(replace(motif_colonne, '_', '\_'), '*', '%')
+        order by 1, 2
+    loop
+        perform pg_temp.anonymiser(colonne.nom_table, colonne.nom_colonne, traitement);
+        trouvees := trouvees + 1;
+    end loop;
+    if trouvees = 0 then
+        raise exception 'Motif % . % : aucune colonne de la base; la liste des champs est à corriger.', motif_table,
+            motif_colonne;
+    end if;
+end
+$$;
+
 -- Lève les clés étrangères qui relient cette colonne (ADR-0135) et pseudonymise de même chaque colonne qui la
 -- référence : un identifiant de connexion change partout à la fois, quelle que soit la liste. Les définitions sont
 -- gardées pour être reposées avant la validation.

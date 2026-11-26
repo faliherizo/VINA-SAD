@@ -52,7 +52,11 @@ de l'organisme n'est inventée : la décision reste nommée ⛔.
 - **Journalisé** : acte `RATTACHER_UN_SERVICE_DECLARE` (clinique, avec l'usager), précision « déclaration, service
   rendu, occurrence »; la décision garde son acte `DECIDER_D_UN_SERVICE_DECLARE`.
 - **Architecture** : le module des partenaires déclare le port `ServicesRendusDesServicesDeclares`; le suivi des
-  services rendus l'implémente (`RattacherLesServicesDeclares`); aucun module ne lit les tables de l'autre.
+  services rendus offre `RattacherLesServicesDeclares`, qui ne connaît que ses propres types (`ServiceDeclareReconnu`);
+  la composition (démarrage) traduit l'un dans l'autre, car « services-rendus » ne requiert pas « partenaires »
+  (`ModulesDeclaresArchitectureTest`). La transaction est passée au module comme un simple `Consumer<Runnable>` :
+  le port `TransactionUnique` appartient à la planification, que les partenaires ne requièrent pas. Aucun module ne lit
+  les tables de l'autre.
 
 ### 2. Identifiants de connexion et textes libres à l'anonymisation (16.12)
 

@@ -935,12 +935,9 @@ class PartenairesApplicationTest {
                         assertThat(leMandat.identifiant()).isEqualTo(mandat.identifiant());
                         return java.util.Optional.of(new ca.vinaitsolution.telesoin.domain.partenaire
                                 .ServicesRendusDesServicesDeclares.Rattachement(new UUID(1, 1), new UUID(1, 2)));
-                    }, regles::contains, new ca.vinaitsolution.telesoin.domain.continuite.TransactionUnique() {
-                        @Override
-                        public <T> T executer(java.util.function.Supplier<T> travail) {
-                            transactions.incrementAndGet();
-                            return travail.get();
-                        }
+                    }, regles::contains, travail -> {
+                        transactions.incrementAndGet();
+                        travail.run();
                     });
             ServicesDeclaresParLesPartenaires avecRattachement = new ServicesDeclaresParLesPartenaires(monde.sources,
                     declaresEnMemoire(), rattachements);

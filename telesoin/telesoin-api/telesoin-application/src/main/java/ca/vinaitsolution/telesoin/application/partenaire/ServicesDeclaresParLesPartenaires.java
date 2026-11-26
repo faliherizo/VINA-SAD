@@ -13,10 +13,9 @@ import ca.vinaitsolution.telesoin.domain.partenaire.ServiceDeclareParLePartenair
 import ca.vinaitsolution.telesoin.domain.partenaire.ServiceDeclareParLePartenaire.Declaration;
 import ca.vinaitsolution.telesoin.domain.partenaire.ServiceDeclareParLePartenaire.Prestation;
 import ca.vinaitsolution.telesoin.domain.partenaire.ServicesRendusDesServicesDeclares;
-import ca.vinaitsolution.telesoin.domain.continuite.TransactionUnique;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import java.util.function.Predicate;
-import java.util.function.Supplier;
+import java.util.function.Consumer;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -42,17 +41,11 @@ public class ServicesDeclaresParLesPartenaires {
      * rattachement ensemble.
      */
     public record Rattachements(ServicesRendusDesServicesDeclares servicesRendus,
-                                Predicate<IdentifiantEtablissement> regle, TransactionUnique transaction) {
+                                Predicate<IdentifiantEtablissement> regle, Consumer<Runnable> transaction) {
 
         /** Aucun rattachement : un service reconnu reste une déclaration. */
         public static Rattachements aucun() {
-            return new Rattachements(ServicesRendusDesServicesDeclares.aucun(), etablissement -> false,
-                    new TransactionUnique() {
-                        @Override
-                        public <T> T executer(Supplier<T> travail) {
-                            return travail.get();
-                        }
-                    });
+            return new Rattachements(ServicesRendusDesServicesDeclares.aucun(), etablissement -> false, Runnable::run);
         }
     }
 
@@ -129,10 +122,9 @@ public class ServicesDeclaresParLesPartenaires {
         }
         ServiceDeclareParLePartenaire decide = trouve.decider(new Decision(commande.reconnu(), commande.motif(),
                 contexte.identifiantUtilisateur(), acces.maintenant(contexte)));
-        rattachements.transaction().executer(() -> {
+        rattachements.transaction().accept(() -> {
             services.decider(decide);
             rattacherSiReconnu(contexte, lu, decide);
-            return decide;
         });
         return duMandat(contexte, mandat);
     }

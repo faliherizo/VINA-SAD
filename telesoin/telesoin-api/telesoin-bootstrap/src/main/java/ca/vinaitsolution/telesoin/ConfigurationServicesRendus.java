@@ -92,8 +92,8 @@ public class ConfigurationServicesRendus {
 
     /** Critère 8.5 (ADR-0135) : un service déclaré reconnu devient le service rendu de l'occurrence qu'il concerne. */
     @Bean
-    public ca.vinaitsolution.telesoin.domain.partenaire.ServicesRendusDesServicesDeclares
-            servicesRendusDesServicesDeclares(ca.vinaitsolution.telesoin.domain.journal.DepotJournal journal) {
+    public ca.vinaitsolution.telesoin.application.servicerendu.RattacherLesServicesDeclares rattacherLesServicesDeclares(
+            ca.vinaitsolution.telesoin.domain.journal.DepotJournal journal) {
         return new ca.vinaitsolution.telesoin.application.servicerendu.RattacherLesServicesDeclares(sources, journal);
     }
 

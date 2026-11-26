@@ -15,12 +15,12 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
-import ca.vinaitsolution.telesoin.domain.partenaire.Mandat;
-import ca.vinaitsolution.telesoin.domain.partenaire.ServiceDeclareParLePartenaire;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import ca.vinaitsolution.telesoin.domain.servicerendu.MandatsDesPartenaires;
 import ca.vinaitsolution.telesoin.domain.servicerendu.NatureDeRealisation;
 import ca.vinaitsolution.telesoin.domain.servicerendu.OccurrencePrevue;
 import ca.vinaitsolution.telesoin.domain.servicerendu.ReglesDesServicesRendus;
+import ca.vinaitsolution.telesoin.domain.servicerendu.ServiceDeclareReconnu;
 import ca.vinaitsolution.telesoin.domain.servicerendu.ServiceRendu;
 import io.cucumber.java.fr.Alors;
 import io.cucumber.java.fr.Etantdonné;
@@ -62,18 +62,14 @@ public class EtapesDesServicesDeclaresRattaches {
                     referentiels.consultation(), etablissement -> Clock.fixed(MAINTENANT, TORONTO),
                     () -> new UUID(0xB5, compteur.incrementAndGet()),
                     etablissement -> ReglesDesServicesRendus.parDefaut()), journal);
-    private Mandat mandat;
-    private ServiceDeclareParLePartenaire reconnu;
+        private ServiceDeclareReconnu reconnu;
     private OccurrencePrevue occurrence;
 
     @Etantdonné("un mandat confié pour Louise et un service de 45 minutes déclaré hier par le partenaire")
     public void mandatEtDeclaration() {
-        mandat = new Mandat(new UUID(4, 1), ICI, new UUID(4, 2), new UUID(4, 3), new UUID(4, 4), DEMANDE, LOUISE, SAD,
-                service(), "pilote", Instant.parse("2027-02-01T00:00:00Z"), Optional.empty());
-        reconnu = new ServiceDeclareParLePartenaire(new UUID(9, 1), ICI, mandat.identifiant(), mandat.partenaire(),
-                LOUISE, new ServiceDeclareParLePartenaire.Prestation(HIER, 45, "Aide au bain"), "julie",
-                MAINTENANT.minusSeconds(3600), Optional.empty())
-                .decider(new ServiceDeclareParLePartenaire.Decision(true, null, "pilote", MAINTENANT));
+        reconnu = new ServiceDeclareReconnu(new UUID(9, 1), LOUISE, new MandatsDesPartenaires.MandatConfie(DEMANDE, SAD,
+                Instant.parse("2027-02-01T00:00:00Z"), Optional.empty()), HIER, Duration.ofMinutes(45), "pilote",
+                MAINTENANT);
     }
 
     @Etantdonné("une occurrence planifiée hier à 9 h pour Louise sur la demande du mandat")
@@ -86,7 +82,7 @@ public class EtapesDesServicesDeclaresRattaches {
 
     @Quand("l'équipe rattache le service reconnu")
     public void rattacher() {
-        rattacher.rattacher(pilote, mandat, reconnu);
+        rattacher.rattacher(pilote, reconnu);
     }
 
     @Alors("l'occurrence a un service rendu réalisé de {int} minutes, saisi par {string}")

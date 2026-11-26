@@ -285,4 +285,25 @@ class ConfigurationDesInterfacesTest {
             return new X509Certificate[0];
         }
     }
+
+    @Test
+    @DisplayName("ADR-0135 : les échanges d'interface vont aussi au journal d'utilisation, sauf si l'établissement l'éteint")
+    void consignerAuJournalDUtilisation() {
+        ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement ici =
+                ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement.capitaleNationale();
+        ca.vinaitsolution.telesoin.application.plateforme.ParametresDEtablissement parametres =
+                org.mockito.Mockito.mock(ca.vinaitsolution.telesoin.application.plateforme.ParametresDEtablissement.class);
+        ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule interfaces =
+                new ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule("interfaces");
+        org.mockito.Mockito.when(parametres.enVigueur(ici, "interfaces")).thenReturn(
+                new ca.vinaitsolution.telesoin.domain.plateforme.ConfigurationDeModule(interfaces,
+                        new java.util.TreeMap<>()));
+        assertThat(ConfigurationDesInterfaces.consignerAuJournalDUtilisation(parametres, ici)).as("défaut").isTrue();
+
+        org.mockito.Mockito.when(parametres.enVigueur(ici, "interfaces")).thenReturn(
+                new ca.vinaitsolution.telesoin.domain.plateforme.ConfigurationDeModule(interfaces,
+                        new java.util.TreeMap<>(java.util.Map.of(ca.vinaitsolution.telesoin.application.interfacage
+                                .EchangesDInterfaceAuJournal.PARAMETRE, "false"))));
+        assertThat(ConfigurationDesInterfaces.consignerAuJournalDUtilisation(parametres, ici)).isFalse();
+    }
 }

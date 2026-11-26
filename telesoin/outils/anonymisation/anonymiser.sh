@@ -44,9 +44,12 @@ while read -r table colonne traitement; do
         *) echo "Traitement inconnu « $traitement » pour $table.$colonne." >&2; exit 65 ;;
     esac
     case "$table$colonne" in
-        *[!a-z0-9_]*|"") echo "Nom de table ou de colonne refusé : $table.$colonne" >&2; exit 65 ;;
+        *[!a-z0-9_*]*|"") echo "Nom de table ou de colonne refusé : $table.$colonne" >&2; exit 65 ;;
     esac
-    echo "select pg_temp.anonymiser('$table', '$colonne', '$traitement');" >> "$instructions"
+    case "$table$colonne" in
+        *\**) echo "select pg_temp.anonymiser_selon('$table', '$colonne', '$traitement');" >> "$instructions" ;;
+        *) echo "select pg_temp.anonymiser('$table', '$colonne', '$traitement');" >> "$instructions" ;;
+    esac
 done < "$lignes"
 printf 'select pg_temp.reposer_les_cles_etrangeres();\nselect pg_temp.retablir_les_declencheurs();\n' >> "$instructions"
 printf 'select pg_temp.verifier_l_anonymisation();\ncommit;\n' >> "$instructions"
