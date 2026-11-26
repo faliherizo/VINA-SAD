@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DateRegionale } from '../noyau/formats-regionaux';
 import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
 
 import { ContexteUtilisateur } from '../noyau/contexte-utilisateur';
@@ -19,7 +19,7 @@ import { LIBELLES_BANDEAU_CONSIGNES } from './libelles-bandeau-consignes';
 @Component({
   selector: 'ts-bandeau-consignes',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe],
+  imports: [DateRegionale],
   styles: `
     :host {
       display: block;

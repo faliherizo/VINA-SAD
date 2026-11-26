@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DateRegionale } from '../../noyau/formats-regionaux';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
@@ -29,7 +29,7 @@ type Geste = 'APPROUVER' | 'REFUSER' | 'REVOQUER';
 @Component({
   selector: 'ts-soutien',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AnnonceDuRefus, DatePipe, FormsModule],
+  imports: [AnnonceDuRefus, DateRegionale, FormsModule],
   styles: STYLES_SOUTIEN,
   template: `
     <header class="ts-entete-page">

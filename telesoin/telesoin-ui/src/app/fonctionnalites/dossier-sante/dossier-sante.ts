@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DateRegionale } from '../../noyau/formats-regionaux';
 import { SelectionReferentiel } from '../../partage/selection-referentiel';
 import {
   ChangeDetectionStrategy,
@@ -56,7 +56,7 @@ type Onglet = 'problemes' | 'allergies' | 'medication' | 'consultations' | 'chro
 @Component({
   selector: 'ts-dossier-sante',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, FormsModule, DatePipe, SelectionReferentiel],
+  imports: [RouterLink, FormsModule, DateRegionale, SelectionReferentiel],
   styleUrl: './dossier-sante.css',
   template: `
     <nav class="fil" [attr.aria-label]="t('ecran.dossier-sante.fil-d-ariane')">

@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { urlApi } from '../../noyau/configuration';
 import { Traduction, livre } from '../../noyau/libelles';
 import { LIBELLES_SERVICE_CONSERVATION } from './libelles-service-conservation';
+import { regionDuDocument } from '../../noyau/formats-regionaux';
 
 export type ObjetConserve = 'DOSSIER_DE_L_USAGER' | 'JOURNAL_D_UTILISATION' | 'PIECES_JOINTES';
 export type SituationDeLEpuration = 'EN_ATTENTE' | 'APPROUVEE' | 'REFUSEE';
@@ -306,13 +307,16 @@ export function bilanEnClair(resume: { detruits: number; archives?: number; epar
   return traduire('ecran.service-conservation.detruit-s-epargne-s-echec', { detruits: resume.detruits, archives, epargnes: resume.epargnes, echecs: resume.echecs });
 }
 
-/** Une taille de paquet lisible : « 12,3 Ko ». */
+/** Une taille de paquet lisible : « 12,3 Ko », ou « 12.3 KB » en anglais (ADR-0121). */
 export function tailleEnClair(octets: number): string {
+  const region = regionDuDocument();
+  const [o, ko, mo] = region === 'en-CA' ? ['B', 'KB', 'MB'] : ['o', 'Ko', 'Mo'];
+  const decimale = new Intl.NumberFormat(region, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   if (octets < 1024) {
-    return `${octets} o`;
+    return `${octets} ${o}`;
   }
   if (octets < 1024 * 1024) {
-    return `${(octets / 1024).toFixed(1).replace('.', ',')} Ko`;
+    return `${decimale.format(octets / 1024)} ${ko}`;
   }
-  return `${(octets / (1024 * 1024)).toFixed(1).replace('.', ',')} Mo`;
+  return `${decimale.format(octets / (1024 * 1024))} ${mo}`;
 }

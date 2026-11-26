@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DateRegionale } from '../../noyau/formats-regionaux';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 
 import { Notifications } from '../../noyau/notifications';
@@ -17,7 +17,7 @@ import { LIBELLES_CHANGEMENTS_DE_SITUATION } from './libelles-changements-de-sit
 @Component({
   selector: 'ts-changements-de-situation',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe],
+  imports: [DateRegionale],
   template: `
     <h1>{{ t('ecran.changements-de-situation.changements-de-situation') }}</h1>
     <p class="introduction">

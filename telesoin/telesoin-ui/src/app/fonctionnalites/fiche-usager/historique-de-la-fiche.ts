@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DateRegionale } from '../../noyau/formats-regionaux';
 import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
@@ -17,7 +17,7 @@ import { LIBELLES_HISTORIQUE_DE_LA_FICHE } from './libelles-historique-de-la-fic
 @Component({
   selector: 'ts-historique-de-la-fiche',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, RouterLink],
+  imports: [DateRegionale, RouterLink],
   styles: `
     .fil {
       display: flex;

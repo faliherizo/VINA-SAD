@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DateRegionale } from '../../noyau/formats-regionaux';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
@@ -21,7 +21,7 @@ import { LIBELLES_FILE_INTERPRETATION } from './libelles-file-interpretation';
 @Component({
   selector: 'ts-file-interpretation',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, DatePipe],
+  imports: [RouterLink, DateRegionale],
   styleUrl: './interpretation.css',
   template: `
     <section class="entete">

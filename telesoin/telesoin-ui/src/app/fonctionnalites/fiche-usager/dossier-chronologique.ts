@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DateRegionale, regionDuDocument } from '../../noyau/formats-regionaux';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -35,7 +35,7 @@ export type VueDuDossier = 'chronologie' | 'historique';
 @Component({
   selector: 'ts-dossier-chronologique',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, FormsModule, RouterLink],
+  imports: [DateRegionale, FormsModule, RouterLink],
   styles: `
     .fil {
       display: flex;
@@ -581,7 +581,7 @@ export class DossierChronologique {
     const lie = (this.elements() ?? []).find(
       (element) => element.rubrique === rubrique && element.identifiant === identifiant,
     );
-    return lie ? this.t('ecran.dossier-chronologique.element-du', { titre: lie.titre, le: new Date(lie.effetA).toLocaleDateString('fr-CA') }) : this.t('ecran.dossier-chronologique.un-element-plus-ancien-du-dossier');
+    return lie ? this.t('ecran.dossier-chronologique.element-du', { titre: lie.titre, le: new Date(lie.effetA).toLocaleDateString(regionDuDocument()) }) : this.t('ecran.dossier-chronologique.un-element-plus-ancien-du-dossier');
   }
 
   protected appliquer(): void {

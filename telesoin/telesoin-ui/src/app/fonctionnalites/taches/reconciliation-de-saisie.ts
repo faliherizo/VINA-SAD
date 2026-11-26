@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DateRegionale } from '../../noyau/formats-regionaux';
 import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -54,7 +54,7 @@ export interface VueReconciliation {
 @Component({
   selector: 'ts-reconciliation-de-saisie',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, RouterLink],
+  imports: [DateRegionale, RouterLink],
   styles: `
     :host { display: block; min-width: 0; }
     .retour { display: inline-flex; align-items: center; min-height: 44px; }

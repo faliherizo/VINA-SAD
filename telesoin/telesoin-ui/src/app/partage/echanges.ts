@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DateRegionale } from '../noyau/formats-regionaux';
 import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -29,7 +29,7 @@ import { LIBELLES_ECHANGES } from './libelles-echanges';
   selector: 'ts-echanges',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ServiceCommunication],
-  imports: [Appel, AppelEntrant, ChargeurProgressif, DatePipe],
+  imports: [Appel, AppelEntrant, ChargeurProgressif, DateRegionale],
   template: `
     @if (avecRappels()) {
       <section class="ts-carte bloc" [attr.aria-label]="t('ecran.echanges.rappels-de-prise-de-mesure')">

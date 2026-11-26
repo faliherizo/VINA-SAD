@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DateRegionale } from '../../noyau/formats-regionaux';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 
 import { Notifications } from '../../noyau/notifications';
@@ -16,7 +16,7 @@ import { LIBELLES_SUIVI_DES_INTERFACES } from './libelles-suivi-des-interfaces';
 @Component({
   selector: 'ts-suivi-des-interfaces',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe],
+  imports: [DateRegionale],
   template: `
     <h1>{{ t('ecran.suivi-des-interfaces.suivi-des-interfaces') }}</h1>
     <p class="introduction">

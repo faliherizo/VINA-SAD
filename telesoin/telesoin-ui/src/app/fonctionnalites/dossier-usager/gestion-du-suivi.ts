@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { DatePipe } from '@angular/common';
+import { DateRegionale } from '../../noyau/formats-regionaux';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -52,7 +52,7 @@ interface AlerteDuDossier {
 @Component({
   selector: 'ts-gestion-du-suivi',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe],
+  imports: [DateRegionale],
   styles: `
     .grille {
       display: grid;

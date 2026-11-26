@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DateRegionale } from '../noyau/formats-regionaux';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 
 import { ContexteUtilisateur } from '../noyau/contexte-utilisateur';
@@ -25,7 +25,7 @@ import { LIBELLES_SUIVI_CLINIQUE } from './libelles-suivi-clinique';
   selector: 'ts-suivi-clinique',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ServiceDossierClinique],
-  imports: [ChargeurProgressif, DatePipe, Dialogue, PanneauDeSignature, RedactionDeNote],
+  imports: [ChargeurProgressif, DateRegionale, Dialogue, PanneauDeSignature, RedactionDeNote],
   template: `
     @if (vueProfessionnelle()) {
       <section class="ts-carte bloc" [attr.aria-label]="t('ecran.suivi-clinique.interventions-realisees')">

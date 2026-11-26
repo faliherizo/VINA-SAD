@@ -1,4 +1,4 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DateRegionale, NombreRegional } from '../../noyau/formats-regionaux';
 import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 
 import { TuileIndicateur } from '../../partage/tuile-indicateur';
@@ -16,7 +16,7 @@ import { LIBELLES_UTILISATION } from './libelles-utilisation';
 @Component({
   selector: 'ts-utilisation',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TuileIndicateur, DatePipe, DecimalPipe],
+  imports: [TuileIndicateur, DateRegionale, NombreRegional],
   template: `
     <section class="entete">
       <div>

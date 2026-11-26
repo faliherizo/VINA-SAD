@@ -1,4 +1,4 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DateRegionale, NombreRegional } from '../../noyau/formats-regionaux';
 import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
@@ -86,7 +86,7 @@ const MARGE = 24;
 @Component({
   selector: 'ts-routes',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AnomaliesDePlanification, CarteDesRoutes, ConsignesSignalees, DatePipe, DecimalPipe, RouteExecutee],
+  imports: [AnomaliesDePlanification, CarteDesRoutes, ConsignesSignalees, DateRegionale, NombreRegional, RouteExecutee],
   template: `
     <h1>{{ t('ecran.routes.routes-de-l-equipe') }}</h1>
     <p class="introduction">

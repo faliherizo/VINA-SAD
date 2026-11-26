@@ -9,6 +9,7 @@ import { LIBELLES_DES_FACTURES_DES_PRESTATAIRES } from './libelles-des-factures'
 import { TAILLE_MAXIMALE, fichierEnBase64 } from './modele-de-format';
 import { DetailDuPartenaire, Partenaire, ServicePartenaires } from '../partenaires/service-partenaires';
 import { LIBELLES_FACTURES_DES_PRESTATAIRES } from './libelles-factures-des-prestataires';
+import { regionDuDocument } from '../../noyau/formats-regionaux';
 
 export interface VueTarif {
   readonly identifiant: string;
@@ -55,11 +56,10 @@ export interface VueFormatEnVigueur {
   readonly version?: number | null;
 }
 
-const MONNAIE = new Intl.NumberFormat('fr-CA', { style: 'currency', currency: 'CAD' });
 
 /** Un montant en cents, en dollars canadiens : « 52,50 $ ». */
 export function enDollars(cents: number | null | undefined): string {
-  return cents == null ? '—' : MONNAIE.format(cents / 100);
+  return cents == null ? '—' : new Intl.NumberFormat(regionDuDocument(), { style: 'currency', currency: 'CAD' }).format(cents / 100);
 }
 
 /**

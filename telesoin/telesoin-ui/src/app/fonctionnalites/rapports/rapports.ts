@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DateRegionale } from '../../noyau/formats-regionaux';
 import { ChangeDetectionStrategy, Component, ElementRef, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -37,7 +37,7 @@ import { LIBELLES_SERVICE_RAPPORTS } from './libelles-service-rapports';
 @Component({
   selector: 'ts-rapports',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, FormsModule, RouterLink],
+  imports: [DateRegionale, FormsModule, RouterLink],
   template: `
     <section class="entete">
       <div>

@@ -81,7 +81,8 @@ describe('Écran des données de l’établissement', () => {
     await charger([paquet, { ...paquet, identifiant: 'p-0', octets: 300, demande: null }], [enCours, remise]);
 
     expect(texte()).toContain('par admin.cn');
-    expect(texte()).toContain('12,345 ligne(s), 2 fichier(s), 2.5 Mo');
+    // En français canadien (ADR-0121) : espace fine insécable entre les milliers, virgule décimale.
+    expect(texte().replace(/\s/g, ' ')).toContain('12 345 ligne(s), 2 fichier(s), 2,5 Mo');
     expect(texte()).toContain('1 Ko');
     expect(texte()).toContain('ab'.repeat(32));
     expect(texte()).toContain('Remis pour une demande');

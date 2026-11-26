@@ -1,5 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { DatePipe, KeyValuePipe } from '@angular/common';
+import { KeyValuePipe } from '@angular/common';
+import { DateRegionale, regionDuDocument } from '../../noyau/formats-regionaux';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -81,7 +82,7 @@ export const DELAI_DE_SAUVEGARDE_MS = 1500;
 @Component({
   selector: 'ts-formulaires-cliniques',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormulaireDynamique, DatePipe, KeyValuePipe, PanneauDeSignature],
+  imports: [FormulaireDynamique, DateRegionale, KeyValuePipe, PanneauDeSignature],
   template: `
     <section class="ts-carte" aria-labelledby="titre-formulaires">
       <div class="ts-carte__entete">
@@ -603,7 +604,7 @@ export class FormulairesCliniques implements OnInit {
         ),
       );
       this.enAttente.set(null);
-      const heure = new Date(retenu.modifieeA).toLocaleTimeString('fr-CA', {
+      const heure = new Date(retenu.modifieeA).toLocaleTimeString(regionDuDocument(), {
         hour: '2-digit',
         minute: '2-digit',
       });

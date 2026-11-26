@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DateRegionale, NombreRegional, regionDuDocument } from '../../noyau/formats-regionaux';
 import { HttpClient, HttpErrorResponse, HttpParams, HttpResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 
@@ -83,7 +83,7 @@ const PREFIXE = '/api/administration/donnees';
 @Component({
   selector: 'ts-donnees',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AnnonceDuRefus, DatePipe, DecimalPipe],
+  imports: [AnnonceDuRefus, DateRegionale, NombreRegional],
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
@@ -574,7 +574,7 @@ export class Donnees implements OnInit {
   }
 
   protected kilooctets(octets: number): string {
-    return octets < 1024 * 1024 ? this.t('ecran.donnees.ko', { max: Math.max(1, Math.round(octets / 1024)) }) : this.t('ecran.donnees.mo', { octets: (octets / (1024 * 1024)).toFixed(1) });
+    return octets < 1024 * 1024 ? this.t('ecran.donnees.ko', { max: Math.max(1, Math.round(octets / 1024)) }) : this.t('ecran.donnees.mo', { octets: new Intl.NumberFormat(regionDuDocument(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(octets / (1024 * 1024)) });
   }
 
   private static nomDuFichier(reponse: HttpResponse<Blob>): string {

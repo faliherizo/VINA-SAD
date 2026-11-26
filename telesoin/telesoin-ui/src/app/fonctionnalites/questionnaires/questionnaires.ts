@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DateRegionale } from '../../noyau/formats-regionaux';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 
 import { ChargeurProgressif } from '../../partage/chargeur-progressif';
@@ -59,7 +59,7 @@ interface QuestionEditable {
 @Component({
   selector: 'ts-questionnaires',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ChargeurProgressif, ConceptionEnrichie, DatePipe, GabaritsDeNotes],
+  imports: [ChargeurProgressif, ConceptionEnrichie, DateRegionale, GabaritsDeNotes],
   template: `
     <section class="entete">
       <div>
@@ -232,7 +232,7 @@ interface QuestionEditable {
                 }
                 @if (declaree.droitDUsageConfirme) {
                   <p class="precision">
-                    {{ t('ecran.questionnaires.droit-d-usage-confirme', { confirmePar: declaree.confirmePar, confirmeA: (declaree.confirmeA | date: 'longDate' : undefined : 'fr-CA') }) }}
+                    {{ t('ecran.questionnaires.droit-d-usage-confirme', { confirmePar: declaree.confirmePar, confirmeA: (declaree.confirmeA | date: 'longDate') }) }}
                   </p>
                 }
               }

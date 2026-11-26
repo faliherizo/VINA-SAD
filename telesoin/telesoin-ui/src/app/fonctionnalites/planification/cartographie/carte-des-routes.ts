@@ -1,4 +1,4 @@
-import { DecimalPipe } from '@angular/common';
+import { NombreRegional } from '../../../noyau/formats-regionaux';
 import {
   ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterRenderEffect, computed, inject, input, signal, untracked,
   viewChild,
@@ -21,7 +21,7 @@ type EtatDeLaCarte = 'chargement' | 'prete' | 'indisponible';
 @Component({
   selector: 'ts-carte-des-routes',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DecimalPipe],
+  imports: [NombreRegional],
   template: `
     <figure class="ts-carte carte" aria-labelledby="titre-carte-des-routes" [attr.data-etat]="etat()">
       <div class="ts-carte__entete"><h2 id="titre-carte-des-routes">{{ t('ecran.carte-des-routes.carte-des-routes') }}</h2></div>

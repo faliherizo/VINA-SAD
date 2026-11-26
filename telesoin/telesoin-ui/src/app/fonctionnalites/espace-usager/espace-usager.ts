@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DateRegionale } from '../../noyau/formats-regionaux';
 import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -42,7 +42,7 @@ import { LIBELLES_MODELES_ESPACE } from '../../partage/libelles-modeles-espace';
 @Component({
   selector: 'ts-espace-usager',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, Assistant, Echanges, SuiviClinique, MaSante, SiModuleOffert, DatePipe, RouterLink],
+  imports: [FormsModule, Assistant, Echanges, SuiviClinique, MaSante, SiModuleOffert, DateRegionale, RouterLink],
   template: `
     @if (service.enChargement()) {
       <p class="chargement" role="status">{{ t('ecran.espace-usager.chargement-de-votre-suivi') }}</p>

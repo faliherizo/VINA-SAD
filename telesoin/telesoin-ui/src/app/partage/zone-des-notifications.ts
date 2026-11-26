@@ -5,6 +5,7 @@ import { ContexteUtilisateur } from '../noyau/contexte-utilisateur';
 import { NotificationsPoussees } from './notifications-poussees';
 import { libellesDeLEcran } from '../noyau/libelles';
 import { LIBELLES_ZONE_DES_NOTIFICATIONS } from './libelles-zone-des-notifications';
+import { regionDuDocument } from '../noyau/formats-regionaux';
 
 /**
  * Zone des notifications poussées (critères 6.5 et 6.7 du Devis, ADR-0095) : le répartiteur y voit
@@ -115,8 +116,12 @@ export class ZoneDesNotifications {
     const [jour, horaire] = le.split('T');
     const [annee, mois, quantieme] = (jour ?? '').split('-').map(Number);
     const [heures, minutes] = (horaire ?? '').split(':');
-    const date = new Date(Date.UTC(annee || 1970, (mois || 1) - 1, quantieme || 1));
-    const enLettres = new Intl.DateTimeFormat('fr-CA', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(date);
-    return `${enLettres}, ${Number(heures ?? 0)} h ${minutes ?? '00'}`;
+    const region = regionDuDocument();
+    const date = new Date(Date.UTC(annee || 1970, (mois || 1) - 1, quantieme || 1, Number(heures ?? 0), Number(minutes ?? 0)));
+    const enLettres = new Intl.DateTimeFormat(region, { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(date);
+    // ADR-0121 : « 9 h 15 » en français, l'heure de la région servie ailleurs.
+    return region === 'fr-CA'
+      ? `${enLettres}, ${Number(heures ?? 0)} h ${minutes ?? '00'}`
+      : `${enLettres}, ${new Intl.DateTimeFormat(region, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }).format(date)}`;
   }
 }

@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DateRegionale } from '../../noyau/formats-regionaux';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 
@@ -30,7 +30,7 @@ import { LIBELLES_SERVICE_CONSTRUCTEUR_DE_RAPPORTS } from './libelles-service-co
 @Component({
   selector: 'ts-constructeur-de-rapports',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe],
+  imports: [DateRegionale],
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">

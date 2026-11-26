@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DateRegionale } from '../../noyau/formats-regionaux';
 import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
@@ -21,7 +21,7 @@ type Geste = 'essayer' | 'activer' | 'retablir';
 @Component({
   selector: 'ts-formats-de-factures',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, EditeurDeFormat],
+  imports: [DateRegionale, EditeurDeFormat],
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">

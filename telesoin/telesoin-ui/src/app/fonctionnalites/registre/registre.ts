@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DateRegionale } from '../../noyau/formats-regionaux';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -34,7 +34,7 @@ type Onglet = 'registre' | 'dossier-clinique' | 'fichier';
 @Component({
   selector: 'ts-registre',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, RouterLink, ChargeurProgressif, TuileIndicateur, DatePipe, NamPipe, MasqueNam, RechercheDetaillee],
+  imports: [FormsModule, RouterLink, ChargeurProgressif, TuileIndicateur, DateRegionale, NamPipe, MasqueNam, RechercheDetaillee],
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">

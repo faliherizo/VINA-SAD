@@ -1,4 +1,4 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DateRegionale, NombreRegional } from '../../noyau/formats-regionaux';
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 import { VueExecution } from './modeles-destruction';
@@ -12,7 +12,7 @@ import { LIBELLES_JOURNAL_EFFACEMENT } from './libelles-journal-effacement';
 @Component({
   selector: 'ts-journal-effacement',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, DecimalPipe],
+  imports: [DateRegionale, NombreRegional],
   template: `
     <p class="resume">
       {{ t('ecran.journal-effacement.executee') }} <strong>{{ execution().executeePar }}</strong> {{ t('ecran.journal-effacement.le-ligne-s-effacee-s-dans-table-s-journal', { fin: (execution().fin | date: 'yyyy-MM-dd HH:mm:ss'), lignesEffacees: (execution().lignesEffacees | number: '1.0-0'), operations: execution().operations.length, conserverJusquAu: execution().conserverJusquAu }) }}

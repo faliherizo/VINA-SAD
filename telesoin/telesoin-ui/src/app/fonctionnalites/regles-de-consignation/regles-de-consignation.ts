@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DateRegionale } from '../../noyau/formats-regionaux';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
@@ -44,7 +44,7 @@ const NATURES = (traduire: Traduction<keyof typeof LIBELLES_REGLES_DE_CONSIGNATI
 @Component({
   selector: 'ts-regles-de-consignation',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AnnonceDuRefus, DatePipe, FormsModule],
+  imports: [AnnonceDuRefus, DateRegionale, FormsModule],
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">

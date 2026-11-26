@@ -140,4 +140,15 @@ describe('Service de la conservation', () => {
     expect(tailleEnClair(1536)).toBe('1,5 Ko');
     expect(tailleEnClair(5 * 1024 * 1024)).toBe('5,0 Mo');
   });
+
+  it('une taille en anglais quand la page est servie en anglais (ADR-0121)', () => {
+    document.documentElement.lang = 'en';
+    try {
+      expect(tailleEnClair(512)).toBe('512 B');
+      expect(tailleEnClair(1536)).toBe('1.5 KB');
+      expect(tailleEnClair(5 * 1024 * 1024)).toBe('5.0 MB');
+    } finally {
+      document.documentElement.lang = 'fr';
+    }
+  });
 });

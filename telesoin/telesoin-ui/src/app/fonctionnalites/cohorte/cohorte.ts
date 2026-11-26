@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DateRegionale } from '../../noyau/formats-regionaux';
 import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
@@ -21,7 +21,7 @@ import { LIBELLES_COHORTE } from './libelles-cohorte';
 @Component({
   selector: 'ts-cohorte',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TuileIndicateur, ChargeurProgressif, DatePipe],
+  imports: [RouterLink, TuileIndicateur, ChargeurProgressif, DateRegionale],
   template: `
     <section class="entete">
       <div>

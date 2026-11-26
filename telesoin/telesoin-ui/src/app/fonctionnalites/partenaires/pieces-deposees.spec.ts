@@ -95,7 +95,7 @@ describe('Pièces déposées par le partenaire', () => {
     http.expectOne(portail).flush([{ ...rapport, etat: 'REFUSEE', motif: 'Illisible', analyse: 'SAIN',
       detailDeLAnalyse: null, taille: 3 * 1024 * 1024 }]);
     await stabiliser();
-    expect(racine().textContent).toContain('3.0 Mo');
+    expect(racine().textContent).toContain('3,0 Mo'); // virgule décimale en français (ADR-0121)
     expect(racine().textContent).toContain('(refusée : Illisible)');
     expect(racine().textContent).toContain('Antivirus : aucune menace détectée');
     choisirLeFichier([]);

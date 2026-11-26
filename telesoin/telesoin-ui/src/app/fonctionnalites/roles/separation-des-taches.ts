@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DateRegionale } from '../../noyau/formats-regionaux';
 import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
@@ -32,7 +32,7 @@ const MOTIF_MAXIMAL = 500;
 @Component({
   selector: 'ts-separation-des-taches',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AnnonceDuRefus, DatePipe],
+  imports: [AnnonceDuRefus, DateRegionale],
   template: `
     <section class="ts-carte" aria-labelledby="titre-separation">
       <div class="ts-carte__entete"><h2 id="titre-separation">{{ t('ecran.separation-des-taches.separation-des-taches') }}</h2></div>

@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DateRegionale, regionDuDocument } from '../../noyau/formats-regionaux';
 import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
@@ -46,7 +46,7 @@ const EXTENSIONS: Readonly<Record<string, string>> = {
 @Component({
   selector: 'ts-pieces-jointes',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe],
+  imports: [DateRegionale],
   template: `
     <section class="ts-carte pieces" aria-labelledby="titre-pieces-jointes">
       <div class="ts-carte__entete">
@@ -232,7 +232,7 @@ export class PiecesJointes implements OnInit {
   }
 
   protected taille(octets: number): string {
-    return octets < 1024 * 1024 ? this.t('ecran.pieces-jointes.ko', { max: Math.max(1, Math.round(octets / 1024)) }) : this.t('ecran.pieces-jointes.mo', { octets: (octets / (1024 * 1024)).toFixed(1) });
+    return octets < 1024 * 1024 ? this.t('ecran.pieces-jointes.ko', { max: Math.max(1, Math.round(octets / 1024)) }) : this.t('ecran.pieces-jointes.mo', { octets: new Intl.NumberFormat(regionDuDocument(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(octets / (1024 * 1024)) });
   }
 
   protected choisir(fichiers: FileList | null): void {

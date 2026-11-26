@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { DateRegionale } from '../../noyau/formats-regionaux';
 import { RouterLink } from '@angular/router';
 
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
@@ -21,7 +21,7 @@ import { LIBELLES_CONSOLE_OBJETS } from './libelles-console-objets';
 @Component({
   selector: 'ts-console-objets',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, RouterLink],
+  imports: [DateRegionale, RouterLink],
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">

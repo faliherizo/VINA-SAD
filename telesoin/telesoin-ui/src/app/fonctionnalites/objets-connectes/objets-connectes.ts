@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DateRegionale } from '../../noyau/formats-regionaux';
 import { ChangeDetectionStrategy, Component, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
@@ -27,7 +27,7 @@ import { LIBELLES_OBJETS_CONNECTES } from './libelles-objets-connectes';
 @Component({
   selector: 'ts-objets-connectes',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SelecteurUsager, TuileIndicateur, ChargeurProgressif, DatePipe],
+  imports: [SelecteurUsager, TuileIndicateur, ChargeurProgressif, DateRegionale],
   template: `
     <section class="entete">
       <div>

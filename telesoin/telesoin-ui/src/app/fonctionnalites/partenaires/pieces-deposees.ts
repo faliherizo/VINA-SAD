@@ -8,6 +8,7 @@ import { EtatDAnalyse, libelleDAnalyse } from '../../partage/analyse-antivirus';
 import { libellesDeLEcran, Traduction } from '../../noyau/libelles';
 import { LIBELLES_PIECES_DEPOSEES } from './libelles-pieces-deposees';
 import { LIBELLES_ANALYSE_ANTIVIRUS } from '../../partage/libelles-analyse-antivirus';
+import { regionDuDocument } from '../../noyau/formats-regionaux';
 
 export interface VueDepot {
   readonly identifiant: string;
@@ -206,7 +207,7 @@ export class PiecesDeposees implements OnInit {
   }
 
   protected taille(octets: number): string {
-    return octets < 1024 * 1024 ? this.t('ecran.pieces-deposees.ko', { max: Math.max(1, Math.round(octets / 1024)) }) : this.t('ecran.pieces-deposees.mo', { octets: (octets / (1024 * 1024)).toFixed(1) });
+    return octets < 1024 * 1024 ? this.t('ecran.pieces-deposees.ko', { max: Math.max(1, Math.round(octets / 1024)) }) : this.t('ecran.pieces-deposees.mo', { octets: new Intl.NumberFormat(regionDuDocument(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(octets / (1024 * 1024)) });
   }
 
   protected choisir(fichiers: FileList | null): void {

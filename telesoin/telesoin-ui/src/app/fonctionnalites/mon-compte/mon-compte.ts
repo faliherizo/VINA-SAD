@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DateRegionale } from '../../noyau/formats-regionaux';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { QuestionsDeRecuperation } from './questions-de-recuperation';
@@ -69,7 +69,7 @@ interface MonCompte {
 @Component({
   selector: 'ts-mon-compte',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, FormsModule, PhotoDeProfil, SecondFacteur, LangueDuProfil, QuestionsDeRecuperation, SelectionReferentiel],
+  imports: [DateRegionale, FormsModule, PhotoDeProfil, SecondFacteur, LangueDuProfil, QuestionsDeRecuperation, SelectionReferentiel],
   template: `
     <section class="entete">
       <div>

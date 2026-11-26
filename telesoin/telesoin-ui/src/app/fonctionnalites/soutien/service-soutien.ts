@@ -6,6 +6,7 @@ import { urlApi } from '../../noyau/configuration';
 import { ARRIERE_PLAN } from '../../noyau/session';
 import { Traduction, livre } from '../../noyau/libelles';
 import { LIBELLES_SERVICE_SOUTIEN } from './libelles-service-soutien';
+import { regionDuDocument } from '../../noyau/formats-regionaux';
 
 export type PorteeDuSoutien = 'CONFIGURATION' | 'JOURNAL';
 export type SituationDeLAcces = 'EN_ATTENTE' | 'EN_COURS' | 'REFUSE' | 'REVOQUE' | 'EXPIRE';
@@ -166,7 +167,7 @@ export function echeanceEnClair(acces: AccesDeSoutien, traduire: Traduction<keyo
   const [annee, mois, quantieme] = (jour ?? '').split('-').map(Number);
   const [heures, minutes] = (heure ?? '').split(':');
   const date = new Date(Date.UTC(annee ?? 1970, (mois ?? 1) - 1, quantieme ?? 1));
-  const enLettres = new Intl.DateTimeFormat('fr-CA', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+  const enLettres = new Intl.DateTimeFormat(regionDuDocument(), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
     .format(date);
   return traduire('ecran.service-soutien.h-heure-de-l-etablissement', { enLettres, heures, minutes, fuseau: acces.fuseau });
 }

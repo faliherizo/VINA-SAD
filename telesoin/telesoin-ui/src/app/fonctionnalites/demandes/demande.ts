@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DateRegionale } from '../../noyau/formats-regionaux';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -43,7 +43,7 @@ type Geste =
 @Component({
   selector: 'ts-demande',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AnnonceDuRefus, DatePipe, FormsModule, RouterLink],
+  imports: [AnnonceDuRefus, DateRegionale, FormsModule, RouterLink],
   styles: [STYLES_DES_DEMANDES],
   template: `
     <nav [attr.aria-label]="t('ecran.demande.fil-d-ariane')" class="aide">

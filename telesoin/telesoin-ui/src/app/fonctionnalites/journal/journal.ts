@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { DateRegionale } from '../../noyau/formats-regionaux';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 
@@ -53,7 +53,7 @@ type EtatIntegrite = { readonly etat: 'en-cours' } | { readonly etat: 'indisponi
 @Component({
   selector: 'ts-journal',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe],
+  imports: [DateRegionale],
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">

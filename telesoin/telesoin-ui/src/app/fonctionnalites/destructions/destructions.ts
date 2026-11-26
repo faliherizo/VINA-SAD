@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DateRegionale } from '../../noyau/formats-regionaux';
 import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
@@ -26,7 +26,7 @@ import { LIBELLES_MODELES_DESTRUCTION } from './libelles-modeles-destruction';
 @Component({
   selector: 'ts-destructions',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, JournalEffacement],
+  imports: [DateRegionale, JournalEffacement],
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">

@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DateRegionale } from '../../noyau/formats-regionaux';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
@@ -29,7 +29,7 @@ import { LIBELLES_MESSAGERIE } from './libelles-messagerie';
 @Component({
   selector: 'ts-messagerie',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Echanges, DatePipe],
+  imports: [Echanges, DateRegionale],
   styles: `
     .disposition {
       display: grid;

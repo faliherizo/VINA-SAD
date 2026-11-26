@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DateRegionale } from '../../noyau/formats-regionaux';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
@@ -45,7 +45,7 @@ type Geste = 'fusion' | 'ecart' | 'annulation';
 @Component({
   selector: 'ts-doublons-d-usagers',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe],
+  imports: [DateRegionale],
   template: `
     <h1>{{ t('ecran.doublons-d-usagers.doublons-d-usagers') }}</h1>
     <p class="introduction">

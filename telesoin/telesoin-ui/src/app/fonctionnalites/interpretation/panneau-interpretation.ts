@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DateRegionale } from '../../noyau/formats-regionaux';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -42,7 +42,7 @@ import { LIBELLES_MODELES_SANTE } from '../../partage/libelles-modeles-sante';
 @Component({
   selector: 'ts-panneau-interpretation',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, DatePipe],
+  imports: [FormsModule, DateRegionale],
   styleUrl: './interpretation.css',
   template: `
     <!--

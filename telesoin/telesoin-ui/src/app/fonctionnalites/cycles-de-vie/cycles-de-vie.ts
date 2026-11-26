@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DateRegionale } from '../../noyau/formats-regionaux';
 import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
@@ -64,7 +64,7 @@ const LIBELLES_DES_NATURES = (traduire: Traduction<keyof typeof LIBELLES_CYCLES_
 @Component({
   selector: 'ts-cycles-de-vie',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe],
+  imports: [DateRegionale],
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">

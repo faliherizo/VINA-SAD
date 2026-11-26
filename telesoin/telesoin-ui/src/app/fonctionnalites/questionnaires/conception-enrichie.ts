@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DateRegionale } from '../../noyau/formats-regionaux';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -66,7 +66,7 @@ const AUCUNE: Selection = {
 @Component({
   selector: 'ts-conception-enrichie',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, FormulaireDynamique],
+  imports: [DateRegionale, FormulaireDynamique],
   template: `
     <section class="enrichie" [attr.aria-labelledby]="p() + '-titre-structure'">
       <h3 [id]="p() + '-titre-structure'">{{ t('ecran.conception-enrichie.sections-et-validations-croisees') }}</h3>

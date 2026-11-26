@@ -88,7 +88,8 @@ describe('Écran de la destruction des renseignements (établissement)', () => {
     expect(instructions[2].querySelector('.ts-badge')!.classList).toContain('ts-badge--critique');
     expect(instructions[3].textContent).toContain('Exécutée dans le délai');
     expect(instructions[3].querySelector('.ts-badge')!.classList).toContain('ts-badge--succes');
-    expect(instructions[3].textContent).toContain('1,234 ligne(s) effacée(s) dans 1 table(s)');
+    // En français canadien (ADR-0121) : espace fine insécable entre les milliers.
+    expect(instructions[3].textContent?.replace(/\s/g, ' ')).toContain('1 234 ligne(s) effacée(s) dans 1 table(s)');
     expect(instructions[3].textContent).toContain('conservé jusqu’au 2029-11-17');
     expect(instructions[3].textContent).toContain('ab'.repeat(32));
     expect(instructions[3].textContent).toContain('journal_utilisation : Journal scellé');

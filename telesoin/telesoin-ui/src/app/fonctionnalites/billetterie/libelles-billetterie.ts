@@ -8,6 +8,7 @@ import {
 } from './service-billetterie';
 import { Traduction, livre } from '../../noyau/libelles';
 import { LIBELLES_LIBELLES_BILLETTERIE } from './libelles-libelles-billetterie';
+import { regionDuDocument } from '../../noyau/formats-regionaux';
 
 /** Libellés et mise en forme communs aux deux écrans de la billetterie du soutien (ADR-0105). */
 export const CATEGORIES = (traduire: Traduction<keyof typeof LIBELLES_LIBELLES_BILLETTERIE> = livre(LIBELLES_LIBELLES_BILLETTERIE)): readonly { readonly code: CategorieDeDemande; readonly libelle: string }[] => ([
@@ -67,7 +68,7 @@ export function echeanceEnClair(echeance: EcheanceDuSoutien, traduire: Traductio
   if (!echeance.limite) {
     return jugement;
   }
-  const limite = new Intl.DateTimeFormat('fr-CA', {
+  const limite = new Intl.DateTimeFormat(regionDuDocument(), {
     dateStyle: 'medium',
     timeStyle: 'short',
   }).format(new Date(echeance.limite));

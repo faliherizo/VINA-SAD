@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DateRegionale } from '../../noyau/formats-regionaux';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 
 import { ChargeurProgressif } from '../../partage/chargeur-progressif';
@@ -32,7 +32,7 @@ import { LIBELLES_SERVICE_PROTOCOLES } from './libelles-service-protocoles';
 @Component({
   selector: 'ts-protocoles',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TuileIndicateur, ChargeurProgressif, DatePipe],
+  imports: [TuileIndicateur, ChargeurProgressif, DateRegionale],
   template: `
     <section class="entete">
       <div>

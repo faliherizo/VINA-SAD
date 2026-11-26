@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DateRegionale } from '../../noyau/formats-regionaux';
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 
 import {
@@ -49,7 +49,7 @@ const LIBELLES_D_ACTION = (traduire: Traduction<keyof typeof LIBELLES_REGISTRE_S
 @Component({
   selector: 'ts-registre-securite',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe],
+  imports: [DateRegionale],
   template: `
     <ul class="evenements" [attr.aria-label]="libelle()">
       @for (evenement of evenements(); track evenement.identifiant) {

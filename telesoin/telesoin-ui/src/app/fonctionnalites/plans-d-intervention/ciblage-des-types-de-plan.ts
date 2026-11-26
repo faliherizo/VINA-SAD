@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DateRegionale } from '../../noyau/formats-regionaux';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
@@ -31,7 +31,7 @@ const DIMENSIONS = (traduire: Traduction<keyof typeof LIBELLES_CIBLAGE_DES_TYPES
 @Component({
   selector: 'ts-ciblage-des-types-de-plan',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AnnonceDuRefus, DatePipe, FormsModule],
+  imports: [AnnonceDuRefus, DateRegionale, FormsModule],
   template: `
     <section class="ts-carte" aria-labelledby="titre-ciblage">
       <div class="ts-carte__entete">

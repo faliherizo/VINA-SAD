@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DateRegionale } from '../../noyau/formats-regionaux';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
@@ -48,7 +48,7 @@ const LANGUES: Readonly<Record<string, string>> = { fr: 'Français', en: 'Anglai
 @Component({
   selector: 'ts-libelles-de-l-interface',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe],
+  imports: [DateRegionale],
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">

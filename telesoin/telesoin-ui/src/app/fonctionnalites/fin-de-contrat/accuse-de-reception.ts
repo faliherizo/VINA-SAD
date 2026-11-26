@@ -1,6 +1,6 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { DateRegionale } from '../../noyau/formats-regionaux';
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
@@ -26,7 +26,7 @@ interface AccuseConsigne {
 @Component({
   selector: 'ts-accuse-de-reception',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AnnonceDuRefus, DatePipe],
+  imports: [AnnonceDuRefus, DateRegionale],
   template: `
     <div class="page">
       <section class="carte" aria-labelledby="titre-accuse">

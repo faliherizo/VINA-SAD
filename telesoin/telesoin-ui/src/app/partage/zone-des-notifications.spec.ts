@@ -98,4 +98,15 @@ describe('Zone des notifications poussées', () => {
     fixture.detectChanges();
     expect(element().querySelector('section')?.textContent).toContain('24 novembre, 0 h 00');
   });
+
+  it('rend l’heure à la région servie quand la page est en anglais (ADR-0121)', () => {
+    document.documentElement.lang = 'en';
+    try {
+      service.liste.set([ANOMALIE]);
+      fixture.detectChanges();
+      expect(element().querySelector('section')?.textContent?.replace(/\s/g, ' ')).toContain('November 24, 9:05 a.m.');
+    } finally {
+      document.documentElement.lang = 'fr';
+    }
+  });
 });

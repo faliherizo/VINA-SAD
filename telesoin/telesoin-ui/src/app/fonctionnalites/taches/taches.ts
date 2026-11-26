@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DateRegionale } from '../../noyau/formats-regionaux';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -48,7 +48,7 @@ import { AnnonceDuRefus } from '../../noyau/refus-du-serveur';
 @Component({
   selector: 'ts-taches',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AnnonceDuRefus, SelecteurUsager, TuileIndicateur, ChargeurProgressif, DatePipe, RouterLink, Dialogue],
+  imports: [AnnonceDuRefus, SelecteurUsager, TuileIndicateur, ChargeurProgressif, DateRegionale, RouterLink, Dialogue],
   template: `
     <section class="entete">
       <div>

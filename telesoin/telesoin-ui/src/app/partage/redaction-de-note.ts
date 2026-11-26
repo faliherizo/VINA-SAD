@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DateRegionale, regionDuDocument } from '../noyau/formats-regionaux';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -48,7 +48,7 @@ const DUREE_PAR_DEFAUT = '10';
   selector: 'ts-redaction-de-note',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ServiceRedactionDeNote],
-  imports: [DatePipe, Dialogue],
+  imports: [DateRegionale, Dialogue],
   template: `
     @if (brouillons().length > 0) {
       <section class="brouillons" aria-labelledby="titre-mes-brouillons">
@@ -526,7 +526,7 @@ export class RedactionDeNote implements SaisieProtegee {
     }
     this.courant.set(enregistre);
     this.modifie.set(false);
-    this.etat.set(this.t('ecran.redaction-de-note.brouillon-enregistre', { minute: new Date(enregistre.modifieA).toLocaleTimeString('fr-CA', {
+    this.etat.set(this.t('ecran.redaction-de-note.brouillon-enregistre', { minute: new Date(enregistre.modifieA).toLocaleTimeString(regionDuDocument(), {
       hour: '2-digit', minute: '2-digit' }) }));
     await this.chargerLesBrouillons(this.usager());
     return true;

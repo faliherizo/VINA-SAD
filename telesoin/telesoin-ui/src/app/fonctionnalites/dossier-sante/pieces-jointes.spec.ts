@@ -52,7 +52,7 @@ describe('Pièces jointes au dossier', () => {
     await stabiliser();
     expect(racine().querySelectorAll('.piece').length).toBe(2);
     expect(racine().textContent).toContain('2 Ko');
-    expect(racine().textContent).toContain('3.0 Mo');
+    expect(racine().textContent).toContain('3,0 Mo'); // virgule décimale en français (ADR-0121)
     expect(racine().querySelector('form')).toBeNull();
     expect(bouton('Retirer')).toBeUndefined();
   });

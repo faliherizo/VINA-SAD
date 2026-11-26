@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DateRegionale } from '../../noyau/formats-regionaux';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
@@ -32,7 +32,7 @@ import { LIBELLES_SERVICE_CONSENTEMENTS } from './libelles-service-consentements
 @Component({
   selector: 'ts-consentements',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, FormsModule],
+  imports: [DateRegionale, FormsModule],
   styles: `
     .ts-carte + .ts-carte {
       margin-top: var(--ts-espace-5);

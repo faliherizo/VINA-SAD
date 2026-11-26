@@ -1,4 +1,5 @@
-import { DatePipe, NgTemplateOutlet } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
+import { DateRegionale } from '../../noyau/formats-regionaux';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
@@ -61,7 +62,7 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
 @Component({
   selector: 'ts-plans-d-intervention',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AnnonceDuRefus, CiblageDesTypesDePlan, DatePipe, FormsModule, NgTemplateOutlet, PanneauDeSignature],
+  imports: [AnnonceDuRefus, CiblageDesTypesDePlan, DateRegionale, FormsModule, NgTemplateOutlet, PanneauDeSignature],
   styles: `
     .ts-carte + .ts-carte {
       margin-top: var(--ts-espace-5);

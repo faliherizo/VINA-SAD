@@ -1,4 +1,5 @@
-import { DatePipe, NgTemplateOutlet } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
+import { DateRegionale } from '../noyau/formats-regionaux';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -81,7 +82,7 @@ const RANG = /^(.+)\[([0-9]{1,3})\]$/;
 @Component({
   selector: 'ts-formulaire-dynamique',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, NgTemplateOutlet],
+  imports: [DateRegionale, NgTemplateOutlet],
   template: `
     <form class="formulaire" (submit)="soumettre($event)" novalidate>
       @if (tentative() && anomalies().length > 0) {

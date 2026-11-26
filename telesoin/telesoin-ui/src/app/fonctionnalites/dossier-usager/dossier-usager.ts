@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DateRegionale } from '../../noyau/formats-regionaux';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
@@ -44,7 +44,7 @@ import { LIBELLES_DOSSIER_USAGER } from './libelles-dossier-usager';
     GestionDuSuivi,
     FormulairesCliniques,
     SiModuleOffert,
-    DatePipe,
+    DateRegionale,
     BandeauConsignes,
   ],
   template: `

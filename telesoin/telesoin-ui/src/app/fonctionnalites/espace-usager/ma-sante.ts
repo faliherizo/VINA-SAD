@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DateRegionale } from '../../noyau/formats-regionaux';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -45,7 +45,7 @@ import { LIBELLES_MODELES_SANTE } from '../../partage/libelles-modeles-sante';
 @Component({
   selector: 'ts-ma-sante',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe],
+  imports: [DateRegionale],
   styles: `
     .bloc {
       margin-bottom: var(--ts-espace-5);

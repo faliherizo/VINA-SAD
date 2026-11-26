@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DateRegionale } from '../../noyau/formats-regionaux';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -44,7 +44,7 @@ type Action =
 @Component({
   selector: 'ts-parc',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TuileIndicateur, ChargeurProgressif, DatePipe, RouterLink, SelecteurUsager, Dialogue],
+  imports: [TuileIndicateur, ChargeurProgressif, DateRegionale, RouterLink, SelecteurUsager, Dialogue],
   template: `
     <section class="entete">
       <div>
