@@ -482,6 +482,59 @@ class TourneeSurPostgresTest extends SurPostgresReel {
     }
 
     @Test
+    @DisplayName("6.8 (ADR-0143) — la valeur du dossier qui préremplit un formulaire part au paquet, datée, sa lecture "
+            + "journalisée; reprise au rejeu, elle est comparée à la valeur courante")
+    void preremplissageHorsLigne() throws Exception {
+        IdentifiantEtablissement ici = nouvelEtablissement();
+        UUID louise = louise(ici);
+        UUID visite = visite(ici, equipe(ici), louise, LocalDate.now(FUSEAU));
+        Map<String, Object> telephone = new java.util.LinkedHashMap<>();
+        telephone.put("code", "TEL");
+        telephone.put("libelle", "Téléphone");
+        telephone.put("type", "TEXTE");
+        telephone.put("obligatoire", false);
+        telephone.put("source", "USAGER.TELEPHONE");
+        for (MockHttpServletRequestBuilder etape : List.of(
+                post("/api/questionnaires").content("{\"code\":\"TERRAIN-JOINDRE\",\"titre\":\"Joindre l'usager\"}"),
+                put("/api/questionnaires/TERRAIN-JOINDRE").content(JSON.writeValueAsString(Map.of(
+                        "titre", "Joindre l'usager", "questions", List.of(telephone)))),
+                put("/api/questionnaires/TERRAIN-JOINDRE/destination").content("{\"destination\":\"INTERVENANT\"}"),
+                post("/api/questionnaires/TERRAIN-JOINDRE/publication"))) {
+            assertThat(statut(pilote(etape, ici))).isBetween(200, 299);
+        }
+
+        JsonNode paquet = lire(intervenante(get("/api/terrain/tournee?langage=1"), ici));
+
+        JsonNode emportee = paquet.get("dossiers").get(0).get("preremplissages");
+        assertThat(emportee).singleElement().satisfies(valeur -> {
+            assertThat(valeur.get("formulaire").asText()).isEqualTo("TERRAIN-JOINDRE");
+            assertThat(valeur.get("question").asText()).isEqualTo("TEL");
+            assertThat(valeur.get("valeur").asText()).isEqualTo("418-555-0148");
+            assertThat(valeur.get("lueA").asText()).isEqualTo(paquet.get("telechargeA").asText());
+        });
+        assertThat(jdbc.queryForObject("select count(*) from journal_utilisation where usager_id = ? and acte = "
+                + "'PREREMPLIR_LES_FORMULAIRES_DE_LA_TOURNEE'", Integer.class, louise)).isOne();
+
+        String lueA = emportee.get(0).get("lueA").asText();
+        JsonNode resultats = synchroniser(ici, List.of(fiche(visite, "418-555-0148", lueA),
+                fiche(visite, "418-555-0000", lueA)));
+
+        assertThat(resultats.get(0).get("issue").asText()).as(resultats.toString()).isEqualTo("APPLIQUEE");
+        assertThat(resultats.get(1).get("issue").asText()).isEqualTo("EN_CONFLIT");
+        assertThat(resultats.get(1).get("motif").asText()).contains("« 418-555-0000 »", "« 418-555-0148 »");
+        assertThat(lire(intervenante(get("/api/formulaires/usagers/" + louise + "/fiches"), ici))).hasSize(1);
+    }
+
+    /** Une fiche « TERRAIN-JOINDRE » dont la réponse reprend la valeur du dossier emportée. */
+    private static Map<String, Object> fiche(UUID visite, String telephone, String lueA) {
+        return Map.of("identifiantClient", UUID.randomUUID().toString(), "nature", "FORMULAIRE",
+                "occurrence", visite.toString(), "versionAttendue", 0, "saisieA", Instant.now().toString(),
+                "formulaire", Map.of("code", "TERRAIN-JOINDRE", "numeroVersion", 1,
+                        "reponses", Map.of("TEL", telephone),
+                        "preremplissages", Map.of("TEL", Map.of("valeur", telephone, "lueA", lueA))));
+    }
+
+    @Test
     @DisplayName("6.9 — une saisie hors de la tournée est refusée et rien n'en est gardé; un lot vide ou mal formé")
     void refus() throws Exception {
         IdentifiantEtablissement ici = nouvelEtablissement();

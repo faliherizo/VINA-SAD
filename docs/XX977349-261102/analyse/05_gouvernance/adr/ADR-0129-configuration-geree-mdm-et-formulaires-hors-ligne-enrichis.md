@@ -1,6 +1,6 @@
 # ADR-0129 — Configuration gérée par MDM, effacement sélectif, et dates et choix multiples remplis hors ligne
 
-- **Statut** : Proposé
+- **Statut** : Proposé — option 3 (calculs et sections hors ligne) **reprise et complétée par ADR-0140**
 - **Date** : 2026-11-26
 - **Exigences** : Devis **23.8** (US-505 configuration gérée, US-506 effacement sélectif), **6.8** (US-504), 16.11, 23.9
 - **S'appuie sur** : ADR-0050 (tournée hors ligne), ADR-0078 (coffre chiffré), ADR-0118 (formulaires de la tournée,
@@ -87,4 +87,7 @@ connu (question 23.8 ouverte).
   méta-donnée et lie le module local; le module Kotlin, lui, n'a pas été compilé sur le poste (dépendances Gradle
   absentes hors ligne) : il le sera à la première construction EAS, qui est la preuve à fournir.
 - 6.8 : il ne reste « en ligne seulement » que les formulaires à calcul, section, validation croisée ou applicabilité.
+  **Complété par ADR-0140** : l'objection de l'option 3 — la divergence de deux moteurs — est levée par un fichier de
+  vecteurs de conformité commun au serveur, au navigateur et à l'appareil; ces formulaires se remplissent désormais hors
+  ligne, sauf ceux qu'une donnée du dossier préremplit.
 - Documentation : `17_architecture_client.md` § 4.1 (capacités MDM, exemples AppConfig et Intune), README mobile.

@@ -132,6 +132,36 @@ class SaisirUnFormulaireTest {
     }
 
     @Test
+    @DisplayName("ADR-0143 : pour le paquet de tournée, lit les seules valeurs que déclarent les versions emportées")
+    void preremplirLaTournee() {
+        formulaires.versions.add(new VersionQuestionnaire("SANS", 1, "Sans source", List.of(
+                new Question("POIDS", "Poids", null, TypeQuestion.NUMERIQUE, List.of(), true)),
+                List.of(), Instant.EPOCH, Destination.INTERVENANT));
+        formulaires.versions.add(new VersionQuestionnaire("USAGER", 1, "De l'usager", List.of(
+                new Question("ALLERGIES", "Allergies", null, TypeQuestion.TEXTE, List.of(), false)),
+                List.of(), Instant.EPOCH, Destination.USAGER));
+        Map<String, Integer> emportees = new java.util.LinkedHashMap<>();
+        emportees.put("EVAL", 1);
+        emportees.put("SANS", 1);
+        emportees.put("USAGER", 1);
+        emportees.put("EVAL-V2", 2);
+        Instant lueA = MAINTENANT.minusSeconds(60);
+
+        Map<String, Map<String, OrigineDuPreremplissage>> lues = saisir.preremplirLaTournee(INF, usager, emportees, lueA);
+
+        assertThat(lues).containsOnlyKeys("EVAL");
+        assertThat(lues.get("EVAL")).containsOnlyKeys("ALLERGIES");
+        assertThat(lues.get("EVAL").get("ALLERGIES").valeurLue()).isEqualTo("Pénicilline");
+        assertThat(lues.get("EVAL").get("ALLERGIES").dateDeLaDonnee()).isEqualTo(lueA);
+        ContexteAutorisation pilote = new ContexteAutorisation("pilote", ICI, Set.of(), Set.of(Role.ROLE_TS_PILOTAGE));
+        assertThatThrownBy(() -> saisir.preremplirLaTournee(pilote, usager, emportees, lueA))
+                .isInstanceOf(AccesRefuse.class);
+        IdentifiantUsager ailleurs = new IdentifiantUsager(UUID.randomUUID());
+        assertThatThrownBy(() -> saisir.preremplirLaTournee(INF, ailleurs, emportees, lueA))
+                .isInstanceOf(RessourceIntrouvable.class);
+    }
+
+    @Test
     @DisplayName("refuse d'ouvrir un formulaire hors de son champ, en disant pourquoi, ou inexistant")
     void refus() {
         assertThatThrownBy(() -> ouvrir("TS-SEULEMENT")).isInstanceOf(RegleMetierViolee.class)

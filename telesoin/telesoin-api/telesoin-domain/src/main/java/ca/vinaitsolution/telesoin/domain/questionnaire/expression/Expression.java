@@ -18,6 +18,13 @@ import java.util.Set;
  */
 public final class Expression {
 
+    /**
+     * Version du langage (ADR-0140) : grammaire, fonctions, bornes, arithmétique et écriture des nombres. Elle change
+     * dès que l'un d'eux change, et le paquet de tournée la porte : un appareil qui ne connaît pas cette version ne
+     * remplit pas hors ligne un formulaire qui en use — il calculerait autre chose que le serveur.
+     */
+    public static final int VERSION_DU_LANGAGE = 1;
+
     private final String source;
     private final Noeud racine;
 

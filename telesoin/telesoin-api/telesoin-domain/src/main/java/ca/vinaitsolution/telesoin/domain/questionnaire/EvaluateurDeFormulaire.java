@@ -10,6 +10,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -58,10 +59,15 @@ public final class EvaluateurDeFormulaire {
                 evaluateur.anomalies);
     }
 
-    /** Le nombre d'occurrences d'un groupe est le plus grand rang reçu; une clé mal formée est refusée. */
+    /**
+     * Le nombre d'occurrences d'un groupe est le plus grand rang reçu; une clé mal formée est refusée.
+     *
+     * <p>Les clés sont lues dans l'ordre lexicographique (ADR-0140) : les réponses arrivent dans une table sans ordre,
+     * et l'ordre des anomalies — donc la phrase du refus — variait d'une exécution à l'autre.
+     */
     private void compterLesOccurrences() {
         version.sections().stream().filter(Section::repetable).forEach(section -> occurrences.put(section.code(), 0));
-        for (String cle : reponses.keySet()) {
+        for (String cle : new TreeSet<>(reponses.keySet())) {
             Matcher repetee = CLE_REPETEE.matcher(cle);
             String base = repetee.matches() ? repetee.group(1) : cle;
             Question question = parCode.get(base);
@@ -77,11 +83,21 @@ public final class EvaluateurDeFormulaire {
                         : "« %s » se répète : sa réponse porte le rang de sa ligne.".formatted(question.libelle()));
                 continue;
             }
-            groupe.ifPresent(section -> retenirLeRang(cle, question, section, Integer.parseInt(repetee.group(2))));
+            groupe.ifPresent(section -> retenirLeRang(cle, question, section, repetee.group(2)));
         }
     }
 
-    private void retenirLeRang(String cle, Question question, Section section, int rang) {
+    /**
+     * Un rang s'écrit sans zéro de tête (ADR-0140) : « ITEM[007] » comptait pour la septième ligne, mais sa réponse,
+     * cherchée sous « ITEM[7] », n'était jamais lue — elle disparaissait sans anomalie. Elle est désormais refusée.
+     */
+    private void retenirLeRang(String cle, Question question, Section section, String rangEcrit) {
+        int rang = Integer.parseInt(rangEcrit);
+        if (rang > 0 && !rangEcrit.equals(Integer.toString(rang))) {
+            signaler(cle, EvaluationDuFormulaire.INCONNUE, question.code(),
+                    "Le rang d'une ligne s'écrit sans zéro de tête : %s.".formatted(cle));
+            return;
+        }
         if (rang < 1 || rang > section.maximum()) {
             signaler(cle, EvaluationDuFormulaire.INCONNUE, question.code(),
                     "« %s » compte au plus %d ligne(s).".formatted(section.libelle(), section.maximum()));

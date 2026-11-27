@@ -1,0 +1,3722 @@
+{
+  "description": "Vecteurs de conformité du langage d'expressions des formulaires (ADR-0032, ADR-0140), version « versionDuLangage ». Une seule spécification exécutable, rejouée telle quelle par l'évaluateur du serveur (ExpressionsCasPartagesTest, Java), celui du navigateur (expressions.spec.ts) et celui de l'application mobile (langage-d-expressions.test.ts) : toute divergence fait échouer l'une des trois suites. Le serveur fait foi.",
+  "versionDuLangage": 1,
+  "aujourdhui": "2026-11-19",
+  "expressions": [
+    {
+      "nom": "addition",
+      "expression": "1 + 2",
+      "attendu": "nombre:3",
+      "fiche": "3"
+    },
+    {
+      "nom": "priorité de la multiplication",
+      "expression": "2 + 3 * 4",
+      "attendu": "nombre:14"
+    },
+    {
+      "nom": "parenthèses",
+      "expression": "(2 + 3) * 4",
+      "attendu": "nombre:20"
+    },
+    {
+      "nom": "soustraction à gauche",
+      "expression": "10 - 4 - 3",
+      "attendu": "nombre:3"
+    },
+    {
+      "nom": "division à gauche",
+      "expression": "100 / 10 / 5",
+      "attendu": "nombre:2"
+    },
+    {
+      "nom": "moins unaire",
+      "expression": "-3 + -(-2)",
+      "attendu": "nombre:-1"
+    },
+    {
+      "nom": "décimales binaires",
+      "expression": "0.1 + 0.2",
+      "attendu": "nombre:0.3",
+      "fiche": "0.3"
+    },
+    {
+      "nom": "tiers arrondi au millionième",
+      "expression": "1 / 3",
+      "attendu": "nombre:0.333333",
+      "fiche": "0.333333"
+    },
+    {
+      "nom": "division par zéro",
+      "expression": "5 / 0",
+      "attendu": "nul",
+      "fiche": ""
+    },
+    {
+      "nom": "division par zéro calculé",
+      "expression": "A / (B - B)",
+      "variables": {
+        "A": {
+          "type": "NUMERIQUE",
+          "valeur": "1"
+        },
+        "B": {
+          "type": "NUMERIQUE",
+          "valeur": "7"
+        }
+      },
+      "attendu": "nul"
+    },
+    {
+      "nom": "zéro divisé",
+      "expression": "0 / 5",
+      "attendu": "nombre:0"
+    },
+    {
+      "nom": "moins zéro",
+      "expression": "-0",
+      "attendu": "nombre:0",
+      "fiche": "0"
+    },
+    {
+      "nom": "dépassement de borne",
+      "expression": "999999999999999 * 10",
+      "attendu": "nul"
+    },
+    {
+      "nom": "borne atteinte",
+      "expression": "999999999999999 + 1",
+      "attendu": "nombre:1000000000000000"
+    },
+    {
+      "nom": "grand nombre écrit sans arrondi",
+      "expression": "1234567890.5",
+      "attendu": "nombre:1234567890.5"
+    },
+    {
+      "nom": "petite décimale",
+      "expression": "0.000001 * 1",
+      "attendu": "nombre:0.000001"
+    },
+    {
+      "nom": "sous le millionième",
+      "expression": "0.0000004",
+      "attendu": "nombre:0"
+    },
+    {
+      "nom": "virgule saisie",
+      "expression": "POIDS * 2",
+      "variables": {
+        "POIDS": {
+          "type": "NUMERIQUE",
+          "valeur": "72,5"
+        }
+      },
+      "attendu": "nombre:145"
+    },
+    {
+      "nom": "nombre saisi illisible",
+      "expression": "POIDS + 1",
+      "variables": {
+        "POIDS": {
+          "type": "NUMERIQUE",
+          "valeur": "72kg"
+        }
+      },
+      "attendu": "nul"
+    },
+    {
+      "nom": "réponse absente",
+      "expression": "A + 1",
+      "variables": {
+        "A": {
+          "type": "NUMERIQUE",
+          "valeur": ""
+        }
+      },
+      "attendu": "nul"
+    },
+    {
+      "nom": "code inconnu",
+      "expression": "INCONNU + 1",
+      "attendu": "nul"
+    },
+    {
+      "nom": "nom de prototype",
+      "expression": "constructor",
+      "attendu": "nul"
+    },
+    {
+      "nom": "nom de prototype bis",
+      "expression": "__proto__",
+      "attendu": "nul"
+    },
+    {
+      "nom": "nom d'objet",
+      "expression": "toString",
+      "attendu": "nul"
+    },
+    {
+      "nom": "texte plus nombre",
+      "expression": "'a' + 1",
+      "attendu": "nul"
+    },
+    {
+      "nom": "texte plus texte",
+      "expression": "'a' + 'b'",
+      "attendu": "nul"
+    },
+    {
+      "nom": "texte",
+      "expression": "'Bonjour, monde'",
+      "attendu": "texte:Bonjour, monde",
+      "fiche": "Bonjour, monde"
+    },
+    {
+      "nom": "texte vide",
+      "expression": "''",
+      "attendu": "texte:"
+    },
+    {
+      "nom": "égalité de textes",
+      "expression": "CHOIX = 'B'",
+      "variables": {
+        "CHOIX": {
+          "type": "CHOIX_UNIQUE",
+          "valeur": "B"
+        }
+      },
+      "attendu": "booleen:vrai",
+      "fiche": "OUI"
+    },
+    {
+      "nom": "inégalité de textes",
+      "expression": "CHOIX != 'B'",
+      "variables": {
+        "CHOIX": {
+          "type": "CHOIX_UNIQUE",
+          "valeur": "B"
+        }
+      },
+      "attendu": "booleen:faux",
+      "fiche": "NON"
+    },
+    {
+      "nom": "égalité de natures différentes",
+      "expression": "CHOIX = 1",
+      "variables": {
+        "CHOIX": {
+          "type": "CHOIX_UNIQUE",
+          "valeur": "1"
+        }
+      },
+      "attendu": "nul"
+    },
+    {
+      "nom": "ordre de textes refusé",
+      "expression": "'a' < 'b'",
+      "attendu": "nul"
+    },
+    {
+      "nom": "comparaison de nombres",
+      "expression": "SCORE >= 10",
+      "variables": {
+        "SCORE": {
+          "type": "NUMERIQUE",
+          "valeur": "10"
+        }
+      },
+      "attendu": "booleen:vrai"
+    },
+    {
+      "nom": "comparaison stricte",
+      "expression": "SCORE > 10",
+      "variables": {
+        "SCORE": {
+          "type": "NUMERIQUE",
+          "valeur": "10"
+        }
+      },
+      "attendu": "booleen:faux"
+    },
+    {
+      "nom": "comparaison avec inconnu",
+      "expression": "SCORE < 10",
+      "variables": {
+        "SCORE": {
+          "type": "NUMERIQUE",
+          "valeur": ""
+        }
+      },
+      "attendu": "nul"
+    },
+    {
+      "nom": "égalité avec inconnu",
+      "expression": "SCORE = 10",
+      "attendu": "nul"
+    },
+    {
+      "nom": "booléens égaux",
+      "expression": "CHUTE = vrai",
+      "variables": {
+        "CHUTE": {
+          "type": "OUI_NON",
+          "valeur": "OUI"
+        }
+      },
+      "attendu": "booleen:vrai"
+    },
+    {
+      "nom": "oui non en minuscules",
+      "expression": "CHUTE",
+      "variables": {
+        "CHUTE": {
+          "type": "OUI_NON",
+          "valeur": "non"
+        }
+      },
+      "attendu": "booleen:faux"
+    },
+    {
+      "nom": "oui non illisible",
+      "expression": "CHUTE",
+      "variables": {
+        "CHUTE": {
+          "type": "OUI_NON",
+          "valeur": "PEUT-ETRE"
+        }
+      },
+      "attendu": "nul"
+    },
+    {
+      "nom": "et vrai vrai",
+      "expression": "vrai et vrai",
+      "attendu": "booleen:vrai"
+    },
+    {
+      "nom": "et faux inconnu",
+      "expression": "faux et INCONNU",
+      "attendu": "booleen:faux"
+    },
+    {
+      "nom": "et vrai inconnu",
+      "expression": "vrai et INCONNU",
+      "attendu": "nul"
+    },
+    {
+      "nom": "ou vrai inconnu",
+      "expression": "INCONNU ou vrai",
+      "attendu": "booleen:vrai"
+    },
+    {
+      "nom": "ou faux inconnu",
+      "expression": "faux ou INCONNU",
+      "attendu": "nul"
+    },
+    {
+      "nom": "ou faux faux",
+      "expression": "faux ou faux",
+      "attendu": "booleen:faux"
+    },
+    {
+      "nom": "et vrai faux",
+      "expression": "vrai et faux",
+      "attendu": "booleen:faux"
+    },
+    {
+      "nom": "ou inconnu faux",
+      "expression": "INCONNU ou faux",
+      "attendu": "nul"
+    },
+    {
+      "nom": "strictement inférieur faux",
+      "expression": "2 < 1",
+      "attendu": "booleen:faux"
+    },
+    {
+      "nom": "inférieur ou égal vrai",
+      "expression": "1 <= 1",
+      "attendu": "booleen:vrai"
+    },
+    {
+      "nom": "inférieur ou égal faux",
+      "expression": "2 <= 1",
+      "attendu": "booleen:faux"
+    },
+    {
+      "nom": "âge après le mois de l'anniversaire",
+      "expression": "annees(date('1940-03-01'), aujourdhui())",
+      "attendu": "nombre:86"
+    },
+    {
+      "nom": "retour de chariot entre deux termes",
+      "expression": "1\r+2",
+      "attendu": "nombre:3"
+    },
+    {
+      "nom": "non",
+      "expression": "non faux",
+      "attendu": "booleen:vrai"
+    },
+    {
+      "nom": "non inconnu",
+      "expression": "non INCONNU",
+      "attendu": "nul"
+    },
+    {
+      "nom": "non d'un nombre",
+      "expression": "non 1",
+      "attendu": "nul"
+    },
+    {
+      "nom": "et d'un nombre",
+      "expression": "1 et vrai",
+      "attendu": "nul"
+    },
+    {
+      "nom": "moins d'un texte",
+      "expression": "-'a'",
+      "attendu": "nul"
+    },
+    {
+      "nom": "priorité de et sur ou",
+      "expression": "vrai ou faux et faux",
+      "attendu": "booleen:vrai"
+    },
+    {
+      "nom": "comparaison dans et",
+      "expression": "1 < 2 et 3 > 2",
+      "attendu": "booleen:vrai"
+    },
+    {
+      "nom": "non devant comparaison",
+      "expression": "non 1 = 2",
+      "attendu": "booleen:vrai"
+    },
+    {
+      "nom": "vide d'inconnu",
+      "expression": "vide(A)",
+      "attendu": "booleen:vrai"
+    },
+    {
+      "nom": "vide d'un texte",
+      "expression": "vide('')",
+      "attendu": "booleen:vrai"
+    },
+    {
+      "nom": "vide d'un nombre",
+      "expression": "vide(0)",
+      "attendu": "booleen:faux"
+    },
+    {
+      "nom": "vide d'une liste vide",
+      "expression": "vide(L)",
+      "variables": {
+        "L": {
+          "type": "NUMERIQUE",
+          "valeurs": [
+            "",
+            ""
+          ]
+        }
+      },
+      "attendu": "booleen:vrai"
+    },
+    {
+      "nom": "vide d'une liste remplie",
+      "expression": "vide(L)",
+      "variables": {
+        "L": {
+          "type": "NUMERIQUE",
+          "valeurs": [
+            "",
+            "2"
+          ]
+        }
+      },
+      "attendu": "booleen:faux"
+    },
+    {
+      "nom": "contient dans un choix multiple",
+      "expression": "contient(SYMPTOMES, 'TOUX')",
+      "variables": {
+        "SYMPTOMES": {
+          "type": "CHOIX_MULTIPLE",
+          "valeur": "FIEVRE,TOUX"
+        }
+      },
+      "attendu": "booleen:vrai"
+    },
+    {
+      "nom": "ne contient pas",
+      "expression": "contient(SYMPTOMES, 'DOULEUR')",
+      "variables": {
+        "SYMPTOMES": {
+          "type": "CHOIX_MULTIPLE",
+          "valeur": "FIEVRE, TOUX"
+        }
+      },
+      "attendu": "booleen:faux"
+    },
+    {
+      "nom": "contient dans un inconnu",
+      "expression": "contient(SYMPTOMES, 'TOUX')",
+      "attendu": "booleen:faux"
+    },
+    {
+      "nom": "contient un inconnu",
+      "expression": "contient(SYMPTOMES, A)",
+      "variables": {
+        "SYMPTOMES": {
+          "type": "CHOIX_MULTIPLE",
+          "valeur": "TOUX"
+        }
+      },
+      "attendu": "nul"
+    },
+    {
+      "nom": "contient dans un choix unique",
+      "expression": "contient(CHOIX, 'B')",
+      "variables": {
+        "CHOIX": {
+          "type": "CHOIX_UNIQUE",
+          "valeur": "B"
+        }
+      },
+      "attendu": "booleen:vrai"
+    },
+    {
+      "nom": "contient dans un nombre",
+      "expression": "contient(2, 2)",
+      "attendu": "nul"
+    },
+    {
+      "nom": "choix multiple écrit",
+      "expression": "SYMPTOMES",
+      "variables": {
+        "SYMPTOMES": {
+          "type": "CHOIX_MULTIPLE",
+          "valeur": "FIEVRE, TOUX"
+        }
+      },
+      "attendu": "liste:[texte:FIEVRE,texte:TOUX]",
+      "fiche": "FIEVRE,TOUX"
+    },
+    {
+      "nom": "somme",
+      "expression": "somme(A, B, 3)",
+      "variables": {
+        "A": {
+          "type": "NUMERIQUE",
+          "valeur": "1"
+        },
+        "B": {
+          "type": "NUMERIQUE",
+          "valeur": "2.5"
+        }
+      },
+      "attendu": "nombre:6.5"
+    },
+    {
+      "nom": "somme partielle",
+      "expression": "somme(A, B)",
+      "variables": {
+        "A": {
+          "type": "NUMERIQUE",
+          "valeur": "1"
+        }
+      },
+      "attendu": "nombre:1"
+    },
+    {
+      "nom": "somme d'inconnus",
+      "expression": "somme(A, B)",
+      "attendu": "nul"
+    },
+    {
+      "nom": "somme avec un texte",
+      "expression": "somme(1, 'deux')",
+      "attendu": "nul"
+    },
+    {
+      "nom": "somme d'une liste",
+      "expression": "somme(L)",
+      "variables": {
+        "L": {
+          "type": "NUMERIQUE",
+          "valeurs": [
+            "2",
+            "",
+            "5"
+          ]
+        }
+      },
+      "attendu": "nombre:7"
+    },
+    {
+      "nom": "nombre d'une liste",
+      "expression": "nombre(L)",
+      "variables": {
+        "L": {
+          "type": "NUMERIQUE",
+          "valeurs": [
+            "2",
+            "",
+            "5"
+          ]
+        }
+      },
+      "attendu": "nombre:2"
+    },
+    {
+      "nom": "nombre d'inconnus",
+      "expression": "nombre(A, B)",
+      "attendu": "nombre:0"
+    },
+    {
+      "nom": "minimum",
+      "expression": "min(4, -1, L)",
+      "variables": {
+        "L": {
+          "type": "NUMERIQUE",
+          "valeurs": [
+            "3",
+            "-2.5"
+          ]
+        }
+      },
+      "attendu": "nombre:-2.5"
+    },
+    {
+      "nom": "maximum",
+      "expression": "max(4, L)",
+      "variables": {
+        "L": {
+          "type": "NUMERIQUE",
+          "valeurs": [
+            "3",
+            "12"
+          ]
+        }
+      },
+      "attendu": "nombre:12"
+    },
+    {
+      "nom": "maximum vide",
+      "expression": "max(A)",
+      "attendu": "nul"
+    },
+    {
+      "nom": "arrondi",
+      "expression": "arrondi(2.375, 2)",
+      "attendu": "nombre:2.38"
+    },
+    {
+      "nom": "arrondi d'un double binaire, comme JavaScript",
+      "expression": "arrondi(2.345, 2)",
+      "attendu": "nombre:2.35"
+    },
+    {
+      "nom": "arrondi demi négatif",
+      "expression": "arrondi(-2.5, 0)",
+      "attendu": "nombre:-2"
+    },
+    {
+      "nom": "arrondi demi positif",
+      "expression": "arrondi(2.5, 0)",
+      "attendu": "nombre:3"
+    },
+    {
+      "nom": "arrondi de l'IMC",
+      "expression": "arrondi(POIDS / (TAILLE * TAILLE), 1)",
+      "variables": {
+        "POIDS": {
+          "type": "NUMERIQUE",
+          "valeur": "70"
+        },
+        "TAILLE": {
+          "type": "NUMERIQUE",
+          "valeur": "1.75"
+        }
+      },
+      "attendu": "nombre:22.9",
+      "fiche": "22.9"
+    },
+    {
+      "nom": "arrondi à décimales fractionnaires",
+      "expression": "arrondi(2.5, 0.5)",
+      "attendu": "nul"
+    },
+    {
+      "nom": "arrondi à décimales négatives",
+      "expression": "arrondi(2.5, -1)",
+      "attendu": "nul"
+    },
+    {
+      "nom": "arrondi à trop de décimales",
+      "expression": "arrondi(2.5, 7)",
+      "attendu": "nul"
+    },
+    {
+      "nom": "arrondi d'un très grand nombre",
+      "expression": "arrondi(999999999999.5, 6)",
+      "attendu": "nombre:999999999999.5"
+    },
+    {
+      "nom": "arrondi d'un texte",
+      "expression": "arrondi('a', 1)",
+      "attendu": "nul"
+    },
+    {
+      "nom": "valeur absolue",
+      "expression": "abs(-4.5)",
+      "attendu": "nombre:4.5"
+    },
+    {
+      "nom": "valeur absolue d'un texte",
+      "expression": "abs('a')",
+      "attendu": "nul"
+    },
+    {
+      "nom": "si vrai",
+      "expression": "si(A > 2, 'haut', 'bas')",
+      "variables": {
+        "A": {
+          "type": "NUMERIQUE",
+          "valeur": "3"
+        }
+      },
+      "attendu": "texte:haut"
+    },
+    {
+      "nom": "si faux",
+      "expression": "si(A > 2, 'haut', 'bas')",
+      "variables": {
+        "A": {
+          "type": "NUMERIQUE",
+          "valeur": "1"
+        }
+      },
+      "attendu": "texte:bas"
+    },
+    {
+      "nom": "si inconnu",
+      "expression": "si(A > 2, 'haut', 'bas')",
+      "attendu": "nul"
+    },
+    {
+      "nom": "date lue",
+      "expression": "date('2026-02-28')",
+      "attendu": "jour:2026-02-28",
+      "fiche": "2026-02-28"
+    },
+    {
+      "nom": "date impossible",
+      "expression": "date('2026-02-30')",
+      "attendu": "nul"
+    },
+    {
+      "nom": "date mal formée",
+      "expression": "date('28/02/2026')",
+      "attendu": "nul"
+    },
+    {
+      "nom": "date d'un nombre",
+      "expression": "date(2026)",
+      "attendu": "nul"
+    },
+    {
+      "nom": "aujourd'hui",
+      "expression": "aujourdhui()",
+      "attendu": "jour:2026-11-19"
+    },
+    {
+      "nom": "jours entre deux dates",
+      "expression": "jours(DEBUT, FIN)",
+      "variables": {
+        "DEBUT": {
+          "type": "DATE",
+          "valeur": "2026-02-27"
+        },
+        "FIN": {
+          "type": "DATE",
+          "valeur": "2026-03-01"
+        }
+      },
+      "attendu": "nombre:2"
+    },
+    {
+      "nom": "jours à rebours",
+      "expression": "jours(FIN, DEBUT)",
+      "variables": {
+        "DEBUT": {
+          "type": "DATE",
+          "valeur": "2024-02-27"
+        },
+        "FIN": {
+          "type": "DATE",
+          "valeur": "2024-03-01"
+        }
+      },
+      "attendu": "nombre:-3"
+    },
+    {
+      "nom": "jours d'un nombre",
+      "expression": "jours(1, 2)",
+      "attendu": "nul"
+    },
+    {
+      "nom": "âge avant l'anniversaire",
+      "expression": "annees(NAISSANCE, aujourdhui())",
+      "variables": {
+        "NAISSANCE": {
+          "type": "DATE",
+          "valeur": "1940-11-20"
+        }
+      },
+      "attendu": "nombre:85"
+    },
+    {
+      "nom": "âge le jour de l'anniversaire",
+      "expression": "annees(NAISSANCE, aujourdhui())",
+      "variables": {
+        "NAISSANCE": {
+          "type": "DATE",
+          "valeur": "1940-11-19"
+        }
+      },
+      "attendu": "nombre:86"
+    },
+    {
+      "nom": "années à rebours",
+      "expression": "annees(aujourdhui(), date('2020-12-01'))",
+      "attendu": "nombre:-5"
+    },
+    {
+      "nom": "années d'un 29 février",
+      "expression": "annees(date('2024-02-29'), date('2025-02-28'))",
+      "attendu": "nombre:0"
+    },
+    {
+      "nom": "années d'un texte",
+      "expression": "annees('a', aujourdhui())",
+      "attendu": "nul"
+    },
+    {
+      "nom": "date saisie invalide",
+      "expression": "jours(D, aujourdhui())",
+      "variables": {
+        "D": {
+          "type": "DATE",
+          "valeur": "2026-13-01"
+        }
+      },
+      "attendu": "nul"
+    },
+    {
+      "nom": "comparaison de dates",
+      "expression": "FIN >= DEBUT",
+      "variables": {
+        "DEBUT": {
+          "type": "DATE",
+          "valeur": "2026-11-20"
+        },
+        "FIN": {
+          "type": "DATE",
+          "valeur": "2026-11-19"
+        }
+      },
+      "attendu": "booleen:faux"
+    },
+    {
+      "nom": "date contre nombre",
+      "expression": "DEBUT > 3",
+      "variables": {
+        "DEBUT": {
+          "type": "DATE",
+          "valeur": "2026-11-20"
+        }
+      },
+      "attendu": "nul"
+    },
+    {
+      "nom": "dates égales",
+      "expression": "DEBUT = date('2026-11-20')",
+      "variables": {
+        "DEBUT": {
+          "type": "DATE",
+          "valeur": "2026-11-20"
+        }
+      },
+      "attendu": "booleen:vrai"
+    },
+    {
+      "nom": "numérique d'un texte",
+      "expression": "numerique(CHOIX) + 1",
+      "variables": {
+        "CHOIX": {
+          "type": "ECHELLE",
+          "valeur": "3"
+        }
+      },
+      "attendu": "nombre:4"
+    },
+    {
+      "nom": "numérique d'un texte à virgule",
+      "expression": "numerique('2,5')",
+      "attendu": "nombre:2.5"
+    },
+    {
+      "nom": "numérique d'un mot",
+      "expression": "numerique('trois')",
+      "attendu": "nul"
+    },
+    {
+      "nom": "numérique d'un nombre",
+      "expression": "numerique(7)",
+      "attendu": "nombre:7"
+    },
+    {
+      "nom": "numérique d'un booléen",
+      "expression": "numerique(vrai)",
+      "attendu": "nul"
+    },
+    {
+      "nom": "listes non comparables",
+      "expression": "L = L",
+      "variables": {
+        "L": {
+          "type": "NUMERIQUE",
+          "valeurs": [
+            "1"
+          ]
+        }
+      },
+      "attendu": "nul"
+    },
+    {
+      "nom": "liste dans l'arithmétique",
+      "expression": "L + 1",
+      "variables": {
+        "L": {
+          "type": "NUMERIQUE",
+          "valeurs": [
+            "1"
+          ]
+        }
+      },
+      "attendu": "nul"
+    },
+    {
+      "nom": "espaces et retours",
+      "expression": " 1\t+\n2\r ",
+      "attendu": "nombre:3"
+    },
+    {
+      "nom": "score de dépistage",
+      "expression": "somme(si(Q1, 1, 0), si(Q2, 1, 0), si(Q3, 2, 0)) >= 2",
+      "variables": {
+        "Q1": {
+          "type": "OUI_NON",
+          "valeur": "OUI"
+        },
+        "Q2": {
+          "type": "OUI_NON",
+          "valeur": "NON"
+        },
+        "Q3": {
+          "type": "OUI_NON",
+          "valeur": ""
+        }
+      },
+      "attendu": "booleen:faux"
+    },
+    {
+      "nom": "non vrai",
+      "expression": "non vrai",
+      "attendu": "booleen:faux"
+    },
+    {
+      "nom": "nombre plus texte",
+      "expression": "1 + 'a'",
+      "attendu": "nul"
+    },
+    {
+      "nom": "arrondi à décimales textuelles",
+      "expression": "arrondi(1, 'a')",
+      "attendu": "nul"
+    },
+    {
+      "nom": "jours d'une date et d'un nombre",
+      "expression": "jours(date('2026-01-01'), 1)",
+      "attendu": "nul"
+    },
+    {
+      "nom": "années d'une date et d'un nombre",
+      "expression": "annees(date('2026-01-01'), 1)",
+      "attendu": "nul"
+    },
+    {
+      "nom": "expression vide",
+      "expression": "   ",
+      "erreur": 0
+    },
+    {
+      "nom": "opérande manquant",
+      "expression": "1 +",
+      "erreur": 3
+    },
+    {
+      "nom": "texte non refermé",
+      "expression": "A = 'oui",
+      "erreur": 4
+    },
+    {
+      "nom": "caractère inattendu",
+      "expression": "A ; B",
+      "erreur": 2
+    },
+    {
+      "nom": "point-virgule d'injection",
+      "expression": "1); eval('x'",
+      "erreur": 2
+    },
+    {
+      "nom": "fonction inconnue",
+      "expression": "eval('1')",
+      "erreur": 0
+    },
+    {
+      "nom": "appel de constructeur",
+      "expression": "constructor('x')",
+      "erreur": 0
+    },
+    {
+      "nom": "accès par point",
+      "expression": "A.b",
+      "erreur": 1
+    },
+    {
+      "nom": "crochets",
+      "expression": "A[1]",
+      "erreur": 1
+    },
+    {
+      "nom": "accolade",
+      "expression": "{}",
+      "erreur": 0
+    },
+    {
+      "nom": "affectation",
+      "expression": "A == 1",
+      "erreur": 3
+    },
+    {
+      "nom": "point d'exclamation seul",
+      "expression": "!A",
+      "erreur": 0
+    },
+    {
+      "nom": "arité de vide",
+      "expression": "vide(1, 2)",
+      "erreur": 0
+    },
+    {
+      "nom": "arité de aujourdhui",
+      "expression": "1 + aujourdhui(1)",
+      "erreur": 4
+    },
+    {
+      "nom": "arité de somme",
+      "expression": "somme()",
+      "erreur": 0
+    },
+    {
+      "nom": "parenthèse non refermée",
+      "expression": "(1 + 2",
+      "erreur": 6
+    },
+    {
+      "nom": "appel non refermé",
+      "expression": "somme(1, 2",
+      "erreur": 10
+    },
+    {
+      "nom": "élément en trop",
+      "expression": "1 2",
+      "erreur": 2
+    },
+    {
+      "nom": "parenthèse fermante en trop",
+      "expression": "1)",
+      "erreur": 1
+    },
+    {
+      "nom": "comparaisons enchaînées",
+      "expression": "1 < 2 < 3",
+      "erreur": 6
+    },
+    {
+      "nom": "mot réservé mal placé",
+      "expression": "et",
+      "erreur": 0
+    },
+    {
+      "nom": "mot réservé en opérande",
+      "expression": "1 + ou",
+      "erreur": 4
+    },
+    {
+      "nom": "point décimal sans chiffre",
+      "expression": "1.",
+      "erreur": 2
+    },
+    {
+      "nom": "point décimal puis lettre",
+      "expression": "1.a",
+      "erreur": 2
+    },
+    {
+      "nom": "nombre trop long",
+      "expression": "1234567890123456",
+      "erreur": 0
+    },
+    {
+      "nom": "nombre décimal de quinze chiffres",
+      "expression": "12345678.1234567",
+      "attendu": "nombre:12345678.123457"
+    },
+    {
+      "nom": "virgule hors d'un appel",
+      "expression": "1, 2",
+      "erreur": 1
+    },
+    {
+      "nom": "lettre accentuée",
+      "expression": "ÂGE > 3",
+      "erreur": 0
+    },
+    {
+      "nom": "imbrication de vingt niveaux",
+      "repeter": {
+        "motif": "(",
+        "fois": 20,
+        "milieu": "1",
+        "motifFin": ")"
+      },
+      "attendu": "nombre:1"
+    },
+    {
+      "nom": "imbrication de vingt et un niveaux",
+      "repeter": {
+        "motif": "(",
+        "fois": 21,
+        "milieu": "1",
+        "motifFin": ")"
+      },
+      "erreur": 20
+    },
+    {
+      "nom": "moins unaire imbriqué",
+      "repeter": {
+        "motif": "-",
+        "fois": 21,
+        "milieu": "1"
+      },
+      "erreur": 20
+    },
+    {
+      "nom": "non imbriqué",
+      "repeter": {
+        "motif": "non ",
+        "fois": 21,
+        "milieu": "vrai"
+      },
+      "erreur": 80
+    },
+    {
+      "nom": "trop d'éléments",
+      "repeter": {
+        "motif": "1+",
+        "fois": 100,
+        "milieu": "1"
+      },
+      "erreur": 200
+    },
+    {
+      "nom": "deux cents éléments",
+      "repeter": {
+        "motif": "1+",
+        "fois": 99,
+        "milieu": "-1"
+      },
+      "attendu": "nombre:98"
+    },
+    {
+      "nom": "cinquante et un arguments",
+      "repeter": {
+        "avant": "somme(",
+        "motif": "1,",
+        "fois": 50,
+        "milieu": "1",
+        "apres": ")"
+      },
+      "erreur": 0
+    },
+    {
+      "nom": "cinquante arguments",
+      "repeter": {
+        "avant": "somme(",
+        "motif": "1,",
+        "fois": 49,
+        "milieu": "1",
+        "apres": ")"
+      },
+      "attendu": "nombre:50"
+    },
+    {
+      "nom": "trop long",
+      "repeter": {
+        "motif": "1+",
+        "fois": 250,
+        "milieu": "1"
+      },
+      "erreur": 500
+    },
+    {
+      "nom": "texte trop long",
+      "repeter": {
+        "avant": "'",
+        "motif": "a",
+        "fois": 201,
+        "apres": "'"
+      },
+      "erreur": 0
+    },
+    {
+      "nom": "nom trop long",
+      "expression": "ABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDE",
+      "erreur": 0
+    },
+    {
+      "nom": "nom de soixante-quatre",
+      "expression": "ABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCD",
+      "attendu": "nul"
+    },
+    {
+      "nom": "arrondi d'un 1,005 binaire",
+      "expression": "arrondi(1.005, 2)",
+      "attendu": "nombre:1"
+    },
+    {
+      "nom": "arrondi demi négatif impair",
+      "expression": "arrondi(-1.5, 0)",
+      "attendu": "nombre:-1"
+    },
+    {
+      "nom": "arrondi de moins un demi",
+      "expression": "arrondi(-0.5, 0)",
+      "attendu": "nombre:0",
+      "fiche": "0"
+    },
+    {
+      "nom": "arrondi d'un demi",
+      "expression": "arrondi(0.5, 0)",
+      "attendu": "nombre:1"
+    },
+    {
+      "nom": "arrondi de 1,45 au dixième",
+      "expression": "arrondi(1.45, 1)",
+      "attendu": "nombre:1.5"
+    },
+    {
+      "nom": "arrondi de 2,675 au centième (produit binaire 267,5)",
+      "expression": "arrondi(2.675, 2)",
+      "attendu": "nombre:2.68"
+    },
+    {
+      "nom": "arrondi à six décimales",
+      "expression": "arrondi(1234.5678, 6)",
+      "attendu": "nombre:1234.5678"
+    },
+    {
+      "nom": "arrondi négatif au dixième",
+      "expression": "arrondi(-7.25, 1)",
+      "attendu": "nombre:-7.2"
+    },
+    {
+      "nom": "arrondi d'un entier",
+      "expression": "arrondi(5, 0)",
+      "attendu": "nombre:5"
+    },
+    {
+      "nom": "arrondi d'une réponse absente",
+      "expression": "arrondi(A, 1)",
+      "attendu": "nul"
+    },
+    {
+      "nom": "arrondi à décimales booléennes",
+      "expression": "arrondi(1, vrai)",
+      "attendu": "nul"
+    },
+    {
+      "nom": "un septième au millionième",
+      "expression": "1 / 7",
+      "attendu": "nombre:0.142857",
+      "fiche": "0.142857"
+    },
+    {
+      "nom": "deux tiers au millionième",
+      "expression": "2 / 3",
+      "attendu": "nombre:0.666667"
+    },
+    {
+      "nom": "moins un tiers",
+      "expression": "-1 / 3",
+      "attendu": "nombre:-0.333333"
+    },
+    {
+      "nom": "arrondi d'écriture vers le milliard",
+      "expression": "999999999.999999 + 0.0000009",
+      "attendu": "nombre:1000000000"
+    },
+    {
+      "nom": "au-delà du milliard, écrit sans arrondi",
+      "expression": "1000000000.25",
+      "attendu": "nombre:1000000000.25"
+    },
+    {
+      "nom": "demi-millionième",
+      "expression": "0.0000005",
+      "attendu": "nombre:0.000001"
+    },
+    {
+      "nom": "moins zéro écrit",
+      "expression": "-0.0000004",
+      "attendu": "nombre:0",
+      "fiche": "0"
+    },
+    {
+      "nom": "quinze chiffres entiers",
+      "expression": "123456789012345",
+      "attendu": "nombre:123456789012345"
+    },
+    {
+      "nom": "quinze chiffres dont quatorze décimales",
+      "expression": "1.23456789012345",
+      "attendu": "nombre:1.234568"
+    },
+    {
+      "nom": "somme binaire écrite",
+      "expression": "somme(0.1, 0.2)",
+      "attendu": "nombre:0.3"
+    },
+    {
+      "nom": "égalité sur le double, non sur l'écriture",
+      "expression": "somme(0.1, 0.2) = 0.3",
+      "attendu": "booleen:faux"
+    },
+    {
+      "nom": "égalité après arrondi",
+      "expression": "arrondi(somme(0.1, 0.2), 6) = 0.3",
+      "attendu": "booleen:vrai"
+    },
+    {
+      "nom": "zéro sur zéro",
+      "expression": "0 / 0",
+      "attendu": "nul"
+    },
+    {
+      "nom": "négatif sur zéro",
+      "expression": "-5 / 0",
+      "attendu": "nul"
+    },
+    {
+      "nom": "diviseur binaire presque nul",
+      "expression": "1 / (0.1 + 0.2 - 0.3)",
+      "attendu": "nul"
+    },
+    {
+      "nom": "somme ignorant une division par zéro",
+      "expression": "somme(5 / 0, 2)",
+      "attendu": "nombre:2"
+    },
+    {
+      "nom": "condition sur une division par zéro",
+      "expression": "si(5 / 0 > 1, 1, 2)",
+      "attendu": "nul"
+    },
+    {
+      "nom": "vide d'une division par zéro",
+      "expression": "vide(1 / 0)",
+      "attendu": "booleen:vrai"
+    },
+    {
+      "nom": "réponse divisée par zéro",
+      "expression": "A / 0",
+      "variables": {
+        "A": {
+          "type": "NUMERIQUE",
+          "valeur": "3"
+        }
+      },
+      "attendu": "nul"
+    },
+    {
+      "nom": "liste divisée par zéro",
+      "expression": "somme(L) / 0",
+      "variables": {
+        "L": {
+          "type": "NUMERIQUE",
+          "valeurs": [
+            "1",
+            "2"
+          ]
+        }
+      },
+      "attendu": "nul"
+    },
+    {
+      "nom": "borne négative atteinte",
+      "expression": "-999999999999999 - 1",
+      "attendu": "nombre:-1000000000000000"
+    },
+    {
+      "nom": "borne négative dépassée",
+      "expression": "-999999999999999 - 2",
+      "attendu": "nul"
+    },
+    {
+      "nom": "valeur absolue d'un dépassement",
+      "expression": "abs(-999999999999999 * 2)",
+      "attendu": "nul"
+    },
+    {
+      "nom": "absent égal à lui-même",
+      "expression": "A = A",
+      "attendu": "nul"
+    },
+    {
+      "nom": "non vide d'un absent",
+      "expression": "non vide(A)",
+      "attendu": "booleen:faux"
+    },
+    {
+      "nom": "tiers exclu inconnu",
+      "expression": "A ou non A",
+      "attendu": "nul"
+    },
+    {
+      "nom": "valeur par défaut d'un absent",
+      "expression": "si(vide(A), 0, A)",
+      "attendu": "nombre:0"
+    },
+    {
+      "nom": "absent cherché dans un absent",
+      "expression": "contient(A, A)",
+      "attendu": "nul"
+    },
+    {
+      "nom": "minimum avec un absent",
+      "expression": "min(A, 3)",
+      "attendu": "nombre:3"
+    },
+    {
+      "nom": "compte des valeurs connues",
+      "expression": "nombre(A, 'x', 2)",
+      "attendu": "nombre:2"
+    },
+    {
+      "nom": "jours depuis un absent",
+      "expression": "jours(A, aujourdhui())",
+      "attendu": "nul"
+    },
+    {
+      "nom": "années entre absents",
+      "expression": "annees(A, B)",
+      "attendu": "nul"
+    },
+    {
+      "nom": "opposé d'un absent",
+      "expression": "-A",
+      "attendu": "nul"
+    },
+    {
+      "nom": "numérique d'un absent",
+      "expression": "numerique(A)",
+      "attendu": "nul"
+    },
+    {
+      "nom": "date d'un absent",
+      "expression": "date(A)",
+      "attendu": "nul"
+    },
+    {
+      "nom": "29 février bissextile",
+      "expression": "date('2024-02-29')",
+      "attendu": "jour:2024-02-29"
+    },
+    {
+      "nom": "29 février non bissextile",
+      "expression": "date('2023-02-29')",
+      "attendu": "nul"
+    },
+    {
+      "nom": "29 février séculaire",
+      "expression": "date('1900-02-29')",
+      "attendu": "nul"
+    },
+    {
+      "nom": "29 février de l'an 2000",
+      "expression": "date('2000-02-29')",
+      "attendu": "jour:2000-02-29"
+    },
+    {
+      "nom": "an zéro",
+      "expression": "date('0000-01-01')",
+      "attendu": "jour:0000-01-01",
+      "fiche": "0000-01-01"
+    },
+    {
+      "nom": "dernier jour de l'an 9999",
+      "expression": "date('9999-12-31')",
+      "attendu": "jour:9999-12-31"
+    },
+    {
+      "nom": "veille de l'époque",
+      "expression": "jours(date('1970-01-01'), date('1969-12-31'))",
+      "attendu": "nombre:-1"
+    },
+    {
+      "nom": "année bissextile en jours",
+      "expression": "jours(date('2024-01-01'), date('2025-01-01'))",
+      "attendu": "nombre:366"
+    },
+    {
+      "nom": "année commune en jours",
+      "expression": "jours(date('2023-01-01'), date('2024-01-01'))",
+      "attendu": "nombre:365"
+    },
+    {
+      "nom": "né un 29 février, la veille du quatrième anniversaire",
+      "expression": "annees(date('2024-02-29'), date('2028-02-28'))",
+      "attendu": "nombre:3"
+    },
+    {
+      "nom": "né un 29 février, quatrième anniversaire",
+      "expression": "annees(date('2024-02-29'), date('2028-02-29'))",
+      "attendu": "nombre:4"
+    },
+    {
+      "nom": "né un 29 février, au 1er mars suivant",
+      "expression": "annees(date('2024-02-29'), date('2025-03-01'))",
+      "attendu": "nombre:1"
+    },
+    {
+      "nom": "né aujourd'hui",
+      "expression": "annees(date('2026-11-19'), aujourdhui())",
+      "attendu": "nombre:0"
+    },
+    {
+      "nom": "dans un an jour pour jour",
+      "expression": "annees(date('2027-11-19'), aujourdhui())",
+      "attendu": "nombre:-1"
+    },
+    {
+      "nom": "dans un an et un jour",
+      "expression": "annees(date('2027-11-20'), aujourdhui())",
+      "attendu": "nombre:-1"
+    },
+    {
+      "nom": "dans un an moins un jour",
+      "expression": "annees(date('2027-11-18'), aujourdhui())",
+      "attendu": "nombre:0"
+    },
+    {
+      "nom": "aujourd'hui après hier",
+      "expression": "aujourdhui() > date('2026-11-18')",
+      "attendu": "booleen:vrai"
+    },
+    {
+      "nom": "aujourd'hui égal à sa date",
+      "expression": "aujourdhui() = date('2026-11-19')",
+      "attendu": "booleen:vrai"
+    },
+    {
+      "nom": "date plus un",
+      "expression": "date('2026-11-19') + 1",
+      "attendu": "nul"
+    },
+    {
+      "nom": "date précédée d'un espace",
+      "expression": "date(' 2026-11-19')",
+      "attendu": "nul"
+    },
+    {
+      "nom": "date sans zéros",
+      "expression": "date('2026-1-9')",
+      "attendu": "nul"
+    },
+    {
+      "nom": "date avec heure",
+      "expression": "date('2026-11-19T10:00')",
+      "attendu": "nul"
+    },
+    {
+      "nom": "mois zéro",
+      "expression": "date('2026-00-10')",
+      "attendu": "nul"
+    },
+    {
+      "nom": "jour zéro",
+      "expression": "date('2026-01-00')",
+      "attendu": "nul"
+    },
+    {
+      "nom": "31 avril",
+      "expression": "date('2026-04-31')",
+      "attendu": "nul"
+    },
+    {
+      "nom": "dates saisies dans l'ordre",
+      "expression": "DEBUT < FIN",
+      "variables": {
+        "DEBUT": {
+          "type": "DATE",
+          "valeur": "2026-11-01"
+        },
+        "FIN": {
+          "type": "DATE",
+          "valeur": "2026-11-19"
+        }
+      },
+      "attendu": "booleen:vrai"
+    },
+    {
+      "nom": "date saisie impossible",
+      "expression": "D",
+      "variables": {
+        "D": {
+          "type": "DATE",
+          "valeur": "2026-02-30"
+        }
+      },
+      "attendu": "nul"
+    },
+    {
+      "nom": "date saisie entourée d'espaces",
+      "expression": "D",
+      "variables": {
+        "D": {
+          "type": "DATE",
+          "valeur": " 2026-11-19 "
+        }
+      },
+      "attendu": "jour:2026-11-19"
+    },
+    {
+      "nom": "zéro jour",
+      "expression": "jours(D, D)",
+      "variables": {
+        "D": {
+          "type": "DATE",
+          "valeur": "2026-11-19"
+        }
+      },
+      "attendu": "nombre:0"
+    },
+    {
+      "nom": "minimum d'une date",
+      "expression": "min(date('2026-01-01'), 2)",
+      "attendu": "nul"
+    },
+    {
+      "nom": "dates différentes",
+      "expression": "date('2026-11-19') != date('2026-11-20')",
+      "attendu": "booleen:vrai"
+    },
+    {
+      "nom": "date contre texte",
+      "expression": "date('2026-11-19') = '2026-11-19'",
+      "attendu": "nul"
+    },
+    {
+      "nom": "vrai égal faux",
+      "expression": "vrai = faux",
+      "attendu": "booleen:faux"
+    },
+    {
+      "nom": "vrai différent de faux",
+      "expression": "vrai != faux",
+      "attendu": "booleen:vrai"
+    },
+    {
+      "nom": "ordre de booléens refusé",
+      "expression": "vrai < faux",
+      "attendu": "nul"
+    },
+    {
+      "nom": "booléen plus un",
+      "expression": "vrai + 1",
+      "attendu": "nul"
+    },
+    {
+      "nom": "double négation",
+      "expression": "non non vrai",
+      "attendu": "booleen:vrai"
+    },
+    {
+      "nom": "et en chaîne",
+      "expression": "vrai et vrai et faux",
+      "attendu": "booleen:faux"
+    },
+    {
+      "nom": "ou en chaîne",
+      "expression": "faux ou faux ou vrai",
+      "attendu": "booleen:vrai"
+    },
+    {
+      "nom": "non d'un ou décidé",
+      "expression": "non (vrai ou INCONNU)",
+      "attendu": "booleen:faux"
+    },
+    {
+      "nom": "non d'un et décidé",
+      "expression": "non (faux et INCONNU)",
+      "attendu": "booleen:vrai"
+    },
+    {
+      "nom": "comparaison parenthésée comparée",
+      "expression": "(1 = 1) = vrai",
+      "attendu": "booleen:vrai"
+    },
+    {
+      "nom": "si de natures mêlées",
+      "expression": "si(vrai, 1, 'a')",
+      "attendu": "nombre:1"
+    },
+    {
+      "nom": "si vers un absent",
+      "expression": "si(faux, 1, A)",
+      "attendu": "nul"
+    },
+    {
+      "nom": "si sur un nombre",
+      "expression": "si(1, 2, 3)",
+      "attendu": "nul"
+    },
+    {
+      "nom": "si sur un texte",
+      "expression": "si('vrai', 1, 2)",
+      "attendu": "nul"
+    },
+    {
+      "nom": "oui en casse mêlée",
+      "expression": "CHUTE et vrai",
+      "variables": {
+        "CHUTE": {
+          "type": "OUI_NON",
+          "valeur": "oUi"
+        }
+      },
+      "attendu": "booleen:vrai"
+    },
+    {
+      "nom": "non entouré d'espaces",
+      "expression": "CHUTE",
+      "variables": {
+        "CHUTE": {
+          "type": "OUI_NON",
+          "valeur": " NON "
+        }
+      },
+      "attendu": "booleen:faux"
+    },
+    {
+      "nom": "VRAI en majuscules est un code",
+      "expression": "VRAI",
+      "attendu": "nul"
+    },
+    {
+      "nom": "Et en majuscule est un code",
+      "expression": "Et",
+      "attendu": "nul"
+    },
+    {
+      "nom": "score oui non",
+      "expression": "somme(si(Q1, 1, 0), si(Q2, 1, 0))",
+      "variables": {
+        "Q1": {
+          "type": "OUI_NON",
+          "valeur": "OUI"
+        },
+        "Q2": {
+          "type": "OUI_NON",
+          "valeur": "NON"
+        }
+      },
+      "attendu": "nombre:1"
+    },
+    {
+      "nom": "casse des textes",
+      "expression": "'a' = 'A'",
+      "attendu": "booleen:faux"
+    },
+    {
+      "nom": "texte accentué",
+      "expression": "'Été' = 'Été'",
+      "attendu": "booleen:vrai",
+      "fiche": "OUI"
+    },
+    {
+      "nom": "guillemets dans un texte",
+      "expression": "'dit \"oui\"'",
+      "attendu": "texte:dit \"oui\""
+    },
+    {
+      "nom": "texte non vide",
+      "expression": "'abc' != ''",
+      "attendu": "booleen:vrai"
+    },
+    {
+      "nom": "contient sur un texte entier",
+      "expression": "contient('abc', 'b')",
+      "attendu": "booleen:faux"
+    },
+    {
+      "nom": "contient d'un texte identique",
+      "expression": "contient('b', 'b')",
+      "attendu": "booleen:vrai"
+    },
+    {
+      "nom": "numérique entouré d'espaces",
+      "expression": "numerique(' 12 ')",
+      "attendu": "nombre:12"
+    },
+    {
+      "nom": "numérique négatif à virgule",
+      "expression": "numerique('-3,25')",
+      "attendu": "nombre:-3.25"
+    },
+    {
+      "nom": "numérique en notation scientifique",
+      "expression": "numerique('1e3')",
+      "attendu": "nul"
+    },
+    {
+      "nom": "numérique avec signe plus",
+      "expression": "numerique('+1')",
+      "attendu": "nul"
+    },
+    {
+      "nom": "numérique sans partie entière",
+      "expression": "numerique('.5')",
+      "attendu": "nul"
+    },
+    {
+      "nom": "numérique vide",
+      "expression": "numerique('')",
+      "attendu": "nul"
+    },
+    {
+      "nom": "numérique au-delà de la borne",
+      "expression": "numerique('1234567890123456789')",
+      "attendu": "nul"
+    },
+    {
+      "nom": "vide d'un espace",
+      "expression": "vide(' ')",
+      "attendu": "booleen:faux"
+    },
+    {
+      "nom": "texte contre nombre en ordre",
+      "expression": "'a' < 1",
+      "attendu": "nul"
+    },
+    {
+      "nom": "texte d'un chiffre contre nombre",
+      "expression": "'1' = 1",
+      "attendu": "nul"
+    },
+    {
+      "nom": "virgule dans un texte",
+      "expression": "'texte avec, virgule'",
+      "attendu": "texte:texte avec, virgule",
+      "fiche": "texte avec, virgule"
+    },
+    {
+      "nom": "tabulation dans un texte",
+      "expression": "'tab\tdans'",
+      "attendu": "texte:tab\tdans"
+    },
+    {
+      "nom": "texte saisi entouré d'espaces",
+      "expression": "T",
+      "variables": {
+        "T": {
+          "type": "TEXTE",
+          "valeur": "  a  "
+        }
+      },
+      "attendu": "texte:a"
+    },
+    {
+      "nom": "espace insécable saisi",
+      "expression": "vide(T)",
+      "variables": {
+        "T": {
+          "type": "TEXTE",
+          "valeur": " "
+        }
+      },
+      "attendu": "booleen:faux"
+    },
+    {
+      "nom": "espace insécable gardé",
+      "expression": "T",
+      "variables": {
+        "T": {
+          "type": "TEXTE",
+          "valeur": " "
+        }
+      },
+      "attendu": "texte: "
+    },
+    {
+      "nom": "caractère de contrôle rogné",
+      "expression": "T",
+      "variables": {
+        "T": {
+          "type": "TEXTE",
+          "valeur": "\u0001A"
+        }
+      },
+      "attendu": "texte:A"
+    },
+    {
+      "nom": "espace de séparation seul",
+      "expression": "vide(T)",
+      "variables": {
+        "T": {
+          "type": "TEXTE",
+          "valeur": " "
+        }
+      },
+      "attendu": "booleen:vrai"
+    },
+    {
+      "nom": "nombre suivi d'un espace insécable",
+      "expression": "N + 1",
+      "variables": {
+        "N": {
+          "type": "NUMERIQUE",
+          "valeur": "12 "
+        }
+      },
+      "attendu": "nul"
+    },
+    {
+      "nom": "nombre entouré d'espaces",
+      "expression": "N + 1",
+      "variables": {
+        "N": {
+          "type": "NUMERIQUE",
+          "valeur": " 12 "
+        }
+      },
+      "attendu": "nombre:13"
+    },
+    {
+      "nom": "nombre à deux points",
+      "expression": "N",
+      "variables": {
+        "N": {
+          "type": "NUMERIQUE",
+          "valeur": "1.5.2"
+        }
+      },
+      "attendu": "nul"
+    },
+    {
+      "nom": "moins zéro saisi",
+      "expression": "N",
+      "variables": {
+        "N": {
+          "type": "NUMERIQUE",
+          "valeur": "-0"
+        }
+      },
+      "attendu": "nombre:0"
+    },
+    {
+      "nom": "zéros de tête",
+      "expression": "N",
+      "variables": {
+        "N": {
+          "type": "NUMERIQUE",
+          "valeur": "00012"
+        }
+      },
+      "attendu": "nombre:12"
+    },
+    {
+      "nom": "virgule finale",
+      "expression": "N",
+      "variables": {
+        "N": {
+          "type": "NUMERIQUE",
+          "valeur": "1,"
+        }
+      },
+      "attendu": "nul"
+    },
+    {
+      "nom": "choix multiple à virgules vides",
+      "expression": "M",
+      "variables": {
+        "M": {
+          "type": "CHOIX_MULTIPLE",
+          "valeur": ",,A,,B,"
+        }
+      },
+      "attendu": "liste:[texte:A,texte:B]"
+    },
+    {
+      "nom": "choix multiple d'un espace",
+      "expression": "M",
+      "variables": {
+        "M": {
+          "type": "CHOIX_MULTIPLE",
+          "valeur": " "
+        }
+      },
+      "attendu": "nul"
+    },
+    {
+      "nom": "choix multiple répété",
+      "expression": "nombre(M)",
+      "variables": {
+        "M": {
+          "type": "CHOIX_MULTIPLE",
+          "valeur": "A,A"
+        }
+      },
+      "attendu": "nombre:2"
+    },
+    {
+      "nom": "échelle en minuscules",
+      "expression": "E",
+      "variables": {
+        "E": {
+          "type": "ECHELLE",
+          "valeur": "b"
+        }
+      },
+      "attendu": "texte:b"
+    },
+    {
+      "nom": "choix unique gardé tel quel",
+      "expression": "C = 'B'",
+      "variables": {
+        "C": {
+          "type": "CHOIX_UNIQUE",
+          "valeur": "b"
+        }
+      },
+      "attendu": "booleen:faux"
+    },
+    {
+      "nom": "contient sensible à la casse",
+      "expression": "contient(S, 'toux')",
+      "variables": {
+        "S": {
+          "type": "CHOIX_MULTIPLE",
+          "valeur": "TOUX"
+        }
+      },
+      "attendu": "booleen:faux"
+    },
+    {
+      "nom": "somme d'une liste deux fois",
+      "expression": "somme(L, L)",
+      "variables": {
+        "L": {
+          "type": "NUMERIQUE",
+          "valeurs": [
+            "1",
+            "2"
+          ]
+        }
+      },
+      "attendu": "nombre:6"
+    },
+    {
+      "nom": "minimum d'une liste vide de valeurs",
+      "expression": "min(L)",
+      "variables": {
+        "L": {
+          "type": "NUMERIQUE",
+          "valeurs": [
+            "",
+            ""
+          ]
+        }
+      },
+      "attendu": "nul"
+    },
+    {
+      "nom": "maximum avec un texte",
+      "expression": "max(L, 'a')",
+      "variables": {
+        "L": {
+          "type": "NUMERIQUE",
+          "valeurs": [
+            "1"
+          ]
+        }
+      },
+      "attendu": "nul"
+    },
+    {
+      "nom": "nombre d'un choix multiple",
+      "expression": "nombre(S)",
+      "variables": {
+        "S": {
+          "type": "CHOIX_MULTIPLE",
+          "valeur": "A,B"
+        }
+      },
+      "attendu": "nombre:2"
+    },
+    {
+      "nom": "somme d'un choix multiple",
+      "expression": "somme(S)",
+      "variables": {
+        "S": {
+          "type": "CHOIX_MULTIPLE",
+          "valeur": "A,B"
+        }
+      },
+      "attendu": "nul"
+    },
+    {
+      "nom": "somme de quatre",
+      "expression": "somme(1, 2, 3, 4)",
+      "attendu": "nombre:10"
+    },
+    {
+      "nom": "maximum de négatifs",
+      "expression": "max(-1, -2)",
+      "attendu": "nombre:-1"
+    },
+    {
+      "nom": "minimum de décimales égales",
+      "expression": "min(0.1, 0.10)",
+      "attendu": "nombre:0.1"
+    },
+    {
+      "nom": "vide d'une liste sans ligne",
+      "expression": "vide(L)",
+      "variables": {
+        "L": {
+          "type": "NUMERIQUE",
+          "valeurs": []
+        }
+      },
+      "attendu": "booleen:vrai"
+    },
+    {
+      "nom": "nombre d'une liste sans ligne",
+      "expression": "nombre(L)",
+      "variables": {
+        "L": {
+          "type": "NUMERIQUE",
+          "valeurs": []
+        }
+      },
+      "attendu": "nombre:0"
+    },
+    {
+      "nom": "somme d'une liste sans ligne",
+      "expression": "somme(L)",
+      "variables": {
+        "L": {
+          "type": "NUMERIQUE",
+          "valeurs": []
+        }
+      },
+      "attendu": "nul"
+    },
+    {
+      "nom": "contient un nombre",
+      "expression": "contient(L, 2)",
+      "variables": {
+        "L": {
+          "type": "NUMERIQUE",
+          "valeurs": [
+            "1",
+            "2"
+          ]
+        }
+      },
+      "attendu": "booleen:vrai"
+    },
+    {
+      "nom": "contient un texte parmi des nombres",
+      "expression": "contient(L, '2')",
+      "variables": {
+        "L": {
+          "type": "NUMERIQUE",
+          "valeurs": [
+            "1",
+            "2"
+          ]
+        }
+      },
+      "attendu": "booleen:faux"
+    },
+    {
+      "nom": "liste écrite avec ses absences",
+      "expression": "L",
+      "variables": {
+        "L": {
+          "type": "NUMERIQUE",
+          "valeurs": [
+            "1",
+            "",
+            "2.50"
+          ]
+        }
+      },
+      "attendu": "liste:[nombre:1,nul,nombre:2.5]",
+      "fiche": "1,2.5"
+    },
+    {
+      "nom": "si rendant une liste",
+      "expression": "si(vrai, L, 0)",
+      "variables": {
+        "L": {
+          "type": "NUMERIQUE",
+          "valeurs": [
+            "4"
+          ]
+        }
+      },
+      "attendu": "liste:[nombre:4]"
+    },
+    {
+      "nom": "valeur absolue d'une liste",
+      "expression": "abs(L)",
+      "variables": {
+        "L": {
+          "type": "NUMERIQUE",
+          "valeurs": [
+            "-4"
+          ]
+        }
+      },
+      "attendu": "nul"
+    },
+    {
+      "nom": "opposé d'une liste",
+      "expression": "-L",
+      "variables": {
+        "L": {
+          "type": "NUMERIQUE",
+          "valeurs": [
+            "4"
+          ]
+        }
+      },
+      "attendu": "nul"
+    },
+    {
+      "nom": "non d'une liste",
+      "expression": "non L",
+      "variables": {
+        "L": {
+          "type": "NUMERIQUE",
+          "valeurs": [
+            "4"
+          ]
+        }
+      },
+      "attendu": "nul"
+    },
+    {
+      "nom": "ordre d'une liste",
+      "expression": "L < 3",
+      "variables": {
+        "L": {
+          "type": "NUMERIQUE",
+          "valeurs": [
+            "1"
+          ]
+        }
+      },
+      "attendu": "nul"
+    },
+    {
+      "nom": "contient une liste",
+      "expression": "contient(L, L)",
+      "variables": {
+        "L": {
+          "type": "NUMERIQUE",
+          "valeurs": [
+            "1"
+          ]
+        }
+      },
+      "attendu": "booleen:faux"
+    },
+    {
+      "nom": "moyenne d'une liste",
+      "expression": "arrondi(somme(L) / nombre(L), 2)",
+      "variables": {
+        "L": {
+          "type": "NUMERIQUE",
+          "valeurs": [
+            "1",
+            "",
+            "2",
+            "4"
+          ]
+        }
+      },
+      "attendu": "nombre:2.33"
+    },
+    {
+      "nom": "moyenne d'une liste vide",
+      "expression": "somme(L) / nombre(L)",
+      "variables": {
+        "L": {
+          "type": "NUMERIQUE",
+          "valeurs": [
+            "",
+            ""
+          ]
+        }
+      },
+      "attendu": "nul"
+    },
+    {
+      "nom": "liste de dates",
+      "expression": "max(L)",
+      "variables": {
+        "L": {
+          "type": "DATE",
+          "valeurs": [
+            "2026-01-01"
+          ]
+        }
+      },
+      "attendu": "nul"
+    },
+    {
+      "nom": "deux produits additionnés",
+      "expression": "2 * 3 + 4 * 5",
+      "attendu": "nombre:26"
+    },
+    {
+      "nom": "moins moins",
+      "expression": "2 - -2",
+      "attendu": "nombre:4"
+    },
+    {
+      "nom": "moins unaire avant le produit",
+      "expression": "- 2 * 3",
+      "attendu": "nombre:-6"
+    },
+    {
+      "nom": "moins d'un produit",
+      "expression": "-(2 * 3)",
+      "attendu": "nombre:-6"
+    },
+    {
+      "nom": "division décimale",
+      "expression": "10 / 4",
+      "attendu": "nombre:2.5"
+    },
+    {
+      "nom": "addition comparée",
+      "expression": "1 + 2 = 3",
+      "attendu": "booleen:vrai"
+    },
+    {
+      "nom": "deux comparaisons reliées",
+      "expression": "1 + 2 > 2 et 2 * 2 = 4",
+      "attendu": "booleen:vrai"
+    },
+    {
+      "nom": "non avant ou",
+      "expression": "non 1 > 2 ou faux",
+      "attendu": "booleen:vrai"
+    },
+    {
+      "nom": "et avant ou, inconnu",
+      "expression": "vrai ou faux et INCONNU",
+      "attendu": "booleen:vrai"
+    },
+    {
+      "nom": "ou parenthésé puis et inconnu",
+      "expression": "(vrai ou faux) et INCONNU",
+      "attendu": "nul"
+    },
+    {
+      "nom": "soustractions de gauche",
+      "expression": "2 - 3 - 4",
+      "attendu": "nombre:-5"
+    },
+    {
+      "nom": "division puis produit",
+      "expression": "2 / 2 * 3",
+      "attendu": "nombre:3"
+    },
+    {
+      "nom": "parenthèses doubles",
+      "expression": "((1))",
+      "attendu": "nombre:1"
+    },
+    {
+      "nom": "somme imbriquée",
+      "expression": "somme(1, somme(2, 3))",
+      "attendu": "nombre:6"
+    },
+    {
+      "nom": "si imbriqué",
+      "expression": "si(1 < 2, si(2 < 3, 'a', 'b'), 'c')",
+      "attendu": "texte:a"
+    },
+    {
+      "nom": "sans espaces",
+      "expression": "1+2*3-4/2",
+      "attendu": "nombre:5"
+    },
+    {
+      "nom": "noms à chiffres et trait bas",
+      "expression": "A1 + _B",
+      "variables": {
+        "A1": {
+          "type": "NUMERIQUE",
+          "valeur": "1"
+        },
+        "_B": {
+          "type": "NUMERIQUE",
+          "valeur": "2"
+        }
+      },
+      "attendu": "nombre:3"
+    },
+    {
+      "nom": "aujourdhui sans parenthèses",
+      "expression": "aujourdhui",
+      "attendu": "nul"
+    },
+    {
+      "nom": "somme sans parenthèses",
+      "expression": "somme",
+      "attendu": "nul"
+    },
+    {
+      "nom": "différent",
+      "expression": "1 != 1",
+      "attendu": "booleen:faux"
+    },
+    {
+      "nom": "supérieur ou égal",
+      "expression": "1 >= 1",
+      "attendu": "booleen:vrai"
+    },
+    {
+      "nom": "quinze chiffres négatifs",
+      "expression": "-123456789012345",
+      "attendu": "nombre:-123456789012345"
+    },
+    {
+      "nom": "nombre collé à un nom",
+      "expression": "1A",
+      "erreur": 1
+    },
+    {
+      "nom": "argument vide en fin",
+      "expression": "somme(1,)",
+      "erreur": 8
+    },
+    {
+      "nom": "argument vide en tête",
+      "expression": "somme(,1)",
+      "erreur": 6
+    },
+    {
+      "nom": "parenthèses vides",
+      "expression": "()",
+      "erreur": 1
+    },
+    {
+      "nom": "deux opérateurs",
+      "expression": "1 +* 2",
+      "erreur": 3
+    },
+    {
+      "nom": "arité de vide sans argument",
+      "expression": "vide()",
+      "erreur": 0
+    },
+    {
+      "nom": "arité de si",
+      "expression": "si(vrai, 1)",
+      "erreur": 0
+    },
+    {
+      "nom": "arité de nombre",
+      "expression": "nombre()",
+      "erreur": 0
+    },
+    {
+      "nom": "arité de min",
+      "expression": "min()",
+      "erreur": 0
+    },
+    {
+      "nom": "arité de date",
+      "expression": "date('a', 'b')",
+      "erreur": 0
+    },
+    {
+      "nom": "fonction en majuscules",
+      "expression": "SOMME(1)",
+      "erreur": 0
+    },
+    {
+      "nom": "différent à la Pascal",
+      "expression": "1 <> 1",
+      "erreur": 3
+    },
+    {
+      "nom": "inférieur inversé",
+      "expression": "1 =< 2",
+      "erreur": 3
+    },
+    {
+      "nom": "supérieur espacé",
+      "expression": "1 > = 1",
+      "erreur": 4
+    },
+    {
+      "nom": "comparaisons triples",
+      "expression": "3 > 2 > 1",
+      "erreur": 6
+    },
+    {
+      "nom": "comparaison égale enchaînée",
+      "expression": "1 = 1 = vrai",
+      "erreur": 6
+    },
+    {
+      "nom": "non seul",
+      "expression": "non",
+      "erreur": 3
+    },
+    {
+      "nom": "et sans opérande",
+      "expression": "1 et",
+      "erreur": 4
+    },
+    {
+      "nom": "ou en tête",
+      "expression": "ou 1",
+      "erreur": 0
+    },
+    {
+      "nom": "deux booléens",
+      "expression": "faux faux",
+      "erreur": 5
+    },
+    {
+      "nom": "Et entre booléens",
+      "expression": "vrai Et faux",
+      "erreur": 5
+    },
+    {
+      "nom": "parenthèse ouverte après plus",
+      "expression": "1 + (2",
+      "erreur": 6
+    },
+    {
+      "nom": "texte collé à un nom",
+      "expression": "'a'b",
+      "erreur": 3
+    },
+    {
+      "nom": "deux textes vides",
+      "expression": "''''",
+      "erreur": 2
+    },
+    {
+      "nom": "apostrophe seule",
+      "expression": "'",
+      "erreur": 0
+    },
+    {
+      "nom": "texte accentué non refermé",
+      "expression": "A = 'é",
+      "erreur": 4
+    },
+    {
+      "nom": "dièse",
+      "expression": "#",
+      "erreur": 0
+    },
+    {
+      "nom": "pourcentage",
+      "expression": "1 % 2",
+      "erreur": 2
+    },
+    {
+      "nom": "puissance",
+      "expression": "1 ^ 2",
+      "erreur": 2
+    },
+    {
+      "nom": "et logique de C",
+      "expression": "A && B",
+      "erreur": 2
+    },
+    {
+      "nom": "ou logique de C",
+      "expression": "A || B",
+      "erreur": 2
+    },
+    {
+      "nom": "dollar",
+      "expression": "$A",
+      "erreur": 0
+    },
+    {
+      "nom": "point-virgule final",
+      "expression": "1;",
+      "erreur": 1
+    },
+    {
+      "nom": "position après espaces de tête",
+      "expression": "  1 +",
+      "erreur": 3
+    },
+    {
+      "nom": "position après tabulation et retour",
+      "expression": "\t\n1 +",
+      "erreur": 3
+    },
+    {
+      "nom": "espace insécable entre termes",
+      "expression": "1 + 2",
+      "erreur": 1
+    },
+    {
+      "nom": "espace insécable en tête",
+      "expression": " 1",
+      "erreur": 0
+    },
+    {
+      "nom": "espace cadratin seul",
+      "expression": " ",
+      "erreur": 0
+    },
+    {
+      "nom": "chiffre romain",
+      "expression": "Ⅻ",
+      "erreur": 0
+    },
+    {
+      "nom": "non vingt fois",
+      "repeter": {
+        "motif": "non ",
+        "fois": 20,
+        "milieu": "vrai"
+      },
+      "attendu": "booleen:vrai"
+    },
+    {
+      "nom": "moins vingt fois",
+      "repeter": {
+        "motif": "-",
+        "fois": 20,
+        "milieu": "1"
+      },
+      "attendu": "nombre:1"
+    },
+    {
+      "nom": "vingt appels imbriqués",
+      "repeter": {
+        "motif": "abs(",
+        "fois": 20,
+        "milieu": "1",
+        "motifFin": ")"
+      },
+      "attendu": "nombre:1"
+    },
+    {
+      "nom": "vingt et un appels imbriqués",
+      "repeter": {
+        "motif": "abs(",
+        "fois": 21,
+        "milieu": "1",
+        "motifFin": ")"
+      },
+      "erreur": 80
+    },
+    {
+      "nom": "texte de deux cents caractères",
+      "repeter": {
+        "avant": "'",
+        "motif": "a",
+        "fois": 200,
+        "apres": "'"
+      },
+      "attendu": "texte:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "nom": "cinq cents caractères",
+      "repeter": {
+        "avant": "1",
+        "motif": " ",
+        "fois": 497,
+        "milieu": "+1"
+      },
+      "attendu": "nombre:2"
+    },
+    {
+      "nom": "cinq cent un caractères",
+      "repeter": {
+        "avant": "1",
+        "motif": " ",
+        "fois": 498,
+        "milieu": "+1"
+      },
+      "erreur": 500
+    },
+    {
+      "nom": "espaces de bord rognés avant la longueur",
+      "repeter": {
+        "motif": " ",
+        "fois": 600,
+        "milieu": "1"
+      },
+      "attendu": "nombre:1"
+    }
+  ],
+  "formulaires": [
+    {
+      "nom": "calcul, condition déclarative et validation croisée",
+      "definition": {
+        "questions": [
+          {
+            "code": "POIDS",
+            "type": "NUMERIQUE",
+            "obligatoire": true
+          },
+          {
+            "code": "TAILLE",
+            "type": "NUMERIQUE",
+            "obligatoire": true
+          },
+          {
+            "code": "IMC",
+            "type": "CALCUL",
+            "calcul": "arrondi(POIDS / (TAILLE * TAILLE), 1)"
+          },
+          {
+            "code": "SUIVI",
+            "type": "TEXTE",
+            "obligatoire": true,
+            "afficherSi": "IMC >= 30"
+          },
+          {
+            "code": "DEBUT",
+            "type": "DATE"
+          },
+          {
+            "code": "FIN",
+            "type": "DATE"
+          }
+        ],
+        "validations": [
+          {
+            "code": "FIN-APRES-DEBUT",
+            "expression": "FIN >= DEBUT",
+            "message": "La date de fin suit la date de début.",
+            "codeQuestion": "FIN"
+          }
+        ]
+      },
+      "reponses": {
+        "POIDS": "100",
+        "TAILLE": "1.80",
+        "DEBUT": "2026-11-20",
+        "FIN": "2026-11-19"
+      },
+      "attendu": {
+        "posees": [
+          "POIDS",
+          "TAILLE",
+          "IMC",
+          "SUIVI",
+          "DEBUT",
+          "FIN"
+        ],
+        "retenues": {
+          "POIDS": "100",
+          "TAILLE": "1.80",
+          "IMC": "30.9",
+          "DEBUT": "2026-11-20",
+          "FIN": "2026-11-19"
+        },
+        "anomalies": [
+          [
+            "FIN",
+            "VALIDATION",
+            "FIN-APRES-DEBUT"
+          ],
+          [
+            "SUIVI",
+            "MANQUANTE",
+            "SUIVI"
+          ]
+        ]
+      }
+    },
+    {
+      "nom": "condition fausse : la question n'est pas posée et sa réponse est hors parcours",
+      "definition": {
+        "questions": [
+          {
+            "code": "POIDS",
+            "type": "NUMERIQUE",
+            "obligatoire": true
+          },
+          {
+            "code": "SUIVI",
+            "type": "TEXTE",
+            "obligatoire": true,
+            "afficherSi": "POIDS > 120"
+          },
+          {
+            "code": "NOTE",
+            "type": "TEXTE",
+            "afficherSi": "vide(SUIVI)"
+          }
+        ]
+      },
+      "reponses": {
+        "POIDS": "80",
+        "SUIVI": "à revoir"
+      },
+      "attendu": {
+        "posees": [
+          "POIDS",
+          "NOTE"
+        ],
+        "retenues": {
+          "POIDS": "80"
+        },
+        "anomalies": [
+          [
+            "SUIVI",
+            "HORS_PARCOURS",
+            "SUIVI"
+          ]
+        ]
+      }
+    },
+    {
+      "nom": "groupe répétable : lecture de la ligne, liste hors du groupe",
+      "definition": {
+        "sections": [
+          {
+            "code": "PLAIES",
+            "libelle": "Plaies",
+            "repetable": true,
+            "maximum": 3
+          }
+        ],
+        "questions": [
+          {
+            "code": "SIEGE",
+            "type": "TEXTE",
+            "obligatoire": true,
+            "section": "PLAIES"
+          },
+          {
+            "code": "SURFACE",
+            "type": "NUMERIQUE",
+            "section": "PLAIES"
+          },
+          {
+            "code": "GRANDE",
+            "type": "CALCUL",
+            "section": "PLAIES",
+            "calcul": "SURFACE > 10"
+          },
+          {
+            "code": "TOTAL",
+            "type": "CALCUL",
+            "calcul": "somme(SURFACE)"
+          },
+          {
+            "code": "NOMBRE",
+            "type": "CALCUL",
+            "calcul": "nombre(SIEGE)"
+          }
+        ],
+        "validations": [
+          {
+            "code": "TOTAL-BORNE",
+            "expression": "somme(SURFACE) <= 30",
+            "message": "La surface totale ne dépasse pas 30 cm².",
+            "codeQuestion": "TOTAL"
+          }
+        ]
+      },
+      "reponses": {
+        "SIEGE[1]": "Talon",
+        "SURFACE[1]": "12",
+        "SURFACE[2]": "4,5",
+        "SIEGE[3]": "Sacrum",
+        "SURFACE[3]": "20"
+      },
+      "attendu": {
+        "posees": [
+          "SIEGE[1]",
+          "SIEGE[2]",
+          "SIEGE[3]",
+          "SURFACE[1]",
+          "SURFACE[2]",
+          "SURFACE[3]",
+          "GRANDE[1]",
+          "GRANDE[2]",
+          "GRANDE[3]",
+          "TOTAL",
+          "NOMBRE"
+        ],
+        "retenues": {
+          "SIEGE[1]": "Talon",
+          "SIEGE[3]": "Sacrum",
+          "SURFACE[1]": "12",
+          "SURFACE[2]": "4,5",
+          "SURFACE[3]": "20",
+          "GRANDE[1]": "OUI",
+          "GRANDE[2]": "NON",
+          "GRANDE[3]": "OUI",
+          "TOTAL": "36.5",
+          "NOMBRE": "2"
+        },
+        "anomalies": [
+          [
+            "SIEGE[2]",
+            "MANQUANTE",
+            "SIEGE"
+          ],
+          [
+            "TOTAL",
+            "VALIDATION",
+            "TOTAL-BORNE"
+          ]
+        ]
+      }
+    },
+    {
+      "nom": "clés mal formées et choix multiple",
+      "definition": {
+        "sections": [
+          {
+            "code": "LIGNES",
+            "libelle": "Lignes",
+            "repetable": true,
+            "maximum": 2
+          }
+        ],
+        "questions": [
+          {
+            "code": "SYMPTOMES",
+            "type": "CHOIX_MULTIPLE",
+            "choix": [
+              "TOUX",
+              "FIEVRE",
+              "DOULEUR"
+            ]
+          },
+          {
+            "code": "PRECISION",
+            "type": "TEXTE",
+            "afficherSi": "contient(SYMPTOMES, 'DOULEUR')"
+          },
+          {
+            "code": "ITEM",
+            "type": "TEXTE",
+            "section": "LIGNES"
+          }
+        ]
+      },
+      "reponses": {
+        "SYMPTOMES": "TOUX,AUTRE",
+        "ITEM": "sans rang",
+        "SYMPTOMES[1]": "TOUX",
+        "ITEM[3]": "trop loin",
+        "FANTOME": "x"
+      },
+      "attendu": {
+        "posees": [
+          "SYMPTOMES"
+        ],
+        "retenues": {},
+        "anomalies": [
+          [
+            "FANTOME",
+            "INCONNUE",
+            "FANTOME"
+          ],
+          [
+            "ITEM[3]",
+            "INCONNUE",
+            "ITEM"
+          ],
+          [
+            "ITEM",
+            "INCONNUE",
+            "ITEM"
+          ],
+          [
+            "SYMPTOMES[1]",
+            "INCONNUE",
+            "SYMPTOMES"
+          ],
+          [
+            "SYMPTOMES",
+            "IRRECEVABLE",
+            "SYMPTOMES"
+          ]
+        ]
+      }
+    },
+    {
+      "nom": "condition simple d'origine dans une ligne de groupe",
+      "definition": {
+        "sections": [
+          {
+            "code": "CHUTES",
+            "libelle": "Chutes",
+            "repetable": true,
+            "maximum": 5
+          }
+        ],
+        "questions": [
+          {
+            "code": "BLESSURE",
+            "type": "OUI_NON",
+            "obligatoire": true,
+            "section": "CHUTES"
+          },
+          {
+            "code": "SOINS",
+            "type": "TEXTE",
+            "obligatoire": true,
+            "section": "CHUTES",
+            "condition": {
+              "codeQuestion": "BLESSURE",
+              "valeursAttendues": [
+                "OUI"
+              ]
+            }
+          }
+        ]
+      },
+      "reponses": {
+        "BLESSURE[1]": "OUI",
+        "SOINS[1]": "Pansement",
+        "BLESSURE[2]": "NON"
+      },
+      "attendu": {
+        "posees": [
+          "BLESSURE[1]",
+          "BLESSURE[2]",
+          "SOINS[1]"
+        ],
+        "retenues": {
+          "BLESSURE[1]": "OUI",
+          "SOINS[1]": "Pansement",
+          "BLESSURE[2]": "NON"
+        },
+        "anomalies": []
+      }
+    },
+    {
+      "nom": "condition simple hors groupe après un groupe, et rang zéro",
+      "definition": {
+        "sections": [
+          {
+            "code": "G",
+            "libelle": "Groupe",
+            "repetable": true,
+            "maximum": 3
+          }
+        ],
+        "questions": [
+          {
+            "code": "ITEM",
+            "type": "OUI_NON",
+            "section": "G"
+          },
+          {
+            "code": "GLOBAL",
+            "type": "OUI_NON",
+            "obligatoire": true
+          },
+          {
+            "code": "DETAIL",
+            "type": "TEXTE",
+            "obligatoire": true,
+            "condition": {
+              "codeQuestion": "GLOBAL",
+              "valeursAttendues": [
+                "OUI"
+              ]
+            }
+          }
+        ]
+      },
+      "reponses": {
+        "ITEM[1]": "OUI",
+        "ITEM[0]": "NON",
+        "GLOBAL": "OUI",
+        "DETAIL": "Précisé"
+      },
+      "attendu": {
+        "posees": [
+          "ITEM[1]",
+          "GLOBAL",
+          "DETAIL"
+        ],
+        "retenues": {
+          "ITEM[1]": "OUI",
+          "GLOBAL": "OUI",
+          "DETAIL": "Précisé"
+        },
+        "anomalies": [
+          [
+            "ITEM[0]",
+            "INCONNUE",
+            "ITEM"
+          ]
+        ]
+      }
+    },
+    {
+      "nom": "agrégats d'un groupe répétable, lecture hors groupe dans la ligne, validation sur la liste",
+      "definition": {
+        "sections": [
+          {
+            "code": "PRISES",
+            "libelle": "Prises",
+            "repetable": true,
+            "maximum": 4
+          }
+        ],
+        "questions": [
+          {
+            "code": "SEUIL",
+            "type": "NUMERIQUE"
+          },
+          {
+            "code": "MESURE",
+            "type": "NUMERIQUE",
+            "section": "PRISES"
+          },
+          {
+            "code": "ELEVEE",
+            "type": "CALCUL",
+            "section": "PRISES",
+            "calcul": "MESURE > SEUIL"
+          },
+          {
+            "code": "MAXIMUM",
+            "type": "CALCUL",
+            "calcul": "max(MESURE)"
+          },
+          {
+            "code": "MINIMUM",
+            "type": "CALCUL",
+            "calcul": "min(MESURE)"
+          },
+          {
+            "code": "COMPTE",
+            "type": "CALCUL",
+            "calcul": "nombre(MESURE)"
+          },
+          {
+            "code": "MOYENNE",
+            "type": "CALCUL",
+            "calcul": "arrondi(somme(MESURE) / nombre(MESURE), 2)"
+          },
+          {
+            "code": "NOTE",
+            "type": "TEXTE"
+          }
+        ],
+        "validations": [
+          {
+            "code": "TOTAL",
+            "expression": "somme(MESURE) <= 200",
+            "message": "Total trop élevé.",
+            "codeQuestion": "MAXIMUM"
+          },
+          {
+            "code": "NOTE-ECRITE",
+            "expression": "NOTE != ''",
+            "message": "Écrivez une note.",
+            "codeQuestion": "NOTE"
+          },
+          {
+            "code": "DEUX-PRISES",
+            "expression": "COMPTE >= 2",
+            "message": "Deux prises.",
+            "codeQuestion": "COMPTE"
+          }
+        ]
+      },
+      "reponses": {
+        "SEUIL": "140",
+        "MESURE[1]": "150",
+        "MESURE[2]": "",
+        "MESURE[4]": "133,5"
+      },
+      "attendu": {
+        "posees": [
+          "SEUIL",
+          "MESURE[1]",
+          "MESURE[2]",
+          "MESURE[3]",
+          "MESURE[4]",
+          "ELEVEE[1]",
+          "ELEVEE[2]",
+          "ELEVEE[3]",
+          "ELEVEE[4]",
+          "MAXIMUM",
+          "MINIMUM",
+          "COMPTE",
+          "MOYENNE",
+          "NOTE"
+        ],
+        "retenues": {
+          "SEUIL": "140",
+          "MESURE[1]": "150",
+          "MESURE[4]": "133,5",
+          "ELEVEE[1]": "OUI",
+          "ELEVEE[4]": "NON",
+          "MAXIMUM": "150",
+          "MINIMUM": "133.5",
+          "COMPTE": "2",
+          "MOYENNE": "141.75"
+        },
+        "anomalies": [
+          [
+            "MAXIMUM",
+            "VALIDATION",
+            "TOTAL"
+          ]
+        ]
+      }
+    },
+    {
+      "nom": "condition déclarative dans la ligne, hors parcours d'une ligne, liste lue après le groupe",
+      "definition": {
+        "sections": [
+          {
+            "code": "PLAIES",
+            "libelle": "Plaies",
+            "repetable": true,
+            "maximum": 3
+          }
+        ],
+        "questions": [
+          {
+            "code": "GRAVE",
+            "type": "OUI_NON"
+          },
+          {
+            "code": "SIEGE",
+            "type": "TEXTE",
+            "obligatoire": true,
+            "section": "PLAIES"
+          },
+          {
+            "code": "PROFONDE",
+            "type": "OUI_NON",
+            "section": "PLAIES"
+          },
+          {
+            "code": "DETAIL",
+            "type": "TEXTE",
+            "obligatoire": true,
+            "section": "PLAIES",
+            "afficherSi": "PROFONDE ou GRAVE"
+          },
+          {
+            "code": "SUIVI",
+            "type": "TEXTE",
+            "afficherSi": "contient(SIEGE, 'Talon')"
+          }
+        ]
+      },
+      "reponses": {
+        "GRAVE": "NON",
+        "SIEGE[1]": "Talon",
+        "PROFONDE[1]": "OUI",
+        "DETAIL[1]": "Mèche",
+        "SIEGE[2]": "Sacrum",
+        "PROFONDE[2]": "NON",
+        "DETAIL[2]": "inutile",
+        "SUIVI": "Revoir"
+      },
+      "attendu": {
+        "posees": [
+          "GRAVE",
+          "SIEGE[1]",
+          "SIEGE[2]",
+          "PROFONDE[1]",
+          "PROFONDE[2]",
+          "DETAIL[1]",
+          "SUIVI"
+        ],
+        "retenues": {
+          "GRAVE": "NON",
+          "SIEGE[1]": "Talon",
+          "SIEGE[2]": "Sacrum",
+          "PROFONDE[1]": "OUI",
+          "PROFONDE[2]": "NON",
+          "DETAIL[1]": "Mèche",
+          "SUIVI": "Revoir"
+        },
+        "anomalies": [
+          [
+            "DETAIL[2]",
+            "HORS_PARCOURS",
+            "DETAIL"
+          ]
+        ]
+      }
+    },
+    {
+      "nom": "rang écrit avec des zéros de tête, rang à quatre chiffres",
+      "definition": {
+        "sections": [
+          {
+            "code": "G",
+            "libelle": "Groupe",
+            "repetable": true,
+            "maximum": 10
+          }
+        ],
+        "questions": [
+          {
+            "code": "ITEM",
+            "type": "TEXTE",
+            "section": "G"
+          }
+        ]
+      },
+      "reponses": {
+        "ITEM[007]": "a",
+        "ITEM[2]": "b",
+        "ITEM[1000]": "c"
+      },
+      "attendu": {
+        "posees": [
+          "ITEM[1]",
+          "ITEM[2]"
+        ],
+        "retenues": {
+          "ITEM[2]": "b"
+        },
+        "anomalies": [
+          [
+            "ITEM[007]",
+            "INCONNUE",
+            "ITEM"
+          ],
+          [
+            "ITEM[1000]",
+            "INCONNUE",
+            "ITEM[1000]"
+          ]
+        ]
+      }
+    },
+    {
+      "nom": "espaces autour des saisies, espace insécable, casse d'une condition simple",
+      "definition": {
+        "questions": [
+          {
+            "code": "N",
+            "type": "NUMERIQUE"
+          },
+          {
+            "code": "T",
+            "type": "TEXTE",
+            "obligatoire": true
+          },
+          {
+            "code": "C",
+            "type": "OUI_NON"
+          },
+          {
+            "code": "S",
+            "type": "TEXTE",
+            "condition": {
+              "codeQuestion": "C",
+              "valeursAttendues": [
+                "OUI"
+              ]
+            }
+          },
+          {
+            "code": "D",
+            "type": "DATE"
+          }
+        ]
+      },
+      "reponses": {
+        "N": " 12 ",
+        "T": " ",
+        "C": "oui",
+        "S": "x",
+        "D": " 2026-11-19 "
+      },
+      "attendu": {
+        "posees": [
+          "N",
+          "T",
+          "C",
+          "D"
+        ],
+        "retenues": {
+          "T": " ",
+          "C": "oui",
+          "D": "2026-11-19"
+        },
+        "anomalies": [
+          [
+            "N",
+            "IRRECEVABLE",
+            "N"
+          ],
+          [
+            "S",
+            "HORS_PARCOURS",
+            "S"
+          ]
+        ]
+      }
+    },
+    {
+      "nom": "calcul envoyé par l'appareil remplacé, calcul masqué, calcul inconnu",
+      "definition": {
+        "questions": [
+          {
+            "code": "A",
+            "type": "NUMERIQUE"
+          },
+          {
+            "code": "DOUBLE",
+            "type": "CALCUL",
+            "calcul": "A * 2"
+          },
+          {
+            "code": "MASQUE",
+            "type": "CALCUL",
+            "afficherSi": "A > 100",
+            "calcul": "A"
+          },
+          {
+            "code": "VIDE",
+            "type": "CALCUL",
+            "calcul": "A / 0"
+          }
+        ]
+      },
+      "reponses": {
+        "A": "21",
+        "DOUBLE": "999",
+        "MASQUE": "5",
+        "VIDE": "x"
+      },
+      "attendu": {
+        "posees": [
+          "A",
+          "DOUBLE",
+          "VIDE"
+        ],
+        "retenues": {
+          "A": "21",
+          "DOUBLE": "42"
+        },
+        "anomalies": [
+          [
+            "MASQUE",
+            "HORS_PARCOURS",
+            "MASQUE"
+          ]
+        ]
+      }
+    },
+    {
+      "nom": "âge calculé à la date du jour, question posée selon un calcul",
+      "definition": {
+        "questions": [
+          {
+            "code": "NAISSANCE",
+            "type": "DATE",
+            "obligatoire": true
+          },
+          {
+            "code": "AGE",
+            "type": "CALCUL",
+            "calcul": "annees(NAISSANCE, aujourdhui())"
+          },
+          {
+            "code": "ADULTE",
+            "type": "CALCUL",
+            "calcul": "AGE >= 18"
+          },
+          {
+            "code": "TUTEUR",
+            "type": "TEXTE",
+            "obligatoire": true,
+            "afficherSi": "non ADULTE"
+          }
+        ],
+        "validations": [
+          {
+            "code": "PASSE",
+            "expression": "NAISSANCE <= aujourdhui()",
+            "message": "La naissance précède aujourd'hui.",
+            "codeQuestion": "NAISSANCE"
+          }
+        ]
+      },
+      "reponses": {
+        "NAISSANCE": "2010-11-20"
+      },
+      "attendu": {
+        "posees": [
+          "NAISSANCE",
+          "AGE",
+          "ADULTE",
+          "TUTEUR"
+        ],
+        "retenues": {
+          "NAISSANCE": "2010-11-20",
+          "AGE": "15",
+          "ADULTE": "NON"
+        },
+        "anomalies": [
+          [
+            "TUTEUR",
+            "MANQUANTE",
+            "TUTEUR"
+          ]
+        ]
+      }
+    },
+    {
+      "nom": "date de naissance future : validation croisée sur aujourd'hui",
+      "definition": {
+        "questions": [
+          {
+            "code": "NAISSANCE",
+            "type": "DATE",
+            "obligatoire": true
+          },
+          {
+            "code": "AGE",
+            "type": "CALCUL",
+            "calcul": "annees(NAISSANCE, aujourdhui())"
+          },
+          {
+            "code": "ADULTE",
+            "type": "CALCUL",
+            "calcul": "AGE >= 18"
+          },
+          {
+            "code": "TUTEUR",
+            "type": "TEXTE",
+            "obligatoire": true,
+            "afficherSi": "non ADULTE"
+          }
+        ],
+        "validations": [
+          {
+            "code": "PASSE",
+            "expression": "NAISSANCE <= aujourdhui()",
+            "message": "La naissance précède aujourd'hui.",
+            "codeQuestion": "NAISSANCE"
+          }
+        ]
+      },
+      "reponses": {
+        "NAISSANCE": "2026-11-20"
+      },
+      "attendu": {
+        "posees": [
+          "NAISSANCE",
+          "AGE",
+          "ADULTE",
+          "TUTEUR"
+        ],
+        "retenues": {
+          "NAISSANCE": "2026-11-20",
+          "AGE": "0",
+          "ADULTE": "NON"
+        },
+        "anomalies": [
+          [
+            "NAISSANCE",
+            "VALIDATION",
+            "PASSE"
+          ],
+          [
+            "TUTEUR",
+            "MANQUANTE",
+            "TUTEUR"
+          ]
+        ]
+      }
+    },
+    {
+      "nom": "section non répétable : la réponse ne porte pas de rang",
+      "definition": {
+        "sections": [
+          {
+            "code": "INFO",
+            "libelle": "Informations",
+            "repetable": false,
+            "maximum": 1
+          }
+        ],
+        "questions": [
+          {
+            "code": "X",
+            "type": "TEXTE",
+            "section": "INFO"
+          }
+        ]
+      },
+      "reponses": {
+        "X": "a",
+        "X[1]": "b"
+      },
+      "attendu": {
+        "posees": [
+          "X"
+        ],
+        "retenues": {
+          "X": "a"
+        },
+        "anomalies": [
+          [
+            "X[1]",
+            "INCONNUE",
+            "X"
+          ]
+        ]
+      }
+    },
+    {
+      "nom": "groupe sans ligne : liste vide hors du groupe",
+      "definition": {
+        "sections": [
+          {
+            "code": "G",
+            "libelle": "Groupe",
+            "repetable": true,
+            "maximum": 3
+          }
+        ],
+        "questions": [
+          {
+            "code": "V",
+            "type": "NUMERIQUE",
+            "obligatoire": true,
+            "section": "G"
+          },
+          {
+            "code": "TOTAL",
+            "type": "CALCUL",
+            "calcul": "somme(V)"
+          },
+          {
+            "code": "N",
+            "type": "CALCUL",
+            "calcul": "nombre(V)"
+          },
+          {
+            "code": "AUCUNE",
+            "type": "CALCUL",
+            "calcul": "vide(V)"
+          }
+        ]
+      },
+      "reponses": {},
+      "attendu": {
+        "posees": [
+          "TOTAL",
+          "N",
+          "AUCUNE"
+        ],
+        "retenues": {
+          "N": "0",
+          "AUCUNE": "OUI"
+        },
+        "anomalies": []
+      }
+    },
+    {
+      "nom": "ligne au-delà du maximum",
+      "definition": {
+        "sections": [
+          {
+            "code": "G",
+            "libelle": "Groupe",
+            "repetable": true,
+            "maximum": 2
+          }
+        ],
+        "questions": [
+          {
+            "code": "V",
+            "type": "TEXTE",
+            "section": "G"
+          }
+        ]
+      },
+      "reponses": {
+        "V[3]": "c",
+        "V[1]": "a"
+      },
+      "attendu": {
+        "posees": [
+          "V[1]"
+        ],
+        "retenues": {
+          "V[1]": "a"
+        },
+        "anomalies": [
+          [
+            "V[3]",
+            "INCONNUE",
+            "V"
+          ]
+        ]
+      }
+    }
+  ]
+}

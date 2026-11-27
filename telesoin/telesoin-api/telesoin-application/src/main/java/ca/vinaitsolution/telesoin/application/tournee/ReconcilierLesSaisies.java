@@ -121,8 +121,10 @@ public class ReconcilierLesSaisies {
             case CONFIRMATION_DE_SERVICE -> ports.services().verser(contexte, operation.occurrence(),
                     saisie.confirmation(), provenance(conflit, saisie.confirmation(), fuseau(contexte)));
             case NOTE_D_INTERVENTION -> ports.notes().consigner(contexte, conflit.usager(), saisie.note());
-            case FORMULAIRE -> ports.formulaires().remplir(contexte, conflit.usager(), saisie.formulaire(),
-                    operation.saisieA());
+            // ADR-0143 : appliquer, c'est retenir la saisie après avoir vu l'écart avec le dossier qui l'a mise en
+            // conflit; la comparer encore la refuserait pour la même raison.
+            case FORMULAIRE -> ports.formulaires().remplir(contexte, conflit.usager(),
+                    saisie.formulaire().sansPreremplissages(), operation.saisieA());
         }
     }
 

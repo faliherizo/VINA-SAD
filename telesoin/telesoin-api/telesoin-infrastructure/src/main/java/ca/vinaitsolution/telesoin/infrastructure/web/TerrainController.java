@@ -26,6 +26,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -64,9 +65,14 @@ public class TerrainController {
         }
     }
 
+    /**
+     * @param langage version du langage d'expressions que l'appareil évalue (ADR-0140); absente d'une application
+     *                antérieure, qui n'emporte alors aucun formulaire à évaluer
+     */
     @GetMapping("/tournee")
-    public VuePaquet tournee(HttpServletRequest requete) {
-        return tournee.telecharger(fournisseurContexte.depuis(requete));
+    public VuePaquet tournee(HttpServletRequest requete,
+                             @RequestParam(name = "langage", defaultValue = "0") int langage) {
+        return tournee.telecharger(fournisseurContexte.depuis(requete), langage);
     }
 
     @PostMapping("/synchronisations")

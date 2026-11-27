@@ -37,9 +37,62 @@ class FormulaireDeTourneeTest {
     }
 
     @Test
-    @DisplayName("questions ou choix absents : des listes vides, jamais nulles")
+    @DisplayName("questions, sections, validations ou choix absents : des listes vides, jamais nulles")
     void absents() {
-        assertThat(new FormulaireDeTournee("F3", 1, "Vide", true, null).questions()).isEmpty();
+        FormulaireDeTournee vide = new FormulaireDeTournee("F3", 1, "Vide", true, 1, null, null, null);
+        assertThat(vide.questions()).isEmpty();
+        assertThat(vide.sections()).isEmpty();
+        assertThat(vide.validations()).isEmpty();
         assertThat(question(null).choix()).isEmpty();
+        assertThat(question(null).section()).as("question du moteur d'origine").isNull();
+    }
+
+    /** ADR-0140 : un formulaire à expressions, et l'appareil qui sait, ou non, les évaluer. */
+    private static FormulaireDeTournee aCalculs() {
+        return new FormulaireDeTournee("IMC", 4, "Indice de masse corporelle", true, 1,
+                List.of(new QuestionDeTournee("POIDS", "Poids", null, "NUMERIQUE", true, List.of(), null, "MESURES",
+                        null, null), new QuestionDeTournee("IMC", "IMC", null, "CALCUL", false, List.of(), null,
+                        "MESURES", "POIDS > 0", "arrondi(POIDS / 3, 1)")),
+                List.of(new FormulaireDeTournee.SectionDeTournee("MESURES", "Mesures", true, 3)),
+                List.of(new FormulaireDeTournee.ValidationDeTournee("BORNE", "POIDS < 400", "Vérifiez.", "POIDS")));
+    }
+
+    @Test
+    @DisplayName("un appareil qui évalue la version exigée du langage l'emporte tel quel, expressions comprises")
+    void appareilAJour() {
+        FormulaireDeTournee formulaire = aCalculs();
+
+        assertThat(formulaire.pourUnAppareil(1)).isSameAs(formulaire);
+        assertThat(formulaire.pourUnAppareil(2)).isSameAs(formulaire);
+        assertThat(formulaire.questions().get(1).calcul()).isEqualTo("arrondi(POIDS / 3, 1)");
+        assertThat(formulaire.questions().get(1).afficherSi()).isEqualTo("POIDS > 0");
+        assertThat(formulaire.sections()).extracting(FormulaireDeTournee.SectionDeTournee::maximum).containsExactly(3);
+        assertThat(formulaire.validations()).extracting(FormulaireDeTournee.ValidationDeTournee::codeQuestion)
+                .containsExactly("POIDS");
+    }
+
+    @Test
+    @DisplayName("un appareil trop ancien le reçoit nommé, non remplissable, avec la version exigée pour le dire")
+    void appareilTropAncien() {
+        FormulaireDeTournee pourLAncien = aCalculs().pourUnAppareil(0);
+
+        assertThat(pourLAncien.remplissable()).isFalse();
+        assertThat(pourLAncien.langage()).isEqualTo(1);
+        assertThat(pourLAncien.titre()).isEqualTo("Indice de masse corporelle");
+        assertThat(pourLAncien.questions()).isEmpty();
+        assertThat(pourLAncien.sections()).isEmpty();
+        assertThat(pourLAncien.validations()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("un formulaire du moteur d'origine n'exige aucun langage : tout appareil le remplit")
+    void sansLangage() {
+        FormulaireDeTournee origine = new FormulaireDeTournee("F1", 1, "Simple", true, List.of(question(List.of())));
+
+        assertThat(origine.langage()).isZero();
+        assertThat(origine.pourUnAppareil(0)).isSameAs(origine);
+        assertThat(new QuestionDeTournee("Q2", "Combien?", null, "NUMERIQUE", false, null,
+                new FormulaireDeTournee.ConditionDeTournee("Q1", List.of("OUI"))).condition().valeursAttendues())
+                .containsExactly("OUI");
     }
 }

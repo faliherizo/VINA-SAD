@@ -4,6 +4,7 @@ import ca.vinaitsolution.telesoin.domain.tournee.FormulaireDeTournee;
 import ca.vinaitsolution.telesoin.domain.tournee.IssueDeLOperation;
 import ca.vinaitsolution.telesoin.domain.tournee.ListesDeSaisie;
 import ca.vinaitsolution.telesoin.domain.tournee.PlanDeTournee;
+import ca.vinaitsolution.telesoin.domain.tournee.PreremplissageDeTournee;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -21,13 +22,15 @@ public final class VuesDeLaTournee {
      * Le paquet de tournée.
      *
      * @param expireA instant où l'appareil doit l'avoir effacé, réseau ou non (critère 16.11)
+     * @param fuseau  fuseau de l'établissement (« America/Toronto ») : l'appareil y lit la date du jour des calculs
+     *                hors ligne, celle que le serveur relira au rejeu (ADR-0140)
      * @param listes  statuts, motifs et types de note que la saisie hors ligne propose
      * @param formulaires les formulaires des usagers visités, chacun une fois (critère 6.8, ADR-0118)
      * @param trajet  la route planifiée d'aujourd'hui pour la carte (critère 6.4, ADR-0104); {@code null} si la
      *                personne n'a pas été routée ce jour-là
      */
     public record VuePaquet(String intervenant, LocalDate du, LocalDate au, Instant telechargeA, Instant expireA,
-                            List<VueVisite> visites, List<VueDossier> dossiers, ListesDeSaisie listes,
+                            String fuseau, List<VueVisite> visites, List<VueDossier> dossiers, ListesDeSaisie listes,
                             VueTrajet trajet, List<FormulaireDeTournee> formulaires) {
     }
 
@@ -63,9 +66,12 @@ public final class VuesDeLaTournee {
      *
      * @param plansALire  les plans en vigueur, élément par élément
      * @param formulaires codes des formulaires qui s'appliquent à lui, décrits au paquet
+     * @param preremplissages les valeurs de son dossier que déclarent les questions de ces formulaires, datées de leur
+     *                    lecture (critère 6.8, ADR-0143); aucune pour un formulaire que l'appareil ne remplit pas
      */
     public record VueDossier(String usager, String nom, String adresse, List<String> consignes,
-                             List<String> plans, List<PlanDeTournee> plansALire, List<String> formulaires) {
+                             List<String> plans, List<PlanDeTournee> plansALire, List<String> formulaires,
+                             List<PreremplissageDeTournee> preremplissages) {
     }
 
     /**

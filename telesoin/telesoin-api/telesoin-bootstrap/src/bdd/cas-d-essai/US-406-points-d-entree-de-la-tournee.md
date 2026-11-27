@@ -20,3 +20,4 @@
 | CE-09 | `POST /api/terrain/synchronisations` | inscription | 403 |
 | CE-10 | `POST /api/terrain/synchronisations` (identifiant reçu, autre occurrence) | intervenante | 409 |
 | CE-11 | `POST /api/terrain/synchronisations` (lot vide) | intervenante | 422 |
+| CE-12 | `GET /api/terrain/tournee?langage=1` (US-532, ADR-0140) | intervenante | 200, le paquet porte le fuseau de l'établissement |

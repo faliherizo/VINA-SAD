@@ -41,12 +41,4 @@ public enum TypeQuestion {
     public boolean estRenduParLeMobile() {
         return this != DATE && this != CHOIX_MULTIPLE && this != CALCUL;
     }
-
-    /**
-     * L'application de l'intervenant sait-elle saisir ce type hors ligne (critère 6.8, ADR-0129) ? Tous, sauf la
-     * valeur calculée : la calculer sur l'appareil exigerait d'y recopier le langage d'expressions.
-     */
-    public boolean seSaisitHorsLigne() {
-        return this != CALCUL;
-    }
 }

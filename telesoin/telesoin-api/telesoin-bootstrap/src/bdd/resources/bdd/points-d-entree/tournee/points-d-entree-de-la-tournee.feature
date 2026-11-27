@@ -14,6 +14,12 @@ Fonctionnalité: Points d'entrée de la tournée hors ligne (Devis 6.4, 6.8, 6.9
     Et la réponse de la tournée contient "Tremblay"
     Et la réponse de la tournée ne contient pas "1948-03-12"
 
+  Scénario: CE-12 — un appareil qui annonce son langage d'expressions reçoit le fuseau de l'établissement (US-532)
+    Quand l'intervenante appelle la tournée en GET "/api/terrain/tournee?langage=1"
+    Alors la tournée répond 200
+    Et la réponse de la tournée contient "\"fuseau\":\""
+    Et la réponse de la tournée contient "{aujourdhui}"
+
   Scénario: CE-02 — l'inscription n'a pas de tournée
     Quand l'inscription appelle la tournée en GET "/api/terrain/tournee"
     Alors la tournée répond 403

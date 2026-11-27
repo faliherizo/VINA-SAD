@@ -134,11 +134,11 @@ public record Question(String code, String libelle, String aide, TypeQuestion ty
     }
 
     /**
-     * La question se remplit-elle hors ligne pendant une visite (critère 6.8, ADR-0129) ? Ses propriétés enrichies —
-     * section, expression d'affichage, calcul, préremplissage — relèvent du moteur, qui ne vit que sur le serveur.
+     * La question demande-t-elle à l'appareil d'évaluer une expression (ADR-0140) ? Une question rangée dans une section
+     * l'exige aussi, mais par sa version, qui porte alors la section.
      */
-    public boolean seRemplitHorsLigne() {
-        return type.seSaisitHorsLigne() && proprietes.estVide();
+    boolean exigeLeLangage() {
+        return type == TypeQuestion.CALCUL || proprietes.afficherSiEventuel().isPresent();
     }
 
     /**

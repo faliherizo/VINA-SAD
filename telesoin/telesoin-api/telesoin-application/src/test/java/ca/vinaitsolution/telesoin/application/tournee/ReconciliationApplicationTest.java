@@ -345,6 +345,38 @@ class ReconciliationApplicationTest {
         }
 
         @Test
+        @DisplayName("ADR-0143 : un formulaire est rejoué sans comparaison au dossier — l'équipe a vu l'écart")
+        void formulaireSansComparaison() {
+            List<SaisieDeFormulaire> versees = new ArrayList<>();
+            ReconcilierLesSaisies avecFormulaires = new ReconcilierLesSaisies(new ReconcilierLesSaisies.Ports(
+                    new Conflits(), new Occurrences(), new Services(), (contexte, usager, note) -> {
+                    }, new FormulairesDeTerrain() {
+                        @Override
+                        public List<ca.vinaitsolution.telesoin.domain.tournee.FormulaireDeTournee> applicables(
+                                ContexteAutorisation contexte, IdentifiantUsager usager) {
+                            return List.of();
+                        }
+
+                        @Override
+                        public void remplir(ContexteAutorisation contexte, IdentifiantUsager usager,
+                                            SaisieDeFormulaire saisie, Instant rempliA) {
+                            versees.add(saisie);
+                        }
+                    }, (contexte, tache, fait, constat) -> true), new ReconcilierLesSaisies.Moyens(new Transaction(),
+                    CALENDRIER));
+            SaisieDeFormulaire reprise = new SaisieDeFormulaire("IDENTITE", 1, Map.of("NOM", "Jeanne Lavoie"),
+                    Map.of("NOM", new SaisieDeFormulaire.ValeurEmportee("Jeanne Lavoie",
+                            Instant.parse("2027-03-01T12:00:00Z"))));
+            UUID tache = conflit(new CommandeDeSaisie(new OperationDeTerrain(UUID.randomUUID(),
+                    NatureDOperation.FORMULAIRE, UUID.randomUUID(), 0, Instant.parse("2027-03-01T14:56:00Z")), null,
+                    null, reprise), true);
+
+            avecFormulaires.appliquer(equipe(), tache.toString(), 1);
+
+            assertThat(versees).containsExactly(reprise.sansPreremplissages());
+        }
+
+        @Test
         @DisplayName("une note est consignée au dossier de l'usager, quelle que soit la version")
         void note() {
             UUID tache = conflit(ReconciliationApplicationTest.note(), true);

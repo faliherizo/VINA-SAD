@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.domain.questionnaire;
 
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import ca.vinaitsolution.telesoin.domain.questionnaire.expression.Expression;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -111,14 +112,28 @@ public record VersionQuestionnaire(String code, int numeroVersion, String titre,
     }
 
     /**
-     * La version se remplit-elle hors ligne, dans la tournée de l'intervenant (critère 6.8, ADR-0118, ADR-0129) ? Oui
-     * si l'appareil n'a rien à évaluer : ni section répétée, ni validation croisée, ni règle d'applicabilité, ni
-     * question calculée ou à propriétés enrichies. Dates et choix multiples s'y saisissent; le serveur revalide tout
-     * à la synchronisation.
+     * La version se remplit-elle hors ligne, dans la tournée de l'intervenant (critère 6.8, ADR-0118, ADR-0129, ADR-0140) ?
+     * Oui, calculs, sections répétées, conditions et validations croisées compris : l'appareil les évalue avec le même
+     * langage, de la version {@link #versionDuLangageExigee()}. La règle d'applicabilité est décidée par le serveur en
+     * composant la tournée et revérifiée au rejeu. Le préremplissage par une donnée du dossier aussi, depuis ADR-0143 : le
+     * paquet emporte les seules valeurs que les questions déclarent, datées, et le rejeu les compare à la valeur courante
+     * ({@link ConcordanceDuDossier}). Le serveur revalide tout à la synchronisation; un écart y devient un conflit
+     * conservé. La décision reste au domaine — et non codée en dur par le paquet — pour qu'une capacité future qui ne
+     * se ferait pas sur l'appareil s'y déclare ici.
      */
     public boolean seRemplitHorsLigne() {
-        return sections.isEmpty() && validations.isEmpty() && applicabilite.estUniverselle()
-                && questions.stream().allMatch(Question::seRemplitHorsLigne);
+        return true;
+    }
+
+    /**
+     * Version du langage d'expressions qu'un appareil doit savoir évaluer pour remplir cette version hors ligne
+     * (ADR-0140); 0 si rien n'y est à évaluer — dates et choix multiples compris, que tout appareil saisit depuis
+     * ADR-0129.
+     */
+    public int versionDuLangageExigee() {
+        boolean exige = !sections.isEmpty() || !validations.isEmpty()
+                || questions.stream().anyMatch(Question::exigeLeLangage);
+        return exige ? Expression.VERSION_DU_LANGAGE : 0;
     }
 
     public Optional<Section> section(String codeSection) {

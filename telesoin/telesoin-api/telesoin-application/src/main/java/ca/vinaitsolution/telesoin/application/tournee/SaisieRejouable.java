@@ -27,6 +27,8 @@ public final class SaisieRejouable {
     private static final String POSITION = "position";
     private static final String RELEVEE = "RELEVEE";
     private static final String REPONSE = "reponse.";
+    private static final String DOSSIER = "dossier.";
+    private static final String DOSSIER_LU_A = "dossierLuA.";
 
     private SaisieRejouable() {
     }
@@ -79,6 +81,10 @@ public final class SaisieRejouable {
         champs.put("code", formulaire.code());
         champs.put("numeroVersion", formulaire.numeroVersion());
         new TreeMap<>(formulaire.reponses()).forEach((question, reponse) -> champs.put(REPONSE + question, reponse));
+        new TreeMap<>(formulaire.preremplissages()).forEach((question, emportee) -> {
+            champs.put(DOSSIER + question, emportee.valeur());
+            champs.put(DOSSIER_LU_A + question, emportee.lueA());
+        });
         return champs;
     }
 
@@ -120,12 +126,18 @@ public final class SaisieRejouable {
 
     private static SaisieDeFormulaire formulaire(Map<String, String> champs) {
         Map<String, String> reponses = new LinkedHashMap<>();
+        Map<String, SaisieDeFormulaire.ValeurEmportee> emportees = new LinkedHashMap<>();
         champs.forEach((cle, valeur) -> {
             if (cle.startsWith(REPONSE)) {
                 reponses.put(cle.substring(REPONSE.length()), valeur);
+            } else if (cle.startsWith(DOSSIER)) {
+                String question = cle.substring(DOSSIER.length());
+                emportees.put(question, new SaisieDeFormulaire.ValeurEmportee(valeur,
+                        lu(champs, DOSSIER_LU_A + question, Instant::parse)));
             }
         });
-        return new SaisieDeFormulaire(champs.get("code"), Integer.parseInt(champs.get("numeroVersion")), reponses);
+        return new SaisieDeFormulaire(champs.get("code"), Integer.parseInt(champs.get("numeroVersion")), reponses,
+                emportees);
     }
 
     private static Map<String, String> champs(String forme) {

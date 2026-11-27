@@ -104,7 +104,7 @@ primaire    := NOMBRE | 'TEXTE' | vrai | faux | FONCTION "(" arguments? ")" | CO
   position du caractère fautif.
 - **Écriture** d'une valeur calculée : arrondi au millionième par `Math.round`, écriture la plus courte sans
   notation scientifique; un booléen devient « OUI »/« NON »; l'inconnu n'est pas retenu.
-- **Preuve d'identité** : `telesoin-ui/src/app/partage/expressions-cas-partages.json` (plus de 150
+- **Preuve d'identité** : `telesoin/langage-d-expressions/vecteurs-de-conformite.json` (déplacé par ADR-0140, rejoué aussi par l'appareil) (plus de 150
   expressions — cas limites, division par zéro, types, bornes, tentatives d'injection — et des formulaires
   complets) est rejoué par `ExpressionsCasPartagesTest` (Java) et `expressions.spec.ts` (Karma).
 

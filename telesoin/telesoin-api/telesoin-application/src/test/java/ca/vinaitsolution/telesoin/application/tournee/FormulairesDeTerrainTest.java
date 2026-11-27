@@ -8,7 +8,9 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.tournee.FormulaireDeTournee;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -28,6 +30,15 @@ class FormulairesDeTerrainTest {
     @DisplayName("aucun formulaire ne s'applique à l'usager visité")
     void aucunApplicable() {
         assertThat(FormulairesDeTerrain.AUCUN.applicables(INTERVENANTE, JEANNE)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("ADR-0143 : aucune valeur du dossier n'est emportée par un branchement qui ne la lit pas")
+    void aucunPreremplissage() {
+        FormulaireDeTournee emporte = new FormulaireDeTournee("CHUTES", 1, "Chutes", true, List.of());
+
+        assertThat(FormulairesDeTerrain.AUCUN.preremplissages(INTERVENANTE, JEANNE, List.of(emporte),
+                Instant.parse("2027-03-01T15:00:00Z"))).isEmpty();
     }
 
     @Test
