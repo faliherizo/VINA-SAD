@@ -33,8 +33,15 @@ describe('Grille tarifaire', () => {
     }
     Object.defineProperty(champ, 'files', { value: transfert.files, configurable: true });
     champ.dispatchEvent(new Event('change'));
+    // La lecture du fichier est asynchrone : avec un contenu, on attend que « Essayer à blanc » s'active, et non un
+    // délai fixe, qui échouait sous charge; sans fichier, un tour de boucle suffit.
     await new Promise((resolution) => setTimeout(resolution, 20));
     fixture.detectChanges();
+    const essayer = bouton('Essayer à blanc') as HTMLButtonElement;
+    for (let essai = 0; contenu && essai < 250 && essayer.disabled; essai++) {
+      await new Promise((resolution) => setTimeout(resolution, 20));
+      fixture.detectChanges();
+    }
   }
 
   beforeEach(async () => {
