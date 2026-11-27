@@ -116,6 +116,12 @@ class CreationAutonomeAvecMetabaseSurPostgresTest extends SurPostgresReel {
     }
 
     private JsonNode appeler(String methode, String adresse, Object corps) throws Exception {
+        HttpResponse<String> reponse = envoyer(methode, adresse, corps);
+        assertThat(reponse.statusCode()).as("%s %s : %s", methode, adresse, reponse.body()).isBetween(200, 299);
+        return reponse.body().isBlank() ? JSON.nullNode() : JSON.readTree(reponse.body());
+    }
+
+    private HttpResponse<String> envoyer(String methode, String adresse, Object corps) throws Exception {
         HttpRequest.Builder requete = HttpRequest.newBuilder(URI.create(adresse)).timeout(Duration.ofMinutes(2))
                 .header("Content-Type", "application/json")
                 .method(methode, corps == null ? HttpRequest.BodyPublishers.noBody()
@@ -123,9 +129,7 @@ class CreationAutonomeAvecMetabaseSurPostgresTest extends SurPostgresReel {
         if (session != null) {
             requete.header("X-Metabase-Session", session);
         }
-        HttpResponse<String> reponse = client.send(requete.build(), HttpResponse.BodyHandlers.ofString());
-        assertThat(reponse.statusCode()).as("%s %s : %s", methode, adresse, reponse.body()).isBetween(200, 299);
-        return reponse.body().isBlank() ? JSON.nullNode() : JSON.readTree(reponse.body());
+        return client.send(requete.build(), HttpResponse.BodyHandlers.ofString());
     }
 
     /** L'outil synchronise en arrière-plan : on attend que ses vues et leurs colonnes soient découvertes. */
@@ -209,10 +213,11 @@ class CreationAutonomeAvecMetabaseSurPostgresTest extends SurPostgresReel {
                 + carte + "/query", Map.of()))).containsExactly("ANALYSEE=1", "RECUE=2");
 
         // CE-05 : même en SQL libre, l'outil n'atteint aucune table source : la base refuse.
-        JsonNode libre = appeler("POST", racine + "/api/dataset", Map.of("database", base, "type", "native",
-                "native", Map.of("query", "select count(*) from public.demande_service")));
-        assertThat(libre.path("status").asText()).isEqualTo("failed");
-        assertThat(libre.path("error").asText()).containsIgnoringCase("permission");
+        HttpResponse<String> libre = envoyer("POST", racine + "/api/dataset", Map.of("database", base, "type",
+                "native", "native", Map.of("query", "select count(*) from public.demande_service")));
+        assertThat(libre.statusCode()).isGreaterThanOrEqualTo(400);
+        assertThat(JSON.readTree(libre.body()).path("status").asText()).isEqualTo("failed");
+        assertThat(libre.body()).contains("permission denied for table demande_service");
     }
 
     private static List<String> lignes(JsonNode resultat) {
