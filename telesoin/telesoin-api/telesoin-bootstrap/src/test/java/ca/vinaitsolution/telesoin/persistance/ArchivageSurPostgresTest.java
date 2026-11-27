@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import ca.vinaitsolution.telesoin.domain.cles.CleEnveloppee;
@@ -174,13 +175,44 @@ class ArchivageSurPostgresTest extends SurPostgresReel {
         return usager;
     }
 
+    private static JsonNode manifeste(byte[] zip) throws java.io.IOException {
+        try (java.util.zip.ZipInputStream lu = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(zip))) {
+            for (java.util.zip.ZipEntry entree = lu.getNextEntry(); entree != null; entree = lu.getNextEntry()) {
+                if ("manifeste.json".equals(entree.getName())) {
+                    return JSON.readTree(lu.readAllBytes());
+                }
+            }
+        }
+        throw new AssertionError("Le paquet n'a pas de manifeste.");
+    }
+
     private long compte(String sql, Object... parametres) {
         return jdbc.queryForObject(sql, Long.class, parametres);
+    }
+
+    /** ADR-0138 : la durée et le lieu de l'archive, fixés par l'API des paramètres comme à l'écran Paramètres. */
+    private void reglagesDArchivage(IdentifiantEtablissement ici) throws Exception {
+        for (Map.Entry<String, String> reglage : Map.of("archivageDureeMois", "120", "archivageLieu",
+                "REMISE_HORS_PLATEFORME", "archivageDestination", "BAnQ — versement").entrySet()) {
+            reponse(admin(put("/api/administration/parametres/conservation/" + reglage.getKey()), ici, "admin.a")
+                    .content(JSON.writeValueAsString(Map.of("valeur", reglage.getValue()))), 200);
+        }
     }
 
     /** La règle du dossier de l'usager : 24 mois après l'inscription, puis archiver. */
     private void regleDArchivage(IdentifiantEtablissement ici) throws Exception {
         JsonNode calendrier = lire(admin(get("/api/conservation/calendrier"), ici, "admin.a"), 200);
+        assertThat(calendrier.get("archivage").get("completes").asBoolean()).as("défaut : rien n'est déclaré")
+                .isFalse();
+        JsonNode refus = lire(admin(post("/api/conservation/calendrier"), ici, "admin.a").content(
+                JSON.writeValueAsString(Map.of("categorie", calendrier.get("categories").get(0).get("identifiant")
+                        .asText(), "dureeMois", 24, "permanente", false, "pointDeDepart", "INSCRIPTION",
+                        "enVigueurLe", "2020-01-01", "referenceDApprobation", "Calendrier approuvé, règle 100-12",
+                        "aLEcheance", "ARCHIVER"))), 422);
+        assertThat(refus.get("detail").asText()).contains("réglages d'archivage", "incomplets");
+        reglagesDArchivage(ici);
+        calendrier = lire(admin(get("/api/conservation/calendrier"), ici, "admin.a"), 200);
+        assertThat(calendrier.get("archivage").get("completes").asBoolean()).isTrue();
         String dossier = null;
         for (JsonNode vue : calendrier.get("categories")) {
             if ("DOSSIER_DE_L_USAGER".equals(vue.path("objet").asText())) {
@@ -223,6 +255,11 @@ class ArchivageSurPostgresTest extends SurPostgresReel {
         assertThat(compte("select count(*) from usager where identifiant = ?", ancien)).as("rien n'est détruit").isOne();
         assertThat(compte("select count(*) from element_archive where usager_id = ? and empreinte = ?", ancien,
                 empreinte)).isOne();
+        // ADR-0138 : la durée et le lieu sont inscrits à l'archive, et relus de la base.
+        assertThat(compte("select count(*) from element_archive where usager_id = ? and duree_mois = 120 and not "
+                + "permanente and lieu = 'REMISE_HORS_PLATEFORME' and destination = 'BAnQ — versement' and "
+                + "conserver_jusqu_au between current_date + interval '119 months' and current_date + interval '121 months'", ancien)).isOne();
+        assertThat(resultat.get("detail").asText()).contains("Archive conservée 120 mois, jusqu'au");
 
         // Le rapport relu de la base nomme le paquet.
         JsonNode relu = lire(admin(get("/api/conservation/epurations/" + identifiant), ici, "admin.a"), 200);
@@ -233,11 +270,16 @@ class ArchivageSurPostgresTest extends SurPostgresReel {
         assertThat(archives).hasSize(1);
         assertThat(archives.get(0).get("usager").asText()).isEqualTo(ancien.toString());
         assertThat(archives.get(0).get("nomAffichage").asText()).startsWith("Archivé");
+        assertThat(archives.get(0).get("conservation").get("dureeMois").asInt()).isEqualTo(120);
+        assertThat(archives.get(0).get("conservation").get("lieu").asText()).isEqualTo("REMISE_HORS_PLATEFORME");
+        assertThat(archives.get(0).get("conservation").get("destination").asText()).isEqualTo("BAnQ — versement");
         MockHttpServletResponse paquet = reponse(admin(get("/api/conservation/archives/" + ancien + "/paquet"), ici,
                 "admin.a"), 200);
         assertThat(paquet.getContentType()).isEqualTo("application/zip");
         assertThat(HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
                 .digest(paquet.getContentAsByteArray()))).isEqualTo(empreinte);
+        assertThat(manifeste(paquet.getContentAsByteArray()).get("conservationDeLArchive").get("lieu").asText())
+                .as("le manifeste du paquet réel inscrit le lieu").isEqualTo("REMISE_HORS_PLATEFORME");
         assertThat(compte("select count(*) from journal_utilisation where usager_id = ? and acte = "
                 + "'TELECHARGER_UNE_ARCHIVE'", ancien)).as("relecture journalisée").isOne();
         reponse(comme(get("/api/conservation/archives/" + ancien + "/paquet"), ici, "inf.essai",
@@ -282,6 +324,8 @@ class ArchivageSurPostgresTest extends SurPostgresReel {
                 .isInstanceOf(RegleMetierViolee.class).hasMessage("Le dossier de cet usager est déjà archivé.");
         assertThatThrownBy(() -> jdbc.update("update element_archive set nom_du_fichier = 'autre.zip' where usager_id = ?",
                 ancien)).hasMessageContaining("ajout seul");
+        assertThatThrownBy(() -> jdbc.update("update element_archive set destination = 'ailleurs' where usager_id = ?",
+                ancien)).as("ADR-0138 : la durée et le lieu ne se réécrivent pas").hasMessageContaining("ajout seul");
         assertThatThrownBy(() -> jdbc.update("delete from element_archive where usager_id = ?", ancien))
                 .hasMessageContaining("ajout seul");
         assertThatThrownBy(() -> jdbc.update("update regle_de_conservation set a_l_echeance = 'DETRUIRE' "

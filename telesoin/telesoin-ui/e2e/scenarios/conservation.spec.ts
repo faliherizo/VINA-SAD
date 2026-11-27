@@ -3,7 +3,8 @@ import { Page, expect, test } from '@playwright/test';
 import { verifierLAccessibilite } from '../librairie/accessibilite';
 import { simulerLApi } from '../librairie/api-simulee';
 import { seConnecter } from '../librairie/connexion';
-import { DOSSIER_ARCHIVE, PIECES_ECHUES } from '../librairie/conservation-simulee';
+import { DOSSIER_ARCHIVE, PIECES_ECHUES, reglerLArchivage } from '../librairie/conservation-simulee';
+import archivage from '../donnees/conservation-archivage.json' with { type: 'json' };
 import {
   verifierAucunDebordement,
   verifierAucunRecouvrementGeneral,
@@ -16,7 +17,10 @@ import {
  * épurations proposées puis approuvées, avec leur rapport d'exécution. Critère 16.19, suite (ADR-0091, US-442) :
  * une catégorie des pièces jointes vise une catégorie documentaire; seules ces pièces s'effacent, et le rapport
  * nomme chacune. Archivage (ADR-0092, US-443) : la version du dossier dit « archiver »; les dossiers archivés se
- * listent et leur paquet se télécharge.
+ * listent et leur paquet se télécharge. Critères 3.7 et 3.8 (ADR-0138, US-528, US-529; cas
+ * `conservation-par-categorie-et-archivage.cas.md`, données `donnees/conservation-archivage.json`) : la règle fixée
+ * d'une catégorie de pièces l'emporte sur celle du dossier; la durée et le lieu d'archivage se lisent, et leur absence
+ * refuse l'archivage.
  *
  * <p>Chaque état est éprouvé — calendrier sans durée fixée, formulaire de version ouvert puis en
  * erreur, gel posé, proposition affichée, rapport après approbation, refus — par axe-core
@@ -211,5 +215,55 @@ test.describe('Conservation et épuration (critère 16.19)', () => {
     await expect(page.getByRole('region', { name: 'Messages' })).toContainText('téléchargé');
     await fermerLesMessages(page);
     await verifierLEtat(page, 'Conservation — paquet téléchargé', 24);
+  });
+
+  test('ADR-0138 (3.7) : la règle fixée d’une catégorie de pièces l’emporte sur celle du dossier', async ({ page }) => {
+    await ouvrir(page);
+    const photos = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Photos cliniques' }) });
+    await expect(photos).not.toContainText('l’emporte sur celle du dossier');
+    await page.getByRole('button', { name: 'Consigner une nouvelle version pour Photos cliniques', exact: true }).click();
+    await page.getByRole('radio', { name: 'Durée en mois' }).check();
+    await page.getByLabel('Nombre de mois (1 à 1200)').fill('120');
+    await page.getByLabel('Point de départ').selectOption({ label: 'Dépôt de la pièce jointe' });
+    await page.getByLabel('Référence de l’approbation du calendrier').fill('Calendrier 2026, règle 300-05');
+    await page.getByRole('button', { name: 'Consigner la version' }).click();
+    await expect(page.getByRole('region', { name: 'Messages' })).toContainText('consignée');
+    await fermerLesMessages(page);
+    await expect(photos).toContainText('Cette règle l’emporte sur celle du dossier : un dossier n’est pas détruit tant qu’il porte une pièce de cette catégorie encore conservée.');
+    await verifierLEtat(page, 'Conservation — catégorie de pièces qui l’emporte sur le dossier', 24);
+    await verifierLesCiblesDeLEcran(page);
+  });
+
+  test('ADR-0138 (3.8) : durée et lieu d’archivage déclarés, inscrits à chaque archive', async ({ page }) => {
+    await ouvrir(page);
+    const reglages = page.getByRole('region', { name: 'Réglages d’archivage' });
+    await expect(reglages).toContainText(archivage.reglagesDeclares.dureeEnClair);
+    await expect(reglages).toContainText(archivage.reglagesDeclares.destination);
+    await expect(reglages).toContainText('L’archivage d’un dossier inscrira cette durée et ce lieu');
+    await expect(reglages.getByRole('link', { name: 'Paramètres, module « conservation »' })).toHaveAttribute('href', '/parametres');
+    const archives = page.getByRole('region', { name: 'Dossiers archivés' });
+    await expect(archives).toContainText(archivage.conservationDeLArchive.enClair);
+    await verifierLEtat(page, 'Conservation — réglages d’archivage déclarés', 24);
+    await verifierLesCiblesDeLEcran(page);
+  });
+
+  test('ADR-0138 (3.8) : sans durée ni lieu déclarés, l’écran dit ce qui manque et une règle « archiver » est refusée', async ({ page }) => {
+    reglerLArchivage(page, false);
+    await ouvrir(page);
+    const reglages = page.getByRole('region', { name: 'Réglages d’archivage' });
+    await expect(reglages).toContainText('Non déclaré');
+    await expect(reglages).toContainText('L’archivage est refusé tant que ces réglages manquent');
+    await verifierLEtat(page, 'Conservation — réglages d’archivage non déclarés', 24);
+
+    await page.getByRole('button', { name: 'Consigner une nouvelle version pour Dossier de l’usager', exact: true }).click();
+    await page.getByRole('radio', { name: 'Durée en mois' }).check();
+    await page.getByLabel('Nombre de mois (1 à 1200)').fill('120');
+    await page.getByLabel('Point de départ').selectOption({ label: 'La fin du dernier épisode de suivi' });
+    await page.getByLabel('À l’échéance').selectOption({ label: 'Archiver (conservation semi-active)' });
+    await page.getByLabel('Référence de l’approbation du calendrier').fill('Calendrier 2026, règle 4.2');
+    await page.getByRole('button', { name: 'Consigner la version' }).click();
+    await expect(page.getByText(/réglages d’archivage de l’établissement sont incomplets|réglages d'archivage de l'établissement sont incomplets/).first()).toBeVisible();
+    await verifierLEtat(page, 'Conservation — règle « archiver » refusée faute de réglages', 24);
+    await verifierLesCiblesDeLEcran(page);
   });
 });
