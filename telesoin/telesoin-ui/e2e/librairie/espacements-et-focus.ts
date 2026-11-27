@@ -99,9 +99,33 @@ function outilsDeMesure(groupesSegmentes: readonly string[]) {
      de 2.5.8, et il n'est pas un contrôle posé à côté d'un autre. */
   const estEnLigne = (element: Element) => style(element).display === 'inline';
 
+  /**
+   * La part réellement peinte d'un élément : sa boîte, rognée par chaque ancêtre qui masque ce qui le
+   * déborde (cadre défilant). Un contrôle sorti d'une liste qui défile garde sa géométrie très au-delà
+   * de ce qui se voit — sous la barre d'onglets du mobile, par exemple — et n'y touche rien.
+   */
+  const rognees = new Map<Element, DOMRect | null>();
+  const partVisible = (element: Element): DOMRect | null => {
+    if (rognees.has(element)) return rognees.get(element) ?? null;
+    let visible: DOMRect | null = element.getBoundingClientRect();
+    for (let courant = element.parentElement; courant && visible; courant = courant.parentElement) {
+      if (courant.matches(':modal, :popover-open')) break;
+      const s = style(courant);
+      if (s.overflowX === 'visible' && s.overflowY === 'visible' && !s.contain.includes('paint')) continue;
+      const cadre = courant.getBoundingClientRect();
+      const gauche = Math.max(visible.left, cadre.left);
+      const droite = Math.min(visible.right, cadre.right);
+      const haut = Math.max(visible.top, cadre.top);
+      const bas = Math.min(visible.bottom, cadre.bottom);
+      visible = droite - gauche < 1 || bas - haut < 1 ? null : new DOMRect(gauche, haut, droite - gauche, bas - haut);
+    }
+    rognees.set(element, visible);
+    return visible;
+  };
+
   const cibles = (): Element[] =>
     [...document.querySelectorAll(SELECTEUR_CIBLES)].filter(
-      (element) => estVisible(element) && !estEnLigne(element),
+      (element) => estVisible(element) && !estEnLigne(element) && partVisible(element) !== null,
     );
 
   const estBouton = (element: Element) =>
@@ -283,7 +307,7 @@ function outilsDeMesure(groupesSegmentes: readonly string[]) {
   /** Deux contrôles voisins dont les boîtes se touchent ou sont à moins de « seuil » px. */
   const controlesColles = (seuil: number): string[] => {
     const elements = cibles();
-    const rectangles = elements.map((element) => element.getBoundingClientRect());
+    const rectangles = elements.map((element) => partVisible(element) as DOMRect);
     const trouves: string[] = [];
     for (let i = 0; i < elements.length; i++) {
       for (let j = i + 1; j < elements.length; j++) {
@@ -373,14 +397,15 @@ function outilsDeMesure(groupesSegmentes: readonly string[]) {
    */
   const petitesCiblesTropProches = (diametre: number): string[] => {
     const elements = cibles();
-    const rectangles = new Map(elements.map((element) => [element, element.getBoundingClientRect()]));
+    const rectangles = new Map(elements.map((element) => [element, partVisible(element) as DOMRect]));
     const rayon = diametre / 2;
     const centre = (element: Element) => {
       const b = rectangles.get(element) as DOMRect;
       return { x: b.left + b.width / 2, y: b.top + b.height / 2 };
     };
+    // La taille est celle de la cible entière : la rognure d'un cadre défilant n'en fait pas une petite cible.
     const petite = (element: Element) => {
-      const b = rectangles.get(element) as DOMRect;
+      const b = element.getBoundingClientRect();
       return b.width < diametre - 0.5 || b.height < diametre - 0.5;
     };
     const distanceAuRectangle = (point: { x: number; y: number }, boite: DOMRect) => {
