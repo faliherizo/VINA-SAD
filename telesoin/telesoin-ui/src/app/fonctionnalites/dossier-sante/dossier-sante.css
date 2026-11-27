@@ -65,7 +65,9 @@
 
 .onglet[aria-selected='true'] {
   background: var(--ts-accent-doux);
-  border-color: var(--ts-accent-contour);
+  /* L'onglet choisi se distingue à 3:1 au moins de son voisin (1.4.11, ADR-0146) : le contour
+     d'accent pâle n'en donnait que 1,7. */
+  border-color: var(--ts-accent);
   color: var(--ts-accent-fort);
 }
 
@@ -145,7 +147,8 @@
 .ligne__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--ts-espace-1);
+  /* 8 px entre deux gestes d'une ligne (ADR-0146) : « Résoudre » touchait « Signaler une erreur ». */
+  gap: var(--ts-espace-2);
   align-items: center;
 }
 

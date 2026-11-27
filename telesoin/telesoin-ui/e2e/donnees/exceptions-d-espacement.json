@@ -1,0 +1,9 @@
+{
+  "_lisezmoi": "Exceptions nominatives aux contrôles d'espacement (ADR-0146). Chaque entrée nomme un groupe précis et dit pourquoi l'espacement réduit y est voulu. Une entrée sans justification fait échouer la suite. Jamais de sélecteur générique (« button », « .ts-bouton »).",
+  "groupesSegmentes": [
+    {
+      "groupe": "[role=\"tablist\"]",
+      "justification": "Jeu d'onglets ARIA (role=tablist), web et mobile : les onglets forment un seul contrôle composite, segmenté sur un fond commun — un seul est atteignable à la tabulation et les flèches déplacent la sélection (motif ARIA « tabs »). Leurs segments se touchent à dessein; chacun mesure au moins 44 px de haut, ce que vérifient les contrôles de cibles. L'espacement est exigé, comme pour tout contrôle, entre la liste d'onglets et ce qui l'entoure."
+    }
+  ]
+}

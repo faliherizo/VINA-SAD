@@ -13,6 +13,29 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
+/*
+ * Un contrôle qui reçoit le focus n'arrive jamais au ras d'un bord qui le rogne (ADR-0146, WCAG 2.4.11).
+ *
+ * Le navigateur amène le contrôle focalisé dans la zone visible de son conteneur défilant, bord contre
+ * bord : l'anneau de focus, tracé 2 px au-delà, était coupé au bas d'un dialogue ou d'un menu qui défile.
+ * Une marge de défilement de 8 px le garde entier. « :where » laisse la règle sans poids : un composant
+ * qui a ses raisons la remplace sans lutte de spécificité.
+ */
+:where(*) {
+  scroll-padding: var(--ts-espace-2);
+}
+
+/*
+ * À partir de la tablette couchée, l'en-tête reste collé en haut de la page (deux étages, 9 rem au
+ * plus) : le document réserve sa hauteur au défilement, pour que le contrôle focalisé ne passe pas
+ * dessous (2.4.11). Plus étroit, l'en-tête défile avec la page (app.ts).
+ */
+@media (min-width: 48.0625rem) {
+  html {
+    scroll-padding-top: 9rem;
+  }
+}
+
 body {
   margin: 0;
   min-height: 100vh;
@@ -37,6 +60,18 @@ h3 { font-size: var(--ts-taille-m); }
 
 p {
   margin: 0 0 var(--ts-espace-3);
+}
+
+/*
+ * Une cellule de tableau écarte son contenu de ses voisines (ADR-0146).
+ *
+ * Le navigateur ne donne qu'un pixel de marge intérieure à une cellule : dans un tableau sans style
+ * propre, les boutons de deux rangées successives étaient à 4 px l'un de l'autre, et l'anneau de focus
+ * de la dernière colonne était rogné par le cadre défilant. « :where » laisse la règle sans poids : les
+ * tableaux qui fixent leur propre marge (« .ts-tableau ») la gardent.
+ */
+:where(th, td) {
+  padding: var(--ts-espace-2) var(--ts-espace-3);
 }
 
 ul, ol {

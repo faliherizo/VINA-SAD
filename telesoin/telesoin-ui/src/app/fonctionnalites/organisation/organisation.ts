@@ -91,7 +91,8 @@ import { LIBELLES_ORGANISATION } from './libelles-organisation';
     .membres {
       display: flex;
       flex-wrap: wrap;
-      gap: var(--ts-espace-1);
+      /* 8 px entre deux membres, chacun porteur d'un bouton « Retirer » (ADR-0146). */
+      gap: var(--ts-espace-2);
       margin: var(--ts-espace-1) 0 0;
       padding: 0;
       list-style: none;
@@ -102,7 +103,8 @@ import { LIBELLES_ORGANISATION } from './libelles-organisation';
       align-items: center;
       gap: var(--ts-espace-1);
       min-height: 44px;
-      padding: 0 var(--ts-espace-2);
+      /* 4 px en haut et en bas : le bouton « Retirer » ne touche plus le cadre de la pastille (ADR-0146). */
+      padding: var(--ts-espace-1) var(--ts-espace-2);
       border: 1px solid var(--ts-bordure-forte);
       border-radius: var(--ts-rayon-rond);
       font-size: var(--ts-taille-s);
@@ -560,7 +562,7 @@ import { LIBELLES_ORGANISATION } from './libelles-organisation';
                   </div>
 
                   @if (peutAdministrer() && equipe.active) {
-                    <div style="display: flex; flex-wrap: wrap; gap: var(--ts-espace-1)">
+                    <div style="display: flex; flex-wrap: wrap; gap: var(--ts-espace-2)">
                       <button type="button" class="ts-bouton ts-bouton--compact" (click)="ajouter(equipe)">
                         {{ t('ecran.organisation.ajouter-un-membre') }}
                       </button>

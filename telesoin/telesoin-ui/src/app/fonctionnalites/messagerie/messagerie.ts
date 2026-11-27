@@ -51,7 +51,8 @@ import { LIBELLES_MESSAGERIE } from './libelles-messagerie';
       padding: 0;
       display: flex;
       flex-direction: column;
-      gap: var(--ts-espace-1);
+      /* 8 px entre deux fils (ADR-0146) : à 4 px, leurs cadres se lisaient comme une seule boîte. */
+      gap: var(--ts-espace-2);
     }
 
     .fil {
@@ -62,7 +63,8 @@ import { LIBELLES_MESSAGERIE } from './libelles-messagerie';
       width: 100%;
       min-height: 44px;
       padding: var(--ts-espace-2) var(--ts-espace-4);
-      border: 1px solid var(--ts-bordure);
+      /* Le cadre est la limite du bouton : 3:1 au moins (1.4.11, ADR-0146). */
+      border: 1px solid var(--ts-bordure-forte);
       border-radius: var(--ts-rayon-m);
       background: var(--ts-surface);
       font: inherit;

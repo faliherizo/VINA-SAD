@@ -340,8 +340,10 @@ import { LIBELLES_MODELES } from '../../partage/libelles-modeles';
     .filtres {
       display: flex;
       flex-wrap: wrap;
-      gap: var(--ts-espace-1);
-      padding: var(--ts-espace-1);
+      /* 8 px entre filtres et jusqu'au bord du bandeau (ADR-0146) : à 4 px, les filtres touchaient le
+         bord de leur fond commun. */
+      gap: var(--ts-espace-2);
+      padding: var(--ts-espace-2);
       background: var(--ts-surface-attenuee);
       border-radius: var(--ts-rayon-m);
     }

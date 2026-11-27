@@ -78,7 +78,8 @@ export const STYLES_SOUTIEN = `
   .cases {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--ts-espace-1) var(--ts-espace-3);
+    /* 8 px entre deux rangées de cases : à 4 px, deux cases de 44 px se touchaient au retour à la ligne (ADR-0146). */
+    gap: var(--ts-espace-2) var(--ts-espace-3);
     margin: 0;
     padding: 0;
     border: 0;

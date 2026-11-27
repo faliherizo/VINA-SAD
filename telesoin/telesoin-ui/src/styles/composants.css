@@ -60,7 +60,12 @@
 /* Action destructrice ou irréversible : raccrocher, interrompre. Le contraste du texte sur le
    fond est calculé, non choisi à l'œil — c'est la seule façon de tenir 4,5:1 dans les deux thèmes. */
 .ts-bouton--danger {
-  color: #ffffff;
+  /*
+   * Texte « inverse » plutôt que blanc fixe (ADR-0146) : en thème sombre, le fond critique s'éclaircit
+   * (#f28090) et le blanc n'y tenait que 2,4:1 — axe-core l'a relevé dès que la suite a tourné dans les
+   * deux thèmes. Le texte inverse est blanc en thème clair (7:1) et presque noir en thème sombre (8:1).
+   */
+  color: var(--ts-texte-inverse);
   background: var(--ts-critique);
   border-color: var(--ts-critique);
 }
