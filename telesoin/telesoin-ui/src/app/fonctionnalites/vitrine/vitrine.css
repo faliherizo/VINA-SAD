@@ -87,7 +87,8 @@
 .entete__nav {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--ts-espace-1);
+  /* 8 px entre deux liens (ADR-0146) : à 4 px, leurs cibles de 44 px se touchaient presque. */
+  gap: var(--ts-espace-2);
   margin-inline: auto;
 }
 
@@ -447,8 +448,9 @@
   font: inherit;
   text-align: left;
   color: var(--ts-texte);
-  background: transparent;
-  border: 0;
+  background: var(--ts-fond);
+  /* Le cadre est la limite du bouton : 3:1 au moins, comme tout contrôle (1.4.11, ADR-0146). */
+  border: 1px solid var(--ts-bordure-forte);
   border-radius: var(--ts-rayon-m);
   cursor: pointer;
 }

@@ -55,7 +55,7 @@
 | ENF-M01 | Zéro valeur métier figée (code, SQL, UI) | Tests ArchUnit, schéma, UI ([08 §8.5](08_exigences_plateforme_dynamique.md)) |
 | ENF-M02 | Changement de référentiel visible sans redéploiement | ≤ 1 rechargement d'écran |
 | ENF-M03 | Activation d'un module sans redéploiement | Effective à la date d'effet |
-| ENF-M04 | Accessibilité SGQRI 008 3.0 / WCAG 2.2 AA, 4 largeurs, sans chevauchement | E2E Playwright + axe-core par écran et par état |
+| ENF-M04 | Accessibilité SGQRI 008 3.0 / WCAG 2.2 AA, 4 largeurs, sans chevauchement, aucun contrôle collé (≥ 8 px) | E2E Playwright + axe-core par écran et par état, thèmes clair et sombre; espacements, focus (2.4.7, 2.4.11), limites (1.4.11), texte espacé (1.4.12), redistribution (1.4.10) — ADR-0146 |
 | ENF-M05 | Qualité : couverture ≥ 96 % globale et par classe, MSI ≥ 80 % | Porte JaCoCo + PIT (US-312) |
 | ENF-M06 | Budgets : unitaires < 60 s, chaîne de PR < 20 min | CI |
 

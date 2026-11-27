@@ -1,0 +1,31 @@
+{
+  "elements": [
+    {
+      "identifiant": "c0000000-0000-4000-8000-000000000001",
+      "usager": "11111111-1111-4111-8111-111111111111",
+      "nomUsager": "Tremblay, Louise",
+      "libelle": "Rappeler pour la saturation",
+      "echeance": "2026-08-20T23:59:00Z",
+      "assigneA": "inf.tremblay",
+      "equipeAssignee": null,
+      "etat": "A_FAIRE",
+      "libelleEtat": "À faire",
+      "origine": "ALERTE",
+      "libelleOrigine": "Dérivée d'une alerte",
+      "enRetard": false,
+      "motifDeCloture": null,
+      "creePar": "inf.tremblay",
+      "creeeA": "2026-08-18T09:00:00Z",
+      "etatDuCycle": "A_FAIRE",
+      "transitions": [
+        { "code": "DEMARRER", "libelle": "Démarrer", "motifExige": false, "realisationExigee": false },
+        { "code": "TERMINER", "libelle": "Terminer", "motifExige": false, "realisationExigee": true },
+        { "code": "ANNULER", "libelle": "Annuler", "motifExige": true, "realisationExigee": false }
+      ],
+      "motifDeReassignationExige": true
+    }
+  ],
+  "numeroPage": 0,
+  "taillePage": 25,
+  "total": 1
+}

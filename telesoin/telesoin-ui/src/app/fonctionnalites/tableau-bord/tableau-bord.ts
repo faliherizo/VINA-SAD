@@ -278,7 +278,7 @@ import { LIBELLES_MODELES } from '../../partage/libelles-modeles';
                  fermait l'alerte au premier motif effleuré. -->
             <form class="fermeture-alerte" (submit)="fermer($event, alerte.identifiant)">
               <ts-selection-referentiel
-                class="motif"
+                class="fermeture-alerte__motif"
                 type="motif-de-fermeture-d-alerte"
                 [libelle]="t('ecran.tableau-bord.disposition-a-documenter')"
                 [aide]="t('ecran.tableau-bord.ce-qui-a-ete-fait-ou-constate-un-faux-positif')"
@@ -340,8 +340,10 @@ import { LIBELLES_MODELES } from '../../partage/libelles-modeles';
     .filtres {
       display: flex;
       flex-wrap: wrap;
-      gap: var(--ts-espace-1);
-      padding: var(--ts-espace-1);
+      /* 8 px entre filtres et jusqu'au bord du bandeau (ADR-0146) : à 4 px, les filtres touchaient le
+         bord de leur fond commun. */
+      gap: var(--ts-espace-2);
+      padding: var(--ts-espace-2);
       background: var(--ts-surface-attenuee);
       border-radius: var(--ts-rayon-m);
     }
@@ -506,7 +508,13 @@ import { LIBELLES_MODELES } from '../../partage/libelles-modeles';
       gap: var(--ts-espace-3);
     }
 
-    .fermeture-alerte .motif {
+    /*
+     * Classe propre au sélecteur du motif de fermeture (ADR-0146) : il portait « .motif », la classe du
+     * lien d'alerte (« inline-flex », centré, marges verticales). Le sélecteur en héritait, et sa liste
+     * débordait de la boîte du dialogue de 27 px à gauche — anneau de focus rogné, bouton « Fermer
+     * l'alerte » à 7 px.
+     */
+    .fermeture-alerte__motif {
       flex: 1 1 16rem;
       min-width: 0;
     }

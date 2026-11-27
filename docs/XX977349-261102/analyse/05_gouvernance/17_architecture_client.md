@@ -33,7 +33,7 @@
 | Caméra et micro | Requis pour les appels audio et vidéo, **web seulement** | Casque | Autorisation standard du navigateur au moment de l'appel; l'application mobile bloque caméra et micro (`blockedPermissions`) |
 | Notifications | Dans l'application seulement | — | Aucune notification poussée (fiche réseau § 7); courriel facultatif, sans contenu clinique |
 | Impression | Lecteur PDF du poste | — | Documents PDF générés (§ 2); aucune impression propre à l'application |
-| Accessibilité | Lecteurs d'écran et navigation au clavier pris en charge par le navigateur | — | Cible WCAG 2.2 AA et SGQRI 008 3.0; axe-core à chaque scénario; cibles de 44 px (`telesoin/README.md` § 5) |
+| Accessibilité | Lecteurs d'écran et navigation au clavier pris en charge par le navigateur | — | Cible WCAG 2.2 AA et SGQRI 008 3.0; axe-core à chaque scénario; cibles de 44 px (`telesoin/README.md` § 5). Contrôles visuels généraux de chaque écran de la navigation, aux largeurs 390, 768, 1280 et 1680 px, en thème clair et sombre (ADR-0146, `e2e/scenarios/espacements-et-focus.spec.ts`) : aucun contrôle collé à un autre à moins de 8 px ni bouton collé à un libellé, un titre ou au bord de sa boîte; exception d'espacement de 2.5.8; focus visible, contrasté à 3:1, ni rogné ni masqué (2.4.7, 2.4.11); limites des champs et boutons à 3:1 (1.4.11); texte espacé (1.4.12) et redistribution à 320 px (1.4.10); axe-core `wcag22aa` dans les deux thèmes. Mobile : mêmes écarts (8 points) et cibles de 44 points, sur le rendu web d'Expo et la hiérarchie native lue par Maestro |
 
 ---
 

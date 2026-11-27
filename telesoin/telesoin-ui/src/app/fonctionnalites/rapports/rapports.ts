@@ -367,7 +367,8 @@ import { LIBELLES_SERVICE_RAPPORTS } from './libelles-service-rapports';
       font: inherit;
       color: inherit;
       cursor: pointer;
-      border: 1px solid var(--ts-bordure);
+      /* Le cadre est la limite du bouton : 3:1 au moins (1.4.11, ADR-0146). */
+      border: 1px solid var(--ts-bordure-forte);
     }
 
     .carte-rapport.actif {

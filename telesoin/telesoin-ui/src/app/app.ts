@@ -352,7 +352,8 @@ const BANDEAU_D_ENVIRONNEMENT = 'Environnement de {{environnement}} — les donn
     .entete__navigation {
       display: flex;
       align-items: center;
-      gap: var(--ts-espace-1);
+      /* 8 px entre deux menus (ADR-0146) : à 4 px, deux boutons de menu se lisaient comme un seul. */
+      gap: var(--ts-espace-2);
       /* Deuxième étage, sur toute la largeur : elle ne dispute plus sa place au bloc de droite. */
       order: 3;
       flex-basis: 100%;
@@ -413,7 +414,9 @@ const BANDEAU_D_ENVIRONNEMENT = 'Environnement de {{environnement}} — les donn
       z-index: 30;
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      /* 8 px entre deux entrées (ADR-0146) : l'entrée active et celle survolée portent chacune un
+         fond, et à 2 px les deux fonds se touchaient. */
+      gap: var(--ts-espace-2);
       width: max-content;
       max-width: min(22rem, calc(100vw - 2rem));
       /* L'en-tête est collé en haut : faire défiler la page ne rapproche jamais le bas d'un menu
@@ -634,7 +637,15 @@ const BANDEAU_D_ENVIRONNEMENT = 'Environnement de {{environnement}} — les donn
     }
 
     @media (max-width: 48rem) {
+      /*
+       * Sur téléphone et tablette debout, l'en-tête n'est plus collé en haut (ADR-0146).
+       *
+       * Sa navigation y passe en colonne : collé, il occupait jusqu'à la moitié de la fenêtre et
+       * masquait le contrôle qui recevait le focus au clavier (WCAG 2.4.11) — le contrôle de focus
+       * l'a relevé sur chaque écran. Il défile désormais avec la page, comme tout bloc.
+       */
       .entete {
+        position: static;
         flex-wrap: wrap;
         gap: var(--ts-espace-3);
       }

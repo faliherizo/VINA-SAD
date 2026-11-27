@@ -1,6 +1,17 @@
 import { expect, test } from '@playwright/test';
 
+import { verifierAucunElementColle, verifierEspacementDesPetitesCibles } from '../librairie/espacements-et-focus';
 import { LARGEURS, verifierAucunDebordement, verifierAucunRecouvrementGeneral } from '../librairie/mise-en-page';
+
+/**
+ * Espacements (ADR-0146) : aucun touchable collé à un autre à moins de 8 px, aucun bouton collé à un libellé, à un
+ * titre ou au bord de sa boîte, et le cercle de 44 px des petites cibles libre — l'application s'adresse d'abord à
+ * des personnes âgées.
+ */
+async function verifierLesEspacements(page: import('@playwright/test').Page, intitule: string) {
+  await verifierAucunElementColle(page, intitule);
+  await verifierEspacementDesPetitesCibles(page, intitule, 44);
+}
 
 /**
  * Mise en page de l'application mobile, éprouvée par son rendu web.
@@ -28,6 +39,7 @@ test.describe('Application mobile — mise en page', () => {
       const intitule = `Mobile — connexion — ${format.nom}`;
       await verifierAucunDebordement(page, intitule);
       await verifierAucunRecouvrementGeneral(page, intitule);
+      await verifierLesEspacements(page, intitule);
     });
   }
 
@@ -163,6 +175,7 @@ test.describe('Application mobile — barre d’onglets', () => {
 
       const intitule = `Mobile — onglets — ${format.nom}`;
       await verifierAucunDebordement(page, intitule);
+      await verifierLesEspacements(page, intitule);
 
       /*
        * La pastille se tient au coin supérieur droit du pictogramme.
@@ -350,6 +363,7 @@ test.describe('Application mobile — second facteur', () => {
       const intitule = `Mobile — second facteur — ${format.nom}`;
       await verifierAucunDebordement(page, intitule);
       await verifierAucunRecouvrementGeneral(page, intitule);
+      await verifierLesEspacements(page, intitule);
     });
   }
 });
@@ -458,6 +472,7 @@ test.describe('Application mobile — mon compte', () => {
       const intitule = `Mobile — mon compte — ${format.nom}`;
       await verifierAucunDebordement(page, intitule);
       await verifierAucunRecouvrementGeneral(page, intitule);
+      await verifierLesEspacements(page, intitule);
     });
   }
 
@@ -477,5 +492,6 @@ test.describe('Application mobile — mon compte', () => {
     const intitule = 'Mobile — rédaction des questions — petit téléphone';
     await verifierAucunDebordement(page, intitule);
     await verifierAucunRecouvrementGeneral(page, intitule);
+    await verifierLesEspacements(page, intitule);
   });
 });

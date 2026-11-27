@@ -5,12 +5,19 @@
  * l'application s'impose pour un public âgé (`theme.cibleMinimale` vaut 56). Ce que l'essai Node ne peut pas voir :
  * la taille réellement rendue par le système, police et zone sûre comprises.
  *
+ * Deux touchables voisins sont aussi tenus à 8 points l'un de l'autre au moins (ADR-0146) : deux cibles jointives se
+ * lisent comme un seul bloc, et un doigt qui tremble touche l'une pour l'autre. Seule exception, structurelle et non
+ * nominative faute de rôle dans la hiérarchie : les segments d'une barre d'onglets — frères de même parent, même
+ * taille, jointifs bord à bord sur une même rangée ou colonne. Une barre d'onglets est un seul contrôle segmenté.
+ *
  * Usage : node outils/verifier-hierarchie-maestro.mjs <hierarchie.json> <pixels par point>
  * (Android : densité / 160; iOS : 1, Maestro y donne déjà des points.) Code de sortie 1 au premier écart.
  */
 import { readFileSync } from 'node:fs';
 
 const CIBLE_MINIMALE_PT = 44;
+/** Écart minimal entre deux touchables voisins, en points (ADR-0146). */
+const ECART_MINIMAL_PT = 8;
 /** Arrondis du système : une cible de 44 points rendue sur 115 pixels à 2,625 vaut 43,8. */
 const TOLERANCE_PT = 0.5;
 
@@ -60,10 +67,54 @@ function estRogne(bornes, conteneur) {
 
 const ecarts = [];
 let touchables = 0;
+/** Touchables mesurés : bornes en points, nom, parent (pour reconnaître les segments d'une barre). */
+const mesures = [];
+
+function bornesEnPoints(bornes) {
+  const n = String(bornes ?? '').match(/-?\d+(\.\d+)?/g)?.map(Number);
+  return n && n.length === 4
+    ? { gauche: n[0] / densite, haut: n[1] / densite, droite: n[2] / densite, bas: n[3] / densite }
+    : null;
+}
+
+/** Segments d'une barre : même parent, même taille, jointifs (au plus 1 pt), alignés sur une rangée ou une colonne. */
+function sontDesSegments(a, b) {
+  if (a.parent !== b.parent) return false;
+  const proche = (x, y) => Math.abs(x - y) <= 1;
+  const rangee = proche(a.haut, b.haut) && proche(a.bas, b.bas)
+    && proche(a.droite - a.gauche, b.droite - b.gauche)
+    && (proche(a.droite, b.gauche) || proche(b.droite, a.gauche));
+  const colonne = proche(a.gauche, b.gauche) && proche(a.droite, b.droite)
+    && proche(a.bas - a.haut, b.bas - b.haut)
+    && (proche(a.bas, b.haut) || proche(b.bas, a.haut));
+  return rangee || colonne;
+}
+
+function contient(a, b) {
+  return a.gauche <= b.gauche && a.haut <= b.haut && a.droite >= b.droite && a.bas >= b.bas;
+}
+
+/** Deux touchables côte à côte ou l'un sous l'autre à moins de 8 points (projections qui se croisent). */
+function verifierLesEspacements() {
+  for (let i = 0; i < mesures.length; i++) {
+    for (let j = i + 1; j < mesures.length; j++) {
+      const [a, b] = [mesures[i], mesures[j]];
+      if (contient(a, b) || contient(b, a) || sontDesSegments(a, b)) continue;
+      const horizontal = Math.max(a.gauche, b.gauche) - Math.min(a.droite, b.droite);
+      const vertical = Math.max(a.haut, b.haut) - Math.min(a.bas, b.bas);
+      const colles = (vertical < 0 && horizontal + TOLERANCE_PT < ECART_MINIMAL_PT)
+        || (horizontal < 0 && vertical + TOLERANCE_PT < ECART_MINIMAL_PT);
+      if (colles) {
+        const ecart = Math.max(0, vertical < 0 ? horizontal : vertical);
+        ecarts.push(`touchables collés (${ecart.toFixed(1)} pt < ${ECART_MINIMAL_PT}) : « ${a.nom} » et « ${b.nom} »`);
+      }
+    }
+  }
+}
 
 let rognes = 0;
 
-function parcourir(noeud, defilant = null, enfants = noeud.children ?? []) {
+function parcourir(noeud, defilant = null, enfants = noeud.children ?? [], parent = null) {
   const attributs = noeud.attributes ?? {};
   const taille = dimensions(attributs.bounds);
   const visible = taille && taille.largeur > 0 && taille.hauteur > 0 && attributs.enabled !== 'false';
@@ -79,12 +130,14 @@ function parcourir(noeud, defilant = null, enfants = noeud.children ?? []) {
     if (plusPetit + TOLERANCE_PT < CIBLE_MINIMALE_PT) {
       ecarts.push(`cible de ${plusPetit.toFixed(1)} pt (< ${CIBLE_MINIMALE_PT}) : « ${nom.trim()} » ${attributs.bounds}`);
     }
+    mesures.push({ ...bornesEnPoints(attributs.bounds), nom: nom.trim(), parent });
   }
   const conteneur = attributs.scrollable === 'true' ? attributs.bounds : defilant;
-  enfants.forEach((enfant) => parcourir(enfant, conteneur));
+  enfants.forEach((enfant) => parcourir(enfant, conteneur, enfant.children ?? [], noeud));
 }
 
 parcourir(racine);
+verifierLesEspacements();
 console.log(`${fichier} : ${touchables} élément(s) touchable(s) mesuré(s), ${rognes} rogné(s) par le défilement, `
   + `${ecarts.length} écart(s)`);
 ecarts.forEach((ecart) => console.log(`  - ${ecart}`));

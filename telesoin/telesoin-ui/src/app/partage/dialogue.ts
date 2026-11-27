@@ -103,7 +103,12 @@ import { LIBELLES_DIALOGUE } from './libelles-dialogue';
     .ts-dialogue__cadre {
       display: flex;
       flex-direction: column;
-      max-height: calc(100dvh - 2 * var(--ts-espace-4));
+      /*
+       * La hauteur du dialogue, moins ses deux traits de 1 px : à hauteur égale, le cadre dépassait de
+       * 2 px une boîte qui masque ce qui déborde, et le bas du dernier contrôle était rogné (relevé
+       * sous l'espacement de texte de 1.4.12, ADR-0146).
+       */
+      max-height: calc(100dvh - 2 * var(--ts-espace-4) - 2px);
     }
 
     .ts-dialogue__entete {

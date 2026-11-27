@@ -8,7 +8,7 @@
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
-    "verifier": "tsc --noEmit && node outils/verifier-fonctions-orphelines.mjs",
+    "verifier": "tsc --noEmit && node outils/verifier-fonctions-orphelines.mjs && node --test outils/essais/verifier-hierarchie-maestro.test.mjs",
     "test": "rm -rf .essais && tsc -p tsconfig.essais.json && node --test --experimental-test-coverage --test-coverage-lines=96 --test-coverage-branches=90 --test-coverage-exclude='.essais/*/essais/**' --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=.essais/lcov.info '.essais/*/essais/*.test.js' && node outils/verifier-couverture-par-fichier.mjs .essais/lcov.info",
     "export:web": "expo export --platform web --output-dir dist-web",
     "icones": "node outils/produire-les-icones.mjs",

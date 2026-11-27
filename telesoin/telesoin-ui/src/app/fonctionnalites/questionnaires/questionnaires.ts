@@ -820,7 +820,8 @@ interface QuestionEditable {
       font: inherit;
       color: inherit;
       background: none;
-      border: 1px solid var(--ts-bordure);
+      /* Le cadre est la limite du bouton : 3:1 au moins (1.4.11, ADR-0146). */
+      border: 1px solid var(--ts-bordure-forte);
       border-radius: var(--ts-rayon-m);
       cursor: pointer;
     }
@@ -855,6 +856,9 @@ interface QuestionEditable {
 
     .question {
       display: flex;
+      /* « Retirer » passe sous les champs quand la largeur manque : sous l'espacement de texte de 1.4.12,
+         à 320 px, il sortait de 17 px de la page (ADR-0146). */
+      flex-wrap: wrap;
       align-items: flex-start;
       gap: var(--ts-espace-3);
       padding: var(--ts-espace-3);
@@ -866,7 +870,8 @@ interface QuestionEditable {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
       gap: var(--ts-espace-3);
-      flex: 1;
+      flex: 1 1 14rem;
+      min-width: 0;
     }
 
     .question__champs .large {
