@@ -22,6 +22,8 @@ export function MesFiches() {
   const [fiches, setFiches] = useState<readonly FicheRemise[]>([]);
   const [ouverte, setOuverte] = useState<string | null>(null);
   const [indisponible, setIndisponible] = useState(false);
+  /** L'accusé de lecture n'est pas parti (US-552) : le taire laisserait croire l'enseignement reçu. */
+  const [accuseEnEchec, setAccuseEnEchec] = useState(false);
 
   const rafraichir = useCallback(async () => {
     try {
@@ -51,15 +53,29 @@ export function MesFiches() {
             <GrosBouton
               libelle="J'ai lu cette fiche"
               onPress={() => {
-                void marquerLaFicheLue(fiche.identifiant).then(rafraichir).catch(() => undefined);
+                setAccuseEnEchec(false);
+                void marquerLaFicheLue(fiche.identifiant).then(rafraichir).catch(() => setAccuseEnEchec(true));
               }}
             />
+            {accuseEnEchec ? (
+              <Text style={styles.echec} accessibilityRole="alert">
+                Votre accusé de lecture n'a pas pu partir. Touchez « J'ai lu cette fiche » de nouveau quand le
+                réseau sera revenu.
+              </Text>
+            ) : null}
           </>
         ) : (
           <Text style={styles.precision}>Vous avez indiqué avoir lu cette fiche.</Text>
         )}
 
-        <GrosBouton libelle="Revenir" variante="efface" onPress={() => setOuverte(null)} />
+        <GrosBouton
+          libelle="Revenir"
+          variante="efface"
+          onPress={() => {
+            setAccuseEnEchec(false);
+            setOuverte(null);
+          }}
+        />
       </Ecran>
     );
   }
@@ -85,7 +101,11 @@ export function MesFiches() {
               {candidate.lueA ? 'Déjà lue' : 'Nouvelle'} · remise le{' '}
               {new Date(candidate.remiseA).toLocaleDateString('fr-CA')}
             </Text>
-            <GrosBouton libelle="Lire" onPress={() => setOuverte(candidate.identifiant)} />
+            <GrosBouton
+              libelle="Lire"
+              nomAccessible={`Lire la fiche « ${candidate.titre} »`}
+              onPress={() => setOuverte(candidate.identifiant)}
+            />
           </View>
         ))
       )}
@@ -105,4 +125,5 @@ const styles = StyleSheet.create({
   titre: { fontSize: theme.tailleTexte + 2, fontWeight: '700', color: theme.texte },
   contenu: { fontSize: theme.tailleTexte, color: theme.texte, lineHeight: 26 },
   precision: { fontSize: theme.tailleTexte - 2, color: theme.texteAttenue },
+  echec: { fontSize: theme.tailleTexte - 2, color: theme.vigilance, fontWeight: '700' },
 });

@@ -34,6 +34,8 @@ interface Simulation {
   readonly filDisponible?: boolean;
   /** La liste des personnes accompagnées répond-elle? */
   readonly accesDisponibles?: boolean;
+  /** L'accusé de lecture d'une fiche passe-t-il? */
+  readonly accuseDisponible?: boolean;
 }
 
 /** Serveur simulé; rend la liste des espaces d'usager lus, dans l'ordre. */
@@ -58,6 +60,10 @@ async function simuler(page: Page, simulation: Simulation): Promise<string[]> {
       return route.fulfill(json({}));
     }
     if (url.includes('/mesures')) return route.fulfill(json({}, 201));
+    if (url.includes('/lecture')) {
+      return simulation.accuseDisponible === false ? route.fulfill(json({}, 503)) : route.fulfill(json({}));
+    }
+    if (url.includes('/remises')) return route.fulfill(json(DONNEES.usager.fiches));
     if (url.includes('/mon-compte')) return route.fulfill(json(COMPTE));
     if (url.includes('/questions-de-recuperation')) return route.fulfill(json({ definies: false, nombre: 0 }));
     if (url.includes('/profils/moi')) return route.fulfill(json({}));
@@ -135,6 +141,39 @@ test.describe('US-552 — « Messages » sans réseau, boutons nommés', () => {
     await expect(boutons).toHaveCount(2);
     const noms = await boutons.evaluateAll((elements) => elements.map((element) => element.getAttribute('aria-label')));
     expect(new Set(noms).size).toBe(2);
+  });
+});
+
+test.describe('US-552 — « Mes fiches » et « Questions » : boutons nommés, accusé en échec dit', () => {
+  test('FI-01 : chaque « Lire » nomme sa fiche', async ({ page }) => {
+    await simuler(page, { session: DONNEES.usager.session, onglets: ONGLETS_USAGER });
+    await seConnecter(page, 'louise.tremblay');
+    await page.getByRole('tab', { name: /Mes fiches/ }).click({ timeout: 20_000 });
+    for (const fiche of DONNEES.usager.fiches as { titre: string }[]) {
+      await expect(page.getByRole('button', { name: `Lire la fiche « ${fiche.titre} »` })).toBeVisible();
+    }
+  });
+
+  test('FI-02 : un accusé de lecture qui ne part pas est annoncé, et s’efface en revenant', async ({ page }) => {
+    await simuler(page, { session: DONNEES.usager.session, onglets: ONGLETS_USAGER, accuseDisponible: false });
+    await seConnecter(page, 'louise.tremblay');
+    await page.getByRole('tab', { name: /Mes fiches/ }).click({ timeout: 20_000 });
+    await page.getByRole('button', { name: `Lire la fiche « ${DONNEES.usager.fiches[0].titre} »` }).click();
+    await page.getByRole('button', { name: "J'ai lu cette fiche" }).click();
+    await expect(alerte(page, /accusé de lecture n'a pas pu partir/)).toBeVisible();
+    await verifierLAccessibilite(page, 'fiche — accusé en échec');
+    await page.getByRole('button', { name: 'Revenir' }).click();
+    await page.getByRole('button', { name: `Lire la fiche « ${DONNEES.usager.fiches[0].titre} »` }).click();
+    await expect(alerte(page, /accusé de lecture/)).toHaveCount(0);
+  });
+
+  test('QU-01 : chaque « Répondre » nomme son questionnaire', async ({ page }) => {
+    await simuler(page, { session: DONNEES.usager.session, onglets: ONGLETS_USAGER });
+    await seConnecter(page, 'louise.tremblay');
+    await page.getByRole('tab', { name: /Questions/ }).click({ timeout: 20_000 });
+    for (const questionnaire of DONNEES.usager.espace.questionnaires as { titre: string }[]) {
+      await expect(page.getByRole('button', { name: `Répondre au questionnaire « ${questionnaire.titre} »` })).toBeVisible();
+    }
   });
 });
 

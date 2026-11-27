@@ -2,7 +2,8 @@
 
 - **Exigences** : Devis 6.8, 6.9 (tournée hors ligne), 10.1 (messagerie), 16.18 (consentement qui ouvre un
   dossier), 23.6, 23.7, 23.12; SGQRI 008 3.0 / WCAG 2.2 AA 2.4.6, 3.3.1, 3.3.3, 4.1.3 (ADR-0149).
-- **Maquettes** : [`04_maquettes/mobile/`](../../../../../docs/XX977349-261102/analyse/04_maquettes/mobile/README.md).
+- **Maquettes** : [`04_maquettes/maquettes_mobile.md`](../../../../../docs/XX977349-261102/analyse/04_maquettes/maquettes_mobile.md)
+  et les documents par profil qu'il indexe.
 - **Essais** :
   - unitaires (`npm test`) : `valeur-de-mesure.test.ts`, `accompagnement.test.ts` (ce répertoire),
     `tournee.test.ts` › TO-01 à TO-03 (`src/intervenant/essais`);
@@ -20,6 +21,16 @@
 | ME-03 | Idem | Inscrire « abc », « 1e3 » ou « -5 » | Message qui dit quoi inscrire (chiffres, virgule); la saisie reste dans le champ |
 | ME-04 | Idem | Inscrire « 0 » | « La valeur doit être plus grande que zéro. » |
 | ME-05 | Message affiché | « Annuler », puis « Saisir ma mesure » | Le message a disparu |
+
+## Mes fiches, Questions, mot de passe — échecs dits, boutons nommés (US-552)
+
+| Cas | Situation de départ | Geste | Résultat attendu |
+|---|---|---|---|
+| FI-01 | Deux fiches remises | Parcourir les boutons | « Lire la fiche « <titre> » » pour chacune |
+| FI-02 | Serveur qui refuse l'accusé de lecture | « J'ai lu cette fiche » | « Votre accusé de lecture n'a pas pu partir … », annoncé; effacé en revenant |
+| QU-01 | Deux questionnaires à remplir | Parcourir les boutons | « Répondre au questionnaire « <titre> » » pour chacun |
+| QU-02 | Réponses envoyées (ou refusées) | — | Le message de retour à la liste est annoncé (`alert`) |
+| MP-01 | Mot de passe provisoire | Taper deux mots de passe différents | « Les deux ne sont pas identiques. » annoncé poliment, sans déplacer le focus |
 
 ## Ma tournée — réseau perdu en cours de tournée (US-552)
 

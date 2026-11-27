@@ -134,12 +134,13 @@ export function ChangerMotDePasse({ nomAffichage, onChange }: Proprietes) {
         {confirmation.length > 0 && !identique ? (
           // Signalé pendant la saisie : découvrir la faute après l'envoi ferait tout reprendre,
           // sans savoir lequel des deux champs était le bon.
-          <Text style={styles.echec}>Les deux ne sont pas identiques.</Text>
+          // Annoncé poliment (WCAG 4.1.3, US-552) : il paraît pendant la frappe, sans déplacer le focus.
+          <Text style={styles.echec} accessibilityLiveRegion="polite">Les deux ne sont pas identiques.</Text>
         ) : null}
       </View>
 
       {nouveau.length > 0 && !different ? (
-        <Text style={styles.echec}>
+        <Text style={styles.echec} accessibilityLiveRegion="polite">
           Le nouveau doit être différent de celui qui vous a été remis.
         </Text>
       ) : null}
