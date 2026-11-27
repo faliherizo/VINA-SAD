@@ -1,7 +1,8 @@
 import { questionsPosees } from '../local/parcours';
 import type { OptionDeReponse } from '../services/contrats';
 import {
-  ContenuDeFormulaire, FormulaireDeTournee, PaquetDeTournee, QuestionDeTournee, SectionDeTournee, VisiteDeTournee,
+  ContenuDeFormulaire, FormulaireDeTournee, PaquetDeTournee, PreremplissageDeTournee, QuestionDeTournee,
+  SectionDeTournee, ValeurEmportee, VisiteDeTournee,
 } from './contrats';
 import { Evaluation, evaluerFormulaire } from './langage/evaluation';
 import { VERSION_DU_LANGAGE } from './langage/expression';
@@ -11,8 +12,10 @@ import { Construction } from './saisie';
 /**
  * Formulaires de l'intervenant remplis hors ligne (critères 4.9 et 6.8 du Devis, ADR-0118, ADR-0129, ADR-0140) : ceux
  * que le paquet a emportés pour l'usager visité, dates et choix multiples compris, et — depuis ADR-0140 — calculs,
- * sections répétées, conditions et validations croisées, évalués sur l'appareil par le même langage que le serveur. Le
- * serveur refait toute l'évaluation au retour du réseau; un écart y devient un conflit conservé.
+ * sections répétées, conditions et validations croisées, évalués sur l'appareil par le même langage que le serveur — et,
+ * depuis ADR-0143, préremplis des valeurs du dossier que le paquet a emportées, datées. Le serveur refait toute
+ * l'évaluation au retour du réseau et compare les valeurs du dossier reprises à la valeur courante; un écart y devient
+ * un conflit conservé.
  */
 
 export const libellesDesFormulaires = {
@@ -35,7 +38,11 @@ export const libellesDesFormulaires = {
   ligne: (rang: number) => `Ligne ${rang}`,
   calculInconnu: 'Pas encore calculé : répondez aux questions dont il dépend.',
   calcule: 'Calculé sur l’appareil, recalculé par le serveur à la synchronisation.',
+  valeurDuDossier: (jour: string, source: string) => `Valeur du dossier au ${jour} — ${source}`,
 } as const;
+
+/** Les valeurs de préremplissage d'un formulaire, par code de question. */
+export type Preremplissages = Readonly<Record<string, PreremplissageDeTournee>>;
 
 /** Ce que l'appareil peut faire d'un formulaire emporté. */
 export type EtatSurCetAppareil = 'remplissable' | 'enLigne' | 'aMettreAJour';
@@ -131,6 +138,50 @@ export function formulairesDe(paquet: PaquetDeTournee, visite: VisiteDeTournee):
   return (paquet.formulaires ?? []).filter((formulaire) => codes.includes(formulaire.code));
 }
 
+/** Les valeurs du dossier emportées pour ce formulaire et l'usager visité (ADR-0143); aucune d'un serveur antérieur. */
+export function preremplissagesDe(
+  paquet: PaquetDeTournee,
+  visite: VisiteDeTournee,
+  formulaire: FormulaireDeTournee,
+): Preremplissages {
+  const valeurs = paquet.dossiers.find((dossier) => dossier.usager === visite.usager)?.preremplissages ?? [];
+  return Object.fromEntries(valeurs.filter((valeur) => valeur.formulaire === formulaire.code)
+    .map((valeur) => [valeur.question, valeur]));
+}
+
+/** Les réponses d'un formulaire qu'on ouvre : les valeurs du dossier emportées, que la personne garde ou remplace. */
+export function reponsesPreremplies(preremplis: Preremplissages): Readonly<Record<string, string>> {
+  return Object.fromEntries(Object.entries(preremplis).map(([question, valeur]) => [question, valeur.valeur]));
+}
+
+/** « Valeur du dossier au 2027-03-01 — Nom (fiche de l'usager) » : le jour de la lecture au calendrier de l'établissement. */
+export function mentionDuDossier(valeur: PreremplissageDeTournee, fuseau: string | undefined): string {
+  const lue = new Date(valeur.lueA);
+  const parties = fuseau ? partiesDuJour(lue, fuseau) : null;
+  const jour = parties ? parties.map((partie, rang) => String(partie).padStart(rang === 0 ? 4 : 2, '0')).join('-')
+    : valeur.lueA.slice(0, 10);
+  return libellesDesFormulaires.valeurDuDossier(jour, valeur.libelle);
+}
+
+/**
+ * Les valeurs du dossier que les réponses retenues ont reprises telles quelles : le serveur les comparera à la valeur
+ * courante. Une réponse que la personne a changée est la sienne, et ne part pas avec sa valeur du dossier.
+ */
+function reprises(
+  reponses: Readonly<Record<string, string>>,
+  preremplis: Preremplissages,
+): Readonly<Record<string, ValeurEmportee>> {
+  return Object.fromEntries(Object.entries(preremplis)
+    .filter(([question, valeur]) => (reponses[question] ?? '').trim() !== ''
+      && (reponses[question] ?? '').trim() === valeur.valeur.trim())
+    .map(([question, valeur]) => [question, { valeur: valeur.valeur, lueA: valeur.lueA }]));
+}
+
+function avecLesReprises(contenu: ContenuDeFormulaire, preremplis: Preremplissages): ContenuDeFormulaire {
+  const valeurs = reprises(contenu.reponses, preremplis);
+  return Object.keys(valeurs).length === 0 ? contenu : { ...contenu, preremplissages: valeurs };
+}
+
 /** Les codes cochés d'un choix multiple, conservé comme le serveur le lit : « A,B ». */
 export function codesChoisis(valeur: string): readonly string[] {
   return valeur.split(SEPARATEUR).map((code) => code.trim()).filter((code) => code !== '');
@@ -194,11 +245,23 @@ function illisibles(posees: readonly QuestionDeTournee[], donnee: (code: string)
  * fiche emporte les réponses retenues et les valeurs calculées, que le serveur recalcule et compare.
  *
  * @param aujourdhui date du jour de l'établissement, en jours depuis le 1970-01-01 (`jourDeLEtablissement`)
+ * @param preremplis les valeurs du dossier emportées pour ce formulaire (`preremplissagesDe`) : celles que les réponses
+ *                   reprennent partent avec la fiche, pour que le serveur les compare (ADR-0143)
  */
 export function construireFormulaire(
   formulaire: FormulaireDeTournee,
   reponses: Readonly<Record<string, string>>,
   aujourdhui = 0,
+  preremplis: Preremplissages = {},
+): Construction<ContenuDeFormulaire> {
+  const construit = construireSansLeDossier(formulaire, reponses, aujourdhui);
+  return 'erreur' in construit ? construit : { contenu: avecLesReprises(construit.contenu, preremplis) };
+}
+
+function construireSansLeDossier(
+  formulaire: FormulaireDeTournee,
+  reponses: Readonly<Record<string, string>>,
+  aujourdhui: number,
 ): Construction<ContenuDeFormulaire> {
   if (exigeLeLangage(formulaire)) {
     return construireAvecLeLangage(formulaire, evaluerLaVisite(formulaire, reponses, aujourdhui));

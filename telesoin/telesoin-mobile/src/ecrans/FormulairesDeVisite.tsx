@@ -7,7 +7,8 @@ import {
 } from '../intervenant/contrats';
 import {
   ajouterUneLigne, basculerUnChoix, codesChoisis, construireFormulaire, etatSurCetAppareil, evaluerLaVisite,
-  exigeLeLangage, libellesDesFormulaires, questionsDeLaSection, retirerLaDerniereLigne,
+  exigeLeLangage, libellesDesFormulaires, mentionDuDossier, Preremplissages, questionsDeLaSection,
+  reponsesPreremplies, retirerLaDerniereLigne,
 } from '../intervenant/formulaires';
 import { Evaluation } from '../intervenant/langage/evaluation';
 import { questionsPosees } from '../local/parcours';
@@ -19,30 +20,41 @@ import { Question } from './MesQuestionnaires';
  * Un formulaire que l'appareil ne sait pas rendre est nommé : la personne sait qu'il reste à remplir en ligne, ou que
  * l'application est à mettre à jour. Dates et choix multiples se saisissent ici depuis ADR-0129; calculs affichés en
  * direct, sections répétées, conditions et validations croisées depuis ADR-0140, évalués par le langage de l'appareil.
+ * Depuis ADR-0143, une question préremplie d'une donnée du dossier s'ouvre avec la valeur emportée, et l'écran dit de
+ * quand elle date : la personne la garde ou la corrige, et le serveur la compare au dossier au rejeu.
  */
 interface Proprietes {
   readonly formulaires: readonly FormulaireDeTournee[];
   /** Date du jour de l'établissement, en jours depuis le 1970-01-01 : ce que lit `aujourdhui()`. */
   readonly aujourdhui: number;
+  /** Les valeurs du dossier emportées pour un formulaire de l'usager visité (`preremplissagesDe`). */
+  readonly preremplissages: (formulaire: FormulaireDeTournee) => Preremplissages;
+  /** Fuseau de l'établissement, où se lit le jour de la lecture du dossier. */
+  readonly fuseau?: string;
   readonly mettreEnFile: (contenu: ContenuDeFormulaire) => Promise<void>;
 }
 
 type Reponses = Readonly<Record<string, string>>;
+/** « Valeur du dossier au … », par code de question préremplie. */
+type Mentions = Readonly<Record<string, string>>;
 
-export function FormulairesDeVisite({ formulaires, aujourdhui, mettreEnFile }: Proprietes) {
+export function FormulairesDeVisite({ formulaires, aujourdhui, preremplissages, fuseau, mettreEnFile }: Proprietes) {
   const [ouvert, setOuvert] = useState<string | null>(null);
   const [reponses, setReponses] = useState<Reponses>({});
   const [erreur, setErreur] = useState<string | null>(null);
   const [enCours, setEnCours] = useState(false);
 
-  const basculer = (code: string | null) => {
-    setOuvert(code);
-    setReponses({});
+  const basculer = (formulaire: FormulaireDeTournee | null) => {
+    setOuvert(formulaire?.code ?? null);
+    setReponses(formulaire ? reponsesPreremplies(preremplissages(formulaire)) : {});
     setErreur(null);
   };
 
+  const mentions = (formulaire: FormulaireDeTournee): Mentions => Object.fromEntries(
+    Object.entries(preremplissages(formulaire)).map(([question, valeur]) => [question, mentionDuDossier(valeur, fuseau)]));
+
   const envoyer = async (formulaire: FormulaireDeTournee) => {
-    const construit = construireFormulaire(formulaire, reponses, aujourdhui);
+    const construit = construireFormulaire(formulaire, reponses, aujourdhui, preremplissages(formulaire));
     if ('erreur' in construit) {
       setErreur(construit.erreur);
       return;
@@ -65,14 +77,15 @@ export function FormulairesDeVisite({ formulaires, aujourdhui, mettreEnFile }: P
       {formulaires.map((formulaire) => (
         <View key={formulaire.code} style={styles.bloc}>
           <EnTeteDuFormulaire formulaire={formulaire}
-            onPress={() => basculer(ouvert === formulaire.code ? null : formulaire.code)} />
+            onPress={() => basculer(ouvert === formulaire.code ? null : formulaire)} />
           {ouvert === formulaire.code ? (
             <>
               {exigeLeLangage(formulaire) ? (
                 <QuestionsEvaluees formulaire={formulaire} reponses={reponses} aujourdhui={aujourdhui}
-                  onChanger={setReponses} />
+                  mentions={mentions(formulaire)} onChanger={setReponses} />
               ) : questionsPosees(formulaire.questions, reponses).map((question) => (
                 <QuestionDeLaVisite key={question.code} question={question} valeur={reponses[question.code] ?? ''}
+                  mention={mentions(formulaire)[question.code]}
                   onRepondre={(valeur) => setReponses((actuelles) => ({ ...actuelles, [question.code]: valeur }))} />
               ))}
               <GrosBouton libelle={libellesDesFormulaires.mettreEnFile} enCours={enCours}
@@ -99,6 +112,7 @@ interface ProprietesEvaluees {
   readonly formulaire: FormulaireDeTournee;
   readonly reponses: Reponses;
   readonly aujourdhui: number;
+  readonly mentions: Mentions;
   readonly onChanger: (changer: (actuelles: Reponses) => Reponses) => void;
 }
 
@@ -121,7 +135,7 @@ function blocsDe(formulaire: FormulaireDeTournee): readonly Bloc[] {
 }
 
 /** Un formulaire à expressions : réévalué à chaque frappe, comme le serveur le fera au rejeu. */
-function QuestionsEvaluees({ formulaire, reponses, aujourdhui, onChanger }: ProprietesEvaluees) {
+function QuestionsEvaluees({ formulaire, reponses, aujourdhui, mentions, onChanger }: ProprietesEvaluees) {
   const evaluation = evaluerLaVisite(formulaire, reponses, aujourdhui);
   const repondre = (cle: string) => (valeur: string) => onChanger((actuelles) => ({ ...actuelles, [cle]: valeur }));
   return (
@@ -131,7 +145,7 @@ function QuestionsEvaluees({ formulaire, reponses, aujourdhui, onChanger }: Prop
           evaluation={evaluation} repondre={repondre} onChanger={onChanger} />
       ) : (
         <QuestionEvaluee key={bloc.question.code} question={bloc.question} cle={bloc.question.code}
-          reponses={reponses} evaluation={evaluation} repondre={repondre} />
+          reponses={reponses} evaluation={evaluation} repondre={repondre} mention={mentions[bloc.question.code]} />
       )))}
     </>
   );
@@ -176,10 +190,12 @@ interface ProprietesDeLaQuestionEvaluee {
   readonly reponses: Reponses;
   readonly evaluation: Evaluation;
   readonly repondre: (cle: string) => (valeur: string) => void;
+  /** « Valeur du dossier au … » d'une question préremplie (ADR-0143). */
+  readonly mention?: string;
 }
 
 /** Une question posée, avec ce que l'évaluation en dit sous elle : validation croisée fausse, réponse illisible. */
-function QuestionEvaluee({ question, cle, reponses, evaluation, repondre }: ProprietesDeLaQuestionEvaluee) {
+function QuestionEvaluee({ question, cle, reponses, evaluation, repondre, mention }: ProprietesDeLaQuestionEvaluee) {
   if (!evaluation.posees.includes(cle)) {
     return null;
   }
@@ -188,7 +204,7 @@ function QuestionEvaluee({ question, cle, reponses, evaluation, repondre }: Prop
   return (
     <View style={styles.bloc}>
       <QuestionDeLaVisite question={question} valeur={reponses[cle] ?? ''} onRepondre={repondre(cle)}
-        valeurCalculee={evaluation.calculs[cle]} />
+        valeurCalculee={evaluation.calculs[cle]} mention={mention} />
       {messages.length > 0 ? (
         <Text style={styles.avertissement} accessibilityLiveRegion="polite">{messages.join(' ')}</Text>
       ) : null}
@@ -202,10 +218,25 @@ interface ProprietesDeQuestion {
   readonly onRepondre: (valeur: string) => void;
   /** La valeur écrite d'une question calculée; vide quand le calcul est encore inconnu. */
   readonly valeurCalculee?: string;
+  /** « Valeur du dossier au … » d'une question préremplie (ADR-0143). */
+  readonly mention?: string;
 }
 
-/** Une question de la visite : calcul, date et choix multiple ici, les autres par le rendu commun. */
-function QuestionDeLaVisite({ question, valeur, onRepondre, valeurCalculee }: ProprietesDeQuestion) {
+/** Une question de la visite, et sous elle, si le dossier l'a préremplie, de quand date la valeur. */
+function QuestionDeLaVisite({ mention, ...proprietes }: ProprietesDeQuestion) {
+  if (!mention) {
+    return <ChampDeLaVisite {...proprietes} />;
+  }
+  return (
+    <View style={styles.bloc}>
+      <ChampDeLaVisite {...proprietes} />
+      <Text style={styles.mention} accessibilityLabel={mention}>{mention}</Text>
+    </View>
+  );
+}
+
+/** Le champ d'une question : calcul, date et choix multiple ici, les autres par le rendu commun. */
+function ChampDeLaVisite({ question, valeur, onRepondre, valeurCalculee }: Omit<ProprietesDeQuestion, 'mention'>) {
   if (question.type === 'CALCUL') {
     return (
       <View style={styles.carte} accessible accessibilityLabel={`${question.libelle} : ${valeurCalculee
@@ -267,6 +298,7 @@ const styles = StyleSheet.create({
   texte: { fontSize: theme.tailleTexte - 2, color: theme.texte },
   texteFort: { fontSize: theme.tailleTexte, color: theme.texte, fontWeight: '700' },
   valeurCalculee: { fontSize: theme.tailleValeur, color: theme.texte, fontWeight: '700' },
+  mention: { fontSize: theme.tailleTexte - 2, color: theme.texte, fontStyle: 'italic' },
   avertissement: {
     fontSize: theme.tailleTexte - 2,
     color: theme.texte,

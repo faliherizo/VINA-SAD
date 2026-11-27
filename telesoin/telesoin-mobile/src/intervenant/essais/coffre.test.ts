@@ -30,6 +30,24 @@ describe('Coffre chiffré de la tournée', () => {
     assert.deepEqual(await coffre.lire('paquet'), PAQUET);
   });
 
+  it('ADR-0143 : les valeurs du dossier emportées pour préremplir sont chiffrées avec le paquet et effacées avec lui',
+    async () => {
+      const temps = new HorlogeReglable(DEBUT);
+      const { coffre, stockage } = coffreChiffre(temps);
+      const paquet = { ...PAQUET, dossiers: PAQUET.dossiers.map((dossier) => ({ ...dossier,
+        preremplissages: [{ formulaire: 'IDENTITE', question: 'ALLERGIES', libelle: 'Allergies au dossier',
+          valeur: 'Pénicilline', lueA: '2026-11-20T12:00:00Z' }] })) };
+      await coffre.ecrire('paquet', paquet, paquet.expireA);
+
+      for (const fragment of ['Pénicilline', 'ALLERGIES', 'Allergies au dossier', 'preremplissages']) {
+        assert.equal(stockage.toutLeTexte().includes(fragment), false, `« ${fragment} » paraît en clair`);
+      }
+      assert.deepEqual(await coffre.lire('paquet'), paquet);
+      temps.avancer(24 * 3600 * 1000);
+      assert.equal(await coffre.lire('paquet'), null);
+      assert.equal(stockage.valeurs.size, 0);
+    });
+
   it('se donne à une autre personne vide, et garde tout pour la même (ADR-0118)', async () => {
     const { coffre } = coffreChiffre(new HorlogeReglable(DEBUT));
     await coffre.attribuerA('inf.a');

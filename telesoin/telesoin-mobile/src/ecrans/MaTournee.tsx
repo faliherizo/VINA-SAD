@@ -17,7 +17,7 @@ import {
   periodeExigee,
   refus,
 } from '../intervenant/saisie';
-import { formulairesDe, jourDeLEtablissement } from '../intervenant/formulaires';
+import { formulairesDe, jourDeLEtablissement, preremplissagesDe } from '../intervenant/formulaires';
 import { TraceDeSaisie } from '../intervenant/file-de-saisies';
 import { etatDeLaCarte, jourLocal } from '../intervenant/carte-de-tournee';
 import { bilan, expiration, libelleDeLaNature, libelleDeLEtat, libelles, lignesDeLElement, provenance, sansCarte } from '../intervenant/libelles';
@@ -223,6 +223,8 @@ function Visite({ paquet, visite, ouverte, basculer, tournee, apresSaisie }: Pro
           <FormulairesDeVisite
             formulaires={formulairesDe(paquet, visite)}
             aujourdhui={jourDeLEtablissement(new Date(), paquet.fuseau)}
+            preremplissages={(formulaire) => preremplissagesDe(paquet, visite, formulaire)}
+            fuseau={paquet.fuseau}
             mettreEnFile={async (contenu) => {
               await tournee.file.remplir(visite, contenu);
               await apresSaisie();

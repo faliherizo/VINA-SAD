@@ -85,6 +85,20 @@ export interface FormulaireDeTournee extends Omit<QuestionnaireAremplir, 'questi
   readonly validations?: readonly ValidationDeTournee[];
 }
 
+/**
+ * Une valeur du dossier emportée pour préremplir une question hors ligne (critère 6.8, ADR-0143) : celles que les
+ * questions des formulaires emportés déclarent, et rien d'autre, datées de leur lecture à la composition du paquet.
+ */
+export interface PreremplissageDeTournee {
+  readonly formulaire: string;
+  readonly question: string;
+  /** La source telle que l'écran la nomme, « Nom (fiche de l'usager) ». */
+  readonly libelle: string;
+  readonly valeur: string;
+  /** Instant de la lecture, ISO 8601 : l'écran dit « valeur du dossier au … », le serveur la compare au rejeu. */
+  readonly lueA: string;
+}
+
 export interface DossierDeTournee {
   readonly usager: string;
   readonly nom: string;
@@ -95,6 +109,8 @@ export interface DossierDeTournee {
   readonly plansALire?: readonly PlanDeTournee[];
   /** Codes des formulaires qui s'appliquent à la personne. */
   readonly formulaires?: readonly string[];
+  /** Valeurs du dossier qui préremplissent leurs questions (ADR-0143); absentes d'un serveur antérieur. */
+  readonly preremplissages?: readonly PreremplissageDeTournee[];
 }
 
 export interface PaquetDeTournee {
@@ -171,11 +187,19 @@ export interface ContenuDeConfirmation {
   readonly preuve?: PreuveEnvoyee;
 }
 
+/** Une valeur du dossier emportée qu'une réponse a reprise telle quelle, renvoyée pour être comparée (ADR-0143). */
+export interface ValeurEmportee {
+  readonly valeur: string;
+  readonly lueA: string;
+}
+
 /** Un formulaire rempli : la version emportée et les réponses aux questions posées. */
 export interface ContenuDeFormulaire {
   readonly code: string;
   readonly numeroVersion: number;
   readonly reponses: Readonly<Record<string, string>>;
+  /** Les valeurs du dossier que les réponses ont reprises, par code de question; absentes s'il n'y en a pas. */
+  readonly preremplissages?: Readonly<Record<string, ValeurEmportee>>;
 }
 
 export interface ContenuDeNote {
