@@ -25,25 +25,67 @@ import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 
 /**
- * Les cas partagés avec l'évaluateur du navigateur (ADR-0032) : un seul fichier JSON, lu par cette
- * suite et par {@code expressions.spec.ts}. Si l'une des deux implémentations s'écarte, l'une des
- * deux suites échoue — c'est la preuve que le serveur et l'écran rendent le même verdict.
+ * Les vecteurs de conformité du langage d'expressions (ADR-0032, ADR-0140) : un seul fichier JSON, rangé hors de
+ * tout module ({@code telesoin/langage-d-expressions}), rejoué par cette suite — qui en fait la spécification
+ * exécutable du serveur —, par {@code expressions.spec.ts} (navigateur) et par {@code langage-d-expressions.test.ts}
+ * (application mobile, remplissage hors ligne). Si l'une des implémentations s'écarte, l'une des suites échoue.
  */
-@DisplayName("Langage d'expressions — cas partagés avec le navigateur (critère 4.3)")
+@DisplayName("Langage d'expressions — vecteurs de conformité communs au serveur, au navigateur et au mobile (4.3, 6.8)")
 class ExpressionsCasPartagesTest {
 
-    static final Path CAS = Path.of("..", "..", "telesoin-ui", "src", "app", "partage",
-            "expressions-cas-partages.json");
+    static final Path CAS = Path.of("..", "..", "langage-d-expressions", "vecteurs-de-conformite.json");
 
     @SuppressWarnings("unchecked")
     static Map<String, Object> cas() throws IOException {
         return (Map<String, Object>) LecteurJson.lire(Files.readString(CAS, StandardCharsets.UTF_8));
+    }
+
+    @Test
+    @DisplayName("les vecteurs sont ceux de la version du langage que le serveur évalue")
+    void version() throws IOException {
+        assertThat(cas().get("versionDuLangage")).isEqualTo(Expression.VERSION_DU_LANGAGE);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    @DisplayName("les vecteurs éprouvent chaque fonction, chaque opérateur et chaque famille de cas limites")
+    void couvertureDeLaGrammaire() throws IOException {
+        List<Map<String, Object>> expressions = (List<Map<String, Object>>) cas().get("expressions");
+        String toutes = expressions.stream().filter(unCas -> unCas.containsKey("expression"))
+                .map(unCas -> (String) unCas.get("expression")).collect(Collectors.joining("\n"));
+        Fonctions.noms().forEach(nom -> assertThat(toutes).as("fonction %s", nom).contains(nom + "("));
+        List.of("+", "-", "*", "/", "=", "!=", "<", "<=", ">", ">=", " et ", " ou ", "non ", "vrai", "faux", "'")
+                .forEach(operateur -> assertThat(toutes).as("opérateur %s", operateur).contains(operateur));
+        Map<String, Long> parFamille = expressions.stream().collect(Collectors.groupingBy(
+                ExpressionsCasPartagesTest::famille, Collectors.counting()));
+        assertThat(parFamille).as("familles de vecteurs").containsKeys("erreur", "nul", "nombre", "texte", "booleen",
+                "jour", "liste");
+        assertThat(parFamille.get("erreur")).as("erreurs d'analyse").isGreaterThanOrEqualTo(40);
+        assertThat(parFamille.get("jour") + count(expressions, "date(")).as("dates").isGreaterThanOrEqualTo(40);
+        assertThat(count(expressions, "arrondi(")).as("arrondis").isGreaterThanOrEqualTo(20);
+        assertThat(count(expressions, "/ 0") + count(expressions, "/0")).as("divisions par zéro")
+                .isGreaterThanOrEqualTo(8);
+    }
+
+    private static String famille(Map<String, Object> unCas) {
+        if (unCas.containsKey("erreur")) {
+            return "erreur";
+        }
+        String attendu = (String) unCas.get("attendu");
+        return attendu.contains(":") ? attendu.substring(0, attendu.indexOf(':')) : attendu;
+    }
+
+    private static long count(List<Map<String, Object>> expressions, String motif) {
+        return expressions.stream().map(unCas -> (String) unCas.get("expression"))
+                .filter(expression -> expression != null && expression.contains(motif)).count();
     }
 
     @TestFactory
@@ -52,7 +94,7 @@ class ExpressionsCasPartagesTest {
         Map<String, Object> cas = cas();
         long aujourdhui = LocalDate.parse((String) cas.get("aujourdhui")).toEpochDay();
         List<Map<String, Object>> expressions = (List<Map<String, Object>>) cas.get("expressions");
-        assertThat(expressions).as("cas d'expressions lus").hasSizeGreaterThan(100);
+        assertThat(expressions).as("cas d'expressions lus").hasSizeGreaterThanOrEqualTo(150);
         return expressions.stream().map(unCas -> DynamicTest.dynamicTest((String) unCas.get("nom"),
                 () -> verifier(unCas, aujourdhui)));
     }

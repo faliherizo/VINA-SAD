@@ -4,9 +4,11 @@ import {
   NUL,
   VRAI,
   Valeur,
+  estBlanc,
   lireJour,
   lireNombre,
   pourLaFiche,
+  rogner,
   texte,
 } from './expressions';
 import { Traduction, livre } from '../noyau/textes-livres';
@@ -81,10 +83,10 @@ const CLE_REPETEE = /^(.+)\[([0-9]{1,3})\]$/;
 
 /** Valeur d'une réponse brute dans le langage d'expressions, selon le type de la question. */
 export function valeurDeLaReponse(question: QuestionEvaluee, brute: string | null | undefined): Valeur {
-  if (brute == null || brute.trim().length === 0) {
+  if (brute == null || estBlanc(brute)) {
     return NUL;
   }
-  const reponse = brute.trim();
+  const reponse = rogner(brute);
   switch (question.type) {
     case 'NUMERIQUE':
       return lireNombre(reponse);
@@ -113,7 +115,7 @@ export function estRecevable(question: QuestionEvaluee, valeur: string): boolean
     case 'NUMERIQUE':
       return /^-?\d+([.,]\d+)?$/.test(valeur);
     case 'DATE':
-      return lireJour(valeur.trim()).nature !== 'nul';
+      return lireJour(rogner(valeur)).nature !== 'nul';
     case 'CHOIX_MULTIPLE': {
       const codes = codesChoisis(valeur);
       return (
@@ -130,7 +132,7 @@ export function estRecevable(question: QuestionEvaluee, valeur: string): boolean
 function codesChoisis(reponse: string): string[] {
   return reponse
     .split(',')
-    .map((code) => code.trim())
+    .map(rogner)
     .filter((code) => code.length > 0);
 }
 
@@ -218,6 +220,10 @@ class Evaluateur {
       }
       if (groupe && repetee) {
         const rang = Number(repetee[2]);
+        if (rang > 0 && String(rang) !== repetee[2]) {
+          this.signaler(cle, 'INCONNUE', question.code, this.t('ecran.evaluation-formulaire.rang-sans-zero', { cle }));
+          continue;
+        }
         if (rang < 1 || rang > groupe.maximum) {
           this.signaler(cle, 'INCONNUE', question.code, this.t('ecran.evaluation-formulaire.lignes-au-plus', { groupe: groupe.libelle, maximum: groupe.maximum }));
           continue;
@@ -229,7 +235,7 @@ class Evaluateur {
 
   private traiter(question: QuestionEvaluee, cle: string, rang: number): void {
     const brute = Object.prototype.hasOwnProperty.call(this.reponses, cle) ? this.reponses[cle] : undefined;
-    const saisie = brute != null && brute.trim().length > 0;
+    const saisie = brute != null && !estBlanc(brute);
     if (!this.estPosee(question, rang)) {
       if (saisie) {
         this.signaler(cle, 'HORS_PARCOURS', question.code, this.t('ecran.evaluation-formulaire.hors-parcours', { question: question.libelle }));
@@ -257,8 +263,8 @@ class Evaluateur {
       this.signaler(cle, 'IRRECEVABLE', question.code, this.t('ecran.evaluation-formulaire.non-recevable', { question: question.libelle }));
       return;
     }
-    this.retenues[cle] = valeur.trim();
-    this.brutes.set(cle, valeur.trim());
+    this.retenues[cle] = rogner(valeur);
+    this.brutes.set(cle, rogner(valeur));
     this.valeurs.set(cle, valeurDeLaReponse(question, valeur));
   }
 

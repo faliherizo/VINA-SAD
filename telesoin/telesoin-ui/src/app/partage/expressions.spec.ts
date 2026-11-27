@@ -1,4 +1,4 @@
-import cas from './expressions-cas-partages.json';
+import cas from '../../../../langage-d-expressions/vecteurs-de-conformite.json';
 import {
   SectionEvaluee,
   ValidationEvaluee,

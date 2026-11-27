@@ -47,6 +47,11 @@ public final class Fonctions {
     private Fonctions() {
     }
 
+    /** Les noms des fonctions — ce que les vecteurs de conformité doivent tous éprouver. */
+    static java.util.Set<String> noms() {
+        return ARITES.keySet();
+    }
+
     static boolean existe(String nom) {
         return ARITES.containsKey(nom);
     }

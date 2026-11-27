@@ -516,13 +516,30 @@ export interface Environnement {
 }
 
 /** Retire les caractères de contrôle et les espaces de bord, comme {@code String.trim()} en Java. */
-function rogner(source: string): string {
+export function rogner(source: string): string {
   let debut = 0;
   let fin = source.length;
   while (debut < fin && source.charCodeAt(debut) <= 32) debut++;
   while (fin > debut && source.charCodeAt(fin - 1) <= 32) fin--;
   return source.substring(debut, fin);
 }
+
+/**
+ * Vide au sens de {@code String.isBlank()} en Java (ADR-0140) : les blancs de {@code Character.isWhitespace}, qui
+ * excluent l'espace insécable. {@code trim()} de JavaScript l'ôte, lui : « 12 » suivi d'un espace insécable était un
+ * nombre ici et une réponse illisible au serveur.
+ */
+export function estBlanc(source: string): boolean {
+  for (let rang = 0; rang < source.length; rang++) {
+    if (!BLANCS_JAVA.has(source.charCodeAt(rang))) return false;
+  }
+  return true;
+}
+
+const BLANCS_JAVA: ReadonlySet<number> = new Set([
+  9, 10, 11, 12, 13, 0x1c, 0x1d, 0x1e, 0x1f, 0x20, 0x1680, 0x2000, 0x2001, 0x2002, 0x2003, 0x2004, 0x2005, 0x2006,
+  0x2008, 0x2009, 0x200a, 0x2028, 0x2029, 0x205f, 0x3000,
+]);
 
 /** Une expression analysée : son texte et son arbre. Une expression invalide ne se construit pas. */
 export class Expression {
