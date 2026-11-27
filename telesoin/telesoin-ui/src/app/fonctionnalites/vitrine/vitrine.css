@@ -455,13 +455,14 @@
 
 .critere__bouton:hover { background: var(--ts-surface-attenuee); }
 
-.critere__bouton::before {
+/* Le signe est décoratif : dans un élément masqué aux technologies d'aide, il n'entre pas dans le nom du bouton,
+   qui annonce déjà son état par « aria-expanded ». */
+.critere__signe::before {
   content: '▸';
-  grid-row: 1 / span 2;
   color: var(--ts-accent);
 }
 
-.critere__bouton[aria-expanded='true']::before { content: '▾'; }
+.critere__bouton[aria-expanded='true'] .critere__signe::before { content: '▾'; }
 
 .critere__id {
   font-family: var(--ts-police-chiffres);
@@ -518,7 +519,8 @@
 .cas__lien {
   display: inline-flex;
   align-items: center;
-  min-height: 1.5rem;
+  /* 44 px : la vitrine est une page grand public (WCAG 2.5.8, porté à 44 px par la règle du projet). */
+  min-height: var(--ts-cible-min);
   margin-left: var(--ts-espace-2);
   color: var(--ts-accent);
 }

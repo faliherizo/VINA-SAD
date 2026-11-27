@@ -201,6 +201,7 @@ interface SectionFilmee {
                             [attr.aria-controls]="idDuPanneau(critere.id)"
                             (click)="basculer(critere.id)"
                           >
+                            <span class="critere__signe" aria-hidden="true"></span>
                             <span class="critere__id">{{ critere.id }}</span>
                             <span class="critere__nom" lang="fr">{{ critere.titre }}</span>
                             <span class="critere__meta">
