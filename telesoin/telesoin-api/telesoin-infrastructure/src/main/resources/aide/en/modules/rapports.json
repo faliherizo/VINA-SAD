@@ -86,6 +86,34 @@
     },
     {
       "surface": "WEB",
+      "chemin": "/tableaux-de-bord",
+      "titre": "Analytical dashboards",
+      "pourQui": "Clinical manager, evaluation",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Compose your own graphical dashboards on the establishment's analytical views — requests, planned occurrences, services rendered —, save, share and refresh them. Clients are pseudonymized; the views and their columns are those of the data dictionary, as in the report builder."
+        },
+        {
+          "titre": "Compose a tile",
+          "texte": "Choose an “Analytical view”, then the “Chart type”: bars, lines (a line follows a dated or numeric column), donut (the parts of a whole: number of rows or sum) or indicator (a single value). Choose the “Measure” — number of rows, sum, average, minimum or maximum of a numeric column — and, except for an indicator, the column to “Group by”; a dated column breaks down by day, month or year. Give a “Tile title”: it also names the chart for screen readers."
+        },
+        {
+          "titre": "Preview and dashboard",
+          "texte": "“Show the preview” reads the view and draws the chart; “Add to the dashboard” adds it as a tile (twelve at most). Under each chart, “Data table” opens the same values as a table, by keyboard or mouse. A donut shows its five largest parts and gathers the others under “Others”; bars stop at 50 groups and say so."
+        },
+        {
+          "titre": "Save, share, refresh",
+          "texte": "Name the dashboard, then “Save as a new dashboard”. With the sharing right, it can be shown to the whole establishment. A dashboard keeps only its definitions: “Open” reads it again with today's data, under your rights, and “Refresh the dashboard” reads each tile again. Only its author updates or deletes it."
+        },
+        {
+          "titre": "If something goes wrong",
+          "texte": "“Dashboards not enabled”: the establishment's administration enables the builder with the “constructeurDeRapports” parameter of the “rapports” module. “Chart unavailable”: the message says what to change — an undated column, a donut with too many groups, a tile whose column has left the dictionary. For an establishment BI tool (Metabase, Power BI…), operations opens an analytical read account."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
       "chemin": "/extraction",
       "titre": "Extraction of evaluation data",
       "pourQui": "Evaluation, clinical manager",

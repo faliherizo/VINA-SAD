@@ -329,6 +329,14 @@ const ECRANS: readonly Ecran[] = [
     rangees: [],
   },
   {
+    // Critère 11.3 — tableaux de bord graphiques sur les vues analytiques (ADR-0139).
+    nom: 'Tableaux de bord analytiques',
+    compte: 'pilote' as const,
+    chemin: '/tableaux-de-bord',
+    pret: '.ts-carte',
+    rangees: [],
+  },
+  {
     // Critère 11.3 — comptes de lecture analytique, tenus par l'exploitation (ADR-0098).
     nom: 'Lecture analytique',
     compte: 'exploitation' as const,

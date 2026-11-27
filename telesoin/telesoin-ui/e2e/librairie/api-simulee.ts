@@ -12,6 +12,7 @@ import { simulerLesLibelles } from './libelles-simules';
 import { simulerLImportDeDemarrage } from './import-de-demarrage-simule';
 import { simulerLesClientsExternes } from './clients-externes-simules';
 import { simulerLExploitationAutonome } from './exploitation-autonome-simulee';
+import { simulerLesTableauxDeBord } from './tableaux-de-bord-simules';
 import { simulerLesCharges } from './charges-simulees';
 import { simulerLeSuiviDesInterventions } from './suivi-des-interventions-simule';
 import { simulerLesNotesProgressives } from './notes-progressives-simulees';
@@ -742,7 +743,7 @@ const ECRANS_WEB: readonly string[] = [
   '/soutien', '/exploitation/soutien',
   '/signatures', '/signatures/regles',
   '/exploitation/notes-de-version', '/regles-de-consignation', '/libelles-de-l-interface', '/clients-externes', '/import-de-demarrage',
-  '/constructeur-de-rapports', '/exploitation/lecture-analytique',
+  '/constructeur-de-rapports', '/exploitation/lecture-analytique', '/tableaux-de-bord',
 ];
 const ONGLETS_MOBILES: readonly string[] = ['taches', 'questionnaires', 'messages', 'sante', 'fiches', 'compte'];
 
@@ -2733,6 +2734,8 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
   await simulerLesClientsExternes(page);
   // Critère 11.3 (ADR-0098) : constructeur de rapports et comptes de lecture analytique.
   await simulerLExploitationAutonome(page);
+  // Critère 11.3 (ADR-0139) : tableaux de bord graphiques, sur le catalogue du constructeur.
+  await simulerLesTableauxDeBord(page);
 
   await page.route('**/api/organisation/mes-equipes', async (route) => {
     await route.fulfill({ json: [ORGANISATION_SIMULEE.equipes[0]] as object });

@@ -1,0 +1,52 @@
+{
+  "graphiques": {
+    "BARRES:etat": {
+      "type": "BARRES", "tronque": false,
+      "points": [
+        { "etiquette": "ANALYSEE", "vide": false, "valeur": 4, "autres": false },
+        { "etiquette": "FERMEE", "vide": false, "valeur": 9, "autres": false },
+        { "etiquette": "RECUE", "vide": false, "valeur": 12, "autres": false },
+        { "etiquette": "", "vide": true, "valeur": 1, "autres": false }
+      ]
+    },
+    "LIGNES:recue_a": {
+      "type": "LIGNES", "tronque": false,
+      "points": [
+        { "etiquette": "2026-07-01", "vide": false, "valeur": 30.5, "autres": false },
+        { "etiquette": "2026-08-01", "vide": false, "valeur": 26, "autres": false },
+        { "etiquette": "2026-09-01", "vide": false, "valeur": 21.25, "autres": false },
+        { "etiquette": "2026-10-01", "vide": false, "valeur": 18, "autres": false },
+        { "etiquette": "2026-11-01", "vide": false, "valeur": 12.75, "autres": false }
+      ]
+    },
+    "ANNEAU:service": {
+      "type": "ANNEAU", "tronque": false,
+      "points": [
+        { "etiquette": "Soins de plaie", "vide": false, "valeur": 14, "autres": false },
+        { "etiquette": "Aide à domicile", "vide": false, "valeur": 8, "autres": false },
+        { "etiquette": "Soins palliatifs", "vide": false, "valeur": 5, "autres": false },
+        { "etiquette": "Ergothérapie", "vide": false, "valeur": 3, "autres": false },
+        { "etiquette": "Nutrition", "vide": false, "valeur": 2, "autres": false },
+        { "etiquette": "", "vide": true, "valeur": 4, "autres": true }
+      ]
+    },
+    "INDICATEUR:": {
+      "type": "INDICATEUR", "tronque": false,
+      "points": [{ "etiquette": "", "vide": true, "valeur": 26, "autres": false }]
+    }
+  },
+  "refus": {
+    "ANNEAU:usager": "Plus de 1000 groupes : un anneau ne les montrerait pas. Choisissez des barres, ou filtrez."
+  },
+  "tableauPartage": {
+    "identifiant": "c3000000-0000-4000-8000-000000000001",
+    "nom": "Suivi régional",
+    "partage": "ETABLISSEMENT",
+    "mien": false,
+    "modifieA": "2026-11-25T15:00:00Z",
+    "tuiles": [
+      { "titre": "Demandes par état", "graphique": { "vue": "demandes", "type": "BARRES", "mesure": { "agregat": "COMPTE", "colonne": null }, "regroupement": { "colonne": "etat", "granularite": "VALEUR" }, "filtres": [] } },
+      { "titre": "Demandes reçues", "graphique": { "vue": "demandes", "type": "INDICATEUR", "mesure": { "agregat": "COMPTE", "colonne": null }, "regroupement": null, "filtres": [] } }
+    ]
+  }
+}
