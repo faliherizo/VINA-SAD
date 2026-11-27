@@ -59,3 +59,6 @@
 2. L'ajustement se fait derrière le port déjà en place (format, service, canal) — le comportement de base n'est pas
    refait.
 3. Le critère est rejoué contre le service réel; il passe à ✅ quand la preuve automatisée existe sur ce service.
+
+Les doublures qui imitent ces dépendances, leur classement et les produits VINA proposés pour remplacer celles dont les
+fonctionnalités sont connues : [`02_architecture/16_doublures_et_produits_vina.md`](02_architecture/16_doublures_et_produits_vina.md).
