@@ -10,6 +10,10 @@ import { aUnePageSuivante, accumuler } from '../../partage/modeles-pagination';
 import { PanneauDeSignature } from '../../partage/panneau-de-signature';
 import { refusEnClair } from '../../partage/refus-en-clair';
 import { CiblageDesTypesDePlan } from './ciblage-des-types-de-plan';
+import { GabaritsDePlan } from './gabarits-de-plan';
+import { LectureDesRegistres } from './lecture-des-registres';
+import { RegistresDuPlan } from './registres-du-plan';
+import { GabaritDePlan, ServiceGabaritsDePlan, inscriptionsAReviser, selonLaLangue } from './service-gabarits-de-plan';
 import {
   Comparaison,
   ContenuSaisi,
@@ -33,7 +37,7 @@ import {
   natureEnClair,
   valeurEnClair,
 } from './service-plans-d-intervention';
-import { libellesDeLEcran } from '../../noyau/libelles';
+import { LibellesDeLInterface, libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_PLANS_D_INTERVENTION } from './libelles-plans-d-intervention';
 import { LIBELLES_SERVICE_PLANS_D_INTERVENTION } from './libelles-service-plans-d-intervention';
 import { LIBELLES_REFUS_EN_CLAIR } from '../../partage/libelles-refus-en-clair';
@@ -60,12 +64,16 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
  * <p>À l'ouverture, seuls les types que la règle de consignation (Devis 4.1) et le ciblage (Devis 4.9)
  * permettent sont proposés; les autres sont nommés avec leur raison, en clair (ADR-0056). Le pilotage cible
  * les types de plan sur le même écran.
+ *
+ * <p>Un type qui suit un gabarit (ADR-0142) rend ses rubriques : les éléments sous les noms du gabarit, s'il en
+ * prévoit, et ses registres — constats, directives, révisions — numérotés, datés, paraphés, clos sans s'effacer. Le
+ * pilotage importe et active les gabarits sur le même écran.
  */
 @Component({
   selector: 'ts-plans-d-intervention',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AnnonceDuRefus, CiblageDesTypesDePlan, DateRegionale, FormsModule, NgTemplateOutlet, PanneauDeSignature,
-    RouterLink],
+  imports: [AnnonceDuRefus, CiblageDesTypesDePlan, DateRegionale, FormsModule, GabaritsDePlan, LectureDesRegistres,
+    NgTemplateOutlet, PanneauDeSignature, RegistresDuPlan, RouterLink],
   styles: `
     .ts-carte + .ts-carte {
       margin-top: var(--ts-espace-5);
@@ -401,14 +409,15 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
                 </div>
                 <div class="champ">
                   <label for="plan-type">{{ t('ecran.plans-d-intervention.type-de-plan') }}</label>
-                  <select id="plan-type" class="ts-champ__controle" name="type" [(ngModel)]="typeChoisi" required
-                          aria-describedby="plan-type-aide">
+                  <select id="plan-type" class="ts-champ__controle" name="type" [ngModel]="typeChoisi" required
+                          (ngModelChange)="changerDeType($event)" aria-describedby="plan-type-aide plan-gabarit-aide">
                     <option value="">—</option>
                     @for (type of types(); track type.identifiant) {
                       <option [value]="type.identifiant">{{ type.libelle }}</option>
                     }
                   </select>
                   <p class="aide" id="plan-type-aide">{{ caracteresDuType() }}</p>
+                  <p class="aide" id="plan-gabarit-aide">{{ gabaritEnClair(gabarit()) }}</p>
                 </div>
                 <div class="champ">
                   <label for="plan-titre">{{ t('ecran.plans-d-intervention.titre-du-plan') }}</label>
@@ -468,6 +477,8 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
                 }
               </dd>
             }
+            <dt>{{ t('ecran.plans-d-intervention.gabarit') }}</dt>
+            <dd>{{ gabaritEnClair(lu.gabarit ?? null) }}</dd>
             <dt>{{ t('ecran.plans-d-intervention.version-en-vigueur-2') }}</dt>
             <dd>{{ lu.versionEnVigueur ? t('ecran.plans-d-intervention.version', { versionEnVigueur: lu.versionEnVigueur }) : t('ecran.plans-d-intervention.aucune-la-premiere-version-est-a-venir') }}</dd>
           </dl>
@@ -510,24 +521,27 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
                       <dt>{{ t('ecran.plans-d-intervention.motif-de-cessation') }}</dt>
                       <dd>{{ element.suivi.motifDeCessation }}</dd>
                     }
-                    <dt>{{ t('ecran.plans-d-intervention.problematique') }}</dt>
+                    <dt>{{ champDe(lu.gabarit, 'problematique', t('ecran.plans-d-intervention.problematique')) }}</dt>
                     <dd>{{ element.intention.problematique }}</dd>
                     @if (element.intention.problemeDeSanteLibelle) {
                       <dt>{{ t('ecran.plans-d-intervention.probleme-du-dossier') }}</dt>
                       <dd>{{ element.intention.problemeDeSanteLibelle }}</dd>
                     }
-                    <dt>{{ t('ecran.plans-d-intervention.moyens') }}</dt>
+                    <dt>{{ champDe(lu.gabarit, 'moyens', t('ecran.plans-d-intervention.moyens')) }}</dt>
                     <dd>{{ element.intention.moyens }}</dd>
-                    <dt>{{ t('ecran.plans-d-intervention.responsables') }}</dt>
+                    <dt>{{ champDe(lu.gabarit, 'responsables', t('ecran.plans-d-intervention.responsables')) }}</dt>
                     <dd>{{ responsablesEnClair(element.responsables) }}</dd>
-                    <dt>{{ t('ecran.plans-d-intervention.echeance') }}</dt>
+                    <dt>{{ champDe(lu.gabarit, 'echeance', t('ecran.plans-d-intervention.echeance')) }}</dt>
                     <dd>{{ element.suivi.echeance ? (element.suivi.echeance | date: 'mediumDate') : t('ecran.plans-d-intervention.aucune') }}</dd>
-                    <dt>{{ t('ecran.plans-d-intervention.resultat-attendu') }}</dt>
+                    <dt>{{ champDe(lu.gabarit, 'resultat-attendu', t('ecran.plans-d-intervention.resultat-attendu')) }}</dt>
                     <dd>{{ valeur(element.suivi.resultatAttendu) }}</dd>
-                    <dt>{{ t('ecran.plans-d-intervention.resultat-atteint') }}</dt>
+                    <dt>{{ champDe(lu.gabarit, 'resultat-atteint', t('ecran.plans-d-intervention.resultat-atteint')) }}</dt>
                     <dd>{{ valeur(element.suivi.resultatAtteint) }}</dd>
                   </dl>
                 </article>
+              }
+              @if (lu.gabarit; as gabaritDuPlan) {
+                <ts-lecture-des-registres [gabarit]="gabaritDuPlan" [inscriptions]="version.inscriptions" />
               }
             </div>
             @if (choisi(); as usager) {
@@ -610,6 +624,13 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
                 <li class="vide">{{ t('ecran.plans-d-intervention.aucun-element-n-a-change-entre-ces-deux') }}</li>
               }
             </ul>
+            @if ((resultat.inscriptions ?? []).length > 0) {
+              <ul class="changements" [attr.aria-label]="t('ecran.plans-d-intervention.inscriptions-changees')">
+                @for (changement of resultat.inscriptions; track changement.inscription) {
+                  <li><span class="nature">{{ changement.natureEnClair }}</span> : {{ t('ecran.plans-d-intervention.inscription-changee', { rubrique: rubrique(lu.gabarit, changement.section), numero: changement.numero }) }}</li>
+                }
+              </ul>
+            }
           }
         </div>
       </section>
@@ -617,6 +638,7 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
 
     @if (peutCibler()) {
       <ts-ciblage-des-types-de-plan />
+      <ts-gabarits-de-plan />
     }
 
     <ng-template #editeur>
@@ -627,12 +649,17 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
                  [(ngModel)]="contenu.enVigueurLe" />
         </div>
       </div>
+      @if (gabarit(); as gabaritSuivi) {
+        <ts-registres-du-plan [gabarit]="gabaritSuivi" [inscriptions]="contenu.inscriptions ?? []"
+                              [jour]="contenu.enVigueurLe" />
+      }
+      @if (avecElements()) {
       @for (element of contenu.elements; track $index; let i = $index) {
         <fieldset class="element">
           <legend>{{ t(element.cle ? 'ecran.plans-d-intervention.element' : 'ecran.plans-d-intervention.element-nouveau', { i: i + 1 }) }}</legend>
           <div class="grille">
             <div class="champ">
-              <label [for]="'problematique-' + i">{{ t('ecran.plans-d-intervention.problematique') }}</label>
+              <label [for]="'problematique-' + i">{{ champ('problematique', t('ecran.plans-d-intervention.problematique')) }}</label>
               <textarea [id]="'problematique-' + i" class="ts-champ__controle" [name]="'problematique-' + i" rows="2"
                         maxlength="1000" required [(ngModel)]="element.problematique"></textarea>
             </div>
@@ -647,22 +674,22 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
               </select>
             </div>
             <div class="champ">
-              <label [for]="'objectif-' + i">{{ t('ecran.plans-d-intervention.objectif') }}</label>
+              <label [for]="'objectif-' + i">{{ champ('objectif', t('ecran.plans-d-intervention.objectif')) }}</label>
               <textarea [id]="'objectif-' + i" class="ts-champ__controle" [name]="'objectif-' + i" rows="2"
                         maxlength="1000" required [(ngModel)]="element.objectif"></textarea>
             </div>
             <div class="champ">
-              <label [for]="'moyens-' + i">{{ t('ecran.plans-d-intervention.moyens-et-interventions') }}</label>
+              <label [for]="'moyens-' + i">{{ champ('moyens', t('ecran.plans-d-intervention.moyens-et-interventions')) }}</label>
               <textarea [id]="'moyens-' + i" class="ts-champ__controle" [name]="'moyens-' + i" rows="2"
                         maxlength="2000" required [(ngModel)]="element.moyens"></textarea>
             </div>
             <div class="champ">
-              <label [for]="'echeance-' + i">{{ t('ecran.plans-d-intervention.echeance-facultative') }}</label>
+              <label [for]="'echeance-' + i">{{ champ('echeance', t('ecran.plans-d-intervention.echeance-facultative')) }}</label>
               <input [id]="'echeance-' + i" type="date" class="ts-champ__controle" [name]="'echeance-' + i"
                      [(ngModel)]="element.echeance" />
             </div>
             <div class="champ">
-              <label [for]="'attendu-' + i">{{ t('ecran.plans-d-intervention.resultat-attendu-facultatif') }}</label>
+              <label [for]="'attendu-' + i">{{ champ('resultat-attendu', t('ecran.plans-d-intervention.resultat-attendu-facultatif')) }}</label>
               <textarea [id]="'attendu-' + i" class="ts-champ__controle" [name]="'attendu-' + i" rows="2"
                         maxlength="1000" [(ngModel)]="element.resultatAttendu"></textarea>
             </div>
@@ -689,7 +716,7 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
             }
           </div>
           <div>
-            <p class="champ"><strong>{{ t('ecran.plans-d-intervention.responsables') }}</strong></p>
+            <p class="champ"><strong>{{ champ('responsables', t('ecran.plans-d-intervention.responsables')) }}</strong></p>
             <ul class="responsables">
               @for (responsable of element.responsables; track $index; let r = $index) {
                 <li>
@@ -753,6 +780,7 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
       <div class="actions">
         <button type="button" class="ts-bouton ts-bouton--discret" (click)="ajouterUnElement()">{{ t('ecran.plans-d-intervention.ajouter-un-element') }}</button>
       </div>
+      }
       @if (erreurDEnregistrement()) {
         <p class="erreur" role="alert" [tsRefusDuServeur]="erreurDEnregistrement()">{{ erreurDEnregistrement() }}</p>
       }
@@ -769,6 +797,8 @@ export class PlansDIntervention {
   private readonly notifications = inject(Notifications);
   private readonly contexte = inject(ContexteUtilisateur);
   private readonly route = inject(ActivatedRoute);
+  private readonly gabarits = inject(ServiceGabaritsDePlan);
+  private readonly langue = inject(LibellesDeLInterface).langueServie;
 
   protected readonly usagers = signal<readonly UsagerTrouve[]>([]);
   protected readonly choisi = signal<UsagerTrouve | null>(null);
@@ -788,6 +818,13 @@ export class PlansDIntervention {
   protected readonly problemes = signal<readonly ProblemeDuDossier[]>([]);
   protected readonly possibles = signal<ResponsablesPossibles>({ equipes: [], intervenants: [] });
   protected readonly mode = signal<'ouverture' | 'revision' | null>(null);
+  /** Le gabarit que suit le plan en cours de saisie (ADR-0142) : celui du type à l'ouverture, celui du plan ensuite. */
+  protected readonly gabarit = signal<GabaritDePlan | null>(null);
+  /** La section des éléments du gabarit suivi, s'il en prévoit une. */
+  private readonly sectionDesElements = computed(() =>
+    this.gabarit()?.sections.find((section) => section.nature === 'ELEMENTS'));
+  /** Sans gabarit, ou avec un gabarit qui en prévoit, le plan porte des éléments. */
+  protected readonly avecElements = computed(() => !this.gabarit() || !!this.sectionDesElements());
   protected readonly annonce = signal('');
   protected readonly reste = signal(false);
   protected readonly peutRediger = computed(() =>
@@ -828,6 +865,61 @@ export class PlansDIntervention {
     return responsables.length === 0
       ? this.t('ecran.plans-d-intervention.aucun')
       : responsables.map((responsable) => `${responsable.natureEnClair} : ${responsable.libelle}`).join('; ');
+  }
+
+  /** Le gabarit suivi, en mots; « forme libre » sans gabarit. */
+  protected gabaritEnClair(gabarit: GabaritDePlan | null): string {
+    if (!gabarit) {
+      return this.t('ecran.plans-d-intervention.forme-libre');
+    }
+    const libelle = selonLaLangue(this.langue(), gabarit.libelle, gabarit.libelleAnglais);
+    return this.t(gabarit.aConfirmer ? 'ecran.plans-d-intervention.suit-le-gabarit-a-confirmer'
+      : 'ecran.plans-d-intervention.suit-le-gabarit', { libelle, version: gabarit.version });
+  }
+
+  /** Le libellé d'un champ d'élément selon le gabarit en saisie, ou le libellé de l'écran. */
+  protected champ(code: string, parDefaut: string): string {
+    const champ = this.sectionDesElements()?.champs.find((candidat) => candidat.code === code);
+    if (!champ) {
+      return parDefaut;
+    }
+    const libelle = selonLaLangue(this.langue(), champ.libelle, champ.libelleAnglais);
+    return champ.obligatoire ? libelle : this.t('ecran.plans-d-intervention.champ-facultatif', { libelle });
+  }
+
+  /** Le libellé d'un champ d'élément selon le gabarit d'un plan lu, ou le libellé de l'écran. */
+  protected champDe(gabarit: GabaritDePlan | null | undefined, code: string, parDefaut: string): string {
+    const champ = gabarit?.sections.find((section) => section.nature === 'ELEMENTS')?.champs
+      .find((candidat) => candidat.code === code);
+    return champ ? selonLaLangue(this.langue(), champ.libelle, champ.libelleAnglais) : parDefaut;
+  }
+
+  /** Le nom d'une rubrique du gabarit d'un plan lu, ou son code. */
+  protected rubrique(gabarit: GabaritDePlan | null | undefined, code: string): string {
+    const section = gabarit?.sections.find((candidate) => candidate.code === code);
+    return section ? selonLaLangue(this.langue(), section.libelle, section.libelleAnglais) : code;
+  }
+
+  /**
+   * Choisir un type lit le gabarit qu'il suit : ses rubriques s'ouvrent dans le formulaire; un gabarit sans éléments
+   * les retire du formulaire, un gabarit qui en prévoit en propose un.
+   */
+  protected async changerDeType(type: string): Promise<void> {
+    this.typeChoisi = type;
+    let suivi: GabaritDePlan | null = null;
+    try {
+      suivi = type ? await this.gabarits.applicable(type) : null;
+    } catch {
+      // L'intercepteur a présenté la panne : le formulaire reste en forme libre, le serveur vérifiera.
+    }
+    this.gabarit.set(suivi);
+    this.contenu.inscriptions = [];
+    if (suivi && !this.avecElements()) {
+      this.contenu.elements = [];
+    } else if (this.contenu.elements.length === 0) {
+      this.contenu.elements = [elementVierge()];
+    }
+    this.annonce.set(this.gabaritEnClair(suivi));
   }
 
   protected caracteresDuType(): string {
@@ -925,7 +1017,8 @@ export class PlansDIntervention {
     this.contexteChoisi = '';
     this.demandeChoisie = '';
     this.titre = '';
-    this.contenu = { enVigueurLe: aujourdhui(), motif: '', elements: [elementVierge()] };
+    this.gabarit.set(null);
+    this.contenu = { enVigueurLe: aujourdhui(), motif: '', elements: [elementVierge()], inscriptions: [] };
     this.ajouts = [];
     this.erreurDEnregistrement.set('');
     this.mode.set('ouverture');
@@ -951,7 +1044,9 @@ export class PlansDIntervention {
     }
     try {
       const derniere = await this.service.version(usager.identifiant, lu.identifiant, lu.chronologie[0].numero);
-      this.contenu = { enVigueurLe: aujourdhui(), motif: '', elements: elementsAReviser(derniere) };
+      this.contenu = { enVigueurLe: aujourdhui(), motif: '', elements: elementsAReviser(derniere),
+        inscriptions: inscriptionsAReviser(derniere.inscriptions) };
+      this.gabarit.set(lu.gabarit ?? null);
     } catch {
       return;
     }

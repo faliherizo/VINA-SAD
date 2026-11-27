@@ -1,0 +1,47 @@
+/**
+ * Libellés de `gabarits-de-plan.ts`, par clé du fichier de référence `i18n/interface_fr.properties` (critère 1.2,
+ * ADR-0108). La valeur ici est la valeur livrée, montrée tant que le serveur n'a pas rendu les libellés effectifs.
+ */
+export const LIBELLES_GABARITS_DE_PLAN = {
+  'ecran.gabarits-de-plan.titre': 'Gabarits de plan',
+  'ecran.gabarits-de-plan.precision':
+    "Un gabarit donne à un type de plan ses rubriques normées — constats et directives du PTI, besoins, objectifs, moyens, responsables, échéances et révision du PII ou du PSI —, leurs champs, leurs obligations et leurs libellés. Importez-le, relisez l'aperçu, puis activez-le pour un type : les plans ouverts ensuite le suivront, ceux qui existent gardent le leur. Aucun gabarit n'est imposé.",
+  'ecran.gabarits-de-plan.versions': 'Versions importées',
+  'ecran.gabarits-de-plan.version-de': '{{libelle}} — version {{version}}',
+  'ecran.gabarits-de-plan.importe-par': 'Code {{code}}, importé par {{definiPar}} le {{definiA}}',
+  'ecran.gabarits-de-plan.a-confirmer': 'À confirmer par l’organisme : la structure reproduit une source publique.',
+  'ecran.gabarits-de-plan.source': 'Source : {{source}}',
+  'ecran.gabarits-de-plan.aucun-gabarit': 'Aucun gabarit importé : chaque type de plan est en forme libre.',
+  'ecran.gabarits-de-plan.importer': 'Importer un gabarit',
+  'ecran.gabarits-de-plan.fichier': 'Fichier de gabarit (JSON)',
+  'ecran.gabarits-de-plan.fichier-aide':
+    'Les gabarits de départ (PTI de l’OIIQ, PII et PSI du cadre ministériel) sont fournis dans le dossier « gabarits-de-plan » du dépôt; l’aperçu ne les enregistre pas.',
+  'ecran.gabarits-de-plan.fichier-illisible':
+    'Ce fichier n’est pas un document JSON lisible : choisissez un fichier de gabarit au format « telesoin.gabarit-de-plan/1 ».',
+  'ecran.gabarits-de-plan.apercu': 'Aperçu : {{libelle}}, version {{version}}',
+  'ecran.gabarits-de-plan.remplace': 'Cette version suivra la version {{version}}, qui reste lisible.',
+  'ecran.gabarits-de-plan.premiere-version': 'Première version de ce gabarit dans l’établissement.',
+  'ecran.gabarits-de-plan.section-obligatoire': '{{libelle}} (obligatoire)',
+  'ecran.gabarits-de-plan.nature-elements': 'Éléments du plan : problématique, objectif, moyens, responsables, échéance, résultats.',
+  'ecran.gabarits-de-plan.nature-registre': 'Registre : inscriptions numérotées, datées et paraphées.',
+  'ecran.gabarits-de-plan.nature-registre-clos': 'Registre : inscriptions numérotées, datées et paraphées, closes par « {{cloture}} ».',
+  'ecran.gabarits-de-plan.champ-obligatoire': '{{libelle}} — {{nature}}, obligatoire',
+  'ecran.gabarits-de-plan.champ-facultatif': '{{libelle}} — {{nature}}, facultatif',
+  'ecran.gabarits-de-plan.nature-texte': 'texte',
+  'ecran.gabarits-de-plan.nature-date': 'date',
+  'ecran.gabarits-de-plan.nature-heure': 'heure',
+  'ecran.gabarits-de-plan.importer-cette-version': 'Importer cette version',
+  'ecran.gabarits-de-plan.abandonner': 'Abandonner',
+  'ecran.gabarits-de-plan.importe': '« {{libelle}} », version {{version}}, importé.',
+  'ecran.gabarits-de-plan.activer': 'Gabarit suivi par chaque type',
+  'ecran.gabarits-de-plan.gabarit-de-chaque-type': 'Gabarit de chaque type de plan',
+  'ecran.gabarits-de-plan.aucun-type': 'Aucun type de plan actif.',
+  'ecran.gabarits-de-plan.type-libre': 'Forme libre : aucun gabarit.',
+  'ecran.gabarits-de-plan.type-suit': 'Suit « {{libelle}} », version {{version}}.',
+  'ecran.gabarits-de-plan.type-de-plan': 'Type de plan',
+  'ecran.gabarits-de-plan.choisir': 'Choisir…',
+  'ecran.gabarits-de-plan.gabarit-a-suivre': 'Gabarit à suivre',
+  'ecran.gabarits-de-plan.forme-libre': 'Forme libre (aucun gabarit)',
+  'ecran.gabarits-de-plan.enregistrer-l-activation': 'Enregistrer',
+  'ecran.gabarits-de-plan.active': 'Gabarit de « {{type}} » enregistré.',
+} as const;

@@ -125,4 +125,12 @@ export const LIBELLES_PLANS_D_INTERVENTION = {
   'ecran.plans-d-intervention.demande-de-services': 'Demande de services',
   'ecran.plans-d-intervention.demande-etat-et-reception': '— {{etat}}, reçue le {{recueA}}',
   'ecran.plans-d-intervention.demande-non-lisible': 'Demande de services hors de votre accès',
+  'ecran.plans-d-intervention.gabarit': 'Gabarit',
+  'ecran.plans-d-intervention.forme-libre': 'Forme libre : ce type ne suit aucun gabarit.',
+  'ecran.plans-d-intervention.suit-le-gabarit': 'Suit le gabarit « {{libelle}} », version {{version}}.',
+  'ecran.plans-d-intervention.suit-le-gabarit-a-confirmer':
+    'Suit le gabarit « {{libelle}} », version {{version}} (à confirmer par l’organisme).',
+  'ecran.plans-d-intervention.champ-facultatif': '{{libelle}} (facultatif)',
+  'ecran.plans-d-intervention.inscriptions-changees': 'Inscriptions ajoutées ou closes',
+  'ecran.plans-d-intervention.inscription-changee': '{{rubrique}}, n° {{numero}}',
 } as const;

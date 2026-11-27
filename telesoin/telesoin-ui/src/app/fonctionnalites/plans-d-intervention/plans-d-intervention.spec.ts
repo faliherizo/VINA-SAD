@@ -8,6 +8,7 @@ import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
 import { Notifications } from '../../noyau/notifications';
 import { PlansDIntervention } from './plans-d-intervention';
 import { ContenuSaisi, ElementSaisi, PlanLu, UsagerTrouve } from './service-plans-d-intervention';
+import { GabaritDePlan } from './service-gabarits-de-plan';
 
 /** Écran des plans d'intervention (critères 4.2 et 4.11, ADR-0030). */
 describe('Plans d’intervention', () => {
@@ -237,11 +238,16 @@ describe('Plans d’intervention', () => {
     fixture = TestBed.createComponent(PlansDIntervention);
     fixture.detectChanges();
     serveur.expectOne((r) => r.url === registre).flush({ elements: [], numeroPage: 0, taillePage: 25, total: 0 });
-    serveur.expectOne(urlApi('/api/plans-d-intervention/types')).flush([plan.type]);
+    // Le ciblage et les gabarits de plan (ADR-0142) lisent chacun les types actifs.
+    for (const lecture of serveur.match(urlApi('/api/plans-d-intervention/types'))) {
+      lecture.flush([plan.type]);
+    }
     serveur.expectOne(urlApi('/api/plans-d-intervention/ciblages')).flush({ dimensions: {}, types: [] });
+    serveur.expectOne(urlApi('/api/plans-d-intervention/gabarits')).flush({ versions: [], activations: [] });
     await stabiliser();
     expect(texte()).toContain('Ciblage des types de plan');
     expect(texte()).toContain('Proposé à tous.');
+    expect(texte()).toContain('Gabarits de plan');
   });
 
   it('changer de contexte relit les types proposés et l’annonce', async () => {
@@ -501,5 +507,112 @@ describe('Plans d’intervention', () => {
     serveur.expectOne(plans).flush([]);
     await stabiliser();
     expect(texte()).toContain('Plans de Gagnon, Paul');
+  });
+
+  describe('selon un gabarit (ADR-0142)', () => {
+    const pti: GabaritDePlan = {
+      code: 'pti-oiiq', version: 1, libelle: 'PTI — structure OIIQ', libelleAnglais: 'TNP', aConfirmer: true,
+      source: 'OIIQ', definiPar: 'pil', definiA: '2027-03-01T15:00:00Z',
+      sections: [{ code: 'constats', libelle: 'Constats de l’évaluation', nature: 'REGISTRE', obligatoire: true,
+        cloture: 'Résolu / satisfait', champs: [{ code: 'probleme', libelle: 'Problème ou besoin prioritaire',
+          nature: 'TEXTE', obligatoire: true }] }],
+    };
+    const pii: GabaritDePlan = { ...pti, code: 'pii', libelle: 'PII', aConfirmer: false, sections: [{
+      code: 'besoins', libelle: 'Besoins', nature: 'ELEMENTS', obligatoire: true, champs: [
+        { code: 'problematique', libelle: 'Besoin identifié', nature: 'TEXTE', obligatoire: true },
+        { code: 'echeance', libelle: 'Échéance prévue', nature: 'DATE', obligatoire: false }] }] };
+    const gabaritDe = (type: string) => urlApi(`/api/plans-d-intervention/types/${type}/gabarit`);
+    const ecranGabarit = () => ecran as unknown as {
+      changerDeType(type: string): Promise<void>;
+      gabaritEnClair(gabarit: GabaritDePlan | null): string;
+      champ(code: string, parDefaut: string): string;
+      champDe(gabarit: GabaritDePlan | null | undefined, code: string, parDefaut: string): string;
+      rubrique(gabarit: GabaritDePlan | null | undefined, code: string): string;
+    };
+
+    async function ouvrirLeFormulaire(): Promise<void> {
+      await choisirLUsager();
+      const ouverture = ecran.preparerLOuverture();
+      await listes();
+      await ouverture;
+    }
+
+    it('choisir un type qui suit un PTI rend ses rubriques et retire les éléments', async () => {
+      await ouvrirLeFormulaire();
+      const choix = ecranGabarit().changerDeType('t1');
+      serveur.expectOne(gabaritDe('t1')).flush({ gabarit: pti });
+      await choix;
+      await stabiliser();
+      expect(ecran.contenu.elements).toEqual([]);
+      expect(texte()).toContain('Constats de l’évaluation (obligatoire)');
+      expect(texte()).toContain('Suit le gabarit « PTI — structure OIIQ », version 1 (à confirmer par l’organisme).');
+      expect(texte()).not.toContain('Ajouter un élément');
+
+      const libre = ecranGabarit().changerDeType('t2');
+      serveur.expectOne(gabaritDe('t2')).flush({});
+      await libre;
+      expect(ecran.contenu.elements.length).toBe(1);
+      expect(ecranGabarit().gabaritEnClair(null)).toContain('Forme libre');
+
+      const panne = ecranGabarit().changerDeType('t3');
+      serveur.expectOne(gabaritDe('t3')).flush({}, { status: 500, statusText: 'Panne' });
+      await panne;
+      await ecranGabarit().changerDeType('');
+      expect(ecran.contenu.elements.length).toBe(1);
+    });
+
+    it('un PII renomme les champs des éléments et marque les facultatifs', async () => {
+      await ouvrirLeFormulaire();
+      const choix = ecranGabarit().changerDeType('t3');
+      serveur.expectOne(gabaritDe('t3')).flush({ gabarit: pii });
+      await choix;
+      await stabiliser();
+      expect(texte()).toContain('Besoin identifié');
+      expect(texte()).toContain('Échéance prévue (facultatif)');
+      expect(ecranGabarit().champ('moyens', 'Moyens')).toBe('Moyens');
+      expect(ecranGabarit().gabaritEnClair(pii)).toBe('Suit le gabarit « PII », version 1.');
+      expect(ecranGabarit().champDe(pii, 'echeance', 'x')).toBe('Échéance prévue');
+      expect(ecranGabarit().champDe(null, 'echeance', 'x')).toBe('x');
+      expect(ecranGabarit().rubrique(pti, 'constats')).toBe('Constats de l’évaluation');
+      expect(ecranGabarit().rubrique(undefined, 'constats')).toBe('constats');
+
+      ecran.titre = 'PII';
+      const enregistrement = ecran.enregistrerLOuverture();
+      const envoi = serveur.expectOne((r) => r.url === plans && r.method === 'POST');
+      expect(envoi.request.body.contenu.inscriptions).toEqual([]);
+      envoi.flush({ detail: 'refus' }, { status: 422, statusText: 'Unprocessable' });
+      await enregistrement;
+    });
+
+    it('un plan norme se lit avec ses inscriptions, se révise avec elles, et sa comparaison les nomme', async () => {
+      const norme: PlanLu = { ...plan, gabarit: pti, courante: { ...plan.courante, elements: [], inscriptions: [
+        { cle: 'i1', section: 'constats', numero: 1, inscriteLe: '2027-03-01', initiales: 'JT',
+          valeurs: { probleme: 'Plaie au talon' }, closeLe: '2027-03-20', closePar: 'JT' }] } };
+      await choisirLUsager();
+      const lecture = ecran.lire('p1');
+      serveur.expectOne(`${plans}/p1`).flush(norme);
+      await lecture;
+      await stabiliser();
+      expect(texte()).toContain('Plaie au talon');
+      expect(texte()).toContain('Résolu / satisfait');
+
+      const revision = ecran.preparerLaRevision(norme);
+      serveur.expectOne(`${plans}/p1/versions/2`).flush(norme.courante);
+      await new Promise((resolution) => setTimeout(resolution, 0));
+      await listes(false);
+      await revision;
+      await stabiliser();
+      expect(ecran.contenu.inscriptions?.length).toBe(1);
+      expect(ecran.contenu.inscriptions?.[0].closeAvant).toBeTrue();
+
+      const comparaison = ecran.comparer(norme);
+      serveur.expectOne((r) => r.url === `${plans}/p1/comparaison`).flush({
+        de: plan.chronologie[1], a: resume, dateDEntreeEnVigueurChangee: false, changements: [],
+        inscriptions: [{ inscription: 'i1', section: 'constats', numero: 1, nature: 'CLOSE', natureEnClair: 'Close' }],
+      });
+      await comparaison;
+      await stabiliser();
+      expect(texte()).toContain('Close : Constats de l’évaluation, n° 1');
+    });
   });
 });
