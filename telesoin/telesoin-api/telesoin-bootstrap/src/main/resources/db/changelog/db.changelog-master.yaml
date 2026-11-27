@@ -317,7 +317,16 @@ databaseChangeLog:
   - include:
       file: db/changelog/182-services-declares-rattaches.sql
   - include:
+      file: db/changelog/186-conditions-de-l-archive.sql
+  - include:
+      file: db/changelog/188-tableaux-de-bord.sql
+  - include:
+      file: db/changelog/191-regles-par-type-de-partenaire.sql
   - include:
       file: db/changelog/192-reprise-des-regles-par-type.sql
   - include:
+      file: db/changelog/193-gabarits-de-plan.sql
+  - include:
       file: db/changelog/194-registres-des-plans.sql
+  - include:
+      file: db/changelog/196-traces-reconstituees.sql
