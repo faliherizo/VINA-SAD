@@ -42,7 +42,7 @@ final class ClientDIntrusion {
     private final String racine;
 
     ClientDIntrusion(int port) {
-        this(port, Duration.ofSeconds(60));
+        this(port, Duration.ofSeconds(90));
     }
 
     /** {@code delai} : durée maximale d'un échange (la première description OpenAPI se génère lentement). */

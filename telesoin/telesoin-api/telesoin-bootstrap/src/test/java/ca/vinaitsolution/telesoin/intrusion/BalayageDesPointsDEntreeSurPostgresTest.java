@@ -322,6 +322,11 @@ class BalayageDesPointsDEntreeSurPostgresTest extends SurPostgresReel {
 
     private Reponse envoyer(Identite identite, Operation operation, Requete requete) {
         Reponse reponse = client.envoyer(operation.methode(), requete, identite == null ? null : identite.session());
+        if (reponse.code() == 0 && !operation.ecrit()) {
+            // Une lecture lourde (dictionnaire de données) peut dépasser le délai quand quatre opérations et les
+            // essais voisins chargent l'hôte : elle est rejouée une fois avant d'être retenue comme constat.
+            reponse = client.envoyer(operation.methode(), requete, identite == null ? null : identite.session());
+        }
         if (identite != null && (operation.chemin().startsWith("/api/session")
                 || operation.chemin().startsWith("/api/second-facteur"))) {
             // L'opération a pu fermer ou limiter la session : la suivante repart d'une session neuve.

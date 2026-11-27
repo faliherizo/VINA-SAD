@@ -201,8 +201,8 @@ documents à signer (type réel, taille), sécurité de l'ICP (`vinasign-icp`).
 
 | Essai | Exécution | Résultat |
 |---|---|---|
-| Balayage d'injection (US-540) | 625 opérations OpenAPI; ⟨REQ⟩ requêtes (10 charges, confusion de types, relecture); ⟨DUREE⟩ | ⟨INJ⟩ |
-| Matrice d'autorisation (US-541) | 625 opérations × 3 identités; 39 opérations à identifiant réussies par A et rejouées par B | ✅ 0 écart nouveau. Anonyme : 288 × 401, 324 × 403, 13 publiques sans donnée de A. Sans habilitation : 516 × 403, 31 × 400, 15 × 422, 10 × 404, 9 × 401, 3 lectures 2xx sans rien de A, 41 ouvertes à tout compte. Autre établissement : 11 ressources de A refusées, 26 lectures 2xx sans rien de A, **2 écritures acceptées : écart connu C-2026-006** |
+| Balayage d'injection (US-540) | 625 opérations OpenAPI; 4 948 requêtes (10 charges dans chaque opération à entrée libre, confusion de types, relecture des lectures), plus le recensement; classe entière (injections et matrice) : 873 s, quatre opérations à la fois | ✅ **0 constat** après correctifs : aucune 5xx (hors R-3), aucune fuite technique, aucun marqueur de B, aucun `pg_sleep` effectif, aucun fichier témoin, aucune expression évaluée, table `usager` et lignes de B intactes, aucune charge servie en HTML, aucune formule exportée; 1 147 refus 400 statiques du connecteur (R-2). Avant correctifs : 14 pannes 500, 2 043 réponses sans `nosniff`, 1 panne à l'octet nul (§ 6.2) |
+| Matrice d'autorisation (US-541) | 625 opérations × 3 identités; 40 opérations à identifiant réussies par A et rejouées par B | ✅ 0 écart nouveau. Anonyme : 288 × 401, 324 × 403, 13 publiques sans donnée de A. Sans habilitation : 516 × 403, 31 × 400, 15 × 422, 10 × 404, 9 × 401, 3 lectures 2xx sans rien de A, 41 ouvertes à tout compte. Autre établissement : 11 ressources de A refusées, 27 lectures 2xx sans rien de A, **2 écritures acceptées : écart connu C-2026-006** |
 | XSS rendu (US-543), `intrusion-xss.spec.ts` | 65 écrans × 4 largeurs, sous la CSP de production | ✅ 65/65 : aucune exécution, aucun dialogue, aucun élément actif, aucune violation CSP, aucun débordement, axe-core sans violation; la charge est **affichée en texte** sur les 65 écrans (annotation `charge-affichee-en-texte`) |
 | Garde SSRF (US-542) | `GardeDesAdressesSortantesTest` (27), `ConfigurationFederationTest` (3) | ✅ ; couverture JaCoCo de `GardeDesAdressesSortantes` : 29/29 lignes, 33/34 branches |
 | Jetons OAuth altérés (US-542) | `JetonsExternesAlteresTest` (6) | ✅ aucune altération admise (aucune faille) |
@@ -230,7 +230,7 @@ documents à signer (type réel, taille), sécurité de l'ICP (`vinasign-icp`).
 | R-4 | Rebinding DNS entre la vérification de la garde SSRF et la connexion | Accepté : seconde ligne = pare-feu sortant de l'hébergement (fournisseurs déclarés) |
 | R-5 | Épinglage de certificat absent sur le mobile (TI-MOB-03) | Accepté : rotation des certificats de l'hébergeur et de l'organisme; `https://` imposé par la configuration gérée, validation TLS du système |
 | R-6 | Mots démesurés (sans espace) dans un texte saisi : la mise en page ne les coupe pas partout | Hors sécurité : les charges de l'e2e XSS sont gardées sous 25 caractères par mot; signalé à l'équipe de l'interface |
-| R-7 | Témoin positif de la matrice limité à 39 opérations à identifiant (les autres échouent dès la première passe de A, faute de données préalables cohérentes) | Les 586 autres opérations sont éprouvées par B sur des identifiants au hasard; enrichir le jeu d'amorçage du recensement relèverait la couverture BOLA |
+| R-7 | Témoin positif de la matrice limité à 40 opérations à identifiant (les autres échouent dès la première passe de A, faute de données préalables cohérentes) | Les 585 autres opérations sont éprouvées par B sur des identifiants au hasard; enrichir le jeu d'amorçage du recensement relèverait la couverture BOLA |
 
 ### 6.4 Ce qui n'a pas été vérifié ici
 
