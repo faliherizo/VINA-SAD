@@ -69,7 +69,7 @@ async function simuler(page: Page, simulation: Simulation): Promise<string[]> {
     if (url.includes('/profils/moi')) return route.fulfill(json({}));
     const espace = url.match(/\/api\/espace-usager\/([^/?]+)$/);
     if (espace) {
-      espacesLus.push(decodeURIComponent(espace[1]));
+      espacesLus.push(decodeURIComponent(espace[1] ?? ''));
       return route.fulfill(json(DONNEES.usager.espace));
     }
     return route.fulfill(json([]));
