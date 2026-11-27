@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.application.partenaire;
 import ca.vinaitsolution.telesoin.application.antivirus.ControleAntivirus;
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.application.journal.PrecisionAuJournal;
+import ca.vinaitsolution.telesoin.application.partenaire.AccesAuxPartenaires.AuPortail;
 import ca.vinaitsolution.telesoin.domain.antivirus.Analyse;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
@@ -10,13 +11,16 @@ import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partenaire.DepotPiecesDeposees;
 import ca.vinaitsolution.telesoin.domain.partenaire.DossierPourLesPiecesDeposees;
+import ca.vinaitsolution.telesoin.domain.partenaire.FonctionDuPortail;
 import ca.vinaitsolution.telesoin.domain.partenaire.Mandat;
 import ca.vinaitsolution.telesoin.domain.partenaire.Partenaire;
-import ca.vinaitsolution.telesoin.domain.partenaire.PieceDeposeeParLePartenaire;
 import ca.vinaitsolution.telesoin.domain.partenaire.PieceDeposeeParLePartenaire.Decision;
 import ca.vinaitsolution.telesoin.domain.partenaire.PieceDeposeeParLePartenaire.Fichier;
 import ca.vinaitsolution.telesoin.domain.partenaire.PieceDeposeeParLePartenaire.Trace;
+import ca.vinaitsolution.telesoin.domain.partenaire.PieceDeposeeParLePartenaire;
 import ca.vinaitsolution.telesoin.domain.partenaire.PiecesPourLesPartenaires;
+import ca.vinaitsolution.telesoin.domain.partenaire.ReglesDuTypeDePartenaire;
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -74,9 +78,10 @@ public class PiecesDeposeesParLesPartenaires {
     @Journalise(ActeJournalise.DEPOSER_UNE_PIECE_PAR_LE_PARTENAIRE)
     public List<VueDepot> deposer(ContexteAutorisation contexte, String mandat, CommandeDepot commande) {
         AccesAuxPartenaires.exigerLePortail(contexte);
-        Partenaire partenaire = acces.exigerLePartenaireDeLaPersonne(contexte);
-        Mandat lu = acces.mandatDuPartenaire(contexte, mandat, partenaire);
+        AuPortail auPortail = acces.exigerLaFonction(contexte, FonctionDuPortail.DEPOT_DE_PIECES);
+        Mandat lu = acces.mandatDuPartenaire(contexte, mandat, auPortail.partenaire());
         lu.exigerEnCours();
+        auPortail.regles().exigerLeMandatDansLaDuree(lu.confieLe(), acces.maintenant(contexte));
         acces.exigerLePartage(contexte, lu.usager());
         if (commande == null) {
             throw new RegleMetierViolee("refus.application.partenaire.joignez-fichier-donnez-lui-titre",
@@ -96,7 +101,7 @@ public class PiecesDeposeesParLesPartenaires {
     @Journalise(ActeJournalise.CONSULTER_LE_PORTAIL_PARTENAIRE)
     public List<VueDepot> mesDepots(ContexteAutorisation contexte) {
         AccesAuxPartenaires.exigerLePortail(contexte);
-        Partenaire partenaire = acces.exigerLePartenaireDeLaPersonne(contexte);
+        Partenaire partenaire = acces.exigerLaFonction(contexte, FonctionDuPortail.DEPOT_DE_PIECES).partenaire();
         List<UUID> mandats = acces.sources().mandats().duPartenaire(contexte, partenaire.identifiant()).stream()
                 .map(Mandat::identifiant).toList();
         return depots.desMandats(contexte, mandats).stream().map(depot -> vue(contexte, depot)).toList();
@@ -117,7 +122,10 @@ public class PiecesDeposeesParLesPartenaires {
                 contenu);
     }
 
-    /** Accepte la pièce et la verse au dossier, dans cette catégorie; l'état de l'analyse est journalisé. */
+    /**
+     * Accepte la pièce et la verse au dossier, dans cette catégorie, si le type du partenaire l'admet (ADR-0141);
+     * l'état de l'analyse est journalisé.
+     */
     @Journalise(ActeJournalise.ACCEPTER_UNE_PIECE_DEPOSEE)
     public VueAcceptation accepter(ContexteAutorisation contexte, String mandat, String depot, UUID categorie) {
         DepotDuMandat lu = depotDuMandat(contexte, mandat, depot);
@@ -126,6 +134,7 @@ public class PiecesDeposeesParLesPartenaires {
             throw new RegleMetierViolee("refus.application.partenaire.choisissez-categorie-verser-piece-dossier",
                     "Choisissez la catégorie où verser la pièce au dossier.");
         }
+        acces.reglesDuMandat(contexte, lu.mandat()).exigerDeposable(new IdentifiantValeur(categorie));
         UUID piece = acces.nouvelIdentifiant();
         PieceDeposeeParLePartenaire acceptee = trouve.accepter(piece, categorie, contexte.identifiantUtilisateur(),
                 acces.maintenant(contexte));
@@ -161,11 +170,14 @@ public class PiecesDeposeesParLesPartenaires {
         return contenu;
     }
 
+    /** Les dépôts du mandat, et les seules catégories que le type du partenaire admet pour ses dépôts. */
     private VueDepotsDuMandat file(ContexteAutorisation contexte, Mandat mandat) {
+        ReglesDuTypeDePartenaire regles = acces.reglesDuMandat(contexte, mandat);
         return new VueDepotsDuMandat(mandat.identifiant().toString(),
                 depots.desMandats(contexte, List.of(mandat.identifiant())).stream()
                         .map(depot -> vue(contexte, depot)).toList(),
-                reception.dossier().categories(contexte));
+                reception.dossier().categories(contexte).stream().filter(categorie -> regles.pieceDeposable(
+                        new IdentifiantValeur(UUID.fromString(categorie.identifiant())))).toList());
     }
 
     private VueDepot vue(ContexteAutorisation contexte, PieceDeposeeParLePartenaire depot) {

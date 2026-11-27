@@ -316,3 +316,7 @@ databaseChangeLog:
       file: db/changelog/174-lecture-des-tentatives-sur-compte-inconnu.sql
   - include:
       file: db/changelog/182-services-declares-rattaches.sql
+  - include:
+      file: db/changelog/191-regles-par-type-de-partenaire.sql
+  - include:
+      file: db/changelog/192-reprise-des-regles-par-type.sql

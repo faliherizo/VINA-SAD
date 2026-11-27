@@ -1,10 +1,10 @@
 package ca.vinaitsolution.telesoin.application.partenaire;
 
+import ca.vinaitsolution.telesoin.application.partenaire.AccesAuxPartenaires.AuPortail;
 import ca.vinaitsolution.telesoin.domain.demande.PartenairesDestinataires.PartenaireDestinataire;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partenaire.FonctionDuPortail;
 import ca.vinaitsolution.telesoin.domain.partenaire.Mandat;
-import ca.vinaitsolution.telesoin.domain.partenaire.Partenaire;
-import ca.vinaitsolution.telesoin.domain.partenaire.ReferentielsDesPartenaires;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -28,22 +28,24 @@ public class PartenairesPourLesAutresModules {
         return acces.sources().partenaires().partenaire(contexte, partenaire)
                 .filter(trouve -> trouve.etablissement().equals(contexte.etablissement()))
                 .map(trouve -> new PartenaireDestinataire(trouve.identifiant(), trouve.fiche().nom(),
-                        trouve.estActif() && acces.typePermet(contexte, trouve.fiche().type(),
-                                ReferentielsDesPartenaires.ACCES_AU_PORTAIL),
+                        trouve.estActif() && acces.reglesDe(contexte, trouve.fiche().type())
+                                .ouvre(FonctionDuPortail.ORIENTATIONS),
                         RedactionDesPartenaires.servicesCouverts(acces.sources().partenaires()
                                 .ententes(contexte, trouve.identifiant()), acces.aujourdhui(contexte))));
     }
 
     /**
      * Les mandats sur lesquels la personne peut confirmer un service (critère 8.5) : ceux du partenaire auquel
-     * son compte est rattaché, s'il ouvre le portail et que son type confirme les services, et dont l'usager
-     * admet le partage avec les partenaires. Terminés compris : un service rendu avant la fin se confirme après.
+     * son compte est rattaché, si les règles de son type ouvrent la confirmation des services et que la personne en
+     * remplit les conditions d'accès (ADR-0141), dans la durée maximale du type, et dont l'usager admet le partage
+     * avec les partenaires. Terminés compris : un service rendu avant la fin se confirme après.
      */
     public List<Mandat> mandatsDeLaPersonne(ContexteAutorisation contexte) {
-        Optional<Partenaire> partenaire = acces.partenaireDeLaPersonne(contexte)
-                .filter(trouve -> acces.typePermet(contexte, trouve.fiche().type(),
-                        ReferentielsDesPartenaires.CONFIRME_LES_SERVICES));
-        return partenaire.map(trouve -> acces.sources().mandats().duPartenaire(contexte, trouve.identifiant()).stream()
+        Optional<AuPortail> auPortail = acces.auPortail(contexte)
+                .filter(trouve -> acces.peutUtiliser(contexte, trouve, FonctionDuPortail.CONFIRMATION_DES_SERVICES));
+        return auPortail.map(trouve -> acces.sources().mandats().duPartenaire(contexte, trouve.partenaire()
+                        .identifiant()).stream()
+                .filter(mandat -> trouve.regles().mandatDansLaDuree(mandat.confieLe(), acces.maintenant(contexte)))
                 .filter(mandat -> acces.admetLePartage(contexte, mandat.usager())).toList()).orElse(List.of());
     }
 }

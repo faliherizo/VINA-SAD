@@ -9,6 +9,8 @@ import ca.vinaitsolution.telesoin.domain.organisation.DepotOrganisation;
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.partenaire.DepotMandats;
 import ca.vinaitsolution.telesoin.domain.partenaire.DepotPartenaires;
+import ca.vinaitsolution.telesoin.domain.partenaire.DepotReglesDesTypes;
+import ca.vinaitsolution.telesoin.domain.partenaire.SecondsFacteursDesComptes;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -19,10 +21,15 @@ import java.util.function.Supplier;
  * les essais soient déterministes.
  *
  * @param ailleurs ce que le module lit des modules qu'il requiert, toujours par leurs ports
+ * @param regles   les règles par type de prestataire et le second facteur des comptes (critère 8.3, ADR-0141)
  */
 public record SourcesDesPartenaires(DepotPartenaires partenaires, DepotMandats mandats, Ailleurs ailleurs,
                                     ConsulterLesReferentiels referentiels, CalendrierDesEtablissements calendrier,
-                                    Supplier<UUID> identifiants) {
+                                    Supplier<UUID> identifiants, ReglesParType regles) {
+
+    /** Les versions des règles par type, et la lecture du second facteur que ces règles peuvent exiger. */
+    public record ReglesParType(DepotReglesDesTypes versions, SecondsFacteursDesComptes secondsFacteurs) {
+    }
 
     /**
      * Les modules requis : les demandes et leurs orientations (ADR-0029), le registre des usagers et leurs

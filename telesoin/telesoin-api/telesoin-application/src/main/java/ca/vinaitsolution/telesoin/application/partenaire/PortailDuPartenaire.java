@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.application.partenaire;
 
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.application.partenaire.AccesAuxPartenaires.AuPortail;
 import ca.vinaitsolution.telesoin.application.partenaire.VuesDesPartenaires.VueAvis;
 import ca.vinaitsolution.telesoin.application.partenaire.VuesDesPartenaires.VueChoix;
 import ca.vinaitsolution.telesoin.application.partenaire.VuesDesPartenaires.VueCommentaire;
@@ -18,13 +19,17 @@ import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partenaire.CoteDeLEchange;
 import ca.vinaitsolution.telesoin.domain.partenaire.EntenteDePartenariat;
 import ca.vinaitsolution.telesoin.domain.partenaire.FilDesAvis;
+import ca.vinaitsolution.telesoin.domain.partenaire.FonctionDuPortail;
 import ca.vinaitsolution.telesoin.domain.partenaire.Mandat;
 import ca.vinaitsolution.telesoin.domain.partenaire.MessageDeMandat;
 import ca.vinaitsolution.telesoin.domain.partenaire.Partenaire;
 import ca.vinaitsolution.telesoin.domain.partenaire.ReferentielsDesPartenaires;
+import ca.vinaitsolution.telesoin.domain.partenaire.ReglesDuTypeDePartenaire;
+import ca.vinaitsolution.telesoin.domain.partenaire.RenseignementDuDossier;
 import ca.vinaitsolution.telesoin.domain.partenaire.Signalement;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -52,7 +57,7 @@ public class PortailDuPartenaire {
     @Journalise(ActeJournalise.CONSULTER_LE_PORTAIL_PARTENAIRE)
     public VuePortail consulter(ContexteAutorisation contexte) {
         AccesAuxPartenaires.exigerLePortail(contexte);
-        return portail(contexte, acces.exigerLePartenaireDeLaPersonne(contexte));
+        return portail(contexte, acces.exigerLePortailOuvert(contexte));
     }
 
     /**
@@ -64,7 +69,8 @@ public class PortailDuPartenaire {
     @Journalise(ActeJournalise.REPONDRE_A_UNE_ORIENTATION_PAR_LE_PARTENAIRE)
     public VuePortail repondre(ContexteAutorisation contexte, String orientation, String statut, String motif) {
         AccesAuxPartenaires.exigerLePortail(contexte);
-        Partenaire partenaire = acces.exigerLePartenaireDeLaPersonne(contexte);
+        AuPortail auPortail = acces.exigerLaFonction(contexte, FonctionDuPortail.ORIENTATIONS);
+        Partenaire partenaire = auPortail.partenaire();
         OrientationDeDemande lue = orientationRecue(contexte, orientation, partenaire);
         StatutDOrientation decision = decision(statut);
         Instant maintenant = acces.maintenant(contexte);
@@ -77,46 +83,47 @@ public class PortailDuPartenaire {
                     "Cette orientation vient de recevoir une autre réponse : rechargez.");
         }
         mandat.ifPresent(acces.sources().mandats()::confier);
-        return portail(contexte, partenaire);
+        return portail(contexte, auPortail);
     }
 
     @Journalise(ActeJournalise.COMMENTER_UNE_ORIENTATION_PAR_LE_PARTENAIRE)
     public VuePortail commenter(ContexteAutorisation contexte, String orientation, String texte) {
         AccesAuxPartenaires.exigerLePortail(contexte);
-        Partenaire partenaire = acces.exigerLePartenaireDeLaPersonne(contexte);
-        OrientationDeDemande lue = orientationRecue(contexte, orientation, partenaire);
+        AuPortail auPortail = acces.exigerLaFonction(contexte, FonctionDuPortail.ORIENTATIONS);
+        OrientationDeDemande lue = orientationRecue(contexte, orientation, auPortail.partenaire());
         acces.exigerLePartage(contexte, lue.usager());
         acces.sources().ailleurs().orientations().commenter(new CommentaireDOrientation(acces.nouvelIdentifiant(),
                 lue.identifiant(), contexte.identifiantUtilisateur(), acces.maintenant(contexte), texte));
-        return portail(contexte, partenaire);
+        return portail(contexte, auPortail);
     }
 
     @Journalise(ActeJournalise.ECRIRE_A_L_ETABLISSEMENT)
     public VuePortail ecrire(ContexteAutorisation contexte, String mandat, String texte) {
         AccesAuxPartenaires.exigerLePortail(contexte);
-        Partenaire partenaire = acces.exigerLePartenaireDeLaPersonne(contexte);
-        Mandat lu = mandatOuvert(contexte, mandat, partenaire);
+        AuPortail auPortail = acces.exigerLaFonction(contexte, FonctionDuPortail.MESSAGES);
+        Mandat lu = mandatOuvert(contexte, mandat, auPortail);
         acces.sources().mandats().ecrire(new MessageDeMandat(acces.nouvelIdentifiant(), lu.identifiant(),
                 contexte.identifiantUtilisateur(), CoteDeLEchange.PARTENAIRE, acces.maintenant(contexte), texte));
-        return portail(contexte, partenaire);
+        return portail(contexte, auPortail);
     }
 
     /** Signale un écart ou un événement nécessitant un suivi (critère 8.5), sur un mandat en cours. */
     @Journalise(ActeJournalise.SIGNALER_UN_ECART_OU_UN_EVENEMENT)
     public VuePortail signaler(ContexteAutorisation contexte, String mandat, UUID nature, String description) {
         AccesAuxPartenaires.exigerLePortail(contexte);
-        Partenaire partenaire = acces.exigerLePartenaireDeLaPersonne(contexte);
-        Mandat lu = mandatOuvert(contexte, mandat, partenaire);
+        AuPortail auPortail = acces.exigerLaFonction(contexte, FonctionDuPortail.SIGNALEMENTS);
+        Mandat lu = mandatOuvert(contexte, mandat, auPortail);
         IdentifiantValeur laNature = acces.sources().referentiels().exigerActive(contexte.etablissement(),
                 ReferentielsDesPartenaires.NATURE_DE_SIGNALEMENT, nature).id();
         acces.sources().mandats().signaler(new Signalement(acces.nouvelIdentifiant(), lu.identifiant(), laNature,
                 description, contexte.identifiantUtilisateur(), acces.maintenant(contexte), Optional.empty()));
-        return portail(contexte, partenaire);
+        return portail(contexte, auPortail);
     }
 
-    private Mandat mandatOuvert(ContexteAutorisation contexte, String mandat, Partenaire partenaire) {
-        Mandat lu = acces.mandatDuPartenaire(contexte, mandat, partenaire);
+    private Mandat mandatOuvert(ContexteAutorisation contexte, String mandat, AuPortail auPortail) {
+        Mandat lu = acces.mandatDuPartenaire(contexte, mandat, auPortail.partenaire());
         lu.exigerEnCours();
+        auPortail.regles().exigerLeMandatDansLaDuree(lu.confieLe(), acces.maintenant(contexte));
         acces.exigerLePartage(contexte, lu.usager());
         return lu;
     }
@@ -157,22 +164,29 @@ public class PortailDuPartenaire {
         throw new RegleMetierViolee("Réponse inconnue : « %s »; attendue : ACCEPTEE ou REFUSEE.".formatted(statut));
     }
 
-    private VuePortail portail(ContexteAutorisation contexte, Partenaire partenaire) {
-        RedactionDesPartenaires redaction = new RedactionDesPartenaires(acces, contexte);
+    /**
+     * Le portail tel que les règles du type le montrent (ADR-0141) : les fonctions ouvertes, les orientations si le
+     * type les reçoit, les mandats et ce que le type en voit.
+     */
+    private VuePortail portail(ContexteAutorisation contexte, AuPortail auPortail) {
+        Partenaire partenaire = auPortail.partenaire();
+        ReglesDuTypeDePartenaire regles = auPortail.regles();
+        RedactionDesPartenaires redaction = RedactionDesPartenaires.auPortail(acces, contexte, regles);
         VueChoix nom = new VueChoix(partenaire.identifiant().toString(), partenaire.fiche().nom());
-        List<OrientationDeDemande> orientations = acces.sources().ailleurs().orientations()
-                .duPartenaire(contexte, partenaire.identifiant());
+        List<OrientationDeDemande> orientations = regles.ouvre(FonctionDuPortail.ORIENTATIONS)
+                ? acces.sources().ailleurs().orientations().duPartenaire(contexte, partenaire.identifiant()) : List.of();
         List<Mandat> mandats = acces.sources().mandats().duPartenaire(contexte, partenaire.identifiant());
         List<EntenteDePartenariat> ententes = acces.sources().partenaires().ententes(contexte, partenaire.identifiant());
         Instant maintenant = acces.maintenant(contexte);
         AvisDuPortail avis = new AvisDuPortail(acces, contexte, maintenant);
-        return new VuePortail(nom, acces.typePermet(contexte, partenaire.fiche().type(),
-                ReferentielsDesPartenaires.CONFIRME_LES_SERVICES),
+        return new VuePortail(nom, Arrays.stream(FonctionDuPortail.values()).filter(regles::ouvre).map(Enum::name)
+                .toList(),
                 avis.composer(orientations, mandats, ententes).stream()
                         .map(un -> new VueAvis(un.nature().name(), un.nature().libelle(), un.nature().actionRequise(),
                                 un.le(), un.reference())).toList(),
                 orientationsRecentes(contexte, redaction, orientations, maintenant),
-                redaction.mandats(mandats, id -> nom), redaction.naturesDeSignalement());
+                redaction.mandats(mandats, id -> nom), regles.ouvre(FonctionDuPortail.SIGNALEMENTS)
+                        ? redaction.naturesDeSignalement() : List.of());
     }
 
     /** Celles qui attendent une réponse, et celles répondues dans la fenêtre des avis. */
@@ -195,11 +209,13 @@ public class PortailDuPartenaire {
         boolean admis = acces.admetLePartage(contexte, o.usager());
         Optional<DemandeDeService> demande = admis ? redaction.demande(o.demande()) : Optional.empty();
         Optional<OrientationDeDemande.Reponse> reponse = o.reponseDonnee();
-        return new VueOrientationRecue(o.identifiant().toString(),
-                admis ? redaction.nomDe(o.usager()) : RedactionDesPartenaires.NOM_RETENU,
+        return new VueOrientationRecue(o.identifiant().toString(), redaction.nomAuPortail(o.usager(), admis),
                 demande.map(d -> redaction.valeur(d.rattachements().service())).orElse(null),
-                demande.map(DemandeDeService::objet).orElse(null), admis ? o.motif() : null,
-                o.proposition().le(), demande.flatMap(DemandeDeService::echeance).orElse(null), o.statut().name(),
+                demande.filter(d -> redaction.montre(RenseignementDuDossier.OBJET_DE_LA_DEMANDE))
+                        .map(DemandeDeService::objet).orElse(null),
+                admis && redaction.montre(RenseignementDuDossier.MOTIF_DE_L_ORIENTATION) ? o.motif() : null,
+                o.proposition().le(), demande.filter(d -> redaction.montre(RenseignementDuDossier.ECHEANCE))
+                        .flatMap(DemandeDeService::echeance).orElse(null), o.statut().name(),
                 o.statut().libelle(), reponse.map(OrientationDeDemande.Reponse::motif).orElse(null), admis,
                 admis ? commentaires : List.of());
     }

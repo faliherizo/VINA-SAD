@@ -8,13 +8,16 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.PorteeDeLecture;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.partenaire.FonctionDuPortail;
 import ca.vinaitsolution.telesoin.domain.partenaire.Mandat;
 import ca.vinaitsolution.telesoin.domain.partenaire.Partenaire;
-import ca.vinaitsolution.telesoin.domain.partenaire.ReferentielsDesPartenaires;
+import ca.vinaitsolution.telesoin.domain.partenaire.ReglesDuTypeDePartenaire;
+import ca.vinaitsolution.telesoin.domain.partenaire.VersionDesReglesDuType;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -23,8 +26,10 @@ import java.util.UUID;
  * duquel agit la personne, la portée d'équipe sur les mandats, le consentement au partage, le calendrier.
  *
  * <p>Refus par défaut. Une personne du partenaire n'agit qu'au nom du partenaire auquel son compte est
- * rattaché, s'il est actif et que son type ouvre le portail; elle ne voit que les orientations qui lui sont
- * adressées et les mandats qui lui sont confiés. Ce qui est hors de sa portée est « introuvable ».
+ * rattaché, s'il est actif et que les règles de son type ouvrent le portail, à l'heure et avec le second facteur
+ * qu'elles exigent, et seulement pour les fonctions qu'elles ouvrent (critère 8.3, ADR-0141); elle ne voit que les
+ * orientations qui lui sont adressées et les mandats qui lui sont confiés. Ce qui est hors de sa portée est
+ * « introuvable ».
  */
 final class AccesAuxPartenaires {
 
@@ -78,23 +83,68 @@ final class AccesAuxPartenaires {
 
     /** Le partenaire au nom duquel la personne agit, s'il en est un qui lui ouvre le portail. */
     Optional<Partenaire> partenaireDeLaPersonne(ContexteAutorisation contexte) {
+        return auPortail(contexte).map(AuPortail::partenaire);
+    }
+
+    /**
+     * Le partenaire au nom duquel la personne agit et les règles de son type, si ce type ouvre le portail. Les
+     * conditions d'accès du type (heure, second facteur) ne sont pas vérifiées ici : voir {@link #exigerLePortailOuvert}.
+     */
+    Optional<AuPortail> auPortail(ContexteAutorisation contexte) {
         return sources.partenaires().rattachementActif(contexte, contexte.identifiantUtilisateur())
                 .flatMap(compte -> sources.partenaires().partenaire(contexte, compte.partenaire()))
                 .filter(Partenaire::estActif)
-                .filter(trouve -> typePermet(contexte, trouve.fiche().type(), ReferentielsDesPartenaires.ACCES_AU_PORTAIL));
+                .map(trouve -> new AuPortail(trouve, reglesDe(contexte, trouve.fiche().type())))
+                .filter(trouve -> trouve.regles().ouvreLePortail());
     }
 
-    /** Comme {@link #partenaireDeLaPersonne}, ou le refus qui dit pourquoi le portail reste fermé. */
-    Partenaire exigerLePartenaireDeLaPersonne(ContexteAutorisation contexte) {
-        return partenaireDeLaPersonne(contexte).orElseThrow(() -> new AccesRefuse("refus.application.partenaire.votre-compte-rattache-aucun-partenaire-actif",
+    /** Comme {@link #auPortail}, conditions d'accès du type remplies, ou le refus qui dit pourquoi le portail reste fermé. */
+    AuPortail exigerLePortailOuvert(ContexteAutorisation contexte) {
+        AuPortail trouve = auPortail(contexte).orElseThrow(() -> new AccesRefuse(
+                "refus.application.partenaire.votre-compte-rattache-aucun-partenaire-actif",
                 "Votre compte n'est rattaché à "
                 + "aucun partenaire actif dont le type ouvre le portail : adressez-vous à l'établissement."));
+        trouve.regles().exigerLesConditionsDAcces(LocalDateTime.now(horloge(contexte)),
+                sources.regles().secondsFacteurs().actif(contexte.identifiantUtilisateur()));
+        return trouve;
     }
 
-    /** Vrai si l'attribut booléen du type de partenaire est vrai (règles propres à chaque type, critère 8.3). */
-    boolean typePermet(ContexteAutorisation contexte, IdentifiantValeur type, String attribut) {
-        return sources.referentiels().referentiel(contexte.etablissement(), ReferentielsDesPartenaires.TYPE)
-                .valeur(type).attributVrai(attribut);
+    /** Le partenaire de la personne, portail ouvert et conditions d'accès remplies. */
+    Partenaire exigerLePartenaireDeLaPersonne(ContexteAutorisation contexte) {
+        return exigerLePortailOuvert(contexte).partenaire();
+    }
+
+    /** Le partenaire de la personne et les règles de son type, si son type ouvre cette fonction. */
+    AuPortail exigerLaFonction(ContexteAutorisation contexte, FonctionDuPortail fonction) {
+        AuPortail trouve = exigerLePortailOuvert(contexte);
+        trouve.regles().exigerLaFonction(fonction);
+        return trouve;
+    }
+
+    /** Vrai si la personne remplit, maintenant, les conditions d'accès de son type et qu'il ouvre cette fonction. */
+    boolean peutUtiliser(ContexteAutorisation contexte, AuPortail auPortail, FonctionDuPortail fonction) {
+        return auPortail.regles().ouvre(fonction) && auPortail.regles().accesPermis(LocalDateTime.now(horloge(contexte)),
+                sources.regles().secondsFacteurs().actif(contexte.identifiantUtilisateur()));
+    }
+
+    /**
+     * Les règles en vigueur de ce type de prestataire (critère 8.3, ADR-0141); un type que l'établissement n'a pas
+     * encore réglé a les règles fermées : refus par défaut.
+     */
+    ReglesDuTypeDePartenaire reglesDe(ContexteAutorisation contexte, IdentifiantValeur type) {
+        return sources.regles().versions().enVigueur(contexte, type).map(VersionDesReglesDuType::regles)
+                .orElseGet(ReglesDuTypeDePartenaire::fermees);
+    }
+
+    /** Les règles du type du partenaire auquel ce mandat est confié. */
+    ReglesDuTypeDePartenaire reglesDuMandat(ContexteAutorisation contexte, Mandat mandat) {
+        return sources.partenaires().partenaire(contexte, mandat.partenaire())
+                .map(trouve -> reglesDe(contexte, trouve.fiche().type()))
+                .orElseGet(ReglesDuTypeDePartenaire::fermees);
+    }
+
+    /** Le partenaire au nom duquel la personne agit au portail, et les règles de son type. */
+    record AuPortail(Partenaire partenaire, ReglesDuTypeDePartenaire regles) {
     }
 
     /** Vrai si l'usager admet, au moment de la lecture, le partage avec les partenaires (ADR-0028). */

@@ -20,10 +20,13 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partenaire.CompteDePartenaire;
 import ca.vinaitsolution.telesoin.domain.partenaire.EntenteDePartenariat;
 import ca.vinaitsolution.telesoin.domain.partenaire.FicheDuPartenaire;
+import ca.vinaitsolution.telesoin.domain.partenaire.FonctionDuPortail;
 import ca.vinaitsolution.telesoin.domain.partenaire.Mandat;
 import ca.vinaitsolution.telesoin.domain.partenaire.MessageDeMandat;
 import ca.vinaitsolution.telesoin.domain.partenaire.Partenaire;
 import ca.vinaitsolution.telesoin.domain.partenaire.ReferentielsDesPartenaires;
+import ca.vinaitsolution.telesoin.domain.partenaire.ReglesDuTypeDePartenaire;
+import ca.vinaitsolution.telesoin.domain.partenaire.RenseignementDuDossier;
 import ca.vinaitsolution.telesoin.domain.partenaire.Signalement;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
@@ -46,6 +49,8 @@ import java.util.stream.Collectors;
 final class RedactionDesPartenaires {
 
     static final String NOM_RETENU = "Renseignements retenus : l'usager n'admet pas le partage avec les partenaires";
+    static final String NOM_NON_OUVERT = "Renseignement non ouvert à votre type de partenaire";
+    static final String MANDAT_HORS_DUREE = "Renseignements retenus : le mandat a dépassé la durée maximale de votre type";
 
     private final AccesAuxPartenaires acces;
     private final ContexteAutorisation contexte;
@@ -54,10 +59,18 @@ final class RedactionDesPartenaires {
     private final Map<IdentifiantUsager, String> noms = new HashMap<>();
     private final Map<IdentifiantEquipe, VueChoix> equipes = new HashMap<>();
     private final LocalDate aujourdhui;
+    /** Les règles du type du partenaire qui lit, au portail; vide pour l'établissement, qui voit tout ce qu'il suit. */
+    private final Optional<ReglesDuTypeDePartenaire> regles;
 
     RedactionDesPartenaires(AccesAuxPartenaires acces, ContexteAutorisation contexte) {
+        this(acces, contexte, Optional.empty());
+    }
+
+    private RedactionDesPartenaires(AccesAuxPartenaires acces, ContexteAutorisation contexte,
+                                    Optional<ReglesDuTypeDePartenaire> regles) {
         this.acces = acces;
         this.contexte = contexte;
+        this.regles = regles;
         this.valeurs = List.of(ReferentielsDesPartenaires.TYPE, ReferentielsDeLOrganisation.SERVICE_OFFERT,
                         ReferentielsDesPartenaires.NATURE_DE_SIGNALEMENT).stream()
                 .flatMap(type -> acces.sources().referentiels().referentiel(contexte.etablissement(), type).valeurs()
@@ -66,6 +79,30 @@ final class RedactionDesPartenaires {
         this.territoires = acces.sources().ailleurs().organisation().territoires(contexte).stream()
                 .collect(Collectors.toMap(Territoire::code, Territoire::libelle, (premier, autre) -> premier));
         this.aujourdhui = acces.aujourdhui(contexte);
+    }
+
+    /** La rédaction du portail : seuls les renseignements et fonctions que les règles du type ouvrent (ADR-0141). */
+    static RedactionDesPartenaires auPortail(AccesAuxPartenaires acces, ContexteAutorisation contexte,
+                                             ReglesDuTypeDePartenaire regles) {
+        return new RedactionDesPartenaires(acces, contexte, Optional.of(regles));
+    }
+
+    /** Vrai si ce renseignement se montre : toujours à l'établissement, au portail si le type l'ouvre. */
+    boolean montre(RenseignementDuDossier renseignement) {
+        return regles.map(lues -> lues.montre(renseignement)).orElse(true);
+    }
+
+    /** Vrai si cette fonction est ouverte : toujours à l'établissement, au portail si le type l'ouvre. */
+    boolean ouvre(FonctionDuPortail fonction) {
+        return regles.map(lues -> lues.ouvre(fonction)).orElse(true);
+    }
+
+    /** Le nom de l'usager, ou ce qui le retient au portail. */
+    String nomAuPortail(IdentifiantUsager usager, boolean admis) {
+        if (!admis) {
+            return NOM_RETENU;
+        }
+        return montre(RenseignementDuDossier.NOM_DE_L_USAGER) ? nomDe(usager) : NOM_NON_OUVERT;
     }
 
     VueChoix valeur(IdentifiantValeur id) {
@@ -94,8 +131,8 @@ final class RedactionDesPartenaires {
 
     VuePartenaire partenaire(Partenaire partenaire, List<EntenteDePartenariat> ententes, long mandatsEnCours) {
         FicheDuPartenaire fiche = partenaire.fiche();
-        boolean recoit = fiche.estActif() && acces.typePermet(contexte, fiche.type(),
-                ReferentielsDesPartenaires.ACCES_AU_PORTAIL);
+        boolean recoit = fiche.estActif()
+                && acces.reglesDe(contexte, fiche.type()).ouvre(FonctionDuPortail.ORIENTATIONS);
         return new VuePartenaire(partenaire.identifiant().toString(), fiche(fiche), recoit,
                 choix(servicesCouverts(ententes, aujourdhui)), (int) mandatsEnCours,
                 fiche.capacite().filter(capacite -> mandatsEnCours >= capacite).isPresent());
@@ -151,23 +188,31 @@ final class RedactionDesPartenaires {
     }
 
     /**
-     * Un mandat, ses messages et ses signalements. Si l'usager n'admet plus le partage avec les partenaires,
-     * seul le fait du mandat reste lisible.
+     * Un mandat, ses messages et ses signalements. Si l'usager n'admet plus le partage avec les partenaires, ou, au
+     * portail, si le mandat a dépassé la durée maximale du type, seul le fait du mandat reste lisible; au portail, les
+     * renseignements, messages et signalements que le type n'ouvre pas sont retenus (ADR-0141).
      */
     VueMandat mandat(Mandat mandat, VueChoix partenaire, List<MessageDeMandat> messages,
                      List<Signalement> signalements) {
-        boolean admis = acces.admetLePartage(contexte, mandat.usager());
+        boolean consenti = acces.admetLePartage(contexte, mandat.usager());
+        boolean dansLaDuree = regles.map(lues -> lues.mandatDansLaDuree(mandat.confieLe(), acces.maintenant(contexte)))
+                .orElse(true);
+        boolean admis = consenti && dansLaDuree;
         Optional<DemandeDeService> demande = admis ? demande(mandat.demande()) : Optional.empty();
         Optional<Mandat.Fin> fin = mandat.fin();
-        return new VueMandat(mandat.identifiant().toString(), partenaire, admis ? nomDe(mandat.usager()) : NOM_RETENU,
-                mandat.demande().toString(), demande.map(DemandeDeService::objet).orElse(null),
+        return new VueMandat(mandat.identifiant().toString(), partenaire,
+                consenti && !dansLaDuree ? MANDAT_HORS_DUREE : nomAuPortail(mandat.usager(), admis),
+                mandat.demande().toString(), demande.filter(d -> montre(RenseignementDuDossier.OBJET_DE_LA_DEMANDE))
+                        .map(DemandeDeService::objet).orElse(null),
                 valeur(mandat.service()), equipe(mandat.equipe()), mandat.acceptePar(), mandat.confieLe(),
-                demande.flatMap(DemandeDeService::echeance).orElse(null), mandat.estEnCours(),
+                demande.filter(d -> montre(RenseignementDuDossier.ECHEANCE)).flatMap(DemandeDeService::echeance)
+                        .orElse(null), mandat.estEnCours(),
                 fin.map(Mandat.Fin::par).orElse(null), fin.map(Mandat.Fin::le).orElse(null),
                 fin.map(Mandat.Fin::motif).orElse(null), admis,
-                admis ? messages.stream().map(m -> new VueMessage(m.auteur(), m.cote().name(), m.ecritLe(), m.texte()))
-                        .toList() : List.of(),
-                admis ? signalements.stream().map(this::signalement).toList() : List.of());
+                admis && ouvre(FonctionDuPortail.MESSAGES) ? messages.stream().map(m -> new VueMessage(m.auteur(),
+                        m.cote().name(), m.ecritLe(), m.texte())).toList() : List.of(),
+                admis && ouvre(FonctionDuPortail.SIGNALEMENTS) ? signalements.stream().map(this::signalement).toList()
+                        : List.of());
     }
 
     VueSignalement signalement(Signalement signalement) {

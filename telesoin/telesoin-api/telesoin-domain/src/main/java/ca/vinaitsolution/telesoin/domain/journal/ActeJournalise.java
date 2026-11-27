@@ -614,6 +614,10 @@ public enum ActeJournalise {
     COMMENTER_UNE_ORIENTATION_PAR_LE_PARTENAIRE("Commentaire d'un partenaire sur une orientation", false),
     ECRIRE_A_L_ETABLISSEMENT("Message d'un partenaire à l'établissement sur un mandat", false),
     SIGNALER_UN_ECART_OU_UN_EVENEMENT("Écart ou événement signalé par un partenaire sur un mandat", false),
+    /** Critère 8.3 (ADR-0141) : les règles et accès propres à chaque type de prestataire, versionnés. */
+    CONSULTER_LES_REGLES_DES_TYPES_DE_PARTENAIRES("Consultation des règles par type de prestataire", false),
+    PUBLIER_LES_REGLES_D_UN_TYPE_DE_PARTENAIRE("Nouvelle version des règles d'un type de prestataire, motif à "
+            + "l'appui", false),
 
     /*
      * Continuité des suivis (critères 2.7, 5.5, 5.11 et 5.12 du Devis, ADR-0044) : remplacements,

@@ -1,18 +1,22 @@
 package ca.vinaitsolution.telesoin.application.partenaire;
 
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.application.partenaire.AccesAuxPartenaires.AuPortail;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partenaire.DepotPartagesDePieces;
+import ca.vinaitsolution.telesoin.domain.partenaire.FonctionDuPortail;
 import ca.vinaitsolution.telesoin.domain.partenaire.Mandat;
 import ca.vinaitsolution.telesoin.domain.partenaire.PartageDePiece;
 import ca.vinaitsolution.telesoin.domain.partenaire.Partenaire;
-import ca.vinaitsolution.telesoin.domain.partenaire.PiecesPourLesPartenaires;
 import ca.vinaitsolution.telesoin.domain.partenaire.PiecesPourLesPartenaires.PieceDecrite;
+import ca.vinaitsolution.telesoin.domain.partenaire.PiecesPourLesPartenaires;
+import ca.vinaitsolution.telesoin.domain.partenaire.ReglesDuTypeDePartenaire;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -63,6 +67,7 @@ public class PartagerLesPieces {
         acces.exigerLePartage(contexte, lu.usager());
         PieceDecrite decrite = pieces.piece(contexte, lu.usager(), piece).filter(trouvee -> !trouvee.retiree())
                 .orElseThrow(() -> new RessourceIntrouvable("Pièce introuvable au dossier de l'usager : " + piece));
+        acces.reglesDuMandat(contexte, lu).exigerVisible(decrite.cleDeCategorie());
         boolean dejaPartagee = partages.desMandats(contexte, List.of(lu.identifiant())).stream()
                 .anyMatch(partage -> partage.estActif() && partage.piece().equals(decrite.piece()));
         if (dejaPartagee) {
@@ -87,17 +92,20 @@ public class PartagerLesPieces {
         return vue(contexte, lu);
     }
 
-    /** Au portail : les pièces lisibles des mandats en cours du partenaire de la personne. */
+    /**
+     * Au portail : les pièces lisibles des mandats en cours du partenaire de la personne, dans la durée maximale de son
+     * type et des catégories que son type voit (ADR-0141).
+     */
     @Journalise(ActeJournalise.CONSULTER_LE_PORTAIL_PARTENAIRE)
     public List<VuePartage> auPortail(ContexteAutorisation contexte) {
         AccesAuxPartenaires.exigerLePortail(contexte);
-        Partenaire partenaire = acces.exigerLePartenaireDeLaPersonne(contexte);
-        Map<UUID, Mandat> mandats = acces.sources().mandats().duPartenaire(contexte, partenaire.identifiant()).stream()
-                .collect(Collectors.toMap(Mandat::identifiant, Function.identity()));
+        AuPortail auPortail = acces.exigerLaFonction(contexte, FonctionDuPortail.PIECES_PARTAGEES);
+        Map<UUID, Mandat> mandats = acces.sources().mandats().duPartenaire(contexte, auPortail.partenaire().identifiant())
+                .stream().collect(Collectors.toMap(Mandat::identifiant, Function.identity()));
         return partages.desMandats(contexte, mandats.keySet()).stream()
-                .filter(partage -> lisible(contexte, partage, mandats.get(partage.mandat())))
-                .flatMap(partage -> pieces.piece(contexte, partage.usager(), partage.piece()).stream()
-                        .filter(decrite -> !decrite.retiree()).map(decrite -> vue(contexte, partage, decrite)))
+                .filter(partage -> lisible(contexte, auPortail, partage, mandats.get(partage.mandat())))
+                .flatMap(partage -> pieceLisible(contexte, auPortail, partage).stream()
+                        .map(decrite -> vue(contexte, partage, decrite)))
                 .toList();
     }
 
@@ -105,17 +113,27 @@ public class PartagerLesPieces {
     @Journalise(ActeJournalise.TELECHARGER_UNE_PIECE_PARTAGEE)
     public PiecesPourLesPartenaires.Contenu telecharger(ContexteAutorisation contexte, String partage) {
         AccesAuxPartenaires.exigerLePortail(contexte);
-        Partenaire partenaire = acces.exigerLePartenaireDeLaPersonne(contexte);
+        AuPortail auPortail = acces.exigerLaFonction(contexte, FonctionDuPortail.PIECES_PARTAGEES);
+        Partenaire partenaire = auPortail.partenaire();
         PartageDePiece trouve = partages.partage(contexte, AccesAuxPartenaires.cle(partage, "Partage"))
                 .filter(candidat -> candidat.partenaire().equals(partenaire.identifiant()))
-                .filter(candidat -> lisible(contexte, candidat, acces.mandatDuPartenaire(contexte,
+                .filter(candidat -> lisible(contexte, auPortail, candidat, acces.mandatDuPartenaire(contexte,
                         candidat.mandat().toString(), partenaire)))
+                .filter(candidat -> pieceLisible(contexte, auPortail, candidat).isPresent())
                 .orElseThrow(() -> new RessourceIntrouvable("Pièce partagée introuvable : " + partage));
         return pieces.contenu(contexte, trouve.usager(), trouve.piece());
     }
 
-    private boolean lisible(ContexteAutorisation contexte, PartageDePiece partage, Mandat mandat) {
-        return mandat != null && partage.lisiblePar(mandat, acces.admetLePartage(contexte, partage.usager()));
+    private boolean lisible(ContexteAutorisation contexte, AuPortail auPortail, PartageDePiece partage, Mandat mandat) {
+        return mandat != null && partage.lisiblePar(mandat, acces.admetLePartage(contexte, partage.usager()))
+                && auPortail.regles().mandatDansLaDuree(mandat.confieLe(), acces.maintenant(contexte));
+    }
+
+    /** La pièce du partage, si elle est encore au dossier et que le type du partenaire voit sa catégorie. */
+    private Optional<PieceDecrite> pieceLisible(ContexteAutorisation contexte, AuPortail auPortail,
+                                                PartageDePiece partage) {
+        return pieces.piece(contexte, partage.usager(), partage.piece()).filter(decrite -> !decrite.retiree())
+                .filter(decrite -> auPortail.regles().pieceVisible(decrite.cleDeCategorie()));
     }
 
     private VuePartagesDuMandat vue(ContexteAutorisation contexte, Mandat mandat) {
@@ -123,9 +141,11 @@ public class PartagerLesPieces {
                 .collect(Collectors.toMap(PieceDecrite::piece, Function.identity()));
         List<PartageDePiece> siens = partages.desMandats(contexte, List.of(mandat.identifiant()));
         List<UUID> ouvertes = siens.stream().filter(PartageDePiece::estActif).map(PartageDePiece::piece).toList();
+        ReglesDuTypeDePartenaire regles = acces.reglesDuMandat(contexte, mandat);
         return new VuePartagesDuMandat(mandat.identifiant().toString(),
                 siens.stream().map(partage -> vue(contexte, partage, duDossier.get(partage.piece()))).toList(),
                 duDossier.values().stream().filter(piece -> !ouvertes.contains(piece.piece()))
+                        .filter(piece -> regles.pieceVisible(piece.cleDeCategorie()))
                         .map(piece -> new VuePieceDisponible(piece.piece().toString(), piece.titre(), piece.categorie(),
                                 piece.nomDuFichier())).toList());
     }

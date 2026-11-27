@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.application.doubles.DemandesEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.PartenairesEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.ReferentielsDEssai;
+import ca.vinaitsolution.telesoin.application.doubles.ReglesDesTypesEnMemoire;
 import ca.vinaitsolution.telesoin.application.partenaire.CommandesDuRepertoire.CommandeEntente;
 import ca.vinaitsolution.telesoin.application.partenaire.CommandesDuRepertoire.CommandeFiche;
 import ca.vinaitsolution.telesoin.application.partenaire.CommandesDuRepertoire.CommandeResponsable;
@@ -27,15 +28,24 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.partenaire.FonctionDuPortail;
+import ca.vinaitsolution.telesoin.domain.partenaire.PlageDAcces;
 import ca.vinaitsolution.telesoin.domain.partenaire.ReferentielsDesPartenaires;
+import ca.vinaitsolution.telesoin.domain.partenaire.ReglesDuTypeDePartenaire;
+import ca.vinaitsolution.telesoin.domain.partenaire.RenseignementDuDossier;
+import ca.vinaitsolution.telesoin.domain.partenaire.VersionDesReglesDuType;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.usager.SourceUsager;
 import ca.vinaitsolution.telesoin.domain.usager.Usager;
 import java.time.Clock;
+import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.ZoneOffset;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
@@ -61,7 +71,16 @@ public final class MondeDesPartenaires {
     static final List<String> PORTAIL = List.of("partenaires.portail.utiliser",
             "services-rendus.services.confirmer-pour-un-partenaire");
 
+    /** La catégorie de pièces que l'EÉSAD et la RPA voient; toute autre leur reste fermée (ADR-0141). */
+    public static final IdentifiantValeur CATEGORIE_VISIBLE = new IdentifiantValeur(new UUID(0x80, 0x99));
+    /** La catégorie où les pièces déposées par l'EÉSAD et la RPA se versent. */
+    public static final IdentifiantValeur CATEGORIE_DEPOSABLE = new IdentifiantValeur(new UUID(0x89, 1));
+
     public final ReferentielsDEssai referentiels = new ReferentielsDEssai();
+    /** Les règles par type : l'EÉSAD ouvre tout, la RPA tout sauf la confirmation; « FERME » n'est pas réglé. */
+    public final ReglesDesTypesEnMemoire reglesDesTypes = new ReglesDesTypesEnMemoire();
+    /** Les comptes qui ont un second facteur actif. */
+    public final Set<String> secondsFacteursActifs = new java.util.HashSet<>();
     public final PartenairesEnMemoire.Partenaires partenaires = new PartenairesEnMemoire.Partenaires();
     public final PartenairesEnMemoire.Mandats mandats = new PartenairesEnMemoire.Mandats();
     public final DemandesEnMemoire.Demandes demandes = new DemandesEnMemoire.Demandes();
@@ -96,11 +115,56 @@ public final class MondeDesPartenaires {
                 new SourcesDesPartenaires.Ailleurs(demandes, orientations, usagers, organisation, comptes,
                         (etablissement, usager, traitement) -> consentementsEnVigueur.verifier(etablissement, usager,
                                 traitement)),
-                referentiels.consultation(), calendrier, () -> new UUID(0xAB, compteur.incrementAndGet()));
+                referentiels.consultation(), calendrier, () -> new UUID(0xAB, compteur.incrementAndGet()),
+                new SourcesDesPartenaires.ReglesParType(reglesDesTypes, secondsFacteursActifs::contains));
+        regler("EESAD", reglesOuvertes(EnumSet.allOf(FonctionDuPortail.class)));
+        regler("RPA", reglesOuvertes(EnumSet.complementOf(EnumSet.of(FonctionDuPortail.CONFIRMATION_DES_SERVICES))));
         repertoire = new GererLeRepertoireDesPartenaires(sources);
         suivi = new SuivreLesMandatsDesPartenaires(sources);
         portail = new PortailDuPartenaire(sources);
         ports = new PartenairesPourLesAutresModules(sources);
+    }
+
+    /**
+     * Des règles qui ouvrent ces fonctions et tous les renseignements, toute heure, sans second facteur ni limite, les
+     * services déclarés soumis à approbation : ce que le portail offrait avant les règles par type.
+     */
+    public static ReglesDuTypeDePartenaire reglesOuvertes(Set<FonctionDuPortail> fonctions) {
+        return new ReglesDuTypeDePartenaire(fonctions, EnumSet.allOf(RenseignementDuDossier.class),
+                Set.of(CATEGORIE_VISIBLE), Set.of(CATEGORIE_DEPOSABLE), Optional.empty(), false,
+                List.of(new PlageDAcces(EnumSet.allOf(DayOfWeek.class), LocalTime.MIDNIGHT, LocalTime.of(23, 59))),
+                Optional.empty(), true);
+    }
+
+    /** Les mêmes règles, sans aucune catégorie de pièces visible. */
+    public static ReglesDuTypeDePartenaire sansPiecesVisibles(ReglesDuTypeDePartenaire r) {
+        return new ReglesDuTypeDePartenaire(r.fonctions(), r.renseignements(), Set.of(), r.piecesDeposables(),
+                r.dureeMaximaleDuMandat(), r.secondFacteurExige(), r.plages(), r.comptesMaximum(),
+                r.approbationDesServicesDeclares());
+    }
+
+    /** Les mêmes règles, sans aucune catégorie où verser un dépôt. */
+    public static ReglesDuTypeDePartenaire sansPiecesDeposables(ReglesDuTypeDePartenaire r) {
+        return new ReglesDuTypeDePartenaire(r.fonctions(), r.renseignements(), r.piecesVisibles(), Set.of(),
+                r.dureeMaximaleDuMandat(), r.secondFacteurExige(), r.plages(), r.comptesMaximum(),
+                r.approbationDesServicesDeclares());
+    }
+
+    /** Les mêmes règles, avec une durée maximale de mandat. */
+    public static ReglesDuTypeDePartenaire avecDuree(ReglesDuTypeDePartenaire r, int jours) {
+        return new ReglesDuTypeDePartenaire(r.fonctions(), r.renseignements(), r.piecesVisibles(),
+                r.piecesDeposables(), Optional.of(jours), r.secondFacteurExige(), r.plages(), r.comptesMaximum(),
+                r.approbationDesServicesDeclares());
+    }
+
+    /** Publie la version suivante des règles du type de ce code. */
+    public void regler(String codeDuType, ReglesDuTypeDePartenaire regles) {
+        IdentifiantValeur type = new IdentifiantValeur(valeur(ReferentielsDesPartenaires.TYPE, codeDuType));
+        ContexteAutorisation admin = administration();
+        VersionDesReglesDuType.Signature signature = new VersionDesReglesDuType.Signature("admin", maintenant,
+                "Règles d'essai");
+        reglesDesTypes.publier(reglesDesTypes.enVigueur(admin, type).map(lue -> lue.suivante(regles, signature))
+                .orElseGet(() -> VersionDesReglesDuType.premiere(ICI, type, regles, signature)));
     }
 
     private IdentifiantUsager inscrire(String nam, String nom, String prenom) {

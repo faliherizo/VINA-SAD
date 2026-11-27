@@ -283,6 +283,8 @@ public class ConfigurationSecurite {
                                 "/api/administration/libelles/**",
                                 // Critères 8.4 et 19.2 (ADR-0096) : clients de l'API d'échange externe, par permission.
                                 "/api/administration/clients-externes/**",
+                                // Critère 8.3 (ADR-0141) : règles par type de prestataire, par permission.
+                                "/api/administration/regles-des-types-de-partenaires/**",
                                 // Critère 19.13 (ADR-0128) : import des dossiers de démarrage, par permission.
                                 "/api/administration/import-de-demarrage/**")
                             .authenticated()

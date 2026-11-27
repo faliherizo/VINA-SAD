@@ -712,27 +712,18 @@ public class ConfigurationReferentiels {
 
     /**
      * Types de partenaires et de prestataires du continuum SAD (critère 8.3 du Devis, ADR-0047), tels que le Devis
-     * les nomme. Deux attributs portent les règles propres à chaque type : ouvrir le portail (recevoir des
-     * orientations, des mandats) et confirmer les services rendus sous mandat. Semés à vrai pour tous : aucun type
-     * n'est fermé d'avance; l'établissement les règle avec ses ententes.
+     * les nomme. Leurs règles et accès ne sont pas des attributs de la valeur : ce sont les règles par type, versionnées
+     * et administrées à part (ADR-0141), fermées tant que l'établissement ne les a pas écrites.
      */
     @Bean
     public TypeDeReferentiel typeDePartenaire() {
-        String portail = ReferentielsDesPartenaires.ACCES_AU_PORTAIL;
-        String confirme = ReferentielsDesPartenaires.CONFIRME_LES_SERVICES;
         return TypeDeReferentiel.declarer(ReferentielsDesPartenaires.TYPE, "partenaires")
-                .attribut(ChampDeConfiguration.booleen(portail, true))
-                .attribut(ChampDeConfiguration.booleen(confirme, true))
                 .valeurs(de("EESAD", "Entreprise d'économie sociale en aide à domicile (EÉSAD)")
-                                .enAnglais("Social economy home care enterprise").avec(portail, "true").avec(confirme, "true"),
-                        de("RPA", "Résidence privée pour aînés (RPA)").enAnglais("Private seniors' residence")
-                                .avec(portail, "true").avec(confirme, "true"),
-                        de("RI", "Ressource intermédiaire (RI)").enAnglais("Intermediate resource")
-                                .avec(portail, "true").avec(confirme, "true"),
-                        de("RTF", "Ressource de type familial (RTF)").enAnglais("Family-type resource")
-                                .avec(portail, "true").avec(confirme, "true"),
-                        de("AUTRE_FOURNISSEUR", "Autre fournisseur autorisé").enAnglais("Other authorized provider")
-                                .avec(portail, "true").avec(confirme, "true"));
+                                .enAnglais("Social economy home care enterprise"),
+                        de("RPA", "Résidence privée pour aînés (RPA)").enAnglais("Private seniors' residence"),
+                        de("RI", "Ressource intermédiaire (RI)").enAnglais("Intermediate resource"),
+                        de("RTF", "Ressource de type familial (RTF)").enAnglais("Family-type resource"),
+                        de("AUTRE_FOURNISSEUR", "Autre fournisseur autorisé").enAnglais("Other authorized provider"));
     }
 
     /**

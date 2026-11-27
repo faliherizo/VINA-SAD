@@ -6,6 +6,7 @@ import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partenaire.DepotDisponibilitesDesPartenaires;
 import ca.vinaitsolution.telesoin.domain.partenaire.DisponibiliteDuPartenaire;
+import ca.vinaitsolution.telesoin.domain.partenaire.FonctionDuPortail;
 import ca.vinaitsolution.telesoin.domain.partenaire.Partenaire;
 import java.time.LocalDate;
 import java.util.List;
@@ -40,7 +41,7 @@ public class DisponibilitesDesPartenaires {
     @Journalise(ActeJournalise.DECLARER_UNE_DISPONIBILITE)
     public VueDisponibilites declarer(ContexteAutorisation contexte, CommandeDisponibilite commande) {
         AccesAuxPartenaires.exigerLePortail(contexte);
-        Partenaire partenaire = acces.exigerLePartenaireDeLaPersonne(contexte);
+        Partenaire partenaire = acces.exigerLaFonction(contexte, FonctionDuPortail.DISPONIBILITES).partenaire();
         if (commande == null || commande.du() == null || commande.au() == null || commande.places() == null) {
             throw new RegleMetierViolee("refus.application.partenaire.indiquez-periode-nombre-places",
                     "Indiquez la période et le nombre de places.");
@@ -58,7 +59,7 @@ public class DisponibilitesDesPartenaires {
     @Journalise(ActeJournalise.CONSULTER_LE_PORTAIL_PARTENAIRE)
     public VueDisponibilites mesDisponibilites(ContexteAutorisation contexte) {
         AccesAuxPartenaires.exigerLePortail(contexte);
-        return vue(contexte, acces.exigerLePartenaireDeLaPersonne(contexte));
+        return vue(contexte, acces.exigerLaFonction(contexte, FonctionDuPortail.DISPONIBILITES).partenaire());
     }
 
     @Journalise(ActeJournalise.CONSULTER_LE_REPERTOIRE_DES_PARTENAIRES)
