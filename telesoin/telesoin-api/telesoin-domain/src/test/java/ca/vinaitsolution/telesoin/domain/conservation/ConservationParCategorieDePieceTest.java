@@ -164,6 +164,21 @@ class ConservationParCategorieDePieceTest {
     }
 
     @Test
+    @DisplayName("CE-08 bis : une catégorie permanente retient, quelle que soit la durée d'une autre qui la désigne")
+    void permanenteEtEnMois() {
+        photos(DureeDeConservation.conservationPermanente());
+        CategorieDeConservation courte = new CategorieDeConservation(new IdentifiantValeur(UUID.randomUUID()),
+                "Photos — courte", true, Optional.of(ObjetConserve.PIECES_JOINTES), Optional.of("PHOTO_CLINIQUE"));
+        categories.add(courte);
+        regle(courte, DureeDeConservation.enMois(1), PointDeDepart.DATE_DU_DEPOT, ActionALEcheance.DETRUIRE);
+        gels.add(GelDeConservation.surLaCategorie(UUID.randomUUID(), ICI, courte.id(),
+                new ActeDeGel("Litige", "Contentieux", "admin.a", MAINTENANT)));
+        piece(rita, "PHOTO_CLINIQUE", LocalDate.of(2015, 2, 1));
+
+        assertThat(reperer().dossierEchu(rita)).isFalse();
+    }
+
+    @Test
     @DisplayName("CE-09 : une pièce d'une catégorie qu'aucune règle ne désigne, ou d'un autre usager, ne retient rien")
     void autresPieces() {
         photos(DureeDeConservation.enMois(120));
