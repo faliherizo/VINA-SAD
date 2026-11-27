@@ -208,7 +208,7 @@ documents à signer (type réel, taille), sécurité de l'ICP (`vinasign-icp`).
 | Jetons OAuth altérés (US-542) | `JetonsExternesAlteresTest` (6) | ✅ aucune altération admise (aucune faille) |
 | Gestion des erreurs et en-têtes | `GestionnaireErreursTest` (11), `EncadrementDeSessionTest`, `RefusDuPareFeuApplicatifTest`, `TexteSansCaractereNulTest` | ✅ |
 | Non-régression | `IntrusionHttpSurPostgresTest` (15), `AuthentificationHttpTest`, `DescriptionOpenApiReserveeTest`, `FederationOidcTest`, `ReponsesAnormalesDuFournisseurTest`, tous les `*ArchitectureTest`, `LibellesDesEcransTest` | ✅ |
-| ZAP actif authentifié (US-543) | ⟨ZAP⟩ | ⟨ZAPR⟩ |
+| ZAP actif authentifié (US-543) | `BalayageZapSurPostgresTest` lancé le 2026-11-27 (image `zaproxy/zap-stable:2.16.1` démarrée contre l'API de l'essai), **interrompu** à la demande de l'intégrateur (hôte saturé) | ⏳ **non exécuté jusqu'au bout** : à rejouer (`-Dintrusion.zap=true`); le balayage ZAP anonyme d'ADR-0106 (PT-F01) reste le dernier résultat ZAP |
 
 ### 6.2 Vulnérabilités trouvées et corrigées
 
@@ -237,4 +237,6 @@ documents à signer (type réel, taille), sécurité de l'ICP (`vinasign-icp`).
 - Test d'intrusion par un **organisme qualifié** (critère 16.2, PT-F03) : à faire avant la mise en production.
 - **TLS de l'hébergement** réel (PT-F04) : à la mise en service.
 - **VinaSign** côté serveur (§ 4.10) : hors de ce dépôt.
+- **ZAP actif authentifié** : écrit, démarré, interrompu (hôte saturé) — aucun résultat.
+- Couverture JaCoCo par classe mesurée pour `GardeDesAdressesSortantes` seulement; les autres classes de production touchées (`GestionnaireErreurs`, `RefusDeSession`, `RefusDuPareFeuApplicatif`, `TexteSansCaractereNul`, `ConfigurationFederation`) ont leurs essais unitaires, non mesurés ici.
 - Flux **HL7/MLLP** et **SFTP I-CLSC** : couverts par leurs essais existants (taille, trames, échappement), non par le balayage HTTP.
