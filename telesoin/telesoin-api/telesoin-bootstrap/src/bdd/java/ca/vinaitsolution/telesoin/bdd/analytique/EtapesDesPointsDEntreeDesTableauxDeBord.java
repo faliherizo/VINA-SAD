@@ -79,9 +79,14 @@ public class EtapesDesPointsDEntreeDesTableauxDeBord {
 
     @Etantdonné("ses tableaux de bord sont activés")
     public void actives() {
+        activer(ici);
+    }
+
+    private void activer(IdentifiantEtablissement etablissement) {
         jdbc.update("insert into parametre_etablissement (etablissement, module_cle, cle, saisie_a, valeur, effectif_du, "
-                        + "auteur) values (?, ?, ?, ?, 'true', ?, 'essai')", ici.code(), ActivationAnalytique.MODULE,
-                ActivationAnalytique.CONSTRUCTEUR, Timestamp.from(Instant.now()), Date.valueOf(LocalDate.of(2020, 1, 1)));
+                        + "auteur) values (?, ?, ?, ?, 'true', ?, 'essai')", etablissement.code(),
+                ActivationAnalytique.MODULE, ActivationAnalytique.CONSTRUCTEUR, Timestamp.from(Instant.now()),
+                Date.valueOf(LocalDate.of(2020, 1, 1)));
     }
 
     @Quand("le pilote demande des barres des demandes par {string}")
@@ -129,7 +134,11 @@ public class EtapesDesPointsDEntreeDesTableauxDeBord {
 
     @Quand("le pilote d'un autre établissement supprime ce tableau")
     public void autreSupprime() throws Exception {
-        executer(pilote(delete(RACINE + "/tableaux-de-bord/" + tableau), etablissements.nouveau()));
+        // L'autre établissement a lui aussi activé le constructeur : sans quoi la garde du module (403, ADR-0139)
+        // répondrait avant le cloisonnement, et l'essai ne dirait rien de ce qu'il apprend de la ressource de A.
+        IdentifiantEtablissement ailleurs = etablissements.nouveau();
+        activer(ailleurs);
+        executer(pilote(delete(RACINE + "/tableaux-de-bord/" + tableau), ailleurs));
     }
 
     @Quand("le pilote supprime ce tableau")
