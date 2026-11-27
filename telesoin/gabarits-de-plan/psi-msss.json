@@ -1,0 +1,56 @@
+{
+  "format": "telesoin.gabarit-de-plan/1",
+  "code": "psi-msss",
+  "libelles": { "fr": "Plan de services individualisé (PSI) — structure ministérielle", "en": "Individualized service plan — ministerial structure" },
+  "source": "Structure publique du plan de services individualisé : Loi sur les services de santé et les services sociaux (RLRQ, c. S-4.2), art. 103 et 104, et cadre de référence du ministère de la Santé et des Services sociaux (besoins, objectifs, moyens, responsables, échéances, coordination, révision) — à confirmer par l'organisme.",
+  "aConfirmer": true,
+  "sections": [
+    {
+      "code": "besoins",
+      "libelles": { "fr": "Besoins, objectifs et services", "en": "Needs, objectives and services" },
+      "nature": "ELEMENTS",
+      "obligatoire": true,
+      "champs": [
+        { "code": "problematique", "libelles": { "fr": "Besoin identifié", "en": "Identified need" }, "nature": "TEXTE", "obligatoire": true },
+        { "code": "objectif", "libelles": { "fr": "Objectif", "en": "Objective" }, "nature": "TEXTE", "obligatoire": true },
+        { "code": "moyens", "libelles": { "fr": "Services et moyens", "en": "Services and means" }, "nature": "TEXTE", "obligatoire": true },
+        { "code": "responsables", "libelles": { "fr": "Établissement, organisme ou personne responsable", "en": "Responsible organization or person" }, "nature": "TEXTE", "obligatoire": true },
+        { "code": "echeance", "libelles": { "fr": "Échéance", "en": "Due date" }, "nature": "DATE", "obligatoire": true },
+        { "code": "resultat-attendu", "libelles": { "fr": "Résultat attendu", "en": "Expected result" }, "nature": "TEXTE", "obligatoire": false },
+        { "code": "resultat-atteint", "libelles": { "fr": "Résultat obtenu", "en": "Result obtained" }, "nature": "TEXTE", "obligatoire": false }
+      ]
+    },
+    {
+      "code": "coordination",
+      "libelles": { "fr": "Coordination des services", "en": "Service coordination" },
+      "nature": "REGISTRE",
+      "obligatoire": true,
+      "cloture": { "fr": "Coordination terminée", "en": "Coordination ended" },
+      "champs": [
+        { "code": "intervenant", "libelles": { "fr": "Intervenant qui coordonne", "en": "Coordinating worker" }, "nature": "TEXTE", "obligatoire": true },
+        { "code": "etablissement-ou-organisme", "libelles": { "fr": "Établissement ou organisme", "en": "Organization" }, "nature": "TEXTE", "obligatoire": false }
+      ]
+    },
+    {
+      "code": "participants",
+      "libelles": { "fr": "Participation de l'usager et de ses proches", "en": "Participation of the client and family" },
+      "nature": "REGISTRE",
+      "obligatoire": false,
+      "champs": [
+        { "code": "personne", "libelles": { "fr": "Personne", "en": "Person" }, "nature": "TEXTE", "obligatoire": true },
+        { "code": "lien", "libelles": { "fr": "Lien avec l'usager", "en": "Relationship to the client" }, "nature": "TEXTE", "obligatoire": false }
+      ]
+    },
+    {
+      "code": "revision",
+      "libelles": { "fr": "Révision du plan", "en": "Plan review" },
+      "nature": "REGISTRE",
+      "obligatoire": true,
+      "cloture": { "fr": "Révision faite", "en": "Review done" },
+      "champs": [
+        { "code": "date-prevue", "libelles": { "fr": "Date de révision prévue", "en": "Planned review date" }, "nature": "DATE", "obligatoire": true },
+        { "code": "motif", "libelles": { "fr": "Objet de la révision", "en": "Purpose of the review" }, "nature": "TEXTE", "obligatoire": false }
+      ]
+    }
+  ]
+}

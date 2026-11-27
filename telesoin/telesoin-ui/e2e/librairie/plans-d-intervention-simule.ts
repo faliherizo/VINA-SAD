@@ -31,6 +31,17 @@ interface Element {
     etatEnClair: string; motifDeCessation: string | null };
 }
 
+interface Inscription {
+  cle: string;
+  section: string;
+  numero: number;
+  inscriteLe: string;
+  initiales: string;
+  valeurs: Record<string, string>;
+  closeLe: string | null;
+  closePar: string | null;
+}
+
 interface Version {
   numero: number;
   enVigueurLe: string;
@@ -38,6 +49,110 @@ interface Version {
   enregistreeA: string;
   motif: string | null;
   elements: Element[];
+  /** Les inscriptions en registre, si le plan suit un gabarit (ADR-0142). */
+  inscriptions?: Inscription[];
+}
+
+/** Un gabarit tel que le serveur le rend (VueGabarit, ADR-0142). */
+interface GabaritVu {
+  code: string;
+  version: number;
+  libelle: string;
+  libelleAnglais: string | null;
+  source: string | null;
+  aConfirmer: boolean;
+  sections: { code: string; libelle: string; libelleAnglais: string | null; nature: 'ELEMENTS' | 'REGISTRE';
+    obligatoire: boolean; cloture: string | null; clotureAnglais: string | null;
+    champs: { code: string; libelle: string; libelleAnglais: string | null; nature: string; obligatoire: boolean }[] }[];
+  definiPar: string;
+  definiA: string;
+}
+
+/** Un fichier de gabarit (format « telesoin.gabarit-de-plan/1 »), tel que l'écran l'envoie. */
+interface FichierDeGabarit {
+  format?: string;
+  code: string;
+  libelles: { fr: string; en?: string };
+  source?: string;
+  aConfirmer: boolean;
+  sections: { code: string; libelles: { fr: string; en?: string }; nature: 'ELEMENTS' | 'REGISTRE'; obligatoire: boolean;
+    cloture?: { fr: string; en?: string }; champs?: { code: string; libelles: { fr: string; en?: string };
+      nature: string; obligatoire: boolean }[] }[];
+}
+
+/** Le fichier tel que le serveur le relirait, à cette version : la vue que l'écran reçoit. */
+function vueDuGabarit(fichier: FichierDeGabarit, version: number): GabaritVu {
+  return {
+    code: fichier.code, version, libelle: fichier.libelles.fr, libelleAnglais: fichier.libelles.en ?? null,
+    source: fichier.source ?? null, aConfirmer: fichier.aConfirmer, definiPar: 'pilote.cn',
+    definiA: '2026-11-27T15:00:00Z',
+    sections: fichier.sections.map((section) => ({ code: section.code, libelle: section.libelles.fr,
+      libelleAnglais: section.libelles.en ?? null, nature: section.nature, obligatoire: section.obligatoire,
+      cloture: section.cloture?.fr ?? null, clotureAnglais: section.cloture?.en ?? null,
+      champs: (section.champs ?? []).map((champ) => ({ code: champ.code, libelle: champ.libelles.fr,
+        libelleAnglais: champ.libelles.en ?? null, nature: champ.nature, obligatoire: champ.obligatoire })) })),
+  };
+}
+
+interface InscriptionRecue {
+  cle?: string;
+  section: string;
+  inscriteLe: string;
+  initiales: string;
+  valeurs?: Record<string, string>;
+  closeLe?: string;
+  closePar?: string;
+}
+
+/** Le refus que le domaine opposerait à ces inscriptions selon le gabarit (GabaritDePlan, PlanDIntervention). */
+function refusDuGabarit(gabarit: GabaritVu, contenu: ContenuRecu, precedente?: Version): string | null {
+  const recues = contenu.inscriptions ?? [];
+  if (precedente?.inscriptions?.some((ancienne) => {
+    const reprise = recues.find((recue) => recue.cle === ancienne.cle);
+    return !reprise || (ancienne.closeLe !== null && reprise.closeLe !== ancienne.closeLe);
+  })) {
+    return 'Une inscription au registre ne se retire ni ne se réécrit, et une clôture est définitive : clôturez-la, datée et paraphée, puis inscrivez-en une nouvelle.';
+  }
+  for (const recue of recues) {
+    const section = gabarit.sections.find((candidate) => candidate.code === recue.section);
+    const manquant = section?.champs.find((champ) => champ.obligatoire && !recue.valeurs?.[champ.code]?.trim());
+    if (section && manquant) {
+      return `« ${manquant.libelle} » est obligatoire dans la rubrique « ${section.libelle} » (inscription 1).`;
+    }
+  }
+  const vide = gabarit.sections.find((section) => section.obligatoire && (section.nature === 'ELEMENTS'
+    ? contenu.elements.length === 0 : !recues.some((recue) => recue.section === section.code)));
+  return vide ? `« ${vide.libelle} » est obligatoire dans ce plan : inscrivez-y au moins une entrée.` : null;
+}
+
+/** Les inscriptions de la version : reprises avec leur numéro, nouvelles au numéro suivant de leur rubrique. */
+function versInscriptions(recues: InscriptionRecue[], precedente: Version | undefined, compteur: number): Inscription[] {
+  const derniers = new Map<string, number>();
+  for (const ancienne of precedente?.inscriptions ?? []) {
+    derniers.set(ancienne.section, Math.max(derniers.get(ancienne.section) ?? 0, ancienne.numero));
+  }
+  return recues.map((recue, rang) => {
+    const ancienne = precedente?.inscriptions?.find((candidate) => candidate.cle === recue.cle);
+    const numero = ancienne?.numero ?? (derniers.get(recue.section) ?? 0) + 1;
+    if (!ancienne) {
+      derniers.set(recue.section, numero);
+    }
+    return { cle: ancienne?.cle ?? `00000142-0000-4000-8000-${String(compteur * 100 + rang).padStart(12, '0')}`,
+      section: ancienne?.section ?? recue.section, numero, inscriteLe: recue.inscriteLe, initiales: recue.initiales,
+      valeurs: recue.valeurs ?? {}, closeLe: recue.closeLe ?? null, closePar: recue.closeLe ? recue.closePar ?? null : null };
+  });
+}
+
+/** Les inscriptions ajoutées ou closes d'une version à l'autre. */
+function changementsDInscriptions(de: Version, a: Version) {
+  return (a.inscriptions ?? []).flatMap((apres) => {
+    const avant = de.inscriptions?.find((candidate) => candidate.cle === apres.cle);
+    if (!avant) {
+      return [{ inscription: apres.cle, section: apres.section, numero: apres.numero, nature: 'INSCRITE', natureEnClair: 'Inscrite' }];
+    }
+    return !avant.closeLe && apres.closeLe
+      ? [{ inscription: apres.cle, section: apres.section, numero: apres.numero, nature: 'CLOSE', natureEnClair: 'Close' }] : [];
+  });
 }
 
 interface Plan {
@@ -47,6 +162,8 @@ interface Plan {
   titre: string;
   /** La demande de services d'où le plan découle (ADR-0124), parmi DEMANDES_D_ORIGINE. */
   demande?: string;
+  /** Le gabarit que le plan suit depuis son ouverture (ADR-0142). */
+  gabarit?: GabaritVu;
   versions: Version[];
 }
 
@@ -186,7 +303,8 @@ function vuePlan(plan: Plan) {
     identifiant: plan.identifiant, type: plan.type, titre: plan.titre, demandeDeService: demandeDOrigine(plan),
     versionEnVigueur: enVigueur?.numero ?? null,
     chronologie: [...plan.versions].reverse().map((version) => resume(plan, version)),
-    courante: { resume: resume(plan, courante), elements: courante.elements },
+    courante: { resume: resume(plan, courante), elements: courante.elements, inscriptions: courante.inscriptions ?? [] },
+    ...(plan.gabarit ? { gabarit: plan.gabarit } : {}),
   };
 }
 
@@ -219,6 +337,7 @@ interface ContenuRecu {
   enVigueurLe: string;
   motif?: string;
   elements: ElementRecu[];
+  inscriptions?: InscriptionRecue[];
 }
 
 function libelleDuResponsable(responsable: { nature: Nature; reference?: string; libelle?: string }): string | undefined {
@@ -310,6 +429,59 @@ export async function simulerLesPlansDIntervention(page: Page): Promise<void> {
   const plans: Plan[] = [planDeDepart()];
   let compteur = 1;
 
+  // ADR-0142 : aucun gabarit n'est semé; le pilotage en importe un (aperçu sans écriture), puis l'active pour un type.
+  const gabarits: GabaritVu[] = [];
+  const activations = new Map<string, { code: string; version: number } | null>();
+  const applicable = (type: string) => {
+    const activation = activations.get(type);
+    return activation ? gabarits.find((gabarit) => gabarit.code === activation.code
+      && gabarit.version === activation.version) : undefined;
+  };
+  const prochaineVersion = (code: string) => gabarits.filter((gabarit) => gabarit.code === code).length + 1;
+  const fichierRefuse = (fichier: FichierDeGabarit) => fichier.format !== 'telesoin.gabarit-de-plan/1'
+    || !fichier.code || !fichier.sections?.length;
+  await page.route('**/api/plans-d-intervention/gabarits/apercu', async (route) => {
+    const fichier = route.request().postDataJSON() as FichierDeGabarit;
+    if (fichierRefuse(fichier)) {
+      await route.fulfill({ status: 400, contentType: 'application/problem+json', json: { title: 'Requête invalide',
+        status: 400, detail: 'Le fichier n\'est pas un gabarit au format « telesoin.gabarit-de-plan/1 ».' } });
+      return;
+    }
+    const version = prochaineVersion(fichier.code);
+    await route.fulfill({ json: { gabarit: vueDuGabarit(fichier, version), ...(version > 1 ? { remplace: version - 1 } : {}) } });
+  });
+  await page.route('**/api/plans-d-intervention/gabarits', async (route) => {
+    if (route.request().method() === 'POST') {
+      const fichier = route.request().postDataJSON() as FichierDeGabarit;
+      const vue = vueDuGabarit(fichier, prochaineVersion(fichier.code));
+      gabarits.push(vue);
+      await route.fulfill({ status: 201, json: vue });
+      return;
+    }
+    await route.fulfill({ json: { versions: gabarits, activations: [...activations.entries()].map(([type, gabarit]) => ({
+      type, libelleDuType: TYPES.find((candidat) => candidat.identifiant === type)!.libelle,
+      ...(gabarit ? { gabarit: gabarit.code, version: gabarit.version } : {}), activePar: 'pilote.cn',
+      activeA: '2026-11-27T15:00:00Z' })) } });
+  });
+  await page.route('**/api/plans-d-intervention/gabarits/activations/*', async (route) => {
+    const type = TYPES.find((candidat) => route.request().url().endsWith(candidat.identifiant))!;
+    const demande = route.request().postDataJSON() as { code?: string; version?: number };
+    if (demande.code && !gabarits.some((gabarit) => gabarit.code === demande.code && gabarit.version === demande.version)) {
+      await route.fulfill({ status: 404, contentType: 'application/problem+json', json: { title: 'Introuvable', status: 404,
+        detail: `Le gabarit « ${demande.code} » n'a pas de version ${demande.version} dans votre établissement : importez-le avant de l'activer.` } });
+      return;
+    }
+    activations.set(type.identifiant, demande.code ? { code: demande.code, version: demande.version! } : null);
+    await route.fulfill({ json: { type: type.identifiant, libelleDuType: type.libelle,
+      ...(demande.code ? { gabarit: demande.code, version: demande.version } : {}), activePar: 'pilote.cn',
+      activeA: '2026-11-27T15:00:00Z' } });
+  });
+  await page.route('**/api/plans-d-intervention/types/*/gabarit', async (route) => {
+    const type = new URL(route.request().url()).pathname.split('/').at(-2)!;
+    const gabarit = applicable(type);
+    await route.fulfill({ json: gabarit ? { gabarit } : {} });
+  });
+
   // Un usager du registre par son identifiant : le lien d'une demande vers ses plans l'ouvre ainsi (ADR-0124).
   await page.route(/\/api\/registre-usagers\/[0-9a-f-]{36}$/, async (route) => {
     const identifiant = new URL(route.request().url()).pathname.split('/').at(-1);
@@ -367,7 +539,7 @@ export async function simulerLesPlansDIntervention(page: Page): Promise<void> {
       const corps = route.request().postDataJSON() as { type: string; titre: string; contenu: ContenuRecu;
         demandeDeService?: string };
       const type = TYPES.find((candidat) => candidat.identifiant === corps.type);
-      if (!type || !corps.titre || !corps.contenu?.elements?.length) {
+      if (!type || !corps.titre || (!corps.contenu?.elements?.length && !corps.contenu?.inscriptions?.length)) {
         await route.fulfill({ status: 400, contentType: 'application/problem+json', json: { title: 'Requête invalide', status: 400, detail: 'Indiquez le type, le titre et au moins un élément.' } });
         return;
       }
@@ -377,7 +549,8 @@ export async function simulerLesPlansDIntervention(page: Page): Promise<void> {
             + 'd\'intervention : l\'établissement le réserve à d\'autres catégories d\'intervenants.' } });
         return;
       }
-      const motifDuRefus = refus(type, corps.contenu);
+      const gabarit = applicable(type.identifiant);
+      const motifDuRefus = refus(type, corps.contenu) ?? (gabarit ? refusDuGabarit(gabarit, corps.contenu) : null);
       if (motifDuRefus) {
         await refuser(route, motifDuRefus);
         return;
@@ -394,9 +567,10 @@ export async function simulerLesPlansDIntervention(page: Page): Promise<void> {
       }
       compteur++;
       const nouveau: Plan = { identifiant: `00000079-0000-4000-8000-${String(compteur).padStart(12, '0')}`, usager, type,
-        titre: corps.titre, demande: origine?.identifiant, versions: [{ numero: 1, enVigueurLe: corps.contenu.enVigueurLe, auteur: 'inf.tremblay',
+        titre: corps.titre, demande: origine?.identifiant, gabarit, versions: [{ numero: 1, enVigueurLe: corps.contenu.enVigueurLe, auteur: 'inf.tremblay',
           enregistreeA: '2026-11-19T15:00:00Z', motif: null,
-          elements: corps.contenu.elements.map((recu, rang) => versElement(recu, rang, compteur)) }] };
+          elements: corps.contenu.elements.map((recu, rang) => versElement(recu, rang, compteur)),
+          inscriptions: versInscriptions(corps.contenu.inscriptions ?? [], undefined, compteur) }] };
       plans.push(nouveau);
       await route.fulfill({ status: 201, json: { identifiant: nouveau.identifiant, message: 'Plan ouvert, version 1 enregistrée.' } });
       return;
@@ -411,17 +585,20 @@ export async function simulerLesPlansDIntervention(page: Page): Promise<void> {
       const versionDe = plan.versions.find((version) => version.numero === de)!;
       const versionA = plan.versions.find((version) => version.numero === a)!;
       await route.fulfill({ json: { de: resume(plan, versionDe), a: resume(plan, versionA),
-        dateDEntreeEnVigueurChangee: versionDe.enVigueurLe !== versionA.enVigueurLe, changements: changements(versionDe, versionA) } });
+        dateDEntreeEnVigueurChangee: versionDe.enVigueurLe !== versionA.enVigueurLe, changements: changements(versionDe, versionA),
+        inscriptions: changementsDInscriptions(versionDe, versionA) } });
       return;
     }
     if (sorte === 'versions' && numero) {
       const version = plan.versions.find((candidate) => candidate.numero === Number(numero))!;
-      await route.fulfill({ json: { resume: resume(plan, version), elements: version.elements } });
+      await route.fulfill({ json: { resume: resume(plan, version), elements: version.elements,
+        inscriptions: version.inscriptions ?? [] } });
       return;
     }
     if (sorte === 'versions') {
       const corps = route.request().postDataJSON() as { versionLue: number; contenu: ContenuRecu };
-      const motifDuRefus = refus(plan.type, corps.contenu, plan.versions.at(-1), corps.versionLue);
+      const motifDuRefus = refus(plan.type, corps.contenu, plan.versions.at(-1), corps.versionLue)
+        ?? (plan.gabarit ? refusDuGabarit(plan.gabarit, corps.contenu, plan.versions.at(-1)) : null);
       if (motifDuRefus) {
         await refuser(route, motifDuRefus);
         return;
@@ -430,7 +607,8 @@ export async function simulerLesPlansDIntervention(page: Page): Promise<void> {
       const numeroNouveau = plan.versions.length + 1;
       plan.versions.push({ numero: numeroNouveau, enVigueurLe: corps.contenu.enVigueurLe, auteur: 'inf.tremblay',
         enregistreeA: '2026-11-19T15:00:00Z', motif: corps.contenu.motif ?? null,
-        elements: corps.contenu.elements.map((recu, rang) => versElement(recu, rang, compteur)) });
+        elements: corps.contenu.elements.map((recu, rang) => versElement(recu, rang, compteur)),
+        inscriptions: versInscriptions(corps.contenu.inscriptions ?? [], plan.versions.at(-1), compteur) });
       await route.fulfill({ status: 201, json: { numero: numeroNouveau, message: `Version ${numeroNouveau} enregistrée.` } });
       return;
     }

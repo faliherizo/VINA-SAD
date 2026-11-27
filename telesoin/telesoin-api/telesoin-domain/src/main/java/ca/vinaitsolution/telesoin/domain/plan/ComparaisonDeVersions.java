@@ -14,7 +14,8 @@ import java.util.UUID;
  * « cessé » — et non par une couleur : l'écran la répète en texte (WCAG 2.2, critère 1.4.1).
  * Les éléments inchangés n'y figurent pas.
  */
-public record ComparaisonDeVersions(VersionDuPlan de, VersionDuPlan a, List<Changement> changements) {
+public record ComparaisonDeVersions(VersionDuPlan de, VersionDuPlan a, List<Changement> changements,
+                                    List<ChangementDInscription> inscriptions) {
 
     /** Sorte de changement d'un élément entre deux versions. */
     public enum Nature {
@@ -45,8 +46,29 @@ public record ComparaisonDeVersions(VersionDuPlan de, VersionDuPlan a, List<Chan
         }
     }
 
+    /** Sorte de changement d'une inscription en registre (ADR-0142) : elle s'inscrit, puis elle se clôt. */
+    public enum NatureDInscription {
+        INSCRITE("Inscrite"),
+        CLOSE("Close");
+
+        private final String enClair;
+
+        NatureDInscription(String enClair) {
+            this.enClair = enClair;
+        }
+
+        public String enClair() {
+            return enClair;
+        }
+    }
+
+    /** Une inscription ajoutée ou close entre deux versions, désignée par sa rubrique et son numéro. */
+    public record ChangementDInscription(UUID inscription, String section, int numero, NatureDInscription nature) {
+    }
+
     public ComparaisonDeVersions {
         changements = List.copyOf(changements);
+        inscriptions = List.copyOf(inscriptions);
     }
 
     /** Compare une version à une version plus récente du même plan. */
@@ -59,7 +81,20 @@ public record ComparaisonDeVersions(VersionDuPlan de, VersionDuPlan a, List<Chan
         for (ElementDuPlan element : a.elements()) {
             changement(de.element(element.cle()), element).ifPresent(changements::add);
         }
-        return new ComparaisonDeVersions(de, a, changements);
+        List<ChangementDInscription> inscriptions = new ArrayList<>();
+        for (EntreeDeRegistre entree : a.registres().entrees()) {
+            Optional<EntreeDeRegistre> anterieure = de.registres().entree(entree.cle());
+            if (anterieure.isEmpty()) {
+                inscriptions.add(inscription(entree, NatureDInscription.INSCRITE));
+            } else if (!anterieure.get().estClose() && entree.estClose()) {
+                inscriptions.add(inscription(entree, NatureDInscription.CLOSE));
+            }
+        }
+        return new ComparaisonDeVersions(de, a, changements, inscriptions);
+    }
+
+    private static ChangementDInscription inscription(EntreeDeRegistre entree, NatureDInscription nature) {
+        return new ChangementDInscription(entree.cle(), entree.section(), entree.numero(), nature);
     }
 
     private static Optional<Changement> changement(Optional<ElementDuPlan> anterieur, ElementDuPlan element) {
@@ -89,9 +124,9 @@ public record ComparaisonDeVersions(VersionDuPlan de, VersionDuPlan a, List<Chan
         return !de.enVigueurLe().equals(a.enVigueurLe());
     }
 
-    /** Vrai si rien ne distingue les deux versions, ni contenu ni date d'entrée en vigueur. */
+    /** Vrai si rien ne distingue les deux versions, ni éléments, ni inscriptions, ni date d'entrée en vigueur. */
     public boolean estSansChangement() {
-        return changements.isEmpty() && !dateDEntreeEnVigueurChangee();
+        return changements.isEmpty() && inscriptions.isEmpty() && !dateDEntreeEnVigueurChangee();
     }
 
     /** Nombre de changements de cette nature. */

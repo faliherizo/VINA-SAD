@@ -317,3 +317,5 @@ databaseChangeLog:
   - include:
       file: db/changelog/182-services-declares-rattaches.sql
   - include:
+  - include:
+      file: db/changelog/194-registres-des-plans.sql

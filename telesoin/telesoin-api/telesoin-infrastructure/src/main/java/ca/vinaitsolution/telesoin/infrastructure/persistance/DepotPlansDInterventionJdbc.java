@@ -5,11 +5,15 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.plan.DepotPlansDIntervention;
 import ca.vinaitsolution.telesoin.domain.plan.ElementDuPlan;
+import ca.vinaitsolution.telesoin.domain.plan.EntreeDeRegistre;
 import ca.vinaitsolution.telesoin.domain.plan.EtatDeLElement;
 import ca.vinaitsolution.telesoin.domain.plan.PlanDIntervention;
+import ca.vinaitsolution.telesoin.domain.plan.ReferenceDeGabarit;
+import ca.vinaitsolution.telesoin.domain.plan.RegistresDeLaVersion;
 import ca.vinaitsolution.telesoin.domain.plan.Responsable;
 import ca.vinaitsolution.telesoin.domain.plan.VersionDuPlan;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import com.fasterxml.jackson.core.type.TypeReference;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
@@ -21,6 +25,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.TreeMap;
 import java.util.UUID;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
@@ -29,8 +34,8 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Adaptateur JDBC des plans d'intervention (critères 4.2 et 4.11, Liquibase 077; ADR-0030). On n'y fait
- * qu'insérer : la base refuse toute réécriture (déclencheurs en ajout seul). Chaque lecture est bornée à
+ * Adaptateur JDBC des plans d'intervention (critères 4.2 et 4.11, Liquibase 077 et 194; ADR-0030, ADR-0142). On
+ * n'y fait qu'insérer : la base refuse toute réécriture (déclencheurs en ajout seul). Chaque lecture est bornée à
  * l'établissement par sa clause, et les requêtes ne concatènent aucune valeur : seules des clauses
  * constantes se composent, les valeurs passent en paramètres liés.
  */
@@ -39,6 +44,8 @@ public class DepotPlansDInterventionJdbc implements DepotPlansDIntervention {
 
     private static final String PAR_PLAN = "identifiant = :plan";
     private static final String PAR_USAGER = "usager_id = :usager";
+    private static final TypeReference<Map<String, String>> VALEURS = new TypeReference<>() {
+    };
 
     private final NamedParameterJdbcTemplate jdbc;
 
@@ -72,19 +79,47 @@ public class DepotPlansDInterventionJdbc implements DepotPlansDIntervention {
     private void inserer(PlanDIntervention plan, VersionDuPlan version) {
         UUID identifiant = UUID.randomUUID();
         MapSqlParameterSource communs = parametres(plan).addValue("version", identifiant);
+        Optional<ReferenceDeGabarit> gabarit = version.registres().gabarit();
         jdbc.update("insert into plan_intervention_version (identifiant, plan_id, etablissement, usager_id, numero, "
-                        + "en_vigueur_le, auteur, enregistree_a, motif) values (:version, :plan, :etablissement, "
-                        + ":usager, :numero, :enVigueurLe, :auteur, :enregistreeA, :motif)",
+                        + "en_vigueur_le, auteur, enregistree_a, motif, gabarit_code, gabarit_version) values (:version, "
+                        + ":plan, :etablissement, :usager, :numero, :enVigueurLe, :auteur, :enregistreeA, :motif, "
+                        + ":gabaritCode, :gabaritVersion)",
                 new MapSqlParameterSource(communs.getValues()).addValue("numero", version.numero())
                         .addValue("enVigueurLe", version.enVigueurLe())
                         .addValue("auteur", version.auteur())
                         .addValue("enregistreeA", LocalDateTime.ofInstant(version.enregistreeA(), ZoneOffset.UTC))
-                        .addValue("motif", version.motif().orElse(null), Types.VARCHAR));
+                        .addValue("motif", version.motif().orElse(null), Types.VARCHAR)
+                        .addValue("gabaritCode", gabarit.map(ReferenceDeGabarit::code).orElse(null), Types.VARCHAR)
+                        .addValue("gabaritVersion", gabarit.map(ReferenceDeGabarit::version).orElse(null),
+                                Types.INTEGER));
         int rang = 0;
         for (ElementDuPlan element : version.elements()) {
             rang++;
             insererElement(communs, rang, element);
         }
+        int rangDInscription = 0;
+        for (EntreeDeRegistre entree : version.registres().entrees()) {
+            rangDInscription++;
+            insererInscription(communs, rangDInscription, entree);
+        }
+    }
+
+    private void insererInscription(MapSqlParameterSource communs, int rang, EntreeDeRegistre entree) {
+        Optional<EntreeDeRegistre.Visa> cloture = entree.cloture();
+        jdbc.update("insert into plan_intervention_inscription (version_id, etablissement, usager_id, rang, "
+                        + "inscription_cle, section, numero, inscrite_le, initiales, valeurs, close_le, close_par) "
+                        + "values (:version, :etablissement, :usager, :rang, :cle, :section, :numero, :inscriteLe, "
+                        + ":initiales, :valeurs, :closeLe, :closePar)",
+                new MapSqlParameterSource(communs.getValues()).addValue("rang", rang)
+                        .addValue("cle", entree.cle())
+                        .addValue("section", entree.section())
+                        .addValue("numero", entree.numero())
+                        .addValue("inscriteLe", entree.inscription().le())
+                        .addValue("initiales", entree.inscription().initiales())
+                        .addValue("valeurs", DocumentsJson.ecrire(new TreeMap<>(entree.valeurs())))
+                        .addValue("closeLe", cloture.map(EntreeDeRegistre.Visa::le).orElse(null), Types.DATE)
+                        .addValue("closePar", cloture.map(EntreeDeRegistre.Visa::initiales).orElse(null),
+                                Types.VARCHAR));
     }
 
     private void insererElement(MapSqlParameterSource communs, int rang, ElementDuPlan element) {
@@ -173,18 +208,43 @@ public class DepotPlansDInterventionJdbc implements DepotPlansDIntervention {
 
     private Map<UUID, List<VersionDuPlan>> versions(MapSqlParameterSource parPlans) {
         Map<UUID, List<ElementDuPlan>> elements = elements(parPlans, responsables(parPlans));
+        Map<UUID, List<EntreeDeRegistre>> inscriptions = inscriptions(parPlans);
         Map<UUID, List<VersionDuPlan>> parPlan = new HashMap<>();
-        jdbc.query("select identifiant, plan_id, numero, en_vigueur_le, auteur, enregistree_a, motif "
-                + "from plan_intervention_version where etablissement = :etablissement and plan_id in (:plans) "
-                + "order by numero", parPlans, ligne -> {
+        jdbc.query("select identifiant, plan_id, numero, en_vigueur_le, auteur, enregistree_a, motif, gabarit_code, "
+                + "gabarit_version from plan_intervention_version where etablissement = :etablissement and plan_id in "
+                + "(:plans) order by numero", parPlans, ligne -> {
                     UUID version = ligne.getObject("identifiant", UUID.class);
+                    String gabarit = ligne.getString("gabarit_code");
+                    RegistresDeLaVersion registres = new RegistresDeLaVersion(gabarit == null ? Optional.empty()
+                            : Optional.of(new ReferenceDeGabarit(gabarit, ligne.getInt("gabarit_version"))),
+                            inscriptions.getOrDefault(version, List.of()));
                     parPlan.computeIfAbsent(ligne.getObject("plan_id", UUID.class), cle -> new ArrayList<>())
                             .add(new VersionDuPlan(ligne.getInt("numero"), new VersionDuPlan.Enregistrement(
                                     ligne.getObject("en_vigueur_le", LocalDate.class), ligne.getString("auteur"),
                                     ligne.getObject("enregistree_a", LocalDateTime.class).toInstant(ZoneOffset.UTC)),
-                                    Optional.ofNullable(ligne.getString("motif")), elements.get(version)));
+                                    Optional.ofNullable(ligne.getString("motif")), elements.get(version), registres));
                 });
         return parPlan;
+    }
+
+    private Map<UUID, List<EntreeDeRegistre>> inscriptions(MapSqlParameterSource parPlans) {
+        Map<UUID, List<EntreeDeRegistre>> parVersion = new HashMap<>();
+        jdbc.query("select i.version_id, i.inscription_cle, i.section, i.numero, i.inscrite_le, i.initiales, "
+                + "i.valeurs, i.close_le, i.close_par from plan_intervention_inscription i "
+                + "join plan_intervention_version v on v.identifiant = i.version_id "
+                + "where i.etablissement = :etablissement and v.plan_id in (:plans) order by i.rang", parPlans,
+                ligne -> {
+                    LocalDate closeLe = ligne.getObject("close_le", LocalDate.class);
+                    Optional<EntreeDeRegistre.Visa> cloture = closeLe == null ? Optional.empty()
+                            : Optional.of(new EntreeDeRegistre.Visa(closeLe, ligne.getString("close_par")));
+                    parVersion.computeIfAbsent(ligne.getObject("version_id", UUID.class), cle -> new ArrayList<>())
+                            .add(new EntreeDeRegistre(ligne.getObject("inscription_cle", UUID.class),
+                                    ligne.getString("section"), ligne.getInt("numero"),
+                                    new EntreeDeRegistre.Visa(ligne.getObject("inscrite_le", LocalDate.class),
+                                            ligne.getString("initiales")),
+                                    DocumentsJson.lire(ligne.getString("valeurs"), VALEURS), cloture));
+                });
+        return parVersion;
     }
 
     private Map<UUID, List<ElementDuPlan>> elements(MapSqlParameterSource parPlans,

@@ -6,6 +6,13 @@ import { urlApi } from '../../noyau/configuration';
 import { Page, TAILLE_PAGE_PAR_DEFAUT } from '../../partage/modeles-pagination';
 import { Traduction, livre } from '../../noyau/libelles';
 import { LIBELLES_SERVICE_PLANS_D_INTERVENTION } from './libelles-service-plans-d-intervention';
+import {
+  ChangementDInscription,
+  GabaritDePlan,
+  InscriptionLue,
+  InscriptionSaisie,
+  envoiDesInscriptions,
+} from './service-gabarits-de-plan';
 
 export type EtatDeLElement = 'ACTIF' | 'ATTEINT' | 'CESSE';
 export type NatureDuResponsable = 'INTERVENANT' | 'EQUIPE' | 'PARTENAIRE';
@@ -121,6 +128,8 @@ export interface VersionResumee {
 export interface VersionLue {
   readonly resume: VersionResumee;
   readonly elements: readonly ElementLu[];
+  /** Les inscriptions en registre, si le plan suit un gabarit (ADR-0142). */
+  readonly inscriptions?: readonly InscriptionLue[];
 }
 
 /**
@@ -143,6 +152,8 @@ export interface PlanLu {
   readonly versionEnVigueur?: number | null;
   readonly chronologie: readonly VersionResumee[];
   readonly courante: VersionLue;
+  /** Le gabarit que le plan suit (ADR-0142); absent pour un plan en forme libre. */
+  readonly gabarit?: GabaritDePlan | null;
 }
 
 export interface ResumeDuPlan {
@@ -177,6 +188,7 @@ export interface Comparaison {
   readonly a: VersionResumee;
   readonly dateDEntreeEnVigueurChangee: boolean;
   readonly changements: readonly Changement[];
+  readonly inscriptions?: readonly ChangementDInscription[];
 }
 
 /** Un problème de la liste des problèmes du dossier, qu'un élément peut viser. */
@@ -218,6 +230,8 @@ export interface ContenuSaisi {
   enVigueurLe: string;
   motif: string;
   elements: ElementSaisi[];
+  /** Les inscriptions dans les rubriques en registre du gabarit (ADR-0142). */
+  inscriptions?: InscriptionSaisie[];
 }
 
 /**
@@ -364,6 +378,7 @@ export function envoi(contenu: ContenuSaisi): object {
       etat: element.etat,
       motifDeCessation: element.etat === 'CESSE' ? texte(element.motifDeCessation) : undefined,
     })),
+    inscriptions: contenu.inscriptions ? envoiDesInscriptions(contenu.inscriptions) : undefined,
   };
 }
 

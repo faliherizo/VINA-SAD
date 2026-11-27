@@ -11,14 +11,17 @@ import ca.vinaitsolution.telesoin.domain.plan.EtatDeLElement;
 import ca.vinaitsolution.telesoin.domain.plan.Responsable;
 import ca.vinaitsolution.telesoin.domain.questionnaire.Applicabilite;
 import ca.vinaitsolution.telesoin.infrastructure.securite.FournisseurContexte;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
@@ -73,8 +76,27 @@ public class PlansDInterventionController {
                                   @Size(max = 500) String motifDeCessation) {
     }
 
+    /**
+     * Une inscription dans une rubrique en registre du gabarit que le plan suit (ADR-0142); {@code cle} est absente
+     * pour une inscription nouvelle, que le serveur numérote. {@code valeurs} : les champs remplis, par code.
+     */
+    public record DemandeDInscription(UUID cle, @NotBlank @Size(max = 64) String section,
+                                      @NotNull LocalDate inscriteLe, @NotBlank @Size(max = 8) String initiales,
+                                      @Size(max = 20) Map<@NotBlank @Size(max = 64) String, @Size(max = 1000) String>
+                                              valeurs,
+                                      LocalDate closeLe, @Size(max = 8) String closePar) {
+    }
+
+    /** Le contenu d'une version : au moins un élément, ou une inscription si le plan suit un gabarit (ADR-0142). */
     public record DemandeDeContenu(@NotNull LocalDate enVigueurLe, @Size(max = 500) String motif,
-                                   @NotNull @Size(min = 1, max = 50) List<@Valid @NotNull DemandeDElement> elements) {
+                                   @NotNull @Size(max = 50) List<@Valid @NotNull DemandeDElement> elements,
+                                   @Size(max = 200) List<@Valid @NotNull DemandeDInscription> inscriptions) {
+
+        @JsonIgnore
+        @AssertTrue(message = "Une version porte au moins un élément ou une inscription.")
+        public boolean isNonVide() {
+            return !elements.isEmpty() || inscriptions != null && !inscriptions.isEmpty();
+        }
     }
 
     /**
@@ -179,8 +201,12 @@ public class PlansDInterventionController {
     }
 
     private static SaisieDesPlans.Contenu contenu(DemandeDeContenu demande) {
+        List<DemandeDInscription> inscriptions = demande.inscriptions() == null ? List.of() : demande.inscriptions();
         return new SaisieDesPlans.Contenu(demande.enVigueurLe(), demande.motif(),
-                demande.elements().stream().map(PlansDInterventionController::element).toList());
+                demande.elements().stream().map(PlansDInterventionController::element).toList(),
+                inscriptions.stream().map(inscription -> new SaisieDesPlans.SaisieDInscription(inscription.cle(),
+                        inscription.section(), inscription.inscriteLe(), inscription.initiales(),
+                        inscription.valeurs(), inscription.closeLe(), inscription.closePar())).toList());
     }
 
     private static SaisieDesPlans.SaisieDElement element(DemandeDElement demande) {

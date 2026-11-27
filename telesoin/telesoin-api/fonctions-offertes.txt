@@ -301,8 +301,10 @@ http GET /api/planification/occurrences/{occurrence}/remplacants
 http GET /api/planification/transferts
 http GET /api/planification/usagers/{usager}/suspensions
 http GET /api/plans-d-intervention/ciblages
+http GET /api/plans-d-intervention/gabarits
 http GET /api/plans-d-intervention/responsables
 http GET /api/plans-d-intervention/types
+http GET /api/plans-d-intervention/types/{type}/gabarit
 http GET /api/plans-d-intervention/usagers/{usager}
 http GET /api/plans-d-intervention/usagers/{usager}/demandes-possibles
 http GET /api/plans-d-intervention/usagers/{usager}/types-proposes
@@ -603,6 +605,8 @@ http POST /api/planification/suspensions/{suspension}/reprise
 http POST /api/planification/transferts
 http POST /api/planification/transferts/apercu
 http POST /api/planification/usagers/{usager}/suspensions
+http POST /api/plans-d-intervention/gabarits
+http POST /api/plans-d-intervention/gabarits/apercu
 http POST /api/plans-d-intervention/usagers/{usager}
 http POST /api/plans-d-intervention/usagers/{usager}/{plan}/versions
 http POST /api/portail-partenaire/disponibilites
@@ -714,6 +718,7 @@ http PUT /api/organisation/points-de-service/{code}
 http PUT /api/organisation/rattachements/intervenants/{intervenant}/port-d-attache
 http PUT /api/organisation/territoires/{code}
 http PUT /api/plans-d-intervention/ciblages/{type}
+http PUT /api/plans-d-intervention/gabarits/activations/{type}
 http PUT /api/profils/moi
 http PUT /api/protocoles/{code}
 http PUT /api/questionnaires/{code}

@@ -1,0 +1,12 @@
+{
+  "fichier": "../gabarits-de-plan/pti-oiiq.json",
+  "type": "Plan thérapeutique infirmier (PTI)",
+  "typeIdentifiant": "00000077-0000-4000-8000-000000000001",
+  "usager": "Boucher, Sophie",
+  "titre": "PTI — normé OIIQ",
+  "initiales": "JT",
+  "constat": "Plaie de pression au talon droit",
+  "directive": "Pansement hydrocolloïde aux trois jours",
+  "secondConstat": "Risque de chute à la mobilisation",
+  "motif": "Plaie refermée à l'évaluation"
+}
