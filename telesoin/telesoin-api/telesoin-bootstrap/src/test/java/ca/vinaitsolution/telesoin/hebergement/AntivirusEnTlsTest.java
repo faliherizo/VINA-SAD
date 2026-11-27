@@ -143,7 +143,9 @@ class AntivirusEnTlsTest {
         Analyse analyse = analyseur(TLS, new CanalTls(autreAutorite)).analyser("eicar.com", EICAR);
 
         assertThat(analyse.etat()).isEqualTo(EtatDAnalyse.NON_ANALYSE);
-        assertThat(analyse.detail()).containsIgnoringCase("certif");
+        // Le libellé de l'échec vient du JDK et change d'une version à l'autre (« certificate » sous 25,
+        // « PKIX path validation failed … trust anchors » sous 21) : on exige un refus de la chaîne de confiance.
+        assertThat(analyse.detail()).containsPattern("(?i)certif|pkix|trust anchor");
     }
 
     @Test
