@@ -42,6 +42,7 @@ import dictionnaire from '../donnees/dictionnaire.json' with { type: 'json' };
 import donneesModeles from '../exigences/donnees/modeles.json' with { type: 'json' };
 import donneesModelesComplets from '../exigences/donnees/modeles-complets.json' with { type: 'json' };
 import donneesContrats from '../exigences/donnees/contrats.json' with { type: 'json' };
+import donneesEspaceDExploitation from '../donnees/espace-d-exploitation.json' with { type: 'json' };
 import donneesParametres from '../exigences/donnees/parametres.json' with { type: 'json' };
 import donneesRoles from '../exigences/donnees/roles.json' with { type: 'json' };
 import configurationVersionnee from '../exigences/donnees/configuration-versionnee.json' with { type: 'json' };
@@ -735,7 +736,7 @@ const ECRANS_WEB: readonly string[] = [
   '/questionnaires', '/parc', '/objets-connectes', '/integration', '/console-objets',
   '/utilisation', '/rapports', '/extraction', '/administration', '/journal', '/parametres', '/cycles-de-vie', '/donnees', '/gouvernance-ia', '/evenements-de-securite', '/roles', '/referentiels', '/exploitation',
   '/exploitation/modules', '/exploitation/modeles-de-parametrage', '/exploitation/evenements-de-securite',
-  '/exploitation/incidents', '/exploitation/tentatives-sur-compte-inconnu', '/exploitation/billetterie', '/demandes-de-soutien',
+  '/exploitation/incidents', '/exploitation/tentatives-sur-compte-inconnu', '/exploitation/journal', '/exploitation/billetterie', '/demandes-de-soutien',
   '/nouveautes', '/destructions', '/exploitation/destructions', '/rattachements', '/parametres-locaux',
   '/consentements', '/demandes', '/listes-d-attente', '/plans-d-intervention', '/conservation',
   '/mon-horaire', '/disponibilites-de-l-equipe', '/horaires', '/agenda', '/continuite', '/routes', '/interfaces', '/changements-de-situation', '/faits-iclsc', '/factures-des-prestataires', '/formats-de-factures', '/doublons-d-usagers', '/lancement-contextuel', '/services-rendus', '/suivi-des-interventions', '/charge-de-travail', '/charges-de-cas',
@@ -1663,6 +1664,38 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
       etats.set(code, suivant);
     }
     await route.fulfill({ status: 204, body: '' });
+  });
+
+  // US-548, US-550 (ADR-0148) — fiche d'un établissement (données : e2e/donnees/espace-d-exploitation.json) : les
+  // contacts enregistrés se relisent, et leur présence rend la préparation prête, comme le ferait le serveur.
+  const contactsSimules = new Map<string, object[]>();
+  await page.route('**/api/exploitation/etablissements/*/contacts', async (route) => {
+    const code = new URL(route.request().url()).pathname.split('/').at(-2) ?? '';
+    if (route.request().method() === 'PUT') {
+      const { contacts } = route.request().postDataJSON() as { contacts: { courriel: string }[] };
+      if (contacts.some((contact) => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(contact.courriel))) {
+        await route.fulfill({ status: 422, contentType: 'application/problem+json', json: donneesEspaceDExploitation.refusCourriel });
+        return;
+      }
+      contactsSimules.set(code, contacts);
+    }
+    await route.fulfill({ json: { ...donneesEspaceDExploitation.contacts, code, contacts: contactsSimules.get(code) ?? [] } });
+  });
+  await page.route('**/api/exploitation/etablissements/*/preparation', async (route) => {
+    const code = new URL(route.request().url()).pathname.split('/').at(-2) ?? '';
+    const { aFaire, prete } = donneesEspaceDExploitation.preparation;
+    await route.fulfill({ json: { ...((contactsSimules.get(code) ?? []).length > 0 ? prete : aFaire), code, etat: etats.get(code) ?? 'ACTIF' } });
+  });
+  // US-549 (ADR-0148) — journal de l'exploitation, par période, établissement et page.
+  await page.route('**/api/exploitation/journal?**', async (route) => {
+    const parametres = new URL(route.request().url()).searchParams;
+    const { page1, page2, estrie, vide } = donneesEspaceDExploitation.journal;
+    if (parametres.get('du') && parametres.get('au') && parametres.get('du')! > parametres.get('au')!) {
+      await route.fulfill({ status: 422, contentType: 'application/problem+json', json: donneesEspaceDExploitation.refusPeriode });
+      return;
+    }
+    const choisie = parametres.get('du') === '2026-01-01' ? vide : parametres.get('etablissement') === 'SQ-EST' ? estrie : null;
+    await route.fulfill({ json: choisie ?? (parametres.get('page') === '1' ? page2 : page1) });
   });
 
   // DYN-06 — modèles (données : e2e/exigences/donnees/modeles.json) : la seconde application

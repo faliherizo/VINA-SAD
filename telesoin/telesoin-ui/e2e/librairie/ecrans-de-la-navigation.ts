@@ -86,6 +86,27 @@ export const ECRANS: readonly Ecran[] = [
     rangees: [{ conteneur: '.rangee', enfants: '.ts-champ' }],
   },
   {
+    // DYN-SA-01, US-548, US-550 (ADR-0148) — fiche d'un établissement ouverte : préparation, nom, contacts.
+    nom: 'Registre des établissements — fiche ouverte',
+    compte: 'exploitation' as const,
+    chemin: '/exploitation',
+    pret: 'table',
+    rangees: [],
+    ouvrir: async (page) => {
+      await page.getByRole('button', { name: 'Fiche — SQ-CN' }).click();
+      await page.getByRole('button', { name: 'Ajouter un contact' }).click();
+      await expect(page.locator('#contact-0-fonction')).toBeVisible();
+    },
+  },
+  {
+    // DYN-SA-09, critères 18.3, 18.10 (ADR-0148) — actes de l'exploitation sur les établissements.
+    nom: 'Journal de l’exploitation',
+    compte: 'exploitation' as const,
+    chemin: '/exploitation/journal',
+    pret: 'table',
+    rangees: [{ conteneur: '.choix', enfants: '.champ' }],
+  },
+  {
     nom: "Comptes de l'établissement",
     compte: 'administration' as const,
     chemin: '/administration',
