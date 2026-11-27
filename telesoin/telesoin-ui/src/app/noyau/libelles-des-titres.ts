@@ -45,6 +45,7 @@ export const LIBELLES_DES_TITRES = {
   'titre.rapports': 'Rapports',
   'titre.dictionnaire-de-donnees': 'Dictionnaire de données',
   'titre.constructeur-de-rapports': 'Constructeur de rapports',
+  'titre.tableaux-de-bord-analytiques': 'Tableaux de bord analytiques',
   'titre.dictionnaire-des-interventions-et-des-services': 'Dictionnaire des interventions et des services',
   'titre.objets-connectes': 'Objets connectés',
   'titre.utilisation-de-la-plateforme': 'Utilisation de la plateforme',

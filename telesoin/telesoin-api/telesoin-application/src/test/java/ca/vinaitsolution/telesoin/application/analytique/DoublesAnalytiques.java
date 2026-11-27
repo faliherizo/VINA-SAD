@@ -3,6 +3,11 @@ package ca.vinaitsolution.telesoin.application.analytique;
 import ca.vinaitsolution.telesoin.domain.analytique.AccesParCompteDeLecture;
 import ca.vinaitsolution.telesoin.domain.analytique.ActivationAnalytique;
 import ca.vinaitsolution.telesoin.domain.analytique.ActivationsAnalytiques;
+import ca.vinaitsolution.telesoin.domain.analytique.AgregateurAnalytique;
+import ca.vinaitsolution.telesoin.domain.analytique.DepotTableauxDeBord;
+import ca.vinaitsolution.telesoin.domain.analytique.PointDeGraphique;
+import ca.vinaitsolution.telesoin.domain.analytique.RequeteDeGraphique;
+import ca.vinaitsolution.telesoin.domain.analytique.TableauDeBord;
 import ca.vinaitsolution.telesoin.domain.analytique.CatalogueAnalytique;
 import ca.vinaitsolution.telesoin.domain.analytique.Cellule;
 import ca.vinaitsolution.telesoin.domain.analytique.ColonneAnalytique;
@@ -176,6 +181,51 @@ public final class DoublesAnalytiques {
                                        RequeteAnalytique requete, PageDeLecture page) {
             derniere = requete;
             return new ResultatAnalytique(requete.entetes(), List.of(), false);
+        }
+    }
+    /** Un point par groupe donné à l'avance; garde la dernière requête et l'établissement lus (ADR-0139). */
+    public static final class Agregateur implements AgregateurAnalytique {
+        public final List<PointDeGraphique> points = new ArrayList<>();
+        public RequeteDeGraphique derniere;
+        public IdentifiantEtablissement etablissement;
+
+        @Override
+        public List<PointDeGraphique> agreger(IdentifiantEtablissement ici, RequeteDeGraphique requete) {
+            this.derniere = requete;
+            this.etablissement = ici;
+            return points.stream().limit(requete.lignesALire()).toList();
+        }
+    }
+
+    public static final class Tableaux implements DepotTableauxDeBord {
+        public final Map<UUID, TableauDeBord> tous = new LinkedHashMap<>();
+
+        @Override
+        public void enregistrer(TableauDeBord tableau) {
+            tous.put(tableau.identifiant(), tableau);
+        }
+
+        @Override
+        public Optional<TableauDeBord> tableau(IdentifiantEtablissement etablissement, UUID identifiant) {
+            return Optional.ofNullable(tous.get(identifiant)).filter(t -> t.etablissement().equals(etablissement));
+        }
+
+        @Override
+        public List<TableauDeBord> visibles(IdentifiantEtablissement etablissement, String utilisateur) {
+            return tous.values().stream().filter(t -> t.etablissement().equals(etablissement))
+                    .filter(t -> t.appartientA(utilisateur) || t.estPartage())
+                    .sorted(Comparator.comparing(TableauDeBord::nom)).toList();
+        }
+
+        @Override
+        public boolean nomPris(IdentifiantEtablissement etablissement, String proprietaire, String nom, UUID sauf) {
+            return tous.values().stream().anyMatch(t -> t.etablissement().equals(etablissement)
+                    && t.appartientA(proprietaire) && t.nom().equals(nom) && !t.identifiant().equals(sauf));
+        }
+
+        @Override
+        public void supprimer(IdentifiantEtablissement etablissement, UUID identifiant) {
+            tous.remove(identifiant);
         }
     }
 }

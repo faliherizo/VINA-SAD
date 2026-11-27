@@ -711,6 +711,13 @@ public enum ActeJournalise {
             false),
     REVOQUER_UN_COMPTE_DE_LECTURE_ANALYTIQUE("Compte PostgreSQL de lecture analytique révoqué", false),
     LIRE_LE_FLUX_ANALYTIQUE("Vue analytique lue par le flux OData, sous un compte de lecture", false),
+    /*
+     * Tableaux de bord graphiques (critère 11.3, ADR-0139) : sur les mêmes vues pseudonymisées, sous les mêmes droits
+     * que le constructeur de rapports.
+     */
+    COMPOSER_UN_GRAPHIQUE_ANALYTIQUE("Graphique composé ou rafraîchi sur une vue analytique pseudonymisée", false),
+    CONSULTER_LES_TABLEAUX_DE_BORD("Tableaux de bord de l'établissement consultés", false),
+    ENREGISTRER_UN_TABLEAU_DE_BORD("Tableau de bord enregistré, modifié, partagé ou supprimé", false),
     /**
      * Signature personnelle chez le fournisseur (critère 4.8, ADR-0126) : l'ouverture atteste l'identité de la personne
      * au fournisseur; la conclusion consigne l'acte avec sa preuve; l'annulation abandonne l'enveloppe.

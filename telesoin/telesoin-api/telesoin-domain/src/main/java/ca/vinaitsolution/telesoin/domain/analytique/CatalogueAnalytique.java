@@ -1,5 +1,8 @@
 package ca.vinaitsolution.telesoin.domain.analytique;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
+import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -14,6 +17,10 @@ import java.util.Set;
  * qu'aucune requête parte.
  */
 public record CatalogueAnalytique(List<VueAnalytique> vues) {
+
+    private static final Set<NatureDeColonne> DATEES = EnumSet.of(NatureDeColonne.DATE, NatureDeColonne.INSTANT);
+    private static final Set<NatureDeColonne> ORDONNEES = EnumSet.of(NatureDeColonne.DATE, NatureDeColonne.INSTANT,
+            NatureDeColonne.NOMBRE);
 
     public CatalogueAnalytique {
         vues = vues == null ? List.of() : List.copyOf(vues);
@@ -47,6 +54,48 @@ public record CatalogueAnalytique(List<VueAnalytique> vues) {
     public RequeteAnalytique toutes(String nom) {
         VueAnalytique vue = exigerVue(nom);
         return new RequeteAnalytique(vue, vue.colonnes(), List.of(), false);
+    }
+
+    /**
+     * La définition d'un graphique, vérifiée contre le catalogue (ADR-0139) : la colonne mesurée est numérique, un
+     * découpage du calendrier ne s'applique qu'à une colonne datée, une ligne suit un axe ordonné.
+     */
+    public RequeteDeGraphique validerGraphique(DefinitionDeGraphique definition) {
+        VueAnalytique vue = exigerVue(definition.vue());
+        ColonneAnalytique mesuree = definition.mesure().colonneMesuree().map(nom -> numerique(vue, nom)).orElse(null);
+        ColonneAnalytique regroupee = definition.regroupementChoisi()
+                .map(regroupement -> regroupee(vue, definition.type(), regroupement)).orElse(null);
+        GranulariteDeRegroupement granularite = definition.regroupementChoisi()
+                .map(RegroupementDeGraphique::granularite).orElse(GranulariteDeRegroupement.VALEUR);
+        List<RequeteAnalytique.Filtre> filtres = definition.filtres().stream().map(filtre -> filtre(vue, filtre))
+                .toList();
+        return new RequeteDeGraphique(vue, definition.type(), definition.mesure().agregat(), mesuree, regroupee,
+                granularite, filtres);
+    }
+
+    private static ColonneAnalytique numerique(VueAnalytique vue, String nom) {
+        ColonneAnalytique colonne = vue.exigerColonne(nom);
+        if (colonne.nature() != NatureDeColonne.NOMBRE) {
+            throw new RegleMetierViolee("refus.domaine.analytique.mesure-non-numerique",
+                    "La colonne « {{colonne}} » n'est pas numérique : comptez ses lignes, ou mesurez une autre colonne.",
+                    ParametreDeRefus.texte("colonne", nom));
+        }
+        return colonne;
+    }
+
+    private static ColonneAnalytique regroupee(VueAnalytique vue, TypeDeGraphique type,
+                                               RegroupementDeGraphique regroupement) {
+        ColonneAnalytique colonne = vue.exigerColonne(regroupement.colonne());
+        if (regroupement.granularite().estCalendaire() && !DATEES.contains(colonne.nature())) {
+            throw new RegleMetierViolee("refus.domaine.analytique.regroupement-calendaire-non-date",
+                    "La colonne « {{colonne}} » n'est pas datée : regroupez-la par valeur.",
+                    ParametreDeRefus.texte("colonne", colonne.nom()));
+        }
+        if (type == TypeDeGraphique.LIGNES && !ORDONNEES.contains(colonne.nature())) {
+            throw new RegleMetierViolee("refus.domaine.analytique.lignes-sans-axe-ordonne",
+                    "Un graphique en lignes suit un axe ordonné : regroupez par une colonne datée ou numérique.");
+        }
+        return colonne;
     }
 
     private static RequeteAnalytique.Filtre filtre(VueAnalytique vue, DefinitionDeRapport.Filtre saisi) {

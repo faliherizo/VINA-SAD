@@ -393,6 +393,14 @@ const declarees: Routes = [
       import('./fonctionnalites/rapports/constructeur-de-rapports').then((module) => module.ConstructeurDeRapports),
   },
   {
+    // Critère 11.3 (ADR-0139) : composer, partager et rafraîchir des tableaux de bord graphiques.
+    path: 'tableaux-de-bord',
+    title: 'Tableaux de bord analytiques — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/tableaux-de-bord/tableaux-de-bord').then((module) => module.TableauxDeBord),
+  },
+  {
     // Critère 11.4 (ADR-0034) : le dictionnaire des interventions et des services.
     path: 'dictionnaire-des-interventions',
     title: 'Dictionnaire des interventions et des services — VINA TÉLÉSOIN',

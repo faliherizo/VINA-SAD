@@ -54,6 +54,19 @@
   --ts-succes: #14634a;
   --ts-succes-fond: #dff1ea;
 
+  /*
+   * Séries des graphiques (critère 11.3, ADR-0139). Contraste calculé, jamais jugé à l'œil : chacune tient au moins
+   * 5,2:1 sur les trois surfaces claires (blanc, fond, surface atténuée) — au-delà des 3:1 exigés d'un élément
+   * graphique (WCAG 1.4.11). La couleur ne porte jamais seule le sens : chaque série a aussi son motif et son
+   * étiquette, et le graphique son tableau de données.
+   */
+  --ts-serie-1: #0d6270;
+  --ts-serie-2: #a8420b;
+  --ts-serie-3: #5b3fa0;
+  --ts-serie-4: #2f6b1f;
+  --ts-serie-5: #8a5a00;
+  --ts-serie-6: #1f5fa8;
+
   /* — Rythme : échelle de 4 px — */
   --ts-espace-1: 0.25rem;
   --ts-espace-2: 0.5rem;
@@ -135,6 +148,13 @@
 
     --ts-succes: #6fc9a8;
     --ts-succes-fond: #123329;
+    /* Séries en thème sombre : 5,5:1 au moins sur les trois surfaces sombres. */
+    --ts-serie-1: #4fb3c4;
+    --ts-serie-2: #f0906a;
+    --ts-serie-3: #b39ddb;
+    --ts-serie-4: #8fcf72;
+    --ts-serie-5: #e8b45c;
+    --ts-serie-6: #7fb0ef;
 
     --ts-ombre-1: 0 1px 2px rgb(0 0 0 / 30%);
     --ts-ombre-2: 0 2px 8px rgb(0 0 0 / 35%);
@@ -173,6 +193,12 @@
 
   --ts-succes: #6fc9a8;
   --ts-succes-fond: #123329;
+  --ts-serie-1: #4fb3c4;
+  --ts-serie-2: #f0906a;
+  --ts-serie-3: #b39ddb;
+  --ts-serie-4: #8fcf72;
+  --ts-serie-5: #e8b45c;
+  --ts-serie-6: #7fb0ef;
 
   --ts-ombre-1: 0 1px 2px rgb(0 0 0 / 30%);
   --ts-ombre-2: 0 2px 8px rgb(0 0 0 / 35%);

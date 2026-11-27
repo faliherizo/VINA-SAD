@@ -854,6 +854,15 @@ Après une période sans activité fixée par votre établissement, la session s
 - **Enregistrer** — Nommez le rapport, puis « Enregistrer comme nouveau rapport ». Avec le droit de partage, il peut être montré à tout l'établissement. Un rapport ne garde que sa définition : l'ouvrir le recalcule avec les données du jour, sous vos droits. Seul son auteur le met à jour ou le supprime.
 - **En cas de difficulté** — « Constructeur non activé » : l'administration de l'établissement l'active par le paramètre « constructeurDeRapports » du module « rapports ». « Opération refusée » : le message dit quelle colonne, comparaison ou valeur corriger, ou que le nom est déjà pris.
 
+### Écran « Tableaux de bord analytiques » — web, `/tableaux-de-bord`
+
+- **Ouvert à** : Pilotage clinique, Extraction des données
+- **À quoi sert l'écran** — Composer vous-même des tableaux de bord graphiques sur les vues analytiques de l'établissement — demandes, occurrences planifiées, services rendus —, les enregistrer, les partager et les rafraîchir. Les usagers y sont pseudonymisés; les vues et leurs colonnes sont celles du dictionnaire de données, comme au constructeur de rapports.
+- **Composer une tuile** — Choisissez une « Vue analytique », puis le « Type de graphique » : barres, lignes (une courbe suit une colonne datée ou numérique), anneau (les parts d'un tout : nombre de lignes ou somme) ou indicateur (une seule valeur). Choisissez la « Mesure » — nombre de lignes, somme, moyenne, minimum ou maximum d'une colonne numérique — et, sauf pour un indicateur, la colonne par laquelle « Regrouper par »; une colonne datée se découpe par jour, mois ou année. Donnez un « Titre de la tuile » : il nomme aussi le graphique pour les lecteurs d'écran.
+- **Aperçu et tableau** — « Afficher l'aperçu » lit la vue et dessine le graphique; « Ajouter au tableau » l'ajoute comme tuile (douze au plus). Sous chaque graphique, « Tableau des données » ouvre les mêmes valeurs en tableau, au clavier comme à la souris. Un anneau montre ses cinq plus grandes parts et réunit les autres en « Autres »; des barres s'arrêtent à 50 groupes et le disent.
+- **Enregistrer, partager, rafraîchir** — Nommez le tableau, puis « Enregistrer comme nouveau tableau ». Avec le droit de partage, il peut être montré à tout l'établissement. Un tableau ne garde que ses définitions : « Ouvrir » le relit avec les données du jour, sous vos droits, et « Rafraîchir le tableau » relit chaque tuile. Seul son auteur le met à jour ou le supprime.
+- **En cas de difficulté** — « Tableaux de bord non activés » : l'administration de l'établissement active le constructeur par le paramètre « constructeurDeRapports » du module « rapports ». « Graphique indisponible » : le message dit quoi changer — une colonne non datée, un anneau aux trop nombreux groupes, une tuile dont la colonne a quitté le dictionnaire. Pour un outil de BI de l'établissement (Metabase, Power BI…), l'exploitation ouvre un compte de lecture analytique.
+
 ### Écran « Extraction des données d'évaluation » — web, `/extraction`
 
 - **Ouvert à** : Pilotage clinique, Extraction des données

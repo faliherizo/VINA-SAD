@@ -93,6 +93,7 @@ ecran WEB /signatures/regles
 ecran WEB /soutien
 ecran WEB /suivi-des-interventions
 ecran WEB /tableau-bord
+ecran WEB /tableaux-de-bord
 ecran WEB /taches
 ecran WEB /utilisation
 
@@ -107,6 +108,7 @@ http DELETE /api/profils/moi/photo
 http DELETE /api/questionnaires/{code}/provenance/droit-d-usage
 http DELETE /api/questions-de-recuperation
 http DELETE /api/rapports/analytique/enregistres/{identifiant}
+http DELETE /api/rapports/analytique/tableaux-de-bord/{identifiant}
 http DELETE /api/rapports/vues/{identifiant}
 http DELETE /api/second-facteur
 http DELETE /api/second-facteur/comptes/{identifiantCompte}
@@ -335,6 +337,7 @@ http GET /api/questions-de-recuperation/comptes/{identifiantCompte}
 http GET /api/rapports
 http GET /api/rapports/analytique/catalogue
 http GET /api/rapports/analytique/enregistres
+http GET /api/rapports/analytique/tableaux-de-bord
 http GET /api/rapports/dictionnaire-de-donnees
 http GET /api/rapports/dictionnaire-de-donnees/csv
 http GET /api/rapports/vues
@@ -623,6 +626,8 @@ http POST /api/questions-de-recuperation/comptes/{identifiantCompte}/verificatio
 http POST /api/rapports/analytique/apercu
 http POST /api/rapports/analytique/csv
 http POST /api/rapports/analytique/enregistres
+http POST /api/rapports/analytique/graphique
+http POST /api/rapports/analytique/tableaux-de-bord
 http POST /api/rapports/vues
 http POST /api/registre-usagers
 http POST /api/registre-usagers/dossier-clinique/rapatriement
@@ -718,6 +723,7 @@ http PUT /api/questionnaires/{code}/provenance
 http PUT /api/questionnaires/{code}/structure
 http PUT /api/questions-de-recuperation
 http PUT /api/rapports/analytique/enregistres/{identifiant}
+http PUT /api/rapports/analytique/tableaux-de-bord/{identifiant}
 http PUT /api/rapports/vues/{identifiant}
 http PUT /api/registre-usagers/{identifiant}/fiche
 http PUT /api/registre-usagers/{identifiant}/rattachement

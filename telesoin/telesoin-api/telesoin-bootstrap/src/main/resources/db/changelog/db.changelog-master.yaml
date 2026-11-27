@@ -317,4 +317,3 @@ databaseChangeLog:
   - include:
       file: db/changelog/182-services-declares-rattaches.sql
   - include:
-      file: db/changelog/186-conditions-de-l-archive.sql

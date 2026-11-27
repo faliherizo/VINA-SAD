@@ -88,6 +88,9 @@ import { LIBELLES_LECTURE_INTERPRETATION } from '../fonctionnalites/interpretati
 import { LIBELLES_PANNEAU_INTERPRETATION } from '../fonctionnalites/interpretation/libelles-panneau-interpretation';
 import { LIBELLES_SERVICE_INTERPRETATION } from '../fonctionnalites/interpretation/libelles-service-interpretation';
 import { LIBELLES_JOURNAL } from '../fonctionnalites/journal/libelles-journal';
+import { LIBELLES_GRAPHIQUE_ANALYTIQUE } from '../fonctionnalites/tableaux-de-bord/libelles-graphique-analytique';
+import { LIBELLES_SERVICE_TABLEAUX_DE_BORD } from '../fonctionnalites/tableaux-de-bord/libelles-service-tableaux-de-bord';
+import { LIBELLES_TABLEAUX_DE_BORD } from '../fonctionnalites/tableaux-de-bord/libelles-tableaux-de-bord';
 import { LIBELLES_IMPORT_DE_DEMARRAGE } from '../fonctionnalites/import-de-demarrage/libelles-import-de-demarrage';
 import { LIBELLES_LIBELLES_DE_L_INTERFACE } from '../fonctionnalites/libelles/libelles-libelles-de-l-interface';
 import { LIBELLES_MES_ACCES } from '../fonctionnalites/mes-acces/libelles-mes-acces';
@@ -372,6 +375,9 @@ describe('Catalogue des libellés livrés', () => {
     LIBELLES_REGLAGE_RAPPELS,
     LIBELLES_SERVICE_REGLAGE_RAPPELS,
     LIBELLES_CONSTRUCTEUR_DE_RAPPORTS,
+    LIBELLES_GRAPHIQUE_ANALYTIQUE,
+    LIBELLES_SERVICE_TABLEAUX_DE_BORD,
+    LIBELLES_TABLEAUX_DE_BORD,
     LIBELLES_DICTIONNAIRE_DE_DONNEES,
     LIBELLES_RAPPORTS,
     LIBELLES_SERVICE_CONSTRUCTEUR_DE_RAPPORTS,
