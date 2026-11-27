@@ -10,7 +10,7 @@
   le dépôt des tracés reconstitués en mémoire (`RoutesEnMemoire.Traces`, fidèle au dépôt JDBC).
 - **Autres preuves** : `RepriseDesTracesTest` (domaine), `RoutesApplicationTest` › reprise; `RoutesSurPostgresTest` ›
   reprise (Liquibase 196, ajout seul, cloisonnement); `RoutesSurBacASableTest` › reprise (OSRM en conteneur);
-  `DestructionSurPostgresTest`; Karma `routes.spec.ts`; e2e `routes.spec.ts`.
+  `DestructionSurPostgresTest`; Karma `routes.spec.ts`; e2e `reprise-des-traces.spec.ts`.
 
 | Cas | Situation de départ | Geste | Résultat attendu | Règle vérifiée |
 |---|---|---|---|---|

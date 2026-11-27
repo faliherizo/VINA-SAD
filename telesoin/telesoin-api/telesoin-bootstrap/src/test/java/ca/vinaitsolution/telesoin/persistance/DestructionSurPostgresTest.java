@@ -849,7 +849,10 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         "tentative_sur_compte_inconnu", "cle_des_tentatives",
                         // ADR-0126 (167) : preuves des signatures personnelles, parties avec l'usager ou
                         // l'établissement; journal des événements du fournisseur, avec l'établissement.
-                        "preuve_de_signature_personnelle", "evenement_de_signature_recu");
+                        "preuve_de_signature_personnelle", "evenement_de_signature_recu",
+                        // Critère 6.3 (196, ADR-0144) : tracés reconstitués des plans antérieurs au tracé et journal
+                        // de leur reprise, en ajout seul; effacés avec l'établissement (ils ne nomment aucun usager).
+                        "trace_reconstituee", "reprise_des_traces");
         List<String> fonctions = jdbc.queryForList("select prosrc from pg_proc where proname in "
                 + "('journal_en_ajout_seul', 'registre_securite_en_ajout_seul', 'cycle_de_vie_en_ajout_seul', "
                 + "'configuration_versionnee_en_ajout_seul', 'historique_clinique_en_ajout_seul', "

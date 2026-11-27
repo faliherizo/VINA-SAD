@@ -10,6 +10,11 @@ import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.route.AdresseNormalisee;
+import ca.vinaitsolution.telesoin.domain.route.BilanDeReprise;
+import ca.vinaitsolution.telesoin.domain.route.DepotTracesReconstituees;
+import ca.vinaitsolution.telesoin.domain.route.ReconstitutionDeTrace;
+import ca.vinaitsolution.telesoin.domain.route.RouteSansTrace;
+import ca.vinaitsolution.telesoin.domain.route.TailleDeLot;
 import ca.vinaitsolution.telesoin.domain.route.Coordonnees;
 import ca.vinaitsolution.telesoin.domain.route.DepotLieux;
 import ca.vinaitsolution.telesoin.domain.route.DepotRoutes;
@@ -43,6 +48,7 @@ class RoutesSurPostgresTest extends SurPostgresReel {
 
     @Autowired private DepotRoutes routes;
     @Autowired private DepotLieux lieux;
+    @Autowired private DepotTracesReconstituees traces;
     @Autowired private JdbcTemplate jdbc;
     @Autowired private MockMvc mvc;
 
@@ -127,6 +133,90 @@ class RoutesSurPostgresTest extends SurPostgresReel {
                 + "retour_secondes, retour_metres, trace) select identifiant, etablissement, 'inf.v', 0, 0, '_p~iF~ps|U' "
                 + "from version_de_plan_de_routes where etablissement = ? and equipe_id = ? and numero = 2",
                 ici.code(), sad.valeur())).hasMessageContaining("ck_retour_de_route_trace");
+    }
+
+    @Test
+    @DisplayName("ADR-0144, Liquibase 196 : les routes sans tracé se reprennent par lots, une seule fois; le tracé "
+            + "reconstitué se relit avec son instant, à côté de la version inchangée; tout reste en ajout seul")
+    void reprise() {
+        IdentifiantEtablissement ici = nouvelEtablissement();
+        ContexteAutorisation exploitation = new ContexteAutorisation("exploitation", ici, Set.of(), Set.of());
+        IdentifiantEquipe sad = new IdentifiantEquipe(UUID.randomUUID());
+        LocalDate jeudi = LocalDate.of(2026, 11, 19);
+        Instant neufHeures = Instant.parse("2026-11-19T14:00:00Z");
+        Coordonnees clsc = new Coordonnees(48.4489, -68.523);
+        Coordonnees erables = new Coordonnees(48.43, -68.54);
+        PlanDeRoutes.Etape etape = new PlanDeRoutes.Etape(UUID.randomUUID(), neufHeures, neufHeures.plusSeconds(2700),
+                540, 3200);
+        Instant le = Instant.now().truncatedTo(ChronoUnit.MILLIS);
+        UUID ancienne = UUID.randomUUID();
+        routes.ajouter(new VersionDePlan(ancienne, ici, sad, jeudi, 1, VersionDePlan.Origine.OPTIMISATION, "pilote", le,
+                null, new PlanDeRoutes(List.of(new PlanDeRoutes.Route("inf.r", List.of(etape), 600, 3400),
+                new PlanDeRoutes.Route("inf.s", List.of(), 0, 0)), List.of())));
+        routes.ajouter(new VersionDePlan(UUID.randomUUID(), ici, sad, jeudi.plusDays(5), 1,
+                VersionDePlan.Origine.OPTIMISATION, "pilote", le, null, new PlanDeRoutes(List.of(new PlanDeRoutes.Route(
+                "inf.r", List.of(), 0, 0).avecTrace(trace(clsc, erables, clsc))), List.of())));
+
+        assertThat(traces.sansTrace(exploitation, new TailleDeLot(1))).singleElement().satisfies(route -> {
+            assertThat(route.version()).isEqualTo(ancienne);
+            assertThat(route.intervenant()).isEqualTo("inf.r");
+            assertThat(route.route().etapes()).containsExactly(etape);
+            assertThat(route.equipe()).isEqualTo(sad);
+            assertThat(route.jour()).isEqualTo(jeudi);
+        });
+        List<RouteSansTrace> lot = traces.sansTrace(exploitation, TailleDeLot.PAR_DEFAUT);
+        assertThat(lot).extracting(RouteSansTrace::intervenant).as("la route déjà tracée n'y est pas")
+                .containsExactly("inf.r", "inf.s");
+        assertThat(traces.sansTrace(new ContexteAutorisation("x", nouvelEtablissement(), Set.of(), Set.of()),
+                TailleDeLot.PAR_DEFAUT)).as("cloisonné par établissement").isEmpty();
+
+        Instant reprise = le.plusSeconds(3600);
+        assertThat(traces.consigner(exploitation, ReconstitutionDeTrace.reconstituee(lot.get(0),
+                trace(clsc, erables, clsc), reprise))).isTrue();
+        assertThat(traces.consigner(exploitation, ReconstitutionDeTrace.reconstituee(lot.get(0),
+                trace(clsc, clsc), reprise))).as("une reprise concurrente ne consigne rien de plus").isFalse();
+        assertThat(traces.consigner(exploitation, ReconstitutionDeTrace.sansTrace(lot.get(1),
+                ReconstitutionDeTrace.Issue.SANS_CHEMIN, reprise))).isTrue();
+        assertThat(traces.sansTrace(exploitation, TailleDeLot.PAR_DEFAUT)).as("rien ne se reprend deux fois").isEmpty();
+
+        PlanDeRoutes relu = routes.derniere(exploitation, sad, jeudi).orElseThrow().plan();
+        assertThat(relu.routes()).extracting(PlanDeRoutes.Route::intervenant).containsExactly("inf.r", "inf.s");
+        assertThat(relu.routes().get(0).trace()).hasValueSatisfying(lue -> {
+            assertThat(lue.passages()).containsExactly(clsc, erables, clsc);
+            assertThat(lue.reconstitution()).contains(reprise);
+        });
+        assertThat(relu.routes().get(0).etapes()).containsExactly(etape);
+        assertThat(relu.routes().get(1).trace()).isEmpty();
+        assertThat(routes.routeDe(exploitation, "inf.r", jeudi)).hasValueSatisfying(lue ->
+                assertThat(lue.trace().flatMap(TraceDeRoute::reconstitution)).contains(reprise));
+        assertThat(jdbc.queryForObject("select count(*) from retour_de_route where version_id = ? and trace is null",
+                Integer.class, ancienne)).as("la version planifiée n'est pas réécrite").isEqualTo(2);
+
+        BilanDeReprise bilan = BilanDeReprise.conclure(new BilanDeReprise.Passage(UUID.randomUUID(), ici,
+                BilanDeReprise.Declencheur.EXPLOITATION, "exploitation", le), reprise, new BilanDeReprise.Compte(1, 1, 0),
+                TailleDeLot.PAR_DEFAUT, false);
+        traces.journaliser(bilan);
+        assertThat(jdbc.queryForMap("select declencheur, par, statut, reconstituees, sans_chemin, lieux_inconnus from "
+                + "reprise_des_traces where identifiant = ?", bilan.identifiant())).containsEntry("statut", "TERMINEE")
+                .containsEntry("reconstituees", 1).containsEntry("sans_chemin", 1).containsEntry("par", "exploitation");
+        assertThatThrownBy(() -> jdbc.update("update trace_reconstituee set issue = 'SANS_CHEMIN' where version_id = ?",
+                ancienne)).hasMessageContaining("ajout seul");
+        assertThatThrownBy(() -> jdbc.update("delete from reprise_des_traces where identifiant = ?",
+                bilan.identifiant())).hasMessageContaining("ajout seul");
+        assertThatThrownBy(() -> jdbc.update("insert into trace_reconstituee (version_id, etablissement, intervenant, "
+                + "issue, reconstitue_le) values (?, ?, 'inf.z', 'RECONSTITUE', now())", ancienne, ici.code()))
+                .hasMessageContaining("ck_trace_reconstituee_trace");
+    }
+
+    @Test
+    @DisplayName("ADR-0144 : la reprise des tracés est refusée par défaut — le pilotage n'a pas la permission")
+    void repriseRefusee() throws Exception {
+        IdentifiantEtablissement ici = nouvelEtablissement();
+        mvc.perform(post("/api/planification/routes/traces/reprise").header("X-Telesoin-Utilisateur", "pilote")
+                .header("X-Telesoin-Etablissement", ici.code()).header("X-Telesoin-Roles", "ROLE_TS_PILOTAGE"))
+                .andExpect(status().isForbidden());
+        assertThat(jdbc.queryForObject("select count(*) from reprise_des_traces where etablissement = ?",
+                Integer.class, ici.code())).isZero();
     }
 
     @Test

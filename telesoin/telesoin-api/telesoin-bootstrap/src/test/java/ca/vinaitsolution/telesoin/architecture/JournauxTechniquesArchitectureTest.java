@@ -84,6 +84,8 @@ class JournauxTechniquesArchitectureTest {
                     + "refusée; jamais la clé (ADR-0060)"),
             Map.entry("OrdonnanceurDesInvitationsAuPortail", "nombre d'invitations au portail partenaire remises "
                     + "(ADR-0059)"),
+            Map.entry("OrdonnanceurDeLaRepriseDesTraces", "nombre de tracés de route reconstitués; ni coordonnée ni "
+                    + "intervenant (ADR-0144)"),
             Map.entry("GardeDuCompteDExecution", "nom du compte d'exécution de la base au démarrage, ou les droits "
                     + "en trop; aucune donnée (ADR-0114)"),
             Map.entry("GardeDuTransportVersLaBase", "version de TLS de la connexion à la base; aucune donnée (ADR-0116)"),

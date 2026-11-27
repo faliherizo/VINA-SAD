@@ -303,6 +303,12 @@ class ListesMetierArchitectureTest {
             Map.entry("route/RaisonDeNonAffectation", "raisons qu'un code reconnaît quand une intervention reste hors des "
                     + "routes (critère 6.7, ADR-0062)"),
             Map.entry("route/VersionDePlan.Origine", "ce qui produit une version de plan, au code (ADR-0062)"),
+            Map.entry("route/BilanDeReprise.Declencheur", "qui lance un passage de la reprise des tracés, au code "
+                    + "(ADR-0144)"),
+            Map.entry("route/BilanDeReprise.Statut", "états d'un passage de la reprise des tracés, que le code décide "
+                    + "(ADR-0144)"),
+            Map.entry("route/ReconstitutionDeTrace.Issue", "issues d'une route reprise, que le moteur d'itinéraires "
+                    + "décide (ADR-0144)"),
             Map.entry("interfacage/CodeDErreurHl7", "codes de la table HL7 0357 que l'émetteur reconnaît (ADR-0063) : une "
                     + "norme, non une liste de l'établissement"),
             Map.entry("interfacage/CodeDAccuse", "codes d'accusé HL7 v2 (MSA-1) de la norme (ADR-0063)"),

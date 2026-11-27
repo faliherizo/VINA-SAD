@@ -1,0 +1,83 @@
+{
+  "_description": "Reprise des tracés manquants (critère 6.3, ADR-0144, US-539) : un plan du 20 novembre, antérieur au tracé; deux passages de la reprise, le premier à poursuivre, le second terminé.",
+  "jour": "2026-11-20",
+  "permissions": [
+    "planification.interventions.planifier",
+    "planification.equipe.consulter",
+    "planification.traces.reconstituer"
+  ],
+  "planAnterieur": {
+    "identifiant": "v-ancienne",
+    "equipe": "e0000000-0000-4000-8000-000000000001",
+    "jour": "2026-11-20",
+    "version": 1,
+    "origine": "Optimisation",
+    "par": "pilote.clinique",
+    "le": "2026-11-19T15:00:00Z",
+    "routes": [
+      {
+        "intervenant": "inf.tremblay",
+        "departLatitude": 48.4489,
+        "departLongitude": -68.523,
+        "distanceKm": 6.4,
+        "trajetMinutes": 18,
+        "etapes": [
+          {
+            "occurrence": "o7000000-0000-4000-8000-000000000001",
+            "lieu": "12, rue des Érables, Rimouski",
+            "arrivee": "2026-11-20T14:00:00Z",
+            "depart": "2026-11-20T14:45:00Z",
+            "trajetMinutes": 9,
+            "distanceKm": 3.2,
+            "latitude": 48.43,
+            "longitude": -68.54
+          }
+        ],
+        "trace": null,
+        "traceReconstitueLe": null
+      }
+    ],
+    "nonAffectees": [],
+    "verrous": {}
+  },
+  "traceReconstituee": "stufHvkfaLju@j}Av~@zJcuBgiB",
+  "reconstitueLe": "2026-11-27T13:00:00Z",
+  "bilans": [
+    {
+      "identifiant": "b-1",
+      "declencheur": "EXPLOITATION",
+      "statut": "A_POURSUIVRE",
+      "debut": "2026-11-27T13:00:00Z",
+      "fin": "2026-11-27T13:00:04Z",
+      "reconstituees": 100,
+      "sansChemin": 0,
+      "lieuxInconnus": 0
+    },
+    {
+      "identifiant": "b-2",
+      "declencheur": "EXPLOITATION",
+      "statut": "TERMINEE",
+      "debut": "2026-11-27T13:01:00Z",
+      "fin": "2026-11-27T13:01:01Z",
+      "reconstituees": 12,
+      "sansChemin": 1,
+      "lieuxInconnus": 2
+    }
+  ],
+  "sansMoteur": {
+    "identifiant": "b-3",
+    "declencheur": "EXPLOITATION",
+    "statut": "MOTEUR_ABSENT",
+    "debut": "2026-11-27T13:02:00Z",
+    "fin": "2026-11-27T13:02:00Z",
+    "reconstituees": 0,
+    "sansChemin": 0,
+    "lieuxInconnus": 0
+  },
+  "attendus": {
+    "aPoursuivre": "Lot traité : 100 tracé(s) reconstitué(s), 0 route(s) sans chemin, 0 route(s) dont un lieu n’est pas localisé. D’autres routes attendent : relancez la reprise.",
+    "terminee": "Reprise terminée : 12 tracé(s) reconstitué(s), 1 route(s) sans chemin sur le réseau, 2 route(s) dont un lieu n’est pas localisé.",
+    "sansMoteur": "Aucun service d’itinéraires n’est configuré : la reprise n’a rien fait.",
+    "reconstitue": "Tracé reconstitué le"
+  }
+}

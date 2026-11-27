@@ -596,6 +596,7 @@ http POST /api/planification/occurrences/{occurrence}/annulation
 http POST /api/planification/occurrences/{occurrence}/assignation
 http POST /api/planification/occurrences/{occurrence}/deplacement
 http POST /api/planification/occurrences/{occurrence}/remplacement
+http POST /api/planification/routes/traces/reprise
 http POST /api/planification/suspensions/{suspension}/reprise
 http POST /api/planification/transferts
 http POST /api/planification/transferts/apercu

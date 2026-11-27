@@ -6,6 +6,7 @@ import { firstValueFrom } from 'rxjs';
 import { urlApi } from '../../noyau/configuration';
 import { ConsigneSignalee, ConsignesSignalees } from '../../partage/consignes-signalees';
 import { Notifications } from '../../noyau/notifications';
+import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
 import { Choix } from '../organisation/service-organisation';
 import { EquipeDePlanification, ServicePlanification } from './service-planification';
 import { AnomaliesDePlanification } from './anomalies-de-planification';
@@ -39,6 +40,8 @@ export interface VueRoute {
   readonly trajetMinutes: number;
   /** Tracé sur le réseau routier, polyligne encodée de précision 5 (ADR-0104); absent d'un plan antérieur au tracé. */
   readonly trace?: string | null;
+  /** Instant où la reprise a reconstitué le tracé d'un plan antérieur au tracé (ADR-0144); absent sinon. */
+  readonly traceReconstitueLe?: string | null;
 }
 
 export interface VuePlan {
@@ -62,6 +65,26 @@ export interface VueApplication {
   readonly avertissementsAcceptes: readonly { intervenant: string; libelle: string }[];
   readonly avisEmis: number;
 }
+
+/** Le bilan d'un passage de la reprise des tracés (critère 6.3, ADR-0144). */
+export interface VueBilanDeReprise {
+  readonly identifiant: string;
+  readonly declencheur: string;
+  readonly statut: 'MOTEUR_ABSENT' | 'MOTEUR_EN_DEFAUT' | 'A_POURSUIVRE' | 'TERMINEE';
+  readonly debut: string;
+  readonly fin: string;
+  readonly reconstituees: number;
+  readonly sansChemin: number;
+  readonly lieuxInconnus: number;
+}
+
+/** Le message de chaque statut de la reprise : il dit ce qui a été fait, ou pourquoi rien ne l'a été. */
+const MESSAGE_DE_LA_REPRISE = {
+  MOTEUR_ABSENT: 'ecran.routes.reprise-moteur-absent',
+  MOTEUR_EN_DEFAUT: 'ecran.routes.reprise-moteur-en-defaut',
+  A_POURSUIVRE: 'ecran.routes.reprise-a-poursuivre',
+  TERMINEE: 'ecran.routes.reprise-terminee',
+} as const;
 
 /** Une route dessinée : ses points projetés dans le cadre de la carte, son numéro de séquence et sa couleur. */
 interface Trace {
@@ -211,6 +234,9 @@ const MARGE = 24;
           <div class="ts-carte__entete">
             <h2 [id]="'route-' + i">{{ t('ecran.routes.route', { intervenant: route.intervenant }) }}</h2>
             <p class="precision">{{ t('ecran.routes.km-min-de-trajet', { distanceKm: (route.distanceKm | number: '1.1-1'), trajetMinutes: route.trajetMinutes }) }}</p>
+            @if (route.trace && route.traceReconstitueLe) {
+              <p class="precision">{{ t('ecran.routes.trace-reconstitue-le', { le: (route.traceReconstitueLe | date: 'mediumDate') }) }}</p>
+            }
           </div>
           <div class="ts-carte__corps defilement">
             <table class="tableau">
@@ -285,6 +311,25 @@ const MARGE = 24;
     } @else if (lu()) {
       <p role="status" class="etat">{{ t('ecran.routes.aucun-plan-pour-cette-equipe-ce-jour-la-lancez') }}</p>
     }
+
+    @if (reprendLesTraces) {
+      <section class="ts-carte" aria-labelledby="titre-reprise">
+        <div class="ts-carte__entete"><h2 id="titre-reprise">{{ t('ecran.routes.reprise-des-traces') }}</h2></div>
+        <div class="ts-carte__corps">
+          <p class="precision">{{ t('ecran.routes.reprise-des-traces-explication') }}</p>
+          <div class="actions">
+            <button type="button" class="ts-bouton" [disabled]="repriseEnCours()" (click)="reprendre()">
+              {{ t('ecran.routes.reprendre-les-traces') }}
+            </button>
+          </div>
+          <p role="status" class="etat">
+            @if (bilan(); as b) {
+              {{ t(messageDeLaReprise(b), { reconstituees: b.reconstituees, sansChemin: b.sansChemin, lieuxInconnus: b.lieuxInconnus }) }}
+            }
+          </p>
+        </div>
+      </section>
+    }
   `,
   styles: `
     .introduction, .precision { color: var(--ts-texte-attenue); font-size: var(--ts-taille-s); margin: 0; }
@@ -313,6 +358,12 @@ export class Routes implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly planification = inject(ServicePlanification);
   private readonly notifications = inject(Notifications);
+  private readonly contexte = inject(ContexteUtilisateur);
+
+  /** Reprise des tracés (ADR-0144) : permission propre, qu'aucun rôle de départ ne contient. */
+  protected readonly reprendLesTraces = this.contexte.possedeLaPermission('planification.traces.reconstituer');
+  protected readonly repriseEnCours = signal(false);
+  protected readonly bilan = signal<VueBilanDeReprise | null>(null);
 
   /** Fond de carte configuré pour l'environnement (ADR-0097); sinon, le schéma sans fond (ADR-0062). */
   protected readonly avecFondDeCarte = inject(ARCHIVE_DU_FOND_DE_CARTE) !== '';
@@ -439,6 +490,30 @@ export class Routes implements OnInit {
         : this.t('ecran.routes.verrou-retire-relancez-l-optimisation'));
     } catch {
       // Le refus du serveur est affiché par l'intercepteur.
+    }
+  }
+
+  protected messageDeLaReprise(bilan: VueBilanDeReprise): (typeof MESSAGE_DE_LA_REPRISE)[VueBilanDeReprise['statut']] {
+    return MESSAGE_DE_LA_REPRISE[bilan.statut];
+  }
+
+  /**
+   * Un passage de la reprise des tracés manquants (critère 6.3, ADR-0144) : un lot borné; le bilan dit ce qui a été
+   * reconstitué, ce qui reste, ou qu'aucun service d'itinéraires n'est configuré. Le plan affiché est relu, pour
+   * montrer aussitôt les tracés reconstitués.
+   */
+  protected async reprendre(): Promise<void> {
+    this.repriseEnCours.set(true);
+    try {
+      this.bilan.set(await firstValueFrom(this.http.post<VueBilanDeReprise>(
+        urlApi('/api/planification/routes/traces/reprise'), {})));
+      if (this.plan()) {
+        await this.lire();
+      }
+    } catch {
+      // Le refus du serveur est affiché par l'intercepteur.
+    } finally {
+      this.repriseEnCours.set(false);
     }
   }
 

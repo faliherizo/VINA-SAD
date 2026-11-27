@@ -4,7 +4,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
-import { Routes, VuePlan } from './routes';
+import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
+import { Routes, VueBilanDeReprise, VuePlan } from './routes';
 
 /** Routes d'une équipe (critères 6.1 à 6.7, ADR-0062) : lecture, optimisation, verrou, exceptions, schéma. */
 describe('Routes de l’équipe', () => {
@@ -208,6 +209,20 @@ describe('Routes de l’équipe', () => {
     http.expectOne(`${routes}/verrous`).flush({}, { status: 422, statusText: 'Refus' });
     await stabiliser();
   });
+
+  it('dit qu’un tracé a été reconstitué, et quand; un tracé d’origine ne le dit pas (ADR-0144)', async () => {
+    bouton('Lire le plan').click();
+    http.expectOne((r) => r.url === routes).flush({ ...plan, routes: [
+      { ...plan.routes[0], trace: '_p~iF~ps|U_ulLnnqC', traceReconstitueLe: '2026-11-27T13:00:00Z' },
+      { ...plan.routes[0], intervenant: 'inf.b', trace: '_p~iF~ps|U_ulLnnqC' }] });
+    await stabiliser();
+    const sections = Array.from(racine().querySelectorAll('section'));
+    const deA = sections.find((section) => section.textContent?.includes('Route de inf.a'))!;
+    const deB = sections.find((section) => section.textContent?.includes('Route de inf.b'))!;
+    expect(deA.textContent).toContain('Tracé reconstitué le');
+    expect(deB.textContent).not.toContain('Tracé reconstitué');
+    expect(racine().textContent).withContext('sans la permission, aucune reprise').not.toContain('Reprise des tracés');
+  });
 });
 
 describe('Routes de l’équipe — sans équipe', () => {
@@ -224,5 +239,87 @@ describe('Routes de l’équipe — sans équipe', () => {
     expect((fixture.nativeElement as HTMLElement).querySelectorAll('#application-motif option').length).toBe(0);
     expect((fixture.nativeElement as HTMLElement).querySelectorAll('#routes-equipe option').length).toBe(0);
     http.verify();
+  });
+
+});
+
+/** Reprise des tracés manquants (critère 6.3, ADR-0144) : permission propre, bilan dit pour chaque statut. */
+describe('Routes de l’équipe — reprise des tracés manquants', () => {
+  let fixture: ComponentFixture<Routes>;
+  let http: HttpTestingController;
+  const reprise = urlApi('/api/planification/routes/traces/reprise');
+  const racine = (): HTMLElement => fixture.nativeElement as HTMLElement;
+  const bilan = (statut: VueBilanDeReprise['statut'], reconstituees: number): VueBilanDeReprise => ({
+    identifiant: 'b-1', declencheur: 'EXPLOITATION', statut, debut: '2026-11-27T13:00:00Z', fin: '2026-11-27T13:00:02Z',
+    reconstituees, sansChemin: 1, lieuxInconnus: 2,
+  });
+
+  async function stabiliser(): Promise<void> {
+    await new Promise((resolution) => setTimeout(resolution, 0));
+    fixture.detectChanges();
+  }
+
+  function reprendre(): HTMLButtonElement {
+    return Array.from(racine().querySelectorAll<HTMLButtonElement>('button'))
+      .find((b) => b.textContent?.trim() === 'Reprendre les tracés manquants')!;
+  }
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({ imports: [Routes], providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.inject(ContexteUtilisateur).definir({ identifiant: 'exploitation', nomAffichage: 'Exploitation',
+      etablissement: 'SQ-CN', nomEtablissement: 'CISSS', roles: [],
+      permissions: ['planification.traces.reconstituer', 'planification.interventions.planifier'] });
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(Routes);
+    fixture.detectChanges();
+    http.expectOne(urlApi('/api/planification/equipes'))
+      .flush([{ identifiant: 'e-1', libelle: 'Équipe SAD', membres: ['inf.a'] }]);
+    await stabiliser();
+    http.expectOne(urlApi('/api/referentiels/motif-de-transfert')).flush([]);
+    await stabiliser();
+  });
+
+  afterEach(() => http.verify());
+
+  it('chaque statut dit ce qui a été fait, ou pourquoi rien ne l’a été', async () => {
+    expect(racine().querySelector('#titre-reprise')!.textContent).toBe('Reprise des tracés manquants');
+    const attendus: [VueBilanDeReprise['statut'], string][] = [
+      ['TERMINEE', 'Reprise terminée : 3 tracé(s) reconstitué(s), 1 route(s) sans chemin sur le réseau, 2 route(s)'],
+      ['A_POURSUIVRE', 'D’autres routes attendent : relancez la reprise.'],
+      ['MOTEUR_ABSENT', 'Aucun service d’itinéraires n’est configuré : la reprise n’a rien fait.'],
+      ['MOTEUR_EN_DEFAUT', 'la reprise s’est arrêtée après 3 tracé(s)'],
+    ];
+    for (const [statut, message] of attendus) {
+      reprendre().click();
+      fixture.detectChanges();
+      expect(reprendre().disabled).withContext('un passage à la fois').toBeTrue();
+      const demande = http.expectOne(reprise);
+      expect(demande.request.method).toBe('POST');
+      demande.flush(bilan(statut, 3));
+      await stabiliser();
+      expect(racine().querySelector('#titre-reprise')!.closest('section')!.querySelector('[role="status"]')!.textContent)
+        .toContain(message);
+      expect(reprendre().disabled).toBeFalse();
+    }
+  });
+
+  it('un plan affiché est relu après la reprise, pour montrer ses tracés; un refus laisse le bouton actif', async () => {
+    Array.from(racine().querySelectorAll<HTMLButtonElement>('button'))
+      .find((b) => b.textContent?.trim() === 'Lire le plan')!.click();
+    const plan = { identifiant: 'v-1', equipe: 'e-1', jour: '2026-11-20', version: 1, origine: 'Optimisation',
+      par: 'pilote', le: '2026-11-20T15:00:00Z', routes: [], nonAffectees: [], verrous: {} };
+    http.expectOne((r) => r.url === urlApi('/api/planification/equipes/e-1/routes')).flush(plan);
+    await stabiliser();
+
+    reprendre().click();
+    http.expectOne(reprise).flush(bilan('TERMINEE', 1));
+    await stabiliser();
+    http.expectOne((r) => r.url === urlApi('/api/planification/equipes/e-1/routes')).flush(plan);
+    await stabiliser();
+
+    reprendre().click();
+    http.expectOne(reprise).flush({ detail: 'Refusé' }, { status: 403, statusText: 'Interdit' });
+    await stabiliser();
+    expect(reprendre().disabled).toBeFalse();
   });
 });
