@@ -106,7 +106,8 @@ non une synchronisation.
 
 ## Conséquences
 
-- 6.8 : il ne reste « en ligne seulement » que les formulaires préremplis d'une donnée du dossier. Restent externes
+- 6.8 : il ne reste « en ligne seulement » que les formulaires préremplis d'une donnée du dossier (levé depuis par
+  ADR-0143 : valeurs emportées au paquet, datées, comparées au rejeu). Restent externes
   (⛔) la démonstration sur appareil physique et la durée maximale de conservation (question 6.8).
 - Toute évolution du langage (fonction, borne, arrondi) incrémente `VERSION_DU_LANGAGE` des deux côtés **et** les
   vecteurs; un vecteur ajouté fait échouer l'implémentation qui ne le suit pas. Les appareils non mis à jour cessent de
