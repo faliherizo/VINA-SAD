@@ -330,3 +330,7 @@ databaseChangeLog:
       file: db/changelog/194-registres-des-plans.sql
   - include:
       file: db/changelog/196-traces-reconstituees.sql
+  - include:
+      file: db/changelog/198-contacts-des-etablissements.sql
+  - include:
+      file: db/changelog/199-lecture-du-journal-de-l-exploitation.sql

@@ -222,6 +222,8 @@ public class ConfigurationNavigation {
                 web("/exploitation/incidents", PLATEFORME, ROLE_TS_SUPER_ADMIN),
                 // Devis 18.13, 16.13 (ADR-0130) : registre des tentatives sur compte inconnu, en lecture.
                 web("/exploitation/tentatives-sur-compte-inconnu", PLATEFORME, ROLE_TS_SUPER_ADMIN),
+                // DYN-SA-09, critères 18.3, 18.10 (ADR-0148) : actes de l'exploitation sur les établissements.
+                web("/exploitation/journal", PLATEFORME, ROLE_TS_SUPER_ADMIN),
                 // Devis 14.2, 13.8 (ADR-0105) : file du soutien, traitement et délais.
                 web("/exploitation/billetterie", PLATEFORME, ROLE_TS_SUPER_ADMIN),
                 web("/exploitation/destructions", PLATEFORME, ROLE_TS_SUPER_ADMIN),
