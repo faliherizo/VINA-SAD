@@ -45,4 +45,13 @@ class ConfigurationDesRoutesTest {
         assertThatThrownBy(() -> moteurs.traces().par(List.of(new Coordonnees(48, -68), new Coordonnees(48.1, -68))))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("telesoin.routes.itineraires");
     }
+
+    @Test
+    @DisplayName("ADR-0144 : la reprise des tracés suit OSRM à son adresse; sans adresse, elle n'a aucun service")
+    void repriseDesTraces() {
+        assertThat(ConfigurationDesRoutes.serviceDesTraces("http://osrm:5000").calcul())
+                .hasValueSatisfying(calcul -> assertThat(calcul).isInstanceOf(TraceOsrm.class));
+        assertThat(ConfigurationDesRoutes.serviceDesTraces(null).calcul()).isEmpty();
+        assertThat(ConfigurationDesRoutes.serviceDesTraces(" ").calcul()).isEmpty();
+    }
 }

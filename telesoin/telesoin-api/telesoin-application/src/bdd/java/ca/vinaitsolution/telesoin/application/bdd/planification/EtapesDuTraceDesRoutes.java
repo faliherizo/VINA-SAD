@@ -14,6 +14,7 @@ import ca.vinaitsolution.telesoin.application.horaire.GererLesHoraires;
 import ca.vinaitsolution.telesoin.application.horaire.SourcesDesHoraires;
 import ca.vinaitsolution.telesoin.application.planification.PlanifierLesInterventions;
 import ca.vinaitsolution.telesoin.application.planification.PlanifierLesRoutes;
+import ca.vinaitsolution.telesoin.application.planification.ReconstituerLesTraces;
 import ca.vinaitsolution.telesoin.application.planification.SourcesDeLaPlanification;
 import ca.vinaitsolution.telesoin.application.tournee.TelechargerLaTournee;
 import ca.vinaitsolution.telesoin.application.tournee.VuesDeLaTournee.VueArret;
@@ -94,6 +95,11 @@ public class EtapesDuTraceDesRoutes {
     private UUID sad;
     private IdentifiantUsager louise;
     private PlanifierLesRoutes.VuePlan plan;
+    private SourcesDeLaPlanification sources;
+    private final RoutesEnMemoire.Lieux lieux = new RoutesEnMemoire.Lieux();
+    private final RoutesEnMemoire.Traces traces = new RoutesEnMemoire.Traces(plans);
+    private ReconstituerLesTraces.VueBilan bilan;
+    private RuntimeException refus;
     private final Map<UUID, String> nomsDesVisites = new LinkedHashMap<>(Map.of(CHEZ_LOUISE, "Louise",
             REUNION, "réunion", CHEZ_PAUL, "Paul"));
     private final List<TrajetDeTournee.Arret> arretsDuJour = new ArrayList<>();
@@ -124,7 +130,7 @@ public class EtapesDuTraceDesRoutes {
                 MAINTENANT, "agent");
         usagers.enregistrer(inscrite);
         louise = inscrite.identifiant();
-        SourcesDeLaPlanification sources = new SourcesDeLaPlanification(new PlanificationEnMemoire.Interventions(),
+        sources = new SourcesDeLaPlanification(new PlanificationEnMemoire.Interventions(),
                 new PlanificationEnMemoire.Competences(), organisation, referentiels.consultation(),
                 etablissement -> horloge, () -> new UUID(0xD2, compteur.incrementAndGet()),
                 new SourcesDeLaPlanification.Controles(new CalculerLesDisponibilites(horaires),
@@ -135,7 +141,7 @@ public class EtapesDuTraceDesRoutes {
                         (contexte, lesUsagers) -> Map.of()));
         planifier = new PlanifierLesInterventions(sources);
         router = new PlanifierLesRoutes(sources, new PlanifierLesRoutes.Moteurs(this::geocoder, itineraires,
-                RoutesEnMemoire::glouton, itineraires), new PlanifierLesRoutes.Registres(new RoutesEnMemoire.Lieux(),
+                RoutesEnMemoire::glouton, itineraires), new PlanifierLesRoutes.Registres(lieux,
                 plans, new SocleOrganisationnelEnMemoire.Ports()),
                 ca.vinaitsolution.telesoin.application.doubles.NotificationsEnMemoire.ecriture(
                         new ca.vinaitsolution.telesoin.application.doubles.NotificationsEnMemoire.Boite()));
@@ -290,5 +296,99 @@ public class EtapesDuTraceDesRoutes {
     @Alors("la tournée n'emporte pas le tracé")
     public void nEmportePasLeTrace() {
         assertThat(paquet.trajet().trace()).isNull();
+    }
+
+    // US-539 (critère 6.3, ADR-0144) : reprise des tracés manquants des plans antérieurs au tracé.
+
+    @Etantdonné("le plan de mardi a été établi avant le tracé des routes")
+    @Etantdonné("un second plan de mardi a été établi avant le tracé des routes")
+    public void planAnterieurAuTrace() {
+        new PlanifierLesRoutes(sources, new PlanifierLesRoutes.Moteurs(this::geocoder, itineraires,
+                RoutesEnMemoire::glouton, passages -> Optional.empty()), new PlanifierLesRoutes.Registres(lieux, plans,
+                new SocleOrganisationnelEnMemoire.Ports()),
+                ca.vinaitsolution.telesoin.application.doubles.NotificationsEnMemoire.ecriture(
+                        new ca.vinaitsolution.telesoin.application.doubles.NotificationsEnMemoire.Boite()))
+                .optimiser(pilote, sad, MARDI, null);
+    }
+
+    private ReconstituerLesTraces reprise(ReconstituerLesTraces.ServiceDItineraires service, int lot) {
+        return new ReconstituerLesTraces(sources, new ReconstituerLesTraces.Registres(traces, lieux,
+                new SocleOrganisationnelEnMemoire.Ports(), new DepotsEnMemoire.Etablissements()), service,
+                new ca.vinaitsolution.telesoin.domain.route.TailleDeLot(lot));
+    }
+
+    private final ContexteAutorisation exploitation = new ContexteAutorisation("exploitation", ICI, Set.of(),
+            Set.of(), Set.of(ReconstituerLesTraces.PERMISSION));
+
+    @Quand("l'exploitation reprend les tracés manquants")
+    @Etantdonné("l'exploitation a repris les tracés manquants")
+    public void reprendre() {
+        bilan = reprise(ReconstituerLesTraces.ServiceDItineraires.de(itineraires), 100).reconstituer(exploitation);
+    }
+
+    @Quand("l'exploitation reprend les tracés manquants par lots de 1")
+    public void reprendreParLotsDeUn() {
+        bilan = reprise(ReconstituerLesTraces.ServiceDItineraires.de(itineraires), 1).reconstituer(exploitation);
+    }
+
+    @Quand("l'exploitation reprend les tracés manquants sans service d'itinéraires configuré")
+    public void reprendreSansService() {
+        bilan = reprise(ReconstituerLesTraces.ServiceDItineraires.absent(), 100).reconstituer(exploitation);
+    }
+
+    @Quand("l'exploitation reprend les tracés manquants alors que le service d'itinéraires ne répond pas")
+    public void reprendreServiceEnDefaut() {
+        bilan = reprise(ReconstituerLesTraces.ServiceDItineraires.de(passages -> {
+            throw new IllegalStateException("Le moteur d'itinéraires ne répond pas.");
+        }), 100).reconstituer(exploitation);
+    }
+
+    @Quand("le pilotage, sans la permission de reprise, tente de reprendre les tracés")
+    public void reprendreSansPermission() {
+        try {
+            reprise(ReconstituerLesTraces.ServiceDItineraires.de(itineraires), 100).reconstituer(pilote);
+        } catch (RuntimeException refuse) {
+            refus = refuse;
+        }
+    }
+
+    @Alors("le bilan de la reprise est {string} avec {int} tracé\\(s) reconstitué\\(s)")
+    public void bilan(String statut, int reconstitues) {
+        assertThat(bilan.statut()).isEqualTo(statut);
+        assertThat(bilan.reconstituees()).isEqualTo(reconstitues);
+    }
+
+    @Alors("le plan de mardi montre le tracé de inf.a, reconstitué à l'instant de la reprise")
+    public void traceReconstitue() {
+        PlanifierLesRoutes.VueRoute route = router.plan(pilote, sad, MARDI).orElseThrow().routes().getFirst();
+        assertThat(route.intervenant()).isEqualTo("inf.a");
+        assertThat(ca.vinaitsolution.telesoin.domain.route.Polyligne.decoder(route.trace())).containsExactly(
+                LIEUX.get("CLSC"), LIEUX.get("12, rue des Érables"), LIEUX.get("CLSC"));
+        assertThat(route.traceReconstitueLe()).isEqualTo(MAINTENANT.toString());
+    }
+
+    @Alors("la version 1 du plan est restée telle qu'elle a été planifiée")
+    public void versionInchangee() {
+        assertThat(plans.versions).singleElement().satisfies(version -> {
+            assertThat(version.numero()).isEqualTo(1);
+            assertThat(version.plan().routes()).allSatisfy(route -> assertThat(route.trace()).isEmpty());
+        });
+    }
+
+    @Alors("aucun tracé n'est consigné")
+    public void rienDeConsigne() {
+        assertThat(traces.consignees).isEmpty();
+    }
+
+    @Alors("le passage est journalisé")
+    public void journalise() {
+        assertThat(traces.journal).singleElement().satisfies(passage ->
+                assertThat(passage.par()).isEqualTo("exploitation"));
+    }
+
+    @Alors("la reprise est refusée")
+    public void refusee() {
+        assertThat(refus).isInstanceOf(ca.vinaitsolution.telesoin.domain.partage.AccesRefuse.class);
+        assertThat(traces.journal).isEmpty();
     }
 }

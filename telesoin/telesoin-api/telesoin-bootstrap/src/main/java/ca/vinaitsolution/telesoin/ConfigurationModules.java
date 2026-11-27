@@ -304,7 +304,9 @@ public class ConfigurationModules {
                 .avecPermissions("agenda.consulter", "equipe.consulter", "interventions.planifier",
                         "interventions.realiser", "competences.gerer",
                         // Continuité (critères 2.7, 5.5, 5.11, 5.12, ADR-0044) : remplacer, suspendre, transférer.
-                        "continuite.gerer")
+                        "continuite.gerer",
+                        // Critère 6.3 (ADR-0144) : reprendre les tracés manquants; aucun rôle de départ ne la contient.
+                        "traces.reconstituer")
                 .avecReferentiels(ReferentielsDeLaPlanification.MODE, ReferentielsDeLaPlanification.PRIORITE,
                         ReferentielsDeLaPlanification.COMPETENCE, ReferentielsDeLaPlanification.MOTIF_DE_TRANSFERT,
                         ReferentielsDeLaPlanification.MOTIF_DE_SUSPENSION,

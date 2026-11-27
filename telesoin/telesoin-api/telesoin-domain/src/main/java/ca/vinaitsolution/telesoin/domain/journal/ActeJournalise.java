@@ -124,6 +124,8 @@ public enum ActeJournalise {
     CONSULTER_LA_ROUTE_EXECUTEE("Consultation de la route exécutée d'une équipe", false),
     JUSTIFIER_UN_ECART_DE_ROUTE("Justification d'un écart de route", false),
     MODIFIER_UNE_ROUTE("Modification d'une route à la main", false),
+    /** Critère 6.3 (ADR-0144) : reprise des tracés manquants des plans antérieurs au tracé. */
+    RECONSTITUER_LES_TRACES("Reprise des tracés manquants des plans de routes", false),
     RELIER_UNE_CONSULTATION_A_UNE_OCCURRENCE("Liaison d'une consultation à une occurrence planifiée", false),
     RELIER_UN_APPEL_A_UNE_OCCURRENCE("Liaison d'un appel à une occurrence planifiée", false),
     CONSULTER_LES_ANOMALIES_DE_PLANIFICATION("Consultation des anomalies de planification d'une équipe", false),

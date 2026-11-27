@@ -667,6 +667,241 @@ class RoutesApplicationTest {
     }
 
     @Nested
+    @DisplayName("reprise des tracés manquants des plans antérieurs au tracé (critère 6.3; ADR-0144)")
+    class Reprise {
+
+        private final Coordonnees depart = ADRESSES.get(new AdresseNormalisee(CLSC).valeur());
+        private final Coordonnees erables = ADRESSES.get(new AdresseNormalisee("12, rue des Érables").valeur());
+        private final ContexteAutorisation exploitation = new ContexteAutorisation("exploitation", ICI, Set.of(),
+                EnumSet.noneOf(Role.class), Set.of(ReconstituerLesTraces.PERMISSION, AccesALaPlanification.EQUIPE));
+        private final RoutesEnMemoire.Traces traces = new RoutesEnMemoire.Traces(routes);
+        private final SocleOrganisationnelEnMemoire.Ports ports = new SocleOrganisationnelEnMemoire.Ports();
+        private final List<ca.vinaitsolution.telesoin.domain.tenant.Etablissement> etablissements = new ArrayList<>();
+
+        /** Un plan d'avant le tracé : planifié alors que le moteur ne savait pas tracer. */
+        private void planAnterieurAuTrace() {
+            new PlanifierLesRoutes(sources, new PlanifierLesRoutes.Moteurs(
+                    adresse -> Optional.ofNullable(ADRESSES.get(new AdresseNormalisee(adresse).valeur())), points -> {
+                        long[][] valeurs = new long[points.size()][points.size()];
+                        return new MatriceDeDeplacements(valeurs, valeurs);
+                    }, RoutesEnMemoire::glouton, passages -> Optional.empty()),
+                    new PlanifierLesRoutes.Registres(lieux, routes, new SocleOrganisationnelEnMemoire.Ports()),
+                    NotificationsEnMemoire.ecriture(boite)).optimiser(pilote, sad, MARDI, null);
+        }
+
+        private ReconstituerLesTraces reprise(ReconstituerLesTraces.ServiceDItineraires service, int lot) {
+            return reprise(service, lot, traces);
+        }
+
+        private ReconstituerLesTraces reprise(ReconstituerLesTraces.ServiceDItineraires service, int lot,
+                                              ca.vinaitsolution.telesoin.domain.route.DepotTracesReconstituees depot) {
+            return new ReconstituerLesTraces(sources, new ReconstituerLesTraces.Registres(depot, lieux, ports,
+                    new ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements() {
+                        @Override
+                        public List<ca.vinaitsolution.telesoin.domain.tenant.Etablissement> tous() {
+                            return etablissements;
+                        }
+
+                        @Override
+                        public Optional<ca.vinaitsolution.telesoin.domain.tenant.Etablissement> parIdentifiant(
+                                IdentifiantEtablissement identifiant) {
+                            return Optional.empty();
+                        }
+
+                        @Override
+                        public void enregistrer(ca.vinaitsolution.telesoin.domain.tenant.Etablissement etablissement) {
+                            etablissements.add(etablissement);
+                        }
+                    }), service, new ca.vinaitsolution.telesoin.domain.route.TailleDeLot(lot));
+        }
+
+        @Test
+        @DisplayName("le tracé manquant est reconstitué, la route planifiée ne change pas, et l'écran dit quand")
+        void reconstituer() {
+            visite("12, rue des Érables");
+            planAnterieurAuTrace();
+            VersionDePlan planifiee = routes.versions.getLast();
+            assertThat(router.plan(pilote, sad, MARDI).orElseThrow().routes().getFirst().trace()).isNull();
+
+            ReconstituerLesTraces.VueBilan bilan = reprise(ReconstituerLesTraces.ServiceDItineraires.de(itineraires), 100)
+                    .reconstituer(exploitation);
+
+            assertThat(bilan.statut()).isEqualTo("TERMINEE");
+            assertThat(bilan.declencheur()).isEqualTo("EXPLOITATION");
+            assertThat(bilan.reconstituees()).isEqualTo(1);
+            assertThat(itineraires.tracesDemandes).containsExactly(List.of(depart, erables, depart));
+            PlanifierLesRoutes.VueRoute route = router.plan(pilote, sad, MARDI).orElseThrow().routes().getFirst();
+            assertThat(Polyligne.decoder(route.trace())).containsExactly(depart, erables, depart);
+            assertThat(route.traceReconstitueLe()).isEqualTo(MAINTENANT.toString());
+            assertThat(routes.versions).as("aucune version ajoutée ni réécrite").containsExactly(planifiee);
+            assertThat(traces.journal).singleElement().satisfies(journalise -> {
+                assertThat(journalise.par()).isEqualTo("exploitation");
+                assertThat(journalise.compte().reconstituees()).isEqualTo(1);
+            });
+
+            ReconstituerLesTraces.VueBilan encore = reprise(ReconstituerLesTraces.ServiceDItineraires.de(itineraires),
+                    100).reconstituer(exploitation);
+            assertThat(encore.reconstituees()).as("idempotente : rien ne se reprend deux fois").isZero();
+            assertThat(encore.statut()).isEqualTo("TERMINEE");
+            assertThat(itineraires.tracesDemandes).hasSize(1);
+            assertThat(traces.journal).hasSize(2);
+        }
+
+        @Test
+        @DisplayName("sans service d'itinéraires, la reprise ne fait rien et le dit")
+        void sansMoteur() {
+            visite("12, rue des Érables");
+            planAnterieurAuTrace();
+
+            ReconstituerLesTraces.VueBilan bilan = reprise(ReconstituerLesTraces.ServiceDItineraires.absent(), 100)
+                    .reconstituer(exploitation);
+
+            assertThat(bilan.statut()).isEqualTo("MOTEUR_ABSENT");
+            assertThat(bilan.reconstituees() + bilan.sansChemin() + bilan.lieuxInconnus()).isZero();
+            assertThat(traces.consignees).isEmpty();
+            assertThat(traces.journal).singleElement().satisfies(journalise ->
+                    assertThat(journalise.statut()).isEqualTo(
+                            ca.vinaitsolution.telesoin.domain.route.BilanDeReprise.Statut.MOTEUR_ABSENT));
+        }
+
+        @Test
+        @DisplayName("par lots bornés : un lot plein est à poursuivre, le suivant reprend où le premier s'est arrêté")
+        void parLots() {
+            visite("12, rue des Érables");
+            planAnterieurAuTrace();
+            planAnterieurAuTrace();
+
+            ReconstituerLesTraces.VueBilan premier = reprise(ReconstituerLesTraces.ServiceDItineraires.de(itineraires),
+                    1).reconstituer(exploitation);
+            ReconstituerLesTraces.VueBilan second = reprise(ReconstituerLesTraces.ServiceDItineraires.de(itineraires),
+                    1).reconstituer(exploitation);
+            ReconstituerLesTraces.VueBilan dernier = reprise(ReconstituerLesTraces.ServiceDItineraires.de(itineraires),
+                    1).reconstituer(exploitation);
+
+            assertThat(premier.statut()).isEqualTo("A_POURSUIVRE");
+            assertThat(second.statut()).isEqualTo("A_POURSUIVRE");
+            assertThat(dernier.statut()).isEqualTo("TERMINEE");
+            assertThat(traces.consignees).extracting(ca.vinaitsolution.telesoin.domain.route.ReconstitutionDeTrace::version)
+                    .containsExactly(routes.versions.get(0).identifiant(), routes.versions.get(1).identifiant());
+        }
+
+        @Test
+        @DisplayName("un moteur qui cesse de répondre arrête le passage sans rien consigner; le suivant reprend")
+        void moteurEnDefaut() {
+            visite("12, rue des Érables");
+            planAnterieurAuTrace();
+
+            ReconstituerLesTraces.VueBilan arrete = reprise(ReconstituerLesTraces.ServiceDItineraires.de(passages -> {
+                throw new IllegalStateException("Le moteur d'itinéraires ne répond pas.");
+            }), 100).reconstituer(exploitation);
+            assertThat(arrete.statut()).isEqualTo("MOTEUR_EN_DEFAUT");
+            assertThat(traces.consignees).isEmpty();
+
+            assertThat(reprise(ReconstituerLesTraces.ServiceDItineraires.de(itineraires), 100).reconstituer(exploitation)
+                    .reconstituees()).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("sans chemin sur le réseau, ou un lieu non localisé : consignée sans tracé, jamais inventée")
+        void sansTrace() {
+            visite("12, rue des Érables");
+            planAnterieurAuTrace();
+            assertThat(reprise(ReconstituerLesTraces.ServiceDItineraires.de(passages -> Optional.empty()), 100)
+                    .reconstituer(exploitation).sansChemin()).isEqualTo(1);
+
+            planAnterieurAuTrace();
+            lieux.retenus.remove(new AdresseNormalisee("12, rue des Érables").valeur());
+            int geocodeesAvant = geocodees.size();
+            ReconstituerLesTraces.VueBilan inconnus = reprise(ReconstituerLesTraces.ServiceDItineraires.de(itineraires),
+                    100).reconstituer(exploitation);
+            assertThat(inconnus.lieuxInconnus()).isEqualTo(1);
+            assertThat(itineraires.tracesDemandes).as("aucun lieu ne s'invente : le moteur n'est pas appelé").isEmpty();
+            assertThat(geocodees).as("ni le géocodeur").hasSize(geocodeesAvant);
+            assertThat(router.plan(pilote, sad, MARDI).orElseThrow().routes().getFirst().traceReconstitueLe()).isNull();
+        }
+
+        @Test
+        @DisplayName("le départ suit le port d'attache de l'intervenant; une équipe ou un départ introuvable, rien")
+        void depart() {
+            visite("12, rue des Érables");
+            planAnterieurAuTrace();
+            sources.organisation().enregistrerPointDeService(new PointDeService("UNITE-2", ICI, "RIMOUSKI",
+                    "Antenne sans adresse", " "));
+            String intervenant = routes.versions.getLast().plan().routes().getFirst().intervenant();
+            ports.enregistrer(new ca.vinaitsolution.telesoin.domain.organisation.PortDAttache(ICI, intervenant,
+                    "UNITE-2"));
+            routes.ajouter(new VersionDePlan(UUID.randomUUID(), ICI, new IdentifiantEquipe(UUID.randomUUID()), MARDI, 1,
+                    VersionDePlan.Origine.OPTIMISATION, "pilote", MAINTENANT, null, new PlanDeRoutes(List.of(
+                    new PlanDeRoutes.Route("inf.ailleurs", List.of(), 0, 0)), List.of())));
+
+            ReconstituerLesTraces.VueBilan bilan = reprise(ReconstituerLesTraces.ServiceDItineraires.de(itineraires),
+                    100).reconstituer(exploitation);
+
+            assertThat(bilan.lieuxInconnus()).as("antenne sans adresse; équipe disparue").isEqualTo(2);
+            assertThat(itineraires.tracesDemandes).isEmpty();
+        }
+
+        @Test
+        @DisplayName("une route déjà consignée par une reprise concurrente ne se compte pas deux fois")
+        void concurrente() {
+            visite("12, rue des Érables");
+            planAnterieurAuTrace();
+            ca.vinaitsolution.telesoin.domain.route.DepotTracesReconstituees devancee =
+                    new ca.vinaitsolution.telesoin.domain.route.DepotTracesReconstituees() {
+                        @Override
+                        public List<ca.vinaitsolution.telesoin.domain.route.RouteSansTrace> sansTrace(
+                                ContexteAutorisation contexte, ca.vinaitsolution.telesoin.domain.route.TailleDeLot lot) {
+                            return traces.sansTrace(contexte, lot);
+                        }
+
+                        @Override
+                        public boolean consigner(ContexteAutorisation contexte,
+                                                 ca.vinaitsolution.telesoin.domain.route.ReconstitutionDeTrace faite) {
+                            return false;
+                        }
+
+                        @Override
+                        public void journaliser(ca.vinaitsolution.telesoin.domain.route.BilanDeReprise bilan) {
+                            traces.journaliser(bilan);
+                        }
+                    };
+
+            assertThat(reprise(ReconstituerLesTraces.ServiceDItineraires.de(itineraires), 100, devancee)
+                    .reconstituer(exploitation).reconstituees()).isZero();
+        }
+
+        @Test
+        @DisplayName("refus par défaut : ni le pilotage ni aucun rôle de départ ne lance la reprise sans la permission")
+        void permission() {
+            ReconstituerLesTraces reprise = reprise(ReconstituerLesTraces.ServiceDItineraires.de(itineraires), 100);
+            assertThatThrownBy(() -> reprise.reconstituer(pilote)).isInstanceOf(AccesRefuse.class)
+                    .hasMessageContaining(ReconstituerLesTraces.PERMISSION);
+            assertThatThrownBy(() -> reprise.reconstituer(new ContexteAutorisation("admin", ICI, Set.of(),
+                    EnumSet.allOf(Role.class)))).isInstanceOf(AccesRefuse.class);
+            assertThat(traces.journal).isEmpty();
+        }
+
+        @Test
+        @DisplayName("l'ordonnanceur reprend chaque établissement actif, et lui seul")
+        void ordonnanceur() {
+            visite("12, rue des Érables");
+            planAnterieurAuTrace();
+            etablissements.add(ca.vinaitsolution.telesoin.domain.tenant.Etablissement.inscrire(ICI, "CISSS",
+                    "exploitation", MAINTENANT));
+            etablissements.add(ca.vinaitsolution.telesoin.domain.tenant.Etablissement.preparer(
+                    new IdentifiantEtablissement("PREPARE"), "En préparation", "exploitation", MAINTENANT));
+
+            assertThat(reprise(ReconstituerLesTraces.ServiceDItineraires.de(itineraires), 100).pourLOrdonnanceur())
+                    .isEqualTo(1);
+            assertThat(traces.journal).singleElement().satisfies(journalise -> {
+                assertThat(journalise.declencheur()).isEqualTo(
+                        ca.vinaitsolution.telesoin.domain.route.BilanDeReprise.Declencheur.ORDONNANCEUR);
+                assertThat(journalise.par()).isEqualTo("ordonnanceur");
+            });
+        }
+    }
+
+    @Nested
     @DisplayName("modification d'une route à la main (critère 6.2)")
     class Modification {
 

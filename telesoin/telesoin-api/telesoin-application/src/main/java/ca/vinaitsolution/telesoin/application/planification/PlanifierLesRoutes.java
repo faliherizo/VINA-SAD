@@ -109,9 +109,11 @@ public class PlanifierLesRoutes {
     /**
      * La route d'un intervenant : ses étapes, son départ, ses totaux, et son tracé sur le réseau routier en polyligne
      * encodée (précision 5; ADR-0104) — {@code null} pour une route sans tracé, que la carte relie alors en segments.
+     * Un tracé repris après coup (ADR-0144) dit quand il a été reconstitué : {@code traceReconstitueLe}, {@code null}
+     * pour un tracé calculé à la planification.
      */
     public record VueRoute(String intervenant, double departLatitude, double departLongitude, List<VueEtape> etapes,
-                           double distanceKm, long trajetMinutes, String trace) {
+                           double distanceKm, long trajetMinutes, String trace, String traceReconstitueLe) {
     }
 
     /** Une intervention restée hors des routes, et pourquoi. */
@@ -375,7 +377,8 @@ public class PlanifierLesRoutes {
             }).toList();
             return new VueRoute(route.intervenant(), ressource == null ? 0 : ressource.depart().latitude(),
                     ressource == null ? 0 : ressource.depart().longitude(), etapes, route.distanceTotale() / 1000.0,
-                    Math.round(route.trajetTotal() / 60.0), route.trace().map(TraceDeRoute::polyligne).orElse(null));
+                    Math.round(route.trajetTotal() / 60.0), route.trace().map(TraceDeRoute::polyligne).orElse(null),
+                    route.trace().flatMap(TraceDeRoute::reconstitution).map(Instant::toString).orElse(null));
         }).toList();
         List<VueNonAffectee> nonAffectees = version.plan().nonAffectees().stream().map(laissee -> new VueNonAffectee(
                 laissee.occurrence().toString(), lecture.lieux().get(laissee.occurrence()), laissee.raison().name(),
