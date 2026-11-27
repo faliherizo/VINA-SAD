@@ -111,12 +111,22 @@ public class ConfigurationPartenaires {
     public ServicesDeclaresParLesPartenaires servicesDeclaresParLesPartenaires(
             DepotServicesDeclares services, RattacherLesServicesDeclares rattacher,
             ParametresDEtablissement parametres, GardeDesModules garde, TransactionUnique transaction) {
-        return new ServicesDeclaresParLesPartenaires(sources, services, new ServicesDeclaresParLesPartenaires
-                .Rattachements(servicesRendus(rattacher), etablissement -> rattacher(parametres, garde, etablissement),
+        return new ServicesDeclaresParLesPartenaires(sources, services,
+                rattachements(rattacher, parametres, garde, transaction));
+    }
+
+    /**
+     * Critère 8.5 (ADR-0135) : le rattachement suit le réglage de l'établissement, et la décision comme le service rendu
+     * s'écrivent dans une seule transaction.
+     */
+    static ServicesDeclaresParLesPartenaires.Rattachements rattachements(RattacherLesServicesDeclares rattacher,
+            ParametresDEtablissement parametres, GardeDesModules garde, TransactionUnique transaction) {
+        return new ServicesDeclaresParLesPartenaires.Rattachements(servicesRendus(rattacher),
+                etablissement -> rattacher(parametres, garde, etablissement),
                 travail -> transaction.executer(() -> {
                     travail.run();
                     return null;
-                })));
+                }));
     }
 
     /**

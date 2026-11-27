@@ -4,7 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import ca.vinaitsolution.telesoin.application.partenaire.PartenairesPourLesAutresModules;
+import ca.vinaitsolution.telesoin.application.partenaire.ServicesDeclaresParLesPartenaires;
 import ca.vinaitsolution.telesoin.application.plateforme.GardeDesModules;
+import ca.vinaitsolution.telesoin.domain.continuite.TransactionUnique;
+import ca.vinaitsolution.telesoin.domain.demande.PartenairesDestinataires;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.application.facturation.FaitsAvecLesServicesDeclares;
@@ -23,7 +27,10 @@ import ca.vinaitsolution.telesoin.domain.servicerendu.ServiceDeclareReconnu;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Supplier;
 import java.util.Optional;
 import java.util.TreeMap;
 import java.util.UUID;
@@ -93,5 +100,67 @@ class ConfigurationPartenairesTest {
         assertThat(traduit.getValue()).isEqualTo(new ServiceDeclareReconnu(new UUID(9, 1), louise,
                 new MandatsDesPartenaires.MandatConfie(new UUID(2, 1), mandat.equipe(), mandat.confieLe(),
                         Optional.empty()), LocalDate.of(2027, 3, 1), Duration.ofMinutes(45), "pilote", decide));
+    }
+
+    @Test
+    @DisplayName("ADR-0135 : la règle suit le réglage de l'établissement, et le travail s'écrit dans la transaction")
+    void rattachementsComposes() {
+        IdentifiantEtablissement ici = IdentifiantEtablissement.capitaleNationale();
+        GardeDesModules garde = mock(GardeDesModules.class);
+        ParametresDEtablissement parametres = mock(ParametresDEtablissement.class);
+        CleDeModule facturation = new CleDeModule("facturation");
+        when(parametres.enVigueur(ici, "facturation")).thenReturn(new ConfigurationDeModule(facturation,
+                new TreeMap<>(Map.of(FaitsAvecLesServicesDeclares.PARAMETRE, "true"))));
+        when(garde.estActif(ContexteAutorisation.systeme(ici), facturation)).thenReturn(true);
+        AtomicBoolean dansLaTransaction = new AtomicBoolean();
+        TransactionUnique transaction = new TransactionUnique() {
+            @Override
+            public <T> T executer(Supplier<T> travail) {
+                dansLaTransaction.set(true);
+                try {
+                    return travail.get();
+                } finally {
+                    dansLaTransaction.set(false);
+                }
+            }
+        };
+        ServicesDeclaresParLesPartenaires.Rattachements rattachements = ConfigurationPartenaires.rattachements(
+                mock(RattacherLesServicesDeclares.class), parametres, garde, transaction);
+
+        assertThat(rattachements.regle().test(ici)).isTrue();
+        assertThat(rattachements.regle().test(IdentifiantEtablissement.abitibiTemiscamingue()))
+                .as("réglage absent ailleurs : éteint").isFalse();
+        AtomicBoolean execute = new AtomicBoolean();
+        rattachements.transaction().accept(() -> execute.set(dansLaTransaction.get()));
+        assertThat(execute).as("le travail tourne dans la transaction").isTrue();
+        assertThat(dansLaTransaction).as("et elle est refermée").isFalse();
+    }
+
+    @Test
+    @DisplayName("destinataires et mandats des partenaires : rien hors du module « partenaires », le répertoire sinon")
+    void gardeDuModulePourLesAutresModules() {
+        IdentifiantEtablissement ici = IdentifiantEtablissement.capitaleNationale();
+        ContexteAutorisation actif = ContexteAutorisation.systeme(ici);
+        ContexteAutorisation inactif = ContexteAutorisation.systeme(IdentifiantEtablissement.abitibiTemiscamingue());
+        GardeDesModules garde = mock(GardeDesModules.class);
+        when(garde.estActif(actif, ConfigurationPartenaires.MODULE)).thenReturn(true);
+        PartenairesPourLesAutresModules repertoire = mock(PartenairesPourLesAutresModules.class);
+        UUID partenaire = new UUID(4, 2);
+        PartenairesDestinataires.PartenaireDestinataire trouve = new PartenairesDestinataires.PartenaireDestinataire(
+                partenaire, "Coopérative de services", true, java.util.Set.of());
+        when(repertoire.destinataire(actif, partenaire)).thenReturn(Optional.of(trouve));
+        Mandat mandat = new Mandat(new UUID(4, 1), ici, partenaire, new UUID(4, 3), new UUID(4, 4),
+                new UUID(2, 1), new IdentifiantUsager(new UUID(3, 1)), new IdentifiantEquipe(new UUID(8, 1)),
+                new IdentifiantValeur(new UUID(5, 1)), "pilote", Instant.parse("2027-02-01T00:00:00Z"),
+                Optional.empty());
+        when(repertoire.mandatsDeLaPersonne(actif)).thenReturn(List.of(mandat));
+
+        PartenairesDestinataires destinataires = ConfigurationPartenaires.partenairesDestinataires(repertoire, garde);
+        assertThat(destinataires.partenaire(actif, partenaire)).contains(trouve);
+        assertThat(destinataires.partenaire(inactif, partenaire)).isEmpty();
+        MandatsDesPartenaires mandats = ConfigurationPartenaires.mandatsDesPartenaires(repertoire, garde);
+        assertThat(mandats.deLaPersonne(actif)).containsExactly(new MandatsDesPartenaires.MandatConfie(
+                new UUID(2, 1), mandat.equipe(), mandat.confieLe(), Optional.empty()));
+        assertThat(mandats.deLaPersonne(inactif)).isEmpty();
     }
 }
