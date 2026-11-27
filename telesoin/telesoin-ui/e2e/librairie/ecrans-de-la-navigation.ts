@@ -1,5 +1,7 @@
 import { Page, expect } from '@playwright/test';
 
+import tachesAReassigner from '../donnees/taches-a-reassigner.json' with { type: 'json' };
+import { simulerLApi } from './api-simulee';
 import { NomDeCompte } from './connexion';
 
 /**
@@ -34,6 +36,8 @@ export interface Ecran {
    * scénarios, eux, passaient.
    */
   readonly ouvrir?: (page: Page) => Promise<void>;
+  /** Données propres à l'état éprouvé, passées au double d'API (une file de tâches non vide, par exemple). */
+  readonly api?: Parameters<typeof simulerLApi>[1];
 }
 
 export const ECRANS: readonly Ecran[] = [
@@ -675,8 +679,13 @@ export const ECRANS: readonly Ecran[] = [
     compte: 'intervenant' as const,
     chemin: '/taches',
     pret: '.barre-outils',
+    /*
+     * La file par défaut est vide (l'état « vide » de l'écran « Tâches de suivi ») : le bouton
+     * « Réassigner… » n'y paraît jamais, et ce dialogue n'avait de fait jamais été ouvert.
+     */
+    api: { taches: tachesAReassigner },
     ouvrir: async (page) => {
-      await page.getByRole('button', { name: 'Réassigner…' }).first().click();
+      await page.getByRole('button', { name: /^Réassigner…/ }).first().click();
       await expect(page.getByRole('dialog')).toBeVisible();
     },
     rangees: [],

@@ -187,8 +187,11 @@ import { LIBELLES_COHORTE } from './libelles-cohorte';
 
     .filtres {
       display: flex;
-      gap: var(--ts-espace-1);
-      padding: var(--ts-espace-1);
+      /* Passe à la ligne sous l'espacement de texte de 1.4.12 (sinon 30 px de débordement à 320 px);
+         8 px entre filtres et jusqu'au bord du bandeau (ADR-0146). */
+      flex-wrap: wrap;
+      gap: var(--ts-espace-2);
+      padding: var(--ts-espace-2);
       background: var(--ts-surface-attenuee);
       border-radius: var(--ts-rayon-m);
     }

@@ -293,8 +293,10 @@ import { LIBELLES_UTILISATION } from './libelles-utilisation';
 
     .periodes {
       display: flex;
-      gap: var(--ts-espace-1);
-      padding: var(--ts-espace-1);
+      flex-wrap: wrap;
+      /* 8 px entre périodes et jusqu'au bord du bandeau (ADR-0146). */
+      gap: var(--ts-espace-2);
+      padding: var(--ts-espace-2);
       background: var(--ts-surface-attenuee);
       border-radius: var(--ts-rayon-m);
     }
@@ -361,6 +363,10 @@ import { LIBELLES_UTILISATION } from './libelles-utilisation';
 
     .acte__intitule {
       display: flex;
+      /* Le badge « clinique » passe sous le libellé quand la colonne manque de place : sous l'espacement
+         de texte de 1.4.12, à 320 px, il débordait sur le nombre d'occurrences (ADR-0146). */
+      flex-wrap: wrap;
+      min-width: 0;
       align-items: center;
       gap: var(--ts-espace-2);
     }

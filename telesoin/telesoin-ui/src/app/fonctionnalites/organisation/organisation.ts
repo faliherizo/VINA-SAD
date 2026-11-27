@@ -103,8 +103,8 @@ import { LIBELLES_ORGANISATION } from './libelles-organisation';
       align-items: center;
       gap: var(--ts-espace-1);
       min-height: 44px;
-      /* 4 px en haut et en bas : le bouton « Retirer » ne touche plus le cadre de la pastille (ADR-0146). */
-      padding: var(--ts-espace-1) var(--ts-espace-2);
+      /* 8 px tout autour : le bouton « Retirer » (32 px) ne touche plus le cadre de la pastille (ADR-0146). */
+      padding: var(--ts-espace-2);
       border: 1px solid var(--ts-bordure-forte);
       border-radius: var(--ts-rayon-rond);
       font-size: var(--ts-taille-s);

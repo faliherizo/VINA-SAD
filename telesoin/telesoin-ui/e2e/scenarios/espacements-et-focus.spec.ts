@@ -33,7 +33,7 @@ const NOM_DU_THEME = { light: 'thème clair', dark: 'thème sombre' } as const;
 
 async function ouvrirLEcran(page: Page, ecran: Ecran): Promise<void> {
   await seConnecter(page, ecran.compte);
-  await simulerLApi(page);
+  await simulerLApi(page, ecran.api);
   await page.goto(ecran.chemin);
   await expect(page.locator(ecran.pret).first()).toBeVisible();
   if (ecran.ouvrir) {

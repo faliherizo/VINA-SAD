@@ -132,7 +132,9 @@ export interface UsagerTrouve {
       max-height: 16rem;
       overflow-y: auto;
       margin: var(--ts-espace-2) 0 0;
-      padding: 0;
+      /* La liste défile : sans marge intérieure, l'anneau de focus d'un résultat, tracé 4 px au-delà
+         du bouton, était coupé sur ses côtés (2.4.11, ADR-0146). */
+      padding: var(--ts-espace-1);
       list-style: none;
     }
 
@@ -147,7 +149,8 @@ export interface UsagerTrouve {
       padding: var(--ts-espace-2) var(--ts-espace-3);
       text-align: left;
       background: var(--ts-surface);
-      border: 1px solid var(--ts-bordure);
+      /* Le cadre est la limite du bouton : 3:1 au moins (1.4.11, ADR-0146). */
+      border: 1px solid var(--ts-bordure-forte);
       border-radius: var(--ts-rayon-s);
       cursor: pointer;
       color: inherit;

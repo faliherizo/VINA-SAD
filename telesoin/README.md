@@ -260,6 +260,9 @@ compactes. La refonte part d'ailleurs — les jetons sont dans
   ordinaire pour les libellés, y compris dans les tuiles d'indicateur.
 - **Accessibilité intégrée** — cibles de 44 px, anneau de focus jamais supprimé, lien d'évitement,
   respect de `prefers-reduced-motion`, cible WCAG 2.2 AA et SGQRI 008 3.0.
+- **Rien de collé** — 8 px au moins entre deux contrôles voisins, entre un bouton et un libellé ou un
+  titre, et entre un bouton et le bord de sa boîte; l'anneau de focus n'est ni rogné ni masqué par
+  l'en-tête. Vérifié sur chaque écran, aux quatre largeurs, dans les deux thèmes (ADR-0146).
 - **Bandeau d'environnement** hors production, pour qu'un intervenant ne saisisse jamais de données
   réelles en croyant être ailleurs.
 

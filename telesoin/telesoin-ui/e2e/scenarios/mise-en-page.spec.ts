@@ -35,7 +35,7 @@ for (const ecran of ECRANS) {
       }) => {
         await page.setViewportSize({ width: format.largeur, height: format.hauteur });
         await seConnecter(page, ecran.compte);
-        await simulerLApi(page);
+        await simulerLApi(page, ecran.api);
         await page.goto(ecran.chemin);
         await expect(page.locator(ecran.pret).first()).toBeVisible();
         if (ecran.ouvrir) {
@@ -80,7 +80,7 @@ for (const ecran of ECRANS) {
     test('conserve son en-tête lisible et sans chevauchement sur téléphone', async ({ page }) => {
       await page.setViewportSize({ width: 360, height: 780 });
       await seConnecter(page, ecran.compte);
-      await simulerLApi(page);
+      await simulerLApi(page, ecran.api);
       await page.goto(ecran.chemin);
       await expect(page.locator(ecran.pret).first()).toBeVisible();
 

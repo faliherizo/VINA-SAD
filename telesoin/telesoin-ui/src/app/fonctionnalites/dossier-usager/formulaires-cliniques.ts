@@ -286,6 +286,11 @@ export const DELAI_DE_SAUVEGARDE_MS = 1500;
     </section>
   `,
   styles: `
+    /* Un titre se détache de ce qui le précède : « Fiches remplies » touchait « Ouvrir la saisie »
+       (marge nulle des titres, base.css; ADR-0146). */
+    h3 {
+      margin: var(--ts-espace-5) 0 var(--ts-espace-2);
+    }
     .vide {
       margin: 0;
       color: var(--ts-texte-attenue);

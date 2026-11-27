@@ -142,6 +142,18 @@ a:hover {
   border: 0;
 }
 
+/*
+ * Un tableau réservé aux lecteurs d'écran ne fait pas défiler la page (ADR-0146).
+ *
+ * Un tableau ne se réduit jamais sous la largeur de son contenu : la largeur d'un pixel ne le tient
+ * pas, et « overflow » ne s'applique pas à une boîte de tableau. Sous l'espacement de texte de 1.4.12,
+ * le tableau qui double un graphique s'étendait à 376 px et faisait défiler latéralement une page de
+ * 320 px. Ancré à droite de son bloc conteneur, il s'étend vers la gauche, hors de la zone défilable.
+ */
+table.ts-lecteur-ecran {
+  right: 0;
+}
+
 /* Lien d'évitement : première tabulation de la page. */
 .ts-evitement {
   position: absolute;

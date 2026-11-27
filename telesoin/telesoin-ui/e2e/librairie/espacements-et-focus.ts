@@ -498,6 +498,8 @@ function outilsDeMesure(groupesSegmentes: readonly string[]) {
       };
       for (let ancetre = element.parentElement; ancetre; ancetre = ancetre.parentElement) {
         if (ancetre === document.body || ancetre === document.documentElement) break;
+        // Un dialogue modal vit dans la couche supérieure : ce qui l'englobe dans le document ne le rogne pas.
+        if (ancetre.matches(':modal, :popover-open')) break;
         const sa = style(ancetre);
         const rogneX = sa.overflowX !== 'visible';
         const rogneY = sa.overflowY !== 'visible';

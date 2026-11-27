@@ -359,7 +359,8 @@ textarea.ts-champ__controle {
 .ts-onglet--actif {
   color: var(--ts-accent);
   background: var(--ts-surface);
-  border-color: var(--ts-bordure);
+  /* L'onglet choisi se distingue à 3:1 au moins de son voisin (1.4.11, ADR-0146). */
+  border-color: var(--ts-accent);
   box-shadow: var(--ts-ombre-1);
 }
 
