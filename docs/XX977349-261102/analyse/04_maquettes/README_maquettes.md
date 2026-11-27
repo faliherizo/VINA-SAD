@@ -1,5 +1,11 @@
 # Maquettes UI — conceptuelles
 
+> Révision 2026-11-27 : l'**application mobile** (Expo, Android et iOS) a ses maquettes par profil, chaque écran
+> marqué « existant » ou « à faire », et leur validation exigence → écran → essai (ADR-0149) :
+> [maquettes_mobile.md](maquettes_mobile.md) (index, conventions, écrans communs),
+> [usager](maquettes_mobile_usager.md), [proche aidant](maquettes_mobile_proche.md),
+> [intervenant](maquettes_mobile_intervenant.md), [validation](maquettes_mobile_validation.md).
+>
 > Révision 2026-11-16 : les maquettes de **toutes** les pages (super-admin, admin du tenant, conformité, SAD) sont dans [maquettes_pages.md](maquettes_pages.md), en fil de fer Markdown. Les six écrans SVG/PNG ci-dessous restent des illustrations de direction visuelle; la table de correspondance est en tête de `maquettes_pages.md`.
 
 Six écrans SVG et PNG sont fournis :

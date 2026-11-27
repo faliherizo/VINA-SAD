@@ -318,6 +318,16 @@ Maestro; pour iOS, **Xcode 26 ou plus** — Expo 57 apporte des paquets Swift en
 16 refuse (« package 'apple' is using Swift tools version 6.2.0 but the installed version is 6.0.0 »). Xcode 26
 exige lui-même macOS 15 ou plus : sur un Mac en macOS 14 (Xcode 16.2 au plus), la passe iOS ne se construit pas.
 
+## Maquettes et traçabilité des écrans (ADR-0149)
+
+Chaque écran, par profil, avec ses états (chargement, vide, hors ligne, erreur, conflit), son schéma et les essais qui
+le prouvent : [`maquettes_mobile.md`](../../docs/XX977349-261102/analyse/04_maquettes/maquettes_mobile.md) (index et
+écrans communs), puis usager, proche aidant, intervenant et validation. Les écarts restants y sont nommés.
+
+Le proche aidant change de personne accompagnée depuis « Mon compte », sans se déconnecter (US-553). La logique
+nouvelle des écrans vit sous `src/local/` (`valeur-de-mesure.ts`, `accompagnement.ts`) pour être éprouvée par
+`npm test`.
+
 ## Ce qui n'est pas encore là
 
 - **Essais unitaires partiels.** Seule la tournée hors ligne de l'intervenant (`src/intervenant`) a ses
