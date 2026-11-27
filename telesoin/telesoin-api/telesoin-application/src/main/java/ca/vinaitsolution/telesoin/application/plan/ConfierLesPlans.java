@@ -33,13 +33,26 @@ public class ConfierLesPlans {
 
     private final AccesAuxPlans acces;
     private final SaisieDesPlans saisie;
+    private final CadresDesPlans cadres;
     private final Clock horloge;
 
+    /** Sans gabarit : chaque plan est en forme libre. */
     public ConfierLesPlans(AccesAuxPlans.Dependances dependances, PorteeDuDossier portee,
                            RedigerLesPlansDIntervention.Annuaires annuaires, Clock horloge) {
+        this(dependances, new RedigerLesPlansDIntervention.Encadrement(portee, TypesDePlanProposes.SANS_REGLE),
+                annuaires, horloge);
+    }
+
+    /**
+     * @param encadrement la portée d'équipe et les gabarits que les plans citent (ADR-0142) : un plan normé se confie
+     *                    dans son gabarit, ses inscriptions en registre reconduites
+     */
+    public ConfierLesPlans(AccesAuxPlans.Dependances dependances, RedigerLesPlansDIntervention.Encadrement encadrement,
+                           RedigerLesPlansDIntervention.Annuaires annuaires, Clock horloge) {
         CalendrierDesEtablissements calendrier = etablissement -> horloge;
-        this.acces = new AccesAuxPlans(dependances, portee, calendrier);
+        this.acces = new AccesAuxPlans(dependances, encadrement.portee(), calendrier);
         this.saisie = new SaisieDesPlans(acces, annuaires, UUID::randomUUID);
+        this.cadres = new CadresDesPlans(encadrement.gabarits());
         this.horloge = horloge;
     }
 
@@ -95,7 +108,7 @@ public class ConfierLesPlans {
         acces.exigerLUsager(contexte, CONFIER, usager);
         PlanDIntervention plan = acces.plan(contexte, usager, identifiant);
         TypeDePlan type = TypeDePlan.depuis(acces.types(contexte).valeur(plan.entete().designation().type()));
-        var version = plan.confier(type, new PlanDIntervention.Passation(passation.sortant(),
+        var version = plan.confier(cadres.duPlan(contexte.etablissement(), type, plan), new PlanDIntervention.Passation(passation.sortant(),
                         saisie.intervenant(contexte, passation.entrant()), passation.dateDEffet(), passation.motif()),
                 new PlanDIntervention.Auteur(contexte.identifiantUtilisateur(), horloge.instant()));
         acces.depot().ajouterVersion(plan, version);

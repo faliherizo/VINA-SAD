@@ -16,6 +16,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.plan.DemandesDOrigine;
+import ca.vinaitsolution.telesoin.domain.plan.LectureDesGabaritsDePlan;
 import ca.vinaitsolution.telesoin.domain.plan.PlanDIntervention;
 import ca.vinaitsolution.telesoin.domain.plan.TypeDePlan;
 import ca.vinaitsolution.telesoin.domain.plan.VersionDuPlan;
@@ -45,6 +46,7 @@ public class RedigerLesPlansDIntervention {
     private final AccesAuxPlans acces;
     private final SaisieDesPlans saisie;
     private final TypesDePlanProposes proposes;
+    private final CadresDesPlans cadres;
     private final Clock horloge;
     private final Supplier<UUID> identifiants;
 
@@ -64,8 +66,16 @@ public class RedigerLesPlansDIntervention {
     public record Sources(Clock horloge, Supplier<UUID> identifiants) {
     }
 
-    /** La portée d'équipe et ce qui décide des types proposés, regroupées pour garder un constructeur court. */
-    public record Encadrement(PorteeDuDossier portee, TypesDePlanProposes proposes) {
+    /**
+     * La portée d'équipe, ce qui décide des types proposés et les gabarits que les types suivent (ADR-0142), regroupés
+     * pour garder un constructeur court.
+     */
+    public record Encadrement(PorteeDuDossier portee, TypesDePlanProposes proposes, LectureDesGabaritsDePlan gabarits) {
+
+        /** Sans gabarit : chaque type reste en forme libre. */
+        public Encadrement(PorteeDuDossier portee, TypesDePlanProposes proposes) {
+            this(portee, proposes, LectureDesGabaritsDePlan.AUCUN);
+        }
     }
 
     /** Sans règle de consignation ni ciblage : la permission seule décide, comme avant ADR-0056. */
@@ -80,6 +90,7 @@ public class RedigerLesPlansDIntervention {
         this.acces = new AccesAuxPlans(dependances, encadrement.portee(), calendrier);
         this.saisie = new SaisieDesPlans(acces, annuaires, sources.identifiants());
         this.proposes = encadrement.proposes();
+        this.cadres = new CadresDesPlans(encadrement.gabarits());
         this.horloge = sources.horloge();
         this.identifiants = sources.identifiants();
     }
@@ -163,7 +174,7 @@ public class RedigerLesPlansDIntervention {
         PlanDIntervention.EnteteDuPlan entete = new PlanDIntervention.EnteteDuPlan(identifiants.get(),
                 contexte.etablissement(), usager, new PlanDIntervention.Designation(type.id(), ouverture.titre(),
                         demande));
-        PlanDIntervention plan = PlanDIntervention.ouvrir(entete, type,
+        PlanDIntervention plan = PlanDIntervention.ouvrir(entete, cadres.pourOuvrir(contexte.etablissement(), type),
                 saisie.contenu(contexte, usager, Optional.empty(), ouverture.contenu()), auteur(contexte));
         acces.depot().ouvrir(plan);
         return plan.identifiant();
@@ -176,10 +187,23 @@ public class RedigerLesPlansDIntervention {
         PlanDIntervention plan = acces.plan(contexte, usager, identifiant);
         TypeDePlan type = TypeDePlan.depuis(acces.types(contexte).valeur(plan.entete().designation().type()));
         proposes.exigerALaRedaction(contexte, type);
-        VersionDuPlan version = plan.reviser(type, revision.versionLue(),
+        VersionDuPlan version = plan.reviser(cadres.duPlan(contexte.etablissement(), type, plan),
+                revision.versionLue(),
                 saisie.contenu(contexte, usager, Optional.of(plan.derniere()), revision.contenu()), auteur(contexte));
         acces.depot().ajouterVersion(plan, version);
         return version.numero();
+    }
+
+    /**
+     * Le gabarit que suivra un plan de ce type ouvert maintenant, pour que l'écran en rende les rubriques
+     * (ADR-0142); aucun pour un type en forme libre.
+     */
+    public VuesDesGabarits.VueGabaritApplicable gabaritApplicable(ContexteAutorisation contexte, UUID type) {
+        contexte.exigerPermission(REDIGER, Role.ROLE_TS_INTERVENANT);
+        TypeDePlan retenu = TypeDePlan.depuis(acces.referentiels().exigerActive(contexte.etablissement(),
+                TypeDePlan.REFERENTIEL, type));
+        return new VuesDesGabarits.VueGabaritApplicable(cadres.pourOuvrir(contexte.etablissement(), retenu).gabarit()
+                .map(VuesDesGabarits.VueGabarit::de).orElse(null));
     }
 
     /**

@@ -71,18 +71,20 @@ final class LectureDesPlans {
                 designation.demandeDeService().map(VuesDesPlans.VueDemandeDOrigine::illisible).orElse(null),
                 plan.enVigueurAu(jour).map(VersionDuPlan::numero).orElse(null),
                 plan.versions().reversed().stream().map(version -> resume(plan, version)).toList(),
-                version(plan, courante));
+                version(plan, courante), null);
     }
 
     VueVersion version(PlanDIntervention plan, VersionDuPlan version) {
-        return new VueVersion(resume(plan, version), version.elements().stream().map(this::element).toList());
+        return new VueVersion(resume(plan, version), version.elements().stream().map(this::element).toList(),
+                version.registres().entrees().stream().map(VuesDesGabarits.VueInscription::de).toList());
     }
 
     VueComparaison comparaison(PlanDIntervention plan, int de, int a) {
         ComparaisonDeVersions comparaison = plan.comparer(de, a);
         return new VueComparaison(resume(plan, comparaison.de()), resume(plan, comparaison.a()),
                 comparaison.dateDEntreeEnVigueurChangee(),
-                comparaison.changements().stream().map(this::changement).toList());
+                comparaison.changements().stream().map(this::changement).toList(),
+                comparaison.inscriptions().stream().map(VuesDesGabarits.VueChangementDInscription::de).toList());
     }
 
     private VueVersionResumee resume(PlanDIntervention plan, VersionDuPlan version) {

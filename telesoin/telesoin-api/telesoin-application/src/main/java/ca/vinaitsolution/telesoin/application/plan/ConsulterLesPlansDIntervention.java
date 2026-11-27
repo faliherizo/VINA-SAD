@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.application.plan;
 
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.application.plan.VuesDesGabarits.VueGabarit;
 import ca.vinaitsolution.telesoin.application.plan.VuesDesPlans.VueComparaison;
 import ca.vinaitsolution.telesoin.application.plan.VuesDesPlans.VueDemandeDOrigine;
 import ca.vinaitsolution.telesoin.application.plan.VuesDesPlans.VuePlan;
@@ -14,6 +15,7 @@ import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.plan.DemandesDOrigine;
+import ca.vinaitsolution.telesoin.domain.plan.LectureDesGabaritsDePlan;
 import ca.vinaitsolution.telesoin.domain.plan.PlanDIntervention;
 import ca.vinaitsolution.telesoin.domain.plan.TypeDePlan;
 import java.util.Comparator;
@@ -35,6 +37,7 @@ public class ConsulterLesPlansDIntervention {
 
     private final AccesAuxPlans acces;
     private final DemandesDOrigine demandes;
+    private final CadresDesPlans cadres;
 
     /** Sans demandes de services lisibles : la demande d'origine d'un plan se montre par son seul identifiant. */
     public ConsulterLesPlansDIntervention(AccesAuxPlans.Dependances dependances, PorteeDuDossier portee,
@@ -45,8 +48,21 @@ public class ConsulterLesPlansDIntervention {
     /** @param demandes les demandes de services, lues pour nommer la demande d'où découle un plan (ADR-0124) */
     public ConsulterLesPlansDIntervention(AccesAuxPlans.Dependances dependances, PorteeDuDossier portee,
                                           CalendrierDesEtablissements calendrier, DemandesDOrigine demandes) {
+        this(dependances, portee, calendrier, new Sources(demandes, LectureDesGabaritsDePlan.AUCUN));
+    }
+
+    /**
+     * Ce que la lecture d'un plan nomme hors du plan : la demande d'où il découle (ADR-0124) et le gabarit qu'il suit
+     * (ADR-0142).
+     */
+    public record Sources(DemandesDOrigine demandes, LectureDesGabaritsDePlan gabarits) {
+    }
+
+    public ConsulterLesPlansDIntervention(AccesAuxPlans.Dependances dependances, PorteeDuDossier portee,
+                                          CalendrierDesEtablissements calendrier, Sources sources) {
         this.acces = new AccesAuxPlans(dependances, portee, calendrier);
-        this.demandes = demandes;
+        this.demandes = sources.demandes();
+        this.cadres = new CadresDesPlans(sources.gabarits());
     }
 
     /** Les types de plan que l'établissement propose aujourd'hui, avec ce que leurs attributs décident. */
@@ -72,14 +88,16 @@ public class ConsulterLesPlansDIntervention {
     }
 
     /**
-     * Un plan : sa version en vigueur (ou la plus récente), sa chronologie, et la demande de services d'où il découle,
-     * nommée si la personne peut la lire (ADR-0124).
+     * Un plan : sa version en vigueur (ou la plus récente), sa chronologie, la demande de services d'où il découle,
+     * nommée si la personne peut la lire (ADR-0124), et le gabarit qu'il suit, pour en rendre les rubriques
+     * (ADR-0142).
      */
     @Journalise(ActeJournalise.CONSULTER_LES_PLANS_D_INTERVENTION)
     public VuePlan plan(ContexteAutorisation contexte, IdentifiantUsager usager, UUID plan) {
         exigerLaLecture(contexte, usager);
         PlanDIntervention lu = acces.plan(contexte, usager, plan);
-        VuePlan vue = acces.lecture(contexte, usager).plan(lu);
+        VuePlan vue = acces.lecture(contexte, usager).plan(lu)
+                .avecGabarit(cadres.gabaritDuPlan(contexte.etablissement(), lu).map(VueGabarit::de).orElse(null));
         return lu.entete().designation().demandeDeService()
                 .map(demande -> vue.avecDemande(demandes.lisible(contexte, demande)
                         .filter(origine -> origine.concerne(usager))

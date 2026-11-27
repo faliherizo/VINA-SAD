@@ -74,7 +74,9 @@ public final class VuesDesPlans {
     public record Bilan(long ajouts, long modifications, long atteints, long cessations) {
     }
 
-    public record VueVersion(VueVersionResumee resume, List<VueElement> elements) {
+    /** Une version : ses éléments, et ses inscriptions en registre si le plan suit un gabarit (ADR-0142). */
+    public record VueVersion(VueVersionResumee resume, List<VueElement> elements,
+                             List<VuesDesGabarits.VueInscription> inscriptions) {
     }
 
     /**
@@ -83,13 +85,21 @@ public final class VuesDesPlans {
      *
      * @param demandeDeService la demande de services d'où découle le plan, {@code null} s'il n'en découle d'aucune
      * @param versionEnVigueur numéro de la version en vigueur aujourd'hui, {@code null} si aucune
+     * @param gabarit          la version du gabarit que le plan suit, {@code null} pour un plan en forme libre
      */
     public record VuePlan(String identifiant, VueTypeDePlan type, String titre, VueDemandeDOrigine demandeDeService,
-                          Integer versionEnVigueur, List<VueVersionResumee> chronologie, VueVersion courante) {
+                          Integer versionEnVigueur, List<VueVersionResumee> chronologie, VueVersion courante,
+                          VuesDesGabarits.VueGabarit gabarit) {
 
         /** Le même plan, sa demande d'origine nommée telle que la personne peut la lire. */
         VuePlan avecDemande(VueDemandeDOrigine demande) {
-            return new VuePlan(identifiant, type, titre, demande, versionEnVigueur, chronologie, courante);
+            return new VuePlan(identifiant, type, titre, demande, versionEnVigueur, chronologie, courante, gabarit);
+        }
+
+        /** Le même plan, avec le gabarit qu'il suit. */
+        VuePlan avecGabarit(VuesDesGabarits.VueGabarit suivi) {
+            return new VuePlan(identifiant, type, titre, demandeDeService, versionEnVigueur, chronologie, courante,
+                    suivi);
         }
     }
 
@@ -125,7 +135,8 @@ public final class VuesDesPlans {
     }
 
     public record VueComparaison(VueVersionResumee de, VueVersionResumee a, boolean dateDEntreeEnVigueurChangee,
-                                 List<VueChangement> changements) {
+                                 List<VueChangement> changements,
+                                 List<VuesDesGabarits.VueChangementDInscription> inscriptions) {
     }
 
     /** Ce qu'un élément du plan peut nommer comme responsable dans l'établissement. */

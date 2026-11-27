@@ -57,8 +57,43 @@ public final class PlanDIntervention {
         }
     }
 
-    /** Ce qu'une version arrête : date d'entrée en vigueur, motif de la révision, éléments. */
-    public record Contenu(LocalDate enVigueurLe, String motif, List<ElementDuPlan> elements) {
+    /**
+     * Ce qu'une version arrête : date d'entrée en vigueur, motif de la révision, éléments, et inscriptions dans les
+     * rubriques en registre du gabarit (ADR-0142).
+     */
+    public record Contenu(LocalDate enVigueurLe, String motif, List<ElementDuPlan> elements,
+                          List<EntreeDeRegistre> entrees) {
+
+        /** Un contenu fait de ses seuls éléments. */
+        public Contenu(LocalDate enVigueurLe, String motif, List<ElementDuPlan> elements) {
+            this(enVigueurLe, motif, elements, List.of());
+        }
+    }
+
+    /**
+     * Ce qui encadre une version : le type du plan, et le gabarit que le plan suit s'il en suit un (ADR-0142). À
+     * l'ouverture, c'est celui que le type suit alors; à chaque révision, celui que le plan cite déjà.
+     */
+    public record Cadre(TypeDePlan type, Optional<GabaritDePlan> gabarit) {
+
+        public Cadre {
+            Objects.requireNonNull(type, "type de plan");
+            gabarit = Objects.requireNonNullElse(gabarit, Optional.empty());
+        }
+
+        /** Un type sans gabarit : la forme libre, comme avant ADR-0142. */
+        public static Cadre libre(TypeDePlan type) {
+            return new Cadre(type, Optional.empty());
+        }
+
+        Optional<ReferenceDeGabarit> reference() {
+            return gabarit.map(GabaritDePlan::reference);
+        }
+
+        void exigerConforme(VersionDuPlan version) {
+            type.exigerConforme(version.elements());
+            gabarit.ifPresent(retenu -> retenu.exigerConforme(version));
+        }
     }
 
     /** Qui enregistre une version, et quand. */
@@ -76,6 +111,15 @@ public final class PlanDIntervention {
      * l'établissement a retiré de sa liste.
      */
     public static PlanDIntervention ouvrir(EnteteDuPlan entete, TypeDePlan type, Contenu contenu, Auteur auteur) {
+        return ouvrir(entete, Cadre.libre(type), contenu, auteur);
+    }
+
+    /**
+     * Ouvre un plan dans son cadre : la première version cite le gabarit, s'il y en a un, et s'y conforme
+     * (ADR-0142).
+     */
+    public static PlanDIntervention ouvrir(EnteteDuPlan entete, Cadre cadre, Contenu contenu, Auteur auteur) {
+        TypeDePlan type = cadre.type();
         if (!type.id().equals(entete.designation().type())) {
             throw new RegleMetierViolee("refus.domaine.plan.type-fourni-celui-plan",
                     "Le type fourni n'est pas celui du plan.");
@@ -83,8 +127,8 @@ public final class PlanDIntervention {
         if (!type.estActif()) {
             throw new RegleMetierViolee("« %s » est désactivé et ne peut plus être choisi.".formatted(type.libelle()));
         }
-        VersionDuPlan premiere = version(1, contenu, auteur);
-        type.exigerConforme(premiere.elements());
+        VersionDuPlan premiere = version(1, contenu, auteur, cadre.reference());
+        cadre.exigerConforme(premiere);
         return new PlanDIntervention(entete, List.of(premiere));
     }
 
@@ -106,14 +150,27 @@ public final class PlanDIntervention {
      * reste lisible dans l'ordre des versions.
      */
     public VersionDuPlan reviser(TypeDePlan type, int versionLue, Contenu contenu, Auteur auteur) {
+        return reviser(Cadre.libre(type), versionLue, contenu, auteur);
+    }
+
+    /**
+     * Révise le plan dans son cadre. Le gabarit fourni doit être celui que le plan cite : un plan garde la structure
+     * avec laquelle il a été ouvert, même si le type en suit désormais une autre (ADR-0142). Une inscription en
+     * registre ne se retire ni ne se réécrit; elle se clôt.
+     */
+    public VersionDuPlan reviser(Cadre cadre, int versionLue, Contenu contenu, Auteur auteur) {
         VersionDuPlan derniere = derniere();
         if (versionLue != derniere.numero()) {
             throw new RegleMetierViolee(("Une autre version (%d) a été enregistrée depuis que vous avez ouvert la "
                     + "version %d : relisez le plan avant de le réviser.").formatted(derniere.numero(), versionLue));
         }
-        VersionDuPlan nouvelle = version(derniere.numero() + 1, contenu, auteur);
+        if (!cadre.reference().equals(derniere.registres().gabarit())) {
+            throw new RegleMetierViolee("refus.domaine.plan.gabarit-fourni-celui-plan",
+                    "Le gabarit fourni n'est pas celui que ce plan suit.");
+        }
+        VersionDuPlan nouvelle = version(derniere.numero() + 1, contenu, auteur, cadre.reference());
         exigerLaContinuite(derniere, nouvelle);
-        type.exigerConforme(nouvelle.elements());
+        cadre.exigerConforme(nouvelle);
         versions.add(nouvelle);
         return nouvelle;
     }
@@ -146,6 +203,11 @@ public final class PlanDIntervention {
      * chronologie du plan ne recule pas.
      */
     public VersionDuPlan confier(TypeDePlan type, Passation passation, Auteur auteur) {
+        return confier(Cadre.libre(type), passation, auteur);
+    }
+
+    /** Le transfert de charge d'un plan qui suit un gabarit : ses inscriptions en registre suivent telles quelles. */
+    public VersionDuPlan confier(Cadre cadre, Passation passation, Auteur auteur) {
         if (!estConfieA(passation.sortant())) {
             throw new RegleMetierViolee("refus.domaine.plan.plan-confie-aucun-element-actif-intervenant-part",
                     "Ce plan ne confie aucun élément actif à l'intervenant qui part.");
@@ -161,7 +223,8 @@ public final class PlanDIntervention {
         if (motif.length() > MOTIF_DE_VERSION_MAXIMUM) {
             motif = motif.substring(0, MOTIF_DE_VERSION_MAXIMUM - 1) + "…";
         }
-        return reviser(type, derniere.numero(), new Contenu(enVigueurLe, motif, elements), auteur);
+        return reviser(cadre, derniere.numero(),
+                new Contenu(enVigueurLe, motif, elements, derniere.registres().entrees()), auteur);
     }
 
     private static void exigerLaContinuite(VersionDuPlan derniere, VersionDuPlan nouvelle) {
@@ -171,6 +234,13 @@ public final class PlanDIntervention {
             throw new RegleMetierViolee("refus.domaine.plan.element-retire-plan-indiquez-cesse-avec-son",
                     "Un élément ne se retire pas d'un plan : indiquez qu'il est cessé, avec son "
                     + "motif, ou atteint.");
+        }
+        boolean inscriptionAlteree = derniere.registres().entrees().stream().anyMatch(anterieure ->
+                nouvelle.registres().entree(anterieure.cle()).filter(entree -> entree.prolonge(anterieure)).isEmpty());
+        if (inscriptionAlteree) {
+            throw new RegleMetierViolee("refus.domaine.plan.inscription-ni-retiree-ni-reecrite",
+                    "Une inscription au registre ne se retire ni ne se réécrit, et une clôture est définitive : "
+                    + "clôturez-la, datée et paraphée, puis inscrivez-en une nouvelle.");
         }
         if (nouvelle.enVigueurLe().isBefore(derniere.enVigueurLe())) {
             throw new RegleMetierViolee("La version entre en vigueur au plus tôt le %s, date de la version précédente."
@@ -182,10 +252,12 @@ public final class PlanDIntervention {
         }
     }
 
-    private static VersionDuPlan version(int numero, Contenu contenu, Auteur auteur) {
+    private static VersionDuPlan version(int numero, Contenu contenu, Auteur auteur,
+                                         Optional<ReferenceDeGabarit> gabarit) {
         return new VersionDuPlan(numero,
                 new VersionDuPlan.Enregistrement(contenu.enVigueurLe(), auteur.compte(), auteur.instant()),
-                Optional.ofNullable(contenu.motif()), contenu.elements());
+                Optional.ofNullable(contenu.motif()), contenu.elements(),
+                new RegistresDeLaVersion(gabarit, contenu.entrees()));
     }
 
     public EnteteDuPlan entete() {

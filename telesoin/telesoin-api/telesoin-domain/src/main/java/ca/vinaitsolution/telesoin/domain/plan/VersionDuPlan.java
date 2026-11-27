@@ -18,10 +18,11 @@ import java.util.UUID;
  * Chacune porte le contenu complet plutôt qu'un différentiel, pour que la version en vigueur à une date
  * se lise sans rejouer l'historique, et que deux versions quelconques se comparent directement.
  *
- * @param motif raison de la révision, exigée à partir de la deuxième version
+ * @param motif     raison de la révision, exigée à partir de la deuxième version
+ * @param registres le gabarit cité et les inscriptions en registre (ADR-0142); aucun pour un plan sans gabarit
  */
 public record VersionDuPlan(int numero, Enregistrement enregistrement, Optional<String> motif,
-                            List<ElementDuPlan> elements) {
+                            List<ElementDuPlan> elements, RegistresDeLaVersion registres) {
 
     static final int ELEMENTS_MAXIMUM = 50;
 
@@ -50,11 +51,18 @@ public record VersionDuPlan(int numero, Enregistrement enregistrement, Optional<
                     "Une révision dit pourquoi le plan change : indiquez le motif.");
         }
         elements = List.copyOf(Objects.requireNonNullElse(elements, List.of()));
-        exigerDesElements(elements);
+        registres = Objects.requireNonNullElse(registres, RegistresDeLaVersion.AUCUN);
+        exigerDesElements(elements, registres);
     }
 
-    private static void exigerDesElements(List<ElementDuPlan> elements) {
-        if (elements.isEmpty()) {
+    /** Une version sans gabarit : ses seuls éléments, comme avant ADR-0142. */
+    public VersionDuPlan(int numero, Enregistrement enregistrement, Optional<String> motif,
+                         List<ElementDuPlan> elements) {
+        this(numero, enregistrement, motif, elements, RegistresDeLaVersion.AUCUN);
+    }
+
+    private static void exigerDesElements(List<ElementDuPlan> elements, RegistresDeLaVersion registres) {
+        if (elements.isEmpty() && registres.entrees().isEmpty()) {
             throw new RegleMetierViolee("refus.domaine.plan.plan-porte-moins-problematique-avec-son-objectif",
                     "Un plan porte au moins une problématique, avec son objectif et ses moyens.");
         }

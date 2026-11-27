@@ -6,11 +6,15 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.plan.ElementDuPlan;
+import ca.vinaitsolution.telesoin.domain.plan.EntreeDeRegistre;
 import ca.vinaitsolution.telesoin.domain.plan.EtatDeLElement;
 import ca.vinaitsolution.telesoin.domain.plan.PlanDIntervention;
+import ca.vinaitsolution.telesoin.domain.plan.RegistresDeLaVersion;
 import ca.vinaitsolution.telesoin.domain.plan.Responsable;
 import ca.vinaitsolution.telesoin.domain.plan.VersionDuPlan;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -29,8 +33,29 @@ public final class SaisieDesPlans {
     private final RedigerLesPlansDIntervention.Annuaires annuaires;
     private final Supplier<UUID> identifiants;
 
-    /** Le contenu saisi d'une version : date d'entrée en vigueur, motif de la révision, éléments. */
-    public record Contenu(LocalDate enVigueurLe, String motif, List<SaisieDElement> elements) {
+    /**
+     * Le contenu saisi d'une version : date d'entrée en vigueur, motif de la révision, éléments, et inscriptions dans
+     * les rubriques en registre du gabarit (ADR-0142).
+     */
+    public record Contenu(LocalDate enVigueurLe, String motif, List<SaisieDElement> elements,
+                          List<SaisieDInscription> inscriptions) {
+
+        /** Un contenu fait de ses seuls éléments. */
+        public Contenu(LocalDate enVigueurLe, String motif, List<SaisieDElement> elements) {
+            this(enVigueurLe, motif, elements, List.of());
+        }
+    }
+
+    /**
+     * Une inscription saisie dans une rubrique en registre. {@code cle} est {@code null} pour une inscription
+     * nouvelle, qui reçoit le numéro suivant de sa rubrique; sinon, celle de l'inscription de la version précédente
+     * qu'elle prolonge, dont elle garde le numéro.
+     *
+     * @param closeLe  date de la clôture (résolu, satisfait, cessé), ou {@code null}
+     * @param closePar initiales de qui a clos, avec {@code closeLe}
+     */
+    public record SaisieDInscription(UUID cle, String section, LocalDate inscriteLe, String initiales,
+                                     Map<String, String> valeurs, LocalDate closeLe, String closePar) {
     }
 
     /**
@@ -70,18 +95,58 @@ public final class SaisieDesPlans {
     /** Le contenu de la version, la version précédente servant de référence s'il y en a une. */
     PlanDIntervention.Contenu contenu(ContexteAutorisation contexte, IdentifiantUsager usager,
                                       Optional<VersionDuPlan> precedente, Contenu saisi) {
-        if (saisi == null || saisi.elements() == null) {
+        if (saisi == null || (saisi.elements() == null && saisi.inscriptions() == null)) {
             throw new RegleMetierViolee("refus.application.plan.plan-porte-moins-problematique-avec-son-objectif",
                     "Un plan porte au moins une problématique, avec son objectif et ses moyens.");
         }
-        Map<UUID, String> problemes = saisi.elements().stream()
+        List<SaisieDElement> saisis = Objects.requireNonNullElse(saisi.elements(), List.of());
+        Map<UUID, String> problemes = saisis.stream()
                 .anyMatch(element -> element != null && element.intention() != null
                         && element.intention().problemeDeSante() != null)
                 ? acces.libellesDesProblemes(contexte, usager) : Map.of();
-        List<ElementDuPlan> elements = saisi.elements().stream()
+        List<ElementDuPlan> elements = saisis.stream()
                 .map(element -> element(contexte, precedente, problemes, element))
                 .toList();
-        return new PlanDIntervention.Contenu(saisi.enVigueurLe(), saisi.motif(), elements);
+        return new PlanDIntervention.Contenu(saisi.enVigueurLe(), saisi.motif(), elements,
+                inscriptions(precedente, Objects.requireNonNullElse(saisi.inscriptions(), List.of())));
+    }
+
+    /**
+     * Les inscriptions de la version : une inscription prolongée garde la clé, la rubrique et le numéro de la
+     * précédente — le domaine vérifie qu'elle n'en réécrit rien d'autre; une nouvelle reçoit une clé et le numéro
+     * qui suit le dernier de sa rubrique — la numérotation ne se saisit pas.
+     */
+    private List<EntreeDeRegistre> inscriptions(Optional<VersionDuPlan> precedente, List<SaisieDInscription> saisies) {
+        RegistresDeLaVersion anterieurs = precedente.map(VersionDuPlan::registres).orElse(RegistresDeLaVersion.AUCUN);
+        Map<String, Integer> derniers = new HashMap<>();
+        List<EntreeDeRegistre> entrees = new ArrayList<>();
+        for (SaisieDInscription saisie : saisies) {
+            if (saisie == null) {
+                throw new RegleMetierViolee("refus.application.plan.inscription-saisie-vide",
+                        "Chaque inscription dit sa rubrique, sa date et ses initiales.");
+            }
+            entrees.add(inscription(saisie, anterieurs, derniers));
+        }
+        return List.copyOf(entrees);
+    }
+
+    private EntreeDeRegistre inscription(SaisieDInscription saisie, RegistresDeLaVersion anterieurs,
+                                         Map<String, Integer> derniers) {
+        Optional<EntreeDeRegistre.Visa> cloture = Optional.ofNullable(saisie.closeLe())
+                .map(le -> new EntreeDeRegistre.Visa(le, saisie.closePar()));
+        EntreeDeRegistre.Visa inscription = new EntreeDeRegistre.Visa(saisie.inscriteLe(), saisie.initiales());
+        if (saisie.cle() == null) {
+            int numero = derniers.merge(saisie.section(), anterieurs.dernierNumero(saisie.section()) + 1,
+                    (dernier, suivant) -> dernier + 1);
+            return new EntreeDeRegistre(identifiants.get(), saisie.section(), numero, inscription, saisie.valeurs(),
+                    cloture);
+        }
+        EntreeDeRegistre anterieure = anterieurs.entree(saisie.cle()).orElseThrow(() -> new RegleMetierViolee(
+                "refus.application.plan.inscription-absente-version-precedente",
+                "Cette inscription ne figure pas dans la version précédente du plan : une inscription "
+                + "nouvelle s'ajoute sans clé."));
+        return new EntreeDeRegistre(anterieure.cle(), anterieure.section(), anterieure.numero(), inscription,
+                saisie.valeurs(), cloture);
     }
 
     private ElementDuPlan element(ContexteAutorisation contexte, Optional<VersionDuPlan> precedente,

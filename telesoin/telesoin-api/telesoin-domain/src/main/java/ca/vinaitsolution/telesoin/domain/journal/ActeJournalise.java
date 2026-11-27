@@ -693,6 +693,13 @@ public enum ActeJournalise {
     DEFINIR_UN_GABARIT_DE_NOTE("Gabarit de note d'intervention défini, ciblé ou retiré", false),
 
     /*
+     * Gabarits de plan (critère 4.2 du Devis, point ambigu 4.2, ADR-0142) : configuration, aucun usager. L'import
+     * ajoute une version; l'activation fait suivre une version à un type de plan, ou le rend à sa forme libre.
+     */
+    IMPORTER_UN_GABARIT_DE_PLAN("Gabarit de plan d'intervention importé (nouvelle version)", false),
+    ACTIVER_UN_GABARIT_DE_PLAN("Gabarit de plan d'intervention activé ou retiré pour un type de plan", false),
+
+    /*
      * Exploitation autonome des données (critère 11.3, ADR-0098). Les vues analytiques sont pseudonymisées : les lire
      * n'est pas un acte clinique, mais qui a lu quoi, et sous quel compte de lecture, doit se retrouver.
      */
