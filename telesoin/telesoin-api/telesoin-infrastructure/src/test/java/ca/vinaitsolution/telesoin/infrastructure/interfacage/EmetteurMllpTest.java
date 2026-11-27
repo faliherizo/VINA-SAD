@@ -21,8 +21,28 @@ import org.junit.jupiter.api.Test;
 class EmetteurMllpTest {
 
     private static EmetteurMllp emetteur(int port) {
+        return emetteur(port, EmetteurMllp.ACCUSE_MAXIMAL_PAR_DEFAUT);
+    }
+
+    private static EmetteurMllp emetteur(int port, int accuseMaximal) {
         return new EmetteurMllp(new EmetteurMllp.Destination("127.0.0.1", port, StandardCharsets.UTF_8,
-                Duration.ofSeconds(5), SocketFactory.getDefault()));
+                Duration.ofSeconds(5), SocketFactory.getDefault(), accuseMaximal));
+    }
+
+    @Test
+    @DisplayName("ADR-0152 : un accusé plus grand que la borne n'est pas lu en entier, et l'envoi est un échec")
+    void accuseDemesure() throws IOException {
+        FluxHl7 flux = new FluxHl7("dci-bavard", IdentifiantEtablissement.capitaleNationale(), Set.of("TELESOIN"));
+        try (EcouteurMllp dci = new EcouteurMllp(flux, new EcouteurMllp.Reglage(0, StandardCharsets.UTF_8, 4096,
+                ServerSocketFactory.getDefault(), (f, taille) -> "trop"), (f, recu) -> "MSA|AA|" + "x".repeat(64))
+                .demarrer()) {
+            assertThat(emetteur(dci.port(), 71).envoyer("MSH|1")).as("exactement à la borne").hasSize(71);
+            assertThatThrownBy(() -> emetteur(dci.port(), 70).envoyer("MSH|2"))
+                    .isInstanceOf(IllegalStateException.class).hasMessageContaining("dépasse 70 octets")
+                    .hasMessageContaining("échoué");
+        }
+        assertThatThrownBy(() -> emetteur(1, 0)).isInstanceOf(IllegalArgumentException.class);
+        assertThat(emetteur(2575).destination().accuseMaximal()).isEqualTo(1_048_576);
     }
 
     @Test

@@ -98,9 +98,12 @@ class MoteurHl7Test {
         assertThat(seul().provenance().identifiantDeMessage()).startsWith("illisible-");
         depot.messages.clear();
         assertThat(moteur.recevoir(FLUX, adt("A01", "M2").replace("|2.5\r", "|2.2\r")))
-                .contains("MSA|AR||Version HL7").contains("203^Unsupported version id");
+                .as("ADR-0152 : MSH-10 lu, repris en MSA-2 malgré l'en-tête refusé")
+                .contains("MSA|AR|M2|Version HL7").contains("203^Unsupported version id");
         assertThat(seul().provenance().source()).isEqualTo("DCI_CHU");
         assertThat(seul().statut()).isEqualTo(StatutDeMessage.REJETE);
+        assertThat(moteur.recevoir(FLUX, adt("A01", ""))).as("sans MSH-10, rien à reprendre")
+                .contains("MSA|AR||MSH-10 (identifiant de contrôle) est requis.");
         assertThat(moteur.recevoir(FLUX, adt("A01", "M3").replace("|DCI_CHU|CHU|", "|AUTRE|CHU|")))
                 .contains("MSA|AR|M3|Application émettrice « AUTRE » non autorisée");
         assertThat(moteur.recevoir(FLUX, adt("A01", "M4").replace("ADT^A01", "ORU^R01")))

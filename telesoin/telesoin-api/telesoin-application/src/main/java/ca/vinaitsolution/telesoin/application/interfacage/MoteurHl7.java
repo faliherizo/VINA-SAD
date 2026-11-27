@@ -84,10 +84,10 @@ public class MoteurHl7 {
         try {
             Traitement traitement = lecture.refus().isPresent() ? illisible(flux, brut, lecture, recu)
                     : recevoirLisible(flux, brut, lecture.message().orElseThrow(), recu);
-            return accuse.accuser(lecture.entete(), traitement.accuse(), refusDe(traitement));
+            return accuse.accuser(lecture.entete(), lecture.controle(), traitement.accuse(), refusDe(traitement));
         } catch (RuntimeException indisponible) {
             journal.compteur().indisponible(flux.code(), indisponible);
-            return accuse.accuser(lecture.entete(), CodeDAccuse.AR, Optional.of(RefusHl7.rejet(
+            return accuse.accuser(lecture.entete(), lecture.controle(), CodeDAccuse.AR, Optional.of(RefusHl7.rejet(
                     CodeDErreurHl7.ERREUR_INTERNE, "", "Réception momentanément impossible : réémettez le message.")));
         }
     }
@@ -268,6 +268,11 @@ public class MoteurHl7 {
             } catch (RefusHl7 refus) {
                 return new Lecture(Optional.of(message), Optional.empty(), Optional.of(refus));
             }
+        }
+
+        /** MSH-10 s'il se lit, l'en-tête fût-il refusé : MSA-2 le reprend (ADR-0152). */
+        Optional<String> controle() {
+            return message.flatMap(MessageHl7::identifiantDeControle);
         }
     }
 }

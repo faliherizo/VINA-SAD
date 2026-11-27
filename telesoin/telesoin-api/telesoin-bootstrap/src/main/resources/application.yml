@@ -214,30 +214,51 @@ telesoin:
       # Moteur d'interface HL7 v2 sur MLLP (critères 19.3 à 19.6, ADR-0063). Chaque flux déclare son code, son
       # établissement, son port, les applications émettrices (MSH-3) autorisées et son traitement : « situations »
       # (défaut, ADT d'un hôpital, ADR-0063) ou « index-patient » (identités de l'index patient maître, ADR-0065);
-      # « tls » chiffre l'écoute avec le magasin de clés indiqué. Sans flux, rien n'écoute.
+      # « tls » chiffre l'écoute avec le magasin de clés indiqué (certificat du serveur, PKCS #12); « mutuel » exige en
+      # plus de chaque client un certificat reconnu par le magasin de confiance « confiance » (ADR-0152) : le démarrage
+      # est refusé si le mode mutuel est demandé sans ces deux magasins. Sans flux, rien n'écoute.
       ecoute: ${TELESOIN_INTERFACES_ECOUTE:false}
       taille-maximale: 1048576
       tls:
         magasin: ${TELESOIN_INTERFACES_TLS_MAGASIN:}
         mot-de-passe: ${TELESOIN_INTERFACES_TLS_MOT_DE_PASSE:}
+        confiance: ${TELESOIN_INTERFACES_TLS_CONFIANCE:}
+        confiance-mot-de-passe: ${TELESOIN_INTERFACES_TLS_CONFIANCE_MOT_DE_PASSE:}
+        mutuel: ${TELESOIN_INTERFACES_TLS_MUTUEL:false}
       flux: []
     dci:
       # Versement des notes d'intervention au DCI (critère 19.10, ADR-0066) : messages MDM émis par MLLP toutes les
-      # cinq minutes; « actif » ouvre l'ordonnanceur, « tls » chiffre avec le magasin de confiance de la JVM. Sans
-      # hôte, une note reste en erreur, conservée.
+      # cinq minutes; « actif » ouvre l'ordonnanceur. « tls » chiffre avec la confiance de la JVM, ou avec le magasin
+      # « confiance » s'il est déclaré; « certificat » est présenté au DCI; « mutuel » exige les deux, et implique le
+      # TLS (ADR-0152). « delai-secondes » borne l'attente de l'accusé; un accusé de plus de « accuse-taille-maximale »
+      # octets est un échec d'envoi, et la note sera réémise. Sans hôte, une note reste en erreur, conservée.
       actif: ${TELESOIN_DCI_ACTIF:false}
       hote: ${TELESOIN_DCI_HOTE:}
       port: ${TELESOIN_DCI_PORT:2575}
       tls: ${TELESOIN_DCI_TLS:false}
       encodage: ${TELESOIN_DCI_ENCODAGE:UTF-8}
+      delai-secondes: ${TELESOIN_DCI_DELAI:30}
+      accuse-taille-maximale: ${TELESOIN_DCI_ACCUSE_TAILLE_MAXIMALE:1048576}
+      certificat: ${TELESOIN_DCI_CERTIFICAT:}
+      certificat-mot-de-passe: ${TELESOIN_DCI_CERTIFICAT_MOT_DE_PASSE:}
+      confiance: ${TELESOIN_DCI_CONFIANCE:}
+      confiance-mot-de-passe: ${TELESOIN_DCI_CONFIANCE_MOT_DE_PASSE:}
+      mutuel: ${TELESOIN_DCI_MUTUEL:false}
     index-patient:
-      # Interrogation de l'index patient à l'inscription (critère 19.9, ADR-0111) : QBP^Q22 émis par MLLP, « tls »
-      # chiffre avec le magasin de confiance de la JVM. Sans hôte, l'écran le dit et l'inscription se fait à la main.
+      # Interrogation de l'index patient à l'inscription (critère 19.9, ADR-0111) : QBP^Q22 émis par MLLP. Chiffrement,
+      # délai et taille d'accusé se règlent comme pour le DCI (ADR-0152). Sans hôte, l'écran le dit et l'inscription se
+      # fait à la main.
       hote: ${TELESOIN_INDEX_PATIENT_HOTE:}
       port: ${TELESOIN_INDEX_PATIENT_PORT:2575}
       tls: ${TELESOIN_INDEX_PATIENT_TLS:false}
       encodage: ${TELESOIN_INDEX_PATIENT_ENCODAGE:UTF-8}
       delai-secondes: ${TELESOIN_INDEX_PATIENT_DELAI:10}
+      accuse-taille-maximale: ${TELESOIN_INDEX_PATIENT_ACCUSE_TAILLE_MAXIMALE:1048576}
+      certificat: ${TELESOIN_INDEX_PATIENT_CERTIFICAT:}
+      certificat-mot-de-passe: ${TELESOIN_INDEX_PATIENT_CERTIFICAT_MOT_DE_PASSE:}
+      confiance: ${TELESOIN_INDEX_PATIENT_CONFIANCE:}
+      confiance-mot-de-passe: ${TELESOIN_INDEX_PATIENT_CONFIANCE_MOT_DE_PASSE:}
+      mutuel: ${TELESOIN_INDEX_PATIENT_MUTUEL:false}
     iclsc:
       # Transmission à I-CLSC (critère 2.6, ADR-0064) : lots TSI1 déposés par SFTP chaque nuit. « actif » ouvre
       # l'ordonnanceur; sans hôte, un lot reste en erreur, conservé. L'empreinte de la clé d'hôte (SHA256:…) est

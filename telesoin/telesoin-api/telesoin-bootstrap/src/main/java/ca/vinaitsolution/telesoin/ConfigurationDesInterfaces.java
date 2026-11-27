@@ -44,6 +44,7 @@ import ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule;
 import ca.vinaitsolution.telesoin.domain.usager.DepotFichesUsager;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
 import ca.vinaitsolution.telesoin.domain.usager.ReferentielsDeLaFiche;
+import ca.vinaitsolution.telesoin.infrastructure.interfacage.ChiffrementMllp;
 import ca.vinaitsolution.telesoin.infrastructure.interfacage.DepotDeFichiersIndisponible;
 import ca.vinaitsolution.telesoin.infrastructure.interfacage.SourceDeFichiersSftp;
 import ca.vinaitsolution.telesoin.infrastructure.interfacage.DepotDeFichiersSftp;
@@ -51,13 +52,9 @@ import ca.vinaitsolution.telesoin.infrastructure.interfacage.EcouteurMllp;
 import ca.vinaitsolution.telesoin.infrastructure.interfacage.EmetteurMllp;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.Charset;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.security.GeneralSecurityException;
-import java.security.KeyStore;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -66,8 +63,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import javax.net.ServerSocketFactory;
-import javax.net.ssl.KeyManagerFactory;
-import javax.net.ssl.SSLContext;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.bind.Bindable;
 import org.springframework.boot.context.properties.bind.Binder;
@@ -76,12 +71,14 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
 import org.springframework.core.env.Environment;
+import org.springframework.core.env.PropertyResolver;
 
 /**
  * Le moteur d'interface HL7 v2 et ses flux (critères 19.3 à 19.6, 19.12 et 5.4, ADR-0063). Les flux sont des réglages
  * de l'installation ({@code telesoin.interfaces.hl7.flux}) : code, établissement, port, applications émettrices
  * autorisées, jeu de caractères. L'écoute MLLP ne s'ouvre que si {@code telesoin.interfaces.hl7.ecoute} est vrai; avec
- * un magasin de clés, elle est chiffrée (TLS).
+ * un magasin de clés, elle est chiffrée (TLS), et en mode mutuel elle exige un certificat client reconnu par le magasin
+ * de confiance (ADR-0152).
  */
 @Configuration
 public class ConfigurationDesInterfaces {
@@ -244,26 +241,56 @@ public class ConfigurationDesInterfaces {
     }
 
     /**
-     * L'index patient maître interrogé à l'inscription (critère 19.9, ADR-0111) : MLLP, chiffré en TLS si demandé, délai
-     * réglable. Sans hôte, aucun : l'interrogation le dit et l'inscription se fait à la main.
+     * L'index patient maître interrogé à l'inscription (critère 19.9, ADR-0111) : MLLP, chiffré en TLS si demandé
+     * (mutuel au besoin, ADR-0152), délai réglable. Sans hôte, aucun : l'interrogation le dit et l'inscription se fait
+     * à la main.
      */
     @Bean
-    public EmetteurHl7 emetteurVersLIndexPatient(@Value("${telesoin.interfaces.index-patient.hote:}") String hote,
-                                                 @Value("${telesoin.interfaces.index-patient.port:2575}") int port,
-                                                 @Value("${telesoin.interfaces.index-patient.tls:false}") boolean tls,
-                                                 @Value("${telesoin.interfaces.index-patient.encodage:UTF-8}")
-                                                 String encodage,
-                                                 @Value("${telesoin.interfaces.index-patient.delai-secondes:10}")
-                                                 int delai) {
+    public EmetteurHl7 emetteurVersLIndexPatient(Environment environnement) {
+        return emetteurMllp(environnement, "index-patient", 10).orElse(message -> {
+            throw new IndexPatientIndisponible("Aucun index patient n'est configuré : inscrivez la personne à la main.");
+        });
+    }
+
+    /**
+     * L'émetteur MLLP qu'une destination déclare sous {@code telesoin.interfaces.<destination>} : hôte, port, jeu de
+     * caractères, délai d'accusé, taille d'accusé admise, et son chiffrement; aucun sans hôte.
+     */
+    static Optional<EmetteurHl7> emetteurMllp(PropertyResolver proprietes, String destination, int delaiParDefaut) {
+        String prefixe = "telesoin.interfaces." + destination + ".";
+        String hote = proprietes.getProperty(prefixe + "hote", "");
         if (hote.isBlank()) {
-            return message -> {
-                throw new IndexPatientIndisponible("Aucun index patient n'est configuré : inscrivez la personne à la "
-                        + "main.");
-            };
+            return Optional.empty();
         }
-        return new EmetteurMllp(new EmetteurMllp.Destination(hote, port, Charset.forName(encodage),
-                Duration.ofSeconds(delai), tls ? javax.net.ssl.SSLSocketFactory.getDefault()
-                : javax.net.SocketFactory.getDefault()));
+        return Optional.of(new EmetteurMllp(new EmetteurMllp.Destination(hote,
+                proprietes.getProperty(prefixe + "port", Integer.class, 2575),
+                Charset.forName(proprietes.getProperty(prefixe + "encodage", "UTF-8")),
+                Duration.ofSeconds(proprietes.getProperty(prefixe + "delai-secondes", Integer.class, delaiParDefaut)),
+                ChiffrementMllp.emission(destination, proprietes.getProperty(prefixe + "tls", Boolean.class, false),
+                        chiffrementVers(proprietes, destination)),
+                proprietes.getProperty(prefixe + "accuse-taille-maximale", Integer.class,
+                        EmetteurMllp.ACCUSE_MAXIMAL_PAR_DEFAUT))));
+    }
+
+    /** Le certificat client, la confiance et le mode mutuel déclarés pour une destination MLLP (ADR-0152). */
+    static ChiffrementMllp.Reglage chiffrementVers(PropertyResolver proprietes, String destination) {
+        String prefixe = "telesoin.interfaces." + destination + ".";
+        return new ChiffrementMllp.Reglage(magasin(proprietes, prefixe + "certificat"),
+                magasin(proprietes, prefixe + "confiance"),
+                proprietes.getProperty(prefixe + "mutuel", Boolean.class, false));
+    }
+
+    /** Le certificat du serveur, la confiance qui nomme les clients admis et le mode mutuel de l'écoute (ADR-0152). */
+    static ChiffrementMllp.Reglage chiffrementDeLEcoute(PropertyResolver proprietes) {
+        String prefixe = "telesoin.interfaces.hl7.tls.";
+        return new ChiffrementMllp.Reglage(new ChiffrementMllp.Magasin(proprietes.getProperty(prefixe + "magasin", ""),
+                proprietes.getProperty(prefixe + "mot-de-passe", "")), magasin(proprietes, prefixe + "confiance"),
+                proprietes.getProperty(prefixe + "mutuel", Boolean.class, false));
+    }
+
+    private static ChiffrementMllp.Magasin magasin(PropertyResolver proprietes, String cle) {
+        return new ChiffrementMllp.Magasin(proprietes.getProperty(cle, ""),
+                proprietes.getProperty(cle + "-mot-de-passe", ""));
     }
 
     @Bean
@@ -281,23 +308,15 @@ public class ConfigurationDesInterfaces {
     }
 
     /**
-     * Le DCI destinataire des notes d'intervention (critère 19.10, ADR-0066) : MLLP, chiffré en TLS si demandé (magasin
-     * de confiance de la JVM). Sans hôte, aucun : une note reste en erreur, conservée, et se réémet une fois le DCI
-     * indiqué.
+     * Le DCI destinataire des notes d'intervention (critère 19.10, ADR-0066) : MLLP, chiffré en TLS si demandé (confiance
+     * de la JVM, ou certificat client et confiance déclarés, mutuel au besoin), délai d'accusé réglable (30 s par
+     * défaut, ADR-0152). Sans hôte, aucun : une note reste en erreur, conservée, et se réémet une fois le DCI indiqué.
      */
     @Bean
-    public EmetteurHl7 emetteurVersLeDci(@Value("${telesoin.interfaces.dci.hote:}") String hote,
-                                         @Value("${telesoin.interfaces.dci.port:2575}") int port,
-                                         @Value("${telesoin.interfaces.dci.tls:false}") boolean tls,
-                                         @Value("${telesoin.interfaces.dci.encodage:UTF-8}") String encodage) {
-        if (hote.isBlank()) {
-            return message -> {
-                throw new IllegalStateException("Aucun DCI n'est configuré pour recevoir les notes.");
-            };
-        }
-        return new EmetteurMllp(new EmetteurMllp.Destination(hote, port, Charset.forName(encodage),
-                Duration.ofSeconds(30), tls ? javax.net.ssl.SSLSocketFactory.getDefault()
-                : javax.net.SocketFactory.getDefault()));
+    public EmetteurHl7 emetteurVersLeDci(Environment environnement) {
+        return emetteurMllp(environnement, "dci", 30).orElse(message -> {
+            throw new IllegalStateException("Aucun DCI n'est configuré pour recevoir les notes.");
+        });
     }
 
     @Bean
@@ -351,12 +370,11 @@ public class ConfigurationDesInterfaces {
     @Bean
     public EcouteursHl7 ecouteursHl7(@Value("${telesoin.interfaces.hl7.ecoute:false}") boolean ecoute,
                                      @Value("${telesoin.interfaces.hl7.taille-maximale:1048576}") int tailleMaximale,
-                                     @Value("${telesoin.interfaces.hl7.tls.magasin:}") String magasin,
-                                     @Value("${telesoin.interfaces.hl7.tls.mot-de-passe:}") String motDePasse,
-                                     List<DeclarationDeFlux> declarations, MoteurHl7 moteur,
-                                     CompteurDesInterfaces compteur, ParametresDEtablissement parametres,
-                                     Clock horloge, CloisonnementDeLaBase cloisonnement) {
-        ServerSocketFactory sockets = magasin.isBlank() ? ServerSocketFactory.getDefault() : tls(magasin, motDePasse);
+                                     Environment environnement, List<DeclarationDeFlux> declarations,
+                                     MoteurHl7 moteur, CompteurDesInterfaces compteur,
+                                     ParametresDEtablissement parametres, Clock horloge,
+                                     CloisonnementDeLaBase cloisonnement) {
+        ServerSocketFactory sockets = ChiffrementMllp.ecoute(chiffrementDeLEcoute(environnement));
         List<EcouteurMllp> ecouteurs = ecoute ? declarations.stream().map(declaration -> new EcouteurMllp(
                 declaration.flux(), new EcouteurMllp.Reglage(declaration.port(), declaration.jeuDeCaracteres(),
                 tailleMaximale, sockets, (flux, taille) -> tropVolumineux(flux, taille, compteur, parametres, horloge)),
@@ -381,22 +399,6 @@ public class ConfigurationDesInterfaces {
                 parametres.fuseau(flux.etablissement())).accuser(Optional.empty(), CodeDAccuse.AR,
                 Optional.of(RefusHl7.rejet(CodeDErreurHl7.TYPE_DE_DONNEE, "",
                         "Message de plus de " + taille + " octets : refusé sans être lu.")));
-    }
-
-    /** L'écoute chiffrée par le certificat du magasin PKCS #12 indiqué. */
-    static ServerSocketFactory tls(String magasin, String motDePasse) {
-        try (InputStream lu = Files.newInputStream(Path.of(magasin))) {
-            KeyStore cles = KeyStore.getInstance("PKCS12");
-            cles.load(lu, motDePasse.toCharArray());
-            KeyManagerFactory gestion = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());
-            gestion.init(cles, motDePasse.toCharArray());
-            SSLContext contexte = SSLContext.getInstance("TLSv1.3");
-            contexte.init(gestion.getKeyManagers(), null, null);
-            return contexte.getServerSocketFactory();
-        } catch (IOException | GeneralSecurityException illisible) {
-            throw new IllegalStateException("Magasin de clés des interfaces illisible ou invalide (fichier, mot de "
-                    + "passe ou format PKCS #12).", illisible);
-        }
     }
 
     /** Les écouteurs MLLP, ouverts au démarrage de l'application et fermés à son arrêt. */

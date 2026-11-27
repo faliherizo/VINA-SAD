@@ -62,9 +62,30 @@ class VersementAuDciTest {
         assertThat(AccuseHl7.lire("MSH|^~\\&|DCI|||||||ACK|1|P|2.5\rMSA|AR|X|Version\rERR|||207|E\r"))
                 .isEqualTo(new AccuseHl7.Reponse(CodeDAccuse.AR, "Version"));
         assertThat(AccuseHl7.lire("rien").code()).isEqualTo(CodeDAccuse.AR);
-        assertThat(AccuseHl7.lire("MSH|^~\\&|DCI|||||||ACK|1|P|2.5\rMSA|CA|X\r").explication())
+        assertThat(AccuseHl7.lire("MSH|^~\\&|DCI|||||||ACK|1|P|2.5\rMSA|ZZ|X\r").explication())
                 .isEqualTo("Accusé illisible.");
         assertThat(AccuseHl7.lire("MSH|^~\\&|DCI|||||||ACK|1|P|2.5\r").code()).isEqualTo(CodeDAccuse.AR);
+    }
+
+    @Test
+    @DisplayName("ADR-0152 : le mode amélioré se lit — CA vaut acceptation, CE et CR un refus expliqué")
+    void accusesDuModeAmeliore() {
+        assertThat(AccuseHl7.lire("MSH|^~\\&|DCI|||||||ACK|1|P|2.5\rMSA|CA|X\r"))
+                .isEqualTo(new AccuseHl7.Reponse(CodeDAccuse.AA, ""));
+        assertThat(AccuseHl7.lire("MSH|^~\\&|DCI|||||||ACK|1|P|2.5\rMSA|CE|X|File pleine\r"))
+                .isEqualTo(new AccuseHl7.Reponse(CodeDAccuse.AE, "File pleine"));
+        assertThat(AccuseHl7.lire("MSH|^~\\&|DCI|||||||ACK|1|P|2.5\rMSA| CR |X\rERR|||203|E||||Version refusée\r"))
+                .isEqualTo(new AccuseHl7.Reponse(CodeDAccuse.AR, "Version refusée"));
+    }
+
+    @Test
+    @DisplayName("ADR-0152 : le MDM porte la visite minimale (PV1) que MDM_T02 exige, entre PID et TXA")
+    void visiteMinimale() {
+        MessageHl7 lu = MessageHl7.analyser(DocumentMdm.composer(note(Optional.empty()), "SQ-CN", LE, TORONTO));
+        assertThat(lu.segments()).extracting(SegmentHl7::nom)
+                .containsExactly("MSH", "EVN", "PID", "PV1", "TXA", "OBX", "NTE");
+        assertThat(lu.exiger("PV1").champ(1)).isEqualTo("1");
+        assertThat(lu.exiger("PV1").champ(2)).as("table 0004 : prestation externe").isEqualTo("O");
     }
 
     @Test

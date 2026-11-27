@@ -4,18 +4,21 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.domain.interfacage.FluxHl7;
+import ca.vinaitsolution.telesoin.domain.interfacage.IndexPatientIndisponible;
 import ca.vinaitsolution.telesoin.domain.interfacage.StatutDeMessage;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.infrastructure.interfacage.ChiffrementMllp;
 import ca.vinaitsolution.telesoin.infrastructure.interfacage.EcouteurMllp;
+import ca.vinaitsolution.telesoin.infrastructure.interfacage.EmetteurMllp;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.cert.X509Certificate;
+import java.time.Duration;
 import java.util.List;
 import java.util.Set;
 import javax.net.ServerSocketFactory;
@@ -27,6 +30,7 @@ import javax.net.ssl.X509TrustManager;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.springframework.mock.env.MockEnvironment;
 
 /** Écoute MLLP chiffrée, déclaration des flux et supervision des interfaces (ADR-0063). */
 @DisplayName("Configuration des interfaces — TLS, flux, supervision (ADR-0063)")
@@ -46,10 +50,16 @@ class ConfigurationDesInterfacesTest {
         return magasin;
     }
 
+    private static MockEnvironment ecouteChiffree(Path magasin) {
+        return new MockEnvironment().withProperty("telesoin.interfaces.hl7.tls.magasin", magasin.toString())
+                .withProperty("telesoin.interfaces.hl7.tls.mot-de-passe", MOT_DE_PASSE);
+    }
+
     @Test
     @DisplayName("avec un magasin, l'écoute MLLP est chiffrée en TLS 1.3 et rend son accusé")
     void tls(@TempDir Path dossier) throws Exception {
-        ServerSocketFactory sockets = ConfigurationDesInterfaces.tls(magasin(dossier).toString(), MOT_DE_PASSE);
+        ServerSocketFactory sockets = ChiffrementMllp.ecoute(
+                ConfigurationDesInterfaces.chiffrementDeLEcoute(ecouteChiffree(magasin(dossier))));
         assertThat(sockets).isInstanceOf(SSLServerSocketFactory.class);
         FluxHl7 flux = new FluxHl7("adt-tls", IdentifiantEtablissement.capitaleNationale(), Set.of("DCI"));
         try (EcouteurMllp ecouteur = new EcouteurMllp(flux, new EcouteurMllp.Reglage(0, StandardCharsets.UTF_8, 1024,
@@ -67,16 +77,54 @@ class ConfigurationDesInterfacesTest {
     }
 
     @Test
-    @DisplayName("un magasin absent ou un mauvais mot de passe empêchent le démarrage, en le disant")
+    @DisplayName("un magasin illisible, ou le TLS mutuel demandé sans magasin de confiance, empêchent le démarrage")
     void magasinInvalide(@TempDir Path dossier) throws Exception {
-        assertThatThrownBy(() -> ConfigurationDesInterfaces.tls(dossier.resolve("absent.p12").toString(), "x"))
+        ConfigurationDesInterfaces configuration = new ConfigurationDesInterfaces();
+        assertThatThrownBy(() -> configuration.ecouteursHl7(false, 1024,
+                ecouteChiffree(dossier.resolve("absent.p12")), List.of(), null, null, null, null, null))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("illisible ou invalide");
         Path magasin = magasin(dossier);
-        assertThatThrownBy(() -> ConfigurationDesInterfaces.tls(magasin.toString(), "mauvais"))
-                .isInstanceOf(IllegalStateException.class).hasMessageContaining("mot de passe");
-        Path vide = Files.write(dossier.resolve("vide.p12"), new byte[0]);
-        assertThatThrownBy(() -> ConfigurationDesInterfaces.tls(vide.toString(), MOT_DE_PASSE))
-                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> configuration.ecouteursHl7(false, 1024, ecouteChiffree(magasin)
+                .withProperty("telesoin.interfaces.hl7.tls.mutuel", "true"), List.of(), null, null, null, null, null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("telesoin.interfaces.hl7.tls.confiance");
+    }
+
+    @Test
+    @DisplayName("ADR-0152 : l'écoute lit certificat, confiance et mode mutuel; chaque destination, les siens")
+    void reglagesDuChiffrement() {
+        MockEnvironment proprietes = new MockEnvironment()
+                .withProperty("telesoin.interfaces.hl7.tls.magasin", "/s/serveur.p12")
+                .withProperty("telesoin.interfaces.hl7.tls.mot-de-passe", "s")
+                .withProperty("telesoin.interfaces.hl7.tls.confiance", "/s/clients.p12")
+                .withProperty("telesoin.interfaces.hl7.tls.confiance-mot-de-passe", "c")
+                .withProperty("telesoin.interfaces.hl7.tls.mutuel", "true")
+                .withProperty("telesoin.interfaces.dci.certificat", "/s/client-dci.p12")
+                .withProperty("telesoin.interfaces.dci.certificat-mot-de-passe", "d")
+                .withProperty("telesoin.interfaces.dci.confiance", "/s/dci.p12");
+        assertThat(ConfigurationDesInterfaces.chiffrementDeLEcoute(proprietes)).isEqualTo(new ChiffrementMllp.Reglage(
+                new ChiffrementMllp.Magasin("/s/serveur.p12", "s"), new ChiffrementMllp.Magasin("/s/clients.p12", "c"),
+                true));
+        assertThat(ConfigurationDesInterfaces.chiffrementVers(proprietes, "dci")).isEqualTo(new ChiffrementMllp.Reglage(
+                new ChiffrementMllp.Magasin("/s/client-dci.p12", "d"), new ChiffrementMllp.Magasin("/s/dci.p12", ""),
+                false));
+        assertThat(ConfigurationDesInterfaces.chiffrementVers(proprietes, "index-patient"))
+                .isEqualTo(ChiffrementMllp.Reglage.AUCUN);
+    }
+
+    @Test
+    @DisplayName("l'index patient : sans hôte, aucun; avec un hôte, délai de 10 s par défaut et mode mutuel exigeant")
+    void emetteurVersLIndexPatient() {
+        ConfigurationDesInterfaces configuration = new ConfigurationDesInterfaces();
+        assertThatThrownBy(() -> configuration.emetteurVersLIndexPatient(new MockEnvironment()).envoyer("MSH|x"))
+                .isInstanceOf(IndexPatientIndisponible.class).hasMessageContaining("Aucun index patient");
+        MockEnvironment avecHote = new MockEnvironment()
+                .withProperty("telesoin.interfaces.index-patient.hote", "ipm.local");
+        assertThat(((EmetteurMllp) configuration.emetteurVersLIndexPatient(avecHote)).destination().delai())
+                .isEqualTo(Duration.ofSeconds(10));
+        assertThatThrownBy(() -> configuration.emetteurVersLIndexPatient(avecHote
+                .withProperty("telesoin.interfaces.index-patient.mutuel", "true")))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("index-patient");
     }
 
     @Test
@@ -85,13 +133,13 @@ class ConfigurationDesInterfacesTest {
         List<ConfigurationDesInterfaces.DeclarationDeFlux> declarations = List.of(
                 new ConfigurationDesInterfaces.DeclarationDeFlux("adt-chu", "cn", 0, List.of("DCI"), null, null));
         ConfigurationDesInterfaces configuration = new ConfigurationDesInterfaces();
-        assertThat(configuration.ecouteursHl7(false, 1024, "", "", declarations, null, null, null, null, null)
-                .isRunning()).isFalse();
+        assertThat(configuration.ecouteursHl7(false, 1024, new MockEnvironment(), declarations, null, null, null, null,
+                null).isRunning()).isFalse();
         // Un moteur jamais appelé : l'essai ne porte que sur l'ouverture chiffrée des écouteurs.
         ca.vinaitsolution.telesoin.application.interfacage.MoteurHl7 inerte =
                 new ca.vinaitsolution.telesoin.application.interfacage.MoteurHl7(null, null, null, null);
         ConfigurationDesInterfaces.EcouteursHl7 chiffres = configuration.ecouteursHl7(true, 1024,
-                magasin(dossier).toString(), MOT_DE_PASSE, declarations, inerte, null, null, null, null);
+                ecouteChiffree(magasin(dossier)), declarations, inerte, null, null, null, null);
         chiffres.start();
         try {
             assertThat(chiffres.ouverts()).hasSize(1);

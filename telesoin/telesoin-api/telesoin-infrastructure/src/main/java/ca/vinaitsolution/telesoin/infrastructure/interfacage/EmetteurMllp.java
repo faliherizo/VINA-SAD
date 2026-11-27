@@ -13,19 +13,39 @@ import javax.net.SocketFactory;
 
 /**
  * Émission d'un message HL7 v2 par MLLP (critère 19.10, ADR-0066) : une connexion par message, la trame
- * {@code 0x0B … 0x1C 0x0D}, puis l'accusé lu dans le délai. Le chiffrement vient de la fabrique de sockets (TLS);
- * une connexion refusée, un délai dépassé ou un accusé tronqué disent que le destinataire n'a pas répondu.
+ * {@code 0x0B … 0x1C 0x0D}, puis l'accusé lu dans le délai. Le chiffrement vient de la fabrique de sockets (TLS,
+ * mutuel au besoin : {@link ChiffrementMllp}); une connexion refusée, un délai dépassé, un accusé tronqué ou démesuré
+ * disent que l'envoi a échoué, et le message sera réémis.
  */
 public class EmetteurMllp implements EmetteurHl7 {
 
+    /** La taille d'accusé admise par défaut : 1 Mio, bien au-delà d'un ACK, même chargé d'un segment ERR. */
+    public static final int ACCUSE_MAXIMAL_PAR_DEFAUT = 1_048_576;
+
     private final Destination destination;
 
-    /** Où émettre : hôte, port, jeu de caractères, délai, fabrique de sockets (TLS ou non). */
-    public record Destination(String hote, int port, Charset encodage, Duration delai, SocketFactory sockets) {
+    /**
+     * Où émettre : hôte, port, jeu de caractères, délai, fabrique de sockets (TLS ou non), et la taille au-delà de
+     * laquelle un accusé n'est plus lu (ADR-0152) : un destinataire défaillant ne fait pas charger n'importe quoi en
+     * mémoire, et un accusé démesuré n'est jamais pris pour une acceptation.
+     */
+    public record Destination(String hote, int port, Charset encodage, Duration delai, SocketFactory sockets,
+                              int accuseMaximal) {
+
+        public Destination {
+            if (accuseMaximal < 1) {
+                throw new IllegalArgumentException("La taille maximale d'un accusé doit être positive.");
+            }
+        }
     }
 
     public EmetteurMllp(Destination destination) {
         this.destination = destination;
+    }
+
+    /** Le réglage en vigueur, tel que la configuration l'a lu. */
+    public Destination destination() {
+        return destination;
     }
 
     @Override
@@ -58,6 +78,10 @@ public class EmetteurMllp implements EmetteurHl7 {
         while ((octet = entree.read()) != EcouteurMllp.FIN) {
             if (octet < 0) {
                 throw new IOException("accusé tronqué");
+            }
+            if (accuse.size() >= destination.accuseMaximal()) {
+                throw new IllegalStateException("L'accusé de " + destination.hote() + " dépasse "
+                        + destination.accuseMaximal() + " octets : l'envoi est tenu pour échoué.");
             }
             accuse.write(octet);
         }
