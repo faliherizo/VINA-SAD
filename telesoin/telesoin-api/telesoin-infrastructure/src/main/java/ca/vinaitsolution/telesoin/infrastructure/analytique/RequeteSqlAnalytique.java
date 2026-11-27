@@ -59,7 +59,8 @@ record RequeteSqlAnalytique(String sql, List<Object> parametres) {
         return '"' + identifiant + '"';
     }
 
-    private static String condition(RequeteAnalytique.Filtre filtre, List<Object> parametres) {
+    /** Le prédicat paramétré d'un filtre vérifié; partagé avec les graphiques (ADR-0139). */
+    static String condition(RequeteAnalytique.Filtre filtre, List<Object> parametres) {
         ColonneAnalytique colonne = filtre.colonne();
         String cite = cite(colonne.nom());
         ValeurDeFiltre valeur = filtre.valeur();

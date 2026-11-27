@@ -372,6 +372,13 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         roles: ['ROLE_TS_PILOTAGE', 'ROLE_TS_EXTRACTION'],
         precision: 'Composer, enregistrer et exporter des rapports sur les vues analytiques',
       },
+      {
+        // Critère 11.3 (ADR-0139) : composer, partager et rafraîchir des tableaux de bord graphiques.
+        libelle: 'Tableaux de bord analytiques',
+        chemin: '/tableaux-de-bord',
+        roles: ['ROLE_TS_PILOTAGE', 'ROLE_TS_EXTRACTION'],
+        precision: 'Composer, partager et rafraîchir des graphiques sur les vues analytiques',
+      },
     ],
   },
   {

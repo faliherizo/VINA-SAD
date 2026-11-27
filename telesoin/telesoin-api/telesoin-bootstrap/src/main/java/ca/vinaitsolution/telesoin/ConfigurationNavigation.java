@@ -169,6 +169,9 @@ public class ConfigurationNavigation {
                 // Critère 11.3 (ADR-0098) : composer, enregistrer et exporter des rapports sur les vues analytiques.
                 web("/constructeur-de-rapports", RAPPORTS, ROLE_TS_PILOTAGE, ROLE_TS_EXTRACTION)
                         .ouvertPar("rapports.analytique.construire"),
+                // Critère 11.3 (ADR-0139) : composer, partager et rafraîchir des tableaux de bord graphiques.
+                web("/tableaux-de-bord", RAPPORTS, ROLE_TS_PILOTAGE, ROLE_TS_EXTRACTION)
+                        .ouvertPar("rapports.analytique.construire"),
                 web("/administration", "identite", ROLE_TS_ADMINISTRATION).ouvertPar("identite.comptes.gerer"),
                 web("/journal", PLATEFORME, ROLE_TS_ADMINISTRATION, ROLE_TS_PILOTAGE)
                         .ouvertPar("plateforme.journal.consulter"),
