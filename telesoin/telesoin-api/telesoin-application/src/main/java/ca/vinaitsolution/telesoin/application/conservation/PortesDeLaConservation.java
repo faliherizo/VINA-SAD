@@ -8,6 +8,7 @@ import ca.vinaitsolution.telesoin.domain.conservation.DepotCalendrierDeConservat
 import ca.vinaitsolution.telesoin.domain.conservation.DepotEpurations;
 import ca.vinaitsolution.telesoin.domain.conservation.DepotGelsDeConservation;
 import ca.vinaitsolution.telesoin.domain.conservation.FaitsDeConservation;
+import ca.vinaitsolution.telesoin.domain.conservation.ReglagesDeLArchivage;
 import ca.vinaitsolution.telesoin.domain.conservation.RepereurDEcheances;
 import ca.vinaitsolution.telesoin.domain.conservation.Reperage;
 import ca.vinaitsolution.telesoin.domain.conservation.SituationDeLaConservation;
@@ -23,12 +24,13 @@ import java.util.stream.Collectors;
 /**
  * Les ports de la conservation, reçus ensemble par ses cas d'utilisation (ADR-0036), avec
  * l'horodatage : l'horloge injectée et le calendrier de chaque établissement, dont le fuseau date
- * les échéances. Le registre des dossiers archivés (ADR-0092) dit au repérage ce qui n'est plus à archiver.
+ * les échéances. Le registre des dossiers archivés (ADR-0092) dit au repérage ce qui n'est plus à archiver; les
+ * réglages d'archivage de l'établissement (ADR-0138), pour combien de temps et vers quel lieu il archive.
  */
 public record PortesDeLaConservation(DepotCalendrierDeConservation calendrier, DepotGelsDeConservation gels,
                                      DepotEpurations epurations, FaitsDeConservation faits,
                                      CategoriesDeConservation categories, Horodatage horodatage,
-                                     DepotArchives archives) {
+                                     DepotArchives archives, ReglagesDeLArchivage archivage) {
 
     /** L'horloge au fuseau de l'établissement. */
     Clock horlogeDe(IdentifiantEtablissement etablissement) {

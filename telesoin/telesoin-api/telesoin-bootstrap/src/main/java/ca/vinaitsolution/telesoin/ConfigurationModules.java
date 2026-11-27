@@ -13,6 +13,8 @@ import ca.vinaitsolution.telesoin.application.tache.MotifDeReassignation;
 import ca.vinaitsolution.telesoin.application.tenant.GererLesEtablissements;
 import ca.vinaitsolution.telesoin.application.usager.ConsulterLaChargeDesTerritoires;
 import ca.vinaitsolution.telesoin.domain.conservation.CategorieDeConservation;
+import ca.vinaitsolution.telesoin.domain.conservation.DureeDeConservation;
+import ca.vinaitsolution.telesoin.domain.conservation.ReglesDArchivage;
 import ca.vinaitsolution.telesoin.domain.notification.Canal;
 import ca.vinaitsolution.telesoin.domain.notification.SujetDeNotification;
 import ca.vinaitsolution.telesoin.domain.demande.ReferentielsDesDemandes;
@@ -158,7 +160,15 @@ public class ConfigurationModules {
         return DescripteurDeModule.declarer("conservation", VERSION, Set.of("referentiel"), Set.of("conservation"), true)
                 .avecPermissions("calendrier.consulter", "calendrier.administrer", "gels.gerer", "epurations.proposer",
                         "epurations.approuver", "archives.consulter")
-                .avecReferentiels(CategorieDeConservation.REFERENTIEL);
+                .avecReferentiels(CategorieDeConservation.REFERENTIEL)
+                // Critère 3.8 (ADR-0138) : durée et lieu de l'archive, à déclarer par l'établissement; par défaut
+                // rien n'est déclaré, et l'archivage est refusé.
+                .avecParametres(ChampDeConfiguration.entier(ReglesDArchivage.PARAMETRE_DUREE, 0,
+                                DureeDeConservation.MOIS_MAXIMUM, 0),
+                        ChampDeConfiguration.booleen(ReglesDArchivage.PARAMETRE_PERMANENTE, false),
+                        ChampDeConfiguration.choix(ReglesDArchivage.PARAMETRE_LIEU, ReglesDArchivage.LIEU_NON_DECLARE,
+                                ReglesDArchivage.choixDeLieu()),
+                        ChampDeConfiguration.texteFacultatif(ReglesDArchivage.PARAMETRE_DESTINATION));
     }
 
     /**

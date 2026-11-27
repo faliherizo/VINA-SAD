@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.infrastructure.chronologie;
 import ca.vinaitsolution.telesoin.domain.chronologie.ComplementDElement;
 import ca.vinaitsolution.telesoin.domain.chronologie.DossierExporte;
 import ca.vinaitsolution.telesoin.domain.chronologie.ElementDeChronologie;
+import ca.vinaitsolution.telesoin.domain.chronologie.MentionDArchivage;
 import ca.vinaitsolution.telesoin.domain.chronologie.ModificationDuDossier;
 import ca.vinaitsolution.telesoin.domain.chronologie.PieceDuDossier;
 import ca.vinaitsolution.telesoin.domain.chronologie.RubriqueDuDossier;
@@ -65,6 +66,10 @@ import java.util.stream.Stream;
  * entrée du Bundle.
  */
 final class DossierEnFhir {
+
+    /** La section qui dit la conservation d'un paquet d'archive (ADR-0138), et son code local. */
+    static final String TITRE_DE_LA_CONSERVATION = "Conservation de l'archive";
+    static final String CODE_DE_LA_CONSERVATION = "CONSERVATION_DE_L_ARCHIVE";
 
     static final String RFC_3986 = "urn:ietf:rfc:3986";
     static final String REGISTRE_DES_ETABLISSEMENTS = "urn:telesoin:registre-des-etablissements";
@@ -261,6 +266,7 @@ final class DossierEnFhir {
         });
         dossier.exclues().forEach(exclue -> sections.add(exclue(exclue, systemes)));
         sections.add(limites());
+        dossier.archivage().ifPresent(mention -> sections.add(conservation(mention, systemes)));
 
         List<Entree> entrees = new ArrayList<>();
         entrees.add(new Entree(composition, new Composition("Composition", id(composition),
@@ -438,6 +444,18 @@ final class DossierEnFhir {
         return new Section(exclue.libelle(), concept(systemes.rubrique(), exclue.code(), exclue.libelle()),
                 new Narratif("generated", div), List.of(),
                 concept(systemes.raison(), exclue.raison().name(), exclue.raison().libelle()));
+    }
+
+    /** La durée et le lieu de conservation d'un paquet d'archive (ADR-0138), en narratif. */
+    private static Section conservation(MentionDArchivage mention, Systemes systemes) {
+        return new Section(TITRE_DE_LA_CONSERVATION, concept(systemes.rubrique(), CODE_DE_LA_CONSERVATION,
+                TITRE_DE_LA_CONSERVATION), new Narratif("generated", narratifDeLaConservation(mention)), List.of(),
+                null);
+    }
+
+    /** Le narratif XHTML de la section de conservation, tel que la composition le porte. */
+    static String narratifDeLaConservation(MentionDArchivage mention) {
+        return XHTML + "<p>" + echapper(mention.enClair()) + "</p></div>";
     }
 
     private static Section limites() {

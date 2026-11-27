@@ -41,6 +41,7 @@ public final class DossierExporte {
     private final List<RubriqueExportee> incluses;
     private final List<RubriqueExclue> exclues;
     private final PiecesJointes piecesJointes;
+    private final MentionDArchivage archivage;
 
     /**
      * L'usager, tel que l'archive le nomme. Sans son numéro d'assurance maladie : l'identifiant du registre
@@ -136,11 +137,12 @@ public final class DossierExporte {
     }
 
     private DossierExporte(EnTete entete, List<RubriqueExportee> incluses, List<RubriqueExclue> exclues,
-                           PiecesJointes piecesJointes) {
+                           PiecesJointes piecesJointes, MentionDArchivage archivage) {
         this.entete = entete;
         this.incluses = List.copyOf(incluses);
         this.exclues = List.copyOf(exclues);
         this.piecesJointes = piecesJointes;
+        this.archivage = archivage;
     }
 
     public static Assemblage assembler(EnTete entete) {
@@ -167,6 +169,11 @@ public final class DossierExporte {
         return Optional.ofNullable(piecesJointes);
     }
 
+    /** La durée et le lieu de conservation de l'archive, pour un paquet d'archive seulement (ADR-0138). */
+    public Optional<MentionDArchivage> archivage() {
+        return Optional.ofNullable(archivage);
+    }
+
     /** Ce que les sources ont rendu, rubrique par rubrique, et ce qu'elles n'ont pas pu rendre. */
     public static final class Assemblage {
 
@@ -181,6 +188,7 @@ public final class DossierExporte {
         private boolean piecesTenues;
         private boolean contenusAilleurs;
         private RaisonDExclusion exclusionDesPieces;
+        private MentionDArchivage archivage;
 
         private Assemblage(EnTete entete) {
             this.entete = entete;
@@ -241,6 +249,16 @@ public final class DossierExporte {
             return this;
         }
 
+        /** Le dossier est scellé en paquet d'archive : le manifeste dira sa durée et son lieu de conservation. */
+        public Assemblage archivage(MentionDArchivage mention) {
+            if (mention == null) {
+                throw new RegleMetierViolee("refus.domaine.chronologie.archivage-sans-mention",
+                        "Un paquet d'archive dit sa durée et son lieu de conservation.");
+            }
+            archivage = mention;
+            return this;
+        }
+
         public DossierExporte dossier() {
             List<RubriqueExportee> incluses = Arrays.stream(RubriqueDuDossier.values())
                     .filter(rubrique -> !exclusions.containsKey(rubrique))
@@ -251,13 +269,13 @@ public final class DossierExporte {
             if (exclusionDesPieces != null || !piecesTenues) {
                 exclues.add(RubriqueExclue.piecesJointes(exclusionDesPieces == null ? RaisonDExclusion.NON_TENUE
                         : exclusionDesPieces));
-                return new DossierExporte(entete, incluses, exclues, null);
+                return new DossierExporte(entete, incluses, exclues, null, archivage);
             }
             List<PieceDuDossier> ordonnees = pieces.values().stream().sorted(Comparator
                     .comparing((PieceDuDossier piece) -> piece.depot().le())
                     .thenComparing(PieceDuDossier::identifiant)).toList();
             return new DossierExporte(entete, incluses, exclues,
-                    new PiecesJointes(ordonnees, lecteurs, !contenusAilleurs));
+                    new PiecesJointes(ordonnees, lecteurs, !contenusAilleurs), archivage);
         }
 
         private RubriqueExportee exportee(RubriqueDuDossier rubrique) {

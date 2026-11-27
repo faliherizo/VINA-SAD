@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.application.conservation;
 
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.domain.conservation.ConditionsDeLArchive;
 import ca.vinaitsolution.telesoin.domain.conservation.DepotArchives;
 import ca.vinaitsolution.telesoin.domain.conservation.DossierArchive;
 import ca.vinaitsolution.telesoin.domain.conservation.EntrepotDesArchives;
@@ -14,6 +15,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -44,10 +46,26 @@ public class ConsulterLesArchives {
     /**
      * @param nomAffichage nom de l'usager, s'il est lisible; {@code null} sinon
      * @param chiffrePour  empreinte de la clé du destinataire, {@code null} pour un paquet en clair
+     * @param conservation durée et lieu de l'archive (ADR-0138), {@code null} pour une archive scellée avant
      */
     public record VueArchive(UUID usager, String nomAffichage, Instant archiveLe, String archivePar,
                              UUID epuration, String nomDuFichier, String format, String formatEnClair, long taille,
-                             String empreinte, String chiffrePour) {
+                             String empreinte, String chiffrePour, VueConservation conservation) {
+    }
+
+    /**
+     * @param dureeMois        durée en mois, {@code null} pour une archive permanente
+     * @param conserverJusquAu dernier jour de conservation, {@code null} pour une archive permanente
+     * @param destination      le conteneur dédié, ou à qui le paquet est remis; {@code null} sinon
+     */
+    public record VueConservation(Integer dureeMois, LocalDate conserverJusquAu, String lieu, String lieuEnClair,
+                                  String destination, String enClair) {
+
+        static VueConservation de(ConditionsDeLArchive conditions) {
+            return new VueConservation(conditions.duree().mois(), conditions.conserverJusquAu().orElse(null),
+                    conditions.lieu().name(), conditions.lieu().libelle(), conditions.destination().orElse(null),
+                    conditions.enClair());
+        }
     }
 
     /** Le paquet tel qu'il a été scellé, prêt à télécharger. */
@@ -87,6 +105,6 @@ public class ConsulterLesArchives {
         return new VueArchive(archive.usager(), noms.apply(archive.usager()), archive.consignation().a(),
                 archive.consignation().par(), archive.proposition(), paquet.nomDuFichier(), paquet.format(),
                 FormatDuPaquetDArchive.valueOf(paquet.format()).libelle(), paquet.taille(), paquet.empreinte(),
-                paquet.chiffrePour().orElse(null));
+                paquet.chiffrePour().orElse(null), archive.conditions().map(VueConservation::de).orElse(null));
     }
 }
