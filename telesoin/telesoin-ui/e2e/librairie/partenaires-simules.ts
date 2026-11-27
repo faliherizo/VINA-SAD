@@ -14,6 +14,9 @@ import { VISITE } from './services-rendus-simules';
  * mandat terminé ne reçoit plus rien. Le portail ne s'ouvre qu'au compte partenaire.
  */
 
+/** Les fonctions du portail qu'un type ouvre toutes (critère 8.3, ADR-0141). */
+export const TOUTES_LES_FONCTIONS: readonly string[] = ['ORIENTATIONS', 'MESSAGES', 'SIGNALEMENTS',
+  'CONFIRMATION_DES_SERVICES', 'SERVICES_DECLARES', 'DISPONIBILITES', 'PIECES_PARTAGEES', 'DEPOT_DE_PIECES'];
 export const EESAD = 'p0000001-0000-4000-8000-000000000001';
 export const PHARE = 'p0000001-0000-4000-8000-000000000002';
 export const ORIENTATION_RECUE = 'o0000009-0000-4000-8000-000000000001';
@@ -45,6 +48,14 @@ function fiche(nom: string, type: (typeof TYPES)[number], statut: 'ACTIF' | 'SUS
     responsables: [{ nom: 'Julie Cyr', fonction: 'Directrice', telephone: '418-555-0102', courriel: null }],
     statut, libelleStatut: statut === 'ACTIF' ? 'Actif' : 'Suspendu', motif,
   };
+}
+
+/** Les fonctions que le type du partenaire ouvre, par page : toutes, sauf si un scénario les restreint. */
+const FONCTIONS_DU_PORTAIL = new WeakMap<Page, readonly string[]>();
+
+/** Restreint les fonctions du portail simulé, comme le ferait une règle du type (ADR-0141). */
+export function restreindreLePortail(page: Page, fonctions: readonly string[]): void {
+  FONCTIONS_DU_PORTAIL.set(page, fonctions);
 }
 
 export async function simulerLesPartenaires(page: Page): Promise<void> {
@@ -108,7 +119,7 @@ export async function simulerLesPartenaires(page: Page): Promise<void> {
       le: s.prisEnChargeLe, reference: m.identifiant }))),
   ];
   const portail = () => ({
-    partenaire: { identifiant: EESAD, libelle: 'EÉSAD de la Côte' }, confirmeLesServices: true, avis: avis(),
+    partenaire: { identifiant: EESAD, libelle: 'EÉSAD de la Côte' }, fonctions: FONCTIONS_DU_PORTAIL.get(page) ?? TOUTES_LES_FONCTIONS, avis: avis(),
     orientations, mandats, naturesDeSignalement: NATURES,
   });
 

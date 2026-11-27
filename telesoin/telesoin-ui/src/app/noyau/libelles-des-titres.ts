@@ -61,6 +61,7 @@ export const LIBELLES_DES_TITRES = {
   'titre.import-des-dossiers-de-demarrage': 'Import des dossiers de démarrage',
   'titre.libelles-de-l-interface': 'Libellés de l’interface',
   'titre.clients-de-l-api-externe': 'Clients de l’API externe',
+  'titre.regles-par-type-de-prestataire': 'Règles par type de prestataire',
   'titre.parametres-par-territoire': 'Paramètres par territoire',
   'titre.rattachements': 'Rattachements',
   'titre.consentements-par-finalite': 'Consentements par finalité',

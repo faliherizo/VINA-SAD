@@ -34,3 +34,10 @@ Un scénario par adresse; chacun en éprouve les réponses : succès, 400 (corps
 | CE-16 | `POST /api/mandats-partenaires/signalements/{signalement}/prise-en-charge` | 200, 400, 403 (Julie), 404 (inconnu), 422 (déjà pris en charge) |
 | CE-17 | `GET /api/services-rendus/partenaire/occurrences` et `POST /api/services-rendus/occurrences/{occurrence}` (partenaire) | 200 (Julie voit la visite), 403 (intervenante), 404 (Paul), 201 (Julie confirme) |
 | CE-18 | `POST /api/mandats-partenaires/{mandat}/fin` | 200, 400, 403 (Julie), 404 (inconnu), 422 (déjà terminé); Julie n'écrit plus (422) |
+| CE-19 | `GET /api/administration/regles-des-types-de-partenaires` (US-534, ADR-0141) | 200 (administration, fonctions et types), 403 (pilotage), 403 (Julie) |
+| CE-20 | `GET /api/administration/regles-des-types-de-partenaires/{type}/versions` | 200 (administration, version d'essai), 403 (pilotage), 404 (type inconnu) |
+| CE-21 | `POST /api/administration/regles-des-types-de-partenaires/{type}/versions` | 200 (seules les orientations ouvertes : Julie ne peut plus écrire, 403), 400 (réponse obligatoire absente), 403 (pilotage), 404 (type inconnu), 422 (fonction inconnue) |
+
+Les règles par type (CE-19 à CE-21) : le contexte ouvre le type EÉSAD par l'adresse d'administration — un type non
+réglé n'ouvrirait rien (refus par défaut, ADR-0141); CE-21 prouve, par la vraie base, qu'une fonction que la règle du
+type ferme est refusée au partenaire de ce type.

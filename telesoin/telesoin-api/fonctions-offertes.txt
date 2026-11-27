@@ -85,6 +85,7 @@ ecran WEB /rattachements
 ecran WEB /referentiels
 ecran WEB /registre-usagers
 ecran WEB /regles-de-consignation
+ecran WEB /regles-des-types-de-partenaires
 ecran WEB /roles
 ecran WEB /routes
 ecran WEB /services-rendus
@@ -132,6 +133,8 @@ http GET /api/administration/parametres
 http GET /api/administration/referentiels
 http GET /api/administration/referentiels/{type}/export
 http GET /api/administration/referentiels/{type}/valeurs
+http GET /api/administration/regles-des-types-de-partenaires
+http GET /api/administration/regles-des-types-de-partenaires/{type}/versions
 http GET /api/administration/roles
 http GET /api/administration/roles/incompatibilites
 http GET /api/administration/roles/matrice
@@ -416,6 +419,7 @@ http POST /api/administration/referentiels/{type}/valeurs
 http POST /api/administration/referentiels/{type}/valeurs/{id}/desactivation
 http POST /api/administration/referentiels/{type}/valeurs/{id}/rang
 http POST /api/administration/referentiels/{type}/valeurs/{id}/reactivation
+http POST /api/administration/regles-des-types-de-partenaires/{type}/versions
 http POST /api/administration/roles
 http POST /api/administration/roles/incompatibilites
 http POST /api/administration/roles/incompatibilites/{id}/levee

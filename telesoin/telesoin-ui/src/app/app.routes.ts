@@ -537,6 +537,16 @@ const declarees: Routes = [
       import('./fonctionnalites/clients-externes/clients-externes').then((module) => module.ClientsExternes),
   },
   {
+    // Critère 8.3 (ADR-0141) : les règles et accès propres à chaque type de prestataire.
+    path: 'regles-des-types-de-partenaires',
+    title: 'Règles par type de prestataire — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/partenaires/regles-des-types-de-partenaires').then(
+        (module) => module.ReglesDesTypesDePartenaires,
+      ),
+  },
+  {
     // Critère 1.3 — paramètres distincts par territoire ou unité administrative (ADR-0024).
     path: 'parametres-locaux',
     title: 'Paramètres par territoire — VINA TÉLÉSOIN',

@@ -741,6 +741,20 @@
       ]
     },
     {
+      "id": "EF-8.3-5",
+      "critere": "8.3",
+      "titre": "l’administration règle les accès propres à chaque type; un type non réglé est fermé",
+      "compte": "administration",
+      "chemin": "/regles-des-types-de-partenaires",
+      "etapes": [
+        {"faire": "voir", "texte": "Un type que vous n’avez pas réglé n’ouvre rien"},
+        {"faire": "choisir", "champ": "Type de prestataire", "option": "Ressource intermédiaire (RI) — non réglé, fermé"},
+        {"faire": "voir", "texte": "Ce type n’a jamais été réglé"},
+        {"faire": "voir", "texte": "Aucune plage : le portail n’est ouvert à aucune heure."},
+        {"faire": "etat", "texte": "type non réglé"}
+      ]
+    },
+    {
       "id": "EF-8.4-1",
       "critere": "8.4",
       "titre": "le partenaire commente, refuse en motivant, puis accepte",

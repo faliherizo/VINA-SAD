@@ -193,6 +193,13 @@ class PartenairesSurPostgresTest extends SurPostgresReel {
         assertThat(reactive.get("versions")).hasSize(3);
         assertThat(reactive.get("partenaire").get("servicesCouverts")).hasSize(1);
 
+        // 8.3 (ADR-0141) : un type non réglé refuse tout compte; l'administration ouvre le type EÉSAD.
+        mvc.perform(comme(post("/api/partenaires/" + eesad + "/comptes"), ici, ADMINISTRATION, "ROLE_TS_ADMINISTRATION")
+                .content("{\"compte\":\"essai.julie\"}")).andExpect(status().isUnprocessableEntity());
+        lire(comme(post(ca.vinaitsolution.telesoin.ReglesOuvertesDEssai.ADRESSE.formatted(valeur(ici,
+                "type-de-partenaire", "EESAD"))), ici, ADMINISTRATION, "ROLE_TS_ADMINISTRATION")
+                .content(ca.vinaitsolution.telesoin.ReglesOuvertesDEssai.corps(jdbc, ici.code())));
+
         // 8.2 : l'administration rattache Julie; un second partenaire reçoit l'autre compte.
         mvc.perform(comme(post("/api/partenaires/" + eesad + "/comptes"), ici, ADMINISTRATION, "ROLE_TS_ADMINISTRATION")
                 .content("{\"compte\":\"essai.julie\"}")).andExpect(status().isCreated());

@@ -11,6 +11,7 @@ import { simulerLaReconciliation } from './reconciliation-simulee';
 import { simulerLesLibelles } from './libelles-simules';
 import { simulerLImportDeDemarrage } from './import-de-demarrage-simule';
 import { simulerLesClientsExternes } from './clients-externes-simules';
+import { simulerLesReglesDesTypes } from './regles-des-types-simulees';
 import { simulerLExploitationAutonome } from './exploitation-autonome-simulee';
 import { simulerLesCharges } from './charges-simulees';
 import { simulerLeSuiviDesInterventions } from './suivi-des-interventions-simule';
@@ -741,7 +742,7 @@ const ECRANS_WEB: readonly string[] = [
   '/dictionnaire-de-donnees', '/dictionnaire-des-interventions',
   '/soutien', '/exploitation/soutien',
   '/signatures', '/signatures/regles',
-  '/exploitation/notes-de-version', '/regles-de-consignation', '/libelles-de-l-interface', '/clients-externes', '/import-de-demarrage',
+  '/exploitation/notes-de-version', '/regles-de-consignation', '/libelles-de-l-interface', '/clients-externes', '/regles-des-types-de-partenaires', '/import-de-demarrage',
   '/constructeur-de-rapports', '/exploitation/lecture-analytique',
 ];
 const ONGLETS_MOBILES: readonly string[] = ['taches', 'questionnaires', 'messages', 'sante', 'fiches', 'compte'];
@@ -2731,6 +2732,8 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
   await simulerLImportDeDemarrage(page);
   // Critères 8.4 et 19.2 (ADR-0096) : les clients de l'API d'échange externe, enregistrés et révoqués.
   await simulerLesClientsExternes(page);
+  // Critère 8.3 (ADR-0141) : les règles par type de prestataire, publiées en versions motivées.
+  await simulerLesReglesDesTypes(page);
   // Critère 11.3 (ADR-0098) : constructeur de rapports et comptes de lecture analytique.
   await simulerLExploitationAutonome(page);
 

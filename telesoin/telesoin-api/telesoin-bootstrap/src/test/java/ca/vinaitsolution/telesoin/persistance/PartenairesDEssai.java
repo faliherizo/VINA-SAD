@@ -10,7 +10,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
  * Un partenaire et un mandat d'un usager, tels que le lot I (Liquibase 092, ADR-0047) les écrit : la fiche en
  * version 1 avec son territoire, son service et son responsable, une entente, un compte rattaché, puis un mandat
  * avec un message et un signalement pris en charge. Le répertoire ne nomme aucun usager : seule la destruction de
- * fin de contrat l'efface; le mandat, son message et son signalement partent aussi avec l'usager.
+ * fin de contrat l'efface; le mandat, son message et son signalement partent aussi avec l'usager. Les règles du
+ * type (Liquibase 191, ADR-0141) ne partent qu'avec l'établissement.
  */
 final class PartenairesDEssai {
 
@@ -20,6 +21,9 @@ final class PartenairesDEssai {
     static void peupler(JdbcTemplate jdbc, IdentifiantEtablissement etablissement, UUID usager, String marque) {
         String ici = etablissement.code();
         UUID type = valeur(jdbc, ici, "type-de-partenaire", "TYPE-" + marque);
+        jdbc.update("insert into regles_type_partenaire (etablissement, type_valeur_id, version, regles, motif, signe_par, "
+                + "signe_le) values (?, ?, 1, '{}', ?, ?, ?)", ici, type, "regles-" + marque, "admin-" + marque,
+                LocalDateTime.of(2027, 1, 12, 13, 0));
         UUID service = valeur(jdbc, ici, "service-offert", "SERV-PART-" + marque);
         UUID nature = valeur(jdbc, ici, "nature-de-signalement-partenaire", "NATURE-" + marque);
         LocalDateTime le = LocalDateTime.of(2027, 1, 12, 14, 0);

@@ -110,7 +110,7 @@ Reste : provisionnement et licences des comptes partenaires (Q-8.2/8.3); liste d
 | EF-8.2-4 | partenaire | Compte non rattaché à un partenaire actif (simulé) | Ouvrir le portail | **Refus** du serveur affiché : « Votre compte n'est rattaché à aucun partenaire actif dont le type ouvre le portail… »; aucune demande listée |
 
 ### 8.3 🟡 Types de prestataires, séparation stricte, minimum nécessaire
-Reste : règles par type limitées à deux attributs (`accesAuPortail`, `confirmeLesServices`); provisionnement des comptes.
+Reste : provisionnement et licences des comptes partenaires (Q-8.2/8.3) ⛔. Les règles par type sont administrées et appliquées (ADR-0141).
 
 | Id | Compte | Préconditions | Actions | Résultat attendu |
 |---|---|---|---|---|
@@ -118,6 +118,7 @@ Reste : règles par type limitées à deux attributs (`accesAuPortail`, `confirm
 | EF-8.3-2 | partenaire | L'usager n'admet plus le partage (simulé) | Ouvrir le portail | La demande ne montre ni objet ni motif, ni « Commenter »; le mandat n'offre ni « Écrire » ni « Signaler » |
 | EF-8.3-3 | partenaire | `RENCONTRE` n'appartient à aucun de ses mandats (simulé) | Ouvrir l'occurrence | **Refus** : « Occurrence introuvable » |
 | EF-8.3-4 | pilote | Types semés EÉSAD et RPA | Ouvrir « Inscrire un partenaire »; lire les types | Types « … (EÉSAD) » et « Résidence privée pour aînés (RPA) » offerts |
+| EF-8.3-5 | administration | L'EÉSAD réglée, la RI jamais réglée (simulé) | Ouvrir `/regles-des-types-de-partenaires`; choisir la RI | « Un type que vous n'avez pas réglé n'ouvre rien »; la RI « n'a jamais été réglé », aucune plage d'accès |
 
 ### 8.4 🟡 Échanges bidirectionnels, statuts, acceptations/refus, commentaires, pièces jointes, disponibilités
 Reste : règle d'intégration des pièces déposées et **antivirus réel** (D-11, ADR-0089); API de système à système (QR-29).

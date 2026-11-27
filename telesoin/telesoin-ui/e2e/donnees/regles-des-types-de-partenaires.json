@@ -1,0 +1,62 @@
+{
+  "fonctions": ["ORIENTATIONS", "MESSAGES", "SIGNALEMENTS", "CONFIRMATION_DES_SERVICES", "SERVICES_DECLARES",
+    "DISPONIBILITES", "PIECES_PARTAGEES", "DEPOT_DE_PIECES"],
+  "renseignements": ["NOM_DE_L_USAGER", "OBJET_DE_LA_DEMANDE", "MOTIF_DE_L_ORIENTATION", "ECHEANCE"],
+  "categoriesDePieces": [
+    { "identifiant": "c0000141-0000-4000-8000-000000000001", "libelle": "Ordonnance" },
+    { "identifiant": "c0000141-0000-4000-8000-000000000002", "libelle": "Rapport de visite" }
+  ],
+  "types": [
+    {
+      "type": { "identifiant": "t0000141-0000-4000-8000-000000000001", "libelle": "Entreprise d'économie sociale en aide à domicile (EÉSAD)" },
+      "actif": true,
+      "version": {
+        "numero": 1,
+        "par": "plateforme",
+        "le": "2026-11-26T15:00:00Z",
+        "motif": "Reprise des attributs du type (accesAuPortail, confirmeLesServices) : ce que le portail offrait avant les règles par type.",
+        "regles": {
+          "fonctions": ["ORIENTATIONS", "MESSAGES", "SIGNALEMENTS", "CONFIRMATION_DES_SERVICES", "SERVICES_DECLARES",
+            "DISPONIBILITES", "PIECES_PARTAGEES", "DEPOT_DE_PIECES"],
+          "renseignements": ["NOM_DE_L_USAGER", "OBJET_DE_LA_DEMANDE", "MOTIF_DE_L_ORIENTATION", "ECHEANCE"],
+          "piecesVisibles": [
+            { "identifiant": "c0000141-0000-4000-8000-000000000001", "libelle": "Ordonnance" },
+            { "identifiant": "c0000141-0000-4000-8000-000000000002", "libelle": "Rapport de visite" }
+          ],
+          "piecesDeposables": [
+            { "identifiant": "c0000141-0000-4000-8000-000000000002", "libelle": "Rapport de visite" }
+          ],
+          "dureeMaximaleDuMandat": null,
+          "secondFacteurExige": false,
+          "plages": [
+            { "jours": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"], "debut": "00:00", "fin": "23:59" }
+          ],
+          "comptesMaximum": null,
+          "approbationDesServicesDeclares": true
+        }
+      }
+    },
+    {
+      "type": { "identifiant": "t0000141-0000-4000-8000-000000000002", "libelle": "Ressource intermédiaire (RI)" },
+      "actif": true,
+      "version": null
+    }
+  ],
+  "fermees": {
+    "fonctions": [],
+    "renseignements": [],
+    "piecesVisibles": [],
+    "piecesDeposables": [],
+    "dureeMaximaleDuMandat": null,
+    "secondFacteurExige": true,
+    "plages": [],
+    "comptesMaximum": 0,
+    "approbationDesServicesDeclares": true
+  },
+  "publicationDeLaRi": {
+    "motif": "Entente RI 2027 : orientations et messages seulement",
+    "duree": "180",
+    "comptes": "2"
+  },
+  "portailRestreint": ["ORIENTATIONS"]
+}

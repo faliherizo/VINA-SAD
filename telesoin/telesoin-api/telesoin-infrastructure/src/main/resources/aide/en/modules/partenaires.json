@@ -151,6 +151,34 @@
           "texte": "“Operation refused”: the message states the rule — unknown account, account holding a role other than partner, client identifier already registered on the platform, no scope checked. A partner whose calls are refused must check that its token comes from the displayed issuer, for the displayed audience, and that it carries the granted scopes. Each admitted call is recorded in the usage log."
         }
       ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/regles-des-types-de-partenaires",
+      "titre": "Rules per provider type",
+      "pourQui": "Establishment administration",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Set, for each type of provider in the continuum (social economy home care enterprise, private seniors' residence, intermediate resource, family-type resource, other authorized provider, and any type you add to the reference list), what its partners open in the portal, what they see of the record and under which conditions. A type you have never set up opens nothing: no portal, no information, no account."
+        },
+        {
+          "titre": "Choose a type",
+          "texte": "The “Provider type” list shows, for each type, the version of its rules in force, or that it is not set up. Choosing a type shows its rules in force, ticked: they are the starting point of the next version."
+        },
+        {
+          "titre": "What can be set",
+          "texte": "The portal functions opened (referrals, messages, reports, visit confirmation, declared services, availability, shared files, file submission); the record information shown — the requested service always remains readable, the name, subject, reason and due date only if you tick them; the file categories the team can open and those where submitted files are filed; the maximum length of a mandate; the maximum number of accounts per partner; the second factor; approval of declared services; the access windows, in establishment time. “No maximum length” and “No maximum number” are ticked: no limit is a choice, never an omission."
+        },
+        {
+          "titre": "Publish a version",
+          "texte": "Enter the reason (the agreement, decision or request that justifies these rules), then “Publish the version”. The rules apply at once to the portal and to the external exchange API: an unticked function is refused, unticked information disappears, a file of an unticked category can no longer be read. Each version is signed, dated and written to the log; “See the published versions” reads them all back."
+        },
+        {
+          "titre": "If something goes wrong",
+          "texte": "“Operation refused”: the message states the rule — missing reason, rules identical to those in force, badly formed time, inactive file category. A partner who no longer sees a function or information must ask for it to be opened for its type. The external exchange API acts under a service account, which has no second factor: a type that requires one closes the API to its partners."
+        }
+      ]
     }
   ],
   "parcours": [

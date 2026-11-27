@@ -74,7 +74,9 @@ coordonnées (téléphone ou courriel exigé), territoires desservis (codes ADR-
 `service-offert`), capacité (nombre de mandats tenus à la fois, facultatif, comparée aux mandats en cours, non
 bloquante), responsables (1 à 10), statut `ACTIF`/`SUSPENDU` (suspension motivée). Deux **règles par type**, en
 attributs du référentiel : `accesAuPortail` (le type reçoit des orientations et ouvre le portail) et
-`confirmeLesServices` (ses partenaires confirment les services rendus); semés à vrai pour tous.
+`confirmeLesServices` (ses partenaires confirment les services rendus); semés à vrai pour tous. *Remplacés par les
+règles par type versionnées et administrées de l'ADR-0141 (2026-11-27, Liquibase 191-192), qui reprennent ces deux
+attributs en version 1.*
 **Entente de base** (`EntenteDePartenariat`) : référence, services couverts (offerts par le partenaire), période;
 immuable — une entente révisée en est une nouvelle. Ni tarif ni unité.
 

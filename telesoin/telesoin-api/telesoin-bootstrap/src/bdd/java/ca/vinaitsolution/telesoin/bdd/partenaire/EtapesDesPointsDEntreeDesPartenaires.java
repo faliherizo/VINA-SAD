@@ -92,6 +92,9 @@ public class EtapesDesPointsDEntreeDesPartenaires {
                 code);
         reperes.put("{equipe}", equipe.toString());
         reperes.put("{type}", valeur("type-de-partenaire", "EESAD"));
+        executer(comme(post(ca.vinaitsolution.telesoin.ReglesOuvertesDEssai.ADRESSE.formatted(reperes.get("{type}"))),
+                acteurs.get("l'administration")).content(ca.vinaitsolution.telesoin.ReglesOuvertesDEssai.corps(jdbc,
+                code)));
         reperes.put("{service}", valeur("service-offert", "SOINS_INFIRMIERS"));
         reperes.put("{ecart}", valeur("nature-de-signalement-partenaire", "ECART"));
         reperes.put("{realise}", valeur("statut-de-realisation", "REALISE"));

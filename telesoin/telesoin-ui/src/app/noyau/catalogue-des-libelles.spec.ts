@@ -116,6 +116,7 @@ import { LIBELLES_MANDATS_DES_PARTENAIRES } from '../fonctionnalites/partenaires
 import { LIBELLES_PIECES_DEPOSEES } from '../fonctionnalites/partenaires/libelles-pieces-deposees';
 import { LIBELLES_PIECES_PARTAGEES } from '../fonctionnalites/partenaires/libelles-pieces-partagees';
 import { LIBELLES_REFUS_DE_PARTENAIRE } from '../fonctionnalites/partenaires/libelles-refus-de-partenaire';
+import { LIBELLES_REGLES_DES_TYPES_DE_PARTENAIRES } from '../fonctionnalites/partenaires/libelles-regles-des-types-de-partenaires';
 import { LIBELLES_REPERTOIRE_DES_PARTENAIRES } from '../fonctionnalites/partenaires/libelles-repertoire-des-partenaires';
 import { LIBELLES_SERVICES_DECLARES } from '../fonctionnalites/partenaires/libelles-services-declares';
 import { LIBELLES_CARTE_DES_ROUTES } from '../fonctionnalites/planification/cartographie/libelles-carte-des-routes';
@@ -346,6 +347,7 @@ describe('Catalogue des libellés livrés', () => {
     LIBELLES_PIECES_DEPOSEES,
     LIBELLES_PIECES_PARTAGEES,
     LIBELLES_REFUS_DE_PARTENAIRE,
+    LIBELLES_REGLES_DES_TYPES_DE_PARTENAIRES,
     LIBELLES_REPERTOIRE_DES_PARTENAIRES,
     LIBELLES_SERVICES_DECLARES,
     LIBELLES_CARTE_DES_ROUTES,
