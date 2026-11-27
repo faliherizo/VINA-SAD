@@ -31,6 +31,8 @@ public class DepotRoutesJdbc implements DepotRoutes {
     /** Filtre lié, jamais concaténé : intervenant NULL, toutes les routes de la version. */
     private static final String UN_INTERVENANT_OU_TOUS = "(cast(:intervenant as varchar) is null or intervenant = "
             + ":intervenant)";
+    private static final String UN_RETOUR_OU_TOUS = "(cast(:intervenant as varchar) is null or r.intervenant = "
+            + ":intervenant)";
 
     private final NamedParameterJdbcTemplate jdbc;
 
@@ -140,16 +142,31 @@ public class DepotRoutesJdbc implements DepotRoutes {
                                     ligne.getLong("trajet_secondes"), ligne.getLong("distance_metres")));
                 });
         List<PlanDeRoutes.Route> routes = new ArrayList<>();
-        jdbc.query("select intervenant, retour_secondes, retour_metres, trace, passages from retour_de_route "
-                + "where version_id = :version and " + UN_INTERVENANT_OU_TOUS + " order by intervenant", parVersion, ligne -> {
+        // Le tracé gardé avec la version (ADR-0104), à défaut celui que la reprise a reconstitué après coup (ADR-0144).
+        jdbc.query("select r.intervenant, r.retour_secondes, r.retour_metres, r.trace, r.passages, "
+                + "t.trace as trace_reconstitue, t.passages as passages_reconstitues, t.reconstitue_le "
+                + "from retour_de_route r left join trace_reconstituee t on t.version_id = r.version_id "
+                + "and t.intervenant = r.intervenant and t.issue = 'RECONSTITUE' "
+                + "where r.version_id = :version and " + UN_RETOUR_OU_TOUS
+                + " order by r.intervenant", parVersion, ligne -> {
                     String intervenant = ligne.getString("intervenant");
-                    String trace = ligne.getString("trace");
-                    String passages = ligne.getString("passages");
                     routes.add(new PlanDeRoutes.Route(intervenant, etapes.getOrDefault(intervenant, List.of()),
-                            ligne.getLong("retour_secondes"), ligne.getLong("retour_metres"),
-                            Optional.ofNullable(trace).map(geometrie -> TraceDeRoute.relu(geometrie, passages))));
+                            ligne.getLong("retour_secondes"), ligne.getLong("retour_metres"), trace(ligne)));
                 });
         return routes;
+    }
+
+    private static Optional<TraceDeRoute> trace(java.sql.ResultSet ligne) throws java.sql.SQLException {
+        String trace = ligne.getString("trace");
+        if (trace != null) {
+            return Optional.of(TraceDeRoute.relu(trace, ligne.getString("passages")));
+        }
+        String reconstitue = ligne.getString("trace_reconstitue");
+        if (reconstitue == null) {
+            return Optional.empty();
+        }
+        return Optional.of(TraceDeRoute.relu(reconstitue, ligne.getString("passages_reconstitues"))
+                .reconstitueLe(instant(ligne.getObject("reconstitue_le", LocalDateTime.class))));
     }
 
     @Override

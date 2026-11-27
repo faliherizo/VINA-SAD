@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin;
 
 import ca.vinaitsolution.telesoin.application.planification.PlanifierLesRoutes;
+import ca.vinaitsolution.telesoin.application.planification.ReconstituerLesTraces;
 import ca.vinaitsolution.telesoin.domain.route.Geocodeur;
 import ca.vinaitsolution.telesoin.domain.route.MatriceDeDeplacements;
 import ca.vinaitsolution.telesoin.domain.route.PlanDeRoutes;
@@ -63,6 +64,18 @@ public final class ConfigurationDesRoutes {
             };
         }
         return new TraceOsrm(URI.create(adresse), client);
+    }
+
+    /**
+     * Le service d'itinéraires de la reprise des tracés (ADR-0144) : absent sans adresse — la reprise ne fait alors
+     * rien et le dit, au lieu d'échouer.
+     */
+    static ReconstituerLesTraces.ServiceDItineraires serviceDesTraces(String adresse) {
+        if (adresse == null || adresse.isBlank()) {
+            return ReconstituerLesTraces.ServiceDItineraires.absent();
+        }
+        return ReconstituerLesTraces.ServiceDItineraires.de(traces(adresse,
+                HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build()));
     }
 
     static PlanDeRoutes.Optimiseur optimiseur(String adresse, HttpClient client) {

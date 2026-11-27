@@ -24,6 +24,9 @@ import ca.vinaitsolution.telesoin.application.servicerendu.ExecutionDesVisitesPa
 import ca.vinaitsolution.telesoin.application.planification.SignalerLesAnomaliesDePlanification;
 import ca.vinaitsolution.telesoin.application.planification.SuivreLaRouteExecutee;
 import ca.vinaitsolution.telesoin.application.planification.PlanifierLesRoutes;
+import ca.vinaitsolution.telesoin.application.planification.ReconstituerLesTraces;
+import ca.vinaitsolution.telesoin.domain.route.DepotTracesReconstituees;
+import ca.vinaitsolution.telesoin.domain.route.TailleDeLot;
 import ca.vinaitsolution.telesoin.application.planification.RegleDesConflitsDeLEtablissement;
 import ca.vinaitsolution.telesoin.application.planification.RemplacerUnIntervenant;
 import ca.vinaitsolution.telesoin.application.planification.SourcesDeLaContinuite;
@@ -108,6 +111,21 @@ public class ConfigurationPlanification {
                         AdaptateursDeLaCompositionDesRoutes.categories(profils, comptes),
                         AdaptateursDeLaCompositionDesRoutes.regles(parametres, referentiels))),
                 new EcritureNotifiee(transaction, notifications));
+    }
+
+    /**
+     * Reprendre les tracés manquants des plans antérieurs au tracé (critère 6.3, ADR-0144) : le même moteur
+     * d'itinéraires que la planification, par lots bornés; sans moteur configuré, la reprise ne fait rien et le dit.
+     */
+    @Bean
+    @SuppressWarnings("java:S107") // Configuration déclarative : chaque dépendance arrive par injection.
+    public ReconstituerLesTraces reconstituerLesTraces(@Value("${telesoin.routes.itineraires:}") String itineraires,
+                                                       @Value("${telesoin.routes.reprise-des-traces.lot:100}") int lot,
+                                                       DepotTracesReconstituees traces, DepotLieux lieux,
+                                                       DepotPortsDAttache portsDAttache,
+                                                       DepotEtablissements etablissements) {
+        return new ReconstituerLesTraces(sources, new ReconstituerLesTraces.Registres(traces, lieux, portsDAttache,
+                etablissements), ConfigurationDesRoutes.serviceDesTraces(itineraires), new TailleDeLot(lot));
     }
 
     /** Appliquer le plan de routes aux assignations et aviser les intervenants touchés (critère 6.5, ADR-0069). */

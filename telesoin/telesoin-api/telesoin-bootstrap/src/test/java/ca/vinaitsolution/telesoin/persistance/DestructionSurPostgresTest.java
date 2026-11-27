@@ -855,7 +855,10 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         "gabarit_de_plan", "gabarit_de_plan_activation",
                         // Critère 4.2 (194, ADR-0142) : inscriptions en registre des versions de plan, en ajout seul
                         // comme le reste du plan; effacées avec l'usager ou l'établissement.
-                        "plan_intervention_inscription");
+                        "plan_intervention_inscription",
+                        // Critère 6.3 (196, ADR-0144) : tracés reconstitués des plans antérieurs au tracé et journal
+                        // de leur reprise, en ajout seul; effacés avec l'établissement (ils ne nomment aucun usager).
+                        "trace_reconstituee", "reprise_des_traces");
         List<String> fonctions = jdbc.queryForList("select prosrc from pg_proc where proname in "
                 + "('journal_en_ajout_seul', 'registre_securite_en_ajout_seul', 'cycle_de_vie_en_ajout_seul', "
                 + "'configuration_versionnee_en_ajout_seul', 'historique_clinique_en_ajout_seul', "

@@ -146,7 +146,7 @@ mènerait est laissé de côté. Il est chiffré au coffre avec le reste du paqu
   jour sur son appareil, sur le même fond auto-hébergé, sans service tiers; la liste reste l'alternative accessible et
   hors ligne.
 - Négatives : une requête au moteur par route tracée (quelques millisecondes sur OSRM); les plans antérieurs restent
-  en ligne droite; la carte mobile exige une **construction native** (EAS ou `expo prebuild`) — Expo Go ne l'affiche
+  en ligne droite (repris après coup par l'ADR-0144, sans réécrire leur version); la carte mobile exige une **construction native** (EAS ou `expo prebuild`) — Expo Go ne l'affiche
   pas et le dit; l'onglet sans réseau n'a pas de carte (aucune tuile n'est gardée hors ligne, par choix de
   minimisation et de sobriété).
 - `npm audit` : la dépendance n'ajoute aucune vulnérabilité propre; celles signalées viennent de l'outillage Expo

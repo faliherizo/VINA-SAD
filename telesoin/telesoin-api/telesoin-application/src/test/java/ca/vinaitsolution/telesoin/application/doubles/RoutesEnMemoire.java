@@ -9,7 +9,12 @@ import ca.vinaitsolution.telesoin.domain.route.Coordonnees;
 import ca.vinaitsolution.telesoin.domain.route.DepotAvisDAffectation;
 import ca.vinaitsolution.telesoin.domain.route.DepotJustificationsDEcart;
 import ca.vinaitsolution.telesoin.domain.route.DepotLieux;
+import ca.vinaitsolution.telesoin.domain.route.BilanDeReprise;
 import ca.vinaitsolution.telesoin.domain.route.DepotRoutes;
+import ca.vinaitsolution.telesoin.domain.route.DepotTracesReconstituees;
+import ca.vinaitsolution.telesoin.domain.route.ReconstitutionDeTrace;
+import ca.vinaitsolution.telesoin.domain.route.RouteSansTrace;
+import ca.vinaitsolution.telesoin.domain.route.TailleDeLot;
 import ca.vinaitsolution.telesoin.domain.route.JustificationDEcart;
 import ca.vinaitsolution.telesoin.domain.route.MatriceDeDeplacements;
 import ca.vinaitsolution.telesoin.domain.route.PlanDeRoutes;
@@ -41,6 +46,8 @@ public final class RoutesEnMemoire {
     public static final class Plans implements DepotRoutes {
         public final List<VersionDePlan> versions = new ArrayList<>();
         public final Map<UUID, Optional<String>> verrous = new HashMap<>();
+        /** Les tracés reconstitués après coup (ADR-0144), par « version/intervenant » : lus à côté de la version. */
+        public final Map<String, TraceDeRoute> reconstitues = new HashMap<>();
 
         @Override
         public void ajouter(VersionDePlan version) {
@@ -50,7 +57,17 @@ public final class RoutesEnMemoire {
         @Override
         public Optional<VersionDePlan> derniere(ContexteAutorisation contexte, IdentifiantEquipe equipe, LocalDate jour) {
             return versions.stream().filter(v -> v.equipe().equals(equipe) && v.jour().equals(jour))
-                    .max(Comparator.comparingInt(VersionDePlan::numero));
+                    .max(Comparator.comparingInt(VersionDePlan::numero)).map(this::avecLesReconstitues);
+        }
+
+        /** Comme le dépôt JDBC : le tracé gardé avec la version, à défaut celui reconstitué. */
+        private VersionDePlan avecLesReconstitues(VersionDePlan version) {
+            List<PlanDeRoutes.Route> routes = version.plan().routes().stream().map(route -> route.trace().isPresent()
+                    ? route : Optional.ofNullable(reconstitues.get(version.identifiant() + "/" + route.intervenant()))
+                    .map(route::avecTrace).orElse(route)).toList();
+            return new VersionDePlan(version.identifiant(), version.etablissement(), version.equipe(), version.jour(),
+                    version.numero(), version.origine(), version.par(), version.le(), version.motif(),
+                    new PlanDeRoutes(routes, version.plan().nonAffectees()));
         }
 
         @Override
@@ -74,6 +91,52 @@ public final class RoutesEnMemoire {
             occurrences.forEach(occurrence -> verrous.getOrDefault(occurrence, Optional.empty())
                     .ifPresent(intervenant -> lus.put(occurrence, intervenant)));
             return lus;
+        }
+    }
+
+    /**
+     * Tracés reconstitués et journal de la reprise en mémoire (ADR-0144), fidèles au dépôt JDBC : les routes sans
+     * tracé jamais reprises, des plus anciennes aux plus récentes; une route ne se consigne qu'une fois.
+     */
+    public static final class Traces implements DepotTracesReconstituees {
+        private final Plans plans;
+        public final List<ReconstitutionDeTrace> consignees = new ArrayList<>();
+        public final List<BilanDeReprise> journal = new ArrayList<>();
+
+        public Traces(Plans plans) {
+            this.plans = plans;
+        }
+
+        @Override
+        public List<RouteSansTrace> sansTrace(ContexteAutorisation contexte, TailleDeLot lot) {
+            return plans.versions.stream().filter(version -> version.etablissement().equals(contexte.etablissement()))
+                    .sorted(Comparator.comparing(VersionDePlan::jour).thenComparing(VersionDePlan::le))
+                    .flatMap(version -> version.plan().routes().stream().filter(route -> route.trace().isEmpty())
+                            .filter(route -> !consignee(version.identifiant(), route.intervenant()))
+                            .map(route -> new RouteSansTrace(version.identifiant(), version.equipe(), version.jour(),
+                                    route)))
+                    .limit(lot.valeur()).toList();
+        }
+
+        @Override
+        public boolean consigner(ContexteAutorisation contexte, ReconstitutionDeTrace reconstitution) {
+            if (consignee(reconstitution.version(), reconstitution.intervenant())) {
+                return false;
+            }
+            consignees.add(reconstitution);
+            reconstitution.trace().ifPresent(trace -> plans.reconstitues.put(reconstitution.version() + "/"
+                    + reconstitution.intervenant(), trace));
+            return true;
+        }
+
+        @Override
+        public void journaliser(BilanDeReprise bilan) {
+            journal.add(bilan);
+        }
+
+        private boolean consignee(UUID version, String intervenant) {
+            return consignees.stream().anyMatch(une -> une.version().equals(version)
+                    && une.intervenant().equals(intervenant));
         }
     }
 
