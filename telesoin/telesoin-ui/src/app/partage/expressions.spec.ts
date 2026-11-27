@@ -91,14 +91,15 @@ function variable(decrite: Variable): Valeur {
 }
 
 /**
- * Cas partagés avec le serveur (ADR-0032) : le même fichier JSON est rejoué par
- * {@code ExpressionsCasPartagesTest}. Si l'évaluateur du navigateur s'écarte de celui du serveur, l'une
- * des deux suites échoue.
+ * Vecteurs de conformité communs (ADR-0032, ADR-0140) : le même fichier JSON, rangé hors des modules, est rejoué par
+ * {@code ExpressionsCasPartagesTest} (serveur) et par l'évaluateur de l'application mobile. Si l'évaluateur du
+ * navigateur s'écarte de celui du serveur, l'une des suites échoue.
  */
 describe('Langage d’expressions — cas partagés avec le serveur', () => {
   it('lit tous les cas du fichier commun', () => {
-    expect(cas.expressions.length).toBeGreaterThan(100);
-    expect(cas.formulaires.length).toBeGreaterThanOrEqual(5);
+    expect(cas.versionDuLangage).toBe(1);
+    expect(cas.expressions.length).toBeGreaterThanOrEqual(150);
+    expect(cas.formulaires.length).toBeGreaterThanOrEqual(10);
   });
 
   for (const unCas of cas.expressions as unknown as readonly CasDExpression[]) {

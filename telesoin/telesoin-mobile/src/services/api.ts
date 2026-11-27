@@ -28,6 +28,7 @@ import { FILE_DES_MESURES } from './file-envoi';
 import { RACINE_PAR_DEFAUT } from './serveur';
 import { PaquetDeTournee, ReponseDeSynchronisation, SaisieDeTerrain } from '../intervenant/contrats';
 import { CommandeConstatEnLigne, OccurrenceEnLigne } from '../intervenant/preuves';
+import { VERSION_DU_LANGAGE } from '../intervenant/langage/expression';
 
 /**
  * Accès à l'API de la plateforme.
@@ -771,10 +772,12 @@ export function appelAAnnoncer(ouverts: readonly AppelOuvert[]): AppelOuvert | n
 
 /**
  * Paquet de tournée de l'intervenant connecté (lot F, ADR-0050) : ses visites et, pour chaque usager
- * visité, ce que la visite exige de savoir. Rangé chiffré par le coffre, effacé à son échéance.
+ * visité, ce que la visite exige de savoir. Rangé chiffré par le coffre, effacé à son échéance. L'appareil annonce la
+ * version du langage d'expressions qu'il évalue (ADR-0140) : un formulaire qui en exige une plus récente arrive nommé,
+ * sans se remplir hors ligne.
  */
 export async function chargerLaTournee(): Promise<PaquetDeTournee> {
-  return lire<PaquetDeTournee>('/api/terrain/tournee');
+  return lire<PaquetDeTournee>(`/api/terrain/tournee?langage=${VERSION_DU_LANGAGE}`);
 }
 
 /**

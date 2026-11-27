@@ -14,7 +14,9 @@ import ca.vinaitsolution.telesoin.domain.questionnaire.ConditionAffichage;
 import ca.vinaitsolution.telesoin.domain.questionnaire.Destination;
 import ca.vinaitsolution.telesoin.domain.questionnaire.ProprietesDuChamp;
 import ca.vinaitsolution.telesoin.domain.questionnaire.Question;
+import ca.vinaitsolution.telesoin.domain.questionnaire.Section;
 import ca.vinaitsolution.telesoin.domain.questionnaire.TypeQuestion;
+import ca.vinaitsolution.telesoin.domain.questionnaire.ValidationCroisee;
 import ca.vinaitsolution.telesoin.domain.questionnaire.VersionQuestionnaire;
 import ca.vinaitsolution.telesoin.domain.questionnaire.expression.Expression;
 import ca.vinaitsolution.telesoin.domain.servicerendu.ModeDeConfirmation;
@@ -66,15 +68,45 @@ class AdaptateursDesFormulairesDeTerrainTest {
                     .containsExactly("CANNE", "MARCHETTE");
         });
 
-        VersionQuestionnaire calcul = new VersionQuestionnaire("IMC", 1, "IMC", List.of(
-                new Question("POIDS", "Poids", null, TypeQuestion.NUMERIQUE, List.of(), true),
-                new Question("IMC", "IMC", null, TypeQuestion.CALCUL, List.of(), false, null,
-                        new ProprietesDuChamp(null, null, Expression.analyser("POIDS / 2"), null))),
-                List.of(), LE, Destination.INTERVENANT);
-        assertThat(AdaptateursDesFormulairesDeTerrain.formulaire(calcul)).satisfies(enLigne -> {
-            assertThat(enLigne.remplissable()).isFalse();
-            assertThat(enLigne.questions()).isEmpty();
-        });
+        VersionQuestionnaire prerempli = new VersionQuestionnaire("NOM", 1, "Nom", List.of(
+                new Question("NOM", "Nom", null, TypeQuestion.TEXTE, List.of(), false, null,
+                        new ProprietesDuChamp(null, null, null, "USAGER.NOM"))), List.of(), LE, Destination.INTERVENANT);
+        assertThat(AdaptateursDesFormulairesDeTerrain.formulaire(prerempli)).as("ADR-0140 : préremplissage en ligne")
+                .satisfies(enLigne -> {
+                    assertThat(enLigne.remplissable()).isFalse();
+                    assertThat(enLigne.questions()).isEmpty();
+                });
+    }
+
+    @Test
+    @DisplayName("ADR-0140 : calcul, section répétée, condition et validation croisée partent avec leurs expressions")
+    void formulaireAExpressions() {
+        VersionQuestionnaire plaies = new VersionQuestionnaire("PLAIES", 3, "Plaies", List.of(
+                new Question("GRAVE", "Grave?", null, TypeQuestion.OUI_NON, List.of(), false),
+                new Question("SURFACE", "Surface", null, TypeQuestion.NUMERIQUE, List.of(), true, null,
+                        new ProprietesDuChamp("LIGNES", null, null, null)),
+                new Question("DETAIL", "Détail", null, TypeQuestion.TEXTE, List.of(), false, null,
+                        new ProprietesDuChamp("LIGNES", Expression.analyser("GRAVE"), null, null)),
+                new Question("TOTAL", "Total", null, TypeQuestion.CALCUL, List.of(), false, null,
+                        new ProprietesDuChamp(null, null, Expression.analyser(" somme(SURFACE) "), null))),
+                List.of(), LE, Destination.INTERVENANT, List.of(Section.repetable("LIGNES", "Lignes", 4)),
+                List.of(ValidationCroisee.depuis("BORNE", "TOTAL <= 30", "Au plus 30 cm².", "TOTAL")),
+                Applicabilite.UNIVERSELLE);
+
+        FormulaireDeTournee emporte = AdaptateursDesFormulairesDeTerrain.formulaire(plaies);
+
+        assertThat(emporte.remplissable()).isTrue();
+        assertThat(emporte.langage()).isEqualTo(Expression.VERSION_DU_LANGAGE);
+        assertThat(emporte.questions()).extracting(FormulaireDeTournee.QuestionDeTournee::section)
+                .containsExactly(null, "LIGNES", "LIGNES", null);
+        assertThat(emporte.questions().get(2).afficherSi()).isEqualTo("GRAVE");
+        assertThat(emporte.questions().get(3).calcul()).as("le texte analysé, rogné").isEqualTo("somme(SURFACE)");
+        assertThat(emporte.questions().get(0).calcul()).isNull();
+        assertThat(emporte.sections()).containsExactly(new FormulaireDeTournee.SectionDeTournee("LIGNES", "Lignes",
+                true, 4));
+        assertThat(emporte.validations()).containsExactly(new FormulaireDeTournee.ValidationDeTournee("BORNE",
+                "TOTAL <= 30", "Au plus 30 cm².", "TOTAL"));
+        assertThat(emporte.pourUnAppareil(0).remplissable()).as("appareil antérieur à ADR-0140").isFalse();
     }
 
     @Test
@@ -88,8 +120,8 @@ class AdaptateursDesFormulairesDeTerrainTest {
     }
 
     @Test
-    @DisplayName("un formulaire réservé par sa règle d'applicabilité relève du moteur enrichi : il ne se remplit pas "
-            + "hors ligne")
+    @DisplayName("ADR-0140 : un formulaire réservé par sa règle d'applicabilité, que le serveur a jugé applicable en "
+            + "composant la tournée, se remplit hors ligne sans rien à évaluer sur l'appareil")
     void enrichiParSonApplicabilite() {
         VersionQuestionnaire cible = new VersionQuestionnaire("CHUTES-INF", 1, "Chutes (infirmières)",
                 List.of(Question.ouiNon("Q1", "Chute?", true)), List.of(), LE, Destination.INTERVENANT, List.of(),
@@ -98,7 +130,8 @@ class AdaptateursDesFormulairesDeTerrainTest {
         FormulaireDeTournee emporte = AdaptateursDesFormulairesDeTerrain.formulaire(cible);
 
         assertThat(cible.estEnrichie()).isTrue();
-        assertThat(emporte.remplissable()).isFalse();
+        assertThat(emporte.remplissable()).isTrue();
+        assertThat(emporte.langage()).isZero();
         assertThat(emporte.code()).isEqualTo("CHUTES-INF");
     }
 

@@ -69,8 +69,22 @@ public class TelechargerLaTournee {
         this.regles = regles;
     }
 
+    /** Le paquet d'un appareil qui n'annonce pas de langage d'expressions — toute version antérieure à ADR-0140. */
     @Journalise(ActeJournalise.TELECHARGER_LA_TOURNEE)
     public VuePaquet telecharger(ContexteAutorisation contexte) {
+        return composer(contexte, 0);
+    }
+
+    /**
+     * @param langageDeLAppareil version du langage d'expressions que l'appareil évalue (ADR-0140) : un formulaire qui en
+     *                           exige une plus récente est emporté nommé, sans se remplir hors ligne
+     */
+    @Journalise(ActeJournalise.TELECHARGER_LA_TOURNEE)
+    public VuePaquet telecharger(ContexteAutorisation contexte, int langageDeLAppareil) {
+        return composer(contexte, langageDeLAppareil);
+    }
+
+    private VuePaquet composer(ContexteAutorisation contexte, int langageDeLAppareil) {
         contexte.exigerPermission(CONSULTER, Role.ROLE_TS_INTERVENANT);
         ReglesDeLaTournee reglesDuJour = regles.apply(contexte.etablissement());
         LocalDate aujourdHui = calendrier.aujourdHui(contexte.etablissement());
@@ -84,11 +98,11 @@ public class TelechargerLaTournee {
                 : lectures.dossiers().dossiers(contexte, usagersVisites);
 
         Map<IdentifiantUsager, List<FormulaireDeTournee>> formulaires = new LinkedHashMap<>();
-        dossiers.keySet().forEach(usager -> formulaires.put(usager, lectures.formulaires().applicables(contexte,
-                usager)));
+        dossiers.keySet().forEach(usager -> formulaires.put(usager, lectures.formulaires().applicables(contexte, usager)
+                .stream().map(formulaire -> formulaire.pourUnAppareil(langageDeLAppareil)).toList()));
 
         return new VuePaquet(contexte.identifiantUtilisateur(), aujourdHui, dernierJour, maintenant,
-                reglesDuJour.expiration(maintenant),
+                reglesDuJour.expiration(maintenant), calendrier.horlogeDe(contexte.etablissement()).getZone().getId(),
                 visites.stream().map(visite -> vue(contexte, visite)).toList(),
                 usagersVisites.stream().map(dossiers::get).filter(Objects::nonNull)
                         .map(dossier -> vue(dossier, formulaires.getOrDefault(dossier.usager(), List.of()))).toList(),

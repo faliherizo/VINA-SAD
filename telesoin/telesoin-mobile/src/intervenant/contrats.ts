@@ -41,19 +41,48 @@ export interface PlanDeTournee {
 
 /**
  * Types qu'une question de la tournée peut porter : ceux de l'application de l'usager, plus la date (« AAAA-MM-JJ ») et
- * le choix multiple (codes séparés par des virgules), saisis hors ligne depuis ADR-0129. La valeur calculée n'en est
- * pas : le formulaire qui en porte reste en ligne.
+ * le choix multiple (codes séparés par des virgules), saisis hors ligne depuis ADR-0129, et la valeur calculée, évaluée
+ * sur l'appareil depuis ADR-0140.
  */
-export type TypeDeQuestionDeTournee = TypeQuestion | 'DATE' | 'CHOIX_MULTIPLE';
+export type TypeDeQuestionDeTournee = TypeQuestion | 'DATE' | 'CHOIX_MULTIPLE' | 'CALCUL';
 
 export interface QuestionDeTournee extends Omit<QuestionADEmander, 'type'> {
   readonly type: TypeDeQuestionDeTournee;
+  /** Code de sa section; absent hors section (ADR-0140). */
+  readonly section?: string | null;
+  /** Expression qui décide si elle est posée; absente si elle l'est toujours. */
+  readonly afficherSi?: string | null;
+  /** Expression de sa valeur, pour une question calculée. */
+  readonly calcul?: string | null;
+}
+
+/** Une section; répétable, elle se remplit en lignes `CODE[1]` à `CODE[maximum]`. */
+export interface SectionDeTournee {
+  readonly code: string;
+  readonly libelle: string;
+  readonly repetable: boolean;
+  readonly maximum: number;
+}
+
+/** Une validation croisée : fausse, son message s'affiche sous la question désignée. */
+export interface ValidationDeTournee {
+  readonly code: string;
+  readonly expression: string;
+  readonly message: string;
+  readonly codeQuestion: string;
 }
 
 /** Un formulaire emporté; sans questions s'il ne se remplit qu'en ligne. */
 export interface FormulaireDeTournee extends Omit<QuestionnaireAremplir, 'questions'> {
   readonly remplissable: boolean;
   readonly questions: readonly QuestionDeTournee[];
+  /**
+   * Version du langage d'expressions que le formulaire exige de l'appareil (ADR-0140); 0 ou absente s'il n'y a rien à
+   * évaluer. Plus récente que celle de l'appareil, le formulaire ne se remplit pas ici, et l'écran le dit.
+   */
+  readonly langage?: number;
+  readonly sections?: readonly SectionDeTournee[];
+  readonly validations?: readonly ValidationDeTournee[];
 }
 
 export interface DossierDeTournee {
@@ -85,6 +114,11 @@ export interface PaquetDeTournee {
    */
   readonly trajet?: TrajetDeTournee | null;
   readonly formulaires?: readonly FormulaireDeTournee[];
+  /**
+   * Fuseau de l'établissement (« America/Toronto ») : `aujourdhui()` des calculs hors ligne y est lu, comme le serveur
+   * le relira au rejeu (ADR-0140); absent d'un serveur antérieur.
+   */
+  readonly fuseau?: string;
 }
 
 /** Une visite de la route, à son rang (1 : la première), localisée à l'adresse déjà emportée avec elle. */

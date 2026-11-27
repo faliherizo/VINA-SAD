@@ -140,7 +140,7 @@ l'usager. **Hors ligne** = disponible sans réseau.
 | Espace usager (mon suivi, personnes accompagnées) | ✔ | ✔ | — | ✘ |
 | Communication et rappels (messagerie, appels, horaire des rappels) | ✔ (appels compris) | ✔ (appels si caméra et micro) | Messages ✔, appels ✘ | ✘ |
 | Télésurveillance (tableau de bord, cohorte, tâches, protocoles) | ✔ | ✔ | Mes mesures ✔ | **Mobile : saisie des mesures mise en file chiffrée, envoyée au retour du réseau avec l'heure réelle de prise** (`local/file-des-mesures.ts`, ADR-0118) |
-| Tournée de l'intervenant (horaire, fiches, consignes, plans, formulaires, confirmation avec preuve, notes) | Agenda ✔ | Agenda ✔ | ✔ (rôle intervenant) | **Mobile : tout, chiffré au coffre, synchronisé au retour du réseau** (ADR-0050, ADR-0118); un formulaire enrichi se remplit en ligne |
+| Tournée de l'intervenant (horaire, fiches, consignes, plans, formulaires, confirmation avec preuve, notes) | Agenda ✔ | Agenda ✔ | ✔ (rôle intervenant) | **Mobile : tout, chiffré au coffre, synchronisé au retour du réseau** (ADR-0050, ADR-0118); formulaires à calculs, sections, conditions et validations croisées compris (ADR-0140); un formulaire prérempli du dossier se remplit en ligne |
 | Usagers, rattachements, consentements | ✔ | ✔ | — | ✘ |
 | Dossier de santé, plans, signatures | ✔ | ✔ | Ma santé ✔ | ✘ |
 | Demandes de services, listes d'attente | ✔ | ✔ | — | ✘ |
@@ -187,8 +187,9 @@ l'ordre de lecture et de tabulation.
    mobile (lot F, ADR-0050, ADR-0078, ADR-0118) — horaire, fiches, consignes, plans, formulaires simples,
    confirmation (avec preuve), notes, chiffrées et effacées à l'échéance, à la déconnexion ou à la révocation.
    Depuis l'ADR-0129, l'effacement sélectif se commande aussi par la console MDM (§ 4.1), et les dates et choix
-   multiples se remplissent hors ligne. Reste : un formulaire à calculs, sections, validations croisées ou règle
-   d'applicabilité, qui se remplit en ligne (le moteur d'expressions ne vit que sur le serveur).
+   multiples se remplissent hors ligne; depuis ADR-0140, calculs, sections répétées, conditions, validations croisées
+   et règle d'applicabilité aussi (langage d'expressions évalué sur l'appareil, vecteurs de conformité communs avec
+   le serveur). Reste : un formulaire prérempli d'une donnée du dossier, qui se remplit en ligne.
 3. **Pas d'appel audio ou vidéo dans l'application mobile** (caméra et micro bloqués); par le
    navigateur du téléphone, oui.
 4. ~~Application mobile en portrait seulement~~ : levée le 2026-11-24 (ADR-0085); les différences

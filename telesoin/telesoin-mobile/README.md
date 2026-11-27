@@ -195,10 +195,16 @@ ou en partie; un statut autre que « réalisé » exige un motif, et un motif ma
 (`src/intervenant/saisie.ts`). Le serveur rejoue chaque saisie avec ses propres règles et reste juge. Un
 paquet sans ces listes — serveur plus ancien — bloque la saisie et le dit : l'appareil n'invente aucun code.
 
-**Formulaires hors ligne (ADR-0118, ADR-0129).** Les formulaires de l'usager visité s'emportent et se
+**Formulaires hors ligne (ADR-0118, ADR-0129, ADR-0140).** Les formulaires de l'usager visité s'emportent et se
 remplissent sans réseau, dates (« AAAA-MM-JJ », jour existant) et choix multiples (cases à cocher, réponse « A,B »)
-compris; le serveur revalide tout au rejeu. Un formulaire à calculs, sections, validations croisées ou règle
-d'applicabilité est nommé « à remplir en ligne » : le moteur d'expressions ne vit que sur le serveur.
+compris, et — depuis ADR-0140 — calculs (affichés en direct), sections répétées (lignes ajoutées et retirées),
+conditions et validations croisées. L'appareil évalue le langage d'expressions des formulaires
+(`src/intervenant/langage/`, analyseur propre, sans `eval`), traduction de l'évaluateur du serveur, tenue identique
+par les vecteurs de conformité communs `../langage-d-expressions/vecteurs-de-conformite.json` que rejoue
+`langage-d-expressions.test.ts`. L'appareil annonce sa version du langage au téléchargement; un formulaire qui en
+exige une plus récente est nommé « mettez l'application à jour ». `aujourdhui()` est lu au fuseau de l'établissement
+que porte le paquet. Le serveur revalide tout au rejeu; un calcul qui y diffère passe en conflit, conservé. Seul un
+formulaire prérempli d'une donnée du dossier reste « à remplir en ligne ».
 
 **Configuration gérée par MDM (ADR-0129).** `src/geree/configuration-geree.ts` lit, derrière le port
 `SourceDeConfigurationGeree`, les clés `racineApi`, `etablissement` et `ordreDEffacement` poussées par la console :

@@ -4,8 +4,9 @@
  * <p>C'est la traduction, pas à pas, de l'évaluateur du serveur
  * ({@code domain/questionnaire/expression}) : même grammaire, mêmes bornes, mêmes positions d'erreur,
  * même arithmétique en double IEEE 754, même logique à trois valeurs, même écriture des nombres. Les
- * deux sont rejoués contre le même fichier de cas ({@code expressions-cas-partages.json}). Le serveur
- * fait foi et recalcule toujours; l'écran calcule pour guider la saisie.
+ * deux sont rejoués contre le même fichier de vecteurs
+ * ({@code telesoin/langage-d-expressions/vecteurs-de-conformite.json}, ADR-0140), comme l'évaluateur de
+ * l'application mobile. Le serveur fait foi et recalcule toujours; l'écran calcule pour guider la saisie.
  *
  * <p>Aucune expression n'est jamais passée à {@code eval} ni à {@code Function} : le texte est découpé
  * puis analysé en un arbre, et seul cet arbre est évalué. Les noms lus sont cherchés dans une

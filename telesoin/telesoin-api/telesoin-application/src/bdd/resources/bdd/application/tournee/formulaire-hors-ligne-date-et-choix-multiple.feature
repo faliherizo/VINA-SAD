@@ -7,9 +7,9 @@ Fonctionnalité: Dates et choix multiples remplis hors ligne pendant la visite (
   Contexte:
     Étant donné le formulaire "VISITE" à date et choix multiple et le formulaire "IMC" à valeur calculée
 
-  Scénario: CE-01 — la date et le choix multiple s'emportent, le calcul reste en ligne
+  Scénario: CE-01 — la date et le choix multiple s'emportent; le calcul aussi, depuis ADR-0140 (US-532)
     Alors le formulaire "VISITE" se remplit hors ligne
-    Et le formulaire "IMC" se remplit en ligne seulement
+    Et le formulaire "IMC" se remplit hors ligne
 
   Scénario: CE-02 — rempli hors ligne, le formulaire est versé avec ses réponses
     Quand l'intervenante synchronise "VISITE" rempli hors ligne avec la date "2027-02-28" et les aides "CANNE,MARCHETTE"

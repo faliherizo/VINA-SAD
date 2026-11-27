@@ -168,11 +168,6 @@ public class EtapesDuFormulaireHorsLigneEnrichi {
         assertThat(version(code).seRemplitHorsLigne()).isTrue();
     }
 
-    @Alors("le formulaire {string} se remplit en ligne seulement")
-    public void enLigne(String code) {
-        assertThat(version(code).seRemplitHorsLigne()).isFalse();
-    }
-
     @Quand("l'intervenante synchronise {string} rempli hors ligne avec la date {string} et les aides {string}")
     public void synchronise(String code, String date, String aides) {
         CommandeDeSaisie saisie = new CommandeDeSaisie(new OperationDeTerrain(UUID.randomUUID(),

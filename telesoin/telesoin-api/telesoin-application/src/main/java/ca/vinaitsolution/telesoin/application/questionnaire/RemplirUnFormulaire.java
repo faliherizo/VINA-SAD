@@ -12,6 +12,7 @@ import ca.vinaitsolution.telesoin.domain.partage.ModeCollecte;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.questionnaire.ConcordanceDesCalculs;
 import ca.vinaitsolution.telesoin.domain.questionnaire.CorrectionDeFiche;
 import ca.vinaitsolution.telesoin.domain.questionnaire.DepotCorrectionsDeFiches;
 import ca.vinaitsolution.telesoin.domain.questionnaire.DepotQuestionnaires;
@@ -21,6 +22,7 @@ import ca.vinaitsolution.telesoin.domain.questionnaire.VersionQuestionnaire;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -138,10 +140,15 @@ public class RemplirUnFormulaire {
         }
 
         // Les règles du moteur valent ici comme pour l'usager : parcours recalculé au serveur,
-        // obligatoires exigées, réponses hors parcours refusées.
+        // obligatoires exigées, réponses hors parcours refusées. « aujourdhui() » est le jour de la saisie au
+        // calendrier de l'établissement (ADR-0140) — celui qu'a lu l'appareil hors ligne, non celui du rejeu.
         ReponseQuestionnaire fiche = ReponseQuestionnaire.soumettre(version, new ReponseQuestionnaire.Soumission(
                 commande.usager(), contexte.etablissement(), rempliA, contexte.identifiantUtilisateur(),
-                ModeCollecte.SAISIE_INTERVENANT, commande.reponses()));
+                ModeCollecte.SAISIE_INTERVENANT, commande.reponses(),
+                LocalDate.ofInstant(rempliA, calendrier.horlogeDe(contexte.etablissement()).getZone())));
+        if (commande.horsLigne() != null) {
+            ConcordanceDesCalculs.exiger(version, commande.reponses(), fiche.reponses());
+        }
         depot.enregistrerReponse(fiche);
         return fiche.identifiant();
     }
