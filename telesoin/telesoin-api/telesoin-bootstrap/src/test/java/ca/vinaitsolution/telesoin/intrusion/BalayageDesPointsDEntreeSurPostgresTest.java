@@ -517,11 +517,19 @@ class BalayageDesPointsDEntreeSurPostgresTest extends SurPostgresReel {
     void matriceDAutorisation() throws IOException {
         ConstatsDIntrusion constats = new ConstatsDIntrusion(PANNES_DE_L_ENVIRONNEMENT.keySet());
         Map<String, Integer> bilan = new java.util.concurrent.ConcurrentSkipListMap<>();
+        // B vise d'abord les adresses à identifiant, puis seulement les collections. Ses créations portent les mêmes
+        // textes que ses adresses (un numéro de série, le code d'un territoire) : jouées avant, elles lui donneraient
+        // sa propre ressource sous la clé visée, et un 204 sur elle passerait pour une brèche (BOLA) selon l'ordre du
+        // balayage parallèle.
         parOperation(surface.operations(), operation -> {
             anonyme(constats, operation, bilan);
             sansHabilitation(constats, operation, bilan);
-            autreEtablissement(constats, operation, bilan);
+            if (operation.chemin().contains("{")) {
+                autreEtablissement(constats, operation, bilan);
+            }
         });
+        parOperation(surface.operations().stream().filter(operation -> !operation.chemin().contains("{")).toList(),
+                operation -> autreEtablissement(constats, operation, bilan));
         String rapport = "# Matrice d'autorisation — " + Instant.now() + "\n\nOpérations : "
                 + surface.operations().size() + "; opérations à identifiant réussies par A (témoin positif) : "
                 + reussiesParA.size() + "\n\n" + bilan.entrySet().stream().map(entree -> "- " + entree.getKey() + " : "
