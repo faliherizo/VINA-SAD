@@ -72,7 +72,7 @@ Colonnes : **Cas** (identifiant), **Menace**, **Outil**, **Critère de réussite
 
 | Cas | Menace | Outil | Critère de réussite | Essai |
 |---|---|---|---|---|
-| TI-INJ-01 | HQL/JPQL | Revue | Sans objet : aucun ORM (JDBC paramétré, `JdbcClient`); la charge SQL couvre le chemin réel | Balayage; `ReglesArchitectureTest` |
+| TI-INJ-01 | HQL/JPQL | Revue + Balayage | JPQL **statique** et paramétré (68 `@Query`/`createQuery`, ex. `DepotExtractionJpa`), aucune entrée concaténée; JDBC à paramètres nommés ailleurs (fragments internes seulement) | Balayage (les charges SQL traversent aussi les dépôts JPA) |
 | TI-INJ-02 | LDAP | Revue | Sans objet : aucun annuaire LDAP interrogé (fédération OIDC) | — |
 | TI-INJ-03 | Commande du système (`;touch /tmp/…`, `$(…)`, accents graves) | Balayage | Le fichier témoin n'existe pas après le balayage | Balayage › témoin de commande |
 | TI-INJ-04 | Expressions (SpEL `#{…}`, gabarits `${…}`, `{{…}}`) dont le **langage des formulaires** | Balayage | Le produit `1787569` (1337×1337) n'apparaît jamais dans une réponse | Balayage › évaluation |
@@ -195,6 +195,46 @@ documents à signer (type réel, taille), sécurité de l'ICP (`vinasign-icp`).
 | US-542 | `GardeDesAdressesSortantesTest`, `JetonsExternesAlteresTest` (infrastructure) | SSRF de la fédération; jetons OAuth altérés |
 | US-543 | `telesoin-ui/e2e/scenarios/intrusion-xss.spec.ts`; `intrusion/BalayageZapSurPostgresTest` (sur demande, `-Dintrusion.zap=true`) | Rendu des charges dans chaque écran, aux 4 largeurs, avec CSP; ZAP actif authentifié contre l'API démarrée par l'essai |
 
-## 6. Résultats
+## 6. Résultats (exécution du 2026-11-27, poste partagé, JDK 21, PostgreSQL 16 en conteneur)
 
-> Complété après exécution (voir ci-dessous).
+### 6.1 Chiffres
+
+| Essai | Exécution | Résultat |
+|---|---|---|
+| Balayage d'injection (US-540) | 625 opérations OpenAPI; ⟨REQ⟩ requêtes (10 charges, confusion de types, relecture); ⟨DUREE⟩ | ⟨INJ⟩ |
+| Matrice d'autorisation (US-541) | 625 opérations × 3 identités; 39 opérations à identifiant réussies par A et rejouées par B | ✅ 0 écart nouveau. Anonyme : 288 × 401, 324 × 403, 13 publiques sans donnée de A. Sans habilitation : 516 × 403, 31 × 400, 15 × 422, 10 × 404, 9 × 401, 3 lectures 2xx sans rien de A, 41 ouvertes à tout compte. Autre établissement : 11 ressources de A refusées, 26 lectures 2xx sans rien de A, **2 écritures acceptées : écart connu C-2026-006** |
+| XSS rendu (US-543), `intrusion-xss.spec.ts` | 65 écrans × 4 largeurs, sous la CSP de production | ✅ 65/65 : aucune exécution, aucun dialogue, aucun élément actif, aucune violation CSP, aucun débordement, axe-core sans violation; la charge est **affichée en texte** sur les 65 écrans (annotation `charge-affichee-en-texte`) |
+| Garde SSRF (US-542) | `GardeDesAdressesSortantesTest` (27), `ConfigurationFederationTest` (3) | ✅ ; couverture JaCoCo de `GardeDesAdressesSortantes` : 29/29 lignes, 33/34 branches |
+| Jetons OAuth altérés (US-542) | `JetonsExternesAlteresTest` (6) | ✅ aucune altération admise (aucune faille) |
+| Gestion des erreurs et en-têtes | `GestionnaireErreursTest` (11), `EncadrementDeSessionTest`, `RefusDuPareFeuApplicatifTest`, `TexteSansCaractereNulTest` | ✅ |
+| Non-régression | `IntrusionHttpSurPostgresTest` (15), `AuthentificationHttpTest`, `DescriptionOpenApiReserveeTest`, `FederationOidcTest`, `ReponsesAnormalesDuFournisseurTest`, tous les `*ArchitectureTest`, `LibellesDesEcransTest` | ✅ |
+| ZAP actif authentifié (US-543) | ⟨ZAP⟩ | ⟨ZAPR⟩ |
+
+### 6.2 Vulnérabilités trouvées et corrigées
+
+| # | Constat (essai qui l'a prouvé) | Gravité | Correctif | Preuve après correctif |
+|---|---|---|---|---|
+| V-1 | **SSRF de la fédération** : l'émetteur saisi à l'écran d'exploitation était joint tel quel; `http://127.0.0.1:<port>` admis en production, toute adresse interne en HTTPS, redirections suivies (`ConfigurationFederationTest` › emetteurInterneJamaisJoint) | Moyenne (rôle d'exploitation requis) | `GardeDesAdressesSortantes` sur le client de la fédération : adresses non publiques refusées, redirections non suivies; `telesoin.federation.reseaux-internes-permis` vrai seulement en `dev` et `test-postgres` | Le service interne reçoit 0 requête; témoin à 1 avec les réseaux permis |
+| V-2 | **Pannes 500 sur entrées hostiles** : identifiant texte non UUID, élément répété (`IllegalArgumentException`), corps non multipart (`MultipartException`), contrainte de la base — doublon, colonne trop courte (`DataIntegrityViolationException`) : 14 opérations en 500 à la matrice (balayage) | Faible (aucune trace exposée : `include-message: never`) — mais un 500 est une panne qu'un attaquant provoque à volonté et qui pollue la supervision | `GestionnaireErreurs` : 400, 400, 409, en `problem+json`, sans un mot de l'exception | Balayage : 0 panne hors environnement |
+| V-3 | **Octet nul (U+0000) dans un texte JSON** : échec du pilote PostgreSQL au cœur de la transaction, 500 (`POST /api/exploitation/modeles-de-parametrage`, charge `DELIMITEURS`) | Faible | `TexteSansCaractereNul` (module Jackson) : refus à la lecture du corps, 400 | Balayage : 0 panne |
+| V-4 | **Refus sans en-têtes de sécurité** : refus du pare-feu applicatif de Spring Security (`%25`, `%2F`… encodés) partis en page du conteneur; refus de `FiltreProtectionDesActions` (acte de signature sans preuve fraîche) sans `nosniff` | Faible | `RefusDuPareFeuApplicatif` (400 `problem+json` avec `nosniff`, `DENY`, `no-store`); en-têtes posés par `RefusDeSession.ecrire` | Balayage, `EncadrementDeSessionTest`, `RefusDuPareFeuApplicatifTest` |
+| V-5 | **Débordement sur téléphone d'un tableau réservé aux lecteurs d'écran** quand un nom de mesure est long (`table.ts-lecteur-ecran`, 441 px pour 390) — ergonomie, révélé par l'e2e XSS | Hors sécurité | `table.ts-lecteur-ecran { white-space: normal; }` (`styles/base.css`) | e2e XSS 65/65; `mise-en-page.spec.ts` (écrans touchés) 30/30 |
+
+### 6.3 Risques résiduels acceptés ou reportés
+
+| # | Écart | Décision et motif |
+|---|---|---|
+| R-1 | **C-2026-006** — une écriture au dossier n'exige pas que l'usager soit inscrit dans l'établissement de la session : B crée une ligne **de B** rattachée à l'identifiant d'un usager de A (problème de santé, brouillon de note) | **Reporté, Ouvert** au registre des correctifs. Intégrité seulement : rien de A n'est lu ni modifié (RLS, prouvé par la même matrice). Correctif structurel (portée du dossier, doubles d'essai de tous les cas d'utilisation du dossier) réservé à un lot dédié; la matrice le rapporte à chaque exécution et échoue sur tout nouvel écart |
+| R-2 | Page 400 du **connecteur Tomcat** (barre oblique ou contre-oblique encodée dans le chemin) sans `nosniff` | Accepté : page statique, aucun octet de la requête (vérifié par le balayage), servie derrière le relais nginx et la passerelle qui posent les en-têtes `always`; compté au rapport du balayage |
+| R-3 | Panne 500 de `POST /api/registre-usagers/index-patient/retenue` dans l'environnement d'essai | Accepté pour l'essai seulement : aucun coffre de clés configuré; la production refuse de démarrer sans coffre (ADR-0060) |
+| R-4 | Rebinding DNS entre la vérification de la garde SSRF et la connexion | Accepté : seconde ligne = pare-feu sortant de l'hébergement (fournisseurs déclarés) |
+| R-5 | Épinglage de certificat absent sur le mobile (TI-MOB-03) | Accepté : rotation des certificats de l'hébergeur et de l'organisme; `https://` imposé par la configuration gérée, validation TLS du système |
+| R-6 | Mots démesurés (sans espace) dans un texte saisi : la mise en page ne les coupe pas partout | Hors sécurité : les charges de l'e2e XSS sont gardées sous 25 caractères par mot; signalé à l'équipe de l'interface |
+| R-7 | Témoin positif de la matrice limité à 39 opérations à identifiant (les autres échouent dès la première passe de A, faute de données préalables cohérentes) | Les 586 autres opérations sont éprouvées par B sur des identifiants au hasard; enrichir le jeu d'amorçage du recensement relèverait la couverture BOLA |
+
+### 6.4 Ce qui n'a pas été vérifié ici
+
+- Test d'intrusion par un **organisme qualifié** (critère 16.2, PT-F03) : à faire avant la mise en production.
+- **TLS de l'hébergement** réel (PT-F04) : à la mise en service.
+- **VinaSign** côté serveur (§ 4.10) : hors de ce dépôt.
+- Flux **HL7/MLLP** et **SFTP I-CLSC** : couverts par leurs essais existants (taille, trames, échappement), non par le balayage HTTP.

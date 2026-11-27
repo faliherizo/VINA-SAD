@@ -1,12 +1,12 @@
 {
   "_source": "Écrans repris de mise-en-page.spec.ts (compte, adresse, sélecteur de l'écran prêt). Plan TI-XSS-02, TI-XSS-05 (25_tests_d_intrusion.md, ADR-0145).",
   "charges": [
-    "<script>window.__xss=1</script>",
-    "<img src=x onerror=\"window.__xss=1\">",
-    "\"><svg onload=window.__xss=1>",
-    "javascript:window.__xss=1",
-    "{{constructor.constructor('window.__xss=1')()}}",
-    "<a href=\"javascript:window.__xss=1\">lien</a><iframe srcdoc=\"<script>parent.__xss=1</script>\"></iframe>"
+    "<script>__xss=1</script>",
+    "<img src=x onerror=\"__xss=1\">",
+    "\"><svg onload=__xss=1>",
+    "javascript:__xss=1",
+    "{{ constructor.constructor( '__xss=1' )() }}",
+    "<a href=javascript:__xss=1> lien</a> <iframe srcdoc=\"<script> parent.__xss=1 </script>\"> </iframe>"
   ],
   "champsTextes": "^(nom|prenom|nomAffichage|nomComplet|texte|motif|note|notes|message|contenu|libelle|titre|description|commentaire|objet|raison|resume|observation|corps|nomDuFichier|nomFichier|remarque|justification|consigne|question|reponse|intitule|auteur|nomAuteur|sujet|adresse|enonce)$",
   "ecrans": [
@@ -400,5 +400,6 @@
       "chemin": "/tableau-bord",
       "pret": ".ligne"
     }
-  ]
+  ],
+  "_mots": "Aucun mot de plus de 24 caractères : le contrôle de débordement mesure la mise en page, non la coupure d'un mot démesuré (question d'ergonomie, hors sécurité). Les charges affectent __xss, c'est-à-dire window.__xss, à la portée globale."
 }

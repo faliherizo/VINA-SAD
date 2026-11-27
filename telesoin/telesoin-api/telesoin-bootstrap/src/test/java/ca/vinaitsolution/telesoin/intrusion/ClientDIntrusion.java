@@ -37,16 +37,20 @@ final class ClientDIntrusion {
     }
 
     private static final ObjectMapper JSON = new ObjectMapper();
-    private static final Duration DELAI = Duration.ofSeconds(30);
 
     private final RestTemplate http;
     private final String racine;
 
     ClientDIntrusion(int port) {
+        this(port, Duration.ofSeconds(60));
+    }
+
+    /** {@code delai} : durée maximale d'un échange (la première description OpenAPI se génère lentement). */
+    ClientDIntrusion(int port, Duration delai) {
         this.racine = "http://127.0.0.1:" + port;
         JdkClientHttpRequestFactory fabrique = new JdkClientHttpRequestFactory(HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(5)).followRedirects(HttpClient.Redirect.NEVER).build());
-        fabrique.setReadTimeout(DELAI);
+        fabrique.setReadTimeout(delai);
         this.http = new RestTemplate(fabrique);
         this.http.setErrorHandler(new ResponseErrorHandler() {
             @Override

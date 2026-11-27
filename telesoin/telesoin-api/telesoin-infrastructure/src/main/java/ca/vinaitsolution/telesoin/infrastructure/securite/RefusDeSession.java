@@ -20,6 +20,11 @@ final class RefusDeSession {
     static void ecrire(HttpServletResponse reponse, int statut, String code, String detail) throws IOException {
         reponse.setStatus(statut);
         reponse.setHeader(ENTETE, code);
+        // Écrit avant la chaîne des en-têtes de Spring Security : ses en-têtes de sécurité sont posés ici, sans quoi
+        // ce refus partait sans eux (balayage d'intrusion, TI-HDR-01, ADR-0145).
+        reponse.setHeader("X-Content-Type-Options", "nosniff");
+        reponse.setHeader("X-Frame-Options", "DENY");
+        reponse.setHeader("Cache-Control", "no-store");
         reponse.setContentType("application/problem+json;charset=UTF-8");
         reponse.getWriter().write("{\"status\":%d,\"code\":\"%s\",\"detail\":\"%s\"}"
                 .formatted(statut, code, detail.replace("\"", "'")));

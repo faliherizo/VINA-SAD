@@ -107,6 +107,12 @@ a:hover {
   border: 0;
 }
 
+/* Un tableau ignore la largeur de 1 px : sans retour à la ligne, une légende ou une cellule longue (nom de mesure
+   saisi, charge de l'essai d'intrusion US-543) élargissait la page sur un téléphone. */
+table.ts-lecteur-ecran {
+  white-space: normal;
+}
+
 /* Lien d'évitement : première tabulation de la page. */
 .ts-evitement {
   position: absolute;

@@ -116,11 +116,9 @@ class BalayageZapSurPostgresTest extends SurPostgresReel {
     }
 
     private void ecrireLaDescription(ClientDIntrusion client, Session session, Path fichier) throws IOException {
-        Reponse lue = null;
-        for (int essai = 0; essai < 5 && (lue == null || lue.code() == 0); essai++) {
-            lue = client.envoyer(HttpMethod.GET, new Requete(URI.create("/api/openapi"), new HttpHeaders(), null),
-                    session);
-        }
+        // La première génération de la description dépasse le délai d'un échange ordinaire.
+        Reponse lue = new ClientDIntrusion(port, Duration.ofMinutes(5)).envoyer(HttpMethod.GET,
+                new Requete(URI.create("/api/openapi"), new HttpHeaders(), null), session);
         assertThat(lue.code()).isEqualTo(200);
         ObjectNode description = (ObjectNode) JSON.readTree(lue.corps());
         ObjectNode chemins = (ObjectNode) description.path("paths");

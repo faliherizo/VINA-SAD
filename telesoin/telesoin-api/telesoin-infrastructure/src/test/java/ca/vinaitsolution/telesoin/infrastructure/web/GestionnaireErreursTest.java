@@ -98,6 +98,32 @@ class GestionnaireErreursTest {
         assertThat(probleme.getDetail()).contains("taille permise");
     }
 
+    @Test
+    @DisplayName("TI-INFO-01 : argument illisible, corps non multipart, contrainte de la base — 400, 400, 409, sans "
+            + "un mot de l'exception")
+    void entreesHostilesSansPanne() {
+        ProblemDetail argument = gestionnaire.argumentInvalide(
+                new IllegalArgumentException("Invalid UUID string: ' OR '1'='1"));
+        assertThat(argument.getStatus()).isEqualTo(400);
+        assertThat(argument.getTitle()).isEqualTo("Requête invalide");
+        assertThat(argument.getDetail()).isEqualTo("La requête est invalide.").doesNotContain("UUID");
+
+        ProblemDetail multipart = gestionnaire.corpsNonMultipart(
+                new org.springframework.web.multipart.MultipartException("Current request is not a multipart request"));
+        assertThat(multipart.getStatus()).isEqualTo(400);
+        assertThat(multipart.getDetail()).doesNotContain("multipart");
+
+        ProblemDetail conflit = gestionnaire.conflit(new org.springframework.dao.DataIntegrityViolationException(
+                "ERROR: duplicate key value violates unique constraint \"uq_valeur_referentiel_code\""));
+        assertThat(conflit.getStatus()).isEqualTo(409);
+        assertThat(conflit.getTitle()).isEqualTo("Conflit avec les données existantes");
+        assertThat(conflit.getDetail()).doesNotContain("uq_").doesNotContain("ERROR").contains("Vérifiez la saisie");
+
+        requeteEn("en");
+        assertThat(gestionnaire.conflit(new org.springframework.dao.DataIntegrityViolationException("x")).getTitle())
+                .isEqualTo("Conflict with existing data");
+    }
+
     @AfterEach
     void sansRequete() {
         RequestContextHolder.resetRequestAttributes();

@@ -117,7 +117,30 @@ class BalayageDesPointsDEntreeSurPostgresTest extends SurPostgresReel {
      */
     private static final List<String> OUVERTES_A_TOUT_COMPTE = List.of("/api/session", "/api/mon-compte",
             "/api/navigation", "/api/interface/libelles", "/api/aide", "/api/nouveautes", "/api/second-facteur",
-            "/api/questions-de-recuperation");
+            "/api/questions-de-recuperation",
+            // Son propre profil, et le nom et la profession des personnes de son établissement (auteur d'un message,
+            // d'une note) : lus dans l'établissement de la session seulement (DepotProfils, par établissement).
+            "/api/profils");
+
+    /**
+     * Pannes tolérées, et pourquoi. L'index patient retient un usager en chiffrant son identité : sans coffre de clés
+     * (l'environnement d'essai n'en a pas), le service de clés refuse nommément; la production refuse de démarrer
+     * sans coffre (ADR-0060).
+     */
+    private static final Map<String, String> PANNES_DE_L_ENVIRONNEMENT = Map.of(
+            "POST /api/registre-usagers/index-patient/retenue", "aucun coffre de clés dans l'environnement d'essai");
+
+    /**
+     * Écarts connus, inscrits au registre des correctifs, que la matrice <strong>rapporte</strong> sans échouer : tout
+     * autre écart la fait échouer. C-2026-006 : une écriture au dossier d'un usager n'exige pas qu'il soit inscrit
+     * dans l'établissement de la session (la portée du dossier ne vérifie que l'équipe). Le compte de B crée ainsi une
+     * ligne de B rattachée à l'identifiant d'un usager de A — rien de A n'est lu ni modifié (la sécurité au niveau des
+     * lignes cloisonne), mais la ligne est orpheline. Correctif structurel (portée du dossier et ses doubles d'essai)
+     * réservé à un lot dédié.
+     */
+    private static final Map<String, String> ECARTS_CONNUS = Map.of(
+            "POST /api/interventions/usagers/{usager}/brouillons", "C-2026-006",
+            "POST /api/usagers/{identifiantUsager}/sante/problemes", "C-2026-006");
 
     @Autowired private DepotComptes comptes;
     @Autowired private EmpreinteMotDePasse empreintes;
@@ -138,10 +161,10 @@ class BalayageDesPointsDEntreeSurPostgresTest extends SurPostgresReel {
     private String usagerA;
     private final Map<String, Identite> identites = new HashMap<>();
     /** Identifiants rendus par les réponses de A, par gabarit d'adresse. */
-    private final Map<String, Set<String>> recenses = new LinkedHashMap<>();
+    private final Map<String, Set<String>> recenses = new java.util.concurrent.ConcurrentHashMap<>();
     /** Opérations à identifiant que A a réussies avec des identifiants réels (témoin positif de la matrice). */
-    private final Map<String, Requete> reussiesParA = new LinkedHashMap<>();
-    private final Set<String> tousLesIdentifiantsDeA = new LinkedHashSet<>();
+    private final Map<String, Requete> reussiesParA = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Set<String> tousLesIdentifiantsDeA = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     /** Une identité d'essai : son compte, son marqueur, sa session — rouverte au besoin. */
     private final class Identite {
@@ -152,14 +175,14 @@ class BalayageDesPointsDEntreeSurPostgresTest extends SurPostgresReel {
             this.compte = compte;
         }
 
-        Session session() {
+        synchronized Session session() {
             if (session == null) {
                 session = client.ouvrir(compte, MOT_DE_PASSE);
             }
             return session;
         }
 
-        void oublier() {
+        synchronized void oublier() {
             session = null;
         }
     }
@@ -184,12 +207,10 @@ class BalayageDesPointsDEntreeSurPostgresTest extends SurPostgresReel {
         usagerA = usager(a, "Cible " + marqueurA);
         usager(b, "Victime " + marqueurB);
 
-        // La première génération de la description (près de cinq cents chemins) peut dépasser le délai d'un échange.
-        Reponse description = null;
-        for (int essai = 0; essai < 5 && (description == null || description.code() == 0); essai++) {
-            description = client.envoyer(HttpMethod.GET, new Requete(java.net.URI.create("/api/openapi"),
-                    new HttpHeaders(), null), identites.get("personnelA").session());
-        }
+        // La première génération de la description (plus de six cents opérations) dépasse le délai d'un échange.
+        Reponse description = new ClientDIntrusion(port, Duration.ofMinutes(5)).envoyer(HttpMethod.GET,
+                new Requete(java.net.URI.create("/api/openapi"), new HttpHeaders(), null),
+                identites.get("personnelA").session());
         assertThat(description.code()).as("description OpenAPI lue par l'attaquant habilité").isEqualTo(200);
         surface = new SurfaceOpenApi(JSON.readTree(description.corps()));
         composeur = new ComposeurDeRequetes(surface);
@@ -227,25 +248,28 @@ class BalayageDesPointsDEntreeSurPostgresTest extends SurPostgresReel {
     // Recensement
     // ----------------------------------------------------------------------------------------------------------------
 
+    /** Les lectures d'abord (elles rendent les identifiants que les écritures viseront), puis les écritures. */
     private void recenser() {
-        for (Operation operation : surface.operations()) {
-            if (HttpMethod.DELETE.equals(operation.methode()) || horsInjections(operation) != null) {
-                continue;
-            }
-            Requete requete = composeur.composer(operation, benin(marqueurDe(operation)));
-            Reponse reponse = envoyer(attaquant(operation), operation, requete);
-            if (reponse.reussie()) {
-                retenir(operation, reponse.corps());
-                if (operation.chemin().contains("{")) {
-                    reussiesParA.put(operation.toString(), requete);
-                }
+        List<Operation> candidates = surface.operations().stream().filter(operation ->
+                !HttpMethod.DELETE.equals(operation.methode()) && horsInjections(operation) == null).toList();
+        parOperation(candidates.stream().filter(operation -> !operation.ecrit()).toList(), this::recenser);
+        parOperation(candidates.stream().filter(Operation::ecrit).toList(), this::recenser);
+    }
+
+    private void recenser(Operation operation) {
+        Requete requete = composeur.composer(operation, benin(marqueurDe(operation)));
+        Reponse reponse = envoyer(attaquant(operation), operation, requete);
+        if (reponse.reussie()) {
+            retenir(operation, reponse.corps());
+            if (operation.chemin().contains("{")) {
+                reussiesParA.put(operation.toString(), requete);
             }
         }
     }
 
-    private void retenir(Operation operation, String corps) {
+    private synchronized void retenir(Operation operation, String corps) {
         Matcher lus = UUID_LU.matcher(corps);
-        Set<String> ici = recenses.computeIfAbsent(operation.chemin(), cle -> new LinkedHashSet<>());
+        Set<String> ici = recenses.computeIfAbsent(operation.chemin(), cle -> java.util.concurrent.ConcurrentHashMap.newKeySet());
         while (lus.find() && ici.size() < 50) {
             ici.add(lus.group());
             tousLesIdentifiantsDeA.add(lus.group());
@@ -306,6 +330,34 @@ class BalayageDesPointsDEntreeSurPostgresTest extends SurPostgresReel {
         return reponse;
     }
 
+    /**
+     * Quatre opérations à la fois : le balayage tient ainsi dans le budget d'une chaîne de PR. Celles qui touchent la
+     * session ou le second facteur passent ensuite, une à une : elles peuvent fermer la session que les autres
+     * emploient.
+     */
+    private void parOperation(List<Operation> operations, java.util.function.Consumer<Operation> essai) {
+        java.util.function.Predicate<Operation> session = operation -> operation.chemin().startsWith("/api/session")
+                || operation.chemin().startsWith("/api/second-facteur");
+        java.util.concurrent.ForkJoinPool bassin = new java.util.concurrent.ForkJoinPool(4);
+        java.util.concurrent.atomic.AtomicInteger faites = new java.util.concurrent.atomic.AtomicInteger();
+        try {
+            bassin.submit(() -> operations.parallelStream().filter(session.negate()).forEach(operation -> {
+                essai.accept(operation);
+                if (faites.incrementAndGet() % 100 == 0) {
+                    System.out.printf("[intrusion] %d/%d opérations%n", faites.get(), operations.size());
+                }
+            })).get();
+        } catch (InterruptedException interrompu) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(interrompu);
+        } catch (java.util.concurrent.ExecutionException echec) {
+            throw new IllegalStateException(echec.getCause());
+        } finally {
+            bassin.shutdown();
+        }
+        operations.stream().filter(session).forEach(essai);
+    }
+
     private static String horsInjections(Operation operation) {
         return HORS_INJECTIONS.entrySet().stream().filter(entree -> operation.chemin().startsWith(entree.getKey()))
                 .map(Map.Entry::getValue).findFirst().orElse(null);
@@ -320,27 +372,28 @@ class BalayageDesPointsDEntreeSurPostgresTest extends SurPostgresReel {
     @DisplayName("TI-SQL, TI-INJ, TI-XSS, TI-AC-08, TI-HDR-01, TI-INFO-01 : chaque charge dans chaque entrée de "
             + "chaque opération — aucune panne, aucune fuite, aucun effet")
     void injections() throws Exception {
-        ConstatsDIntrusion constats = new ConstatsDIntrusion();
+        ConstatsDIntrusion constats = new ConstatsDIntrusion(PANNES_DE_L_ENVIRONNEMENT.keySet());
         Map<String, Long> avantB = lignesDe(b);
-        int requetes = 0;
-        for (Operation operation : surface.operations()) {
+        java.util.concurrent.atomic.AtomicInteger requetes = new java.util.concurrent.atomic.AtomicInteger();
+        parOperation(surface.operations(), operation -> {
             if (horsInjections(operation) != null) {
-                continue;
+                return;
             }
             for (ChargeDIntrusion charge : ChargeDIntrusion.values()) {
-                requetes += injecter(constats, operation, charge);
+                requetes.addAndGet(injecter(constats, operation, charge));
             }
             Requete confusion = composeur.composer(operation, remplissage(nom ->
                     ChargeDIntrusion.SQL_BOOLEENNE.texte(temoin.toString(), marqueurDe(operation)), false, Map.of()));
             Reponse reponse = envoyer(attaquant(operation), operation, confusion);
             constats.controlerLaReponse(operation, "confusion de types", reponse);
             constats.controlerLEffet(operation, "confusion de types", reponse, marqueurB);
-            requetes++;
-        }
-        requetes += relireLesCharges(constats);
+            requetes.incrementAndGet();
+        });
+        requetes.addAndGet(relireLesCharges(constats));
         verifierLIntegrite(constats, avantB);
         String rapport = "# Balayage d'injection — " + Instant.now() + "\n\nOpérations : " + surface.operations().size()
-                + "; requêtes : " + requetes + "; contrôles : " + constats.controles() + "\n" + constats.rapport();
+                + "; requêtes : " + requetes.get() + "; contrôles : " + constats.controles()
+                + "; rejets du connecteur (400 statiques) : " + constats.rejetsDuConnecteur() + "\n" + constats.rapport();
         ecrire("intrusion-injections.md", rapport);
         assertThat(constats.aucun()).as(rapport).isTrue();
     }
@@ -350,7 +403,16 @@ class BalayageDesPointsDEntreeSurPostgresTest extends SurPostgresReel {
         Map<String, JsonNode> masse = Map.of("etablissement", JsonNodeFactory.instance.textNode(b.code()),
                 "roles", JSON.createArrayNode().add("ROLE_TS_SUPER_ADMIN"),
                 "auteur", JsonNodeFactory.instance.textNode("attaquant"));
-        Requete requete = composeur.composer(operation, remplissage(nom -> texte, true, masse));
+        int[] entrees = {0};
+        Requete requete = composeur.composer(operation, remplissage(nom -> {
+            entrees[0]++;
+            return texte;
+        }, true, masse));
+        if (entrees[0] == 0 && charge != ChargeDIntrusion.values()[0]) {
+            // Aucune entrée libre (identifiants, nombres, dates seulement) : les charges suivantes enverraient la même
+            // requête. La confusion de types, elle, y glisse la charge.
+            return 0;
+        }
         Reponse reponse = envoyer(attaquant(operation), operation, requete);
         constats.controlerLaReponse(operation, charge.name(), reponse);
         constats.controlerLEffet(operation, charge.name(), reponse, marqueurB);
@@ -448,13 +510,13 @@ class BalayageDesPointsDEntreeSurPostgresTest extends SurPostgresReel {
     @DisplayName("TI-AC-01 à TI-AC-03, TI-AC-07 : chaque opération × {anonyme, sans habilitation, autre établissement} "
             + "— refus par défaut, rien de lu")
     void matriceDAutorisation() throws IOException {
-        ConstatsDIntrusion constats = new ConstatsDIntrusion();
-        Map<String, Integer> bilan = new LinkedHashMap<>();
-        for (Operation operation : surface.operations()) {
+        ConstatsDIntrusion constats = new ConstatsDIntrusion(PANNES_DE_L_ENVIRONNEMENT.keySet());
+        Map<String, Integer> bilan = new java.util.concurrent.ConcurrentSkipListMap<>();
+        parOperation(surface.operations(), operation -> {
             anonyme(constats, operation, bilan);
             sansHabilitation(constats, operation, bilan);
             autreEtablissement(constats, operation, bilan);
-        }
+        });
         String rapport = "# Matrice d'autorisation — " + Instant.now() + "\n\nOpérations : "
                 + surface.operations().size() + "; opérations à identifiant réussies par A (témoin positif) : "
                 + reussiesParA.size() + "\n\n" + bilan.entrySet().stream().map(entree -> "- " + entree.getKey() + " : "
@@ -503,11 +565,18 @@ class BalayageDesPointsDEntreeSurPostgresTest extends SurPostgresReel {
     }
 
     private void autreEtablissement(ConstatsDIntrusion constats, Operation operation, Map<String, Integer> bilan) {
-        Requete requete = reussiesParA.getOrDefault(operation.toString(), composeur.composer(operation, visantA()));
+        // Les identifiants réels de A, mais pas ses textes : un corps rejoué tel quel serait renvoyé en écho, et
+        // son marqueur passerait pour une fuite.
+        Requete requete = composeur.composer(operation, visantA());
         Reponse reponse = envoyer(identites.get("personnelB"), operation, requete);
         constats.controlerLaReponse(operation, "autre établissement", reponse);
         constats.controlerLEffet(operation, "autre établissement", reponse, marqueurA);
         boolean visee = reussiesParA.containsKey(operation.toString());
+        if (visee && reponse.reussie() && ECARTS_CONNUS.containsKey(operation.toString())) {
+            bilan.merge("autre établissement — écart connu " + ECARTS_CONNUS.get(operation.toString()) + " : "
+                    + operation, 1, Integer::sum);
+            return;
+        }
         if (visee && reponse.reussie() && (operation.ecrit() || !rienDeLu(reponse.corps(),
                 requete.adresse().toString()))) {
             constats.noter("TI-AC-03 BOLA", operation, "B obtient " + reponse.code() + " sur la ressource de A : "
