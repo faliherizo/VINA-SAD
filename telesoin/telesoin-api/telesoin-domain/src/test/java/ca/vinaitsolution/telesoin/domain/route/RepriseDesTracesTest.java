@@ -78,6 +78,8 @@ class RepriseDesTracesTest {
                 assertThat(trace.points()).containsExactly(CLSC, ERABLES, CLSC);
             });
             assertThat(TRACE.reconstitution()).as("le tracé calculé à la planification n'en porte pas").isEmpty();
+            assertThat(new TraceDeRoute(TRACE.polyligne(), TRACE.passages(), null).reconstitution())
+                    .as("une reconstitution absente vaut aucune").isEmpty();
         }
 
         @Test
