@@ -11,7 +11,9 @@
   ADR-0056 (ciblage des types de plan), ADR-0057 (gabarits de notes), ADR-0090 (cloisonnement), ADR-0123 (refus
   traduisibles), ADR-0124 (plan lié à sa demande)
 - **Migrations** : Liquibase **193** (`gabarit_de_plan`, `gabarit_de_plan_activation`) et **194** (gabarit cité par la
-  version de plan, `plan_intervention_inscription`)
+  version de plan, `plan_intervention_inscription`), puis **197** (référence de gabarit entière ou absente : la
+  contrainte « code et version ≥ 1 » de 193 et 194 laissait passer un code sans version, une contrainte CHECK
+  évaluée à NULL étant satisfaite; relevé par `GabaritsDePlanSurPostgresTest.ajoutSeul`)
 - **Stories** : US-536 (domaine, application, persistance, écrans), US-537 (points d'entrée de bout en bout)
 
 ## Contexte et problème
