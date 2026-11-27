@@ -18,6 +18,7 @@ import {
 } from 'react-native';
 
 import { ChangerMotDePasse } from './ecrans/ChangerMotDePasse';
+import { ChoisirLaPersonne } from './ecrans/ChoisirLaPersonne';
 import { Connexion } from './ecrans/Connexion';
 import { MesFiches } from './ecrans/MesFiches';
 import { MesQuestionnaires } from './ecrans/MesQuestionnaires';
@@ -39,8 +40,11 @@ import {
   chargerLesModulesOfferts,
   chargerLesOngletsOuverts,
   enregistrerMonAppareil,
+  mesAcces,
   viderLaFile,
 } from './services/api';
+import { UsagerAccessible } from './services/contrats';
+import { estAccompagnant } from './local/accompagnement';
 import { fermerLaSession, ouvrirLaSession, restaurerLaSession, Session } from './services/session';
 import { VEILLE_DE_REVOCATION, etatDeLaSessionCourante, fermerLaSessionServeur } from './services/api';
 import { effacerLAppareil } from './local/etat-de-session';
@@ -108,6 +112,11 @@ function Application() {
    */
   const [messageArrive, setMessageArrive] = useState<string | null>(null);
   const [ongletsOuverts, setOngletsOuverts] = useState<ReadonlySet<string> | null>(null);
+  /**
+   * Le proche aidant qui change de personne depuis « Mon compte » (US-553) : `undefined` hors de ce choix, `null` si la
+   * liste n'a pas pu être lue, sinon les personnes que le serveur lui ouvre.
+   */
+  const [choixDePersonne, setChoixDePersonne] = useState<readonly UsagerAccessible[] | null | undefined>(undefined);
   /** `undefined` tant que l'offre est en route; `null` si elle n'a pas pu être lue (FONC-T06). */
   const [modulesOfferts, setModulesOfferts] = useState<ReadonlySet<string> | null | undefined>(undefined);
   /*
@@ -345,6 +354,7 @@ function Application() {
     await fermerLaSessionServeur();
     await fermerLaSession();
     setSession(null);
+    setChoixDePersonne(undefined);
     setOngletActif('taches');
     setMessagesNonLus(0);
     setFichesNonLues(0);
@@ -378,8 +388,36 @@ function Application() {
     VEILLE_DE_REVOCATION.sessionOuverte();
     setAvisDeRevocation(false);
     setAvisDEffacement(false);
+    // Un choix de personne resté ouvert avant une révocation ou un effacement ne survit pas à la session suivante.
+    setChoixDePersonne(undefined);
     setSession(choisie);
   }, [tournee]);
+
+  const changerDePersonne = useCallback(async () => {
+    try {
+      setChoixDePersonne(await mesAcces());
+    } catch {
+      setChoixDePersonne(null);
+    }
+  }, []);
+
+  /*
+   * Une autre personne s'ouvre comme à la connexion, sans ressaisir le mot de passe : la session est celle du proche,
+   * seule la personne affichée change. Les compteurs et les annonces de la précédente ne la suivent pas.
+   */
+  const passerA = useCallback(async (personne: UsagerAccessible) => {
+    if (!session) {
+      return;
+    }
+    await ouvrirLaSession({ ...session, identifiantUsager: personne.usager, etablissement: personne.etablissement });
+    setChoixDePersonne(undefined);
+    setOngletActif('taches');
+    setMessagesNonLus(0);
+    setFichesNonLues(0);
+    setMessageArrive(null);
+    setAppelEntrant(null);
+    setSession({ ...session, identifiantUsager: personne.usager, etablissement: personne.etablissement });
+  }, [session]);
 
   if (enRestauration) {
     return (
@@ -430,6 +468,20 @@ function Application() {
     );
   }
 
+  if (choixDePersonne !== undefined) {
+    return (
+      <SafeAreaView style={styles.racine}>
+        <StatusBar style="auto" />
+        <ChoisirLaPersonne
+          personnes={choixDePersonne}
+          courante={session.identifiantUsager}
+          onChoisir={(personne) => void passerA(personne)}
+          onRevenir={() => setChoixDePersonne(undefined)}
+        />
+      </SafeAreaView>
+    );
+  }
+
   // Type non vide : la barre garde toujours un onglet affichable, ce qui évite un écran blanc
   // si `ongletActif` désignait une clé disparue.
   const compte: Onglet = {
@@ -437,7 +489,13 @@ function Application() {
     libelle: 'Compte',
     libelleComplet: 'Mon compte',
     icone: '👤',
-    rendu: () => <MonCompte session={session} onDeconnexion={() => void deconnecter()} />,
+    rendu: () => (
+      <MonCompte
+        session={session}
+        onDeconnexion={() => void deconnecter()}
+        onChangerDePersonne={estAccompagnant(session.roles) ? () => void changerDePersonne() : undefined}
+      />
+    ),
   };
   /*
    * L'intervenant n'a que sa tournée et son compte : les onglets de l'usager ne le concernent pas, et un

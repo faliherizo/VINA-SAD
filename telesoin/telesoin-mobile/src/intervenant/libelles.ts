@@ -129,6 +129,24 @@ export function provenance(provenanceDuPaquet: ProvenanceDuPaquet, telechargeA: 
     : libelles.aucunPaquet;
 }
 
+/**
+ * Le bandeau permanent de la tournée quand le réseau manque (critères 6.8 et 6.9, US-552).
+ *
+ * <p>La provenance du paquet ne le disait qu'à l'ouverture : un réseau perdu en cours de tournée ne changeait rien à
+ * l'écran, et l'on pouvait croire envoyée une saisie restée sur l'appareil. `null` en ligne : le bilan de la
+ * synchronisation dit alors ce qui reste.
+ */
+export function etatDuReseau(enLigne: boolean, enAttente: number): string | null {
+  if (enLigne) {
+    return null;
+  }
+  if (enAttente === 0) {
+    return 'Hors ligne : la tournée reste lisible et vos saisies se gardent sur l’appareil.';
+  }
+  const saisies = enAttente === 1 ? '1 saisie attend' : `${enAttente} saisies attendent`;
+  return `Hors ligne : ${saisies} sur l’appareil; l’envoi partira de lui-même au retour du réseau.`;
+}
+
 export function expiration(expireA: string): string {
   return `Cette tournée s’effacera de l’appareil le ${expireA}, réseau ou non.`;
 }

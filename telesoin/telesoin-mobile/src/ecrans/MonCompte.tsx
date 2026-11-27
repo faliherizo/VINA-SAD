@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Image, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { GrosBouton } from '../composants/GrosBouton';
+import { libellesDeLAccompagnement } from '../local/accompagnement';
 import { ChangerMotDePasse } from './ChangerMotDePasse';
 import { ModeDEmploi } from './ModeDEmploi';
 import { Ecran } from '../navigation';
@@ -49,9 +50,11 @@ import { QuestionsDeRecuperation } from './QuestionsDeRecuperation';
 interface Proprietes {
   readonly session: Session;
   readonly onDeconnexion: () => void;
+  /** Offert au proche aidant seulement (US-553) : passer à une autre personne accompagnée sans se déconnecter. */
+  readonly onChangerDePersonne?: () => void;
 }
 
-export function MonCompte({ session, onDeconnexion }: Proprietes) {
+export function MonCompte({ session, onDeconnexion, onChangerDePersonne }: Proprietes) {
   const [compte, setCompte] = useState<CompteVu | null>(null);
   const [profil, setProfil] = useState<Profil | null>(null);
   const [indisponible, setIndisponible] = useState(false);
@@ -263,6 +266,9 @@ export function MonCompte({ session, onDeconnexion }: Proprietes) {
             Vous accompagnez une personne suivie ; ce que vous consultez et saisissez est enregistré
             à votre nom, non au sien.
           </Text>
+        ) : null}
+        {onChangerDePersonne ? (
+          <GrosBouton libelle={libellesDeLAccompagnement.changer} variante="efface" onPress={onChangerDePersonne} />
         ) : null}
 
         {/*

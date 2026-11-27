@@ -8,6 +8,11 @@ interface Proprietes {
   readonly variante?: 'principal' | 'efface';
   readonly enCours?: boolean;
   readonly desactive?: boolean;
+  /**
+   * Ce que le lecteur d'écran annonce, quand le libellé seul se répète d'un bouton à l'autre (« Continuer »,
+   * « Marquer comme lu ») : l'oreille parcourt souvent la liste des boutons sans le texte qui les entoure.
+   */
+  readonly nomAccessible?: string;
 }
 
 /**
@@ -22,6 +27,7 @@ export function GrosBouton({
   variante = 'principal',
   enCours = false,
   desactive = false,
+  nomAccessible,
 }: Proprietes) {
   const inactif = desactive || enCours;
 
@@ -29,7 +35,7 @@ export function GrosBouton({
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled: inactif, busy: enCours }}
-      accessibilityLabel={libelle}
+      accessibilityLabel={nomAccessible ?? libelle}
       disabled={inactif}
       onPress={onPress}
       style={({ pressed }) => [

@@ -13,6 +13,7 @@ import { useContenuBorne } from '../navigation';
 import { chargerLEspace, chargerLesRappels, transmettreUneMesure, viderLaFile } from '../services/api';
 import { Espace, Rappel, Tache } from '../services/contrats';
 import { FILE_DES_MESURES } from '../services/file-envoi';
+import { lireLaMesure } from '../local/valeur-de-mesure';
 import { theme } from '../theme';
 
 /**
@@ -32,6 +33,8 @@ export function MesTaches() {
   const [valeur, setValeur] = useState('');
   const [enEnvoi, setEnEnvoi] = useState(false);
   const [confirmation, setConfirmation] = useState<string | null>(null);
+  /** Ce qu'il faut corriger dans la valeur inscrite (US-552); la saisie reste dans le champ. */
+  const [erreurDeValeur, setErreurDeValeur] = useState<string | null>(null);
 
   const rafraichir = useCallback(async () => {
     setEnChargement(true);
@@ -65,12 +68,14 @@ export function MesTaches() {
   }, [rafraichir]);
 
   const envoyer = async (tache: Tache) => {
-    const nombre = Number(valeur.replace(',', '.'));
-    if (!Number.isFinite(nombre) || nombre <= 0) {
+    const lecture = lireLaMesure(valeur);
+    if ('erreur' in lecture) {
+      setErreurDeValeur(lecture.erreur);
       return;
     }
+    setErreurDeValeur(null);
     setEnEnvoi(true);
-    const transmise = await transmettreUneMesure(tache.parametre, nombre);
+    const transmise = await transmettreUneMesure(tache.parametre, lecture.valeur);
     setEnEnvoi(false);
     setTacheOuverte(null);
     setValeur('');
@@ -166,7 +171,14 @@ export function MesTaches() {
                 onChangeText={setValeur}
                 accessibilityLabelledBy={`etiquette-${tache.identifiant}`}
                 accessibilityLabel={`Valeur de ${tache.libelle}`}
+                accessibilityHint={erreurDeValeur ?? undefined}
               />
+              {erreurDeValeur ? (
+                // Écrit sous le champ et annoncé : ce qu'il faut corriger, non un simple « erreur ».
+                <Text style={styles.erreur} accessibilityRole="alert">
+                  {erreurDeValeur}
+                </Text>
+              ) : null}
               <GrosBouton libelle="Envoyer" enCours={enEnvoi} onPress={() => void envoyer(tache)} />
               <View style={styles.espaceur} />
               <GrosBouton
@@ -175,6 +187,7 @@ export function MesTaches() {
                 onPress={() => {
                   setTacheOuverte(null);
                   setValeur('');
+                  setErreurDeValeur(null);
                 }}
               />
             </View>
@@ -184,6 +197,7 @@ export function MesTaches() {
               onPress={() => {
                 setConfirmation(null);
                 setValeur('');
+                setErreurDeValeur(null);
                 setTacheOuverte(tache.identifiant);
               }}
             />
@@ -266,6 +280,7 @@ const styles = StyleSheet.create({
     marginBottom: theme.espace2,
   },
   espaceur: { height: theme.espace2 },
+  erreur: { fontSize: theme.tailleTexte, color: theme.vigilance, fontWeight: '700' },
   historique: { fontSize: 16, color: theme.texteAttenue, marginBottom: theme.espace1 },
   secours: {
     fontSize: 15,
