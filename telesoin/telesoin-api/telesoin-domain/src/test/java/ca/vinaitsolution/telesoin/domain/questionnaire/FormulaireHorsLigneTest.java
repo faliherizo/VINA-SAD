@@ -27,9 +27,7 @@ class FormulaireHorsLigneTest {
         Question date = question("D", TypeQuestion.DATE, null);
         Question plusieurs = question("M", TypeQuestion.CHOIX_MULTIPLE, null);
 
-        assertThat(date.seRemplitHorsLigne()).isTrue();
         assertThat(date.texteDAide()).as("l'appareil montre alors le format attendu").isEmpty();
-        assertThat(plusieurs.seRemplitHorsLigne()).isTrue();
         assertThat(avec(date, plusieurs).seRemplitHorsLigne()).isTrue();
         assertThat(avec(date, plusieurs).estEnrichie()).as("l'usager, lui, ne les reçoit toujours pas").isTrue();
     }
@@ -43,9 +41,8 @@ class FormulaireHorsLigneTest {
         Question affichee = question("A", TypeQuestion.TEXTE,
                 new ProprietesDuChamp(null, Expression.analyser("P > 1"), null, null));
 
-        assertThat(calcul.seRemplitHorsLigne()).isTrue();
-        assertThat(affichee.seRemplitHorsLigne()).isTrue();
         assertThat(avec(poids, calcul).seRemplitHorsLigne()).isTrue();
+        assertThat(avec(poids, affichee).seRemplitHorsLigne()).isTrue();
         assertThat(avec(poids, calcul).versionDuLangageExigee()).isEqualTo(Expression.VERSION_DU_LANGAGE);
         assertThat(avec(poids, affichee).versionDuLangageExigee()).isEqualTo(Expression.VERSION_DU_LANGAGE);
     }
@@ -77,11 +74,11 @@ class FormulaireHorsLigneTest {
     }
 
     @Test
-    @DisplayName("seul le préremplissage par une donnée du dossier garde le formulaire en ligne")
+    @DisplayName("ADR-0143 : le préremplissage par une donnée du dossier se remplit aussi hors ligne, sans exiger de langage")
     void preremplissage() {
         Question preremplie = question("N", TypeQuestion.TEXTE, new ProprietesDuChamp(null, null, null, "USAGER.NOM"));
 
-        assertThat(preremplie.seRemplitHorsLigne()).isFalse();
-        assertThat(avec(question("D", TypeQuestion.DATE, null), preremplie).seRemplitHorsLigne()).isFalse();
+        assertThat(avec(question("D", TypeQuestion.DATE, null), preremplie).seRemplitHorsLigne()).isTrue();
+        assertThat(avec(preremplie).versionDuLangageExigee()).as("la valeur est emportée, rien n'est à évaluer").isZero();
     }
 }

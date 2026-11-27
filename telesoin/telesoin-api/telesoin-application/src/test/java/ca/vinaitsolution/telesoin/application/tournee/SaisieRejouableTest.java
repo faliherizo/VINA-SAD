@@ -97,6 +97,31 @@ class SaisieRejouableTest {
     }
 
     @Test
+    @DisplayName("ADR-0143 : les valeurs du dossier reprises se relisent avec leur date; la réconciliation les écarte")
+    void formulairePrerempli() {
+        OperationDeTerrain operation = operation(NatureDOperation.FORMULAIRE);
+        SaisieDeFormulaire formulaire = new SaisieDeFormulaire("IDENTITE", 1, java.util.Map.of("NOM", "Jeanne Lavoie"),
+                java.util.Map.of("NOM", new SaisieDeFormulaire.ValeurEmportee("Jeanne Lavoie", SAISIE),
+                        "TEL", new SaisieDeFormulaire.ValeurEmportee("", SAISIE.minusSeconds(60))));
+        CommandeDeSaisie commande = new CommandeDeSaisie(operation, null, null, formulaire);
+
+        assertThat(SaisieRejouable.decoder(operation, SaisieRejouable.encoder(commande)).formulaire())
+                .isEqualTo(formulaire);
+        assertThat(commande.enClair()).as("le clair ne cite que les réponses")
+                .isEqualTo("Formulaire IDENTITE (version 1) : NOM = Jeanne Lavoie");
+        assertThat(formulaire.sansPreremplissages())
+                .isEqualTo(new SaisieDeFormulaire("IDENTITE", 1, java.util.Map.of("NOM", "Jeanne Lavoie")));
+        assertThat(new SaisieDeFormulaire("VIDE", 1, null, null).preremplissages()).isEmpty();
+        assertThatThrownBy(() -> SaisieRejouable.decoder(operation, "code=X&numeroVersion=1&dossier.NOM=x"))
+                .as("une valeur reprise sans sa date ne se relit pas").isInstanceOf(RegleMetierViolee.class);
+        assertThatThrownBy(() -> new SaisieDeFormulaire.ValeurEmportee(null, SAISIE))
+                .isInstanceOf(RegleMetierViolee.class)
+                .hasMessage("Une valeur du dossier reprise hors ligne porte sa valeur et l'instant de sa lecture.");
+        assertThatThrownBy(() -> new SaisieDeFormulaire.ValeurEmportee("x", null))
+                .isInstanceOf(RegleMetierViolee.class);
+    }
+
+    @Test
     @DisplayName("une note se relit telle quelle")
     void note() {
         OperationDeTerrain operation = operation(NatureDOperation.NOTE_D_INTERVENTION);

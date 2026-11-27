@@ -118,6 +118,32 @@ public class SaisirUnFormulaire {
         return new VueSaisie(saisie, version, ports.calendrier().aujourdHui(contexte.etablissement()));
     }
 
+    /**
+     * Les valeurs du dossier qui préremplissent les formulaires emportés dans le paquet de tournée (critère 6.8,
+     * ADR-0143) : pour chaque version emportée, les seules sources que ses questions déclarent, lues sous les droits de
+     * l'intervenante, comme à l'ouverture d'une saisie en ligne. C'est une lecture clinique, journalisée comme telle.
+     *
+     * @param versions les versions emportées, numéro par code de formulaire
+     * @param lueA     instant de la composition du paquet
+     * @return par code de formulaire, la valeur lue par code de question; un formulaire sans valeur à emporter n'y
+     *         figure pas
+     */
+    @Journalise(ActeJournalise.PREREMPLIR_LES_FORMULAIRES_DE_LA_TOURNEE)
+    public Map<String, Map<String, OrigineDuPreremplissage>> preremplirLaTournee(ContexteAutorisation contexte,
+                                                                                 IdentifiantUsager usager,
+                                                                                 Map<String, Integer> versions,
+                                                                                 Instant lueA) {
+        contexte.exigerPermission("questionnaires.formulaires.remplir", Role.ROLE_TS_INTERVENANT);
+        exigerUsager(contexte, usager);
+        Map<String, Map<String, OrigineDuPreremplissage>> parFormulaire = new LinkedHashMap<>();
+        versions.forEach((code, numero) -> ports.formulaires().version(contexte.etablissement(), code, numero)
+                .filter(version -> version.destination() == Destination.INTERVENANT)
+                .map(version -> ports.sources().preremplir(contexte, usager, version, lueA))
+                .filter(lues -> !lues.isEmpty())
+                .ifPresent(lues -> parFormulaire.put(code, lues)));
+        return parFormulaire;
+    }
+
     /** Saisies en cours de l'intervenante pour cet usager — ce qu'elle peut reprendre. */
     @Journalise(ActeJournalise.CONSULTER_LES_SAISIES_DE_FORMULAIRE)
     public List<SaisieEnCours> enCours(ContexteAutorisation contexte, IdentifiantUsager usager) {

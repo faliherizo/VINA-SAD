@@ -698,10 +698,12 @@ public class ConfigurationCasDUtilisation {
                                                    ca.vinaitsolution.telesoin.domain.exercice.DepotChampsDExercice champs,
                                                    ca.vinaitsolution.telesoin.domain.questionnaire.DepotCorrectionsDeFiches
                                                            corrections,
+                                                   CatalogueDesSourcesDuDossier dossier,
                                                    Clock horloge) {
         // Lot A3 (critère 4.9) : la règle d'applicabilité est revérifiée à la saisie directe aussi.
         // Lot D2 (critères 4.1, 4.6, 4.7; ADR-0039) : champ d'exercice vérifié, fiches corrigées par ajout.
-        return new RemplirUnFormulaire(new RemplirUnFormulaire.Sources(depot, usagers, situations, calendrier),
+        // ADR-0143 (critère 6.8) : une valeur du dossier reprise hors ligne est relue et comparée au rejeu.
+        return new RemplirUnFormulaire(new RemplirUnFormulaire.Sources(depot, usagers, situations, calendrier, dossier),
                 new RemplirUnFormulaire.Consignation(
                         ca.vinaitsolution.telesoin.application.exercice.ReglesDeConsignation.depuis(regles, champs),
                         corrections), horloge);

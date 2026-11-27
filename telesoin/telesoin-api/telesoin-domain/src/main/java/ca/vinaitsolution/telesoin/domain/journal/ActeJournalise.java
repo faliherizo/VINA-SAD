@@ -637,6 +637,12 @@ public enum ActeJournalise {
      */
     TELECHARGER_LA_TOURNEE("Téléchargement du paquet de tournée : visites, usagers, consignes et plans en vigueur",
             true),
+    /*
+     * Critère 6.8, ADR-0143 : les valeurs du dossier qui préremplissent les formulaires emportés partent sur l'appareil;
+     * leur lecture, à la composition du paquet, laisse sa propre trace, distincte du téléchargement.
+     */
+    PREREMPLIR_LES_FORMULAIRES_DE_LA_TOURNEE("Lecture des valeurs du dossier qui préremplissent les formulaires emportés "
+            + "au paquet de tournée", true),
     SYNCHRONISER_LES_SAISIES_DE_TERRAIN("Synchronisation d'un lot de saisies faites hors ligne par l'intervenant",
             true),
     /*

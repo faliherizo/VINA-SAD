@@ -18,6 +18,7 @@ import ca.vinaitsolution.telesoin.domain.tournee.DossiersAVisiter;
 import ca.vinaitsolution.telesoin.domain.tournee.ItineraireDuJour;
 import ca.vinaitsolution.telesoin.domain.tournee.ListesDeTerrain;
 import ca.vinaitsolution.telesoin.domain.tournee.OccurrencesDeTerrain;
+import ca.vinaitsolution.telesoin.domain.tournee.PreremplissageDeTournee;
 import ca.vinaitsolution.telesoin.domain.tournee.ReglesDeLaTournee;
 import ca.vinaitsolution.telesoin.domain.tournee.TrajetDeTournee;
 import ca.vinaitsolution.telesoin.domain.tournee.VisiteDeTournee;
@@ -100,13 +101,28 @@ public class TelechargerLaTournee {
         Map<IdentifiantUsager, List<FormulaireDeTournee>> formulaires = new LinkedHashMap<>();
         dossiers.keySet().forEach(usager -> formulaires.put(usager, lectures.formulaires().applicables(contexte, usager)
                 .stream().map(formulaire -> formulaire.pourUnAppareil(langageDeLAppareil)).toList()));
+        Map<IdentifiantUsager, List<PreremplissageDeTournee>> preremplissages = new LinkedHashMap<>();
+        formulaires.forEach((usager, emportes) -> preremplissages.put(usager,
+                preremplissages(contexte, usager, emportes, maintenant)));
 
         return new VuePaquet(contexte.identifiantUtilisateur(), aujourdHui, dernierJour, maintenant,
                 reglesDuJour.expiration(maintenant), calendrier.horlogeDe(contexte.etablissement()).getZone().getId(),
                 visites.stream().map(visite -> vue(contexte, visite)).toList(),
                 usagersVisites.stream().map(dossiers::get).filter(Objects::nonNull)
-                        .map(dossier -> vue(dossier, formulaires.getOrDefault(dossier.usager(), List.of()))).toList(),
+                        .map(dossier -> vue(dossier, formulaires.getOrDefault(dossier.usager(), List.of()),
+                                preremplissages.getOrDefault(dossier.usager(), List.of()))).toList(),
                 lectures.listes().listes(contexte), trajet(contexte, aujourdHui, visites), distincts(formulaires));
+    }
+
+    /**
+     * Les valeurs du dossier qui préremplissent les seuls formulaires que l'appareil remplira (ADR-0143) : un formulaire
+     * nommé sans ses questions n'emporte aucune donnée du dossier.
+     */
+    private List<PreremplissageDeTournee> preremplissages(ContexteAutorisation contexte, IdentifiantUsager usager,
+                                                          List<FormulaireDeTournee> emportes, Instant lueA) {
+        List<FormulaireDeTournee> remplissables = emportes.stream().filter(FormulaireDeTournee::remplissable).toList();
+        return remplissables.isEmpty() ? List.of()
+                : lectures.formulaires().preremplissages(contexte, usager, remplissables, lueA);
     }
 
     private static List<FormulaireDeTournee> distincts(Map<IdentifiantUsager, List<FormulaireDeTournee>> parUsager) {
@@ -150,9 +166,10 @@ public class TelechargerLaTournee {
                 visite.annulee() ? List.of() : lectures.occurrences().mecanismes(contexte, visite.occurrence()));
     }
 
-    private static VueDossier vue(DossierDeTournee dossier, List<FormulaireDeTournee> formulaires) {
+    private static VueDossier vue(DossierDeTournee dossier, List<FormulaireDeTournee> formulaires,
+                                  List<PreremplissageDeTournee> preremplissages) {
         return new VueDossier(dossier.usager().toString(), dossier.nom(), dossier.adresse().orElse(null),
                 dossier.consignes(), dossier.plans(), dossier.plansALire(),
-                formulaires.stream().map(FormulaireDeTournee::code).toList());
+                formulaires.stream().map(FormulaireDeTournee::code).toList(), List.copyOf(preremplissages));
     }
 }

@@ -13,11 +13,13 @@ import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.questionnaire.ConcordanceDesCalculs;
+import ca.vinaitsolution.telesoin.domain.questionnaire.ConcordanceDuDossier;
 import ca.vinaitsolution.telesoin.domain.questionnaire.CorrectionDeFiche;
 import ca.vinaitsolution.telesoin.domain.questionnaire.DepotCorrectionsDeFiches;
 import ca.vinaitsolution.telesoin.domain.questionnaire.DepotQuestionnaires;
 import ca.vinaitsolution.telesoin.domain.questionnaire.Destination;
 import ca.vinaitsolution.telesoin.domain.questionnaire.ReponseQuestionnaire;
+import ca.vinaitsolution.telesoin.domain.questionnaire.ValeurDuDossierEmportee;
 import ca.vinaitsolution.telesoin.domain.questionnaire.VersionQuestionnaire;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
 import java.time.Clock;
@@ -52,6 +54,7 @@ public class RemplirUnFormulaire {
     private final DepotUsagers usagers;
     private final SituationsDeSaisie situations;
     private final CalendrierDesEtablissements calendrier;
+    private final CatalogueDesSourcesDuDossier dossier;
     private final Consignation consignation;
     private final Clock horloge;
 
@@ -59,9 +62,17 @@ public class RemplirUnFormulaire {
      * Où le cas d'utilisation lit les formulaires, l'usager et sa situation.
      *
      * @param calendrier jour de l'établissement, en son fuseau, que lit {@code aujourdhui()} à la correction
+     * @param dossier    les sources du dossier, relues au rejeu d'une saisie hors ligne qui a repris une valeur emportée
+     *                   (ADR-0143)
      */
     public record Sources(DepotQuestionnaires formulaires, DepotUsagers usagers, SituationsDeSaisie situations,
-                          CalendrierDesEtablissements calendrier) {
+                          CalendrierDesEtablissements calendrier, CatalogueDesSourcesDuDossier dossier) {
+
+        /** Sans source du dossier : aucune question ne s'y préremplit. */
+        public Sources(DepotQuestionnaires formulaires, DepotUsagers usagers, SituationsDeSaisie situations,
+                       CalendrierDesEtablissements calendrier) {
+            this(formulaires, usagers, situations, calendrier, CatalogueDesSourcesDuDossier.vide());
+        }
     }
 
     /** Les règles de consignation de l'établissement, et le registre des corrections de fiches. */
@@ -73,6 +84,7 @@ public class RemplirUnFormulaire {
         this.usagers = sources.usagers();
         this.situations = sources.situations();
         this.calendrier = sources.calendrier();
+        this.dossier = sources.dossier();
         this.consignation = consignation;
         this.horloge = horloge;
     }
@@ -87,8 +99,21 @@ public class RemplirUnFormulaire {
         }
     }
 
-    /** Une fiche remplie hors ligne : sur quelle version, et quand. */
-    public record HorsLigne(int numeroVersion, Instant rempliA) {
+    /**
+     * Une fiche remplie hors ligne : sur quelle version, et quand.
+     *
+     * @param dossier les valeurs du dossier emportées que la saisie a reprises, par code de question (ADR-0143)
+     */
+    public record HorsLigne(int numeroVersion, Instant rempliA, Map<String, ValeurDuDossierEmportee> dossier) {
+
+        public HorsLigne {
+            dossier = dossier == null ? Map.of() : Map.copyOf(dossier);
+        }
+
+        /** Sans valeur du dossier reprise. */
+        public HorsLigne(int numeroVersion, Instant rempliA) {
+            this(numeroVersion, rempliA, Map.of());
+        }
     }
 
     /** La fiche à corriger, les réponses qui la remplacent, et pourquoi (Devis 4.7). */
@@ -148,9 +173,24 @@ public class RemplirUnFormulaire {
                 LocalDate.ofInstant(rempliA, calendrier.horlogeDe(contexte.etablissement()).getZone())));
         if (commande.horsLigne() != null) {
             ConcordanceDesCalculs.exiger(version, commande.reponses(), fiche.reponses());
+            exigerLeDossierInchange(contexte, commande, version, fiche);
         }
         depot.enregistrerReponse(fiche);
         return fiche.identifiant();
+    }
+
+    /**
+     * Une valeur du dossier reprise hors ligne doit être encore celle du dossier (ADR-0143) : relue maintenant, sous les
+     * droits de la personne qui synchronise, et comparée; un écart garde la saisie en conflit.
+     */
+    private void exigerLeDossierInchange(ContexteAutorisation contexte, Commande commande, VersionQuestionnaire version,
+                                         ReponseQuestionnaire fiche) {
+        Map<String, ValeurDuDossierEmportee> emportees = commande.horsLigne().dossier();
+        if (emportees.isEmpty()) {
+            return;
+        }
+        new ConcordanceDuDossier(emportees, dossier.preremplir(contexte, commande.usager(), version, horloge.instant()),
+                calendrier.horlogeDe(contexte.etablissement()).getZone()).exiger(version, fiche.reponses());
     }
 
     /** L'instant de la saisie; l'horloge d'un appareil en avance ne date pas une fiche de l'avenir. */

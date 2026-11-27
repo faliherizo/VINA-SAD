@@ -115,11 +115,14 @@ public record VersionQuestionnaire(String code, int numeroVersion, String titre,
      * La version se remplit-elle hors ligne, dans la tournée de l'intervenant (critère 6.8, ADR-0118, ADR-0129, ADR-0140) ?
      * Oui, calculs, sections répétées, conditions et validations croisées compris : l'appareil les évalue avec le même
      * langage, de la version {@link #versionDuLangageExigee()}. La règle d'applicabilité est décidée par le serveur en
-     * composant la tournée et revérifiée au rejeu. Seul un préremplissage par une donnée du dossier garde le formulaire
-     * en ligne. Le serveur revalide tout à la synchronisation; un écart y devient un conflit conservé.
+     * composant la tournée et revérifiée au rejeu. Le préremplissage par une donnée du dossier aussi, depuis ADR-0143 : le
+     * paquet emporte les seules valeurs que les questions déclarent, datées, et le rejeu les compare à la valeur courante
+     * ({@link ConcordanceDuDossier}). Le serveur revalide tout à la synchronisation; un écart y devient un conflit
+     * conservé. La décision reste au domaine — et non codée en dur par le paquet — pour qu'une capacité future qui ne
+     * se ferait pas sur l'appareil s'y déclare ici.
      */
     public boolean seRemplitHorsLigne() {
-        return questions.stream().allMatch(Question::seRemplitHorsLigne);
+        return true;
     }
 
     /**

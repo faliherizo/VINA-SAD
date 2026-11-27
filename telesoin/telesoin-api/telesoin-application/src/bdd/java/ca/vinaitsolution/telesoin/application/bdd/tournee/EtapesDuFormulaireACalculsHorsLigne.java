@@ -214,11 +214,6 @@ public class EtapesDuFormulaireACalculsHorsLigne {
         assertThat(version(code).versionDuLangageExigee()).isEqualTo(langage);
     }
 
-    @Alors("le formulaire {string} reste à remplir en ligne")
-    public void enLigne(String code) {
-        assertThat(version(code).seRemplitHorsLigne()).isFalse();
-    }
-
     @Quand("un appareil qui évalue le langage {int} télécharge la tournée de Jeanne")
     public void telechargeAvecLangage(int langage) {
         paquet = telecharger.telecharger(INTERVENANTE, langage);

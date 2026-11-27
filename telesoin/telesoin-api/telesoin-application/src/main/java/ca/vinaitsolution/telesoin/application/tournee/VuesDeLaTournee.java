@@ -4,6 +4,7 @@ import ca.vinaitsolution.telesoin.domain.tournee.FormulaireDeTournee;
 import ca.vinaitsolution.telesoin.domain.tournee.IssueDeLOperation;
 import ca.vinaitsolution.telesoin.domain.tournee.ListesDeSaisie;
 import ca.vinaitsolution.telesoin.domain.tournee.PlanDeTournee;
+import ca.vinaitsolution.telesoin.domain.tournee.PreremplissageDeTournee;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -65,9 +66,12 @@ public final class VuesDeLaTournee {
      *
      * @param plansALire  les plans en vigueur, élément par élément
      * @param formulaires codes des formulaires qui s'appliquent à lui, décrits au paquet
+     * @param preremplissages les valeurs de son dossier que déclarent les questions de ces formulaires, datées de leur
+     *                    lecture (critère 6.8, ADR-0143); aucune pour un formulaire que l'appareil ne remplit pas
      */
     public record VueDossier(String usager, String nom, String adresse, List<String> consignes,
-                             List<String> plans, List<PlanDeTournee> plansALire, List<String> formulaires) {
+                             List<String> plans, List<PlanDeTournee> plansALire, List<String> formulaires,
+                             List<PreremplissageDeTournee> preremplissages) {
     }
 
     /**

@@ -14,8 +14,11 @@ import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.questionnaire.ConditionAffichage;
 import ca.vinaitsolution.telesoin.domain.questionnaire.Destination;
+import ca.vinaitsolution.telesoin.domain.questionnaire.ProprietesDuChamp;
 import ca.vinaitsolution.telesoin.domain.questionnaire.Question;
 import ca.vinaitsolution.telesoin.domain.questionnaire.ReponseQuestionnaire;
+import ca.vinaitsolution.telesoin.domain.questionnaire.TypeQuestion;
+import ca.vinaitsolution.telesoin.domain.questionnaire.ValeurDuDossierEmportee;
 import ca.vinaitsolution.telesoin.domain.questionnaire.VersionQuestionnaire;
 import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
 import ca.vinaitsolution.telesoin.domain.usager.SourceUsager;
@@ -121,6 +124,40 @@ class RemplirUnFormulaireTest {
         assertThatThrownBy(() -> remplir.remplir(INTERVENANTE, new RemplirUnFormulaire.Commande(USAGER, "GRILLE-CHUTE",
                 reponses, new RemplirUnFormulaire.HorsLigne(1, MAINTENANT))))
                 .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("version 1");
+    }
+
+    @Test
+    @DisplayName("hors ligne : une valeur du dossier reprise est relue au rejeu; changée depuis, la saisie est refusée "
+            + "pour être gardée en conflit (ADR-0143)")
+    void horsLigneAvecLeDossier() {
+        RemplirUnFormulaire avecLeDossier = new RemplirUnFormulaire(
+                new RemplirUnFormulaire.Sources(depot, usagers, SituationsDeSaisie.INCONNUE,
+                        etablissement -> Clock.fixed(MAINTENANT, ZoneOffset.UTC),
+                        new CatalogueDesSourcesDuDossier(List.of(new SourcesDeLaFicheUsager(usagers)))),
+                new RemplirUnFormulaire.Consignation(
+                        ca.vinaitsolution.telesoin.application.exercice.ReglesDeConsignation.AUCUNE,
+                        new ca.vinaitsolution.telesoin.application.doubles.ConsignationEnMemoire.Corrections()),
+                Clock.fixed(MAINTENANT, ZoneOffset.UTC));
+        depot.versions.add(new VersionQuestionnaire("IDENTITE", 1, "Identité", List.of(
+                new Question("NOM", "Nom", null, TypeQuestion.TEXTE, List.of(), false, null,
+                        ProprietesDuChamp.depuis(null, null, null, SourcesDeLaFicheUsager.NOM))),
+                List.of(), MAINTENANT.minusSeconds(3600), Destination.INTERVENANT));
+        String auDossier = usagers.parIdentifiant(INTERVENANTE, USAGER).orElseThrow().nomAffichage();
+        Instant lueA = MAINTENANT.minusSeconds(7200);
+
+        avecLeDossier.remplir(INTERVENANTE, new RemplirUnFormulaire.Commande(USAGER, "IDENTITE",
+                Map.of("NOM", auDossier), new RemplirUnFormulaire.HorsLigne(1, MAINTENANT,
+                Map.of("NOM", new ValeurDuDossierEmportee(auDossier, lueA)))));
+        assertThat(depot.reponses.getLast().reponses()).containsEntry("NOM", auDossier);
+
+        assertThatThrownBy(() -> avecLeDossier.remplir(INTERVENANTE, new RemplirUnFormulaire.Commande(USAGER,
+                "IDENTITE", Map.of("NOM", "Jean Périmé"), new RemplirUnFormulaire.HorsLigne(1, MAINTENANT,
+                Map.of("NOM", new ValeurDuDossierEmportee("Jean Périmé", lueA))))))
+                .isInstanceOf(RegleMetierViolee.class)
+                .hasMessage("« NOM » reprend la valeur du dossier au 2027-11-15 (« Jean Périmé »), qui est maintenant "
+                        + "« %s » : la saisie est gardée en conflit pour être revue.".formatted(auDossier));
+        assertThat(depot.reponses).hasSize(1);
+        assertThat(new RemplirUnFormulaire.HorsLigne(1, MAINTENANT, null).dossier()).isEmpty();
     }
 
     @Test

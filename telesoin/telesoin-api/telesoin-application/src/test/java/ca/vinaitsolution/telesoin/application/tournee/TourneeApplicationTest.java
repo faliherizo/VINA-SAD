@@ -17,12 +17,14 @@ import ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule;
 import ca.vinaitsolution.telesoin.domain.plateforme.ConfigurationDeModule;
 import ca.vinaitsolution.telesoin.domain.tournee.DepotOperationsDeTerrain;
 import ca.vinaitsolution.telesoin.domain.tournee.DossierDeTournee;
+import ca.vinaitsolution.telesoin.domain.tournee.FormulaireDeTournee;
 import ca.vinaitsolution.telesoin.domain.tournee.IssueDeLOperation;
 import ca.vinaitsolution.telesoin.domain.tournee.ListesDeSaisie;
 import ca.vinaitsolution.telesoin.domain.tournee.NatureDOperation;
 import ca.vinaitsolution.telesoin.domain.tournee.OccurrencesDeTerrain;
 import ca.vinaitsolution.telesoin.domain.tournee.OperationDeTerrain;
 import ca.vinaitsolution.telesoin.domain.tournee.OperationRecue;
+import ca.vinaitsolution.telesoin.domain.tournee.PreremplissageDeTournee;
 import ca.vinaitsolution.telesoin.domain.tournee.ReglesDeLaTournee;
 import ca.vinaitsolution.telesoin.domain.tournee.TrajetDeTournee;
 import ca.vinaitsolution.telesoin.domain.tournee.VisiteDeTournee;
@@ -289,6 +291,89 @@ class TourneeApplicationTest {
             assertThat(paquet.visites()).isEmpty();
             assertThat(paquet.dossiers()).isEmpty();
             assertThat(paquet.au()).isEqualTo(paquet.du());
+        }
+
+        @Test
+        @DisplayName("ADR-0143 : les valeurs du dossier partent pour les seuls formulaires que l'appareil remplira, "
+                + "lues à l'instant de la composition")
+        void preremplissages() {
+            List<List<String>> demandes = new ArrayList<>();
+            FormulaireDeTournee identite = new FormulaireDeTournee("IDENTITE", 1, "Identité", true, 0, List.of(),
+                    List.of(), List.of());
+            FormulaireDeTournee plaies = new FormulaireDeTournee("PLAIES", 1, "Plaies", true, 1, List.of(), List.of(),
+                    List.of());
+            FormulairesDeTerrain formulaires = new FormulairesDeTerrain() {
+                @Override
+                public List<FormulaireDeTournee> applicables(ContexteAutorisation contexte, IdentifiantUsager usager) {
+                    return List.of(identite, plaies);
+                }
+
+                @Override
+                public List<PreremplissageDeTournee> preremplissages(ContexteAutorisation contexte,
+                                                                     IdentifiantUsager usager,
+                                                                     List<FormulaireDeTournee> emportes, Instant lueA) {
+                    demandes.add(emportes.stream().map(FormulaireDeTournee::code).toList());
+                    return List.of(new PreremplissageDeTournee("IDENTITE", "NOM", "Nom (fiche de l'usager)",
+                            "Jeanne Lavoie", lueA));
+                }
+
+                @Override
+                public void remplir(ContexteAutorisation contexte, IdentifiantUsager usager,
+                                    SaisieDeFormulaire saisie, Instant rempliA) {
+                    throw new AssertionError("aucun rejeu ici");
+                }
+            };
+            TelechargerLaTournee avecFormulaires = new TelechargerLaTournee(new TelechargerLaTournee.Lectures(
+                    (contexte, du, au) -> List.of(visite(VISITE, Optional.of(JEANNE), false)),
+                    (contexte, usagers) -> Map.of(JEANNE, new DossierDeTournee(JEANNE, "Jeanne T.", Optional.empty(),
+                            List.of(), List.of())),
+                    occurrences, contexte -> new ListesDeSaisie(null, null, null), (contexte, jour) -> Optional.empty(),
+                    formulaires), CALENDRIER, etablissement -> ReglesDeLaTournee.parDefaut());
+
+            VuePaquet ancien = avecFormulaires.telecharger(autorisee());
+            VuePaquet recent = avecFormulaires.telecharger(autorisee(), 1);
+
+            assertThat(demandes).as("un formulaire nommé sans ses questions n'emporte rien du dossier")
+                    .containsExactly(List.of("IDENTITE"), List.of("IDENTITE", "PLAIES"));
+            assertThat(recent.dossiers().getFirst().preremplissages()).singleElement().satisfies(valeur -> {
+                assertThat(valeur.valeur()).isEqualTo("Jeanne Lavoie");
+                assertThat(valeur.lueA()).isEqualTo(recent.telechargeA());
+            });
+            assertThat(ancien.dossiers().getFirst().formulaires()).containsExactly("IDENTITE", "PLAIES");
+        }
+
+        @Test
+        @DisplayName("ADR-0143 : sans formulaire remplissable, le dossier n'est pas relu pour préremplir")
+        void sansRemplissable() {
+            TelechargerLaTournee sansRemplissable = new TelechargerLaTournee(new TelechargerLaTournee.Lectures(
+                    (contexte, du, au) -> List.of(visite(VISITE, Optional.of(JEANNE), false)),
+                    (contexte, usagers) -> Map.of(JEANNE, new DossierDeTournee(JEANNE, "Jeanne T.", Optional.empty(),
+                            List.of(), List.of())),
+                    occurrences, contexte -> new ListesDeSaisie(null, null, null), (contexte, jour) -> Optional.empty(),
+                    new FormulairesDeTerrain() {
+                        @Override
+                        public List<FormulaireDeTournee> applicables(ContexteAutorisation contexte,
+                                                                     IdentifiantUsager usager) {
+                            return List.of(new FormulaireDeTournee("PLAIES", 1, "Plaies", true, 1, List.of(),
+                                    List.of(), List.of()));
+                        }
+
+                        @Override
+                        public List<PreremplissageDeTournee> preremplissages(ContexteAutorisation contexte,
+                                                                             IdentifiantUsager usager,
+                                                                             List<FormulaireDeTournee> emportes,
+                                                                             Instant lueA) {
+                            throw new AssertionError("aucun formulaire remplissable : rien à lire");
+                        }
+
+                        @Override
+                        public void remplir(ContexteAutorisation contexte, IdentifiantUsager usager,
+                                            SaisieDeFormulaire saisie, Instant rempliA) {
+                            throw new AssertionError("aucun rejeu ici");
+                        }
+                    }), CALENDRIER, etablissement -> ReglesDeLaTournee.parDefaut());
+
+            assertThat(sansRemplissable.telecharger(autorisee()).dossiers().getFirst().preremplissages()).isEmpty();
         }
 
         @Test

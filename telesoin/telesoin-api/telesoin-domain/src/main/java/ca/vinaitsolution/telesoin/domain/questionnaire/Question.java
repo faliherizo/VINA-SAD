@@ -134,15 +134,6 @@ public record Question(String code, String libelle, String aide, TypeQuestion ty
     }
 
     /**
-     * La question se remplit-elle hors ligne pendant une visite (critère 6.8, ADR-0129, ADR-0140) ? Tous les types, calcul
-     * compris, et toutes les expressions : l'appareil évalue le même langage, prouvé par les vecteurs de conformité
-     * communs. Seul le préremplissage par une donnée du dossier reste en ligne : la valeur du dossier n'est pas emportée.
-     */
-    public boolean seRemplitHorsLigne() {
-        return proprietes.sourceEventuelle().isEmpty();
-    }
-
-    /**
      * La question demande-t-elle à l'appareil d'évaluer une expression (ADR-0140) ? Une question rangée dans une section
      * l'exige aussi, mais par sa version, qui porte alors la section.
      */

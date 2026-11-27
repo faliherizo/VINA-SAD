@@ -8,9 +8,9 @@ Fonctionnalité: Formulaires à calculs, sections répétées et validations cro
   Contexte:
     Étant donné le formulaire de plaies à section répétée, calcul, condition et validation croisée, et un formulaire prérempli du dossier
 
-  Scénario: CE-01 — le formulaire à calculs s'emporte, le préremplissage reste en ligne
+  Scénario: CE-01 — le formulaire à calculs s'emporte, le prérempli aussi depuis US-538
     Alors le formulaire "PLAIES" se remplit hors ligne et exige le langage 1
-    Et le formulaire "NOM" reste à remplir en ligne
+    Et le formulaire "NOM" se remplit hors ligne et exige le langage 0
 
   Scénario: CE-02 — un appareil trop ancien reçoit le formulaire nommé, sans le remplir
     Quand un appareil qui évalue le langage 1 télécharge la tournée de Jeanne
