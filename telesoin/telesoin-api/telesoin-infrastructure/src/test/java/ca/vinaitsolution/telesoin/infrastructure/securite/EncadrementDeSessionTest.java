@@ -152,6 +152,10 @@ class EncadrementDeSessionTest {
             MockHttpServletResponse refusee = passer(protection, "PUT", "/api/administration/parametres/identite/x");
             assertThat(refusee.getStatus()).isEqualTo(403);
             assertThat(refusee.getHeader(RefusDeSession.ENTETE)).isEqualTo("reauthentification-exigee");
+            // TI-HDR-01 (ADR-0145) : le refus écrit hors de la chaîne des en-têtes porte les en-têtes de sécurité.
+            assertThat(refusee.getHeader("X-Content-Type-Options")).isEqualTo("nosniff");
+            assertThat(refusee.getHeader("X-Frame-Options")).isEqualTo("DENY");
+            assertThat(refusee.getHeader("Cache-Control")).isEqualTo("no-store");
             assertThat(passer(protection, "GET", "/api/administration/donnees/export").getStatus()).isEqualTo(403);
             assertThat(passer(protection, "GET", "/api/extraction/cohorte.csv").getStatus()).isEqualTo(403);
             assertThat(passer(protection, "POST", "/api/exploitation/destructions/SQ-CN").getStatus()).isEqualTo(403);

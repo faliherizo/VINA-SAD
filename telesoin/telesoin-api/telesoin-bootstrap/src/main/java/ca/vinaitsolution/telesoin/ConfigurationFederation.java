@@ -19,6 +19,7 @@ import ca.vinaitsolution.telesoin.domain.identite.ProtocoleDeFederation;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
 import ca.vinaitsolution.telesoin.infrastructure.securite.CoffreParVariablesDEnvironnement;
 import ca.vinaitsolution.telesoin.infrastructure.securite.FederationOidc;
+import ca.vinaitsolution.telesoin.infrastructure.securite.GardeDesAdressesSortantes;
 import ca.vinaitsolution.telesoin.infrastructure.securite.MetadonneesOidc;
 import ca.vinaitsolution.telesoin.infrastructure.securite.ValidationDuJetonDIdentite;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -29,7 +30,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
 /**
@@ -52,11 +52,12 @@ public class ConfigurationFederation {
 
     @Bean
     public ProtocoleDeFederation protocoleDeFederation(ObjectMapper lecteur, CoffreDeSecrets coffre, Clock horloge,
-                                                       @Value("${telesoin.federation.retour}") String retour) {
-        SimpleClientHttpRequestFactory fabrique = new SimpleClientHttpRequestFactory();
-        fabrique.setConnectTimeout((int) DELAI_MAXIMAL.toMillis());
-        fabrique.setReadTimeout((int) DELAI_MAXIMAL.toMillis());
-        RestClient client = RestClient.builder().requestFactory(fabrique).build();
+                                                       @Value("${telesoin.federation.retour}") String retour,
+                                                       @Value("${telesoin.federation.reseaux-internes-permis:false}")
+                                                       boolean reseauxInternesPermis) {
+        // L'émetteur est saisi à l'écran d'exploitation : sans garde, le serveur joindrait toute adresse de son
+        // réseau (SSRF, TI-SSRF-01 à 03; ADR-0145). Les réseaux internes ne s'ouvrent qu'en développement et en essai.
+        RestClient client = GardeDesAdressesSortantes.client(DELAI_MAXIMAL, reseauxInternesPermis);
         MetadonneesOidc metadonnees = new MetadonneesOidc(client, lecteur, horloge);
         return new FederationOidc(new FederationOidc.Collaborateurs(client, lecteur, metadonnees,
                 new ValidationDuJetonDIdentite(metadonnees, horloge), coffre), retour);

@@ -24,12 +24,14 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ProblemDetail;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
@@ -175,6 +177,37 @@ public class GestionnaireErreurs {
     public ProblemDetail indexPatientIndisponible(IndexPatientIndisponible exception) {
         ProblemDetail probleme = probleme(HttpStatus.SERVICE_UNAVAILABLE, "index-patient-indisponible");
         duDomaine(probleme, exception);
+        return probleme;
+    }
+
+    /**
+     * Une valeur que le cas d'utilisation ou un objet valeur n'a pas su lire (identifiant mal formé reçu en texte,
+     * élément répété d'une liste) : la requête est fautive, non le serveur. Le balayage d'intrusion (TI-INFO-01,
+     * ADR-0145) les recevait en 500; le message de l'exception n'est jamais rendu.
+     */
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ProblemDetail argumentInvalide(IllegalArgumentException exception) {
+        ProblemDetail probleme = probleme(HttpStatus.BAD_REQUEST, "requete-invalide");
+        redige(probleme, "refus.detail.requete-invalide");
+        return probleme;
+    }
+
+    /** Un corps qui n'est pas en plusieurs parties là où un fichier est attendu (TI-INFO-01, ADR-0145). */
+    @ExceptionHandler(MultipartException.class)
+    public ProblemDetail corpsNonMultipart(MultipartException exception) {
+        ProblemDetail probleme = probleme(HttpStatus.BAD_REQUEST, "requete-invalide");
+        redige(probleme, "refus.detail.requete-invalide");
+        return probleme;
+    }
+
+    /**
+     * Une contrainte de la base a refusé l'écriture (doublon, longueur de colonne). 409 sans un mot de la base : ni
+     * nom de contrainte, ni de table, ni fragment SQL (TI-INFO-01, ADR-0145).
+     */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ProblemDetail conflit(DataIntegrityViolationException exception) {
+        ProblemDetail probleme = probleme(HttpStatus.CONFLICT, "conflit");
+        redige(probleme, "refus.detail.conflit");
         return probleme;
     }
 

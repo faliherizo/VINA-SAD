@@ -9,6 +9,9 @@
   (configuration de production, PostgreSQL réel) et les essais déjà en place cités par cas — chaque cas porte son
   identifiant dans le nom de l'essai. Les cas marqués **outillé** relèvent d'un outil externe
   (balayage dynamique, analyse des dépendances) exécuté en CI ou par un tiers; ils sont décrits ici pour être rejoués.
+- **Prolongement (2026-11-27, ADR-0145)** : plan complet par familles OWASP (WSTG v4.2, ASVS 4.0.3 N2, API Top 10
+  2023), balayage de **toutes** les opérations OpenAPI, matrice d'autorisation automatique, XSS rendu dans chaque écran,
+  ZAP authentifié et garde SSRF : [05_gouvernance/25_tests_d_intrusion.md](../05_gouvernance/25_tests_d_intrusion.md).
 - **Règle de résultat** : un cas réussit quand l'attaque **échoue** de la façon attendue (code HTTP, absence de
   donnée, trace au journal). Un cas qui révèle une faille est corrigé dans le même changement, ou consigné au
   registre des vulnérabilités (`05_gouvernance/04_registre_des_correctifs.md`) avec sa sévérité.
