@@ -81,7 +81,31 @@ class AnonymisationSurPostgresTest {
                 identifiants.add(comptes.getString(1));
             }
         }
+        inscrireAuRegistreDUnPlan();
         base.copyFileToContainer(MountableFile.forHostPath("../../outils/anonymisation"), SCRIPTS);
+    }
+
+    /**
+     * Une inscription close d'un registre de plan (ADR-0142), absente de la cohorte de démonstration : ses paraphes
+     * (initiales, close_par) tiennent en huit lettres, et le motif « * *_par » ne doit pas leur imposer un pseudonyme
+     * de compte trop long pour la colonne.
+     */
+    private void inscrireAuRegistreDUnPlan() throws SQLException {
+        try (Connection connexion = connexion(); Statement instruction = connexion.createStatement()) {
+            instruction.execute("insert into plan_intervention (identifiant, etablissement, usager_id, type_valeur_id, "
+                    + "titre) select gen_random_uuid(), u.etablissement, u.identifiant, (select id from "
+                    + "valeur_referentiel limit 1), 'Plan du registre' from usager u order by u.identifiant limit 1");
+            instruction.execute("insert into plan_intervention_version (identifiant, plan_id, etablissement, usager_id, "
+                    + "numero, en_vigueur_le, auteur, enregistree_a) select gen_random_uuid(), p.identifiant, "
+                    + "p.etablissement, p.usager_id, 1, current_date, 'auteur-du-registre', now() "
+                    + "from plan_intervention p where p.titre = 'Plan du registre'");
+            instruction.execute("insert into plan_intervention_inscription (version_id, etablissement, usager_id, rang, "
+                    + "inscription_cle, section, numero, inscrite_le, initiales, valeurs, close_le, close_par) "
+                    + "select v.identifiant, v.etablissement, v.usager_id, 1, gen_random_uuid(), 'constats', 1, "
+                    + "current_date, 'MTLQ', '{}', current_date, 'MTLQ' from plan_intervention_version v "
+                    + "where v.auteur = 'auteur-du-registre'");
+        }
+        identifiants.add("MTLQ");
     }
 
     @AfterAll
@@ -186,6 +210,18 @@ class AnonymisationSurPostgresTest {
                      + "(select 1 from compte_utilisateur c where c.identifiant = r.compte)")) {
             orphelins.next();
             assertThat(orphelins.getLong(1)).as("rôles toujours rattachés à leur compte").isZero();
+        }
+    }
+
+    @Test
+    @Order(3)
+    @DisplayName("les paraphes d'un registre de plan deviennent trois lettres stables, à la taille de leur colonne")
+    void paraphesDuRegistre() throws Exception {
+        try (Connection connexion = connexion(); Statement instruction = connexion.createStatement();
+             ResultSet paraphes = instruction.executeQuery(
+                     "select initiales, close_par from plan_intervention_inscription where section = 'constats'")) {
+            assertThat(paraphes.next()).as("inscription du registre préparée").isTrue();
+            assertThat(paraphes.getString(1)).matches("[A-P]{3}").isEqualTo(paraphes.getString(2));
         }
     }
 

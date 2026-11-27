@@ -107,6 +107,8 @@ begin
             when 'telephone' then '''555-0100'''
             when 'texte' then '''Texte anonymisé'''
             when 'vide' then 'null'
+            when 'initiales' then format('translate(upper(substr(pg_temp.jeton(%I::text), 1, 3)), ''0123456789'', '
+                                         '''GHIJKLMNOP'')', nom_colonne)
             -- Un UUID n'est pas un identifiant de connexion : c'est la clé d'une fiche (l'usager titulaire d'un
             -- compte), laissée intacte pour ne rompre aucun lien.
             when 'identifiant' then format('case when %I::text ~* ''^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-'

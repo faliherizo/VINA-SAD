@@ -40,7 +40,7 @@ cat "$@" | grep -v '^[[:space:]]*\(#\|$\)' > "$lignes" || true
 cat "$ici/fonctions.sql" > "$instructions"
 while read -r table colonne traitement; do
     case "$traitement" in
-        nam|nom|prenom|date|courriel|telephone|texte|vide|identifiant) ;;
+        nam|nom|prenom|date|courriel|telephone|texte|vide|identifiant|initiales) ;;
         *) echo "Traitement inconnu « $traitement » pour $table.$colonne." >&2; exit 65 ;;
     esac
     case "$table$colonne" in
