@@ -1,12 +1,25 @@
 package ca.vinaitsolution.telesoin;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import ca.vinaitsolution.telesoin.application.doubles.ConsignationEnMemoire;
+import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
+import ca.vinaitsolution.telesoin.application.doubles.FormulairesEnrichisEnMemoire;
+import ca.vinaitsolution.telesoin.application.exercice.ReglesDeConsignation;
+import ca.vinaitsolution.telesoin.application.questionnaire.CatalogueDesSourcesDuDossier;
+import ca.vinaitsolution.telesoin.application.questionnaire.RemplirUnFormulaire;
 import ca.vinaitsolution.telesoin.application.questionnaire.SaisirUnFormulaire;
+import ca.vinaitsolution.telesoin.application.questionnaire.SituationsDeSaisie;
+import ca.vinaitsolution.telesoin.application.questionnaire.SourcesDeLaFicheUsager;
 import ca.vinaitsolution.telesoin.application.tournee.PreuveDeTerrain;
+import ca.vinaitsolution.telesoin.application.tournee.SaisieDeFormulaire;
+import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
+import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.questionnaire.Applicabilite;
 import ca.vinaitsolution.telesoin.domain.questionnaire.Choix;
@@ -21,16 +34,21 @@ import ca.vinaitsolution.telesoin.domain.questionnaire.VersionQuestionnaire;
 import ca.vinaitsolution.telesoin.domain.questionnaire.expression.Expression;
 import ca.vinaitsolution.telesoin.domain.servicerendu.ModeDeConfirmation;
 import ca.vinaitsolution.telesoin.domain.tournee.FormulaireDeTournee;
+import ca.vinaitsolution.telesoin.domain.tournee.PreremplissageDeTournee;
+import ca.vinaitsolution.telesoin.domain.usager.SourceUsager;
+import ca.vinaitsolution.telesoin.domain.usager.Usager;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** ADR-0118 — ce que la tournée emporte d'un formulaire, et le mécanisme qu'une preuve hors ligne désigne. */
+/** ADR-0118, ADR-0143 — ce que la tournée emporte d'un formulaire et du dossier, et le mécanisme qu'une preuve hors ligne désigne. */
 @DisplayName("Adaptateurs des formulaires de terrain et des preuves hors ligne (ADR-0118)")
 class AdaptateursDesFormulairesDeTerrainTest {
 
@@ -71,11 +89,57 @@ class AdaptateursDesFormulairesDeTerrainTest {
         VersionQuestionnaire prerempli = new VersionQuestionnaire("NOM", 1, "Nom", List.of(
                 new Question("NOM", "Nom", null, TypeQuestion.TEXTE, List.of(), false, null,
                         new ProprietesDuChamp(null, null, null, "USAGER.NOM"))), List.of(), LE, Destination.INTERVENANT);
-        assertThat(AdaptateursDesFormulairesDeTerrain.formulaire(prerempli)).as("ADR-0140 : préremplissage en ligne")
-                .satisfies(enLigne -> {
-                    assertThat(enLigne.remplissable()).isFalse();
-                    assertThat(enLigne.questions()).isEmpty();
+        assertThat(AdaptateursDesFormulairesDeTerrain.formulaire(prerempli)).as("ADR-0143 : préremplissage hors ligne")
+                .satisfies(horsLigne -> {
+                    assertThat(horsLigne.remplissable()).isTrue();
+                    assertThat(horsLigne.langage()).isZero();
+                    assertThat(horsLigne.questions()).extracting(FormulaireDeTournee.QuestionDeTournee::code)
+                            .containsExactly("NOM");
                 });
+    }
+
+    @Test
+    @DisplayName("ADR-0143 : les valeurs du dossier qui préremplissent partent datées; au rejeu, reprises, elles sont "
+            + "comparées à la valeur courante")
+    void preremplissages() {
+        DepotsEnMemoire.Questionnaires depot = new DepotsEnMemoire.Questionnaires();
+        DepotsEnMemoire.Usagers usagers = new DepotsEnMemoire.Usagers();
+        IdentifiantEtablissement ici = IdentifiantEtablissement.capitaleNationale();
+        IdentifiantUsager jeanne = new IdentifiantUsager(UUID.randomUUID());
+        usagers.enregistrer(Usager.reconstituer(jeanne, ici, new Usager.Identite(
+                new NumeroAssuranceMaladie("LAVJ50010111"), "Lavoie", "Jeanne", LocalDate.of(1950, 1, 1), null, null),
+                SourceUsager.SAISIE_MANUELLE, LE.minusSeconds(86_400), "adm", LE.minusSeconds(86_400)));
+        VersionQuestionnaire identite = new VersionQuestionnaire("IDENTITE", 1, "Identité", List.of(
+                new Question("NOM", "Nom", null, TypeQuestion.TEXTE, List.of(), false, null,
+                        new ProprietesDuChamp(null, null, null, SourcesDeLaFicheUsager.NOM))),
+                List.of(), LE.minusSeconds(3600), Destination.INTERVENANT);
+        depot.versions.add(identite);
+        CatalogueDesSourcesDuDossier dossier = new CatalogueDesSourcesDuDossier(
+                List.of(new SourcesDeLaFicheUsager(usagers)));
+        CalendrierDesEtablissements calendrier = etablissement -> Clock.fixed(LE, ZoneOffset.UTC);
+        AdaptateursDesFormulairesDeTerrain adaptateur = new AdaptateursDesFormulairesDeTerrain(
+                new SaisirUnFormulaire(new SaisirUnFormulaire.Ports(depot, new FormulairesEnrichisEnMemoire.Saisies(),
+                        usagers, dossier, SituationsDeSaisie.INCONNUE, calendrier), UUID::randomUUID,
+                        Clock.fixed(LE, ZoneOffset.UTC)),
+                new RemplirUnFormulaire(new RemplirUnFormulaire.Sources(depot, usagers, SituationsDeSaisie.INCONNUE,
+                        calendrier, dossier), new RemplirUnFormulaire.Consignation(ReglesDeConsignation.AUCUNE,
+                        new ConsignationEnMemoire.Corrections()), Clock.fixed(LE, ZoneOffset.UTC)));
+        ContexteAutorisation intervenante = new ContexteAutorisation("inf", ici, Set.of(),
+                Set.of(Role.ROLE_TS_INTERVENANT));
+        Instant lueA = LE.minusSeconds(600);
+
+        assertThat(adaptateur.preremplissages(intervenante, jeanne,
+                List.of(AdaptateursDesFormulairesDeTerrain.formulaire(identite)), lueA))
+                .containsExactly(new PreremplissageDeTournee("IDENTITE", "NOM", "Nom (fiche de l'usager)",
+                        "Lavoie, Jeanne", lueA));
+
+        adaptateur.remplir(intervenante, jeanne, new SaisieDeFormulaire("IDENTITE", 1, Map.of("NOM", "Lavoie, Jeanne"),
+                Map.of("NOM", new SaisieDeFormulaire.ValeurEmportee("Lavoie, Jeanne", lueA))), LE);
+        assertThat(depot.reponses).hasSize(1);
+        assertThatThrownBy(() -> adaptateur.remplir(intervenante, jeanne, new SaisieDeFormulaire("IDENTITE", 1,
+                Map.of("NOM", "Lavoie, Jeanne R."), Map.of("NOM",
+                new SaisieDeFormulaire.ValeurEmportee("Lavoie, Jeanne R.", lueA))), LE))
+                .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("« Lavoie, Jeanne »");
     }
 
     @Test
