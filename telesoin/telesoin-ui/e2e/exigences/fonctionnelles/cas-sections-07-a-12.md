@@ -139,7 +139,7 @@ Reste : un service reconnu n'entre pas encore dans les services rendus ni dans l
 | EF-8.5-1 | partenaire | Visite du mandat à confirmer (simulée) | « Confirmer la visite… »; « Réalisé »; confirmer | Version 1 — Réalisé, « Confirmation par le partenaire par eesad.julie » |
 | EF-8.5-2 | partenaire puis intervenant | Mandat en cours | Signaler sans nature; puis « Événement nécessitant un suivi »; l'équipe le prend en charge sans suite, puis avec | **Refus** « Un signalement a une nature et une description. »; signalement listé; **refus** « … quelle suite… »; puis « pris en charge par inf.tremblay : <suite> » |
 | EF-8.5-3 | partenaire puis intervenant | Mandat en cours | Déclarer un service daté du lendemain; puis de la veille; l'équipe le reconnaît | **Refus** « … pas à l'avance. »; puis « (en attente de l'établissement) »; reconnu |
-| EF-8.5-4 | — | — | — | **NA** : passage du service reconnu aux services rendus et à la facturation, non livré |
+| EF-8.5-4 | — | — | — | **NA** : passage du service reconnu aux services rendus livré derrière un réglage éteint par défaut (ADR-0135); son allumage dépend des règles de facturation des ententes (9.1) |
 
 ### 8.6 ✅ Notifier les partenaires : nouvelles demandes, modifications, échéances, actions requises
 Reste : courriel de la fiche comme destinataire à valider; relais SMTP de l'établissement à configurer.

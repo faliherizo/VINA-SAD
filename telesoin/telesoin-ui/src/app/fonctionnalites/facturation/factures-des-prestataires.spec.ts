@@ -113,9 +113,15 @@ describe('Factures des prestataires', () => {
     transfert.items.add(fichier);
     champ.files = transfert.files;
     champ.dispatchEvent(new Event('change'));
-    await new Promise((resolution) => setTimeout(resolution, 20));
-    fixture.detectChanges();
-    bouton('Importer et rapprocher').click();
+    // La lecture du fichier (base64) est asynchrone : on attend que le bouton s'active, et non un délai fixe, qui
+    // échouait sous charge.
+    const importer = bouton('Importer et rapprocher') as HTMLButtonElement;
+    for (let essai = 0; essai < 250 && importer.disabled; essai++) {
+      await new Promise((resolution) => setTimeout(resolution, 20));
+      fixture.detectChanges();
+    }
+    expect(importer.disabled).withContext('fichier lu').toBeFalse();
+    importer.click();
     const importation = http.expectOne((r) => r.url === factures && r.method === 'POST');
     expect(importation.request.body).toEqual({ partenaire: 'p-1', numero: 'F-1', du: '2027-03-01', au: '2027-03-31',
       fichier: btoa('nam;date;service;quantite;montant\n') });
