@@ -74,6 +74,16 @@ public record MessageHl7(Delimiteurs delimiteurs, List<SegmentHl7> segments) {
                 "Le segment " + nom + " est requis pour ce type de message."));
     }
 
+    /**
+     * L'identifiant de contrôle (MSH-10) tel qu'il se lit, sans valider le reste de l'en-tête : un rejet d'en-tête
+     * (version, champ requis) le reprend en MSA-2 pour que l'émetteur rattache le rejet à son message (ADR-0152).
+     * Vide s'il est absent ou trop long pour être un identifiant.
+     */
+    public Optional<String> identifiantDeControle() {
+        return Optional.of(segments.getFirst().champ(10).strip())
+                .filter(identifiant -> !identifiant.isEmpty() && identifiant.length() <= EnTeteHl7.LONGUEUR_MAXIMALE);
+    }
+
     /** L'en-tête, validé : type, identifiant et version d'au moins 2.3. */
     public EnTeteHl7 entete() {
         return EnTeteHl7.de(segments.getFirst());

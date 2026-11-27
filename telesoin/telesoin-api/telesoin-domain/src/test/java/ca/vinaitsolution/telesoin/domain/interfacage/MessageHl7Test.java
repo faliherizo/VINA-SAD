@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Instant;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -64,6 +65,36 @@ class MessageHl7Test {
         assertThat(normaux.echapper("a|b^c&d~e\\f\rg\nh")).isEqualTo("a\\F\\b\\S\\c\\T\\d\\R\\e\\E\\f g\\.br\\h");
         assertThat(normaux.dechapper(normaux.echapper("a|b^c&d~e\\f\nh"))).isEqualTo("a|b^c&d~e\\f\nh");
         assertThat(normaux.dechapper("sans")).isEqualTo("sans");
+    }
+
+    @Test
+    @DisplayName("ADR-0152 : le déséchappement se fait en un passage — un caractère rendu n'est jamais relu")
+    void dechappementEnUnPassage() {
+        Delimiteurs normaux = Delimiteurs.NORMAUX;
+        assertThat(normaux.dechapper("\\E\\F\\E\\")).as("constat 1 du banc HL7").isEqualTo("\\F\\");
+        for (String litteral : List.of("\\F\\", "\\S\\", "\\T\\", "\\R\\", "\\.br\\", "\\E\\", "a\\E\\b", "\\\\")) {
+            assertThat(normaux.dechapper(normaux.echapper(litteral))).as(litteral).isEqualTo(litteral);
+        }
+        assertThat(normaux.dechapper("\\F\\\\S\\\\T\\\\R\\\\E\\\\.br\\")).isEqualTo("|^&~\\\n");
+        assertThat(normaux.dechapper("gras \\H\\vrai\\N\\ fin")).as("séquence inconnue gardée")
+                .isEqualTo("gras \\H\\vrai\\N\\ fin");
+        assertThat(normaux.dechapper("a\\ b\\F\\c")).as("échappement isolé, puis séquence valide")
+                .isEqualTo("a\\ b|c");
+        assertThat(normaux.dechapper("fin ouverte \\F")).isEqualTo("fin ouverte \\F");
+        assertThat(normaux.dechapper("\\")).isEqualTo("\\");
+    }
+
+    @Test
+    @DisplayName("ADR-0152 : MSH-10 se lit même d'un en-tête refusé; absent ou trop long, il n'y en a pas")
+    void identifiantDeControle() {
+        assertThat(MessageHl7.analyser("MSH|^~\\&|DCI||||||ADT^A01| M-22 |P|2.2\r").identifiantDeControle())
+                .contains("M-22");
+        assertThat(MessageHl7.analyser("MSH|^~\\&|DCI||||||ADT^A01||P|2.5\r").identifiantDeControle()).isEmpty();
+        assertThat(MessageHl7.analyser("MSH|^~\\&|DCI\r").identifiantDeControle()).isEmpty();
+        assertThat(MessageHl7.analyser("MSH|^~\\&|DCI||||||ADT^A01|" + "9".repeat(199) + "|P|2.2\r")
+                .identifiantDeControle()).hasValueSatisfying(identifiant -> assertThat(identifiant).hasSize(199));
+        assertThat(MessageHl7.analyser("MSH|^~\\&|DCI||||||ADT^A01|" + "9".repeat(200) + "|P|2.2\r")
+                .identifiantDeControle()).isEmpty();
     }
 
     @Test
@@ -146,5 +177,17 @@ class MessageHl7Test {
         assertThat(refus.segment()).isEmpty();
         assertThat(CodeDErreurHl7.ERREUR_INTERNE.code()).isEqualTo("207");
         assertThat(CodeDErreurHl7.TYPE_DE_MESSAGE_NON_PRIS_EN_CHARGE.libelle()).isEqualTo("Unsupported message type");
+    }
+
+    @Test
+    @DisplayName("ADR-0152 : le rejet d'un en-tête refusé reprend en MSA-2 l'identifiant de contrôle lu, échappé")
+    void rejetDEnTeteCorrele() {
+        AccuseHl7 accuse = new AccuseHl7("TELESOIN", "ACK-2", Instant.parse("2026-11-24T13:31:00Z"),
+                ZoneId.of("America/Toronto"));
+        RefusHl7 version = RefusHl7.rejet(CodeDErreurHl7.VERSION_NON_PRISE_EN_CHARGE, "MSH", "Version 2.2.");
+        assertThat(accuse.accuser(Optional.empty(), Optional.of("M|7"), CodeDAccuse.AR, Optional.of(version)))
+                .contains("\rMSA|AR|M\\F\\7|Version 2.2.\r");
+        assertThat(accuse.accuser(Optional.empty(), Optional.empty(), CodeDAccuse.AR, Optional.of(version)))
+                .contains("\rMSA|AR||Version 2.2.\r");
     }
 }

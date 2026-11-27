@@ -195,10 +195,10 @@ réelles (systèmes sources, cadre normatif I-CLSC, index régional, DCI) resten
 | Appels audio et vidéo | Bidirectionnelle (poste ↔ média) | WebRTC par LiveKit; relais TURN sur 443/TLS (ADR-0048) | — | Reprise décrite en `11_fiche_reseau` § 9 | SOUM |
 | Export de l'établissement | Sortante (fichier) | ZIP : CSV et JSON Lines par table, dictionnaire, dossiers en FHIR R4 (NDJSON), manifeste SHA-256 scellé; OpenPGP pour la clé du destinataire (ADR-0014, ADR-0038, ADR-0083, ADR-0113) | Dictionnaire tiré des commentaires PostgreSQL | Journalisé (`EXPORTER_LES_DONNEES`) | ORG demande, SOUM produit |
 | Import des référentiels | Entrante (fichier) | CSV, séparateur déduit; tout ou rien, aperçu, simulation | Codes externes | Ligne refusée avec motif | ORG |
-| Moteur d'interface HL7 v2 — changements de situation | Entrante | HL7 v2.3+ sur MLLP (TLS 1.3 possible), un port par flux `telesoin.interfaces.hl7.flux`; ADT A01, A03, A04, A08, A31, annulations A11, A13 (ADR-0063, `MoteurHl7`, `SignalerLesChangementsDeSituation`) | Systèmes sources au référentiel `systeme-source` (MSH-3, CX-4); types de patient (PV1-18) et dispositions (PV1-36) en paramètres de l'établissement | ACK original : AA, AE (contenu, reprise possible), AR (rejet), segment ERR (table 0357); journal chiffré en ajout seul, doublons par MSH-10, reprise au suivi des interfaces | ORG (systèmes sources), SOUM (moteur) |
+| Moteur d'interface HL7 v2 — changements de situation | Entrante | HL7 v2.3+ sur MLLP (TLS 1.3 possible, mutuel sur réglage : certificat client exigé et reconnu par `telesoin.interfaces.hl7.tls.confiance`, ADR-0152), un port par flux `telesoin.interfaces.hl7.flux`; ADT A01, A03, A04, A08, A31, annulations A11, A13 (ADR-0063, `MoteurHl7`, `SignalerLesChangementsDeSituation`) | Systèmes sources au référentiel `systeme-source` (MSH-3, CX-4); types de patient (PV1-18) et dispositions (PV1-36) en paramètres de l'établissement | ACK original : AA, AE (contenu, reprise possible), AR (rejet), segment ERR (table 0357); MSA-2 reprend MSH-10 dès qu'il se lit, même d'un en-tête refusé (ADR-0152); journal chiffré en ajout seul, doublons par MSH-10, reprise au suivi des interfaces | ORG (systèmes sources), SOUM (moteur) |
 | Index patient maître — identités | Entrante | HL7 v2 sur MLLP, flux de traitement `index-patient` : A28, A31, A04, A08, A47, A40, A24, A37 (ADR-0065, `SynchroniserAvecLIndexPatient`) | Système source `IPM`; NAM sous l'autorité RAMQ (JHN) | Comme ci-dessus; doublons proposés, jamais fusionnés d'office | ORG (index), SOUM |
-| Index patient maître — interrogation | Sortante | QBP^Q22 / RSP^K22 sur MLLP (`telesoin.interfaces.index-patient.*`, délai 10 s) (ADR-0111, `InterrogerLIndexPatient`) | Critères QPD `@PID.3.1`, `@PID.5.1.1`, `@PID.5.2`, `@PID.7.1`; NAM sous RAMQ | QAK `NF` = aucune réponse; AE/AR, délai, réponse inattendue : refus 503 avec l'explication; interrogation consignée | ORG (index), SOUM |
-| DCI — versement des notes | Sortante | HL7 v2 MDM^T02 / T10 sur MLLP, toutes les 5 min (`telesoin.interfaces.dci.*`) (ADR-0066, `TransmettreAuDci`) | Patient par NAM (RAMQ/JHN); type de note du référentiel | Seul AA vaut versement; AE/AR ou injoignable : en erreur, réémis | ORG (DCI), SOUM |
+| Index patient maître — interrogation | Sortante | QBP^Q22 / RSP^K22 sur MLLP (`telesoin.interfaces.index-patient.*`, délai 10 s réglable; TLS mutuel et borne d'accusé comme pour le DCI, ADR-0152) (ADR-0111, `InterrogerLIndexPatient`) | Critères QPD `@PID.3.1`, `@PID.5.1.1`, `@PID.5.2`, `@PID.7.1`; NAM sous RAMQ | QAK `NF` = aucune réponse; AE/AR, délai, réponse inattendue : refus 503 avec l'explication; interrogation consignée | ORG (index), SOUM |
+| DCI — versement des notes | Sortante | HL7 v2 MDM^T02 / T10 sur MLLP (MSH, EVN, PID, PV1 minimal `PV1\|1\|O`, TXA, OBX, NTE), toutes les 5 min (`telesoin.interfaces.dci.*` : délai d'accusé 30 s réglable, accusé borné à 1 Mio, certificat client, confiance, mode mutuel) (ADR-0066, ADR-0152, `TransmettreAuDci`) | Patient par NAM (RAMQ/JHN); type de note du référentiel | Seul AA (ou CA, mode amélioré) vaut versement; AE/AR (CE/CR), injoignable, délai dépassé ou accusé démesuré : en erreur, réémis | ORG (DCI), SOUM |
 | I-CLSC — transmission | Sortante (fichier) | Lots TSI1 (format d'hypothèse) déposés par SFTP chaque nuit, empreinte de la clé d'hôte exigée (ADR-0064, `TransmettreAICLSC`) | Identifiant I-CLSC de l'usager (système `ICLSC`); code externe du service | Lot en erreur conservé et redéposé à l'identique | ORG (I-CLSC), SOUM |
 | I-CLSC — réception | Entrante (fichier) | Lots TSI1 déposés par I-CLSC, lus par SFTP chaque heure (`repertoire-entrant`) (ADR-0112, `RecevoirDICLSC`) | Identifiant I-CLSC porté à la fiche; NAM pour un identifiant reçu | Lot altéré rejeté entier; ligne fautive refusée avec son numéro; fait sans usager : lot en erreur, reprise; doublon de lot sans effet | ORG (I-CLSC), SOUM |
 | Sceau électronique | Sortante | HTTPS vers VinaSign, mode « empreinte », OAuth 2.0 `private_key_jwt` (ADR-0093); fournisseur `interne` par défaut | — | Fournisseur injoignable : l'acte ou l'export échoue (503), rien sans sceau | SOUM (VinaSign) |
@@ -208,6 +208,19 @@ réelles (systèmes sources, cadre normatif I-CLSC, index régional, DCI) resten
 **Caractères** : UTF-8 partout (base initialisée en `fr_CA.UTF-8`, `docker-compose.yml`; HL7 v2 : jeu de caractères déclaré par flux, `encodage`; CSV
 `text/csv; charset=UTF-8`).
 **Niveaux de service et coûts récurrents des interfaces** : *à fixer* (Q-19.11).
+
+**HL7 v2 — comportements à connaître des systèmes sources** (constats 7 et 9 du banc HL7, ADR-0152) :
+
+- **Un flux par traitement.** Un flux `situations` ne traite que les ADT de séjour (A01, A03, A04, A08, A31, A11,
+  A13); les événements d'identité A28, A24, A37, A40 et A47 y sont rejetés AR, code 200 (type de message non pris en
+  charge) — ils relèvent d'un flux `index-patient` (ADR-0065), sur son propre port. Un système source qui mêle ADT de
+  séjour et d'identité sur une seule connexion doit les répartir entre deux flux (deux ports), sans quoi chaque
+  événement d'identité lui revient en rejet.
+- **Message trop volumineux : AR, code 102.** Un message au-delà de `telesoin.interfaces.hl7.taille-maximale` (1 Mio
+  par défaut) n'est pas lu; il est rejeté AR avec ERR-3 = 102 (« Data type error » de la table 0357, qui n'a pas de code
+  de taille) et le texte stable « Message de plus de N octets : refusé sans être lu. ». MSA-2 est vide, l'en-tête
+  n'ayant pas été lu. Un émetteur qui filtre sur 102 doit distinguer ce cas par le texte d'ERR-8, et non le confondre
+  avec un horodatage invalide.
 
 ---
 

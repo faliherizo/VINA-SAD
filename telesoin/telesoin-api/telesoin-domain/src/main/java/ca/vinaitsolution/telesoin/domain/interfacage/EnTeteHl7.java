@@ -14,7 +14,7 @@ public record EnTeteHl7(String source, String installationSource, String destina
                         String identifiant, String mode, String version) {
 
     private static final Pattern VERSION = Pattern.compile("2\\.(\\d+)(\\.\\d+)?");
-    private static final int LONGUEUR_MAXIMALE = 199;
+    static final int LONGUEUR_MAXIMALE = 199;
 
     static EnTeteHl7 de(SegmentHl7 msh) {
         String source = exiger(msh, 3, "MSH-3 (application émettrice)");
