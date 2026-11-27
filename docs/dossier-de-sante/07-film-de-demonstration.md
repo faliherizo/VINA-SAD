@@ -1,5 +1,10 @@
 # Le film de démonstration, commenté et sous-titré
 
+> **Depuis ADR-0147 (2026-11-27), ce film n'est plus celui de la vitrine.** La vitrine montre les vidéos muettes des
+> exigences fonctionnelles, enregistrées par leur campagne d'essais à vitesse réelle, sans texte dans l'image
+> (`telesoin-ui/e2e/videos-des-exigences/README.md`). Le film commenté reste un support de présentation sur la pile :
+> son ralenti (`slowMo`) est retiré, et son montage écrit dans `e2e/resultats/film-commente/`, hors du dépôt.
+
 **VINA TÉLÉSOIN** · complément à la [feuille de route](04-roadmap.md)
 
 ---

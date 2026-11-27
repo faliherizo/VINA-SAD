@@ -7,25 +7,27 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { ViewportScroller } from '@angular/common';
+import { NgTemplateOutlet, ViewportScroller } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_VITRINE } from './libelles-vitrine';
+import {
+  CasFilme,
+  CritereFilme,
+  Manifeste,
+  VideosDesExigences,
+  adresseDuFichier,
+} from './videos-des-exigences';
 
-/** Un moment de la démonstration, tel que la suite d'essais l'a horodaté. */
-interface Chapitre {
-  readonly seconde: number;
+type EtatDeLaDemonstration = 'chargement' | 'absente' | 'disponible';
+
+/** Les critères d'une section du Devis, dans l'ordre du manifeste. */
+interface SectionFilmee {
+  readonly numero: number;
   readonly titre: string;
-  /**
-   * Ce que la voix dit à cet instant.
-   *
-   * <p>Repris ici en toutes lettres : c'est la transcription du film. Une personne sourde, une
-   * personne qui regarde sans le son dans un bureau partagé, et un moteur de recherche y trouvent
-   * la même chose — ce que le sous-titrage seul ne donne qu'en cours de lecture.
-   */
-  readonly narration?: string;
+  readonly criteres: readonly CritereFilme[];
 }
 
 /**
@@ -40,17 +42,15 @@ interface Chapitre {
  * composants et les contrôles d'accessibilité sont les mêmes, et une vitrine qui dériverait du
  * produit finirait par annoncer autre chose que ce qu'on ouvre ensuite.
  *
- * <p>La vidéo est l'enregistrement de scénarios d'essai <em>exécutés</em> : ils inscrivent un
- * usager, installent un appareil, lui font transmettre une mesure, attendent l'alerte, passent un
- * appel vidéo entre deux personnes, inscrivent un second facteur dont le code est calculé
- * indépendamment du serveur, et interrogent le guide d'usage — y compris sur une question de soin,
- * qu'il doit refuser. Une
- * démonstration montée à la main vieillit en silence — celle-ci échoue si le produit régresse.
+ * <p>La démonstration est l'enregistrement des cas d'essai des exigences fonctionnelles (sections 1 à 12), joués
+ * contre l'interface sur leurs données d'essai : un film complet, puis une vidéo par critère, chacune décrite à côté
+ * d'elle et jamais dans l'image (ADR-0147). Une démonstration montée à la main vieillit en silence — celle-ci est
+ * refaite par la campagne d'essais, et un cas qui échoue n'y paraît pas.
  */
 @Component({
   selector: 'ts-vitrine',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [NgTemplateOutlet, RouterLink],
   template: `
     <div class="vitrine">
       <header class="entete">
@@ -151,58 +151,137 @@ interface Chapitre {
 
         <section id="demonstration" class="section section--sombre">
           <h2>{{ t('ecran.vitrine.la-demonstration') }}</h2>
-          <p class="section__chapeau">
-            {{ t('ecran.vitrine.ce-film-n-est-pas-une-maquette-c-est-une-suite') }}
-            <strong>{{ t('ecran.vitrine.si-le-produit-regresse-ces-scenarios-echouent') }}</strong> {{ t('ecran.vitrine.et-le-film-ne-s-assemble-pas') }}
-          </p>
+          <p class="surtitre">{{ t('ecran.vitrine.demonstration-sur-donnees-d-essai') }}</p>
+          <p class="section__chapeau">{{ t('ecran.vitrine.chaque-video-est-l-enregistrement-d-un-cas') }}</p>
 
-          <figure class="video">
-            <video
-              controls
-              preload="metadata"
-              poster="assets/affiche-demonstration.png"
-              (loadedmetadata)="dureeConnue($event)"
-              #film
-            >
-              <source src="assets/demonstration.mp4" type="video/mp4" />
-              <!--
-                Le commentaire parlé est sous-titré, et le sous-titrage est actif d'emblée.
-                Un film qui porte de la parole sans sous-titres serait moins accessible que le
-                même film muet — l'inverse de ce que le commentaire cherche à apporter
-                (critère 1.2.2 de la WCAG).
-              -->
-              <track
-                default
-                kind="captions"
-                src="assets/demonstration.vtt"
-                srclang="fr"
-                [attr.label]="t('ecran.vitrine.commentaire-en-francais')"
-              />
-              {{ t('ecran.vitrine.votre-navigateur-ne-peut-pas-lire-cette-video') }}
-              <a href="assets/demonstration.mp4">{{ t('ecran.vitrine.la-telecharger') }}</a>.
-            </video>
-            <figcaption>
-              {{ t('ecran.vitrine.enregistre-sans-montage-les-temps-d-attente') }}
-            </figcaption>
-          </figure>
+          @switch (etat()) {
+            @case ('chargement') {
+              <p class="demonstration__etat" role="status">{{ t('ecran.vitrine.chargement-de-la-demonstration') }}</p>
+            }
+            @case ('absente') {
+              <div class="demonstration__etat demonstration__etat--absente" role="status">
+                <p><strong>{{ t('ecran.vitrine.aucune-video-n-est-disponible') }}</strong></p>
+                <p>{{ t('ecran.vitrine.elles-sont-produites-par-la-campagne') }}</p>
+              </div>
+            }
+            @case ('disponible') {
+              @if (manifeste(); as m) {
+                <p class="demonstration__bilan">{{ t('ecran.vitrine.bilan-des-videos', {
+                  reussis: m.totaux.reussis, applicables: m.totaux.applicables,
+                  criteres: m.totaux.criteres, nonApplicables: m.totaux.nonApplicables }) }}</p>
+                @if (m.totaux.echoues > 0) {
+                  <p class="demonstration__bilan">{{ t('ecran.vitrine.cas-en-echec-exclus', { echoues: m.totaux.echoues }) }}</p>
+                }
 
-          @if (chapitres().length > 0) {
-            <ol class="chapitres">
-              @for (chapitre of chapitres(); track chapitre.seconde) {
-                <li>
-                  <button type="button" (click)="allerA(film, chapitre.seconde)">
-                    <span class="chapitres__temps">{{ formater(chapitre.seconde) }}</span>
-                    <span>
-                      {{ chapitre.titre }}
-                      @if (chapitre.narration && chapitre.narration !== chapitre.titre) {
-                        <span class="chapitres__transcription">{{ chapitre.narration }}</span>
-                      }
-                    </span>
-                  </button>
-                </li>
+                @if (m.film; as film) {
+                  <h3 class="demonstration__titre">{{ t('ecran.vitrine.le-film-complet') }}</h3>
+                  <div class="lecteur">
+                    <ng-container *ngTemplateOutlet="lecteur; context: { $implicit: film, decrit: 'description-du-film' }" />
+                    <div class="lecteur__description" id="description-du-film">
+                      <p class="lecteur__duree">{{ t('ecran.vitrine.duree', { duree: formater(film.duree) }) }}</p>
+                      <p>{{ t('ecran.vitrine.ce-que-montre-le-film', { criteres: criteresFilmes() }) }}</p>
+                    </div>
+                  </div>
+                }
+
+                <h3 class="demonstration__titre">{{ t('ecran.vitrine.les-criteres-section-par-section') }}</h3>
+                @for (section of sections(); track section.numero) {
+                  <h4 class="demonstration__section">
+                    <span>{{ t('ecran.vitrine.section-numero', { numero: section.numero }) }}</span>
+                    <span lang="fr">{{ section.titre }}</span>
+                  </h4>
+                  <ul class="criteres">
+                    @for (critere of section.criteres; track critere.id) {
+                      <li class="critere">
+                        <h5 class="critere__entete">
+                          <button
+                            type="button"
+                            class="critere__bouton"
+                            [attr.aria-expanded]="estOuvert(critere.id)"
+                            [attr.aria-controls]="idDuPanneau(critere.id)"
+                            (click)="basculer(critere.id)"
+                          >
+                            <span class="critere__signe" aria-hidden="true"></span>
+                            <span class="critere__id">{{ critere.id }}</span>
+                            <span class="critere__nom" lang="fr">{{ critere.titre }}</span>
+                            <span class="critere__meta">
+                              <span class="pastille">{{ critere.statut === 'implementee' ? t('ecran.vitrine.conforme') : t('ecran.vitrine.partiel') }}</span>
+                              <span>{{ critere.video ? formater(critere.video.duree) : t('ecran.vitrine.sans-video') }}</span>
+                            </span>
+                          </button>
+                        </h5>
+                        @if (estOuvert(critere.id)) {
+                          <div class="critere__panneau" [id]="idDuPanneau(critere.id)">
+                            @if (critere.video; as video) {
+                              <div class="lecteur">
+                                <ng-container *ngTemplateOutlet="lecteur; context: { $implicit: video, decrit: idDuPanneau(critere.id) + '-description' }" />
+                                <div class="lecteur__description" [id]="idDuPanneau(critere.id) + '-description'">
+                                  <p>{{ t('ecran.vitrine.ce-que-montre-la-video') }}</p>
+                                  <ol class="cas">
+                                    @for (cas of casFilmes(critere); track cas.id) {
+                                      <li>
+                                        <span class="cas__id">{{ cas.id }}</span>
+                                        <span lang="fr">{{ cas.titre }}</span>
+                                        @if (cas.video; as sienne) {
+                                          <a class="cas__lien" [href]="adresse(sienne.mp4)">
+                                            {{ t('ecran.vitrine.video-du-cas', { id: cas.id, duree: formater(sienne.duree) }) }}
+                                          </a>
+                                        }
+                                      </li>
+                                    }
+                                  </ol>
+                                </div>
+                              </div>
+                            } @else {
+                              <p>{{ t('ecran.vitrine.aucune-video-pour-ce-critere') }}</p>
+                            }
+                            @if (casSansVideo(critere).length > 0) {
+                              <p class="cas__intitule">{{ t('ecran.vitrine.cas-sans-video') }}</p>
+                              <ul class="cas">
+                                @for (cas of casSansVideo(critere); track cas.id) {
+                                  <li>
+                                    <span class="cas__id">{{ cas.id }}</span>
+                                    <span lang="fr">{{ cas.titre }}</span>
+                                    <span class="cas__resultat">
+                                      {{ resultat(cas) }}
+                                      @if (cas.motif) {
+                                        <span lang="fr">{{ cas.motif }}</span>
+                                      }
+                                    </span>
+                                  </li>
+                                }
+                              </ul>
+                            }
+                          </div>
+                        }
+                      </li>
+                    }
+                  </ul>
+                }
               }
-            </ol>
+            }
           }
+
+          <!--
+            Muette, à vitesse réelle, sans sous-titre ni texte incrusté (ADR-0147) : ce que la vidéo montre est écrit
+            à côté d'elle, dans l'élément que « aria-describedby » désigne (WCAG 1.2.1, média seulement vidéo).
+            « preload="none" » : soixante-dix vidéos sur une page ne se téléchargent pas avant qu'on les demande.
+          -->
+          <ng-template #lecteur let-video let-decrit="decrit">
+            <video
+              class="lecteur__video"
+              controls
+              preload="none"
+              playsinline
+              [attr.poster]="adresse(video.poster)"
+              [attr.aria-describedby]="decrit"
+            >
+              <source [src]="adresse(video.mp4)" type="video/mp4" />
+              <source [src]="adresse(video.webm)" type="video/webm" />
+              {{ t('ecran.vitrine.votre-navigateur-ne-peut-pas-lire-cette-video') }}
+              <a [href]="adresse(video.mp4)">{{ t('ecran.vitrine.la-telecharger') }}</a>
+            </video>
+          </ng-template>
         </section>
 
         <section id="pour-qui" class="section">
@@ -261,8 +340,31 @@ export class Vitrine {
 
   protected readonly estConnecte = computed(() => this.contexte.utilisateur() !== null);
 
-  private readonly chapitresCharges = signal<readonly Chapitre[]>([]);
-  protected readonly chapitres = this.chapitresCharges.asReadonly();
+  private readonly videos = inject(VideosDesExigences);
+
+  protected readonly manifeste = signal<Manifeste | null>(null);
+  private readonly chargee = signal(false);
+  private readonly ouverts = signal<ReadonlySet<string>>(new Set());
+
+  protected readonly etat = computed<EtatDeLaDemonstration>(() => {
+    if (!this.chargee()) {
+      return 'chargement';
+    }
+    return this.manifeste()?.film ? 'disponible' : 'absente';
+  });
+
+  protected readonly sections = computed<readonly SectionFilmee[]>(() => {
+    const sections = new Map<number, SectionFilmee>();
+    for (const critere of this.manifeste()?.criteres ?? []) {
+      const section = sections.get(critere.section) ?? { numero: critere.section, titre: critere.titreDeLaSection, criteres: [] };
+      sections.set(critere.section, { ...section, criteres: [...section.criteres, critere] });
+    }
+    return [...sections.values()];
+  });
+
+  protected readonly criteresFilmes = computed(
+    () => (this.manifeste()?.criteres ?? []).filter((critere) => critere.video !== null).length,
+  );
 
   protected readonly fonctions = ((t) => ([
     {
@@ -360,45 +462,74 @@ export class Vitrine {
   ] as const))(this.t);
 
   constructor() {
-    void this.chargerLesChapitres();
+    void this.chargerLaDemonstration();
   }
 
-  protected allerA(film: HTMLVideoElement, seconde: number): void {
-    film.currentTime = seconde;
-    void film.play();
+  protected estOuvert(critere: string): boolean {
+    return this.ouverts().has(critere);
   }
 
-  protected formater(secondes: number): string {
-    const minutes = Math.floor(secondes / 60);
-    return `${minutes}:${String(Math.floor(secondes % 60)).padStart(2, '0')}`;
+  protected basculer(critere: string): void {
+    const ouverts = new Set(this.ouverts());
+    if (!ouverts.delete(critere)) {
+      ouverts.add(critere);
+    }
+    this.ouverts.set(ouverts);
   }
 
-  /** Rien ne s'affiche si le fichier manque : des chapitres inventés seraient pires qu'aucun. */
-  protected dureeConnue(_evenement: Event): void {
-    // La durée n'est pas exploitée pour l'instant ; l'événement sert d'accroche si elle le devient.
+  /** « 7.12 » devient « critere-7-12 » : un point dans un identifiant gênerait les sélecteurs qui le visent. */
+  protected idDuPanneau(critere: string): string {
+    return `critere-${critere.replaceAll('.', '-')}`;
   }
 
-  private async chargerLesChapitres(): Promise<void> {
-    try {
-      const reponse = await fetch('assets/chapitres.json', { cache: 'no-store' });
-      if (reponse.ok) {
-        this.chapitresCharges.set((await reponse.json()) as Chapitre[]);
-        this.retrouverLAncre();
-      }
-    } catch {
-      // Sans chapitres, la vidéo reste regardable.
+  protected adresse(chemin: string): string {
+    return adresseDuFichier(this.manifeste()!, chemin);
+  }
+
+  protected casFilmes(critere: CritereFilme): readonly CasFilme[] {
+    return critere.cas.filter((cas) => cas.video !== undefined);
+  }
+
+  protected casSansVideo(critere: CritereFilme): readonly CasFilme[] {
+    return critere.cas.filter((cas) => cas.video === undefined);
+  }
+
+  protected resultat(cas: CasFilme): string {
+    switch (cas.resultat) {
+      case 'non-applicable':
+        return this.t('ecran.vitrine.resultat-non-applicable');
+      case 'echoue':
+        return this.t('ecran.vitrine.resultat-echoue');
+      default:
+        return this.t('ecran.vitrine.resultat-non-filme');
     }
   }
 
+  /** « 1:05 », ou « 1:02:05 » passé l'heure : la durée réelle, à vitesse 1×. */
+  protected formater(secondes: number): string {
+    const entieres = Math.round(secondes);
+    const heures = Math.floor(entieres / 3600);
+    const minutes = Math.floor((entieres % 3600) / 60);
+    const reste = String(entieres % 60).padStart(2, '0');
+    return heures > 0 ? `${heures}:${String(minutes).padStart(2, '0')}:${reste}` : `${minutes}:${reste}`;
+  }
+
+  /** Rien d'inventé si le manifeste manque : l'écran dit qu'aucune vidéo n'est disponible. */
+  private async chargerLaDemonstration(): Promise<void> {
+    this.manifeste.set(await this.videos.lire());
+    this.chargee.set(true);
+    this.retrouverLAncre();
+  }
+
   /**
-   * Rejoue la navigation par ancre une fois les chapitres rendus.
+   * Rejoue la navigation par ancre une fois les critères filmés rendus.
    *
-   * <p>Les quatre-vingt-cinq chapitres arrivent après le premier rendu, et ils s'insèrent
+   * <p>Les critères filmés arrivent après le premier rendu, et ils s'insèrent
    * <strong>au-dessus</strong> de « Pour qui » et de « Confiance ». Le routeur avait déjà défilé
    * vers la bonne position ; ces quelques milliers de pixels l'ont ensuite rendue fausse, et l'on
    * atterrissait cinq mille pixels avant la section demandée.
    *
-   * <p>Réserver la place aurait été plus élégant, mais on ne connaît pas le nombre de chapitres
+   * <p>Réserver la place aurait été plus élégant, mais on ne connaît pas le nombre de critères
    * avant de les avoir lus. Redéfiler quand la page a fini de grandir est la réponse honnête.
    */
   private retrouverLAncre(): void {

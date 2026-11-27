@@ -337,86 +337,202 @@
   color: var(--ts-texte);
 }
 
-/* ------------------------------------------------------------------ Vidéo */
+/* ---------------------------------------------------------- Démonstration */
 
-.video {
-  margin: var(--ts-espace-6) 0 0;
+.demonstration__etat {
+  max-width: 66ch;
+  margin-top: var(--ts-espace-5);
+  color: var(--ts-texte-attenue);
 }
 
-.video video {
+.demonstration__etat--absente {
+  padding: var(--ts-espace-4) var(--ts-espace-5);
+  background: var(--ts-fond);
+  border: 1px solid var(--ts-bordure);
+  border-left: 4px solid var(--ts-accent-contour);
+  border-radius: var(--ts-rayon-m);
+}
+
+.demonstration__etat--absente p { margin: 0; }
+.demonstration__etat--absente p + p { margin-top: var(--ts-espace-2); }
+
+.demonstration__bilan {
+  max-width: 66ch;
+  margin-top: var(--ts-espace-3);
+  color: var(--ts-texte);
+}
+
+.demonstration__titre {
+  margin-top: var(--ts-espace-6);
+  font-size: var(--ts-taille-xl);
+}
+
+.demonstration__section {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--ts-espace-2);
+  margin-top: var(--ts-espace-5);
+  font-size: var(--ts-taille-l);
+}
+
+.demonstration__section span:first-child { color: var(--ts-accent); }
+
+/*
+ * La vidéo et ce qu'elle montre, côte à côte : le texte est à côté de l'image, jamais dans l'image (ADR-0147).
+ * « minmax(0, …) » laisse la vidéo rétrécir sous sa largeur intrinsèque; sur un téléphone, le texte passe dessous.
+ */
+.lecteur {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: var(--ts-espace-5);
+  align-items: start;
+  margin-top: var(--ts-espace-4);
+}
+
+@media (max-width: 62rem) {
+  .lecteur { grid-template-columns: minmax(0, 1fr); }
+}
+
+.lecteur__video {
   display: block;
   width: 100%;
   height: auto;
-  /*
-   * La place du film est réservée avant qu'il n'arrive.
-   *
-   * Sans rapport d'aspect, la boîte vaut zéro tant que les métadonnées n'ont pas été lues : la
-   * page fait alors un bond de plusieurs centaines de pixels au chargement. Ce n'est pas seulement
-   * disgracieux — « Pour qui » et « Confiance » sont sous le film, et l'ancre qui y menait visait
-   * une position que le bond déplaçait aussitôt. Trente mégaoctets mettent un temps à arriver ;
-   * la mise en page, elle, n'a pas à l'attendre.
-   */
+  /* La place est réservée avant le chargement : « preload="none" » ne lit pas les dimensions. */
   aspect-ratio: 1280 / 800;
   background: var(--ts-texte);
   border: 1px solid var(--ts-bordure);
   border-radius: var(--ts-rayon-l);
-  box-shadow: var(--ts-ombre-3);
 }
 
-.video figcaption {
-  margin-top: var(--ts-espace-3);
-  font-size: var(--ts-taille-s);
+.lecteur__description {
+  min-width: 0;
+  color: var(--ts-texte);
+  overflow-wrap: anywhere;
+}
+
+.lecteur__description p { margin: 0 0 var(--ts-espace-2); }
+
+.lecteur__duree {
+  font-family: var(--ts-police-chiffres);
   color: var(--ts-texte-attenue);
 }
 
-.chapitres {
+.criteres {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
   gap: var(--ts-espace-2);
-  margin: var(--ts-espace-5) 0 0;
+  margin: var(--ts-espace-3) 0 0;
   padding: 0;
   list-style: none;
 }
 
-.chapitres button {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
+.critere {
+  background: var(--ts-fond);
+  border: 1px solid var(--ts-bordure);
+  border-radius: var(--ts-rayon-m);
+}
+
+.critere__entete {
+  margin: 0;
+  font-size: var(--ts-taille-m);
+}
+
+.critere__bouton {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  gap: var(--ts-espace-1) var(--ts-espace-3);
+  align-items: center;
   width: 100%;
-  min-height: var(--ts-cible-min);
+  min-height: 2.75rem;
   padding: var(--ts-espace-3) var(--ts-espace-4);
   font: inherit;
   text-align: left;
   color: var(--ts-texte);
-  background: var(--ts-fond);
-  border: 1px solid var(--ts-bordure);
+  background: transparent;
+  border: 0;
   border-radius: var(--ts-rayon-m);
   cursor: pointer;
 }
 
-.chapitres button:hover { border-color: var(--ts-accent); }
+.critere__bouton:hover { background: var(--ts-surface-attenuee); }
 
-.chapitres__temps {
-  font-family: var(--ts-police-chiffres);
-  font-size: var(--ts-taille-xs);
+/* Le signe est décoratif : dans un élément masqué aux technologies d'aide, il n'entre pas dans le nom du bouton,
+   qui annonce déjà son état par « aria-expanded ». */
+.critere__signe::before {
+  content: '▸';
   color: var(--ts-accent);
 }
 
-/*
- * Transcription du commentaire, sous le titre du chapitre.
- *
- * En flux et non repliée : une transcription qu'il faut déplier n'est lue par personne, et c'est
- * justement le texte que cherchent une personne sourde, une personne qui regarde sans le son, et
- * quiconque veut relire ce qui a été dit sans revoir le film.
- */
-.chapitres__transcription {
-  display: block;
-  margin-top: var(--ts-espace-1);
-  color: var(--ts-texte-attenue);
-  font-size: var(--ts-taille-s);
-  line-height: 1.5;
+.critere__bouton[aria-expanded='true'] .critere__signe::before { content: '▾'; }
+
+.critere__id {
+  font-family: var(--ts-police-chiffres);
+  font-weight: var(--ts-graisse-forte);
+  color: var(--ts-accent);
+}
+
+.critere__nom {
+  font-weight: var(--ts-graisse-moyenne);
   overflow-wrap: anywhere;
+}
+
+.critere__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ts-espace-2);
+  align-items: center;
+  justify-content: flex-end;
+  font-size: var(--ts-taille-s);
+  color: var(--ts-texte-attenue);
+}
+
+@media (max-width: 48rem) {
+  .critere__bouton { grid-template-columns: auto auto minmax(0, 1fr); }
+  .critere__meta { grid-column: 2 / -1; justify-content: flex-start; }
+}
+
+.pastille {
+  padding: 0 var(--ts-espace-2);
+  color: var(--ts-texte);
+  border: 1px solid var(--ts-bordure-forte);
+  border-radius: var(--ts-rayon-rond);
+}
+
+.critere__panneau {
+  padding: 0 var(--ts-espace-4) var(--ts-espace-4);
+  border-top: 1px solid var(--ts-bordure);
+}
+
+.cas {
+  display: grid;
+  gap: var(--ts-espace-2);
+  margin: 0;
+  padding-left: var(--ts-espace-5);
+}
+
+.cas__id {
+  margin-right: var(--ts-espace-2);
+  font-family: var(--ts-police-chiffres);
+  font-size: var(--ts-taille-s);
+  color: var(--ts-texte-attenue);
+}
+
+.cas__lien {
+  display: inline-flex;
+  align-items: center;
+  /* 44 px : la vitrine est une page grand public (WCAG 2.5.8, porté à 44 px par la règle du projet). */
+  min-height: var(--ts-cible-min);
+  margin-left: var(--ts-espace-2);
+  color: var(--ts-accent);
+}
+
+.cas__intitule {
+  margin: var(--ts-espace-4) 0 var(--ts-espace-2);
+  font-weight: var(--ts-graisse-moyenne);
+}
+
+.cas__resultat {
+  display: block;
+  color: var(--ts-texte-attenue);
 }
 
 /* ------------------------------------------------------------------- Appel */

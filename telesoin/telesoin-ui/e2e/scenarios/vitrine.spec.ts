@@ -118,34 +118,4 @@ test.describe('Page du produit', () => {
   });
 });
 
-test.describe('Démonstration commentée', () => {
-  test('le film porte un sous-titrage actif d’emblée', async ({ page }) => {
-    await simulerLApi(page);
-    await page.goto('/');
-
-    const piste = page.locator('video track[kind="captions"]');
-    await expect(piste).toHaveCount(1);
-    await expect(piste).toHaveAttribute('srclang', 'fr');
-    // « default » : le sous-titrage s'affiche sans qu'on ait à le chercher dans un menu. Un film
-    // commenté sans sous-titres serait moins accessible que le même film muet.
-    await expect(piste).toHaveAttribute('default', '');
-  });
-
-  test('chaque chapitre porte la transcription de ce qui est dit', async ({ page }) => {
-    await simulerLApi(page);
-    await page.goto('/');
-
-    /*
-     * L'attente est nécessaire, et l'ignorance ne l'était pas.
-     *
-     * « count() » n'attend rien : interrogé avant que les chapitres ne soient lus, il rendait zéro
-     * et le scénario s'ignorait lui-même. Il n'a donc jamais rien vérifié. Or « chapitres.json » est
-     * versionné avec le film : son absence est une régression, pas une circonstance.
-     */
-    await expect(page.locator('.chapitres li').first()).toBeVisible({ timeout: 10_000 });
-
-    // Au moins une transcription, et pas seulement le titre du chapitre : c'est le texte que
-    // cherche une personne qui regarde sans le son.
-    await expect(page.locator('.chapitres__transcription').first()).toBeVisible();
-  });
-});
+// La démonstration filmée (vidéos muettes des exigences, décrites à côté) : vitrine-demonstration.spec.ts (ADR-0147).

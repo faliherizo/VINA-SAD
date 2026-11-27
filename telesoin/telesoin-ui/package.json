@@ -25,6 +25,9 @@
     "verifier-acces": "node outils/verifier-acces-offerts.mjs",
     "verifier-libelles": "node outils/verifier-libelles.mjs",
     "e2e:exigences": "playwright test --project=exigences",
+    "videos:exigences": "playwright test --project=videos-des-exigences --reporter=list,./e2e/videos-des-exigences/rapporteur.ts",
+    "videos:assembler": "node outils/assembler-videos-des-exigences.mjs",
+    "test:videos": "node --test outils/videos-des-exigences/catalogue.test.mjs",
     "sbom": "npx --yes @cyclonedx/cyclonedx-npm@7.0.1 --package-lock-only --omit dev --spec-version 1.6 --output-reproducible --output-format JSON --output-file telesoin-ui.cdx.json",
     "audit:vulnerabilites": "npm audit --omit=dev --audit-level=high"
   },

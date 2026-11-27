@@ -343,8 +343,10 @@ rsync -az --delete \
       telesoin/ deploy@telesoin.vinaitsolution.com:~/telesoin/
 ```
 
-Environ **42 Mo** — dont 35 pour le film de démonstration, qui vit dans
-`telesoin-ui/src/assets/demonstration.mp4` et doit y être : c'est la page vitrine qui le sert.
+Environ **7 Mo**. Les vidéos de démonstration de la vitrine ne sont pas dans le dépôt (ADR-0147) : produites par
+`npm run videos:exigences` puis `npm run videos:assembler` dans `telesoin-ui/src/assets/videos-des-exigences/`, elles
+partent avec les sources si elles y sont au moment du transfert, et l'image les sert; sinon la vitrine annonce
+qu'aucune vidéo n'est disponible.
 
 > 🚨 **Transférer les sources AVANT le premier `docker compose up`.** La pile monte
 > `./media/livekit.yaml` dans le conteneur média. Si ce fichier n'est pas encore là, **Docker crée

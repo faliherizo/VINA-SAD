@@ -1,0 +1,48 @@
+{
+  "source": "e2e/scenarios/vitrine-demonstration.cas.md — manifeste d'essai de la démonstration filmée (ADR-0147, US-547); la seule vidéo servie est e2e/donnees/videos/exemple.mp4 (2 s, 4 Ko)",
+  "manifeste": {
+    "version": 1,
+    "genereLe": "2026-11-27T12:00:00.000Z",
+    "base": "",
+    "vitesse": 1,
+    "largeur": 1280,
+    "hauteur": 800,
+    "totaux": { "criteres": 3, "cas": 7, "applicables": 5, "reussis": 3, "echoues": 1, "nonFilmes": 1, "nonApplicables": 2, "dureeDuFilm": 2 },
+    "film": { "mp4": "film/film-complet.mp4", "webm": "film/film-complet.webm", "poster": "film/film-complet.jpg", "duree": 2 },
+    "criteres": [
+      {
+        "id": "1.1", "titre": "Solution et documentation en français", "statut": "implementee",
+        "section": 1, "titreDeLaSection": "Généralité et expérience utilisateur",
+        "video": { "mp4": "criteres/1.1.mp4", "webm": "criteres/1.1.webm", "poster": "criteres/1.1.jpg", "duree": 2 },
+        "cas": [
+          { "id": "EF-1.1-1", "titre": "l'écran est servi en français", "compte": "intervenant", "resultat": "reussi",
+            "video": { "mp4": "cas/EF-1.1-1.mp4", "webm": "cas/EF-1.1-1.webm", "poster": "cas/EF-1.1-1.jpg", "duree": 2 } },
+          { "id": "EF-1.1-2", "titre": "le mode d'emploi de l'écran s'ouvre, en français", "compte": "intervenant", "resultat": "reussi",
+            "video": { "mp4": "cas/EF-1.1-2.mp4", "webm": "cas/EF-1.1-2.webm", "poster": "cas/EF-1.1-2.jpg", "duree": 2 } },
+          { "id": "EF-1.1-4", "titre": "export PDF du guide", "compte": "intervenant", "resultat": "non-applicable",
+            "motif": "Export PDF du guide non livré; à prévoir seulement si l'organisme l'exige." }
+        ]
+      },
+      {
+        "id": "5.4", "titre": "Réception des admissions, départs et transferts", "statut": "partielle",
+        "section": 5, "titreDeLaSection": "Planification, horaires et charges de cas",
+        "video": null,
+        "cas": [
+          { "id": "EF-5.4-1", "titre": "une admission reçue ouvre le dossier", "compte": "pilote", "resultat": "echoue" },
+          { "id": "EF-5.4-2", "titre": "un départ ferme la demande", "compte": "pilote", "resultat": "non-filme" },
+          { "id": "EF-5.4-4", "titre": "réception depuis les systèmes sources réels de l’organisme", "compte": "pilote", "resultat": "non-applicable",
+            "motif": "essai contre les ADT réels du CH (QR-24) : absents de la suite simulée" }
+        ]
+      },
+      {
+        "id": "7.1", "titre": "Confirmation des services rendus", "statut": "implementee",
+        "section": 7, "titreDeLaSection": "Validation et suivi des services rendus",
+        "video": { "mp4": "criteres/7.1.mp4", "webm": "criteres/7.1.webm", "poster": "criteres/7.1.jpg", "duree": 2 },
+        "cas": [
+          { "id": "EF-7.1-1", "titre": "l’intervenante confirme début, fin, durée, lieu, service et tâches", "compte": "intervenant", "resultat": "reussi",
+            "video": { "mp4": "cas/EF-7.1-1.mp4", "webm": "cas/EF-7.1-1.webm", "poster": "cas/EF-7.1-1.jpg", "duree": 2 } }
+        ]
+      }
+    ]
+  }
+}

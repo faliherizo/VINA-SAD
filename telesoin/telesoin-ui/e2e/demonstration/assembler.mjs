@@ -21,7 +21,9 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { join } from 'node:path';
 
 const RESULTATS = join(process.cwd(), 'e2e/resultats');
-const ASSETS = join(process.cwd(), 'src/assets');
+// Hors des fichiers servis et du dépôt (ADR-0147) : le film commenté n'est plus celui de la vitrine, qui montre
+// les vidéos muettes des exigences fonctionnelles; il reste un support de présentation, produit à la demande.
+const ASSETS = join(process.cwd(), 'e2e/resultats/film-commente');
 const JOURNAL = join(RESULTATS, 'chapitres-bruts.jsonl');
 const TRAVAIL = join(RESULTATS, 'assemblage');
 
