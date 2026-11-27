@@ -35,28 +35,22 @@ for (const ancre of ANCRES) {
   });
 }
 
-test('le film et son sous-titrage sont bien servis', async ({ page }) => {
+/*
+ * La démonstration filmée des exigences (ADR-0147) : ou bien ses vidéos sont publiées avec l'interface, et le film
+ * complet répond; ou bien elles ne le sont pas, et la page le dit. Jamais un lecteur qui pointe vers un fichier absent.
+ */
+test('la démonstration est servie, ou annoncée absente', async ({ page }) => {
   await page.goto(`${BASE}/`);
+  const statut = await page.evaluate(async () => (await fetch('assets/videos-des-exigences/manifeste.json')).status);
+  const section = page.locator('#demonstration');
 
-  const video = page.locator('video').first();
-  await expect(video).toBeVisible();
-
-  // La piste de sous-titres est déclarée active d'emblée (WCAG 1.2.2) : la déclarer ne suffit pas,
-  // encore faut-il que le fichier réponde.
-  const piste = video.locator('track[kind="captions"]');
-  await expect(piste).toHaveAttribute('src', /demonstration\.vtt/);
-
-  const reponses = await page.evaluate(async () => {
-    const verifier = async (chemin: string) => (await fetch(chemin)).status;
-    return {
-      film: await verifier('assets/demonstration.mp4'),
-      soustitres: await verifier('assets/demonstration.vtt'),
-      chapitres: await verifier('assets/chapitres.json'),
-    };
-  });
-  expect(reponses).toEqual({ film: 200, soustitres: 200, chapitres: 200 });
-
-  // Les chapitres sont rendus, avec leur transcription : le film reste consultable sans le son.
-  await expect(page.locator('.chapitres li').first()).toBeVisible({ timeout: 15_000 });
-  await expect(page.locator('.chapitres__transcription').first()).toBeVisible();
+  if (statut !== 200) {
+    await expect(section.getByRole('status')).toContainText('Aucune vidéo');
+    return;
+  }
+  const video = section.locator('video').first();
+  await expect(video).toBeVisible({ timeout: 15_000 });
+  await expect(video.locator('track')).toHaveCount(0);
+  const film = await video.locator('source').first().getAttribute('src');
+  expect(await page.evaluate(async (adresse) => (await fetch(adresse!, { method: 'HEAD' })).status, film)).toBe(200);
 });

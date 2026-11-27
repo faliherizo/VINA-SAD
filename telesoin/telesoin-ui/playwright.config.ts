@@ -128,10 +128,9 @@ export default defineConfig({
         // Caméra et micro simulés : sans eux, un navigateur sans périphérique ne publie aucune
         // piste, et l'appel de la démonstration ne transmettrait rien.
         permissions: ['camera', 'microphone'],
-        // Le scénario se déroule à vitesse humaine : une démonstration qui va trop vite pour être
-        // suivie ne démontre rien.
+        // Vitesse réelle, sans ralenti (ADR-0147) : le film montre le produit tel qu'il répond. Les pauses de
+        // lecture sont celles que le scénario attend lui-même (« etape »), non un ralenti de chaque geste.
         launchOptions: {
-          slowMo: 220,
           args: [
             '--use-fake-device-for-media-stream',
             '--use-fake-ui-for-media-stream',
@@ -148,6 +147,31 @@ export default defineConfig({
       name: 'exigences',
       testDir: './e2e/exigences',
       use: { ...devices['Desktop Chrome'], channel: 'chrome' },
+    },
+    {
+      /*
+       * Vidéos de démonstration des exigences fonctionnelles (ADR-0147, US-546).
+       *
+       * Les mêmes cas que la campagne « exigences » (sections 1 à 12, données JSON de e2e/exigences/donnees),
+       * rejoués tels quels et filmés : une vidéo par cas, à vitesse réelle — aucun « slowMo », aucune pause
+       * ajoutée, aucun texte incrusté dans la page. Seuls les cas EF-x.y-n sont retenus; la vérification de
+       * cohérence avec la matrice ne filme rien. Le rapporteur note, pour chaque cas, son résultat et sa vidéo;
+       * outils/assembler-videos-des-exigences.mjs en fait ensuite les fichiers servis par la vitrine.
+       *
+       * Lancement : npm run videos:exigences, puis npm run videos:assembler.
+       */
+      name: 'videos-des-exigences',
+      testDir: './e2e/exigences/fonctionnelles',
+      testMatch: /sections-.*\.spec\.ts/,
+      grep: /EF-\d+\.\d+-\d+/,
+      outputDir: './e2e/resultats/videos-des-exigences/brut',
+      use: {
+        ...devices['Desktop Chrome'],
+        channel: 'chrome',
+        viewport: { width: 1280, height: 800 },
+        video: { mode: 'on', size: { width: 1280, height: 800 } },
+        trace: 'off',
+      },
     },
     {
       name: 'chrome',
@@ -184,6 +208,8 @@ export default defineConfig({
     command: `npm start -- --port ${PORT}`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: false,
-    timeout: 180_000,
+    // Trois minutes suffisent d'ordinaire; « E2E_DELAI_SERVEUR » les allonge quand le poste est chargé (plusieurs
+    // copies de travail compilent en même temps) — la première compilation peut alors en prendre le double.
+    timeout: Number(process.env['E2E_DELAI_SERVEUR'] ?? 180_000),
   },
 });
