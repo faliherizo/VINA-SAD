@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin;
 
 import ca.vinaitsolution.telesoin.application.exercice.ReglesDeConsignation;
 import ca.vinaitsolution.telesoin.application.plan.AccesAuxPlans;
+import ca.vinaitsolution.telesoin.application.plan.AdministrerLesGabaritsDePlan;
 import ca.vinaitsolution.telesoin.application.plan.CiblerLesTypesDePlan;
 import ca.vinaitsolution.telesoin.application.plan.ConfierLesPlans;
 import ca.vinaitsolution.telesoin.application.plan.ConsulterLesPlansDIntervention;
@@ -21,6 +22,7 @@ import ca.vinaitsolution.telesoin.domain.organisation.DepotOrganisation;
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.plan.DemandesDOrigine;
 import ca.vinaitsolution.telesoin.domain.plan.DepotCiblagesDesTypesDePlan;
+import ca.vinaitsolution.telesoin.domain.plan.DepotGabaritsDePlan;
 import ca.vinaitsolution.telesoin.domain.plan.DepotPlansDIntervention;
 import ca.vinaitsolution.telesoin.domain.sante.DepotProblemes;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
@@ -48,9 +50,11 @@ public class ConfigurationPlansDIntervention {
                                                                          ConsulterLesReferentiels referentiels,
                                                                          PorteeDuDossier portee,
                                                                          CalendrierDesEtablissements calendrier,
-                                                                         DemandesDOrigine demandes) {
+                                                                         DemandesDOrigine demandes,
+                                                                         DepotGabaritsDePlan gabarits) {
         return new ConsulterLesPlansDIntervention(new AccesAuxPlans.Dependances(plans, usagers,
-                new ProblemesPourLesPlans(problemes), referentiels), portee, calendrier, demandes);
+                new ProblemesPourLesPlans(problemes), referentiels), portee, calendrier,
+                new ConsulterLesPlansDIntervention.Sources(demandes, gabarits));
     }
 
     /** Les plans tels que les demandes de services les lisent, sans lire leurs tables (ADR-0124). */
@@ -78,14 +82,15 @@ public class ConfigurationPlansDIntervention {
                                                                      DepotChampsDExercice champs,
                                                                      DepotCiblagesDesTypesDePlan ciblages,
                                                                      SituationsDeSaisie situations, Clock horloge,
-                                                                     DemandesDOrigine demandes) {
+                                                                     DemandesDOrigine demandes,
+                                                                     DepotGabaritsDePlan gabarits) {
         TypesDePlanProposes proposes = new TypesDePlanProposes(ReglesDeConsignation.depuis(regles, champs), ciblages,
                 situations);
         return new RedigerLesPlansDIntervention(new AccesAuxPlans.Dependances(plans, usagers,
                 new ProblemesPourLesPlans(problemes), referentiels),
                 new RedigerLesPlansDIntervention.Annuaires(organisation, comptes, demandes),
                 new RedigerLesPlansDIntervention.Sources(horloge, UUID::randomUUID),
-                new RedigerLesPlansDIntervention.Encadrement(portee, proposes));
+                new RedigerLesPlansDIntervention.Encadrement(portee, proposes, gabarits));
     }
 
     /** Les plans dans un transfert de charge (critère 5.12, ADR-0058). */
@@ -93,9 +98,21 @@ public class ConfigurationPlansDIntervention {
     public ConfierLesPlans confierLesPlans(DepotPlansDIntervention plans, DepotUsagers usagers,
                                            DepotProblemes problemes, ConsulterLesReferentiels referentiels,
                                            PorteeDuDossier portee, DepotOrganisation organisation,
-                                           DepotComptes comptes, Clock horloge) {
+                                           DepotComptes comptes, Clock horloge, DepotGabaritsDePlan gabarits) {
         return new ConfierLesPlans(new AccesAuxPlans.Dependances(plans, usagers, new ProblemesPourLesPlans(problemes),
-                referentiels), portee, new RedigerLesPlansDIntervention.Annuaires(organisation, comptes), horloge);
+                referentiels), new RedigerLesPlansDIntervention.Encadrement(portee, TypesDePlanProposes.SANS_REGLE,
+                gabarits), new RedigerLesPlansDIntervention.Annuaires(organisation, comptes), horloge);
+    }
+
+    /*
+     * Critère 4.2, point ambigu 4.2 (ADR-0142) : gabarits de plan importés et activés par l'établissement. Aucun n'est
+     * semé : ni Liquibase ni l'amorçage n'en insèrent.
+     */
+    @Bean
+    public AdministrerLesGabaritsDePlan administrerLesGabaritsDePlan(DepotGabaritsDePlan gabarits,
+                                                                     ConsulterLesReferentiels referentiels,
+                                                                     Clock horloge) {
+        return new AdministrerLesGabaritsDePlan(gabarits, referentiels, UUID::randomUUID, horloge);
     }
 
     @Bean

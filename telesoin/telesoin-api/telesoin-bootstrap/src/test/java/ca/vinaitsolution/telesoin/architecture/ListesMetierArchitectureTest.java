@@ -229,6 +229,14 @@ class ListesMetierArchitectureTest {
                     + " ne serait vérifiée par aucun code"),
             Map.entry("plan/ComparaisonDeVersions.Nature", "nature d'un changement calculée par la comparaison de"
                     + " deux versions, jamais saisie"),
+            // ADR-0142 : les rubriques et les champs d'un plan normé sont administrés (gabarits importés); restent
+            // codées les deux formes que le code sait vérifier et les trois natures de valeur qu'il sait lire.
+            Map.entry("plan/NatureDeSection", "forme d'une section que le code vérifie chacune à sa façon : la grille"
+                    + " des éléments du modèle, ou un registre d'inscriptions closes sans s'effacer (GabaritDePlan)"),
+            Map.entry("plan/NatureDeChamp", "nature d'une valeur saisie que le code sait lire et vérifier : texte,"
+                    + " date ou heure ISO"),
+            Map.entry("plan/ComparaisonDeVersions.NatureDInscription", "changement d'une inscription calculé par la"
+                    + " comparaison de deux versions, jamais saisi"),
             // ADR-0036 : les catégories du calendrier sont un référentiel (categorie-de-conservation); restent
             // codés ce que la plateforme sait épurer et les faits qu'elle sait dater.
             Map.entry("conservation/ObjetConserve", "chaque objet désigne un traitement codé (destruction du dossier"

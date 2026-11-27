@@ -1,0 +1,33 @@
+{
+  "format": "telesoin.gabarit-de-plan/1",
+  "code": "pti-oiiq",
+  "libelles": { "fr": "Plan thérapeutique infirmier (PTI) — structure OIIQ", "en": "Therapeutic nursing plan (TNP) — OIIQ structure" },
+  "source": "Structure publique du PTI selon la norme de documentation de l'Ordre des infirmières et infirmiers du Québec (constats de l'évaluation, suivi clinique) — à confirmer par l'organisme.",
+  "aConfirmer": true,
+  "sections": [
+    {
+      "code": "constats",
+      "libelles": { "fr": "Constats de l'évaluation", "en": "Assessment findings" },
+      "nature": "REGISTRE",
+      "obligatoire": true,
+      "cloture": { "fr": "Résolu / satisfait", "en": "Resolved / satisfied" },
+      "champs": [
+        { "code": "heure", "libelles": { "fr": "Heure", "en": "Time" }, "nature": "HEURE", "obligatoire": false },
+        { "code": "probleme-ou-besoin", "libelles": { "fr": "Problème ou besoin prioritaire", "en": "Priority problem or need" }, "nature": "TEXTE", "obligatoire": true },
+        { "code": "professionnels-concernes", "libelles": { "fr": "Professionnels ou services concernés", "en": "Professionals or services concerned" }, "nature": "TEXTE", "obligatoire": false }
+      ]
+    },
+    {
+      "code": "directives",
+      "libelles": { "fr": "Suivi clinique — directives infirmières", "en": "Clinical follow-up — nursing directives" },
+      "nature": "REGISTRE",
+      "obligatoire": false,
+      "cloture": { "fr": "Cessée / réalisée", "en": "Discontinued / completed" },
+      "champs": [
+        { "code": "heure", "libelles": { "fr": "Heure", "en": "Time" }, "nature": "HEURE", "obligatoire": false },
+        { "code": "constat", "libelles": { "fr": "N° du constat visé", "en": "Finding no." }, "nature": "TEXTE", "obligatoire": true },
+        { "code": "directive", "libelles": { "fr": "Directive infirmière", "en": "Nursing directive" }, "nature": "TEXTE", "obligatoire": true }
+      ]
+    }
+  ]
+}

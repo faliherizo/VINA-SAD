@@ -316,3 +316,7 @@ databaseChangeLog:
       file: db/changelog/174-lecture-des-tentatives-sur-compte-inconnu.sql
   - include:
       file: db/changelog/182-services-declares-rattaches.sql
+  - include:
+      file: db/changelog/193-gabarits-de-plan.sql
+  - include:
+      file: db/changelog/194-registres-des-plans.sql
