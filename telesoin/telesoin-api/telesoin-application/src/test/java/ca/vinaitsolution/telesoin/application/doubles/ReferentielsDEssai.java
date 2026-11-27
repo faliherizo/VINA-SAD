@@ -235,22 +235,14 @@ public final class ReferentielsDEssai implements DepotReferentiels {
                     SemenceDeValeur.de("PROFESSIONNEL", "Professionnel au dossier")
                             .avec(ReferentielsDesCharges.ATTRIBUT_EXCLUSIF, "false"));
     /*
-     * Partenaires (ADR-0047) : mêmes attributs que la semence de production; un type de plus, « FERME », que
-     * l'essai règle sans portail ni confirmation pour éprouver les règles propres à chaque type.
+     * Partenaires (ADR-0047) : mêmes codes que la semence de production; un type de plus, « FERME », que l'essai
+     * laisse sans règles pour éprouver le refus par défaut (ADR-0141).
      */
     private static final List<TypeDeReferentiel> PARTENAIRES = List.of(
             TypeDeReferentiel.declarer(ReferentielsDesPartenaires.TYPE, "partenaires")
-                    .attribut(ChampDeConfiguration.booleen(ReferentielsDesPartenaires.ACCES_AU_PORTAIL, true))
-                    .attribut(ChampDeConfiguration.booleen(ReferentielsDesPartenaires.CONFIRME_LES_SERVICES, true))
-                    .valeurs(SemenceDeValeur.de("EESAD", "Entreprise d'économie sociale en aide à domicile (EÉSAD)")
-                                    .avec(ReferentielsDesPartenaires.ACCES_AU_PORTAIL, "true")
-                                    .avec(ReferentielsDesPartenaires.CONFIRME_LES_SERVICES, "true"),
-                            SemenceDeValeur.de("RPA", "Résidence privée pour aînés (RPA)")
-                                    .avec(ReferentielsDesPartenaires.ACCES_AU_PORTAIL, "true")
-                                    .avec(ReferentielsDesPartenaires.CONFIRME_LES_SERVICES, "false"),
-                            SemenceDeValeur.de("FERME", "Type sans portail")
-                                    .avec(ReferentielsDesPartenaires.ACCES_AU_PORTAIL, "false")
-                                    .avec(ReferentielsDesPartenaires.CONFIRME_LES_SERVICES, "false")),
+                    .valeurs(SemenceDeValeur.de("EESAD", "Entreprise d'économie sociale en aide à domicile (EÉSAD)"),
+                            SemenceDeValeur.de("RPA", "Résidence privée pour aînés (RPA)"),
+                            SemenceDeValeur.de("FERME", "Type sans portail")),
             TypeDeReferentiel.declarer(ReferentielsDesPartenaires.NATURE_DE_SIGNALEMENT, "partenaires")
                     .valeurs(SemenceDeValeur.de("ECART", "Écart de service"),
                             SemenceDeValeur.de("EVENEMENT_A_SUIVRE", "Événement nécessitant un suivi")));

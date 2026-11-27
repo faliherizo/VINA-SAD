@@ -87,8 +87,12 @@ interface Geste {
 
     @if (portail(); as p) {
       <!-- Panneaux encore rédigés en français : ils l'annoncent dans une page anglaise (WCAG 3.1.2, ADR-0108). -->
-      <ts-disponibilites-du-partenaire mode="portail" />
-      <ts-pieces-partagees mode="portail" />
+      @if (ouvre('DISPONIBILITES')) {
+        <ts-disponibilites-du-partenaire mode="portail" />
+      }
+      @if (ouvre('PIECES_PARTAGEES')) {
+        <ts-pieces-partagees mode="portail" />
+      }
 
       <section class="ts-carte" aria-labelledby="titre-avis">
         <div class="ts-carte__entete"><h2 id="titre-avis">{{ t('ecran.portail-partenaire.avis') }}</h2></div>
@@ -110,6 +114,7 @@ interface Geste {
         </div>
       </section>
 
+      @if (ouvre('ORIENTATIONS')) {
       <section class="ts-carte" aria-labelledby="titre-orientations">
         <div class="ts-carte__entete">
           <h2 id="titre-orientations">{{ t('ecran.portail-partenaire.orientations') }}</h2>
@@ -205,6 +210,7 @@ interface Geste {
           </ul>
         </div>
       </section>
+      }
 
       <section class="ts-carte" aria-labelledby="titre-mandats">
         <div class="ts-carte__entete"><h2 id="titre-mandats">{{ t('ecran.portail-partenaire.mandats') }}</h2></div>
@@ -263,18 +269,26 @@ interface Geste {
                       </li>
                     }
                   </ul>
-                  <ts-services-declares mode="portail" [mandat]="mandat.identifiant" [enCours]="mandat.enCours" />
-                  <ts-pieces-deposees mode="portail" [mandat]="mandat.identifiant"
-                                      [enCours]="mandat.enCours && mandat.partageAdmis" />
+                  @if (ouvre('SERVICES_DECLARES')) {
+                    <ts-services-declares mode="portail" [mandat]="mandat.identifiant" [enCours]="mandat.enCours" />
+                  }
+                  @if (ouvre('DEPOT_DE_PIECES')) {
+                    <ts-pieces-deposees mode="portail" [mandat]="mandat.identifiant"
+                                        [enCours]="mandat.enCours && mandat.partageAdmis" />
+                  }
                 </div>
-                @if (mandat.enCours && mandat.partageAdmis) {
+                @if (mandat.enCours && mandat.partageAdmis && (ouvre('MESSAGES') || ouvre('SIGNALEMENTS'))) {
                   <div class="actions">
-                    <button type="button" class="ts-bouton" [attr.aria-expanded]="estOuvert('message', mandat.identifiant)"
-                            [attr.aria-label]="t('ecran.portail-partenaire.ecrire.precis', { usager: mandat.nomUsager })"
-                            (click)="ouvrir('message', mandat.identifiant)">{{ t('ecran.portail-partenaire.ecrire') }}</button>
-                    <button type="button" class="ts-bouton" [attr.aria-expanded]="estOuvert('signalement', mandat.identifiant)"
-                            [attr.aria-label]="t('ecran.portail-partenaire.signaler.precis', { usager: mandat.nomUsager })"
-                            (click)="ouvrir('signalement', mandat.identifiant)">{{ t('ecran.portail-partenaire.signaler') }}</button>
+                    @if (ouvre('MESSAGES')) {
+                      <button type="button" class="ts-bouton" [attr.aria-expanded]="estOuvert('message', mandat.identifiant)"
+                              [attr.aria-label]="t('ecran.portail-partenaire.ecrire.precis', { usager: mandat.nomUsager })"
+                              (click)="ouvrir('message', mandat.identifiant)">{{ t('ecran.portail-partenaire.ecrire') }}</button>
+                    }
+                    @if (ouvre('SIGNALEMENTS')) {
+                      <button type="button" class="ts-bouton" [attr.aria-expanded]="estOuvert('signalement', mandat.identifiant)"
+                              [attr.aria-label]="t('ecran.portail-partenaire.signaler.precis', { usager: mandat.nomUsager })"
+                              (click)="ouvrir('signalement', mandat.identifiant)">{{ t('ecran.portail-partenaire.signaler') }}</button>
+                    }
                   </div>
                 }
                 @if (estOuvert('message', mandat.identifiant)) {
@@ -315,7 +329,7 @@ interface Geste {
         </div>
       </section>
 
-      @if (p.confirmeLesServices) {
+      @if (ouvre('CONFIRMATION_DES_SERVICES')) {
         <section class="ts-carte" aria-labelledby="titre-visites">
           <div class="ts-carte__entete"><h2 id="titre-visites">{{ t('ecran.portail-partenaire.visites') }}</h2></div>
           <div class="ts-carte__corps">
@@ -442,8 +456,13 @@ export class PortailPartenaire {
     }
   }
 
+  /** Vrai si les règles du type du partenaire ouvrent cette fonction du portail (critère 8.3, ADR-0141). */
+  protected ouvre(fonction: string): boolean {
+    return this.portail()?.fonctions.includes(fonction) ?? false;
+  }
+
   private async chargerLesVisites(): Promise<void> {
-    if (!this.portail()?.confirmeLesServices) {
+    if (!this.ouvre('CONFIRMATION_DES_SERVICES')) {
       return;
     }
     try {

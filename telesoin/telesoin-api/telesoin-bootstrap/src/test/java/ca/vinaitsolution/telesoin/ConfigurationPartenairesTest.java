@@ -43,6 +43,28 @@ import org.junit.jupiter.api.Test;
 class ConfigurationPartenairesTest {
 
     @Test
+    @DisplayName("ADR-0141 : le second facteur qu'une règle de type exige est un facteur actif du compte, rien d'autre")
+    void secondFacteurDuCompte() {
+        ca.vinaitsolution.telesoin.domain.identite.DepotSecondsFacteurs depot =
+                mock(ca.vinaitsolution.telesoin.domain.identite.DepotSecondsFacteurs.class);
+        when(depot.parCompte("actif")).thenReturn(Optional.of(
+                ca.vinaitsolution.telesoin.domain.identite.SecondFacteur.reconstituer("actif", "secret",
+                        new ca.vinaitsolution.telesoin.domain.identite.SecondFacteur.EtatPersiste(
+                                ca.vinaitsolution.telesoin.domain.identite.SecondFacteur.Etat.ACTIF, null, null, 0,
+                                null))));
+        when(depot.parCompte("amorce")).thenReturn(Optional.of(
+                ca.vinaitsolution.telesoin.domain.identite.SecondFacteur.amorcer("amorce", "secret")));
+        when(depot.parCompte("sans")).thenReturn(Optional.empty());
+
+        ca.vinaitsolution.telesoin.domain.partenaire.SecondsFacteursDesComptes lus =
+                ConfigurationPartenaires.secondsFacteurs(depot);
+
+        assertThat(lus.actif("actif")).isTrue();
+        assertThat(lus.actif("amorce")).isFalse();
+        assertThat(lus.actif("sans")).isFalse();
+    }
+
+    @Test
     @DisplayName("offert si et seulement si le module « partenaires » est actif dans l'établissement")
     void portailOffert() {
         GardeDesModules garde = mock(GardeDesModules.class);

@@ -444,8 +444,8 @@ public class ConfigurationModules {
     /**
      * Partenaires, portail partenaire et mandats (critères 2.4 et 8.1 à 8.6 du Devis, ADR-0047). Au-dessus des
      * demandes : un mandat naît de l'acceptation d'une orientation, et les demandes confiées se lisent par leurs
-     * ports. Les types de prestataires et leurs règles (portail, confirmation des services) et les natures de
-     * signalement sont des référentiels de l'établissement.
+     * ports. Les types de prestataires et les natures de signalement sont des référentiels de l'établissement; les
+     * règles propres à chaque type sont versionnées à part (ADR-0141).
      */
     @Bean
     public DescripteurDeModule modulePartenaires() {
@@ -454,7 +454,7 @@ public class ConfigurationModules {
                         // comptes de service.
                         Set.of("partenaire", "clientexterne"), false)
                 .avecPermissions("repertoire.consulter", "repertoire.gerer", "comptes.rattacher", "mandats.consulter",
-                        "mandats.gerer", "portail.utiliser", "clients-externes.gerer")
+                        "mandats.gerer", "portail.utiliser", "clients-externes.gerer", "regles.administrer")
                 .avecReferentiels(ReferentielsDesPartenaires.TYPE, ReferentielsDesPartenaires.NATURE_DE_SIGNALEMENT);
     }
 

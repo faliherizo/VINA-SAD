@@ -191,6 +191,9 @@ public class ConfigurationNavigation {
                 // Critères 8.4 et 19.2 (ADR-0096) : les systèmes partenaires admis à l'API d'échange externe.
                 web("/clients-externes", "partenaires", ROLE_TS_ADMINISTRATION)
                         .ouvertPar("partenaires.clients-externes.gerer"),
+                // Critère 8.3 (ADR-0141) : les règles et accès propres à chaque type de prestataire.
+                web("/regles-des-types-de-partenaires", "partenaires", ROLE_TS_ADMINISTRATION)
+                        .ouvertPar("partenaires.regles.administrer"),
                 web("/cycles-de-vie", PLATEFORME, ROLE_TS_ADMINISTRATION)
                         .ouvertPar("plateforme.cycles-de-vie.administrer"),
                 web("/gouvernance-ia", PLATEFORME, ROLE_TS_ADMINISTRATION)

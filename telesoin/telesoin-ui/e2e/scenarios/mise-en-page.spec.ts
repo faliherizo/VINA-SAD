@@ -369,6 +369,14 @@ const ECRANS: readonly Ecran[] = [
     rangees: [{ conteneur: '.client .actions', enfants: '.ts-bouton' }],
   },
   {
+    // Critère 8.3 — règles et accès propres à chaque type de prestataire (ADR-0141).
+    nom: 'Règles par type de prestataire',
+    compte: 'administration' as const,
+    chemin: '/regles-des-types-de-partenaires',
+    pret: '#titre-regles',
+    rangees: [{ conteneur: '.jours', enfants: '.case' }],
+  },
+  {
     // Critère 6.9 — réconciliation d'une saisie de terrain en conflit, ouverte depuis sa tâche (ADR-0084).
     nom: 'Réconciliation d’une saisie de terrain',
     compte: 'pilote' as const,

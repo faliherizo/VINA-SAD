@@ -1,27 +1,29 @@
 package ca.vinaitsolution.telesoin.application.partenaire;
 
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.application.partenaire.AccesAuxPartenaires.AuPortail;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partenaire.DepotServicesDeclares;
+import ca.vinaitsolution.telesoin.domain.partenaire.FonctionDuPortail;
 import ca.vinaitsolution.telesoin.domain.partenaire.Mandat;
 import ca.vinaitsolution.telesoin.domain.partenaire.Partenaire;
-import ca.vinaitsolution.telesoin.domain.partenaire.ServiceDeclareParLePartenaire;
 import ca.vinaitsolution.telesoin.domain.partenaire.ServiceDeclareParLePartenaire.Decision;
 import ca.vinaitsolution.telesoin.domain.partenaire.ServiceDeclareParLePartenaire.Declaration;
 import ca.vinaitsolution.telesoin.domain.partenaire.ServiceDeclareParLePartenaire.Prestation;
+import ca.vinaitsolution.telesoin.domain.partenaire.ServiceDeclareParLePartenaire;
 import ca.vinaitsolution.telesoin.domain.partenaire.ServicesRendusDesServicesDeclares;
-import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
-import java.util.function.Predicate;
-import java.util.function.Consumer;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 /**
  * Les services que les partenaires déclarent avoir rendus hors plan (critère 8.5, ADR-0081). Le partenaire confirme
@@ -30,6 +32,10 @@ import java.util.function.Function;
  * une seule fois.
  */
 public class ServicesDeclaresParLesPartenaires {
+
+    /** L'auteur d'une reconnaissance d'office : la règle du type, jamais une personne (ADR-0141). */
+    static final String DECIDE_PAR_LA_REGLE = "regle-du-type-de-partenaire";
+    static final String RECONNU_D_OFFICE = "Reconnu d'office : le type du partenaire ne demande pas d'approbation.";
 
     private final AccesAuxPartenaires acces;
     private final DepotServicesDeclares services;
@@ -76,17 +82,22 @@ public class ServicesDeclaresParLesPartenaires {
     @Journalise(ActeJournalise.DECLARER_UN_SERVICE_PAR_LE_PARTENAIRE)
     public List<VueServiceDeclare> declarer(ContexteAutorisation contexte, String mandat, CommandeService commande) {
         AccesAuxPartenaires.exigerLePortail(contexte);
-        Partenaire partenaire = acces.exigerLePartenaireDeLaPersonne(contexte);
-        Mandat lu = acces.mandatDuPartenaire(contexte, mandat, partenaire);
+        AuPortail auPortail = acces.exigerLaFonction(contexte, FonctionDuPortail.SERVICES_DECLARES);
+        Mandat lu = acces.mandatDuPartenaire(contexte, mandat, auPortail.partenaire());
+        auPortail.regles().exigerLeMandatDansLaDuree(lu.confieLe(), acces.maintenant(contexte));
         if (commande == null || commande.dureeEnMinutes() == null) {
             throw new RegleMetierViolee("refus.application.partenaire.indiquez-jour-duree-ete-fait",
                     "Indiquez le jour, la durée et ce qui a été fait.");
         }
         ZoneId zone = acces.horloge(contexte).getZone();
-        services.declarer(ServiceDeclareParLePartenaire.declarer(acces.nouvelIdentifiant(), lu,
+        ServiceDeclareParLePartenaire declare = ServiceDeclareParLePartenaire.declarer(acces.nouvelIdentifiant(), lu,
                 new Prestation(commande.rendu(), commande.dureeEnMinutes(), commande.description()),
                 new Declaration(contexte.identifiantUtilisateur(), acces.maintenant(contexte),
-                        acces.aujourdhui(contexte), LocalDate.ofInstant(lu.confieLe(), zone))));
+                        acces.aujourdhui(contexte), LocalDate.ofInstant(lu.confieLe(), zone)));
+        services.declarer(declare);
+        if (!auPortail.regles().approbationDesServicesDeclares()) {
+            reconnaitreDOffice(contexte, declare);
+        }
         return mesServices(contexte);
     }
 
@@ -94,7 +105,7 @@ public class ServicesDeclaresParLesPartenaires {
     @Journalise(ActeJournalise.CONSULTER_LE_PORTAIL_PARTENAIRE)
     public List<VueServiceDeclare> mesServices(ContexteAutorisation contexte) {
         AccesAuxPartenaires.exigerLePortail(contexte);
-        Partenaire partenaire = acces.exigerLePartenaireDeLaPersonne(contexte);
+        Partenaire partenaire = acces.exigerLaFonction(contexte, FonctionDuPortail.SERVICES_DECLARES).partenaire();
         List<UUID> mandats = acces.sources().mandats().duPartenaire(contexte, partenaire.identifiant()).stream()
                 .map(Mandat::identifiant).toList();
         return services.desMandats(contexte, mandats).stream().map(service -> vue(contexte, service)).toList();
@@ -127,6 +138,16 @@ public class ServicesDeclaresParLesPartenaires {
             rattacherSiReconnu(contexte, lu, decide);
         });
         return duMandat(contexte, mandat);
+    }
+
+    /**
+     * Le type du partenaire ne demande pas d'approbation (critère 8.3, ADR-0141) : le service déclaré est reconnu à la
+     * déclaration, par la règle et non par une personne — la décision le dit. Il n'est pas rattaché à un service rendu :
+     * ce rattachement crée une saisie administrative, qu'une personne signe (ADR-0135).
+     */
+    private void reconnaitreDOffice(ContexteAutorisation contexte, ServiceDeclareParLePartenaire declare) {
+        services.decider(declare.decider(new Decision(true, RECONNU_D_OFFICE, DECIDE_PAR_LA_REGLE,
+                acces.maintenant(contexte))));
     }
 
     /**

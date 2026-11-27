@@ -837,6 +837,9 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         // Critères 8.4 et 19.2 (137, ADR-0096) : clients de l'API externe et révocations, en ajout
                         // seul; effacés avec l'établissement seulement (ils ne nomment aucun usager).
                         "client_externe", "revocation_client_externe",
+                        // Critère 8.3 (191, ADR-0141) : versions des règles par type de prestataire, en ajout seul;
+                        // effacées avec l'établissement seulement (elles ne nomment aucun usager).
+                        "regles_type_partenaire",
                         // Critère 16.10 (142, ADR-0101) : versions enveloppées du sel de pseudonymisation, effacées
                         // avec l'établissement (la destruction de la clé maîtresse les rendait déjà illisibles).
                         "sel_de_pseudonymisation",

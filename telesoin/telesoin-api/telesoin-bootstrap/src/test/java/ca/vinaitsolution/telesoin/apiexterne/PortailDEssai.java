@@ -67,6 +67,8 @@ public final class PortailDEssai {
         String type = valeur("type-de-partenaire", "EESAD");
         String service = valeur("service-offert", "SOINS_INFIRMIERS");
         String partenaire = partenaire(type, service);
+        executer(comme(post(ca.vinaitsolution.telesoin.ReglesOuvertesDEssai.ADRESSE.formatted(type)), ADMINISTRATION,
+                "ROLE_TS_ADMINISTRATION").content(ca.vinaitsolution.telesoin.ReglesOuvertesDEssai.corps(jdbc, code)), 200);
         executer(comme(post("/api/partenaires/" + partenaire + "/comptes"), ADMINISTRATION,
                 "ROLE_TS_ADMINISTRATION").content("{\"compte\":\"" + compte + "\"}"), 201);
         String usager = usager();

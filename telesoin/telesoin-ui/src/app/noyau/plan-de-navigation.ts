@@ -497,6 +497,13 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         precision: 'Systèmes partenaires, scopes et révocation',
       },
       {
+        // Critère 8.3 (ADR-0141) : les règles et accès propres à chaque type de prestataire.
+        libelle: 'Règles par type de prestataire',
+        chemin: '/regles-des-types-de-partenaires',
+        roles: ['ROLE_TS_ADMINISTRATION'],
+        precision: 'Portail, renseignements, accès et comptes de chaque type',
+      },
+      {
         libelle: 'Registre des établissements',
         chemin: '/exploitation',
         roles: ['ROLE_TS_SUPER_ADMIN'],

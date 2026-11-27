@@ -146,7 +146,8 @@ export interface Avis {
 
 export interface Portail {
   readonly partenaire: Choix;
-  readonly confirmeLesServices: boolean;
+  /** Les fonctions du portail que les règles du type ouvrent (critère 8.3, ADR-0141). */
+  readonly fonctions: readonly string[];
   readonly avis: readonly Avis[];
   readonly orientations: readonly OrientationRecue[];
   readonly mandats: readonly Mandat[];

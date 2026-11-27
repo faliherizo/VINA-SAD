@@ -41,6 +41,12 @@ class ListesMetierArchitectureTest {
     private static final Pattern ENUMERATION = Pattern.compile("\\benum ([A-Z][A-Za-z0-9]+)");
 
     private static final Map<String, String> TECHNIQUES = Map.ofEntries(
+            // ADR-0141 : ce que les règles d'un type de prestataire peuvent ouvrir; chacune est lue par un geste du code
+            // (une fonction du portail, un renseignement rédigé) — quoi ouvrir à quel type reste à l'établissement.
+            Map.entry("partenaire/FonctionDuPortail", "fonctions du portail que le code offre et qu'une règle de type"
+                    + " ouvre; une fonction ajoutée au référentiel ne serait offerte par aucun code"),
+            Map.entry("partenaire/RenseignementDuDossier", "renseignements que la rédaction du portail sait retenir;"
+                    + " une catégorie ajoutée au référentiel ne serait rédigée par aucun code"),
             Map.entry("journal/ActeJournalise", "actes rattachés au code par @Journalise"),
             Map.entry("journal/EcartDAncrage.Motif", "constats de la confrontation aux témoins externes, codés (ADR-0115)"),
             Map.entry("journal/NatureDAncrage", "nature technique du témoin déposé au coffre : tête ou ancre (ADR-0115)"),

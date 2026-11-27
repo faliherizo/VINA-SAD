@@ -105,7 +105,8 @@ public class GererLeRepertoireDesPartenaires {
 
     /**
      * Rattache un compte au partenaire : le compte doit exister dans l'établissement, porter le rôle partenaire
-     * et n'être rattaché à aucun autre partenaire — une personne n'agit qu'au nom d'un seul.
+     * et n'être rattaché à aucun autre partenaire — une personne n'agit qu'au nom d'un seul —, et le partenaire ne
+     * doit pas avoir déjà le nombre maximal de comptes de son type (critère 8.3, ADR-0141).
      */
     @Journalise(ActeJournalise.RATTACHER_UN_COMPTE_A_UN_PARTENAIRE)
     public VueDetailDuPartenaire rattacher(ContexteAutorisation contexte, String partenaire, String compte) {
@@ -123,6 +124,8 @@ public class GererLeRepertoireDesPartenaires {
             throw new RegleMetierViolee(("Le compte « %s » est déjà rattaché à un partenaire : retirez d'abord ce "
                     + "rattachement.").formatted(trouve.identifiant()));
         }
+        acces.reglesDe(contexte, lu.fiche().type()).exigerUnCompteDePlus(acces.sources().partenaires()
+                .comptes(contexte, lu.identifiant()).stream().filter(CompteDePartenaire::estActif).count());
         acces.sources().partenaires().rattacher(new CompteDePartenaire(acces.nouvelIdentifiant(), lu.identifiant(),
                 contexte.etablissement(), trouve.identifiant(), contexte.identifiantUtilisateur(),
                 acces.maintenant(contexte), Optional.empty()));

@@ -80,8 +80,13 @@ public final class VuesDesPartenaires {
     public record VueAvis(String nature, String libelle, boolean actionRequise, Instant le, UUID reference) {
     }
 
-    /** Le portail d'un partenaire : ses avis, les demandes qui lui sont orientées et ses mandats. */
-    public record VuePortail(VueChoix partenaire, boolean confirmeLesServices, List<VueAvis> avis,
+    /**
+     * Le portail d'un partenaire : les fonctions que son type ouvre (ADR-0141), ses avis, les demandes qui lui sont
+     * orientées et ses mandats.
+     *
+     * @param fonctions les noms des fonctions du portail ouvertes au type ({@code FonctionDuPortail})
+     */
+    public record VuePortail(VueChoix partenaire, List<String> fonctions, List<VueAvis> avis,
                              List<VueOrientationRecue> orientations, List<VueMandat> mandats,
                              List<VueChoix> naturesDeSignalement) {
     }

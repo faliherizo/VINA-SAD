@@ -1,6 +1,8 @@
 package ca.vinaitsolution.telesoin;
 
 import ca.vinaitsolution.telesoin.application.antivirus.ControleAntivirus;
+import ca.vinaitsolution.telesoin.application.facturation.FaitsAvecLesServicesDeclares;
+import ca.vinaitsolution.telesoin.application.partenaire.AdministrerLesReglesDesTypes;
 import ca.vinaitsolution.telesoin.application.partenaire.DisponibilitesDesPartenaires;
 import ca.vinaitsolution.telesoin.application.partenaire.GererLeRepertoireDesPartenaires;
 import ca.vinaitsolution.telesoin.application.partenaire.InviterLesPartenaires;
@@ -12,36 +14,39 @@ import ca.vinaitsolution.telesoin.application.partenaire.ServicesDeclaresParLesP
 import ca.vinaitsolution.telesoin.application.partenaire.SourcesDesPartenaires;
 import ca.vinaitsolution.telesoin.application.partenaire.SuivreLesMandatsDesPartenaires;
 import ca.vinaitsolution.telesoin.application.plateforme.GardeDesModules;
+import ca.vinaitsolution.telesoin.application.plateforme.ParametresDEtablissement;
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
-import ca.vinaitsolution.telesoin.domain.partenaire.DepotDisponibilitesDesPartenaires;
+import ca.vinaitsolution.telesoin.application.servicerendu.RattacherLesServicesDeclares;
+import ca.vinaitsolution.telesoin.domain.cles.ChiffrementDesDonnees;
 import ca.vinaitsolution.telesoin.domain.consentement.ConsentementsParFinalite;
+import ca.vinaitsolution.telesoin.domain.continuite.TransactionUnique;
 import ca.vinaitsolution.telesoin.domain.demande.DepotDemandes;
 import ca.vinaitsolution.telesoin.domain.demande.DepotOrientations;
 import ca.vinaitsolution.telesoin.domain.demande.PartenairesDestinataires;
 import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
+import ca.vinaitsolution.telesoin.domain.identite.DepotSecondsFacteurs;
+import ca.vinaitsolution.telesoin.domain.identite.SecondFacteur;
 import ca.vinaitsolution.telesoin.domain.organisation.DepotOrganisation;
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partenaire.CourrierDesPartenaires;
+import ca.vinaitsolution.telesoin.domain.partenaire.DepotDisponibilitesDesPartenaires;
 import ca.vinaitsolution.telesoin.domain.partenaire.DepotInvitationsAuPortail;
 import ca.vinaitsolution.telesoin.domain.partenaire.DepotMandats;
 import ca.vinaitsolution.telesoin.domain.partenaire.DepotPartagesDePieces;
 import ca.vinaitsolution.telesoin.domain.partenaire.DepotPartenaires;
 import ca.vinaitsolution.telesoin.domain.partenaire.DepotPiecesDeposees;
+import ca.vinaitsolution.telesoin.domain.partenaire.DepotReglesDesTypes;
 import ca.vinaitsolution.telesoin.domain.partenaire.DepotServicesDeclares;
-import ca.vinaitsolution.telesoin.domain.partenaire.ServicesRendusDesServicesDeclares;
-import ca.vinaitsolution.telesoin.application.servicerendu.RattacherLesServicesDeclares;
-import ca.vinaitsolution.telesoin.domain.servicerendu.ServiceDeclareReconnu;
-import ca.vinaitsolution.telesoin.application.facturation.FaitsAvecLesServicesDeclares;
-import ca.vinaitsolution.telesoin.application.plateforme.ParametresDEtablissement;
-import ca.vinaitsolution.telesoin.domain.continuite.TransactionUnique;
-import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
-import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partenaire.Mandat;
-import ca.vinaitsolution.telesoin.domain.cles.ChiffrementDesDonnees;
+import ca.vinaitsolution.telesoin.domain.partenaire.SecondsFacteursDesComptes;
+import ca.vinaitsolution.telesoin.domain.partenaire.ServicesRendusDesServicesDeclares;
 import ca.vinaitsolution.telesoin.domain.piecejointe.DepotPiecesJointes;
 import ca.vinaitsolution.telesoin.domain.piecejointe.EntrepotDeDocuments;
 import ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule;
 import ca.vinaitsolution.telesoin.domain.servicerendu.MandatsDesPartenaires;
+import ca.vinaitsolution.telesoin.domain.servicerendu.ServiceDeclareReconnu;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
 import java.util.List;
@@ -70,10 +75,27 @@ public class ConfigurationPartenaires {
     public ConfigurationPartenaires(DepotPartenaires partenaires, DepotMandats mandats, DepotDemandes demandes,
                                     DepotOrientations orientations, DepotUsagers usagers, DepotOrganisation organisation,
                                     DepotComptes comptes, ConsentementsParFinalite consentements,
-                                    ConsulterLesReferentiels referentiels, CalendrierDesEtablissements calendrier) {
+                                    ConsulterLesReferentiels referentiels, CalendrierDesEtablissements calendrier,
+                                    DepotReglesDesTypes reglesDesTypes, DepotSecondsFacteurs secondsFacteurs) {
         this.sources = new SourcesDesPartenaires(partenaires, mandats, new SourcesDesPartenaires.Ailleurs(demandes,
                 orientations, usagers, organisation, comptes, consentements), referentiels, calendrier,
-                UUID::randomUUID);
+                UUID::randomUUID, new SourcesDesPartenaires.ReglesParType(reglesDesTypes,
+                secondsFacteurs(secondsFacteurs)));
+    }
+
+    /** Le second facteur qu'une règle de type peut exiger (ADR-0141) : un facteur actif sur le compte de connexion. */
+    static SecondsFacteursDesComptes secondsFacteurs(DepotSecondsFacteurs depot) {
+        return compte -> depot.parCompte(compte).filter(SecondFacteur::estActif).isPresent();
+    }
+
+    /** Les règles et accès propres à chaque type de prestataire (critère 8.3, ADR-0141). */
+    @Bean
+    public AdministrerLesReglesDesTypes administrerLesReglesDesTypes(DepotPiecesJointes pieces,
+                                                                     EntrepotDeDocuments entrepot,
+                                                                     ChiffrementDesDonnees chiffrement,
+                                                                     ConsulterLesReferentiels referentiels) {
+        return new AdministrerLesReglesDesTypes(sources, new DossierPourLesPiecesDeposeesParLesPartenaires(
+                new PiecesDuDossierPourLesPartenaires.Stockage(pieces, entrepot, chiffrement), referentiels));
     }
 
     @Bean

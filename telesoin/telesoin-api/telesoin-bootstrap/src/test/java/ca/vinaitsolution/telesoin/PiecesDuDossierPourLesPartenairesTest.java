@@ -79,7 +79,8 @@ class PiecesDuDossierPourLesPartenairesTest {
         when(chiffrement.dechiffrer(eq(ICI), any())).thenReturn(CONTENU);
 
         assertThat(adaptateur.deLUsager(CONTEXTE, LOUISE)).containsExactly(new PiecesPourLesPartenaires.PieceDecrite(
-                ordonnance.identifiant(), "Ordonnance de pansements", "Ordonnance", "ordonnance.pdf", false));
+                ordonnance.identifiant(), "Ordonnance de pansements", ordonnance.description().categorie(), "Ordonnance",
+                "ordonnance.pdf", false));
         assertThat(adaptateur.piece(CONTEXTE, LOUISE, retiree.identifiant())).get()
                 .extracting(PiecesPourLesPartenaires.PieceDecrite::retiree).isEqualTo(true);
         PiecesPourLesPartenaires.Contenu contenu = adaptateur.contenu(CONTEXTE, LOUISE, ordonnance.identifiant());

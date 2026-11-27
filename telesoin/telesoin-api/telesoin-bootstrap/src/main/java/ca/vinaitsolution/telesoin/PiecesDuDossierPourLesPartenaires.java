@@ -69,8 +69,8 @@ public class PiecesDuDossierPourLesPartenaires implements PiecesPourLesPartenair
     private PieceDecrite decrire(ContexteAutorisation contexte, PieceJointe piece) {
         String categorie = referentiels.resolveur(contexte.etablissement(), CategorieDePieceJointe.REFERENTIEL)
                 .apply(piece.description().categorie()).libelles().francais();
-        return new PieceDecrite(piece.identifiant(), piece.description().titre(), categorie, piece.fichier().nom(),
-                piece.estRetiree());
+        return new PieceDecrite(piece.identifiant(), piece.description().titre(), piece.description().categorie(),
+                categorie, piece.fichier().nom(), piece.estRetiree());
     }
 
     /**

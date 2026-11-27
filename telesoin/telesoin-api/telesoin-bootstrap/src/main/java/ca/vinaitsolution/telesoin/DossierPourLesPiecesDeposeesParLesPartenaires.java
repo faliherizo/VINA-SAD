@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin;
 
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partenaire.CategoriesDesPieces;
 import ca.vinaitsolution.telesoin.domain.partenaire.DossierPourLesPiecesDeposees;
 import ca.vinaitsolution.telesoin.domain.partenaire.PieceDeposeeParLePartenaire;
 import ca.vinaitsolution.telesoin.domain.piecejointe.CategorieDePieceJointe;
@@ -16,9 +17,9 @@ import java.util.Optional;
  * chiffré par la clé de l'établissement, dans l'entrepôt des documents de l'usager — il part donc avec lui à sa
  * destruction — sans aucune pièce du dossier qui le désigne. Le versement crée une pièce jointe par les règles du
  * dossier (ADR-0061) : catégorie active qui accepte le format, taille permise, contenu chiffré sous un nouvel
- * identifiant.
+ * identifiant. Les mêmes catégories servent aux règles par type de prestataire (ADR-0141).
  */
-public class DossierPourLesPiecesDeposeesParLesPartenaires implements DossierPourLesPiecesDeposees {
+public class DossierPourLesPiecesDeposeesParLesPartenaires implements DossierPourLesPiecesDeposees, CategoriesDesPieces {
 
     private final PiecesDuDossierPourLesPartenaires.Stockage stockage;
     private final ConsulterLesReferentiels referentiels;

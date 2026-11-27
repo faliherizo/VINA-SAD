@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.domain.partenaire;
 
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -13,8 +14,13 @@ import java.util.UUID;
  */
 public interface PiecesPourLesPartenaires {
 
-    /** Une pièce jointe telle qu'un partage la montre. */
-    record PieceDecrite(UUID piece, String titre, String categorie, String nomDuFichier, boolean retiree) {
+    /**
+     * Une pièce jointe telle qu'un partage la montre.
+     *
+     * @param cleDeCategorie la valeur du référentiel des catégories, que les règles du type comparent (ADR-0141)
+     */
+    record PieceDecrite(UUID piece, String titre, IdentifiantValeur cleDeCategorie, String categorie,
+                        String nomDuFichier, boolean retiree) {
     }
 
     /** Le contenu d'une pièce. */

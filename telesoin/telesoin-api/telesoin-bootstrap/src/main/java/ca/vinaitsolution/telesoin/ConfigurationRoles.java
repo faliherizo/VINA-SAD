@@ -339,6 +339,8 @@ public class ConfigurationRoles {
                         REPERTOIRE_CONSULTER, REPERTOIRE_GERER, "partenaires.comptes.rattacher",
                         // ADR-0096 : les clients de l'API d'échange externe, sous un compte de service partenaire.
                         "partenaires.clients-externes.gerer",
+                        // ADR-0141 : les règles et accès propres à chaque type de prestataire.
+                        "partenaires.regles.administrer",
                         // ADR-0105 : ses demandes de soutien, et le suivi de toutes celles de l'établissement.
                         DEMANDER_DU_SOUTIEN, "plateforme.billetterie.suivre",
                         // ADR-0128 : l'import des dossiers de démarrage (usagers et suivis), refusé à tout autre rôle.

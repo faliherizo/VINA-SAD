@@ -276,7 +276,8 @@ class PartenairesApplicationTest {
             VuePortail portail = monde.portail.consulter(duPartenaire(JULIE));
 
             assertThat(portail.partenaire().libelle()).isEqualTo("EÉSAD de la Côte");
-            assertThat(portail.confirmeLesServices()).isTrue();
+            assertThat(portail.fonctions()).containsExactlyElementsOf(java.util.Arrays.stream(
+                    ca.vinaitsolution.telesoin.domain.partenaire.FonctionDuPortail.values()).map(Enum::name).toList());
             assertThat(portail.naturesDeSignalement()).hasSize(2);
             assertThat(portail.orientations()).singleElement().satisfies(recue -> {
                 assertThat(recue.nomUsager()).contains("Tremblay");
@@ -315,6 +316,7 @@ class PartenairesApplicationTest {
         void portailFerme() {
             UUID eesad = monde.partenaireAvecEntente("N", "EESAD");
             UUID ferme = monde.partenaireAvecEntente("F", "FERME");
+            monde.regler("FERME", MondeDesPartenaires.reglesOuvertes(java.util.Set.of()));
             monde.rattacher(ferme, "ferme.paul");
 
             assertThatThrownBy(() -> monde.portail.consulter(intervenante())).isInstanceOf(AccesRefuse.class);
@@ -743,8 +745,10 @@ class PartenairesApplicationTest {
             };
             var pieces = new ca.vinaitsolution.telesoin.domain.partenaire.PiecesPourLesPartenaires() {
                 private final java.util.List<PieceDecrite> toutes = java.util.List.of(
-                        new PieceDecrite(ordonnance, "Ordonnance de pansements", "Ordonnance", "ordonnance.pdf", false),
-                        new PieceDecrite(retiree, "Ancienne photo", "Photo", "photo.jpg", true));
+                        new PieceDecrite(ordonnance, "Ordonnance de pansements", MondeDesPartenaires.CATEGORIE_VISIBLE,
+                                "Ordonnance", "ordonnance.pdf", false),
+                        new PieceDecrite(retiree, "Ancienne photo", MondeDesPartenaires.CATEGORIE_VISIBLE, "Photo",
+                                "photo.jpg", true));
 
                 @Override
                 public java.util.List<PieceDecrite> deLUsager(ContexteAutorisation contexte,
@@ -766,6 +770,39 @@ class PartenairesApplicationTest {
                 }
             };
             partager = new PartagerLesPieces(monde.sources, depot, pieces);
+        }
+
+        @Test
+        @DisplayName("ADR-0141 : une pièce d'une catégorie que le type ne voit pas ne s'ouvre pas et ne se lit plus")
+        void categorieFermeeAuType() {
+            Mandat mandat = mandatDeLouise();
+            String id = mandat.identifiant().toString();
+            String partage = partager.partager(intervenante(), id, ordonnance).partages().getFirst().identifiant();
+            assertThat(partager.auPortail(duPartenaire(JULIE))).hasSize(1);
+
+            monde.regler("EESAD", MondeDesPartenaires.sansPiecesVisibles(MondeDesPartenaires.reglesOuvertes(java.util.EnumSet.allOf(
+                    ca.vinaitsolution.telesoin.domain.partenaire.FonctionDuPortail.class))));
+
+            assertThat(partager.auPortail(duPartenaire(JULIE))).as("refermée après coup").isEmpty();
+            assertThatThrownBy(() -> partager.telecharger(duPartenaire(JULIE), partage))
+                    .isInstanceOf(RessourceIntrouvable.class);
+            assertThat(partager.duMandat(intervenante(), id).disponibles()).isEmpty();
+            partager.retirer(intervenante(), id, partage, "Catégorie fermée");
+            assertThatThrownBy(() -> partager.partager(intervenante(), id, ordonnance))
+                    .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("ne s'ouvrent pas à ce type");
+        }
+
+        @Test
+        @DisplayName("ADR-0141 : sans la fonction « pièces partagées », le partenaire ne lit aucune pièce")
+        void fonctionFermee() {
+            mandatDeLouise();
+            monde.regler("EESAD", MondeDesPartenaires.reglesOuvertes(java.util.EnumSet.of(
+                    ca.vinaitsolution.telesoin.domain.partenaire.FonctionDuPortail.ORIENTATIONS)));
+
+            assertThatThrownBy(() -> partager.auPortail(duPartenaire(JULIE))).isInstanceOf(AccesRefuse.class)
+                    .hasMessageContaining("PIECES_PARTAGEES");
+            assertThatThrownBy(() -> partager.telecharger(duPartenaire(JULIE), UUID.randomUUID().toString()))
+                    .isInstanceOf(AccesRefuse.class);
         }
 
         @Test
@@ -875,6 +912,44 @@ class PartenairesApplicationTest {
                             return declares.stream().filter(un -> mandats.contains(un.mandat())).toList();
                         }
                     };
+        }
+
+        @Test
+        @DisplayName("ADR-0141 : le type sans approbation reconnaît d'office; sans la fonction, rien ne se déclare")
+        void reglesDuType() {
+            String id = mandatDeLouise().identifiant().toString();
+            monde.regler("EESAD", new ca.vinaitsolution.telesoin.domain.partenaire.ReglesDuTypeDePartenaire(
+                    java.util.EnumSet.allOf(ca.vinaitsolution.telesoin.domain.partenaire.FonctionDuPortail.class),
+                    java.util.Set.of(), java.util.Set.of(), java.util.Set.of(), Optional.empty(), false,
+                    MondeDesPartenaires.reglesOuvertes(java.util.Set.of()).plages(), Optional.empty(), false));
+
+            assertThat(services.declarer(duPartenaire(JULIE), id, new ServicesDeclaresParLesPartenaires.CommandeService(
+                    aujourdhui, 30, "Aide au repas"))).singleElement().satisfies(un -> {
+                        assertThat(un.etat()).isEqualTo("RECONNU");
+                        assertThat(un.decidePar()).isEqualTo("regle-du-type-de-partenaire");
+                        assertThat(un.motif()).contains("Reconnu d'office");
+                    });
+            assertThat(rattaches).as("aucune saisie administrative sans signataire").isEmpty();
+
+            monde.regler("EESAD", MondeDesPartenaires.reglesOuvertes(java.util.EnumSet.of(
+                    ca.vinaitsolution.telesoin.domain.partenaire.FonctionDuPortail.MESSAGES)));
+            assertThatThrownBy(() -> services.declarer(duPartenaire(JULIE), id,
+                    new ServicesDeclaresParLesPartenaires.CommandeService(aujourdhui, 30, "Aide au repas")))
+                    .isInstanceOf(AccesRefuse.class).hasMessageContaining("SERVICES_DECLARES");
+            assertThatThrownBy(() -> services.mesServices(duPartenaire(JULIE))).isInstanceOf(AccesRefuse.class);
+        }
+
+        @Test
+        @DisplayName("ADR-0141 : au-delà de la durée maximale du type, le mandat ne reçoit plus de déclaration")
+        void dureeDuMandat() {
+            String id = mandatDeLouise().identifiant().toString();
+            monde.regler("EESAD", MondeDesPartenaires.avecDuree(MondeDesPartenaires.reglesOuvertes(java.util.EnumSet.allOf(
+                    ca.vinaitsolution.telesoin.domain.partenaire.FonctionDuPortail.class)), 1));
+            monde.avancer(Duration.ofDays(2));
+
+            assertThatThrownBy(() -> services.declarer(duPartenaire(JULIE), id,
+                    new ServicesDeclaresParLesPartenaires.CommandeService(aujourdhui, 30, "Aide au repas")))
+                    .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("durée maximale");
         }
 
         @Test
@@ -1097,6 +1172,23 @@ class PartenairesApplicationTest {
         private PiecesDeposeesParLesPartenaires.CommandeDepot rapport() {
             return new PiecesDeposeesParLesPartenaires.CommandeDepot("Rapport de visite", "../rapport.pdf",
                     "application/pdf", pdf);
+        }
+
+        @Test
+        @DisplayName("ADR-0141 : sans la fonction « dépôt », rien ne se dépose; une catégorie non admise ne se verse pas")
+        void reglesDuType() {
+            String id = mandatDeLouise().identifiant().toString();
+            String depose = recevoir.deposer(duPartenaire(JULIE), id, rapport()).getFirst().identifiant();
+            monde.regler("EESAD", MondeDesPartenaires.sansPiecesDeposables(MondeDesPartenaires.reglesOuvertes(java.util.EnumSet.of(
+                    ca.vinaitsolution.telesoin.domain.partenaire.FonctionDuPortail.MESSAGES))));
+
+            assertThatThrownBy(() -> recevoir.deposer(duPartenaire(JULIE), id, rapport()))
+                    .isInstanceOf(AccesRefuse.class).hasMessageContaining("DEPOT_DE_PIECES");
+            assertThatThrownBy(() -> recevoir.mesDepots(duPartenaire(JULIE))).isInstanceOf(AccesRefuse.class);
+            assertThat(recevoir.duMandat(intervenante(), id).categories()).as("aucune catégorie admise").isEmpty();
+            assertThatThrownBy(() -> recevoir.accepter(intervenante(), id, depose, documents))
+                    .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("n'est pas admise");
+            assertThat(verses).isEmpty();
         }
 
         @Test

@@ -318,4 +318,6 @@ databaseChangeLog:
       file: db/changelog/182-services-declares-rattaches.sql
   - include:
   - include:
+      file: db/changelog/192-reprise-des-regles-par-type.sql
+  - include:
       file: db/changelog/194-registres-des-plans.sql

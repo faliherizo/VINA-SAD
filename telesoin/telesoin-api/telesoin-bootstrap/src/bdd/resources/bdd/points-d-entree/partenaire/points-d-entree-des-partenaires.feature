@@ -221,3 +221,39 @@ Fonctionnalité: Points d'entrée des partenaires, du portail et des mandats (De
     Alors les partenaires répondent 404
     Quand Julie appelle les partenaires en POST "/api/portail-partenaire/mandats/{mandat}/messages" avec "{\"texte\":\"x\"}"
     Alors les partenaires répondent 422
+
+  Scénario: CE-19 — GET /api/administration/regles-des-types-de-partenaires
+    Quand l'administration appelle les partenaires en GET "/api/administration/regles-des-types-de-partenaires"
+    Alors les partenaires répondent 200
+    Et la réponse des partenaires contient "CONFIRMATION_DES_SERVICES"
+    Et la réponse des partenaires contient "Règles ouvertes d'essai"
+    Quand le pilotage appelle les partenaires en GET "/api/administration/regles-des-types-de-partenaires"
+    Alors les partenaires répondent 403
+    Quand Julie appelle les partenaires en GET "/api/administration/regles-des-types-de-partenaires"
+    Alors les partenaires répondent 403
+
+  Scénario: CE-20 — GET /api/administration/regles-des-types-de-partenaires/{type}/versions
+    Quand l'administration appelle les partenaires en GET "/api/administration/regles-des-types-de-partenaires/{type}/versions"
+    Alors les partenaires répondent 200
+    Et la réponse des partenaires contient "Règles ouvertes d'essai"
+    Quand le pilotage appelle les partenaires en GET "/api/administration/regles-des-types-de-partenaires/{type}/versions"
+    Alors les partenaires répondent 403
+    Quand l'administration appelle les partenaires en GET "/api/administration/regles-des-types-de-partenaires/{inconnu}/versions"
+    Alors les partenaires répondent 404
+
+  Scénario: CE-21 — POST /api/administration/regles-des-types-de-partenaires/{type}/versions
+    Étant donné Julie a accepté l'orientation
+    Quand l'administration appelle les partenaires en POST "/api/administration/regles-des-types-de-partenaires/{type}/versions" avec "{\"fonctions\":[\"ORIENTATIONS\"],\"secondFacteurExige\":false,\"plages\":[{\"jours\":[\"MONDAY\",\"TUESDAY\",\"WEDNESDAY\",\"THURSDAY\",\"FRIDAY\",\"SATURDAY\",\"SUNDAY\"],\"debut\":\"00:00\",\"fin\":\"23:59\"}],\"approbationDesServicesDeclares\":true,\"motif\":\"Orientations seulement\"}"
+    Alors les partenaires répondent 200
+    Et la réponse des partenaires contient "Orientations seulement"
+    Quand Julie appelle les partenaires en POST "/api/portail-partenaire/mandats/{mandat}/messages" avec "{\"texte\":\"Première visite faite.\"}"
+    Alors les partenaires répondent 403
+    Et la réponse des partenaires contient "MESSAGES"
+    Quand l'administration appelle les partenaires en POST "/api/administration/regles-des-types-de-partenaires/{type}/versions" avec "{\"fonctions\":[],\"approbationDesServicesDeclares\":true,\"motif\":\"x\"}"
+    Alors les partenaires répondent 400
+    Quand le pilotage appelle les partenaires en POST "/api/administration/regles-des-types-de-partenaires/{type}/versions" avec "{\"secondFacteurExige\":true,\"approbationDesServicesDeclares\":true,\"motif\":\"x\"}"
+    Alors les partenaires répondent 403
+    Quand l'administration appelle les partenaires en POST "/api/administration/regles-des-types-de-partenaires/{inconnu}/versions" avec "{\"secondFacteurExige\":true,\"approbationDesServicesDeclares\":true,\"motif\":\"x\"}"
+    Alors les partenaires répondent 404
+    Quand l'administration appelle les partenaires en POST "/api/administration/regles-des-types-de-partenaires/{type}/versions" avec "{\"fonctions\":[\"TOUT\"],\"secondFacteurExige\":true,\"approbationDesServicesDeclares\":true,\"motif\":\"x\"}"
+    Alors les partenaires répondent 422

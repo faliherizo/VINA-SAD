@@ -1,7 +1,7 @@
 import { Page, Route } from '@playwright/test';
 
 import { identiteDuScenario } from './connexion';
-import { EESAD, MANDAT_EN_COURS, ORIENTATION_RECUE } from './partenaires-simules';
+import { EESAD, MANDAT_EN_COURS, ORIENTATION_RECUE, TOUTES_LES_FONCTIONS } from './partenaires-simules';
 import { VISITE, activerLesMecanismesAPreuve } from './services-rendus-simules';
 
 /**
@@ -128,7 +128,7 @@ async function compteDePortailNonRattache(page: Page): Promise<void> {
 async function partageRetireParLUsager(page: Page): Promise<void> {
   const service = { identifiant: SOINS_INFIRMIERS.id, libelle: SOINS_INFIRMIERS.libelle };
   await page.route('**/api/portail-partenaire', (route) => route.fulfill({ json: {
-    partenaire: { identifiant: EESAD, libelle: 'EÉSAD de la Côte' }, confirmeLesServices: false, avis: [],
+    partenaire: { identifiant: EESAD, libelle: 'EÉSAD de la Côte' }, fonctions: TOUTES_LES_FONCTIONS.filter((fonction) => fonction !== 'CONFIRMATION_DES_SERVICES'), avis: [],
     orientations: [{ identifiant: ORIENTATION_RECUE, nomUsager: NOM_RETENU, service, objet: null, motif: null,
       proposeeLe: '2026-11-20T15:00:00Z', echeance: null, statut: 'PROPOSEE', libelleStatut: 'Proposée',
       motifDeReponse: null, partageAdmis: false, commentaires: [] }],
