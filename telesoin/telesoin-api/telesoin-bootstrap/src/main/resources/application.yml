@@ -185,6 +185,9 @@ telesoin:
     # (ADR-0025). Les fournisseurs eux-mêmes se déclarent par établissement, à l'écran d'exploitation.
     retour: ${TELESOIN_FEDERATION_RETOUR:http://localhost:8080/api/session/federation/retour}
     retour-application: ${TELESOIN_FEDERATION_RETOUR_APPLICATION:/connexion}
+    # Joindre un émetteur sur une adresse non publique (bouclage, lien local, réseaux privés) : faux partout sauf en
+    # développement et en essai, où le fournisseur simulé tourne sur la machine (SSRF, TI-SSRF-01; ADR-0145).
+    reseaux-internes-permis: ${TELESOIN_FEDERATION_RESEAUX_INTERNES_PERMIS:false}
   cles:
     # Coffre de clés (Devis 16.8, 16.10, 22.4; ADR-0060) : adresse du coffre Azure Key Vault de la plateforme. Vide :
     # le chiffrement au repos est indisponible, et le dit. Le bac à sable (émulateur Lowkey Vault) accepte une
@@ -490,6 +493,8 @@ spring:
     exclude: org.springframework.boot.autoconfigure.session.SessionAutoConfiguration
 
 telesoin:
+  federation:
+    reseaux-internes-permis: true
   # Aucun TLS devant ce profil. Ailleurs, le flux OData refuse toute connexion non chiffrée (ADR-0098).
   analytique:
     odata:
@@ -525,6 +530,8 @@ spring:
     exclude: org.springframework.boot.autoconfigure.session.SessionAutoConfiguration
 
 telesoin:
+  federation:
+    reseaux-internes-permis: true
   analytique:
     odata:
       tls-exige: false
