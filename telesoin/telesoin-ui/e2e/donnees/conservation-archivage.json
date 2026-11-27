@@ -1,0 +1,31 @@
+{
+  "reglagesDeclares": {
+    "dureeMois": 120,
+    "permanente": false,
+    "dureeEnClair": "120 mois",
+    "lieu": "REMISE_HORS_PLATEFORME",
+    "lieuEnClair": "Remise hors de la plateforme (versement à un service d'archives)",
+    "destination": "BAnQ — versement",
+    "completes": true,
+    "manques": []
+  },
+  "reglagesNonDeclares": {
+    "dureeMois": null,
+    "permanente": false,
+    "dureeEnClair": "À fixer par l'établissement",
+    "lieu": null,
+    "lieuEnClair": "Non déclaré",
+    "destination": null,
+    "completes": false,
+    "manques": ["la durée de conservation de l'archive (en mois, ou permanente)", "le lieu d'archivage"]
+  },
+  "refusArchivageIncomplet": "L'archivage est exigé, mais les réglages d'archivage de l'établissement sont incomplets : la durée de conservation de l'archive (en mois, ou permanente); le lieu d'archivage. Fixez-les à l'écran Paramètres, module « conservation ».",
+  "conservationDeLArchive": {
+    "dureeMois": 120,
+    "conserverJusquAu": "2036-11-18",
+    "lieu": "REMISE_HORS_PLATEFORME",
+    "lieuEnClair": "Remise hors de la plateforme (versement à un service d'archives)",
+    "destination": "BAnQ — versement",
+    "enClair": "Archive conservée 120 mois, jusqu'au 2036-11-18 · Remise hors de la plateforme (versement à un service d'archives) · BAnQ — versement"
+  }
+}

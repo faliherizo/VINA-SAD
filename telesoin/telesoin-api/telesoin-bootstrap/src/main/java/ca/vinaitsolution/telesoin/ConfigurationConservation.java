@@ -11,6 +11,7 @@ import ca.vinaitsolution.telesoin.application.conservation.GererLesGelsDeConserv
 import ca.vinaitsolution.telesoin.application.conservation.PortesDeLaConservation;
 import ca.vinaitsolution.telesoin.application.donnees.DetruireLesDonnees;
 import ca.vinaitsolution.telesoin.application.donnees.Horodatage;
+import ca.vinaitsolution.telesoin.application.plateforme.ParametresDEtablissement;
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.domain.cles.ChiffrementDesDonnees;
 import ca.vinaitsolution.telesoin.domain.conservation.CategorieDeConservation;
@@ -22,9 +23,12 @@ import ca.vinaitsolution.telesoin.domain.conservation.DepotEpurations;
 import ca.vinaitsolution.telesoin.domain.conservation.DepotGelsDeConservation;
 import ca.vinaitsolution.telesoin.domain.conservation.EpurateurDuJournal;
 import ca.vinaitsolution.telesoin.domain.conservation.FaitsDeConservation;
+import ca.vinaitsolution.telesoin.domain.conservation.ReglesDArchivage;
 import ca.vinaitsolution.telesoin.domain.donnees.ChiffreurDArchive;
 import ca.vinaitsolution.telesoin.domain.donnees.DepotClesDuDestinataire;
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.plateforme.ConfigurationDeModule;
 import ca.vinaitsolution.telesoin.domain.piecejointe.EntrepotDeDocuments;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
@@ -51,18 +55,28 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class ConfigurationConservation {
 
+    static final String MODULE = "conservation";
+
     private final PortesDeLaConservation portes;
 
     public ConfigurationConservation(DepotCalendrierDeConservation calendrier, DepotGelsDeConservation gels,
                                      DepotEpurations epurations, FaitsDeConservation faits,
                                      ConsulterLesReferentiels referentiels, Clock horloge,
                                      CalendrierDesEtablissements calendrierDesEtablissements,
-                                     DepotArchives archives) {
+                                     DepotArchives archives, ParametresDEtablissement parametres) {
         CategoriesDeConservation categories = etablissement -> referentiels
                 .referentiel(etablissement, CategorieDeConservation.REFERENTIEL).valeurs().stream()
                 .map(CategorieDeConservation::depuis).toList();
         this.portes = new PortesDeLaConservation(calendrier, gels, epurations, faits, categories,
-                new Horodatage(horloge, UUID::randomUUID, calendrierDesEtablissements), archives);
+                new Horodatage(horloge, UUID::randomUUID, calendrierDesEtablissements), archives,
+                etablissement -> reglesDArchivage(parametres, etablissement));
+    }
+
+    /** ADR-0138 : la durée et le lieu de l'archive, paramètres du module « conservation » de l'établissement. */
+    static ReglesDArchivage reglesDArchivage(ParametresDEtablissement parametres,
+                                             IdentifiantEtablissement etablissement) {
+        ConfigurationDeModule configuration = parametres.enVigueur(etablissement, MODULE);
+        return ReglesDArchivage.depuis(configuration::valeur);
     }
 
     @Bean
@@ -88,7 +102,8 @@ public class ConfigurationConservation {
                                                      FormatDuPaquetDArchive format) {
         return new ArchivageDesDossiers(new ProducteurDuPaquetDArchiveParLExport(export, format),
                 new ArchivageDesDossiers.Scellement(cles, chiffreur),
-                new ArchivageDesDossiers.Rangement(entrepot, portes.archives()), portes.horodatage());
+                new ArchivageDesDossiers.Rangement(entrepot, portes.archives(), portes.archivage()),
+                portes.horodatage());
     }
 
     @Bean

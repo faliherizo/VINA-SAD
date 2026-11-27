@@ -1,6 +1,7 @@
 import { DateRegionale } from '../../noyau/formats-regionaux';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
 import { Notifications } from '../../noyau/notifications';
@@ -42,7 +43,7 @@ const IDENTIFIANT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
 @Component({
   selector: 'ts-conservation',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AnnonceDuRefus, DateRegionale, FormsModule],
+  imports: [AnnonceDuRefus, DateRegionale, FormsModule, RouterLink],
   styles: `
     .ts-carte + .ts-carte {
       margin-top: var(--ts-espace-5);
@@ -198,6 +199,22 @@ const IDENTIFIANT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
       overflow-wrap: anywhere;
     }
 
+    .reglages {
+      display: grid;
+      grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+      gap: var(--ts-espace-1) var(--ts-espace-3);
+      margin: 0 0 var(--ts-espace-3);
+    }
+
+    .reglages dt {
+      font-weight: 600;
+    }
+
+    .reglages dd {
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+
     .entete-actions {
       display: flex;
       flex-wrap: wrap;
@@ -251,6 +268,9 @@ const IDENTIFIANT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
                     </p>
                   }
                   <p class="effet">{{ effet(categorie) }}</p>
+                  @if (categorie.lEmporteSurLeDossier) {
+                    <p class="ligne__meta">{{ t('ecran.conservation.l-emporte-sur-le-dossier') }}</p>
+                  }
                 </div>
                 @if (peutAdministrer()) {
                   <button
@@ -375,6 +395,35 @@ const IDENTIFIANT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
         }
       </div>
     </section>
+
+    @if (calendrier()?.archivage; as reglages) {
+      <section class="ts-carte" aria-labelledby="titre-reglages-archivage">
+        <div class="ts-carte__entete">
+          <h2 id="titre-reglages-archivage">{{ t('ecran.conservation.reglages-d-archivage') }}</h2>
+        </div>
+        <div class="ts-carte__corps">
+          <dl class="reglages">
+            <dt>{{ t('ecran.conservation.duree-de-l-archive') }}</dt>
+            <dd>{{ reglages.dureeEnClair }}</dd>
+            <dt>{{ t('ecran.conservation.lieu-d-archivage') }}</dt>
+            <dd>{{ reglages.lieuEnClair }}</dd>
+            @if (reglages.destination) {
+              <dt>{{ t('ecran.conservation.destination') }}</dt>
+              <dd>{{ reglages.destination }}</dd>
+            }
+          </dl>
+          @if (reglages.completes) {
+            <p class="aide">{{ t('ecran.conservation.archivage-admis') }}</p>
+          } @else {
+            <p class="ts-avis ts-avis--avertissement">{{ t('ecran.conservation.archivage-refuse-tant-que', { manques: reglages.manques.join('; ') }) }}</p>
+          }
+          <p class="aide">
+            {{ t('ecran.conservation.reglages-fixes-a-l-ecran') }}
+            <a routerLink="/parametres">{{ t('ecran.conservation.parametres-module-conservation') }}</a>
+          </p>
+        </div>
+      </section>
+    }
 
     <section class="ts-carte" aria-labelledby="titre-gels">
       <div class="ts-carte__entete">
@@ -670,6 +719,7 @@ const IDENTIFIANT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
                     {{ t('ecran.conservation.archive', { archiveLe: (archive.archiveLe | date: 'medium'), archivePar: archive.archivePar, formatEnClair: archive.formatEnClair, taille: taille(archive.taille), chiffrePour: archive.chiffrePour ? t('ecran.conservation.chiffre-pour-la-cle', { chiffrePour: archive.chiffrePour }) : t('ecran.conservation.non-chiffre') }) }}
                   </p>
                   <p class="ligne__meta">{{ t('ecran.conservation.usager-empreinte-sha-256', { usager: archive.usager, empreinte: archive.empreinte }) }}</p>
+                  <p class="ligne__meta">{{ archive.conservation?.enClair ?? t('ecran.conservation.archive-sans-conditions') }}</p>
                 </div>
                 <button
                   type="button"

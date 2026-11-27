@@ -4,6 +4,7 @@ import ca.vinaitsolution.telesoin.application.donnees.DetruireLesDonnees;
 import ca.vinaitsolution.telesoin.application.donnees.VueInstructionDeDestruction;
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.domain.conservation.ActionALEcheance;
+import ca.vinaitsolution.telesoin.domain.conservation.DossierArchive;
 import ca.vinaitsolution.telesoin.domain.conservation.ElementDEpuration;
 import ca.vinaitsolution.telesoin.domain.conservation.EpurateurDuJournal;
 import ca.vinaitsolution.telesoin.domain.conservation.EpurationApprouvee;
@@ -257,11 +258,13 @@ public class EpurerSelonLeCalendrier {
         if (!actuel.dossierEchu(usager, ActionALEcheance.ARCHIVER)) {
             return Resultat.epargne(rang, pourquoiPasArchive(approbation.etablissement(), usager));
         }
-        PaquetScelle paquet = archivage.archiver(approbation, rang, usager).paquet();
+        DossierArchive archive = archivage.archiver(approbation, rang, usager);
+        PaquetScelle paquet = archive.paquet();
         return Resultat.archive(rang, "Dossier de l'usager %s archivé (conservation semi-active), en lecture seule; "
                 .formatted(usager) + "paquet %s « %s », %s, empreinte SHA-256 %s.".formatted(paquet.identifiant(),
                 paquet.nomDuFichier(), paquet.chiffrePour().map(cle -> "chiffré pour la clé " + cle)
-                        .orElse("non chiffré (aucune clé du destinataire)"), paquet.empreinte()), paquet);
+                        .orElse("non chiffré (aucune clé du destinataire)"), paquet.empreinte())
+                + archive.conditions().map(conditions -> " " + conditions.enClair() + ".").orElse(""), paquet);
     }
 
     private String pourquoiPasArchive(IdentifiantEtablissement etablissement, UUID usager) {
@@ -278,8 +281,8 @@ public class EpurerSelonLeCalendrier {
         if (!portes.faits().usagerPresent(etablissement, usager)) {
             return "Le dossier n'existe plus : il a été détruit depuis la proposition.";
         }
-        return "Le dossier n'est plus échu pour ce sort au calendrier en vigueur (règle modifiée, gel de catégorie ou "
-                + "activité nouvelle) : il est conservé.";
+        return "Le dossier n'est plus échu pour ce sort au calendrier en vigueur (règle modifiée, gel de catégorie, "
+                + "activité nouvelle, ou pièce jointe que la règle de sa catégorie conserve encore) : il est conservé.";
     }
 
     private Resultat effacerLesPieces(EpurationApprouvee approbation, int rang, ElementDEpuration element,

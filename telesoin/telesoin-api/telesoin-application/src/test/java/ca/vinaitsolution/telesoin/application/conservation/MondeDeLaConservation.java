@@ -10,9 +10,13 @@ import ca.vinaitsolution.telesoin.application.donnees.DetruireLesDonnees;
 import ca.vinaitsolution.telesoin.application.donnees.Horodatage;
 import ca.vinaitsolution.telesoin.application.donnees.PortesDeLaDestruction;
 import ca.vinaitsolution.telesoin.domain.chronologie.FormatDuDossierExporte;
+import ca.vinaitsolution.telesoin.domain.chronologie.MentionDArchivage;
 import ca.vinaitsolution.telesoin.domain.chronologie.PaquetDuDossier;
 import ca.vinaitsolution.telesoin.domain.chronologie.ProducteurDuPaquetDuDossier;
 import ca.vinaitsolution.telesoin.domain.conservation.CategorieDeConservation;
+import ca.vinaitsolution.telesoin.domain.conservation.ConditionsDeLArchive;
+import ca.vinaitsolution.telesoin.domain.conservation.LieuDArchivage;
+import ca.vinaitsolution.telesoin.domain.conservation.ReglesDArchivage;
 import ca.vinaitsolution.telesoin.domain.conservation.DepotArchives;
 import ca.vinaitsolution.telesoin.domain.conservation.DossierArchive;
 import ca.vinaitsolution.telesoin.domain.conservation.EntrepotDesArchives;
@@ -160,13 +164,26 @@ public final class MondeDeLaConservation {
 
     /** Le paquet d'archive par l'export du dossier, au format ZIP, comme l'adaptateur réel. */
     public static ProducteurDuPaquetDArchive producteur(ExporterLeDossier export) {
-        return (approbation, usager) -> {
+        return (approbation, usager, conditions) -> {
             PaquetDuDossier paquet = export.archiver(approbation, new IdentifiantUsager(usager),
-                    FormatDuDossierExporte.ARCHIVE);
+                    FormatDuDossierExporte.ARCHIVE, mention(conditions));
             return new ProducteurDuPaquetDArchive.PaquetEnClair(paquet.nomDeFichier(), paquet.octets(),
                     FormatDuPaquetDArchive.ARCHIVE);
         };
     }
+
+    /** La mention que le manifeste inscrit, comme l'adaptateur réel la tire des conditions. */
+    public static MentionDArchivage mention(ConditionsDeLArchive conditions) {
+        return new MentionDArchivage(Optional.ofNullable(conditions.duree().mois()), conditions.conserverJusquAu(),
+                conditions.lieu().name(), conditions.lieu().libelle(), conditions.destination(), conditions.enClair());
+    }
+
+    /** Réglages déclarés : 120 mois, à l'entrepôt de la plateforme. Un essai les change pour le défaut. */
+    public static final ReglesDArchivage ARCHIVAGE_DECLARE = new ReglesDArchivage(Optional.of(120), false,
+            Optional.of(LieuDArchivage.ENTREPOT_DE_LA_PLATEFORME), Optional.empty());
+
+    /** Les réglages d'archivage de l'établissement, tels que ses paramètres les disent. */
+    public ReglesDArchivage reglesDArchivage = ARCHIVAGE_DECLARE;
 
     public MondeDeLaConservation() {
         Horodatage horodatage = new Horodatage(HORLOGE,
@@ -174,14 +191,14 @@ public final class MondeDeLaConservation {
                 etablissement -> HORLOGE);
         portes = new PortesDeLaConservation(new Calendrier(), new Gels(), new Epurations(), new Faits(),
                 etablissement -> etablissement.equals(ICI) ? List.copyOf(categories) : List.of(), horodatage,
-                depotArchives);
+                depotArchives, etablissement -> reglesDArchivage);
         destruction = new DetruireLesDonnees(new Etablissements(), new Contrats(),
                 new PortesDeLaDestruction(new Registre(), new Effaceur(), new Comptes()), horodatage);
         calendrier = new GererLeCalendrierDeConservation(portes);
         gelsDeConservation = new GererLesGelsDeConservation(portes);
         archivage = new ArchivageDesDossiers(producteur(exportDuDossier()), new ArchivageDesDossiers.Scellement(
-                depotCles, new Chiffreur()), new ArchivageDesDossiers.Rangement(entrepotDesArchives, depotArchives),
-                horodatage);
+                depotCles, new Chiffreur()), new ArchivageDesDossiers.Rangement(entrepotDesArchives, depotArchives,
+                portes.archivage()), horodatage);
         consulterLesArchives = new ConsulterLesArchives(depotArchives, (contexte, visees) -> registre
                 .parIdentifiants(contexte, visees.stream().map(IdentifiantUsager::new).toList()).stream()
                 .collect(java.util.stream.Collectors.toMap(usager -> usager.identifiant().valeur(), Usager::nomAffichage)),
@@ -229,8 +246,11 @@ public final class MondeDeLaConservation {
                         if (exportEnPanne) {
                             throw new IllegalStateException("export en panne");
                         }
-                        byte[] octets = (format + ":" + dossier.entete().usager().identifiant().valeur())
-                                .getBytes(StandardCharsets.UTF_8);
+                        // ADR-0138 : la mention d'archivage, que le manifeste réel inscrit, suit l'en-tête du paquet.
+                        byte[] octets = (format + ":" + dossier.entete().usager().identifiant().valeur()
+                                + dossier.archivage().map(mention -> "\nconservationDeLArchive=" + mention.enClair()
+                                + " [" + mention.lieu() + ", " + mention.dureeMois().map(mois -> mois + " mois")
+                                .orElse("permanente") + "]").orElse("")).getBytes(StandardCharsets.UTF_8);
                         return new PaquetDuDossier("dossier-" + dossier.entete().usager().identifiant().valeur()
                                 + ".zip", octets, ArchivageDesDossiers.sha256(octets));
                     }

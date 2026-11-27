@@ -44,7 +44,9 @@ import org.springframework.web.bind.annotation.RestController;
  * rapport d'exécution. Les droits se décident par permission dans les cas d'utilisation; rien ne se
  * modifie ni ne se retire : une levée, une décision ou une version est une ligne de plus.
  *
- * <p>Les dossiers archivés (ADR-0092) se listent et leur paquet scellé se relit ici.
+ * <p>Les dossiers archivés (ADR-0092) se listent et leur paquet scellé se relit ici. Le calendrier rend aussi les
+ * réglages d'archivage de l'établissement (durée et lieu, ADR-0138) et, pour chaque catégorie de pièces jointes, si sa
+ * règle l'emporte sur celle du dossier; chaque archive listée dit sa durée et son lieu.
  */
 @RestController
 @RequestMapping("/api/conservation")

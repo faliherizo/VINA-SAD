@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.infrastructure.chronologie;
 import ca.vinaitsolution.telesoin.domain.chronologie.ComplementDElement;
 import ca.vinaitsolution.telesoin.domain.chronologie.DossierExporte;
 import ca.vinaitsolution.telesoin.domain.chronologie.ElementDeChronologie;
+import ca.vinaitsolution.telesoin.domain.chronologie.MentionDArchivage;
 import ca.vinaitsolution.telesoin.domain.chronologie.ModificationDuDossier;
 import ca.vinaitsolution.telesoin.domain.chronologie.PieceDuDossier;
 import ca.vinaitsolution.telesoin.domain.chronologie.RubriqueExclue;
@@ -87,9 +88,26 @@ final class DossierEnJson {
     record Origine(Usager usager, String etablissement, String produitLe, String fuseau, String produitPar) {
     }
 
+    /**
+     * La conservation d'un paquet d'archive (ADR-0138) : durée et lieu tels que les réglages de l'établissement les
+     * fixaient à l'archivage. Absente ({@code null}) d'un export qui n'est pas une archive.
+     *
+     * @param dureeMois        {@code null} pour une archive permanente
+     * @param conserverJusquAu AAAA-MM-JJ, {@code null} pour une archive permanente
+     */
+    record Conservation(Integer dureeMois, boolean permanente, String conserverJusquAu, String lieu,
+                        String lieuEnClair, String destination, String enClair) {
+
+        static Conservation de(MentionDArchivage mention) {
+            return new Conservation(mention.dureeMois().orElse(null), mention.permanente(),
+                    mention.conserverJusquAu().map(Object::toString).orElse(null), mention.lieu(),
+                    mention.lieuEnClair(), mention.destination().orElse(null), mention.enClair());
+        }
+    }
+
     record Manifeste(String format, Origine origine, String formatDArchivage, String algorithmeDEmpreinte,
                      String conventions, List<Fichier> fichiers, List<Incluse> rubriquesIncluses,
-                     List<Exclue> rubriquesExclues, List<String> limites) {
+                     List<Exclue> rubriquesExclues, List<String> limites, Conservation conservationDeLArchive) {
     }
 
     private DossierEnJson() {
@@ -132,7 +150,8 @@ final class DossierEnJson {
                 entete.produitLe().toOffsetDateTime().toString(), entete.produitLe().getZone().getId(), entete.auteur());
         return json(new Manifeste(FORMAT_MANIFESTE, origine, FORMAT_D_ARCHIVAGE, "SHA-256", CONVENTIONS,
                 List.copyOf(fichiers), incluses(dossier),
-                dossier.exclues().stream().map(DossierEnJson::exclue).toList(), LIMITES));
+                dossier.exclues().stream().map(DossierEnJson::exclue).toList(), LIMITES,
+                dossier.archivage().map(Conservation::de).orElse(null)));
     }
 
     private static Element element(ElementDeChronologie element) {

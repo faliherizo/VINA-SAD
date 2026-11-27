@@ -16,8 +16,11 @@ import ca.vinaitsolution.telesoin.domain.conservation.ActionALEcheance;
 import ca.vinaitsolution.telesoin.domain.conservation.DossierArchive;
 import ca.vinaitsolution.telesoin.domain.conservation.DossierArchiveEnLectureSeule;
 import ca.vinaitsolution.telesoin.domain.conservation.EpurationApprouvee;
+import ca.vinaitsolution.telesoin.domain.conservation.LieuDArchivage;
+import ca.vinaitsolution.telesoin.domain.conservation.PaquetScelle;
 import ca.vinaitsolution.telesoin.domain.conservation.PointDeDepart;
 import ca.vinaitsolution.telesoin.domain.conservation.PropositionDEpuration;
+import ca.vinaitsolution.telesoin.domain.conservation.ReglesDArchivage;
 import ca.vinaitsolution.telesoin.domain.donnees.AlgorithmeDeLaCle;
 import ca.vinaitsolution.telesoin.domain.donnees.ArchiveChiffree;
 import ca.vinaitsolution.telesoin.domain.donnees.ChiffrementDuPaquet;
@@ -233,7 +236,8 @@ class ArchivageApplicationTest {
                                     throw new IllegalStateException("jamais atteint");
                                 }
                             }),
-                    new ArchivageDesDossiers.Rangement(monde.entrepotDesArchives, monde.depotArchives),
+                    new ArchivageDesDossiers.Rangement(monde.entrepotDesArchives, monde.depotArchives,
+                            monde.portes.archivage()),
                     monde.portes.horodatage());
             monde.epurer.proposer(adminA);
             EpurationApprouvee approbation = monde.propositions.getFirst().approuver("admin.b", HORLOGE.instant(),
@@ -288,7 +292,8 @@ class ArchivageApplicationTest {
             });
             ConsulterLesArchives.Paquet paquet = monde.consulterLesArchives.telecharger(adminA,
                     new IdentifiantUsager(usager));
-            assertThat(new String(paquet.octets(), StandardCharsets.UTF_8)).isEqualTo("ARCHIVE:" + usager);
+            assertThat(new String(paquet.octets(), StandardCharsets.UTF_8)).startsWith("ARCHIVE:" + usager + "\n")
+                    .contains("conservationDeLArchive=Archive conservée 120 mois");
             assertThat(paquet.typeDuContenu()).isEqualTo("application/zip");
             assertThat(paquet.nomDuFichier()).isEqualTo("dossier-" + usager + ".zip");
         }
@@ -338,6 +343,45 @@ class ArchivageApplicationTest {
                     new IdentifiantUsager(UUID.randomUUID()));
             garde.exigerModifiable(ActeJournalise.DEPOSER_UNE_PIECE_JOINTE,
                     MondeDeLaConservation.AILLEURS, archive);
+        }
+    }
+
+    @Nested
+    @DisplayName("Durée et lieu de l'archive, réglés par l'établissement (critère 3.8, ADR-0138)")
+    class Reglages {
+
+        @Test
+        @DisplayName("le calendrier montre les réglages déclarés : durée, lieu, destination, complets")
+        void auCalendrier() {
+            monde.reglesDArchivage = new ReglesDArchivage(Optional.of(84), false,
+                    Optional.of(LieuDArchivage.REMISE_HORS_PLATEFORME), Optional.of("Service d'archives"));
+
+            GererLeCalendrierDeConservation.VueReglagesDArchivage vue = monde.calendrier.consulter(adminA).archivage();
+
+            assertThat(vue.dureeMois()).isEqualTo(84);
+            assertThat(vue.permanente()).isFalse();
+            assertThat(vue.dureeEnClair()).isEqualTo("84 mois");
+            assertThat(vue.lieu()).isEqualTo("REMISE_HORS_PLATEFORME");
+            assertThat(vue.lieuEnClair()).isEqualTo(LieuDArchivage.REMISE_HORS_PLATEFORME.libelle());
+            assertThat(vue.destination()).isEqualTo("Service d'archives");
+            assertThat(vue.completes()).isTrue();
+            assertThat(vue.manques()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("une archive scellée avant le réglage se liste sans conditions; une règle « détruire » n'exige rien")
+        void sansConditions() {
+            monde.reglesDArchivage = ReglesDArchivage.nonDeclarees();
+            monde.calendrier.consigner(adminA, new GererLeCalendrierDeConservation.NouvelleRegle(
+                    MondeDeLaConservation.DOSSIER.id().valeur(), 24, false, PointDeDepart.INSCRIPTION,
+                    LocalDate.of(2020, 1, 1), "Calendrier approuvé, règle 100-12"));
+            UUID ancien = monde.inscrire(LocalDate.of(2020, 1, 1));
+            monde.depotArchives.archiver(new DossierArchive(new Consignation(new UUID(8, 1), MondeDeLaConservation.ICI,
+                    "admin.b", HORLOGE.instant()), ancien, new UUID(8, 2), 1, new PaquetScelle(new UUID(8, 1),
+                    "dossier.zip", "ARCHIVE", 3, "ab".repeat(32), Optional.empty())));
+
+            assertThat(monde.consulterLesArchives.lister(adminA)).singleElement()
+                    .satisfies(vue -> assertThat(vue.conservation()).isNull());
         }
     }
 }

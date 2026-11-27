@@ -146,4 +146,18 @@ export const LIBELLES_CONSERVATION = {
   'ecran.conservation.le-gel': 'le gel',
   'ecran.conservation.indiquez-le-motif': 'Indiquez le motif {{de}}.',
   'ecran.conservation.indiquez-l-autorite-qui-ordonne': 'Indiquez l’autorité qui ordonne {{quoi}}.',
+  'ecran.conservation.l-emporte-sur-le-dossier':
+    'Cette règle l’emporte sur celle du dossier : un dossier n’est pas détruit tant qu’il porte une pièce de cette catégorie encore conservée.',
+  'ecran.conservation.reglages-d-archivage': 'Réglages d’archivage',
+  'ecran.conservation.duree-de-l-archive': 'Durée de conservation de l’archive',
+  'ecran.conservation.lieu-d-archivage': 'Lieu d’archivage',
+  'ecran.conservation.destination': 'Destination',
+  'ecran.conservation.archivage-admis':
+    'L’archivage d’un dossier inscrira cette durée et ce lieu à l’archive et au manifeste de son paquet.',
+  'ecran.conservation.archivage-refuse-tant-que':
+    'L’archivage est refusé tant que ces réglages manquent : {{manques}}.',
+  'ecran.conservation.reglages-fixes-a-l-ecran': 'Ces réglages se fixent à l’écran',
+  'ecran.conservation.parametres-module-conservation': 'Paramètres, module « conservation »',
+  'ecran.conservation.archive-sans-conditions':
+    'Durée et lieu non déclarés : archive scellée avant leur réglage.',
 } as const;

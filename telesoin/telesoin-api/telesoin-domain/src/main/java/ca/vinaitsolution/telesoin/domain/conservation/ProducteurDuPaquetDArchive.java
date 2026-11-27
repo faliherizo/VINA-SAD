@@ -13,5 +13,9 @@ public interface ProducteurDuPaquetDArchive {
     record PaquetEnClair(String nomDuFichier, byte[] octets, FormatDuPaquetDArchive format) {
     }
 
-    PaquetEnClair produire(ArchivageApprouve approbation, UUID usager);
+    /**
+     * @param conditions durée de conservation et lieu de l'archive (ADR-0138), que le manifeste du paquet inscrit;
+     *                   l'adaptateur vérifie qu'ils y sont avant de rendre le paquet
+     */
+    PaquetEnClair produire(ArchivageApprouve approbation, UUID usager, ConditionsDeLArchive conditions);
 }

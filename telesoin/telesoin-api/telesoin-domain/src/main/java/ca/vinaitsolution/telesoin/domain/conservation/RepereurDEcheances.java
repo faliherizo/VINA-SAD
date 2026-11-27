@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -25,6 +26,10 @@ import java.util.stream.Collectors;
  * <p>Les pièces jointes (ADR-0091) se repèrent par catégorie documentaire : les catégories de conservation qui
  * désignent la même catégorie de pièce s'appliquent ensemble, la plus longue l'emporte, et une seule à fixer ou
  * permanente retient toutes ces pièces. Le gel d'un usager retient ses pièces comme son dossier.
+ *
+ * <p>La règle fixée d'une catégorie documentaire l'emporte sur celle du dossier (critère 3.7, ADR-0138) : un dossier
+ * échu dont une pièce est encore conservée par sa catégorie — ou dont la catégorie est permanente ou gelée — n'est
+ * pas proposé à la destruction; il le sera quand ses pièces auront été épurées ou seront échues.
  */
 public final class RepereurDEcheances {
 
@@ -47,30 +52,59 @@ public final class RepereurDEcheances {
         }
         String fondement = fondement(regles.get());
         boolean archiver = regles.get().stream().anyMatch(RegleDeConservation::archive);
+        PiecesQuiRetiennentLeDossier pieces = PiecesQuiRetiennentLeDossier.de(situation);
+        Retenus retenus = new Retenus();
         List<ElementDEpuration> echus = new ArrayList<>();
-        int gelees = 0;
-        int dejaArchives = 0;
         for (FaitsDeLUsager faits : situation.usagers()) {
-            Optional<LocalDate> echeance = echeance(faits, regles.get(), situation);
-            if (echeance.isEmpty() || !situation.jour().isAfter(echeance.get())) {
-                continue;
-            }
-            if (situation.gels().stream().anyMatch(gel -> gel.suspendLUsager(faits.usager()))) {
-                gelees++;
-            } else if (archiver && situation.archives().contains(faits.usager())) {
-                dejaArchives++;
-            } else {
-                echus.add(archiver ? ElementDEpuration.archivage(faits.usager(), echeance.get(), fondement)
-                        : ElementDEpuration.dossier(faits.usager(), echeance.get(), fondement));
-            }
+            echeance(faits, regles.get(), situation).filter(situation.jour()::isAfter)
+                    .filter(echeance -> retenus.admet(faits.usager(), situation, archiver, pieces))
+                    .ifPresent(echeance -> echus.add(archiver
+                            ? ElementDEpuration.archivage(faits.usager(), echeance, fondement)
+                            : ElementDEpuration.dossier(faits.usager(), echeance, fondement)));
         }
-        if (gelees > 0) {
-            raisons.add("%d dossier(s) échu(s) retenu(s) par un gel.".formatted(gelees));
-        }
-        if (dejaArchives > 0) {
-            raisons.add("%d dossier(s) échu(s) déjà archivé(s) : en conservation semi-active.".formatted(dejaArchives));
-        }
+        retenus.dire(raisons);
         return echus;
+    }
+
+    /** Les dossiers échus que quelque chose retient : un gel, un archivage déjà fait, leurs pièces jointes. */
+    private static final class Retenus {
+
+        private int geles;
+        private int dejaArchives;
+        private int parLesPieces;
+        private final Set<String> categoriesQuiRetiennent = new TreeSet<>();
+
+        boolean admet(UUID usager, SituationDeLaConservation situation, boolean archiver,
+                      PiecesQuiRetiennentLeDossier pieces) {
+            if (situation.gels().stream().anyMatch(gel -> gel.suspendLUsager(usager))) {
+                geles++;
+                return false;
+            }
+            if (archiver) {
+                boolean archive = situation.archives().contains(usager);
+                dejaArchives += archive ? 1 : 0;
+                return !archive;
+            }
+            Set<String> retenantes = pieces.retiennent(usager);
+            categoriesQuiRetiennent.addAll(retenantes);
+            parLesPieces += retenantes.isEmpty() ? 0 : 1;
+            return retenantes.isEmpty();
+        }
+
+        void dire(List<String> raisons) {
+            if (geles > 0) {
+                raisons.add("%d dossier(s) échu(s) retenu(s) par un gel.".formatted(geles));
+            }
+            if (dejaArchives > 0) {
+                raisons.add("%d dossier(s) échu(s) déjà archivé(s) : en conservation semi-active."
+                        .formatted(dejaArchives));
+            }
+            if (parLesPieces > 0) {
+                raisons.add(("%d dossier(s) échu(s) retenu(s) par leurs pièces jointes (catégorie(s) %s) : la règle "
+                        + "de la catégorie l'emporte sur celle du dossier.").formatted(parLesPieces,
+                        categoriesQuiRetiennent.stream().map("« %s »"::formatted).collect(Collectors.joining(", "))));
+            }
+        }
     }
 
     /** La plus tardive des échéances de l'usager, ou rien si l'une d'elles ne court pas encore. */

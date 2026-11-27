@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 
 import { urlApi } from '../../noyau/configuration';
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
@@ -143,7 +144,7 @@ describe('Conservation et épuration', () => {
   async function creer(
     lecture: { calendrier?: unknown; gels?: unknown; epurations?: unknown; archives?: unknown; panne?: boolean } = {},
   ): Promise<void> {
-    TestBed.configureTestingModule({ imports: [Conservation], providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({ imports: [Conservation], providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
     serveur = TestBed.inject(HttpTestingController);
     notifications = TestBed.inject(Notifications);
     spyOn(notifications, 'succes');
@@ -582,5 +583,56 @@ describe('Conservation et épuration', () => {
   it('ADR-0092 : une liste des archives illisible reste vide', async () => {
     await creer({ panne: true });
     expect(texte()).toContain('Aucun dossier n’est archivé.');
+  });
+
+  it('ADR-0138 : une catégorie de pièces à règle fixée dit qu’elle l’emporte sur le dossier', async () => {
+    const photos: CategorieDeConservation = {
+      ...dossier, identifiant: 'c-photos', libelle: 'Photos cliniques', objet: 'PIECES_JOINTES',
+      objetEnClair: 'Pièces jointes d’une catégorie documentaire', categorieDePiece: 'PHOTO_CLINIQUE',
+      lEmporteSurLeDossier: true,
+    };
+    await creer({ calendrier: { ...calendrier, categories: [dossier, photos] } });
+
+    expect(texte()).toContain('Cette règle l’emporte sur celle du dossier');
+    expect(texte().match(/l’emporte sur celle du dossier/g)?.length).withContext('seule la catégorie des pièces').toBe(1);
+    expect(texte()).withContext('sans réglages rendus, la section n’est pas montrée').not.toContain('Réglages d’archivage');
+  });
+
+  it('ADR-0138 : les réglages d’archivage incomplets disent ce qui manque et où le fixer', async () => {
+    await creer({ calendrier: { ...calendrier, archivage: {
+      dureeMois: null, permanente: false, dureeEnClair: 'À fixer par l’établissement', lieu: null,
+      lieuEnClair: 'Non déclaré', destination: null, completes: false,
+      manques: ['la durée de conservation de l’archive (en mois, ou permanente)', 'le lieu d’archivage'],
+    } } });
+
+    expect(texte()).toContain('Réglages d’archivage');
+    expect(texte()).toContain('Non déclaré');
+    expect(texte()).toContain('L’archivage est refusé tant que ces réglages manquent : la durée de conservation de l’archive (en mois, ou permanente); le lieu d’archivage.');
+    const lien = (fixture.nativeElement as HTMLElement).querySelector('a[href="/parametres"]');
+    expect(lien?.textContent).toContain('Paramètres, module « conservation »');
+    expect(texte()).not.toContain('Destination');
+  });
+
+  it('ADR-0138 : des réglages complets, et chaque archive avec sa durée et son lieu', async () => {
+    await creer({
+      calendrier: { ...calendrier, archivage: {
+        dureeMois: 120, permanente: false, dureeEnClair: '120 mois', lieu: 'REMISE_HORS_PLATEFORME',
+        lieuEnClair: 'Remise hors de la plateforme (versement à un service d’archives)', destination: 'BAnQ — versement',
+        completes: true, manques: [],
+      } },
+      archives: [
+        { ...archive, conservation: { dureeMois: 120, conserverJusquAu: '2036-11-19', lieu: 'REMISE_HORS_PLATEFORME',
+          lieuEnClair: 'Remise hors de la plateforme', destination: 'BAnQ — versement',
+          enClair: 'Archive conservée 120 mois, jusqu’au 2036-11-19 · Remise hors de la plateforme · BAnQ — versement' } },
+        { ...archive, usager: 'u2', nomAffichage: 'Gagnon, Robert', conservation: null },
+      ],
+    });
+
+    expect(texte()).toContain('120 mois');
+    expect(texte()).toContain('BAnQ — versement');
+    expect(texte()).toContain('L’archivage d’un dossier inscrira cette durée et ce lieu');
+    expect(texte()).not.toContain('L’archivage est refusé');
+    expect(texte()).toContain('Archive conservée 120 mois, jusqu’au 2036-11-19');
+    expect(texte()).toContain('Durée et lieu non déclarés : archive scellée avant leur réglage.');
   });
 });

@@ -23,6 +23,7 @@ import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.sante.Consultation;
 import java.math.BigDecimal;
 import java.util.Optional;
+import ca.vinaitsolution.telesoin.domain.chronologie.MentionDArchivage;
 import ca.vinaitsolution.telesoin.domain.chronologie.DossierExporte;
 import ca.vinaitsolution.telesoin.domain.chronologie.FormatDuDossierExporte;
 import ca.vinaitsolution.telesoin.domain.chronologie.PaquetDuDossier;
@@ -57,6 +58,10 @@ import org.junit.jupiter.api.Test;
 class ExporterLeDossierTest {
 
     private static final String EMPREINTE = "cd".repeat(32);
+    /** ADR-0138 : la durée et le lieu de l'archive, que le paquet inscrit. */
+    private static final MentionDArchivage MENTION = new MentionDArchivage(Optional.of(120),
+            Optional.of(LocalDate.of(2036, 11, 26)), "REMISE_HORS_PLATEFORME", "Remise hors de la plateforme",
+            Optional.of("BAnQ — versement"), "Archive conservée 120 mois, jusqu'au 2036-11-26");
 
     private final DossierChronologiqueDEssai essai = new DossierChronologiqueDEssai();
     private DossierExporte produit;
@@ -249,10 +254,11 @@ class ExporterLeDossierTest {
         essai.plan(LocalDate.of(2026, 11, 1), "Chute récente");
         essai.probleme("Plaie de pression au talon", MAINTENANT.minus(Duration.ofDays(15)));
 
-        PaquetDuDossier paquet = export.archiver(archivageDe(essai.rita, ICI), essai.rita, FHIR_R4);
+        PaquetDuDossier paquet = export.archiver(archivageDe(essai.rita, ICI), essai.rita, FHIR_R4, MENTION);
 
         assertThat(paquet.empreinte()).isEqualTo(EMPREINTE);
         assertThat(produit.entete().auteur()).isEqualTo("archivage:admin.b");
+        assertThat(produit.archivage()).as("ADR-0138 : le paquet porte la durée et le lieu").contains(MENTION);
         assertThat(incluses(produit)).contains(RubriqueDuDossier.NOTE_D_INTERVENTION,
                 RubriqueDuDossier.PLAN_D_INTERVENTION, RubriqueDuDossier.PROBLEME_DE_SANTE);
         assertThat(raison(produit, RubriqueDuDossier.FICHE_DE_FORMULAIRE)).as("tous les rôles : rien n'est exclu "
@@ -265,7 +271,7 @@ class ExporterLeDossierTest {
         for (int rang = 0; rang < 205; rang++) {
             essai.banc.consigner(essai.infirmiere, "APPEL_TELEPHONIQUE", MAINTENANT.minus(Duration.ofMinutes(rang + 1)));
         }
-        export.archiver(archivageDe(essai.rita, ICI), essai.rita, FHIR_R4);
+        export.archiver(archivageDe(essai.rita, ICI), essai.rita, FHIR_R4, MENTION);
         assertThat(produit.incluses().stream().filter(rubrique -> rubrique.rubrique()
                 == RubriqueDuDossier.NOTE_D_INTERVENTION).findFirst().orElseThrow().elements()).hasSize(205);
     }
@@ -277,6 +283,7 @@ class ExporterLeDossierTest {
         assertThat(export.bundlePourLePaquet(ExporterLeDossier.contexteDExport(ICI, "admin.b"), essai.rita)).hasValueSatisfying(bundle ->
                 assertThat(bundle).containsExactly(1));
         assertThat(produit.entete().auteur()).isEqualTo("export:admin.b");
+        assertThat(produit.archivage()).as("ni archive, ni mention d'archivage").isEmpty();
         assertThat(incluses(produit)).contains(RubriqueDuDossier.PROBLEME_DE_SANTE);
         assertThat(export.bundlePourLePaquet(ExporterLeDossier.contexteDExport(ICI, "admin.b"),
                 new IdentifiantUsager(new UUID(1, 1)))).isEmpty();
@@ -286,12 +293,12 @@ class ExporterLeDossierTest {
     @DisplayName("ADR-0092 : sans approbation qui le désigne, ou hors de l'établissement, aucun paquet d'archive")
     void archiverRefuse() {
         IdentifiantUsager autre = new IdentifiantUsager(new UUID(1, 1));
-        assertThatThrownBy(() -> export.archiver(archivageDe(autre, ICI), essai.rita, ARCHIVE))
+        assertThatThrownBy(() -> export.archiver(archivageDe(autre, ICI), essai.rita, ARCHIVE, MENTION))
                 .isInstanceOf(AccesRefuse.class);
-        assertThatThrownBy(() -> export.archiver(archivageDe(autre, ICI), autre, ARCHIVE))
+        assertThatThrownBy(() -> export.archiver(archivageDe(autre, ICI), autre, ARCHIVE, MENTION))
                 .isInstanceOf(RessourceIntrouvable.class);
         assertThatThrownBy(() -> export.archiver(archivageDe(essai.rita, new IdentifiantEtablissement("SQ-AT")),
-                essai.rita, ARCHIVE)).isInstanceOf(RessourceIntrouvable.class);
+                essai.rita, ARCHIVE, MENTION)).isInstanceOf(RessourceIntrouvable.class);
         assertThat(produit).isNull();
     }
 

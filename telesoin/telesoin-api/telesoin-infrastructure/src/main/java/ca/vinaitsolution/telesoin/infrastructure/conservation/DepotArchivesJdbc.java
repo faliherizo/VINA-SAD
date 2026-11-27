@@ -1,7 +1,10 @@
 package ca.vinaitsolution.telesoin.infrastructure.conservation;
 
+import ca.vinaitsolution.telesoin.domain.conservation.ConditionsDeLArchive;
 import ca.vinaitsolution.telesoin.domain.conservation.DepotArchives;
 import ca.vinaitsolution.telesoin.domain.conservation.DossierArchive;
+import ca.vinaitsolution.telesoin.domain.conservation.DureeDeConservation;
+import ca.vinaitsolution.telesoin.domain.conservation.LieuDArchivage;
 import ca.vinaitsolution.telesoin.domain.conservation.PaquetScelle;
 import ca.vinaitsolution.telesoin.domain.donnees.Consignation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
@@ -9,6 +12,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -20,14 +24,15 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Registre des dossiers archivés (Liquibase 132; ADR-0092), en ajout seul : ce dépôt n'écrit que des insertions,
+ * Registre des dossiers archivés (Liquibase 132 et 186; ADR-0092, ADR-0138), en ajout seul : ce dépôt n'écrit que des insertions,
  * et la base refuse toute modification ou suppression hors des destructions consignées.
  */
 @Repository
 public class DepotArchivesJdbc implements DepotArchives {
 
     private static final String COLONNES = "select identifiant, etablissement, usager_id, proposition, rang, "
-            + "nom_du_fichier, format, taille, empreinte, chiffre_pour, archive_par, archive_le from element_archive ";
+            + "nom_du_fichier, format, taille, empreinte, chiffre_pour, archive_par, archive_le, duree_mois, "
+            + "permanente, conserver_jusqu_au, lieu, destination from element_archive ";
 
     private final JdbcClient jdbc;
 
@@ -41,13 +46,20 @@ public class DepotArchivesJdbc implements DepotArchives {
         Consignation consignation = archive.consignation();
         PaquetScelle paquet = archive.paquet();
         try {
+            Optional<ConditionsDeLArchive> conditions = archive.conditions();
             jdbc.sql("insert into element_archive (identifiant, etablissement, usager_id, proposition, rang, "
-                            + "nom_du_fichier, format, taille, empreinte, chiffre_pour, archive_par, archive_le) "
-                            + "values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+                            + "nom_du_fichier, format, taille, empreinte, chiffre_pour, archive_par, archive_le, "
+                            + "duree_mois, permanente, conserver_jusqu_au, lieu, destination) "
+                            + "values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
                     .params(paquet.identifiant(), consignation.etablissement().code(), archive.usager(),
                             archive.proposition(), archive.rang(), paquet.nomDuFichier(), paquet.format(),
                             paquet.taille(), paquet.empreinte(), paquet.chiffrePour().orElse(null),
-                            consignation.par(), Horodatages.versBase(consignation.a()))
+                            consignation.par(), Horodatages.versBase(consignation.a()),
+                            conditions.map(conservee -> conservee.duree().mois()).orElse(null),
+                            conditions.map(conservee -> conservee.duree().permanente()).orElse(null),
+                            conditions.flatMap(ConditionsDeLArchive::conserverJusquAu).orElse(null),
+                            conditions.map(conservee -> conservee.lieu().name()).orElse(null),
+                            conditions.flatMap(ConditionsDeLArchive::destination).orElse(null))
                     .update();
         } catch (DuplicateKeyException dejaArchive) {
             throw new RegleMetierViolee("Le dossier de cet usager est déjà archivé.");
@@ -91,6 +103,20 @@ public class DepotArchivesJdbc implements DepotArchives {
                 ligne.getObject("proposition", UUID.class), ligne.getInt("rang"),
                 new PaquetScelle(identifiant, ligne.getString("nom_du_fichier"), ligne.getString("format"),
                         ligne.getLong("taille"), ligne.getString("empreinte"),
-                        Optional.ofNullable(ligne.getString("chiffre_pour"))));
+                        Optional.ofNullable(ligne.getString("chiffre_pour"))), conditions(ligne));
+    }
+
+    /** Les conditions de l'archive; absentes pour une archive scellée avant le réglage (Liquibase 186). */
+    private static Optional<ConditionsDeLArchive> conditions(ResultSet ligne) throws SQLException {
+        String lieu = ligne.getString("lieu");
+        if (lieu == null) {
+            return Optional.empty();
+        }
+        Integer mois = ligne.getObject("duree_mois", Integer.class);
+        DureeDeConservation duree = mois == null ? DureeDeConservation.conservationPermanente()
+                : DureeDeConservation.enMois(mois);
+        return Optional.of(new ConditionsDeLArchive(duree,
+                Optional.ofNullable(ligne.getObject("conserver_jusqu_au", LocalDate.class)),
+                LieuDArchivage.valueOf(lieu), Optional.ofNullable(ligne.getString("destination"))));
     }
 }

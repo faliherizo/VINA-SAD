@@ -416,6 +416,24 @@ class ConservationApplicationTest {
         }
 
         @Test
+        @DisplayName("US-528 : la règle fixée de la catégorie l'emporte sur le dossier, qui attend ses pièces")
+        void lEmporteSurLeDossier() {
+            monde.categories.add(PHOTOS);
+            assertThat(monde.calendrier.consulter(adminA).categories().getLast().lEmporteSurLeDossier())
+                    .as("à fixer : les pièces suivent le dossier").isFalse();
+            regleDuDossier(24);
+            regleDesPhotos(120, LocalDate.of(2020, 1, 1));
+            UUID usager = monde.inscrire(LocalDate.of(2020, 1, 1));
+            monde.joindre(usager, LocalDate.of(2024, 6, 1));
+
+            assertThat(monde.calendrier.consulter(adminA).categories().getLast().lEmporteSurLeDossier()).isTrue();
+            assertThat(monde.calendrier.consulter(adminA).categories().getFirst().lEmporteSurLeDossier()).isFalse();
+            assertThatThrownBy(() -> monde.epurer.proposer(adminA)).isInstanceOf(RegleMetierViolee.class)
+                    .hasMessageContaining("la règle de la catégorie l'emporte sur celle du dossier");
+            assertThat(monde.present(usager)).isTrue();
+        }
+
+        @Test
         @DisplayName("US-442 : seules les pièces échues s'effacent, par une instruction qui les nomme; le dossier demeure")
         void effacees() {
             monde.categories.add(PHOTOS);

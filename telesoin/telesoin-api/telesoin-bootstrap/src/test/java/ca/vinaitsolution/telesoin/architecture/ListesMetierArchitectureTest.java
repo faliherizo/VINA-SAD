@@ -243,6 +243,10 @@ class ListesMetierArchitectureTest {
                     + " ou paquet scellé et lecture seule); un sort ajouté ne serait exécuté par aucun code"),
             Map.entry("conservation/FormatDuPaquetDArchive", "formats de l'export du dossier qu'un producteur codé"
                     + " réalise (FormatDuDossierExporte); la configuration en choisit un"),
+            // ADR-0138 : les lieux d'archivage que l'établissement déclare; chacun dit si la plateforme sait y conduire
+            // le paquet, et un lieu ajouté ne serait atteint par aucun adaptateur.
+            Map.entry("conservation/LieuDArchivage", "chaque lieu désigne une destination que le code sait ou non"
+                    + " atteindre (estBranche); le paramètre archivageLieu en choisit un"),
             // ADR-0034 : ce qu'un écran de rapport sait faire d'une colonne, et à qui une vue se montre.
             Map.entry("rapport/OperateurDeFiltre", "comparaisons que le code applique à une cellule"
                     + " (FiltreDeColonne); une comparaison ajoutée ne serait appliquée par aucun code"),

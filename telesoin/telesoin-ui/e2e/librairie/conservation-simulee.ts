@@ -1,5 +1,7 @@
 import { Page, Route } from '@playwright/test';
 
+import archivage from '../donnees/conservation-archivage.json' with { type: 'json' };
+
 /**
  * Doublure de la conservation, des gels, des épurations et des archives (lot TI 9, critère 16.19, ADR-0036, ADR-0091,
  * ADR-0092) : les
@@ -75,6 +77,23 @@ const ACTIONS = [
 export const DOSSIER_ARCHIVE = { usager: '00000132-0000-4000-8000-000000000001', paquet: 'dossier-00000132.zip' };
 
 const USAGER = '9629ae7d-c43e-47d5-bb40-74b3af9d01a8';
+
+/**
+ * Les réglages d'archivage de la page (critère 3.8, ADR-0138) : déclarés par défaut — 120 mois, remise à BAnQ —,
+ * ou non déclarés, et alors une règle « archiver » est refusée comme par le serveur.
+ */
+const REGLAGES = new WeakMap<Page, typeof archivage.reglagesDeclares | typeof archivage.reglagesNonDeclares>();
+
+export function reglerLArchivage(page: Page, declares: boolean): void {
+  REGLAGES.set(page, declares ? archivage.reglagesDeclares : archivage.reglagesNonDeclares);
+}
+
+/** Une catégorie de pièces dont la règle en vigueur est fixée l'emporte sur le dossier (critère 3.7, ADR-0138). */
+function lEmporte(categorie: Categorie): boolean {
+  const regle = categorie.versions[0];
+  return categorie.objet === 'PIECES_JOINTES' && !!categorie.categorieDePiece && !!regle
+    && (regle.dureeMois !== null || regle.permanente);
+}
 const AUJOURDHUI = '2026-11-19';
 const PERSONNE = 'admin.capitale';
 
@@ -123,8 +142,10 @@ export async function simulerLaConservation(page: Page): Promise<void> {
   await page.route('**/api/conservation/calendrier', async (route) => {
     if (route.request().method() !== 'POST') {
       await route.fulfill({ json: {
-        categories: categories.map((categorie) => ({ ...categorie, enVigueur: categorie.versions[0] ?? null })),
+        categories: categories.map((categorie) => ({ ...categorie, enVigueur: categorie.versions[0] ?? null,
+          lEmporteSurLeDossier: lEmporte(categorie) })),
         pointsDeDepart: POINTS_DE_DEPART, fuseau: 'America/Toronto', aujourdhui: AUJOURDHUI, actionsALEcheance: ACTIONS,
+        archivage: REGLAGES.get(page) ?? archivage.reglagesDeclares,
       } });
       return;
     }
@@ -149,6 +170,10 @@ export async function simulerLaConservation(page: Page): Promise<void> {
     const aLEcheance = corps.aLEcheance ?? 'DETRUIRE';
     if (aLEcheance === 'ARCHIVER' && categorie.objet !== 'DOSSIER_DE_L_USAGER') {
       await probleme(route, 422, 'Seul le dossier d’un usager s’archive à l’échéance (ADR-0092).');
+      return;
+    }
+    if (aLEcheance === 'ARCHIVER' && !(REGLAGES.get(page) ?? archivage.reglagesDeclares).completes) {
+      await probleme(route, 422, archivage.refusArchivageIncomplet);
       return;
     }
     compteur++;
@@ -255,7 +280,7 @@ export async function simulerLaConservation(page: Page): Promise<void> {
       usager: DOSSIER_ARCHIVE.usager, nomAffichage: 'Gagnon, Robert', archiveLe: '2026-11-18T16:30:00Z',
       archivePar: PERSONNE, epuration: '00000132-0000-4000-8000-0000000000e2', nomDuFichier: DOSSIER_ARCHIVE.paquet,
       format: 'ARCHIVE', formatEnClair: 'Archive ZIP : document PDF lisible, JSON par rubrique, manifeste',
-      taille: 18432, empreinte: 'ab'.repeat(32), chiffrePour: null,
+      taille: 18432, empreinte: 'ab'.repeat(32), chiffrePour: null, conservation: archivage.conservationDeLArchive,
     }] });
   });
 

@@ -43,6 +43,31 @@ export interface CategorieDeConservation {
   readonly versions: readonly VueRegle[];
   /** Code de la catégorie de pièce jointe visée, pour les pièces jointes seulement (ADR-0091). */
   readonly categorieDePiece?: string | null;
+  /** La règle fixée de la catégorie conserve ses pièces contre la destruction du dossier (critère 3.7, ADR-0138). */
+  readonly lEmporteSurLeDossier?: boolean;
+}
+
+/** Les réglages d'archivage de l'établissement, paramètres du module « conservation » (critère 3.8, ADR-0138). */
+export interface ReglagesDArchivage {
+  readonly dureeMois: number | null;
+  readonly permanente: boolean;
+  readonly dureeEnClair: string;
+  readonly lieu: string | null;
+  readonly lieuEnClair: string;
+  readonly destination: string | null;
+  readonly completes: boolean;
+  /** Ce qui manque pour archiver, en clair; vide si l'archivage est admis. */
+  readonly manques: readonly string[];
+}
+
+/** La durée et le lieu de conservation d'une archive scellée (ADR-0138). */
+export interface ConservationDeLArchive {
+  readonly dureeMois: number | null;
+  readonly conserverJusquAu: string | null;
+  readonly lieu: string;
+  readonly lieuEnClair: string;
+  readonly destination: string | null;
+  readonly enClair: string;
 }
 
 export interface PointDeDepart {
@@ -57,6 +82,8 @@ export interface CalendrierDeConservation {
   readonly aujourdhui: string;
   /** Détruire, archiver (ADR-0092). */
   readonly actionsALEcheance?: readonly { readonly code: ActionALEcheance; readonly libelle: string }[];
+  /** Durée et lieu de l'archive (ADR-0138). */
+  readonly archivage?: ReglagesDArchivage;
 }
 
 export interface NouvelleRegle {
@@ -157,6 +184,8 @@ export interface VueArchive {
   readonly taille: number;
   readonly empreinte: string;
   readonly chiffrePour: string | null;
+  /** Durée et lieu de l'archive (ADR-0138); absents d'une archive scellée avant leur réglage. */
+  readonly conservation?: ConservationDeLArchive | null;
 }
 
 export interface ResultatDEpuration {

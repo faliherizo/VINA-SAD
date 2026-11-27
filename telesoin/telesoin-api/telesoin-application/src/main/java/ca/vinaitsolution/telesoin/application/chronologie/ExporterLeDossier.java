@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.application.chronologie;
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.domain.chronologie.DossierExporte;
 import ca.vinaitsolution.telesoin.domain.chronologie.FormatDuDossierExporte;
+import ca.vinaitsolution.telesoin.domain.chronologie.MentionDArchivage;
 import ca.vinaitsolution.telesoin.domain.chronologie.ProducteurDuPaquetDuDossier;
 import ca.vinaitsolution.telesoin.domain.chronologie.RaisonDExclusion;
 import ca.vinaitsolution.telesoin.domain.chronologie.SourceDeLHistorique;
@@ -115,10 +116,11 @@ public class ExporterLeDossier {
      * ni portée d'équipe : l'approbation par une autre personne en tient lieu; rien n'est journalisé ici, la
      * décision d'épuration l'étant, et l'archivage étant inscrit au rapport d'exécution.
      *
+     * @param mention la durée et le lieu de conservation de l'archive (ADR-0138), que le manifeste inscrit
      * @throws AccesRefuse si l'approbation ne désigne pas ce dossier pour l'archivage
      */
     public PaquetDuDossier archiver(ArchivageApprouve approbation, IdentifiantUsager usager,
-                                    FormatDuDossierExporte format) {
+                                    FormatDuDossierExporte format, MentionDArchivage mention) {
         if (!approbation.archive(usager.valeur())) {
             throw new AccesRefuse("L'épuration approuvée ne désigne pas ce dossier pour l'archivage.");
         }
@@ -126,7 +128,8 @@ public class ExporterLeDossier {
                 approbation.etablissement(), Set.of(), EnumSet.allOf(Role.class));
         Usager lu = acces.usagers().parIdentifiant(archivage, usager)
                 .orElseThrow(() -> new RessourceIntrouvable("Usager introuvable."));
-        return producteurs.get(format).produire(assembler(archivage, usager, lu, true));
+        DossierExporte.Assemblage assemblage = assemblage(archivage, usager, lu, true);
+        return producteurs.get(format).produire(assemblage.archivage(mention).dossier());
     }
 
     /**
@@ -158,6 +161,11 @@ public class ExporterLeDossier {
     /** @param contenusJoints faux : les contenus des pièces sont portés par un autre fichier du paquet */
     private DossierExporte assembler(ContexteAutorisation contexte, IdentifiantUsager usager, Usager lu,
                                      boolean contenusJoints) {
+        return assemblage(contexte, usager, lu, contenusJoints).dossier();
+    }
+
+    private DossierExporte.Assemblage assemblage(ContexteAutorisation contexte, IdentifiantUsager usager, Usager lu,
+                                                 boolean contenusJoints) {
         Lecture lecture = new Lecture(contexte, usager, acces.modulesOfferts().apply(contexte),
                 DossierExporte.assembler(entete(contexte, lu)));
         sources.chronologie().forEach(lecture::chronologie);
@@ -166,7 +174,7 @@ public class ExporterLeDossier {
         if (!contenusJoints) {
             lecture.assemblage().contenusDesPiecesAilleurs();
         }
-        return lecture.assemblage().dossier();
+        return lecture.assemblage();
     }
 
     private DossierExporte.EnTete entete(ContexteAutorisation contexte, Usager usager) {
