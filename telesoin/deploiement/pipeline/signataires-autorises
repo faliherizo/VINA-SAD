@@ -1,0 +1,8 @@
+# Signataires autorisés des étiquettes de version livrables en production (ADR-0162; doc 05 § 5).
+#
+# Format « allowed signers » d'OpenSSH (man ssh-keygen, ALLOWED SIGNERS) — une ligne par personne habilitée :
+#   <courriel> namespaces="git" <type de clé> <clé publique>
+#
+# Vide (aucune ligne hors commentaires) : la porte de promotion REFUSE toute livraison en production. Les clés sont
+# publiques, mais la liste ne s'invente pas : chaque ligne est ajoutée par demande de fusion revue, avec le nom de la
+# personne et la référence de son habilitation. Signer une étiquette : git tag -s v1.2.3 -m "…" (gpg.format=ssh).

@@ -1,0 +1,27 @@
+{
+  "palier": "dev",
+  "locataire": "<identifiant du locataire Entra ID de l'hébergement>",
+  "abonnement": "<identifiant de l'abonnement Azure du palier>",
+  "groupeDeRessources": "rg-telesoin-dev",
+  "keyVault": "kv-telesoin-dev",
+  "aks": {
+    "nom": "aks-telesoin-dev",
+    "emetteurOidc": "<az aks show --name aks-telesoin-dev --resource-group rg-telesoin-dev --query oidcIssuerProfile.issuerUrl -o tsv>"
+  },
+  "hotePublic": "<nom public du palier, par exemple dev.telesoin.exemple>",
+  "orchestrateur": {
+    "github": { "depot": "<organisation>/<dépôt>" },
+    "azureDevOps": {
+      "organisationId": "<identifiant de l'organisation Azure DevOps (émetteur affiché par la connexion de service)>",
+      "organisation": "<organisation>",
+      "projet": "<projet>",
+      "connexion": "telesoin-azure-dev",
+      "connexionConstruction": "telesoin-construction"
+    }
+  },
+  "registre": { "nom": "<nom de l'ACR>", "groupeDeRessources": "<groupe de ressources de l'ACR>" },
+  "signature": { "keyVault": "<Key Vault partagé des attestations>", "cle": "telesoin-attestations", "groupeDeRessources": "<groupe de ressources de ce Key Vault>" },
+  "etablissements": [
+    { "code": "SQ-CN" }
+  ]
+}

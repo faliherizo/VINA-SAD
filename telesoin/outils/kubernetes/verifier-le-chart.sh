@@ -9,7 +9,7 @@
 #
 # Étapes :
 #   1. fichiers partagés avec docker-compose identiques (relais TLS, livekit.yaml);
-#   2. helm lint des trois jeux de valeurs (production, démonstration, local);
+#   2. helm lint des jeux de valeurs (production, paliers preprod et dev — ADR-0162 —, démonstration, local);
 #   3. helm template + kubeconform strict (Kubernetes 1.31), SecretProviderClass validée par le schéma de sa CRD
 #      (catalogue datreeio), à défaut ignorée en le disant; refus du rendu de production sans les valeurs ⛔;
 #   4. grappe k3d (k3s : son contrôleur de politiques réseau applique les NetworkPolicy, sans Calico ni Cilium),
@@ -63,8 +63,8 @@ Z=00000000-0000-0000-0000-000000000000
 openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 1 -subj "/CN=Autorite de validation" \
     -keyout "$TRAVAIL/validation.key" -out "$TRAVAIL/validation.crt" 2>/dev/null
 VALIDATION=(--set images.registre=registre.invalid --set secrets.keyVault.nom=kv-validation
-    --set secrets.keyVault.locataire=$Z --set identites.api.clientId=$Z --set identites.migration.clientId=$Z
-    --set identites.services.clientId=$Z --set base.hote=base.invalid --set-file "base.autoritePem=$TRAVAIL/validation.crt"
+    --set "secrets.keyVault.locataire=$Z" --set "identites.api.clientId=$Z" --set "identites.migration.clientId=$Z"
+    --set "identites.services.clientId=$Z" --set base.hote=base.invalid --set-file "base.autoritePem=$TRAVAIL/validation.crt"
     --set entree.hote=telesoin.invalid --set media.ipPublique=192.0.2.10
     --set 'base.reseau[0].ipBlock.cidr=192.0.2.0/28' --set 'entree.reseau[0].ipBlock.cidr=192.0.2.16/28')
 
@@ -83,7 +83,7 @@ done
 
 # ---------------------------------------------------------------------------------------------------------------- 2
 etape "2. helm lint"
-for jeu in production demonstration local; do
+for jeu in production preprod dev demonstration local; do
     supplement=()
     [ "$jeu" = local ] || supplement=("${VALIDATION[@]}")
     if helm lint "$CHART" --strict -f "$CHART/values-$jeu.yaml" ${supplement[@]+"${supplement[@]}"} >"$TRAVAIL/lint-$jeu.txt" 2>&1; then
@@ -101,8 +101,22 @@ if helm template telesoin "$CHART" -n "$ESPACE" -f "$CHART/values-production.yam
 else
     ok "rendu de production refusé sans les valeurs ⛔ : $(grep -o 'error.*' "$TRAVAIL/refus.txt" | head -1)"
 fi
+# Images promues par empreinte (ADR-0162) : « dépôt@sha256:… », et une empreinte mal formée refusée au rendu.
+EMPREINTE="sha256:$(printf 'a%.0s' {1..64})"
+if helm template telesoin "$CHART" -n "$ESPACE" -f "$CHART/values-production.yaml" "${VALIDATION[@]}" \
+    --set-string "images.api.empreinte=$EMPREINTE" | grep -q "image: registre.invalid/telesoin-api@$EMPREINTE"; then
+    ok "image de l'API désignée par son empreinte"
+else
+    echec "l'empreinte de l'image de l'API n'est pas rendue"
+fi
+if helm template telesoin "$CHART" -n "$ESPACE" -f "$CHART/values-production.yaml" "${VALIDATION[@]}" \
+    --set-string images.api.empreinte=sha256:courte >/dev/null 2>&1; then
+    echec "une empreinte mal formée passe le rendu"
+else
+    ok "empreinte mal formée refusée au rendu"
+fi
 CATALOGUE='https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
-for jeu in production demonstration local; do
+for jeu in production preprod dev demonstration local; do
     supplement=()
     [ "$jeu" = local ] || supplement=("${VALIDATION[@]}")
     helm template telesoin "$CHART" -n "$ESPACE" -f "$CHART/values-$jeu.yaml" ${supplement[@]+"${supplement[@]}"} >"$TRAVAIL/rendu-$jeu.yaml"
@@ -119,7 +133,7 @@ for jeu in production demonstration local; do
 done
 # Chaque conteneur rendu, de chaque jeu, porte le profil « restricted » : contrôle statique, doublé à l'étape 4 par
 # l'admission du serveur.
-for jeu in production demonstration local; do
+for jeu in production preprod dev demonstration local; do
     if python3 - "$TRAVAIL/rendu-$jeu.yaml" <<'PY'
 import sys, yaml
 fautes = []

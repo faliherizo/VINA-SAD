@@ -17,14 +17,25 @@ app.kubernetes.io/instance: {{ .racine.Release.Name }}
 app.kubernetes.io/component: {{ .composant }}
 {{- end }}
 
-{{/* Adresse d'une image : registre facultatif, dépôt, étiquette. Arguments : (list $ .Values.images.x). */}}
+{{/*
+Adresse d'une image : registre facultatif, dépôt, puis empreinte (sha256:…) si elle est donnée, sinon étiquette.
+L'empreinte est ce que la chaîne de livraison promeut d'un palier à l'autre (ADR-0162) : une étiquette se déplace.
+Arguments : (list $ .Values.images.x).
+*/}}
 {{- define "telesoin.image" -}}
 {{- $racine := index . 0 -}}
 {{- $image := index . 1 -}}
+{{- $suffixe := printf ":%s" $image.etiquette -}}
+{{- if $image.empreinte -}}
+{{- if not (regexMatch "^sha256:[0-9a-f]{64}$" $image.empreinte) -}}
+{{- fail (printf "images.*.empreinte doit être sha256:<64 hexadécimaux>, non « %s »" $image.empreinte) -}}
+{{- end -}}
+{{- $suffixe = printf "@%s" $image.empreinte -}}
+{{- end -}}
 {{- if $racine.Values.images.registre -}}
-{{ printf "%s/%s:%s" $racine.Values.images.registre $image.depot $image.etiquette }}
+{{ printf "%s/%s%s" $racine.Values.images.registre $image.depot $suffixe }}
 {{- else -}}
-{{ printf "%s:%s" $image.depot $image.etiquette }}
+{{ printf "%s%s" $image.depot $suffixe }}
 {{- end -}}
 {{- end }}
 
