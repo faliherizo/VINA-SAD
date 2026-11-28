@@ -211,7 +211,7 @@ class FederationEntraSurKeycloakTest extends SurPostgresReel {
      * l'adresse de retour (code et état) sans la suivre.
      */
     static URI chezKeycloak(URI autorisation, String utilisateur) throws Exception {
-        HttpClient navigateur = HttpClient.newBuilder().cookieHandler(new CookieManager())
+        HttpClient navigateur = HttpClient.newBuilder().cookieHandler(new TemoinsDUnNavigateurLocal())
                 .followRedirects(HttpClient.Redirect.NEVER).connectTimeout(Duration.ofSeconds(10)).build();
         HttpResponse<String> page = navigateur.send(HttpRequest.newBuilder(autorisation).GET().build(),
                 HttpResponse.BodyHandlers.ofString());
@@ -228,6 +228,24 @@ class FederationEntraSurKeycloakTest extends SurPostgresReel {
         URI retour = URI.create(soumis.headers().firstValue("Location").orElseThrow());
         assertThat(retour.toString()).startsWith(RETOUR);
         return retour;
+    }
+
+    /**
+     * Les témoins comme les garde un navigateur sur {@code localhost}. Keycloak 26 pose les siens « Secure;
+     * SameSite=None » même en http; un navigateur les renvoie à localhost, tenu pour sûr, alors que le gestionnaire
+     * de Java les retient et Keycloak répond « cookie de redémarrage de la connexion non trouvé ». L'attribut est
+     * donc retiré à la réception, pour ce serveur d'essai seulement.
+     */
+    static final class TemoinsDUnNavigateurLocal extends CookieManager {
+
+        @Override
+        public void put(URI adresse, Map<String, java.util.List<String>> entetes) throws java.io.IOException {
+            Map<String, java.util.List<String>> sansSecure = new LinkedHashMap<>();
+            entetes.forEach((nom, valeurs) -> sansSecure.put(nom, nom != null && nom.equalsIgnoreCase("Set-Cookie")
+                    ? valeurs.stream().map(v -> v.replaceAll("(?i);\\s*Secure(?=;|$)", "")).toList()
+                    : valeurs));
+            super.put(adresse, sansSecure);
+        }
     }
 
     static Map<String, String> parametres(URI adresse) {
