@@ -20,7 +20,7 @@ import {
 import { formulairesDe, jourDeLEtablissement, preremplissagesDe } from '../intervenant/formulaires';
 import { TraceDeSaisie } from '../intervenant/file-de-saisies';
 import { etatDeLaCarte, jourLocal } from '../intervenant/carte-de-tournee';
-import { bilan, expiration, libelleDeLaNature, libelleDeLEtat, libelles, lignesDeLElement, provenance, sansCarte } from '../intervenant/libelles';
+import { bilan, etatDuReseau, expiration, libelleDeLaNature, libelleDeLEtat, libelles, lignesDeLElement, provenance, sansCarte } from '../intervenant/libelles';
 import { dossierDe, dureeEnMinutes, heureLocale, obtenirLaTournee, parJour, ProvenanceDuPaquet } from '../intervenant/tournee';
 import { theme } from '../theme';
 
@@ -58,6 +58,19 @@ function CarteDuJour({ paquet, enLigne, archive }: {
       <Text accessibilityRole="header" style={styles.sousTitre}>{libelles.carte}</Text>
       {etat.montree ? <CarteDeTournee donnees={etat.donnees} archive={etat.archive} />
         : <Text style={styles.texte} accessibilityLiveRegion="polite">{sansCarte(etat.raison)}</Text>}
+    </View>
+  );
+}
+
+/**
+ * Hors ligne, un bandeau permanent dit ce qui attend sur l'appareil (critères 6.8 et 6.9, US-552). Il paraît et
+ * disparaît avec le réseau, annoncé poliment : le perdre en cours de tournée ne doit pas passer inaperçu.
+ */
+function BandeauHorsLigne({ enLigne, traces }: { readonly enLigne: boolean; readonly traces: readonly TraceDeSaisie[] }) {
+  const texte = etatDuReseau(enLigne, traces.filter((trace) => trace.etat === 'en-attente').length);
+  return texte === null ? null : (
+    <View style={styles.avertissement} accessibilityLiveRegion="polite" accessibilityRole="text">
+      <Text style={styles.texteFort}>{texte}</Text>
     </View>
   );
 }
@@ -119,6 +132,7 @@ export function MaTournee({ tournee }: Proprietes) {
         {provenance(origine, paquet?.telechargeA ?? null)}
       </Text>
       {paquet ? <Text style={styles.texte}>{expiration(paquet.expireA)}</Text> : null}
+      <BandeauHorsLigne enLigne={enLigne} traces={traces} />
       <View style={tournee.coffre.persistant ? styles.bandeau : styles.avertissement} accessibilityRole="text">
         <Text style={styles.texte}>{tournee.coffre.persistant ? libelles.chiffre : libelles.memoireSeule}</Text>
       </View>

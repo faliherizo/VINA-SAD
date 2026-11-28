@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { GrosBouton } from '../composants/GrosBouton';
+import { estAccompagnant } from '../local/accompagnement';
+import { ChoisirLaPersonne } from './ChoisirLaPersonne';
 import { Ecran, useContenuBorne } from '../navigation';
 import {
   AUCUNE_CONFIGURATION_GEREE,
@@ -37,11 +39,6 @@ import { theme } from '../theme';
  * derrière cinq onglets vides.
  */
 
-/**
- * Rôles qui entrent sans choisir une personne : l'usagère ouvre son propre dossier, l'intervenant sa tournée
- * (ADR-0050). Les autres accompagnent quelqu'un.
- */
-const ROLES_SANS_ACCOMPAGNEMENT: readonly string[] = ['ROLE_TS_USAGER', 'ROLE_TS_INTERVENANT'];
 
 interface Proprietes {
   readonly racineParDefaut: string;
@@ -143,7 +140,7 @@ export function Connexion({
       roles: session.roles,
     };
 
-    if (session.roles.some((role) => ROLES_SANS_ACCOMPAGNEMENT.includes(role))) {
+    if (!estAccompagnant(session.roles)) {
       // L'usagère ouvre son propre dossier : l'identité métier rendue par le serveur *est*
       // l'identifiant de son dossier. L'intervenant n'en ouvre aucun : ses dossiers sont ceux de sa tournée.
       preparerLIdentite(identite);
@@ -261,63 +258,23 @@ export function Connexion({
 
   if (accompagnement) {
     return (
-      <ScrollView style={styles.ecran} contentContainerStyle={[styles.contenu, borne]}>
-        <Text accessibilityRole="header" style={styles.titre}>
-          Qui accompagnez-vous ?
-        </Text>
-
-        {accessibles.length === 0 ? (
-          <>
-            <Text style={styles.precision}>
-              Aucune personne ne vous a donné accès à son dossier. C'est elle qui accorde cet accès,
-              depuis son propre compte ; personne ne peut le faire à sa place.
-            </Text>
-            <GrosBouton
-              libelle="Revenir au choix du profil"
-              variante="efface"
-              onPress={() => setAccompagnement(null)}
-            />
-          </>
-        ) : (
-          <>
-            {accessibles.map((accessible) => (
-              <View key={accessible.usager} style={styles.profil}>
-                <View style={styles.profilTexte}>
-                  <Text style={styles.profilNom}>{accessible.usager}</Text>
-                  <Text style={styles.precision}>
-                    {accessible.libelleLien}
-                    {accessible.peutSaisir ? ' — vous pouvez saisir ses mesures' : ' — consultation seulement'}
-                  </Text>
-                  {!accessible.suiviOuvert ? (
-                    // Un consentement survit à la fin du suivi : le taire ferait attendre des
-                    // mesures qui ne seront plus demandées.
-                    <Text style={styles.precision}>Son suivi est terminé.</Text>
-                  ) : null}
-                </View>
-                <GrosBouton
-                  libelle="Continuer"
-                  onPress={() =>
-                    onConnexion({
-                      racineApi: adresse,
-                      identifiantUtilisateur: accompagnement.identifiant,
-                      identifiantUsager: accessible.usager,
-                      etablissement: accessible.etablissement,
-                      roles: accompagnement.roles,
-                      nomAffichage: accompagnement.nomAffichage,
-                      motDePasseAChanger: accompagnement.motDePasseAChanger,
-                    })
-                  }
-                />
-              </View>
-            ))}
-            <GrosBouton
-              libelle="Revenir"
-              variante="efface"
-              onPress={() => setAccompagnement(null)}
-            />
-          </>
-        )}
-      </ScrollView>
+      <ChoisirLaPersonne
+        personnes={accessibles}
+        courante={null}
+        libelleDuRetour={accessibles.length === 0 ? 'Revenir au choix du profil' : undefined}
+        onRevenir={() => setAccompagnement(null)}
+        onChoisir={(accessible) =>
+          onConnexion({
+            racineApi: adresse,
+            identifiantUtilisateur: accompagnement.identifiant,
+            identifiantUsager: accessible.usager,
+            etablissement: accessible.etablissement,
+            roles: accompagnement.roles,
+            nomAffichage: accompagnement.nomAffichage,
+            motDePasseAChanger: accompagnement.motDePasseAChanger,
+          })
+        }
+      />
     );
   }
 
@@ -438,22 +395,6 @@ const styles = StyleSheet.create({
   contenu: { padding: theme.espace4, gap: theme.espace4 },
   titre: { fontSize: theme.tailleTitre, fontWeight: '700', color: theme.texte },
   precision: { fontSize: theme.tailleTexte - 2, color: theme.texteAttenue },
-  profil: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.espace3,
-    minHeight: theme.cibleMinimale,
-    padding: theme.espace4,
-    marginBottom: theme.espace3,
-    borderWidth: 2,
-    // Contour de contrôle : ce bloc est un bouton radio, non une carte.
-    borderColor: theme.bordureControle,
-    borderRadius: theme.rayon,
-    backgroundColor: theme.surface,
-  },
-  profilChoisi: { borderColor: theme.accent, backgroundColor: '#e8f2f4' },
-  profilTexte: { flex: 1, gap: theme.espace1 },
-  profilNom: { fontSize: theme.tailleTexte, fontWeight: '700', color: theme.texte },
   marque: { fontSize: 22, color: theme.accent },
   repli: { minHeight: theme.cibleMinimale, justifyContent: 'center' },
   replisTexte: { fontSize: theme.tailleTexte - 2, color: theme.accent, fontWeight: '600' },

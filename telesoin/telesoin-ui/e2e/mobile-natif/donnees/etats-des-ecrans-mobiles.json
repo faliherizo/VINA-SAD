@@ -1,0 +1,154 @@
+{
+  "formats": [
+    {
+      "nom": "téléphone portrait",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "nom": "téléphone paysage",
+      "width": 844,
+      "height": 390
+    }
+  ],
+  "usager": {
+    "session": {
+      "identifiant": "11111111-1111-4111-8111-111111111111",
+      "nomAffichage": "Madame Tremblay",
+      "etablissement": "SQ-CN",
+      "nomEtablissement": "Capitale-Nationale",
+      "roles": [
+        "ROLE_TS_USAGER"
+      ],
+      "motDePasseAChanger": false,
+      "jetonAntiRejeu": "jeton-d-essai"
+    },
+    "espace": {
+      "usager": "Tremblay, Louise",
+      "codeProtocole": "MPOC",
+      "taches": [
+        {
+          "identifiant": "t-1",
+          "parametre": "FREQUENCE_CARDIAQUE",
+          "libelle": "Pouls",
+          "unite": "bpm",
+          "echeance": "2026-11-27T09:00:00Z",
+          "enRetard": false
+        }
+      ],
+      "dernieresMesures": [],
+      "toutEstFait": false,
+      "questionnaires": [
+        {
+          "code": "Q-HUMEUR",
+          "numeroVersion": 1,
+          "titre": "Votre humeur",
+          "questions": []
+        },
+        {
+          "code": "Q-SOMMEIL",
+          "numeroVersion": 1,
+          "titre": "Votre sommeil",
+          "questions": []
+        }
+      ]
+    },
+    "messages": [
+      {
+        "identifiant": "m-1",
+        "auteur": "inf.roy",
+        "roleAuteur": "ROLE_TS_INTERVENANT",
+        "libelleRoleAuteur": "Infirmière",
+        "contenu": "Bonjour, comment allez-vous ?",
+        "envoyeA": "2026-11-26T14:00:00Z",
+        "lu": false
+      },
+      {
+        "identifiant": "m-2",
+        "auteur": "inf.roy",
+        "roleAuteur": "ROLE_TS_INTERVENANT",
+        "libelleRoleAuteur": "Infirmière",
+        "contenu": "Pensez à votre pesée.",
+        "envoyeA": "2026-11-27T08:00:00Z",
+        "lu": false
+      }
+    ],
+    "fiches": [
+      {
+        "identifiant": "r-1",
+        "codeFiche": "INSUF-CARD",
+        "numeroVersion": 1,
+        "titre": "Vivre avec l’insuffisance cardiaque",
+        "resume": "Les signes qui doivent vous faire appeler.",
+        "contenu": "Pesez-vous chaque matin.",
+        "remiseA": "2026-11-20T10:00:00Z",
+        "lueA": null
+      },
+      {
+        "identifiant": "r-2",
+        "codeFiche": "SEL",
+        "numeroVersion": 2,
+        "titre": "Réduire le sel",
+        "resume": null,
+        "contenu": "Lisez les étiquettes.",
+        "remiseA": "2026-11-21T10:00:00Z",
+        "lueA": null
+      }
+    ]
+  },
+  "proche": {
+    "session": {
+      "identifiant": "33333333-3333-4333-8333-333333333333",
+      "nomAffichage": "Marc Tremblay",
+      "etablissement": "SQ-CN",
+      "nomEtablissement": "Capitale-Nationale",
+      "roles": [
+        "ROLE_TS_PROCHE"
+      ],
+      "motDePasseAChanger": false,
+      "jetonAntiRejeu": "jeton-d-essai"
+    },
+    "acces": [
+      {
+        "usager": "Gagnon, Roger",
+        "etablissement": "SQ-CN",
+        "typeDeLien": "tl-2",
+        "libelleLien": "Beau-père",
+        "peutSaisir": false,
+        "recoitDesNotifications": false,
+        "suiviOuvert": false,
+        "consentementDepuis": "2025-01-10"
+      },
+      {
+        "usager": "Tremblay, Louise",
+        "etablissement": "SQ-CN",
+        "typeDeLien": "tl-1",
+        "libelleLien": "Fils",
+        "peutSaisir": true,
+        "recoitDesNotifications": true,
+        "suiviOuvert": true,
+        "consentementDepuis": "2026-02-01"
+      }
+    ]
+  },
+  "valeurs": {
+    "valides": [
+      "72",
+      "36,8"
+    ],
+    "invalides": [
+      {
+        "saisie": "",
+        "message": "Inscrivez une valeur avant d’envoyer."
+      },
+      {
+        "saisie": "abc",
+        "message": "Inscrivez seulement des chiffres, avec une virgule s’il le faut : par exemple 72 ou 36,8."
+      },
+      {
+        "saisie": "0",
+        "message": "La valeur doit être plus grande que zéro."
+      }
+    ]
+  }
+}

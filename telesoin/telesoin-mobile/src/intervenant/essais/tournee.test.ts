@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { bilan, expiration, libelleDeLEtat, libelles, provenance } from '../libelles';
+import { bilan, etatDuReseau, expiration, libelleDeLEtat, libelles, provenance } from '../libelles';
 import { dossierDe, dureeEnMinutes, heureLocale, obtenirLaTournee, parJour } from '../tournee';
 import { coffreChiffre, HorlogeReglable, PAQUET, VISITE } from './doublures';
 
@@ -58,5 +58,12 @@ describe('Libellés de l’écran', () => {
     assert.match(bilan(base), /terminée/);
     assert.match(bilan({ ...base, horsLigne: true }), /Pas de réseau/);
     assert.match(bilan({ ...base, refusDuServeur: 422 }), /422/);
+  });
+
+  it('TO-01 à TO-03 (US-552) : le bandeau hors ligne dit ce qui attend, et se tait en ligne', () => {
+    assert.equal(etatDuReseau(true, 3), null);
+    assert.match(etatDuReseau(false, 0) ?? '', /^Hors ligne : la tournée reste lisible/);
+    assert.match(etatDuReseau(false, 1) ?? '', /^Hors ligne : 1 saisie attend sur l’appareil/);
+    assert.match(etatDuReseau(false, 4) ?? '', /^Hors ligne : 4 saisies attendent .*au retour du réseau\.$/);
   });
 });

@@ -118,7 +118,8 @@ export function MesQuestionnaires() {
 
   return (
     <Ecran titre="Questionnaires">
-      {message ? <Text style={styles.confirmation}>{message}</Text> : null}
+      {/* Annoncé (US-552) : réussi ou non, l'envoi ramène à la liste, et le lecteur d'écran doit l'entendre. */}
+      {message ? <Text style={styles.confirmation} accessibilityRole="alert">{message}</Text> : null}
 
       {indisponible ? (
         <Text style={styles.precision}>
@@ -134,6 +135,7 @@ export function MesQuestionnaires() {
             <Text style={styles.precision}>{candidat.questions.length} question(s)</Text>
             <GrosBouton
               libelle="Répondre"
+              nomAccessible={`Répondre au questionnaire « ${candidat.titre} »`}
               onPress={() => {
                 setOuvert(candidat.code);
                 setReponses({});

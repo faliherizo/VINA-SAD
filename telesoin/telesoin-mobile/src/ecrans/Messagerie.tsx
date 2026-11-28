@@ -78,9 +78,10 @@ export function Messagerie({ avecAssistant }: { readonly avecAssistant: boolean 
       </Text>
 
       {indisponible ? (
-        <Text style={styles.avertissement}>
-          Le réseau ne répond pas. Vos anciens messages restent lisibles ; un nouveau message ne
-          partira qu'au retour de la connexion.
+        // Annoncé (US-552) : le message écrit n'est pas parti, et il ne partira pas seul — il attend dans le champ.
+        <Text style={styles.avertissement} accessibilityRole="alert">
+          Le réseau ne répond pas. Vos anciens messages restent lisibles. Ce que vous écrivez reste
+          dans le champ : touchez « Envoyer » de nouveau quand le réseau sera revenu.
         </Text>
       ) : null}
 
@@ -138,6 +139,7 @@ export function Messagerie({ avecAssistant }: { readonly avecAssistant: boolean 
             {!message.lu ? (
               <GrosBouton
                 libelle="Marquer comme lu"
+                nomAccessible={`Marquer comme lu le message de ${message.libelleRoleAuteur} du ${formaterLaDate(message.envoyeA)}`}
                 variante="efface"
                 onPress={() => {
                   void marquerLu(message.identifiant).then(rafraichir).catch(() => undefined);
