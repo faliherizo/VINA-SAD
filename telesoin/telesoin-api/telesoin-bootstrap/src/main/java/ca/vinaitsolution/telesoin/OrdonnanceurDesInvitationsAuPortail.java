@@ -31,7 +31,7 @@ public class OrdonnanceurDesInvitationsAuPortail {
     @Scheduled(initialDelayString = "${telesoin.ordonnanceur.invitations-delai-ms:600000}",
             fixedDelayString = "${telesoin.ordonnanceur.invitations-ms:3600000}")
     @SchedulerLock(name = "inviter-les-partenaires",
-            lockAtLeastFor = "${telesoin.ordonnanceur.invitations-verrou:PT50M}")
+            lockAtLeastFor = "${telesoin.ordonnanceur.invitations-verrou:PT50M}", lockAtMostFor = "PT55M")
     public void inviterLesPartenaires() {
         int remises = inviter.executer();
         if (remises > 0) {

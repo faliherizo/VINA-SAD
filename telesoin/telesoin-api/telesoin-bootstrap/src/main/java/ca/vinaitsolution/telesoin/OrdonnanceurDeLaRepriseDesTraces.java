@@ -30,7 +30,7 @@ public class OrdonnanceurDeLaRepriseDesTraces {
     @Scheduled(initialDelayString = "${telesoin.ordonnanceur.reprise-des-traces-delai-ms:3600000}",
             fixedDelayString = "${telesoin.ordonnanceur.reprise-des-traces-ms:3600000}")
     @SchedulerLock(name = "reprendre-les-traces",
-            lockAtLeastFor = "${telesoin.ordonnanceur.reprise-des-traces-verrou:PT50M}")
+            lockAtLeastFor = "${telesoin.ordonnanceur.reprise-des-traces-verrou:PT50M}", lockAtMostFor = "PT55M")
     public void reprendreLesTraces() {
         int reconstitues = reprise.pourLOrdonnanceur();
         if (reconstitues > 0) {
