@@ -10,41 +10,18 @@ import ca.vinaitsolution.telesoin.domain.piecejointe.DepotPiecesJointes;
 import ca.vinaitsolution.telesoin.domain.piecejointe.EntrepotDeDocuments;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
 import ca.vinaitsolution.telesoin.domain.signature.ScellementDesArchives;
-import ca.vinaitsolution.telesoin.infrastructure.documents.BacASableAzurite;
-import ca.vinaitsolution.telesoin.infrastructure.documents.EntrepotDeDocumentsAzureBlob;
-import ca.vinaitsolution.telesoin.infrastructure.documents.EntrepotDeDocumentsIndisponible;
 import ca.vinaitsolution.telesoin.infrastructure.donnees.ProducteurDePaquetZip;
-import com.azure.identity.DefaultAzureCredentialBuilder;
-import com.azure.storage.blob.BlobServiceClientBuilder;
 import java.time.Clock;
 import java.util.UUID;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * Pièces jointes au dossier (critère 3.7, ADR-0061) et leur entrepôt. Sans entrepôt
- * ({@code telesoin.documents.entrepot} vide), les pièces jointes sont indisponibles et le disent; la production exige
- * l'entrepôt au démarrage. Contre un compte réel, l'identité gérée de la plateforme s'authentifie; contre le bac à
- * sable ({@code telesoin.documents.bac-a-sable=true}), l'émulateur Azurite et sa clé publiée.
+ * Pièces jointes au dossier (critère 3.7, ADR-0061) : dépôt, export et contenus du paquet. L'entrepôt des contenus
+ * se choisit par configuration, dans {@link ConfigurationDeLEntrepotDeDocuments} (ADR-0161).
  */
 @Configuration
 public class ConfigurationDesPiecesJointes {
-
-    @Bean
-    public EntrepotDeDocuments entrepotDeDocuments(@Value("${telesoin.documents.entrepot:}") String entrepot,
-                                                   @Value("${telesoin.documents.bac-a-sable:false}") boolean bacASable) {
-        if (entrepot == null || entrepot.isBlank()) {
-            return new EntrepotDeDocumentsIndisponible();
-        }
-        BlobServiceClientBuilder client = new BlobServiceClientBuilder();
-        if (bacASable) {
-            client.connectionString(BacASableAzurite.chaineDeConnexion(entrepot));
-        } else {
-            client.endpoint(entrepot).credential(new DefaultAzureCredentialBuilder().build());
-        }
-        return new EntrepotDeDocumentsAzureBlob(client.buildClient());
-    }
 
     /**
      * Les contenus que le paquet d'export verse en clair (critère 3.7, ADR-0061), le sceau de son manifeste et le

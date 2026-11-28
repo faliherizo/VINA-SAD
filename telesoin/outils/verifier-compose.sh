@@ -14,11 +14,25 @@ RACINE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export TELESOIN_RELAIS_SECRET="${TELESOIN_RELAIS_SECRET:-secret-de-validation}"
 export TELESOIN_RELAIS_DOMAINE="${TELESOIN_RELAIS_DOMAINE:-relais.exemple.invalid}"
 export TELESOIN_MEDIA_IP="${TELESOIN_MEDIA_IP:-192.0.2.1}"
+# Secrets que la surcharge du serveur OVH exige (ADR-0161).
+export TELESOIN_CLES_OPENBAO_ROLE_ID="${TELESOIN_CLES_OPENBAO_ROLE_ID:-role-de-validation}"
+export TELESOIN_CLES_OPENBAO_SECRET_ID="${TELESOIN_CLES_OPENBAO_SECRET_ID:-secret-de-validation}"
+export TELESOIN_DOCUMENTS_S3_CLE="${TELESOIN_DOCUMENTS_S3_CLE:-cle-de-validation}"
+export TELESOIN_DOCUMENTS_S3_SECRET="${TELESOIN_DOCUMENTS_S3_SECRET:-secret-de-validation}"
+export TELESOIN_DOCUMENTS_RACINE_CLE="${TELESOIN_DOCUMENTS_RACINE_CLE:-racine-de-validation}"
+export TELESOIN_DOCUMENTS_RACINE_SECRET="${TELESOIN_DOCUMENTS_RACINE_SECRET:-secret-de-validation}"
 
 echecs=0
 while IFS= read -r fichier; do
   dossier="$(dirname "$fichier")"
-  if docker compose --env-file "$RACINE/.env.exemple" --project-directory "$dossier" -f "$fichier" \
+  fichiers=(-f "$fichier")
+  # Une surcharge de déploiement (deploiement/<hôte>/docker-compose.*.yml) ne vaut qu'avec le fichier du dépôt,
+  # dont le dossier reste celui du projet : elle se valide ainsi, telle que le serveur l'emploie.
+  if [[ "$fichier" == "$RACINE"/deploiement/*/docker-compose.*.yml ]]; then
+    dossier="$RACINE"
+    fichiers=(-f "$RACINE/docker-compose.yml" -f "$fichier")
+  fi
+  if docker compose --env-file "$RACINE/.env.exemple" --project-directory "$dossier" "${fichiers[@]}" \
       --profile '*' config -q; then
     echo "compose valide : ${fichier#"$RACINE"/}"
   else

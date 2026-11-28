@@ -50,7 +50,10 @@ séquestre restent à fixer avec l'organisme (**QR-19**).
 ## 5. Validation
 
 - Suite de contrat `ContratDuServiceDeCles` exécutée contre le double en mémoire **et** l'adaptateur Azure Key Vault
-  sur l'émulateur Lowkey Vault (création, enveloppe, cloisonnement entre établissements, rotation, destruction).
+  sur l'émulateur Lowkey Vault (création, enveloppe, cloisonnement entre établissements, rotation, destruction); et
+  contre l'adaptateur OpenBao (moteur transit, serveur de démonstration OVH, ADR-0161) — sur un simulateur du
+  dialogue, et sur OpenBao réel démarré par les fichiers livrés (`ServiceDeClesSurOpenBaoTest`, à rejouer).
+  Révocation d'une version sur OpenBao : `min_decryption_version` (procédure : `docs/deploiement/01-ovh-vps.md` § 7.2).
 - Chiffrement authentifié : altération, troncature, contenu étranger et contenu d'un autre établissement refusés
   (`ChiffrementAuReposTest`).
 - Destruction : la clé n'est détruite qu'après un effacement validé, et seulement à la fin du contrat

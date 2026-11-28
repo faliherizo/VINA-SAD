@@ -5,8 +5,8 @@ démonstration, un pilote ou un environnement d'essai.*
 
 | | |
 |---|---|
-| **Version** | 2.0 |
-| **Date** | 2026-08-31 |
+| **Version** | 2.1 — coffre de clés et entrepôt des documents auto-hébergés (ADR-0161) |
+| **Date** | 2026-11-27 |
 | **Projet** | VINA TÉLÉSOIN — télésurveillance et soins virtuels à domicile |
 | **Pile** | Angular 21 · Spring Boot 3.5.16 / Java 21 · PostgreSQL 16 · LiveKit 1.9 · Docker |
 | **Cible** | OVH Cloud VPS — Ubuntu 24.04 — **région Beauharnois (BHS)** |
@@ -37,6 +37,7 @@ démonstration, un pilote ou un environnement d'essai.*
   - [6.2 Voie B — construire ailleurs et transférer les images](#62-voie-b--construire-ailleurs-et-transférer-les-images)
 - [7. Fichier `.env`](#7-fichier-env)
   - [7.1 Deux comptes de base de données — et la conversion d'une base existante](#71-deux-comptes-de-base-de-données--et-la-conversion-dune-base-existante)
+  - [7.2 Coffre de clés et entrepôt des documents — initialisation unique d'OpenBao](#72-coffre-de-clés-et-entrepôt-des-documents--initialisation-unique-dopenbao)
 - [8. Le fichier de composition](#8-le-fichier-de-composition)
 - [9. Démarrage](#9-démarrage)
   - [9.1 Vérifier ce qui n'est **pas** exposé](#91-vérifier-ce-qui-nest-pas-exposé)
@@ -59,7 +60,10 @@ démonstration, un pilote ou un environnement d'essai.*
   - [13.2 La suite complète contre la pile déployée](#132-la-suite-complète-contre-la-pile-déployée)
 - [14. Sauvegardes](#14-sauvegardes)
   - [14.1 Restauration](#141-restauration)
+  - [14.2 Volumes `cles` et `documents`](#142-volumes-cles-et-documents)
 - [15. Mise à jour et retour arrière](#15-mise-à-jour-et-retour-arrière)
+  - [15.1 Répéter le déploiement avant de le faire](#151-répéter-le-déploiement-avant-de-le-faire)
+  - [15.2 Passage au coffre et à l'entrepôt auto-hébergés (incident du 2026-11-27)](#152-passage-au-coffre-et-à-lentrepôt-auto-hébergés-incident-du-2026-11-27)
 - [16. Supervision](#16-supervision)
 - [17. Ce que la donnée de santé impose en plus](#17-ce-que-la-donnée-de-santé-impose-en-plus)
 - [18. Ce que ce déploiement ne fournit pas](#18-ce-que-ce-déploiement-ne-fournit-pas)
@@ -485,6 +489,19 @@ ANTHROPIC_API_KEY=
 
 # ── Sauvegardes chiffrées (§14) ──
 TELESOIN_CLE_SAUVEGARDE=REMPLACER         # openssl rand -hex 32
+
+# ── Coffre de clés et entrepôt des documents auto-hébergés (§7.2, ADR-0161) ──
+# OVH n'a ni Azure Key Vault ni Azure Blob : OpenBao (« cles ») et MinIO (« documents »), profil
+# « auto-heberge ». La surcharge deploiement/ovh/docker-compose.production.yml fixe les fournisseurs
+# (openbao, s3) et EXIGE ces valeurs; sans elles, Compose refuse jusqu'au « config ».
+TELESOIN_CLES_OPENBAO_ROLE_ID=REMPLACER      # openssl rand -hex 16 — identité AppRole de l'API
+TELESOIN_CLES_OPENBAO_SECRET_ID=REMPLACER    # openssl rand -hex 32 — son secret
+TELESOIN_DOCUMENTS_RACINE_CLE=REMPLACER      # openssl rand -hex 8 — compte racine MinIO (préparation seulement)
+TELESOIN_DOCUMENTS_RACINE_SECRET=REMPLACER   # openssl rand -hex 32
+TELESOIN_DOCUMENTS_S3_CLE=REMPLACER          # openssl rand -hex 8 — compte d'accès de l'API, limité au seau
+TELESOIN_DOCUMENTS_S3_SECRET=REMPLACER       # openssl rand -hex 32
+# Produite par l'initialisation unique (§7.2) : à ajouter APRÈS elle, jamais inventée.
+# TELESOIN_CLES_PART_DE_DESCELLEMENT=
 EOF
 
 chmod 600 .env
@@ -562,49 +579,98 @@ Retour arrière : remettre `TELESOIN_BD_UTILISATEUR` dans l'environnement de l'A
 > 🔎 **Ce que la séparation ne fait pas** : l'API garde le secret du propriétaire pour les migrations de son démarrage.
 > Sortir les migrations dans une tâche de déploiement distincte est la décision encore ouverte de l'ADR-0114.
 
+### 7.2 Coffre de clés et entrepôt des documents — initialisation unique d'OpenBao
+
+Le profil `prod` **exige** un coffre de clés (chiffrement au repos, ADR-0060) et un entrepôt des documents (pièces
+jointes, ADR-0061). La production est sur Azure (Key Vault, Blob); **OVH n'a ni l'un ni l'autre** — c'est ce qui a
+fait échouer le déploiement du 2026-11-27. Le serveur OVH emploie donc deux services **réels** auto-hébergés, du
+profil Compose `auto-heberge` (ADR-0161) :
+
+| Service | Produit | Rôle | Volume | Port (interne seulement) |
+|---|---|---|---|---|
+| `cles` | OpenBao 2.7.2, moteur `transit` | Une clé maîtresse par établissement; enveloppe les clés de données, ne les livre jamais | `donnees-cles` | 8200, TLS |
+| `documents` | MinIO | Contenus chiffrés des pièces jointes, seau `telesoin-documents` sans versions | `donnees-documents` | 9000, TLS |
+| `documents-preparation` | client `mc` | Crée le seau et le compte d'accès de l'API, limité à ce seau; rejouable | — | — |
+
+> ⚠️ **À ne pas confondre** avec le `coffre` du profil `sauvegarde` (MinIO à verrou d'objet des sauvegardes,
+> [02](02-sauvegardes-immuables-et-tls.md)) : autre service, autre usage, autres comptes.
+
+Le choix tient à deux variables, que la surcharge OVH fixe : `TELESOIN_CLES_FOURNISSEUR=openbao` et
+`TELESOIN_DOCUMENTS_FOURNISSEUR=s3`. Sans configuration complète du fournisseur choisi, l'API **refuse de démarrer
+en nommant la propriété** qui manque, par exemple :
+
+```
+Démarrage refusé : le fournisseur de clés « openbao » exige telesoin.cles.openbao.role-id (variable TELESOIN_CLES_OPENBAO_ROLE_ID).
+```
+
+**Un coffre OpenBao démarre scellé** : il ne déchiffre rien tant qu'on ne lui remet pas sa part de descellement. Il
+faut donc l'**initialiser une fois**, avant le premier démarrage de l'API, et ranger le résultat **hors du dépôt et
+hors du serveur** :
+
+```bash
+cd ~/telesoin
+COMPOSE="docker compose -f docker-compose.yml -f deploiement/ovh/docker-compose.production.yml --profile auto-heberge"
+
+# 1. Le coffre seul (et le certificat d'essai qu'il attend) : il démarre scellé, vierge.
+$COMPOSE build certificats-d-essai          # l'outillage porte le script de préparation des documents
+$COMPOSE up -d cles
+$COMPOSE exec cles bao status               # « Initialized false », « Sealed true » : attendu
+
+# 2. Initialisation unique : la part et le jeton racine (révoqué aussitôt) vont dans un fichier 0600,
+#    refusé s'il existe déjà ou s'il est dans un dépôt git.
+mkdir -p ~/telesoin-sequestre && chmod 700 ~/telesoin-sequestre
+deploiement/ovh/initialiser-le-coffre-de-cles.sh ~/telesoin-sequestre/initialisation-cles.json
+# → « Ajoutez au .env du serveur : TELESOIN_CLES_PART_DE_DESCELLEMENT=… »
+
+# 3. Ajouter la ligne au .env, puis démarrer la pile (§9) : le coffre se descelle seul, à chaque démarrage.
+```
+
+Ce que fait l'initialisation (`outils/cles/initialiser-le-coffre-de-cles.sh`, dans le conteneur) : une part de
+descellement (seuil 1), le moteur `transit`, la méthode AppRole et la politique de l'API (`outils/cles/
+politique-telesoin-api.hcl` : clés `telesoin-*`, chiffrer, déchiffrer — ni export, ni sauvegarde de clé, ni
+administration), l'identité de l'API (`TELESOIN_CLES_OPENBAO_ROLE_ID` et `_SECRET_ID` du `.env`), puis la
+**révocation du jeton racine**. Relancée sur un coffre déjà initialisé, elle refuse (code 3) : une seconde
+initialisation exigerait d'effacer le volume, donc **toutes les clés**.
+
+> 🚨 **Le fichier d'initialisation est le séquestre du coffre.** Sans la part, un coffre redémarré ne se descelle
+> plus, et **toutes les données chiffrées deviennent illisibles** — sauvegardes de la base comprises. Le copier dans le
+> gestionnaire de secrets de l'équipe (ou un support hors ligne), vérifier la copie, **puis l'effacer du serveur**.
+
+> ⚠️ **Limite de démonstration, assumée** : la part vit dans le `.env` et dans l'environnement du conteneur `cles`.
+> Quiconque lit le `.env` **et** le volume `donnees-cles` déchiffre tout. Une production auto-hébergée descellerait
+> par un module matériel ou à la main, par plusieurs détenteurs de parts (seuil ≥ 2) — jamais par une variable. C'est
+> une des raisons pour lesquelles ce serveur n'est pas l'hébergement de production (§18).
+
+**Opérations d'exploitation sur le coffre.** Le jeton racine est révoqué : toute administration commence par en
+régénérer un avec la part (`bao operator generate-root`, procédure en trois commandes, consignée), et finit par sa
+révocation.
+
+| Geste | Commande (dans `$COMPOSE exec cles sh`, `BAO_TOKEN` = jeton racine régénéré) |
+|---|---|
+| Désactiver une version compromise (après une rotation à l'écran « Clés ») | `bao write transit/keys/telesoin-<établissement>/config min_decryption_version=<N>` |
+| Remplacer le secret AppRole de l'API | `bao write auth/approle/role/telesoin-api/custom-secret-id secret_id=-` (lu sur l'entrée), puis `.env` et redémarrage de l'API, puis `bao write auth/approle/role/telesoin-api/secret-id-accessor/destroy secret_id_accessor=<ancien>` |
+| Constater l'état | `bao status` (sans jeton) |
+
 ## 8. Le fichier de composition
 
-Le `docker-compose.yml` du dépôt convient à la production **à trois ajouts près**, qui ne peuvent
-pas y figurer parce qu'ils dépendent de la machine :
+Le `docker-compose.yml` du dépôt convient à la production **avec une surcharge**, qui ajoute ce qui dépend de la
+machine et de l'absence d'Azure :
 
 | Ajout | Pourquoi | Où |
 |---|---|---|
 | `mem_limit` sur chaque service | Sans limite, le tas de la JVM se dimensionne sur la mémoire de l'**hôte** | §2.2 |
 | Réseau partagé avec le nginx central | Sans lui, `nginx -t` échoue sur `host not found in upstream` | §10.1 |
 | Rotation des journaux | Sans elle, le disque se remplit et la base s'arrête | §9.3 |
+| Coffre de clés OpenBao et entrepôt MinIO (profil `auto-heberge`), secrets exigés | Sans eux, l'API refuse de démarrer sous `prod` | §7.2 |
+| `TELESOIN_CONTEXTES_BD=production,demo` | Le serveur de démonstration porte le jeu de démonstration | — |
 
-Créer un fichier de surcharge plutôt que modifier celui du dépôt — il reste ainsi identique au
-développement, et la surcharge dit exactement ce que la production ajoute :
+**La surcharge est versionnée** : `deploiement/ovh/docker-compose.production.yml`. Elle n'est plus écrite à la main
+sur le serveur (version 2.0 de ce guide) : un fichier recopié diverge sans que rien ne le dise, et c'est exactement ce
+qu'il fallait pouvoir **répéter** avant de déployer (§15.1). `outils/verifier-compose.sh` la valide avec le fichier
+du dépôt, tous profils compris.
 
-```bash
-cat > ~/telesoin/docker-compose.production.yml << 'YAML'
-# Surcharge de production. À employer avec le fichier du dépôt :
-#   docker compose -f docker-compose.yml -f docker-compose.production.yml up -d
-services:
-  api:
-    # Sans limite, « MaxRAMPercentage=75 » se calcule sur la mémoire de l'hôte :
-    # 12 Gio de tas maximal sur un serveur de 16 Gio, au détriment des voisins.
-    mem_limit: 1500m
-    logging:
-      driver: json-file
-      options: { max-size: '10m', max-file: '5' }
-  ui:
-    mem_limit: 128m
-    # Rejoint le réseau du nginx central, en plus du réseau interne de la pile.
-    networks: [interne, partage]
-  media:
-    mem_limit: 512m
-    networks: [interne, partage]
-  base:
-    mem_limit: 512m
-
-networks:
-  # Réseau de contact avec le relais. Créé par Compose au premier démarrage ;
-  # c'est LUI que « vina_nginx » rejoindra (§10.1), et non le réseau interne.
-  partage:
-    name: telesoin_partage
-YAML
-```
+> 🔁 **Serveur déjà en place avec l'ancienne surcharge `~/telesoin/docker-compose.production.yml`** : la retirer
+> (`mv docker-compose.production.yml docker-compose.production.yml.ancien`) une fois la nouvelle employée (§15.2).
 
 > 🔎 **Seuls `ui` et `media` rejoignent le réseau du relais.** `base` et `api` restent dans le seul
 > réseau interne : ni le nginx central, ni aucune autre application du serveur ne peut les joindre,
@@ -621,11 +687,13 @@ YAML
 
 ```bash
 cd ~/telesoin
-docker compose -f docker-compose.yml -f docker-compose.production.yml up -d
-docker compose ps          # les quatre services, « healthy » pour base, api et ui
+COMPOSE="docker compose -f docker-compose.yml -f deploiement/ovh/docker-compose.production.yml --profile auto-heberge"
+$COMPOSE up -d             # après l'initialisation unique du coffre (§7.2)
+$COMPOSE ps                # « healthy » pour base, cles, api et ui; documents-preparation « Exited (0) »
 ```
 
-L'ordre n'est pas à orchestrer : il est **déclaré**. `api` attend que `base` réponde à `pg_isready` ;
+L'ordre n'est pas à orchestrer : il est **déclaré**. `api` attend que `base` réponde à `pg_isready`, que `cles`
+soit **descellé** (sa sonde n'est verte qu'alors) et que `documents-preparation` ait préparé le seau ;
 `ui` attend que `api` réponde à sa sonde de disponibilité, laquelle n'est verte qu'**une fois les
 migrations Liquibase appliquées**. Un `up -d` qui rend la main avec `ui` en `healthy` signifie donc
 que le schéma est à jour.
@@ -1137,6 +1205,9 @@ TELESOIN_BASE=https://telesoin.vinaitsolution.com npx playwright test --project=
 |---|---|---|
 | Base PostgreSQL (`telesoin`) | ✅ | Source de vérité de tout le dossier |
 | Volume `donnees-base` | ✅ *(via le vidage)* | Un vidage logique se restaure sur une version différente ; une copie de fichiers, non |
+| Volume `donnees-cles` (coffre OpenBao) | ✅ **(§14.2)** | Sans lui, **rien** de ce qui est chiffré au repos — pièces jointes, sel des extractions — ne se relit, vidage de la base compris |
+| Volume `donnees-documents` (MinIO) | ✅ **(§14.2)** | Les contenus des pièces jointes, déjà chiffrés : la base n'en garde que la description |
+| Fichier d'initialisation du coffre (part de descellement) | ✅ **hors du serveur** | Le séquestre (§7.2) : sans lui, une copie du volume `donnees-cles` ne se descelle pas |
 | Images construites | ❌ | Reconstruites, ou conservées sous leur étiquette (§6.2) |
 
 ```bash
@@ -1201,16 +1272,46 @@ docker compose logs api | grep -iE "changeset|liquibase" | tail -5
 > solution](../architecture-solution.md) engage une reprise en moins de quatre heures, ce qui ne se
 > vérifie pas autrement.
 
+### 14.2 Volumes `cles` et `documents`
+
+Les deux volumes se sauvegardent **ensemble et au même instant que le vidage de la base** : une pièce jointe
+décrite en base sans son contenu, ou chiffrée par une clé absente du coffre, est perdue. Copie à froid, pile arrêtée
+quelques secondes — c'est la seule copie cohérente d'un stockage Raft et d'un MinIO sans outil propre :
+
+```bash
+cd ~/telesoin
+COMPOSE="docker compose -f docker-compose.yml -f deploiement/ovh/docker-compose.production.yml --profile auto-heberge"
+HORODATAGE=$(date +%Y%m%d-%H%M%S)
+./sauvegarder.sh                                   # vidage de la base (§14)
+$COMPOSE stop api cles documents
+for volume in donnees-cles donnees-documents; do
+  docker run --rm -v "telesoin_${volume}:/v:ro" -v ~/telesoin/sauvegardes:/s alpine:3.20 \
+    tar -C /v -czf "/s/${volume}-${HORODATAGE}.tar.gz" .
+  gpg --batch --yes --passphrase "$TELESOIN_CLE_SAUVEGARDE" --symmetric --cipher-algo AES256 \
+    ~/telesoin/sauvegardes/${volume}-${HORODATAGE}.tar.gz && rm -f ~/telesoin/sauvegardes/${volume}-${HORODATAGE}.tar.gz
+done
+$COMPOSE start cles documents api                 # le coffre se redescelle seul
+```
+
+Restauration : pile arrêtée, volume vidé puis rempli par `tar -xzf` (même commande, sens inverse), puis démarrage —
+le coffre restauré se descelle avec la **même part** (celle du séquestre de l'initialisation qui l'a produit).
+
+> ⚠️ **Effacement cryptographique** (destruction de fin de contrat, doc 22, étape 4) : la destruction d'une clé au
+> coffre est immédiate et définitive, mais une copie **antérieure** de `donnees-cles` la contient encore. L'attestation
+> inscrit la date de la dernière copie du coffre qui contient l'établissement et la durée de rétention des copies
+> (30 jours ci-dessus) : les données ne sont illisibles partout qu'à l'échéance de cette dernière copie.
+
 ---
 
 ## 15. Mise à jour et retour arrière
 
 ```bash
 cd ~/telesoin
-./sauvegarder.sh                                  # avant tout déploiement
-docker load < telesoin-api.tar.gz                 # ou « docker compose build » (voie A)
-docker compose -f docker-compose.yml -f docker-compose.production.yml up -d --remove-orphans
-docker compose ps
+COMPOSE="docker compose -f docker-compose.yml -f deploiement/ovh/docker-compose.production.yml --profile auto-heberge"
+./sauvegarder.sh                                  # avant tout déploiement — et les volumes cles/documents (§14.2)
+docker load < telesoin-api.tar.gz                 # ou « $COMPOSE build » (voie A)
+$COMPOSE up -d --remove-orphans
+$COMPOSE ps
 
 # Les migrations Liquibase s'appliquent au démarrage de l'API
 docker compose logs api | grep -iE "changeset|liquibase" | tail -5
@@ -1229,6 +1330,55 @@ docker images telesoin-api --format '{{.Tag}}\t{{.CreatedSince}}'   # ce qui res
 > vient de poser problème porte ce nom, et la précédente n'en a plus aucun. C'est la seule raison
 > d'étiqueter par date ou par empreinte (§6.2), et elle ne se manifeste que le jour où l'on en a
 > besoin, ce qui est précisément le mauvais moment pour la découvrir.
+
+> 🔐 **Le retour arrière ne touche jamais au coffre de clés.** On ne revient pas à une version sans coffre une fois
+> des données chiffrées par lui : elles deviendraient illisibles. Les volumes `donnees-cles` et `donnees-documents`
+> restent en place; seule l'image de l'API (et la base, §14.1) reviennent en arrière. Ne **jamais** lancer
+> `down -v` sur ce serveur : il efface aussi le coffre.
+
+### 15.1 Répéter le déploiement avant de le faire
+
+Le 2026-11-27, `develop` a été déployé sans que la composition du serveur ait jamais démarré ailleurs : l'API a
+refusé de démarrer faute de coffre de clés. **Toute mise à jour est désormais répétée d'abord**, sur un poste de
+développement, avec la composition exacte du serveur :
+
+```bash
+cd telesoin                       # depuis la copie de travail, sur la branche à déployer
+deploiement/repeter-ovh.sh        # 10 à 25 min; « RÉPÉTITION DU DÉPLOIEMENT OVH RÉUSSIE » ou l'étape en échec
+```
+
+Le script démarre `docker-compose.yml` + `deploiement/ovh/docker-compose.production.yml`, profil `auto-heberge`,
+`SPRING_PROFILES_ACTIVE=prod`, `TELESOIN_CONTEXTES_BD=production,demo`, sous un projet à part
+(`telesoin-repetition-ovh`, ports 14300…) et avec un `.env` d'essai généré, puis vérifie : initialisation unique du
+coffre (et refus d'une seconde), API saine, `/connexion` servie, dépôt d'une pièce jointe — qui crée la clé de
+l'établissement au coffre — et sa relecture à l'identique, contenu chiffré au repos, **arrêt complet et
+redémarrage**, relecture de la même pièce. Il retire ensuite ses conteneurs et **ses** volumes
+(`TELESOIN_REPETITION_GARDER=1` pour les garder).
+
+> 📌 **Une mise à jour qui n'a pas passé la répétition ne se déploie pas.**
+
+### 15.2 Passage au coffre et à l'entrepôt auto-hébergés (incident du 2026-11-27)
+
+Serveur en place sous la version 2.0 de ce guide (surcharge écrite à la main, aucun coffre) :
+
+1. Sur le poste : `deploiement/repeter-ovh.sh` sur la branche à déployer — réussie.
+2. Sur le serveur : `./sauvegarder.sh` (§14), et vérifier le vidage.
+3. Porter le code (§6) : `deploiement/`, `outils/cles/`, `outils/sauvegarde/` et `docker-compose.yml` compris.
+4. Ajouter au `.env` les six variables du bloc « Coffre de clés et entrepôt des documents » (§7), valeurs tirées par
+   `openssl rand -hex`.
+5. Retirer l'ancienne surcharge : `mv docker-compose.production.yml docker-compose.production.yml.ancien`.
+6. Construire : `$COMPOSE build` (l'outillage porte le nouveau script de préparation des documents; l'API, les
+   nouveaux adaptateurs).
+7. Arrêter la pile **entière** : `$COMPOSE down` (sans `-v`). Le certificat d'essai est reproduit pour couvrir
+   `cles` et `documents` : la base doit redémarrer pour relire le sien, sinon l'API refuse sa connexion TLS.
+8. Initialiser le coffre (§7.2, étapes 1 et 2), ajouter `TELESOIN_CLES_PART_DE_DESCELLEMENT` au `.env`, ranger le
+   séquestre hors du serveur.
+9. Démarrer : `$COMPOSE up -d`; `$COMPOSE ps` — `cles`, `api`, `ui` « healthy ». Contrôles du §13.
+10. Première sauvegarde des volumes `cles` et `documents` (§14.2).
+
+Retour arrière tant qu'aucune pièce jointe n'a été déposée : `$COMPOSE down`, restaurer l'ancienne surcharge et
+l'image précédente (§15); les volumes `donnees-cles` et `donnees-documents`, encore vides, peuvent rester. Après le
+premier dépôt : retour arrière de l'image seulement, coffre et entrepôt gardés (ci-dessus).
 
 ---
 
@@ -1303,6 +1453,7 @@ pas oublié.
 | Fédération OpenID Connect raccordée | Adaptateur livré, **non vérifié** | Voir AD-65 : jamais éprouvé contre un fournisseur réel |
 | Chiffrement des sauvegardes hors site géré | Manuel (GPG, §14) | Rotation de clef manuelle, sans traçabilité |
 | Secrets gérés (rotation, audit) | Fichier `.env` en `chmod 600` | Rotation manuelle, sans traçabilité |
+| Coffre de clés sous module matériel, descellé à plusieurs | OpenBao descellé par une part unique en variable (§7.2) | Qui lit le `.env` **et** le volume `donnees-cles` déchiffre tout |
 | Protection anti-déni de service | Absente | Un Cloudflare gratuit devant le VPS comble en partie l'écart |
 
 > 📌 **Ce tableau est le cœur du document.** Un déploiement sur VPS est parfaitement légitime pour
@@ -1326,6 +1477,10 @@ pas oublié.
 | `telesoin-media-1` en `Restarting (0)`, journaux « is a directory » | `media/livekit.yaml` absent au premier `up` : Docker a créé un répertoire à sa place. Le retirer, transférer le fichier, redémarrer (§6.1) |
 | Les autres piles du serveur ralentissent | `mem_limit` absente sur l'API : la JVM se sert sur l'hôte (§2.2) |
 | `required variable … is missing a value` | `.env` absent ou incomplet — y compris pour un simple `build` (§7) |
+| API arrêtée : « Démarrage refusé : le fournisseur de clés … exige telesoin.cles… » | Variable du coffre ou de l'entrepôt absente, ou surcharge OVH non employée (§7.2, §8) |
+| `api` en attente, `cles` « unhealthy » | Coffre scellé : `TELESOIN_CLES_PART_DE_DESCELLEMENT` absente ou erronée, ou coffre jamais initialisé (§7.2). `$COMPOSE logs cles` le dit |
+| API arrêtée : « seau des documents … versionné » ou « introuvable ou refusé » | `documents-preparation` en échec, ou seau modifié à la main (§7.2) |
+| API : « Connexion AppRole refusée par le coffre de clés » | `role_id` ou `secret_id` du `.env` différents de ceux inscrits à l'initialisation |
 
 ---
 
@@ -1342,7 +1497,9 @@ pas oublié.
 
 ### Déploiement
 
+- [ ] **Répétition du déploiement réussie** sur le poste, pour la branche déployée (§15.1)
 - [ ] `.env` créé **sur le serveur**, `chmod 600`, aucun `REMPLACER` restant, jamais transféré depuis le poste (§7)
+- [ ] Coffre de clés initialisé **une fois**, séquestre rangé hors du serveur puis effacé du serveur (§7.2)
 - [ ] `docker compose config` passe — tous les secrets obligatoires sont renseignés (§7)
 - [ ] `TELESOIN_MEDIA_IP` = **IP publique**, jamais `127.0.0.1` (§4.4)
 - [ ] `TELESOIN_ENVIRONNEMENT=production`
@@ -1369,6 +1526,7 @@ pas oublié.
 - [ ] **Appel vidéo éprouvé de bout en bout**, piste reçue des deux côtés — non seulement « Appel en cours » (§13.1)
 - [ ] Suite `pile-reelle` passée **contre l'adresse déployée**, sur une recette et non sur la production (§13.2)
 - [ ] Sauvegarde quotidienne **chiffrée** en place, **et une restauration éprouvée au moins une fois** (§14, §14.1)
+- [ ] Volumes `donnees-cles` et `donnees-documents` sauvegardés avec la base, au même instant (§14.2)
 - [ ] Contrôle de santé en place, **avec la vérification de l'adresse annoncée par le média** (§16)
 - [ ] `ANTHROPIC_API_KEY` vide, ou évaluation des facteurs relatifs à la vie privée faite (§17)
 - [ ] Écarts avec les engagements (§18) **communiqués** à qui reçoit la démonstration

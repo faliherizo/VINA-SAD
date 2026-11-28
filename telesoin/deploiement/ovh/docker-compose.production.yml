@@ -1,0 +1,65 @@
+# ---------------------------------------------------------------------------
+# Surcharge du serveur de démonstration OVH (docs/deploiement/01-ovh-vps.md § 8; ADR-0161). VERSIONNÉE : c'est la
+# composition exacte du serveur, celle que deploiement/repeter-ovh.sh répète avant chaque mise à jour.
+#
+#   cd ~/telesoin
+#   docker compose -f docker-compose.yml -f deploiement/ovh/docker-compose.production.yml --profile auto-heberge up -d
+#
+# Ce qu'elle ajoute au fichier du dépôt, et seulement cela :
+#   - les limites mémoire (le tas de la JVM se dimensionnerait sinon sur la mémoire de l'HÔTE, § 2.2);
+#   - la rotation des journaux (§ 9.3) et le réseau de contact avec le nginx central (§ 10.1);
+#   - le coffre de clés OpenBao et l'entrepôt de documents MinIO du profil « auto-heberge » comme fournisseurs, avec
+#     leurs secrets EXIGÉS du .env : OVH n'a ni Azure Key Vault ni Azure Blob (incident du 2026-11-27);
+#   - le contexte Liquibase « production,demo » : le serveur de démonstration porte le jeu de démonstration.
+# ---------------------------------------------------------------------------
+services:
+  api:
+    # Sans limite, « MaxRAMPercentage=75 » se calcule sur la mémoire de l'hôte :
+    # 12 Gio de tas maximal sur un serveur de 16 Gio, au détriment des voisins.
+    mem_limit: 1500m
+    logging: &journaux
+      driver: json-file
+      options: { max-size: '10m', max-file: '5' }
+    depends_on:
+      # Descellé (sonde verte) avant que l'API ne démarre; le seau prêt et le compte d'accès inscrit.
+      cles:
+        condition: service_healthy
+      documents-preparation:
+        condition: service_completed_successfully
+    environment:
+      TELESOIN_CONTEXTES_BD: ${TELESOIN_CONTEXTES_BD:-production,demo}
+      TELESOIN_CLES_FOURNISSEUR: openbao
+      TELESOIN_CLES_OPENBAO_ADRESSE: https://cles:8200
+      TELESOIN_CLES_OPENBAO_AUTORITE: /certificats/ca.crt
+      TELESOIN_CLES_OPENBAO_ROLE_ID: ${TELESOIN_CLES_OPENBAO_ROLE_ID:?l'identifiant de rôle AppRole de l'API doit être défini dans .env}
+      TELESOIN_CLES_OPENBAO_SECRET_ID: ${TELESOIN_CLES_OPENBAO_SECRET_ID:?le secret AppRole de l'API doit être défini dans .env}
+      TELESOIN_DOCUMENTS_FOURNISSEUR: s3
+      TELESOIN_DOCUMENTS_S3_ADRESSE: https://documents:9000
+      TELESOIN_DOCUMENTS_S3_AUTORITE: /certificats/ca.crt
+      TELESOIN_DOCUMENTS_S3_CLE: ${TELESOIN_DOCUMENTS_S3_CLE:?la clé du compte d'accès aux documents doit être définie dans .env}
+      TELESOIN_DOCUMENTS_S3_SECRET: ${TELESOIN_DOCUMENTS_S3_SECRET:?le secret du compte d'accès aux documents doit être défini dans .env}
+  ui:
+    mem_limit: 128m
+    logging: *journaux
+    # Rejoint le réseau du nginx central, en plus du réseau interne de la pile.
+    networks: [interne, partage]
+  media:
+    mem_limit: 512m
+    logging: *journaux
+    networks: [interne, partage]
+  base:
+    mem_limit: 512m
+    logging: *journaux
+  cles:
+    logging: *journaux
+  documents:
+    logging: *journaux
+    environment:
+      MINIO_ROOT_USER: ${TELESOIN_DOCUMENTS_RACINE_CLE:?la clé du compte racine des documents doit être définie dans .env}
+      MINIO_ROOT_PASSWORD: ${TELESOIN_DOCUMENTS_RACINE_SECRET:?le secret du compte racine des documents doit être défini dans .env}
+
+networks:
+  # Réseau de contact avec le relais. Créé par Compose au premier démarrage ; c'est LUI que « vina_nginx » rejoint
+  # (§ 10.1), et non le réseau interne. Nom fixe sur le serveur; la répétition en prend un autre.
+  partage:
+    name: ${TELESOIN_RESEAU_PARTAGE:-telesoin_partage}

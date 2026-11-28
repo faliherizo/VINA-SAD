@@ -19,9 +19,10 @@ import javax.crypto.spec.SecretKeySpec;
  * Signature AWS version 4 d'une requête S3 : en-têtes {@code host}, {@code x-amz-date} et {@code x-amz-content-sha256}.
  *
  * <p>Écrite ici plutôt qu'empruntée à la trousse AWS : trois verbes suffisent, et la trousse ajouterait une
- * cinquantaine de bibliothèques à tenir à jour (ADR-0115).
+ * cinquantaine de bibliothèques à tenir à jour (ADR-0115). Publique depuis l'ADR-0161 : l'entrepôt de documents sur
+ * S3 compatible signe ses requêtes de la même façon.
  */
-final class SignatureAws4 {
+public final class SignatureAws4 {
 
     private static final DateTimeFormatter INSTANT =
             DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'").withZone(ZoneOffset.UTC);
@@ -32,14 +33,14 @@ final class SignatureAws4 {
     private final String secret;
     private final String region;
 
-    SignatureAws4(String cle, String secret, String region) {
+    public SignatureAws4(String cle, String secret, String region) {
         this.cle = cle;
         this.secret = secret;
         this.region = region;
     }
 
     /** En-têtes à ajouter à la requête; l'adresse porte ses paramètres déjà triés et encodés. */
-    Map<String, String> signer(String methode, URI adresse, byte[] corps, Instant instant) {
+    public Map<String, String> signer(String methode, URI adresse, byte[] corps, Instant instant) {
         String horodatage = INSTANT.format(instant);
         String jour = horodatage.substring(0, 8);
         String empreinteDuCorps = empreinte(corps);
@@ -82,11 +83,11 @@ final class SignatureAws4 {
     }
 
     /** Un calcul cryptographique de la JVM, dont l'algorithme peut manquer. */
-    interface Calcul {
+    public interface Calcul {
         byte[] faire() throws GeneralSecurityException;
     }
 
-    static byte[] primitive(Calcul calcul) {
+    public static byte[] primitive(Calcul calcul) {
         try {
             return calcul.faire();
         } catch (GeneralSecurityException absente) {
