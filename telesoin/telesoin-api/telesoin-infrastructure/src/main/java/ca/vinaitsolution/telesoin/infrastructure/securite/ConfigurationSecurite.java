@@ -9,7 +9,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
@@ -139,9 +138,12 @@ public class ConfigurationSecurite {
                 // La session existe désormais : c'est elle qui porte l'identité, et le témoin qui
                 // la désigne est « HttpOnly ». Rien de ce qui identifie l'utilisateur n'est lisible
                 // par le script de la page.
-                .sessionManagement(session -> session
-                        .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
-                        .sessionFixation(fixation -> fixation.newSession()))
+                // Stratégie explicite : seule la connexion ouvre et enregistre une session — EtablirLaSessionHttp
+                // renouvelle l'identifiant (fixation) puis dépose le contexte. Le filtre de gestion des sessions de
+                // Spring, retiré ainsi, déposait en session toute authentification qu'il n'y trouvait pas, celle des
+                // en-têtes de développement comprise; le garde des comptes en vigueur refusait ensuite par 401 la
+                // requête qui renvoyait le témoin. Création de session : au besoin (défaut de Spring).
+                .sessionManagement(session -> session.requireExplicitAuthenticationStrategy(true))
                 .headers(entetes -> entetes
                         .frameOptions(cadre -> cadre.deny())
                         .contentTypeOptions(Customizer.withDefaults())
