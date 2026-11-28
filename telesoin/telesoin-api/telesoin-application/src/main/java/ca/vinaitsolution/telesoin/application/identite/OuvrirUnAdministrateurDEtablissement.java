@@ -12,6 +12,7 @@ import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
 import ca.vinaitsolution.telesoin.domain.tenant.Etablissement;
+import ca.vinaitsolution.telesoin.domain.tenant.EtatDuTenant;
 import java.time.Clock;
 import java.util.EnumSet;
 
@@ -25,8 +26,10 @@ import java.util.EnumSet;
  *   <li>le rôle accordé n'est <strong>pas un paramètre</strong> : c'est l'administration, rien
  *       d'autre (RG-102-1). L'exploitant ne peut donc pas ouvrir un compte soignant, qui lui
  *       donnerait accès aux dossiers par personne interposée;</li>
- *   <li>l'établissement doit être actif (RG-102-4) : ouvrir un compte dans un établissement
- *       suspendu préparerait un accès que la suspension doit précisément empêcher;</li>
+ *   <li>l'établissement doit être actif ou en préparation (RG-102-4) : ouvrir un compte dans un établissement
+ *       suspendu préparerait un accès que la suspension doit précisément empêcher; en préparation, au contraire,
+ *       le premier administrateur fait partie de ce que l'exploitation prépare avant la mise en service (DYN-SA-02,
+ *       ADR-0148), et nul ne s'y connecte encore;</li>
  *   <li>le mot de passe est <strong>provisoire</strong> : connu de l'exploitant, il doit être changé
  *       à la première connexion. L'invitation par lien à usage unique, qui évite même ce partage,
  *       viendra avec les gabarits de notification (US-209).</li>
@@ -76,9 +79,9 @@ public class OuvrirUnAdministrateurDEtablissement {
         Etablissement etablissement = etablissements.parIdentifiant(new IdentifiantEtablissement(code))
                 .orElseThrow(() -> new RessourceIntrouvable(
                         "Aucun établissement inscrit sous le code « %s ».".formatted(code)));
-        if (!etablissement.actif()) {
-            throw new RegleMetierViolee(("L'établissement « %s » est suspendu : réactivez-le avant "
-                    + "d'y ouvrir un compte d'administration.").formatted(code));
+        if (!etablissement.actif() && etablissement.etat() != EtatDuTenant.EN_PREPARATION) {
+            throw new RegleMetierViolee(("L'établissement « %s » n'est ni actif ni en préparation : réactivez-le "
+                    + "avant d'y ouvrir un compte d'administration.").formatted(code));
         }
         return etablissement;
     }

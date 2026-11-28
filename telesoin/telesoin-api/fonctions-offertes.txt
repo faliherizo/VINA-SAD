@@ -43,6 +43,7 @@ ecran WEB /exploitation/billetterie
 ecran WEB /exploitation/destructions
 ecran WEB /exploitation/evenements-de-securite
 ecran WEB /exploitation/incidents
+ecran WEB /exploitation/journal
 ecran WEB /exploitation/lecture-analytique
 ecran WEB /exploitation/modeles-de-parametrage
 ecran WEB /exploitation/modules
@@ -200,6 +201,7 @@ http GET /api/exploitation/etablissements/{code}/acces-locaux
 http GET /api/exploitation/etablissements/{code}/administrateurs
 http GET /api/exploitation/etablissements/{code}/autorisations-ia
 http GET /api/exploitation/etablissements/{code}/cles
+http GET /api/exploitation/etablissements/{code}/contacts
 http GET /api/exploitation/etablissements/{code}/contrat
 http GET /api/exploitation/etablissements/{code}/destructions/{instruction}/attestation
 http GET /api/exploitation/etablissements/{code}/federation
@@ -208,10 +210,12 @@ http GET /api/exploitation/etablissements/{code}/fin-de-contrat/paquet
 http GET /api/exploitation/etablissements/{code}/modeles-de-parametrage/rapports
 http GET /api/exploitation/etablissements/{code}/modules
 http GET /api/exploitation/etablissements/{code}/modules/{cle}/configuration
+http GET /api/exploitation/etablissements/{code}/preparation
 http GET /api/exploitation/etablissements/{code}/soutien/{acces}/configuration
 http GET /api/exploitation/etablissements/{code}/soutien/{acces}/journal
 http GET /api/exploitation/evenements-de-securite
 http GET /api/exploitation/incidents
+http GET /api/exploitation/journal
 http GET /api/exploitation/lecture-analytique/comptes
 http GET /api/exploitation/modeles-de-parametrage
 http GET /api/exploitation/modules
@@ -709,6 +713,7 @@ http PUT /api/administration/roles/{id}/portee
 http PUT /api/communication/reglage-des-rappels
 http PUT /api/consignation/regles/{nature}/{reference}
 http PUT /api/dictionnaire-des-interventions/{type}/{valeur}
+http PUT /api/exploitation/etablissements/{code}/contacts
 http PUT /api/exploitation/etablissements/{code}/contrat
 http PUT /api/exploitation/etablissements/{code}/federation
 http PUT /api/exploitation/etablissements/{code}/modules/{cle}/configuration

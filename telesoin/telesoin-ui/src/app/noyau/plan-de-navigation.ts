@@ -540,6 +540,12 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         precision: 'Connexions sur un identifiant que personne ne porte, par période',
       },
       {
+        libelle: 'Journal de l’exploitation',
+        chemin: '/exploitation/journal',
+        roles: ['ROLE_TS_SUPER_ADMIN'],
+        precision: 'Ce que l’exploitation a fait sur chaque établissement, par période',
+      },
+      {
         libelle: 'Billetterie du soutien',
         chemin: '/exploitation/billetterie',
         roles: ['ROLE_TS_SUPER_ADMIN'],

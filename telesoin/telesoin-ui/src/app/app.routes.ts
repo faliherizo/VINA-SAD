@@ -740,6 +740,14 @@ const declarees: Routes = [
       ),
   },
   {
+    // DYN-SA-09, critères 18.3, 18.10 — actes de l'exploitation sur les établissements, en lecture (ADR-0148).
+    path: 'exploitation/journal',
+    title: 'Journal de l’exploitation — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/exploitation/journal-exploitation').then((module) => module.JournalExploitation),
+  },
+  {
     // Devis 14.2, 13.8 — file du soutien de la plateforme : qualifier, prendre en charge, résoudre (ADR-0105).
     path: 'exploitation/billetterie',
     title: 'Billetterie du soutien — VINA TÉLÉSOIN',

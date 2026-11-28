@@ -333,4 +333,8 @@ databaseChangeLog:
   - include:
       file: db/changelog/197-references-de-gabarit-entieres.sql
   - include:
+      file: db/changelog/198-contacts-des-etablissements.sql
+  - include:
+      file: db/changelog/199-lecture-du-journal-de-l-exploitation.sql
+  - include:
       file: db/changelog/202-liaisons-institutionnelles.sql

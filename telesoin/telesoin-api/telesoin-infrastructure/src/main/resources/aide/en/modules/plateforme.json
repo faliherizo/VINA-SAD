@@ -199,6 +199,10 @@
           "texte": "“Administrators” opens an administration account (temporary password of at least 12 characters; the account receives only the administration role). “Modules” activates or deactivates a module, on an optional effective date. “Contract” records the contract and its options. In “Modules”, “Configure” opens a module's settings; “Settings history” there lists each saved version, signed and dated, which can no longer be modified. “Identities” declares the establishment's identity provider (OpenID Connect): button label, issuer, client identifier, reference to the secret in the form env:NOM_DE_VARIABLE — never the secret itself —, identifier claim, then “Save the provider”; the screen states whether the secret is supplied to the server. The same panel holds the inventory of authorized local access: account, reason, justification and review date, at most one year later."
         },
         {
+          "titre": "Establishment record",
+          "texte": "“Record” opens the establishment's preparation — contract, an active administrator and the organization's contacts (required), modules beyond the core and the identity provider (recommended), each “Done” or “To do” —, its name, which “Rename” changes (the code is permanent), and the organization's contacts: “Add a contact”, role, name, email and optional telephone, then “Save the contacts” (ten at most). The preparation list informs without blocking the putting into service. The first administrator can also be opened in preparation."
+        },
+        {
           "titre": "Rules",
           "texte": "Suspending erases nothing. “Begin closure” and “Close permanently” ask for confirmation: closure is permanent. Deactivating a module deletes no data: it comes back unchanged if the module is reactivated. Only add a scope beyond “openid” (name, email) with the reference of the organization's approval: only the identifier is needed to find the account."
         },
@@ -297,6 +301,34 @@
         {
           "titre": "Traceability",
           "texte": "Every consultation of this register is written to the log, refusals included."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/exploitation/journal",
+      "titre": "Operations log",
+      "pourQui": "Platform operations",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Review what operations accounts did to establishments: who, when, which action, on which establishment, granted or refused. It is the periodic review of privileged accounts."
+        },
+        {
+          "titre": "What never appears",
+          "texte": "The client concerned by an action: operations see nothing of the care provided. Each establishment sees, in its own log, the operations actions that concern it."
+        },
+        {
+          "titre": "Choose the period and the establishment",
+          "texte": "Choose the first and last day, and if needed an establishment, then “Show”. Without a choice, the last thirty days of all establishments; 400 days at most."
+        },
+        {
+          "titre": "Browse",
+          "texte": "Most recent actions first, by page; “Next page” and “Previous page” browse them. “Refused” flags an action the platform refused."
+        },
+        {
+          "titre": "Traceability",
+          "texte": "Each consultation of this log is itself recorded in it."
         }
       ]
     },

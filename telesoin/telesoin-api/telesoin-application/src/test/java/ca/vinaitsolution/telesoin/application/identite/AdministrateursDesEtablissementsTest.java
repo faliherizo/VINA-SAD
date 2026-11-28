@@ -126,8 +126,20 @@ class AdministrateursDesEtablissementsTest {
                     .isInstanceOf(RessourceIntrouvable.class);
             assertThatThrownBy(() -> ouvrir.executer(exploitant, "SQ-GIM", ouverture))
                     .isInstanceOf(RegleMetierViolee.class)
-                    .hasMessageContaining("suspendu");
+                    .hasMessageContaining("ni actif ni en préparation");
             assertThat(comptes.parIdentifiantDeConnexion("admin.x")).isEmpty();
+        }
+
+        @Test
+        @DisplayName("ouvre le premier administrateur d'un établissement en préparation (DYN-SA-02, ADR-0148)")
+        void enPreparation() {
+            IdentifiantEtablissement prepare = new IdentifiantEtablissement("SQ-BSL");
+            etablissements.enregistrer(ca.vinaitsolution.telesoin.domain.tenant.Etablissement.preparer(prepare,
+                    "Bas-Saint-Laurent", "exploitation", MAINTENANT));
+
+            assertThat(ouvrir.executer(exploitant(), "SQ-BSL", new Ouverture("admin.bsl", "Admin BSL", MOT_DE_PASSE))
+                    .identifiant()).isEqualTo("admin.bsl");
+            assertThat(comptes.parIdentifiantDeConnexion("admin.bsl").orElseThrow().etablissement()).isEqualTo(prepare);
         }
 
         @Test
