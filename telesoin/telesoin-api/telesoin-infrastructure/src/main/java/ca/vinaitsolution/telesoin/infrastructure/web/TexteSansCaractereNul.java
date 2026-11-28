@@ -28,8 +28,9 @@ public class TexteSansCaractereNul extends SimpleModule {
         public String deserialize(JsonParser lecteur, DeserializationContext contexte) throws IOException {
             String texte = super.deserialize(lecteur, contexte);
             if (texte != null && texte.indexOf('\u0000') >= 0) {
-                return (String) contexte.handleWeirdStringValue(String.class, texte,
-                        "caractère nul refusé");
+                // Levée explicite : aucun gestionnaire de problèmes n'est déclaré, et un appel qui lève en cours de ligne
+                // laisserait la ligne non mesurée par la couverture.
+                throw contexte.weirdStringException(texte, String.class, "caractère nul refusé");
             }
             return texte;
         }
