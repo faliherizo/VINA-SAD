@@ -97,7 +97,7 @@ public final class ConsignationDEssai {
     public final DocumenterUneIntervention documenter = new DocumenterUneIntervention(
             new DocumenterUneIntervention.Sources(interventions, episodes, referentiels.consultation()),
             new DocumenterUneIntervention.Regles(consignation, etablissement -> Duration.ofHours(24)),
-            PorteesDEssai.duDossier(new DepotsEnMemoire.Consentements(), HORLOGE), HORLOGE);
+            PorteesDEssai.duDossier(new DepotsEnMemoire.Consentements(), usagers, HORLOGE), HORLOGE);
     public final RemplirUnFormulaire remplir = new RemplirUnFormulaire(
             new RemplirUnFormulaire.Sources(formulaires, usagers, SituationsDeSaisie.INCONNUE, etablissement -> HORLOGE),
             new RemplirUnFormulaire.Consignation(consignation, corrections), HORLOGE);
@@ -114,8 +114,9 @@ public final class ConsignationDEssai {
     public final DepotsEnMemoire.Allergies allergies = new DepotsEnMemoire.Allergies();
     public final DepotsEnMemoire.Medication medication = new DepotsEnMemoire.Medication();
     public final DepotsEnMemoire.Consultations consultations = new DepotsEnMemoire.Consultations();
+    /* C-2026-006 : les écritures exigent l'inscription de l'usager, lue au registre de l'essai. */
     private final PorteeDuDossier porteeDuDossier = PorteesDEssai.duDossier(new DepotsEnMemoire.Consentements(),
-            HORLOGE);
+            usagers, HORLOGE);
     public final TenirLaListeDesProblemes tenirLesProblemes = new TenirLaListeDesProblemes(problemes,
             porteeDuDossier, consignation, HORLOGE);
     public final TenirLesAllergies tenirLesAllergies = new TenirLesAllergies(new TenirLesAllergies.Sources(allergies,

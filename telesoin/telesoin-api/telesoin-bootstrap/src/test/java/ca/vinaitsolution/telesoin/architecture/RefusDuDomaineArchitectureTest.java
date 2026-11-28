@@ -48,8 +48,9 @@ class RefusDuDomaineArchitectureTest {
     private static final Pattern CONSTRUCTION = Pattern.compile(
             "new (?:RegleMetierViolee|AccesRefuse|RessourceIntrouvable)\\(\\s*(\"refus\\.)?");
     private static final String LITTERAL = "\"(?:[^\"\\\\\\n]|\\\\.)*\"";
+    /* Un refus typé (C-2026-006 : UsagerHorsDeLEtablissement) passe sa clé à son parent par super(…). */
     private static final Pattern AVEC_CLE = Pattern.compile(
-            "new (?:RegleMetierViolee|AccesRefuse|RessourceIntrouvable)\\(\\s*\"(refus\\.[a-z0-9.-]+)\",\\s*("
+            "(?:new (?:RegleMetierViolee|AccesRefuse|RessourceIntrouvable)|super)\\(\\s*\"(refus\\.[a-z0-9.-]+)\",\\s*("
                     + LITTERAL + "(?:\\s*\\+\\s*" + LITTERAL + ")*)\\s*[,)]");
     private static final Pattern MORCEAU = Pattern.compile(LITTERAL);
 

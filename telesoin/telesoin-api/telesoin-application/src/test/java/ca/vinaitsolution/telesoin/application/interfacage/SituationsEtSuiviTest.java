@@ -22,6 +22,7 @@ import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.UsagerInscrit;
 import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
@@ -103,6 +104,14 @@ class SituationsEtSuiviTest {
                 List.of(MoteurHl7Test.FLUX, new FluxHl7("adt-hebergement", ICI, Set.of("RLS")), autre),
                 etablissement -> 24L, java.util.Map.of()), moteur, horloge);
         PorteeDAccesAuDossier portee = new PorteeDAccesAuDossier() {
+            @Override
+            public UsagerInscrit exigerLEcriture(ContexteAutorisation contexte, String permission,
+                                                 IdentifiantUsager usager) {
+                exiger(contexte, permission, usager);
+                // Ces essais ne portent pas sur l'établissement de l'usager (C-2026-006) : tout usager y est inscrit.
+                return UsagerInscrit.exiger(contexte, usager, (session, vise) -> true);
+            }
+
             @Override
             public void exigerLAcces(ContexteAutorisation contexte, IdentifiantUsager usager,
                                      AccesAuDossier.Action action) {

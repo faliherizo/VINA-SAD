@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.domain.consentement;
 
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.UsagerInscrit;
 
 /**
  * Port : le titre d'accès au dossier d'un usager, portée d'équipe comprise (FONC-T01, ADR-0007).
@@ -23,4 +24,14 @@ public interface PorteeDAccesAuDossier {
 
     /** Refuse un geste décidé par cette permission sur un usager qu'aucune de ses équipes ne suit. */
     void exiger(ContexteAutorisation contexte, String permission, IdentifiantUsager usager);
+
+    /**
+     * Côté écriture (C-2026-006, ADR-0155) : la même portée, plus la preuve que l'usager est inscrit
+     * dans l'établissement de la session. Une écriture qui rattache une ligne à un usager lit l'usager
+     * et l'établissement sur la preuve rendue; sans elle, elle n'a rien à écrire.
+     *
+     * @throws ca.vinaitsolution.telesoin.domain.partage.UsagerHorsDeLEtablissement si l'usager n'y est
+     *         pas inscrit — un 404, qui ne dit pas s'il existe ailleurs
+     */
+    UsagerInscrit exigerLEcriture(ContexteAutorisation contexte, String permission, IdentifiantUsager usager);
 }

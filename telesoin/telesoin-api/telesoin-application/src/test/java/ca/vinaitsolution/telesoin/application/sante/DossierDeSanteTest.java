@@ -21,9 +21,11 @@ import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.InscriptionsDesUsagers;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.partage.UsagerHorsDeLEtablissement;
 import ca.vinaitsolution.telesoin.domain.sante.ProduitDuRepertoire;
 import ca.vinaitsolution.telesoin.domain.sante.SignesVitaux;
 import ca.vinaitsolution.telesoin.domain.sante.StatutAllergie;
@@ -76,6 +78,14 @@ class DossierDeSanteTest {
     private DepotsEnMemoire.Syntheses syntheses;
 
     private final Clock horloge = Clock.fixed(MAINTENANT, ZoneOffset.UTC);
+    /** L'usager n'est inscrit que dans la Capitale-Nationale (C-2026-006). */
+    private static final InscriptionsDesUsagers INSCRIPTIONS = (contexte, usager) ->
+            contexte.etablissement().equals(CAPITALE) && usager.equals(USAGER);
+
+    /** L'intervenante d'un autre établissement que celui de l'usager. */
+    private ContexteAutorisation dAilleurs() {
+        return contexte("inf.abitibi", ABITIBI, Role.ROLE_TS_INTERVENANT);
+    }
 
     @BeforeEach
     void preparer() {
@@ -111,21 +121,21 @@ class DossierDeSanteTest {
     }
 
     private TenirLaListeDesProblemes casDesProblemes() {
-        return new TenirLaListeDesProblemes(problemes, PorteesDEssai.duDossier(consentements, horloge), horloge);
+        return new TenirLaListeDesProblemes(problemes, PorteesDEssai.duDossier(consentements, INSCRIPTIONS, horloge), horloge);
     }
 
     private TenirLesAllergies casDesAllergies() {
-        return new TenirLesAllergies(allergies, PorteesDEssai.duDossier(consentements, horloge), referentiels.consultation(), horloge);
+        return new TenirLesAllergies(allergies, PorteesDEssai.duDossier(consentements, INSCRIPTIONS, horloge), referentiels.consultation(), horloge);
     }
 
     private TenirLeProfilMedicamenteux casDeLaMedication() {
         return new TenirLeProfilMedicamenteux(new TenirLeProfilMedicamenteux.Sources(medication, allergies,
-                produits, PorteesDEssai.duDossier(consentements, horloge), referentiels.consultation()), horloge);
+                produits, PorteesDEssai.duDossier(consentements, INSCRIPTIONS, horloge), referentiels.consultation()), horloge);
     }
 
     private TenirLesConsultations casDesConsultations() {
         return new TenirLesConsultations(new TenirLesConsultations.Sources(consultations, problemes, medication,
-                allergies, PorteesDEssai.duDossier(consentements, horloge), referentiels.consultation()), horloge);
+                allergies, PorteesDEssai.duDossier(consentements, INSCRIPTIONS, horloge), referentiels.consultation()), horloge);
     }
 
     @Nested
@@ -235,6 +245,14 @@ class DossierDeSanteTest {
                     new TenirLaListeDesProblemes.Resolution(
                             problemes.contenu.get(0).identifiant(), MAINTENANT)))
                     .isInstanceOf(RessourceIntrouvable.class);
+        }
+
+        @Test
+        @DisplayName("ne se consignent pas depuis l'autre établissement sur un usager qui n'y est pas inscrit (C-2026-006)")
+        void consignationHorsDeLEtablissement() {
+            assertThatThrownBy(() -> casDesProblemes().consigner(dAilleurs(), consignation("MPOC", "J44")))
+                    .isInstanceOf(UsagerHorsDeLEtablissement.class).hasMessage("Usager introuvable.");
+            assertThat(problemes.contenu).as("aucune ligne orpheline").isEmpty();
         }
 
         @Test
@@ -436,6 +454,18 @@ class DossierDeSanteTest {
                             "Motif"))).isInstanceOf(RessourceIntrouvable.class);
         }
 
+        @Test
+        @DisplayName("ne se consignent ni ne se déclarent absentes depuis l'autre établissement (C-2026-006)")
+        void consignationHorsDeLEtablissement() {
+            assertThatThrownBy(() -> casDesAllergies().consigner(dAilleurs(),
+                    consignation(referentiels.criticite(CAPITALE, "SEVERE"), "Urticaire")))
+                    .isInstanceOf(UsagerHorsDeLEtablissement.class);
+            assertThatThrownBy(() -> casDesAllergies().declarerAucuneAllergieConnue(dAilleurs(), USAGER))
+                    .isInstanceOf(UsagerHorsDeLEtablissement.class);
+            assertThat(allergies.contenu).as("aucune ligne orpheline").isEmpty();
+            assertThat(allergies.statuts).isEmpty();
+        }
+
         private TenirLesAllergies.Consignation consignation(UUID criticite, String reaction) {
             return new TenirLesAllergies.Consignation(USAGER, "Arachide", referentiels.categorie(CAPITALE, "ALIMENT"),
                     criticite, reaction);
@@ -572,6 +602,10 @@ class DossierDeSanteTest {
             assertThatThrownBy(() -> casDeLaMedication().consigner(pilote(),
                     consignation(null, "Metoprolol", null))).isInstanceOf(AccesRefuse.class);
 
+            assertThatThrownBy(() -> casDeLaMedication().consigner(dAilleurs(), consignation(null, "Metoprolol", null)))
+                    .as("C-2026-006").isInstanceOf(UsagerHorsDeLEtablissement.class);
+            assertThat(medication.contenu).as("aucune ligne orpheline").isEmpty();
+
             casDeLaMedication().consigner(infirmiere(), consignation(null, "Metoprolol", null));
             ContexteAutorisation ailleurs = contexte("inf.abitibi", ABITIBI, Role.ROLE_TS_INTERVENANT);
             assertThat(casDeLaMedication().consulter(ailleurs, USAGER)).isEmpty();
@@ -695,6 +729,10 @@ class DossierDeSanteTest {
         void habilitationsEtCloisonnement() {
             assertThatThrownBy(() -> casDesConsultations().consigner(pilote(), consignation(null)))
                     .isInstanceOf(AccesRefuse.class);
+
+            assertThatThrownBy(() -> casDesConsultations().consigner(dAilleurs(), consignation(null)))
+                    .as("C-2026-006").isInstanceOf(UsagerHorsDeLEtablissement.class);
+            assertThat(consultations.contenu).as("aucune ligne orpheline").isEmpty();
 
             casDesConsultations().consigner(infirmiere(), consignation(null));
             ContexteAutorisation ailleurs = contexte("inf.abitibi", ABITIBI, Role.ROLE_TS_INTERVENANT);
@@ -856,7 +894,7 @@ class DossierDeSanteTest {
 
         private ConsulterLaChronologie casDeLaChronologie() {
             return new ConsulterLaChronologie(new ConsulterLaChronologie.Depots(problemes, allergies,
-                    medication, consultations, mesures, alertes, syntheses), PorteesDEssai.duDossier(consentements, horloge),
+                    medication, consultations, mesures, alertes, syntheses), PorteesDEssai.duDossier(consentements, INSCRIPTIONS, horloge),
                     referentiels.consultation());
         }
 

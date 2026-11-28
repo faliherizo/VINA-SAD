@@ -370,11 +370,16 @@ public class ConfigurationCasDUtilisation {
         return new PorteeDesEquipes(depotOrganisation);
     }
 
-    /* FONC-T01 : la même portée, rapportée à l'usager (santé, chronologie, notes, messagerie, synthèses). */
+    /*
+     * FONC-T01 : la même portée, rapportée à l'usager (santé, chronologie, notes, messagerie, synthèses).
+     * C-2026-006 : le registre des usagers prouve, côté écriture, l'inscription dans l'établissement.
+     */
     @Bean
     public PorteeDuDossier porteeDuDossier(PorteeDesEquipes porteeDesEquipes, DepotEpisodesSuivi depotEpisodes,
-                                           DepotConsentements depotConsentements, Clock horloge) {
-        return new PorteeDuDossier(porteeDesEquipes, depotEpisodes, depotConsentements, horloge);
+                                           DepotConsentements depotConsentements, DepotUsagers depotUsagers,
+                                           Clock horloge) {
+        return new PorteeDuDossier(porteeDesEquipes,
+                new PorteeDuDossier.Registres(depotEpisodes, depotConsentements, depotUsagers), horloge);
     }
 
     @Bean

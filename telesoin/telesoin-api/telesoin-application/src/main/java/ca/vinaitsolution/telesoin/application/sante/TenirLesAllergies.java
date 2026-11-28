@@ -13,6 +13,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.partage.UsagerInscrit;
 import ca.vinaitsolution.telesoin.domain.sante.AllergieOuIntolerance;
 import ca.vinaitsolution.telesoin.domain.sante.DepotAllergies;
 import ca.vinaitsolution.telesoin.domain.sante.StatutAllergie;
@@ -114,7 +115,7 @@ public class TenirLesAllergies {
         // refuser obligerait à rappeler l'usager plus tard pour une question déjà posée.
         contexte.exigerPermission("dossier-sante.allergies.consigner", Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_INSCRIPTION);
         exigerLeVolet(contexte);
-        portee.exiger(contexte, CONSIGNER_UNE_ALLERGIE, commande.usager());
+        UsagerInscrit inscrit = portee.exigerLEcriture(contexte, CONSIGNER_UNE_ALLERGIE, commande.usager());
         Instant maintenant = horloge.instant();
 
         // Catégorie et criticité se choisissent parmi les valeurs actives; la criticité lue
@@ -122,7 +123,7 @@ public class TenirLesAllergies {
         ValeurDeReferentiel criticite = referentiels.exigerActive(contexte.etablissement(),
                 AllergieOuIntolerance.REFERENTIEL_DE_LA_CRITICITE, commande.criticite());
         AllergieOuIntolerance allergie = AllergieOuIntolerance.consigner(
-                new AllergieOuIntolerance.Declaration(commande.usager(), contexte.etablissement(),
+                new AllergieOuIntolerance.Declaration(inscrit.usager(), inscrit.etablissement(),
                         commande.substance(),
                         referentiels.exigerActive(contexte.etablissement(),
                                 AllergieOuIntolerance.REFERENTIEL_DE_LA_CATEGORIE, commande.categorie()).id(),
@@ -177,14 +178,14 @@ public class TenirLesAllergies {
                                                         IdentifiantUsager usager) {
         contexte.exigerPermission("dossier-sante.allergies.consigner", Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_INSCRIPTION);
         exigerLeVolet(contexte);
-        portee.exiger(contexte, CONSIGNER_UNE_ALLERGIE, usager);
+        UsagerInscrit inscrit = portee.exigerLEcriture(contexte, CONSIGNER_UNE_ALLERGIE, usager);
         if (!depotAllergies.duDossier(contexte, usager).isEmpty()) {
             throw new RegleMetierViolee(
                     "refus.application.sante.dossier-porte-deja-moins-allergie-aucune", "Ce dossier porte déjà au moins une allergie : « aucune allergie connue » le "
                             + "contredirait.");
         }
-        depotAllergies.enregistrerLeStatut(StatutAllergiqueDuDossier.aucuneConnue(usager,
-                contexte.etablissement(), contexte.identifiantUtilisateur(), horloge.instant()));
+        depotAllergies.enregistrerLeStatut(StatutAllergiqueDuDossier.aucuneConnue(inscrit.usager(),
+                inscrit.etablissement(), contexte.identifiantUtilisateur(), horloge.instant()));
         return volet(contexte, usager);
     }
 

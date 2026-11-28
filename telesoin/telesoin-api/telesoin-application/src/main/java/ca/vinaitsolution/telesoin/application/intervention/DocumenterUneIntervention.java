@@ -27,6 +27,7 @@ import ca.vinaitsolution.telesoin.domain.partage.Pagination;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.partage.UsagerInscrit;
 import ca.vinaitsolution.telesoin.domain.suivi.DepotEpisodesSuivi;
 import java.time.Clock;
 import java.time.Duration;
@@ -157,7 +158,7 @@ public class DocumenterUneIntervention {
      */
     public NoteIntervention preparer(ContexteAutorisation contexte, CommandeNote commande) {
         contexte.exigerPermission("dossier-sante.dossier.consigner", Role.ROLE_TS_INTERVENANT);
-        portee.exiger(contexte, CONSIGNER, commande.usager());
+        UsagerInscrit inscrit = portee.exigerLEcriture(contexte, CONSIGNER, commande.usager());
 
         // Une note sur un usager sans suivi ouvert n'appartiendrait à aucun épisode : elle
         // n'apparaîtrait dans aucun rapport et serait, en pratique, perdue.
@@ -170,8 +171,8 @@ public class DocumenterUneIntervention {
                 NoteIntervention.REFERENTIEL_DU_TYPE, commande.type());
         regles.consignation().exigerOuverte(contexte, NatureDeConsignation.TYPE_DE_NOTE, reference(type.id()));
 
-        NoteIntervention note = NoteIntervention.consigner(commande.usager(),
-                contexte.etablissement(), type.id(), commande.resume(),
+        NoteIntervention note = NoteIntervention.consigner(inscrit.usager(),
+                inscrit.etablissement(), type.id(), commande.resume(),
                 Duration.ofMinutes(commande.dureeMinutes()), commande.alerteLiee(),
                 contexte.identifiantUtilisateur(), commande.realiseeA(), horloge.instant());
         if (commande.service() == null) {

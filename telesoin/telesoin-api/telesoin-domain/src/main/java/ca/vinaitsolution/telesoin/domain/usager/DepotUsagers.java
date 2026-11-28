@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.domain.usager;
 
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.InscriptionsDesUsagers;
 import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
 import ca.vinaitsolution.telesoin.domain.partage.Page;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
@@ -10,10 +11,20 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
-/** Port du registre des usagers. */
-public interface DepotUsagers {
+/**
+ * Port du registre des usagers.
+ *
+ * <p>Le registre répond aussi à la question étroite de l'inscription (C-2026-006) : une fiche lue dans
+ * l'établissement du contexte, et nulle part ailleurs, prouve que l'usager y est inscrit.
+ */
+public interface DepotUsagers extends InscriptionsDesUsagers {
 
     void enregistrer(Usager usager);
+
+    @Override
+    default boolean estInscrit(ContexteAutorisation contexte, IdentifiantUsager usager) {
+        return parIdentifiant(contexte, usager).isPresent();
+    }
 
     Optional<Usager> parIdentifiant(ContexteAutorisation contexte, IdentifiantUsager identifiant);
 
