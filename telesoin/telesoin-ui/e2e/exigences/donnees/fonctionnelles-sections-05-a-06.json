@@ -1706,6 +1706,18 @@
       ]
     },
     {
+      "id": "EF-5.4-5",
+      "critere": "5.4",
+      "titre": "réception depuis les systèmes sources réels de l’organisme",
+      "refus": false,
+      "applicable": false,
+      "motifNonApplicable": "essai contre les ADT réels du CH et le registre des décès (QR-24 : codes réels de type de patient et de disposition, PV1-19 dans A11 et A13) — systèmes de l’organisme",
+      "resteDansLaMatrice": [
+        "QR-24",
+        "A11"
+      ]
+    },
+    {
       "id": "EF-5.5-1",
       "critere": "5.5",
       "titre": "remplace une intervenante absente; l’avertissement exige un motif d’acceptation",
@@ -5530,6 +5542,17 @@
           "action": "etat",
           "nom": "file synchronisée au retour du réseau"
         }
+      ]
+    },
+    {
+      "id": "EF-6.9-5",
+      "critere": "6.9",
+      "titre": "synchronisation au retour du réseau sur un appareil réel",
+      "refus": false,
+      "applicable": false,
+      "motifNonApplicable": "mode avion d’un téléphone réel, construction native signée et distribuée (E-21) : démonstration sur appareil réel",
+      "resteDansLaMatrice": [
+        "appareil réel"
       ]
     }
   ]

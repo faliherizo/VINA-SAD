@@ -65,9 +65,9 @@ Reste (hors critère) : règles RFC 5545 mensuelles ou annuelles, géocodage du 
 | EF-5.4-2 | pilote | Alerte « Retour à domicile — Gagnon, Paul » | Constater l'absence de « Suspendre les services »; tenter d'écarter sans motif; puis avec « Services déjà repris » | **Refus** sans motif : « Écarter l'alerte » reste inactif; puis « Aucun changement de situation à décider. » et « Écarté par pilote.clinique … Services déjà repris » |
 | EF-5.4-3 | usager | — | Tenter `/changements-de-situation` | **Refus** : l'écran n'est pas atteint |
 | EF-5.4-4 | pilote | Hospitalisation « Roy, Jeanne » déjà décidée (services suspendus), puis **annulée par la source** (ADT^A11 de DCI_CHU, US-465) | Lire le changement annulé; constater « Prendre acte de l'annulation » inactif sans motif; écrire « Services à reprendre », prendre acte; afficher les changements décidés | « Annulé par DCI_CHU … Aucun service n'est suspendu, levé ni repris d'office »; la décision « Services suspendus par pilote.clinique » demeure, « Suspendre les services » n'est plus offert; **refus** sans motif (bouton inactif); après la prise d'acte, « Annulation prise en acte » dans « Messages », le changement quitte la liste à décider et se lit parmi les décidés : « Annulation prise en acte par pilote.clinique … — Services à reprendre » |
+| EF-5.4-5 | — | — | **Non applicable** | Motif : essai contre les systèmes sources réels de l'organisme (QR-24 : ADT du CH, registre des décès, codes réels de type de patient et de disposition, PV1-19 dans A11 et A13) |
 
-Reste hors logiciel : l'essai contre les systèmes sources réels de l'organisme (QR-24 : ADT du CH, registre des décès,
-codes réels de type de patient et de disposition, présence de PV1-19 dans A11 et A13) — la matrice le nomme. La
+Reste hors logiciel : l'essai contre les systèmes sources réels de l'organisme — cas EF-5.4-5, nommé par la matrice. La
 réception MLLP réelle des A11 et A13 est éprouvée côté serveur (`InterfacesHl7SurPostgresTest` › annulationDeBoutEnBout)
 et, de bout en bout réseau, par le banc VINA HL7 (`~/project/vina-banc-hl7`, scénarios `annulation-d-admission` et
 `annulation-de-sortie`, VBH-012) sur la pile en conteneurs.
@@ -230,17 +230,60 @@ courtier de production en haute disponibilité (ADR-0133).
 | EF-6.9-2 | pilote | Le service a changé depuis la lecture | Appliquer la saisie | **Refus** dans « Messages » : « a changé depuis votre lecture »; l'écran se relit |
 | EF-6.9-3 | pilote | Saisie en conflit | Écarter avec « Visite annulée par la famille » | « Saisie écartée par pilote.clinique » et le motif; la décision ne se reprend pas |
 | EF-6.9-4 📱 | intervenant (inf.roy) | Réseau coupé; une note et une confirmation mises en file; le serveur appliquera la note et mettra la confirmation **en conflit** (service changé depuis le téléchargement) | Rétablir le réseau, **sans aucun geste** | La file part d'elle-même (`POST /api/terrain/synchronisations`, les deux saisies); « Synchronisation terminée : 1 envoyée(s), 1 en conflit, 0 refusée(s), 0 en attente. »; « Note — Envoyée » et « Confirmation — En conflit : une tâche de réconciliation est ouverte » : rien n'est perdu, le bandeau hors ligne disparaît |
+| EF-6.9-5 | — | — | **Non applicable** | Motif : mode avion d'un téléphone réel, construction native signée et distribuée (E-21) : démonstration sur appareil réel |
 
-Reste hors logiciel : la démonstration sur appareil réel (mode avion d'un téléphone, construction native signée, E-21).
-La réconciliation du conflit par l'équipe est l'objet des cas EF-6.9-1 à EF-6.9-3.
+Reste hors logiciel : la démonstration sur appareil réel — cas EF-6.9-5. La réconciliation du conflit par l'équipe est l'objet des cas EF-6.9-1 à EF-6.9-3.
 
 ---
 
-## Synthèse
+## Sur la pile réelle — préalables et commandes (non exécuté)
+
+Ces essais exigent Docker. Ils n'ont pas tourné : la machine était occupée par une vérification complète.
+
+**Banc VINA HL7 → Télésoin (5.4, A11 et A13)** — l'API écoute un flux déclaré pour le banc, puis le banc émet :
+
+```sh
+# API : flux d'essai ouvert au banc (MSH-3 = VINA-BANC-HL7), écoute MLLP sur 2575
+TELESOIN_INTERFACES_HL7_ECOUTE=true TELESOIN_INTERFACES_HL7_FLUX_0_CODE=adt-banc \
+TELESOIN_INTERFACES_HL7_FLUX_0_ETABLISSEMENT=SQ-CN TELESOIN_INTERFACES_HL7_FLUX_0_PORT=2575 \
+TELESOIN_INTERFACES_HL7_FLUX_0_SOURCES_0=VINA-BANC-HL7 docker compose up -d   # port 2575 publié par l'API
+# Banc : l'hospitalisation, puis son annulation, pour un identifiant source porté à une fiche de démonstration
+cd ~/project/vina-banc-hl7 && VBH_JEU_DE_CODES=telesoin-essais java -jar vina-banc-hl7/target/vina-banc-hl7.jar \
+  emettre --scenario=hospitalisation,annulation-d-admission --hote=localhost --port=2575 --identifiant-patient=<PID-3>
+# Preuve réseau du banc, ses 26 cas contre le binaire réel
+cd ~/project/vina-banc-hl7 && VBH_TELESOIN_MLLP=localhost:2575 mvn -o -Dtest=PreuveReseauTelesoinTest verify
+```
+
+On lit ensuite `/changements-de-situation` : « Annulé par VINA-BANC-HL7 ». Préalables : le compose doit transmettre ces variables `TELESOIN_INTERFACES_HL7_*` au conteneur de l'API et publier
+son port 2575, et porter à une fiche de démonstration l'identifiant source émis, avec l'autorité CX-4 du référentiel
+`systeme-source`.
+
+**Cartographie (6.1, 6.2, 6.3, 6.6 : OSRM, VROOM, tuiles)** — préparation, puis câblage de l'API :
+
+```sh
+cd telesoin/bac-a-sable && ./preparer-les-routes.sh && docker compose up -d itineraires optimiseur
+cd .. && TELESOIN_FOND_DE_CARTE=/tuiles/rimouski.pmtiles docker compose --profile cartographie up -d --build
+TELESOIN_ROUTES_ITINERAIRES=http://host.docker.internal:5005 TELESOIN_ROUTES_OPTIMISEUR=http://host.docker.internal:3005 \
+TELESOIN_ROUTES_GEOCODEUR=<géocodeur au format Nominatim> docker compose up -d api
+```
+
+Deux préalables manquent encore : ils empêchent d'écrire un essai qui prouve quelque chose. Les quatre cas restent
+donc non applicables.
+
+1. **Géocodeur** : celui du bac à sable n'existe que dans les essais Java (table `adresses-rimouski.json`). Il n'est
+   pas dans le compose. Une instance Nominatim sur l'extrait de Rimouski ne géocoderait pas les adresses : cet extrait
+   ne porte que les voies carrossables, sans numéros. Il faut l'un ou l'autre :
+   - un extrait avec adresses pour Nominatim, qui est auto-hébergeable;
+   - un produit VINA de géocodage.
+2. **Données** : aucune équipe du jeu de démonstration n'a de visites à Rimouski, et ses adresses sont dans la
+   Capitale-Nationale, hors de l'extrait. Il faut un jeu de démonstration « routes » : équipe, intervenants, ports
+   d'attache et occurrences du jour aux adresses de l'extrait.
+
+
 
 Résultat de la dernière exécution (2026-11-28) :
 
-- web : ✔ **75 essais réussis** — 63 cas exercés à l'écran, 7 non applicables vérifiés à la matrice, 4 cas 📱 dont les
+- web : ✔ **77 essais réussis** — 63 cas exercés à l'écran, 9 non applicables vérifiés à la matrice, 4 cas 📱 dont les
   étapes sont vérifiées, et l'essai de cohérence (`E2E_PORT=4318 npx playwright test --project=exigences
   e2e/exigences/fonctionnelles/sections-05-a-06.spec.ts`);
 - application mobile : ✔ **5 essais réussis** — les 4 cas 📱 joués sur le rendu web d'Expo, réseau coupé puis rétabli,
@@ -255,7 +298,7 @@ l'application mobile.
 | 5.1 | ✅ | EF-5.1-1 à EF-5.1-4 | ✔ 4 |
 | 5.2 | ✅ | EF-5.2-1 à EF-5.2-3 | ✔ 3 |
 | 5.3 | ✅ | EF-5.3-1 à EF-5.3-3 | ✔ 3 |
-| 5.4 | 🟡 | EF-5.4-1 à EF-5.4-4 | ✔ 4 |
+| 5.4 | 🟡 | EF-5.4-1 à EF-5.4-4; EF-5.4-5 | ✔ 4; n. a. 1 |
 | 5.5 | ✅ | EF-5.5-1 à EF-5.5-3 | ✔ 3 |
 | 5.6 | ✅ | EF-5.6-1 à EF-5.6-4 | ✔ 4 |
 | 5.7 | ✅ | EF-5.7-1 à EF-5.7-4 | ✔ 4 |
@@ -272,5 +315,5 @@ l'application mobile.
 | 6.6 | 🟡 | EF-6.6-1 à EF-6.6-3; EF-6.6-4 | ✔ 3; n. a. 1 |
 | 6.7 | 🟡 | EF-6.7-1 à EF-6.7-3 | ✔ 3 |
 | 6.8 | 🟡 | EF-6.8-1, EF-6.8-2; EF-6.8-3 | ✔ 📱 2; n. a. 1 |
-| 6.9 | 🟡 | EF-6.9-1 à EF-6.9-3; EF-6.9-4 | ✔ 3; ✔ 📱 1 |
-| **21** | 12 ✅, 9 🟡 | **74 cas** | **67 exercés (63 web, 4 📱), 7 non applicables** |
+| 6.9 | 🟡 | EF-6.9-1 à EF-6.9-3; EF-6.9-4; EF-6.9-5 | ✔ 3; ✔ 📱 1; n. a. 1 |
+| **21** | 12 ✅, 9 🟡 | **76 cas** | **67 exercés (63 web, 4 📱), 9 non applicables** |

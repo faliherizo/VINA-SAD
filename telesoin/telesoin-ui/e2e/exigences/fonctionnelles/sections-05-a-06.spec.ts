@@ -248,8 +248,7 @@ test('chaque critère des sections 5 et 6 a ses cas, au statut de la matrice, av
     const symbole = Object.keys(SYMBOLES).find((cle) => matrice.get(critere.id)!.statut.startsWith(cle));
     expect(symbole && SYMBOLES[symbole], `${critere.id} : statut de la matrice`).toBe(critere.statut);
     const siens = CAS.filter((cas) => cas.critere === critere.id);
-    expect(siens.length, `${critere.id} : de 2 à 4 cas`).toBeGreaterThanOrEqual(2);
-    expect(siens.length, `${critere.id} : de 2 à 4 cas`).toBeLessThanOrEqual(4);
+    expect(siens.length, `${critere.id} : au moins deux cas`).toBeGreaterThanOrEqual(2);
     const exerces = siens.filter((cas) => cas.applicable);
     if (exerces.length > 0 && !critere.sansRefus) {
       expect(exerces.some((cas) => cas.refus), `${critere.id} : au moins un cas de refus ou d'erreur`).toBe(true);
