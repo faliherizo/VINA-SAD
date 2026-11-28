@@ -1,13 +1,16 @@
-id,indicateur,definition_sli,methode,echantillons,mesure,seuil,unite,fenetre,budget_erreur,mesurable_par_jmeter
-SLO-1,Disponibilité de l'API,Requêtes /api/** à statut < 500 ÷ requêtes totales,ratio,SLO-*,disponibilite,99.9,%,30 j glissants,43 min/mois,oui
-SLO-2,Disponibilité de bout en bout,Sondes synthétiques réussies ÷ sondes (1/min; 2 régions),ratio,—,disponibilite,99.9,%,30 j glissants,43 sondes,non
-SLO-3,Latence de lecture,p95 de la durée des GET /api/**,percentile,SLO-3,p95,800,ms,30 j glissants,5 % au-dessus,oui
-SLO-4,Latence d'écriture,p95 de la durée des POST/PUT/DELETE /api/**,percentile,SLO-4,p95,1500,ms,30 j glissants,5 % au-dessus,oui
-SLO-5,Synchronisation hors ligne,Lots acquittés sans erreur ÷ lots reçus,ratio,—,disponibilite,99.5,%,30 j glissants,0.5 %,non
-SLO-6,Fraîcheur du paramétrage,Délai publication → visibilité dans l'API,percentile,—,p99,60000,ms,30 j glissants,—,non
-SLO-7,Notifications,Notifications remises ÷ émises,ratio,—,disponibilite,99,%,30 j glissants,1 %,non
-SLO-8,Soutien,P1/P2 répondues dans le SLA ÷ P1/P2,ratio,—,disponibilite,100,%,mois civil,0,non
-SLO-9,Sauvegarde,Sauvegardes vérifiées ÷ planifiées,ratio,—,disponibilite,100,%,mois civil,0,non
-SLO-10,Restauration,Exercices réussis dans le RTO ÷ exercices,ratio,—,disponibilite,100,%,trimestre,0,non
-SLO-11,Débit d'ingestion soutenu,Mesures acceptées (202) par seconde sous la charge de référence,debit,SLO-4 · POST /api/ingestion,debit_min,20,req/s,durée de l'essai,—,oui
-SLO-12,Taux d'erreur applicatif sous charge,Réponses 5xx ÷ réponses pendant l'essai de charge,ratio,SLO-*,erreurs_max,0.1,%,durée de l'essai,—,oui
+id,indicateur,definition_sli,methode,echantillons,mesure,seuil,unite,fenetre,budget_erreur,mesurable_par_jmeter,classe,scenarios
+SLO-1,Disponibilité de l'API,Requêtes /api/** à statut < 500 ÷ requêtes totales,ratio,SLO-*,disponibilite,99.9,%,30 j glissants,43 min/mois,oui,,charge;inventaire
+SLO-2,Disponibilité de bout en bout,Sondes synthétiques réussies ÷ sondes (1/min; 2 régions),ratio,—,disponibilite,99.9,%,30 j glissants,43 sondes,non,,
+SLO-3,Latence de lecture,"p95 de la durée des lectures courantes (GET /api/** hors exports, authentification et points publics)",percentile,SLO-3,p95,800,ms,30 j glissants,5 % au-dessus,oui,lecture,charge;inventaire
+SLO-4,Latence d'écriture,"p95 de la durée des écritures (POST/PUT/PATCH/DELETE /api/** hors exports, authentification et points publics)",percentile,SLO-4,p95,1500,ms,30 j glissants,5 % au-dessus,oui,ecriture,charge;inventaire
+SLO-5,Synchronisation hors ligne,Lots acquittés sans erreur ÷ lots reçus,ratio,—,disponibilite,99.5,%,30 j glissants,0.5 %,non,,
+SLO-6,Fraîcheur du paramétrage,Délai publication → visibilité dans l'API,percentile,—,p99,60000,ms,30 j glissants,—,non,,
+SLO-7,Notifications,Notifications remises ÷ émises,ratio,—,disponibilite,99,%,30 j glissants,1 %,non,,
+SLO-8,Soutien,P1/P2 répondues dans le SLA ÷ P1/P2,ratio,—,disponibilite,100,%,mois civil,0,non,,
+SLO-9,Sauvegarde,Sauvegardes vérifiées ÷ planifiées,ratio,—,disponibilite,100,%,mois civil,0,non,,
+SLO-10,Restauration,Exercices réussis dans le RTO ÷ exercices,ratio,—,disponibilite,100,%,trimestre,0,non,,
+SLO-11,Débit d'ingestion soutenu,Mesures acceptées (202) par seconde sous la charge de référence,debit,SLO-4 · POST /api/ingestion,debit_min,20,req/s,durée de l'essai,—,oui,,charge
+SLO-12,Taux d'erreur applicatif sous charge,Réponses 5xx ÷ réponses pendant l'essai de charge,ratio,SLO-*,erreurs_max,0.1,%,durée de l'essai,—,oui,,charge;inventaire
+SLO-13,Latence des exports et traitements lourds,"p95 de la durée des exports, rapports, extractions et téléversements (classe export)",percentile,SLO-13,p95,5000,ms,30 j glissants,5 % au-dessus,oui,export,inventaire
+SLO-14,Latence de l'authentification,"p95 de la durée des opérations de session, second facteur, récupération et mot de passe (classe authentification)",percentile,SLO-14,p95,1200,ms,30 j glissants,5 % au-dessus,oui,authentification,inventaire
+SLO-15,Latence des points publics,"p95 de la durée des opérations ouvertes sans session : libellés de connexion, OData, webhooks, accusé de fin de contrat (classe public)",percentile,SLO-15,p95,800,ms,30 j glissants,5 % au-dessus,oui,public,inventaire

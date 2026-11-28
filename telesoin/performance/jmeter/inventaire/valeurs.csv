@@ -1,0 +1,8 @@
+parametre;valeur;raison
+usager;11111111-1111-4111-8111-111111111111;Usager de démonstration de l'établissement SQ-CN (donnees/usagers.csv)
+identifiantUsager;11111111-1111-4111-8111-111111111111;Même usager, sous le nom que lui donnent les contrôleurs de l'espace usager et du suivi
+etablissement;${__P(etablissement,SQ-CN)};L'établissement de la session : jamais un autre (cloisonnement)
+langue;fr;Langue livrée
+debut;${__time(yyyy-MM-dd,)};Période d'un jour
+fin;${__time(yyyy-MM-dd,)};Période d'un jour
+jour;${__time(yyyy-MM-dd,)};Aujourd'hui

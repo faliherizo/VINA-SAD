@@ -1,0 +1,5 @@
+operation,raison
+GET /api/administration/donnees/export,"SQL propre à PostgreSQL (col_description) : H2 du profil dev ne l'a pas; éprouvé sur PostgreSQL par les essais d'intégration"
+GET /api/rapports/dictionnaire-de-donnees,"SQL propre à PostgreSQL (col_description) : H2 du profil dev ne l'a pas"
+GET /api/rapports/dictionnaire-de-donnees/csv,"Même lecture du dictionnaire (col_description), servie en CSV"
+POST /api/soutien/demandes,"Compteur de billets en « insert … on conflict … returning » : syntaxe PostgreSQL que H2 refuse"

@@ -1,0 +1,8 @@
+echantillonneur,requetes,echecs,erreurs_5xx,part_2xx_pct,p50_ms,p90_ms,p95_ms,p99_ms,max_ms
+SLO-3 · GET /api/tableau-bord/alertes,45,0,0,100.0,31,160,232,1663,1663
+SLO-3 · GET /api/tableau-bord/cohorte,44,0,0,100.0,21,134,149,197,197
+SLO-3 · GET /api/taches,42,0,0,100.0,23,190,203,275,275
+SLO-3 · GET /api/usagers/{usager}/dossier,43,0,0,100.0,28,188,208,525,525
+SLO-3 · GET /api/utilisation/journal,25,0,0,100.0,38,108,221,1614,1614
+SLO-3 · GET /api/utilisation/licences,24,0,0,100.0,15,127,159,237,237
+SLO-4 · POST /api/ingestion/mesures,94,0,0,100.0,11,19,101,1195,1195

@@ -110,4 +110,24 @@ class CodesDeRefusSurServeurReelTest {
         assertThat(appeler("/actuator/health/readiness", null, null).getStatusCode())
                 .isEqualTo(HttpStatus.OK);
     }
+    @Test
+    @DisplayName("une identité d'en-têtes ne se dépose pas en session : le témoin renvoyé ne fait pas refuser la suite")
+    void identiteDEntetesSansSession() {
+        HttpHeaders entetes = new HttpHeaders();
+        entetes.set("X-Telesoin-Utilisateur", "inf.essai-de-charge");
+        entetes.set("X-Telesoin-Etablissement", "SQ-CN");
+        entetes.set("X-Telesoin-Roles", "ROLE_TS_INTERVENANT");
+        ResponseEntity<String> premiere = client.exchange("/api/tableau-bord/alertes", HttpMethod.GET,
+                new HttpEntity<>(entetes), String.class);
+        java.util.List<String> temoins = premiere.getHeaders().getOrDefault(HttpHeaders.SET_COOKIE, java.util.List.of());
+        temoins.forEach(temoin -> entetes.add(HttpHeaders.COOKIE, temoin.split(";", 2)[0]));
+
+        ResponseEntity<String> seconde = client.exchange("/api/tableau-bord/alertes", HttpMethod.GET,
+                new HttpEntity<>(entetes), String.class);
+
+        assertThat(premiere.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(temoins).as("aucune session ouverte pour une identité d'en-têtes")
+                .noneMatch(temoin -> temoin.startsWith("JSESSIONID="));
+        assertThat(seconde.getStatusCode()).isEqualTo(HttpStatus.OK);
+    }
 }

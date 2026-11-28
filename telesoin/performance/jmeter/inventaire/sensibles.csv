@@ -1,0 +1,10 @@
+motif;raison
+^(POST|PUT|PATCH|DELETE) /api/exploitation/etablissements/\{code\}/;Cycle de vie d'un établissement (clôture, destruction, clés, suspension, fédération, modules) : jamais sur un établissement réel
+^POST /api/conservation/epurations;Épuration et son approbation : destruction de dossiers échus
+^POST /api/administration/import-de-demarrage/execution$;Import de démarrage réel : écrit en masse dans l'établissement
+^POST /api/administration/referentiels/\{type\}/import$;Remplacement d'un référentiel par un fichier
+^POST /api/registre-usagers/(import|dossier-clinique/rapatriement)$;Import et rapatriement massifs d'usagers
+^(POST|PUT|DELETE) /api/second-facteur;Le compte de l'essai perdrait l'accès par mot de passe seul (mode session)
+^(POST|PUT|DELETE) /api/questions-de-recuperation;Questions de récupération du compte de l'essai
+^POST /api/session/mot-de-passe$;Le compte de l'essai changerait de mot de passe
+^PUT /api/administration/donnees/cle-du-destinataire$;Clé de chiffrement des remises de données de l'établissement
