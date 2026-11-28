@@ -39,7 +39,7 @@ import org.springframework.test.context.ActiveProfiles;
  * qu'une publication produirait sans rien écrire.
  */
 @SpringBootTest(properties = "spring.datasource.url="
-        + "jdbc:h2:mem:telesoin-protocoles;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH")
+        + "jdbc:h2:mem:telesoin-protocoles;DB_CLOSE_DELAY=-1;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH")
 @ActiveProfiles("dev")
 @DisplayName("Éditeur de protocoles")
 class EditeurProtocolesTest {

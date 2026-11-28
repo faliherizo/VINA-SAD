@@ -47,7 +47,7 @@ import org.springframework.test.context.ActiveProfiles;
  * contenu clinique, et l'accès à la messagerie suit le consentement comme le reste du dossier.
  */
 @SpringBootTest(properties = "spring.datasource.url="
-        + "jdbc:h2:mem:telesoin-parc;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH")
+        + "jdbc:h2:mem:telesoin-parc;DB_CLOSE_DELAY=-1;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH")
 @ActiveProfiles("dev")
 @DisplayName("Parc, rappels et messagerie")
 class ParcEtCommunicationTest {

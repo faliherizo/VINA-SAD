@@ -497,12 +497,14 @@ springdoc:
 
 ---
 # Développement local : base en mémoire, réinitialisée à chaque démarrage.
+# DB_CLOSE_DELAY=-1 : la base vit autant que la JVM. Sans lui, H2 la détruit dès que sa dernière connexion se ferme,
+# ce que fait le pool quand l'horloge recule (veille, resynchronisation), et l'application repart sur une base vide.
 spring:
   config:
     activate:
       on-profile: dev
   datasource:
-    url: jdbc:h2:mem:telesoin;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
+    url: jdbc:h2:mem:telesoin;DB_CLOSE_DELAY=-1;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
     username: telesoin
     password: telesoin
     driver-class-name: org.h2.Driver

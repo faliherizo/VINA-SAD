@@ -37,7 +37,7 @@ import org.springframework.web.socket.messaging.WebSocketStompClient;
         properties = {
                 "telesoin.tempsreel.origines=http://origine-declaree.test",
                 "spring.datasource.url="
-                        + "jdbc:h2:mem:telesoin-origines;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;"
+                        + "jdbc:h2:mem:telesoin-origines;DB_CLOSE_DELAY=-1;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;"
                         + "DEFAULT_NULL_ORDERING=HIGH"})
 @ActiveProfiles("dev")
 @DisplayName("Origine de la poignée de main temps réel")

@@ -34,7 +34,7 @@ import org.springframework.test.context.ActiveProfiles;
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {
-                "spring.datasource.url=jdbc:h2:mem:telesoin-auth;MODE=PostgreSQL;"
+                "spring.datasource.url=jdbc:h2:mem:telesoin-auth;DB_CLOSE_DELAY=-1;MODE=PostgreSQL;"
                         + "DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH",
                 // Les en-têtes sont éteints ici : c'est la configuration de production que ces
                 // essais éprouvent, et ils ne prouveraient rien s'ils pouvaient s'en passer.

@@ -28,7 +28,7 @@ import org.springframework.test.context.ActiveProfiles;
  * réellement paramétrable, et le journal reste cloisonné par établissement comme le reste.
  */
 @SpringBootTest(properties = "spring.datasource.url="
-        + "jdbc:h2:mem:telesoin-journal;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH")
+        + "jdbc:h2:mem:telesoin-journal;DB_CLOSE_DELAY=-1;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH")
 @ActiveProfiles("dev")
 @DisplayName("Journal d'utilisation")
 class JournalUtilisationTest {

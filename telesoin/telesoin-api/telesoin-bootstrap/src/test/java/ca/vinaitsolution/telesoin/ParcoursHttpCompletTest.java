@@ -40,7 +40,7 @@ import org.springframework.test.context.ActiveProfiles;
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {"spring.datasource.url="
-                + "jdbc:h2:mem:telesoin-parcours;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;"
+                + "jdbc:h2:mem:telesoin-parcours;DB_CLOSE_DELAY=-1;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;"
                 + "DEFAULT_NULL_ORDERING=HIGH",
             // Relais TURN déployé (ADR-0048) : le parcours vérifie ce que le serveur en annonce.
             "telesoin.media.relais.adresses=turn:relais.exemple.quebec:3478?transport=udp,"

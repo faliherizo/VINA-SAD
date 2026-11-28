@@ -47,7 +47,7 @@ import ca.vinaitsolution.telesoin.domain.partage.Role;
  * la donnée ne l'est jamais.
  */
 @SpringBootTest(properties = "spring.datasource.url="
-        + "jdbc:h2:mem:telesoin-cloisonnement;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;"
+        + "jdbc:h2:mem:telesoin-cloisonnement;DB_CLOSE_DELAY=-1;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;"
         + "DEFAULT_NULL_ORDERING=HIGH")
 @ActiveProfiles("dev")
 @DisplayName("Cloisonnement multi-locataire")

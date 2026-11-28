@@ -32,7 +32,7 @@ import org.springframework.test.context.ActiveProfiles;
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = "spring.datasource.url="
-                + "jdbc:h2:mem:telesoin-questions;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;"
+                + "jdbc:h2:mem:telesoin-questions;DB_CLOSE_DELAY=-1;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;"
                 + "DEFAULT_NULL_ORDERING=HIGH")
 @ActiveProfiles("dev")
 @DisplayName("Questions de récupération par HTTP")

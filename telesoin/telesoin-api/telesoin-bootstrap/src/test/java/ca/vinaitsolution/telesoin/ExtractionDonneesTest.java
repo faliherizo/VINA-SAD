@@ -36,7 +36,7 @@ import org.springframework.test.context.ActiveProfiles;
  * extraction à l'autre, et une extraction sans période est refusée plutôt que d'être servie.
  */
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:telesoin-extraction;MODE=PostgreSQL;"
+        "spring.datasource.url=jdbc:h2:mem:telesoin-extraction;DB_CLOSE_DELAY=-1;MODE=PostgreSQL;"
                 + "DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH",
         "telesoin.evaluation.sel-pseudonymisation=sel-de-test-suffisamment-long"})
 @ActiveProfiles("dev")
