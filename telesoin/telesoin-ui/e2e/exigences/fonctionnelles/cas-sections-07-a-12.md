@@ -108,6 +108,7 @@ Reste : provisionnement et licences des comptes partenaires (Q-8.2/8.3); liste d
 | EF-8.2-2 | intervenant puis partenaire | Rien n'est partagé par défaut | L'équipe ouvre « Ordonnance de pansements » au partenaire; le partenaire la télécharge | « rien n'est partagé par défaut »; puis document listé au portail et téléchargé (`ordonnance.pdf`) |
 | EF-8.2-3 | intervenant | — | Ouvrir `/portail-partenaire` | **Refus** : « Écran non accessible » |
 | EF-8.2-4 | partenaire | Compte non rattaché à un partenaire actif (simulé) | Ouvrir le portail | **Refus** du serveur affiché : « Votre compte n'est rattaché à aucun partenaire actif dont le type ouvre le portail… »; aucune demande listée |
+| EF-8.2-5 | intervenant puis partenaire | « Ordonnance de pansements » ouverte au partenaire | L'équipe retire le partage; le partenaire rouvre son portail | « partage retiré » dans les pièces ouvertes; au portail, « Aucun document partagé avec vous. » — le retrait vaut aussitôt |
 
 ### 8.3 🟡 Types de prestataires, séparation stricte, minimum nécessaire
 Reste : provisionnement et licences des comptes partenaires (Q-8.2/8.3) ⛔. Les règles par type sont administrées et appliquées (ADR-0141).
@@ -119,6 +120,7 @@ Reste : provisionnement et licences des comptes partenaires (Q-8.2/8.3) ⛔. Les
 | EF-8.3-3 | partenaire | `RENCONTRE` n'appartient à aucun de ses mandats (simulé) | Ouvrir l'occurrence | **Refus** : « Occurrence introuvable » |
 | EF-8.3-4 | pilote | Types semés EÉSAD et RPA | Ouvrir « Inscrire un partenaire »; lire les types | Types « … (EÉSAD) » et « Résidence privée pour aînés (RPA) » offerts |
 | EF-8.3-5 | administration | L'EÉSAD réglée, la RI jamais réglée (simulé) | Ouvrir `/regles-des-types-de-partenaires`; choisir la RI | « Un type que vous n'avez pas réglé n'ouvre rien »; la RI « n'a jamais été réglé », aucune plage d'accès |
+| EF-8.3-6 | partenaire | Le type du partenaire n'ouvre que les orientations (ADR-0141, simulé) | Ouvrir le portail | « Demandes orientées » seulement : ni « Écrire », ni « Signaler », ni visites à confirmer, disponibilités ou documents partagés |
 
 ### 8.4 🟡 Échanges bidirectionnels, statuts, acceptations/refus, commentaires, pièces jointes, disponibilités
 Reste : règle d'intégration des pièces déposées et **antivirus réel** (D-11, ADR-0089); API de système à système (QR-29).
@@ -130,6 +132,7 @@ Reste : règle d'intégration des pièces déposées et **antivirus réel** (D-1
 | EF-8.4-3 | partenaire puis pilote | Disponibilité de 3 places | Déclarer une période passée; puis du 24 au 30 nov., 0 place; le pilotage ouvre la fiche | **Refus** « … pour aujourd'hui ou plus tard. »; puis période listée; au répertoire, disponibilité du jour lisible |
 | EF-8.4-4 | partenaire puis intervenant | Mandat en cours | Déposer un exécutable renommé `.pdf`; puis un PDF; l'équipe le verse au dossier | **Refus** « … PDF, JPEG et PNG… »; puis « (en quarantaine) », « Antivirus : non analysé »; versée : « (acceptée et versée au dossier) » |
 | EF-8.4-5 | — | — | — | **NA** : antivirus retenu par l'organisme (ClamAV éprouvé en conteneur, ADR-0094) et API d'échange de système à système (émetteur de jetons de l'organisme) |
+| EF-8.4-6 | intervenant | Mandat en cours de EÉSAD de la Côte, signalement « Usager absent au domicile » | Prendre en charge sans suite; puis avec « Appel à la fille »; mettre fin au mandat avec le motif « Service terminé » | **Refus** : la prise en charge dit « quelle suite » donner; puis « pris en charge par inf.tremblay : Appel à la fille »; le mandat porte « Terminé le » |
 
 ### 8.5 🟡 Le partenaire confirme les services et signale écarts ou événements
 Reste : un service reconnu n'entre pas encore dans les services rendus ni dans la facturation (Q-7.6, règles des ententes).
@@ -139,7 +142,8 @@ Reste : un service reconnu n'entre pas encore dans les services rendus ni dans l
 | EF-8.5-1 | partenaire | Visite du mandat à confirmer (simulée) | « Confirmer la visite… »; « Réalisé »; confirmer | Version 1 — Réalisé, « Confirmation par le partenaire par eesad.julie » |
 | EF-8.5-2 | partenaire puis intervenant | Mandat en cours | Signaler sans nature; puis « Événement nécessitant un suivi »; l'équipe le prend en charge sans suite, puis avec | **Refus** « Un signalement a une nature et une description. »; signalement listé; **refus** « … quelle suite… »; puis « pris en charge par inf.tremblay : <suite> » |
 | EF-8.5-3 | partenaire puis intervenant | Mandat en cours | Déclarer un service daté du lendemain; puis de la veille; l'équipe le reconnaît | **Refus** « … pas à l'avance. »; puis « (en attente de l'établissement) »; reconnu |
-| EF-8.5-4 | — | — | — | **NA** : passage du service reconnu aux services rendus livré derrière un réglage éteint par défaut (ADR-0135); son allumage dépend des règles de facturation des ententes (9.1) |
+| EF-8.5-4 | partenaire puis intervenant | Réglage `facturerLesServicesDeclares` allumé (ADR-0135, US-519, simulé); occurrence du 2026-11-23 chez Tremblay, Louise, sans service rendu | Le partenaire déclare le service du 2026-11-23 (45 min); l'équipe le reconnaît; ouvrir le service rendu de l'occurrence | « (reconnu) » sur le mandat; le service rendu de l'occurrence : « Version 1 — Réalisé », saisi a posteriori par inf.tremblay, provenance « Service déclaré par le partenaire et reconnu par l'équipe : … » |
+| EF-8.5-5 | — | — | — | **NA** : le choix d'allumer le réglage revient à l'organisme, selon les règles de facturation des ententes (9.1) |
 
 ### 8.6 ✅ Notifier les partenaires : nouvelles demandes, modifications, échéances, actions requises
 Reste : courriel de la fiche comme destinataire à valider; relais SMTP de l'établissement à configurer.
@@ -166,6 +170,7 @@ Reste : format réel des factures et grilles tarifaires à recevoir de l'organis
 | EF-9.1-6 | pilote | Aucun format configuré | `/formats-de-factures` : décrire un format pour l'EÉSAD (séparateur « \| », sans en-tête, positions, JJ/MM/AAAA, cents, minutes, codes de service); l'essayer sur un fichier; le mettre en vigueur avec un motif | Version 1 inscrite; essai réussi avec l'aperçu des lignes; version « En vigueur »; l'historique en garde le motif |
 | EF-9.1-7 | pilote | Version jamais essayée | Essayer un fichier dont une ligne est fautive | Essai en échec nommant la ligne; « Mettre en vigueur » reste désactivé |
 | EF-9.1-8 | intervenant | — | Ouvrir `/formats-de-factures` | **Refus** : « Écran non accessible » |
+| EF-9.1-9 | pilote | Grille CSV de EÉSAD de la Côte dont la ligne 3 cite une entente inconnue (US-469, simulé) | Essayer à blanc; corriger, réessayer; mettre en vigueur avec le motif « Grille 2027 » | **Refus** « Ligne 3 : Entente « E-9 » inconnue pour ce prestataire. », « Mettre en vigueur » absent; puis « Version 1 : 1 tarif(s), par pilote.clinique » |
 
 ## Section 10 — Communications
 
@@ -202,7 +207,7 @@ Reste : détail offert par le seul rapport des délais; pas de filtre par progra
 | EF-11.2-4 | pilote | idem | « Voir le détail » d'une ligne | Détail ouvert et focalisé, demande liée à sa fiche |
 
 ### 11.3 🟡 Dictionnaire de données et exploitation autonome
-Livré (ADR-0098) : comptes de lecture, flux OData, constructeur de rapports — éprouvés par `scenarios/exploitation-autonome-des-donnees.spec.ts`. Reste : démonstration avec l'outil de BI de l'organisme; choix des trois paramètres d'activation (D-08).
+Livré (ADR-0098) : comptes de lecture, flux OData, constructeur de rapports — éprouvés par `scenarios/exploitation-autonome-des-donnees.spec.ts` et, dans cette campagne, par EF-11.3-5 et EF-11.3-6. Reste : démonstration avec l'outil de BI de l'organisme; choix des trois paramètres d'activation (D-08).
 
 | Id | Compte | Préconditions | Actions | Résultat attendu |
 |---|---|---|---|---|
@@ -210,6 +215,8 @@ Livré (ADR-0098) : comptes de lecture, flux OData, constructeur de rapports —
 | EF-11.3-2 | pilote | — | Chercher « zzz » | « Aucune table ne correspond à « zzz ». » |
 | EF-11.3-3 | usager | — | Ouvrir `/dictionnaire-de-donnees` | **Refus** : « Écran non accessible » |
 | EF-11.3-4 | — | — | — | **NA** : création autonome avec l'outil de BI de l'organisme — outil externe |
+| EF-11.3-5 | pilote | Constructeur activé, vue « demandes » | Composer (service, état, filtre « heures avant la première intervention » au plus 5, compte par combinaison); afficher; enregistrer « Demandes rapides par service » partagé à l'établissement; l'enregistrer de nouveau sous le même nom | Résultat en tableau (« Soins de plaie », 2); rapport listé « partagé à l'établissement »; **refus** « déjà un rapport nommé » |
+| EF-11.3-6 | exploitation | Aucun compte de lecture | Ouvrir un compte « powerbi » pour SQ-CN; remettre le mot de passe; rouvrir le même; révoquer | « Compte bi_sq_cn_powerbi ouvert », mot de passe montré une fois avec l'adresse OData; **refus** « existe déjà »; « Révoqué » |
 
 ### 11.4 ✅ Dictionnaire configurable des interventions et services, harmonisé aux nomenclatures
 Reste : codes I-CLSC à saisir par l'établissement; jonction directe avec les lignes de rapport (lot J).
@@ -246,11 +253,14 @@ Reste : appliquer les mêmes mécanismes à chaque nouvel objet SAD; les flux ne
 
 ## Synthèse critère → cas → résultat
 
-Résultat de `E2E_PORT=4313 npx playwright test --project=exigences e2e/exigences/fonctionnelles/sections-07-a-12.spec.ts`.
+Résultat de `E2E_PORT=4318 npx playwright test --project=exigences e2e/exigences/fonctionnelles/sections-07-a-12.spec.ts`.
 « NA » : cas non applicable, dont l'essai vérifie que la matrice nomme toujours le reste.
 
-Dernière exécution (2026-11-24) : **80 essais réussis** — 72 cas joués à l'écran, 7 cas non applicables vérifiés à la
-matrice, et l'essai de cohérence (matrice ↔ données ↔ ce fichier). Aucun essai affaibli.
+Dernière exécution (2026-11-28) : **93 essais réussis** sur 92 cas — 86 cas joués à l'écran, 6 cas non applicables
+vérifiés à la matrice, et l'essai de cohérence (matrice ↔ données ↔ ce fichier). Aucun essai affaibli. Ils ont été
+exécutés en trois passes. La suite entière a donné 90 réussis. EF-8.3-6, EF-9.1-9, EF-8.5-5 et la cohérence, ajoutés
+ensuite, ont donné 4 réussis. EF-8.5-4 a réussi après correction de sa simulation : l'adresse de la décision se termine
+par `/decision`.
 
 Défauts de l'application révélés et corrigés en chemin :
 
@@ -271,16 +281,16 @@ Défauts de l'application révélés et corrigés en chemin :
 | 7.5 | ✅ | EF-7.5-1 à 3 | ✅ réussi |
 | 7.6 | 🟡 | EF-7.6-1 à 7 | ✅ réussi |
 | 8.1 | ✅ | EF-8.1-1 à 4 | ✅ réussi |
-| 8.2 | 🟡 | EF-8.2-1 à 4 | ✅ réussi |
-| 8.3 | 🟡 | EF-8.3-1 à 4 | ✅ réussi |
-| 8.4 | 🟡 | EF-8.4-1 à 4, EF-8.4-5 (NA) | ✅ réussi + NA vérifié à la matrice |
-| 8.5 | 🟡 | EF-8.5-1 à 3, EF-8.5-4 (NA) | ✅ réussi + NA vérifié à la matrice |
+| 8.2 | 🟡 | EF-8.2-1 à 5 | ✅ réussi |
+| 8.3 | 🟡 | EF-8.3-1 à 6 | ✅ réussi |
+| 8.4 | 🟡 | EF-8.4-1 à 4, EF-8.4-6, EF-8.4-5 (NA) | ✅ réussi + NA vérifié à la matrice |
+| 8.5 | 🟡 | EF-8.5-1 à 4, EF-8.5-5 (NA) | ✅ réussi + NA vérifié à la matrice |
 | 8.6 | ✅ | EF-8.6-1 à 3, EF-8.6-4 (NA) | ✅ réussi + NA vérifié à la matrice |
-| 9.1 | 🟡 | EF-9.1-1 à 4, EF-9.1-6 à 8, EF-9.1-5 (NA) | ✅ réussi + NA vérifié à la matrice |
+| 9.1 | 🟡 | EF-9.1-1 à 4, EF-9.1-6 à 9, EF-9.1-5 (NA) | ✅ réussi + NA vérifié à la matrice |
 | 10.1 | ✅ | EF-10.1-1 à 3, EF-10.1-4 (NA) | ✅ réussi + NA vérifié à la matrice |
 | 11.1 | ✅ | EF-11.1-1 à 4 | ✅ réussi |
 | 11.2 | ✅ | EF-11.2-1 à 4 | ✅ réussi |
-| 11.3 | 🟡 | EF-11.3-1 à 3, EF-11.3-4 (NA) | ✅ réussi + NA vérifié à la matrice |
+| 11.3 | 🟡 | EF-11.3-1 à 3, EF-11.3-5 et 6, EF-11.3-4 (NA) | ✅ réussi + NA vérifié à la matrice |
 | 11.4 | ✅ | EF-11.4-1 à 4 | ✅ réussi |
 | 12.1 | ✅ | EF-12.1-1 à 3 | ✅ réussi |
 | 12.2 | ✅ | EF-12.2-1 à 4 | ✅ réussi |

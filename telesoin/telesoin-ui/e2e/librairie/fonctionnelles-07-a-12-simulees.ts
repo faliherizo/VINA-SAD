@@ -1,7 +1,9 @@
 import { Page, Route } from '@playwright/test';
 
 import { identiteDuScenario } from './connexion';
-import { EESAD, MANDAT_EN_COURS, ORIENTATION_RECUE, TOUTES_LES_FONCTIONS } from './partenaires-simules';
+import grille from '../donnees/grille-tarifaire.json' with { type: 'json' };
+import regles from '../donnees/regles-des-types-de-partenaires.json' with { type: 'json' };
+import { EESAD, MANDAT_EN_COURS, ORIENTATION_RECUE, TOUTES_LES_FONCTIONS, restreindreLePortail } from './partenaires-simules';
 import { VISITE, activerLesMecanismesAPreuve } from './services-rendus-simules';
 
 /**
@@ -42,6 +44,8 @@ const NOM_RETENU = 'Renseignements retenus : l\'usager n\'admet pas le partage a
 const refus = (route: Route, statut: number, detail: string) =>
   route.fulfill({ status: statut, contentType: 'application/problem+json', json: { status: statut, detail } });
 const estPartenaire = () => (identiteDuScenario()?.roles ?? []).includes('ROLE_TS_PARTENAIRE');
+/** La déclaration décidée : l'avant-dernier segment de « …/services-declares/{declaration}/decision ». */
+const declarationDe = (route: Route) => decodeURIComponent(new URL(route.request().url()).pathname.split('/').at(-2) ?? '');
 const identifiantDe = (route: Route) => decodeURIComponent(new URL(route.request().url()).pathname.split('/').pop() ?? '');
 
 interface Prevue {
@@ -175,7 +179,69 @@ async function mecanismesAPreuve(page: Page): Promise<void> {
   activerLesMecanismesAPreuve(page);
 }
 
+/** Occurrence du 2026-11-23 chez Tremblay, Louise, issue de la demande du mandat, sans service rendu (critère 8.5). */
+export const OCCURRENCE_DU_SERVICE_DECLARE = 'e3100000-0000-4000-8000-000000000085';
+
+/** Provenance que le domaine inscrit au service rendu né d'une déclaration reconnue (`ServiceDeclareReconnu`). */
+const PROVENANCE_DU_SERVICE_DECLARE = 'Service déclaré par le partenaire et reconnu par l\'équipe : ';
+
+/**
+ * Critère 8.5 (ADR-0135, US-519) : l'établissement a allumé `facturerLesServicesDeclares`. Le service déclaré que
+ * l'équipe reconnaît devient le service rendu de l'occurrence du même jour : réalisé, du début prévu pendant la durée
+ * déclarée, saisi a posteriori par la personne qui l'a reconnu, la déclaration citée en provenance. La décision
+ * elle-même reste celle de la doublure commune (`route.fallback`).
+ */
+async function servicesDeclaresRattaches(page: Page): Promise<void> {
+  const prevue: Prevue = { occurrence: OCCURRENCE_DU_SERVICE_DECLARE, jour: '2026-11-23', usager: 'Tremblay, Louise',
+    lieu: '12, rue de la Mer, Gaspé', mecanismes: ['PAR_L_INTERVENANT'], naturesAJustifier: TOUTES_LES_NATURES_A_JUSTIFIER };
+  const versions: Record<string, unknown>[] = [];
+  await page.route('**/api/mandats-partenaires/*/services-declares/*/decision', async (route) => {
+    const saisie = (route.request().postDataJSON() ?? {}) as Record<string, unknown>;
+    if (route.request().method() === 'POST' && saisie['reconnu'] === true && versions.length === 0) {
+      const realise = STATUTS[0];
+      versions.push({ numero: 1, statut: { id: realise.id, libelle: realise.libelle }, nature: realise.nature,
+        service: SOINS_INFIRMIERS, debut: `${prevue.jour}T09:00:00`, fin: `${prevue.jour}T09:45:00`, dureeMinutes: 45,
+        lieu: prevue.lieu, taches: [], motif: null, precision: null,
+        auteur: identiteDuScenario()?.identifiant ?? 'inf.tremblay', le: '2026-11-24T11:00:00',
+        mecanisme: 'SAISIE_ADMINISTRATIVE', provenance: PROVENANCE_DU_SERVICE_DECLARE + declarationDe(route),
+        motifDeCorrection: null, decision: null, situation: 'EN_VIGUEUR' });
+    }
+    return route.fallback();
+  });
+  await page.route(`**/api/services-rendus/occurrences/${OCCURRENCE_DU_SERVICE_DECLARE}`, (route) =>
+    route.fulfill({ json: vueDeLOccurrence(prevue, versions) }));
+}
+
+/** Critère 8.3 (ADR-0141, CE-E6) : le type du partenaire n'ouvre au portail que les orientations. */
+async function portailRestreintAuxOrientations(page: Page): Promise<void> {
+  restreindreLePortail(page, regles.portailRestreint);
+}
+
+/**
+ * Critère 9.1 (US-469) : l'essai à blanc d'une grille tarifaire refuse d'abord une ligne (entente inconnue), puis passe;
+ * la mise en vigueur crée la version 1 (`donnees/grille-tarifaire.json`, mêmes réponses que le domaine).
+ */
+async function grilleTarifaire(page: Page): Promise<void> {
+  const versions: object[] = [];
+  let premierEssai = true;
+  await page.route('**/api/facturation/partenaires/*/grilles/essai', (route) => {
+    const reponse = premierEssai ? grille.essaiRefuse : grille.essaiAccepte;
+    premierEssai = false;
+    return route.fulfill({ json: reponse });
+  });
+  await page.route('**/api/facturation/partenaires/*/grilles', (route) => {
+    if (route.request().method() === 'POST') {
+      versions.push(grille.version);
+      return route.fulfill({ status: 201, json: grille.version });
+    }
+    return route.fulfill({ json: versions });
+  });
+}
+
 const SIMULATIONS = {
+  servicesDeclaresRattaches,
+  portailRestreintAuxOrientations,
+  grilleTarifaire,
   mecanismesAPreuve,
   confirmationParLePartenaire,
   justificationParametree,
