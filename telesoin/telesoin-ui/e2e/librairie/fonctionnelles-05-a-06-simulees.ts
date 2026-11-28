@@ -1,7 +1,11 @@
 import { Page } from '@playwright/test';
 
+import annule from '../donnees/changement-annule.json' with { type: 'json' };
 import { simulerLApi } from './api-simulee';
+import { simulerLesInterfaces } from './interfaces-simulees';
 import { TACHE_SYNCHRONISATION } from './reconciliation-simulee';
+import { RELEVE_DES_ANOMALIES } from './routes-simulees';
+import { simulerLeTempsReel } from './temps-reel-simule';
 
 /**
  * Simulations propres aux cas fonctionnels des sections 5 et 6 du Devis
@@ -76,7 +80,56 @@ async function modificationDeRouteRefusee(page: Page): Promise<void> {
   }));
 }
 
+/**
+ * Hospitalisation déjà décidée (services suspendus), puis annulée par sa source : ADT^A11 de DCI_CHU (critère 5.4,
+ * US-465). Mêmes données que `scenarios/interfaces.spec.ts`; déclarées après le double, elles s'ajoutent aux siennes.
+ */
+async function changementAnnuleParLaSource(page: Page): Promise<void> {
+  await simulerLesInterfaces(page, [structuredClone(annule)]);
+}
+
+/** File individuelle des notifications de la personne connectée (ADR-0095). */
+const FILE_DES_NOTIFICATIONS = '/user/queue/notifications';
+
+/**
+ * L'avis que la veille de l'agenda dépose (critère 6.7, ADR-0109) : le sujet `INTERVENTION_A_PLANIFIER` et son texte,
+ * fixés par `SujetDeNotification` — sans usager, ni lieu, ni heure.
+ */
+const AVIS_DE_LA_VEILLE = {
+  identifiant: 'b6700000-0000-4000-8000-000000000003',
+  sujet: 'INTERVENTION_A_PLANIFIER',
+  titre: 'Une intervention reste à planifier',
+  corps: "Ouvrez l'écran des routes pour voir les anomalies.",
+  lien: '/routes',
+  le: '2026-11-24T09:15:00',
+};
+
+/** L'intervention que la veille a trouvée sans intervenant : son intervenant a quitté l'équipe. */
+const ANOMALIE_DE_LA_VEILLE = {
+  occurrence: 'o7000000-0000-4000-8000-000000000004', jour: '2026-11-25', debut: '2026-11-25T14:00',
+  lieu: '25, rue Saint-Germain, Rimouski', nature: 'NON_ASSIGNEE', enClair: 'Intervention prévue que personne ne tient',
+  intervenant: null, autre: null, raison: null,
+};
+
+/**
+ * Passage de la veille de l'agenda hors de tout calcul de plan (critère 6.7, ADR-0109) : le courtier temps réel
+ * publie son avis dès que l'application s'abonne à la file de la personne, et le relevé des anomalies compte
+ * désormais l'intervention que personne ne tient. Le déclenchement de la veille est éprouvé côté serveur
+ * (`VeilleDeLaPlanificationSurPostgresTest`); ce cas en éprouve l'effet visible.
+ */
+async function avisDeLaVeille(page: Page): Promise<void> {
+  const courtier = await simulerLeTempsReel(page);
+  void courtier.attendreLAbonnement(FILE_DES_NOTIFICATIONS)
+    .then(() => courtier.publier(FILE_DES_NOTIFICATIONS, AVIS_DE_LA_VEILLE))
+    // Sans abonnement, l'avis n'est jamais publié : c'est l'étape « voir » du cas qui échoue, en le disant.
+    .catch(() => undefined);
+  await page.route('**/api/planification/equipes/*/anomalies', (route) => route.fulfill({ json: {
+    ...RELEVE_DES_ANOMALIES, anomalies: [...RELEVE_DES_ANOMALIES.anomalies, ANOMALIE_DE_LA_VEILLE] } }));
+}
+
 /** Simulations nommées par les cas (champ « simulations » des données), appliquées après le double commun. */
 export const SIMULATIONS_NOMMEES: Readonly<Record<string, (page: Page) => Promise<void>>> = {
   'modification-de-route-refusee': modificationDeRouteRefusee,
+  'changement-annule-par-la-source': changementAnnuleParLaSource,
+  'avis-de-la-veille': avisDeLaVeille,
 };

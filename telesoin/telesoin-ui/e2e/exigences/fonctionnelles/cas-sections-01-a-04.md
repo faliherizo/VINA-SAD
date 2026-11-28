@@ -41,9 +41,11 @@ Demandes fictives : `{urgente}` = `d0000001-…-000000000001`, `{suivie}` = `d00
 | EF-1.2-2 | administration | `/libelles-de-l-interface` | Renommer le menu « Administration » en « Gestion », puis revenir au libellé livré | La navigation affiche « Gestion », puis de nouveau « Administration »; l'historique garde les deux gestes. |
 | EF-1.2-3 | administration | `/parametres` | Fixer `motDePasseLongueurMinimale` à 16 maintenant, puis à 20 au 2027-01-01 | « Paramètre fixé », valeur en vigueur 16, valeur à venir 20, « Historique (2) ». |
 | EF-1.2-4 | intervenant | — | Ouvrir `/referentiels` | **Refus** : l'écran d'administration ne s'ouvre pas pour un intervenant. |
+| EF-1.2-5 | pilote | `/services-rendus` en français | Choisir « English » dans l'en-tête; ouvrir `/demandes` | « Services rendered », page annoncée `lang="en"`, navigation « Main navigation », bouton « Français » annoncé en français; le choix est retenu : « Service requests » sur l'écran suivant. |
 
-Reste : libellés propres à chaque écran encore dans les gabarits; interface servie en français seulement; 2
-énumérations métier codées (`Role`, `NiveauAlerte`); règles hors formulaires limitées; DYN-06.
+Reste : restent en français, annoncés `lang="fr"`, les contenus saisis par des personnes, les descriptions du
+dictionnaire de données, les refus du domaine pas encore passés aux clés et les notes de version sans version anglaise
+complète (matrice). L'interface anglaise est éprouvée par EF-1.2-5.
 
 ### 1.3 — Paramètres distincts par territoire ou unité administrative · ✅
 
@@ -132,8 +134,10 @@ Reste : format, transport et nomenclature réels d'I-CLSC (QR-24); essai contre 
 | EF-3.1-2 | pilote | Fusion déjà décidée | Annuler la fusion avec le motif « Deux personnes : jumeaux » | « Fusion annulée ». |
 | EF-3.1-3 | intervenant | `/registre-usagers`, onglet « Dossier clinique » | Chercher, puis comparer une fiche déjà au registre | « Déjà au registre »; les écarts sont montrés champ par champ avant tout rapatriement. |
 | EF-3.1-4 | intervenant | `/registre-usagers`, « Nouvelle fiche » | Saisir un NAM qui ne passe pas la clé, puis un NAM valide | **Refus** : « ne passe pas la clé de contrôle », création désactivée; puis activée. |
+| EF-3.1-5 | pilote | `/faits-iclsc` : une demande (Tremblay, Louise) et un identifiant (Gagnon, Paul) reçus d'I-CLSC | Écarter la demande sans motif, puis avec « Demande déjà saisie »; porter l'identifiant à la fiche | **Refus** : « Écarter » désactivé sans motif; puis « Aucun fait reçu d'I-CLSC à décider. »; parmi les décidés, « Écarté par pilote.clinique … Demande déjà saisie ». |
+| EF-3.1-6 | inscription | `/registre-usagers`, onglet « Index patient »; l'index ne répond pas à la première interrogation | Interroger l'index (Tremblay, Louise) deux fois; inscrire la personne proposée | **Refus** dit : l'index « ne répond pas »; puis deux personnes, l'écart « Prénom — index : Lise; registre : Lise-Anne »; « Fiche créée depuis l'index patient. » |
 
-Reste : essai contre l'index régional (QR-24, externe); identifiants I-CLSC reçus d'I-CLSC.
+Reste : essai contre l'index régional et contre I-CLSC réels (QR-24 : protocole, autorité, format), externe. La réception d'I-CLSC et l'index patient sont éprouvés par EF-3.1-5 et EF-3.1-6.
 
 ### 3.2 — Fiche usager · ✅
 
@@ -187,8 +191,9 @@ Reste : essai contre l'index régional (QR-24, externe); identifiants I-CLSC re�
 | EF-3.7-2 | intervenant | Idem | Joindre `resume.pdf` titré « Résumé de sortie », puis le télécharger | La pièce est listée; le téléchargement rend `resume.pdf`. |
 | EF-3.7-3 | intervenant | Une pièce jointe | La retirer avec le motif « Mauvais usager » | « Retirée par inf.tremblay »; plus de téléchargement offert. |
 | EF-3.7-4 | pilote | Dossier de santé `{sante}` | Lire les pièces | **Refus** : lecture seule, « Joindre au dossier » n'est pas offert. |
+| EF-3.7-5 | intervenant | Dossier de santé `{sante}`, antivirus branché (simulé) | Joindre un PDF sain, puis un fichier infecté, puis une pièce que l'antivirus n'a pas pu analyser | « Antivirus : aucune menace détectée »; **refus** « L'antivirus a détecté une menace dans ce fichier », rien n'est joint; la pièce non analysée porte « Non analysée » et « Service antivirus indisponible ». |
 
-Reste : stockage réel (QR-19, externe); conservation par catégorie; antivirus retenu par l'organisme (ClamAV éprouvé en conteneur, D-11, ADR-0094).
+Reste : compte de stockage réel (QR-19, externe); durées par catégorie documentaire à fixer par l'établissement (Q-16.19 — mécanisme livré, ADR-0138); antivirus retenu par l'organisme (ClamAV éprouvé en conteneur, D-11, ADR-0094). Le verdict antivirus à l'écran est éprouvé par EF-3.7-5.
 
 ### 3.8 — Export complet du dossier · 🟡
 
@@ -198,8 +203,9 @@ Reste : stockage réel (QR-19, externe); conservation par catégorie; antivirus 
 | EF-3.8-2 | pilote | Fiche `{fiche}` | Choisir FHIR R4, exporter | Fichier `….fhir.json`; empreinte du Bundle annoncée. |
 | EF-3.8-3 | pilote | Fiche `{refuse}` | Exporter | **Refus** en clair : « L'export du dossier a échoué », « Vous n'avez pas la permission d'exporter ce dossier ». |
 | EF-3.8-4 | intervenant | Fiche `{fiche}` | Lire la fiche | **Refus** : « Exporter le dossier » n'est pas offert. |
+| EF-3.8-5 | administration | `/conservation`; durée et lieu d'archivage non déclarés (ADR-0138) | Lire les réglages d'archivage; consigner une règle « Archiver » de 120 mois | « Non déclaré », « L'archivage est refusé tant que ces réglages manquent »; **refus** : les réglages d'archivage de l'établissement sont incomplets. |
 
-Reste : format d'archivage à confirmer (PDF/A, FHIR, CDA); règles d'archivage de l'établissement non paramétrées.
+Reste : format d'archivage à confirmer (question 3.8 : PDF/A, FHIR, CDA); valeurs de durée et de lieu d'archivage à déclarer par l'établissement (Q-16.19 — réglables depuis ADR-0138, refus éprouvé par EF-3.8-5); entrepôt d'archives réel (ADR-0133).
 
 ---
 
@@ -213,8 +219,9 @@ Reste : format d'archivage à confirmer (PDF/A, FHIR, CDA); règles d'archivage 
 | EF-4.1-2 | intervenant | Dossier `{dossier}`, un seul type de note permis | Lire la liste « Nature » | Seul « Appel téléphonique » est proposé. |
 | EF-4.1-3 | intervenant | Dossier `{dossier}`, aucun type permis | Lire le bloc de consignation | « Aucun type de note ne vous est permis ». |
 | EF-4.1-4 | intervenant | — | Ouvrir `/regles-de-consignation` | **Refus** : l'écran ne s'ouvre pas. |
+| EF-4.1-5 | intervenant | Dossier de santé `{sante}`; la règle ouvre au champ d'exercice les allergies et les consultations seulement (US-452) | Lire les problèmes, les allergies, la médication | Problèmes et médication lus, sans « Consigner un problème » ni « Consigner un médicament » ni « Arrêter »; « Consigner une allergie » offert. |
 
-Reste : éléments du dossier de santé sous leur seule permission, sans règle par champ d'exercice.
+Reste : confirmation de l'organisme (D-02) — quels éléments sont des « observations » et quel partage des champs d'exercice il retient; rien n'est semé. La règle par champ d'exercice est éprouvée par EF-4.1-1 et EF-4.1-5.
 
 ### 4.2 — Plans (PTI, PI, PII, PSI…) · 🟡
 
@@ -225,8 +232,9 @@ Reste : éléments du dossier de santé sous leur seule permission, sans règle 
 | EF-4.2-3 | intervenant | PTI lu | Réviser : élément 1 atteint, élément 2 cessé (motif) | « Version 3 enregistrée. », « 1 atteint, 1 cessé ». |
 | EF-4.2-4 | pilote | PTI lu | Lire | **Refus** : ni « Ouvrir un plan » ni « Réviser le plan ». |
 | EF-4.2-5 | intervenant | PTI lu (découle de la demande urgente de Boucher, Sophie) | Suivre le lien de la demande, puis celui du plan issu; ouvrir un PI en choisissant la même demande | Le plan nomme « Soins infirmiers — Soins de plaie… »; la demande liste « Plans d’intervention issus de la demande » et le lien ramène au PTI; le PI s'enregistre (« Plan ouvert, version 1 enregistrée. ») et nomme sa demande. |
+| EF-4.2-6 | pilote | `/plans-d-intervention`, aucun gabarit importé | Choisir le gabarit de départ du PTI (`telesoin/gabarits-de-plan/pti-oiiq.json`), lire l'aperçu, importer, l'activer pour le PTI | « Aucun gabarit importé »; l'aperçu dit les rubriques obligatoires et « À confirmer par l'organisme »; « version 1 » importée; « Suit « Plan thérapeutique infirmier (PTI) — structure OIIQ », version 1. » |
 
-Reste : gabarits normés non confirmés.
+Reste : confirmation par l'organisme que les gabarits de départ (PTI de l'OIIQ, PII et PSI ministériels) reproduisent ses formats normés (point ambigu 4.2), externe; inscriptions en registre absentes de la lecture mobile hors ligne. L'import et l'activation d'un gabarit sont éprouvés par EF-4.2-6.
 
 ### 4.3 — Formulaires configurables (obligatoires, listes, calculs, conditions, validations croisées) · ✅
 
@@ -278,6 +286,7 @@ Reste : gabarits normés non confirmés.
 | EF-4.8-3 | pilote | Document à cosigner | Refuser sans motif, puis avec « Objectif imprécis » | **Refus** : « Indiquez le motif du refus »; puis « Refusé — à corriger par ajout ». |
 | EF-4.8-4 | administration | `/signatures/regles` | Publier une règle sans motif, puis avec motif | **Refus** : « Indiquez le motif du changement »; puis la version publiée est listée. |
 | EF-4.8-5 | intervenant | Version 1 du PTI signée et cosignée, scellée par VinaSign (ADR-0093) | Lire la version 1, « Vérifier la signature » | « Contenu intact »; chaque acte : sceau valide (VinaSign), horodaté par une autorité tierce, niveau CAdES-B-T. |
+| EF-4.8-6 | intervenant | PTI de Boucher, Sophie, règle exigeant la signature personnelle (ADR-0126); VinaSign simulé | Signer le document, confirmer son identité, signer dans la fenêtre de VinaSign; vérifier la signature | « exige la signature personnelle dans VinaSign (niveau renforce) »; fenêtre « Signer avec VinaSign »; « Signé — cosignature attendue »; la vérification dit « signé en personne dans VinaSign le 2026-11-26 10:00 (enveloppe …) ». |
 
 Reste : niveau de signature au sens de la LCCJTI non décidé (le sceau VinaSign est un cachet de plateforme horodaté,
 non une signature personnelle certifiée); démonstration de l'écran sur la pile réelle.
@@ -314,13 +323,14 @@ Reste : validation par l'organisme de la profession déclarée au profil.
 ## Synthèse — critère → cas → résultat
 
 Résultat : ✅ = essai exécuté et vert; NA = non applicable, essai déclaré et sauté avec son motif. Exécution du
-2026-11-24 : `E2E_PORT=4311 npx playwright test --project=exigences e2e/exigences/fonctionnelles/sections-01-a-04.spec.ts`
-— 101 cas verts et l'essai de cohérence (matrice ↔ cas écrits ↔ données), 5 cas non applicables sautés.
+2026-11-28 : `E2E_PORT=4319 npx playwright test --project=exigences e2e/exigences/fonctionnelles/sections-01-a-04.spec.ts`
+— **112 essais réussis** : 110 cas verts, l'essai de cohérence (matrice ↔ cas écrits ↔ données) et un essai de plus,
+déjà compté ainsi le 2026-11-24. 5 cas non applicables sont sautés.
 
 | Critère | État matrice | Cas | Résultat |
 |---|---|---|---|
 | 1.1 | ✅ | EF-1.1-1 à 3; EF-1.1-4 (NA) | 3 ✅, 1 NA |
-| 1.2 | 🟡 | EF-1.2-1 à 4 | 4 ✅ |
+| 1.2 | 🟡 | EF-1.2-1 à 5 | 5 ✅ |
 | 1.3 | ✅ | EF-1.3-1 à 3; EF-1.3-4 (NA) | 3 ✅, 1 NA |
 | 2.1 | ✅ | EF-2.1-1 à 3; EF-2.1-4 (NA) | 3 ✅, 1 NA |
 | 2.2 | ✅ | EF-2.2-1 à 4 | 4 ✅ |
@@ -329,23 +339,23 @@ Résultat : ✅ = essai exécuté et vert; NA = non applicable, essai déclaré 
 | 2.5 | ✅ | EF-2.5-1 à 4 | 4 ✅ |
 | 2.6 | 🟡 | EF-2.6-1, 2; EF-2.6-3 (NA) | 2 ✅, 1 NA |
 | 2.7 | ✅ | EF-2.7-1 à 3 | 3 ✅ |
-| 3.1 | 🟡 | EF-3.1-1 à 4 | 4 ✅ |
+| 3.1 | 🟡 | EF-3.1-1 à 6 | 6 ✅ |
 | 3.2 | ✅ | EF-3.2-1 à 4 | 4 ✅ |
 | 3.3 | ✅ | EF-3.3-1 à 4 | 4 ✅ |
 | 3.4 | ✅ | EF-3.4-1 à 3 | 3 ✅ |
 | 3.5 | ✅ | EF-3.5-1 à 4 | 4 ✅ |
 | 3.6 | ✅ | EF-3.6-1 à 4 | 4 ✅ |
-| 3.7 | 🟡 | EF-3.7-1 à 4 | 4 ✅ |
-| 3.8 | 🟡 | EF-3.8-1 à 4 | 4 ✅ |
-| 4.1 | 🟡 | EF-4.1-1 à 4 | 4 ✅ |
-| 4.2 | 🟡 | EF-4.2-1 à 5 | 5 ✅ |
+| 3.7 | 🟡 | EF-3.7-1 à 5 | 5 ✅ |
+| 3.8 | 🟡 | EF-3.8-1 à 5 | 5 ✅ |
+| 4.1 | 🟡 | EF-4.1-1 à 5 | 5 ✅ |
+| 4.2 | 🟡 | EF-4.2-1 à 6 | 6 ✅ |
 | 4.3 | ✅ | EF-4.3-1 à 4 | 4 ✅ |
 | 4.4 | ✅ | EF-4.4-1, 2 | 2 ✅ |
 | 4.5 | 🟡 | EF-4.5-1 à 3; EF-4.5-4 (NA) | 3 ✅, 1 NA |
 | 4.6 | ✅ | EF-4.6-1 à 3 | 3 ✅ |
 | 4.7 | ✅ | EF-4.7-1 à 3 | 3 ✅ |
-| 4.8 | 🟡 | EF-4.8-1 à 5 | 5 ✅ |
+| 4.8 | 🟡 | EF-4.8-1 à 6 | 6 ✅ |
 | 4.9 | 🟡 | EF-4.9-1 à 4 | 4 ✅ |
 | 4.10 | ✅ | EF-4.10-1 à 3 | 3 ✅ |
 | 4.11 | ✅ | EF-4.11-1 à 3 | 3 ✅ |
-| **Total** | 19 ✅ · 10 🟡 | **107 cas**, dont 5 NA | **102 ✅ · 5 NA** |
+| **Total** | 19 ✅ · 10 🟡 | **115 cas**, dont 5 NA | **110 ✅ · 5 NA** |

@@ -670,6 +670,13 @@ sur le serveur (version 2.0 de ce guide) : un fichier recopié diverge sans que 
 qu'il fallait pouvoir **répéter** avant de déployer (§15.1). `outils/verifier-compose.sh` la valide avec le fichier
 du dépôt, tous profils compris.
 
+> 🗺️ **Cartographie (ADR-0164) : pas encore sur ce serveur.** Le profil `cartographie` du dépôt démarre OSRM,
+> VROOM, Nominatim (géocodeur, image officielle `mediagis/nominatim`) et le fond de carte. Les préalables sont
+> `bac-a-sable/preparer-la-cartographie.sh` (données hors git) et les variables `TELESOIN_ROUTES_*`. La surcharge OVH
+> ne l'active pas : l'hébergement du service cartographique attend la question 6.1 (E-11). Il faudrait aussi compter
+> environ 3 Go de plus au budget mémoire (§ 2.1), dont 2 Go pour Nominatim. Sans ce profil, l'écran des routes dit
+> que la planification est indisponible.
+
 > 🔁 **Serveur déjà en place avec l'ancienne surcharge `~/telesoin/docker-compose.production.yml`** : la retirer
 > (`mv docker-compose.production.yml docker-compose.production.yml.ancien`) une fois la nouvelle employée (§15.2).
 

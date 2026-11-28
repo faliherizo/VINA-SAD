@@ -13,6 +13,7 @@ import {
   verifierAucunTexteRecouvert,
   verifierLesCibles,
 } from '../../librairie/mise-en-page';
+import { ACTIONS_MOBILES } from '../../librairie/tournee-mobile-simulee';
 import donnees from '../donnees/fonctionnelles-sections-05-a-06.json' with { type: 'json' };
 
 /**
@@ -23,6 +24,13 @@ import donnees from '../donnees/fonctionnelles-sections-05-a-06.json' with { typ
  * se voir refuser —, interprétées ici. Chaque état atteint (étape « etat ») passe axe-core (WCAG 2.2 AA) et les
  * contrôles de mise en page aux quatre largeurs de référence. Un cas non applicable ne simule rien : son essai vérifie
  * que la matrice nomme toujours le reste qui le motive.
+ *
+ * <p>Un cas `"application": "pile-reelle"` (🐳) est joué par sa spécification du projet `pile-reelle`; ici, son essai vérifie
+ * que cette spécification le nomme.
+ *
+ * <p>Un cas `"application": "mobile"` (📱) se joue sur l'application de l'intervenant, non sur l'interface web : il est
+ * exécuté par `e2e/mobile-natif/exigences-fonctionnelles-mobiles.spec.ts` (`npm run e2e:mobile-natif`), dont le serveur
+ * est l'export web d'Expo. Ici, son essai vérifie seulement que chacune de ses étapes est une action de cet interprète.
  */
 
 interface Cible {
@@ -65,6 +73,12 @@ interface Cas {
   readonly titre: string;
   readonly refus: boolean;
   readonly applicable: boolean;
+  /**
+   * « mobile » : joué sur l'application de l'intervenant par la configuration Playwright mobile; « pile-reelle » : joué
+   * sans simulation, sur la pile en conteneurs, par la spécification nommée dans `specification` (projet pile-reelle).
+   */
+  readonly application?: string;
+  readonly specification?: string;
   readonly compte?: string;
   readonly chemin?: string;
   readonly options?: string;
@@ -241,8 +255,7 @@ test('chaque critère des sections 5 et 6 a ses cas, au statut de la matrice, av
     const symbole = Object.keys(SYMBOLES).find((cle) => matrice.get(critere.id)!.statut.startsWith(cle));
     expect(symbole && SYMBOLES[symbole], `${critere.id} : statut de la matrice`).toBe(critere.statut);
     const siens = CAS.filter((cas) => cas.critere === critere.id);
-    expect(siens.length, `${critere.id} : de 2 à 4 cas`).toBeGreaterThanOrEqual(2);
-    expect(siens.length, `${critere.id} : de 2 à 4 cas`).toBeLessThanOrEqual(4);
+    expect(siens.length, `${critere.id} : au moins deux cas`).toBeGreaterThanOrEqual(2);
     const exerces = siens.filter((cas) => cas.applicable);
     if (exerces.length > 0 && !critere.sansRefus) {
       expect(exerces.some((cas) => cas.refus), `${critere.id} : au moins un cas de refus ou d'erreur`).toBe(true);
@@ -251,7 +264,9 @@ test('chaque critère des sections 5 et 6 a ses cas, au statut de la matrice, av
   for (const [rang, cas] of CAS.entries()) {
     expect(cas.id, 'identifiant EF-<critère>-<n>').toMatch(new RegExp(`^EF-${cas.critere.replace('.', '\\.')}-\\d+$`));
     expect(CAS.findIndex((autre) => autre.id === cas.id), `${cas.id} : unique`).toBe(rang);
-    if (cas.applicable) {
+    if (cas.applicable && cas.application === 'pile-reelle') {
+      expect(cas.specification, `${cas.id} : la spécification sur pile réelle qui le joue`).toBeTruthy();
+    } else if (cas.applicable) {
       expect(cas.etapes?.some((etape) => etape.action === 'etat'), `${cas.id} : un état contrôlé`).toBe(true);
     } else {
       expect(cas.motifNonApplicable, `${cas.id} : motif de non-applicabilité`).toBeTruthy();
@@ -269,6 +284,20 @@ for (const critere of CRITERES) {
           for (const motif of cas.resteDansLaMatrice ?? []) {
             expect(reste, `${cas.id} : la matrice nomme encore ce reste`).toContain(motif);
           }
+        });
+        continue;
+      }
+      if (cas.application === 'pile-reelle') {
+        test(`${libelleDuCas(cas)} [🐳 joué sur la pile réelle : e2e/pile-reelle/${cas.specification}]`, () => {
+          const specification = readFileSync(resolve(__dirname, '../../pile-reelle', cas.specification!), 'utf-8');
+          expect(specification, `${cas.id} : la spécification le joue`).toContain(`'${cas.id} — `);
+        });
+        continue;
+      }
+      if (cas.application === 'mobile') {
+        test(`${libelleDuCas(cas)} [📱 joué sur l’application mobile : e2e/mobile-natif/exigences-fonctionnelles-mobiles.spec.ts]`, () => {
+          const inconnues = (cas.etapes ?? []).map((etape) => etape.action).filter((action) => !ACTIONS_MOBILES.includes(action));
+          expect(inconnues, `${cas.id} : actions inconnues de l'interprète mobile`).toEqual([]);
         });
         continue;
       }

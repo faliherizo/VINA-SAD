@@ -4,7 +4,13 @@
   critère 5.x (planification, horaires, tâches, charges, continuité) et 6.x (routes, terrain) — **21 critères**.
 - **Données** : `../donnees/fonctionnelles-sections-05-a-06.json` (une entrée par cas, mêmes identifiants).
 - **Essais** : `sections-05-a-06.spec.ts`, projet Playwright `exigences`, sur l'API simulée
-  (`e2e/librairie/api-simulee.ts` et `fonctionnelles-05-a-06-simulees.ts`).
+  (`e2e/librairie/api-simulee.ts` et `fonctionnelles-05-a-06-simulees.ts`). Les cas marqués **📱** (`"application":
+  "mobile"` dans les données) s'exécutent sur l'**application mobile de l'intervenant**, dans son rendu web d'Expo :
+  `e2e/mobile-natif/exigences-fonctionnelles-mobiles.spec.ts`, configuration `playwright.mobile.config.ts`
+  (`npm run e2e:mobile-natif`), serveur simulé `e2e/librairie/tournee-mobile-simulee.ts`. Le réseau y est réellement
+  coupé (`context.setOffline(true)`) : l'application l'apprend comme sur l'appareil, par l'état du réseau (NetInfo).
+  Ce rendu n'a ni trousseau du système, ni carte MapLibre native, ni avis poussé : ce qui en dépend reste à éprouver
+  sur appareil réel et figure en cas non applicable.
 - **Règle** : chaque cas **exerce le comportement exigé** — saisir, décider, se voir refuser — et non la seule ouverture
   d'un écran. Chaque état atteint passe l'analyse axe-core (WCAG 2.2 AA / SGQRI 008 3.0) et les contrôles de mise en
   page (aucun débordement, aucun recouvrement, cibles ≥ 44 px) aux quatre largeurs de référence. Les écrans de travail
@@ -58,7 +64,14 @@ Reste (hors critère) : règles RFC 5545 mensuelles ou annuelles, géocodage du 
 | EF-5.4-1 | pilote | Alerte « Hospitalisation — Tremblay, Louise » reçue par ADT | Choisir un motif de suspension, préciser, « Suspendre les services » | L'alerte quitte la liste à décider; dans les changements décidés, « Services suspendus par pilote.clinique » |
 | EF-5.4-2 | pilote | Alerte « Retour à domicile — Gagnon, Paul » | Constater l'absence de « Suspendre les services »; tenter d'écarter sans motif; puis avec « Services déjà repris » | **Refus** sans motif : « Écarter l'alerte » reste inactif; puis « Aucun changement de situation à décider. » et « Écarté par pilote.clinique … Services déjà repris » |
 | EF-5.4-3 | usager | — | Tenter `/changements-de-situation` | **Refus** : l'écran n'est pas atteint |
-| EF-5.4-4 | — | — | **Non applicable** | Motif : essai contre les systèmes sources réels de l'organisme (QR-24 : ADT du CH, registre des décès, codes réels), absents de la suite simulée |
+| EF-5.4-4 | pilote | Hospitalisation « Roy, Jeanne » déjà décidée (services suspendus), puis **annulée par la source** (ADT^A11 de DCI_CHU, US-465) | Lire le changement annulé; constater « Prendre acte de l'annulation » inactif sans motif; écrire « Services à reprendre », prendre acte; afficher les changements décidés | « Annulé par DCI_CHU … Aucun service n'est suspendu, levé ni repris d'office »; la décision « Services suspendus par pilote.clinique » demeure, « Suspendre les services » n'est plus offert; **refus** sans motif (bouton inactif); après la prise d'acte, « Annulation prise en acte » dans « Messages », le changement quitte la liste à décider et se lit parmi les décidés : « Annulation prise en acte par pilote.clinique … — Services à reprendre » |
+| EF-5.4-5 | — | — | **Non applicable** | Motif : essai contre les systèmes sources réels de l'organisme (QR-24 : ADT du CH, registre des décès, codes réels de type de patient et de disposition, PV1-19 dans A11 et A13) |
+
+Reste hors logiciel : l'essai contre les systèmes sources réels de l'organisme — cas EF-5.4-5, nommé par la matrice.
+Cas sur la pile réelle : EF-5.4-6 et EF-5.4-7 🐳, banc VINA HL7 en MLLP, section « Cas sur la pile réelle ». La
+réception MLLP réelle des A11 et A13 est éprouvée côté serveur (`InterfacesHl7SurPostgresTest` › annulationDeBoutEnBout)
+et, de bout en bout réseau, par le banc VINA HL7 (`~/project/vina-banc-hl7`, scénarios `annulation-d-admission` et
+`annulation-de-sortie`, VBH-012) sur la pile en conteneurs.
 
 ## 5.5 Transférer ou réassigner avec traçabilité — ✅
 
@@ -143,7 +156,8 @@ Annuler et reporter une occurrence : EF-5.8-3 (même règle, ADR-0040).
 | EF-6.1-1 | pilote | Aucun plan pour le jour | « Lire le plan », puis « Optimiser les routes » | « Aucun plan pour cette équipe »; puis « Version 1 — Optimisation », séquence de inf.tremblay avec ses adresses et la consigne de sécurité |
 | EF-6.1-2 | pilote | Plan optimisé | Lire les interventions non affectées | L'intervention au lieu introuvable est nommée avec sa raison (« n'a pas pu être localisée ») |
 | EF-6.1-3 | usager | — | Tenter `/routes` | **Refus** : l'écran n'est pas atteint |
-| EF-6.1-4 | — | — | **Non applicable** | Motif : service cartographique hébergé au Canada à fixer avec l'organisme (question 6.1); professions et prestataires externes non distingués. La suite simulée n'a pas d'optimiseur réel |
+
+Cas sur la pile réelle : EF-6.1-4 🐳 et EF-6.1-5 (non applicable), section « Cas sur la pile réelle ».
 
 ## 6.2 Modifier une route, verrouiller, relancer — 🟡
 
@@ -152,7 +166,8 @@ Annuler et reporter une occurrence : EF-5.8-3 (même règle, ADR-0040).
 | EF-6.2-1 | pilote | Plan optimisé | « Monter » la visite 1 (inactif); « Descendre la visite 1 de inf.tremblay » | « Monter » inactif sur la première visite; « Version 2 — Modification à la main », la première ligne devient « 150, avenue Rouleau » |
 | EF-6.2-2 | pilote | Plan optimisé | Verrouiller la visite 1 chez inf.tremblay, relancer sans motif | « Version 2 — Relance après verrouillage » |
 | EF-6.2-3 | pilote | Plan optimisé; le serveur refuse l'ordre (fenêtre dépassée) | Descendre la visite 1 | **Refus** dans « Messages » : « Dans cet ordre, la visite 2 arriverait après sa fenêtre »; le plan reste en version 1 |
-| EF-6.2-4 | — | — | **Non applicable** | Motif : service cartographique réel à fixer (matrice OSRM éprouvée sur bac à sable seulement) |
+
+Cas sur la pile réelle : EF-6.2-4 🐳, section « Cas sur la pile réelle ».
 
 ## 6.3 Carte des routes, séquence, distances, temps — 🟡
 
@@ -160,7 +175,8 @@ Annuler et reporter une occurrence : EF-5.8-3 (même règle, ADR-0040).
 |---|---|---|---|---|
 | EF-6.3-1 | pilote | Plan optimisé | Lire le schéma et le tableau | Schéma « Schéma des routes » (image nommée); tableau de séquence avec trajet (min) et distance (km) |
 | EF-6.3-2 | pilote | Plan optimisé, téléphone 390 px | Lire le tableau | Le tableau reste lisible sans débordement ni recouvrement (contrôlé à chaque état, quatre largeurs) |
-| EF-6.3-3 | — | — | **Non applicable** | Motif : hébergement au Canada du fond de carte non démontré (E-11); le fond auto-hébergé et les tracés sont éprouvés par `scenarios/carte-des-routes.spec.ts` (ADR-0097, ADR-0104) |
+
+Cas sur la pile réelle : EF-6.3-3 🐳 et EF-6.3-4 (non applicable), section « Cas sur la pile réelle ».
 
 ## 6.4 Horaire, route et renseignements transmis à l'intervenant — 🟡
 
@@ -168,7 +184,8 @@ Annuler et reporter une occurrence : EF-5.8-3 (même règle, ADR-0040).
 |---|---|---|---|---|
 | EF-6.4-1 | intervenant | Horaire et visites de la semaine | Ouvrir `/agenda` | La visite porte son usager, ses heures et « Attention — consignes de sécurité en vigueur » avec la consigne |
 | EF-6.4-2 | intervenant | Horaire type | Ouvrir `/mon-horaire` | Son horaire de la semaine et son port d'attache |
-| EF-6.4-3 | — | — | **Non applicable** | Motif : la route et sa carte sont transmises à « Ma tournée » (ADR-0104), mais la démonstration sur appareil réel exige une construction native signée (E-21) |
+| EF-6.4-3 📱 | intervenant (inf.roy) | Tournée du 2026-11-24 téléchargée : deux visites, la première avec une consigne de sécurité, une adresse et un plan d'intervention en vigueur | Se connecter à l'application; lire « Ma tournée »; ouvrir la fiche de Tremblay, Louise | « Tournée à jour, téléchargée à l'instant. »; le jour et ses visites dans l'ordre, chacune avec ses heures, son usager et son mode; à la fiche, « Consignes de sécurité » en tête avec « ⚠ Chien dans la cour : sonner et attendre. », l'adresse, le plan en vigueur et son objectif |
+| EF-6.4-4 | — | — | **Non applicable** | Motif : la **carte** de la route sur l'appareil exige MapLibre natif — le rendu web la retire et le dit — donc une construction native signée et distribuée (E-21), avec un fond hébergé au Canada (E-11) : démonstration sur appareil réel |
 
 ## 6.5 Réaffectation rapide — 🟡
 
@@ -186,7 +203,8 @@ Annuler et reporter une occurrence : EF-5.8-3 (même règle, ADR-0040).
 | EF-6.6-1 | pilote | Plan optimisé, visites confirmées | « Comparer au réalisé » | « Arrivée en retard », « +40 min », « À motiver », « 1 écart(s) à motiver » |
 | EF-6.6-2 | pilote | Route exécutée affichée | Motiver l'écart « Circulation ou conditions routières », « Pont fermé » | Motif inscrit au tableau; « 0 écart(s) à motiver » |
 | EF-6.6-3 | pilote | Aucun plan pour le jour; puis plan optimisé, route exécutée affichée | Chercher « Comparer au réalisé » avant toute optimisation; puis, le plan optimisé, choisir la visite sans motif | **Refus** : sans plan, la comparaison n'est pas offerte (la route exécutée se compare à un plan); « Motiver l'écart » reste inactif tant qu'aucun motif n'est choisi |
-| EF-6.6-4 | — | — | **Non applicable** | Motif : route planifiée produite sur bac à sable, à éprouver sur le service cartographique retenu |
+
+Cas sur la pile réelle : EF-6.6-4 🐳, section « Cas sur la pile réelle ».
 
 ## 6.7 Interventions impossibles, non assignées, chevauchements — 🟡
 
@@ -194,14 +212,20 @@ Annuler et reporter une occurrence : EF-5.8-3 (même règle, ADR-0040).
 |---|---|---|---|---|
 | EF-6.7-1 | pilote | Semaine de l'équipe | « Relever les anomalies » | « Aucune route n'a pu accueillir l'intervention — L'adresse … n'a pas pu être localisée. »; chevauchement de inf.tremblay; « 2 anomalie(s). » |
 | EF-6.7-2 | intervenant | — | Tenter `/routes` | **Refus** : les routes et leurs anomalies ne lui sont pas offertes |
-| EF-6.7-3 | — | — | **Non applicable** | Motif : anomalie relevée hors du calcul d'un plan — la veille périodique de l'agenda (ADR-0109) est un traitement planifié sans écran propre, éprouvé par `VeilleDeLaPlanificationSurPostgresTest` et la BDD US-461; la notification qu'elle dépose est celle du calcul d'un plan, affichée par la même zone (`scenarios/notifications-poussees.spec.ts`, ADR-0095); reste : canal mobile sur simulateur |
+| EF-6.7-3 | pilote | Sur l'agenda, hors de tout calcul de plan; la veille périodique de l'agenda (ADR-0109) a relevé une intervention que personne ne tient et dépose son avis sur la file de la personne (`/user/queue/notifications`, sujet `INTERVENTION_A_PLANIFIER`, texte du domaine `SujetDeNotification`) | Recevoir l'avis en direct; l'ouvrir; « Relever les anomalies » | Zone « Notifications » : « Une intervention reste à planifier » et « Ouvrez l'écran des routes pour voir les anomalies. », sans nom d'usager; l'avis mène à « Routes de l'équipe », où « Intervention prévue que personne ne tient » est relevée avec l'adresse introuvable et le chevauchement — « 3 anomalie(s) » |
+
+Le déclenchement de la veille elle-même (ordonnanceur `telesoin.ordonnanceur.veille-planification-cron`, fréquence et
+horizon en paramètres de l'établissement) est éprouvé côté serveur : `VeilleDeLaPlanificationSurPostgresTest`,
+`RoutesApplicationTest` › veille, BDD US-461 et US-479. Reste hors logiciel : canal mobile sur simulateur (E-16, E-21),
+courtier de production en haute disponibilité (ADR-0133).
 
 ## 6.8 Mode hors ligne sécurisé — 🟡
 
 | Cas | Compte | Préconditions | Actions | Résultat attendu |
 |---|---|---|---|---|
-| EF-6.8-1 | — | — | **Non applicable** | Motif : le hors-ligne est porté par l'application mobile (coffre AES-GCM, mode avion), éprouvé par ses essais Node; démonstration **sur appareil réel** à faire — l'interface web n'a pas de mode hors ligne |
-| EF-6.8-2 | — | — | **Non applicable** | Motif : aucun reste logiciel (dates et choix multiples depuis US-504, calculs et sections répétées depuis ADR-0140, préremplissage depuis ADR-0143); durée maximale (question 6.8) ouverte et démonstration sur appareil réel, hors du logiciel |
+| EF-6.8-1 📱 | intervenant (inf.roy) | Tournée téléchargée, puis **réseau coupé** | Lire le bandeau; ouvrir la fiche de Tremblay, Louise; écrire une note « Visite » et la mettre en file | « Hors ligne : la tournée reste lisible et vos saisies se gardent sur l'appareil. »; la fiche se lit sans réseau (consigne, adresse, plan); la note entre en file : « Note — En attente d'envoi », le bandeau devient « Hors ligne : 1 saisie attend sur l'appareil; l'envoi partira de lui-même au retour du réseau. »; **rien ne part** au serveur; la date d'effacement de la tournée est dite |
+| EF-6.8-2 📱 | intervenant (inf.roy) | Réseau coupé; formulaire « Évaluation de la douleur » emporté pour Tremblay, Louise (question obligatoire) | Mettre la confirmation en file sans statut; ouvrir le formulaire, le mettre en file sans réponse; répondre « 4 », le mettre en file | **Refus** sur l'appareil, sans réseau : « Choisissez le statut de réalisation. »; puis « Répondez aux questions obligatoires : Douleur ressentie (0 à 10) »; une fois complet, « Formulaire — En attente d'envoi », rien ne part au serveur |
+| EF-6.8-3 | — | — | **Non applicable** | Motif : coffre chiffré au trousseau du système (Keychain, Keystore) et mode avion à démontrer **sur appareil réel** — le rendu web n'a pas de trousseau et le dit (« en mémoire seulement »); durée maximale de conservation hors ligne (question 6.8) ouverte, hors du logiciel |
 
 ## 6.9 Synchronisation au retour du réseau, conflits sans perte — 🟡
 
@@ -210,22 +234,74 @@ Annuler et reporter une occurrence : EF-5.8-3 (même règle, ADR-0040).
 | EF-6.9-1 | pilote | Tâche `SYNCHRONISATION` ouverte par un conflit | Depuis `/taches`, « Réconcilier la saisie »; ouvrir l'écart; appliquer | Saisie hors ligne et état au serveur côte à côte; « Écarter » inactif sans motif; « Saisie appliquée sous la version 1 » |
 | EF-6.9-2 | pilote | Le service a changé depuis la lecture | Appliquer la saisie | **Refus** dans « Messages » : « a changé depuis votre lecture »; l'écran se relit |
 | EF-6.9-3 | pilote | Saisie en conflit | Écarter avec « Visite annulée par la famille » | « Saisie écartée par pilote.clinique » et le motif; la décision ne se reprend pas |
-| EF-6.9-4 | — | — | **Non applicable** | Motif : synchronisation automatique au retour du réseau à démontrer **sur appareil réel** (application mobile) |
+| EF-6.9-4 📱 | intervenant (inf.roy) | Réseau coupé; une note et une confirmation mises en file; le serveur appliquera la note et mettra la confirmation **en conflit** (service changé depuis le téléchargement) | Rétablir le réseau, **sans aucun geste** | La file part d'elle-même (`POST /api/terrain/synchronisations`, les deux saisies); « Synchronisation terminée : 1 envoyée(s), 1 en conflit, 0 refusée(s), 0 en attente. »; « Note — Envoyée » et « Confirmation — En conflit : une tâche de réconciliation est ouverte » : rien n'est perdu, le bandeau hors ligne disparaît |
+| EF-6.9-5 | — | — | **Non applicable** | Motif : mode avion d'un téléphone réel, construction native signée et distribuée (E-21) : démonstration sur appareil réel |
+
+Reste hors logiciel : la démonstration sur appareil réel — cas EF-6.9-5. La réconciliation du conflit par l'équipe est l'objet des cas EF-6.9-1 à EF-6.9-3.
+
+---
+
+## Cas sur la pile réelle — cartographie auto-hébergée et banc VINA HL7
+
+Ces cas se jouent sur la pile en conteneurs, sans aucune simulation. Ils sont écrits dans
+`e2e/pile-reelle/cartographie-sur-pile-reelle.spec.ts` et `e2e/pile-reelle/banc-hl7-sur-pile-reelle.spec.ts`, avec
+leurs données dans `e2e/pile-reelle/donnees/cartographie-et-banc-hl7.json`.
+
+- **Cartographie (ADR-0164)** : géocodeur Nominatim, moteur d'itinéraires OSRM, optimiseur VROOM et fond de carte
+  PMTiles, tous auto-hébergés (profil `cartographie`), sur l'extrait OpenStreetMap de Rimouski.
+- **Données** : Liquibase 203 (contexte `demo`) donne le CLSC de Rimouski, au 165, rue des Gouverneurs, et une équipe
+  de deux intervenantes avec leur horaire. Les visites du jour sont planifiées par l'essai lui-même, par l'API de
+  planification, comme le ferait un répartiteur. Chaque exécution choisit un jour ouvrable distinct.
+
+Commandes :
+
+```sh
+cd telesoin && bac-a-sable/preparer-la-cartographie.sh
+# .env : TELESOIN_ROUTES_GEOCODEUR=http://geocodeur:8080  TELESOIN_ROUTES_ITINERAIRES=http://itineraires:5000
+#        TELESOIN_ROUTES_OPTIMISEUR=http://optimiseur:3000  TELESOIN_FOND_DE_CARTE=/tuiles/rimouski.pmtiles
+docker compose -f docker-compose.yml -f docker-compose.banc-hl7.yml --profile cartographie up -d --build
+cd telesoin-ui && TELESOIN_PILE_CARTOGRAPHIE=1 npx playwright test --project=pile-reelle cartographie-sur-pile-reelle
+(cd ~/project/vina-banc-hl7 && mvn -o -q -DskipTests package)
+VINA_BANC_HL7_JAR=~/project/vina-banc-hl7/vina-banc-hl7/target/vina-banc-hl7.jar \
+  npx playwright test --project=pile-reelle banc-hl7-sur-pile-reelle
+```
+
+| Cas | Compte | Préconditions | Actions | Résultat attendu |
+|---|---|---|---|---|
+| EF-6.1-4 🐳 | pilote (dr.gagnon) | Cinq visites planifiées le jour choisi : quatre aux adresses publiques de Rimouski, une à une adresse qui n'existe pas | `/routes` : choisir l'équipe de Rimouski et le jour; « Optimiser les routes » | « Version 1 — Optimisation ». Les quatre adresses réelles sont géocodées par Nominatim et placées dans les routes. L'adresse inexistante est nommée parmi les interventions non affectées, « n'a pas pu être localisée ». |
+| EF-6.2-4 🐳 | pilote | Plan optimisé (EF-6.1-4) | Lire les trajets; descendre la première visite d'une route | Chaque visite porte un trajet en minutes et une distance en km, calculés par la matrice OSRM. Après la descente : « Version 2 — Modification à la main », trajets recalculés. |
+| EF-6.3-3 🐳 | pilote | Plan optimisé, fond de carte servi par l'interface | Lire la carte des routes | La carte est prête sur le fond auto-hébergé : l'archive `/tuiles/rimouski.pmtiles` est lue par plages (206). Les tracés des routes suivent les rues (OSRM). |
+| EF-6.6-4 🐳 | pilote | Plan optimisé | « Comparer au réalisé » | La route exécutée de chaque intervenante se compare à la route planifiée produite sur les moteurs réels, visite par visite. |
+| EF-6.1-5 | — | — | **Non applicable** | Motif : service cartographique hébergé au Canada et ensemble minimal de critères, à fixer avec l'organisme (question 6.1). |
+| EF-6.3-4 | — | — | **Non applicable** | Motif : hébergement au Canada du fond de carte et des moteurs (AKS en Canada Central, ADR-0133), non provisionné (E-11). |
+| EF-5.4-6 🐳 | pilote | Flux « adt-banc » ouvert (`docker-compose.banc-hl7.yml`); identifiant source R-77-VBH (autorité ICLSC) à la fiche de Tremblay, Louise (Liquibase 203) | Le banc VINA HL7 émet en MLLP l'hospitalisation (A01), puis son annulation (A11); ouvrir `/changements-de-situation`; prendre acte avec un motif | Le banc juge les accusés conformes (code de sortie 0). « Hospitalisation — Tremblay, Louise » est « Annulé par VINA-BANC-HL7 », sans reprise d'office. La prise d'acte est refusée sans motif, puis consignée. |
+| EF-5.4-7 🐳 | pilote | Idem | Le banc émet le retour à domicile (A03), puis l'annulation de la sortie (A13) | Accusés conformes. « Retour à domicile — Tremblay, Louise » est annulé par la source et reste à prendre en acte. |
+
+🐳 : cas joué sur la pile réelle. L'essai de cohérence des données vérifie que chacun nomme sa spécification. Les cas
+non applicables EF-6.1-5 et EF-6.3-4 portent ce qui reste hors logiciel.
 
 ---
 
 ## Synthèse
 
-Résultat : ✔ 73 essais réussis à la dernière exécution — 61 cas exercés, 11 non applicables, plus l'essai de cohérence (`E2E_PORT=4312 npx playwright test --project=exigences
-e2e/exigences/fonctionnelles/sections-05-a-06.spec.ts`); « n. a. » : cas non applicable, dont l'essai vérifie que la
-matrice nomme toujours le reste.
+Résultat de la dernière exécution (2026-11-28) :
+
+- web : ✔ **77 essais réussis** — 63 cas exercés à l'écran, 9 non applicables vérifiés à la matrice, 4 cas 📱 dont les
+  étapes sont vérifiées, et l'essai de cohérence (`E2E_PORT=4318 npx playwright test --project=exigences
+  e2e/exigences/fonctionnelles/sections-05-a-06.spec.ts`);
+- application mobile : ✔ **5 essais réussis** — les 4 cas 📱 joués sur le rendu web d'Expo, réseau coupé puis rétabli,
+  et l'essai de présence (`E2E_PORT=4327 npx playwright test --config=playwright.mobile.config.ts
+  e2e/mobile-natif/exigences-fonctionnelles-mobiles.spec.ts`).
+
+« n. a. » : cas non applicable, dont l'essai vérifie que la matrice nomme toujours le reste; ✔ 📱 : cas exercé sur
+l'application mobile.
 
 | Critère | Statut | Cas | Résultat |
 |---|---|---|---|
 | 5.1 | ✅ | EF-5.1-1 à EF-5.1-4 | ✔ 4 |
 | 5.2 | ✅ | EF-5.2-1 à EF-5.2-3 | ✔ 3 |
 | 5.3 | ✅ | EF-5.3-1 à EF-5.3-3 | ✔ 3 |
-| 5.4 | 🟡 | EF-5.4-1 à EF-5.4-3; EF-5.4-4 | ✔ 3; n. a. 1 |
+| 5.4 | 🟡 | EF-5.4-1 à EF-5.4-4; EF-5.4-5 | ✔ 4; n. a. 1 |
 | 5.5 | ✅ | EF-5.5-1 à EF-5.5-3 | ✔ 3 |
 | 5.6 | ✅ | EF-5.6-1 à EF-5.6-4 | ✔ 4 |
 | 5.7 | ✅ | EF-5.7-1 à EF-5.7-4 | ✔ 4 |
@@ -237,10 +313,10 @@ matrice nomme toujours le reste.
 | 6.1 | 🟡 | EF-6.1-1 à EF-6.1-3; EF-6.1-4 | ✔ 3; n. a. 1 |
 | 6.2 | 🟡 | EF-6.2-1 à EF-6.2-3; EF-6.2-4 | ✔ 3; n. a. 1 |
 | 6.3 | 🟡 | EF-6.3-1, EF-6.3-2; EF-6.3-3 | ✔ 2; n. a. 1 |
-| 6.4 | 🟡 | EF-6.4-1, EF-6.4-2; EF-6.4-3 | ✔ 2; n. a. 1 |
+| 6.4 | 🟡 | EF-6.4-1, EF-6.4-2; EF-6.4-3; EF-6.4-4 | ✔ 2; ✔ 📱 1; n. a. 1 |
 | 6.5 | 🟡 | EF-6.5-1 à EF-6.5-3; EF-6.5-4 | ✔ 3; n. a. 1 |
 | 6.6 | 🟡 | EF-6.6-1 à EF-6.6-3; EF-6.6-4 | ✔ 3; n. a. 1 |
-| 6.7 | 🟡 | EF-6.7-1, EF-6.7-2; EF-6.7-3 | ✔ 2; n. a. 1 |
-| 6.8 | 🟡 | EF-6.8-1, EF-6.8-2 | n. a. 2 |
-| 6.9 | 🟡 | EF-6.9-1 à EF-6.9-3; EF-6.9-4 | ✔ 3; n. a. 1 |
-| **21** | 12 ✅, 9 🟡 | **72 cas** | **61 exercés, 11 non applicables** |
+| 6.7 | 🟡 | EF-6.7-1 à EF-6.7-3 | ✔ 3 |
+| 6.8 | 🟡 | EF-6.8-1, EF-6.8-2; EF-6.8-3 | ✔ 📱 2; n. a. 1 |
+| 6.9 | 🟡 | EF-6.9-1 à EF-6.9-3; EF-6.9-4; EF-6.9-5 | ✔ 3; ✔ 📱 1; n. a. 1 |
+| **21** | 12 ✅, 9 🟡 | **76 cas** | **67 exercés (63 web, 4 📱), 9 non applicables** |

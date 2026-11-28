@@ -20,6 +20,12 @@
 
 PostgreSQL est **Azure Database for PostgreSQL – Flexible Server**, hors grappe, joint en `sslmode=verify-full`.
 
+Le chart ne déploie **pas** la cartographie (ADR-0164). Les moteurs OSRM et VROOM, le géocodeur Nominatim et le fond
+de carte ne sont que dans le profil Compose `cartographie`; le chart prévoit seulement `ui.tuilesOrigine`, pour un
+fond de carte servi ailleurs. Leur place dans AKS en Canada Central (ADR-0133) attend la question 6.1 (E-11). D'ici
+là, l'API ne reçoit aucune adresse `TELESOIN_ROUTES_*`, et l'écran des routes dit que la planification est
+indisponible.
+
 ## 2. Prérequis côté Azure (⛔ abonnement)
 
 1. **Grappe AKS** privée, Kubernetes ≥ 1.30, trois groupes de nœuds répartis sur les zones 1, 2, 3 de Canada Central;

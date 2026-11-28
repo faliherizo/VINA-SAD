@@ -682,6 +682,24 @@
       ]
     },
     {
+      "id": "EF-8.2-5",
+      "critere": "8.2",
+      "titre": "un partage retiré par l’équipe disparaît aussitôt du portail",
+      "compte": "intervenant",
+      "chemin": "/mandats-partenaires",
+      "etapes": [
+        {"faire": "choisir", "champ": "Pièce du dossier à ouvrir", "option": "Ordonnance de pansements · Ordonnance"},
+        {"faire": "cliquer", "nom": "Ouvrir au partenaire"},
+        {"faire": "voir", "texte": "Ordonnance de pansements — ouverte le 2026-11-24", "dans": {"role": "list", "nom": "Pièces ouvertes au partenaire"}},
+        {"faire": "cliquer", "nom": "Retirer le partage de Ordonnance de pansements"},
+        {"faire": "voir", "texte": "partage retiré", "dans": {"role": "list", "nom": "Pièces ouvertes au partenaire"}},
+        {"faire": "etat", "texte": "partage retiré"},
+        {"faire": "seConnecter", "compte": "partenaire", "chemin": "/portail-partenaire"},
+        {"faire": "voir", "texte": "Aucun document partagé avec vous.", "dans": {"role": "list", "nom": "Documents partagés par l'établissement"}},
+        {"faire": "etat", "texte": "portail sans le document retiré"}
+      ]
+    },
+    {
       "id": "EF-8.3-1",
       "critere": "8.3",
       "titre": "le partenaire n’ouvre ni le registre des usagers ni le répertoire",
@@ -752,6 +770,23 @@
         {"faire": "voir", "texte": "Ce type n’a jamais été réglé"},
         {"faire": "voir", "texte": "Aucune plage : le portail n’est ouvert à aucune heure."},
         {"faire": "etat", "texte": "type non réglé"}
+      ]
+    },
+    {
+      "id": "EF-8.3-6",
+      "critere": "8.3",
+      "titre": "le portail d’un partenaire n’offre que les fonctions que son type ouvre",
+      "compte": "partenaire",
+      "chemin": "/portail-partenaire",
+      "simulations": ["portailRestreintAuxOrientations"],
+      "etapes": [
+        {"faire": "element", "role": "heading", "nom": "Demandes orientées"},
+        {"faire": "nePasVoir", "role": "button", "nom": "Écrire", "exact": true},
+        {"faire": "nePasVoir", "role": "button", "motif": "^Signaler"},
+        {"faire": "nePasVoir", "role": "heading", "motif": "Visites à confirmer"},
+        {"faire": "nePasVoir", "role": "heading", "motif": "Disponibilités"},
+        {"faire": "nePasVoir", "role": "heading", "motif": "Documents partagés"},
+        {"faire": "etat", "texte": "portail limité aux orientations"}
       ]
     },
     {
@@ -866,6 +901,28 @@
       "nonApplicable": {"motif": "antivirus retenu par l’organisme (ClamAV éprouvé en conteneur) et émetteur de jetons de l’organisme (D-11, QR-29)", "resteDansLaMatrice": "antivirus retenu par l'organisme"}
     },
     {
+      "id": "EF-8.4-6",
+      "critere": "8.4",
+      "titre": "l’équipe prend en charge un signalement en disant la suite, puis met fin au mandat en motivant",
+      "compte": "intervenant",
+      "chemin": "/mandats-partenaires",
+      "etapes": [
+        {"faire": "voir", "texte": "Usager absent au domicile", "dans": {"role": "list", "nom": "Mandats des partenaires"}},
+        {"faire": "cliquer", "nom": "Prendre en charge : Usager absent au domicile"},
+        {"faire": "cliquer", "nom": "Enregistrer"},
+        {"faire": "refus", "texte": "quelle suite"},
+        {"faire": "etat", "texte": "prise en charge refusée sans suite"},
+        {"faire": "remplir", "champ": "Suite donnée", "valeur": "Appel à la fille"},
+        {"faire": "cliquer", "nom": "Enregistrer"},
+        {"faire": "voir", "texte": "pris en charge par inf.tremblay : Appel à la fille", "dans": {"role": "list", "nom": "Mandats des partenaires"}},
+        {"faire": "cliquer", "nom": "Mettre fin au mandat de EÉSAD de la Côte"},
+        {"faire": "remplir", "champ": "Motif de la fin", "valeur": "Service terminé"},
+        {"faire": "etat", "texte": "fin du mandat motivée"},
+        {"faire": "cliquer", "nom": "Enregistrer"},
+        {"faire": "voir", "texte": "Terminé le", "dans": {"role": "list", "nom": "Mandats des partenaires"}}
+      ]
+    },
+    {
       "id": "EF-8.5-1",
       "critere": "8.5",
       "titre": "le partenaire confirme la visite de son mandat",
@@ -939,8 +996,32 @@
     {
       "id": "EF-8.5-4",
       "critere": "8.5",
-      "titre": "un service reconnu rejoint les services rendus et la facturation",
-      "nonApplicable": {"motif": "réglage éteint par défaut : son allumage dépend des règles de facturation des ententes (9.1, ADR-0135)", "resteDansLaMatrice": "Règle à choisir par l'organisme selon les règles de facturation des ententes"}
+      "titre": "réglage allumé : le service déclaré que l’équipe reconnaît devient le service rendu de l’occurrence du jour",
+      "compte": "partenaire",
+      "chemin": "/portail-partenaire",
+      "simulations": ["servicesDeclaresRattaches"],
+      "etapes": [
+        {"faire": "remplir", "champ": "Jour du service", "valeur": "2026-11-23", "premier": true},
+        {"faire": "remplir", "champ": "Durée (minutes)", "valeur": "45", "premier": true},
+        {"faire": "remplir", "champ": "Ce qui a été fait", "valeur": "Aide au bain", "premier": true},
+        {"faire": "cliquer", "nom": "Déclarer le service", "premier": true},
+        {"faire": "voir", "texte": "2026-11-23 · 45 min — Aide au bain (en attente de l’établissement)"},
+        {"faire": "seConnecter", "compte": "intervenant", "chemin": "/mandats-partenaires"},
+        {"faire": "cliquer", "nom": "Reconnaître le service du 2026-11-23"},
+        {"faire": "voir", "texte": "2026-11-23 · 45 min — Aide au bain (reconnu)"},
+        {"faire": "etat", "texte": "service déclaré reconnu"},
+        {"faire": "aller", "chemin": "/agenda/occurrences/e3100000-0000-4000-8000-000000000085/service-rendu"},
+        {"faire": "voir", "texte": "Version 1 — Réalisé", "dans": {"role": "list", "nom": "Versions du service rendu"}},
+        {"faire": "voir", "texte": "par inf.tremblay", "dans": {"role": "list", "nom": "Versions du service rendu"}},
+        {"faire": "voir", "texte": "Service déclaré par le partenaire et reconnu par l'équipe", "dans": {"role": "list", "nom": "Versions du service rendu"}},
+        {"faire": "etat", "texte": "service rendu né de la déclaration"}
+      ]
+    },
+    {
+      "id": "EF-8.5-5",
+      "critere": "8.5",
+      "titre": "choix de l’organisme : allumer ou non le rattachement",
+      "nonApplicable": {"motif": "le réglage facturerLesServicesDeclares existe, éteint par défaut; l’allumer dépend des règles de facturation des ententes (9.1, ADR-0135), décision de l’organisme", "resteDansLaMatrice": "Règle à choisir par l'organisme selon les règles de facturation des ententes"}
     },
     {
       "id": "EF-8.6-1",
@@ -1065,6 +1146,27 @@
       "etapes": [
         {"faire": "ecranRefuse"},
         {"faire": "etat", "texte": "écran refusé"}
+      ]
+    },
+    {
+      "id": "EF-9.1-9",
+      "critere": "9.1",
+      "titre": "une grille tarifaire s’essaie à blanc, se refuse ligne par ligne, puis se met en vigueur motivée",
+      "compte": "pilote",
+      "chemin": "/factures-des-prestataires",
+      "simulations": ["grilleTarifaire"],
+      "etapes": [
+        {"faire": "choisir", "champ": "Prestataire", "exact": true, "option": "EÉSAD de la Côte"},
+        {"faire": "deposer", "champ": "Fichier de la grille", "fichier": {"nom": "grille.csv", "type": "text/csv", "contenu": "reference;service;unite;prix;du;au\nE-2027;AIDE;HEURE;45;2027-01-01;\nE-9;AIDE;JOUR;45;2027-01-01;\n"}},
+        {"faire": "cliquer", "nom": "Essayer à blanc"},
+        {"faire": "voir", "texte": "Ligne 3 : Entente « E-9 » inconnue pour ce prestataire."},
+        {"faire": "nePasVoir", "role": "button", "nom": "Mettre en vigueur"},
+        {"faire": "etat", "texte": "grille refusée à la ligne 3"},
+        {"faire": "cliquer", "nom": "Essayer à blanc"},
+        {"faire": "remplir", "champ": "Motif de la mise en vigueur", "valeur": "Grille 2027"},
+        {"faire": "cliquer", "nom": "Mettre en vigueur"},
+        {"faire": "voir", "texte": "Version 1 : 1 tarif(s), par pilote.clinique"},
+        {"faire": "etat", "texte": "grille en vigueur"}
       ]
     },
     {
@@ -1365,6 +1467,63 @@
       "critere": "11.3",
       "titre": "création autonome avec l’outil de BI de l’organisme",
       "nonApplicable": {"motif": "outil externe à l’organisme, choix ouvert (Q-11.3)", "resteDansLaMatrice": "outil de BI"}
+    },
+    {
+      "id": "EF-11.3-5",
+      "critere": "11.3",
+      "titre": "le pilote compose, affiche et enregistre un rapport sans développement; un nom déjà pris est refusé",
+      "compte": "pilote",
+      "chemin": "/constructeur-de-rapports",
+      "etapes": [
+        {"faire": "titre", "texte": "Constructeur de rapports"},
+        {"faire": "choisir", "champ": "Vue analytique", "valeur": "demandes"},
+        {"faire": "cocher", "role": "checkbox", "motif": "^service"},
+        {"faire": "cocher", "role": "checkbox", "motif": "^etat"},
+        {"faire": "cliquer", "nom": "Ajouter un filtre"},
+        {"faire": "choisir", "champ": "Colonne du filtre 1", "valeur": "heures_avant_premiere_intervention"},
+        {"faire": "choisir", "champ": "Comparaison du filtre 1", "valeur": "AU_PLUS"},
+        {"faire": "remplir", "champ": "Valeur du filtre 1", "valeur": "5"},
+        {"faire": "cocher", "nom": "Compter les lignes par combinaison des colonnes choisies"},
+        {"faire": "etat", "texte": "rapport composé"},
+        {"faire": "cliquer", "nom": "Afficher le rapport"},
+        {"faire": "voir", "texte": "Soins de plaie", "dans": {"role": "region", "nom": "Résultat du rapport"}},
+        {"faire": "etat", "texte": "résultat affiché"},
+        {"faire": "remplir", "champ": "Nom du rapport", "valeur": "Demandes rapides par service"},
+        {"faire": "choisir", "champ": "Partage", "valeur": "ETABLISSEMENT"},
+        {"faire": "cliquer", "nom": "Enregistrer comme nouveau rapport"},
+        {"faire": "element", "nom": "Ouvrir « Demandes rapides par service »"},
+        {"faire": "voir", "texte": "partagé à l’établissement"},
+        {"faire": "cliquer", "nom": "Enregistrer comme nouveau rapport"},
+        {"faire": "refus", "texte": "déjà un rapport nommé"},
+        {"faire": "etat", "texte": "nom déjà pris"}
+      ]
+    },
+    {
+      "id": "EF-11.3-6",
+      "critere": "11.3",
+      "titre": "l’exploitation ouvre un compte de lecture analytique, n’en montre le mot de passe qu’une fois, puis le révoque",
+      "compte": "exploitation",
+      "chemin": "/exploitation/lecture-analytique",
+      "etapes": [
+        {"faire": "titre", "texte": "Lecture analytique"},
+        {"faire": "voir", "texte": "Aucun compte de lecture."},
+        {"faire": "choisir", "champ": "Établissement", "valeur": "SQ-CN"},
+        {"faire": "remplir", "champ": "Usage du compte", "valeur": "powerbi"},
+        {"faire": "cliquer", "nom": "Ouvrir le compte"},
+        {"faire": "element", "role": "heading", "nom": "Compte bi_sq_cn_powerbi ouvert"},
+        {"faire": "voir", "texte": "/api/analytique/odata"},
+        {"faire": "etat", "texte": "mot de passe montré une fois"},
+        {"faire": "cliquer", "nom": "J'ai remis le mot de passe"},
+        {"faire": "nePasVoir", "texte": "Kx7mPq2RtW9vZb4NcF6hJs8LdG3yTe5A"},
+        {"faire": "remplir", "champ": "Usage du compte", "valeur": "powerbi"},
+        {"faire": "cliquer", "nom": "Ouvrir le compte"},
+        {"faire": "refus", "texte": "existe déjà"},
+        {"faire": "etat", "texte": "nom déjà pris"},
+        {"faire": "cliquer", "nom": "Révoquer bi_sq_cn_powerbi"},
+        {"faire": "voir", "texte": "Révoqué"},
+        {"faire": "nePasVoir", "role": "button", "nom": "Révoquer bi_sq_cn_powerbi"},
+        {"faire": "etat", "texte": "compte révoqué"}
+      ]
     },
     {
       "id": "EF-11.4-1",

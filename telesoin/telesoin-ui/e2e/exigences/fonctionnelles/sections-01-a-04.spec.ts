@@ -9,11 +9,16 @@ import { NomDeCompte, seConnecter } from '../../librairie/connexion';
 import { simulerLesEquipesDesDemandes } from '../../librairie/demandes-simulees';
 import {
   SITUATIONS_DE_NOTES,
+  archivageNonDeclare,
   capterLesEcritures,
+  interrogerLIndexPatient,
   publierUneVersionDuQuestionnaire,
+  recevoirDesFaitsDICLSC,
   refuserLeCiblageInconnu,
   remplirUneGrilleDeChute,
+  signerDansVinaSign,
 } from '../../librairie/fonctionnelles-01-a-04-simulees';
+import { MARQUE_DE_MENACE, PREFIXE_NON_ANALYSE } from '../../librairie/pieces-jointes-simulees';
 import { verifierAucunRecouvrementGeneral, verifierAucunTexteRecouvert } from '../../librairie/mise-en-page';
 import donnees from '../donnees/fonctionnelles-sections-01-a-04.json' with { type: 'json' };
 
@@ -373,6 +378,23 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
     await verifierLEtat(page, cas, 'valeur future programmée');
   },
 
+  'EF-1.2-5': async (page, cas) => {
+    await expect(page.getByRole('heading', { level: 1, name: attendu(cas, 'titreFrancais') })).toBeVisible();
+    const versLAnglais = page.getByRole('button', { name: 'English', exact: true });
+    await expect(versLAnglais).toHaveAttribute('lang', 'en');
+    await verifierLEtat(page, cas, 'écran en français');
+    await versLAnglais.click();
+    await expect(page.getByRole('heading', { level: 1, name: attendu(cas, 'titreAnglais') })).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(page.getByRole('navigation', { name: attendu(cas, 'navigationAnglaise') })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Français', exact: true })).toHaveAttribute('lang', 'fr');
+    await verifierLEtat(page, cas, 'écran en anglais');
+    await page.goto(valeur(cas, 'autreEcran'));
+    await expect(page.getByRole('heading', { level: 1, name: attendu(cas, 'autreTitreAnglais') })).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await verifierLEtat(page, cas, 'choix de la langue retenu d’un écran à l’autre');
+  },
+
   // 1.3 — Paramètres par territoire
   'EF-1.3-1': async (page, cas) => {
     await expect(page.getByRole('heading', { name: new RegExp(attendu(cas, 'parametre')) })).toBeVisible();
@@ -664,6 +686,40 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
     await verifierLEtat(page, cas, 'NAM valide');
   },
 
+  'EF-3.1-5': async (page, cas) => {
+    await page.goto(cas.chemin);
+    await expect(page.getByRole('heading', { level: 1, name: attendu(cas, 'titre') })).toBeVisible();
+    const demande = page.getByRole('region', { name: valeur(cas, 'demande') });
+    const identifiant = page.getByRole('region', { name: valeur(cas, 'identifiant') });
+    await expect(bouton(demande, 'Écarter')).toBeDisabled();
+    await verifierLEtat(page, cas, 'faits à décider');
+    await demande.getByLabel('Motif').fill(valeur(cas, 'motif'));
+    await bouton(demande, 'Écarter').click();
+    await expect(demande).toHaveCount(0);
+    await bouton(identifiant, 'Porter l’identifiant à la fiche').click();
+    await expect(page.getByText(attendu(cas, 'aucun'))).toBeVisible();
+    await page.getByLabel('Afficher aussi les faits déjà décidés').check();
+    await expect(page.getByText(new RegExp(attendu(cas, 'ecarte'))).first()).toBeVisible();
+    await verifierLEtat(page, cas, 'faits décidés');
+  },
+  'EF-3.1-6': async (page, cas) => {
+    await page.getByRole('tab', { name: 'Index patient' }).click();
+    const panneau = page.getByRole('tabpanel');
+    const interroger = bouton(panneau, 'Interroger l’index');
+    await expect(interroger).toBeDisabled();
+    await panneau.getByLabel('Nom de famille').fill(valeur(cas, 'nom'));
+    await panneau.getByLabel('Prénom').fill(valeur(cas, 'prenom'));
+    await interroger.click();
+    await expect(panneau.getByRole('alert')).toContainText(refus(cas));
+    await verifierLEtat(page, cas, 'index muet');
+    await interroger.click();
+    await expect(panneau.getByRole('listitem')).toHaveCount(2);
+    await expect(panneau.getByText(attendu(cas, 'ecart'))).toBeVisible();
+    await verifierLEtat(page, cas, 'réponses de l’index');
+    await panneau.getByRole('button', { name: /^Inscrire/ }).click();
+    await expect(page.getByText(attendu(cas, 'cree'))).toBeVisible();
+  },
+
   // 3.2 — Fiche usager
   'EF-3.2-1': async (page, cas) => {
     await expect(page.getByRole('heading', { level: 1, name: attendu(cas, 'nom') })).toBeVisible();
@@ -860,6 +916,31 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
     await verifierLEtat(page, cas, 'pièces en lecture');
   },
 
+  'EF-3.7-5': async (page, cas) => {
+    const section = sectionDesPieces(page);
+    await expect(section).toContainText(attendu(cas, 'annonce'));
+    const liste = section.getByRole('list', { name: 'Pièces jointes au dossier' });
+    const joindreUnPdf = async (titre: string, nom: string, contenu: string) => {
+      await section.getByLabel('Type de pièce').selectOption({ label: valeur(cas, 'type') });
+      await section.getByLabel('Titre de la pièce').fill(titre);
+      await section.getByLabel('Fichier à joindre').setInputFiles({ name: nom, mimeType: 'application/pdf',
+        buffer: Buffer.from(`%PDF-1.7\n${contenu}`, 'utf8') });
+      await bouton(section, 'Joindre au dossier').click();
+    };
+    await joindreUnPdf(valeur(cas, 'titreSain'), 'compte-rendu.pdf', 'Compte rendu de visite');
+    await expect(liste).toContainText(attendu(cas, 'sain'));
+    await verifierLEtat(page, cas, 'pièce saine');
+    await joindreUnPdf('Pièce suspecte', 'suspect.pdf', MARQUE_DE_MENACE);
+    await expect(page.getByText(refus(cas)).first()).toBeVisible();
+    await verifierLAccessibilite(page, `${cas.id} — fichier infecté refusé`);
+    await fermerLesMessages(page);
+    await expect(liste.getByRole('listitem')).toHaveCount(1);
+    await joindreUnPdf(valeur(cas, 'titreNonAnalyse'), `${PREFIXE_NON_ANALYSE}.pdf`, 'Compte rendu');
+    const nonAnalysee = liste.getByRole('listitem').filter({ hasText: valeur(cas, 'titreNonAnalyse') });
+    await expect(nonAnalysee).toContainText(attendu(cas, 'nonAnalyse'));
+    await verifierLEtat(page, cas, 'pièce non analysée');
+  },
+
   // 3.8 — Export
   'EF-3.8-1': exporter,
   'EF-3.8-2': exporter,
@@ -875,6 +956,23 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(bouton(page, refus(cas))).toHaveCount(0);
     await verifierLEtat(page, cas, 'fiche sans export');
+  },
+
+  'EF-3.8-5': async (page, cas) => {
+    await page.goto(cas.chemin);
+    const reglages = page.getByRole('region', { name: 'Réglages d’archivage' });
+    await expect(reglages).toContainText(attendu(cas, 'nonDeclare'));
+    await expect(reglages).toContainText(attendu(cas, 'refuse'));
+    await verifierLEtat(page, cas, 'réglages d’archivage non déclarés');
+    await bouton(page, 'Consigner une nouvelle version pour Dossier de l’usager').click();
+    await page.getByRole('radio', { name: 'Durée en mois' }).check();
+    await page.getByLabel('Nombre de mois (1 à 1200)').fill(valeur(cas, 'mois'));
+    await page.getByLabel('Point de départ').selectOption({ label: valeur(cas, 'depart') });
+    await page.getByLabel('À l’échéance').selectOption({ label: valeur(cas, 'echeance') });
+    await page.getByLabel('Référence de l’approbation du calendrier').fill(valeur(cas, 'reference'));
+    await bouton(page, 'Consigner la version').click();
+    await expect(page.getByText(new RegExp(refus(cas))).first()).toBeVisible();
+    await verifierLAccessibilite(page, `${cas.id} — règle « archiver » refusée`);
   },
 
   // 4.1 — Champ d'exercice
@@ -900,6 +998,20 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
   'EF-4.1-3': async (page, cas) => {
     await expect(page.getByText(refus(cas))).toBeVisible();
     await verifierLEtat(page, cas, 'aucun type permis');
+  },
+
+  'EF-4.1-5': async (page, cas) => {
+    await expect(page.getByText(attendu(cas, 'probleme'))).toBeVisible();
+    await expect(bouton(page, 'Consigner un problème')).toHaveCount(0);
+    await verifierLEtat(page, cas, 'problèmes en lecture seule');
+    await page.getByRole('tab', { name: /Allergies/ }).click();
+    await expect(bouton(page, 'Consigner une allergie')).toBeVisible();
+    await verifierLEtat(page, cas, 'allergies permises');
+    await page.getByRole('tab', { name: /Médication/ }).click();
+    await expect(page.getByText(attendu(cas, 'medicament'))).toBeVisible();
+    await expect(bouton(page, 'Consigner un médicament')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Arrêter/ })).toHaveCount(0);
+    await verifierLEtat(page, cas, 'médication en lecture seule');
   },
 
   // 4.2 — Plans
@@ -969,6 +1081,25 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
     await expect(page.getByRole('heading', { name: valeur(cas, 'titre') })).toBeVisible();
     await expect(page.getByRole('link', { name: valeur(cas, 'demande') })).toBeVisible();
     await verifierLEtat(page, cas, 'plan ouvert sur sa demande');
+  },
+
+  'EF-4.2-6': async (page, cas) => {
+    const gabarits = page.getByRole('region', { name: 'Gabarits de plan' });
+    await expect(gabarits).toContainText(attendu(cas, 'rienDeSeme'));
+    await verifierLEtat(page, cas, 'aucun gabarit');
+    await gabarits.getByLabel('Fichier de gabarit (JSON)').setInputFiles(resolve(process.cwd(), valeur(cas, 'fichier')));
+    const apercu = gabarits.getByRole('region', { name: new RegExp(`^Aperçu : ${echapper(valeur(cas, 'gabarit'))}`) });
+    for (const texte of attendus(cas, 'apercu')) {
+      await expect(apercu).toContainText(texte);
+    }
+    await verifierLEtat(page, cas, 'aperçu avant import');
+    await bouton(apercu, 'Importer cette version').click();
+    await expect(gabarits.getByRole('list', { name: 'Versions importées' })).toContainText(attendu(cas, 'importee'));
+    await gabarits.locator('#activation-type').selectOption({ label: valeur(cas, 'type') });
+    await gabarits.locator('#activation-gabarit').selectOption({ index: 1 });
+    await bouton(gabarits, 'Enregistrer').click();
+    await expect(gabarits.getByRole('list', { name: 'Gabarit de chaque type de plan' })).toContainText(attendu(cas, 'active'));
+    await verifierLEtat(page, cas, 'gabarit activé pour le type');
   },
 
   // 4.3 — Formulaires configurables
@@ -1213,6 +1344,28 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
     await verifierLEtat(page, cas, 'signature vérifiée');
   },
 
+  'EF-4.8-6': async (page, cas) => {
+    await page.goto(cas.chemin);
+    await bouton(page, valeur(cas, 'usager')).click();
+    await bouton(page, valeur(cas, 'plan')).click();
+    const signature = page.getByRole('region', { name: 'Signature' });
+    await expect(signature).toContainText(attendu(cas, 'exigence'));
+    await verifierLEtat(page, cas, 'à signer dans VinaSign');
+    await bouton(signature, 'Signer le document').click();
+    const confirmation = page.getByRole('dialog', { name: 'Confirmez votre identité' });
+    await confirmation.getByLabel('Mot de passe').fill(valeur(cas, 'motDePasse'));
+    await bouton(confirmation, 'Confirmer').click();
+    const fenetre = page.getByRole('dialog', { name: 'Signer avec VinaSign' });
+    await expect(fenetre.locator('iframe')).toHaveAttribute('title', 'Signature du document dans VinaSign');
+    await verifierLEtat(page, cas, 'fenêtre de VinaSign ouverte');
+    await page.frameLocator('iframe[title="Signature du document dans VinaSign"]').getByRole('button', { name: 'Signer' }).click();
+    await expect(fenetre).toBeHidden();
+    await expect(signature).toContainText(attendu(cas, 'signe'));
+    await bouton(signature, 'Vérifier la signature').click();
+    await expect(signature).toContainText(attendu(cas, 'verification'));
+    await verifierLEtat(page, cas, 'signature personnelle vérifiée');
+  },
+
   // 4.9 — Outils selon profession et contexte
   'EF-4.9-1': async (page, cas) => {
     await bouton(page, 'Voir les plans de Boucher, Sophie').click();
@@ -1326,6 +1479,10 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
 /** Préparation propre à certains cas, avant l'ouverture de l'écran. */
 const PREPARATIONS: Readonly<Record<string, (page: Page) => Promise<void>>> = {
   'EF-4.10-2': publierUneVersionDuQuestionnaire,
+  'EF-3.1-5': recevoirDesFaitsDICLSC,
+  'EF-3.1-6': interrogerLIndexPatient,
+  'EF-3.8-5': archivageNonDeclare,
+  'EF-4.8-6': signerDansVinaSign,
 };
 
 // ——— Cohérence : la matrice, les cas écrits et les données disent la même chose. ———

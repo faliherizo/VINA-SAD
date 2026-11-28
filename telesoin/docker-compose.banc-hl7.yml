@@ -1,0 +1,26 @@
+# ---------------------------------------------------------------------------
+# VINA TÉLÉSOIN — flux HL7 v2 d'essai ouvert au banc VINA HL7 (critère 5.4, ADR-0063, ADR-0164)
+#
+#   docker compose -f docker-compose.yml -f docker-compose.banc-hl7.yml up -d
+#
+# L'API écoute en MLLP sur le port 2575, publié sur la boucle locale de l'hôte seulement, pour le seul flux
+# « adt-banc » : ADT de l'application émettrice VINA-BANC-HL7 (MSH-3), traités en changements de situation. Le banc
+# (~/project/vina-banc-hl7, jeu de codes « telesoin-essais ») émet l'hospitalisation, puis son annulation (A11),
+# pour l'identifiant source R-77-VBH (PID-3, autorité ICLSC) que le jeu de démonstration (Liquibase 203) porte à la
+# fiche de Tremblay, Louise.
+#
+# Fichier distinct, et non variables de la pile par défaut : un flux déclaré sans code ferait refuser le démarrage,
+# et l'API n'ouvre aucun port hors du réseau interne en dehors de cet essai. Jamais en production, où chaque flux
+# est celui d'un système source de l'organisme (QR-24), en TLS mutuel (ADR-0152).
+# ---------------------------------------------------------------------------
+
+services:
+  api:
+    environment:
+      TELESOIN_INTERFACES_HL7_ECOUTE: "true"
+      TELESOIN_INTERFACES_HL7_FLUX_0_CODE: adt-banc
+      TELESOIN_INTERFACES_HL7_FLUX_0_ETABLISSEMENT: SQ-CN
+      TELESOIN_INTERFACES_HL7_FLUX_0_PORT: "2575"
+      TELESOIN_INTERFACES_HL7_FLUX_0_SOURCES_0: VINA-BANC-HL7
+    ports:
+      - "127.0.0.1:2575:2575"

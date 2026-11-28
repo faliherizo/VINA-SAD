@@ -1,6 +1,10 @@
 import { Page } from '@playwright/test';
 
+import faitsIclsc from '../donnees/faits-iclsc.json' with { type: 'json' };
+import index from '../donnees/index-patient.json' with { type: 'json' };
 import { simulerLApi } from './api-simulee';
+import { reglerLArchivage } from './conservation-simulee';
+import { simulerVinaSign } from './vinasign-simule';
 
 /**
  * Compléments de simulation des essais fonctionnels des sections 1 à 4 du Devis
@@ -64,6 +68,8 @@ export const SITUATIONS_DE_NOTES: Readonly<Record<string, OptionsDeSimulation>> 
       motifDeCorrectionExige: false }],
   },
   aucunTypePermis: { typesPermis: [] },
+  // Critère 4.1 (US-452) : la règle de consignation n'ouvre au champ d'exercice que les allergies et les consultations.
+  voletsRestreints: { voletsPermis: { problemes: false, allergies: true, medication: false, consultations: true } },
   noteTardive: {
     notes: pageDe([NOTE_TARDIVE]),
     typesPermis: [{ identifiant: TYPE_APPEL, code: 'APPEL_TELEPHONIQUE', libelle: 'Appel téléphonique',
@@ -118,4 +124,46 @@ export async function remplirUneGrilleDeChute(page: Page, usager: string): Promi
       body: JSON.stringify({ reponses: { CHUTE: 'NON' } }),
     });
   }, usager);
+}
+
+/**
+ * Critère 3.1 (US-467) : faits reçus d'I-CLSC, à décider — une demande et un identifiant (`donnees/faits-iclsc.json`).
+ * Écarter consigne le motif, accepter porte l'identifiant à la fiche; la décision retire le fait de la liste à décider.
+ */
+export async function recevoirDesFaitsDICLSC(page: Page): Promise<void> {
+  const faits = faitsIclsc.map((fait) => ({ ...fait }));
+  await page.route('**/api/interfaces/iclsc/faits?**', (route) => {
+    const aDecider = new URL(route.request().url()).searchParams.get('aDecider') !== 'false';
+    return route.fulfill({ json: faits.filter((fait) => !aDecider || fait.aDecider) });
+  });
+  await page.route('**/api/interfaces/iclsc/faits/*/*', (route) => {
+    const fait = faits.find((connu) => route.request().url().includes(connu.identifiant))!;
+    const { motif } = route.request().postDataJSON() as { motif: string | null };
+    Object.assign(fait, { aDecider: false, issue: route.request().url().endsWith('/ecart') ? 'ECARTE' : 'ACCEPTE',
+      motif, decidePar: 'pilote.clinique', decideLe: '2026-11-25T08:00:00Z' });
+    return route.fulfill({ json: fait });
+  });
+}
+
+/**
+ * Critère 3.1 (index patient) : l'index ne répond pas à la première interrogation, puis rend deux personnes
+ * (`donnees/index-patient.json`); la personne retenue devient une fiche.
+ */
+export async function interrogerLIndexPatient(page: Page): Promise<void> {
+  let interrogations = 0;
+  await page.route('**/api/registre-usagers/index-patient/recherche', (route) => {
+    interrogations++;
+    return route.fulfill(interrogations === 1 ? { status: 503, json: index.muet } : { json: index.deux });
+  });
+  await page.route('**/api/registre-usagers/index-patient/retenue', (route) => route.fulfill({ json: index.retenue }));
+}
+
+/** Critère 3.8 (ADR-0138) : l'établissement n'a déclaré ni la durée ni le lieu d'archivage. */
+export async function archivageNonDeclare(page: Page): Promise<void> {
+  reglerLArchivage(page, false);
+}
+
+/** Critère 4.8 (ADR-0126) : la signature personnelle dans VinaSign, API et écran du signataire simulés. */
+export async function signerDansVinaSign(page: Page): Promise<void> {
+  await simulerVinaSign(page, { ouvertures: [], conclusions: 0, annulations: 0, preuveFraiche: false });
 }

@@ -25,6 +25,11 @@
 #                                             instances de l'API servent ensemble la voie temps réel; renseigner
 #                                             TELESOIN_TEMPSREEL_COURTIER_HOTE=courtier-temps-reel dans le .env
 #
+# Et, ADR-0164 — cartographie auto-hébergée (OSRM, VROOM, Nominatim et fond de carte, extrait de Rimouski) :
+#
+#   bac-a-sable/preparer-la-cartographie.sh && docker compose --profile cartographie up -d
+#                                             renseigner TELESOIN_ROUTES_* et TELESOIN_FOND_DE_CARTE dans le .env
+#
 # Et, ADR-0161 — services réels auto-hébergés, là où Azure n'est pas (serveur de démonstration OVH) :
 #
 #   docker compose --profile auto-heberge up  coffre de clés OpenBao (« cles », moteur transit) et entrepôt des
@@ -230,6 +235,11 @@ services:
       TELESOIN_DOCUMENTS_S3_CLE: ${TELESOIN_DOCUMENTS_S3_CLE:-}
       TELESOIN_DOCUMENTS_S3_SECRET: ${TELESOIN_DOCUMENTS_S3_SECRET:-}
       TELESOIN_DOCUMENTS_S3_AUTORITE: ${TELESOIN_DOCUMENTS_S3_AUTORITE:-/certificats/ca.crt}
+      # Moteurs des routes (critère 6.1, ADR-0062, ADR-0164). Vides : la planification des routes est indisponible
+      # et le dit. Profil « cartographie » : http://geocodeur:8080, http://itineraires:5000, http://optimiseur:3000.
+      TELESOIN_ROUTES_GEOCODEUR: ${TELESOIN_ROUTES_GEOCODEUR:-}
+      TELESOIN_ROUTES_ITINERAIRES: ${TELESOIN_ROUTES_ITINERAIRES:-}
+      TELESOIN_ROUTES_OPTIMISEUR: ${TELESOIN_ROUTES_OPTIMISEUR:-}
     volumes:
       # Autorité qui a signé le certificat de la base (verify-full, ADR-0116), et ceux des liens internes (ADR-0131).
       - certificats-d-essai:/certificats:ro
@@ -384,6 +394,74 @@ services:
       - fond-de-carte:/tuiles
     restart: "no"
     network_mode: none
+
+  # Cartographie auto-hébergée (critère 6.1, ADR-0062, ADR-0164), profil « cartographie » : moteur d'itinéraires OSRM
+  # (matrice et tracés), optimiseur VROOM et géocodeur Nominatim, sur l'extrait OpenStreetMap de Rimouski (ODbL). Les
+  # données se préparent une fois, hors git : bac-a-sable/preparer-la-cartographie.sh. L'API les joint par
+  # TELESOIN_ROUTES_GEOCODEUR=http://geocodeur:8080, TELESOIN_ROUTES_ITINERAIRES=http://itineraires:5000 et
+  # TELESOIN_ROUTES_OPTIMISEUR=http://optimiseur:3000 (.env). Aucun n'est publié hors du réseau interne, et aucun ne
+  # reçoit autre chose que des adresses de lieux et des coordonnées : jamais un nom d'usager ni rien du dossier.
+  itineraires:
+    profiles: [cartographie]
+    image: ghcr.io/project-osrm/osrm-backend:v5.27.1
+    command: ["osrm-routed", "--algorithm", "mld", "--max-table-size", "1000", "/data/rimouski.osrm"]
+    volumes:
+      - ./bac-a-sable/donnees:/data:ro
+    mem_limit: 512m
+    healthcheck:
+      # L'image n'a ni curl ni wget : une ouverture de prise suffit à dire que le serveur écoute.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/5000"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    networks: [interne]
+
+  optimiseur:
+    profiles: [cartographie]
+    # VROOM optimise sur la matrice que l'API lui fournit (calculée par OSRM) : il ne joint lui-même aucun moteur.
+    image: ghcr.io/vroom-project/vroom-docker:v1.14.0
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/3000"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    networks: [interne]
+
+  geocodeur:
+    profiles: [cartographie]
+    # Nominatim (OpenStreetMap), image officielle : il importe l'extrait au premier démarrage, plusieurs minutes,
+    # puis le garde dans son volume; il ne télécharge rien (PBF_PATH local, aucune réplication). Hébergement au
+    # Canada et instance de production : question 6.1 (E-11), à fixer avec l'organisme.
+    image: mediagis/nominatim:4.5
+    environment:
+      PBF_PATH: /donnees/rimouski-adresses.osm.bz2
+      IMPORT_WIKIPEDIA: "false"
+      IMPORT_STYLE: full
+      THREADS: "2"
+      NOMINATIM_PASSWORD: ${TELESOIN_GEOCODEUR_MOT_DE_PASSE:-geocodeur-bac-a-sable}
+    volumes:
+      - ./bac-a-sable/donnees:/donnees:ro
+      - donnees-geocodeur:/var/lib/postgresql
+    shm_size: 1g
+    mem_limit: 2g
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8080/status"]
+      interval: 30s
+      timeout: 5s
+      # L'import initial de l'extrait prend quelques minutes : la santé s'attend jusqu'à vingt minutes.
+      start_period: 20m
+      retries: 5
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    networks: [interne]
 
   # Émetteur de jetons OAuth2 du bac à sable (ADR-0096, E-05), seulement avec « --profile emetteur ». Royaume d'essai
   # aux secrets de bac à sable, non confidentiels; jamais en production, où l'émetteur est celui de l'organisme.
@@ -738,6 +816,8 @@ volumes:
   donnees-base:
   signatures-antivirus:
   fond-de-carte:
+  # Profil « cartographie » (ADR-0164) : base de Nominatim, reconstituable par un nouvel import de l'extrait.
+  donnees-geocodeur:
   donnees-prometheus:
   donnees-alertmanager:
   donnees-grafana:
