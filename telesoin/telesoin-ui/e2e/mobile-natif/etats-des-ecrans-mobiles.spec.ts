@@ -105,10 +105,10 @@ test.describe('US-552 — « Mes mesures » dit quoi corriger', () => {
 
   for (const { saisie, message } of DONNEES.valeurs.invalides as { saisie: string; message: string }[]) {
     test(`ME-02 à ME-04 : « ${saisie} » est refusé en le disant, la saisie reste`, async ({ page }) => {
-      await page.getByLabel('Valeur de Pouls').fill(saisie);
+      await page.getByLabel('Inscrivez votre pouls en bpm').fill(saisie);
       await page.getByRole('button', { name: 'Envoyer' }).click();
       await expect(alerte(page, message)).toBeVisible();
-      await expect(page.getByLabel('Valeur de Pouls')).toHaveValue(saisie);
+      await expect(page.getByLabel('Inscrivez votre pouls en bpm')).toHaveValue(saisie);
       await verifierLAccessibilite(page, `mesure — erreur « ${saisie} »`);
     });
   }
@@ -118,7 +118,7 @@ test.describe('US-552 — « Mes mesures » dit quoi corriger', () => {
     await page.getByRole('button', { name: 'Annuler' }).click();
     await page.getByRole('button', { name: 'Saisir ma mesure' }).click();
     await expect(alerte(page, DONNEES.valeurs.invalides[0].message)).toHaveCount(0);
-    await page.getByLabel('Valeur de Pouls').fill(DONNEES.valeurs.valides[1]);
+    await page.getByLabel('Inscrivez votre pouls en bpm').fill(DONNEES.valeurs.valides[1]);
     await page.getByRole('button', { name: 'Envoyer' }).click();
     await expect(alerte(page, /Merci/)).toBeVisible();
   });

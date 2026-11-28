@@ -161,8 +161,7 @@ export function MesTaches() {
           {tacheOuverte === tache.identifiant ? (
             <View style={styles.saisie}>
               <Text style={styles.etiquette} nativeID={`etiquette-${tache.identifiant}`}>
-                Inscrivez votre {tache.libelle.toLowerCase()}
-                {tache.unite ? ` en ${tache.unite}` : ''}
+                {etiquetteDeSaisie(tache)}
               </Text>
               <TextInput
                 style={styles.champ}
@@ -170,7 +169,8 @@ export function MesTaches() {
                 value={valeur}
                 onChangeText={setValeur}
                 accessibilityLabelledBy={`etiquette-${tache.identifiant}`}
-                accessibilityLabel={`Valeur de ${tache.libelle}`}
+                // Le même texte que l'étiquette visible (WCAG 2.5.3) : iOS ne lit pas accessibilityLabelledBy.
+                accessibilityLabel={etiquetteDeSaisie(tache)}
                 accessibilityHint={erreurDeValeur ?? undefined}
               />
               {erreurDeValeur ? (
@@ -224,6 +224,11 @@ export function MesTaches() {
       </Text>
     </ScrollView>
   );
+}
+
+/** L'étiquette du champ, la même à l'écran et pour les lecteurs d'écran. */
+function etiquetteDeSaisie(tache: Tache): string {
+  return `Inscrivez votre ${tache.libelle.toLowerCase()}${tache.unite ? ` en ${tache.unite}` : ''}`;
 }
 
 const styles = StyleSheet.create({

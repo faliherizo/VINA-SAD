@@ -132,7 +132,9 @@ export function BarreDOnglets({ onglets, actif, onChanger }: Proprietes) {
       <Pressable
         key={onglet.cle}
         accessibilityRole="tab"
-        accessibilityState={{ selected: choisi }}
+        // aria-selected plutôt qu'accessibilityState : react-native-web ne rend pas ce dernier, et le web n'annonçait
+        // aucun onglet choisi (WCAG 4.1.2). React Native le traduit aussi sur iOS et Android.
+        aria-selected={choisi}
         accessibilityLabel={
           onglet.enAttente
             ? `${onglet.libelleComplet ?? onglet.libelle}, ${onglet.enAttente} en attente`
@@ -151,8 +153,8 @@ export function BarreDOnglets({ onglets, actif, onChanger }: Proprietes) {
           * Posée à droite de l'onglet, elle recouvrait le pictogramme : six onglets se
           * partagent la largeur, et sur un petit téléphone chacun ne fait guère plus de
           * cinquante pixels — l'écart fixe qui la tenait à l'écart sur cinq onglets ne
-          * suffisait plus. Rattachée à l'icône, elle se place toujours au même endroit
-          * relativement à elle, quelle que soit la largeur.
+          * suffisait plus. Rangée juste à côté de l'icône (22 + 2 + 20 points), elle ne
+          * la recouvre plus et tient dans l'onglet le plus étroit.
           */}
         <View style={styles.porteIcone}>
           <Text style={styles.icone}>{onglet.icone}</Text>
@@ -263,7 +265,9 @@ const styles = StyleSheet.create({
     // Cible confortable : la barre est le seul chemin entre les écrans.
     minHeight: theme.cibleMinimale,
   },
-  porteIcone: { position: 'relative' },
+  // La pastille se range à côté de l'icône, jamais par-dessus : aucun élément n'en recouvre un autre, et l'icône
+  // reste entière à toutes les largeurs (essai PA-07 de la mise en page).
+  porteIcone: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'center' },
   ongletActif: {
     borderTopWidth: 3,
     borderTopColor: theme.accent,
@@ -288,9 +292,7 @@ const styles = StyleSheet.create({
   libelle: { color: theme.texteAttenue, textAlign: 'center' },
   libelleActif: { color: theme.accent, fontWeight: '700' },
   pastille: {
-    position: 'absolute',
-    top: -6,
-    left: '65%',
+    marginLeft: 2,
     minWidth: 20,
     paddingHorizontal: 5,
     borderRadius: 10,
