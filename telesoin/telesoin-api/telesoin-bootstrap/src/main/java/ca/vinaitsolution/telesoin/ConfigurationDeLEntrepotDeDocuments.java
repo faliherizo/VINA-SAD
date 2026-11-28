@@ -80,7 +80,7 @@ public class ConfigurationDeLEntrepotDeDocuments {
         String entrepot = reglages.entrepot();
         if (ServicesInternesEnTls.estVide(entrepot)) {
             if (reglages.obligatoire()) {
-                ServicesInternesEnTls.exiger(entrepot, "telesoin.documents.entrepot",
+                throw ServicesInternesEnTls.manquant("telesoin.documents.entrepot",
                         "TELESOIN_ENTREPOT_DE_DOCUMENTS", "le fournisseur de documents « azure »");
             }
             return new EntrepotDeDocumentsIndisponible();

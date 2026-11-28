@@ -103,7 +103,7 @@ public class ConfigurationDesCles {
     static ServiceDeCles azure(ReglagesDesCles reglages, Clock horloge) {
         if (ServicesInternesEnTls.estVide(reglages.coffre())) {
             if (reglages.obligatoire()) {
-                ServicesInternesEnTls.exiger(reglages.coffre(), "telesoin.cles.coffre", "TELESOIN_COFFRE_DE_CLES",
+                throw ServicesInternesEnTls.manquant("telesoin.cles.coffre", "TELESOIN_COFFRE_DE_CLES",
                         "le fournisseur de clés « azure »");
             }
             return new ServiceDeClesIndisponible();

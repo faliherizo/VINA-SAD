@@ -24,10 +24,15 @@ final class ServicesInternesEnTls {
     /** Un réglage obligatoire, sans ses blancs; manquant, le démarrage est refusé et la propriété nommée. */
     static String exiger(String valeur, String propriete, String variable, String fournisseur) {
         if (estVide(valeur)) {
-            throw new IllegalStateException("Démarrage refusé : %s exige %s (variable %s)."
-                    .formatted(fournisseur, propriete, variable));
+            throw manquant(propriete, variable, fournisseur);
         }
         return valeur.strip();
+    }
+
+    /** Le refus de démarrer qui nomme le réglage manquant et sa variable d'environnement. */
+    static IllegalStateException manquant(String propriete, String variable, String fournisseur) {
+        return new IllegalStateException("Démarrage refusé : %s exige %s (variable %s)."
+                .formatted(fournisseur, propriete, variable));
     }
 
     static boolean estVide(String valeur) {
