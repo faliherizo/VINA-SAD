@@ -1,0 +1,32 @@
+{
+  "source": "Cas sur la pile réelle des exigences 5.4, 6.1, 6.2, 6.3 et 6.6 : e2e/exigences/fonctionnelles/cas-sections-05-a-06.md, section « Cas sur la pile réelle ». Adresses publiques de Rimouski (OpenStreetMap, ODbL); aucune donnée d'usager réelle.",
+  "cartographie": {
+    "equipe": "Soutien à domicile — Rimouski (démonstration des routes)",
+    "equipeIdentifiant": "eb000000-0000-4000-8000-000000000203",
+    "service": "SOINS_INFIRMIERS",
+    "mode": "VISITE_A_DOMICILE",
+    "priorite": "REGULIERE",
+    "dureeMinutes": 30,
+    "fenetreDebut": "09:00",
+    "fenetreFin": "15:00",
+    "adresses": [
+      "300, avenue de la Cathédrale, Rimouski",
+      "150, avenue Rouleau, Rimouski",
+      "1, rue Saint-Germain Est, Rimouski",
+      "60, rue de l'Évêché Ouest, Rimouski"
+    ],
+    "introuvable": "1, rue Inexistante, Nulle-Part-sur-Mer",
+    "fondDeCarte": "/tuiles/rimouski.pmtiles",
+    "nonLocalisee": "n'a pas pu être localisée"
+  },
+  "bancHl7": {
+    "identifiantPatient": "R-77-VBH",
+    "usager": "Tremblay, Louise",
+    "emettrice": "VINA-BANC-HL7",
+    "admission": { "scenarios": "hospitalisation,annulation-d-admission", "region": "Hospitalisation — Tremblay, Louise" },
+    "sortie": { "scenarios": "retour-a-domicile,annulation-de-sortie", "region": "Retour à domicile — Tremblay, Louise" },
+    "annule": "Annulé par VINA-BANC-HL7",
+    "motifDeLaPriseDActe": "Annulation vérifiée auprès du CH",
+    "priseEnActe": "Annulation prise en acte par dr.gagnon"
+  }
+}

@@ -67,7 +67,8 @@ Reste (hors critère) : règles RFC 5545 mensuelles ou annuelles, géocodage du 
 | EF-5.4-4 | pilote | Hospitalisation « Roy, Jeanne » déjà décidée (services suspendus), puis **annulée par la source** (ADT^A11 de DCI_CHU, US-465) | Lire le changement annulé; constater « Prendre acte de l'annulation » inactif sans motif; écrire « Services à reprendre », prendre acte; afficher les changements décidés | « Annulé par DCI_CHU … Aucun service n'est suspendu, levé ni repris d'office »; la décision « Services suspendus par pilote.clinique » demeure, « Suspendre les services » n'est plus offert; **refus** sans motif (bouton inactif); après la prise d'acte, « Annulation prise en acte » dans « Messages », le changement quitte la liste à décider et se lit parmi les décidés : « Annulation prise en acte par pilote.clinique … — Services à reprendre » |
 | EF-5.4-5 | — | — | **Non applicable** | Motif : essai contre les systèmes sources réels de l'organisme (QR-24 : ADT du CH, registre des décès, codes réels de type de patient et de disposition, PV1-19 dans A11 et A13) |
 
-Reste hors logiciel : l'essai contre les systèmes sources réels de l'organisme — cas EF-5.4-5, nommé par la matrice. La
+Reste hors logiciel : l'essai contre les systèmes sources réels de l'organisme — cas EF-5.4-5, nommé par la matrice.
+Cas sur la pile réelle : EF-5.4-6 et EF-5.4-7 🐳, banc VINA HL7 en MLLP, section « Cas sur la pile réelle ». La
 réception MLLP réelle des A11 et A13 est éprouvée côté serveur (`InterfacesHl7SurPostgresTest` › annulationDeBoutEnBout)
 et, de bout en bout réseau, par le banc VINA HL7 (`~/project/vina-banc-hl7`, scénarios `annulation-d-admission` et
 `annulation-de-sortie`, VBH-012) sur la pile en conteneurs.
@@ -155,7 +156,8 @@ Annuler et reporter une occurrence : EF-5.8-3 (même règle, ADR-0040).
 | EF-6.1-1 | pilote | Aucun plan pour le jour | « Lire le plan », puis « Optimiser les routes » | « Aucun plan pour cette équipe »; puis « Version 1 — Optimisation », séquence de inf.tremblay avec ses adresses et la consigne de sécurité |
 | EF-6.1-2 | pilote | Plan optimisé | Lire les interventions non affectées | L'intervention au lieu introuvable est nommée avec sa raison (« n'a pas pu être localisée ») |
 | EF-6.1-3 | usager | — | Tenter `/routes` | **Refus** : l'écran n'est pas atteint |
-| EF-6.1-4 | — | — | **Non applicable** | Motif : service cartographique hébergé au Canada à fixer avec l'organisme (question 6.1); professions et prestataires externes non distingués. La suite simulée n'a pas d'optimiseur réel |
+
+Cas sur la pile réelle : EF-6.1-4 🐳 et EF-6.1-5 (non applicable), section « Cas sur la pile réelle ».
 
 ## 6.2 Modifier une route, verrouiller, relancer — 🟡
 
@@ -164,7 +166,8 @@ Annuler et reporter une occurrence : EF-5.8-3 (même règle, ADR-0040).
 | EF-6.2-1 | pilote | Plan optimisé | « Monter » la visite 1 (inactif); « Descendre la visite 1 de inf.tremblay » | « Monter » inactif sur la première visite; « Version 2 — Modification à la main », la première ligne devient « 150, avenue Rouleau » |
 | EF-6.2-2 | pilote | Plan optimisé | Verrouiller la visite 1 chez inf.tremblay, relancer sans motif | « Version 2 — Relance après verrouillage » |
 | EF-6.2-3 | pilote | Plan optimisé; le serveur refuse l'ordre (fenêtre dépassée) | Descendre la visite 1 | **Refus** dans « Messages » : « Dans cet ordre, la visite 2 arriverait après sa fenêtre »; le plan reste en version 1 |
-| EF-6.2-4 | — | — | **Non applicable** | Motif : service cartographique réel à fixer (matrice OSRM éprouvée sur bac à sable seulement) |
+
+Cas sur la pile réelle : EF-6.2-4 🐳, section « Cas sur la pile réelle ».
 
 ## 6.3 Carte des routes, séquence, distances, temps — 🟡
 
@@ -172,7 +175,8 @@ Annuler et reporter une occurrence : EF-5.8-3 (même règle, ADR-0040).
 |---|---|---|---|---|
 | EF-6.3-1 | pilote | Plan optimisé | Lire le schéma et le tableau | Schéma « Schéma des routes » (image nommée); tableau de séquence avec trajet (min) et distance (km) |
 | EF-6.3-2 | pilote | Plan optimisé, téléphone 390 px | Lire le tableau | Le tableau reste lisible sans débordement ni recouvrement (contrôlé à chaque état, quatre largeurs) |
-| EF-6.3-3 | — | — | **Non applicable** | Motif : hébergement au Canada du fond de carte non démontré (E-11); le fond auto-hébergé et les tracés sont éprouvés par `scenarios/carte-des-routes.spec.ts` (ADR-0097, ADR-0104) |
+
+Cas sur la pile réelle : EF-6.3-3 🐳 et EF-6.3-4 (non applicable), section « Cas sur la pile réelle ».
 
 ## 6.4 Horaire, route et renseignements transmis à l'intervenant — 🟡
 
@@ -199,7 +203,8 @@ Annuler et reporter une occurrence : EF-5.8-3 (même règle, ADR-0040).
 | EF-6.6-1 | pilote | Plan optimisé, visites confirmées | « Comparer au réalisé » | « Arrivée en retard », « +40 min », « À motiver », « 1 écart(s) à motiver » |
 | EF-6.6-2 | pilote | Route exécutée affichée | Motiver l'écart « Circulation ou conditions routières », « Pont fermé » | Motif inscrit au tableau; « 0 écart(s) à motiver » |
 | EF-6.6-3 | pilote | Aucun plan pour le jour; puis plan optimisé, route exécutée affichée | Chercher « Comparer au réalisé » avant toute optimisation; puis, le plan optimisé, choisir la visite sans motif | **Refus** : sans plan, la comparaison n'est pas offerte (la route exécutée se compare à un plan); « Motiver l'écart » reste inactif tant qu'aucun motif n'est choisi |
-| EF-6.6-4 | — | — | **Non applicable** | Motif : route planifiée produite sur bac à sable, à éprouver sur le service cartographique retenu |
+
+Cas sur la pile réelle : EF-6.6-4 🐳, section « Cas sur la pile réelle ».
 
 ## 6.7 Interventions impossibles, non assignées, chevauchements — 🟡
 
@@ -236,50 +241,48 @@ Reste hors logiciel : la démonstration sur appareil réel — cas EF-6.9-5. La 
 
 ---
 
-## Sur la pile réelle — préalables et commandes (non exécuté)
+## Cas sur la pile réelle — cartographie auto-hébergée et banc VINA HL7
 
-Ces essais exigent Docker. Ils n'ont pas tourné : la machine était occupée par une vérification complète.
+Ces cas se jouent sur la pile en conteneurs, sans aucune simulation. Ils sont écrits dans
+`e2e/pile-reelle/cartographie-sur-pile-reelle.spec.ts` et `e2e/pile-reelle/banc-hl7-sur-pile-reelle.spec.ts`, avec
+leurs données dans `e2e/pile-reelle/donnees/cartographie-et-banc-hl7.json`.
 
-**Banc VINA HL7 → Télésoin (5.4, A11 et A13)** — l'API écoute un flux déclaré pour le banc, puis le banc émet :
+- **Cartographie (ADR-0164)** : géocodeur Nominatim, moteur d'itinéraires OSRM, optimiseur VROOM et fond de carte
+  PMTiles, tous auto-hébergés (profil `cartographie`), sur l'extrait OpenStreetMap de Rimouski.
+- **Données** : Liquibase 203 (contexte `demo`) donne le CLSC de Rimouski, au 165, rue des Gouverneurs, et une équipe
+  de deux intervenantes avec leur horaire. Les visites du jour sont planifiées par l'essai lui-même, par l'API de
+  planification, comme le ferait un répartiteur. Chaque exécution choisit un jour ouvrable distinct.
 
-```sh
-# API : flux d'essai ouvert au banc (MSH-3 = VINA-BANC-HL7), écoute MLLP sur 2575
-TELESOIN_INTERFACES_HL7_ECOUTE=true TELESOIN_INTERFACES_HL7_FLUX_0_CODE=adt-banc \
-TELESOIN_INTERFACES_HL7_FLUX_0_ETABLISSEMENT=SQ-CN TELESOIN_INTERFACES_HL7_FLUX_0_PORT=2575 \
-TELESOIN_INTERFACES_HL7_FLUX_0_SOURCES_0=VINA-BANC-HL7 docker compose up -d   # port 2575 publié par l'API
-# Banc : l'hospitalisation, puis son annulation, pour un identifiant source porté à une fiche de démonstration
-cd ~/project/vina-banc-hl7 && VBH_JEU_DE_CODES=telesoin-essais java -jar vina-banc-hl7/target/vina-banc-hl7.jar \
-  emettre --scenario=hospitalisation,annulation-d-admission --hote=localhost --port=2575 --identifiant-patient=<PID-3>
-# Preuve réseau du banc, ses 26 cas contre le binaire réel
-cd ~/project/vina-banc-hl7 && VBH_TELESOIN_MLLP=localhost:2575 mvn -o -Dtest=PreuveReseauTelesoinTest verify
-```
-
-On lit ensuite `/changements-de-situation` : « Annulé par VINA-BANC-HL7 ». Préalables : le compose doit transmettre ces variables `TELESOIN_INTERFACES_HL7_*` au conteneur de l'API et publier
-son port 2575, et porter à une fiche de démonstration l'identifiant source émis, avec l'autorité CX-4 du référentiel
-`systeme-source`.
-
-**Cartographie (6.1, 6.2, 6.3, 6.6 : OSRM, VROOM, tuiles)** — préparation, puis câblage de l'API :
+Commandes :
 
 ```sh
-cd telesoin/bac-a-sable && ./preparer-les-routes.sh && docker compose up -d itineraires optimiseur
-cd .. && TELESOIN_FOND_DE_CARTE=/tuiles/rimouski.pmtiles docker compose --profile cartographie up -d --build
-TELESOIN_ROUTES_ITINERAIRES=http://host.docker.internal:5005 TELESOIN_ROUTES_OPTIMISEUR=http://host.docker.internal:3005 \
-TELESOIN_ROUTES_GEOCODEUR=<géocodeur au format Nominatim> docker compose up -d api
+cd telesoin && bac-a-sable/preparer-la-cartographie.sh
+# .env : TELESOIN_ROUTES_GEOCODEUR=http://geocodeur:8080  TELESOIN_ROUTES_ITINERAIRES=http://itineraires:5000
+#        TELESOIN_ROUTES_OPTIMISEUR=http://optimiseur:3000  TELESOIN_FOND_DE_CARTE=/tuiles/rimouski.pmtiles
+docker compose -f docker-compose.yml -f docker-compose.banc-hl7.yml --profile cartographie up -d --build
+cd telesoin-ui && TELESOIN_PILE_CARTOGRAPHIE=1 npx playwright test --project=pile-reelle cartographie-sur-pile-reelle
+(cd ~/project/vina-banc-hl7 && mvn -o -q -DskipTests package)
+VINA_BANC_HL7_JAR=~/project/vina-banc-hl7/vina-banc-hl7/target/vina-banc-hl7.jar \
+  npx playwright test --project=pile-reelle banc-hl7-sur-pile-reelle
 ```
 
-Deux préalables manquent encore : ils empêchent d'écrire un essai qui prouve quelque chose. Les quatre cas restent
-donc non applicables.
+| Cas | Compte | Préconditions | Actions | Résultat attendu |
+|---|---|---|---|---|
+| EF-6.1-4 🐳 | pilote (dr.gagnon) | Cinq visites planifiées le jour choisi : quatre aux adresses publiques de Rimouski, une à une adresse qui n'existe pas | `/routes` : choisir l'équipe de Rimouski et le jour; « Optimiser les routes » | « Version 1 — Optimisation ». Les quatre adresses réelles sont géocodées par Nominatim et placées dans les routes. L'adresse inexistante est nommée parmi les interventions non affectées, « n'a pas pu être localisée ». |
+| EF-6.2-4 🐳 | pilote | Plan optimisé (EF-6.1-4) | Lire les trajets; descendre la première visite d'une route | Chaque visite porte un trajet en minutes et une distance en km, calculés par la matrice OSRM. Après la descente : « Version 2 — Modification à la main », trajets recalculés. |
+| EF-6.3-3 🐳 | pilote | Plan optimisé, fond de carte servi par l'interface | Lire la carte des routes | La carte est prête sur le fond auto-hébergé : l'archive `/tuiles/rimouski.pmtiles` est lue par plages (206). Les tracés des routes suivent les rues (OSRM). |
+| EF-6.6-4 🐳 | pilote | Plan optimisé | « Comparer au réalisé » | La route exécutée de chaque intervenante se compare à la route planifiée produite sur les moteurs réels, visite par visite. |
+| EF-6.1-5 | — | — | **Non applicable** | Motif : service cartographique hébergé au Canada et ensemble minimal de critères, à fixer avec l'organisme (question 6.1). |
+| EF-6.3-4 | — | — | **Non applicable** | Motif : hébergement au Canada du fond de carte et des moteurs (AKS en Canada Central, ADR-0133), non provisionné (E-11). |
+| EF-5.4-6 🐳 | pilote | Flux « adt-banc » ouvert (`docker-compose.banc-hl7.yml`); identifiant source R-77-VBH (autorité ICLSC) à la fiche de Tremblay, Louise (Liquibase 203) | Le banc VINA HL7 émet en MLLP l'hospitalisation (A01), puis son annulation (A11); ouvrir `/changements-de-situation`; prendre acte avec un motif | Le banc juge les accusés conformes (code de sortie 0). « Hospitalisation — Tremblay, Louise » est « Annulé par VINA-BANC-HL7 », sans reprise d'office. La prise d'acte est refusée sans motif, puis consignée. |
+| EF-5.4-7 🐳 | pilote | Idem | Le banc émet le retour à domicile (A03), puis l'annulation de la sortie (A13) | Accusés conformes. « Retour à domicile — Tremblay, Louise » est annulé par la source et reste à prendre en acte. |
 
-1. **Géocodeur** : celui du bac à sable n'existe que dans les essais Java (table `adresses-rimouski.json`). Il n'est
-   pas dans le compose. Une instance Nominatim sur l'extrait de Rimouski ne géocoderait pas les adresses : cet extrait
-   ne porte que les voies carrossables, sans numéros. Il faut l'un ou l'autre :
-   - un extrait avec adresses pour Nominatim, qui est auto-hébergeable;
-   - un produit VINA de géocodage.
-2. **Données** : aucune équipe du jeu de démonstration n'a de visites à Rimouski, et ses adresses sont dans la
-   Capitale-Nationale, hors de l'extrait. Il faut un jeu de démonstration « routes » : équipe, intervenants, ports
-   d'attache et occurrences du jour aux adresses de l'extrait.
+🐳 : cas joué sur la pile réelle. L'essai de cohérence des données vérifie que chacun nomme sa spécification. Les cas
+non applicables EF-6.1-5 et EF-6.3-4 portent ce qui reste hors logiciel.
 
+---
 
+## Synthèse
 
 Résultat de la dernière exécution (2026-11-28) :
 

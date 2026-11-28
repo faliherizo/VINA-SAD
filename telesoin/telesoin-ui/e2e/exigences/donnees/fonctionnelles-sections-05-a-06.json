@@ -1718,6 +1718,24 @@
       ]
     },
     {
+      "id": "EF-5.4-6",
+      "critere": "5.4",
+      "titre": "A01 puis A11 émis par le banc VINA HL7 en MLLP : l’hospitalisation est annulée par la source",
+      "refus": true,
+      "applicable": true,
+      "application": "pile-reelle",
+      "specification": "banc-hl7-sur-pile-reelle.spec.ts"
+    },
+    {
+      "id": "EF-5.4-7",
+      "critere": "5.4",
+      "titre": "A03 puis A13 émis par le banc VINA HL7 en MLLP : le retour à domicile est annulé par la source",
+      "refus": false,
+      "applicable": true,
+      "application": "pile-reelle",
+      "specification": "banc-hl7-sur-pile-reelle.spec.ts"
+    },
+    {
       "id": "EF-5.5-1",
       "critere": "5.5",
       "titre": "remplace une intervenante absente; l’avertissement exige un motif d’acceptation",
@@ -3972,12 +3990,20 @@
     {
       "id": "EF-6.1-4",
       "critere": "6.1",
-      "titre": "optimisation sur le service cartographique de l’organisme",
+      "titre": "routes optimisées sur la cartographie auto-hébergée : adresses géocodées par Nominatim, placées par VROOM",
+      "refus": false,
+      "applicable": true,
+      "application": "pile-reelle",
+      "specification": "cartographie-sur-pile-reelle.spec.ts"
+    },
+    {
+      "id": "EF-6.1-5",
+      "critere": "6.1",
+      "titre": "service cartographique hébergé au Canada et ses critères",
       "refus": false,
       "applicable": false,
-      "motifNonApplicable": "service cartographique hébergé au Canada à fixer (question 6.1); professions et prestataires externes non distingués",
+      "motifNonApplicable": "service cartographique hébergé au Canada et ensemble minimal de critères à fixer avec l’organisme (question 6.1)",
       "resteDansLaMatrice": [
-        "service cartographique",
         "question 6.1"
       ]
     },
@@ -4155,14 +4181,11 @@
     {
       "id": "EF-6.2-4",
       "critere": "6.2",
-      "titre": "relance sur le service cartographique réel",
+      "titre": "trajets et distances de la matrice OSRM, recalculés après une modification",
       "refus": false,
-      "applicable": false,
-      "motifNonApplicable": "matrice des déplacements éprouvée sur bac à sable (OSRM en conteneur) seulement; service réel à fixer",
-      "resteDansLaMatrice": [
-        "bac à sable",
-        "service cartographique réel"
-      ]
+      "applicable": true,
+      "application": "pile-reelle",
+      "specification": "cartographie-sur-pile-reelle.spec.ts"
     },
     {
       "id": "EF-6.3-1",
@@ -4260,10 +4283,19 @@
     {
       "id": "EF-6.3-3",
       "critere": "6.3",
-      "titre": "fond de carte hébergé au Canada",
+      "titre": "carte des routes sur le fond auto-hébergé, archive lue par plages",
+      "refus": false,
+      "applicable": true,
+      "application": "pile-reelle",
+      "specification": "cartographie-sur-pile-reelle.spec.ts"
+    },
+    {
+      "id": "EF-6.3-4",
+      "critere": "6.3",
+      "titre": "hébergement au Canada du fond de carte et des moteurs",
       "refus": false,
       "applicable": false,
-      "motifNonApplicable": "hébergement au Canada non démontré (E-11); fond et tracés éprouvés par scenarios/carte-des-routes.spec.ts",
+      "motifNonApplicable": "AKS en Canada Central (ADR-0133) non provisionné, sous réserve de la question 6.1 (E-11)",
       "resteDansLaMatrice": [
         "Hébergement au Canada"
       ]
@@ -4888,13 +4920,11 @@
     {
       "id": "EF-6.6-4",
       "critere": "6.6",
-      "titre": "route planifiée sur le service cartographique retenu",
+      "titre": "route planifiée sur les moteurs réels, comparée au réalisé",
       "refus": false,
-      "applicable": false,
-      "motifNonApplicable": "route planifiée produite sur bac à sable (OSRM/VROOM en conteneur), à éprouver sur le service retenu",
-      "resteDansLaMatrice": [
-        "bac à sable"
-      ]
+      "applicable": true,
+      "application": "pile-reelle",
+      "specification": "cartographie-sur-pile-reelle.spec.ts"
     },
     {
       "id": "EF-6.7-1",
