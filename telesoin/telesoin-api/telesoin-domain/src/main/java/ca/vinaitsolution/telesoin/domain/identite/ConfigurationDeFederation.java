@@ -120,8 +120,9 @@ public record ConfigurationDeFederation(IdentifiantEtablissement etablissement, 
         }
     }
 
+    /** Jamais nul : l'émetteur a un hôte (exigerEmetteur), donc une adresse hiérarchique, au chemin vide au plus. */
     private static String premierSegment(String chemin) {
-        String sansBarre = chemin == null ? "" : chemin.replaceFirst("^/+", "");
+        String sansBarre = chemin.replaceFirst("^/+", "");
         int fin = sansBarre.indexOf('/');
         return (fin < 0 ? sansBarre : sansBarre.substring(0, fin)).toLowerCase(Locale.ROOT);
     }
