@@ -1,0 +1,49 @@
+# Gabarit : construction et essais de l'API et de l'interface (09_deploiement § 9.3; doc 06 § 2).
+#
+# Les portes de qualité vivent dans les outils de construction (JaCoCo par classe, seuils Karma, couverture des essais
+# Node) : ce gabarit les exécute, il n'en redéfinit aucune. Les essais d'intégration de l'API tournent sur PostgreSQL
+# réel (Testcontainers), que le Docker du poste d'exécution héberge.
+name: Gabarit — construction et essais
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    name: API (Maven verify)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: telesoin/telesoin-api/**/pom.xml
+      - name: Construction, essais unitaires et d'intégration, portes de couverture
+        working-directory: telesoin/telesoin-api
+        run: mvn -B -ntp verify
+
+  interface:
+    name: Interface (essais Karma)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: telesoin/telesoin-ui/package-lock.json
+      - name: Dépendances
+        working-directory: telesoin/telesoin-ui
+        run: npm ci
+      - name: Essais unitaires (ChromeHeadless) et construction
+        working-directory: telesoin/telesoin-ui
+        run: |
+          npm test
+          npm run build

@@ -1,0 +1,72 @@
+# Gabarit Azure DevOps : construction, essais et porte de sécurité (même contenu que les gabarits GitHub
+# gabarit-construction-et-essais.yml et securite-chaine-de-livraison.yml; ADR-0106 : aucune règle propre ici).
+stages:
+  - stage: Construction
+    displayName: Construction, essais et sécurité
+    dependsOn: [Parametres]
+    condition: and(succeeded(), eq(dependencies.Parametres.outputs['parametres.calcul.construire'], 'true'))
+    jobs:
+      - job: api
+        displayName: API (Maven verify)
+        timeoutInMinutes: 40
+        pool:
+          vmImage: ubuntu-latest
+        steps:
+          - checkout: self
+          - task: JavaToolInstaller@0
+            inputs:
+              versionSpec: "21"
+              jdkArchitectureOption: x64
+              jdkSourceOption: PreInstalled
+          - bash: mvn -B -ntp verify
+            workingDirectory: telesoin/telesoin-api
+            displayName: Construction, essais unitaires et d'intégration, portes de couverture
+      - job: interface
+        displayName: Interface (essais Karma)
+        timeoutInMinutes: 20
+        pool:
+          vmImage: ubuntu-latest
+        steps:
+          - checkout: self
+          - task: NodeTool@0
+            inputs:
+              versionSpec: "22.x"
+          - bash: |
+              set -euo pipefail
+              npm ci
+              npm test
+              npm run build
+            workingDirectory: telesoin/telesoin-ui
+            displayName: Essais unitaires (ChromeHeadless) et construction
+      - job: securite
+        displayName: Porte de sécurité (Trivy, npm audit, Dependency-Check, images, ZAP)
+        timeoutInMinutes: 60
+        pool:
+          vmImage: ubuntu-latest
+        steps:
+          - checkout: self
+            fetchDepth: 0
+          - task: JavaToolInstaller@0
+            inputs:
+              versionSpec: "21"
+              jdkArchitectureOption: x64
+              jdkSourceOption: PreInstalled
+          - task: NodeTool@0
+            inputs:
+              versionSpec: "22.x"
+          - bash: |
+              set -euo pipefail
+              cd telesoin
+              node --test --experimental-test-coverage --test-coverage-include='outils/securite/evaluer.mjs' \
+                --test-coverage-lines=96 --test-coverage-branches=92 'outils/securite/*.test.mjs'
+              cd ..
+              SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
+              export SOURCE_DATE_EPOCH
+              telesoin/outils/produire-sbom.sh --reseau
+              telesoin/outils/securite/analyser.sh --sortie "$AGENT_TEMPDIRECTORY/securite" --sans-resume
+            displayName: Nomenclature, analyses et décision
+            env:
+              NVD_API_KEY: $(NVD_API_KEY)
+          - publish: $(Agent.TempDirectory)/securite
+            artifact: securite
+            condition: always()

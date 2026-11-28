@@ -1,0 +1,100 @@
+# Orchestrateur Azure DevOps de la livraison par paliers (ADR-0162; docs/deploiement/05-pipeline-par-paliers.md § 4).
+#
+# Mêmes étapes, mêmes règles que .github/workflows/livraison-par-paliers.yml : ce fichier enchaîne des gabarits
+# (.azure-pipelines/gabarits/), et toute décision — paliers à déployer, promotion, déploiement, retour arrière — est
+# prise par telesoin/deploiement/pipeline/livraison.mjs, essayé.
+#
+#   develop → dev        main → dev, preprod        étiquette v* → dev, preprod, prod        manuel : paramètres
+#
+# Approbations : vérifications « Approbations » des environnements Azure DevOps telesoin-preprod et telesoin-prod
+# (et « Contrôle de branche » : refs/tags/v* pour prod), posées dans l'interface — un fichier YAML ne le peut pas.
+# Azure : connexions de service par fédération d'identité de charge de travail (aucun secret). OVH : clé SSH en
+# fichier sécurisé, empreinte d'hôte en variable du groupe du palier.
+name: $(Date:yyyyMMdd)$(Rev:.r)
+
+trigger:
+  batch: true
+  branches:
+    include: [develop, main]
+  tags:
+    include: ["v*"]
+
+pr: none
+
+parameters:
+  - name: cible
+    displayName: Cible du déploiement
+    type: string
+    default: azure
+    values: [azure, ovh]
+  - name: depuis
+    displayName: Premier palier
+    type: string
+    default: dev
+    values: [dev, preprod, prod]
+  - name: jusqua
+    displayName: Dernier palier
+    type: string
+    default: dev
+    values: [dev, preprod, prod]
+  - name: manifeste
+    displayName: Manifeste à promouvoir (JSON), « aucun » pour construire
+    type: string
+    default: aucun
+
+variables:
+  - group: telesoin-livraison
+
+stages:
+  - stage: Parametres
+    displayName: Paramètres de la livraison
+    jobs:
+      - job: parametres
+        pool:
+          vmImage: ubuntu-latest
+        steps:
+          - checkout: self
+          - task: NodeTool@0
+            inputs:
+              versionSpec: "22.x"
+          - bash: |
+              set -euo pipefail
+              evenement=poussee
+              [ "$BUILD_REASON" = Manual ] && evenement=manuel
+              manifeste="$MANIFESTE"
+              [ "$manifeste" = aucun ] && manifeste=""
+              node telesoin/deploiement/pipeline/livraison.mjs parametres --format azure-devops \
+                --evenement "$evenement" --reference "$BUILD_SOURCEBRANCH" --commit "$BUILD_SOURCEVERSION" \
+                --cible "$CIBLE" --cible-par-defaut "${TELESOIN_CIBLE:-}" --depuis "$DEPUIS" --jusqua "$JUSQUA" \
+                --manifeste "$manifeste" --registre "$TELESOIN_REGISTRE"
+            name: calcul
+            displayName: Version, cible, registre et paliers (règles communes)
+            env:
+              CIBLE: ${{ parameters.cible }}
+              DEPUIS: ${{ parameters.depuis }}
+              JUSQUA: ${{ parameters.jusqua }}
+              MANIFESTE: ${{ parameters.manifeste }}
+
+  - template: .azure-pipelines/gabarits/qualite.yml
+
+  - template: .azure-pipelines/gabarits/construction-et-essais.yml
+
+  - template: .azure-pipelines/gabarits/images.yml
+
+  - template: .azure-pipelines/gabarits/deploiement.yml
+    parameters:
+      palier: dev
+      apres: [Parametres, Qualite, Images]
+      manifeste: ${{ parameters.manifeste }}
+
+  - template: .azure-pipelines/gabarits/deploiement.yml
+    parameters:
+      palier: preprod
+      apres: [Parametres, Images, Deploiement_dev]
+      manifeste: ${{ parameters.manifeste }}
+
+  - template: .azure-pipelines/gabarits/deploiement.yml
+    parameters:
+      palier: prod
+      apres: [Parametres, Images, Deploiement_preprod]
+      manifeste: ${{ parameters.manifeste }}

@@ -1,0 +1,141 @@
+# Gabarit Azure DevOps : déploiement d'UN palier (même contenu que .github/workflows/gabarit-deploiement.yml).
+#
+#   job « deployer »  (job de déploiement, environnement telesoin-<palier> : ses approbations et vérifications
+#                      s'appliquent AVANT qu'il ne commence) — porte de promotion, déploiement, essai de fumée,
+#                      retour arrière : deploiement/pipeline/livraison.mjs;
+#   job « attester »  attestation « palier franchi » signée par la clé du Key Vault, par l'identité de construction.
+#
+# Groupe de variables telesoin-<palier> : TELESOIN_ADRESSE_PUBLIQUE; Azure : TELESOIN_AKS_GROUPE, TELESOIN_AKS_NOM;
+# OVH : TELESOIN_OVH_HOTE, TELESOIN_OVH_UTILISATEUR, TELESOIN_OVH_KNOWN_HOSTS, TELESOIN_REGISTRE_UTILISATEUR et le
+# secret TELESOIN_REGISTRE_JETON (jeton ACR de tirage seul). Fichiers sécurisés : telesoin-valeurs-<palier>.yaml
+# (valeurs de l'abonnement), telesoin-ovh-<palier>.cle (clé SSH), telesoin-attestations.pub (clé publique).
+parameters:
+  - name: palier
+    type: string
+  - name: apres
+    type: object
+  - name: manifeste
+    type: string
+    default: aucun
+
+stages:
+  - stage: Deploiement_${{ parameters.palier }}
+    displayName: Palier ${{ parameters.palier }}
+    dependsOn: ${{ parameters.apres }}
+    condition: and(not(failed()), not(canceled()), eq(dependencies.Parametres.outputs['parametres.calcul.${{ parameters.palier }}'], 'true'))
+    variables:
+      - group: telesoin-${{ parameters.palier }}
+      - name: CIBLE
+        value: $[ stageDependencies.Parametres.parametres.outputs['calcul.cible'] ]
+      - name: MANIFESTE_CONSTRUIT
+        value: $[ stageDependencies.Images.images.outputs['manifeste.manifeste'] ]
+      - name: COSIGN_VERSION
+        value: v2.4.1
+    jobs:
+      - deployment: deployer
+        displayName: ${{ parameters.palier }} — porte, déploiement, essai de fumée
+        environment: telesoin-${{ parameters.palier }}
+        timeoutInMinutes: 60
+        pool:
+          vmImage: ubuntu-latest
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+                  fetchDepth: 0
+                  fetchTags: true
+                - task: NodeTool@0
+                  inputs:
+                    versionSpec: "22.x"
+                - bash: |
+                    set -euo pipefail
+                    curl -sSfL -o "$AGENT_TEMPDIRECTORY/cosign" "https://github.com/sigstore/cosign/releases/download/${COSIGN_VERSION}/cosign-linux-amd64"
+                    chmod +x "$AGENT_TEMPDIRECTORY/cosign"
+                    echo "##vso[task.prependpath]$AGENT_TEMPDIRECTORY"
+                    manifeste="$MANIFESTE_CONSTRUIT"
+                    [ -n "$manifeste" ] || manifeste="$MANIFESTE_FOURNI"
+                    [ "$manifeste" != aucun ] || { echo "aucun manifeste : ni construit, ni fourni" >&2; exit 1; }
+                    printf '%s' "$manifeste" > "$AGENT_TEMPDIRECTORY/manifeste.json"
+                    node telesoin/deploiement/pipeline/livraison.mjs verifier-palier --palier "${{ parameters.palier }}" --cible "$CIBLE"
+                  displayName: cosign, manifeste, palier
+                  env:
+                    MANIFESTE_FOURNI: ${{ parameters.manifeste }}
+                - task: DownloadSecureFile@1
+                  name: clePublique
+                  displayName: Clé publique des attestations
+                  inputs:
+                    secureFile: telesoin-attestations.pub
+                - task: DownloadSecureFile@1
+                  name: valeurs
+                  displayName: Valeurs de l'abonnement (hors dépôt)
+                  condition: eq(variables.CIBLE, 'azure')
+                  inputs:
+                    secureFile: telesoin-valeurs-${{ parameters.palier }}.yaml
+                - task: DownloadSecureFile@1
+                  name: cleOvh
+                  displayName: Clé SSH de l'hôte OVH
+                  condition: eq(variables.CIBLE, 'ovh')
+                  inputs:
+                    secureFile: telesoin-ovh-${{ parameters.palier }}.cle
+                - task: AzureCLI@2
+                  displayName: Porte de promotion, déploiement, essai de fumée, retour arrière
+                  inputs:
+                    azureSubscription: telesoin-azure-${{ parameters.palier }}
+                    scriptType: bash
+                    scriptLocation: inlineScript
+                    inlineScript: |
+                      set -euo pipefail
+                      manifeste="$AGENT_TEMPDIRECTORY/manifeste.json"
+                      az acr login --name "$(jq -r '.images.api' "$manifeste" | cut -d. -f1)"
+                      node telesoin/deploiement/pipeline/livraison.mjs promouvoir --palier "${{ parameters.palier }}" \
+                        --reference "$BUILD_SOURCEBRANCH" --manifeste "$manifeste"
+                      if [ "$CIBLE" = azure ]; then
+                        export TELESOIN_VALEURS_ABONNEMENT="$VALEURS_SECUREFILEPATH"
+                      else
+                        chmod 600 "$CLEOVH_SECUREFILEPATH"
+                        printf '%s\n' "$TELESOIN_OVH_KNOWN_HOSTS" > "$AGENT_TEMPDIRECTORY/known_hosts-ovh"
+                        export TELESOIN_OVH_CLE="$CLEOVH_SECUREFILEPATH" TELESOIN_OVH_KNOWN_HOSTS="$AGENT_TEMPDIRECTORY/known_hosts-ovh"
+                      fi
+                      node telesoin/deploiement/pipeline/livraison.mjs deployer --palier "${{ parameters.palier }}" --cible "$CIBLE" \
+                        --manifeste "$manifeste" --adresse "$TELESOIN_ADRESSE_PUBLIQUE"
+                  env:
+                    TELESOIN_COSIGN_CLE_PUBLIQUE: $(clePublique.secureFilePath)
+                    VALEURS_SECUREFILEPATH: $(valeurs.secureFilePath)
+                    CLEOVH_SECUREFILEPATH: $(cleOvh.secureFilePath)
+                    TELESOIN_REGISTRE_JETON: $(TELESOIN_REGISTRE_JETON)
+
+      - job: attester
+        displayName: Attestation du palier ${{ parameters.palier }}
+        dependsOn: deployer
+        timeoutInMinutes: 10
+        pool:
+          vmImage: ubuntu-latest
+        steps:
+          - checkout: self
+          - task: NodeTool@0
+            inputs:
+              versionSpec: "22.x"
+          - task: AzureCLI@2
+            displayName: Palier franchi, attesté sur chaque empreinte
+            inputs:
+              azureSubscription: telesoin-construction
+              scriptType: bash
+              scriptLocation: inlineScript
+              inlineScript: |
+                set -euo pipefail
+                curl -sSfL -o "$AGENT_TEMPDIRECTORY/cosign" "https://github.com/sigstore/cosign/releases/download/${COSIGN_VERSION}/cosign-linux-amd64"
+                chmod +x "$AGENT_TEMPDIRECTORY/cosign"
+                export PATH="$AGENT_TEMPDIRECTORY:$PATH"
+                manifeste="$MANIFESTE_CONSTRUIT"
+                [ -n "$manifeste" ] || manifeste="$MANIFESTE_FOURNI"
+                [ "$manifeste" != aucun ] || { echo "aucun manifeste : ni construit, ni fourni" >&2; exit 1; }
+                printf '%s' "$manifeste" > "$AGENT_TEMPDIRECTORY/manifeste.json"
+                az acr login --name "$(jq -r '.images.api' "$AGENT_TEMPDIRECTORY/manifeste.json" | cut -d. -f1)"
+                node telesoin/deploiement/pipeline/livraison.mjs attester --palier "${{ parameters.palier }}" --cible "$CIBLE" \
+                  --manifeste "$AGENT_TEMPDIRECTORY/manifeste.json" \
+                  --execution "$SYSTEM_COLLECTIONURI$SYSTEM_TEAMPROJECT/_build/results?buildId=$BUILD_BUILDID"
+            env:
+              MANIFESTE_FOURNI: ${{ parameters.manifeste }}
+              TELESOIN_COSIGN_CLE: $(TELESOIN_COSIGN_CLE)
+              AZURE_AUTH_METHOD: cli

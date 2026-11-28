@@ -1,0 +1,80 @@
+# Gabarit Azure DevOps : images construites une fois, analysées par la porte de sécurité, signées par la clé
+# d'attestation du Key Vault (cosign azurekms://), nomenclature CycloneDX attachée (doc 06 § 3). Sortie : le
+# manifeste de livraison (variable de sortie « manifeste.manifeste »).
+#
+# Connexion de service « telesoin-construction » (fédération d'identité de charge de travail) : AcrPush sur l'ACR et
+# « Key Vault Crypto User » sur la seule clé d'attestation (deploiement/pipeline/entra.mjs).
+stages:
+  - stage: Images
+    displayName: Images
+    dependsOn: [Parametres, Qualite, Construction]
+    condition: and(succeeded(), eq(dependencies.Parametres.outputs['parametres.calcul.construire'], 'true'))
+    jobs:
+      - job: images
+        timeoutInMinutes: 45
+        pool:
+          vmImage: ubuntu-latest
+        variables:
+          VERSION: $[ stageDependencies.Parametres.parametres.outputs['calcul.version'] ]
+          REGISTRE: $[ stageDependencies.Parametres.parametres.outputs['calcul.registre'] ]
+          COSIGN_VERSION: v2.4.1
+          TRIVY_IMAGE: aquasec/trivy:0.58.1
+        steps:
+          - checkout: self
+          - task: NodeTool@0
+            inputs:
+              versionSpec: "22.x"
+          - bash: |
+              set -euo pipefail
+              curl -sSfL -o "$AGENT_TEMPDIRECTORY/cosign" "https://github.com/sigstore/cosign/releases/download/${COSIGN_VERSION}/cosign-linux-amd64"
+              chmod +x "$AGENT_TEMPDIRECTORY/cosign"
+              echo "##vso[task.prependpath]$AGENT_TEMPDIRECTORY"
+            displayName: cosign
+          - task: AzureCLI@2
+            name: manifeste
+            displayName: Construction, poussée, analyse, signature, manifeste
+            inputs:
+              azureSubscription: telesoin-construction
+              scriptType: bash
+              scriptLocation: inlineScript
+              inlineScript: |
+                set -euo pipefail
+                az acr login --name "${REGISTRE%%.*}"
+                construire() {
+                  local nom="$1"; shift
+                  docker buildx build --push --provenance=mode=max --sbom=true \
+                    --tag "$REGISTRE/telesoin-$nom:$VERSION" --metadata-file "$AGENT_TEMPDIRECTORY/$nom.json" "$@"
+                  jq -r '."containerimage.digest"' "$AGENT_TEMPDIRECTORY/$nom.json"
+                }
+                docker buildx create --use >/dev/null
+                api="$(construire api telesoin/telesoin-api)"
+                ui="$(construire ui telesoin/telesoin-ui)"
+                base="$(construire base --file telesoin/outils/sauvegarde/Dockerfile --target base telesoin/outils)"
+                outillage="$(construire outillage --file telesoin/outils/sauvegarde/Dockerfile --target outillage telesoin/outils)"
+                jq -cn --arg v "$VERSION" --arg r "$REGISTRE" --arg api "$api" --arg ui "$ui" --arg base "$base" --arg outillage "$outillage" \
+                  '{version: $v, images: {api: "\($r)/telesoin-api@\($api)", ui: "\($r)/telesoin-ui@\($ui)", base: "\($r)/telesoin-base@\($base)", outillage: "\($r)/telesoin-outillage@\($outillage)"}}' \
+                  > "$AGENT_TEMPDIRECTORY/manifeste.json"
+                dossier="$AGENT_TEMPDIRECTORY/analyse-images"
+                mkdir -p "$dossier"
+                for nom in api ui base outillage; do
+                  reference="$(jq -r ".images.$nom" "$AGENT_TEMPDIRECTORY/manifeste.json")"
+                  docker run --rm -v "$HOME/.docker/config.json:/root/.docker/config.json:ro" "$TRIVY_IMAGE" \
+                    image --quiet --scanners vuln --format json "$reference" > "$dossier/trivy-image-$nom.json"
+                  docker run --rm -v "$HOME/.docker/config.json:/root/.docker/config.json:ro" "$TRIVY_IMAGE" \
+                    image --quiet --format cyclonedx "$reference" > "$dossier/sbom-$nom.cdx.json"
+                done
+                node telesoin/outils/securite/evaluer.mjs "$dossier" telesoin/outils/securite/exceptions.tsv \
+                  telesoin/outils/securite/zap-regles.tsv "$(date +%F)"
+                for nom in api ui base outillage; do
+                  reference="$(jq -r ".images.$nom" "$AGENT_TEMPDIRECTORY/manifeste.json")"
+                  cosign sign --yes --key "$TELESOIN_COSIGN_CLE" "$reference"
+                  cosign attest --yes --key "$TELESOIN_COSIGN_CLE" --type cyclonedx --predicate "$dossier/sbom-$nom.cdx.json" "$reference"
+                done
+                echo "##vso[task.setvariable variable=manifeste;isOutput=true]$(cat "$AGENT_TEMPDIRECTORY/manifeste.json")"
+            env:
+              # Clé du Key Vault (azurekms://<coffre>.vault.azure.net/<clé>), lue par cosign avec la session « az ».
+              TELESOIN_COSIGN_CLE: $(TELESOIN_COSIGN_CLE)
+              AZURE_AUTH_METHOD: cli
+          - publish: $(Agent.TempDirectory)/analyse-images
+            artifact: images
+            condition: always()

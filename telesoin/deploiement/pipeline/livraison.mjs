@@ -3,6 +3,9 @@
 //
 //   node deploiement/pipeline/livraison.mjs <commande> [options]
 //
+//   parametres               --evenement poussee|manuel --reference … --commit … --format github|azure-devops
+//                            [--cible …] [--cible-par-defaut …] [--depuis …] [--jusqua …] [--manifeste <JSON>]
+//                            [--registre …] [--depot <organisation>/<dépôt>]
 //   version                  --reference <refs/…> --commit <sha>
 //   verifier-palier          --palier dev|preprod|prod --cible azure|ovh
 //   promouvoir               --palier … --reference … --manifeste <fichier> [--signataires <fichier>]
@@ -33,6 +36,7 @@ import { DeploiementOvh, argumentsSsh } from './ovh.mjs';
 import { executerLesEtapes } from './etapes.mjs';
 import { aReporter, planEntra } from './entra.mjs';
 import { etapesDesSecrets, rappelsApresLesSecrets } from './secrets.mjs';
+import { enSorties, parametresDeLaLivraison } from './parametres.mjs';
 
 export class ErreurDUsage extends Error {}
 
@@ -68,8 +72,18 @@ function lireLeManifeste(d, fichier) {
   return ManifesteDeLivraison.lire(d.lireFichier(fichier));
 }
 
+// Vérification : la clé publique (fichier) si elle est donnée, sinon la clé de signature elle-même, sinon l'identité
+// sans clé de l'orchestrateur (GitHub).
 function verificationCosign(env) {
-  return { cle: env.TELESOIN_COSIGN_CLE, identite: env.TELESOIN_COSIGN_IDENTITE, emetteur: env.TELESOIN_COSIGN_EMETTEUR };
+  return { cle: env.TELESOIN_COSIGN_CLE_PUBLIQUE || env.TELESOIN_COSIGN_CLE, identite: env.TELESOIN_COSIGN_IDENTITE, emetteur: env.TELESOIN_COSIGN_EMETTEUR };
+}
+
+function commandeParametres(argv, d) {
+  const schema = Object.fromEntries(['evenement', 'reference', 'commit', 'format', 'cible', 'cible-par-defaut', 'depuis', 'jusqua', 'manifeste', 'registre', 'depot'].map((n) => [n, TEXTE]));
+  const o = options(argv, schema, ['evenement', 'reference', 'commit', 'format']);
+  const parametres = parametresDeLaLivraison({ ...o, cibleParDefaut: o['cible-par-defaut'] });
+  enSorties(parametres, o.format).forEach((ligne) => d.sortie(ligne));
+  return 0;
 }
 
 function commandeVersion(argv, d) {
@@ -229,6 +243,7 @@ function commandeAmorcerLesSecrets(argv, d) {
 
 // Registre des commandes : une commande nouvelle s'ajoute ici, sans toucher aux autres.
 export const COMMANDES = Object.freeze({
+  parametres: commandeParametres,
   version: commandeVersion,
   'verifier-palier': commandeVerifierPalier,
   promouvoir: commandePromouvoir,

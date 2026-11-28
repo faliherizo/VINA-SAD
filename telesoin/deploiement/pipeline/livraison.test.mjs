@@ -72,6 +72,15 @@ describe('executerLaCommande', () => {
   });
 });
 
+describe('parametres', () => {
+  it('écrit les sorties de l\'orchestrateur', async () => {
+    const d = dependances();
+    await executerLaCommande(['parametres', '--evenement', 'poussee', '--reference', 'refs/heads/main', '--commit', 'abcdef1234', '--format', 'github',
+      '--cible-par-defaut', 'ovh', '--depot', 'Vina/Soins-Virtuel'], d);
+    assert.deepEqual(d.sorties, ['version=0.0.0-main.abcdef1234', 'cible=ovh', 'registre=ghcr.io/vina/soins-virtuel', 'construire=true', 'dev=true', 'preprod=true', 'prod=false']);
+  });
+});
+
 describe('promouvoir', () => {
   const avec = (palier, reference, extra = {}) => ['promouvoir', '--palier', palier, '--reference', reference, '--manifeste', '/m.json', ...Object.entries(extra).flat()];
 
@@ -97,9 +106,10 @@ describe('promouvoir', () => {
     assert.match(d.erreurs[0], /^promotion refusée : api .* n'a pas franchi le palier dev/);
   });
 
-  it('production : vérifie l\'étiquette signée (git verify-tag) et la preuve de preprod', async () => {
-    const d = dependances({ env: { TELESOIN_COSIGN_CLE: 'k' }, fichiers: FICHIERS, repondre: preuvesPour('preprod') });
+  it('production : vérifie l\'étiquette signée (git verify-tag) et la preuve de preprod, par la clé publique', async () => {
+    const d = dependances({ env: { TELESOIN_COSIGN_CLE: 'azurekms://kv/cle', TELESOIN_COSIGN_CLE_PUBLIQUE: '/cle.pub' }, fichiers: FICHIERS, repondre: preuvesPour('preprod') });
     assert.equal(await executerLaCommande(avec('prod', 'refs/tags/v1.2.3'), d), 0);
+    assert.ok(d.executeur.appels.filter((a) => a.argv[0] === 'cosign').every((a) => a.argv.includes('/cle.pub')));
     assert.ok(d.executeur.lignes().includes(`git -c gpg.format=ssh -c gpg.ssh.allowedSignersFile=${SIGNATAIRES_PAR_DEFAUT} verify-tag v1.2.3`));
   });
 
@@ -244,6 +254,6 @@ describe('configurer-entra et amorcer-les-secrets', () => {
   });
 
   it('déclare chaque commande au registre', () => {
-    assert.deepEqual(Object.keys(COMMANDES), ['version', 'verifier-palier', 'promouvoir', 'deployer', 'attester', 'verifier-apres-deploiement', 'configurer-entra', 'amorcer-les-secrets']);
+    assert.deepEqual(Object.keys(COMMANDES), ['parametres', 'version', 'verifier-palier', 'promouvoir', 'deployer', 'attester', 'verifier-apres-deploiement', 'configurer-entra', 'amorcer-les-secrets']);
   });
 });

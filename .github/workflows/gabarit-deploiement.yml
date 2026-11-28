@@ -1,0 +1,191 @@
+# Gabarit : déploiement d'UN palier, sur Azure (AKS) ou OVH (Compose) — ADR-0162; doc 05 § 4.
+#
+#   1. porte de promotion : référence admise par le palier, étiquette signée (prod), attestation du palier inférieur
+#      pour chaque empreinte du manifeste — sinon arrêt, rien n'est touché;
+#   2. déploiement par le script commun (helm --atomic, ou SSH + Compose), essai de fumée public, retour arrière
+#      automatique sur échec;
+#   3. attestation « palier franchi » attachée à chaque image (job distinct, seul à pouvoir écrire au registre).
+#
+# L'approbation humaine est celle de l'environnement GitHub du palier (« preprod », « prod » : relecteurs requis),
+# appliquée AVANT que le job ne commence. Les réglages de la cible sont les variables et secrets de cet environnement
+# (doc 05 § 3) : aucun ne figure ici, aucun n'est passé en argument.
+name: Gabarit — déploiement d'un palier
+
+on:
+  workflow_call:
+    inputs:
+      palier:
+        type: string
+        required: true
+      cible:
+        type: string
+        required: true
+      manifeste:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  deployer:
+    name: ${{ inputs.palier }} sur ${{ inputs.cible }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment:
+      name: ${{ inputs.palier }}
+      url: ${{ vars.TELESOIN_ADRESSE_PUBLIQUE }}
+    # Un palier ne reçoit qu'un déploiement à la fois, et un déploiement commencé va à son terme.
+    concurrency:
+      group: deploiement-${{ inputs.palier }}-${{ inputs.cible }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: read
+      id-token: write
+    env:
+      PALIER: ${{ inputs.palier }}
+      CIBLE: ${{ inputs.cible }}
+      MANIFESTE: ${{ inputs.manifeste }}
+      ADRESSE: ${{ vars.TELESOIN_ADRESSE_PUBLIQUE }}
+      # Identité attendue des attestations : ce gabarit, dans ce dépôt, exécuté depuis develop, main ou une étiquette
+      # de version (certificat Fulcio de l'exécution) — jamais depuis une branche de travail.
+      TELESOIN_COSIGN_IDENTITE: ^https://github\.com/${{ github.repository }}/\.github/workflows/gabarit-deploiement\.yml@refs/(heads/(develop|main)|tags/v[0-9]+\.[0-9]+\.[0-9]+)$
+      TELESOIN_COSIGN_EMETTEUR: https://token.actions.githubusercontent.com
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: sigstore/cosign-installer@v3
+      - name: Manifeste et palier
+        run: |
+          printf '%s' "$MANIFESTE" > "$RUNNER_TEMP/manifeste.json"
+          node telesoin/deploiement/pipeline/livraison.mjs verifier-palier --palier "$PALIER" --cible "$CIBLE"
+
+      - name: Connexion à GHCR (lecture)
+        if: startsWith(fromJSON(inputs.manifeste).images.api, 'ghcr.io/')
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Connexion à Azure (fédération OIDC de l'environnement, aucun secret)
+        if: inputs.cible == 'azure' || contains(fromJSON(inputs.manifeste).images.api, '.azurecr.io')
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Connexion à l'ACR
+        if: contains(fromJSON(inputs.manifeste).images.api, '.azurecr.io')
+        run: az acr login --name "$(jq -r '.images.api' "$RUNNER_TEMP/manifeste.json" | cut -d. -f1)"
+
+      - name: Porte de promotion
+        run: |
+          node telesoin/deploiement/pipeline/livraison.mjs promouvoir --palier "$PALIER" \
+            --reference "$GITHUB_REF" --manifeste "$RUNNER_TEMP/manifeste.json"
+
+      - name: Outils Kubernetes
+        if: inputs.cible == 'azure'
+        uses: azure/setup-helm@v4
+        with:
+          version: v3.16.4
+      - name: kubelogin
+        if: inputs.cible == 'azure'
+        uses: azure/use-kubelogin@v1
+        with:
+          kubelogin-version: v0.1.6
+      - name: Valeurs de l'abonnement (hors dépôt)
+        if: inputs.cible == 'azure'
+        env:
+          VALEURS: ${{ secrets.TELESOIN_VALEURS_ABONNEMENT }}
+        run: |
+          umask 077
+          printf '%s' "$VALEURS" > "$RUNNER_TEMP/valeurs-abonnement.yaml"
+          echo "TELESOIN_VALEURS_ABONNEMENT=$RUNNER_TEMP/valeurs-abonnement.yaml" >> "$GITHUB_ENV"
+      - name: Clé SSH et empreinte de l'hôte OVH (épinglée)
+        if: inputs.cible == 'ovh'
+        env:
+          CLE: ${{ secrets.TELESOIN_OVH_CLE_SSH }}
+          EMPREINTES: ${{ vars.TELESOIN_OVH_KNOWN_HOSTS }}
+        run: |
+          umask 077
+          printf '%s\n' "$CLE" > "$RUNNER_TEMP/cle-ovh"
+          printf '%s\n' "$EMPREINTES" > "$RUNNER_TEMP/known_hosts-ovh"
+          {
+            echo "TELESOIN_OVH_CLE=$RUNNER_TEMP/cle-ovh"
+            echo "TELESOIN_OVH_KNOWN_HOSTS=$RUNNER_TEMP/known_hosts-ovh"
+          } >> "$GITHUB_ENV"
+
+      - name: Déploiement, essai de fumée, retour arrière sur échec
+        env:
+          TELESOIN_AKS_GROUPE: ${{ vars.TELESOIN_AKS_GROUPE }}
+          TELESOIN_AKS_NOM: ${{ vars.TELESOIN_AKS_NOM }}
+          TELESOIN_OVH_HOTE: ${{ vars.TELESOIN_OVH_HOTE }}
+          TELESOIN_OVH_UTILISATEUR: ${{ vars.TELESOIN_OVH_UTILISATEUR }}
+          TELESOIN_OVH_PORT: ${{ vars.TELESOIN_OVH_PORT || '22' }}
+          TELESOIN_OVH_RACINE: ${{ vars.TELESOIN_OVH_RACINE }}
+          TELESOIN_OVH_PROJET: ${{ vars.TELESOIN_OVH_PROJET }}
+          TELESOIN_OVH_NGINX: ${{ vars.TELESOIN_OVH_NGINX }}
+          # Jeton de lecture de l'exécution (GHCR) ou jeton ACR de tirage de l'environnement : remis à l'hôte par
+          # l'entrée standard de « docker login », retiré par « docker logout » après le tirage.
+          TELESOIN_REGISTRE_UTILISATEUR: ${{ vars.TELESOIN_REGISTRE_UTILISATEUR || github.actor }}
+          TELESOIN_REGISTRE_JETON: ${{ secrets.TELESOIN_REGISTRE_JETON || secrets.GITHUB_TOKEN }}
+        run: |
+          # Variables d'environnement vides : défauts du palier (racine, projet, relais).
+          for v in TELESOIN_OVH_RACINE TELESOIN_OVH_PROJET TELESOIN_OVH_NGINX; do [ -n "${!v}" ] || unset "$v"; done
+          node telesoin/deploiement/pipeline/livraison.mjs deployer --palier "$PALIER" --cible "$CIBLE" \
+            --manifeste "$RUNNER_TEMP/manifeste.json" --adresse "$ADRESSE"
+
+      - name: Effacement des fichiers sensibles
+        if: always()
+        run: rm -f "$RUNNER_TEMP/cle-ovh" "$RUNNER_TEMP/valeurs-abonnement.yaml"
+
+  attester:
+    name: Attestation du palier ${{ inputs.palier }}
+    needs: deployer
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Pas l'environnement du palier : ses relecteurs ont déjà approuvé le job précédent, une seconde demande serait
+    # vide de sens. « construction » porte l'identité fédérée qui écrit au registre (ACR) — sans relecteur.
+    environment:
+      name: construction
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    env:
+      PALIER: ${{ inputs.palier }}
+      CIBLE: ${{ inputs.cible }}
+      MANIFESTE: ${{ inputs.manifeste }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: sigstore/cosign-installer@v3
+      - name: Connexion à GHCR (écriture des attestations)
+        if: startsWith(fromJSON(inputs.manifeste).images.api, 'ghcr.io/')
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Connexion à Azure (fédération OIDC)
+        if: contains(fromJSON(inputs.manifeste).images.api, '.azurecr.io')
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Connexion à l'ACR
+        if: contains(fromJSON(inputs.manifeste).images.api, '.azurecr.io')
+        run: az acr login --name "$(printf '%s' "$MANIFESTE" | jq -r '.images.api' | cut -d. -f1)"
+      - name: Palier franchi, attesté sur chaque empreinte
+        run: |
+          printf '%s' "$MANIFESTE" > "$RUNNER_TEMP/manifeste.json"
+          node telesoin/deploiement/pipeline/livraison.mjs attester --palier "$PALIER" --cible "$CIBLE" \
+            --manifeste "$RUNNER_TEMP/manifeste.json" --execution "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"

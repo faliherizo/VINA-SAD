@@ -3,8 +3,9 @@
 // Ce que le plan met en place, et seulement cela :
 //   1. l'identité de LIVRAISON du palier (inscription d'application sans secret) : informations d'identification
 //      fédérées pour GitHub Actions (environnement du palier) et Azure DevOps (connexion de service), droits limités à
-//      la grappe du palier — utilisateur de la grappe, écriture dans l'espace de noms « telesoin »;
-//   2. l'identité de CONSTRUCTION (si un registre est donné) : poussée des images dans l'ACR, rien d'autre;
+//      la grappe du palier — utilisateur de la grappe, écriture dans l'espace de noms « telesoin » — et lecture du
+//      registre (attestations du palier inférieur);
+//   2. l'identité de CONSTRUCTION (si un registre est donné) : poussée des images et des attestations dans l'ACR;
 //   3. les trois identités de CHARGE DE TRAVAIL (API, migration, services; doc 04 § 2.3), fédérées aux comptes de
 //      service de la grappe, lecture de LEURS seuls secrets au Key Vault;
 //   4. une inscription de FÉDÉRATION par établissement (doc 16) : locataire unique, URI de retour exacte du palier,
@@ -111,6 +112,10 @@ function federationsDeLOrchestrateur(c, variable) {
   ];
 }
 
+function porteeDuRegistre(c) {
+  return `/subscriptions/${c.abonnement}/resourceGroups/${c.registre.groupeDeRessources}/providers/Microsoft.ContainerRegistry/registries/${c.registre.nom}`;
+}
+
 export function etapesDeLivraison(c) {
   const ids = identifiants(c);
   return [
@@ -118,12 +123,15 @@ export function etapesDeLivraison(c) {
     ...federationsDeLOrchestrateur(c, 'livraison'),
     attribution('livraisonPrincipal', 'Azure Kubernetes Service Cluster User Role', ids.aks),
     attribution('livraisonPrincipal', 'Azure Kubernetes Service RBAC Writer', ids.espaceDeNoms),
-    ...(c.signature ? etapesDeSignature(c) : []),
+    // Lecture des attestations du palier inférieur (artefacts OCI du registre). L'écriture de celle du palier est le
+    // fait de l'identité de construction, dans un job distinct (gabarit de déploiement, job « attester »).
+    ...(c.registre ? [attribution('livraisonPrincipal', 'AcrPull', porteeDuRegistre(c))] : []),
   ];
 }
 
-// Clé d'attestation des paliers sur Azure DevOps (cosign --key azurekms://…) : partagée par les paliers, chacun
-// signe et vérifie avec elle. Sur GitHub, la signature est sans clé (OIDC de GitHub, Fulcio) : rien à créer.
+// Clé d'attestation des paliers sur Azure DevOps (cosign --key azurekms://…), partagée par les paliers : seule
+// l'identité de construction signe avec elle; la vérification se fait par sa clé PUBLIQUE (cosign public-key), sans
+// droit au Key Vault. Sur GitHub, la signature est sans clé (OIDC de GitHub, Fulcio) : rien à créer.
 function etapesDeSignature(c) {
   const { keyVault, cle, groupeDeRessources } = c.signature;
   const portee = `/subscriptions/${c.abonnement}/resourceGroups/${groupeDeRessources}/providers/Microsoft.KeyVault/vaults/${keyVault}/keys/${cle}`;
@@ -131,13 +139,13 @@ function etapesDeSignature(c) {
     { titre: `clé d'attestation ${cle} (${keyVault})`,
       lire: ['az', 'keyvault', 'key', 'show', '--vault-name', keyVault, '--name', cle, '--query', 'key.kid', '-o', 'tsv'],
       creer: ['az', 'keyvault', 'key', 'create', '--vault-name', keyVault, '--name', cle, '--kty', 'EC', '--curve', 'P-256', '--ops', 'sign', 'verify', '--output', 'none'] },
-    attribution('livraisonPrincipal', 'Key Vault Crypto User', portee),
+    attribution('constructionPrincipal', 'Key Vault Crypto User', portee),
   ];
 }
 
 export function etapesDeConstruction(c) {
   if (!c.registre) return [];
-  const portee = `/subscriptions/${c.abonnement}/resourceGroups/${c.registre.groupeDeRessources}/providers/Microsoft.ContainerRegistry/registries/${c.registre.nom}`;
+  const portee = porteeDuRegistre(c);
   const variable = 'construction';
   const { github, azureDevOps } = c.orchestrateur;
   return [
@@ -148,6 +156,7 @@ export function etapesDeConstruction(c) {
       sujet: `sc://${azureDevOps.organisation}/${azureDevOps.projet}/${azureDevOps.connexionConstruction ?? 'telesoin-construction'}`,
     })] : []),
     attribution('constructionPrincipal', 'AcrPush', portee),
+    ...(c.signature ? etapesDeSignature(c) : []),
   ];
 }
 

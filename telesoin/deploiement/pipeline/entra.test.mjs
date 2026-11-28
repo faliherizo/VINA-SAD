@@ -75,9 +75,12 @@ describe('planEntra — simulation', () => {
   it('crée l\'identité de construction, AcrPush seulement, et la clé d\'attestation partagée', () => {
     assert.ok(lignes.some((l) => l.includes('repo:vina/soins-virtuel:environment:construction')));
     assert.ok(lignes.some((l) => l.includes('sc://vina/telesoin/telesoin-construction')));
-    assert.ok(lignes.some((l) => l.includes('--role AcrPush') && l.includes('/registries/acrtelesoin')));
+    assert.ok(lignes.some((l) => l.includes('--assignee-object-id <constructionPrincipal>') && l.includes('--role AcrPush') && l.includes('/registries/acrtelesoin')));
+    assert.ok(lignes.some((l) => l.includes('--assignee-object-id <livraisonPrincipal>') && l.includes('--role AcrPull')), 'lecture des attestations');
+    assert.ok(!lignes.some((l) => l.includes('--assignee-object-id <livraisonPrincipal>') && l.includes('--role AcrPush')), 'la livraison ne pousse rien');
     assert.ok(lignes.some((l) => l.includes('keyvault key create') && l.includes('--kty EC')));
-    assert.ok(lignes.some((l) => l.includes("'Key Vault Crypto User'") && l.includes('/keys/telesoin-attestations')));
+    assert.ok(lignes.some((l) => l.includes('<constructionPrincipal>') && l.includes("'Key Vault Crypto User'") && l.includes('/keys/telesoin-attestations')));
+    assert.ok(!lignes.some((l) => l.includes('<livraisonPrincipal>') && l.includes('Key Vault')), 'la livraison vérifie par la clé publique, sans droit au coffre');
   });
 
   it('fédère chaque identité de charge de travail à SON compte de service, lecture de ses seuls secrets', () => {
