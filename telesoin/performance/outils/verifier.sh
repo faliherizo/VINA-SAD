@@ -1,13 +1,25 @@
 #!/bin/sh
 # Porte des outils de performance (ADR-0163) : essais unitaires, couverture de chaque fichier ≥ 96 % des lignes,
 # et plan d'inventaire identique à ce qu'engendre l'instantané OpenAPI versionné.
-#   PYTHON_COUVERTURE : interpréteur où « coverage » est installé (défaut : python3).
+#   PYTHON_COUVERTURE : interpréteur où « coverage » est installé. Sans lui, un environnement dédié est créé une
+#   fois hors du dépôt (TELESOIN_VENV_PERF, défaut ~/.cache/telesoin/venv-perf), version de « coverage » fixée :
+#   la porte ne dépend ni du python3 du poste ni de celui de l'agent de CI.
 set -eu
 cd "$(dirname "$0")/.."
-PY=${PYTHON_COUVERTURE:-python3}
+COVERAGE_VERSION=7.6.1
 SEUIL=96
+if [ -n "${PYTHON_COUVERTURE:-}" ]; then
+  PY=$PYTHON_COUVERTURE
+else
+  VENV=${TELESOIN_VENV_PERF:-$HOME/.cache/telesoin/venv-perf}
+  PY=$VENV/bin/python
+  if ! "$PY" -c "import coverage" 2>/dev/null; then
+    python3 -m venv "$VENV"
+    "$PY" -m pip install --quiet --disable-pip-version-check "coverage==$COVERAGE_VERSION"
+  fi
+fi
 if ! "$PY" -c "import coverage" 2>/dev/null; then
-  echo "PERF: « coverage » absent de $PY — pip install coverage, ou PYTHON_COUVERTURE=<python>" >&2
+  echo "PERF: « coverage » absent de $PY" >&2
   exit 2
 fi
 DONNEES=$(mktemp -d)
