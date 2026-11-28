@@ -1,0 +1,7 @@
+classe,requetes,echecs,erreurs_5xx,part_2xx_pct,p50_ms,p90_ms,p95_ms,p99_ms,max_ms
+authentification,17,0,0,35.3,11,143,168,168,168
+ecriture,315,1,1,4.4,12,66,104,306,483
+export,44,3,3,22.7,15,179,251,1413,1413
+hors-slo,43,13,0,69.8,15,511,903,3917,3917
+lecture,257,0,0,62.6,18,102,198,860,1145
+public,10,0,0,20.0,3,4,6,6,6

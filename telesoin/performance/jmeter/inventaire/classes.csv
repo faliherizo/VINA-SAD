@@ -1,0 +1,15 @@
+motif;classe;raison
+^(GET|POST) /api/session/federation;public;Connexion fédérée : ouverte sans session (ConfigurationSecurite)
+^GET /api/interface/libelles/connexion$;public;Libellés de l'écran de connexion, lus avant toute session (ADR-0120)
+^GET /api/analytique/odata;public;Flux OData lu par l'outil de BI, compte de lecture en authentification de base (ADR-0098)
+^POST /api/integrations/vinasign/evenements$;public;Webhooks signés HMAC de VinaSign (ADR-0126)
+^POST /api/fin-de-contrat/accuse-de-reception$;public;Accusé de réception de fin de contrat, empreinte exigée (FONC-S05)
+^POST /api/supervision/alertmanager$;public;Récepteur d'Alertmanager, jeton porteur propre, sans session (ADR-0100)
+^[A-Z]+ /api/session(/|$);authentification;Ouverture, reprise, second facteur et fermeture de session
+^[A-Z]+ /api/second-facteur;authentification;Enrôlement et vérification du second facteur
+^[A-Z]+ /api/questions-de-recuperation;authentification;Questions de récupération du compte
+^[A-Z]+ /api/mon-compte/mot-de-passe;authentification;Changement de mot de passe
+^GET .*(/export|/csv|\.csv|\.json|\.pdf|\.xlsx|/contenu|/paquet|/rapport-de-sante)$;export;Fichier produit à la demande : export, extraction, contenu d'une pièce
+^GET /api/(rapports|exploitation/billetterie/rapport|utilisation/journal/integrite);export;Rapports calculés et vérification d'intégrité de la chaîne du journal
+^POST /api/rapports/analytique/(apercu|csv|graphique)$;export;Requêtes analytiques composées à la demande
+^POST .*(/import|/simulation|/rapatriement|/pieces-jointes|/pieces-deposees|/pieces|/photo|/rapport-de-sante|/rapport)$;export;Téléversements, imports et rapports produits
