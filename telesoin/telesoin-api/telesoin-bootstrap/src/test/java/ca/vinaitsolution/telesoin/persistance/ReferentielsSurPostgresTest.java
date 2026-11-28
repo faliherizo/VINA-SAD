@@ -149,7 +149,7 @@ class ReferentielsSurPostgresTest extends SurPostgresReel {
         IdentifiantEtablissement etablissement = nouvelEtablissement();
         ContexteAutorisation intervenante = new ContexteAutorisation("inf.essai", etablissement, Set.of(),
                 EnumSet.of(Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_INTERVENANT));
-        IdentifiantUsager usager = new IdentifiantUsager(UUID.randomUUID());
+        IdentifiantUsager usager = inscritAuRegistre(etablissement);
         inscrire.executer(intervenante, new InscrireUsagerAuSuivi.Commande(usager, "MPOC-STD", 1, null,
                 Map.of(Parametre.SATURATION_OXYGENE, Seuil.auMoins(92)),
                 Map.of(Parametre.SATURATION_OXYGENE, Duration.ofHours(6)), Duration.ofHours(1)));

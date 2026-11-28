@@ -128,7 +128,7 @@ class DepotRapportsSurPostgresTest extends SurPostgresReel {
 
     /** Inscrit un usager sous un protocole à règle hors seuil, puis provoque une alerte urgente. */
     private String usagerAvecAlerte(ContexteAutorisation contexte, String protocole) {
-        IdentifiantUsager usager = new IdentifiantUsager(UUID.randomUUID());
+        IdentifiantUsager usager = inscritAuRegistre(contexte.etablissement());
         inscrire.executer(contexte, new InscrireUsagerAuSuivi.Commande(usager, protocole, 1, null,
                 Map.of(Parametre.SATURATION_OXYGENE, Seuil.auMoins(92)),
                 Map.of(Parametre.SATURATION_OXYGENE, Duration.ofHours(6)), Duration.ofHours(1)));

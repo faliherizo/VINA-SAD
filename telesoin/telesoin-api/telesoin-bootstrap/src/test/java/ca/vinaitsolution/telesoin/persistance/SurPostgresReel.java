@@ -67,6 +67,44 @@ public abstract class SurPostgresReel {
     @Autowired
     private DepotEtablissements etablissements;
 
+    @Autowired
+    private ca.vinaitsolution.telesoin.domain.usager.DepotUsagers usagers;
+
+    private static final java.util.concurrent.atomic.AtomicInteger NUMEROS = new java.util.concurrent.atomic.AtomicInteger();
+
+    /**
+     * Inscrit un usager au registre de l'établissement et rend son identifiant.
+     *
+     * <p>Toute écriture au dossier exige la preuve que l'usager y est inscrit (ADR-0155) : un identifiant tiré au
+     * hasard reçoit 404, comme l'usager d'un autre établissement. Le numéro d'assurance maladie, unique par
+     * établissement, change à chaque appel; son chiffre de contrôle est celui que la règle du domaine accepte.
+     */
+    protected ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager inscritAuRegistre(IdentifiantEtablissement ou) {
+        ca.vinaitsolution.telesoin.domain.usager.Usager usager = ca.vinaitsolution.telesoin.domain.usager.Usager.inscrire(
+                ou, new ca.vinaitsolution.telesoin.domain.usager.Usager.Identite(numeroDAssuranceMaladie(), "Essai",
+                        "Lucie", java.time.LocalDate.of(1948, 3, 12), null, null),
+                ca.vinaitsolution.telesoin.domain.usager.SourceUsager.SAISIE_MANUELLE, java.time.Instant.now(), "essai");
+        usagers.enregistrer(usager);
+        return usager.identifiant();
+    }
+
+    /** Quatre lettres tirées d'un compteur, puis le premier suffixe que la règle du chiffre de contrôle admet. */
+    static ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie numeroDAssuranceMaladie() {
+        int rang = NUMEROS.getAndIncrement();
+        StringBuilder lettres = new StringBuilder();
+        for (int position = 0; position < 4; position++) {
+            lettres.append((char) ('A' + rang % 26));
+            rang /= 26;
+        }
+        for (int suffixe = 0; suffixe < 100; suffixe++) {
+            String candidat = lettres + "485312" + String.format("%02d", suffixe);
+            if (ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie.estValide(candidat)) {
+                return new ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie(candidat);
+            }
+        }
+        throw new IllegalStateException("aucun numéro d'assurance maladie valide pour " + lettres);
+    }
+
     /**
      * Inscrit un établissement neuf au registre et le rend.
      *

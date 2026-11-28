@@ -477,7 +477,7 @@ class PermissionsDynamiquesSurPostgresTest extends SurPostgresReel {
 
     /** Un usager suivi par cette équipe, avec une alerte ouverte. */
     private IdentifiantUsager suivi(IdentifiantEtablissement etablissement, IdentifiantEquipe equipe) {
-        IdentifiantUsager usager = new IdentifiantUsager(UUID.randomUUID());
+        IdentifiantUsager usager = inscritAuRegistre(etablissement);
         episodes.enregistrer(EpisodeSuivi.activer(new OuvertureEpisode(usager, etablissement, "MPOC-STD", 1, equipe),
                 Instant.now().minusSeconds(3600), "pilote"));
         alertes.enregistrer(Alerte.generer(new SignalementAlerte(usager, etablissement, "SPO2-BAS", "Saturation basse",
