@@ -11,7 +11,7 @@ démonstration, un pilote ou un environnement d'essai.*
 | **Pile** | Angular 21 · Spring Boot 3.5.16 / Java 21 · PostgreSQL 16 · LiveKit 1.9 · Docker |
 | **Cible** | OVH Cloud VPS — Ubuntu 24.04 — **région Beauharnois (BHS)** |
 | **Sous-domaine de référence** | `telesoin.vinaitsolution.com` |
-| **Documents liés** | [Architecture de solution](../architecture-solution.md) · [Sécurité et renseignements](../reponse-avis/06-securite-renseignements.md) · [Décisions d'architecture](../dossier-de-sante/03-adr.md) |
+| **Documents liés** | [Architecture de solution](../architecture-solution.md) · [Sécurité et renseignements](../reponse-avis/06-securite-renseignements.md) · [Décisions d'architecture](../dossier-de-sante/03-adr.md) · [Chaîne de livraison par paliers](05-pipeline-par-paliers.md) |
 
 ---
 
@@ -62,6 +62,7 @@ démonstration, un pilote ou un environnement d'essai.*
   - [14.1 Restauration](#141-restauration)
   - [14.2 Volumes `cles` et `documents`](#142-volumes-cles-et-documents)
 - [15. Mise à jour et retour arrière](#15-mise-à-jour-et-retour-arrière)
+  - [15.0 Par la chaîne de livraison (ADR-0162)](#150-par-la-chaîne-de-livraison-adr-0162)
   - [15.1 Répéter le déploiement avant de le faire](#151-répéter-le-déploiement-avant-de-le-faire)
   - [15.2 Passage au coffre et à l'entrepôt auto-hébergés (incident du 2026-11-27)](#152-passage-au-coffre-et-à-lentrepôt-auto-hébergés-incident-du-2026-11-27)
 - [16. Supervision](#16-supervision)
@@ -1335,6 +1336,16 @@ docker images telesoin-api --format '{{.Tag}}\t{{.CreatedSince}}'   # ce qui res
 > des données chiffrées par lui : elles deviendraient illisibles. Les volumes `donnees-cles` et `donnees-documents`
 > restent en place; seule l'image de l'API (et la base, §14.1) reviennent en arrière. Ne **jamais** lancer
 > `down -v` sur ce serveur : il efface aussi le coffre.
+
+### 15.0 Par la chaîne de livraison (ADR-0162)
+
+La mise à jour décrite ci-dessus est désormais faite par la chaîne, palier par palier (dev, preprod, prod — ce serveur
+étant le palier « prod » de démonstration), après approbation humaine : SSH à empreinte d'hôte épinglée, images tirées
+par **empreinte** (surcharge `deploiement/ovh/docker-compose.livraison.yml`, fichier `.env.livraison`), `pg_dump`
+avant, `up -d --no-build` (jamais `down`, jamais `-v`), santé, `nginx -t` puis rechargement de `vina_nginx`, essai de
+fumée, **retour arrière automatique** aux images précédentes. Un palier neuf se prépare une fois, sur le serveur, par
+`deploiement/ovh/preparer-le-palier.sh` (secrets tirés sur place). Voir
+[`05-pipeline-par-paliers.md`](05-pipeline-par-paliers.md) § 6 et [`06-devsecops-ci-cd.md`](06-devsecops-ci-cd.md).
 
 ### 15.1 Répéter le déploiement avant de le faire
 

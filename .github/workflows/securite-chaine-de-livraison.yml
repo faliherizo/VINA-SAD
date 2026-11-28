@@ -3,6 +3,8 @@
 # Produit la nomenclature CycloneDX (API, interface, mobile, images) et bloque toute vulnérabilité
 # critique ou élevée non traitée dans les dépendances et les images. Exécuté à chaque demande de
 # fusion, à chaque fusion et chaque lundi : une dépendance inchangée peut devenir vulnérable.
+# Les fusions (develop, main) et les étiquettes de version l'appellent comme gabarit, depuis l'orchestrateur
+# livraison-par-paliers.yml (ADR-0162) : une seule exécution par poussée, et les images ne partent qu'après elle.
 #
 # La porte de sécurité est le script exécuté sur le poste (ADR-0106) : telesoin/outils/securite/analyser.sh
 # — Trivy, npm audit, OWASP Dependency-Check, images, OWASP ZAP — jugé contre le registre versionné
@@ -15,18 +17,18 @@ name: Sécurité de la chaîne de livraison
 on:
   pull_request:
     branches: [develop, main]
-  push:
-    branches: [develop, main]
-    tags: ["v*"]
   schedule:
     - cron: "0 10 * * 1"
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
 
+# Appelé comme gabarit, github.workflow est celui de l'appelant : l'orchestrateur n'annule pas une analyse lancée
+# à part, et inversement.
 concurrency:
-  group: securite-${{ github.ref }}
+  group: securite-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -52,7 +54,8 @@ jobs:
         run: node --test --experimental-test-coverage --test-coverage-include='outils/sbom/nomenclature-hors-ligne.mjs' --test-coverage-lines=96 --test-coverage-branches=92 'outils/sbom/*.test.mjs'
       - name: Nomenclatures de référence
         run: |
-          export SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
+          SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
+          export SOURCE_DATE_EPOCH
           telesoin/outils/produire-sbom.sh --reseau
       - uses: actions/upload-artifact@v4
         with:

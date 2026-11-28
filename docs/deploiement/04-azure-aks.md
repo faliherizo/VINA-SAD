@@ -61,12 +61,21 @@ PostgreSQL est **Azure Database for PostgreSQL – Flexible Server**, hors grapp
 | `values.yaml` | défauts sûrs (production) |
 | `values-production.yaml` | production : 3 zones, `DoNotSchedule`, antivirus en refus des fichiers non analysés |
 | `values-demonstration.yaml` | démonstration / formation sur AKS : environnement `formation`, contexte Liquibase `demo`, 2 répliques |
+| `values-preprod.yaml` | palier **preprod** de la chaîne de livraison (ADR-0162) : forme de la production, environnement `recette` |
+| `values-dev.yaml` | palier **dev** : une zone, 2 répliques de l'API, environnement `developpement` |
 | `values-local.yaml` | grappe de vérification locale seulement |
 
 Les identifiants de l'abonnement (locataire, identités, noms de ressources, plans d'adressage, nom public) vont dans
 un fichier tenu par l'exploitation, **hors dépôt**. Le rendu échoue tant qu'il en manque un.
 
 ## 4. Installer et mettre à niveau
+
+> 🔁 **Par la chaîne de livraison** (ADR-0162) : chaque palier (dev, preprod, prod) est installé par
+> `deploiement/pipeline/livraison.mjs deployer`, avec les images désignées par **empreinte**
+> (`images.*.empreinte`), `--atomic`, essai de fumée et `helm rollback` sur échec, après approbation humaine pour
+> preprod et prod. Déroulement et réglages : [`05-pipeline-par-paliers.md`](05-pipeline-par-paliers.md); identités
+> fédérées du pipeline et des pods, secrets du Key Vault : [`07-secrets-et-configuration-entra-id.md`](07-secrets-et-configuration-entra-id.md).
+> La commande ci-dessous reste celle d'une installation à la main.
 
 ```bash
 helm upgrade --install telesoin telesoin/deploiement/kubernetes/telesoin -n telesoin \

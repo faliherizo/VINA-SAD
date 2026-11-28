@@ -1,0 +1,39 @@
+# ---------------------------------------------------------------------------
+# Palier « dev » — développement et essais unitaires sur AKS (ADR-0162; doc 05) : chaque fusion sur develop y est
+# déployée sans approbation. Mêmes mécanismes que la production (Key Vault, identités de charge de travail, entrée
+# Application Gateway), dimensionnés au plus juste : une zone, deux répliques de l'API (plancher du chart, Devis
+# 17.5), antivirus en mode « signaler ». Données fictives seulement (contexte Liquibase « demo »).
+#
+#   -f values-dev.yaml -f <valeurs de l'abonnement dev, hors dépôt>
+# ---------------------------------------------------------------------------
+environnement: developpement
+
+secrets:
+  fournisseur: keyvault
+
+base:
+  contextes: production,demo
+
+api:
+  repliques: 2
+  repartitionParZone: ScheduleAnyway
+  autoscaling: { actif: false, minimum: 2, maximum: 2, cibleCpu: 80 }
+  ressources:
+    requests: { cpu: 250m, memory: 768Mi }
+    limits: { memory: 1280Mi }
+  pdb: { indisponiblesAuPlus: 1 }
+  configuration:
+    TELESOIN_ANCRAGE_TYPE: azure-blob
+    TELESOIN_ANTIVIRUS_SI_NON_ANALYSE: ACCEPTER_EN_LE_SIGNALANT
+
+ui:
+  repliques: 1
+  repartitionParZone: ScheduleAnyway
+
+clamav:
+  miseAJour: true
+
+courtier:
+  repliques: 2
+  repartitionParZone: ScheduleAnyway
+  memoireJava: 384M

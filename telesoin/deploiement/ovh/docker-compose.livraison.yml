@@ -1,0 +1,39 @@
+# ---------------------------------------------------------------------------
+# Surcharge de LIVRAISON du serveur OVH (ADR-0162; docs/deploiement/05-pipeline-par-paliers.md § 6).
+#
+# La chaîne de livraison ne construit rien sur le serveur : elle y tire les images construites une fois, signées, et
+# promues d'un palier à l'autre par EMPREINTE. Cette surcharge remplace donc les images construites localement par
+# celles du fichier .env.livraison, écrit par la chaîne à chaque déploiement :
+#
+#   docker compose -p <projet> --project-directory <racine>/courante \
+#     --env-file <racine>/.env --env-file <racine>/.env.livraison \
+#     -f docker-compose.yml -f deploiement/ovh/docker-compose.production.yml \
+#     -f deploiement/ovh/docker-compose.livraison.yml --profile auto-heberge up -d --no-build
+#
+# Une valeur absente est refusée (« :? ») : jamais de repli silencieux sur une image construite on ne sait quand.
+# ---------------------------------------------------------------------------
+services:
+  api:
+    image: ${TELESOIN_IMAGE_API:?l'image promue de l'API doit être définie dans .env.livraison}
+    pull_policy: never
+  ui:
+    image: ${TELESOIN_IMAGE_UI:?l'image promue de l'interface doit être définie dans .env.livraison}
+    pull_policy: never
+  base:
+    image: ${TELESOIN_IMAGE_BASE:?l'image promue de la base doit être définie dans .env.livraison}
+    pull_policy: never
+  compte-d-execution:
+    image: ${TELESOIN_IMAGE_BASE:?l'image promue de la base doit être définie dans .env.livraison}
+    pull_policy: never
+  sauvegarde-planifiee:
+    image: ${TELESOIN_IMAGE_BASE:?l'image promue de la base doit être définie dans .env.livraison}
+    pull_policy: never
+  certificats-d-essai:
+    image: ${TELESOIN_IMAGE_OUTILLAGE:?l'image promue de l'outillage doit être définie dans .env.livraison}
+    pull_policy: never
+  coffre-preparation:
+    image: ${TELESOIN_IMAGE_OUTILLAGE:?l'image promue de l'outillage doit être définie dans .env.livraison}
+    pull_policy: never
+  documents-preparation:
+    image: ${TELESOIN_IMAGE_OUTILLAGE:?l'image promue de l'outillage doit être définie dans .env.livraison}
+    pull_policy: never

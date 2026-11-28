@@ -1,0 +1,165 @@
+# Orchestrateur de la livraison par paliers (ADR-0162; docs/deploiement/05-pipeline-par-paliers.md).
+#
+#   develop          → construction, qualité, sécurité, images → palier dev (automatique)
+#   main             → … → dev → preprod (approbation humaine)
+#   étiquette v*     → … → dev → preprod (approbation) → prod (approbation, étiquette signée)
+#   workflow_dispatch : cible (azure | ovh), paliers « depuis » et « jusqu'à », manifeste existant à promouvoir sans
+#                       reconstruire (la porte de promotion exige alors les attestations du palier inférieur).
+#
+# Ce fichier ne contient AUCUNE règle : il enchaîne des gabarits (workflow_call). Les règles de promotion, de
+# déploiement et de retour arrière sont dans telesoin/deploiement/pipeline/ — les mêmes que lit Azure DevOps
+# (azure-pipelines.yml). Les approbations sont celles des environnements GitHub « preprod » et « prod »
+# (relecteurs requis, réglés dans les paramètres du dépôt : doc 05 § 3) — un fichier YAML ne peut pas les poser.
+#
+# Aucun secret ici. Azure : fédération OIDC (aucun secret Azure stocké). OVH : clé SSH et empreinte d'hôte dans les
+# secrets et variables de l'environnement du palier.
+name: Livraison par paliers
+
+on:
+  push:
+    branches: [develop, main]
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      cible:
+        description: "Cible du déploiement"
+        type: choice
+        options: [azure, ovh]
+        default: azure
+      depuis:
+        description: "Premier palier à déployer"
+        type: choice
+        options: [dev, preprod, prod]
+        default: dev
+      jusqua:
+        description: "Dernier palier à déployer"
+        type: choice
+        options: [dev, preprod, prod]
+        default: dev
+      manifeste:
+        description: "Manifeste de livraison à promouvoir (JSON), vide pour construire"
+        type: string
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+# Une livraison à la fois par référence; une livraison commencée n'est jamais annulée en plein déploiement.
+concurrency:
+  group: livraison-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  parametres:
+    name: Paramètres de la livraison
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.calcul.outputs.version }}
+      cible: ${{ steps.calcul.outputs.cible }}
+      registre: ${{ steps.calcul.outputs.registre }}
+      construire: ${{ steps.calcul.outputs.construire }}
+      dev: ${{ steps.calcul.outputs.dev }}
+      preprod: ${{ steps.calcul.outputs.preprod }}
+      prod: ${{ steps.calcul.outputs.prod }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Version, cible, registre et paliers (règles communes aux deux orchestrateurs)
+        id: calcul
+        env:
+          EVENEMENT: ${{ github.event_name == 'workflow_dispatch' && 'manuel' || 'poussee' }}
+          CIBLE: ${{ inputs.cible }}
+          CIBLE_PAR_DEFAUT: ${{ vars.TELESOIN_CIBLE }}
+          DEPUIS: ${{ inputs.depuis }}
+          JUSQUA: ${{ inputs.jusqua }}
+          MANIFESTE: ${{ inputs.manifeste }}
+          REGISTRE: ${{ vars.TELESOIN_REGISTRE }}
+        run: |
+          node telesoin/deploiement/pipeline/livraison.mjs parametres --format github \
+            --evenement "$EVENEMENT" --reference "$GITHUB_REF" --commit "$GITHUB_SHA" --depot "$GITHUB_REPOSITORY" \
+            --cible "$CIBLE" --cible-par-defaut "$CIBLE_PAR_DEFAUT" --depuis "$DEPUIS" --jusqua "$JUSQUA" \
+            --manifeste "$MANIFESTE" --registre "$REGISTRE" >> "$GITHUB_OUTPUT"
+
+  qualite:
+    name: Qualité de la chaîne
+    uses: ./.github/workflows/gabarit-qualite.yml
+
+  construction:
+    name: Construction et essais
+    needs: parametres
+    if: needs.parametres.outputs.construire == 'true'
+    uses: ./.github/workflows/gabarit-construction-et-essais.yml
+
+  securite:
+    name: Sécurité
+    needs: parametres
+    if: needs.parametres.outputs.construire == 'true'
+    uses: ./.github/workflows/securite-chaine-de-livraison.yml
+    permissions:
+      contents: read
+      security-events: write
+    secrets: inherit
+
+  images:
+    name: Images
+    needs: [parametres, qualite, construction, securite]
+    if: needs.parametres.outputs.construire == 'true'
+    uses: ./.github/workflows/gabarit-images.yml
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    with:
+      version: ${{ needs.parametres.outputs.version }}
+      registre: ${{ needs.parametres.outputs.registre }}
+    secrets: inherit
+
+  dev:
+    name: Palier dev
+    needs: [parametres, qualite, images]
+    if: ${{ !failure() && !cancelled() && needs.parametres.outputs.dev == 'true' }}
+    uses: ./.github/workflows/gabarit-deploiement.yml
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    with:
+      palier: dev
+      cible: ${{ needs.parametres.outputs.cible }}
+      manifeste: ${{ needs.images.outputs.manifeste || inputs.manifeste }}
+    secrets: inherit
+
+  preprod:
+    name: Palier preprod
+    needs: [parametres, images, dev]
+    if: ${{ !failure() && !cancelled() && needs.parametres.outputs.preprod == 'true' }}
+    uses: ./.github/workflows/gabarit-deploiement.yml
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    with:
+      palier: preprod
+      cible: ${{ needs.parametres.outputs.cible }}
+      manifeste: ${{ needs.images.outputs.manifeste || inputs.manifeste }}
+    secrets: inherit
+
+  prod:
+    name: Palier prod
+    needs: [parametres, images, preprod]
+    if: ${{ !failure() && !cancelled() && needs.parametres.outputs.prod == 'true' }}
+    uses: ./.github/workflows/gabarit-deploiement.yml
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    with:
+      palier: prod
+      cible: ${{ needs.parametres.outputs.cible }}
+      manifeste: ${{ needs.images.outputs.manifeste || inputs.manifeste }}
+    secrets: inherit

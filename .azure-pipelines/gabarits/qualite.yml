@@ -1,0 +1,50 @@
+# Gabarit Azure DevOps : qualité de la chaîne (même contenu que .github/workflows/gabarit-qualite.yml; doc 06 § 2).
+stages:
+  - stage: Qualite
+    displayName: Qualité de la chaîne
+    dependsOn: []
+    jobs:
+      - job: qualite
+        pool:
+          vmImage: ubuntu-latest
+        variables:
+          ACTIONLINT_VERSION: "1.7.7"
+          KUBECONFORM_VERSION: "0.6.7"
+          HELM_VERSION: "v3.16.4"
+        steps:
+          - checkout: self
+          - task: NodeTool@0
+            inputs:
+              versionSpec: "22.x"
+          - bash: |
+              set -euo pipefail
+              cd telesoin
+              node --test --experimental-test-coverage \
+                --test-coverage-include='deploiement/pipeline/*.mjs' --test-coverage-exclude='deploiement/pipeline/*.test.mjs' \
+                --test-coverage-lines=96 --test-coverage-branches=92 \
+                --test-reporter=spec --test-reporter-destination=stdout \
+                --test-reporter=lcov --test-reporter-destination="$AGENT_TEMPDIRECTORY/livraison.lcov" \
+                'deploiement/pipeline/*.test.mjs'
+              node telesoin-mobile/outils/verifier-couverture-par-fichier.mjs "$AGENT_TEMPDIRECTORY/livraison.lcov"
+            displayName: Essais des scripts de livraison (couverture par fichier)
+          - bash: |
+              set -euo pipefail
+              curl -sSfL -o "$AGENT_TEMPDIRECTORY/actionlint.tgz" \
+                "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+              tar -xzf "$AGENT_TEMPDIRECTORY/actionlint.tgz" -C "$AGENT_TEMPDIRECTORY" actionlint
+              "$AGENT_TEMPDIRECTORY/actionlint"
+              git ls-files -z '*.sh' ':!:.claude/**' | xargs -0 shellcheck --severity=warning
+              python3 telesoin/deploiement/pipeline/verifier-azure-devops.py azure-pipelines.yml .azure-pipelines/gabarits/*.yml
+            displayName: actionlint, shellcheck, YAML Azure DevOps
+          - bash: |
+              set -euo pipefail
+              curl -sSfL -o "$AGENT_TEMPDIRECTORY/helm.tgz" "https://get.helm.sh/helm-${HELM_VERSION}-linux-amd64.tar.gz"
+              tar -xzf "$AGENT_TEMPDIRECTORY/helm.tgz" -C "$AGENT_TEMPDIRECTORY" --strip-components=1 linux-amd64/helm
+              curl -sSfL -o "$AGENT_TEMPDIRECTORY/kubeconform.tgz" \
+                "https://github.com/yannh/kubeconform/releases/download/v${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz"
+              tar -xzf "$AGENT_TEMPDIRECTORY/kubeconform.tgz" -C "$AGENT_TEMPDIRECTORY" kubeconform
+              export PATH="$AGENT_TEMPDIRECTORY:$PATH"
+              python3 -c 'import yaml' 2>/dev/null || pip install --quiet pyyaml
+              telesoin/outils/kubernetes/verifier-le-chart.sh --sans-grappe
+              telesoin/outils/verifier-compose.sh
+            displayName: Chart de chaque palier, compositions Docker

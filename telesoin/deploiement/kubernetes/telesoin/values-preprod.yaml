@@ -1,0 +1,43 @@
+# ---------------------------------------------------------------------------
+# Palier « preprod » — répétition de la mise en production (ADR-0162; 09_deploiement § 9.1) : IDENTIQUE à la
+# production par sa forme (trois zones, DoNotSchedule, antivirus en refus, HPA), abonnement, Key Vault et base
+# distincts, données synthétiques seulement. Déployé après approbation humaine, avec l'empreinte qui a franchi « dev ».
+#
+#   -f values-preprod.yaml -f <valeurs de l'abonnement preprod, hors dépôt>
+#
+# L'environnement déclaré est « recette » : l'API refuse alors une base estampillée « production » (ADR-0086) — une
+# sauvegarde de production restaurée ici par erreur ne démarre pas.
+# ---------------------------------------------------------------------------
+environnement: recette
+
+secrets:
+  fournisseur: keyvault
+
+base:
+  contextes: production,demo
+
+api:
+  repliques: 3
+  repartitionParZone: DoNotSchedule
+  autoscaling: { actif: true, minimum: 3, maximum: 6, cibleCpu: 70 }
+  configuration:
+    TELESOIN_ANCRAGE_TYPE: azure-blob
+    TELESOIN_ANTIVIRUS_SI_NON_ANALYSE: REFUSER
+
+ui:
+  repliques: 3
+  repartitionParZone: DoNotSchedule
+
+clamav:
+  actif: true
+  miseAJour: true
+
+media:
+  actif: true
+  servicePublic:
+    actif: true
+
+courtier:
+  actif: true
+  repliques: 2
+  repartitionParZone: DoNotSchedule

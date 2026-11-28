@@ -1,0 +1,60 @@
+# Gabarit : qualité de la chaîne de livraison elle-même (ADR-0162; doc 06 § 2).
+#
+# Une chaîne de livraison non vérifiée est une porte qu'on ne voit pas s'ouvrir : ses scripts sont essayés (couverture
+# ≥ 96 % des lignes par fichier, 92 % des branches), ses workflows et scripts shell analysés, le chart rendu et
+# validé pour chaque palier, les compositions Docker lues telles que les serveurs les emploient.
+name: Gabarit — qualité de la chaîne
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  qualite:
+    name: Workflows, scripts, chart, compositions
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ACTIONLINT_VERSION: "1.7.7"
+      KUBECONFORM_VERSION: "0.6.7"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Essais des scripts de livraison (couverture par fichier)
+        working-directory: telesoin
+        run: |
+          node --test --experimental-test-coverage \
+            --test-coverage-include='deploiement/pipeline/*.mjs' --test-coverage-exclude='deploiement/pipeline/*.test.mjs' \
+            --test-coverage-lines=96 --test-coverage-branches=92 \
+            --test-reporter=spec --test-reporter-destination=stdout \
+            --test-reporter=lcov --test-reporter-destination="$RUNNER_TEMP/livraison.lcov" \
+            'deploiement/pipeline/*.test.mjs'
+          node telesoin-mobile/outils/verifier-couverture-par-fichier.mjs "$RUNNER_TEMP/livraison.lcov"
+      - name: actionlint (workflows, et shellcheck de leurs blocs « run »)
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/actionlint.tgz" \
+            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          tar -xzf "$RUNNER_TEMP/actionlint.tgz" -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint" -color
+      - name: shellcheck (scripts du dépôt; .claude/ exclu — outillage local en zsh, hors livraison)
+        run: git ls-files -z '*.sh' ':!:.claude/**' | xargs -0 shellcheck --severity=warning
+      - name: Azure DevOps — YAML lisible, scripts analysés par shellcheck
+        run: |
+          python3 -c 'import yaml' 2>/dev/null || pip install --quiet pyyaml
+          python3 telesoin/deploiement/pipeline/verifier-azure-devops.py azure-pipelines.yml .azure-pipelines/gabarits/*.yml
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.16.4
+      - name: Chart Helm de chaque palier (rendu, kubeconform, profil restricted)
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/kubeconform.tgz" \
+            "https://github.com/yannh/kubeconform/releases/download/v${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz"
+          tar -xzf "$RUNNER_TEMP/kubeconform.tgz" -C "$RUNNER_TEMP" kubeconform
+          export PATH="$RUNNER_TEMP:$PATH"
+          telesoin/outils/kubernetes/verifier-le-chart.sh --sans-grappe
+      - name: Compositions Docker (serveur OVH et livraison comprises)
+        run: telesoin/outils/verifier-compose.sh
