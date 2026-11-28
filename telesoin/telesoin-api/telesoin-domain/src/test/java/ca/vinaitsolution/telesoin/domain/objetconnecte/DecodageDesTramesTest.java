@@ -619,9 +619,29 @@ class DecodageDesTramesTest {
         @Test
         @DisplayName("le champ déclaré par le capteur l'emporte sur la déduction")
         void typeDeZoneDeclareLEmporte() {
+            // La zone déclarée contredit la déduction (un modèle de chute) : si le champ était ignoré,
+            // l'alarme serait lue comme une chute. Lue comme un mouvement, elle donne une activité,
+            // que ce modèle ne recueille pas — le refus nomme ACTIVITE, preuve que la déclaration a
+            // décidé. Constat 1 de vina-banc-objets : l'essai envoyait « typeZone », champ inconnu,
+            // et passait par la seule déduction.
+            ModeleAppareil chute = CatalogueDesModeles.parCode("ZIGBEE-CHUTE-IAS").orElseThrow();
+
+            assertThatThrownBy(() -> DecodeurDeTrames.decoder(chute,
+                    trameBinaire("ZIGBEE-CHUTE-IAS", "0100", Map.of("typeDeZone", "MOUVEMENT"))))
+                    .isInstanceOf(RegleMetierViolee.class)
+                    .hasMessageContaining("aucun des paramètres décodés (ACTIVITE)");
+            assertThat(DecodeurDeTrames.decoder(chute,
+                    trameBinaire("ZIGBEE-CHUTE-IAS", "0100", Map.of("typeDeZone", " chute "))))
+                    .as("la déclaration se lit sans égard à la casse ni aux espaces")
+                    .extracting(LectureDecodee::parametre).containsExactly(Parametre.CHUTE_DETECTEE);
+        }
+
+        @Test
+        @DisplayName("un champ au nom approchant n'est pas une déclaration : la déduction s'applique")
+        void champApprochantIgnore() {
             List<LectureDecodee> lectures = DecodeurDeTrames.decoder(
                     CatalogueDesModeles.parCode("ZIGBEE-CHUTE-IAS").orElseThrow(),
-                    trameBinaire("ZIGBEE-CHUTE-IAS", "0100", Map.of("typeZone", "CHUTE")));
+                    trameBinaire("ZIGBEE-CHUTE-IAS", "0100", Map.of("typeZone", "MOUVEMENT")));
 
             assertThat(lectures).extracting(LectureDecodee::parametre)
                     .containsExactly(Parametre.CHUTE_DETECTEE);

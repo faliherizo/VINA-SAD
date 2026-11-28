@@ -247,18 +247,66 @@ class AppairageEtReceptionTest {
         }
 
         @Test
-        @DisplayName("un appareil déjà apparié ne se réattribue pas sans clôture")
+        @DisplayName("un appareil déjà apparié ne se réattribue pas à un autre usager sans clôture")
         void dejaApparie() {
             /*
              * Sans cette clôture, les mesures du nouvel usager iraient au dossier du précédent. Les
              * valeurs resteraient plausibles, et rien ne signalerait l'erreur.
              */
             ouvrirUnEpisode();
+            IdentifiantUsager autre = IdentifiantUsager.de("22222222-2222-4222-8222-222222222222");
+            episodes.enregistrer(EpisodeSuivi.activer(new OuvertureEpisode(autre, CAPITALE, "MPOC-STD", 1, null),
+                    MAINTENANT.minus(Duration.ofDays(5)), "pilote.clinique"));
             connecter.appairer(magasinier(), "OX-1", OXYMETRE, USAGER);
+
+            assertThatThrownBy(() -> connecter.appairer(magasinier(), "OX-1", OXYMETRE, autre))
+                    .isInstanceOf(RegleMetierViolee.class)
+                    .hasMessageContaining("déjà apparié à un autre usager")
+                    .hasMessageContaining("Clôturez l'appairage")
+                    .satisfies(refus -> assertThat(((RegleMetierViolee) refus).motif()).hasValueSatisfying(motif ->
+                            assertThat(motif.cle())
+                                    .isEqualTo("refus.application.objetconnecte.appareil-apparie-autre-usager")));
+            assertThat(connecter.appairagesDe(magasinier(), autre)).isEmpty();
+        }
+
+        @Test
+        @DisplayName("redemander le même appairage au même usager réussit sans rien changer (constat 3 du banc d'objets)")
+        void memeAppairageIdempotent() {
+            ouvrirUnEpisode();
+            connecter.appairer(magasinier(), "OX-1", OXYMETRE, USAGER);
+
+            connecter.appairer(magasinier(), "OX-1", OXYMETRE, USAGER);
+
+            assertThat(connecter.appairagesDe(magasinier(), USAGER)).as("aucun second appairage")
+                    .singleElement().satisfies(vue -> assertThat(vue.actif()).isTrue());
+        }
+
+        @Test
+        @DisplayName("le même usager sous un autre modèle : refus qui nomme le modèle apparié, non « un autre usager »")
+        void memeUsagerAutreModele() {
+            ouvrirUnEpisode();
+            connecter.appairer(magasinier(), "OX-1", OXYMETRE, USAGER);
+
+            assertThatThrownBy(() -> connecter.appairer(magasinier(), "OX-1", "BLE-THERMO-GENERIQUE", USAGER))
+                    .isInstanceOf(RegleMetierViolee.class)
+                    .hasMessageContaining("déjà apparié à cet usager sous le modèle « BLE-OXYMETRE-GENERIQUE »")
+                    .hasMessageNotContaining("un autre usager");
+            assertThat(connecter.appairagesDe(magasinier(), USAGER)).singleElement()
+                    .satisfies(vue -> assertThat(vue.codeModele()).isEqualTo(OXYMETRE));
+        }
+
+        @Test
+        @DisplayName("apparié dans un autre établissement : « un autre usager », sans rien dire de cet appairage")
+        void appairageAilleurs() {
+            ouvrirUnEpisode();
+            IdentifiantUsager dAbitibi = IdentifiantUsager.de("33333333-3333-4333-8333-333333333333");
+            episodes.enregistrer(EpisodeSuivi.activer(new OuvertureEpisode(dAbitibi, ABITIBI, "MPOC-STD", 1, null),
+                    MAINTENANT.minus(Duration.ofDays(5)), "pilote.clinique"));
+            connecter.appairer(contexte(ABITIBI, Role.ROLE_TS_PARC), "OX-1", OXYMETRE, dAbitibi);
 
             assertThatThrownBy(() -> connecter.appairer(magasinier(), "OX-1", OXYMETRE, USAGER))
                     .isInstanceOf(RegleMetierViolee.class)
-                    .hasMessageContaining("Clôturez l'appairage");
+                    .hasMessageContaining("déjà apparié à un autre usager");
         }
 
         @Test
