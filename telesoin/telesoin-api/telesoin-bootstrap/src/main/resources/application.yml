@@ -186,11 +186,25 @@ telesoin:
     retour: ${TELESOIN_FEDERATION_RETOUR:http://localhost:8080/api/session/federation/retour}
     retour-application: ${TELESOIN_FEDERATION_RETOUR_APPLICATION:/connexion}
   cles:
-    # Coffre de clés (Devis 16.8, 16.10, 22.4; ADR-0060) : adresse du coffre Azure Key Vault de la plateforme. Vide :
-    # le chiffrement au repos est indisponible, et le dit. Le bac à sable (émulateur Lowkey Vault) accepte une
-    # identité factice; jamais contre un coffre réel.
+    # Coffre de clés (Devis 16.8, 16.10, 22.4; ADR-0060, ADR-0161). Le fournisseur se choisit ici : « azure » (Azure
+    # Key Vault, production Azure, défaut) ou « openbao » (coffre OpenBao auto-hébergé, moteur transit : serveur de
+    # démonstration OVH). Sans réglage du fournisseur choisi, le chiffrement au repos est indisponible et le dit; le
+    # profil prod rend le coffre obligatoire et refuse de démarrer en nommant la propriété qui manque.
+    fournisseur: ${TELESOIN_CLES_FOURNISSEUR:azure}
+    obligatoire: false
+    # Azure : adresse du coffre Key Vault. Le bac à sable (émulateur Lowkey Vault) accepte une identité factice;
+    # jamais contre un coffre réel.
     coffre: ${TELESOIN_COFFRE_DE_CLES:}
     bac-a-sable: ${TELESOIN_COFFRE_BAC_A_SABLE:false}
+    # OpenBao : adresse en TLS (https://cles:8200 dans la pile), autorité PEM qui a signé son certificat, montages,
+    # et identité AppRole de l'API (role_id et secret_id, jamais versionnés : .env du serveur).
+    openbao:
+      adresse: ${TELESOIN_CLES_OPENBAO_ADRESSE:}
+      autorite: ${TELESOIN_CLES_OPENBAO_AUTORITE:}
+      transit: ${TELESOIN_CLES_OPENBAO_TRANSIT:transit}
+      approle: ${TELESOIN_CLES_OPENBAO_APPROLE:approle}
+      role-id: ${TELESOIN_CLES_OPENBAO_ROLE_ID:}
+      secret-id: ${TELESOIN_CLES_OPENBAO_SECRET_ID:}
   routes:
     # Moteurs des routes (critère 6.1, ADR-0062) : géocodeur (format Nominatim), moteur d'itinéraires (OSRM) et
     # optimiseur (VROOM). Vides : la planification des routes est indisponible, et le dit. Bac à sable :
@@ -270,10 +284,24 @@ telesoin:
       # démarre pas. Un dépôt n'écrit au coffre que si la tête a avancé (sinon, une lecture d'en-tête).
       periode: ${TELESOIN_ANCRAGE_PERIODE:PT15M}
   documents:
-    # Entrepôt des contenus de pièces jointes (critère 3.7, ADR-0061) : adresse Blob du compte de stockage de la
-    # plateforme. Vide : les pièces jointes sont indisponibles, et le disent. Le bac à sable est l'émulateur Azurite.
+    # Entrepôt des contenus de pièces jointes (critère 3.7; ADR-0061, ADR-0161). Fournisseur : « azure » (Azure Blob,
+    # défaut) ou « s3 » (stockage objet S3 compatible auto-hébergé, MinIO : serveur de démonstration OVH). Sans
+    # réglage du fournisseur choisi, les pièces jointes sont indisponibles et le disent; le profil prod rend
+    # l'entrepôt obligatoire et refuse de démarrer en nommant la propriété qui manque.
+    fournisseur: ${TELESOIN_DOCUMENTS_FOURNISSEUR:azure}
+    obligatoire: false
+    # Azure : adresse Blob du compte de stockage de la plateforme. Le bac à sable est l'émulateur Azurite.
     entrepot: ${TELESOIN_ENTREPOT_DE_DOCUMENTS:}
     bac-a-sable: ${TELESOIN_ENTREPOT_BAC_A_SABLE:false}
+    # S3 : adresse en TLS (https://documents:9000 dans la pile), seau dédié et sans versions, compte d'accès limité à
+    # ce seau, autorité PEM qui a signé le certificat du stockage.
+    s3:
+      adresse: ${TELESOIN_DOCUMENTS_S3_ADRESSE:}
+      seau: ${TELESOIN_DOCUMENTS_S3_SEAU:telesoin-documents}
+      region: ${TELESOIN_DOCUMENTS_S3_REGION:ca-central-1}
+      cle: ${TELESOIN_DOCUMENTS_S3_CLE:}
+      secret: ${TELESOIN_DOCUMENTS_S3_SECRET:}
+      autorite: ${TELESOIN_DOCUMENTS_S3_AUTORITE:}
   antivirus:
     # Analyse antivirus des fichiers reçus (critères 3.7 et 8.4, ADR-0094). Sans hôte, aucun analyseur n'est branché :
     # chaque fichier est « non analysé », et le dit. Avec un hôte, le service clamd (ClamAV) est interrogé par
@@ -584,13 +612,15 @@ telesoin:
       adresses: ${TELESOIN_RELAIS_ADRESSES:}
       secret: ${TELESOIN_RELAIS_SECRET:}
   cles:
-    # Sans valeur de repli : la production chiffre au repos par le coffre de clés de la région (ADR-0060), et refuse
-    # de démarrer sans lui. Jamais le bac à sable.
-    coffre: ${TELESOIN_COFFRE_DE_CLES}
+    # La production chiffre au repos par le coffre de clés (ADR-0060), et refuse de démarrer sans lui : le fournisseur
+    # choisi (azure ou openbao, ADR-0161) doit avoir toute sa configuration, faute de quoi le message nomme la
+    # propriété qui manque. Jamais le bac à sable.
+    obligatoire: true
     bac-a-sable: false
   documents:
-    # Sans valeur de repli : la production range les pièces jointes au compte de stockage de la région (ADR-0061).
-    entrepot: ${TELESOIN_ENTREPOT_DE_DOCUMENTS}
+    # La production range les pièces jointes à l'entrepôt du fournisseur choisi (azure ou s3, ADR-0061, ADR-0161), et
+    # refuse de démarrer sans sa configuration complète.
+    obligatoire: true
     bac-a-sable: false
   federation:
     # Sans valeur de repli : une adresse de retour par défaut pointerait vers la machine locale, et

@@ -62,6 +62,16 @@ class SecretsDeProductionSansRepliTest {
                 .allSatisfy(ligne -> assertThat(ligne).contains("${" + variable + ":?"));
     }
 
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"telesoin.cles", "telesoin.documents"})
+    @DisplayName("ADR-0161 : le profil prod rend obligatoires le coffre de clés et l'entrepôt, jamais en bac à sable")
+    void coffreEtEntrepotObligatoiresEnProduction(String prefixe) throws IOException {
+        PropertySource<?> production = profilDeProduction();
+
+        assertThat(production.getProperty(prefixe + ".obligatoire")).as(prefixe).isEqualTo(true);
+        assertThat(production.getProperty(prefixe + ".bac-a-sable")).as(prefixe).isEqualTo(false);
+    }
+
     @Test
     @DisplayName("le sel de développement reste un repli hors production, nommé comme tel")
     void selDeDeveloppementHorsProduction() throws IOException {

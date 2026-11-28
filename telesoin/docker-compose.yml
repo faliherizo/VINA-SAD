@@ -25,6 +25,14 @@
 #                                             instances de l'API servent ensemble la voie temps réel; renseigner
 #                                             TELESOIN_TEMPSREEL_COURTIER_HOTE=courtier-temps-reel dans le .env
 #
+# Et, ADR-0161 — services réels auto-hébergés, là où Azure n'est pas (serveur de démonstration OVH) :
+#
+#   docker compose --profile auto-heberge up  coffre de clés OpenBao (« cles », moteur transit) et entrepôt des
+#                                             documents S3 MinIO (« documents »), volumes persistants, en TLS.
+#                                             Composition exacte du serveur : deploiement/ovh/docker-compose.production.yml;
+#                                             initialisation unique du coffre : deploiement/ovh/initialiser-le-coffre-de-cles.sh;
+#                                             répétition du déploiement : deploiement/repeter-ovh.sh.
+#
 # Liens internes chiffrés (Devis 16.9, ADR-0131) : l'antivirus (clamd) et le serveur média (LiveKit) n'écoutent en
 # clair que sur leur boucle locale; un relais TLS qui partage leur espace réseau (clamav-tls, media-tls) est le seul
 # port joignable, certificat signé par l'autorité d'essai et vérifié par le client, nom compris.
@@ -204,6 +212,24 @@ services:
       TELESOIN_TEMPSREEL_COURTIER_UTILISATEUR: ${TELESOIN_TEMPSREEL_COURTIER_UTILISATEUR:-telesoin}
       TELESOIN_TEMPSREEL_COURTIER_MOT_DE_PASSE: ${TELESOIN_TEMPSREEL_COURTIER_MOT_DE_PASSE:-}
       TELESOIN_TEMPSREEL_COURTIER_AUTORITE: ${TELESOIN_TEMPSREEL_COURTIER_AUTORITE:-/certificats/ca.crt}
+      # Coffre de clés et entrepôt des documents (ADR-0060, ADR-0061, ADR-0161). Le profil prod les exige : sans la
+      # configuration complète du fournisseur choisi, l'API refuse de démarrer et nomme la propriété qui manque.
+      # « azure » (défaut) : Key Vault et Blob de la production Azure. « openbao » et « s3 » : les services « cles » et
+      # « documents » du profil auto-heberge, joints en TLS sous l'autorité d'essai (adresses par défaut ci-dessous).
+      TELESOIN_CLES_FOURNISSEUR: ${TELESOIN_CLES_FOURNISSEUR:-azure}
+      TELESOIN_COFFRE_DE_CLES: ${TELESOIN_COFFRE_DE_CLES:-}
+      TELESOIN_CLES_OPENBAO_ADRESSE: ${TELESOIN_CLES_OPENBAO_ADRESSE:-https://cles:8200}
+      TELESOIN_CLES_OPENBAO_AUTORITE: ${TELESOIN_CLES_OPENBAO_AUTORITE:-/certificats/ca.crt}
+      TELESOIN_CLES_OPENBAO_ROLE_ID: ${TELESOIN_CLES_OPENBAO_ROLE_ID:-}
+      TELESOIN_CLES_OPENBAO_SECRET_ID: ${TELESOIN_CLES_OPENBAO_SECRET_ID:-}
+      TELESOIN_DOCUMENTS_FOURNISSEUR: ${TELESOIN_DOCUMENTS_FOURNISSEUR:-azure}
+      TELESOIN_ENTREPOT_DE_DOCUMENTS: ${TELESOIN_ENTREPOT_DE_DOCUMENTS:-}
+      TELESOIN_DOCUMENTS_S3_ADRESSE: ${TELESOIN_DOCUMENTS_S3_ADRESSE:-https://documents:9000}
+      TELESOIN_DOCUMENTS_S3_SEAU: ${TELESOIN_DOCUMENTS_S3_SEAU:-telesoin-documents}
+      TELESOIN_DOCUMENTS_S3_REGION: ${TELESOIN_DOCUMENTS_S3_REGION:-ca-central-1}
+      TELESOIN_DOCUMENTS_S3_CLE: ${TELESOIN_DOCUMENTS_S3_CLE:-}
+      TELESOIN_DOCUMENTS_S3_SECRET: ${TELESOIN_DOCUMENTS_S3_SECRET:-}
+      TELESOIN_DOCUMENTS_S3_AUTORITE: ${TELESOIN_DOCUMENTS_S3_AUTORITE:-/certificats/ca.crt}
     volumes:
       # Autorité qui a signé le certificat de la base (verify-full, ADR-0116), et ceux des liens internes (ADR-0131).
       - certificats-d-essai:/certificats:ro
@@ -467,7 +493,9 @@ services:
       target: outillage
     image: telesoin-outillage-sauvegarde:1
     user: "0:0"
-    command: ["sh", "-c", "openssl x509 -checkend 86400 -noout -in /certificats/public.crt 2>/dev/null && openssl x509 -noout -ext subjectAltName -in /certificats/public.crt | grep -q 'DNS:courtier-temps-reel' || generer-certificats-d-essai.sh /certificats coffre relais-tls base clamav media courtier-temps-reel"]
+    # « cles » et « documents » (ADR-0161) : un certificat antérieur qui ne les couvre pas est reproduit — et la pile
+    # entière se redémarre alors, la base comprise, pour que chacun relise le nouveau certificat.
+    command: ["sh", "-c", "openssl x509 -checkend 86400 -noout -in /certificats/public.crt 2>/dev/null && openssl x509 -noout -ext subjectAltName -in /certificats/public.crt | grep -q 'DNS:documents' || generer-certificats-d-essai.sh /certificats coffre relais-tls base clamav media courtier-temps-reel cles documents"]
     volumes:
       - certificats-d-essai:/certificats
     networks: [interne]
@@ -539,6 +567,96 @@ services:
     restart: on-failure
     security_opt:
       - no-new-privileges:true
+    networks: [interne]
+
+  # ---------------------------------------------------------------------------
+  # Profil « auto-heberge » (ADR-0161) — services RÉELS là où Azure n'est pas : le serveur de démonstration OVH.
+  # Ni émulateur ni bac à sable : OpenBao et MinIO, tels qu'en production auto-hébergée, données sur volumes.
+  # À ne pas confondre avec le « coffre » du profil « sauvegarde » : celui-là garde les sauvegardes sous verrou.
+  # ---------------------------------------------------------------------------
+
+  # Coffre de clés : OpenBao, moteur « transit », une clé par établissement (ADR-0060). Il démarre scellé; son
+  # script le descelle par TELESOIN_CLES_PART_DE_DESCELLEMENT (limite de démonstration, dite dans le script). La sonde
+  # n'est verte que descellé. Initialisation UNIQUE, avant le premier démarrage de l'API :
+  #   deploiement/ovh/initialiser-le-coffre-de-cles.sh <fichier hors du dépôt>
+  cles:
+    profiles: [auto-heberge]
+    image: openbao/openbao:2.7.2
+    entrypoint: ["sh", "/outils-cles/demarrer-le-coffre-de-cles.sh"]
+    user: openbao
+    depends_on:
+      certificats-d-essai:
+        condition: service_completed_successfully
+    environment:
+      BAO_ADDR: https://127.0.0.1:8200
+      BAO_CACERT: /certificats/ca.crt
+      HOME: /tmp
+      TELESOIN_CLES_PART_DE_DESCELLEMENT: ${TELESOIN_CLES_PART_DE_DESCELLEMENT:-}
+      # Lus par l'initialisation unique (« docker compose exec cles … »), pour inscrire l'identité de l'API.
+      TELESOIN_CLES_OPENBAO_ROLE_ID: ${TELESOIN_CLES_OPENBAO_ROLE_ID:-}
+      TELESOIN_CLES_OPENBAO_SECRET_ID: ${TELESOIN_CLES_OPENBAO_SECRET_ID:-}
+    volumes:
+      - donnees-cles:/openbao/file
+      - ./outils/cles:/outils-cles:ro
+      - certificats-d-essai:/certificats:ro
+    healthcheck:
+      test: ["CMD", "bao", "status"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    mem_limit: 256m
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    networks: [interne]
+
+  # Entrepôt des documents : MinIO (même image, à empreinte figée, que le coffre des sauvegardes), seau dédié sans
+  # versions, compte d'accès de l'API distinct du compte racine (ADR-0061). Les contenus y arrivent déjà chiffrés.
+  documents:
+    profiles: [auto-heberge]
+    image: cgr.dev/chainguard/minio@sha256:9f0aab4471ebb181be3cfabea21b719303ec583cd9abdb7779f9e53032b844f7
+    command: ["server", "/data", "--address", ":9000", "--certs-dir", "/certificats"]
+    depends_on:
+      certificats-d-essai:
+        condition: service_completed_successfully
+    environment:
+      MINIO_ROOT_USER: ${TELESOIN_DOCUMENTS_RACINE_CLE:-}
+      MINIO_ROOT_PASSWORD: ${TELESOIN_DOCUMENTS_RACINE_SECRET:-}
+      MINIO_SITE_REGION: ${TELESOIN_DOCUMENTS_S3_REGION:-ca-central-1}
+    volumes:
+      - donnees-documents:/data
+      - certificats-d-essai:/certificats:ro
+    mem_limit: 512m
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    networks: [interne]
+
+  # Seau des documents sans versions et compte d'accès de l'API, limité à ce seau; rejouable.
+  documents-preparation:
+    profiles: [auto-heberge]
+    build: *outillage
+    image: telesoin-outillage-sauvegarde:1
+    command: ["preparer-l-entrepot-des-documents.sh"]
+    depends_on:
+      documents:
+        condition: service_started
+    environment:
+      SSL_CERT_FILE: /certificats/ca.crt
+      TELESOIN_DOCUMENTS_ADRESSE: https://documents:9000
+      TELESOIN_DOCUMENTS_RACINE_CLE: ${TELESOIN_DOCUMENTS_RACINE_CLE:-}
+      TELESOIN_DOCUMENTS_RACINE_SECRET: ${TELESOIN_DOCUMENTS_RACINE_SECRET:-}
+      TELESOIN_DOCUMENTS_S3_SEAU: ${TELESOIN_DOCUMENTS_S3_SEAU:-telesoin-documents}
+      TELESOIN_DOCUMENTS_S3_CLE: ${TELESOIN_DOCUMENTS_S3_CLE:-}
+      TELESOIN_DOCUMENTS_S3_SECRET: ${TELESOIN_DOCUMENTS_S3_SECRET:-}
+    volumes:
+      - certificats-d-essai:/certificats:ro
+    mem_limit: 64m
     networks: [interne]
 
   # Terminaison TLS devant l'interface (qui relaie /api et /ws) : TLS 1.2+/1.3, suites robustes, HSTS,
@@ -624,6 +742,9 @@ volumes:
   connecteur-base:
   certificats-d-essai:
   donnees-coffre:
+  # Profil « auto-heberge » (ADR-0161) : à sauvegarder, l'un et l'autre (docs/deploiement/01-ovh-vps.md § 14.2).
+  donnees-cles:
+  donnees-documents:
 
 networks:
   interne:
