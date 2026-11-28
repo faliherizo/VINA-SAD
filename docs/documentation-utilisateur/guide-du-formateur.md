@@ -702,6 +702,7 @@ Qu'il est bien apparié au dossier de la bonne personne, que la passerelle est b
 - **À quoi sert l'écran** — Inscrire, mettre en service, suspendre, réactiver et clôturer les établissements. Ce registre ouvre et ferme des locataires ; il n'entre dans aucun.
 - **Inscrire** — « Code » (définitif) et « Nom », éventuellement « Inscrire en préparation » — fermé aux sessions jusqu'à la mise en service — et un « Modèle de paramétrage », puis « Inscrire ». Le modèle choisi s'applique à l'établissement neuf dans le même geste ; le résumé de son rapport s'affiche sous le formulaire, et le rapport complet se relit dans « Modèles de paramétrage ».
 - **Pour chaque établissement** — « Administrateurs » ouvre un compte d'administration (mot de passe provisoire de 12 caractères au moins ; le compte reçoit le seul rôle d'administration). « Modules » active ou désactive un module, à une date d'effet facultative. « Contrat » enregistre le contrat et ses options. Dans « Modules », « Régler » ouvre les réglages d'un module ; « Historique des réglages » y liste chaque version enregistrée, signée et datée, qui ne se modifie plus. « Identités » déclare le fournisseur d'identités de l'établissement (OpenID Connect) : libellé du bouton, émetteur, identifiant du client, référence du secret sous la forme env:NOM_DE_VARIABLE — jamais le secret lui-même —, revendication de l'identifiant, puis « Enregistrer le fournisseur » ; l'écran dit si le secret est fourni au serveur. Le même panneau tient l'inventaire des accès locaux autorisés : compte, motif, justification et date de revue, au plus un an plus tard.
+- **Fiche de l'établissement** — « Fiche » ouvre la préparation de l'établissement — contrat, administrateur actif et contacts de l'organisme (requis), modules au-delà du socle et fournisseur d'identités (recommandés), chacun « Fait » ou « À faire » —, son nom, que « Renommer » change (le code, lui, est définitif), et les contacts de l'organisme : « Ajouter un contact », fonction, nom, courriel et téléphone facultatif, puis « Enregistrer les contacts » (dix au plus). La liste de préparation informe sans bloquer la mise en service. Le premier administrateur s'ouvre aussi en préparation.
 - **Règles** — Suspendre n'efface rien. « Engager la clôture » et « Clôturer » demandent une confirmation : la clôture est définitive. Désactiver un module ne supprime aucune donnée : elles reviennent à l'identique s'il est réactivé. N'ajoutez une portée au-delà d'« openid » (nom, courriel) qu'avec la référence de l'approbation de l'organisme : seul l'identifiant est nécessaire pour retrouver le compte.
 - **En cas de difficulté** — « Établissement suspendu : réactivez-le avant d'y ouvrir un compte d'administration. » Un module d'IA activé reste non offert tant qu'aucune autorisation d'IA n'est en vigueur.
 
@@ -735,6 +736,15 @@ Qu'il est bien apparié au dossier de la bonne personne, que la passerelle est b
 - **Choisir la période** — Choisir le premier et le dernier jour, puis « Afficher ». Sans choix, les trente derniers jours. La période ne dépasse pas 400 jours : le registre n'en garde pas davantage.
 - **Parcourir** — Les tentatives les plus récentes d'abord, par pages; « Page suivante » et « Page précédente » les parcourent.
 - **Traçabilité** — Chaque consultation de ce registre est inscrite au journal, refus compris.
+
+### Écran « Journal de l’exploitation » — web, `/exploitation/journal`
+
+- **Ouvert à** : Exploitation de la plateforme
+- **À quoi sert l'écran** — Revoir ce que les comptes de l'exploitation ont fait sur les établissements : qui, quand, quel acte, sur quel établissement, accordé ou refusé. C'est la revue périodique des comptes privilégiés.
+- **Ce qui n'y paraît jamais** — L'usager concerné par un acte : l'exploitation ne voit rien de ce qui se soigne. Chaque établissement voit, dans son propre journal, les actes de l'exploitation qui le visent.
+- **Choisir la période et l'établissement** — Choisir le premier et le dernier jour, et au besoin un établissement, puis « Afficher ». Sans choix, les trente derniers jours de tous les établissements; 400 jours au plus.
+- **Parcourir** — Les actes les plus récents d'abord, par pages; « Page suivante » et « Page précédente » les parcourent. « Refusé » signale un acte que la plateforme a refusé.
+- **Traçabilité** — Chaque consultation de ce journal y est elle-même inscrite.
 
 ### Écran « Billetterie du soutien » — web, `/exploitation/billetterie`
 
