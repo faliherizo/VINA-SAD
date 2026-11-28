@@ -40,6 +40,19 @@ function trace(etapes: readonly { occurrence: string; latitude: number; longitud
     CLSC]);
 }
 
+/** Anomalies de planification de la semaine (critère 6.7, ADR-0072) : l'adresse introuvable, et un chevauchement de inf.tremblay. */
+export const RELEVE_DES_ANOMALIES = {
+  du: '2026-11-23', au: '2026-11-29', anomalies: [
+    { occurrence: 'o7000000-0000-4000-8000-000000000003', jour: '2026-11-24', debut: '2026-11-24T11:00',
+      lieu: '1, rue Inconnue', nature: 'IMPOSSIBLE_A_PLACER', enClair: 'Aucune route n\'a pu accueillir l\'intervention',
+      intervenant: null, autre: null, raison: 'L\'adresse du lieu n\'a pas pu être localisée.' },
+    { occurrence: 'o7000000-0000-4000-8000-000000000002', jour: '2026-11-24', debut: '2026-11-24T10:00',
+      lieu: '150, avenue Rouleau, Rimouski', nature: 'CHEVAUCHEMENT',
+      enClair: 'Deux interventions prévues du même intervenant se chevauchent', intervenant: 'inf.tremblay',
+      autre: '2026-11-24T09:30', raison: null },
+  ],
+} as const;
+
 export async function simulerLesRoutes(page: Page): Promise<void> {
   const versions: Record<string, unknown>[] = [];
   const verrous: Record<string, string> = {};
@@ -155,17 +168,7 @@ export async function simulerLesRoutes(page: Page): Promise<void> {
         departReel: '2026-11-24T11:20', rangReel: 2, ponctualite: 'EN_RETARD', enClair: 'Arrivée en retard',
         ecartMinutes: 40, horsSequence: false, aJustifier: true, justification },
     ] }] });
-  // Anomalies de planification (critère 6.7, ADR-0072) : l'adresse introuvable, et un chevauchement de inf.tremblay.
-  await page.route('**/api/planification/equipes/*/anomalies', (route) => route.fulfill({ json: {
-    du: '2026-11-23', au: '2026-11-29', anomalies: [
-      { occurrence: 'o7000000-0000-4000-8000-000000000003', jour: '2026-11-24', debut: '2026-11-24T11:00',
-        lieu: '1, rue Inconnue', nature: 'IMPOSSIBLE_A_PLACER', enClair: 'Aucune route n\'a pu accueillir l\'intervention',
-        intervenant: null, autre: null, raison: 'L\'adresse du lieu n\'a pas pu être localisée.' },
-      { occurrence: 'o7000000-0000-4000-8000-000000000002', jour: '2026-11-24', debut: '2026-11-24T10:00',
-        lieu: '150, avenue Rouleau, Rimouski', nature: 'CHEVAUCHEMENT',
-        enClair: 'Deux interventions prévues du même intervenant se chevauchent', intervenant: 'inf.tremblay',
-        autre: '2026-11-24T09:30', raison: null },
-    ] } }));
+  await page.route('**/api/planification/equipes/*/anomalies', (route) => route.fulfill({ json: RELEVE_DES_ANOMALIES }));
   await page.route('**/api/referentiels/motif-d-ecart-de-route', (route) => route.fulfill({ json: MOTIFS_D_ECART }));
   await page.route('**/api/planification/equipes/*/routes/execution?**', async (route) => {
     if (versions.length === 0) {

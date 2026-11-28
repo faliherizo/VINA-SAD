@@ -110,6 +110,137 @@
       "statut": "partielle"
     }
   ],
+  "applicationMobile": {
+    "description": "Serveur simulé de l’application mobile de l’intervenant (cas 📱) : session, onglets et paquet de tournée tels que GET /api/terrain/tournee les rend. Noms et adresses fictifs.",
+    "session": {
+      "identifiant": "22222222-2222-4222-8222-222222222222",
+      "nomAffichage": "Anne Roy",
+      "etablissement": "SQ-CN",
+      "nomEtablissement": "Capitale-Nationale",
+      "roles": [
+        "ROLE_TS_INTERVENANT"
+      ],
+      "motDePasseAChanger": false,
+      "jetonAntiRejeu": "jeton-d-essai"
+    },
+    "onglets": [
+      "tournee",
+      "compte"
+    ],
+    "motDePasse": "Telesoin2026!",
+    "tacheDeReconciliation": "t0000000-0000-4000-8000-000000000691",
+    "tournee": {
+      "intervenant": "inf.roy",
+      "du": "2026-11-24",
+      "au": "2026-11-24",
+      "telechargeA": "2026-11-24T08:00:00Z",
+      "expireA": "2099-01-01T00:00:00Z",
+      "fuseau": "America/Toronto",
+      "visites": [
+        {
+          "occurrence": "o6400000-0000-4000-8000-000000000001",
+          "jour": "2026-11-24",
+          "debut": "09:00",
+          "fin": "09:45",
+          "mode": "Domicile",
+          "service": "Soins infirmiers",
+          "lieu": null,
+          "usager": "u6400000-0000-4000-8000-000000000001",
+          "annulee": false,
+          "versionDuService": 0
+        },
+        {
+          "occurrence": "o6400000-0000-4000-8000-000000000002",
+          "jour": "2026-11-24",
+          "debut": "10:30",
+          "fin": "11:15",
+          "mode": "Domicile",
+          "service": "Soutien à domicile",
+          "lieu": null,
+          "usager": "u6400000-0000-4000-8000-000000000002",
+          "annulee": false,
+          "versionDuService": 0
+        }
+      ],
+      "dossiers": [
+        {
+          "usager": "u6400000-0000-4000-8000-000000000001",
+          "nom": "Tremblay, Louise",
+          "adresse": "12, rue des Érables, Rimouski",
+          "consignes": [
+            "Chien dans la cour : sonner et attendre."
+          ],
+          "plans": [
+            "Plan d’intervention interdisciplinaire"
+          ],
+          "plansALire": [
+            {
+              "type": "PII",
+              "titre": "Plan d’intervention interdisciplinaire",
+              "version": 2,
+              "enVigueurDepuis": "2026-11-02",
+              "elements": [
+                {
+                  "probleme": "Plaie au talon droit",
+                  "objectif": "Cicatrisation complète",
+                  "moyens": "Pansement tous les deux jours",
+                  "echeance": "2026-12-15",
+                  "resultatAttendu": null
+                }
+              ]
+            }
+          ],
+          "formulaires": [
+            "EVAL-DOULEUR"
+          ]
+        },
+        {
+          "usager": "u6400000-0000-4000-8000-000000000002",
+          "nom": "Gagnon, Paul",
+          "adresse": "150, avenue Rouleau, Rimouski",
+          "consignes": [],
+          "plans": []
+        }
+      ],
+      "listes": {
+        "statuts": [
+          {
+            "id": "st-1",
+            "libelle": "Réalisé",
+            "nature": "REALISE",
+            "precisionExigee": false
+          }
+        ],
+        "motifs": [],
+        "typesDeNote": [
+          {
+            "id": "tn-1",
+            "libelle": "Visite",
+            "nature": null,
+            "precisionExigee": false
+          }
+        ]
+      },
+      "trajet": null,
+      "formulaires": [
+        {
+          "code": "EVAL-DOULEUR",
+          "numeroVersion": 1,
+          "titre": "Évaluation de la douleur",
+          "remplissable": true,
+          "questions": [
+            {
+              "code": "DOULEUR",
+              "libelle": "Douleur ressentie (0 à 10)",
+              "type": "NUMERIQUE",
+              "choix": [],
+              "obligatoire": true
+            }
+          ]
+        }
+      ]
+    }
+  },
   "cas": [
     {
       "id": "EF-5.1-1",
@@ -1452,13 +1583,126 @@
     {
       "id": "EF-5.4-4",
       "critere": "5.4",
-      "titre": "réception depuis les systèmes sources réels de l’organisme",
-      "refus": false,
-      "applicable": false,
-      "motifNonApplicable": "essai contre les ADT réels du CH et le registre des décès (QR-24), dont le séjour des annulations A11/A13 : absents de la suite simulée",
-      "resteDansLaMatrice": [
-        "QR-24",
-        "A11"
+      "titre": "une annulation par la source (ADT A11) ne reprend rien : l’équipe en prend acte, avec un motif",
+      "refus": true,
+      "applicable": true,
+      "compte": "pilote",
+      "chemin": "/changements-de-situation",
+      "cibleMinimale": 24,
+      "simulations": [
+        "changement-annule-par-la-source"
+      ],
+      "etapes": [
+        {
+          "action": "titre",
+          "texte": "Changements de situation"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "region",
+            "nom": "Hospitalisation — Roy, Jeanne"
+          },
+          "motif": "Annulé par DCI_CHU .*Aucun service n’est suspendu, levé ni repris d’office"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "region",
+            "nom": "Hospitalisation — Roy, Jeanne"
+          },
+          "motif": "Services suspendus par pilote\\.clinique"
+        },
+        {
+          "action": "compter",
+          "cible": {
+            "role": "button",
+            "nom": "Suspendre les services",
+            "dans": {
+              "role": "region",
+              "nom": "Hospitalisation — Roy, Jeanne"
+            }
+          },
+          "nombre": 0
+        },
+        {
+          "action": "inactif",
+          "cible": {
+            "role": "button",
+            "nom": "Prendre acte de l’annulation",
+            "dans": {
+              "role": "region",
+              "nom": "Hospitalisation — Roy, Jeanne"
+            }
+          }
+        },
+        {
+          "action": "etat",
+          "nom": "annulation à prendre en acte"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Ce que vous concluez de l’annulation",
+            "dans": {
+              "role": "region",
+              "nom": "Hospitalisation — Roy, Jeanne"
+            }
+          },
+          "valeur": "Services à reprendre"
+        },
+        {
+          "action": "actif",
+          "cible": {
+            "role": "button",
+            "nom": "Prendre acte de l’annulation",
+            "dans": {
+              "role": "region",
+              "nom": "Hospitalisation — Roy, Jeanne"
+            }
+          }
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Prendre acte de l’annulation",
+            "dans": {
+              "role": "region",
+              "nom": "Hospitalisation — Roy, Jeanne"
+            }
+          }
+        },
+        {
+          "action": "message",
+          "texte": "Annulation prise en acte"
+        },
+        {
+          "action": "compter",
+          "cible": {
+            "role": "region",
+            "nom": "Hospitalisation — Roy, Jeanne"
+          },
+          "nombre": 0
+        },
+        {
+          "action": "cocher",
+          "cible": {
+            "libelle": "Afficher aussi les changements déjà décidés"
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "region",
+            "nom": "Hospitalisation — Roy, Jeanne"
+          },
+          "motif": "Annulation prise en acte par pilote\\.clinique .* — Services à reprendre"
+        },
+        {
+          "action": "etat",
+          "nom": "annulation prise en acte"
+        }
       ]
     },
     {
@@ -4096,12 +4340,99 @@
     {
       "id": "EF-6.4-3",
       "critere": "6.4",
-      "titre": "« Ma tournée » et sa carte sur l’appareil réel",
+      "titre": "« Ma tournée » transmet à l’application de l’intervenant son horaire, ses visites et la fiche de chacune, consignes en tête",
+      "refus": false,
+      "applicable": true,
+      "application": "mobile",
+      "compte": "inf.roy",
+      "etapes": [
+        {
+          "action": "seConnecter",
+          "compte": "inf.roy"
+        },
+        {
+          "action": "voir",
+          "texte": "Tournée à jour, téléchargée à l’instant."
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "heading",
+            "nom": "Ma tournée"
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "heading",
+            "nom": "2026-11-24"
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "button",
+            "nomMotif": "^09:00–09:45 · Tremblay, Louise\\. Ouvrir la fiche$"
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "button",
+            "nomMotif": "^10:30–11:15 · Gagnon, Paul\\. Ouvrir la fiche$"
+          }
+        },
+        {
+          "action": "voir",
+          "texte": "Domicile · Soins infirmiers"
+        },
+        {
+          "action": "etat",
+          "nom": "tournée téléchargée"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nomMotif": "Tremblay, Louise.*Ouvrir la fiche"
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "alert",
+            "filtre": "Consignes de sécurité"
+          },
+          "texte": "⚠ Chien dans la cour : sonner et attendre."
+        },
+        {
+          "action": "voir",
+          "texte": "12, rue des Érables, Rimouski"
+        },
+        {
+          "action": "voir",
+          "texte": "Plan d’intervention interdisciplinaire"
+        },
+        {
+          "action": "voir",
+          "texte": "Objectif : Cicatrisation complète"
+        },
+        {
+          "action": "etat",
+          "nom": "fiche de la visite ouverte"
+        }
+      ]
+    },
+    {
+      "id": "EF-6.4-4",
+      "critere": "6.4",
+      "titre": "carte de la route sur l’appareil réel",
       "refus": false,
       "applicable": false,
-      "motifNonApplicable": "démonstration sur appareil réel : construction native à signer (E-21)",
+      "motifNonApplicable": "la carte exige MapLibre natif — le rendu web la retire et le dit — donc une construction native signée et distribuée (E-21), avec un fond hébergé au Canada (E-11) : démonstration sur appareil réel",
       "resteDansLaMatrice": [
-        "appareil réel"
+        "appareil réel",
+        "E-21"
       ]
     },
     {
@@ -4619,35 +4950,282 @@
     {
       "id": "EF-6.7-3",
       "critere": "6.7",
-      "titre": "anomalie relevée hors du calcul d’un plan",
+      "titre": "l’anomalie relevée par la veille de l’agenda, hors de tout calcul de plan, parvient en direct au répartiteur",
       "refus": false,
-      "applicable": false,
-      "motifNonApplicable": "la veille périodique de l’agenda est un traitement planifié sans écran propre (ADR-0109 : VeilleDeLaPlanificationSurPostgresTest, BDD US-461); la notification qu’elle dépose est celle du calcul d’un plan, affichée par la même zone (scenarios/notifications-poussees.spec.ts); le canal mobile reste sur simulateur",
-      "resteDansLaMatrice": [
-        "canal mobile sur simulateur"
+      "applicable": true,
+      "compte": "pilote",
+      "chemin": "/agenda",
+      "cibleMinimale": 24,
+      "simulations": [
+        "avis-de-la-veille"
+      ],
+      "etapes": [
+        {
+          "action": "titre",
+          "texte": "Agenda"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "region",
+            "nom": "Notifications"
+          },
+          "texte": "Une intervention reste à planifier"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "region",
+            "nom": "Notifications"
+          },
+          "texte": "Ouvrez l'écran des routes pour voir les anomalies."
+        },
+        {
+          "action": "nePasVoir",
+          "cible": {
+            "role": "region",
+            "nom": "Notifications"
+          },
+          "texte": "Tremblay"
+        },
+        {
+          "action": "etat",
+          "nom": "avis de la veille reçu"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "link",
+            "nom": "Ouvrir : Une intervention reste à planifier",
+            "dans": {
+              "role": "region",
+              "nom": "Notifications"
+            }
+          }
+        },
+        {
+          "action": "titre",
+          "texte": "Routes de l'équipe"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Relever les anomalies"
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Anomalies de planification"
+          },
+          "texte": "25, rue Saint-Germain, Rimouski : Intervention prévue que personne ne tient."
+        },
+        {
+          "action": "voir",
+          "texte": "Du 2026-11-23 au 2026-11-29 : 3 anomalie(s)."
+        },
+        {
+          "action": "etat",
+          "nom": "anomalie de la veille relevée"
+        }
       ]
     },
     {
       "id": "EF-6.8-1",
       "critere": "6.8",
-      "titre": "consultation et saisie hors ligne sur l’appareil",
+      "titre": "réseau coupé : la tournée reste lisible et une note se saisit sur l’appareil, sans rien envoyer",
       "refus": false,
-      "applicable": false,
-      "motifNonApplicable": "le hors-ligne est porté par l’application mobile (coffre chiffré, mode avion), éprouvé par ses essais Node; démonstration sur appareil réel; l’interface web n’a pas de mode hors ligne",
-      "resteDansLaMatrice": [
-        "appareil réel"
+      "applicable": true,
+      "application": "mobile",
+      "compte": "inf.roy",
+      "etapes": [
+        {
+          "action": "seConnecter",
+          "compte": "inf.roy"
+        },
+        {
+          "action": "voir",
+          "texte": "Tournée à jour, téléchargée à l’instant."
+        },
+        {
+          "action": "horsLigne"
+        },
+        {
+          "action": "voir",
+          "texte": "Hors ligne : la tournée reste lisible et vos saisies se gardent sur l’appareil."
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nomMotif": "Tremblay, Louise.*Ouvrir la fiche"
+          }
+        },
+        {
+          "action": "voir",
+          "texte": "⚠ Chien dans la cour : sonner et attendre."
+        },
+        {
+          "action": "voir",
+          "texte": "12, rue des Érables, Rimouski"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "radio",
+            "nom": "Visite"
+          }
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Texte de la note"
+          },
+          "valeur": "Pansement refait, plaie propre."
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Mettre la note en file"
+          }
+        },
+        {
+          "action": "voir",
+          "texte": "Hors ligne : 1 saisie attend sur l’appareil; l’envoi partira de lui-même au retour du réseau."
+        },
+        {
+          "action": "voir",
+          "texte": "Note — En attente d’envoi"
+        },
+        {
+          "action": "voir",
+          "motif": "^Pas de réseau : 0 envoyée\\(s\\), 0 en conflit, 0 refusée\\(s\\), 1 en attente\\. Rien n’est perdu"
+        },
+        {
+          "action": "voir",
+          "texte": "Cette tournée s’effacera de l’appareil le 2099-01-01T00:00:00Z, réseau ou non."
+        },
+        {
+          "action": "aucunEnvoi"
+        },
+        {
+          "action": "etat",
+          "nom": "note en file hors ligne"
+        }
       ]
     },
     {
       "id": "EF-6.8-2",
       "critere": "6.8",
-      "titre": "formulaires hors ligne, durée maximale et MDM",
+      "titre": "hors ligne, l’appareil refuse une saisie incomplète en disant quoi corriger, puis met le formulaire complet en file",
+      "refus": true,
+      "applicable": true,
+      "application": "mobile",
+      "compte": "inf.roy",
+      "etapes": [
+        {
+          "action": "seConnecter",
+          "compte": "inf.roy"
+        },
+        {
+          "action": "voir",
+          "texte": "Tournée à jour, téléchargée à l’instant."
+        },
+        {
+          "action": "horsLigne"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nomMotif": "Tremblay, Louise.*Ouvrir la fiche"
+          }
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Mettre la confirmation en file"
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "alert",
+            "filtre": "Choisissez le statut"
+          },
+          "texte": "Choisissez le statut de réalisation."
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Évaluation de la douleur"
+          }
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Mettre le formulaire en file"
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "alert",
+            "filtre": "Répondez aux questions obligatoires"
+          },
+          "texte": "Douleur ressentie (0 à 10)"
+        },
+        {
+          "action": "etat",
+          "nom": "saisies incomplètes refusées hors ligne"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Douleur ressentie (0 à 10)"
+          },
+          "valeur": "4"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Mettre le formulaire en file"
+          }
+        },
+        {
+          "action": "voir",
+          "texte": "Formulaire — En attente d’envoi"
+        },
+        {
+          "action": "voir",
+          "texte": "Hors ligne : 1 saisie attend sur l’appareil; l’envoi partira de lui-même au retour du réseau."
+        },
+        {
+          "action": "aucunEnvoi"
+        },
+        {
+          "action": "etat",
+          "nom": "formulaire en file hors ligne"
+        }
+      ]
+    },
+    {
+      "id": "EF-6.8-3",
+      "critere": "6.8",
+      "titre": "coffre au trousseau du système et durée maximale hors ligne",
       "refus": false,
       "applicable": false,
-      "motifNonApplicable": "aucun reste logiciel (calculs et sections répétées hors ligne depuis ADR-0140, préremplissage depuis ADR-0143); question 6.8 (durée maximale) ouverte et démonstration sur appareil réel, hors du logiciel",
+      "motifNonApplicable": "coffre chiffré au trousseau du système (Keychain, Keystore) et mode avion à démontrer sur appareil réel — le rendu web n’a pas de trousseau et le dit; durée maximale de conservation hors ligne (question 6.8) ouverte, hors du logiciel",
       "resteDansLaMatrice": [
-        "question 6.8",
-        "Aucun reste logiciel"
+        "appareil réel",
+        "question 6.8"
       ]
     },
     {
@@ -4847,12 +5425,111 @@
     {
       "id": "EF-6.9-4",
       "critere": "6.9",
-      "titre": "synchronisation automatique au retour du réseau",
+      "titre": "au retour du réseau, la file part d’elle-même; la saisie en conflit est dite, rien n’est perdu",
       "refus": false,
-      "applicable": false,
-      "motifNonApplicable": "envoi automatique de l’application mobile au retour du réseau, à démontrer sur appareil réel",
-      "resteDansLaMatrice": [
-        "appareil réel"
+      "applicable": true,
+      "application": "mobile",
+      "compte": "inf.roy",
+      "issues": {
+        "CONFIRMATION_DE_SERVICE": "EN_CONFLIT",
+        "NOTE_D_INTERVENTION": "APPLIQUEE"
+      },
+      "etapes": [
+        {
+          "action": "seConnecter",
+          "compte": "inf.roy"
+        },
+        {
+          "action": "voir",
+          "texte": "Tournée à jour, téléchargée à l’instant."
+        },
+        {
+          "action": "horsLigne"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nomMotif": "Tremblay, Louise.*Ouvrir la fiche"
+          }
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "radio",
+            "nom": "Réalisé"
+          }
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Mettre la confirmation en file"
+          }
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "radio",
+            "nom": "Visite"
+          }
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Texte de la note"
+          },
+          "valeur": "Pansement refait, plaie propre."
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Mettre la note en file"
+          }
+        },
+        {
+          "action": "voir",
+          "texte": "Hors ligne : 2 saisies attendent sur l’appareil; l’envoi partira de lui-même au retour du réseau."
+        },
+        {
+          "action": "aucunEnvoi"
+        },
+        {
+          "action": "etat",
+          "nom": "deux saisies en file hors ligne"
+        },
+        {
+          "action": "enLigne"
+        },
+        {
+          "action": "envoi",
+          "nombre": 2,
+          "natures": [
+            "CONFIRMATION_DE_SERVICE",
+            "NOTE_D_INTERVENTION"
+          ]
+        },
+        {
+          "action": "voir",
+          "texte": "Synchronisation terminée : 1 envoyée(s), 1 en conflit, 0 refusée(s), 0 en attente."
+        },
+        {
+          "action": "voir",
+          "texte": "Note — Envoyée"
+        },
+        {
+          "action": "voir",
+          "texte": "Confirmation — En conflit : une tâche de réconciliation est ouverte"
+        },
+        {
+          "action": "nePasVoir",
+          "motif": "^Hors ligne :"
+        },
+        {
+          "action": "etat",
+          "nom": "file synchronisée au retour du réseau"
+        }
       ]
     }
   ]

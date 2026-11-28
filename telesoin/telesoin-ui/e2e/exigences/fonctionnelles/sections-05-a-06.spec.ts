@@ -13,6 +13,7 @@ import {
   verifierAucunTexteRecouvert,
   verifierLesCibles,
 } from '../../librairie/mise-en-page';
+import { ACTIONS_MOBILES } from '../../librairie/tournee-mobile-simulee';
 import donnees from '../donnees/fonctionnelles-sections-05-a-06.json' with { type: 'json' };
 
 /**
@@ -23,6 +24,10 @@ import donnees from '../donnees/fonctionnelles-sections-05-a-06.json' with { typ
  * se voir refuser —, interprétées ici. Chaque état atteint (étape « etat ») passe axe-core (WCAG 2.2 AA) et les
  * contrôles de mise en page aux quatre largeurs de référence. Un cas non applicable ne simule rien : son essai vérifie
  * que la matrice nomme toujours le reste qui le motive.
+ *
+ * <p>Un cas `"application": "mobile"` (📱) se joue sur l'application de l'intervenant, non sur l'interface web : il est
+ * exécuté par `e2e/mobile-natif/exigences-fonctionnelles-mobiles.spec.ts` (`npm run e2e:mobile-natif`), dont le serveur
+ * est l'export web d'Expo. Ici, son essai vérifie seulement que chacune de ses étapes est une action de cet interprète.
  */
 
 interface Cible {
@@ -65,6 +70,8 @@ interface Cas {
   readonly titre: string;
   readonly refus: boolean;
   readonly applicable: boolean;
+  /** « mobile » : joué sur l'application de l'intervenant par la configuration Playwright mobile. */
+  readonly application?: string;
   readonly compte?: string;
   readonly chemin?: string;
   readonly options?: string;
@@ -269,6 +276,13 @@ for (const critere of CRITERES) {
           for (const motif of cas.resteDansLaMatrice ?? []) {
             expect(reste, `${cas.id} : la matrice nomme encore ce reste`).toContain(motif);
           }
+        });
+        continue;
+      }
+      if (cas.application === 'mobile') {
+        test(`${libelleDuCas(cas)} [📱 joué sur l’application mobile : e2e/mobile-natif/exigences-fonctionnelles-mobiles.spec.ts]`, () => {
+          const inconnues = (cas.etapes ?? []).map((etape) => etape.action).filter((action) => !ACTIONS_MOBILES.includes(action));
+          expect(inconnues, `${cas.id} : actions inconnues de l'interprète mobile`).toEqual([]);
         });
         continue;
       }
