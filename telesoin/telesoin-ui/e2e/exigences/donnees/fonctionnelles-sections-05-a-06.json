@@ -1245,6 +1245,23 @@
           }
         },
         {
+          "action": "compter",
+          "cible": {
+            "role": "button",
+            "nom": "Assigner",
+            "exact": true,
+            "dans": {
+              "role": "listitem",
+              "dans": {
+                "role": "list",
+                "nom": "Interventions, Mardi 24 novembre 2026"
+              },
+              "filtre": "Visite à domicile"
+            }
+          },
+          "nombre": 2
+        },
+        {
           "action": "cliquer",
           "cible": {
             "role": "button",

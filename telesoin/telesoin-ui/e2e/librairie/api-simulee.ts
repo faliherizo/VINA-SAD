@@ -1684,7 +1684,11 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
   await page.route('**/api/exploitation/etablissements/*/preparation', async (route) => {
     const code = new URL(route.request().url()).pathname.split('/').at(-2) ?? '';
     const { aFaire, prete } = donneesEspaceDExploitation.preparation;
-    await route.fulfill({ json: { ...((contactsSimules.get(code) ?? []).length > 0 ? prete : aFaire), code, etat: etats.get(code) ?? 'ACTIF' } });
+    const etat = etats.get(code) ?? 'ACTIF';
+    // Comme le domaine (PreparationDeLEtablissement) : seul un établissement en préparation attend sa mise en service.
+    await route.fulfill({
+      json: { ...((contactsSimules.get(code) ?? []).length > 0 ? prete : aFaire), code, etat, attendLaMiseEnService: etat === 'EN_PREPARATION' },
+    });
   });
   // US-549 (ADR-0148) — journal de l'exploitation, par période, établissement et page.
   await page.route('**/api/exploitation/journal?**', async (route) => {

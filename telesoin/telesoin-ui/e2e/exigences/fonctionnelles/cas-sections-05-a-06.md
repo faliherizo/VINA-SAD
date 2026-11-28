@@ -49,7 +49,7 @@ Reste (hors critère) : règles RFC 5545 mensuelles ou annuelles, géocodage du 
 |---|---|---|---|---|
 | EF-5.3-1 | pilote | Rencontre interprofessionnelle exigeant « Permis de conduire valide »; inf.gagnon ne l'a pas | Assigner inf.gagnon | **Bloqué** : « Assignation bloquée », « Compétence ou qualification manquante »; aucun participant ajouté |
 | EF-5.3-2 | pilote | Visite du mardi; inf.gagnon hors de sa disponibilité | Assigner inf.gagnon; puis accepter avec le motif « Remplacement de dernière minute » | Avertissement « Hors de sa disponibilité » qui attend un motif; après acceptation, « participants : inf.tremblay, inf.gagnon » et le motif consigné |
-| EF-5.3-3 | pilote | Idem | Valider l'assignation sans cocher aucun intervenant | **Refus** dans « Messages » : « Choisissez au moins un intervenant à assigner. » |
+| EF-5.3-3 | pilote | Idem | Ouvrir l'assignation, attendre que le panneau montre son propre bouton « Assigner », puis le valider sans cocher aucun intervenant | **Refus** dans « Messages » : « Choisissez au moins un intervenant à assigner. » |
 
 ## 5.4 Changements de situation reçus des systèmes sources — 🟡
 
