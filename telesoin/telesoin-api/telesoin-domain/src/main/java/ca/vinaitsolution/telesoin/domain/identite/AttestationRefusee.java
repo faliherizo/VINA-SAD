@@ -25,6 +25,7 @@ public class AttestationRefusee extends RuntimeException {
         JETON_PREMATURE,
         NONCE_ERRONE,
         IDENTIFIANT_ABSENT,
+        SUJET_ABSENT,
         MFA_NON_ATTESTEE,
         AUTHENTIFICATION_ANCIENNE
     }

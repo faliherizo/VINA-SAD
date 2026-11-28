@@ -237,6 +237,44 @@ class FederationOidcTest {
             fournisseur.alterer(jeton -> jeton.claim("preferred_username", " "));
             refuse(Motif.IDENTIFIANT_ABSENT, () -> attester(demande(Invite.CONNEXION)));
         }
+
+        @Test
+        @DisplayName("ADR-0158 — sujet absent, vide ou trop long : le jeton ne désigne personne de stable")
+        void sujetAbsent() {
+            fournisseur.alterer(jeton -> jeton.subject(null));
+            refuse(Motif.SUJET_ABSENT, () -> attester(demande(Invite.CONNEXION)));
+            fournisseur.alterer(jeton -> jeton.subject(" "));
+            refuse(Motif.SUJET_ABSENT, () -> attester(demande(Invite.CONNEXION)));
+            fournisseur.alterer(jeton -> jeton.subject("s".repeat(256)));
+            refuse(Motif.SUJET_ABSENT, () -> attester(demande(Invite.CONNEXION)));
+        }
+    }
+
+    @Nested
+    @DisplayName("ADR-0158 — identité stable et revendications ignorées")
+    class IdentiteStable {
+
+        @Test
+        @DisplayName("le sujet attesté est le couple iss + sub, tel quel, casse comprise")
+        void sujet() {
+            fournisseur.alterer(jeton -> jeton.subject("AAAAAAAAAAAAAAAAAAAAAIkzqFVrSaSaFHy782bbtaQ"));
+            IdentiteAttestee identite = attester(demande(Invite.CONNEXION));
+            assertThat(identite.sujet().emetteur()).isEqualTo(fournisseur.emetteur());
+            assertThat(identite.sujet().sujet()).isEqualTo("AAAAAAAAAAAAAAAAAAAAAIkzqFVrSaSaFHy782bbtaQ");
+        }
+
+        @Test
+        @DisplayName("rôles d'application, groupes, courriel et locataire d'Entra ID n'entrent pas dans l'attestation")
+        void revendicationsIgnorees() {
+            fournisseur.alterer(jeton -> jeton.claim("roles", java.util.List.of("Telesoin.SuperAdmin"))
+                    .claim("groups", java.util.List.of("0000-groupe")).claim("email", "autre@exemple.quebec")
+                    .claim("tid", "0a1b2c3d-0000-4000-8000-00000000c155").claim("oid", "objet"));
+            IdentiteAttestee identite = attester(demande(Invite.CONNEXION));
+            assertThat(identite.identifiant()).isEqualTo("inf.tremblay");
+            assertThat(identite.sujet().sujet()).isNotEqualTo("objet");
+            assertThat(IdentiteAttestee.class.getRecordComponents()).extracting(c -> c.getName())
+                    .containsExactly("identifiant", "sujet", "authentifieeA", "mfaAttestee");
+        }
     }
 
     @Nested

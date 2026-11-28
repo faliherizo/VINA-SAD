@@ -14,6 +14,7 @@ import ca.vinaitsolution.telesoin.domain.identite.CoffreDeSecrets;
 import ca.vinaitsolution.telesoin.domain.identite.DepotAccesLocaux;
 import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
 import ca.vinaitsolution.telesoin.domain.identite.DepotConfigurationsDeFederation;
+import ca.vinaitsolution.telesoin.domain.identite.DepotLiaisonsInstitutionnelles;
 import ca.vinaitsolution.telesoin.domain.identite.GenerateurDEtat;
 import ca.vinaitsolution.telesoin.domain.identite.ProtocoleDeFederation;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
@@ -82,12 +83,14 @@ public class ConfigurationFederation {
     @Bean
     public SeConnecterParFederation seConnecterParFederation(DepotConfigurationsDeFederation configurations,
                                                              ProtocoleDeFederation protocole,
-                                                             GenerateurDEtat generateurDEtat, DepotComptes comptes,
+                                                             GenerateurDEtat generateurDEtat,
+                                                             DepotLiaisonsInstitutionnelles liaisons,
+                                                             DepotComptes comptes,
                                                              OuvrirUneSession ouvrirUneSession,
                                                              ReglesDeConnexion regles,
                                                              JournalDesAuthentifications journal, Clock horloge) {
         return new SeConnecterParFederation(new SeConnecterParFederation.Federation(configurations, protocole,
-                generateurDEtat), comptes, ouvrirUneSession, new OuvrirUneSession.Encadrement(regles, journal, horloge));
+                generateurDEtat, liaisons), comptes, ouvrirUneSession, new OuvrirUneSession.Encadrement(regles, journal, horloge));
     }
 
     @Bean
