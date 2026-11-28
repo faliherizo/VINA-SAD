@@ -50,6 +50,13 @@ le relais — adresse IP dédiée, ou aiguillage SNI du 443 de l'hôte vers le p
 en passage TLS sans terminaison 🏗️; en production sur Azure, **adresse IP publique dédiée** sur Azure Load Balancer
 (ADR-0133, [15](15_hebergement_de_production_azure.md) § 4), non éprouvée; ports d'allocation du relais 49160-49200/UDP locaux à l'hôte.
 
+**Services internes auto-hébergés** (serveur de démonstration OVH, profil Compose `auto-heberge`, ADR-0161) : le
+coffre de clés OpenBao (`cles`, 8200/TCP en TLS; 8201 de grappe, inemployé à un nœud) et l'entrepôt des documents
+MinIO (`documents`, 9000/TCP en TLS) ne sont joignables que depuis le réseau interne de la pile, par l'API seule,
+certificat vérifié contre l'autorité des liens internes, nom compris. **Aucun port publié**, ni sur l'hôte ni vers le
+relais central : rien à ouvrir au pare-feu OVH, rien à autoriser côté postes. La production sur Azure emploie Key
+Vault et Blob (ADR-0133) : ces deux services n'y tournent pas.
+
 ## 4. DNS
 
 - Résolution publique des noms du §2 (enregistrements A/AAAA dans Azure DNS en production, ADR-0133 🏗️). Aucun
