@@ -53,7 +53,8 @@ if [ -z "$part" ] || [ -z "$racine" ]; then
     exit 65
 fi
 
-printf '%s\n' "$part" | bao operator unseal - >/dev/null
+# En argument : « bao operator unseal » ne lit l'entrée standard que depuis un terminal.
+bao operator unseal "$part" >/dev/null
 export BAO_TOKEN="$racine"
 
 bao secrets enable -path="$transit" transit >/dev/null
@@ -64,8 +65,7 @@ bao policy write telesoin-api /outils-cles/politique-telesoin-api.hcl >/dev/null
 bao write "auth/$approle/role/telesoin-api" token_policies=telesoin-api token_ttl=1h token_max_ttl=4h \
     secret_id_ttl=0 secret_id_num_uses=0 >/dev/null
 bao write "auth/$approle/role/telesoin-api/role-id" role_id="$TELESOIN_CLES_OPENBAO_ROLE_ID" >/dev/null
-printf '%s' "$TELESOIN_CLES_OPENBAO_SECRET_ID" \
-    | bao write "auth/$approle/role/telesoin-api/custom-secret-id" secret_id=- >/dev/null
+bao write "auth/$approle/role/telesoin-api/custom-secret-id" secret_id="$TELESOIN_CLES_OPENBAO_SECRET_ID" >/dev/null
 
 bao token revoke -self >/dev/null
 echo "Coffre de clés initialisé : moteur $transit, AppRole telesoin-api, jeton racine révoqué." >&2

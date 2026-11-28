@@ -43,8 +43,9 @@ desceller() {
                     echo "Coffre de clés scellé et aucune part fournie (TELESOIN_CLES_PART_DE_DESCELLEMENT) : il le reste."
                     return 0
                 fi
-                # Par l'entrée standard : la part n'apparaît pas dans la liste des processus.
-                printf '%s\n' "$TELESOIN_CLES_PART_DE_DESCELLEMENT" | bao operator unseal - >/dev/null \
+                # En argument : « bao operator unseal » ne lit l'entrée standard que depuis un terminal. La part est
+                # déjà dans l'environnement de ce conteneur; l'argument ne l'expose pas au-delà.
+                bao operator unseal "$TELESOIN_CLES_PART_DE_DESCELLEMENT" >/dev/null \
                     || echo "Part de descellement refusée par le coffre." >&2
                 ;;
         esac
