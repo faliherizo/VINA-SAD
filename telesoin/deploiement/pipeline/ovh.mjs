@@ -8,7 +8,7 @@
 //   ~/<racine>/.env.livraison         images promues (empreintes) et version — rien de secret
 //   ~/<racine>/versions/<v>-<h>/      fichiers de composition de chaque livraison
 //   ~/<racine>/courante               lien vers la livraison active; courante.precedente : la précédente
-//   ~/<racine>/sauvegardes/           vidage pg_dump pris avant chaque mise à jour
+//   ~/<racine>/sauvegardes/           vidage pg_dump pris avant chaque mise à jour, dès que la base tourne
 //
 // Interdits, vérifiés par les essais : « down -v » et toute suppression de volume — ils effaceraient le coffre de clés.
 
@@ -72,9 +72,12 @@ export class CommandesOvh {
     return `test -L ${this.racine}/courante && test -f ${this.racine}/.env.livraison && readlink ${this.racine}/courante`;
   }
 
+  // Par les étiquettes de Compose, et non par les fichiers de la livraison : la base d'un serveur mis en place à la
+  // main (avant la chaîne) est sauvegardée aussi, dès la première livraison.
   sauvegarde(fichier) {
     const cible = `${this.racine}/sauvegardes/${fichier}`;
-    return `if [ -n "$(${this.compose()} ps -q base)" ]; then ${this.compose()} exec -T base sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > ${cible} && test -s ${cible}; fi`;
+    const base = `docker ps -q --filter label=com.docker.compose.project=${this.projet} --filter label=com.docker.compose.service=base`;
+    return `conteneur="$(${base})"; if [ -n "$conteneur" ]; then docker exec "$conteneur" sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > ${cible} && test -s ${cible}; fi`;
   }
 
   memoriserLaVersionCourante() {
@@ -167,12 +170,10 @@ export class DeploiementOvh {
     this.#exiger(c.preparation(), 'préparation du palier');
     this.#exiger(c.depotDuPaquet(dossier), 'dépôt des fichiers de composition', demande.paquet);
     this.#tirer(c, demande.manifeste, demande.registre);
+    this.#exiger(c.sauvegarde(`avant-${dossier}.dump`), 'sauvegarde de la base (pg_dump)');
     const precedent = this.#executer(c.versionPrecedente());
     const precedentExiste = precedent.code === 0 && Boolean(precedent.sortie?.trim());
-    if (precedentExiste) {
-      this.#exiger(c.sauvegarde(`avant-${dossier}.dump`), 'sauvegarde de la base (pg_dump)');
-      this.#exiger(c.memoriserLaVersionCourante(), 'mémorisation de la version courante');
-    }
+    if (precedentExiste) this.#exiger(c.memoriserLaVersionCourante(), 'mémorisation de la version courante');
     return { dossier, precedentExiste };
   }
 

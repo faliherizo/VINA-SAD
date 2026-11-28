@@ -101,13 +101,33 @@ flowchart LR
 | Durée | Chaîne de PR < 20 min (essais unitaires < 60 s) |
 | Retour arrière | Version précédente redéployable en < 10 min; migrations de schéma compatibles sur deux versions |
 
+**Réalisation (ADR-0162).** La livraison suit trois paliers — **dev** (développement et essais), **preprod**,
+**prod** — sur Azure (AKS) comme sur OVH (Compose, démonstration), avec une **approbation humaine** pour preprod et prod
+(environnements GitHub ou Azure DevOps), une étiquette **signée** pour prod, et la preuve signée que chaque empreinte a
+franchi le palier inférieur. Deux orchestrateurs — GitHub Actions (`.github/workflows/livraison-par-paliers.yml`) et
+Azure DevOps (`azure-pipelines.yml`) — n'enchaînent que des **gabarits**; la logique commune, essayée, est dans
+`telesoin/deploiement/pipeline/`. Correspondance avec le tableau du § 9.1 : « Intégration » ≈ palier **dev**;
+« Préproduction » = **preprod**; « Production » = **prod** (Azure) — sur OVH, prod est le serveur de démonstration.
+Acceptation et formation restent des déploiements distincts (`values-demonstration.yaml`). Détails :
+`docs/deploiement/05-pipeline-par-paliers.md`, contrôles de sécurité : `06-devsecops-ci-cd.md`, secrets et Entra ID :
+`07-secrets-et-configuration-entra-id.md`.
+
+```mermaid
+flowchart LR
+  D[(develop)] -->|automatique| DEV[dev]
+  M[(main)] --> DEV
+  T[(vX.Y.Z signée)] --> DEV
+  DEV -->|attestation dev + approbation| PRE[preprod]
+  PRE -->|attestation preprod + approbation + étiquette signée| PROD[prod]
+```
+
 ## 9.4 Infrastructure en code et configuration
 
 | Élément | Outil (proposition) | Règle |
 |---|---|---|
 | Infrastructure | Terraform / OpenTofu | Régions canadiennes uniquement, vérifiées par politique (refus d'une autre région) |
 | Déploiement applicatif | Manifestes Kubernetes ou service de conteneurs géré | Conteneurs non privilégiés, système de fichiers en lecture seule (déjà le cas dans `docker-compose.yml`) |
-| Secrets | Coffre géré canadien | Jamais dans le dépôt (`.gitignore` racine), rotation |
+| Secrets | Coffre géré canadien | Jamais dans le dépôt (`.gitignore` racine), rotation; amorçage et rotation par `livraison.mjs amorcer-les-secrets`, identités fédérées par `configurer-entra` (ADR-0162, doc 07) |
 | Configuration applicative | Variables d'environnement par environnement | **Aucune configuration métier** : celle-ci est dans les données de chaque tenant (PD-1) |
 | Inventaire | Export automatique comparé au registre d'hébergement | Écart = alerte (US-311) |
 

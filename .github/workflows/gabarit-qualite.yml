@@ -40,8 +40,8 @@ jobs:
             "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
           tar -xzf "$RUNNER_TEMP/actionlint.tgz" -C "$RUNNER_TEMP" actionlint
           "$RUNNER_TEMP/actionlint" -color
-      - name: shellcheck (scripts du dépôt)
-        run: git ls-files -z '*.sh' | xargs -0 shellcheck --severity=warning
+      - name: shellcheck (scripts du dépôt; .claude/ exclu — outillage local en zsh, hors livraison)
+        run: git ls-files -z '*.sh' ':!:.claude/**' | xargs -0 shellcheck --severity=warning
       - name: Azure DevOps — YAML lisible, scripts analysés par shellcheck
         run: |
           python3 -c 'import yaml' 2>/dev/null || pip install --quiet pyyaml

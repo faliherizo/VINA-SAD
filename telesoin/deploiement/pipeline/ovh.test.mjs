@@ -46,7 +46,9 @@ describe('CommandesOvh', () => {
   });
 
   it('sauvegarde la base par pg_dump seulement si elle tourne, et vérifie que le vidage n\'est pas vide', () => {
-    assert.match(c.sauvegarde('avant.dump'), /^if \[ -n "\$\(docker compose .* ps -q base\)" \]; then .* exec -T base sh -c 'pg_dump -U "\$POSTGRES_USER" -d "\$POSTGRES_DB" -Fc' > telesoin-dev\/sauvegardes\/avant.dump && test -s telesoin-dev\/sauvegardes\/avant.dump; fi$/);
+    assert.equal(c.sauvegarde('avant.dump'), 'conteneur="$(docker ps -q --filter label=com.docker.compose.project=telesoin-dev --filter label=com.docker.compose.service=base)"; '
+      + 'if [ -n "$conteneur" ]; then docker exec "$conteneur" sh -c \'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc\' > telesoin-dev/sauvegardes/avant.dump '
+      + '&& test -s telesoin-dev/sauvegardes/avant.dump; fi');
   });
 
   it('tire les images par empreinte, recharge le relais après contrôle de sa configuration', () => {
@@ -79,7 +81,7 @@ describe('DeploiementOvh.deployer', () => {
     const h = hote();
     const r = await deploiement(h).deployer(DEMANDE, async () => []);
     assert.deepEqual(r, { reussi: true, action: ACTIONS.AUCUNE, motifs: [] });
-    const ordre = ['test -f telesoin-dev/.env', 'tar -xzf -', 'docker pull', 'readlink telesoin-dev/courante', 'pg_dump', 'cp telesoin-dev/.env.livraison telesoin-dev/.env.livraison.precedente',
+    const ordre = ['test -f telesoin-dev/.env', 'tar -xzf -', 'docker pull', 'pg_dump', 'readlink telesoin-dev/courante', 'cp telesoin-dev/.env.livraison telesoin-dev/.env.livraison.precedente',
       'cat > telesoin-dev/.env.livraison', 'up -d --no-build', 'docker inspect', 'nginx -t', 'ls -1dt'];
     const commandes = h.commandes();
     const rangs = ordre.map((m) => commandes.findIndex((c) => c.includes(m)));
@@ -118,17 +120,18 @@ describe('DeploiementOvh.deployer', () => {
     assert.ok(!h.commandes().some((c) => c.includes('up -d')));
   });
 
-  it('premier déploiement : ni sauvegarde ni mémorisation, et aucun retour possible en cas d\'échec', async () => {
+  it('premier déploiement par la chaîne : sauvegarde de la base si elle tourne (serveur mis en place à la main), rien à mémoriser, aucun retour possible', async () => {
     const h = hote({ readlink: { code: 1 }, 'docker inspect': { sortie: 'starting' } });
     const r = await deploiement(h).deployer(DEMANDE, async () => []);
     assert.equal(r.action, ACTIONS.IMPOSSIBLE);
-    assert.ok(!h.commandes().some((c) => c.includes('pg_dump') || c.includes('.precedente')));
+    assert.ok(h.commandes().some((c) => c.includes('pg_dump')));
+    assert.ok(!h.commandes().some((c) => c.includes('.precedente')));
   });
 
   it('lien courant vide : traité comme premier déploiement', async () => {
     const h = hote({ readlink: { code: 0, sortie: '  ' } });
     await deploiement(h).deployer(DEMANDE, async () => []);
-    assert.ok(!h.commandes().some((c) => c.includes('pg_dump')));
+    assert.ok(!h.commandes().some((c) => c.startsWith('cp ')));
   });
 
   it('revient à la version précédente quand l\'API ne devient pas saine, sans vérifier ni recharger le relais', async () => {
