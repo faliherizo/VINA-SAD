@@ -8,12 +8,15 @@ import ca.vinaitsolution.telesoin.domain.consentement.PorteeDAccesAuDossier;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.InscriptionsDesUsagers;
 import ca.vinaitsolution.telesoin.domain.partage.PorteeDeLecture;
+import ca.vinaitsolution.telesoin.domain.partage.UsagerInscrit;
 import ca.vinaitsolution.telesoin.domain.suivi.DepotEpisodesSuivi;
 import ca.vinaitsolution.telesoin.domain.suivi.EpisodeSuivi;
 import java.time.Clock;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Portée d'équipe sur le dossier d'un usager (FONC-T01, ADR-0007) : santé, chronologie, notes
@@ -28,19 +31,37 @@ import java.util.Optional;
  *
  * <p>L'épisode n'est lu que si la permission est limitée à l'équipe : les rôles de départ, qui
  * s'exercent sur l'établissement entier, ne paient aucune lecture de plus.
+ *
+ * <p><strong>Écriture</strong> (C-2026-006, ADR-0155). La portée d'équipe ne dit rien de l'établissement :
+ * un compte de B, tenant ses permissions d'un rôle de départ, passait la portée sur l'identifiant d'un
+ * usager de A, et l'écriture créait une ligne de B rattachée à cet usager. Toute écriture exige donc en
+ * plus la preuve {@link UsagerInscrit} : {@link #exigerLEcriture} la rend, et {@link #exigerLAcces} la
+ * demande pour chaque acte qui n'est pas une lecture déclarée.
  */
 public class PorteeDuDossier implements PorteeDAccesAuDossier {
 
+    /*
+     * Les actes déclarés lecture; tout autre est une écriture et exige l'inscription. Un acte ajouté
+     * à l'énumération sans être déclaré ici est donc écriture : refus par défaut.
+     */
+    private static final Set<AccesAuDossier.Action> LECTURES =
+            Set.of(AccesAuDossier.Action.CONSULTER, AccesAuDossier.Action.LIRE_UNE_SYNTHESE);
+
     private final PorteeDesEquipes equipes;
-    private final DepotEpisodesSuivi episodes;
-    private final DepotConsentements consentements;
+    private final Registres registres;
     private final Clock horloge;
 
-    public PorteeDuDossier(PorteeDesEquipes equipes, DepotEpisodesSuivi episodes,
-                           DepotConsentements consentements, Clock horloge) {
+    /**
+     * Ce que la portée lit : l'épisode (l'équipe responsable), les consentements (le titre du proche)
+     * et les inscriptions (l'établissement de l'usager).
+     */
+    public record Registres(DepotEpisodesSuivi episodes, DepotConsentements consentements,
+                            InscriptionsDesUsagers inscriptions) {
+    }
+
+    public PorteeDuDossier(PorteeDesEquipes equipes, Registres registres, Clock horloge) {
         this.equipes = equipes;
-        this.episodes = episodes;
-        this.consentements = consentements;
+        this.registres = registres;
         this.horloge = horloge;
     }
 
@@ -56,11 +77,14 @@ public class PorteeDuDossier implements PorteeDAccesAuDossier {
     @Override
     public void exigerLAcces(ContexteAutorisation contexte, IdentifiantUsager usager,
                              AccesAuDossier.Action action) {
-        List<Consentement> dontBeneficie = consentements.dontBeneficie(contexte.identifiantUtilisateur());
+        List<Consentement> dontBeneficie = registres.consentements().dontBeneficie(contexte.identifiantUtilisateur());
         if (!contexte.estLimiteeALEquipe(action.permission())) {
             AccesAuDossier.exiger(contexte, usager, action, dontBeneficie, horloge.instant());
         } else if (!AccesAuDossier.admet(contexte, usager, action, dontBeneficie, horloge.instant())) {
             exiger(contexte, action.permission(), usager);
+        }
+        if (!LECTURES.contains(action)) {
+            UsagerInscrit.exiger(contexte, usager, registres.inscriptions());
         }
     }
 
@@ -75,12 +99,22 @@ public class PorteeDuDossier implements PorteeDAccesAuDossier {
         }
     }
 
+    /**
+     * La portée de cette permission, puis la preuve que l'usager est inscrit dans l'établissement de la
+     * session : l'écriture rattache sa ligne à l'usager et à l'établissement lus sur la preuve.
+     */
+    @Override
+    public UsagerInscrit exigerLEcriture(ContexteAutorisation contexte, String permission, IdentifiantUsager usager) {
+        exiger(contexte, permission, usager);
+        return UsagerInscrit.exiger(contexte, usager, registres.inscriptions());
+    }
+
     /** Portée de lecture de cette permission, à traduire en clause de requête par le dépôt. */
     public PorteeDeLecture de(ContexteAutorisation contexte, String permission) {
         return equipes.de(contexte, permission);
     }
 
     private Optional<IdentifiantEquipe> equipeResponsable(ContexteAutorisation contexte, IdentifiantUsager usager) {
-        return episodes.episodeOuvertDe(contexte, usager).flatMap(EpisodeSuivi::equipeResponsable);
+        return registres.episodes().episodeOuvertDe(contexte, usager).flatMap(EpisodeSuivi::equipeResponsable);
     }
 }

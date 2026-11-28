@@ -98,12 +98,12 @@
 | Sources | Balayage d'intrusion maison, matrice d'autorisation (`BalayageDesPointsDEntreeSurPostgresTest`, TI-AC-03), 2026-11-27 (ADR-0145) |
 | Composant | `application/suivi/PorteeDuDossier` (portée du dossier) : elle vérifie l'équipe, pas l'inscription de l'usager dans l'établissement de la session. Observé sur `POST /api/usagers/{id}/sante/problemes` et `POST /api/interventions/usagers/{usager}/brouillons`; toute écriture qui ne s'appuie que sur cette portée est présumée touchée |
 | Classe | **Faible retenue** : un compte habilité de l'établissement B crée une ligne **de B** rattachée à l'identifiant d'un usager de A (ou à un identifiant inexistant). Aucune donnée de A n'est lue ni modifiée (sécurité au niveau des lignes, éprouvée par la même matrice) ; atteinte à l'intégrité (ligne orpheline), pas à la confidentialité |
-| Échéance | Lot suivant (correctif structurel) |
-| Correctif | Exiger, dans la portée du dossier, que l'usager soit inscrit dans l'établissement de la session (sinon « introuvable », 404), au moyen d'un port de lecture du registre; adapter les doubles d'essai qui écrivent au dossier d'usagers non inscrits; retirer l'écart de la liste `ECARTS_CONNUS` de la matrice |
-| Validation | — (l'essai de la matrice rapporte l'écart et échoue sur tout nouvel écart) |
+| Échéance | Lot « écriture et objets » (2026-11-27) |
+| Correctif | ADR-0155 : preuve `UsagerInscrit` (constructeur privé) rendue par `PorteeDAccesAuDossier.exigerLEcriture`, lue au port étroit `InscriptionsDesUsagers` (`DepotUsagers` l'étend); les écritures construisent leur ligne depuis la preuve (problèmes, allergies, médication, consultations, notes, brouillons, remises de fiches); actes de soin hors lectures déclarées soumis à l'inscription; refus `UsagerHorsDeLEtablissement` → 404. Doubles d'essai mis à jour; `ECARTS_CONNUS` vidé |
+| Validation | 2026-11-27, poste, sans conteneurs : essais unitaires de la portée et des cas d'utilisation touchés (domaine et application). **Reste** : rejouer `BalayageDesPointsDEntreeSurPostgresTest` (PostgreSQL) — attendu : 0 écart, les deux écritures en 404 |
 | Production | — |
 | Mesure compensatoire | Aucune requise pour la confidentialité (RLS); écart rapporté à chaque exécution de la matrice |
-| État | **Ouvert** |
+| État | **Corrigé** (2026-11-27; validation par la matrice PostgreSQL à rejouer) |
 
 ### Analyse API du 2026-11-20 — aucune entrée ouverte
 

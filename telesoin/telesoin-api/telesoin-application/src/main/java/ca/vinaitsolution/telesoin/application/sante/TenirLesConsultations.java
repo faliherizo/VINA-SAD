@@ -12,6 +12,7 @@ import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.partage.UsagerInscrit;
 import ca.vinaitsolution.telesoin.domain.sante.Consultation;
 import ca.vinaitsolution.telesoin.domain.sante.DepotAllergies;
 import ca.vinaitsolution.telesoin.domain.sante.DepotConsultations;
@@ -107,7 +108,7 @@ public class TenirLesConsultations {
                                                            Consignation commande) {
         contexte.exigerPermission("dossier-sante.dossier.consigner", Role.ROLE_TS_INTERVENANT);
         regles.exigerOuverte(contexte, NatureDeConsignation.CONSULTATION, NatureDeConsignation.REFERENCE_DU_VOLET);
-        portee.exiger(contexte, CONSIGNER, commande.usager());
+        UsagerInscrit inscrit = portee.exigerLEcriture(contexte, CONSIGNER, commande.usager());
         Instant maintenant = horloge.instant();
 
         Consultation rectifiee = commande.consultationRectifiee() == null ? null
@@ -120,7 +121,7 @@ public class TenirLesConsultations {
         signes.voieEventuelle().ifPresent(voie -> referentiels.exigerActive(contexte.etablissement(),
                 SignesVitaux.REFERENTIEL_DE_LA_VOIE, voie.valeur()));
         Consultation consultation = Consultation.consigner(new Consultation.Ouverture(
-                commande.usager(), contexte.etablissement(), type, commande.motif(),
+                inscrit.usager(), inscrit.etablissement(), type, commande.motif(),
                 commande.realiseeA(), contexte.identifiantUtilisateur(),
                 signes,
                 referentiel(commande), commande.consultationRectifiee()), maintenant);

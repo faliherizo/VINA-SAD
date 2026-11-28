@@ -73,6 +73,10 @@ chaque identité, rejouable en CI.
   nuage ou un service interne. Preuve : `ConfigurationFederationTest` › `emetteurInterneJamaisJoint` (le service local
   reçoit zéro requête; témoin : une avec les réseaux internes permis). Corrigé par la décision 7.
 - Les autres constats du balayage et de la matrice, et leur correction, sont consignés au § 6 du plan.
+- **Note (2026-11-27) — C-2026-006 corrigé par ADR-0155** : l'écriture au dossier d'un usager d'un autre
+  établissement, que la matrice rapportait comme écart connu (2 écritures acceptées), exige désormais la preuve
+  d'inscription de l'usager dans l'établissement de la session (404 sinon). La liste `ECARTS_CONNUS` de la matrice est
+  vide : tout succès de ce genre la fait échouer. Le balayage PostgreSQL reste à rejouer pour en apporter la preuve.
 
 ## Options écartées
 

@@ -12,6 +12,7 @@ import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Page;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
@@ -19,6 +20,7 @@ import ca.vinaitsolution.telesoin.domain.suivi.DepotEpisodesSuivi;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Connexion d'un objet connecté au dossier d'un usager (section 9 de l'avis).
@@ -77,15 +79,39 @@ public class ConnecterUnAppareil {
         consentements.exiger(contexte.etablissement(), usager, TraitementSoumisAuConsentement.OBJETS_CONNECTES);
 
         if (depot.appareilApparie(numeroDeSerie)) {
-            throw new RegleMetierViolee(
-                    "L'appareil « %s » est déjà apparié à un autre usager. Clôturez l'appairage "
-                            .formatted(numeroDeSerie)
-                            + "précédent avant de le réattribuer — sans quoi ses mesures iraient au "
-                            + "dossier de l'usager précédent.");
+            exigerLeMemeAppairage(contexte, numeroDeSerie, codeModele, usager);
+            return;
         }
 
         depot.enregistrerAppairage(AppairageAppareil.appairer(numeroDeSerie, modele, usager,
                 contexte.etablissement(), contexte.identifiantUtilisateur(), horloge.instant()));
+    }
+
+    /**
+     * L'appareil est déjà apparié : redemander le même appairage — même usager, même modèle — ne change
+     * rien et réussit (un banc ou un écran qui se relance ne doit pas lire un refus qu'il confondrait avec
+     * le cas grave). Tout autre appairage se refuse, en disant lequel des deux cas c'est.
+     *
+     * <p>L'appairage actif n'est lu que dans l'établissement de la session : un appareil apparié ailleurs
+     * reste « apparié à un autre usager », sans rien révéler de cet appairage (ADR-0090).
+     */
+    private void exigerLeMemeAppairage(ContexteAutorisation contexte, String numeroDeSerie, String codeModele,
+                                       IdentifiantUsager usager) {
+        Optional<AppairageAppareil> actif = depot.appairageActif(contexte, numeroDeSerie)
+                .filter(appairage -> appairage.usager().equals(usager));
+        if (actif.isEmpty()) {
+            throw new RegleMetierViolee("refus.application.objetconnecte.appareil-apparie-autre-usager",
+                    "L'appareil « {{numero}} » est déjà apparié à un autre usager. Clôturez l'appairage "
+                            + "précédent avant de le réattribuer — sans quoi ses mesures iraient au "
+                            + "dossier de l'usager précédent.", ParametreDeRefus.texte("numero", numeroDeSerie));
+        }
+        if (!actif.get().codeModele().equals(codeModele)) {
+            throw new RegleMetierViolee("refus.application.objetconnecte.appareil-apparie-cet-usager-autre-modele",
+                    "L'appareil « {{numero}} » est déjà apparié à cet usager sous le modèle « {{modele}} ». "
+                            + "Clôturez cet appairage avant d'en déclarer un autre modèle.",
+                    ParametreDeRefus.texte("numero", numeroDeSerie),
+                    ParametreDeRefus.texte("modele", actif.get().codeModele()));
+        }
     }
 
     @Journalise(ActeJournalise.APPAIRER_APPAREIL)

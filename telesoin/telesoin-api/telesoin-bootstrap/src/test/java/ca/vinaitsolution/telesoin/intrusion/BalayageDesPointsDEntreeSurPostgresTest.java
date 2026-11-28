@@ -132,15 +132,11 @@ class BalayageDesPointsDEntreeSurPostgresTest extends SurPostgresReel {
 
     /**
      * Écarts connus, inscrits au registre des correctifs, que la matrice <strong>rapporte</strong> sans échouer : tout
-     * autre écart la fait échouer. C-2026-006 : une écriture au dossier d'un usager n'exige pas qu'il soit inscrit
-     * dans l'établissement de la session (la portée du dossier ne vérifie que l'équipe). Le compte de B crée ainsi une
-     * ligne de B rattachée à l'identifiant d'un usager de A — rien de A n'est lu ni modifié (la sécurité au niveau des
-     * lignes cloisonne), mais la ligne est orpheline. Correctif structurel (portée du dossier et ses doubles d'essai)
-     * réservé à un lot dédié.
+     * autre écart la fait échouer. Aucun aujourd'hui : C-2026-006 (une écriture de B rattachée à un usager de A, aux
+     * brouillons de notes et aux problèmes de santé) est corrigé par la preuve d'inscription qu'exige la portée du
+     * dossier côté écriture (ADR-0155) — ces deux écritures répondent désormais 404, et tout succès redevient un écart.
      */
-    private static final Map<String, String> ECARTS_CONNUS = Map.of(
-            "POST /api/interventions/usagers/{usager}/brouillons", "C-2026-006",
-            "POST /api/usagers/{identifiantUsager}/sante/problemes", "C-2026-006");
+    private static final Map<String, String> ECARTS_CONNUS = Map.of();
 
     @Autowired private DepotComptes comptes;
     @Autowired private EmpreinteMotDePasse empreintes;

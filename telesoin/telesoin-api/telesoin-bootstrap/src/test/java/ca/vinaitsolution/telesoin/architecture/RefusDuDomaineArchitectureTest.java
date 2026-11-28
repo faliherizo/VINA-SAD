@@ -36,7 +36,7 @@ import org.junit.jupiter.api.Test;
 class RefusDuDomaineArchitectureTest {
 
     /** Les refus construits sans clé, au dernier lot. Ne fait que baisser. */
-    private static final int PLAFOND_DES_REFUS_SANS_CLE = 1314;
+    private static final int PLAFOND_DES_REFUS_SANS_CLE = 1313;
 
     private static final List<Path> SOURCES = List.of(
             Path.of("..", "telesoin-domain", "src", "main", "java"),
@@ -48,8 +48,9 @@ class RefusDuDomaineArchitectureTest {
     private static final Pattern CONSTRUCTION = Pattern.compile(
             "new (?:RegleMetierViolee|AccesRefuse|RessourceIntrouvable)\\(\\s*(\"refus\\.)?");
     private static final String LITTERAL = "\"(?:[^\"\\\\\\n]|\\\\.)*\"";
+    /* Un refus typé (C-2026-006 : UsagerHorsDeLEtablissement) passe sa clé à son parent par super(…). */
     private static final Pattern AVEC_CLE = Pattern.compile(
-            "new (?:RegleMetierViolee|AccesRefuse|RessourceIntrouvable)\\(\\s*\"(refus\\.[a-z0-9.-]+)\",\\s*("
+            "(?:new (?:RegleMetierViolee|AccesRefuse|RessourceIntrouvable)|super)\\(\\s*\"(refus\\.[a-z0-9.-]+)\",\\s*("
                     + LITTERAL + "(?:\\s*\\+\\s*" + LITTERAL + ")*)\\s*[,)]");
     private static final Pattern MORCEAU = Pattern.compile(LITTERAL);
 

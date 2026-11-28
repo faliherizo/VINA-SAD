@@ -13,6 +13,7 @@ import ca.vinaitsolution.telesoin.domain.partage.Page;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.partage.UsagerInscrit;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
@@ -93,13 +94,13 @@ public class GererLeContenuEducatif {
     @Journalise(ActeJournalise.REMETTRE_FICHE_EDUCATIVE)
     public String remettre(ContexteAutorisation contexte, IdentifiantUsager usager, String codeFiche) {
         contexte.exigerPermission("education.fiches.remettre", Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
-        portee.exiger(contexte, "education.fiches.remettre", usager);
+        UsagerInscrit inscrit = portee.exigerLEcriture(contexte, "education.fiches.remettre", usager);
 
         FicheEducative fiche = depot.ficheCourante(contexte, codeFiche)
                 .orElseThrow(() -> new RessourceIntrouvable("Fiche introuvable : " + codeFiche));
         contexte.exigerMemeEtablissement(fiche.etablissement());
 
-        RemiseFiche remise = RemiseFiche.remettre(usager, fiche, contexte.identifiantUtilisateur(),
+        RemiseFiche remise = RemiseFiche.remettre(inscrit.usager(), fiche, contexte.identifiantUtilisateur(),
                 horloge.instant());
         depot.enregistrerRemise(remise);
         return remise.identifiant().toString();

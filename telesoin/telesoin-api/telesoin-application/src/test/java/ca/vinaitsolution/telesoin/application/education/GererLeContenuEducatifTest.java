@@ -15,6 +15,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.partage.UsagerHorsDeLEtablissement;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -57,7 +58,10 @@ class GererLeContenuEducatifTest {
         education = new DepotsEnMemoire.Education();
         consentements = new DepotsEnMemoire.Consentements();
         Clock horloge = Clock.fixed(MAINTENANT, ZoneOffset.UTC);
-        gerer = new GererLeContenuEducatif(education, PorteesDEssai.duDossier(consentements, horloge), horloge);
+        // C-2026-006 : l'usager n'est inscrit que dans la Capitale-Nationale.
+        gerer = new GererLeContenuEducatif(education, PorteesDEssai.duDossier(consentements,
+                (contexte, usager) -> contexte.etablissement().equals(CAPITALE) && usager.equals(USAGER), horloge),
+                horloge);
     }
 
     private ContexteAutorisation contexte(String identifiant, Role... roles) {
@@ -175,6 +179,18 @@ class GererLeContenuEducatifTest {
                         assertThat(vue.titre()).isEqualTo("Première rédaction");
                         assertThat(vue.contenu()).isEqualTo("Texte initial.");
                     });
+        }
+
+        @Test
+        @DisplayName("ne se remet pas à un usager qui n'est pas inscrit dans l'établissement (C-2026-006)")
+        void usagerHorsDeLEtablissement() {
+            publier("Gérer son souffle", "Texte.");
+            ContexteAutorisation dAilleurs = new ContexteAutorisation("inf.abitibi",
+                    IdentifiantEtablissement.abitibiTemiscamingue(), Set.of(), EnumSet.of(Role.ROLE_TS_INTERVENANT));
+
+            assertThatThrownBy(() -> gerer.remettre(dAilleurs, USAGER, "MPOC-SOUFFLE"))
+                    .isInstanceOf(UsagerHorsDeLEtablissement.class);
+            assertThat(education.remises).as("aucune ligne orpheline").isEmpty();
         }
 
         @Test

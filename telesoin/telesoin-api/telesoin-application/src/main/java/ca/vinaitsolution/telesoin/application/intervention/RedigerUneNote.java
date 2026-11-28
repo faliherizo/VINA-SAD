@@ -14,6 +14,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.partage.UsagerInscrit;
 import ca.vinaitsolution.telesoin.domain.questionnaire.SituationDeSaisie;
 import java.time.Clock;
 import java.util.List;
@@ -78,12 +79,13 @@ public class RedigerUneNote {
     /** Ouvre un brouillon, amorcé par le gabarit s'il est nommé — et seulement s'il s'applique. */
     @Journalise(ActeJournalise.REDIGER_UN_BROUILLON_DE_NOTE)
     public BrouillonDeNote ouvrir(ContexteAutorisation contexte, IdentifiantUsager usager, Ouverture ouverture) {
-        exigerRedacteur(contexte, usager);
+        UsagerInscrit inscrit = exigerLaRedaction(contexte, usager);
         String code = ouverture.gabarit() == null || ouverture.gabarit().isBlank() ? null : ouverture.gabarit().trim();
         BrouillonDeNote.Contenu amorce = code == null ? BrouillonDeNote.Contenu.VIDE
                 : amorceDu(contexte, usager, code, ouverture.contexteDIntervention());
         BrouillonDeNote brouillon = BrouillonDeNote.ouvrir(new BrouillonDeNote.Ouverture(identifiants.get(),
-                contexte.etablissement(), usager, contexte.identifiantUtilisateur(), code, horloge.instant()), amorce);
+                inscrit.etablissement(), inscrit.usager(), contexte.identifiantUtilisateur(), code, horloge.instant()),
+                amorce);
         ports.brouillons().enregistrer(brouillon);
         return brouillon;
     }
@@ -154,6 +156,12 @@ public class RedigerUneNote {
     private void exigerRedacteur(ContexteAutorisation contexte, IdentifiantUsager usager) {
         contexte.exigerPermission(CONSIGNER, Role.ROLE_TS_INTERVENANT);
         ports.portee().exiger(contexte, CONSIGNER, usager);
+    }
+
+    /** Ouvrir écrit un brouillon rattaché à l'usager : il doit être inscrit dans l'établissement (C-2026-006). */
+    private UsagerInscrit exigerLaRedaction(ContexteAutorisation contexte, IdentifiantUsager usager) {
+        contexte.exigerPermission(CONSIGNER, Role.ROLE_TS_INTERVENANT);
+        return ports.portee().exigerLEcriture(contexte, CONSIGNER, usager);
     }
 
     /** Le brouillon de cet usager et de cette personne; pour toute autre, il n'existe pas. */

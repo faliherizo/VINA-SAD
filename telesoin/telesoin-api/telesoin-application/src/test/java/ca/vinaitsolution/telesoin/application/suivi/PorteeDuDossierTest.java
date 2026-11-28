@@ -48,6 +48,9 @@ import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.InscriptionsDesUsagers;
+import ca.vinaitsolution.telesoin.domain.partage.UsagerHorsDeLEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.UsagerInscrit;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
@@ -91,6 +94,12 @@ class PorteeDuDossierTest {
     private static final IdentifiantUsager SANS_EQUIPE = new IdentifiantUsager(UUID.randomUUID());
     private static final IdentifiantUsager SANS_SUIVI = new IdentifiantUsager(UUID.randomUUID());
     private static final List<IdentifiantUsager> HORS_DE_SES_EQUIPES = List.of(DE_L_OUEST, SANS_EQUIPE, SANS_SUIVI);
+    /** Un autre établissement, dont la personne n'a pas l'usager inscrit (C-2026-006). */
+    private static final IdentifiantEtablissement ABITIBI = new IdentifiantEtablissement("SQ-AT");
+    private static final IdentifiantUsager INCONNU = new IdentifiantUsager(UUID.randomUUID());
+    /** Les quatre usagers sont inscrits dans la Capitale, et nulle part ailleurs. */
+    private static final InscriptionsDesUsagers INSCRIPTIONS = (contexte, usager) ->
+            contexte.etablissement().equals(CAPITALE) && !usager.equals(INCONNU);
 
     private static final String CONSULTER = "dossier-sante.dossier.consulter";
     private static final String CONSIGNER = "dossier-sante.dossier.consigner";
@@ -123,7 +132,8 @@ class PorteeDuDossierTest {
         organisation.enregistrerEquipe(Equipe.constituer(OUEST, CAPITALE, "PS-OUEST", "Équipe Ouest",
                 Set.of("parc.ly")));
         equipes = new PorteeDesEquipes(organisation);
-        portee = new PorteeDuDossier(equipes, episodes, consentements, HORLOGE);
+        portee = new PorteeDuDossier(equipes, new PorteeDuDossier.Registres(episodes, consentements, INSCRIPTIONS),
+                HORLOGE);
 
         suivre(DE_L_EST, EST);
         suivre(DE_L_OUEST, OUEST);
@@ -191,8 +201,8 @@ class PorteeDuDossierTest {
         @Test
         @DisplayName("à la portée de l'établissement, l'épisode n'est même pas lu")
         void sansLecture() {
-            PorteeDuDossier sansEpisodes = new PorteeDuDossier(equipes, (DepotEpisodesSuivi) null, consentements,
-                    HORLOGE);
+            PorteeDuDossier sansEpisodes = new PorteeDuDossier(equipes,
+                    new PorteeDuDossier.Registres((DepotEpisodesSuivi) null, consentements, INSCRIPTIONS), HORLOGE);
 
             assertThatCode(() -> sansEpisodes.exiger(dEtablissement(), CONSIGNER, DE_L_EST)).doesNotThrowAnyException();
             assertThatCode(() -> sansEpisodes.exigerLAcces(dEtablissement(), DE_L_EST,
@@ -569,6 +579,82 @@ class PorteeDuDossierTest {
             assertThatCode(() -> consulter.pourLUsager(luiMeme, DE_L_EST, 10)).doesNotThrowAnyException();
             assertThatCode(() -> consulter.deLUsager(deDepart(Role.ROLE_TS_PILOTAGE), DE_L_OUEST, 10))
                     .doesNotThrowAnyException();
+        }
+    }
+
+    @Nested
+    @DisplayName("Écriture : l'usager doit être inscrit dans l'établissement de la session (C-2026-006)")
+    class Ecriture {
+
+        /** Le même rôle de départ, dans un autre établissement que celui où l'usager est inscrit. */
+        private static ContexteAutorisation dUnAutreEtablissement() {
+            return new ContexteAutorisation("inf.gagnon", ABITIBI, Set.of(), Set.of(Role.ROLE_TS_INTERVENANT))
+                    .avecPermissions(PERMISSIONS);
+        }
+
+        /** L'intervenante, rôle de départ : chaque acte de soin lui est ouvert, dans tout établissement. */
+        private static ContexteAutorisation intervenanteA(IdentifiantEtablissement etablissement) {
+            return new ContexteAutorisation("inf.gagnon", etablissement, Set.of(), Set.of(Role.ROLE_TS_INTERVENANT));
+        }
+
+        @Test
+        @DisplayName("inscrit : la preuve rend l'usager et l'établissement de la session")
+        void inscrit() {
+            UsagerInscrit preuve = portee.exigerLEcriture(dEtablissement(), CONSIGNER, SANS_SUIVI);
+
+            assertThat(preuve.usager()).isEqualTo(SANS_SUIVI);
+            assertThat(preuve.etablissement()).isEqualTo(CAPITALE);
+            assertThat(portee.exigerLEcriture(dEquipe(), CONSIGNER, DE_L_EST).usager()).isEqualTo(DE_L_EST);
+        }
+
+        @Test
+        @DisplayName("l'usager d'un autre établissement : introuvable, même au rôle de départ qui passe la portée")
+        void autreEtablissement() {
+            assertThatCode(() -> portee.exiger(dUnAutreEtablissement(), CONSIGNER, DE_L_EST))
+                    .as("la portée seule ne voyait rien").doesNotThrowAnyException();
+            assertThatThrownBy(() -> portee.exigerLEcriture(dUnAutreEtablissement(), CONSIGNER, DE_L_EST))
+                    .isInstanceOf(UsagerHorsDeLEtablissement.class).hasMessage("Usager introuvable.");
+        }
+
+        @Test
+        @DisplayName("un identifiant inconnu partout : le même refus, qui ne révèle rien")
+        void inconnu() {
+            assertThatThrownBy(() -> portee.exigerLEcriture(dEtablissement(), CONSIGNER, INCONNU))
+                    .isInstanceOf(UsagerHorsDeLEtablissement.class).hasMessage("Usager introuvable.");
+        }
+
+        @Test
+        @DisplayName("la portée d'équipe se juge d'abord : hors de ses équipes, le refus dit pourquoi")
+        void porteeDAbord() {
+            assertThatThrownBy(() -> portee.exigerLEcriture(dEquipe(), CONSIGNER, DE_L_OUEST))
+                    .isInstanceOf(AccesRefuse.class).hasMessageContaining("vos équipes");
+        }
+
+        @Test
+        @DisplayName("un acte de soin sur l'usager d'un autre établissement : introuvable")
+        void acteDeSoin() {
+            for (AccesAuDossier.Action acte : List.of(AccesAuDossier.Action.ECRIRE_UN_MESSAGE,
+                    AccesAuDossier.Action.PARTICIPER_A_UN_APPEL, AccesAuDossier.Action.SAISIR_UNE_MESURE,
+                    AccesAuDossier.Action.DEMANDER_UNE_SYNTHESE)) {
+                assertThatThrownBy(() -> portee.exigerLAcces(intervenanteA(ABITIBI), DE_L_EST, acte))
+                        .as("acte %s", acte).isInstanceOf(UsagerHorsDeLEtablissement.class);
+                assertThatCode(() -> portee.exigerLAcces(intervenanteA(CAPITALE), DE_L_EST, acte))
+                        .as("acte %s dans son établissement", acte).doesNotThrowAnyException();
+            }
+        }
+
+        @Test
+        @DisplayName("les lectures déclarées n'interrogent pas les inscriptions : la sécurité des lignes les cloisonne")
+        void lecturesSansInscription() {
+            PorteeDuDossier sansRegistre = new PorteeDuDossier(equipes, new PorteeDuDossier.Registres(episodes,
+                    consentements, (contexte, usager) -> {
+                        throw new AssertionError("une lecture n'interroge pas les inscriptions");
+                    }), HORLOGE);
+
+            assertThatCode(() -> sansRegistre.exigerLAcces(dUnAutreEtablissement(), DE_L_EST,
+                    AccesAuDossier.Action.CONSULTER)).doesNotThrowAnyException();
+            assertThatCode(() -> sansRegistre.exigerLAcces(dUnAutreEtablissement(), DE_L_EST,
+                    AccesAuDossier.Action.LIRE_UNE_SYNTHESE)).doesNotThrowAnyException();
         }
     }
 

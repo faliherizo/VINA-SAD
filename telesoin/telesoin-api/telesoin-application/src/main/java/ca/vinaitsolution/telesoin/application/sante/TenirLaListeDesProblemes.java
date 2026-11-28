@@ -11,6 +11,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.partage.UsagerInscrit;
 import ca.vinaitsolution.telesoin.domain.sante.Codification;
 import ca.vinaitsolution.telesoin.domain.sante.DepotProblemes;
 import ca.vinaitsolution.telesoin.domain.sante.ProblemeDeSante;
@@ -102,17 +103,17 @@ public class TenirLaListeDesProblemes {
                                                        Consignation commande) {
         contexte.exigerPermission("dossier-sante.dossier.consigner", Role.ROLE_TS_INTERVENANT);
         regles.exigerOuverte(contexte, NatureDeConsignation.PROBLEME_DE_SANTE, NatureDeConsignation.REFERENCE_DU_VOLET);
-        portee.exiger(contexte, CONSIGNER, commande.usager());
+        UsagerInscrit inscrit = portee.exigerLEcriture(contexte, CONSIGNER, commande.usager());
         Instant maintenant = horloge.instant();
 
         Codification codification = codification(commande);
         ProblemeDeSante probleme = ProblemeDeSante.consigner(
-                new ProblemeDeSante.Description(commande.usager(), contexte.etablissement(),
+                new ProblemeDeSante.Description(inscrit.usager(), inscrit.etablissement(),
                         commande.libelle(), codification, commande.constateA(),
                         commande.precision()),
                 contexte.identifiantUtilisateur(), maintenant);
 
-        exigerLAbsenceDeDoublon(contexte, commande.usager(), probleme);
+        exigerLAbsenceDeDoublon(contexte, inscrit.usager(), probleme);
         depotProblemes.enregistrer(probleme);
         return VuesDuDossierDeSante.versVue(probleme);
     }

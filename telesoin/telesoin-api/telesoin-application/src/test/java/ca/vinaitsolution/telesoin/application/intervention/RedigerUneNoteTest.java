@@ -17,11 +17,13 @@ import ca.vinaitsolution.telesoin.domain.intervention.GabaritDeNote;
 import ca.vinaitsolution.telesoin.domain.intervention.StatutDeBrouillon;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.partage.UsagerHorsDeLEtablissement;
 import ca.vinaitsolution.telesoin.domain.questionnaire.Applicabilite;
 import ca.vinaitsolution.telesoin.domain.questionnaire.SituationDeSaisie;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
@@ -44,7 +46,8 @@ class RedigerUneNoteTest {
     private SituationDeSaisie situation = SituationDeSaisie.inconnue();
     private final RedigerUneNote rediger = new RedigerUneNote(new RedigerUneNote.Ports(brouillons, gabarits,
             (contexte, usager, declare) -> situation,
-            PorteesDEssai.duDossier(new DepotsEnMemoire.Consentements(), HORLOGE)), essai.documenter, UUID::randomUUID,
+            PorteesDEssai.duDossier(new DepotsEnMemoire.Consentements(), essai.usagers, HORLOGE)), essai.documenter,
+            UUID::randomUUID,
             HORLOGE);
     private final ContexteAutorisation pilote = new ContexteAutorisation("pilote", ICI, Set.of(),
             EnumSet.of(Role.ROLE_TS_PILOTAGE));
@@ -96,6 +99,21 @@ class RedigerUneNoteTest {
                     .satisfies(brouillon -> assertThat(brouillon.contenu().texte()).isEqualTo("Début de note"));
             assertThat(rediger.reprendre(essai.infirmiere, rita(), ouvert.identifiant()).gabarit()).isEmpty();
             assertThat(ouvrirVide(essai.infirmiere).gabarit()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("ne s'ouvre pas depuis un établissement où l'usager n'est pas inscrit (C-2026-006)")
+        void horsDeLEtablissement() {
+            ContexteAutorisation dAilleurs = new ContexteAutorisation("inf.abitibi",
+                    IdentifiantEtablissement.abitibiTemiscamingue(), Set.of(), EnumSet.of(Role.ROLE_TS_INTERVENANT));
+
+            assertThatThrownBy(() -> ouvrirVide(dAilleurs)).isInstanceOf(UsagerHorsDeLEtablissement.class)
+                    .hasMessage("Usager introuvable.");
+            assertThatThrownBy(() -> essai.documenter.consigner(dAilleurs, new DocumenterUneIntervention.CommandeNote(
+                    rita(), essai.typeDeNote("APPEL_TELEPHONIQUE"), "Appel", 10, null, null, null)))
+                    .as("ni une note écrite d'un trait").isInstanceOf(UsagerHorsDeLEtablissement.class);
+            assertThat(brouillons.enCoursDe(dAilleurs, rita(), "inf.abitibi", 10)).isEmpty();
+            assertThat(essai.interventions.contenu).as("aucune ligne orpheline").isEmpty();
         }
 
         @Test
