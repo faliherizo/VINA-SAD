@@ -201,7 +201,7 @@ Annuler et reporter une occurrence : EF-5.8-3 (même règle, ADR-0040).
 | Cas | Compte | Préconditions | Actions | Résultat attendu |
 |---|---|---|---|---|
 | EF-6.8-1 | — | — | **Non applicable** | Motif : le hors-ligne est porté par l'application mobile (coffre AES-GCM, mode avion), éprouvé par ses essais Node; démonstration **sur appareil réel** à faire — l'interface web n'a pas de mode hors ligne |
-| EF-6.8-2 | — | — | **Non applicable** | Motif : formulaires à calculs ou sections répétées remplis en ligne seulement (ADR-0129; dates et choix multiples emportés depuis US-504); durée maximale (question 6.8) ouverte |
+| EF-6.8-2 | — | — | **Non applicable** | Motif : aucun reste logiciel (dates et choix multiples depuis US-504, calculs et sections répétées depuis ADR-0140, préremplissage depuis ADR-0143); durée maximale (question 6.8) ouverte et démonstration sur appareil réel, hors du logiciel |
 
 ## 6.9 Synchronisation au retour du réseau, conflits sans perte — 🟡
 

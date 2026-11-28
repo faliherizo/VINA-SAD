@@ -4644,10 +4644,10 @@
       "titre": "formulaires hors ligne, durée maximale et MDM",
       "refus": false,
       "applicable": false,
-      "motifNonApplicable": "formulaires à calculs ou sections répétées remplis en ligne seulement (ADR-0129); question 6.8 (durée maximale) ouverte",
+      "motifNonApplicable": "aucun reste logiciel (calculs et sections répétées hors ligne depuis ADR-0140, préremplissage depuis ADR-0143); question 6.8 (durée maximale) ouverte et démonstration sur appareil réel, hors du logiciel",
       "resteDansLaMatrice": [
-        "sections répétées",
-        "question 6.8"
+        "question 6.8",
+        "Aucun reste logiciel"
       ]
     },
     {

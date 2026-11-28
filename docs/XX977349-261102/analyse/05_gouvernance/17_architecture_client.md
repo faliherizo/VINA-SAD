@@ -140,7 +140,7 @@ l'usager. **Hors ligne** = disponible sans réseau.
 | Espace usager (mon suivi, personnes accompagnées) | ✔ | ✔ | — | ✘ |
 | Communication et rappels (messagerie, appels, horaire des rappels) | ✔ (appels compris) | ✔ (appels si caméra et micro) | Messages ✔, appels ✘ | ✘ |
 | Télésurveillance (tableau de bord, cohorte, tâches, protocoles) | ✔ | ✔ | Mes mesures ✔ | **Mobile : saisie des mesures mise en file chiffrée, envoyée au retour du réseau avec l'heure réelle de prise** (`local/file-des-mesures.ts`, ADR-0118) |
-| Tournée de l'intervenant (horaire, fiches, consignes, plans, formulaires, confirmation avec preuve, notes) | Agenda ✔ | Agenda ✔ | ✔ (rôle intervenant) | **Mobile : tout, chiffré au coffre, synchronisé au retour du réseau** (ADR-0050, ADR-0118); formulaires à calculs, sections, conditions et validations croisées compris (ADR-0140); un formulaire prérempli du dossier se remplit en ligne |
+| Tournée de l'intervenant (horaire, fiches, consignes, plans, formulaires, confirmation avec preuve, notes) | Agenda ✔ | Agenda ✔ | ✔ (rôle intervenant) | **Mobile : tout, chiffré au coffre, synchronisé au retour du réseau** (ADR-0050, ADR-0118); formulaires à calculs, sections, conditions et validations croisées compris (ADR-0140); un formulaire prérempli du dossier aussi, avec les seules valeurs que ses questions déclarent (ADR-0143) |
 | Usagers, rattachements, consentements | ✔ | ✔ | — | ✘ |
 | Dossier de santé, plans, signatures | ✔ | ✔ | Ma santé ✔ | ✘ |
 | Demandes de services, listes d'attente | ✔ | ✔ | — | ✘ |
