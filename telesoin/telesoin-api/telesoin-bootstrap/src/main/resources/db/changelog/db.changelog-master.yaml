@@ -338,3 +338,5 @@ databaseChangeLog:
       file: db/changelog/199-lecture-du-journal-de-l-exploitation.sql
   - include:
       file: db/changelog/202-liaisons-institutionnelles.sql
+  - include:
+      file: db/changelog/203-demonstration-des-routes-et-du-banc-hl7.sql
