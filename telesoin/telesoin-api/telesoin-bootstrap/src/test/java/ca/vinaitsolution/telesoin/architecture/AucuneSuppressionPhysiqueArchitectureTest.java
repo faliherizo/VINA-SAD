@@ -102,6 +102,9 @@ class AucuneSuppressionPhysiqueArchitectureTest {
             Map.entry("DepotCompetencesDesIntervenantsJdbc", "compétence retirée à un intervenant par la gestion de la "
                     + "planification (ADR-0040) : qualification administrative, sans usager ni donnée clinique; "
                     + "l'acte est journalisé (GERER_LES_COMPETENCES)"),
+            Map.entry("DepotContactsJdbc", "contacts de l'organisme (fonction, nom, courriel, téléphone) remplacés "
+                    + "en bloc par l'exploitation (US-548, ADR-0148) : renseignements administratifs, sans usager ni "
+                    + "donnée clinique; l'acte est journalisé (ADMINISTRER_UN_ETABLISSEMENT)"),
             Map.entry("DepotJetonsDAppareilJdbc", "jeton d'appareil mobile que la passerelle de notifications dit "
                     + "périmé (ADR-0095) : adresse technique d'un appareil, sans usager ni donnée clinique; le "
                     + "retrait est consigné au journal des livraisons"),
