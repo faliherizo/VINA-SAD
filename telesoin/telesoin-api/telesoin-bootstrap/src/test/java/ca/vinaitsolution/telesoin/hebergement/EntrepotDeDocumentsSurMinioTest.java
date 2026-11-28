@@ -87,8 +87,9 @@ class EntrepotDeDocumentsSurMinioTest extends ContratDeLEntrepotDeDocuments {
 
     /** Le client objet, sous le compte donné, dans le conteneur d'outillage. */
     private ExecResult client(String cle, String secret, String commande) throws Exception {
-        return outillage.execInContainer("sh", "-c", "SSL_CERT_FILE=/tmp/certificats/ca.crt MC_HOST_d=https://" + cle
-                + ":" + secret + "@documents:9000 " + commande);
+        // Exportées : un préfixe « VAR=… cmd1 && cmd2 » ne vaudrait que pour la première commande.
+        return outillage.execInContainer("sh", "-c", "export SSL_CERT_FILE=/tmp/certificats/ca.crt MC_HOST_d=https://"
+                + cle + ":" + secret + "@documents:9000; " + commande);
     }
 
     private EntrepotDeDocuments adaptateur(String seau, String cle, String secret) {
