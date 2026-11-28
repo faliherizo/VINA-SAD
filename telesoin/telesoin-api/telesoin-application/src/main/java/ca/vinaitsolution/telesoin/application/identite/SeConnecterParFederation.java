@@ -7,8 +7,10 @@ import ca.vinaitsolution.telesoin.domain.identite.DemandeDeFederation;
 import ca.vinaitsolution.telesoin.domain.identite.DemandeDeFederation.Invite;
 import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
 import ca.vinaitsolution.telesoin.domain.identite.DepotConfigurationsDeFederation;
+import ca.vinaitsolution.telesoin.domain.identite.DepotLiaisonsInstitutionnelles;
 import ca.vinaitsolution.telesoin.domain.identite.GenerateurDEtat;
 import ca.vinaitsolution.telesoin.domain.identite.IdentiteAttestee;
+import ca.vinaitsolution.telesoin.domain.identite.LiaisonInstitutionnelle;
 import ca.vinaitsolution.telesoin.domain.identite.ProtocoleDeFederation;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
@@ -19,6 +21,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Connexion par le fournisseur d'identités de l'établissement (devis 18.1, 18.2, 18.7, 18.12;
@@ -32,6 +35,11 @@ import java.util.List;
  * établissement ouvrirait les comptes d'un autre.
  *
  * <p><strong>Les rôles ne viennent jamais du jeton.</strong> Ils viennent du compte.
+ *
+ * <p><strong>L'identité stable fait foi (ADR-0158).</strong> À la première connexion, le compte est retrouvé par la
+ * revendication de rattachement (l'UPN, par exemple), puis lié au sujet attesté ({@code iss} + {@code sub}). Ensuite,
+ * c'est le sujet qui désigne le compte : un UPN renommé suit la même personne, et un UPN — ou un courriel — réattribué à
+ * une autre personne ne lui ouvre pas le compte de la première.
  *
  * <p><strong>Second facteur.</strong> Si l'établissement exige que son fournisseur atteste une
  * authentification multifacteur, cette attestation — signée, donc vérifiable — en tient lieu. Sinon
@@ -49,15 +57,19 @@ public class SeConnecterParFederation {
     private final DepotConfigurationsDeFederation configurations;
     private final ProtocoleDeFederation protocole;
     private final GenerateurDEtat generateur;
+    private final DepotLiaisonsInstitutionnelles liaisons;
     private final DepotComptes comptes;
     private final OuvrirUneSession ouvrirUneSession;
     private final ReglesDeConnexion regles;
     private final JournalDesAuthentifications journal;
     private final Clock horloge;
 
-    /** Le fournisseur, son protocole et la source d'aléa, réunis pour garder la signature lisible. */
+    /**
+     * Le fournisseur, son protocole, la source d'aléa et les liaisons des sujets aux comptes, réunis pour garder la
+     * signature lisible.
+     */
     public record Federation(DepotConfigurationsDeFederation configurations, ProtocoleDeFederation protocole,
-                             GenerateurDEtat generateur) {
+                             GenerateurDEtat generateur, DepotLiaisonsInstitutionnelles liaisons) {
     }
 
     public SeConnecterParFederation(Federation federation, DepotComptes comptes, OuvrirUneSession ouvrirUneSession,
@@ -65,6 +77,7 @@ public class SeConnecterParFederation {
         this.configurations = federation.configurations();
         this.protocole = federation.protocole();
         this.generateur = federation.generateur();
+        this.liaisons = federation.liaisons();
         this.comptes = comptes;
         this.ouvrirUneSession = ouvrirUneSession;
         this.regles = encadrement.regles();
@@ -213,16 +226,46 @@ public class SeConnecterParFederation {
      * réauthentification — celui de la session.
      */
     private CompteUtilisateur compteDe(IdentiteAttestee identite, DemandeDeFederation demande, Instant maintenant) {
-        CompteUtilisateur compte = comptes.parIdentifiantDeConnexion(identite.identifiant())
-                .filter(trouve -> trouve.etablissement().equals(demande.etablissement()))
-                .orElseThrow(() -> refuser(demande.etablissement(), identite.identifiant(),
-                        "aucun compte de l'établissement pour cette identité"));
+        IdentifiantEtablissement etablissement = demande.etablissement();
+        Optional<LiaisonInstitutionnelle> liaison = liaisons.duSujet(etablissement, identite.sujet());
+        CompteUtilisateur compte = liaison.isPresent() ? compteLie(liaison.get(), identite)
+                : compteARattacher(identite, etablissement);
         if (!compte.peutSeConnecterA(maintenant)) {
             // Un compte désactivé ou verrouillé le reste, quelle que soit la porte empruntée.
-            throw refuser(demande.etablissement(), compte.identifiant(), "compte désactivé ou verrouillé");
+            throw refuser(etablissement, compte.identifiant(), "compte désactivé ou verrouillé");
         }
         if (demande.compteAttendu() != null && !demande.compteAttendu().equals(compte.identifiant())) {
-            throw refuser(demande.etablissement(), compte.identifiant(), "réauthentification d'un autre compte");
+            throw refuser(etablissement, compte.identifiant(), "réauthentification d'un autre compte");
+        }
+        if (liaison.isEmpty()) {
+            liaisons.lier(new LiaisonInstitutionnelle(etablissement, identite.sujet(), compte.identifiant(), maintenant));
+        }
+        return compte;
+    }
+
+    /** Le sujet est déjà lié : c'est lui qui désigne le compte, quoi que dise désormais la revendication. */
+    private CompteUtilisateur compteLie(LiaisonInstitutionnelle liaison, IdentiteAttestee identite) {
+        return comptes.parIdentifiantDeConnexion(liaison.compte())
+                .filter(trouve -> trouve.etablissement().equals(liaison.etablissement()))
+                .orElseThrow(() -> refuser(liaison.etablissement(), identite.identifiant(),
+                        "liaison institutionnelle sans compte de l'établissement"));
+    }
+
+    /**
+     * Première connexion de ce sujet : le compte est retrouvé par la revendication de rattachement — à condition
+     * qu'aucun <em>autre</em> sujet du même émetteur n'y soit déjà lié. Sinon la revendication a changé de titulaire
+     * (UPN ou courriel réattribué), et le compte reste à la personne qui l'a lié la première.
+     */
+    private CompteUtilisateur compteARattacher(IdentiteAttestee identite, IdentifiantEtablissement etablissement) {
+        CompteUtilisateur compte = comptes.parIdentifiantDeConnexion(identite.identifiant())
+                .filter(trouve -> trouve.etablissement().equals(etablissement))
+                .orElseThrow(() -> refuser(etablissement, identite.identifiant(),
+                        "aucun compte de l'établissement pour cette identité"));
+        boolean dejaLieAUnAutre = liaisons.duCompte(etablissement, identite.sujet().emetteur(), compte.identifiant())
+                .filter(existante -> !existante.designe(identite.sujet())).isPresent();
+        if (dejaLieAUnAutre) {
+            throw refuser(etablissement, compte.identifiant(),
+                    "revendication de rattachement réattribuée : le compte est lié à un autre sujet");
         }
         return compte;
     }

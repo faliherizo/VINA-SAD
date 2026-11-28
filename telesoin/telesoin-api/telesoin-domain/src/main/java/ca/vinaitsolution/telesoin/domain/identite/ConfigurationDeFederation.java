@@ -24,7 +24,9 @@ import java.util.regex.Pattern;
  * référence de l'approbation de l'organisme.
  *
  * @param revendicationDIdentifiant nom de la revendication du jeton qui porte l'identifiant
- *                                  institutionnel, rapproché de l'identifiant de connexion du compte
+ *                                  institutionnel, rapproché de l'identifiant de connexion du compte à la
+ *                                  première connexion seulement; ensuite, le sujet ({@code iss} + {@code sub})
+ *                                  fait foi ({@link LiaisonInstitutionnelle}, ADR-0158)
  * @param portees                   portées demandées en plus d'{@code openid}
  * @param approbationDesAttributs   référence de la décision de l'organisme qui approuve ces portées
  * @param mfaExigeeDuFournisseur    refuse tout jeton qui n'atteste pas une authentification
@@ -41,6 +43,7 @@ public record ConfigurationDeFederation(IdentifiantEtablissement etablissement, 
     private static final Pattern PORTEE = Pattern.compile("[A-Za-z0-9_.:/-]{1,64}");
     private static final Pattern REVENDICATION = Pattern.compile("[A-Za-z_][A-Za-z0-9_:.-]{0,63}");
     private static final int LONGUEUR_LIBELLE = 80;
+    private static final Set<String> AUTORITES_MULTI_LOCATAIRES = Set.of("common", "organizations", "consumers");
 
     public ConfigurationDeFederation {
         if (etablissement == null || secret == null || estVide(modifieePar) || modifieeA == null) {
@@ -105,6 +108,22 @@ public record ConfigurationDeFederation(IdentifiantEtablissement etablissement, 
                     "L'émetteur se joint en HTTPS : la découverte et les clefs de signature "
                     + "transitent par ce canal.");
         }
+        if (AUTORITES_MULTI_LOCATAIRES.contains(premierSegment(emetteur.getPath()))) {
+            /*
+             * « common », « organizations » et « consumers » (Entra ID) n'émettent pas : ce sont des autorités qui
+             * acceptent les comptes de n'importe quel locataire. Un établissement déclarerait ainsi tous les annuaires
+             * du monde; l'émetteur est celui de SON locataire (https://login.microsoftonline.com/<tid>/v2.0).
+             */
+            throw new RegleMetierViolee("refus.domaine.identite.emetteur-multi-locataire-refuse",
+                    "L'émetteur est celui du locataire de l'établissement, et non une autorité multi-locataire "
+                    + "(common, organizations, consumers).");
+        }
+    }
+
+    private static String premierSegment(String chemin) {
+        String sansBarre = chemin == null ? "" : chemin.replaceFirst("^/+", "");
+        int fin = sansBarre.indexOf('/');
+        return (fin < 0 ? sansBarre : sansBarre.substring(0, fin)).toLowerCase(Locale.ROOT);
     }
 
     private static List<String> supplementaires(List<String> portees) {

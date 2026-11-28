@@ -170,7 +170,9 @@ interrogé directement serait une autre implantation du port `CoffreDeSecrets`.
   (`private_key_jwt`) non plus — à ajouter si l'organisme refuse le secret.
 - **Correspondance d'identité** : la revendication configurée est rapprochée de l'identifiant de
   connexion du compte. Si l'organisme impose `oid` (immuable), les comptes devront porter cet
-  identifiant (ou une colonne d'identifiant institutionnel dédiée, non faite).
+  identifiant (ou une colonne d'identifiant institutionnel dédiée, non faite). **Repris par ADR-0158** : le couple
+  `iss` + `sub` est lié au compte à la première connexion (Liquibase 202) et fait foi ensuite; la revendication
+  configurée ne sert plus qu'au premier rattachement.
 - **Limitation de débit en mémoire de l'instance** : derrière N instances, la limite effective est
   multipliée par N au pire; le verrouillage par compte (en base) reste commun. Un compteur partagé
   (Redis, table) est une autre implantation du port `CompteurDeTentatives`.

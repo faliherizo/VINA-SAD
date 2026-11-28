@@ -467,6 +467,9 @@ TELESOIN_PORT_MEDIA_UDP=30300
 # Adresse de retour déclarée chez chaque fournisseur d'identités (Entra ID…). Les secrets de
 # client, un par établissement, s'ajoutent ici (OIDC_<ETABLISSEMENT>=…) et dans la section
 # « environment » de l'API; l'écran d'exploitation ne les désigne que par « env:OIDC_<ETABLISSEMENT> ».
+# Mise en place pas à pas (Entra ID, puis écran Exploitation › Identités) et ce qui est conservé (iss + sub,
+# ADR-0158) : docs/XX977349-261102/analyse/02_architecture/16_federation_oidc_entra_id.md. Le Keycloak « à la forme
+# d'Entra ID » (service entra-simule de telesoin/bac-a-sable/docker-compose.yml) ne s'installe jamais sur ce serveur.
 TELESOIN_FEDERATION_RETOUR=https://telesoin.vinaitsolution.com/api/session/federation/retour
 
 # ── Premier compte d'exploitation (premier démarrage seulement, ADR-0053) ──

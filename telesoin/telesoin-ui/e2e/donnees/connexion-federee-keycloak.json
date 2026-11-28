@@ -1,0 +1,35 @@
+{
+  "_commentaire": "Cas e2e connexion-federee-keycloak (ADR-0158). Valeurs du bac à sable (bac-a-sable/keycloak-entra), non confidentielles. Le fournisseur est Keycloak À LA FORME d'Entra ID v2.0 : ce n'est pas Entra ID.",
+  "fournisseur": "http://localhost:8181",
+  "motDePasse": "Bac-a-sable-2026!",
+  "etablissements": [
+    {
+      "code": "SQ-CN",
+      "libelle": "Entra ID simulé — Capitale-Nationale",
+      "royaume": "entra-simule-sq-cn",
+      "referenceDuSecret": "env:TELESOIN_OIDC_SQ_CN"
+    },
+    {
+      "code": "SQ-AT",
+      "libelle": "Entra ID simulé — Abitibi-Témiscamingue",
+      "royaume": "entra-simule-sq-at",
+      "referenceDuSecret": "env:TELESOIN_OIDC_SQ_AT"
+    }
+  ],
+  "rattache": {
+    "etablissement": "SQ-CN",
+    "utilisateur": "inf.tremblay",
+    "nomAffiche": "Julie Tremblay, infirmière",
+    "roleEntraIgnore": "Telesoin.Administration",
+    "entreeDeNavigationAttendue": "Mes visites",
+    "entreeDeNavigationAbsente": "Administration"
+  },
+  "nonRattache": {
+    "etablissement": "SQ-CN",
+    "utilisateur": "stagiaire.cn"
+  },
+  "autreLocataire": {
+    "etablissement": "SQ-AT",
+    "utilisateur": "inf.tremblay"
+  }
+}

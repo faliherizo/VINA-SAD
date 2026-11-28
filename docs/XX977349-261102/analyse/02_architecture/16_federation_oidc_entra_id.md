@@ -1,10 +1,5 @@
 # 16. Fédération d'identité OIDC — Entra ID
 
-> **État sur `develop` (2026-11-27)** : ce document est versé avant son code. Le lien d'identité `iss` + `sub`
-> (migration 202, ADR-0158), le refus des émetteurs multi-locataires et le bac à sable Keycloak `entra-simule` sont
-> sur la branche `lot-oidc-entra`, en cours d'intégration (essais Keycloak et e2e à rejouer). Jusqu'à leur fusion,
-> `develop` identifie encore le compte par `preferred_username` (écart corrigé décrit au § 11).
->
 > Établi le 2026-11-27 (ADR-0158, qui complète ADR-0025) à partir du **code réel** de la branche `lot-oidc-entra`, et
 > non de l'intention. Les affirmations renvoient à une classe, une table ou un essai. Ce qui exige un vrai locataire
 > Entra ID de l'organisme est marqué ⛔ : aucun essai n'a été fait contre Entra ID à cette date.

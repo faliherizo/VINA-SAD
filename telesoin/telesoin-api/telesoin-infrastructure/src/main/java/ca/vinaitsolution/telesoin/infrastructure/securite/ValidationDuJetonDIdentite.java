@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.domain.identite.AttestationRefusee.Motif;
 import ca.vinaitsolution.telesoin.domain.identite.ConfigurationDeFederation;
 import ca.vinaitsolution.telesoin.domain.identite.DemandeDeFederation;
 import ca.vinaitsolution.telesoin.domain.identite.IdentiteAttestee;
+import ca.vinaitsolution.telesoin.domain.identite.SujetInstitutionnel;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.JWSHeader;
@@ -29,7 +30,11 @@ import java.util.Set;
  * <p>Dans cet ordre, et rien n'est sauté : algorithme admis (asymétrique seulement — « none » et
  * HMAC permettraient de forger un jeton avec une clef publique), signature contre la clef publiée
  * par le fournisseur, émetteur, audience et partie autorisée, échéance, date d'émission, nonce de
- * la demande, puis la revendication qui porte l'identifiant.
+ * la demande, puis le sujet ({@code sub}) et la revendication de rattachement.
+ *
+ * <p><strong>Ce qui n'est jamais lu.</strong> Ni {@code roles}, ni {@code groups}, ni {@code email}, ni le nom : les
+ * habilitations et le profil sont ceux du compte Télésoin (ADR-0007, ADR-0158). Un rôle d'application Entra ID
+ * présent dans le jeton n'accorde rien.
  *
  * <p>L'horloge est injectée : la validité d'un jeton est une affaire d'instant, et un essai qui ne
  * peut pas fixer l'instant ne peut pas éprouver l'expiration.
@@ -67,8 +72,20 @@ public class ValidationDuJetonDIdentite {
             throw new AttestationRefusee(Motif.IDENTIFIANT_ABSENT);
         }
         Date authentifieeA = date(revendications, "auth_time");
-        return new IdentiteAttestee(identifiant, authentifieeA == null ? null : authentifieeA.toInstant(),
-                mfaAttestee(revendications));
+        return new IdentiteAttestee(identifiant, sujet(revendications),
+                authentifieeA == null ? null : authentifieeA.toInstant(), mfaAttestee(revendications));
+    }
+
+    /**
+     * {@code iss} + {@code sub}, l'identité stable de la personne (OpenID Connect Core 1.0, § 5.7; ADR-0158).
+     * L'émetteur vient d'être vérifié; le sujet est obligatoire dans tout jeton d'identité (§ 2).
+     */
+    private static SujetInstitutionnel sujet(JWTClaimsSet revendications) {
+        String sujet = revendications.getSubject();
+        if (sujet == null || sujet.isBlank() || sujet.length() > 255) {
+            throw new AttestationRefusee(Motif.SUJET_ABSENT);
+        }
+        return new SujetInstitutionnel(revendications.getIssuer(), sujet);
     }
 
     private static SignedJWT lire(String jeton) {

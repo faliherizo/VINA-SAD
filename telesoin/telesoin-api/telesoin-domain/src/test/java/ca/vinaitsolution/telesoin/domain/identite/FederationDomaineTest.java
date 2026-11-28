@@ -91,6 +91,24 @@ class FederationDomaineTest {
         }
 
         @ParameterizedTest
+        @ValueSource(strings = {"https://login.microsoftonline.com/common/v2.0",
+                "https://login.microsoftonline.com/organizations/v2.0", "https://login.microsoftonline.com/Consumers",
+                "https://login.microsoftonline.com//common/v2.0"})
+        @DisplayName("ADR-0158 — une autorité multi-locataire d'Entra ID n'est pas l'émetteur d'un établissement")
+        void emetteurMultiLocataire(String emetteur) {
+            assertThatThrownBy(() -> configuration(emetteur, List.of(), null)).isInstanceOf(RegleMetierViolee.class)
+                    .hasMessageContaining("multi-locataire");
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"https://login.microsoftonline.com/0a1b2c3d-0000-4000-8000-00000000c155/v2.0",
+                "https://login.exemple", "https://idp.exemple/commonwealth", "https://idp.exemple/realms/common-sq"})
+        @DisplayName("ADR-0158 — l'émetteur d'un locataire, ou un chemin qui ne fait que ressembler, est admis")
+        void emetteurDUnLocataire(String emetteur) {
+            assertThat(configuration(emetteur, List.of(), null).emetteur()).hasToString(emetteur);
+        }
+
+        @ParameterizedTest
         @ValueSource(strings = {"http://localhost:8089/realms/essai", "http://127.0.0.1:9000"})
         @DisplayName("HTTP n'est admis que sur la machine elle-même (essais, développement)")
         void emetteurLocal(String emetteur) {
@@ -196,12 +214,66 @@ class FederationDomaineTest {
     @Test
     @DisplayName("identité attestée : identifiant normalisé et obligatoire")
     void identiteAttestee() {
-        IdentiteAttestee identite = new IdentiteAttestee(" Inf.Essai@CISSS.qc.ca ", null, true);
+        IdentiteAttestee identite = new IdentiteAttestee(" Inf.Essai@CISSS.qc.ca ", SUJET, null, true);
         assertThat(identite.identifiant()).isEqualTo("inf.essai@cisss.qc.ca");
+        assertThat(identite.sujet()).isEqualTo(SUJET);
         assertThat(identite.instantDAuthentification()).isEmpty();
-        assertThat(new IdentiteAttestee("x", T0, false).instantDAuthentification()).contains(T0);
-        assertThatThrownBy(() -> new IdentiteAttestee(" ", null, false)).isInstanceOf(RegleMetierViolee.class);
-        assertThatThrownBy(() -> new IdentiteAttestee(null, null, false)).isInstanceOf(RegleMetierViolee.class);
+        assertThat(new IdentiteAttestee("x", SUJET, T0, false).instantDAuthentification()).contains(T0);
+        assertThatThrownBy(() -> new IdentiteAttestee(" ", SUJET, null, false)).isInstanceOf(RegleMetierViolee.class);
+        assertThatThrownBy(() -> new IdentiteAttestee(null, SUJET, null, false)).isInstanceOf(RegleMetierViolee.class);
+        assertThatThrownBy(() -> new IdentiteAttestee("x", null, null, false)).isInstanceOf(RegleMetierViolee.class)
+                .hasMessageContaining("sujet");
+    }
+
+    private static final SujetInstitutionnel SUJET = new SujetInstitutionnel(
+            "https://login.microsoftonline.com/0a1b2c3d-0000-4000-8000-00000000c155/v2.0", "AAAAAAAAAAAAAAAAAAAAAIkzqFVrSaSaFHy782bbtaQ");
+
+    @Nested
+    @DisplayName("ADR-0158 — sujet stable et liaison au compte")
+    class SujetEtLiaison {
+
+        @Test
+        @DisplayName("le sujet se compare tel quel : sa casse distingue deux personnes")
+        void casse() {
+            SujetInstitutionnel minuscules = new SujetInstitutionnel(SUJET.emetteur(), SUJET.sujet().toLowerCase());
+            assertThat(minuscules).isNotEqualTo(SUJET);
+            assertThat(new SujetInstitutionnel(SUJET.emetteur(), SUJET.sujet())).isEqualTo(SUJET);
+        }
+
+        @Test
+        @DisplayName("émetteur et sujet sont obligatoires et bornés")
+        void bornes() {
+            assertThat(new SujetInstitutionnel("e".repeat(512), "s".repeat(255)).sujet()).hasSize(255);
+            assertThatThrownBy(() -> new SujetInstitutionnel(null, "s")).hasMessageContaining("émetteur");
+            assertThatThrownBy(() -> new SujetInstitutionnel(" ", "s")).hasMessageContaining("émetteur");
+            assertThatThrownBy(() -> new SujetInstitutionnel("e".repeat(513), "s")).hasMessageContaining("émetteur");
+            assertThatThrownBy(() -> new SujetInstitutionnel("e", null)).hasMessageContaining("255");
+            assertThatThrownBy(() -> new SujetInstitutionnel("e", " ")).hasMessageContaining("255");
+            assertThatThrownBy(() -> new SujetInstitutionnel("e", "s".repeat(256))).hasMessageContaining("255");
+        }
+
+        @Test
+        @DisplayName("une liaison désigne son sujet, et non le même compte sous un autre sujet")
+        void liaison() {
+            LiaisonInstitutionnelle liaison = new LiaisonInstitutionnelle(ETABLISSEMENT, SUJET, "inf.essai", T0);
+            assertThat(liaison.designe(SUJET)).isTrue();
+            assertThat(liaison.designe(new SujetInstitutionnel(SUJET.emetteur(), "autre-personne"))).isFalse();
+            assertThat(liaison.designe(new SujetInstitutionnel("https://autre.exemple", SUJET.sujet()))).isFalse();
+        }
+
+        @Test
+        @DisplayName("une liaison incomplète est refusée")
+        void liaisonIncomplete() {
+            assertThatThrownBy(() -> new LiaisonInstitutionnelle(null, SUJET, "c", T0)).hasMessageContaining("liaison");
+            assertThatThrownBy(() -> new LiaisonInstitutionnelle(ETABLISSEMENT, null, "c", T0))
+                    .hasMessageContaining("liaison");
+            assertThatThrownBy(() -> new LiaisonInstitutionnelle(ETABLISSEMENT, SUJET, null, T0))
+                    .hasMessageContaining("liaison");
+            assertThatThrownBy(() -> new LiaisonInstitutionnelle(ETABLISSEMENT, SUJET, " ", T0))
+                    .hasMessageContaining("liaison");
+            assertThatThrownBy(() -> new LiaisonInstitutionnelle(ETABLISSEMENT, SUJET, "c", null))
+                    .hasMessageContaining("liaison");
+        }
     }
 
     @Test

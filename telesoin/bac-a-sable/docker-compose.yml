@@ -45,3 +45,21 @@ services:
     command: ["start-dev", "--import-realm"]
     volumes: ["./keycloak/telesoin-bac-a-sable-realm.json:/opt/keycloak/data/import/telesoin-bac-a-sable-realm.json:ro"]
     ports: ["8180:8080"]
+  entra-simule:
+    # Fournisseur d'identités du personnel, À LA FORME d'Entra ID v2.0 — CE N'EST PAS ENTRA ID (ADR-0158; doc
+    # 02_architecture/16_federation_oidc_entra_id.md, § « Bac à sable »). Deux royaumes = deux locataires, un par
+    # établissement de démonstration : émetteurs http://localhost:8181/realms/entra-simule-sq-cn et …-sq-at, client
+    # « telesoin » (code d'autorisation + PKCE S256), jetons portant oid, tid, ver=2.0, preferred_username, email, name et
+    # roles. Comptes fictifs, mot de passe « Bac-a-sable-2026! »; SECRETS DE BAC À SABLE, non confidentiels.
+    # L'API tourne sur le poste (l'émetteur doit être le même pour le navigateur et pour elle) :
+    #   TELESOIN_FEDERATION_RETOUR=http://localhost:4310/api/session/federation/retour
+    #   TELESOIN_OIDC_SQ_CN=bac-a-sable-secret-entra-sq-cn-non-confidentiel
+    #   TELESOIN_OIDC_SQ_AT=bac-a-sable-secret-entra-sq-at-non-confidentiel
+    image: quay.io/keycloak/keycloak:26.8.2
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_HOSTNAME: http://localhost:8181
+    volumes:
+      - ./keycloak-entra/entra-simule-sq-cn-realm.json:/opt/keycloak/data/import/entra-simule-sq-cn-realm.json:ro
+      - ./keycloak-entra/entra-simule-sq-at-realm.json:/opt/keycloak/data/import/entra-simule-sq-at-realm.json:ro
+    ports: ["8181:8080"]

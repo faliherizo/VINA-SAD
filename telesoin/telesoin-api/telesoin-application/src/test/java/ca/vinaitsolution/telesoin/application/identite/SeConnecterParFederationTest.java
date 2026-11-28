@@ -10,7 +10,10 @@ import ca.vinaitsolution.telesoin.domain.identite.ConfigurationDeFederation;
 import ca.vinaitsolution.telesoin.domain.identite.DemandeDeFederation;
 import ca.vinaitsolution.telesoin.domain.identite.DemandeDeFederation.Invite;
 import ca.vinaitsolution.telesoin.domain.identite.DepotConfigurationsDeFederation;
+import ca.vinaitsolution.telesoin.domain.identite.DepotLiaisonsInstitutionnelles;
 import ca.vinaitsolution.telesoin.domain.identite.IdentiteAttestee;
+import ca.vinaitsolution.telesoin.domain.identite.LiaisonInstitutionnelle;
+import ca.vinaitsolution.telesoin.domain.identite.SujetInstitutionnel;
 import ca.vinaitsolution.telesoin.domain.identite.PolitiqueDAuthentification;
 import ca.vinaitsolution.telesoin.domain.identite.ProtocoleDeFederation;
 import ca.vinaitsolution.telesoin.domain.identite.ReferenceDeSecret;
@@ -24,6 +27,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -52,6 +56,7 @@ class SeConnecterParFederationTest {
 
     private final Map<String, IdentiteAttestee> attestations = new TreeMap<>();
     private final Configurations configurations = new Configurations();
+    private final Liaisons liaisons = new Liaisons();
     private AuthentificationEnMemoire memoire;
     private Clock horloge;
     private SeConnecterParFederation seConnecter;
@@ -115,7 +120,7 @@ class SeConnecterParFederationTest {
         configurations.enregistrer(configuration(SQ_CN, "Entra ID du CIUSSS", false, true));
         AtomicInteger tirage = new AtomicInteger();
         seConnecter = new SeConnecterParFederation(new SeConnecterParFederation.Federation(configurations, protocole,
-                () -> "alea-%040d".formatted(tirage.incrementAndGet())), memoire.comptes,
+                () -> "alea-%040d".formatted(tirage.incrementAndGet()), liaisons), memoire.comptes,
                 memoire.ouvrirUneSession(horloge), memoire.encadrement(horloge));
     }
 
@@ -129,7 +134,106 @@ class SeConnecterParFederationTest {
     }
 
     private void attester(String code, String identifiant, boolean mfa) {
-        attestations.put(code, new IdentiteAttestee(identifiant, MAINTENANT, mfa));
+        attestations.put(code, new IdentiteAttestee(identifiant, sujet(identifiant), MAINTENANT, mfa));
+    }
+
+    /** Le sujet que le fournisseur d'essai attribue à une personne : stable, distinct de son UPN. */
+    private static SujetInstitutionnel sujet(String personne) {
+        return new SujetInstitutionnel("https://idp.exemple/SQ-CN", "sub-" + personne.toLowerCase());
+    }
+
+    /** Liaisons en mémoire, avec les deux unicités que la base porte (Liquibase 202). */
+    private static final class Liaisons implements DepotLiaisonsInstitutionnelles {
+
+        final List<LiaisonInstitutionnelle> contenu = new ArrayList<>();
+
+        @Override
+        public Optional<LiaisonInstitutionnelle> duSujet(IdentifiantEtablissement etablissement,
+                                                         SujetInstitutionnel sujet) {
+            return contenu.stream().filter(l -> l.etablissement().equals(etablissement) && l.designe(sujet))
+                    .findFirst();
+        }
+
+        @Override
+        public Optional<LiaisonInstitutionnelle> duCompte(IdentifiantEtablissement etablissement, String emetteur,
+                                                          String compte) {
+            return contenu.stream().filter(l -> l.etablissement().equals(etablissement)
+                    && l.sujet().emetteur().equals(emetteur) && l.compte().equals(compte)).findFirst();
+        }
+
+        @Override
+        public void lier(LiaisonInstitutionnelle liaison) {
+            if (duSujet(liaison.etablissement(), liaison.sujet()).isPresent()
+                    || duCompte(liaison.etablissement(), liaison.sujet().emetteur(), liaison.compte()).isPresent()) {
+                throw new IllegalStateException("liaison en double");
+            }
+            contenu.add(liaison);
+        }
+    }
+
+    @Nested
+    @DisplayName("ADR-0158 — l'identité stable (iss + sub) fait foi, non l'UPN ni le courriel")
+    class IdentiteStable {
+
+        private SeConnecterParFederation.Achevement connecter(String upn, SujetInstitutionnel sujet) {
+            DemandeDeFederation demande = demande();
+            attestations.put("code", new IdentiteAttestee(upn, sujet, MAINTENANT, false));
+            return seConnecter.achever("code", demande.etat(), demande);
+        }
+
+        @Test
+        @DisplayName("la première connexion lie le sujet au compte retrouvé par l'UPN")
+        void premiereConnexion() {
+            connecter("inf.tremblay", sujet("tremblay"));
+            assertThat(liaisons.contenu).containsExactly(
+                    new LiaisonInstitutionnelle(SQ_CN, sujet("tremblay"), "inf.tremblay", MAINTENANT));
+            connecter("inf.tremblay", sujet("tremblay"));
+            assertThat(liaisons.contenu).as("une seule liaison, réutilisée").hasSize(1);
+        }
+
+        @Test
+        @DisplayName("un UPN renommé chez le fournisseur suit la même personne : son sujet désigne toujours son compte")
+        void upnRenomme() {
+            connecter("inf.tremblay", sujet("tremblay"));
+            SeConnecterParFederation.Achevement fin = connecter("marie.tremblay-gagnon", sujet("tremblay"));
+            assertThat(fin.etape().session().identifiant()).isEqualTo("inf.tremblay");
+        }
+
+        @Test
+        @DisplayName("un UPN réattribué à une autre personne ne lui ouvre pas le compte de la première")
+        void upnReattribue() {
+            connecter("inf.tremblay", sujet("tremblay"));
+            assertThatThrownBy(() -> connecter("inf.tremblay", sujet("homonyme"))).isInstanceOf(AccesRefuse.class)
+                    .hasMessage("Connexion refusée par le fournisseur d'identités.");
+            assertThat(memoire.journal.contient("revendication de rattachement réattribuée")).isTrue();
+            assertThat(liaisons.contenu).hasSize(1);
+        }
+
+        @Test
+        @DisplayName("une liaison dont le compte n'est plus de l'établissement est refusée, sans retomber sur l'UPN")
+        void liaisonOrpheline() {
+            liaisons.contenu.add(new LiaisonInstitutionnelle(SQ_CN, sujet("ailleurs"), "inf.lavoie", MAINTENANT));
+            assertThatThrownBy(() -> connecter("inf.tremblay", sujet("ailleurs"))).isInstanceOf(AccesRefuse.class);
+            assertThat(memoire.journal.contient("liaison institutionnelle sans compte")).isTrue();
+        }
+
+        @Test
+        @DisplayName("aucune liaison n'est inscrite pour un compte désactivé")
+        void pasDeLiaisonSiRefus() {
+            memoire.comptes.parIdentifiantDeConnexion("inf.tremblay").orElseThrow().desactiver();
+            assertThatThrownBy(() -> connecter("inf.tremblay", sujet("tremblay"))).isInstanceOf(AccesRefuse.class);
+            assertThat(liaisons.contenu).isEmpty();
+        }
+
+        @Test
+        @DisplayName("le même compte peut être lié une fois par émetteur : un nouveau locataire relie sans réattribuer")
+        void autreEmetteur() {
+            liaisons.contenu.add(new LiaisonInstitutionnelle(SQ_CN,
+                    new SujetInstitutionnel("https://ancien-locataire.exemple", "x"), "inf.tremblay", MAINTENANT));
+            assertThat(connecter("inf.tremblay", sujet("tremblay")).etape().session().identifiant())
+                    .isEqualTo("inf.tremblay");
+            assertThat(liaisons.contenu).hasSize(2);
+        }
     }
 
     @Nested
@@ -358,7 +462,7 @@ class SeConnecterParFederationTest {
             assertThatThrownBy(() -> seConnecter.reauthentifier("autre", demande.etat(), demande))
                     .isInstanceOf(AccesRefuse.class);
             assertThat(memoire.journal.contient("réauthentification d'un autre compte")).isTrue();
-            attestations.put("ancien", new IdentiteAttestee("inf.tremblay", MAINTENANT.minus(Duration.ofHours(3)),
+            attestations.put("ancien", new IdentiteAttestee("inf.tremblay", sujet("inf.tremblay"), MAINTENANT.minus(Duration.ofHours(3)),
                     false));
             assertThatThrownBy(() -> seConnecter.reauthentifier("ancien", demande.etat(), demande))
                     .isInstanceOf(AccesRefuse.class);

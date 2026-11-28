@@ -332,3 +332,5 @@ databaseChangeLog:
       file: db/changelog/196-traces-reconstituees.sql
   - include:
       file: db/changelog/197-references-de-gabarit-entieres.sql
+  - include:
+      file: db/changelog/202-liaisons-institutionnelles.sql
