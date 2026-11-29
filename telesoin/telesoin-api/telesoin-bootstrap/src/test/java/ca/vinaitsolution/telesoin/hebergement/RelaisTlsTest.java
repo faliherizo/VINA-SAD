@@ -105,7 +105,10 @@ class RelaisTlsTest {
                 .withEnv("TELESOIN_TLS_PORT_PUBLIC", PORT_PUBLIC)
                 .withEnv("TELESOIN_TLS_RESOLVEUR", "127.0.0.11")
                 .withExposedPorts(8443, 8080)
-                .waitingFor(Wait.forLogMessage(".*start worker process.*", 1).withStartupTimeout(DEMARRAGE));
+                // Une poignée de main TLS réussie, pas seulement « start worker process » au journal : sous charge, la
+                // première requête trouvait encore le port sans le relais prêt, et la réponse revenait en clair.
+                .waitingFor(Wait.forHttps("/").forPort(8443).allowInsecure().forStatusCodeMatching(code -> code < 600)
+                        .withStartupTimeout(DEMARRAGE));
         api.start();
         ui.start();
         relais.start();
