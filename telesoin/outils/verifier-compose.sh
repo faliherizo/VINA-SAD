@@ -34,7 +34,10 @@ while IFS= read -r fichier; do
   fichiers=(-f "$fichier")
   # Une surcharge de déploiement (deploiement/<hôte>/docker-compose.*.yml) ne vaut qu'avec le fichier du dépôt,
   # dont le dossier reste celui du projet : elle se valide ainsi, telle que le serveur l'emploie.
-  if [[ "$fichier" == "$RACINE"/deploiement/*/docker-compose.*.yml ]]; then
+  # Une surcharge à la racine se déclare par la ligne « # surcharge de : docker-compose.yml » (banc HL7, par exemple) :
+  # le nom seul ne la distingue pas d'une composition autonome comme docker-compose.relais.yml.
+  if [[ "$fichier" == "$RACINE"/deploiement/*/docker-compose.*.yml ]] \
+      || grep -qx '# surcharge de : docker-compose.yml' "$fichier"; then
     dossier="$RACINE"
     fichiers=(-f "$RACINE/docker-compose.yml" -f "$fichier")
   fi
