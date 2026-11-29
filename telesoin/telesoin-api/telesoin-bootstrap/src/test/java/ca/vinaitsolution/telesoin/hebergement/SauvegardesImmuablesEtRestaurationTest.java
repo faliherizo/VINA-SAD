@@ -112,6 +112,9 @@ class SauvegardesImmuablesEtRestaurationTest {
         ExecResult sauvegarde = primaire.execInContainer("sauvegarder.sh", "full");
         dureeDeLaSauvegarde = Duration.ofNanos(System.nanoTime() - debut);
         assertThat(sauvegarde.getExitCode()).as(sauvegarde.getStderr() + sauvegarde.getStdout()).isZero();
+        // pgBackRest date la fin de la sauvegarde à la seconde : T1 lu dans la même seconde pouvait la précéder, et la
+        // restauration à T1 ne trouvait aucune sauvegarde achevée avant (erreur 075, sous charge, final34).
+        Thread.sleep(1500);
 
         try (Connection connexion = connexion(primaire)) {
             executer(connexion, "create table activite_apres_sauvegarde (rang int primary key, note text not null)",
