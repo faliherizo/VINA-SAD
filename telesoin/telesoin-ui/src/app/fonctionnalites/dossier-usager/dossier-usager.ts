@@ -10,9 +10,11 @@ import { GraphiqueTendance, PointTendance } from '../../partage/graphique-tendan
 import { SerieParametre, bornesDe } from '../../partage/modeles-dossier';
 import { TuileIndicateur } from '../../partage/tuile-indicateur';
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
+import { ModulesOfferts } from '../../noyau/modules-offerts';
 import { SiModuleOffert } from '../../noyau/si-module-offert';
 import { FormulairesCliniques } from './formulaires-cliniques';
 import { GestionDuSuivi } from './gestion-du-suivi';
+import { PriseEnCharge } from './prise-en-charge';
 import { ServiceDossier } from './service-dossier';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_DOSSIER_USAGER } from './libelles-dossier-usager';
@@ -42,19 +44,61 @@ import { LIBELLES_DOSSIER_USAGER } from './libelles-dossier-usager';
     Echanges,
     SuiviClinique,
     GestionDuSuivi,
+    PriseEnCharge,
     FormulairesCliniques,
     SiModuleOffert,
     DateRegionale,
     BandeauConsignes,
   ],
   template: `
+    @if (telesuivi() === false) {
+      <!--
+        ADR-0166 : sans télésurveillance, hors du périmètre de l'appel d'offres, le dossier de l'usager est celui du
+        soutien à domicile — sa prise en charge, ses consignes, ses échanges, son suivi et ses formulaires.
+      -->
+      <nav class="fil" [attr.aria-label]="t('ecran.dossier-usager.fil-d-ariane')">
+        <a routerLink="/accueil">{{ t('ecran.dossier-usager.accueil') }}</a>
+        <span aria-hidden="true">›</span>
+        <span>{{ t('ecran.dossier-usager.dossier-de-l-usager') }}</span>
+      </nav>
+
+      <ts-bandeau-consignes [usager]="identifiant()" />
+
+      <section class="entete">
+        <div>
+          <h1>{{ t('ecran.dossier-usager.dossier-de-l-usager') }}</h1>
+        </div>
+        <div class="liens-dossier">
+          <a class="ts-bouton ts-bouton--compact" [routerLink]="['/usagers', identifiant(), 'sante']">
+            {{ t('ecran.dossier-usager.ouvrir-le-dossier-de-sante') }}
+          </a>
+          @if (peutLireLaFiche()) {
+            <a class="ts-bouton ts-bouton--compact" [routerLink]="['/usagers', identifiant(), 'fiche']">
+              {{ t('ecran.dossier-usager.ouvrir-la-fiche-de-l-usager') }}
+            </a>
+          }
+        </div>
+      </section>
+
+      <ts-prise-en-charge [usager]="identifiant()" />
+      <ts-echanges
+        *tsSiModuleOffert="'communication'"
+        [identifiantUsager]="identifiant()"
+        [avecRappels]="false"
+        [vueProfessionnelle]="true"
+      />
+      <ts-suivi-clinique [identifiantUsager]="identifiant()" [vueProfessionnelle]="true" />
+      @if (estIntervenant()) {
+        <ts-formulaires-cliniques *tsSiModuleOffert="'questionnaires'" [identifiantUsager]="identifiant()" />
+      }
+    } @else {
     <nav class="fil" [attr.aria-label]="t('ecran.dossier-usager.fil-d-ariane')">
       <a routerLink="/tableau-bord">{{ t('ecran.dossier-usager.tableau-de-bord') }}</a>
       <span aria-hidden="true">›</span>
       <span>{{ t('ecran.dossier-usager.dossier-de-telesuivi') }}</span>
     </nav>
 
-    @if (service.enChargement()) {
+    @if (telesuivi() === null || service.enChargement()) {
       <div class="ts-squelette squelette"></div>
     } @else if (service.refus(); as raison) {
       <div class="ts-carte ts-etat-vide" role="status">
@@ -249,6 +293,7 @@ import { LIBELLES_DOSSIER_USAGER } from './libelles-dossier-usager';
         <ts-formulaires-cliniques *tsSiModuleOffert="'questionnaires'" [identifiantUsager]="identifiant()" />
       }
     }
+    }
   `,
   styles: `
     :host {
@@ -419,6 +464,12 @@ export class DossierUsager {
 
   protected readonly service = inject(ServiceDossier);
   private readonly contexte = inject(ContexteUtilisateur);
+  private readonly modules = inject(ModulesOfferts);
+  /**
+   * La télésurveillance est-elle offerte (ADR-0166)? Vrai : le dossier de télésuivi. Faux : celui du soutien à
+   * domicile. Inconnu : on attend, plutôt que de demander un dossier que le serveur refuserait.
+   */
+  protected readonly telesuivi = computed(() => this.modules.aMontrer('telesurveillance'));
   /** DYN-07 : remplir un formulaire clinique est un acte de l'intervenant, non du pilotage. */
   protected readonly estIntervenant = computed(() => this.contexte.possedeUnDes('ROLE_TS_INTERVENANT'));
   /** La fiche SAD (critère 3.2), sous sa propre permission (GererLaFicheUsager). */
@@ -442,8 +493,12 @@ export class DossierUsager {
   });
 
   constructor() {
+    void this.modules.charger();
     effect(() => {
-      void this.service.charger(this.identifiant());
+      const usager = this.identifiant();
+      if (this.telesuivi() === true) {
+        void this.service.charger(usager);
+      }
     });
   }
 

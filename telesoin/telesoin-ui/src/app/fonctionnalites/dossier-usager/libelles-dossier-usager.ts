@@ -6,6 +6,8 @@
 export const LIBELLES_DOSSIER_USAGER = {
   'ecran.dossier-usager.fil-d-ariane': "Fil d'Ariane",
   'ecran.dossier-usager.tableau-de-bord': 'Tableau de bord',
+  'ecran.dossier-usager.accueil': 'Accueil',
+  'ecran.dossier-usager.dossier-de-l-usager': "Dossier de l'usager",
   'ecran.dossier-usager.dossier-de-telesuivi': 'Dossier de télésuivi',
   'ecran.dossier-usager.acces-refuse': 'Accès refusé',
   'ecran.dossier-usager.revenir-a-l-accueil': "Revenir à l'accueil",

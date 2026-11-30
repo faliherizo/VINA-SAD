@@ -9,6 +9,7 @@ import ca.vinaitsolution.telesoin.application.questionnaire.RemplirUnFormulaire;
 import ca.vinaitsolution.telesoin.application.identite.PlafondDesLicences;
 import ca.vinaitsolution.telesoin.application.identite.CumulDesRolesDeDepart;
 import ca.vinaitsolution.telesoin.application.identite.ReglesDesComptes;
+import ca.vinaitsolution.telesoin.application.suivi.ConsulterLaPriseEnCharge;
 import ca.vinaitsolution.telesoin.application.suivi.OuvrirUnePriseEnCharge;
 import ca.vinaitsolution.telesoin.application.tenant.GererLesContrats;
 import ca.vinaitsolution.telesoin.domain.conservation.DepotArchives;
@@ -577,6 +578,13 @@ public class ConfigurationCasDUtilisation {
     public OuvrirUnePriseEnCharge ouvrirUnePriseEnCharge(DepotEpisodesSuivi depotEpisodes, DepotUsagers depotUsagers,
                                                          DepotOrganisation depotOrganisation, Clock horloge) {
         return new OuvrirUnePriseEnCharge(depotEpisodes, depotUsagers, depotOrganisation, horloge);
+    }
+
+    @Bean
+    public ConsulterLaPriseEnCharge consulterLaPriseEnCharge(DepotEpisodesSuivi depotEpisodes,
+                                                             PorteeDuDossier porteeDuDossier,
+                                                             DepotOrganisation depotOrganisation) {
+        return new ConsulterLaPriseEnCharge(depotEpisodes, porteeDuDossier, depotOrganisation);
     }
 
     @Bean

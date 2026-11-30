@@ -40,7 +40,7 @@ public final class CyclesDeVieDEssai implements DepotCyclesDeVie {
 
     public CyclesDeVieDEssai(Clock horloge) {
         CatalogueDesModules modules = CatalogueDesModules.constituer(List.of(
-                DescripteurDeModule.declarer("telesurveillance", "1", Set.of(), Set.of("tache"), true)
+                DescripteurDeModule.declarer("prise-en-charge", "1", Set.of(), Set.of("tache"), true)
                         .avecPermissions("taches.gerer"),
                 DescripteurDeModule.declarer("dossier-sante", "1", Set.of(), Set.of("sante"), true)
                         .avecPermissions("dossier.consigner")));

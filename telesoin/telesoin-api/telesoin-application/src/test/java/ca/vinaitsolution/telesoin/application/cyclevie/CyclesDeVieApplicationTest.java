@@ -115,7 +115,7 @@ class CyclesDeVieApplicationTest {
         };
         CyclesDeVie enConcurrence = new CyclesDeVie(List.of(CycleDeVieDesTaches.DECLARATION), quiRefuse,
                 CatalogueDesModules.constituer(List.of(
-                        ca.vinaitsolution.telesoin.domain.plateforme.DescripteurDeModule.declarer("telesurveillance", "1",
+                        ca.vinaitsolution.telesoin.domain.plateforme.DescripteurDeModule.declarer("prise-en-charge", "1",
                                 Set.of(), Set.of("tache"), true).avecPermissions("taches.gerer"))),
                 Clock.fixed(Instant.EPOCH, ZoneOffset.UTC));
 

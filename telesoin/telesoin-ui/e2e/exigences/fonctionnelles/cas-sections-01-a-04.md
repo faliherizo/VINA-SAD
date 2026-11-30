@@ -121,6 +121,7 @@ Reste : format, transport et nomenclature réels d'I-CLSC (QR-24); essai contre 
 | EF-2.7-1 | pilote | `/continuite` | Remplacer inf.tremblay le 2026-11-25 à 09:00 par inf.gagnon, sans puis avec motif d'acceptation | Les remplaçants bloqués ne sont pas proposés; **refus** : « acceptez les avertissements »; puis l'intervention passe (1 restante). |
 | EF-2.7-2 | pilote | `/continuite` | Transfert en bloc de inf.tremblay à inf.tremblay, puis à inf.gagnon, aperçu, puis transfert | **Refus** : « d'un intervenant à un autre »; aperçu : tâches et plan passent, « 4 élément(s) passent, 1 reste(nt) en place »; transfert inscrit aux transferts récents. |
 | EF-2.7-3 | intervenant | — | Ouvrir `/continuite` | **Refus** : renvoyé à l'accueil (« Bonjour »). |
+| EF-2.7-4 | intervenant | Établissement sans télésurveillance ni objets connectés (addenda no 1, réponse 14; ADR-0166); `/usagers/{usager}` | Ouvrir la prise en charge sans équipe, puis avec « Équipe de télésuivi A » | « Dossier de l'usager », sans dossier de télésuivi ni appel à son API; « Aucune équipe ne prend encore cet usager en charge. »; **refus** : « Choisissez l'équipe »; puis « Prise en charge ouverte » et « Équipe responsable : Équipe de télésuivi A ». |
 
 ---
 
@@ -338,7 +339,7 @@ déjà compté ainsi le 2026-11-24. 5 cas non applicables sont sautés.
 | 2.4 | ✅ | EF-2.4-1 à 4 | 4 ✅ |
 | 2.5 | ✅ | EF-2.5-1 à 4 | 4 ✅ |
 | 2.6 | 🟡 | EF-2.6-1, 2; EF-2.6-3 (NA) | 2 ✅, 1 NA |
-| 2.7 | ✅ | EF-2.7-1 à 3 | 3 ✅ |
+| 2.7 | ✅ | EF-2.7-1 à 4 | 4 ✅ |
 | 3.1 | 🟡 | EF-3.1-1 à 6 | 6 ✅ |
 | 3.2 | ✅ | EF-3.2-1 à 4 | 4 ✅ |
 | 3.3 | ✅ | EF-3.3-1 à 4 | 4 ✅ |

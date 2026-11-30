@@ -716,7 +716,7 @@ interface Options {
 
 /** Modules que la version déclare (ConfigurationModules), socle compris. */
 const MODULES_DECLARES: readonly string[] = [
-  'plateforme', 'referentiel', 'identite', 'modele', 'organisation', 'usager', 'questionnaires',
+  'plateforme', 'referentiel', 'identite', 'modele', 'organisation', 'usager', 'questionnaires', 'prise-en-charge',
   'telesurveillance', 'dossier-sante', 'education', 'espace-usager', 'objets-connectes',
   'communication', 'rapports', 'ia-assistance', 'demandes', 'conservation', 'horaires', 'planification',
   'services-rendus', 'charges', 'partenaires',
@@ -1958,7 +1958,8 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
   const modules = new Map<string, { cle: string; socle: boolean; actif: boolean; du: string | null; au: string | null; dependances: string[] }>([
     ['identite', { cle: 'identite', socle: true, actif: true, du: null, au: null, dependances: ['plateforme'] }],
     ['plateforme', { cle: 'plateforme', socle: true, actif: true, du: null, au: null, dependances: [] }],
-    ['telesurveillance', { cle: 'telesurveillance', socle: false, actif: true, du: '2026-11-16', au: null, dependances: ['questionnaires', 'usager'] }],
+    ['prise-en-charge', { cle: 'prise-en-charge', socle: false, actif: true, du: '2026-11-16', au: null, dependances: ['usager'] }],
+    ['telesurveillance', { cle: 'telesurveillance', socle: false, actif: true, du: '2026-11-16', au: null, dependances: ['communication', 'dossier-sante'] }],
     ['usager', { cle: 'usager', socle: false, actif: true, du: '2026-11-16', au: null, dependances: ['organisation'] }],
     ['education', { cle: 'education', socle: false, actif: false, du: null, au: null, dependances: ['usager'] }],
     ['ia-assistance', { cle: 'ia-assistance', socle: false, actif: true, du: '2026-11-16', au: null, dependances: ['usager'] }],
@@ -2779,6 +2780,22 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
 
   await page.route('**/api/organisation/mes-equipes', async (route) => {
     await route.fulfill({ json: [ORGANISATION_SIMULEE.equipes[0]] as object });
+  });
+
+  // ADR-0166 — la prise en charge d'un usager par une équipe : aucune, puis celle que l'essai ouvre.
+  let priseEnCharge: Record<string, unknown> | null = null;
+  await page.route('**/api/suivis/*/prise-en-charge', async (route) => {
+    if (route.request().method() === 'POST') {
+      const { equipe } = route.request().postDataJSON() as { equipe: string };
+      const choisie = ORGANISATION_SIMULEE.equipes.find((une) => une.identifiant === equipe);
+      priseEnCharge = {
+        episode: 'ep-prise-en-charge', equipe, libelleEquipe: choisie?.libelle ?? null, libelleEtat: 'Actif',
+        depuis: '2026-11-30T15:00:00Z',
+      };
+      await route.fulfill({ status: 201, json: { episode: 'ep-prise-en-charge' } });
+      return;
+    }
+    await (priseEnCharge ? route.fulfill({ json: priseEnCharge }) : route.fulfill({ status: 204 }));
   });
 
   await page.route('**/api/organisation/equipes**', async (route) => {

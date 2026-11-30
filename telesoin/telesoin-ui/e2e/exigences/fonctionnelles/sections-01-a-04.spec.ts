@@ -640,6 +640,24 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
     await expect(page.getByRole('list', { name: 'Transferts récents' })).toContainText(attendu(cas, 'fait'));
     await verifierLEtat(page, cas, 'transfert exécuté');
   },
+  'EF-2.7-4': async (page, cas) => {
+    // Addenda no 1, réponse 14 (ADR-0166) : sans télésurveillance, le dossier de l'usager est celui du SAD.
+    await expect(page.getByRole('heading', { level: 1, name: "Dossier de l'usager" })).toBeVisible();
+    await expect(page.getByText('Dossier de télésuivi')).toHaveCount(0);
+    await expect(page.getByText('Taux de transmission')).toHaveCount(0);
+    const priseEnCharge = page.getByRole('region', { name: 'Prise en charge' });
+    await expect(priseEnCharge).toContainText(attendu(cas, 'aucune'));
+    await verifierLEtat(page, cas, 'aucune prise en charge');
+    await bouton(priseEnCharge, 'Ouvrir la prise en charge').click();
+    await expect(priseEnCharge.getByRole('alert')).toHaveText(refus(cas));
+    await verifierLEtat(page, cas, 'équipe manquante');
+    await priseEnCharge.getByLabel("Équipe qui prend l'usager en charge").selectOption({ label: valeur(cas, 'equipe') });
+    await bouton(priseEnCharge, 'Ouvrir la prise en charge').click();
+    await expect(messages(page)).toContainText(attendu(cas, 'ouverte'));
+    await expect(priseEnCharge).toContainText(attendu(cas, 'responsable'));
+    await expect(bouton(priseEnCharge, 'Ouvrir la prise en charge')).toHaveCount(0);
+    await verifierLEtat(page, cas, 'prise en charge ouverte');
+  },
 
   // 3.1 — Index patient et doublons
   'EF-3.1-1': async (page, cas) => {

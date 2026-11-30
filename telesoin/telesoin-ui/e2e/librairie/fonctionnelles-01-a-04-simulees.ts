@@ -63,6 +63,11 @@ function pageDe(elements: readonly object[]): object {
 
 /** Options de la doublure générale pour chaque situation de notes que les cas éprouvent. */
 export const SITUATIONS_DE_NOTES: Readonly<Record<string, OptionsDeSimulation>> = {
+  // Addenda no 1, réponse 14 (ADR-0166) : un établissement sans télésurveillance ni objets connectés.
+  sansTelesurveillance: {
+    modulesInactifs: ['telesurveillance', 'objets-connectes', 'espace-usager', 'ia-assistance'],
+    ecransFermes: ['/tableau-bord', '/cohorte', '/protocoles', '/interpretations', '/horaire-des-rappels'],
+  },
   unTypePermis: {
     typesPermis: [{ identifiant: TYPE_APPEL, code: 'APPEL_TELEPHONIQUE', libelle: 'Appel téléphonique',
       motifDeCorrectionExige: false }],

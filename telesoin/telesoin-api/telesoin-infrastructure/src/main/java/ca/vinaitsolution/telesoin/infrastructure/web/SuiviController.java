@@ -2,10 +2,8 @@ package ca.vinaitsolution.telesoin.infrastructure.web;
 
 import ca.vinaitsolution.telesoin.application.consentement.GererConsentements;
 import ca.vinaitsolution.telesoin.application.suivi.GererEpisodeSuivi;
-import ca.vinaitsolution.telesoin.application.suivi.OuvrirUnePriseEnCharge;
 import ca.vinaitsolution.telesoin.domain.consentement.PorteeConsentement;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
-import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.suivi.EtatSuivi;
 import ca.vinaitsolution.telesoin.infrastructure.securite.FournisseurContexte;
@@ -37,35 +35,15 @@ import org.springframework.web.bind.annotation.RestController;
 public class SuiviController {
 
     private final GererEpisodeSuivi gererEpisodeSuivi;
-    private final OuvrirUnePriseEnCharge ouvrirUnePriseEnCharge;
     private final GererConsentements gererConsentements;
     private final FournisseurContexte fournisseurContexte;
 
     public SuiviController(GererEpisodeSuivi gererEpisodeSuivi,
-                           OuvrirUnePriseEnCharge ouvrirUnePriseEnCharge,
                            GererConsentements gererConsentements,
                            FournisseurContexte fournisseurContexte) {
         this.gererEpisodeSuivi = gererEpisodeSuivi;
-        this.ouvrirUnePriseEnCharge = ouvrirUnePriseEnCharge;
         this.gererConsentements = gererConsentements;
         this.fournisseurContexte = fournisseurContexte;
-    }
-
-    /** L'équipe responsable d'une prise en charge sans télésurveillance (ADR-0166). */
-    public record DemandePriseEnCharge(@NotNull UUID equipe) {
-    }
-
-    /** Une prise en charge ouverte : l'identifiant de son épisode. */
-    public record PriseEnChargeOuverte(UUID episode) {
-    }
-
-    @PostMapping("/{identifiantUsager}/prise-en-charge")
-    @ResponseStatus(HttpStatus.CREATED)
-    public PriseEnChargeOuverte ouvrirUnePriseEnCharge(HttpServletRequest requete, @PathVariable UUID identifiantUsager,
-                                                       @Valid @RequestBody DemandePriseEnCharge demande) {
-        ContexteAutorisation contexte = fournisseurContexte.depuis(requete);
-        return new PriseEnChargeOuverte(ouvrirUnePriseEnCharge.executer(contexte,
-                new IdentifiantUsager(identifiantUsager), new IdentifiantEquipe(demande.equipe())));
     }
 
     public record DemandeSuspension(@NotBlank String motif) {

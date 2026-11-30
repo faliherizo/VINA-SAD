@@ -1,6 +1,6 @@
 # ADR-0166 — Prise en charge SAD indépendante de la télésurveillance
 
-- **Statut** : Accepté, en cours de réalisation (US-565).
+- **Statut** : Accepté, réalisé (US-565, 2026-11-30).
 - **Date** : 2026-11-30
 - **Exigences** : addenda no 1, réponse 14 (télésurveillance et objets connectés hors périmètre); Contrat 13.03 d)
   (un module désactivé à la demande de l'établissement n'est pas un retrait de fonctionnalité, réponse 4); critères
@@ -58,6 +58,30 @@ les rapports. Pour les deux établissements de l'appel d'offres, il fallait l'ac
    - les colonnes du protocole de l'épisode deviennent facultatives.
    Un établissement qui avait la télésurveillance la garde : rien ne change pour lui.
 
+## Réalisation : ce que le code a demandé de plus
+
+L'essai d'architecture « une classe n'emprunte que les modules que le sien requiert » a révélé un couplage plus profond
+que le catalogue : 91 emprunts de code du SAD vers la télésurveillance. Ils ont été levés ainsi :
+
+- **le module est le bon propriétaire** : le dossier de télésuivi (`dossier`), l'aide à l'interprétation
+  (`interpretation`) et les rappels de mesures (nouveau contexte `rappel`, extrait de `communication`) passent à la
+  télésurveillance, qui dépend désormais de `dossier-sante` et de `communication` — c'est le module facultatif qui
+  s'appuie sur le cœur, non l'inverse. Leurs permissions suivent : `telesurveillance.interpretations.*`,
+  `telesurveillance.consentement-aide.gerer`, `telesurveillance.rappels.*` (migration 204). `ia-assistance` requiert
+  la télésurveillance;
+- **un port facultatif, garni à la composition** : la chronologie du dossier reçoit mesures, alertes et synthèses par
+  `VoletsFacultatifsDeLaChronologie` (réalisé par `VoletsDuTelesuivi`), la volumétrie ses compteurs d'alertes et de
+  parc par `CompteursFacultatifs`, l'import de démarrage les protocoles publiés par `ProtocolesPublies`. La racine de
+  composition ne les lit que si le module est offert; sinon, rien, et les données restent en base;
+- **les rapports** déclarent le module qu'ils lisent (`TypeRapport.moduleRequis`) : adhésion et alertes exigent la
+  télésurveillance, le parc les objets connectés; ils ne sont alors ni offerts ni produits;
+- `dossier-sante` déclare `questionnaires` (formulaires cliniques), qu'il tenait jusque-là de la télésurveillance;
+- **ouvrir et lire une prise en charge** : `OuvrirUnePriseEnCharge`, `ConsulterLaPriseEnCharge`,
+  `POST`/`GET /api/suivis/{usager}/prise-en-charge`; l'import de démarrage accepte une équipe sans protocole, et refuse
+  un protocole quand la télésurveillance n'est pas offerte. À l'écran, sans télésurveillance, le dossier de l'usager
+  est celui du SAD : consignes, prise en charge, échanges, suivi clinique, formulaires — sans appel à l'API du
+  télésuivi.
+
 ## Conséquences
 
 - La télésurveillance et les objets connectés se **désactivent** sans toucher au SAD. Les deux établissements de
@@ -67,10 +91,20 @@ les rapports. Pour les deux établissements de l'appel d'offres, il fallait l'ac
 - Les clés de permission changent (`prise-en-charge.taches.gerer`, etc.). Interface, essais, rôles de départ et
   libellés sont mis à jour dans le même changement.
 - Un essai d'architecture vérifie qu'aucun module du SAD ne dépend, directement ou non, de `telesurveillance` ni
-  d'`objets-connectes`.
+  d'`objets-connectes` (seules leurs extensions, `espace-usager` et `ia-assistance`, le peuvent).
+- **Limite** : suspendre ou clore une prise en charge se fait encore depuis le bloc « gestion du suivi » du dossier de
+  télésuivi, qui lit appareils et alertes; dans un établissement sans télésurveillance, la clôture passe par l'API
+  (`/api/suivis/{usager}/cloture`) sans écran dédié. À reprendre avec la fin d'épisode (US-411).
 
 ## Preuves
 
-À compléter à la fin de US-565 : essais du domaine (épisode sans protocole), essais d'application (garde du
-protocole), essai d'architecture des dépendances, migration 204 éprouvée sur PostgreSQL réel, e2e d'un établissement
-sans télésurveillance (dossier, plans, tâches, tournée, rapports).
+- Domaine : `InvariantsDuDomaineTest` (prise en charge sans protocole, protocole incomplet refusé),
+  `ControleDuDemarrageTest` (équipe seule, télésuivi non offert).
+- Application : `OuvrirUnePriseEnChargeTest`, `ConsulterLaPriseEnChargeTest`, `ProduireUnRapportTest` (rapports des
+  modules facultatifs), `ConsulterVolumetrieTest` (sans modules facultatifs), `ImporterLesDonneesDeDemarrageTest`.
+- Composition : `CompteursDesModulesFacultatifsTest`; architecture : `ModulesDeclaresArchitectureTest` (dépendances
+  du code et SAD sans télésurveillance), `NavigationParPermissionTest`, `PermissionsDesModelesTest`.
+- PostgreSQL réel : `PriseEnChargeSansTelesurveillanceSurPostgresTest` — migration 204 sur base neuve, prise en charge
+  ouverte et lue, chronologie lue, interprétations et rapport du parc introuvables (404).
+- Interface : `prise-en-charge.spec.ts` (Karma); e2e EF-2.7-4 (établissement sans télésurveillance, cas écrit dans
+  `cas-sections-01-a-04.md`, données JSON).
