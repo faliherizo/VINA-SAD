@@ -50,42 +50,6 @@
     },
     {
       "surface": "WEB",
-      "chemin": "/taches",
-      "titre": "Follow-up tasks",
-      "pourQui": "Care worker, clinical manager, enrolment agent, storekeeper",
-      "etapes": [
-        {
-          "titre": "What the screen is for",
-          "texte": "What remains to be done for the cohort, from most urgent to least pressing."
-        },
-        {
-          "titre": "Open a task",
-          "texte": "“Open a task”: the patient, what needs to be done and the due date, then “Open the task”. The task goes to the team responsible for this patient's episode."
-        },
-        {
-          "titre": "Move it forward",
-          "texte": "The actions on the row are those of your establishment's life cycle, and only those you have permission to take (by default “Start”, “Finish”, “Cancel…”). An action marked “…” first asks for a reason. “Reassign…” gives the task to another person, with a reason: required by default, optional if your establishment has set it that way (setting “tacheMotifDeReassignationExige”). The reassignment is recorded in the task history."
-        },
-        {
-          "titre": "Document completion",
-          "texte": "“Finish…” opens “Document completion” above the list: the finding (required, 2000 characters at most), the actual duration in minutes (optional, from 1 to 1440) and the date and time of completion, in your establishment's time — the present moment by default, never in the future. “Finish and record” completes the task; the note is recorded in the history with your name and can no longer be changed. Whatever prevents submission is spelled out under the fields, which you do not have to re-enter."
-        },
-        {
-          "titre": "View the history",
-          "texte": "“History” on a task's row: the opening, then each action, in order — the starting and ending status, who took it, when, and the reason entered. A “Reassignment” says to whom the task was assigned and to whom it is now assigned (“the team” if it goes back to the team alone), who decided it, when and why. The action that completed the task carries its “Completion”: the date and time, the actual duration if it was noted, and the finding. Nothing in it can be erased or corrected. A task opened before the history was kept shows only its beginning, and the screen says so."
-        },
-        {
-          "titre": "Reconcile a field entry",
-          "texte": "A “Offline entry to reconcile” task is created when an entry made without a network could not be applied when the network came back. “Reconcile the entry” opens, side by side, what the worker entered and what the server knows about the visit. “Apply the entry” adds it to the record under the displayed version of the service: if someone has changed it in the meantime, nothing is applied and the screen reloads. “Discard the entry…” asks for a reason, which the worker will be able to read. The decision is taken only once, remains recorded and completes the task; the entry itself is never erased."
-        },
-        {
-          "titre": "If you run into difficulty",
-          "texte": "“No task”: nothing matches the criteria. The status filter is set to “To do” by default; “All” and “Late only” broaden or narrow the list."
-        }
-      ]
-    },
-    {
-      "surface": "WEB",
       "chemin": "/protocoles",
       "titre": "Remote monitoring protocols",
       "pourQui": "Clinical manager",
@@ -105,34 +69,6 @@
         {
           "titre": "If you run into difficulty",
           "texte": "A protocol without parameters collects nothing; without rules, it collects without ever flagging anything. The code must remain short and stable: it will appear in the records."
-        }
-      ]
-    },
-    {
-      "surface": "WEB",
-      "chemin": "/import-de-demarrage",
-      "titre": "Start-up record import",
-      "pourQui": "Facility administration",
-      "etapes": [
-        {
-          "titre": "What the screen is for",
-          "texte": "At start-up, bring in the clients and the follow-up that makes their starting record — published protocol, version and responsible team — from a file in the Télésoin format. The format is Télésoin's, not that of a source system: each extraction is mapped to these columns. Consents and addresses are not brought in: a consent is collected from the person, and addresses are entered in the record, with their reference lists."
-        },
-        {
-          "titre": "Prepare the file",
-          "texte": "“Download the template” gives the header and an example row. Required: nam, nom, prenom, date_de_naissance (YYYY-MM-DD). Optional: telephone, courriel. To open a follow-up: protocole, version_protocole and equipe (identifier of the responsible team), all three together. An unknown column makes the whole file rejected: nothing is silently ignored."
-        },
-        {
-          "titre": "Simulate, then run",
-          "texte": "“Simulate” checks each row and matches it against the registry without writing anything. “Run the import” is offered only after simulating the same file; it creates the new records and opens the follow-ups in a single transaction, then keeps its report. Replaying the same file creates nothing more: each person is found by their health insurance number, and an identical follow-up already open is not reopened."
-        },
-        {
-          "titre": "Read the report",
-          "texte": "The counts say how many records are new, found, to resolve or rejected, and how many follow-ups were opened. “Rows to review” gives, by row number in the file, the reason for a rejection (required field empty, invalid or duplicate number, unreadable date, unpublished protocol, unknown team) or for a decision to make. A “To resolve” row wrote nothing: the registry record differs from the file (the differing fields are named), or another follow-up is open. “Open the record” leads to the record to resolve it; then replay the file."
-        },
-        {
-          "titre": "Find an import again",
-          "texte": "“Completed imports” lists the facility's imports, most recent first; “View” reopens the report, “CSV” downloads it. A simulation leaves no report. Each simulation, run and consultation is recorded in the log."
         }
       ]
     },

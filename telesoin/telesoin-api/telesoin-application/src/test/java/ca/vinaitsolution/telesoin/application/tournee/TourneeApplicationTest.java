@@ -486,7 +486,7 @@ class TourneeApplicationTest {
         @DisplayName("le conflit reste inscrit même si la tâche de réconciliation ne peut pas s'ouvrir")
         void conflitSansTache() {
             refusDeLaConfirmation = new RegleMetierViolee("Ce service est déjà confirmé.");
-            refusDeLaTache = new AccesRefuse("Permission requise absente : telesurveillance.taches.gerer");
+            refusDeLaTache = new AccesRefuse("Permission requise absente : prise-en-charge.taches.gerer");
 
             VueResultat resultat = seul(confirmation(UUID.randomUUID(), VISITE, 0));
 

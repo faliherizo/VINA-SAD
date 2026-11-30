@@ -61,8 +61,8 @@ class PorteeDesListesTest {
 
     private static final String ALERTES = "telesurveillance.alertes.consulter";
     private static final String COHORTE = "telesurveillance.cohorte.consulter";
-    private static final String TACHES = "telesurveillance.taches.consulter";
-    private static final String COMPTER = "telesurveillance.taches.compter";
+    private static final String TACHES = "prise-en-charge.taches.consulter";
+    private static final String COMPTER = "prise-en-charge.taches.compter";
     private static final String DOSSIER = "dossier-sante.dossier.consulter";
     private static final Set<String> LECTURES = Set.of(ALERTES, COHORTE, TACHES, COMPTER, DOSSIER);
 
@@ -181,7 +181,7 @@ class PorteeDesListesTest {
                 new GererLesTaches.Regles(cyclesDEssai.cycles(), etablissement -> true,
                         etablissement -> HORLOGE), HORLOGE);
         ContexteAutorisation auteur = new ContexteAutorisation("pilote", CAPITALE, Set.of(),
-                Set.of(Role.ROLE_TS_INTERVENANT)).avecPermissions(Set.of("telesurveillance.taches.gerer"));
+                Set.of(Role.ROLE_TS_INTERVENANT)).avecPermissions(Set.of("prise-en-charge.taches.gerer"));
         for (IdentifiantUsager usager : Set.of(DE_L_EST, DE_L_OUEST, DU_NORD, SANS_EQUIPE)) {
             gerer.ouvrir(auteur, new GererLesTaches.CommandeOuverture(usager, "Rappeler",
                     MAINTENANT.plus(Duration.ofDays(1)), null, OrigineTache.MANUELLE, null));

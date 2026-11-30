@@ -1700,7 +1700,7 @@
         {"faire": "remplir", "champ": "Action de la transition 6", "valeur": "Soumettre au médecin"},
         {"faire": "choisir", "champ": "État de départ de la transition 6", "valeur": "A_VALIDER"},
         {"faire": "choisir", "champ": "État d’arrivée de la transition 6", "valeur": "FAITE"},
-        {"faire": "remplir", "champ": "Permission de la transition 6", "valeur": "telesurveillance.taches.gerer"},
+        {"faire": "remplir", "champ": "Permission de la transition 6", "valeur": "prise-en-charge.taches.gerer"},
         {"faire": "cliquer", "nom": "Publier la version 2"},
         {"faire": "titre", "texte": "Version 2 en vigueur"},
         {"faire": "voir", "texte": "Soumettre au médecin : À valider par le médecin → Faite"},

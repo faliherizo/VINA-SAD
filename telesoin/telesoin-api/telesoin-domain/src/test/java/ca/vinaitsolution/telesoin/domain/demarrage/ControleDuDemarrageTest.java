@@ -58,6 +58,7 @@ class ControleDuDemarrageTest {
         private final Map<String, Usager> usagers = new HashMap<>();
         private final Map<IdentifiantUsager, EpisodeSuivi> suivis = new HashMap<>();
         private final Set<IdentifiantUsager> archives = new HashSet<>();
+        private boolean telesuiviOffert = true;
 
         Usager inscrire(String nam, String nom, String telephone) {
             Usager usager = Usager.inscrire(ICI, new Usager.Identite(new NumeroAssuranceMaladie(nam), nom, "Louise",
@@ -84,6 +85,11 @@ class ControleDuDemarrageTest {
         @Override
         public boolean estArchive(IdentifiantUsager usager) {
             return archives.contains(usager);
+        }
+
+        @Override
+        public boolean telesuiviOffert() {
+            return telesuiviOffert;
         }
 
         @Override
@@ -253,6 +259,16 @@ class ControleDuDemarrageTest {
             String inconnue = UUID.randomUUID().toString();
             assertThat(une(avec(louise(), "equipe", inconnue)).raison())
                     .isEqualTo("L'équipe « " + inconnue + " » n'existe pas dans l'établissement, ou n'est plus active.");
+        }
+
+        @Test
+        @DisplayName("ADR-0166 : sans télésurveillance offerte, une ligne ne demande pas de protocole")
+        void telesuiviNonOffert() {
+            registre.telesuiviOffert = false;
+
+            assertThat(une(avecSuivi(louise(), "2", EQUIPE.toString())).raison())
+                    .startsWith("La télésurveillance n'est pas offerte à l'établissement");
+            assertThat(une(avec(louise(), "equipe", EQUIPE.toString())).suivi()).isEqualTo(IssueDuSuivi.OUVERTURE);
         }
 
         @Test

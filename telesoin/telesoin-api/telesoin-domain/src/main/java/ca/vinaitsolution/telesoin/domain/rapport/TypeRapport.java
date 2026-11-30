@@ -1,6 +1,8 @@
 package ca.vinaitsolution.telesoin.domain.rapport;
 
+import ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Catalogue des rapports offerts (section 8 : « la production de rapports »).
@@ -19,6 +21,7 @@ import java.util.List;
  */
 public enum TypeRapport {
 
+
     ACTIVITE_CLINIQUE("activite_clinique", "Activité clinique par équipe",
             "Charge d'intervention documentée, par équipe et par type d'intervention.", List.of(
             new ColonneRapport("equipe", "Équipe responsable de l'épisode", "texte"),
@@ -27,7 +30,7 @@ public enum TypeRapport {
             new ColonneRapport("duree_totale_minutes", "Durée cumulée", "entier"),
             new ColonneRapport("usagers_rejoints", "Usagers distincts touchés", "entier"))),
 
-    ADHESION("adhesion", "Adhésion au protocole",
+    ADHESION(Modules.TELESURVEILLANCE, "adhesion", "Adhésion au protocole",
             "Occurrences attendues et leur devenir, par protocole. Distingue le défaut d'adhésion "
                     + "du défaut de connectivité — la réponse à donner n'est pas la même.", List.of(
             new ColonneRapport("code_protocole", "Protocole appliqué", "texte"),
@@ -39,7 +42,7 @@ public enum TypeRapport {
             new ColonneRapport("taux_transmission_pourcent", "Part des occurrences satisfaites",
                     "décimal"))),
 
-    ALERTES("alertes", "Alertes et délais de prise en charge",
+    ALERTES(Modules.TELESURVEILLANCE, "alertes", "Alertes et délais de prise en charge",
             "Volume, niveaux, délais de prise en charge et part de faux positifs.", List.of(
             new ColonneRapport("niveau", "INFORMATION, VIGILANCE, URGENTE ou CRITIQUE", "texte"),
             new ColonneRapport("generees", "Alertes générées sur la période", "entier"),
@@ -66,7 +69,7 @@ public enum TypeRapport {
             new ColonneRapport("percentile_75_heures", "75e percentile du délai", "décimal"),
             new ColonneRapport("percentile_90_heures", "90e percentile du délai", "décimal"))),
 
-    PARC("parc", "État du parc d'appareils",
+    PARC(Modules.OBJETS_CONNECTES, "parc", "État du parc d'appareils",
             "Répartition des appareils par famille et par état, et rotation constatée.", List.of(
             new ColonneRapport("famille", "Famille d'appareil", "texte"),
             new ColonneRapport("etat", "État logistique", "texte"),
@@ -80,16 +83,32 @@ public enum TypeRapport {
             new ColonneRapport("occurrences", "Nombre d'exécutions", "entier"),
             new ColonneRapport("auteurs_distincts", "Auteurs distincts", "entier")));
 
+    private final CleDeModule moduleRequis;
     private final String code;
     private final String titre;
     private final String description;
     private final List<ColonneRapport> colonnes;
 
     TypeRapport(String code, String titre, String description, List<ColonneRapport> colonnes) {
+        this(null, code, titre, description, colonnes);
+    }
+
+    /**
+     * Un rapport qui ne lit que les faits d'un module facultatif (ADR-0166) : il n'est offert qu'aux établissements
+     * qui ont ce module. Les autres le lisent dans le seul module des rapports.
+     */
+    TypeRapport(CleDeModule moduleRequis, String code, String titre, String description,
+                List<ColonneRapport> colonnes) {
+        this.moduleRequis = moduleRequis;
         this.code = code;
         this.titre = titre;
         this.description = description;
         this.colonnes = List.copyOf(colonnes);
+    }
+
+    /** Le module facultatif dont le rapport lit les faits, s'il en a un. */
+    public Optional<CleDeModule> moduleRequis() {
+        return Optional.ofNullable(moduleRequis);
     }
 
     public String code() {
@@ -109,5 +128,11 @@ public enum TypeRapport {
     }
 
     public record ColonneRapport(String nom, String description, String type) {
+    }
+
+    /** Modules facultatifs que lisent certains rapports; une classe à part, qu'un énuméré peut citer. */
+    private static final class Modules {
+        static final CleDeModule TELESURVEILLANCE = new CleDeModule("telesurveillance");
+        static final CleDeModule OBJETS_CONNECTES = new CleDeModule("objets-connectes");
     }
 }

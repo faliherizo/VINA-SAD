@@ -195,7 +195,7 @@ class PermissionsDynamiquesSurPostgresTest extends SurPostgresReel {
 
         String cree = mvc.perform(en(post(ROLES), etablissement, "admin", ADMIN).content("""
                         {"code":"SUIVI_EST","libelle":"Suivi de l'Est","permissions":["telesurveillance.alertes.consulter",
-                        "telesurveillance.cohorte.consulter","telesurveillance.taches.consulter",
+                        "telesurveillance.cohorte.consulter","prise-en-charge.taches.consulter",
                         "dossier-sante.dossier.consulter"]}"""))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         String id = json.readTree(cree).get("id").asText();

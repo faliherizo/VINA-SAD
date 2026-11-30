@@ -58,13 +58,13 @@ import java.util.stream.Collectors;
  */
 public class GererLesTaches {
 
-    private static final String CONSULTER = "telesurveillance.taches.consulter";
+    private static final String CONSULTER = "prise-en-charge.taches.consulter";
 
     private final DepotTaches depot;
     private final DepotEpisodesSuivi depotEpisodes;
     private final PorteeDesEquipes portee;
     private final DepotUsagers depotUsagers;
-    private static final String GERER = "telesurveillance.taches.gerer";
+    private static final String GERER = "prise-en-charge.taches.gerer";
 
     private final CyclesDeVie cycles;
     private final MotifDeReassignation motifDeReassignation;
@@ -187,7 +187,7 @@ public class GererLesTaches {
 
     @Journalise(ActeJournalise.OUVRIR_TACHE)
     public String ouvrir(ContexteAutorisation contexte, CommandeOuverture commande) {
-        contexte.exigerPermission("telesurveillance.taches.gerer",
+        contexte.exigerPermission("prise-en-charge.taches.gerer",
                 Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_PARC);
 
         if (commande.faitDeclencheur() != null) {
@@ -235,7 +235,7 @@ public class GererLesTaches {
      */
     @Journalise(ActeJournalise.OUVRIR_TACHE)
     public String ouvrirPourLEquipe(ContexteAutorisation contexte, CommandeDEquipe commande) {
-        contexte.exigerPermission("telesurveillance.taches.gerer",
+        contexte.exigerPermission("prise-en-charge.taches.gerer",
                 Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_PARC);
         if (commande.equipe() == null) {
             throw new RegleMetierViolee("Une tâche confiée à une équipe nomme cette équipe.");
@@ -422,10 +422,10 @@ public class GererLesTaches {
         // Mêmes habilitations que la file : montrer une file sans ses compteurs, ou l'inverse,
         // produit un écran dont la moitié est refusée — et l'utilisateur en conclut une panne.
         // L'extraction n'y figure plus (DYN-09) : la porte du transport la lui refusait déjà.
-        contexte.exigerPermission("telesurveillance.taches.compter",
+        contexte.exigerPermission("prise-en-charge.taches.compter",
                 Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE,
                 Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_PARC);
-        return depot.compteurs(contexte, portee.de(contexte, "telesurveillance.taches.compter"));
+        return depot.compteurs(contexte, portee.de(contexte, "prise-en-charge.taches.compter"));
     }
 
     private Tache charger(ContexteAutorisation contexte, String identifiant) {

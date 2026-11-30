@@ -4,6 +4,7 @@ import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.plateforme.ModuleInactif;
 import ca.vinaitsolution.telesoin.domain.rapport.AffichageDuRapport;
 import ca.vinaitsolution.telesoin.domain.rapport.DepotRapports;
 import ca.vinaitsolution.telesoin.domain.rapport.DetailOffert;
@@ -26,9 +27,11 @@ import java.util.List;
 public class ProduireUnRapport {
 
     private final DepotRapports depot;
+    private final ModulesOfferts modules;
 
-    public ProduireUnRapport(DepotRapports depot) {
+    public ProduireUnRapport(DepotRapports depot, ModulesOfferts modules) {
         this.depot = depot;
+        this.modules = modules;
     }
 
     /**
@@ -52,6 +55,7 @@ public class ProduireUnRapport {
         // Le détail n'est annoncé qu'à qui peut l'ouvrir : l'extraction, pseudonymisée, ne voit pas de noms.
         boolean peutForer = contexte.possedePermission("rapports.detail.consulter", Role.ROLE_TS_PILOTAGE);
         return Arrays.stream(TypeRapport.values())
+                .filter(type -> estOffert(contexte, type))
                 .map(type -> new VueTypeRapport(type.code(), type.titre(), type.description(),
                         type.colonnes().stream()
                                 .map(colonne -> new VueColonne(colonne.nom(), colonne.description(),
@@ -83,6 +87,14 @@ public class ProduireUnRapport {
     private Rapport produire(ContexteAutorisation contexte, TypeRapport type, PortefeuilleRapport portefeuille) {
         contexte.exigerPermission("rapports.rapports.produire",
                 Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_EXTRACTION);
+        type.moduleRequis().filter(module -> !modules.estOffert(contexte, module)).ifPresent(module -> {
+            throw new ModuleInactif(module);
+        });
         return depot.produire(contexte, type, portefeuille);
+    }
+
+    /** Un rapport propre à un module facultatif (ADR-0166) n'est offert qu'avec ce module. */
+    private boolean estOffert(ContexteAutorisation contexte, TypeRapport type) {
+        return type.moduleRequis().map(module -> modules.estOffert(contexte, module)).orElse(true);
     }
 }

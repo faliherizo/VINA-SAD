@@ -26,12 +26,12 @@ import java.util.UUID;
  * ambiguïté : membre d'aucune équipe active, ou de plusieurs, l'épisode reste en place, et le transfert dit
  * pourquoi.
  *
- * <p>Sous la permission {@code telesurveillance.suivis.reattribuer}, que tient le pilotage clinique, qui organise
+ * <p>Sous la permission {@code prise-en-charge.suivis.reattribuer}, que tient le pilotage clinique, qui organise
  * les équipes et transfère les charges.
  */
 public class ConfierLesSuivis {
 
-    private static final String REATTRIBUER = "telesurveillance.suivis.reattribuer";
+    private static final String REATTRIBUER = "prise-en-charge.suivis.reattribuer";
     static final int MOTIF_MAXIMUM = 900;
 
     private final DepotEpisodesSuivi episodes;

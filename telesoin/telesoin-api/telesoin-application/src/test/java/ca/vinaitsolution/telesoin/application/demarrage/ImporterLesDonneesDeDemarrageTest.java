@@ -111,7 +111,7 @@ class ImporterLesDonneesDeDemarrageTest {
         };
         cas = new ImporterLesDonneesDeDemarrage(
                 new ImporterLesDonneesDeDemarrage.Registres(usagers, suivis, DossiersEnLectureSeule.AUCUN),
-                new ImporterLesDonneesDeDemarrage.Referentiels(protocoles, organisation),
+                new ImporterLesDonneesDeDemarrage.Referentiels(protocoles, organisation, contexte -> true),
                 new ImporterLesDonneesDeDemarrage.Ecriture(rapports, transaction, UUID::randomUUID),
                 etablissement -> Clock.fixed(MAINTENANT, ZoneId.of("America/Toronto")));
     }
@@ -257,7 +257,7 @@ class ImporterLesDonneesDeDemarrageTest {
                                 Parametre.POIDS, Duration.ofHours(24), Duration.ofHours(2), null)), List.of(),
                                 List.of(), MAINTENANT, "pilotage"));
                     }
-                }, organisationAvecLEquipe()),
+                }, organisationAvecLEquipe(), contexte -> true),
                 new ImporterLesDonneesDeDemarrage.Ecriture(rapports, transactionDirecte(), UUID::randomUUID),
                 etablissement -> Clock.fixed(MAINTENANT, ZoneId.of("UTC")));
 

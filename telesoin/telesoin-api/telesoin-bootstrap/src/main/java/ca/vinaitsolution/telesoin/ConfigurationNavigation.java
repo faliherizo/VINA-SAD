@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin;
 
+import ca.vinaitsolution.telesoin.application.suivi.PriseEnCharge;
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import static ca.vinaitsolution.telesoin.domain.partage.Role.ROLE_TS_ADMINISTRATION;
 import static ca.vinaitsolution.telesoin.domain.partage.Role.ROLE_TS_EXTRACTION;
@@ -43,6 +44,7 @@ import org.springframework.context.annotation.Configuration;
 public class ConfigurationNavigation {
 
     private static final String TELESURVEILLANCE = "telesurveillance";
+    private static final String PRISE_EN_CHARGE = PriseEnCharge.MODULE;
     private static final String OBJETS_CONNECTES = "objets-connectes";
     private static final String RAPPORTS = "rapports";
     private static final String PLATEFORME = "plateforme";
@@ -76,8 +78,8 @@ public class ConfigurationNavigation {
                         .ouvertPar("dossier-sante.signatures.consulter"),
                 web("/signatures/regles", "dossier-sante", ROLE_TS_ADMINISTRATION)
                         .ouvertPar("dossier-sante.signatures.configurer"),
-                web("/taches", TELESURVEILLANCE, ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE,
-                        ROLE_TS_INSCRIPTION, ROLE_TS_PARC).ouvertPar("telesurveillance.taches.consulter"),
+                web("/taches", PRISE_EN_CHARGE, ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE,
+                        ROLE_TS_INSCRIPTION, ROLE_TS_PARC).ouvertPar("prise-en-charge.taches.consulter"),
                 web("/protocoles", TELESURVEILLANCE, ROLE_TS_PILOTAGE).ouvertPar("telesurveillance.protocoles.configurer"),
                 // Lot C1 (critères 2.1 à 2.5, ADR-0029) : file des demandes et listes d'attente par service.
                 web("/demandes", "demandes", ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE, ROLE_TS_INSCRIPTION)
@@ -178,8 +180,8 @@ public class ConfigurationNavigation {
                 web("/referentiels", "referentiel", ROLE_TS_ADMINISTRATION)
                         .ouvertPar("referentiel.referentiels.administrer"),
                 // Critère 19.13 (ADR-0128) : l'importation initiale des dossiers de démarrage.
-                web("/import-de-demarrage", TELESURVEILLANCE, ROLE_TS_ADMINISTRATION)
-                        .ouvertPar("telesurveillance.demarrage.importer"),
+                web("/import-de-demarrage", PRISE_EN_CHARGE, ROLE_TS_ADMINISTRATION)
+                        .ouvertPar("prise-en-charge.demarrage.importer"),
                 web("/roles", "identite", ROLE_TS_ADMINISTRATION).ouvertPar("identite.roles.administrer"),
                 // Lot D2 (critères 4.1 et 4.7, ADR-0039) : règles de consignation et champs d'exercice.
                 web("/regles-de-consignation", "identite", ROLE_TS_ADMINISTRATION)

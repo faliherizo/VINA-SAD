@@ -101,8 +101,9 @@ vérification complète avant la poussée sur `develop`. Numéros réservés : *
 | **US-562** PSI : partenaires en lecture seule | Q18 | 4.2, 8.2 | Un partenaire n'est au PSI qu'un **nom en texte libre**. Il n'a aucun accès en lecture au plan, même limité. | P2 |
 | **US-563** Plan remis à l'usager : électronique ou imprimable | Q19 | 4.2 | L'écran des plans n'offre ni impression ni **PDF** d'une version de plan. | P2 |
 | **US-566** Gabarits de départ « Risques à domicile » et « Équipements remis » | Q26, Q29 | 3.5, 4.9 | Les consignes de sécurité existent (3.5) et les formulaires sont configurables (A3). Mais aucun **gabarit de départ** ne reproduit le formulaire « Risques à domicile » de l'organisme, ni la consignation des équipements, aides techniques et fournitures remis. | P2 |
+| **US-567** Fonctionnalités désactivables par établissement depuis l'espace super-administrateur | Q14, Q35 | 1.2, Contrat 13.03 d) | L'exploitation active ou désactive des **modules entiers** par établissement (US-104). Elle ne peut pas retirer une fonctionnalité isolée d'un module (un type de rapport, la messagerie avec l'usager, un onglet du domicile), alors que l'addenda en retire plusieurs du périmètre. | P0 |
 
-**Ordre de traitement**, une story à la fois, chacune poussée avant la suivante : US-565 →
+**Ordre de traitement**, une story à la fois, chacune poussée avant la suivante : US-565 → US-567 →
 US-564 → US-554 → US-555 → US-556 → US-558 → US-559 → US-560 → US-561 → US-557 → US-562 → US-563
 → US-566. Les deux premières sont courtes et retirent un risque de non-conformité visible. Les
 deux suivantes portent les réponses les plus fermes de l'organisme : HL7 v2.x vers Mirth, note

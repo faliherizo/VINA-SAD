@@ -80,7 +80,7 @@ export class TransfertDeSuivi {
 
   /** Même permission que ConfierLesSuivis (DYN-09). */
   protected readonly peutTransferer = computed(() =>
-    this.contexte.possedeLaPermission('telesurveillance.suivis.reattribuer', 'ROLE_TS_PILOTAGE'),
+    this.contexte.possedeLaPermission('prise-en-charge.suivis.reattribuer', 'ROLE_TS_PILOTAGE'),
   );
 
   constructor() {

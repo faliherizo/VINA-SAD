@@ -19,11 +19,11 @@
             { "code": "ANNULEE", "libelle": "Annulée", "nature": "ANNULEE" }
           ],
           "transitions": [
-            { "code": "DEMARRER", "libelle": "Démarrer", "de": "A_FAIRE", "vers": "EN_COURS", "permission": "telesurveillance.taches.gerer", "motifExige": false },
-            { "code": "TERMINER", "libelle": "Terminer", "de": "A_FAIRE", "vers": "FAITE", "permission": "telesurveillance.taches.gerer", "motifExige": false },
-            { "code": "TERMINER", "libelle": "Terminer", "de": "EN_COURS", "vers": "FAITE", "permission": "telesurveillance.taches.gerer", "motifExige": false },
-            { "code": "ANNULER", "libelle": "Annuler", "de": "A_FAIRE", "vers": "ANNULEE", "permission": "telesurveillance.taches.gerer", "motifExige": true },
-            { "code": "ANNULER", "libelle": "Annuler", "de": "EN_COURS", "vers": "ANNULEE", "permission": "telesurveillance.taches.gerer", "motifExige": true }
+            { "code": "DEMARRER", "libelle": "Démarrer", "de": "A_FAIRE", "vers": "EN_COURS", "permission": "prise-en-charge.taches.gerer", "motifExige": false },
+            { "code": "TERMINER", "libelle": "Terminer", "de": "A_FAIRE", "vers": "FAITE", "permission": "prise-en-charge.taches.gerer", "motifExige": false },
+            { "code": "TERMINER", "libelle": "Terminer", "de": "EN_COURS", "vers": "FAITE", "permission": "prise-en-charge.taches.gerer", "motifExige": false },
+            { "code": "ANNULER", "libelle": "Annuler", "de": "A_FAIRE", "vers": "ANNULEE", "permission": "prise-en-charge.taches.gerer", "motifExige": true },
+            { "code": "ANNULER", "libelle": "Annuler", "de": "EN_COURS", "vers": "ANNULEE", "permission": "prise-en-charge.taches.gerer", "motifExige": true }
           ]
         }
       }
@@ -31,7 +31,7 @@
   },
   "scenario": {
     "etat": { "code": "A_VALIDER", "libelle": "À valider par le médecin", "nature": "EN_COURS" },
-    "transition": { "code": "SOUMETTRE", "libelle": "Soumettre au médecin", "permission": "telesurveillance.taches.gerer" },
+    "transition": { "code": "SOUMETTRE", "libelle": "Soumettre au médecin", "permission": "prise-en-charge.taches.gerer" },
     "refus": "« À valider par le médecin » ne clôt pas le cycle mais n'a aucune sortie."
   },
   "tache": {

@@ -40,7 +40,7 @@ public class EtapesDeLaRealisationDesTaches {
     private static final ZoneId TORONTO = ZoneId.of("America/Toronto");
     private static final IdentifiantEtablissement CAPITALE = IdentifiantEtablissement.capitaleNationale();
     private static final IdentifiantUsager USAGER = IdentifiantUsager.de("11111111-1111-4111-8111-111111111111");
-    private static final String CONSULTER = "telesurveillance.taches.consulter";
+    private static final String CONSULTER = "prise-en-charge.taches.consulter";
 
     private final DepotsEnMemoire.Taches taches = new DepotsEnMemoire.Taches();
     private final DepotsEnMemoire.Organisation organisation = new DepotsEnMemoire.Organisation();

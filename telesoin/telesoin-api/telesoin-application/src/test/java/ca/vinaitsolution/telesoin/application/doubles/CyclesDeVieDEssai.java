@@ -24,7 +24,7 @@ import java.util.Set;
  */
 public final class CyclesDeVieDEssai implements DepotCyclesDeVie {
 
-    public static final String PERMISSION_DES_TACHES = "telesurveillance.taches.gerer";
+    public static final String PERMISSION_DES_TACHES = "prise-en-charge.taches.gerer";
     public static final String PERMISSION_MEDICALE = "dossier-sante.dossier.consigner";
 
     private record Ligne(IdentifiantEtablissement etablissement, DefinitionDeCycleDeVie definition) {

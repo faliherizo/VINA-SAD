@@ -60,7 +60,7 @@ public class EtapesDeLImportDeDemarrage {
     private final Map<String, IdentifiantEquipe> equipes = new HashMap<>();
     private final ImporterLesDonneesDeDemarrage cas = new ImporterLesDonneesDeDemarrage(
             new ImporterLesDonneesDeDemarrage.Registres(usagers, suivis, DossiersEnLectureSeule.AUCUN),
-            new ImporterLesDonneesDeDemarrage.Referentiels(protocoles, organisation),
+            new ImporterLesDonneesDeDemarrage.Referentiels(protocoles, organisation, contexte -> true),
             new ImporterLesDonneesDeDemarrage.Ecriture(new Rapports(), new Directe(), UUID::randomUUID),
             etablissement -> Clock.fixed(MAINTENANT, ZoneId.of("America/Toronto")));
 

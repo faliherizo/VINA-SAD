@@ -99,6 +99,7 @@ Réponses de l'organisme : [reponses_addenda_1.md](../questions/reponses_addenda
 | US-562 | PSI : accès en lecture seule des partenaires nommés au plan | Q18 | 4.2, 8.2 | P2 |
 | US-563 | Remettre un plan à l'usager en PDF ou imprimé | Q19 | 4.2 | P2 |
 | US-566 | Gabarits de départ « Risques à domicile » et « Équipements remis » | Q26, Q29 | 3.5, 4.9 | P2 |
+| US-567 | Espace super-administrateur des tenants : désactiver, par établissement, une **fonctionnalité** à l'intérieur d'un module (rapport, écran, canal…), en plus du module entier, pour retirer ce dont le SAD n'a pas besoin (demande de l'utilisateur, 2026-11-30) | Q14, Q35 | 1.2, Contrat 13.03 d) | P0 — après US-565 |
 
 ## 5. Correspondance avec les anciennes stories
 

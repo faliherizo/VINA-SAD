@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.infrastructure.continuite;
 
 import ca.vinaitsolution.telesoin.application.plateforme.GardeDesModules;
+import ca.vinaitsolution.telesoin.application.suivi.PriseEnCharge;
 import ca.vinaitsolution.telesoin.application.tache.GererLesTaches;
 import ca.vinaitsolution.telesoin.domain.continuite.ChargeDUnAutreModule;
 import ca.vinaitsolution.telesoin.domain.continuite.ElementDeCharge;
@@ -28,7 +29,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class ChargeDesTaches implements ChargeDUnAutreModule {
 
-    private static final CleDeModule MODULE = new CleDeModule("telesurveillance");
+    private static final CleDeModule MODULE = new CleDeModule(PriseEnCharge.MODULE);
 
     private final GererLesTaches taches;
     private final GardeDesModules modules;
@@ -47,9 +48,9 @@ public class ChargeDesTaches implements ChargeDUnAutreModule {
     @Override
     public boolean estOfferte(ContexteAutorisation contexte) {
         return modules.estActif(contexte, MODULE)
-                && contexte.possedePermission("telesurveillance.taches.consulter", Role.ROLE_TS_INTERVENANT,
+                && contexte.possedePermission("prise-en-charge.taches.consulter", Role.ROLE_TS_INTERVENANT,
                         Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_PARC)
-                && contexte.possedePermission("telesurveillance.taches.gerer", Role.ROLE_TS_INTERVENANT,
+                && contexte.possedePermission("prise-en-charge.taches.gerer", Role.ROLE_TS_INTERVENANT,
                         Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_PARC);
     }
 

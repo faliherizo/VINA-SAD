@@ -19,7 +19,7 @@ import java.util.stream.Collectors;
 public final class CycleDeVieDesTaches {
 
     public static final String OBJET = "tache";
-    static final String PERMISSION = "telesurveillance.taches.gerer";
+    static final String PERMISSION = "prise-en-charge.taches.gerer";
 
     private static final DefinitionDeCycleDeVie.Contenu PAR_DEFAUT = new DefinitionDeCycleDeVie.Contenu(
             "A_FAIRE",

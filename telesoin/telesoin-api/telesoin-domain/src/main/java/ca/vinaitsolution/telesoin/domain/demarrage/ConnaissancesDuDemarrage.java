@@ -23,6 +23,9 @@ public interface ConnaissancesDuDemarrage {
     /** Le dossier est archivé (ADR-0092) : il est en lecture seule, aucun suivi ne s'y ouvre. */
     boolean estArchive(IdentifiantUsager usager);
 
+    /** La télésurveillance est offerte à l'établissement : une ligne peut demander un protocole (ADR-0166). */
+    boolean telesuiviOffert();
+
     /** Cette version du protocole est publiée pour l'établissement. */
     boolean protocolePublie(String code, int version);
 

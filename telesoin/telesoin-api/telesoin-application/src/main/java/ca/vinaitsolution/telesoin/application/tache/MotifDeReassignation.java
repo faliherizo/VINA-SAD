@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.application.tache;
 
 import ca.vinaitsolution.telesoin.application.plateforme.ParametresDEtablissement;
+import ca.vinaitsolution.telesoin.application.suivi.PriseEnCharge;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 
 /**
@@ -15,8 +16,8 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 @FunctionalInterface
 public interface MotifDeReassignation {
 
-    /** Module qui déclare le paramètre (DYN-05) : celui des tâches. */
-    String MODULE = "telesurveillance";
+    /** Module qui déclare le paramètre (DYN-05) : celui des tâches, la prise en charge (ADR-0166). */
+    String MODULE = PriseEnCharge.MODULE;
 
     /** Clé du paramètre booléen de l'établissement. */
     String PARAMETRE = "tacheMotifDeReassignationExige";

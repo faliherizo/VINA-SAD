@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.infrastructure.continuite;
 
 import ca.vinaitsolution.telesoin.application.plateforme.GardeDesModules;
 import ca.vinaitsolution.telesoin.application.suivi.ConfierLesSuivis;
+import ca.vinaitsolution.telesoin.application.suivi.PriseEnCharge;
 import ca.vinaitsolution.telesoin.domain.continuite.ChargeDUnAutreModule;
 import ca.vinaitsolution.telesoin.domain.continuite.ElementDeCharge;
 import ca.vinaitsolution.telesoin.domain.continuite.NatureDeCharge;
@@ -20,7 +21,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class ChargeDesSuivis implements ChargeDUnAutreModule {
 
-    private static final CleDeModule MODULE = new CleDeModule("telesurveillance");
+    private static final CleDeModule MODULE = new CleDeModule(PriseEnCharge.MODULE);
 
     private final ConfierLesSuivis suivis;
     private final GardeDesModules modules;
@@ -35,7 +36,7 @@ public class ChargeDesSuivis implements ChargeDUnAutreModule {
         return NatureDeCharge.SUIVI;
     }
 
-    /** Le module de télésurveillance est offert, et la personne gère les suivis. */
+    /** Le module de la prise en charge est offert, et la personne gère les suivis. */
     @Override
     public boolean estOfferte(ContexteAutorisation contexte) {
         return modules.estActif(contexte, MODULE) && suivis.estPermis(contexte);

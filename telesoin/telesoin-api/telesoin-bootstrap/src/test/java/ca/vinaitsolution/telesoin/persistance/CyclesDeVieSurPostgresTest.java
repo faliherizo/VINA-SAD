@@ -49,7 +49,7 @@ class CyclesDeVieSurPostgresTest extends SurPostgresReel {
                       {"code":"A_VALIDER","libelle":"À valider par le médecin","nature":"EN_COURS"},
                       {"code":"FAITE","libelle":"Faite","nature":"FAITE"}],
              "transitions":[{"code":"SOUMETTRE","libelle":"Soumettre","de":"A_FAIRE","vers":"A_VALIDER",
-                             "permission":"telesurveillance.taches.gerer","motifExige":false},
+                             "permission":"prise-en-charge.taches.gerer","motifExige":false},
                             {"code":"VALIDER","libelle":"Valider","de":"A_VALIDER","vers":"FAITE",
                              "permission":"dossier-sante.dossier.consigner","motifExige":false}]}""";
 
@@ -98,7 +98,7 @@ class CyclesDeVieSurPostgresTest extends SurPostgresReel {
         mvc.perform(en(get(ADRESSE + "/permissions-exigibles"), etablissement, "ROLE_TS_ADMINISTRATION"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", org.hamcrest.Matchers.hasItems(
-                        "telesurveillance.taches.gerer", "dossier-sante.dossier.consigner")));
+                        "prise-en-charge.taches.gerer", "dossier-sante.dossier.consigner")));
         mvc.perform(en(get(ADRESSE + "/permissions-exigibles"), etablissement, "ROLE_TS_INTERVENANT"))
                 .andExpect(status().isForbidden());
     }

@@ -113,13 +113,17 @@ class VuesEtDetailDesRapportsTest {
     @DisplayName("Rapport filtré et trié")
     class Production {
 
+    /** Tous les modules facultatifs offerts : ces essais portent sur autre chose que le catalogue. */
+    private static final ModulesOfferts TOUS_OFFERTS = (contexte, module) -> true;
+
+
         private final DepotRapports depot = (contexte, type, portefeuille) -> new Rapport(type, portefeuille, List.of(
                 List.of("OXYMETRE", "EN_STOCK", "3", "0"), List.of("BALANCE", "ATTRIBUE", "12", "1")), MAINTENANT);
 
         @Test
         @DisplayName("applique filtres et tri aux lignes du rapport, sous la permission de produire")
         void filtreEtTrie() {
-            ProduireUnRapport produire = new ProduireUnRapport(depot);
+            ProduireUnRapport produire = new ProduireUnRapport(depot, TOUS_OFFERTS);
             AffichageDuRapport affichage = new AffichageDuRapport(List.of(),
                     Optional.of(new TriDeColonne("nombre", SensDuTri.DECROISSANT)));
 
@@ -137,7 +141,7 @@ class VuesEtDetailDesRapportsTest {
             ProduireUnRapport produire = new ProduireUnRapport((contexte, type, portefeuille) -> {
                 lus.add(type);
                 return depot.produire(contexte, type, portefeuille);
-            });
+            }, TOUS_OFFERTS);
 
             assertThatThrownBy(() -> produire.executer(en("pilote", PILOTAGE), TypeRapport.PARC, PERIODE,
                     new AffichageDuRapport(List.of(new FiltreDeColonne("usager_id", OperateurDeFiltre.EGAL, "x")),
@@ -148,7 +152,7 @@ class VuesEtDetailDesRapportsTest {
         @Test
         @DisplayName("le catalogue n'annonce le détail qu'à qui peut l'ouvrir")
         void catalogueEtDetail() {
-            ProduireUnRapport produire = new ProduireUnRapport(depot);
+            ProduireUnRapport produire = new ProduireUnRapport(depot, TOUS_OFFERTS);
 
             assertThat(produire.catalogue(en("pilote", PILOTAGE)))
                     .filteredOn(vue -> vue.code().equals("delais_des_demandes")).singleElement()

@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin;
 
+import ca.vinaitsolution.telesoin.application.suivi.PriseEnCharge;
 import ca.vinaitsolution.telesoin.domain.partenaire.ReferentielsDesPartenaires;
 import ca.vinaitsolution.telesoin.domain.questionnaire.ReferentielsDesFormulaires;
 import ca.vinaitsolution.telesoin.application.alerte.DelaisDePriseEnCharge;
@@ -98,6 +99,7 @@ public class ConfigurationModules {
 
     private static final Logger JOURNAL = LoggerFactory.getLogger(ConfigurationModules.class);
     private static final String VERSION = "1.0";
+    private static final String MODULE_PRISE_EN_CHARGE = PriseEnCharge.MODULE;
 
     @Bean
     public DescripteurDeModule modulePlateforme() {
@@ -487,25 +489,41 @@ public class ConfigurationModules {
                 .avecReferentiels(ReferentielsDesFormulaires.CONTEXTE_D_INTERVENTION);
     }
 
+    /**
+     * Prise en charge de l'usager par une équipe (ADR-0166) : épisodes de suivi, tâches et import de démarrage. Ce qui
+     * fonde la portée d'équipe du dossier, la continuité et les transferts de charge (critères 2.7, 5.5, 5.6, 5.12,
+     * 19.13) ne dépend plus de la télésurveillance, que l'addenda no 1 retire du périmètre (réponse 14).
+     */
     @Bean
-    public DescripteurDeModule moduleTelesurveillance() {
-        return DescripteurDeModule.declarer("telesurveillance", VERSION,
-                Set.of("usager", "questionnaires"),
+    public DescripteurDeModule modulePriseEnCharge() {
+        return DescripteurDeModule.declarer(MODULE_PRISE_EN_CHARGE, VERSION, Set.of("usager"),
                 // Critère 19.13 (ADR-0128) : l'import des dossiers de démarrage, usagers et suivis.
-                Set.of("suivi", "mesure", "protocole", "alerte", "cohorte", "tache", "tableaubord", "demarrage"),
-                false)
-                .avecPermissions("alertes.consulter", "alertes.traiter", "cohorte.consulter", "protocoles.configurer",
-                        "protocoles.consulter", "taches.consulter", "taches.gerer", "taches.compter", "mesures.saisir",
-                        "mesures.saisir-pour-autrui", "suivis.gerer", "suivis.inscrire", "suivis.reattribuer",
-                        "domicile.consulter", "demarrage.importer")
-                .avecReferentiels("motif-de-fermeture-d-alerte")
+                Set.of("suivi", "tache", "demarrage"), false)
+                .avecPermissions("taches.consulter", "taches.gerer", "taches.compter", "suivis.gerer",
+                        "suivis.reattribuer", "demarrage.importer")
                 // Devis 2.7, 5.5 — la réassignation d'une tâche est toujours tracée; le motif est
                 // exigé par défaut, et l'établissement qui fait circuler ses tâches au fil des quarts
                 // peut le rendre facultatif.
-                .avecParametres(java.util.stream.Stream.concat(
-                        java.util.stream.Stream.of(ChampDeConfiguration.booleen(MotifDeReassignation.PARAMETRE, true)),
-                        // ADR-0108 : délai de prise en charge de chaque niveau d'alerte, réglé par l'établissement.
-                        DelaisDePriseEnCharge.champs().stream()).toArray(ChampDeConfiguration[]::new));
+                .avecParametres(ChampDeConfiguration.booleen(MotifDeReassignation.PARAMETRE, true));
+    }
+
+    /**
+     * Télésurveillance à domicile : mesures, protocoles, alertes, cohortes et file des alertes. Facultative depuis
+     * ADR-0166 — hors du périmètre de l'appel d'offres XX977349 (addenda no 1, réponse 14) —, elle s'appuie sur la
+     * prise en charge.
+     */
+    @Bean
+    public DescripteurDeModule moduleTelesurveillance() {
+        return DescripteurDeModule.declarer("telesurveillance", VERSION,
+                Set.of(MODULE_PRISE_EN_CHARGE, "questionnaires"),
+                Set.of("mesure", "protocole", "alerte", "cohorte", "tableaubord"),
+                false)
+                .avecPermissions("alertes.consulter", "alertes.traiter", "cohorte.consulter", "protocoles.configurer",
+                        "protocoles.consulter", "mesures.saisir", "mesures.saisir-pour-autrui", "suivis.inscrire",
+                        "domicile.consulter")
+                .avecReferentiels("motif-de-fermeture-d-alerte")
+                // ADR-0108 : délai de prise en charge de chaque niveau d'alerte, réglé par l'établissement.
+                .avecParametres(DelaisDePriseEnCharge.champs().toArray(ChampDeConfiguration[]::new));
     }
 
     /**
@@ -515,7 +533,7 @@ public class ConfigurationModules {
      */
     @Bean
     public DescripteurDeModule moduleDossierSante() {
-        return DescripteurDeModule.declarer("dossier-sante", VERSION, Set.of("telesurveillance"),
+        return DescripteurDeModule.declarer("dossier-sante", VERSION, Set.of(MODULE_PRISE_EN_CHARGE),
                 // Plans d'intervention (critères 4.2 et 4.11, ADR-0030) : ils relient la liste des
                 // problèmes du dossier aux interventions, et se lisent sous les mêmes portées.
                 // Signature des documents cliniques (critère 4.8, ADR-0041) : elle porte sur les plans et les
@@ -564,7 +582,7 @@ public class ConfigurationModules {
 
     @Bean
     public DescripteurDeModule moduleCommunication() {
-        return DescripteurDeModule.declarer("communication", VERSION, Set.of("telesurveillance"),
+        return DescripteurDeModule.declarer("communication", VERSION, Set.of(MODULE_PRISE_EN_CHARGE),
                 Set.of("communication"), false)
                 .avecPermissions("messages.echanger", "messages.ecrire-au-dossier", "appels.ouvrir", "appels.participer",
                         "appels.compter", "rappels.consulter", "rappels.regler", "domicile.consulter")
@@ -573,7 +591,7 @@ public class ConfigurationModules {
 
     @Bean
     public DescripteurDeModule moduleRapports() {
-        return DescripteurDeModule.declarer("rapports", VERSION, Set.of("objets-connectes"),
+        return DescripteurDeModule.declarer("rapports", VERSION, Set.of(MODULE_PRISE_EN_CHARGE),
                 Set.of("rapport", "volumetrie", "evaluation", "analytique"), false)
                 .avecPermissions("rapports.consulter", "rapports.produire", "donnees.extraire", "volumetrie.consulter",
                         // Critères 11.2 et 11.3 (ADR-0034) : détail nominatif, partage des vues, dictionnaire.

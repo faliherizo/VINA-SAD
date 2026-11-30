@@ -60,7 +60,7 @@ public class GererEpisodeSuivi {
     }
 
     private EpisodeSuivi charger(ContexteAutorisation contexte, IdentifiantUsager usager) {
-        contexte.exigerPermission("telesurveillance.suivis.gerer",
+        contexte.exigerPermission("prise-en-charge.suivis.gerer",
                 Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_INTERVENANT);
         EpisodeSuivi episode = depotEpisodes.episodeOuvertDe(contexte, usager)
                 .orElseThrow(() -> new RessourceIntrouvable(

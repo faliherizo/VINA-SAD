@@ -1,12 +1,14 @@
 package ca.vinaitsolution.telesoin;
 
 import ca.vinaitsolution.telesoin.application.demarrage.ImporterLesDonneesDeDemarrage;
+import ca.vinaitsolution.telesoin.application.plateforme.GardeDesModules;
 import ca.vinaitsolution.telesoin.domain.conservation.DepotArchives;
 import ca.vinaitsolution.telesoin.domain.continuite.TransactionUnique;
 import ca.vinaitsolution.telesoin.domain.demarrage.DepotRapportsDeDemarrage;
 import ca.vinaitsolution.telesoin.domain.demarrage.EcritureAtomique;
 import ca.vinaitsolution.telesoin.domain.organisation.DepotOrganisation;
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
+import ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule;
 import ca.vinaitsolution.telesoin.domain.protocole.DepotRedactionProtocoles;
 import ca.vinaitsolution.telesoin.domain.suivi.DepotEpisodesSuivi;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
@@ -19,14 +21,18 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class ConfigurationImportDeDemarrage {
 
+    /** Seule la télésurveillance ouvre un protocole; l'import en tient compte (ADR-0166). */
+    private static final CleDeModule TELESURVEILLANCE = new CleDeModule("telesurveillance");
+
     @Bean
     public ImporterLesDonneesDeDemarrage importerLesDonneesDeDemarrage(
             DepotUsagers usagers, DepotEpisodesSuivi suivis, DepotArchives archives,
             DepotRedactionProtocoles protocoles, DepotOrganisation organisation, DepotRapportsDeDemarrage rapports,
-            TransactionUnique transaction, CalendrierDesEtablissements calendrier) {
+            TransactionUnique transaction, CalendrierDesEtablissements calendrier, GardeDesModules garde) {
         return new ImporterLesDonneesDeDemarrage(
                 new ImporterLesDonneesDeDemarrage.Registres(usagers, suivis, archives),
-                new ImporterLesDonneesDeDemarrage.Referentiels(protocoles, organisation),
+                new ImporterLesDonneesDeDemarrage.Referentiels(protocoles, organisation,
+                        contexte -> garde.estActif(contexte, TELESURVEILLANCE)),
                 new ImporterLesDonneesDeDemarrage.Ecriture(rapports, ecritureAtomique(transaction), UUID::randomUUID),
                 calendrier);
     }

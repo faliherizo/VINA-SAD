@@ -58,11 +58,11 @@ public class ConfigurationRoles {
     private static final String JOURNAL = "plateforme.journal.consulter";
     private static final String UTILISATION = "plateforme.utilisation.consulter";
     private static final String LICENCES = "identite.licences.consulter";
-    private static final String TACHES_CONSULTER = "telesurveillance.taches.consulter";
-    private static final String TACHES_GERER = "telesurveillance.taches.gerer";
-    private static final String TACHES_COMPTER = "telesurveillance.taches.compter";
+    private static final String TACHES_CONSULTER = "prise-en-charge.taches.consulter";
+    private static final String TACHES_GERER = "prise-en-charge.taches.gerer";
+    private static final String TACHES_COMPTER = "prise-en-charge.taches.compter";
     private static final String PROTOCOLES_CONSULTER = "telesurveillance.protocoles.consulter";
-    private static final String SUIVIS_GERER = "telesurveillance.suivis.gerer";
+    private static final String SUIVIS_GERER = "prise-en-charge.suivis.gerer";
     private static final String DOSSIER_CONSULTER = "dossier-sante.dossier.consulter";
     private static final String ALLERGIES = "dossier-sante.allergies.consigner";
     private static final String INTERVENTIONS_COMPTER = "dossier-sante.interventions.compter";
@@ -154,7 +154,7 @@ public class ConfigurationRoles {
             "planification.interventions.planifier", "planification.competences.gerer",
             // Continuité (ADR-0044) : remplacer, suspendre et reprendre, transférer une charge — plans confiés et
             // suivis réattribués compris (ADR-0058), sans rédiger les plans ni gérer le cycle de vie des suivis.
-            "planification.continuite.gerer", "dossier-sante.plans.confier", "telesurveillance.suivis.reattribuer");
+            "planification.continuite.gerer", "dossier-sante.plans.confier", "prise-en-charge.suivis.reattribuer");
     /*
      * Services rendus (critères 7.1 à 7.6, ADR-0043) : l'intervenant confirme ce qu'il a rendu et en propose
      * la correction; le pilotage saisit a posteriori, approuve les corrections des autres et suit les écarts.
@@ -344,7 +344,7 @@ public class ConfigurationRoles {
                         // ADR-0105 : ses demandes de soutien, et le suivi de toutes celles de l'établissement.
                         DEMANDER_DU_SOUTIEN, "plateforme.billetterie.suivre",
                         // ADR-0128 : l'import des dossiers de démarrage (usagers et suivis), refusé à tout autre rôle.
-                        "telesurveillance.demarrage.importer"),
+                        "prise-en-charge.demarrage.importer"),
                 de(ROLE_TS_USAGER, "Usager", false, avec(DOMICILE, PROFIL, MESSAGES, ESPACE,
                         "questionnaires.questionnaires.repondre", "telesurveillance.mesures.saisir",
                         "ia-assistance.assistant.interroger")),

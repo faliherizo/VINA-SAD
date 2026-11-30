@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin;
 
+import ca.vinaitsolution.telesoin.application.plateforme.GardeDesModules;
 import ca.vinaitsolution.telesoin.application.questionnaire.CatalogueDesSourcesDuDossier;
 import ca.vinaitsolution.telesoin.application.questionnaire.SituationsDeSaisie;
 import ca.vinaitsolution.telesoin.application.cyclevie.CyclesDeVie;
@@ -750,8 +751,8 @@ public class ConfigurationCasDUtilisation {
     }
 
     @Bean
-    public ProduireUnRapport produireUnRapport(DepotRapports depotRapports) {
-        return new ProduireUnRapport(depotRapports);
+    public ProduireUnRapport produireUnRapport(DepotRapports depotRapports, GardeDesModules garde) {
+        return new ProduireUnRapport(depotRapports, garde::estActif);
     }
 
     // --- Identité : comptes d'accès et locataires.

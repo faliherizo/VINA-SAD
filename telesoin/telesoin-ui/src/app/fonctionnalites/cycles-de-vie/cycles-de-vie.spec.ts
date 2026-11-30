@@ -8,7 +8,7 @@ import { CyclesDeVie, VueObjet } from './cycles-de-vie';
 /** DYN-08 : composer la version suivante d'un cycle de vie, la publier, lire le refus du serveur. */
 describe('Cycles de vie', () => {
   const ADRESSE = urlApi('/api/administration/cycles-de-vie');
-  const PERMISSION = 'telesurveillance.taches.gerer';
+  const PERMISSION = 'prise-en-charge.taches.gerer';
   const objet: VueObjet = {
     cle: 'tache',
     natures: ['ANNULEE', 'A_FAIRE', 'EN_COURS', 'FAITE'],

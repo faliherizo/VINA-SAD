@@ -35,6 +35,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
@@ -52,7 +53,7 @@ import java.util.function.Supplier;
  */
 public class ImporterLesDonneesDeDemarrage {
 
-    static final String IMPORTER = "telesurveillance.demarrage.importer";
+    static final String IMPORTER = "prise-en-charge.demarrage.importer";
     /** Les rapports montrés dans la liste : au démarrage, un établissement en produit quelques dizaines. */
     static final int RAPPORTS_MONTRES = 50;
 
@@ -65,8 +66,12 @@ public class ImporterLesDonneesDeDemarrage {
     public record Registres(DepotUsagers usagers, DepotEpisodesSuivi suivis, DossiersEnLectureSeule archives) {
     }
 
-    /** Ce que les codes du fichier désignent : protocoles publiés, équipes. */
-    public record Referentiels(DepotRedactionProtocoles protocoles, DepotOrganisation organisation) {
+    /**
+     * Ce que les codes du fichier désignent : protocoles publiés, équipes; et si la télésurveillance, qui seule
+     * ouvre un protocole, est offerte à l'établissement du contexte (ADR-0166).
+     */
+    public record Referentiels(DepotRedactionProtocoles protocoles, DepotOrganisation organisation,
+                               Predicate<ContexteAutorisation> telesuiviOffert) {
     }
 
     /** Où et comment l'exécution écrit. */
@@ -183,6 +188,11 @@ public class ImporterLesDonneesDeDemarrage {
             @Override
             public boolean estArchive(IdentifiantUsager usager) {
                 return registres.archives().estArchive(contexte.etablissement(), usager);
+            }
+
+            @Override
+            public boolean telesuiviOffert() {
+                return referentiels.telesuiviOffert().test(contexte);
             }
 
             @Override

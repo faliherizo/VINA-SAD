@@ -208,6 +208,11 @@ public final class ControleDuDemarrage {
             throw new RegleMetierViolee("refus.domaine.demarrage.suivi-incomplet",
                     "Un suivi demande la version de son protocole et son équipe responsable.");
         }
+        if (!connaissances.telesuiviOffert()) {
+            throw new RegleMetierViolee("refus.domaine.demarrage.telesuivi-non-offert",
+                    "La télésurveillance n'est pas offerte à l'établissement : la ligne ne peut demander un protocole. "
+                            + "Retirez-le pour une prise en charge par l'équipe.");
+        }
         ProtocoleDuSuivi demande = new ProtocoleDuSuivi(protocole, version(version));
         if (!connaissances.protocolePublie(demande.code(), demande.version())) {
             throw new RegleMetierViolee("refus.domaine.demarrage.protocole-non-publie",

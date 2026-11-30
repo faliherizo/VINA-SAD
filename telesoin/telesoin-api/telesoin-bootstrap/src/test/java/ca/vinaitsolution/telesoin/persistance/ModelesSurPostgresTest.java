@@ -105,7 +105,7 @@ class ModelesSurPostgresTest extends SurPostgresReel {
                       {"code":"A_VALIDER","libelle":"À valider par le médecin","nature":"EN_COURS"},
                       {"code":"FAITE","libelle":"Faite","nature":"FAITE"}],
              "transitions":[{"code":"SOUMETTRE","libelle":"Soumettre","de":"A_FAIRE","vers":"A_VALIDER",
-                             "permission":"telesurveillance.taches.gerer","motifExige":false},
+                             "permission":"prise-en-charge.taches.gerer","motifExige":false},
                             {"code":"VALIDER","libelle":"Valider","de":"A_VALIDER","vers":"FAITE",
                              "permission":"dossier-sante.dossier.consigner","motifExige":false}]}""";
 
