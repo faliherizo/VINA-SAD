@@ -11,19 +11,6 @@ import java.util.List;
  */
 public interface VoletsFacultatifsDeLaChronologie {
 
-    /** Aucun module facultatif : la chronologie du soutien à domicile seule. */
-    VoletsFacultatifsDeLaChronologie AUCUN = new VoletsFacultatifsDeLaChronologie() {
-        @Override
-        public List<ConsulterLaChronologie.Entree> recentes(ContexteAutorisation contexte, IdentifiantUsager usager) {
-            return List.of();
-        }
-
-        @Override
-        public List<ConsulterLaChronologie.Entree> toutes(ContexteAutorisation contexte, IdentifiantUsager usager) {
-            return List.of();
-        }
-    };
-
     /** Les plus récentes, plafonnées pour l'écran. */
     List<ConsulterLaChronologie.Entree> recentes(ContexteAutorisation contexte, IdentifiantUsager usager);
 
