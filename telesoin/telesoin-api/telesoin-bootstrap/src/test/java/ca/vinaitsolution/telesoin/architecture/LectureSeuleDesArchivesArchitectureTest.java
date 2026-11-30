@@ -84,6 +84,10 @@ class LectureSeuleDesArchivesArchitectureTest {
             Map.entry("PasserUnAppel.historique", LECTURE + " : les métadonnées des appels"),
             Map.entry("ConnecterUnAppareil.appairagesDe", LECTURE + " : les appareils appairés, sans mesure"),
             Map.entry("GererLeParc.chezLUsager", LECTURE + " : les appareils prêtés"),
+            Map.entry("VoletsDuTelesuivi.recentes", LECTURE + " : mesures, alertes et synthèses de la chronologie "
+                    + "(ADR-0166)"),
+            Map.entry("VoletsDuTelesuivi.toutes", LECTURE + " : mesures, alertes et synthèses de la chronologie "
+                    + "(ADR-0166)"),
             Map.entry("PorteeDuDossier.exiger", GARDE),
             Map.entry("PorteeDuDossier.exigerLAcces", GARDE),
             Map.entry("SuivreUnDossierEnDirect.exigerLAbonnement", GARDE + " : l'abonnement au flux en direct d'un "

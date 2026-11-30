@@ -107,6 +107,7 @@ class LecturesJournaliseesArchitectureTest {
             Map.entry("planification", "interventions planifiées d'un usager : service, lieu, mode, participants "
                     + "(ADR-0040)"),
             Map.entry("questionnaire", "formulaires remplis au sujet d'un usager"),
+            Map.entry("rappel", "rappels de mesures adressés à un usager et leur horaire (ADR-0166)"),
             Map.entry("servicerendu", "services rendus à un usager : statut, période, lieu, tâches, justification "
                     + "(ADR-0043)"),
             Map.entry("rapport", "rapports produits sur les données de l'établissement"),
@@ -179,6 +180,10 @@ class LecturesJournaliseesArchitectureTest {
             + "et ses appelants — moteur, suivi des interfaces — sont journalisés ou sans personne connectée";
 
     /** Méthode (classe.méthode) laissée sans trace → pourquoi ce n'est pas une lecture à journaliser. */
+    /** ADR-0166 : mesures, alertes et synthèses versées à la chronologie quand la télésurveillance est offerte. */
+    private static final String VOLET_DE_LA_CHRONOLOGIE = "volet facultatif du port de la chronologie, appelé par "
+            + "ConsulterLaChronologie, qui journalise la lecture du dossier";
+
     private static final Map<String, String> EXCEPTIONS = Map.ofEntries(
             Map.entry("RattacherLesServicesDeclares.rattacher", "servi au port des partenaires par la composition, "
                     + "appelé seulement par la décision sur un service déclaré, journalisée; il consigne lui-même "
@@ -188,6 +193,8 @@ class LecturesJournaliseesArchitectureTest {
             Map.entry("EchangesDInterfaceAuJournal.contenu", ECHANGES_D_INTERFACE),
             Map.entry("EchangesDInterfaceAuJournal.rechercher", ECHANGES_D_INTERFACE),
             Map.entry("EchangesDInterfaceAuJournal.bilan", ECHANGES_D_INTERFACE),
+            Map.entry("VoletsDuTelesuivi.recentes", VOLET_DE_LA_CHRONOLOGIE),
+            Map.entry("VoletsDuTelesuivi.toutes", VOLET_DE_LA_CHRONOLOGIE),
             Map.entry("FaitsAvecLesServicesDeclares.faits", "adaptateur du port des faits, appelé par le rapprochement "
                     + "d'une facture, lui-même journalisé (ADR-0119)"),
             Map.entry("ImporterLesDonneesDeDemarrage.format", CONFIGURATION + " : colonnes et gabarit du format de "

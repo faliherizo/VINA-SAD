@@ -44,7 +44,7 @@ class CatalogueDesModulesSurPostgresTest extends SurPostgresReel {
         assertThat(lignes).extracting(ligne -> ligne.cle().valeur())
                 .contains("plateforme", "identite", "usager", "telesurveillance", "ia-assistance");
         assertThat(present(lignes, "telesurveillance").dependances())
-                .containsExactly(new CleDeModule("questionnaires"), new CleDeModule("usager"));
+                .containsExactly(new CleDeModule("communication"), new CleDeModule("dossier-sante"));
         assertThat(present(lignes, "plateforme").socle()).isTrue();
         assertThat(present(lignes, "usager").estRetire()).isFalse();
     }
@@ -89,7 +89,7 @@ class CatalogueDesModulesSurPostgresTest extends SurPostgresReel {
                         .header("X-Telesoin-Roles", "ROLE_TS_SUPER_ADMIN"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.cle == 'telesurveillance')].libelle")
-                        .value("Télésurveillance : mesures, protocoles, alertes et suivi"));
+                        .value("Télésurveillance : mesures, protocoles et alertes"));
 
         mvc.perform(get("/api/exploitation/modules")
                         .header("X-Telesoin-Utilisateur", "admin.capitale")

@@ -40,12 +40,13 @@ les rapports. Pour les deux établissements de l'appel d'offres, il fallait l'ac
    Un épisode sans protocole est une **prise en charge** : un usager, une équipe responsable, des états et leur
    historique. Il ne produit aucune occurrence attendue. Avec un protocole, c'est un télésuivi, comme avant.
    L'invariant d'un seul épisode actif par usager est conservé.
-2. **Nouveau module `prise-en-charge`** (non socle), qui dépend d'`usager` et de `questionnaires`. Il possède les
-   contextes `suivi`, `tache` et `demarrage`, ainsi que les permissions `suivis.gerer`, `suivis.inscrire`,
-   `suivis.reattribuer`, `taches.consulter`, `taches.gerer`, `taches.compter` et `demarrage.importer`. Il porte aussi
+2. **Nouveau module `prise-en-charge`** (non socle), qui dépend d'`usager`. Il possède les contextes `suivi`, `tache`
+   et `demarrage`, ainsi que les permissions `suivis.gerer`, `suivis.reattribuer`, `taches.consulter`, `taches.gerer`,
+   `taches.compter` et `demarrage.importer`. L'inscription à un protocole (`suivis.inscrire`) reste à la
+   télésurveillance. Il porte aussi
    le paramètre de motif de réassignation des tâches (critères 2.7, 5.5).
-3. **`telesurveillance` réduit** à `mesure`, `protocole`, `alerte`, `cohorte` et `tableaubord`, et dépend de
-   `prise-en-charge`. Ouvrir un épisode **avec** protocole exige en plus la télésurveillance active (garde explicite).
+3. **`telesurveillance` réduit** à `mesure`, `protocole`, `alerte`, `cohorte` et `tableaubord` (plus les contextes
+   que la réalisation lui a rendus, ci-dessous), et repose sur la prise en charge par `dossier-sante`. Ouvrir un épisode **avec** protocole exige en plus la télésurveillance active (garde explicite).
 4. **Dépendances corrigées** : `dossier-sante` et `communication` dépendent de `prise-en-charge`; `rapports` dépend
    de `prise-en-charge`, et chaque type de rapport propre à la télésurveillance (adhésion, alertes) ou au parc
    d'appareils déclare son module : il n'est offert que si ce module est actif. `espace-usager` et

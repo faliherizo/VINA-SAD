@@ -95,7 +95,7 @@ class GouvernanceIaSurPostgresTest extends SurPostgresReel {
                 .andExpect(jsonPath("$.situation").value("ACTIVE_SANS_AUTORISATION_ENREGISTREE"))
                 .andExpect(jsonPath("$.autorisations").isEmpty())
                 .andExpect(jsonPath("$.usages[?(@.cle == 'assistant')].soumisALAutorisation").value(true))
-                .andExpect(jsonPath("$.usages[?(@.cle == 'interpretation')].module").value("dossier-sante"));
+                .andExpect(jsonPath("$.usages[?(@.cle == 'interpretation')].module").value("telesurveillance"));
         guide(concerne, status().isOk());
 
         String identifiant = inscrire(concerne);
