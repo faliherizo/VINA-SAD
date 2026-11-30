@@ -60,14 +60,6 @@ Une partie par module. Pour chaque **écran** : où il se trouve, les rôles qui
 - **Règles** — Rien ne part par courriel : un renseignement de santé ne quitte pas la plateforme. Un message envoyé ne peut être ni modifié ni supprimé — il fait partie du dossier.
 - **En cas de difficulté** — « Aucune conversation pour l'instant » : un fil apparaît dès qu'un message est échangé. Si la liaison instantanée ne s'établit pas, votre réseau la bloque peut-être. Certaines habilitations permettent de lire les échanges, non d'y écrire.
 
-### Écran « Horaire des rappels » — web, `/horaire-des-rappels`
-
-- **Ouvert à** : Intervenant clinique, Inscription au suivi, Pilotage clinique
-- **À quoi sert l'écran** — Fixer quand les rappels peuvent être présentés aux personnes suivies, et avec quelle avance. Ce réglage s'applique à tous les protocoles de l'établissement.
-- **Régler** — Début et fin de la journée, fuseau, avance et délai de grâce — en minutes, de 1 à 1440 —, puis « Enregistrer l'horaire ». Le fuseau est facultatif : « Celui de l'établissement » suit le fuseau fixé dans les paramètres (module plateforme); un fuseau choisi s'impose aux seuls rappels. Les autres champs sont obligatoires.
-- **Règle** — Hors de cette plage, aucun rappel n'est présenté, même si l'échéance est proche.
-- **Tant que rien n'est fixé** — L'écran l'indique et présente les valeurs appliquées par défaut, de 8 h à 20 h.
-
 ### Écran « Messages » — mobile, onglet `messages`
 
 - **Ouvert à** : Personnel de milieu de vie, Proche aidant, Personne suivie
@@ -80,7 +72,7 @@ Une partie par module. Pour chaque **écran** : où il se trouve, les rôles qui
 
 Jamais. Ce n'est pas un réglage qu'on pourrait activer : le jeton d'accès au serveur média n'accorde pas cette autorisation, et aucun composant d'enregistrement n'est déployé.
 
-## Télésurveillance : mesures, protocoles, alertes et suivi (module `telesurveillance`)
+## Télésurveillance : mesures, protocoles et alertes (module `telesurveillance`)
 
 ### Écran « Tableau de bord populationnel » — web, `/tableau-bord`
 
@@ -98,17 +90,6 @@ Jamais. Ce n'est pas un réglage qu'on pourrait activer : le jeton d'accès au s
 - **Au dossier de télésuivi** — Jours de suivi, taux de transmission, version des seuils, alertes récentes et tendances. « Ouvrir le dossier de santé » ; « Suspendre le suivi » demande un motif ; « Clore le suivi » demande un motif de clôture choisi dans une liste.
 - **À surveiller** — La personne la plus préoccupante est parfois celle qui ne déclenche rien — précisément parce qu'elle ne transmet plus.
 
-### Écran « Tâches de suivi » — web, `/taches`
-
-- **Ouvert à** : Intervenant clinique, Inscription au suivi, Pilotage clinique, Gestion du parc
-- **À quoi sert l'écran** — Ce qui reste à faire pour la cohorte, du plus urgent au moins pressant.
-- **Ouvrir une tâche** — « Ouvrir une tâche » : l'usager, ce qu'il y a à faire et l'échéance, puis « Ouvrir la tâche ». La tâche revient à l'équipe responsable de l'épisode de cet usager.
-- **Faire avancer** — Les actions de la ligne sont celles du cycle de vie de votre établissement, et seulement celles que vous avez la permission d'emprunter (par défaut « Démarrer », « Terminer », « Annuler… »). Une action marquée « … » demande d'abord un motif. « Réassigner… » confie la tâche à une autre personne, avec un motif : obligatoire par défaut, facultatif si votre établissement l'a réglé ainsi (paramètre « tacheMotifDeReassignationExige »). La réassignation est inscrite à l'historique de la tâche.
-- **Documenter la réalisation** — « Terminer… » ouvre, au-dessus de la liste, « Documenter la réalisation » : le constat (obligatoire, 2000 caractères au plus), la durée réelle en minutes (facultative, de 1 à 1440) et la date et l'heure de la réalisation, à l'heure de votre établissement — l'instant présent par défaut, jamais dans le futur. « Terminer et consigner » achève la tâche ; la note est inscrite à l'historique avec votre nom et ne se modifie plus. Ce qui empêche l'envoi est dit en toutes lettres sous les champs, que vous n'avez pas à ressaisir.
-- **Consulter l'historique** — « Historique » sur la ligne d'une tâche : l'ouverture puis chaque action, dans l'ordre — l'état de départ et d'arrivée, qui l'a faite, quand, et le motif saisi. Une « Réassignation » dit à qui la tâche était confiée et à qui elle l'est désormais (« l’équipe » si elle revient à l'équipe seule), qui l'a décidée, quand et pourquoi. L'action qui a achevé la tâche porte sa « Réalisation » : la date et l'heure, la durée réelle si elle a été notée, et le constat. Rien ne s'y efface ni ne s'y corrige. Une tâche ouverte avant la conservation de l'historique n'en montre que le début, et l'écran le signale.
-- **Réconcilier une saisie de terrain** — Une tâche « Saisie hors ligne à réconcilier » naît quand une saisie faite sans réseau n'a pas pu s'appliquer au retour du réseau. « Réconcilier la saisie » ouvre côte à côte ce que l'intervenant a saisi et ce que le serveur sait de la visite. « Appliquer la saisie » la verse au dossier sous la version du service affichée : si quelqu'un l'a changée entre-temps, rien n'est appliqué et l'écran se relit. « Écarter la saisie » demande un motif, que l'intervenant pourra lire. La décision ne se prend qu'une fois, reste consignée et achève la tâche ; la saisie elle-même n'est jamais effacée.
-- **En cas de difficulté** — « Aucune tâche » : rien ne correspond aux critères. Le filtre d'état est sur « À faire » par défaut ; « Toutes » et « En retard seulement » élargissent ou restreignent la liste.
-
 ### Écran « Protocoles de télésuivi » — web, `/protocoles`
 
 - **Ouvert à** : Pilotage clinique
@@ -117,15 +98,6 @@ Jamais. Ce n'est pas un réglage qu'on pourrait activer : le jeton d'accès au s
 - **Publier** — « Simuler sur N jours » rejoue le brouillon sur l'historique réel ; « Publier » reste fermé tant que le brouillon n'a pas été simulé. Un suivi ouvert conserve la version sous laquelle il a commencé : publier ne rattrape jamais un usager en cours de route.
 - **En cas de difficulté** — Un protocole sans paramètre ne collecte rien ; sans règle, il collecte sans jamais rien signaler. Le code doit rester court et stable : il figurera dans les dossiers.
 
-### Écran « Import des dossiers de démarrage » — web, `/import-de-demarrage`
-
-- **Ouvert à** : Administration des comptes
-- **À quoi sert l'écran** — Reprendre, au démarrage, les usagers et le suivi qui fait leur dossier de départ — protocole publié, version et équipe responsable — à partir d'un fichier au format de Télésoin. Le format est celui de Télésoin, non celui d'un système source : chaque extraction se ramène à ces colonnes. Les consentements et les adresses ne sont pas repris : un consentement se recueille auprès de la personne, et les adresses se saisissent à la fiche, avec leurs référentiels.
-- **Préparer le fichier** — « Télécharger le gabarit » donne l'en-tête et une ligne d'exemple. Requis : nam, nom, prenom, date_de_naissance (AAAA-MM-JJ). Facultatifs : telephone, courriel. Pour ouvrir un suivi : protocole, version_protocole et equipe (identifiant de l'équipe responsable), les trois ensemble. Une colonne inconnue fait refuser le fichier entier : rien n'est ignoré en silence.
-- **Simuler, puis exécuter** — « Simuler » contrôle chaque ligne et la rapproche du registre sans rien écrire. « Exécuter l'import » n'est offert qu'après la simulation du même fichier; il crée les fiches nouvelles et ouvre les suivis en une seule transaction, puis conserve son rapport. Rejouer le même fichier ne crée rien de plus : chaque personne est retrouvée par son NAM, et un suivi identique déjà ouvert n'est pas rouvert.
-- **Lire le rapport** — Les comptes disent combien de fiches sont nouvelles, retrouvées, à trancher ou refusées, et combien de suivis sont ouverts. « Lignes à revoir » donne, par numéro de ligne du fichier, la raison d'un refus (champ requis vide, NAM invalide ou en double, date illisible, protocole non publié, équipe inconnue) ou d'un arbitrage. Une ligne « À trancher » n'a rien écrit : la fiche du registre diffère du fichier (les champs qui diffèrent sont nommés), ou un autre suivi est ouvert. « Ouvrir la fiche » mène à la fiche pour trancher; puis rejouez le fichier.
-- **Retrouver un import** — « Imports exécutés » liste les imports de l'établissement, les plus récents d'abord; « Consulter » rouvre le rapport, « CSV » le télécharge. Une simulation ne laisse aucun rapport. Chaque simulation, exécution et consultation est inscrite au journal.
-
 ### Écran « Mes mesures » — mobile, onglet `taches`
 
 - **Ouvert à** : Personnel de milieu de vie, Proche aidant, Personne suivie
@@ -133,6 +105,22 @@ Jamais. Ce n'est pas un réglage qu'on pourrait activer : le jeton d'accès au s
 - **Saisir une mesure** — « Saisir ma mesure », inscrivez la valeur, puis « Envoyer ». « Annuler » referme sans rien envoyer. « Cette mesure était attendue » : vous pouvez la prendre maintenant.
 - **Sans réseau** — Vous pouvez tout de même inscrire vos mesures : elles sont enregistrées sur l'appareil et partiront dès que le réseau reviendra. Le nombre de mesures en attente est affiché.
 - **En cas d'urgence** — Composez le 911 : l'application ne remplace pas un appel à votre équipe de soins.
+
+### Écran « Lectures en attente de revue » — web, `/interpretations`
+
+- **Ouvert à** : Intervenant clinique, Pilotage clinique
+- **À quoi sert l'écran** — Les lectures produites par l'aide à l'interprétation, en attente de revue. Tant qu'une lecture n'est pas relue, elle ne fonde aucune décision et n'ouvre aucune tâche.
+- **Relire** — « Ouvrir le dossier pour relire » mène au dossier de santé de la personne. « Valider sans commentaire » (intervenante) retire la lecture de la file. Au dossier : « Valider », « Corriger » ou « Écarter » — ces deux derniers demandent un motif —, ou « Retenir et ouvrir une tâche ».
+- **Règle** — Le pilotage clinique lit la file, mais ne statue pas.
+- **En cas de difficulté** — « Aucune lecture en attente » : tout a été relu. « Lecture introuvable » : elle n'existe pas, ou elle appartient au dossier d'un autre établissement.
+
+### Écran « Horaire des rappels » — web, `/horaire-des-rappels`
+
+- **Ouvert à** : Intervenant clinique, Inscription au suivi, Pilotage clinique
+- **À quoi sert l'écran** — Fixer quand les rappels peuvent être présentés aux personnes suivies, et avec quelle avance. Ce réglage s'applique à tous les protocoles de l'établissement.
+- **Régler** — Début et fin de la journée, fuseau, avance et délai de grâce — en minutes, de 1 à 1440 —, puis « Enregistrer l'horaire ». Le fuseau est facultatif : « Celui de l'établissement » suit le fuseau fixé dans les paramètres (module plateforme); un fuseau choisi s'impose aux seuls rappels. Les autres champs sont obligatoires.
+- **Règle** — Hors de cette plage, aucun rappel n'est présenté, même si l'échéance est proche.
+- **Tant que rien n'est fixé** — L'écran l'indique et présente les valeurs appliquées par défaut, de 8 h à 20 h.
 
 ### Parcours : Suivre sa cohorte au quotidien
 
@@ -217,14 +205,6 @@ Non. L'application du domicile la garde sur l'appareil et la transmet au retour 
 
 ## Dossier de santé, interventions et aide à l'interprétation (module `dossier-sante`)
 
-### Écran « Lectures en attente de revue » — web, `/interpretations`
-
-- **Ouvert à** : Intervenant clinique, Pilotage clinique
-- **À quoi sert l'écran** — Les lectures produites par l'aide à l'interprétation, en attente de revue. Tant qu'une lecture n'est pas relue, elle ne fonde aucune décision et n'ouvre aucune tâche.
-- **Relire** — « Ouvrir le dossier pour relire » mène au dossier de santé de la personne. « Valider sans commentaire » (intervenante) retire la lecture de la file. Au dossier : « Valider », « Corriger » ou « Écarter » — ces deux derniers demandent un motif —, ou « Retenir et ouvrir une tâche ».
-- **Règle** — Le pilotage clinique lit la file, mais ne statue pas.
-- **En cas de difficulté** — « Aucune lecture en attente » : tout a été relu. « Lecture introuvable » : elle n'existe pas, ou elle appartient au dossier d'un autre établissement.
-
 ### Écran « Plans d'intervention » — web, `/plans-d-intervention`
 
 - **Ouvert à** : Intervenant clinique, Pilotage clinique
@@ -261,6 +241,28 @@ Non. L'application du domicile la garde sur l'appareil et la transmet au retour 
 - **Publier une règle** — Choisissez le type, cochez « Signature requise », choisissez au besoin le rôle qui cosigne et celui qui approuve, la date d'entrée en vigueur et le motif, puis « Publier ». La boîte « Confirmez votre identité » peut s'ouvrir.
 - **Règle** — Une règle ne se modifie pas : chaque publication ajoute une version datée, qui ne s'applique jamais avant aujourd'hui. Un document signé garde la règle qui était en vigueur le jour de sa signature.
 - **En cas de difficulté** — « n'est pas un rôle actif » : le rôle a été désactivé; choisissez-en un autre. Une cosignature ou une approbation exige que la signature soit requise.
+
+## Prise en charge : équipe responsable, tâches et import de démarrage (module `prise-en-charge`)
+
+### Écran « Tâches de suivi » — web, `/taches`
+
+- **Ouvert à** : Intervenant clinique, Inscription au suivi, Pilotage clinique, Gestion du parc
+- **À quoi sert l'écran** — Ce qui reste à faire pour la cohorte, du plus urgent au moins pressant.
+- **Ouvrir une tâche** — « Ouvrir une tâche » : l'usager, ce qu'il y a à faire et l'échéance, puis « Ouvrir la tâche ». La tâche revient à l'équipe responsable de l'épisode de cet usager.
+- **Faire avancer** — Les actions de la ligne sont celles du cycle de vie de votre établissement, et seulement celles que vous avez la permission d'emprunter (par défaut « Démarrer », « Terminer », « Annuler… »). Une action marquée « … » demande d'abord un motif. « Réassigner… » confie la tâche à une autre personne, avec un motif : obligatoire par défaut, facultatif si votre établissement l'a réglé ainsi (paramètre « tacheMotifDeReassignationExige »). La réassignation est inscrite à l'historique de la tâche.
+- **Documenter la réalisation** — « Terminer… » ouvre, au-dessus de la liste, « Documenter la réalisation » : le constat (obligatoire, 2000 caractères au plus), la durée réelle en minutes (facultative, de 1 à 1440) et la date et l'heure de la réalisation, à l'heure de votre établissement — l'instant présent par défaut, jamais dans le futur. « Terminer et consigner » achève la tâche ; la note est inscrite à l'historique avec votre nom et ne se modifie plus. Ce qui empêche l'envoi est dit en toutes lettres sous les champs, que vous n'avez pas à ressaisir.
+- **Consulter l'historique** — « Historique » sur la ligne d'une tâche : l'ouverture puis chaque action, dans l'ordre — l'état de départ et d'arrivée, qui l'a faite, quand, et le motif saisi. Une « Réassignation » dit à qui la tâche était confiée et à qui elle l'est désormais (« l’équipe » si elle revient à l'équipe seule), qui l'a décidée, quand et pourquoi. L'action qui a achevé la tâche porte sa « Réalisation » : la date et l'heure, la durée réelle si elle a été notée, et le constat. Rien ne s'y efface ni ne s'y corrige. Une tâche ouverte avant la conservation de l'historique n'en montre que le début, et l'écran le signale.
+- **Réconcilier une saisie de terrain** — Une tâche « Saisie hors ligne à réconcilier » naît quand une saisie faite sans réseau n'a pas pu s'appliquer au retour du réseau. « Réconcilier la saisie » ouvre côte à côte ce que l'intervenant a saisi et ce que le serveur sait de la visite. « Appliquer la saisie » la verse au dossier sous la version du service affichée : si quelqu'un l'a changée entre-temps, rien n'est appliqué et l'écran se relit. « Écarter la saisie » demande un motif, que l'intervenant pourra lire. La décision ne se prend qu'une fois, reste consignée et achève la tâche ; la saisie elle-même n'est jamais effacée.
+- **En cas de difficulté** — « Aucune tâche » : rien ne correspond aux critères. Le filtre d'état est sur « À faire » par défaut ; « Toutes » et « En retard seulement » élargissent ou restreignent la liste.
+
+### Écran « Import des dossiers de démarrage » — web, `/import-de-demarrage`
+
+- **Ouvert à** : Administration des comptes
+- **À quoi sert l'écran** — Reprendre, au démarrage, les usagers et le suivi qui fait leur dossier de départ — protocole publié, version et équipe responsable — à partir d'un fichier au format de Télésoin. Le format est celui de Télésoin, non celui d'un système source : chaque extraction se ramène à ces colonnes. Les consentements et les adresses ne sont pas repris : un consentement se recueille auprès de la personne, et les adresses se saisissent à la fiche, avec leurs référentiels.
+- **Préparer le fichier** — « Télécharger le gabarit » donne l'en-tête et une ligne d'exemple. Requis : nam, nom, prenom, date_de_naissance (AAAA-MM-JJ). Facultatifs : telephone, courriel. Pour ouvrir un suivi : protocole, version_protocole et equipe (identifiant de l'équipe responsable), les trois ensemble. Une colonne inconnue fait refuser le fichier entier : rien n'est ignoré en silence.
+- **Simuler, puis exécuter** — « Simuler » contrôle chaque ligne et la rapproche du registre sans rien écrire. « Exécuter l'import » n'est offert qu'après la simulation du même fichier; il crée les fiches nouvelles et ouvre les suivis en une seule transaction, puis conserve son rapport. Rejouer le même fichier ne crée rien de plus : chaque personne est retrouvée par son NAM, et un suivi identique déjà ouvert n'est pas rouvert.
+- **Lire le rapport** — Les comptes disent combien de fiches sont nouvelles, retrouvées, à trancher ou refusées, et combien de suivis sont ouverts. « Lignes à revoir » donne, par numéro de ligne du fichier, la raison d'un refus (champ requis vide, NAM invalide ou en double, date illisible, protocole non publié, équipe inconnue) ou d'un arbitrage. Une ligne « À trancher » n'a rien écrit : la fiche du registre diffère du fichier (les champs qui diffèrent sont nommés), ou un autre suivi est ouvert. « Ouvrir la fiche » mène à la fiche pour trancher; puis rejouez le fichier.
+- **Retrouver un import** — « Imports exécutés » liste les imports de l'établissement, les plus récents d'abord; « Consulter » rouvre le rapport, « CSV » le télécharge. Une simulation ne laisse aucun rapport. Chaque simulation, exécution et consultation est inscrite au journal.
 
 ## Demandes de services, orientations et listes d'attente (module `demandes`)
 

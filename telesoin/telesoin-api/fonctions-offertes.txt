@@ -392,6 +392,7 @@ http GET /api/signatures/usagers/{usager}/documents/{type}/{document}/verificati
 http GET /api/soutien/demandes
 http GET /api/soutien/demandes/{demande}
 http GET /api/suivis/{identifiantUsager}/consentements
+http GET /api/suivis/{identifiantUsager}/prise-en-charge
 http GET /api/tableau-bord/alertes
 http GET /api/tableau-bord/cohorte
 http GET /api/tableau-bord/usagers/{identifiantUsager}/alertes
@@ -682,6 +683,7 @@ http POST /api/suivis/consentements/{identifiantConsentement}/revocation
 http POST /api/suivis/{identifiantUsager}/cloture
 http POST /api/suivis/{identifiantUsager}/consentements
 http POST /api/suivis/{identifiantUsager}/equipe
+http POST /api/suivis/{identifiantUsager}/prise-en-charge
 http POST /api/suivis/{identifiantUsager}/reactivation
 http POST /api/suivis/{identifiantUsager}/suspension
 http POST /api/supervision/alertmanager
@@ -761,6 +763,7 @@ module organisation
 module partenaires
 module planification
 module plateforme
+module prise-en-charge
 module questionnaires
 module rapports
 module referentiel

@@ -600,6 +600,8 @@ POST,/api/suivis/{identifiantUsager}/cloture,ecriture,SLO-4,suivi,cible-inexista
 GET,/api/suivis/{identifiantUsager}/consentements,lecture,SLO-3,suivi,identifiants-recenses
 POST,/api/suivis/{identifiantUsager}/consentements,ecriture,SLO-4,suivi,creation
 POST,/api/suivis/{identifiantUsager}/equipe,ecriture,SLO-4,transfert-des-suivis,cible-inexistante
+GET,/api/suivis/{identifiantUsager}/prise-en-charge,lecture,SLO-3,prise-en-charge,identifiants-recenses
+POST,/api/suivis/{identifiantUsager}/prise-en-charge,ecriture,SLO-4,prise-en-charge,creation
 POST,/api/suivis/{identifiantUsager}/reactivation,ecriture,SLO-4,suivi,cible-inexistante
 POST,/api/suivis/{identifiantUsager}/suspension,ecriture,SLO-4,suivi,cible-inexistante
 POST,/api/supervision/alertmanager,public,SLO-15,recepteur-alertmanager,creation

@@ -3775,6 +3775,18 @@
     },
     "type": "object"
    },
+   "DemandePriseEnCharge": {
+    "properties": {
+     "equipe": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "required": [
+     "equipe"
+    ],
+    "type": "object"
+   },
    "DemandeProbleme": {
     "properties": {
      "code": {
@@ -6099,6 +6111,15 @@
      "precisionMetres": {
       "format": "double",
       "type": "number"
+     }
+    },
+    "type": "object"
+   },
+   "PriseEnChargeOuverte": {
+    "properties": {
+     "episode": {
+      "format": "uuid",
+      "type": "string"
      }
     },
     "type": "object"
@@ -14299,6 +14320,27 @@
     },
     "type": "object"
    },
+   "VuePriseEnCharge": {
+    "properties": {
+     "depuis": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "episode": {
+      "type": "string"
+     },
+     "equipe": {
+      "type": "string"
+     },
+     "libelleEquipe": {
+      "type": "string"
+     },
+     "libelleEtat": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
    "VueProbleme": {
     "properties": {
      "actif": {
@@ -16411,7 +16453,7 @@
  "paths": {
   "/api/administration/clients-externes": {
    "get": {
-    "operationId": "consulter_7",
+    "operationId": "consulter_8",
     "responses": {
      "200": {
       "content": {
@@ -16675,7 +16717,7 @@
   },
   "/api/administration/cycles-de-vie/{objet}": {
    "get": {
-    "operationId": "consulter_22",
+    "operationId": "consulter_23",
     "parameters": [
      {
       "in": "path",
@@ -17670,7 +17712,7 @@
   },
   "/api/administration/regles-des-types-de-partenaires": {
    "get": {
-    "operationId": "consulter_21",
+    "operationId": "consulter_22",
     "responses": {
      "200": {
       "content": {
@@ -18440,7 +18482,7 @@
   },
   "/api/alertes/{identifiant}/consultation": {
    "post": {
-    "operationId": "consulter_6",
+    "operationId": "consulter_7",
     "parameters": [
      {
       "in": "path",
@@ -18637,7 +18679,7 @@
   },
   "/api/appels": {
    "post": {
-    "operationId": "ouvrir_10",
+    "operationId": "ouvrir_11",
     "requestBody": {
      "content": {
       "application/json": {
@@ -20313,7 +20355,7 @@
   },
   "/api/demandes/{identifiant}": {
    "get": {
-    "operationId": "consulter_20",
+    "operationId": "consulter_21",
     "parameters": [
      {
       "in": "path",
@@ -20739,7 +20781,7 @@
   },
   "/api/dictionnaire-des-interventions": {
    "get": {
-    "operationId": "consulter_19",
+    "operationId": "consulter_20",
     "responses": {
      "200": {
       "content": {
@@ -21691,7 +21733,7 @@
   "/api/exploitation/billetterie/{demande}": {
    "get": {
     "description": "404 si elle n'existe pas.",
-    "operationId": "consulter_18",
+    "operationId": "consulter_19",
     "parameters": [
      {
       "in": "path",
@@ -22168,7 +22210,7 @@
     ]
    },
    "post": {
-    "operationId": "ouvrir_9",
+    "operationId": "ouvrir_10",
     "parameters": [
      {
       "in": "path",
@@ -22830,7 +22872,7 @@
   },
   "/api/exploitation/etablissements/{code}/evenements-de-securite": {
    "post": {
-    "operationId": "ouvrir_8",
+    "operationId": "ouvrir_9",
     "parameters": [
      {
       "in": "path",
@@ -23232,7 +23274,7 @@
   },
   "/api/exploitation/etablissements/{code}/fin-de-contrat": {
    "get": {
-    "operationId": "consulter_17",
+    "operationId": "consulter_18",
     "parameters": [
      {
       "in": "path",
@@ -23325,7 +23367,7 @@
   },
   "/api/exploitation/etablissements/{code}/lecture-analytique": {
    "post": {
-    "operationId": "ouvrir_7",
+    "operationId": "ouvrir_8",
     "parameters": [
      {
       "in": "path",
@@ -23737,7 +23779,7 @@
   "/api/exploitation/etablissements/{code}/preparation": {
    "get": {
     "description": "Cinq points, chacun fait ou à faire : contrat, administrateur actif, contacts de l'organisme (requis); modules au-delà du socle, fournisseur d'identités actif (recommandés). Dit si les points requis sont faits et si l'établissement attend sa mise en service; ne bloque rien. Réservé à l'exploitation (403 sinon); 404 si le code n'est inscrit nulle part.",
-    "operationId": "consulter_16",
+    "operationId": "consulter_17",
     "parameters": [
      {
       "in": "path",
@@ -25962,7 +26004,7 @@
   },
   "/api/formulaires/{code}/usagers/{usager}/saisies": {
    "post": {
-    "operationId": "ouvrir_6",
+    "operationId": "ouvrir_7",
     "parameters": [
      {
       "in": "path",
@@ -27464,7 +27506,7 @@
     ]
    },
    "post": {
-    "operationId": "ouvrir_5",
+    "operationId": "ouvrir_6",
     "parameters": [
      {
       "in": "path",
@@ -28470,7 +28512,7 @@
   },
   "/api/nouveautes": {
    "get": {
-    "operationId": "consulter_15",
+    "operationId": "consulter_16",
     "parameters": [
      {
       "in": "header",
@@ -29709,7 +29751,7 @@
   },
   "/api/partenaires/{partenaire}": {
    "get": {
-    "operationId": "consulter_14",
+    "operationId": "consulter_15",
     "parameters": [
      {
       "in": "path",
@@ -31343,7 +31385,7 @@
     ]
    },
    "post": {
-    "operationId": "ouvrir_4",
+    "operationId": "ouvrir_5",
     "parameters": [
      {
       "in": "path",
@@ -31662,7 +31704,7 @@
   },
   "/api/portail-partenaire": {
    "get": {
-    "operationId": "consulter_13",
+    "operationId": "consulter_14",
     "responses": {
      "200": {
       "content": {
@@ -34093,7 +34135,7 @@
   },
   "/api/registre-usagers/contexte": {
    "get": {
-    "operationId": "ouvrir_11",
+    "operationId": "ouvrir_12",
     "parameters": [
      {
       "in": "query",
@@ -34640,7 +34682,7 @@
   },
   "/api/registre-usagers/{identifiant}": {
    "get": {
-    "operationId": "consulter_12",
+    "operationId": "consulter_13",
     "parameters": [
      {
       "in": "path",
@@ -34671,7 +34713,7 @@
   },
   "/api/registre-usagers/{identifiant}/consentements-par-finalite": {
    "get": {
-    "operationId": "consulter_5",
+    "operationId": "consulter_6",
     "parameters": [
      {
       "in": "path",
@@ -36000,7 +36042,7 @@
     ]
    },
    "post": {
-    "operationId": "ouvrir_3",
+    "operationId": "ouvrir_4",
     "requestBody": {
      "content": {
       "application/json": {
@@ -36321,7 +36363,7 @@
   },
   "/api/signatures/usagers/{usager}/documents/{type}/{document}": {
    "get": {
-    "operationId": "consulter_11",
+    "operationId": "consulter_12",
     "parameters": [
      {
       "in": "path",
@@ -36566,7 +36608,7 @@
   },
   "/api/signatures/usagers/{usager}/documents/{type}/{document}/signature-personnelle": {
    "post": {
-    "operationId": "ouvrir_2",
+    "operationId": "ouvrir_3",
     "parameters": [
      {
       "in": "path",
@@ -36797,7 +36839,7 @@
    },
    "post": {
     "description": "Consigne la demande et rend son numéro de référence (SOU-AAAA-NNNNNN), son état et l'échéance de prise en charge. Permission plateforme.billetterie.demander (403 sinon); 400 si la saisie est incomplète.",
-    "operationId": "ouvrir_1",
+    "operationId": "ouvrir_2",
     "requestBody": {
      "content": {
       "application/json": {
@@ -36829,7 +36871,7 @@
   "/api/soutien/demandes/{demande}": {
    "get": {
     "description": "La demande, son état, ses échéances et son historique public. 404 si elle n'est pas visible de l'appelant.",
-    "operationId": "consulter_10",
+    "operationId": "consulter_11",
     "parameters": [
      {
       "in": "path",
@@ -37184,6 +37226,76 @@
     },
     "tags": [
      "transfert-des-suivis-controller"
+    ]
+   }
+  },
+  "/api/suivis/{identifiantUsager}/prise-en-charge": {
+   "get": {
+    "operationId": "consulter_5",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "identifiantUsager",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VuePriseEnCharge"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "prise-en-charge-controller"
+    ]
+   },
+   "post": {
+    "operationId": "ouvrir_1",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "identifiantUsager",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DemandePriseEnCharge"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/PriseEnChargeOuverte"
+        }
+       }
+      },
+      "description": "Created"
+     }
+    },
+    "tags": [
+     "prise-en-charge-controller"
     ]
    }
   },
@@ -37719,7 +37831,7 @@
   },
   "/api/terrain/reconciliations/{tache}": {
    "get": {
-    "operationId": "consulter_9",
+    "operationId": "consulter_10",
     "parameters": [
      {
       "in": "path",
@@ -38664,7 +38776,7 @@
   },
   "/api/utilisation/journal": {
    "get": {
-    "operationId": "consulter_8",
+    "operationId": "consulter_9",
     "parameters": [
      {
       "in": "query",
