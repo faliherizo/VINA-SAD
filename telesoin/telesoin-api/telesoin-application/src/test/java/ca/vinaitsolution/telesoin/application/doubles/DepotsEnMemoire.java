@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.application.doubles;
 
+import ca.vinaitsolution.telesoin.domain.suivi.ProtocoleDuSuivi;
 import ca.vinaitsolution.telesoin.domain.alerte.Alerte;
 import ca.vinaitsolution.telesoin.domain.identite.CompteUtilisateur;
 import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
@@ -374,8 +375,7 @@ public final class DepotsEnMemoire {
             // (ADR-0058) survit à l'enregistrement.
             OuvertureEpisode ouverture = episode.ouverture();
             OuvertureEpisode courante = new OuvertureEpisode(ouverture.usager(), ouverture.etablissement(),
-                    ouverture.codeProtocole(), ouverture.numeroVersionProtocole(),
-                    episode.equipeResponsable().orElse(null));
+                    ouverture.protocole(), episode.equipeResponsable().orElse(null));
             return EpisodeSuivi.reconstituer(episode.identifiant(), courante,
                     new EtatPersisteEpisode(episode.etat(), episode.activeA(),
                             episode.clotureA().orElse(null), List.copyOf(episode.transitions())));
@@ -415,9 +415,11 @@ public final class DepotsEnMemoire {
                     .filter(episode -> !criteres.filtreParEtat()
                             || criteres.etats().contains(episode.etat()))
                     .filter(episode -> criteres.protocoleEventuel()
-                            .map(protocole -> protocole.equals(episode.codeProtocole())).orElse(true))
+                            .map(protocole -> episode.protocole().map(ProtocoleDuSuivi::code)
+                                    .filter(protocole::equals).isPresent()).orElse(true))
                     .filter(episode -> criteres.termeEventuel().map(terme ->
-                            episode.codeProtocole().toLowerCase().contains(terme.toLowerCase())
+                            episode.protocole().map(ProtocoleDuSuivi::code).orElse("").toLowerCase()
+                                    .contains(terme.toLowerCase())
                                     || criteres.usagerExact()
                                             .map(identifiant -> identifiant.equals(episode.usager().valeur()))
                                             .orElse(false)).orElse(true))

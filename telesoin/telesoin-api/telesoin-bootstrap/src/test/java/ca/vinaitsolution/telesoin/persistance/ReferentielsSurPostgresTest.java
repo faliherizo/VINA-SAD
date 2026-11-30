@@ -11,7 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import ca.vinaitsolution.telesoin.application.intervention.DocumenterUneIntervention;
-import ca.vinaitsolution.telesoin.application.suivi.InscrireUsagerAuSuivi;
+import ca.vinaitsolution.telesoin.application.protocole.InscrireUsagerAuSuivi;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;

@@ -6,7 +6,7 @@ import ca.vinaitsolution.telesoin.application.dossier.ConsulterDossierUsager;
 import ca.vinaitsolution.telesoin.application.cohorte.ConsulterCohorte;
 import ca.vinaitsolution.telesoin.application.mesure.EchoirOccurrencesAttendues;
 import ca.vinaitsolution.telesoin.application.mesure.EnregistrerMesureRecue;
-import ca.vinaitsolution.telesoin.application.suivi.InscrireUsagerAuSuivi;
+import ca.vinaitsolution.telesoin.application.protocole.InscrireUsagerAuSuivi;
 import ca.vinaitsolution.telesoin.application.tableaubord.ConsulterFileAlertes;
 import ca.vinaitsolution.telesoin.application.usager.GererLesUsagers;
 import ca.vinaitsolution.telesoin.domain.alerte.NiveauAlerte;

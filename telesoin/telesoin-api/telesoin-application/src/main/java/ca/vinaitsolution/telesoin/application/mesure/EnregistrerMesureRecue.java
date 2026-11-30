@@ -172,8 +172,9 @@ public class EnregistrerMesureRecue {
             return List.of();
         }
 
-        List<RegleAlerte> regles = depotProtocoles.reglesApplicables(
-                episode.codeProtocole(), episode.numeroVersionProtocole());
+        List<RegleAlerte> regles = episode.protocole()
+                .map(protocole -> depotProtocoles.reglesApplicables(protocole.code(), protocole.version()))
+                .orElse(List.of());
         if (regles.isEmpty()) {
             return List.of();
         }

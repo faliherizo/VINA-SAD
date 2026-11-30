@@ -6,6 +6,7 @@ import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
 import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.suivi.EpisodeSuivi;
+import ca.vinaitsolution.telesoin.domain.suivi.ProtocoleDuSuivi;
 import ca.vinaitsolution.telesoin.domain.usager.RapprochementUsager;
 import ca.vinaitsolution.telesoin.domain.usager.Usager;
 import java.time.DateTimeException;
@@ -131,8 +132,7 @@ public final class ControleDuDemarrage {
     }
 
     private static boolean estLeMeme(EpisodeSuivi ouvert, SuiviDemande demande) {
-        return ouvert.codeProtocole().equals(demande.codeProtocole())
-                && ouvert.numeroVersionProtocole() == demande.versionProtocole()
+        return ouvert.protocole().equals(demande.protocoleDuSuivi())
                 && ouvert.equipeResponsable().filter(demande.equipe()::equals).isPresent();
     }
 
@@ -181,30 +181,41 @@ public final class ControleDuDemarrage {
         String protocole = ligne.valeur(ColonneDeDemarrage.PROTOCOLE);
         String version = ligne.valeur(ColonneDeDemarrage.VERSION_PROTOCOLE);
         String equipe = ligne.valeur(ColonneDeDemarrage.EQUIPE);
-        if (protocole == null) {
-            if (version != null || equipe != null) {
-                throw new RegleMetierViolee("refus.domaine.demarrage.suivi-sans-protocole",
-                        "Une version ou une équipe est donnée sans protocole : le suivi demandé est incomplet.");
+        if (protocole == null && version != null) {
+            throw new RegleMetierViolee("refus.domaine.demarrage.suivi-sans-protocole",
+                    "Une version est donnée sans protocole : le suivi demandé est incomplet.");
+        }
+        if (equipe == null) {
+            if (protocole != null) {
+                throw new RegleMetierViolee("refus.domaine.demarrage.suivi-incomplet",
+                        "Un suivi demande la version de son protocole et son équipe responsable.");
             }
             return Optional.empty();
         }
-        if (version == null || equipe == null) {
-            throw new RegleMetierViolee("refus.domaine.demarrage.suivi-incomplet",
-                    "Un suivi demande la version de son protocole et son équipe responsable.");
-        }
-        SuiviDemande demande = new SuiviDemande(protocole, version(version), equipe(equipe));
-        if (!connaissances.protocolePublie(demande.codeProtocole(), demande.versionProtocole())) {
-            throw new RegleMetierViolee("refus.domaine.demarrage.protocole-non-publie",
-                    "Le protocole « {{protocole}} » n'est pas publié en version {{version}} pour l'établissement.",
-                    ParametreDeRefus.texte("protocole", protocole), ParametreDeRefus.nombre("version",
-                    demande.versionProtocole()));
-        }
+        SuiviDemande demande = new SuiviDemande(protocole == null ? null : protocolePublie(protocole, version),
+                equipe(equipe));
         if (!connaissances.equipeActive(demande.equipe())) {
             throw new RegleMetierViolee("refus.domaine.demarrage.equipe-inconnue",
                     "L'équipe « {{equipe}} » n'existe pas dans l'établissement, ou n'est plus active.",
                     ParametreDeRefus.texte("equipe", equipe));
         }
         return Optional.of(demande);
+    }
+
+    /** Le protocole d'un télésuivi demandé : sa version est donnée, et il est publié pour l'établissement. */
+    private ProtocoleDuSuivi protocolePublie(String protocole, String version) {
+        if (version == null) {
+            throw new RegleMetierViolee("refus.domaine.demarrage.suivi-incomplet",
+                    "Un suivi demande la version de son protocole et son équipe responsable.");
+        }
+        ProtocoleDuSuivi demande = new ProtocoleDuSuivi(protocole, version(version));
+        if (!connaissances.protocolePublie(demande.code(), demande.version())) {
+            throw new RegleMetierViolee("refus.domaine.demarrage.protocole-non-publie",
+                    "Le protocole « {{protocole}} » n'est pas publié en version {{version}} pour l'établissement.",
+                    ParametreDeRefus.texte("protocole", protocole), ParametreDeRefus.nombre("version",
+                    demande.version()));
+        }
+        return demande;
     }
 
     private static int version(String valeur) {

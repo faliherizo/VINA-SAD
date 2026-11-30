@@ -25,6 +25,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.suivi.DepotEpisodesSuivi;
 import ca.vinaitsolution.telesoin.domain.suivi.EpisodeSuivi;
+import ca.vinaitsolution.telesoin.domain.suivi.ProtocoleDuSuivi;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -121,7 +122,7 @@ public class PoserUneQuestion {
         contexte.exigerMemeEtablissement(episode.etablissement());
 
         ReponseAssistant reponse = assistant.repondre(new QuestionDuDomicile(question,
-                episode.codeProtocole(), roleDuDemandeur(contexte),
+                episode.protocole().map(ProtocoleDuSuivi::code).orElse(null), roleDuDemandeur(contexte),
                 assemblerLeDossier(contexte, usager, maintenant), maintenant));
 
         return new VueReponse(reponse.texte(), reponse.sources(), reponse.orienteVersLEquipe(),

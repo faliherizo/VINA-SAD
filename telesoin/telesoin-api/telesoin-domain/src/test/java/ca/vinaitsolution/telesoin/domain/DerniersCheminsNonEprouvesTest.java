@@ -27,6 +27,7 @@ import ca.vinaitsolution.telesoin.domain.suivi.EtatPersisteEpisode;
 import ca.vinaitsolution.telesoin.domain.suivi.EtatSuivi;
 import ca.vinaitsolution.telesoin.domain.suivi.EpisodeSuivi;
 import ca.vinaitsolution.telesoin.domain.suivi.OuvertureEpisode;
+import ca.vinaitsolution.telesoin.domain.suivi.ProtocoleDuSuivi;
 import ca.vinaitsolution.telesoin.domain.tache.OrigineTache;
 import ca.vinaitsolution.telesoin.domain.tache.Tache;
 import java.math.BigDecimal;
@@ -220,7 +221,7 @@ class DerniersCheminsNonEprouvesTest {
                     new EtatPersisteEpisode(EtatSuivi.ACTIF, T0, null, null));
 
             assertThat(recharge.transitions()).isNotEmpty();
-            assertThat(recharge.ouverture().codeProtocole()).isEqualTo("MPOC-STD");
+            assertThat(recharge.ouverture().protocoleDuSuivi()).map(ProtocoleDuSuivi::code).contains("MPOC-STD");
         }
 
         @Test

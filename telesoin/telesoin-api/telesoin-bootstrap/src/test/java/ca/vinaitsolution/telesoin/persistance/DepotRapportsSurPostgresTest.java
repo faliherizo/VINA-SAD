@@ -6,7 +6,7 @@ import ca.vinaitsolution.telesoin.application.alerte.TraiterAlerte;
 import ca.vinaitsolution.telesoin.application.intervention.DocumenterUneIntervention;
 import ca.vinaitsolution.telesoin.application.mesure.EnregistrerMesureRecue;
 import ca.vinaitsolution.telesoin.application.parc.GererLeParc;
-import ca.vinaitsolution.telesoin.application.suivi.InscrireUsagerAuSuivi;
+import ca.vinaitsolution.telesoin.application.protocole.InscrireUsagerAuSuivi;
 import ca.vinaitsolution.telesoin.application.tableaubord.ConsulterFileAlertes;
 import ca.vinaitsolution.telesoin.domain.alerte.NiveauAlerte;
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;

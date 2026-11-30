@@ -149,7 +149,7 @@ public class ImporterLesDonneesDeDemarrage {
         if (controlee.suivi() == IssueDuSuivi.OUVERTURE) {
             LigneControlee.SuiviDemande demande = controlee.suiviDemande();
             registres.suivis().enregistrer(EpisodeSuivi.activer(new OuvertureEpisode(usager, contexte.etablissement(),
-                    demande.codeProtocole(), demande.versionProtocole(), demande.equipe()), maintenant,
+                    demande.protocole(), demande.equipe()), maintenant,
                     contexte.identifiantUtilisateur()));
         }
         return usager;

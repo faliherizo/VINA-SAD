@@ -19,6 +19,7 @@ import ca.vinaitsolution.telesoin.domain.questionnaire.Question;
 import ca.vinaitsolution.telesoin.domain.questionnaire.VersionQuestionnaire;
 import ca.vinaitsolution.telesoin.domain.suivi.DepotEpisodesSuivi;
 import ca.vinaitsolution.telesoin.domain.suivi.EpisodeSuivi;
+import ca.vinaitsolution.telesoin.domain.suivi.ProtocoleDuSuivi;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
@@ -125,7 +126,7 @@ public class ConsulterEspaceUsager {
 
         return new Espace(
                 usager.toString(),
-                episode.codeProtocole(),
+                episode.protocole().map(ProtocoleDuSuivi::code).orElse(null),
                 taches,
                 dernieresMesures(contexte, usager),
                 questionnaires(episode, maintenant),
@@ -168,10 +169,11 @@ public class ConsulterEspaceUsager {
     }
 
     private List<QuestionnaireAremplir> questionnaires(EpisodeSuivi episode, Instant maintenant) {
-        return depotQuestionnaires
-                .pourProtocole(episode.etablissement(), new DepotQuestionnaires.VersionDeProtocole(
-                        episode.codeProtocole(), episode.numeroVersionProtocole()), maintenant)
-                .stream()
+        // Une prise en charge sans protocole (ADR-0166) n'appelle aucun questionnaire de télésuivi.
+        return episode.protocole().stream()
+                .flatMap(protocole -> depotQuestionnaires.pourProtocole(episode.etablissement(),
+                        new DepotQuestionnaires.VersionDeProtocole(protocole.code(), protocole.version()),
+                        maintenant).stream())
                 // Un protocole peut rattacher une grille d'évaluation de l'intervenant : elle n'est
                 // pas une tâche du jour de l'usager.
                 .filter(version -> version.destination() == Destination.USAGER)

@@ -96,7 +96,7 @@ public class ConsulterMesAcces {
                 consentement.autoriseLaSaisieA(maintenant),
                 consentement.autoriseLesNotificationsA(maintenant),
                 episode.isPresent(),
-                episode.map(suivi -> suivi.codeProtocole()).orElse(null),
+                episode.flatMap(suivi -> suivi.protocole()).map(protocole -> protocole.code()).orElse(null),
                 consentement.accordeA());
     }
 }

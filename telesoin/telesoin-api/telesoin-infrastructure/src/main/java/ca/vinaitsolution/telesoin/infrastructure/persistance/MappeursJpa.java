@@ -19,6 +19,7 @@ import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.suivi.EtatPersisteEpisode;
 import ca.vinaitsolution.telesoin.domain.suivi.EpisodeSuivi;
 import ca.vinaitsolution.telesoin.domain.suivi.OuvertureEpisode;
+import ca.vinaitsolution.telesoin.domain.suivi.ProtocoleDuSuivi;
 import ca.vinaitsolution.telesoin.domain.suivi.TransitionSuivi;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -191,8 +192,8 @@ final class MappeursJpa {
         entite.setId(episode.identifiant());
         entite.setUsagerId(episode.usager().valeur());
         entite.setEtablissement(episode.etablissement().code());
-        entite.setCodeProtocole(episode.codeProtocole());
-        entite.setVersionProtocole(episode.numeroVersionProtocole());
+        entite.setCodeProtocole(episode.protocole().map(ProtocoleDuSuivi::code).orElse(null));
+        entite.setVersionProtocole(episode.protocole().map(ProtocoleDuSuivi::version).orElse(null));
         entite.setEquipeId(episode.equipeResponsable().map(IdentifiantEquipe::valeur).orElse(null));
         entite.setEtat(episode.etat());
         entite.setActiveA(episode.activeA());
@@ -213,8 +214,8 @@ final class MappeursJpa {
         OuvertureEpisode ouverture = new OuvertureEpisode(
                 new IdentifiantUsager(entite.getUsagerId()),
                 new IdentifiantEtablissement(entite.getEtablissement()),
-                entite.getCodeProtocole(),
-                entite.getVersionProtocole(),
+                entite.getCodeProtocole() == null ? null
+                        : new ProtocoleDuSuivi(entite.getCodeProtocole(), entite.getVersionProtocole()),
                 Optional.ofNullable(entite.getEquipeId()).map(IdentifiantEquipe::new).orElse(null));
 
         List<TransitionSuivi> transitions = entite.getTransitions().stream()

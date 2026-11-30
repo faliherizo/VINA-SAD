@@ -1,4 +1,4 @@
-package ca.vinaitsolution.telesoin.application.suivi;
+package ca.vinaitsolution.telesoin.application.protocole;
 
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;

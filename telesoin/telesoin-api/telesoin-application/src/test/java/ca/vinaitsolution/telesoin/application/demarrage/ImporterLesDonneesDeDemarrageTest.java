@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.application.demarrage;
 
+import ca.vinaitsolution.telesoin.domain.suivi.ProtocoleDuSuivi;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -176,8 +177,7 @@ class ImporterLesDonneesDeDemarrageTest {
         });
         assertThat(suivis.contenu).singleElement().satisfies(episode -> {
             assertThat(episode.usager()).isEqualTo(usagers.contenu.getFirst().identifiant());
-            assertThat(episode.codeProtocole()).isEqualTo("INSUF-CARD");
-            assertThat(episode.numeroVersionProtocole()).isEqualTo(2);
+            assertThat(episode.protocole()).contains(new ProtocoleDuSuivi("INSUF-CARD", 2));
             assertThat(episode.equipeResponsable()).contains(EQUIPE);
             assertThat(episode.activeA()).isEqualTo(MAINTENANT);
         });

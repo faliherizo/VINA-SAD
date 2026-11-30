@@ -30,11 +30,12 @@ public class EpisodeSuiviJpa {
     @Column(name = "etablissement", nullable = false, updatable = false, length = 32)
     private String etablissement;
 
-    @Column(name = "code_protocole", nullable = false, length = 64)
+    /** Vide pour une prise en charge sans télésurveillance (ADR-0166). */
+    @Column(name = "code_protocole", length = 64)
     private String codeProtocole;
 
-    @Column(name = "version_protocole", nullable = false)
-    private int versionProtocole;
+    @Column(name = "version_protocole")
+    private Integer versionProtocole;
 
     @Column(name = "equipe_id")
     private UUID equipeId;
@@ -86,11 +87,11 @@ public class EpisodeSuiviJpa {
         this.codeProtocole = codeProtocole;
     }
 
-    public int getVersionProtocole() {
+    public Integer getVersionProtocole() {
         return versionProtocole;
     }
 
-    public void setVersionProtocole(int versionProtocole) {
+    public void setVersionProtocole(Integer versionProtocole) {
         this.versionProtocole = versionProtocole;
     }
 

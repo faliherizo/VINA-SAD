@@ -17,7 +17,7 @@ import ca.vinaitsolution.telesoin.application.espaceusager.SaisirMesureParUsager
 import ca.vinaitsolution.telesoin.application.mesure.EchoirOccurrencesAttendues;
 import ca.vinaitsolution.telesoin.application.mesure.EnregistrerMesureRecue;
 import ca.vinaitsolution.telesoin.application.organisation.PorteeDesEquipes;
-import ca.vinaitsolution.telesoin.application.suivi.InscrireUsagerAuSuivi;
+import ca.vinaitsolution.telesoin.application.protocole.InscrireUsagerAuSuivi;
 import ca.vinaitsolution.telesoin.application.tableaubord.ConsulterFileAlertes;
 import ca.vinaitsolution.telesoin.domain.alerte.Alerte;
 import ca.vinaitsolution.telesoin.domain.alerte.EtatAlerte;

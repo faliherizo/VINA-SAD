@@ -32,6 +32,7 @@ import ca.vinaitsolution.telesoin.domain.questionnaire.ReponseQuestionnaire;
 import ca.vinaitsolution.telesoin.domain.questionnaire.VersionQuestionnaire;
 import ca.vinaitsolution.telesoin.domain.suivi.DepotEpisodesSuivi;
 import ca.vinaitsolution.telesoin.domain.suivi.EpisodeSuivi;
+import ca.vinaitsolution.telesoin.domain.suivi.ProtocoleDuSuivi;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
 import ca.vinaitsolution.telesoin.domain.usager.Usager;
 import java.time.Duration;
@@ -248,7 +249,7 @@ public class InterpreterLeDossier {
         Optional<JeuDeSeuils> seuils = depotProtocoles.seuilsEnVigueur(commande.usager(), maintenant);
 
         return new DonneesAInterpreter(commande.usager(), episode.etablissement(),
-                episode.codeProtocole(), debut, maintenant, commande.motif(),
+                episode.protocole().map(ProtocoleDuSuivi::code).orElse(null), debut, maintenant, commande.motif(),
                 profil(contexte, commande.usager(), maintenant),
                 points(contexte, commande.usager(), debut, seuils),
                 reponses(contexte, commande.usager(), debut, maintenant),

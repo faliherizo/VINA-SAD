@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.demarrage;
 
+import ca.vinaitsolution.telesoin.domain.suivi.ProtocoleDuSuivi;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -241,11 +242,24 @@ class ControleDuDemarrageTest {
         }
 
         @Test
+        @DisplayName("ADR-0166 : une équipe sans protocole demande une prise en charge, sans télésurveillance")
+        void priseEnCharge() {
+            LigneControlee ligne = une(avec(louise(), "equipe", EQUIPE.toString()));
+
+            assertThat(ligne.issue()).isEqualTo(IssueDeLigne.NOUVEL_USAGER);
+            assertThat(ligne.suivi()).isEqualTo(IssueDuSuivi.OUVERTURE);
+            assertThat(ligne.suiviDemande()).isEqualTo(new LigneControlee.SuiviDemande(null, EQUIPE));
+            assertThat(ligne.suiviDemande().protocoleDuSuivi()).isEmpty();
+            String inconnue = UUID.randomUUID().toString();
+            assertThat(une(avec(louise(), "equipe", inconnue)).raison())
+                    .isEqualTo("L'équipe « " + inconnue + " » n'existe pas dans l'établissement, ou n'est plus active.");
+        }
+
+        @Test
         @DisplayName("suivi : complet, protocole publié, équipe active désignée par son identifiant")
         void suivi() {
-            assertThat(une(avec(louise(), "equipe", EQUIPE.toString())).raison())
-                    .isEqualTo("Une version ou une équipe est donnée sans protocole : le suivi demandé est incomplet.");
-            assertThat(une(avec(louise(), "version_protocole", "2")).raison()).contains("sans protocole");
+            assertThat(une(avec(louise(), "version_protocole", "2")).raison())
+                    .isEqualTo("Une version est donnée sans protocole : le suivi demandé est incomplet.");
             assertThat(une(avecSuivi(louise(), "", EQUIPE.toString())).raison())
                     .isEqualTo("Un suivi demande la version de son protocole et son équipe responsable.");
             assertThat(une(avecSuivi(louise(), "2", "")).raison()).contains("équipe responsable");
@@ -275,7 +289,8 @@ class ControleDuDemarrageTest {
             assertThat(ligne.issue()).isEqualTo(IssueDeLigne.NOUVEL_USAGER);
             assertThat(ligne.suivi()).isEqualTo(IssueDuSuivi.OUVERTURE);
             assertThat(ligne.identite().nam().valeur()).isEqualTo(LOUISE);
-            assertThat(ligne.suiviDemande()).isEqualTo(new LigneControlee.SuiviDemande("INSUF-CARD", 2, EQUIPE));
+            assertThat(ligne.suiviDemande())
+                    .isEqualTo(new LigneControlee.SuiviDemande(new ProtocoleDuSuivi("INSUF-CARD", 2), EQUIPE));
             assertThat(ligne.usager()).isNull();
             assertThat(ligne.raison()).isNull();
             assertThat(une(louise()).suivi()).isEqualTo(IssueDuSuivi.AUCUN);

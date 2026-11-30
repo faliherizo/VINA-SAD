@@ -30,6 +30,7 @@ import ca.vinaitsolution.telesoin.domain.suivi.EpisodeSuivi;
 import ca.vinaitsolution.telesoin.domain.suivi.EtatPersisteEpisode;
 import ca.vinaitsolution.telesoin.domain.suivi.EtatSuivi;
 import ca.vinaitsolution.telesoin.domain.suivi.OuvertureEpisode;
+import ca.vinaitsolution.telesoin.domain.suivi.ProtocoleDuSuivi;
 import ca.vinaitsolution.telesoin.domain.suivi.TransitionSuivi;
 import java.math.BigDecimal;
 import java.time.Duration;
@@ -272,8 +273,7 @@ class InvariantsDuDomaineTest {
 
             assertThat(episode.etat()).isEqualTo(EtatSuivi.ACTIF);
             assertThat(episode.transitions()).hasSize(1);
-            assertThat(episode.codeProtocole()).isEqualTo("MPOC");
-            assertThat(episode.numeroVersionProtocole()).isEqualTo(1);
+            assertThat(episode.protocole()).contains(new ProtocoleDuSuivi("MPOC", 1));
             assertThat(episode.clotureA()).isEmpty();
             assertThat(episode.equipeResponsable()).isEmpty();
             assertThat(episode.dureeEffective(MAINTENANT)).isEqualTo(Duration.ofDays(10));
@@ -383,14 +383,32 @@ class InvariantsDuDomaineTest {
         }
 
         @Test
-        @DisplayName("refuse une ouverture sans protocole ni version")
+        @DisplayName("refuse un protocole sans code ou sans version, et une ouverture sans usager")
         void refuseUneOuvertureIncomplete() {
             assertThatThrownBy(() -> new OuvertureEpisode(USAGER, CAPITALE, "  ", 1, null))
-                    .isInstanceOf(RegleMetierViolee.class);
+                    .isInstanceOf(RegleMetierViolee.class).hasMessage("Un protocole de suivi porte son code.");
+            assertThatThrownBy(() -> new OuvertureEpisode(USAGER, CAPITALE, null, 1, null))
+                    .isInstanceOf(RegleMetierViolee.class).hasMessage("Un protocole de suivi porte son code.");
             assertThatThrownBy(() -> new OuvertureEpisode(USAGER, CAPITALE, "MPOC", 0, null))
+                    .isInstanceOf(RegleMetierViolee.class)
+                    .hasMessage("La version du protocole rattaché à l'épisode est obligatoire.");
+            assertThatThrownBy(() -> OuvertureEpisode.priseEnCharge(USAGER, null, null))
                     .isInstanceOf(RegleMetierViolee.class);
             assertThatThrownBy(() -> new OuvertureEpisode(null, CAPITALE, "MPOC", 1, null))
                     .isInstanceOf(RegleMetierViolee.class);
+        }
+
+        @Test
+        @DisplayName("ADR-0166 : une prise en charge s'ouvre sans protocole, avec son équipe responsable")
+        void priseEnChargeSansProtocole() {
+            IdentifiantEquipe equipe = new IdentifiantEquipe(UUID.randomUUID());
+            EpisodeSuivi episode = EpisodeSuivi.activer(OuvertureEpisode.priseEnCharge(USAGER, CAPITALE, equipe),
+                    MAINTENANT, "pilote.clinique");
+
+            assertThat(episode.protocole()).isEmpty();
+            assertThat(episode.ouverture().protocole()).isNull();
+            assertThat(episode.equipeResponsable()).contains(equipe);
+            assertThat(episode.etat()).isEqualTo(EtatSuivi.ACTIF);
         }
 
         @Test

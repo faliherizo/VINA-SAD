@@ -10,6 +10,7 @@ import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.suivi.CritereCohorte;
 import ca.vinaitsolution.telesoin.domain.suivi.DepotEpisodesSuivi;
 import ca.vinaitsolution.telesoin.domain.suivi.EpisodeSuivi;
+import ca.vinaitsolution.telesoin.domain.suivi.ProtocoleDuSuivi;
 import ca.vinaitsolution.telesoin.domain.suivi.EtatSuivi;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
 import ca.vinaitsolution.telesoin.domain.usager.Usager;
@@ -91,7 +92,7 @@ public class ConsulterCohorte {
                 // Absent plutôt qu'inventé : un épisode de suivi peut précéder le registre, et
                 // afficher « Inconnu » laisserait croire à une fiche vide plutôt qu'absente.
                 noms.get(episode.usager().toString()),
-                episode.codeProtocole(),
+                episode.protocole().map(ProtocoleDuSuivi::code).orElse(null),
                 episode.etat(),
                 episode.etat().libelle(),
                 episode.activeA(),

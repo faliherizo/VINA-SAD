@@ -19,6 +19,7 @@ import ca.vinaitsolution.telesoin.domain.protocole.JeuDeSeuils;
 import ca.vinaitsolution.telesoin.domain.protocole.Parametre;
 import ca.vinaitsolution.telesoin.domain.suivi.DepotEpisodesSuivi;
 import ca.vinaitsolution.telesoin.domain.suivi.EpisodeSuivi;
+import ca.vinaitsolution.telesoin.domain.suivi.ProtocoleDuSuivi;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
@@ -115,7 +116,7 @@ public class ConsulterDossierUsager {
         return new Dossier(
                 usager.toString(),
                 episode.etablissement().code(),
-                episode.codeProtocole(),
+                episode.protocole().map(ProtocoleDuSuivi::code).orElse(null),
                 episode.etat().libelle(),
                 episode.activeA(),
                 episode.dureeEffective(maintenant).toDays(),

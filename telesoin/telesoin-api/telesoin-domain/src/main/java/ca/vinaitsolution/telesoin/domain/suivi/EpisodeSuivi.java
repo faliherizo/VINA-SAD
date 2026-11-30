@@ -14,8 +14,9 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Épisode de suivi d'un usager : de l'activation à la clôture, avec son protocole, son équipe
- * responsable et l'historique complet de ses états.
+ * Épisode de suivi d'un usager : de l'activation à la clôture, avec son équipe responsable, l'historique complet de
+ * ses états et, pour un télésuivi, son protocole. Sans protocole, c'est la prise en charge du soutien à domicile
+ * (ADR-0166).
  *
  * <p>Un usager peut enchaîner plusieurs épisodes — un suivi postopératoire, puis un suivi de maladie
  * chronique. L'invariante centrale est qu'un usager ne peut avoir <strong>qu'un seul épisode
@@ -148,12 +149,9 @@ public final class EpisodeSuivi {
         return ouverture.etablissement();
     }
 
-    public String codeProtocole() {
-        return ouverture.codeProtocole();
-    }
-
-    public int numeroVersionProtocole() {
-        return ouverture.numeroVersionProtocole();
+    /** Protocole de télésurveillance de l'épisode; vide pour une prise en charge seule (ADR-0166). */
+    public Optional<ProtocoleDuSuivi> protocole() {
+        return ouverture.protocoleDuSuivi();
     }
 
     public Instant activeA() {
