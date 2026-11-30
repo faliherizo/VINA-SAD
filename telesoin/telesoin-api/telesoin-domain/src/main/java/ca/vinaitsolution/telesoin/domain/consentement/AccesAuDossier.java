@@ -63,7 +63,7 @@ public final class AccesAuDossier {
         // Lire une synthèse d'aide à l'interprétation relève de la consultation : le pilotage
         // clinique doit pouvoir juger sur pièces ce que le rédacteur produit, sinon personne
         // n'est en mesure de retirer une aide qui égare.
-        LIRE_UNE_SYNTHESE("dossier-sante.interpretations.consulter", Role.ROLE_TS_INTERVENANT,
+        LIRE_UNE_SYNTHESE("telesurveillance.interpretations.consulter", Role.ROLE_TS_INTERVENANT,
                 Role.ROLE_TS_PILOTAGE),
         /*
          * En demander une nouvelle, en revanche, est un acte de soin.
@@ -73,7 +73,7 @@ public final class AccesAuDossier {
          * geste au pilotage produirait des synthèses que personne n'a demandées pour soigner et
          * que personne ne relira.
          */
-        DEMANDER_UNE_SYNTHESE("dossier-sante.interpretations.demander", Role.ROLE_TS_INTERVENANT);
+        DEMANDER_UNE_SYNTHESE("telesurveillance.interpretations.demander", Role.ROLE_TS_INTERVENANT);
 
         private final String permission;
         private final Role[] professionnels;

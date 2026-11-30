@@ -66,13 +66,13 @@ public class ConfigurationRoles {
     private static final String DOSSIER_CONSULTER = "dossier-sante.dossier.consulter";
     private static final String ALLERGIES = "dossier-sante.allergies.consigner";
     private static final String INTERVENTIONS_COMPTER = "dossier-sante.interventions.compter";
-    private static final String CONSENTEMENT_AIDE = "dossier-sante.consentement-aide.gerer";
+    private static final String CONSENTEMENT_AIDE = "telesurveillance.consentement-aide.gerer";
     private static final String USAGERS_CONSULTER = "usager.usagers.consulter";
     private static final String CONSENTEMENTS_GERER = "usager.consentements.gerer";
     private static final String CONSENTEMENTS_CONSULTER = "usager.consentements.consulter";
     private static final String FICHES_REMETTRE = "education.fiches.remettre";
     private static final String APPELS_COMPTER = "communication.appels.compter";
-    private static final String RAPPELS_CONSULTER = "communication.rappels.consulter";
+    private static final String RAPPELS_CONSULTER = "telesurveillance.rappels.consulter";
     private static final String ORGANISATION_CONSULTER = "organisation.organisation.consulter";
     private static final String POINTS_DE_SERVICE = "organisation.points-de-service.consulter";
     /*
@@ -237,7 +237,7 @@ public class ConfigurationRoles {
      */
     private static final List<String> ACTES_DE_SOIN = List.of("communication.messages.ecrire-au-dossier",
             "communication.appels.participer", "telesurveillance.mesures.saisir-pour-autrui",
-            "dossier-sante.interpretations.demander");
+            "telesurveillance.interpretations.demander");
 
     public static List<ModeleDeRole> modeles() {
         return List.of(
@@ -250,7 +250,7 @@ public class ConfigurationRoles {
                         "telesurveillance.cohorte.consulter", "telesurveillance.mesures.saisir",
                         TACHES_CONSULTER, TACHES_GERER, TACHES_COMPTER, PROTOCOLES_CONSULTER, SUIVIS_GERER,
                         DOSSIER_CONSULTER, "dossier-sante.dossier.consigner", ALLERGIES,
-                        "dossier-sante.interpretations.statuer", "dossier-sante.interpretations.consulter",
+                        "telesurveillance.interpretations.statuer", "telesurveillance.interpretations.consulter",
                         INTERVENTIONS_COMPTER, CONSENTEMENT_AIDE, USAGERS_CONSULTER, CONSENTEMENTS_GERER,
                         CONSENTEMENTS_CONSULTER, "education.fiches.consulter", FICHES_REMETTRE,
                         "communication.appels.ouvrir", APPELS_COMPTER, RAPPELS_CONSULTER, ORGANISATION_CONSULTER,
@@ -280,8 +280,8 @@ public class ConfigurationRoles {
                         ORGANISATION_CONSULTER, "organisation.organisation.gerer", POINTS_DE_SERVICE,
                         RATTACHEMENTS_INTERVENANTS, RATTACHEMENTS_USAGERS, CHARGE_DES_TERRITOIRES,
                         "education.fiches.publier", "education.fiches.consulter", FICHES_REMETTRE, DOSSIER_CONSULTER,
-                        "dossier-sante.interpretations.consulter", INTERVENTIONS_COMPTER, USAGERS_CONSULTER,
-                        CONSENTEMENTS_CONSULTER, "communication.rappels.regler", RAPPELS_CONSULTER, APPELS_COMPTER,
+                        "telesurveillance.interpretations.consulter", INTERVENTIONS_COMPTER, USAGERS_CONSULTER,
+                        CONSENTEMENTS_CONSULTER, "telesurveillance.rappels.regler", RAPPELS_CONSULTER, APPELS_COMPTER,
                         APPAREILS_CONSULTER, PARC_CONSULTER, PARC_COMPTER, CATALOGUE, RAPPORTS_PRODUIRE, RAPPORTS_CONSULTER,
                         EXTRAIRE, VOLUMETRIE, UTILISATION, LICENCES, CONSOLE, FICHES_CONSULTER, CONSIGNES_CONSULTER,
                         CONSIGNES_GERER, PLANS_CONSULTER, PIECES_CONSULTER, "rapports.detail.consulter", "rapports.vues.partager",

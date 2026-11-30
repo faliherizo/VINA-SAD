@@ -94,7 +94,7 @@
     {
       "cle": "interpretation",
       "nom": "Aide à l'interprétation clinique",
-      "module": "dossier-sante",
+      "module": "telesurveillance",
       "finalite": "Proposer à la personne soignante une lecture des mesures d'un usager, relue et statuée avant toute intégration au dossier.",
       "sources": "Mesures et observations d'une période bornée, dépouillées de tout identifiant direct.",
       "moteur": "Règles locales VINA TÉLÉSOIN v1 — aucune donnée transmise hors du parc",

@@ -1,5 +1,7 @@
-package ca.vinaitsolution.telesoin.domain.communication;
+package ca.vinaitsolution.telesoin.domain.rappel;
 
+import ca.vinaitsolution.telesoin.domain.communication.CanalCommunication;
+import ca.vinaitsolution.telesoin.domain.communication.EnvoiNotification;
 import ca.vinaitsolution.telesoin.domain.mesure.MesureAttendue;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
@@ -53,5 +55,14 @@ public record Rappel(UUID occurrence, IdentifiantUsager usager, IdentifiantEtabl
 
     private String libelleSimple() {
         return parametre.libelle().toLowerCase();
+    }
+
+    /**
+     * L'envoi de ce rappel par un canal sans contenu clinique : le message neutre seulement, jamais la mesure
+     * attendue ni sa valeur.
+     */
+    public EnvoiNotification envoiNeutre(CanalCommunication canal, String destinataire, Instant maintenant) {
+        return new EnvoiNotification(UUID.randomUUID(), usager, etablissement, canal, destinataire, message(), false,
+                maintenant, true, occurrence);
     }
 }

@@ -1,4 +1,4 @@
-package ca.vinaitsolution.telesoin.application.communication;
+package ca.vinaitsolution.telesoin.application.rappel;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -6,7 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.PorteesDEssai;
 import ca.vinaitsolution.telesoin.application.doubles.TypesDeBeneficiaireDEssai;
-import ca.vinaitsolution.telesoin.domain.communication.ReglageDesRappels;
+import ca.vinaitsolution.telesoin.domain.rappel.ReglageDesRappels;
 import ca.vinaitsolution.telesoin.domain.consentement.Consentement;
 import ca.vinaitsolution.telesoin.domain.consentement.PorteeConsentement;
 import ca.vinaitsolution.telesoin.domain.mesure.EtatPersisteOccurrence;

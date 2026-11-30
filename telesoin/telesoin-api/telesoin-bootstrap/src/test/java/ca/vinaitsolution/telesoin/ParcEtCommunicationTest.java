@@ -3,15 +3,15 @@ package ca.vinaitsolution.telesoin;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import ca.vinaitsolution.telesoin.application.communication.ConsulterMesRappels;
+import ca.vinaitsolution.telesoin.application.rappel.ConsulterMesRappels;
 import ca.vinaitsolution.telesoin.application.communication.PasserUnAppel;
 import ca.vinaitsolution.telesoin.application.referentiel.ChargementDesReferentiels;
 import ca.vinaitsolution.telesoin.domain.communication.SessionAppel;
 import ca.vinaitsolution.telesoin.application.communication.EchangerDesMessages;
 import ca.vinaitsolution.telesoin.application.parc.GererLeParc;
 import ca.vinaitsolution.telesoin.application.volumetrie.ConsulterVolumetrie;
-import ca.vinaitsolution.telesoin.domain.communication.DepotReglageDesRappels;
-import ca.vinaitsolution.telesoin.domain.communication.ReglageDesRappels;
+import ca.vinaitsolution.telesoin.domain.rappel.DepotReglageDesRappels;
+import ca.vinaitsolution.telesoin.domain.rappel.ReglageDesRappels;
 import ca.vinaitsolution.telesoin.domain.communication.CanalCommunication;
 import ca.vinaitsolution.telesoin.domain.communication.EnvoiNotification;
 import ca.vinaitsolution.telesoin.domain.communication.Message;

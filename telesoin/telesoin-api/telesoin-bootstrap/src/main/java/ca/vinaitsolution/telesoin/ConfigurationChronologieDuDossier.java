@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin;
 import ca.vinaitsolution.telesoin.application.chronologie.ConsulterLeDossierChronologique;
 import ca.vinaitsolution.telesoin.application.chronologie.ExporterLeDossier;
 import ca.vinaitsolution.telesoin.application.consentement.ConsentementsAuDossier;
+import ca.vinaitsolution.telesoin.application.dossier.VoletsDuTelesuivi;
 import ca.vinaitsolution.telesoin.application.intervention.NotesAuDossier;
 import ca.vinaitsolution.telesoin.application.intervention.SeuilDeNoteTardive;
 import ca.vinaitsolution.telesoin.application.plan.PlansAuDossier;
@@ -102,8 +103,10 @@ public class ConfigurationChronologieDuDossier {
     public SanteAuDossier santeAuDossier(DepotProblemes problemes, DepotAllergies allergies,
                                          DepotMedication medication, DepotConsultations consultations,
                                          DepotMesures mesures, DepotAlertes alertes, DepotSyntheses syntheses,
-                                         PorteeDuDossier portee, ConsulterLesReferentiels referentiels) {
+                                         PorteeDuDossier portee, ConsulterLesReferentiels referentiels,
+                                         GardeDesModules garde) {
         return new SanteAuDossier(new ConsulterLaChronologie.Depots(problemes, allergies, medication, consultations,
-                mesures, alertes, syntheses), portee, referentiels);
+                new VoletsDuTelesuiviGardes(garde, new VoletsDuTelesuivi(mesures, alertes, syntheses))), portee,
+                referentiels);
     }
 }

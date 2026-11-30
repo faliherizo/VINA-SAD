@@ -11,7 +11,7 @@ export const PERMISSIONS_DES_ACTES = {
   ecrireAuDossier: 'communication.messages.ecrire-au-dossier',
   participerAUnAppel: 'communication.appels.participer',
   saisirPourAutrui: 'telesurveillance.mesures.saisir-pour-autrui',
-  demanderUneSynthese: 'dossier-sante.interpretations.demander',
+  demanderUneSynthese: 'telesurveillance.interpretations.demander',
 } as const;
 
 export type ActeDeSoin = keyof typeof PERMISSIONS_DES_ACTES;

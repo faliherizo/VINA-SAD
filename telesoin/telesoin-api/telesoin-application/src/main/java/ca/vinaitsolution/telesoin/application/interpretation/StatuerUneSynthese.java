@@ -28,7 +28,7 @@ import java.util.UUID;
  */
 public class StatuerUneSynthese {
 
-    private static final String STATUER = "dossier-sante.interpretations.statuer";
+    private static final String STATUER = "telesurveillance.interpretations.statuer";
 
     private final DepotSyntheses depotSyntheses;
     private final PorteeDuDossier portee;
@@ -45,7 +45,7 @@ public class StatuerUneSynthese {
 
     @Journalise(ActeJournalise.STATUER_SYNTHESE)
     public SyntheseClinique executer(ContexteAutorisation contexte, Commande commande) {
-        contexte.exigerPermission("dossier-sante.interpretations.statuer", Role.ROLE_TS_INTERVENANT);
+        contexte.exigerPermission("telesurveillance.interpretations.statuer", Role.ROLE_TS_INTERVENANT);
 
         SyntheseClinique synthese = depotSyntheses.parIdentifiant(contexte, commande.synthese())
                 .orElseThrow(() -> new RessourceIntrouvable("Synthèse introuvable."));

@@ -335,7 +335,7 @@ class PermissionsDynamiquesSurPostgresTest extends SurPostgresReel {
                 .andExpect(status().isForbidden());
         String cree = mvc.perform(en(post(ROLES), etablissement, "admin", ADMIN).content("""
                         {"code":"LECTURES_EST","libelle":"Lectures de l'Est","permissions":["dossier-sante.dossier.consulter",
-                        "dossier-sante.interpretations.consulter"]}"""))
+                        "telesurveillance.interpretations.consulter"]}"""))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         String id = json.readTree(cree).get("id").asText();
         mvc.perform(en(put(ROLES + "/" + id + "/portee"), etablissement, "admin", ADMIN)
@@ -410,7 +410,7 @@ class PermissionsDynamiquesSurPostgresTest extends SurPostgresReel {
         String cree = mvc.perform(en(post(ROLES), etablissement, "admin", ADMIN).content("""
                         {"code":"ACTES_EST","libelle":"Actes de l'Est","permissions":[
                         "communication.messages.ecrire-au-dossier","communication.appels.participer",
-                        "telesurveillance.mesures.saisir-pour-autrui","dossier-sante.interpretations.demander"]}"""))
+                        "telesurveillance.mesures.saisir-pour-autrui","telesurveillance.interpretations.demander"]}"""))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         String id = json.readTree(cree).get("id").asText();
         mvc.perform(en(put(ROLES + "/" + id + "/portee"), etablissement, "admin", ADMIN)

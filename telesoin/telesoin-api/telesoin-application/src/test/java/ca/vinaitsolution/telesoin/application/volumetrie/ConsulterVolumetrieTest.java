@@ -5,15 +5,18 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
 import ca.vinaitsolution.telesoin.domain.alerte.Alerte;
+import ca.vinaitsolution.telesoin.domain.alerte.DepotAlertes;
 import ca.vinaitsolution.telesoin.domain.alerte.NiveauAlerte;
 import ca.vinaitsolution.telesoin.domain.alerte.SignalementAlerte;
 import ca.vinaitsolution.telesoin.domain.parc.Appareil;
+import ca.vinaitsolution.telesoin.domain.parc.DepotParc;
 import ca.vinaitsolution.telesoin.domain.parc.EtatAppareil;
 import ca.vinaitsolution.telesoin.domain.parc.FamilleAppareil;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.PorteeDeLecture;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.protocole.Parametre;
 import ca.vinaitsolution.telesoin.domain.suivi.EpisodeSuivi;
@@ -21,6 +24,7 @@ import ca.vinaitsolution.telesoin.domain.suivi.OuvertureEpisode;
 import ca.vinaitsolution.telesoin.domain.suivi.EtatSuivi;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -78,7 +82,20 @@ class ConsulterVolumetrieTest {
         episodes = new DepotsEnMemoire.Episodes();
         alertes = new DepotsEnMemoire.Alertes();
         parc = new DepotsEnMemoire.Parc();
-        consulter = new ConsulterVolumetrie(episodes, alertes, parc);
+        consulter = new ConsulterVolumetrie(episodes, new CompteursFacultatifs() {
+            @Override
+            public Optional<Alertes> alertes(ContexteAutorisation contexte) {
+                DepotAlertes.CompteursAlertes lus = alertes.compteurs(contexte, PorteeDeLecture.toutLEtablissement());
+                return Optional.of(new Alertes(lus.ouvertes(), lus.prioritaires()));
+            }
+
+            @Override
+            public Optional<Parc> parc(ContexteAutorisation contexte) {
+                DepotParc.CompteursParc lus = parc.compteurs(contexte);
+                return Optional.of(new Parc(lus.total(), lus.actifs(), lus.enReserve(), lus.reattributions(),
+                        lus.enDefautOuPerdus()));
+            }
+        });
     }
 
     @Test
@@ -171,5 +188,28 @@ class ConsulterVolumetrieTest {
     void habilitationsRefusees(Role role) {
         assertThatThrownBy(() -> consulter.executer(contexte(role)))
                 .isInstanceOf(AccesRefuse.class);
+    }
+
+    @Test
+    @DisplayName("ADR-0166 : sans télésurveillance ni objets connectés, alertes à zéro et parc déclaré indisponible")
+    void sansModulesFacultatifs() {
+        ConsulterVolumetrie sans = new ConsulterVolumetrie(episodes, new CompteursFacultatifs() {
+            @Override
+            public Optional<Alertes> alertes(ContexteAutorisation contexte) {
+                return Optional.empty();
+            }
+
+            @Override
+            public Optional<Parc> parc(ContexteAutorisation contexte) {
+                return Optional.empty();
+            }
+        });
+
+        ConsulterVolumetrie.Volumetrie volumetrie = sans.executer(contexte(Role.ROLE_TS_PILOTAGE));
+
+        assertThat(volumetrie.alertesOuvertes()).isZero();
+        assertThat(volumetrie.alertesPrioritaires()).isZero();
+        assertThat(volumetrie.appareilsTotal()).isZero();
+        assertThat(volumetrie.compteursDeParcDisponibles()).isFalse();
     }
 }

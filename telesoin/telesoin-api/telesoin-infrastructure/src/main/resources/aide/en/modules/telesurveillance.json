@@ -95,6 +95,54 @@
           "texte": "Dial 911: the application does not replace a call to your care team."
         }
       ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/interpretations",
+      "titre": "Readings awaiting review",
+      "pourQui": "Care worker, clinical lead",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "The readings produced by the interpretation aid, awaiting review. As long as a reading has not been reviewed, it supports no decision and opens no task."
+        },
+        {
+          "titre": "Reviewing",
+          "texte": "“Open the record to review” takes you to the person's health record. “Validate without comment” (care worker) removes the reading from the queue. In the record: “Validate”, “Correct” or “Discard” — the last two require a reason —, or “Retain and open a task”."
+        },
+        {
+          "titre": "Rule",
+          "texte": "Clinical management reads the queue, but does not rule on it."
+        },
+        {
+          "titre": "If you run into trouble",
+          "texte": "“No reading pending”: everything has been reviewed. “Reading not found”: it does not exist, or it belongs to the record of another establishment."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/horaire-des-rappels",
+      "titre": "Reminder schedule",
+      "pourQui": "Clinical lead, care worker, registration agent",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Set when reminders may be presented to patients, and how far in advance. This setting applies to all the establishment's protocols."
+        },
+        {
+          "titre": "Configure",
+          "texte": "Start and end of day, time zone, lead time and grace period — in minutes, from 1 to 1440 —, then “Save the schedule”. The time zone is optional: “That of the establishment” follows the time zone set in the settings (platform module); a chosen time zone applies to reminders only. The other fields are mandatory."
+        },
+        {
+          "titre": "Rule",
+          "texte": "Outside this range, no reminder is presented, even if the due time is near."
+        },
+        {
+          "titre": "As long as nothing is set",
+          "texte": "The screen says so and shows the values applied by default, from 8 a.m. to 8 p.m."
+        }
+      ]
     }
   ],
   "parcours": [

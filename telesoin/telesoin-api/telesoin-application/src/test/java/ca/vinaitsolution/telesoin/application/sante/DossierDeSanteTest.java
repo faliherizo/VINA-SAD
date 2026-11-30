@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.application.sante;
 
+import ca.vinaitsolution.telesoin.application.dossier.VoletsDuTelesuivi;
 import ca.vinaitsolution.telesoin.application.doubles.PorteesDEssai;
 import ca.vinaitsolution.telesoin.application.doubles.TypesDeBeneficiaireDEssai;
 import ca.vinaitsolution.telesoin.domain.sante.Consultation;
@@ -894,7 +895,7 @@ class DossierDeSanteTest {
 
         private ConsulterLaChronologie casDeLaChronologie() {
             return new ConsulterLaChronologie(new ConsulterLaChronologie.Depots(problemes, allergies,
-                    medication, consultations, mesures, alertes, syntheses), PorteesDEssai.duDossier(consentements, INSCRIPTIONS, horloge),
+                    medication, consultations, new VoletsDuTelesuivi(mesures, alertes, syntheses)), PorteesDEssai.duDossier(consentements, INSCRIPTIONS, horloge),
                     referentiels.consultation());
         }
 

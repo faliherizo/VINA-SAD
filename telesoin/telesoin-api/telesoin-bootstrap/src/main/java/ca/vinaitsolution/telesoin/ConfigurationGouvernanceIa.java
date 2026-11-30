@@ -54,8 +54,8 @@ public class ConfigurationGouvernanceIa {
                                          DepotChoixDesMoteursIa choix, DepotAutorisationsIa autorisations,
                                          CalendrierDesEtablissements calendrier, TraductionDesLibelles traduction) {
         CleDeModule assistance = new CleDeModule("ia-assistance");
-        // L'aide à l'interprétation relève du dossier de santé : c'est son moteur, non son module, qui la
-        // soumet à l'autorisation (ADR-0020). Rédigée par des règles, elle figure au registre comme
+        // L'aide à l'interprétation relève de la télésurveillance (ADR-0166) : c'est son moteur, non son module, qui
+        // la soumet à l'autorisation (ADR-0020). Rédigée par des règles, elle figure au registre comme
         // n'étant pas de l'IA, plutôt que d'en être omise.
         MoteursDIa<MoteurDIa> alertes = new MoteursDIa<>("alertes",
                 List.of(new MoteursDIa.Offert<>(REGLES_D_ALERTE, Function.identity())), choix, autorisations,
@@ -63,7 +63,7 @@ public class ConfigurationGouvernanceIa {
         return new PerimetreDeLIa(catalogue, List.of(
                 new DeclarationDeSysteme("assistant", assistance, moteursDeLAssistant),
                 new DeclarationDeSysteme("guide", assistance, moteursDuGuide),
-                new DeclarationDeSysteme("interpretation", new CleDeModule("dossier-sante"), moteursDeLInterpretation),
+                new DeclarationDeSysteme("interpretation", new CleDeModule("telesurveillance"), moteursDeLInterpretation),
                 new DeclarationDeSysteme("alertes", new CleDeModule("telesurveillance"), alertes)),
                 traduction);
     }

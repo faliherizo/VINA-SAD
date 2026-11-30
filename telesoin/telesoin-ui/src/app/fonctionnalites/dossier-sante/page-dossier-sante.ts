@@ -79,7 +79,7 @@ export class PageDossierSante {
   );
 
   protected readonly peutStatuer = computed(() =>
-    this.contexte.possedeLaPermission('dossier-sante.interpretations.statuer', 'ROLE_TS_INTERVENANT'),
+    this.contexte.possedeLaPermission('telesurveillance.interpretations.statuer', 'ROLE_TS_INTERVENANT'),
   );
 
   /** Pièces jointes (critère 3.7) : lues comme le dossier, déposées par qui consigne au dossier. */
@@ -94,7 +94,7 @@ export class PageDossierSante {
   /** Sans la consultation des interprétations, le panneau ne recevrait qu'un refus. */
   protected readonly peutLireLesInterpretations = computed(() =>
     this.contexte.possedeLaPermission(
-      'dossier-sante.interpretations.consulter',
+      'telesurveillance.interpretations.consulter',
       'ROLE_TS_INTERVENANT',
       'ROLE_TS_PILOTAGE',
     ),

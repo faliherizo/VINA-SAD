@@ -1,4 +1,4 @@
-package ca.vinaitsolution.telesoin.application.communication;
+package ca.vinaitsolution.telesoin.application.rappel;
 
 import ca.vinaitsolution.telesoin.domain.communication.CanalCommunication;
 import ca.vinaitsolution.telesoin.domain.consentement.ConsentementsParFinalite;
@@ -6,8 +6,8 @@ import ca.vinaitsolution.telesoin.domain.consentement.TraitementSoumisAuConsente
 import ca.vinaitsolution.telesoin.domain.communication.DepotCommunication;
 import ca.vinaitsolution.telesoin.domain.communication.EnvoiNotification;
 import ca.vinaitsolution.telesoin.domain.communication.PasserelleDEnvoi;
-import ca.vinaitsolution.telesoin.domain.communication.Rappel;
-import ca.vinaitsolution.telesoin.domain.communication.ReglageDesRappels;
+import ca.vinaitsolution.telesoin.domain.rappel.Rappel;
+import ca.vinaitsolution.telesoin.domain.rappel.ReglageDesRappels;
 import ca.vinaitsolution.telesoin.domain.mesure.DepotMesuresAttendues;
 import ca.vinaitsolution.telesoin.domain.mesure.MesureAttendue;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
@@ -102,8 +102,7 @@ public class NotifierLesMesuresManquees {
                 continue;
             }
 
-            EnvoiNotification envoi = EnvoiNotification.neutre(rappel, passerelle.canal(),
-                    adresse.get(), maintenant);
+            EnvoiNotification envoi = rappel.envoiNeutre(passerelle.canal(), adresse.get(), maintenant);
             PasserelleDEnvoi.ResultatEnvoi resultat = passerelle.envoyer(envoi);
 
             /*

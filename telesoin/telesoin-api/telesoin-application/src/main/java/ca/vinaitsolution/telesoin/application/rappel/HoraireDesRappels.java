@@ -1,7 +1,7 @@
-package ca.vinaitsolution.telesoin.application.communication;
+package ca.vinaitsolution.telesoin.application.rappel;
 
-import ca.vinaitsolution.telesoin.domain.communication.DepotReglageDesRappels;
-import ca.vinaitsolution.telesoin.domain.communication.ReglageDesRappels;
+import ca.vinaitsolution.telesoin.domain.rappel.DepotReglageDesRappels;
+import ca.vinaitsolution.telesoin.domain.rappel.ReglageDesRappels;
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 

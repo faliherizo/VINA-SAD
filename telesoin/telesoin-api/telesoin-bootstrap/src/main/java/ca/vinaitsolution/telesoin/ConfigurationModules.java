@@ -515,34 +515,37 @@ public class ConfigurationModules {
     @Bean
     public DescripteurDeModule moduleTelesurveillance() {
         return DescripteurDeModule.declarer("telesurveillance", VERSION,
-                Set.of(MODULE_PRISE_EN_CHARGE, "questionnaires"),
-                Set.of("mesure", "protocole", "alerte", "cohorte", "tableaubord"),
+                Set.of("dossier-sante", "communication"),
+                // Le dossier de télésuivi, l'aide à l'interprétation et les rappels de mesures lisent les mesures :
+                // ils vivent ici, et le soutien à domicile ne dépend d'aucun d'eux (ADR-0166).
+                Set.of("mesure", "protocole", "alerte", "cohorte", "tableaubord", "dossier", "interpretation",
+                        "rappel"),
                 false)
                 .avecPermissions("alertes.consulter", "alertes.traiter", "cohorte.consulter", "protocoles.configurer",
                         "protocoles.consulter", "mesures.saisir", "mesures.saisir-pour-autrui", "suivis.inscrire",
-                        "domicile.consulter")
+                        "domicile.consulter", "interpretations.consulter", "interpretations.statuer",
+                        "interpretations.demander", "consentement-aide.gerer", "rappels.consulter", "rappels.regler")
                 .avecReferentiels("motif-de-fermeture-d-alerte")
                 // ADR-0108 : délai de prise en charge de chaque niveau d'alerte, réglé par l'établissement.
                 .avecParametres(DelaisDePriseEnCharge.champs().toArray(ChampDeConfiguration[]::new));
     }
 
     /**
-     * Le dossier de santé et l'aide à l'interprétation se référencent mutuellement dans le code :
-     * ils ne peuvent être, pour l'instant, que dans le même module. Les séparer — pour désactiver
-     * l'aide sans toucher au dossier — est un travail de US-310.
+     * Le dossier de santé du soutien à domicile. L'aide à l'interprétation et le dossier de télésuivi, bâtis sur les
+     * mesures, appartiennent à la télésurveillance depuis ADR-0166 : la chronologie les reçoit par un port, seulement
+     * si celle-ci est offerte. Les formulaires cliniques viennent du module des questionnaires.
      */
     @Bean
     public DescripteurDeModule moduleDossierSante() {
-        return DescripteurDeModule.declarer("dossier-sante", VERSION, Set.of(MODULE_PRISE_EN_CHARGE),
+        return DescripteurDeModule.declarer("dossier-sante", VERSION, Set.of(MODULE_PRISE_EN_CHARGE, "questionnaires"),
                 // Plans d'intervention (critères 4.2 et 4.11, ADR-0030) : ils relient la liste des
                 // problèmes du dossier aux interventions, et se lisent sous les mêmes portées.
                 // Signature des documents cliniques (critère 4.8, ADR-0041) : elle porte sur les plans et les
                 // fiches du dossier, sous les mêmes portées.
                 // Pièces jointes (critère 3.7, ADR-0061) : documents et médias du dossier, sous les mêmes portées.
-                Set.of("sante", "dossier", "intervention", "interpretation", "plan", "signature", "piecejointe"), false)
+                Set.of("sante", "intervention", "plan", "signature", "piecejointe"), false)
                 .avecPermissions("dossier.consulter", "dossier.consigner", "allergies.consigner",
-                        "interpretations.consulter", "interpretations.statuer", "interpretations.demander",
-                        "interventions.compter", "consentement-aide.gerer", "domicile.consulter",
+                        "interventions.compter", "domicile.consulter",
                         "plans.consulter", "plans.rediger", "plans.confier", "plans.configurer", "signatures.consulter",
                         "signatures.signer",
                         "signatures.cosigner", "signatures.approuver", "signatures.configurer",
@@ -585,7 +588,7 @@ public class ConfigurationModules {
         return DescripteurDeModule.declarer("communication", VERSION, Set.of(MODULE_PRISE_EN_CHARGE),
                 Set.of("communication"), false)
                 .avecPermissions("messages.echanger", "messages.ecrire-au-dossier", "appels.ouvrir", "appels.participer",
-                        "appels.compter", "rappels.consulter", "rappels.regler", "domicile.consulter")
+                        "appels.compter", "domicile.consulter")
                 .avecReferentiels("nature-d-appel");
     }
 
@@ -617,7 +620,7 @@ public class ConfigurationModules {
     @Bean
     public DescripteurDeModule moduleIaAssistance() {
         return DescripteurDeModule.declarer("ia-assistance", VERSION,
-                Set.of("dossier-sante", "education"), Set.of("assistance"), false)
+                Set.of("telesurveillance", "education"), Set.of("assistance"), false)
                 .soumisALAutorisationIa()
                 .avecPermissions("assistant.interroger", "syntheses.produire")
                 .avecConfiguration(

@@ -1,9 +1,9 @@
 package ca.vinaitsolution.telesoin.infrastructure.web;
 
-import ca.vinaitsolution.telesoin.application.communication.ConsulterMesRappels;
+import ca.vinaitsolution.telesoin.application.rappel.ConsulterMesRappels;
 import ca.vinaitsolution.telesoin.application.communication.ConsulterMaMessagerie;
 import ca.vinaitsolution.telesoin.application.communication.EchangerDesMessages;
-import ca.vinaitsolution.telesoin.application.communication.ReglerLesRappels;
+import ca.vinaitsolution.telesoin.application.rappel.ReglerLesRappels;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Page;

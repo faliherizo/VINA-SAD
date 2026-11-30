@@ -1,8 +1,8 @@
-package ca.vinaitsolution.telesoin.application.communication;
+package ca.vinaitsolution.telesoin.application.rappel;
 
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
-import ca.vinaitsolution.telesoin.domain.communication.DepotReglageDesRappels;
-import ca.vinaitsolution.telesoin.domain.communication.ReglageDesRappels;
+import ca.vinaitsolution.telesoin.domain.rappel.DepotReglageDesRappels;
+import ca.vinaitsolution.telesoin.domain.rappel.ReglageDesRappels;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
@@ -49,7 +49,7 @@ public class ReglerLesRappels {
     }
 
     public VueReglage consulter(ContexteAutorisation contexte) {
-        contexte.exigerPermission("communication.rappels.consulter",
+        contexte.exigerPermission("telesurveillance.rappels.consulter",
                 Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INTERVENANT,
                 Role.ROLE_TS_INSCRIPTION);
 
@@ -60,7 +60,7 @@ public class ReglerLesRappels {
 
     @Journalise(ActeJournalise.CONFIGURER_PROTOCOLE)
     public VueReglage enregistrer(ContexteAutorisation contexte, Commande commande) {
-        contexte.exigerPermission("communication.rappels.regler", Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission("telesurveillance.rappels.regler", Role.ROLE_TS_PILOTAGE);
 
         boolean impose = commande.fuseau() != null && !commande.fuseau().isBlank();
         ReglageDesRappels reglage = new ReglageDesRappels(

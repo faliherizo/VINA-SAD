@@ -27,6 +27,7 @@ public enum ActeJournalise {
     ESCALADER_ALERTE("Escalade d'une alerte", true),
     FERMER_ALERTE("Fermeture d'une alerte", true),
     INSCRIRE_USAGER("Inscription d'un usager au suivi", true),
+    OUVRIR_UNE_PRISE_EN_CHARGE("Ouverture d'une prise en charge par une équipe", true),
     SUSPENDRE_SUIVI("Suspension d'un suivi", true),
     REACTIVER_SUIVI("Réactivation d'un suivi", true),
     CLORE_SUIVI("Clôture d'un suivi", true),

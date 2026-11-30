@@ -31,7 +31,8 @@ public class ConfigurationImportDeDemarrage {
             TransactionUnique transaction, CalendrierDesEtablissements calendrier, GardeDesModules garde) {
         return new ImporterLesDonneesDeDemarrage(
                 new ImporterLesDonneesDeDemarrage.Registres(usagers, suivis, archives),
-                new ImporterLesDonneesDeDemarrage.Referentiels(protocoles, organisation,
+                new ImporterLesDonneesDeDemarrage.Referentiels(
+                        (contexte, code, version) -> protocoles.version(contexte, code, version).isPresent(), organisation,
                         contexte -> garde.estActif(contexte, TELESURVEILLANCE)),
                 new ImporterLesDonneesDeDemarrage.Ecriture(rapports, ecritureAtomique(transaction), UUID::randomUUID),
                 calendrier);

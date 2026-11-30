@@ -25,30 +25,6 @@
       ]
     },
     {
-      "surface": "WEB",
-      "chemin": "/horaire-des-rappels",
-      "titre": "Reminder schedule",
-      "pourQui": "Clinical lead, care worker, registration agent",
-      "etapes": [
-        {
-          "titre": "What the screen is for",
-          "texte": "Set when reminders may be presented to patients, and how far in advance. This setting applies to all the establishment's protocols."
-        },
-        {
-          "titre": "Configure",
-          "texte": "Start and end of day, time zone, lead time and grace period — in minutes, from 1 to 1440 —, then “Save the schedule”. The time zone is optional: “That of the establishment” follows the time zone set in the settings (platform module); a chosen time zone applies to reminders only. The other fields are mandatory."
-        },
-        {
-          "titre": "Rule",
-          "texte": "Outside this range, no reminder is presented, even if the due time is near."
-        },
-        {
-          "titre": "As long as nothing is set",
-          "texte": "The screen says so and shows the values applied by default, from 8 a.m. to 8 p.m."
-        }
-      ]
-    },
-    {
       "surface": "MOBILE",
       "chemin": "messages",
       "titre": "Messages",

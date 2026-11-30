@@ -2,7 +2,7 @@ package ca.vinaitsolution.telesoin;
 
 import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.HorsCloisonnement;
 import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.MotifDeContournement;
-import ca.vinaitsolution.telesoin.application.communication.NotifierLesMesuresManquees;
+import ca.vinaitsolution.telesoin.application.rappel.NotifierLesMesuresManquees;
 import ca.vinaitsolution.telesoin.application.communication.PasserUnAppel;
 import ca.vinaitsolution.telesoin.application.mesure.EchoirOccurrencesAttendues;
 import ca.vinaitsolution.telesoin.application.securite.DetecterLesEvenementsDeSecurite;

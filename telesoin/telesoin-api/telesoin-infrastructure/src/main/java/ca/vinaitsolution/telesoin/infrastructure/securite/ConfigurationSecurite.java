@@ -420,7 +420,7 @@ public class ConfigurationSecurite {
                         // déclarée avant la règle générale des dossiers qui, elle, l'exclurait.
                         .requestMatchers("/api/usagers/*/consentement-aide")
                             .hasAnyAuthority("ROLE_TS_INTERVENANT", "ROLE_TS_INSCRIPTION")
-                        // Demander une synthèse (FONC-T01) : dossier-sante.interpretations.demander,
+                        // Demander une synthèse (FONC-T01) : telesurveillance.interpretations.demander,
                         // bornée à l'équipe, décidée dans InterpreterLeDossier.
                         .requestMatchers(HttpMethod.POST, "/api/usagers/*/interpretation").authenticated()
                         .requestMatchers("/api/usagers/**")

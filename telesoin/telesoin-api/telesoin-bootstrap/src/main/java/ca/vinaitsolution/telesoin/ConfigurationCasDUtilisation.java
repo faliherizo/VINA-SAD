@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin;
 
+import ca.vinaitsolution.telesoin.application.dossier.VoletsDuTelesuivi;
 import ca.vinaitsolution.telesoin.application.plateforme.GardeDesModules;
 import ca.vinaitsolution.telesoin.application.questionnaire.CatalogueDesSourcesDuDossier;
 import ca.vinaitsolution.telesoin.application.questionnaire.SituationsDeSaisie;
@@ -8,6 +9,7 @@ import ca.vinaitsolution.telesoin.application.questionnaire.RemplirUnFormulaire;
 import ca.vinaitsolution.telesoin.application.identite.PlafondDesLicences;
 import ca.vinaitsolution.telesoin.application.identite.CumulDesRolesDeDepart;
 import ca.vinaitsolution.telesoin.application.identite.ReglesDesComptes;
+import ca.vinaitsolution.telesoin.application.suivi.OuvrirUnePriseEnCharge;
 import ca.vinaitsolution.telesoin.application.tenant.GererLesContrats;
 import ca.vinaitsolution.telesoin.domain.conservation.DepotArchives;
 import ca.vinaitsolution.telesoin.domain.tenant.CompteurDeLicences;
@@ -99,17 +101,17 @@ import ca.vinaitsolution.telesoin.domain.interpretation.InterpreteClinique;
 import ca.vinaitsolution.telesoin.application.evaluation.ConsulterDictionnaire;
 import ca.vinaitsolution.telesoin.application.evaluation.ExtraireJeuDeDonnees;
 import ca.vinaitsolution.telesoin.application.assistance.PoserUneQuestion;
-import ca.vinaitsolution.telesoin.application.communication.NotifierLesMesuresManquees;
+import ca.vinaitsolution.telesoin.application.rappel.NotifierLesMesuresManquees;
 import ca.vinaitsolution.telesoin.application.identite.ConsulterLesLicences;
 import ca.vinaitsolution.telesoin.application.journal.ConsulterLeJournal;
 import ca.vinaitsolution.telesoin.application.journal.ConsulterUtilisation;
 import ca.vinaitsolution.telesoin.application.journal.ExporterLeJournal;
 import ca.vinaitsolution.telesoin.application.journal.VerifierLIntegriteDuJournal;
-import ca.vinaitsolution.telesoin.application.communication.ConsulterMesRappels;
-import ca.vinaitsolution.telesoin.application.communication.ReglerLesRappels;
-import ca.vinaitsolution.telesoin.application.communication.HoraireDesRappels;
+import ca.vinaitsolution.telesoin.application.rappel.ConsulterMesRappels;
+import ca.vinaitsolution.telesoin.application.rappel.ReglerLesRappels;
+import ca.vinaitsolution.telesoin.application.rappel.HoraireDesRappels;
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
-import ca.vinaitsolution.telesoin.domain.communication.DepotReglageDesRappels;
+import ca.vinaitsolution.telesoin.domain.rappel.DepotReglageDesRappels;
 import ca.vinaitsolution.telesoin.application.communication.ConsulterMaMessagerie;
 import ca.vinaitsolution.telesoin.application.communication.EchangerDesMessages;
 import ca.vinaitsolution.telesoin.application.communication.SuivreUnDossierEnDirect;
@@ -301,10 +303,12 @@ public class ConfigurationCasDUtilisation {
                                                          DepotAlertes depotAlertes,
                                                          DepotSyntheses depotSyntheses,
                                                          PorteeDuDossier porteeDuDossier,
-                                                         ConsulterLesReferentiels referentiels) {
+                                                         ConsulterLesReferentiels referentiels,
+                                                         GardeDesModules garde) {
         return new ConsulterLaChronologie(new ConsulterLaChronologie.Depots(depotProblemes,
-                depotAllergies, depotMedication, depotConsultations, depotMesures, depotAlertes,
-                depotSyntheses), porteeDuDossier, referentiels);
+                depotAllergies, depotMedication, depotConsultations, new VoletsDuTelesuiviGardes(garde,
+                        new VoletsDuTelesuivi(depotMesures, depotAlertes, depotSyntheses))),
+                porteeDuDossier, referentiels);
     }
 
     /**
@@ -570,6 +574,12 @@ public class ConfigurationCasDUtilisation {
     }
 
     @Bean
+    public OuvrirUnePriseEnCharge ouvrirUnePriseEnCharge(DepotEpisodesSuivi depotEpisodes, DepotUsagers depotUsagers,
+                                                         DepotOrganisation depotOrganisation, Clock horloge) {
+        return new OuvrirUnePriseEnCharge(depotEpisodes, depotUsagers, depotOrganisation, horloge);
+    }
+
+    @Bean
     public GererConsentements gererConsentements(DepotConsentements depotConsentements,
                                                  ConsulterLesReferentiels consulterLesReferentiels,
                                                  ca.vinaitsolution.telesoin.domain.consentement.ConsentementsParFinalite consentementsParFinalite,
@@ -599,9 +609,10 @@ public class ConfigurationCasDUtilisation {
     }
 
     @Bean
-    public ConsulterVolumetrie consulterVolumetrie(DepotEpisodesSuivi depotEpisodes,
-                                                   DepotAlertes depotAlertes, DepotParc depotParc) {
-        return new ConsulterVolumetrie(depotEpisodes, depotAlertes, depotParc);
+    public ConsulterVolumetrie consulterVolumetrie(DepotEpisodesSuivi depotEpisodes, DepotAlertes depotAlertes,
+                                                   DepotParc depotParc, GardeDesModules garde) {
+        return new ConsulterVolumetrie(depotEpisodes,
+                new CompteursDesModulesFacultatifs(garde, depotAlertes, depotParc));
     }
 
     @Bean

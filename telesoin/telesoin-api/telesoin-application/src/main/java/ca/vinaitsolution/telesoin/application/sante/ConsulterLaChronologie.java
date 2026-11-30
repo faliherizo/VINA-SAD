@@ -4,14 +4,8 @@ import ca.vinaitsolution.telesoin.application.chronologie.LectureDUneRubrique;
 import ca.vinaitsolution.telesoin.application.suivi.PorteeDuDossier;
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
-import ca.vinaitsolution.telesoin.domain.alerte.Alerte;
-import ca.vinaitsolution.telesoin.domain.alerte.DepotAlertes;
 import ca.vinaitsolution.telesoin.domain.consentement.AccesAuDossier;
-import ca.vinaitsolution.telesoin.domain.interpretation.DepotSyntheses;
-import ca.vinaitsolution.telesoin.domain.interpretation.SyntheseClinique;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
-import ca.vinaitsolution.telesoin.domain.mesure.DepotMesures;
-import ca.vinaitsolution.telesoin.domain.mesure.Mesure;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
@@ -52,10 +46,7 @@ import java.util.List;
  */
 public class ConsulterLaChronologie {
 
-    private static final int MESURES_MAXIMUM = 60;
-    private static final int ALERTES_MAXIMUM = 30;
     private static final int CONSULTATIONS_MAXIMUM = 30;
-    private static final int SYNTHESES_MAXIMUM = 10;
 
     private final Depots depots;
     private final PorteeDuDossier portee;
@@ -67,10 +58,13 @@ public class ConsulterLaChronologie {
         this.portee = portee;
     }
 
-    /** Les sept sources de la chronologie, regroupées : sept paramètres se permuteraient. */
+    /**
+     * Les sources de la chronologie, regroupées : celles du dossier de santé, et les volets que versent les modules
+     * facultatifs s'ils sont offerts (ADR-0166).
+     */
     public record Depots(DepotProblemes problemes, DepotAllergies allergies,
                          DepotMedication medication, DepotConsultations consultations,
-                         DepotMesures mesures, DepotAlertes alertes, DepotSyntheses syntheses) {
+                         VoletsFacultatifsDeLaChronologie facultatifs) {
     }
 
     /** Nature d'une entrée — sert aux filtres de l'écran, et à rien d'autre. */
@@ -119,9 +113,7 @@ public class ConsulterLaChronologie {
     List<Entree> entrees(ContexteAutorisation contexte, IdentifiantUsager usager) {
         return assembler(contexte, usager, new Volets(
                 depots.consultations().duDossier(contexte, usager, CONSULTATIONS_MAXIMUM),
-                depots.mesures().dernieresMesures(contexte, usager, MESURES_MAXIMUM),
-                depots.alertes().parUsager(contexte, usager, ALERTES_MAXIMUM),
-                depots.syntheses().parUsager(contexte, usager, SYNTHESES_MAXIMUM)));
+                depots.facultatifs().recentes(contexte, usager)));
     }
 
     /**
@@ -132,14 +124,11 @@ public class ConsulterLaChronologie {
     List<Entree> toutesLesEntrees(ContexteAutorisation contexte, IdentifiantUsager usager) {
         return assembler(contexte, usager, new Volets(
                 LectureDUneRubrique.parPages(page -> depots.consultations().duDossierParPage(contexte, usager, page)),
-                LectureDUneRubrique.parPages(page -> depots.mesures().duDossierParPage(contexte, usager, page)),
-                LectureDUneRubrique.parPages(page -> depots.alertes().duDossierParPage(contexte, usager, page)),
-                LectureDUneRubrique.parPages(page -> depots.syntheses().duDossierParPage(contexte, usager, page))));
+                depots.facultatifs().toutes(contexte, usager)));
     }
 
-    /** Les quatre volets que l'écran plafonne, lus selon l'usage : plafonnés à l'écran, entiers à l'export. */
-    private record Volets(List<Consultation> consultations, List<Mesure> mesures, List<Alerte> alertes,
-                          List<SyntheseClinique> syntheses) {
+    /** Les volets que l'écran plafonne, lus selon l'usage : plafonnés à l'écran, entiers à l'export. */
+    private record Volets(List<Consultation> consultations, List<Entree> facultatives) {
     }
 
     private List<Entree> assembler(ContexteAutorisation contexte, IdentifiantUsager usager, Volets volets) {
@@ -148,9 +137,7 @@ public class ConsulterLaChronologie {
         ajouterLesAllergies(contexte, usager, entrees);
         ajouterLaMedication(contexte, usager, entrees);
         ajouterLesConsultations(contexte, volets.consultations(), entrees);
-        volets.mesures().forEach(mesure -> entrees.add(entree(mesure)));
-        volets.alertes().forEach(alerte -> entrees.add(entree(alerte)));
-        volets.syntheses().forEach(synthese -> entrees.add(entree(synthese)));
+        entrees.addAll(volets.facultatives());
 
         entrees.sort(Comparator.comparing(Entree::survenueA).reversed()
                 .thenComparing(Entree::natureLibelle));
@@ -208,26 +195,5 @@ public class ConsulterLaChronologie {
                     consultation.constat().orElse(consultation.statut().libelle()),
                     consultation.realiseeA(), consultation.consigneeA(), consultation.auteur()));
         }
-    }
-
-    private static Entree entree(Mesure mesure) {
-        return new Entree(mesure.identifiant().toString(), Nature.MESURE,
-                Nature.MESURE.libelle(), mesure.parametre().libelle(),
-                "%s %s".formatted(mesure.valeur(), mesure.unite().symbole()),
-                mesure.priseA(), mesure.recueA(), mesure.modeCollecte().libelle());
-    }
-
-    private static Entree entree(Alerte alerte) {
-        return new Entree(alerte.identifiant().toString(), Nature.ALERTE,
-                Nature.ALERTE.libelle(), alerte.motif(),
-                "%s — %s".formatted(alerte.niveau().name(), alerte.etat().name()),
-                alerte.genereeA(), alerte.genereeA(), "règle " + alerte.codeRegle());
-    }
-
-    private static Entree entree(SyntheseClinique synthese) {
-        return new Entree(synthese.identifiant().toString(), Nature.INTERPRETATION,
-                Nature.INTERPRETATION.libelle(), synthese.niveau().libelle(),
-                synthese.etatLisible(), synthese.redigeeA(), synthese.redigeeA(),
-                synthese.signature());
     }
 }

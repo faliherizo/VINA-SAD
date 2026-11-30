@@ -1,4 +1,4 @@
-package ca.vinaitsolution.telesoin.domain.communication;
+package ca.vinaitsolution.telesoin.domain.rappel;
 
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import java.util.Optional;

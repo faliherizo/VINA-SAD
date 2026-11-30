@@ -9,6 +9,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.protocole.Parametre;
+import ca.vinaitsolution.telesoin.domain.rappel.Rappel;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
@@ -83,8 +84,7 @@ class InvariantesDeLaCommunicationTest {
                     USAGER, CIUSSS, Parametre.SATURATION_OXYGENE, T0, Duration.ofHours(2), 1));
             Rappel rappel = Rappel.depuis(occurrence, T0);
 
-            EnvoiNotification neutre = EnvoiNotification.neutre(rappel, CanalCommunication.SMS,
-                    "418 555-0101", T0);
+            EnvoiNotification neutre = rappel.envoiNeutre(CanalCommunication.SMS, "418 555-0101", T0);
 
             assertThat(neutre.contientDuClinique()).isFalse();
             assertThat(neutre.usager()).isEqualTo(USAGER);

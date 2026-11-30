@@ -2,13 +2,11 @@ package ca.vinaitsolution.telesoin.application.volumetrie;
 
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
-import ca.vinaitsolution.telesoin.domain.alerte.DepotAlertes;
-import ca.vinaitsolution.telesoin.domain.parc.DepotParc;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
-import ca.vinaitsolution.telesoin.domain.partage.PorteeDeLecture;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.suivi.DepotEpisodesSuivi;
 import ca.vinaitsolution.telesoin.domain.suivi.EtatSuivi;
+import java.util.Optional;
 
 /**
  * Compteurs de volumétrie en temps réel, exigés par la section 12 de l'avis.
@@ -25,15 +23,15 @@ import ca.vinaitsolution.telesoin.domain.suivi.EtatSuivi;
  */
 public class ConsulterVolumetrie {
 
-    private final DepotEpisodesSuivi depotEpisodes;
-    private final DepotAlertes depotAlertes;
-    private final DepotParc depotParc;
+    private static final CompteursFacultatifs.Alertes AUCUNE_ALERTE = new CompteursFacultatifs.Alertes(0, 0);
+    private static final CompteursFacultatifs.Parc AUCUN_APPAREIL = new CompteursFacultatifs.Parc(0, 0, 0, 0, 0);
 
-    public ConsulterVolumetrie(DepotEpisodesSuivi depotEpisodes, DepotAlertes depotAlertes,
-                               DepotParc depotParc) {
+    private final DepotEpisodesSuivi depotEpisodes;
+    private final CompteursFacultatifs facultatifs;
+
+    public ConsulterVolumetrie(DepotEpisodesSuivi depotEpisodes, CompteursFacultatifs facultatifs) {
         this.depotEpisodes = depotEpisodes;
-        this.depotAlertes = depotAlertes;
-        this.depotParc = depotParc;
+        this.facultatifs = facultatifs;
     }
 
     public record Volumetrie(long usagersUniquesRecrutes, long usagersActifsSimultanement,
@@ -57,10 +55,11 @@ public class ConsulterVolumetrie {
             }
         }
 
-        // Volumétrie de l'établissement (section 12 de l'avis) : des agrégats, aucun usager nommé.
-        DepotAlertes.CompteursAlertes alertes = depotAlertes.compteurs(contexte,
-                PorteeDeLecture.toutLEtablissement());
-        DepotParc.CompteursParc parc = depotParc.compteurs(contexte);
+        // Volumétrie de l'établissement (section 12 de l'avis) : des agrégats, aucun usager nommé. Alertes et parc
+        // n'existent que si leur module est offert (ADR-0166).
+        CompteursFacultatifs.Alertes alertes = facultatifs.alertes(contexte).orElse(AUCUNE_ALERTE);
+        Optional<CompteursFacultatifs.Parc> lu = facultatifs.parc(contexte);
+        CompteursFacultatifs.Parc parc = lu.orElse(AUCUN_APPAREIL);
 
         return new Volumetrie(
                 depotEpisodes.compterUsagersUniques(contexte),
@@ -74,7 +73,7 @@ public class ConsulterVolumetrie {
                 parc.actifs(),
                 parc.enReserve(),
                 parc.reattributions(),
-                parc.enDefautOuPerdus(),
-                true);
+                parc.indisponibles(),
+                lu.isPresent());
     }
 }

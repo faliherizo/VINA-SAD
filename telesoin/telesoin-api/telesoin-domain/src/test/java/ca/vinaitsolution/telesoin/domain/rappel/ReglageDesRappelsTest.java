@@ -1,4 +1,4 @@
-package ca.vinaitsolution.telesoin.domain.communication;
+package ca.vinaitsolution.telesoin.domain.rappel;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

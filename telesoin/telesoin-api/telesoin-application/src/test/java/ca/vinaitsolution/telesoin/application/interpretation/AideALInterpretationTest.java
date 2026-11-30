@@ -797,7 +797,7 @@ class AideALInterpretationTest {
             assertThatCode(() -> consulter().pourLUsager(proche, USAGER, 5)).doesNotThrowAnyException();
             assertThatThrownBy(() -> consulter().deLUsager(proche, USAGER, 5))
                     .isInstanceOf(AccesRefuse.class)
-                    .hasMessageContaining("dossier-sante.interpretations.consulter");
+                    .hasMessageContaining("telesurveillance.interpretations.consulter");
             assertThatThrownBy(() -> interpreter().executer(proche,
                     new InterpreterLeDossier.Commande(USAGER,
                             SyntheseClinique.Declencheur.DEMANDE_PROFESSIONNELLE, 14)))

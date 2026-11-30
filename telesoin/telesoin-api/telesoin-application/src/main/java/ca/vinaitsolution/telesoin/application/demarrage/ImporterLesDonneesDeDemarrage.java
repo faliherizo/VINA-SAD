@@ -22,7 +22,6 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
-import ca.vinaitsolution.telesoin.domain.protocole.DepotRedactionProtocoles;
 import ca.vinaitsolution.telesoin.domain.suivi.DepotEpisodesSuivi;
 import ca.vinaitsolution.telesoin.domain.suivi.EpisodeSuivi;
 import ca.vinaitsolution.telesoin.domain.suivi.OuvertureEpisode;
@@ -70,7 +69,7 @@ public class ImporterLesDonneesDeDemarrage {
      * Ce que les codes du fichier désignent : protocoles publiés, équipes; et si la télésurveillance, qui seule
      * ouvre un protocole, est offerte à l'établissement du contexte (ADR-0166).
      */
-    public record Referentiels(DepotRedactionProtocoles protocoles, DepotOrganisation organisation,
+    public record Referentiels(ProtocolesPublies protocoles, DepotOrganisation organisation,
                                Predicate<ContexteAutorisation> telesuiviOffert) {
     }
 
@@ -197,7 +196,7 @@ public class ImporterLesDonneesDeDemarrage {
 
             @Override
             public boolean protocolePublie(String code, int version) {
-                return referentiels.protocoles().version(contexte, code, version).isPresent();
+                return referentiels.protocoles().estPubliee(contexte, code, version);
             }
 
             @Override

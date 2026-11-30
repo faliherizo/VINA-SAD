@@ -111,7 +111,7 @@ class ImporterLesDonneesDeDemarrageTest {
         };
         cas = new ImporterLesDonneesDeDemarrage(
                 new ImporterLesDonneesDeDemarrage.Registres(usagers, suivis, DossiersEnLectureSeule.AUCUN),
-                new ImporterLesDonneesDeDemarrage.Referentiels(protocoles, organisation, contexte -> true),
+                new ImporterLesDonneesDeDemarrage.Referentiels(publiees(protocoles), organisation, contexte -> true),
                 new ImporterLesDonneesDeDemarrage.Ecriture(rapports, transaction, UUID::randomUUID),
                 etablissement -> Clock.fixed(MAINTENANT, ZoneId.of("America/Toronto")));
     }
@@ -250,14 +250,8 @@ class ImporterLesDonneesDeDemarrageTest {
                     public Set<IdentifiantUsager> archives(IdentifiantEtablissement etablissement) {
                         return Set.of(louise.identifiant());
                     }
-                }), new ImporterLesDonneesDeDemarrage.Referentiels(new DepotsEnMemoire.RedactionProtocoles() {
-                    @Override
-                    public Optional<VersionPubliee> version(ContexteAutorisation contexte, String code, int version) {
-                        return Optional.of(new VersionPubliee(code, version, ICI, "P", List.of(new ParametreSuivi(
-                                Parametre.POIDS, Duration.ofHours(24), Duration.ofHours(2), null)), List.of(),
-                                List.of(), MAINTENANT, "pilotage"));
-                    }
-                }, organisationAvecLEquipe(), contexte -> true),
+                }), new ImporterLesDonneesDeDemarrage.Referentiels((contexte, code, version) -> true,
+                        organisationAvecLEquipe(), contexte -> true),
                 new ImporterLesDonneesDeDemarrage.Ecriture(rapports, transactionDirecte(), UUID::randomUUID),
                 etablissement -> Clock.fixed(MAINTENANT, ZoneId.of("UTC")));
 
@@ -316,6 +310,11 @@ class ImporterLesDonneesDeDemarrageTest {
         }
         assertThat(usagers.contenu).isEmpty();
         assertThat(cas.simuler(rolePersonnalise, cohorte()).lignes()).hasSize(3);
+    }
+
+    /** Les versions publiées au dépôt en mémoire, vues par le port de l'import. */
+    private static ProtocolesPublies publiees(DepotsEnMemoire.RedactionProtocoles protocoles) {
+        return (contexte, code, version) -> protocoles.version(contexte, code, version).isPresent();
     }
 
     private static DepotsEnMemoire.Organisation organisationAvecLEquipe() {

@@ -4,7 +4,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import ca.vinaitsolution.telesoin.application.communication.NotifierLesMesuresManquees;
+import ca.vinaitsolution.telesoin.application.rappel.NotifierLesMesuresManquees;
 import ca.vinaitsolution.telesoin.application.communication.PasserUnAppel;
 import ca.vinaitsolution.telesoin.application.mesure.EchoirOccurrencesAttendues;
 import ca.vinaitsolution.telesoin.application.securite.DetecterLesEvenementsDeSecurite;

@@ -41,7 +41,7 @@ import java.util.UUID;
  */
 public class RetenirUneRecommandation {
 
-    private static final String STATUER = "dossier-sante.interpretations.statuer";
+    private static final String STATUER = "telesurveillance.interpretations.statuer";
 
     private final DepotSyntheses depotSyntheses;
     private final DepotEpisodesSuivi depotEpisodes;
@@ -72,7 +72,7 @@ public class RetenirUneRecommandation {
 
     @Journalise(ActeJournalise.OUVRIR_TACHE)
     public Resultat executer(ContexteAutorisation contexte, Commande commande) {
-        contexte.exigerPermission("dossier-sante.interpretations.statuer", Role.ROLE_TS_INTERVENANT);
+        contexte.exigerPermission("telesurveillance.interpretations.statuer", Role.ROLE_TS_INTERVENANT);
 
         SyntheseClinique synthese = depotSyntheses.parIdentifiant(contexte, commande.synthese())
                 .orElseThrow(() -> new RessourceIntrouvable("Synthèse introuvable."));

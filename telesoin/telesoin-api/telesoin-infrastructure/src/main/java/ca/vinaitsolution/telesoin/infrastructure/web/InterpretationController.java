@@ -32,7 +32,7 @@ import org.springframework.web.bind.annotation.RestController;
  * Aide à l'interprétation, côté personnel soignant : demander une lecture, la consulter, la statuer.
  *
  * <p>Aucune garde de rôle sur la classe (DYN-09) : chaque lecture et chaque revue décide dans son cas
- * d'utilisation, par permission ({@code dossier-sante.interpretations.consulter}, {@code .statuer})
+ * d'utilisation, par permission ({@code telesurveillance.interpretations.consulter}, {@code .statuer})
  * puis par portée d'équipe ({@code PorteeDuDossier}). Une garde « intervenant ou pilotage » ici
  * aurait refusé à un rôle personnalisé la file que son menu lui offre. La demande d'une lecture reste
  * un acte de soin du rôle codé, que la porte des dossiers et le domaine jugent; le consentement à

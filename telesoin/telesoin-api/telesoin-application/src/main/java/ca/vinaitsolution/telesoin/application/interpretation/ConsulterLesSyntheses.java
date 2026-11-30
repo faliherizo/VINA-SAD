@@ -38,7 +38,7 @@ import java.util.UUID;
 public class ConsulterLesSyntheses {
 
     private static final int LIMITE_PAR_DEFAUT = 10;
-    private static final String CONSULTER = "dossier-sante.interpretations.consulter";
+    private static final String CONSULTER = "telesurveillance.interpretations.consulter";
 
     private final DepotSyntheses depotSyntheses;
     private final PorteeDuDossier portee;
@@ -97,7 +97,7 @@ public class ConsulterLesSyntheses {
     @Journalise(ActeJournalise.CONSULTER_LES_SYNTHESES)
     public List<VueSynthese> deLUsager(ContexteAutorisation contexte, IdentifiantUsager usager,
                                        Integer limite) {
-        contexte.exigerPermission("dossier-sante.interpretations.consulter", Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission("telesurveillance.interpretations.consulter", Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
         exigerLaLecture(contexte, usager);
         Instant maintenant = horloge.instant();
         return depotSyntheses.parUsager(contexte, usager, borner(limite)).stream()
@@ -115,7 +115,7 @@ public class ConsulterLesSyntheses {
      */
     @Journalise(ActeJournalise.CONSULTER_LES_SYNTHESES)
     public VueSynthese parIdentifiant(ContexteAutorisation contexte, UUID identifiant) {
-        contexte.exigerPermission("dossier-sante.interpretations.consulter", Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission("telesurveillance.interpretations.consulter", Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
         SyntheseClinique synthese = depotSyntheses.parIdentifiant(contexte, identifiant)
                 .orElseThrow(() -> new RessourceIntrouvable("Synthèse introuvable."));
         exigerLaLecture(contexte, synthese.usager());
@@ -132,7 +132,7 @@ public class ConsulterLesSyntheses {
      */
     @Journalise(ActeJournalise.CONSULTER_LES_SYNTHESES)
     public List<VueSynthese> enAttenteDeRevue(ContexteAutorisation contexte, Integer limite) {
-        contexte.exigerPermission("dossier-sante.interpretations.consulter", Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission("telesurveillance.interpretations.consulter", Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
         Instant maintenant = horloge.instant();
         return depotSyntheses.enAttenteDeRevue(contexte, portee.de(contexte, CONSULTER), borner(limite)).stream()
                 .map(synthese -> versVue(synthese, maintenant))

@@ -2,30 +2,6 @@
   "ecrans": [
     {
       "surface": "WEB",
-      "chemin": "/interpretations",
-      "titre": "Readings awaiting review",
-      "pourQui": "Care worker, clinical lead",
-      "etapes": [
-        {
-          "titre": "What the screen is for",
-          "texte": "The readings produced by the interpretation aid, awaiting review. As long as a reading has not been reviewed, it supports no decision and opens no task."
-        },
-        {
-          "titre": "Reviewing",
-          "texte": "“Open the record to review” takes you to the person's health record. “Validate without comment” (care worker) removes the reading from the queue. In the record: “Validate”, “Correct” or “Discard” — the last two require a reason —, or “Retain and open a task”."
-        },
-        {
-          "titre": "Rule",
-          "texte": "Clinical management reads the queue, but does not rule on it."
-        },
-        {
-          "titre": "If you run into trouble",
-          "texte": "“No reading pending”: everything has been reviewed. “Reading not found”: it does not exist, or it belongs to the record of another establishment."
-        }
-      ]
-    },
-    {
-      "surface": "WEB",
       "chemin": "/plans-d-intervention",
       "titre": "Intervention plans",
       "pourQui": "Care worker (writing and reading), clinical lead (reading, targeting of types and plan templates)",

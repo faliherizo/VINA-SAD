@@ -16,6 +16,7 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.SortedSet;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
@@ -86,6 +87,31 @@ class ModulesDeclaresArchitectureTest {
         }
 
         assertThat(orphelins).as("contextes qu'aucun module ne déclare").isEmpty();
+    }
+
+    /**
+     * ADR-0166 (addenda no 1, réponse 14) : la télésurveillance et les objets connectés sont hors du périmètre de
+     * l'appel d'offres. Seules leurs extensions — l'espace usager, l'assistance par IA — peuvent les requérir; tout
+     * autre module doit rester offert quand ils sont désactivés.
+     */
+    @Test
+    @DisplayName("ADR-0166 : aucun module du soutien à domicile ne requiert la télésurveillance ni les objets connectés")
+    void soutienADomicileSansTelesurveillance() throws Exception {
+        CatalogueDesModules catalogue = CatalogueDesModules.constituer(declarations());
+        Set<CleDeModule> facultatifs = Set.of(new CleDeModule("telesurveillance"), new CleDeModule("objets-connectes"));
+        Set<CleDeModule> extensions = Set.of(new CleDeModule("telesurveillance"), new CleDeModule("objets-connectes"),
+                new CleDeModule("espace-usager"), new CleDeModule("ia-assistance"));
+
+        List<String> dependants = catalogue.modules().stream().map(DescripteurDeModule::cle)
+                .filter(cle -> !extensions.contains(cle))
+                .filter(cle -> catalogue.fermetureDesDependances(cle).stream().anyMatch(facultatifs::contains))
+                .map(CleDeModule::valeur)
+                .toList();
+
+        assertThat(dependants).as("modules du SAD qui exigeraient un module hors périmètre").isEmpty();
+        assertThat(catalogue.fermetureDesDependances(new CleDeModule("dossier-sante")))
+                .contains(new CleDeModule("prise-en-charge"))
+                .doesNotContain(new CleDeModule("telesurveillance"));
     }
 
     @Test

@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.application.bdd.demarrage;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ca.vinaitsolution.telesoin.application.demarrage.ImporterLesDonneesDeDemarrage;
+import ca.vinaitsolution.telesoin.application.demarrage.ProtocolesPublies;
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
 import ca.vinaitsolution.telesoin.domain.conservation.DossiersEnLectureSeule;
 import ca.vinaitsolution.telesoin.domain.demarrage.DepotRapportsDeDemarrage;
@@ -45,6 +46,12 @@ import java.util.function.Supplier;
 /** Étapes de « L'importation initiale des dossiers de démarrage » (US-501, CE-01 à CE-06), sur doubles en mémoire. */
 public class EtapesDeLImportDeDemarrage {
 
+    /** Les versions publiées au dépôt en mémoire, vues par le port de l'import. */
+    private static ProtocolesPublies publiees(DepotsEnMemoire.RedactionProtocoles protocoles) {
+        return (contexte, code, version) -> protocoles.version(contexte, code, version).isPresent();
+    }
+
+
     private static final IdentifiantEtablissement ICI = IdentifiantEtablissement.capitaleNationale();
     private static final Instant MAINTENANT = Instant.parse("2026-11-26T15:00:00Z");
     private static final ContexteAutorisation ADMINISTRATION = new ContexteAutorisation("admin.demarrage", ICI,
@@ -60,7 +67,7 @@ public class EtapesDeLImportDeDemarrage {
     private final Map<String, IdentifiantEquipe> equipes = new HashMap<>();
     private final ImporterLesDonneesDeDemarrage cas = new ImporterLesDonneesDeDemarrage(
             new ImporterLesDonneesDeDemarrage.Registres(usagers, suivis, DossiersEnLectureSeule.AUCUN),
-            new ImporterLesDonneesDeDemarrage.Referentiels(protocoles, organisation, contexte -> true),
+            new ImporterLesDonneesDeDemarrage.Referentiels(publiees(protocoles), organisation, contexte -> true),
             new ImporterLesDonneesDeDemarrage.Ecriture(new Rapports(), new Directe(), UUID::randomUUID),
             etablissement -> Clock.fixed(MAINTENANT, ZoneId.of("America/Toronto")));
 

@@ -32,7 +32,7 @@ describe('Actes de soin par permission', () => {
       ecrireAuDossier: 'communication.messages.ecrire-au-dossier',
       participerAUnAppel: 'communication.appels.participer',
       saisirPourAutrui: 'telesurveillance.mesures.saisir-pour-autrui',
-      demanderUneSynthese: 'dossier-sante.interpretations.demander',
+      demanderUneSynthese: 'telesurveillance.interpretations.demander',
     });
   });
 

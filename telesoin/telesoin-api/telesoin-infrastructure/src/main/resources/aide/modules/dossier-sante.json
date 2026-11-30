@@ -2,30 +2,6 @@
   "ecrans": [
     {
       "surface": "WEB",
-      "chemin": "/interpretations",
-      "titre": "Lectures en attente de revue",
-      "pourQui": "Intervenante, pilote clinique",
-      "etapes": [
-        {
-          "titre": "À quoi sert l'écran",
-          "texte": "Les lectures produites par l'aide à l'interprétation, en attente de revue. Tant qu'une lecture n'est pas relue, elle ne fonde aucune décision et n'ouvre aucune tâche."
-        },
-        {
-          "titre": "Relire",
-          "texte": "« Ouvrir le dossier pour relire » mène au dossier de santé de la personne. « Valider sans commentaire » (intervenante) retire la lecture de la file. Au dossier : « Valider », « Corriger » ou « Écarter » — ces deux derniers demandent un motif —, ou « Retenir et ouvrir une tâche »."
-        },
-        {
-          "titre": "Règle",
-          "texte": "Le pilotage clinique lit la file, mais ne statue pas."
-        },
-        {
-          "titre": "En cas de difficulté",
-          "texte": "« Aucune lecture en attente » : tout a été relu. « Lecture introuvable » : elle n'existe pas, ou elle appartient au dossier d'un autre établissement."
-        }
-      ]
-    },
-    {
-      "surface": "WEB",
       "chemin": "/plans-d-intervention",
       "titre": "Plans d'intervention",
       "pourQui": "Intervenante (rédaction et lecture), pilote clinique (lecture, ciblage des types et gabarits de plan)",

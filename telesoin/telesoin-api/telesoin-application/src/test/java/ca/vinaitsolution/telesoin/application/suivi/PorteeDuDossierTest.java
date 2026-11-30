@@ -5,8 +5,9 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.application.communication.ConsulterMaMessagerie;
-import ca.vinaitsolution.telesoin.application.communication.ConsulterMesRappels;
-import ca.vinaitsolution.telesoin.application.communication.HoraireDesRappels;
+import ca.vinaitsolution.telesoin.application.dossier.VoletsDuTelesuivi;
+import ca.vinaitsolution.telesoin.application.rappel.ConsulterMesRappels;
+import ca.vinaitsolution.telesoin.application.rappel.HoraireDesRappels;
 import ca.vinaitsolution.telesoin.application.communication.PasserUnAppel;
 import ca.vinaitsolution.telesoin.application.communication.EchangerDesMessages;
 import ca.vinaitsolution.telesoin.application.doubles.CyclesDeVieDEssai;
@@ -106,8 +107,8 @@ class PorteeDuDossierTest {
     private static final String ALLERGIES = "dossier-sante.allergies.consigner";
     private static final DocumenterUneIntervention.Rectification RECTIFIEE =
             new DocumenterUneIntervention.Rectification("Rectifiée", "Erreur de saisie");
-    private static final String LIRE_LES_SYNTHESES = "dossier-sante.interpretations.consulter";
-    private static final String STATUER = "dossier-sante.interpretations.statuer";
+    private static final String LIRE_LES_SYNTHESES = "telesurveillance.interpretations.consulter";
+    private static final String STATUER = "telesurveillance.interpretations.statuer";
     private static final String MESSAGES = "communication.messages.echanger";
     private static final String REMETTRE = "education.fiches.remettre";
     private static final Set<String> PERMISSIONS = Set.of(CONSULTER, CONSIGNER, ALLERGIES, LIRE_LES_SYNTHESES, STATUER,
@@ -272,8 +273,9 @@ class PorteeDuDossierTest {
         @DisplayName("chronologie : refusée entière hors de ses équipes")
         void chronologie() {
             ConsulterLaChronologie chronologie = new ConsulterLaChronologie(new ConsulterLaChronologie.Depots(
-                    problemes, allergies, medication, new DepotsEnMemoire.Consultations(), new DepotsEnMemoire.Mesures(),
-                    new DepotsEnMemoire.Alertes(), syntheses), portee, referentiels.consultation());
+                    problemes, allergies, medication, new DepotsEnMemoire.Consultations(),
+                    new VoletsDuTelesuivi(new DepotsEnMemoire.Mesures(), new DepotsEnMemoire.Alertes(), syntheses)),
+                    portee, referentiels.consultation());
 
             decide(cas -> chronologie.executer(cas.contexte(), cas.usager()));
         }
@@ -557,8 +559,9 @@ class PorteeDuDossierTest {
         @DisplayName("l'usager lit ses volets dans « Ma santé », non la vue de l'équipe ni sa chronologie")
         void usagerLuiMeme() {
             ConsulterLaChronologie chronologie = new ConsulterLaChronologie(new ConsulterLaChronologie.Depots(
-                    problemes, allergies, medication, new DepotsEnMemoire.Consultations(), new DepotsEnMemoire.Mesures(),
-                    new DepotsEnMemoire.Alertes(), syntheses), portee, referentiels.consultation());
+                    problemes, allergies, medication, new DepotsEnMemoire.Consultations(),
+                    new VoletsDuTelesuivi(new DepotsEnMemoire.Mesures(), new DepotsEnMemoire.Alertes(), syntheses)),
+                    portee, referentiels.consultation());
 
             assertThatCode(() -> listeDesProblemes().consulter(luiMeme, DE_L_EST)).doesNotThrowAnyException();
             assertThatThrownBy(() -> dossierDeSante().executer(luiMeme, DE_L_EST))
@@ -665,7 +668,7 @@ class PorteeDuDossierTest {
         private static final String ECRIRE = "communication.messages.ecrire-au-dossier";
         private static final String PARTICIPER = "communication.appels.participer";
         private static final String SAISIR = "telesurveillance.mesures.saisir-pour-autrui";
-        private static final String DEMANDER = "dossier-sante.interpretations.demander";
+        private static final String DEMANDER = "telesurveillance.interpretations.demander";
 
         private final DepotsEnMemoire.Appels depotAppels = new DepotsEnMemoire.Appels();
         private final ContexteAutorisation luiMeme = new ContexteAutorisation(DE_L_EST.toString(), CAPITALE,
@@ -771,7 +774,7 @@ class PorteeDuDossierTest {
         }
 
         @Test
-        @DisplayName("demander une synthèse : dossier-sante.interpretations.demander, sur son équipe seulement")
+        @DisplayName("demander une synthèse : telesurveillance.interpretations.demander, sur son équipe seulement")
         void demander() {
             InterpreterLeDossier interpreter = interpreter();
             for (IdentifiantUsager usager : List.of(DE_L_EST, DE_L_OUEST, SANS_EQUIPE, SANS_SUIVI)) {

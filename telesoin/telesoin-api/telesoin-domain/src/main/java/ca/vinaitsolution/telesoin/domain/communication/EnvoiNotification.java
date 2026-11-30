@@ -52,12 +52,6 @@ public record EnvoiNotification(UUID identifiant, IdentifiantUsager usager,
         }
     }
 
-    public static EnvoiNotification neutre(Rappel rappel, CanalCommunication canal,
-                                           String destinataire, Instant maintenant) {
-        return new EnvoiNotification(UUID.randomUUID(), rappel.usager(), rappel.etablissement(),
-                canal, destinataire, rappel.message(), false, maintenant, true, rappel.occurrence());
-    }
-
     /**
      * Le même envoi, une fois le transport tenté.
      *

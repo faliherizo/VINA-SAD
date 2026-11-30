@@ -89,7 +89,7 @@ public class GererLeConsentementALAide {
         if (estLUsagerLuiMeme) {
             return;
         }
-        contexte.exigerPermission("dossier-sante.consentement-aide.gerer",
+        contexte.exigerPermission("telesurveillance.consentement-aide.gerer",
                 Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_INSCRIPTION);
     }
 

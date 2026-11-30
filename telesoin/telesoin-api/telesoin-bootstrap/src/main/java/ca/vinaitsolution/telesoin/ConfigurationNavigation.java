@@ -68,8 +68,8 @@ public class ConfigurationNavigation {
                 // Lot J3 (critère 19.7, ADR-0065) : doublons d'usagers à fusionner, écarter ou défusionner.
                 web("/doublons-d-usagers", "usager", ROLE_TS_INSCRIPTION, ROLE_TS_PILOTAGE)
                         .ouvertPar("usager.doublons.gerer"),
-                web("/interpretations", "dossier-sante", ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE)
-                        .ouvertPar("dossier-sante.interpretations.consulter"),
+                web("/interpretations", TELESURVEILLANCE, ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE)
+                        .ouvertPar("telesurveillance.interpretations.consulter"),
                 // Critères 4.2 et 4.11 (ADR-0030) : plans d'intervention, versions et comparaison.
                 web("/plans-d-intervention", "dossier-sante", ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE)
                         .ouvertPar("dossier-sante.plans.consulter"),
@@ -128,8 +128,8 @@ public class ConfigurationNavigation {
                 // Lot E4 (critères 5.9 et 5.10, ADR-0045) : charge de travail des équipes, charge de cas.
                 web("/charge-de-travail", "charges", ROLE_TS_PILOTAGE).ouvertPar("charges.travail.consulter"),
                 web("/charges-de-cas", "charges", ROLE_TS_PILOTAGE).ouvertPar("charges.cas.consulter"),
-                web("/horaire-des-rappels", "communication", ROLE_TS_PILOTAGE, ROLE_TS_INTERVENANT,
-                        ROLE_TS_INSCRIPTION).ouvertPar("communication.rappels.consulter"),
+                web("/horaire-des-rappels", TELESURVEILLANCE, ROLE_TS_PILOTAGE, ROLE_TS_INTERVENANT,
+                        ROLE_TS_INSCRIPTION).ouvertPar("telesurveillance.rappels.consulter"),
                 web("/organisation", "organisation", ROLE_TS_PILOTAGE, ROLE_TS_INTERVENANT,
                         ROLE_TS_INSCRIPTION).ouvertPar("organisation.organisation.consulter"),
                 // Critère 1.3 : territoire et programmes des usagers, port d'attache des intervenants,

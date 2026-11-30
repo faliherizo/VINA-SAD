@@ -7,6 +7,7 @@ import ca.vinaitsolution.telesoin.application.cyclevie.CyclesDeVie;
 import ca.vinaitsolution.telesoin.application.demande.DemandesAuDossier;
 import ca.vinaitsolution.telesoin.application.demande.GererLesDemandes;
 import ca.vinaitsolution.telesoin.application.demande.SourcesDesDemandes;
+import ca.vinaitsolution.telesoin.application.dossier.VoletsDuTelesuivi;
 import ca.vinaitsolution.telesoin.application.intervention.NotesAuDossier;
 import ca.vinaitsolution.telesoin.application.plan.PlansAuDossier;
 import ca.vinaitsolution.telesoin.application.planification.InterventionsAuDossier;
@@ -132,7 +133,8 @@ public final class DossierChronologiqueDEssai {
                         new InterventionsAuDossier(sourcesDeLaPlanification),
                         new ConsentementsAuDossier(declarations, banc.referentiels.consultation()),
                         new SanteAuDossier(new ConsulterLaChronologie.Depots(problemes, new DepotsEnMemoire.Allergies(),
-                                new DepotsEnMemoire.Medication(), consultations, mesures, alertes, syntheses), portee,
+                                new DepotsEnMemoire.Medication(), consultations, new VoletsDuTelesuivi(mesures, alertes, syntheses)),
+                                portee,
                                 banc.referentiels.consultation())),
                 List.of(new NotesAuDossier(banc.interventions, banc.referentiels.consultation(), portee,
                                 etablissement -> Duration.ofHours(24)),

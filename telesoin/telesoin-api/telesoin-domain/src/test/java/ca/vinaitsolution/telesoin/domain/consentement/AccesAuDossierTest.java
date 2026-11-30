@@ -281,7 +281,7 @@ class AccesAuDossierTest {
         @DisplayName("un rôle personnalisé qui porte la consultation vaut titre professionnel à l'établissement")
         void permissionDEtablissement() {
             ContexteAutorisation contexte = personnalise(Set.of("dossier-sante.dossier.consulter",
-                    "dossier-sante.interpretations.consulter"), Set.of());
+                    "telesurveillance.interpretations.consulter"), Set.of());
 
             assertThatCode(() -> AccesAuDossier.exiger(contexte, USAGER,
                     AccesAuDossier.Action.CONSULTER, List.of(), MAINTENANT)).doesNotThrowAnyException();
@@ -361,7 +361,7 @@ class AccesAuDossierTest {
             org.assertj.core.api.Assertions.assertThat(AccesAuDossier.Action.SAISIR_UNE_MESURE.permission())
                     .isEqualTo("telesurveillance.mesures.saisir-pour-autrui");
             org.assertj.core.api.Assertions.assertThat(AccesAuDossier.Action.DEMANDER_UNE_SYNTHESE.permission())
-                    .isEqualTo("dossier-sante.interpretations.demander");
+                    .isEqualTo("telesurveillance.interpretations.demander");
             org.assertj.core.api.Assertions.assertThat(AccesAuDossier.Action.DEMANDER_UNE_SYNTHESE.professionnels())
                     .containsExactly(Role.ROLE_TS_INTERVENANT);
         }
