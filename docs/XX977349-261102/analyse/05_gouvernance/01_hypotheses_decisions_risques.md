@@ -13,7 +13,7 @@
 | H-05 | **Pile = celle de `telesoin`** : Angular 21, Spring Boot 3.5 / Java 21, PostgreSQL 16, Expo (corrige l'hypothèse « React/Spring ») | Réutilisation de l'existant | Errata E-01 |
 | H-06 | Interfaces et standards non prescrits | Effort d'intégration incertain | Modules d'interface activables |
 | H-07 | Les deux lots acceptent une instance partagée cloisonnée | Coût d'exploitation | Q P1-59; ADR-0001 prévoit l'option instance dédiée |
-| H-08 | Le texte de 10.26.01 est une erreur de copie | Règle d'autorisation IA implicite | Q-P0-09 |
+| H-08 | Le texte de 10.26.01 est une erreur de copie | Règle d'autorisation IA implicite | Q-P0-09 — **confirmée par l'addenda no 1 (Q2)** : autorisation écrite préalable |
 
 ## 2. Décisions d'architecture
 

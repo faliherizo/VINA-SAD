@@ -24,11 +24,13 @@
 > la clôture, Régie 1.04.01), **P1** avant la conception détaillée, **P2** avant la réalisation de la
 > fonction.
 
+> **2026-11-30 — Addenda no 1.** Plusieurs questions sont tranchées : voir [reponses_addenda_1.md](reponses_addenda_1.md).
+
 ## Synthèse
 
 | # | Question (courte) | Source officielle | Statut | Prio |
 |---|---|---|---|---|
-| QR-01 | La télésurveillance (alertes, objets connectés) fait-elle partie du périmètre, et ses règles sont-elles communes ou propres à chaque établissement? | Devis 16.18 (seule mention des objets connectés); Contrat 0.01.11, annexe A | Reformulée | **P0** |
+| QR-01 | La télésurveillance (alertes, objets connectés) fait-elle partie du périmètre, et ses règles sont-elles communes ou propres à chaque établissement? | Devis 16.18 (seule mention des objets connectés); Contrat 0.01.11, annexe A | **Répondue (ADD1 Q14 : hors périmètre)** | **P0** |
 | QR-02 | Les rôles se gèrent-ils dans la Solution ou viennent-ils du service institutionnel d'identités? | Devis 18.1, 18.8, 1.2; Contrat 10.23.03 d) i) | Reformulée | P1 |
 | QR-03 | Valider les valeurs par défaut des listes administrées | Devis 1.2; Contrat 10.23.03 d) i) | Ouverte | P1 |
 | QR-04 | Confirmer les listes laissées au logiciel (non administrables) | **Devis 1.2** | Ouverte | **P0** |
@@ -40,7 +42,7 @@
 | QR-10 à QR-12 | Fonctions « non acquises » (onglets mobiles, « Mon compte », liens vers la fiche) | Devis bordereaux (licences, pas de modules) | **Interne** | — |
 | QR-13 | Quel est le « numéro de dossier » à rechercher, et quels identifiants sources conserver? | Devis 3.1, 3.3, 19.7, 19.9 | Reformulée | P1 |
 | QR-14 | Le jour affiché est-il celui de l'établissement ou du poste de travail? | Devis mise en contexte (deux établissements au Québec) | **Répondue** | — |
-| QR-15 | Délais cibles et échéances des demandes, services et plans | Devis 2.1, 2.2, 2.3, 2.5, 5.6, 5.11, 7.2, 7.3 | Reformulée | P1 |
+| QR-15 | Délais cibles et échéances des demandes, services et plans | Devis 2.1, 2.2, 2.3, 2.5, 5.6, 5.11, 7.2, 7.3 | **Répondue en partie (ADD1 Q16, Q17 : paramétrables par établissement)** | P1 |
 | QR-16 | L'historique incomplet des tâches antérieures est-il acceptable? | Devis 3.4, 4.11; Contrat 10.12.01 | Ouverte | P2 |
 | QR-17 | Un mécanisme de décision par règles fixes exige-t-il l'autorisation écrite de l'IA? | **Devis 21.1**, 21.2, 21.6, 21.8; Contrat 10.26 | Reformulée | **P0** |
 | QR-18 | Une autorisation d'IA vaut-elle pour tous les usages ou par finalité? | Devis 21.6, 21.7; Contrat 10.26.02 a), 10.26.03, 10.26.04 a) | Ouverte | P1 |
@@ -49,12 +51,12 @@
 | QR-21 | Une destruction ciblée doit-elle fermer les comptes des proches? | Contrat 10.23.06 a) | Ouverte | P2 |
 | QR-22 | Où héberger le compte de l'exploitant de la plateforme? | **Devis 18.3, 18.10**; Contrat 10.23.04 | **Répondue** | — |
 | QR-23 | Le délai de constat d'un appel manqué (≤ 1 min) convient-il? | Devis 5.8 | Ouverte | P2 |
-| QR-24 | Spécifications et accès d'essai pour I-CLSC, l'index patient maître et le DCI/DPE | **Devis 19.1 à 19.14**, 2.6, 3.1, 5.4 | Reformulée | **P0** |
+| QR-24 | Spécifications et accès d'essai pour I-CLSC, l'index patient maître et le DCI/DPE | **Devis 19.1 à 19.14**, 2.6, 3.1, 5.4 | Reformulée — **en partie répondue (ADD1 Q6, Q7, Q9 : Mirth, HL7 v2.x, IPO/IPL, IPMR)**; spécifications et accès d'essai toujours attendus | **P0** |
 | QR-25 | Une version anglaise de l'interface est-elle attendue? | **Devis 1.1**; Contrat 10.03 a) | **Répondue** | — |
-| QR-26 | Quels rapports et indicateurs, et sous quelle forme? | Devis 11.1 à 11.4, 5.9, 2.3 | Reformulée | P1 |
+| QR-26 | Quels rapports et indicateurs, et sous quelle forme? | Devis 11.1 à 11.4, 5.9, 2.3 | **Répondue en partie (ADD1 Q33 : cibles de Santé Québec, Répertoire des indicateurs)** | P1 |
 | QR-27 | La conformité est-elle jugée au dépôt ou à l'implantation du 31 mars 2027? | Devis, onglet Instructions; Régie 1.06.19 | Ouverte | **P0** |
-| QR-28 | La certification TGV doit-elle être détenue au dépôt? | Devis 16.1; Contrat 10.26.01, 10.27 | Ouverte | **P0** |
-| QR-29 | Quel service institutionnel d'identités (produit, protocole, provisionnement)? | Devis 18.1, 18.4, 18.7, 18.12 | Ouverte | **P0** |
+| QR-28 | La certification TGV doit-elle être détenue au dépôt? | Devis 16.1; Contrat 10.26.01, 10.27 | **Répondue (ADD1 Q5 : annexe 7.00 au dépôt, preuve au début du contrat)** | **P0** |
+| QR-29 | Quel service institutionnel d'identités (produit, protocole, provisionnement)? | Devis 18.1, 18.4, 18.7, 18.12 | Ouverte — **moment de la fédération répondu (ADD1 Q11 : à l'implantation)**; produit et protocole toujours attendus | **P0** |
 | QR-30 | Que recouvre la cote Pb-E-M et quelle qualification d'hébergeur est exigée? | Devis 20.3, 20.4; Contrat 10.23.04 | Ouverte | **P0** |
 | QR-31 | Une passerelle d'interface hébergée chez le fournisseur, reliée par VPN, satisfait-elle 13.4 et 13.5? | Devis 13.4, 13.5 | Ouverte | P1 |
 | QR-32 | Quel préavis de maintenance s'applique : 20/30 jours ouvrables (14.8) ou 7 jours civils (17.1)? | Devis 14.8, 17.1 | Ouverte | P1 |

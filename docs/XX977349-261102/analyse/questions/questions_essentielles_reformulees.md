@@ -1,5 +1,7 @@
 # L'essentiel à savoir, et les seules questions à poser
 
+> **2026-11-30 — Addenda no 1 :** l'organisme a répondu à la plupart de ces questions. Les réponses et leur effet sont dans [reponses_addenda_1.md](reponses_addenda_1.md).
+
 > 2026-11-17. L'agente d'approvisionnement a refusé de répondre à l'inventaire de plus de 200
 > questions ([questions.md](questions.md)) et invite à **reformuler de vraies questions liées à la
 > participation**. Ce document remplace, pour tout envoi, `questions.md` et

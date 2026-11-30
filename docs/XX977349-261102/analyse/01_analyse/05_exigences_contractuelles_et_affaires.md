@@ -6,9 +6,9 @@
 
 - Licence d'utilisation **non exclusive et incessible**, aucun droit de propriété sur la solution; ingénierie inverse interdite (Contrat 1.01, 9.02).
 - **Contrat à commandes** : quantités incertaines; les quantités estimées du Bordereau servent seulement à déterminer le plus bas prix (Régie 10.02). Commandes par **bons de commande** (9.04).
-- Le Contrat **lie chacun** des établissements participants au fournisseur (préambule D). Chacun **doit** s'approvisionner auprès du fournisseur retenu et ne peut procéder hors regroupement (8.01). L'organisme ne s'engage toutefois pas à l'exclusivité (11.01).
+- ~~Le Contrat lie chacun des établissements participants (préambule D, 8.01).~~ **Addenda no 1** : un contrat **par lot**, conclu avec le seul établissement du lot (lot 1 Santé Québec Gaspésie, lot 2 Santé Québec Bas-Saint-Laurent); la section 8.01 « Gestion du regroupement » est **supprimée**. L'organisme ne s'engage pas à l'exclusivité (11.01).
 - Services accessoires (mise en route, implantation) inclus sans facturation séparée (0.01.25).
-- Ajout possible d'établissements membres aux mêmes conditions (16.00).
+- ~~Ajout possible d'établissements membres (16.00).~~ **Addenda no 1** : le contrat s'applique **exclusivement** à l'organisme, au fournisseur et au lot adjugé (16.00 remplacée); aucun établissement ne peut y adhérer.
 
 ## 5.2 Prix et paiement
 
@@ -56,7 +56,7 @@ expiration; renonciation à la subrogation (sauf RC professionnelle).
 | Conflits d'intérêts | Éviter, aviser immédiatement | 10.22 |
 | Sécurité, confidentialité, hébergement, incidents, destruction | 10.23 (voir 04) | 10.23 |
 | Propriété intellectuelle | Respecter brevets, licences, marques; ne pas utiliser les marques de l'organisme sans accord | 10.24-10.25 |
-| IA | Autorisation préalable | 10.26 |
+| IA | **Autorisation écrite préalable** pour tout système, outil ou service d'IA utilisé par le fournisseur, y compris infonuagique (texte corrigé par l'addenda no 1) | 10.26.01 |
 | TGV | Détenir et maintenir | 10.27 |
 
 ## 5.5 Responsabilité et indemnisation
@@ -70,7 +70,7 @@ expiration; renonciation à la subrogation (sauf RC professionnelle).
 
 | Sujet | Règle | Source |
 |---|---|---|
-| Durée | Lot 1 : 4 ans + 1 option; Lot 2 : 3 ans + 3 options; avis d'option ≥ 30 j | 15.01-15.02 |
+| Durée | **Lots 1 et 2 : 4 ans + 1 option d'un an** (addenda no 1; bordereau du lot 2 corrigé, année 6 retirée); avis d'option ≥ 30 j | 15.01-15.02 |
 | Fin sans préavis | Insolvabilité, liquidation, mise sous séquestre non annulée en 30 j, **interruption ≥ 5 jours consécutifs** | 13.02 |
 | Fin avec préavis | Fausse attestation, défaut non corrigé, inadmissibilité, **retrait d'une fonctionnalité importante**, changement de lieu d'hébergement non autorisé | 13.03 |
 | Changement de contrôle | > 50 % des votes, vente d'actifs, fusion, réorganisation vers une personne liée, liquidation : résiliation si préjudiciable | 0.01.05, 13.04 |

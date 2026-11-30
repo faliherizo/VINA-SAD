@@ -79,6 +79,27 @@
 | US-424 | Gérer les partenaires et leur portail (Devis 8.1-8.6, 2.4) | `partenaires` | P2 | R5 | US-401, US-422 | — | — |
 | US-425 | Gérer horaires, disponibilités, absences et ports d'attache (Devis 5.1) | `sad-planification` | P1 | R4 | US-414 | 0033 | — |
 
+### 4.1 Stories issues de l'addenda no 1 (2026-11-30)
+
+Réponses de l'organisme : [reponses_addenda_1.md](../questions/reponses_addenda_1.md); écarts et ordre de traitement :
+[11_analyse_addenda_1.md](../01_analyse/11_analyse_addenda_1.md) § 3.2. Traitées **une à la fois**, dans l'ordre du tableau.
+
+| ID | Story | Réponse | Devis | Prio |
+|---|---|---|---|---|
+| US-565 | Déclarer au contrat de licence les modules couverts; refuser l'activation d'un module hors contrat (télésurveillance, objets connectés) sans avenant tracé | Q14 | Contrat 16.00, bordereaux | P0 |
+| US-564 | Programmes-services du cadre normatif I-CLSC (DP et DI-TSA séparés, soins palliatifs, santé mentale, services généraux) et prestataires ASSS et AAD | Q12, Q37 | 1.2, 8.3, 12.1 | P0 |
+| US-554 | Transmettre les statistiques à I-CLSC en HL7 v2.x vers Mirth, repli par fichier; seules les interventions SAD directes ou indirectes comptent | Q6, Q7, Q22, Q23 | 2.6 | P0 |
+| US-555 | Signer une note hors ligne sur l'appareil, puis la synchroniser avec sa preuve | Q24 | 6.8, 6.9, 4.8 | P0 |
+| US-556 | Circuit de signatures par groupes ordonnés (matrice de l'établissement), règles par type de plan | Q18, Q25 | 4.8, 4.2 | P1 |
+| US-558 | Milieu de vie au dossier, lieu d'intervention par défaut à la planification | Q15 | 3.2, 5.2, 8.3 | P1 |
+| US-559 | Heures autorisées CES/AAD au dossier, sans import des heures effectuées | Q27, Q37 | 7.4, 8.3 | P1 |
+| US-560 | Cibles de Santé Québec : usagers en attente d'un premier service et durée de l'attente | Q33 | 2.5, 2.3, 11.2 | P1 |
+| US-561 | Médication en SAD : administration consignée (actes délégués), adhésion, effets observés et suite | Q40 | 4.1, 3.2 | P1 |
+| US-557 | Lire les informations du RSIPA (ISO-SMAF, OEMC) d'un fichier CSV, avec leur provenance | Q13 | 4.4, 3.2 | P1 |
+| US-562 | PSI : accès en lecture seule des partenaires nommés au plan | Q18 | 4.2, 8.2 | P2 |
+| US-563 | Remettre un plan à l'usager en PDF ou imprimé | Q19 | 4.2 | P2 |
+| US-566 | Gabarits de départ « Risques à domicile » et « Équipements remis » | Q26, Q29 | 3.5, 4.9 | P2 |
+
 ## 5. Correspondance avec les anciennes stories
 
 | Ancienne | Nouvelle | Note |

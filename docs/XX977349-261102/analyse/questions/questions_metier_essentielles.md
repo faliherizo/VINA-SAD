@@ -1,5 +1,7 @@
 # Questions métier : l'essentiel, et ce qu'il reste à demander
 
+> **2026-11-30 — Addenda no 1 :** l'organisme a répondu à la plupart de ces questions. Les réponses et leur effet sont dans [reponses_addenda_1.md](reponses_addenda_1.md).
+
 > 2026-11-17. Tri des 38 questions de [questions_metier_complementaires.md](questions_metier_complementaires.md)
 > selon la même règle que [questions_essentielles_reformulees.md](questions_essentielles_reformulees.md) :
 > une question à l'organisme doit être **introuvable dans les documents**, **changer la soumission**

@@ -1,5 +1,7 @@
 # Questions métier complémentaires — AO XX977349-261102
 
+> **2026-11-30 — Addenda no 1 :** l'organisme a répondu à la plupart de ces questions. Les réponses et leur effet sont dans [reponses_addenda_1.md](reponses_addenda_1.md).
+
 > **2026-11-17 — ne plus transmettre tel quel.** Ces 38 questions sont triées dans
 > [questions_metier_essentielles.md](questions_metier_essentielles.md) : quatre à envoyer si le
 > Devis est muet, les autres à vérifier dans le Devis ou à traiter en atelier après l'adjudication.

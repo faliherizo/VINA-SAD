@@ -44,12 +44,12 @@
 | Lot | Établissement | Durée initiale | Options | Durée maximale |
 |---|---|---:|---:|---:|
 | 1 | Santé Québec Gaspésie | 4 ans | 1 × 1 an | 5 ans |
-| 2 | Santé Québec Bas-Saint-Laurent | 3 ans | 3 × 1 an | 6 ans |
+| 2 | Santé Québec Bas-Saint-Laurent | 4 ans | 1 × 1 an | 5 ans (addenda no 1) |
 
 - Avis d'exercice d'une option : au moins **30 jours** avant l'expiration (Contrat 15.02).
 - Prix d'une période renouvelée : prix du Bordereau **majorés de 3 %** (Contrat 2.02).
 - Transition à l'expiration : le fournisseur continue de fournir les licences aux prix en vigueur jusqu'à **6 mois** si le nouveau fournisseur n'est pas prêt (Contrat 2.03).
-- D'autres établissements membres listés à l'annexe A peuvent être ajoutés aux mêmes conditions (Contrat 16.00) — l'annexe A ne liste actuellement aucun « établissement membre intéressé ».
+- ~~Ajout d'établissements membres (Contrat 16.00).~~ **Addenda no 1** : aucun ajout; chaque contrat lie le seul établissement de son lot (16.00 remplacée, 8.01 supprimée). Analyse : [11_analyse_addenda_1.md](11_analyse_addenda_1.md).
 
 ## 1.4 Pièces reçues et manquantes
 
