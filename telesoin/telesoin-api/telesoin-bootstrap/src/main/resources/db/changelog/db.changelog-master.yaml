@@ -342,3 +342,5 @@ databaseChangeLog:
       file: db/changelog/203-demonstration-des-routes-et-du-banc-hl7.sql
   - include:
       file: db/changelog/204-prise-en-charge-sans-telesurveillance.sql
+  - include:
+      file: db/changelog/205-modules-de-la-demonstration.sql
