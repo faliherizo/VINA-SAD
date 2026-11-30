@@ -38,13 +38,15 @@ public class EchangerDesMessages {
     private final DepotEpisodesSuivi depotEpisodes;
     private final PorteeDuDossier portee;
     private final Clock horloge;
+    private final MessagerieAvecLUsager avecLUsager;
 
     public EchangerDesMessages(DepotCommunication depotCommunication, DepotEpisodesSuivi depotEpisodes,
-                               PorteeDuDossier portee, Clock horloge) {
+                               PorteeDuDossier portee, Clock horloge, MessagerieAvecLUsager avecLUsager) {
         this.depotCommunication = depotCommunication;
         this.depotEpisodes = depotEpisodes;
         this.portee = portee;
         this.horloge = horloge;
+        this.avecLUsager = avecLUsager;
     }
 
     public record VueMessage(String identifiant, String auteur, String roleAuteur,
@@ -53,6 +55,7 @@ public class EchangerDesMessages {
 
     @Journalise(ActeJournalise.ENVOYER_UN_MESSAGE)
     public UUID envoyer(ContexteAutorisation contexte, IdentifiantUsager usager, String contenu) {
+        avecLUsager.exigerPour(contexte);
         Instant maintenant = horloge.instant();
 
         // Écrire, non consulter : un pilote clinique lit ce fil pour mesurer la charge de son
@@ -74,12 +77,14 @@ public class EchangerDesMessages {
     @Journalise(ActeJournalise.CONSULTER_LES_MESSAGES)
     public Page<VueMessage> fil(ContexteAutorisation contexte, IdentifiantUsager usager,
                                 Pagination pagination) {
+        avecLUsager.exigerPour(contexte);
         portee.exigerLAcces(contexte, usager, AccesAuDossier.Action.CONSULTER);
 
         return depotCommunication.fil(contexte, usager, pagination).transformer(this::versVue);
     }
 
     public void marquerLu(ContexteAutorisation contexte, UUID identifiantMessage) {
+        avecLUsager.exigerPour(contexte);
         Message message = depotCommunication.message(contexte, identifiantMessage)
                 .orElseThrow(() -> new RessourceIntrouvable("Message introuvable."));
 

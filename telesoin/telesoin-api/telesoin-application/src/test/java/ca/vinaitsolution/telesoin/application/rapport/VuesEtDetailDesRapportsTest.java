@@ -15,6 +15,7 @@ import ca.vinaitsolution.telesoin.domain.partage.PorteeDeLecture;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.plateforme.FonctionnaliteNonOfferte;
 import ca.vinaitsolution.telesoin.domain.rapport.AffichageDuRapport;
 import ca.vinaitsolution.telesoin.domain.rapport.DepotDetailDesRapports;
 import ca.vinaitsolution.telesoin.domain.rapport.DepotRapports;
@@ -91,7 +92,7 @@ class VuesEtDetailDesRapportsTest {
         AtomicLong compteur = new AtomicLong();
         gerer = new GererLesVuesEnregistrees(vues, organisation, Clock.fixed(MAINTENANT, ZoneOffset.UTC),
                 () -> new UUID(0xF, compteur.incrementAndGet()));
-        forer = new ForerUnIndicateur(detail, organisation, usagers);
+        forer = new ForerUnIndicateur(detail, organisation, usagers, (contexte, fonctionnalite) -> true);
         Usager usager = Usager.inscrire(ICI, new Usager.Identite(new NumeroAssuranceMaladie("TREL48031212"), "Tremblay",
                 "Louise", LocalDate.of(1948, 3, 12), "418-555-0100", null), SourceUsager.SAISIE_MANUELLE, MAINTENANT,
                 "agent");
@@ -123,7 +124,7 @@ class VuesEtDetailDesRapportsTest {
         @Test
         @DisplayName("applique filtres et tri aux lignes du rapport, sous la permission de produire")
         void filtreEtTrie() {
-            ProduireUnRapport produire = new ProduireUnRapport(depot, TOUS_OFFERTS);
+            ProduireUnRapport produire = new ProduireUnRapport(depot, TOUS_OFFERTS, (contexte, fonctionnalite) -> true);
             AffichageDuRapport affichage = new AffichageDuRapport(List.of(),
                     Optional.of(new TriDeColonne("nombre", SensDuTri.DECROISSANT)));
 
@@ -141,7 +142,7 @@ class VuesEtDetailDesRapportsTest {
             ProduireUnRapport produire = new ProduireUnRapport((contexte, type, portefeuille) -> {
                 lus.add(type);
                 return depot.produire(contexte, type, portefeuille);
-            }, TOUS_OFFERTS);
+            }, TOUS_OFFERTS, (contexte, fonctionnalite) -> true);
 
             assertThatThrownBy(() -> produire.executer(en("pilote", PILOTAGE), TypeRapport.PARC, PERIODE,
                     new AffichageDuRapport(List.of(new FiltreDeColonne("usager_id", OperateurDeFiltre.EGAL, "x")),
@@ -152,7 +153,7 @@ class VuesEtDetailDesRapportsTest {
         @Test
         @DisplayName("le catalogue n'annonce le détail qu'à qui peut l'ouvrir")
         void catalogueEtDetail() {
-            ProduireUnRapport produire = new ProduireUnRapport(depot, TOUS_OFFERTS);
+            ProduireUnRapport produire = new ProduireUnRapport(depot, TOUS_OFFERTS, (contexte, fonctionnalite) -> true);
 
             assertThat(produire.catalogue(en("pilote", PILOTAGE)))
                     .filteredOn(vue -> vue.code().equals("delais_des_demandes")).singleElement()
@@ -370,6 +371,18 @@ class VuesEtDetailDesRapportsTest {
                     .isInstanceOf(RegleMetierViolee.class);
             assertThatThrownBy(() -> forer.detail(en("pilote", PILOTAGE), TypeRapport.DELAIS_DES_DEMANDES, PERIODE,
                     Map.of("service", "S"))).isInstanceOf(RegleMetierViolee.class);
+            assertThat(detail.appels).isZero();
+        }
+
+        @Test
+        @DisplayName("US-567 : le détail d'un rapport retiré à l'établissement ne s'ouvre pas")
+        void rapportRetire() {
+            ForerUnIndicateur sansDelais = new ForerUnIndicateur(detail, organisation, usagers,
+                    (contexte, fonctionnalite) -> false);
+
+            assertThatThrownBy(() -> sansDelais.detail(en("pilote", PILOTAGE), TypeRapport.DELAIS_DES_DEMANDES,
+                    PERIODE, ligne)).isInstanceOf(FonctionnaliteNonOfferte.class)
+                    .hasMessageContaining("rapports.delaisDesDemandes");
             assertThat(detail.appels).isZero();
         }
     }

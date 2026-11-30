@@ -45,6 +45,7 @@ import {
 } from './services/api';
 import { UsagerAccessible } from './services/contrats';
 import { estAccompagnant } from './local/accompagnement';
+import { messagerieAMontrer } from './local/messagerie-offerte';
 import { fermerLaSession, ouvrirLaSession, restaurerLaSession, Session } from './services/session';
 import { VEILLE_DE_REVOCATION, etatDeLaSessionCourante, fermerLaSessionServeur } from './services/api';
 import { effacerLAppareil } from './local/etat-de-session';
@@ -178,7 +179,7 @@ function Application() {
     return activation.arreter;
   }, [estIntervenant]);
 
-  const messagerieOfferte = moduleAMontrer(modulesOfferts, 'communication');
+  const messagerieOfferte = messagerieAMontrer(modulesOfferts, session?.roles);
   const fichesOffertes = moduleAMontrer(modulesOfferts, 'education');
 
   /*
@@ -545,7 +546,11 @@ function Application() {
   ];
   const declares = session.roles?.includes(ROLE_INTERVENANT) ? declaresIntervenant : declaresUsager;
 
-  const onglets = ongletsOfferts(declares, ongletsOuverts, 'compte');
+  // US-567 : la messagerie retirée à l'établissement quitte la barre de l'usager et du proche.
+  const retenus = messagerieOfferte === false
+    ? (declares.filter((onglet) => onglet.cle !== 'messages') as unknown as typeof declares)
+    : declares;
+  const onglets = ongletsOfferts(retenus, ongletsOuverts, 'compte');
   const courant = onglets.find((onglet) => onglet.cle === ongletActif) ?? onglets[0];
   const barre = <BarreDOnglets onglets={onglets} actif={courant.cle} onChanger={setOngletActif} />;
 

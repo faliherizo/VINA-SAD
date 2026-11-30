@@ -68,6 +68,8 @@ export const SITUATIONS_DE_NOTES: Readonly<Record<string, OptionsDeSimulation>> 
     modulesInactifs: ['telesurveillance', 'objets-connectes', 'espace-usager', 'ia-assistance'],
     ecransFermes: ['/tableau-bord', '/cohorte', '/protocoles', '/interpretations', '/horaire-des-rappels'],
   },
+  // US-567 (ADR-0167; addenda no 1, réponse 35) : l'exploitation a retiré la messagerie avec l'usager.
+  sansMessagerieUsager: { fonctionnalitesRetirees: ['communication.messagerieUsager'] },
   unTypePermis: {
     typesPermis: [{ identifiant: TYPE_APPEL, code: 'APPEL_TELEPHONIQUE', libelle: 'Appel téléphonique',
       motifDeCorrectionExige: false }],

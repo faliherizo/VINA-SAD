@@ -7,6 +7,7 @@ import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.plateforme.FonctionnaliteNonOfferte;
 import ca.vinaitsolution.telesoin.domain.plateforme.ModuleInactif;
 import ca.vinaitsolution.telesoin.domain.rapport.DepotRapports;
 import ca.vinaitsolution.telesoin.domain.rapport.PortefeuilleRapport;
@@ -69,7 +70,7 @@ class ProduireUnRapportTest {
     @DisplayName("le catalogue décrit chaque type de rapport et ses colonnes")
     void catalogueComplet() {
         List<ProduireUnRapport.VueTypeRapport> catalogue =
-                new ProduireUnRapport(new RapportsEnMemoire(), TOUS_OFFERTS).catalogue(contexte(Role.ROLE_TS_PILOTAGE));
+                new ProduireUnRapport(new RapportsEnMemoire(), TOUS_OFFERTS, (contexte, fonctionnalite) -> true).catalogue(contexte(Role.ROLE_TS_PILOTAGE));
 
         assertThat(catalogue).hasSize(TypeRapport.values().length);
         assertThat(catalogue).allSatisfy(vue -> {
@@ -86,7 +87,7 @@ class ProduireUnRapportTest {
         // Le catalogue est ce sur quoi l'écran construit ses en-têtes. Décalé, il fait lire une
         // colonne sous le titre d'une autre.
         List<ProduireUnRapport.VueTypeRapport> catalogue =
-                new ProduireUnRapport(new RapportsEnMemoire(), TOUS_OFFERTS).catalogue(contexte(Role.ROLE_TS_EXTRACTION));
+                new ProduireUnRapport(new RapportsEnMemoire(), TOUS_OFFERTS, (contexte, fonctionnalite) -> true).catalogue(contexte(Role.ROLE_TS_EXTRACTION));
 
         for (TypeRapport type : TypeRapport.values()) {
             ProduireUnRapport.VueTypeRapport vue = catalogue.stream()
@@ -106,7 +107,7 @@ class ProduireUnRapportTest {
     void productionTransmetLaDemande() {
         RapportsEnMemoire depot = new RapportsEnMemoire();
 
-        Rapport rapport = new ProduireUnRapport(depot, TOUS_OFFERTS).executer(contexte(Role.ROLE_TS_PILOTAGE),
+        Rapport rapport = new ProduireUnRapport(depot, TOUS_OFFERTS, (contexte, fonctionnalite) -> true).executer(contexte(Role.ROLE_TS_PILOTAGE),
                 TypeRapport.ACTIVITE_CLINIQUE, PORTEFEUILLE);
 
         assertThat(depot.demandes).containsExactly(TypeRapport.ACTIVITE_CLINIQUE);
@@ -118,10 +119,29 @@ class ProduireUnRapportTest {
     }
 
     @Test
+    @DisplayName("US-567 : un type de rapport retiré à l'établissement n'est ni offert ni produit; les autres oui")
+    void rapportRetire() {
+        RapportsEnMemoire depot = new RapportsEnMemoire();
+        ProduireUnRapport sansUtilisation = new ProduireUnRapport(depot, TOUS_OFFERTS,
+                (contexte, fonctionnalite) -> !fonctionnalite.equals(TypeRapport.UTILISATION.fonctionnalite()));
+
+        assertThat(sansUtilisation.catalogue(contexte(Role.ROLE_TS_PILOTAGE)))
+                .extracting(ProduireUnRapport.VueTypeRapport::code)
+                .doesNotContain("utilisation")
+                .contains("activite_clinique", "delais_des_demandes");
+        assertThatThrownBy(() -> sansUtilisation.executer(contexte(Role.ROLE_TS_PILOTAGE), TypeRapport.UTILISATION,
+                PORTEFEUILLE))
+                .isInstanceOf(FonctionnaliteNonOfferte.class)
+                .hasMessageContaining("rapports.utilisation");
+        assertThat(depot.demandes).isEmpty();
+    }
+
+    @Test
     @DisplayName("ADR-0166 : sans télésurveillance ni objets connectés, leurs rapports ne sont ni offerts ni produits")
     void rapportsDesModulesFacultatifs() {
         RapportsEnMemoire depot = new RapportsEnMemoire();
-        ProduireUnRapport sansModulesFacultatifs = new ProduireUnRapport(depot, (contexte, module) -> false);
+        ProduireUnRapport sansModulesFacultatifs = new ProduireUnRapport(depot, (contexte, module) -> false,
+                (contexte, fonctionnalite) -> true);
 
         assertThat(sansModulesFacultatifs.catalogue(contexte(Role.ROLE_TS_PILOTAGE)))
                 .extracting(ProduireUnRapport.VueTypeRapport::code)
@@ -144,7 +164,7 @@ class ProduireUnRapportTest {
     @EnumSource(value = Role.class, names = {"ROLE_TS_PILOTAGE", "ROLE_TS_EXTRACTION"})
     @DisplayName("le catalogue s'ouvre aux rôles de l'écran des rapports")
     void catalogueOuvertAuxRolesDeLEcran(Role role) {
-        assertThat(new ProduireUnRapport(new RapportsEnMemoire(), TOUS_OFFERTS).catalogue(contexte(role)))
+        assertThat(new ProduireUnRapport(new RapportsEnMemoire(), TOUS_OFFERTS, (contexte, fonctionnalite) -> true).catalogue(contexte(role)))
                 .isNotEmpty();
     }
 
@@ -155,10 +175,10 @@ class ProduireUnRapportTest {
         ContexteAutorisation personnalise = contexte(Role.ROLE_TS_PROCHE)
                 .avecPermissions(Set.of("rapports.rapports.consulter"));
 
-        assertThat(new ProduireUnRapport(depot, TOUS_OFFERTS).catalogue(personnalise)).hasSize(TypeRapport.values().length);
-        assertThatThrownBy(() -> new ProduireUnRapport(depot, TOUS_OFFERTS).executer(personnalise,
+        assertThat(new ProduireUnRapport(depot, TOUS_OFFERTS, (contexte, fonctionnalite) -> true).catalogue(personnalise)).hasSize(TypeRapport.values().length);
+        assertThatThrownBy(() -> new ProduireUnRapport(depot, TOUS_OFFERTS, (contexte, fonctionnalite) -> true).executer(personnalise,
                 TypeRapport.ACTIVITE_CLINIQUE, PORTEFEUILLE)).isInstanceOf(AccesRefuse.class);
-        assertThatThrownBy(() -> new ProduireUnRapport(depot, TOUS_OFFERTS).catalogue(contexte(Role.ROLE_TS_PILOTAGE)
+        assertThatThrownBy(() -> new ProduireUnRapport(depot, TOUS_OFFERTS, (contexte, fonctionnalite) -> true).catalogue(contexte(Role.ROLE_TS_PILOTAGE)
                 .avecPermissions(Set.of("rapports.rapports.produire")))).isInstanceOf(AccesRefuse.class);
     }
 
@@ -172,7 +192,7 @@ class ProduireUnRapportTest {
          */
         RapportsEnMemoire depot = new RapportsEnMemoire();
 
-        assertThatThrownBy(() -> new ProduireUnRapport(depot, TOUS_OFFERTS).executer(
+        assertThatThrownBy(() -> new ProduireUnRapport(depot, TOUS_OFFERTS, (contexte, fonctionnalite) -> true).executer(
                 contexte(Role.ROLE_TS_INTERVENANT), TypeRapport.ACTIVITE_CLINIQUE, PORTEFEUILLE))
                 .isInstanceOf(AccesRefuse.class);
 
@@ -186,9 +206,9 @@ class ProduireUnRapportTest {
     void toutRefuseAuReste(Role role) {
         RapportsEnMemoire depot = new RapportsEnMemoire();
 
-        assertThatThrownBy(() -> new ProduireUnRapport(depot, TOUS_OFFERTS).catalogue(contexte(role)))
+        assertThatThrownBy(() -> new ProduireUnRapport(depot, TOUS_OFFERTS, (contexte, fonctionnalite) -> true).catalogue(contexte(role)))
                 .isInstanceOf(AccesRefuse.class);
-        assertThatThrownBy(() -> new ProduireUnRapport(depot, TOUS_OFFERTS).executer(contexte(role),
+        assertThatThrownBy(() -> new ProduireUnRapport(depot, TOUS_OFFERTS, (contexte, fonctionnalite) -> true).executer(contexte(role),
                 TypeRapport.ACTIVITE_CLINIQUE, PORTEFEUILLE))
                 .isInstanceOf(AccesRefuse.class);
     }

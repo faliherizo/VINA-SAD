@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin;
 
 import ca.vinaitsolution.telesoin.application.dictionnaire.GererLeDictionnaireDesInterventions;
+import ca.vinaitsolution.telesoin.application.plateforme.GardeDesFonctionnalites;
 import ca.vinaitsolution.telesoin.application.rapport.ConsulterLeDictionnaireDeDonnees;
 import ca.vinaitsolution.telesoin.application.rapport.ForerUnIndicateur;
 import ca.vinaitsolution.telesoin.application.rapport.GererLesVuesEnregistrees;
@@ -32,8 +33,8 @@ public class ConfigurationRapportsEtDictionnaires {
 
     @Bean
     public ForerUnIndicateur forerUnIndicateur(DepotDetailDesRapports detail, DepotOrganisation organisation,
-                                               DepotUsagers usagers) {
-        return new ForerUnIndicateur(detail, organisation, usagers);
+                                               DepotUsagers usagers, GardeDesFonctionnalites fonctionnalites) {
+        return new ForerUnIndicateur(detail, organisation, usagers, fonctionnalites);
     }
 
     @Bean

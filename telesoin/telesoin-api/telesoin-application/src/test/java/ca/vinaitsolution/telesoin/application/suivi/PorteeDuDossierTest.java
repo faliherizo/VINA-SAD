@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.application.communication.ConsulterMaMessagerie;
+import ca.vinaitsolution.telesoin.application.communication.MessagerieAvecLUsager;
 import ca.vinaitsolution.telesoin.application.dossier.VoletsDuTelesuivi;
 import ca.vinaitsolution.telesoin.application.rappel.ConsulterMesRappels;
 import ca.vinaitsolution.telesoin.application.rappel.HoraireDesRappels;
@@ -355,7 +356,8 @@ class PorteeDuDossierTest {
         @Test
         @DisplayName("le fil d'un usager et sa lecture : sur son équipe seulement")
         void fil() {
-            EchangerDesMessages echanger = new EchangerDesMessages(communication, episodes, portee, HORLOGE);
+            EchangerDesMessages echanger = new EchangerDesMessages(communication, episodes, portee, HORLOGE,
+                    new MessagerieAvecLUsager((contexte, fonctionnalite) -> true));
             ecrire(DE_L_OUEST);
             UUID deLOuest = communication.messages.getFirst().identifiant();
 
@@ -371,7 +373,8 @@ class PorteeDuDossierTest {
                 ecrire(usager);
             }
             ConsulterMaMessagerie messagerie = new ConsulterMaMessagerie(new ConsulterMaMessagerie.Sources(
-                    communication, consentements, new DepotsEnMemoire.Usagers()), equipes, HORLOGE);
+                    communication, consentements, new DepotsEnMemoire.Usagers()), equipes, HORLOGE,
+                    new MessagerieAvecLUsager((contexte, fonctionnalite) -> true));
 
             ConsulterMaMessagerie.Resume deSonEquipe = messagerie.executer(dEquipe());
             assertThat(deSonEquipe.conversations()).extracting(ConsulterMaMessagerie.VueConversation::usager)
@@ -730,7 +733,8 @@ class PorteeDuDossierTest {
         @Test
         @DisplayName("écrire au dossier : communication.messages.ecrire-au-dossier, sur son équipe seulement")
         void ecrire() {
-            EchangerDesMessages echanger = new EchangerDesMessages(communication, episodes, portee, HORLOGE);
+            EchangerDesMessages echanger = new EchangerDesMessages(communication, episodes, portee, HORLOGE,
+                    new MessagerieAvecLUsager((contexte, fonctionnalite) -> true));
 
             decideLActe(ECRIRE, cas -> echanger.envoyer(cas.contexte(), cas.usager(), "Bonjour"));
             assertThatCode(() -> echanger.envoyer(luiMeme, DE_L_EST, "Merci")).doesNotThrowAnyException();

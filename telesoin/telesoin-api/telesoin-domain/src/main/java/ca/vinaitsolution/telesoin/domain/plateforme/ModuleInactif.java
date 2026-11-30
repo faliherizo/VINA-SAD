@@ -21,6 +21,12 @@ public class ModuleInactif extends RessourceIntrouvable {
         this.module = module;
     }
 
+    /** Pour une fonction plus fine que le module : une fonctionnalité retirée (ADR-0167). */
+    protected ModuleInactif(CleDeModule module, String message) {
+        super(message);
+        this.module = module;
+    }
+
     public CleDeModule module() {
         return module;
     }

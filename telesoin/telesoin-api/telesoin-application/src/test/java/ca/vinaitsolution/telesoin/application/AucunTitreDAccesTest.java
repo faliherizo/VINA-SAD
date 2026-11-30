@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.application;
 
+import ca.vinaitsolution.telesoin.application.communication.MessagerieAvecLUsager;
 import ca.vinaitsolution.telesoin.application.doubles.PorteesDEssai;
 import ca.vinaitsolution.telesoin.application.doubles.ReferentielsDEssai;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -171,11 +172,13 @@ class AucunTitreDAccesTest {
         DepotsEnMemoire.Education education = new DepotsEnMemoire.Education();
 
         assertThatThrownBy(() -> new EchangerDesMessages(communication,
-                new DepotsEnMemoire.Episodes(), PorteesDEssai.duDossier(consentements, HORLOGE), HORLOGE)
+                new DepotsEnMemoire.Episodes(), PorteesDEssai.duDossier(consentements, HORLOGE), HORLOGE,
+                new MessagerieAvecLUsager((contexte, fonctionnalite) -> true))
                 .marquerLu(PROCHE_SANS_CONSENTEMENT, UUID.randomUUID()))
                 .isInstanceOf(RuntimeException.class);
 
-        assertThatThrownBy(() -> new GererLeContenuEducatif(education, PorteesDEssai.duDossier(consentements, HORLOGE), HORLOGE)
+        assertThatThrownBy(() -> new GererLeContenuEducatif(education, PorteesDEssai.duDossier(consentements, HORLOGE), HORLOGE,
+                new MessagerieAvecLUsager((contexte, fonctionnalite) -> true))
                 .marquerLue(PROCHE_SANS_CONSENTEMENT, UUID.randomUUID().toString()))
                 .isInstanceOf(RuntimeException.class);
     }

@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.plateforme.ModuleInactif;
+import ca.vinaitsolution.telesoin.domain.plateforme.OffreDesFonctionnalites;
 import ca.vinaitsolution.telesoin.domain.rapport.AffichageDuRapport;
 import ca.vinaitsolution.telesoin.domain.rapport.DepotRapports;
 import ca.vinaitsolution.telesoin.domain.rapport.DetailOffert;
@@ -28,10 +29,12 @@ public class ProduireUnRapport {
 
     private final DepotRapports depot;
     private final ModulesOfferts modules;
+    private final OffreDesFonctionnalites fonctionnalites;
 
-    public ProduireUnRapport(DepotRapports depot, ModulesOfferts modules) {
+    public ProduireUnRapport(DepotRapports depot, ModulesOfferts modules, OffreDesFonctionnalites fonctionnalites) {
         this.depot = depot;
         this.modules = modules;
+        this.fonctionnalites = fonctionnalites;
     }
 
     /**
@@ -90,11 +93,16 @@ public class ProduireUnRapport {
         type.moduleRequis().filter(module -> !modules.estOffert(contexte, module)).ifPresent(module -> {
             throw new ModuleInactif(module);
         });
+        fonctionnalites.exigerOfferte(contexte, type.fonctionnalite());
         return depot.produire(contexte, type, portefeuille);
     }
 
-    /** Un rapport propre à un module facultatif (ADR-0166) n'est offert qu'avec ce module. */
+    /**
+     * Un rapport propre à un module facultatif (ADR-0166) n'est offert qu'avec ce module; et aucun ne l'est si
+     * l'exploitation l'a retiré à l'établissement (US-567, ADR-0167).
+     */
     private boolean estOffert(ContexteAutorisation contexte, TypeRapport type) {
-        return type.moduleRequis().map(module -> modules.estOffert(contexte, module)).orElse(true);
+        return type.moduleRequis().map(module -> modules.estOffert(contexte, module)).orElse(true)
+                && fonctionnalites.estOfferte(contexte, type.fonctionnalite());
     }
 }

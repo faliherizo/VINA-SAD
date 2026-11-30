@@ -3,9 +3,10 @@ package ca.vinaitsolution.telesoin.application.plateforme;
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
-import ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotModulesDuTenant;
 import java.util.List;
+import java.util.SortedSet;
+import java.util.TreeSet;
 
 /**
  * FONC-T06 — les modules offerts, ce jour-là, à l'établissement de la personne connectée.
@@ -28,20 +29,27 @@ public class ConsulterLesModulesOfferts {
     private final CatalogueDesModules catalogue;
     private final DepotModulesDuTenant depot;
     private final CalendrierDesEtablissements calendrier;
+    private final GardeDesFonctionnalites fonctionnalites;
 
     public ConsulterLesModulesOfferts(CatalogueDesModules catalogue, DepotModulesDuTenant depot,
-                                      CalendrierDesEtablissements calendrier) {
+                                      CalendrierDesEtablissements calendrier, GardeDesFonctionnalites fonctionnalites) {
         this.catalogue = catalogue;
         this.depot = depot;
         this.calendrier = calendrier;
+        this.fonctionnalites = fonctionnalites;
     }
 
-    /** Les clés des modules offerts, dans l'ordre alphabétique — une réponse stable se compare mieux. */
+    /**
+     * Les clés des modules offerts, puis celles des fonctionnalités offertes (« communication.messagerieUsager »,
+     * US-567), dans l'ordre alphabétique — une réponse stable se compare mieux. Une seule liste : l'interface retire
+     * une sous-partie selon la clé qu'elle porte, sans distinguer un module d'une fonctionnalité.
+     */
     public List<String> executer(ContexteAutorisation contexte) {
-        return depot.de(contexte.etablissement())
+        SortedSet<String> offerts = new TreeSet<>();
+        depot.de(contexte.etablissement())
                 .actifsLe(calendrier.aujourdHui(contexte.etablissement()), catalogue)
-                .stream()
-                .map(CleDeModule::valeur)
-                .toList();
+                .forEach(module -> offerts.add(module.valeur()));
+        fonctionnalites.offertes(contexte).forEach(fonctionnalite -> offerts.add(fonctionnalite.valeur()));
+        return List.copyOf(offerts);
     }
 }

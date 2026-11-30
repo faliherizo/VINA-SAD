@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.rapport;
 
+import ca.vinaitsolution.telesoin.domain.plateforme.CleDeFonctionnalite;
 import ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule;
 import java.util.List;
 import java.util.Optional;
@@ -83,6 +84,8 @@ public enum TypeRapport {
             new ColonneRapport("occurrences", "Nombre d'exécutions", "entier"),
             new ColonneRapport("auteurs_distincts", "Auteurs distincts", "entier")));
 
+    private static final CleDeModule MODULE_DES_RAPPORTS = new CleDeModule("rapports");
+
     private final CleDeModule moduleRequis;
     private final String code;
     private final String titre;
@@ -104,6 +107,24 @@ public enum TypeRapport {
         this.titre = titre;
         this.description = description;
         this.colonnes = List.copyOf(colonnes);
+    }
+
+    /**
+     * La fonctionnalité du module des rapports que ce type constitue (US-567, ADR-0167) : l'exploitation peut retirer
+     * un rapport dont l'établissement n'a pas besoin. « delais_des_demandes » devient « delaisDesDemandes ».
+     */
+    public CleDeFonctionnalite fonctionnalite() {
+        StringBuilder nom = new StringBuilder();
+        boolean majuscule = false;
+        for (char lettre : code.toCharArray()) {
+            if (lettre == '_') {
+                majuscule = true;
+            } else {
+                nom.append(majuscule ? Character.toUpperCase(lettre) : lettre);
+                majuscule = false;
+            }
+        }
+        return new CleDeFonctionnalite(MODULE_DES_RAPPORTS, nom.toString());
     }
 
     /** Le module facultatif dont le rapport lit les faits, s'il en a un. */

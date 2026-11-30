@@ -68,7 +68,7 @@ import { AnnonceDuRefus } from '../noyau/annonce-du-refus';
           <!-- FONC-T06 : la transmission part par la messagerie; sans elle, ne pas promettre un envoi
                que l'API refuserait — la réponse dit déjà de s'adresser à l'équipe. -->
           @if (reponse.orienteVersLEquipe && reponse.messageProposeALEquipe) {
-            <div class="assistant__transmission" *tsSiModuleOffert="'communication'">
+            <div class="assistant__transmission" *tsSiModuleOffert="'communication.messagerieUsager'">
               @if (reponse.motifDOrientation) {
                 <p class="assistant__source">{{ t('ecran.assistant.motif', { motifDOrientation: reponse.motifDOrientation }) }}</p>
               }

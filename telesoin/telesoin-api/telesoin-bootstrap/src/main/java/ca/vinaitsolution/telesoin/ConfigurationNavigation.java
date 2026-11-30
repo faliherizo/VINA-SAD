@@ -19,6 +19,7 @@ import static ca.vinaitsolution.telesoin.domain.plateforme.EcranDeNavigation.web
 
 import ca.vinaitsolution.telesoin.application.plateforme.CalculerLaNavigation;
 import ca.vinaitsolution.telesoin.application.plateforme.ConsulterLesModulesOfferts;
+import ca.vinaitsolution.telesoin.application.plateforme.GardeDesFonctionnalites;
 import ca.vinaitsolution.telesoin.application.tournee.ReglesDeLaTourneeDeLEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
@@ -272,7 +273,8 @@ public class ConfigurationNavigation {
     @Bean
     public ConsulterLesModulesOfferts consulterLesModulesOfferts(CatalogueDesModules catalogue,
                                                                  DepotModulesDuTenant depot,
-                                                                 CalendrierDesEtablissements calendrier) {
-        return new ConsulterLesModulesOfferts(catalogue, depot, calendrier);
+                                                                 CalendrierDesEtablissements calendrier,
+                                                                 GardeDesFonctionnalites fonctionnalites) {
+        return new ConsulterLesModulesOfferts(catalogue, depot, calendrier, fonctionnalites);
     }
 }

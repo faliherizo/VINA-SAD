@@ -1,6 +1,8 @@
 package ca.vinaitsolution.telesoin;
 
+import ca.vinaitsolution.telesoin.application.communication.MessagerieAvecLUsager;
 import ca.vinaitsolution.telesoin.application.dossier.VoletsDuTelesuivi;
+import ca.vinaitsolution.telesoin.application.plateforme.GardeDesFonctionnalites;
 import ca.vinaitsolution.telesoin.application.plateforme.GardeDesModules;
 import ca.vinaitsolution.telesoin.application.questionnaire.CatalogueDesSourcesDuDossier;
 import ca.vinaitsolution.telesoin.application.questionnaire.SituationsDeSaisie;
@@ -359,9 +361,16 @@ public class ConfigurationCasDUtilisation {
     public ConsulterMaMessagerie consulterMaMessagerie(DepotCommunication depotCommunication,
                                                        DepotConsentements depotConsentements,
                                                        DepotUsagers depotUsagers,
-                                                       PorteeDesEquipes porteeDesEquipes, Clock horloge) {
+                                                       PorteeDesEquipes porteeDesEquipes, Clock horloge,
+                                                       MessagerieAvecLUsager messagerieAvecLUsager) {
         return new ConsulterMaMessagerie(new ConsulterMaMessagerie.Sources(depotCommunication, depotConsentements,
-                depotUsagers), porteeDesEquipes, horloge);
+                depotUsagers), porteeDesEquipes, horloge, messagerieAvecLUsager);
+    }
+
+    /** US-567 : la messagerie avec l'usager et le proche, que l'exploitation peut retirer (addenda no 1, Q35). */
+    @Bean
+    public MessagerieAvecLUsager messagerieAvecLUsager(GardeDesFonctionnalites fonctionnalites) {
+        return new MessagerieAvecLUsager(fonctionnalites);
     }
 
     @Bean
@@ -649,8 +658,10 @@ public class ConfigurationCasDUtilisation {
     public EchangerDesMessages echangerDesMessages(DepotCommunication depotCommunication,
                                                    DepotEpisodesSuivi depotEpisodes,
                                                    PorteeDuDossier porteeDuDossier,
-                                                   Clock horloge) {
-        return new EchangerDesMessages(depotCommunication, depotEpisodes, porteeDuDossier, horloge);
+                                                   Clock horloge,
+                                                   MessagerieAvecLUsager messagerieAvecLUsager) {
+        return new EchangerDesMessages(depotCommunication, depotEpisodes, porteeDuDossier, horloge,
+                messagerieAvecLUsager);
     }
 
     /** Abonnements temps réel : décidés comme la lecture du fil, et bornés à l'établissement. */
@@ -770,8 +781,9 @@ public class ConfigurationCasDUtilisation {
     }
 
     @Bean
-    public ProduireUnRapport produireUnRapport(DepotRapports depotRapports, GardeDesModules garde) {
-        return new ProduireUnRapport(depotRapports, garde::estActif);
+    public ProduireUnRapport produireUnRapport(DepotRapports depotRapports, GardeDesModules garde,
+                                               GardeDesFonctionnalites fonctionnalites) {
+        return new ProduireUnRapport(depotRapports, garde::estActif, fonctionnalites);
     }
 
     // --- Identité : comptes d'accès et locataires.

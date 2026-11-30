@@ -17,8 +17,10 @@ import ca.vinaitsolution.telesoin.domain.plateforme.VersionDeReglages;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 
 /**
  * DYN-SA-05 — l'exploitant règle un module pour un établissement, selon le schéma que le module
@@ -36,13 +38,15 @@ public class ConfigurerUnModule {
     private final CatalogueDesModules catalogue;
     private final DepotConfigurationsDesModules depot;
     private final Clock horloge;
+    private final TraductionDesLibelles traduction;
 
     public ConfigurerUnModule(DepotEtablissements etablissements, CatalogueDesModules catalogue,
-                              DepotConfigurationsDesModules depot, Clock horloge) {
+                              DepotConfigurationsDesModules depot, Clock horloge, TraductionDesLibelles traduction) {
         this.etablissements = etablissements;
         this.catalogue = catalogue;
         this.depot = depot;
         this.horloge = horloge;
+        this.traduction = traduction;
     }
 
     /** Une version publiée des réglages : ses valeurs, et qui l'a signée quand. */
@@ -95,10 +99,22 @@ public class ConfigurerUnModule {
                 version.signature().le());
     }
 
-    private static VueConfiguration vue(DescripteurDeModule module, ConfigurationDeModule configuration,
-                                        List<VueVersion> historique) {
-        return new VueConfiguration(module.cle().valeur(), VueChamp.de(module.configuration()),
+    private VueConfiguration vue(DescripteurDeModule module, ConfigurationDeModule configuration,
+                                 List<VueVersion> historique) {
+        return new VueConfiguration(module.cle().valeur(), VueChamp.de(module.configuration(), libelles(module)),
                 configuration.valeurs(), historique);
+    }
+
+    /*
+     * Une fonctionnalité (US-567) se présente à l'exploitation par son nom traduit — « Messagerie avec l'usager et
+     * le proche » —, non par la clé de son réglage; les autres réglages gardent leur clé, comme avant.
+     */
+    private Function<String, String> libelles(DescripteurDeModule module) {
+        Map<String, String> parReglage = new HashMap<>();
+        module.fonctionnalites().forEach(fonctionnalite -> parReglage.put(fonctionnalite.reglage(),
+                traduction.traduire("fonctionnalite." + fonctionnalite.valeur() + ".libelle")
+                        .orElse(fonctionnalite.valeur())));
+        return cle -> parReglage.getOrDefault(cle, cle);
     }
 
     private DescripteurDeModule module(String cle) {

@@ -49,18 +49,21 @@ public class ConsulterMaMessagerie {
     private final DepotUsagers depotUsagers;
     private final PorteeDesEquipes portee;
     private final Clock horloge;
+    private final MessagerieAvecLUsager avecLUsager;
 
     /** Les dépôts lus, regroupés pour que le constructeur reste lisible. */
     public record Sources(DepotCommunication communication, DepotConsentements consentements,
                           DepotUsagers usagers) {
     }
 
-    public ConsulterMaMessagerie(Sources sources, PorteeDesEquipes portee, Clock horloge) {
+    public ConsulterMaMessagerie(Sources sources, PorteeDesEquipes portee, Clock horloge,
+                                 MessagerieAvecLUsager avecLUsager) {
         this.depotCommunication = sources.communication();
         this.depotConsentements = sources.consentements();
         this.depotUsagers = sources.usagers();
         this.portee = portee;
         this.horloge = horloge;
+        this.avecLUsager = avecLUsager;
     }
 
     public record VueConversation(String usager, String nomAffichage, int messagesNonLus,
@@ -80,6 +83,7 @@ public class ConsulterMaMessagerie {
                 Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_USAGER, Role.ROLE_TS_PROCHE, Role.ROLE_TS_MILIEU_VIE)) {
             throw new AccesRefuse("Aucune messagerie n'est rattachée à ce profil.");
         }
+        avecLUsager.exigerPour(contexte);
 
         List<Conversation> conversations =
                 depotCommunication.conversations(contexte, contexte.identifiantUtilisateur(),

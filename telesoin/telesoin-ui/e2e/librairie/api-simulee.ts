@@ -708,6 +708,12 @@ interface Options {
    */
   readonly modulesInactifs?: readonly string[];
   /**
+   * Fonctionnalités que l'exploitation a retirées à l'établissement (US-567, ADR-0167), par exemple
+   * « communication.messagerieUsager » : absentes de « /api/navigation/modules », comme une fonctionnalité dont le
+   * module est inactif.
+   */
+  readonly fonctionnalitesRetirees?: readonly string[];
+  /**
    * Décision d'aide automatisée rendue au dossier et à l'espace de l'usager; à défaut, un consentement
    * accordé sous un rédacteur à règles. FONC-S13 : un modèle sans autorisation se simule ici.
    */
@@ -720,6 +726,12 @@ const MODULES_DECLARES: readonly string[] = [
   'telesurveillance', 'dossier-sante', 'education', 'espace-usager', 'objets-connectes',
   'communication', 'rapports', 'ia-assistance', 'demandes', 'conservation', 'horaires', 'planification',
   'services-rendus', 'charges', 'partenaires',
+];
+
+/** Fonctionnalités retirables que les modules déclarent (US-567), offertes par défaut. */
+const FONCTIONNALITES_DECLAREES: readonly string[] = [
+  'communication.messagerieUsager', 'rapports.activiteClinique', 'rapports.adhesion', 'rapports.alertes',
+  'rapports.delaisDesDemandes', 'rapports.parc', 'rapports.utilisation',
 ];
 
 /**
@@ -782,7 +794,10 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
   // FONC-T06 — modules offerts. Déclarée après la navigation, dont le motif la couvre : elle la remplace.
   await page.route('**/api/navigation/modules', async (route) => {
     const inactifs = new Set(options.modulesInactifs ?? []);
-    await route.fulfill({ json: MODULES_DECLARES.filter((module) => !inactifs.has(module)) });
+    const retirees = new Set(options.fonctionnalitesRetirees ?? []);
+    const fonctionnalites = FONCTIONNALITES_DECLAREES.filter((cle) =>
+      !retirees.has(cle) && !inactifs.has(cle.slice(0, cle.indexOf('.'))));
+    await route.fulfill({ json: [...MODULES_DECLARES.filter((module) => !inactifs.has(module)), ...fonctionnalites] });
   });
 
   // ------------------------------------------------------------------ Mode d'emploi
@@ -1963,6 +1978,7 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
     ['usager', { cle: 'usager', socle: false, actif: true, du: '2026-11-16', au: null, dependances: ['organisation'] }],
     ['education', { cle: 'education', socle: false, actif: false, du: null, au: null, dependances: ['usager'] }],
     ['ia-assistance', { cle: 'ia-assistance', socle: false, actif: true, du: '2026-11-16', au: null, dependances: ['usager'] }],
+    ['communication', { cle: 'communication', socle: false, actif: true, du: '2026-11-16', au: null, dependances: ['prise-en-charge'] }],
   ]);
   // Devis 18.1, 18.3, 18.12 (ADR-0025) — fournisseur d'identités et accès locaux d'un établissement.
   let federationSimulee: Record<string, unknown> = {

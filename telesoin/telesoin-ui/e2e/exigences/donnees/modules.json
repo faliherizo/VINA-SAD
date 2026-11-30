@@ -81,6 +81,28 @@
       ]
     },
     {
+      "cle": "communication",
+      "libelle": "Communication : messages et appels",
+      "version": "1.0",
+      "dependances": [
+        "prise-en-charge"
+      ],
+      "socle": false,
+      "declareA": "2026-11-16T12:00:00Z",
+      "retireA": null,
+      "permissions": [
+        "communication.messages.echanger"
+      ],
+      "referentiels": [
+        "nature-d-appel"
+      ],
+      "reglages": [
+        {
+          "cle": "fonctionnaliteMessagerieUsager"
+        }
+      ]
+    },
+    {
       "cle": "ancien-module",
       "libelle": "ancien-module",
       "version": "0.9",
@@ -123,6 +145,24 @@
       "valeurs": {
         "moteur": "local",
         "seuilDeConfiance": "70"
+      }
+    },
+    "communication": {
+      "module": "communication",
+      "champs": [
+        {
+          "cle": "fonctionnaliteMessagerieUsager",
+          "type": "boolean",
+          "obligatoire": true,
+          "defaut": "true",
+          "minimum": null,
+          "maximum": null,
+          "choix": [],
+          "libelle": "Messagerie avec l'usager et le proche (non exigée, addenda no 1, réponse 35)"
+        }
+      ],
+      "valeurs": {
+        "fonctionnaliteMessagerieUsager": "true"
       }
     }
   },

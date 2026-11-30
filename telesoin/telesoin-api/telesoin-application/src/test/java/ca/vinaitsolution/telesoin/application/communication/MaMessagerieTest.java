@@ -19,6 +19,8 @@ import ca.vinaitsolution.telesoin.domain.partage.Page;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
+import ca.vinaitsolution.telesoin.domain.plateforme.FonctionnaliteNonOfferte;
+import ca.vinaitsolution.telesoin.domain.plateforme.OffreDesFonctionnalites;
 import ca.vinaitsolution.telesoin.domain.usager.SourceUsager;
 import ca.vinaitsolution.telesoin.domain.usager.Usager;
 import java.time.Clock;
@@ -62,12 +64,16 @@ class MaMessagerieTest {
     private final DepotsEnMemoire.Usagers usagers = new DepotsEnMemoire.Usagers();
 
     private ConsulterMaMessagerie messagerie;
+    /** US-567 : vrai quand l'exploitation a retiré la messagerie avec l'usager à l'établissement. */
+    private boolean retiree;
+    private final OffreDesFonctionnalites offre = (contexte, fonctionnalite) -> !retiree;
 
     @BeforeEach
     void preparer() {
         messagerie = new ConsulterMaMessagerie(new ConsulterMaMessagerie.Sources(communications, consentements, usagers),
                 new ca.vinaitsolution.telesoin.application.organisation.PorteeDesEquipes(
-                        new DepotsEnMemoire.Organisation()), Clock.fixed(MAINTENANT, ZoneOffset.UTC));
+                        new DepotsEnMemoire.Organisation()), Clock.fixed(MAINTENANT, ZoneOffset.UTC),
+                new MessagerieAvecLUsager(offre));
 
         inscrire(LOUISE, "TREL48531216", "Tremblay", "Louise");
         inscrire(ROGER, "GAGR52061214", "Gagnon", "Roger");
@@ -121,6 +127,19 @@ class MaMessagerieTest {
             assertThat(resume.conversations()).hasSize(2);
             assertThat(resume.messagesNonLus()).isEqualTo(2);
             assertThat(resume.conversationsAvecDuNonLu()).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("US-567 : messagerie avec l'usager retirée — l'usager et le proche n'en ont plus, l'équipe si")
+        void messagerieAvecLUsagerRetiree() {
+            retiree = true;
+
+            assertThatThrownBy(() -> messagerie.executer(contexte(LOUISE.toString(), Role.ROLE_TS_USAGER)))
+                    .isInstanceOf(FonctionnaliteNonOfferte.class);
+            assertThatThrownBy(() -> messagerie.executer(contexte("proche.demonstration", Role.ROLE_TS_PROCHE)))
+                    .isInstanceOf(FonctionnaliteNonOfferte.class);
+            assertThat(messagerie.executer(contexte("inf.tremblay", Role.ROLE_TS_INTERVENANT)).conversations())
+                    .hasSize(2);
         }
 
         @Test

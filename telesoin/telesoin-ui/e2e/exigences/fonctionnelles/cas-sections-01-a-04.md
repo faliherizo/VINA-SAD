@@ -42,6 +42,8 @@ Demandes fictives : `{urgente}` = `d0000001-…-000000000001`, `{suivie}` = `d00
 | EF-1.2-3 | administration | `/parametres` | Fixer `motDePasseLongueurMinimale` à 16 maintenant, puis à 20 au 2027-01-01 | « Paramètre fixé », valeur en vigueur 16, valeur à venir 20, « Historique (2) ». |
 | EF-1.2-4 | intervenant | — | Ouvrir `/referentiels` | **Refus** : l'écran d'administration ne s'ouvre pas pour un intervenant. |
 | EF-1.2-5 | pilote | `/services-rendus` en français | Choisir « English » dans l'en-tête; ouvrir `/demandes` | « Services rendered », page annoncée `lang="en"`, navigation « Main navigation », bouton « Français » annoncé en français; le choix est retenu : « Service requests » sur l'écran suivant. |
+| EF-1.2-6 | exploitation | `/exploitation`, établissement SQ-CN, module « Communication : messages et appels » actif (US-567, ADR-0167) | « Modules — SQ-CN », « Régler — Communication : messages et appels »; décocher « Messagerie avec l'usager et le proche »; enregistrer | La fonctionnalité se présente par son nom, cochée (offerte par défaut); « Réglages enregistrés »; rouvert, le réglage reste décoché et l'historique compte une version signée. Le module reste actif. |
+| EF-1.2-7 | usager | Messagerie avec l'usager retirée à l'établissement (addenda no 1, réponse 35; US-567); `/mon-espace/{usager}` | Ouvrir son espace | L'espace s'ouvre (« Mes consentements »), **sans** bloc « Messagerie » ni lien « Messages » dans l'en-tête, et sans appel à l'API du fil; le module de communication reste offert à l'équipe. |
 
 Reste : restent en français, annoncés `lang="fr"`, les contenus saisis par des personnes, les descriptions du
 dictionnaire de données, les refus du domaine pas encore passés aux clés et les notes de version sans version anglaise
@@ -331,7 +333,7 @@ déjà compté ainsi le 2026-11-24. 5 cas non applicables sont sautés.
 | Critère | État matrice | Cas | Résultat |
 |---|---|---|---|
 | 1.1 | ✅ | EF-1.1-1 à 3; EF-1.1-4 (NA) | 3 ✅, 1 NA |
-| 1.2 | 🟡 | EF-1.2-1 à 5 | 5 ✅ |
+| 1.2 | 🟡 | EF-1.2-1 à 7 | 7 ✅ |
 | 1.3 | ✅ | EF-1.3-1 à 3; EF-1.3-4 (NA) | 3 ✅, 1 NA |
 | 2.1 | ✅ | EF-2.1-1 à 3; EF-2.1-4 (NA) | 3 ✅, 1 NA |
 | 2.2 | ✅ | EF-2.2-1 à 4 | 4 ✅ |

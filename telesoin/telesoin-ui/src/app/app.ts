@@ -788,10 +788,14 @@ export class App implements OnInit {
    *
    * <p>Il faut aussi que l'établissement offre la messagerie (FONC-T06) : sans elle, l'indicateur
    * disparaît de l'en-tête et son relevé périodique ne part pas — chaque passage aurait été refusé.
+   * Pour l'usager et le proche, il faut de plus la fonctionnalité « messagerie avec l'usager », que
+   * l'exploitation peut retirer (US-567); l'équipe et le milieu de vie gardent la leur.
    */
   protected readonly peutCorrespondre = computed(
     () =>
       this.modulesOfferts.aMontrer('communication') === true &&
+      (!this.contexte.possedeUnDes('ROLE_TS_USAGER', 'ROLE_TS_PROCHE') ||
+        this.modulesOfferts.aMontrer('communication.messagerieUsager') === true) &&
       this.contexte.possedeUnDes(
         'ROLE_TS_INTERVENANT',
         'ROLE_TS_PILOTAGE',

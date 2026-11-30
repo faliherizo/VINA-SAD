@@ -54,6 +54,7 @@ public record DescripteurDeModule(CleDeModule cle, String version, String cleLib
         referentiels = referentiels == null ? new TreeSet<>() : new TreeSet<>(referentiels);
         configuration = configuration == null ? SchemaDeConfiguration.vide() : configuration;
         parametres = parametres == null ? SchemaDeConfiguration.vide() : parametres;
+        exigerDesFonctionnalitesOffertesParDefaut(cle, configuration);
         for (String permission : permissions) {
             if (!permission.startsWith(cle.valeur() + ".") || permission.length() <= cle.valeur().length() + 1) {
                 throw new RegleMetierViolee("La permission « %s » doit être préfixée de « %s. »."
@@ -96,10 +97,31 @@ public record DescripteurDeModule(CleDeModule cle, String version, String cleLib
                 permissions, tous, configuration, parametres, requiertAutorisationIa, parametresLocalisables);
     }
 
+    /** Ajoute des réglages, fixés par l'exploitation, à ceux déjà déclarés (fonctionnalités comprises). */
     public DescripteurDeModule avecConfiguration(ChampDeConfiguration... champs) {
+        java.util.List<ChampDeConfiguration> tous = new java.util.ArrayList<>(configuration.champs());
+        tous.addAll(java.util.List.of(champs));
         return new DescripteurDeModule(cle, version, cleLibelle, dependances, contextes, socle,
-                permissions, referentiels, new SchemaDeConfiguration(java.util.List.of(champs)), parametres,
+                permissions, referentiels, new SchemaDeConfiguration(tous), parametres,
                 requiertAutorisationIa, parametresLocalisables);
+    }
+
+    /**
+     * Déclare des fonctionnalités que l'exploitation peut retirer à un établissement sans retirer le module (US-567,
+     * ADR-0167). Chacune devient un réglage booléen, vrai par défaut : rien ne change pour qui ne la retire pas.
+     */
+    public DescripteurDeModule avecFonctionnalites(String... noms) {
+        ChampDeConfiguration[] champs = java.util.Arrays.stream(noms)
+                .map(nom -> ChampDeConfiguration.booleen(new CleDeFonctionnalite(cle, nom).reglage(), true))
+                .toArray(ChampDeConfiguration[]::new);
+        return avecConfiguration(champs);
+    }
+
+    /** Les fonctionnalités que le module déclare, dans l'ordre de leurs clés. */
+    public SortedSet<CleDeFonctionnalite> fonctionnalites() {
+        TreeSet<CleDeFonctionnalite> toutes = new TreeSet<>();
+        configuration.champs().forEach(champ -> CleDeFonctionnalite.duReglage(cle, champ).ifPresent(toutes::add));
+        return java.util.Collections.unmodifiableSortedSet(toutes);
     }
 
     /** Paramètres que l'établissement fixe lui-même, avec une date d'effet (DYN-05). */
@@ -169,6 +191,21 @@ public record DescripteurDeModule(CleDeModule cle, String version, String cleLib
         if (!avecDefaut) {
             throw new RegleMetierViolee(("Le module « %s » rend surchargeable « %s », qu'il ne déclare pas "
                     + "comme paramètre avec une valeur par défaut.").formatted(cle, localisable));
+        }
+    }
+
+    /*
+     * Un réglage nommé comme une fonctionnalité en est une : booléen, et offert par défaut. Sinon, déclarer une
+     * fonctionnalité la retirerait à tous les établissements d'un coup, et un réglage d'un autre type passerait pour
+     * une fonctionnalité à l'écran de l'exploitation.
+     */
+    private static void exigerDesFonctionnalitesOffertesParDefaut(CleDeModule cle, SchemaDeConfiguration configuration) {
+        for (ChampDeConfiguration champ : configuration.champs()) {
+            boolean offerteParDefaut = champ.type() == TypeDeChamp.BOOLEEN && "true".equals(champ.defaut());
+            if (CleDeFonctionnalite.duReglage(cle, champ).isPresent() && !offerteParDefaut) {
+                throw new RegleMetierViolee("Le réglage « %s » du module « %s » porte une fonctionnalité : il est "
+                        .formatted(champ.cle(), cle) + "booléen et vrai par défaut.");
+            }
         }
     }
 

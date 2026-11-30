@@ -1,7 +1,9 @@
 package ca.vinaitsolution.telesoin;
 
+import ca.vinaitsolution.telesoin.application.communication.MessagerieAvecLUsager;
 import ca.vinaitsolution.telesoin.application.suivi.PriseEnCharge;
 import ca.vinaitsolution.telesoin.domain.partenaire.ReferentielsDesPartenaires;
+import ca.vinaitsolution.telesoin.domain.rapport.TypeRapport;
 import ca.vinaitsolution.telesoin.domain.questionnaire.ReferentielsDesFormulaires;
 import ca.vinaitsolution.telesoin.application.alerte.DelaisDePriseEnCharge;
 import ca.vinaitsolution.telesoin.application.identite.ChargementDesRoles;
@@ -57,6 +59,7 @@ import ca.vinaitsolution.telesoin.domain.plateforme.ChampDeConfiguration;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotConfigurationsDesModules;
 
 import ca.vinaitsolution.telesoin.application.plateforme.ConsulterLeCatalogue;
+import ca.vinaitsolution.telesoin.application.plateforme.GardeDesFonctionnalites;
 import ca.vinaitsolution.telesoin.application.plateforme.GardeDesModules;
 import ca.vinaitsolution.telesoin.application.plateforme.GererLesModulesDuTenant;
 import ca.vinaitsolution.telesoin.application.plateforme.SynchroniserLeCatalogue;
@@ -589,7 +592,8 @@ public class ConfigurationModules {
                 Set.of("communication"), false)
                 .avecPermissions("messages.echanger", "messages.ecrire-au-dossier", "appels.ouvrir", "appels.participer",
                         "appels.compter", "domicile.consulter")
-                .avecReferentiels("nature-d-appel");
+                .avecReferentiels("nature-d-appel")
+                .avecFonctionnalites(MessagerieAvecLUsager.FONCTIONNALITE.nom());
     }
 
     @Bean
@@ -605,7 +609,10 @@ public class ConfigurationModules {
                 // l'établissement, éteints par défaut.
                 .avecParametres(ChampDeConfiguration.booleen(ActivationAnalytique.ACCES_EN_LECTURE, false),
                         ChampDeConfiguration.booleen(ActivationAnalytique.FLUX_ODATA, false),
-                        ChampDeConfiguration.booleen(ActivationAnalytique.CONSTRUCTEUR, false));
+                        ChampDeConfiguration.booleen(ActivationAnalytique.CONSTRUCTEUR, false))
+                // US-567 (ADR-0167) : chaque type de rapport, que l'exploitation peut retirer à un établissement.
+                .avecFonctionnalites(java.util.Arrays.stream(TypeRapport.values())
+                        .map(type -> type.fonctionnalite().nom()).toArray(String[]::new));
     }
 
     /*
@@ -696,8 +703,9 @@ public class ConfigurationModules {
     @Bean
     public ConfigurerUnModule configurerUnModule(DepotEtablissements etablissements,
                                                  CatalogueDesModules catalogue,
-                                                 DepotConfigurationsDesModules depot, Clock horloge) {
-        return new ConfigurerUnModule(etablissements, catalogue, depot, horloge);
+                                                 DepotConfigurationsDesModules depot, Clock horloge,
+                                                 TraductionDesLibelles traduction) {
+        return new ConfigurerUnModule(etablissements, catalogue, depot, horloge, traduction);
     }
 
     /*
@@ -710,6 +718,13 @@ public class ConfigurationModules {
     public GardeDesModules gardeDesModules(CatalogueDesModules catalogue, DepotModulesDuTenant depot,
                                            CalendrierDesEtablissements calendrier) {
         return new GardeDesModules(catalogue, depot, calendrier);
+    }
+
+    /** US-567, ADR-0167 : une fonctionnalité d'un module, retirée par l'exploitation dans ses réglages. */
+    @Bean
+    public GardeDesFonctionnalites gardeDesFonctionnalites(GardeDesModules modules, CatalogueDesModules catalogue,
+                                                           DepotConfigurationsDesModules reglages) {
+        return new GardeDesFonctionnalites(modules, catalogue, reglages);
     }
 
     @Bean

@@ -14,6 +14,7 @@ import ca.vinaitsolution.telesoin.domain.partage.RefusMotive;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.cles.CleDetruite;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
+import ca.vinaitsolution.telesoin.domain.plateforme.FonctionnaliteNonOfferte;
 import ca.vinaitsolution.telesoin.domain.plateforme.ModuleInactif;
 import jakarta.validation.ConstraintViolationException;
 import java.text.NumberFormat;
@@ -127,6 +128,15 @@ public class GestionnaireErreurs {
      * US-104 — fonction d'un module que l'établissement n'a pas. 404 comme toute ressource absente,
      * avec une clé stable que l'interface traduit sans analyser le message.
      */
+    /** US-567 : une fonctionnalité retirée à l'établissement, introuvable comme un module inactif. */
+    @ExceptionHandler(FonctionnaliteNonOfferte.class)
+    public ProblemDetail fonctionnaliteNonOfferte(FonctionnaliteNonOfferte exception) {
+        ProblemDetail probleme = moduleInactif(exception);
+        probleme.setProperty("code", FonctionnaliteNonOfferte.CODE);
+        probleme.setProperty("fonctionnalite", exception.fonctionnalite().valeur());
+        return probleme;
+    }
+
     @ExceptionHandler(ModuleInactif.class)
     public ProblemDetail moduleInactif(ModuleInactif exception) {
         ProblemDetail probleme = probleme(HttpStatus.NOT_FOUND, "module-inactif");

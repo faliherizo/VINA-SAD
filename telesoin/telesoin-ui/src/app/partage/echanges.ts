@@ -10,6 +10,7 @@ import { ChargeurProgressif } from './chargeur-progressif';
 import { ServiceCommunication, VueMessage } from './service-communication';
 import { peutAccomplirAuDossier } from '../noyau/actes-de-soin';
 import { ContexteUtilisateur } from '../noyau/contexte-utilisateur';
+import { ModulesOfferts } from '../noyau/modules-offerts';
 import { ServiceTempsReel } from './service-temps-reel';
 import { libellesDeLEcran } from '../noyau/libelles';
 import { LIBELLES_ECHANGES } from './libelles-echanges';
@@ -78,6 +79,8 @@ import { LIBELLES_ECHANGES } from './libelles-echanges';
       />
     </section>
 
+    <!-- US-567 : la messagerie avec l'usager, que l'exploitation peut retirer; l'appel, lui, demeure. -->
+    @if (messagerieOfferte() === true) {
     <section class="ts-carte bloc" [attr.aria-label]="t('ecran.echanges.messagerie')">
       <header class="bloc__entete">
         <h2>{{ t('ecran.echanges.messagerie') }}</h2>
@@ -174,6 +177,7 @@ import { LIBELLES_ECHANGES } from './libelles-echanges';
       </div>
       }
     </section>
+    }
   `,
   styles: `
     :host {
@@ -337,6 +341,7 @@ export class Echanges {
   protected readonly tempsReel = inject(ServiceTempsReel);
 
   private readonly contexte = inject(ContexteUtilisateur);
+  private readonly modules = inject(ModulesOfferts);
 
   /**
    * Cette personne peut-elle écrire dans le fil ?
@@ -358,14 +363,29 @@ export class Echanges {
   private readonly zoneDeRedaction = viewChild<ElementRef<HTMLTextAreaElement>>('redaction');
   private readonly notifications = inject(Notifications);
 
+  /**
+   * US-567 : la messagerie avec l'usager et le proche est une fonctionnalité que l'exploitation peut retirer à
+   * l'établissement (addenda no 1, réponse 35). Retirée, l'usager et le proche n'ont plus le bloc, et le fil n'est pas
+   * demandé — l'API le refuserait; l'équipe garde le sien. {@code null} tant que l'offre n'est pas connue.
+   */
+  protected readonly messagerieOfferte = computed(() =>
+    this.contexte.possedeUnDes('ROLE_TS_USAGER', 'ROLE_TS_PROCHE')
+      ? this.modules.aMontrer('communication.messagerieUsager')
+      : true,
+  );
+
   constructor() {
     effect(() => {
       const usager = this.identifiantUsager();
-      if (usager && usager !== this.dernierUsagerCharge()) {
-        this.dernierUsagerCharge.set(usager);
-        void this.service.ouvrir(usager);
-        this.tempsReel.ouvrir(usager);
+      const offerte = this.messagerieOfferte();
+      if (!usager || usager === this.dernierUsagerCharge() || offerte === null) {
+        return;
       }
+      this.dernierUsagerCharge.set(usager);
+      if (offerte) {
+        void this.service.ouvrir(usager);
+      }
+      this.tempsReel.ouvrir(usager);
     });
 
     // Un message reçu en direct recharge le fil depuis le serveur plutôt que d'être inséré tel
@@ -373,7 +393,7 @@ export class Echanges {
     // et un message ne peut pas apparaître différemment selon la voie par laquelle il est arrivé.
     this.tempsReel.messages.pipe(takeUntilDestroyed()).subscribe(() => {
       const usager = this.identifiantUsager();
-      if (usager) {
+      if (usager && this.messagerieOfferte() === true) {
         void this.service.ouvrir(usager);
       }
     });

@@ -10,6 +10,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.PorteeDeLecture;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.plateforme.OffreDesFonctionnalites;
 import ca.vinaitsolution.telesoin.domain.rapport.DepotDetailDesRapports;
 import ca.vinaitsolution.telesoin.domain.rapport.DetailOffert;
 import ca.vinaitsolution.telesoin.domain.rapport.LigneDeDetail;
@@ -43,11 +44,14 @@ public class ForerUnIndicateur {
     private final DepotDetailDesRapports detail;
     private final DepotOrganisation organisation;
     private final DepotUsagers usagers;
+    private final OffreDesFonctionnalites fonctionnalites;
 
-    public ForerUnIndicateur(DepotDetailDesRapports detail, DepotOrganisation organisation, DepotUsagers usagers) {
+    public ForerUnIndicateur(DepotDetailDesRapports detail, DepotOrganisation organisation, DepotUsagers usagers,
+                             OffreDesFonctionnalites fonctionnalites) {
         this.detail = detail;
         this.organisation = organisation;
         this.usagers = usagers;
+        this.fonctionnalites = fonctionnalites;
     }
 
     public record VueColonne(String nom, String description, String type) {
@@ -69,6 +73,8 @@ public class ForerUnIndicateur {
     public VueDuDetail detail(ContexteAutorisation contexte, TypeRapport type, PortefeuilleRapport portefeuille,
                               Map<String, String> valeursDeLaLigne) {
         contexte.exigerPermission("rapports.detail.consulter", Role.ROLE_TS_PILOTAGE);
+        // Un rapport retiré à l'établissement (US-567) ne s'ouvre pas davantage par son détail.
+        fonctionnalites.exigerOfferte(contexte, type.fonctionnalite());
         DetailOffert offert = DetailOffert.exiger(type);
         Map<String, String> ligne = offert.ligne(valeursDeLaLigne);
         PorteeDeLecture portee = porteeDesDonnees(contexte);

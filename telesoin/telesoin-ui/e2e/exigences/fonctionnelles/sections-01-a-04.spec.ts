@@ -394,6 +394,37 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await verifierLEtat(page, cas, 'choix de la langue retenu d’un écran à l’autre');
   },
+  'EF-1.2-6': async (page, cas) => {
+    // US-567 (ADR-0167) : une fonctionnalité se retire dans les réglages du module, signés et versionnés.
+    await bouton(page, `Modules — ${valeur(cas, 'etablissement')}`).click();
+    await bouton(page, `Régler — ${valeur(cas, 'module')}`).click();
+    const dialogue = page.getByRole('dialog', { name: 'Régler un module' });
+    const fonctionnalite = dialogue.getByRole('checkbox', { name: valeur(cas, 'fonctionnalite') });
+    await expect(fonctionnalite).toBeChecked();
+    await verifierLEtat(page, cas, 'fonctionnalité offerte par défaut');
+    await fonctionnalite.uncheck();
+    await bouton(dialogue, 'Enregistrer').click();
+    await expect(page.getByText(attendu(cas, 'enregistre')).first()).toBeVisible();
+    await expect(dialogue).toBeHidden();
+    await bouton(page, `Régler — ${valeur(cas, 'module')}`).click();
+    const rouvert = page.getByRole('dialog', { name: 'Régler un module' });
+    await expect(rouvert.getByRole('checkbox', { name: valeur(cas, 'fonctionnalite') })).not.toBeChecked();
+    await expect(rouvert.getByText(/Historique des réglages/)).toBeVisible();
+    await verifierLEtat(page, cas, 'fonctionnalité retirée');
+  },
+  'EF-1.2-7': async (page, cas) => {
+    // Addenda no 1, réponse 35 : la messagerie avec l'usager n'est pas exigée; l'établissement l'a retirée.
+    const fils: string[] = [];
+    page.on('request', (requete) => {
+      if (/\/api\/communication\/usagers\/[^/]+\/messages/.test(requete.url())) fils.push(requete.url());
+    });
+    await page.reload();
+    await expect(page.getByRole('region', { name: attendu(cas, 'consentements') })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Messagerie' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: /^Messages/ })).toHaveCount(0);
+    expect(fils).toEqual([]);
+    await verifierLEtat(page, cas, 'espace sans messagerie');
+  },
 
   // 1.3 — Paramètres par territoire
   'EF-1.3-1': async (page, cas) => {

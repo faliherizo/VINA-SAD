@@ -16,6 +16,9 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.plateforme.CleDeFonctionnalite;
+import ca.vinaitsolution.telesoin.domain.plateforme.FonctionnaliteNonOfferte;
+import ca.vinaitsolution.telesoin.domain.plateforme.OffreDesFonctionnalites;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.suivi.EpisodeSuivi;
 import ca.vinaitsolution.telesoin.domain.suivi.OuvertureEpisode;
@@ -56,6 +59,9 @@ class EchangerDesMessagesTest {
     private DepotsEnMemoire.Episodes episodes;
     private DepotsEnMemoire.Consentements consentements;
     private EchangerDesMessages echanger;
+    /** US-567 : la messagerie avec l'usager, que l'exploitation peut retirer à l'établissement. */
+    private final Set<CleDeFonctionnalite> retirees = new java.util.HashSet<>();
+    private final OffreDesFonctionnalites offre = (contexte, fonctionnalite) -> !retirees.contains(fonctionnalite);
 
     @BeforeEach
     void preparer() {
@@ -64,7 +70,7 @@ class EchangerDesMessagesTest {
         consentements = new DepotsEnMemoire.Consentements();
         echanger = new EchangerDesMessages(communication, episodes,
                 PorteesDEssai.duDossier(consentements, Clock.fixed(MAINTENANT, ZoneOffset.UTC)),
-                Clock.fixed(MAINTENANT, ZoneOffset.UTC));
+                Clock.fixed(MAINTENANT, ZoneOffset.UTC), new MessagerieAvecLUsager(offre));
     }
 
     private ContexteAutorisation contexte(String identifiant, Role... roles) {
@@ -110,6 +116,34 @@ class EchangerDesMessagesTest {
                     assertThat(vue.envoyeA()).isEqualTo(MAINTENANT);
                     assertThat(vue.lu()).isFalse();
                 });
+    }
+
+    @Test
+    @DisplayName("US-567 : messagerie avec l'usager retirée — l'usager et le proche n'y ont plus accès; l'équipe et "
+            + "le milieu de vie échangent toujours")
+    void messagerieAvecLUsagerRetiree() {
+        ouvrirUnEpisode();
+        consentir("proche.1", TypesDeBeneficiaireDEssai.PROCHE_AIDANT, true);
+        consentir("rpa.1", TypesDeBeneficiaireDEssai.PERSONNEL_MILIEU_VIE, true);
+        UUID avant = echanger.envoyer(intervenante(), USAGER, "Avant le retrait.");
+        retirees.add(MessagerieAvecLUsager.FONCTIONNALITE);
+        ContexteAutorisation proche = contexte("proche.1", Role.ROLE_TS_PROCHE);
+
+        assertThatThrownBy(() -> echanger.envoyer(usagerLuiMeme(), USAGER, "Bonjour"))
+                .isInstanceOf(FonctionnaliteNonOfferte.class)
+                .hasMessageContaining("communication.messagerieUsager");
+        assertThatThrownBy(() -> echanger.fil(usagerLuiMeme(), USAGER, Pagination.premiere()))
+                .isInstanceOf(FonctionnaliteNonOfferte.class);
+        assertThatThrownBy(() -> echanger.marquerLu(usagerLuiMeme(), avant))
+                .isInstanceOf(FonctionnaliteNonOfferte.class);
+        assertThatThrownBy(() -> echanger.envoyer(proche, USAGER, "Je l'accompagne."))
+                .isInstanceOf(FonctionnaliteNonOfferte.class);
+
+        echanger.envoyer(contexte("rpa.1", Role.ROLE_TS_MILIEU_VIE), USAGER, "Note du milieu.");
+        echanger.envoyer(intervenante(), USAGER, "Bien reçu.");
+        assertThat(echanger.fil(intervenante(), USAGER, Pagination.premiere()).elements()).hasSize(3);
+        assertThat(communication.messages).extracting(Message::roleAuteur).doesNotContain(
+                Message.RoleAuteur.USAGER, Message.RoleAuteur.PROCHE_AIDANT);
     }
 
     @Test
