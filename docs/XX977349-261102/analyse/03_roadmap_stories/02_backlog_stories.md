@@ -86,7 +86,7 @@ Réponses de l'organisme : [reponses_addenda_1.md](../questions/reponses_addenda
 
 | ID | Story | Réponse | Devis | Prio |
 |---|---|---|---|---|
-| US-565 | Prise en charge SAD indépendante de la télésurveillance : protocole facultatif, module `prise-en-charge`, télésurveillance et objets connectés désactivables sans toucher au SAD (ADR-0166) | Q14 | 2.7, 4.2, 4.8, 5.6, 5.12, 19.13 | P0 |
+| US-565 | Prise en charge SAD indépendante de la télésurveillance : protocole facultatif, module `prise-en-charge`, télésurveillance et objets connectés désactivables sans toucher au SAD (ADR-0166) | Q14 | 2.7, 4.2, 4.8, 5.6, 5.12, 19.13 | P0 — ✅ réalisée (ADR-0166) |
 | US-564 | Programmes-services du cadre normatif I-CLSC (DP et DI-TSA séparés, soins palliatifs, santé mentale, services généraux) et prestataires ASSS et AAD | Q12, Q37 | 1.2, 8.3, 12.1 | P0 |
 | US-554 | Transmettre les statistiques à I-CLSC en HL7 v2.x vers Mirth, repli par fichier; seules les interventions SAD directes ou indirectes comptent | Q6, Q7, Q22, Q23 | 2.6 | P0 |
 | US-555 | Signer une note hors ligne sur l'appareil, puis la synchroniser avec sa preuve | Q24 | 6.8, 6.9, 4.8 | P0 |
@@ -99,7 +99,7 @@ Réponses de l'organisme : [reponses_addenda_1.md](../questions/reponses_addenda
 | US-562 | PSI : accès en lecture seule des partenaires nommés au plan | Q18 | 4.2, 8.2 | P2 |
 | US-563 | Remettre un plan à l'usager en PDF ou imprimé | Q19 | 4.2 | P2 |
 | US-566 | Gabarits de départ « Risques à domicile » et « Équipements remis » | Q26, Q29 | 3.5, 4.9 | P2 |
-| US-567 | Espace super-administrateur des tenants : désactiver, par établissement, une **fonctionnalité** à l'intérieur d'un module (rapport, écran, canal…), en plus du module entier, pour retirer ce dont le SAD n'a pas besoin (demande de l'utilisateur, 2026-11-30) | Q14, Q35 | 1.2, Contrat 13.03 d) | P0 — après US-565 |
+| US-567 | Espace super-administrateur des tenants : désactiver, par établissement, une **fonctionnalité** à l'intérieur d'un module (rapport, écran, canal…), en plus du module entier, pour retirer ce dont le SAD n'a pas besoin (demande de l'utilisateur, 2026-11-30) | Q14, Q35 | 1.2, Contrat 13.03 d) | P0 — ✅ réalisée (ADR-0167) : messagerie avec l'usager, types de rapport |
 
 ## 5. Correspondance avec les anciennes stories
 
