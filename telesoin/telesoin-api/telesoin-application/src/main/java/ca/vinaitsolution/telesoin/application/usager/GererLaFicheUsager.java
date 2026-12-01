@@ -86,8 +86,8 @@ public class GererLaFicheUsager {
     // ---------------------------------------------------------------------------------- Vues
 
     public record VueIdentite(String nam, String namFormate, String nom, String prenom, String nomAffichage,
-                              LocalDate dateDeNaissance, String telephone, String courriel, String libelleSource,
-                              Instant creeA, String creePar, Instant modifieA) {
+                              LocalDate dateDeNaissance, String telephone, String courriel, String source,
+                              String libelleSource, Instant creeA, String creePar, Instant modifieA) {
     }
 
     public record VueAdresse(VueChoix type, String adresseCivique, String complement, String municipalite,
@@ -194,8 +194,8 @@ public class GererLaFicheUsager {
     private static VueIdentite identite(Usager usager) {
         return new VueIdentite(usager.nam().valeur(), usager.nam().formate(), usager.nom(), usager.prenom(),
                 usager.nomAffichage(), usager.dateDeNaissance(), usager.telephone().orElse(null),
-                usager.courriel().orElse(null), usager.source().libelle(), usager.creeA(), usager.creePar(),
-                usager.modifieA().orElse(null));
+                usager.courriel().orElse(null), usager.source().name(), usager.source().libelle(), usager.creeA(),
+                usager.creePar(), usager.modifieA().orElse(null));
     }
 
     private static VueAdresse vue(AdresseDeLUsager adresse, ValeursDeLaFiche valeurs) {

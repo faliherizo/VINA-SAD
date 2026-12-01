@@ -24,6 +24,7 @@ const FICHE: FicheUsager = {
     prenom: 'Louise',
     nomAffichage: 'Tremblay, Louise',
     dateDeNaissance: '1948-03-12',
+    source: 'SAISIE_MANUELLE',
     libelleSource: 'Saisie par l’équipe',
     creeA: '2027-01-15T17:00:00Z',
     creePar: 'agent',
