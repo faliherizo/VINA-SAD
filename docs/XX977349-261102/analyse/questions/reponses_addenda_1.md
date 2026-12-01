@@ -38,7 +38,7 @@ seulement · 🛠️ écart à combler par une story · ➖ retire du périmètr
 
 | ADD1 | Notre question | Réponse (résumé fidèle) | Effet |
 |---|---|---|---|
-| Q12 | QM-01 | Clientèles et programmes-services du **cadre normatif I-CLSC du SAD** : SAPA, DP, DI-TSA, santé physique, soins palliatifs, santé mentale, services généraux. Plus les **services d'aide** dispensés à l'interne (**ASSS**) ou par des prestataires externes (**AAD**, anciennement CES; **EÉSAD**; **RPA**; autres fournisseurs autorisés). | 🛠️ US-564 |
+| Q12 | QM-01 | Clientèles et programmes-services du **cadre normatif I-CLSC du SAD** : SAPA, DP, DI-TSA, santé physique, soins palliatifs, santé mentale, services généraux. Plus les **services d'aide** dispensés à l'interne (**ASSS**) ou par des prestataires externes (**AAD**, anciennement CES; **EÉSAD**; **RPA**; autres fournisseurs autorisés). | ✅ US-564 (ADR-0169) |
 | Q13 | QM-05 | L'**OEMC** et le calcul des **profils ISO-SMAF** restent saisis dans le **RSIPA**. La solution doit **récupérer les informations pertinentes du RSIPA à partir d'un fichier CSV**, pour éviter la double saisie. | 🛠️ US-557 |
 | Q14 | QM-28 | La **télésurveillance et les objets connectés ne font pas partie du périmètre actuel**. | ➖ US-565 |
 | Q15 | QM-02 | Oui, les usagers en RI-RTF ou en RPA sont suivis par la solution. Le **milieu de vie** est idéalement indiqué au dossier et **considéré dans la planification, notamment comme lieu d'intervention**. Le personnel du milieu, autorisé comme partenaire, a un accès sécurisé limité au nécessaire. | 🛠️ US-558 |

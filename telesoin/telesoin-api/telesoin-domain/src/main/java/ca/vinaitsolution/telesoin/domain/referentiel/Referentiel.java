@@ -50,16 +50,47 @@ public final class Referentiel {
                                     Supplier<UUID> identifiants, Optional<Referentiel> parents) {
         Referentiel referentiel = de(type, etablissement, List.of());
         for (SemenceDeValeur semence : type.semence()) {
-            IdentifiantValeur parent = semence.codeParent() == null ? null
-                    : parents.flatMap(p -> p.parCode(semence.codeParent()))
-                            .map(ValeurDeReferentiel::id)
-                            .orElseThrow(() -> new ReferentielInvalide("Parent « %s » introuvable pour « %s »."
-                                    .formatted(semence.codeParent(), semence.code())));
-            referentiel = referentiel.ajouter(new IdentifiantValeur(identifiants.get()),
-                    new SaisieDeValeur(semence.code(), semence.libelles(), semence.attributs(), parent, null),
-                    parents);
+            referentiel = referentiel.semerLaValeur(semence, identifiants, parents);
         }
         return referentiel;
+    }
+
+    /**
+     * Vrai si une valeur de départ du type manque à cet établissement : une version l'a ajoutée après qu'il a été
+     * semé (US-564). Une valeur ne se supprimant jamais, un code absent n'y a jamais figuré — désactivé, il serait là.
+     */
+    public boolean manqueDeSemence() {
+        return type.semence().stream().anyMatch(semence -> parCode(semence.code()).isEmpty());
+    }
+
+    /**
+     * Ajoute les valeurs de départ qui manquent, à la suite des valeurs de l'établissement, sans toucher à celles-ci.
+     * Une valeur dont le parent manque lui aussi attend que l'établissement le crée : la lui imposer créerait un parent
+     * qu'il n'a pas choisi.
+     */
+    public Referentiel completerLaSemence(Supplier<UUID> identifiants, Optional<Referentiel> parents) {
+        Referentiel complete = this;
+        for (SemenceDeValeur semence : type.semence()) {
+            if (complete.parCode(semence.code()).isEmpty() && parentDisponible(semence, parents)) {
+                complete = complete.semerLaValeur(semence, identifiants, parents);
+            }
+        }
+        return complete;
+    }
+
+    private static boolean parentDisponible(SemenceDeValeur semence, Optional<Referentiel> parents) {
+        return semence.codeParent() == null || parents.flatMap(p -> p.parCode(semence.codeParent())).isPresent();
+    }
+
+    private Referentiel semerLaValeur(SemenceDeValeur semence, Supplier<UUID> identifiants,
+                                      Optional<Referentiel> parents) {
+        IdentifiantValeur parent = semence.codeParent() == null ? null
+                : parents.flatMap(p -> p.parCode(semence.codeParent()))
+                        .map(ValeurDeReferentiel::id)
+                        .orElseThrow(() -> new ReferentielInvalide("Parent « %s » introuvable pour « %s »."
+                                .formatted(semence.codeParent(), semence.code())));
+        return ajouter(new IdentifiantValeur(identifiants.get()),
+                new SaisieDeValeur(semence.code(), semence.libelles(), semence.attributs(), parent, null), parents);
     }
 
     public TypeDeReferentiel type() {

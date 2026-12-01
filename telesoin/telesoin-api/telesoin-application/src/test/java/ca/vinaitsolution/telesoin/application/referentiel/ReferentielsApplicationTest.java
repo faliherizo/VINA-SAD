@@ -34,6 +34,7 @@ import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
@@ -130,6 +131,26 @@ class ReferentielsApplicationTest {
         int apresPremiereLecture = ecritures;
         administrer.types(ADMINISTRATION);
         assertThat(ecritures).as("un référentiel déjà semé ne l'est pas de nouveau").isEqualTo(apresPremiereLecture);
+    }
+
+    @Test
+    @DisplayName("US-564 : la valeur de départ qu'une version ajoute rejoint l'établissement déjà semé, une seule fois")
+    void complementDeLaSemence() {
+        Referentiel categories = chargement.charger(GIM, "categorie");
+        IdentifiantValeur aide = categories.parCode("AIDE").orElseThrow().id();
+        depot.enregistrer(Referentiel.de(TYPES.type("sous-categorie"), GIM, List.of()).ajouter(
+                new IdentifiantValeur(new UUID(9, 1)), new SaisieDeValeur("REPAS", Libelles.francais("Repas"), Map.of(),
+                        aide, null), Optional.of(categories)));
+        lignes.get(GIM.code() + "categorie").values().removeIf(valeur -> valeur.code().equals("SOINS"));
+
+        assertThat(administrer.valeurs(ADMINISTRATION, "sous-categorie")).extracting(VueValeur::code)
+                .as("le parent manquant est complété d'abord, puis la valeur qui en relève")
+                .containsExactly("REPAS", "PANSEMENT");
+        assertThat(administrer.valeurs(ADMINISTRATION, "categorie")).extracting(VueValeur::code)
+                .containsExactly("AIDE", "SOINS");
+        int apresComplement = ecritures;
+        administrer.valeurs(ADMINISTRATION, "sous-categorie");
+        assertThat(ecritures).as("rien ne manque plus : aucune écriture").isEqualTo(apresComplement);
     }
 
     @Test

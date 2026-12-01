@@ -393,19 +393,10 @@ public class ConfigurationReferentiels {
                                 .avec(objet, ObjetConserve.JOURNAL_D_UTILISATION.name()));
     }
 
-    /**
-     * Programmes clientèles (critère 12.1 du Devis, ADR-0024), dont relèvent les usagers. Le code n'en
-     * lit aucun attribut : il les compte et les montre. Les trois de départ sont ceux que nomme le
-     * Devis; l'établissement en ajoute d'autres sans livraison.
-     */
+    /** Programmes-services du cadre normatif I-CLSC du SAD (critère 12.1, US-564), déclarés au domaine. */
     @Bean
     public TypeDeReferentiel programme() {
-        return TypeDeReferentiel.declarer(ReferentielsDeLOrganisation.PROGRAMME, "organisation").valeurs(
-                de("SAPA", "Soutien à l'autonomie des personnes âgées (SAPA)")
-                        .enAnglais("Support for the autonomy of seniors"),
-                de("DP_DI_TSA", "Déficience physique, déficience intellectuelle et trouble du spectre de l'autisme")
-                        .enAnglais("Physical disability, intellectual disability and autism spectrum disorder"),
-                de("SANTE_PHYSIQUE", "Santé physique").enAnglais("Physical health"));
+        return ReferentielsDeLOrganisation.programme();
     }
 
     /**
@@ -710,20 +701,10 @@ public class ConfigurationReferentiels {
                                 .avec(exclusif, "false"));
     }
 
-    /**
-     * Types de partenaires et de prestataires du continuum SAD (critère 8.3 du Devis, ADR-0047), tels que le Devis
-     * les nomme. Leurs règles et accès ne sont pas des attributs de la valeur : ce sont les règles par type, versionnées
-     * et administrées à part (ADR-0141), fermées tant que l'établissement ne les a pas écrites.
-     */
+    /** Types de partenaires et de prestataires du continuum SAD (critère 8.3, US-564), déclarés au domaine. */
     @Bean
     public TypeDeReferentiel typeDePartenaire() {
-        return TypeDeReferentiel.declarer(ReferentielsDesPartenaires.TYPE, "partenaires")
-                .valeurs(de("EESAD", "Entreprise d'économie sociale en aide à domicile (EÉSAD)")
-                                .enAnglais("Social economy home care enterprise"),
-                        de("RPA", "Résidence privée pour aînés (RPA)").enAnglais("Private seniors' residence"),
-                        de("RI", "Ressource intermédiaire (RI)").enAnglais("Intermediate resource"),
-                        de("RTF", "Ressource de type familial (RTF)").enAnglais("Family-type resource"),
-                        de("AUTRE_FOURNISSEUR", "Autre fournisseur autorisé").enAnglais("Other authorized provider"));
+        return ReferentielsDesPartenaires.typeDePartenaire();
     }
 
     /**

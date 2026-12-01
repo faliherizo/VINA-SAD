@@ -83,6 +83,60 @@ class ReferentielTest {
     }
 
     @Nested
+    @DisplayName("complément de la semence (US-564)")
+    class ComplementDeLaSemence {
+
+        private final TypeDeReferentiel etatsEnrichis = TypeDeReferentiel.declarer("etat-de-visite", "sad")
+                .attribut(ChampDeConfiguration.booleen("compteCommeRealisee", false))
+                .valeurs(SemenceDeValeur.de("PLANIFIEE", "Planifiée"), SemenceDeValeur.de("REALISEE", "Réalisée"),
+                        SemenceDeValeur.de("ANNULEE", "Annulée"));
+
+        private Referentiel semeParUneVersionPrecedente() {
+            return Referentiel.de(etatsEnrichis, GIM, etats().valeurs());
+        }
+
+        @Test
+        @DisplayName("ajoute en fin de liste la valeur de départ qu'une version a ajoutée, sans toucher aux autres")
+        void ajouteLaValeurManquante() {
+            Referentiel existant = semeParUneVersionPrecedente();
+
+            Referentiel complete = existant.completerLaSemence(identifiants, Optional.empty());
+
+            assertThat(existant.manqueDeSemence()).isTrue();
+            assertThat(complete.manqueDeSemence()).isFalse();
+            assertThat(complete.valeurs()).extracting(ValeurDeReferentiel::code)
+                    .containsExactly("PLANIFIEE", "REALISEE", "ANNULEE");
+            assertThat(complete.parCode("PLANIFIEE")).isEqualTo(existant.parCode("PLANIFIEE"));
+            assertThat(complete.parCode("ANNULEE").orElseThrow().active()).isTrue();
+        }
+
+        @Test
+        @DisplayName("ne recrée pas une valeur de départ que l'établissement a désactivée")
+        void respecteLaDesactivation() {
+            Referentiel semee = Referentiel.semer(etatsEnrichis, GIM, identifiants, Optional.empty());
+            Referentiel sansAnnulee = semee.desactiver(semee.parCode("ANNULEE").orElseThrow().id());
+
+            assertThat(sansAnnulee.manqueDeSemence()).isFalse();
+            assertThat(sansAnnulee.completerLaSemence(identifiants, Optional.empty()).valeurs())
+                    .isEqualTo(sansAnnulee.valeurs());
+        }
+
+        @Test
+        @DisplayName("laisse en attente la valeur dont le parent manque, ajoute celle dont le parent existe")
+        void parentManquant() {
+            Referentiel soinsSeulement = Referentiel.de(CATEGORIE, GIM, List.of()).ajouter(nouvelId(),
+                    saisie("SOINS", "Soins"), Optional.empty());
+            Referentiel sousVide = Referentiel.de(SOUS_CATEGORIE, GIM, List.of());
+
+            Referentiel complete = sousVide.completerLaSemence(identifiants, Optional.of(soinsSeulement));
+
+            assertThat(complete.valeurs()).extracting(ValeurDeReferentiel::code).containsExactly("PANSEMENT");
+            assertThat(complete.manqueDeSemence()).isTrue();
+            assertThat(sousVide.completerLaSemence(identifiants, Optional.empty()).valeurs()).isEmpty();
+        }
+    }
+
+    @Nested
     @DisplayName("administration")
     class Administration {
 

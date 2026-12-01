@@ -167,7 +167,7 @@ Non. L'application du domicile la garde sur l'appareil et la transmet au retour 
 ### Écran « Rattachements » — web, `/rattachements`
 
 - **Ouvert à** : Pilotage clinique, Administration des comptes
-- **À quoi sert l'écran** — Rattacher chaque usager à son territoire de résidence et à ses programmes (SAPA, DP-DI-TSA, santé physique…), chaque intervenant à son port d'attache, et voir la charge de cas qui en découle par territoire.
+- **À quoi sert l'écran** — Rattacher chaque usager à son territoire de résidence et à ses programmes (programmes-services du cadre normatif : SAPA, DP, DI-TSA, santé physique, soins palliatifs, santé mentale, services généraux), chaque intervenant à son port d'attache, et voir la charge de cas qui en découle par territoire.
 - **Rattacher un usager** — Section « Usagers » : recherchez la personne, « Modifier », choisissez son territoire et cochez ses programmes, puis « Enregistrer ». Un usager peut rester sans territoire : on ne lui en invente pas.
 - **Fixer un port d'attache** — Section « Intervenants » : « Modifier », choisissez l'unité d'attache de l'intervenant, ou « Aucun ». Ses équipes se règlent à l'écran Organisation.
 - **Lire la charge des territoires** — Section « Charge des territoires » : usagers rattachés, intervenants attachés et capacité, unité par unité, selon la charge de cas cible qui y vaut (et sa provenance). Une cible à zéro signifie qu'aucune cible n'est fixée : fixez-la à l'écran Paramètres, ou par lieu à l'écran Paramètres par territoire.

@@ -16,7 +16,8 @@ import java.util.function.Supplier;
  *
  * <p>Semer à la lecture plutôt qu'à l'inscription : un type ajouté par une nouvelle version trouve
  * ainsi ses valeurs de départ dans chaque établissement existant, sans migration. Une valeur ne se
- * supprimant jamais, un référentiel vide n'a jamais été semé — le semer de nouveau est sans risque.
+ * supprimant jamais, un référentiel vide n'a jamais été semé — le semer de nouveau est sans risque. De même,
+ * une valeur de départ ajoutée à un type existant y est complétée à la lecture suivante (US-564).
  */
 public class ChargementDesReferentiels {
 
@@ -39,11 +40,23 @@ public class ChargementDesReferentiels {
         TypeDeReferentiel type = catalogue.type(cle);
         List<ValeurDeReferentiel> valeurs = depot.valeurs(etablissement, cle);
         if (!valeurs.isEmpty()) {
-            return Referentiel.de(type, etablissement, valeurs);
+            return completer(Referentiel.de(type, etablissement, valeurs));
         }
         Referentiel seme = Referentiel.semer(type, etablissement, identifiants, parents(etablissement, type));
         depot.enregistrer(seme);
         return seme;
+    }
+
+    /** Une valeur de départ ajoutée par une version rejoint l'établissement déjà semé, sans migration (US-564). */
+    private Referentiel completer(Referentiel existant) {
+        if (!existant.manqueDeSemence()) {
+            return existant;
+        }
+        // Le parent est chargé, donc complété lui aussi : la valeur de départ dont il relève y figure désormais.
+        Referentiel complete = existant.completerLaSemence(identifiants, parents(existant.etablissement(),
+                existant.type()));
+        depot.enregistrer(complete);
+        return complete;
     }
 
     public Optional<Referentiel> parents(IdentifiantEtablissement etablissement, TypeDeReferentiel type) {
