@@ -16,7 +16,9 @@ export type NatureDeConsignation =
   | 'PROBLEME_DE_SANTE'
   | 'ALLERGIE'
   | 'MEDICATION'
-  | 'CONSULTATION';
+  | 'CONSULTATION'
+  | 'ADMINISTRATION_DE_MEDICAMENT'
+  | 'SUIVI_DE_LA_MEDICATION';
 
 /** Ce qu'une règle peut désigner, tel que le catalogue de sa nature l'offre (ADR-0056). */
 export interface ReferenceConsignable {

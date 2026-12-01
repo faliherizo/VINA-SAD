@@ -10,7 +10,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
  * Une ligne dans chaque table de la fiche usager SAD (Liquibase 073, ADR-0026), pour que l'export
  * complet et la destruction s'éprouvent sur elles : fiche, adresse, personne-ressource, identifiant
  * source, version d'historique et son changement, consigne de sécurité retirée, milieu de vie (ADR-0172),
- * heures autorisées (ADR-0174).
+ * heures autorisées (ADR-0174), administration et suivi de la médication (ADR-0176).
  *
  * <p>Les valeurs de référentiel sont insérées ici plutôt que semées : elles appartiennent à
  * l'établissement, et leur clé étrangère éprouve l'ordre de la destruction.
@@ -59,6 +59,17 @@ final class FicheUsagerDEssai {
                 + "service_valeur_id, besoins, valide_du, decidee_le, inscrite_par, inscrite_le) values (?, ?, ?, 12, "
                 + "'SEMAINE', ?, ?, ?, ?, 'essai', ?)", UUID.randomUUID(), code, usager, service, "besoins-" + marque,
                 LocalDate.of(2027, 1, 1), LocalDate.of(2026, 12, 1), LocalDateTime.now());
+        // Addenda 1, Q40 (218, ADR-0176) : une administration consignée et un suivi de la médication, en ajout seul.
+        UUID voie = valeur(jdbc, etablissement, "voie-d-administration", "VOIE-" + marque);
+        jdbc.update("insert into administration_de_medicament (identifiant, etablissement, usager_id, medicament_id, "
+                + "issue, administree_a, dose, voie_valeur_id, consignee_par, consignee_le) values (?, ?, ?, ?, 'DONNEE', "
+                + "?, ?, ?, 'essai', ?)", UUID.randomUUID(), code, usager, UUID.randomUUID(), LocalDateTime.now(),
+                "dose-" + marque, voie, LocalDateTime.now());
+        UUID adhesion = valeur(jdbc, etablissement, "adhesion-a-la-medication", "ADHESION-" + marque);
+        jdbc.update("insert into observation_de_la_medication (identifiant, etablissement, usager_id, observee_a, "
+                + "adhesion_valeur_id, intervention, consignee_par, consignee_le) values (?, ?, ?, ?, ?, ?, 'essai', ?)",
+                UUID.randomUUID(), code, usager, LocalDateTime.now(), adhesion, "intervention-" + marque,
+                LocalDateTime.now());
     }
 
     private static UUID valeur(JdbcTemplate jdbc, IdentifiantEtablissement etablissement, String type, String code) {

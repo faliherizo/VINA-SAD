@@ -378,6 +378,8 @@ class ListesMetierArchitectureTest {
             Map.entry("usager/DoublonDUsagers.Origine", "origines d'un doublon que le code reconnaît : messages A40, A24 "
                     + "ou rapprochement (ADR-0065)"),
             Map.entry("usager/DoublonDUsagers.Etat", "états d'un doublon que ses gestes produisent (ADR-0065)"),
+            Map.entry("sante/IssueDAdministration", "issues d'une administration (prévue, donnée, non donnée), chacune"
+                    + " décidant des champs exigés et de l'acte soumis au champ d'exercice (ADR-0176)"),
             Map.entry("usager/Periodicite", "unités de mesure des heures autorisées (semaine, mois), chacune avec son "
                     + "plafond du calendrier : non une liste de l'établissement (ADR-0174)"),
             Map.entry("usager/HistoriqueDesAutorisationsDHeures.Etat", "états qu'une autorisation d'heures reçoit du "
@@ -416,6 +418,8 @@ class ListesMetierArchitectureTest {
             Map.entry("sante/StatutProbleme", "US-208"),
             Map.entry("sante/StatutAllergie", "US-208"),
             Map.entry("sante/StatutAllergiqueDuDossier.Etat", "US-208"),
+            Map.entry("sante/HistoriqueDesAdministrations.Etat", "états qu'une administration reçoit du calcul : à faire,"
+                    + " réalisée, consignée, corrigée par addendum (ADR-0176)"),
             Map.entry("parc/EtatAppareil", "US-208"),
             Map.entry("communication/EtatAppel", "US-208"),
             Map.entry("interpretation/RevueProfessionnelle.Statut", "US-208"),

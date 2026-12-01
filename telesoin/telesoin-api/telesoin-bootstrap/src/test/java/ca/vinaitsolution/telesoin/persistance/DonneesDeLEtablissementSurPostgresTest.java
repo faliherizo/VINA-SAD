@@ -275,6 +275,9 @@ class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
         assertThat(texte(paquet, "donnees/milieu_de_vie.csv")).contains("milieu-" + marqueIci);
         // Addenda 1, Q27 (214, ADR-0174) : les heures autorisées en allocation directe partent avec l'établissement.
         assertThat(texte(paquet, "donnees/heures_autorisees.csv")).contains("besoins-" + marqueIci);
+        // Addenda 1, Q40 (218, ADR-0176) : administrations et suivi de la médication partent avec l'établissement.
+        assertThat(texte(paquet, "donnees/administration_de_medicament.csv")).contains("dose-" + marqueIci);
+        assertThat(texte(paquet, "donnees/observation_de_la_medication.csv")).contains("intervention-" + marqueIci);
         assertThat(texte(paquet, "donnees/fiche_usager.csv").lines().count()).as("une ligne d'en-tête, une fiche").isEqualTo(2);
         assertThat(texte(paquet, "donnees/choix_moteur_ia.csv")).contains("motif-" + marqueIci, "interpretation-local");
         // Lot C1 (076) : demandes, historique, orientations, commentaires et listes d'attente partent avec l'établissement.

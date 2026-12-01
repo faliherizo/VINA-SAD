@@ -261,7 +261,8 @@ public final class ReferentielsDEssai implements DepotReferentiels {
                                 LigneDeMedication.REFERENTIEL_DE_LA_SOURCE, AllergieOuIntolerance.REFERENTIEL_DE_LA_CATEGORIE,
                                 AllergieOuIntolerance.REFERENTIEL_DE_LA_CRITICITE,
                                 Consultation.REFERENTIEL_DU_NIVEAU_D_URGENCE, TypeDePlan.REFERENTIEL,
-                                ca.vinaitsolution.telesoin.domain.piecejointe.CategorieDePieceJointe.REFERENTIEL),
+                                ca.vinaitsolution.telesoin.domain.piecejointe.CategorieDePieceJointe.REFERENTIEL,
+                                ca.vinaitsolution.telesoin.domain.sante.ObservationDeLaMedication.REFERENTIEL_DE_L_ADHESION),
                 DescripteurDeModule.declarer("communication", "1", Set.of(), Set.of("communication"), false)
                         .avecReferentiels(SessionAppel.REFERENTIEL_DE_LA_NATURE),
                 DescripteurDeModule.declarer("identite", "1", Set.of(), Set.of("profil"), true)
@@ -334,6 +335,8 @@ public final class ReferentielsDEssai implements DepotReferentiels {
         declares.add(TYPES_DE_PLAN);
         declares.add(ca.vinaitsolution.telesoin.domain.piecejointe.CategorieDePieceJointe.declaration());
         declares.add(TYPES_D_ABSENCE);
+        // Addenda 1, Q40 (ADR-0176) : la déclaration même de la production.
+        declares.add(ca.vinaitsolution.telesoin.domain.sante.ObservationDeLaMedication.adhesions());
         declares.addAll(PLANIFICATION);
         declares.addAll(DICTIONNAIRE);
         declares.addAll(SERVICES_RENDUS);

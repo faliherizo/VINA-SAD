@@ -246,6 +246,14 @@ public final class AllergieOuIntolerance {
         return produit.contains(cause) || cause.contains(produit);
     }
 
+    /**
+     * Vrai si cette allergie, encore opposable, désigne la même substance que celle observée — sans accent, casse ni
+     * blancs. Sert à verser une réaction observée au volet sans doubler ni écraser l'allergie déjà connue (ADR-0176).
+     */
+    public boolean designeLaMemeSubstance(String substanceObservee) {
+        return statut.estOpposable() && normaliser(substance).equals(normaliser(substanceObservee));
+    }
+
     private static String normaliser(String texte) {
         if (texte == null) {
             return "";

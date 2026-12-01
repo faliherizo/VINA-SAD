@@ -25,6 +25,7 @@ import { simulerLesDoublons } from './doublons-simules';
 import { simulerLesRoutes } from './routes-simulees';
 import { simulerLesPartenaires } from './partenaires-simules';
 import { simulerLaFicheUsager } from './fiche-usager-simulee';
+import { simulerLaMedicationEnSad } from './medication-en-sad-simulee';
 import { simulerLesConsentementsParFinalite } from './consentements-par-finalite-simule';
 import { simulerLaConservation } from './conservation-simulee';
 import { simulerLeSoutien } from './soutien-simule';
@@ -2967,6 +2968,8 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
   await simulerLaChronologieDuDossier(page);
   // Lot B4 (critère 3.8) : export complet du dossier de l'usager.
   await simulerLExportDuDossier(page);
+  // US-561 (addenda 1, Q40; ADR-0176) : administrations consignées et suivi infirmier de la médication.
+  await simulerLaMedicationEnSad(page);
 }
 
 async function repondreALEcriture(

@@ -111,11 +111,39 @@ public class TenirLesAllergies {
 
     @Journalise(ActeJournalise.CONSIGNER_ALLERGIE)
     public VoletAllergique consigner(ContexteAutorisation contexte, Consignation commande) {
+        UsagerInscrit inscrit = exigerLaConsignation(contexte, commande.usager());
+        consignerLAllergie(contexte, inscrit, commande);
+        return volet(contexte, commande.usager());
+    }
+
+    /**
+     * Verse au volet une réaction observée au suivi de la médication (addenda 1, Q40; ADR-0176), sous les mêmes droits
+     * et la même règle que la consignation. Une allergie encore opposable de la même substance — sans accent, casse ni
+     * blancs — est <strong>reprise telle quelle</strong> : ni doublée, ni écrasée; sa criticité et sa réaction restent
+     * celles qu'elle porte, et seule une révision motivée les change.
+     *
+     * @return l'allergie où la réaction est versée : créée, ou déjà connue
+     */
+    @Journalise(ActeJournalise.CONSIGNER_ALLERGIE)
+    public UUID verserUneReactionObservee(ContexteAutorisation contexte, Consignation commande) {
+        UsagerInscrit inscrit = exigerLaConsignation(contexte, commande.usager());
+        return depotAllergies.duDossier(contexte, commande.usager()).stream()
+                .filter(allergie -> allergie.designeLaMemeSubstance(commande.substance()))
+                .map(AllergieOuIntolerance::identifiant)
+                .findFirst()
+                .orElseGet(() -> consignerLAllergie(contexte, inscrit, commande).identifiant());
+    }
+
+    private UsagerInscrit exigerLaConsignation(ContexteAutorisation contexte, IdentifiantUsager usager) {
         // L'agent d'inscription recueille les allergies au moment de l'inscription : les lui
         // refuser obligerait à rappeler l'usager plus tard pour une question déjà posée.
         contexte.exigerPermission("dossier-sante.allergies.consigner", Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_INSCRIPTION);
         exigerLeVolet(contexte);
-        UsagerInscrit inscrit = portee.exigerLEcriture(contexte, CONSIGNER_UNE_ALLERGIE, commande.usager());
+        return portee.exigerLEcriture(contexte, CONSIGNER_UNE_ALLERGIE, usager);
+    }
+
+    private AllergieOuIntolerance consignerLAllergie(ContexteAutorisation contexte, UsagerInscrit inscrit,
+                                                     Consignation commande) {
         Instant maintenant = horloge.instant();
 
         // Catégorie et criticité se choisissent parmi les valeurs actives; la criticité lue
@@ -133,8 +161,7 @@ public class TenirLesAllergies {
 
         depotAllergies.enregistrerLeStatut(statutCourant(contexte, commande.usager())
                 .avecUneAllergieConsignee(contexte.identifiantUtilisateur(), maintenant));
-
-        return volet(contexte, commande.usager());
+        return allergie;
     }
 
     @Journalise(ActeJournalise.CONSIGNER_ALLERGIE)

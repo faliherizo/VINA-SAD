@@ -197,6 +197,9 @@ class LecturesJournaliseesArchitectureTest {
                     + "ni n'écrit rien du dossier; le cas d'utilisation qui l'appelle journalise sa lecture"),
             Map.entry("VoletsDuTelesuivi.recentes", VOLET_DE_LA_CHRONOLOGIE),
             Map.entry("VoletsDuTelesuivi.toutes", VOLET_DE_LA_CHRONOLOGIE),
+            // ADR-0176 : administrations et suivi de la médication versés à la chronologie, sous les mêmes droits.
+            Map.entry("SuiviDeLaMedicationALaChronologie.recentes", VOLET_DE_LA_CHRONOLOGIE),
+            Map.entry("SuiviDeLaMedicationALaChronologie.toutes", VOLET_DE_LA_CHRONOLOGIE),
             Map.entry("FaitsAvecLesServicesDeclares.faits", "adaptateur du port des faits, appelé par le rapprochement "
                     + "d'une facture, lui-même journalisé (ADR-0119)"),
             Map.entry("ImporterLesDonneesDeDemarrage.format", CONFIGURATION + " : colonnes et gabarit du format de "

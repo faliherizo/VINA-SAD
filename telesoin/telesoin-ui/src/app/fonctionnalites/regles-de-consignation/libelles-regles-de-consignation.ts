@@ -56,4 +56,6 @@ export const LIBELLES_REGLES_DE_CONSIGNATION = {
   'ecran.regles-de-consignation.allergies': 'Allergies',
   'ecran.regles-de-consignation.medication': 'Médication',
   'ecran.regles-de-consignation.consultations': 'Consultations',
+  'ecran.regles-de-consignation.administration-de-medicament': 'Administration de médicaments (acte délégué, par voie)',
+  'ecran.regles-de-consignation.suivi-de-la-medication': 'Suivi infirmier de la médication',
 } as const;

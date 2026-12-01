@@ -11,7 +11,8 @@ import java.util.Optional;
 
 /**
  * Catalogue d'un volet du dossier de santé qu'une règle de consignation peut désigner (Devis 4.1, US-452) :
- * la liste des problèmes de santé, le volet allergique, le profil médicamenteux ou les consultations.
+ * la liste des problèmes de santé, le volet allergique, le profil médicamenteux, les consultations, ou le suivi infirmier
+ * de la médication (US-561, ADR-0176).
  *
  * <p>Chaque volet n'offre qu'une référence, le volet entier ({@link NatureDeConsignation#REFERENCE_DU_VOLET}) :
  * l'établissement décide quels champs d'exercice tiennent ce volet, à chaque écriture — création, résolution
@@ -23,7 +24,8 @@ public final class VoletDuDossierConsignable implements CatalogueDeConsignation 
             NatureDeConsignation.PROBLEME_DE_SANTE, "Liste des problèmes de santé",
             NatureDeConsignation.ALLERGIE, "Volet allergique",
             NatureDeConsignation.MEDICATION, "Profil médicamenteux",
-            NatureDeConsignation.CONSULTATION, "Consultations");
+            NatureDeConsignation.CONSULTATION, "Consultations",
+            NatureDeConsignation.SUIVI_DE_LA_MEDICATION, "Suivi infirmier de la médication");
 
     private final NatureDeConsignation nature;
 

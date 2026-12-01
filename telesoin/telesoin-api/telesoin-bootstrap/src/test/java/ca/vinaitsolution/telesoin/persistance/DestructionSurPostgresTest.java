@@ -309,7 +309,8 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                 .as("la structure n'est pas une donnée de l'usager").isEqualTo(2);
         for (String table : java.util.List.of("fiche_usager", "fiche_usager_adresse", "fiche_usager_personne_ressource",
                 "fiche_usager_identifiant_source", "fiche_usager_version", "fiche_usager_changement",
-                "consigne_securite", "milieu_de_vie", "heures_autorisees")) {
+                "consigne_securite", "milieu_de_vie", "heures_autorisees", "administration_de_medicament",
+                "observation_de_la_medication")) {
             assertThat(lignes(table, "usager_id", vise)).as("fiche SAD détruite, verrous en ajout seul compris : " + table)
                     .isZero();
             assertThat(lignes(table, "usager_id", garde)).as("celle d'un autre usager reste : " + table).isOne();
@@ -704,6 +705,9 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         // Addenda 1, Q27 (214, ADR-0174) : heures autorisées en allocation directe, effacées avec
                         // l'usager ou l'établissement.
                         "heures_autorisees",
+                        // Addenda 1, Q40 (218, ADR-0176) : administrations et suivi de la médication, effacés avec
+                        // l'usager ou l'établissement.
+                        "administration_de_medicament", "observation_de_la_medication",
                         // Lot 10 (075) : consentements par finalité, en ajout seul.
                         "consentement_finalite",
                         // Lot C1 (076) : historiques des demandes et orientations, effacés avec l'usager ou l'établissement.
@@ -745,6 +749,9 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         "regle_de_signature", "document_signe", "acte_de_signature",
                         // ADR-0093 (134) : sceaux électroniques des actes, partis avec l'usager ou l'établissement.
                         "sceau_de_signature",
+                        // Addenda 1, Q25 (212, ADR-0173) : circuits des règles, effacés avec l'établissement seul, et
+                        // circuits figés des documents, effacés aussi avec l'usager.
+                        "etape_de_regle_de_signature", "etape_de_document_signe",
                         // Lot G (089) : services rendus, leurs versions, tâches et décisions, en ajout seul.
                         "service_rendu", "service_rendu_version", "service_rendu_tache", "decision_correction_service",
                         // ADR-0103 (143) : preuves des confirmations, parties avec l'usager ou l'établissement.

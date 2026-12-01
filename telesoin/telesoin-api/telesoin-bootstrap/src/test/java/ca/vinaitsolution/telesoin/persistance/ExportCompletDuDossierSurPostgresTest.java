@@ -1,5 +1,9 @@
 package ca.vinaitsolution.telesoin.persistance;
 
+import ca.vinaitsolution.telesoin.domain.sante.AdministrationDeMedicament;
+import ca.vinaitsolution.telesoin.domain.sante.DepotAdministrationsDeMedicament;
+import ca.vinaitsolution.telesoin.domain.sante.IssueDAdministration;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
@@ -33,6 +37,7 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Duration;
+import java.util.Optional;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Base64;
@@ -129,6 +134,7 @@ class ExportCompletDuDossierSurPostgresTest extends SurPostgresReel {
     @Autowired private DepotAlertes alertes;
     @Autowired private DepotConsultations consultations;
     @Autowired private DepotSyntheses syntheses;
+    @Autowired private DepotAdministrationsDeMedicament administrations;
 
     private static MockHttpServletRequestBuilder comme(MockHttpServletRequestBuilder requete,
                                                        IdentifiantEtablissement ici, String qui, String role) {
@@ -187,6 +193,13 @@ class ExportCompletDuDossierSurPostgresTest extends SurPostgresReel {
                     "Suivi " + rang, maintenant.minus(Duration.ofDays(rang + 1L)), "inf.essai", null, null, null),
                     maintenant));
         }
+        administrations.consigner(new AdministrationDeMedicament(UUID.randomUUID(),
+                new AdministrationDeMedicament.Visee(usager, ici, UUID.randomUUID()),
+                new AdministrationDeMedicament.Geste(IssueDAdministration.DONNEE, Optional.empty(),
+                        Optional.of(maintenant.minus(Duration.ofHours(2))), Optional.of("1 comprimé de 50 mg"),
+                        new IdentifiantValeur(valeur(ici, "voie-d-administration", "ORALE")), Optional.empty()),
+                new AdministrationDeMedicament.Consignation("inf.essai", maintenant), Optional.empty(),
+                Optional.empty()));
         for (int rang = 0; rang < 15; rang++) {
             syntheses.enregistrer(new SyntheseClinique(UUID.randomUUID(), usager, ici,
                     SyntheseClinique.Declencheur.DEMANDE_PROFESSIONNELLE, maintenant.minus(Duration.ofDays(rang)),
@@ -250,6 +263,9 @@ class ExportCompletDuDossierSurPostgresTest extends SurPostgresReel {
         assertThat(elements(fichiers, "alerte")).isEqualTo(45);
         assertThat(elements(fichiers, "consultation")).isEqualTo(45);
         assertThat(elements(fichiers, "aide_a_l_interpretation")).isEqualTo(15);
+        // Addenda 1, Q40 (ADR-0176) : l'administration consignée part avec la rubrique « Médication ».
+        assertThat(JSON.readTree(fichiers.get("rubriques/medication.json")).toString())
+                .contains("Administration donnée", "1 comprimé de 50 mg");
         assertThat(fichiers.get("pieces-jointes/" + pieceResume + "-resume.pdf")).isEqualTo(resume);
         assertThat(fichiers.get("pieces-jointes/" + photo + "-plaie.jpg")).isEqualTo(JPEG);
         assertThat(fichiers.keySet()).noneMatch(nom -> nom.contains(pieceAutre));
