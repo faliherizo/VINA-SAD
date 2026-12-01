@@ -132,8 +132,7 @@ public class EtapesDeLaTourneeEnrichie {
                 (contexte, occurrence, saisie) -> {
                     confirmations.add(saisie);
                     versions.merge(occurrence, 1, Integer::sum);
-                }, (contexte, usager, saisie) -> {
-                }, formulaires, (contexte, occurrence, libelle, client) -> {
+                }, (contexte, usager, saisie) -> UUID.randomUUID().toString(), formulaires, (contexte, occurrence, libelle, client) -> {
                     taches.add(libelle);
                     return client;
                 }), journal(), new SynchroniserLesSaisies.Moyens(directe, CALENDRIER, UUID::randomUUID));

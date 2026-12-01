@@ -18,6 +18,6 @@
 | AP-03 | Brouillon gardé | Tuer l'application, la rouvrir | Le brouillon est relu (clé relue au trousseau, coffre déchiffré) |
 | AP-04 | Stockage de l'application | Lire les fichiers de l'appareil | Aucun texte en clair : ni nom, ni consigne, ni brouillon |
 | AP-05 | Réseau coupé (mode avion Android; doublure muette sur iOS) | Rouvrir l'application | « Hors ligne : tournée téléchargée le … »; la fiche reste lisible |
-| AP-06 | Hors ligne | Écrire une note, « Mettre la note en file » | « Saisie gardée sur l’appareil »; « Note — En attente d’envoi » |
+| AP-06 | Hors ligne | Écrire une note, « Signer et mettre la note en file » | « Saisie gardée sur l’appareil »; « Note — En attente d’envoi » |
 | AP-07 | Saisie en attente | Rétablir le réseau, sans toucher l'écran | « Note — Envoyée » d'elle-même; la doublure l'a reçue une fois, `saisieA` antérieure à la réception |
 | AP-08 | Chaque écran parcouru | Lire la hiérarchie d'accessibilité | Tout élément touchable porte un libellé et mesure au moins 44 points de côté |

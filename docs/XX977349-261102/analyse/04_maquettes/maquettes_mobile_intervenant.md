@@ -217,11 +217,13 @@ Portrait                                  Paysage (téléphone couché)
 - **Statut** : existant — `MaTournee.tsx`, brouillon `M/src/intervenant/brouillons-de-note.ts` (ADR-0057).
 - **But** : rédiger la note hors ligne; le brouillon se garde au coffre après 0,8 s de silence et se reprend après
   fermeture de l'application.
-- **Actions** : radios « Type de note »; « Texte de la note »; « Durée en minutes »; « Mettre la note en file ».
+- **Actions** : radios « Type de note »; « Texte de la note »; « Durée en minutes »; « Signer et mettre la note en file ».
 - **États** : brouillon repris; « Note en cours gardée chiffrée sur l'appareil … » ou « … en mémoire seulement … »;
-  erreur (type manquant, texte vide) en `alert`; note en file → brouillon oublié.
-- **Exigences** : 4.1 (volet terrain), 4.5, 6.8. Essais : `brouillons-de-note.test.ts`, Maestro AP-02, AP-03, AP-06,
-  AP-07; e2e TO-03.
+  erreur (type manquant, texte vide) en `alert`; note en file → brouillon oublié. Avant le bouton, ce que signer
+  engage (« Signer fige le texte … »); la note est **signée sur l'appareil** au moment de la mise en file (addenda 1
+  Q24, ADR-0171) et « Mes saisies » dit « Signée sur l'appareil : la signature part avec la note. ».
+- **Exigences** : 4.1 (volet terrain), 4.5, 4.8, 6.8, 6.9. Essais : `brouillons-de-note.test.ts`,
+  `signature-hors-ligne.test.ts`, Maestro AP-02, AP-03, AP-06, AP-07; e2e TO-03.
 
 ```
 +--------------------------------------+
@@ -232,7 +234,11 @@ Portrait                                  Paysage (téléphone couché)
 | [ Pansement refait au talon       ]  |
 | [                                 ]  |
 | Durée en minutes [ 45 ]              |
-| [     Mettre la note en file       ] |
+| Signer fige le texte : votre         |
+| identité, l'heure de l'appareil et   |
+| l'empreinte du contenu partent avec  |
+| la note …                            |
+| [ Signer et mettre la note en file ] |
 | Note en cours gardée chiffrée sur    |
 | l'appareil : elle se reprend après   |
 | fermeture.                           |

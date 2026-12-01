@@ -1,6 +1,6 @@
 import { gcm } from '@noble/ciphers/aes.js';
 
-import { Chiffrement, GenerateurDIdentifiant, Trousseau } from './ports';
+import { Chiffrement, Condenseur, GenerateurDIdentifiant, Trousseau } from './ports';
 
 /**
  * Chiffrement du coffre de tournée (ADR-0050) : AES-GCM 256 par WebCrypto, vecteur d'initialisation
@@ -26,6 +26,17 @@ export function cryptoDuSysteme(): CryptoMinimal | null {
   return candidat?.subtle && typeof candidat.getRandomValues === 'function'
     ? (candidat as CryptoMinimal)
     : null;
+}
+
+/** L'empreinte SHA-256 par WebCrypto (ADR-0171); `null` sans WebCrypto, comme sur Hermes. */
+export function condenseurWebCrypto(crypto: CryptoMinimal | null = cryptoDuSysteme()): Condenseur | null {
+  if (!crypto) {
+    return null;
+  }
+  return async (texte) => {
+    const empreinte = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texte)));
+    return Array.from(empreinte, (octet) => octet.toString(16).padStart(2, '0')).join('');
+  };
 }
 
 export function chiffrementWebCrypto(crypto: CryptoMinimal | null = cryptoDuSysteme()): Chiffrement | null {

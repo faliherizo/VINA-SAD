@@ -113,8 +113,7 @@ public class EtapesDuPreremplissageHorsLigne {
         FormulairesDeTerrain branches = branchesSur(saisir, remplir);
         synchroniser = new SynchroniserLesSaisies(new SynchroniserLesSaisies.Rejeu(occurrences(),
                 (contexte, occurrence, saisie) -> {
-                }, (contexte, usager, saisie) -> {
-                }, branches, (contexte, occurrence, libelle, client) -> {
+                }, (contexte, usager, saisie) -> UUID.randomUUID().toString(), branches, (contexte, occurrence, libelle, client) -> {
                     reconciliations.add(libelle);
                     return client;
                 }), journal(), new SynchroniserLesSaisies.Moyens(directe(), montreal, UUID::randomUUID));

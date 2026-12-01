@@ -12,6 +12,7 @@ import ca.vinaitsolution.telesoin.application.servicerendu.ConfirmerLesServicesR
 import ca.vinaitsolution.telesoin.application.servicerendu.CorrigerLesServicesRendus;
 import ca.vinaitsolution.telesoin.application.tache.GererLesTaches;
 import ca.vinaitsolution.telesoin.application.tournee.ConfirmationsDeTerrain;
+import ca.vinaitsolution.telesoin.application.tournee.ConserverLesSignaturesHorsLigne;
 import ca.vinaitsolution.telesoin.application.tournee.FormulairesDeTerrain;
 import ca.vinaitsolution.telesoin.application.tournee.NotesDeTerrain;
 import ca.vinaitsolution.telesoin.application.tournee.PreuveDeTerrain;
@@ -28,6 +29,7 @@ import ca.vinaitsolution.telesoin.domain.servicerendu.ModeDeConfirmation;
 import ca.vinaitsolution.telesoin.domain.servicerendu.OccurrencePrevue;
 import ca.vinaitsolution.telesoin.domain.servicerendu.OccurrencesPrevues;
 import ca.vinaitsolution.telesoin.domain.tache.OrigineTache;
+import ca.vinaitsolution.telesoin.domain.tournee.DepotAttestationsDeSignatureHorsLigne;
 import ca.vinaitsolution.telesoin.domain.tournee.DepotConflitsDeTerrain;
 import ca.vinaitsolution.telesoin.domain.tournee.DepotOperationsDeTerrain;
 import ca.vinaitsolution.telesoin.domain.tournee.OccurrencesDeTerrain;
@@ -93,10 +95,21 @@ public class ConfigurationTournee {
                                                          OccurrencesPrevues prevues, DepotOperationsDeTerrain journal,
                                                          FormulairesDeTerrain formulaires,
                                                          TransactionTemplate transactions,
-                                                         ParametresDEtablissement parametres) {
+                                                         ParametresDEtablissement parametres,
+                                                         ConserverLesSignaturesHorsLigne signatures) {
         return new SynchroniserLesSaisies(new SynchroniserLesSaisies.Rejeu(occurrences, confirmations(confirmer),
-                notes(documenter), formulaires, reconciliations(prevues, taches, parametres)), journal,
+                notes(documenter), formulaires, reconciliations(prevues, taches, parametres), signatures), journal,
                 new SynchroniserLesSaisies.Moyens(unite(transactions), parametres, UUID::randomUUID));
+    }
+
+    /**
+     * L'attestation d'une note signée hors ligne (addenda 1, Q24; ADR-0171) : un composant à part, pour que son acte
+     * soit journalisé à chaque note, au nom de l'usager.
+     */
+    @Bean
+    public ConserverLesSignaturesHorsLigne conserverLesSignaturesHorsLigne(
+            DepotAttestationsDeSignatureHorsLigne attestations) {
+        return new ConserverLesSignaturesHorsLigne(attestations);
     }
 
     /**

@@ -11,5 +11,6 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 @FunctionalInterface
 public interface NotesDeTerrain {
 
-    void consigner(ContexteAutorisation contexte, IdentifiantUsager usager, SaisieDeNote saisie);
+    /** Consigne la note et rend son identifiant au dossier : l'attestation d'une note signée le désigne (ADR-0171). */
+    String consigner(ContexteAutorisation contexte, IdentifiantUsager usager, SaisieDeNote saisie);
 }

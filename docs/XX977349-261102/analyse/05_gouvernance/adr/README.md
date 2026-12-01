@@ -162,6 +162,7 @@ d'architecture avant le début de la release concernée.
 | [0167](ADR-0167-fonctionnalites-retirables-par-etablissement.md) | Fonctionnalités retirables par établissement depuis l'espace super-administrateur (addenda no 1, Q35) : réglage booléen du module, garde et refus 404, offre lue par l'interface; messagerie avec l'usager et types de rapport | critère 1.2 | US-567 | R2 |
 | [0168](ADR-0168-second-facteur-code-qr-et-suspension-datee.md) | Second facteur : code QR à l'enrôlement (décodé par un essai), message d'échec juste, suspension datée de l'obligation (14 jours au plus) | devis 18.4, 18.5 | — | R2 |
 | [0169](ADR-0169-programmes-services-du-cadre-normatif-et-complement-de-semence.md) | Programmes-services du cadre normatif I-CLSC (DP et DI-TSA séparés), prestataires ASSS et AAD; complément de la semence à la lecture, sans retrait | devis 1.2, 8.3, 12.1 | — | R2 |
+| [0171](ADR-0171-note-signee-hors-ligne.md) | Note d'intervention signée hors ligne : empreinte SHA-256 figée sur l'appareil (signataire, instant de l'appareil, contenu), vérifiée à la synchronisation, attestation conservée avec la note; lot refusé sous clé sinon | addenda 1 Q24; devis 4.8, 6.8, 6.9 | — | R2 |
 
 Décisions de l'ancienne analyse (ADR-01 à ADR-07 synthétiques) : reprises et détaillées ici; le choix
 « React / PWA » est **abandonné** au profit de la pile réelle (Angular 21, Spring Boot 3.5, PostgreSQL 16,

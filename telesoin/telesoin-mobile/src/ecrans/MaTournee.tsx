@@ -177,6 +177,7 @@ export function MaTournee({ tournee }: Proprietes) {
             {' — '}
             {libelleDeLEtat(trace.etat)}
           </Text>
+          {trace.signee ? <Text style={styles.texte}>{libelles.noteSignee}</Text> : null}
           {trace.motif ? <Text style={styles.texte}>{trace.motif}</Text> : null}
         </View>
       ))}
@@ -230,6 +231,7 @@ function Visite({ paquet, visite, ouverte, basculer, tournee, apresSaisie }: Pro
             visite={visite}
             usager={dossier.nom}
             listes={listesUtilisables(paquet)}
+            signataire={paquet.intervenant}
             expireA={paquet.expireA}
             tournee={tournee}
             apresSaisie={apresSaisie}
@@ -269,12 +271,14 @@ interface ProprietesDeSaisies {
   readonly usager: string;
   readonly visite: VisiteDeTournee;
   readonly listes: ListesDeSaisie | null;
+  /** Le compte qui signe les notes : celui que le paquet de tournée nomme (ADR-0171). */
+  readonly signataire: string;
   readonly expireA: string | null;
   readonly tournee: TourneeDeLAppareil;
   readonly apresSaisie: () => Promise<void>;
 }
 
-function Saisies({ visite, usager, listes, expireA, tournee, apresSaisie }: ProprietesDeSaisies) {
+function Saisies({ visite, usager, listes, signataire, expireA, tournee, apresSaisie }: ProprietesDeSaisies) {
   const [statut, setStatut] = useState<string | null>(null);
   const [debut, setDebut] = useState(heureLocale(visite.jour, visite.debut));
   const [fin, setFin] = useState(heureLocale(visite.jour, visite.fin));
@@ -388,13 +392,16 @@ function Saisies({ visite, usager, listes, expireA, tournee, apresSaisie }: Prop
       <ChoixUnique titre={libelles.typeDeNote} choix={listes.typesDeNote} valeur={type} changer={setType} />
       <Champ libelle={libelles.texteDeNote} valeur={texte} changer={setTexte} multiligne />
       <Champ libelle={libelles.duree} valeur={duree} changer={setDuree} numerique />
+      {/* Addenda 1 Q24 (ADR-0171) : la note se signe sur l'appareil, et sa signature voyage avec elle dans la file. */}
+      <Text style={styles.aide}>{libelles.signatureDeLaNote}</Text>
       <GrosBouton
         libelle={libelles.noter}
         onPress={() => void mettreEnFile(
           construireNote(listes, { type, resume: texte, dureeMinutes: Number(duree),
             realiseeA: new Date().toISOString() }),
           async (contenu) => {
-            const trace = await tournee.file.noter(visite, contenu);
+            const signee = await tournee.signataire.signer(visite.occurrence, contenu, signataire);
+            const trace = await tournee.file.noter(visite, signee);
             // La note est en file : son brouillon n'a plus à rester sur l'appareil.
             setType(null);
             setTexte('');

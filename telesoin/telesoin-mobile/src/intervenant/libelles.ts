@@ -43,7 +43,12 @@ export const libelles = {
   typeDeNote: 'Type de note',
   texteDeNote: 'Texte de la note',
   duree: 'Durée en minutes',
-  noter: 'Mettre la note en file',
+  noter: 'Signer et mettre la note en file',
+  /** ADR-0171 : ce que la signature hors ligne engage, dit avant d'appuyer. */
+  signatureDeLaNote:
+    'Signer fige le texte : votre identité, l’heure de l’appareil et l’empreinte du contenu partent avec la note, '
+    + 'et le serveur refuse une note modifiée après sa signature.',
+  noteSignee: 'Signée sur l’appareil : la signature part avec la note.',
   brouillonChiffre: 'Note en cours gardée chiffrée sur l’appareil : elle se reprend après fermeture.',
   brouillonMemoire:
     'Note en cours gardée en mémoire seulement : sans trousseau sécurisé, elle disparaît si l’application est '

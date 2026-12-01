@@ -30,6 +30,8 @@ export interface TraceDeSaisie {
   readonly etat: EtatDeSaisie;
   readonly motif: string | null;
   readonly tache: string | null;
+  /** Vrai pour une note signée sur l'appareil (ADR-0171); absent sinon. */
+  readonly signee?: true;
 }
 
 interface ContenuDeLaFile {
@@ -171,5 +173,6 @@ function trace(
     etat,
     motif,
     tache,
+    ...(saisie.note?.signature ? { signee: true as const } : {}),
   };
 }

@@ -113,8 +113,7 @@ public class EtapesDeLaSynchronisation {
                     confirmationsRejouees++;
                     versions.merge(occurrence, 1, Integer::sum);
                 },
-                (contexte, usager, saisie) -> {
-                },
+                (contexte, usager, saisie) -> UUID.randomUUID().toString(),
                 (contexte, occurrence, libelle, client) -> {
                     taches.add(libelle);
                     return client;

@@ -11,6 +11,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.tournee.AttestationDeSignatureHorsLigne;
 import ca.vinaitsolution.telesoin.domain.tournee.DepotOperationsDeTerrain;
 import ca.vinaitsolution.telesoin.domain.tournee.LotDeSynchronisation;
 import ca.vinaitsolution.telesoin.domain.tournee.NatureDOperation;
@@ -52,9 +53,23 @@ public class SynchroniserLesSaisies {
     private final DepotOperationsDeTerrain journal;
     private final Moyens moyens;
 
-    /** Ce par quoi une saisie est rejouée, toujours par un port. */
+    /**
+     * Ce par quoi une saisie est rejouée, toujours par un port.
+     *
+     * @param signatures conservation de l'attestation d'une note signée hors ligne (ADR-0171)
+     */
     public record Rejeu(OccurrencesDeTerrain occurrences, ConfirmationsDeTerrain confirmations, NotesDeTerrain notes,
-                        FormulairesDeTerrain formulaires, ReconciliationsDeTerrain reconciliations) {
+                        FormulairesDeTerrain formulaires, ReconciliationsDeTerrain reconciliations,
+                        SignaturesDeTerrain signatures) {
+
+        /**
+         * Sans conservation des signatures : un banc qui n'envoie que des notes non signées. Une note signée y fait
+         * échouer sa transaction : elle n'est jamais consignée sans sa preuve.
+         */
+        public Rejeu(OccurrencesDeTerrain occurrences, ConfirmationsDeTerrain confirmations, NotesDeTerrain notes,
+                     FormulairesDeTerrain formulaires, ReconciliationsDeTerrain reconciliations) {
+            this(occurrences, confirmations, notes, formulaires, reconciliations, SANS_CONSERVATION);
+        }
 
         /** Sans formulaires. */
         public Rejeu(OccurrencesDeTerrain occurrences, ConfirmationsDeTerrain confirmations, NotesDeTerrain notes,
@@ -62,6 +77,10 @@ public class SynchroniserLesSaisies {
             this(occurrences, confirmations, notes, FormulairesDeTerrain.AUCUN, reconciliations);
         }
     }
+
+    private static final SignaturesDeTerrain SANS_CONSERVATION = (contexte, usager, attestation) -> {
+        throw new IllegalStateException("Aucune conservation des signatures hors ligne n'est branchée.");
+    };
 
     /** L'unité de travail, le calendrier de l'établissement et la source des identifiants : injectés. */
     public record Moyens(UniteDeTravail unite, CalendrierDesEtablissements calendrier, Supplier<UUID> identifiants) {
@@ -82,7 +101,7 @@ public class SynchroniserLesSaisies {
         new LotDeSynchronisation(saisies.stream().map(CommandeDeSaisie::operation).toList());
         Emetteur emetteur = new Emetteur(contexte.etablissement(), contexte.identifiantUtilisateur());
         Instant maintenant = moyens.calendrier().horlogeDe(contexte.etablissement()).instant();
-        Map<UUID, OperationRecue> dejaRecues = dejaRecues(emetteur, saisies, maintenant);
+        Map<UUID, OperationRecue> dejaRecues = dejaRecues(contexte, emetteur, saisies, maintenant);
         return new VueSynchronisation(saisies.stream().map(saisie -> {
             OperationRecue deja = dejaRecues.get(saisie.operation().identifiantClient());
             return deja != null ? vue(deja, true)
@@ -91,12 +110,13 @@ public class SynchroniserLesSaisies {
     }
 
     /** Les saisies du lot déjà reçues; un identifiant réemployé pour une autre saisie refuse le lot. */
-    private Map<UUID, OperationRecue> dejaRecues(Emetteur emetteur, List<CommandeDeSaisie> saisies,
-                                                 Instant maintenant) {
+    private Map<UUID, OperationRecue> dejaRecues(ContexteAutorisation contexte, Emetteur emetteur,
+                                                 List<CommandeDeSaisie> saisies, Instant maintenant) {
         Map<UUID, OperationRecue> recues = new HashMap<>();
         for (CommandeDeSaisie saisie : saisies) {
             OperationDeTerrain operation = saisie.operation();
             operation.exigerPasseeA(maintenant);
+            exigerIntegre(contexte, saisie, maintenant);
             Optional<OperationRecue> recue = journal.recue(emetteur, operation.identifiantClient());
             if (recue.isPresent() && !operation.designeLaMemeSaisieQue(recue.get().operation())) {
                 throw new IdentifiantClientDejaEmploye("L'identifiant " + operation.identifiantClient()
@@ -107,13 +127,25 @@ public class SynchroniserLesSaisies {
         return recues;
     }
 
+    /**
+     * Une note signée hors ligne doit l'avoir été par la personne qui la transmet, à un instant plausible, sur le
+     * contenu reçu (ADR-0171). Sinon le lot entier est refusé avant que rien n'y soit rejoué, comme une saisie datée
+     * dans l'avenir : seul un appareil ou un transport altéré produit cet écart, et l'appareil garde sa file.
+     */
+    private static void exigerIntegre(ContexteAutorisation contexte, CommandeDeSaisie saisie, Instant maintenant) {
+        if (saisie.note() != null) {
+            saisie.note().signee(saisie.operation().occurrence())
+                    .ifPresent(note -> note.exigerIntegre(contexte.identifiantUtilisateur(), maintenant));
+        }
+    }
+
     private OperationRecue rejouer(ContexteAutorisation contexte, Emetteur emetteur, CommandeDeSaisie saisie,
                                    Instant maintenant) {
         Optional<IdentifiantUsager> usager = Optional.empty();
         Issue issue;
         try {
             usager = rejeu.occurrences().usagerDe(contexte, saisie.operation().occurrence());
-            issue = usager.map(visite -> appliquer(contexte, saisie, visite))
+            issue = usager.map(visite -> appliquer(contexte, saisie, visite, maintenant))
                     .orElseGet(() -> Issue.refusee("Cette occurrence ne vise aucun usager : rien ne s'y saisit hors "
                             + "ligne."));
         } catch (RegleMetierViolee refus) {
@@ -127,10 +159,11 @@ public class SynchroniserLesSaisies {
         return recue;
     }
 
-    private Issue appliquer(ContexteAutorisation contexte, CommandeDeSaisie saisie, IdentifiantUsager usager) {
+    private Issue appliquer(ContexteAutorisation contexte, CommandeDeSaisie saisie, IdentifiantUsager usager,
+                            Instant maintenant) {
         OperationDeTerrain operation = saisie.operation();
         if (operation.nature() == NatureDOperation.NOTE_D_INTERVENTION) {
-            rejeu.notes().consigner(contexte, usager, saisie.note());
+            consignerLaNote(contexte, saisie, usager, maintenant);
             return Issue.appliquee();
         }
         if (operation.nature() == NatureDOperation.FORMULAIRE) {
@@ -145,6 +178,16 @@ public class SynchroniserLesSaisies {
         }
         rejeu.confirmations().confirmer(contexte, operation.occurrence(), saisie.confirmation());
         return Issue.appliquee();
+    }
+
+    /** La note au dossier et, si elle est signée, son attestation, dans la même transaction (ADR-0171). */
+    private void consignerLaNote(ContexteAutorisation contexte, CommandeDeSaisie saisie, IdentifiantUsager usager,
+                                 Instant maintenant) {
+        String note = rejeu.notes().consigner(contexte, usager, saisie.note());
+        saisie.note().signee(saisie.operation().occurrence()).ifPresent(signee -> rejeu.signatures().conserver(
+                contexte, usager, new AttestationDeSignatureHorsLigne(moyens.identifiants().get(),
+                        contexte.etablissement(), usager, UUID.fromString(note),
+                        saisie.operation().identifiantClient(), signee.signature(), maintenant)));
     }
 
     /**

@@ -746,7 +746,12 @@ public enum ActeJournalise {
      */
     SIMULER_UN_IMPORT_DE_DEMARRAGE("Import de démarrage simulé : contrôle et rapprochement, sans écriture", false),
     IMPORTER_LES_DONNEES_DE_DEMARRAGE("Import de démarrage exécuté : fiches créées et suivis ouverts", false),
-    CONSULTER_LES_RAPPORTS_DE_DEMARRAGE("Rapports d'import de démarrage consultés", false);
+    CONSULTER_LES_RAPPORTS_DE_DEMARRAGE("Rapports d'import de démarrage consultés", false),
+    /**
+     * Note d'intervention signée hors ligne (addenda 1, Q24; ADR-0171) : à la synchronisation, son empreinte vérifiée
+     * et son attestation conservée au dossier, avec la note.
+     */
+    CONSERVER_UNE_SIGNATURE_HORS_LIGNE("Note signée hors ligne : attestation vérifiée et conservée au dossier", true);
 
     private final String libelle;
     private final boolean clinique;
