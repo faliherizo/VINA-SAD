@@ -3,6 +3,7 @@ import { Image, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { GrosBouton } from '../composants/GrosBouton';
 import { libellesDeLAccompagnement } from '../local/accompagnement';
+import { libellesDeMesConsentements } from '../local/mes-consentements';
 import { ChangerMotDePasse } from './ChangerMotDePasse';
 import { ModeDEmploi } from './ModeDEmploi';
 import { Ecran } from '../navigation';
@@ -52,9 +53,11 @@ interface Proprietes {
   readonly onDeconnexion: () => void;
   /** Offert au proche aidant seulement (US-553) : passer à une autre personne accompagnée sans se déconnecter. */
   readonly onChangerDePersonne?: () => void;
+  /** Offert à l'usager dans son propre dossier seulement (Devis 16.18) : se prononcer sur l'usage de ses renseignements. */
+  readonly onOuvrirMesConsentements?: () => void;
 }
 
-export function MonCompte({ session, onDeconnexion, onChangerDePersonne }: Proprietes) {
+export function MonCompte({ session, onDeconnexion, onChangerDePersonne, onOuvrirMesConsentements }: Proprietes) {
   const [compte, setCompte] = useState<CompteVu | null>(null);
   const [profil, setProfil] = useState<Profil | null>(null);
   const [indisponible, setIndisponible] = useState(false);
@@ -492,6 +495,15 @@ export function MonCompte({ session, onDeconnexion, onChangerDePersonne }: Propr
           </Text>
         )}
       </View>
+
+      {onOuvrirMesConsentements ? (
+        <View style={styles.bloc}>
+          <Text style={styles.sousTitre} accessibilityRole="header">
+            {libellesDeMesConsentements.titre}
+          </Text>
+          <GrosBouton libelle={libellesDeMesConsentements.ouvrir} variante="efface" onPress={onOuvrirMesConsentements} />
+        </View>
+      ) : null}
 
       {/*
         * Le mode d'emploi (FONC-S10) : ici, parce que cet onglet est le seul toujours présent, et

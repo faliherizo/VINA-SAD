@@ -107,6 +107,10 @@
           "texte": "“If I forget my password”: write your recovery questions. “Change my password” replaces it."
         },
         {
+          "titre": "My consents",
+          "texte": "For the person receiving care, in their own record: “My consents” shows each use of your information and your position, with its date. “I accept”, “I refuse” or “I withdraw my consent” is recorded in your file right away, with its date; the history stays on display. A network connection is required: nothing is kept on the phone to be sent later."
+        },
+        {
           "titre": "User guide",
           "texte": "The application's user guide opens from this tab."
         },

@@ -24,6 +24,7 @@ import {
 } from './contrats';
 import { EtatDeSession, VeilleDeRevocation, etatDeSession } from '../local/etat-de-session';
 import { suiteDeLEnvoi } from '../local/file-des-mesures';
+import { FinaliteDeLUsager, NatureDeDeclaration, explicationDuRefus } from '../local/mes-consentements';
 import { FILE_DES_MESURES } from './file-envoi';
 import { RACINE_PAR_DEFAUT } from './serveur';
 import { PaquetDeTournee, ReponseDeSynchronisation, SaisieDeTerrain } from '../intervenant/contrats';
@@ -707,6 +708,30 @@ export async function deciderDeLAide(
     throw new Error("La décision n'a pas pu être enregistrée.");
   }
   return decision;
+}
+
+// --------------------------------------------------------------------- Mes consentements
+
+/**
+ * Les finalités et la position de l'usager (Devis 16.18) : la même adresse que l'espace web (US-472), réservée par le
+ * serveur à l'usager lui-même (403 pour toute autre personne).
+ */
+export async function chargerMesConsentements(): Promise<readonly FinaliteDeLUsager[]> {
+  return lire<FinaliteDeLUsager[]>(`/api/registre-usagers/${configuration.identifiantUsager}/mes-consentements`);
+}
+
+/**
+ * Consigne un accord, un refus ou un retrait de l'usager. En ligne seulement, et sans file : un consentement se
+ * déclare au moment où on le donne, non au retour du réseau. Le refus du serveur garde son explication.
+ */
+export async function declarerMonConsentement(finalite: string, nature: NatureDeDeclaration): Promise<void> {
+  const reponse = await appeler(
+    `${configuration.racineApi}/api/registre-usagers/${configuration.identifiantUsager}/mes-consentements`,
+    { ...AVEC_SESSION, method: 'POST', headers: entetesDEcriture(), body: JSON.stringify({ finalite, nature }) },
+  );
+  if (!reponse.ok) {
+    throw new ErreurApi(await explicationDuRefus(reponse), reponse.status);
+  }
 }
 
 // ------------------------------------------------------------------------- Mode d'emploi
