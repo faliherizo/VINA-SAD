@@ -306,6 +306,7 @@ http GET /api/planification/intervenants/{intervenant}/occurrences-a-remplacer
 http GET /api/planification/mes-avis-d-affectation
 http GET /api/planification/occurrences/{occurrence}/remplacants
 http GET /api/planification/transferts
+http GET /api/planification/usagers/{usager}/lieu-par-defaut
 http GET /api/planification/usagers/{usager}/suspensions
 http GET /api/plans-d-intervention/ciblages
 http GET /api/plans-d-intervention/gabarits
@@ -372,6 +373,7 @@ http GET /api/registre-usagers/{identifiant}/dossier/historique
 http GET /api/registre-usagers/{identifiant}/fiche
 http GET /api/registre-usagers/{identifiant}/fiche/historique
 http GET /api/registre-usagers/{identifiant}/mes-consentements
+http GET /api/registre-usagers/{identifiant}/milieux-de-vie
 http GET /api/sante/volets-permis
 http GET /api/second-facteur
 http GET /api/services-rendus/corrections
@@ -655,6 +657,7 @@ http POST /api/registre-usagers/{identifiant}/consentements-par-finalite
 http POST /api/registre-usagers/{identifiant}/consignes-de-securite
 http POST /api/registre-usagers/{identifiant}/consignes-de-securite/{consigne}/retrait
 http POST /api/registre-usagers/{identifiant}/mes-consentements
+http POST /api/registre-usagers/{identifiant}/milieux-de-vie
 http POST /api/second-facteur
 http POST /api/second-facteur/codes-de-secours
 http POST /api/second-facteur/confirmation

@@ -46,6 +46,8 @@ d'attache (lot H).
 | EF-5.2-1 | pilote | Agenda de l'équipe de planification | Planifier une téléconsultation hebdomadaire (service, priorité, lieu « En ligne », fenêtre, durée, mercredi, 2 occurrences) | Le mercredi 25 porte « Téléconsultation »; la semaine suivante aussi (série matérialisée) |
 | EF-5.2-2 | pilote | Idem | Planifier une intervention dont le premier jour est le 2026-11-20 (passé) | **Refus** du serveur dans la zone « Messages » : « se planifie à compter d'aujourd'hui »; rien n'est ajouté au vendredi 20 |
 | EF-5.2-3 | intervenant | Son agenda | Ouvrir `/agenda` | Aucune action « Planifier une intervention » : la planification n'est pas offerte à l'intervenante |
+| EF-5.2-4 | pilote | Agenda de l'équipe; Boucher, Sophie vit à domicile au 12, rue de la Mer, Gaspé (addenda no 1, réponse 15; ADR-0172) | Planifier une visite à domicile pour « Boucher, Sophie » le 2026-11-25, sans toucher au lieu | Le lieu est proposé « d'après le milieu de vie de l'usager (Domicile… »; la visite part et s'affiche au 12, rue de la Mer, Gaspé |
+| EF-5.2-5 | pilote | Idem | Même visite, lieu proposé remplacé par « CLSC de Gaspé, salle 2 » | Le lieu saisi l'emporte : la visite part et s'affiche au CLSC de Gaspé, salle 2 (modifiable au cas par cas) |
 
 Reste (hors critère) : règles RFC 5545 mensuelles ou annuelles, géocodage du lieu (lot H).
 
@@ -299,7 +301,7 @@ l'application mobile.
 | Critère | Statut | Cas | Résultat |
 |---|---|---|---|
 | 5.1 | ✅ | EF-5.1-1 à EF-5.1-4 | ✔ 4 |
-| 5.2 | ✅ | EF-5.2-1 à EF-5.2-3 | ✔ 3 |
+| 5.2 | ✅ | EF-5.2-1 à EF-5.2-5 | ✔ 5 |
 | 5.3 | ✅ | EF-5.3-1 à EF-5.3-3 | ✔ 3 |
 | 5.4 | 🟡 | EF-5.4-1 à EF-5.4-4; EF-5.4-5 | ✔ 4; n. a. 1 |
 | 5.5 | ✅ | EF-5.5-1 à EF-5.5-3 | ✔ 3 |

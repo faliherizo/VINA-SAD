@@ -87,6 +87,16 @@ public class PlanificationController {
         return agenda.agendaDeLEquipe(contexte(requete), equipe, vue, jour);
     }
 
+    /** Le lieu d'intervention par défaut d'un usager au jour dit : l'adresse de son milieu de vie (ADR-0172). */
+    @GetMapping("/usagers/{usager}/lieu-par-defaut")
+    public PlanifierLesInterventions.VueLieuParDefaut lieuParDefaut(HttpServletRequest requete,
+                                                                    @PathVariable UUID usager,
+                                                                    @RequestParam(required = false)
+                                                                    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+                                                                    LocalDate jour) {
+        return planifier.lieuParDefaut(contexte(requete), usager, jour);
+    }
+
     @PostMapping("/interventions")
     @ResponseStatus(HttpStatus.CREATED)
     public VuesDeLaPlanification.VueIntervention planifier(HttpServletRequest requete,

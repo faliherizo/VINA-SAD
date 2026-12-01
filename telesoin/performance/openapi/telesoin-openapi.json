@@ -850,6 +850,29 @@
     },
     "type": "object"
    },
+   "CommandeMilieu": {
+    "properties": {
+     "adresse": {
+      "type": "string"
+     },
+     "depuis": {
+      "format": "date",
+      "type": "string"
+     },
+     "precision": {
+      "type": "string"
+     },
+     "ressource": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "type": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
    "CommandePause": {
     "properties": {
      "debut": {
@@ -12762,6 +12785,28 @@
     },
     "type": "object"
    },
+   "VueLieuParDefaut": {
+    "properties": {
+     "adresse": {
+      "type": "string"
+     },
+     "depuis": {
+      "format": "date",
+      "type": "string"
+     },
+     "jour": {
+      "format": "date",
+      "type": "string"
+     },
+     "milieu": {
+      "type": "string"
+     },
+     "usager": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
    "VueLigne": {
     "properties": {
      "ecarts": {
@@ -13046,6 +13091,29 @@
       "type": "string"
      },
      "texte": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "VueMilieuxDeVie": {
+    "properties": {
+     "enVigueur": {
+      "$ref": "#/components/schemas/VuePeriode"
+     },
+     "periodes": {
+      "items": {
+       "$ref": "#/components/schemas/VuePeriode"
+      },
+      "type": "array"
+     },
+     "ressources": {
+      "items": {
+       "$ref": "#/components/schemas/VueRessource"
+      },
+      "type": "array"
+     },
+     "usager": {
       "type": "string"
      }
     },
@@ -13988,11 +14056,44 @@
    },
    "VuePeriode": {
     "properties": {
-     "debut": {
+     "adresse": {
       "type": "string"
      },
-     "fin": {
+     "declareLe": {
+      "format": "date-time",
       "type": "string"
+     },
+     "declarePar": {
+      "type": "string"
+     },
+     "depuis": {
+      "format": "date",
+      "type": "string"
+     },
+     "enVigueur": {
+      "type": "boolean"
+     },
+     "identifiant": {
+      "type": "string"
+     },
+     "jusquAu": {
+      "format": "date",
+      "type": "string"
+     },
+     "milieu": {
+      "type": "string"
+     },
+     "precision": {
+      "type": "string"
+     },
+     "remplacee": {
+      "type": "boolean"
+     },
+     "ressource": {
+      "$ref": "#/components/schemas/VueRessource"
+     },
+     "type": {
+      "$ref": "#/components/schemas/VueChoix"
      }
     },
     "type": "object"
@@ -14952,6 +15053,20 @@
        "$ref": "#/components/schemas/VueOption"
       },
       "type": "array"
+     }
+    },
+    "type": "object"
+   },
+   "VueRessource": {
+    "properties": {
+     "adresse": {
+      "type": "string"
+     },
+     "identifiant": {
+      "type": "string"
+     },
+     "nom": {
+      "type": "string"
      }
     },
     "type": "object"
@@ -16453,7 +16568,7 @@
  "paths": {
   "/api/administration/clients-externes": {
    "get": {
-    "operationId": "consulter_8",
+    "operationId": "consulter_9",
     "responses": {
      "200": {
       "content": {
@@ -16717,7 +16832,7 @@
   },
   "/api/administration/cycles-de-vie/{objet}": {
    "get": {
-    "operationId": "consulter_23",
+    "operationId": "consulter_24",
     "parameters": [
      {
       "in": "path",
@@ -17712,7 +17827,7 @@
   },
   "/api/administration/regles-des-types-de-partenaires": {
    "get": {
-    "operationId": "consulter_22",
+    "operationId": "consulter_23",
     "responses": {
      "200": {
       "content": {
@@ -17875,7 +17990,7 @@
     ]
    },
    "post": {
-    "operationId": "declarer_5",
+    "operationId": "declarer_6",
     "requestBody": {
      "content": {
       "application/json": {
@@ -18482,7 +18597,7 @@
   },
   "/api/alertes/{identifiant}/consultation": {
    "post": {
-    "operationId": "consulter_7",
+    "operationId": "consulter_8",
     "parameters": [
      {
       "in": "path",
@@ -20355,7 +20470,7 @@
   },
   "/api/demandes/{identifiant}": {
    "get": {
-    "operationId": "consulter_21",
+    "operationId": "consulter_22",
     "parameters": [
      {
       "in": "path",
@@ -20781,7 +20896,7 @@
   },
   "/api/dictionnaire-des-interventions": {
    "get": {
-    "operationId": "consulter_20",
+    "operationId": "consulter_21",
     "responses": {
      "200": {
       "content": {
@@ -21733,7 +21848,7 @@
   "/api/exploitation/billetterie/{demande}": {
    "get": {
     "description": "404 si elle n'existe pas.",
-    "operationId": "consulter_19",
+    "operationId": "consulter_20",
     "parameters": [
      {
       "in": "path",
@@ -23274,7 +23389,7 @@
   },
   "/api/exploitation/etablissements/{code}/fin-de-contrat": {
    "get": {
-    "operationId": "consulter_18",
+    "operationId": "consulter_19",
     "parameters": [
      {
       "in": "path",
@@ -23779,7 +23894,7 @@
   "/api/exploitation/etablissements/{code}/preparation": {
    "get": {
     "description": "Cinq points, chacun fait ou à faire : contrat, administrateur actif, contacts de l'organisme (requis); modules au-delà du socle, fournisseur d'identités actif (recommandés). Dit si les points requis sont faits et si l'établissement attend sa mise en service; ne bloque rien. Réservé à l'exploitation (403 sinon); 404 si le code n'est inscrit nulle part.",
-    "operationId": "consulter_17",
+    "operationId": "consulter_18",
     "parameters": [
      {
       "in": "path",
@@ -24588,7 +24703,7 @@
   },
   "/api/externe/v1/mandats/{mandat}/services-declares": {
    "post": {
-    "operationId": "declarer_4",
+    "operationId": "declarer_5",
     "parameters": [
      {
       "in": "path",
@@ -26348,7 +26463,7 @@
   },
   "/api/horaires/intervenants/{intervenant}/absences": {
    "post": {
-    "operationId": "declarer_3",
+    "operationId": "declarer_4",
     "parameters": [
      {
       "in": "path",
@@ -28512,7 +28627,7 @@
   },
   "/api/nouveautes": {
    "get": {
-    "operationId": "consulter_16",
+    "operationId": "consulter_17",
     "parameters": [
      {
       "in": "header",
@@ -29751,7 +29866,7 @@
   },
   "/api/partenaires/{partenaire}": {
    "get": {
-    "operationId": "consulter_15",
+    "operationId": "consulter_16",
     "parameters": [
      {
       "in": "path",
@@ -31024,6 +31139,46 @@
     ]
    }
   },
+  "/api/planification/usagers/{usager}/lieu-par-defaut": {
+   "get": {
+    "operationId": "lieuParDefaut",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "usager",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "jour",
+      "required": false,
+      "schema": {
+       "format": "date",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VueLieuParDefaut"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "planification-controller"
+    ]
+   }
+  },
   "/api/planification/usagers/{usager}/suspensions": {
    "get": {
     "operationId": "suspensions",
@@ -31704,7 +31859,7 @@
   },
   "/api/portail-partenaire": {
    "get": {
-    "operationId": "consulter_14",
+    "operationId": "consulter_15",
     "responses": {
      "200": {
       "content": {
@@ -31742,7 +31897,7 @@
     ]
    },
    "post": {
-    "operationId": "declarer_2",
+    "operationId": "declarer_3",
     "requestBody": {
      "content": {
       "application/json": {
@@ -31871,7 +32026,7 @@
   },
   "/api/portail-partenaire/mandats/{mandat}/services-declares": {
    "post": {
-    "operationId": "declarer_1",
+    "operationId": "declarer_2",
     "parameters": [
      {
       "in": "path",
@@ -34682,7 +34837,7 @@
   },
   "/api/registre-usagers/{identifiant}": {
    "get": {
-    "operationId": "consulter_13",
+    "operationId": "consulter_14",
     "parameters": [
      {
       "in": "path",
@@ -34713,7 +34868,7 @@
   },
   "/api/registre-usagers/{identifiant}/consentements-par-finalite": {
    "get": {
-    "operationId": "consulter_6",
+    "operationId": "consulter_7",
     "parameters": [
      {
       "in": "path",
@@ -34745,7 +34900,7 @@
     ]
    },
    "post": {
-    "operationId": "declarer",
+    "operationId": "declarer_1",
     "parameters": [
      {
       "in": "path",
@@ -35347,6 +35502,76 @@
     },
     "tags": [
      "consentements-par-finalite-controller"
+    ]
+   }
+  },
+  "/api/registre-usagers/{identifiant}/milieux-de-vie": {
+   "get": {
+    "operationId": "consulter_6",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "identifiant",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VueMilieuxDeVie"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "milieu-de-vie-controller"
+    ]
+   },
+   "post": {
+    "operationId": "declarer",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "identifiant",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CommandeMilieu"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VueMilieuxDeVie"
+        }
+       }
+      },
+      "description": "Created"
+     }
+    },
+    "tags": [
+     "milieu-de-vie-controller"
     ]
    }
   },
@@ -36363,7 +36588,7 @@
   },
   "/api/signatures/usagers/{usager}/documents/{type}/{document}": {
    "get": {
-    "operationId": "consulter_12",
+    "operationId": "consulter_13",
     "parameters": [
      {
       "in": "path",
@@ -36871,7 +37096,7 @@
   "/api/soutien/demandes/{demande}": {
    "get": {
     "description": "La demande, son état, ses échéances et son historique public. 404 si elle n'est pas visible de l'appelant.",
-    "operationId": "consulter_11",
+    "operationId": "consulter_12",
     "parameters": [
      {
       "in": "path",
@@ -37831,7 +38056,7 @@
   },
   "/api/terrain/reconciliations/{tache}": {
    "get": {
-    "operationId": "consulter_10",
+    "operationId": "consulter_11",
     "parameters": [
      {
       "in": "path",
@@ -38776,7 +39001,7 @@
   },
   "/api/utilisation/journal": {
    "get": {
-    "operationId": "consulter_9",
+    "operationId": "consulter_10",
     "parameters": [
      {
       "in": "query",

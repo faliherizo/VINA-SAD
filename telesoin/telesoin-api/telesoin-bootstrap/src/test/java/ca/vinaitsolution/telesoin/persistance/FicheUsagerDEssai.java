@@ -9,7 +9,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 /**
  * Une ligne dans chaque table de la fiche usager SAD (Liquibase 073, ADR-0026), pour que l'export
  * complet et la destruction s'éprouvent sur elles : fiche, adresse, personne-ressource, identifiant
- * source, version d'historique et son changement, consigne de sécurité retirée.
+ * source, version d'historique et son changement, consigne de sécurité retirée, milieu de vie (ADR-0172).
  *
  * <p>Les valeurs de référentiel sont insérées ici plutôt que semées : elles appartiennent à
  * l'établissement, et leur clé étrangère éprouve l'ordre de la destruction.
@@ -47,6 +47,11 @@ final class FicheUsagerDEssai {
                 + "debut, auteur, consignee_a, retiree_par, retiree_a, motif_retrait) values (?, ?, ?, ?, ?, ?, 'essai', ?, "
                 + "'essai', ?, 'motif')", UUID.randomUUID(), usager, code, categorie, "consigne-" + marque,
                 LocalDate.of(2027, 1, 1), LocalDateTime.now(), LocalDateTime.now());
+        // Addenda 1, Q15 (210, ADR-0172) : le milieu de vie déclaré, en ajout seul.
+        UUID milieu = valeur(jdbc, etablissement, "milieu-de-vie", "MILIEU-" + marque);
+        jdbc.update("insert into milieu_de_vie (identifiant, etablissement, usager_id, type_valeur_id, adresse, depuis, "
+                + "declare_par, declare_le) values (?, ?, ?, ?, ?, ?, 'essai', ?)", UUID.randomUUID(), code, usager,
+                milieu, "milieu-" + marque, LocalDate.of(2027, 1, 1), LocalDateTime.now());
     }
 
     private static UUID valeur(JdbcTemplate jdbc, IdentifiantEtablissement etablissement, String type, String code) {

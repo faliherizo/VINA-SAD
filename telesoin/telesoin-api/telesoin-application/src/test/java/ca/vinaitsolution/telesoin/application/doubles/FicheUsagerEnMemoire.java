@@ -10,8 +10,10 @@ import ca.vinaitsolution.telesoin.domain.usager.CriteresDeRecherche;
 import ca.vinaitsolution.telesoin.domain.usager.DepotConsignesDeSecurite;
 import ca.vinaitsolution.telesoin.domain.usager.DepotFichesUsager;
 import ca.vinaitsolution.telesoin.domain.usager.DepotHistoriqueDeLaFiche;
+import ca.vinaitsolution.telesoin.domain.usager.DepotMilieuxDeVie;
 import ca.vinaitsolution.telesoin.domain.usager.FicheUsager;
 import ca.vinaitsolution.telesoin.domain.usager.IdentifiantSource;
+import ca.vinaitsolution.telesoin.domain.usager.MilieuDeVie;
 import ca.vinaitsolution.telesoin.domain.usager.ModificationDeLaFiche;
 import ca.vinaitsolution.telesoin.domain.usager.Usager;
 import ca.vinaitsolution.telesoin.domain.usager.VersionDeLaFiche;
@@ -178,6 +180,23 @@ public final class FicheUsagerEnMemoire {
             return contenu.values().stream().filter(consigne -> usagers.contains(consigne.usager()))
                     .filter(consigne -> consigne.etablissement().equals(contexte.etablissement()))
                     .filter(consigne -> consigne.estEnVigueurLe(jour)).toList();
+        }
+    }
+
+    /** Les milieux de vie déclarés (ADR-0172), en ajout seul, bornés à l'établissement du contexte. */
+    public static class MilieuxDeVie implements DepotMilieuxDeVie {
+
+        private final List<MilieuDeVie> contenu = new ArrayList<>();
+
+        @Override
+        public void declarer(MilieuDeVie milieu) {
+            contenu.add(milieu);
+        }
+
+        @Override
+        public List<MilieuDeVie> deLUsager(ContexteAutorisation contexte, IdentifiantUsager usager) {
+            return contenu.stream().filter(milieu -> milieu.usager().equals(usager))
+                    .filter(milieu -> milieu.etablissement().equals(contexte.etablissement())).toList();
         }
     }
 }

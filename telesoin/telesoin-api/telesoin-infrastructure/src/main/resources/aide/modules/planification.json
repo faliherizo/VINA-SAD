@@ -24,7 +24,7 @@
         },
         {
           "titre": "Planifier une intervention",
-          "texte": "« Planifier une intervention » : l'équipe qui en répond, l'usager (facultatif pour une rencontre ou une coordination), le mode, le service, la priorité, le lieu, la durée en minutes et la fenêtre horaire où elle doit avoir lieu. Cochez les compétences requises. Pour une intervention récurrente, choisissez « Chaque jour » ou « Chaque semaine » (avec ses jours), l'intervalle, puis la date de fin ou le nombre d'occurrences : une série ne dépasse pas un an. Chaque occurrence est prévue au début de la fenêtre."
+          "texte": "« Planifier une intervention » : l'équipe qui en répond, l'usager (facultatif pour une rencontre ou une coordination), le mode, le service, la priorité, le lieu, la durée en minutes et la fenêtre horaire où elle doit avoir lieu. Dès qu'on choisit l'usager, le lieu est proposé d'après son milieu de vie au premier jour (l'adresse déclarée à sa fiche); remplacez-le au besoin — un rendez-vous au point de service, un appel. Cochez les compétences requises. Pour une intervention récurrente, choisissez « Chaque jour » ou « Chaque semaine » (avec ses jours), l'intervalle, puis la date de fin ou le nombre d'occurrences : une série ne dépasse pas un an. Chaque occurrence est prévue au début de la fenêtre."
         },
         {
           "titre": "Assigner des intervenants",

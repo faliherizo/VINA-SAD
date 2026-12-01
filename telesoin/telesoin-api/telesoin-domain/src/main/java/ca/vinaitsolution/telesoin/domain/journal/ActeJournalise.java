@@ -213,6 +213,12 @@ public enum ActeJournalise {
     MODIFIER_LA_FICHE_USAGER("Modification de la fiche d'un usager", true),
     CONSIGNER_UNE_CONSIGNE_DE_SECURITE("Consigne de sécurité ajoutée au dossier", true),
     RETIRER_UNE_CONSIGNE_DE_SECURITE("Consigne de sécurité retirée, avec son motif", true),
+    /*
+     * Milieu de vie au dossier (addenda 1, Q15; ADR-0172) : la lecture nomme où vit l'usager, que ce soit au dossier
+     * ou à la planification qui en tire le lieu d'intervention par défaut.
+     */
+    CONSULTER_LE_MILIEU_DE_VIE("Consultation du milieu de vie d'un usager", true),
+    DECLARER_UN_MILIEU_DE_VIE("Milieu de vie déclaré au dossier, depuis un jour", true),
 
     /*
      * Demandes de services, orientations et listes d'attente (critères 2.1 à 2.5 du Devis, ADR-0029).

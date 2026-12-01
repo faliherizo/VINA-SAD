@@ -4,6 +4,8 @@ import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentie
 import ca.vinaitsolution.telesoin.application.usager.ConsignesEnVigueurDeLaFiche;
 import ca.vinaitsolution.telesoin.application.usager.ConsignesExigeantDeuxIntervenantsDeLaFiche;
 import ca.vinaitsolution.telesoin.application.usager.GererLaFicheUsager;
+import ca.vinaitsolution.telesoin.application.usager.GererLeMilieuDeVie;
+import ca.vinaitsolution.telesoin.application.usager.MilieuxDeVieEnVigueurDeLaFiche;
 import ca.vinaitsolution.telesoin.application.usager.GererLesConsignesDeSecurite;
 import ca.vinaitsolution.telesoin.application.usager.RechercherDesUsagers;
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
@@ -12,14 +14,17 @@ import ca.vinaitsolution.telesoin.domain.usager.ConsignesExigeantDeuxIntervenant
 import ca.vinaitsolution.telesoin.domain.usager.DepotConsignesDeSecurite;
 import ca.vinaitsolution.telesoin.domain.usager.DepotFichesUsager;
 import ca.vinaitsolution.telesoin.domain.usager.DepotHistoriqueDeLaFiche;
+import ca.vinaitsolution.telesoin.domain.usager.DepotMilieuxDeVie;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
+import ca.vinaitsolution.telesoin.domain.usager.MilieuxDeVieEnVigueur;
+import ca.vinaitsolution.telesoin.domain.usager.RessourcesDesMilieuxDeVie;
 import java.util.UUID;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
  * Fiche usager SAD (lot B1 : critères 3.2 à 3.5 du Devis, ADR-0026) : fiche synthèse et son
- * historique, recherche multicritère, consignes de sécurité.
+ * historique, recherche multicritère, consignes de sécurité, milieu de vie (ADR-0172).
  */
 @Configuration
 public class ConfigurationFicheUsager {
@@ -72,5 +77,22 @@ public class ConfigurationFicheUsager {
     public ConsignesExigeantDeuxIntervenants consignesExigeantDeuxIntervenants(DepotConsignesDeSecurite consignes,
                                                                                ConsulterLesReferentiels referentiels) {
         return new ConsignesExigeantDeuxIntervenantsDeLaFiche(consignes, referentiels);
+    }
+
+    /** Le milieu de vie au dossier (addenda 1, Q15; ADR-0172), sous les droits de la fiche. */
+    @Bean
+    public GererLeMilieuDeVie gererLeMilieuDeVie(DepotUsagers usagers, DepotMilieuxDeVie milieux,
+                                                 RessourcesDesMilieuxDeVie ressources,
+                                                 ConsulterLesReferentiels referentiels,
+                                                 CalendrierDesEtablissements calendrier) {
+        return new GererLeMilieuDeVie(new GererLeMilieuDeVie.Sources(usagers, milieux, ressources, referentiels),
+                calendrier, UUID::randomUUID);
+    }
+
+    /** Le milieu de vie au jour d'une intervention, offert à la planification (critère 5.2, ADR-0172). */
+    @Bean
+    public MilieuxDeVieEnVigueur milieuxDeVieEnVigueur(DepotMilieuxDeVie milieux, RessourcesDesMilieuxDeVie ressources,
+                                                       ConsulterLesReferentiels referentiels) {
+        return new MilieuxDeVieEnVigueurDeLaFiche(milieux, ressources, referentiels);
     }
 }

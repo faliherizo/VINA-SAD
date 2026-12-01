@@ -91,7 +91,7 @@ Réponses de l'organisme : [reponses_addenda_1.md](../questions/reponses_addenda
 | US-554 | Transmettre les statistiques à I-CLSC en HL7 v2.x vers Mirth, repli par fichier; seules les interventions SAD directes ou indirectes comptent | Q6, Q7, Q22, Q23 | 2.6 | P0 — ✅ réalisée (ADR-0170) : un message HL7 par statistique, MLLP vers Mirth, repli par fichier de lot HL7; interventions directes ou indirectes SAD des intervenants assignés et corrections approuvées seulement; format d'hypothèse réglable (⛔ profil réel d'I-CLSC, QR-24) |
 | US-555 | Signer une note hors ligne sur l'appareil, puis la synchroniser avec sa preuve | Q24 | 6.8, 6.9, 4.8 | P0 — ✅ réalisée (ADR-0171) : empreinte figée sur l'appareil, vérifiée à la synchronisation, attestation conservée avec la note |
 | US-556 | Circuit de signatures par groupes ordonnés (matrice de l'établissement), règles par type de plan | Q18, Q25 | 4.8, 4.2 | P1 |
-| US-558 | Milieu de vie au dossier, lieu d'intervention par défaut à la planification | Q15 | 3.2, 5.2, 8.3 | P1 |
+| US-558 | Milieu de vie au dossier, lieu d'intervention par défaut à la planification | Q15 | 3.2, 5.2, 8.3 | P1 — ✅ réalisée (ADR-0172) : milieu de vie déclaré depuis un jour, historisé, relié au répertoire; lieu par défaut à la planification |
 | US-559 | Heures autorisées CES/AAD au dossier, sans import des heures effectuées | Q27, Q37 | 7.4, 8.3 | P1 |
 | US-560 | Cibles de Santé Québec : usagers en attente d'un premier service et durée de l'attente | Q33 | 2.5, 2.3, 11.2 | P1 |
 | US-561 | Médication en SAD : administration consignée (actes délégués), adhésion, effets observés et suite | Q40 | 4.1, 3.2 | P1 |

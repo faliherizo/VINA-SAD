@@ -597,6 +597,25 @@ class PartenairesApplicationTest {
         }
 
         @Test
+        @DisplayName("le milieu de vie nomme une ressource du répertoire : actives proposées, suspendue encore lue")
+        void ressourcesDesMilieuxDeVie() {
+            UUID rpa = monde.partenaireAvecEntente("Résidence des Pins", "RPA");
+            String ferme = monde.repertoire.inscrire(pilote(), monde.fiche("Pavillon fermé", "EESAD", null, null))
+                    .partenaire().identifiant();
+            monde.repertoire.modifier(pilote(), ferme, monde.fiche("Pavillon fermé", "EESAD", "SUSPENDU", "Fermeture"));
+
+            assertThat(monde.ports.ressourcesProposees(pilote())).extracting(
+                    ca.vinaitsolution.telesoin.domain.usager.RessourcesDesMilieuxDeVie.RessourceDuMilieuDeVie::nom)
+                    .containsExactly("Résidence des Pins");
+            assertThat(monde.ports.ressource(pilote(), rpa).orElseThrow().adresse()).contains("12, rue de la Mer, Gaspé");
+            assertThat(monde.ports.ressource(pilote(), UUID.fromString(ferme)).orElseThrow().nom())
+                    .isEqualTo("Pavillon fermé");
+            assertThat(monde.ports.ressource(pilote(), UUID.randomUUID())).isEmpty();
+            assertThat(monde.ports.ressource(new ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation(
+                    "voisine", MondeDesPartenaires.VOISIN, Set.of(), Set.of()), rpa)).isEmpty();
+        }
+
+        @Test
         @DisplayName("les mandats de la personne : son partenaire, si son type confirme, usagers consentants")
         void mandatsDeLaPersonne() {
             Mandat mandat = mandatDeLouise();

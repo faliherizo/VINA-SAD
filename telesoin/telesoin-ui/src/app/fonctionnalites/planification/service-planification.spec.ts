@@ -120,6 +120,20 @@ describe('Planification des interventions et agenda', () => {
     expect((await trouves)[0].nomAffichage).toBe('Boucher, Sophie');
   });
 
+  it('lit le lieu par défaut d’un usager, au jour dit ou aujourd’hui (ADR-0172)', async () => {
+    const auJour = service.lieuParDefaut('u 1', '2026-12-01');
+    const avecJour = http.expectOne((r) => r.url === urlApi('/api/planification/usagers/u%201/lieu-par-defaut'));
+    expect(avecJour.request.params.get('jour')).toBe('2026-12-01');
+    avecJour.flush({ usager: 'u 1', jour: '2026-12-01', milieu: 'Domicile', adresse: '12, rue des Érables' });
+    expect((await auJour).adresse).toBe('12, rue des Érables');
+
+    const aujourdHui = service.lieuParDefaut('u-2');
+    const sansJour = http.expectOne((r) => r.url === urlApi('/api/planification/usagers/u-2/lieu-par-defaut'));
+    expect(sansJour.request.params.has('jour')).toBeFalse();
+    sansJour.flush({ usager: 'u-2', jour: '2026-11-30' });
+    expect((await aujourdHui).adresse).toBeUndefined();
+  });
+
   it('lit un refus d’assignation : 409 à accepter, 422 bloquant, autre refus ignoré', () => {
     const conflits = [{ intervenant: 'inf.a', nature: 'INDISPONIBILITE', gravite: 'AVERTISSEMENT', libelle: 'x',
       detail: 'y' }];

@@ -514,6 +514,12 @@ public class ConfigurationReferentiels {
                 de("IPM", "Index patient maître (IPM)").enAnglais("Master patient index (MPI)"));
     }
 
+    /** Milieux de vie d'un usager (addenda 1, Q15; ADR-0172), déclarés au domaine. */
+    @Bean
+    public TypeDeReferentiel milieuDeVie() {
+        return ReferentielsDeLaFiche.milieuDeVie();
+    }
+
     /**
      * Catégories de consigne de sécurité : les trois que relève l'analyse du critère 3.5 — risque au
      * domicile, consigne de déplacement, intervention à deux. Aucune n'est clinique. L'attribut

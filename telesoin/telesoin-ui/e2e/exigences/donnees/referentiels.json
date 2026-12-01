@@ -83,6 +83,13 @@
       ]
     },
     {
+      "cle": "milieu-de-vie",
+      "libelle": "Milieux de vie",
+      "module": "usager",
+      "parent": null,
+      "attributs": []
+    },
+    {
       "cle": "priorite-de-demande",
       "libelle": "Priorités des demandes",
       "module": "demandes",
@@ -1425,6 +1432,74 @@
         "libelleFrancais": "Intervention en anglais",
         "libelleAnglais": "Service in English",
         "ordre": 1,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      }
+    ],
+    "milieu-de-vie": [
+      {
+        "id": "00000058-0000-4000-8000-000000000001",
+        "code": "DOMICILE",
+        "libelleFrancais": "Domicile",
+        "libelleAnglais": "Home",
+        "ordre": 0,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      },
+      {
+        "id": "00000058-0000-4000-8000-000000000002",
+        "code": "RPA",
+        "libelleFrancais": "Résidence privée pour aînés (RPA)",
+        "libelleAnglais": "Private seniors' residence",
+        "ordre": 1,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      },
+      {
+        "id": "00000058-0000-4000-8000-000000000003",
+        "code": "RI",
+        "libelleFrancais": "Ressource intermédiaire (RI)",
+        "libelleAnglais": "Intermediate resource",
+        "ordre": 2,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      },
+      {
+        "id": "00000058-0000-4000-8000-000000000004",
+        "code": "RTF",
+        "libelleFrancais": "Ressource de type familial (RTF)",
+        "libelleAnglais": "Family-type resource",
+        "ordre": 3,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      },
+      {
+        "id": "00000058-0000-4000-8000-000000000005",
+        "code": "CHSLD",
+        "libelleFrancais": "Centre d'hébergement et de soins de longue durée (CHSLD)",
+        "libelleAnglais": "Residential and long-term care centre",
+        "ordre": 4,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
+      },
+      {
+        "id": "00000058-0000-4000-8000-000000000006",
+        "code": "AUTRE",
+        "libelleFrancais": "Autre milieu de vie",
+        "libelleAnglais": "Other living environment",
+        "ordre": 5,
         "active": true,
         "parent": null,
         "attributs": {},

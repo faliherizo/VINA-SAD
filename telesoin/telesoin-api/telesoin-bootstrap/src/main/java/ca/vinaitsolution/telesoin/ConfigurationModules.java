@@ -274,6 +274,8 @@ public class ConfigurationModules {
                         ReferentielsDeLaFiche.TYPE_D_ADRESSE, ReferentielsDeLaFiche.LIEN_AVEC_L_USAGER,
                         ReferentielsDeLaFiche.ROLE_DE_PERSONNE_RESSOURCE, ReferentielsDeLaFiche.SYSTEME_SOURCE,
                         ReferentielsDeLaFiche.CATEGORIE_DE_CONSIGNE,
+                        // Addenda 1, Q15 (ADR-0172) : le milieu de vie au dossier.
+                        ReferentielsDeLaFiche.MILIEU_DE_VIE,
                         "finalite-de-consentement", "moyen-de-recueil-du-consentement")
                 .avecParametres(ChampDeConfiguration.entier(ConsulterLaChargeDesTerritoires.CHARGE_CIBLE, 0, 500, 0))
                 .localisables(ConsulterLaChargeDesTerritoires.CHARGE_CIBLE);

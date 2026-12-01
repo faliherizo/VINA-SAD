@@ -4,8 +4,8 @@ import referentiels from '../exigences/donnees/referentiels.json' with { type: '
 
 /**
  * Doublure de la fiche usager SAD (lot B1, critères 3.2 à 3.5, ADR-0026) : fiche synthèse, historique,
- * recherche multicritère et consignes de sécurité, avec un état propre à la page que les écritures
- * modifient et que les lectures relisent — comme le serveur.
+ * recherche multicritère, consignes de sécurité et milieu de vie (ADR-0172), avec un état propre à la page que
+ * les écritures modifient et que les lectures relisent — comme le serveur.
  *
  * <p>Reprend les règles du serveur qui se voient à l'écran : version vérifiée (une saisie périmée est
  * refusée), historique en ajout seul avec valeurs avant et après, consigne retirée une seule fois et
@@ -198,5 +198,80 @@ export async function simulerLaFicheUsager(page: Page): Promise<void> {
     const toutes = new URL(route.request().url()).searchParams.get('toutes') === 'true';
     const siennes = consignes.filter((c) => c['usager'] === usager);
     await route.fulfill({ json: toutes ? siennes : siennes.filter((c) => c['enVigueur']) });
+  });
+
+  await simulerLeMilieuDeVie(page);
+}
+
+/** La RPA du répertoire des partenaires que la doublure propose (ADR-0172). */
+export const RESSOURCE_DES_PINS = { identifiant: 'b5580000-0000-4000-8000-000000000001', nom: 'Résidence des Pins',
+  adresse: '300, boulevard de Gaspé, Gaspé' };
+
+interface DeclarationSimulee {
+  identifiant: string;
+  type: ReturnType<typeof choix>;
+  ressource: typeof RESSOURCE_DES_PINS | null;
+  precision: string | null;
+  adresse: string;
+  depuis: string;
+  declarePar: string;
+  declareLe: string;
+}
+
+/**
+ * Le milieu de vie au dossier (addenda 1, Q15; ADR-0172), selon les règles du serveur qui se voient à l'écran : chaque
+ * milieu vaut depuis son jour jusqu'à la veille du suivant; une déclaration du même jour remplace la précédente sans
+ * l'effacer; sans adresse saisie, le milieu prend celle de la ressource; sans adresse du tout, refus en clair.
+ */
+async function simulerLeMilieuDeVie(page: Page): Promise<void> {
+  const declarations: DeclarationSimulee[] = [{
+    identifiant: 'b5580000-0000-4000-8000-000000000101', type: choix('milieu-de-vie', 'DOMICILE'), ressource: null,
+    precision: null, adresse: '12, rue de la Mer, Gaspé', depuis: '2026-01-05', declarePar: 'agent.inscription',
+    declareLe: '2026-01-05T14:00:00Z',
+  }];
+
+  const veille = (jour: string) => {
+    const date = new Date(`${jour}T12:00:00Z`);
+    date.setUTCDate(date.getUTCDate() - 1);
+    return date.toISOString().slice(0, 10);
+  };
+
+  const vue = () => {
+    const ordre = [...declarations].sort((a, b) => a.depuis.localeCompare(b.depuis) || a.declareLe.localeCompare(b.declareLe));
+    const periodes = ordre.map((declaration, rang) => {
+      const suivante = ordre[rang + 1];
+      const remplacee = suivante?.depuis === declaration.depuis;
+      const jusquAu = !remplacee && suivante ? veille(suivante.depuis) : null;
+      const enVigueur = !remplacee && declaration.depuis <= AUJOURDHUI && (!jusquAu || AUJOURDHUI <= jusquAu);
+      const milieu = [declaration.type.libelle, [declaration.ressource?.nom, declaration.precision].filter(Boolean).join(', ')]
+        .filter(Boolean).join(' — ');
+      return { ...declaration, milieu, jusquAu, enVigueur, remplacee };
+    }).reverse();
+    return { usager: USAGER_DE_LA_FICHE, enVigueur: periodes.find((periode) => periode.enVigueur), periodes,
+      ressources: [RESSOURCE_DES_PINS] };
+  };
+
+  await page.route('**/api/registre-usagers/*/milieux-de-vie', async (route) => {
+    const usager = decodeURIComponent(new URL(route.request().url()).pathname.split('/')[3] ?? '');
+    if (usager !== USAGER_DE_LA_FICHE) {
+      await route.fulfill({ json: { usager, periodes: [], ressources: [RESSOURCE_DES_PINS] } });
+      return;
+    }
+    if (route.request().method() !== 'POST') {
+      await route.fulfill({ json: vue() });
+      return;
+    }
+    const saisie = (route.request().postDataJSON() ?? {}) as Record<string, string | null>;
+    const ressource = saisie['ressource'] === RESSOURCE_DES_PINS.identifiant ? RESSOURCE_DES_PINS : null;
+    const adresse = saisie['adresse'] ?? ressource?.adresse ?? null;
+    if (!adresse) {
+      await route.fulfill({ status: 422, json: { detail: "Un milieu de vie a une adresse : celle où l'on intervient." } });
+      return;
+    }
+    const type = valeurs['milieu-de-vie'].find((valeur) => valeur.id === saisie['type']) as Valeur;
+    declarations.push({ identifiant: `b5580000-0000-4000-8000-00000000010${declarations.length + 1}`,
+      type: choix('milieu-de-vie', type.code), ressource, precision: saisie['precision'] ?? null, adresse,
+      depuis: String(saisie['depuis']), declarePar: 'inf.tremblay', declareLe: new Date().toISOString() });
+    await route.fulfill({ status: 201, json: vue() });
   });
 }

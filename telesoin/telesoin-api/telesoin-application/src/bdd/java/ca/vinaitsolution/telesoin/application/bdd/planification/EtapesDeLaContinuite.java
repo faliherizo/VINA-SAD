@@ -152,7 +152,8 @@ public class EtapesDeLaContinuite {
                     public boolean planDe(ContexteAutorisation contexte, UUID plan, IdentifiantUsager usager) {
                         return false;
                     }
-                }, (contexte, lesUsagers) -> java.util.Map.of()));
+                }, (contexte, lesUsagers) -> java.util.Map.of(),
+                        (contexte, vise, jour) -> java.util.Optional.empty()));
         SourcesDeLaContinuite continuite = new SourcesDeLaContinuite(new ContinuiteEnMemoire.Depot(), List.of(),
                 new ContinuiteEnMemoire.Transaction());
         remplacer = new RemplacerUnIntervenant(sources);

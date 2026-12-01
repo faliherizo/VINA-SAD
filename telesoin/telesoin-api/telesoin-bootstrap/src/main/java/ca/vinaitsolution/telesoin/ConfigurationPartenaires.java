@@ -49,6 +49,7 @@ import ca.vinaitsolution.telesoin.domain.servicerendu.MandatsDesPartenaires;
 import ca.vinaitsolution.telesoin.domain.servicerendu.ServiceDeclareReconnu;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
+import ca.vinaitsolution.telesoin.domain.usager.RessourcesDesMilieuxDeVie;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -215,6 +216,12 @@ public class ConfigurationPartenaires {
                                                              GardeDesModules garde) {
         return (contexte, partenaire) -> garde.estActif(contexte, MODULE)
                 ? repertoire.destinataire(contexte, partenaire) : Optional.empty();
+    }
+
+    /** Les ressources qui hébergent un usager, nommées par son milieu de vie (addenda 1, Q15; ADR-0172). */
+    @Bean
+    public RessourcesDesMilieuxDeVie ressourcesDesMilieuxDeVie(GardeDesModules garde) {
+        return new RessourcesDesMilieuxDeVieAuRepertoire(new PartenairesPourLesAutresModules(sources), garde);
     }
 
     /** Les mandats de la personne, pour la confirmation d'un service par le partenaire (critère 8.5). */

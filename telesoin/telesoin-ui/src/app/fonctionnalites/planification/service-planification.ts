@@ -138,6 +138,18 @@ export interface CommandeDIntervention {
   readonly plan: null;
 }
 
+/**
+ * Le lieu d'intervention par défaut d'un usager à un jour : l'adresse de son milieu de vie (addenda 1, Q15;
+ * ADR-0172); vide s'il n'en a pas de déclaré ce jour-là.
+ */
+export interface LieuParDefaut {
+  readonly usager: string;
+  readonly jour: string;
+  readonly milieu?: string | null;
+  readonly adresse?: string | null;
+  readonly depuis?: string | null;
+}
+
 /** Le refus d'une assignation en conflit : 409 s'il ne faut qu'un motif, 422 si un conflit bloque. */
 export interface RefusDAssignation {
   readonly bloquee: boolean;
@@ -175,6 +187,14 @@ export class ServicePlanification {
 
   planifier(commande: CommandeDIntervention): Promise<Intervention> {
     return firstValueFrom(this.http.post<Intervention>(urlApi('/api/planification/interventions'), commande));
+  }
+
+  /** Le lieu proposé pour une intervention auprès de cet usager, au jour dit. */
+  lieuParDefaut(usager: string, jour?: string): Promise<LieuParDefaut> {
+    const params = jour ? new HttpParams().set('jour', jour) : new HttpParams();
+    return firstValueFrom(this.http.get<LieuParDefaut>(
+      urlApi(`/api/planification/usagers/${encodeURIComponent(usager)}/lieu-par-defaut`), { params },
+    ));
   }
 
   assigner(occurrence: string, intervenants: readonly string[], toutesLesOccurrencesAVenir: boolean,

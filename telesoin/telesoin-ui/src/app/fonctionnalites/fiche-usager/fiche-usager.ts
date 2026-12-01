@@ -8,6 +8,7 @@ import { Horloge } from '../../noyau/horloge';
 import { Notifications } from '../../noyau/notifications';
 import { BandeauConsignes } from '../../partage/bandeau-consignes';
 import { ExportDuDossier } from './export-du-dossier';
+import { MilieuDeVie } from './milieu-de-vie';
 import { DossierDeSante } from '../../partage/modeles-sante';
 import {
   CategorieDeConsigne,
@@ -32,8 +33,8 @@ import { LIBELLES_SERVICE_CONSIGNES } from '../../partage/libelles-service-consi
 /**
  * Fiche usager SAD (critères 3.2 à 3.5 du Devis, ADR-0026) : une synthèse unique — identité,
  * coordonnées, adresses et lieu de prestation, personnes-ressources, préférences, langue,
- * identifiants sources, allergies et problèmes de santé —, les consignes de sécurité mises en
- * évidence, et l'accès à l'historique de la fiche.
+ * identifiants sources, allergies et problèmes de santé —, le milieu de vie (ADR-0172), les consignes
+ * de sécurité mises en évidence, et l'accès à l'historique de la fiche.
  *
  * <p>Les formulaires s'ouvrent dans le flux de la page, à la place de ce qu'ils modifient : aucun
  * panneau ne recouvre la fiche. Ce qui ne relève pas de la permission de la personne est dit, non
@@ -42,9 +43,16 @@ import { LIBELLES_SERVICE_CONSIGNES } from '../../partage/libelles-service-consi
 @Component({
   selector: 'ts-fiche-usager',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DateRegionale, FormsModule, RouterLink, BandeauConsignes, ExportDuDossier],
+  imports: [DateRegionale, FormsModule, RouterLink, BandeauConsignes, ExportDuDossier, MilieuDeVie],
   styles: `
-    .ts-carte + .ts-carte {
+    .ts-carte + .ts-carte,
+    ts-milieu-de-vie + .ts-carte {
+      margin-top: var(--ts-espace-5);
+    }
+
+    /* La carte du milieu de vie (ADR-0172) s'espace comme les autres : son hôte est un bloc du flux. */
+    ts-milieu-de-vie {
+      display: block;
       margin-top: var(--ts-espace-5);
     }
 
@@ -524,6 +532,8 @@ import { LIBELLES_SERVICE_CONSIGNES } from '../../partage/libelles-service-consi
         </div>
       </section>
 
+      <ts-milieu-de-vie [usager]="identifiant()" [adresseDePrestation]="adresseDePrestation(vue)" />
+
       <section class="ts-carte" aria-labelledby="titre-sante">
         <div class="ts-carte__entete">
           <h2 id="titre-sante">{{ t('ecran.fiche-usager.allergies-et-problemes-de-sante') }}</h2>
@@ -717,6 +727,12 @@ export class FicheUsager {
 
   protected enClair = adresseEnClair;
   protected etat = (valeur: Parameters<typeof etatEnClair>[0]) => etatEnClair(valeur, this.t);
+
+  /** Le lieu de prestation de la fiche, en clair : l'adresse proposée pour un milieu « domicile » (ADR-0172). */
+  protected adresseDePrestation(fiche: Fiche): string | null {
+    const lieu = fiche.adresses.find((adresse) => adresse.lieuDePrestation);
+    return lieu ? adresseEnClair(lieu) : null;
+  }
 
   protected coordonnees(telephone?: string | null, courriel?: string | null): string {
     return [telephone, courriel].filter((valeur) => !!valeur).join(' · ');

@@ -5,14 +5,17 @@ import ca.vinaitsolution.telesoin.domain.demande.PartenairesDestinataires.Parten
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partenaire.FonctionDuPortail;
 import ca.vinaitsolution.telesoin.domain.partenaire.Mandat;
+import ca.vinaitsolution.telesoin.domain.partenaire.Partenaire;
+import ca.vinaitsolution.telesoin.domain.usager.RessourcesDesMilieuxDeVie.RessourceDuMilieuDeVie;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 /**
  * Ce que le répertoire des partenaires répond aux autres modules, par les ports qu'ils déclarent (ADR-0047) :
- * l'orientation d'une demande vers un partenaire (module des demandes) et la confirmation d'un service par le
- * partenaire (module des services rendus). Pas un cas d'utilisation : ni permission ni journal ici, c'est
+ * l'orientation d'une demande vers un partenaire (module des demandes), la confirmation d'un service par le
+ * partenaire (module des services rendus) et la ressource qui héberge un usager (milieu de vie, ADR-0172). Pas un cas d'utilisation : ni permission ni journal ici, c'est
  * l'appelant qui les exige et les inscrit.
  */
 public class PartenairesPourLesAutresModules {
@@ -47,5 +50,34 @@ public class PartenairesPourLesAutresModules {
                         .identifiant()).stream()
                 .filter(mandat -> trouve.regles().mandatDansLaDuree(mandat.confieLe(), acces.maintenant(contexte)))
                 .filter(mandat -> acces.admetLePartage(contexte, mandat.usager())).toList()).orElse(List.of());
+    }
+
+    /*
+     * Sans lambda : la lecture des milieux de vie qui l'appelle est suivie jusqu'à son journal
+     * (LecturesJournaliseesArchitectureTest).
+     */
+    /** Les partenaires actifs du répertoire, par nom : les ressources qu'on peut nommer comme milieu de vie. */
+    public List<RessourceDuMilieuDeVie> ressourcesProposees(ContexteAutorisation contexte) {
+        List<RessourceDuMilieuDeVie> ressources = new ArrayList<>();
+        for (Partenaire partenaire : acces.sources().partenaires().partenaires(contexte)) {
+            if (partenaire.estActif()) {
+                ressources.add(ressource(partenaire));
+            }
+        }
+        return List.copyOf(ressources);
+    }
+
+    /** Un partenaire du répertoire de l'établissement, actif ou non, tel qu'un milieu de vie le nomme. */
+    public Optional<RessourceDuMilieuDeVie> ressource(ContexteAutorisation contexte, UUID partenaire) {
+        Optional<Partenaire> trouve = acces.sources().partenaires().partenaire(contexte, partenaire);
+        if (trouve.isEmpty() || !trouve.get().etablissement().equals(contexte.etablissement())) {
+            return Optional.empty();
+        }
+        return Optional.of(ressource(trouve.get()));
+    }
+
+    private static RessourceDuMilieuDeVie ressource(Partenaire partenaire) {
+        return new RessourceDuMilieuDeVie(partenaire.identifiant(), partenaire.fiche().nom(),
+                Optional.ofNullable(partenaire.fiche().coordonnees().adresse()));
     }
 }

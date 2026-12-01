@@ -14,6 +14,7 @@ import ca.vinaitsolution.telesoin.domain.planification.RegleDesConflits;
 import ca.vinaitsolution.telesoin.domain.usager.ConsignesEnVigueur;
 import ca.vinaitsolution.telesoin.domain.usager.ConsignesExigeantDeuxIntervenants;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
+import ca.vinaitsolution.telesoin.domain.usager.MilieuxDeVieEnVigueur;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -49,8 +50,11 @@ public record SourcesDeLaPlanification(DepotInterventionsPlanifiees intervention
      *
      * @param consignes les consignes de sécurité en vigueur de ses usagers, signalées à l'agenda (critère 3.5,
      *                  ADR-0051), lues en une fois par le port du module « usager »
+     * @param milieux   le milieu de vie de l'usager au jour d'une intervention, d'où vient le lieu par défaut
+     *                  (addenda 1, Q15; ADR-0172), lu par le port du module « usager »
      */
     public record Dossiers(DepotUsagers usagers, PorteeDAccesAuDossier portee,
-                           RattachementsDeLUsager rattachements, ConsignesEnVigueur consignes) {
+                           RattachementsDeLUsager rattachements, ConsignesEnVigueur consignes,
+                           MilieuxDeVieEnVigueur milieux) {
     }
 }

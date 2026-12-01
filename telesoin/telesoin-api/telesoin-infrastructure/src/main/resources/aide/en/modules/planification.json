@@ -24,7 +24,7 @@
         },
         {
           "titre": "Schedule an intervention",
-          "texte": "“Schedule an intervention”: the team responsible for it, the patient (optional for a meeting or a coordination activity), the mode, the service, the priority, the location, the duration in minutes and the time window in which it must take place. Check the required skills. For a recurring intervention, choose “Every day” or “Every week” (with its days), the interval, then the end date or the number of occurrences: a series does not exceed one year. Each occurrence is planned at the start of the window."
+          "texte": "“Schedule an intervention”: the team responsible for it, the patient (optional for a meeting or a coordination activity), the mode, the service, the priority, the location, the duration in minutes and the time window in which it must take place. As soon as the patient is chosen, the location is suggested from their living environment on the first day (the address declared in their record); replace it as needed — an appointment at the service point, a call. Check the required skills. For a recurring intervention, choose “Every day” or “Every week” (with its days), the interval, then the end date or the number of occurrences: a series does not exceed one year. Each occurrence is planned at the start of the window."
         },
         {
           "titre": "Assign workers",

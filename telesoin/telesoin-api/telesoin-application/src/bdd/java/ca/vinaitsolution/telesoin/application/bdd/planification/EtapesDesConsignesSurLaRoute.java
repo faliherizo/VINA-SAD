@@ -113,7 +113,7 @@ public class EtapesDesConsignesSurLaRoute {
                         (contexte, lesUsagers) -> Map.of()),
                 new SourcesDeLaPlanification.Dossiers(usagers,
                         PorteesDEssai.duDossier(new DepotsEnMemoire.Consentements(), horloge), aucunRattachement(),
-                        new ConsignesEnVigueurDeLaFiche(consignes)));
+                        new ConsignesEnVigueurDeLaFiche(consignes), (contexte, vise, jour) -> java.util.Optional.empty()));
         planifier = new PlanifierLesInterventions(sources);
         router = new PlanifierLesRoutes(sources, new PlanifierLesRoutes.Moteurs(
                 adresse -> Optional.ofNullable(ADRESSES.get(new AdresseNormalisee(adresse).valeur())),

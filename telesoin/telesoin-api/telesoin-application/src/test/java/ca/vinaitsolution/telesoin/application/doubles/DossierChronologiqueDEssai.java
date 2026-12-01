@@ -123,7 +123,7 @@ public final class DossierChronologiqueDEssai {
                 (contexte, intervenant, permission) -> true, etablissement -> RegleDesConflits.parDefaut(),
                 (contexte, lesUsagers) -> java.util.Map.of()),
                 new SourcesDeLaPlanification.Dossiers(banc.usagers, portee, aucunRattachement(),
-                        (contexte, lesUsagers) -> java.util.Map.of()));
+                        (contexte, lesUsagers) -> java.util.Map.of(), (contexte, vise, jour) -> java.util.Optional.empty()));
         sources = new ConsulterLeDossierChronologique.Sources(
                 List.of(new NotesAuDossier(banc.interventions, banc.referentiels.consultation(), portee,
                                 etablissement -> Duration.ofHours(24)),
