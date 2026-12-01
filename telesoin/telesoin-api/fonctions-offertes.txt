@@ -410,6 +410,7 @@ http GET /api/usagers/{identifiantUsager}/interpretations
 http GET /api/usagers/{identifiantUsager}/sante
 http GET /api/usagers/{identifiantUsager}/sante/chronologie
 http GET /api/usagers/{identifiantUsager}/sante/produits
+http GET /api/usagers/{identifiantUsager}/sante/suivi-de-la-medication
 http GET /api/usagers/{identifiant}/dossier
 http GET /api/utilisation
 http GET /api/utilisation/journal
@@ -710,6 +711,8 @@ http POST /api/usagers/{identifiantUsager}/sante/medication/{identifiant}/arret
 http POST /api/usagers/{identifiantUsager}/sante/problemes
 http POST /api/usagers/{identifiantUsager}/sante/problemes/{identifiant}/erreur
 http POST /api/usagers/{identifiantUsager}/sante/problemes/{identifiant}/resolution
+http POST /api/usagers/{identifiantUsager}/sante/suivi-de-la-medication/administrations
+http POST /api/usagers/{identifiantUsager}/sante/suivi-de-la-medication/observations
 http PUT /api/administration/donnees/cle-du-destinataire
 http PUT /api/administration/libelles/{cle}/{langue}
 http PUT /api/administration/parametres/{module}/{cle}

@@ -5,6 +5,7 @@ import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
 import { BandeauConsignes } from '../../partage/bandeau-consignes';
 import { PanneauInterpretation } from '../interpretation/panneau-interpretation';
 import { DossierSante } from './dossier-sante';
+import { MedicationEnSad } from './medication-en-sad';
 import { PiecesJointes } from './pieces-jointes';
 
 /**
@@ -22,12 +23,19 @@ import { PiecesJointes } from './pieces-jointes';
 @Component({
   selector: 'ts-page-dossier-sante',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DossierSante, PanneauInterpretation, BandeauConsignes, PiecesJointes],
+  imports: [DossierSante, MedicationEnSad, PanneauInterpretation, BandeauConsignes, PiecesJointes],
   template: `
     <!-- Critère 3.5 : les consignes de sécurité en vigueur, avant le dossier. -->
     <ts-bandeau-consignes [usager]="identifiant()" />
 
     <ts-dossier-sante [identifiant]="identifiant()" [peutEcrire]="peutConsigner()" />
+
+    <!-- Addenda 1, Q40 (ADR-0176) : administrations consignées et suivi infirmier de la médication. -->
+    @if (peutLireLaMedication()) {
+      <div id="medication-en-sad" class="apres-le-dossier">
+        <ts-medication-en-sad [usager]="identifiant()" [peutConsigner]="peutConsigner()" />
+      </div>
+    }
 
     <!-- Critère 3.7 (ADR-0061) : documents, photos et médias joints au dossier. -->
     @if (peutLireLesPieces()) {
@@ -74,6 +82,11 @@ export class PageDossierSante {
    * de sorte qu'un rôle personnalisé voie ce que ses permissions lui ouvrent. Le pilotage clinique,
    * qui lit et ne soigne pas, n'a ni la consignation ni la revue : il voit tout, ne consigne rien.
    */
+  /** Recopie l'appel exigerPermission de ConsulterLeSuiviDeLaMedication : une lecture du personnel soignant. */
+  protected readonly peutLireLaMedication = computed(() =>
+    this.contexte.possedeLaPermission('dossier-sante.dossier.consulter', 'ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE'),
+  );
+
   protected readonly peutConsigner = computed(() =>
     this.contexte.possedeLaPermission('dossier-sante.dossier.consigner', 'ROLE_TS_INTERVENANT'),
   );

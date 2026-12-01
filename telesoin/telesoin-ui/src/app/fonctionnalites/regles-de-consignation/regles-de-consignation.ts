@@ -27,6 +27,9 @@ const NATURES = (traduire: Traduction<keyof typeof LIBELLES_REGLES_DE_CONSIGNATI
   { valeur: 'ALLERGIE', get libelle() { return traduire('ecran.regles-de-consignation.allergies'); } },
   { valeur: 'MEDICATION', get libelle() { return traduire('ecran.regles-de-consignation.medication'); } },
   { valeur: 'CONSULTATION', get libelle() { return traduire('ecran.regles-de-consignation.consultations'); } },
+  // Addenda 1, Q40 (ADR-0176) : l'acte délégué d'administrer, par voie, et le suivi infirmier de la médication.
+  { valeur: 'ADMINISTRATION_DE_MEDICAMENT', get libelle() { return traduire('ecran.regles-de-consignation.administration-de-medicament'); } },
+  { valeur: 'SUIVI_DE_LA_MEDICATION', get libelle() { return traduire('ecran.regles-de-consignation.suivi-de-la-medication'); } },
 ]);
 
 /**

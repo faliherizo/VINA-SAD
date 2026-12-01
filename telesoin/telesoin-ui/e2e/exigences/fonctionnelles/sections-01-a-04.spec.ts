@@ -818,6 +818,34 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
     await verifierLEtat(page, cas, 'milieu de vie déclaré');
   },
 
+  'EF-3.2-6': async (page, cas) => {
+    // Addenda no 1, réponse 40 (ADR-0176) : une réaction observée au suivi de la médication est versée à la fiche.
+    const carte = page.getByRole('region', { name: 'Médication en SAD : administrations et suivi infirmier' });
+    await bouton(carte, 'Consigner un suivi').click();
+    await carte.getByLabel('Adhésion observée à la prise').selectOption({ label: valeur(cas, 'adhesion') });
+    await verifierLEtat(page, cas, 'suivi en saisie');
+    await bouton(carte, 'Enregistrer').click();
+    await expect(page.getByText(refus(cas)).first()).toBeVisible();
+    await verifierLEtat(page, cas, 'écart sans intervention refusé');
+    await carte.getByLabel('Réaction ou allergie observée').fill(valeur(cas, 'reaction'));
+    await carte.getByLabel('Intervention qui en découle').fill(valeur(cas, 'intervention'));
+    await carte.getByLabel('Verser la réaction au volet allergique').check();
+    await carte.getByLabel('Substance en cause').fill(valeur(cas, 'substance'));
+    await carte.getByLabel('Catégorie', { exact: true }).selectOption({ label: valeur(cas, 'categorie') });
+    await carte.getByLabel('Criticité', { exact: true }).selectOption({ label: valeur(cas, 'criticite') });
+    await carte.getByLabel('Ouvrir une tâche de suivi').check();
+    await carte.getByLabel('Ce qu’il faut faire').fill(valeur(cas, 'suite'));
+    await carte.getByLabel('Échéance').fill(valeur(cas, 'echeance'));
+    await verifierLEtat(page, cas, 'suivi rempli, réaction versée et tâche');
+    await bouton(carte, 'Enregistrer').click();
+    await expect(messages(page)).toContainText(attendu(cas, 'consigne'));
+    const suivis = carte.getByRole('list', { name: 'Suivi infirmier de la médication' });
+    await expect(suivis.getByRole('listitem').first()).toContainText(attendu(cas, 'ecart'));
+    await expect(suivis.getByRole('listitem').first()).toContainText(attendu(cas, 'versee'));
+    await expect(suivis.getByRole('listitem').first()).toContainText(attendu(cas, 'tache'));
+    await verifierLEtat(page, cas, 'suivi consigné');
+  },
+
   // 3.3 — Recherche
   'EF-3.3-1': async (page, cas) => {
     await ouvrirLaRechercheDetaillee(page, cas);
@@ -1082,10 +1110,39 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
     await expect(bouton(page, 'Consigner une allergie')).toBeVisible();
     await verifierLEtat(page, cas, 'allergies permises');
     await page.getByRole('tab', { name: /Médication/ }).click();
-    await expect(page.getByText(attendu(cas, 'medicament'))).toBeVisible();
+    // Le médicament se lit aussi à la carte de la médication en SAD (ADR-0176) : le premier est celui du volet.
+    await expect(page.getByText(attendu(cas, 'medicament')).first()).toBeVisible();
     await expect(bouton(page, 'Consigner un médicament')).toHaveCount(0);
     await expect(page.getByRole('button', { name: /Arrêter/ })).toHaveCount(0);
     await verifierLEtat(page, cas, 'médication en lecture seule');
+  },
+  'EF-4.1-6': async (page, cas) => {
+    // Addenda no 1, réponse 40 (ADR-0176) : l'administration consignée, acte délégué, sans circuit pharmaceutique.
+    const carte = page.getByRole('region', { name: 'Médication en SAD : administrations et suivi infirmier' });
+    const administrations = carte.getByRole('list', { name: 'Administrations' });
+    await expect(administrations.getByRole('listitem').first()).toContainText(attendu(cas, 'prevue'));
+    await expect(administrations.getByRole('listitem').first()).toContainText(attendu(cas, 'aFaire'));
+    await expect(carte).toContainText(attendu(cas, 'horsCircuit'));
+    await verifierLEtat(page, cas, 'médication en SAD');
+    await bouton(carte, /^Documenter la prise prévue/).click();
+    await carte.getByLabel('Dose', { exact: true }).fill('');
+    await bouton(carte, 'Enregistrer').click();
+    await expect(carte.getByRole('alert')).toHaveText(refus(cas));
+    await verifierLEtat(page, cas, 'prise à documenter, incomplète');
+    await carte.getByLabel('Dose', { exact: true }).fill(valeur(cas, 'dose'));
+    await bouton(carte, 'Enregistrer').click();
+    await expect(messages(page)).toContainText(attendu(cas, 'consignee'));
+    await expect(administrations.getByRole('listitem').last()).toContainText(attendu(cas, 'documentee'));
+    await verifierLEtat(page, cas, 'prise documentée');
+    await bouton(carte, /^Corriger l'administration de/).first().click();
+    await carte.getByLabel("Issue de l'administration").selectOption({ label: 'Non donnée' });
+    await carte.getByLabel('Motif de non-administration').fill(valeur(cas, 'motif'));
+    await carte.getByLabel("Motif de l'addendum").fill(valeur(cas, 'correction'));
+    await verifierLEtat(page, cas, 'addendum en saisie');
+    await bouton(carte, 'Enregistrer').click();
+    await expect(administrations).toContainText(attendu(cas, 'corrigee'));
+    await expect(administrations).toContainText(attendu(cas, 'addendum'));
+    await verifierLEtat(page, cas, 'administration corrigée par addendum');
   },
 
   // 4.2 — Plans

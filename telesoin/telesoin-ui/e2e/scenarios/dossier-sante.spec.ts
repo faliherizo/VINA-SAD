@@ -42,7 +42,8 @@ test.describe('Dossier de santé', () => {
     await expect(page.getByText('Œdème de Quincke en 2019.')).toBeVisible();
 
     await page.getByRole('tab', { name: /Médication/ }).click();
-    await expect(page.getByText('Tiotropium 18 µg, inhalateur')).toBeVisible();
+    // Aussi lu à la carte de la médication en SAD (ADR-0176) : le premier est celui du volet.
+    await expect(page.getByText('Tiotropium 18 µg, inhalateur').first()).toBeVisible();
     // Un traitement arrêté conserve son motif : « pourquoi a-t-elle cessé son bêtabloquant ? »
     // est la question qui suit toute décompensation.
     await expect(page.getByText('Bradycardie symptomatique à 44/min.')).toBeVisible();

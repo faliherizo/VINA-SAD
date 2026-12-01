@@ -151,6 +151,7 @@ Reste : essai contre l'index régional et contre I-CLSC réels (QR-24 : protocol
 | EF-3.2-3 | inscription | Fiche `{fiche}` | Lire la fiche | La fiche se modifie, mais **refus** de lire la santé : « Réservé à qui consulte le dossier de santé. » |
 | EF-3.2-4 | proche | — | Ouvrir `/registre-usagers` | **Refus** : le registre ne s'ouvre pas. |
 | EF-3.2-5 | intervenant | Fiche `{fiche}`, à domicile au 12, rue de la Mer, Gaspé depuis le 2026-01-05 (addenda no 1, réponse 15; ADR-0172) | Déclarer un milieu sans type, puis « Résidence privée pour aînés (RPA) » chez « Résidence des Pins » depuis le 2026-11-02 | « Domicile » et son adresse au milieu de vie; **refus** : « Choisissez le type de milieu »; l'adresse de la ressource est proposée; « Milieu de vie déclaré : Résidence privée pour aînés (RPA) — Résidence des Pins. »; à l'historique, la RPA en vigueur et le domicile clos. |
+| EF-3.2-6 | intervenant | Dossier de santé `{sante}` (addenda no 1, réponse 40; ADR-0176) | Consigner un suivi « Refus de la personne » sans intervention; puis réaction « Urticaire au tronc », intervention, réaction versée au volet (Tiotropium, Médicament, Modérée) et tâche « Réévaluer la peau demain » | **Refus** : « … appellent une intervention : dites ce qui a été fait. »; puis « Suivi de la médication consigné. », « Écart », « Réaction versée au volet allergique. », « Tâche de suivi ouverte. » |
 
 ### 3.3 — Recherche multicritère · ✅
 
@@ -224,6 +225,7 @@ Reste : format d'archivage à confirmer (question 3.8 : PDF/A, FHIR, CDA); valeu
 | EF-4.1-3 | intervenant | Dossier `{dossier}`, aucun type permis | Lire le bloc de consignation | « Aucun type de note ne vous est permis ». |
 | EF-4.1-4 | intervenant | — | Ouvrir `/regles-de-consignation` | **Refus** : l'écran ne s'ouvre pas. |
 | EF-4.1-5 | intervenant | Dossier de santé `{sante}`; la règle ouvre au champ d'exercice les allergies et les consultations seulement (US-452) | Lire les problèmes, les allergies, la médication | Problèmes et médication lus, sans « Consigner un problème » ni « Consigner un médicament » ni « Arrêter »; « Consigner une allergie » offert. |
+| EF-4.1-6 | intervenant | Dossier de santé `{sante}`, Tiotropium prévu au profil (addenda no 1, réponse 40; ADR-0176) | Documenter la prise prévue sans dose, puis donnée « 1 inhalation »; consigner une prise non donnée « Refus : nausées »; corriger la prise donnée par addendum | **Refus** : « Indiquez le médicament et, selon l'issue, l'heure et la dose, ou le motif. »; « Administration consignée. », la prise prévue « Documentée »; la donnée « Corrigée par addendum », l'addendum et son motif lisibles; la carte dit que le circuit pharmaceutique n'est pas tenu ici. |
 
 Reste : confirmation de l'organisme (D-02) — quels éléments sont des « observations » et quel partage des champs d'exercice il retient; rien n'est semé. La règle par champ d'exercice est éprouvée par EF-4.1-1 et EF-4.1-5.
 

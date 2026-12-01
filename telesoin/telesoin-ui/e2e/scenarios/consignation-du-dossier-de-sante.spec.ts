@@ -76,7 +76,8 @@ test.describe('Dossier de santé sous les règles de consignation (critère 4.1,
     await verifierLEtat(page, 'Dossier de santé — allergies permises');
 
     await page.getByRole('tab', { name: /Médication/ }).click();
-    await expect(page.getByText('Tiotropium 18 µg, inhalateur')).toBeVisible();
+    // Aussi lu à la carte de la médication en SAD (ADR-0176) : le premier est celui du volet.
+    await expect(page.getByText('Tiotropium 18 µg, inhalateur').first()).toBeVisible();
     await expect(page.getByRole('button', { name: 'Consigner un médicament' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: /Arrêter/ })).toHaveCount(0);
     await verifierLEtat(page, 'Dossier de santé — médication en lecture seule');
