@@ -64,6 +64,7 @@ Reste : —
 | EF-7.4-1 | pilote | File des écarts du 18 au 24 nov. | Ouvrir `/services-rendus` | « Sans autorisation… », « Service qui n'a pas été entièrement réalisé »; facturé : « Facture F-2026-11 de EÉSAD de la Côte, ligne 1 : Quantité facturée au-delà de la quantité réalisée »; « Facturé sans occurrence planifiée » : « Aucun service réalisé pour cet usager, ce service et ce jour » |
 | EF-7.4-2 | pilote | idem | Période du 25 au 24 nov., Afficher | **Refus** : « La période va du premier au dernier jour, 31 jours au plus. » |
 | EF-7.4-3 | intervenant | `VISITE` autorisée, à confirmer | Lire les écarts; confirmer « Non réalisé », motif « Usager absent » | Avant : « Aucun écart : autorisé, planifié et rendu concordent. »; après : « Service qui n'a pas été entièrement réalisé » |
+| EF-7.4-4 | intervenant | Fiche de Sophie Boucher (`/usagers/9629ae7d…/fiche`), en allocation directe : 10 h par semaine d'aide à domicile autorisées depuis le 2026-09-01, décision D-2026-090 (addenda no 1, réponse 27; ADR-0174) | Lire la carte « Heures autorisées en allocation directe (CES/AAD) »; enregistrer une saisie vide; inscrire 4 h par semaine de soins infirmiers valides du 2026-11-01, décision D-2026-118 du 2026-10-28 | Les 10 h « En vigueur » avec leur décision; « ni importées ni versées à I-CLSC »; aucun champ d'heures effectuées; **refus** : « Indiquez le nombre d'heures… »; « Heures autorisées inscrites : 4 h par semaine — Soins infirmiers. » |
 
 ### 7.5 ✅ Correction journalisée et soumise à approbation
 Reste : — (la journalisation des actes `PROPOSER_UNE_CORRECTION_DE_SERVICE` / `DECIDER_D_UNE_CORRECTION_DE_SERVICE` est prouvée côté serveur; l'interface montre l'auteur, la date et le motif de chaque version).
@@ -121,6 +122,7 @@ Reste : provisionnement et licences des comptes partenaires (Q-8.2/8.3) ⛔. Les
 | EF-8.3-4 | pilote | Types semés EÉSAD et RPA | Ouvrir « Inscrire un partenaire »; lire les types | Types « … (EÉSAD) » et « Résidence privée pour aînés (RPA) » offerts |
 | EF-8.3-5 | administration | L'EÉSAD réglée, la RI jamais réglée (simulé) | Ouvrir `/regles-des-types-de-partenaires`; choisir la RI | « Un type que vous n'avez pas réglé n'ouvre rien »; la RI « n'a jamais été réglé », aucune plage d'accès |
 | EF-8.3-6 | partenaire | Le type du partenaire n'ouvre que les orientations (ADR-0141, simulé) | Ouvrir le portail | « Demandes orientées » seulement : ni « Écrire », ni « Signaler », ni visites à confirmer, disponibilités ou documents partagés |
+| EF-8.3-7 | intervenant | Fiche de Sophie Boucher : 10 h par semaine d'aide à domicile autorisées en allocation directe (AAD, anciennement CES; addenda no 1, réponses 27 et 37; ADR-0174) | « Remplacer » les 10 h; 200 h, puis 15 h valides du 2026-11-15, décision du 2026-11-10 | Le formulaire reprend les 10 h; **refus** : « On n'autorise pas plus d'heures que la période n'en compte. »; à l'historique, 15 h par semaine et les 10 h « Remplacée par une décision plus récente », qui ne se remplacent plus |
 
 ### 8.4 🟡 Échanges bidirectionnels, statuts, acceptations/refus, commentaires, pièces jointes, disponibilités
 Reste : règle d'intégration des pièces déposées et **antivirus réel** (D-11, ADR-0089); API de système à système (QR-29).
@@ -277,12 +279,12 @@ Défauts de l'application révélés et corrigés en chemin :
 | 7.1 | ✅ | EF-7.1-1 à 4 | ✅ réussi |
 | 7.2 | ✅ | EF-7.2-1 à 3 | ✅ réussi |
 | 7.3 | ✅ | EF-7.3-1 à 4 | ✅ réussi |
-| 7.4 | ✅ | EF-7.4-1 à 3 | ✅ réussi |
+| 7.4 | ✅ | EF-7.4-1 à 4 | ✅ réussi |
 | 7.5 | ✅ | EF-7.5-1 à 3 | ✅ réussi |
 | 7.6 | 🟡 | EF-7.6-1 à 7 | ✅ réussi |
 | 8.1 | ✅ | EF-8.1-1 à 4 | ✅ réussi |
 | 8.2 | 🟡 | EF-8.2-1 à 5 | ✅ réussi |
-| 8.3 | 🟡 | EF-8.3-1 à 6 | ✅ réussi |
+| 8.3 | 🟡 | EF-8.3-1 à 7 | ✅ réussi |
 | 8.4 | 🟡 | EF-8.4-1 à 4, EF-8.4-6, EF-8.4-5 (NA) | ✅ réussi + NA vérifié à la matrice |
 | 8.5 | 🟡 | EF-8.5-1 à 4, EF-8.5-5 (NA) | ✅ réussi + NA vérifié à la matrice |
 | 8.6 | ✅ | EF-8.6-1 à 3, EF-8.6-4 (NA) | ✅ réussi + NA vérifié à la matrice |

@@ -165,3 +165,35 @@ test.describe('Consignes de sécurité (critère 3.5)', () => {
       .not.toContainText('Chien non attaché');
   });
 });
+
+test.describe('Heures autorisées CES/AAD au dossier (addenda 1, Q27 et Q37; ADR-0174)', () => {
+  const CARTE = 'Heures autorisées en allocation directe (CES/AAD)';
+
+  test('se lisent, s’inscrivent et se remplacent dans le flux, sans heure effectuée, aux quatre largeurs', async ({ page }) => {
+    await ouvrir(page, 'intervenant', FICHE);
+    const carte = page.getByRole('region', { name: CARTE });
+    await expect(carte).toContainText('10 h par semaine — Aide à domicile');
+    await expect(carte).toContainText('ni importées ni versées à I-CLSC');
+    await expect(carte.getByLabel(/ffectu/)).toHaveCount(0);
+    await verifierLEtat(page, 'Fiche — heures autorisées');
+
+    await carte.getByRole('button', { name: 'Inscrire des heures autorisées' }).click();
+    await carte.getByRole('button', { name: 'Enregistrer les heures autorisées' }).click();
+    await expect(carte.getByRole('alert')).toContainText("Indiquez le nombre d'heures");
+    await verifierLEtat(page, 'Fiche — heures autorisées en saisie, incomplète');
+    await carte.getByRole('button', { name: 'Annuler' }).click();
+
+    await carte.getByRole('button', { name: "Remplacer l'autorisation de 10 h par semaine (Aide à domicile)" }).click();
+    await expect(carte.getByLabel("Nombre d'heures")).toHaveValue('10');
+    await carte.getByLabel("Nombre d'heures").fill('15');
+    await carte.getByLabel('Valide du').fill('2026-11-15');
+    await carte.getByLabel('Décision rendue le').fill('2026-11-10');
+    await verifierLEtat(page, 'Fiche — remplacement en saisie');
+    await carte.getByRole('button', { name: 'Enregistrer les heures autorisées' }).click();
+    await expect(page.getByText('Heures autorisées inscrites : 15 h par semaine — Aide à domicile.').first()).toBeVisible();
+    await page.getByRole('button', { name: 'Fermer le message' }).click();
+    const historique = carte.getByRole('list', { name: 'Historique des heures autorisées' });
+    await expect(historique.getByRole('listitem').last()).toContainText('Remplacée par une décision plus récente');
+    await verifierLEtat(page, 'Fiche — heures autorisées remplacées');
+  });
+});

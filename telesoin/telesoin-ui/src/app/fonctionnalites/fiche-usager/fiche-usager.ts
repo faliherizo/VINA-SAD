@@ -8,6 +8,7 @@ import { Horloge } from '../../noyau/horloge';
 import { Notifications } from '../../noyau/notifications';
 import { BandeauConsignes } from '../../partage/bandeau-consignes';
 import { ExportDuDossier } from './export-du-dossier';
+import { HeuresAutorisees } from './heures-autorisees';
 import { MilieuDeVie } from './milieu-de-vie';
 import { DossierDeSante } from '../../partage/modeles-sante';
 import {
@@ -33,8 +34,9 @@ import { LIBELLES_SERVICE_CONSIGNES } from '../../partage/libelles-service-consi
 /**
  * Fiche usager SAD (critères 3.2 à 3.5 du Devis, ADR-0026) : une synthèse unique — identité,
  * coordonnées, adresses et lieu de prestation, personnes-ressources, préférences, langue,
- * identifiants sources, allergies et problèmes de santé —, le milieu de vie (ADR-0172), les consignes
- * de sécurité mises en évidence, et l'accès à l'historique de la fiche.
+ * identifiants sources, allergies et problèmes de santé —, le milieu de vie (ADR-0172), les heures
+ * autorisées en allocation directe (ADR-0174), les consignes de sécurité mises en évidence, et l'accès
+ * à l'historique de la fiche.
  *
  * <p>Les formulaires s'ouvrent dans le flux de la page, à la place de ce qu'ils modifient : aucun
  * panneau ne recouvre la fiche. Ce qui ne relève pas de la permission de la personne est dit, non
@@ -43,15 +45,20 @@ import { LIBELLES_SERVICE_CONSIGNES } from '../../partage/libelles-service-consi
 @Component({
   selector: 'ts-fiche-usager',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DateRegionale, FormsModule, RouterLink, BandeauConsignes, ExportDuDossier, MilieuDeVie],
+  imports: [DateRegionale, FormsModule, RouterLink, BandeauConsignes, ExportDuDossier, MilieuDeVie, HeuresAutorisees],
   styles: `
     .ts-carte + .ts-carte,
-    ts-milieu-de-vie + .ts-carte {
+    ts-milieu-de-vie + .ts-carte,
+    ts-heures-autorisees + .ts-carte {
       margin-top: var(--ts-espace-5);
     }
 
-    /* La carte du milieu de vie (ADR-0172) s'espace comme les autres : son hôte est un bloc du flux. */
-    ts-milieu-de-vie {
+    /*
+     * Les cartes du milieu de vie (ADR-0172) et des heures autorisées (ADR-0174) s'espacent comme les autres : leur
+     * hôte est un bloc du flux.
+     */
+    ts-milieu-de-vie,
+    ts-heures-autorisees {
       display: block;
       margin-top: var(--ts-espace-5);
     }
@@ -533,6 +540,8 @@ import { LIBELLES_SERVICE_CONSIGNES } from '../../partage/libelles-service-consi
       </section>
 
       <ts-milieu-de-vie [usager]="identifiant()" [adresseDePrestation]="adresseDePrestation(vue)" />
+
+      <ts-heures-autorisees [usager]="identifiant()" />
 
       <section class="ts-carte" aria-labelledby="titre-sante">
         <div class="ts-carte__entete">

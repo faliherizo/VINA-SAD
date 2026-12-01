@@ -4,8 +4,8 @@ import referentiels from '../exigences/donnees/referentiels.json' with { type: '
 
 /**
  * Doublure de la fiche usager SAD (lot B1, critères 3.2 à 3.5, ADR-0026) : fiche synthèse, historique,
- * recherche multicritère, consignes de sécurité et milieu de vie (ADR-0172), avec un état propre à la page que
- * les écritures modifient et que les lectures relisent — comme le serveur.
+ * recherche multicritère, consignes de sécurité, milieu de vie (ADR-0172) et heures autorisées CES/AAD (ADR-0174), avec
+ * un état propre à la page que les écritures modifient et que les lectures relisent — comme le serveur.
  *
  * <p>Reprend les règles du serveur qui se voient à l'écran : version vérifiée (une saisie périmée est
  * refusée), historique en ajout seul avec valeurs avant et après, consigne retirée une seule fois et
@@ -201,6 +201,7 @@ export async function simulerLaFicheUsager(page: Page): Promise<void> {
   });
 
   await simulerLeMilieuDeVie(page);
+  await simulerLesHeuresAutorisees(page);
 }
 
 /** La RPA du répertoire des partenaires que la doublure propose (ADR-0172). */
@@ -272,6 +273,81 @@ async function simulerLeMilieuDeVie(page: Page): Promise<void> {
     declarations.push({ identifiant: `b5580000-0000-4000-8000-00000000010${declarations.length + 1}`,
       type: choix('milieu-de-vie', type.code), ressource, precision: saisie['precision'] ?? null, adresse,
       depuis: String(saisie['depuis']), declarePar: 'inf.tremblay', declareLe: new Date().toISOString() });
+    await route.fulfill({ status: 201, json: vue() });
+  });
+}
+
+interface AutorisationSimulee {
+  identifiant: string;
+  heures: number;
+  periodicite: 'SEMAINE' | 'MOIS';
+  service: ReturnType<typeof choix>;
+  besoins: string | null;
+  du: string;
+  au: string | null;
+  decideeLe: string;
+  reference: string | null;
+  remplace: string | null;
+  inscritePar: string;
+  inscriteLe: string;
+}
+
+/**
+ * Les heures autorisées en allocation directe (CES/AAD) au dossier (addenda 1, Q27; ADR-0174), selon les règles du
+ * serveur qui se voient à l'écran : pas plus d'heures que la période n'en compte; une décision nouvelle remplace une
+ * autorisation, qui reste à l'historique; une autorisation ne se remplace qu'une fois. Aucune heure effectuée.
+ */
+async function simulerLesHeuresAutorisees(page: Page): Promise<void> {
+  const autorisations: AutorisationSimulee[] = [{
+    identifiant: 'b5590000-0000-4000-8000-000000000101', heures: 10, periodicite: 'SEMAINE',
+    service: choix('service-offert', 'AIDE_A_DOMICILE'), besoins: 'Aide au bain', du: '2026-09-01', au: null,
+    decideeLe: '2026-08-25', reference: 'D-2026-090', remplace: null, inscritePar: 'agent.inscription',
+    inscriteLe: '2026-08-26T14:00:00Z',
+  }];
+  const plafonds = { SEMAINE: 168, MOIS: 744 };
+
+  const etat = (autorisation: AutorisationSimulee) => {
+    if (autorisations.some((autre) => autre.remplace === autorisation.identifiant)) return 'REMPLACEE';
+    if (AUJOURDHUI < autorisation.du) return 'A_VENIR';
+    return autorisation.au && autorisation.au < AUJOURDHUI ? 'ECHUE' : 'EN_VIGUEUR';
+  };
+
+  const vue = () => {
+    const historique = [...autorisations]
+      .sort((a, b) => b.du.localeCompare(a.du) || b.inscriteLe.localeCompare(a.inscriteLe))
+      .map((autorisation) => ({ ...autorisation, etat: etat(autorisation),
+        remplaceePar: autorisations.find((autre) => autre.remplace === autorisation.identifiant)?.identifiant ?? null }));
+    return { usager: USAGER_DE_LA_FICHE, enVigueur: historique.filter((une) => une.etat === 'EN_VIGUEUR'), historique };
+  };
+
+  await page.route('**/api/registre-usagers/*/heures-autorisees', async (route) => {
+    const usager = decodeURIComponent(new URL(route.request().url()).pathname.split('/')[3] ?? '');
+    if (usager !== USAGER_DE_LA_FICHE) {
+      await route.fulfill({ json: { usager, enVigueur: [], historique: [] } });
+      return;
+    }
+    if (route.request().method() !== 'POST') {
+      await route.fulfill({ json: vue() });
+      return;
+    }
+    const saisie = (route.request().postDataJSON() ?? {}) as Record<string, string | null>;
+    const periodicite = saisie['periodicite'] === 'MOIS' ? 'MOIS' : 'SEMAINE';
+    const heures = Number(saisie['heures']);
+    if (heures > plafonds[periodicite]) {
+      await route.fulfill({ status: 422, json: { detail: "On n'autorise pas plus d'heures que la période n'en compte." } });
+      return;
+    }
+    if (saisie['remplace'] && autorisations.some((autre) => autre.remplace === saisie['remplace'])) {
+      await route.fulfill({ status: 422,
+        json: { detail: 'Cette autorisation est déjà remplacée : remplacez la plus récente.' } });
+      return;
+    }
+    const service = valeurs['service-offert'].find((valeur) => valeur.id === saisie['service']) as Valeur;
+    autorisations.push({ identifiant: `b5590000-0000-4000-8000-00000000010${autorisations.length + 2}`, heures,
+      periodicite, service: choix('service-offert', service.code), besoins: saisie['besoins'] ?? null,
+      du: String(saisie['du']), au: saisie['au'] ?? null, decideeLe: String(saisie['decideeLe']),
+      reference: saisie['reference'] ?? null, remplace: saisie['remplace'] ?? null, inscritePar: 'inf.tremblay',
+      inscriteLe: new Date().toISOString() });
     await route.fulfill({ status: 201, json: vue() });
   });
 }
