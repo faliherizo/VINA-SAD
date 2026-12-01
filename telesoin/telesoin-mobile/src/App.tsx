@@ -31,6 +31,7 @@ import { passerelleDeLAppareil } from './intervenant/notifications-de-l-appareil
 import { activerLesNotificationsPoussees } from './intervenant/notifications-poussees';
 import { Messagerie } from './ecrans/Messagerie';
 import { MonCompte } from './ecrans/MonCompte';
+import { MesConsentements } from './ecrans/MesConsentements';
 import { BarreDOnglets, Onglet, moduleAMontrer, ongletsOfferts, useDisposition } from './navigation';
 import {
   appelAAnnoncer,
@@ -46,6 +47,7 @@ import {
 import { UsagerAccessible } from './services/contrats';
 import { estAccompagnant } from './local/accompagnement';
 import { messagerieAMontrer } from './local/messagerie-offerte';
+import { consentementsOfferts } from './local/mes-consentements';
 import { fermerLaSession, ouvrirLaSession, restaurerLaSession, Session } from './services/session';
 import { VEILLE_DE_REVOCATION, etatDeLaSessionCourante, fermerLaSessionServeur } from './services/api';
 import { effacerLAppareil } from './local/etat-de-session';
@@ -118,6 +120,8 @@ function Application() {
    * liste n'a pas pu être lue, sinon les personnes que le serveur lui ouvre.
    */
   const [choixDePersonne, setChoixDePersonne] = useState<readonly UsagerAccessible[] | null | undefined>(undefined);
+  /** « Mes consentements » ouvert depuis « Mon compte » (Devis 16.18); refermé à chaque nouvelle session. */
+  const [consentementsOuverts, setConsentementsOuverts] = useState(false);
   /** `undefined` tant que l'offre est en route; `null` si elle n'a pas pu être lue (FONC-T06). */
   const [modulesOfferts, setModulesOfferts] = useState<ReadonlySet<string> | null | undefined>(undefined);
   /*
@@ -356,6 +360,7 @@ function Application() {
     await fermerLaSession();
     setSession(null);
     setChoixDePersonne(undefined);
+    setConsentementsOuverts(false);
     setOngletActif('taches');
     setMessagesNonLus(0);
     setFichesNonLues(0);
@@ -391,6 +396,7 @@ function Application() {
     setAvisDEffacement(false);
     // Un choix de personne resté ouvert avant une révocation ou un effacement ne survit pas à la session suivante.
     setChoixDePersonne(undefined);
+    setConsentementsOuverts(false);
     setSession(choisie);
   }, [tournee]);
 
@@ -483,6 +489,15 @@ function Application() {
     );
   }
 
+  if (consentementsOuverts) {
+    return (
+      <SafeAreaView style={styles.racine}>
+        <StatusBar style="auto" />
+        <MesConsentements onRevenir={() => setConsentementsOuverts(false)} />
+      </SafeAreaView>
+    );
+  }
+
   // Type non vide : la barre garde toujours un onglet affichable, ce qui évite un écran blanc
   // si `ongletActif` désignait une clé disparue.
   const compte: Onglet = {
@@ -495,6 +510,11 @@ function Application() {
         session={session}
         onDeconnexion={() => void deconnecter()}
         onChangerDePersonne={estAccompagnant(session.roles) ? () => void changerDePersonne() : undefined}
+        onOuvrirMesConsentements={
+          consentementsOfferts(session.roles, session.identifiantUtilisateur, session.identifiantUsager)
+            ? () => setConsentementsOuverts(true)
+            : undefined
+        }
       />
     ),
   };

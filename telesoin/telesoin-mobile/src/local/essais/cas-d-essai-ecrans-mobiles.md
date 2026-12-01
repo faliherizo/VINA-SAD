@@ -58,3 +58,27 @@
 | PA-05 | Idem, serveur injoignable | « Changer de personne accompagnée » | « La liste des personnes … vient du serveur, qui ne répond pas … », annoncé; « Revenir » ramène au compte |
 | PA-06 | Choix ouvert | « Revenir » | Retour aux onglets, sur la même personne |
 | PA-07 | Chaque état ci-dessus | — | axe-core sans violation; aucun débordement ni recouvrement à 390 × 844 et 844 × 390; cibles ≥ 44 px |
+
+## Mes consentements — l'usager se prononce depuis son téléphone (Devis 16.18)
+
+Même sémantique et mêmes adresses que « Mes consentements » de l'espace web (US-472) :
+`GET`/`POST /api/registre-usagers/{usager}/mes-consentements`. Chaque choix est une déclaration de plus, datée; le moyen
+(« Par l'usager, depuis son espace ») et le texte de référence sont fixés par le serveur. Essais unitaires :
+`mes-consentements.test.ts` (ce répertoire), MC-01 à MC-07 et MC-09 à MC-12. MC-08 et MC-13 relèvent du rendu :
+non éprouvés sur appareil (⛔ E-21), ni encore ajoutés à `etats-des-ecrans-mobiles.spec.ts`.
+
+| Cas | Situation de départ | Geste | Résultat attendu |
+|---|---|---|---|
+| MC-01 | Compte usager, son propre dossier | Ouvrir « Mon compte » | Bouton « Mes consentements »; aucun pour un proche, un milieu de vie, un intervenant, ni pour l'usager qui consulte un autre dossier |
+| MC-02 | Finalité active, jamais déclarée | Ouvrir « Mes consentements » | « Vous ne vous êtes pas prononcé »; « J'accepte » et « Je refuse » |
+| MC-03 | Finalité acceptée | — | « Vous avez accepté depuis le <date> »; seul « Je retire mon accord » |
+| MC-04 | Finalité refusée ou accord retiré | — | La position et sa date; seul « J'accepte » |
+| MC-05 | Finalité désactivée par l'établissement, avec historique | — | Affichée avec « n'est plus demandé », sans bouton; désactivée sans historique : absente |
+| MC-06 | Trois déclarations sur une finalité | Lire l'historique | Une ligne par déclaration, la plus récente d'abord : date, geste écrit en toutes lettres, moyen, motif s'il y en a un |
+| MC-07 | Lecteur d'écran | Parcourir les boutons | Chaque bouton annonce « <action> : <finalité> », non le seul verbe |
+| MC-08 | Choix accepté par le serveur | Toucher un choix | « Votre choix est inscrit à votre dossier. » annoncé poliment; la liste est relue |
+| MC-09 | Serveur qui refuse avec une explication (422, 403) | Toucher un choix | L'explication du serveur (« detail »), telle quelle, annoncée (`alert`) sous la finalité |
+| MC-10 | Serveur qui refuse sans explication | Toucher un choix | « Votre choix n'a pas été inscrit … »; jamais un code seul |
+| MC-11 | Réseau absent | Ouvrir l'écran, ou toucher un choix | L'écran dit que les choix s'inscrivent en ligne seulement et que rien n'est gardé pour partir plus tard; aucun choix n'est mis en file |
+| MC-12 | Serveur qui refuse la lecture (403, 404) | Ouvrir l'écran | « Ces consentements ne s'affichent qu'à la personne suivie elle-même. »; « Revenir au compte » |
+| MC-13 | Chaque état ci-dessus | — | Position écrite en toutes lettres (jamais par la seule couleur); cibles ≥ 44 px (boutons de 56 points); contraste des jetons du thème |
