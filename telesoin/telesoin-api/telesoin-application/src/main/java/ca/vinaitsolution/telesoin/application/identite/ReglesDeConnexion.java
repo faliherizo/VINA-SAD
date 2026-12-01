@@ -18,6 +18,7 @@ public class ReglesDeConnexion {
     private final SourceDesPolitiquesDAuthentification politiques;
     private final DepotAccesLocaux accesLocaux;
     private final boolean secondFacteurImpose;
+    private final SuspensionDuSecondFacteur suspension;
 
     /**
      * @param secondFacteurImpose faux seulement en développement et en essai, où les comptes de
@@ -26,9 +27,16 @@ public class ReglesDeConnexion {
      */
     public ReglesDeConnexion(SourceDesPolitiquesDAuthentification politiques, DepotAccesLocaux accesLocaux,
                              boolean secondFacteurImpose) {
+        this(politiques, accesLocaux, secondFacteurImpose, SuspensionDuSecondFacteur.AUCUNE);
+    }
+
+    /** Avec une suspension datée de l'obligation, décidée par l'exploitation. */
+    public ReglesDeConnexion(SourceDesPolitiquesDAuthentification politiques, DepotAccesLocaux accesLocaux,
+                             boolean secondFacteurImpose, SuspensionDuSecondFacteur suspension) {
         this.politiques = politiques;
         this.accesLocaux = accesLocaux;
         this.secondFacteurImpose = secondFacteurImpose;
+        this.suspension = suspension;
     }
 
     public PolitiqueDAuthentification politiqueDe(CompteUtilisateur compte) {
@@ -42,9 +50,13 @@ public class ReglesDeConnexion {
                 .orElse(false);
     }
 
-    /** Le second facteur est-il imposé à ce compte, en cet instant ? */
+    /**
+     * Le second facteur est-il imposé à ce compte, en cet instant ? Une suspension en cours n'en dispense que
+     * l'enrôlement : un facteur déjà actif continue de se vérifier à la connexion.
+     */
     public boolean imposeLeSecondFacteur(CompteUtilisateur compte, Instant maintenant) {
         return secondFacteurImpose
+                && !suspension.estEnCoursA(maintenant)
                 && PolitiqueDAuthentification.imposeLeSecondFacteur(compte.roles(), accesLocalEnVigueur(compte, maintenant));
     }
 }

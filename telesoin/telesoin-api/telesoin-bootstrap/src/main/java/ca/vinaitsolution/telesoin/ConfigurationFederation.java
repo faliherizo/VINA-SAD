@@ -9,6 +9,7 @@ import ca.vinaitsolution.telesoin.application.identite.OuvrirUneSession;
 import ca.vinaitsolution.telesoin.application.identite.PolitiquesParParametres;
 import ca.vinaitsolution.telesoin.application.identite.ReglesDeConnexion;
 import ca.vinaitsolution.telesoin.application.identite.SeConnecterParFederation;
+import ca.vinaitsolution.telesoin.application.identite.SuspensionDuSecondFacteur;
 import ca.vinaitsolution.telesoin.application.plateforme.ParametresDEtablissement;
 import ca.vinaitsolution.telesoin.domain.identite.CoffreDeSecrets;
 import ca.vinaitsolution.telesoin.domain.identite.DepotAccesLocaux;
@@ -26,7 +27,12 @@ import ca.vinaitsolution.telesoin.infrastructure.securite.ValidationDuJetonDIden
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Arrays;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -44,6 +50,7 @@ import org.springframework.web.client.RestClient;
 @Configuration
 public class ConfigurationFederation {
 
+    private static final Logger JOURNAL = LoggerFactory.getLogger(ConfigurationFederation.class);
     private static final Duration DELAI_MAXIMAL = Duration.ofSeconds(15);
 
     @Bean
@@ -72,12 +79,35 @@ public class ConfigurationFederation {
     @Bean
     public ReglesDeConnexion reglesDeConnexion(ParametresDEtablissement parametres, DepotAccesLocaux accesLocaux,
                                                @Value("${telesoin.securite.second-facteur-impose:true}")
-                                               boolean secondFacteurImpose, Environment environnement) {
+                                               boolean secondFacteurImpose, Environment environnement,
+                                               @Value("${telesoin.securite.second-facteur-suspendu-jusqua:}")
+                                               String suspenduJusqua, Clock horloge) {
         if (!secondFacteurImpose && Arrays.asList(environnement.getActiveProfiles()).contains("prod")) {
             throw new IllegalStateException("telesoin.securite.second-facteur-impose=false est refusé en "
                     + "production : le devis 18.5 impose le second facteur aux comptes privilégiés.");
         }
-        return new ReglesDeConnexion(new PolitiquesParParametres(parametres), accesLocaux, secondFacteurImpose);
+        return new ReglesDeConnexion(new PolitiquesParParametres(parametres), accesLocaux, secondFacteurImpose,
+                suspension(suspenduJusqua, horloge));
+    }
+
+    /*
+     * Suspension datée de l'enrôlement imposé (TELESOIN_SECOND_FACTEUR_SUSPENDU_JUSQUA) : une date — l'obligation
+     * revient à minuit, heure de Québec, au soir de ce jour — ou un instant ISO. Au-delà de 14 jours, le démarrage
+     * échoue; tant qu'elle court, le journal le dit à chaque démarrage.
+     */
+    static SuspensionDuSecondFacteur suspension(String suspenduJusqua, Clock horloge) {
+        if (suspenduJusqua == null || suspenduJusqua.isBlank()) {
+            return SuspensionDuSecondFacteur.AUCUNE;
+        }
+        String valeur = suspenduJusqua.strip();
+        Instant echeance = valeur.contains("T") ? Instant.parse(valeur)
+                : LocalDate.parse(valeur).plusDays(1).atStartOfDay(ZoneId.of("America/Toronto")).toInstant();
+        SuspensionDuSecondFacteur suspension = SuspensionDuSecondFacteur.jusqua(echeance, horloge.instant());
+        if (suspension.estEnCoursA(horloge.instant())) {
+            JOURNAL.warn("Second facteur imposé SUSPENDU jusqu'au {} (TELESOIN_SECOND_FACTEUR_SUSPENDU_JUSQUA) : "
+                    + "les comptes privilégiés se connectent sans l'enrôler d'ici là.", echeance);
+        }
+        return suspension;
     }
 
     @Bean

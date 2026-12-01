@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
@@ -98,14 +98,22 @@ export class ServiceSecondFacteur {
     this.codesRemis.set(null);
   }
 
-  private async tenter(action: () => Promise<void>, messageDEchec?: string): Promise<void> {
+  /**
+   * @param messageDuRefus message d'un refus métier (422) — un code qui ne correspond pas. Toute autre erreur
+   *                       (session expirée, panne) dit seulement que l'opération n'a pas abouti : l'attribuer au code
+   *                       ferait chercher la faute au mauvais endroit.
+   */
+  private async tenter(action: () => Promise<void>, messageDuRefus?: string): Promise<void> {
     this.enCoursCourant.set(true);
     this.echecCourant.set(null);
     try {
       await action();
-    } catch {
+    } catch (echec) {
+      const refusMetier = echec instanceof HttpErrorResponse && echec.status === 422;
       this.echecCourant.set(
-        messageDEchec ?? this.t('ecran.service-second-facteur.l-operation-n-a-pas-abouti-reessayez'),
+        refusMetier && messageDuRefus
+          ? messageDuRefus
+          : this.t('ecran.service-second-facteur.l-operation-n-a-pas-abouti-reessayez'),
       );
     } finally {
       this.enCoursCourant.set(false);

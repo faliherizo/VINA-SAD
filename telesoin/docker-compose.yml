@@ -157,6 +157,8 @@ services:
       # démonstration — comptes, établissements SQ-CN et SQ-AT avec tous leurs modules (migration 205). La production
       # (Helm) ne le charge pas; « production » seul ici donnerait une base vide de toute démonstration.
       TELESOIN_CONTEXTES_BD: ${TELESOIN_CONTEXTES_BD:-production,demo}
+      # Devis 18.5 : suspension datée de l'enrôlement au second facteur (AAAA-MM-JJ, 14 jours au plus); vide : aucune.
+      TELESOIN_SECOND_FACTEUR_SUSPENDU_JUSQUA: ${TELESOIN_SECOND_FACTEUR_SUSPENDU_JUSQUA:-}
       # Devis 16.9 (ADR-0116) : certificat de la base vérifié, nom compris (verify-full); le profil prod refuse le clair.
       TELESOIN_BD_URL: jdbc:postgresql://base:5432/${TELESOIN_BD_NOM:-telesoin}?sslmode=verify-full&sslrootcert=${TELESOIN_BD_AUTORITE:-/certificats/ca.crt}
       # Devis 18.11 (ADR-0114) : l'API s'exécute sous un compte qui ne possède rien — ni DDL, ni désactivation de la

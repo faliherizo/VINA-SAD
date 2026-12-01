@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, effect, inject, signal } from '@angular/core';
 
+import { codeQrDe } from './code-qr';
 import { ServiceSecondFacteur } from './service-second-facteur';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_SECOND_FACTEUR } from './libelles-second-facteur';
@@ -8,11 +9,10 @@ import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
 /**
  * Second facteur d'authentification, réglé par chacun pour lui-même.
  *
- * <p>Le secret est présenté <strong>à recopier</strong>, non sous forme de code graphique. Ce n'est
- * pas un renoncement : un code graphique que nous ne saurions pas relire serait invérifiable, et
- * un code faux qui s'affiche joliment coûte plus qu'un secret qu'on tape. Toutes les applications
- * d'authentification acceptent la saisie manuelle ; le secret est donc groupé par quatre, comme on
- * lit un numéro.
+ * <p>Le secret est présenté en <strong>code QR</strong>, et en texte groupé par quatre pour la saisie
+ * à la main (ADR-0168). Le code QR n'était d'abord pas offert, faute de pouvoir le relire : un essai
+ * le décode désormais et exige qu'il redonne exactement l'adresse d'enrôlement. Recopier trente-deux
+ * caractères échouait trop souvent — un « O » pris pour un zéro, un « I » pour un un.
  *
  * <p>L'ordre des étapes n'est pas décoratif : le facteur n'est <em>exigé</em> qu'après avoir été
  * confirmé. Une personne qui s'arrête en chemin — application refermée, secret mal recopié — se
@@ -47,7 +47,14 @@ import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
 
           @if (service.amorce(); as amorce) {
             <p class="explication">
+              {{ t('ecran.second-facteur.scannez-le-code-qr') }}
+            </p>
+            @if (codeQr(); as image) {
+              <img class="code-qr" [src]="image" width="220" height="220" [alt]="t('ecran.second-facteur.code-qr-alternative')" />
+            }
+            <p class="explication">
               {{ t('ecran.second-facteur.dans-votre-application-d-authentification') }}
+              {{ t('ecran.second-facteur.lettres-o-et-i') }}
             </p>
             <p class="secret ts-chiffres" [attr.aria-label]="t('ecran.second-facteur.cle-a-recopier')">{{ groupe(amorce.secret) }}</p>
 
@@ -136,6 +143,18 @@ import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
       max-width: 66ch;
     }
 
+    .code-qr {
+      display: block;
+      width: 220px;
+      max-width: 100%;
+      height: auto;
+      margin: 0 0 var(--ts-espace-4);
+      /* Fond blanc et marge : un lecteur de code QR exige le contraste, en thème sombre aussi. */
+      background: #ffffff;
+      padding: var(--ts-espace-2);
+      border-radius: var(--ts-rayon-m);
+    }
+
     .secret {
       margin: 0 0 var(--ts-espace-4);
       padding: var(--ts-espace-3) var(--ts-espace-4);
@@ -176,6 +195,27 @@ export class SecondFacteur implements OnInit {
 
   private readonly codeSaisi = signal('');
   protected readonly code = this.codeSaisi.asReadonly();
+
+  /**
+   * L'adresse d'enrôlement en code QR, produite dans le navigateur : la clé ne quitte pas la page pour un service
+   * de dessin. Recopier trente-deux caractères échouait trop souvent — un « O » lu comme un zéro, un « I » comme
+   * un un —, et l'application rendait alors des codes que le serveur ne pouvait que refuser.
+   */
+  protected readonly codeQr = signal<string | null>(null);
+
+  constructor() {
+    effect(() => {
+      const amorce = this.service.amorce();
+      this.codeQr.set(null);
+      if (amorce) {
+        void codeQrDe(amorce.adresseOtpauth).then((image) => {
+          if (this.service.amorce() === amorce) {
+            this.codeQr.set(image);
+          }
+        });
+      }
+    });
+  }
 
   ngOnInit(): void {
     void this.service.charger();

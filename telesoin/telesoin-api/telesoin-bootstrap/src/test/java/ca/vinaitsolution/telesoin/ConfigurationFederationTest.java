@@ -39,11 +39,12 @@ class ConfigurationFederationTest {
         MockEnvironment production = new MockEnvironment();
         production.setActiveProfiles("prod");
         DepotAccesLocaux accesLocaux = Mockito.mock(DepotAccesLocaux.class);
-        assertThatThrownBy(() -> configuration.reglesDeConnexion(null, accesLocaux, false, production))
+        assertThatThrownBy(() -> configuration.reglesDeConnexion(null, accesLocaux, false, production, "", Clock.systemUTC()))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("18.5");
-        assertThat(configuration.reglesDeConnexion(null, accesLocaux, true, production)).isInstanceOf(
+        assertThat(configuration.reglesDeConnexion(null, accesLocaux, true, production, "", Clock.systemUTC())).isInstanceOf(
                 ReglesDeConnexion.class);
-        assertThat(configuration.reglesDeConnexion(null, accesLocaux, false, new MockEnvironment())).isNotNull();
+        assertThat(configuration.reglesDeConnexion(null, accesLocaux, false, new MockEnvironment(), "",
+                Clock.systemUTC())).isNotNull();
     }
 
     @Test

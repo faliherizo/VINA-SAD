@@ -2,6 +2,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 
+import jsQR from 'jsqr';
+
 import { urlApi } from '../../noyau/configuration';
 import { SecondFacteur } from './second-facteur';
 import { ServiceSecondFacteur } from './service-second-facteur';
@@ -56,6 +58,15 @@ describe('Service du second facteur', () => {
     expect(service.enCours()).toBeFalse();
   });
 
+  it('une autre erreur que le refus du code ne se fait pas passer pour un code faux', async () => {
+    const confirmation = service.confirmer('123456');
+    await new Promise((resolution) => setTimeout(resolution, 0));
+    serveur.expectOne(`${adresse}/confirmation`).flush({}, { status: 403, statusText: 'Refus' });
+    await confirmation;
+    expect(service.echec()).not.toContain('ne correspond pas');
+    expect(service.echec()).toBeTruthy();
+  });
+
   it('renouvelle les codes de secours, et retire le facteur', async () => {
     await repondre(service.renouvelerLesCodesDeSecours(), ['POST', `${adresse}/codes-de-secours`, ['C-3']],
       ['GET', adresse, actif]);
@@ -99,5 +110,43 @@ describe('Service du second facteur', () => {
     requete.flush({}, { status: 422, statusText: 'Refus' });
     await confirmation;
     expect(ecran.code()).toBe('');
+  });
+
+  it('le code QR affiché se relit exactement en l’adresse d’enrôlement, et la clé reste lisible à côté', async () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ imports: [SecondFacteur], providers: [provideHttpClient(), provideHttpClientTesting()] });
+    serveur = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(SecondFacteur);
+    fixture.detectChanges();
+    serveur.expectOne(adresse).flush({ configure: false, actif: false, codesDeSecoursRestants: 0 });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const amorce = {
+      secret: 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP',
+      adresseOtpauth: 'otpauth://totp/VINA+T%C3%89L%C3%89SOIN:exploitation?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP'
+        + '&issuer=VINA+T%C3%89L%C3%89SOIN&period=30&digits=6',
+    };
+    const amorcage = TestBed.inject(ServiceSecondFacteur).amorcer();
+    await new Promise((resolution) => setTimeout(resolution, 0));
+    serveur.expectOne((requete) => requete.method === 'POST' && requete.url === adresse).flush(amorce);
+    await amorcage;
+    let image: HTMLImageElement | null = null;
+    for (let essai = 0; essai < 100 && !image?.src; essai++) {
+      await new Promise((resolution) => setTimeout(resolution, 10));
+      fixture.detectChanges();
+      image = (fixture.nativeElement as HTMLElement).querySelector<HTMLImageElement>('img.code-qr');
+    }
+
+    expect(image!.alt).toContain('La même clé figure en texte');
+    await image!.decode();
+    const toile = document.createElement('canvas');
+    toile.width = image!.naturalWidth;
+    toile.height = image!.naturalHeight;
+    const contexte = toile.getContext('2d')!;
+    contexte.drawImage(image!, 0, 0);
+    const pixels = contexte.getImageData(0, 0, toile.width, toile.height);
+    expect(jsQR(pixels.data, toile.width, toile.height)?.data).toBe(amorce.adresseOtpauth);
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('JBSW Y3DP EHPK 3PXP');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('« Autre compte »');
   });
 });

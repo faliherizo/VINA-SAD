@@ -11,6 +11,12 @@ export const LIBELLES_SECOND_FACTEUR = {
   'ecran.second-facteur.il-fonctionne-la-ou-le-cellulaire-ne-passe-pas':
     '— il fonctionne là où le cellulaire ne passe pas.',
   'ecran.second-facteur.activer-le-second-facteur': 'Activer le second facteur',
+  'ecran.second-facteur.scannez-le-code-qr':
+    "Dans votre application d'authentification (Microsoft Authenticator, Google Authenticator…), ajoutez un compte et scannez ce code QR.",
+  'ecran.second-facteur.code-qr-alternative':
+    'Code QR de votre second facteur. La même clé figure en texte ci-dessous, pour la saisir à la main.',
+  'ecran.second-facteur.lettres-o-et-i':
+    'La clé ne contient que des lettres de A à Z et des chiffres de 2 à 7 : un « O » ou un « I » est une lettre, jamais un zéro ou un un. Dans Microsoft Authenticator, choisissez « Autre compte », puis « Entrer le code manuellement ».',
   'ecran.second-facteur.dans-votre-application-d-authentification':
     "Dans votre application d'authentification, ajoutez un compte et recopiez cette clé. Elle ne sera plus affichée ensuite.",
   'ecran.second-facteur.cle-a-recopier': 'Clé à recopier',

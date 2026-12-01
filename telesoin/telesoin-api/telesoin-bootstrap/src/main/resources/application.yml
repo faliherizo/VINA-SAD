@@ -157,6 +157,9 @@ telesoin:
     # autorisés. Seuls les profils de développement et d'essai le lèvent, pour les comptes de
     # démonstration; le profil « prod » refuse de démarrer s'il est levé.
     second-facteur-impose: true
+    # Suspension DATÉE de l'enrôlement imposé, décidée par l'exploitation (au plus 14 jours; vide : aucune). Passée
+    # l'échéance, l'obligation revient seule. Un facteur déjà actif continue de se vérifier.
+    second-facteur-suspendu-jusqua: ${TELESOIN_SECOND_FACTEUR_SUSPENDU_JUSQUA:}
     # Devis 18.14 : limitation de débit des points d'authentification, par adresse (pulvérisation,
     # bourrage) et par identifiant (force brute). Valeurs de la plateforme : avant l'authentification,
     # l'établissement n'est pas connu.
