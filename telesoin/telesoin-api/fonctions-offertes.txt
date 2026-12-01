@@ -293,6 +293,7 @@ http GET /api/parc
 http GET /api/parc/compteurs
 http GET /api/parc/usagers/{identifiantUsager}
 http GET /api/partenaires
+http GET /api/partenaires-des-plans/usagers/{usager}/plans/{plan}
 http GET /api/partenaires/{partenaire}
 http GET /api/partenaires/{partenaire}/disponibilites
 http GET /api/planification/agenda
@@ -324,6 +325,8 @@ http GET /api/portail-partenaire/disponibilites
 http GET /api/portail-partenaire/pieces
 http GET /api/portail-partenaire/pieces-deposees
 http GET /api/portail-partenaire/pieces/{partage}/contenu
+http GET /api/portail-partenaire/plans
+http GET /api/portail-partenaire/plans/{acces}
 http GET /api/portail-partenaire/services-declares
 http GET /api/profils/moi
 http GET /api/profils/{identifiant}
@@ -599,6 +602,10 @@ http POST /api/parc/{numeroDeSerie}/desinfection
 http POST /api/parc/{numeroDeSerie}/recuperation
 http POST /api/parc/{numeroDeSerie}/remise-en-stock
 http POST /api/partenaires
+http POST /api/partenaires-des-plans/usagers/{usager}/plans/{plan}
+http POST /api/partenaires-des-plans/usagers/{usager}/plans/{plan}/acces/{acces}/retrait
+http POST /api/partenaires-des-plans/usagers/{usager}/plans/{plan}/nominations/{nomination}/acces
+http POST /api/partenaires-des-plans/usagers/{usager}/plans/{plan}/nominations/{nomination}/retrait
 http POST /api/partenaires/{partenaire}/comptes
 http POST /api/partenaires/{partenaire}/comptes/{rattachement}/retrait
 http POST /api/partenaires/{partenaire}/ententes

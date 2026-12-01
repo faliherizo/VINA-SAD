@@ -115,6 +115,10 @@
           "texte": "Sous « Documents partagés », vous trouvez les pièces que l'établissement vous a ouvertes sur vos mandats en cours. « Télécharger » enregistre le document sur votre poste : conservez-le selon votre entente. Un document disparaît de la liste quand l'établissement retire le partage, quand le mandat prend fin ou quand l'usager n'admet plus le partage."
         },
         {
+          "titre": "Lire les plans partagés",
+          "texte": "Sous « Plans partagés, en lecture seule », vous trouvez les plans d'usagers auxquels l'établissement vous a nommé et ouvert l'accès, avec votre rôle et le dernier jour de l'accès. « Lire le plan » montre la version en vigueur : les éléments dont vous êtes responsable, ou le plan complet si l'établissement vous l'a ouvert. Vous ne pouvez rien y modifier; chaque lecture est inscrite au dossier et l'établissement la voit. Un plan disparaît de la liste quand l'accès prend fin ou est retiré, ou quand l'usager n'admet plus le partage."
+        },
+        {
           "titre": "Déclarer un service rendu hors plan",
           "texte": "Sur un mandat en cours, sous « Services rendus hors plan », indiquez le jour du service, sa durée en minutes et ce qui a été fait, puis « Déclarer le service ». Un service se déclare une fois rendu, jamais à l'avance. L'établissement le reconnaît ou le conteste avec un motif; l'état s'affiche à côté du service. Les visites que l'établissement a planifiées se confirment, elles, sous « Visites à confirmer »."
         },

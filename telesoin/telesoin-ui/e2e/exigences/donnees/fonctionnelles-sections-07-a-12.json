@@ -730,6 +730,23 @@
       ]
     },
     {
+      "id": "EF-8.2-6",
+      "critere": "8.2",
+      "titre": "le partenaire nommé au PSI lit le plan en lecture seule — ses éléments seulement — sans rien pouvoir y écrire (addenda 1, Q18)",
+      "compte": "partenaire",
+      "chemin": "/portail-partenaire",
+      "etapes": [
+        {"faire": "voir", "texte": "PSI — maintien à domicile", "dans": {"role": "list", "nom": "Plans partagés avec vous"}},
+        {"faire": "etat", "texte": "plans partagés listés"},
+        {"faire": "cliquer", "nom": "Lire le plan « PSI — maintien à domicile »"},
+        {"faire": "titre", "texte": "PSI — maintien à domicile"},
+        {"faire": "voir", "texte": "Lecture seule : ce plan ne se modifie que par l’établissement."},
+        {"faire": "voir", "texte": "Hygiène assurée deux fois par semaine"},
+        {"faire": "nePasVoir", "texte": "Repas livrés cinq jours par semaine"},
+        {"faire": "etat", "texte": "plan lu en lecture seule"}
+      ]
+    },
+    {
       "id": "EF-8.3-1",
       "critere": "8.3",
       "titre": "le partenaire n’ouvre ni le registre des usagers ni le répertoire",

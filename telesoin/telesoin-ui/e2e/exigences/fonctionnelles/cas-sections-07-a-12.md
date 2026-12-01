@@ -110,6 +110,7 @@ Reste : provisionnement et licences des comptes partenaires (Q-8.2/8.3); liste d
 | EF-8.2-3 | intervenant | — | Ouvrir `/portail-partenaire` | **Refus** : « Écran non accessible » |
 | EF-8.2-4 | partenaire | Compte non rattaché à un partenaire actif (simulé) | Ouvrir le portail | **Refus** du serveur affiché : « Votre compte n'est rattaché à aucun partenaire actif dont le type ouvre le portail… »; aucune demande listée |
 | EF-8.2-5 | intervenant puis partenaire | « Ordonnance de pansements » ouverte au partenaire | L'équipe retire le partage; le partenaire rouvre son portail | « partage retiré » dans les pièces ouvertes; au portail, « Aucun document partagé avec vous. » — le retrait vaut aussitôt |
+| EF-8.2-6 | partenaire | L’EÉSAD de la Côte nommée au PSI de Boucher, Sophie, accès « éléments qui le concernent » en vigueur | Ouvrir le portail, lire le plan | « PSI — maintien à domicile » listé; « Lecture seule : ce plan ne se modifie que par l’établissement. »; « Hygiène assurée deux fois par semaine » lu, « Repas livrés cinq jours par semaine » (porté par un autre) absent; aucun champ ni bouton d’écriture (addenda 1, Q18; ADR-0178) |
 
 ### 8.3 🟡 Types de prestataires, séparation stricte, minimum nécessaire
 Reste : provisionnement et licences des comptes partenaires (Q-8.2/8.3) ⛔. Les règles par type sont administrées et appliquées (ADR-0141).
@@ -284,7 +285,7 @@ Défauts de l'application révélés et corrigés en chemin :
 | 7.5 | ✅ | EF-7.5-1 à 3 | ✅ réussi |
 | 7.6 | 🟡 | EF-7.6-1 à 7 | ✅ réussi |
 | 8.1 | ✅ | EF-8.1-1 à 4 | ✅ réussi |
-| 8.2 | 🟡 | EF-8.2-1 à 5 | ✅ réussi |
+| 8.2 | 🟡 | EF-8.2-1 à 6 | ✅ réussi |
 | 8.3 | 🟡 | EF-8.3-1 à 7 | ✅ réussi |
 | 8.4 | 🟡 | EF-8.4-1 à 4, EF-8.4-6, EF-8.4-5 (NA) | ✅ réussi + NA vérifié à la matrice |
 | 8.5 | 🟡 | EF-8.5-1 à 4, EF-8.5-5 (NA) | ✅ réussi + NA vérifié à la matrice |

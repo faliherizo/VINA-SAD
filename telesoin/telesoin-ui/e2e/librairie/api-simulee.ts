@@ -26,6 +26,7 @@ import { simulerLesRoutes } from './routes-simulees';
 import { simulerLesPartenaires } from './partenaires-simules';
 import { simulerLaFicheUsager } from './fiche-usager-simulee';
 import { simulerLaMedicationEnSad } from './medication-en-sad-simulee';
+import { simulerLesPlansPartages } from './plans-partages-simules';
 import { simulerLesConsentementsParFinalite } from './consentements-par-finalite-simule';
 import { simulerLaConservation } from './conservation-simulee';
 import { simulerLeSoutien } from './soutien-simule';
@@ -2970,6 +2971,8 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
   await simulerLExportDuDossier(page);
   // US-561 (addenda 1, Q40; ADR-0176) : administrations consignées et suivi infirmier de la médication.
   await simulerLaMedicationEnSad(page);
+  // US-562 (addenda 1, Q18; ADR-0178) : partenaires nommés au plan et plans lus en lecture seule au portail.
+  await simulerLesPlansPartages(page);
 }
 
 async function repondreALEcriture(

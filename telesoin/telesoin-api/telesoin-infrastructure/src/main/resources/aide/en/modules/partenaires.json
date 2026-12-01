@@ -115,6 +115,10 @@
           "texte": "Under “Shared documents”, you find the documents the establishment has opened to you on your ongoing mandates. “Download” saves the document on your computer: keep it in accordance with your agreement. A document disappears from the list when the establishment withdraws the sharing, when the mandate ends or when the patient no longer allows sharing."
         },
         {
+          "titre": "Reading shared plans",
+          "texte": "Under “Shared plans, read-only”, you find the patients' plans in which the establishment has named you and opened access, with your role and the last day of access. “Read the plan” shows the version in effect: the items you are responsible for, or the whole plan if the establishment opened it to you. You cannot change anything; each reading is recorded in the record and the establishment sees it. A plan disappears from the list when the access ends or is withdrawn, or when the patient no longer allows sharing."
+        },
+        {
           "titre": "Declaring a service rendered outside the plan",
           "texte": "On an ongoing mandate, under “Services rendered outside the plan”, enter the day of the service, its duration in minutes and what was done, then “Declare the service”. A service is declared once delivered, never in advance. The establishment acknowledges or disputes it with a reason; the status appears next to the service. Visits that the establishment has planned are confirmed under “Visits to confirm” instead."
         },

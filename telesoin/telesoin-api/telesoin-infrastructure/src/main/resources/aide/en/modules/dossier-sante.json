@@ -41,6 +41,10 @@
         {
           "titre": "Import and activate a template",
           "texte": "Clinical management finds, below the targeting, “Plan templates”. Choose a template file (JSON) — starter templates for the OIIQ TNP and the ministerial interdisciplinary and service plans come with the solution, to be confirmed by your organization: the preview shows its sections, its fields, their requirements and the version it would replace, without saving anything. “Import this version” adds it to the list; an imported version never changes. Then, under “Template followed by each type”, choose the type and the version, and “Save”: plans opened afterwards will follow it. “Free-form” returns the type to its usual form. Nothing is imposed: without an activated template, a type remains free-form."
+        },
+        {
+          "titre": "External partners in the plan (ISP)",
+          "texte": "A plan of an intersectoral type — the ISP, or any type the establishment sets that way — shows, below the plan, the “External partners in the plan” card. “Name a partner”: an active partner from the directory, its role in the plan and, if needed, the contact person — an account attached to the partner, to whom alone access will open. Naming documents the plan; nothing is opened to the partner. “Open read-only”: what it reads — the items it is responsible for, or the whole plan if the rules of its type allow it — and the last day of access, at most one year later; only one access in effect at a time. It then reads the version in effect from its portal, without being able to write anything, as long as the patient agrees to sharing with partners. “Withdraw access” or “Withdraw from the plan”, with a reason: nothing is erased, the withdrawal is added, and withdrawing the partner also withdraws its access. “Readings in the portal” lists each reading of the plan by a partner: when, who, which version. The card is read by those who consult plans; naming and opening access belong to those who write plans."
         }
       ]
     },

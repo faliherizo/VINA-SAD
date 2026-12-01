@@ -1,0 +1,57 @@
+/**
+ * Libellés de `partenaires-du-plan.ts`, par clé du fichier de référence `i18n/interface_fr.properties`
+ * (critère 1.2, ADR-0108). La valeur ici est la valeur livrée, montrée tant que le serveur n'a pas rendu les
+ * libellés effectifs.
+ */
+export const LIBELLES_PARTENAIRES_DU_PLAN = {
+  'ecran.partenaires-du-plan.titre': 'Partenaires externes du plan',
+  'ecran.partenaires-du-plan.precision':
+    'Les partenaires nommés ici sont documentés au plan. Rien ne leur est ouvert par défaut : un accès en lecture seule, borné par une date de fin, leur montre la version en vigueur, et chacune de leurs lectures s’inscrit ci-dessous.',
+  'ecran.partenaires-du-plan.consentement-refuse':
+    'L’usager n’admet pas le partage avec les partenaires : aucun accès ne peut être ouvert, et ceux qui le sont ne se lisent pas.',
+  'ecran.partenaires-du-plan.nommes': 'Partenaires nommés au plan',
+  'ecran.partenaires-du-plan.aucun-nomme': 'Aucun partenaire externe n’est nommé à ce plan.',
+  'ecran.partenaires-du-plan.role': 'Rôle au plan : {{role}}',
+  'ecran.partenaires-du-plan.personne-ressource': 'Personne-ressource : {{compte}}',
+  'ecran.partenaires-du-plan.tout-compte': 'Tout compte rattaché au partenaire',
+  'ecran.partenaires-du-plan.nomme-par': 'Nommé par {{par}} le {{le}}',
+  'ecran.partenaires-du-plan.etat-nomme': 'Nommé',
+  'ecran.partenaires-du-plan.etat-retire': 'Retiré',
+  'ecran.partenaires-du-plan.retire-par': 'Retiré par {{par}} le {{le}} : {{motif}}',
+  'ecran.partenaires-du-plan.type-sans-lecture':
+    'Son type de prestataire n’ouvre pas la lecture des plans au portail : l’administration le règle aux règles par type.',
+  'ecran.partenaires-du-plan.acces': 'Accès en lecture seule',
+  'ecran.partenaires-du-plan.aucun-acces': 'Aucun accès ouvert : le partenaire ne voit pas ce plan.',
+  'ecran.partenaires-du-plan.acces-ligne': '{{portee}}, jusqu’au {{jusquAu}} — accordé par {{par}} le {{le}}',
+  'ecran.partenaires-du-plan.etat-en-vigueur': 'En vigueur',
+  'ecran.partenaires-du-plan.etat-echu': 'Échu',
+  'ecran.partenaires-du-plan.etat-retire-acces': 'Retiré',
+  'ecran.partenaires-du-plan.portee-elements': 'Les éléments qui le concernent',
+  'ecran.partenaires-du-plan.portee-plan-complet': 'Le plan complet',
+  'ecran.partenaires-du-plan.portee': 'Ce qu’il lit',
+  'ecran.partenaires-du-plan.portee-non-permise': 'Le plan complet (non permis à son type)',
+  'ecran.partenaires-du-plan.jusqu-au': 'Dernier jour de l’accès',
+  'ecran.partenaires-du-plan.jusqu-au-aide': 'Au plus {{jours}} jours : l’accès se renouvelle ensuite.',
+  'ecran.partenaires-du-plan.ouvrir': 'Ouvrir en lecture seule',
+  'ecran.partenaires-du-plan.ouvrir-a': 'Ouvrir le plan en lecture seule à {{nom}}',
+  'ecran.partenaires-du-plan.motif': 'Motif du retrait',
+  'ecran.partenaires-du-plan.retirer-l-acces': 'Retirer l’accès',
+  'ecran.partenaires-du-plan.retirer-l-acces-de': 'Retirer l’accès de {{nom}}',
+  'ecran.partenaires-du-plan.retirer-du-plan': 'Retirer du plan',
+  'ecran.partenaires-du-plan.retirer-du-plan-de': 'Retirer {{nom}} du plan',
+  'ecran.partenaires-du-plan.nommer': 'Nommer un partenaire',
+  'ecran.partenaires-du-plan.partenaire': 'Partenaire du répertoire',
+  'ecran.partenaires-du-plan.choisir': 'Choisir un partenaire',
+  'ecran.partenaires-du-plan.role-au-plan': 'Rôle au plan',
+  'ecran.partenaires-du-plan.personne': 'Personne-ressource (facultatif)',
+  'ecran.partenaires-du-plan.nommer-au-plan': 'Nommer au plan',
+  'ecran.partenaires-du-plan.lectures': 'Lectures au portail',
+  'ecran.partenaires-du-plan.aucune-lecture': 'Aucune lecture du plan par un partenaire.',
+  'ecran.partenaires-du-plan.lecture': '{{le}} — {{partenaire}} ({{compte}}), version {{version}}',
+  'ecran.partenaires-du-plan.nomme': 'Partenaire nommé',
+  'ecran.partenaires-du-plan.nomme-detail': '{{nom}} est documenté au plan; rien ne lui est encore ouvert.',
+  'ecran.partenaires-du-plan.acces-ouvert': 'Accès ouvert',
+  'ecran.partenaires-du-plan.acces-ouvert-detail': 'Le partenaire lira le plan depuis son portail, en lecture seule.',
+  'ecran.partenaires-du-plan.retrait-fait': 'Retrait inscrit',
+  'ecran.partenaires-du-plan.retrait-fait-detail': 'Le partenaire ne lit plus ce plan.',
+} as const;

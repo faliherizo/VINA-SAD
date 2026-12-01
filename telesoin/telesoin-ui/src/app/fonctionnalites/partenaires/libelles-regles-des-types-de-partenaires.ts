@@ -30,6 +30,7 @@ export const LIBELLES_REGLES_DES_TYPES_DE_PARTENAIRES = {
   'ecran.regles-des-types-de-partenaires.fonction.disponibilites': 'Déclarer ses disponibilités',
   'ecran.regles-des-types-de-partenaires.fonction.pieces-partagees': 'Lire les pièces que l’équipe lui ouvre',
   'ecran.regles-des-types-de-partenaires.fonction.depot-de-pieces': 'Déposer des pièces en quarantaine',
+  'ecran.regles-des-types-de-partenaires.fonction.plans-partages': 'Lire en lecture seule les plans qui lui sont ouverts',
   'ecran.regles-des-types-de-partenaires.renseignements': 'Renseignements du dossier montrés (minimum nécessaire)',
   'ecran.regles-des-types-de-partenaires.renseignements.precision':
     'Le service demandé reste toujours lisible; le reste ne paraît que si vous le cochez, et tant que l’usager admet le partage.',
@@ -37,6 +38,7 @@ export const LIBELLES_REGLES_DES_TYPES_DE_PARTENAIRES = {
   'ecran.regles-des-types-de-partenaires.renseignement.objet-de-la-demande': 'Objet de la demande',
   'ecran.regles-des-types-de-partenaires.renseignement.motif-de-l-orientation': 'Motif de l’orientation',
   'ecran.regles-des-types-de-partenaires.renseignement.echeance': 'Échéance de la demande',
+  'ecran.regles-des-types-de-partenaires.renseignement.plan-complet': 'Éléments d’un plan partagé confiés à d’autres',
   'ecran.regles-des-types-de-partenaires.pieces-visibles': 'Catégories de pièces que l’équipe peut lui ouvrir',
   'ecran.regles-des-types-de-partenaires.pieces-deposables': 'Catégories où ses dépôts peuvent être versés',
   'ecran.regles-des-types-de-partenaires.aucune-categorie': 'Aucune catégorie de pièces active dans l’établissement.',
