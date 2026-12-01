@@ -7,7 +7,7 @@
 - **Objets essayés** : `MoteurHl7`, `SignalerLesChangementsDeSituation`, `GererLesChangementsDeSituation` (ADR-0063),
   sur doubles en mémoire (journal d'interface, changements, usagers).
 - **Fonctionnalités** : `src/bdd/resources/bdd/application/interfacage/changements-de-situation.feature` (CE-01 à CE-07),
-  `transmission-iclsc.feature` (CE-08, CE-09; ADR-0064), `versement-au-dci.feature` (CE-10, CE-11; ADR-0066).
+  CE-08 et CE-09 (lots TSI1, ADR-0064) remplacés par US-554 (`statistiques-iclsc.feature`, ADR-0170), `versement-au-dci.feature` (CE-10, CE-11; ADR-0066).
 - **Données** : le flux « adt-chu » autorise l'application émettrice « DCI_CHU »; Louise porte l'identifiant source
   « R-77 » du système « ICLSC ».
 
@@ -20,8 +20,8 @@
 | CE-05 | Le flux « adt-chu » | « AUTRE » envoie une admission | Accusé AR « non autorisée »; le message est consigné, rejeté; aucun changement | 19.4 : source identifiée et contrôlée |
 | CE-06 | Le changement de CE-01 | Le pilote suspend les services de Louise à compter de demain | Le changement est décidé « SUSPENDU » et nomme la suspension | 5.4 → 5.11 : suspension proposée, décidée par l'équipe |
 | CE-07 | Le changement de CE-01 | Le pilote l'écarte sans motif | Refus « exige un motif » | Une alerte ne s'écarte pas sans raison |
-| CE-08 | Une ouverture et une intervention de Louise, qui porte l'identifiant I-CLSC « ICLSC-77 » | Passage de la transmission à I-CLSC | Un lot TSI1 déposé porte les 2 faits sous « ICLSC-77 »; il est consigné traité; un second passage ne dépose rien | 2.6 : transmis une fois; 19.3 : dépôt de fichier |
-| CE-09 | Une ouverture de Louise; le serveur de dépôt injoignable | Deux passages, le serveur revenu au second | Le lot reste en erreur, conservé; le second passage le redépose à l'identique | 19.5 : reprise sans perte; 19.6 : pas de perte silencieuse |
+| CE-08 | — | — | Remplacé par US-554 (ADR-0170) : les statistiques partent en HL7 v2.x par MLLP, en repli par fichier de lot HL7 | Voir `US-554-statistiques-iclsc-en-hl7.md` |
+| CE-09 | — | — | Remplacé par US-554 (ADR-0170) : les statistiques partent en HL7 v2.x par MLLP, en repli par fichier de lot HL7 | Voir `US-554-statistiques-iclsc-en-hl7.md` |
 | CE-10 | Une note d'intervention consignée pour Louise | Passage du versement au DCI, qui accuse AA | Un message MDM^T02 porte la note sous le NAM de Louise; il est « TRAITE »; un second passage n'émet rien | 19.10 : données cliniques versées au DCI |
 | CE-11 | Une note consignée; le DCI refuse (AE) | Deux passages, le DCI acceptant au second | La note reste en erreur avec l'explication du DCI, puis est réémise et « TRAITE » | 19.5 et 19.6 : refus détaillé, reprise sans perte |
 

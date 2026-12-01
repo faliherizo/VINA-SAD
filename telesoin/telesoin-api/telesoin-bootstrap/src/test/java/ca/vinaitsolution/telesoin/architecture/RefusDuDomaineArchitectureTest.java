@@ -36,7 +36,7 @@ import org.junit.jupiter.api.Test;
 class RefusDuDomaineArchitectureTest {
 
     /** Les refus construits sans clé, au dernier lot. Ne fait que baisser. */
-    private static final int PLAFOND_DES_REFUS_SANS_CLE = 1313;
+    private static final int PLAFOND_DES_REFUS_SANS_CLE = 1308;
 
     private static final List<Path> SOURCES = List.of(
             Path.of("..", "telesoin-domain", "src", "main", "java"),

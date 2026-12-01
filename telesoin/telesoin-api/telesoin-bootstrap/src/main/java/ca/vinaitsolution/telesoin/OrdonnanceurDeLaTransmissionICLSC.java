@@ -14,8 +14,9 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
- * Transmet chaque nuit à I-CLSC les faits nouveaux de chaque établissement où le module des interfaces est actif
- * (critère 2.6, ADR-0064), et redépose les lots en souffrance. Sous verrou : avec plusieurs instances, une seule
+ * Transmet à I-CLSC, toutes les quinze minutes par défaut, les statistiques nouvelles de chaque établissement où le
+ * module des interfaces est actif (critère 2.6, ADR-0064, ADR-0170) — par MLLP vers l'engin Mirth, en repli par
+ * fichier —, et remet les messages en souffrance. Sous verrou : avec plusieurs instances, une seule
  * transmet. Seulement si {@code telesoin.interfaces.iclsc.actif} est vrai.
  */
 @Component
@@ -58,14 +59,15 @@ public class OrdonnanceurDeLaTransmissionICLSC {
     }
 
     @HorsCloisonnement(MotifDeContournement.ORDONNANCEUR)
-    @Scheduled(cron = "${telesoin.interfaces.iclsc.horaire:0 30 2 * * *}", zone = "${telesoin.fuseau-horaire:America/Toronto}")
-    @SchedulerLock(name = "transmettre-a-iclsc", lockAtLeastFor = "PT5M", lockAtMostFor = "PT2H")
+    @Scheduled(cron = "${telesoin.interfaces.iclsc.horaire:0 */15 * * * *}", zone = "${telesoin.fuseau-horaire:America/Toronto}")
+    @SchedulerLock(name = "transmettre-a-iclsc", lockAtLeastFor = "PT1M", lockAtMostFor = "PT1H")
     public void transmettre() {
         for (Etablissement etablissement : etablissements.tous()) {
             if (garde.actif(etablissement.identifiant())) {
                 TransmettreAICLSC.Bilan bilan = transmettre.executer(etablissement.identifiant());
-                JOURNAL.info("I-CLSC, établissement {} : {} fait(s) transmis, {} lot(s) repris.",
-                        etablissement.identifiant().code(), bilan.faits(), bilan.lotsRepris());
+                JOURNAL.info("I-CLSC, établissement {} : {} statistique(s) nouvelle(s), {} message(s) repris, {} remis "
+                        + "par fichier.", etablissement.identifiant().code(), bilan.faits(), bilan.repris(),
+                        bilan.parFichier());
             }
         }
     }

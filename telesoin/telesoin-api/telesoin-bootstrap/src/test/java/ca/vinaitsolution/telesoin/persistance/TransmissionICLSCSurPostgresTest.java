@@ -17,7 +17,6 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -45,19 +44,24 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /**
- * Transmission à I-CLSC de bout en bout (critère 2.6, ADR-0064, Liquibase 108) : une demande réelle, la vraie base, un
- * serveur SFTP réel (Apache MINA SSHD embarqué, bac à sable du serveur d'I-CLSC). Le lot déposé porte l'ouverture de la
- * demande sous l'identifiant I-CLSC de l'usager; un usager sans cet identifiant n'est pas transmis; un second passage
- * ne redépose rien; le lot paraît au suivi des interfaces, flux sortant.
+ * Échanges avec I-CLSC de bout en bout (critère 2.6; addenda 1, Q6, Q7, Q22, Q23; ADR-0064, ADR-0112, ADR-0170) : la
+ * vraie base, un engin d'intégration simulé (écouteur MLLP réel, qui accuse AA ou se tait) et un serveur SFTP réel
+ * (Apache MINA SSHD embarqué, bac à sable du serveur de fichiers). Aucun système réel n'est joint : Mirth et I-CLSC
+ * sont simulés par du code.
  */
 @AutoConfigureMockMvc
-@DisplayName("Transmission à I-CLSC sur PostgreSQL et SFTP (ADR-0064, Liquibase 108)")
+@DisplayName("Échanges avec I-CLSC sur PostgreSQL, MLLP et SFTP (ADR-0064, ADR-0112, ADR-0170)")
 class TransmissionICLSCSurPostgresTest extends SurPostgresReel {
 
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final Path RACINE;
     private static final SshServer SERVEUR;
     private static final String EMPREINTE;
+    /** Les messages que l'engin Mirth simulé a reçus. */
+    private static final List<String> RECUS_PAR_MIRTH = new java.util.concurrent.CopyOnWriteArrayList<>();
+    /** Faux, l'engin simulé ne répond pas dans le délai : le canal MLLP est indisponible. */
+    private static volatile boolean mirthRepond = true;
+    private static final ca.vinaitsolution.telesoin.infrastructure.interfacage.EcouteurMllp MIRTH;
 
     static {
         try {
@@ -76,6 +80,12 @@ class TransmissionICLSCSurPostgresTest extends SurPostgresReel {
             SERVEUR.start();
             EMPREINTE = KeyUtils.getFingerPrint(BuiltinDigests.sha256, hote.loadKeys(null).iterator().next()
                     .getPublic());
+            MIRTH = new ca.vinaitsolution.telesoin.infrastructure.interfacage.EcouteurMllp(
+                    new ca.vinaitsolution.telesoin.domain.interfacage.FluxHl7("mirth-simule",
+                            IdentifiantEtablissement.capitaleNationale(), java.util.Set.of("TELESOIN"), null),
+                    new ca.vinaitsolution.telesoin.infrastructure.interfacage.EcouteurMllp.Reglage(0,
+                            StandardCharsets.UTF_8, 1_048_576, javax.net.ServerSocketFactory.getDefault(),
+                            (flux, taille) -> "trop"), (flux, recu) -> accuserCommeMirth(recu)).demarrer();
         } catch (IOException impossible) {
             throw new IllegalStateException(impossible);
         }
@@ -90,6 +100,26 @@ class TransmissionICLSCSurPostgresTest extends SurPostgresReel {
         proprietes.add("telesoin.interfaces.iclsc.empreinte-hote", () -> EMPREINTE);
         proprietes.add("telesoin.interfaces.iclsc.repertoire", () -> "/entrant");
         proprietes.add("telesoin.interfaces.iclsc.repertoire-entrant", () -> "/sortant");
+        proprietes.add("telesoin.interfaces.iclsc.mllp.hote", () -> "127.0.0.1");
+        proprietes.add("telesoin.interfaces.iclsc.mllp.port", MIRTH::port);
+        proprietes.add("telesoin.interfaces.iclsc.mllp.delai-secondes", () -> "1");
+    }
+
+    /** L'accusé AA de l'engin simulé, qui reprend MSH-10; muet au-delà du délai quand il est « en panne ». */
+    private static String accuserCommeMirth(String recu) {
+        if (!mirthRepond) {
+            try {
+                Thread.sleep(2_500);
+            } catch (InterruptedException interrompu) {
+                Thread.currentThread().interrupt();
+            }
+            return "";
+        }
+        RECUS_PAR_MIRTH.add(recu);
+        String controle = ca.vinaitsolution.telesoin.domain.interfacage.MessageHl7.analyser(recu).exiger("MSH")
+                .champ(10);
+        return "MSH|^~\\&|MIRTH|ICLSC|TELESOIN||20270301||ACK^P03^ACK|A-" + controle + "|P|2.5\rMSA|AA|"
+                + controle + "\r";
     }
 
     /** Un service de clés qui n'enveloppe pas : l'enveloppe est éprouvée sur son bac à sable. */
@@ -168,16 +198,6 @@ class TransmissionICLSCSurPostgresTest extends SurPostgresReel {
         return usager;
     }
 
-    private void demande(IdentifiantEtablissement ici, String usager, UUID equipe) throws Exception {
-        lire(comme(post("/api/demandes"), ici, "essai.inscription", "ROLE_TS_INSCRIPTION").content(
-                JSON.writeValueAsString(Map.of("usager", usager,
-                        "service", valeur(ici, "service-offert", "SOINS_INFIRMIERS"),
-                        "programme", valeur(ici, "programme", "SAPA"), "territoire", "GASPE",
-                        "provenance", valeur(ici, "provenance-de-demande", "CENTRE_HOSPITALIER"),
-                        "priorite", valeur(ici, "priorite-de-demande", "REGULIERE"), "objet", "Soins de plaie",
-                        "equipe", equipe.toString(), "recueA", Instant.now().minusSeconds(3600).toString()))));
-    }
-
     private static String fichier(String nom) {
         try {
             return Files.readString(RACINE.resolve("entrant").resolve(nom));
@@ -241,34 +261,48 @@ class TransmissionICLSCSurPostgresTest extends SurPostgresReel {
     }
 
     @Test
-    @DisplayName("l'ouverture d'une demande part sous l'identifiant I-CLSC; un usager sans identifiant attend")
+    @DisplayName("Q6/Q7 : une intervention SAD part en HL7 par MLLP; l'engin muet, la suivante part par fichier")
     void deBoutEnBout() throws Exception {
         IdentifiantEtablissement ici = nouvelEtablissement();
-        jdbc.update("insert into territoire (code, etablissement, libelle, actif) values ('GASPE', ?, 'RLS Gaspé', true)",
-                ici.code());
-        UUID equipe = UUID.randomUUID();
-        jdbc.update("insert into equipe (identifiant, etablissement, code_point_de_service, libelle, active) "
-                + "values (?, ?, 'CLSC', 'SAD', true)", equipe, ici.code());
+        StatistiquesICLSCDEssai dossier = new StatistiquesICLSCDEssai(jdbc, ici);
         String suffixe = UUID.randomUUID().toString().substring(0, 6);
-        demande(ici, usager(ici, "ICLSC-" + suffixe), equipe);
-        demande(ici, usager(ici, null), equipe);
+        UUID louise = dossier.usager("ICLSC-" + suffixe);
+        dossier.demandeRecue(louise);
+        UUID rendu = dossier.intervention(louise, StatistiquesICLSCDEssai.Intervention.realiseeParUnAssigne());
+        dossier.intervention(dossier.usager(null), StatistiquesICLSCDEssai.Intervention.realiseeParUnAssigne());
+        RECUS_PAR_MIRTH.clear();
 
-        TransmettreAICLSC.Bilan bilan = transmettre.executer(ici);
-        assertThat(bilan.faits()).isEqualTo(1);
+        assertThat(transmettre.executer(ici)).isEqualTo(new TransmettreAICLSC.Bilan(1, 0, 0));
+        assertThat(RECUS_PAR_MIRTH).singleElement().satisfies(message -> assertThat(message)
+                .startsWith("MSH|^~\\&|TELESOIN|" + ici.code() + "|ICLSC|MIRTH|").contains("DFT^P03^DFT_P03")
+                .contains("\rPID|1||ICLSC-" + suffixe + "^^^ICLSC^PI\r").contains("|" + rendu + "\r")
+                .contains("\rZIC|1|DIRECTE|INTERVENTION|REALISE\r"));
+        assertThat(transmettre.executer(ici)).isEqualTo(new TransmettreAICLSC.Bilan(0, 0, 0));
+
+        mirthRepond = false;
+        try {
+            dossier.intervention(louise, StatistiquesICLSCDEssai.Intervention.realiseeParUnAssigne().indirecte());
+            assertThat(transmettre.executer(ici)).isEqualTo(new TransmettreAICLSC.Bilan(1, 0, 1));
+        } finally {
+            mirthRepond = true;
+        }
         String lot = jdbc.queryForObject("select identifiant_de_message from message_d_interface where etablissement = ? "
-                + "and flux = 'iclsc'", String.class, ici.code());
-        String contenu = fichier(lot + ".tsi");
-        assertThat(contenu).startsWith("EN|TSI1|" + ici.code() + "|" + lot + "|").contains("|1\nFA|OUVERTURE|DEM-EVT:")
-                .contains("|ICLSC-" + suffixe + "|").contains("FIN|1|");
+                + "and flux = 'iclsc' order by recu_le desc, identifiant_de_message limit 1", String.class, ici.code());
+        try (java.util.stream.Stream<Path> deposes = Files.list(RACINE.resolve("entrant"))) {
+            String contenu = deposes.filter(chemin -> chemin.getFileName().toString().startsWith("ICLSC-" + ici.code()))
+                    .map(chemin -> fichier(chemin.getFileName().toString())).filter(texte -> texte.contains(lot))
+                    .findFirst().orElseThrow();
+            assertThat(contenu).startsWith("FHS|^~\\&|TELESOIN|" + ici.code() + "|ICLSC|MIRTH|")
+                    .contains("\rZIC|1|INDIRECTE|INTERVENTION|REALISE\r").endsWith("\rBTS|1\rFTS|1\r");
+        }
         assertThat(jdbc.queryForObject("select count(*) from fait_de_lot_iclsc where etablissement = ?", Long.class,
-                ici.code())).isEqualTo(1);
-        assertThat(transmettre.executer(ici)).isEqualTo(new TransmettreAICLSC.Bilan(0, 0));
+                ici.code())).isEqualTo(2);
 
         JsonNode flux = lire(comme(get("/api/interfaces/suivi"), ici, "pil.essai", "ROLE_TS_PILOTAGE")).get("flux");
         assertThat(flux).anySatisfy(vue -> {
             assertThat(vue.get("code").asText()).isEqualTo("iclsc");
             assertThat(vue.get("direction").asText()).isEqualTo("SORTANT");
-            assertThat(vue.get("traites").asLong()).isEqualTo(1);
+            assertThat(vue.get("traites").asLong()).isEqualTo(2);
         });
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> jdbc.update(
                 "delete from fait_de_lot_iclsc where etablissement = ?", ici.code())).hasMessageContaining("ajout seul");

@@ -28,6 +28,7 @@ import ca.vinaitsolution.telesoin.domain.interfacage.CompteurDesInterfaces;
 import ca.vinaitsolution.telesoin.domain.interfacage.DepotChangementsDeSituation;
 import ca.vinaitsolution.telesoin.domain.interfacage.DepotDeFichiers;
 import ca.vinaitsolution.telesoin.domain.interfacage.EmetteurHl7;
+import ca.vinaitsolution.telesoin.domain.interfacage.GabaritHl7ICLSC;
 import ca.vinaitsolution.telesoin.domain.interfacage.SourcesDCI;
 import ca.vinaitsolution.telesoin.domain.interfacage.DepotMessagesDInterface;
 import ca.vinaitsolution.telesoin.domain.interfacage.FluxHl7;
@@ -349,12 +350,44 @@ public class ConfigurationDesInterfaces {
                 Optional.of(motDePasse).filter(mot -> !mot.isBlank()), empreinte, repertoire, Duration.ofSeconds(30)));
     }
 
+    /**
+     * L'engin d'intégration Mirth qui reçoit les statistiques pour I-CLSC (addenda 1, Q6 et Q7; ADR-0170) : MLLP sous
+     * {@code telesoin.interfaces.iclsc.mllp.*}, chiffré en TLS si demandé (mutuel au besoin), délai d'accusé réglable
+     * (30 s par défaut). Sans hôte, aucun : chaque statistique part par le fichier de repli.
+     */
     @Bean
-    public TransmettreAICLSC transmettreAICLSC(SourcesICLSC sources, DepotDeFichiers depotDeFichiersICLSC,
-                                               DepotMessagesDInterface journal, ChiffrementDesDonnees chiffrement,
-                                               TransactionUnique transaction, Clock horloge) {
-        return new TransmettreAICLSC(new TransmettreAICLSC.Sorties(sources, depotDeFichiersICLSC, journal,
-                chiffrement), transaction, horloge, UUID::randomUUID);
+    public EmetteurHl7 emetteurVersICLSC(Environment environnement) {
+        return emetteurMllp(environnement, "iclsc.mllp", 30).orElse(message -> {
+            throw new IllegalStateException("Aucun engin d'intégration n'est configuré pour I-CLSC.");
+        });
+    }
+
+    /**
+     * Le gabarit des messages de statistiques (ADR-0170) : une hypothèse, tant qu'I-CLSC n'a pas publié son profil,
+     * réglée sous {@code telesoin.interfaces.iclsc.hl7.*}; un réglage invalide fait refuser le démarrage.
+     */
+    @Bean
+    public GabaritHl7ICLSC gabaritHl7ICLSC(Environment environnement) {
+        GabaritHl7ICLSC defaut = GabaritHl7ICLSC.hypotheseParDefaut();
+        String prefixe = "telesoin.interfaces.iclsc.hl7.";
+        return new GabaritHl7ICLSC(new GabaritHl7ICLSC.Entete(
+                environnement.getProperty(prefixe + "type", defaut.entete().type()),
+                environnement.getProperty(prefixe + "version", defaut.entete().version()),
+                environnement.getProperty(prefixe + "application", defaut.entete().application()),
+                environnement.getProperty(prefixe + "installation", defaut.entete().installation())),
+                environnement.getProperty(prefixe + "autorite", defaut.autorite()),
+                environnement.getProperty(prefixe + "segment-z", defaut.segmentZ()));
+    }
+
+    @Bean
+    public TransmettreAICLSC transmettreAICLSC(SourcesICLSC sources, EmetteurHl7 emetteurVersICLSC,
+                                               DepotDeFichiers depotDeFichiersICLSC, DepotMessagesDInterface journal,
+                                               ChiffrementDesDonnees chiffrement, GabaritHl7ICLSC gabaritHl7ICLSC,
+                                               TransactionUnique transaction, ParametresDEtablissement parametres,
+                                               Clock horloge) {
+        return new TransmettreAICLSC(new TransmettreAICLSC.Sorties(sources, emetteurVersICLSC, depotDeFichiersICLSC,
+                journal, chiffrement), new TransmettreAICLSC.Reglage(gabaritHl7ICLSC, parametres::fuseau,
+                UUID::randomUUID), transaction, horloge);
     }
 
     @Bean

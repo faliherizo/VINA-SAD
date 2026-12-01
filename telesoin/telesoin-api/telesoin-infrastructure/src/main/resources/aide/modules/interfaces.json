@@ -20,7 +20,7 @@
         },
         {
           "titre": "Transmission à I-CLSC",
-          "texte": "Le flux « iclsc », sortant, porte les lots transmis chaque nuit à I-CLSC : ouvertures, statuts, assignations et fermetures des demandes, interventions réalisées et leurs corrections, pour les usagers qui portent leur identifiant I-CLSC. Chaque fait part une seule fois. Un lot qui n'a pas pu être déposé reste en erreur, conservé : il est redéposé au passage suivant, ou par « Reprendre »."
+          "texte": "Le flux « iclsc », sortant, porte les statistiques transmises à I-CLSC en messages HL7 v2, toutes les quinze minutes, vers l'engin d'intégration Mirth : les interventions directes ou indirectes du SAD réalisées par un intervenant assigné, et leurs corrections approuvées, pour les usagers qui portent leur identifiant I-CLSC. Une demande créée n'en produit pas. Chaque statistique part une seule fois. Si l'engin ne répond pas, les messages partent par fichier de repli. Un message refusé ou qui n'a pu partir reste en erreur, conservé : il est remis au passage suivant, ou par « Reprendre ». Un service offert marqué hors du SAD au référentiel n'est pas transmis."
         },
         {
           "titre": "Lire le contenu",

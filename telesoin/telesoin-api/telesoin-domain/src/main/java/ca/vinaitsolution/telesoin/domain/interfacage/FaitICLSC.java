@@ -3,53 +3,63 @@ package ca.vinaitsolution.telesoin.domain.interfacage;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
 import java.util.UUID;
-import java.util.regex.Pattern;
 
 /**
- * Un fait à transmettre à I-CLSC (critère 2.6, ADR-0064) : l'ouverture d'une demande, un changement de statut, une
- * assignation, une fermeture, une intervention réalisée ou sa correction. Il est tiré d'une ligne de la plateforme, et
- * sa clé — celle de la ligne — fait qu'il n'est transmis qu'une fois. Il ne part que si l'usager porte un identifiant
- * I-CLSC : I-CLSC reste le système source des redditions (19.8), et ne reçoit que ce qu'il sait rattacher.
+ * Une statistique à transmettre à I-CLSC (critère 2.6, ADR-0064, ADR-0170) : une intervention réalisée par un
+ * intervenant assigné, ou la correction d'une telle intervention. L'addenda 1 (Q22, Q23) borne le périmètre : seules les
+ * <strong>interventions directes ou indirectes SAD</strong> des intervenants assignés produisent une statistique — la
+ * création d'une demande, son statut ou sa fermeture n'en produisent pas. Le fait est tiré d'une version de service
+ * rendu, et sa clé — celle de la version — fait qu'il n'est transmis qu'une fois. Il ne part que si l'usager porte un
+ * identifiant I-CLSC : I-CLSC reste le système source des redditions (19.8), et ne reçoit que ce qu'il sait rattacher.
  *
- * @param cle             clé de la ligne source, unique dans l'établissement (« DEM-EVT:… », « SRV-VER:… »)
+ * @param cle              clé de la version source, unique dans l'établissement (« SRV-VER:… »)
  * @param identifiantICLSC identifiant de l'usager dans I-CLSC
- * @param objet           la demande ou le service rendu dont il s'agit
- * @param codeDeService   code du service dans la nomenclature I-CLSC (code externe de la valeur, à défaut son code)
- * @param detail          l'état, l'intervenant assigné ou la durée réalisée en minutes, selon la nature
+ * @param objet            le service rendu dont il s'agit, commun à l'intervention et à ses corrections
+ * @param codeDeService    code du service dans la nomenclature I-CLSC (code externe de la valeur, à défaut son code)
+ * @param prestation       qui l'a rendue, de quel type, avec quelle issue et quelle durée
  */
 public record FaitICLSC(String cle, Nature nature, String identifiantICLSC, UUID objet, Instant survenu,
-                        String codeDeService, String detail) {
+                        String codeDeService, Prestation prestation) {
 
-    private static final Pattern INTERDIT = Pattern.compile("[|\\r\\n]");
-
-    /** Ce que le fait dit à I-CLSC. */
+    /** Ce que le fait dit à I-CLSC : une intervention, ou la correction d'une intervention déjà dite. */
     public enum Nature {
-        OUVERTURE,
-        STATUT,
-        ASSIGNATION,
-        FERMETURE,
         INTERVENTION,
         CORRECTION
     }
 
+    /** Directe (avec l'usager : visite, appel, téléconsultation) ou indirecte (coordination, rencontre). */
+    public enum TypeDIntervention {
+        DIRECTE,
+        INDIRECTE
+    }
+
+    /**
+     * La prestation : son type, l'intervenant assigné qui l'a rendue, l'issue consignée (réalisée, partiellement
+     * réalisée — ou, pour une correction, ce qu'elle devient) et la durée réalisée, en minutes (zéro sans réalisation).
+     */
+    public record Prestation(TypeDIntervention type, String intervenant, String issue, int dureeMinutes) {
+
+        public Prestation {
+            if (type == null || intervenant == null || intervenant.isBlank() || issue == null || issue.isBlank()) {
+                throw new RegleMetierViolee("refus.domaine.interfacage.statistique-sans-intervenant-assigne",
+                        "Une statistique I-CLSC nomme le type d'intervention, l'intervenant assigné et l'issue.");
+            }
+            if (dureeMinutes < 0) {
+                throw new RegleMetierViolee("refus.domaine.interfacage.statistique-duree-negative",
+                        "La durée d'une intervention transmise à I-CLSC n'est jamais négative.");
+            }
+        }
+    }
+
     public FaitICLSC {
-        if (cle == null || cle.isBlank() || nature == null || objet == null || survenu == null) {
-            throw new RegleMetierViolee("Un fait I-CLSC a une clé, une nature, un objet et une date.");
+        if (cle == null || cle.isBlank() || nature == null || objet == null || survenu == null || prestation == null) {
+            throw new RegleMetierViolee("refus.domaine.interfacage.statistique-incomplete",
+                    "Une statistique I-CLSC a une clé, une nature, un objet, une date et une prestation.");
         }
         if (identifiantICLSC == null || identifiantICLSC.isBlank()) {
-            throw new RegleMetierViolee("Un fait I-CLSC nomme l'usager par son identifiant I-CLSC.");
+            throw new RegleMetierViolee("refus.domaine.interfacage.statistique-sans-identifiant-iclsc",
+                    "Une statistique I-CLSC nomme l'usager par son identifiant I-CLSC.");
         }
         codeDeService = codeDeService == null ? "" : codeDeService;
-        detail = detail == null ? "" : detail;
-    }
-
-    /** La ligne du lot : les séparateurs et fins de ligne d'une valeur sont remplacés, jamais transmis tels quels. */
-    String ligne() {
-        return String.join("|", "FA", nature.name(), propre(cle), propre(identifiantICLSC), objet.toString(),
-                survenu.toString(), propre(codeDeService), propre(detail));
-    }
-
-    private static String propre(String valeur) {
-        return INTERDIT.matcher(valeur).replaceAll("/");
     }
 }
