@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.domain.intervention;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import java.time.Instant;
@@ -70,11 +71,14 @@ public final class BrouillonDeNote {
         public Contenu {
             texte = texte == null ? "" : texte;
             if (texte.length() > TEXTE_MAXIMAL) {
-                throw new RegleMetierViolee("Une note tient en %d caractères.".formatted(TEXTE_MAXIMAL));
+                throw new RegleMetierViolee("refus.domaine.intervention.note-tient-caracteres",
+                        "Une note tient en {{texteMaximal}} caractères.",
+                        ParametreDeRefus.texte("texteMaximal", String.valueOf(TEXTE_MAXIMAL)));
             }
             if (dureeMinutes != null && (dureeMinutes < 1 || dureeMinutes > DUREE_MAXIMALE_MINUTES)) {
-                throw new RegleMetierViolee("La durée d'une intervention va de 1 à %d minutes."
-                        .formatted(DUREE_MAXIMALE_MINUTES));
+                throw new RegleMetierViolee("refus.domaine.intervention.duree-intervention-va-1-minutes",
+                        "La durée d'une intervention va de 1 à {{dureeMaximaleMinutes}} minutes.",
+                        ParametreDeRefus.texte("dureeMaximaleMinutes", String.valueOf(DUREE_MAXIMALE_MINUTES)));
             }
         }
 
@@ -154,8 +158,9 @@ public final class BrouillonDeNote {
         exigerModifiablePar(qui);
         List<String> manques = contenu.manques();
         if (!manques.isEmpty()) {
-            throw new RegleMetierViolee("Pour inscrire la note, il manque : %s."
-                    .formatted(String.join(", ", manques)));
+            throw new RegleMetierViolee("refus.domaine.intervention.inscrire-note-manque",
+                    "Pour inscrire la note, il manque : {{manques}}.",
+                    ParametreDeRefus.texte("manques", String.valueOf(String.join(", ", manques))));
         }
         return contenu;
     }

@@ -120,8 +120,9 @@ public class ConnecterUnAppareil {
                 Role.ROLE_TS_PARC, Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_INTERVENANT);
 
         AppairageAppareil appairage = depot.appairageActif(contexte, numeroDeSerie)
-                .orElseThrow(() -> new RessourceIntrouvable(
-                        "Aucun appairage actif pour l'appareil « %s ».".formatted(numeroDeSerie)));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.objetconnecte.aucun-appairage-actif-appareil",
+                        "Aucun appairage actif pour l'appareil « {{numeroDeSerie}} ».",
+                        ParametreDeRefus.texte("numeroDeSerie", String.valueOf(numeroDeSerie))));
 
         contexte.exigerMemeEtablissement(appairage.etablissement());
         appairage.terminer(motif, horloge.instant());

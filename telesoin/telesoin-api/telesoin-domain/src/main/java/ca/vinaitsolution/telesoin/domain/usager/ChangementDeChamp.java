@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.usager;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import java.util.ArrayList;
@@ -47,7 +48,9 @@ public record ChangementDeChamp(String champ, String avant, String apres) {
 
     public ChangementDeChamp {
         if (champ == null || !LIBELLES.containsKey(champ)) {
-            throw new RegleMetierViolee("Champ de fiche inconnu : « %s ».".formatted(champ));
+            throw new RegleMetierViolee("refus.domaine.usager.champ-fiche-inconnu",
+                    "Champ de fiche inconnu : « {{champ}} ».",
+                    ParametreDeRefus.texte("champ", String.valueOf(champ)));
         }
         if (Objects.equals(avant, apres)) {
             throw new RegleMetierViolee("refus.domaine.usager.changement-porte-valeur-change",

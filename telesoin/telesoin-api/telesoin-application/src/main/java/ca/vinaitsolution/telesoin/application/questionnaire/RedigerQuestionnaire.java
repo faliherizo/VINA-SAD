@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.Page;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
@@ -88,9 +89,9 @@ public class RedigerQuestionnaire {
         contexte.exigerPermission("questionnaires.questionnaires.configurer", Role.ROLE_TS_PILOTAGE);
 
         depot.brouillon(contexte, commande.code()).ifPresent(existant -> {
-            throw new RegleMetierViolee(
-                    "Un brouillon de questionnaire porte déjà le code « %s »."
-                            .formatted(commande.code()));
+            throw new RegleMetierViolee("refus.application.questionnaire.brouillon-questionnaire-porte-deja-code",
+                    "Un brouillon de questionnaire porte déjà le code « {{commande}} ».",
+                    ParametreDeRefus.texte("commande", String.valueOf(commande.code())));
         });
 
         BrouillonQuestionnaire brouillon = BrouillonQuestionnaire.creer(commande.code(),
@@ -167,8 +168,9 @@ public class RedigerQuestionnaire {
 
         BrouillonQuestionnaire brouillon = charger(contexte, code);
         if (brouillon.questions().stream().anyMatch(question -> question.code().equals(champ.codeQuestion()))) {
-            throw new RegleMetierViolee("Une question porte déjà le code « %s »."
-                    .formatted(champ.codeQuestion()));
+            throw new RegleMetierViolee("refus.application.questionnaire.question-porte-deja-code",
+                    "Une question porte déjà le code « {{champ}} ».",
+                    ParametreDeRefus.texte("champ", String.valueOf(champ.codeQuestion())));
         }
         List<Choix> options = referentiels.options(contexte, champ.typeDeReferentiel(), null, "fr-CA").stream()
                 .map(valeur -> new Choix(valeur.code(), valeur.libelleFrancais()))

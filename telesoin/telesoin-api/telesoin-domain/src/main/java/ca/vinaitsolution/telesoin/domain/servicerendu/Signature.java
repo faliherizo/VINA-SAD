@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.servicerendu;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
 import java.util.Objects;
@@ -31,7 +32,9 @@ public record Signature(String auteur, Instant le, ModeDeConfirmation mode, Opti
                     + "l'intervenant…");
         }
         if (provenance.map(String::length).orElse(0) > PROVENANCE_MAXIMALE) {
-            throw new RegleMetierViolee("La provenance tient en %d caractères.".formatted(PROVENANCE_MAXIMALE));
+            throw new RegleMetierViolee("refus.domaine.servicerendu.provenance-tient-caracteres",
+                    "La provenance tient en {{provenanceMaximale}} caractères.",
+                    ParametreDeRefus.texte("provenanceMaximale", String.valueOf(PROVENANCE_MAXIMALE)));
         }
         preuve = Objects.requireNonNullElse(preuve, Optional.<PreuveDeConfirmation>empty());
         exigerLaPreuve(mode, preuve, le);

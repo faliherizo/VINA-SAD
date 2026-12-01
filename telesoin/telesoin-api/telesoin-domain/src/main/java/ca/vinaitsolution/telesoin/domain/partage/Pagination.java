@@ -26,8 +26,9 @@ public record Pagination(int numeroPage, int taillePage) {
                     "La taille de page doit être d'au moins un élément.");
         }
         if (taillePage > TAILLE_MAXIMALE) {
-            throw new RegleMetierViolee(
-                    "La taille de page ne peut pas dépasser %d éléments.".formatted(TAILLE_MAXIMALE));
+            throw new RegleMetierViolee("refus.domaine.partage.taille-page-peut-depasser-elements",
+                    "La taille de page ne peut pas dépasser {{tailleMaximale}} éléments.",
+                    ParametreDeRefus.texte("tailleMaximale", String.valueOf(TAILLE_MAXIMALE)));
         }
     }
 

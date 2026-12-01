@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.application.questionnaire;
 
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.questionnaire.OrigineDuPreremplissage;
 import ca.vinaitsolution.telesoin.domain.questionnaire.Question;
@@ -43,8 +44,10 @@ public class CatalogueDesSourcesDuDossier {
         declarees().forEach(source -> connues.add(source.code()));
         for (Question question : questions) {
             question.proprietes().sourceEventuelle().filter(source -> !connues.contains(source)).ifPresent(source -> {
-                throw new RegleMetierViolee("« %s » se préremplit d'une source inconnue du catalogue : %s."
-                        .formatted(question.code(), source));
+                throw new RegleMetierViolee("refus.application.questionnaire.preremplit-source-inconnue-catalogue",
+                        "« {{question}} » se préremplit d'une source inconnue du catalogue : {{source}}.",
+                        ParametreDeRefus.texte("question", String.valueOf(question.code())),
+                        ParametreDeRefus.texte("source", String.valueOf(source)));
             });
         }
     }

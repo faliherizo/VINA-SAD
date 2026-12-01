@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.domain.protocole;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -106,9 +107,10 @@ public final class BrouillonProtocole {
         List<Parametre> suivis = parametres.stream().map(ParametreSuivi::parametre).toList();
         for (RegleAlerte regle : retenues) {
             if (!suivis.contains(regle.parametre())) {
-                throw new RegleMetierViolee(
-                        "La règle « %s » porte sur %s, qui n'est pas suivi par ce protocole."
-                                .formatted(regle.code(), regle.parametre().libelle()));
+                throw new RegleMetierViolee("refus.domaine.protocole.regle-porte-qui-suivi-protocole",
+                        "La règle « {{regle}} » porte sur {{regle2}}, qui n'est pas suivi par ce protocole.",
+                        ParametreDeRefus.texte("regle", String.valueOf(regle.code())),
+                        ParametreDeRefus.texte("regle2", String.valueOf(regle.parametre().libelle())));
             }
         }
         // Une règle qui observe un questionnaire que le protocole ne présente pas ne se

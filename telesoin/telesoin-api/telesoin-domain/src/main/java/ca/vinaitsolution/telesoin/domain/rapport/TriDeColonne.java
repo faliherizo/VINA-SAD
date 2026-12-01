@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.rapport;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 
 /**
@@ -23,7 +24,9 @@ public record TriDeColonne(String colonne, SensDuTri sens) {
                 return rang;
             }
         }
-        throw new RegleMetierViolee("Le rapport « %s » n'a pas de colonne « %s » à trier."
-                .formatted(type.code(), colonne));
+        throw new RegleMetierViolee("refus.domaine.rapport.rapport-colonne-trier",
+                "Le rapport « {{type}} » n'a pas de colonne « {{colonne}} » à trier.",
+                ParametreDeRefus.texte("type", String.valueOf(type.code())),
+                ParametreDeRefus.texte("colonne", String.valueOf(colonne)));
     }
 }

@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.application.soutien;
 import ca.vinaitsolution.telesoin.application.donnees.Horodatage;
 import ca.vinaitsolution.telesoin.application.plateforme.ParametresDEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.soutien.AccesDeSoutien;
 import ca.vinaitsolution.telesoin.domain.soutien.DepotAccesDeSoutien;
@@ -26,7 +27,9 @@ public record PortesDuSoutien(DepotAccesDeSoutien acces, RegistreDesActesDeSouti
     IdentifiantEtablissement etablissementInscrit(String code) {
         IdentifiantEtablissement etablissement = new IdentifiantEtablissement(code);
         if (etablissements.parIdentifiant(etablissement).isEmpty()) {
-            throw new RessourceIntrouvable("Aucun établissement inscrit sous le code « %s ».".formatted(code));
+            throw new RessourceIntrouvable("refus.application.soutien.aucun-etablissement-inscrit-sous-code",
+                    "Aucun établissement inscrit sous le code « {{code}} ».",
+                    ParametreDeRefus.texte("code", String.valueOf(code)));
         }
         return etablissement;
     }
@@ -34,8 +37,9 @@ public record PortesDuSoutien(DepotAccesDeSoutien acces, RegistreDesActesDeSouti
     /** L'accès de cet établissement, ou introuvable : un accès d'ailleurs n'existe pas, vu d'ici. */
     AccesDeSoutien accesDe(IdentifiantEtablissement etablissement, UUID identifiant) {
         return acces.acces(identifiant).filter(trouve -> trouve.etablissement().equals(etablissement))
-                .orElseThrow(() -> new RessourceIntrouvable("Aucun accès de soutien « %s » pour cet établissement."
-                        .formatted(identifiant)));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.soutien.aucun-acces-soutien-etablissement",
+                        "Aucun accès de soutien « {{identifiant}} » pour cet établissement.",
+                        ParametreDeRefus.texte("identifiant", String.valueOf(identifiant))));
     }
 
     int plafondEnHeures(IdentifiantEtablissement etablissement) {

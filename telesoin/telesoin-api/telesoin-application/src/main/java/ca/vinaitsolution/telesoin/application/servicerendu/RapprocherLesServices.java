@@ -11,6 +11,7 @@ import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.organisation.Equipe;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
@@ -67,8 +68,9 @@ public class RapprocherLesServices {
         LocalDate dernier = au == null ? LocalDate.now(acces.horloge(contexte)) : au;
         LocalDate premier = du == null ? dernier.minusDays(JOURS_PAR_DEFAUT - 1L) : du;
         if (premier.isAfter(dernier) || ChronoUnit.DAYS.between(premier, dernier) >= JOURS_MAXIMUM) {
-            throw new RegleMetierViolee("La période va du premier au dernier jour, %d jours au plus."
-                    .formatted(JOURS_MAXIMUM));
+            throw new RegleMetierViolee("refus.application.servicerendu.periode-va-premier-dernier-jour-jours-plus",
+                    "La période va du premier au dernier jour, {{joursMaximum}} jours au plus.",
+                    ParametreDeRefus.texte("joursMaximum", String.valueOf(JOURS_MAXIMUM)));
         }
         List<Equipe> couvertes = acces.equipesCouvertes(contexte, AccesAuxServicesRendus.ECARTS);
         List<Equipe> visees = equipe == null ? couvertes : couvertes.stream()

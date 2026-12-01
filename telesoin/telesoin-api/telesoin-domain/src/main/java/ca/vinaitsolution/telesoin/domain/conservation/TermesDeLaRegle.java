@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.conservation;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.LocalDate;
 
@@ -29,8 +30,9 @@ public record TermesDeLaRegle(DureeDeConservation duree, PointDeDepart pointDeDe
         }
         referenceDApprobation = referenceDApprobation.strip();
         if (referenceDApprobation.length() > LONGUEUR_DE_LA_REFERENCE) {
-            throw new RegleMetierViolee("La référence d'approbation ne dépasse pas %d caractères."
-                    .formatted(LONGUEUR_DE_LA_REFERENCE));
+            throw new RegleMetierViolee("refus.domaine.conservation.reference-approbation-depasse-caracteres",
+                    "La référence d'approbation ne dépasse pas {{longueurDeLaReference}} caractères.",
+                    ParametreDeRefus.texte("longueurDeLaReference", String.valueOf(LONGUEUR_DE_LA_REFERENCE)));
         }
     }
 

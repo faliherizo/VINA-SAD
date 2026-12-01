@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.domain.piecejointe;
 import ca.vinaitsolution.telesoin.domain.antivirus.Analyse;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import java.time.Instant;
@@ -97,15 +98,21 @@ public record PieceJointe(UUID identifiant, IdentifiantEtablissement etablisseme
                     "L'analyse antivirus a détecté une menace : ce fichier n'entre pas au dossier.");
         }
         if (!categorie.estActive()) {
-            throw new RegleMetierViolee("« %s » n'est plus une catégorie active.".formatted(categorie.libelle()));
+            throw new RegleMetierViolee("refus.domaine.piecejointe.plus-categorie-active",
+                    "« {{categorie}} » n'est plus une catégorie active.",
+                    ParametreDeRefus.texte("categorie", String.valueOf(categorie.libelle())));
         }
         if (!categorie.accepte(fichier.format())) {
-            throw new RegleMetierViolee("« %s » n'accepte pas ce format de fichier (%s).".formatted(
-                    categorie.libelle(), fichier.format().typeDuContenu()));
+            throw new RegleMetierViolee("refus.domaine.piecejointe.accepte-format-fichier",
+                    "« {{categorie}} » n'accepte pas ce format de fichier ({{fichier}}).",
+                    ParametreDeRefus.texte("categorie", String.valueOf(categorie.libelle())),
+                    ParametreDeRefus.texte("fichier", String.valueOf(fichier.format().typeDuContenu())));
         }
         if (fichier.taille() > categorie.tailleMaximale()) {
-            throw new RegleMetierViolee("Le fichier dépasse la taille permise pour « %s » (%d Mo).".formatted(
-                    categorie.libelle(), categorie.tailleMaximale() / (1024 * 1024)));
+            throw new RegleMetierViolee("refus.domaine.piecejointe.fichier-depasse-taille-permise-mo",
+                    "Le fichier dépasse la taille permise pour « {{categorie}} » ({{categorie2}} Mo).",
+                    ParametreDeRefus.texte("categorie", String.valueOf(categorie.libelle())),
+                    ParametreDeRefus.texte("categorie2", String.valueOf(categorie.tailleMaximale() / (1024 * 1024))));
         }
         return new PieceJointe(identifiant, etablissement, usager, new Description(categorie.id(), titre), fichier,
                 depot, Optional.empty());
@@ -127,11 +134,16 @@ public record PieceJointe(UUID identifiant, IdentifiantEtablissement etablisseme
 
     private static String texte(String valeur, String nom, int maximum) {
         if (valeur == null || valeur.isBlank()) {
-            throw new RegleMetierViolee("%s est obligatoire.".formatted(nom));
+            throw new RegleMetierViolee("refus.domaine.piecejointe.obligatoire",
+                    "{{nom}} est obligatoire.",
+                    ParametreDeRefus.texte("nom", String.valueOf(nom)));
         }
         String nettoye = valeur.strip();
         if (nettoye.length() > maximum) {
-            throw new RegleMetierViolee("%s dépasse %d caractères.".formatted(nom, maximum));
+            throw new RegleMetierViolee("refus.domaine.piecejointe.depasse-caracteres",
+                    "{{nom}} dépasse {{maximum}} caractères.",
+                    ParametreDeRefus.texte("nom", String.valueOf(nom)),
+                    ParametreDeRefus.texte("maximum", String.valueOf(maximum)));
         }
         return nettoye;
     }

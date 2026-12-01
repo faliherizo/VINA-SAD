@@ -10,6 +10,7 @@ import ca.vinaitsolution.telesoin.domain.organisation.ReferentielsDeLOrganisatio
 import ca.vinaitsolution.telesoin.domain.organisation.Territoire;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
@@ -84,8 +85,9 @@ public class GererLOrganisation {
         contexte.exigerPermission("organisation.organisation.gerer", Role.ROLE_TS_PILOTAGE);
 
         depot.territoire(contexte, commande.code()).ifPresent(existant -> {
-            throw new RegleMetierViolee(
-                    "Un territoire porte déjà le code « %s ».".formatted(commande.code()));
+            throw new RegleMetierViolee("refus.application.organisation.territoire-porte-deja-code",
+                    "Un territoire porte déjà le code « {{commande}} ».",
+                    ParametreDeRefus.texte("commande", String.valueOf(commande.code())));
         });
 
         Territoire territoire = new Territoire(commande.code(), contexte.etablissement(),
@@ -110,8 +112,9 @@ public class GererLOrganisation {
         }
 
         depot.pointDeService(contexte, commande.code()).ifPresent(existant -> {
-            throw new RegleMetierViolee(
-                    "Un point de service porte déjà le code « %s ».".formatted(commande.code()));
+            throw new RegleMetierViolee("refus.application.organisation.point-service-porte-deja-code",
+                    "Un point de service porte déjà le code « {{commande}} ».",
+                    ParametreDeRefus.texte("commande", String.valueOf(commande.code())));
         });
 
         PointDeService point = new PointDeService(commande.code(), contexte.etablissement(),
@@ -125,12 +128,13 @@ public class GererLOrganisation {
         contexte.exigerPermission("organisation.organisation.gerer", Role.ROLE_TS_PILOTAGE);
 
         PointDeService unite = depot.pointDeService(contexte, commande.codePointDeService())
-                .orElseThrow(() -> new RegleMetierViolee(
-                        "Le point de service « %s » n'existe pas."
-                                .formatted(commande.codePointDeService())));
+                .orElseThrow(() -> new RegleMetierViolee("refus.application.organisation.point-service-existe",
+                        "Le point de service « {{commande}} » n'existe pas.",
+                        ParametreDeRefus.texte("commande", String.valueOf(commande.codePointDeService()))));
         if (!unite.actif()) {
-            throw new RegleMetierViolee("L'unité « %s » est désactivée : une équipe ne s'y constitue plus."
-                    .formatted(unite.libelle()));
+            throw new RegleMetierViolee("refus.application.organisation.unite-desactivee-equipe-constitue-plus",
+                    "L'unité « {{unite}} » est désactivée : une équipe ne s'y constitue plus.",
+                    ParametreDeRefus.texte("unite", String.valueOf(unite.libelle())));
         }
 
         Equipe equipe = Equipe.constituer(new IdentifiantEquipe(UUID.randomUUID()),

@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.domain.intervention;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.questionnaire.Applicabilite;
 import ca.vinaitsolution.telesoin.domain.questionnaire.SituationDeSaisie;
@@ -107,7 +108,10 @@ public record GabaritDeNote(UUID identifiant, IdentifiantEtablissement etablisse
         }
         String retenue = valeur.strip();
         if (retenue.length() > maximum) {
-            throw new RegleMetierViolee("%s tient en %d caractères.".formatted(nom, maximum));
+            throw new RegleMetierViolee("refus.domaine.intervention.tient-caracteres",
+                    "{{nom}} tient en {{maximum}} caractères.",
+                    ParametreDeRefus.texte("nom", String.valueOf(nom)),
+                    ParametreDeRefus.texte("maximum", String.valueOf(maximum)));
         }
         return retenue;
     }

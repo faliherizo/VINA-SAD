@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.usager;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.util.Optional;
 
@@ -19,7 +20,10 @@ final class SaisieDeFiche {
         }
         String propre = valeur.strip();
         if (propre.length() > longueurMaximale) {
-            throw new RegleMetierViolee("%s tient en %d caractères.".formatted(champ, longueurMaximale));
+            throw new RegleMetierViolee("refus.domaine.usager.tient-caracteres",
+                    "{{champ}} tient en {{longueurMaximale}} caractères.",
+                    ParametreDeRefus.texte("champ", String.valueOf(champ)),
+                    ParametreDeRefus.texte("longueurMaximale", String.valueOf(longueurMaximale)));
         }
         return Optional.of(propre);
     }
@@ -32,13 +36,18 @@ final class SaisieDeFiche {
 
     static String exige(String valeur, int longueurMaximale, String champ) {
         return facultatif(valeur, longueurMaximale, champ)
-                .orElseThrow(() -> new RegleMetierViolee("%s est obligatoire.".formatted(champ)));
+                .orElseThrow(() -> new RegleMetierViolee("refus.domaine.usager.obligatoire",
+                        "{{champ}} est obligatoire.",
+                        ParametreDeRefus.texte("champ", String.valueOf(champ))));
     }
 
     static Optional<String> courriel(Optional<String> valeur, String champ) {
         Optional<String> courriel = facultatif(valeur, 254, champ);
         courriel.filter(adresse -> !estUnCourriel(adresse)).ifPresent(adresse -> {
-            throw new RegleMetierViolee("%s « %s » n'est pas une adresse de courriel.".formatted(champ, adresse));
+            throw new RegleMetierViolee("refus.domaine.usager.adresse-courriel",
+                    "{{champ}} « {{adresse}} » n'est pas une adresse de courriel.",
+                    ParametreDeRefus.texte("champ", String.valueOf(champ)),
+                    ParametreDeRefus.texte("adresse", String.valueOf(adresse)));
         });
         return courriel;
     }

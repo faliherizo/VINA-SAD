@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.identite;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import java.time.Duration;
@@ -55,7 +56,9 @@ public record PolitiqueDAuthentification(boolean connexionInstitutionnelleObliga
 
     private static void exigerPositive(Duration duree, String nom) {
         if (duree == null || duree.isNegative() || duree.isZero()) {
-            throw new RegleMetierViolee("La %s doit être une durée positive.".formatted(nom));
+            throw new RegleMetierViolee("refus.domaine.identite.doit-etre-duree-positive",
+                    "La {{nom}} doit être une durée positive.",
+                    ParametreDeRefus.texte("nom", String.valueOf(nom)));
         }
     }
 

@@ -11,6 +11,7 @@ import ca.vinaitsolution.telesoin.domain.identite.CompteUtilisateur;
 import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
@@ -83,8 +84,9 @@ public class AdministrerLesClientsExternes {
         IdentifiantDeClient client = new IdentifiantDeClient(commande.identifiantDeClient());
         CompteUtilisateur compte = compteDeService(contexte, commande.compte());
         if (depot.identifiantPris(client)) {
-            throw new RegleMetierViolee("Un client externe porte déjà l'identifiant « %s » sur la plateforme."
-                    .formatted(client));
+            throw new RegleMetierViolee("refus.application.clientexterne.client-externe-porte-deja-identifiant-plateforme",
+                    "Un client externe porte déjà l'identifiant « {{client}} » sur la plateforme.",
+                    ParametreDeRefus.texte("client", String.valueOf(client)));
         }
         ClientExterne enregistre = new ClientExterne(identifiants.get(), contexte.etablissement(), client,
                 compte.identifiant(), scopes(commande.scopes()), Boolean.TRUE.equals(commande.liaisonAuCertificat()),
@@ -119,9 +121,9 @@ public class AdministrerLesClientsExternes {
                 .filter(candidat -> candidat.etablissement().equals(contexte.etablissement()))
                 .orElseThrow(() -> new RessourceIntrouvable("Compte introuvable : " + compte));
         if (!trouve.roles().equals(EnumSet.of(Role.ROLE_TS_PARTENAIRE))) {
-            throw new RegleMetierViolee(("Le compte « %s » doit porter le rôle partenaire, et lui seul : un client "
-                    + "externe n'emprunte jamais un compte d'intervenant ou d'administration.")
-                    .formatted(trouve.identifiant()));
+            throw new RegleMetierViolee("refus.application.clientexterne.compte-doit-porter-role-partenaire-lui-seul",
+                    "Le compte « {{trouve}} » doit porter le rôle partenaire, et lui seul : un client externe n'emprunte jamais un compte d'intervenant ou d'administration.",
+                    ParametreDeRefus.texte("trouve", String.valueOf(trouve.identifiant())));
         }
         return trouve;
     }
@@ -131,7 +133,9 @@ public class AdministrerLesClientsExternes {
             return Set.of();
         }
         return codes.stream().map(code -> ScopeDEchange.deCode(code)
-                .orElseThrow(() -> new RegleMetierViolee("Scope inconnu : « %s ».".formatted(code))))
+                .orElseThrow(() -> new RegleMetierViolee("refus.application.clientexterne.scope-inconnu",
+                        "Scope inconnu : « {{code}} ».",
+                        ParametreDeRefus.texte("code", String.valueOf(code)))))
                 .collect(Collectors.toUnmodifiableSet());
     }
 

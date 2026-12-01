@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.domain.communication;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import java.time.Instant;
@@ -84,8 +85,9 @@ public record Message(UUID identifiant, IdentifiantUsager usager,
                     "Un message vide ne s'envoie pas.");
         }
         if (contenu.length() > LONGUEUR_MAXIMALE) {
-            throw new RegleMetierViolee(
-                    "Un message ne peut pas dépasser %d caractères.".formatted(LONGUEUR_MAXIMALE));
+            throw new RegleMetierViolee("refus.domaine.communication.message-peut-depasser-caracteres",
+                    "Un message ne peut pas dépasser {{longueurMaximale}} caractères.",
+                    ParametreDeRefus.texte("longueurMaximale", String.valueOf(LONGUEUR_MAXIMALE)));
         }
         if (envoyeA == null) {
             throw new RegleMetierViolee("refus.domaine.communication.horodatage-envoi-obligatoire",

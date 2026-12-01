@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.domain.evaluation;
 
 import ca.vinaitsolution.telesoin.domain.cles.SelDePseudonymisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -36,9 +37,9 @@ public record Pseudonyme(String valeur) {
 
     public static Pseudonyme de(IdentifiantUsager usager, String sel) {
         if (sel == null || sel.length() < LONGUEUR_MINIMALE_DU_SEL) {
-            throw new RegleMetierViolee(
-                    "Le sel de pseudonymisation doit compter au moins %d caractères."
-                            .formatted(LONGUEUR_MINIMALE_DU_SEL));
+            throw new RegleMetierViolee("refus.domaine.evaluation.sel-pseudonymisation-doit-compter-moins-caracteres",
+                    "Le sel de pseudonymisation doit compter au moins {{longueurMinimaleDuSel}} caractères.",
+                    ParametreDeRefus.texte("longueurMinimaleDuSel", String.valueOf(LONGUEUR_MINIMALE_DU_SEL)));
         }
         return new Pseudonyme(condenser(ALGORITHME, sel + ":" + usager.valeur()));
     }

@@ -17,6 +17,7 @@ import ca.vinaitsolution.telesoin.domain.organisation.Equipe;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import java.time.Instant;
@@ -212,8 +213,9 @@ public class OrienterLesDemandes {
                 return possible;
             }
         }
-        throw new RegleMetierViolee("Réponse inconnue : « %s »; attendue : ACCEPTEE, REFUSEE ou RETIREE."
-                .formatted(statut));
+        throw new RegleMetierViolee("refus.application.demande.reponse-inconnue-attendue-acceptee-refusee-retiree",
+                "Réponse inconnue : « {{statut}} »; attendue : ACCEPTEE, REFUSEE ou RETIREE.",
+                ParametreDeRefus.texte("statut", String.valueOf(statut)));
     }
 
     private List<VueOrientation> vues(ContexteAutorisation contexte, List<OrientationDeDemande> lues) {

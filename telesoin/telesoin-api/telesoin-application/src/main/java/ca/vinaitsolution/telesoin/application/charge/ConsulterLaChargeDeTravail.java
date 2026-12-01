@@ -13,6 +13,7 @@ import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.organisation.Equipe;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.planification.ReferentielsDeLaPlanification;
@@ -84,8 +85,9 @@ public class ConsulterLaChargeDeTravail {
 
     private static void exigerUnePeriodeValide(LocalDate du, LocalDate au) {
         if (du.isAfter(au) || ChronoUnit.DAYS.between(du, au) >= JOURS_MAXIMUM) {
-            throw new RegleMetierViolee("La période va du premier au dernier jour, %d jours au plus."
-                    .formatted(JOURS_MAXIMUM));
+            throw new RegleMetierViolee("refus.application.charge.periode-va-premier-dernier-jour-jours-plus",
+                    "La période va du premier au dernier jour, {{joursMaximum}} jours au plus.",
+                    ParametreDeRefus.texte("joursMaximum", String.valueOf(JOURS_MAXIMUM)));
         }
     }
 

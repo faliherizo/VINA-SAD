@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.objetconnecte;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.protocole.Parametre;
 import java.math.BigDecimal;
@@ -39,9 +40,10 @@ public final class DecodeurDeTrames {
                     "Le modèle et la trame sont tous deux obligatoires.");
         }
         if (!modele.code().equals(trame.codeModele())) {
-            throw new RegleMetierViolee(
-                    "La trame annonce le modèle « %s » et le décodage a été demandé pour « %s »."
-                            .formatted(trame.codeModele(), modele.code()));
+            throw new RegleMetierViolee("refus.domaine.objetconnecte.trame-annonce-modele-decodage-ete-demande",
+                    "La trame annonce le modèle « {{trame}} » et le décodage a été demandé pour « {{modele}} ».",
+                    ParametreDeRefus.texte("trame", String.valueOf(trame.codeModele())),
+                    ParametreDeRefus.texte("modele", String.valueOf(modele.code())));
         }
 
         List<LectureDecodee> lectures = switch (modele.format()) {
@@ -99,7 +101,9 @@ public final class DecodeurDeTrames {
         try {
             zone = DecodeurZclIasZone.TypeDeZone.valueOf(type.trim().toUpperCase());
         } catch (IllegalArgumentException typeInconnu) {
-            throw new RegleMetierViolee("Type de zone IAS inconnu : « %s ».".formatted(type));
+            throw new RegleMetierViolee("refus.domaine.objetconnecte.type-zone-ias-inconnu",
+                    "Type de zone IAS inconnu : « {{type}} ».",
+                    ParametreDeRefus.texte("type", String.valueOf(type)));
         }
         return DecodeurZclIasZone.decoder(zone, trame.charge());
     }
@@ -132,7 +136,9 @@ public final class DecodeurDeTrames {
         try {
             nombre = new BigDecimal(valeur.trim().replace(',', '.'));
         } catch (NumberFormatException valeurIllisible) {
-            throw new RegleMetierViolee("Valeur illisible : « %s ».".formatted(valeur));
+            throw new RegleMetierViolee("refus.domaine.objetconnecte.valeur-illisible",
+                    "Valeur illisible : « {{valeur}} ».",
+                    ParametreDeRefus.texte("valeur", String.valueOf(valeur)));
         }
 
         return List.of(new LectureDecodee(parametreDepuis(nom), nombre,
@@ -160,8 +166,9 @@ public final class DecodeurDeTrames {
                     || "dose_taken".equalsIgnoreCase(evenement)) {
                 lectures.add(new LectureDecodee(Parametre.PRISE_MEDICAMENT, BigDecimal.ONE, priseA));
             } else if (evenement != null) {
-                throw new RegleMetierViolee(
-                        "Événement de pilulier non reconnu : « %s ».".formatted(evenement));
+                throw new RegleMetierViolee("refus.domaine.objetconnecte.evenement-pilulier-non-reconnu",
+                        "Événement de pilulier non reconnu : « {{evenement}} ».",
+                        ParametreDeRefus.texte("evenement", String.valueOf(evenement)));
             }
         }
 
@@ -173,9 +180,9 @@ public final class DecodeurDeTrames {
         }
 
         if (lectures.isEmpty()) {
-            throw new RegleMetierViolee(
-                    "Aucun champ connu dans la trame du fabricant pour le modèle « %s »."
-                            .formatted(modele.code()));
+            throw new RegleMetierViolee("refus.domaine.objetconnecte.aucun-champ-connu-trame-fabricant-modele",
+                    "Aucun champ connu dans la trame du fabricant pour le modèle « {{modele}} ».",
+                    ParametreDeRefus.texte("modele", String.valueOf(modele.code())));
         }
         return List.copyOf(lectures);
     }
@@ -184,7 +191,9 @@ public final class DecodeurDeTrames {
         try {
             return Parametre.valueOf(nom.trim().toUpperCase());
         } catch (IllegalArgumentException | NullPointerException inconnu) {
-            throw new RegleMetierViolee("Paramètre inconnu : « %s ».".formatted(nom));
+            throw new RegleMetierViolee("refus.domaine.objetconnecte.parametre-inconnu",
+                    "Paramètre inconnu : « {{nom}} ».",
+                    ParametreDeRefus.texte("nom", String.valueOf(nom)));
         }
     }
 
@@ -209,8 +218,9 @@ public final class DecodeurDeTrames {
                     ? Integer.parseInt(texte.substring(2), 16)
                     : Integer.parseInt(texte);
         } catch (NumberFormatException illisible) {
-            throw new RegleMetierViolee(
-                    "Caractéristique GATT illisible : « %s ».".formatted(valeur));
+            throw new RegleMetierViolee("refus.domaine.objetconnecte.caracteristique-gatt-illisible",
+                    "Caractéristique GATT illisible : « {{valeur}} ».",
+                    ParametreDeRefus.texte("valeur", String.valueOf(valeur)));
         }
     }
 }

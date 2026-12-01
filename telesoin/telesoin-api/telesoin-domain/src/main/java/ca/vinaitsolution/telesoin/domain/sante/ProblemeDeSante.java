@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.domain.sante;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
 import java.util.Objects;
@@ -54,14 +55,15 @@ public final class ProblemeDeSante {
                     "refus.domaine.sante.probleme-sans-libelle-dit-quoi-personne-souffre", "Un problème sans libellé ne dit pas de quoi la personne souffre.");
         }
         if (description.libelle().length() > LONGUEUR_MAXIMALE_DU_LIBELLE) {
-            throw new RegleMetierViolee(
-                    "Le libellé d'un problème ne dépasse pas %d caractères ; au-delà, c'est une note."
-                            .formatted(LONGUEUR_MAXIMALE_DU_LIBELLE));
+            throw new RegleMetierViolee("refus.domaine.sante.libelle-probleme-depasse-caracteres-dela-c-note",
+                    "Le libellé d'un problème ne dépasse pas {{longueurMaximaleDuLibelle}} caractères ; au-delà, c'est une note.",
+                    ParametreDeRefus.texte("longueurMaximaleDuLibelle", String.valueOf(LONGUEUR_MAXIMALE_DU_LIBELLE)));
         }
         if (description.precision() != null
                 && description.precision().length() > LONGUEUR_MAXIMALE_DE_LA_PRECISION) {
-            throw new RegleMetierViolee("La précision ne dépasse pas %d caractères."
-                    .formatted(LONGUEUR_MAXIMALE_DE_LA_PRECISION));
+            throw new RegleMetierViolee("refus.domaine.sante.precision-depasse-caracteres",
+                    "La précision ne dépasse pas {{longueurMaximaleDeLaPrecision}} caractères.",
+                    ParametreDeRefus.texte("longueurMaximaleDeLaPrecision", String.valueOf(LONGUEUR_MAXIMALE_DE_LA_PRECISION)));
         }
         if (description.constateA() == null) {
             throw new RegleMetierViolee(

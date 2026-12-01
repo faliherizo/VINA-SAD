@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.demande;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
 import java.util.Objects;
@@ -27,7 +28,9 @@ public record CommentaireDOrientation(UUID identifiant, UUID orientation, String
         }
         texte = texte.strip();
         if (texte.length() > TEXTE_MAXIMAL) {
-            throw new RegleMetierViolee("Un commentaire tient en %d caractères.".formatted(TEXTE_MAXIMAL));
+            throw new RegleMetierViolee("refus.domaine.demande.commentaire-tient-caracteres",
+                    "Un commentaire tient en {{texteMaximal}} caractères.",
+                    ParametreDeRefus.texte("texteMaximal", String.valueOf(TEXTE_MAXIMAL)));
         }
     }
 }

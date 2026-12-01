@@ -8,6 +8,7 @@ import ca.vinaitsolution.telesoin.domain.exercice.NatureDeConsignation;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
@@ -142,10 +143,9 @@ public class TenirLaListeDesProblemes {
                 .filter(ProblemeDeSante::estActif)
                 .anyMatch(existant -> existant.cleDeDoublon().filter(cle.get()::equals).isPresent());
         if (dejaActif) {
-            throw new RegleMetierViolee(
-                    ("Ce problème est déjà actif au dossier sous le même code (%s). Le consigner "
-                            + "deux fois ferait compter cette personne deux fois dans une cohorte.")
-                            .formatted(cle.get()));
+            throw new RegleMetierViolee("refus.application.sante.probleme-deja-actif-dossier-sous-meme-code",
+                    "Ce problème est déjà actif au dossier sous le même code ({{cle}}). Le consigner deux fois ferait compter cette personne deux fois dans une cohorte.",
+                    ParametreDeRefus.texte("cle", String.valueOf(cle.get())));
         }
     }
 

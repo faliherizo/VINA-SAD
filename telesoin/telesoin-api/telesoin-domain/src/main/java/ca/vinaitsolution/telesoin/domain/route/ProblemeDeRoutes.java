@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.route;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import java.time.Duration;
@@ -88,8 +89,9 @@ public record ProblemeDeRoutes(LocalDate jour, List<Ressource> ressources, List<
                         "Une intervention ne se place qu'une fois.");
             }
             arret.verrou().filter(verrou -> !intervenants.contains(verrou)).ifPresent(verrou -> {
-                throw new RegleMetierViolee("L'intervention est verrouillée chez « %s », absent du problème."
-                        .formatted(verrou));
+                throw new RegleMetierViolee("refus.domaine.route.intervention-verrouillee-chez-absent-probleme",
+                        "L'intervention est verrouillée chez « {{verrou}} », absent du problème.",
+                        ParametreDeRefus.texte("verrou", String.valueOf(verrou)));
             });
         }
     }

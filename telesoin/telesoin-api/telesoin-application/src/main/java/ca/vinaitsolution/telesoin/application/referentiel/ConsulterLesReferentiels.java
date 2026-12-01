@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.application.referentiel;
 import ca.vinaitsolution.telesoin.application.plateforme.GardeDesModules;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.referentiel.Referentiel;
@@ -50,12 +51,15 @@ public class ConsulterLesReferentiels {
      */
     public ValeurDeReferentiel exigerActive(IdentifiantEtablissement etablissement, String type, UUID id) {
         if (id == null) {
-            throw new RegleMetierViolee("Une valeur de « %s » est obligatoire.".formatted(type));
+            throw new RegleMetierViolee("refus.application.referentiel.valeur-obligatoire",
+                    "Une valeur de « {{type}} » est obligatoire.",
+                    ParametreDeRefus.texte("type", String.valueOf(type)));
         }
         ValeurDeReferentiel valeur = chargement.charger(etablissement, type).valeur(new IdentifiantValeur(id));
         if (!valeur.active()) {
-            throw new RegleMetierViolee("« %s » est désactivée et ne peut plus être choisie."
-                    .formatted(valeur.libelles().francais()));
+            throw new RegleMetierViolee("refus.application.referentiel.desactivee-peut-plus-etre-choisie",
+                    "« {{valeur}} » est désactivée et ne peut plus être choisie.",
+                    ParametreDeRefus.texte("valeur", String.valueOf(valeur.libelles().francais())));
         }
         return valeur;
     }

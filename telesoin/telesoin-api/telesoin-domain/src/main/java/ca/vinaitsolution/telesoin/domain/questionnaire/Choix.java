@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.questionnaire;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 
 /**
@@ -30,9 +31,9 @@ public record Choix(String code, String libelle) {
         code = code.trim().toUpperCase().replace(' ', '_');
         libelle = libelle.trim();
         if (!code.matches("^[A-Z0-9][A-Z0-9_-]{0,63}$")) {
-            throw new RegleMetierViolee(
-                    "Le code d'option « %s » doit être en majuscules, chiffres, tirets ou traits bas."
-                            .formatted(code));
+            throw new RegleMetierViolee("refus.domaine.questionnaire.code-option-doit-etre-majuscules-chiffres-tirets",
+                    "Le code d'option « {{code}} » doit être en majuscules, chiffres, tirets ou traits bas.",
+                    ParametreDeRefus.texte("code", String.valueOf(code)));
         }
     }
 

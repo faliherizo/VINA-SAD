@@ -7,6 +7,7 @@ import ca.vinaitsolution.telesoin.domain.cyclevie.TransitionDuCycle;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -228,8 +229,9 @@ public final class Tache {
         // L'annulation exige un motif quelle que soit la configuration : sans lui, l'équipe ne saura
         // pas si le travail a été écarté ou oublié.
         if (motif == null && (transition.motifExige() || nature == EtatTache.ANNULEE)) {
-            throw new RegleMetierViolee(("« %s » exige un motif : sans lui, l'équipe ne saura pas si le travail "
-                    + "a été écarté ou oublié.").formatted(transition.libelle()));
+            throw new RegleMetierViolee("refus.domaine.tache.exige-motif-sans-lui-equipe-saura-si",
+                    "« {{transition}} » exige un motif : sans lui, l'équipe ne saura pas si le travail a été écarté ou oublié.",
+                    ParametreDeRefus.texte("transition", String.valueOf(transition.libelle())));
         }
         NoteDeRealisation realisation = realisationDe(nature, transition, passage);
         transitionsEmpruntees.add(new TransitionDeTache(UUID.randomUUID(), position.etat(), transition.vers(),
@@ -258,14 +260,16 @@ public final class Tache {
         NoteDeRealisation note = passage.realisation();
         if (nature != EtatTache.FAITE) {
             if (note != null) {
-                throw new RegleMetierViolee("« %s » n'achève pas la tâche : seule la réalisation se documente."
-                        .formatted(transition.libelle()));
+                throw new RegleMetierViolee("refus.domaine.tache.acheve-tache-seule-realisation-documente",
+                        "« {{transition}} » n'achève pas la tâche : seule la réalisation se documente.",
+                        ParametreDeRefus.texte("transition", String.valueOf(transition.libelle())));
             }
             return null;
         }
         if (note == null) {
-            throw new RegleMetierViolee(("« %s » achève la tâche : documentez sa réalisation (constat, et au "
-                    + "besoin durée et moment).").formatted(transition.libelle()));
+            throw new RegleMetierViolee("refus.domaine.tache.acheve-tache-documentez-realisation-constat-besoin-duree",
+                    "« {{transition}} » achève la tâche : documentez sa réalisation (constat, et au besoin durée et moment).",
+                    ParametreDeRefus.texte("transition", String.valueOf(transition.libelle())));
         }
         if (note.estPosterieureA(passage.maintenant())) {
             throw new RegleMetierViolee("refus.domaine.tache.realisation-peut-etre-datee-futur",

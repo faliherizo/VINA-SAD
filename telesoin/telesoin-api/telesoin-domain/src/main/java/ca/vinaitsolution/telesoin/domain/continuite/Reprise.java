@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.continuite;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.LocalDate;
 import java.util.Optional;
@@ -20,7 +21,9 @@ public record Reprise(LocalDate le, Optional<String> note, Geste geste) {
         }
         note = note == null ? Optional.empty() : note.map(String::strip).filter(texte -> !texte.isEmpty());
         if (note.map(String::length).orElse(0) > NOTE_MAXIMALE) {
-            throw new RegleMetierViolee("La note de reprise tient en %d caractères.".formatted(NOTE_MAXIMALE));
+            throw new RegleMetierViolee("refus.domaine.continuite.note-reprise-tient-caracteres",
+                    "La note de reprise tient en {{noteMaximale}} caractères.",
+                    ParametreDeRefus.texte("noteMaximale", String.valueOf(NOTE_MAXIMALE)));
         }
     }
 }

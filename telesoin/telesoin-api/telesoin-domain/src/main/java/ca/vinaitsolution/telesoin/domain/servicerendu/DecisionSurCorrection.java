@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.servicerendu;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
 import java.util.Optional;
@@ -25,7 +26,9 @@ public record DecisionSurCorrection(UUID identifiant, UUID version, boolean appr
                     "Un refus dit pourquoi : le motif est obligatoire.");
         }
         if (motif.map(String::length).orElse(0) > MOTIF_MAXIMAL) {
-            throw new RegleMetierViolee("Le motif tient en %d caractères.".formatted(MOTIF_MAXIMAL));
+            throw new RegleMetierViolee("refus.domaine.servicerendu.motif-tient-caracteres",
+                    "Le motif tient en {{motifMaximal}} caractères.",
+                    ParametreDeRefus.texte("motifMaximal", String.valueOf(MOTIF_MAXIMAL)));
         }
     }
 }

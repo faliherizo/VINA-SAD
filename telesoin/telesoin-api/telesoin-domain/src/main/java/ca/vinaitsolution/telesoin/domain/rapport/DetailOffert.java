@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.rapport;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -69,9 +70,9 @@ public record DetailOffert(TypeRapport type, List<String> dimensions, List<TypeR
 
     /** Le détail de ce rapport, ou le refus motivé s'il n'en offre pas. */
     public static DetailOffert exiger(TypeRapport type) {
-        return de(type).orElseThrow(() -> new RegleMetierViolee(
-                "Le rapport « %s » n'offre pas de détail : ses lignes ne comptent pas d'éléments nominatifs."
-                        .formatted(type.code())));
+        return de(type).orElseThrow(() -> new RegleMetierViolee("refus.domaine.rapport.rapport-offre-detail-lignes-comptent-elements-nominatifs",
+                "Le rapport « {{type}} » n'offre pas de détail : ses lignes ne comptent pas d'éléments nominatifs.",
+                ParametreDeRefus.texte("type", String.valueOf(type.code()))));
     }
 
     /**
@@ -80,13 +81,17 @@ public record DetailOffert(TypeRapport type, List<String> dimensions, List<TypeR
      */
     public Map<String, String> ligne(Map<String, String> valeurs) {
         if (valeurs == null || !valeurs.keySet().equals(new java.util.HashSet<>(dimensions))) {
-            throw new RegleMetierViolee("La ligne d'un détail se désigne par ses colonnes %s.".formatted(dimensions));
+            throw new RegleMetierViolee("refus.domaine.rapport.ligne-detail-designe-colonnes",
+                    "La ligne d'un détail se désigne par ses colonnes {{dimensions}}.",
+                    ParametreDeRefus.texte("dimensions", String.valueOf(dimensions)));
         }
         Map<String, String> ligne = new LinkedHashMap<>();
         for (String dimension : dimensions) {
             String valeur = valeurs.get(dimension) == null ? "" : valeurs.get(dimension).strip();
             if (valeur.length() > 200) {
-                throw new RegleMetierViolee("La valeur de « %s » ne dépasse pas 200 caractères.".formatted(dimension));
+                throw new RegleMetierViolee("refus.domaine.rapport.valeur-depasse-200-caracteres",
+                        "La valeur de « {{dimension}} » ne dépasse pas 200 caractères.",
+                        ParametreDeRefus.texte("dimension", String.valueOf(dimension)));
             }
             ligne.put(dimension, valeur);
         }

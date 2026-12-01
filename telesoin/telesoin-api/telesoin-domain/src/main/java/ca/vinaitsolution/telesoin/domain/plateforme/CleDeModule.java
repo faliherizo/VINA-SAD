@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.plateforme;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.util.regex.Pattern;
 
@@ -16,8 +17,9 @@ public record CleDeModule(String valeur) implements Comparable<CleDeModule> {
 
     public CleDeModule {
         if (valeur == null || !FORME.matcher(valeur).matches()) {
-            throw new RegleMetierViolee(("Clé de module invalide : « %s ». Attendu : minuscules, "
-                    + "chiffres et tirets, de 2 à 41 caractères.").formatted(valeur));
+            throw new RegleMetierViolee("refus.domaine.plateforme.cle-module-invalide-attendu-minuscules-chiffres-tirets",
+                    "Clé de module invalide : « {{valeur}} ». Attendu : minuscules, chiffres et tirets, de 2 à 41 caractères.",
+                    ParametreDeRefus.texte("valeur", String.valueOf(valeur)));
         }
     }
 

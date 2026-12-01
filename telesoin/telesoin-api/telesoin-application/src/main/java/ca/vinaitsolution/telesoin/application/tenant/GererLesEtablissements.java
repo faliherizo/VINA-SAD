@@ -9,6 +9,7 @@ import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.tenant.ContratDeLicence;
@@ -74,8 +75,9 @@ public class GererLesEtablissements {
 
         IdentifiantEtablissement identifiant = new IdentifiantEtablissement(demande.code());
         depot.parIdentifiant(identifiant).ifPresent(existant -> {
-            throw new RegleMetierViolee(
-                    "Le code « %s » est déjà inscrit au registre.".formatted(demande.code()));
+            throw new RegleMetierViolee("refus.application.tenant.code-deja-inscrit-registre",
+                    "Le code « {{demande}} » est déjà inscrit au registre.",
+                    ParametreDeRefus.texte("demande", String.valueOf(demande.code())));
         });
 
         // Un instant n'a pas de fuseau : lu à l'horloge de l'établissement, c'est celui de la plateforme.
@@ -150,8 +152,9 @@ public class GererLesEtablissements {
 
     private Etablissement charger(String code) {
         return depot.parIdentifiant(new IdentifiantEtablissement(code))
-                .orElseThrow(() -> new RegleMetierViolee(
-                        "Aucun établissement inscrit sous le code « %s ».".formatted(code)));
+                .orElseThrow(() -> new RegleMetierViolee("refus.application.tenant.aucun-etablissement-inscrit-sous-code",
+                        "Aucun établissement inscrit sous le code « {{code}} ».",
+                        ParametreDeRefus.texte("code", String.valueOf(code))));
     }
 
     private static VueEtablissement versVue(Etablissement etablissement) {

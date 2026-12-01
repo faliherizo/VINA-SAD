@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.conservation;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
 import java.util.Optional;
@@ -24,7 +25,9 @@ public record DecisionDEpuration(boolean approuvee, String par, Instant a, Optio
                     "Un refus d'épuration se motive.");
         }
         if (motif.filter(texte -> texte.length() > LONGUEUR_DU_MOTIF).isPresent()) {
-            throw new RegleMetierViolee("Le motif ne dépasse pas %d caractères.".formatted(LONGUEUR_DU_MOTIF));
+            throw new RegleMetierViolee("refus.domaine.conservation.motif-depasse-caracteres",
+                    "Le motif ne dépasse pas {{longueurDuMotif}} caractères.",
+                    ParametreDeRefus.texte("longueurDuMotif", String.valueOf(LONGUEUR_DU_MOTIF)));
         }
     }
 }

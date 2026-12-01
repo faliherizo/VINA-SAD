@@ -8,6 +8,7 @@ import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
@@ -68,7 +69,9 @@ public class GererLesGelsDeConservation {
         IdentifiantEtablissement etablissement = contexte.etablissement();
         ActeDeGel pose = acte(contexte, motifs);
         if (!portes.faits().usagerPresent(etablissement, usager.valeur())) {
-            throw new RessourceIntrouvable("Aucun usager « %s » dans cet établissement.".formatted(usager));
+            throw new RessourceIntrouvable("refus.application.conservation.aucun-usager-etablissement",
+                    "Aucun usager « {{usager}} » dans cet établissement.",
+                    ParametreDeRefus.texte("usager", String.valueOf(usager)));
         }
         GelDeConservation gel = GelDeConservation.surLUsager(portes.horodatage().nouvelIdentifiant(), etablissement,
                 usager.valeur(), pose);
@@ -93,8 +96,9 @@ public class GererLesGelsDeConservation {
         contexte.exigerPermission(GERER, Role.ROLE_TS_ADMINISTRATION);
         ActeDeGel levee = acte(contexte, motifs);
         GelDeConservation gel = portes.gels().gel(contexte.etablissement(), identifiant)
-                .orElseThrow(() -> new RessourceIntrouvable("Aucun gel « %s » dans cet établissement."
-                        .formatted(identifiant)));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.conservation.aucun-gel-etablissement",
+                        "Aucun gel « {{identifiant}} » dans cet établissement.",
+                        ParametreDeRefus.texte("identifiant", String.valueOf(identifiant))));
         portes.gels().lever(gel.lever(levee));
     }
 

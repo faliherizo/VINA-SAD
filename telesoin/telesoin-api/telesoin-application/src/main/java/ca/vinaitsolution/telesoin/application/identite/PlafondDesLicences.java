@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.application.identite;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.tenant.CompteurDeLicences;
@@ -33,8 +34,9 @@ public class PlafondDesLicences {
                 .map(contrat -> contrat.etatDesLicences(compteur.consommees(etablissement)))
                 .filter(ContratDeLicence.EtatDesLicences::atteint)
                 .ifPresent(etat -> {
-                    throw new RegleMetierViolee(("Le plafond de %d licences du contrat est atteint : un compte de plus "
-                            + "suppose de relever le plafond, selon le bon de commande.").formatted(etat.plafond()));
+                    throw new RegleMetierViolee("refus.application.identite.plafond-licences-contrat-atteint-compte-plus-suppose",
+                            "Le plafond de {{etat}} licences du contrat est atteint : un compte de plus suppose de relever le plafond, selon le bon de commande.",
+                            ParametreDeRefus.texte("etat", String.valueOf(etat.plafond())));
                 });
     }
 }

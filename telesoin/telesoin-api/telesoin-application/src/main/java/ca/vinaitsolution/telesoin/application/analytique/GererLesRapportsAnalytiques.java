@@ -7,6 +7,7 @@ import ca.vinaitsolution.telesoin.domain.analytique.RapportAnalytique;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
@@ -98,7 +99,9 @@ public class GererLesRapportsAnalytiques {
 
     private void exigerUnNomLibre(ContexteAutorisation contexte, String nom, UUID sauf) {
         if (rapports.nomPris(contexte.etablissement(), contexte.identifiantUtilisateur(), nom, sauf)) {
-            throw new RegleMetierViolee("Vous avez déjà un rapport nommé « %s ».".formatted(nom));
+            throw new RegleMetierViolee("refus.application.analytique.vous-avez-deja-rapport-nomme",
+                    "Vous avez déjà un rapport nommé « {{nom}} ».",
+                    ParametreDeRefus.texte("nom", String.valueOf(nom)));
         }
     }
 

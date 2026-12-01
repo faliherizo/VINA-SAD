@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.domain.horaire;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import java.time.Instant;
@@ -44,7 +45,9 @@ public record Absence(UUID identifiant, IdentifiantEtablissement etablissement, 
         intervenant = intervenant.strip();
         motif = motif == null || motif.isBlank() ? null : motif.strip();
         if (motif != null && motif.length() > Annulation.MOTIF_MAXIMAL) {
-            throw new RegleMetierViolee("Le motif tient en %d caractères.".formatted(Annulation.MOTIF_MAXIMAL));
+            throw new RegleMetierViolee("refus.domaine.horaire.motif-tient-caracteres",
+                    "Le motif tient en {{motifMaximal}} caractères.",
+                    ParametreDeRefus.texte("motifMaximal", String.valueOf(Annulation.MOTIF_MAXIMAL)));
         }
     }
 

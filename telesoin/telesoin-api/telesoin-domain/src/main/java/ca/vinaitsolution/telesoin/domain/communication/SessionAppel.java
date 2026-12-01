@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.domain.communication;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
@@ -163,12 +164,14 @@ public final class SessionAppel {
                     "Un participant est toujours identifié.");
         }
         if (etat.estTerminal()) {
-            throw new RegleMetierViolee(
-                    "Cet appel est %s : il ne se rejoint plus.".formatted(etat.libelle().toLowerCase()));
+            throw new RegleMetierViolee("refus.domaine.communication.appel-rejoint-plus",
+                    "Cet appel est {{etat}} : il ne se rejoint plus.",
+                    ParametreDeRefus.texte("etat", String.valueOf(etat.libelle().toLowerCase())));
         }
         if (!participants.contains(participant) && participants.size() >= PARTICIPANTS_MAXIMUM) {
-            throw new RegleMetierViolee(
-                    "Un appel n'accueille pas plus de %d participants.".formatted(PARTICIPANTS_MAXIMUM));
+            throw new RegleMetierViolee("refus.domaine.communication.appel-accueille-plus-participants",
+                    "Un appel n'accueille pas plus de {{participantsMaximum}} participants.",
+                    ParametreDeRefus.texte("participantsMaximum", String.valueOf(PARTICIPANTS_MAXIMUM)));
         }
 
         participants.add(participant);
@@ -217,9 +220,9 @@ public final class SessionAppel {
      */
     public void marquerManque(Instant maintenant) {
         if (maintenant.isBefore(ouvertA.plus(DELAI_DE_REPONSE))) {
-            throw new RegleMetierViolee(
-                    "L'appel sonne encore : il ne peut être réputé manqué avant %d minutes."
-                            .formatted(DELAI_DE_REPONSE.toMinutes()));
+            throw new RegleMetierViolee("refus.domaine.communication.appel-sonne-encore-peut-etre-repute-manque",
+                    "L'appel sonne encore : il ne peut être réputé manqué avant {{delaiDeReponse}} minutes.",
+                    ParametreDeRefus.texte("delaiDeReponse", String.valueOf(DELAI_DE_REPONSE.toMinutes())));
         }
         exigerTransition(EtatAppel.MANQUE);
         etat = EtatAppel.MANQUE;
@@ -234,8 +237,10 @@ public final class SessionAppel {
 
     private void exigerTransition(EtatAppel cible) {
         if (!etat.peutAllerVers(cible)) {
-            throw new RegleMetierViolee(
-                    "Transition d'appel interdite : %s -> %s.".formatted(etat, cible));
+            throw new RegleMetierViolee("refus.domaine.communication.transition-appel-interdite",
+                    "Transition d'appel interdite : {{etat}} -> {{cible}}.",
+                    ParametreDeRefus.texte("etat", String.valueOf(etat)),
+                    ParametreDeRefus.texte("cible", String.valueOf(cible)));
         }
     }
 

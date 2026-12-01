@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.domain.route;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
 import java.util.Optional;
@@ -45,7 +46,9 @@ public record AvisDAffectation(UUID identifiant, IdentifiantEtablissement etabli
                     "Un avis nomme l'intervenant avisé et l'auteur du changement.");
         }
         if (motif == null || motif.isBlank() || motif.length() > MOTIF_MAXIMAL) {
-            throw new RegleMetierViolee("Un avis dit pourquoi, en %d caractères au plus.".formatted(MOTIF_MAXIMAL));
+            throw new RegleMetierViolee("refus.domaine.route.avis-dit-pourquoi-caracteres-plus",
+                    "Un avis dit pourquoi, en {{motifMaximal}} caractères au plus.",
+                    ParametreDeRefus.texte("motifMaximal", String.valueOf(MOTIF_MAXIMAL)));
         }
         prisEnConnaissanceLe = prisEnConnaissanceLe == null ? Optional.empty() : prisEnConnaissanceLe;
     }

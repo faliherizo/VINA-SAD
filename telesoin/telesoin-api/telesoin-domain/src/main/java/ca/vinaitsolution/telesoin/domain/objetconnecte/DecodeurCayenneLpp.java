@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.objetconnecte;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.protocole.Parametre;
 import java.math.BigDecimal;
@@ -47,9 +48,9 @@ public final class DecodeurCayenneLpp {
 
         while (position < trame.length) {
             if (position + 2 > trame.length) {
-                throw new RegleMetierViolee(
-                        "Trame Cayenne LPP tronquée à l'octet %d : canal ou type manquant."
-                                .formatted(position));
+                throw new RegleMetierViolee("refus.domaine.objetconnecte.trame-cayenne-lpp-tronquee-octet-canal-type",
+                        "Trame Cayenne LPP tronquée à l'octet {{position}} : canal ou type manquant.",
+                        ParametreDeRefus.texte("position", String.valueOf(position)));
             }
             int type = trame[position + 1] & 0xFF;
             int taille = tailleDe(type);

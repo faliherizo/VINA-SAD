@@ -20,6 +20,7 @@ import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.protocole.DepotProtocoles;
@@ -152,13 +153,14 @@ public class InterpreterLeDossier {
                 joursDeFenetre = JOURS_PAR_DEFAUT;
             }
             if (joursDeFenetre > JOURS_MAXIMUM) {
-                throw new RegleMetierViolee(
-                        "La fenêtre lue ne dépasse pas %d jours.".formatted(JOURS_MAXIMUM));
+                throw new RegleMetierViolee("refus.application.interpretation.fenetre-lue-depasse-jours",
+                        "La fenêtre lue ne dépasse pas {{joursMaximum}} jours.",
+                        ParametreDeRefus.texte("joursMaximum", String.valueOf(JOURS_MAXIMUM)));
             }
             if (motif != null && motif.length() > LONGUEUR_MAXIMALE_DU_MOTIF) {
-                throw new RegleMetierViolee(
-                        "Le motif de la demande ne dépasse pas %d caractères."
-                                .formatted(LONGUEUR_MAXIMALE_DU_MOTIF));
+                throw new RegleMetierViolee("refus.application.interpretation.motif-demande-depasse-caracteres",
+                        "Le motif de la demande ne dépasse pas {{longueurMaximaleDuMotif}} caractères.",
+                        ParametreDeRefus.texte("longueurMaximaleDuMotif", String.valueOf(LONGUEUR_MAXIMALE_DU_MOTIF)));
             }
             motif = motif == null || motif.isBlank() ? null : motif.strip();
         }
@@ -189,9 +191,9 @@ public class InterpreterLeDossier {
         if (!donnees.estInterpretable()) {
             // Les parenthèses ne sont pas décoratives : sans elles, « formatted » ne s'appliquait
             // qu'au second littéral, et le message affichait « %d » à l'utilisateur.
-            throw new RegleMetierViolee(
-                    ("Aucune mesure, réponse ni alerte sur les %d derniers jours : il n'y a rien à "
-                            + "interpréter.").formatted(commande.joursDeFenetre()));
+            throw new RegleMetierViolee("refus.application.interpretation.aucune-mesure-reponse-ni-alerte-derniers-jours",
+                    "Aucune mesure, réponse ni alerte sur les {{commande}} derniers jours : il n'y a rien à interpréter.",
+                    ParametreDeRefus.texte("commande", String.valueOf(commande.joursDeFenetre())));
         }
 
         SyntheseClinique synthese = SyntheseClinique.produire(donnees,

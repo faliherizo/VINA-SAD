@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.identite;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Duration;
 
@@ -24,8 +25,10 @@ public record SeuilsDeVerrouillage(int echecs, Duration duree) {
 
     public SeuilsDeVerrouillage {
         if (echecs < ECHECS_MINIMUM || echecs > ECHECS_MAXIMUM) {
-            throw new RegleMetierViolee("Le verrouillage intervient entre %d et %d échecs consécutifs."
-                    .formatted(ECHECS_MINIMUM, ECHECS_MAXIMUM));
+            throw new RegleMetierViolee("refus.domaine.identite.verrouillage-intervient-entre-echecs-consecutifs",
+                    "Le verrouillage intervient entre {{echecsMinimum}} et {{echecsMaximum}} échecs consécutifs.",
+                    ParametreDeRefus.texte("echecsMinimum", String.valueOf(ECHECS_MINIMUM)),
+                    ParametreDeRefus.texte("echecsMaximum", String.valueOf(ECHECS_MAXIMUM)));
         }
         if (duree == null || duree.compareTo(DUREE_MINIMALE) < 0 || duree.compareTo(DUREE_MAXIMALE) > 0) {
             throw new RegleMetierViolee("refus.domaine.identite.verrouillage-dure-cinq-minutes-vingt-quatre",

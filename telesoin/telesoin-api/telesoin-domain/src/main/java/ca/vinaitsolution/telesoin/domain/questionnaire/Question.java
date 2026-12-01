@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.questionnaire;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.questionnaire.expression.Fonctions;
 import ca.vinaitsolution.telesoin.domain.questionnaire.expression.Valeur;
@@ -47,8 +48,9 @@ public record Question(String code, String libelle, String aide, TypeQuestion ty
         choix = choix == null ? List.of() : List.copyOf(choix);
 
         if (type.exigeDesChoix() && choix.size() < 2) {
-            throw new RegleMetierViolee(
-                    "Une question de type « %s » exige au moins deux choix.".formatted(type.libelle()));
+            throw new RegleMetierViolee("refus.domaine.questionnaire.question-type-exige-moins-deux-choix",
+                    "Une question de type « {{type}} » exige au moins deux choix.",
+                    ParametreDeRefus.texte("type", String.valueOf(type.libelle())));
         }
         long codesDistincts = choix.stream().map(Choix::code).distinct().count();
         if (codesDistincts != choix.size()) {
@@ -59,8 +61,9 @@ public record Question(String code, String libelle, String aide, TypeQuestion ty
         proprietes = proprietes == null ? ProprietesDuChamp.AUCUNE : proprietes;
         exigerUnCalculCoherent(code, type, choix, obligatoire, proprietes);
         if (condition != null && proprietes.afficherSi() != null) {
-            throw new RegleMetierViolee(("« %s » porte deux conditions d'affichage : gardez la condition simple ou "
-                    + "l'expression, pas les deux.").formatted(code));
+            throw new RegleMetierViolee("refus.domaine.questionnaire.porte-deux-conditions-affichage-gardez-condition-simple",
+                    "« {{code}} » porte deux conditions d'affichage : gardez la condition simple ou l'expression, pas les deux.",
+                    ParametreDeRefus.texte("code", String.valueOf(code)));
         }
     }
 
@@ -93,19 +96,21 @@ public record Question(String code, String libelle, String aide, TypeQuestion ty
                                                boolean obligatoire, ProprietesDuChamp proprietes) {
         if (type != TypeQuestion.CALCUL) {
             if (proprietes.calcul() != null) {
-                throw new RegleMetierViolee(
-                        "« %s » porte un calcul : seule une question de type « Valeur calculée » en porte."
-                                .formatted(code));
+                throw new RegleMetierViolee("refus.domaine.questionnaire.porte-calcul-seule-question-type-valeur-calculee",
+                        "« {{code}} » porte un calcul : seule une question de type « Valeur calculée » en porte.",
+                        ParametreDeRefus.texte("code", String.valueOf(code)));
             }
             return;
         }
         if (proprietes.calcul() == null) {
-            throw new RegleMetierViolee(("La valeur calculée « %s » dit comment la calculer : l'expression est "
-                    + "obligatoire.").formatted(code));
+            throw new RegleMetierViolee("refus.domaine.questionnaire.valeur-calculee-dit-comment-calculer-expression-obligatoire",
+                    "La valeur calculée « {{code}} » dit comment la calculer : l'expression est obligatoire.",
+                    ParametreDeRefus.texte("code", String.valueOf(code)));
         }
         if (obligatoire || !choix.isEmpty() || proprietes.source() != null) {
-            throw new RegleMetierViolee(("La valeur calculée « %s » ne se saisit pas : elle n'est ni obligatoire, "
-                    + "ni à choix, ni préremplie.").formatted(code));
+            throw new RegleMetierViolee("refus.domaine.questionnaire.valeur-calculee-saisit-ni-obligatoire-ni-choix",
+                    "La valeur calculée « {{code}} » ne se saisit pas : elle n'est ni obligatoire, ni à choix, ni préremplie.",
+                    ParametreDeRefus.texte("code", String.valueOf(code)));
         }
     }
 

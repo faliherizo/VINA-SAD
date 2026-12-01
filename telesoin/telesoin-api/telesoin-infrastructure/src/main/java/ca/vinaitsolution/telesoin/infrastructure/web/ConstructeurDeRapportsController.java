@@ -7,6 +7,7 @@ import ca.vinaitsolution.telesoin.domain.analytique.Cellule;
 import ca.vinaitsolution.telesoin.domain.analytique.DefinitionDeRapport;
 import ca.vinaitsolution.telesoin.domain.analytique.RapportAnalytique;
 import ca.vinaitsolution.telesoin.domain.analytique.ResultatAnalytique;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.rapport.OperateurDeFiltre;
 import ca.vinaitsolution.telesoin.domain.rapport.PorteeDuPartage;
@@ -156,14 +157,17 @@ public class ConstructeurDeRapportsController {
     static RapportAnalytique.Contenu contenu(SaisieDeRapport saisie) {
         PorteeDuPartage partage = saisie.partage() == null ? PorteeDuPartage.PERSONNELLE
                 : Arrays.stream(PorteeDuPartage.values()).filter(portee -> portee.name().equals(saisie.partage()))
-                        .findFirst().orElseThrow(() -> new RegleMetierViolee(
-                                "Partage inconnu : « %s ».".formatted(saisie.partage())));
+                        .findFirst().orElseThrow(() -> new RegleMetierViolee("refus.infrastructure.web.partage-inconnu",
+                                "Partage inconnu : « {{saisie}} ».",
+                                ParametreDeRefus.texte("saisie", String.valueOf(saisie.partage()))));
         return new RapportAnalytique.Contenu(saisie.nom(), definition(saisie.definition()), partage);
     }
 
     private static OperateurDeFiltre operateur(String saisi) {
         return Arrays.stream(OperateurDeFiltre.values()).filter(operateur -> operateur.name().equals(saisi))
-                .findFirst().orElseThrow(() -> new RegleMetierViolee("Comparaison inconnue : « %s ».".formatted(saisi)));
+                .findFirst().orElseThrow(() -> new RegleMetierViolee("refus.infrastructure.web.comparaison-inconnue",
+                        "Comparaison inconnue : « {{saisi}} ».",
+                        ParametreDeRefus.texte("saisi", String.valueOf(saisi))));
     }
 
     private static List<List<String>> textes(ResultatAnalytique resultat) {

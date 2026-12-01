@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.billetterie;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 
 /**
@@ -20,12 +21,14 @@ public record SaisieDeLaDemande(CategorieDeDemande categorie, String objet, Stri
         objet = objet == null ? "" : objet.strip();
         description = description == null ? "" : description.strip();
         if (objet.isEmpty() || objet.length() > LONGUEUR_DE_L_OBJET) {
-            throw new RegleMetierViolee("L'objet d'une demande de soutien compte de 1 à %d caractères."
-                    .formatted(LONGUEUR_DE_L_OBJET));
+            throw new RegleMetierViolee("refus.domaine.billetterie.objet-demande-soutien-compte-1-caracteres",
+                    "L'objet d'une demande de soutien compte de 1 à {{longueurDeLObjet}} caractères.",
+                    ParametreDeRefus.texte("longueurDeLObjet", String.valueOf(LONGUEUR_DE_L_OBJET)));
         }
         if (description.isEmpty() || description.length() > LONGUEUR_DE_LA_DESCRIPTION) {
-            throw new RegleMetierViolee("La description d'une demande de soutien compte de 1 à %d caractères."
-                    .formatted(LONGUEUR_DE_LA_DESCRIPTION));
+            throw new RegleMetierViolee("refus.domaine.billetterie.description-demande-soutien-compte-1-caracteres",
+                    "La description d'une demande de soutien compte de 1 à {{longueurDeLaDescription}} caractères.",
+                    ParametreDeRefus.texte("longueurDeLaDescription", String.valueOf(LONGUEUR_DE_LA_DESCRIPTION)));
         }
     }
 }

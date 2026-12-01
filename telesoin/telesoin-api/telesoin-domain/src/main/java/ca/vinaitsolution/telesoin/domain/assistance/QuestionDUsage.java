@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.domain.assistance;
 
 import ca.vinaitsolution.telesoin.domain.documentation.SectionDAide;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
 import java.util.List;
@@ -33,9 +34,9 @@ public record QuestionDUsage(String question, String metierDemandeur,
         }
         question = question.trim();
         if (question.length() > LONGUEUR_MAXIMALE) {
-            throw new RegleMetierViolee(
-                    "La question dépasse %d caractères : adressez-la plutôt à votre pilote."
-                            .formatted(LONGUEUR_MAXIMALE));
+            throw new RegleMetierViolee("refus.domaine.assistance.question-depasse-caracteres-adressez-plutot-votre-pilote",
+                    "La question dépasse {{longueurMaximale}} caractères : adressez-la plutôt à votre pilote.",
+                    ParametreDeRefus.texte("longueurMaximale", String.valueOf(LONGUEUR_MAXIMALE)));
         }
         if (maintenant == null) {
             throw new RegleMetierViolee("refus.domaine.assistance.instant-question-obligatoire",

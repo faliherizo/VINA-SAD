@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.infrastructure.profil;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
@@ -57,8 +58,9 @@ public class NormalisateurDePhoto {
             throw new RegleMetierViolee("refus.infrastructure.profil.aucun-fichier-recu", "Aucun fichier reçu.");
         }
         if (recu.length > OCTETS_RECUS_MAXIMUM) {
-            throw new RegleMetierViolee(
-                    "Le fichier dépasse %d Mo.".formatted(OCTETS_RECUS_MAXIMUM / (1024 * 1024)));
+            throw new RegleMetierViolee("refus.infrastructure.profil.fichier-depasse-mo",
+                    "Le fichier dépasse {{octetsRecusMaximum}} Mo.",
+                    ParametreDeRefus.texte("octetsRecusMaximum", String.valueOf(OCTETS_RECUS_MAXIMUM / (1024 * 1024))));
         }
 
         BufferedImage image = decoder(recu);

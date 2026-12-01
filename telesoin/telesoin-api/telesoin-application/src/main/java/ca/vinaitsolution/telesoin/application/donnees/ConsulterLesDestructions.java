@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.application.donnees;
 import ca.vinaitsolution.telesoin.domain.donnees.AttestationDeDestruction;
 import ca.vinaitsolution.telesoin.domain.donnees.InstructionDeDestruction;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
@@ -42,8 +43,9 @@ public class ConsulterLesDestructions {
     public AttestationDeDestruction attestation(ContexteAutorisation contexte, UUID identifiant) {
         contexte.exigerPermission("plateforme.destructions.consulter", Role.ROLE_TS_ADMINISTRATION);
         InstructionDeDestruction instruction = portes.registre().instruction(contexte.etablissement(), identifiant)
-                .orElseThrow(() -> new RessourceIntrouvable("Aucune instruction de destruction « %s » pour votre établissement."
-                        .formatted(identifiant)));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.donnees.aucune-instruction-destruction-votre-etablissement",
+                        "Aucune instruction de destruction « {{identifiant}} » pour votre établissement.",
+                        ParametreDeRefus.texte("identifiant", String.valueOf(identifiant))));
         Etablissement etablissement = etablissements.parIdentifiant(contexte.etablissement())
                 .orElseThrow(() -> new RessourceIntrouvable("refus.application.donnees.etablissement-inconnu-registre",
                         "Établissement inconnu du registre."));

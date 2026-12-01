@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.domain.questionnaire;
 import ca.vinaitsolution.telesoin.domain.partage.ModeCollecte;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -120,20 +121,21 @@ public record ReponseQuestionnaire(
                     new RegleMetierViolee(
                             "Question inconnue dans ce questionnaire : " + entree.getKey() + "."));
             if (!question.accepte(entree.getValue())) {
-                throw new RegleMetierViolee(
-                        "Réponse non recevable pour « %s ».".formatted(question.libelle()));
+                throw new RegleMetierViolee("refus.domaine.questionnaire.reponse-non-recevable",
+                        "Réponse non recevable pour « {{question}} ».",
+                        ParametreDeRefus.texte("question", String.valueOf(question.libelle())));
             }
             // Répondre à une question que le parcours n'a pas posée contredit le parcours lui-même.
             // Conserver une telle réponse produirait un dossier où l'usager déclare un symptôme
             // qu'on ne lui a jamais demandé — et une analyse qui compte des réponses obtenues de
             // personnes à qui la question n'a pas été posée.
             if (!codesPosees.contains(entree.getKey())) {
-                throw new RegleMetierViolee(
-                        "« %s » n'était pas posée dans ce parcours : %s."
-                                .formatted(question.libelle(),
-                                        question.conditionEventuelle()
+                throw new RegleMetierViolee("refus.domaine.questionnaire.etait-posee-parcours",
+                        "« {{question}} » n'était pas posée dans ce parcours : {{description}}.",
+                        ParametreDeRefus.texte("question", String.valueOf(question.libelle())),
+                        ParametreDeRefus.texte("description", String.valueOf(question.conditionEventuelle()
                                                 .map(ConditionAffichage::description)
-                                                .orElse("elle ne devait pas être présentée")));
+                                                .orElse("elle ne devait pas être présentée"))));
             }
         }
     }

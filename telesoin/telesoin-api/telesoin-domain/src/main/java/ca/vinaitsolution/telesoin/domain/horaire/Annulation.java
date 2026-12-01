@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.horaire;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
 
@@ -22,7 +23,9 @@ public record Annulation(String par, Instant le, String motif) {
         }
         motif = motif.strip();
         if (motif.length() > MOTIF_MAXIMAL) {
-            throw new RegleMetierViolee("Le motif d'annulation tient en %d caractères.".formatted(MOTIF_MAXIMAL));
+            throw new RegleMetierViolee("refus.domaine.horaire.motif-annulation-tient-caracteres",
+                    "Le motif d'annulation tient en {{motifMaximal}} caractères.",
+                    ParametreDeRefus.texte("motifMaximal", String.valueOf(MOTIF_MAXIMAL)));
         }
     }
 }

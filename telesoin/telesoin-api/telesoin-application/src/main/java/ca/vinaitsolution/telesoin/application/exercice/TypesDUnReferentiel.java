@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.application.exercice;
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.domain.exercice.NatureDeConsignation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
@@ -51,8 +52,9 @@ public final class TypesDUnReferentiel implements CatalogueDeConsignation {
                 .filter(identifiant::equals)
                 .findFirst()
                 .map(id -> id.valeur().toString())
-                .orElseThrow(() -> new RegleMetierViolee(("Cette valeur n'existe pas au référentiel « %s » de "
-                        + "l'établissement : choisissez-la dans la liste.").formatted(referentiel)));
+                .orElseThrow(() -> new RegleMetierViolee("refus.application.exercice.valeur-existe-referentiel-etablissement-choisissez-liste",
+                        "Cette valeur n'existe pas au référentiel « {{referentiel}} » de l'établissement : choisissez-la dans la liste.",
+                        ParametreDeRefus.texte("referentiel", String.valueOf(referentiel))));
     }
 
     private static UUID uuid(String saisie) {

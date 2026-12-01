@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.questionnaire;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.questionnaire.expression.Expression;
 import java.util.Optional;
@@ -33,8 +34,9 @@ public record ProprietesDuChamp(String section, Expression afficherSi, Expressio
                     .formatted(section) + "traits bas.");
         }
         if (source != null && !CODE_DE_SOURCE.matcher(source).matches()) {
-            throw new RegleMetierViolee("Le code de source « %s » n'est pas un code de source du dossier."
-                    .formatted(source));
+            throw new RegleMetierViolee("refus.domaine.questionnaire.code-source-code-source-dossier",
+                    "Le code de source « {{source}} » n'est pas un code de source du dossier.",
+                    ParametreDeRefus.texte("source", String.valueOf(source)));
         }
     }
 

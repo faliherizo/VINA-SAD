@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.signature;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
 import java.util.Objects;
@@ -27,14 +28,17 @@ public record SceauElectronique(String fournisseur, EmpreinteDuContenu empreinte
 
     public SceauElectronique {
         if (fournisseur == null || !FOURNISSEUR.matcher(fournisseur).matches()) {
-            throw new RegleMetierViolee("Fournisseur de signature invalide : « %s ».".formatted(fournisseur));
+            throw new RegleMetierViolee("refus.domaine.signature.fournisseur-signature-invalide",
+                    "Fournisseur de signature invalide : « {{fournisseur}} ».",
+                    ParametreDeRefus.texte("fournisseur", String.valueOf(fournisseur)));
         }
         Objects.requireNonNull(empreinte, "empreinte");
         Objects.requireNonNull(scelleLe, "scelleLe");
         signature = Objects.requireNonNullElse(signature, Optional.<String>empty());
         if (signature.isPresent() && !estUneSignature(signature.get())) {
-            throw new RegleMetierViolee("Une signature électronique est un CMS encodé en base64, d'au plus %d caractères."
-                    .formatted(LONGUEUR_MAXIMALE_DE_LA_SIGNATURE));
+            throw new RegleMetierViolee("refus.domaine.signature.signature-electronique-cms-encode-base64-plus-caracteres",
+                    "Une signature électronique est un CMS encodé en base64, d'au plus {{longueurMaximaleDeLaSignature}} caractères.",
+                    ParametreDeRefus.texte("longueurMaximaleDeLaSignature", String.valueOf(LONGUEUR_MAXIMALE_DE_LA_SIGNATURE)));
         }
         if (horodate && signature.isEmpty()) {
             throw new RegleMetierViolee("refus.domaine.signature.sceau-horodate-porte-signature-jeton-horodatage-inclus",

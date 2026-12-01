@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.signature;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.util.regex.Pattern;
 
@@ -17,7 +18,9 @@ public record TypeDeDocument(String code) {
 
     public TypeDeDocument {
         if (code == null || !CODE.matcher(code).matches()) {
-            throw new RegleMetierViolee("Type de document invalide : « %s ».".formatted(code));
+            throw new RegleMetierViolee("refus.domaine.signature.type-document-invalide",
+                    "Type de document invalide : « {{code}} ».",
+                    ParametreDeRefus.texte("code", String.valueOf(code)));
         }
     }
 }

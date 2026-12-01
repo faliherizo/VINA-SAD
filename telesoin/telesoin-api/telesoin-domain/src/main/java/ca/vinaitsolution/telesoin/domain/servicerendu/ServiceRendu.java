@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.domain.servicerendu;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -103,7 +104,9 @@ public final class ServiceRendu {
                                          String motif) {
         VersionDuServiceRendu attendue = correctionEnAttente()
                 .filter(version -> version.numero() == numero)
-                .orElseThrow(() -> new RegleMetierViolee("La version %d n'attend aucune approbation.".formatted(numero)));
+                .orElseThrow(() -> new RegleMetierViolee("refus.domaine.servicerendu.version-attend-aucune-approbation",
+                        "La version {{numero}} n'attend aucune approbation.",
+                        ParametreDeRefus.texte("numero", String.valueOf(numero))));
         if (attendue.signature().auteur().equals(par)) {
             throw new RegleMetierViolee("refus.domaine.servicerendu.approuve-sa-propre-correction-autre-personne",
                     "On n'approuve pas sa propre correction : une autre personne en décide.");
@@ -159,7 +162,9 @@ public final class ServiceRendu {
 
     public VersionDuServiceRendu version(int numero) {
         return versions.stream().filter(version -> version.numero() == numero).findFirst()
-                .orElseThrow(() -> new RegleMetierViolee("Ce service rendu n'a pas de version %d.".formatted(numero)));
+                .orElseThrow(() -> new RegleMetierViolee("refus.domaine.servicerendu.service-rendu-version",
+                        "Ce service rendu n'a pas de version {{numero}}.",
+                        ParametreDeRefus.texte("numero", String.valueOf(numero))));
     }
 
     private VersionDuServiceRendu derniere() {

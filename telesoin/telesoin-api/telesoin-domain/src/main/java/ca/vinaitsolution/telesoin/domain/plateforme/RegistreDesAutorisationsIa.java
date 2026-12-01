@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.domain.plateforme;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import java.time.LocalDate;
 import java.util.Comparator;
@@ -77,8 +78,10 @@ public final class RegistreDesAutorisationsIa {
         return autorisations.stream()
                 .filter(autorisation -> autorisation.identifiant().equals(identifiant))
                 .findFirst()
-                .orElseThrow(() -> new RessourceIntrouvable(
-                        "Aucune autorisation « %s » au registre de « %s ».".formatted(identifiant, etablissement)));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.domaine.plateforme.aucune-autorisation-registre",
+                        "Aucune autorisation « {{identifiant}} » au registre de « {{etablissement}} ».",
+                        ParametreDeRefus.texte("identifiant", String.valueOf(identifiant)),
+                        ParametreDeRefus.texte("etablissement", String.valueOf(etablissement))));
     }
 
     /**

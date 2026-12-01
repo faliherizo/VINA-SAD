@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.partage.SignatureDeVersion;
@@ -121,15 +122,17 @@ public class ConfigurerUnModule {
         return catalogue.modules().stream()
                 .filter(module -> module.cle().valeur().equals(cle))
                 .findFirst()
-                .orElseThrow(() -> new RessourceIntrouvable(
-                        "Aucun module « %s » dans la version déployée.".formatted(cle)));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.plateforme.aucun-module-version-deployee",
+                        "Aucun module « {{cle}} » dans la version déployée.",
+                        ParametreDeRefus.texte("cle", String.valueOf(cle))));
     }
 
     private IdentifiantEtablissement etablissement(String code) {
         IdentifiantEtablissement etablissement = new IdentifiantEtablissement(code);
         if (etablissements.parIdentifiant(etablissement).isEmpty()) {
-            throw new RessourceIntrouvable(
-                    "Aucun établissement inscrit sous le code « %s ».".formatted(code));
+            throw new RessourceIntrouvable("refus.application.plateforme.aucun-etablissement-inscrit-sous-code",
+                    "Aucun établissement inscrit sous le code « {{code}} ».",
+                    ParametreDeRefus.texte("code", String.valueOf(code)));
         }
         return etablissement;
     }

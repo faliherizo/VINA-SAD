@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.plan;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
@@ -48,14 +49,15 @@ public record TypeDePlan(IdentifiantValeur id, String libelle, boolean estActif,
     /** Refuse un contenu que ce type de plan n'admet pas, en disant quelle règle et pourquoi. */
     public void exigerConforme(List<ElementDuPlan> elements) {
         if (!caracteres.estIntersectoriel() && elements.stream().anyMatch(ElementDuPlan::engageUnPartenaire)) {
-            throw new RegleMetierViolee(("Un %s n'engage pas de partenaire hors de l'établissement : seul un plan "
-                    + "intersectoriel (PSI, par exemple) le fait. Nommez un intervenant ou une équipe.")
-                    .formatted(libelle));
+            throw new RegleMetierViolee("refus.domaine.plan.engage-partenaire-hors-etablissement-seul-plan-intersectoriel",
+                    "Un {{libelle}} n'engage pas de partenaire hors de l'établissement : seul un plan intersectoriel (PSI, par exemple) le fait. Nommez un intervenant ou une équipe.",
+                    ParametreDeRefus.texte("libelle", String.valueOf(libelle)));
         }
         if (caracteres.estInterdisciplinaire() && elements.stream()
                 .anyMatch(element -> element.etat() == EtatDeLElement.ACTIF && element.responsables().isEmpty())) {
-            throw new RegleMetierViolee(("Un %s est interdisciplinaire : chaque élément actif nomme qui le porte.")
-                    .formatted(libelle));
+            throw new RegleMetierViolee("refus.domaine.plan.interdisciplinaire-chaque-element-actif-nomme-qui-porte",
+                    "Un {{libelle}} est interdisciplinaire : chaque élément actif nomme qui le porte.",
+                    ParametreDeRefus.texte("libelle", String.valueOf(libelle)));
         }
     }
 }

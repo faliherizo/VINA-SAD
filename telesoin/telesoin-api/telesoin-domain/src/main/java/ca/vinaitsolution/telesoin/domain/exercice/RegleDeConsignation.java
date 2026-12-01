@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.domain.exercice;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.SignatureDeVersion;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
@@ -44,8 +45,9 @@ public record RegleDeConsignation(IdentifiantEtablissement etablissement, Nature
         }
         champsAutorises = champsAutorises == null ? Set.of() : Set.copyOf(champsAutorises);
         if (champsAutorises.size() > CHAMPS_MAXIMUM) {
-            throw new RegleMetierViolee("Une règle de consignation nomme %d champs d'exercice au plus."
-                    .formatted(CHAMPS_MAXIMUM));
+            throw new RegleMetierViolee("refus.domaine.exercice.regle-consignation-nomme-champs-exercice-plus",
+                    "Une règle de consignation nomme {{champsMaximum}} champs d'exercice au plus.",
+                    ParametreDeRefus.texte("champsMaximum", String.valueOf(CHAMPS_MAXIMUM)));
         }
         reference = reference.strip();
         definition = definition == null ? Optional.empty() : definition;
@@ -85,7 +87,9 @@ public record RegleDeConsignation(IdentifiantEtablissement etablissement, Nature
                     "Une correction dit pourquoi elle corrige : le motif est obligatoire.");
         }
         if (motif != null && motif.length() > MOTIF_MAXIMAL) {
-            throw new RegleMetierViolee("Le motif de correction tient en %d caractères.".formatted(MOTIF_MAXIMAL));
+            throw new RegleMetierViolee("refus.domaine.exercice.motif-correction-tient-caracteres",
+                    "Le motif de correction tient en {{motifMaximal}} caractères.",
+                    ParametreDeRefus.texte("motifMaximal", String.valueOf(MOTIF_MAXIMAL)));
         }
         return MotifDeCorrection.de(motif);
     }

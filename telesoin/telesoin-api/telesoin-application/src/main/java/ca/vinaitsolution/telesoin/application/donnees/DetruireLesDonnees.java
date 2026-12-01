@@ -14,6 +14,7 @@ import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
@@ -130,7 +131,9 @@ public class DetruireLesDonnees {
                 .orElseThrow(() -> new RessourceIntrouvable("refus.application.donnees.etablissement-inconnu-registre",
                         "Établissement inconnu du registre."));
         if (!portes.effaceur().usagerPresent(etablissement.identifiant(), usager)) {
-            throw new RessourceIntrouvable("Aucun usager « %s » dans cet établissement.".formatted(usager));
+            throw new RessourceIntrouvable("refus.application.donnees.aucun-usager-etablissement",
+                    "Aucun usager « {{usager}} » dans cet établissement.",
+                    ParametreDeRefus.texte("usager", String.valueOf(usager)));
         }
         Clock horloge = horlogeDe(etablissement);
         LocalDate jour = LocalDate.ofInstant(approbation.approuveeA(), horloge.getZone());
@@ -212,7 +215,9 @@ public class DetruireLesDonnees {
                     contrats.de(identifiant).map(ContratDeLicence::finEffective).orElse(demande.finDuContrat()));
         }
         if (demande.usager() != null && !portes.effaceur().usagerPresent(identifiant, demande.usager())) {
-            throw new RessourceIntrouvable("Aucun usager « %s » dans cet établissement.".formatted(demande.usager()));
+            throw new RessourceIntrouvable("refus.application.donnees.aucun-usager-etablissement-2",
+                    "Aucun usager « {{demande}} » dans cet établissement.",
+                    ParametreDeRefus.texte("demande", String.valueOf(demande.usager())));
         }
         return new TermesDeLInstruction(CibleDeLaDestruction.usager(demande.usager()), demande.donneePar(),
                 demande.recueLe(), demande.echeance());
@@ -242,12 +247,15 @@ public class DetruireLesDonnees {
 
     private Etablissement charger(String code) {
         return etablissements.parIdentifiant(new IdentifiantEtablissement(code))
-                .orElseThrow(() -> new RessourceIntrouvable("Aucun établissement inscrit sous le code « %s ».".formatted(code)));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.donnees.aucun-etablissement-inscrit-sous-code",
+                        "Aucun établissement inscrit sous le code « {{code}} ».",
+                        ParametreDeRefus.texte("code", String.valueOf(code))));
     }
 
     private InstructionDeDestruction instruction(IdentifiantEtablissement etablissement, UUID identifiant) {
         return portes.registre().instruction(etablissement, identifiant)
-                .orElseThrow(() -> new RessourceIntrouvable("Aucune instruction de destruction « %s » pour cet établissement."
-                        .formatted(identifiant)));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.donnees.aucune-instruction-destruction-etablissement",
+                        "Aucune instruction de destruction « {{identifiant}} » pour cet établissement.",
+                        ParametreDeRefus.texte("identifiant", String.valueOf(identifiant))));
     }
 }

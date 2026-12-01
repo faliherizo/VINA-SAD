@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.domain.notification;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
 import java.util.UUID;
@@ -26,8 +27,9 @@ public record NotificationPoussee(UUID identifiant, IdentifiantEtablissement eta
                     "Une notification nomme son destinataire.");
         }
         if (cleDIdempotence == null || cleDIdempotence.isBlank() || cleDIdempotence.length() > CLE_MAXIMALE) {
-            throw new RegleMetierViolee("Une notification porte une clé d'idempotence de %d caractères au plus."
-                    .formatted(CLE_MAXIMALE));
+            throw new RegleMetierViolee("refus.domaine.notification.notification-porte-cle-idempotence-caracteres-plus",
+                    "Une notification porte une clé d'idempotence de {{cleMaximale}} caractères au plus.",
+                    ParametreDeRefus.texte("cleMaximale", String.valueOf(CLE_MAXIMALE)));
         }
     }
 

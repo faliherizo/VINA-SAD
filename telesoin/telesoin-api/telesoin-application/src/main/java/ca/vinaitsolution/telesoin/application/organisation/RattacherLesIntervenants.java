@@ -8,6 +8,7 @@ import ca.vinaitsolution.telesoin.domain.organisation.Equipe;
 import ca.vinaitsolution.telesoin.domain.organisation.PointDeService;
 import ca.vinaitsolution.telesoin.domain.organisation.PortDAttache;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import java.util.ArrayList;
@@ -76,7 +77,9 @@ public class RattacherLesIntervenants {
         }
         PortDAttache port = new PortDAttache(contexte.etablissement(), intervenant, codeUnite);
         PointDeService unite = organisation.pointDeService(contexte, port.codeUnite())
-                .orElseThrow(() -> new RegleMetierViolee("L'unité « %s » n'existe pas.".formatted(codeUnite)));
+                .orElseThrow(() -> new RegleMetierViolee("refus.application.organisation.unite-existe",
+                        "L'unité « {{codeUnite}} » n'existe pas.",
+                        ParametreDeRefus.texte("codeUnite", String.valueOf(codeUnite))));
         boolean inchange = ports.de(contexte, port.intervenant()).filter(port::equals).isPresent();
         if (!unite.actif() && !inchange) {
             throw new RegleMetierViolee("L'unité « %s » est désactivée : elle ne reçoit plus de nouveaux "

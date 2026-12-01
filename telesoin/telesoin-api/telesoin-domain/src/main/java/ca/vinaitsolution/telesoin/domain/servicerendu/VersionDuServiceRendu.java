@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.servicerendu;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.util.Optional;
 import java.util.UUID;
@@ -38,7 +39,9 @@ public record VersionDuServiceRendu(UUID identifiant, int numero, ConstatDuServi
                     "La confirmation d'un service n'est pas une correction.");
         }
         if (motifDeCorrection.map(String::length).orElse(0) > MOTIF_MAXIMAL) {
-            throw new RegleMetierViolee("Le motif tient en %d caractères.".formatted(MOTIF_MAXIMAL));
+            throw new RegleMetierViolee("refus.domaine.servicerendu.motif-tient-caracteres",
+                    "Le motif tient en {{motifMaximal}} caractères.",
+                    ParametreDeRefus.texte("motifMaximal", String.valueOf(MOTIF_MAXIMAL)));
         }
     }
 

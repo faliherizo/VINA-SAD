@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.soutien;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.util.EnumSet;
 import java.util.Set;
@@ -15,13 +16,15 @@ public record DemandeDeSoutien(String motif, String referenceDuBillet, Set<Porte
 
     public DemandeDeSoutien {
         if (motif == null || motif.isBlank() || motif.length() > LONGUEUR_DU_MOTIF) {
-            throw new RegleMetierViolee("Une demande d'accès de soutien se motive (au plus %d caractères)."
-                    .formatted(LONGUEUR_DU_MOTIF));
+            throw new RegleMetierViolee("refus.domaine.soutien.demande-acces-soutien-motive-plus-caracteres",
+                    "Une demande d'accès de soutien se motive (au plus {{longueurDuMotif}} caractères).",
+                    ParametreDeRefus.texte("longueurDuMotif", String.valueOf(LONGUEUR_DU_MOTIF)));
         }
         if (referenceDuBillet == null || referenceDuBillet.isBlank()
                 || referenceDuBillet.length() > LONGUEUR_DE_LA_REFERENCE) {
-            throw new RegleMetierViolee("Une demande d'accès de soutien cite son billet (au plus %d caractères)."
-                    .formatted(LONGUEUR_DE_LA_REFERENCE));
+            throw new RegleMetierViolee("refus.domaine.soutien.demande-acces-soutien-cite-billet-plus-caracteres",
+                    "Une demande d'accès de soutien cite son billet (au plus {{longueurDeLaReference}} caractères).",
+                    ParametreDeRefus.texte("longueurDeLaReference", String.valueOf(LONGUEUR_DE_LA_REFERENCE)));
         }
         if (portees == null || portees.isEmpty()) {
             throw new RegleMetierViolee("refus.domaine.soutien.demande-acces-soutien-nomme-moins-portee",

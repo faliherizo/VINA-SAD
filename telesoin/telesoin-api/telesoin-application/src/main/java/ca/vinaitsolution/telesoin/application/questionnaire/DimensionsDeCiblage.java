@@ -4,6 +4,7 @@ import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentie
 import ca.vinaitsolution.telesoin.domain.organisation.DepotOrganisation;
 import ca.vinaitsolution.telesoin.domain.organisation.ReferentielsDeLOrganisation;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.profil.ProfilUtilisateur;
@@ -63,8 +64,10 @@ public final class DimensionsDeCiblage {
         List<String> connus = offertes.get(dimension).stream().map(Option::code).toList();
         List<String> inconnus = codes.stream().filter(codeNomme -> !connus.contains(codeNomme)).sorted().toList();
         if (!inconnus.isEmpty()) {
-            throw new RegleMetierViolee("Valeur(s) inconnue(s) de l'établissement pour « %s » : %s."
-                    .formatted(dimension, String.join(", ", inconnus)));
+            throw new RegleMetierViolee("refus.application.questionnaire.valeur-inconnue-etablissement",
+                    "Valeur(s) inconnue(s) de l'établissement pour « {{dimension}} » : {{inconnus}}.",
+                    ParametreDeRefus.texte("dimension", String.valueOf(dimension)),
+                    ParametreDeRefus.texte("inconnus", String.valueOf(String.join(", ", inconnus))));
         }
     }
 

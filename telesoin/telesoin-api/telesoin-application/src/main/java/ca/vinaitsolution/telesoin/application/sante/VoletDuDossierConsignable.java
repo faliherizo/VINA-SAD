@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.application.sante;
 import ca.vinaitsolution.telesoin.application.exercice.CatalogueDeConsignation;
 import ca.vinaitsolution.telesoin.domain.exercice.NatureDeConsignation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.util.List;
 import java.util.Locale;
@@ -63,8 +64,10 @@ public final class VoletDuDossierConsignable implements CatalogueDeConsignation 
     public String exigerConnue(IdentifiantEtablissement etablissement, String saisie) {
         String reference = Optional.ofNullable(saisie).orElse("").strip().toLowerCase(Locale.ROOT);
         if (!NatureDeConsignation.REFERENCE_DU_VOLET.equals(reference)) {
-            throw new RegleMetierViolee(("« %s » ne désigne rien : une règle de ce volet du dossier de santé vaut "
-                    + "pour le volet entier (« %s »).").formatted(saisie, NatureDeConsignation.REFERENCE_DU_VOLET));
+            throw new RegleMetierViolee("refus.application.sante.designe-rien-regle-volet-dossier-sante-vaut",
+                    "« {{saisie}} » ne désigne rien : une règle de ce volet du dossier de santé vaut pour le volet entier (« {{referenceDuVolet}} »).",
+                    ParametreDeRefus.texte("saisie", String.valueOf(saisie)),
+                    ParametreDeRefus.texte("referenceDuVolet", String.valueOf(NatureDeConsignation.REFERENCE_DU_VOLET)));
         }
         return reference;
     }

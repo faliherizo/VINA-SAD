@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.domain.demande;
 
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import java.util.Optional;
@@ -33,12 +34,14 @@ public interface PartenairesDestinataires {
         /** On n'oriente vers un partenaire que s'il en reçoit, pour un service qu'une entente couvre. */
         public void exigerPour(IdentifiantValeur service) {
             if (!recoitDesOrientations) {
-                throw new RegleMetierViolee(("« %s » ne reçoit pas d'orientation : il est suspendu, ou son type "
-                        + "n'ouvre pas le portail.").formatted(nom));
+                throw new RegleMetierViolee("refus.domaine.demande.recoit-orientation-suspendu-type-ouvre-portail",
+                        "« {{nom}} » ne reçoit pas d'orientation : il est suspendu, ou son type n'ouvre pas le portail.",
+                        ParametreDeRefus.texte("nom", String.valueOf(nom)));
             }
             if (!servicesCouverts.contains(service)) {
-                throw new RegleMetierViolee("Aucune entente en vigueur avec « %s » ne couvre le service demandé."
-                        .formatted(nom));
+                throw new RegleMetierViolee("refus.domaine.demande.aucune-entente-vigueur-avec-couvre-service-demande",
+                        "Aucune entente en vigueur avec « {{nom}} » ne couvre le service demandé.",
+                        ParametreDeRefus.texte("nom", String.valueOf(nom)));
             }
         }
     }

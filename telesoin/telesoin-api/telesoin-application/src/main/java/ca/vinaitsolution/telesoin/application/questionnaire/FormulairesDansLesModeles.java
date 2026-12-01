@@ -4,6 +4,7 @@ import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.Page;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.plateforme.FormulaireDeModele;
 import ca.vinaitsolution.telesoin.domain.plateforme.FormulaireDeModele.ApplicabiliteDeModele;
@@ -277,7 +278,9 @@ public class FormulairesDansLesModeles implements VoletDeModele<FormulaireDeMode
     /** Un nom que le moteur ne connaît pas — modèle capturé par une version antérieure — est un refus motivé. */
     private static <T extends Enum<T>> T enumeration(Class<T> type, String nom, String nature) {
         return Arrays.stream(type.getEnumConstants()).filter(valeur -> valeur.name().equals(nom)).findFirst()
-                .orElseThrow(() -> new RegleMetierViolee("Valeur inconnue du moteur de formulaires pour %s : « %s »."
-                        .formatted(nature, nom)));
+                .orElseThrow(() -> new RegleMetierViolee("refus.application.questionnaire.valeur-inconnue-moteur-formulaires",
+                        "Valeur inconnue du moteur de formulaires pour {{nature}} : « {{nom}} ».",
+                        ParametreDeRefus.texte("nature", String.valueOf(nature)),
+                        ParametreDeRefus.texte("nom", String.valueOf(nom))));
     }
 }

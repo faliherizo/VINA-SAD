@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.referentiel;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule;
@@ -73,7 +74,9 @@ public final class CatalogueDesReferentiels {
     public TypeDeReferentiel type(String cle) {
         TypeDeReferentiel type = types.get(cle);
         if (type == null) {
-            throw new RessourceIntrouvable("Aucun référentiel « %s ».".formatted(cle));
+            throw new RessourceIntrouvable("refus.domaine.referentiel.aucun-referentiel",
+                    "Aucun référentiel « {{cle}} ».",
+                    ParametreDeRefus.texte("cle", String.valueOf(cle)));
         }
         return type;
     }

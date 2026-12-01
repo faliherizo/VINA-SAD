@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.domain.education;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
 
@@ -45,8 +46,9 @@ public record FicheEducative(String code, int numeroVersion, IdentifiantEtabliss
                     "Une fiche sans contenu n'apprend rien.");
         }
         if (contenu.length() > LONGUEUR_MAXIMALE) {
-            throw new RegleMetierViolee(
-                    "Une fiche ne peut pas dépasser %d caractères.".formatted(LONGUEUR_MAXIMALE));
+            throw new RegleMetierViolee("refus.domaine.education.fiche-peut-depasser-caracteres",
+                    "Une fiche ne peut pas dépasser {{longueurMaximale}} caractères.",
+                    ParametreDeRefus.texte("longueurMaximale", String.valueOf(LONGUEUR_MAXIMALE)));
         }
         if (contenu.matches("(?is).*<\\s*(script|iframe|object|embed|link)\\b.*")) {
             throw new RegleMetierViolee("refus.domaine.education.contenu-educatif-peut-embarquer-script-ni-ressource",

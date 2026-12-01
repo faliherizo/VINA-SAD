@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.planification;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -43,7 +44,9 @@ public record RegleDeRecurrence(FrequenceDeRecurrence frequence, int intervalle,
                     "Une récurrence a une fréquence : chaque jour ou chaque semaine.");
         }
         if (intervalle < 1 || intervalle > INTERVALLE_MAXIMAL) {
-            throw new RegleMetierViolee("L'intervalle d'une récurrence va de 1 à %d.".formatted(INTERVALLE_MAXIMAL));
+            throw new RegleMetierViolee("refus.domaine.planification.intervalle-recurrence-va-1",
+                    "L'intervalle d'une récurrence va de 1 à {{intervalleMaximal}}.",
+                    ParametreDeRefus.texte("intervalleMaximal", String.valueOf(INTERVALLE_MAXIMAL)));
         }
         jours = jours == null || jours.isEmpty() ? Set.of() : Set.copyOf(EnumSet.copyOf(jours));
         if (frequence == FrequenceDeRecurrence.HEBDOMADAIRE && jours.isEmpty()) {
@@ -60,7 +63,9 @@ public record RegleDeRecurrence(FrequenceDeRecurrence frequence, int intervalle,
                     + "d'occurrences, l'un ou l'autre.");
         }
         if (nombre != null && (nombre < 1 || nombre > NOMBRE_MAXIMAL)) {
-            throw new RegleMetierViolee("Une récurrence compte de 1 à %d occurrences.".formatted(NOMBRE_MAXIMAL));
+            throw new RegleMetierViolee("refus.domaine.planification.recurrence-compte-1-occurrences",
+                    "Une récurrence compte de 1 à {{nombreMaximal}} occurrences.",
+                    ParametreDeRefus.texte("nombreMaximal", String.valueOf(NOMBRE_MAXIMAL)));
         }
     }
 
@@ -76,8 +81,9 @@ public record RegleDeRecurrence(FrequenceDeRecurrence frequence, int intervalle,
         List<LocalDate> resultat = frequence == FrequenceDeRecurrence.QUOTIDIENNE
                 ? quotidiens(premierJour, dernier, plafond) : hebdomadaires(premierJour, dernier, plafond);
         if (nombre != null && resultat.size() < nombre) {
-            throw new RegleMetierViolee("Ces %d occurrences dépassent un an : réduisez leur nombre ou l'intervalle."
-                    .formatted(nombre));
+            throw new RegleMetierViolee("refus.domaine.planification.ces-occurrences-depassent-an-reduisez-leur-nombre",
+                    "Ces {{nombre}} occurrences dépassent un an : réduisez leur nombre ou l'intervalle.",
+                    ParametreDeRefus.texte("nombre", String.valueOf(nombre)));
         }
         if (resultat.isEmpty()) {
             throw new RegleMetierViolee("refus.domaine.planification.recurrence-donne-aucune-occurrence-verifiez-ses",

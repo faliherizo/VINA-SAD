@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.infrastructure.web;
 import ca.vinaitsolution.telesoin.application.rapport.ConsulterLeDictionnaireDeDonnees;
 import ca.vinaitsolution.telesoin.application.rapport.GererLesVuesEnregistrees;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.rapport.AffichageDuRapport;
 import ca.vinaitsolution.telesoin.domain.rapport.DictionnaireDeDonnees;
@@ -114,7 +115,9 @@ public class VuesDeRapportController {
     static VueEnregistree.Parametres parametres(SaisieDeVue saisie) {
         TypeRapport type = Arrays.stream(TypeRapport.values())
                 .filter(candidat -> candidat.code().equals(saisie.codeRapport())).findFirst()
-                .orElseThrow(() -> new RegleMetierViolee("Rapport inconnu : « %s ».".formatted(saisie.codeRapport())));
+                .orElseThrow(() -> new RegleMetierViolee("refus.infrastructure.web.rapport-inconnu",
+                        "Rapport inconnu : « {{saisie}} ».",
+                        ParametreDeRefus.texte("saisie", String.valueOf(saisie.codeRapport()))));
         List<FiltreDeColonne> filtres = Optional.ofNullable(saisie.filtres()).orElse(List.of()).stream()
                 .map(filtre -> new FiltreDeColonne(filtre.colonne(), valeur(OperateurDeFiltre.class,
                         filtre.operateur(), "Comparaison"), filtre.valeur()))
@@ -137,6 +140,9 @@ public class VuesDeRapportController {
 
     private static <E extends Enum<E>> E valeur(Class<E> type, String saisi, String quoi) {
         return Arrays.stream(type.getEnumConstants()).filter(candidat -> candidat.name().equals(saisi)).findFirst()
-                .orElseThrow(() -> new RegleMetierViolee("%s inconnu : « %s ».".formatted(quoi, saisi)));
+                .orElseThrow(() -> new RegleMetierViolee("refus.infrastructure.web.inconnu",
+                        "{{quoi}} inconnu : « {{saisi}} ».",
+                        ParametreDeRefus.texte("quoi", String.valueOf(quoi)),
+                        ParametreDeRefus.texte("saisi", String.valueOf(saisi))));
     }
 }

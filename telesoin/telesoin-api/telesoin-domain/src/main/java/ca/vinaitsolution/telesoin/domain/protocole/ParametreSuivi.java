@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.protocole;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Duration;
 import java.util.Optional;
@@ -21,13 +22,14 @@ public record ParametreSuivi(Parametre parametre, Duration frequence, Duration t
                     "Le paramètre suivi est obligatoire.");
         }
         if (frequence == null || frequence.isZero() || frequence.isNegative()) {
-            throw new RegleMetierViolee(
-                    "La fréquence de mesure de %s doit être strictement positive."
-                            .formatted(parametre.libelle()));
+            throw new RegleMetierViolee("refus.domaine.protocole.frequence-mesure-doit-etre-strictement-positive",
+                    "La fréquence de mesure de {{parametre}} doit être strictement positive.",
+                    ParametreDeRefus.texte("parametre", String.valueOf(parametre.libelle())));
         }
         if (tolerance == null || tolerance.isNegative()) {
-            throw new RegleMetierViolee(
-                    "La tolérance de %s ne peut pas être négative.".formatted(parametre.libelle()));
+            throw new RegleMetierViolee("refus.domaine.protocole.tolerance-peut-etre-negative",
+                    "La tolérance de {{parametre}} ne peut pas être négative.",
+                    ParametreDeRefus.texte("parametre", String.valueOf(parametre.libelle())));
         }
         // Une tolérance qui dépasse la demi-période fait se chevaucher deux occurrences : une même
         // mesure pourrait alors satisfaire indifféremment l'une ou l'autre, et le taux de

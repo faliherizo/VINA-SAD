@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.servicerendu;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.util.regex.Pattern;
 
@@ -20,8 +21,9 @@ public record TraceManuscrite(String chemin) {
 
     public TraceManuscrite {
         if (chemin == null || chemin.length() > LONGUEUR_MAXIMALE || !CHEMIN.matcher(chemin).matches()) {
-            throw new RegleMetierViolee("Le tracé de la signature est un chemin « M x y L x y … » d'au plus %d caractères."
-                    .formatted(LONGUEUR_MAXIMALE));
+            throw new RegleMetierViolee("refus.domaine.servicerendu.trace-signature-chemin-m-x-x-plus",
+                    "Le tracé de la signature est un chemin « M x y L x y … » d'au plus {{longueurMaximale}} caractères.",
+                    ParametreDeRefus.texte("longueurMaximale", String.valueOf(LONGUEUR_MAXIMALE)));
         }
         if (chemin.split(" L ", -1).length - 1 < SEGMENTS_MINIMAUX) {
             throw new RegleMetierViolee("refus.domaine.servicerendu.trace-trop-court-signature-faites-signer-nouveau",

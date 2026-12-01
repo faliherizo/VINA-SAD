@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.billetterie;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Duration;
 import java.time.Instant;
@@ -47,8 +48,9 @@ public sealed interface DelaiCible {
     }
 
     private static RegleMetierViolee illisible(String notation) {
-        return new RegleMetierViolee(("Délai cible illisible : « %s » (attendu : ouvrables:PT2H, horloge:PT3H ou "
-                + "reception:PT30M/PT3H).").formatted(notation));
+        return new RegleMetierViolee("refus.domaine.billetterie.delai-cible-illisible-attendu-ouvrables-pt2h-horloge",
+                "Délai cible illisible : « {{notation}} » (attendu : ouvrables:PT2H, horloge:PT3H ou reception:PT30M/PT3H).",
+                ParametreDeRefus.texte("notation", String.valueOf(notation)));
     }
 
     private static Duration positive(Duration duree) {

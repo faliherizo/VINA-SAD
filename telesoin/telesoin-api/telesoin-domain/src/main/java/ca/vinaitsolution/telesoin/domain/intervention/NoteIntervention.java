@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.domain.intervention;
 
 import ca.vinaitsolution.telesoin.domain.exercice.MotifDeCorrection;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
@@ -77,8 +78,9 @@ public record NoteIntervention(UUID identifiant, IdentifiantUsager usager,
                     "Une note sans résumé ne documente rien.");
         }
         if (resume.length() > RESUME_MAXIMAL) {
-            throw new RegleMetierViolee(
-                    "Le résumé ne peut pas dépasser %d caractères.".formatted(RESUME_MAXIMAL));
+            throw new RegleMetierViolee("refus.domaine.intervention.resume-peut-depasser-caracteres",
+                    "Le résumé ne peut pas dépasser {{resumeMaximal}} caractères.",
+                    ParametreDeRefus.texte("resumeMaximal", String.valueOf(RESUME_MAXIMAL)));
         }
         if (duree == null || duree.isNegative() || duree.isZero()) {
             throw new RegleMetierViolee("refus.domaine.intervention.duree-intervention-doit-etre-positive",
@@ -111,8 +113,9 @@ public record NoteIntervention(UUID identifiant, IdentifiantUsager usager,
                     "Seule une rectification porte un motif de rectification.");
         }
         if (motif != null && motif.length() > MOTIF_MAXIMAL) {
-            throw new RegleMetierViolee(
-                    "Le motif de rectification tient en %d caractères.".formatted(MOTIF_MAXIMAL));
+            throw new RegleMetierViolee("refus.domaine.intervention.motif-rectification-tient-caracteres",
+                    "Le motif de rectification tient en {{motifMaximal}} caractères.",
+                    ParametreDeRefus.texte("motifMaximal", String.valueOf(MOTIF_MAXIMAL)));
         }
         return motif;
     }

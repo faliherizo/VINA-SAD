@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.domain.horaire;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.DayOfWeek;
 import java.time.Instant;
@@ -64,8 +65,9 @@ public record HoraireType(UUID identifiant, IdentifiantEtablissement etablisseme
                                       int version, LocalDate dateEffet, List<Quart> quarts, List<String> secteurs,
                                       Acte acte) {
         if (dateEffet != null && dateEffet.isBefore(acte.aujourdHui())) {
-            throw new RegleMetierViolee("Un horaire ne s'applique pas rétroactivement : la date d'effet est "
-                    + "aujourd'hui (%s) ou plus tard.".formatted(acte.aujourdHui()));
+            throw new RegleMetierViolee("refus.domaine.horaire.horaire-applique-retroactivement-date-effet-aujourd-hui",
+                    "Un horaire ne s'applique pas rétroactivement : la date d'effet est aujourd'hui ({{acte}}) ou plus tard.",
+                    ParametreDeRefus.texte("acte", String.valueOf(acte.aujourdHui())));
         }
         return new HoraireType(identifiant, etablissement, intervenant, version, dateEffet, quarts, secteurs,
                 acte.auteur(), acte.le());
@@ -99,9 +101,12 @@ public record HoraireType(UUID identifiant, IdentifiantEtablissement etablisseme
                 boolean chevauchent = second.debutDansLaSemaine() < premier.finDansLaSemaine()
                         || premier.debutDansLaSemaine() + semaine < second.finDansLaSemaine();
                 if (chevauchent) {
-                    throw new RegleMetierViolee("Deux quarts se chevauchent : celui du %s à %s et celui du %s à %s."
-                            .formatted(premier.libelleDuJour(), premier.plage().debut(), second.libelleDuJour(),
-                                    second.plage().debut()));
+                    throw new RegleMetierViolee("refus.domaine.horaire.deux-quarts-chevauchent-celui-celui",
+                            "Deux quarts se chevauchent : celui du {{premier}} à {{premier2}} et celui du {{second}} à {{second2}}.",
+                            ParametreDeRefus.texte("premier", String.valueOf(premier.libelleDuJour())),
+                            ParametreDeRefus.texte("premier2", String.valueOf(premier.plage().debut())),
+                            ParametreDeRefus.texte("second", String.valueOf(second.libelleDuJour())),
+                            ParametreDeRefus.texte("second2", String.valueOf(second.plage().debut())));
                 }
             }
         }

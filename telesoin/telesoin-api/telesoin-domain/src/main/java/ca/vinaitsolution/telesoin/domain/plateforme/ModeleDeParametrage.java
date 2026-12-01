@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.plateforme;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
 import java.util.List;
@@ -25,7 +26,9 @@ public record ModeleDeParametrage(String code, String libelle, List<ValeurDeMode
 
     public ModeleDeParametrage {
         if (code == null || !CODE.matcher(code).matches() || code.length() > 60) {
-            throw new RegleMetierViolee("Code de modèle invalide : « %s » — minuscules, chiffres et tirets.".formatted(code));
+            throw new RegleMetierViolee("refus.domaine.plateforme.code-modele-invalide-minuscules-chiffres-tirets",
+                    "Code de modèle invalide : « {{code}} » — minuscules, chiffres et tirets.",
+                    ParametreDeRefus.texte("code", String.valueOf(code)));
         }
         if (libelle == null || libelle.isBlank()) {
             throw new RegleMetierViolee("refus.domaine.plateforme.modele-porte-libelle", "Un modèle porte un libellé.");

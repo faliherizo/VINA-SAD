@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.domain.tournee;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
 import java.util.Optional;
@@ -54,7 +55,9 @@ public record DecisionDeReconciliation(UUID reception, IdentifiantEtablissement 
                     "Une saisie écartée n'est appliquée sous aucune version.");
         }
         if (motif.map(String::length).orElse(0) > MOTIF_MAXIMAL) {
-            throw new RegleMetierViolee("Le motif tient en %d caractères.".formatted(MOTIF_MAXIMAL));
+            throw new RegleMetierViolee("refus.domaine.tournee.motif-tient-caracteres",
+                    "Le motif tient en {{motifMaximal}} caractères.",
+                    ParametreDeRefus.texte("motifMaximal", String.valueOf(MOTIF_MAXIMAL)));
         }
     }
 }

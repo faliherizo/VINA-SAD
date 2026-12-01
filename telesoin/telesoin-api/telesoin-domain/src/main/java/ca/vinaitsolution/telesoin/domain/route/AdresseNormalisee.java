@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.route;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.util.Locale;
 
@@ -18,7 +19,9 @@ public record AdresseNormalisee(String valeur) {
         }
         valeur = valeur.strip().replaceAll("\\s+", " ").toLowerCase(Locale.CANADA_FRENCH);
         if (valeur.length() > MAXIMUM) {
-            throw new RegleMetierViolee("Une adresse à localiser ne dépasse pas %d caractères.".formatted(MAXIMUM));
+            throw new RegleMetierViolee("refus.domaine.route.adresse-localiser-depasse-caracteres",
+                    "Une adresse à localiser ne dépasse pas {{maximum}} caractères.",
+                    ParametreDeRefus.texte("maximum", String.valueOf(MAXIMUM)));
         }
     }
 }

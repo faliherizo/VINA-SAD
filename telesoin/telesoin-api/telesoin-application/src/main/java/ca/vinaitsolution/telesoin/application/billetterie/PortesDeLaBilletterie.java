@@ -7,6 +7,7 @@ import ca.vinaitsolution.telesoin.domain.billetterie.NumeroDeReference;
 import ca.vinaitsolution.telesoin.domain.billetterie.Ouverture;
 import ca.vinaitsolution.telesoin.domain.billetterie.ReglesDuSoutien;
 import ca.vinaitsolution.telesoin.domain.billetterie.SuiviDesBillets;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import java.time.Clock;
 import java.time.Instant;
@@ -41,7 +42,9 @@ public record PortesDeLaBilletterie(Billetterie billetterie, SuiviDesBillets sui
     }
 
     static RessourceIntrouvable introuvable(UUID identifiant) {
-        return new RessourceIntrouvable("Aucune demande de soutien « %s ».".formatted(identifiant));
+        return new RessourceIntrouvable("refus.application.billetterie.aucune-demande-soutien",
+                "Aucune demande de soutien « {{identifiant}} ».",
+                ParametreDeRefus.texte("identifiant", String.valueOf(identifiant)));
     }
 
     /** Consigne le fait qu'un geste vient d'ajouter, et rend la vue de la demande. */

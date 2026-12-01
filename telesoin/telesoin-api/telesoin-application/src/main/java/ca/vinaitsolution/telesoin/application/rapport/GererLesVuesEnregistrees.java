@@ -7,6 +7,7 @@ import ca.vinaitsolution.telesoin.domain.organisation.Equipe;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
@@ -127,7 +128,9 @@ public class GererLesVuesEnregistrees {
 
     private void exigerUnNomLibre(ContexteAutorisation contexte, String nom, UUID sauf) {
         if (vues.nomPris(contexte.etablissement(), contexte.identifiantUtilisateur(), nom, sauf)) {
-            throw new RegleMetierViolee("Vous avez déjà une vue nommée « %s ».".formatted(nom));
+            throw new RegleMetierViolee("refus.application.rapport.vous-avez-deja-vue-nommee",
+                    "Vous avez déjà une vue nommée « {{nom}} ».",
+                    ParametreDeRefus.texte("nom", String.valueOf(nom)));
         }
     }
 

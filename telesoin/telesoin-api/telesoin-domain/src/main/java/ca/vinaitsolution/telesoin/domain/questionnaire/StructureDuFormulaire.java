@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.questionnaire;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.questionnaire.expression.Expression;
 import java.util.HashMap;
@@ -23,7 +24,9 @@ final class StructureDuFormulaire {
         Map<String, Section> parCode = new HashMap<>();
         for (Section section : sections) {
             if (parCode.put(section.code(), section) != null) {
-                throw new RegleMetierViolee("Deux sections partagent le code « %s ».".formatted(section.code()));
+                throw new RegleMetierViolee("refus.domaine.questionnaire.deux-sections-partagent-code",
+                        "Deux sections partagent le code « {{section}} ».",
+                        ParametreDeRefus.texte("section", String.valueOf(section.code())));
             }
         }
         validerLesSections(questions, parCode);
@@ -38,20 +41,25 @@ final class StructureDuFormulaire {
         for (Question question : questions) {
             String section = question.section().orElse(null);
             if (section != null && !sections.containsKey(section)) {
-                throw new RegleMetierViolee("« %s » est rangée dans la section « %s », qui n'existe pas."
-                        .formatted(question.code(), section));
+                throw new RegleMetierViolee("refus.domaine.questionnaire.rangee-section-qui-existe",
+                        "« {{question}} » est rangée dans la section « {{section}} », qui n'existe pas.",
+                        ParametreDeRefus.texte("question", String.valueOf(question.code())),
+                        ParametreDeRefus.texte("section", String.valueOf(section)));
             }
             if (section != null && !section.equals(courante) && fermees.contains(section)) {
-                throw new RegleMetierViolee(("Les questions de la section « %s » se suivent : « %s » en est séparée "
-                        + "par une autre section.").formatted(section, question.code()));
+                throw new RegleMetierViolee("refus.domaine.questionnaire.questions-section-suivent-separee-autre-section",
+                        "Les questions de la section « {{section}} » se suivent : « {{question}} » en est séparée par une autre section.",
+                        ParametreDeRefus.texte("section", String.valueOf(section)),
+                        ParametreDeRefus.texte("question", String.valueOf(question.code())));
             }
             if (courante != null && !courante.equals(section)) {
                 fermees.add(courante);
             }
             courante = section;
             if (section != null && sections.get(section).repetable() && question.proprietes().source() != null) {
-                throw new RegleMetierViolee(("« %s » est dans un groupe répétable : une donnée du dossier ne "
-                        + "préremplit pas chacune de ses lignes.").formatted(question.code()));
+                throw new RegleMetierViolee("refus.domaine.questionnaire.groupe-repetable-donnee-dossier-preremplit-chacune-lignes",
+                        "« {{question}} » est dans un groupe répétable : une donnée du dossier ne préremplit pas chacune de ses lignes.",
+                        ParametreDeRefus.texte("question", String.valueOf(question.code())));
             }
         }
     }
@@ -81,12 +89,16 @@ final class StructureDuFormulaire {
         for (String lue : expression.references()) {
             Integer rangLu = rangs.get(lue);
             if (rangLu == null) {
-                throw new RegleMetierViolee("« %s » lit « %s », qui n'est pas une question du formulaire."
-                        .formatted(code, lue));
+                throw new RegleMetierViolee("refus.domaine.questionnaire.lit-qui-question-formulaire",
+                        "« {{code}} » lit « {{lue}} », qui n'est pas une question du formulaire.",
+                        ParametreDeRefus.texte("code", String.valueOf(code)),
+                        ParametreDeRefus.texte("lue", String.valueOf(lue)));
             }
             if (rangLu >= rang) {
-                throw new RegleMetierViolee(("« %s » lit « %s », qui vient après elle : une condition ou un calcul "
-                        + "ne lit que des questions antérieures.").formatted(code, lue));
+                throw new RegleMetierViolee("refus.domaine.questionnaire.lit-qui-vient-apres-condition-calcul-lit",
+                        "« {{code}} » lit « {{lue}} », qui vient après elle : une condition ou un calcul ne lit que des questions antérieures.",
+                        ParametreDeRefus.texte("code", String.valueOf(code)),
+                        ParametreDeRefus.texte("lue", String.valueOf(lue)));
             }
         }
     }
@@ -97,16 +109,22 @@ final class StructureDuFormulaire {
         Set<String> vues = new HashSet<>();
         for (ValidationCroisee validation : validations) {
             if (!vues.add(validation.code())) {
-                throw new RegleMetierViolee("Deux validations partagent le code « %s ».".formatted(validation.code()));
+                throw new RegleMetierViolee("refus.domaine.questionnaire.deux-validations-partagent-code",
+                        "Deux validations partagent le code « {{validation}} ».",
+                        ParametreDeRefus.texte("validation", String.valueOf(validation.code())));
             }
             if (!codes.contains(validation.codeQuestion())) {
-                throw new RegleMetierViolee("La validation « %s » s'affiche sous « %s », qui n'est pas une question."
-                        .formatted(validation.code(), validation.codeQuestion()));
+                throw new RegleMetierViolee("refus.domaine.questionnaire.validation-affiche-sous-qui-question",
+                        "La validation « {{validation}} » s'affiche sous « {{validation2}} », qui n'est pas une question.",
+                        ParametreDeRefus.texte("validation", String.valueOf(validation.code())),
+                        ParametreDeRefus.texte("validation2", String.valueOf(validation.codeQuestion())));
             }
             for (String lue : validation.expression().references()) {
                 if (!codes.contains(lue)) {
-                    throw new RegleMetierViolee("La validation « %s » lit « %s », qui n'est pas une question."
-                            .formatted(validation.code(), lue));
+                    throw new RegleMetierViolee("refus.domaine.questionnaire.validation-lit-qui-question",
+                            "La validation « {{validation}} » lit « {{lue}} », qui n'est pas une question.",
+                            ParametreDeRefus.texte("validation", String.valueOf(validation.code())),
+                            ParametreDeRefus.texte("lue", String.valueOf(lue)));
                 }
             }
         }

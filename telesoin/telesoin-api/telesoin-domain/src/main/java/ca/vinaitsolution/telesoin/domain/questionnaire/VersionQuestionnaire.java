@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.questionnaire;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.questionnaire.expression.Expression;
 import java.time.Instant;
@@ -91,10 +92,9 @@ public record VersionQuestionnaire(String code, int numeroVersion, String titre,
                 || estRenduMobile(questions, sections, validations, applicabilite)) {
             return;
         }
-        throw new RegleMetierViolee(("« %s » est destiné à l'usager, dont l'application mobile ne rend ni date, ni "
-                + "choix multiple, ni valeur calculée, ni section, ni expression, ni préremplissage, ni "
-                + "validation croisée, ni règle d'applicabilité : retirez-les, ou destinez-le à "
-                + "l'intervenant.").formatted(titre));
+        throw new RegleMetierViolee("refus.domaine.questionnaire.destine-usager-dont-application-mobile-rend-ni",
+                "« {{titre}} » est destiné à l'usager, dont l'application mobile ne rend ni date, ni choix multiple, ni valeur calculée, ni section, ni expression, ni préremplissage, ni validation croisée, ni règle d'applicabilité : retirez-les, ou destinez-le à l'intervenant.",
+                ParametreDeRefus.texte("titre", String.valueOf(titre)));
     }
 
     private static boolean estRenduMobile(List<Question> questions, List<Section> sections,
@@ -162,8 +162,10 @@ public record VersionQuestionnaire(String code, int numeroVersion, String titre,
      */
     public void exigerDestination(Destination attendue) {
         if (destination != attendue) {
-            throw new RegleMetierViolee("« %s » est destiné à %s : il ne se remplit pas ici."
-                    .formatted(titre, destination == Destination.USAGER ? "l'usager" : "l'intervenant"));
+            throw new RegleMetierViolee("refus.domaine.questionnaire.destine-remplit-ici",
+                    "« {{titre}} » est destiné à {{usager}} : il ne se remplit pas ici.",
+                    ParametreDeRefus.texte("titre", String.valueOf(titre)),
+                    ParametreDeRefus.texte("usager", String.valueOf(destination == Destination.USAGER ? "l'usager" : "l'intervenant")));
         }
     }
 
@@ -186,9 +188,10 @@ public record VersionQuestionnaire(String code, int numeroVersion, String titre,
             Question question = questions.stream()
                     .filter(candidate -> candidate.code().equals(regle.codeQuestion()))
                     .findFirst()
-                    .orElseThrow(() -> new RegleMetierViolee(
-                            "La règle « %s » porte sur une question absente du questionnaire : %s."
-                                    .formatted(regle.code(), regle.codeQuestion())));
+                    .orElseThrow(() -> new RegleMetierViolee("refus.domaine.questionnaire.regle-porte-question-absente-questionnaire",
+                            "La règle « {{regle}} » porte sur une question absente du questionnaire : {{regle2}}.",
+                            ParametreDeRefus.texte("regle", String.valueOf(regle.code())),
+                            ParametreDeRefus.texte("regle2", String.valueOf(regle.codeQuestion()))));
 
             if (!question.type().exigeDesChoix()) {
                 continue;
@@ -198,10 +201,11 @@ public record VersionQuestionnaire(String code, int numeroVersion, String titre,
                     .filter(valeur -> !codesOfferts.contains(valeur))
                     .toList();
             if (!inconnues.isEmpty()) {
-                throw new RegleMetierViolee(
-                        "La règle « %s » attend de « %s » une réponse qu'elle n'offre pas : %s."
-                                .formatted(regle.code(), question.code(),
-                                        String.join(", ", inconnues)));
+                throw new RegleMetierViolee("refus.domaine.questionnaire.regle-attend-reponse-offre",
+                        "La règle « {{regle}} » attend de « {{question}} » une réponse qu'elle n'offre pas : {{inconnues}}.",
+                        ParametreDeRefus.texte("regle", String.valueOf(regle.code())),
+                        ParametreDeRefus.texte("question", String.valueOf(question.code())),
+                        ParametreDeRefus.texte("inconnues", String.valueOf(String.join(", ", inconnues))));
             }
         }
     }
@@ -252,9 +256,10 @@ public record VersionQuestionnaire(String code, int numeroVersion, String titre,
 
             Integer rangSource = rangs.get(condition.codeQuestion());
             if (rangSource == null) {
-                throw new RegleMetierViolee(
-                        "« %s » dépend d'une question absente du questionnaire : %s."
-                                .formatted(question.code(), condition.codeQuestion()));
+                throw new RegleMetierViolee("refus.domaine.questionnaire.depend-question-absente-questionnaire",
+                        "« {{question}} » dépend d'une question absente du questionnaire : {{condition}}.",
+                        ParametreDeRefus.texte("question", String.valueOf(question.code())),
+                        ParametreDeRefus.texte("condition", String.valueOf(condition.codeQuestion())));
             }
             if (rangSource >= rang) {
                 throw new RegleMetierViolee(
@@ -272,10 +277,11 @@ public record VersionQuestionnaire(String code, int numeroVersion, String titre,
                     .filter(valeur -> !codesOfferts.contains(valeur))
                     .toList();
             if (!inconnues.isEmpty()) {
-                throw new RegleMetierViolee(
-                        "« %s » attend de « %s » une réponse qu'elle n'offre pas : %s."
-                                .formatted(question.code(), source.code(),
-                                        String.join(", ", inconnues)));
+                throw new RegleMetierViolee("refus.domaine.questionnaire.attend-reponse-offre",
+                        "« {{question}} » attend de « {{source}} » une réponse qu'elle n'offre pas : {{inconnues}}.",
+                        ParametreDeRefus.texte("question", String.valueOf(question.code())),
+                        ParametreDeRefus.texte("source", String.valueOf(source.code())),
+                        ParametreDeRefus.texte("inconnues", String.valueOf(String.join(", ", inconnues))));
             }
         }
     }

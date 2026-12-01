@@ -4,6 +4,7 @@ import ca.vinaitsolution.telesoin.domain.libelle.LangueDeLibelle;
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotModulesDuTenant;
@@ -54,7 +55,9 @@ public class ConsulterLaGouvernanceDeLIa {
         contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
         IdentifiantEtablissement etablissement = new IdentifiantEtablissement(code);
         if (etablissements.parIdentifiant(etablissement).isEmpty()) {
-            throw new RessourceIntrouvable("Aucun établissement inscrit sous le code « %s ».".formatted(code));
+            throw new RessourceIntrouvable("refus.application.plateforme.aucun-etablissement-inscrit-sous-code",
+                    "Aucun établissement inscrit sous le code « {{code}} ».",
+                    ParametreDeRefus.texte("code", String.valueOf(code)));
         }
         return vue(etablissement, langue);
     }

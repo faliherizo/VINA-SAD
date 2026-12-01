@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.domain.plan;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
@@ -125,7 +126,9 @@ public final class PlanDIntervention {
                     "Le type fourni n'est pas celui du plan.");
         }
         if (!type.estActif()) {
-            throw new RegleMetierViolee("« %s » est désactivé et ne peut plus être choisi.".formatted(type.libelle()));
+            throw new RegleMetierViolee("refus.domaine.plan.desactive-peut-plus-etre-choisi",
+                    "« {{type}} » est désactivé et ne peut plus être choisi.",
+                    ParametreDeRefus.texte("type", String.valueOf(type.libelle())));
         }
         VersionDuPlan premiere = version(1, contenu, auteur, cadre.reference());
         cadre.exigerConforme(premiere);
@@ -161,8 +164,10 @@ public final class PlanDIntervention {
     public VersionDuPlan reviser(Cadre cadre, int versionLue, Contenu contenu, Auteur auteur) {
         VersionDuPlan derniere = derniere();
         if (versionLue != derniere.numero()) {
-            throw new RegleMetierViolee(("Une autre version (%d) a été enregistrée depuis que vous avez ouvert la "
-                    + "version %d : relisez le plan avant de le réviser.").formatted(derniere.numero(), versionLue));
+            throw new RegleMetierViolee("refus.domaine.plan.autre-version-ete-enregistree-depuis-vous-avez",
+                    "Une autre version ({{derniere}}) a été enregistrée depuis que vous avez ouvert la version {{versionLue}} : relisez le plan avant de le réviser.",
+                    ParametreDeRefus.texte("derniere", String.valueOf(derniere.numero())),
+                    ParametreDeRefus.texte("versionLue", String.valueOf(versionLue)));
         }
         if (!cadre.reference().equals(derniere.registres().gabarit())) {
             throw new RegleMetierViolee("refus.domaine.plan.gabarit-fourni-celui-plan",
@@ -243,12 +248,14 @@ public final class PlanDIntervention {
                     + "clôturez-la, datée et paraphée, puis inscrivez-en une nouvelle.");
         }
         if (nouvelle.enVigueurLe().isBefore(derniere.enVigueurLe())) {
-            throw new RegleMetierViolee("La version entre en vigueur au plus tôt le %s, date de la version précédente."
-                    .formatted(derniere.enVigueurLe()));
+            throw new RegleMetierViolee("refus.domaine.plan.version-entre-vigueur-plus-tot-date-version",
+                    "La version entre en vigueur au plus tôt le {{derniere}}, date de la version précédente.",
+                    ParametreDeRefus.texte("derniere", String.valueOf(derniere.enVigueurLe())));
         }
         if (ComparaisonDeVersions.entre(derniere, nouvelle).estSansChangement()) {
-            throw new RegleMetierViolee("Rien ne change par rapport à la version %d : aucune version n'est ajoutée."
-                    .formatted(derniere.numero()));
+            throw new RegleMetierViolee("refus.domaine.plan.rien-change-rapport-version-aucune-version-ajoutee",
+                    "Rien ne change par rapport à la version {{derniere}} : aucune version n'est ajoutée.",
+                    ParametreDeRefus.texte("derniere", String.valueOf(derniere.numero())));
         }
     }
 
@@ -291,7 +298,9 @@ public final class PlanDIntervention {
     /** La version de ce numéro, ou le refus de la trouver. */
     public VersionDuPlan version(int numero) {
         return versions.stream().filter(version -> version.numero() == numero).findFirst()
-                .orElseThrow(() -> new RessourceIntrouvable("Le plan n'a pas de version %d.".formatted(numero)));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.domaine.plan.plan-version",
+                        "Le plan n'a pas de version {{numero}}.",
+                        ParametreDeRefus.texte("numero", String.valueOf(numero))));
     }
 
     /** La version en vigueur à cette date, s'il y en a une : la plus récente dont la date est arrivée. */

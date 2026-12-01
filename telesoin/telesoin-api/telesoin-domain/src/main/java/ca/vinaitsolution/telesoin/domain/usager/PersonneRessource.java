@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.usager;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import java.util.Optional;
@@ -33,8 +34,9 @@ public record PersonneRessource(String nom, IdentifiantValeur lien, IdentifiantV
         telephone = SaisieDeFiche.facultatif(telephone, 40, "Le téléphone de la personne-ressource");
         courriel = SaisieDeFiche.courriel(courriel, "Le courriel de la personne-ressource");
         if (telephone.isEmpty() && courriel.isEmpty()) {
-            throw new RegleMetierViolee("Indiquez au moins un moyen de joindre « %s » : téléphone ou courriel."
-                    .formatted(nom));
+            throw new RegleMetierViolee("refus.domaine.usager.indiquez-moins-moyen-joindre-telephone-courriel",
+                    "Indiquez au moins un moyen de joindre « {{nom}} » : téléphone ou courriel.",
+                    ParametreDeRefus.texte("nom", String.valueOf(nom)));
         }
     }
 

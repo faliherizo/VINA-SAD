@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.cles;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 
 /**
@@ -24,8 +25,9 @@ public record SelDePseudonymisation(int version, String valeur) {
                     "La version d'un sel de pseudonymisation est positive ou nulle.");
         }
         if (valeur == null || valeur.length() < LONGUEUR_MINIMALE) {
-            throw new RegleMetierViolee("Le sel de pseudonymisation doit compter au moins %d caractères."
-                    .formatted(LONGUEUR_MINIMALE));
+            throw new RegleMetierViolee("refus.domaine.cles.sel-pseudonymisation-doit-compter-moins-caracteres",
+                    "Le sel de pseudonymisation doit compter au moins {{longueurMinimale}} caractères.",
+                    ParametreDeRefus.texte("longueurMinimale", String.valueOf(LONGUEUR_MINIMALE)));
         }
     }
 

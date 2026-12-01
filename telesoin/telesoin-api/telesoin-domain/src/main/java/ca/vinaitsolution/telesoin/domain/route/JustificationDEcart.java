@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.domain.route;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import java.time.Instant;
@@ -29,7 +30,9 @@ public record JustificationDEcart(UUID identifiant, IdentifiantEtablissement eta
         }
         precision = precision == null || precision.isBlank() ? null : precision.strip();
         if (precision != null && precision.length() > PRECISION_MAXIMALE) {
-            throw new RegleMetierViolee("La précision tient en %d caractères.".formatted(PRECISION_MAXIMALE));
+            throw new RegleMetierViolee("refus.domaine.route.precision-tient-caracteres",
+                    "La précision tient en {{precisionMaximale}} caractères.",
+                    ParametreDeRefus.texte("precisionMaximale", String.valueOf(PRECISION_MAXIMALE)));
         }
     }
 }

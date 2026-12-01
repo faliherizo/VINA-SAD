@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.domain.consentement;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import java.time.Instant;
@@ -113,7 +114,10 @@ public record DeclarationDeConsentement(UUID identifiant, IdentifiantEtablisseme
         }
         String nettoye = texte.strip();
         if (nettoye.length() > longueur) {
-            throw new RegleMetierViolee("%s ne dépasse pas %d caractères.".formatted(sujet, longueur));
+            throw new RegleMetierViolee("refus.domaine.consentement.depasse-caracteres",
+                    "{{sujet}} ne dépasse pas {{longueur}} caractères.",
+                    ParametreDeRefus.texte("sujet", String.valueOf(sujet)),
+                    ParametreDeRefus.texte("longueur", String.valueOf(longueur)));
         }
         return nettoye;
     }

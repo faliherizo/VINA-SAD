@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.domain.identite.DecompteDeLicences;
 import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import java.time.Clock;
@@ -45,9 +46,9 @@ public class ConsulterLesLicences {
 
         Duration periode = periodeDeReference == null ? PERIODE_PAR_DEFAUT : periodeDeReference;
         if (periode.compareTo(PERIODE_MAXIMALE) > 0) {
-            throw new RegleMetierViolee(
-                    "La période de référence ne peut pas dépasser %d jours.".formatted(
-                            PERIODE_MAXIMALE.toDays()));
+            throw new RegleMetierViolee("refus.application.identite.periode-reference-peut-depasser-jours",
+                    "La période de référence ne peut pas dépasser {{periodeMaximale}} jours.",
+                    ParametreDeRefus.texte("periodeMaximale", String.valueOf(PERIODE_MAXIMALE.toDays())));
         }
 
         return DecompteDeLicences.etablir(

@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.tournee;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Duration;
 import java.time.Instant;
@@ -24,13 +25,15 @@ public record ReglesDeLaTournee(int joursSuivants, Duration conservation) {
 
     public ReglesDeLaTournee {
         if (joursSuivants < 0 || joursSuivants > JOURS_SUIVANTS_MAXIMUM) {
-            throw new RegleMetierViolee("Le paquet de tournée emporte de 0 à %d jours suivants."
-                    .formatted(JOURS_SUIVANTS_MAXIMUM));
+            throw new RegleMetierViolee("refus.domaine.tournee.paquet-tournee-emporte-0-jours-suivants",
+                    "Le paquet de tournée emporte de 0 à {{joursSuivantsMaximum}} jours suivants.",
+                    ParametreDeRefus.texte("joursSuivantsMaximum", String.valueOf(JOURS_SUIVANTS_MAXIMUM)));
         }
         if (conservation == null || conservation.compareTo(Duration.ofHours(1)) < 0
                 || conservation.compareTo(Duration.ofHours(CONSERVATION_MAXIMALE_HEURES)) > 0) {
-            throw new RegleMetierViolee("Le paquet de tournée se conserve de 1 à %d heures sur l'appareil."
-                    .formatted(CONSERVATION_MAXIMALE_HEURES));
+            throw new RegleMetierViolee("refus.domaine.tournee.paquet-tournee-conserve-1-heures-appareil",
+                    "Le paquet de tournée se conserve de 1 à {{conservationMaximaleHeures}} heures sur l'appareil.",
+                    ParametreDeRefus.texte("conservationMaximaleHeures", String.valueOf(CONSERVATION_MAXIMALE_HEURES)));
         }
     }
 

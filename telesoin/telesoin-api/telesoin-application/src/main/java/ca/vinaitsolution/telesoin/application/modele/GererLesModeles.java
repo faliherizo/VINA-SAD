@@ -8,6 +8,7 @@ import ca.vinaitsolution.telesoin.domain.identite.RolesDEtablissement;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
@@ -94,7 +95,9 @@ public class GererLesModeles {
         contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
         IdentifiantEtablissement cible = inscrit(code);
         ModeleDeParametrage applique = modeles.parCode(modele)
-                .orElseThrow(() -> new RessourceIntrouvable("Aucun modèle « %s ».".formatted(modele)));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.modele.aucun-modele",
+                        "Aucun modèle « {{modele}} ».",
+                        ParametreDeRefus.texte("modele", String.valueOf(modele))));
         List<Ligne> lignes = new ArrayList<>();
         applique.valeurs().forEach(valeur -> lignes.add(appliquerValeur(cible, valeur, aligner)));
         SignatureDeVersion signature = cibles.roles().signature(contexte);
@@ -215,7 +218,9 @@ public class GererLesModeles {
     private IdentifiantEtablissement inscrit(String code) {
         IdentifiantEtablissement etablissement = new IdentifiantEtablissement(code);
         if (etablissements.parIdentifiant(etablissement).isEmpty()) {
-            throw new RessourceIntrouvable("Aucun établissement inscrit sous le code « %s ».".formatted(code));
+            throw new RessourceIntrouvable("refus.application.modele.aucun-etablissement-inscrit-sous-code",
+                    "Aucun établissement inscrit sous le code « {{code}} ».",
+                    ParametreDeRefus.texte("code", String.valueOf(code)));
         }
         return etablissement;
     }

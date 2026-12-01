@@ -8,6 +8,7 @@ import ca.vinaitsolution.telesoin.domain.organisation.Equipe;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.PorteeDeLecture;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
@@ -106,7 +107,9 @@ final class AccesAuxDemandes {
         Equipe trouvee = sources.organisation().equipe(contexte, new IdentifiantEquipe(equipe))
                 .orElseThrow(() -> new RessourceIntrouvable("Équipe introuvable : " + equipe));
         if (!trouvee.estActive()) {
-            throw new RegleMetierViolee("L'équipe « %s » est désactivée.".formatted(trouvee.libelle()));
+            throw new RegleMetierViolee("refus.application.demande.equipe-desactivee",
+                    "L'équipe « {{trouvee}} » est désactivée.",
+                    ParametreDeRefus.texte("trouvee", String.valueOf(trouvee.libelle())));
         }
         return trouvee;
     }

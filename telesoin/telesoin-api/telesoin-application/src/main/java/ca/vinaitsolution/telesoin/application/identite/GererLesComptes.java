@@ -7,6 +7,7 @@ import ca.vinaitsolution.telesoin.domain.identite.EmpreinteMotDePasse;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
@@ -80,8 +81,9 @@ public class GererLesComptes {
         politique.exigerAcceptable(contexte.etablissement(), creation.motDePasseInitial());
 
         if (depot.identifiantDeConnexionPris(creation.identifiant())) {
-            throw new RegleMetierViolee(
-                    "L'identifiant « %s » est déjà pris.".formatted(creation.identifiant()));
+            throw new RegleMetierViolee("refus.application.identite.identifiant-deja-pris",
+                    "L'identifiant « {{creation}} » est déjà pris.",
+                    ParametreDeRefus.texte("creation", String.valueOf(creation.identifiant())));
         }
 
         Set<Role> roles = rolesAccordables(contexte, creation.roles());
@@ -224,7 +226,9 @@ public class GererLesComptes {
             try {
                 roles.add(Role.valueOf(code.trim().toUpperCase()));
             } catch (IllegalArgumentException inconnu) {
-                throw new RegleMetierViolee("Rôle inconnu : « %s ».".formatted(code));
+                throw new RegleMetierViolee("refus.application.identite.role-inconnu",
+                        "Rôle inconnu : « {{code}} ».",
+                        ParametreDeRefus.texte("code", String.valueOf(code)));
             }
         }
         return roles;

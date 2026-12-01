@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.sante;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
@@ -99,8 +100,9 @@ public final class Consultation {
                     "refus.domaine.sante.motif-obligatoire-consultation-sans-motif", "Le motif est obligatoire : une consultation sans motif ne raconte rien.");
         }
         if (ouverture.motif().length() > LONGUEUR_MAXIMALE_DU_MOTIF) {
-            throw new RegleMetierViolee("Le motif ne dépasse pas %d caractères."
-                    .formatted(LONGUEUR_MAXIMALE_DU_MOTIF));
+            throw new RegleMetierViolee("refus.domaine.sante.motif-depasse-caracteres",
+                    "Le motif ne dépasse pas {{longueurMaximaleDuMotif}} caractères.",
+                    ParametreDeRefus.texte("longueurMaximaleDuMotif", String.valueOf(LONGUEUR_MAXIMALE_DU_MOTIF)));
         }
         if (ouverture.realiseeA() == null) {
             throw new RegleMetierViolee("refus.domaine.sante.date-realisation-obligatoire",
@@ -174,9 +176,9 @@ public final class Consultation {
                         "refus.domaine.sante.date-realisation-peut-etre-futur", "La date de réalisation ne peut pas être dans le futur.");
             }
             if (ouverture.realiseeA().isBefore(maintenant.minus(ANTERIORITE_MAXIMALE))) {
-                throw new RegleMetierViolee(
-                        "Une consultation de plus de %d jours ne se consigne plus : vérifiez l'année."
-                                .formatted(ANTERIORITE_MAXIMALE.toDays()));
+                throw new RegleMetierViolee("refus.domaine.sante.consultation-plus-jours-consigne-plus-verifiez-annee",
+                        "Une consultation de plus de {{anterioriteMaximale}} jours ne se consigne plus : vérifiez l'année.",
+                        ParametreDeRefus.texte("anterioriteMaximale", String.valueOf(ANTERIORITE_MAXIMALE.toDays())));
             }
         }
         return new Consultation(UUID.randomUUID(), ouverture, maintenant);
@@ -220,8 +222,9 @@ public final class Consultation {
                     "refus.domaine.sante.conclure-consultation-demande-enoncer-constat", "Conclure une consultation demande d'énoncer le constat.");
         }
         if (conclusion.constat().length() > LONGUEUR_MAXIMALE_DU_CONSTAT) {
-            throw new RegleMetierViolee("Le constat ne dépasse pas %d caractères."
-                    .formatted(LONGUEUR_MAXIMALE_DU_CONSTAT));
+            throw new RegleMetierViolee("refus.domaine.sante.constat-depasse-caracteres",
+                    "Le constat ne dépasse pas {{longueurMaximaleDuConstat}} caractères.",
+                    ParametreDeRefus.texte("longueurMaximaleDuConstat", String.valueOf(LONGUEUR_MAXIMALE_DU_CONSTAT)));
         }
         if (conclusion.niveauDUrgence() == null) {
             throw new RegleMetierViolee("refus.domaine.sante.niveau-urgence-retenu-obligatoire",
@@ -229,13 +232,14 @@ public final class Consultation {
         }
         boolean suiteFournie = conclusion.suite() != null && !conclusion.suite().isBlank();
         if (conclusion.niveauDUrgence().attributVrai(EXIGE_UNE_SUITE) && !suiteFournie) {
-            throw new RegleMetierViolee(
-                    "« %s » sans suite décidée alarme sans rien engager."
-                            .formatted(conclusion.niveauDUrgence().libelles().francais()));
+            throw new RegleMetierViolee("refus.domaine.sante.sans-suite-decidee-alarme-sans-rien-engager",
+                    "« {{conclusion}} » sans suite décidée alarme sans rien engager.",
+                    ParametreDeRefus.texte("conclusion", String.valueOf(conclusion.niveauDUrgence().libelles().francais())));
         }
         if (suiteFournie && conclusion.suite().length() > LONGUEUR_MAXIMALE_DE_LA_SUITE) {
-            throw new RegleMetierViolee("La suite décidée ne dépasse pas %d caractères."
-                    .formatted(LONGUEUR_MAXIMALE_DE_LA_SUITE));
+            throw new RegleMetierViolee("refus.domaine.sante.suite-decidee-depasse-caracteres",
+                    "La suite décidée ne dépasse pas {{longueurMaximaleDeLaSuite}} caractères.",
+                    ParametreDeRefus.texte("longueurMaximaleDeLaSuite", String.valueOf(LONGUEUR_MAXIMALE_DE_LA_SUITE)));
         }
         this.constat = conclusion.constat().strip();
         this.niveauDUrgence = conclusion.niveauDUrgence().id();

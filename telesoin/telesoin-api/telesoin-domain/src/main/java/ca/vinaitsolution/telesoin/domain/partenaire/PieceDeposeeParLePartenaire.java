@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.domain.partenaire;
 import ca.vinaitsolution.telesoin.domain.antivirus.Analyse;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -69,8 +70,9 @@ public record PieceDeposeeParLePartenaire(UUID identifiant, IdentifiantEtablisse
                             + "pas un."));
             String declare = typeDeclare == null ? "" : typeDeclare.split(";")[0].strip().toLowerCase(Locale.ROOT);
             if (!format.typeDuContenu().equals(declare)) {
-                throw new RegleMetierViolee("Le contenu du fichier (%s) ne correspond pas au type déclaré."
-                        .formatted(format.typeDuContenu()));
+                throw new RegleMetierViolee("refus.domaine.partenaire.contenu-fichier-correspond-type-declare",
+                        "Le contenu du fichier ({{format}}) ne correspond pas au type déclaré.",
+                        ParametreDeRefus.texte("format", String.valueOf(format.typeDuContenu())));
             }
             return new Fichier(titre, nomDeclare, format, contenu.length,
                     PieceDeposeeParLePartenaire.empreinte(ALGORITHME, contenu));

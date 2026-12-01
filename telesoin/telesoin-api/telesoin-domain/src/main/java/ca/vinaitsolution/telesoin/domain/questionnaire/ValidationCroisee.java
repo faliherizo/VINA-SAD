@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.questionnaire;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.questionnaire.expression.Expression;
 import java.util.regex.Pattern;
@@ -27,11 +28,14 @@ public record ValidationCroisee(String code, Expression expression, String messa
                     "Le code d'une validation est en majuscules, chiffres, tirets ou traits bas.");
         }
         if (expression == null) {
-            throw new RegleMetierViolee("La validation « %s » porte une expression.".formatted(code));
+            throw new RegleMetierViolee("refus.domaine.questionnaire.validation-porte-expression",
+                    "La validation « {{code}} » porte une expression.",
+                    ParametreDeRefus.texte("code", String.valueOf(code)));
         }
         if (message == null || message.isBlank()) {
-            throw new RegleMetierViolee(
-                    "La validation « %s » dit quoi corriger : le message est obligatoire.".formatted(code));
+            throw new RegleMetierViolee("refus.domaine.questionnaire.validation-dit-quoi-corriger-message-obligatoire",
+                    "La validation « {{code}} » dit quoi corriger : le message est obligatoire.",
+                    ParametreDeRefus.texte("code", String.valueOf(code)));
         }
         message = message.trim();
         if (message.length() > 300) {
@@ -39,8 +43,9 @@ public record ValidationCroisee(String code, Expression expression, String messa
                     "Le message d'une validation tient en 300 caractères.");
         }
         if (codeQuestion == null || codeQuestion.isBlank()) {
-            throw new RegleMetierViolee(
-                    "La validation « %s » désigne la question sous laquelle son message s'affiche.".formatted(code));
+            throw new RegleMetierViolee("refus.domaine.questionnaire.validation-designe-question-sous-laquelle-message-affiche",
+                    "La validation « {{code}} » désigne la question sous laquelle son message s'affiche.",
+                    ParametreDeRefus.texte("code", String.valueOf(code)));
         }
         codeQuestion = codeQuestion.trim();
     }

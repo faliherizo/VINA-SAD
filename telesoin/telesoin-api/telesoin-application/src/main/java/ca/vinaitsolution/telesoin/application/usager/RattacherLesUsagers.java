@@ -11,6 +11,7 @@ import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Page;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
@@ -101,7 +102,9 @@ public class RattacherLesUsagers {
 
     private void exigerUnTerritoireActif(ContexteAutorisation contexte, String code) {
         Territoire territoire = organisation.territoire(contexte, code)
-                .orElseThrow(() -> new RegleMetierViolee("Le territoire « %s » n'existe pas.".formatted(code)));
+                .orElseThrow(() -> new RegleMetierViolee("refus.application.usager.territoire-existe",
+                        "Le territoire « {{code}} » n'existe pas.",
+                        ParametreDeRefus.texte("code", String.valueOf(code))));
         if (!territoire.actif()) {
             throw new RegleMetierViolee("Le territoire « %s » est désactivé : il ne reçoit plus de nouveaux "
                     .formatted(territoire.libelle()) + "usagers.");

@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.conservation;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
 
@@ -29,7 +30,9 @@ public record ActeDeGel(String motif, String autorite, String par, Instant a) {
         }
         String nettoye = texte.strip();
         if (nettoye.length() > longueur) {
-            throw new RegleMetierViolee("Ce texte ne dépasse pas %d caractères.".formatted(longueur));
+            throw new RegleMetierViolee("refus.domaine.conservation.texte-depasse-caracteres",
+                    "Ce texte ne dépasse pas {{longueur}} caractères.",
+                    ParametreDeRefus.texte("longueur", String.valueOf(longueur)));
         }
         return nettoye;
     }

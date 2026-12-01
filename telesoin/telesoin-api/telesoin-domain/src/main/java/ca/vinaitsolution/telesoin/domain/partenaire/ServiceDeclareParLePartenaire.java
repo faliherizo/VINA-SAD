@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.domain.partenaire;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -30,8 +31,9 @@ public record ServiceDeclareParLePartenaire(UUID identifiant, IdentifiantEtablis
                         "Un service déclaré dit le jour où il a été rendu et ce qui a été fait.");
             }
             if (dureeEnMinutes < 1 || dureeEnMinutes > DUREE_MAXIMALE) {
-                throw new RegleMetierViolee("La durée d'un service se compte de 1 à %d minutes."
-                        .formatted(DUREE_MAXIMALE));
+                throw new RegleMetierViolee("refus.domaine.partenaire.duree-service-compte-1-minutes",
+                        "La durée d'un service se compte de 1 à {{dureeMaximale}} minutes.",
+                        ParametreDeRefus.texte("dureeMaximale", String.valueOf(DUREE_MAXIMALE)));
             }
         }
     }

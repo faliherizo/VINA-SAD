@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.domain.partenaire;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -33,15 +34,20 @@ public record DisponibiliteDuPartenaire(UUID identifiant, IdentifiantEtablisseme
                     "Une disponibilité nomme son partenaire, sa période, son auteur et sa date.");
         }
         if (au.isBefore(du) || ChronoUnit.DAYS.between(du, au) >= JOURS_MAXIMUM) {
-            throw new RegleMetierViolee("La période va du premier au dernier jour, %d jours au plus."
-                    .formatted(JOURS_MAXIMUM));
+            throw new RegleMetierViolee("refus.domaine.partenaire.periode-va-premier-dernier-jour-jours-plus",
+                    "La période va du premier au dernier jour, {{joursMaximum}} jours au plus.",
+                    ParametreDeRefus.texte("joursMaximum", String.valueOf(JOURS_MAXIMUM)));
         }
         if (places < 0 || places > PLACES_MAXIMUM) {
-            throw new RegleMetierViolee("Le nombre de places va de 0 à %d.".formatted(PLACES_MAXIMUM));
+            throw new RegleMetierViolee("refus.domaine.partenaire.nombre-places-va-0",
+                    "Le nombre de places va de 0 à {{placesMaximum}}.",
+                    ParametreDeRefus.texte("placesMaximum", String.valueOf(PLACES_MAXIMUM)));
         }
         precision = precision == null || precision.isBlank() ? null : precision.strip();
         if (precision != null && precision.length() > PRECISION_MAXIMALE) {
-            throw new RegleMetierViolee("La précision tient en %d caractères.".formatted(PRECISION_MAXIMALE));
+            throw new RegleMetierViolee("refus.domaine.partenaire.precision-tient-caracteres",
+                    "La précision tient en {{precisionMaximale}} caractères.",
+                    ParametreDeRefus.texte("precisionMaximale", String.valueOf(PRECISION_MAXIMALE)));
         }
     }
 

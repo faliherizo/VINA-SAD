@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.rapport;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
 import java.util.List;
@@ -31,9 +32,11 @@ public record Rapport(TypeRapport type, PortefeuilleRapport portefeuille, List<L
         int attendues = type.colonnes().size();
         for (List<String> ligne : lignes) {
             if (ligne.size() != attendues) {
-                throw new RegleMetierViolee(
-                        "Le rapport « %s » déclare %d colonnes ; une ligne en porte %d."
-                                .formatted(type.code(), attendues, ligne.size()));
+                throw new RegleMetierViolee("refus.domaine.rapport.rapport-declare-colonnes-ligne-porte",
+                        "Le rapport « {{type}} » déclare {{attendues}} colonnes ; une ligne en porte {{ligne}}.",
+                        ParametreDeRefus.texte("type", String.valueOf(type.code())),
+                        ParametreDeRefus.texte("attendues", String.valueOf(attendues)),
+                        ParametreDeRefus.texte("ligne", String.valueOf(ligne.size())));
             }
         }
     }

@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.domain.sante;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
@@ -84,8 +85,9 @@ public final class AllergieOuIntolerance {
                     "La substance en cause est obligatoire.");
         }
         if (declaration.substance().length() > LONGUEUR_MAXIMALE_DE_LA_SUBSTANCE) {
-            throw new RegleMetierViolee("Le nom de la substance ne dépasse pas %d caractères."
-                    .formatted(LONGUEUR_MAXIMALE_DE_LA_SUBSTANCE));
+            throw new RegleMetierViolee("refus.domaine.sante.nom-substance-depasse-caracteres",
+                    "Le nom de la substance ne dépasse pas {{longueurMaximaleDeLaSubstance}} caractères.",
+                    ParametreDeRefus.texte("longueurMaximaleDeLaSubstance", String.valueOf(LONGUEUR_MAXIMALE_DE_LA_SUBSTANCE)));
         }
         if (declaration.categorie() == null || declaration.criticite() == null) {
             throw new RegleMetierViolee("refus.domaine.sante.categorie-criticite-obligatoires",
@@ -93,8 +95,9 @@ public final class AllergieOuIntolerance {
         }
         if (declaration.reaction() != null
                 && declaration.reaction().length() > LONGUEUR_MAXIMALE_DE_LA_REACTION) {
-            throw new RegleMetierViolee("La description de la réaction ne dépasse pas %d caractères."
-                    .formatted(LONGUEUR_MAXIMALE_DE_LA_REACTION));
+            throw new RegleMetierViolee("refus.domaine.sante.description-reaction-depasse-caracteres",
+                    "La description de la réaction ne dépasse pas {{longueurMaximaleDeLaReaction}} caractères.",
+                    ParametreDeRefus.texte("longueurMaximaleDeLaReaction", String.valueOf(LONGUEUR_MAXIMALE_DE_LA_REACTION)));
         }
         if (auteur == null || auteur.isBlank()) {
             throw new RegleMetierViolee("refus.domaine.sante.consignation-allergie-toujours-imputable",
@@ -187,9 +190,9 @@ public final class AllergieOuIntolerance {
                     "refus.domaine.sante.revision-infirme-requalifie-confirmer-nouveau", "Une révision infirme ou requalifie ; confirmer à nouveau ne change rien.");
         }
         if (statut != StatutAllergie.CONFIRMEE) {
-            throw new RegleMetierViolee(
-                    "Cette allergie a déjà été révisée (%s)."
-                            .formatted(statut.libelle().toLowerCase(Locale.FRENCH)));
+            throw new RegleMetierViolee("refus.domaine.sante.allergie-deja-ete-revisee",
+                    "Cette allergie a déjà été révisée ({{french}}).",
+                    ParametreDeRefus.texte("french", String.valueOf(statut.libelle().toLowerCase(Locale.FRENCH))));
         }
         if (motif == null || motif.isBlank()) {
             throw new RegleMetierViolee("refus.domaine.sante.reviser-allergie-demande-dire-quoi-fonde",
@@ -208,8 +211,9 @@ public final class AllergieOuIntolerance {
         if (nouveauStatut == StatutAllergie.REQUALIFIEE
                 && criticiteRetenue.attributVrai(EXIGE_LA_REACTION)
                 && reactionRetenue == null) {
-            throw new RegleMetierViolee("Requalifier en « %s » exige la réaction observée."
-                    .formatted(enMinuscules(criticiteRetenue)));
+            throw new RegleMetierViolee("refus.domaine.sante.requalifier-exige-reaction-observee",
+                    "Requalifier en « {{criticiteRetenue}} » exige la réaction observée.",
+                    ParametreDeRefus.texte("criticiteRetenue", String.valueOf(enMinuscules(criticiteRetenue))));
         }
         this.statut = nouveauStatut;
         this.criticite = criticiteRetenue.id();

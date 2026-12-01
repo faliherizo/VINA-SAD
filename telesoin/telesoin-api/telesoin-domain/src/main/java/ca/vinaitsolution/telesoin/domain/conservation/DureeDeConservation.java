@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.conservation;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.LocalDate;
 import java.util.Optional;
@@ -23,7 +24,9 @@ public record DureeDeConservation(Integer mois, boolean permanente) {
                     "Une conservation permanente n'a pas de durée en mois.");
         }
         if (mois != null && (mois < 1 || mois > MOIS_MAXIMUM)) {
-            throw new RegleMetierViolee("Une durée de conservation compte de 1 à %d mois.".formatted(MOIS_MAXIMUM));
+            throw new RegleMetierViolee("refus.domaine.conservation.duree-conservation-compte-1-mois",
+                    "Une durée de conservation compte de 1 à {{moisMaximum}} mois.",
+                    ParametreDeRefus.texte("moisMaximum", String.valueOf(MOIS_MAXIMUM)));
         }
     }
 

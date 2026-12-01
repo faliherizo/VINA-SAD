@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.domain.plateforme;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.LocalDate;
 import java.util.Map;
@@ -105,7 +106,10 @@ public final class ModulesDuTenant {
     public ModulesDuTenant activer(CleDeModule cle, LocalDate du, CatalogueDesModules catalogue) {
         exigerNonSocle(cle, catalogue);
         if (activationDe(cle).filter(a -> !a.du().isAfter(du) && a.fin().isEmpty()).isPresent()) {
-            throw new RegleMetierViolee("Le module « %s » est déjà actif au %s.".formatted(cle, du));
+            throw new RegleMetierViolee("refus.domaine.plateforme.module-deja-actif",
+                    "Le module « {{cle}} » est déjà actif au {{du}}.",
+                    ParametreDeRefus.texte("cle", String.valueOf(cle)),
+                    ParametreDeRefus.texte("du", String.valueOf(du)));
         }
         for (CleDeModule requis : catalogue.descripteur(cle).dependances()) {
             if (!estActif(requis, du, catalogue)) {
@@ -132,8 +136,10 @@ public final class ModulesDuTenant {
         exigerNonSocle(cle, catalogue);
         ActivationDeModule activation = activationDe(cle)
                 .filter(a -> a.estActiveDepuis(aPartirDu))
-                .orElseThrow(() -> new RegleMetierViolee(
-                        "Le module « %s » n'est pas actif au %s.".formatted(cle, aPartirDu)));
+                .orElseThrow(() -> new RegleMetierViolee("refus.domaine.plateforme.module-actif",
+                        "Le module « {{cle}} » n'est pas actif au {{aPartirDu}}.",
+                        ParametreDeRefus.texte("cle", String.valueOf(cle)),
+                        ParametreDeRefus.texte("aPartirDu", String.valueOf(aPartirDu))));
         for (DescripteurDeModule autre : catalogue.modules()) {
             boolean requiert = autre.dependances().contains(cle);
             boolean actifEnsuite = activationDe(autre.cle())

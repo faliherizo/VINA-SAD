@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.assistance;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.util.List;
 
@@ -31,9 +32,9 @@ public record ReponseAssistant(String texte, List<String> sources, boolean orien
                     "Une réponse d'assistant porte toujours un texte.");
         }
         if (texte.length() > LONGUEUR_MAXIMALE) {
-            throw new RegleMetierViolee(
-                    "La réponse dépasse %d caractères : elle ne serait pas lue."
-                            .formatted(LONGUEUR_MAXIMALE));
+            throw new RegleMetierViolee("refus.domaine.assistance.reponse-depasse-caracteres-serait-lue",
+                    "La réponse dépasse {{longueurMaximale}} caractères : elle ne serait pas lue.",
+                    ParametreDeRefus.texte("longueurMaximale", String.valueOf(LONGUEUR_MAXIMALE)));
         }
         sources = sources == null ? List.of() : List.copyOf(sources);
 

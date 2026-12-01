@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.sante;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.math.BigDecimal;
@@ -126,9 +127,11 @@ public record SignesVitaux(
             return;
         }
         if (valeur < minimum || valeur > maximum) {
-            throw new RegleMetierViolee(
-                    "%s relevée (%d %s) est hors de toute plage plausible : vérifiez la saisie."
-                            .formatted(nom, valeur, unite));
+            throw new RegleMetierViolee("refus.domaine.sante.relevee-hors-toute-plage-plausible-verifiez-saisie",
+                    "{{nom}} relevée ({{valeur}} {{unite}}) est hors de toute plage plausible : vérifiez la saisie.",
+                    ParametreDeRefus.texte("nom", String.valueOf(nom)),
+                    ParametreDeRefus.texte("valeur", String.valueOf(valeur)),
+                    ParametreDeRefus.texte("unite", String.valueOf(unite)));
         }
     }
 
@@ -136,9 +139,11 @@ public record SignesVitaux(
                                               String maximum, String unite) {
         if (valeur.compareTo(new BigDecimal(minimum)) < 0
                 || valeur.compareTo(new BigDecimal(maximum)) > 0) {
-            throw new RegleMetierViolee(
-                    "%s relevée (%s %s) est hors de toute plage plausible : vérifiez la saisie."
-                            .formatted(nom, valeur, unite));
+            throw new RegleMetierViolee("refus.domaine.sante.relevee-hors-toute-plage-plausible-verifiez-saisie",
+                    "{{nom}} relevée ({{valeur}} {{unite}}) est hors de toute plage plausible : vérifiez la saisie.",
+                    ParametreDeRefus.texte("nom", String.valueOf(nom)),
+                    ParametreDeRefus.texte("valeur", String.valueOf(valeur)),
+                    ParametreDeRefus.texte("unite", String.valueOf(unite)));
         }
     }
 }

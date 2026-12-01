@@ -15,6 +15,7 @@ import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.Page;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import java.util.Arrays;
@@ -106,7 +107,9 @@ public class ConsulterLesDemandes {
             return CategorieDeFile.OUVERTES;
         }
         return Arrays.stream(CategorieDeFile.values()).filter(c -> c.name().equals(saisie.strip())).findFirst()
-                .orElseThrow(() -> new RegleMetierViolee("Catégorie de file inconnue : « %s »; attendue : %s."
-                        .formatted(saisie, Arrays.toString(CategorieDeFile.values()))));
+                .orElseThrow(() -> new RegleMetierViolee("refus.application.demande.categorie-file-inconnue-attendue",
+                        "Catégorie de file inconnue : « {{saisie}} »; attendue : {{categorieDeFile}}.",
+                        ParametreDeRefus.texte("saisie", String.valueOf(saisie)),
+                        ParametreDeRefus.texte("categorieDeFile", String.valueOf(Arrays.toString(CategorieDeFile.values())))));
     }
 }

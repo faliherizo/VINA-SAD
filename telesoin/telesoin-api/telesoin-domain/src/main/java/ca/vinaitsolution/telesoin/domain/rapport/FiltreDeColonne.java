@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.rapport;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.math.BigDecimal;
 import java.util.Locale;
@@ -23,7 +24,9 @@ public record FiltreDeColonne(String colonne, OperateurDeFiltre operateur, Strin
                     "Un filtre nomme sa colonne et sa comparaison.");
         }
         if (valeur == null || valeur.isBlank()) {
-            throw new RegleMetierViolee("Le filtre sur « %s » attend une valeur.".formatted(colonne));
+            throw new RegleMetierViolee("refus.domaine.rapport.filtre-attend-valeur",
+                    "Le filtre sur « {{colonne}} » attend une valeur.",
+                    ParametreDeRefus.texte("colonne", String.valueOf(colonne)));
         }
         valeur = valeur.strip();
         if (valeur.length() > LONGUEUR_MAXIMALE) {
@@ -38,8 +41,9 @@ public record FiltreDeColonne(String colonne, OperateurDeFiltre operateur, Strin
         TypeRapport.ColonneRapport declaree = type.colonnes().get(rangDans(type));
         boolean numerique = estNumerique(declaree);
         if (operateur.estNumerique() && !numerique) {
-            throw new RegleMetierViolee(("La colonne « %s » n'est pas numérique : seuls « contient » et « égal » "
-                    + "s'y appliquent.").formatted(colonne));
+            throw new RegleMetierViolee("refus.domaine.rapport.colonne-numerique-seuls-contient-egal-appliquent",
+                    "La colonne « {{colonne}} » n'est pas numérique : seuls « contient » et « égal » s'y appliquent.",
+                    ParametreDeRefus.texte("colonne", String.valueOf(colonne)));
         }
         if (numerique) {
             nombre(valeur, colonne);
@@ -53,8 +57,10 @@ public record FiltreDeColonne(String colonne, OperateurDeFiltre operateur, Strin
                 return rang;
             }
         }
-        throw new RegleMetierViolee("Le rapport « %s » n'a pas de colonne « %s »."
-                .formatted(type.code(), colonne));
+        throw new RegleMetierViolee("refus.domaine.rapport.rapport-colonne",
+                "Le rapport « {{type}} » n'a pas de colonne « {{colonne}} ».",
+                ParametreDeRefus.texte("type", String.valueOf(type.code())),
+                ParametreDeRefus.texte("colonne", String.valueOf(colonne)));
     }
 
     /**
@@ -95,8 +101,10 @@ public record FiltreDeColonne(String colonne, OperateurDeFiltre operateur, Strin
     private static BigDecimal nombre(String texte, String colonne) {
         BigDecimal nombre = nombreOuNull(texte);
         if (nombre == null) {
-            throw new RegleMetierViolee("La colonne « %s » est numérique : « %s » n'est pas un nombre."
-                    .formatted(colonne, texte));
+            throw new RegleMetierViolee("refus.domaine.rapport.colonne-numerique-nombre",
+                    "La colonne « {{colonne}} » est numérique : « {{texte}} » n'est pas un nombre.",
+                    ParametreDeRefus.texte("colonne", String.valueOf(colonne)),
+                    ParametreDeRefus.texte("texte", String.valueOf(texte)));
         }
         return nombre;
     }

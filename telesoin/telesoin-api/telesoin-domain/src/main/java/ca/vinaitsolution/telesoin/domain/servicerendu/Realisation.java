@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.domain.servicerendu;
 
 import ca.vinaitsolution.telesoin.domain.horaire.Intervalle;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import java.time.Duration;
@@ -30,7 +31,9 @@ public record Realisation(Intervalle periode, Duration duree, String lieu, Set<I
         }
         lieu = lieu.strip();
         if (lieu.length() > LIEU_MAXIMAL) {
-            throw new RegleMetierViolee("Le lieu tient en %d caractères.".formatted(LIEU_MAXIMAL));
+            throw new RegleMetierViolee("refus.domaine.servicerendu.lieu-tient-caracteres",
+                    "Le lieu tient en {{lieuMaximal}} caractères.",
+                    ParametreDeRefus.texte("lieuMaximal", String.valueOf(LIEU_MAXIMAL)));
         }
         taches = taches == null ? Set.of() : Set.copyOf(taches);
     }

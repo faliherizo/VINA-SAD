@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.domain.profil;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.referentiel.Referentiel;
@@ -80,8 +81,9 @@ public final class ProfilUtilisateur {
                         "Une photo de profil sans contenu n'en est pas une.");
             }
             if (contenu.length > OCTETS_MAXIMUM) {
-                throw new RegleMetierViolee(
-                        "La photo dépasse %d Ko après traitement.".formatted(OCTETS_MAXIMUM / 1024));
+                throw new RegleMetierViolee("refus.domaine.profil.photo-depasse-ko-apres-traitement",
+                        "La photo dépasse {{octetsMaximum}} Ko après traitement.",
+                        ParametreDeRefus.texte("octetsMaximum", String.valueOf(OCTETS_MAXIMUM / 1024)));
             }
             if (typeMime == null || typeMime.isBlank()) {
                 throw new RegleMetierViolee("refus.domaine.profil.type-photo-obligatoire",

@@ -6,6 +6,7 @@ import ca.vinaitsolution.telesoin.application.tenant.GererLesEtablissements.VueE
 import ca.vinaitsolution.telesoin.application.tenant.GererLesEtablissements;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotModeles;
@@ -44,8 +45,9 @@ public class InscrireSelonUnModele {
     public Inscrit inscrire(ContexteAutorisation contexte, Inscription demande, String modele) {
         contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
         if (modeles.parCode(modele).isEmpty()) {
-            throw new RessourceIntrouvable("Aucun modèle « %s » : l'établissement n'a pas été inscrit."
-                    .formatted(modele));
+            throw new RessourceIntrouvable("refus.application.modele.aucun-modele-etablissement-ete-inscrit",
+                    "Aucun modèle « {{modele}} » : l'établissement n'a pas été inscrit.",
+                    ParametreDeRefus.texte("modele", String.valueOf(modele)));
         }
         VueEtablissement inscrit = etablissements.inscrire(contexte, demande);
         return new Inscrit(inscrit, gererLesModeles.appliquer(contexte, inscrit.code(), modele, true));

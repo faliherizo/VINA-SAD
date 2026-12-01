@@ -4,6 +4,7 @@ import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.application.securite.DemandesAuRegistre.DemandeDObservation;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.securite.DepotEvenementsDeSecurite;
@@ -56,8 +57,9 @@ public class ConsulterLeRegistreDeSecurite {
                                            DemandeDObservation demande) {
         contexte.exigerPermission("plateforme.evenements-securite.observer", Role.ROLE_TS_ADMINISTRATION);
         EvenementDeSecurite courant = depot.de(contexte.etablissement(), evenement)
-                .orElseThrow(() -> new RessourceIntrouvable("Aucun événement de sécurité « %s » pour votre établissement."
-                        .formatted(evenement)));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.securite.aucun-evenement-securite-votre-etablissement",
+                        "Aucun événement de sécurité « {{evenement}} » pour votre établissement.",
+                        ParametreDeRefus.texte("evenement", String.valueOf(evenement))));
         Observation observation = new Observation(identifiants.get(), demande.texte(),
                 new Signature(contexte.identifiantUtilisateur(), horloge.instant()));
         EvenementDeSecurite observe = courant.inscrire(observation);

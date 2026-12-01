@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.domain.charge;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.LocalDate;
 import java.util.Collection;
@@ -38,7 +39,9 @@ public record AttributionDeCas(UUID identifiant, IdentifiantEtablissement etabli
             }
             motif = motif.strip();
             if (motif.length() > MOTIF_MAXIMAL) {
-                throw new RegleMetierViolee("Le motif tient en %d caractères.".formatted(MOTIF_MAXIMAL));
+                throw new RegleMetierViolee("refus.domaine.charge.motif-tient-caracteres",
+                        "Le motif tient en {{motifMaximal}} caractères.",
+                        ParametreDeRefus.texte("motifMaximal", String.valueOf(MOTIF_MAXIMAL)));
             }
         }
     }
@@ -54,8 +57,9 @@ public record AttributionDeCas(UUID identifiant, IdentifiantEtablissement etabli
         }
         intervenant = intervenant.strip();
         if (intervenant.length() > INTERVENANT_MAXIMAL) {
-            throw new RegleMetierViolee("L'identifiant de l'intervenant tient en %d caractères."
-                    .formatted(INTERVENANT_MAXIMAL));
+            throw new RegleMetierViolee("refus.domaine.charge.identifiant-intervenant-tient-caracteres",
+                    "L'identifiant de l'intervenant tient en {{intervenantMaximal}} caractères.",
+                    ParametreDeRefus.texte("intervenantMaximal", String.valueOf(INTERVENANT_MAXIMAL)));
         }
         if (debut == null) {
             throw new RegleMetierViolee("refus.domaine.charge.dites-compter-quel-jour-usager-attribue",
@@ -71,7 +75,9 @@ public record AttributionDeCas(UUID identifiant, IdentifiantEtablissement etabli
     public static AttributionDeCas attribuer(UUID identifiant, IdentifiantEtablissement etablissement,
                                              Attribution attribution, LocalDate aujourdHui) {
         if (attribution.debut() != null && attribution.debut().isAfter(aujourdHui)) {
-            throw new RegleMetierViolee("Une attribution commence au plus tard aujourd'hui (%s).".formatted(aujourdHui));
+            throw new RegleMetierViolee("refus.domaine.charge.attribution-commence-plus-tard-aujourd-hui",
+                    "Une attribution commence au plus tard aujourd'hui ({{aujourdHui}}).",
+                    ParametreDeRefus.texte("aujourdHui", String.valueOf(aujourdHui)));
         }
         return new AttributionDeCas(identifiant, etablissement, attribution.usager(), attribution.intervenant(),
                 attribution.role(), attribution.debut(), attribution.par(), Optional.empty());
@@ -93,12 +99,16 @@ public record AttributionDeCas(UUID identifiant, IdentifiantEtablissement etabli
                 continue;
             }
             if (autre.intervenant().equals(intervenant)) {
-                throw new RegleMetierViolee(("Cet usager est déjà attribué à %s depuis le %s : terminez d'abord cette "
-                        + "attribution.").formatted(intervenant, autre.debut()));
+                throw new RegleMetierViolee("refus.domaine.charge.usager-deja-attribue-depuis-terminez-abord-attribution",
+                        "Cet usager est déjà attribué à {{intervenant}} depuis le {{autre}} : terminez d'abord cette attribution.",
+                        ParametreDeRefus.texte("intervenant", String.valueOf(intervenant)),
+                        ParametreDeRefus.texte("autre", String.valueOf(autre.debut())));
             }
             if (role.exclusif() && autre.role().valeur().equals(role.valeur())) {
-                throw new RegleMetierViolee(("Ce rôle n'a qu'un titulaire à la fois : il est tenu par %s depuis le %s. "
-                        + "Terminez d'abord son attribution.").formatted(autre.intervenant(), autre.debut()));
+                throw new RegleMetierViolee("refus.domaine.charge.role-titulaire-fois-tenu-depuis-terminez-abord",
+                        "Ce rôle n'a qu'un titulaire à la fois : il est tenu par {{autre}} depuis le {{autre2}}. Terminez d'abord son attribution.",
+                        ParametreDeRefus.texte("autre", String.valueOf(autre.intervenant())),
+                        ParametreDeRefus.texte("autre2", String.valueOf(autre.debut())));
             }
         }
     }
@@ -106,11 +116,15 @@ public record AttributionDeCas(UUID identifiant, IdentifiantEtablissement etabli
     /** Termine l'attribution, au plus tôt le jour de son début et au plus tard aujourd'hui. */
     public AttributionDeCas terminer(Fin terminaison, LocalDate aujourdHui) {
         if (fin.isPresent()) {
-            throw new RegleMetierViolee("Cette attribution a déjà pris fin le %s.".formatted(fin.get().le()));
+            throw new RegleMetierViolee("refus.domaine.charge.attribution-deja-pris-fin",
+                    "Cette attribution a déjà pris fin le {{fin}}.",
+                    ParametreDeRefus.texte("fin", String.valueOf(fin.get().le())));
         }
         if (terminaison.le().isBefore(debut) || terminaison.le().isAfter(aujourdHui)) {
-            throw new RegleMetierViolee("La fin tombe entre le début de l'attribution (%s) et aujourd'hui (%s)."
-                    .formatted(debut, aujourdHui));
+            throw new RegleMetierViolee("refus.domaine.charge.fin-tombe-entre-debut-attribution-aujourd-hui",
+                    "La fin tombe entre le début de l'attribution ({{debut}}) et aujourd'hui ({{aujourdHui}}).",
+                    ParametreDeRefus.texte("debut", String.valueOf(debut)),
+                    ParametreDeRefus.texte("aujourdHui", String.valueOf(aujourdHui)));
         }
         return new AttributionDeCas(identifiant, etablissement, usager, intervenant, role, debut, attribuee,
                 Optional.of(terminaison));

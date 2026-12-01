@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.tache;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
 import java.util.Objects;
@@ -36,12 +37,14 @@ public record NoteDeRealisation(String constat, Integer dureeEnMinutes, Instant 
         }
         constat = constat.strip();
         if (constat.length() > CONSTAT_MAXIMAL) {
-            throw new RegleMetierViolee("Le constat de réalisation tient en %d caractères."
-                    .formatted(CONSTAT_MAXIMAL));
+            throw new RegleMetierViolee("refus.domaine.tache.constat-realisation-tient-caracteres",
+                    "Le constat de réalisation tient en {{constatMaximal}} caractères.",
+                    ParametreDeRefus.texte("constatMaximal", String.valueOf(CONSTAT_MAXIMAL)));
         }
         if (dureeEnMinutes != null && (dureeEnMinutes < 1 || dureeEnMinutes > DUREE_MAXIMALE_EN_MINUTES)) {
-            throw new RegleMetierViolee("La durée réelle se donne en minutes, de 1 à %d."
-                    .formatted(DUREE_MAXIMALE_EN_MINUTES));
+            throw new RegleMetierViolee("refus.domaine.tache.duree-reelle-donne-minutes-1",
+                    "La durée réelle se donne en minutes, de 1 à {{dureeMaximaleEnMinutes}}.",
+                    ParametreDeRefus.texte("dureeMaximaleEnMinutes", String.valueOf(DUREE_MAXIMALE_EN_MINUTES)));
         }
         Objects.requireNonNull(realiseeA, "realiseeA");
     }

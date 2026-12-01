@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.signature;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
 import java.util.Objects;
@@ -28,7 +29,9 @@ public record ActeDeSignature(UUID identifiant, Etape etape, Issue issue, Signat
                     "Un refus se motive : dites ce qui empêche de cosigner ou d'approuver.");
         }
         if (motif.isPresent() && motif.get().length() > LONGUEUR_DU_MOTIF) {
-            throw new RegleMetierViolee("Un motif compte au plus %d caractères.".formatted(LONGUEUR_DU_MOTIF));
+            throw new RegleMetierViolee("refus.domaine.signature.motif-compte-plus-caracteres",
+                    "Un motif compte au plus {{longueurDuMotif}} caractères.",
+                    ParametreDeRefus.texte("longueurDuMotif", String.valueOf(LONGUEUR_DU_MOTIF)));
         }
         if (etape == Etape.SIGNATURE && issue == Issue.REFUSEE) {
             throw new RegleMetierViolee("refus.domaine.signature.auteur-refuse-propre-signature-signe",

@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.domain.parc;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
 import java.util.Objects;
@@ -143,8 +144,10 @@ public final class Appareil {
 
     private void exigerTransition(EtatAppareil cible) {
         if (!etat.peutAllerVers(cible)) {
-            throw new RegleMetierViolee(
-                    "Transition d'appareil interdite : %s -> %s.".formatted(etat, cible));
+            throw new RegleMetierViolee("refus.domaine.parc.transition-appareil-interdite",
+                    "Transition d'appareil interdite : {{etat}} -> {{cible}}.",
+                    ParametreDeRefus.texte("etat", String.valueOf(etat)),
+                    ParametreDeRefus.texte("cible", String.valueOf(cible)));
         }
     }
 

@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.application.journal;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.journal.DepotJournal;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import java.time.Clock;
@@ -57,9 +58,9 @@ public class ConsulterUtilisation {
                     "La période de référence doit être strictement positive.");
         }
         if (periode.compareTo(PERIODE_MAXIMALE) > 0) {
-            throw new RegleMetierViolee(
-                    "La période de référence ne peut pas dépasser %d jours.".formatted(
-                            PERIODE_MAXIMALE.toDays()));
+            throw new RegleMetierViolee("refus.application.journal.periode-reference-peut-depasser-jours",
+                    "La période de référence ne peut pas dépasser {{periodeMaximale}} jours.",
+                    ParametreDeRefus.texte("periodeMaximale", String.valueOf(PERIODE_MAXIMALE.toDays())));
         }
 
         Instant fin = horloge.instant();

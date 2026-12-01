@@ -58,8 +58,10 @@ public record DescripteurDeModule(CleDeModule cle, String version, String cleLib
         exigerDesFonctionnalitesOffertesParDefaut(cle, configuration);
         for (String permission : permissions) {
             if (!permission.startsWith(cle.valeur() + ".") || permission.length() <= cle.valeur().length() + 1) {
-                throw new RegleMetierViolee("La permission « %s » doit être préfixée de « %s. »."
-                        .formatted(permission, cle.valeur()));
+                throw new RegleMetierViolee("refus.domaine.plateforme.permission-doit-etre-prefixee",
+                        "La permission « {{permission}} » doit être préfixée de « {{cle}}. ».",
+                        ParametreDeRefus.texte("permission", String.valueOf(permission)),
+                        ParametreDeRefus.texte("cle", String.valueOf(cle.valeur())));
             }
         }
         parametresLocalisables = parametresLocalisables == null ? new TreeSet<>()
@@ -68,9 +70,9 @@ public record DescripteurDeModule(CleDeModule cle, String version, String cleLib
             exigerLocalisable(cle, parametres, localisable);
         }
         if (contextes.isEmpty()) {
-            throw new RegleMetierViolee(
-                    "Le module « %s » ne déclare aucun contexte métier : il ne posséderait rien."
-                            .formatted(cle));
+            throw new RegleMetierViolee("refus.domaine.plateforme.module-declare-aucun-contexte-metier-possederait-rien",
+                    "Le module « {{cle}} » ne déclare aucun contexte métier : il ne posséderait rien.",
+                    ParametreDeRefus.texte("cle", String.valueOf(cle)));
         }
     }
 
@@ -190,8 +192,10 @@ public record DescripteurDeModule(CleDeModule cle, String version, String cleLib
     private static void exigerLocalisable(CleDeModule cle, SchemaDeConfiguration parametres, String localisable) {
         boolean avecDefaut = parametres.champ(localisable).map(champ -> champ.defaut() != null).orElse(false);
         if (!avecDefaut) {
-            throw new RegleMetierViolee(("Le module « %s » rend surchargeable « %s », qu'il ne déclare pas "
-                    + "comme paramètre avec une valeur par défaut.").formatted(cle, localisable));
+            throw new RegleMetierViolee("refus.domaine.plateforme.module-rend-surchargeable-declare-comme-parametre-avec",
+                    "Le module « {{cle}} » rend surchargeable « {{localisable}} », qu'il ne déclare pas comme paramètre avec une valeur par défaut.",
+                    ParametreDeRefus.texte("cle", String.valueOf(cle)),
+                    ParametreDeRefus.texte("localisable", String.valueOf(localisable)));
         }
     }
 
@@ -214,7 +218,10 @@ public record DescripteurDeModule(CleDeModule cle, String version, String cleLib
 
     private static void exigerTexte(String valeur, String quoi, CleDeModule cle) {
         if (valeur == null || valeur.isBlank()) {
-            throw new RegleMetierViolee("Le module « %s » déclare %s.".formatted(cle, quoi));
+            throw new RegleMetierViolee("refus.domaine.plateforme.module-declare",
+                    "Le module « {{cle}} » déclare {{quoi}}.",
+                    ParametreDeRefus.texte("cle", String.valueOf(cle)),
+                    ParametreDeRefus.texte("quoi", String.valueOf(quoi)));
         }
     }
 }

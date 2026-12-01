@@ -7,6 +7,7 @@ import ca.vinaitsolution.telesoin.domain.alerte.NiveauAlerte;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.Page;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.protocole.BrouillonProtocole;
 import ca.vinaitsolution.telesoin.domain.protocole.Parametre;
@@ -184,8 +185,9 @@ public class ProtocoleController {
                             : new java.util.LinkedHashSet<>(saisie.reponsesDeclenchantes()),
                     Duration.ofHours(saisie.fenetreHeures() == null ? 0 : saisie.fenetreHeures()),
                     Boolean.TRUE.equals(saisie.exigeMesureHorsSeuil()));
-            default -> throw new RegleMetierViolee(
-                    "Type de règle inconnu : « %s ».".formatted(saisie.type()));
+            default -> throw new RegleMetierViolee("refus.infrastructure.web.type-regle-inconnu",
+                    "Type de règle inconnu : « {{saisie}} ».",
+                    ParametreDeRefus.texte("saisie", String.valueOf(saisie.type())));
         };
     }
 

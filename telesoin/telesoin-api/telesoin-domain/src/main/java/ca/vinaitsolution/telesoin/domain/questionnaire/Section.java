@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.questionnaire;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.util.regex.Pattern;
 
@@ -28,8 +29,9 @@ public record Section(String code, String libelle, boolean repetable, int maximu
                     "Le code d'une section est en majuscules, chiffres, tirets ou traits bas.");
         }
         if (libelle == null || libelle.isBlank()) {
-            throw new RegleMetierViolee("La section « %s » a un intitulé : c'est lui que lit l'intervenante."
-                    .formatted(code));
+            throw new RegleMetierViolee("refus.domaine.questionnaire.section-intitule-c-lui-lit-intervenante",
+                    "La section « {{code}} » a un intitulé : c'est lui que lit l'intervenante.",
+                    ParametreDeRefus.texte("code", String.valueOf(code)));
         }
         libelle = libelle.trim();
         if (libelle.length() > 200) {
@@ -39,8 +41,9 @@ public record Section(String code, String libelle, boolean repetable, int maximu
         if (!repetable) {
             maximum = 1;
         } else if (maximum < 1 || maximum > MAXIMUM_ABSOLU) {
-            throw new RegleMetierViolee("Une section répétable admet de 1 à %d occurrences."
-                    .formatted(MAXIMUM_ABSOLU));
+            throw new RegleMetierViolee("refus.domaine.questionnaire.section-repetable-admet-1-occurrences",
+                    "Une section répétable admet de 1 à {{maximumAbsolu}} occurrences.",
+                    ParametreDeRefus.texte("maximumAbsolu", String.valueOf(MAXIMUM_ABSOLU)));
         }
     }
 

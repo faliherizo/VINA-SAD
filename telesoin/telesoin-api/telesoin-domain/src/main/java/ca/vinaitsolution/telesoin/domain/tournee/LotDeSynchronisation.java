@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.tournee;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.util.HashSet;
 import java.util.List;
@@ -24,8 +25,9 @@ public record LotDeSynchronisation(List<OperationDeTerrain> operations) {
                     "Un lot de synchronisation contient au moins une saisie.");
         }
         if (operations.size() > TAILLE_MAXIMALE) {
-            throw new RegleMetierViolee("Un lot de synchronisation contient au plus %d saisies : découpez-le."
-                    .formatted(TAILLE_MAXIMALE));
+            throw new RegleMetierViolee("refus.domaine.tournee.lot-synchronisation-contient-plus-saisies-decoupez",
+                    "Un lot de synchronisation contient au plus {{tailleMaximale}} saisies : découpez-le.",
+                    ParametreDeRefus.texte("tailleMaximale", String.valueOf(TAILLE_MAXIMALE)));
         }
         Set<UUID> vus = new HashSet<>();
         for (OperationDeTerrain operation : operations) {

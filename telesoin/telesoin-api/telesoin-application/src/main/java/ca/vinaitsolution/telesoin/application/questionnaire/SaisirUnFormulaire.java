@@ -8,6 +8,7 @@ import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
@@ -107,8 +108,10 @@ public class SaisirUnFormulaire {
         List<String> motifs = version.applicabilite().motifsDeNonApplicabilite(
                 ports.situations().situation(contexte, usager, ouverture.contexteDIntervention()));
         if (!motifs.isEmpty()) {
-            throw new RegleMetierViolee("« %s » ne s'applique pas à cette situation — %s."
-                    .formatted(version.titre(), String.join("; ", motifs)));
+            throw new RegleMetierViolee("refus.application.questionnaire.applique-situation-2",
+                    "« {{version}} » ne s'applique pas à cette situation — {{motifs}}.",
+                    ParametreDeRefus.texte("version", String.valueOf(version.titre())),
+                    ParametreDeRefus.texte("motifs", String.valueOf(String.join("; ", motifs))));
         }
         Map<String, OrigineDuPreremplissage> lues = ports.sources().preremplir(contexte, usager, version, maintenant);
         SaisieEnCours saisie = SaisieEnCours.ouvrir(new SaisieEnCours.Ouverture(identifiants.get(),

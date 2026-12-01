@@ -14,6 +14,7 @@ import ca.vinaitsolution.telesoin.domain.demande.OrientationDeDemande;
 import ca.vinaitsolution.telesoin.domain.demande.StatutDOrientation;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partenaire.CoteDeLEchange;
@@ -161,7 +162,9 @@ public class PortailDuPartenaire {
         if (StatutDOrientation.REFUSEE.name().equals(statut)) {
             return StatutDOrientation.REFUSEE;
         }
-        throw new RegleMetierViolee("Réponse inconnue : « %s »; attendue : ACCEPTEE ou REFUSEE.".formatted(statut));
+        throw new RegleMetierViolee("refus.application.partenaire.reponse-inconnue-attendue-acceptee-refusee",
+                "Réponse inconnue : « {{statut}} »; attendue : ACCEPTEE ou REFUSEE.",
+                ParametreDeRefus.texte("statut", String.valueOf(statut)));
     }
 
     /**

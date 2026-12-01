@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.domain.referentiel;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -119,8 +120,10 @@ public final class Referentiel {
 
     public ValeurDeReferentiel valeur(IdentifiantValeur id) {
         return valeurs.stream().filter(valeur -> valeur.id().equals(id)).findFirst()
-                .orElseThrow(() -> new RessourceIntrouvable(
-                        "Aucune valeur « %s » dans « %s ».".formatted(id.valeur(), type.cle())));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.domaine.referentiel.aucune-valeur",
+                        "Aucune valeur « {{id}} » dans « {{type}} ».",
+                        ParametreDeRefus.texte("id", String.valueOf(id.valeur())),
+                        ParametreDeRefus.texte("type", String.valueOf(type.cle()))));
     }
 
     public Referentiel ajouter(IdentifiantValeur id, SaisieDeValeur saisie, Optional<Referentiel> parents) {

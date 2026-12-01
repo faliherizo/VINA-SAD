@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.plan;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -86,7 +87,9 @@ public record ElementDuPlan(UUID cle, Intention intention, List<Responsable> res
         }
         responsables = List.copyOf(Objects.requireNonNullElse(responsables, List.of()));
         if (responsables.size() > RESPONSABLES_MAXIMUM) {
-            throw new RegleMetierViolee("Un élément nomme au plus %d responsables.".formatted(RESPONSABLES_MAXIMUM));
+            throw new RegleMetierViolee("refus.domaine.plan.element-nomme-plus-responsables",
+                    "Un élément nomme au plus {{responsablesMaximum}} responsables.",
+                    ParametreDeRefus.texte("responsablesMaximum", String.valueOf(RESPONSABLES_MAXIMUM)));
         }
         exigerSansDoublon(responsables);
     }
@@ -95,8 +98,9 @@ public record ElementDuPlan(UUID cle, Intention intention, List<Responsable> res
         List<Responsable> vus = new ArrayList<>();
         for (Responsable responsable : responsables) {
             if (vus.stream().anyMatch(responsable::designeLeMeme)) {
-                throw new RegleMetierViolee("« %s » est nommé deux fois pour le même élément."
-                        .formatted(responsable.libelle()));
+                throw new RegleMetierViolee("refus.domaine.plan.nomme-deux-fois-meme-element",
+                        "« {{responsable}} » est nommé deux fois pour le même élément.",
+                        ParametreDeRefus.texte("responsable", String.valueOf(responsable.libelle())));
             }
             vus.add(responsable);
         }

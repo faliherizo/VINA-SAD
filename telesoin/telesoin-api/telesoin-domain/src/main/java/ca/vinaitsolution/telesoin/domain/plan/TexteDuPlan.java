@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.plan;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.util.Optional;
 
@@ -17,7 +18,9 @@ final class TexteDuPlan {
     /** Texte obligatoire, sans espaces de bord. */
     static String exiger(String valeur, String nom, int maximum) {
         return facultatif(valeur, nom, maximum)
-                .orElseThrow(() -> new RegleMetierViolee("%s est obligatoire.".formatted(nom)));
+                .orElseThrow(() -> new RegleMetierViolee("refus.domaine.plan.obligatoire",
+                        "{{nom}} est obligatoire.",
+                        ParametreDeRefus.texte("nom", String.valueOf(nom))));
     }
 
     /** Texte facultatif déjà enveloppé; {@code null} vaut absent. */
@@ -32,7 +35,10 @@ final class TexteDuPlan {
         }
         String nettoye = valeur.strip();
         if (nettoye.length() > maximum) {
-            throw new RegleMetierViolee("%s dépasse %d caractères.".formatted(nom, maximum));
+            throw new RegleMetierViolee("refus.domaine.plan.depasse-caracteres",
+                    "{{nom}} dépasse {{maximum}} caractères.",
+                    ParametreDeRefus.texte("nom", String.valueOf(nom)),
+                    ParametreDeRefus.texte("maximum", String.valueOf(maximum)));
         }
         return Optional.of(nettoye);
     }

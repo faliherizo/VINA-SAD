@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
@@ -61,8 +62,9 @@ public class GererLesContrats {
         contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
         IdentifiantEtablissement etablissement = inscrit(code);
         if (!regionsAutorisees.contains(saisie.regionDHebergement())) {
-            throw new RegleMetierViolee("Région d'hébergement non autorisée : choisissez parmi %s (Contrat 10.23.04)."
-                    .formatted(regionsAutorisees));
+            throw new RegleMetierViolee("refus.application.tenant.region-hebergement-non-autorisee-choisissez-parmi-contrat",
+                    "Région d'hébergement non autorisée : choisissez parmi {{regionsAutorisees}} (Contrat 10.23.04).",
+                    ParametreDeRefus.texte("regionsAutorisees", String.valueOf(regionsAutorisees)));
         }
         int exercees = contrats.de(etablissement).map(ContratDeLicence::optionsExercees).orElse(0);
         ContratDeLicence contrat = new ContratDeLicence(etablissement, saisie.lot(), saisie.debut(), saisie.fin(),
@@ -77,7 +79,9 @@ public class GererLesContrats {
         contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
         IdentifiantEtablissement etablissement = inscrit(code);
         ContratDeLicence prolonge = contrats.de(etablissement)
-                .orElseThrow(() -> new RessourceIntrouvable("Aucun contrat saisi pour « %s ».".formatted(code)))
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.tenant.aucun-contrat-saisi",
+                        "Aucun contrat saisi pour « {{code}} ».",
+                        ParametreDeRefus.texte("code", String.valueOf(code))))
                 .exercerUneOption();
         contrats.enregistrer(prolonge);
         return vue(etablissement, Optional.of(prolonge));
@@ -95,7 +99,9 @@ public class GererLesContrats {
     private IdentifiantEtablissement inscrit(String code) {
         IdentifiantEtablissement etablissement = new IdentifiantEtablissement(code);
         if (etablissements.parIdentifiant(etablissement).isEmpty()) {
-            throw new RessourceIntrouvable("Aucun établissement inscrit sous le code « %s ».".formatted(code));
+            throw new RessourceIntrouvable("refus.application.tenant.aucun-etablissement-inscrit-sous-code",
+                    "Aucun établissement inscrit sous le code « {{code}} ».",
+                    ParametreDeRefus.texte("code", String.valueOf(code)));
         }
         return etablissement;
     }

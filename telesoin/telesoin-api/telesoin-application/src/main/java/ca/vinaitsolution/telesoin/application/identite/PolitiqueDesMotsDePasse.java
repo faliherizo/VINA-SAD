@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.application.identite;
 import ca.vinaitsolution.telesoin.application.plateforme.ParametresDEtablissement;
 import ca.vinaitsolution.telesoin.domain.identite.EmpreinteMotDePasse;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 
 /**
@@ -27,7 +28,9 @@ public class PolitiqueDesMotsDePasse {
     public void exigerAcceptable(IdentifiantEtablissement etablissement, String motDePasse) {
         long minimum = parametres.enVigueur(etablissement, MODULE).entier(PARAMETRE);
         if (motDePasse == null || motDePasse.length() < minimum) {
-            throw new RegleMetierViolee("Le mot de passe compte au moins %d caractères.".formatted(minimum));
+            throw new RegleMetierViolee("refus.application.identite.mot-passe-compte-moins-caracteres",
+                    "Le mot de passe compte au moins {{minimum}} caractères.",
+                    ParametreDeRefus.texte("minimum", String.valueOf(minimum)));
         }
     }
 

@@ -9,6 +9,7 @@ import ca.vinaitsolution.telesoin.domain.identite.MotifDAccesLocal;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
@@ -73,7 +74,9 @@ public class GererLesAccesLocaux {
         boolean deLEtablissement = comptes.parIdentifiantDeConnexion(compte)
                 .filter(trouve -> trouve.etablissement().equals(etablissement)).isPresent();
         if (!deLEtablissement) {
-            throw new RessourceIntrouvable("Aucun compte « %s » dans cet établissement.".formatted(compte));
+            throw new RessourceIntrouvable("refus.application.identite.aucun-compte-etablissement",
+                    "Aucun compte « {{compte}} » dans cet établissement.",
+                    ParametreDeRefus.texte("compte", String.valueOf(compte)));
         }
         Instant maintenant = horloge.instant();
         AccesLocalAutorise acces = new AccesLocalAutorise(etablissement, compte, autorisation.motif(),
@@ -88,7 +91,9 @@ public class GererLesAccesLocaux {
         IdentifiantEtablissement etablissement = etablissementInscrit(contexte, code);
         String vise = compte == null ? "" : compte.trim().toLowerCase();
         if (accesLocaux.de(etablissement, vise).isEmpty()) {
-            throw new RessourceIntrouvable("Aucun accès local autorisé pour « %s ».".formatted(vise));
+            throw new RessourceIntrouvable("refus.application.identite.aucun-acces-local-autorise",
+                    "Aucun accès local autorisé pour « {{vise}} ».",
+                    ParametreDeRefus.texte("vise", String.valueOf(vise)));
         }
         accesLocaux.retirer(etablissement, vise, contexte.identifiantUtilisateur(), horloge.instant());
     }
@@ -97,7 +102,9 @@ public class GererLesAccesLocaux {
         contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
         IdentifiantEtablissement etablissement = new IdentifiantEtablissement(code);
         if (etablissements.parIdentifiant(etablissement).isEmpty()) {
-            throw new RessourceIntrouvable("Aucun établissement inscrit sous le code « %s ».".formatted(code));
+            throw new RessourceIntrouvable("refus.application.identite.aucun-etablissement-inscrit-sous-code",
+                    "Aucun établissement inscrit sous le code « {{code}} ».",
+                    ParametreDeRefus.texte("code", String.valueOf(code)));
         }
         return etablissement;
     }

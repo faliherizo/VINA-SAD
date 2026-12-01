@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.infrastructure.web;
 import ca.vinaitsolution.telesoin.application.rapport.ForerUnIndicateur;
 import ca.vinaitsolution.telesoin.application.rapport.ProduireUnRapport;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.rapport.AffichageDuRapport;
 import ca.vinaitsolution.telesoin.domain.rapport.FiltreDeColonne;
@@ -131,9 +132,9 @@ public class RapportController {
         return Arrays.stream(TypeRapport.values())
                 .filter(type -> type.code().equalsIgnoreCase(code))
                 .findFirst()
-                .orElseThrow(() -> new RegleMetierViolee(
-                        "Rapport inconnu : « %s ». Consultez /api/rapports pour le catalogue."
-                                .formatted(code)));
+                .orElseThrow(() -> new RegleMetierViolee("refus.infrastructure.web.rapport-inconnu-consultez-api-rapports-catalogue",
+                        "Rapport inconnu : « {{code}} ». Consultez /api/rapports pour le catalogue.",
+                        ParametreDeRefus.texte("code", String.valueOf(code))));
     }
 
     /**
@@ -172,12 +173,16 @@ public class RapportController {
     private static FiltreDeColonne filtre(String saisi) {
         String[] parties = saisi.split(":", 3);
         if (parties.length < 3) {
-            throw new RegleMetierViolee("Un filtre s'écrit colonne:OPERATEUR:valeur, non « %s ».".formatted(saisi));
+            throw new RegleMetierViolee("refus.infrastructure.web.filtre-ecrit-colonne-operateur-valeur-non",
+                    "Un filtre s'écrit colonne:OPERATEUR:valeur, non « {{saisi}} ».",
+                    ParametreDeRefus.texte("saisi", String.valueOf(saisi)));
         }
         OperateurDeFiltre operateur = Arrays.stream(OperateurDeFiltre.values())
                 .filter(candidat -> candidat.name().equals(parties[1])).findFirst()
-                .orElseThrow(() -> new RegleMetierViolee("Comparaison inconnue : « %s »; attendue : %s."
-                        .formatted(parties[1], Arrays.toString(OperateurDeFiltre.values()))));
+                .orElseThrow(() -> new RegleMetierViolee("refus.infrastructure.web.comparaison-inconnue-attendue",
+                        "Comparaison inconnue : « {{parties}} »; attendue : {{operateurDeFiltre}}.",
+                        ParametreDeRefus.texte("parties", String.valueOf(parties[1])),
+                        ParametreDeRefus.texte("operateurDeFiltre", String.valueOf(Arrays.toString(OperateurDeFiltre.values())))));
         return new FiltreDeColonne(parties[0], operateur, parties[2]);
     }
 
@@ -186,7 +191,9 @@ public class RapportController {
             return SensDuTri.CROISSANT;
         }
         return Arrays.stream(SensDuTri.values()).filter(candidat -> candidat.name().equals(saisi)).findFirst()
-                .orElseThrow(() -> new RegleMetierViolee("Sens de tri inconnu : « %s ».".formatted(saisi)));
+                .orElseThrow(() -> new RegleMetierViolee("refus.infrastructure.web.sens-tri-inconnu",
+                        "Sens de tri inconnu : « {{saisi}} ».",
+                        ParametreDeRefus.texte("saisi", String.valueOf(saisi))));
     }
 
     /** Échappement RFC 4180 : guillemets doublés, champ encadré dès qu'il porte un séparateur. */

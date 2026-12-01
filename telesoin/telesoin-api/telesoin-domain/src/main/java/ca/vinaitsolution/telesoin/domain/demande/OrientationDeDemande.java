@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.domain.demande;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
 import java.util.Objects;
@@ -51,8 +52,9 @@ public record OrientationDeDemande(UUID identifiant, UUID demande, IdentifiantEt
                         "Un refus ou un retrait d'orientation exige un motif.");
             }
             if (motif != null && motif.length() > EvenementDeDemande.MOTIF_MAXIMAL) {
-                throw new RegleMetierViolee("Un motif tient en %d caractères."
-                        .formatted(EvenementDeDemande.MOTIF_MAXIMAL));
+                throw new RegleMetierViolee("refus.domaine.demande.motif-tient-caracteres",
+                        "Un motif tient en {{motifMaximal}} caractères.",
+                        ParametreDeRefus.texte("motifMaximal", String.valueOf(EvenementDeDemande.MOTIF_MAXIMAL)));
             }
         }
     }
@@ -75,7 +77,9 @@ public record OrientationDeDemande(UUID identifiant, UUID demande, IdentifiantEt
         }
         motif = motif.strip();
         if (motif.length() > MOTIF_MAXIMAL) {
-            throw new RegleMetierViolee("Le motif d'une orientation tient en %d caractères.".formatted(MOTIF_MAXIMAL));
+            throw new RegleMetierViolee("refus.domaine.demande.motif-orientation-tient-caracteres",
+                    "Le motif d'une orientation tient en {{motifMaximal}} caractères.",
+                    ParametreDeRefus.texte("motifMaximal", String.valueOf(MOTIF_MAXIMAL)));
         }
     }
 
@@ -106,8 +110,9 @@ public record OrientationDeDemande(UUID identifiant, UUID demande, IdentifiantEt
     public OrientationDeDemande repondre(Reponse laReponse) {
         Objects.requireNonNull(laReponse, "reponse");
         if (!estEnAttenteDeReponse()) {
-            throw new RegleMetierViolee("Cette orientation a déjà reçu sa réponse : « %s »."
-                    .formatted(statut().libelle()));
+            throw new RegleMetierViolee("refus.domaine.demande.orientation-deja-recu-reponse",
+                    "Cette orientation a déjà reçu sa réponse : « {{libelle}} ».",
+                    ParametreDeRefus.texte("libelle", String.valueOf(statut().libelle())));
         }
         return new OrientationDeDemande(identifiant, demande, etablissement, usager, emettrice, destinataire, motif,
                 proposition, laReponse);

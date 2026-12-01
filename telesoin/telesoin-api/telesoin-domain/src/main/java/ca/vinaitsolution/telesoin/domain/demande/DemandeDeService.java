@@ -10,6 +10,7 @@ import ca.vinaitsolution.telesoin.domain.demande.EvenementDeDemande.Nature;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import java.time.Instant;
@@ -178,8 +179,9 @@ public final class DemandeDeService {
         boolean motifIndispensable = transition.motifExige() || nature.estClose()
                 || arrivee == NatureDeDemande.EN_ATTENTE || arrivee.estClose();
         if (motifIndispensable && estVide(motif)) {
-            throw new RegleMetierViolee("« %s » exige un motif : sans lui, l'équipe ne saura pas pourquoi."
-                    .formatted(transition.libelle()));
+            throw new RegleMetierViolee("refus.domaine.demande.exige-motif-sans-lui-equipe-saura-pourquoi",
+                    "« {{transition}} » exige un motif : sans lui, l'équipe ne saura pas pourquoi.",
+                    ParametreDeRefus.texte("transition", String.valueOf(transition.libelle())));
         }
         position = new PositionDansLeCycle(transition.vers(), position.version());
         nature = arrivee;
@@ -389,7 +391,9 @@ public final class DemandeDeService {
                     "L'objet de la demande est obligatoire : ce qui est demandé, pour qui.");
         }
         if (objet.strip().length() > OBJET_MAXIMAL) {
-            throw new RegleMetierViolee("L'objet d'une demande tient en %d caractères.".formatted(OBJET_MAXIMAL));
+            throw new RegleMetierViolee("refus.domaine.demande.objet-demande-tient-caracteres",
+                    "L'objet d'une demande tient en {{objetMaximal}} caractères.",
+                    ParametreDeRefus.texte("objetMaximal", String.valueOf(OBJET_MAXIMAL)));
         }
         return objet.strip();
     }
@@ -399,8 +403,9 @@ public final class DemandeDeService {
             return null;
         }
         if (manquants.strip().length() > ELEMENTS_MANQUANTS_MAXIMAL) {
-            throw new RegleMetierViolee("Les éléments manquants tiennent en %d caractères."
-                    .formatted(ELEMENTS_MANQUANTS_MAXIMAL));
+            throw new RegleMetierViolee("refus.domaine.demande.elements-manquants-tiennent-caracteres",
+                    "Les éléments manquants tiennent en {{elementsManquantsMaximal}} caractères.",
+                    ParametreDeRefus.texte("elementsManquantsMaximal", String.valueOf(ELEMENTS_MANQUANTS_MAXIMAL)));
         }
         return manquants.strip();
     }

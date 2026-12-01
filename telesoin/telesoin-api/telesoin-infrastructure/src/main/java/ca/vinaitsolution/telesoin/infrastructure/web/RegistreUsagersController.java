@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Page;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.usager.RapprochementUsager;
 import ca.vinaitsolution.telesoin.infrastructure.securite.FournisseurContexte;
@@ -136,8 +137,9 @@ public class RegistreUsagersController {
             throw new RegleMetierViolee("refus.infrastructure.web.aucun-fichier-recu", "Aucun fichier reçu.");
         }
         if (fichier.getSize() > OCTETS_MAXIMUM) {
-            throw new RegleMetierViolee(
-                    "Le fichier dépasse %d Mo.".formatted(OCTETS_MAXIMUM / (1024 * 1024)));
+            throw new RegleMetierViolee("refus.infrastructure.web.fichier-depasse-mo",
+                    "Le fichier dépasse {{octetsMaximum}} Mo.",
+                    ParametreDeRefus.texte("octetsMaximum", String.valueOf(OCTETS_MAXIMUM / (1024 * 1024))));
         }
 
         byte[] octets;

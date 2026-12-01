@@ -11,6 +11,7 @@ import ca.vinaitsolution.telesoin.domain.objetconnecte.DepotObjetsConnectes;
 import ca.vinaitsolution.telesoin.domain.objetconnecte.LectureDecodee;
 import ca.vinaitsolution.telesoin.domain.objetconnecte.ModeleAppareil;
 import ca.vinaitsolution.telesoin.domain.objetconnecte.TrameRecue;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import java.time.Instant;
@@ -64,10 +65,11 @@ public class RecevoirUneTrame {
 
         if (!appairage.codeModele().equals(trame.codeModele())) {
             depot.archiverLaTrame(trame, appairage.etablissement().code(), "MODELE_DISCORDANT");
-            throw new RegleMetierViolee(
-                    "L'appareil « %s » est apparié comme « %s » et la trame annonce « %s »."
-                            .formatted(trame.numeroDeSerieAppareil(), appairage.codeModele(),
-                                    trame.codeModele()));
+            throw new RegleMetierViolee("refus.application.objetconnecte.appareil-apparie-comme-trame-annonce",
+                    "L'appareil « {{trame}} » est apparié comme « {{appairage}} » et la trame annonce « {{trame2}} ».",
+                    ParametreDeRefus.texte("trame", String.valueOf(trame.numeroDeSerieAppareil())),
+                    ParametreDeRefus.texte("appairage", String.valueOf(appairage.codeModele())),
+                    ParametreDeRefus.texte("trame2", String.valueOf(trame.codeModele())));
         }
 
         /*
@@ -79,8 +81,9 @@ public class RecevoirUneTrame {
                 TraitementSoumisAuConsentement.OBJETS_CONNECTES);
 
         ModeleAppareil modele = CatalogueDesModeles.parCode(appairage.codeModele())
-                .orElseThrow(() -> new RessourceIntrouvable(
-                        "Modèle « %s » absent du catalogue.".formatted(appairage.codeModele())));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.objetconnecte.modele-absent-catalogue",
+                        "Modèle « {{appairage}} » absent du catalogue.",
+                        ParametreDeRefus.texte("appairage", String.valueOf(appairage.codeModele()))));
 
         List<LectureDecodee> lectures;
         try {

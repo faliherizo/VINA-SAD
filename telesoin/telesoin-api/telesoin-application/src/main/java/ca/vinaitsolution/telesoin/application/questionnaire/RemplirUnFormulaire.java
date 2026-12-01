@@ -9,6 +9,7 @@ import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.ModeCollecte;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
@@ -152,16 +153,20 @@ public class RemplirUnFormulaire {
                 .versionEnVigueur(contexte.etablissement(), commande.codeFormulaire(), rempliA)
                 .orElseThrow(() -> new RessourceIntrouvable("Formulaire introuvable : " + commande.codeFormulaire()));
         if (commande.horsLigne() != null && commande.horsLigne().numeroVersion() != version.numeroVersion()) {
-            throw new RegleMetierViolee(("« %s » a été rempli hors ligne sur la version %d, qui n'était plus en "
-                    + "vigueur : reprenez-le sur la version %d.").formatted(version.titre(),
-                    commande.horsLigne().numeroVersion(), version.numeroVersion()));
+            throw new RegleMetierViolee("refus.application.questionnaire.ete-rempli-hors-ligne-version-qui-etait",
+                    "« {{version}} » a été rempli hors ligne sur la version {{commande}}, qui n'était plus en vigueur : reprenez-le sur la version {{version2}}.",
+                    ParametreDeRefus.texte("version", String.valueOf(version.titre())),
+                    ParametreDeRefus.texte("commande", String.valueOf(commande.horsLigne().numeroVersion())),
+                    ParametreDeRefus.texte("version2", String.valueOf(version.numeroVersion())));
         }
         version.exigerDestination(Destination.INTERVENANT);
         consignation.regles().exigerOuverte(contexte, NatureDeConsignation.FICHE_DE_FORMULAIRE, version.code());
         // Critère 4.9 : la règle d'applicabilité est revérifiée ici aussi, pour qu'un formulaire hors
         // de son champ ne se remplisse pas en appelant directement cette adresse.
         if (!version.applicabilite().estApplicableA(situations.situation(contexte, commande.usager(), null))) {
-            throw new RegleMetierViolee("« %s » ne s'applique pas à cette situation.".formatted(version.titre()));
+            throw new RegleMetierViolee("refus.application.questionnaire.applique-situation",
+                    "« {{version}} » ne s'applique pas à cette situation.",
+                    ParametreDeRefus.texte("version", String.valueOf(version.titre())));
         }
 
         // Les règles du moteur valent ici comme pour l'usager : parcours recalculé au serveur,

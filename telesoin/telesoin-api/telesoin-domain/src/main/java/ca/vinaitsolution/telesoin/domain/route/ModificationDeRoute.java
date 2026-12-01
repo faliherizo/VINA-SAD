@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.route;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -64,16 +65,19 @@ public final class ModificationDeRoute {
             int rangDeLArret = rangDe(probleme, occurrence);
             ProblemeDeRoutes.Arret arret = probleme.arrets().get(rangDeLArret);
             if (!ressource.tient(arret.competences())) {
-                throw new RegleMetierViolee("« %s » ne tient pas les compétences que la visite %d requiert."
-                        .formatted(intervenant, etapes.size() + 1));
+                throw new RegleMetierViolee("refus.domaine.route.tient-competences-visite-requiert",
+                        "« {{intervenant}} » ne tient pas les compétences que la visite {{etapes}} requiert.",
+                        ParametreDeRefus.texte("intervenant", String.valueOf(intervenant)),
+                        ParametreDeRefus.texte("etapes", String.valueOf(etapes.size() + 1)));
             }
             int point = probleme.rangDeLArret(rangDeLArret);
             long trajet = matrice.duree(precedent, point);
             Instant auPlusTot = libre.plusSeconds(trajet);
             Instant arrivee = auPlusTot.isBefore(arret.debut()) ? arret.debut() : auPlusTot;
             if (arrivee.isAfter(arret.fin())) {
-                throw new RegleMetierViolee("Dans cet ordre, la visite %d arriverait après sa fenêtre."
-                        .formatted(etapes.size() + 1));
+                throw new RegleMetierViolee("refus.domaine.route.ordre-visite-arriverait-apres-fenetre",
+                        "Dans cet ordre, la visite {{etapes}} arriverait après sa fenêtre.",
+                        ParametreDeRefus.texte("etapes", String.valueOf(etapes.size() + 1)));
             }
             Instant depart = arrivee.plus(arret.duree());
             etapes.add(new PlanDeRoutes.Etape(occurrence, arrivee, depart, trajet, matrice.distance(precedent, point)));
@@ -82,7 +86,9 @@ public final class ModificationDeRoute {
         }
         int arrivee = probleme.rangDuDepart(rangDeLaRessource) + 1;
         if (libre.plusSeconds(matrice.duree(precedent, arrivee)).isAfter(ressource.fin())) {
-            throw new RegleMetierViolee("Dans cet ordre, la route de « %s » dépasserait son quart.".formatted(intervenant));
+            throw new RegleMetierViolee("refus.domaine.route.ordre-route-depasserait-quart",
+                    "Dans cet ordre, la route de « {{intervenant}} » dépasserait son quart.",
+                    ParametreDeRefus.texte("intervenant", String.valueOf(intervenant)));
         }
         return new PlanDeRoutes.Route(intervenant, etapes, matrice.duree(precedent, arrivee),
                 matrice.distance(precedent, arrivee));
@@ -94,8 +100,9 @@ public final class ModificationDeRoute {
                 return rang;
             }
         }
-        throw new RegleMetierViolee("« %s » ne travaille pas ce jour-là : aucune route ne peut lui être confiée."
-                .formatted(intervenant));
+        throw new RegleMetierViolee("refus.domaine.route.travaille-jour-aucune-route-peut-lui-etre",
+                "« {{intervenant}} » ne travaille pas ce jour-là : aucune route ne peut lui être confiée.",
+                ParametreDeRefus.texte("intervenant", String.valueOf(intervenant)));
     }
 
     private static int rangDe(ProblemeDeRoutes probleme, UUID occurrence) {

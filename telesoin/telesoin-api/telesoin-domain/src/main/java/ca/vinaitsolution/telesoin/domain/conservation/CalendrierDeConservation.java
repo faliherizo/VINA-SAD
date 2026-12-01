@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.domain.conservation;
 
 import ca.vinaitsolution.telesoin.domain.donnees.Consignation;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import java.time.LocalDate;
@@ -49,8 +50,9 @@ public final class CalendrierDeConservation {
     public RegleDeConservation consigner(CategorieDeConservation categorie, TermesDeLaRegle termes,
                                          Consignation consignation) {
         if (!categorie.estActive()) {
-            throw new RegleMetierViolee("La catégorie « %s » est retirée de l'usage : réactivez-la avant d'en fixer la règle."
-                    .formatted(categorie.libelle()));
+            throw new RegleMetierViolee("refus.domaine.conservation.categorie-retiree-usage-reactivez-avant-fixer-regle",
+                    "La catégorie « {{categorie}} » est retirée de l'usage : réactivez-la avant d'en fixer la règle.",
+                    ParametreDeRefus.texte("categorie", String.valueOf(categorie.libelle())));
         }
         categorie.objet().ifPresent(objet -> exigerCompatible(objet, termes));
         List<RegleDeConservation> precedentes = versions(categorie.id());
@@ -65,8 +67,10 @@ public final class CalendrierDeConservation {
 
     private static void exigerCompatible(ObjetConserve objet, TermesDeLaRegle termes) {
         if (!objet.pointsDeDepartAdmis().contains(termes.pointDeDepart())) {
-            throw new RegleMetierViolee("« %s » ne se date pas pour « %s ».".formatted(termes.pointDeDepart().libelle(),
-                    objet.libelle()));
+            throw new RegleMetierViolee("refus.domaine.conservation.date",
+                    "« {{termes}} » ne se date pas pour « {{objet}} ».",
+                    ParametreDeRefus.texte("termes", String.valueOf(termes.pointDeDepart().libelle())),
+                    ParametreDeRefus.texte("objet", String.valueOf(objet.libelle())));
         }
         DureeDeConservation duree = termes.duree();
         if (objet == ObjetConserve.JOURNAL_D_UTILISATION && duree.estEnMois()

@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.domain.identite;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.net.URI;
 import java.time.Instant;
@@ -132,7 +133,9 @@ public record ConfigurationDeFederation(IdentifiantEtablissement etablissement, 
         for (String portee : portees == null ? List.<String>of() : portees) {
             String nette = portee == null ? "" : portee.strip();
             if (!PORTEE.matcher(nette).matches()) {
-                throw new RegleMetierViolee("Portée invalide : « %s ».".formatted(portee));
+                throw new RegleMetierViolee("refus.domaine.identite.portee-invalide",
+                        "Portée invalide : « {{portee}} ».",
+                        ParametreDeRefus.texte("portee", String.valueOf(portee)));
             }
             if (!PORTEE_MINIMALE.equals(nette)) {
                 retenues.add(nette);

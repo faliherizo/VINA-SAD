@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.application.questionnaire;
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
@@ -44,8 +45,10 @@ public class RetirerUneVersion {
         VersionQuestionnaire version = depot.versions(contexte, commande.code()).stream()
                 .filter(publiee -> publiee.numeroVersion() == commande.numeroVersion())
                 .findFirst()
-                .orElseThrow(() -> new RessourceIntrouvable("Version %d de « %s » introuvable."
-                        .formatted(commande.numeroVersion(), commande.code())));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.questionnaire.version-introuvable",
+                        "Version {{commande}} de « {{commande2}} » introuvable.",
+                        ParametreDeRefus.texte("commande", String.valueOf(commande.numeroVersion())),
+                        ParametreDeRefus.texte("commande2", String.valueOf(commande.code()))));
         if (retraits.retraits(contexte, version.code()).stream()
                 .anyMatch(retrait -> retrait.numeroVersion() == version.numeroVersion())) {
             throw new RegleMetierViolee("La version %d de « %s » est déjà retirée : un retrait ne se reprend ni ne "

@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.servicerendu;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 
 /**
@@ -18,12 +19,16 @@ public record ReglesDePosition(int toleranceMetres, int arrondiMetres) {
 
     public ReglesDePosition {
         if (toleranceMetres < TOLERANCE_MINIMALE || toleranceMetres > TOLERANCE_MAXIMALE) {
-            throw new RegleMetierViolee("La tolérance de géolocalisation est comprise entre %d et %d m."
-                    .formatted(TOLERANCE_MINIMALE, TOLERANCE_MAXIMALE));
+            throw new RegleMetierViolee("refus.domaine.servicerendu.tolerance-geolocalisation-comprise-entre-m",
+                    "La tolérance de géolocalisation est comprise entre {{toleranceMinimale}} et {{toleranceMaximale}} m.",
+                    ParametreDeRefus.texte("toleranceMinimale", String.valueOf(TOLERANCE_MINIMALE)),
+                    ParametreDeRefus.texte("toleranceMaximale", String.valueOf(TOLERANCE_MAXIMALE)));
         }
         if (arrondiMetres < ARRONDI_MINIMAL || arrondiMetres > ARRONDI_MAXIMAL) {
-            throw new RegleMetierViolee("L'arrondi de la distance est compris entre %d et %d m."
-                    .formatted(ARRONDI_MINIMAL, ARRONDI_MAXIMAL));
+            throw new RegleMetierViolee("refus.domaine.servicerendu.arrondi-distance-compris-entre-m",
+                    "L'arrondi de la distance est compris entre {{arrondiMinimal}} et {{arrondiMaximal}} m.",
+                    ParametreDeRefus.texte("arrondiMinimal", String.valueOf(ARRONDI_MINIMAL)),
+                    ParametreDeRefus.texte("arrondiMaximal", String.valueOf(ARRONDI_MAXIMAL)));
         }
     }
 

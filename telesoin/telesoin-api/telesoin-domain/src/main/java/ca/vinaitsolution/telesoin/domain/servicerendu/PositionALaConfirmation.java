@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.servicerendu;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.route.Coordonnees;
 import java.util.Objects;
@@ -28,7 +29,9 @@ public record PositionALaConfirmation(ConstatDePosition constat, Optional<Intege
                     "Une distance accompagne un constat mesuré, et lui seul.");
         }
         if (!distanceMetres.map(regles::estArrondie).orElse(true)) {
-            throw new RegleMetierViolee("La distance conservée est arrondie à %d m.".formatted(regles.arrondiMetres()));
+            throw new RegleMetierViolee("refus.domaine.servicerendu.distance-conservee-arrondie-m",
+                    "La distance conservée est arrondie à {{regles}} m.",
+                    ParametreDeRefus.texte("regles", String.valueOf(regles.arrondiMetres())));
         }
     }
 

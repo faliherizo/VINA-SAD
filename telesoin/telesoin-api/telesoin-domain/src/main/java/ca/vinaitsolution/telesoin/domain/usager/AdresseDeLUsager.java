@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.usager;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import java.util.Optional;
@@ -48,7 +49,9 @@ public record AdresseDeLUsager(IdentifiantValeur type, String adresseCivique, Op
         Optional<String> saisi = SaisieDeFiche.facultatif(codePostal, 7, "Le code postal")
                 .map(code -> code.toUpperCase().replace(" ", ""));
         saisi.filter(code -> !CODE_POSTAL.matcher(code).matches()).ifPresent(code -> {
-            throw new RegleMetierViolee("Le code postal « %s » n'a pas la forme A1A 1A1.".formatted(code));
+            throw new RegleMetierViolee("refus.domaine.usager.code-postal-forme-a1a-1a1",
+                    "Le code postal « {{code}} » n'a pas la forme A1A 1A1.",
+                    ParametreDeRefus.texte("code", String.valueOf(code)));
         });
         return saisi.map(code -> code.substring(0, 3) + " " + code.substring(3));
     }

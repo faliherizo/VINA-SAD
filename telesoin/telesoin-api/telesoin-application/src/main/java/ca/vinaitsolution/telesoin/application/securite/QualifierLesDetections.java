@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.securite.DecisionDeQualification;
@@ -60,8 +61,10 @@ public class QualifierLesDetections {
                                   DemandeDeQualification demande) {
         contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
         Detection courante = detections.de(new IdentifiantEtablissement(code), detection)
-                .orElseThrow(() -> new RessourceIntrouvable("Aucune détection « %s » pour l'établissement « %s »."
-                        .formatted(detection, code)));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.securite.aucune-detection-etablissement",
+                        "Aucune détection « {{detection}} » pour l'établissement « {{code}} ».",
+                        ParametreDeRefus.texte("detection", String.valueOf(detection)),
+                        ParametreDeRefus.texte("code", String.valueOf(code))));
         Signature signature = new Signature(contexte.identifiantUtilisateur(), horloge.instant());
         Optional<EvenementDeSecurite> ouvert = demande.decision() == DecisionDeQualification.OUVERTE
                 ? Optional.of(EvenementDeSecurite.ouvrir(identifiants.get(), courante.etablissement(),

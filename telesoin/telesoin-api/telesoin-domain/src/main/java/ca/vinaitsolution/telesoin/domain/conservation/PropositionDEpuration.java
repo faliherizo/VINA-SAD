@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.domain.conservation;
 
 import ca.vinaitsolution.telesoin.domain.donnees.Consignation;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
 import java.util.List;
@@ -71,8 +72,9 @@ public record PropositionDEpuration(Consignation consignation, List<ElementDEpur
 
     private void exigerEnAttente() {
         if (decision.isPresent()) {
-            throw new RegleMetierViolee("Cette proposition d'épuration est déjà décidée : %s."
-                    .formatted(situation().libelle().toLowerCase(java.util.Locale.CANADA_FRENCH)));
+            throw new RegleMetierViolee("refus.domaine.conservation.proposition-epuration-deja-decidee",
+                    "Cette proposition d'épuration est déjà décidée : {{canadaFrench}}.",
+                    ParametreDeRefus.texte("canadaFrench", String.valueOf(situation().libelle().toLowerCase(java.util.Locale.CANADA_FRENCH))));
         }
     }
 }

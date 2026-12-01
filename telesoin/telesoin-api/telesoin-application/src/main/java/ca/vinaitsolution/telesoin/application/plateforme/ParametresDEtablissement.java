@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.application.plateforme;
 
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule;
@@ -48,7 +49,9 @@ public class ParametresDEtablissement implements CalendrierDesEtablissements {
 
     public ParametresDuModule charger(IdentifiantEtablissement etablissement, String module) {
         DescripteurDeModule descripteur = descripteur(module)
-                .orElseThrow(() -> new RessourceIntrouvable("Aucun module « %s ».".formatted(module)));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.plateforme.aucun-module",
+                        "Aucun module « {{module}} ».",
+                        ParametreDeRefus.texte("module", String.valueOf(module))));
         return new ParametresDuModule(descripteur.cle(), descripteur.parametres(),
                 depot.historique(etablissement, new CleDeModule(module)));
     }

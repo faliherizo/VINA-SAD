@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.notification;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 
 /**
@@ -13,8 +14,9 @@ public record RecuAttendu(String ticket, String jeton) {
 
     public RecuAttendu {
         if (ticket == null || ticket.isBlank() || ticket.length() > TICKET_MAXIMAL) {
-            throw new RegleMetierViolee("Un reçu attendu porte le ticket de la passerelle, de %d caractères au plus."
-                    .formatted(TICKET_MAXIMAL));
+            throw new RegleMetierViolee("refus.domaine.notification.recu-attendu-porte-ticket-passerelle-caracteres-plus",
+                    "Un reçu attendu porte le ticket de la passerelle, de {{ticketMaximal}} caractères au plus.",
+                    ParametreDeRefus.texte("ticketMaximal", String.valueOf(TICKET_MAXIMAL)));
         }
         if (jeton == null || jeton.isBlank()) {
             throw new RegleMetierViolee("refus.domaine.notification.recu-attendu-nomme-appareil-vise",

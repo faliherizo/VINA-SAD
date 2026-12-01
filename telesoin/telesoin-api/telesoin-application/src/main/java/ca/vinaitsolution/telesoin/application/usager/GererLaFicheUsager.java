@@ -7,6 +7,7 @@ import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
@@ -169,8 +170,9 @@ public class GererLaFicheUsager {
         for (IdentifiantSource identifiant : nouveau.identifiantsAjoutesDepuis(precedent)) {
             fiches.porteurDeLIdentifiant(contexte, identifiant).filter(porteur -> !porteur.equals(usager))
                     .ifPresent(porteur -> {
-                        throw new RegleMetierViolee("L'identifiant source « %s » est déjà celui d'un autre usager."
-                                .formatted(identifiant.valeur()));
+                        throw new RegleMetierViolee("refus.application.usager.identifiant-source-deja-celui-autre-usager",
+                                "L'identifiant source « {{identifiant}} » est déjà celui d'un autre usager.",
+                                ParametreDeRefus.texte("identifiant", String.valueOf(identifiant.valeur())));
                     });
         }
     }

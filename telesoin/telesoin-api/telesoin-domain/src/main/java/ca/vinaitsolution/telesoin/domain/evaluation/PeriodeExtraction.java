@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.evaluation;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Duration;
 import java.time.Instant;
@@ -25,9 +26,9 @@ public record PeriodeExtraction(Instant debut, Instant fin) {
                     "La fin de la période ne peut pas précéder son début.");
         }
         if (Duration.between(debut, fin).compareTo(DUREE_MAXIMALE) > 0) {
-            throw new RegleMetierViolee(
-                    "La période demandée dépasse %d jours ; découpez l'extraction."
-                            .formatted(DUREE_MAXIMALE.toDays()));
+            throw new RegleMetierViolee("refus.domaine.evaluation.periode-demandee-depasse-jours-decoupez-extraction",
+                    "La période demandée dépasse {{dureeMaximale}} jours ; découpez l'extraction.",
+                    ParametreDeRefus.texte("dureeMaximale", String.valueOf(DUREE_MAXIMALE.toDays())));
         }
     }
 

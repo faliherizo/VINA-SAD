@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.domain.dictionnaire;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
@@ -78,8 +79,10 @@ public record EntreeDuDictionnaire(UUID identifiant, IdentifiantEtablissement et
                     + "sa valeur et sa définition.");
         }
         if (!TYPES_DOCUMENTES.contains(typeReferentiel)) {
-            throw new RegleMetierViolee("Le dictionnaire documente %s, non « %s »."
-                    .formatted(TYPES_DOCUMENTES, typeReferentiel));
+            throw new RegleMetierViolee("refus.domaine.dictionnaire.dictionnaire-documente-non",
+                    "Le dictionnaire documente {{typesDocumentes}}, non « {{typeReferentiel}} ».",
+                    ParametreDeRefus.texte("typesDocumentes", String.valueOf(TYPES_DOCUMENTES)),
+                    ParametreDeRefus.texte("typeReferentiel", String.valueOf(typeReferentiel)));
         }
         correspondances = List.copyOf(correspondances == null ? List.of() : correspondances);
         if (modifieePar == null || modifieePar.isBlank() || modifieeA == null) {
@@ -115,8 +118,9 @@ public record EntreeDuDictionnaire(UUID identifiant, IdentifiantEtablissement et
             }
             if (existante.nomenclature().equals(nouvelle.nomenclature())
                     && existante.validite().chevauche(nouvelle.validite())) {
-                throw new RegleMetierViolee(("La nomenclature a déjà le code « %s » sur cette période : fermez-le "
-                        + "avant d'en ajouter un autre.").formatted(existante.code()));
+                throw new RegleMetierViolee("refus.domaine.dictionnaire.nomenclature-deja-code-periode-fermez-avant-ajouter",
+                        "La nomenclature a déjà le code « {{existante}} » sur cette période : fermez-le avant d'en ajouter un autre.",
+                        ParametreDeRefus.texte("existante", String.valueOf(existante.code())));
             }
         }
         List<Correspondance> toutes = new ArrayList<>(correspondances);

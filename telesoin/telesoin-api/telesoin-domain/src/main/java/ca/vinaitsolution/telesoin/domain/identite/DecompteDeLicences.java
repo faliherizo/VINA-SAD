@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.identite;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import java.time.Duration;
@@ -41,9 +42,10 @@ public record DecompteDeLicences(long postesOuverts, long postesOccupes, long po
                     "Un décompte de licences ne peut pas être négatif.");
         }
         if (postesOccupes > postesOuverts) {
-            throw new RegleMetierViolee(
-                    "Un poste occupé est nécessairement un poste ouvert : %d occupés pour %d ouverts."
-                            .formatted(postesOccupes, postesOuverts));
+            throw new RegleMetierViolee("refus.domaine.identite.poste-occupe-necessairement-poste-ouvert-occupes-ouverts",
+                    "Un poste occupé est nécessairement un poste ouvert : {{postesOccupes}} occupés pour {{postesOuverts}} ouverts.",
+                    ParametreDeRefus.texte("postesOccupes", String.valueOf(postesOccupes)),
+                    ParametreDeRefus.texte("postesOuverts", String.valueOf(postesOuverts)));
         }
         if (joursDeReference <= 0) {
             throw new RegleMetierViolee("refus.domaine.identite.periode-reference-doit-couvrir-moins-jour",

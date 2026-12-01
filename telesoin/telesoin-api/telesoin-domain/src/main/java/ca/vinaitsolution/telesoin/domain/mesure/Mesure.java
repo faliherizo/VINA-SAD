@@ -4,6 +4,7 @@ import ca.vinaitsolution.telesoin.domain.partage.ModeCollecte;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.protocole.Parametre;
 import ca.vinaitsolution.telesoin.domain.protocole.Unite;
@@ -51,9 +52,11 @@ public record Mesure(
                     "Une mesure porte toujours un paramètre, une valeur et une unité.");
         }
         if (unite != parametre.uniteCanonique()) {
-            throw new RegleMetierViolee(
-                    "L'unité %s ne correspond pas à l'unité canonique %s du paramètre %s."
-                            .formatted(unite, parametre.uniteCanonique(), parametre));
+            throw new RegleMetierViolee("refus.domaine.mesure.unite-correspond-unite-canonique-parametre",
+                    "L'unité {{unite}} ne correspond pas à l'unité canonique {{parametre}} du paramètre {{parametre2}}.",
+                    ParametreDeRefus.texte("unite", String.valueOf(unite)),
+                    ParametreDeRefus.texte("parametre", String.valueOf(parametre.uniteCanonique())),
+                    ParametreDeRefus.texte("parametre2", String.valueOf(parametre)));
         }
         if (priseA == null || recueA == null) {
             throw new RegleMetierViolee(

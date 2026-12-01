@@ -4,6 +4,7 @@ import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.ModeCollecte;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -127,13 +128,17 @@ public final class SaisieEnCours {
             exigerUneCleDuFormulaire(cle, version);
             if (valeur != null && !valeur.isBlank()) {
                 if (valeur.length() > LONGUEUR_MAXIMALE) {
-                    throw new RegleMetierViolee("Une réponse tient en %d caractères.".formatted(LONGUEUR_MAXIMALE));
+                    throw new RegleMetierViolee("refus.domaine.questionnaire.reponse-tient-caracteres",
+                            "Une réponse tient en {{longueurMaximale}} caractères.",
+                            ParametreDeRefus.texte("longueurMaximale", String.valueOf(LONGUEUR_MAXIMALE)));
                 }
                 retenues.put(cle, valeur.trim());
             }
         });
         if (retenues.size() > REPONSES_MAXIMUM) {
-            throw new RegleMetierViolee("Une saisie compte au plus %d réponses.".formatted(REPONSES_MAXIMUM));
+            throw new RegleMetierViolee("refus.domaine.questionnaire.saisie-compte-plus-reponses",
+                    "Une saisie compte au plus {{reponsesMaximum}} réponses.",
+                    ParametreDeRefus.texte("reponsesMaximum", String.valueOf(REPONSES_MAXIMUM)));
         }
         Map<String, OrigineDuPreremplissage> conservees = new LinkedHashMap<>();
         origines.forEach((code, origine) -> {

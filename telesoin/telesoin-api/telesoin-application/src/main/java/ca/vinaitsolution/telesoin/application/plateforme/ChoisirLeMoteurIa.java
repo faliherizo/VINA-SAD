@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.plateforme.ChoixDeMoteurIa;
@@ -57,8 +58,9 @@ public class ChoisirLeMoteurIa {
                                                      DemandeDeChoix demande) {
         contexte.exigerPermission(PERMISSION, Role.ROLE_TS_ADMINISTRATION);
         IdentifiantEtablissement etablissement = contexte.etablissement();
-        MoteursDIa<?> moteurs = perimetre.moteursDu(systeme).orElseThrow(() -> new RessourceIntrouvable(
-                "Aucun système d'IA « %s » n'est déclaré par la plateforme.".formatted(systeme)));
+        MoteursDIa<?> moteurs = perimetre.moteursDu(systeme).orElseThrow(() -> new RessourceIntrouvable("refus.application.plateforme.aucun-systeme-ia-declare-plateforme",
+                "Aucun système d'IA « {{systeme}} » n'est déclaré par la plateforme.",
+                ParametreDeRefus.texte("systeme", String.valueOf(systeme))));
         if (!moteurs.offreUnChoix()) {
             throw new MoteurIaInvalide("La plateforme n'offre qu'un moteur pour « %s » : il n'y a rien à choisir."
                     .formatted(systeme));

@@ -10,6 +10,7 @@ import ca.vinaitsolution.telesoin.domain.horaire.Quart;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.organisation.Territoire;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import java.time.DayOfWeek;
@@ -91,8 +92,9 @@ public class GererLesHoraires {
                 .entre(contexte, List.of(exception.intervenant()), exception.date(), exception.date()).stream()
                 .anyMatch(ExceptionDHoraire::estActive);
         if (dejaPrevue) {
-            throw new RegleMetierViolee("Une exception est déjà prévue le %s : annulez-la avant d'en prévoir une autre."
-                    .formatted(exception.date()));
+            throw new RegleMetierViolee("refus.application.horaire.exception-deja-prevue-annulez-avant-prevoir-autre",
+                    "Une exception est déjà prévue le {{exception}} : annulez-la avant d'en prévoir une autre.",
+                    ParametreDeRefus.texte("exception", String.valueOf(exception.date())));
         }
         acces.sources().exceptions().enregistrer(exception);
         return ConsulterLesHoraires.vueException(exception);
@@ -116,11 +118,13 @@ public class GererLesHoraires {
     private Territoire territoireActif(ContexteAutorisation contexte, String code) {
         Territoire territoire = acces.sources().organisation()
                 .territoire(contexte, code == null ? "" : code.strip().toUpperCase(Locale.ROOT))
-                .orElseThrow(() -> new RegleMetierViolee("Le secteur « %s » n'est pas un territoire de l'établissement."
-                        .formatted(code)));
+                .orElseThrow(() -> new RegleMetierViolee("refus.application.horaire.secteur-territoire-etablissement",
+                        "Le secteur « {{code}} » n'est pas un territoire de l'établissement.",
+                        ParametreDeRefus.texte("code", String.valueOf(code))));
         if (!territoire.actif()) {
-            throw new RegleMetierViolee("Le territoire « %s » est désactivé : il ne se dessert plus."
-                    .formatted(territoire.libelle()));
+            throw new RegleMetierViolee("refus.application.horaire.territoire-desactive-dessert-plus",
+                    "Le territoire « {{territoire}} » est désactivé : il ne se dessert plus.",
+                    ParametreDeRefus.texte("territoire", String.valueOf(territoire.libelle())));
         }
         return territoire;
     }

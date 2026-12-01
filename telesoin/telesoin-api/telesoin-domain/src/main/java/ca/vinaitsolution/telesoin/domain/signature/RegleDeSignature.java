@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.domain.signature;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -33,8 +34,9 @@ public record RegleDeSignature(UUID identifiant, IdentifiantEtablissement etabli
                         "Une règle publiée porte son auteur et son instant.");
             }
             if (motif == null || motif.isBlank() || motif.length() > LONGUEUR_DU_MOTIF) {
-                throw new RegleMetierViolee("Dites pourquoi la règle change (au plus %d caractères)."
-                        .formatted(LONGUEUR_DU_MOTIF));
+                throw new RegleMetierViolee("refus.domaine.signature.dites-pourquoi-regle-change-plus-caracteres",
+                        "Dites pourquoi la règle change (au plus {{longueurDuMotif}} caractères).",
+                        ParametreDeRefus.texte("longueurDuMotif", String.valueOf(LONGUEUR_DU_MOTIF)));
             }
             motif = motif.strip();
         }

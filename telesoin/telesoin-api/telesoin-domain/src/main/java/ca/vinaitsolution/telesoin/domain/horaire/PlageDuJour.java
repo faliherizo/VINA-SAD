@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.horaire;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -95,11 +96,18 @@ public record PlageDuJour(LocalTime debut, LocalTime fin, List<Pause> pauses) {
             int depart = ecart(debut, pause.debut());
             int arrivee = ecart(debut, pause.fin());
             if (depart >= duree || arrivee >= duree || arrivee <= depart) {
-                throw new RegleMetierViolee("La pause de %s à %s ne tient pas à l'intérieur de la plage de %s à %s."
-                        .formatted(pause.debut(), pause.fin(), debut, fin));
+                throw new RegleMetierViolee("refus.domaine.horaire.pause-tient-interieur-plage",
+                        "La pause de {{pause}} à {{pause2}} ne tient pas à l'intérieur de la plage de {{debut}} à {{fin}}.",
+                        ParametreDeRefus.texte("pause", String.valueOf(pause.debut())),
+                        ParametreDeRefus.texte("pause2", String.valueOf(pause.fin())),
+                        ParametreDeRefus.texte("debut", String.valueOf(debut)),
+                        ParametreDeRefus.texte("fin", String.valueOf(fin)));
             }
             if (depart < finPrecedente) {
-                throw new RegleMetierViolee("Deux pauses de la plage de %s à %s se chevauchent.".formatted(debut, fin));
+                throw new RegleMetierViolee("refus.domaine.horaire.deux-pauses-plage-chevauchent",
+                        "Deux pauses de la plage de {{debut}} à {{fin}} se chevauchent.",
+                        ParametreDeRefus.texte("debut", String.valueOf(debut)),
+                        ParametreDeRefus.texte("fin", String.valueOf(fin)));
             }
             finPrecedente = arrivee;
         }

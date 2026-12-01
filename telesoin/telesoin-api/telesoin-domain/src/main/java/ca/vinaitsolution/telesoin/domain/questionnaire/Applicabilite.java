@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.questionnaire;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -98,8 +99,10 @@ public record Applicabilite(Set<String> professions, Set<String> roles, Set<Stri
             });
         }
         if (retenues.size() > VALEURS_PAR_DIMENSION) {
-            throw new RegleMetierViolee("Une règle d'applicabilité nomme au plus %d %s."
-                    .formatted(VALEURS_PAR_DIMENSION, dimension));
+            throw new RegleMetierViolee("refus.domaine.questionnaire.regle-applicabilite-nomme-plus",
+                    "Une règle d'applicabilité nomme au plus {{valeursParDimension}} {{dimension}}.",
+                    ParametreDeRefus.texte("valeursParDimension", String.valueOf(VALEURS_PAR_DIMENSION)),
+                    ParametreDeRefus.texte("dimension", String.valueOf(dimension)));
         }
         return Set.copyOf(retenues);
     }

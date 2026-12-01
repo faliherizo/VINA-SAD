@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.servicerendu;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import java.util.Optional;
@@ -20,7 +21,9 @@ public record Justification(IdentifiantValeur motif, Optional<String> precision)
         precision = precision == null ? Optional.empty()
                 : precision.map(String::strip).filter(texte -> !texte.isEmpty());
         if (precision.map(String::length).orElse(0) > PRECISION_MAXIMALE) {
-            throw new RegleMetierViolee("La précision tient en %d caractères.".formatted(PRECISION_MAXIMALE));
+            throw new RegleMetierViolee("refus.domaine.servicerendu.precision-tient-caracteres",
+                    "La précision tient en {{precisionMaximale}} caractères.",
+                    ParametreDeRefus.texte("precisionMaximale", String.valueOf(PRECISION_MAXIMALE)));
         }
     }
 

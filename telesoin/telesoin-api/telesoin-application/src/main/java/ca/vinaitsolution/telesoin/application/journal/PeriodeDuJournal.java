@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.application.journal;
 
 import ca.vinaitsolution.telesoin.application.plateforme.ParametresDEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Clock;
 import java.time.Duration;
@@ -39,8 +40,9 @@ public final class PeriodeDuJournal {
                     "Le début de la période précède sa fin.");
         }
         if (Duration.between(debut, fin).compareTo(PERIODE_MAXIMALE) > 0) {
-            throw new RegleMetierViolee(("Une consultation couvre au plus %d jours; au-delà, "
-                    + "utilisez l'extraction.").formatted(PERIODE_MAXIMALE.toDays()));
+            throw new RegleMetierViolee("refus.application.journal.consultation-couvre-plus-jours-dela-utilisez-extraction",
+                    "Une consultation couvre au plus {{periodeMaximale}} jours; au-delà, utilisez l'extraction.",
+                    ParametreDeRefus.texte("periodeMaximale", String.valueOf(PERIODE_MAXIMALE.toDays())));
         }
         return new Bornes(debut, fin);
     }

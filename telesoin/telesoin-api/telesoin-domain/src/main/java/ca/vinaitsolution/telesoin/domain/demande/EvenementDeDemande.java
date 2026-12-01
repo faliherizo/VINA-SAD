@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.demande;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
 import java.util.Objects;
@@ -77,7 +78,9 @@ public record EvenementDeDemande(UUID identifiant, Nature nature, String etat, N
         changement = changement == null ? Changement.AUCUN : changement;
         motif = motif == null || motif.isBlank() ? null : motif.strip();
         if (motif != null && motif.length() > MOTIF_MAXIMAL) {
-            throw new RegleMetierViolee("Un motif tient en %d caractères.".formatted(MOTIF_MAXIMAL));
+            throw new RegleMetierViolee("refus.domaine.demande.motif-tient-caracteres",
+                    "Un motif tient en {{motifMaximal}} caractères.",
+                    ParametreDeRefus.texte("motifMaximal", String.valueOf(MOTIF_MAXIMAL)));
         }
     }
 

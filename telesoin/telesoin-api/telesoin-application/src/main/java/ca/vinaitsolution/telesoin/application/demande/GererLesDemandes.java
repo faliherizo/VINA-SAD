@@ -14,6 +14,7 @@ import ca.vinaitsolution.telesoin.domain.organisation.Territoire;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
@@ -99,8 +100,10 @@ public class GererLesDemandes {
             if (intervenant != null && !intervenant.isBlank()) {
                 Equipe equipe = acces.equipeActive(contexte, demande.equipe().valeur());
                 if (!equipe.compte(intervenant.strip())) {
-                    throw new RegleMetierViolee("« %s » n'est pas membre de l'équipe « %s »."
-                            .formatted(intervenant.strip(), equipe.libelle()));
+                    throw new RegleMetierViolee("refus.application.demande.membre-equipe",
+                            "« {{intervenant}} » n'est pas membre de l'équipe « {{equipe}} ».",
+                            ParametreDeRefus.texte("intervenant", String.valueOf(intervenant.strip())),
+                            ParametreDeRefus.texte("equipe", String.valueOf(equipe.libelle())));
                 }
             }
             demande.assigner(intervenant, motif, acte);
@@ -170,7 +173,9 @@ public class GererLesDemandes {
         Territoire territoire = acces.sources().organisation().territoire(contexte, saisi.strip())
                 .orElseThrow(() -> new RessourceIntrouvable("Territoire introuvable : " + saisi.strip()));
         if (!territoire.actif()) {
-            throw new RegleMetierViolee("Le territoire « %s » est désactivé.".formatted(territoire.libelle()));
+            throw new RegleMetierViolee("refus.application.demande.territoire-desactive",
+                    "Le territoire « {{territoire}} » est désactivé.",
+                    ParametreDeRefus.texte("territoire", String.valueOf(territoire.libelle())));
         }
         return Optional.of(territoire.code());
     }

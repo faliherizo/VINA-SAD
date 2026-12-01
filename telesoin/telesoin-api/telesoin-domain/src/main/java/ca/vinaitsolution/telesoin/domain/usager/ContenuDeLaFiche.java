@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.usager;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import java.util.HashSet;
@@ -117,8 +118,9 @@ public record ContenuDeLaFiche(Optional<String> numeroDeDossier, Optional<Identi
     private static Optional<String> numero(Optional<String> saisi) {
         Optional<String> numero = SaisieDeFiche.facultatif(saisi, 32, "Le numéro de dossier").map(String::toUpperCase);
         numero.filter(valeur -> !NUMERO_DE_DOSSIER.matcher(valeur).matches()).ifPresent(valeur -> {
-            throw new RegleMetierViolee(("Le numéro de dossier « %s » ne contient que des lettres, des chiffres, "
-                    + "des points, des tirets ou des barres obliques.").formatted(valeur));
+            throw new RegleMetierViolee("refus.domaine.usager.numero-dossier-contient-lettres-chiffres-points-tirets",
+                    "Le numéro de dossier « {{valeur}} » ne contient que des lettres, des chiffres, des points, des tirets ou des barres obliques.",
+                    ParametreDeRefus.texte("valeur", String.valueOf(valeur)));
         });
         return numero;
     }
@@ -126,7 +128,10 @@ public record ContenuDeLaFiche(Optional<String> numeroDeDossier, Optional<Identi
     private static <T> List<T> borner(List<T> elements, int auPlus, String quoi) {
         List<T> copie = elements == null ? List.of() : List.copyOf(elements);
         if (copie.size() > auPlus) {
-            throw new RegleMetierViolee("Une fiche compte au plus %d %s.".formatted(auPlus, quoi));
+            throw new RegleMetierViolee("refus.domaine.usager.fiche-compte-plus",
+                    "Une fiche compte au plus {{auPlus}} {{quoi}}.",
+                    ParametreDeRefus.texte("auPlus", String.valueOf(auPlus)),
+                    ParametreDeRefus.texte("quoi", String.valueOf(quoi)));
         }
         return copie;
     }

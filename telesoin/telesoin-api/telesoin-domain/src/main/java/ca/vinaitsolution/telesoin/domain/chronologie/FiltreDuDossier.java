@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.domain.chronologie;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.text.Normalizer;
 import java.util.Collections;
@@ -68,7 +69,9 @@ public record FiltreDuDossier(Set<RubriqueDuDossier> rubriques, PeriodeDuDossier
             service = nettoye(service);
             acte = nettoye(acte);
             if (texte.filter(cherche -> cherche.length() > TEXTE_MAXIMAL).isPresent()) {
-                throw new RegleMetierViolee("Le texte cherché tient en %d caractères.".formatted(TEXTE_MAXIMAL));
+                throw new RegleMetierViolee("refus.domaine.chronologie.texte-cherche-tient-caracteres",
+                        "Le texte cherché tient en {{texteMaximal}} caractères.",
+                        ParametreDeRefus.texte("texteMaximal", String.valueOf(TEXTE_MAXIMAL)));
             }
         }
 

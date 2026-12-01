@@ -10,6 +10,7 @@ import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Page;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
@@ -47,9 +48,9 @@ public class GererLeParc {
         contexte.exigerPermission("objets-connectes.parc.gerer", Role.ROLE_TS_PARC);
 
         depotParc.parNumeroDeSerie(contexte, commande.numeroDeSerie()).ifPresent(existant -> {
-            throw new RegleMetierViolee(
-                    "Un appareil porte déjà le numéro de série « %s »."
-                            .formatted(commande.numeroDeSerie()));
+            throw new RegleMetierViolee("refus.application.parc.appareil-porte-deja-numero-serie",
+                    "Un appareil porte déjà le numéro de série « {{commande}} ».",
+                    ParametreDeRefus.texte("commande", String.valueOf(commande.numeroDeSerie())));
         });
 
         depotParc.enregistrer(Appareil.entrerEnParc(commande.numeroDeSerie(),

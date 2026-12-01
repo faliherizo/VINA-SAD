@@ -11,6 +11,7 @@ import ca.vinaitsolution.telesoin.domain.donnees.PaquetDeDonnees;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import java.io.OutputStream;
@@ -101,8 +102,9 @@ public class ConduireLaFinDeContrat {
 
     private FinDeContrat engagee(String code) {
         return finsDeContrat.de(new IdentifiantEtablissement(code))
-                .orElseThrow(() -> new RessourceIntrouvable(
-                        "Aucune fin de contrat engagée pour l'établissement « %s ».".formatted(code)));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.donnees.aucune-fin-contrat-engagee-etablissement",
+                        "Aucune fin de contrat engagée pour l'établissement « {{code}} ».",
+                        ParametreDeRefus.texte("code", String.valueOf(code))));
     }
 
     private VueFinDeContrat vue(FinDeContrat fin) {

@@ -9,6 +9,7 @@ import ca.vinaitsolution.telesoin.domain.organisation.ReferentielsDeLOrganisatio
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.profil.DepotProfils;
@@ -86,8 +87,9 @@ public class SituationDepuisLeDossier implements SituationsDeSaisie {
                 .referentiel(etablissement, ReferentielsDesFormulaires.CONTEXTE_D_INTERVENTION)
                 .parCode(code.trim())
                 .filter(ValeurDeReferentiel::active)
-                .orElseThrow(() -> new RegleMetierViolee(
-                        "« %s » n'est pas un contexte d'intervention actif de l'établissement.".formatted(code)));
+                .orElseThrow(() -> new RegleMetierViolee("refus.application.questionnaire.contexte-intervention-actif-etablissement",
+                        "« {{code}} » n'est pas un contexte d'intervention actif de l'établissement.",
+                        ParametreDeRefus.texte("code", String.valueOf(code))));
         return Optional.of(valeur.code());
     }
 

@@ -9,6 +9,7 @@ import ca.vinaitsolution.telesoin.domain.dictionnaire.PeriodeDeValidite;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
@@ -167,8 +168,9 @@ public class GererLeDictionnaireDesInterventions {
 
     private EntreeDuDictionnaire documentee(ContexteAutorisation contexte, Valeur valeur) {
         ValeurDeReferentiel documentee = documentable(contexte, valeur);
-        return depot.entree(contexte.etablissement(), documentee.id()).orElseThrow(() -> new RegleMetierViolee(
-                "Définissez « %s » avant de lui donner des correspondances.".formatted(documentee.libelles().francais())));
+        return depot.entree(contexte.etablissement(), documentee.id()).orElseThrow(() -> new RegleMetierViolee("refus.application.dictionnaire.definissez-avant-lui-donner-correspondances",
+                "Définissez « {{documentee}} » avant de lui donner des correspondances.",
+                ParametreDeRefus.texte("documentee", String.valueOf(documentee.libelles().francais()))));
     }
 
     private Function<IdentifiantValeur, VueChoix> choix(ContexteAutorisation contexte, String type) {

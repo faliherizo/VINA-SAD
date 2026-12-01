@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.infrastructure.persistance;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.PorteeDeLecture;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.rapport.DepotDetailDesRapports;
@@ -61,11 +62,15 @@ public class DetailDesRapportsJdbc implements DepotDetailDesRapports {
             return attente.detail(contexte, portefeuille, ligne, portee);
         }
         if (offert.type() != TypeRapport.DELAIS_DES_DEMANDES) {
-            throw new RegleMetierViolee("Le rapport « %s » n'offre pas de détail.".formatted(offert.type().code()));
+            throw new RegleMetierViolee("refus.infrastructure.persistance.rapport-offre-detail",
+                    "Le rapport « {{offert}} » n'offre pas de détail.",
+                    ParametreDeRefus.texte("offert", String.valueOf(offert.type().code())));
         }
         String jalon = Optional.ofNullable(JALONS.get(ligne.get("intervalle"))).orElseThrow(() ->
-                new RegleMetierViolee("Intervalle inconnu : « %s »; attendu : %s."
-                        .formatted(ligne.get("intervalle"), JALONS.keySet())));
+                new RegleMetierViolee("refus.infrastructure.persistance.intervalle-inconnu-attendu",
+                        "Intervalle inconnu : « {{ligne}} »; attendu : {{jalons}}.",
+                        ParametreDeRefus.texte("ligne", String.valueOf(ligne.get("intervalle"))),
+                        ParametreDeRefus.texte("jalons", String.valueOf(JALONS.keySet()))));
         if (portee.limiteeAuxEquipes() && portee.equipes().isEmpty()) {
             return List.of();
         }

@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.domain.interpretation;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Duration;
 import java.time.Instant;
@@ -103,9 +104,10 @@ public record SyntheseClinique(
                     "Une synthèse tient d'abord en un résumé lisible.");
         }
         if (resume.length() > LONGUEUR_MAXIMALE_DU_RESUME) {
-            throw new RegleMetierViolee(
-                    "Résumé de %d caractères : au-delà de %d, il n'est plus lu mais parcouru."
-                            .formatted(resume.length(), LONGUEUR_MAXIMALE_DU_RESUME));
+            throw new RegleMetierViolee("refus.domaine.interpretation.resume-caracteres-dela-plus-lu-mais-parcouru",
+                    "Résumé de {{resume}} caractères : au-delà de {{longueurMaximaleDuResume}}, il n'est plus lu mais parcouru.",
+                    ParametreDeRefus.texte("resume", String.valueOf(resume.length())),
+                    ParametreDeRefus.texte("longueurMaximaleDuResume", String.valueOf(LONGUEUR_MAXIMALE_DU_RESUME)));
         }
         /*
          * Une lecture qu'on ne sait pas expliquer à la personne concernée n'est pas finie.
@@ -122,9 +124,10 @@ public record SyntheseClinique(
                             + "seulement dans ceux de l'équipe.");
         }
         if (resumePourLUsager.length() > LONGUEUR_MAXIMALE_DU_RESUME_USAGER) {
-            throw new RegleMetierViolee(
-                    "Résumé pour l'usager de %d caractères : au-delà de %d, il cesse d'être lu."
-                            .formatted(resumePourLUsager.length(), LONGUEUR_MAXIMALE_DU_RESUME_USAGER));
+            throw new RegleMetierViolee("refus.domaine.interpretation.resume-usager-caracteres-dela-cesse-etre-lu",
+                    "Résumé pour l'usager de {{resumePourLUsager}} caractères : au-delà de {{longueurMaximaleDuResumeUsager}}, il cesse d'être lu.",
+                    ParametreDeRefus.texte("resumePourLUsager", String.valueOf(resumePourLUsager.length())),
+                    ParametreDeRefus.texte("longueurMaximaleDuResumeUsager", String.valueOf(LONGUEUR_MAXIMALE_DU_RESUME_USAGER)));
         }
         if (signature == null || signature.isBlank()) {
             throw new RegleMetierViolee("refus.domaine.interpretation.synthese-nomme-redacteur-lecture-dont-ignore-auteur",
@@ -140,9 +143,9 @@ public record SyntheseClinique(
                     "Une préoccupation sans aucune observation ne dit pas sur quoi elle porte.");
         }
         if (niveau.exigeUneConduiteATenir() && recommandations.isEmpty()) {
-            throw new RegleMetierViolee(
-                    "« %s » sans aucune suite proposée laisse un constat inquiétant sans prise."
-                            .formatted(niveau.libelle()));
+            throw new RegleMetierViolee("refus.domaine.interpretation.sans-aucune-suite-proposee-laisse-constat-inquietant",
+                    "« {{niveau}} » sans aucune suite proposée laisse un constat inquiétant sans prise.",
+                    ParametreDeRefus.texte("niveau", String.valueOf(niveau.libelle())));
         }
         resume = resume.strip();
         resumePourLUsager = resumePourLUsager.strip();
@@ -203,9 +206,9 @@ public record SyntheseClinique(
     public SyntheseClinique statuer(RevueProfessionnelle nouvelleRevue) {
         Objects.requireNonNull(nouvelleRevue, "La revue est obligatoire.");
         if (revue != null) {
-            throw new RegleMetierViolee(
-                    "Cette synthèse a déjà été statuée par %s : la relire produit une nouvelle "
-                            + "lecture, elle ne réécrit pas la précédente.".formatted(revue.auteur()));
+            throw new RegleMetierViolee("refus.domaine.interpretation.synthese-deja-ete-statuee-relire-produit-nouvelle",
+                    "Cette synthèse a déjà été statuée par {{revue}} : la relire produit une nouvelle lecture, elle ne réécrit pas la précédente.",
+                    ParametreDeRefus.texte("revue", String.valueOf(revue.auteur())));
         }
         if (nouvelleRevue.faiteA().isBefore(redigeeA)) {
             throw new RegleMetierViolee("refus.domaine.interpretation.revue-precede-synthese-statue",
@@ -230,8 +233,9 @@ public record SyntheseClinique(
                             + "Relisez-la d'abord.");
         }
         if (rang < 0 || rang >= recommandations.size()) {
-            throw new RegleMetierViolee(
-                    "Cette synthèse ne propose pas de suite au rang %d.".formatted(rang));
+            throw new RegleMetierViolee("refus.domaine.interpretation.synthese-propose-suite-rang",
+                    "Cette synthèse ne propose pas de suite au rang {{rang}}.",
+                    ParametreDeRefus.texte("rang", String.valueOf(rang)));
         }
         return recommandations.get(rang);
     }

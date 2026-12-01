@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.domain.usager;
 
 import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.LocalDate;
 import java.time.DateTimeException;
@@ -111,9 +112,10 @@ public final class LectureDeFichierDUsagers {
 
         for (String obligatoire : List.of("nam", "nom", "prenom", "dateDeNaissance")) {
             if (!colonnes.containsKey(obligatoire)) {
-                throw new RegleMetierViolee(
-                        "La colonne « %s » est absente de l'en-tête. Colonnes reconnues : %s."
-                                .formatted(obligatoire, String.join(", ", colonnes.keySet())));
+                throw new RegleMetierViolee("refus.domaine.usager.colonne-absente-tete-colonnes-reconnues",
+                        "La colonne « {{obligatoire}} » est absente de l'en-tête. Colonnes reconnues : {{colonnes}}.",
+                        ParametreDeRefus.texte("obligatoire", String.valueOf(obligatoire)),
+                        ParametreDeRefus.texte("colonnes", String.valueOf(String.join(", ", colonnes.keySet()))));
             }
         }
 
@@ -188,9 +190,9 @@ public final class LectureDeFichierDUsagers {
             // que la personne doit retrouver dans son tableur.
             throw new RegleMetierViolee("Date de naissance illisible : « " + propre + " ».");
         }
-        throw new RegleMetierViolee(
-                "Date de naissance au format inattendu : « %s ». Attendu : AAAA-MM-JJ ou JJ/MM/AAAA."
-                        .formatted(propre));
+        throw new RegleMetierViolee("refus.domaine.usager.date-naissance-format-inattendu-attendu-aaaa-mm",
+                "Date de naissance au format inattendu : « {{propre}} ». Attendu : AAAA-MM-JJ ou JJ/MM/AAAA.",
+                ParametreDeRefus.texte("propre", String.valueOf(propre)));
     }
 
     /**

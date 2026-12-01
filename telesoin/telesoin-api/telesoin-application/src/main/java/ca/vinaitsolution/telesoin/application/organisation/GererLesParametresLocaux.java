@@ -14,6 +14,7 @@ import ca.vinaitsolution.telesoin.domain.organisation.SurchargeDeParametre;
 import ca.vinaitsolution.telesoin.domain.organisation.Territoire;
 import ca.vinaitsolution.telesoin.domain.organisation.ValeurResolue;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
@@ -101,8 +102,9 @@ public class GererLesParametresLocaux {
                 : organisation.territoire(contexte, cible.code()).map(Territoire::actif)
                         .orElseThrow(() -> new RessourceIntrouvable("Territoire introuvable : " + cible.code()));
         if (!actif) {
-            throw new RegleMetierViolee("« %s » est désactivé : réactivez-le avant d'y régler un paramètre."
-                    .formatted(cible.code()));
+            throw new RegleMetierViolee("refus.application.organisation.desactive-reactivez-avant-regler-parametre",
+                    "« {{cible}} » est désactivé : réactivez-le avant d'y régler un paramètre.",
+                    ParametreDeRefus.texte("cible", String.valueOf(cible.code())));
         }
     }
 

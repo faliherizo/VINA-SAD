@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.partenaire;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import java.util.List;
@@ -69,8 +70,9 @@ public record FicheDuPartenaire(String nom, IdentifiantValeur type, Coordonnees 
                     "Nommez au moins un responsable chez le partenaire.");
         }
         if (responsables.size() > RESPONSABLES_MAXIMAUX) {
-            throw new RegleMetierViolee("Le répertoire retient au plus %d responsables par partenaire."
-                    .formatted(RESPONSABLES_MAXIMAUX));
+            throw new RegleMetierViolee("refus.domaine.partenaire.repertoire-retient-plus-responsables-partenaire",
+                    "Le répertoire retient au plus {{responsablesMaximaux}} responsables par partenaire.",
+                    ParametreDeRefus.texte("responsablesMaximaux", String.valueOf(RESPONSABLES_MAXIMAUX)));
         }
     }
 

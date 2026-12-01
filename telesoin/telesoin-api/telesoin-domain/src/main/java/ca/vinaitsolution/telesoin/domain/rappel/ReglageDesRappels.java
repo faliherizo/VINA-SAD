@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.domain.rappel;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Duration;
 import java.time.Instant;
@@ -78,18 +79,18 @@ public record ReglageDesRappels(
                     "Le délai d'avance doit être strictement positif.");
         }
         if (avance.compareTo(AVANCE_MAXIMALE) > 0) {
-            throw new RegleMetierViolee(
-                    "Un rappel annoncé plus de %d heures à l'avance est oublié avant l'échéance."
-                            .formatted(AVANCE_MAXIMALE.toHours()));
+            throw new RegleMetierViolee("refus.domaine.rappel.rappel-annonce-plus-heures-avance-oublie-avant",
+                    "Un rappel annoncé plus de {{avanceMaximale}} heures à l'avance est oublié avant l'échéance.",
+                    ParametreDeRefus.texte("avanceMaximale", String.valueOf(AVANCE_MAXIMALE.toHours())));
         }
         if (grace == null || grace.isNegative() || grace.isZero()) {
             throw new RegleMetierViolee("refus.domaine.rappel.delai-grace-doit-etre-strictement-positif",
                     "Le délai de grâce doit être strictement positif.");
         }
         if (grace.compareTo(GRACE_MAXIMALE) > 0) {
-            throw new RegleMetierViolee(
-                    "Un rappel maintenu plus de %d heures après l'échéance devient un reproche."
-                            .formatted(GRACE_MAXIMALE.toHours()));
+            throw new RegleMetierViolee("refus.domaine.rappel.rappel-maintenu-plus-heures-apres-echeance-devient",
+                    "Un rappel maintenu plus de {{graceMaximale}} heures après l'échéance devient un reproche.",
+                    ParametreDeRefus.texte("graceMaximale", String.valueOf(GRACE_MAXIMALE.toHours())));
         }
         if (fuseau == null) {
             throw new RegleMetierViolee("refus.domaine.rappel.fuseau-obligatoire-sans-lui-avant-8-h",

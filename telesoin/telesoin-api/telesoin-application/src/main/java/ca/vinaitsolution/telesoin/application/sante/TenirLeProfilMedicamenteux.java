@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.application.sante;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.application.exercice.ReglesDeConsignation;
@@ -190,11 +191,11 @@ public class TenirLeProfilMedicamenteux {
             return;
         }
         AllergieOuIntolerance allergie = opposee.get();
-        throw new RegleMetierViolee(
-                ("Cette personne présente une allergie à « %s » (%s). Pour consigner ce produit "
-                        + "malgré tout, motivez la dérogation.")
-                        .formatted(allergie.substance(), listes.criticite(allergie).libelles().francais()
-                                .toLowerCase(java.util.Locale.FRENCH)));
+        throw new RegleMetierViolee("refus.application.sante.personne-presente-allergie-consigner-produit-malgre-tout",
+                "Cette personne présente une allergie à « {{allergie}} » ({{french}}). Pour consigner ce produit malgré tout, motivez la dérogation.",
+                ParametreDeRefus.texte("allergie", String.valueOf(allergie.substance())),
+                ParametreDeRefus.texte("french", String.valueOf(listes.criticite(allergie).libelles().francais()
+                                .toLowerCase(java.util.Locale.FRENCH))));
     }
 
     private void exigerLAbsenceDeDoublon(ContexteAutorisation contexte, IdentifiantUsager usager,
@@ -203,10 +204,9 @@ public class TenirLeProfilMedicamenteux {
                 .filter(LigneDeMedication::estActive)
                 .anyMatch(existante -> existante.cleDeDoublon().equals(candidate.cleDeDoublon()));
         if (dejaActive) {
-            throw new RegleMetierViolee(
-                    ("« %s » figure déjà parmi les traitements actifs. Deux lignes actives pour le "
-                            + "même produit exposent à une dose double.")
-                            .formatted(candidate.denominationSaisie()));
+            throw new RegleMetierViolee("refus.application.sante.figure-deja-parmi-traitements-actifs-deux-lignes",
+                    "« {{candidate}} » figure déjà parmi les traitements actifs. Deux lignes actives pour le même produit exposent à une dose double.",
+                    ParametreDeRefus.texte("candidate", String.valueOf(candidate.denominationSaisie())));
         }
     }
 

@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.identite;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.text.Normalizer;
 import java.time.Duration;
@@ -84,8 +85,10 @@ public final class QuestionsDeRecuperation {
         }
         List<Redaction> proposees = redactions == null ? List.of() : redactions;
         if (proposees.size() < MINIMUM || proposees.size() > MAXIMUM) {
-            throw new RegleMetierViolee(
-                    "Rédigez entre %d et %d questions.".formatted(MINIMUM, MAXIMUM));
+            throw new RegleMetierViolee("refus.domaine.identite.redigez-entre-questions",
+                    "Rédigez entre {{minimum}} et {{maximum}} questions.",
+                    ParametreDeRefus.texte("minimum", String.valueOf(MINIMUM)),
+                    ParametreDeRefus.texte("maximum", String.valueOf(MAXIMUM)));
         }
 
         List<Question> retenues = new ArrayList<>();
@@ -93,9 +96,9 @@ public final class QuestionsDeRecuperation {
         for (Redaction redaction : proposees) {
             String reponse = normaliser(redaction.reponse());
             if (reponse.length() < LONGUEUR_MINIMALE_DE_REPONSE) {
-                throw new RegleMetierViolee(
-                        "Une réponse d'au moins %d caractères, sinon elle se devine."
-                                .formatted(LONGUEUR_MINIMALE_DE_REPONSE));
+                throw new RegleMetierViolee("refus.domaine.identite.reponse-moins-caracteres-sinon-devine",
+                        "Une réponse d'au moins {{longueurMinimaleDeReponse}} caractères, sinon elle se devine.",
+                        ParametreDeRefus.texte("longueurMinimaleDeReponse", String.valueOf(LONGUEUR_MINIMALE_DE_REPONSE)));
             }
             String enonce = redaction.enonce() == null ? "" : redaction.enonce().trim();
             if (enonces.contains(enonce.toLowerCase(Locale.FRENCH))) {

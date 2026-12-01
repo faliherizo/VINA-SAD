@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.servicerendu;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
 import java.util.Objects;
@@ -36,12 +37,15 @@ public record AppelDeConfirmation(Instant appeleLe, boolean joint, Optional<Stri
                     "Un appel qui n'a joint personne n'a pas d'interlocuteur.");
         }
         if (interlocuteur.map(String::length).orElse(0) > INTERLOCUTEUR_MAXIMAL) {
-            throw new RegleMetierViolee("L'interlocuteur tient en %d caractères.".formatted(INTERLOCUTEUR_MAXIMAL));
+            throw new RegleMetierViolee("refus.domaine.servicerendu.interlocuteur-tient-caracteres",
+                    "L'interlocuteur tient en {{interlocuteurMaximal}} caractères.",
+                    ParametreDeRefus.texte("interlocuteurMaximal", String.valueOf(INTERLOCUTEUR_MAXIMAL)));
         }
         issue = issue == null ? "" : issue.strip();
         if (issue.isEmpty() || issue.length() > ISSUE_MAXIMALE) {
-            throw new RegleMetierViolee("Dites ce qu'il ressort de l'appel, en %d caractères au plus."
-                    .formatted(ISSUE_MAXIMALE));
+            throw new RegleMetierViolee("refus.domaine.servicerendu.dites-ressort-appel-caracteres-plus",
+                    "Dites ce qu'il ressort de l'appel, en {{issueMaximale}} caractères au plus.",
+                    ParametreDeRefus.texte("issueMaximale", String.valueOf(ISSUE_MAXIMALE)));
         }
     }
 

@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.soutien;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
 import java.util.Optional;
@@ -19,8 +20,9 @@ public record DecisionSurLAcces(NatureDeLaDecision nature, String par, String mo
                     "Une décision porte sa nature, son auteur et son instant.");
         }
         if (motif != null && motif.length() > DemandeDeSoutien.LONGUEUR_DU_MOTIF) {
-            throw new RegleMetierViolee("Un motif compte au plus %d caractères."
-                    .formatted(DemandeDeSoutien.LONGUEUR_DU_MOTIF));
+            throw new RegleMetierViolee("refus.domaine.soutien.motif-compte-plus-caracteres",
+                    "Un motif compte au plus {{longueurDuMotif}} caractères.",
+                    ParametreDeRefus.texte("longueurDuMotif", String.valueOf(DemandeDeSoutien.LONGUEUR_DU_MOTIF)));
         }
         if (nature != NatureDeLaDecision.APPROBATION && (motif == null || motif.isBlank())) {
             throw new RegleMetierViolee("refus.domaine.soutien.refus-revocation-motive",

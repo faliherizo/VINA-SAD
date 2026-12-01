@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.sante;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
@@ -77,16 +78,18 @@ public final class LigneDeMedication {
                     "Le médicament doit être nommé.");
         }
         if (prescription.denominationSaisie().length() > LONGUEUR_MAXIMALE_DE_LA_DENOMINATION) {
-            throw new RegleMetierViolee("La dénomination ne dépasse pas %d caractères."
-                    .formatted(LONGUEUR_MAXIMALE_DE_LA_DENOMINATION));
+            throw new RegleMetierViolee("refus.domaine.sante.denomination-depasse-caracteres",
+                    "La dénomination ne dépasse pas {{longueurMaximaleDeLaDenomination}} caractères.",
+                    ParametreDeRefus.texte("longueurMaximaleDeLaDenomination", String.valueOf(LONGUEUR_MAXIMALE_DE_LA_DENOMINATION)));
         }
         if (prescription.posologie() == null || prescription.posologie().isBlank()) {
             throw new RegleMetierViolee(
                     "refus.domaine.sante.posologie-obligatoire-medicament-sans-dose", "La posologie est obligatoire : un médicament sans dose ne se vérifie pas.");
         }
         if (prescription.posologie().length() > LONGUEUR_MAXIMALE_DE_LA_POSOLOGIE) {
-            throw new RegleMetierViolee("La posologie ne dépasse pas %d caractères."
-                    .formatted(LONGUEUR_MAXIMALE_DE_LA_POSOLOGIE));
+            throw new RegleMetierViolee("refus.domaine.sante.posologie-depasse-caracteres",
+                    "La posologie ne dépasse pas {{longueurMaximaleDeLaPosologie}} caractères.",
+                    ParametreDeRefus.texte("longueurMaximaleDeLaPosologie", String.valueOf(LONGUEUR_MAXIMALE_DE_LA_POSOLOGIE)));
         }
         if (prescription.voie() == null || prescription.source() == null) {
             throw new RegleMetierViolee("refus.domaine.sante.voie-administration-source-obligatoires",
@@ -165,13 +168,14 @@ public final class LigneDeMedication {
         boolean exige = source.attributVrai(EXIGE_UN_PRESCRIPTEUR);
         String libelle = source.libelles().francais().toLowerCase(java.util.Locale.FRENCH);
         if (exige && !prescripteurFourni) {
-            throw new RegleMetierViolee(
-                    "Une ligne « %s » nomme son prescripteur.".formatted(libelle));
+            throw new RegleMetierViolee("refus.domaine.sante.ligne-nomme-prescripteur",
+                    "Une ligne « {{libelle}} » nomme son prescripteur.",
+                    ParametreDeRefus.texte("libelle", String.valueOf(libelle)));
         }
         if (!exige && prescripteurFourni) {
-            throw new RegleMetierViolee(
-                    "Un prescripteur sur une ligne « %s » lui donnerait l'apparence d'une ordonnance."
-                            .formatted(libelle));
+            throw new RegleMetierViolee("refus.domaine.sante.prescripteur-ligne-lui-donnerait-apparence-ordonnance",
+                    "Un prescripteur sur une ligne « {{libelle}} » lui donnerait l'apparence d'une ordonnance.",
+                    ParametreDeRefus.texte("libelle", String.valueOf(libelle)));
         }
     }
 

@@ -10,6 +10,7 @@ import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.organisation.ReferentielsDeLOrganisation;
 import ca.vinaitsolution.telesoin.domain.organisation.Territoire;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
@@ -117,12 +118,14 @@ public class GererLeRepertoireDesPartenaires {
                 .filter(candidat -> candidat.etablissement().equals(contexte.etablissement()))
                 .orElseThrow(() -> new RessourceIntrouvable("Compte introuvable : " + compte));
         if (!trouve.roles().contains(Role.ROLE_TS_PARTENAIRE)) {
-            throw new RegleMetierViolee("Le compte « %s » ne porte pas le rôle partenaire : donnez-le-lui d'abord."
-                    .formatted(trouve.identifiant()));
+            throw new RegleMetierViolee("refus.application.partenaire.compte-porte-role-partenaire-donnez-lui-abord",
+                    "Le compte « {{trouve}} » ne porte pas le rôle partenaire : donnez-le-lui d'abord.",
+                    ParametreDeRefus.texte("trouve", String.valueOf(trouve.identifiant())));
         }
         if (acces.sources().partenaires().rattachementActif(contexte, trouve.identifiant()).isPresent()) {
-            throw new RegleMetierViolee(("Le compte « %s » est déjà rattaché à un partenaire : retirez d'abord ce "
-                    + "rattachement.").formatted(trouve.identifiant()));
+            throw new RegleMetierViolee("refus.application.partenaire.compte-deja-rattache-partenaire-retirez-abord-rattachement",
+                    "Le compte « {{trouve}} » est déjà rattaché à un partenaire : retirez d'abord ce rattachement.",
+                    ParametreDeRefus.texte("trouve", String.valueOf(trouve.identifiant())));
         }
         acces.reglesDe(contexte, lu.fiche().type()).exigerUnCompteDePlus(acces.sources().partenaires()
                 .comptes(contexte, lu.identifiant()).stream().filter(CompteDePartenaire::estActif).count());
@@ -188,9 +191,13 @@ public class GererLeRepertoireDesPartenaires {
     private Set<String> territoires(ContexteAutorisation contexte, List<String> codes) {
         return Optional.ofNullable(codes).orElse(List.of()).stream().map(code -> {
             Territoire territoire = acces.sources().ailleurs().organisation().territoire(contexte, code)
-                    .orElseThrow(() -> new RegleMetierViolee("Territoire inconnu : « %s ».".formatted(code)));
+                    .orElseThrow(() -> new RegleMetierViolee("refus.application.partenaire.territoire-inconnu",
+                            "Territoire inconnu : « {{code}} ».",
+                            ParametreDeRefus.texte("code", String.valueOf(code))));
             if (!territoire.actif()) {
-                throw new RegleMetierViolee("Le territoire « %s » est désactivé.".formatted(territoire.libelle()));
+                throw new RegleMetierViolee("refus.application.partenaire.territoire-desactive",
+                        "Le territoire « {{territoire}} » est désactivé.",
+                        ParametreDeRefus.texte("territoire", String.valueOf(territoire.libelle())));
             }
             return territoire.code();
         }).collect(Collectors.toSet());
@@ -218,6 +225,8 @@ public class GererLeRepertoireDesPartenaires {
                 return possible;
             }
         }
-        throw new RegleMetierViolee("Statut inconnu : « %s »; attendu : ACTIF ou SUSPENDU.".formatted(statut));
+        throw new RegleMetierViolee("refus.application.partenaire.statut-inconnu-attendu-actif-suspendu",
+                "Statut inconnu : « {{statut}} »; attendu : ACTIF ou SUSPENDU.",
+                ParametreDeRefus.texte("statut", String.valueOf(statut)));
     }
 }

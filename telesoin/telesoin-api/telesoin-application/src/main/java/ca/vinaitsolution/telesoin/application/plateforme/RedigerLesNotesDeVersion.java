@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.application.plateforme;
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.plateforme.ContenuDeLaNote;
@@ -130,7 +131,9 @@ public class RedigerLesNotesDeVersion {
 
     private NoteDeVersion charger(UUID identifiant) {
         return depot.parIdentifiant(identifiant).orElseThrow(() ->
-                new RessourceIntrouvable("Aucune note de version sous l'identifiant « %s ».".formatted(identifiant)));
+                new RessourceIntrouvable("refus.application.plateforme.aucune-note-version-sous-identifiant",
+                        "Aucune note de version sous l'identifiant « {{identifiant}} ».",
+                        ParametreDeRefus.texte("identifiant", String.valueOf(identifiant))));
     }
 
     /* Une version, une note : deux annonces divergentes laisseraient choisir celle qu'on préfère croire. */

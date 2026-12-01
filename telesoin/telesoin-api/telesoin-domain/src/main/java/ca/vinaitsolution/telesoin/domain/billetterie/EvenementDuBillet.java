@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.billetterie;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
 import java.util.EnumSet;
@@ -30,8 +31,9 @@ public record EvenementDuBillet(UUID identifiant, NatureDeLEvenement nature, Str
         }
         texte = texte == null ? "" : texte.strip();
         if (texte.length() > LONGUEUR_DU_TEXTE || AVEC_TEXTE.contains(nature) && texte.isEmpty()) {
-            throw new RegleMetierViolee("Ce fait de la demande exige un texte d'au plus %d caractères."
-                    .formatted(LONGUEUR_DU_TEXTE));
+            throw new RegleMetierViolee("refus.domaine.billetterie.fait-demande-exige-texte-plus-caracteres",
+                    "Ce fait de la demande exige un texte d'au plus {{longueurDuTexte}} caractères.",
+                    ParametreDeRefus.texte("longueurDuTexte", String.valueOf(LONGUEUR_DU_TEXTE)));
         }
         if ((nature == NatureDeLEvenement.QUALIFICATION) != priorite.isPresent()) {
             throw new RegleMetierViolee("refus.domaine.billetterie.seule-qualification-porte-niveau-priorite",

@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.planification;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import java.time.Duration;
@@ -32,7 +33,9 @@ public record Caracteristiques(IdentifiantValeur service, IdentifiantValeur mode
         }
         lieu = lieu.strip();
         if (lieu.length() > LIEU_MAXIMAL) {
-            throw new RegleMetierViolee("Le lieu tient en %d caractères.".formatted(LIEU_MAXIMAL));
+            throw new RegleMetierViolee("refus.domaine.planification.lieu-tient-caracteres",
+                    "Le lieu tient en {{lieuMaximal}} caractères.",
+                    ParametreDeRefus.texte("lieuMaximal", String.valueOf(LIEU_MAXIMAL)));
         }
         if (fenetre == null || duree == null || duree.compareTo(DUREE_MINIMALE) < 0) {
             throw new RegleMetierViolee("refus.domaine.planification.intervention-fenetre-horaire-dure-moins-cinq",

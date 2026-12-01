@@ -10,6 +10,7 @@ import ca.vinaitsolution.telesoin.domain.horaire.Intervalle;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.organisation.Equipe;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.planification.Conflit;
 import ca.vinaitsolution.telesoin.domain.planification.MotifDeChangement;
@@ -71,8 +72,9 @@ public class RemplacerUnIntervenant {
         LocalDate debut = du == null ? acces.aujourdHui(contexte) : du;
         LocalDate fin = au == null ? debut.plusDays(JOURS_PAR_DEFAUT - 1L) : au;
         if (fin.isBefore(debut) || ChronoUnit.DAYS.between(debut, fin) >= ControleurDesAssignations.JOURS_PAR_LECTURE) {
-            throw new RegleMetierViolee("Choisissez une période d'au plus %d jours, qui finit après son début."
-                    .formatted(ControleurDesAssignations.JOURS_PAR_LECTURE));
+            throw new RegleMetierViolee("refus.application.planification.choisissez-periode-plus-jours-qui-finit-apres",
+                    "Choisissez une période d'au plus {{joursParLecture}} jours, qui finit après son début.",
+                    ParametreDeRefus.texte("joursParLecture", String.valueOf(ControleurDesAssignations.JOURS_PAR_LECTURE)));
         }
         Instant maintenant = acces.horloge(contexte).instant();
         Intervalle periode = new Intervalle(debut.atStartOfDay(acces.fuseau(contexte)).toInstant(),

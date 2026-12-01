@@ -16,6 +16,7 @@ import ca.vinaitsolution.telesoin.domain.identite.SeparationDesTaches;
 import ca.vinaitsolution.telesoin.domain.identite.VersionDeRole;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import java.time.Instant;
@@ -176,7 +177,9 @@ public class GererLesRoles {
         comptes.parIdentifiantDeConnexion(compte)
                 .map(CompteUtilisateur::etablissement)
                 .filter(contexte.etablissement()::equals)
-                .orElseThrow(() -> new RessourceIntrouvable("Aucun compte « %s » dans cet établissement.".formatted(compte)));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.identite.aucun-compte-etablissement",
+                        "Aucun compte « {{compte}} » dans cet établissement.",
+                        ParametreDeRefus.texte("compte", String.valueOf(compte))));
         RoleDEtablissement role = roles.charger(contexte.etablissement()).role(new IdentifiantRole(id));
         if (role.estDeDepart()) {
             throw new RoleInvalide("Un rôle de départ s'attribue avec le compte, à l'écran des comptes.");

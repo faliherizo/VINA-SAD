@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.application.rappel;
 
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.rappel.DepotReglageDesRappels;
 import ca.vinaitsolution.telesoin.domain.rappel.ReglageDesRappels;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
@@ -80,8 +81,10 @@ public class ReglerLesRappels {
         try {
             return LocalTime.parse(valeur);
         } catch (DateTimeParseException | NullPointerException illisible) {
-            throw new RegleMetierViolee(
-                    "Format attendu pour %s : HH:MM — « %s » ne convient pas.".formatted(quoi, valeur));
+            throw new RegleMetierViolee("refus.application.rappel.format-attendu-hh-mm-convient",
+                    "Format attendu pour {{quoi}} : HH:MM — « {{valeur}} » ne convient pas.",
+                    ParametreDeRefus.texte("quoi", String.valueOf(quoi)),
+                    ParametreDeRefus.texte("valeur", String.valueOf(valeur)));
         }
     }
 
@@ -89,9 +92,9 @@ public class ReglerLesRappels {
         try {
             return ZoneId.of(valeur);
         } catch (DateTimeException inconnu) {
-            throw new RegleMetierViolee(
-                    "Fuseau inconnu : « %s ». Attendu, par exemple, « America/Toronto »."
-                            .formatted(valeur));
+            throw new RegleMetierViolee("refus.application.rappel.fuseau-inconnu-attendu-exemple-america-toronto",
+                    "Fuseau inconnu : « {{valeur}} ». Attendu, par exemple, « America/Toronto ».",
+                    ParametreDeRefus.texte("valeur", String.valueOf(valeur)));
         }
     }
 

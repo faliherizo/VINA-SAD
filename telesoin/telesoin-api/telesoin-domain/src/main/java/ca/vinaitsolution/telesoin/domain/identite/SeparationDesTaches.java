@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.identite;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -38,8 +39,9 @@ public final class SeparationDesTaches {
 
     public IncompatibiliteDePermissions regle(UUID identifiant) {
         return regles.stream().filter(regle -> regle.identifiant().equals(identifiant)).findFirst()
-                .orElseThrow(() -> new RessourceIntrouvable(("Aucune incompatibilité « %s » en vigueur dans cet "
-                        + "établissement.").formatted(identifiant)));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.domaine.identite.aucune-incompatibilite-vigueur-etablissement",
+                        "Aucune incompatibilité « {{identifiant}} » en vigueur dans cet établissement.",
+                        ParametreDeRefus.texte("identifiant", String.valueOf(identifiant))));
     }
 
     /**

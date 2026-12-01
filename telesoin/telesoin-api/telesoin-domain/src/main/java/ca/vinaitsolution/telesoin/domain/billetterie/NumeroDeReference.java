@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.billetterie;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -25,8 +26,10 @@ public record NumeroDeReference(String valeur) {
     /** Le numéro du rang donné dans l'année donnée. */
     public static NumeroDeReference de(int annee, long rang) {
         if (annee < 2000 || annee > 9999 || rang < 1 || rang > RANG_MAXIMAL) {
-            throw new RegleMetierViolee("Rang %d hors des bornes d'un numéro de référence de l'année %d."
-                    .formatted(rang, annee));
+            throw new RegleMetierViolee("refus.domaine.billetterie.rang-hors-bornes-numero-reference-annee",
+                    "Rang {{rang}} hors des bornes d'un numéro de référence de l'année {{annee}}.",
+                    ParametreDeRefus.texte("rang", String.valueOf(rang)),
+                    ParametreDeRefus.texte("annee", String.valueOf(annee)));
         }
         return new NumeroDeReference("SOU-%04d-%06d".formatted(annee, rang));
     }

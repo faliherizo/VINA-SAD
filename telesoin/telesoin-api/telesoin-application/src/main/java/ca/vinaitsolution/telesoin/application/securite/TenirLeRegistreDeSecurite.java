@@ -12,6 +12,7 @@ import ca.vinaitsolution.telesoin.application.securite.DemandesAuRegistre.Demand
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.securite.Complement;
@@ -143,15 +144,19 @@ public class TenirLeRegistreDeSecurite {
     }
 
     private EvenementDeSecurite evenement(ContexteAutorisation contexte, String code, UUID evenement) {
-        return depot.de(exigerExploitation(contexte, code), evenement).orElseThrow(() -> new RessourceIntrouvable(
-                "Aucun événement de sécurité « %s » pour l'établissement « %s ».".formatted(evenement, code)));
+        return depot.de(exigerExploitation(contexte, code), evenement).orElseThrow(() -> new RessourceIntrouvable("refus.application.securite.aucun-evenement-securite-etablissement",
+                "Aucun événement de sécurité « {{evenement}} » pour l'établissement « {{code}} ».",
+                ParametreDeRefus.texte("evenement", String.valueOf(evenement)),
+                ParametreDeRefus.texte("code", String.valueOf(code))));
     }
 
     private IdentifiantEtablissement exigerExploitation(ContexteAutorisation contexte, String code) {
         contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
         IdentifiantEtablissement etablissement = new IdentifiantEtablissement(code);
         if (etablissements.parIdentifiant(etablissement).isEmpty()) {
-            throw new RessourceIntrouvable("Aucun établissement inscrit sous le code « %s ».".formatted(code));
+            throw new RessourceIntrouvable("refus.application.securite.aucun-etablissement-inscrit-sous-code",
+                    "Aucun établissement inscrit sous le code « {{code}} ».",
+                    ParametreDeRefus.texte("code", String.valueOf(code)));
         }
         return etablissement;
     }

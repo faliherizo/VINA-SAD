@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.domain.horaire;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -42,7 +43,9 @@ public record ExceptionDHoraire(UUID identifiant, IdentifiantEtablissement etabl
         }
         motif = motif.strip();
         if (motif.length() > Annulation.MOTIF_MAXIMAL) {
-            throw new RegleMetierViolee("Le motif tient en %d caractères.".formatted(Annulation.MOTIF_MAXIMAL));
+            throw new RegleMetierViolee("refus.domaine.horaire.motif-tient-caracteres",
+                    "Le motif tient en {{motifMaximal}} caractères.",
+                    ParametreDeRefus.texte("motifMaximal", String.valueOf(Annulation.MOTIF_MAXIMAL)));
         }
         intervenant = intervenant.strip();
         plages = plages == null ? List.of()
@@ -55,8 +58,9 @@ public record ExceptionDHoraire(UUID identifiant, IdentifiantEtablissement etabl
                                             String intervenant, LocalDate date, List<PlageDuJour> plages,
                                             String motif, HoraireType.Acte acte) {
         if (date != null && date.isBefore(acte.aujourdHui())) {
-            throw new RegleMetierViolee("Une exception d'horaire ne vise pas un jour passé : choisissez aujourd'hui "
-                    + "(%s) ou plus tard.".formatted(acte.aujourdHui()));
+            throw new RegleMetierViolee("refus.domaine.horaire.exception-horaire-vise-jour-passe-choisissez-aujourd",
+                    "Une exception d'horaire ne vise pas un jour passé : choisissez aujourd'hui ({{acte}}) ou plus tard.",
+                    ParametreDeRefus.texte("acte", String.valueOf(acte.aujourdHui())));
         }
         return new ExceptionDHoraire(identifiant, etablissement, intervenant, date, plages, motif, acte.auteur(),
                 acte.le(), null);
@@ -85,8 +89,10 @@ public record ExceptionDHoraire(UUID identifiant, IdentifiantEtablissement etabl
             PlageDuJour precedente = plages.get(i - 1);
             int finPrecedente = precedente.debut().toSecondOfDay() + precedente.dureeEnSecondes();
             if (plages.get(i).debut().toSecondOfDay() < finPrecedente) {
-                throw new RegleMetierViolee("Deux plages de l'exception se chevauchent : à %s et à %s."
-                        .formatted(precedente.debut(), plages.get(i).debut()));
+                throw new RegleMetierViolee("refus.domaine.horaire.deux-plages-exception-chevauchent",
+                        "Deux plages de l'exception se chevauchent : à {{precedente}} et à {{i}}.",
+                        ParametreDeRefus.texte("precedente", String.valueOf(precedente.debut())),
+                        ParametreDeRefus.texte("i", String.valueOf(plages.get(i).debut())));
             }
         }
     }

@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.application.questionnaire;
 import ca.vinaitsolution.telesoin.application.exercice.CatalogueDeConsignation;
 import ca.vinaitsolution.telesoin.domain.exercice.NatureDeConsignation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.questionnaire.DepotQuestionnaires;
 import ca.vinaitsolution.telesoin.domain.questionnaire.Destination;
@@ -56,8 +57,9 @@ public final class FormulairesConsignables implements CatalogueDeConsignation {
                     "Un formulaire se désigne par son code (lettres, chiffres, - et _).");
         }
         if (offerts(etablissement).stream().noneMatch(version -> version.code().equals(code))) {
-            throw new RegleMetierViolee(("Le formulaire « %s » n'existe pas au catalogue des formulaires cliniques "
-                    + "en vigueur de l'établissement : publiez-le, ou vérifiez son code.").formatted(code));
+            throw new RegleMetierViolee("refus.application.questionnaire.formulaire-existe-catalogue-formulaires-cliniques-vigueur-etablissemen",
+                    "Le formulaire « {{code}} » n'existe pas au catalogue des formulaires cliniques en vigueur de l'établissement : publiez-le, ou vérifiez son code.",
+                    ParametreDeRefus.texte("code", String.valueOf(code)));
         }
         return code;
     }

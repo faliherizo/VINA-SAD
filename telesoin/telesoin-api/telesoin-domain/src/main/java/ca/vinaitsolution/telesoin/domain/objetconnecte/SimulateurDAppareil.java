@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.objetconnecte;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -117,9 +118,9 @@ public final class SimulateurDAppareil {
                             flot16(valeur, 0), horodatage(priseA)),
                     Map.of("caracteristiqueGatt", "0x2A35"));
 
-            default -> throw new RegleMetierViolee(
-                    "Aucune caractéristique GATT connue pour la famille %s."
-                            .formatted(modele.famille()));
+            default -> throw new RegleMetierViolee("refus.domaine.objetconnecte.aucune-caracteristique-gatt-connue-famille",
+                    "Aucune caractéristique GATT connue pour la famille {{modele}}.",
+                    ParametreDeRefus.texte("modele", String.valueOf(modele.famille())));
         };
     }
 
@@ -133,8 +134,10 @@ public final class SimulateurDAppareil {
         int mantisse = valeur.movePointRight(decimales).setScale(0, RoundingMode.HALF_UP)
                 .intValueExact();
         if (mantisse < -2048 || mantisse > 2047) {
-            throw new RegleMetierViolee(
-                    "Valeur %s hors de portée d'un SFLOAT à %d décimale(s).".formatted(valeur, decimales));
+            throw new RegleMetierViolee("refus.domaine.objetconnecte.valeur-hors-portee-sfloat-decimale",
+                    "Valeur {{valeur}} hors de portée d'un SFLOAT à {{decimales}} décimale(s).",
+                    ParametreDeRefus.texte("valeur", String.valueOf(valeur)),
+                    ParametreDeRefus.texte("decimales", String.valueOf(decimales)));
         }
         int exposant = (-decimales) & 0x0F;
         int brut = (exposant << 12) | (mantisse & 0x0FFF);

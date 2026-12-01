@@ -11,6 +11,7 @@ import ca.vinaitsolution.telesoin.domain.organisation.Equipe;
 import ca.vinaitsolution.telesoin.domain.organisation.PointDeService;
 import ca.vinaitsolution.telesoin.domain.organisation.PortDAttache;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.planification.Caracteristiques;
 import ca.vinaitsolution.telesoin.domain.planification.InterventionPlanifiee;
@@ -211,7 +212,9 @@ public class PlanifierLesRoutes {
         Equipe lue = acces.equipe(contexte, equipe, AccesALaPlanification.PLANIFIER);
         Optional<String> chez = Optional.ofNullable(intervenant).filter(texte -> !texte.isBlank()).map(String::strip);
         chez.filter(compte -> !lue.membres().contains(compte)).ifPresent(compte -> {
-            throw new RegleMetierViolee("« %s » n'est pas membre de l'équipe.".formatted(compte));
+            throw new RegleMetierViolee("refus.application.planification.membre-equipe",
+                    "« {{compte}} » n'est pas membre de l'équipe.",
+                    ParametreDeRefus.texte("compte", String.valueOf(compte)));
         });
         registres.routes().verrouiller(contexte, occurrence, chez, contexte.identifiantUtilisateur(),
                 acces.horloge(contexte).instant());

@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.domain.alerte;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.protocole.Parametre;
 import ca.vinaitsolution.telesoin.domain.protocole.Seuil;
@@ -167,8 +168,10 @@ public final class Alerte {
 
     private void transitionner(EtatAlerte cible, String auteur, Instant maintenant, String note) {
         if (!etat.peutAllerVers(cible)) {
-            throw new RegleMetierViolee(
-                    "Transition d'alerte interdite : %s -> %s.".formatted(etat, cible));
+            throw new RegleMetierViolee("refus.domaine.alerte.transition-alerte-interdite",
+                    "Transition d'alerte interdite : {{etat}} -> {{cible}}.",
+                    ParametreDeRefus.texte("etat", String.valueOf(etat)),
+                    ParametreDeRefus.texte("cible", String.valueOf(cible)));
         }
         etat = cible;
         transitions.add(new TransitionAlerte(cible, maintenant, auteur, note));

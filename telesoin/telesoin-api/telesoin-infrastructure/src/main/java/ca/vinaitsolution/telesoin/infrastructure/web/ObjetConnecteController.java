@@ -4,6 +4,7 @@ import ca.vinaitsolution.telesoin.application.objetconnecte.ConnecterUnAppareil;
 import ca.vinaitsolution.telesoin.application.objetconnecte.ConsulterLeCatalogueDesAppareils;
 import ca.vinaitsolution.telesoin.application.objetconnecte.RecevoirUneTrame;
 import ca.vinaitsolution.telesoin.domain.partage.ModeCollecte;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.protocole.Parametre;
 import ca.vinaitsolution.telesoin.domain.objetconnecte.CatalogueDesModeles;
 import ca.vinaitsolution.telesoin.domain.objetconnecte.DecodeurDeTrames;
@@ -283,8 +284,9 @@ public class ObjetConnecteController {
         catalogue.exigerLaConsultation(contexte(requete));
 
         ModeleAppareil modele = CatalogueDesModeles.parCode(demande.codeModele())
-                .orElseThrow(() -> new RegleMetierViolee(
-                        "Modèle inconnu au catalogue : « %s »".formatted(demande.codeModele())));
+                .orElseThrow(() -> new RegleMetierViolee("refus.infrastructure.web.modele-inconnu-catalogue",
+                        "Modèle inconnu au catalogue : « {{demande}} »",
+                        ParametreDeRefus.texte("demande", String.valueOf(demande.codeModele()))));
 
         TrameRecue trame;
         try {

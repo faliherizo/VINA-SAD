@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.application.signature;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.signature.TypeDeDocument;
 import java.util.Comparator;
@@ -27,7 +28,9 @@ public final class SourcesDeDocuments {
     public SourceDeDocuments source(TypeDeDocument type) {
         SourceDeDocuments source = parType.get(type);
         if (source == null) {
-            throw new RessourceIntrouvable("Type de document inconnu : « %s ».".formatted(type.code()));
+            throw new RessourceIntrouvable("refus.application.signature.type-document-inconnu",
+                    "Type de document inconnu : « {{type}} ».",
+                    ParametreDeRefus.texte("type", String.valueOf(type.code())));
         }
         return source;
     }
@@ -36,7 +39,9 @@ public final class SourcesDeDocuments {
     public SourceDeDocuments source(String code) {
         boolean connu = parType.keySet().stream().anyMatch(type -> type.code().equals(code));
         if (!connu) {
-            throw new RessourceIntrouvable("Type de document inconnu : « %s ».".formatted(code));
+            throw new RessourceIntrouvable("refus.application.signature.type-document-inconnu-2",
+                    "Type de document inconnu : « {{code}} ».",
+                    ParametreDeRefus.texte("code", String.valueOf(code)));
         }
         return source(new TypeDeDocument(code));
     }

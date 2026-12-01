@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.application.mesure;
 import ca.vinaitsolution.telesoin.application.exercice.CatalogueDeConsignation;
 import ca.vinaitsolution.telesoin.domain.exercice.NatureDeConsignation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.protocole.Parametre;
 import java.util.Arrays;
@@ -36,7 +37,8 @@ public final class ParametresConsignables implements CatalogueDeConsignation {
                 .map(Parametre::name)
                 .filter(nom::equals)
                 .findFirst()
-                .orElseThrow(() -> new RegleMetierViolee(
-                        "« %s » n'est pas un paramètre mesuré par la plateforme.".formatted(saisie)));
+                .orElseThrow(() -> new RegleMetierViolee("refus.application.mesure.parametre-mesure-plateforme",
+                        "« {{saisie}} » n'est pas un paramètre mesuré par la plateforme.",
+                        ParametreDeRefus.texte("saisie", String.valueOf(saisie))));
     }
 }

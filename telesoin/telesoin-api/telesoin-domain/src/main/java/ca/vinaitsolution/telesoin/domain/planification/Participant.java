@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.planification;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
 import java.util.List;
@@ -32,7 +33,9 @@ public record Participant(String intervenant, String assignePar, Instant assigne
         }
         motifDAcceptation = sansMotif || avertissementsAcceptes.isEmpty() ? null : motifDAcceptation.strip();
         if (motifDAcceptation != null && motifDAcceptation.length() > MOTIF_MAXIMAL) {
-            throw new RegleMetierViolee("Le motif tient en %d caractères.".formatted(MOTIF_MAXIMAL));
+            throw new RegleMetierViolee("refus.domaine.planification.motif-tient-caracteres",
+                    "Le motif tient en {{motifMaximal}} caractères.",
+                    ParametreDeRefus.texte("motifMaximal", String.valueOf(MOTIF_MAXIMAL)));
         }
         if (avertissementsAcceptes.stream().anyMatch(Conflit::estBloquant)) {
             throw new RegleMetierViolee("refus.domaine.planification.conflit-bloquant-accepte",

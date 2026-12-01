@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.domain.intervention;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
 import java.util.UUID;
@@ -32,7 +33,9 @@ public record AddendaDeNote(UUID identifiant, UUID note, IdentifiantUsager usage
                     "Un addenda vide ne complète rien.");
         }
         if (texte.strip().length() > TEXTE_MAXIMAL) {
-            throw new RegleMetierViolee("Un addenda tient en %d caractères.".formatted(TEXTE_MAXIMAL));
+            throw new RegleMetierViolee("refus.domaine.intervention.addenda-tient-caracteres",
+                    "Un addenda tient en {{texteMaximal}} caractères.",
+                    ParametreDeRefus.texte("texteMaximal", String.valueOf(TEXTE_MAXIMAL)));
         }
         if (auteur == null || auteur.isBlank() || consigneA == null) {
             throw new RegleMetierViolee("refus.domaine.intervention.addenda-imputable-son-auteur-son-instant",

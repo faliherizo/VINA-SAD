@@ -12,6 +12,7 @@ import ca.vinaitsolution.telesoin.domain.analytique.RegistreDesComptesDeLecture;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
@@ -71,7 +72,9 @@ public class GererLesComptesDeLecture {
         activations.de(etablissement).exigerLAccesEnLecture();
         NomDeCompteDeLecture nom = NomDeCompteDeLecture.pour(etablissement, usage);
         if (registre.nomPris(nom)) {
-            throw new RegleMetierViolee("Le compte « %s » existe déjà : nommez un autre usage.".formatted(nom));
+            throw new RegleMetierViolee("refus.application.analytique.compte-existe-deja-nommez-autre-usage",
+                    "Le compte « {{nom}} » existe déjà : nommez un autre usage.",
+                    ParametreDeRefus.texte("nom", String.valueOf(nom)));
         }
         CompteDeLecture compte = CompteDeLecture.accorde(nom, etablissement, contexte.identifiantUtilisateur(),
                 horloge.instant());
@@ -86,10 +89,14 @@ public class GererLesComptesDeLecture {
         IdentifiantEtablissement etablissement = inscrit(code);
         NomDeCompteDeLecture compte = new NomDeCompteDeLecture(nom);
         CompteDeLecture courant = registre.compte(compte).filter(trouve -> trouve.etablissement().equals(etablissement))
-                .orElseThrow(() -> new RessourceIntrouvable("Aucun compte de lecture « %s » pour « %s »."
-                        .formatted(nom, code)));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.analytique.aucun-compte-lecture",
+                        "Aucun compte de lecture « {{nom}} » pour « {{code}} ».",
+                        ParametreDeRefus.texte("nom", String.valueOf(nom)),
+                        ParametreDeRefus.texte("code", String.valueOf(code))));
         if (!courant.estActif()) {
-            throw new RegleMetierViolee("Le compte « %s » est déjà révoqué.".formatted(nom));
+            throw new RegleMetierViolee("refus.application.analytique.compte-deja-revoque",
+                    "Le compte « {{nom}} » est déjà révoqué.",
+                    ParametreDeRefus.texte("nom", String.valueOf(nom)));
         }
         registre.revoquer(compte, contexte.identifiantUtilisateur(), horloge.instant());
         return registre.compte(compte).orElseThrow();
@@ -106,7 +113,9 @@ public class GererLesComptesDeLecture {
     private IdentifiantEtablissement inscrit(String code) {
         IdentifiantEtablissement etablissement = new IdentifiantEtablissement(code);
         if (etablissements.parIdentifiant(etablissement).isEmpty()) {
-            throw new RessourceIntrouvable("Aucun établissement inscrit sous le code « %s ».".formatted(code));
+            throw new RessourceIntrouvable("refus.application.analytique.aucun-etablissement-inscrit-sous-code",
+                    "Aucun établissement inscrit sous le code « {{code}} ».",
+                    ParametreDeRefus.texte("code", String.valueOf(code)));
         }
         return etablissement;
     }

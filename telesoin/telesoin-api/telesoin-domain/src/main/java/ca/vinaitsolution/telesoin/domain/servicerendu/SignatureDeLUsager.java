@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.servicerendu;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.util.Objects;
 import java.util.Optional;
@@ -75,8 +76,9 @@ public record SignatureDeLUsager(String nom, QualiteDuSignataire qualite, Option
     private static String exigerLeNom(String nom) {
         String nettoye = nom == null ? "" : nom.strip();
         if (nettoye.isEmpty() || nettoye.length() > NOM_MAXIMAL) {
-            throw new RegleMetierViolee("Le nom du signataire est obligatoire, en %d caractères au plus."
-                    .formatted(NOM_MAXIMAL));
+            throw new RegleMetierViolee("refus.domaine.servicerendu.nom-signataire-obligatoire-caracteres-plus",
+                    "Le nom du signataire est obligatoire, en {{nomMaximal}} caractères au plus.",
+                    ParametreDeRefus.texte("nomMaximal", String.valueOf(NOM_MAXIMAL)));
         }
         return nettoye;
     }

@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.dictionnaire;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.LocalDate;
 import java.util.Optional;
@@ -50,7 +51,9 @@ public record PeriodeDeValidite(LocalDate du, LocalDate au) {
     /** La même période, close ce jour-là; refusée si elle l'est déjà plus tôt, ou si ce jour la viderait. */
     public PeriodeDeValidite fermerLe(LocalDate jour) {
         if (au != null && !jour.isBefore(au)) {
-            throw new RegleMetierViolee("Cette période est déjà close le %s.".formatted(au));
+            throw new RegleMetierViolee("refus.domaine.dictionnaire.periode-deja-close",
+                    "Cette période est déjà close le {{au}}.",
+                    ParametreDeRefus.texte("au", String.valueOf(au)));
         }
         return new PeriodeDeValidite(du, jour);
     }

@@ -11,6 +11,7 @@ import ca.vinaitsolution.telesoin.domain.intervention.NoteIntervention;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
@@ -147,8 +148,10 @@ public class RedigerUneNote {
         List<String> motifs = gabarit.motifsDeNonProposition(
                 ports.situations().situation(contexte, usager, contexteDIntervention));
         if (!motifs.isEmpty()) {
-            throw new RegleMetierViolee("« %s » ne s'applique pas à cette situation — %s."
-                    .formatted(gabarit.libelle(), String.join("; ", motifs)));
+            throw new RegleMetierViolee("refus.application.intervention.applique-situation",
+                    "« {{gabarit}} » ne s'applique pas à cette situation — {{motifs}}.",
+                    ParametreDeRefus.texte("gabarit", String.valueOf(gabarit.libelle())),
+                    ParametreDeRefus.texte("motifs", String.valueOf(String.join("; ", motifs))));
         }
         return gabarit.amorce();
     }

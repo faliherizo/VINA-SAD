@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.domain.organisation.DepotSurchargesDeParametre
 import ca.vinaitsolution.telesoin.domain.organisation.Localisation;
 import ca.vinaitsolution.telesoin.domain.organisation.ParametresLocaux;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule;
@@ -42,7 +43,9 @@ public class ParametresDesLieux {
     public ParametresLocaux charger(IdentifiantEtablissement etablissement, String module) {
         DescripteurDeModule descripteur = catalogue.modules().stream()
                 .filter(candidat -> candidat.cle().valeur().equals(module)).findFirst()
-                .orElseThrow(() -> new RessourceIntrouvable("Aucun module « %s ».".formatted(module)));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.organisation.aucun-module",
+                        "Aucun module « {{module}} ».",
+                        ParametreDeRefus.texte("module", String.valueOf(module))));
         return new ParametresLocaux(parametres.charger(etablissement, module), descripteur.parametresLocalisables(),
                 surcharges.historique(etablissement, new CleDeModule(module)));
     }

@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.domain.identite;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import java.util.ArrayList;
@@ -59,7 +60,9 @@ public final class RolesDEtablissement {
 
     public RoleDEtablissement role(IdentifiantRole id) {
         return roles.stream().filter(role -> role.id().equals(id)).findFirst()
-                .orElseThrow(() -> new RessourceIntrouvable("Aucun rôle « %s » dans cet établissement.".formatted(id.valeur())));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.domaine.identite.aucun-role-etablissement",
+                        "Aucun rôle « {{id}} » dans cet établissement.",
+                        ParametreDeRefus.texte("id", String.valueOf(id.valeur()))));
     }
 
     public RolesDEtablissement creer(IdentifiantRole id, String code, String libelle, Set<String> permissions,

@@ -7,6 +7,7 @@ import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
@@ -77,19 +78,22 @@ public class OuvrirUnAdministrateurDEtablissement {
 
     private Etablissement ouvert(String code) {
         Etablissement etablissement = etablissements.parIdentifiant(new IdentifiantEtablissement(code))
-                .orElseThrow(() -> new RessourceIntrouvable(
-                        "Aucun établissement inscrit sous le code « %s ».".formatted(code)));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.identite.aucun-etablissement-inscrit-sous-code",
+                        "Aucun établissement inscrit sous le code « {{code}} ».",
+                        ParametreDeRefus.texte("code", String.valueOf(code))));
         if (!etablissement.actif() && etablissement.etat() != EtatDuTenant.EN_PREPARATION) {
-            throw new RegleMetierViolee(("L'établissement « %s » n'est ni actif ni en préparation : réactivez-le "
-                    + "avant d'y ouvrir un compte d'administration.").formatted(code));
+            throw new RegleMetierViolee("refus.application.identite.etablissement-ni-actif-ni-preparation-reactivez-avant",
+                    "L'établissement « {{code}} » n'est ni actif ni en préparation : réactivez-le avant d'y ouvrir un compte d'administration.",
+                    ParametreDeRefus.texte("code", String.valueOf(code)));
         }
         return etablissement;
     }
 
     private void exigerLibre(String identifiant) {
         if (comptes.identifiantDeConnexionPris(identifiant)) {
-            throw new RegleMetierViolee(
-                    "L'identifiant « %s » est déjà pris.".formatted(identifiant));
+            throw new RegleMetierViolee("refus.application.identite.identifiant-deja-pris-2",
+                    "L'identifiant « {{identifiant}} » est déjà pris.",
+                    ParametreDeRefus.texte("identifiant", String.valueOf(identifiant)));
         }
     }
 }

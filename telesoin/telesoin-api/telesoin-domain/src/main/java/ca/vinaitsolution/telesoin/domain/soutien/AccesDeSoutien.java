@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.domain.soutien;
 
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Duration;
 import java.time.Instant;
@@ -57,8 +58,10 @@ public final class AccesDeSoutien {
                                           String demandeur, DemandeDeSoutien demande, int plafondEnHeures,
                                           Instant maintenant) {
         if (demande != null && demande.heures() > plafondEnHeures) {
-            throw new RegleMetierViolee(("La durée demandée (%d h) dépasse le plafond fixé par l'établissement "
-                    + "(%d h).").formatted(demande.heures(), plafondEnHeures));
+            throw new RegleMetierViolee("refus.domaine.soutien.duree-demandee-h-depasse-plafond-fixe-etablissement",
+                    "La durée demandée ({{demande}} h) dépasse le plafond fixé par l'établissement ({{plafondEnHeures}} h).",
+                    ParametreDeRefus.texte("demande", String.valueOf(demande.heures())),
+                    ParametreDeRefus.texte("plafondEnHeures", String.valueOf(plafondEnHeures)));
         }
         return new AccesDeSoutien(identifiant, etablissement, demandeur, demande, maintenant, List.of());
     }
@@ -73,8 +76,9 @@ public final class AccesDeSoutien {
         exigerUneAutrePersonne(par);
         int heures = heuresAccordees == null ? demande.heures() : heuresAccordees;
         if (heures < 1 || heures > demande.heures()) {
-            throw new RegleMetierViolee("L'établissement accorde de 1 à %d h, la durée demandée."
-                    .formatted(demande.heures()));
+            throw new RegleMetierViolee("refus.domaine.soutien.etablissement-accorde-1-h-duree-demandee",
+                    "L'établissement accorde de 1 à {{demande}} h, la durée demandée.",
+                    ParametreDeRefus.texte("demande", String.valueOf(demande.heures())));
         }
         return avec(new DecisionSurLAcces(NatureDeLaDecision.APPROBATION, par, null, maintenant,
                 Optional.of(maintenant.plus(Duration.ofHours(heures)))));

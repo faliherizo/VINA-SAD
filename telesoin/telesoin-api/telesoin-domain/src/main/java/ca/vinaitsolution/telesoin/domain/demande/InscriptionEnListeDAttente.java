@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.domain.demande;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import java.time.Duration;
@@ -67,8 +68,9 @@ public final class InscriptionEnListeDAttente {
             }
             motif = motif.strip();
             if (motif.length() > EvenementDeDemande.MOTIF_MAXIMAL) {
-                throw new RegleMetierViolee("Un motif tient en %d caractères."
-                        .formatted(EvenementDeDemande.MOTIF_MAXIMAL));
+                throw new RegleMetierViolee("refus.domaine.demande.motif-tient-caracteres",
+                        "Un motif tient en {{motifMaximal}} caractères.",
+                        ParametreDeRefus.texte("motifMaximal", String.valueOf(EvenementDeDemande.MOTIF_MAXIMAL)));
             }
         }
     }

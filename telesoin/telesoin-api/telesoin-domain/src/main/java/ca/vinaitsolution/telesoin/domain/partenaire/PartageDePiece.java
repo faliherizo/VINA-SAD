@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.domain.partenaire;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
 import java.util.Optional;
@@ -23,8 +24,9 @@ public record PartageDePiece(UUID identifiant, IdentifiantEtablissement etabliss
         public Retrait {
             if (par == null || par.isBlank() || le == null || motif == null || motif.isBlank()
                     || motif.length() > MOTIF_MAXIMAL) {
-                throw new RegleMetierViolee("Retirer un partage dit qui, quand et pourquoi (%d caractères au plus)."
-                        .formatted(MOTIF_MAXIMAL));
+                throw new RegleMetierViolee("refus.domaine.partenaire.retirer-partage-dit-qui-quand-pourquoi-caracteres",
+                        "Retirer un partage dit qui, quand et pourquoi ({{motifMaximal}} caractères au plus).",
+                        ParametreDeRefus.texte("motifMaximal", String.valueOf(MOTIF_MAXIMAL)));
             }
             motif = motif.strip();
         }

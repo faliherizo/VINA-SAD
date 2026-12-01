@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.sante;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.util.Locale;
 
@@ -15,14 +16,15 @@ public record Codification(SystemeDeCodage systeme, String code) {
 
     public Codification {
         if (systeme == null || code == null || code.isBlank()) {
-            throw new RegleMetierViolee(
-                    "Un code clinique porte toujours sa terminologie : « %s » seul ne se résout pas."
-                            .formatted(code == null ? "" : code));
+            throw new RegleMetierViolee("refus.domaine.sante.code-clinique-porte-toujours-terminologie-seul-resout",
+                    "Un code clinique porte toujours sa terminologie : « {{code}} » seul ne se résout pas.",
+                    ParametreDeRefus.texte("code", String.valueOf(code == null ? "" : code)));
         }
         code = code.strip().toUpperCase(Locale.ROOT);
         if (code.length() > LONGUEUR_MAXIMALE) {
-            throw new RegleMetierViolee(
-                    "Un code clinique ne dépasse pas %d caractères.".formatted(LONGUEUR_MAXIMALE));
+            throw new RegleMetierViolee("refus.domaine.sante.code-clinique-depasse-caracteres",
+                    "Un code clinique ne dépasse pas {{longueurMaximale}} caractères.",
+                    ParametreDeRefus.texte("longueurMaximale", String.valueOf(LONGUEUR_MAXIMALE)));
         }
     }
 

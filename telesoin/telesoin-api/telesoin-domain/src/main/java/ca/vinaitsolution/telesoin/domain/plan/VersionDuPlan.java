@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.plan;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -67,7 +68,9 @@ public record VersionDuPlan(int numero, Enregistrement enregistrement, Optional<
                     "Un plan porte au moins une problématique, avec son objectif et ses moyens.");
         }
         if (elements.size() > ELEMENTS_MAXIMUM) {
-            throw new RegleMetierViolee("Un plan porte au plus %d éléments.".formatted(ELEMENTS_MAXIMUM));
+            throw new RegleMetierViolee("refus.domaine.plan.plan-porte-plus-elements",
+                    "Un plan porte au plus {{elementsMaximum}} éléments.",
+                    ParametreDeRefus.texte("elementsMaximum", String.valueOf(ELEMENTS_MAXIMUM)));
         }
         Set<UUID> cles = new HashSet<>();
         for (ElementDuPlan element : elements) {

@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.partenaire;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.util.regex.Pattern;
 
@@ -23,7 +24,9 @@ public record Coordonnees(String adresse, String telephone, String courriel) {
                     "Donnez au moins un téléphone ou un courriel pour joindre le partenaire.");
         }
         if (courriel != null && !COURRIEL.matcher(courriel).matches()) {
-            throw new RegleMetierViolee("Le courriel « %s » n'est pas une adresse valide.".formatted(courriel));
+            throw new RegleMetierViolee("refus.domaine.partenaire.courriel-adresse-valide",
+                    "Le courriel « {{courriel}} » n'est pas une adresse valide.",
+                    ParametreDeRefus.texte("courriel", String.valueOf(courriel)));
         }
     }
 
@@ -34,7 +37,10 @@ public record Coordonnees(String adresse, String telephone, String courriel) {
         }
         String propre = texte.strip();
         if (propre.length() > maximum) {
-            throw new RegleMetierViolee("%s tient en %d caractères.".formatted(nom, maximum));
+            throw new RegleMetierViolee("refus.domaine.partenaire.tient-caracteres",
+                    "{{nom}} tient en {{maximum}} caractères.",
+                    ParametreDeRefus.texte("nom", String.valueOf(nom)),
+                    ParametreDeRefus.texte("maximum", String.valueOf(maximum)));
         }
         return propre;
     }
