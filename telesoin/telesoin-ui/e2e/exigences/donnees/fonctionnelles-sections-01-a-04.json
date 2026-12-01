@@ -99,7 +99,15 @@
         { "id": "EF-2.3-2", "titre": "le rapport des délais se filtre par territoire", "compte": "pilote", "chemin": "/rapports",
           "valeurs": { "rapport": "Délais des demandes de services", "colonne": "territoire", "territoire": "CN-EST" },
           "attendus": { "lignes": "2", "retrait": "Retirer le filtre : territoire égal à CN-EST" } },
-        { "id": "EF-2.3-3", "titre": "l'usager n'atteint pas les rapports", "compte": "usager", "chemin": "/rapports", "acces": "refuse" }
+        { "id": "EF-2.3-3", "titre": "l'usager n'atteint pas les rapports", "compte": "usager", "chemin": "/rapports", "acces": "refuse" },
+        {
+          "id": "EF-2.3-4", "titre": "la durée de l'attente d'un premier service se compare à la cible de l'établissement", "compte": "pilote",
+          "chemin": "/rapports",
+          "valeurs": { "indicateur": "Durée de l'attente d'un premier service", "statistique": "Médiane", "cible": "30", "du": "2026-01-01",
+            "rapport": "Durée de l'attente d'un premier service" },
+          "attendus": { "mesure": "médiane 20.0 j", "aFixer": "À fixer par l'établissement", "cible": "30.0 (Médiane)", "ecart": "-10.0",
+            "statut": "Cible atteinte", "declaree": "Cible déclarée.", "tranche": "jusqu_a_30_jours" }
+        }
       ]
     },
     {
@@ -131,7 +139,15 @@
         { "id": "EF-2.5-3", "titre": "un usager sort de la liste, motif à l'appui", "compte": "pilote", "chemin": "/listes-d-attente",
           "valeurs": { "service": "Soins infirmiers", "usager": "Gagnon, Robert", "motif": "Prise en charge" },
           "attendus": { "vide": "Aucune demande n'attend pour ce service." } },
-        { "id": "EF-2.5-4", "titre": "l'usager n'atteint pas les listes d'attente", "compte": "usager", "chemin": "/listes-d-attente", "acces": "refuse" }
+        { "id": "EF-2.5-4", "titre": "l'usager n'atteint pas les listes d'attente", "compte": "usager", "chemin": "/listes-d-attente", "acces": "refuse" },
+        {
+          "id": "EF-2.5-5", "titre": "les usagers en attente d'un premier service se comparent à la cible que l'établissement fixe", "compte": "pilote",
+          "chemin": "/rapports",
+          "valeurs": { "negative": "-1", "cible": "1", "du": "2026-01-01", "source": "Entente de gestion 2026-2027" },
+          "attendus": { "mesure": "2 usager(s) · 3 demande(s), dont 1 inscrite(s) en liste", "aFixer": "À fixer par l'établissement",
+            "declaree": "Cible déclarée.", "ecart": "+1", "statut": "Cible non atteinte", "etat": "En vigueur" },
+          "refus": "Une cible est un nombre positif ou nul, à une décimale au plus."
+        }
       ]
     },
     {

@@ -87,6 +87,7 @@ complète (matrice). L'interface anglaise est éprouvée par EF-1.2-5.
 | EF-2.3-1 | pilote | Demande `{suivie}`, première intervention déjà déclarée | Ouvrir la demande | « Jalons et délais » affiche le délai « 1 j 16 h »; « Première intervention » n'est plus proposée. |
 | EF-2.3-2 | pilote | `/rapports` | Produire « Délais des demandes de services », filtrer territoire = CN-EST | Deux lignes, toutes CN-EST; le filtre se retire par son bouton nommé. |
 | EF-2.3-3 | usager | — | Ouvrir `/rapports` | **Refus** : l'écran ne s'ouvre pas. |
+| EF-2.3-4 | pilote | `/rapports`, aucune cible fixée (addenda no 1, réponse 33; ADR-0175) | Lire le suivi à la date; déclarer « Durée de l'attente d'un premier service », statistique « Médiane », 30 jours, pour l'établissement; produire « Durée de l'attente d'un premier service » | Attente écoulée « médiane 20.0 j », « À fixer par l'établissement »; puis cible « 30.0 (Médiane) », écart « -10.0 », « Cible atteinte » en toutes lettres; le rapport montre la répartition par tranche (`jusqu_a_30_jours`). |
 
 ### 2.4 — Orientation vers une équipe ou un partenaire, avec suivi de la réponse · ✅
 
@@ -105,6 +106,7 @@ complète (matrice). L'interface anglaise est éprouvée par EF-1.2-5.
 | EF-2.5-2 | pilote | Liste « Soins infirmiers » | Changer la priorité en « Urgente » sans motif, puis avec « Proche aidant épuisé »; ouvrir l'historique | **Refus** : « exige un motif »; puis « Urgente »; historique « Inscription à Régulière », « Régulière → Urgente ». |
 | EF-2.5-3 | pilote | Liste « Soins infirmiers » | Sortir Gagnon, Robert avec le motif « Prise en charge » | « Aucune demande n'attend pour ce service. » |
 | EF-2.5-4 | usager | — | Ouvrir `/listes-d-attente` | **Refus** : l'écran ne s'ouvre pas. |
+| EF-2.5-5 | pilote | `/rapports`, aucune cible fixée (addenda no 1, réponse 33; ADR-0175) | Déclarer une cible de « -1 » usager, puis de 1 usager en attente pour l'établissement, source « Entente de gestion 2026-2027 » | « 2 usager(s) · 3 demande(s), dont 1 inscrite(s) en liste », « À fixer par l'établissement »; **refus** : « Une cible est un nombre positif ou nul, à une décimale au plus. »; puis « Cible déclarée. », écart « +1 », « Cible non atteinte »; la version est « En vigueur ». |
 
 ### 2.6 — Transmission à I-CLSC · 🟡
 
@@ -338,9 +340,9 @@ déjà compté ainsi le 2026-11-24. 5 cas non applicables sont sautés.
 | 1.3 | ✅ | EF-1.3-1 à 3; EF-1.3-4 (NA) | 3 ✅, 1 NA |
 | 2.1 | ✅ | EF-2.1-1 à 3; EF-2.1-4 (NA) | 3 ✅, 1 NA |
 | 2.2 | ✅ | EF-2.2-1 à 4 | 4 ✅ |
-| 2.3 | ✅ | EF-2.3-1 à 3 | 3 ✅ |
+| 2.3 | ✅ | EF-2.3-1 à 4 | 4 ✅ |
 | 2.4 | ✅ | EF-2.4-1 à 4 | 4 ✅ |
-| 2.5 | ✅ | EF-2.5-1 à 4 | 4 ✅ |
+| 2.5 | ✅ | EF-2.5-1 à 5 | 5 ✅ |
 | 2.6 | 🟡 | EF-2.6-1, 2; EF-2.6-3 (NA) | 2 ✅, 1 NA |
 | 2.7 | ✅ | EF-2.7-1 à 4 | 4 ✅ |
 | 3.1 | 🟡 | EF-3.1-1 à 6 | 6 ✅ |

@@ -197,7 +197,7 @@ Reste : chaque nouvel objet SAD devra entrer dans les jeux d'extraction et le di
 | EF-11.1-4 | intervenant | — | Ouvrir `/extraction` | **Refus** : « Écran non accessible » |
 
 ### 11.2 ✅ Filtrer, trier, enregistrer des vues, accéder au détail d'un indicateur
-Reste : détail offert par le seul rapport des délais; pas de filtre par programme ou équipe; territoire d'une vue non choisi à l'écran.
+Reste : détail offert par les rapports des délais et des usagers en attente d'un premier service; pas de filtre par équipe; territoire d'une vue non choisi à l'écran.
 
 | Id | Compte | Préconditions | Actions | Résultat attendu |
 |---|---|---|---|---|
@@ -205,6 +205,7 @@ Reste : détail offert par le seul rapport des délais; pas de filtre par progra
 | EF-11.2-2 | pilote | idem | Filtre `territoire` égal à CN-EST; puis `service` contient « introuvable » | 2 lignes CN-EST; puis « Aucune ligne ne correspond aux filtres. » |
 | EF-11.2-3 | pilote | Vue partagée « Délais de l'établissement » | Enregistrer « Assignations par volume »; la réenregistrer sous le même nom | Vue listée; **refus** « Vous avez déjà une vue nommée « Assignations par volume ». » |
 | EF-11.2-4 | pilote | idem | « Voir le détail » d'une ligne | Détail ouvert et focalisé, demande liée à sa fiche |
+| EF-11.2-5 | pilote | Rapport « Usagers en attente d'un premier service » (addenda no 1, réponse 33; ADR-0175) | Filtre `niveau` égal à PRIORITE; « Voir le détail » de « Urgente » | 2 lignes de priorité; détail ouvert et focalisé, la demande de Gagnon, Robert liée à sa fiche |
 
 ### 11.3 🟡 Dictionnaire de données et exploitation autonome
 Livré (ADR-0098) : comptes de lecture, flux OData, constructeur de rapports — éprouvés par `scenarios/exploitation-autonome-des-donnees.spec.ts` et, dans cette campagne, par EF-11.3-5 et EF-11.3-6. Reste : démonstration avec l'outil de BI de l'organisme; choix des trois paramètres d'activation (D-08).
@@ -289,7 +290,7 @@ Défauts de l'application révélés et corrigés en chemin :
 | 9.1 | 🟡 | EF-9.1-1 à 4, EF-9.1-6 à 9, EF-9.1-5 (NA) | ✅ réussi + NA vérifié à la matrice |
 | 10.1 | ✅ | EF-10.1-1 à 3, EF-10.1-4 (NA) | ✅ réussi + NA vérifié à la matrice |
 | 11.1 | ✅ | EF-11.1-1 à 4 | ✅ réussi |
-| 11.2 | ✅ | EF-11.2-1 à 4 | ✅ réussi |
+| 11.2 | ✅ | EF-11.2-1 à 5 | ✅ réussi |
 | 11.3 | 🟡 | EF-11.3-1 à 3, EF-11.3-5 et 6, EF-11.3-4 (NA) | ✅ réussi + NA vérifié à la matrice |
 | 11.4 | ✅ | EF-11.4-1 à 4 | ✅ réussi |
 | 12.1 | ✅ | EF-12.1-1 à 3 | ✅ réussi |

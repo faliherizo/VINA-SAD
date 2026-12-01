@@ -1,5 +1,7 @@
 import { Page, Route } from '@playwright/test';
 
+import { DUREE_DE_L_ATTENTE, USAGERS_EN_ATTENTE } from './cibles-simulees';
+
 /**
  * Doublure du lot K1 (critères 11.2 à 11.4, ADR-0034) : le catalogue des rapports, le rapport des délais
  * des demandes filtré et trié comme le fait le serveur (colonnes déclarées seulement), son détail, les
@@ -140,7 +142,9 @@ export async function simulerLesRapportsEtLesVues(page: Page): Promise<void> {
   }];
   let compteur = 0;
 
-  await page.route('**/api/rapports', async (route) => route.fulfill({ json: [DELAIS, PARC] }));
+  // Addenda 1, Q33 (ADR-0175) : les deux rapports des cibles de Santé Québec, servis par leur propre doublure.
+  await page.route('**/api/rapports', async (route) =>
+    route.fulfill({ json: [DELAIS, USAGERS_EN_ATTENTE, DUREE_DE_L_ATTENTE, PARC] }));
   await page.route('**/api/rapports/delais_des_demandes?**', async (route) => {
     const produit = produire(new URL(route.request().url()));
     await (typeof produit === 'string' ? refuser(route, produit) : route.fulfill({ json: rapport(produit.lignes) }));

@@ -1423,6 +1423,26 @@
       ]
     },
     {
+      "id": "EF-11.2-5",
+      "critere": "11.2",
+      "titre": "les usagers en attente d’un premier service se filtrent par priorité et mènent à leurs demandes",
+      "compte": "pilote",
+      "chemin": "/rapports",
+      "etapes": [
+        {"faire": "cliquer", "motif": "Usagers dont une demande attend"},
+        {"faire": "choisir", "champ": "Colonne", "exact": true, "valeur": "niveau"},
+        {"faire": "choisir", "champ": "Comparaison", "option": "égal à"},
+        {"faire": "remplir", "champ": "Valeur", "valeur": "PRIORITE", "exact": true},
+        {"faire": "cliquer", "nom": "Ajouter le filtre"},
+        {"faire": "lignes", "dans": {"role": "region", "nom": "Tableau : Usagers en attente d'un premier service"}, "nombre": 2},
+        {"faire": "etat", "texte": "filtré par priorité"},
+        {"faire": "cliquer", "nom": "Voir le détail : PRIORITE · Urgente"},
+        {"faire": "focus", "role": "heading", "nom": "Détail — Usagers en attente d'un premier service"},
+        {"faire": "attribut", "role": "link", "nom": "Gagnon, Robert", "attribut": "href", "attendu": "/demandes/d0000560-0000-4000-8000-000000000001$"},
+        {"faire": "etat", "texte": "détail des usagers en attente"}
+      ]
+    },
+    {
       "id": "EF-11.3-1",
       "critere": "11.3",
       "titre": "le dictionnaire se cherche, s’ouvre et se télécharge",
