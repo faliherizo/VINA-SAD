@@ -243,6 +243,7 @@ Reste : confirmation de l'organisme (D-02) — quels éléments sont des « obse
 | EF-4.2-5 | intervenant | PTI lu (découle de la demande urgente de Boucher, Sophie) | Suivre le lien de la demande, puis celui du plan issu; ouvrir un PI en choisissant la même demande | Le plan nomme « Soins infirmiers — Soins de plaie… »; la demande liste « Plans d’intervention issus de la demande » et le lien ramène au PTI; le PI s'enregistre (« Plan ouvert, version 1 enregistrée. ») et nomme sa demande. |
 | EF-4.2-6 | pilote | `/plans-d-intervention`, aucun gabarit importé | Choisir le gabarit de départ du PTI (`telesoin/gabarits-de-plan/pti-oiiq.json`), lire l'aperçu, importer, l'activer pour le PTI | « Aucun gabarit importé »; l'aperçu dit les rubriques obligatoires et « À confirmer par l'organisme »; « version 1 » importée; « Suit « Plan thérapeutique infirmier (PTI) — structure OIIQ », version 1. » |
 | EF-4.2-7 | intervenant | PSI ouvert (Boucher, Sophie), aucun partenaire nommé | Nommer « EÉSAD de la Côte » au plan, rôle « Aide à l’hygiène », puis lui ouvrir le plan en lecture seule jusqu’au 2027-03-01 | « Aucun partenaire externe n’est nommé à ce plan. »; « Rôle au plan : Aide à l’hygiène », « Aucun accès ouvert »; puis l’accès « En vigueur » (addenda 1, Q18; ADR-0178). |
+| EF-4.2-8 | intervenant | PTI lu, version 2 en vigueur (addenda no 1, réponse 19; ADR-0179) | « Remettre le plan à l'usager » : choisir « English », produire le PDF | « La version 2 »; le navigateur reçoit « plan-d-intervention-v2.pdf »; « Plan produit : plan-d-intervention-v2.pdf. » |
 
 Reste : confirmation par l'organisme que les gabarits de départ (PTI de l'OIIQ, PII et PSI ministériels) reproduisent ses formats normés (point ambigu 4.2), externe; inscriptions en registre absentes de la lecture mobile hors ligne. L'import et l'activation d'un gabarit sont éprouvés par EF-4.2-6.
 
@@ -361,7 +362,7 @@ déjà compté ainsi le 2026-11-24. 5 cas non applicables sont sautés.
 | 3.7 | 🟡 | EF-3.7-1 à 5 | 5 ✅ |
 | 3.8 | 🟡 | EF-3.8-1 à 5 | 5 ✅ |
 | 4.1 | 🟡 | EF-4.1-1 à 5 | 5 ✅ |
-| 4.2 | 🟡 | EF-4.2-1 à 7 | 7 ✅ |
+| 4.2 | 🟡 | EF-4.2-1 à 8 | 8 ✅ |
 | 4.3 | ✅ | EF-4.3-1 à 4 | 4 ✅ |
 | 4.4 | ✅ | EF-4.4-1 à 4 | 4 ✅ |
 | 4.5 | 🟡 | EF-4.5-1 à 3; EF-4.5-4 (NA) | 3 ✅, 1 NA |

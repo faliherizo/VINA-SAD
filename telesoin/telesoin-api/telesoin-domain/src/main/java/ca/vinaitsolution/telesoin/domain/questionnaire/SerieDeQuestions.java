@@ -17,7 +17,8 @@ import java.util.Optional;
  * courte, un texte d'aide facultatif, et des options en couple code/libellé — le code part à
  * l'analyse, le libellé s'adresse à l'usager. Les séries ci-dessous couvrent les clientèles visées
  * par l'avis : maladie pulmonaire obstructive chronique, insuffisance cardiaque, suivi post-hospitalisation,
- * douleur et santé mentale.
+ * douleur et santé mentale. Deux autres reprennent les formulaires de l'intervenante que l'organisme tient au dossier
+ * du soutien à domicile (addenda 1, Q26 et Q29; ADR-0180) : « Risques à domicile » et « Équipements remis ».
  *
  * <p>Ces séries sont un <strong>point de départ, pas un instrument validé</strong>. Elles ne portent
  * ni score, ni seuil, ni interprétation automatique : présenter comme validé ce qui ne l'est pas
@@ -123,7 +124,71 @@ public enum SerieDeQuestions {
                             null, TypeQuestion.OUI_NON, List.of(), true),
                     new Question("CONTACT", "Avez-vous parlé à quelqu'un hier ?",
                             "Un appel téléphonique compte.",
-                            TypeQuestion.OUI_NON, List.of(), true)));
+                            TypeQuestion.OUI_NON, List.of(), true))),
+
+    /*
+     * Addenda 1, Q26 (ADR-0180) : la sécurité des intervenants — risques, visite à deux, animaux, consignes d'accès —
+     * se documente aujourd'hui au formulaire « Risques à domicile » du dossier. Un formulaire de l'intervenante : la
+     * date et le choix multiple ne se rendent pas sur le mobile de l'usager.
+     */
+    RISQUES_A_DOMICILE("RISQUES-DOMICILE", "Risques à domicile — sécurité des intervenants",
+            "Formulaire de l'intervenante (destination « intervenant ») : ce qu'il faut savoir avant d'entrer au "
+                    + "domicile — risques présents, visite à deux, animaux, consignes d'accès. Une consigne qui doit "
+                    + "s'afficher en tête du dossier s'ajoute aussi aux consignes de sécurité.",
+            List.of(
+                    new Question("DATE_EVALUATION", "Date de l'évaluation des risques", null, TypeQuestion.DATE,
+                            List.of(), true),
+                    new Question("RISQUES_PRESENTS", "Risques présents au domicile",
+                            "Cochez tout ce qui s'applique, ou seulement « Aucun risque relevé ».",
+                            TypeQuestion.CHOIX_MULTIPLE,
+                            List.of(new Choix("AUCUN", "Aucun risque relevé"),
+                                    new Choix("ANIMAL", "Animal au domicile"),
+                                    new Choix("FUMEE", "Fumée de tabac ou de cannabis"),
+                                    new Choix("ENCOMBREMENT", "Encombrement ou insalubrité"),
+                                    new Choix("ACCES", "Accès difficile : escaliers, entrée, stationnement"),
+                                    new Choix("COMPORTEMENT", "Comportement agressif ou menaçant d'une personne présente"),
+                                    new Choix("ARME", "Arme au domicile"),
+                                    new Choix("INFECTION", "Risque infectieux : précautions additionnelles"),
+                                    new Choix("AUTRE", "Autre risque")),
+                            true),
+                    new Question("VISITE_A_DEUX", "La visite se fait-elle à deux intervenants ?", null,
+                            TypeQuestion.OUI_NON, List.of(), true),
+                    new Question("ANIMAUX", "Animaux et consignes à leur sujet",
+                            "Par exemple : chien à attacher ou à isoler avant l'arrivée.", TypeQuestion.TEXTE,
+                            List.of(), false),
+                    new Question("CONSIGNES_ACCES", "Consignes d'accès au domicile",
+                            "Entrée à utiliser, stationnement, personne à prévenir. N'y inscrivez ni code de porte ni "
+                                    + "emplacement de clé : ils circuleraient avec le dossier.",
+                            TypeQuestion.TEXTE, List.of(), false),
+                    new Question("PRECAUTIONS", "Autres précautions pour une prestation sécuritaire", null,
+                            TypeQuestion.TEXTE, List.of(), false))),
+
+    /*
+     * Addenda 1, Q29 (ADR-0180) : les équipements, aides techniques et fournitures remis se consignent, sans module de
+     * gestion ni d'inventaire — le prêt d'équipement reste à I-CLSC.
+     */
+    EQUIPEMENTS_REMIS("EQUIPEMENTS-REMIS", "Équipements, aides techniques et fournitures remis",
+            "Formulaire de l'intervenante (destination « intervenant ») : ce qui a été remis à l'usager, combien, "
+                    + "quand, prêté ou non — une consignation au dossier, non un inventaire.",
+            List.of(
+                    new Question("NATURE", "Nature de ce qui est remis", null, TypeQuestion.CHOIX_UNIQUE,
+                            List.of(new Choix("EQUIPEMENT", "Équipement"),
+                                    new Choix("AIDE_TECHNIQUE", "Aide technique"),
+                                    new Choix("FOURNITURE", "Fourniture")),
+                            true),
+                    new Question("DESIGNATION", "Ce qui est remis",
+                            "Par exemple : marchette, barre d'appui, pansements.", TypeQuestion.TEXTE, List.of(),
+                            true),
+                    new Question("QUANTITE", "Quantité", null, TypeQuestion.NUMERIQUE, List.of(), true),
+                    new Question("DATE_REMISE", "Date de la remise", null, TypeQuestion.DATE, List.of(), true),
+                    new Question("MODALITE", "Modalité", null, TypeQuestion.CHOIX_UNIQUE,
+                            List.of(new Choix("PRET", "Prêté, à rapporter"),
+                                    new Choix("REMIS", "Remis sans retour")),
+                            true),
+                    new Question("RETOUR_PREVU", "Retour prévu le", "Pour un prêt seulement.", TypeQuestion.DATE,
+                            List.of(), false),
+                    new Question("CONSIGNES_UTILISATION", "Les consignes d'utilisation ont-elles été expliquées ?",
+                            null, TypeQuestion.OUI_NON, List.of(), true)));
 
     private final String codeSuggere;
     private final String titre;

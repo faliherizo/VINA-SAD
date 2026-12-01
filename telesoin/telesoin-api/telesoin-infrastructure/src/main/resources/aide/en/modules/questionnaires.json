@@ -19,6 +19,10 @@
           "texte": "The questionnaire is addressed to the patient, in their own space, or to the worker, in the patient's record. The options of a field taken from a reference list are frozen at publication."
         },
         {
+          "titre": "Home support starter forms",
+          "texte": "In a draft, \"Start from a clinical series\" offers two staff forms the organization already keeps in the record: \"Home risks — staff safety\" (assessment date, risks present, two-person visit, animals, access instructions, other precautions) and \"Equipment, technical aids and supplies handed over\" (kind, what is handed over, quantity, date, loaned or handed over without return, expected return, instructions explained). \"Insert\" adds them after the draft's questions: adjust them, assign the form to the staff member — the user's app renders neither dates nor multiple choices —, then publish. Do not write a door code or key location in the access instructions. A risk that must be shown at the top of the record is also added to the record's safety instructions. Equipment is recorded here, without inventory: equipment loans remain in I-CLSC (addendum 1, answers 26 and 29)."
+        },
+        {
           "titre": "Publish",
           "texte": "“Publish a version” freezes a version: answers already collected remain attached to theirs. A questionnaire without questions cannot be published; for a licensed instrument, publication is refused until the right of use is confirmed."
         },

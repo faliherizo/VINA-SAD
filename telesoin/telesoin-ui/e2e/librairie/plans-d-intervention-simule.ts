@@ -589,6 +589,20 @@ export async function simulerLesPlansDIntervention(page: Page): Promise<void> {
         inscriptions: changementsDInscriptions(versionDe, versionA) } });
       return;
     }
+    // Addenda 1, Q19 (ADR-0179) : le plan remis à l'usager, un PDF de la version et dans la langue demandées.
+    if (sorte === 'remise') {
+      const version = plan.versions.find((candidate) => candidate.numero === Number(url.searchParams.get('version')));
+      const langue = url.searchParams.get('langue');
+      if (!version || !langue) {
+        await route.fulfill({ status: 400, contentType: 'application/problem+json', json: { title: 'Requête invalide',
+          status: 400, detail: 'Indiquez la version et la langue du plan à remettre.' } });
+        return;
+      }
+      await route.fulfill({ status: 200, contentType: 'application/pdf', body: `%PDF-1.7 plan ${version.numero} ${langue}`,
+        headers: { 'Content-Disposition': `attachment; filename="plan-d-intervention-v${version.numero}.pdf"`,
+          'Cache-Control': 'no-store' } });
+      return;
+    }
     if (sorte === 'versions' && numero) {
       const version = plan.versions.find((candidate) => candidate.numero === Number(numero))!;
       await route.fulfill({ json: { resume: resume(plan, version), elements: version.elements,

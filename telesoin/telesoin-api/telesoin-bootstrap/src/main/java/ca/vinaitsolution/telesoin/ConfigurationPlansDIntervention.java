@@ -9,6 +9,8 @@ import ca.vinaitsolution.telesoin.application.plan.ConsulterLesPlansDInterventio
 import ca.vinaitsolution.telesoin.application.plan.PlansOuvertsAuxPartenaires;
 import ca.vinaitsolution.telesoin.application.plan.PlansPourLesDemandes;
 import ca.vinaitsolution.telesoin.application.plan.RedigerLesPlansDIntervention;
+import ca.vinaitsolution.telesoin.application.plan.RemettreLePlanALUsager;
+import ca.vinaitsolution.telesoin.application.plateforme.TraductionDesLibelles;
 import ca.vinaitsolution.telesoin.application.plan.TypesDePlanProposes;
 import ca.vinaitsolution.telesoin.application.plateforme.GardeDesModules;
 import ca.vinaitsolution.telesoin.application.questionnaire.DimensionsDeCiblage;
@@ -20,6 +22,7 @@ import ca.vinaitsolution.telesoin.domain.demande.PlansIssusDesDemandes;
 import ca.vinaitsolution.telesoin.domain.exercice.DepotChampsDExercice;
 import ca.vinaitsolution.telesoin.domain.exercice.DepotReglesDeConsignation;
 import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
+import ca.vinaitsolution.telesoin.domain.libelle.CatalogueDesLibelles;
 import ca.vinaitsolution.telesoin.domain.organisation.DepotOrganisation;
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.partenaire.PlansPourLesPartenaires;
@@ -29,6 +32,7 @@ import ca.vinaitsolution.telesoin.domain.plan.DepotGabaritsDePlan;
 import ca.vinaitsolution.telesoin.domain.plan.DepotPlansDIntervention;
 import ca.vinaitsolution.telesoin.domain.sante.DepotProblemes;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
+import ca.vinaitsolution.telesoin.infrastructure.pdf.PlanRemisEnPdf;
 import java.time.Clock;
 import java.util.UUID;
 import org.springframework.context.annotation.Bean;
@@ -58,6 +62,23 @@ public class ConfigurationPlansDIntervention {
         return new ConsulterLesPlansDIntervention(new AccesAuxPlans.Dependances(plans, usagers,
                 new ProblemesPourLesPlans(problemes), referentiels), portee, calendrier,
                 new ConsulterLesPlansDIntervention.Sources(demandes, gabarits));
+    }
+
+    /*
+     * Addenda 1, Q19 (ADR-0179) : le plan remis à l'usager, en PDF/A-2b, dans une langue du catalogue où le document
+     * est rédigé.
+     */
+    @Bean
+    public RemettreLePlanALUsager remettreLePlanALUsager(DepotPlansDIntervention plans, DepotUsagers usagers,
+                                                         DepotProblemes problemes,
+                                                         ConsulterLesReferentiels referentiels,
+                                                         PorteeDuDossier portee,
+                                                         CalendrierDesEtablissements calendrier,
+                                                         TraductionDesLibelles traduction,
+                                                         CatalogueDesLibelles catalogue) {
+        return new RemettreLePlanALUsager(new AccesAuxPlans.Dependances(plans, usagers,
+                new ProblemesPourLesPlans(problemes), referentiels), portee, calendrier,
+                new PlanRemisEnPdf(traduction, catalogue.langues()));
     }
 
     /** Les plans tels que les demandes de services les lisent, sans lire leurs tables (ADR-0124). */

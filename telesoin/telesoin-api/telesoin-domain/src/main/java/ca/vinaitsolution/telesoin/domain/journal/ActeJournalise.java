@@ -341,6 +341,8 @@ public enum ActeJournalise {
      * devenu; le journal dit qui l'a ouvert, révisé ou lu, comme pour la fiche de l'usager.
      */
     CONSULTER_LES_PLANS_D_INTERVENTION("Consultation des plans d'intervention d'un usager", true),
+    /* Addenda 1, Q19 (ADR-0179) : le plan remis à l'usager, extrait du dossier comme un export. */
+    EXPORTER_LE_PLAN_REMIS_A_L_USAGER("Plan d'intervention produit en PDF pour être remis à l'usager", true),
     OUVRIR_UN_PLAN_D_INTERVENTION("Plan d'intervention ouvert, avec sa première version", true),
     REVISER_UN_PLAN_D_INTERVENTION("Nouvelle version d'un plan d'intervention", true),
 

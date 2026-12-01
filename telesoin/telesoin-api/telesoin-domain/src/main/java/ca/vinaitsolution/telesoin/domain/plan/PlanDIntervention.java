@@ -299,6 +299,15 @@ public final class PlanDIntervention {
         return versions.reversed().stream().filter(version -> !version.enVigueurLe().isAfter(jour)).findFirst();
     }
 
+    /**
+     * La version à remettre à l'usager (addenda 1, Q19; ADR-0179) : celle qu'on désigne, sinon celle qui est en vigueur
+     * ce jour-là, sinon la plus récente — un plan dont aucune version n'est encore en vigueur se remet tel qu'il
+     * entrera en vigueur.
+     */
+    public VersionDuPlan versionARemettre(Optional<Integer> numero, LocalDate jour) {
+        return numero.map(this::version).orElseGet(() -> enVigueurAu(jour).orElseGet(this::derniere));
+    }
+
     /** Situation de cette version à cette date. */
     public SituationDeLaVersion situation(VersionDuPlan version, LocalDate jour) {
         if (version.enVigueurLe().isAfter(jour)) {

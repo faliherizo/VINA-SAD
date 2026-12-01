@@ -27,6 +27,10 @@
           "texte": "Under the displayed version, the “Signature” panel shows where its signature stands. The author of the version signs it: the “Confirm your identity” box opens at each signature, then the version is frozen by its fingerprint. If the establishment's rule requires it, another person holding the designated role co-signs it, then approves it; they can also refuse, giving a reason. A signed version can no longer be changed: it is corrected by revising the plan."
         },
         {
+          "titre": "Hand the plan to the user",
+          "texte": "Under the displayed version, \"Hand the plan to the user\" produces its PDF: choose the document language (French or English), then \"Produce the PDF to hand over\". The browser saves \"plan-d-intervention-v<number>.pdf\": open it to print it, or send it to the user through a secure channel. The document states who it is handed to, the version, its status that day — a replaced or upcoming version says so in full —, and each issue with its goal, means, responsible persons, due date and status. Entered texts are handed over as written; the chosen language only translates what surrounds them. Each handover is logged, the user named (addendum 1, answer 19)."
+        },
+        {
           "titre": "If you run into trouble",
           "texte": "“Another version has been saved”: someone revised the plan while you were entering data; reopen it before starting again. “… does not involve a partner”: only an intersectoral type (PSI) accepts a partner. “… is interdisciplinary”: each active item of a PII or a PSI names a person responsible. Types and their attributes are configured on the Reference lists screen (“type-de-plan”)."
         },

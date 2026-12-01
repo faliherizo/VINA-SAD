@@ -1226,6 +1226,19 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
     await expect(page.getByText(new RegExp(attendu(cas, 'changements')))).toBeVisible();
     await verifierLEtat(page, cas, 'plan lu');
   },
+  'EF-4.2-8': async (page, cas) => {
+    // Addenda no 1, réponse 19 (ADR-0179) : le plan remis à l'usager, en PDF, sans espace usager.
+    await lireLePti(page);
+    const remise = page.getByRole('region', { name: attendu(cas, 'titre') });
+    await expect(remise).toContainText(attendu(cas, 'version'));
+    await remise.getByLabel('Langue du document').selectOption({ label: valeur(cas, 'langue') });
+    await verifierLEtat(page, cas, 'remise préparée');
+    const telechargement = page.waitForEvent('download');
+    await bouton(remise, 'Produire le PDF à remettre').click();
+    expect((await telechargement).suggestedFilename()).toBe(attendu(cas, 'fichier'));
+    await expect(remise.getByRole('status')).toContainText(attendu(cas, 'produit'));
+    await verifierLEtat(page, cas, 'plan produit');
+  },
   'EF-4.2-2': async (page, cas) => {
     await bouton(page, 'Voir les plans de Boucher, Sophie').click();
     await bouton(page, 'Ouvrir un plan').click();
