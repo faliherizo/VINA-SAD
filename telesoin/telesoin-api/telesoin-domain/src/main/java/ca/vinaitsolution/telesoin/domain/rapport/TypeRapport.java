@@ -70,6 +70,53 @@ public enum TypeRapport {
             new ColonneRapport("percentile_75_heures", "75e percentile du délai", "décimal"),
             new ColonneRapport("percentile_90_heures", "90e percentile du délai", "décimal"))),
 
+    /*
+     * Addenda 1, Q33 (ADR-0175) : les cibles de Santé Québec applicables au SAD. L'attente commence à la réception de
+     * la demande et prend fin à sa première intervention (jalon du critère 2.3) ou à sa clôture sans service —
+     * définitions à valider par l'organisme. Chaque ligne se compare à la cible que l'établissement a fixée.
+     */
+    USAGERS_EN_ATTENTE_PREMIER_SERVICE("usagers_en_attente_premier_service",
+            "Usagers en attente d'un premier service",
+            "Usagers dont une demande attend sa première intervention à la fin de la période, pour l'établissement, "
+                    + "par programme-service, par service (liste d'attente) et par priorité, comparés à la cible "
+                    + "de l'établissement.", List.of(
+            new ColonneRapport("niveau", "ETABLISSEMENT, PROGRAMME, SERVICE ou PRIORITE", "texte"),
+            new ColonneRapport("regroupement", "Programme-service, service ou priorité; vide pour l'établissement",
+                    "texte"),
+            new ColonneRapport("usagers_en_attente", "Usagers distincts en attente d'un premier service", "entier"),
+            new ColonneRapport("demandes_en_attente", "Demandes reçues, ni servies ni closes à la date", "entier"),
+            new ColonneRapport("inscrites_en_liste", "Demandes en attente inscrites sur la liste de leur service",
+                    "entier"),
+            new ColonneRapport("statistique_ciblee", "Statistique comparée à la cible (NOMBRE)", "texte"),
+            new ColonneRapport("cible", "Cible en vigueur à la date; vide si elle est à fixer", "décimal"),
+            new ColonneRapport("ecart", "Usagers en attente moins la cible, signé; vide si la cible est à fixer",
+                    "décimal"),
+            new ColonneRapport("statut_cible", "ATTEINTE, NON_ATTEINTE ou A_FIXER", "texte"))),
+
+    DUREE_ATTENTE_PREMIER_SERVICE("duree_attente_premier_service", "Durée de l'attente d'un premier service",
+            "Attente en cours à la fin de la période et attente écoulée jusqu'au premier service pour les demandes "
+                    + "servies sur la période : moyenne, médiane, 90e percentile et répartition par tranche, comparées "
+                    + "à la cible de l'établissement.", List.of(
+            new ColonneRapport("niveau", "ETABLISSEMENT, PROGRAMME, SERVICE ou PRIORITE", "texte"),
+            new ColonneRapport("regroupement", "Programme-service, service ou priorité; vide pour l'établissement",
+                    "texte"),
+            new ColonneRapport("attente", "EN_COURS à la date, ou ECOULEE jusqu'au premier service", "texte"),
+            new ColonneRapport("demandes", "Demandes mesurées", "entier"),
+            new ColonneRapport("moyenne_jours", "Attente moyenne, en jours", "décimal"),
+            new ColonneRapport("mediane_jours", "Attente médiane, en jours", "décimal"),
+            new ColonneRapport("percentile_90_jours", "90e percentile de l'attente, en jours", "décimal"),
+            new ColonneRapport("jusqu_a_30_jours", "Demandes ayant attendu 30 jours ou moins", "entier"),
+            new ColonneRapport("de_31_a_90_jours", "Demandes ayant attendu de 31 à 90 jours", "entier"),
+            new ColonneRapport("de_91_a_180_jours", "Demandes ayant attendu de 91 à 180 jours", "entier"),
+            new ColonneRapport("de_181_a_365_jours", "Demandes ayant attendu de 181 à 365 jours", "entier"),
+            new ColonneRapport("plus_de_365_jours", "Demandes ayant attendu plus de 365 jours", "entier"),
+            new ColonneRapport("statistique_ciblee", "Statistique comparée à la cible : MOYENNE, MEDIANE ou "
+                    + "PERCENTILE_90; vide si la cible est à fixer", "texte"),
+            new ColonneRapport("cible", "Cible en vigueur à la date, en jours; vide si elle est à fixer", "décimal"),
+            new ColonneRapport("ecart", "Statistique ciblée moins la cible, en jours, signée; vide sans cible",
+                    "décimal"),
+            new ColonneRapport("statut_cible", "ATTEINTE, NON_ATTEINTE, SANS_MESURE ou A_FIXER", "texte"))),
+
     PARC(Modules.OBJETS_CONNECTES, "parc", "État du parc d'appareils",
             "Répartition des appareils par famille et par état, et rotation constatée.", List.of(
             new ColonneRapport("famille", "Famille d'appareil", "texte"),

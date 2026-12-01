@@ -24,7 +24,11 @@
         },
         {
           "titre": "See the detail",
-          "texte": "On reports that offer it (request turnaround times), a row's “Detail” lists the requests it counts, with the patient, the team and the turnaround time, and opens each request. The list shows only the requests you would see in the request queue, and viewing it is recorded in the log."
+          "texte": "On reports that offer it (request turnaround times, patients waiting for a first service), a row's “Detail” lists the requests it counts, with the patient, the team and the turnaround or waiting time, and opens each request. The list shows only the requests you would see in the request queue, and viewing it is recorded in the log."
+        },
+        {
+          "titre": "Santé Québec targets",
+          "texte": "Below the reports, “Santé Québec targets” follows, on the chosen date, the patients waiting for a first service and the waiting time (ongoing, and elapsed until the first service over the last 30 days), each compared with the institution's target: the target, the signed gap and the status are written out in full. Waiting starts when the request is received and ends at its first intervention, or when it is closed without service. No target is delivered: clinical management declares each one (indicator, statistic, scope, value, validity period, source); a new version prevails over the days it covers and the previous one stays in the history. The breakdown by program-service, service and priority, and the detail by patient, are in the reports “Patients waiting for a first service” and “Waiting time for a first service”."
         },
         {
           "titre": "If something goes wrong",

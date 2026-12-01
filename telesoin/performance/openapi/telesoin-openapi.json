@@ -567,6 +567,38 @@
     },
     "type": "object"
    },
+   "CommandeCible": {
+    "properties": {
+     "au": {
+      "format": "date",
+      "type": "string"
+     },
+     "cible": {
+      "type": "number"
+     },
+     "du": {
+      "format": "date",
+      "type": "string"
+     },
+     "indicateur": {
+      "type": "string"
+     },
+     "niveau": {
+      "type": "string"
+     },
+     "source": {
+      "type": "string"
+     },
+     "statistique": {
+      "type": "string"
+     },
+     "valeur": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
    "CommandeConsigne": {
     "properties": {
      "categorie": {
@@ -9304,6 +9336,39 @@
     },
     "type": "object"
    },
+   "VueCibles": {
+    "properties": {
+     "aujourdHui": {
+      "format": "date",
+      "type": "string"
+     },
+     "indicateurs": {
+      "items": {
+       "$ref": "#/components/schemas/VueIndicateur"
+      },
+      "type": "array"
+     },
+     "peutDeclarer": {
+      "type": "boolean"
+     },
+     "regroupements": {
+      "additionalProperties": {
+       "items": {
+        "$ref": "#/components/schemas/VueChoix"
+       },
+       "type": "array"
+      },
+      "type": "object"
+     },
+     "versions": {
+      "items": {
+       "$ref": "#/components/schemas/VueVersion"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   },
    "VueCleDuDestinataire": {
     "properties": {
      "algorithme": {
@@ -12551,6 +12616,26 @@
       "type": "string"
      },
      "seconde": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "VueIndicateur": {
+    "properties": {
+     "code": {
+      "type": "string"
+     },
+     "rapport": {
+      "type": "string"
+     },
+     "statistiques": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "unite": {
       "type": "string"
      }
     },
@@ -33986,6 +34071,54 @@
     },
     "tags": [
      "tableaux-de-bord-controller"
+    ]
+   }
+  },
+  "/api/rapports/cibles": {
+   "get": {
+    "operationId": "consulter_26",
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VueCibles"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "cibles-d-indicateurs-controller"
+    ]
+   },
+   "post": {
+    "operationId": "declarer_7",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CommandeCible"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VueCibles"
+        }
+       }
+      },
+      "description": "Created"
+     }
+    },
+    "tags": [
+     "cibles-d-indicateurs-controller"
     ]
    }
   },

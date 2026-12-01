@@ -136,6 +136,28 @@ function echapper(texte: string): string {
   return texte.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+// ——— Cibles de Santé Québec (addenda no 1, réponse 33; ADR-0175) ———
+
+function cartesDesCibles(page: Page): Locator {
+  return page.getByRole('region', { name: 'Cibles de Santé Québec' });
+}
+
+/** La ligne du suivi à la date qui porte cet indicateur. */
+function ligneDuSuivi(page: Page, indicateur: string | RegExp): Locator {
+  return cartesDesCibles(page).getByRole('region', { name: /Suivi des cibles de l'établissement au/ })
+    .getByRole('row').filter({ hasText: indicateur });
+}
+
+async function declarerUneCible(page: Page, champs: Readonly<Record<string, string>>): Promise<void> {
+  const carte = cartesDesCibles(page);
+  if (champs['indicateur']) await carte.getByLabel('Indicateur', { exact: true }).selectOption({ label: champs['indicateur'] });
+  if (champs['statistique']) await carte.getByLabel('Statistique', { exact: true }).selectOption({ label: champs['statistique'] });
+  await carte.getByLabel('Valeur de la cible').fill(champs['cible'] ?? '');
+  await carte.getByLabel('Valide du').fill(champs['du'] ?? '');
+  if (champs['source']) await carte.getByLabel('Source', { exact: true }).fill(champs['source']);
+  await bouton(carte, 'Déclarer la cible').click();
+}
+
 /** Un compte non habilité n'atteint pas l'écran : il est renvoyé ailleurs, sur un écran lui-même accessible. */
 async function verifierLAccesRefuse(page: Page, cas: Cas): Promise<void> {
   await ouvrir(page, cas);
@@ -547,6 +569,24 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
     await verifierLEtat(page, cas, 'délais d’un territoire');
   },
 
+  'EF-2.3-4': async (page, cas) => {
+    // Addenda no 1, réponse 33 (ADR-0175) : la durée de l'attente d'un premier service, comparée à la cible fixée.
+    const ecoulee = ligneDuSuivi(page, /Attente écoulée/);
+    await expect(ecoulee).toContainText(attendu(cas, 'mesure'));
+    await expect(ecoulee).toContainText(attendu(cas, 'aFixer'));
+    await verifierLEtat(page, cas, 'durée à fixer');
+    await declarerUneCible(page, { indicateur: valeur(cas, 'indicateur'), statistique: valeur(cas, 'statistique'),
+      cible: valeur(cas, 'cible'), du: valeur(cas, 'du') });
+    await expect(messages(page)).toContainText(attendu(cas, 'declaree'));
+    await expect(ecoulee).toContainText(attendu(cas, 'cible'));
+    await expect(ecoulee).toContainText(attendu(cas, 'ecart'));
+    await expect(ecoulee).toContainText(attendu(cas, 'statut'));
+    await verifierLEtat(page, cas, 'durée comparée à la cible');
+    await page.getByRole('button', { name: new RegExp(`^${echapper(valeur(cas, 'rapport'))}`) }).click();
+    await expect(page.getByRole('columnheader', { name: attendu(cas, 'tranche') })).toBeVisible();
+    await verifierLEtat(page, cas, 'rapport de la durée produit');
+  },
+
   // 2.4 — Orientation
   'EF-2.4-1': async (page, cas) => {
     await bouton(page, 'Orienter').click();
@@ -621,6 +661,25 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
     await bouton(page, 'Confirmer la sortie').click();
     await expect(page.getByText(attendu(cas, 'vide'))).toBeVisible();
     await verifierLEtat(page, cas, 'liste vide');
+  },
+
+  'EF-2.5-5': async (page, cas) => {
+    // Addenda no 1, réponse 33 (ADR-0175) : les usagers en attente d'un premier service, comparés à la cible fixée.
+    const usagers = ligneDuSuivi(page, "Usagers en attente d'un premier service");
+    await expect(usagers).toContainText(attendu(cas, 'mesure'));
+    await expect(usagers).toContainText(attendu(cas, 'aFixer'));
+    await verifierLEtat(page, cas, 'cible à fixer');
+    await declarerUneCible(page, { cible: valeur(cas, 'negative'), du: valeur(cas, 'du') });
+    await expect(messages(page)).toContainText(refus(cas));
+    await verifierLEtat(page, cas, 'cible négative refusée');
+    await declarerUneCible(page, { cible: valeur(cas, 'cible'), du: valeur(cas, 'du'), source: valeur(cas, 'source') });
+    await expect(messages(page)).toContainText(attendu(cas, 'declaree'));
+    await expect(usagers).toContainText(attendu(cas, 'ecart'));
+    await expect(usagers).toContainText(attendu(cas, 'statut'));
+    const versions = cartesDesCibles(page).getByRole('region', { name: /Versions des cibles/ });
+    await expect(versions).toContainText(valeur(cas, 'source'));
+    await expect(versions).toContainText(attendu(cas, 'etat'));
+    await verifierLEtat(page, cas, 'cible déclarée');
   },
 
   // 2.6 — I-CLSC

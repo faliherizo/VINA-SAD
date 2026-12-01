@@ -35,6 +35,7 @@ import { simulerLaChronologieDuDossier } from './chronologie-du-dossier-simulee'
 import { simulerLExportDuDossier } from './export-du-dossier-simule';
 import { simulerLesPlansDIntervention } from './plans-d-intervention-simule';
 import { simulerLesRapportsEtLesVues } from './rapports-et-vues-simules';
+import { simulerLesCiblesDeSanteQuebec } from './cibles-simulees';
 import { simulerLeSocleOrganisationnel } from './socle-organisationnel-simule';
 
 import cohorte from '../donnees/cohorte.json' with { type: 'json' };
@@ -731,7 +732,8 @@ const MODULES_DECLARES: readonly string[] = [
 /** Fonctionnalités retirables que les modules déclarent (US-567), offertes par défaut. */
 const FONCTIONNALITES_DECLAREES: readonly string[] = [
   'communication.messagerieUsager', 'rapports.activiteClinique', 'rapports.adhesion', 'rapports.alertes',
-  'rapports.delaisDesDemandes', 'rapports.parc', 'rapports.utilisation',
+  'rapports.delaisDesDemandes', 'rapports.usagersEnAttentePremierService', 'rapports.dureeAttentePremierService',
+  'rapports.parc', 'rapports.utilisation',
 ];
 
 /**
@@ -2779,6 +2781,8 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
   // Lot K1 (critères 11.2 à 11.4) : rapports filtrés et triés, vues enregistrées, détail, dictionnaires.
   // Après la route générale du catalogue et celle des référentiels, qu'elles précisent.
   await simulerLesRapportsEtLesVues(page);
+  // Addenda 1, Q33 (ADR-0175) : cibles de Santé Québec, leurs deux rapports et leur détail.
+  await simulerLesCiblesDeSanteQuebec(page);
   // Critère 6.9 (ADR-0084) : la réconciliation des saisies de terrain en conflit, ouverte depuis sa tâche.
   await simulerLaReconciliation(page);
   // Critère 1.2 (ADR-0087) : les libellés de l'interface, surchargés par l'établissement et relus par la coquille.

@@ -285,6 +285,8 @@ public class ConfigurationRoles {
                         APPAREILS_CONSULTER, PARC_CONSULTER, PARC_COMPTER, CATALOGUE, RAPPORTS_PRODUIRE, RAPPORTS_CONSULTER,
                         EXTRAIRE, VOLUMETRIE, UTILISATION, LICENCES, CONSOLE, FICHES_CONSULTER, CONSIGNES_CONSULTER,
                         CONSIGNES_GERER, PLANS_CONSULTER, PIECES_CONSULTER, "rapports.detail.consulter", "rapports.vues.partager",
+                        // Addenda 1, Q33 (ADR-0175) : les cibles de Santé Québec, fixées par le pilotage.
+                        "rapports.cibles.gerer",
                         DICTIONNAIRE_DE_DONNEES, DICTIONNAIRE_DES_INTERVENTIONS, CONSTRUIRE_DES_RAPPORTS, CHRONOLOGIE,
                         EXPORT_DU_DOSSIER,
                         // ADR-0056 : le ciblage des types de plan, comme celui des formulaires.

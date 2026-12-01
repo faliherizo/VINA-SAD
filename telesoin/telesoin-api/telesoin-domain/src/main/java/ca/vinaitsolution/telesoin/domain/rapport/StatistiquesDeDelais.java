@@ -30,7 +30,8 @@ public record StatistiquesDeDelais(int nombre, BigDecimal moyenneHeures, BigDeci
                 heures(percentile(secondes, 0.75)), heures(percentile(secondes, 0.9)));
     }
 
-    private static double percentile(List<Long> triees, double fraction) {
+    /** Percentile interpolé d'une série triée et non vide, partagé avec {@link StatistiquesDAttente}. */
+    static double percentile(List<Long> triees, double fraction) {
         double position = fraction * (triees.size() - 1);
         int bas = (int) Math.floor(position);
         int haut = (int) Math.ceil(position);

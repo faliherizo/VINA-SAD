@@ -319,6 +319,8 @@ class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
         assertThat(texte(paquet, "donnees/vue_de_rapport.csv")).contains("vue-" + marqueIci).doesNotContain(marqueVoisin);
         assertThat(texte(paquet, "donnees/vue_de_rapport_filtre.csv")).contains("filtre-" + marqueIci);
         assertThat(texte(paquet, "donnees/dictionnaire_entree.csv")).contains("definition-" + marqueIci);
+        // Addenda 1, Q33 (216, ADR-0175) : les cibles de Santé Québec partent avec l'établissement.
+        assertThat(texte(paquet, "donnees/cible_indicateur.csv")).contains("source-" + marqueIci);
         assertThat(texte(paquet, "donnees/dictionnaire_correspondance.csv")).contains("code-" + marqueIci)
                 .doesNotContain(marqueVoisin);
         assertThat(texte(paquet, "dictionnaire.csv")).contains("vue_de_rapport", "dictionnaire_correspondance");

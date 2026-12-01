@@ -24,7 +24,8 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Détail des délais des demandes (critère 11.2 du Devis, ADR-0034) : les demandes qu'une ligne du rapport
+ * Détail des délais des demandes (critère 11.2 du Devis, ADR-0034), et des usagers en attente d'un premier service
+ * (addenda 1, Q33; ADR-0175) : les demandes qu'une ligne du rapport
  * {@link TypeRapport#DELAIS_DES_DEMANDES} compte, avec la date du jalon et le délai de chacune.
  *
  * <p>Mêmes faits et mêmes filtres que {@link DelaisDesDemandesJdbc} — période de réception, territoire
@@ -43,9 +44,11 @@ public class DetailDesRapportsJdbc implements DepotDetailDesRapports {
             "RECEPTION_PRISE_EN_CHARGE", JALON + "e.nature = 'TRANSITION' and e.nature_etat = 'EN_COURS')");
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final IndicateursDAttenteDeLEtablissement attente;
 
-    public DetailDesRapportsJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DetailDesRapportsJdbc(NamedParameterJdbcTemplate jdbc, IndicateursDAttenteDeLEtablissement attente) {
         this.jdbc = jdbc;
+        this.attente = attente;
     }
 
     @Override
@@ -53,6 +56,10 @@ public class DetailDesRapportsJdbc implements DepotDetailDesRapports {
     public List<LigneDeDetail> detail(ContexteAutorisation contexte, DetailOffert offert,
                                       PortefeuilleRapport portefeuille, Map<String, String> ligne,
                                       PorteeDeLecture portee) {
+        if (offert.type() == TypeRapport.USAGERS_EN_ATTENTE_PREMIER_SERVICE) {
+            // Addenda 1, Q33 (ADR-0175) : le domaine relit les demandes que la ligne compte, bornées à la portée.
+            return attente.detail(contexte, portefeuille, ligne, portee);
+        }
         if (offert.type() != TypeRapport.DELAIS_DES_DEMANDES) {
             throw new RegleMetierViolee("Le rapport « %s » n'offre pas de détail.".formatted(offert.type().code()));
         }

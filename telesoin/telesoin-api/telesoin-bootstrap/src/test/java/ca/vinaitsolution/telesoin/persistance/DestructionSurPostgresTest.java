@@ -327,6 +327,8 @@ class DestructionSurPostgresTest extends SurPostgresReel {
         assertThat(lignes("vue_de_rapport_filtre", "etablissement", ici.code())).isOne();
         assertThat(lignes("dictionnaire_entree", "etablissement", ici.code())).isEqualTo(2);
         assertThat(lignes("dictionnaire_correspondance", "etablissement", ici.code())).isEqualTo(2);
+        assertThat(lignes("cible_indicateur", "etablissement", ici.code()))
+                .as("une cible ne nomme aucun usager : la destruction ciblée la laisse").isEqualTo(2);
         for (String table : java.util.List.of("plan_intervention", "plan_intervention_version",
                 "plan_intervention_element", "plan_intervention_responsable")) {
             assertThat(lignes(table, "usager_id", vise)).as("plan détruit, verrous en ajout seul compris : " + table)
@@ -719,6 +721,9 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         // avec l'établissement seul — aucune ligne n'y nomme un usager.
                         "horaire_type", "horaire_type_quart", "horaire_type_pause", "horaire_type_secteur",
                         "horaire_exception", "horaire_exception_plage", "absence_intervenant",
+                        // Addenda 1, Q33 (216, ADR-0175) : cibles de Santé Québec, effacées avec l'établissement
+                        // seul — aucune ne nomme un usager.
+                        "cible_indicateur",
                         // Lot A3 (079) : retraits de versions en ajout seul, saisies closes figées.
                         "questionnaire_retrait", "formulaire_saisie",
                         // Lot TI 12 (083) : accès de soutien, décisions et actes, effacés avec l'établissement seulement.

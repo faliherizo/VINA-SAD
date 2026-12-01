@@ -4,11 +4,13 @@ import ca.vinaitsolution.telesoin.application.dictionnaire.GererLeDictionnaireDe
 import ca.vinaitsolution.telesoin.application.plateforme.GardeDesFonctionnalites;
 import ca.vinaitsolution.telesoin.application.rapport.ConsulterLeDictionnaireDeDonnees;
 import ca.vinaitsolution.telesoin.application.rapport.ForerUnIndicateur;
+import ca.vinaitsolution.telesoin.application.rapport.GererLesCiblesDIndicateurs;
 import ca.vinaitsolution.telesoin.application.rapport.GererLesVuesEnregistrees;
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.domain.dictionnaire.DepotDictionnaire;
 import ca.vinaitsolution.telesoin.domain.organisation.DepotOrganisation;
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
+import ca.vinaitsolution.telesoin.domain.rapport.DepotCiblesDIndicateurs;
 import ca.vinaitsolution.telesoin.domain.rapport.DepotDetailDesRapports;
 import ca.vinaitsolution.telesoin.domain.rapport.DepotVuesEnregistrees;
 import ca.vinaitsolution.telesoin.domain.rapport.DictionnaireDeDonnees;
@@ -46,5 +48,13 @@ public class ConfigurationRapportsEtDictionnaires {
     public GererLeDictionnaireDesInterventions gererLeDictionnaireDesInterventions(
             DepotDictionnaire depot, ConsulterLesReferentiels referentiels, CalendrierDesEtablissements calendrier) {
         return new GererLeDictionnaireDesInterventions(depot, referentiels, calendrier, UUID::randomUUID);
+    }
+
+    /** Addenda 1, Q33 (ADR-0175) : les cibles de Santé Québec, fixées par l'établissement. */
+    @Bean
+    public GererLesCiblesDIndicateurs gererLesCiblesDIndicateurs(DepotCiblesDIndicateurs depot,
+                                                                 ConsulterLesReferentiels referentiels,
+                                                                 CalendrierDesEtablissements calendrier) {
+        return new GererLesCiblesDIndicateurs(depot, referentiels, calendrier, UUID::randomUUID);
     }
 }
