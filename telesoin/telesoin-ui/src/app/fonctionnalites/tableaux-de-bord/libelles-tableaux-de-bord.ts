@@ -60,4 +60,5 @@ export const LIBELLES_TABLEAUX_DE_BORD = {
   'ecran.tableaux-de-bord.tableau-ouvert': 'Tableau « {{tableau}} » ouvert et rafraîchi.',
   'ecran.tableaux-de-bord.tableau-supprime': 'Tableau « {{tableau}} » supprimé.',
   'ecran.tableaux-de-bord.nouveau-tableau-vide': 'Nouveau tableau, vide.',
+  'ecran.tableaux-de-bord.filtree-par': 'Filtrée par : {{filtres}}',
 } as const;

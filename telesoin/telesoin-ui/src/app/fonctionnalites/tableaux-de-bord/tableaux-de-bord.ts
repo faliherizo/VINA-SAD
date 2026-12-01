@@ -8,9 +8,13 @@ import { Notifications } from '../../noyau/notifications';
 import {
   CatalogueAnalytique,
   ColonneDuCatalogue,
+  FiltreSaisi,
+  LIBELLES_DES_COMPARAISONS,
   Partage,
   ServiceConstructeurDeRapports,
 } from '../rapports/service-constructeur-de-rapports';
+import { FiltresDeLaVue } from '../rapports/filtres-de-la-vue';
+import { LIBELLES_SERVICE_CONSTRUCTEUR_DE_RAPPORTS } from '../rapports/libelles-service-constructeur-de-rapports';
 import { GraphiqueAnalytique } from './graphique-analytique';
 import { LIBELLES_SERVICE_TABLEAUX_DE_BORD } from './libelles-service-tableaux-de-bord';
 import { LIBELLES_TABLEAUX_DE_BORD } from './libelles-tableaux-de-bord';
@@ -48,7 +52,7 @@ interface TuileAffichee {
 @Component({
   selector: 'ts-tableaux-de-bord',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DateRegionale, GraphiqueAnalytique],
+  imports: [DateRegionale, FiltresDeLaVue, GraphiqueAnalytique],
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
@@ -149,6 +153,9 @@ interface TuileAffichee {
               </div>
             }
 
+            <!-- Critère 11.3 : les filtres d'une tuile, saisis comme au constructeur de rapports. -->
+            <ts-filtres-de-la-vue [vue]="choisie" prefixe="tdb-filtre" [(filtres)]="filtres" />
+
             <div class="ts-champ">
               <label class="ts-champ__intitule" for="tdb-titre">{{ t('ecran.tableaux-de-bord.titre-de-la-tuile') }}</label>
               <input id="tdb-titre" class="ts-champ__controle" maxlength="120" [value]="titre()"
@@ -201,6 +208,9 @@ interface TuileAffichee {
               @for (affichee of tuiles(); track $index; let rang = $index) {
                 <li class="tuile">
                   <h3 [id]="'tdb-tuile-' + rang">{{ affichee.tuile.titre }}</h3>
+                  @if (affichee.tuile.graphique.filtres.length > 0) {
+                    <p class="aide">{{ t('ecran.tableaux-de-bord.filtree-par', { filtres: resumeDesFiltres(affichee.tuile) }) }}</p>
+                  }
                   @if (affichee.donnees; as donnees) {
                     <ts-graphique-analytique [donnees]="donnees" [titre]="affichee.tuile.titre" [mesure]="libelleDeMesure(affichee.tuile)"
                                              [regroupement]="affichee.tuile.graphique.regroupement?.colonne ?? ''" [identifiant]="'tdb-tuile-' + rang" />
@@ -315,6 +325,7 @@ interface TuileAffichee {
 })
 export class TableauxDeBord implements OnInit {
   protected readonly t = libellesDeLEcran({ ...LIBELLES_TABLEAUX_DE_BORD, ...LIBELLES_SERVICE_TABLEAUX_DE_BORD });
+  private readonly comparaisons = LIBELLES_DES_COMPARAISONS(libellesDeLEcran(LIBELLES_SERVICE_CONSTRUCTEUR_DE_RAPPORTS));
   private readonly catalogues = inject(ServiceConstructeurDeRapports);
   private readonly service = inject(ServiceTableauxDeBord);
   private readonly notifications = inject(Notifications);
@@ -336,6 +347,7 @@ export class TableauxDeBord implements OnInit {
   protected readonly colonneRegroupee = signal('');
   protected readonly granularite = signal<Granularite>('VALEUR');
   protected readonly titre = signal('');
+  protected readonly filtres = signal<readonly FiltreSaisi[]>([]);
   protected readonly apercu = signal<TuileAffichee | null>(null);
   protected readonly tuiles = signal<readonly TuileAffichee[]>([]);
   protected readonly tableaux = signal<readonly TableauEnregistre[]>([]);
@@ -365,7 +377,7 @@ export class TableauxDeBord implements OnInit {
     mesure: { agregat: this.agregat(), colonne: this.agregat() === 'COMPTE' ? null : this.colonneMesuree() || null },
     regroupement: this.type() === 'INDICATEUR' || !this.colonneRegroupee() ? null
       : { colonne: this.colonneRegroupee(), granularite: this.regroupementDate() ? this.granularite() : 'VALEUR' },
-    filtres: [],
+    filtres: this.filtres(),
   }));
   protected readonly complet = computed(() => graphiqueComplet(this.graphique(), this.vueChoisie()));
   protected readonly titreAffiche = computed(() => this.titre().trim() || this.libellesDesTypes[this.type()]);
@@ -391,6 +403,7 @@ export class TableauxDeBord implements OnInit {
     this.vue.set(nom);
     this.colonneMesuree.set('');
     this.colonneRegroupee.set('');
+    this.filtres.set([]);
     this.apercu.set(null);
     this.ajusterLAgregat();
   }
@@ -413,6 +426,13 @@ export class TableauxDeBord implements OnInit {
   protected choisirLeRegroupement(colonne: string): void {
     this.colonneRegroupee.set(colonne);
     this.granularite.set(this.regroupementDate() ? 'MOIS' : 'VALEUR');
+  }
+
+  /** Ce que la tuile retient des lignes de sa vue, lu sous son titre : « heures au moins 2 · annulee égal faux ». */
+  protected resumeDesFiltres(tuile: Tuile): string {
+    return tuile.graphique.filtres
+      .map((filtre) => `${filtre.colonne} ${this.comparaisons[filtre.operateur]} ${filtre.valeur}`)
+      .join(' · ');
   }
 
   protected libelleDeMesure(tuile: Tuile): string {

@@ -142,6 +142,30 @@ describe('Tableaux de bord analytiques', () => {
     expect(element('#titre-tableau').textContent).toContain('Suivi');
   });
 
+  it('critère 11.3 : une tuile se filtre comme un rapport; le filtre part au serveur et se lit sous son titre', async () => {
+    await ouvrir();
+    choisir('#tdb-vue', 'demandes');
+    choisir('#tdb-regroupement', 'etat');
+    saisir('#tdb-titre', 'Longues attentes');
+    bouton('Ajouter un filtre').click();
+    fixture.detectChanges();
+    choisir('#tdb-filtre-colonne-0', 'heures');
+    expect(element<HTMLInputElement>('#tdb-filtre-valeur-0').getAttribute('inputmode')).toBe('decimal');
+    expect(bouton('Afficher l’aperçu').disabled).withContext('un filtre sans valeur n’est pas complet').toBeTrue();
+    saisir('#tdb-filtre-valeur-0', '48');
+
+    bouton('Ajouter au tableau').click();
+    const lecture = http.expectOne(urlApi('/api/rapports/analytique/graphique'));
+    expect(lecture.request.body.filtres).toEqual([{ colonne: 'heures', operateur: 'AU_MOINS', valeur: '48' }]);
+    lecture.flush(GRAPHIQUE);
+    await stabiliser();
+    expect(racine().querySelector('.grille .tuile')!.textContent).toContain('Filtrée par : heures');
+    expect(racine().querySelector('.grille .tuile')!.textContent).toContain('48');
+
+    choisir('#tdb-vue', 'textes');
+    expect(racine().querySelector('#tdb-filtre-colonne-0')).withContext('une autre vue vide les filtres').toBeNull();
+  });
+
   it('une courbe mensuelle sur une colonne datée, une moyenne sur une colonne numérique', async () => {
     await ouvrir();
     choisir('#tdb-vue', 'demandes');
@@ -313,6 +337,9 @@ describe('Règles de forme d’un graphique (ADR-0139)', () => {
     expect(graphiqueComplet({ ...base, type: 'INDICATEUR' }, VUE)).toBeFalse();
     expect(graphiqueComplet({ ...base, type: 'INDICATEUR', regroupement: null }, VUE)).toBeTrue();
     expect(graphiqueComplet({ ...base, type: 'ANNEAU', mesure: { agregat: 'MOYENNE', colonne: 'h' } }, VUE)).toBeFalse();
+    expect(graphiqueComplet({ ...base, filtres: [{ colonne: 'etat', operateur: 'EGAL', valeur: ' ' }] }, VUE)).toBeFalse();
+    expect(graphiqueComplet({ ...base, filtres: [{ colonne: '', operateur: 'EGAL', valeur: 'x' }] }, VUE)).toBeFalse();
+    expect(graphiqueComplet({ ...base, filtres: [{ colonne: 'etat', operateur: 'EGAL', valeur: 'x' }] }, VUE)).toBeTrue();
   });
 
   it('les libellés livrés des listes codées', () => {

@@ -7,18 +7,15 @@ import { Notifications } from '../../noyau/notifications';
 import {
   Apercu,
   CatalogueAnalytique,
-  ColonneDuCatalogue,
-  Comparaison,
   Definition,
   FiltreSaisi,
-  LIBELLES_DES_COMPARAISONS,
   Partage,
   RapportEnregistre,
   ServiceConstructeurDeRapports,
-  VueDuCatalogue,
   definitionComplete,
 } from './service-constructeur-de-rapports';
 import { libellesDeLEcran } from '../../noyau/libelles';
+import { FiltresDeLaVue } from './filtres-de-la-vue';
 import { LIBELLES_CONSTRUCTEUR_DE_RAPPORTS } from './libelles-constructeur-de-rapports';
 import { LIBELLES_SERVICE_CONSTRUCTEUR_DE_RAPPORTS } from './libelles-service-constructeur-de-rapports';
 
@@ -30,7 +27,7 @@ import { LIBELLES_SERVICE_CONSTRUCTEUR_DE_RAPPORTS } from './libelles-service-co
 @Component({
   selector: 'ts-constructeur-de-rapports',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DateRegionale],
+  imports: [DateRegionale, FiltresDeLaVue],
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
@@ -77,55 +74,7 @@ import { LIBELLES_SERVICE_CONSTRUCTEUR_DE_RAPPORTS } from './libelles-service-co
               </ul>
             </fieldset>
 
-            <fieldset class="groupe">
-              <legend>{{ t('ecran.constructeur-de-rapports.filtres') }}</legend>
-              @for (filtre of filtres(); track $index; let rang = $index) {
-                <div class="filtre">
-                  <div class="ts-champ">
-                    <label class="ts-champ__intitule" for="filtre-colonne-{{ rang }}">{{ t('ecran.constructeur-de-rapports.colonne-du-filtre', { rang: rang + 1 }) }}</label>
-                    <select id="filtre-colonne-{{ rang }}" class="ts-champ__controle" [value]="filtre.colonne"
-                            (change)="changerLeFiltre(rang, { colonne: $any($event.target).value })">
-                      @for (colonne of choisie.colonnes; track colonne.nom) {
-                        <option [value]="colonne.nom">{{ colonne.nom }}</option>
-                      }
-                    </select>
-                  </div>
-                  <div class="ts-champ">
-                    <label class="ts-champ__intitule" for="filtre-comparaison-{{ rang }}">{{ t('ecran.constructeur-de-rapports.comparaison-du-filtre', { rang: rang + 1 }) }}</label>
-                    <select id="filtre-comparaison-{{ rang }}" class="ts-champ__controle" [value]="filtre.operateur"
-                            (change)="changerLeFiltre(rang, { operateur: $any($event.target).value })">
-                      @for (comparaison of comparaisonsDe(choisie, filtre.colonne); track comparaison) {
-                        <option [value]="comparaison">{{ libelles[comparaison] }}</option>
-                      }
-                    </select>
-                  </div>
-                  <div class="ts-champ">
-                    <label class="ts-champ__intitule" for="filtre-valeur-{{ rang }}">{{ t('ecran.constructeur-de-rapports.valeur-du-filtre', { rang: rang + 1 }) }}</label>
-                    @if (natureDe(choisie, filtre.colonne) === 'BOOLEEN') {
-                      <select id="filtre-valeur-{{ rang }}" class="ts-champ__controle" [value]="filtre.valeur"
-                              (change)="changerLeFiltre(rang, { valeur: $any($event.target).value })">
-                        <option value="">{{ t('ecran.constructeur-de-rapports.choisir') }}</option>
-                        <option value="vrai">{{ t('ecran.constructeur-de-rapports.vrai') }}</option>
-                        <option value="faux">{{ t('ecran.constructeur-de-rapports.faux') }}</option>
-                      </select>
-                    } @else {
-                      <input id="filtre-valeur-{{ rang }}" class="ts-champ__controle" maxlength="200"
-                             [type]="typeDeSaisie(choisie, filtre.colonne)" [value]="filtre.valeur"
-                             [attr.inputmode]="natureDe(choisie, filtre.colonne) === 'NOMBRE' ? 'decimal' : null"
-                             (input)="changerLeFiltre(rang, { valeur: $any($event.target).value })" />
-                    }
-                  </div>
-                  <button type="button" class="ts-bouton ts-bouton--discret retirer" (click)="retirerLeFiltre(rang)">
-                    {{ t('ecran.constructeur-de-rapports.retirer-le-filtre', { rang: rang + 1 }) }}
-                  </button>
-                </div>
-              } @empty {
-                <p class="aide">{{ t('ecran.constructeur-de-rapports.aucun-filtre-toutes-les-lignes-de-la-vue') }}</p>
-              }
-              <button type="button" class="ts-bouton" (click)="ajouterUnFiltre()" [disabled]="filtres().length >= 10">
-                {{ t('ecran.constructeur-de-rapports.ajouter-un-filtre') }}
-              </button>
-            </fieldset>
+            <ts-filtres-de-la-vue [vue]="choisie" [(filtres)]="filtres" />
 
             <label class="case">
               <input type="checkbox" [checked]="compter()" (change)="compter.set($any($event.target).checked)" />
@@ -319,18 +268,6 @@ import { LIBELLES_SERVICE_CONSTRUCTEUR_DE_RAPPORTS } from './libelles-service-co
       overflow-wrap: anywhere;
     }
 
-    .filtre {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--ts-espace-3);
-      align-items: flex-end;
-    }
-
-    .filtre .ts-champ {
-      flex: 1 1 12rem;
-      min-width: 0;
-    }
-
     .actions,
     .boutons {
       display: flex;
@@ -373,7 +310,6 @@ export class ConstructeurDeRapports implements OnInit {
   private readonly notifications = inject(Notifications);
   private readonly contexte = inject(ContexteUtilisateur);
 
-  protected readonly libelles = LIBELLES_DES_COMPARAISONS(this.t);
   protected readonly catalogue = signal<CatalogueAnalytique | null>(null);
   protected readonly erreur = signal(false);
   protected readonly inactif = signal<string | null>(null);
@@ -431,48 +367,6 @@ export class ConstructeurDeRapports implements OnInit {
       retenues.delete(colonne);
     }
     this.colonnes.set(ordre.filter((nom) => retenues.has(nom)));
-  }
-
-  protected ajouterUnFiltre(): void {
-    const premiere = this.vueChoisie()?.colonnes[0];
-    if (!premiere) {
-      return;
-    }
-    this.filtres.update((filtres) => [...filtres, { colonne: premiere.nom, operateur: premiere.comparaisons[0]!, valeur: '' }]);
-  }
-
-  protected retirerLeFiltre(rang: number): void {
-    this.filtres.update((filtres) => filtres.filter((_, indice) => indice !== rang));
-  }
-
-  protected changerLeFiltre(rang: number, changement: Partial<FiltreSaisi>): void {
-    const vue = this.vueChoisie();
-    this.filtres.update((filtres) =>
-      filtres.map((filtre, indice) => {
-        if (indice !== rang) {
-          return filtre;
-        }
-        const nouveau = { ...filtre, ...changement };
-        if (changement.colonne && vue) {
-          const admises = this.comparaisonsDe(vue, changement.colonne);
-          return { ...nouveau, operateur: admises.includes(nouveau.operateur) ? nouveau.operateur : admises[0]!, valeur: '' };
-        }
-        return nouveau;
-      }),
-    );
-  }
-
-  protected comparaisonsDe(vue: VueDuCatalogue, colonne: string): readonly Comparaison[] {
-    return this.colonneDe(vue, colonne)?.comparaisons ?? [];
-  }
-
-  protected natureDe(vue: VueDuCatalogue, colonne: string): string {
-    return this.colonneDe(vue, colonne)?.nature ?? 'TEXTE';
-  }
-
-  protected typeDeSaisie(vue: VueDuCatalogue, colonne: string): string {
-    const nature = this.natureDe(vue, colonne);
-    return nature === 'DATE' || nature === 'INSTANT' ? 'date' : 'text';
   }
 
   protected async afficher(): Promise<void> {
@@ -549,10 +443,6 @@ export class ConstructeurDeRapports implements OnInit {
     } catch {
       // Le refus du serveur est affiché par l'intercepteur.
     }
-  }
-
-  private colonneDe(vue: VueDuCatalogue, colonne: string): ColonneDuCatalogue | undefined {
-    return vue.colonnes.find((candidate) => candidate.nom === colonne);
   }
 
   private async rechargerLesEnregistres(): Promise<void> {

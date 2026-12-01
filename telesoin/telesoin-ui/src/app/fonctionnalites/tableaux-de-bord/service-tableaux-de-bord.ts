@@ -91,7 +91,8 @@ export function graphiqueComplet(graphique: SaisieDeGraphique, vue: VueDuCatalog
   const regroupementOk = graphique.type === 'INDICATEUR' ? graphique.regroupement === null
     : !!graphique.regroupement?.colonne;
   const anneauOk = graphique.type !== 'ANNEAU' || ['COMPTE', 'SOMME'].includes(graphique.mesure.agregat);
-  return mesureOk && regroupementOk && anneauOk;
+  const filtresOk = graphique.filtres.every((filtre) => filtre.colonne !== '' && filtre.valeur.trim() !== '');
+  return mesureOk && regroupementOk && anneauOk && filtresOk;
 }
 
 /**
