@@ -75,26 +75,32 @@ public record SyntheseClinique(
     public SyntheseClinique {
         Objects.requireNonNull(identifiant, "L'identifiant de la synthèse est obligatoire.");
         if (usager == null || etablissement == null) {
-            throw new RegleMetierViolee("Une synthèse porte toujours son usager et son établissement.");
+            throw new RegleMetierViolee("refus.domaine.interpretation.synthese-porte-toujours-usager-etablissement",
+                    "Une synthèse porte toujours son usager et son établissement.");
         }
         if (declencheur == null) {
-            throw new RegleMetierViolee("Une synthèse dit ce qui l'a demandée.");
+            throw new RegleMetierViolee("refus.domaine.interpretation.synthese-dit-qui-demandee",
+                    "Une synthèse dit ce qui l'a demandée.");
         }
         if (redigeeA == null || fenetreDebut == null || fenetreFin == null) {
-            throw new RegleMetierViolee("Une synthèse porte son heure de rédaction et la fenêtre lue.");
+            throw new RegleMetierViolee("refus.domaine.interpretation.synthese-porte-heure-redaction-fenetre-lue",
+                    "Une synthèse porte son heure de rédaction et la fenêtre lue.");
         }
         if (fenetreFin.isBefore(fenetreDebut)) {
-            throw new RegleMetierViolee("La fenêtre lue doit être orientée.");
+            throw new RegleMetierViolee("refus.domaine.interpretation.fenetre-lue-doit-etre-orientee",
+                    "La fenêtre lue doit être orientée.");
         }
         if (sourcesLues <= 0) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.domaine.interpretation.synthese-produite-sans-aucune-donnee-lue-interprete",
                     "Une synthèse produite sans aucune donnée lue n'interprète rien : elle invente.");
         }
         if (niveau == null) {
-            throw new RegleMetierViolee("Le degré de préoccupation est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.interpretation.degre-preoccupation-obligatoire",
+                    "Le degré de préoccupation est obligatoire.");
         }
         if (resume == null || resume.isBlank()) {
-            throw new RegleMetierViolee("Une synthèse tient d'abord en un résumé lisible.");
+            throw new RegleMetierViolee("refus.domaine.interpretation.synthese-tient-abord-resume-lisible",
+                    "Une synthèse tient d'abord en un résumé lisible.");
         }
         if (resume.length() > LONGUEUR_MAXIMALE_DU_RESUME) {
             throw new RegleMetierViolee(
@@ -111,7 +117,7 @@ public record SyntheseClinique(
          * dériver une par filtrage rend le défaut impossible, au lieu de le rendre discret.
          */
         if (resumePourLUsager == null || resumePourLUsager.isBlank()) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.domaine.interpretation.lecture-doit-etre-dite-mots-personne-concernee",
                     "Une lecture doit être dite dans les mots de la personne concernée, non "
                             + "seulement dans ceux de l'équipe.");
         }
@@ -121,7 +127,7 @@ public record SyntheseClinique(
                             .formatted(resumePourLUsager.length(), LONGUEUR_MAXIMALE_DU_RESUME_USAGER));
         }
         if (signature == null || signature.isBlank()) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.domaine.interpretation.synthese-nomme-redacteur-lecture-dont-ignore-auteur",
                     "Une synthèse nomme son rédacteur : une lecture dont on ignore l'auteur ne peut "
                             + "être pondérée par celui qui la lit.");
         }
@@ -130,7 +136,7 @@ public record SyntheseClinique(
         recommandations = recommandations == null ? List.of() : List.copyOf(recommandations);
 
         if (niveau != NiveauDePreoccupation.RIEN_A_SIGNALER && observations.isEmpty()) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.domaine.interpretation.preoccupation-sans-aucune-observation-dit-quoi-porte",
                     "Une préoccupation sans aucune observation ne dit pas sur quoi elle porte.");
         }
         if (niveau.exigeUneConduiteATenir() && recommandations.isEmpty()) {
@@ -172,7 +178,7 @@ public record SyntheseClinique(
         Objects.requireNonNull(donnees, "Les données lues sont obligatoires.");
         Objects.requireNonNull(redaction, "La rédaction est obligatoire.");
         if (!donnees.estInterpretable()) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.domaine.interpretation.aucune-mesure-reponse-ni-alerte-periode-rien",
                     "Aucune mesure, réponse ni alerte sur la période : il n'y a rien à interpréter.");
         }
         return new SyntheseClinique(UUID.randomUUID(), donnees.usager(), donnees.etablissement(),
@@ -202,7 +208,8 @@ public record SyntheseClinique(
                             + "lecture, elle ne réécrit pas la précédente.".formatted(revue.auteur()));
         }
         if (nouvelleRevue.faiteA().isBefore(redigeeA)) {
-            throw new RegleMetierViolee("Une revue ne précède pas la synthèse qu'elle statue.");
+            throw new RegleMetierViolee("refus.domaine.interpretation.revue-precede-synthese-statue",
+                    "Une revue ne précède pas la synthèse qu'elle statue.");
         }
         return new SyntheseClinique(identifiant, usager, etablissement, declencheur, redigeeA,
                 fenetreDebut, fenetreFin, sourcesLues, niveau, resume, resumePourLUsager,
@@ -218,7 +225,7 @@ public record SyntheseClinique(
      */
     public Recommandation recommandationARetenir(int rang) {
         if (!estOpposable()) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.domaine.interpretation.lecture-ete-validee-peut-ouvrir-tache-relisez",
                     "Cette lecture n'a pas été validée : elle ne peut pas ouvrir de tâche. "
                             + "Relisez-la d'abord.");
         }

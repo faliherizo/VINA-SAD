@@ -15,10 +15,12 @@ public record OperationDEffacement(String table, long lignes, Empreinte empreint
 
     public OperationDEffacement {
         if (table == null || table.isBlank() || empreinte == null) {
-            throw new RegleMetierViolee("Une opération d'effacement nomme sa table et porte son empreinte.");
+            throw new RegleMetierViolee("refus.domaine.donnees.operation-effacement-nomme-table-porte-empreinte",
+                    "Une opération d'effacement nomme sa table et porte son empreinte.");
         }
         if (lignes < 0 || restantes < 0) {
-            throw new RegleMetierViolee("Un nombre de lignes n'est pas négatif.");
+            throw new RegleMetierViolee("refus.domaine.donnees.nombre-lignes-negatif",
+                    "Un nombre de lignes n'est pas négatif.");
         }
     }
 }

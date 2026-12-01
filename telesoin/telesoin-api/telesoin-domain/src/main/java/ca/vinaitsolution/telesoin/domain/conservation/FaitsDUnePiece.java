@@ -19,7 +19,8 @@ public record FaitsDUnePiece(UUID piece, UUID usager, IdentifiantValeur categori
 
     public FaitsDUnePiece {
         if (piece == null || usager == null || categorie == null || codeCategorie == null || deposeeLe == null) {
-            throw new RegleMetierViolee("Les faits d'une pièce jointe portent son identifiant, son usager, sa catégorie "
+            throw new RegleMetierViolee("refus.domaine.conservation.faits-piece-jointe-portent-identifiant-usager-categorie",
+                    "Les faits d'une pièce jointe portent son identifiant, son usager, sa catégorie "
                     + "et son dépôt.");
         }
     }

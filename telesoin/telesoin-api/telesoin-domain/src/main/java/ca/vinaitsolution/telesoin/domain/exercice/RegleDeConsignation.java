@@ -35,10 +35,11 @@ public record RegleDeConsignation(IdentifiantEtablissement etablissement, Nature
 
     public RegleDeConsignation {
         if (etablissement == null || nature == null) {
-            throw new RegleMetierViolee("Une règle de consignation porte son établissement et sa nature.");
+            throw new RegleMetierViolee("refus.domaine.exercice.regle-consignation-porte-etablissement-nature",
+                    "Une règle de consignation porte son établissement et sa nature.");
         }
         if (reference == null || reference.isBlank() || reference.strip().length() > REFERENCE_MAXIMALE) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.domaine.exercice.regle-consignation-designe-type-information-64-caracteres",
                     "Une règle de consignation désigne son type d'information (64 caractères au plus).");
         }
         champsAutorises = champsAutorises == null ? Set.of() : Set.copyOf(champsAutorises);
@@ -80,7 +81,8 @@ public record RegleDeConsignation(IdentifiantEtablissement etablissement, Nature
     public MotifDeCorrection motif(String saisi) {
         String motif = saisi == null || saisi.isBlank() ? null : saisi.strip();
         if (motif == null && motifDeCorrectionExige) {
-            throw new RegleMetierViolee("Une correction dit pourquoi elle corrige : le motif est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.exercice.correction-dit-pourquoi-corrige-motif-obligatoire",
+                    "Une correction dit pourquoi elle corrige : le motif est obligatoire.");
         }
         if (motif != null && motif.length() > MOTIF_MAXIMAL) {
             throw new RegleMetierViolee("Le motif de correction tient en %d caractères.".formatted(MOTIF_MAXIMAL));

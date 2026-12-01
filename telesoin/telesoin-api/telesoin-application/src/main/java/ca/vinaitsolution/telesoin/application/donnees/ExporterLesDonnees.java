@@ -79,9 +79,11 @@ public class ExporterLesDonnees {
 
     private DemandeDeTransmission demandeEnAttente(ContexteAutorisation contexte, UUID identifiant) {
         DemandeDeTransmission demande = demandes.trouver(contexte.etablissement(), identifiant)
-                .orElseThrow(() -> new RessourceIntrouvable("Demande de transmission introuvable."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.donnees.demande-transmission-introuvable",
+                        "Demande de transmission introuvable."));
         if (demande.estRemise()) {
-            throw new RegleMetierViolee("Cette demande a déjà reçu sa remise; une nouvelle demande de "
+            throw new RegleMetierViolee("refus.application.donnees.demande-deja-recu-remise-nouvelle-demande-organisme",
+                    "Cette demande a déjà reçu sa remise; une nouvelle demande de "
                     + "l'organisme se consigne à part.");
         }
         return demande;

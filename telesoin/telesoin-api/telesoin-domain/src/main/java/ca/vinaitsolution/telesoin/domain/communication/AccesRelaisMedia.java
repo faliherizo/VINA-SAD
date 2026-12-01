@@ -22,21 +22,24 @@ public record AccesRelaisMedia(List<String> adresses, String utilisateur, String
 
     public AccesRelaisMedia {
         if (adresses == null || adresses.isEmpty()) {
-            throw new RegleMetierViolee("Un accès au relais média désigne au moins une adresse.");
+            throw new RegleMetierViolee("refus.domaine.communication.acces-relais-media-designe-moins-adresse",
+                    "Un accès au relais média désigne au moins une adresse.");
         }
         if (!adresses.stream().allMatch(AccesRelaisMedia::estUneAdresseDeRelais)) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.domaine.communication.adresse-relais-media-commence-turn-turns",
                     "Une adresse de relais média commence par « turn: » ou « turns: ».");
         }
         adresses = List.copyOf(adresses);
         if (utilisateur == null || utilisateur.isBlank()) {
-            throw new RegleMetierViolee("Le nom d'utilisateur du relais média est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.communication.nom-utilisateur-relais-media-obligatoire",
+                    "Le nom d'utilisateur du relais média est obligatoire.");
         }
         if (motDePasse == null || motDePasse.isBlank()) {
-            throw new RegleMetierViolee("Le mot de passe du relais média est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.communication.mot-passe-relais-media-obligatoire",
+                    "Le mot de passe du relais média est obligatoire.");
         }
         if (expireA == null) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.domaine.communication.acces-relais-sans-expiration-serait-permanent-duree",
                     "Un accès au relais sans expiration serait permanent : la durée est obligatoire.");
         }
     }

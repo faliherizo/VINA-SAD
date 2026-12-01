@@ -29,7 +29,8 @@ public record RegleDeSignature(UUID identifiant, IdentifiantEtablissement etabli
 
         public Publication {
             if (par == null || par.isBlank() || le == null) {
-                throw new RegleMetierViolee("Une règle publiée porte son auteur et son instant.");
+                throw new RegleMetierViolee("refus.domaine.signature.regle-publiee-porte-auteur-instant",
+                        "Une règle publiée porte son auteur et son instant.");
             }
             if (motif == null || motif.isBlank() || motif.length() > LONGUEUR_DU_MOTIF) {
                 throw new RegleMetierViolee("Dites pourquoi la règle change (au plus %d caractères)."
@@ -53,7 +54,8 @@ public record RegleDeSignature(UUID identifiant, IdentifiantEtablissement etabli
         Objects.requireNonNull(exigences, "exigences");
         Objects.requireNonNull(publication, "publication");
         if (version < 1 || enVigueurLe == null) {
-            throw new RegleMetierViolee("Une règle porte un rang à partir de 1 et sa date d'entrée en vigueur.");
+            throw new RegleMetierViolee("refus.domaine.signature.regle-porte-rang-partir-1-date-entree",
+                    "Une règle porte un rang à partir de 1 et sa date d'entrée en vigueur.");
         }
     }
 }

@@ -23,14 +23,16 @@ public record EmpreinteDuContenu(String hex) {
 
     public EmpreinteDuContenu {
         if (hex == null || !HEXADECIMAL.matcher(hex).matches()) {
-            throw new RegleMetierViolee("Une empreinte SHA-256 compte 64 chiffres hexadécimaux minuscules.");
+            throw new RegleMetierViolee("refus.domaine.signature.empreinte-sha-256-compte-64-chiffres-hexadecimaux",
+                    "Une empreinte SHA-256 compte 64 chiffres hexadécimaux minuscules.");
         }
     }
 
     /** L'empreinte de ce contenu, encodé en UTF-8. */
     public static EmpreinteDuContenu de(String contenuCanonique) {
         if (contenuCanonique == null || contenuCanonique.isBlank()) {
-            throw new RegleMetierViolee("Un document sans contenu ne se signe pas.");
+            throw new RegleMetierViolee("refus.domaine.signature.document-sans-contenu-signe",
+                    "Un document sans contenu ne se signe pas.");
         }
         return new EmpreinteDuContenu(condenser(ALGORITHME, contenuCanonique));
     }

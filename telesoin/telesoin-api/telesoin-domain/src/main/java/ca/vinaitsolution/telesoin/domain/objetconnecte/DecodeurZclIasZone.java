@@ -43,7 +43,7 @@ public final class DecodeurZclIasZone {
      */
     public static List<LectureDecodee> decoder(TypeDeZone famille, byte[] charge) {
         if (charge == null || charge.length < 2) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.domaine.objetconnecte.notification-ias-zone-trop-courte-champ-etat",
                     "Notification IAS Zone trop courte : le champ d'état fait deux octets.");
         }
 
@@ -57,12 +57,12 @@ public final class DecodeurZclIasZone {
         // Un capteur saboté ou déchargé n'est plus une source fiable ; le signaler comme une
         // absence d'activité serait rassurant et faux.
         if ((etat & BIT_SABOTAGE) != 0) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.domaine.objetconnecte.capteur-signale-sabotage-etat-peut-etre-interprete",
                     "Le capteur signale un sabotage : son état ne peut pas être interprété comme "
                             + "une mesure.");
         }
         if ((etat & BIT_DEFAUT_SUPERVISION) != 0) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.domaine.objetconnecte.capteur-donne-signe-vie-delai-attendu-absence",
                     "Le capteur n'a pas donné signe de vie dans le délai attendu : l'absence "
                             + "d'alarme ne signifie pas l'absence d'événement.");
         }

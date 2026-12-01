@@ -37,11 +37,13 @@ public record SuspensionDesServices(UUID identifiant, IdentifiantEtablissement e
 
         public Periode {
             if (du == null) {
-                throw new RegleMetierViolee("Une suspension dit à compter de quel jour.");
+                throw new RegleMetierViolee("refus.domaine.continuite.suspension-dit-compter-quel-jour",
+                        "Une suspension dit à compter de quel jour.");
             }
             au = au == null ? Optional.empty() : au;
             if (au.filter(dernier -> dernier.isBefore(du)).isPresent()) {
-                throw new RegleMetierViolee("Le dernier jour suspendu ne précède pas le premier.");
+                throw new RegleMetierViolee("refus.domaine.continuite.dernier-jour-suspendu-precede-premier",
+                        "Le dernier jour suspendu ne précède pas le premier.");
             }
         }
 
@@ -52,10 +54,12 @@ public record SuspensionDesServices(UUID identifiant, IdentifiantEtablissement e
 
     public SuspensionDesServices {
         if (identifiant == null || etablissement == null || usager == null) {
-            throw new RegleMetierViolee("Une suspension vise un usager de l'établissement.");
+            throw new RegleMetierViolee("refus.domaine.continuite.suspension-vise-usager-etablissement",
+                    "Une suspension vise un usager de l'établissement.");
         }
         if (motif == null || periode == null || geste == null) {
-            throw new RegleMetierViolee("Une suspension a un motif, une période, un auteur et une date.");
+            throw new RegleMetierViolee("refus.domaine.continuite.suspension-motif-periode-auteur-date",
+                    "Une suspension a un motif, une période, un auteur et une date.");
         }
         services = services == null ? Set.of() : Set.copyOf(services);
         reprise = reprise == null ? Optional.empty() : reprise;
@@ -67,7 +71,8 @@ public record SuspensionDesServices(UUID identifiant, IdentifiantEtablissement e
     public static SuspensionDesServices nouvelle(UUID identifiant, IdentifiantEtablissement etablissement,
                                                  IdentifiantUsager usager, Visee visee, LocalDate aujourdHui) {
         if (visee.periode().du().isBefore(aujourdHui)) {
-            throw new RegleMetierViolee("Une suspension ne commence pas dans le passé : ce qui a eu lieu ne se "
+            throw new RegleMetierViolee("refus.domaine.continuite.suspension-commence-passe-qui-eu-lieu-suspend",
+                    "Une suspension ne commence pas dans le passé : ce qui a eu lieu ne se "
                     + "suspend pas. Choisissez aujourd'hui ou plus tard.");
         }
         return new SuspensionDesServices(identifiant, etablissement, usager, visee.motif(), visee.periode(),
@@ -79,7 +84,8 @@ public record SuspensionDesServices(UUID identifiant, IdentifiantEtablissement e
 
         public Visee {
             if (motif == null || periode == null || geste == null) {
-                throw new RegleMetierViolee("Une suspension a un motif, une période, un auteur et une date.");
+                throw new RegleMetierViolee("refus.domaine.continuite.suspension-motif-periode-auteur-date",
+                        "Une suspension a un motif, une période, un auteur et une date.");
             }
         }
     }
@@ -117,20 +123,25 @@ public record SuspensionDesServices(UUID identifiant, IdentifiantEtablissement e
      */
     public SuspensionDesServices reprendre(Reprise laReprise, LocalDate aujourdHui) {
         if (laReprise == null) {
-            throw new RegleMetierViolee("Une reprise dit à compter de quel jour les services reprennent.");
+            throw new RegleMetierViolee("refus.domaine.continuite.reprise-dit-compter-quel-jour-services-reprennent",
+                    "Une reprise dit à compter de quel jour les services reprennent.");
         }
         if (reprise.isPresent()) {
-            throw new RegleMetierViolee("Ces services ont déjà repris.");
+            throw new RegleMetierViolee("refus.domaine.continuite.ces-services-ont-deja-repris",
+                    "Ces services ont déjà repris.");
         }
         if (!estEnCours(aujourdHui)) {
-            throw new RegleMetierViolee("Cette suspension a pris fin : il n'y a plus rien à reprendre.");
+            throw new RegleMetierViolee("refus.domaine.continuite.suspension-pris-fin-plus-rien-reprendre",
+                    "Cette suspension a pris fin : il n'y a plus rien à reprendre.");
         }
         if (laReprise.le().isBefore(aujourdHui) || laReprise.le().isBefore(periode.du())) {
-            throw new RegleMetierViolee("Les services reprennent aujourd'hui ou plus tard, et pas avant le début de "
+            throw new RegleMetierViolee("refus.domaine.continuite.services-reprennent-aujourd-hui-plus-tard-avant",
+                    "Les services reprennent aujourd'hui ou plus tard, et pas avant le début de "
                     + "la suspension.");
         }
         if (periode.au().filter(dernier -> laReprise.le().isAfter(dernier)).isPresent()) {
-            throw new RegleMetierViolee("La suspension prend fin d'elle-même avant ce jour : la reprise tombe dans "
+            throw new RegleMetierViolee("refus.domaine.continuite.suspension-prend-fin-meme-avant-jour-reprise",
+                    "La suspension prend fin d'elle-même avant ce jour : la reprise tombe dans "
                     + "sa période.");
         }
         return new SuspensionDesServices(identifiant, etablissement, usager, motif, periode, services, geste,

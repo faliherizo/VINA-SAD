@@ -16,10 +16,12 @@ public record ChargeDeLIntervenant(String intervenant, long usagers, long cible)
 
     public ChargeDeLIntervenant {
         if (intervenant == null || intervenant.isBlank()) {
-            throw new RegleMetierViolee("Une charge de cas nomme son intervenant.");
+            throw new RegleMetierViolee("refus.domaine.charge.charge-cas-nomme-intervenant",
+                    "Une charge de cas nomme son intervenant.");
         }
         if (usagers < 0 || cible < 0) {
-            throw new RegleMetierViolee("Une charge de cas ne compte ni usagers ni cible négatifs.");
+            throw new RegleMetierViolee("refus.domaine.charge.charge-cas-compte-ni-usagers-ni-cible",
+                    "Une charge de cas ne compte ni usagers ni cible négatifs.");
         }
     }
 

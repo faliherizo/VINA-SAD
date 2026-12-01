@@ -253,6 +253,7 @@ final class AdaptateursDeLaTournee {
         return prevues.occurrence(contexte, occurrence)
                 .filter(prevue -> prevue.etablissement().equals(contexte.etablissement()))
                 .filter(prevue -> prevue.intervenants().contains(contexte.identifiantUtilisateur()))
-                .orElseThrow(() -> new RessourceIntrouvable("Aucune visite de ce numéro dans votre tournée."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.demarrage.demarrage.aucune-visite-numero-votre-tournee",
+                        "Aucune visite de ce numéro dans votre tournée."));
     }
 }

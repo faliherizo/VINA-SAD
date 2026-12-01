@@ -35,7 +35,8 @@ public final class DecodeurDeTrames {
 
     public static List<LectureDecodee> decoder(ModeleAppareil modele, TrameRecue trame) {
         if (modele == null || trame == null) {
-            throw new RegleMetierViolee("Le modèle et la trame sont tous deux obligatoires.");
+            throw new RegleMetierViolee("refus.domaine.objetconnecte.modele-trame-tous-deux-obligatoires",
+                    "Le modèle et la trame sont tous deux obligatoires.");
         }
         if (!modele.code().equals(trame.codeModele())) {
             throw new RegleMetierViolee(
@@ -77,7 +78,7 @@ public final class DecodeurDeTrames {
 
     private static List<LectureDecodee> gatt(TrameRecue trame) {
         String caracteristique = trame.champ(CHAMP_CARACTERISTIQUE).orElseThrow(() ->
-                new RegleMetierViolee(
+                new RegleMetierViolee("refus.domaine.objetconnecte.trame-gatt-doit-declarer-caracteristique-dont-provient",
                         "Une trame GATT doit déclarer la caractéristique dont elle provient : la "
                                 + "même suite d'octets se lit autrement selon la caractéristique."));
         return DecodeurGattBinaire.decoder(entierDepuis(caracteristique), trame.charge());
@@ -123,7 +124,7 @@ public final class DecodeurDeTrames {
         String nom = champs.get(CHAMP_PARAMETRE);
         String valeur = champs.get(CHAMP_VALEUR);
         if (nom == null || valeur == null) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.domaine.objetconnecte.json-normalise-exige-parametre-valeur-bien-evenement",
                     "Le JSON normalisé exige « parametre » et « valeur », ou bien « evenement ».");
         }
 

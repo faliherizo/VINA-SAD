@@ -34,7 +34,8 @@ public final class BrouillonProtocole {
 
     private BrouillonProtocole(String code, IdentifiantEtablissement etablissement, String libelle) {
         if (code == null || code.isBlank()) {
-            throw new RegleMetierViolee("Le code du protocole est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.protocole.code-protocole-obligatoire",
+                    "Le code du protocole est obligatoire.");
         }
         if (!code.matches("^[A-Z0-9][A-Z0-9-]{1,63}$")) {
             throw new RegleMetierViolee(
@@ -69,7 +70,8 @@ public final class BrouillonProtocole {
 
     public void renommer(String nouveauLibelle) {
         if (nouveauLibelle == null || nouveauLibelle.isBlank()) {
-            throw new RegleMetierViolee("Le libellé du protocole est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.protocole.libelle-protocole-obligatoire",
+                    "Le libellé du protocole est obligatoire.");
         }
         this.libelle = nouveauLibelle.trim();
     }
@@ -79,7 +81,7 @@ public final class BrouillonProtocole {
         List<ParametreSuivi> retenus = nouveaux == null ? List.of() : nouveaux;
         long distincts = retenus.stream().map(ParametreSuivi::parametre).distinct().count();
         if (distincts != retenus.size()) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.domaine.protocole.meme-parametre-peut-etre-suivi-fois-protocole",
                     "Un même paramètre ne peut être suivi qu'une fois par protocole.");
         }
         parametres.clear();
@@ -97,7 +99,8 @@ public final class BrouillonProtocole {
 
         long codesDistincts = retenues.stream().map(RegleAlerte::code).distinct().count();
         if (codesDistincts != retenues.size()) {
-            throw new RegleMetierViolee("Deux règles ne peuvent pas partager le même code.");
+            throw new RegleMetierViolee("refus.domaine.protocole.deux-regles-peuvent-partager-meme-code",
+                    "Deux règles ne peuvent pas partager le même code.");
         }
 
         List<Parametre> suivis = parametres.stream().map(ParametreSuivi::parametre).toList();
@@ -128,7 +131,8 @@ public final class BrouillonProtocole {
 
     public void rattacherUnQuestionnaire(String codeQuestionnaire, String auteur, Instant maintenant) {
         if (codeQuestionnaire == null || codeQuestionnaire.isBlank()) {
-            throw new RegleMetierViolee("Le code du questionnaire est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.protocole.code-questionnaire-obligatoire",
+                    "Le code du questionnaire est obligatoire.");
         }
         if (!questionnaires.contains(codeQuestionnaire)) {
             questionnaires.add(codeQuestionnaire);
@@ -142,14 +146,15 @@ public final class BrouillonProtocole {
      */
     public void exigerPubliable() {
         if (parametres.isEmpty()) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.domaine.protocole.protocole-publiable-doit-suivre-moins-parametre",
                     "Un protocole publiable doit suivre au moins un paramètre.");
         }
     }
 
     private void marquerModifie(String auteur, Instant maintenant) {
         if (auteur == null || auteur.isBlank()) {
-            throw new RegleMetierViolee("L'auteur de la modification doit être identifié.");
+            throw new RegleMetierViolee("refus.domaine.protocole.auteur-modification-doit-etre-identifie",
+                    "L'auteur de la modification doit être identifié.");
         }
         this.modifiePar = auteur;
         this.modifieA = maintenant;

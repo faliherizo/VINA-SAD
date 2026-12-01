@@ -102,7 +102,7 @@ public class ConsulterDossierUsager {
                 Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
 
         EpisodeSuivi episode = depotEpisodes.episodeOuvertDe(contexte, usager)
-                .orElseThrow(() -> new RessourceIntrouvable(
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.dossier.aucun-episode-suivi-ouvert-usager-votre-etablissement",
                         "Aucun épisode de suivi ouvert pour cet usager dans votre établissement."));
         contexte.exigerMemeEtablissement(episode.etablissement());
         portee.exiger(contexte, "dossier-sante.dossier.consulter", episode.equipeResponsable());

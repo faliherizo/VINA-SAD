@@ -18,11 +18,13 @@ public record MatriceDeDeplacements(long[][] durees, long[][] distances) {
 
     public MatriceDeDeplacements {
         if (durees == null || distances == null || durees.length != distances.length) {
-            throw new RegleMetierViolee("Une matrice de déplacements porte des durées et des distances de même taille.");
+            throw new RegleMetierViolee("refus.domaine.route.matrice-deplacements-porte-durees-distances-meme-taille",
+                    "Une matrice de déplacements porte des durées et des distances de même taille.");
         }
         for (int ligne = 0; ligne < durees.length; ligne++) {
             if (durees[ligne].length != durees.length || distances[ligne].length != durees.length) {
-                throw new RegleMetierViolee("Une matrice de déplacements est carrée.");
+                throw new RegleMetierViolee("refus.domaine.route.matrice-deplacements-carree",
+                        "Une matrice de déplacements est carrée.");
             }
         }
     }

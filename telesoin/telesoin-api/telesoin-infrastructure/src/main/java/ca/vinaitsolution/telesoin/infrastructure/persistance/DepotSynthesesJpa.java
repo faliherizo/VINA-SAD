@@ -75,7 +75,8 @@ public class DepotSynthesesJpa implements DepotSyntheses {
     @Transactional
     public void statuer(SyntheseClinique synthese) {
         SyntheseCliniqueJpa persistee = repository.findById(synthese.identifiant())
-                .orElseThrow(() -> new RessourceIntrouvable("Synthèse introuvable."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.infrastructure.persistance.synthese-introuvable",
+                        "Synthèse introuvable."));
         RevueProfessionnelle revue = synthese.revueEventuelle()
                 .orElseThrow(() -> new IllegalStateException(
                         "statuer() appelé sur une synthèse sans revue."));

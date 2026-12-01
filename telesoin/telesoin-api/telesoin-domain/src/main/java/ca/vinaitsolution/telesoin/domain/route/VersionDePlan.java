@@ -38,13 +38,16 @@ public record VersionDePlan(UUID identifiant, IdentifiantEtablissement etablisse
     public VersionDePlan {
         if (identifiant == null || etablissement == null || equipe == null || jour == null || origine == null
                 || le == null || plan == null) {
-            throw new RegleMetierViolee("Une version de plan nomme son équipe, son jour, son origine et son instant.");
+            throw new RegleMetierViolee("refus.domaine.route.version-plan-nomme-equipe-jour-origine-instant",
+                    "Une version de plan nomme son équipe, son jour, son origine et son instant.");
         }
         if (numero < 1) {
-            throw new RegleMetierViolee("Les versions d'un plan se numérotent à partir de 1.");
+            throw new RegleMetierViolee("refus.domaine.route.versions-plan-numerotent-partir-1",
+                    "Les versions d'un plan se numérotent à partir de 1.");
         }
         if (par == null || par.isBlank()) {
-            throw new RegleMetierViolee("Une version de plan nomme qui l'a produite.");
+            throw new RegleMetierViolee("refus.domaine.route.version-plan-nomme-qui-produite",
+                    "Une version de plan nomme qui l'a produite.");
         }
         motif = motif == null || motif.isBlank() ? null : motif.strip();
     }

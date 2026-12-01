@@ -38,14 +38,15 @@ public record ConsentementALAideAutomatisee(
         Objects.requireNonNull(usager, "L'usager est obligatoire.");
         Objects.requireNonNull(etablissement, "L'établissement est obligatoire.");
         if (decideA == null) {
-            throw new RegleMetierViolee("La date de la décision est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.interpretation.date-decision-obligatoire",
+                    "La date de la décision est obligatoire.");
         }
         if (recueilliPar == null || recueilliPar.isBlank()) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.domaine.interpretation.toute-decision-consentement-imputable-qui-recueillie",
                     "Toute décision de consentement est imputable à qui l'a recueillie.");
         }
         if (!accorde && autoriseLeRedacteurDistant) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.domaine.interpretation.refuser-aide-automatisee-autoriser-redacteur-distant-contredisent",
                     "Refuser l'aide automatisée et autoriser un rédacteur distant se contredisent.");
         }
         note = note == null || note.isBlank() ? null : note.strip();

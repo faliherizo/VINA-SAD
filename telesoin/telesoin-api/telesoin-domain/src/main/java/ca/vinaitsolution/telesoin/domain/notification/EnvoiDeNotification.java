@@ -29,7 +29,8 @@ public record EnvoiDeNotification(NotificationPoussee notification, Etat etat, i
 
     public EnvoiDeNotification {
         if (notification == null || etat == null || prochaineTentative == null || tentatives < 0) {
-            throw new RegleMetierViolee("Un envoi porte sa notification, son état et sa prochaine tentative.");
+            throw new RegleMetierViolee("refus.domaine.notification.envoi-porte-notification-etat-prochaine-tentative",
+                    "Un envoi porte sa notification, son état et sa prochaine tentative.");
         }
     }
 
@@ -45,7 +46,8 @@ public record EnvoiDeNotification(NotificationPoussee notification, Etat etat, i
     /** L'issue d'une tentative : livrée, reprise plus tard, ou abandonnée — échec définitif ou tentatives épuisées. */
     public Consignation consigner(ResultatDeLivraison resultat, Instant maintenant, PolitiqueDeReprise reprise) {
         if (etat != Etat.EN_ATTENTE) {
-            throw new RegleMetierViolee("Un envoi livré ou abandonné ne se tente plus.");
+            throw new RegleMetierViolee("refus.domaine.notification.envoi-livre-abandonne-tente-plus",
+                    "Un envoi livré ou abandonné ne se tente plus.");
         }
         int numero = tentatives + 1;
         TentativeDeLivraison tentative = new TentativeDeLivraison(notification.identifiant(), numero, maintenant,

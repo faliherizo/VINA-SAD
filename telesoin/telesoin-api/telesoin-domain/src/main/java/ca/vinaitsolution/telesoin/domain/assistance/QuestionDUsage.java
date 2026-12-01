@@ -28,7 +28,8 @@ public record QuestionDUsage(String question, String metierDemandeur,
 
     public QuestionDUsage {
         if (question == null || question.isBlank()) {
-            throw new RegleMetierViolee("La question est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.assistance.question-obligatoire",
+                    "La question est obligatoire.");
         }
         question = question.trim();
         if (question.length() > LONGUEUR_MAXIMALE) {
@@ -37,7 +38,8 @@ public record QuestionDUsage(String question, String metierDemandeur,
                             .formatted(LONGUEUR_MAXIMALE));
         }
         if (maintenant == null) {
-            throw new RegleMetierViolee("L'instant de la question est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.assistance.instant-question-obligatoire",
+                    "L'instant de la question est obligatoire.");
         }
         modeDEmploi = modeDEmploi == null ? List.of() : List.copyOf(modeDEmploi);
     }

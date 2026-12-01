@@ -38,7 +38,8 @@ public record ClientExterne(UUID identifiant, IdentifiantEtablissement etablisse
 
         public Trace {
             if (par == null || par.isBlank() || le == null) {
-                throw new RegleMetierViolee("Un geste sur un client externe est imputable et daté.");
+                throw new RegleMetierViolee("refus.domaine.clientexterne.geste-client-externe-imputable-date",
+                        "Un geste sur un client externe est imputable et daté.");
             }
         }
     }
@@ -63,10 +64,12 @@ public record ClientExterne(UUID identifiant, IdentifiantEtablissement etablisse
         revocation = revocation == null ? Optional.empty() : revocation;
         compte = compte == null ? "" : compte.strip();
         if (compte.isEmpty() || compte.length() > COMPTE_MAXIMAL) {
-            throw new RegleMetierViolee("Nommez le compte de service sous lequel le client agit.");
+            throw new RegleMetierViolee("refus.domaine.clientexterne.nommez-compte-service-sous-lequel-client-agit",
+                    "Nommez le compte de service sous lequel le client agit.");
         }
         if (scopes == null || scopes.isEmpty()) {
-            throw new RegleMetierViolee("Accordez au moins un scope au client : sans scope, il n'ouvrirait rien.");
+            throw new RegleMetierViolee("refus.domaine.clientexterne.accordez-moins-scope-client-sans-scope-ouvrirait",
+                    "Accordez au moins un scope au client : sans scope, il n'ouvrirait rien.");
         }
         scopes = Set.copyOf(EnumSet.copyOf(scopes));
     }
@@ -79,7 +82,8 @@ public record ClientExterne(UUID identifiant, IdentifiantEtablissement etablisse
     public ClientExterne revoquer(Revocation laRevocation) {
         Objects.requireNonNull(laRevocation, "revocation");
         if (!estActif()) {
-            throw new RegleMetierViolee("Ce client externe est déjà révoqué.");
+            throw new RegleMetierViolee("refus.domaine.clientexterne.client-externe-deja-revoque",
+                    "Ce client externe est déjà révoqué.");
         }
         return new ClientExterne(identifiant, etablissement, client, compte, scopes, liaisonAuCertificat,
                 enregistrement, Optional.of(laRevocation));

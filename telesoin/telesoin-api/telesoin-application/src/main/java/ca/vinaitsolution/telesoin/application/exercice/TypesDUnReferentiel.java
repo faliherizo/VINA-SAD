@@ -59,7 +59,8 @@ public final class TypesDUnReferentiel implements CatalogueDeConsignation {
         try {
             return UUID.fromString(Optional.ofNullable(saisie).orElse("").strip());
         } catch (IllegalArgumentException invalide) {
-            throw new RegleMetierViolee("Un type se désigne par l'identifiant de sa valeur de référentiel.");
+            throw new RegleMetierViolee("refus.application.exercice.type-designe-identifiant-valeur-referentiel",
+                    "Un type se désigne par l'identifiant de sa valeur de référentiel.");
         }
     }
 }

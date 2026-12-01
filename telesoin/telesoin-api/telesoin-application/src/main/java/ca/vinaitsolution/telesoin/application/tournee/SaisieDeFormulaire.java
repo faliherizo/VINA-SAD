@@ -32,7 +32,8 @@ public record SaisieDeFormulaire(String code, int numeroVersion, Map<String, Str
 
     public SaisieDeFormulaire {
         if (code == null || code.isBlank() || numeroVersion < 1) {
-            throw new RegleMetierViolee("Un formulaire de terrain désigne son code et sa version.");
+            throw new RegleMetierViolee("refus.application.tournee.formulaire-terrain-designe-code-version",
+                    "Un formulaire de terrain désigne son code et sa version.");
         }
         reponses = reponses == null ? Map.of() : Map.copyOf(reponses);
         preremplissages = preremplissages == null ? Map.of() : Map.copyOf(preremplissages);

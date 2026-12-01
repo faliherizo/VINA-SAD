@@ -38,7 +38,7 @@ public final class Polyligne {
     /** Les points d'une polyligne; une polyligne tronquée ou hors de l'alphabet est refusée. */
     public static List<Coordonnees> decoder(String polyligne) {
         if (polyligne == null) {
-            throw new RegleMetierViolee("Une polyligne est un texte.");
+            throw new RegleMetierViolee("refus.domaine.route.polyligne-texte", "Une polyligne est un texte.");
         }
         List<Coordonnees> points = new ArrayList<>();
         int[] curseur = {0};
@@ -67,11 +67,12 @@ public final class Polyligne {
         int morceau;
         do {
             if (curseur[0] >= polyligne.length()) {
-                throw new RegleMetierViolee("La polyligne est tronquée.");
+                throw new RegleMetierViolee("refus.domaine.route.polyligne-tronquee", "La polyligne est tronquée.");
             }
             morceau = polyligne.charAt(curseur[0]++) - DECALAGE;
             if (morceau < 0 || morceau > DECALAGE) {
-                throw new RegleMetierViolee("La polyligne contient un caractère hors de son alphabet.");
+                throw new RegleMetierViolee("refus.domaine.route.polyligne-contient-caractere-hors-alphabet",
+                        "La polyligne contient un caractère hors de son alphabet.");
             }
             resultat |= (long) (morceau & CINQ_BITS) << rang;
             rang += 5;

@@ -49,7 +49,8 @@ public class DepotCalendrierDeConservationJdbc implements DepotCalendrierDeConse
                             Horodatages.versBase(regle.consignation().a()), termes.aLEcheance().name())
                     .update();
         } catch (DuplicateKeyException concurrente) {
-            throw new RegleMetierViolee("Une autre version de cette règle vient d'être consignée : relisez le "
+            throw new RegleMetierViolee("refus.infrastructure.conservation.autre-version-regle-vient-etre-consignee-relisez",
+                    "Une autre version de cette règle vient d'être consignée : relisez le "
                     + "calendrier avant de recommencer.");
         }
     }

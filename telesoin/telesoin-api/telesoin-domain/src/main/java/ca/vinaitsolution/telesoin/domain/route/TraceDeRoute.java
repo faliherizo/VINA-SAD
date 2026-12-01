@@ -29,11 +29,13 @@ public record TraceDeRoute(String polyligne, List<Coordonnees> passages, Optiona
 
     public TraceDeRoute {
         if (polyligne == null || polyligne.isBlank()) {
-            throw new RegleMetierViolee("Un tracé de route porte sa géométrie.");
+            throw new RegleMetierViolee("refus.domaine.route.trace-route-porte-geometrie",
+                    "Un tracé de route porte sa géométrie.");
         }
         exigerDesPassages(passages);
         if (Polyligne.decoder(polyligne).size() < 2) {
-            throw new RegleMetierViolee("La géométrie d'un tracé compte au moins deux points.");
+            throw new RegleMetierViolee("refus.domaine.route.geometrie-trace-compte-moins-deux-points",
+                    "La géométrie d'un tracé compte au moins deux points.");
         }
         passages = List.copyOf(passages);
         reconstitution = reconstitution == null ? Optional.empty() : reconstitution;
@@ -56,7 +58,8 @@ public record TraceDeRoute(String polyligne, List<Coordonnees> passages, Optiona
     /** Exige au moins deux points de passage : un tracé relie un départ à une arrivée. */
     public static void exigerDesPassages(List<Coordonnees> passages) {
         if (passages == null || passages.size() < 2) {
-            throw new RegleMetierViolee("Un tracé de route relie au moins deux points de passage.");
+            throw new RegleMetierViolee("refus.domaine.route.trace-route-relie-moins-deux-points-passage",
+                    "Un tracé de route relie au moins deux points de passage.");
         }
     }
 

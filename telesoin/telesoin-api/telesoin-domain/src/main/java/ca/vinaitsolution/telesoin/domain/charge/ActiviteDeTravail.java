@@ -26,7 +26,8 @@ public record ActiviteDeTravail(UUID occurrence, IdentifiantEquipe equipe, Optio
 
     public ActiviteDeTravail {
         if (occurrence == null || equipe == null || mode == null || jour == null || prevue == null) {
-            throw new RegleMetierViolee("Une activité porte son occurrence, son équipe, son mode, son jour et sa "
+            throw new RegleMetierViolee("refus.domaine.charge.activite-porte-occurrence-equipe-mode-jour-duree",
+                    "Une activité porte son occurrence, son équipe, son mode, son jour et sa "
                     + "durée prévue.");
         }
         usager = usager == null ? Optional.empty() : usager;

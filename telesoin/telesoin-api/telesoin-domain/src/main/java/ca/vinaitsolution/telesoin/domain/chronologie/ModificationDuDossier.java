@@ -28,7 +28,8 @@ public record ModificationDuDossier(ElementDeChronologie.Reference reference, De
 
         public Description {
             if (objet == null || objet.isBlank()) {
-                throw new RegleMetierViolee("Une modification du dossier dit ce qu'elle a modifié.");
+                throw new RegleMetierViolee("refus.domaine.chronologie.modification-dossier-dit-modifie",
+                        "Une modification du dossier dit ce qu'elle a modifié.");
             }
             objet = objet.strip();
             changements = changements == null ? List.of() : changements.stream()
@@ -38,10 +39,12 @@ public record ModificationDuDossier(ElementDeChronologie.Reference reference, De
 
     public ModificationDuDossier {
         if (reference == null || description == null || consigneeA == null) {
-            throw new RegleMetierViolee("Une modification du dossier nomme sa rubrique, son objet et son instant.");
+            throw new RegleMetierViolee("refus.domaine.chronologie.modification-dossier-nomme-rubrique-objet-instant",
+                    "Une modification du dossier nomme sa rubrique, son objet et son instant.");
         }
         if (auteur == null || auteur.isBlank()) {
-            throw new RegleMetierViolee("Une modification du dossier est imputable à son auteur.");
+            throw new RegleMetierViolee("refus.domaine.chronologie.modification-dossier-imputable-auteur",
+                    "Une modification du dossier est imputable à son auteur.");
         }
         auteur = auteur.strip();
     }

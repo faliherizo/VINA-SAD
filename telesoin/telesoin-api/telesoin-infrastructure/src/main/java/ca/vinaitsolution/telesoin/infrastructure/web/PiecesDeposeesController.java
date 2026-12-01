@@ -63,13 +63,14 @@ public class PiecesDeposeesController {
     public List<VueDepot> deposer(HttpServletRequest requete, @PathVariable String mandat,
                                   @RequestParam("titre") String titre, @RequestParam("fichier") MultipartFile fichier) {
         if (fichier == null || fichier.isEmpty()) {
-            throw new RegleMetierViolee("Aucun fichier reçu.");
+            throw new RegleMetierViolee("refus.infrastructure.web.aucun-fichier-recu", "Aucun fichier reçu.");
         }
         byte[] contenu;
         try {
             contenu = fichier.getBytes();
         } catch (IOException illisible) {
-            throw new RegleMetierViolee("Le fichier n'a pas pu être lu. Réessayez.");
+            throw new RegleMetierViolee("refus.infrastructure.web.fichier-pu-etre-lu-reessayez",
+                    "Le fichier n'a pas pu être lu. Réessayez.");
         }
         return depots.deposer(fournisseurContexte.depuis(requete), mandat,
                 new PiecesDeposeesParLesPartenaires.CommandeDepot(titre, fichier.getOriginalFilename(),

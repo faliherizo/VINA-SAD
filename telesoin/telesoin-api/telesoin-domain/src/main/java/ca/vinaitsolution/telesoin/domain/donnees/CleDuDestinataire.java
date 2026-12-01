@@ -18,7 +18,8 @@ public record CleDuDestinataire(EmpreinteDeCle empreinte, AlgorithmeDeLaCle algo
 
     public CleDuDestinataire {
         if (empreinte == null || algorithme == null || armure == null || armure.isBlank()) {
-            throw new RegleMetierViolee("Une clé du destinataire porte son empreinte, son algorithme et son texte.");
+            throw new RegleMetierViolee("refus.domaine.donnees.cle-destinataire-porte-empreinte-algorithme-texte",
+                    "Une clé du destinataire porte son empreinte, son algorithme et son texte.");
         }
         if (!algorithme.estRetenu()) {
             throw new CleTropFaible("Algorithme de chiffrement non retenu : fournissez une clé RSA d'au moins "

@@ -117,7 +117,8 @@ public class GererLeContenuEducatif {
 
     public void marquerLue(ContexteAutorisation contexte, String identifiantRemise) {
         RemiseFiche remise = depot.remise(contexte, UUID.fromString(identifiantRemise))
-                .orElseThrow(() -> new RessourceIntrouvable("Remise introuvable."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.education.remise-introuvable",
+                        "Remise introuvable."));
 
         portee.exigerLAcces(contexte, remise.usager(), AccesAuDossier.Action.CONSULTER);
 

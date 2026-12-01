@@ -33,17 +33,20 @@ public record QuestionDuDomicile(String question, String codeProtocole, String r
 
         public ElementDuDossier {
             if (source == null || source.isBlank()) {
-                throw new RegleMetierViolee("Un élément du dossier porte toujours sa source.");
+                throw new RegleMetierViolee("refus.domaine.assistance.element-dossier-porte-toujours-source",
+                        "Un élément du dossier porte toujours sa source.");
             }
             if (contenu == null || contenu.isBlank()) {
-                throw new RegleMetierViolee("Un élément du dossier porte toujours un contenu.");
+                throw new RegleMetierViolee("refus.domaine.assistance.element-dossier-porte-toujours-contenu",
+                        "Un élément du dossier porte toujours un contenu.");
             }
         }
     }
 
     public QuestionDuDomicile {
         if (question == null || question.isBlank()) {
-            throw new RegleMetierViolee("La question est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.assistance.question-obligatoire",
+                    "La question est obligatoire.");
         }
         question = question.trim();
         if (question.length() > LONGUEUR_MAXIMALE) {
@@ -52,7 +55,8 @@ public record QuestionDuDomicile(String question, String codeProtocole, String r
                             .formatted(LONGUEUR_MAXIMALE));
         }
         if (maintenant == null) {
-            throw new RegleMetierViolee("L'instant de la question est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.assistance.instant-question-obligatoire",
+                    "L'instant de la question est obligatoire.");
         }
         dossier = dossier == null ? List.of() : List.copyOf(dossier);
     }

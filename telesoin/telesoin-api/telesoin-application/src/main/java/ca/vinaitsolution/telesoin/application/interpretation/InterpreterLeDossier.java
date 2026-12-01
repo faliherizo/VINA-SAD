@@ -145,7 +145,8 @@ public class InterpreterLeDossier {
 
         public Commande {
             if (usager == null || declencheur == null) {
-                throw new RegleMetierViolee("La demande porte un usager et son déclencheur.");
+                throw new RegleMetierViolee("refus.application.interpretation.demande-porte-usager-declencheur",
+                        "La demande porte un usager et son déclencheur.");
             }
             if (joursDeFenetre <= 0) {
                 joursDeFenetre = JOURS_PAR_DEFAUT;
@@ -179,7 +180,7 @@ public class InterpreterLeDossier {
         }
 
         EpisodeSuivi episode = depotEpisodes.episodeOuvertDe(contexte, commande.usager())
-                .orElseThrow(() -> new RessourceIntrouvable(
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.interpretation.aucun-episode-suivi-ouvert-dossier-telesuivi-lire",
                         "Aucun épisode de suivi ouvert : il n'y a pas de dossier de télésuivi à lire."));
         contexte.exigerMemeEtablissement(episode.etablissement());
 
@@ -214,7 +215,7 @@ public class InterpreterLeDossier {
         Optional<ConsentementALAideAutomatisee> decision =
                 depotConsentementsDAide.pour(contexte, usager);
         if (decision.isEmpty()) {
-            throw new AccesRefuse(
+            throw new AccesRefuse("refus.application.interpretation.aucune-decision-consentement-aide-automatisee-consignee-personne",
                     "Aucune décision de consentement à l'aide automatisée n'est consignée pour "
                             + "cette personne. Recueillez-la avant de demander une lecture.");
         }

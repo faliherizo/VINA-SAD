@@ -16,7 +16,8 @@ public record Remise(UUID paquet, Instant remiseA, Empreinte empreinte) {
 
     public Remise {
         if (paquet == null || remiseA == null || empreinte == null) {
-            throw new RegleMetierViolee("Une remise nomme son paquet, sa date et son empreinte.");
+            throw new RegleMetierViolee("refus.domaine.donnees.remise-nomme-paquet-date-empreinte",
+                    "Une remise nomme son paquet, sa date et son empreinte.");
         }
     }
 }

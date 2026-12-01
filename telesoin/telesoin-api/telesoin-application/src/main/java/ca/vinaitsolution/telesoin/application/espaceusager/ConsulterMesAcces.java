@@ -60,7 +60,7 @@ public class ConsulterMesAcces {
 
     public List<UsagerAccessible> executer(ContexteAutorisation contexte) {
         if (!contexte.possedeUnDes(Role.ROLE_TS_PROCHE, Role.ROLE_TS_MILIEU_VIE)) {
-            throw new AccesRefuse(
+            throw new AccesRefuse("refus.application.espaceusager.espace-celui-proches-aidants-personnel-milieux-vie",
                     "Cet espace est celui des proches aidants et du personnel des milieux de vie. "
                             + "Les intervenants disposent de la cohorte, qui leur en dit davantage.");
         }

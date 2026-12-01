@@ -29,7 +29,8 @@ public record Pseudonyme(String valeur) {
 
     public Pseudonyme {
         if (valeur == null || valeur.isBlank()) {
-            throw new RegleMetierViolee("Un pseudonyme ne peut pas être vide.");
+            throw new RegleMetierViolee("refus.domaine.evaluation.pseudonyme-peut-etre-vide",
+                    "Un pseudonyme ne peut pas être vide.");
         }
     }
 

@@ -42,7 +42,8 @@ public class FournisseurContexte {
 
         if (authentification == null || !authentification.isAuthenticated()
                 || !(authentification.getPrincipal() instanceof UtilisateurTelesoin utilisateur)) {
-            throw new AccesRefuse("Aucune identité authentifiée pour cette requête.");
+            throw new AccesRefuse("refus.infrastructure.securite.aucune-identite-authentifiee-requete",
+                    "Aucune identité authentifiée pour cette requête.");
         }
         return resolu(utilisateur);
     }

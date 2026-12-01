@@ -120,7 +120,8 @@ public class ConsulterEspaceUsager {
                 depotConsentements.dontBeneficie(contexte.identifiantUtilisateur()), maintenant);
 
         EpisodeSuivi episode = depotEpisodes.episodeOuvertDe(contexte, usager)
-                .orElseThrow(() -> new RessourceIntrouvable("Aucun suivi en cours pour cet usager."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.espaceusager.aucun-suivi-cours-usager",
+                        "Aucun suivi en cours pour cet usager."));
 
         List<Tache> taches = tachesDuMoment(contexte, usager, maintenant);
 

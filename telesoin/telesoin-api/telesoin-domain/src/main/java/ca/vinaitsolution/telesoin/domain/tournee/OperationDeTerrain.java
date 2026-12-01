@@ -25,18 +25,21 @@ public record OperationDeTerrain(UUID identifiantClient, NatureDOperation nature
 
     public OperationDeTerrain {
         if (identifiantClient == null || nature == null || occurrence == null || saisieA == null) {
-            throw new RegleMetierViolee("Une saisie de terrain porte son identifiant, sa nature, son occurrence et "
+            throw new RegleMetierViolee("refus.domaine.tournee.saisie-terrain-porte-identifiant-nature-occurrence-instant",
+                    "Une saisie de terrain porte son identifiant, sa nature, son occurrence et "
                     + "l'instant de la saisie.");
         }
         if (versionAttendue < 0) {
-            throw new RegleMetierViolee("La version attendue d'une saisie de terrain n'est jamais négative.");
+            throw new RegleMetierViolee("refus.domaine.tournee.version-attendue-saisie-terrain-jamais-negative",
+                    "La version attendue d'une saisie de terrain n'est jamais négative.");
         }
     }
 
     /** Refuse une saisie datée dans l'avenir au-delà de la dérive tolérée. */
     public void exigerPasseeA(Instant maintenant) {
         if (saisieA.isAfter(maintenant.plus(DERIVE_TOLEREE))) {
-            throw new RegleMetierViolee("La saisie est datée dans l'avenir : vérifiez l'heure de l'appareil.");
+            throw new RegleMetierViolee("refus.domaine.tournee.saisie-datee-avenir-verifiez-heure-appareil",
+                    "La saisie est datée dans l'avenir : vérifiez l'heure de l'appareil.");
         }
     }
 

@@ -101,10 +101,12 @@ public class ExporterLeDossier {
                                    FormatDuDossierExporte format) {
         contexte.exigerPermission(EXPORTER, Role.ROLE_TS_PILOTAGE);
         if (format == null) {
-            throw new RegleMetierViolee("Le format de l'export est à choisir : archive ou FHIR R4.");
+            throw new RegleMetierViolee("refus.application.chronologie.format-export-choisir-archive-fhir-r4",
+                    "Le format de l'export est à choisir : archive ou FHIR R4.");
         }
         Usager lu = acces.usagers().parIdentifiant(contexte, usager)
-                .orElseThrow(() -> new RessourceIntrouvable("Usager introuvable."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.chronologie.usager-introuvable",
+                        "Usager introuvable."));
         acces.portee().exiger(contexte, EXPORTER, usager);
         DossierExporte dossier = assembler(contexte, usager, lu, true);
         return new DossierProduit(format, producteurs.get(format).produire(dossier),
@@ -122,12 +124,14 @@ public class ExporterLeDossier {
     public PaquetDuDossier archiver(ArchivageApprouve approbation, IdentifiantUsager usager,
                                     FormatDuDossierExporte format, MentionDArchivage mention) {
         if (!approbation.archive(usager.valeur())) {
-            throw new AccesRefuse("L'épuration approuvée ne désigne pas ce dossier pour l'archivage.");
+            throw new AccesRefuse("refus.application.chronologie.epuration-approuvee-designe-dossier-archivage",
+                    "L'épuration approuvée ne désigne pas ce dossier pour l'archivage.");
         }
         ContexteAutorisation archivage = new ContexteAutorisation("archivage:" + approbation.approuveePar(),
                 approbation.etablissement(), Set.of(), EnumSet.allOf(Role.class));
         Usager lu = acces.usagers().parIdentifiant(archivage, usager)
-                .orElseThrow(() -> new RessourceIntrouvable("Usager introuvable."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.chronologie.usager-introuvable",
+                        "Usager introuvable."));
         DossierExporte.Assemblage assemblage = assemblage(archivage, usager, lu, true);
         return producteurs.get(format).produire(assemblage.archivage(mention).dossier());
     }

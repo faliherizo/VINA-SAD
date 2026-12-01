@@ -23,10 +23,12 @@ public record Conversation(IdentifiantUsager usager, int messagesNonLus, Instant
 
     public Conversation {
         if (usager == null) {
-            throw new RegleMetierViolee("Une conversation porte toujours son usager.");
+            throw new RegleMetierViolee("refus.domaine.communication.conversation-porte-toujours-usager",
+                    "Une conversation porte toujours son usager.");
         }
         if (messagesNonLus < 0) {
-            throw new RegleMetierViolee("Un compte de messages non lus n'est jamais négatif.");
+            throw new RegleMetierViolee("refus.domaine.communication.compte-messages-non-lus-jamais-negatif",
+                    "Un compte de messages non lus n'est jamais négatif.");
         }
         apercu = tronquer(apercu);
     }

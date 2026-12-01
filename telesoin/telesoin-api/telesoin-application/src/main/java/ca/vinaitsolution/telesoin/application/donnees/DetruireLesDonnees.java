@@ -75,7 +75,8 @@ public class DetruireLesDonnees {
         Etablissement etablissement = charger(code);
         InstructionDeDestruction instruction = instruction(etablissement.identifiant(), identifiant);
         if (portes.registre().journal(instruction).isPresent()) {
-            throw new RegleMetierViolee("Cette instruction a déjà été exécutée; son journal d'effacement en fait foi.");
+            throw new RegleMetierViolee("refus.application.donnees.instruction-deja-ete-executee-journal-effacement-fait",
+                    "Cette instruction a déjà été exécutée; son journal d'effacement en fait foi.");
         }
         instruction.exigerExecutable(etablissement.etat());
         Clock horloge = horlogeDe(etablissement);
@@ -98,7 +99,8 @@ public class DetruireLesDonnees {
      */
     public VueInstructionDeDestruction detruireSurApprobation(DestructionApprouvee approbation, UUID usager) {
         if (!approbation.vise(usager)) {
-            throw new RegleMetierViolee("Cette approbation ne vise pas la destruction de cet usager.");
+            throw new RegleMetierViolee("refus.application.donnees.approbation-vise-destruction-usager",
+                    "Cette approbation ne vise pas la destruction de cet usager.");
         }
         return detruireSurApprobation(approbation, CibleDeLaDestruction.usager(usager));
     }
@@ -115,7 +117,8 @@ public class DetruireLesDonnees {
     public VueInstructionDeDestruction detruireDesPiecesSurApprobation(DestructionApprouvee approbation, UUID usager,
                                                                        Set<UUID> pieces) {
         if (!approbation.viseDesPieces(usager)) {
-            throw new RegleMetierViolee("Cette approbation ne vise pas l'effacement des pièces jointes de cet usager.");
+            throw new RegleMetierViolee("refus.application.donnees.approbation-vise-effacement-pieces-jointes-usager",
+                    "Cette approbation ne vise pas l'effacement des pièces jointes de cet usager.");
         }
         return detruireSurApprobation(approbation, CibleDeLaDestruction.piecesJointes(usager, pieces));
     }
@@ -124,7 +127,8 @@ public class DetruireLesDonnees {
                                                                CibleDeLaDestruction cible) {
         UUID usager = cible.usager().orElseThrow();
         Etablissement etablissement = etablissements.parIdentifiant(approbation.etablissement())
-                .orElseThrow(() -> new RessourceIntrouvable("Établissement inconnu du registre."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.donnees.etablissement-inconnu-registre",
+                        "Établissement inconnu du registre."));
         if (!portes.effaceur().usagerPresent(etablissement.identifiant(), usager)) {
             throw new RessourceIntrouvable("Aucun usager « %s » dans cet établissement.".formatted(usager));
         }
@@ -192,7 +196,7 @@ public class DetruireLesDonnees {
      */
     static AttestationDeDestruction attester(Etablissement etablissement, InstructionDeDestruction instruction,
                                              PortesDeLaDestruction portes) {
-        JournalDEffacement journal = portes.registre().journal(instruction).orElseThrow(() -> new RegleMetierViolee(
+        JournalDEffacement journal = portes.registre().journal(instruction).orElseThrow(() -> new RegleMetierViolee("refus.application.donnees.instruction-encore-executee-rien-attester",
                 "Cette instruction n'est pas encore exécutée : il n'y a rien à attester."));
         return AttestationDeDestruction.de(etablissement.nom(), journal);
     }
@@ -201,7 +205,8 @@ public class DetruireLesDonnees {
         IdentifiantEtablissement identifiant = etablissement.identifiant();
         if (demande.portee() == PorteeDeLaDestruction.ETABLISSEMENT) {
             if (portes.registre().de(identifiant).stream().anyMatch(dejaLa -> dejaLa.termes().cible().toutLEtablissement())) {
-                throw new RegleMetierViolee("La destruction de fin de contrat de cet établissement est déjà consignée.");
+                throw new RegleMetierViolee("refus.application.donnees.destruction-fin-contrat-etablissement-deja-consignee",
+                        "La destruction de fin de contrat de cet établissement est déjà consignée.");
             }
             return TermesDeLInstruction.finDeContrat(demande.donneePar(), demande.recueLe(),
                     contrats.de(identifiant).map(ContratDeLicence::finEffective).orElse(demande.finDuContrat()));

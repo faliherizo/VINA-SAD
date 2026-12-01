@@ -42,7 +42,7 @@ public final class SimulateurDAppareil {
 
         public Horodatage {
             if (recueA == null) {
-                throw new RegleMetierViolee(
+                throw new RegleMetierViolee("refus.domaine.objetconnecte.instant-reception-obligatoire-simulateur-appelle-horloge-lui",
                         "L'instant de réception est obligatoire : le simulateur n'appelle pas "
                                 + "l'horloge lui-même, afin que ses trames restent reproductibles.");
             }
@@ -65,10 +65,12 @@ public final class SimulateurDAppareil {
     public static TrameRecue simuler(ModeleAppareil modele, String numeroDeSerie,
                                      BigDecimal valeur, Horodatage horodatage) {
         if (modele == null) {
-            throw new RegleMetierViolee("Le modèle à simuler est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.objetconnecte.modele-simuler-obligatoire",
+                    "Le modèle à simuler est obligatoire.");
         }
         if (horodatage == null) {
-            throw new RegleMetierViolee("Les instants de la simulation sont obligatoires.");
+            throw new RegleMetierViolee("refus.domaine.objetconnecte.instants-simulation-obligatoires",
+                    "Les instants de la simulation sont obligatoires.");
         }
         return switch (modele.format()) {
             case GATT_BINAIRE -> gatt(modele, numeroDeSerie, valeur, horodatage);

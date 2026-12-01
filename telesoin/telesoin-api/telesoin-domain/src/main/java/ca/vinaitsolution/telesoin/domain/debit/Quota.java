@@ -20,7 +20,8 @@ public record Quota(int limite, Duration duree) {
 
     public Quota {
         if (limite < 1 || duree == null || duree.getSeconds() < 1) {
-            throw new RegleMetierViolee("Un quota compte au moins une requête sur au moins une seconde.");
+            throw new RegleMetierViolee("refus.domaine.debit.quota-compte-moins-requete-moins-seconde",
+                    "Un quota compte au moins une requête sur au moins une seconde.");
         }
     }
 

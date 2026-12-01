@@ -80,10 +80,12 @@ public class IdentiteDeLaSessionStomp implements ChannelInterceptor {
             return;
         }
         if (!identite.sessionEnCours(horloge.instant(), validite)) {
-            throw new AccesRefuse("La session qui a ouvert cette connexion est close.");
+            throw new AccesRefuse("refus.infrastructure.tempsreel.session-qui-ouvert-connexion-close",
+                    "La session qui a ouvert cette connexion est close.");
         }
         if (!comptes.enVigueur(identite.utilisateur().identifiant(), identite.utilisateur().etablissement())) {
-            throw new AccesRefuse("Le compte de cette session n'est plus en vigueur.");
+            throw new AccesRefuse("refus.infrastructure.tempsreel.compte-session-plus-vigueur",
+                    "Le compte de cette session n'est plus en vigueur.");
         }
     }
 }

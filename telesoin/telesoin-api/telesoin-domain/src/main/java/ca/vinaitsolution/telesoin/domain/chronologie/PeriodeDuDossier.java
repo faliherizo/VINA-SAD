@@ -22,7 +22,8 @@ public record PeriodeDuDossier(Optional<Instant> depuis, Optional<Instant> avant
         depuis = depuis == null ? Optional.empty() : depuis;
         avant = avant == null ? Optional.empty() : avant;
         if (depuis.isPresent() && avant.isPresent() && !depuis.get().isBefore(avant.get())) {
-            throw new RegleMetierViolee("La période doit commencer avant de finir : la date de début est après la "
+            throw new RegleMetierViolee("refus.domaine.chronologie.periode-doit-commencer-avant-finir-date-debut",
+                    "La période doit commencer avant de finir : la date de début est après la "
                     + "date de fin.");
         }
     }

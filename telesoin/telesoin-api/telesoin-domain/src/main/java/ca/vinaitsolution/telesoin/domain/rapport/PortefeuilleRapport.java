@@ -18,15 +18,16 @@ public record PortefeuilleRapport(Instant debut, Instant fin, String codeTerrito
 
     public PortefeuilleRapport {
         if (debut == null || fin == null) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.domaine.rapport.bornes-periode-obligatoires-rapport-sans-bornes-compare",
                     "Les bornes de période sont obligatoires : un rapport sans bornes ne se compare "
                             + "pas d'une exécution à l'autre.");
         }
         if (!debut.isBefore(fin)) {
-            throw new RegleMetierViolee("La borne de début doit précéder la borne de fin.");
+            throw new RegleMetierViolee("refus.domaine.rapport.borne-debut-doit-preceder-borne-fin",
+                    "La borne de début doit précéder la borne de fin.");
         }
         if (Duration.between(debut, fin).compareTo(ETENDUE_MAXIMALE) > 0) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.domaine.rapport.periode-rapport-peut-depasser-460-jours-soit",
                     "La période d'un rapport ne peut pas dépasser 460 jours — soit la durée du "
                             + "projet pilote, marge comprise.");
         }

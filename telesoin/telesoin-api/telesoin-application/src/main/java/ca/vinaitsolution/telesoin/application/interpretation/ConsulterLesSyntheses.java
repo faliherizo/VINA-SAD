@@ -117,7 +117,8 @@ public class ConsulterLesSyntheses {
     public VueSynthese parIdentifiant(ContexteAutorisation contexte, UUID identifiant) {
         contexte.exigerPermission("telesurveillance.interpretations.consulter", Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
         SyntheseClinique synthese = depotSyntheses.parIdentifiant(contexte, identifiant)
-                .orElseThrow(() -> new RessourceIntrouvable("Synthèse introuvable."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.interpretation.synthese-introuvable",
+                        "Synthèse introuvable."));
         exigerLaLecture(contexte, synthese.usager());
         contexte.exigerMemeEtablissement(synthese.etablissement());
         return versVue(synthese, horloge.instant());

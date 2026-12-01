@@ -25,7 +25,8 @@ public record EvenementDuBillet(UUID identifiant, NatureDeLEvenement nature, Str
     public EvenementDuBillet {
         if (identifiant == null || nature == null || auteur == null || auteur.isBlank() || survenuA == null
                 || priorite == null) {
-            throw new RegleMetierViolee("Un fait de la demande porte sa nature, son auteur et son instant.");
+            throw new RegleMetierViolee("refus.domaine.billetterie.fait-demande-porte-nature-auteur-instant",
+                    "Un fait de la demande porte sa nature, son auteur et son instant.");
         }
         texte = texte == null ? "" : texte.strip();
         if (texte.length() > LONGUEUR_DU_TEXTE || AVEC_TEXTE.contains(nature) && texte.isEmpty()) {
@@ -33,10 +34,12 @@ public record EvenementDuBillet(UUID identifiant, NatureDeLEvenement nature, Str
                     .formatted(LONGUEUR_DU_TEXTE));
         }
         if ((nature == NatureDeLEvenement.QUALIFICATION) != priorite.isPresent()) {
-            throw new RegleMetierViolee("Seule une qualification porte un niveau de priorité.");
+            throw new RegleMetierViolee("refus.domaine.billetterie.seule-qualification-porte-niveau-priorite",
+                    "Seule une qualification porte un niveau de priorité.");
         }
         if (interne && nature != NatureDeLEvenement.COMMENTAIRE) {
-            throw new RegleMetierViolee("Seul un commentaire peut être une note interne du soutien.");
+            throw new RegleMetierViolee("refus.domaine.billetterie.seul-commentaire-peut-etre-note-interne-soutien",
+                    "Seul un commentaire peut être une note interne du soutien.");
         }
     }
 

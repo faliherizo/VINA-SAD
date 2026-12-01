@@ -177,7 +177,8 @@ public class ConfigurationTournee {
         return (contexte, occurrence, libelle, identifiantClient) -> {
             OccurrencePrevue prevue = AdaptateursDeLaTournee.assignee(prevues, contexte, occurrence);
             return UUID.fromString(taches.ouvrirPourLEquipe(contexte, new GererLesTaches.CommandeDEquipe(
-                    prevue.usager().orElseThrow(() -> new RegleMetierViolee("Une visite sans usager n'a rien à "
+                    prevue.usager().orElseThrow(() -> new RegleMetierViolee("refus.demarrage.demarrage.visite-sans-usager-rien-reconcilier",
+                            "Une visite sans usager n'a rien à "
                             + "réconcilier.")), prevue.equipe(), libelle,
                     calendrier.horlogeDe(contexte.etablissement()).instant().plus(ECHEANCE_DE_RECONCILIATION),
                     OrigineTache.SYNCHRONISATION, identifiantClient)));

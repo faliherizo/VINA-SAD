@@ -198,7 +198,7 @@ public class GererLesTaches {
         }
 
         EpisodeSuivi episode = depotEpisodes.episodeOuvertDe(contexte, commande.usager())
-                .orElseThrow(() -> new RegleMetierViolee(
+                .orElseThrow(() -> new RegleMetierViolee("refus.application.tache.usager-aucun-suivi-ouvert-tache-aurait-porteur",
                         "Cet usager n'a aucun suivi ouvert : la tâche n'aurait pas de porteur."));
 
         IdentifiantEquipe equipe = episode.equipeResponsable().orElse(null);
@@ -238,7 +238,8 @@ public class GererLesTaches {
         contexte.exigerPermission("prise-en-charge.taches.gerer",
                 Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_PARC);
         if (commande.equipe() == null) {
-            throw new RegleMetierViolee("Une tâche confiée à une équipe nomme cette équipe.");
+            throw new RegleMetierViolee("refus.application.tache.tache-confiee-equipe-nomme-equipe",
+                    "Une tâche confiée à une équipe nomme cette équipe.");
         }
         Optional<Tache> dejaOuverte = commande.faitDeclencheur() == null ? Optional.empty()
                 : depot.ouverteFor(contexte, commande.faitDeclencheur());
@@ -301,7 +302,8 @@ public class GererLesTaches {
                 .orElseThrow(() -> new RessourceIntrouvable("Tâche introuvable : " + identifiant));
         contexte.exigerMemeEtablissement(tache.etablissement());
         if (tache.origine() != resolu.origine() || !tache.faitDeclencheur().map(resolu.fait()::equals).orElse(false)) {
-            throw new RegleMetierViolee("Ce geste ne résout pas cette tâche : elle n'est pas née du même fait.");
+            throw new RegleMetierViolee("refus.application.tache.geste-resout-tache-nee-meme-fait",
+                    "Ce geste ne résout pas cette tâche : elle n'est pas née du même fait.");
         }
         DefinitionDeCycleDeVie cycle = cycleDe(tache);
         Optional<TransitionDuCycle> achevement = cycle.offertes(tache.position().etat(), permission -> true).stream()

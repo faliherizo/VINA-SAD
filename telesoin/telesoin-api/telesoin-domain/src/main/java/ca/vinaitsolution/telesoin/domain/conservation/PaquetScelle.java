@@ -26,10 +26,12 @@ public record PaquetScelle(UUID identifiant, String nomDuFichier, String format,
     public PaquetScelle {
         if (identifiant == null || nomDuFichier == null || nomDuFichier.isBlank() || format == null
                 || format.isBlank() || chiffrePour == null) {
-            throw new RegleMetierViolee("Un paquet d'archive porte son identifiant, son nom de fichier et son format.");
+            throw new RegleMetierViolee("refus.domaine.conservation.paquet-archive-porte-identifiant-nom-fichier-format",
+                    "Un paquet d'archive porte son identifiant, son nom de fichier et son format.");
         }
         if (taille <= 0 || empreinte == null || !SHA_256.matcher(empreinte).matches()) {
-            throw new RegleMetierViolee("Un paquet d'archive n'est jamais vide et porte l'empreinte SHA-256 de ses "
+            throw new RegleMetierViolee("refus.domaine.conservation.paquet-archive-jamais-vide-porte-empreinte-sha",
+                    "Un paquet d'archive n'est jamais vide et porte l'empreinte SHA-256 de ses "
                     + "octets.");
         }
     }

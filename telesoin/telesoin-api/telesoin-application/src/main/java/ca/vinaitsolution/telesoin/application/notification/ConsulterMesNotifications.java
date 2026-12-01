@@ -50,7 +50,8 @@ public class ConsulterMesNotifications {
     /** Les notifications s'adressent au personnel de l'établissement; un usager ou un proche n'en reçoit pas. */
     static void exigerLePersonnel(ContexteAutorisation contexte) {
         if (contexte.roles().stream().noneMatch(Role::consommeUneLicenceDIntervenant)) {
-            throw new AccesRefuse("Les notifications sont réservées au personnel de l'établissement.");
+            throw new AccesRefuse("refus.application.notification.notifications-reservees-personnel-etablissement",
+                    "Les notifications sont réservées au personnel de l'établissement.");
         }
     }
 }

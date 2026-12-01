@@ -36,7 +36,8 @@ public record ChangementDeSituation(UUID identifiant, IdentifiantEtablissement e
             evenement = evenement == null ? "" : evenement;
             sejour = sejour == null ? "" : sejour.strip();
             if (message == null || source == null || source.isBlank() || le == null) {
-                throw new RegleMetierViolee("Un changement de situation nomme le message et la source qui l'ont dit.");
+                throw new RegleMetierViolee("refus.domaine.interfacage.changement-situation-nomme-message-source-qui-ont",
+                        "Un changement de situation nomme le message et la source qui l'ont dit.");
             }
         }
     }
@@ -52,18 +53,22 @@ public record ChangementDeSituation(UUID identifiant, IdentifiantEtablissement e
 
         public Decision {
             if (issue == null || par == null || par.isBlank() || le == null) {
-                throw new RegleMetierViolee("Une décision a une issue, un auteur et un instant.");
+                throw new RegleMetierViolee("refus.domaine.interfacage.decision-issue-auteur-instant",
+                        "Une décision a une issue, un auteur et un instant.");
             }
             suspension = suspension == null ? Optional.empty() : suspension;
             motif = motif == null ? "" : motif.strip();
             if (issue == Issue.SUSPENDU && suspension.isEmpty()) {
-                throw new RegleMetierViolee("Suspendre nomme la suspension faite.");
+                throw new RegleMetierViolee("refus.domaine.interfacage.suspendre-nomme-suspension-faite",
+                        "Suspendre nomme la suspension faite.");
             }
             if (issue == Issue.ECARTE && motif.isEmpty()) {
-                throw new RegleMetierViolee("Écarter un changement de situation exige un motif.");
+                throw new RegleMetierViolee("refus.domaine.interfacage.ecarter-changement-situation-exige-motif",
+                        "Écarter un changement de situation exige un motif.");
             }
             if (motif.length() > MOTIF_MAXIMUM) {
-                throw new RegleMetierViolee("Le motif tient en 500 caractères.");
+                throw new RegleMetierViolee("refus.domaine.interfacage.motif-tient-500-caracteres",
+                        "Le motif tient en 500 caractères.");
             }
         }
     }
@@ -73,7 +78,8 @@ public record ChangementDeSituation(UUID identifiant, IdentifiantEtablissement e
 
         public Annulation {
             if (message == null || source == null || source.isBlank() || le == null) {
-                throw new RegleMetierViolee("Une annulation nomme le message et la source qui l'ont dite.");
+                throw new RegleMetierViolee("refus.domaine.interfacage.annulation-nomme-message-source-qui-ont-dite",
+                        "Une annulation nomme le message et la source qui l'ont dite.");
             }
             acte = acte == null ? Optional.empty() : acte;
         }
@@ -85,10 +91,12 @@ public record ChangementDeSituation(UUID identifiant, IdentifiantEtablissement e
         public PriseEnActe {
             motif = motif == null ? "" : motif.strip();
             if (motif.isEmpty() || motif.length() > MOTIF_MAXIMUM) {
-                throw new RegleMetierViolee("Prendre acte d'une annulation exige un motif de 500 caractères au plus.");
+                throw new RegleMetierViolee("refus.domaine.interfacage.prendre-acte-annulation-exige-motif-500-caracteres",
+                        "Prendre acte d'une annulation exige un motif de 500 caractères au plus.");
             }
             if (par == null || par.isBlank() || le == null) {
-                throw new RegleMetierViolee("Une prise en acte a un auteur et un instant.");
+                throw new RegleMetierViolee("refus.domaine.interfacage.prise-acte-auteur-instant",
+                        "Une prise en acte a un auteur et un instant.");
             }
         }
     }
@@ -102,7 +110,8 @@ public record ChangementDeSituation(UUID identifiant, IdentifiantEtablissement e
     public ChangementDeSituation {
         if (identifiant == null || etablissement == null || usager == null || nature == null || survenue == null
                 || signalement == null) {
-            throw new RegleMetierViolee("Un changement de situation vise un usager, a une nature, une date et une "
+            throw new RegleMetierViolee("refus.domaine.interfacage.changement-situation-vise-usager-nature-date-source",
+                    "Un changement de situation vise un usager, a une nature, une date et une "
                     + "source.");
         }
         decision = decision == null ? Optional.empty() : decision;
@@ -117,10 +126,12 @@ public record ChangementDeSituation(UUID identifiant, IdentifiantEtablissement e
     /** Le changement décidé; une seconde décision est refusée. */
     public ChangementDeSituation decider(Decision retenue) {
         if (decision.isPresent()) {
-            throw new RegleMetierViolee("Ce changement de situation a déjà été traité.");
+            throw new RegleMetierViolee("refus.domaine.interfacage.changement-situation-deja-ete-traite",
+                    "Ce changement de situation a déjà été traité.");
         }
         if (annulation.isPresent()) {
-            throw new RegleMetierViolee("Ce changement de situation a été annulé par la source : prenez-en acte.");
+            throw new RegleMetierViolee("refus.domaine.interfacage.changement-situation-ete-annule-source-prenez-acte",
+                    "Ce changement de situation a été annulé par la source : prenez-en acte.");
         }
         return new ChangementDeSituation(identifiant, etablissement, usager, nature, survenue, signalement,
                 Optional.of(retenue));
@@ -129,7 +140,8 @@ public record ChangementDeSituation(UUID identifiant, IdentifiantEtablissement e
     /** Le changement annulé par la source; sa décision, s'il en a une, demeure. */
     public ChangementDeSituation annuler(UUID message, String source, Instant le) {
         if (annulation.isPresent()) {
-            throw new RegleMetierViolee("Ce changement de situation a déjà été annulé par la source.");
+            throw new RegleMetierViolee("refus.domaine.interfacage.changement-situation-deja-ete-annule-source",
+                    "Ce changement de situation a déjà été annulé par la source.");
         }
         return avec(new Annulation(message, source, le, Optional.empty()));
     }
@@ -137,7 +149,8 @@ public record ChangementDeSituation(UUID identifiant, IdentifiantEtablissement e
     /** L'annulation dont l'équipe prend acte, une seule fois. */
     public ChangementDeSituation prendreActe(PriseEnActe acte) {
         Annulation dite = annulation.filter(recue -> recue.acte().isEmpty()).orElseThrow(() ->
-                new RegleMetierViolee("Aucune annulation de ce changement n'attend d'être prise en acte."));
+                new RegleMetierViolee("refus.domaine.interfacage.aucune-annulation-changement-attend-etre-prise-acte",
+                        "Aucune annulation de ce changement n'attend d'être prise en acte."));
         return avec(new Annulation(dite.message(), dite.source(), dite.le(), Optional.of(acte)));
     }
 

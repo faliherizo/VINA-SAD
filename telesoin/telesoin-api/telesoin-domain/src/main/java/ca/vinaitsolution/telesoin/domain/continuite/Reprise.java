@@ -15,7 +15,8 @@ public record Reprise(LocalDate le, Optional<String> note, Geste geste) {
 
     public Reprise {
         if (le == null || geste == null) {
-            throw new RegleMetierViolee("Une reprise dit à compter de quel jour les services reprennent.");
+            throw new RegleMetierViolee("refus.domaine.continuite.reprise-dit-compter-quel-jour-services-reprennent",
+                    "Une reprise dit à compter de quel jour les services reprennent.");
         }
         note = note == null ? Optional.empty() : note.map(String::strip).filter(texte -> !texte.isEmpty());
         if (note.map(String::length).orElse(0) > NOTE_MAXIMALE) {

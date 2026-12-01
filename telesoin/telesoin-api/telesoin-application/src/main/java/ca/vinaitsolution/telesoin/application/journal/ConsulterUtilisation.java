@@ -53,7 +53,8 @@ public class ConsulterUtilisation {
 
         Duration periode = periodeDeReference == null ? PERIODE_PAR_DEFAUT : periodeDeReference;
         if (periode.isNegative() || periode.isZero()) {
-            throw new RegleMetierViolee("La période de référence doit être strictement positive.");
+            throw new RegleMetierViolee("refus.application.journal.periode-reference-doit-etre-strictement-positive",
+                    "La période de référence doit être strictement positive.");
         }
         if (periode.compareTo(PERIODE_MAXIMALE) > 0) {
             throw new RegleMetierViolee(

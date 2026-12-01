@@ -25,7 +25,8 @@ public interface FormulairesDeTerrain {
         @Override
         public void remplir(ContexteAutorisation contexte, IdentifiantUsager usager, SaisieDeFormulaire saisie,
                             Instant rempliA) {
-            throw new RegleMetierViolee("Les formulaires ne sont pas offerts dans votre établissement.");
+            throw new RegleMetierViolee("refus.application.tournee.formulaires-offerts-votre-etablissement",
+                    "Les formulaires ne sont pas offerts dans votre établissement.");
         }
     };
 

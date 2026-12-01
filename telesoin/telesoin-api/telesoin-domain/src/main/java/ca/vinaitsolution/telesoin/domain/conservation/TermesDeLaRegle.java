@@ -19,11 +19,13 @@ public record TermesDeLaRegle(DureeDeConservation duree, PointDeDepart pointDeDe
 
     public TermesDeLaRegle {
         if (duree == null || pointDeDepart == null || enVigueurLe == null || aLEcheance == null) {
-            throw new RegleMetierViolee("Une règle de conservation porte sa durée, son point de départ, sa date "
+            throw new RegleMetierViolee("refus.domaine.conservation.regle-conservation-porte-duree-point-depart-date",
+                    "Une règle de conservation porte sa durée, son point de départ, sa date "
                     + "d'entrée en vigueur et ce qui se fait à l'échéance.");
         }
         if (referenceDApprobation == null || referenceDApprobation.isBlank()) {
-            throw new RegleMetierViolee("Indiquez la référence du calendrier approuvé dont la règle est tirée.");
+            throw new RegleMetierViolee("refus.domaine.conservation.indiquez-reference-calendrier-approuve-dont-regle-tiree",
+                    "Indiquez la référence du calendrier approuvé dont la règle est tirée.");
         }
         referenceDApprobation = referenceDApprobation.strip();
         if (referenceDApprobation.length() > LONGUEUR_DE_LA_REFERENCE) {

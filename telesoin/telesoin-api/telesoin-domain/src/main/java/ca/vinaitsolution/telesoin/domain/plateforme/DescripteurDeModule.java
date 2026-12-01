@@ -42,7 +42,7 @@ public record DescripteurDeModule(CleDeModule cle, String version, String cleLib
 
     public DescripteurDeModule {
         if (cle == null) {
-            throw new RegleMetierViolee("Un module déclare sa clé.");
+            throw new RegleMetierViolee("refus.domaine.plateforme.module-declare-cle", "Un module déclare sa clé.");
         }
         exigerTexte(version, "sa version", cle);
         exigerTexte(cleLibelle, "la clé de son libellé", cle);

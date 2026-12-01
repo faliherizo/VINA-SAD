@@ -104,7 +104,8 @@ public class GererLesVuesEnregistrees {
             contexte.exigerPermission("rapports.vues.partager", Role.ROLE_TS_PILOTAGE);
         }
         if (partage.portee() == PorteeDuPartage.EQUIPE && !equipes.containsKey(partage.equipe())) {
-            throw new AccesRefuse("Une vue se partage à l'une de vos équipes actives seulement.");
+            throw new AccesRefuse("refus.application.rapport.vue-partage-vos-equipes-actives-seulement",
+                    "Une vue se partage à l'une de vos équipes actives seulement.");
         }
         return equipes;
     }
@@ -118,7 +119,8 @@ public class GererLesVuesEnregistrees {
                 .filter(trouvee -> trouvee.estVisiblePar(contexte.identifiantUtilisateur(), equipes))
                 .orElseThrow(() -> new RessourceIntrouvable("Vue introuvable : " + identifiant));
         if (!vue.appartientA(contexte.identifiantUtilisateur())) {
-            throw new AccesRefuse("Seule la personne qui a enregistré cette vue la modifie ou la supprime.");
+            throw new AccesRefuse("refus.application.rapport.seule-personne-qui-enregistre-vue-modifie-supprime",
+                    "Seule la personne qui a enregistré cette vue la modifie ou la supprime.");
         }
         return vue;
     }

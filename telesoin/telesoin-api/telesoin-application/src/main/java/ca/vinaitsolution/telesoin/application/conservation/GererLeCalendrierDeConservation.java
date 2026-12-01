@@ -144,7 +144,8 @@ public class GererLeCalendrierDeConservation {
     public UUID consigner(ContexteAutorisation contexte, NouvelleRegle nouvelle) {
         contexte.exigerPermission(ADMINISTRER, Role.ROLE_TS_ADMINISTRATION);
         if (nouvelle == null || nouvelle.categorie() == null) {
-            throw new RegleMetierViolee("Choisissez la catégorie dont la règle change.");
+            throw new RegleMetierViolee("refus.application.conservation.choisissez-categorie-dont-regle-change",
+                    "Choisissez la catégorie dont la règle change.");
         }
         IdentifiantEtablissement etablissement = contexte.etablissement();
         CategorieDeConservation categorie = portes.categorie(etablissement, nouvelle.categorie());

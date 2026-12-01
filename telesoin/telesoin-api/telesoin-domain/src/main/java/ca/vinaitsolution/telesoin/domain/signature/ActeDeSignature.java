@@ -18,18 +18,21 @@ public record ActeDeSignature(UUID identifiant, Etape etape, Issue issue, Signat
     public ActeDeSignature {
         Objects.requireNonNull(identifiant, "identifiant");
         if (etape == null || issue == null || signataire == null || le == null) {
-            throw new RegleMetierViolee("Un acte de signature porte son étape, son issue, son signataire et son instant.");
+            throw new RegleMetierViolee("refus.domaine.signature.acte-signature-porte-etape-issue-signataire-instant",
+                    "Un acte de signature porte son étape, son issue, son signataire et son instant.");
         }
         motif = Objects.requireNonNullElse(motif, Optional.<String>empty()).map(String::strip)
                 .filter(texte -> !texte.isEmpty());
         if (issue == Issue.REFUSEE && motif.isEmpty()) {
-            throw new RegleMetierViolee("Un refus se motive : dites ce qui empêche de cosigner ou d'approuver.");
+            throw new RegleMetierViolee("refus.domaine.signature.refus-motive-dites-qui-empeche-cosigner-approuver",
+                    "Un refus se motive : dites ce qui empêche de cosigner ou d'approuver.");
         }
         if (motif.isPresent() && motif.get().length() > LONGUEUR_DU_MOTIF) {
             throw new RegleMetierViolee("Un motif compte au plus %d caractères.".formatted(LONGUEUR_DU_MOTIF));
         }
         if (etape == Etape.SIGNATURE && issue == Issue.REFUSEE) {
-            throw new RegleMetierViolee("L'auteur ne refuse pas sa propre signature : il ne signe pas.");
+            throw new RegleMetierViolee("refus.domaine.signature.auteur-refuse-propre-signature-signe",
+                    "L'auteur ne refuse pas sa propre signature : il ne signe pas.");
         }
     }
 

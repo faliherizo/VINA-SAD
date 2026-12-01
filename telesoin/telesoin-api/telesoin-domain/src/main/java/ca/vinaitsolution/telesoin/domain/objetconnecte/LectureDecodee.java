@@ -19,10 +19,12 @@ public record LectureDecodee(Parametre parametre, BigDecimal valeur, Instant pri
 
     public LectureDecodee {
         if (parametre == null) {
-            throw new RegleMetierViolee("Une lecture décodée porte toujours son paramètre.");
+            throw new RegleMetierViolee("refus.domaine.objetconnecte.lecture-decodee-porte-toujours-parametre",
+                    "Une lecture décodée porte toujours son paramètre.");
         }
         if (valeur == null) {
-            throw new RegleMetierViolee("Une lecture décodée porte toujours sa valeur.");
+            throw new RegleMetierViolee("refus.domaine.objetconnecte.lecture-decodee-porte-toujours-valeur",
+                    "Une lecture décodée porte toujours sa valeur.");
         }
     }
 

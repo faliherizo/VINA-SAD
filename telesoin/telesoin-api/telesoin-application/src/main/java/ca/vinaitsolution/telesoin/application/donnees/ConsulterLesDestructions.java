@@ -45,7 +45,8 @@ public class ConsulterLesDestructions {
                 .orElseThrow(() -> new RessourceIntrouvable("Aucune instruction de destruction « %s » pour votre établissement."
                         .formatted(identifiant)));
         Etablissement etablissement = etablissements.parIdentifiant(contexte.etablissement())
-                .orElseThrow(() -> new RessourceIntrouvable("Établissement inconnu du registre."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.donnees.etablissement-inconnu-registre",
+                        "Établissement inconnu du registre."));
         return DetruireLesDonnees.attester(etablissement, instruction, portes);
     }
 }

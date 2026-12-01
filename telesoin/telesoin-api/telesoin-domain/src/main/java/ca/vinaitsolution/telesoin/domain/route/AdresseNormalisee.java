@@ -13,7 +13,8 @@ public record AdresseNormalisee(String valeur) {
 
     public AdresseNormalisee {
         if (valeur == null || valeur.isBlank()) {
-            throw new RegleMetierViolee("Une adresse à localiser est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.route.adresse-localiser-obligatoire",
+                    "Une adresse à localiser est obligatoire.");
         }
         valeur = valeur.strip().replaceAll("\\s+", " ").toLowerCase(Locale.CANADA_FRENCH);
         if (valeur.length() > MAXIMUM) {

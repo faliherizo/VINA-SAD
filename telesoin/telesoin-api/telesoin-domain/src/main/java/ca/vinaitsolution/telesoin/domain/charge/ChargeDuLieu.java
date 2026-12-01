@@ -17,10 +17,12 @@ public record ChargeDuLieu(String code, long rattaches, long attribues, long cap
 
     public ChargeDuLieu {
         if (code == null || code.isBlank()) {
-            throw new RegleMetierViolee("Une charge de lieu nomme son lieu.");
+            throw new RegleMetierViolee("refus.domaine.charge.charge-lieu-nomme-lieu",
+                    "Une charge de lieu nomme son lieu.");
         }
         if (rattaches < 0 || attribues < 0 || capacite < 0) {
-            throw new RegleMetierViolee("Une charge de lieu ne compte rien de négatif.");
+            throw new RegleMetierViolee("refus.domaine.charge.charge-lieu-compte-rien-negatif",
+                    "Une charge de lieu ne compte rien de négatif.");
         }
     }
 

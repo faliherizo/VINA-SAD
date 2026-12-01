@@ -19,10 +19,12 @@ public record GelDeConservation(UUID identifiant, IdentifiantEtablissement etabl
     public GelDeConservation {
         if (identifiant == null || etablissement == null || usager == null || categorie == null || pose == null
                 || levee == null) {
-            throw new RegleMetierViolee("Un gel porte son identifiant, son établissement, sa cible et sa pose.");
+            throw new RegleMetierViolee("refus.domaine.conservation.gel-porte-identifiant-etablissement-cible-pose",
+                    "Un gel porte son identifiant, son établissement, sa cible et sa pose.");
         }
         if (usager.isPresent() == categorie.isPresent()) {
-            throw new RegleMetierViolee("Un gel vise soit un usager, soit une catégorie de conservation.");
+            throw new RegleMetierViolee("refus.domaine.conservation.gel-vise-soit-usager-soit-categorie-conservation",
+                    "Un gel vise soit un usager, soit une catégorie de conservation.");
         }
     }
 
@@ -45,10 +47,11 @@ public record GelDeConservation(UUID identifiant, IdentifiantEtablissement etabl
     /** Lève le gel; un gel ne se lève qu'une fois, et pas avant d'avoir été posé. */
     public GelDeConservation lever(ActeDeGel acte) {
         if (!estActif()) {
-            throw new RegleMetierViolee("Ce gel est déjà levé.");
+            throw new RegleMetierViolee("refus.domaine.conservation.gel-deja-leve", "Ce gel est déjà levé.");
         }
         if (acte.a().isBefore(pose.a())) {
-            throw new RegleMetierViolee("Un gel ne se lève pas avant d'avoir été posé.");
+            throw new RegleMetierViolee("refus.domaine.conservation.gel-leve-avant-avoir-ete-pose",
+                    "Un gel ne se lève pas avant d'avoir été posé.");
         }
         return new GelDeConservation(identifiant, etablissement, usager, categorie, pose, Optional.of(acte));
     }

@@ -63,7 +63,7 @@ public class EchangerDesMessages {
         portee.exigerLAcces(contexte, usager, AccesAuDossier.Action.ECRIRE_UN_MESSAGE);
 
         EpisodeSuivi episode = depotEpisodes.episodeOuvertDe(contexte, usager)
-                .orElseThrow(() -> new RessourceIntrouvable(
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.communication.aucun-suivi-ouvert-messagerie-rattachee-episode",
                         "Aucun suivi ouvert : la messagerie est rattachée à un épisode."));
 
         Message message = Message.envoyer(usager, episode.etablissement(),
@@ -85,7 +85,8 @@ public class EchangerDesMessages {
     public void marquerLu(ContexteAutorisation contexte, UUID identifiantMessage) {
         avecLUsager.exigerPour(contexte);
         Message message = depotCommunication.message(contexte, identifiantMessage)
-                .orElseThrow(() -> new RessourceIntrouvable("Message introuvable."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.communication.message-introuvable",
+                        "Message introuvable."));
 
         portee.exigerLAcces(contexte, message.usager(), AccesAuDossier.Action.CONSULTER);
 

@@ -15,10 +15,12 @@ public record Effacement(List<OperationDEffacement> operations, List<Conservatio
 
     public Effacement {
         if (operations == null || conservations == null || debut == null || fin == null) {
-            throw new RegleMetierViolee("Un effacement dit ce qu'il a effacé, ce qu'il a laissé, et quand.");
+            throw new RegleMetierViolee("refus.domaine.donnees.effacement-dit-efface-laisse-quand",
+                    "Un effacement dit ce qu'il a effacé, ce qu'il a laissé, et quand.");
         }
         if (fin.isBefore(debut)) {
-            throw new RegleMetierViolee("Un effacement ne finit pas avant d'avoir commencé.");
+            throw new RegleMetierViolee("refus.domaine.donnees.effacement-finit-avant-avoir-commence",
+                    "Un effacement ne finit pas avant d'avoir commencé.");
         }
         operations = List.copyOf(operations);
         conservations = List.copyOf(conservations);

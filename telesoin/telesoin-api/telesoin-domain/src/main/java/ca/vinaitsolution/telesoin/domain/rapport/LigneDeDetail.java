@@ -15,7 +15,8 @@ public record LigneDeDetail(String reference, IdentifiantUsager usager, Identifi
 
     public LigneDeDetail {
         if (reference == null || reference.isBlank() || usager == null || equipe == null) {
-            throw new RegleMetierViolee("Un élément détaillé porte sa référence, son usager et son équipe.");
+            throw new RegleMetierViolee("refus.domaine.rapport.element-detaille-porte-reference-usager-equipe",
+                    "Un élément détaillé porte sa référence, son usager et son équipe.");
         }
         valeurs = List.copyOf(valeurs == null ? List.of() : valeurs);
     }

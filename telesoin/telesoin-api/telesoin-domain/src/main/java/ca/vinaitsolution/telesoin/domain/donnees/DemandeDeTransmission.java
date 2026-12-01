@@ -21,7 +21,8 @@ public record DemandeDeTransmission(Consignation consignation, TermesDeLaDemande
 
     public DemandeDeTransmission {
         if (consignation == null || termes == null) {
-            throw new RegleMetierViolee("Une demande porte sa consignation et ses termes.");
+            throw new RegleMetierViolee("refus.domaine.donnees.demande-porte-consignation-termes",
+                    "Une demande porte sa consignation et ses termes.");
         }
         remise = remise == null ? Optional.empty() : remise;
     }
@@ -30,14 +31,16 @@ public record DemandeDeTransmission(Consignation consignation, TermesDeLaDemande
     public static DemandeDeTransmission consigner(Consignation consignation, TermesDeLaDemande termes,
                                                   Clock horloge) {
         if (termes.recueLe().isAfter(LocalDate.now(horloge))) {
-            throw new RegleMetierViolee("La date de réception de la demande ne peut pas être future.");
+            throw new RegleMetierViolee("refus.domaine.donnees.date-reception-demande-peut-etre-future",
+                    "La date de réception de la demande ne peut pas être future.");
         }
         return new DemandeDeTransmission(consignation, termes, Optional.empty());
     }
 
     public DemandeDeTransmission remettre(Remise remiseFaite) {
         if (estRemise()) {
-            throw new RegleMetierViolee("Cette demande a déjà reçu sa remise; une nouvelle demande de "
+            throw new RegleMetierViolee("refus.domaine.donnees.demande-deja-recu-remise-nouvelle-demande-organisme",
+                    "Cette demande a déjà reçu sa remise; une nouvelle demande de "
                     + "l'organisme se consigne à part.");
         }
         return new DemandeDeTransmission(consignation, termes, Optional.of(remiseFaite));

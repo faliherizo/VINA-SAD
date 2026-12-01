@@ -12,10 +12,12 @@ public record TeteDeChaine(long rang, Empreinte empreinte) {
 
     public TeteDeChaine {
         if (rang < 0) {
-            throw new RegleMetierViolee("Le rang d'une tête de chaîne n'est jamais négatif.");
+            throw new RegleMetierViolee("refus.domaine.journal.rang-tete-chaine-jamais-negatif",
+                    "Le rang d'une tête de chaîne n'est jamais négatif.");
         }
         if (empreinte == null) {
-            throw new RegleMetierViolee("Une tête de chaîne porte toujours son empreinte.");
+            throw new RegleMetierViolee("refus.domaine.journal.tete-chaine-porte-toujours-empreinte",
+                    "Une tête de chaîne porte toujours son empreinte.");
         }
     }
 

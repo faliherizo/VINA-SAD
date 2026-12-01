@@ -19,14 +19,16 @@ public record FiltreDeColonne(String colonne, OperateurDeFiltre operateur, Strin
 
     public FiltreDeColonne {
         if (colonne == null || colonne.isBlank() || operateur == null) {
-            throw new RegleMetierViolee("Un filtre nomme sa colonne et sa comparaison.");
+            throw new RegleMetierViolee("refus.domaine.rapport.filtre-nomme-colonne-comparaison",
+                    "Un filtre nomme sa colonne et sa comparaison.");
         }
         if (valeur == null || valeur.isBlank()) {
             throw new RegleMetierViolee("Le filtre sur « %s » attend une valeur.".formatted(colonne));
         }
         valeur = valeur.strip();
         if (valeur.length() > LONGUEUR_MAXIMALE) {
-            throw new RegleMetierViolee("La valeur d'un filtre ne dépasse pas 200 caractères.");
+            throw new RegleMetierViolee("refus.domaine.rapport.valeur-filtre-depasse-200-caracteres",
+                    "La valeur d'un filtre ne dépasse pas 200 caractères.");
         }
         colonne = colonne.strip();
     }

@@ -104,7 +104,8 @@ public class LireLeFluxAnalytique {
     public ResultatAnalytique lire(ContexteAutorisation contexte, CompteAuthentifie compte, String ensemble,
                                    List<String> selection, PageDeLecture page) {
         if (!compte.contexte().equals(contexte)) {
-            throw new AccesRefuse("La lecture se fait sous le contexte du compte authentifié.");
+            throw new AccesRefuse("refus.application.analytique.lecture-fait-sous-contexte-compte-authentifie",
+                    "La lecture se fait sous le contexte du compte authentifié.");
         }
         CatalogueAnalytique catalogue = lecteur.catalogue();
         RequeteAnalytique requete = selection.isEmpty() ? catalogue.toutes(ensemble)

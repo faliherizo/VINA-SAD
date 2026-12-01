@@ -58,13 +58,14 @@ public class PiecesJointesController {
                                             @RequestParam("titre") String titre,
                                             @RequestParam("fichier") MultipartFile fichier) {
         if (fichier == null || fichier.isEmpty()) {
-            throw new RegleMetierViolee("Aucun fichier reçu.");
+            throw new RegleMetierViolee("refus.infrastructure.web.aucun-fichier-recu", "Aucun fichier reçu.");
         }
         byte[] contenu;
         try {
             contenu = fichier.getBytes();
         } catch (IOException illisible) {
-            throw new RegleMetierViolee("Le fichier n'a pas pu être lu. Réessayez.");
+            throw new RegleMetierViolee("refus.infrastructure.web.fichier-pu-etre-lu-reessayez",
+                    "Le fichier n'a pas pu être lu. Réessayez.");
         }
         return pieces.deposer(fournisseurContexte.depuis(requete), new IdentifiantUsager(usager),
                 new JoindreAuDossier.Depot(categorie, titre, fichier.getOriginalFilename(), contenu));

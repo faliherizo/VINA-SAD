@@ -19,13 +19,15 @@ public record TransfertDeCharge(UUID identifiant, IdentifiantEtablissement etabl
 
     public TransfertDeCharge {
         if (identifiant == null || etablissement == null || perimetre == null || motif == null || geste == null) {
-            throw new RegleMetierViolee("Un transfert a un périmètre, un motif, un auteur et une date.");
+            throw new RegleMetierViolee("refus.domaine.continuite.transfert-perimetre-motif-auteur-date",
+                    "Un transfert a un périmètre, un motif, un auteur et une date.");
         }
         motifDAcceptation = motifDAcceptation == null ? Optional.empty()
                 : motifDAcceptation.map(String::strip).filter(texte -> !texte.isEmpty());
         elements = elements == null ? List.of() : List.copyOf(elements);
         if (elements.stream().noneMatch(ElementDeCharge::estTransferable)) {
-            throw new RegleMetierViolee("Rien à transférer : l'intervenant ne porte rien dans ce périmètre à compter "
+            throw new RegleMetierViolee("refus.domaine.continuite.rien-transferer-intervenant-porte-rien-perimetre-compter",
+                    "Rien à transférer : l'intervenant ne porte rien dans ce périmètre à compter "
                     + "de cette date que l'intervenant qui reçoit puisse prendre.");
         }
     }

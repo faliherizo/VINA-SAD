@@ -21,13 +21,16 @@ public record FluxHl7(String code, IdentifiantEtablissement etablissement, Set<S
 
     public FluxHl7 {
         if (code == null || !CODE.matcher(code).matches()) {
-            throw new RegleMetierViolee("Le code d'un flux s'écrit en minuscules, chiffres et tirets (64 au plus).");
+            throw new RegleMetierViolee("refus.domaine.interfacage.code-flux-ecrit-minuscules-chiffres-tirets-64",
+                    "Le code d'un flux s'écrit en minuscules, chiffres et tirets (64 au plus).");
         }
         if (etablissement == null) {
-            throw new RegleMetierViolee("Un flux appartient à un établissement.");
+            throw new RegleMetierViolee("refus.domaine.interfacage.flux-appartient-etablissement",
+                    "Un flux appartient à un établissement.");
         }
         if (sourcesAutorisees == null || sourcesAutorisees.isEmpty()) {
-            throw new RegleMetierViolee("Un flux nomme au moins une application émettrice autorisée (MSH-3).");
+            throw new RegleMetierViolee("refus.domaine.interfacage.flux-nomme-moins-application-emettrice-autorisee-msh",
+                    "Un flux nomme au moins une application émettrice autorisée (MSH-3).");
         }
         sourcesAutorisees = Set.copyOf(sourcesAutorisees);
         traitement = traitement == null || traitement.isBlank() ? SITUATIONS : traitement.strip();

@@ -84,7 +84,8 @@ final class AccesAuxHoraires {
             throw new RessourceIntrouvable("Intervenant introuvable dans l'organisation : " + intervenant);
         }
         if (!couvre(contexte, permission, intervenant.strip())) {
-            throw new AccesRefuse("Cet intervenant n'est membre d'aucune de vos équipes : votre rôle limite ce geste "
+            throw new AccesRefuse("refus.application.horaire.intervenant-membre-aucune-vos-equipes-votre-role",
+                    "Cet intervenant n'est membre d'aucune de vos équipes : votre rôle limite ce geste "
                     + "à vos équipes.");
         }
     }

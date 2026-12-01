@@ -17,7 +17,8 @@ public record ComplementDElement(String nature, String texte, String auteur, Ins
 
     public ComplementDElement {
         if (nature == null || nature.isBlank() || texte == null || texte.isBlank() || consigneA == null) {
-            throw new RegleMetierViolee("Un complément dit ce qu'il est, ce qu'il contient et quand il a été "
+            throw new RegleMetierViolee("refus.domaine.chronologie.complement-dit-contient-quand-ete-consigne",
+                    "Un complément dit ce qu'il est, ce qu'il contient et quand il a été "
                     + "consigné.");
         }
         nature = nature.strip();

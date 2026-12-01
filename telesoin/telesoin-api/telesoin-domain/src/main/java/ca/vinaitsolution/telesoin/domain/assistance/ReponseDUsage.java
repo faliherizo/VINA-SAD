@@ -29,11 +29,12 @@ public record ReponseDUsage(String texte, List<String> sources, Issue issue) {
 
     public ReponseDUsage {
         if (texte == null || texte.isBlank()) {
-            throw new RegleMetierViolee("Une réponse vide n'est pas une réponse.");
+            throw new RegleMetierViolee("refus.domaine.assistance.reponse-vide-reponse",
+                    "Une réponse vide n'est pas une réponse.");
         }
         sources = sources == null ? List.of() : List.copyOf(sources);
         if (issue == Issue.EXPLIQUEE && sources.isEmpty()) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.domaine.assistance.explication-cite-sections-mode-emploi-dont-tiree",
                     "Une explication cite les sections du mode d'emploi dont elle est tirée. Sans "
                             + "source, elle est tirée d'ailleurs — c'est-à-dire de rien.");
         }

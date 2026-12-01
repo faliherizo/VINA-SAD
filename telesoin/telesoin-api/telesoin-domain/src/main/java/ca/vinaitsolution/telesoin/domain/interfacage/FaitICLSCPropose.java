@@ -30,13 +30,16 @@ public record FaitICLSCPropose(UUID identifiant, IdentifiantEtablissement etabli
         public Decision {
             motif = motif == null ? "" : motif.strip();
             if (issue == null || par == null || par.isBlank() || le == null) {
-                throw new RegleMetierViolee("Une décision a une issue, un auteur et un instant.");
+                throw new RegleMetierViolee("refus.domaine.interfacage.decision-issue-auteur-instant",
+                        "Une décision a une issue, un auteur et un instant.");
             }
             if (issue == Issue.ECARTE && motif.isEmpty()) {
-                throw new RegleMetierViolee("Écarter un fait reçu d'I-CLSC exige un motif.");
+                throw new RegleMetierViolee("refus.domaine.interfacage.ecarter-fait-recu-i-clsc-exige-motif",
+                        "Écarter un fait reçu d'I-CLSC exige un motif.");
             }
             if (motif.length() > MOTIF_MAXIMUM) {
-                throw new RegleMetierViolee("Le motif tient en 500 caractères.");
+                throw new RegleMetierViolee("refus.domaine.interfacage.motif-tient-500-caracteres",
+                        "Le motif tient en 500 caractères.");
             }
         }
     }
@@ -44,7 +47,8 @@ public record FaitICLSCPropose(UUID identifiant, IdentifiantEtablissement etabli
     public FaitICLSCPropose {
         if (identifiant == null || etablissement == null || usager == null || fait == null || lot == null
                 || recuLe == null) {
-            throw new RegleMetierViolee("Un fait proposé vise un usager et nomme le lot qui l'a apporté.");
+            throw new RegleMetierViolee("refus.domaine.interfacage.fait-propose-vise-usager-nomme-lot-qui",
+                    "Un fait proposé vise un usager et nomme le lot qui l'a apporté.");
         }
         decision = decision == null ? Optional.empty() : decision;
     }
@@ -56,7 +60,8 @@ public record FaitICLSCPropose(UUID identifiant, IdentifiantEtablissement etabli
     /** Le fait décidé; une seconde décision est refusée. */
     public FaitICLSCPropose decider(Decision retenue) {
         if (!estADecider()) {
-            throw new RegleMetierViolee("Ce fait reçu d'I-CLSC a déjà été traité.");
+            throw new RegleMetierViolee("refus.domaine.interfacage.fait-recu-i-clsc-deja-ete-traite",
+                    "Ce fait reçu d'I-CLSC a déjà été traité.");
         }
         return new FaitICLSCPropose(identifiant, etablissement, usager, fait, lot, recuLe, Optional.of(retenue));
     }

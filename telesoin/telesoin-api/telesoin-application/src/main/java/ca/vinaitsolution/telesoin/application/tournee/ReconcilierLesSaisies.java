@@ -74,7 +74,8 @@ public class ReconcilierLesSaisies {
     @Journalise(ActeJournalise.APPLIQUER_UNE_SAISIE_EN_CONFLIT)
     public VueReconciliation appliquer(ContexteAutorisation contexte, String tache, Integer versionLue) {
         if (versionLue == null) {
-            throw new RegleMetierViolee("Dites sous quelle version du service vous avez lu la visite.");
+            throw new RegleMetierViolee("refus.application.tournee.dites-sous-quelle-version-service-vous-avez",
+                    "Dites sous quelle version du service vous avez lu la visite.");
         }
         Lecture lecture = lire(contexte, tache);
         ConflitDeTerrain conflit = lecture.conflit();
@@ -114,7 +115,8 @@ public class ReconcilierLesSaisies {
     }
 
     private void rejouer(ContexteAutorisation contexte, ConflitDeTerrain conflit) {
-        CommandeDeSaisie saisie = relue(conflit).orElseThrow(() -> new RegleMetierViolee("Cette saisie a été reçue "
+        CommandeDeSaisie saisie = relue(conflit).orElseThrow(() -> new RegleMetierViolee("refus.application.tournee.saisie-ete-recue-avant-serveur-garde-sous",
+                "Cette saisie a été reçue "
                 + "avant que le serveur la garde sous une forme rejouable : reprenez-la à la main, puis écartez-la."));
         OperationDeTerrain operation = saisie.operation();
         switch (operation.nature()) {

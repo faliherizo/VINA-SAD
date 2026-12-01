@@ -11,7 +11,8 @@ public record RoleAupresDeLUsager(IdentifiantValeur valeur, boolean exclusif) {
 
     public RoleAupresDeLUsager {
         if (valeur == null) {
-            throw new RegleMetierViolee("Dites à quel titre l'usager est attribué : choisissez le rôle de l'intervenant.");
+            throw new RegleMetierViolee("refus.domaine.charge.dites-quel-titre-usager-attribue-choisissez-role",
+                    "Dites à quel titre l'usager est attribué : choisissez le rôle de l'intervenant.");
         }
     }
 }

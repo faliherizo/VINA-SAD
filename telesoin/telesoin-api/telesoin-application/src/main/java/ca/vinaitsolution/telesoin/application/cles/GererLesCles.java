@@ -53,10 +53,12 @@ public class GererLesCles implements EffacementCryptographique {
     public VueEvenement pivoter(ContexteAutorisation contexte, IdentifiantEtablissement etablissement, String motif) {
         contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
         if (!estGeneree(etablissement)) {
-            throw new RegleMetierViolee("Aucune clé n'a encore été générée pour cet établissement : rien à pivoter.");
+            throw new RegleMetierViolee("refus.application.cles.aucune-cle-encore-ete-generee-etablissement-rien",
+                    "Aucune clé n'a encore été générée pour cet établissement : rien à pivoter.");
         }
         if (estDetruite(etablissement)) {
-            throw new RegleMetierViolee("La clé de cet établissement a été détruite : elle ne pivote plus.");
+            throw new RegleMetierViolee("refus.application.cles.cle-etablissement-ete-detruite-pivote-plus",
+                    "La clé de cet établissement a été détruite : elle ne pivote plus.");
         }
         String version = service.pivoter(etablissement);
         EvenementDeCle evenement = consigner(etablissement, NatureDEvenementDeCle.PIVOTEE, version,

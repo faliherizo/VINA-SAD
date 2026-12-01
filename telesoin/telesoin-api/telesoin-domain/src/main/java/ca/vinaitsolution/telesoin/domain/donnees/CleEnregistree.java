@@ -13,10 +13,12 @@ public record CleEnregistree(IdentifiantEtablissement etablissement, CleDuDestin
 
     public CleEnregistree {
         if (etablissement == null || cle == null || enregistreeA == null) {
-            throw new RegleMetierViolee("Une clé enregistrée porte son établissement, la clé et sa date.");
+            throw new RegleMetierViolee("refus.domaine.donnees.cle-enregistree-porte-etablissement-cle-date",
+                    "Une clé enregistrée porte son établissement, la clé et sa date.");
         }
         if (enregistreePar == null || enregistreePar.isBlank()) {
-            throw new RegleMetierViolee("Une clé enregistrée porte le compte qui l'a enregistrée.");
+            throw new RegleMetierViolee("refus.domaine.donnees.cle-enregistree-porte-compte-qui-enregistree",
+                    "Une clé enregistrée porte le compte qui l'a enregistrée.");
         }
     }
 }

@@ -20,25 +20,32 @@ public record ContratDeLicence(IdentifiantEtablissement etablissement, String lo
 
     public ContratDeLicence {
         if (etablissement == null || debut == null || fin == null) {
-            throw new RegleMetierViolee("Un contrat porte son établissement et ses dates.");
+            throw new RegleMetierViolee("refus.domaine.tenant.contrat-porte-etablissement-dates",
+                    "Un contrat porte son établissement et ses dates.");
         }
         if (lot == null || lot.isBlank() || lot.strip().length() > 40) {
-            throw new RegleMetierViolee("Un contrat porte son lot (40 caractères au plus).");
+            throw new RegleMetierViolee("refus.domaine.tenant.contrat-porte-lot-40-caracteres-plus",
+                    "Un contrat porte son lot (40 caractères au plus).");
         }
         if (!fin.isAfter(debut)) {
-            throw new RegleMetierViolee("La fin du contrat suit son début.");
+            throw new RegleMetierViolee("refus.domaine.tenant.fin-contrat-suit-debut",
+                    "La fin du contrat suit son début.");
         }
         if (optionsPrevues < 0 || optionsPrevues > 10 || optionsExercees < 0 || optionsExercees > optionsPrevues) {
-            throw new RegleMetierViolee("Les options exercées ne dépassent pas les options prévues (10 au plus).");
+            throw new RegleMetierViolee("refus.domaine.tenant.options-exercees-depassent-options-prevues-10-plus",
+                    "Les options exercées ne dépassent pas les options prévues (10 au plus).");
         }
         if (plafondDeLicences != null && plafondDeLicences < 0) {
-            throw new RegleMetierViolee("Un plafond de licences est positif.");
+            throw new RegleMetierViolee("refus.domaine.tenant.plafond-licences-positif",
+                    "Un plafond de licences est positif.");
         }
         if (seuilDAlerte < 50 || seuilDAlerte > 100) {
-            throw new RegleMetierViolee("Le seuil d'alerte est compris entre 50 et 100 %.");
+            throw new RegleMetierViolee("refus.domaine.tenant.seuil-alerte-compris-entre-50-100",
+                    "Le seuil d'alerte est compris entre 50 et 100 %.");
         }
         if (regionDHebergement == null || regionDHebergement.isBlank()) {
-            throw new RegleMetierViolee("Un contrat porte la région d'hébergement de ses données (Contrat 10.23.04).");
+            throw new RegleMetierViolee("refus.domaine.tenant.contrat-porte-region-hebergement-donnees-contrat-10",
+                    "Un contrat porte la région d'hébergement de ses données (Contrat 10.23.04).");
         }
         lot = lot.strip();
     }
@@ -50,7 +57,8 @@ public record ContratDeLicence(IdentifiantEtablissement etablissement, String lo
 
     public ContratDeLicence exercerUneOption() {
         if (optionsExercees == optionsPrevues) {
-            throw new RegleMetierViolee("Toutes les options prévues au contrat sont déjà exercées.");
+            throw new RegleMetierViolee("refus.domaine.tenant.toutes-options-prevues-contrat-deja-exercees",
+                    "Toutes les options prévues au contrat sont déjà exercées.");
         }
         return new ContratDeLicence(etablissement, lot, debut, fin, optionsPrevues, optionsExercees + 1,
                 plafondDeLicences, seuilDAlerte, regionDHebergement);

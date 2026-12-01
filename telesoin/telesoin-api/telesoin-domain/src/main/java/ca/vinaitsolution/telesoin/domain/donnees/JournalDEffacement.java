@@ -47,11 +47,13 @@ public record JournalDEffacement(InstructionDeDestruction instruction, String ex
     public JournalDEffacement {
         if (instruction == null || effacement == null || conserverJusquAu == null || fuseau == null
                 || sessions == null) {
-            throw new RegleMetierViolee("Un journal d'effacement porte son instruction, son effacement, sa "
+            throw new RegleMetierViolee("refus.domaine.donnees.journal-effacement-porte-instruction-effacement-conservation-fuseau",
+                    "Un journal d'effacement porte son instruction, son effacement, sa "
                     + "conservation, son fuseau et le sort des sessions.");
         }
         if (executeePar == null || executeePar.isBlank()) {
-            throw new RegleMetierViolee("Un journal d'effacement nomme qui a exécuté la destruction.");
+            throw new RegleMetierViolee("refus.domaine.donnees.journal-effacement-nomme-qui-execute-destruction",
+                    "Un journal d'effacement nomme qui a exécuté la destruction.");
         }
     }
 

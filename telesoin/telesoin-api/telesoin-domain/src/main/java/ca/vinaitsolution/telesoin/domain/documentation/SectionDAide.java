@@ -22,10 +22,12 @@ public record SectionDAide(String titre, String pourQui, List<Role> roles, Strin
 
     public SectionDAide {
         if (titre == null || titre.isBlank()) {
-            throw new RegleMetierViolee("Une section d'aide porte un titre.");
+            throw new RegleMetierViolee("refus.domaine.documentation.section-aide-porte-titre",
+                    "Une section d'aide porte un titre.");
         }
         if (contenu == null || contenu.isBlank()) {
-            throw new RegleMetierViolee("Une section d'aide sans contenu n'aide personne.");
+            throw new RegleMetierViolee("refus.domaine.documentation.section-aide-sans-contenu-aide-personne",
+                    "Une section d'aide sans contenu n'aide personne.");
         }
         roles = roles == null ? List.of() : List.copyOf(roles);
     }

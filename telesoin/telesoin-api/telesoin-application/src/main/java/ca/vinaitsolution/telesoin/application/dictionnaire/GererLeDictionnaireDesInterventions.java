@@ -155,10 +155,11 @@ public class GererLeDictionnaireDesInterventions {
     /** La valeur d'un référentiel documenté et offert à l'établissement; « introuvable » sinon. */
     private ValeurDeReferentiel documentable(ContexteAutorisation contexte, Valeur valeur) {
         if (valeur.type() == null || !typesDocumentes(contexte).contains(valeur.type())) {
-            throw new RegleMetierViolee("Le dictionnaire documente les types d'intervention et les services offerts.");
+            throw new RegleMetierViolee("refus.application.dictionnaire.dictionnaire-documente-types-intervention-services-offerts",
+                    "Le dictionnaire documente les types d'intervention et les services offerts.");
         }
         if (valeur.identifiant() == null) {
-            throw new RessourceIntrouvable("Valeur introuvable.");
+            throw new RessourceIntrouvable("refus.application.dictionnaire.valeur-introuvable", "Valeur introuvable.");
         }
         return referentiels.referentiel(contexte.etablissement(), valeur.type())
                 .valeur(new IdentifiantValeur(valeur.identifiant()));

@@ -20,10 +20,12 @@ public record Rapport(TypeRapport type, PortefeuilleRapport portefeuille, List<L
 
     public Rapport {
         if (type == null || portefeuille == null) {
-            throw new RegleMetierViolee("Un rapport porte toujours son type et son portefeuille.");
+            throw new RegleMetierViolee("refus.domaine.rapport.rapport-porte-toujours-type-portefeuille",
+                    "Un rapport porte toujours son type et son portefeuille.");
         }
         if (produitA == null) {
-            throw new RegleMetierViolee("L'horodatage de production est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.rapport.horodatage-production-obligatoire",
+                    "L'horodatage de production est obligatoire.");
         }
         lignes = lignes == null ? List.of() : List.copyOf(lignes);
         int attendues = type.colonnes().size();

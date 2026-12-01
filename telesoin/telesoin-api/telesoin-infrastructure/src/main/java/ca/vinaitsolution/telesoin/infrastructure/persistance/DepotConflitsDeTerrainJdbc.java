@@ -64,7 +64,8 @@ public class DepotConflitsDeTerrainJdbc implements DepotConflitsDeTerrain {
                             .addValue("par", decision.decidePar())
                             .addValue("le", LocalDateTime.ofInstant(decision.decideeA(), ZoneOffset.UTC)));
         } catch (DuplicateKeyException devancee) {
-            throw new RegleMetierViolee("Cette saisie vient d'être appliquée ou écartée par quelqu'un d'autre : "
+            throw new RegleMetierViolee("refus.infrastructure.persistance.saisie-vient-etre-appliquee-ecartee-quelqu-autre",
+                    "Cette saisie vient d'être appliquée ou écartée par quelqu'un d'autre : "
                     + "relisez-la.");
         }
     }

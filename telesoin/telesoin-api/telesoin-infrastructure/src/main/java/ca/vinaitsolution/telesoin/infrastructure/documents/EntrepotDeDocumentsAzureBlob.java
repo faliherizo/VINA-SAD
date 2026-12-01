@@ -57,7 +57,8 @@ public class EntrepotDeDocumentsAzureBlob implements EntrepotDeDocuments {
                     .downloadContent().toBytes();
         } catch (BlobStorageException echec) {
             if (echec.getStatusCode() == INTROUVABLE) {
-                throw new RessourceIntrouvable("Contenu de la pièce jointe introuvable à l'entrepôt.");
+                throw new RessourceIntrouvable("refus.infrastructure.documents.contenu-piece-jointe-introuvable-entrepot",
+                        "Contenu de la pièce jointe introuvable à l'entrepôt.");
             }
             throw echec;
         }

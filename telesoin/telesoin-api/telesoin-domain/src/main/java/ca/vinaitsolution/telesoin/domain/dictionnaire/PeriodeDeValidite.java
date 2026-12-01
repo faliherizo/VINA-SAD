@@ -18,10 +18,12 @@ public record PeriodeDeValidite(LocalDate du, LocalDate au) {
 
     public PeriodeDeValidite {
         if (du == null) {
-            throw new RegleMetierViolee("Une période de validité a un premier jour.");
+            throw new RegleMetierViolee("refus.domaine.dictionnaire.periode-validite-premier-jour",
+                    "Une période de validité a un premier jour.");
         }
         if (au != null && !au.isAfter(du)) {
-            throw new RegleMetierViolee("La fin d'une période de validité suit son premier jour.");
+            throw new RegleMetierViolee("refus.domaine.dictionnaire.fin-periode-validite-suit-premier-jour",
+                    "La fin d'une période de validité suit son premier jour.");
         }
     }
 

@@ -75,15 +75,18 @@ public class SelsAuCoffre implements SelsDePseudonymisation {
                                                String motif) {
         contexte.exigerUnDes(Role.ROLE_TS_SUPER_ADMIN);
         if (motif == null || motif.isBlank()) {
-            throw new RegleMetierViolee("Un renouvellement du sel dit pourquoi : le motif est obligatoire.");
+            throw new RegleMetierViolee("refus.application.cles.renouvellement-sel-dit-pourquoi-motif-obligatoire",
+                    "Un renouvellement du sel dit pourquoi : le motif est obligatoire.");
         }
         List<SelEnveloppe> versions = depot.versions(etablissement);
         if (versions.isEmpty()) {
-            throw new RegleMetierViolee("Aucun sel n'a encore été généré pour cet établissement : rien à renouveler.");
+            throw new RegleMetierViolee("refus.application.cles.aucun-sel-encore-ete-genere-etablissement-rien",
+                    "Aucun sel n'a encore été généré pour cet établissement : rien à renouveler.");
         }
         return creer(etablissement, versions.getLast().version() + 1, NatureDEvenementDeCle.SEL_RENOUVELE,
                 contexte.identifiantUtilisateur(), motif.strip())
-                .orElseThrow(() -> new RegleMetierViolee("Le sel vient d'être renouvelé par ailleurs : relisez le "
+                .orElseThrow(() -> new RegleMetierViolee("refus.application.cles.sel-vient-etre-renouvele-ailleurs-relisez-registre",
+                        "Le sel vient d'être renouvelé par ailleurs : relisez le "
                         + "registre avant de recommencer."));
     }
 

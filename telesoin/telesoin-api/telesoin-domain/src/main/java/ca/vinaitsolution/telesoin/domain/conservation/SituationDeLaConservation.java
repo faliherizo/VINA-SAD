@@ -34,7 +34,8 @@ public record SituationDeLaConservation(CalendrierDeConservation calendrier, Lis
     public SituationDeLaConservation {
         if (calendrier == null || categories == null || gels == null || usagers == null || pieces == null
                 || jour == null || zone == null || archives == null) {
-            throw new RegleMetierViolee("Le repérage de l'échu exige le calendrier, les gels, les faits et le jour.");
+            throw new RegleMetierViolee("refus.domaine.conservation.reperage-echu-exige-calendrier-gels-faits-jour",
+                    "Le repérage de l'échu exige le calendrier, les gels, les faits et le jour.");
         }
         categories = List.copyOf(categories);
         gels = List.copyOf(gels);

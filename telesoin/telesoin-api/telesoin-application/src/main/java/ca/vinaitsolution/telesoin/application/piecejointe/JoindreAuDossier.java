@@ -89,7 +89,7 @@ public class JoindreAuDossier {
         exiger(contexte, DEPOSER, usager, Role.ROLE_TS_INTERVENANT);
         byte[] contenu = depot.contenu() == null ? new byte[0] : depot.contenu();
         Analyse analyse = stockage.antivirus().exigerAdmissible(depot.nomDuFichier(), contenu);
-        FormatDeFichier format = FormatDeFichier.reconnaitre(contenu).orElseThrow(() -> new RegleMetierViolee(
+        FormatDeFichier format = FormatDeFichier.reconnaitre(contenu).orElseThrow(() -> new RegleMetierViolee("refus.application.piecejointe.format-fichier-non-reconnu-seuls-pdf-jpeg",
                 "Format de fichier non reconnu : seuls PDF, JPEG, PNG, MP3 et MP4 se joignent au dossier."));
         CategorieDePieceJointe categorie = CategorieDePieceJointe.depuis(dossiers.referentiels().exigerActive(
                 contexte.etablissement(), CategorieDePieceJointe.REFERENTIEL, depot.categorie()));
@@ -115,7 +115,8 @@ public class JoindreAuDossier {
         exiger(contexte, CONSULTER, usager, Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
         PieceJointe piece = piece(contexte, usager, identifiant);
         if (piece.estRetiree()) {
-            throw new RegleMetierViolee("Cette pièce a été retirée du dossier : elle ne se télécharge plus.");
+            throw new RegleMetierViolee("refus.application.piecejointe.piece-ete-retiree-dossier-telecharge-plus",
+                    "Cette pièce a été retirée du dossier : elle ne se télécharge plus.");
         }
         byte[] clair = stockage.chiffrement().dechiffrer(contexte.etablissement(),
                 stockage.entrepot().lire(contexte.etablissement(), usager, identifiant));
@@ -138,13 +139,15 @@ public class JoindreAuDossier {
     private void exiger(ContexteAutorisation contexte, String permission, IdentifiantUsager usager, Role... roles) {
         contexte.exigerPermission(permission, roles);
         dossiers.usagers().parIdentifiant(contexte, usager)
-                .orElseThrow(() -> new RessourceIntrouvable("Usager introuvable."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.piecejointe.usager-introuvable",
+                        "Usager introuvable."));
         dossiers.portee().exiger(contexte, permission, usager);
     }
 
     private PieceJointe piece(ContexteAutorisation contexte, IdentifiantUsager usager, UUID identifiant) {
         return stockage.depot().piece(contexte, identifiant).filter(piece -> piece.usager().equals(usager))
-                .orElseThrow(() -> new RessourceIntrouvable("Pièce jointe introuvable dans ce dossier."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.piecejointe.piece-jointe-introuvable-dossier",
+                        "Pièce jointe introuvable dans ce dossier."));
     }
 
     private Function<IdentifiantValeur, ValeurDeReferentiel> libelles(ContexteAutorisation contexte) {

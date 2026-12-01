@@ -36,13 +36,16 @@ public record EnvoiNotification(UUID identifiant, IdentifiantUsager usager,
 
     public EnvoiNotification {
         if (usager == null || etablissement == null) {
-            throw new RegleMetierViolee("Un envoi porte toujours son usager et son établissement.");
+            throw new RegleMetierViolee("refus.domaine.communication.envoi-porte-toujours-usager-etablissement",
+                    "Un envoi porte toujours son usager et son établissement.");
         }
         if (canal == null) {
-            throw new RegleMetierViolee("Le canal d'envoi est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.communication.canal-envoi-obligatoire",
+                    "Le canal d'envoi est obligatoire.");
         }
         if (emisA == null) {
-            throw new RegleMetierViolee("L'horodatage d'émission est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.communication.horodatage-emission-obligatoire",
+                    "L'horodatage d'émission est obligatoire.");
         }
         if (contientDuClinique && !canal.peutPorterDuContenuClinique()) {
             throw new RegleMetierViolee(

@@ -10,7 +10,7 @@ public record TriDeColonne(String colonne, SensDuTri sens) {
 
     public TriDeColonne {
         if (colonne == null || colonne.isBlank()) {
-            throw new RegleMetierViolee("Un tri nomme sa colonne.");
+            throw new RegleMetierViolee("refus.domaine.rapport.tri-nomme-colonne", "Un tri nomme sa colonne.");
         }
         colonne = colonne.strip();
         sens = sens == null ? SensDuTri.CROISSANT : sens;

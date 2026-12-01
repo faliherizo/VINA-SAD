@@ -101,7 +101,8 @@ public class GererLesChangementsDeSituation {
     private ChangementDeSituation aDecider(ContexteAutorisation contexte, UUID identifiant) {
         contexte.exigerPermission(TRAITER, Role.ROLE_TS_PILOTAGE);
         ChangementDeSituation changement = sources.changements().parIdentifiant(contexte, identifiant)
-                .orElseThrow(() -> new RessourceIntrouvable("Changement de situation introuvable."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.interfacage.changement-situation-introuvable",
+                        "Changement de situation introuvable."));
         sources.portee().exiger(contexte, TRAITER, changement.usager());
         return changement;
     }
@@ -115,7 +116,8 @@ public class GererLesChangementsDeSituation {
 
     private VueChangement vue(ContexteAutorisation contexte, ChangementDeSituation changement) {
         Usager usager = sources.usagers().parIdentifiant(contexte, changement.usager())
-                .orElseThrow(() -> new RessourceIntrouvable("Usager introuvable."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.interfacage.usager-introuvable",
+                        "Usager introuvable."));
         return vue(changement, usager);
     }
 

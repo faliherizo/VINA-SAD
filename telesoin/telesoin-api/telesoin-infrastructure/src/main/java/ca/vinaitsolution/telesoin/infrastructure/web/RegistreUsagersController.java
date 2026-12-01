@@ -133,7 +133,7 @@ public class RegistreUsagersController {
     public GererLesUsagers.CompteRenduImport importer(HttpServletRequest requete,
                                                       @RequestParam("fichier") MultipartFile fichier) {
         if (fichier == null || fichier.isEmpty()) {
-            throw new RegleMetierViolee("Aucun fichier reçu.");
+            throw new RegleMetierViolee("refus.infrastructure.web.aucun-fichier-recu", "Aucun fichier reçu.");
         }
         if (fichier.getSize() > OCTETS_MAXIMUM) {
             throw new RegleMetierViolee(
@@ -144,7 +144,8 @@ public class RegistreUsagersController {
         try {
             octets = fichier.getBytes();
         } catch (IOException illisible) {
-            throw new RegleMetierViolee("Le fichier n'a pas pu être lu. Réessayez.");
+            throw new RegleMetierViolee("refus.infrastructure.web.fichier-pu-etre-lu-reessayez",
+                    "Le fichier n'a pas pu être lu. Réessayez.");
         }
 
         return gererLesUsagers.importerUnFichier(contexte(requete), decoder(octets));

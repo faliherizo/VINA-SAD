@@ -13,7 +13,8 @@ public record OccurrenceDIncident(EmpreinteDAlerte empreinte, Instant debutA, St
 
     public OccurrenceDIncident {
         if (empreinte == null || debutA == null || alerte == null || alerte.isBlank()) {
-            throw new RegleMetierViolee("Une occurrence d'incident porte son empreinte, son début et son alerte.");
+            throw new RegleMetierViolee("refus.domaine.billetterie.occurrence-incident-porte-empreinte-debut-alerte",
+                    "Une occurrence d'incident porte son empreinte, son début et son alerte.");
         }
         resume = resume == null ? "" : resume.strip();
     }

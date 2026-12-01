@@ -17,7 +17,8 @@ public record RecuAttendu(String ticket, String jeton) {
                     .formatted(TICKET_MAXIMAL));
         }
         if (jeton == null || jeton.isBlank()) {
-            throw new RegleMetierViolee("Un reçu attendu nomme l'appareil visé.");
+            throw new RegleMetierViolee("refus.domaine.notification.recu-attendu-nomme-appareil-vise",
+                    "Un reçu attendu nomme l'appareil visé.");
         }
     }
 }

@@ -21,7 +21,8 @@ public record CalendrierDeSoutien(ZoneId fuseau, LocalTime ouverture, LocalTime 
 
     public CalendrierDeSoutien {
         if (fuseau == null || ouverture == null || fermeture == null || !ouverture.isBefore(fermeture)) {
-            throw new RegleMetierViolee("Les heures de soutien ont un fuseau, et ouvrent avant de fermer.");
+            throw new RegleMetierViolee("refus.domaine.billetterie.heures-soutien-ont-fuseau-ouvrent-avant-fermer",
+                    "Les heures de soutien ont un fuseau, et ouvrent avant de fermer.");
         }
         joursFeries = Set.copyOf(joursFeries == null ? Set.of() : joursFeries);
     }

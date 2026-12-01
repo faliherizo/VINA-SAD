@@ -22,15 +22,18 @@ public record RapportAnalytique(UUID identifiant, IdentifiantEtablissement etabl
 
     public RapportAnalytique {
         if (identifiant == null || etablissement == null || proprietaire == null || proprietaire.isBlank()) {
-            throw new RegleMetierViolee("Un rapport enregistré porte son identifiant, son établissement et son auteur.");
+            throw new RegleMetierViolee("refus.domaine.analytique.rapport-enregistre-porte-identifiant-etablissement-auteur",
+                    "Un rapport enregistré porte son identifiant, son établissement et son auteur.");
         }
         nom = nomValide(nom);
         if (definition == null) {
-            throw new RegleMetierViolee("Un rapport enregistré porte sa définition.");
+            throw new RegleMetierViolee("refus.domaine.analytique.rapport-enregistre-porte-definition",
+                    "Un rapport enregistré porte sa définition.");
         }
         partage = partageValide(partage);
         if (creeA == null || modifieA == null || modifieA.isBefore(creeA)) {
-            throw new RegleMetierViolee("Un rapport est daté de sa création, puis de sa dernière modification.");
+            throw new RegleMetierViolee("refus.domaine.analytique.rapport-date-creation-puis-derniere-modification",
+                    "Un rapport est daté de sa création, puis de sa dernière modification.");
         }
     }
 
@@ -60,7 +63,8 @@ public record RapportAnalytique(UUID identifiant, IdentifiantEtablissement etabl
     /** Le même rapport, au contenu remplacé par son auteur. */
     public RapportAnalytique modifier(String auteur, Contenu contenu, Instant maintenant) {
         if (!appartientA(auteur)) {
-            throw new RegleMetierViolee("Seule la personne qui a enregistré un rapport le modifie.");
+            throw new RegleMetierViolee("refus.domaine.analytique.seule-personne-qui-enregistre-rapport-modifie",
+                    "Seule la personne qui a enregistré un rapport le modifie.");
         }
         return new RapportAnalytique(identifiant, etablissement, proprietaire, contenu.nom(), contenu.definition(),
                 contenu.partage(), creeA, maintenant.isBefore(creeA) ? creeA : maintenant);
@@ -68,11 +72,13 @@ public record RapportAnalytique(UUID identifiant, IdentifiantEtablissement etabl
 
     private static String nomValide(String nom) {
         if (nom == null || nom.isBlank()) {
-            throw new RegleMetierViolee("Un rapport enregistré porte un nom.");
+            throw new RegleMetierViolee("refus.domaine.analytique.rapport-enregistre-porte-nom",
+                    "Un rapport enregistré porte un nom.");
         }
         String retenu = nom.strip();
         if (retenu.length() > NOM_AU_PLUS) {
-            throw new RegleMetierViolee("Le nom d'un rapport ne dépasse pas 120 caractères.");
+            throw new RegleMetierViolee("refus.domaine.analytique.nom-rapport-depasse-120-caracteres",
+                    "Le nom d'un rapport ne dépasse pas 120 caractères.");
         }
         return retenu;
     }
@@ -80,7 +86,8 @@ public record RapportAnalytique(UUID identifiant, IdentifiantEtablissement etabl
     private static PorteeDuPartage partageValide(PorteeDuPartage partage) {
         PorteeDuPartage retenu = partage == null ? PorteeDuPartage.PERSONNELLE : partage;
         if (retenu == PorteeDuPartage.EQUIPE) {
-            throw new RegleMetierViolee("Un rapport construit se garde pour soi ou se partage à l'établissement.");
+            throw new RegleMetierViolee("refus.domaine.analytique.rapport-construit-garde-soi-partage-etablissement",
+                    "Un rapport construit se garde pour soi ou se partage à l'établissement.");
         }
         return retenu;
     }

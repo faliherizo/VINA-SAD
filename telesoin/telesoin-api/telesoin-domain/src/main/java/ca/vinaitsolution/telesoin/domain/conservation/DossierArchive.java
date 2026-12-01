@@ -28,14 +28,17 @@ public record DossierArchive(Consignation consignation, UUID usager, UUID propos
 
     public DossierArchive {
         if (consignation == null || usager == null || proposition == null || paquet == null || conditions == null) {
-            throw new RegleMetierViolee("Un dossier archivé nomme son usager, l'épuration qui l'a ordonné et son "
+            throw new RegleMetierViolee("refus.domaine.conservation.dossier-archive-nomme-usager-epuration-qui-ordonne",
+                    "Un dossier archivé nomme son usager, l'épuration qui l'a ordonné et son "
                     + "paquet.");
         }
         if (rang < 1) {
-            throw new RegleMetierViolee("Le rang d'un élément d'épuration commence à 1.");
+            throw new RegleMetierViolee("refus.domaine.conservation.rang-element-epuration-commence-1",
+                    "Le rang d'un élément d'épuration commence à 1.");
         }
         if (!paquet.identifiant().equals(consignation.identifiant())) {
-            throw new RegleMetierViolee("L'archivage porte l'identifiant de son paquet.");
+            throw new RegleMetierViolee("refus.domaine.conservation.archivage-porte-identifiant-paquet",
+                    "L'archivage porte l'identifiant de son paquet.");
         }
     }
 }

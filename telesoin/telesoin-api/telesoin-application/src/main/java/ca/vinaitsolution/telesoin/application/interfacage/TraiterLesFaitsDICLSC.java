@@ -81,12 +81,13 @@ public class TraiterLesFaitsDICLSC {
 
     /** L'identifiant I-CLSC porté à la fiche; s'il l'est déjà par une autre fiche, c'est un doublon à examiner. */
     private void porter(ContexteAutorisation contexte, FaitICLSCPropose fait) {
-        ValeurDeReferentiel iclsc = reception.systemeICLSC(contexte).orElseThrow(() -> new RegleMetierViolee(
+        ValeurDeReferentiel iclsc = reception.systemeICLSC(contexte).orElseThrow(() -> new RegleMetierViolee("refus.application.interfacage.systeme-source-iclsc-declare-referentiel-systemes-sources",
                 "Le système source « ICLSC » n'est pas déclaré au référentiel des systèmes sources."));
         Optional<IdentifiantUsager> porteur = sources.fiches().porteurDeLIdentifiant(contexte,
                 new IdentifiantSource(iclsc.id(), fait.fait().identifiantICLSC()));
         if (porteur.isPresent() && !porteur.get().equals(fait.usager())) {
-            throw new RegleMetierViolee("Une autre fiche porte déjà cet identifiant I-CLSC : examinez le doublon.");
+            throw new RegleMetierViolee("refus.application.interfacage.autre-fiche-porte-deja-identifiant-i-clsc",
+                    "Une autre fiche porte déjà cet identifiant I-CLSC : examinez le doublon.");
         }
         new IdentifiantDeLIndex(iclsc, fait.fait().identifiantICLSC(), contexte.identifiantUtilisateur(),
                 horloge.instant()).porter(sources.fiches(), contexte, fait.usager());
@@ -95,7 +96,8 @@ public class TraiterLesFaitsDICLSC {
     private FaitICLSCPropose aDecider(ContexteAutorisation contexte, UUID identifiant) {
         contexte.exigerPermission(TRAITER, Role.ROLE_TS_PILOTAGE);
         FaitICLSCPropose fait = sources.faits().parIdentifiant(contexte, identifiant)
-                .orElseThrow(() -> new RessourceIntrouvable("Fait reçu d'I-CLSC introuvable."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.interfacage.fait-recu-i-clsc-introuvable",
+                        "Fait reçu d'I-CLSC introuvable."));
         sources.portee().exiger(contexte, TRAITER, fait.usager());
         return fait;
     }
@@ -106,7 +108,8 @@ public class TraiterLesFaitsDICLSC {
                 contexte.identifiantUtilisateur(), horloge.instant()));
         sources.faits().decider(decide);
         return vue(decide, sources.usagers().parIdentifiant(contexte, decide.usager())
-                .orElseThrow(() -> new RessourceIntrouvable("Usager introuvable.")));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.interfacage.usager-introuvable",
+                        "Usager introuvable.")));
     }
 
     private Optional<Usager> visible(ContexteAutorisation contexte, FaitICLSCPropose fait) {

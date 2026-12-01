@@ -41,10 +41,11 @@ public record PieceJointe(UUID identifiant, IdentifiantEtablissement etablisseme
             nom = texte(nom, "Le nom du fichier", NOM_MAXIMAL).replaceAll("[\\\\/\\p{Cntrl}]", "_");
             Objects.requireNonNull(format, "format");
             if (taille <= 0) {
-                throw new RegleMetierViolee("Le fichier est vide.");
+                throw new RegleMetierViolee("refus.domaine.piecejointe.fichier-vide", "Le fichier est vide.");
             }
             if (empreinte == null || !empreinte.matches("[0-9a-f]{64}")) {
-                throw new RegleMetierViolee("Une pièce jointe porte l'empreinte SHA-256 de son contenu.");
+                throw new RegleMetierViolee("refus.domaine.piecejointe.piece-jointe-porte-empreinte-sha-256-contenu",
+                        "Une pièce jointe porte l'empreinte SHA-256 de son contenu.");
             }
         }
     }
@@ -54,7 +55,8 @@ public record PieceJointe(UUID identifiant, IdentifiantEtablissement etablisseme
 
         public Depot {
             if (par == null || par.isBlank() || le == null) {
-                throw new RegleMetierViolee("Une pièce jointe nomme qui l'a déposée, et quand.");
+                throw new RegleMetierViolee("refus.domaine.piecejointe.piece-jointe-nomme-qui-deposee-quand",
+                        "Une pièce jointe nomme qui l'a déposée, et quand.");
             }
             Objects.requireNonNull(analyse, "analyse");
         }
@@ -65,7 +67,8 @@ public record PieceJointe(UUID identifiant, IdentifiantEtablissement etablisseme
 
         public Retrait {
             if (par == null || par.isBlank() || le == null) {
-                throw new RegleMetierViolee("Un retrait nomme qui l'a fait, et quand.");
+                throw new RegleMetierViolee("refus.domaine.piecejointe.retrait-nomme-qui-fait-quand",
+                        "Un retrait nomme qui l'a fait, et quand.");
             }
             motif = texte(motif, "Le motif du retrait", 500);
         }
@@ -73,7 +76,8 @@ public record PieceJointe(UUID identifiant, IdentifiantEtablissement etablisseme
 
     public PieceJointe {
         if (identifiant == null || etablissement == null || usager == null) {
-            throw new RegleMetierViolee("Une pièce jointe nomme son établissement et son usager.");
+            throw new RegleMetierViolee("refus.domaine.piecejointe.piece-jointe-nomme-etablissement-usager",
+                    "Une pièce jointe nomme son établissement et son usager.");
         }
         Objects.requireNonNull(description, "description");
         Objects.requireNonNull(fichier, "fichier");
@@ -89,7 +93,8 @@ public record PieceJointe(UUID identifiant, IdentifiantEtablissement etablisseme
                                       IdentifiantUsager usager, CategorieDePieceJointe categorie, String titre,
                                       Fichier fichier, Depot depot) {
         if (depot.analyse().estUneMenace()) {
-            throw new RegleMetierViolee("L'analyse antivirus a détecté une menace : ce fichier n'entre pas au dossier.");
+            throw new RegleMetierViolee("refus.domaine.piecejointe.analyse-antivirus-detecte-menace-fichier-entre-dossier",
+                    "L'analyse antivirus a détecté une menace : ce fichier n'entre pas au dossier.");
         }
         if (!categorie.estActive()) {
             throw new RegleMetierViolee("« %s » n'est plus une catégorie active.".formatted(categorie.libelle()));
@@ -109,7 +114,8 @@ public record PieceJointe(UUID identifiant, IdentifiantEtablissement etablisseme
     /** La même pièce, retirée du dossier avec ce motif; une pièce ne se retire qu'une fois. */
     public PieceJointe retirer(Retrait leRetrait) {
         if (retrait.isPresent()) {
-            throw new RegleMetierViolee("Cette pièce jointe a déjà été retirée du dossier.");
+            throw new RegleMetierViolee("refus.domaine.piecejointe.piece-jointe-deja-ete-retiree-dossier",
+                    "Cette pièce jointe a déjà été retirée du dossier.");
         }
         return new PieceJointe(identifiant, etablissement, usager, description, fichier, depot,
                 Optional.of(leRetrait));

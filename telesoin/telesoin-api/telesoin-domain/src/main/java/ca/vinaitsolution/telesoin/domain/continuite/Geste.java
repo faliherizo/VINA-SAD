@@ -8,7 +8,8 @@ public record Geste(String par, Instant le) {
 
     public Geste {
         if (par == null || par.isBlank() || le == null) {
-            throw new RegleMetierViolee("Un geste de continuité nomme son auteur et sa date.");
+            throw new RegleMetierViolee("refus.domaine.continuite.geste-continuite-nomme-auteur-date",
+                    "Un geste de continuité nomme son auteur et sa date.");
         }
     }
 }

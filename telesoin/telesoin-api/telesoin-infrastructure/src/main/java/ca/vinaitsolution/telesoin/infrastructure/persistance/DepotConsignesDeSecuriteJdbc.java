@@ -66,7 +66,8 @@ public class DepotConsignesDeSecuriteJdbc implements DepotConsignesDeSecurite {
                         .addValue("le", LocalDateTime.ofInstant(retrait.le(), ZoneOffset.UTC))
                         .addValue("motif", retrait.motif()));
         if (modifiees == 0) {
-            throw new RegleMetierViolee("Cette consigne est déjà retirée.");
+            throw new RegleMetierViolee("refus.infrastructure.persistance.consigne-deja-retiree",
+                    "Cette consigne est déjà retirée.");
         }
     }
 

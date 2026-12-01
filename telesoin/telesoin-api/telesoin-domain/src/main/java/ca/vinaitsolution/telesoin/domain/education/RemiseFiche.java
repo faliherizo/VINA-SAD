@@ -23,19 +23,24 @@ public record RemiseFiche(UUID identifiant, IdentifiantUsager usager,
 
     public RemiseFiche {
         if (usager == null || etablissement == null) {
-            throw new RegleMetierViolee("Une remise porte toujours son usager et son établissement.");
+            throw new RegleMetierViolee("refus.domaine.education.remise-porte-toujours-usager-etablissement",
+                    "Une remise porte toujours son usager et son établissement.");
         }
         if (codeFiche == null || codeFiche.isBlank()) {
-            throw new RegleMetierViolee("La fiche remise doit être identifiée.");
+            throw new RegleMetierViolee("refus.domaine.education.fiche-remise-doit-etre-identifiee",
+                    "La fiche remise doit être identifiée.");
         }
         if (numeroVersion < 1) {
-            throw new RegleMetierViolee("La remise porte le numéro de version effectivement présenté.");
+            throw new RegleMetierViolee("refus.domaine.education.remise-porte-numero-version-effectivement-presente",
+                    "La remise porte le numéro de version effectivement présenté.");
         }
         if (remisePar == null || remisePar.isBlank()) {
-            throw new RegleMetierViolee("Une remise est toujours imputable.");
+            throw new RegleMetierViolee("refus.domaine.education.remise-toujours-imputable",
+                    "Une remise est toujours imputable.");
         }
         if (remiseA == null) {
-            throw new RegleMetierViolee("L'horodatage de remise est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.education.horodatage-remise-obligatoire",
+                    "L'horodatage de remise est obligatoire.");
         }
     }
 

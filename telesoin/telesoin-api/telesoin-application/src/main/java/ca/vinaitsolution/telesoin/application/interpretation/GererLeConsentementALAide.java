@@ -71,7 +71,7 @@ public class GererLeConsentementALAide {
         exigerLeTitre(contexte, commande.usager());
 
         EpisodeSuivi episode = depotEpisodes.episodeOuvertDe(contexte, commande.usager())
-                .orElseThrow(() -> new RessourceIntrouvable(
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.interpretation.aucun-suivi-cours-personne",
                         "Aucun suivi en cours pour cette personne."));
         contexte.exigerMemeEtablissement(episode.etablissement());
 

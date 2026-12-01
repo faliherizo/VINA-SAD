@@ -109,15 +109,17 @@ public final class SessionAppel {
 
     public static SessionAppel ouvrir(Ouverture ouverture, Instant maintenant) {
         if (ouverture == null || ouverture.usager() == null || ouverture.etablissement() == null) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.domaine.communication.appel-porte-toujours-usager-etablissement-sans-eux",
                     "Un appel porte toujours son usager et son établissement : sans eux, il ne "
                             + "serait journalisable à aucun dossier.");
         }
         if (ouverture.nature() == null) {
-            throw new RegleMetierViolee("La nature de l'appel est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.communication.nature-appel-obligatoire",
+                    "La nature de l'appel est obligatoire.");
         }
         if (ouverture.ouvertPar() == null || ouverture.ouvertPar().isBlank()) {
-            throw new RegleMetierViolee("L'ouverture d'un appel est toujours imputable.");
+            throw new RegleMetierViolee("refus.domaine.communication.ouverture-appel-toujours-imputable",
+                    "L'ouverture d'un appel est toujours imputable.");
         }
 
         SessionAppel session = new SessionAppel(UUID.randomUUID(), ouverture.usager(),
@@ -157,7 +159,8 @@ public final class SessionAppel {
      */
     public void rejoindre(String participant, Instant maintenant) {
         if (participant == null || participant.isBlank()) {
-            throw new RegleMetierViolee("Un participant est toujours identifié.");
+            throw new RegleMetierViolee("refus.domaine.communication.participant-toujours-identifie",
+                    "Un participant est toujours identifié.");
         }
         if (etat.estTerminal()) {
             throw new RegleMetierViolee(

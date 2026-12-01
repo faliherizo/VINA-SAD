@@ -37,10 +37,12 @@ public record AvisDAffectation(UUID identifiant, IdentifiantEtablissement etabli
     public AvisDAffectation {
         if (identifiant == null || etablissement == null || occurrence == null || debut == null || nature == null
                 || le == null) {
-            throw new RegleMetierViolee("Un avis nomme son intervention, son début, sa nature et sa date.");
+            throw new RegleMetierViolee("refus.domaine.route.avis-nomme-intervention-debut-nature-date",
+                    "Un avis nomme son intervention, son début, sa nature et sa date.");
         }
         if (intervenant == null || intervenant.isBlank() || par == null || par.isBlank()) {
-            throw new RegleMetierViolee("Un avis nomme l'intervenant avisé et l'auteur du changement.");
+            throw new RegleMetierViolee("refus.domaine.route.avis-nomme-intervenant-avise-auteur-changement",
+                    "Un avis nomme l'intervenant avisé et l'auteur du changement.");
         }
         if (motif == null || motif.isBlank() || motif.length() > MOTIF_MAXIMAL) {
             throw new RegleMetierViolee("Un avis dit pourquoi, en %d caractères au plus.".formatted(MOTIF_MAXIMAL));

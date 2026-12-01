@@ -111,7 +111,8 @@ public class AdministrerLaConsignation {
     public VueRegle definir(ContexteAutorisation contexte, Definition definition) {
         contexte.exigerPermission(PERMISSION, Role.ROLE_TS_ADMINISTRATION);
         if (definition.nature() == null) {
-            throw new RegleMetierViolee("Une règle désigne une catégorie d'information clinique.");
+            throw new RegleMetierViolee("refus.application.exercice.regle-designe-categorie-information-clinique",
+                    "Une règle désigne une catégorie d'information clinique.");
         }
         String reference = referenceVerifiee(contexte, definition.nature(), definition.reference());
         Set<IdentifiantValeur> champs = (definition.champs() == null ? Set.<UUID>of() : definition.champs()).stream()
@@ -145,7 +146,8 @@ public class AdministrerLaConsignation {
         contexte.exigerPermission(PERMISSION, Role.ROLE_TS_ADMINISTRATION);
         String titulaire = exigerCompte(contexte, compte);
         if (champ == null) {
-            throw new RegleMetierViolee("Le champ d'exercice à retirer est obligatoire.");
+            throw new RegleMetierViolee("refus.application.exercice.champ-exercice-retirer-obligatoire",
+                    "Le champ d'exercice à retirer est obligatoire.");
         }
         // Une valeur désactivée se retire encore : c'est même la première chose à faire.
         IdentifiantValeur valeur = professions(contexte).valeur(new IdentifiantValeur(champ)).id();
@@ -174,22 +176,25 @@ public class AdministrerLaConsignation {
 
     private String exigerCompte(ContexteAutorisation contexte, String compte) {
         if (compte == null || compte.isBlank()) {
-            throw new RegleMetierViolee("Le compte est obligatoire.");
+            throw new RegleMetierViolee("refus.application.exercice.compte-obligatoire", "Le compte est obligatoire.");
         }
         return ports.comptes().parIdentifiantDeConnexion(compte.strip())
                 .filter(trouve -> trouve.etablissement().equals(contexte.etablissement()))
-                .orElseThrow(() -> new RessourceIntrouvable("Compte introuvable dans cet établissement."))
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.exercice.compte-introuvable-etablissement",
+                        "Compte introuvable dans cet établissement."))
                 .identifiant();
     }
 
     private String referenceVerifiee(ContexteAutorisation contexte, NatureDeConsignation nature, String saisie) {
         if (saisie == null || saisie.isBlank()) {
-            throw new RegleMetierViolee("Une règle désigne son type de note, son formulaire, son type de plan ou "
+            throw new RegleMetierViolee("refus.application.exercice.regle-designe-type-note-formulaire-type-plan",
+                    "Une règle désigne son type de note, son formulaire, son type de plan ou "
                     + "son paramètre.");
         }
         CatalogueDeConsignation catalogue = catalogues.get(nature);
         if (catalogue == null) {
-            throw new RegleMetierViolee("Aucun module en service n'offre cette catégorie d'information clinique.");
+            throw new RegleMetierViolee("refus.application.exercice.aucun-module-service-offre-categorie-information-clinique",
+                    "Aucun module en service n'offre cette catégorie d'information clinique.");
         }
         return catalogue.exigerConnue(contexte.etablissement(), saisie);
     }

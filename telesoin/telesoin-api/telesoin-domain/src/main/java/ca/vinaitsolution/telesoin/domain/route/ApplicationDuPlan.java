@@ -66,7 +66,8 @@ public final class ApplicationDuPlan {
 
     public static Resultat calculer(PlanDeRoutes plan, Map<UUID, EtatDeLOccurrence> etats) {
         if (plan == null || etats == null) {
-            throw new RegleMetierViolee("Un plan s'applique à l'état de ses interventions.");
+            throw new RegleMetierViolee("refus.domaine.route.plan-applique-etat-interventions",
+                    "Un plan s'applique à l'état de ses interventions.");
         }
         List<Changement> changements = new ArrayList<>();
         List<Maintien> maintenues = new ArrayList<>();

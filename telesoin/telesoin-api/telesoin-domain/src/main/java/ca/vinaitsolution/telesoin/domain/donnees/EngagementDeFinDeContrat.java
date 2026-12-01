@@ -16,13 +16,16 @@ public record EngagementDeFinDeContrat(Instant engageeA, String engageePar, Loca
 
     public EngagementDeFinDeContrat {
         if (engageeA == null || expiration == null || echeance == null) {
-            throw new RegleMetierViolee("Un engagement de fin de contrat porte sa date, l'expiration et l'échéance.");
+            throw new RegleMetierViolee("refus.domaine.donnees.engagement-fin-contrat-porte-date-expiration-echeance",
+                    "Un engagement de fin de contrat porte sa date, l'expiration et l'échéance.");
         }
         if (engageePar == null || engageePar.isBlank()) {
-            throw new RegleMetierViolee("Un engagement de fin de contrat nomme le compte qui l'a engagé.");
+            throw new RegleMetierViolee("refus.domaine.donnees.engagement-fin-contrat-nomme-compte-qui-engage",
+                    "Un engagement de fin de contrat nomme le compte qui l'a engagé.");
         }
         if (echeance.isBefore(expiration)) {
-            throw new RegleMetierViolee("L'échéance de l'extraction ne peut pas précéder l'expiration du contrat.");
+            throw new RegleMetierViolee("refus.domaine.donnees.echeance-extraction-peut-preceder-expiration-contrat",
+                    "L'échéance de l'extraction ne peut pas précéder l'expiration du contrat.");
         }
     }
 }

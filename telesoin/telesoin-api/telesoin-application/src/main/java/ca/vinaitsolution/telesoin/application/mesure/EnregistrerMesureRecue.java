@@ -101,11 +101,11 @@ public class EnregistrerMesureRecue {
         Instant maintenant = horloge.instant();
 
         EpisodeSuivi episode = depotEpisodes.episodeOuvert(commande.usager())
-                .orElseThrow(() -> new RegleMetierViolee(
+                .orElseThrow(() -> new RegleMetierViolee("refus.application.mesure.aucun-episode-suivi-ouvert-usager-mesure-peut",
                         "Aucun épisode de suivi ouvert pour cet usager : la mesure ne peut pas être rattachée."));
 
         if (!episode.etat().estEnCours()) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.application.mesure.suivi-usager-suspendu-aucune-mesure-attendue-actuellement",
                     "Le suivi de cet usager est suspendu — aucune mesure n'est attendue actuellement.");
         }
 

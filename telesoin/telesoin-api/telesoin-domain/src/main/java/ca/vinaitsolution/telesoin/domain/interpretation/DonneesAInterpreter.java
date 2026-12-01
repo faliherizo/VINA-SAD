@@ -46,7 +46,7 @@ public record DonneesAInterpreter(
         Objects.requireNonNull(usager, "L'usager est obligatoire.");
         Objects.requireNonNull(etablissement, "L'établissement est obligatoire.");
         if (debut == null || fin == null || fin.isBefore(debut)) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.domaine.interpretation.fenetre-lue-doit-etre-bornee-orientee-synthese",
                     "La fenêtre lue doit être bornée et orientée : une synthèse sans période est "
                             + "impossible à recouper avec le dossier.");
         }
@@ -63,7 +63,8 @@ public record DonneesAInterpreter(
 
         public ProfilSommaire {
             if (ageAnnees < 0 || ageAnnees > 130) {
-                throw new RegleMetierViolee("Âge hors de toute plage plausible.");
+                throw new RegleMetierViolee("refus.domaine.interpretation.age-hors-toute-plage-plausible",
+                        "Âge hors de toute plage plausible.");
             }
             sexe = sexe == null || sexe.isBlank() ? "non précisé" : sexe.strip();
         }

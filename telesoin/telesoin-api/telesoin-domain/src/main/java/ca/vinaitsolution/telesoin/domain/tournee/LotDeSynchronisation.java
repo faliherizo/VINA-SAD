@@ -20,7 +20,8 @@ public record LotDeSynchronisation(List<OperationDeTerrain> operations) {
 
     public LotDeSynchronisation {
         if (operations == null || operations.isEmpty()) {
-            throw new RegleMetierViolee("Un lot de synchronisation contient au moins une saisie.");
+            throw new RegleMetierViolee("refus.domaine.tournee.lot-synchronisation-contient-moins-saisie",
+                    "Un lot de synchronisation contient au moins une saisie.");
         }
         if (operations.size() > TAILLE_MAXIMALE) {
             throw new RegleMetierViolee("Un lot de synchronisation contient au plus %d saisies : découpez-le."

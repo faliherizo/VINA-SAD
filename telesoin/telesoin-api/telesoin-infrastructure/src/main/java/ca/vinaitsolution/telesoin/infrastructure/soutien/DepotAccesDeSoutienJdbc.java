@@ -59,7 +59,8 @@ public class DepotAccesDeSoutienJdbc implements DepotAccesDeSoutien {
     @Transactional
     public void decider(AccesDeSoutien decide) {
         DecisionSurLAcces decision = decide.derniereDecision()
-                .orElseThrow(() -> new RegleMetierViolee("Cet accès n'a aucune décision à consigner."));
+                .orElseThrow(() -> new RegleMetierViolee("refus.infrastructure.soutien.acces-aucune-decision-consigner",
+                        "Cet accès n'a aucune décision à consigner."));
         try {
             jdbc.sql("insert into decision_sur_acces_de_soutien (acces, rang, etablissement, nature, par, motif, "
                             + "decidee_le, fin_accordee) values (?, ?, ?, ?, ?, ?, ?, ?)")
@@ -68,7 +69,8 @@ public class DepotAccesDeSoutienJdbc implements DepotAccesDeSoutien {
                             decision.finAccordee().map(DepotAccesDeSoutienJdbc::versBase).orElse(null))
                     .update();
         } catch (DuplicateKeyException concurrente) {
-            throw new RegleMetierViolee("Cet accès de soutien vient d'être décidé par une autre personne.");
+            throw new RegleMetierViolee("refus.infrastructure.soutien.acces-soutien-vient-etre-decide-autre-personne",
+                    "Cet accès de soutien vient d'être décidé par une autre personne.");
         }
     }
 

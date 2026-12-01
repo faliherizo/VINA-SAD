@@ -13,13 +13,16 @@ public record ContenuDuPaquet(String versionDuSchema, List<FichierDuPaquet> fich
 
     public ContenuDuPaquet {
         if (versionDuSchema == null || versionDuSchema.isBlank()) {
-            throw new RegleMetierViolee("Un paquet nomme la version du schéma dont il est extrait.");
+            throw new RegleMetierViolee("refus.domaine.donnees.paquet-nomme-version-schema-dont-extrait",
+                    "Un paquet nomme la version du schéma dont il est extrait.");
         }
         if (fichiers == null || fichiers.isEmpty()) {
-            throw new RegleMetierViolee("Un paquet contient au moins son manifeste.");
+            throw new RegleMetierViolee("refus.domaine.donnees.paquet-contient-moins-manifeste",
+                    "Un paquet contient au moins son manifeste.");
         }
         if (empreinte == null || octets <= 0) {
-            throw new RegleMetierViolee("Un paquet porte l'empreinte et la taille de son archive.");
+            throw new RegleMetierViolee("refus.domaine.donnees.paquet-porte-empreinte-taille-archive",
+                    "Un paquet porte l'empreinte et la taille de son archive.");
         }
         fichiers = List.copyOf(fichiers);
     }

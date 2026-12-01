@@ -44,7 +44,8 @@ public class SuivreUnDossierEnDirect {
      */
     public void exigerLAbonnement(ContexteAutorisation contexte, IdentifiantUsager usager) {
         if (!estDeLEtablissement(contexte, usager)) {
-            throw new AccesRefuse("Ce dossier n'appartient pas à votre établissement.");
+            throw new AccesRefuse("refus.application.communication.dossier-appartient-votre-etablissement",
+                    "Ce dossier n'appartient pas à votre établissement.");
         }
         portee.exigerLAcces(contexte, usager, AccesAuDossier.Action.CONSULTER);
     }

@@ -15,13 +15,16 @@ public record SelEnveloppe(IdentifiantEtablissement etablissement, int version, 
 
     public SelEnveloppe {
         if (etablissement == null || sel == null || creeA == null) {
-            throw new RegleMetierViolee("Un sel enveloppé nomme son établissement, son enveloppe et son instant.");
+            throw new RegleMetierViolee("refus.domaine.cles.sel-enveloppe-nomme-etablissement-enveloppe-instant",
+                    "Un sel enveloppé nomme son établissement, son enveloppe et son instant.");
         }
         if (version < 1) {
-            throw new RegleMetierViolee("La version d'un sel enveloppé commence à 1.");
+            throw new RegleMetierViolee("refus.domaine.cles.version-sel-enveloppe-commence-1",
+                    "La version d'un sel enveloppé commence à 1.");
         }
         if (par == null || par.isBlank()) {
-            throw new RegleMetierViolee("Un sel enveloppé nomme qui l'a créé.");
+            throw new RegleMetierViolee("refus.domaine.cles.sel-enveloppe-nomme-qui-cree",
+                    "Un sel enveloppé nomme qui l'a créé.");
         }
     }
 }

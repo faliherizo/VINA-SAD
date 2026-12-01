@@ -163,7 +163,7 @@ public class DocumenterUneIntervention {
         // Une note sur un usager sans suivi ouvert n'appartiendrait à aucun épisode : elle
         // n'apparaîtrait dans aucun rapport et serait, en pratique, perdue.
         depotEpisodes.episodeOuvertDe(contexte, commande.usager())
-                .orElseThrow(() -> new RegleMetierViolee(
+                .orElseThrow(() -> new RegleMetierViolee("refus.application.intervention.usager-aucun-suivi-ouvert-note-serait-rattachee",
                         "Cet usager n'a aucun suivi ouvert : la note ne serait rattachée à aucun "
                                 + "épisode."));
 
@@ -281,7 +281,8 @@ public class DocumenterUneIntervention {
     /** La note visée, de l'établissement de la personne et dans sa portée d'équipe. */
     private NoteIntervention noteOuverte(ContexteAutorisation contexte, String identifiantNote) {
         NoteIntervention note = depot.note(contexte, UUID.fromString(identifiantNote))
-                .orElseThrow(() -> new RessourceIntrouvable("Note introuvable."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.intervention.note-introuvable",
+                        "Note introuvable."));
         contexte.exigerMemeEtablissement(note.etablissement());
         portee.exiger(contexte, CONSIGNER, note.usager());
         return note;

@@ -111,10 +111,12 @@ public class GererMonProfil {
      */
     private ProfilUtilisateur charger(ContexteAutorisation contexte, String identifiantUtilisateur) {
         if (identifiantUtilisateur == null || identifiantUtilisateur.isBlank()) {
-            throw new RessourceIntrouvable("Aucun utilisateur désigné.");
+            throw new RessourceIntrouvable("refus.application.profil.aucun-utilisateur-designe",
+                    "Aucun utilisateur désigné.");
         }
         if (contexte.identifiantUtilisateur() == null) {
-            throw new AccesRefuse("Aucune identité : le profil n'a pas de titulaire.");
+            throw new AccesRefuse("refus.application.profil.aucune-identite-profil-titulaire",
+                    "Aucune identité : le profil n'a pas de titulaire.");
         }
         return depot.parIdentifiant(identifiantUtilisateur, contexte.etablissement())
                 .orElseGet(() -> ProfilUtilisateur.parDefaut(identifiantUtilisateur,

@@ -20,7 +20,8 @@ public record PropositionDEpuration(Consignation consignation, List<ElementDEpur
 
     public PropositionDEpuration {
         if (consignation == null || elements == null || decision == null) {
-            throw new RegleMetierViolee("Une proposition d'épuration porte sa consignation, ses éléments et sa décision.");
+            throw new RegleMetierViolee("refus.domaine.conservation.proposition-epuration-porte-consignation-elements-decision",
+                    "Une proposition d'épuration porte sa consignation, ses éléments et sa décision.");
         }
         elements = List.copyOf(elements);
     }
@@ -28,7 +29,8 @@ public record PropositionDEpuration(Consignation consignation, List<ElementDEpur
     /** Propose ce qui est échu; une proposition vide n'aurait rien à faire approuver. */
     public static PropositionDEpuration proposer(Consignation consignation, List<ElementDEpuration> elements) {
         if (elements.isEmpty()) {
-            throw new RegleMetierViolee("Rien n'est échu au calendrier de conservation : aucune épuration à proposer.");
+            throw new RegleMetierViolee("refus.domaine.conservation.rien-echu-calendrier-conservation-aucune-epuration-proposer",
+                    "Rien n'est échu au calendrier de conservation : aucune épuration à proposer.");
         }
         return new PropositionDEpuration(consignation, elements, Optional.empty());
     }
@@ -47,7 +49,8 @@ public record PropositionDEpuration(Consignation consignation, List<ElementDEpur
     public EpurationApprouvee approuver(String par, Instant a, Optional<String> motif) {
         exigerEnAttente();
         if (consignation.par().equals(par)) {
-            throw new AccesRefuse("Une épuration s'approuve par une autre personne que celle qui l'a proposée.");
+            throw new AccesRefuse("refus.domaine.conservation.epuration-approuve-autre-personne-celle-qui-proposee",
+                    "Une épuration s'approuve par une autre personne que celle qui l'a proposée.");
         }
         return new EpurationApprouvee(decider(new DecisionDEpuration(true, par, a, motif)));
     }
@@ -60,7 +63,8 @@ public record PropositionDEpuration(Consignation consignation, List<ElementDEpur
 
     private PropositionDEpuration decider(DecisionDEpuration prise) {
         if (prise.a().isBefore(consignation.a())) {
-            throw new RegleMetierViolee("Une proposition ne se décide pas avant d'avoir été faite.");
+            throw new RegleMetierViolee("refus.domaine.conservation.proposition-decide-avant-avoir-ete-faite",
+                    "Une proposition ne se décide pas avant d'avoir été faite.");
         }
         return new PropositionDEpuration(consignation, elements, Optional.of(prise));
     }

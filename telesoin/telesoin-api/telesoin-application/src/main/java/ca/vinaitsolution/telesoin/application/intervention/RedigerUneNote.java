@@ -169,6 +169,7 @@ public class RedigerUneNote {
         return ports.brouillons().parIdentifiant(contexte, identifiant)
                 .filter(brouillon -> brouillon.usager().equals(usager))
                 .filter(brouillon -> brouillon.appartientA(contexte.identifiantUtilisateur()))
-                .orElseThrow(() -> new RessourceIntrouvable("Brouillon de note introuvable."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.intervention.brouillon-note-introuvable",
+                        "Brouillon de note introuvable."));
     }
 }

@@ -35,10 +35,12 @@ public final class ModulesDuTenant {
                            Map<CleDeModule, ActivationDeModule> activations,
                            RegistreDesAutorisationsIa autorisations) {
         if (etablissement == null) {
-            throw new RegleMetierViolee("Les modules d'un tenant sont ceux d'un établissement.");
+            throw new RegleMetierViolee("refus.domaine.plateforme.modules-tenant-ceux-etablissement",
+                    "Les modules d'un tenant sont ceux d'un établissement.");
         }
         if (autorisations != null && !autorisations.etablissement().equals(etablissement)) {
-            throw new RegleMetierViolee("Le registre des autorisations d'IA est celui d'un autre établissement.");
+            throw new RegleMetierViolee("refus.domaine.plateforme.registre-autorisations-ia-celui-autre-etablissement",
+                    "Le registre des autorisations d'IA est celui d'un autre établissement.");
         }
         this.etablissement = etablissement;
         this.activations = new TreeMap<>(activations == null ? Map.of() : activations);

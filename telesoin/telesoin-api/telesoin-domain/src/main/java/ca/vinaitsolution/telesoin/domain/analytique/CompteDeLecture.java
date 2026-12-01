@@ -17,10 +17,12 @@ public record CompteDeLecture(NomDeCompteDeLecture nom, IdentifiantEtablissement
 
     public CompteDeLecture {
         if (nom == null || etablissement == null || accordePar == null || accordePar.isBlank() || accordeLe == null) {
-            throw new RegleMetierViolee("Un compte de lecture porte son nom, son établissement et son accord daté.");
+            throw new RegleMetierViolee("refus.domaine.analytique.compte-lecture-porte-nom-etablissement-accord-date",
+                    "Un compte de lecture porte son nom, son établissement et son accord daté.");
         }
         if ((revoquePar == null) != (revoqueLe == null)) {
-            throw new RegleMetierViolee("Une révocation dit qui l'a faite et quand.");
+            throw new RegleMetierViolee("refus.domaine.analytique.revocation-dit-qui-faite-quand",
+                    "Une révocation dit qui l'a faite et quand.");
         }
     }
 

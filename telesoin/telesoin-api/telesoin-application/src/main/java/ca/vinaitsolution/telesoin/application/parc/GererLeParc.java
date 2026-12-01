@@ -69,7 +69,7 @@ public class GererLeParc {
         contexte.exigerPermission("objets-connectes.parc.attribuer",
                 Role.ROLE_TS_PARC, Role.ROLE_TS_INSCRIPTION);
 
-        depotEpisodes.episodeOuvertDe(contexte, usager).orElseThrow(() -> new RegleMetierViolee(
+        depotEpisodes.episodeOuvertDe(contexte, usager).orElseThrow(() -> new RegleMetierViolee("refus.application.parc.usager-aucun-suivi-ouvert-appareil-resterait-sorti",
                 "Cet usager n'a aucun suivi ouvert : l'appareil resterait sorti du stock sans "
                         + "jamais être réclamé."));
 

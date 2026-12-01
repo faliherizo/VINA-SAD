@@ -62,7 +62,8 @@ public class AutorisationDesDestinations implements ChannelInterceptor {
         if (StompCommand.SUBSCRIBE.equals(accesseur.getCommand())) {
             exigerLaLecture(UtilisateurTempsReel.de(accesseur.getUser()), destination);
         } else if (StompCommand.SEND.equals(accesseur.getCommand()) && !destination.startsWith(PREFIXE_APPLICATION)) {
-            throw new AccesRefuse("Envoi refusé : seules les destinations de l'application sont admises.");
+            throw new AccesRefuse("refus.infrastructure.tempsreel.envoi-refuse-seules-destinations-application-admises",
+                    "Envoi refusé : seules les destinations de l'application sont admises.");
         }
         return message;
     }
@@ -80,7 +81,8 @@ public class AutorisationDesDestinations implements ChannelInterceptor {
         }
         Matcher dossier = DOSSIER_D_UN_USAGER.matcher(destination);
         if (!dossier.matches()) {
-            throw new AccesRefuse("Abonnement refusé : destination inconnue.");
+            throw new AccesRefuse("refus.infrastructure.tempsreel.abonnement-refuse-destination-inconnue",
+                    "Abonnement refusé : destination inconnue.");
         }
         suivre.exigerLAbonnement(contextes.de(identite.utilisateur()), IdentifiantUsager.de(dossier.group(1)));
     }

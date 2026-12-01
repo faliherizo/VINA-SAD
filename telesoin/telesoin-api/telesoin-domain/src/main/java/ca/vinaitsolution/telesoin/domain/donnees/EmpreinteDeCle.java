@@ -15,7 +15,8 @@ public record EmpreinteDeCle(String valeur) {
 
     public EmpreinteDeCle {
         if (valeur == null || !HEXADECIMAL.matcher(valeur).matches()) {
-            throw new RegleMetierViolee("L'empreinte d'une clé OpenPGP compte 40 ou 64 signes hexadécimaux.");
+            throw new RegleMetierViolee("refus.domaine.donnees.empreinte-cle-openpgp-compte-40-64-signes",
+                    "L'empreinte d'une clé OpenPGP compte 40 ou 64 signes hexadécimaux.");
         }
     }
 

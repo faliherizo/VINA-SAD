@@ -27,7 +27,8 @@ public record ReponseAssistant(String texte, List<String> sources, boolean orien
 
     public ReponseAssistant {
         if (texte == null || texte.isBlank()) {
-            throw new RegleMetierViolee("Une réponse d'assistant porte toujours un texte.");
+            throw new RegleMetierViolee("refus.domaine.assistance.reponse-assistant-porte-toujours-texte",
+                    "Une réponse d'assistant porte toujours un texte.");
         }
         if (texte.length() > LONGUEUR_MAXIMALE) {
             throw new RegleMetierViolee(
@@ -38,7 +39,7 @@ public record ReponseAssistant(String texte, List<String> sources, boolean orien
 
         if (orienteVersLEquipe) {
             if (motifDOrientation == null || motifDOrientation.isBlank()) {
-                throw new RegleMetierViolee(
+                throw new RegleMetierViolee("refus.domaine.assistance.orientation-vers-equipe-dit-toujours-pourquoi-sans",
                         "Une orientation vers l'équipe dit toujours pourquoi : sans motif, la "
                                 + "personne croit qu'on l'éconduit.");
             }
@@ -51,12 +52,12 @@ public record ReponseAssistant(String texte, List<String> sources, boolean orien
              * de *ce* dossier, et pouvoir être retrouvée par qui la relit.
              */
             if (sources.isEmpty()) {
-                throw new RegleMetierViolee(
+                throw new RegleMetierViolee("refus.domaine.assistance.reponse-sans-source-reponse-doit-nommer-quoi",
                         "Une réponse sans source n'est pas une réponse : elle doit nommer ce sur "
                                 + "quoi elle s'appuie, ou orienter vers l'équipe.");
             }
             if (motifDOrientation != null && !motifDOrientation.isBlank()) {
-                throw new RegleMetierViolee(
+                throw new RegleMetierViolee("refus.domaine.assistance.motif-orientation-sans-orientation-contredit",
                         "Un motif d'orientation sans orientation se contredit.");
             }
         }

@@ -30,10 +30,12 @@ public record ReglesDuSoutien(CalendrierDeSoutien calendrier, Optional<DelaiCibl
     public ReglesDuSoutien {
         if (calendrier == null || priseEnChargeGenerale == null || reponses == null || resolutions == null
                 || delaiDeReouverture == null) {
-            throw new RegleMetierViolee("Les règles du soutien portent leur calendrier et leurs cibles.");
+            throw new RegleMetierViolee("refus.domaine.billetterie.regles-soutien-portent-leur-calendrier-leurs-cibles",
+                    "Les règles du soutien portent leur calendrier et leurs cibles.");
         }
         if (delaiDeReouverture.filter(delai -> delai.isNegative() || delai.isZero()).isPresent()) {
-            throw new RegleMetierViolee("Le délai de réouverture est une durée positive.");
+            throw new RegleMetierViolee("refus.domaine.billetterie.delai-reouverture-duree-positive",
+                    "Le délai de réouverture est une durée positive.");
         }
         reponses = copie(reponses);
         resolutions = copie(resolutions);

@@ -46,7 +46,7 @@ public final class DecodeurGattBinaire {
      */
     public static List<LectureDecodee> decoder(int caracteristique, byte[] trame) {
         if (trame == null || trame.length < 2) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.domaine.objetconnecte.trame-gatt-trop-courte-moins-octet-indicateurs",
                     "Trame GATT trop courte : au moins un octet d'indicateurs et une valeur sont "
                             + "attendus.");
         }
@@ -133,7 +133,7 @@ public final class DecodeurGattBinaire {
         Instant priseA = horodatage(trame, 3);
 
         if ((indicateurs & 0x02) == 0) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.domaine.objetconnecte.trame-glycemie-sans-concentration-appareil-transmis-contexte",
                     "Trame de glycémie sans concentration : l'appareil n'a transmis qu'un contexte.");
         }
 
@@ -188,7 +188,7 @@ public final class DecodeurGattBinaire {
 
         if (mantisse == SFLOAT_NAN || mantisse == SFLOAT_NRES
                 || mantisse == SFLOAT_INFINI_POSITIF || mantisse == SFLOAT_INFINI_NEGATIF) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.domaine.objetconnecte.appareil-signale-valeur-non-mesurable-plutot-nombre",
                     "L'appareil signale une valeur non mesurable plutôt qu'un nombre.");
         }
 

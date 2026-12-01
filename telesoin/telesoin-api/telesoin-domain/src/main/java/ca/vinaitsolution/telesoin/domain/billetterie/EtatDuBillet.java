@@ -21,7 +21,8 @@ public enum EtatDuBillet {
     /** L'état que laisse le fait, survenu dans cet état; refusé s'il ne peut y survenir. */
     EtatDuBillet apres(NatureDeLEvenement nature) {
         return switch (nature) {
-            case OUVERTURE -> throw new RegleMetierViolee("Une demande ne s'ouvre qu'une fois.");
+            case OUVERTURE -> throw new RegleMetierViolee("refus.domaine.billetterie.demande-ouvre-fois",
+                    "Une demande ne s'ouvre qu'une fois.");
             case QUALIFICATION -> exiger(EnumSet.of(OUVERT, PRIS_EN_CHARGE), this,
                     "Seule une demande non résolue se qualifie.");
             case PRISE_EN_CHARGE -> exiger(EnumSet.of(OUVERT), PRIS_EN_CHARGE,

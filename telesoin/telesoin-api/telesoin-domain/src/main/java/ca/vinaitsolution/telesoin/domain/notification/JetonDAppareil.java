@@ -21,13 +21,16 @@ public record JetonDAppareil(IdentifiantEtablissement etablissement, String util
 
     public JetonDAppareil {
         if (etablissement == null || plateforme == null || enregistreLe == null) {
-            throw new RegleMetierViolee("Un appareil s'enregistre dans un établissement, avec sa plateforme.");
+            throw new RegleMetierViolee("refus.domaine.notification.appareil-enregistre-etablissement-avec-plateforme",
+                    "Un appareil s'enregistre dans un établissement, avec sa plateforme.");
         }
         if (utilisateur == null || utilisateur.isBlank()) {
-            throw new RegleMetierViolee("Un appareil s'enregistre au nom d'une personne connectée.");
+            throw new RegleMetierViolee("refus.domaine.notification.appareil-enregistre-nom-personne-connectee",
+                    "Un appareil s'enregistre au nom d'une personne connectée.");
         }
         if (jeton == null || !FORMAT.matcher(jeton).matches()) {
-            throw new RegleMetierViolee("Ce jeton d'appareil n'est pas au format de la passerelle de notifications.");
+            throw new RegleMetierViolee("refus.domaine.notification.jeton-appareil-format-passerelle-notifications",
+                    "Ce jeton d'appareil n'est pas au format de la passerelle de notifications.");
         }
     }
 }

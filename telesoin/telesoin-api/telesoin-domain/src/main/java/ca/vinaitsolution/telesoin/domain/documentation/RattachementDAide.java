@@ -24,14 +24,16 @@ public record RattachementDAide(CleDeModule module, Surface surface, String ecra
 
     public RattachementDAide {
         if (module == null) {
-            throw new RegleMetierViolee("Une section d'aide appartient à un module.");
+            throw new RegleMetierViolee("refus.domaine.documentation.section-aide-appartient-module",
+                    "Une section d'aide appartient à un module.");
         }
         if ((surface == null) != (ecran == null)) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.domaine.documentation.ecran-documente-porte-fois-surface-chemin",
                     "Un écran documenté porte à la fois sa surface et son chemin.");
         }
         if (ecran != null && ecran.isBlank()) {
-            throw new RegleMetierViolee("Le chemin d'un écran documenté est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.documentation.chemin-ecran-documente-obligatoire",
+                    "Le chemin d'un écran documenté est obligatoire.");
         }
     }
 

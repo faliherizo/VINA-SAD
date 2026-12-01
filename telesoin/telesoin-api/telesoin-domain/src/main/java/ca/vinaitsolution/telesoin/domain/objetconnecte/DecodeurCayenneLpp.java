@@ -38,7 +38,7 @@ public final class DecodeurCayenneLpp {
 
     public static List<LectureDecodee> decoder(byte[] trame) {
         if (trame == null || trame.length < 3) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.domaine.objetconnecte.trame-cayenne-lpp-trop-courte-triplet-canal",
                     "Trame Cayenne LPP trop courte : un triplet canal/type/valeur au minimum.");
         }
 
@@ -94,7 +94,7 @@ public final class DecodeurCayenneLpp {
         }
 
         if (lectures.isEmpty()) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.domaine.objetconnecte.trame-cayenne-lpp-lisible-mais-sans-aucune",
                     "Trame Cayenne LPP lisible mais sans aucune donnée exploitable pour le suivi.");
         }
         return List.copyOf(lectures);

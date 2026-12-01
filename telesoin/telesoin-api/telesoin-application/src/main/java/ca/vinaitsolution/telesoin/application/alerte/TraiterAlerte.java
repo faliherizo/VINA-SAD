@@ -98,7 +98,8 @@ public class TraiterAlerte {
                 .map(equipe -> equipe.compte(contexte.identifiantUtilisateur()))
                 .orElse(false);
         if (!deSonEquipe) {
-            throw new AccesRefuse("Cette alerte relève d'une équipe dont vous n'êtes pas membre : votre rôle "
+            throw new AccesRefuse("refus.application.alerte.alerte-releve-equipe-dont-vous-etes-membre",
+                    "Cette alerte relève d'une équipe dont vous n'êtes pas membre : votre rôle "
                     + "limite ce geste aux usagers de vos équipes.");
         }
     }

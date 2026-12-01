@@ -25,10 +25,12 @@ public record MaillonDuJournal(long rang, EntreeJournal entree, Empreinte preced
 
     public MaillonDuJournal {
         if (rang < 1) {
-            throw new RegleMetierViolee("Le rang d'une entrée scellée commence à un.");
+            throw new RegleMetierViolee("refus.domaine.journal.rang-entree-scellee-commence",
+                    "Le rang d'une entrée scellée commence à un.");
         }
         if (entree == null || precedente == null || empreinte == null) {
-            throw new RegleMetierViolee("Une entrée scellée porte son contenu et ses deux empreintes.");
+            throw new RegleMetierViolee("refus.domaine.journal.entree-scellee-porte-contenu-deux-empreintes",
+                    "Une entrée scellée porte son contenu et ses deux empreintes.");
         }
     }
 

@@ -10,7 +10,8 @@ public record Conservation(String table, String motif) {
 
     public Conservation {
         if (table == null || table.isBlank() || motif == null || motif.isBlank()) {
-            throw new RegleMetierViolee("Une table conservée l'est pour un motif écrit.");
+            throw new RegleMetierViolee("refus.domaine.donnees.table-conservee-motif-ecrit",
+                    "Une table conservée l'est pour un motif écrit.");
         }
     }
 }

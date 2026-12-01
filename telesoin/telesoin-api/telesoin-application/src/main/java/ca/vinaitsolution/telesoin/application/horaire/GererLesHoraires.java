@@ -58,7 +58,8 @@ public class GererLesHoraires {
                                                     CommandeHoraire commande) {
         acces.exigerLaGestionDe(contexte, intervenant);
         if (commande == null) {
-            throw new RegleMetierViolee("Indiquez la date d'effet et les quarts de l'horaire.");
+            throw new RegleMetierViolee("refus.application.horaire.indiquez-date-effet-quarts-horaire",
+                    "Indiquez la date d'effet et les quarts de l'horaire.");
         }
         List<Territoire> secteurs = Optional.ofNullable(commande.secteurs()).orElse(List.of()).stream()
                 .map(code -> territoireActif(contexte, code)).toList();
@@ -81,7 +82,8 @@ public class GererLesHoraires {
                                                             CommandeException commande) {
         acces.exigerLaGestionDe(contexte, intervenant);
         if (commande == null) {
-            throw new RegleMetierViolee("Indiquez le jour, les heures et le motif de l'exception.");
+            throw new RegleMetierViolee("refus.application.horaire.indiquez-jour-heures-motif-exception",
+                    "Indiquez le jour, les heures et le motif de l'exception.");
         }
         ExceptionDHoraire exception = ExceptionDHoraire.prevoir(acces.nouvelIdentifiant(), contexte.etablissement(),
                 intervenant, commande.date(), plages(commande.plages()), commande.motif(), acces.acte(contexte));

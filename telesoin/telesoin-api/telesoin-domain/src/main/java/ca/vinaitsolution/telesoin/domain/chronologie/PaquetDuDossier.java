@@ -45,7 +45,8 @@ public final class PaquetDuDossier {
     public PaquetDuDossier(String nomDeFichier, Contenu contenu, String empreinte) {
         if (nomDeFichier == null || nomDeFichier.isBlank() || contenu == null || contenu.taille() == 0
                 || empreinte == null || !SHA_256.matcher(empreinte).matches()) {
-            throw new RegleMetierViolee("Une archive de dossier a un nom, un contenu et une empreinte SHA-256.");
+            throw new RegleMetierViolee("refus.domaine.chronologie.archive-dossier-nom-contenu-empreinte-sha-256",
+                    "Une archive de dossier a un nom, un contenu et une empreinte SHA-256.");
         }
         this.nomDeFichier = nomDeFichier;
         this.contenu = contenu;

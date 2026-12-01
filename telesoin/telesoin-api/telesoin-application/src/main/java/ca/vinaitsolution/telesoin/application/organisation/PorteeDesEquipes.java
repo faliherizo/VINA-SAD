@@ -46,7 +46,8 @@ public class PorteeDesEquipes {
     public void exiger(ContexteAutorisation contexte, String permission,
                        Optional<IdentifiantEquipe> equipeResponsable) {
         if (!de(contexte, permission).couvre(equipeResponsable)) {
-            throw new AccesRefuse("Cet usager relève d'une équipe dont vous n'êtes pas membre : votre rôle "
+            throw new AccesRefuse("refus.application.organisation.usager-releve-equipe-dont-vous-etes-membre",
+                    "Cet usager relève d'une équipe dont vous n'êtes pas membre : votre rôle "
                     + "limite cette lecture aux usagers de vos équipes.");
         }
     }

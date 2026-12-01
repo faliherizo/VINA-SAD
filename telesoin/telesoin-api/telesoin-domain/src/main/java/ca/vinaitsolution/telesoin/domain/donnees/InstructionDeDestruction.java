@@ -19,7 +19,8 @@ public record InstructionDeDestruction(Consignation consignation, TermesDeLInstr
 
     public InstructionDeDestruction {
         if (consignation == null || termes == null) {
-            throw new RegleMetierViolee("Une instruction de destruction porte sa consignation et ses termes.");
+            throw new RegleMetierViolee("refus.domaine.donnees.instruction-destruction-porte-consignation-termes",
+                    "Une instruction de destruction porte sa consignation et ses termes.");
         }
     }
 
@@ -27,7 +28,8 @@ public record InstructionDeDestruction(Consignation consignation, TermesDeLInstr
     public static InstructionDeDestruction consigner(Consignation consignation, TermesDeLInstruction termes,
                                                      Clock horloge) {
         if (termes.recueLe().isAfter(LocalDate.now(horloge))) {
-            throw new RegleMetierViolee("La date de l'instruction ne peut pas être future.");
+            throw new RegleMetierViolee("refus.domaine.donnees.date-instruction-peut-etre-future",
+                    "La date de l'instruction ne peut pas être future.");
         }
         return new InstructionDeDestruction(consignation, termes);
     }
@@ -41,7 +43,7 @@ public record InstructionDeDestruction(Consignation consignation, TermesDeLInstr
      */
     public void exigerExecutable(EtatDuTenant etat) {
         if (termes.cible().toutLEtablissement() && etat != EtatDuTenant.CLOTURE) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.domaine.donnees.destruction-fin-contrat-execute-etablissement-cloture",
                     "La destruction de fin de contrat ne s'exécute que sur un établissement clôturé.");
         }
     }

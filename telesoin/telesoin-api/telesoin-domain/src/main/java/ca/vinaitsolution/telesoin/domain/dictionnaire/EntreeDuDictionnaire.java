@@ -48,17 +48,21 @@ public record EntreeDuDictionnaire(UUID identifiant, IdentifiantEtablissement et
 
         public Definition {
             if (texte == null || texte.isBlank()) {
-                throw new RegleMetierViolee("Une fiche du dictionnaire porte une définition.");
+                throw new RegleMetierViolee("refus.domaine.dictionnaire.fiche-dictionnaire-porte-definition",
+                        "Une fiche du dictionnaire porte une définition.");
             }
             texte = texte.strip();
             if (texte.length() > 2000) {
-                throw new RegleMetierViolee("Une définition ne dépasse pas 2000 caractères.");
+                throw new RegleMetierViolee("refus.domaine.dictionnaire.definition-depasse-2000-caracteres",
+                        "Une définition ne dépasse pas 2000 caractères.");
             }
             if (dureeNormeeMinutes != null && (dureeNormeeMinutes < 1 || dureeNormeeMinutes > DUREE_AU_PLUS)) {
-                throw new RegleMetierViolee("Une durée normée va de 1 à 1440 minutes.");
+                throw new RegleMetierViolee("refus.domaine.dictionnaire.duree-normee-va-1-1440-minutes",
+                        "Une durée normée va de 1 à 1440 minutes.");
             }
             if (validite == null) {
-                throw new RegleMetierViolee("Une définition a une période de validité.");
+                throw new RegleMetierViolee("refus.domaine.dictionnaire.definition-periode-validite",
+                        "Une définition a une période de validité.");
             }
         }
 
@@ -69,7 +73,8 @@ public record EntreeDuDictionnaire(UUID identifiant, IdentifiantEtablissement et
 
     public EntreeDuDictionnaire {
         if (identifiant == null || etablissement == null || valeur == null || definition == null) {
-            throw new RegleMetierViolee("Une fiche du dictionnaire porte son identifiant, son établissement, "
+            throw new RegleMetierViolee("refus.domaine.dictionnaire.fiche-dictionnaire-porte-identifiant-etablissement-valeur-definition",
+                    "Une fiche du dictionnaire porte son identifiant, son établissement, "
                     + "sa valeur et sa définition.");
         }
         if (!TYPES_DOCUMENTES.contains(typeReferentiel)) {
@@ -78,7 +83,8 @@ public record EntreeDuDictionnaire(UUID identifiant, IdentifiantEtablissement et
         }
         correspondances = List.copyOf(correspondances == null ? List.of() : correspondances);
         if (modifieePar == null || modifieePar.isBlank() || modifieeA == null) {
-            throw new RegleMetierViolee("Une fiche du dictionnaire dit qui l'a modifiée, et quand.");
+            throw new RegleMetierViolee("refus.domaine.dictionnaire.fiche-dictionnaire-dit-qui-modifiee-quand",
+                    "Une fiche du dictionnaire dit qui l'a modifiée, et quand.");
         }
     }
 
@@ -104,7 +110,8 @@ public record EntreeDuDictionnaire(UUID identifiant, IdentifiantEtablissement et
     public EntreeDuDictionnaire ajouter(Correspondance nouvelle) {
         for (Correspondance existante : correspondances) {
             if (existante.identifiant().equals(nouvelle.identifiant())) {
-                throw new RegleMetierViolee("Cette correspondance existe déjà.");
+                throw new RegleMetierViolee("refus.domaine.dictionnaire.correspondance-existe-deja",
+                        "Cette correspondance existe déjà.");
             }
             if (existante.nomenclature().equals(nouvelle.nomenclature())
                     && existante.validite().chevauche(nouvelle.validite())) {

@@ -81,7 +81,8 @@ public class ConsulterMaMessagerie {
         // leur ouvrir une messagerie vide poserait la question de savoir pourquoi elle l'est.
         if (!contexte.possedePermission("communication.messages.echanger", Role.ROLE_TS_INTERVENANT,
                 Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_USAGER, Role.ROLE_TS_PROCHE, Role.ROLE_TS_MILIEU_VIE)) {
-            throw new AccesRefuse("Aucune messagerie n'est rattachée à ce profil.");
+            throw new AccesRefuse("refus.application.communication.aucune-messagerie-rattachee-profil",
+                    "Aucune messagerie n'est rattachée à ce profil.");
         }
         avecLUsager.exigerPour(contexte);
 

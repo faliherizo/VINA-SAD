@@ -18,19 +18,23 @@ public record VersionPubliee(String code, int numeroVersion, IdentifiantEtabliss
 
     public VersionPubliee {
         if (code == null || code.isBlank()) {
-            throw new RegleMetierViolee("Le code du protocole est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.protocole.code-protocole-obligatoire",
+                    "Le code du protocole est obligatoire.");
         }
         if (numeroVersion < 1) {
-            throw new RegleMetierViolee("Le numéro de version commence à 1.");
+            throw new RegleMetierViolee("refus.domaine.protocole.numero-version-commence-1",
+                    "Le numéro de version commence à 1.");
         }
         if (etablissement == null) {
-            throw new RegleMetierViolee("Une version publiée porte toujours son établissement.");
+            throw new RegleMetierViolee("refus.domaine.protocole.version-publiee-porte-toujours-etablissement",
+                    "Une version publiée porte toujours son établissement.");
         }
         if (publieeA == null) {
-            throw new RegleMetierViolee("La date de publication est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.protocole.date-publication-obligatoire",
+                    "La date de publication est obligatoire.");
         }
         if (publieePar == null || publieePar.isBlank()) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.domaine.protocole.auteur-publication-doit-etre-identifie-tracabilite-exige",
                     "L'auteur de la publication doit être identifié — la traçabilité l'exige.");
         }
         parametres = parametres == null ? List.of() : List.copyOf(parametres);
@@ -38,7 +42,8 @@ public record VersionPubliee(String code, int numeroVersion, IdentifiantEtabliss
         questionnaires = questionnaires == null ? List.of() : List.copyOf(questionnaires);
 
         if (parametres.isEmpty()) {
-            throw new RegleMetierViolee("Une version publiée suit au moins un paramètre.");
+            throw new RegleMetierViolee("refus.domaine.protocole.version-publiee-suit-moins-parametre",
+                    "Une version publiée suit au moins un paramètre.");
         }
     }
 

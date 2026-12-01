@@ -14,10 +14,12 @@ public record EnTeteDuPaquet(UUID identifiant, IdentifiantEtablissement etabliss
 
     public EnTeteDuPaquet {
         if (identifiant == null || etablissement == null || produitA == null) {
-            throw new RegleMetierViolee("Un paquet porte un identifiant, un établissement et une date.");
+            throw new RegleMetierViolee("refus.domaine.donnees.paquet-porte-identifiant-etablissement-date",
+                    "Un paquet porte un identifiant, un établissement et une date.");
         }
         if (produitPar == null || produitPar.isBlank()) {
-            throw new RegleMetierViolee("Un paquet porte le compte qui l'a demandé.");
+            throw new RegleMetierViolee("refus.domaine.donnees.paquet-porte-compte-qui-demande",
+                    "Un paquet porte le compte qui l'a demandé.");
         }
     }
 }

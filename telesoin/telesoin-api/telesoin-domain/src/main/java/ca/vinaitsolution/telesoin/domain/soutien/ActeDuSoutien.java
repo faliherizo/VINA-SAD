@@ -16,7 +16,8 @@ public record ActeDuSoutien(UUID identifiant, UUID acces, IdentifiantEtablisseme
     public ActeDuSoutien {
         if (identifiant == null || acces == null || etablissement == null || portee == null || auteur == null
                 || auteur.isBlank() || survenuLe == null) {
-            throw new RegleMetierViolee("Un acte du soutien porte son accès, sa portée, son auteur et son instant.");
+            throw new RegleMetierViolee("refus.domaine.soutien.acte-soutien-porte-acces-portee-auteur-instant",
+                    "Un acte du soutien porte son accès, sa portée, son auteur et son instant.");
         }
     }
 }

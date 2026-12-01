@@ -193,7 +193,8 @@ public class ConsulterLeDossierChronologique {
     private void exigerLAcces(ContexteAutorisation contexte, IdentifiantUsager usager) {
         contexte.exigerPermission("usager.chronologie.consulter", Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
         acces.usagers().parIdentifiant(contexte, usager)
-                .orElseThrow(() -> new RessourceIntrouvable("Usager introuvable."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.chronologie.usager-introuvable",
+                        "Usager introuvable."));
         acces.portee().exiger(contexte, CONSULTER, usager);
     }
 

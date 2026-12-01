@@ -30,12 +30,14 @@ public record FinDeContrat(IdentifiantEtablissement etablissement, EngagementDeF
 
     public FinDeContrat {
         if (etablissement == null || engagement == null) {
-            throw new RegleMetierViolee("Une fin de contrat porte son établissement et son engagement.");
+            throw new RegleMetierViolee("refus.domaine.donnees.fin-contrat-porte-etablissement-engagement",
+                    "Une fin de contrat porte son établissement et son engagement.");
         }
         remise = remise == null ? Optional.empty() : remise;
         accuse = accuse == null ? Optional.empty() : accuse;
         if (accuse.isPresent() && remise.isEmpty()) {
-            throw new RegleMetierViolee("Un accusé de réception suit une remise.");
+            throw new RegleMetierViolee("refus.domaine.donnees.accuse-reception-suit-remise",
+                    "Un accusé de réception suit une remise.");
         }
     }
 
@@ -60,7 +62,8 @@ public record FinDeContrat(IdentifiantEtablissement etablissement, EngagementDeF
     /** Un paquet de fin de contrat se produit tant qu'aucun n'a été remis. */
     public void exigerQueLaRemiseResteAFaire() {
         if (estRemise()) {
-            throw new RegleMetierViolee("Le paquet de fin de contrat est déjà remis à l'organisme : "
+            throw new RegleMetierViolee("refus.domaine.donnees.paquet-fin-contrat-deja-remis-organisme-remise",
+                    "Le paquet de fin de contrat est déjà remis à l'organisme : "
                     + "la remise se consigne une fois.");
         }
     }
@@ -74,10 +77,12 @@ public record FinDeContrat(IdentifiantEtablissement etablissement, EngagementDeF
     public FinDeContrat remettre(PaquetDeDonnees paquet, String moyen, String par, Instant a) {
         exigerQueLaRemiseResteAFaire();
         if (!paquet.entete().etablissement().equals(etablissement)) {
-            throw new RegleMetierViolee("Ce paquet emporte les données d'un autre établissement.");
+            throw new RegleMetierViolee("refus.domaine.donnees.paquet-emporte-donnees-autre-etablissement",
+                    "Ce paquet emporte les données d'un autre établissement.");
         }
         if (paquet.entete().produitA().isBefore(engagement.engageeA())) {
-            throw new RegleMetierViolee("Ce paquet précède l'engagement de la clôture : des données ont pu "
+            throw new RegleMetierViolee("refus.domaine.donnees.paquet-precede-engagement-cloture-donnees-ont-pu",
+                    "Ce paquet précède l'engagement de la clôture : des données ont pu "
                     + "s'écrire après lui. Produisez le paquet de fin de contrat, puis consignez sa remise.");
         }
         RemiseDeFinDeContrat faite = new RemiseDeFinDeContrat(paquet.entete().identifiant(),

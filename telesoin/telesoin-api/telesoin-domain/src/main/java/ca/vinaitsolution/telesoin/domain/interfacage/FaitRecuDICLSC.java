@@ -37,16 +37,19 @@ public record FaitRecuDICLSC(String cle, Nature nature, String identifiantICLSC,
 
     public FaitRecuDICLSC {
         if (cle == null || cle.isBlank() || nature == null || survenu == null) {
-            throw new RegleMetierViolee("Un fait reçu d'I-CLSC a une clé, une nature et une date.");
+            throw new RegleMetierViolee("refus.domaine.interfacage.fait-recu-i-clsc-cle-nature-date",
+                    "Un fait reçu d'I-CLSC a une clé, une nature et une date.");
         }
         if (identifiantICLSC == null || identifiantICLSC.isBlank()) {
-            throw new RegleMetierViolee("Un fait reçu d'I-CLSC nomme l'usager par son identifiant I-CLSC.");
+            throw new RegleMetierViolee("refus.domaine.interfacage.fait-recu-i-clsc-nomme-usager-identifiant",
+                    "Un fait reçu d'I-CLSC nomme l'usager par son identifiant I-CLSC.");
         }
         objet = objet == null ? "" : objet;
         codeDeService = codeDeService == null ? "" : codeDeService;
         detail = detail == null ? "" : detail;
         if (nature == Nature.IDENTIFIANT && detail.isBlank()) {
-            throw new RegleMetierViolee("Un identifiant I-CLSC reçu nomme la personne par son NAM.");
+            throw new RegleMetierViolee("refus.domaine.interfacage.identifiant-i-clsc-recu-nomme-personne-nam",
+                    "Un identifiant I-CLSC reçu nomme la personne par son NAM.");
         }
     }
 }

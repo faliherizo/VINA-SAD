@@ -8,7 +8,8 @@ public record Trace(String par, Instant le) {
 
     public Trace {
         if (par == null || par.isBlank() || le == null) {
-            throw new RegleMetierViolee("Un geste sur la charge de cas porte son auteur et son instant.");
+            throw new RegleMetierViolee("refus.domaine.charge.geste-charge-cas-porte-auteur-instant",
+                    "Un geste sur la charge de cas porte son auteur et son instant.");
         }
     }
 }

@@ -59,7 +59,8 @@ public final class RouteExecutee {
     public static List<EtapeExecutee> comparer(PlanDeRoutes.Route route, Map<UUID, Intervalle> reelles,
                                                Duration tolerance) {
         if (tolerance == null || tolerance.isNegative()) {
-            throw new RegleMetierViolee("La tolérance d'écart d'une route est une durée positive ou nulle.");
+            throw new RegleMetierViolee("refus.domaine.route.tolerance-ecart-route-duree-positive-nulle",
+                    "La tolérance d'écart d'une route est une durée positive ou nulle.");
         }
         List<UUID> prevues = route.etapes().stream().map(PlanDeRoutes.Etape::occurrence)
                 .filter(reelles::containsKey).toList();

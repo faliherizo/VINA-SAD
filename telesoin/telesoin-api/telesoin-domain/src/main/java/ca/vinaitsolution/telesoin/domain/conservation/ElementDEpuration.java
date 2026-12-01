@@ -29,20 +29,25 @@ public record ElementDEpuration(ObjetConserve objet, Optional<UUID> usager, Loca
     public ElementDEpuration {
         if (objet == null || usager == null || echeance == null || fondement == null || fondement.isBlank()
                 || categorieDePiece == null || aLEcheance == null) {
-            throw new RegleMetierViolee("Un élément d'épuration dit ce qu'il vise, son échéance et son fondement.");
+            throw new RegleMetierViolee("refus.domaine.conservation.element-epuration-dit-vise-echeance-fondement",
+                    "Un élément d'épuration dit ce qu'il vise, son échéance et son fondement.");
         }
         if (aLEcheance == ActionALEcheance.ARCHIVER && objet != ObjetConserve.DOSSIER_DE_L_USAGER) {
-            throw new RegleMetierViolee("Seul le dossier d'un usager s'archive (ADR-0092).");
+            throw new RegleMetierViolee("refus.domaine.conservation.seul-dossier-usager-archive-adr-0092",
+                    "Seul le dossier d'un usager s'archive (ADR-0092).");
         }
         if ((objet == ObjetConserve.JOURNAL_D_UTILISATION) == usager.isPresent()) {
-            throw new RegleMetierViolee("Le dossier d'un usager et ses pièces jointes nomment leur usager; le journal "
+            throw new RegleMetierViolee("refus.domaine.conservation.dossier-usager-pieces-jointes-nomment-leur-usager",
+                    "Le dossier d'un usager et ses pièces jointes nomment leur usager; le journal "
                     + "n'en nomme aucun.");
         }
         if ((objet == ObjetConserve.PIECES_JOINTES) != categorieDePiece.isPresent()) {
-            throw new RegleMetierViolee("Seules les pièces jointes nomment leur catégorie documentaire.");
+            throw new RegleMetierViolee("refus.domaine.conservation.seules-pieces-jointes-nomment-leur-categorie-documentaire",
+                    "Seules les pièces jointes nomment leur catégorie documentaire.");
         }
         if (volume < 0) {
-            throw new RegleMetierViolee("Le volume d'un élément d'épuration n'est jamais négatif.");
+            throw new RegleMetierViolee("refus.domaine.conservation.volume-element-epuration-jamais-negatif",
+                    "Le volume d'un élément d'épuration n'est jamais négatif.");
         }
     }
 

@@ -36,7 +36,8 @@ public record FormeDeLArchive(EmpreinteDeCle destinataire) {
     /** Refuse d'écrire une archive d'une autre forme que celle annoncée. */
     public void exigerLaMemeQue(FormeDeLArchive annoncee) {
         if (!Objects.equals(destinataire, annoncee.destinataire)) {
-            throw new RegleMetierViolee("La clé du destinataire a changé pendant la préparation de l'export; "
+            throw new RegleMetierViolee("refus.domaine.donnees.cle-destinataire-change-pendant-preparation-export-relancez",
+                    "La clé du destinataire a changé pendant la préparation de l'export; "
                     + "relancez-le.");
         }
     }

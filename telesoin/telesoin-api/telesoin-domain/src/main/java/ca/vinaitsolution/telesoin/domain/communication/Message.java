@@ -68,23 +68,28 @@ public record Message(UUID identifiant, IdentifiantUsager usager,
 
     public Message {
         if (usager == null || etablissement == null) {
-            throw new RegleMetierViolee("Un message porte toujours son usager et son établissement.");
+            throw new RegleMetierViolee("refus.domaine.communication.message-porte-toujours-usager-etablissement",
+                    "Un message porte toujours son usager et son établissement.");
         }
         if (auteur == null || auteur.isBlank()) {
-            throw new RegleMetierViolee("L'auteur du message doit être identifié.");
+            throw new RegleMetierViolee("refus.domaine.communication.auteur-message-doit-etre-identifie",
+                    "L'auteur du message doit être identifié.");
         }
         if (roleAuteur == null) {
-            throw new RegleMetierViolee("Le rôle de l'auteur est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.communication.role-auteur-obligatoire",
+                    "Le rôle de l'auteur est obligatoire.");
         }
         if (contenu == null || contenu.isBlank()) {
-            throw new RegleMetierViolee("Un message vide ne s'envoie pas.");
+            throw new RegleMetierViolee("refus.domaine.communication.message-vide-envoie",
+                    "Un message vide ne s'envoie pas.");
         }
         if (contenu.length() > LONGUEUR_MAXIMALE) {
             throw new RegleMetierViolee(
                     "Un message ne peut pas dépasser %d caractères.".formatted(LONGUEUR_MAXIMALE));
         }
         if (envoyeA == null) {
-            throw new RegleMetierViolee("L'horodatage d'envoi est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.communication.horodatage-envoi-obligatoire",
+                    "L'horodatage d'envoi est obligatoire.");
         }
     }
 

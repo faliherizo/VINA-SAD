@@ -68,7 +68,8 @@ public record LotRecuDICLSC(String numero, String etablissement, Instant genereL
     private static FaitRecuDICLSC fait(String ligne) {
         String[] champs = ligne.split("\\|", -1);
         if (champs.length != 8 || !"FA".equals(champs[0])) {
-            throw new RegleMetierViolee("Une ligne de fait a huit champs et commence par FA.");
+            throw new RegleMetierViolee("refus.domaine.interfacage.ligne-fait-huit-champs-commence-fa",
+                    "Une ligne de fait a huit champs et commence par FA.");
         }
         FaitRecuDICLSC.Nature nature = FaitRecuDICLSC.Nature.valueOf(champs[1]);
         String detail = nature == FaitRecuDICLSC.Nature.IDENTIFIANT ? new NumeroAssuranceMaladie(champs[7]).valeur()

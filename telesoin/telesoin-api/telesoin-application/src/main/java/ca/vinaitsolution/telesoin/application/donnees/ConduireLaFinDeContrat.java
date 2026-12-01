@@ -91,7 +91,8 @@ public class ConduireLaFinDeContrat {
         PaquetDeDonnees paquet = paquets.lister(fin.etablissement()).stream()
                 .filter(candidat -> candidat.entete().identifiant().equals(demande.paquet()))
                 .findFirst()
-                .orElseThrow(() -> new RessourceIntrouvable("Paquet introuvable pour cet établissement."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.donnees.paquet-introuvable-etablissement",
+                        "Paquet introuvable pour cet établissement."));
         FinDeContrat remise = fin.remettre(paquet, demande.moyen(), contexte.identifiantUtilisateur(),
                 horodatage.maintenant());
         finsDeContrat.enregistrer(remise);

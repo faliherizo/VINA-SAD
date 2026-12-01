@@ -17,11 +17,12 @@ public record PeriodeExtraction(Instant debut, Instant fin) {
 
     public PeriodeExtraction {
         if (debut == null || fin == null) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.domaine.evaluation.extraction-exige-periode-dates-debut-fin-obligatoires",
                     "Une extraction exige une période : les dates de début et de fin sont obligatoires.");
         }
         if (fin.isBefore(debut)) {
-            throw new RegleMetierViolee("La fin de la période ne peut pas précéder son début.");
+            throw new RegleMetierViolee("refus.domaine.evaluation.fin-periode-peut-preceder-debut",
+                    "La fin de la période ne peut pas précéder son début.");
         }
         if (Duration.between(debut, fin).compareTo(DUREE_MAXIMALE) > 0) {
             throw new RegleMetierViolee(

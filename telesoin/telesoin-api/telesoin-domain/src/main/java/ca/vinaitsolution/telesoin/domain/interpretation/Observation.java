@@ -14,13 +14,15 @@ public record Observation(String sujet, String constat, String appui) {
 
     public Observation {
         if (estVide(sujet)) {
-            throw new RegleMetierViolee("Une observation nomme ce sur quoi elle porte.");
+            throw new RegleMetierViolee("refus.domaine.interpretation.observation-nomme-quoi-porte",
+                    "Une observation nomme ce sur quoi elle porte.");
         }
         if (estVide(constat)) {
-            throw new RegleMetierViolee("Une observation énonce un constat.");
+            throw new RegleMetierViolee("refus.domaine.interpretation.observation-enonce-constat",
+                    "Une observation énonce un constat.");
         }
         if (estVide(appui)) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.domaine.interpretation.observation-cite-donnees-qui-fondent-sans-appui",
                     "Une observation cite les données qui la fondent : sans appui vérifiable, "
                             + "elle demande d'être crue plutôt que d'être recoupée.");
         }

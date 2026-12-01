@@ -62,7 +62,8 @@ public class DepotArchivesJdbc implements DepotArchives {
                             conditions.flatMap(ConditionsDeLArchive::destination).orElse(null))
                     .update();
         } catch (DuplicateKeyException dejaArchive) {
-            throw new RegleMetierViolee("Le dossier de cet usager est déjà archivé.");
+            throw new RegleMetierViolee("refus.infrastructure.conservation.dossier-usager-deja-archive",
+                    "Le dossier de cet usager est déjà archivé.");
         }
     }
 

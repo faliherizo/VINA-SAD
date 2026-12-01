@@ -32,6 +32,7 @@ public class EnregistrerMonAppareil {
                 return connue;
             }
         }
-        throw new RegleMetierViolee("Plateforme d'appareil inconnue : IOS ou ANDROID.");
+        throw new RegleMetierViolee("refus.application.notification.plateforme-appareil-inconnue-ios-android",
+                "Plateforme d'appareil inconnue : IOS ou ANDROID.");
     }
 }

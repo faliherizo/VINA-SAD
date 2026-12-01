@@ -53,7 +53,8 @@ public class PiecesDuDossierPourLesPartenaires implements PiecesPourLesPartenair
     @Override
     public Contenu contenu(ContexteAutorisation contexte, IdentifiantUsager usager, UUID piece) {
         PieceJointe trouvee = trouver(contexte, usager, piece).filter(une -> !une.estRetiree())
-                .orElseThrow(() -> new RessourceIntrouvable("Pièce introuvable au dossier de l'usager."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.demarrage.demarrage.piece-introuvable-dossier-usager",
+                        "Pièce introuvable au dossier de l'usager."));
         byte[] clair = stockage.chiffrement().dechiffrer(contexte.etablissement(),
                 stockage.entrepot().lire(contexte.etablissement(), usager, piece));
         if (!empreinte(ALGORITHME, clair).equals(trouvee.fichier().empreinte())) {

@@ -21,7 +21,8 @@ public record Empreinte(String valeur) {
 
     public Empreinte {
         if (valeur == null || !HEXADECIMAL.matcher(valeur).matches()) {
-            throw new RegleMetierViolee("Une empreinte est une suite hexadécimale de 16 à 128 signes.");
+            throw new RegleMetierViolee("refus.domaine.journal.empreinte-suite-hexadecimale-16-128-signes",
+                    "Une empreinte est une suite hexadécimale de 16 à 128 signes.");
         }
     }
 

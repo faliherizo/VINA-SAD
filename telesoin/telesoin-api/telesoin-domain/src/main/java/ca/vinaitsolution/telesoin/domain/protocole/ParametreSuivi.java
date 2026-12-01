@@ -17,7 +17,8 @@ public record ParametreSuivi(Parametre parametre, Duration frequence, Duration t
 
     public ParametreSuivi {
         if (parametre == null) {
-            throw new RegleMetierViolee("Le paramètre suivi est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.protocole.parametre-suivi-obligatoire",
+                    "Le paramètre suivi est obligatoire.");
         }
         if (frequence == null || frequence.isZero() || frequence.isNegative()) {
             throw new RegleMetierViolee(

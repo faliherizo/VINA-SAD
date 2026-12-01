@@ -37,7 +37,8 @@ public final class Appareil {
     private Appareil(String numeroDeSerie, IdentifiantEtablissement etablissement,
                      FamilleAppareil famille, String modele, Instant entreEnParcA) {
         if (numeroDeSerie == null || numeroDeSerie.isBlank()) {
-            throw new RegleMetierViolee("Le numéro de série de l'appareil est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.parc.numero-serie-appareil-obligatoire",
+                    "Le numéro de série de l'appareil est obligatoire.");
         }
         this.numeroDeSerie = numeroDeSerie.trim().toUpperCase();
         this.etablissement = Objects.requireNonNull(etablissement);
@@ -73,7 +74,8 @@ public final class Appareil {
     public void attribuer(IdentifiantUsager usager, Instant maintenant) {
         exigerTransition(EtatAppareil.ATTRIBUE);
         if (usager == null) {
-            throw new RegleMetierViolee("Un appareil s'attribue toujours à un usager identifié.");
+            throw new RegleMetierViolee("refus.domaine.parc.appareil-attribue-toujours-usager-identifie",
+                    "Un appareil s'attribue toujours à un usager identifié.");
         }
         etat = EtatAppareil.ATTRIBUE;
         usagerCourant = usager;

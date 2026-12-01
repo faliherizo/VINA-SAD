@@ -68,7 +68,8 @@ public class RevalidationDesDiffusions implements ChannelInterceptor {
         String connexion = SimpMessageHeaderAccessor.getSessionId(entetes);
         try {
             UtilisateurTempsReel destinataire = connexions.de(connexion)
-                    .orElseThrow(() -> new AccesRefuse("Connexion temps réel inconnue."));
+                    .orElseThrow(() -> new AccesRefuse("refus.infrastructure.tempsreel.connexion-temps-reel-inconnue",
+                            "Connexion temps réel inconnue."));
             identites.exigerEnVigueur(destinataire);
             destinations.exigerLaLecture(destinataire, destinationDemandee(message));
             return message;

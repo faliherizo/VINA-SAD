@@ -29,7 +29,8 @@ public record InterrogationQbp(String identifiant, String etablissement, Critere
             nom = nom == null ? "" : nom.strip();
             prenom = prenom == null ? "" : prenom.strip();
             if (nam.isEmpty() && identifiant.isEmpty() && (nom.isEmpty() || prenom.isEmpty())) {
-                throw new RegleMetierViolee("Cherchez par numéro d'assurance maladie, ou par nom et prénom.");
+                throw new RegleMetierViolee("refus.domaine.interfacage.cherchez-numero-assurance-maladie-nom-prenom",
+                        "Cherchez par numéro d'assurance maladie, ou par nom et prénom.");
             }
         }
 

@@ -16,7 +16,8 @@ public record Signataire(String identifiant, String nom, Intervenant.Role qualit
 
     public Signataire {
         if (identifiant == null || identifiant.isBlank() || nom == null || nom.isBlank()) {
-            throw new RegleMetierViolee("Un signataire porte son identifiant et son nom.");
+            throw new RegleMetierViolee("refus.domaine.signature.signataire-porte-identifiant-nom",
+                    "Un signataire porte son identifiant et son nom.");
         }
         Objects.requireNonNull(qualite, "qualité");
         profession = Objects.requireNonNullElse(profession, Optional.<String>empty());

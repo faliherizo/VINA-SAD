@@ -52,17 +52,20 @@ public final class AppairageAppareil {
                                              IdentifiantEtablissement etablissement,
                                              String auteur, Instant maintenant) {
         if (numeroDeSerie == null || numeroDeSerie.isBlank()) {
-            throw new RegleMetierViolee("Le numéro de série de l'appareil est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.objetconnecte.numero-serie-appareil-obligatoire",
+                    "Le numéro de série de l'appareil est obligatoire.");
         }
         if (modele == null) {
-            throw new RegleMetierViolee("Le modèle de l'appareil est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.objetconnecte.modele-appareil-obligatoire",
+                    "Le modèle de l'appareil est obligatoire.");
         }
         if (usager == null || etablissement == null) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.domaine.objetconnecte.appairage-porte-toujours-usager-etablissement",
                     "Un appairage porte toujours son usager et son établissement.");
         }
         if (auteur == null || auteur.isBlank()) {
-            throw new RegleMetierViolee("Un appairage est toujours imputable à qui l'a fait.");
+            throw new RegleMetierViolee("refus.domaine.objetconnecte.appairage-toujours-imputable-qui-fait",
+                    "Un appairage est toujours imputable à qui l'a fait.");
         }
         return new AppairageAppareil(numeroDeSerie.trim().toUpperCase(), modele.code(), usager,
                 etablissement, auteur, maintenant);
@@ -83,10 +86,11 @@ public final class AppairageAppareil {
 
     public void terminer(String motif, Instant maintenant) {
         if (termineA != null) {
-            throw new RegleMetierViolee("Cet appairage est déjà terminé.");
+            throw new RegleMetierViolee("refus.domaine.objetconnecte.appairage-deja-termine",
+                    "Cet appairage est déjà terminé.");
         }
         if (motif == null || motif.isBlank()) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.domaine.objetconnecte.clore-appairage-exige-motif-recuperation-panne-perte",
                     "Clore un appairage exige un motif : récupération, panne, perte ou fin de suivi "
                             + "n'appellent pas la même suite.");
         }

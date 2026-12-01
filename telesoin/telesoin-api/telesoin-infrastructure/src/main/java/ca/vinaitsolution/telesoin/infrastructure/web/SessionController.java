@@ -188,7 +188,8 @@ public class SessionController {
         HttpSession session = requete.getSession(false);
         Object compte = session == null ? null : session.getAttribute(EtablirLaSessionHttp.COMPTE_EN_ATTENTE);
         if (compte == null) {
-            throw new AccesRefuse("Aucune connexion en attente. Reprenez depuis le début.");
+            throw new AccesRefuse("refus.infrastructure.web.aucune-connexion-attente-reprenez-depuis-debut",
+                    "Aucune connexion en attente. Reprenez depuis le début.");
         }
         frein.exiger(requete.getRemoteAddr(), compte.toString());
 
@@ -244,9 +245,11 @@ public class SessionController {
         HttpSession session = requete.getSession(false);
         String compte = EtablirLaSessionHttp.identiteOuverteParConnexion(session)
                 .flatMap(identite -> EtablirLaSessionHttp.compteDeConnexion(session))
-                .orElseThrow(() -> new AccesRefuse("Aucune session à réauthentifier."));
+                .orElseThrow(() -> new AccesRefuse("refus.infrastructure.web.aucune-session-reauthentifier",
+                        "Aucune session à réauthentifier."));
         if (EtablirLaSessionHttp.etablissementFederation(session).isPresent()) {
-            throw new AccesRefuse("Confirmez votre identité auprès du service d'identités de votre établissement.");
+            throw new AccesRefuse("refus.infrastructure.web.confirmez-votre-identite-aupres-service-identites-votre",
+                    "Confirmez votre identité auprès du service d'identités de votre établissement.");
         }
         frein.exiger(requete.getRemoteAddr(), compte);
         OuvrirUneSession.PreuveDIdentite preuve = ouvrirUneSession.reauthentifierAvecLesMethodes(compte,

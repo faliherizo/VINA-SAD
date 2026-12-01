@@ -21,7 +21,8 @@ public record Intervenant(String identifiant, String nom, List<Role> roles, Opti
 
         public Role {
             if (code == null || code.isBlank() || libelle == null || libelle.isBlank()) {
-                throw new RegleMetierViolee("Un rôle porte son code et son libellé.");
+                throw new RegleMetierViolee("refus.domaine.signature.role-porte-code-libelle",
+                        "Un rôle porte son code et son libellé.");
             }
         }
     }
@@ -44,7 +45,8 @@ public record Intervenant(String identifiant, String nom, List<Role> roles, Opti
 
     public Intervenant {
         if (identifiant == null || identifiant.isBlank()) {
-            throw new RegleMetierViolee("L'intervenant qui signe doit être identifié.");
+            throw new RegleMetierViolee("refus.domaine.signature.intervenant-qui-signe-doit-etre-identifie",
+                    "L'intervenant qui signe doit être identifié.");
         }
         nom = nom == null || nom.isBlank() ? identifiant : nom.strip();
         roles = List.copyOf(Objects.requireNonNullElse(roles, List.of()));
@@ -65,7 +67,8 @@ public record Intervenant(String identifiant, String nom, List<Role> roles, Opti
     /** Ce que la personne est au moment de signer son propre document : tous ses rôles. */
     Signataire commeAuteur() {
         if (roles.isEmpty()) {
-            throw new RegleMetierViolee("Un document se signe sous un rôle de l'établissement : vous n'en tenez aucun.");
+            throw new RegleMetierViolee("refus.domaine.signature.document-signe-sous-role-etablissement-vous-tenez",
+                    "Un document se signe sous un rôle de l'établissement : vous n'en tenez aucun.");
         }
         Role qualite = new Role(String.join(",", roles.stream().map(Role::code).toList()),
                 String.join(", ", roles.stream().map(Role::libelle).toList()));

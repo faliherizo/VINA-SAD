@@ -10,10 +10,12 @@ public record Consignation(UUID identifiant, IdentifiantEtablissement etablissem
 
     public Consignation {
         if (identifiant == null || etablissement == null || a == null) {
-            throw new RegleMetierViolee("Une demande consignée porte un identifiant, un établissement et une date.");
+            throw new RegleMetierViolee("refus.domaine.donnees.demande-consignee-porte-identifiant-etablissement-date",
+                    "Une demande consignée porte un identifiant, un établissement et une date.");
         }
         if (par == null || par.isBlank()) {
-            throw new RegleMetierViolee("Une demande consignée nomme le compte qui l'a inscrite.");
+            throw new RegleMetierViolee("refus.domaine.donnees.demande-consignee-nomme-compte-qui-inscrite",
+                    "Une demande consignée nomme le compte qui l'a inscrite.");
         }
     }
 }

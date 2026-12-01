@@ -23,7 +23,8 @@ public record VisiteDeTournee(UUID occurrence, LocalDate jour, Horaire horaire, 
 
     public VisiteDeTournee {
         if (occurrence == null || jour == null || horaire == null || prestation == null) {
-            throw new RegleMetierViolee("Une visite de la tournée a son occurrence, son jour, son horaire et sa "
+            throw new RegleMetierViolee("refus.domaine.tournee.visite-tournee-occurrence-jour-horaire-prestation",
+                    "Une visite de la tournée a son occurrence, son jour, son horaire et sa "
                     + "prestation.");
         }
         usager = usager == null ? Optional.empty() : usager;

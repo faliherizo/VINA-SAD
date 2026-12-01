@@ -38,17 +38,21 @@ public record VueEnregistree(UUID identifiant, IdentifiantEtablissement etabliss
 
         public Parametres {
             if (nom == null || nom.isBlank()) {
-                throw new RegleMetierViolee("Une vue enregistrée porte un nom.");
+                throw new RegleMetierViolee("refus.domaine.rapport.vue-enregistree-porte-nom",
+                        "Une vue enregistrée porte un nom.");
             }
             nom = nom.strip();
             if (nom.length() > 120) {
-                throw new RegleMetierViolee("Le nom d'une vue ne dépasse pas 120 caractères.");
+                throw new RegleMetierViolee("refus.domaine.rapport.nom-vue-depasse-120-caracteres",
+                        "Le nom d'une vue ne dépasse pas 120 caractères.");
             }
             if (type == null) {
-                throw new RegleMetierViolee("Une vue enregistrée désigne un rapport.");
+                throw new RegleMetierViolee("refus.domaine.rapport.vue-enregistree-designe-rapport",
+                        "Une vue enregistrée désigne un rapport.");
             }
             if (periodeJours < 1 || periodeJours > JOURS_AU_PLUS) {
-                throw new RegleMetierViolee("La période d'une vue va de 1 à 460 jours.");
+                throw new RegleMetierViolee("refus.domaine.rapport.periode-vue-va-1-460-jours",
+                        "La période d'une vue va de 1 à 460 jours.");
             }
             codeTerritoire = codeTerritoire == null || codeTerritoire.isBlank() ? null
                     : codeTerritoire.strip().toUpperCase();
@@ -72,7 +76,8 @@ public record VueEnregistree(UUID identifiant, IdentifiantEtablissement etabliss
         public Partage {
             portee = portee == null ? PorteeDuPartage.PERSONNELLE : portee;
             if ((portee == PorteeDuPartage.EQUIPE) != (equipe != null)) {
-                throw new RegleMetierViolee("Une vue se partage à une équipe en la nommant, et seulement alors.");
+                throw new RegleMetierViolee("refus.domaine.rapport.vue-partage-equipe-nommant-seulement-alors",
+                        "Une vue se partage à une équipe en la nommant, et seulement alors.");
             }
         }
 
@@ -91,14 +96,17 @@ public record VueEnregistree(UUID identifiant, IdentifiantEtablissement etabliss
 
     public VueEnregistree {
         if (identifiant == null || etablissement == null || proprietaire == null || proprietaire.isBlank()) {
-            throw new RegleMetierViolee("Une vue enregistrée porte son identifiant, son établissement et son auteur.");
+            throw new RegleMetierViolee("refus.domaine.rapport.vue-enregistree-porte-identifiant-etablissement-auteur",
+                    "Une vue enregistrée porte son identifiant, son établissement et son auteur.");
         }
         if (parametres == null) {
-            throw new RegleMetierViolee("Une vue enregistrée porte ses paramètres.");
+            throw new RegleMetierViolee("refus.domaine.rapport.vue-enregistree-porte-parametres",
+                    "Une vue enregistrée porte ses paramètres.");
         }
         partage = partage == null ? Partage.personnel() : partage;
         if (creeeA == null || modifieeA == null || modifieeA.isBefore(creeeA)) {
-            throw new RegleMetierViolee("Une vue est datée de sa création, puis de sa dernière modification.");
+            throw new RegleMetierViolee("refus.domaine.rapport.vue-datee-creation-puis-derniere-modification",
+                    "Une vue est datée de sa création, puis de sa dernière modification.");
         }
     }
 
@@ -128,7 +136,8 @@ public record VueEnregistree(UUID identifiant, IdentifiantEtablissement etabliss
     /** La même vue, aux paramètres et au partage remplacés par son auteur. */
     public VueEnregistree modifier(String auteur, Parametres nouveaux, Partage nouveauPartage, Instant maintenant) {
         if (!appartientA(auteur)) {
-            throw new RegleMetierViolee("Seule la personne qui a enregistré une vue la modifie.");
+            throw new RegleMetierViolee("refus.domaine.rapport.seule-personne-qui-enregistre-vue-modifie",
+                    "Seule la personne qui a enregistré une vue la modifie.");
         }
         return new VueEnregistree(identifiant, etablissement, proprietaire, nouveaux, nouveauPartage, creeeA,
                 maintenant.isBefore(creeeA) ? creeeA : maintenant);

@@ -102,7 +102,8 @@ public class AdministrerLesClientsExternes {
         ClientExterne revoque = lu.revoquer(new Revocation(new Trace(contexte.identifiantUtilisateur(),
                 Instant.now(horloge)), motif));
         if (!depot.revoquer(revoque)) {
-            throw new RegleMetierViolee("Ce client vient d'être révoqué par une autre personne : rechargez.");
+            throw new RegleMetierViolee("refus.application.clientexterne.client-vient-etre-revoque-autre-personne-rechargez",
+                    "Ce client vient d'être révoqué par une autre personne : rechargez.");
         }
         return vue(revoque);
     }

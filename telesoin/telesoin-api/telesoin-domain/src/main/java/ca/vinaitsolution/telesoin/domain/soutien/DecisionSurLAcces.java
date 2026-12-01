@@ -15,17 +15,20 @@ public record DecisionSurLAcces(NatureDeLaDecision nature, String par, String mo
 
     public DecisionSurLAcces {
         if (nature == null || par == null || par.isBlank() || le == null || finAccordee == null) {
-            throw new RegleMetierViolee("Une décision porte sa nature, son auteur et son instant.");
+            throw new RegleMetierViolee("refus.domaine.soutien.decision-porte-nature-auteur-instant",
+                    "Une décision porte sa nature, son auteur et son instant.");
         }
         if (motif != null && motif.length() > DemandeDeSoutien.LONGUEUR_DU_MOTIF) {
             throw new RegleMetierViolee("Un motif compte au plus %d caractères."
                     .formatted(DemandeDeSoutien.LONGUEUR_DU_MOTIF));
         }
         if (nature != NatureDeLaDecision.APPROBATION && (motif == null || motif.isBlank())) {
-            throw new RegleMetierViolee("Un refus ou une révocation se motive.");
+            throw new RegleMetierViolee("refus.domaine.soutien.refus-revocation-motive",
+                    "Un refus ou une révocation se motive.");
         }
         if ((nature == NatureDeLaDecision.APPROBATION) != finAccordee.filter(le::isBefore).isPresent()) {
-            throw new RegleMetierViolee("Seule une approbation fixe une échéance, postérieure à la décision.");
+            throw new RegleMetierViolee("refus.domaine.soutien.seule-approbation-fixe-echeance-posterieure-decision",
+                    "Seule une approbation fixe une échéance, postérieure à la décision.");
         }
     }
 }

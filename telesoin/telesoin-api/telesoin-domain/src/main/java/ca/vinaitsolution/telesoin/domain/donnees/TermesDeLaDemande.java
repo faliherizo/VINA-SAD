@@ -13,17 +13,21 @@ public record TermesDeLaDemande(String objet, LocalDate recueLe, LocalDate echea
 
     public TermesDeLaDemande {
         if (objet == null || objet.isBlank()) {
-            throw new RegleMetierViolee("Indiquez l'objet de la demande de l'organisme.");
+            throw new RegleMetierViolee("refus.domaine.donnees.indiquez-objet-demande-organisme",
+                    "Indiquez l'objet de la demande de l'organisme.");
         }
         objet = objet.strip();
         if (objet.length() > LONGUEUR_MAXIMALE_DE_L_OBJET) {
-            throw new RegleMetierViolee("L'objet de la demande tient en 500 caractères au plus.");
+            throw new RegleMetierViolee("refus.domaine.donnees.objet-demande-tient-500-caracteres-plus",
+                    "L'objet de la demande tient en 500 caractères au plus.");
         }
         if (recueLe == null || echeance == null) {
-            throw new RegleMetierViolee("Indiquez la date de réception de la demande et le délai fixé par l'organisme.");
+            throw new RegleMetierViolee("refus.domaine.donnees.indiquez-date-reception-demande-delai-fixe-organisme",
+                    "Indiquez la date de réception de la demande et le délai fixé par l'organisme.");
         }
         if (echeance.isBefore(recueLe)) {
-            throw new RegleMetierViolee("Le délai fixé par l'organisme ne peut pas précéder la réception de la demande.");
+            throw new RegleMetierViolee("refus.domaine.donnees.delai-fixe-organisme-peut-preceder-reception-demande",
+                    "Le délai fixé par l'organisme ne peut pas précéder la réception de la demande.");
         }
     }
 }

@@ -45,16 +45,20 @@ public record EntreeJournal(
 
     public EntreeJournal {
         if (identifiant == null) {
-            throw new RegleMetierViolee("L'identifiant de l'entrée de journal est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.journal.identifiant-entree-journal-obligatoire",
+                    "L'identifiant de l'entrée de journal est obligatoire.");
         }
         if (etablissement == null) {
-            throw new RegleMetierViolee("Une entrée de journal porte toujours son établissement.");
+            throw new RegleMetierViolee("refus.domaine.journal.entree-journal-porte-toujours-etablissement",
+                    "Une entrée de journal porte toujours son établissement.");
         }
         if (auteur == null || auteur.isBlank()) {
-            throw new RegleMetierViolee("Une entrée de journal porte toujours son auteur.");
+            throw new RegleMetierViolee("refus.domaine.journal.entree-journal-porte-toujours-auteur",
+                    "Une entrée de journal porte toujours son auteur.");
         }
         if (acte == null || survenuA == null) {
-            throw new RegleMetierViolee("L'acte et son horodatage sont obligatoires.");
+            throw new RegleMetierViolee("refus.domaine.journal.acte-horodatage-obligatoires",
+                    "L'acte et son horodatage sont obligatoires.");
         }
         if (precision != null && (precision.isBlank() || precision.length() > PRECISION_MAXIMALE)) {
             throw new RegleMetierViolee("La précision d'une entrée de journal, si elle est donnée, compte de 1 à "

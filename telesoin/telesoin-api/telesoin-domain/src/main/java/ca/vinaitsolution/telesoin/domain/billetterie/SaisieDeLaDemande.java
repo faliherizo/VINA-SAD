@@ -14,7 +14,8 @@ public record SaisieDeLaDemande(CategorieDeDemande categorie, String objet, Stri
 
     public SaisieDeLaDemande {
         if (categorie == null || graviteDeclaree == null) {
-            throw new RegleMetierViolee("Une demande de soutien porte sa catégorie et la gravité déclarée.");
+            throw new RegleMetierViolee("refus.domaine.billetterie.demande-soutien-porte-categorie-gravite-declaree",
+                    "Une demande de soutien porte sa catégorie et la gravité déclarée.");
         }
         objet = objet == null ? "" : objet.strip();
         description = description == null ? "" : description.strip();

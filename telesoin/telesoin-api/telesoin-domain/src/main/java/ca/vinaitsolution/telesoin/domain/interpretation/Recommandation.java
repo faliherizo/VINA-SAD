@@ -21,18 +21,20 @@ public record Recommandation(String libelle, Duration delaiPropose, String justi
 
     public Recommandation {
         if (libelle == null || libelle.isBlank()) {
-            throw new RegleMetierViolee("Une recommandation énonce ce qu'il y a à faire.");
+            throw new RegleMetierViolee("refus.domaine.interpretation.recommandation-enonce-faire",
+                    "Une recommandation énonce ce qu'il y a à faire.");
         }
         if (justification == null || justification.isBlank()) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.domaine.interpretation.recommandation-dit-quelle-observation-repond-sans-cela",
                     "Une recommandation dit à quelle observation elle répond : sans cela, elle "
                             + "n'est pas rattachable au dossier.");
         }
         if (delaiPropose == null || delaiPropose.isNegative() || delaiPropose.isZero()) {
-            throw new RegleMetierViolee("Une recommandation propose un délai strictement positif.");
+            throw new RegleMetierViolee("refus.domaine.interpretation.recommandation-propose-delai-strictement-positif",
+                    "Une recommandation propose un délai strictement positif.");
         }
         if (delaiPropose.compareTo(DELAI_MAXIMAL) > 0) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.domaine.interpretation.delai-plus-trente-jours-releve-suite-donner",
                     "Un délai de plus de trente jours ne relève pas d'une suite à donner.");
         }
         libelle = libelle.strip();

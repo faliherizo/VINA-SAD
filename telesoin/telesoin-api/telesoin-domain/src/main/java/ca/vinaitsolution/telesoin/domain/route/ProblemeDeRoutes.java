@@ -29,10 +29,12 @@ public record ProblemeDeRoutes(LocalDate jour, List<Ressource> ressources, List<
 
         public Ressource {
             if (intervenant == null || intervenant.isBlank() || depart == null || arrivee == null) {
-                throw new RegleMetierViolee("Un intervenant à router nomme son compte, son départ et son arrivée.");
+                throw new RegleMetierViolee("refus.domaine.route.intervenant-router-nomme-compte-depart-arrivee",
+                        "Un intervenant à router nomme son compte, son départ et son arrivée.");
             }
             if (debut == null || fin == null || !fin.isAfter(debut)) {
-                throw new RegleMetierViolee("Le quart d'un intervenant à router finit après son début.");
+                throw new RegleMetierViolee("refus.domaine.route.quart-intervenant-router-finit-apres-debut",
+                        "Le quart d'un intervenant à router finit après son début.");
             }
             competences = competences == null ? Set.of() : Set.copyOf(competences);
         }
@@ -49,13 +51,16 @@ public record ProblemeDeRoutes(LocalDate jour, List<Ressource> ressources, List<
 
         public Arret {
             if (occurrence == null || lieu == null || duree == null || duree.isNegative() || duree.isZero()) {
-                throw new RegleMetierViolee("Une intervention à placer porte son lieu et sa durée.");
+                throw new RegleMetierViolee("refus.domaine.route.intervention-placer-porte-lieu-duree",
+                        "Une intervention à placer porte son lieu et sa durée.");
             }
             if (debut == null || fin == null || fin.isBefore(debut)) {
-                throw new RegleMetierViolee("La fenêtre d'une intervention à placer finit après son début.");
+                throw new RegleMetierViolee("refus.domaine.route.fenetre-intervention-placer-finit-apres-debut",
+                        "La fenêtre d'une intervention à placer finit après son début.");
             }
             if (priorite < 0 || priorite > 100) {
-                throw new RegleMetierViolee("La priorité d'une intervention à placer va de 0 à 100.");
+                throw new RegleMetierViolee("refus.domaine.route.priorite-intervention-placer-va-0-100",
+                        "La priorité d'une intervention à placer va de 0 à 100.");
             }
             competences = competences == null ? Set.of() : Set.copyOf(competences);
             verrou = verrou == null ? Optional.empty() : verrou;
@@ -64,20 +69,23 @@ public record ProblemeDeRoutes(LocalDate jour, List<Ressource> ressources, List<
 
     public ProblemeDeRoutes {
         if (jour == null) {
-            throw new RegleMetierViolee("Un problème de routes porte son jour.");
+            throw new RegleMetierViolee("refus.domaine.route.probleme-routes-porte-jour",
+                    "Un problème de routes porte son jour.");
         }
         ressources = List.copyOf(ressources == null ? List.of() : ressources);
         arrets = List.copyOf(arrets == null ? List.of() : arrets);
         Set<String> intervenants = new HashSet<>();
         for (Ressource ressource : ressources) {
             if (!intervenants.add(ressource.intervenant())) {
-                throw new RegleMetierViolee("Un intervenant ne figure qu'une fois au problème de routes.");
+                throw new RegleMetierViolee("refus.domaine.route.intervenant-figure-fois-probleme-routes",
+                        "Un intervenant ne figure qu'une fois au problème de routes.");
             }
         }
         Set<UUID> occurrences = new HashSet<>();
         for (Arret arret : arrets) {
             if (!occurrences.add(arret.occurrence())) {
-                throw new RegleMetierViolee("Une intervention ne se place qu'une fois.");
+                throw new RegleMetierViolee("refus.domaine.route.intervention-place-fois",
+                        "Une intervention ne se place qu'une fois.");
             }
             arret.verrou().filter(verrou -> !intervenants.contains(verrou)).ifPresent(verrou -> {
                 throw new RegleMetierViolee("L'intervention est verrouillée chez « %s », absent du problème."

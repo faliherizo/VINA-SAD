@@ -12,10 +12,12 @@ public record CleEnveloppee(String versionDeCle, byte[] octets) {
 
     public CleEnveloppee {
         if (versionDeCle == null || versionDeCle.isBlank()) {
-            throw new RegleMetierViolee("Une clé enveloppée nomme la version de la clé maîtresse qui l'enveloppe.");
+            throw new RegleMetierViolee("refus.domaine.cles.cle-enveloppee-nomme-version-cle-maitresse-qui",
+                    "Une clé enveloppée nomme la version de la clé maîtresse qui l'enveloppe.");
         }
         if (octets == null || octets.length == 0) {
-            throw new RegleMetierViolee("Une clé enveloppée porte ses octets.");
+            throw new RegleMetierViolee("refus.domaine.cles.cle-enveloppee-porte-octets",
+                    "Une clé enveloppée porte ses octets.");
         }
         octets = octets.clone();
     }

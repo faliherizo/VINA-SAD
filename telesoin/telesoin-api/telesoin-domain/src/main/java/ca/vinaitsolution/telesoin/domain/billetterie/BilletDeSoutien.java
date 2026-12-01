@@ -39,10 +39,12 @@ public final class BilletDeSoutien {
                            List<EvenementDuBillet> evenements) {
         if (ouverture == null || etablissement == null || saisie == null || incident == null || evenements == null
                 || evenements.isEmpty()) {
-            throw new RegleMetierViolee("Une demande de soutien porte son ouverture, sa saisie et son historique.");
+            throw new RegleMetierViolee("refus.domaine.billetterie.demande-soutien-porte-ouverture-saisie-historique",
+                    "Une demande de soutien porte son ouverture, sa saisie et son historique.");
         }
         if (etablissement.isEmpty() && incident.isEmpty()) {
-            throw new RegleMetierViolee("Une demande sans établissement ne peut venir que de la supervision.");
+            throw new RegleMetierViolee("refus.domaine.billetterie.demande-sans-etablissement-peut-venir-supervision",
+                    "Une demande sans établissement ne peut venir que de la supervision.");
         }
         this.identifiant = ouverture.billet();
         this.numero = ouverture.numero();
@@ -68,7 +70,8 @@ public final class BilletDeSoutien {
     public static BilletDeSoutien ouvrirPourUnIncident(Ouverture ouverture, OccurrenceDIncident occurrence,
                                                        PrioriteDeSoutien priorite, UUID faitDeQualification) {
         if (occurrence == null || priorite == null || faitDeQualification == null) {
-            throw new RegleMetierViolee("Une demande ouverte par la supervision porte son incident et sa priorité.");
+            throw new RegleMetierViolee("refus.domaine.billetterie.demande-ouverte-supervision-porte-incident-priorite",
+                    "Une demande ouverte par la supervision porte son incident et sa priorité.");
         }
         SaisieDeLaDemande saisie = new SaisieDeLaDemande(CategorieDeDemande.INCIDENT, "Alerte " + occurrence.alerte(),
                 occurrence.resume().isEmpty() ? "Alerte de la supervision : " + occurrence.alerte() : occurrence.resume(),
@@ -88,7 +91,8 @@ public final class BilletDeSoutien {
     /** Le soutien attribue (ou corrige) le niveau de priorité (Contrat 10.19.01). */
     public BilletDeSoutien qualifier(Geste geste, PrioriteDeSoutien priorite) {
         if (priorite == null) {
-            throw new RegleMetierViolee("Une qualification attribue un niveau de priorité.");
+            throw new RegleMetierViolee("refus.domaine.billetterie.qualification-attribue-niveau-priorite",
+                    "Une qualification attribue un niveau de priorité.");
         }
         return avec(new EvenementDuBillet(geste.fait(), NatureDeLEvenement.QUALIFICATION, geste.par(), geste.a(), "",
                 false, Optional.of(priorite)));
@@ -121,12 +125,14 @@ public final class BilletDeSoutien {
      */
     public BilletDeSoutien rouvrir(Geste geste, String motif, Optional<Duration> delaiDeReouverture) {
         if (etat == EtatDuBillet.FERME && delaiDeReouverture.isEmpty()) {
-            throw new RegleMetierViolee("Une demande fermée ne se rouvre pas : ouvrez-en une autre.");
+            throw new RegleMetierViolee("refus.domaine.billetterie.demande-fermee-rouvre-ouvrez-autre",
+                    "Une demande fermée ne se rouvre pas : ouvrez-en une autre.");
         }
         Instant limite = delaiDeReouverture.flatMap(delai -> resoluA().map(resolu -> resolu.plus(delai)))
                 .orElse(Instant.MAX);
         if (geste.a().isAfter(limite)) {
-            throw new RegleMetierViolee("Le délai de réouverture est écoulé : ouvrez une autre demande.");
+            throw new RegleMetierViolee("refus.domaine.billetterie.delai-reouverture-ecoule-ouvrez-autre-demande",
+                    "Le délai de réouverture est écoulé : ouvrez une autre demande.");
         }
         return avec(EvenementDuBillet.ecrit(geste.fait(), NatureDeLEvenement.REOUVERTURE, geste.par(), geste.a(),
                 motif));
@@ -155,7 +161,8 @@ public final class BilletDeSoutien {
 
     private static EtatDuBillet rejouer(List<EvenementDuBillet> evenements) {
         if (evenements.getFirst().nature() != NatureDeLEvenement.OUVERTURE) {
-            throw new RegleMetierViolee("L'historique d'une demande commence par son ouverture.");
+            throw new RegleMetierViolee("refus.domaine.billetterie.historique-demande-commence-ouverture",
+                    "L'historique d'une demande commence par son ouverture.");
         }
         EtatDuBillet etat = EtatDuBillet.OUVERT;
         for (EvenementDuBillet evenement : evenements.subList(1, evenements.size())) {

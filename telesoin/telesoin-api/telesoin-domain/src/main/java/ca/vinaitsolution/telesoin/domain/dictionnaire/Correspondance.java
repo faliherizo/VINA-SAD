@@ -23,18 +23,22 @@ public record Correspondance(UUID identifiant, IdentifiantValeur nomenclature, S
 
     public Correspondance {
         if (identifiant == null || nomenclature == null || validite == null) {
-            throw new RegleMetierViolee("Une correspondance porte son identifiant, sa nomenclature et sa validité.");
+            throw new RegleMetierViolee("refus.domaine.dictionnaire.correspondance-porte-identifiant-nomenclature-validite",
+                    "Une correspondance porte son identifiant, sa nomenclature et sa validité.");
         }
         if (code == null || code.isBlank() || code.strip().length() > 60) {
-            throw new RegleMetierViolee("Le code d'une correspondance compte de 1 à 60 caractères.");
+            throw new RegleMetierViolee("refus.domaine.dictionnaire.code-correspondance-compte-1-60-caracteres",
+                    "Le code d'une correspondance compte de 1 à 60 caractères.");
         }
         code = code.strip();
         libelle = libelle == null || libelle.isBlank() ? null : libelle.strip();
         if (libelle != null && libelle.length() > 200) {
-            throw new RegleMetierViolee("Le libellé d'une correspondance ne dépasse pas 200 caractères.");
+            throw new RegleMetierViolee("refus.domaine.dictionnaire.libelle-correspondance-depasse-200-caracteres",
+                    "Le libellé d'une correspondance ne dépasse pas 200 caractères.");
         }
         if (ajouteePar == null || ajouteePar.isBlank() || ajouteeA == null) {
-            throw new RegleMetierViolee("Une correspondance dit qui l'a ajoutée, et quand.");
+            throw new RegleMetierViolee("refus.domaine.dictionnaire.correspondance-dit-qui-ajoutee-quand",
+                    "Une correspondance dit qui l'a ajoutée, et quand.");
         }
     }
 

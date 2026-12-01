@@ -48,7 +48,8 @@ public class StatuerUneSynthese {
         contexte.exigerPermission("telesurveillance.interpretations.statuer", Role.ROLE_TS_INTERVENANT);
 
         SyntheseClinique synthese = depotSyntheses.parIdentifiant(contexte, commande.synthese())
-                .orElseThrow(() -> new RessourceIntrouvable("Synthèse introuvable."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.interpretation.synthese-introuvable",
+                        "Synthèse introuvable."));
         contexte.exigerMemeEtablissement(synthese.etablissement());
         portee.exiger(contexte, STATUER, synthese.usager());
 

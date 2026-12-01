@@ -30,7 +30,8 @@ public record Prestation(Optional<Valeur> service, List<Valeur> actes) {
 
         public Valeur {
             if (identifiant == null || identifiant.isBlank() || libelle == null || libelle.isBlank()) {
-                throw new RegleMetierViolee("Un service ou un acte cité au dossier a son identifiant et son libellé.");
+                throw new RegleMetierViolee("refus.domaine.chronologie.service-acte-cite-dossier-identifiant-libelle",
+                        "Un service ou un acte cité au dossier a son identifiant et son libellé.");
             }
             identifiant = identifiant.strip();
             libelle = libelle.strip();

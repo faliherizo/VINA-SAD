@@ -18,12 +18,14 @@ public record CommandeDeSaisie(OperationDeTerrain operation, SaisieDeConfirmatio
 
     public CommandeDeSaisie {
         if (operation == null) {
-            throw new RegleMetierViolee("Une saisie de terrain décrit son opération.");
+            throw new RegleMetierViolee("refus.application.tournee.saisie-terrain-decrit-operation",
+                    "Une saisie de terrain décrit son opération.");
         }
         if (!porteSeulement(operation.nature(), NatureDOperation.CONFIRMATION_DE_SERVICE, confirmation)
                 || !porteSeulement(operation.nature(), NatureDOperation.NOTE_D_INTERVENTION, note)
                 || !porteSeulement(operation.nature(), NatureDOperation.FORMULAIRE, formulaire)) {
-            throw new RegleMetierViolee("Une confirmation porte sa confirmation, une note porte sa note, un formulaire "
+            throw new RegleMetierViolee("refus.application.tournee.confirmation-porte-confirmation-note-porte-note-formulaire",
+                    "Une confirmation porte sa confirmation, une note porte sa note, un formulaire "
                     + "ses réponses, et rien d'autre.");
         }
     }

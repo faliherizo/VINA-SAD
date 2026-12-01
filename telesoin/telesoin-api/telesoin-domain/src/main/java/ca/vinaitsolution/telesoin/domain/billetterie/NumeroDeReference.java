@@ -17,7 +17,8 @@ public record NumeroDeReference(String valeur) {
     public NumeroDeReference {
         Matcher forme = valeur == null ? null : FORME.matcher(valeur);
         if (forme == null || !forme.matches() || Integer.parseInt(forme.group(2)) == 0) {
-            throw new RegleMetierViolee("Un numéro de référence de soutien a la forme SOU-AAAA-NNNNNN.");
+            throw new RegleMetierViolee("refus.domaine.billetterie.numero-reference-soutien-forme-sou-aaaa-nnnnnn",
+                    "Un numéro de référence de soutien a la forme SOU-AAAA-NNNNNN.");
         }
     }
 

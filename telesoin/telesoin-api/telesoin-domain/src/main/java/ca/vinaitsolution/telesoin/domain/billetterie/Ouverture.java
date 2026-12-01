@@ -8,7 +8,8 @@ public record Ouverture(UUID billet, NumeroDeReference numero, Geste geste) {
 
     public Ouverture {
         if (billet == null || numero == null || geste == null) {
-            throw new RegleMetierViolee("Une demande de soutien s'ouvre avec son identifiant et son numéro.");
+            throw new RegleMetierViolee("refus.domaine.billetterie.demande-soutien-ouvre-avec-identifiant-numero",
+                    "Une demande de soutien s'ouvre avec son identifiant et son numéro.");
         }
     }
 }

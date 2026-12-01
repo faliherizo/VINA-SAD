@@ -35,7 +35,8 @@ public final class PeriodeDuJournal {
                         .entier("journalPeriodeParDefautJours")))
                 : depuis;
         if (!debut.isBefore(fin)) {
-            throw new RegleMetierViolee("Le début de la période précède sa fin.");
+            throw new RegleMetierViolee("refus.application.journal.debut-periode-precede-fin",
+                    "Le début de la période précède sa fin.");
         }
         if (Duration.between(debut, fin).compareTo(PERIODE_MAXIMALE) > 0) {
             throw new RegleMetierViolee(("Une consultation couvre au plus %d jours; au-delà, "

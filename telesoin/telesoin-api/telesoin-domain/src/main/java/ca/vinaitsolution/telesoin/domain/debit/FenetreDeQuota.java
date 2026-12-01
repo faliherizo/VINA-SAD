@@ -8,7 +8,8 @@ public record FenetreDeQuota(Instant debut, Instant fin) {
 
     public FenetreDeQuota {
         if (debut == null || fin == null || !fin.isAfter(debut)) {
-            throw new RegleMetierViolee("Une fenêtre de quota finit après son début.");
+            throw new RegleMetierViolee("refus.domaine.debit.fenetre-quota-finit-apres-debut",
+                    "Une fenêtre de quota finit après son début.");
         }
     }
 }

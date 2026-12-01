@@ -25,7 +25,8 @@ public record MessageDInterface(UUID identifiant, IdentifiantEtablissement etabl
 
         public Provenance {
             if (source == null || source.isBlank() || identifiantDeMessage == null || identifiantDeMessage.isBlank()) {
-                throw new RegleMetierViolee("Un message d'interface a une source et un identifiant de message.");
+                throw new RegleMetierViolee("refus.domaine.interfacage.message-interface-source-identifiant-message",
+                        "Un message d'interface a une source et un identifiant de message.");
             }
             type = type == null ? "" : type;
             version = version == null ? "" : version;
@@ -42,7 +43,8 @@ public record MessageDInterface(UUID identifiant, IdentifiantEtablissement etabl
 
         public Traitement {
             if (statut == null || accuse == null || par == null || par.isBlank() || le == null) {
-                throw new RegleMetierViolee("Un traitement a un statut, un accusé, un auteur et un instant.");
+                throw new RegleMetierViolee("refus.domaine.interfacage.traitement-statut-accuse-auteur-instant",
+                        "Un traitement a un statut, un accusé, un auteur et un instant.");
             }
             code = code == null ? Optional.empty() : code;
             segment = segment == null ? "" : segment;
@@ -66,12 +68,14 @@ public record MessageDInterface(UUID identifiant, IdentifiantEtablissement etabl
     public MessageDInterface {
         if (identifiant == null || etablissement == null || flux == null || direction == null || provenance == null
                 || recuLe == null || empreinte == null) {
-            throw new RegleMetierViolee("Un message d'interface a un flux, une provenance, une réception et une "
+            throw new RegleMetierViolee("refus.domaine.interfacage.message-interface-flux-provenance-reception-empreinte",
+                    "Un message d'interface a un flux, une provenance, une réception et une "
                     + "empreinte.");
         }
         traitements = List.copyOf(traitements);
         if (traitements.isEmpty() || traitements.getFirst().statut() == StatutDeMessage.DOUBLON) {
-            throw new RegleMetierViolee("Un message d'interface naît de son premier traitement.");
+            throw new RegleMetierViolee("refus.domaine.interfacage.message-interface-nait-premier-traitement",
+                    "Un message d'interface naît de son premier traitement.");
         }
     }
 
@@ -103,7 +107,8 @@ public record MessageDInterface(UUID identifiant, IdentifiantEtablissement etabl
     /** Le message avec un traitement de plus : un message déjà traité ne se retraite pas. */
     public MessageDInterface reprendre(Traitement traitement) {
         if (!peutEtreRepris()) {
-            throw new RegleMetierViolee("Ce message est déjà traité : il ne se reprend pas.");
+            throw new RegleMetierViolee("refus.domaine.interfacage.message-deja-traite-reprend",
+                    "Ce message est déjà traité : il ne se reprend pas.");
         }
         return avec(traitement);
     }

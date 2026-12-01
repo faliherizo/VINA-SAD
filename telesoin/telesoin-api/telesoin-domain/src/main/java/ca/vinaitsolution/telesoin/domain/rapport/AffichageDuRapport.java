@@ -28,7 +28,8 @@ public record AffichageDuRapport(List<FiltreDeColonne> filtres, Optional<TriDeCo
         filtres = List.copyOf(filtres == null ? List.of() : filtres);
         tri = tri == null ? Optional.empty() : tri;
         if (filtres.size() > FILTRES_AU_PLUS) {
-            throw new RegleMetierViolee("Un rapport admet au plus 10 filtres.");
+            throw new RegleMetierViolee("refus.domaine.rapport.rapport-admet-plus-10-filtres",
+                    "Un rapport admet au plus 10 filtres.");
         }
     }
 

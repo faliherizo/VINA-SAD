@@ -15,11 +15,12 @@ public record Seuil(BigDecimal borneInferieure, BigDecimal borneSuperieure) {
 
     public Seuil {
         if (borneInferieure == null && borneSuperieure == null) {
-            throw new RegleMetierViolee("Un seuil doit comporter au moins une borne.");
+            throw new RegleMetierViolee("refus.domaine.protocole.seuil-doit-comporter-moins-borne",
+                    "Un seuil doit comporter au moins une borne.");
         }
         if (borneInferieure != null && borneSuperieure != null
                 && borneInferieure.compareTo(borneSuperieure) > 0) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.domaine.protocole.borne-inferieure-seuil-peut-exceder-borne-superieure",
                     "La borne inférieure d'un seuil ne peut pas excéder sa borne supérieure.");
         }
     }

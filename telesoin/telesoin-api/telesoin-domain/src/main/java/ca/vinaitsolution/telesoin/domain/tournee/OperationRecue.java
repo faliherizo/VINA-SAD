@@ -22,7 +22,8 @@ public record OperationRecue(UUID identifiant, Emetteur emetteur, OperationDeTer
 
         public Emetteur {
             if (etablissement == null || intervenant == null || intervenant.isBlank()) {
-                throw new RegleMetierViolee("Une saisie de terrain est imputable à un intervenant d'un établissement.");
+                throw new RegleMetierViolee("refus.domaine.tournee.saisie-terrain-imputable-intervenant-etablissement",
+                        "Une saisie de terrain est imputable à un intervenant d'un établissement.");
             }
         }
     }
@@ -42,21 +43,25 @@ public record OperationRecue(UUID identifiant, Emetteur emetteur, OperationDeTer
 
         public Issue {
             if (nature == null) {
-                throw new RegleMetierViolee("L'issue d'une saisie de terrain est nommée.");
+                throw new RegleMetierViolee("refus.domaine.tournee.issue-saisie-terrain-nommee",
+                        "L'issue d'une saisie de terrain est nommée.");
             }
             motif = motif == null ? Optional.empty() : motif.filter(texte -> !texte.isBlank());
             tache = tache == null ? Optional.empty() : tache;
             contenu = contenu == null ? Optional.empty() : contenu.filter(texte -> !texte.isBlank());
             rejouable = rejouable == null ? Optional.empty() : rejouable.filter(texte -> !texte.isBlank());
             if ((nature == IssueDeLOperation.APPLIQUEE) != motif.isEmpty()) {
-                throw new RegleMetierViolee("Seule une saisie non appliquée porte un motif, et elle en porte toujours "
+                throw new RegleMetierViolee("refus.domaine.tournee.seule-saisie-non-appliquee-porte-motif-porte",
+                        "Seule une saisie non appliquée porte un motif, et elle en porte toujours "
                         + "un.");
             }
             if ((nature == IssueDeLOperation.EN_CONFLIT) != contenu.isPresent()) {
-                throw new RegleMetierViolee("Seul un conflit conserve la saisie, et il la conserve toujours.");
+                throw new RegleMetierViolee("refus.domaine.tournee.seul-conflit-conserve-saisie-conserve-toujours",
+                        "Seul un conflit conserve la saisie, et il la conserve toujours.");
             }
             if (nature != IssueDeLOperation.EN_CONFLIT && (tache.isPresent() || rejouable.isPresent())) {
-                throw new RegleMetierViolee("Seul un conflit ouvre une tâche de réconciliation et garde sa saisie à "
+                throw new RegleMetierViolee("refus.domaine.tournee.seul-conflit-ouvre-tache-reconciliation-garde-saisie",
+                        "Seul un conflit ouvre une tâche de réconciliation et garde sa saisie à "
                         + "rejouer.");
             }
         }
@@ -89,7 +94,8 @@ public record OperationRecue(UUID identifiant, Emetteur emetteur, OperationDeTer
 
     public OperationRecue {
         if (identifiant == null || emetteur == null || operation == null || issue == null || recueA == null) {
-            throw new RegleMetierViolee("Une saisie reçue porte son identifiant, son émetteur, sa saisie, son issue "
+            throw new RegleMetierViolee("refus.domaine.tournee.saisie-recue-porte-identifiant-emetteur-saisie-issue",
+                    "Une saisie reçue porte son identifiant, son émetteur, sa saisie, son issue "
                     + "et l'instant de réception.");
         }
         usager = usager == null ? Optional.empty() : usager;

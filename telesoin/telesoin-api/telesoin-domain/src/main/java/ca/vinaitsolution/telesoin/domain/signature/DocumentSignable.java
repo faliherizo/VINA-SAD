@@ -29,7 +29,8 @@ public record DocumentSignable(Reference reference, IdentifiantEtablissement eta
         public Reference {
             Objects.requireNonNull(type, "type de document");
             if (identifiant == null || identifiant.isBlank() || identifiant.length() > 80) {
-                throw new RegleMetierViolee("Un document se désigne par un identifiant de 1 à 80 caractères.");
+                throw new RegleMetierViolee("refus.domaine.signature.document-designe-identifiant-1-80-caracteres",
+                        "Un document se désigne par un identifiant de 1 à 80 caractères.");
             }
         }
     }
@@ -44,10 +45,12 @@ public record DocumentSignable(Reference reference, IdentifiantEtablissement eta
         Objects.requireNonNull(reference, "référence");
         declinaison = Objects.requireNonNullElse(declinaison, Declinaison.GENERALE);
         if (etablissement == null || usager == null) {
-            throw new RegleMetierViolee("Un document clinique porte son établissement et son usager.");
+            throw new RegleMetierViolee("refus.domaine.signature.document-clinique-porte-etablissement-usager",
+                    "Un document clinique porte son établissement et son usager.");
         }
         if (auteur == null || auteur.isBlank()) {
-            throw new RegleMetierViolee("Un document clinique porte son auteur.");
+            throw new RegleMetierViolee("refus.domaine.signature.document-clinique-porte-auteur",
+                    "Un document clinique porte son auteur.");
         }
         titre = titre == null || titre.isBlank() ? reference.identifiant() : titre.strip();
         titre = titre.length() > LONGUEUR_DU_TITRE ? titre.substring(0, LONGUEUR_DU_TITRE) : titre;

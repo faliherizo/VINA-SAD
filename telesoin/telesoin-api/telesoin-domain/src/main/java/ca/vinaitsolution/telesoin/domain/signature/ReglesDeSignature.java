@@ -83,7 +83,8 @@ public final class ReglesDeSignature {
     public RegleDeSignature publier(UUID identifiant, LocalDate enVigueurLe, ExigencesDeSignature exigences,
                                     RegleDeSignature.Publication publication, LocalDate aujourdHui) {
         if (enVigueurLe == null || enVigueurLe.isBefore(aujourdHui)) {
-            throw new RegleMetierViolee("Une règle ne s'applique pas rétroactivement : choisissez aujourd'hui ou "
+            throw new RegleMetierViolee("refus.domaine.signature.regle-applique-retroactivement-choisissez-aujourd-hui-date",
+                    "Une règle ne s'applique pas rétroactivement : choisissez aujourd'hui ou "
                     + "une date à venir.");
         }
         return new RegleDeSignature(identifiant, etablissement, type, declinaison, versions.size() + 1, enVigueurLe,

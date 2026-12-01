@@ -71,7 +71,8 @@ public class DepotPlansDInterventionJdbc implements DepotPlansDIntervention {
         try {
             inserer(plan, version);
         } catch (DuplicateKeyException concurrente) {
-            throw new RegleMetierViolee("Une autre version de ce plan vient d'être enregistrée : relisez le plan "
+            throw new RegleMetierViolee("refus.infrastructure.persistance.autre-version-plan-vient-etre-enregistree-relisez",
+                    "Une autre version de ce plan vient d'être enregistrée : relisez le plan "
                     + "avant de le réviser.");
         }
     }

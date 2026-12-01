@@ -20,7 +20,8 @@ public record PaquetDeDonnees(EnTeteDuPaquet entete, ContenuDuPaquet contenu, Op
 
     public PaquetDeDonnees {
         if (entete == null || contenu == null) {
-            throw new RegleMetierViolee("Un paquet porte son en-tête et son contenu.");
+            throw new RegleMetierViolee("refus.domaine.donnees.paquet-porte-tete-contenu",
+                    "Un paquet porte son en-tête et son contenu.");
         }
         demande = demande == null ? Optional.empty() : demande;
         chiffrement = chiffrement == null ? Optional.empty() : chiffrement;

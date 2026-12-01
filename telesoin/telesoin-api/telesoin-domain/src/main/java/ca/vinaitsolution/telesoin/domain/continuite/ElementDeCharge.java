@@ -16,7 +16,8 @@ public record ElementDeCharge(NatureDeCharge nature, UUID identifiant, Optional<
 
     public ElementDeCharge {
         if (nature == null || identifiant == null || libelle == null || libelle.isBlank()) {
-            throw new RegleMetierViolee("Un élément de charge a une nature, un identifiant et un libellé.");
+            throw new RegleMetierViolee("refus.domaine.continuite.element-charge-nature-identifiant-libelle",
+                    "Un élément de charge a une nature, un identifiant et un libellé.");
         }
         usager = usager == null ? Optional.empty() : usager;
         empechement = empechement == null ? Optional.empty() : empechement.filter(texte -> !texte.isBlank());

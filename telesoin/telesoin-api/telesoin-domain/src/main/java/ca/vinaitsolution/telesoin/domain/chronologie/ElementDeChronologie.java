@@ -35,7 +35,8 @@ public record ElementDeChronologie(Reference reference, Contenu contenu, Imputat
 
         public Reference {
             if (identifiant == null || identifiant.isBlank() || rubrique == null) {
-                throw new RegleMetierViolee("Un élément du dossier nomme sa rubrique et son identifiant.");
+                throw new RegleMetierViolee("refus.domaine.chronologie.element-dossier-nomme-rubrique-identifiant",
+                        "Un élément du dossier nomme sa rubrique et son identifiant.");
             }
         }
 
@@ -50,7 +51,8 @@ public record ElementDeChronologie(Reference reference, Contenu contenu, Imputat
 
         public Contenu {
             if (titre == null || titre.isBlank()) {
-                throw new RegleMetierViolee("Un élément de la chronologie porte un titre.");
+                throw new RegleMetierViolee("refus.domaine.chronologie.element-chronologie-porte-titre",
+                        "Un élément de la chronologie porte un titre.");
             }
             titre = titre.strip();
             if (titre.length() > TITRE_MAXIMAL) {
@@ -73,7 +75,8 @@ public record ElementDeChronologie(Reference reference, Contenu contenu, Imputat
 
         public Imputation {
             if (effetA == null || consigneA == null) {
-                throw new RegleMetierViolee("Un élément de la chronologie porte sa date d'effet et sa date de "
+                throw new RegleMetierViolee("refus.domaine.chronologie.element-chronologie-porte-date-effet-date-consignation",
+                        "Un élément de la chronologie porte sa date d'effet et sa date de "
                         + "consignation.");
             }
             auteur = auteur == null || auteur.isBlank() ? null : auteur.strip();
@@ -107,7 +110,8 @@ public record ElementDeChronologie(Reference reference, Contenu contenu, Imputat
 
     public ElementDeChronologie {
         if (reference == null || contenu == null || imputation == null) {
-            throw new RegleMetierViolee("Un élément de la chronologie a sa référence, son contenu et son "
+            throw new RegleMetierViolee("refus.domaine.chronologie.element-chronologie-reference-contenu-imputation",
+                    "Un élément de la chronologie a sa référence, son contenu et son "
                     + "imputation.");
         }
         annotations = annotations == null ? Annotations.AUCUNE : annotations;

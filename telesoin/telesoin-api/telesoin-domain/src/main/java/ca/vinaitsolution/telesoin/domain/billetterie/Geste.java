@@ -12,7 +12,8 @@ public record Geste(UUID fait, String par, Instant a) {
 
     public Geste {
         if (fait == null || par == null || par.isBlank() || a == null) {
-            throw new RegleMetierViolee("Un geste sur une demande de soutien porte son auteur et son instant.");
+            throw new RegleMetierViolee("refus.domaine.billetterie.geste-demande-soutien-porte-auteur-instant",
+                    "Un geste sur une demande de soutien porte son auteur et son instant.");
         }
     }
 }

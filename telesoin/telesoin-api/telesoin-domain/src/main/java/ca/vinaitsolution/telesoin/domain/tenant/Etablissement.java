@@ -27,17 +27,19 @@ public record Etablissement(IdentifiantEtablissement identifiant, String nom, Et
     public Etablissement {
         Objects.requireNonNull(identifiant, "L'identifiant de l'établissement est obligatoire.");
         if (nom == null || nom.isBlank()) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.domaine.tenant.etablissement-porte-nom-code-seul-reconnait-liste",
                     "Un établissement porte un nom : un code seul ne se reconnaît pas dans une liste.");
         }
         if (etat == null) {
-            throw new RegleMetierViolee("Un établissement est dans un état de son cycle de vie.");
+            throw new RegleMetierViolee("refus.domaine.tenant.etablissement-etat-cycle-vie",
+                    "Un établissement est dans un état de son cycle de vie.");
         }
         if (inscritA == null) {
-            throw new RegleMetierViolee("Un établissement porte sa date d'inscription.");
+            throw new RegleMetierViolee("refus.domaine.tenant.etablissement-porte-date-inscription",
+                    "Un établissement porte sa date d'inscription.");
         }
         if (inscritPar == null || inscritPar.isBlank()) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.domaine.tenant.etablissement-porte-qui-inscrit-ouvrir-locataire-geste",
                     "Un établissement porte qui l'a inscrit : ouvrir un locataire n'est pas un geste anonyme.");
         }
         nom = nom.strip();
@@ -77,14 +79,16 @@ public record Etablissement(IdentifiantEtablissement identifiant, String nom, Et
      */
     public Etablissement suspendre() {
         if (etat == EtatDuTenant.SUSPENDU) {
-            throw new RegleMetierViolee("Cet établissement est déjà suspendu.");
+            throw new RegleMetierViolee("refus.domaine.tenant.etablissement-deja-suspendu",
+                    "Cet établissement est déjà suspendu.");
         }
         return passer(EtatDuTenant.ACTIF, EtatDuTenant.SUSPENDU, "Seul un établissement actif se suspend.");
     }
 
     public Etablissement reactiver() {
         if (etat == EtatDuTenant.ACTIF) {
-            throw new RegleMetierViolee("Cet établissement est déjà actif.");
+            throw new RegleMetierViolee("refus.domaine.tenant.etablissement-deja-actif",
+                    "Cet établissement est déjà actif.");
         }
         return passer(EtatDuTenant.SUSPENDU, EtatDuTenant.ACTIF, "Seul un établissement suspendu se réactive.");
     }
@@ -92,7 +96,8 @@ public record Etablissement(IdentifiantEtablissement identifiant, String nom, Et
     /** Fin du contrat : les sessions cessent, l'extraction et la destruction s'engagent. */
     public Etablissement engagerLaCloture() {
         if (etat != EtatDuTenant.ACTIF && etat != EtatDuTenant.SUSPENDU) {
-            throw new RegleMetierViolee("Seul un établissement actif ou suspendu entre en clôture.");
+            throw new RegleMetierViolee("refus.domaine.tenant.seul-etablissement-actif-suspendu-entre-cloture",
+                    "Seul un établissement actif ou suspendu entre en clôture.");
         }
         return new Etablissement(identifiant, nom, EtatDuTenant.EN_CLOTURE, inscritA, inscritPar);
     }
@@ -104,7 +109,8 @@ public record Etablissement(IdentifiantEtablissement identifiant, String nom, Et
 
     public Etablissement renommer(String nouveauNom) {
         if (etat == EtatDuTenant.CLOTURE) {
-            throw new RegleMetierViolee("Un établissement clôturé ne se renomme plus : son nom est celui de ses archives.");
+            throw new RegleMetierViolee("refus.domaine.tenant.etablissement-cloture-renomme-plus-nom-celui-archives",
+                    "Un établissement clôturé ne se renomme plus : son nom est celui de ses archives.");
         }
         return new Etablissement(identifiant, nouveauNom, etat, inscritA, inscritPar);
     }

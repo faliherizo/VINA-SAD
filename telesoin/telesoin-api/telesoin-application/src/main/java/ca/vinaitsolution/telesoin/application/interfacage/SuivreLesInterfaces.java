@@ -154,7 +154,8 @@ public class SuivreLesInterfaces {
         contexte.exigerPermission(REPRENDRE, Role.ROLE_TS_PILOTAGE);
         MessageDInterface message = message(contexte.etablissement(), contexte, identifiant);
         if (!message.peutEtreRepris()) {
-            throw new RegleMetierViolee("Ce message est déjà traité : il ne se reprend pas.");
+            throw new RegleMetierViolee("refus.application.interfacage.message-deja-traite-reprend",
+                    "Ce message est déjà traité : il ne se reprend pas.");
         }
         // Un flux de fichiers entrants (I-CLSC, ADR-0112) se reprend comme un sortant : par son traitement propre.
         if (message.direction() == DirectionDeMessage.SORTANT || sources.sortants().containsKey(message.flux())) {
@@ -177,7 +178,8 @@ public class SuivreLesInterfaces {
                                       UUID identifiant) {
         return sources.depot().parIdentifiant(contexte, identifiant)
                 .filter(message -> message.etablissement().equals(etablissement))
-                .orElseThrow(() -> new RessourceIntrouvable("Message d'interface introuvable."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.interfacage.message-interface-introuvable",
+                        "Message d'interface introuvable."));
     }
 
     private static int bornes(int jours) {

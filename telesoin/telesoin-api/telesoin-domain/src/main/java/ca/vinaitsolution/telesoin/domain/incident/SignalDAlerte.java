@@ -22,7 +22,8 @@ public record SignalDAlerte(EmpreinteDAlerte empreinte, String alerte, GraviteDI
 
     public SignalDAlerte {
         if (empreinte == null || gravite == null || etat == null || debutA == null || recuA == null) {
-            throw new RegleMetierViolee("Un signal d'alerte porte son empreinte, sa gravité, son état, son début et "
+            throw new RegleMetierViolee("refus.domaine.incident.signal-alerte-porte-empreinte-gravite-etat-debut",
+                    "Un signal d'alerte porte son empreinte, sa gravité, son état, son début et "
                     + "sa réception.");
         }
         alerte = texte(alerte, LONGUEUR_DU_NOM, "Le nom de l'alerte");
@@ -41,10 +42,12 @@ public record SignalDAlerte(EmpreinteDAlerte empreinte, String alerte, GraviteDI
 
     private static void exigerUnRetablissementCoherent(EtatDuSignal etat, Instant debutA, Optional<Instant> retabliA) {
         if ((etat == EtatDuSignal.RESOLU) != retabliA.isPresent()) {
-            throw new RegleMetierViolee("Un signal résolu porte l'instant du rétablissement; un signal déclenché, aucun.");
+            throw new RegleMetierViolee("refus.domaine.incident.signal-resolu-porte-instant-retablissement-signal-declenche",
+                    "Un signal résolu porte l'instant du rétablissement; un signal déclenché, aucun.");
         }
         if (retabliA.filter(retabli -> retabli.isBefore(debutA)).isPresent()) {
-            throw new RegleMetierViolee("Une alerte ne peut être rétablie avant d'avoir commencé.");
+            throw new RegleMetierViolee("refus.domaine.incident.alerte-peut-etre-retablie-avant-avoir-commence",
+                    "Une alerte ne peut être rétablie avant d'avoir commencé.");
         }
     }
 }

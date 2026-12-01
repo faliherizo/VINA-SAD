@@ -59,10 +59,12 @@ public sealed interface RegleAlerte {
         public VariationSurFenetre {
             validerCodeEtParametre(code, parametre, niveau);
             if (deltaDeclencheur == null || deltaDeclencheur.signum() <= 0) {
-                throw new RegleMetierViolee("La variation déclenchante doit être strictement positive.");
+                throw new RegleMetierViolee("refus.domaine.protocole.variation-declenchante-doit-etre-strictement-positive",
+                        "La variation déclenchante doit être strictement positive.");
             }
             if (fenetre == null || fenetre.isZero() || fenetre.isNegative()) {
-                throw new RegleMetierViolee("La fenêtre d'observation doit être strictement positive.");
+                throw new RegleMetierViolee("refus.domaine.protocole.fenetre-observation-doit-etre-strictement-positive",
+                        "La fenêtre d'observation doit être strictement positive.");
             }
         }
 
@@ -84,7 +86,8 @@ public sealed interface RegleAlerte {
         public AbsenceDeMesure {
             validerCodeEtParametre(code, parametre, niveau);
             if (occurrencesConsecutives < 1) {
-                throw new RegleMetierViolee("Le nombre d'occurrences consécutives doit être d'au moins 1.");
+                throw new RegleMetierViolee("refus.domaine.protocole.nombre-occurrences-consecutives-doit-etre-moins-1",
+                        "Le nombre d'occurrences consécutives doit être d'au moins 1.");
             }
         }
 
@@ -122,10 +125,12 @@ public sealed interface RegleAlerte {
         public ReponseAuQuestionnaire {
             validerCodeEtParametre(code, parametre, niveau);
             if (codeQuestionnaire == null || codeQuestionnaire.isBlank()) {
-                throw new RegleMetierViolee("La règle désigne toujours son questionnaire.");
+                throw new RegleMetierViolee("refus.domaine.protocole.regle-designe-toujours-questionnaire",
+                        "La règle désigne toujours son questionnaire.");
             }
             if (codeQuestion == null || codeQuestion.isBlank()) {
-                throw new RegleMetierViolee("La règle désigne toujours sa question.");
+                throw new RegleMetierViolee("refus.domaine.protocole.regle-designe-toujours-question",
+                        "La règle désigne toujours sa question.");
             }
             codeQuestionnaire = codeQuestionnaire.trim();
             codeQuestion = codeQuestion.trim();
@@ -134,18 +139,19 @@ public sealed interface RegleAlerte {
                     : new LinkedHashSet<>(valeursDeclenchantes.stream().map(String::trim)
                             .filter(valeur -> !valeur.isEmpty()).toList());
             if (valeursDeclenchantes.isEmpty()) {
-                throw new RegleMetierViolee(
+                throw new RegleMetierViolee("refus.domaine.protocole.regle-reponse-attend-moins-reponse-declenchante-sans",
                         "Une règle sur réponse attend au moins une réponse déclenchante : sans "
                                 + "cela elle ne se déclencherait jamais, et l'auteur la croirait "
                                 + "active.");
             }
             if (fenetre == null || fenetre.isZero() || fenetre.isNegative()) {
-                throw new RegleMetierViolee(
+                throw new RegleMetierViolee("refus.domaine.protocole.fenetre-regle-reponse-strictement-positive-reponse-sans",
                         "La fenêtre d'une règle sur réponse est strictement positive : une réponse "
                                 + "sans limite de fraîcheur armerait la règle indéfiniment.");
             }
             if (fenetre.compareTo(Duration.ofDays(30)) > 0) {
-                throw new RegleMetierViolee("La fenêtre d'une règle sur réponse n'excède pas trente jours.");
+                throw new RegleMetierViolee("refus.domaine.protocole.fenetre-regle-reponse-excede-trente-jours",
+                        "La fenêtre d'une règle sur réponse n'excède pas trente jours.");
             }
         }
 
@@ -198,7 +204,8 @@ public sealed interface RegleAlerte {
         public Conjonction {
             validerCodeEtParametre(code, parametre, niveau);
             if (composantes == null || composantes.size() < 2) {
-                throw new RegleMetierViolee("Une conjonction requiert au moins deux règles composantes.");
+                throw new RegleMetierViolee("refus.domaine.protocole.conjonction-requiert-moins-deux-regles-composantes",
+                        "Une conjonction requiert au moins deux règles composantes.");
             }
             composantes = List.copyOf(composantes);
         }
@@ -212,13 +219,16 @@ public sealed interface RegleAlerte {
 
     private static void validerCodeEtParametre(String code, Parametre parametre, NiveauAlerte niveau) {
         if (code == null || code.isBlank()) {
-            throw new RegleMetierViolee("Le code d'une règle d'alerte est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.protocole.code-regle-alerte-obligatoire",
+                    "Le code d'une règle d'alerte est obligatoire.");
         }
         if (parametre == null) {
-            throw new RegleMetierViolee("Le paramètre observé par une règle d'alerte est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.protocole.parametre-observe-regle-alerte-obligatoire",
+                    "Le paramètre observé par une règle d'alerte est obligatoire.");
         }
         if (niveau == null) {
-            throw new RegleMetierViolee("Le niveau produit par une règle d'alerte est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.protocole.niveau-produit-regle-alerte-obligatoire",
+                    "Le niveau produit par une règle d'alerte est obligatoire.");
         }
     }
 }

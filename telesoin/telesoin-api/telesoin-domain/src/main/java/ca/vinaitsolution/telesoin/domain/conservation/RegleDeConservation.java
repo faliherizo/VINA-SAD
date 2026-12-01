@@ -15,10 +15,12 @@ public record RegleDeConservation(Consignation consignation, IdentifiantValeur c
 
     public RegleDeConservation {
         if (consignation == null || categorie == null || termes == null) {
-            throw new RegleMetierViolee("Une règle de conservation porte sa consignation, sa catégorie et ses termes.");
+            throw new RegleMetierViolee("refus.domaine.conservation.regle-conservation-porte-consignation-categorie-termes",
+                    "Une règle de conservation porte sa consignation, sa catégorie et ses termes.");
         }
         if (version < 1) {
-            throw new RegleMetierViolee("Les versions d'une règle se numérotent à partir de 1.");
+            throw new RegleMetierViolee("refus.domaine.conservation.versions-regle-numerotent-partir-1",
+                    "Les versions d'une règle se numérotent à partir de 1.");
         }
     }
 

@@ -25,7 +25,8 @@ public record RecuARelire(UUID envoi, IdentifiantEtablissement etablissement, Re
 
     public RecuARelire {
         if (envoi == null || etablissement == null || recu == null || accepteLe == null) {
-            throw new RegleMetierViolee("Un reçu à relire nomme son envoi, son établissement, son ticket et l'instant "
+            throw new RegleMetierViolee("refus.domaine.notification.recu-relire-nomme-envoi-etablissement-ticket-instant",
+                    "Un reçu à relire nomme son envoi, son établissement, son ticket et l'instant "
                     + "de l'acceptation.");
         }
     }

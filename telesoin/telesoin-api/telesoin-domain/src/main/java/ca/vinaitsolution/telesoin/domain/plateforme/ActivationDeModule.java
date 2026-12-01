@@ -12,7 +12,8 @@ public record ActivationDeModule(CleDeModule cle, LocalDate du, LocalDate au) {
 
     public ActivationDeModule {
         if (cle == null || du == null) {
-            throw new RegleMetierViolee("Une activation porte un module et une date d'effet.");
+            throw new RegleMetierViolee("refus.domaine.plateforme.activation-porte-module-date-effet",
+                    "Une activation porte un module et une date d'effet.");
         }
         if (au != null && !au.isAfter(du)) {
             throw new RegleMetierViolee(

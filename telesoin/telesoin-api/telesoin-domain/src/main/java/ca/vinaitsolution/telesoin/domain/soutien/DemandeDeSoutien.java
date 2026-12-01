@@ -24,10 +24,12 @@ public record DemandeDeSoutien(String motif, String referenceDuBillet, Set<Porte
                     .formatted(LONGUEUR_DE_LA_REFERENCE));
         }
         if (portees == null || portees.isEmpty()) {
-            throw new RegleMetierViolee("Une demande d'accès de soutien nomme au moins une portée.");
+            throw new RegleMetierViolee("refus.domaine.soutien.demande-acces-soutien-nomme-moins-portee",
+                    "Une demande d'accès de soutien nomme au moins une portée.");
         }
         if (heures < 1) {
-            throw new RegleMetierViolee("Un accès de soutien dure au moins une heure.");
+            throw new RegleMetierViolee("refus.domaine.soutien.acces-soutien-dure-moins-heure",
+                    "Un accès de soutien dure au moins une heure.");
         }
         portees = Set.copyOf(EnumSet.copyOf(portees));
     }

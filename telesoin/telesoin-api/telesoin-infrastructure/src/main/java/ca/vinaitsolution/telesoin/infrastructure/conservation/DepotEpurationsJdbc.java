@@ -70,7 +70,8 @@ public class DepotEpurationsJdbc implements DepotEpurations {
     @Transactional
     public void decider(PropositionDEpuration decidee) {
         DecisionDEpuration decision = decidee.decision()
-                .orElseThrow(() -> new RegleMetierViolee("Cette proposition n'est pas décidée."));
+                .orElseThrow(() -> new RegleMetierViolee("refus.infrastructure.conservation.proposition-decidee",
+                        "Cette proposition n'est pas décidée."));
         try {
             jdbc.sql("insert into decision_d_epuration (proposition, etablissement, approuvee, decidee_par, decidee_a, "
                             + "motif) values (?, ?, ?, ?, ?, ?)")
@@ -79,7 +80,8 @@ public class DepotEpurationsJdbc implements DepotEpurations {
                             decision.motif().orElse(null))
                     .update();
         } catch (DuplicateKeyException concurrente) {
-            throw new RegleMetierViolee("Cette proposition vient d'être décidée par une autre personne.");
+            throw new RegleMetierViolee("refus.infrastructure.conservation.proposition-vient-etre-decidee-autre-personne",
+                    "Cette proposition vient d'être décidée par une autre personne.");
         }
     }
 

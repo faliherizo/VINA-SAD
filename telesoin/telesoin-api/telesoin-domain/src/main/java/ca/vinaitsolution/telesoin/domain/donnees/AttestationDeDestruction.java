@@ -35,7 +35,8 @@ public record AttestationDeDestruction(String titre, List<Rubrique> rubriques) {
 
     public AttestationDeDestruction {
         if (titre == null || titre.isBlank() || rubriques == null || rubriques.isEmpty()) {
-            throw new RegleMetierViolee("Une attestation porte un titre et des rubriques.");
+            throw new RegleMetierViolee("refus.domaine.donnees.attestation-porte-titre-rubriques",
+                    "Une attestation porte un titre et des rubriques.");
         }
         rubriques = List.copyOf(rubriques);
     }

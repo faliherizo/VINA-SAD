@@ -200,7 +200,8 @@ public class EpurerSelonLeCalendrier {
 
     private PropositionDEpuration proposerPour(IdentifiantEtablissement etablissement, String par) {
         if (enAttente(etablissement).isPresent()) {
-            throw new RegleMetierViolee("Une proposition d'épuration attend déjà une décision : approuvez-la ou "
+            throw new RegleMetierViolee("refus.application.conservation.proposition-epuration-attend-deja-decision-approuvez-refusez",
+                    "Une proposition d'épuration attend déjà une décision : approuvez-la ou "
                     + "refusez-la avant d'en proposer une autre.");
         }
         Reperage reperage = portes.reperer(etablissement);

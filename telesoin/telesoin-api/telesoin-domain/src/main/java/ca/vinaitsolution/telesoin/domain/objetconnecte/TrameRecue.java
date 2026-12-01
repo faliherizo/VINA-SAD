@@ -23,21 +23,23 @@ public record TrameRecue(String numeroDeSerieAppareil, String codeModele, byte[]
 
     public TrameRecue {
         if (numeroDeSerieAppareil == null || numeroDeSerieAppareil.isBlank()) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.domaine.objetconnecte.trame-porte-toujours-numero-serie-appareil-qui",
                     "Une trame porte toujours le numéro de série de l'appareil qui l'a émise : "
                             + "c'est par lui que l'usager est retrouvé.");
         }
         if (codeModele == null || codeModele.isBlank()) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.domaine.objetconnecte.modele-obligatoire-sans-lui-aucun-decodeur-peut",
                     "Le modèle est obligatoire : sans lui, aucun décodeur ne peut être choisi.");
         }
         if (recueA == null) {
-            throw new RegleMetierViolee("L'horodatage de réception est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.objetconnecte.horodatage-reception-obligatoire",
+                    "L'horodatage de réception est obligatoire.");
         }
         boolean sansCharge = charge == null || charge.length == 0;
         boolean sansChamps = champs == null || champs.isEmpty();
         if (sansCharge && sansChamps) {
-            throw new RegleMetierViolee("Une trame vide ne transporte rien à décoder.");
+            throw new RegleMetierViolee("refus.domaine.objetconnecte.trame-vide-transporte-rien-decoder",
+                    "Une trame vide ne transporte rien à décoder.");
         }
         charge = charge == null ? new byte[0] : charge.clone();
         champs = champs == null ? Map.of() : Map.copyOf(champs);

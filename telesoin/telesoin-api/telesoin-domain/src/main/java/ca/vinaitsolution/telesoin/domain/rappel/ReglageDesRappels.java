@@ -60,10 +60,11 @@ public record ReglageDesRappels(
 
     public ReglageDesRappels {
         if (etablissement == null) {
-            throw new RegleMetierViolee("Un réglage de rappels porte toujours son établissement.");
+            throw new RegleMetierViolee("refus.domaine.rappel.reglage-rappels-porte-toujours-etablissement",
+                    "Un réglage de rappels porte toujours son établissement.");
         }
         if (debutDeLaJournee == null || finDeLaJournee == null) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.domaine.rappel.heures-ouverture-fermeture-rappels-obligatoires",
                     "Les heures d'ouverture et de fermeture des rappels sont obligatoires.");
         }
         if (!debutDeLaJournee.isBefore(finDeLaJournee)) {
@@ -73,7 +74,8 @@ public record ReglageDesRappels(
                             + "n'ouvrirait aucune plage.");
         }
         if (avance == null || avance.isNegative() || avance.isZero()) {
-            throw new RegleMetierViolee("Le délai d'avance doit être strictement positif.");
+            throw new RegleMetierViolee("refus.domaine.rappel.delai-avance-doit-etre-strictement-positif",
+                    "Le délai d'avance doit être strictement positif.");
         }
         if (avance.compareTo(AVANCE_MAXIMALE) > 0) {
             throw new RegleMetierViolee(
@@ -81,7 +83,8 @@ public record ReglageDesRappels(
                             .formatted(AVANCE_MAXIMALE.toHours()));
         }
         if (grace == null || grace.isNegative() || grace.isZero()) {
-            throw new RegleMetierViolee("Le délai de grâce doit être strictement positif.");
+            throw new RegleMetierViolee("refus.domaine.rappel.delai-grace-doit-etre-strictement-positif",
+                    "Le délai de grâce doit être strictement positif.");
         }
         if (grace.compareTo(GRACE_MAXIMALE) > 0) {
             throw new RegleMetierViolee(
@@ -89,7 +92,7 @@ public record ReglageDesRappels(
                             .formatted(GRACE_MAXIMALE.toHours()));
         }
         if (fuseau == null) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.domaine.rappel.fuseau-obligatoire-sans-lui-avant-8-h",
                     "Le fuseau est obligatoire : sans lui, « avant 8 h » se lirait en temps "
                             + "universel et réveillerait les usagers à trois heures du matin.");
         }

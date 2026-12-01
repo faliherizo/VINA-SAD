@@ -19,11 +19,13 @@ public record ConflitDeTerrain(OperationRecue recue, Optional<DecisionDeReconcil
 
     public ConflitDeTerrain {
         if (recue == null || recue.issue().nature() != IssueDeLOperation.EN_CONFLIT || recue.usager().isEmpty()) {
-            throw new RegleMetierViolee("Seule une saisie en conflit, qui vise un usager, se réconcilie.");
+            throw new RegleMetierViolee("refus.domaine.tournee.seule-saisie-conflit-qui-vise-usager-reconcilie",
+                    "Seule une saisie en conflit, qui vise un usager, se réconcilie.");
         }
         decision = decision == null ? Optional.empty() : decision;
         if (decision.filter(prise -> !prise.reception().equals(recue.identifiant())).isPresent()) {
-            throw new RegleMetierViolee("La décision porte sur une autre saisie.");
+            throw new RegleMetierViolee("refus.domaine.tournee.decision-porte-autre-saisie",
+                    "La décision porte sur une autre saisie.");
         }
     }
 
@@ -61,7 +63,8 @@ public record ConflitDeTerrain(OperationRecue recue, Optional<DecisionDeReconcil
 
     private void exigerADecider() {
         if (estDecide()) {
-            throw new RegleMetierViolee("Cette saisie a déjà été appliquée ou écartée : la décision ne se reprend "
+            throw new RegleMetierViolee("refus.domaine.tournee.saisie-deja-ete-appliquee-ecartee-decision-reprend",
+                    "Cette saisie a déjà été appliquée ou écartée : la décision ne se reprend "
                     + "pas.");
         }
     }

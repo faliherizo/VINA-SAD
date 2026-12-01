@@ -123,15 +123,17 @@ public class InterrogerLIndexPatient implements SuivreLesInterfaces.RepriseSorta
         IdentiteRecue personne = interroger(contexte, new InterrogationQbp.Criteres(Optional.empty(), Optional.of(
                 new IdentifiantDuPatient(identifiant, autorite(systeme))), "", "", Optional.empty())).personnes().stream()
                 .filter(recue -> identifiantDe(systeme, recue).filter(identifiant::equals).isPresent()).findFirst()
-                .orElseThrow(() -> new RegleMetierViolee("L'index patient ne connaît plus cette personne : cherchez-la "
+                .orElseThrow(() -> new RegleMetierViolee("refus.application.interfacage.index-patient-connait-plus-personne-cherchez-nouveau",
+                        "L'index patient ne connaît plus cette personne : cherchez-la "
                         + "de nouveau."));
-        Usager.Identite identite = personne.enIdentite().orElseThrow(() -> new RegleMetierViolee(
+        Usager.Identite identite = personne.enIdentite().orElseThrow(() -> new RegleMetierViolee("refus.application.interfacage.identite-recue-index-incomplete-inscrivez-personne-main",
                 "L'identité reçue de l'index est incomplète : inscrivez la personne à la main."));
         Optional<Usager> local = registres.usagers().parNam(contexte, identite.nam());
         exigerSansConflit(contexte, systeme, identifiant, local);
         if (local.isPresent() && RapprochementUsager.comparer(sansCourriel(identite, local.get()), local)
                 .demandeUnArbitrage()) {
-            throw new RegleMetierViolee("La fiche du registre diffère de l'index patient : corrigez l'une ou l'autre. "
+            throw new RegleMetierViolee("refus.application.interfacage.fiche-registre-differe-index-patient-corrigez-autre",
+                    "La fiche du registre diffère de l'index patient : corrigez l'une ou l'autre. "
                     + "Rien n'a été écrasé.");
         }
         return registres.transaction().executer(() -> rattacher(contexte, identite, local,
@@ -204,7 +206,8 @@ public class InterrogerLIndexPatient implements SuivreLesInterfaces.RepriseSorta
         Optional<IdentifiantUsager> porteur = registres.fiches().porteurDeLIdentifiant(contexte,
                 new IdentifiantSource(systeme.id(), identifiant));
         if (porteur.isPresent() && !porteur.equals(local.map(Usager::identifiant))) {
-            throw new RegleMetierViolee("Une autre fiche porte déjà cet identifiant de l'index : examinez le doublon. "
+            throw new RegleMetierViolee("refus.application.interfacage.autre-fiche-porte-deja-identifiant-index-examinez",
+                    "Une autre fiche porte déjà cet identifiant de l'index : examinez le doublon. "
                     + "Rien n'a été changé.");
         }
     }

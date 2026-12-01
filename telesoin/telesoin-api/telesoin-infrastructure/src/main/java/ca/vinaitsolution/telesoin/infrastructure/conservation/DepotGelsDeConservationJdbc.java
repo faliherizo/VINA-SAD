@@ -48,7 +48,8 @@ public class DepotGelsDeConservationJdbc implements DepotGelsDeConservation {
     @Override
     @Transactional
     public void lever(GelDeConservation leve) {
-        ActeDeGel levee = leve.levee().orElseThrow(() -> new RegleMetierViolee("Ce gel n'est pas levé."));
+        ActeDeGel levee = leve.levee().orElseThrow(() -> new RegleMetierViolee("refus.infrastructure.conservation.gel-leve",
+                "Ce gel n'est pas levé."));
         try {
             jdbc.sql("insert into levee_de_gel (gel, etablissement, motif, autorite, levee_par, levee_a) "
                             + "values (?, ?, ?, ?, ?, ?)")
@@ -56,7 +57,8 @@ public class DepotGelsDeConservationJdbc implements DepotGelsDeConservation {
                             levee.par(), Horodatages.versBase(levee.a()))
                     .update();
         } catch (DuplicateKeyException concurrente) {
-            throw new RegleMetierViolee("Ce gel vient d'être levé par une autre personne.");
+            throw new RegleMetierViolee("refus.infrastructure.conservation.gel-vient-etre-leve-autre-personne",
+                    "Ce gel vient d'être levé par une autre personne.");
         }
     }
 

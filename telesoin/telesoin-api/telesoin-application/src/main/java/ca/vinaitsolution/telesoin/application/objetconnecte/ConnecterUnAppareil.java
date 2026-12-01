@@ -72,7 +72,7 @@ public class ConnecterUnAppareil {
                         "Modèle inconnu : « %s ». Consultez le catalogue des modèles pris en "
                                 .formatted(codeModele) + "charge."));
 
-        depotEpisodes.episodeOuvertDe(contexte, usager).orElseThrow(() -> new RegleMetierViolee(
+        depotEpisodes.episodeOuvertDe(contexte, usager).orElseThrow(() -> new RegleMetierViolee("refus.application.objetconnecte.usager-aucun-suivi-ouvert-appareil-emettrait-mesures",
                 "Cet usager n'a aucun suivi ouvert : l'appareil émettrait des mesures que personne "
                         + "ne regarderait."));
 

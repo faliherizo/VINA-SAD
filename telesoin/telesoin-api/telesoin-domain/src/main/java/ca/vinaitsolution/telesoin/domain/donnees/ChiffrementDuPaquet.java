@@ -11,7 +11,8 @@ public record ChiffrementDuPaquet(EmpreinteDeCle destinataire, Empreinte emprein
 
     public ChiffrementDuPaquet {
         if (destinataire == null || empreinte == null || octets <= 0) {
-            throw new RegleMetierViolee("Un paquet chiffré porte la clé du destinataire, l'empreinte et la taille "
+            throw new RegleMetierViolee("refus.domaine.donnees.paquet-chiffre-porte-cle-destinataire-empreinte-taille",
+                    "Un paquet chiffré porte la clé du destinataire, l'empreinte et la taille "
                     + "du fichier chiffré.");
         }
     }

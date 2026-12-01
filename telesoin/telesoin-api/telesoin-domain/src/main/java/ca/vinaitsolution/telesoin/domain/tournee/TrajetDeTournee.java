@@ -26,7 +26,8 @@ public record TrajetDeTournee(Position depart, List<Arret> arrets, Optional<Stri
 
     public TrajetDeTournee {
         if (depart == null || arrets == null || arrets.isEmpty()) {
-            throw new RegleMetierViolee("Un trajet de tournée part d'un point et compte au moins une visite.");
+            throw new RegleMetierViolee("refus.domaine.tournee.trajet-tournee-part-point-compte-moins-visite",
+                    "Un trajet de tournée part d'un point et compte au moins une visite.");
         }
         arrets = List.copyOf(arrets);
         trace = trace == null ? Optional.empty() : trace.filter(texte -> !texte.isBlank());

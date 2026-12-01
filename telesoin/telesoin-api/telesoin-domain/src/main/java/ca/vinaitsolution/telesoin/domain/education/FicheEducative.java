@@ -25,33 +25,40 @@ public record FicheEducative(String code, int numeroVersion, IdentifiantEtabliss
 
     public FicheEducative {
         if (code == null || code.isBlank()) {
-            throw new RegleMetierViolee("Le code de la fiche est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.education.code-fiche-obligatoire",
+                    "Le code de la fiche est obligatoire.");
         }
         if (numeroVersion < 1) {
-            throw new RegleMetierViolee("Le numéro de version d'une fiche commence à 1.");
+            throw new RegleMetierViolee("refus.domaine.education.numero-version-fiche-commence-1",
+                    "Le numéro de version d'une fiche commence à 1.");
         }
         if (etablissement == null) {
-            throw new RegleMetierViolee("Une fiche appartient toujours à un établissement.");
+            throw new RegleMetierViolee("refus.domaine.education.fiche-appartient-toujours-etablissement",
+                    "Une fiche appartient toujours à un établissement.");
         }
         if (titre == null || titre.isBlank()) {
-            throw new RegleMetierViolee("Le titre de la fiche est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.education.titre-fiche-obligatoire",
+                    "Le titre de la fiche est obligatoire.");
         }
         if (contenu == null || contenu.isBlank()) {
-            throw new RegleMetierViolee("Une fiche sans contenu n'apprend rien.");
+            throw new RegleMetierViolee("refus.domaine.education.fiche-sans-contenu-apprend-rien",
+                    "Une fiche sans contenu n'apprend rien.");
         }
         if (contenu.length() > LONGUEUR_MAXIMALE) {
             throw new RegleMetierViolee(
                     "Une fiche ne peut pas dépasser %d caractères.".formatted(LONGUEUR_MAXIMALE));
         }
         if (contenu.matches("(?is).*<\\s*(script|iframe|object|embed|link)\\b.*")) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.domaine.education.contenu-educatif-peut-embarquer-script-ni-ressource",
                     "Le contenu éducatif ne peut pas embarquer de script ni de ressource distante.");
         }
         if (publieeA == null) {
-            throw new RegleMetierViolee("La date de publication est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.education.date-publication-obligatoire",
+                    "La date de publication est obligatoire.");
         }
         if (publieePar == null || publieePar.isBlank()) {
-            throw new RegleMetierViolee("Une publication est toujours imputable.");
+            throw new RegleMetierViolee("refus.domaine.education.publication-toujours-imputable",
+                    "Une publication est toujours imputable.");
         }
         code = code.trim().toUpperCase();
         langue = langue == null || langue.isBlank() ? "fr-CA" : langue.trim();

@@ -72,7 +72,8 @@ public class ChiffrerAuRepos implements ChiffrementDesDonnees {
         ByteBuffer lecture = ByteBuffer.wrap(chiffre);
         byte[] entete = lire(lecture, ENTETE.length);
         if (!Arrays.equals(entete, ENTETE)) {
-            throw new RegleMetierViolee("Ce contenu n'est pas un chiffré de la plateforme.");
+            throw new RegleMetierViolee("refus.application.cles.contenu-chiffre-plateforme",
+                    "Ce contenu n'est pas un chiffré de la plateforme.");
         }
         String version = new String(lire(lecture, lecture.getInt()), StandardCharsets.UTF_8);
         CleEnveloppee enveloppee = new CleEnveloppee(version, lire(lecture, lecture.getInt()));
@@ -95,7 +96,8 @@ public class ChiffrerAuRepos implements ChiffrementDesDonnees {
             return chiffre.doFinal(entree);
         } catch (GeneralSecurityException echec) {
             // Étiquette refusée : contenu altéré, ou chiffré d'un autre établissement.
-            throw new RegleMetierViolee("Ce contenu chiffré est altéré ou n'appartient pas à cet établissement.");
+            throw new RegleMetierViolee("refus.application.cles.contenu-chiffre-altere-appartient-etablissement",
+                    "Ce contenu chiffré est altéré ou n'appartient pas à cet établissement.");
         }
     }
 
@@ -110,7 +112,8 @@ public class ChiffrerAuRepos implements ChiffrementDesDonnees {
 
     private static byte[] lire(ByteBuffer lecture, int longueur) {
         if (longueur < 0 || longueur > lecture.remaining()) {
-            throw new RegleMetierViolee("Ce contenu chiffré est tronqué ou mal formé.");
+            throw new RegleMetierViolee("refus.application.cles.contenu-chiffre-tronque-mal-forme",
+                    "Ce contenu chiffré est tronqué ou mal formé.");
         }
         byte[] octets = new byte[longueur];
         lecture.get(octets);

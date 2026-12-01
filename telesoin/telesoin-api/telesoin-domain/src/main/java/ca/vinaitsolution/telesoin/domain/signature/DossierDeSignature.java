@@ -45,7 +45,8 @@ public final class DossierDeSignature {
             Objects.requireNonNull(reference, "référence");
             Objects.requireNonNull(empreinte, "empreinte");
             if (etablissement == null || usager == null || auteur == null || titre == null) {
-                throw new RegleMetierViolee("Un document signé porte son établissement, son usager, son auteur et son titre.");
+                throw new RegleMetierViolee("refus.domaine.signature.document-signe-porte-etablissement-usager-auteur-titre",
+                        "Un document signé porte son établissement, son usager, son auteur et son titre.");
             }
         }
     }
@@ -56,7 +57,8 @@ public final class DossierDeSignature {
         public RegleAppliquee {
             Objects.requireNonNull(exigences, "exigences");
             if (version < 0) {
-                throw new RegleMetierViolee("Le rang d'une règle n'est jamais négatif.");
+                throw new RegleMetierViolee("refus.domaine.signature.rang-regle-jamais-negatif",
+                        "Le rang d'une règle n'est jamais négatif.");
             }
         }
 
@@ -71,7 +73,8 @@ public final class DossierDeSignature {
         this.regle = Objects.requireNonNull(regle, "règle");
         this.actes = List.copyOf(actes);
         if (this.actes.isEmpty() || this.actes.get(0).etape() != Etape.SIGNATURE) {
-            throw new RegleMetierViolee("Un dossier de signature commence par la signature de l'auteur.");
+            throw new RegleMetierViolee("refus.domaine.signature.dossier-signature-commence-signature-auteur",
+                    "Un dossier de signature commence par la signature de l'auteur.");
         }
     }
 
@@ -79,7 +82,8 @@ public final class DossierDeSignature {
     public static DossierDeSignature signer(UUID identifiant, DocumentSignable document, RegleAppliquee regle,
                                             Intervenant auteur, Instant le, UUID acte) {
         if (!auteur.identifiant().equals(document.auteur())) {
-            throw new AccesRefuse("Seul l'auteur d'un document le signe; vous pouvez le cosigner ou l'approuver si "
+            throw new AccesRefuse("refus.domaine.signature.seul-auteur-document-signe-vous-pouvez-cosigner",
+                    "Seul l'auteur d'un document le signe; vous pouvez le cosigner ou l'approuver si "
                     + "la règle vous le demande.");
         }
         Signe signe = new Signe(identifiant, document.reference(), document.etablissement(), document.usager(),
@@ -107,7 +111,8 @@ public final class DossierDeSignature {
     public DossierDeSignature refuser(Etape etape, Intervenant intervenant, EmpreinteDuContenu actuelle, Instant le,
                                       UUID acte, String motif) {
         if (etape == Etape.SIGNATURE) {
-            throw new RegleMetierViolee("Seules une cosignature ou une approbation se refusent.");
+            throw new RegleMetierViolee("refus.domaine.signature.seules-cosignature-approbation-refusent",
+                    "Seules une cosignature ou une approbation se refusent.");
         }
         return decider(etape, intervenant, actuelle, new ActeDeSignature(acte, etape, Issue.REFUSEE,
                 signataire(etape, intervenant), le, Optional.ofNullable(motif)));
@@ -128,7 +133,8 @@ public final class DossierDeSignature {
     private Signataire signataire(Etape nature, Intervenant intervenant) {
         EtapeDuCircuit etape = exigerLaSuite(nature);
         if (intervenant.identifiant().equals(document.auteur())) {
-            throw new AccesRefuse("L'auteur ne cosigne ni n'approuve son propre document.");
+            throw new AccesRefuse("refus.domaine.signature.auteur-cosigne-ni-approuve-propre-document",
+                    "L'auteur ne cosigne ni n'approuve son propre document.");
         }
         if (aDejaSigne(intervenant)) {
             throw new ActeDeSignatureEnConflit("Vous avez déjà décidé d'une étape de ce document : une même personne "

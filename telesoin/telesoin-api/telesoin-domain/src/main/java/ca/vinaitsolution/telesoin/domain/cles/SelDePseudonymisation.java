@@ -20,7 +20,8 @@ public record SelDePseudonymisation(int version, String valeur) {
 
     public SelDePseudonymisation {
         if (version < 0) {
-            throw new RegleMetierViolee("La version d'un sel de pseudonymisation est positive ou nulle.");
+            throw new RegleMetierViolee("refus.domaine.cles.version-sel-pseudonymisation-positive-nulle",
+                    "La version d'un sel de pseudonymisation est positive ou nulle.");
         }
         if (valeur == null || valeur.length() < LONGUEUR_MINIMALE) {
             throw new RegleMetierViolee("Le sel de pseudonymisation doit compter au moins %d caractères."

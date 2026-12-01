@@ -75,7 +75,8 @@ public class ServiceDeClesAzureKeyVault implements ServiceDeCles {
     @Override
     public byte[] desenvelopper(IdentifiantEtablissement etablissement, CleEnveloppee cle) {
         if (!cle.versionDeCle().contains("/keys/" + nomDeLaCle(etablissement) + "/")) {
-            throw new RegleMetierViolee("Cette clé enveloppée n'appartient pas à cet établissement.");
+            throw new RegleMetierViolee("refus.infrastructure.cles.cle-enveloppee-appartient-etablissement",
+                    "Cette clé enveloppée n'appartient pas à cet établissement.");
         }
         try {
             return cryptographie.apply(cle.versionDeCle()).unwrapKey(ENVELOPPE, cle.octets()).getKey();

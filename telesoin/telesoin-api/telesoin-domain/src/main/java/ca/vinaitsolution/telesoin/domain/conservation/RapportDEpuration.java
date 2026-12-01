@@ -31,13 +31,16 @@ public record RapportDEpuration(UUID proposition, IdentifiantEtablissement etabl
         public Resultat {
             if (issue == null || detail == null || detail.isBlank() || instruction == null || volume == null
                     || effaces == null || paquet == null) {
-                throw new RegleMetierViolee("Chaque résultat d'épuration dit son issue et pourquoi.");
+                throw new RegleMetierViolee("refus.domaine.conservation.chaque-resultat-epuration-dit-issue-pourquoi",
+                        "Chaque résultat d'épuration dit son issue et pourquoi.");
             }
             if (issue != IssueDeLEpuration.DETRUIT && !effaces.isEmpty()) {
-                throw new RegleMetierViolee("Seul un élément détruit nomme ce qui a été effacé.");
+                throw new RegleMetierViolee("refus.domaine.conservation.seul-element-detruit-nomme-qui-ete-efface",
+                        "Seul un élément détruit nomme ce qui a été effacé.");
             }
             if ((issue == IssueDeLEpuration.ARCHIVE) != paquet.isPresent()) {
-                throw new RegleMetierViolee("Un dossier archivé, et lui seul, nomme son paquet d'archive.");
+                throw new RegleMetierViolee("refus.domaine.conservation.dossier-archive-lui-seul-nomme-paquet-archive",
+                        "Un dossier archivé, et lui seul, nomme son paquet d'archive.");
             }
             effaces = List.copyOf(effaces);
         }
@@ -83,11 +86,13 @@ public record RapportDEpuration(UUID proposition, IdentifiantEtablissement etabl
     public RapportDEpuration {
         if (proposition == null || etablissement == null || executeePar == null || debut == null || fin == null
                 || resultats == null) {
-            throw new RegleMetierViolee("Un rapport d'épuration dit quelle proposition, par qui, quand et avec quels "
+            throw new RegleMetierViolee("refus.domaine.conservation.rapport-epuration-dit-quelle-proposition-qui-quand",
+                    "Un rapport d'épuration dit quelle proposition, par qui, quand et avec quels "
                     + "résultats.");
         }
         if (fin.isBefore(debut)) {
-            throw new RegleMetierViolee("Une épuration ne finit pas avant d'avoir commencé.");
+            throw new RegleMetierViolee("refus.domaine.conservation.epuration-finit-avant-avoir-commence",
+                    "Une épuration ne finit pas avant d'avoir commencé.");
         }
         resultats = List.copyOf(resultats);
     }

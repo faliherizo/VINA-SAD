@@ -22,15 +22,18 @@ public record TermesDeLInstruction(CibleDeLaDestruction cible, String donneePar,
 
     public TermesDeLInstruction {
         if (cible == null || recueLe == null || echeance == null) {
-            throw new RegleMetierViolee("Une instruction porte sa cible, sa date et son échéance.");
+            throw new RegleMetierViolee("refus.domaine.donnees.instruction-porte-cible-date-echeance",
+                    "Une instruction porte sa cible, sa date et son échéance.");
         }
         if (donneePar == null || donneePar.isBlank()) {
-            throw new RegleMetierViolee("Une instruction nomme la personne qui l'a donnée pour l'organisme.");
+            throw new RegleMetierViolee("refus.domaine.donnees.instruction-nomme-personne-qui-donnee-organisme",
+                    "Une instruction nomme la personne qui l'a donnée pour l'organisme.");
         }
         // Au terme du contrat, l'échéance est contractuelle : une instruction consignée tard est
         // simplement en retard, elle ne repousse pas le délai.
         if (!cible.toutLEtablissement() && echeance.isBefore(recueLe)) {
-            throw new RegleMetierViolee("L'échéance fixée par l'organisme ne précède pas son instruction.");
+            throw new RegleMetierViolee("refus.domaine.donnees.echeance-fixee-organisme-precede-instruction",
+                    "L'échéance fixée par l'organisme ne précède pas son instruction.");
         }
         donneePar = donneePar.strip();
     }
@@ -38,7 +41,8 @@ public record TermesDeLInstruction(CibleDeLaDestruction cible, String donneePar,
     /** Destruction de fin de contrat : l'échéance court de la fin du contrat, non de l'instruction. */
     public static TermesDeLInstruction finDeContrat(String donneePar, LocalDate recueLe, LocalDate finDuContrat) {
         if (finDuContrat == null) {
-            throw new RegleMetierViolee("La fin du contrat, point de départ du délai de 60 jours, doit être connue.");
+            throw new RegleMetierViolee("refus.domaine.donnees.fin-contrat-point-depart-delai-60-jours",
+                    "La fin du contrat, point de départ du délai de 60 jours, doit être connue.");
         }
         return new TermesDeLInstruction(CibleDeLaDestruction.etablissement(), donneePar, recueLe,
                 finDuContrat.plusDays(JOURS_APRES_LA_FIN_DU_CONTRAT));

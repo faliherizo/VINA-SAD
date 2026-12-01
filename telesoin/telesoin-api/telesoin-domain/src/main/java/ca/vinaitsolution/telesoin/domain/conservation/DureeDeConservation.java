@@ -19,7 +19,8 @@ public record DureeDeConservation(Integer mois, boolean permanente) {
 
     public DureeDeConservation {
         if (mois != null && permanente) {
-            throw new RegleMetierViolee("Une conservation permanente n'a pas de durée en mois.");
+            throw new RegleMetierViolee("refus.domaine.conservation.conservation-permanente-duree-mois",
+                    "Une conservation permanente n'a pas de durée en mois.");
         }
         if (mois != null && (mois < 1 || mois > MOIS_MAXIMUM)) {
             throw new RegleMetierViolee("Une durée de conservation compte de 1 à %d mois.".formatted(MOIS_MAXIMUM));

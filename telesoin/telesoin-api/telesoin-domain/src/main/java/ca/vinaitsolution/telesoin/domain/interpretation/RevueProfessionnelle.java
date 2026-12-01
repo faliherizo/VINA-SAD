@@ -14,16 +14,19 @@ public record RevueProfessionnelle(String auteur, Statut statut, String commenta
 
     public RevueProfessionnelle {
         if (auteur == null || auteur.isBlank()) {
-            throw new RegleMetierViolee("Une revue est toujours signée.");
+            throw new RegleMetierViolee("refus.domaine.interpretation.revue-toujours-signee",
+                    "Une revue est toujours signée.");
         }
         if (statut == null) {
-            throw new RegleMetierViolee("Le statut de la revue est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.interpretation.statut-revue-obligatoire",
+                    "Le statut de la revue est obligatoire.");
         }
         if (faiteA == null) {
-            throw new RegleMetierViolee("L'horodatage de la revue est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.interpretation.horodatage-revue-obligatoire",
+                    "L'horodatage de la revue est obligatoire.");
         }
         if (statut.exigeUnMotif() && (commentaire == null || commentaire.isBlank())) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.domaine.interpretation.corriger-ecarter-synthese-demande-dire-pourquoi-sans",
                     "Corriger ou écarter une synthèse demande de dire pourquoi : sans motif, la "
                             + "correction est invisible pour la personne suivante, et l'erreur du "
                             + "rédacteur ne peut être ni comprise ni corrigée.");

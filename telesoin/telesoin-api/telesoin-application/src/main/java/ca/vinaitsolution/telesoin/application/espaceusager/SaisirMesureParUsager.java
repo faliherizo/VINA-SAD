@@ -79,7 +79,7 @@ public class SaisirMesureParUsager {
         // Même tolérance que pour un appareil : l'horloge d'un téléphone dérive elle aussi, et
         // refuser une saisie parce qu'elle avance de deux secondes serait incompréhensible.
         if (!Mesure.heureDePrisePlausible(priseA, maintenant)) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.application.espaceusager.heure-prise-indiquee-futur-verifiez-date-appareil",
                     "L'heure de prise indiquée est dans le futur : vérifiez la date de l'appareil.");
         }
 

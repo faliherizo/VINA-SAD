@@ -202,7 +202,8 @@ public class SignerLesDocuments {
         portes.exigerLUsager(contexte, permission, usager);
         Optional<DocumentSignable> document = source.document(contexte, usager, designation.document());
         if (document.isEmpty()) {
-            throw new RessourceIntrouvable("Document introuvable pour cet usager.");
+            throw new RessourceIntrouvable("refus.application.signature.document-introuvable-usager",
+                    "Document introuvable pour cet usager.");
         }
         return document.get();
     }

@@ -18,7 +18,8 @@ public record ActeDeGel(String motif, String autorite, String par, Instant a) {
         motif = exiger(motif, LONGUEUR_DU_MOTIF, "Un gel se pose et se lève pour un motif écrit.");
         autorite = exiger(autorite, LONGUEUR_DE_L_AUTORITE, "Un gel se pose et se lève sur la foi d'une autorité nommée.");
         if (par == null || par.isBlank() || a == null) {
-            throw new RegleMetierViolee("Un gel se pose et se lève par une personne nommée, à un instant donné.");
+            throw new RegleMetierViolee("refus.domaine.conservation.gel-pose-leve-personne-nommee-instant-donne",
+                    "Un gel se pose et se lève par une personne nommée, à un instant donné.");
         }
     }
 

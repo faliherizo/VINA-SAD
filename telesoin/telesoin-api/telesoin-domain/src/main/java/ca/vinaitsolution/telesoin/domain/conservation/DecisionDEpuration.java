@@ -15,11 +15,13 @@ public record DecisionDEpuration(boolean approuvee, String par, Instant a, Optio
 
     public DecisionDEpuration {
         if (par == null || par.isBlank() || a == null || motif == null) {
-            throw new RegleMetierViolee("Une décision d'épuration nomme qui l'a prise et quand.");
+            throw new RegleMetierViolee("refus.domaine.conservation.decision-epuration-nomme-qui-prise-quand",
+                    "Une décision d'épuration nomme qui l'a prise et quand.");
         }
         motif = motif.map(String::strip).filter(texte -> !texte.isEmpty());
         if (!approuvee && motif.isEmpty()) {
-            throw new RegleMetierViolee("Un refus d'épuration se motive.");
+            throw new RegleMetierViolee("refus.domaine.conservation.refus-epuration-motive",
+                    "Un refus d'épuration se motive.");
         }
         if (motif.filter(texte -> texte.length() > LONGUEUR_DU_MOTIF).isPresent()) {
             throw new RegleMetierViolee("Le motif ne dépasse pas %d caractères.".formatted(LONGUEUR_DU_MOTIF));

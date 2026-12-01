@@ -85,7 +85,8 @@ public class ConsulterLesArchives {
         contexte.exigerPermission(CONSULTER, Role.ROLE_TS_ADMINISTRATION);
         IdentifiantEtablissement etablissement = contexte.etablissement();
         DossierArchive archive = archives.de(etablissement, usager.valeur())
-                .orElseThrow(() -> new RessourceIntrouvable("Aucun dossier archivé pour cet usager."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.conservation.aucun-dossier-archive-usager",
+                        "Aucun dossier archivé pour cet usager."));
         PaquetScelle paquet = archive.paquet();
         byte[] octets = entrepot.lire(etablissement, usager.valeur(), paquet.identifiant());
         if (!ArchivageDesDossiers.sha256(octets).equals(paquet.empreinte())) {

@@ -75,7 +75,8 @@ public class RetenirUneRecommandation {
         contexte.exigerPermission("telesurveillance.interpretations.statuer", Role.ROLE_TS_INTERVENANT);
 
         SyntheseClinique synthese = depotSyntheses.parIdentifiant(contexte, commande.synthese())
-                .orElseThrow(() -> new RessourceIntrouvable("Synthèse introuvable."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.interpretation.synthese-introuvable",
+                        "Synthèse introuvable."));
         contexte.exigerMemeEtablissement(synthese.etablissement());
         portee.exiger(contexte, STATUER, synthese.usager());
 
@@ -93,7 +94,7 @@ public class RetenirUneRecommandation {
         }
 
         EpisodeSuivi episode = depotEpisodes.episodeOuvertDe(contexte, synthese.usager())
-                .orElseThrow(() -> new RegleMetierViolee(
+                .orElseThrow(() -> new RegleMetierViolee("refus.application.interpretation.suivi-personne-clos-aucune-tache-peut-plus",
                         "Le suivi de cette personne est clos : aucune tâche ne peut plus y être "
                                 + "ouverte."));
 

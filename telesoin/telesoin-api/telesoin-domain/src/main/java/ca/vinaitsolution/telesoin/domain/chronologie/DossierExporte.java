@@ -53,7 +53,8 @@ public final class DossierExporte {
         public UsagerExporte {
             if (identifiant == null || nom == null || nom.isBlank() || prenom == null || prenom.isBlank()
                     || dateDeNaissance == null) {
-                throw new RegleMetierViolee("L'export nomme l'usager : identifiant, nom, prénom et date de naissance.");
+                throw new RegleMetierViolee("refus.domaine.chronologie.export-nomme-usager-identifiant-nom-prenom-date",
+                        "L'export nomme l'usager : identifiant, nom, prénom et date de naissance.");
             }
         }
     }
@@ -67,7 +68,8 @@ public final class DossierExporte {
 
         public EnTete {
             if (usager == null || etablissement == null || auteur == null || auteur.isBlank() || produitLe == null) {
-                throw new RegleMetierViolee("L'export porte l'usager, l'établissement, son auteur et sa date.");
+                throw new RegleMetierViolee("refus.domaine.chronologie.export-porte-usager-etablissement-auteur-date",
+                        "L'export porte l'usager, l'établissement, son auteur et sa date.");
             }
         }
     }
@@ -147,7 +149,7 @@ public final class DossierExporte {
 
     public static Assemblage assembler(EnTete entete) {
         if (entete == null) {
-            throw new RegleMetierViolee("L'export porte son en-tête.");
+            throw new RegleMetierViolee("refus.domaine.chronologie.export-porte-tete", "L'export porte son en-tête.");
         }
         return new Assemblage(entete);
     }
@@ -213,7 +215,8 @@ public final class DossierExporte {
         /** Les rubriques d'une source qui n'a pas été lue, et pourquoi. */
         public Assemblage exclure(Set<RubriqueDuDossier> rubriques, RaisonDExclusion raison) {
             if (raison == null) {
-                throw new RegleMetierViolee("Une rubrique exclue de l'export l'est pour une raison.");
+                throw new RegleMetierViolee("refus.domaine.chronologie.rubrique-exclue-export-raison",
+                        "Une rubrique exclue de l'export l'est pour une raison.");
             }
             rubriques.forEach(rubrique -> exclusions.putIfAbsent(rubrique, raison));
             return this;

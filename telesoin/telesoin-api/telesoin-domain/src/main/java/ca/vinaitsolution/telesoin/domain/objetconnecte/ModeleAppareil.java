@@ -122,26 +122,27 @@ public record ModeleAppareil(
 
     public ModeleAppareil {
         if (code == null || code.isBlank()) {
-            throw new RegleMetierViolee("Le code du modèle est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.objetconnecte.code-modele-obligatoire",
+                    "Le code du modèle est obligatoire.");
         }
         if (fabricant == null || fabricant.isBlank() || modele == null || modele.isBlank()) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.domaine.objetconnecte.fabricant-modele-exiges-section-9-avis",
                     "Le fabricant et le modèle sont exigés par la section 9 de l'avis.");
         }
         if (famille == null || protocole == null || format == null) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.domaine.objetconnecte.modele-declare-toujours-famille-protocole-format-message",
                     "Un modèle déclare toujours sa famille, son protocole et son format de message.");
         }
         parametresRecueillis = parametresRecueillis == null ? List.of()
                 : List.copyOf(parametresRecueillis);
         if (parametresRecueillis.isEmpty()) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.domaine.objetconnecte.appareil-qui-recueille-aucun-parametre-rien-transmettre",
                     "Un appareil qui ne recueille aucun paramètre n'a rien à transmettre.");
         }
         // La mémoire de retransmission n'a de sens que si l'appareil peut fonctionner hors ligne :
         // annoncer l'un sans l'autre décrit un appareil qui perd ses mesures en silence.
         if (fonctionneHorsConnexion && mesuresMemorisees <= 0) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.domaine.objetconnecte.appareil-annonce-comme-fonctionnant-hors-connexion-doit",
                     "Un appareil annoncé comme fonctionnant hors connexion doit déclarer combien de "
                             + "mesures il mémorise avant de les retransmettre.");
         }

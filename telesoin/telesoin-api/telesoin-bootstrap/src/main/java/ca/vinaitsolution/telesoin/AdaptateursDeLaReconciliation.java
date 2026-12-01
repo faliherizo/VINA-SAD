@@ -83,7 +83,8 @@ final class AdaptateursDeLaReconciliation {
         if (offerts.contains(ModeDeConfirmation.SAISIE_ADMINISTRATIVE.name())) {
             return ModeDeConfirmation.SAISIE_ADMINISTRATIVE;
         }
-        throw new AccesRefuse("Verser une confirmation exige d'être assigné à la visite ou de pouvoir saisir les "
+        throw new AccesRefuse("refus.demarrage.demarrage.verser-confirmation-exige-etre-assigne-visite-pouvoir",
+                "Verser une confirmation exige d'être assigné à la visite ou de pouvoir saisir les "
                 + "services rendus de son équipe : écartez la saisie, ou confiez la tâche à qui le peut.");
     }
 

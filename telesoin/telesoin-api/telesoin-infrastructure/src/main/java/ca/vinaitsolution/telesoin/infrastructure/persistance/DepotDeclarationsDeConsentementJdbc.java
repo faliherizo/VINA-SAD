@@ -45,7 +45,8 @@ public class DepotDeclarationsDeConsentementJdbc implements DepotDeclarationsDeC
                             preuve.moyen().valeur(), preuve.versionDuTexte(), preuve.motif())
                     .update();
         } catch (DuplicateKeyException concurrente) {
-            throw new RegleMetierViolee("Une autre déclaration vient d'être consignée pour cette finalité : "
+            throw new RegleMetierViolee("refus.infrastructure.persistance.autre-declaration-vient-etre-consignee-finalite-relisez",
+                    "Une autre déclaration vient d'être consignée pour cette finalité : "
                     + "relisez l'historique avant de recommencer.");
         }
     }

@@ -16,7 +16,8 @@ public record AccuseDeReception(Instant accuseA, String signataire, String fonct
 
     public AccuseDeReception {
         if (accuseA == null) {
-            throw new RegleMetierViolee("Un accusé de réception porte sa date.");
+            throw new RegleMetierViolee("refus.domaine.donnees.accuse-reception-porte-date",
+                    "Un accusé de réception porte sa date.");
         }
         signataire = obligatoire(signataire, "Indiquez le nom de la personne qui accuse réception.");
         fonction = obligatoire(fonction, "Indiquez la fonction de la personne qui accuse réception.");
@@ -28,7 +29,8 @@ public record AccuseDeReception(Instant accuseA, String signataire, String fonct
         }
         String nettoyee = valeur.strip();
         if (nettoyee.length() > LONGUEUR_MAXIMALE) {
-            throw new RegleMetierViolee("Le nom et la fonction tiennent chacun en 128 caractères au plus.");
+            throw new RegleMetierViolee("refus.domaine.donnees.nom-fonction-tiennent-chacun-128-caracteres-plus",
+                    "Le nom et la fonction tiennent chacun en 128 caractères au plus.");
         }
         return nettoyee;
     }

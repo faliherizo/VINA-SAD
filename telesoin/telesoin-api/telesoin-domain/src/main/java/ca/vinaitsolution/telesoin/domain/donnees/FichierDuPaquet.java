@@ -15,13 +15,16 @@ public record FichierDuPaquet(String nom, long lignes, long octets, Empreinte em
 
     public FichierDuPaquet {
         if (nom == null || nom.isBlank()) {
-            throw new RegleMetierViolee("Un fichier du paquet porte un nom.");
+            throw new RegleMetierViolee("refus.domaine.donnees.fichier-paquet-porte-nom",
+                    "Un fichier du paquet porte un nom.");
         }
         if (lignes < 0 || octets < 0) {
-            throw new RegleMetierViolee("Un fichier du paquet ne compte ni lignes ni octets négatifs.");
+            throw new RegleMetierViolee("refus.domaine.donnees.fichier-paquet-compte-ni-lignes-ni-octets",
+                    "Un fichier du paquet ne compte ni lignes ni octets négatifs.");
         }
         if (empreinte == null) {
-            throw new RegleMetierViolee("Un fichier du paquet porte son empreinte.");
+            throw new RegleMetierViolee("refus.domaine.donnees.fichier-paquet-porte-empreinte",
+                    "Un fichier du paquet porte son empreinte.");
         }
     }
 }

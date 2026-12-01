@@ -13,7 +13,8 @@ public record EmpreinteDAlerte(String valeur) {
 
     public EmpreinteDAlerte {
         if (valeur == null || !FORME.matcher(valeur).matches()) {
-            throw new RegleMetierViolee("L'empreinte d'une alerte compte de 1 à 64 lettres ou chiffres.");
+            throw new RegleMetierViolee("refus.domaine.incident.empreinte-alerte-compte-1-64-lettres-chiffres",
+                    "L'empreinte d'une alerte compte de 1 à 64 lettres ou chiffres.");
         }
     }
 }

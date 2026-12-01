@@ -22,7 +22,8 @@ public record PortesDesSignatures(DepotDossiersDeSignature dossiers, DepotRegles
 
     /** L'usager existe dans l'établissement, et relève de la portée de cette permission (FONC-T01). */
     void exigerLUsager(ContexteAutorisation contexte, String permission, IdentifiantUsager usager) {
-        usagers.parIdentifiant(contexte, usager).orElseThrow(() -> new RessourceIntrouvable("Usager introuvable."));
+        usagers.parIdentifiant(contexte, usager).orElseThrow(() -> new RessourceIntrouvable("refus.application.signature.usager-introuvable",
+                "Usager introuvable."));
         portee.exiger(contexte, permission, usager);
     }
 

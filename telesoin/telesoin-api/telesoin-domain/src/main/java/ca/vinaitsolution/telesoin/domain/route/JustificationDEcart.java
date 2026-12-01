@@ -20,10 +20,12 @@ public record JustificationDEcart(UUID identifiant, IdentifiantEtablissement eta
 
     public JustificationDEcart {
         if (identifiant == null || etablissement == null || occurrence == null || motif == null || le == null) {
-            throw new RegleMetierViolee("Une justification d'écart nomme sa visite, son motif et sa date.");
+            throw new RegleMetierViolee("refus.domaine.route.justification-ecart-nomme-visite-motif-date",
+                    "Une justification d'écart nomme sa visite, son motif et sa date.");
         }
         if (par == null || par.isBlank()) {
-            throw new RegleMetierViolee("Une justification d'écart nomme son auteur.");
+            throw new RegleMetierViolee("refus.domaine.route.justification-ecart-nomme-auteur",
+                    "Une justification d'écart nomme son auteur.");
         }
         precision = precision == null || precision.isBlank() ? null : precision.strip();
         if (precision != null && precision.length() > PRECISION_MAXIMALE) {

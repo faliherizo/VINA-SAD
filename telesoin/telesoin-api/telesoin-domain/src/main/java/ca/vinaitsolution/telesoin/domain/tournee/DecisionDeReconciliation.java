@@ -34,20 +34,24 @@ public record DecisionDeReconciliation(UUID reception, IdentifiantEtablissement 
     public DecisionDeReconciliation {
         if (reception == null || etablissement == null || usager == null || sens == null || decidePar == null
                 || decidePar.isBlank() || decideeA == null) {
-            throw new RegleMetierViolee("Une décision de réconciliation nomme sa saisie, son établissement, son "
+            throw new RegleMetierViolee("refus.domaine.tournee.decision-reconciliation-nomme-saisie-etablissement-usager-sens",
+                    "Une décision de réconciliation nomme sa saisie, son établissement, son "
                     + "usager, son sens, son auteur et son instant.");
         }
         versionDuService = versionDuService == null ? Optional.empty() : versionDuService;
         motif = motif == null ? Optional.empty() : motif.map(String::strip).filter(texte -> !texte.isEmpty());
         if (sens == Sens.ECARTEE && motif.isEmpty()) {
-            throw new RegleMetierViolee("Écarter une saisie de terrain exige un motif : l'intervenant doit savoir "
+            throw new RegleMetierViolee("refus.domaine.tournee.ecarter-saisie-terrain-exige-motif-intervenant-doit",
+                    "Écarter une saisie de terrain exige un motif : l'intervenant doit savoir "
                     + "pourquoi elle n'a pas été retenue.");
         }
         if (sens == Sens.APPLIQUEE && (motif.isPresent() || versionDuService.isEmpty())) {
-            throw new RegleMetierViolee("Une saisie appliquée l'est sous une version du service, et sans motif.");
+            throw new RegleMetierViolee("refus.domaine.tournee.saisie-appliquee-sous-version-service-sans-motif",
+                    "Une saisie appliquée l'est sous une version du service, et sans motif.");
         }
         if (sens == Sens.ECARTEE && versionDuService.isPresent()) {
-            throw new RegleMetierViolee("Une saisie écartée n'est appliquée sous aucune version.");
+            throw new RegleMetierViolee("refus.domaine.tournee.saisie-ecartee-appliquee-sous-aucune-version",
+                    "Une saisie écartée n'est appliquée sous aucune version.");
         }
         if (motif.map(String::length).orElse(0) > MOTIF_MAXIMAL) {
             throw new RegleMetierViolee("Le motif tient en %d caractères.".formatted(MOTIF_MAXIMAL));

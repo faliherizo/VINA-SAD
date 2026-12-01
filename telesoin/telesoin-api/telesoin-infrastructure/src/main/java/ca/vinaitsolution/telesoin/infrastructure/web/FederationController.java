@@ -98,7 +98,8 @@ public class FederationController {
             HttpSession session = requete.getSession(false);
             compteAttendu = EtablirLaSessionHttp.identiteOuverteParConnexion(session)
                     .flatMap(identite -> EtablirLaSessionHttp.compteDeConnexion(session))
-                    .orElseThrow(() -> new AccesRefuse("Aucune session à réauthentifier."));
+                    .orElseThrow(() -> new AccesRefuse("refus.infrastructure.web.aucune-session-reauthentifier",
+                            "Aucune session à réauthentifier."));
         }
         SeConnecterParFederation.Depart depart = seConnecter.commencer(etablissement,
                 reauthentification ? Invite.REAUTHENTIFICATION : Invite.CONNEXION, compteAttendu);

@@ -16,7 +16,8 @@ public record RubriqueExclue(String code, String libelle, RaisonDExclusion raiso
 
     public RubriqueExclue {
         if (code == null || code.isBlank() || libelle == null || libelle.isBlank() || raison == null) {
-            throw new RegleMetierViolee("Une rubrique exclue de l'export nomme son code, son libellé et sa raison.");
+            throw new RegleMetierViolee("refus.domaine.chronologie.rubrique-exclue-export-nomme-code-libelle-raison",
+                    "Une rubrique exclue de l'export nomme son code, son libellé et sa raison.");
         }
     }
 

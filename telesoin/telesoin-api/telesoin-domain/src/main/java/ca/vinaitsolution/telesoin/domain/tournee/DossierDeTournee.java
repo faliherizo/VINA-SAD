@@ -26,7 +26,8 @@ public record DossierDeTournee(IdentifiantUsager usager, String nom, Optional<St
 
     public DossierDeTournee {
         if (usager == null || nom == null || nom.isBlank()) {
-            throw new RegleMetierViolee("Un dossier de tournée nomme son usager.");
+            throw new RegleMetierViolee("refus.domaine.tournee.dossier-tournee-nomme-usager",
+                    "Un dossier de tournée nomme son usager.");
         }
         adresse = adresse == null ? Optional.empty() : adresse;
         consignes = consignes == null ? List.of() : List.copyOf(consignes);

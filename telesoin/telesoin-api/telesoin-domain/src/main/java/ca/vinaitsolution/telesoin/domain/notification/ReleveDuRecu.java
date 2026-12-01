@@ -23,7 +23,8 @@ public record ReleveDuRecu(RecuARelire recu, Instant le, Issue issue, String det
 
     public ReleveDuRecu {
         if (recu == null || le == null || issue == null || detail == null || detail.isBlank()) {
-            throw new RegleMetierViolee("Une relecture de reçu nomme son reçu, son instant, son issue et son détail.");
+            throw new RegleMetierViolee("refus.domaine.notification.relecture-recu-nomme-recu-instant-issue-detail",
+                    "Une relecture de reçu nomme son reçu, son instant, son issue et son détail.");
         }
     }
 

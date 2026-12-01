@@ -25,13 +25,15 @@ public final class ModificationDeRoute {
     public static PlanDeRoutes modifier(PlanDeRoutes plan, ProblemeDeRoutes probleme, MatriceDeDeplacements matrice,
                                         String intervenant, List<UUID> ordre) {
         if (ordre == null || ordre.isEmpty() || new HashSet<>(ordre).size() != ordre.size()) {
-            throw new RegleMetierViolee("L'ordre d'une route nomme ses visites, chacune une fois.");
+            throw new RegleMetierViolee("refus.domaine.route.ordre-route-nomme-visites-chacune-fois",
+                    "L'ordre d'une route nomme ses visites, chacune une fois.");
         }
         Optional<PlanDeRoutes.Route> actuelle = plan.routes().stream()
                 .filter(route -> route.intervenant().equals(intervenant)).findFirst();
         actuelle.ifPresent(route -> route.etapes().stream().map(PlanDeRoutes.Etape::occurrence)
                 .filter(occurrence -> !ordre.contains(occurrence)).findFirst().ifPresent(occurrence -> {
-                    throw new RegleMetierViolee("Une visite ne quitte une route qu'en entrant dans une autre : "
+                    throw new RegleMetierViolee("refus.domaine.route.visite-quitte-route-entrant-autre-deplacez-vers",
+                            "Une visite ne quitte une route qu'en entrant dans une autre : "
                             + "déplacez-la vers la route qui doit l'accueillir.");
                 }));
         Set<UUID> amenees = new HashSet<>(ordre);
@@ -102,7 +104,8 @@ public final class ModificationDeRoute {
                 return rang;
             }
         }
-        throw new RegleMetierViolee("Une visite de l'ordre n'est plus à placer ce jour-là, ou son lieu est introuvable : "
+        throw new RegleMetierViolee("refus.domaine.route.visite-ordre-plus-placer-jour-lieu-introuvable",
+                "Une visite de l'ordre n'est plus à placer ce jour-là, ou son lieu est introuvable : "
                 + "relancez l'optimisation.");
     }
 }

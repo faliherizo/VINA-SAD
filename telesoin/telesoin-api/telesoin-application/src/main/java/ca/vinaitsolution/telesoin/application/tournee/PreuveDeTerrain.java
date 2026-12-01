@@ -24,7 +24,8 @@ public record PreuveDeTerrain(Signature signature, Position position) {
 
     public PreuveDeTerrain {
         if ((signature == null) == (position == null)) {
-            throw new RegleMetierViolee("Une preuve de terrain est une signature ou une position, et rien d'autre.");
+            throw new RegleMetierViolee("refus.application.tournee.preuve-terrain-signature-position-rien-autre",
+                    "Une preuve de terrain est une signature ou une position, et rien d'autre.");
         }
     }
 

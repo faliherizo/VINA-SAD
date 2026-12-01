@@ -20,10 +20,12 @@ public record PolitiqueDeReprise(Duration premierDelai, Duration delaiMaximal, i
     public PolitiqueDeReprise {
         if (premierDelai == null || delaiMaximal == null || premierDelai.isNegative() || premierDelai.isZero()
                 || delaiMaximal.compareTo(premierDelai) < 0) {
-            throw new RegleMetierViolee("Le délai de reprise est positif, et le plafond ne lui est pas inférieur.");
+            throw new RegleMetierViolee("refus.domaine.notification.delai-reprise-positif-plafond-lui-inferieur",
+                    "Le délai de reprise est positif, et le plafond ne lui est pas inférieur.");
         }
         if (tentativesMaximales < 1) {
-            throw new RegleMetierViolee("Un envoi se tente au moins une fois.");
+            throw new RegleMetierViolee("refus.domaine.notification.envoi-tente-moins-fois",
+                    "Un envoi se tente au moins une fois.");
         }
     }
 

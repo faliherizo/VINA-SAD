@@ -25,16 +25,20 @@ public record JeuDeSeuils(
 
     public JeuDeSeuils {
         if (usager == null) {
-            throw new RegleMetierViolee("Un jeu de seuils est toujours rattaché à un usager.");
+            throw new RegleMetierViolee("refus.domaine.protocole.jeu-seuils-toujours-rattache-usager",
+                    "Un jeu de seuils est toujours rattaché à un usager.");
         }
         if (numeroVersion < 1) {
-            throw new RegleMetierViolee("Le numéro de version d'un jeu de seuils commence à 1.");
+            throw new RegleMetierViolee("refus.domaine.protocole.numero-version-jeu-seuils-commence-1",
+                    "Le numéro de version d'un jeu de seuils commence à 1.");
         }
         if (entreeEnVigueur == null) {
-            throw new RegleMetierViolee("La date d'entrée en vigueur d'un jeu de seuils est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.protocole.date-entree-vigueur-jeu-seuils-obligatoire",
+                    "La date d'entrée en vigueur d'un jeu de seuils est obligatoire.");
         }
         if (auteur == null || auteur.isBlank()) {
-            throw new RegleMetierViolee("L'auteur d'un jeu de seuils est obligatoire — la traçabilité l'exige.");
+            throw new RegleMetierViolee("refus.domaine.protocole.auteur-jeu-seuils-obligatoire-tracabilite-exige",
+                    "L'auteur d'un jeu de seuils est obligatoire — la traçabilité l'exige.");
         }
         seuils = seuils == null || seuils.isEmpty()
                 ? Map.of()

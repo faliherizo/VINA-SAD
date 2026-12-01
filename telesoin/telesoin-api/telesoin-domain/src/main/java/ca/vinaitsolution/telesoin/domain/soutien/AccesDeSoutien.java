@@ -37,7 +37,8 @@ public final class AccesDeSoutien {
                           DemandeDeSoutien demande, Instant demandeLe, List<DecisionSurLAcces> decisions) {
         if (identifiant == null || etablissement == null || demandeur == null || demandeur.isBlank()
                 || demande == null || demandeLe == null || decisions == null) {
-            throw new RegleMetierViolee("Un accès de soutien porte son établissement, son demandeur et sa demande.");
+            throw new RegleMetierViolee("refus.domaine.soutien.acces-soutien-porte-etablissement-demandeur-demande",
+                    "Un accès de soutien porte son établissement, son demandeur et sa demande.");
         }
         exigerUneSuiteValide(decisions);
         this.identifiant = identifiant;
@@ -88,7 +89,8 @@ public final class AccesDeSoutien {
     /** L'établissement retire un accès en cours; il prend fin à cet instant. */
     public AccesDeSoutien revoquer(String par, String motif, Instant maintenant) {
         if (situationLe(maintenant) != SituationDeLAcces.EN_COURS) {
-            throw new RegleMetierViolee("Seul un accès en cours se révoque.");
+            throw new RegleMetierViolee("refus.domaine.soutien.seul-acces-cours-revoque",
+                    "Seul un accès en cours se révoque.");
         }
         return avec(new DecisionSurLAcces(NatureDeLaDecision.REVOCATION, par, motif, maintenant, Optional.empty()));
     }
@@ -104,7 +106,8 @@ public final class AccesDeSoutien {
             throw new AccesRefuse("L'accès de soutien n'est pas en cours : " + situation.enClair() + ".");
         }
         if (!demandeur.equals(utilisateur)) {
-            throw new AccesRefuse("Un accès de soutien ne sert qu'à la personne qui l'a demandé.");
+            throw new AccesRefuse("refus.domaine.soutien.acces-soutien-sert-personne-qui-demande",
+                    "Un accès de soutien ne sert qu'à la personne qui l'a demandé.");
         }
         if (!demande.portees().contains(portee)) {
             throw new AccesRefuse("Cet accès de soutien ne couvre pas : " + portee.libelle() + ".");
@@ -186,13 +189,15 @@ public final class AccesDeSoutien {
 
     private void exigerEnAttente(Instant maintenant) {
         if (situationLe(maintenant) != SituationDeLAcces.EN_ATTENTE) {
-            throw new RegleMetierViolee("Cette demande d'accès de soutien est déjà décidée.");
+            throw new RegleMetierViolee("refus.domaine.soutien.demande-acces-soutien-deja-decidee",
+                    "Cette demande d'accès de soutien est déjà décidée.");
         }
     }
 
     private void exigerUneAutrePersonne(String par) {
         if (demandeur.equals(par)) {
-            throw new AccesRefuse("Le demandeur n'autorise pas son propre accès de soutien.");
+            throw new AccesRefuse("refus.domaine.soutien.demandeur-autorise-propre-acces-soutien",
+                    "Le demandeur n'autorise pas son propre accès de soutien.");
         }
     }
 
@@ -212,7 +217,8 @@ public final class AccesDeSoutien {
             default -> false;
         };
         if (!valide) {
-            throw new RegleMetierViolee("Un accès se décide une fois, puis se révoque au plus une fois s'il est approuvé.");
+            throw new RegleMetierViolee("refus.domaine.soutien.acces-decide-fois-puis-revoque-plus-fois",
+                    "Un accès se décide une fois, puis se révoque au plus une fois s'il est approuvé.");
         }
     }
 }

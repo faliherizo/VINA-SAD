@@ -117,7 +117,7 @@ public class PoserUneQuestion {
         exigerLeConsentementALAide(contexte, usager, assistant);
 
         EpisodeSuivi episode = depotEpisodes.episodeOuvertDe(contexte, usager)
-                .orElseThrow(() -> new AccesRefuse(
+                .orElseThrow(() -> new AccesRefuse("refus.application.assistance.aucun-suivi-ouvert-dossier-lequel-repondre",
                         "Aucun suivi ouvert : il n'y a pas de dossier sur lequel répondre."));
         contexte.exigerMemeEtablissement(episode.etablissement());
 
@@ -200,7 +200,7 @@ public class PoserUneQuestion {
         Optional<ConsentementALAideAutomatisee> decision =
                 depotConsentementsDAide.pour(contexte, usager);
         if (decision.isEmpty()) {
-            throw new AccesRefuse(
+            throw new AccesRefuse("refus.application.assistance.aucune-decision-consentement-aide-automatisee-consignee-personne",
                     "Aucune décision de consentement à l'aide automatisée n'est consignée pour "
                             + "cette personne. L'assistant ne répond pas sans elle.");
         }

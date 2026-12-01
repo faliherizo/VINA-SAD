@@ -72,7 +72,8 @@ public class RepondreAuQuestionnaire {
                 depotConsentements.dontBeneficie(contexte.identifiantUtilisateur()), maintenant);
 
         EpisodeSuivi episode = depotEpisodes.episodeOuvertDe(contexte, commande.usager())
-                .orElseThrow(() -> new RessourceIntrouvable("Aucun suivi en cours pour cet usager."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.espaceusager.aucun-suivi-cours-usager",
+                        "Aucun suivi en cours pour cet usager."));
 
         VersionQuestionnaire version = depotQuestionnaires
                 .versionEnVigueur(episode.etablissement(), commande.codeQuestionnaire(), maintenant)
@@ -158,7 +159,7 @@ public class RepondreAuQuestionnaire {
     private String porteurDeSecours(EpisodeSuivi episode) {
         return episode.transitions().stream().findFirst().map(TransitionSuivi::auteur)
                 .filter(auteur -> auteur != null && !auteur.isBlank())
-                .orElseThrow(() -> new RegleMetierViolee(
+                .orElseThrow(() -> new RegleMetierViolee("refus.application.espaceusager.aucun-porteur-possible-suite-questionnaire-episode-ni",
                         "Aucun porteur possible pour la suite de ce questionnaire : l'épisode n'a "
                                 + "ni équipe responsable, ni auteur d'inscription."));
     }

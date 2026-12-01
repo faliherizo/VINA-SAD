@@ -29,10 +29,12 @@ public record AttributionDeCas(UUID identifiant, IdentifiantEtablissement etabli
 
         public Fin {
             if (le == null || terminee == null) {
-                throw new RegleMetierViolee("Une fin d'attribution dit à compter de quel jour, et qui l'a décidée.");
+                throw new RegleMetierViolee("refus.domaine.charge.fin-attribution-dit-compter-quel-jour-qui",
+                        "Une fin d'attribution dit à compter de quel jour, et qui l'a décidée.");
             }
             if (motif == null || motif.isBlank()) {
-                throw new RegleMetierViolee("Dites pourquoi l'attribution prend fin.");
+                throw new RegleMetierViolee("refus.domaine.charge.dites-pourquoi-attribution-prend-fin",
+                        "Dites pourquoi l'attribution prend fin.");
             }
             motif = motif.strip();
             if (motif.length() > MOTIF_MAXIMAL) {
@@ -43,10 +45,12 @@ public record AttributionDeCas(UUID identifiant, IdentifiantEtablissement etabli
 
     public AttributionDeCas {
         if (identifiant == null || etablissement == null || usager == null || role == null || attribuee == null) {
-            throw new RegleMetierViolee("Une attribution nomme son usager, son établissement, son rôle et son auteur.");
+            throw new RegleMetierViolee("refus.domaine.charge.attribution-nomme-usager-etablissement-role-auteur",
+                    "Une attribution nomme son usager, son établissement, son rôle et son auteur.");
         }
         if (intervenant == null || intervenant.isBlank()) {
-            throw new RegleMetierViolee("Dites à quel intervenant l'usager est attribué.");
+            throw new RegleMetierViolee("refus.domaine.charge.dites-quel-intervenant-usager-attribue",
+                    "Dites à quel intervenant l'usager est attribué.");
         }
         intervenant = intervenant.strip();
         if (intervenant.length() > INTERVENANT_MAXIMAL) {
@@ -54,7 +58,8 @@ public record AttributionDeCas(UUID identifiant, IdentifiantEtablissement etabli
                     .formatted(INTERVENANT_MAXIMAL));
         }
         if (debut == null) {
-            throw new RegleMetierViolee("Dites à compter de quel jour l'usager est attribué.");
+            throw new RegleMetierViolee("refus.domaine.charge.dites-compter-quel-jour-usager-attribue",
+                    "Dites à compter de quel jour l'usager est attribué.");
         }
         fin = fin == null ? Optional.empty() : fin;
     }

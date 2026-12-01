@@ -83,13 +83,14 @@ public class ProfilController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deposerLaPhoto(HttpServletRequest requete, @RequestParam("fichier") MultipartFile fichier) {
         if (fichier == null || fichier.isEmpty()) {
-            throw new RegleMetierViolee("Aucun fichier reçu.");
+            throw new RegleMetierViolee("refus.infrastructure.web.aucun-fichier-recu", "Aucun fichier reçu.");
         }
         byte[] recu;
         try {
             recu = fichier.getBytes();
         } catch (IOException illisible) {
-            throw new RegleMetierViolee("Le fichier n'a pas pu être lu. Réessayez.");
+            throw new RegleMetierViolee("refus.infrastructure.web.fichier-pu-etre-lu-reessayez",
+                    "Le fichier n'a pas pu être lu. Réessayez.");
         }
 
         NormalisateurDePhoto.PhotoNormalisee photo = normalisateur.normaliser(recu);

@@ -28,10 +28,11 @@ public record ModeleDeParametrage(String code, String libelle, List<ValeurDeMode
             throw new RegleMetierViolee("Code de modèle invalide : « %s » — minuscules, chiffres et tirets.".formatted(code));
         }
         if (libelle == null || libelle.isBlank()) {
-            throw new RegleMetierViolee("Un modèle porte un libellé.");
+            throw new RegleMetierViolee("refus.domaine.plateforme.modele-porte-libelle", "Un modèle porte un libellé.");
         }
         if (capturePar == null || captureA == null) {
-            throw new RegleMetierViolee("Un modèle dit qui l'a capturé, et quand.");
+            throw new RegleMetierViolee("refus.domaine.plateforme.modele-dit-qui-capture-quand",
+                    "Un modèle dit qui l'a capturé, et quand.");
         }
         libelle = libelle.strip();
         valeurs = List.copyOf(valeurs == null ? List.of() : valeurs);

@@ -20,26 +20,29 @@ public record PisteClinique(String intitule, String raisonnement, Certitude cert
 
     public PisteClinique {
         if (intitule == null || intitule.isBlank()) {
-            throw new RegleMetierViolee("Une piste clinique porte un intitulé.");
+            throw new RegleMetierViolee("refus.domaine.interpretation.piste-clinique-porte-intitule",
+                    "Une piste clinique porte un intitulé.");
         }
         if (raisonnement == null || raisonnement.isBlank()) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.domaine.interpretation.piste-clinique-expose-raisonnement-qui-conduit-sans",
                     "Une piste clinique expose le raisonnement qui y conduit, sans quoi elle ne peut "
                             + "être ni contestée ni retenue.");
         }
         if (certitude == null) {
-            throw new RegleMetierViolee("Le degré de certitude d'une piste est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.interpretation.degre-certitude-piste-obligatoire",
+                    "Le degré de certitude d'une piste est obligatoire.");
         }
         elementsAVerifier = elementsAVerifier == null ? List.of() : List.copyOf(elementsAVerifier);
         if (elementsAVerifier.isEmpty()) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.domaine.interpretation.piste-sans-element-verifier-diagnostic-deguise-plateforme",
                     "Une piste sans élément à vérifier est un diagnostic déguisé : la plateforme "
                             + "aide à interpréter, elle ne conclut pas.");
         }
         // Les éléments nuls sont déjà écartés par List.copyOf, qui lève avant d'arriver ici ;
         // seule la vacuité reste à vérifier — un « à vérifier : &nbsp; » a l'air d'exister.
         if (elementsAVerifier.stream().anyMatch(String::isBlank)) {
-            throw new RegleMetierViolee("Un élément à vérifier ne peut être vide.");
+            throw new RegleMetierViolee("refus.domaine.interpretation.element-verifier-peut-etre-vide",
+                    "Un élément à vérifier ne peut être vide.");
         }
         intitule = intitule.strip();
         raisonnement = raisonnement.strip();

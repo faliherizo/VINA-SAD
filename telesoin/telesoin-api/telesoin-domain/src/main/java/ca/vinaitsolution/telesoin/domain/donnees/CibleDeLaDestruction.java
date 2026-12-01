@@ -20,14 +20,16 @@ public record CibleDeLaDestruction(PorteeDeLaDestruction portee, Optional<UUID> 
 
     public CibleDeLaDestruction {
         if (portee == null || usager == null || pieces == null) {
-            throw new RegleMetierViolee("Une instruction de destruction dit ce qu'elle vise.");
+            throw new RegleMetierViolee("refus.domaine.donnees.instruction-destruction-dit-vise",
+                    "Une instruction de destruction dit ce qu'elle vise.");
         }
         if ((portee != PorteeDeLaDestruction.ETABLISSEMENT) != usager.isPresent()) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.domaine.donnees.destruction-ciblee-nomme-usager-destruction-etablissement-nomme",
                     "Une destruction ciblée nomme son usager; une destruction de l'établissement n'en nomme aucun.");
         }
         if ((portee == PorteeDeLaDestruction.PIECES_JOINTES) == pieces.isEmpty()) {
-            throw new RegleMetierViolee("Une destruction de pièces jointes nomme chacune de ses pièces, et elle seule "
+            throw new RegleMetierViolee("refus.domaine.donnees.destruction-pieces-jointes-nomme-chacune-pieces-seule",
+                    "Une destruction de pièces jointes nomme chacune de ses pièces, et elle seule "
                     + "en nomme.");
         }
         pieces = Collections.unmodifiableSet(new TreeSet<>(pieces));

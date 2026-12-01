@@ -72,7 +72,8 @@ public class GererLesAbsences {
     private VuesDesHoraires.VueAbsence declarerPour(ContexteAutorisation contexte, String intervenant,
                                                     CommandeAbsence commande) {
         if (commande == null || commande.debut() == null || commande.fin() == null) {
-            throw new RegleMetierViolee("Une absence a un début et une fin.");
+            throw new RegleMetierViolee("refus.application.horaire.absence-debut-fin",
+                    "Une absence a un début et une fin.");
         }
         ValeurDeReferentiel type = acces.sources().referentiels().exigerActive(contexte.etablissement(),
                 ReferentielsDesHoraires.TYPE_D_ABSENCE, commande.type());
@@ -83,7 +84,8 @@ public class GererLesAbsences {
         boolean chevauche = acces.sources().absences().sur(contexte, List.of(intervenant), periode).stream()
                 .anyMatch(existante -> existante.estActive() && existante.periode().chevauche(periode));
         if (chevauche) {
-            throw new RegleMetierViolee("Une absence déclarée couvre déjà une partie de cette période : annulez-la ou "
+            throw new RegleMetierViolee("refus.application.horaire.absence-declaree-couvre-deja-partie-periode-annulez",
+                    "Une absence déclarée couvre déjà une partie de cette période : annulez-la ou "
                     + "choisissez d'autres heures.");
         }
         Absence absence = new Absence(acces.nouvelIdentifiant(), contexte.etablissement(), intervenant, type.id(),

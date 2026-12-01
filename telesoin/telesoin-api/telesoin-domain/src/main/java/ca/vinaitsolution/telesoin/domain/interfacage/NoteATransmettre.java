@@ -19,7 +19,8 @@ public record NoteATransmettre(UUID note, Optional<UUID> rectifiee, String type,
     public NoteATransmettre {
         if (note == null || type == null || resume == null || auteur == null || realiseeA == null || nam == null
                 || nom == null || prenom == null || naissance == null) {
-            throw new RegleMetierViolee("Une note à transmettre au DCI a son contenu, son auteur et l'identité de "
+            throw new RegleMetierViolee("refus.domaine.interfacage.note-transmettre-dci-contenu-auteur-identite-usager",
+                    "Une note à transmettre au DCI a son contenu, son auteur et l'identité de "
                     + "l'usager.");
         }
         rectifiee = rectifiee == null ? Optional.empty() : rectifiee;

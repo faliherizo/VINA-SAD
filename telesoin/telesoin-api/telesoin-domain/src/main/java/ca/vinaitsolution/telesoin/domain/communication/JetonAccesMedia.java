@@ -26,20 +26,24 @@ public record JetonAccesMedia(String jeton, String nomDeSalle, Instant expireA,
 
     public JetonAccesMedia {
         if (jeton == null || jeton.isBlank()) {
-            throw new RegleMetierViolee("Le jeton d'accès média est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.communication.jeton-acces-media-obligatoire",
+                    "Le jeton d'accès média est obligatoire.");
         }
         if (nomDeSalle == null || nomDeSalle.isBlank()) {
-            throw new RegleMetierViolee("La salle du jeton est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.communication.salle-jeton-obligatoire",
+                    "La salle du jeton est obligatoire.");
         }
         if (expireA == null) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.domaine.communication.jeton-sans-expiration-jeton-permanent-duree-obligatoire",
                     "Un jeton sans expiration est un jeton permanent : la durée est obligatoire.");
         }
         if (adresseServeur == null || adresseServeur.isBlank()) {
-            throw new RegleMetierViolee("L'adresse du serveur média est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.communication.adresse-serveur-media-obligatoire",
+                    "L'adresse du serveur média est obligatoire.");
         }
         if (relais == null) {
-            throw new RegleMetierViolee("La liste des relais est obligatoire, même vide.");
+            throw new RegleMetierViolee("refus.domaine.communication.liste-relais-obligatoire-meme-vide",
+                    "La liste des relais est obligatoire, même vide.");
         }
         relais = List.copyOf(relais);
     }

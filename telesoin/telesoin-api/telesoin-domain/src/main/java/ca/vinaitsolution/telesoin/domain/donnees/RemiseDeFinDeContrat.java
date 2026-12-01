@@ -19,17 +19,21 @@ public record RemiseDeFinDeContrat(UUID paquet, Empreinte empreinte, Instant rem
 
     public RemiseDeFinDeContrat {
         if (paquet == null || empreinte == null || remiseA == null) {
-            throw new RegleMetierViolee("Une remise nomme son paquet, son empreinte et sa date.");
+            throw new RegleMetierViolee("refus.domaine.donnees.remise-nomme-paquet-empreinte-date",
+                    "Une remise nomme son paquet, son empreinte et sa date.");
         }
         if (remisePar == null || remisePar.isBlank()) {
-            throw new RegleMetierViolee("Une remise nomme le compte qui l'a consignée.");
+            throw new RegleMetierViolee("refus.domaine.donnees.remise-nomme-compte-qui-consignee",
+                    "Une remise nomme le compte qui l'a consignée.");
         }
         if (moyen == null || moyen.isBlank()) {
-            throw new RegleMetierViolee("Indiquez le moyen par lequel le paquet a été remis à l'organisme.");
+            throw new RegleMetierViolee("refus.domaine.donnees.indiquez-moyen-lequel-paquet-ete-remis-organisme",
+                    "Indiquez le moyen par lequel le paquet a été remis à l'organisme.");
         }
         moyen = moyen.strip();
         if (moyen.length() > LONGUEUR_MAXIMALE_DU_MOYEN) {
-            throw new RegleMetierViolee("Le moyen de remise tient en 200 caractères au plus.");
+            throw new RegleMetierViolee("refus.domaine.donnees.moyen-remise-tient-200-caracteres-plus",
+                    "Le moyen de remise tient en 200 caractères au plus.");
         }
     }
 }

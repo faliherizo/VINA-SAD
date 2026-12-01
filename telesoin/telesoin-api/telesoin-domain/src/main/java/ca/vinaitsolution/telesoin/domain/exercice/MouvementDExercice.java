@@ -22,11 +22,12 @@ public record MouvementDExercice(IdentifiantEtablissement etablissement, String 
 
     public MouvementDExercice {
         if (etablissement == null || champ == null || signature == null) {
-            throw new RegleMetierViolee(
+            throw new RegleMetierViolee("refus.domaine.exercice.mouvement-champ-exercice-porte-etablissement-champ-signature",
                     "Un mouvement de champ d'exercice porte son établissement, son champ et sa signature.");
         }
         if (compte == null || compte.isBlank() || compte.strip().length() > COMPTE_MAXIMAL) {
-            throw new RegleMetierViolee("Un mouvement de champ d'exercice désigne un compte (128 caractères au plus).");
+            throw new RegleMetierViolee("refus.domaine.exercice.mouvement-champ-exercice-designe-compte-128-caracteres",
+                    "Un mouvement de champ d'exercice désigne un compte (128 caractères au plus).");
         }
         compte = compte.strip();
     }

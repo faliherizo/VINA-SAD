@@ -53,7 +53,8 @@ public sealed interface DelaiCible {
 
     private static Duration positive(Duration duree) {
         if (duree == null || duree.isNegative() || duree.isZero()) {
-            throw new RegleMetierViolee("Un délai cible est une durée positive.");
+            throw new RegleMetierViolee("refus.domaine.billetterie.delai-cible-duree-positive",
+                    "Un délai cible est une durée positive.");
         }
         return duree;
     }

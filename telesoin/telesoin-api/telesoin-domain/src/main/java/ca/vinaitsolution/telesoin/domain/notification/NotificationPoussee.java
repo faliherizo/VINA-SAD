@@ -18,10 +18,12 @@ public record NotificationPoussee(UUID identifiant, IdentifiantEtablissement eta
 
     public NotificationPoussee {
         if (identifiant == null || etablissement == null || sujet == null || canal == null || creeeLe == null) {
-            throw new RegleMetierViolee("Une notification nomme son établissement, son sujet, son canal et sa date.");
+            throw new RegleMetierViolee("refus.domaine.notification.notification-nomme-etablissement-sujet-canal-date",
+                    "Une notification nomme son établissement, son sujet, son canal et sa date.");
         }
         if (destinataire == null || destinataire.isBlank()) {
-            throw new RegleMetierViolee("Une notification nomme son destinataire.");
+            throw new RegleMetierViolee("refus.domaine.notification.notification-nomme-destinataire",
+                    "Une notification nomme son destinataire.");
         }
         if (cleDIdempotence == null || cleDIdempotence.isBlank() || cleDIdempotence.length() > CLE_MAXIMALE) {
             throw new RegleMetierViolee("Une notification porte une clé d'idempotence de %d caractères au plus."

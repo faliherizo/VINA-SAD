@@ -19,7 +19,8 @@ public record FaitsDeLUsager(UUID usager, Instant inscription, Instant derniereA
 
     public FaitsDeLUsager {
         if (usager == null || inscription == null || derniereActivite == null || finDuDernierEpisode == null) {
-            throw new RegleMetierViolee("Les faits d'un usager portent son identifiant et ses dates.");
+            throw new RegleMetierViolee("refus.domaine.conservation.faits-usager-portent-identifiant-dates",
+                    "Les faits d'un usager portent son identifiant et ses dates.");
         }
     }
 

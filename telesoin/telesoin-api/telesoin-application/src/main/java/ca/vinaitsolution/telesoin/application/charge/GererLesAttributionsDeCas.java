@@ -58,7 +58,8 @@ public class GererLesAttributionsDeCas {
         Usager usager = usager(contexte, commande.usager());
         String intervenant = commande.intervenant() == null ? null : commande.intervenant().strip();
         if (intervenant == null || !acces.membresCouverts(contexte, AccesAuxCharges.ATTRIBUER).contains(intervenant)) {
-            throw new RegleMetierViolee("Choisissez un intervenant membre d'une équipe active de votre portée.");
+            throw new RegleMetierViolee("refus.application.charge.choisissez-intervenant-membre-equipe-active-votre-portee",
+                    "Choisissez un intervenant membre d'une équipe active de votre portée.");
         }
         ValeurDeReferentiel role = acces.sources().referentiels().exigerActive(contexte.etablissement(),
                 ReferentielsDesCharges.ROLE, commande.role());

@@ -96,7 +96,8 @@ public class SynchroniserLesSaisies {
     public VueSynchronisation synchroniser(ContexteAutorisation contexte, List<CommandeDeSaisie> saisies) {
         contexte.exigerPermission(SYNCHRONISER, Role.ROLE_TS_INTERVENANT);
         if (saisies == null || saisies.stream().anyMatch(java.util.Objects::isNull)) {
-            throw new RegleMetierViolee("Un lot de synchronisation ne contient que des saisies décrites.");
+            throw new RegleMetierViolee("refus.application.tournee.lot-synchronisation-contient-saisies-decrites",
+                    "Un lot de synchronisation ne contient que des saisies décrites.");
         }
         new LotDeSynchronisation(saisies.stream().map(CommandeDeSaisie::operation).toList());
         Emetteur emetteur = new Emetteur(contexte.etablissement(), contexte.identifiantUtilisateur());

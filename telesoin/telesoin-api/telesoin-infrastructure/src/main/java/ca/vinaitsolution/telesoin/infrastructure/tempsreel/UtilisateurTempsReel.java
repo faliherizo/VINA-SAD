@@ -66,6 +66,7 @@ record UtilisateurTempsReel(UtilisateurTelesoin utilisateur, Optional<HttpSessio
         if (principal instanceof UtilisateurTempsReel utilisateur) {
             return utilisateur;
         }
-        throw new AccesRefuse("Connexion temps réel sans identité authentifiée.");
+        throw new AccesRefuse("refus.infrastructure.tempsreel.connexion-temps-reel-sans-identite-authentifiee",
+                "Connexion temps réel sans identité authentifiée.");
     }
 }

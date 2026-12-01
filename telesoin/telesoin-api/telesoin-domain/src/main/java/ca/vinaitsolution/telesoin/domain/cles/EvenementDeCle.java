@@ -14,13 +14,16 @@ public record EvenementDeCle(UUID identifiant, IdentifiantEtablissement etabliss
 
     public EvenementDeCle {
         if (identifiant == null || etablissement == null || nature == null || le == null) {
-            throw new RegleMetierViolee("Un événement de clé nomme son établissement, sa nature et son instant.");
+            throw new RegleMetierViolee("refus.domaine.cles.evenement-cle-nomme-etablissement-nature-instant",
+                    "Un événement de clé nomme son établissement, sa nature et son instant.");
         }
         if (par == null || par.isBlank()) {
-            throw new RegleMetierViolee("Un événement de clé nomme qui l'a provoqué.");
+            throw new RegleMetierViolee("refus.domaine.cles.evenement-cle-nomme-qui-provoque",
+                    "Un événement de clé nomme qui l'a provoqué.");
         }
         if (motif == null || motif.isBlank()) {
-            throw new RegleMetierViolee("Un événement de clé dit pourquoi.");
+            throw new RegleMetierViolee("refus.domaine.cles.evenement-cle-dit-pourquoi",
+                    "Un événement de clé dit pourquoi.");
         }
         motif = motif.strip();
     }

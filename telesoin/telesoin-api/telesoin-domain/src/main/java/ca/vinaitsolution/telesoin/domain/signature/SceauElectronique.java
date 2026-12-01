@@ -37,7 +37,8 @@ public record SceauElectronique(String fournisseur, EmpreinteDuContenu empreinte
                     .formatted(LONGUEUR_MAXIMALE_DE_LA_SIGNATURE));
         }
         if (horodate && signature.isEmpty()) {
-            throw new RegleMetierViolee("Un sceau horodaté porte sa signature : le jeton d'horodatage y est inclus.");
+            throw new RegleMetierViolee("refus.domaine.signature.sceau-horodate-porte-signature-jeton-horodatage-inclus",
+                    "Un sceau horodaté porte sa signature : le jeton d'horodatage y est inclus.");
         }
     }
 

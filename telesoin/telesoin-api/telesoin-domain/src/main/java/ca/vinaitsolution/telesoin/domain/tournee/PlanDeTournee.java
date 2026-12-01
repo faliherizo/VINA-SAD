@@ -18,7 +18,8 @@ public record PlanDeTournee(String type, String titre, int version, LocalDate en
 
     public PlanDeTournee {
         if (titre == null || titre.isBlank() || version < 1) {
-            throw new RegleMetierViolee("Un plan de tournée a son titre et sa version.");
+            throw new RegleMetierViolee("refus.domaine.tournee.plan-tournee-titre-version",
+                    "Un plan de tournée a son titre et sa version.");
         }
         elements = elements == null ? List.of() : List.copyOf(elements);
     }

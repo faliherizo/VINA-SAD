@@ -45,7 +45,8 @@ public class PreferencesDeLangueJdbc implements DepotPreferencesDeLangue {
                 .params(langue.code(), etablissement.code(), personne)
                 .update());
         if (modifies == 0) {
-            throw new RessourceIntrouvable("Aucun compte ne porte cette identité dans l'établissement.");
+            throw new RessourceIntrouvable("refus.infrastructure.persistance.aucun-compte-porte-identite-etablissement",
+                    "Aucun compte ne porte cette identité dans l'établissement.");
         }
     }
 }

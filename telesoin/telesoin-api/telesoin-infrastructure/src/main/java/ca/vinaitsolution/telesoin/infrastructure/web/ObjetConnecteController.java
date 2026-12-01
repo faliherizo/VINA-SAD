@@ -383,7 +383,7 @@ public class ObjetConnecteController {
                 charge = HexFormat.of()
                         .parseHex(demande.chargeHexadecimale().replace(" ", "").trim());
             } catch (IllegalArgumentException hexadecimalInvalide) {
-                throw new RegleMetierViolee(
+                throw new RegleMetierViolee("refus.infrastructure.web.charge-hexadecimal-valide-octet-ecrit-deux-caracteres",
                         "La charge n'est pas de l'hexadécimal valide : un octet s'écrit sur deux "
                                 + "caractères, de 00 à FF.");
             }

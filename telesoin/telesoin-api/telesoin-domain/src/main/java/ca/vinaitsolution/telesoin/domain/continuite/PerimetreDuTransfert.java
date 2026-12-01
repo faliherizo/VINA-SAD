@@ -17,15 +17,18 @@ public record PerimetreDuTransfert(String sortant, String entrant, Optional<Iden
 
     public PerimetreDuTransfert {
         if (sortant == null || sortant.isBlank() || entrant == null || entrant.isBlank()) {
-            throw new RegleMetierViolee("Un transfert nomme l'intervenant qui part et celui qui reçoit.");
+            throw new RegleMetierViolee("refus.domaine.continuite.transfert-nomme-intervenant-qui-part-celui-qui",
+                    "Un transfert nomme l'intervenant qui part et celui qui reçoit.");
         }
         sortant = sortant.strip();
         entrant = entrant.strip();
         if (sortant.equals(entrant)) {
-            throw new RegleMetierViolee("Un transfert va d'un intervenant à un autre.");
+            throw new RegleMetierViolee("refus.domaine.continuite.transfert-va-intervenant-autre",
+                    "Un transfert va d'un intervenant à un autre.");
         }
         if (dateDEffet == null) {
-            throw new RegleMetierViolee("Un transfert a une date d'effet.");
+            throw new RegleMetierViolee("refus.domaine.continuite.transfert-date-effet",
+                    "Un transfert a une date d'effet.");
         }
         usager = usager == null ? Optional.empty() : usager;
     }
@@ -38,7 +41,8 @@ public record PerimetreDuTransfert(String sortant, String entrant, Optional<Iden
     /** Refuse une date d'effet passée : ce qui a eu lieu ne change pas de porteur. */
     public void exigerAVenir(LocalDate aujourdHui) {
         if (dateDEffet.isBefore(aujourdHui)) {
-            throw new RegleMetierViolee("Un transfert prend effet aujourd'hui ou plus tard, au calendrier de "
+            throw new RegleMetierViolee("refus.domaine.continuite.transfert-prend-effet-aujourd-hui-plus-tard",
+                    "Un transfert prend effet aujourd'hui ou plus tard, au calendrier de "
                     + "l'établissement.");
         }
     }

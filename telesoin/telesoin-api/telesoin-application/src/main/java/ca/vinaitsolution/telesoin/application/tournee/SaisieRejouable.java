@@ -110,7 +110,8 @@ public final class SaisieRejouable {
                 case FORMULAIRE -> new CommandeDeSaisie(operation, null, null, formulaire(champs));
             };
         } catch (RuntimeException illisible) {
-            throw new RegleMetierViolee("La saisie conservée ne se relit pas : elle ne peut qu'être écartée.");
+            throw new RegleMetierViolee("refus.application.tournee.saisie-conservee-relit-peut-etre-ecartee",
+                    "La saisie conservée ne se relit pas : elle ne peut qu'être écartée.");
         }
     }
 

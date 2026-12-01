@@ -90,7 +90,8 @@ public class GererLesRapportsAnalytiques {
                 .filter(trouve -> trouve.estVisiblePar(contexte.identifiantUtilisateur()))
                 .orElseThrow(() -> new RessourceIntrouvable("Rapport introuvable : " + identifiant));
         if (!rapport.appartientA(contexte.identifiantUtilisateur())) {
-            throw new AccesRefuse("Seule la personne qui a enregistré ce rapport le modifie ou le supprime.");
+            throw new AccesRefuse("refus.application.analytique.seule-personne-qui-enregistre-rapport-modifie-supprime",
+                    "Seule la personne qui a enregistré ce rapport le modifie ou le supprime.");
         }
         return rapport;
     }
