@@ -130,6 +130,22 @@
     },
     "type": "object"
    },
+   "AllergieAVerser": {
+    "properties": {
+     "categorie": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "criticite": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "substance": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
    "Amorce": {
     "properties": {
      "adresseOtpauth": {
@@ -454,6 +470,48 @@
       "type": "string"
      },
      "type": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "CommandeAdministration": {
+    "properties": {
+     "administreeA": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "correction": {
+      "$ref": "#/components/schemas/Correction"
+     },
+     "dose": {
+      "type": "string"
+     },
+     "issue": {
+      "enum": [
+       "PREVUE",
+       "DONNEE",
+       "NON_DONNEE"
+      ],
+      "type": "string"
+     },
+     "medicament": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "motif": {
+      "type": "string"
+     },
+     "prevueA": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "realise": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "voie": {
       "format": "uuid",
       "type": "string"
      }
@@ -1155,6 +1213,41 @@
     },
     "type": "object"
    },
+   "CommandeSuivi": {
+    "properties": {
+     "adhesion": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "allergie": {
+      "$ref": "#/components/schemas/AllergieAVerser"
+     },
+     "correction": {
+      "$ref": "#/components/schemas/Correction"
+     },
+     "effetsSecondaires": {
+      "type": "string"
+     },
+     "intervention": {
+      "type": "string"
+     },
+     "medicament": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "observeeA": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "reaction": {
+      "type": "string"
+     },
+     "suite": {
+      "$ref": "#/components/schemas/SuiteAOuvrir"
+     }
+    },
+    "type": "object"
+   },
    "CommandeSuspension": {
     "properties": {
      "au": {
@@ -1479,6 +1572,18 @@
        "$ref": "#/components/schemas/VueProtocole"
       },
       "type": "array"
+     }
+    },
+    "type": "object"
+   },
+   "Correction": {
+    "properties": {
+     "corrige": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "motif": {
+      "type": "string"
      }
     },
     "type": "object"
@@ -3703,7 +3808,8 @@
        "PARC",
        "QUESTIONNAIRE",
        "INTERPRETATION",
-       "SYNCHRONISATION"
+       "SYNCHRONISATION",
+       "MEDICATION"
       ],
       "type": "string"
      },
@@ -5573,11 +5679,56 @@
     },
     "type": "object"
    },
+   "NouvelleEtape": {
+    "properties": {
+     "code": {
+      "maxLength": 40,
+      "minLength": 0,
+      "type": "string"
+     },
+     "groupe": {
+      "pattern": "ROLE|EQUIPE",
+      "type": "string"
+     },
+     "nature": {
+      "enum": [
+       "SIGNATURE",
+       "COSIGNATURE",
+       "APPROBATION"
+      ],
+      "type": "string"
+     },
+     "signaturesRequises": {
+      "format": "int32",
+      "maximum": 10,
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "code",
+     "groupe",
+     "nature"
+    ],
+    "type": "object"
+   },
    "NouvelleRegle": {
     "properties": {
+     "declinaison": {
+      "pattern": "\\*|[A-Za-z0-9][A-Za-z0-9-]{0,39}",
+      "type": "string"
+     },
      "enVigueurLe": {
       "format": "date",
       "type": "string"
+     },
+     "etapes": {
+      "items": {
+       "$ref": "#/components/schemas/NouvelleEtape"
+      },
+      "maxItems": 10,
+      "minItems": 0,
+      "type": "array"
      },
      "motif": {
       "maxLength": 500,
@@ -6540,7 +6691,9 @@
        "PROBLEME_DE_SANTE",
        "ALLERGIE",
        "MEDICATION",
-       "CONSULTATION"
+       "CONSULTATION",
+       "ADMINISTRATION_DE_MEDICAMENT",
+       "SUIVI_DE_LA_MEDICATION"
       ],
       "type": "string"
      },
@@ -7275,6 +7428,18 @@
     "type": "object"
    },
    "StreamingResponseBody": {},
+   "SuiteAOuvrir": {
+    "properties": {
+     "echeance": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "libelle": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
    "TableauEnregistre": {
     "properties": {
      "identifiant": {
@@ -7707,6 +7872,10 @@
      "nomDeLUsager": {
       "type": "string"
      },
+     "rang": {
+      "format": "int32",
+      "type": "integer"
+     },
      "role": {
       "$ref": "#/components/schemas/VueRole"
      },
@@ -7976,6 +8145,10 @@
      },
      "qualite": {
       "$ref": "#/components/schemas/VueRole"
+     },
+     "rang": {
+      "format": "int32",
+      "type": "integer"
      }
     },
     "type": "object"
@@ -8016,6 +8189,23 @@
     },
     "type": "object"
    },
+   "VueAdhesion": {
+    "properties": {
+     "code": {
+      "type": "string"
+     },
+     "estUnEcart": {
+      "type": "boolean"
+     },
+     "id": {
+      "type": "string"
+     },
+     "libelle": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
    "VueAdministrateur": {
     "properties": {
      "actif": {
@@ -8035,11 +8225,70 @@
    },
    "VueAdministration": {
     "properties": {
-     "clientsExternes": {
-      "$ref": "#/components/schemas/VueClientsExternes"
+     "administreeA": {
+      "format": "date-time",
+      "type": "string"
      },
-     "emetteur": {
-      "$ref": "#/components/schemas/VueEmetteur"
+     "consigneeA": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "consigneePar": {
+      "type": "string"
+     },
+     "corrige": {
+      "type": "string"
+     },
+     "corrigeePar": {
+      "type": "string"
+     },
+     "denomination": {
+      "type": "string"
+     },
+     "dose": {
+      "type": "string"
+     },
+     "etat": {
+      "enum": [
+       "A_FAIRE",
+       "REALISEE",
+       "CONSIGNEE",
+       "CORRIGEE"
+      ],
+      "type": "string"
+     },
+     "identifiant": {
+      "type": "string"
+     },
+     "issue": {
+      "enum": [
+       "PREVUE",
+       "DONNEE",
+       "NON_DONNEE"
+      ],
+      "type": "string"
+     },
+     "medicament": {
+      "type": "string"
+     },
+     "motif": {
+      "type": "string"
+     },
+     "motifDeCorrection": {
+      "type": "string"
+     },
+     "prevueA": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "realise": {
+      "type": "string"
+     },
+     "realiseePar": {
+      "type": "string"
+     },
+     "voie": {
+      "$ref": "#/components/schemas/VueChoix"
      }
     },
     "type": "object"
@@ -9369,23 +9618,6 @@
     },
     "type": "object"
    },
-   "VueClientsExternes": {
-    "properties": {
-     "clients": {
-      "items": {
-       "$ref": "#/components/schemas/VueClient"
-      },
-      "type": "array"
-     },
-     "scopes": {
-      "items": {
-       "$ref": "#/components/schemas/VueScope"
-      },
-      "type": "array"
-     }
-    },
-    "type": "object"
-   },
    "VueColonne": {
     "properties": {
      "description": {
@@ -9972,6 +10204,29 @@
     },
     "type": "object"
    },
+   "VueDeLaDeclinaison": {
+    "properties": {
+     "active": {
+      "type": "boolean"
+     },
+     "code": {
+      "type": "string"
+     },
+     "enVigueur": {
+      "$ref": "#/components/schemas/VueRegle"
+     },
+     "libelle": {
+      "type": "string"
+     },
+     "versions": {
+      "items": {
+       "$ref": "#/components/schemas/VueRegle"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   },
    "VueDeLaPreuvePersonnelle": {
     "properties": {
      "authentifieeA": {
@@ -10475,6 +10730,12 @@
       "format": "date",
       "type": "string"
      },
+     "equipes": {
+      "items": {
+       "$ref": "#/components/schemas/VueRole"
+      },
+      "type": "array"
+     },
      "roles": {
       "items": {
        "$ref": "#/components/schemas/VueRole"
@@ -10810,6 +11071,20 @@
     },
     "type": "object"
    },
+   "VueDuCircuit": {
+    "properties": {
+     "etapes": {
+      "items": {
+       "$ref": "#/components/schemas/VueEtapeDuCircuit"
+      },
+      "type": "array"
+     },
+     "remplace": {
+      "type": "boolean"
+     }
+    },
+    "type": "object"
+   },
    "VueDuDetail": {
     "properties": {
      "code": {
@@ -10871,6 +11146,9 @@
      },
      "auteur": {
       "type": "string"
+     },
+     "circuit": {
+      "$ref": "#/components/schemas/VueDuCircuit"
      },
      "document": {
       "type": "string"
@@ -11060,10 +11338,54 @@
     },
     "type": "object"
    },
+   "VueDuSuiviDeLaMedication": {
+    "properties": {
+     "adhesions": {
+      "items": {
+       "$ref": "#/components/schemas/VueAdhesion"
+      },
+      "type": "array"
+     },
+     "administrations": {
+      "items": {
+       "$ref": "#/components/schemas/VueAdministration"
+      },
+      "type": "array"
+     },
+     "medicaments": {
+      "items": {
+       "$ref": "#/components/schemas/VueMedicament"
+      },
+      "type": "array"
+     },
+     "observations": {
+      "items": {
+       "$ref": "#/components/schemas/VueObservation"
+      },
+      "type": "array"
+     },
+     "usager": {
+      "type": "string"
+     },
+     "voies": {
+      "items": {
+       "$ref": "#/components/schemas/VueChoix"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   },
    "VueDuType": {
     "properties": {
      "code": {
       "type": "string"
+     },
+     "declinaisons": {
+      "items": {
+       "$ref": "#/components/schemas/VueDeLaDeclinaison"
+      },
+      "type": "array"
      },
      "enVigueur": {
       "$ref": "#/components/schemas/VueRegle"
@@ -11162,20 +11484,6 @@
       "type": "string"
      },
      "texteAnglais": {
-      "type": "string"
-     }
-    },
-    "type": "object"
-   },
-   "VueEmetteur": {
-    "properties": {
-     "audience": {
-      "type": "string"
-     },
-     "configure": {
-      "type": "boolean"
-     },
-     "emetteur": {
       "type": "string"
      }
     },
@@ -11373,38 +11681,23 @@
    },
    "VueEtape": {
     "properties": {
-     "arrivee": {
+     "groupe": {
+      "$ref": "#/components/schemas/VueGroupe"
+     },
+     "nature": {
+      "enum": [
+       "SIGNATURE",
+       "COSIGNATURE",
+       "APPROBATION"
+      ],
       "type": "string"
      },
-     "consignes": {
-      "items": {
-       "$ref": "#/components/schemas/VueConsigne"
-      },
-      "type": "array"
+     "rang": {
+      "format": "int32",
+      "type": "integer"
      },
-     "depart": {
-      "type": "string"
-     },
-     "distanceKm": {
-      "format": "double",
-      "type": "number"
-     },
-     "latitude": {
-      "format": "double",
-      "type": "number"
-     },
-     "lieu": {
-      "type": "string"
-     },
-     "longitude": {
-      "format": "double",
-      "type": "number"
-     },
-     "occurrence": {
-      "type": "string"
-     },
-     "trajetMinutes": {
-      "format": "int64",
+     "signaturesRequises": {
+      "format": "int32",
       "type": "integer"
      }
     },
@@ -11473,6 +11766,43 @@
       "type": "string"
      },
      "versionDuCycle": {
+      "format": "int32",
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
+   "VueEtapeDuCircuit": {
+    "properties": {
+     "etat": {
+      "enum": [
+       "FAITE",
+       "OUVERTE",
+       "A_VENIR",
+       "INTERROMPUE"
+      ],
+      "type": "string"
+     },
+     "groupe": {
+      "$ref": "#/components/schemas/VueGroupe"
+     },
+     "nature": {
+      "enum": [
+       "SIGNATURE",
+       "COSIGNATURE",
+       "APPROBATION"
+      ],
+      "type": "string"
+     },
+     "obtenues": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "rang": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "signaturesRequises": {
       "format": "int32",
       "type": "integer"
      }
@@ -12362,6 +12692,20 @@
     },
     "type": "object"
    },
+   "VueGroupe": {
+    "properties": {
+     "code": {
+      "type": "string"
+     },
+     "libelle": {
+      "type": "string"
+     },
+     "nature": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
    "VueHeures": {
     "properties": {
      "activites": {
@@ -13112,6 +13456,26 @@
     },
     "type": "object"
    },
+   "VueMedicament": {
+    "properties": {
+     "actif": {
+      "type": "boolean"
+     },
+     "denomination": {
+      "type": "string"
+     },
+     "identifiant": {
+      "type": "string"
+     },
+     "posologie": {
+      "type": "string"
+     },
+     "voie": {
+      "$ref": "#/components/schemas/VueChoix"
+     }
+    },
+    "type": "object"
+   },
    "VueMedication": {
     "properties": {
      "active": {
@@ -13745,13 +14109,54 @@
    },
    "VueObservation": {
     "properties": {
-     "appui": {
+     "adhesion": {
+      "$ref": "#/components/schemas/VueChoix"
+     },
+     "allergie": {
       "type": "string"
      },
-     "constat": {
+     "consigneeA": {
+      "format": "date-time",
       "type": "string"
      },
-     "sujet": {
+     "consigneePar": {
+      "type": "string"
+     },
+     "corrige": {
+      "type": "string"
+     },
+     "corrigeePar": {
+      "type": "string"
+     },
+     "denomination": {
+      "type": "string"
+     },
+     "ecart": {
+      "type": "boolean"
+     },
+     "effetsSecondaires": {
+      "type": "string"
+     },
+     "identifiant": {
+      "type": "string"
+     },
+     "intervention": {
+      "type": "string"
+     },
+     "medicament": {
+      "type": "string"
+     },
+     "motifDeCorrection": {
+      "type": "string"
+     },
+     "observeeA": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "reaction": {
+      "type": "string"
+     },
+     "tache": {
       "type": "string"
      }
     },
@@ -14959,7 +15364,9 @@
        "PROBLEME_DE_SANTE",
        "ALLERGIE",
        "MEDICATION",
-       "CONSULTATION"
+       "CONSULTATION",
+       "ADMINISTRATION_DE_MEDICAMENT",
+       "SUIVI_DE_LA_MEDICATION"
       ],
       "type": "string"
      },
@@ -15543,17 +15950,6 @@
       "type": "object"
      },
      "statut": {
-      "type": "string"
-     }
-    },
-    "type": "object"
-   },
-   "VueScope": {
-    "properties": {
-     "code": {
-      "type": "string"
-     },
-     "libelle": {
       "type": "string"
      }
     },
@@ -16954,7 +17350,7 @@
   },
   "/api/administration/cycles-de-vie/{objet}": {
    "get": {
-    "operationId": "consulter_25",
+    "operationId": "consulter_26",
     "parameters": [
      {
       "in": "path",
@@ -17949,7 +18345,7 @@
   },
   "/api/administration/regles-des-types-de-partenaires": {
    "get": {
-    "operationId": "consulter_24",
+    "operationId": "consulter_25",
     "responses": {
      "200": {
       "content": {
@@ -20171,7 +20567,9 @@
         "PROBLEME_DE_SANTE",
         "ALLERGIE",
         "MEDICATION",
-        "CONSULTATION"
+        "CONSULTATION",
+        "ADMINISTRATION_DE_MEDICAMENT",
+        "SUIVI_DE_LA_MEDICATION"
        ],
        "type": "string"
       }
@@ -20592,7 +20990,7 @@
   },
   "/api/demandes/{identifiant}": {
    "get": {
-    "operationId": "consulter_23",
+    "operationId": "consulter_24",
     "parameters": [
      {
       "in": "path",
@@ -21018,7 +21416,7 @@
   },
   "/api/dictionnaire-des-interventions": {
    "get": {
-    "operationId": "consulter_22",
+    "operationId": "consulter_23",
     "responses": {
      "200": {
       "content": {
@@ -21871,7 +22269,7 @@
   },
   "/api/evenements-de-securite/{evenement}/observations": {
    "post": {
-    "operationId": "observer",
+    "operationId": "observer_1",
     "parameters": [
      {
       "in": "path",
@@ -21970,7 +22368,7 @@
   "/api/exploitation/billetterie/{demande}": {
    "get": {
     "description": "404 si elle n'existe pas.",
-    "operationId": "consulter_21",
+    "operationId": "consulter_22",
     "parameters": [
      {
       "in": "path",
@@ -23511,7 +23909,7 @@
   },
   "/api/exploitation/etablissements/{code}/fin-de-contrat": {
    "get": {
-    "operationId": "consulter_20",
+    "operationId": "consulter_21",
     "parameters": [
      {
       "in": "path",
@@ -24016,7 +24414,7 @@
   "/api/exploitation/etablissements/{code}/preparation": {
    "get": {
     "description": "Cinq points, chacun fait ou à faire : contrat, administrateur actif, contacts de l'organisme (requis); modules au-delà du socle, fournisseur d'identités actif (recommandés). Dit si les points requis sont faits et si l'établissement attend sa mise en service; ne bloque rien. Réservé à l'exploitation (403 sinon); 404 si le code n'est inscrit nulle part.",
-    "operationId": "consulter_19",
+    "operationId": "consulter_20",
     "parameters": [
      {
       "in": "path",
@@ -28749,7 +29147,7 @@
   },
   "/api/nouveautes": {
    "get": {
-    "operationId": "consulter_18",
+    "operationId": "consulter_19",
     "parameters": [
      {
       "in": "header",
@@ -29988,7 +30386,7 @@
   },
   "/api/partenaires/{partenaire}": {
    "get": {
-    "operationId": "consulter_17",
+    "operationId": "consulter_18",
     "parameters": [
      {
       "in": "path",
@@ -31981,7 +32379,7 @@
   },
   "/api/portail-partenaire": {
    "get": {
-    "operationId": "consulter_16",
+    "operationId": "consulter_17",
     "responses": {
      "200": {
       "content": {
@@ -34959,7 +35357,7 @@
   },
   "/api/registre-usagers/{identifiant}": {
    "get": {
-    "operationId": "consulter_15",
+    "operationId": "consulter_16",
     "parameters": [
      {
       "in": "path",
@@ -36780,7 +37178,7 @@
   },
   "/api/signatures/usagers/{usager}/documents/{type}/{document}": {
    "get": {
-    "operationId": "consulter_14",
+    "operationId": "consulter_15",
     "parameters": [
      {
       "in": "path",
@@ -37288,7 +37686,7 @@
   "/api/soutien/demandes/{demande}": {
    "get": {
     "description": "La demande, son état, ses échéances et son historique public. 404 si elle n'est pas visible de l'appelant.",
-    "operationId": "consulter_13",
+    "operationId": "consulter_14",
     "parameters": [
      {
       "in": "path",
@@ -38248,7 +38646,7 @@
   },
   "/api/terrain/reconciliations/{tache}": {
    "get": {
-    "operationId": "consulter_12",
+    "operationId": "consulter_13",
     "parameters": [
      {
       "in": "path",
@@ -39126,6 +39524,119 @@
     },
     "tags": [
      "dossier-de-sante-controller"
+    ]
+   }
+  },
+  "/api/usagers/{identifiantUsager}/sante/suivi-de-la-medication": {
+   "get": {
+    "operationId": "consulter_12",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "identifiantUsager",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VueDuSuiviDeLaMedication"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "suivi-de-la-medication-controller"
+    ]
+   }
+  },
+  "/api/usagers/{identifiantUsager}/sante/suivi-de-la-medication/administrations": {
+   "post": {
+    "operationId": "administrer",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "identifiantUsager",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CommandeAdministration"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VueDuSuiviDeLaMedication"
+        }
+       }
+      },
+      "description": "Created"
+     }
+    },
+    "tags": [
+     "suivi-de-la-medication-controller"
+    ]
+   }
+  },
+  "/api/usagers/{identifiantUsager}/sante/suivi-de-la-medication/observations": {
+   "post": {
+    "operationId": "observer",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "identifiantUsager",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CommandeSuivi"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VueDuSuiviDeLaMedication"
+        }
+       }
+      },
+      "description": "Created"
+     }
+    },
+    "tags": [
+     "suivi-de-la-medication-controller"
     ]
    }
   },

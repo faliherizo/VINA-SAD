@@ -89,12 +89,16 @@ import ca.vinaitsolution.telesoin.application.sante.ConsulterLesVoletsPermis;
 import ca.vinaitsolution.telesoin.application.sante.ConsulterLeDossierDeSante;
 import ca.vinaitsolution.telesoin.application.sante.ResumerLeDossierDeSante;
 import ca.vinaitsolution.telesoin.application.sante.TenirLaListeDesProblemes;
+import ca.vinaitsolution.telesoin.application.sante.SourcesDuSuiviDeLaMedication;
+import ca.vinaitsolution.telesoin.application.sante.SuiviDeLaMedicationALaChronologie;
 import ca.vinaitsolution.telesoin.application.sante.TenirLeProfilMedicamenteux;
 import ca.vinaitsolution.telesoin.application.sante.TenirLesAllergies;
 import ca.vinaitsolution.telesoin.application.sante.TenirLesConsultations;
 import ca.vinaitsolution.telesoin.domain.sante.DepotAllergies;
 import ca.vinaitsolution.telesoin.domain.sante.DepotConsultations;
 import ca.vinaitsolution.telesoin.domain.sante.DepotMedication;
+import ca.vinaitsolution.telesoin.domain.sante.DepotAdministrationsDeMedicament;
+import ca.vinaitsolution.telesoin.domain.sante.DepotObservationsDeLaMedication;
 import ca.vinaitsolution.telesoin.domain.sante.DepotProblemes;
 import ca.vinaitsolution.telesoin.domain.sante.LectureDuDossierDeSante;
 import ca.vinaitsolution.telesoin.domain.sante.RepertoireDesProduits;
@@ -307,10 +311,16 @@ public class ConfigurationCasDUtilisation {
                                                          DepotSyntheses depotSyntheses,
                                                          PorteeDuDossier porteeDuDossier,
                                                          ConsulterLesReferentiels referentiels,
-                                                         GardeDesModules garde) {
+                                                         GardeDesModules garde,
+                                                         DepotAdministrationsDeMedicament administrations,
+                                                         DepotObservationsDeLaMedication observations) {
+        SourcesDuSuiviDeLaMedication suiviDeLaMedication = ConfigurationMedicationEnSad.sources(depotMedication,
+                administrations, observations, porteeDuDossier, referentiels);
+        // ADR-0176 : les administrations et le suivi de la médication s'ajoutent aux volets du télésuivi.
         return new ConsulterLaChronologie(new ConsulterLaChronologie.Depots(depotProblemes,
-                depotAllergies, depotMedication, depotConsultations, new VoletsDuTelesuiviGardes(garde,
-                        new VoletsDuTelesuivi(depotMesures, depotAlertes, depotSyntheses))),
+                depotAllergies, depotMedication, depotConsultations, new SuiviDeLaMedicationALaChronologie(
+                        suiviDeLaMedication, new VoletsDuTelesuiviGardes(garde,
+                        new VoletsDuTelesuivi(depotMesures, depotAlertes, depotSyntheses)))),
                 porteeDuDossier, referentiels);
     }
 

@@ -28,7 +28,12 @@ public enum OrigineTache {
      * le service depuis le téléchargement, ou une règle s'y oppose. La saisie n'écrase rien; la tâche dit à
      * l'équipe qu'il faut la réconcilier.
      */
-    SYNCHRONISATION("Saisie hors ligne à réconcilier");
+    SYNCHRONISATION("Saisie hors ligne à réconcilier"),
+    /*
+     * Suite d'un suivi infirmier de la médication (addenda 1, Q40; ADR-0176) : un écart d'adhésion, un effet ou une
+     * réaction observés appellent un suivi que l'équipe porte. Le fait déclencheur est l'observation.
+     */
+    MEDICATION("Dérivée du suivi de la médication");
 
     private final String libelle;
 

@@ -354,3 +354,5 @@ databaseChangeLog:
       file: db/changelog/212-circuit-de-signature-par-groupes.sql
   - include:
       file: db/changelog/214-heures-autorisees-ces-aad.sql
+  - include:
+      file: db/changelog/218-medication-en-sad.sql

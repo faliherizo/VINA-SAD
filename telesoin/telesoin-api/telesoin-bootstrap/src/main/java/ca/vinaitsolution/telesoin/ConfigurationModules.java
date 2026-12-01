@@ -558,6 +558,8 @@ public class ConfigurationModules {
                 .avecReferentiels("type-d-intervention", "voie-d-administration", "type-de-consultation",
                         "voie-de-temperature", "source-de-la-medication", "categorie-d-allergie",
                         "criticite-d-allergie", "niveau-d-urgence", TypeDePlan.REFERENTIEL,
+                        // Addenda 1, Q40 (ADR-0176) : adhésion observée à la prise, au suivi de la médication.
+                        ca.vinaitsolution.telesoin.domain.sante.ObservationDeLaMedication.REFERENTIEL_DE_L_ADHESION,
                         ca.vinaitsolution.telesoin.domain.piecejointe.CategorieDePieceJointe.REFERENTIEL)
                 // Devis 4.6 (ADR-0039) — délai au-delà duquel une note est signalée tardive. Valeur de produit
                 // (une journée), non un délai prescrit : aucune règle de tenue de dossier transmise ne le fixe

@@ -4,7 +4,8 @@ package ca.vinaitsolution.telesoin.domain.exercice;
  * Ce que désigne une règle de consignation (Devis 4.1, 4.7; ADR-0039, ADR-0056) : la catégorie
  * d'information clinique dont la règle décide — type de note, formulaire clinique, type de plan
  * d'intervention, paramètre mesuré, ou l'un des volets du dossier de santé (problèmes, allergies,
- * médication, consultations : US-452).
+ * médication, consultations : US-452), l'administration d'un médicament par une voie et le suivi infirmier de la
+ * médication (US-561).
  *
  * <p>Liste technique, non métier : elle dit à quel catalogue appartient la référence d'une règle. Les
  * catégories d'intervenants elles-mêmes restent des valeurs de référentiel, jamais des constantes. Une
@@ -27,7 +28,14 @@ public enum NatureDeConsignation {
     /** Référence : le volet entier; vaut pour consigner et arrêter une ligne de médication. */
     MEDICATION("tenir le profil médicamenteux"),
     /** Référence : le volet entier; vaut pour consigner, conclure et rectifier une consultation. */
-    CONSULTATION("consigner les consultations");
+    CONSULTATION("consigner les consultations"),
+    /**
+     * Référence : identifiant d'une valeur du référentiel « voie-d-administration » (addenda 1, Q40; ADR-0176). L'acte
+     * délégué d'administrer — consigner une prise donnée ou non donnée, ou son addendum — par cette voie.
+     */
+    ADMINISTRATION_DE_MEDICAMENT("administrer un médicament par cette voie"),
+    /** Référence : le volet entier; vaut pour consigner le suivi infirmier de la médication et ses addenda (Q40). */
+    SUIVI_DE_LA_MEDICATION("assurer le suivi infirmier de la médication");
 
     /**
      * La référence unique d'une nature qui règle un volet entier du dossier de santé : l'établissement décide

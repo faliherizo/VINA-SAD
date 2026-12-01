@@ -13,6 +13,10 @@ import ca.vinaitsolution.telesoin.application.questionnaire.FichesAuDossier;
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.application.sante.ConsulterLaChronologie;
 import ca.vinaitsolution.telesoin.application.sante.SanteAuDossier;
+import ca.vinaitsolution.telesoin.application.sante.SourcesDuSuiviDeLaMedication;
+import ca.vinaitsolution.telesoin.domain.sante.DepotAdministrationsDeMedicament;
+import ca.vinaitsolution.telesoin.domain.sante.DepotObservationsDeLaMedication;
+import ca.vinaitsolution.telesoin.application.sante.SuiviDeLaMedicationALaChronologie;
 import ca.vinaitsolution.telesoin.application.suivi.PorteeDuDossier;
 import ca.vinaitsolution.telesoin.application.usager.FicheAuDossier;
 import ca.vinaitsolution.telesoin.domain.alerte.DepotAlertes;
@@ -104,9 +108,13 @@ public class ConfigurationChronologieDuDossier {
                                          DepotMedication medication, DepotConsultations consultations,
                                          DepotMesures mesures, DepotAlertes alertes, DepotSyntheses syntheses,
                                          PorteeDuDossier portee, ConsulterLesReferentiels referentiels,
-                                         GardeDesModules garde) {
+                                         GardeDesModules garde, DepotAdministrationsDeMedicament administrations,
+                                         DepotObservationsDeLaMedication observations) {
+        SourcesDuSuiviDeLaMedication suiviDeLaMedication = ConfigurationMedicationEnSad.sources(medication,
+                administrations, observations, portee, referentiels);
+        // ADR-0176 : les administrations et le suivi de la médication partent avec l'export du dossier.
         return new SanteAuDossier(new ConsulterLaChronologie.Depots(problemes, allergies, medication, consultations,
-                new VoletsDuTelesuiviGardes(garde, new VoletsDuTelesuivi(mesures, alertes, syntheses))), portee,
-                referentiels);
+                new SuiviDeLaMedicationALaChronologie(suiviDeLaMedication, new VoletsDuTelesuiviGardes(garde,
+                        new VoletsDuTelesuivi(mesures, alertes, syntheses)))), portee, referentiels);
     }
 }

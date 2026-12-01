@@ -642,6 +642,9 @@ POST,/api/usagers/{identifiantUsager}/sante/problemes,ecriture,SLO-4,dossier-de-
 POST,/api/usagers/{identifiantUsager}/sante/problemes/{identifiant}/erreur,ecriture,SLO-4,dossier-de-sante,donnee-creee-par-le-plan
 POST,/api/usagers/{identifiantUsager}/sante/problemes/{identifiant}/resolution,ecriture,SLO-4,dossier-de-sante,donnee-creee-par-le-plan
 GET,/api/usagers/{identifiantUsager}/sante/produits,lecture,SLO-3,dossier-de-sante,identifiants-recenses
+GET,/api/usagers/{identifiantUsager}/sante/suivi-de-la-medication,lecture,SLO-3,suivi-de-la-medication,identifiants-recenses
+POST,/api/usagers/{identifiantUsager}/sante/suivi-de-la-medication/administrations,ecriture,SLO-4,suivi-de-la-medication,cible-inexistante
+POST,/api/usagers/{identifiantUsager}/sante/suivi-de-la-medication/observations,ecriture,SLO-4,suivi-de-la-medication,cible-inexistante
 GET,/api/usagers/{identifiant}/dossier,lecture,SLO-3,dossier,identifiants-recenses
 GET,/api/utilisation,lecture,SLO-3,utilisation,identifiants-recenses
 GET,/api/utilisation/journal,lecture,SLO-3,journal,identifiants-recenses

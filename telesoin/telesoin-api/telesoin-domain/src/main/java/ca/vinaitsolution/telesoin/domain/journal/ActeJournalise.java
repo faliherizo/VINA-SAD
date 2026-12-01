@@ -317,6 +317,12 @@ public enum ActeJournalise {
     DECLARER_STATUT_ALLERGIQUE("Déclaration du statut allergique du dossier", true),
     CONSIGNER_MEDICATION("Consignation d'une ligne de médication", true),
     ARRETER_MEDICATION("Arrêt d'un traitement", true),
+    /* Addenda 1, Q40 (ADR-0176) : administrations consignées et suivi infirmier de la médication. */
+    CONSULTER_LE_SUIVI_DE_LA_MEDICATION("Consultation des administrations et du suivi de la médication d'un usager",
+            true),
+    CONSIGNER_UNE_ADMINISTRATION("Administration d'un médicament consignée : prévue, donnée ou non donnée", true),
+    CONSIGNER_UN_SUIVI_DE_LA_MEDICATION("Suivi infirmier de la médication consigné : adhésion, effets, réaction, "
+            + "intervention", true),
     CONSIGNER_CONSULTATION("Consignation d'une consultation", true),
     CLORE_CONSULTATION("Clôture ou rectification d'une consultation", true),
     CONSULTER_DOSSIER_DE_SANTE("Consultation du dossier de santé", true),

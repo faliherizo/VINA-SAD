@@ -160,6 +160,11 @@ public final class ConsignationDEssai {
                         referentiels.consultation()),
                 new ParametresConsignables()));
         tous.addAll(VoletDuDossierConsignable.lesQuatreVolets());
+        // US-561 (ADR-0176) : l'administration par voie et le suivi infirmier de la médication.
+        tous.add(new TypesDUnReferentiel(NatureDeConsignation.ADMINISTRATION_DE_MEDICAMENT,
+                ca.vinaitsolution.telesoin.domain.sante.LigneDeMedication.REFERENTIEL_DE_LA_VOIE,
+                referentiels.consultation()));
+        tous.add(new VoletDuDossierConsignable(NatureDeConsignation.SUIVI_DE_LA_MEDICATION));
         return tous;
     }
 

@@ -82,8 +82,9 @@ class ModelesSurPostgresTest extends SurPostgresReel {
                 // puis les routes (ADR-0070) : 5 motifs d'écart de route;
                 // puis le moyen de recueil « depuis son espace » (US-472, Liquibase 154) : 1;
                 // puis le cadre normatif du SAD (US-564, ADR-0169) : 4 programmes et 2 types de prestataires de plus;
-                // enfin le milieu de vie (US-558, ADR-0172) : 6 milieux.
-                .andExpect(jsonPath("$[?(@.code == '" + code + "')].valeurs[*]", org.hamcrest.Matchers.hasSize(197)));
+                // puis le milieu de vie (US-558, ADR-0172) : 6 milieux;
+                // enfin l'adhésion à la médication (US-561, ADR-0176) : 5 adhésions.
+                .andExpect(jsonPath("$[?(@.code == '" + code + "')].valeurs[*]", org.hamcrest.Matchers.hasSize(202)));
 
         String application = "/api/exploitation/etablissements/" + cible.code() + "/modeles-de-parametrage/" + code
                 + "/application";
