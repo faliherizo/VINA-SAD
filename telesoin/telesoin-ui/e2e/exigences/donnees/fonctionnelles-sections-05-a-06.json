@@ -1050,6 +1050,262 @@
       ]
     },
     {
+      "id": "EF-5.2-4",
+      "critere": "5.2",
+      "titre": "le lieu d’une visite vient du milieu de vie de l’usager",
+      "refus": false,
+      "applicable": true,
+      "compte": "pilote",
+      "chemin": "/agenda",
+      "etapes": [
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Agenda de"
+          },
+          "valeur": "equipe"
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "role": "combobox",
+            "nom": "Équipe",
+            "exact": true
+          },
+          "valeur": "e2000000-0000-4000-8000-000000000001"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Planifier une intervention"
+          }
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Équipe responsable"
+          },
+          "valeur": "e2000000-0000-4000-8000-000000000001"
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Mode",
+            "exact": true
+          },
+          "libelle": "Visite à domicile"
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Service",
+            "exact": true
+          },
+          "libelle": "Soins infirmiers"
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Priorité",
+            "exact": true
+          },
+          "libelle": "Régulière"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Usager (facultatif) : début du nom"
+          },
+          "valeur": "Bou"
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Usager",
+            "exact": true
+          },
+          "libelle": "Boucher, Sophie"
+        },
+        {
+          "action": "voir",
+          "motif": "Proposé d'après le milieu de vie de l'usager \\(Domicile"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Premier jour"
+          },
+          "valeur": "2026-11-25"
+        },
+        {
+          "action": "etat",
+          "nom": "lieu proposé d’après le milieu de vie"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Planifier",
+            "exact": true
+          }
+        },
+        {
+          "action": "envoi",
+          "methode": "POST",
+          "url": "/api/planification/interventions",
+          "corps": {
+            "usager": "9629ae7d-c43e-47d5-bb40-74b3af9d01a8",
+            "lieu": "12, rue de la Mer, Gaspé"
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Interventions, Mercredi 25 novembre 2026"
+          },
+          "texte": "12, rue de la Mer, Gaspé"
+        },
+        {
+          "action": "etat",
+          "nom": "visite planifiée au milieu de vie"
+        }
+      ]
+    },
+    {
+      "id": "EF-5.2-5",
+      "critere": "5.2",
+      "titre": "le lieu proposé se modifie au cas par cas",
+      "refus": false,
+      "applicable": true,
+      "compte": "pilote",
+      "chemin": "/agenda",
+      "etapes": [
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Agenda de"
+          },
+          "valeur": "equipe"
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "role": "combobox",
+            "nom": "Équipe",
+            "exact": true
+          },
+          "valeur": "e2000000-0000-4000-8000-000000000001"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Planifier une intervention"
+          }
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Équipe responsable"
+          },
+          "valeur": "e2000000-0000-4000-8000-000000000001"
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Mode",
+            "exact": true
+          },
+          "libelle": "Visite à domicile"
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Service",
+            "exact": true
+          },
+          "libelle": "Soins infirmiers"
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Priorité",
+            "exact": true
+          },
+          "libelle": "Régulière"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Usager (facultatif) : début du nom"
+          },
+          "valeur": "Bou"
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Usager",
+            "exact": true
+          },
+          "libelle": "Boucher, Sophie"
+        },
+        {
+          "action": "voir",
+          "motif": "Proposé d'après le milieu de vie de l'usager \\(Domicile"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Premier jour"
+          },
+          "valeur": "2026-11-25"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Lieu",
+            "exact": true
+          },
+          "valeur": "CLSC de Gaspé, salle 2"
+        },
+        {
+          "action": "etat",
+          "nom": "lieu modifié"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Planifier",
+            "exact": true
+          }
+        },
+        {
+          "action": "envoi",
+          "methode": "POST",
+          "url": "/api/planification/interventions",
+          "corps": {
+            "usager": "9629ae7d-c43e-47d5-bb40-74b3af9d01a8",
+            "lieu": "CLSC de Gaspé, salle 2"
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Interventions, Mercredi 25 novembre 2026"
+          },
+          "texte": "CLSC de Gaspé, salle 2"
+        },
+        {
+          "action": "etat",
+          "nom": "visite planifiée ailleurs"
+        }
+      ]
+    },
+    {
       "id": "EF-5.3-1",
       "critere": "5.3",
       "titre": "une compétence manquante bloque l’assignation",

@@ -2,6 +2,7 @@ import { Page, Route } from '@playwright/test';
 
 import donneesReferentiels from '../exigences/donnees/referentiels.json' with { type: 'json' };
 import { identiteDuScenario } from './connexion';
+import { USAGER_DE_LA_FICHE } from './fiche-usager-simulee';
 
 /**
  * Doublure de la planification et de l'agenda (lot E2, critères 5.2, 5.3 et 5.8, ADR-0040), avec un état
@@ -266,6 +267,15 @@ export async function simulerLaPlanification(page: Page): Promise<void> {
     }
     if (chemin === '/interventions' && methode === 'POST') {
       return planifier(route);
+    }
+    // ADR-0172 : le lieu par défaut est l'adresse du milieu de vie de l'usager; Boucher, Sophie vit à domicile.
+    const lieuParDefaut = /^\/usagers\/([^/]+)\/lieu-par-defaut$/.exec(chemin);
+    if (lieuParDefaut && methode === 'GET') {
+      const usager = lieuParDefaut[1];
+      const leJour = url.searchParams.get('jour') ?? LUNDI;
+      return route.fulfill({ json: usager === USAGER_DE_LA_FICHE
+        ? { usager, jour: leJour, milieu: 'Domicile', adresse: '12, rue de la Mer, Gaspé', depuis: '2026-01-05' }
+        : { usager, jour: leJour } });
     }
     const occurrence = /^\/occurrences\/([^/]+)\/(assignation|deplacement|annulation)$/.exec(chemin);
     if (occurrence && methode === 'POST') {

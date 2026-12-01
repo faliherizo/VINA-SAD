@@ -150,6 +150,7 @@ Reste : essai contre l'index régional et contre I-CLSC réels (QR-24 : protocol
 | EF-3.2-2 | intervenant | Fiche `{fiche}` | Modifier la municipalité en « Percé », enregistrer | « Fiche enregistrée. », l'adresse affichée contient Percé. |
 | EF-3.2-3 | inscription | Fiche `{fiche}` | Lire la fiche | La fiche se modifie, mais **refus** de lire la santé : « Réservé à qui consulte le dossier de santé. » |
 | EF-3.2-4 | proche | — | Ouvrir `/registre-usagers` | **Refus** : le registre ne s'ouvre pas. |
+| EF-3.2-5 | intervenant | Fiche `{fiche}`, à domicile au 12, rue de la Mer, Gaspé depuis le 2026-01-05 (addenda no 1, réponse 15; ADR-0172) | Déclarer un milieu sans type, puis « Résidence privée pour aînés (RPA) » chez « Résidence des Pins » depuis le 2026-11-02 | « Domicile » et son adresse au milieu de vie; **refus** : « Choisissez le type de milieu »; l'adresse de la ressource est proposée; « Milieu de vie déclaré : Résidence privée pour aînés (RPA) — Résidence des Pins. »; à l'historique, la RPA en vigueur et le domicile clos. |
 
 ### 3.3 — Recherche multicritère · ✅
 
@@ -343,7 +344,7 @@ déjà compté ainsi le 2026-11-24. 5 cas non applicables sont sautés.
 | 2.6 | 🟡 | EF-2.6-1, 2; EF-2.6-3 (NA) | 2 ✅, 1 NA |
 | 2.7 | ✅ | EF-2.7-1 à 4 | 4 ✅ |
 | 3.1 | 🟡 | EF-3.1-1 à 6 | 6 ✅ |
-| 3.2 | ✅ | EF-3.2-1 à 4 | 4 ✅ |
+| 3.2 | ✅ | EF-3.2-1 à 5 | 5 ✅ |
 | 3.3 | ✅ | EF-3.3-1 à 4 | 4 ✅ |
 | 3.4 | ✅ | EF-3.4-1 à 3 | 3 ✅ |
 | 3.5 | ✅ | EF-3.5-1 à 4 | 4 ✅ |

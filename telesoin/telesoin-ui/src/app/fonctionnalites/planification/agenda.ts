@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
+import { DateRegionale } from '../../noyau/formats-regionaux';
 import { Notifications } from '../../noyau/notifications';
 import { AvisDAffectationEncart } from './avis-d-affectation';
 import { ConsignesSignalees } from '../../partage/consignes-signalees';
@@ -15,6 +16,7 @@ import {
   Conflit,
   EquipeDePlanification,
   Etendue,
+  LieuParDefaut,
   MODE_D_INTERVENTION,
   Occurrence,
   PRIORITE_D_INTERVENTION,
@@ -53,7 +55,7 @@ const JOURS_DE_LA_SEMAINE = (traduire: Traduction<keyof typeof LIBELLES_AGENDA>)
 @Component({
   selector: 'ts-agenda',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, RouterLink, ConsignesSignalees, AvisDAffectationEncart],
+  imports: [DateRegionale, FormsModule, RouterLink, ConsignesSignalees, AvisDAffectationEncart],
   styles: [
     STYLES_DES_HORAIRES,
     `
@@ -208,7 +210,8 @@ const JOURS_DE_LA_SEMAINE = (traduire: Traduction<keyof typeof LIBELLES_AGENDA>)
               </div>
               <div class="champ">
                 <label for="plan-usager">{{ t('ecran.agenda.usager') }}</label>
-                <select id="plan-usager" class="ts-champ__controle" name="usager" [(ngModel)]="saisie.usager">
+                <select id="plan-usager" class="ts-champ__controle" name="usager" [(ngModel)]="saisie.usager"
+                        (ngModelChange)="proposerLeLieu()">
                   <option value="">{{ t('ecran.agenda.aucun-rencontre-ou-coordination') }}</option>
                   @for (usager of usagers(); track usager.identifiant) {
                     <option [value]="usager.identifiant">{{ usager.nomAffichage }}</option>
@@ -218,14 +221,19 @@ const JOURS_DE_LA_SEMAINE = (traduire: Traduction<keyof typeof LIBELLES_AGENDA>)
               <div class="champ">
                 <label for="plan-lieu">{{ t('ecran.agenda.lieu') }}</label>
                 <input id="plan-lieu" class="ts-champ__controle" type="text" name="lieu" [(ngModel)]="saisie.lieu"
-                       required maxlength="300" />
+                       required maxlength="300" [attr.aria-describedby]="lieuPropose() ? 'aide-plan-lieu' : null" />
+                @if (lieuPropose(); as propose) {
+                  <span id="aide-plan-lieu" class="ts-champ__aide">
+                    {{ t('ecran.agenda.lieu-propose', { milieu: propose.milieu ?? '', depuis: (propose.depuis | date: 'longDate') }) }}
+                  </span>
+                }
               </div>
             </div>
             <div class="grille">
               <div class="champ">
                 <label for="plan-jour">{{ t('ecran.agenda.premier-jour') }}</label>
                 <input id="plan-jour" class="ts-champ__controle" type="date" name="premierJour"
-                       [(ngModel)]="saisie.premierJour" required />
+                       [(ngModel)]="saisie.premierJour" (ngModelChange)="proposerLeLieu()" required />
               </div>
               <div class="champ">
                 <label for="plan-fenetre-debut">{{ t('ecran.agenda.fenetre') }}</label>
@@ -519,6 +527,8 @@ export class Agenda {
   protected readonly conflits = signal<readonly Conflit[]>([]);
   protected readonly bloquee = signal(false);
   protected readonly annonce = signal('');
+  /** Le lieu tiré du milieu de vie de l'usager choisi, au premier jour (addenda 1, Q15; ADR-0172). */
+  protected readonly lieuPropose = signal<LieuParDefaut | null>(null);
 
   protected saisie = Agenda.saisieVide();
   protected recherche = '';
@@ -594,6 +604,28 @@ export class Agenda {
     }
   }
 
+  /**
+   * Propose, pour l'usager choisi, l'adresse de son milieu de vie au premier jour : elle remplit le lieu s'il est vide
+   * ou s'il tenait la proposition précédente; un lieu saisi à la main reste tel quel, au cas par cas.
+   */
+  protected async proposerLeLieu(): Promise<void> {
+    const precedente = this.lieuPropose()?.adresse ?? null;
+    const usager = this.saisie.usager;
+    let propose: LieuParDefaut | null = null;
+    if (usager) {
+      try {
+        propose = await this.service.lieuParDefaut(usager, this.saisie.premierJour || undefined);
+      } catch {
+        // L'intercepteur l'a dit; le lieu reste à saisir.
+      }
+    }
+    const adresse = propose?.adresse ? propose : null;
+    if (!this.saisie.lieu || this.saisie.lieu === precedente) {
+      this.saisie.lieu = adresse?.adresse ?? '';
+    }
+    this.lieuPropose.set(adresse);
+  }
+
   protected estOuvert(occurrence: Occurrence, geste: Geste): boolean {
     const ouvert = this.ouvert();
     return ouvert !== null && ouvert.occurrence === occurrence.identifiant && ouvert.geste === geste;
@@ -622,6 +654,7 @@ export class Agenda {
     }), this.t('ecran.agenda.intervention-planifiee'), () => {
       this.planification.set(false);
       this.saisie = Agenda.saisieVide();
+      this.lieuPropose.set(null);
     });
   }
 

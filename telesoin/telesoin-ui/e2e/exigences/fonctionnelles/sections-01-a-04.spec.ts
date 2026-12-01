@@ -793,6 +793,31 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
     await verifierLEtat(page, cas, 'fiche sans santé');
   },
 
+  'EF-3.2-5': async (page, cas) => {
+    // Addenda no 1, réponse 15 (ADR-0172) : le milieu de vie au dossier, historisé, d'où la planification tire le lieu.
+    const milieu = page.getByRole('region', { name: 'Milieu de vie' });
+    await expect(milieu).toContainText(attendu(cas, 'domicile'));
+    await expect(milieu).toContainText(attendu(cas, 'adresseDomicile'));
+    await verifierLEtat(page, cas, 'milieu de vie au dossier');
+    await bouton(milieu, 'Déclarer un milieu de vie').click();
+    await bouton(milieu, 'Enregistrer le milieu de vie').click();
+    await expect(milieu.getByRole('alert')).toHaveText(refus(cas));
+    await verifierLEtat(page, cas, 'déclaration incomplète');
+    await milieu.getByLabel('Type de milieu').selectOption({ label: valeur(cas, 'type') });
+    await milieu.getByLabel('Ressource du répertoire des partenaires').selectOption({ label: valeur(cas, 'ressource') });
+    await expect(milieu.getByLabel("Adresse où l'on intervient")).toHaveValue(attendu(cas, 'adresseRessource'));
+    await milieu.getByLabel("Depuis le (premier jour où l'usager y vit)").fill(valeur(cas, 'depuis'));
+    await verifierLEtat(page, cas, 'déclaration remplie');
+    await bouton(milieu, 'Enregistrer le milieu de vie').click();
+    await expect(messages(page)).toContainText(attendu(cas, 'declare'));
+    const historique = milieu.getByRole('list', { name: 'Historique du milieu de vie' });
+    await expect(historique.getByRole('listitem').first()).toContainText(attendu(cas, 'enVigueur'));
+    await expect(historique.getByRole('listitem').first()).toContainText('En vigueur');
+    await expect(historique.getByRole('listitem').last()).toContainText(attendu(cas, 'domicile'));
+    await expect(historique.getByRole('listitem').last()).toContainText(/Du .+ au .+/);
+    await verifierLEtat(page, cas, 'milieu de vie déclaré');
+  },
+
   // 3.3 — Recherche
   'EF-3.3-1': async (page, cas) => {
     await ouvrirLaRechercheDetaillee(page, cas);

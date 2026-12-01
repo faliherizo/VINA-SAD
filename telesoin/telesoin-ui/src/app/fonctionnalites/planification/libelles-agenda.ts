@@ -31,6 +31,8 @@ export const LIBELLES_AGENDA = {
   'ecran.agenda.usager': 'Usager',
   'ecran.agenda.aucun-rencontre-ou-coordination': 'Aucun (rencontre ou coordination)',
   'ecran.agenda.lieu': 'Lieu',
+  'ecran.agenda.lieu-propose':
+    "Proposé d'après le milieu de vie de l'usager ({{milieu}}, depuis le {{depuis}}); modifiable au besoin.",
   'ecran.agenda.premier-jour': 'Premier jour',
   'ecran.agenda.fenetre': 'Fenêtre : de',
   'ecran.agenda.fenetre-2': 'Fenêtre : à',
