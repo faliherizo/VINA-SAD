@@ -378,7 +378,10 @@ class DestructionSurPostgresTest extends SurPostgresReel {
         // ne nomme aucun usager, reste.
         for (String table : java.util.List.of("mandat_partenaire", "mandat_message", "mandat_signalement",
                 "partage_piece_partenaire", "retrait_partage_piece", "service_declare_partenaire",
-                "decision_service_declare", "piece_deposee_partenaire", "decision_piece_deposee")) {
+                "decision_service_declare", "piece_deposee_partenaire", "decision_piece_deposee",
+                // Addenda 1, Q18 (222, ADR-0178) : partenaires nommés au plan, accès, lectures et retraits.
+                "partenaire_au_plan", "retrait_partenaire_au_plan", "acces_partenaire_au_plan",
+                "retrait_acces_partenaire_au_plan", "consultation_plan_partenaire")) {
             assertThat(lignes(table, "usager_id", vise)).as("mandat détruit, verrous compris : " + table).isZero();
             assertThat(lignes(table, "usager_id", garde)).as("celui d'un autre usager reste : " + table).isOne();
         }
@@ -834,6 +837,11 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         // Lot I4 (121) : pièces ouvertes aux partenaires et retraits; effacés avec l'établissement,
                         // ou avec l'usager qu'ils nomment.
                         "partage_piece_partenaire", "retrait_partage_piece",
+                        // Addenda 1, Q18 (222, ADR-0178) : partenaires nommés au plan, accès en lecture seule,
+                        // lectures au portail et retraits; effacés avec l'établissement, ou avec l'usager qu'ils
+                        // nomment.
+                        "partenaire_au_plan", "retrait_partenaire_au_plan", "acces_partenaire_au_plan",
+                        "retrait_acces_partenaire_au_plan", "consultation_plan_partenaire",
                         // Lot I5 (122) : services déclarés par les partenaires et décisions; effacés avec
                         // l'établissement, ou avec l'usager qu'ils nomment.
                         "service_declare_partenaire", "decision_service_declare",

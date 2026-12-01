@@ -90,4 +90,48 @@ class IsolementDesPartenairesArchitectureTest {
         return acces.getTarget().getOwner().isEquivalentTo(Role.class)
                 && acces.getTarget().getName().equals(Role.ROLE_TS_PARTENAIRE.name());
     }
+
+    /** Les appelants de chaque méthode de cette classe, par nom de méthode. */
+    private static Map<String, Set<String>> appelants(Class<?> classe) {
+        return CLASSES.get(classe).getMethodCallsToSelf().stream().collect(Collectors.groupingBy(
+                appel -> appel.getTarget().getName(), Collectors.mapping(appel -> appel.getOriginOwner().getName()
+                        .replaceAll("\\$.*", ""), Collectors.toCollection(TreeSet::new))));
+    }
+
+    @Test
+    @DisplayName("addenda 1, Q18 : les lectures du plan sans droit de la personne ne s'ouvrent qu'après l'accès vérifié")
+    void lecturesDuPortailGardees() {
+        Map<String, Set<String>> duPort = appelants(
+                ca.vinaitsolution.telesoin.domain.partenaire.PlansPourLesPartenaires.class);
+        Map<String, Set<String>> duModuleDesPlans = appelants(
+                ca.vinaitsolution.telesoin.application.plan.PlansOuvertsAuxPartenaires.class);
+
+        assertThat(duPort.getOrDefault("enVigueur", Set.of())).as("contenu du plan lu pour le portail")
+                .containsExactly("ca.vinaitsolution.telesoin.application.partenaire.LireLesPlansPartages");
+        assertThat(duPort.getOrDefault("decrit", Set.of())).as("description du plan sans droit de la personne")
+                .containsExactlyInAnyOrder("ca.vinaitsolution.telesoin.application.partenaire.LireLesPlansPartages",
+                        "ca.vinaitsolution.telesoin.application.partenaire.PartenairesDesPlansAuDossier");
+        assertThat(duModuleDesPlans.getOrDefault("pourLePortail", Set.of())).as("lecture du module des plans")
+                .containsExactly("ca.vinaitsolution.telesoin.PlansDuDossierPourLesPartenaires");
+    }
+
+    @Test
+    @DisplayName("addenda 1, Q18 : le portail lit le plan sans jamais l'écrire — ni plan, ni nomination, ni accès")
+    void portailEnLectureSeule() {
+        Set<String> gestes = CLASSES.get(ca.vinaitsolution.telesoin.application.partenaire.LireLesPlansPartages.class)
+                .getMethodCallsFromSelf().stream()
+                .filter(appel -> appel.getTargetOwner().isEquivalentTo(
+                        ca.vinaitsolution.telesoin.domain.partenaire.DepotPlansPartages.class))
+                .map(appel -> appel.getTarget().getName()).collect(Collectors.toCollection(TreeSet::new));
+        boolean ecritUnPlan = CLASSES.get(ca.vinaitsolution.telesoin.application.partenaire.LireLesPlansPartages.class)
+                .getDirectDependenciesFromSelf().stream()
+                .anyMatch(dependance -> dependance.getTargetClass().getPackageName()
+                        .startsWith("ca.vinaitsolution.telesoin.domain.plan")
+                        || dependance.getTargetClass().getPackageName()
+                        .startsWith("ca.vinaitsolution.telesoin.application.plan"));
+
+        assertThat(gestes).as("seule la trace de la lecture s'écrit").containsExactlyInAnyOrder("acces",
+                "accesDuPartenaire", "nomination", "consigner");
+        assertThat(ecritUnPlan).as("le portail ne touche pas au module des plans").isFalse();
+    }
 }

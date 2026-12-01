@@ -102,8 +102,12 @@ class ReglesDesTypesSurPostgresTest extends SurPostgresReel {
         ContexteAutorisation contexte = new ContexteAutorisation("admin", ici, Set.of(), Set.of());
         ReglesDuTypeDePartenaire toutes = regles.enVigueur(contexte, new IdentifiantValeur(ouvert)).orElseThrow()
                 .regles();
-        assertThat(toutes.fonctions()).containsExactlyInAnyOrder(FonctionDuPortail.values());
-        assertThat(toutes.renseignements()).containsExactlyInAnyOrder(RenseignementDuDossier.values());
+        // La reprise (192) rend ce que le portail offrait alors; les plans partagés (ADR-0178), venus après, ne s'ouvrent
+        // que par un geste de l'administration : refus par défaut.
+        assertThat(toutes.fonctions()).containsExactlyInAnyOrderElementsOf(
+                EnumSet.complementOf(EnumSet.of(FonctionDuPortail.PLANS_PARTAGES)));
+        assertThat(toutes.renseignements()).containsExactlyInAnyOrderElementsOf(
+                EnumSet.complementOf(EnumSet.of(RenseignementDuDossier.PLAN_COMPLET)));
         assertThat(toutes.piecesVisibles()).extracting(IdentifiantValeur::valeur)
                 .containsExactlyInAnyOrderElementsOf(actives).doesNotContain(inactive);
         assertThat(toutes.piecesDeposables()).isEqualTo(toutes.piecesVisibles());
@@ -117,8 +121,8 @@ class ReglesDesTypesSurPostgresTest extends SurPostgresReel {
             assertThat(plage.fin()).isEqualTo(LocalTime.of(23, 59));
         });
         assertThat(regles.enVigueur(contexte, new IdentifiantValeur(sansConfirmation)).orElseThrow().regles()
-                .fonctions()).hasSize(FonctionDuPortail.values().length - 1)
-                .doesNotContain(FonctionDuPortail.CONFIRMATION_DES_SERVICES);
+                .fonctions()).hasSize(FonctionDuPortail.values().length - 2)
+                .doesNotContain(FonctionDuPortail.CONFIRMATION_DES_SERVICES, FonctionDuPortail.PLANS_PARTAGES);
         VersionDesReglesDuType fermee = regles.enVigueur(contexte, new IdentifiantValeur(ferme)).orElseThrow();
         assertThat(fermee.regles().ouvreLePortail()).isFalse();
         assertThat(fermee.signature().par()).isEqualTo("plateforme");

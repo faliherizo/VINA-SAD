@@ -321,6 +321,9 @@ class LecturesJournaliseesArchitectureTest {
             Map.entry("InterventionsAuDossier.estLisible", GARDE + ARCHIVAGE),
             Map.entry("NotesAuDossier.estLisible", GARDE + ARCHIVAGE),
             Map.entry("PlansAuDossier.estLisible", GARDE + ARCHIVAGE),
+            // ADR-0178 : la garde des partenaires des plans au dossier, et celle qu'elle emprunte au module des plans.
+            Map.entry("PartenairesDesPlansAuDossier.estLisible", GARDE + ARCHIVAGE),
+            Map.entry("PlansOuvertsAuxPartenaires.plansLisibles", GARDE + ARCHIVAGE),
             Map.entry("ConsignesEnVigueurDeLaFiche.de", "consignes en vigueur lues par la chronologie" + ARCHIVAGE),
             Map.entry("GererLesConsignesDeSecurite.enVigueurPour", "consignes en vigueur lues par la chronologie"
                     + ARCHIVAGE),

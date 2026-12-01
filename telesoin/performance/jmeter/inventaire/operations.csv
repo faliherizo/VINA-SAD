@@ -386,6 +386,11 @@ POST,/api/parc/{numeroDeSerie}/recuperation,ecriture,SLO-4,parc,donnee-creee-par
 POST,/api/parc/{numeroDeSerie}/remise-en-stock,ecriture,SLO-4,parc,donnee-creee-par-le-plan
 GET,/api/partenaires,lecture,SLO-3,partenaires,identifiants-recenses
 POST,/api/partenaires,ecriture,SLO-4,partenaires,creation
+GET,/api/partenaires-des-plans/usagers/{usager}/plans/{plan},lecture,SLO-3,partenaires-des-plans,identifiants-recenses
+POST,/api/partenaires-des-plans/usagers/{usager}/plans/{plan},ecriture,SLO-4,partenaires-des-plans,cible-inexistante
+POST,/api/partenaires-des-plans/usagers/{usager}/plans/{plan}/acces/{acces}/retrait,ecriture,SLO-4,partenaires-des-plans,cible-inexistante
+POST,/api/partenaires-des-plans/usagers/{usager}/plans/{plan}/nominations/{nomination}/acces,ecriture,SLO-4,partenaires-des-plans,cible-inexistante
+POST,/api/partenaires-des-plans/usagers/{usager}/plans/{plan}/nominations/{nomination}/retrait,ecriture,SLO-4,partenaires-des-plans,cible-inexistante
 GET,/api/partenaires/{partenaire},lecture,SLO-3,partenaires,identifiants-recenses
 POST,/api/partenaires/{partenaire}/comptes,ecriture,SLO-4,partenaires,donnee-creee-par-le-plan
 POST,/api/partenaires/{partenaire}/comptes/{rattachement}/retrait,ecriture,SLO-4,partenaires,donnee-creee-par-le-plan
@@ -452,6 +457,8 @@ POST,/api/portail-partenaire/orientations/{orientation}/reponse,ecriture,SLO-4,p
 GET,/api/portail-partenaire/pieces,lecture,SLO-3,pieces-partagees,identifiants-recenses
 GET,/api/portail-partenaire/pieces-deposees,lecture,SLO-3,pieces-deposees,identifiants-recenses
 GET,/api/portail-partenaire/pieces/{partage}/contenu,export,SLO-13,pieces-partagees,identifiants-recenses
+GET,/api/portail-partenaire/plans,lecture,SLO-3,partenaires-des-plans,identifiants-recenses
+GET,/api/portail-partenaire/plans/{acces},lecture,SLO-3,partenaires-des-plans,identifiants-recenses
 GET,/api/portail-partenaire/services-declares,lecture,SLO-3,services-declares,identifiants-recenses
 GET,/api/profils/moi,lecture,SLO-3,profil,identifiants-recenses
 PUT,/api/profils/moi,ecriture,SLO-4,profil,refus-de-validation

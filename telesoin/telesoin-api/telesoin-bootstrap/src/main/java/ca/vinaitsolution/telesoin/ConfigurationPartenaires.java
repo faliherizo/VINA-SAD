@@ -6,7 +6,10 @@ import ca.vinaitsolution.telesoin.application.partenaire.AdministrerLesReglesDes
 import ca.vinaitsolution.telesoin.application.partenaire.DisponibilitesDesPartenaires;
 import ca.vinaitsolution.telesoin.application.partenaire.GererLeRepertoireDesPartenaires;
 import ca.vinaitsolution.telesoin.application.partenaire.InviterLesPartenaires;
+import ca.vinaitsolution.telesoin.application.partenaire.LireLesPlansPartages;
 import ca.vinaitsolution.telesoin.application.partenaire.PartagerLesPieces;
+import ca.vinaitsolution.telesoin.application.partenaire.PartagerLesPlans;
+import ca.vinaitsolution.telesoin.application.partenaire.PartenairesDesPlansAuDossier;
 import ca.vinaitsolution.telesoin.application.partenaire.PartenairesPourLesAutresModules;
 import ca.vinaitsolution.telesoin.application.partenaire.PiecesDeposeesParLesPartenaires;
 import ca.vinaitsolution.telesoin.application.partenaire.PortailDuPartenaire;
@@ -37,9 +40,11 @@ import ca.vinaitsolution.telesoin.domain.partenaire.DepotMandats;
 import ca.vinaitsolution.telesoin.domain.partenaire.DepotPartagesDePieces;
 import ca.vinaitsolution.telesoin.domain.partenaire.DepotPartenaires;
 import ca.vinaitsolution.telesoin.domain.partenaire.DepotPiecesDeposees;
+import ca.vinaitsolution.telesoin.domain.partenaire.DepotPlansPartages;
 import ca.vinaitsolution.telesoin.domain.partenaire.DepotReglesDesTypes;
 import ca.vinaitsolution.telesoin.domain.partenaire.DepotServicesDeclares;
 import ca.vinaitsolution.telesoin.domain.partenaire.Mandat;
+import ca.vinaitsolution.telesoin.domain.partenaire.PlansPourLesPartenaires;
 import ca.vinaitsolution.telesoin.domain.partenaire.SecondsFacteursDesComptes;
 import ca.vinaitsolution.telesoin.domain.partenaire.ServicesRendusDesServicesDeclares;
 import ca.vinaitsolution.telesoin.domain.piecejointe.DepotPiecesJointes;
@@ -127,6 +132,25 @@ public class ConfigurationPartenaires {
                                                ConsulterLesReferentiels referentiels) {
         return new PartagerLesPieces(sources, partages, new PiecesDuDossierPourLesPartenaires(
                 new PiecesDuDossierPourLesPartenaires.Stockage(pieces, entrepot, chiffrement), referentiels));
+    }
+
+    /** Les partenaires nommés aux plans et leur accès en lecture seule, côté établissement (addenda 1, Q18; ADR-0178). */
+    @Bean
+    public PartagerLesPlans partagerLesPlans(DepotPlansPartages depot, PlansPourLesPartenaires plans) {
+        return new PartagerLesPlans(sources, depot, plans);
+    }
+
+    /** Les partenaires des plans d'un usager, dans la chronologie et l'export du dossier (ADR-0178). */
+    @Bean
+    public PartenairesDesPlansAuDossier partenairesDesPlansAuDossier(DepotPlansPartages depot,
+                                                                     PlansPourLesPartenaires plans) {
+        return new PartenairesDesPlansAuDossier(sources, depot, plans);
+    }
+
+    /** Les plans ouverts au partenaire, lus en lecture seule depuis son portail (addenda 1, Q18; ADR-0178). */
+    @Bean
+    public LireLesPlansPartages lireLesPlansPartages(DepotPlansPartages depot, PlansPourLesPartenaires plans) {
+        return new LireLesPlansPartages(sources, depot, plans);
     }
 
     /** Les services rendus hors plan, déclarés par les partenaires (critère 8.5, ADR-0081). */

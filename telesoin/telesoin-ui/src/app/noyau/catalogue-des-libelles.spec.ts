@@ -120,6 +120,8 @@ import { LIBELLES_DU_PORTAIL_PARTENAIRE } from '../fonctionnalites/partenaires/l
 import { LIBELLES_MANDATS_DES_PARTENAIRES } from '../fonctionnalites/partenaires/libelles-mandats-des-partenaires';
 import { LIBELLES_PIECES_DEPOSEES } from '../fonctionnalites/partenaires/libelles-pieces-deposees';
 import { LIBELLES_PIECES_PARTAGEES } from '../fonctionnalites/partenaires/libelles-pieces-partagees';
+import { LIBELLES_PARTENAIRES_DU_PLAN } from '../fonctionnalites/partenaires/libelles-partenaires-du-plan';
+import { LIBELLES_PLANS_PARTAGES } from '../fonctionnalites/partenaires/libelles-plans-partages';
 import { LIBELLES_REFUS_DE_PARTENAIRE } from '../fonctionnalites/partenaires/libelles-refus-de-partenaire';
 import { LIBELLES_REGLES_DES_TYPES_DE_PARTENAIRES } from '../fonctionnalites/partenaires/libelles-regles-des-types-de-partenaires';
 import { LIBELLES_REPERTOIRE_DES_PARTENAIRES } from '../fonctionnalites/partenaires/libelles-repertoire-des-partenaires';
@@ -353,6 +355,8 @@ describe('Catalogue des libellés livrés', () => {
     LIBELLES_MANDATS_DES_PARTENAIRES,
     LIBELLES_PIECES_DEPOSEES,
     LIBELLES_PIECES_PARTAGEES,
+    LIBELLES_PARTENAIRES_DU_PLAN,
+    LIBELLES_PLANS_PARTAGES,
     LIBELLES_REFUS_DE_PARTENAIRE,
     LIBELLES_REGLES_DES_TYPES_DE_PARTENAIRES,
     LIBELLES_REPERTOIRE_DES_PARTENAIRES,

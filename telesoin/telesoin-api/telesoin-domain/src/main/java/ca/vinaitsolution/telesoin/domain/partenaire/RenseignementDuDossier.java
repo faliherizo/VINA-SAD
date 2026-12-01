@@ -18,5 +18,11 @@ public enum RenseignementDuDossier {
     MOTIF_DE_L_ORIENTATION,
 
     /** L'échéance de la demande. */
-    ECHEANCE
+    ECHEANCE,
+
+    /**
+     * Les éléments d'un plan partagé que portent d'autres que le partenaire (addenda 1, Q18; ADR-0178). Sans lui, le
+     * partenaire ne lit que les éléments dont il est l'un des responsables, quelle que soit la portée de l'accès.
+     */
+    PLAN_COMPLET
 }

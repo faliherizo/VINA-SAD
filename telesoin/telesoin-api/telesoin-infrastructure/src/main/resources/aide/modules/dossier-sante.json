@@ -41,6 +41,10 @@
         {
           "titre": "Importer et activer un gabarit",
           "texte": "Le pilotage clinique trouve, sous le ciblage, « Gabarits de plan ». Choisissez un fichier de gabarit (JSON) — les gabarits de départ du PTI de l'OIIQ et des PII et PSI ministériels sont fournis avec la solution, à confirmer par votre organisme : l'aperçu montre ses rubriques, ses champs, leurs obligations et la version qu'il remplacerait, sans rien enregistrer. « Importer cette version » l'ajoute à la liste; une version importée ne change plus. Puis, sous « Gabarit suivi par chaque type », choisissez le type et la version, et « Enregistrer » : les plans ouverts ensuite la suivront. « Forme libre » rend le type à son formulaire habituel. Rien n'est imposé : sans gabarit activé, un type reste en forme libre."
+        },
+        {
+          "titre": "Partenaires externes du plan (PSI)",
+          "texte": "Un plan d'un type intersectoriel — le PSI, ou tout type que l'établissement règle ainsi — montre, sous le plan, la carte « Partenaires externes du plan ». « Nommer un partenaire » : un partenaire actif du répertoire, son rôle au plan et, au besoin, la personne-ressource — un compte rattaché au partenaire, à qui seul l'accès s'ouvrira. Nommer documente le plan; rien n'est ouvert au partenaire. « Ouvrir en lecture seule » : ce qu'il lit — les éléments dont il est responsable, ou le plan complet si les règles de son type le permettent — et le dernier jour de l'accès, au plus un an après; un seul accès en vigueur à la fois. Il lit alors la version en vigueur depuis son portail, sans pouvoir rien y écrire, tant que l'usager admet le partage avec les partenaires. « Retirer l'accès » ou « Retirer du plan », avec un motif : rien ne s'efface, le retrait s'ajoute, et retirer le partenaire retire aussi son accès. « Lectures au portail » liste chaque lecture du plan par un partenaire : quand, qui, quelle version. La carte se lit par qui consulte les plans; on y nomme et on y ouvre l'accès quand on rédige les plans."
         }
       ]
     },

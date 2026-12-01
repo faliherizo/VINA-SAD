@@ -1304,6 +1304,34 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
     await verifierLEtat(page, cas, 'gabarit activé pour le type');
   },
 
+  'EF-4.2-7': async (page, cas) => {
+    await bouton(page, 'Voir les plans de Boucher, Sophie').click();
+    await bouton(page, 'Ouvrir un plan').click();
+    await page.getByLabel('Type de plan').selectOption({ label: valeur(cas, 'psi') });
+    await page.getByLabel('Titre du plan').fill(valeur(cas, 'titre'));
+    await page.getByLabel('Problématique').fill(valeur(cas, 'problematique'));
+    await page.getByLabel('Objectif', { exact: true }).fill(valeur(cas, 'objectif'));
+    await page.getByLabel('Moyens et interventions').fill(valeur(cas, 'moyens'));
+    await page.getByLabel('Ajouter : sorte de responsable').selectOption({ label: 'Partenaire (hors établissement)' });
+    await page.getByLabel('Nom du partenaire').fill(valeur(cas, 'responsable'));
+    await bouton(page, 'Ajouter le responsable à l’élément 1').click();
+    await bouton(page, 'Enregistrer').click();
+    const carte = page.getByRole('region', { name: attendu(cas, 'carte') });
+    await expect(carte).toContainText(attendu(cas, 'rienDOuvert'));
+    await expect(carte).toContainText(attendu(cas, 'lectures'));
+    await verifierLEtat(page, cas, 'aucun partenaire nommé');
+    await carte.getByLabel('Partenaire du répertoire').selectOption({ label: valeur(cas, 'partenaire') });
+    await carte.getByLabel('Rôle au plan').fill(valeur(cas, 'role'));
+    await bouton(carte, 'Nommer au plan').click();
+    await expect(carte).toContainText(attendu(cas, 'nomme'));
+    await expect(carte).toContainText(attendu(cas, 'aucunAcces'));
+    await verifierLEtat(page, cas, 'partenaire nommé, rien d’ouvert');
+    await carte.getByLabel('Dernier jour de l’accès').fill(valeur(cas, 'fin'));
+    await bouton(carte, 'Ouvrir en lecture seule').click();
+    await expect(carte.getByText(attendu(cas, 'ouvert'), { exact: true })).toBeVisible();
+    await verifierLEtat(page, cas, 'accès en lecture seule ouvert');
+  },
+
   // 4.3 — Formulaires configurables
   'EF-4.3-1': async (page, cas) => {
     await ouvrirLeQuestionnaire(page, cas);

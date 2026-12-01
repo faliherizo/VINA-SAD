@@ -8,6 +8,7 @@ import { Notifications } from '../../noyau/notifications';
 import { DisponibilitesDuPartenaire } from './disponibilites-du-partenaire';
 import { PiecesDeposees } from './pieces-deposees';
 import { PiecesPartagees } from './pieces-partagees';
+import { PlansPartages } from './plans-partages';
 import { ServicesDeclares } from './services-declares';
 import { STYLES_DES_HORAIRES } from '../horaires/styles-horaires';
 import { LIBELLES_REFUS_DE_PARTENAIRE } from './libelles-refus-de-partenaire';
@@ -30,7 +31,7 @@ interface Geste {
 @Component({
   selector: 'ts-portail-partenaire',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AnnonceDuRefus, DisponibilitesDuPartenaire, FormsModule, PiecesDeposees, PiecesPartagees, ServicesDeclares, NgTemplateOutlet,
+  imports: [AnnonceDuRefus, DisponibilitesDuPartenaire, FormsModule, PiecesDeposees, PiecesPartagees, PlansPartages, ServicesDeclares, NgTemplateOutlet,
     RouterLink],
   styles: [
     STYLES_DES_HORAIRES,
@@ -92,6 +93,9 @@ interface Geste {
       }
       @if (ouvre('PIECES_PARTAGEES')) {
         <ts-pieces-partagees mode="portail" />
+      }
+      @if (ouvre('PLANS_PARTAGES')) {
+        <ts-plans-partages />
       }
 
       <section class="ts-carte" aria-labelledby="titre-avis">

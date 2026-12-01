@@ -651,6 +651,18 @@ public enum ActeJournalise {
     CONSULTER_LES_REGLES_DES_TYPES_DE_PARTENAIRES("Consultation des règles par type de prestataire", false),
     PUBLIER_LES_REGLES_D_UN_TYPE_DE_PARTENAIRE("Nouvelle version des règles d'un type de prestataire, motif à "
             + "l'appui", false),
+    /*
+     * Addenda 1, Q18 (ADR-0178) : partenaires externes nommés au plan d'un usager, accès en lecture seule et lectures
+     * du plan depuis le portail. Ils nomment un usager et son plan : actes cliniques.
+     */
+    CONSULTER_LES_PARTENAIRES_D_UN_PLAN("Consultation des partenaires nommés à un plan, de leurs accès et lectures",
+            true),
+    NOMMER_UN_PARTENAIRE_AU_PLAN("Partenaire externe nommé au plan d'un usager, avec son rôle", true),
+    RETIRER_UN_PARTENAIRE_DU_PLAN("Partenaire retiré du plan d'un usager, avec ses accès, motif à l'appui", true),
+    OUVRIR_UN_PLAN_A_UN_PARTENAIRE("Accès en lecture seule au plan accordé à un partenaire nommé, jusqu'à une date",
+            true),
+    RETIRER_L_ACCES_D_UN_PARTENAIRE_AU_PLAN("Accès d'un partenaire au plan retiré, motif à l'appui", true),
+    CONSULTER_UN_PLAN_PARTAGE("Plan d'un usager lu en lecture seule par un partenaire, depuis son portail", true),
 
     /*
      * Continuité des suivis (critères 2.7, 5.5, 5.11 et 5.12 du Devis, ADR-0044) : remplacements,

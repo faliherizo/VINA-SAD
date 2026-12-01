@@ -93,6 +93,8 @@ class ListesMetierArchitectureTest {
                     + "occurrence lue par la règle de l'état dérivé (critère 5.6)"),
             // ADR-0047 : le côté d'un message et la nature d'un avis sont lus par le code; les types de
             // partenaires et les natures de signalement sont des référentiels de l'établissement.
+            Map.entry("partenaire/PorteeDeLaLecture", "portées qu'un accès en lecture au plan sait appliquer : les éléments"
+                    + " qui concernent le partenaire, ou le plan complet si son type le montre (ADR-0178)"),
             Map.entry("partenaire/CoteDeLEchange", "côté de l'auteur d'un message sur un mandat : établissement ou"
                     + " partenaire, lu pour dire à chacun ce qui lui est adressé"),
             Map.entry("partenaire/NatureDAvis", "faits que le portail reconnaît et date pour aviser le partenaire"
@@ -338,6 +340,8 @@ class ListesMetierArchitectureTest {
                     + "cycle de vie configuré par l'établissement (DYN-08, ADR-0029)"),
             Map.entry("demande/StatutDOrientation", "proposée puis une réponse unique, dont l'acceptation seule "
                     + "change l'équipe de la demande (ADR-0029)"),
+            Map.entry("partenaire/EtatDeLAccesAuPlan", "états qu'un accès au plan reçoit du calcul : en vigueur, échu à"
+                    + " sa date de fin, retiré (ADR-0178)"),
             Map.entry("partenaire/StatutDuPartenaire", "actif ou suspendu, en versions de la fiche : la suspension"
                     + " ferme le portail et les orientations (ADR-0047)"),
             Map.entry("tenant/EtatDuTenant", "US-208 — cycle de vie plateforme (DYN-SA-02)"),

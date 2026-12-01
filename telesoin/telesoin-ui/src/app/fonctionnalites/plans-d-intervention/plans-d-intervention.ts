@@ -8,6 +8,7 @@ import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
 import { Notifications } from '../../noyau/notifications';
 import { aUnePageSuivante, accumuler } from '../../partage/modeles-pagination';
 import { PanneauDeSignature } from '../../partage/panneau-de-signature';
+import { PartenairesDuPlan } from '../partenaires/partenaires-du-plan';
 import { refusEnClair } from '../../partage/refus-en-clair';
 import { CiblageDesTypesDePlan } from './ciblage-des-types-de-plan';
 import { GabaritsDePlan } from './gabarits-de-plan';
@@ -73,7 +74,7 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
   selector: 'ts-plans-d-intervention',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [AnnonceDuRefus, CiblageDesTypesDePlan, DateRegionale, FormsModule, GabaritsDePlan, LectureDesRegistres,
-    NgTemplateOutlet, PanneauDeSignature, RegistresDuPlan, RouterLink],
+    NgTemplateOutlet, PanneauDeSignature, PartenairesDuPlan, RegistresDuPlan, RouterLink],
   styles: `
     .ts-carte + .ts-carte {
       margin-top: var(--ts-espace-5);
@@ -634,6 +635,11 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
           }
         </div>
       </section>
+      @if (lu.type.intersectoriel) {
+        @if (choisi(); as usager) {
+          <ts-partenaires-du-plan [usager]="usager.identifiant" [plan]="lu.identifiant" [peutRediger]="peutRediger()" />
+        }
+      }
     }
 
     @if (peutCibler()) {
