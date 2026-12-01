@@ -134,7 +134,8 @@ public class EtapesDeLaPlanification {
                             public boolean planDe(ContexteAutorisation contexte, UUID plan, IdentifiantUsager usager) {
                                 return false;
                             }
-                        }, (contexte, lesUsagers) -> java.util.Map.of()));
+                        }, (contexte, lesUsagers) -> java.util.Map.of(),
+                        (contexte, vise, jour) -> java.util.Optional.empty()));
         planifier = new PlanifierLesInterventions(sources);
         assigner = new AssignerLesIntervenants(sources);
         agenda = new ConsulterLAgenda(sources);

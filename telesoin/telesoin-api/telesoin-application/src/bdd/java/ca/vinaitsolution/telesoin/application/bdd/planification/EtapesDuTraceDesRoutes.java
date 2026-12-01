@@ -138,7 +138,7 @@ public class EtapesDuTraceDesRoutes {
                         (contexte, lesUsagers) -> Map.of()),
                 new SourcesDeLaPlanification.Dossiers(usagers,
                         PorteesDEssai.duDossier(new DepotsEnMemoire.Consentements(), horloge), aucunRattachement(),
-                        (contexte, lesUsagers) -> Map.of()));
+                        (contexte, lesUsagers) -> Map.of(), (contexte, vise, jour) -> java.util.Optional.empty()));
         planifier = new PlanifierLesInterventions(sources);
         router = new PlanifierLesRoutes(sources, new PlanifierLesRoutes.Moteurs(this::geocoder, itineraires,
                 RoutesEnMemoire::glouton, itineraires), new PlanifierLesRoutes.Registres(lieux,

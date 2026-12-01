@@ -54,6 +54,7 @@ import ca.vinaitsolution.telesoin.domain.route.DepotRoutes;
 import ca.vinaitsolution.telesoin.domain.usager.ConsignesEnVigueur;
 import ca.vinaitsolution.telesoin.domain.usager.ConsignesExigeantDeuxIntervenants;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
+import ca.vinaitsolution.telesoin.domain.usager.MilieuxDeVieEnVigueur;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
@@ -84,14 +85,14 @@ public class ConfigurationPlanification {
                                       DepotAttributionsDeRoles attributions, DepotComptes comptes,
                                       DepotUsagers usagers, PorteeDAccesAuDossier portee,
                                       RattachementsDeLUsager rattachements, ConsignesEnVigueur consignes,
-                                      ConsignesExigeantDeuxIntervenants exigences,
+                                      ConsignesExigeantDeuxIntervenants exigences, MilieuxDeVieEnVigueur milieux,
                                       DepotContinuite depotContinuite,
                                       List<ChargeDUnAutreModule> autresCharges, TransactionUnique transaction) {
         this.sources = new SourcesDeLaPlanification(interventions, competences, organisation, referentiels, parametres,
                 UUID::randomUUID, new SourcesDeLaPlanification.Controles(disponibilites,
                 new PermissionsConnuesDesComptes(roles, attributions, comptes),
                 RegleDesConflitsDeLEtablissement.selon(parametres), exigences),
-                new SourcesDeLaPlanification.Dossiers(usagers, portee, rattachements, consignes));
+                new SourcesDeLaPlanification.Dossiers(usagers, portee, rattachements, consignes, milieux));
         this.continuite = new SourcesDeLaContinuite(depotContinuite, autresCharges, transaction);
     }
 

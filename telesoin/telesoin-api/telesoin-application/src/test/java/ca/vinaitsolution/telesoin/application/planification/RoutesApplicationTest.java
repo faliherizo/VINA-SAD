@@ -173,7 +173,8 @@ class RoutesApplicationTest {
                     }
                 }, (contexte, lesUsagers) -> lesUsagers.stream().collect(java.util.stream.Collectors.toMap(
                         usager -> usager, usager -> List.of(new ConsigneSignalee("Risque au domicile",
-                                "Chien non attaché : sonner et attendre"))))));
+                                "Chien non attaché : sonner et attendre")))),
+                (contexte, vise, jour) -> java.util.Optional.empty()));
         planifier = new PlanifierLesInterventions(sources);
         router = new PlanifierLesRoutes(sources, new PlanifierLesRoutes.Moteurs(adresse -> {
             geocodees.add(adresse);

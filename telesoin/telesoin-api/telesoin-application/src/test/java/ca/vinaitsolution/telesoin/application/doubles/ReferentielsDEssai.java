@@ -121,7 +121,9 @@ public final class ReferentielsDEssai implements DepotReferentiels {
                     .valeurs(SemenceDeValeur.de("RISQUE_AU_DOMICILE", "Risque au domicile")
                                     .avec(ReferentielsDeLaFiche.ATTRIBUT_EXIGE_DEUX_INTERVENANTS, "false"),
                             SemenceDeValeur.de("INTERVENTION_A_DEUX", "Intervention à deux")
-                                    .avec(ReferentielsDeLaFiche.ATTRIBUT_EXIGE_DEUX_INTERVENANTS, "true")));
+                                    .avec(ReferentielsDeLaFiche.ATTRIBUT_EXIGE_DEUX_INTERVENANTS, "true")),
+            // Milieu de vie (ADR-0172) : la déclaration même de la production.
+            ReferentielsDeLaFiche.milieuDeVie());
 
     /* Demandes de services (ADR-0029) : mêmes codes et mêmes attributs que la semence de production. */
     private static final List<TypeDeReferentiel> DEMANDES = List.of(
@@ -270,7 +272,7 @@ public final class ReferentielsDEssai implements DepotReferentiels {
                         .avecReferentiels(Consentement.REFERENTIEL_DU_TYPE_DE_BENEFICIAIRE, ReferentielsDeLaFiche.LANGUE,
                                 ReferentielsDeLaFiche.TYPE_D_ADRESSE, ReferentielsDeLaFiche.LIEN_AVEC_L_USAGER,
                                 ReferentielsDeLaFiche.ROLE_DE_PERSONNE_RESSOURCE, ReferentielsDeLaFiche.SYSTEME_SOURCE,
-                                ReferentielsDeLaFiche.CATEGORIE_DE_CONSIGNE,
+                                ReferentielsDeLaFiche.CATEGORIE_DE_CONSIGNE, ReferentielsDeLaFiche.MILIEU_DE_VIE,
                                 FinaliteDeConsentement.REFERENTIEL, FinaliteDeConsentement.REFERENTIEL_DU_MOYEN),
                 DescripteurDeModule.declarer("organisation", "1", Set.of(), Set.of("organisation"), false)
                         .avecReferentiels(ReferentielsDeLOrganisation.PROGRAMME,

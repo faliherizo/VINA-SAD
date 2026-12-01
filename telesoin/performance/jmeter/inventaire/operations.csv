@@ -420,6 +420,7 @@ POST,/api/planification/suspensions/{suspension}/reprise,ecriture,SLO-4,continui
 GET,/api/planification/transferts,lecture,SLO-3,continuite,identifiants-recenses
 POST,/api/planification/transferts,ecriture,SLO-4,continuite,creation
 POST,/api/planification/transferts/apercu,ecriture,SLO-4,continuite,creation
+GET,/api/planification/usagers/{usager}/lieu-par-defaut,lecture,SLO-3,planification,identifiants-recenses
 GET,/api/planification/usagers/{usager}/suspensions,lecture,SLO-3,continuite,identifiants-recenses
 POST,/api/planification/usagers/{usager}/suspensions,ecriture,SLO-4,continuite,creation
 GET,/api/plans-d-intervention/ciblages,lecture,SLO-3,plans-d-intervention,identifiants-recenses
@@ -547,6 +548,8 @@ PUT,/api/registre-usagers/{identifiant}/fiche,ecriture,SLO-4,fiche-usager,donnee
 GET,/api/registre-usagers/{identifiant}/fiche/historique,lecture,SLO-3,fiche-usager,identifiants-recenses
 GET,/api/registre-usagers/{identifiant}/mes-consentements,lecture,SLO-3,consentements-par-finalite,identifiants-recenses
 POST,/api/registre-usagers/{identifiant}/mes-consentements,ecriture,SLO-4,consentements-par-finalite,creation
+GET,/api/registre-usagers/{identifiant}/milieux-de-vie,lecture,SLO-3,milieu-de-vie,identifiants-recenses
+POST,/api/registre-usagers/{identifiant}/milieux-de-vie,ecriture,SLO-4,milieu-de-vie,creation
 PUT,/api/registre-usagers/{identifiant}/rattachement,ecriture,SLO-4,rattachements-des-usagers,donnee-creee-par-le-plan
 GET,/api/sante/volets-permis,lecture,SLO-3,volets-permis,identifiants-recenses
 GET,/api/second-facteur,authentification,SLO-14,second-facteur,identifiants-recenses

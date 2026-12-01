@@ -21,6 +21,7 @@ import ca.vinaitsolution.telesoin.domain.planification.RattachementsDeLUsager;
 import ca.vinaitsolution.telesoin.domain.planification.ReferentielsDeLaPlanification;
 import ca.vinaitsolution.telesoin.domain.planification.RegleDeRecurrence;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import ca.vinaitsolution.telesoin.domain.usager.MilieuxDeVieEnVigueur.LieuDeVie;
 import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -39,6 +40,9 @@ import java.util.stream.Collectors;
  * priorité et compétences requises sont des valeurs actives des référentiels de l'établissement; la
  * demande ou le plan auquel l'intervention se rattache doivent être ceux de l'usager. Les occurrences sont
  * toutes matérialisées, au fuseau de l'établissement.
+ *
+ * <p>Le lieu d'une intervention auprès d'un usager est, par défaut, l'adresse du milieu où il vit au premier jour
+ * (addenda 1, Q15; ADR-0172) : le lieu saisi l'emporte, au cas par cas — un rendez-vous au point de service, un appel.
  */
 public class PlanifierLesInterventions {
 
@@ -53,6 +57,16 @@ public class PlanifierLesInterventions {
                                        String lieu, Integer dureeMinutes, LocalTime fenetreDebut,
                                        LocalTime fenetreFin, LocalDate premierJour, CommandeRecurrence recurrence,
                                        List<UUID> competences, UUID demande, UUID plan) {
+    }
+
+    /**
+     * Le lieu d'intervention par défaut d'un usager à un jour : l'adresse de son milieu de vie, ou rien s'il n'en a
+     * pas de déclaré ce jour-là.
+     *
+     * @param milieu le milieu en clair : type, ressource et précision
+     * @param depuis le premier jour où l'usager vit dans ce milieu
+     */
+    public record VueLieuParDefaut(String usager, LocalDate jour, String milieu, String adresse, LocalDate depuis) {
     }
 
     /** Une règle bornée : une date de fin ou un nombre d'occurrences. */
@@ -72,7 +86,8 @@ public class PlanifierLesInterventions {
         usager.ifPresent(vise -> acces.exigerLUsager(contexte, vise, AccesALaPlanification.PLANIFIER));
         Rattachement rattachement = rattachement(contexte, commande, usager);
         InterventionPlanifiee intervention = new InterventionPlanifiee(acces.nouvelIdentifiant(),
-                contexte.etablissement(), equipe.identifiant(), usager, caracteristiques(contexte, commande),
+                contexte.etablissement(), equipe.identifiant(), usager,
+                caracteristiques(contexte, commande, lieu(contexte, commande, usager)),
                 commande.premierJour(), Optional.ofNullable(commande.recurrence()).map(PlanifierLesInterventions::regle),
                 rattachement, contexte.identifiantUtilisateur(), acces.horloge(contexte).instant());
         intervention.exigerAVenir(acces.aujourdHui(contexte));
@@ -83,6 +98,24 @@ public class PlanifierLesInterventions {
         return new VueIntervention(intervention.identifiant().toString(),
                 intervention.recurrence().map(LectureDeLAgenda::recurrenceEnClair).orElse("Intervention unique"),
                 intervention.recurrence().map(RegleDeRecurrence::rfc5545).orElse(null), lecture.vues(occurrences));
+    }
+
+    /**
+     * Le lieu par défaut d'une intervention auprès de cet usager, au jour donné — aujourd'hui s'il n'est pas dit —,
+     * pour que l'écran de planification le propose avant qu'on le modifie au besoin.
+     */
+    @Journalise(ActeJournalise.CONSULTER_LE_MILIEU_DE_VIE)
+    public VueLieuParDefaut lieuParDefaut(ContexteAutorisation contexte, UUID usager, LocalDate jour) {
+        AccesALaPlanification.exigerLaPlanification(contexte);
+        IdentifiantUsager vise = new IdentifiantUsager(usager);
+        acces.exigerLUsager(contexte, vise, AccesALaPlanification.PLANIFIER);
+        LocalDate leJour = jour == null ? acces.aujourdHui(contexte) : jour;
+        Optional<LieuDeVie> lieu = acces.sources().dossiers().milieux().le(contexte, vise, leJour);
+        if (lieu.isEmpty()) {
+            return new VueLieuParDefaut(vise.toString(), leJour, null, null, null);
+        }
+        return new VueLieuParDefaut(vise.toString(), leJour, lieu.get().milieu(), lieu.get().adresse(),
+                lieu.get().depuis());
     }
 
     /** Annule une occurrence, avec son motif; les autres occurrences de la série restent. */
@@ -112,7 +145,20 @@ public class PlanifierLesInterventions {
                 .orElseThrow(() -> new RessourceIntrouvable("Intervention introuvable : " + occurrence.intervention()));
     }
 
-    private Caracteristiques caracteristiques(ContexteAutorisation contexte, CommandeIntervention commande) {
+    /** Le lieu saisi; sinon, pour un usager, l'adresse de son milieu de vie au premier jour (ADR-0172). */
+    private String lieu(ContexteAutorisation contexte, CommandeIntervention commande,
+                        Optional<IdentifiantUsager> usager) {
+        boolean saisi = commande.lieu() != null && !commande.lieu().isBlank();
+        if (saisi || usager.isEmpty() || commande.premierJour() == null) {
+            return commande.lieu();
+        }
+        Optional<LieuDeVie> milieu = acces.sources().dossiers().milieux().le(contexte, usager.get(),
+                commande.premierJour());
+        return milieu.isPresent() ? milieu.get().adresse() : commande.lieu();
+    }
+
+    private Caracteristiques caracteristiques(ContexteAutorisation contexte, CommandeIntervention commande,
+                                              String lieu) {
         if (commande.fenetreDebut() == null || commande.fenetreFin() == null || commande.dureeMinutes() == null) {
             throw new RegleMetierViolee("refus.application.planification.intervention-fenetre-horaire-duree",
                     "Une intervention a une fenêtre horaire et une durée.");
@@ -122,7 +168,7 @@ public class PlanifierLesInterventions {
                         .collect(Collectors.toSet());
         return new Caracteristiques(active(contexte, ReferentielsDeLOrganisation.SERVICE_OFFERT, commande.service()),
                 active(contexte, ReferentielsDeLaPlanification.MODE, commande.mode()),
-                active(contexte, ReferentielsDeLaPlanification.PRIORITE, commande.priorite()), commande.lieu(),
+                active(contexte, ReferentielsDeLaPlanification.PRIORITE, commande.priorite()), lieu,
                 Duration.ofMinutes(commande.dureeMinutes()),
                 new FenetreHoraire(commande.fenetreDebut(), commande.fenetreFin()), competences);
     }

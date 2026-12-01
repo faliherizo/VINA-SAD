@@ -53,6 +53,7 @@ import ca.vinaitsolution.telesoin.domain.planification.ReferentielsDeLaPlanifica
 import ca.vinaitsolution.telesoin.domain.planification.RattachementsDeLUsager;
 import ca.vinaitsolution.telesoin.domain.planification.RegleDesConflits;
 import ca.vinaitsolution.telesoin.domain.usager.ConsigneExigeantDeuxIntervenants;
+import ca.vinaitsolution.telesoin.domain.usager.MilieuxDeVieEnVigueur.LieuDeVie;
 import ca.vinaitsolution.telesoin.domain.usager.ConsigneSignalee;
 import ca.vinaitsolution.telesoin.domain.usager.SourceUsager;
 import ca.vinaitsolution.telesoin.domain.usager.Usager;
@@ -109,6 +110,7 @@ class PlanificationApplicationTest {
     private final Map<UUID, IdentifiantUsager> plans = new HashMap<>();
     private final Map<IdentifiantUsager, List<ConsigneSignalee>> consignes = new HashMap<>();
     private final Map<IdentifiantUsager, List<ConsigneExigeantDeuxIntervenants>> aDeux = new HashMap<>();
+    private final Map<IdentifiantUsager, LieuDeVie> milieux = new HashMap<>();
     private GererLesAbsences absences;
     private PlanifierLesInterventions planifier;
     private AssignerLesIntervenants assigner;
@@ -194,7 +196,9 @@ class PlanificationApplicationTest {
                     }
                 }, (contexte, lesUsagers) -> consignes.entrySet().stream()
                         .filter(entree -> lesUsagers.contains(entree.getKey()))
-                        .collect(java.util.stream.Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue))));
+                        .collect(java.util.stream.Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue)),
+                (contexte, vise, jour) -> java.util.Optional.ofNullable(milieux.get(vise))
+                        .filter(lieu -> !jour.isBefore(lieu.depuis()))));
         planifier = new PlanifierLesInterventions(sources);
         assigner = new AssignerLesIntervenants(sources);
         agenda = new ConsulterLAgenda(sources);
@@ -239,6 +243,74 @@ class PlanificationApplicationTest {
             return refus;
         }
         throw new AssertionError("un conflit était attendu");
+    }
+
+    @Nested
+    @DisplayName("Lieu par défaut : le milieu de vie de l'usager (addenda 1, Q15; ADR-0172)")
+    class LieuParDefaut {
+
+        private static final LieuDeVie RPA = new LieuDeVie("RPA — Résidence des Pins", "300, boulevard de Gaspé",
+                LUNDI);
+
+        private CommandeIntervention sansLieu(LocalDate jour, UUID usager) {
+            CommandeIntervention base = visite(jour, "09:00-11:00", null);
+            return new CommandeIntervention(sad, usager, base.service(), base.mode(), base.priorite(), "  ", 45,
+                    base.fenetreDebut(), base.fenetreFin(), jour, null, null, null, null);
+        }
+
+        @Test
+        @DisplayName("sans lieu saisi, l'intervention se fait à l'adresse du milieu de vie au premier jour")
+        void tireDuMilieu() {
+            milieux.put(louise, RPA);
+            VueOccurrence occurrence = planifier.planifier(pilote, sansLieu(MARDI, louise.valeur())).occurrences()
+                    .getFirst();
+            assertThat(occurrence.lieu()).isEqualTo("300, boulevard de Gaspé");
+        }
+
+        @Test
+        @DisplayName("le lieu saisi l'emporte, au cas par cas")
+        void saisiLEmporte() {
+            milieux.put(louise, RPA);
+            assertThat(unique(MARDI, "09:00-11:00").lieu()).isEqualTo("12, rue des Érables");
+        }
+
+        @Test
+        @DisplayName("sans milieu au premier jour, ni usager, le lieu reste à dire")
+        void sansMilieu() {
+            String attendu = "Une intervention a un lieu : une adresse, un point de service, « au téléphone ».";
+            assertThatThrownBy(() -> planifier.planifier(pilote, sansLieu(MARDI, louise.valeur())))
+                    .isInstanceOf(RegleMetierViolee.class).hasMessage(attendu);
+            milieux.put(louise, new LieuDeVie("RPA", "300, boulevard de Gaspé", MARDI.plusDays(1)));
+            assertThatThrownBy(() -> planifier.planifier(pilote, sansLieu(MARDI, louise.valeur()))).hasMessage(attendu);
+            assertThatThrownBy(() -> planifier.planifier(pilote, sansLieu(MARDI, null))).hasMessage(attendu);
+            CommandeIntervention sansJour = sansLieu(MARDI, louise.valeur());
+            assertThatThrownBy(() -> planifier.planifier(pilote, new CommandeIntervention(sad, louise.valeur(),
+                    sansJour.service(), sansJour.mode(), sansJour.priorite(), null, 45, sansJour.fenetreDebut(),
+                    sansJour.fenetreFin(), null, null, null, null, null))).isInstanceOf(RuntimeException.class);
+        }
+
+        @Test
+        @DisplayName("l'écran lit le lieu proposé : au jour dit, ou aujourd'hui; vide sans milieu")
+        void propose() {
+            milieux.put(louise, RPA);
+            PlanifierLesInterventions.VueLieuParDefaut vue = planifier.lieuParDefaut(pilote, louise.valeur(), MARDI);
+            assertThat(vue).isEqualTo(new PlanifierLesInterventions.VueLieuParDefaut(louise.toString(), MARDI,
+                    "RPA — Résidence des Pins", "300, boulevard de Gaspé", LUNDI));
+            assertThat(planifier.lieuParDefaut(pilote, louise.valeur(), null).jour()).isEqualTo(LUNDI);
+            PlanifierLesInterventions.VueLieuParDefaut aucun = planifier.lieuParDefaut(pilote, paul.valeur(), MARDI);
+            assertThat(aucun.adresse()).isNull();
+            assertThat(aucun.milieu()).isNull();
+            assertThat(aucun.depuis()).isNull();
+        }
+
+        @Test
+        @DisplayName("lire le lieu proposé exige de planifier, et un usager connu dans la portée")
+        void refus() {
+            assertThatThrownBy(() -> planifier.lieuParDefaut(infA, louise.valeur(), MARDI))
+                    .isInstanceOf(AccesRefuse.class);
+            assertThatThrownBy(() -> planifier.lieuParDefaut(pilote, UUID.randomUUID(), MARDI))
+                    .isInstanceOf(RessourceIntrouvable.class);
+        }
     }
 
     @Nested
