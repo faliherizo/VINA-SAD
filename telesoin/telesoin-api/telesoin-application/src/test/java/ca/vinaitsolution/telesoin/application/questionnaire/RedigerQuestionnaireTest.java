@@ -207,6 +207,27 @@ class RedigerQuestionnaireTest {
         }
 
         @Test
+        @DisplayName("ADR-0180 : « Risques à domicile » et « Équipements remis » se publient pour l'intervenante, non pour "
+                + "l'usager, dont le mobile ne rend ni date ni choix multiple")
+        void seriesDeLIntervenante() {
+            for (SerieDeQuestions serie : List.of(SerieDeQuestions.RISQUES_A_DOMICILE,
+                    SerieDeQuestions.EQUIPEMENTS_REMIS)) {
+                String code = rediger.creer(pilote(), new RedigerQuestionnaire.CommandeCreation(serie.codeSuggere(),
+                        serie.titre()));
+                assertThat(rediger.insererUneSerie(pilote(), code, serie.codeSuggere()))
+                        .isEqualTo(serie.questions().size());
+
+                assertThatThrownBy(() -> rediger.publier(pilote(), code)).isInstanceOf(RegleMetierViolee.class)
+                        .hasMessageContaining("destinez-le à l'intervenant");
+                rediger.destiner(pilote(), code, Destination.INTERVENANT);
+                rediger.publier(pilote(), code);
+
+                assertThat(rediger.consulter(pilote(), code).questions()).extracting(Question::code)
+                        .containsExactlyElementsOf(serie.questions().stream().map(Question::code).toList());
+            }
+        }
+
+        @Test
         @DisplayName("une série inconnue est introuvable, non silencieusement ignorée")
         void serieInconnue() {
             creerUnBrouillon();

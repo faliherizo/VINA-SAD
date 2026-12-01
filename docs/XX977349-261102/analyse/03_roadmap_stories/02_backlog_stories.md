@@ -98,7 +98,7 @@ Réponses de l'organisme : [reponses_addenda_1.md](../questions/reponses_addenda
 | US-557 | Lire les informations du RSIPA (ISO-SMAF, OEMC) d'un fichier CSV, avec leur provenance | Q13 | 4.4, 3.2 | P1 — ✅ réalisée (ADR-0177) : format paramétrable (gabarit d'hypothèse ⛔ à confirmer), essai à blanc ligne par ligne, appariement par NAM ou identifiant RSIPA (jamais par le nom), ambiguïtés tranchées par une personne, versement en ajout seul avec provenance, ré-import sans effet, carte à la fiche et préremplissage des formulaires; rien n'est recalculé |
 | US-562 | PSI : accès en lecture seule des partenaires nommés au plan | Q18 | 4.2, 8.2 | P2 |
 | US-563 | Remettre un plan à l'usager en PDF ou imprimé | Q19 | 4.2 | P2 — ✅ réalisée (ADR-0179) : PDF/A-2b de la version en vigueur ou désignée, en français ou en anglais, journalisé |
-| US-566 | Gabarits de départ « Risques à domicile » et « Équipements remis » | Q26, Q29 | 3.5, 4.9 | P2 |
+| US-566 | Gabarits de départ « Risques à domicile » et « Équipements remis » | Q26, Q29 | 3.5, 4.9 | P2 — ✅ réalisée (ADR-0180) : deux séries de départ, formulaires de l'intervenante, sans inventaire |
 | US-567 | Espace super-administrateur des tenants : désactiver, par établissement, une **fonctionnalité** à l'intérieur d'un module (rapport, écran, canal…), en plus du module entier, pour retirer ce dont le SAD n'a pas besoin (demande de l'utilisateur, 2026-11-30) | Q14, Q35 | 1.2, Contrat 13.03 d) | P0 — ✅ réalisée (ADR-0167) : messagerie avec l'usager, types de rapport |
 
 ## 5. Correspondance avec les anciennes stories

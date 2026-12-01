@@ -66,6 +66,39 @@ class SerieDeQuestionsTest {
     }
 
     @Test
+    @DisplayName("ADR-0180, Q26 : « Risques à domicile » dit les risques, la visite à deux, les animaux et l'accès")
+    void risquesADomicile() {
+        SerieDeQuestions serie = SerieDeQuestions.parCode("risques-domicile").orElseThrow();
+        assertThat(serie).isEqualTo(SerieDeQuestions.RISQUES_A_DOMICILE);
+        assertThat(serie.questions()).extracting(Question::code).containsExactly("DATE_EVALUATION",
+                "RISQUES_PRESENTS", "VISITE_A_DEUX", "ANIMAUX", "CONSIGNES_ACCES", "PRECAUTIONS");
+        assertThat(serie.questions().get(1).type()).isEqualTo(TypeQuestion.CHOIX_MULTIPLE);
+        assertThat(serie.questions().get(1).choix()).extracting(Choix::code)
+                .contains("AUCUN", "ANIMAL", "ARME", "COMPORTEMENT");
+        assertThat(serie.questions().get(4).aide()).contains("ni code de porte");
+        assertThat(serie.intention()).contains("intervenant");
+    }
+
+    @Test
+    @DisplayName("ADR-0180, Q29 : « Équipements remis » consigne la nature, la quantité, la date et la modalité")
+    void equipementsRemis() {
+        SerieDeQuestions serie = SerieDeQuestions.parCode("EQUIPEMENTS-REMIS").orElseThrow();
+        assertThat(serie.questions()).extracting(Question::code).containsExactly("NATURE", "DESIGNATION", "QUANTITE",
+                "DATE_REMISE", "MODALITE", "RETOUR_PREVU", "CONSIGNES_UTILISATION");
+        assertThat(serie.questions().getFirst().choix()).extracting(Choix::libelle)
+                .containsExactly("Équipement", "Aide technique", "Fourniture");
+        assertThat(serie.intention()).contains("non un inventaire");
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = SerieDeQuestions.class, names = {"RISQUES_A_DOMICILE", "EQUIPEMENTS_REMIS"})
+    @DisplayName("les deux formulaires du SAD sont pour l'intervenante : une date ne se rend pas sur le mobile")
+    void pourLIntervenante(SerieDeQuestions serie) {
+        assertThat(serie.questions()).anyMatch(question -> !question.estRendueParLeMobile());
+        assertThat(serie.questions()).allMatch(question -> question.code().matches("^[A-Z][A-Z_]*$"));
+    }
+
+    @Test
     @DisplayName("deux séries ne partagent pas le même code suggéré")
     void codesDistinctsEntreSeries() {
         assertThat(SerieDeQuestions.values())

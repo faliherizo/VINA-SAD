@@ -19,6 +19,10 @@
           "texte": "Le questionnaire s'adresse à l'usager, dans son espace, ou à l'intervenant, au dossier de l'usager. Les options d'un champ tiré d'un référentiel sont figées à la publication."
         },
         {
+          "titre": "Formulaires de départ du soutien à domicile",
+          "texte": "Dans un brouillon, « Partir d'une série clinique » propose deux formulaires de l'intervenante que l'organisme tient déjà au dossier : « Risques à domicile — sécurité des intervenants » (date de l'évaluation, risques présents, visite à deux, animaux, consignes d'accès, autres précautions) et « Équipements, aides techniques et fournitures remis » (nature, ce qui est remis, quantité, date, prêté ou remis sans retour, retour prévu, consignes expliquées). « Insérer » les ajoute à la suite des questions du brouillon : ajustez-les, destinez le formulaire à l'intervenant — l'application de l'usager ne rend ni date ni choix multiple —, puis publiez. N'inscrivez ni code de porte ni emplacement de clé dans les consignes d'accès. Un risque qui doit s'afficher en tête du dossier s'ajoute aussi aux consignes de sécurité de la fiche. Les équipements se consignent ici, sans inventaire : le prêt d'équipement reste à I-CLSC (addenda 1, réponses 26 et 29)."
+        },
+        {
           "titre": "Publier",
           "texte": "« Publier une version » fige une version : les réponses déjà recueillies restent attachées à la leur. Un questionnaire sans question ne peut pas être publié ; pour un instrument sous licence, la publication est refusée tant que le droit d'usage n'est pas confirmé."
         },
