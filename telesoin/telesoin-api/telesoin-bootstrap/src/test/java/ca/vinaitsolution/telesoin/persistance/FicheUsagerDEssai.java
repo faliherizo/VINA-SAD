@@ -9,7 +9,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 /**
  * Une ligne dans chaque table de la fiche usager SAD (Liquibase 073, ADR-0026), pour que l'export
  * complet et la destruction s'éprouvent sur elles : fiche, adresse, personne-ressource, identifiant
- * source, version d'historique et son changement, consigne de sécurité retirée, milieu de vie (ADR-0172).
+ * source, version d'historique et son changement, consigne de sécurité retirée, milieu de vie (ADR-0172),
+ * heures autorisées (ADR-0174).
  *
  * <p>Les valeurs de référentiel sont insérées ici plutôt que semées : elles appartiennent à
  * l'établissement, et leur clé étrangère éprouve l'ordre de la destruction.
@@ -52,6 +53,12 @@ final class FicheUsagerDEssai {
         jdbc.update("insert into milieu_de_vie (identifiant, etablissement, usager_id, type_valeur_id, adresse, depuis, "
                 + "declare_par, declare_le) values (?, ?, ?, ?, ?, ?, 'essai', ?)", UUID.randomUUID(), code, usager,
                 milieu, "milieu-" + marque, LocalDate.of(2027, 1, 1), LocalDateTime.now());
+        // Addenda 1, Q27 (214, ADR-0174) : les heures autorisées en allocation directe, en ajout seul.
+        UUID service = valeur(jdbc, etablissement, "service-offert", "HEURES-AAD-" + marque);
+        jdbc.update("insert into heures_autorisees (identifiant, etablissement, usager_id, heures, periodicite, "
+                + "service_valeur_id, besoins, valide_du, decidee_le, inscrite_par, inscrite_le) values (?, ?, ?, 12, "
+                + "'SEMAINE', ?, ?, ?, ?, 'essai', ?)", UUID.randomUUID(), code, usager, service, "besoins-" + marque,
+                LocalDate.of(2027, 1, 1), LocalDate.of(2026, 12, 1), LocalDateTime.now());
     }
 
     private static UUID valeur(JdbcTemplate jdbc, IdentifiantEtablissement etablissement, String type, String code) {

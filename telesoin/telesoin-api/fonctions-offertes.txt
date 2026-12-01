@@ -372,6 +372,7 @@ http GET /api/registre-usagers/{identifiant}/dossier/export
 http GET /api/registre-usagers/{identifiant}/dossier/historique
 http GET /api/registre-usagers/{identifiant}/fiche
 http GET /api/registre-usagers/{identifiant}/fiche/historique
+http GET /api/registre-usagers/{identifiant}/heures-autorisees
 http GET /api/registre-usagers/{identifiant}/mes-consentements
 http GET /api/registre-usagers/{identifiant}/milieux-de-vie
 http GET /api/sante/volets-permis
@@ -656,6 +657,7 @@ http POST /api/registre-usagers/index-patient/retenue
 http POST /api/registre-usagers/{identifiant}/consentements-par-finalite
 http POST /api/registre-usagers/{identifiant}/consignes-de-securite
 http POST /api/registre-usagers/{identifiant}/consignes-de-securite/{consigne}/retrait
+http POST /api/registre-usagers/{identifiant}/heures-autorisees
 http POST /api/registre-usagers/{identifiant}/mes-consentements
 http POST /api/registre-usagers/{identifiant}/milieux-de-vie
 http POST /api/second-facteur

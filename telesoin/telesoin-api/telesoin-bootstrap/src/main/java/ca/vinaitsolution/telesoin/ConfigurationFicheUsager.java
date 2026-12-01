@@ -5,12 +5,14 @@ import ca.vinaitsolution.telesoin.application.usager.ConsignesEnVigueurDeLaFiche
 import ca.vinaitsolution.telesoin.application.usager.ConsignesExigeantDeuxIntervenantsDeLaFiche;
 import ca.vinaitsolution.telesoin.application.usager.GererLaFicheUsager;
 import ca.vinaitsolution.telesoin.application.usager.GererLeMilieuDeVie;
+import ca.vinaitsolution.telesoin.application.usager.GererLesHeuresAutorisees;
 import ca.vinaitsolution.telesoin.application.usager.MilieuxDeVieEnVigueurDeLaFiche;
 import ca.vinaitsolution.telesoin.application.usager.GererLesConsignesDeSecurite;
 import ca.vinaitsolution.telesoin.application.usager.RechercherDesUsagers;
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.usager.ConsignesEnVigueur;
 import ca.vinaitsolution.telesoin.domain.usager.ConsignesExigeantDeuxIntervenants;
+import ca.vinaitsolution.telesoin.domain.usager.DepotAutorisationsDHeures;
 import ca.vinaitsolution.telesoin.domain.usager.DepotConsignesDeSecurite;
 import ca.vinaitsolution.telesoin.domain.usager.DepotFichesUsager;
 import ca.vinaitsolution.telesoin.domain.usager.DepotHistoriqueDeLaFiche;
@@ -24,7 +26,8 @@ import org.springframework.context.annotation.Configuration;
 
 /**
  * Fiche usager SAD (lot B1 : critères 3.2 à 3.5 du Devis, ADR-0026) : fiche synthèse et son
- * historique, recherche multicritère, consignes de sécurité, milieu de vie (ADR-0172).
+ * historique, recherche multicritère, consignes de sécurité, milieu de vie (ADR-0172), heures autorisées en
+ * allocation directe (ADR-0174).
  */
 @Configuration
 public class ConfigurationFicheUsager {
@@ -94,5 +97,15 @@ public class ConfigurationFicheUsager {
     public MilieuxDeVieEnVigueur milieuxDeVieEnVigueur(DepotMilieuxDeVie milieux, RessourcesDesMilieuxDeVie ressources,
                                                        ConsulterLesReferentiels referentiels) {
         return new MilieuxDeVieEnVigueurDeLaFiche(milieux, ressources, referentiels);
+    }
+
+    /** Les heures autorisées en allocation directe (CES/AAD) au dossier (addenda 1, Q27; ADR-0174). */
+    @Bean
+    public GererLesHeuresAutorisees gererLesHeuresAutorisees(DepotUsagers usagers,
+                                                             DepotAutorisationsDHeures autorisations,
+                                                             ConsulterLesReferentiels referentiels,
+                                                             CalendrierDesEtablissements calendrier) {
+        return new GererLesHeuresAutorisees(new GererLesHeuresAutorisees.Sources(usagers, autorisations,
+                referentiels), calendrier, UUID::randomUUID);
     }
 }

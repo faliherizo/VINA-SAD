@@ -5,8 +5,10 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Page;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import ca.vinaitsolution.telesoin.domain.usager.AutorisationDHeures;
 import ca.vinaitsolution.telesoin.domain.usager.ConsigneDeSecurite;
 import ca.vinaitsolution.telesoin.domain.usager.CriteresDeRecherche;
+import ca.vinaitsolution.telesoin.domain.usager.DepotAutorisationsDHeures;
 import ca.vinaitsolution.telesoin.domain.usager.DepotConsignesDeSecurite;
 import ca.vinaitsolution.telesoin.domain.usager.DepotFichesUsager;
 import ca.vinaitsolution.telesoin.domain.usager.DepotHistoriqueDeLaFiche;
@@ -197,6 +199,31 @@ public final class FicheUsagerEnMemoire {
         public List<MilieuDeVie> deLUsager(ContexteAutorisation contexte, IdentifiantUsager usager) {
             return contenu.stream().filter(milieu -> milieu.usager().equals(usager))
                     .filter(milieu -> milieu.etablissement().equals(contexte.etablissement())).toList();
+        }
+    }
+
+    /**
+     * Les heures autorisées en allocation directe (ADR-0174), en ajout seul, bornées à l'établissement du contexte;
+     * une autorisation ne se remplace qu'une fois, comme l'index unique de la base le garantit.
+     */
+    public static class HeuresAutorisees implements DepotAutorisationsDHeures {
+
+        private final List<AutorisationDHeures> contenu = new ArrayList<>();
+
+        @Override
+        public void autoriser(AutorisationDHeures autorisation) {
+            if (autorisation.remplace().isPresent() && contenu.stream()
+                    .anyMatch(autre -> autre.remplace().equals(autorisation.remplace()))) {
+                throw new RegleMetierViolee("refus.domaine.usager.autorisation-d-heures-deja-remplacee",
+                        "Cette autorisation est déjà remplacée : remplacez la plus récente.");
+            }
+            contenu.add(autorisation);
+        }
+
+        @Override
+        public List<AutorisationDHeures> deLUsager(ContexteAutorisation contexte, IdentifiantUsager usager) {
+            return contenu.stream().filter(autorisation -> autorisation.usager().equals(usager))
+                    .filter(autorisation -> autorisation.etablissement().equals(contexte.etablissement())).toList();
         }
     }
 }

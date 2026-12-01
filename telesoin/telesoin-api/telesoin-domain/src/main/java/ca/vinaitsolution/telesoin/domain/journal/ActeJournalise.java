@@ -219,6 +219,12 @@ public enum ActeJournalise {
      */
     CONSULTER_LE_MILIEU_DE_VIE("Consultation du milieu de vie d'un usager", true),
     DECLARER_UN_MILIEU_DE_VIE("Milieu de vie déclaré au dossier, depuis un jour", true),
+    /*
+     * Heures autorisées en allocation directe (CES/AAD) au dossier (addenda 1, Q27; ADR-0174) : seules les heures
+     * autorisées sont au dossier; les heures effectuées restent au Centre de traitement du CES/AAD.
+     */
+    CONSULTER_LES_HEURES_AUTORISEES("Consultation des heures autorisées en allocation directe d'un usager", true),
+    AUTORISER_DES_HEURES("Heures autorisées en allocation directe inscrites au dossier", true),
 
     /*
      * Demandes de services, orientations et listes d'attente (critères 2.1 à 2.5 du Devis, ADR-0029).
