@@ -50,7 +50,7 @@ Une partie par module. Pour chaque **écran** : où il se trouve, les rôles qui
 - **Voir qui vous a autorisé** — Écran Les personnes que j'accompagne. C'est la personne suivie qui ouvre cet accès, depuis son propre compte — personne ne peut le faire à sa place.
 - **Dans la limite de ce qui est consenti** — Consulter ses mesures, en saisir pour elle, recevoir ses alertes : chacune de ces portées est accordée séparément, et peut être retirée séparément.
 
-## Communication et rappels (module `communication`)
+## Communication : messages et appels (module `communication`)
 
 ### Écran « Messagerie et appels » — web, `/messagerie`
 

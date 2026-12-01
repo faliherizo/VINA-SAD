@@ -58,6 +58,8 @@ class JournauxTechniquesArchitectureTest {
                     + "déployée"),
             Map.entry("GardeDeLEnvironnement", "nature, identifiant, instant et origine de l'empreinte "
                     + "d'environnement de la base; aucune donnée (ADR-0086)"),
+            Map.entry("ConfigurationFederation", "échéance de la suspension du second facteur imposé (ADR-0168); "
+                    + "aucun compte, aucun usager"),
             Map.entry("AmorcageDeLExploitation", "identifiant du compte d'exploitation amorcé ou déjà présent; "
                     + "jamais son mot de passe (ADR-0053)"),
             Map.entry("OrdonnanceurEcheances", "nombres d'éléments traités par les tâches planifiées"),
