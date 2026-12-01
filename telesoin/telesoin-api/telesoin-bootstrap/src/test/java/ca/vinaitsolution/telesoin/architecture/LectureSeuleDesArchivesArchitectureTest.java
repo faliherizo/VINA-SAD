@@ -77,6 +77,9 @@ class LectureSeuleDesArchivesArchitectureTest {
             Map.entry("InterventionsAuDossier.estLisible", LISIBILITE),
             Map.entry("NotesAuDossier.estLisible", LISIBILITE),
             Map.entry("PlansAuDossier.estLisible", LISIBILITE),
+            // ADR-0178 : la garde des partenaires des plans au dossier, et celle qu'elle emprunte au module des plans.
+            Map.entry("PartenairesDesPlansAuDossier.estLisible", LISIBILITE),
+            Map.entry("PlansOuvertsAuxPartenaires.plansLisibles", LISIBILITE),
             Map.entry("ConsulterLesCorrespondants.executer", LECTURE + " : les membres de l'équipe que l'usager "
                     + "peut joindre"),
             Map.entry("GererLeContenuEducatif.mesFiches", LECTURE + " : les fiches génériques remises"),

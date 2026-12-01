@@ -278,6 +278,13 @@ class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
         // Addenda 1, Q40 (218, ADR-0176) : administrations et suivi de la médication partent avec l'établissement.
         assertThat(texte(paquet, "donnees/administration_de_medicament.csv")).contains("dose-" + marqueIci);
         assertThat(texte(paquet, "donnees/observation_de_la_medication.csv")).contains("intervention-" + marqueIci);
+        // Addenda 1, Q18 (222, ADR-0178) : partenaires nommés aux plans, accès, lectures et retraits partent avec
+        // l'établissement.
+        assertThat(texte(paquet, "donnees/partenaire_au_plan.csv")).contains("role-" + marqueIci);
+        assertThat(texte(paquet, "donnees/retrait_partenaire_au_plan.csv")).contains("retrait-nomination-" + marqueIci);
+        assertThat(texte(paquet, "donnees/acces_partenaire_au_plan.csv")).contains("PLAN_COMPLET");
+        assertThat(texte(paquet, "donnees/retrait_acces_partenaire_au_plan.csv")).contains("retrait-acces-" + marqueIci);
+        assertThat(texte(paquet, "donnees/consultation_plan_partenaire.csv")).contains("lecteur-" + marqueIci);
         assertThat(texte(paquet, "donnees/fiche_usager.csv").lines().count()).as("une ligne d'en-tête, une fiche").isEqualTo(2);
         assertThat(texte(paquet, "donnees/choix_moteur_ia.csv")).contains("motif-" + marqueIci, "interpretation-local");
         // Lot C1 (076) : demandes, historique, orientations, commentaires et listes d'attente partent avec l'établissement.

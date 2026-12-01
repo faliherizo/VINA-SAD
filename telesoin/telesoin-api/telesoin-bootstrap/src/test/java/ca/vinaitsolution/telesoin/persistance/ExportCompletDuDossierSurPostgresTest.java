@@ -237,6 +237,9 @@ class ExportCompletDuDossierSurPostgresTest extends SurPostgresReel {
                         "nom", "Tremblay", "prenom", "Louise", "dateDeNaissance", "1948-03-12"))))
                 .get("identifiant").asText();
         IdentifiantUsager usager = new IdentifiantUsager(UUID.fromString(louise));
+        // Addenda 1, Q18 (ADR-0178) : un partenaire nommé au plan de Louise, son accès, une lecture, les retraits;
+        // avant les libellés, que ses valeurs de référentiel reçoivent comme les autres.
+        PartenairesDEssai.peupler(jdbc, ici, usager.valeur(), "export");
         jdbc.update("insert into libelle_referentiel (valeur_id, langue, libelle) select v.id, 'fr-CA', v.code "
                 + "from valeur_referentiel v where v.etablissement = ? and not exists (select 1 from "
                 + "libelle_referentiel l where l.valeur_id = v.id and l.langue = 'fr-CA')", ici.code());
@@ -266,6 +269,12 @@ class ExportCompletDuDossierSurPostgresTest extends SurPostgresReel {
         // Addenda 1, Q40 (ADR-0176) : l'administration consignée part avec la rubrique « Médication ».
         assertThat(JSON.readTree(fichiers.get("rubriques/medication.json")).toString())
                 .contains("Administration donnée", "1 comprimé de 50 mg");
+        // Addenda 1, Q18 (ADR-0178) : les partenaires du plan, leurs accès et leurs lectures partent avec la rubrique
+        // des plans d'intervention.
+        assertThat(JSON.readTree(fichiers.get("rubriques/plan_d_intervention.json")).toString()).contains(
+                "Partenaire nommé au plan : partenaire-export — role-export",
+                "Accès au plan retiré à partenaire-export — motif : retrait-acces-export",
+                "Plan lu au portail par partenaire-export (lecteur-export), version 1");
         assertThat(fichiers.get("pieces-jointes/" + pieceResume + "-resume.pdf")).isEqualTo(resume);
         assertThat(fichiers.get("pieces-jointes/" + photo + "-plaie.jpg")).isEqualTo(JPEG);
         assertThat(fichiers.keySet()).noneMatch(nom -> nom.contains(pieceAutre));

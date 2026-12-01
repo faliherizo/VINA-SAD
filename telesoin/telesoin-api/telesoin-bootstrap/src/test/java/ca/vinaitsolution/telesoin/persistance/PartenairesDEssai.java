@@ -87,6 +87,27 @@ final class PartenairesDEssai {
                 + "description, signale_par, signale_le, pris_en_charge_par, pris_en_charge_le, suite) values (?, ?, ?, "
                 + "?, ?, ?, ?, ?, ?, ?, ?)", UUID.randomUUID(), mandat, ici, usager, nature, "ecart-" + marque,
                 "compte-" + marque, le.plusHours(3), "intervenant-" + marque, le.plusHours(4), "suite-" + marque);
+        // Addenda 1, Q18 (222, ADR-0178) : le partenaire nommé au plan de l'usager, son accès en lecture, une lecture
+        // au portail, et les deux retraits; tout part avec l'usager ou l'établissement.
+        UUID plan = UUID.randomUUID();
+        UUID nomination = UUID.randomUUID();
+        jdbc.update("insert into partenaire_au_plan (identifiant, etablissement, plan_id, usager_id, partenaire_id, "
+                + "role, personne_ressource, nomme_par, nomme_le) values (?, ?, ?, ?, ?, ?, ?, ?, ?)", nomination, ici,
+                plan, usager, partenaire, "role-" + marque, "compte-" + marque, "intervenant-" + marque, le);
+        UUID acces = UUID.randomUUID();
+        jdbc.update("insert into acces_partenaire_au_plan (identifiant, etablissement, nomination_id, plan_id, "
+                + "usager_id, partenaire_id, portee, jusqu_au, accorde_par, accorde_le) values (?, ?, ?, ?, ?, ?, "
+                + "'PLAN_COMPLET', ?, ?, ?)", acces, ici, nomination, plan, usager, partenaire,
+                LocalDate.of(2027, 3, 1), "intervenant-" + marque, le.plusHours(1));
+        jdbc.update("insert into consultation_plan_partenaire (identifiant, etablissement, acces_id, plan_id, "
+                + "usager_id, compte, consulte_le, version) values (?, ?, ?, ?, ?, ?, ?, 1)", UUID.randomUUID(), ici,
+                acces, plan, usager, "lecteur-" + marque, le.plusHours(2));
+        jdbc.update("insert into retrait_acces_partenaire_au_plan (acces_id, etablissement, usager_id, retire_par, "
+                + "retire_le, motif) values (?, ?, ?, ?, ?, ?)", acces, ici, usager, "intervenant-" + marque,
+                le.plusHours(3), "retrait-acces-" + marque);
+        jdbc.update("insert into retrait_partenaire_au_plan (nomination_id, etablissement, usager_id, retire_par, "
+                + "retire_le, motif) values (?, ?, ?, ?, ?, ?)", nomination, ici, usager, "intervenant-" + marque,
+                le.plusHours(3), "retrait-nomination-" + marque);
     }
 
     private static UUID valeur(JdbcTemplate jdbc, String ici, String type, String code) {

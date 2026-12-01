@@ -536,4 +536,49 @@ class PlansDInterventionApplicationTest {
             assertThat(issus.issusDe(sansDroit, usager, demande)).isEmpty();
         }
     }
+
+    @Nested
+    @DisplayName("Lecture offerte aux partenaires (addenda 1, Q18; ADR-0178)")
+    class LectureOfferteAuxPartenaires {
+
+        private PlansOuvertsAuxPartenaires ouverts() {
+            return new PlansOuvertsAuxPartenaires(dependances,
+                    PorteesDEssai.duDossier(new DepotsEnMemoire.Consentements(), HORLOGE), etablissement -> HORLOGE);
+        }
+
+        @Test
+        @DisplayName("sous les droits des plans : rédiger pour nommer, consulter pour lire; le type dit s'il est intersectoriel")
+        void sousLesDroitsDesPlans() {
+            UUID psi = ouvrirUnPsi(null);
+            UUID pti = ouvrirUnPti();
+
+            assertThat(ouverts().aGerer(INFIRMIERE, usager, psi)).hasValueSatisfying(lu -> {
+                assertThat(lu.plan().identifiant()).isEqualTo(psi);
+                assertThat(lu.type().caracteres().estIntersectoriel()).isTrue();
+                assertThat(lu.aujourdhui()).isEqualTo(AUJOURDHUI);
+            });
+            assertThat(ouverts().aConsulter(PILOTE, usager, pti)).hasValueSatisfying(lu ->
+                    assertThat(lu.type().caracteres().estIntersectoriel()).isFalse());
+            assertThatThrownBy(() -> ouverts().aGerer(PILOTE, usager, psi)).isInstanceOf(AccesRefuse.class);
+            assertThatThrownBy(() -> ouverts().aGerer(INFIRMIERE, usager, UUID.randomUUID()))
+                    .isInstanceOf(RessourceIntrouvable.class);
+            assertThat(ouverts().plansLisibles(INFIRMIERE, usager)).isTrue();
+            assertThat(ouverts().plansLisibles(new ContexteAutorisation("adm.roy", ICI, Set.of(), Set.of()), usager))
+                    .isFalse();
+        }
+
+        @Test
+        @DisplayName("pour le portail, sans droit de la personne, mais dans l'établissement et pour cet usager seulement")
+        void pourLePortail() {
+            UUID psi = ouvrirUnPsi(null);
+            ContexteAutorisation partenaire = new ContexteAutorisation("eesad.julie", ICI, Set.of(),
+                    Set.of(Role.ROLE_TS_PARTENAIRE));
+
+            assertThat(ouverts().pourLePortail(partenaire, usager, psi)).isPresent();
+            assertThat(ouverts().pourLePortail(partenaire, inscrire(ICI), psi)).isEmpty();
+            assertThat(ouverts().pourLePortail(partenaire, usager, UUID.randomUUID())).isEmpty();
+            assertThat(ouverts().pourLePortail(new ContexteAutorisation("x", AILLEURS, Set.of(), Set.of()), usager,
+                    psi)).isEmpty();
+        }
+    }
 }

@@ -29,5 +29,11 @@ public enum FonctionDuPortail {
     PIECES_PARTAGEES,
 
     /** Déposer des pièces en quarantaine (critère 8.4, ADR-0089). */
-    DEPOT_DE_PIECES
+    DEPOT_DE_PIECES,
+
+    /**
+     * Lire, en lecture seule, les plans auxquels l'établissement l'a nommé et dont il lui a ouvert l'accès (addenda 1,
+     * Q18; ADR-0178).
+     */
+    PLANS_PARTAGES
 }

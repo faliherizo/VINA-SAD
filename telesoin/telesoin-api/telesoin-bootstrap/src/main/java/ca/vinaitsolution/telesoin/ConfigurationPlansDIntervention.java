@@ -6,9 +6,11 @@ import ca.vinaitsolution.telesoin.application.plan.AdministrerLesGabaritsDePlan;
 import ca.vinaitsolution.telesoin.application.plan.CiblerLesTypesDePlan;
 import ca.vinaitsolution.telesoin.application.plan.ConfierLesPlans;
 import ca.vinaitsolution.telesoin.application.plan.ConsulterLesPlansDIntervention;
+import ca.vinaitsolution.telesoin.application.plan.PlansOuvertsAuxPartenaires;
 import ca.vinaitsolution.telesoin.application.plan.PlansPourLesDemandes;
 import ca.vinaitsolution.telesoin.application.plan.RedigerLesPlansDIntervention;
 import ca.vinaitsolution.telesoin.application.plan.TypesDePlanProposes;
+import ca.vinaitsolution.telesoin.application.plateforme.GardeDesModules;
 import ca.vinaitsolution.telesoin.application.questionnaire.DimensionsDeCiblage;
 import ca.vinaitsolution.telesoin.application.questionnaire.SituationsDeSaisie;
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
@@ -20,6 +22,7 @@ import ca.vinaitsolution.telesoin.domain.exercice.DepotReglesDeConsignation;
 import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
 import ca.vinaitsolution.telesoin.domain.organisation.DepotOrganisation;
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
+import ca.vinaitsolution.telesoin.domain.partenaire.PlansPourLesPartenaires;
 import ca.vinaitsolution.telesoin.domain.plan.DemandesDOrigine;
 import ca.vinaitsolution.telesoin.domain.plan.DepotCiblagesDesTypesDePlan;
 import ca.vinaitsolution.telesoin.domain.plan.DepotGabaritsDePlan;
@@ -65,6 +68,22 @@ public class ConfigurationPlansDIntervention {
         return new LiensEntrePlansEtDemandes.PlansVusParLesDemandes(new PlansPourLesDemandes(
                 new AccesAuxPlans.Dependances(plans, usagers, new ProblemesPourLesPlans(problemes), referentiels),
                 portee, calendrier));
+    }
+
+    /**
+     * Les plans tels que le module des partenaires les lit (addenda 1, Q18; ADR-0178), sans lire leurs tables : nommer
+     * des partenaires au plan, et le leur ouvrir en lecture seule au portail.
+     */
+    @Bean
+    @SuppressWarnings("java:S107") // Configuration déclarative : chaque dépendance arrive par injection.
+    public PlansPourLesPartenaires plansPourLesPartenaires(DepotPlansDIntervention plans, DepotUsagers usagers,
+                                                          DepotProblemes problemes,
+                                                          ConsulterLesReferentiels referentiels,
+                                                          PorteeDuDossier portee,
+                                                          CalendrierDesEtablissements calendrier,
+                                                          GardeDesModules garde) {
+        return new PlansDuDossierPourLesPartenaires(new PlansOuvertsAuxPartenaires(new AccesAuxPlans.Dependances(
+                plans, usagers, new ProblemesPourLesPlans(problemes), referentiels), portee, calendrier), garde);
     }
 
     /*
