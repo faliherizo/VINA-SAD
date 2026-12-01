@@ -32,7 +32,7 @@ class DetailDesRapportsJdbcTest {
             "intervalle", "RECEPTION_ASSIGNATION");
 
     /** Sans gabarit JDBC : toute requête échouerait, ce qui prouve qu'aucune n'est partie. */
-    private final DetailDesRapportsJdbc detail = new DetailDesRapportsJdbc(null);
+    private final DetailDesRapportsJdbc detail = new DetailDesRapportsJdbc(null, null);
 
     @Test
     @DisplayName("refuse un rapport qui n'offre pas de détail, et un intervalle inconnu")

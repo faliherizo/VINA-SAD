@@ -24,7 +24,11 @@
         },
         {
           "titre": "Voir le détail",
-          "texte": "Sur les rapports qui l'offrent (délais des demandes), « Détail » d'une ligne liste les demandes qu'elle compte, avec l'usager, l'équipe et le délai, et ouvre chaque demande. La liste ne montre que les demandes que vous verriez dans la file des demandes, et sa consultation est inscrite au journal."
+          "texte": "Sur les rapports qui l'offrent (délais des demandes, usagers en attente d'un premier service), « Détail » d'une ligne liste les demandes qu'elle compte, avec l'usager, l'équipe et le délai ou l'attente, et ouvre chaque demande. La liste ne montre que les demandes que vous verriez dans la file des demandes, et sa consultation est inscrite au journal."
+        },
+        {
+          "titre": "Cibles de Santé Québec",
+          "texte": "Sous les rapports, « Cibles de Santé Québec » suit à la date choisie les usagers en attente d'un premier service et la durée de l'attente (en cours, et écoulée jusqu'au premier service sur les 30 derniers jours), chacun comparé à la cible de l'établissement : la cible, l'écart signé et le statut s'écrivent en toutes lettres. L'attente commence à la réception de la demande et finit à sa première intervention, ou à sa clôture sans service. Aucune cible n'est livrée : le pilotage déclare chacune (indicateur, statistique, portée, valeur, période de validité, source); une nouvelle version l'emporte sur les jours qu'elle couvre et la précédente reste à l'historique. La ventilation par programme-service, service et priorité, et le détail par usager, sont aux rapports « Usagers en attente d'un premier service » et « Durée de l'attente d'un premier service »."
         },
         {
           "titre": "En cas de difficulté",

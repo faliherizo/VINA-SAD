@@ -479,6 +479,8 @@ public enum ActeJournalise {
      */
     CONSULTER_LE_DETAIL_D_UN_INDICATEUR("Consultation de la liste nominative derrière un indicateur", false),
     ENREGISTRER_UNE_VUE_DE_RAPPORT("Vue de rapport enregistrée, modifiée, partagée ou supprimée", false),
+    /* Addenda 1, Q33 (ADR-0175) : une cible de Santé Québec déclarée par l'établissement, en ajout seul. */
+    DECLARER_UNE_CIBLE_D_INDICATEUR("Cible d'un indicateur d'attente déclarée par l'établissement", false),
     ADMINISTRER_LE_DICTIONNAIRE_DES_INTERVENTIONS(
             "Définition ou correspondance du dictionnaire des interventions et des services modifiée", false),
 

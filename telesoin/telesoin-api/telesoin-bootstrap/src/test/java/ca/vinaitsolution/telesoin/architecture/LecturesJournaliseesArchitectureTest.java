@@ -246,6 +246,9 @@ class LecturesJournaliseesArchitectureTest {
                     + "sans donnée (ADR-0034)"),
             Map.entry("GererLesVuesEnregistrees.lister", "paramètres des vues de rapport (filtres, tri, partage), "
                     + "sans résultat ni usager; leur enregistrement est journalisé (ENREGISTRER_UNE_VUE_DE_RAPPORT)"),
+            Map.entry("GererLesCiblesDIndicateurs.consulter", "cibles de Santé Québec fixées par l'établissement "
+                    + "(addenda 1, Q33; ADR-0175), sans usager; leur déclaration est journalisée "
+                    + "(DECLARER_UNE_CIBLE_D_INDICATEUR)"),
             Map.entry("RedigerLesPlansDIntervention.responsables", "équipes actives et intervenants de "
                     + "l'établissement qu'un plan peut nommer : annuaire, sans usager ni contenu du dossier"),
             Map.entry("ReglerLesRappels.consulter", CONFIGURATION),

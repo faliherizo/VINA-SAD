@@ -12,7 +12,8 @@ import java.util.Optional;
  *
  * <p>Seuls les rapports dont chaque ligne compte des éléments <em>nominatifs et rattachés à une équipe</em>
  * offrent un détail : c'est ce qui permet de le borner à la portée d'équipe de la personne, comme la liste
- * d'origine. Les délais des demandes (2.3) en sont le premier; les autres rapports agrègent des actes ou
+ * d'origine. Les délais des demandes (2.3) en sont le premier, les usagers en attente d'un premier service (Q33,
+ * ADR-0175) le second; les autres rapports agrègent des actes ou
  * des appareils et n'en offrent pas encore.
  *
  * @param dimensions colonnes du rapport dont les valeurs désignent la ligne forée, dans leur ordre
@@ -35,6 +36,23 @@ public record DetailOffert(TypeRapport type, List<String> dimensions, List<TypeR
             new TypeRapport.ColonneRapport("delai_heures", "Délai entre la réception et le jalon", "décimal")),
             "/demandes/{reference}");
 
+    /*
+     * Addenda 1, Q33 (ADR-0175) : derrière une ligne des usagers en attente, les demandes qui attendent encore leur
+     * premier service à la fin de la période, la plus ancienne d'abord.
+     */
+    private static final DetailOffert USAGERS_EN_ATTENTE = new DetailOffert(
+            TypeRapport.USAGERS_EN_ATTENTE_PREMIER_SERVICE, List.of("niveau", "regroupement"), List.of(
+            new TypeRapport.ColonneRapport("usager", "Usager visé par la demande", "texte"),
+            new TypeRapport.ColonneRapport("equipe", "Équipe qui porte la demande", "texte"),
+            new TypeRapport.ColonneRapport("recue_a", "Réception de la demande (UTC) : début de l'attente",
+                    "horodatage"),
+            new TypeRapport.ColonneRapport("service", "Service demandé : sa liste d'attente", "texte"),
+            new TypeRapport.ColonneRapport("priorite", "Priorité de la demande à la date", "texte"),
+            new TypeRapport.ColonneRapport("attente_jours", "Attente en cours à la date, en jours", "décimal"),
+            new TypeRapport.ColonneRapport("inscrite_en_liste", "Inscrite sur la liste d'attente de son service",
+                    "booléen")),
+            "/demandes/{reference}");
+
     public DetailOffert {
         dimensions = List.copyOf(dimensions);
         colonnes = List.copyOf(colonnes);
@@ -42,7 +60,11 @@ public record DetailOffert(TypeRapport type, List<String> dimensions, List<TypeR
 
     /** Le détail que ce rapport offre, s'il en offre un. */
     public static Optional<DetailOffert> de(TypeRapport type) {
-        return type == TypeRapport.DELAIS_DES_DEMANDES ? Optional.of(DELAIS_DES_DEMANDES) : Optional.empty();
+        return switch (type) {
+            case DELAIS_DES_DEMANDES -> Optional.of(DELAIS_DES_DEMANDES);
+            case USAGERS_EN_ATTENTE_PREMIER_SERVICE -> Optional.of(USAGERS_EN_ATTENTE);
+            default -> Optional.empty();
+        };
     }
 
     /** Le détail de ce rapport, ou le refus motivé s'il n'en offre pas. */

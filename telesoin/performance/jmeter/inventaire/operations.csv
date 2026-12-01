@@ -507,6 +507,8 @@ GET,/api/rapports/analytique/tableaux-de-bord,export,SLO-13,tableaux-de-bord,ide
 POST,/api/rapports/analytique/tableaux-de-bord,ecriture,SLO-4,tableaux-de-bord,creation
 PUT,/api/rapports/analytique/tableaux-de-bord/{identifiant},ecriture,SLO-4,tableaux-de-bord,donnee-creee-par-le-plan
 DELETE,/api/rapports/analytique/tableaux-de-bord/{identifiant},ecriture,SLO-4,tableaux-de-bord,donnee-creee-par-le-plan
+GET,/api/rapports/cibles,export,SLO-13,cibles-d-indicateurs,identifiants-recenses
+POST,/api/rapports/cibles,ecriture,SLO-4,cibles-d-indicateurs,creation
 GET,/api/rapports/dictionnaire-de-donnees,export,SLO-13,vues-de-rapport,identifiants-recenses
 GET,/api/rapports/dictionnaire-de-donnees/csv,export,SLO-13,vues-de-rapport,identifiants-recenses
 GET,/api/rapports/vues,export,SLO-13,vues-de-rapport,identifiants-recenses

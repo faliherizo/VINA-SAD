@@ -271,6 +271,21 @@ class ListesMetierArchitectureTest {
             Map.entry("rapport/SensDuTri", "les deux sens d'un tri"),
             Map.entry("rapport/PorteeDuPartage", "règles de visibilité d'une vue enregistrée que le code vérifie"
                     + " (VueEnregistree.estVisiblePar), comme la portée d'un rôle"),
+            // Addenda 1, Q33 (ADR-0175) : les indicateurs des cibles de Santé Québec sont calculés par le code; les
+            // cibles elles-mêmes, et les programmes, services et priorités qu'elles visent, sont à l'établissement.
+            Map.entry("rapport/IndicateurCible", "chaque indicateur est un calcul codé (IndicateursDAttente) lu par un"
+                    + " rapport du catalogue; un indicateur ajouté ne serait calculé par aucun code"),
+            Map.entry("rapport/IndicateurCible.Unite", "l'unité que le calcul de l'indicateur produit"),
+            Map.entry("rapport/StatistiqueCiblee", "statistiques que le code calcule (StatistiquesDAttente.valeur)"),
+            Map.entry("rapport/NiveauDeRegroupement", "niveaux de ventilation que le calcul applique; les valeurs de"
+                    + " chaque niveau sont des référentiels de l'établissement"),
+            Map.entry("rapport/CiblesDeLEtablissement.Etat", "états qu'une version de cible tire de sa validité et des"
+                    + " versions plus récentes, calculés et jamais saisis"),
+            Map.entry("rapport/StatutALaCible", "résultat de la comparaison d'une mesure à sa cible, calculé"),
+            Map.entry("rapport/TrancheDAttente", "colonnes déclarées du rapport de la durée de l'attente; bornes de"
+                    + " présentation, non des cibles, à valider par l'organisme (ADR-0175)"),
+            Map.entry("rapport/IndicateursDAttente.MesureDeLAttente", "les deux mesures que le calcul produit : en cours"
+                    + " et écoulée"),
             // ADR-0037 : liste fermée et courte, chaque portée désignant une lecture codée.
             Map.entry("soutien/PorteeDuSoutien", "chaque portée désigne une lecture codée (AgirSousAccesDeSoutien);"
                     + " une portée ajoutée n'ouvrirait rien, et en ouvrir une est une décision de sécurité (Devis 16.7)"),

@@ -9,7 +9,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 /**
  * Une ligne dans chaque table du lot K1 (Liquibase 081, ADR-0034), pour que l'export complet et les
  * destructions s'éprouvent sur elles : une vue de rapport et son filtre, appartenant à un compte, puis une
- * fiche du dictionnaire et sa correspondance.
+ * fiche du dictionnaire et sa correspondance; puis une cible de Santé Québec visant un service (Liquibase 216,
+ * ADR-0175).
  *
  * <p>Les valeurs de référentiel sont insérées ici plutôt que semées : leur clé étrangère éprouve l'ordre
  * de la destruction.
@@ -38,6 +39,10 @@ final class RapportsEtDictionnaireDEssai {
                 + "nomenclature_valeur_id, code, valide_du, ajoutee_par, ajoutee_a) values (?, ?, ?, ?, ?, ?, ?, ?)",
                 UUID.randomUUID(), entree, ici, nomenclature, "code-" + marque, LocalDate.of(2027, 1, 1),
                 "auteur-" + marque, creee);
+        jdbc.update("insert into cible_indicateur (identifiant, etablissement, indicateur, statistique, niveau, "
+                + "valeur_referentiel_id, valeur, valide_du, source, declaree_par, declaree_le) values (?, ?, "
+                + "'DUREE_DE_L_ATTENTE', 'MEDIANE', 'SERVICE', ?, 30, ?, ?, ?, ?)", UUID.randomUUID(), ici, service,
+                LocalDate.of(2027, 1, 1), "source-" + marque, "auteur-" + marque, creee);
     }
 
     private static UUID valeur(JdbcTemplate jdbc, IdentifiantEtablissement etablissement, String type, String code) {

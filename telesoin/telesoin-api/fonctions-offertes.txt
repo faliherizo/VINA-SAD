@@ -348,6 +348,7 @@ http GET /api/rapports
 http GET /api/rapports/analytique/catalogue
 http GET /api/rapports/analytique/enregistres
 http GET /api/rapports/analytique/tableaux-de-bord
+http GET /api/rapports/cibles
 http GET /api/rapports/dictionnaire-de-donnees
 http GET /api/rapports/dictionnaire-de-donnees/csv
 http GET /api/rapports/vues
@@ -644,6 +645,7 @@ http POST /api/rapports/analytique/csv
 http POST /api/rapports/analytique/enregistres
 http POST /api/rapports/analytique/graphique
 http POST /api/rapports/analytique/tableaux-de-bord
+http POST /api/rapports/cibles
 http POST /api/rapports/vues
 http POST /api/registre-usagers
 http POST /api/registre-usagers/dossier-clinique/rapatriement

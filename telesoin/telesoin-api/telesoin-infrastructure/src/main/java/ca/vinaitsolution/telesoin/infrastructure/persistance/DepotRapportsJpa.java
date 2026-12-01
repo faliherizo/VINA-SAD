@@ -33,12 +33,14 @@ public class DepotRapportsJpa implements DepotRapports {
     private final Repositories.RapportRepository requetes;
     private final Clock horloge;
     private final DelaisDesDemandesJdbc delaisDesDemandes;
+    private final IndicateursDAttenteDeLEtablissement attente;
 
     public DepotRapportsJpa(Repositories.RapportRepository requetes, Clock horloge,
-                            DelaisDesDemandesJdbc delaisDesDemandes) {
+                            DelaisDesDemandesJdbc delaisDesDemandes, IndicateursDAttenteDeLEtablissement attente) {
         this.requetes = requetes;
         this.horloge = horloge;
         this.delaisDesDemandes = delaisDesDemandes;
+        this.attente = attente;
     }
 
     @Override
@@ -54,6 +56,8 @@ public class DepotRapportsJpa implements DepotRapports {
             case ADHESION -> adhesion(etablissement, debut, fin);
             case ALERTES -> alertes(etablissement, debut, fin);
             case DELAIS_DES_DEMANDES -> delaisDesDemandes.lignes(etablissement, portefeuille);
+            case USAGERS_EN_ATTENTE_PREMIER_SERVICE -> attente.usagersEnAttente(contexte, portefeuille);
+            case DUREE_ATTENTE_PREMIER_SERVICE -> attente.dureesDeLAttente(contexte, portefeuille);
             case PARC -> parc(etablissement);
             case UTILISATION -> utilisation(etablissement, debut, fin);
         };

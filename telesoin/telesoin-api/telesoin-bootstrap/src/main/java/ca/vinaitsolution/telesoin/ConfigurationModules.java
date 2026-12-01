@@ -606,7 +606,9 @@ public class ConfigurationModules {
                         // Critères 11.2 et 11.3 (ADR-0034) : détail nominatif, partage des vues, dictionnaire.
                         "detail.consulter", "vues.partager", "dictionnaire.consulter",
                         // Critère 11.3 (ADR-0098) : le constructeur de rapports sur les vues analytiques.
-                        "analytique.construire")
+                        "analytique.construire",
+                        // Addenda 1, Q33 (ADR-0175) : déclarer les cibles de Santé Québec.
+                        "cibles.gerer")
                 // Critère 11.3 (ADR-0098) : les trois mécanismes d'exploitation autonome, chacun choisi par
                 // l'établissement, éteints par défaut.
                 .avecParametres(ChampDeConfiguration.booleen(ActivationAnalytique.ACCES_EN_LECTURE, false),
