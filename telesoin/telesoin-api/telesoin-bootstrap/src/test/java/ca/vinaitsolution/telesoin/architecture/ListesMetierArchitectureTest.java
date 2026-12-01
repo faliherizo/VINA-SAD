@@ -278,9 +278,13 @@ class ListesMetierArchitectureTest {
                     + " tire la situation d'un accès et l'ordre admis (AccesDeSoutien)"),
             // ADR-0041 : les étapes et issues d'une signature sont l'ordre que le code impose; ce que chaque
             // étape exige (rôle, présence) se configure par la règle versionnée, non par ces listes.
-            Map.entry("signature/Etape", "signature de l'auteur, cosignature, approbation : l'ordre imposé par le"
-                    + " code (DossierDeSignature); ce que chacune exige se configure par la règle de signature"),
+            Map.entry("signature/Etape", "nature d'un acte — signature de l'auteur, cosignature, approbation —; combien"
+                    + " d'étapes, dans quel ordre et pour quels groupes se configure par la matrice (ADR-0173)"),
             Map.entry("signature/Issue", "accordée ou refusée : un refus clôt le circuit (DossierDeSignature)"),
+            // ADR-0173 : à qui une étape du circuit est confiée; quels rôles et quelles équipes existent se configure
+            // ailleurs (rôles d'établissement, structure organisationnelle), et l'étape les nomme par la matrice.
+            Map.entry("signature/GroupeDeSignataires.Nature", "rôle ou équipe : les deux sources d'appartenance que le"
+                    + " code sait lire (Intervenant); les groupes eux-mêmes sont des données de l'établissement"),
             Map.entry("signature/IssueDeSignaturePersonnelle.Statut", "états d'une enveloppe du fournisseur vus de "
                     + "Télésoin (ADR-0126) : en cours, signée, refusée, expirée, annulée; ce sont ceux du fournisseur, "
                     + "traduits par son adaptateur"),

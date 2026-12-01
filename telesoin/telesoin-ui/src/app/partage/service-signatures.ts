@@ -28,6 +28,24 @@ export interface VuePublication {
   readonly motif: string;
 }
 
+export type NatureDuGroupe = 'ROLE' | 'EQUIPE';
+export type NatureDeLEtape = 'COSIGNATURE' | 'APPROBATION';
+
+/** Le groupe à qui une étape du circuit est confiée (ADR-0173) : un rôle ou une équipe. */
+export interface VueGroupe {
+  readonly nature: NatureDuGroupe;
+  readonly code: string;
+  readonly libelle: string;
+}
+
+/** Une étape du circuit d'une règle, dans son ordre (ADR-0173). */
+export interface VueEtape {
+  readonly rang: number;
+  readonly nature: NatureDeLEtape;
+  readonly groupe: VueGroupe;
+  readonly signaturesRequises: number;
+}
+
 export interface VueRegle {
   readonly version: number;
   readonly enVigueurLe: string | null;
@@ -35,6 +53,25 @@ export interface VueRegle {
   readonly cosignataire: VueRole | null;
   readonly approbateur: VueRole | null;
   readonly publication: VuePublication | null;
+  /** La déclinaison (type de plan) de la règle; « * » pour tout le type, absente pour la règle figée d'un document. */
+  readonly declinaison?: string | null;
+  /** Le circuit de la règle (ADR-0173); absent d'un serveur antérieur à la matrice. */
+  readonly etapes?: readonly VueEtape[];
+}
+
+export type EtatDeLEtape = 'FAITE' | 'OUVERTE' | 'A_VENIR' | 'INTERROMPUE';
+
+/** Une étape du circuit d'un document : ce qu'elle attend, ce qu'elle a reçu, et son état. */
+export interface VueEtapeDuCircuit extends VueEtape {
+  readonly obtenues: number;
+  readonly etat: EtatDeLEtape;
+}
+
+/** Le circuit de signatures d'un document (addenda 1 Q25, ADR-0173). */
+export interface VueDuCircuit {
+  readonly etapes: readonly VueEtapeDuCircuit[];
+  /** Une version plus récente existe : le circuit de celle-ci est interrompu. */
+  readonly remplace: boolean;
 }
 
 export interface VueActe {
@@ -47,6 +84,8 @@ export interface VueActe {
   readonly le: string;
   readonly leLocal: string;
   readonly motif: string | null;
+  /** Le rang de l'étape du circuit où l'acte a été fait : 0 pour la signature de l'auteur (ADR-0173). */
+  readonly rang?: number;
 }
 
 /** L'état de signature d'un document clinique (critère 4.8, ADR-0041). */
@@ -65,6 +104,8 @@ export interface VueDuDocument {
   readonly fuseau: string;
   /** Ce que l'établissement exige de la signature personnelle (ADR-0126); absent si rien n'est exigé ni ouvert. */
   readonly signaturePersonnelle?: VueDeLaSignaturePersonnelle | null;
+  /** Le circuit, étape par étape (ADR-0173); absent d'un serveur antérieur à la matrice. */
+  readonly circuit?: VueDuCircuit | null;
 }
 
 /** La dernière signature personnelle de la personne sur ce document, et son état chez le fournisseur. */
@@ -145,7 +186,19 @@ export interface VueATraiter {
   readonly signeLe: string;
   readonly signeLeLocal: string;
   readonly etape: 'COSIGNATURE' | 'APPROBATION';
+  /** Le groupe (rôle ou équipe) de l'étape ouverte. */
   readonly role: VueRole;
+  /** Le rang de l'étape ouverte dans le circuit (ADR-0173). */
+  readonly rang?: number;
+}
+
+/** Une déclinaison d'un type de document (un type de plan) et les versions de sa règle propre (ADR-0173). */
+export interface VueDeLaDeclinaison {
+  readonly code: string;
+  readonly libelle: string;
+  readonly active: boolean;
+  readonly enVigueur: VueRegle | null;
+  readonly versions: readonly VueRegle[];
 }
 
 export interface VueDuType {
@@ -153,22 +206,44 @@ export interface VueDuType {
   readonly libelle: string;
   readonly enVigueur: VueRegle | null;
   readonly versions: readonly VueRegle[];
+  readonly declinaisons?: readonly VueDeLaDeclinaison[];
 }
 
+/** La matrice des signatures de l'établissement, et les rôles et équipes qu'une étape peut nommer. */
 export interface VueDesRegles {
   readonly aujourdHui: string;
   readonly types: readonly VueDuType[];
   readonly roles: readonly VueRole[];
+  readonly equipes?: readonly VueRole[];
 }
 
+/** Une étape du circuit à publier (ADR-0173). */
+export interface NouvelleEtape {
+  readonly nature: NatureDeLEtape;
+  readonly groupe: NatureDuGroupe;
+  readonly code: string;
+  readonly signaturesRequises: number;
+}
+
+/**
+ * Une version à publier. Avec `etapes`, le circuit (ADR-0173); sans, la forme d'avant la matrice
+ * (`roleCosignataire`, `roleApprobateur`).
+ */
 export interface NouvelleRegle {
   readonly type: string;
+  /** La déclinaison (type de plan) visée; absente ou « * » pour la règle générale du type. */
+  readonly declinaison?: string | null;
   readonly enVigueurLe: string;
   readonly signatureRequise: boolean;
-  readonly roleCosignataire: string | null;
-  readonly roleApprobateur: string | null;
+  readonly roleCosignataire?: string | null;
+  readonly roleApprobateur?: string | null;
+  readonly etapes?: readonly NouvelleEtape[];
   readonly motif: string;
 }
+
+/** Au plus autant d'étapes dans un circuit, et de signatures dans une étape (ADR-0173). */
+export const AU_PLUS_D_ETAPES = 10;
+export const AU_PLUS_DE_SIGNATURES = 10;
 
 /** Les états, dits en clair et sans couleur. */
 export const ETATS_EN_CLAIR = (traduire: Traduction<keyof typeof LIBELLES_SERVICE_SIGNATURES> = livre(LIBELLES_SERVICE_SIGNATURES)): Readonly<Record<EtatDeSignature, string>> => ({
@@ -253,17 +328,34 @@ function adresse(usager: string, type: string, document: string): string {
   return `/api/signatures/usagers/${encodeURIComponent(usager)}/documents/${encodeURIComponent(type)}/${encodeURIComponent(document)}`;
 }
 
-/** Ce que la règle exige, en une phrase. */
+/** Une étape du circuit en clair : « 1. Cosignature — Supervision clinique ×2 ». */
+export function etapeEnClair(etape: VueEtape, traduire: Traduction<keyof typeof LIBELLES_SERVICE_SIGNATURES> = livre(LIBELLES_SERVICE_SIGNATURES)): string {
+  return traduire('ecran.service-signatures.etape-du-circuit', {
+    rang: etape.rang, nature: ETAPES_EN_CLAIR(traduire)[etape.nature], groupe: etape.groupe.libelle,
+    nombre: etape.signaturesRequises,
+  });
+}
+
+/** Ce que la règle exige, en une phrase : la signature de l'auteur, puis son circuit, étape par étape. */
 export function regleEnClair(regle: VueRegle | null, traduire: Traduction<keyof typeof LIBELLES_SERVICE_SIGNATURES> = livre(LIBELLES_SERVICE_SIGNATURES)): string {
   if (!regle) {
     return traduire('ecran.service-signatures.aucune-regle-la-signature-est-possible-rien');
   }
   const parties = [traduire(regle.signatureRequise ? 'ecran.service-signatures.signature-de-l-auteur-requise' : 'ecran.service-signatures.signature-facultative')];
-  if (regle.cosignataire) {
-    parties.push(traduire('ecran.service-signatures.cosignature-par-le-role', { cosignataire: regle.cosignataire.libelle }));
-  }
-  if (regle.approbateur) {
-    parties.push(traduire('ecran.service-signatures.approbation-par-le-role', { approbateur: regle.approbateur.libelle }));
+  if (regle.etapes) {
+    if (regle.etapes.length > 0) {
+      parties.push(traduire('ecran.service-signatures.circuit', {
+        etapes: regle.etapes.map((etape) => etapeEnClair(etape, traduire)).join('; '),
+      }));
+    }
+  } else {
+    // Serveur antérieur à la matrice (ADR-0173) : la cosignature et l'approbation seules.
+    if (regle.cosignataire) {
+      parties.push(traduire('ecran.service-signatures.cosignature-par-le-role', { cosignataire: regle.cosignataire.libelle }));
+    }
+    if (regle.approbateur) {
+      parties.push(traduire('ecran.service-signatures.approbation-par-le-role', { approbateur: regle.approbateur.libelle }));
+    }
   }
   return traduire('ecran.service-signatures.regle-version', { parties: parties.join(', puis '), version: regle.version });
 }

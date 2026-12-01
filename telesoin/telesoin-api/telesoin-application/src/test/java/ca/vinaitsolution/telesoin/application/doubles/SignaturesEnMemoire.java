@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.domain.signature.ActeDeSignatureEnConflit;
 import ca.vinaitsolution.telesoin.domain.signature.DepotDossiersDeSignature;
 import ca.vinaitsolution.telesoin.domain.signature.DepotReglesDeSignature;
 import ca.vinaitsolution.telesoin.domain.signature.DepotSceauxDeSignature;
+import ca.vinaitsolution.telesoin.domain.signature.Declinaison;
 import ca.vinaitsolution.telesoin.domain.signature.DocumentSignable;
 import ca.vinaitsolution.telesoin.domain.signature.DossierDeSignature;
 import ca.vinaitsolution.telesoin.domain.signature.RegleDeSignature;
@@ -93,15 +94,18 @@ public final class SignaturesEnMemoire implements DepotDossiersDeSignature, Depo
     @Override
     public void publier(RegleDeSignature regle) {
         if (regles.stream().anyMatch(publiee -> publiee.etablissement().equals(regle.etablissement())
-                && publiee.type().equals(regle.type()) && publiee.version() == regle.version())) {
+                && publiee.type().equals(regle.type()) && publiee.declinaison().equals(regle.declinaison())
+                && publiee.version() == regle.version())) {
             throw new IllegalStateException("Rang déjà publié.");
         }
         regles.add(regle);
     }
 
     @Override
-    public ReglesDeSignature regles(IdentifiantEtablissement etablissement, TypeDeDocument type) {
-        return ReglesDeSignature.de(etablissement, type, regles.stream()
-                .filter(regle -> regle.etablissement().equals(etablissement) && regle.type().equals(type)).toList());
+    public ReglesDeSignature regles(IdentifiantEtablissement etablissement, TypeDeDocument type,
+                                    Declinaison declinaison) {
+        return ReglesDeSignature.de(etablissement, type, declinaison, regles.stream()
+                .filter(regle -> regle.etablissement().equals(etablissement) && regle.type().equals(type)
+                        && regle.declinaison().equals(declinaison)).toList());
     }
 }

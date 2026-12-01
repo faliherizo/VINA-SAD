@@ -149,6 +149,41 @@ describe('PanneauDeSignature', () => {
     expect(texte()).toContain('n’a pas pu être lu');
   });
 
+  it('montre le circuit étape par étape, le rang de chaque acte et la version remplacée (ADR-0173)', async () => {
+    const supervision = { nature: 'ROLE' as const, code: 'S', libelle: 'Supervision clinique' };
+    const equipe = { nature: 'EQUIPE' as const, code: 'e', libelle: 'Équipe de soins' };
+    await creer({
+      ...aCosigner,
+      actes: [...aCosigner.actes, { ...aCosigner.actes[0], etape: 'COSIGNATURE', identifiant: 'roy', nom: 'Marc Roy',
+        qualite: { code: 'S', libelle: 'Supervision clinique' }, profession: null, rang: 1 }],
+      circuit: { remplace: true, etapes: [
+        { rang: 1, nature: 'COSIGNATURE', groupe: supervision, signaturesRequises: 2, obtenues: 1, etat: 'INTERROMPUE' },
+        { rang: 2, nature: 'APPROBATION', groupe: equipe, signaturesRequises: 1, obtenues: 0, etat: 'INTERROMPUE' },
+      ] },
+    });
+    expect(texte()).toContain('1. Cosignature — Supervision clinique ×2 : 1 signature(s) sur 2 — interrompue');
+    expect(texte()).toContain('2. Approbation — Équipe de soins ×1 : 0 signature(s) sur 1 — interrompue');
+    expect(texte()).toContain('Version remplacée par une plus récente');
+    expect(texte()).toContain('Cosignature faite par Marc Roy (Supervision clinique), le 2026-11-19 10:00 '
+      + '(heure de l’établissement) (étape 1 du circuit)');
+  });
+
+  it('chaque état d’étape se dit en clair; un circuit vide ne montre aucune liste', async () => {
+    const groupe = { nature: 'ROLE' as const, code: 'S', libelle: 'S' };
+    const etape = { nature: 'COSIGNATURE' as const, groupe, signaturesRequises: 1 };
+    await creer({ ...aCosigner, circuit: { remplace: false, etapes: [
+      { ...etape, rang: 1, obtenues: 1, etat: 'FAITE' }, { ...etape, rang: 2, obtenues: 0, etat: 'OUVERTE' },
+      { ...etape, rang: 3, obtenues: 0, etat: 'A_VENIR' }] } });
+    expect(texte()).toContain('— faite');
+    expect(texte()).toContain('— ouverte, en attente');
+    expect(texte()).toContain('— à venir');
+    expect(texte()).not.toContain('Version remplacée');
+    serveur.verify();
+    TestBed.resetTestingModule();
+    await creer({ ...aCosigner, circuit: { remplace: false, etapes: [] } });
+    expect((fixture.nativeElement as HTMLElement).querySelector('.circuit')).toBeNull();
+  });
+
   describe('vérification de la signature (ADR-0093)', () => {
     const verifiee: VueDeLaVerification = {
       empreinteSignee: 'ab'.repeat(32), empreinteRecalculee: 'ab'.repeat(32), contenuIntegre: true, fuseau: 'America/Toronto',

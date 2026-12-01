@@ -238,10 +238,10 @@ Non. L'application du domicile la garde sur l'appareil et la transmet au retour 
 ### Écran « Règles de signature » — web, `/signatures/regles`
 
 - **Ouvert à** : Administration des comptes
-- **À quoi sert l'écran** — Configurer, pour chaque type de document (version de plan d'intervention, fiche de formulaire clinique), si la signature de l'auteur est requise, quel rôle cosigne après lui et quel rôle approuve en dernier.
-- **Publier une règle** — Choisissez le type, cochez « Signature requise », choisissez au besoin le rôle qui cosigne et celui qui approuve, la date d'entrée en vigueur et le motif, puis « Publier ». La boîte « Confirmez votre identité » peut s'ouvrir.
-- **Règle** — Une règle ne se modifie pas : chaque publication ajoute une version datée, qui ne s'applique jamais avant aujourd'hui. Un document signé garde la règle qui était en vigueur le jour de sa signature.
-- **En cas de difficulté** — « n'est pas un rôle actif » : le rôle a été désactivé; choisissez-en un autre. Une cosignature ou une approbation exige que la signature soit requise.
+- **À quoi sert l'écran** — Tenir la matrice des signatures de l'établissement : pour chaque type de document — et, pour une version de plan, pour chaque type de plan (PI, PSI, PTI…) —, si la signature de l'auteur est requise, puis le circuit : des étapes dans l'ordre, chacune une cosignature ou une approbation confiée à un rôle ou à une équipe, avec le nombre de signatures qu'elle attend. Sans règle propre à son type de plan, une version de plan suit la règle générale.
+- **Publier une règle** — Choisissez le type et la règle visée (générale ou un type de plan), la date d'entrée en vigueur, cochez « Signature de l'auteur requise », ajoutez les étapes dans l'ordre (nature, rôle ou équipe, nombre de signatures; « Monter », « Descendre », « Retirer » au besoin), écrivez le motif, puis « Publier la version ». La boîte « Confirmez votre identité » peut s'ouvrir.
+- **Règle** — Une règle ne se modifie pas : chaque publication ajoute une version datée, qui ne s'applique jamais avant aujourd'hui. Un document signé garde le circuit qui était en vigueur le jour de sa signature. Une étape ne s'ouvre que lorsque la précédente a toutes ses signatures, et une même personne ne signe qu'une fois par circuit. Un refus, ou une nouvelle version du plan, remet le circuit à zéro sur la version suivante.
+- **En cas de difficulté** — « n'est pas un rôle actif ni une équipe active » : le rôle ou l'équipe a été désactivé; choisissez-en un autre. Une étape exige que la signature de l'auteur soit requise; un circuit compte au plus 10 étapes, et une étape de 1 à 10 signatures.
 
 ## Prise en charge : équipe responsable, tâches et import de démarrage (module `prise-en-charge`)
 

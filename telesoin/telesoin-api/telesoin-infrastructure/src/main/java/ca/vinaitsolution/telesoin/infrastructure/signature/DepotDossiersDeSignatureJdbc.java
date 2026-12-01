@@ -9,6 +9,7 @@ import ca.vinaitsolution.telesoin.domain.signature.DocumentSignable;
 import ca.vinaitsolution.telesoin.domain.signature.DossierDeSignature;
 import ca.vinaitsolution.telesoin.domain.signature.EmpreinteDuContenu;
 import ca.vinaitsolution.telesoin.domain.signature.Etape;
+import ca.vinaitsolution.telesoin.domain.signature.EtapeDuCircuit;
 import ca.vinaitsolution.telesoin.domain.signature.ExigencesDeSignature;
 import ca.vinaitsolution.telesoin.domain.signature.Intervenant;
 import ca.vinaitsolution.telesoin.domain.signature.Issue;
@@ -27,16 +28,15 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Documents signés et actes de signature (Liquibase 087, ADR-0041), en ajout seul. Les clés de la base
- * tranchent les courses : une seconde signature du même document, ou une seconde décision sur la même
- * étape, lèvent {@link ActeDeSignatureEnConflit}.
+ * Documents signés, leur circuit figé et leurs actes de signature (Liquibase 087 et 212, ADR-0041, ADR-0173), en
+ * ajout seul. Les clés de la base tranchent les courses : une seconde signature du même document, ou deux décisions
+ * concurrentes au même ordre du dossier, lèvent {@link ActeDeSignatureEnConflit}.
  */
 @Repository
 public class DepotDossiersDeSignatureJdbc implements DepotDossiersDeSignature {
 
     private static final String DOCUMENTS = "select identifiant, etablissement, usager_id, type_document, document, "
-            + "auteur, titre, empreinte, regle_version, signature_requise, role_cosignataire, role_approbateur "
-            + "from document_signe ";
+            + "auteur, titre, empreinte, regle_version, signature_requise from document_signe ";
 
     private final JdbcClient jdbc;
 
@@ -51,16 +51,23 @@ public class DepotDossiersDeSignatureJdbc implements DepotDossiersDeSignature {
         ExigencesDeSignature exigences = dossier.regle().exigences();
         try {
             jdbc.sql("insert into document_signe (identifiant, etablissement, usager_id, type_document, document, "
-                            + "auteur, titre, empreinte, regle_version, signature_requise, role_cosignataire, "
-                            + "role_approbateur) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+                            + "auteur, titre, empreinte, regle_version, signature_requise) "
+                            + "values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
                     .params(document.identifiant(), document.etablissement().code(), document.usager().valeur(),
                             document.reference().type().code(), document.reference().identifiant(), document.auteur(),
                             document.titre(), document.empreinte().hex(), dossier.regle().version(),
-                            exigences.signatureRequise(), exigences.roleCosignataire().orElse(null),
-                            exigences.roleApprobateur().orElse(null))
+                            exigences.signatureRequise())
                     .update();
         } catch (DuplicateKeyException concurrente) {
             throw new ActeDeSignatureEnConflit("Ce document vient d'être signé : relisez-le.");
+        }
+        for (EtapeDuCircuit etape : exigences.etapes()) {
+            jdbc.sql("insert into etape_de_document_signe (document_signe, etablissement, usager_id, "
+                            + EtapesDuCircuitJdbc.COLONNES + ") values (?, ?, ?, ?, ?, ?, ?, ?)")
+                    .params(document.identifiant(), document.etablissement().code(), document.usager().valeur(),
+                            etape.rang(), etape.nature().name(), etape.groupe().nature().name(), etape.groupe().code(),
+                            etape.signaturesRequises())
+                    .update();
         }
         consigner(dossier);
     }
@@ -73,13 +80,14 @@ public class DepotDossiersDeSignatureJdbc implements DepotDossiersDeSignature {
         Signataire signataire = acte.signataire();
         try {
             jdbc.sql("insert into acte_de_signature (identifiant, document_signe, etablissement, usager_id, etape, "
-                            + "issue, signataire, nom, qualite, libelle_qualite, profession, survenu_le, motif) "
-                            + "values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+                            + "issue, signataire, nom, qualite, libelle_qualite, profession, survenu_le, motif, ordre) "
+                            + "values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
                     .params(acte.identifiant(), document.identifiant(), document.etablissement().code(),
                             document.usager().valeur(), acte.etape().name(), acte.issue().name(),
                             signataire.identifiant(), signataire.nom(), signataire.qualite().code(),
                             signataire.qualite().libelle(), signataire.profession().orElse(null),
-                            LocalDateTime.ofInstant(acte.le(), ZoneOffset.UTC), acte.motif().orElse(null))
+                            LocalDateTime.ofInstant(acte.le(), ZoneOffset.UTC), acte.motif().orElse(null),
+                            dossier.ordreDuDernierActe())
                     .update();
         } catch (DuplicateKeyException concurrente) {
             throw new ActeDeSignatureEnConflit("Cette étape vient d'être décidée par une autre personne : relisez "
@@ -99,14 +107,14 @@ public class DepotDossiersDeSignatureJdbc implements DepotDossiersDeSignature {
     @Override
     @Transactional(readOnly = true)
     public List<DossierDeSignature> enAttente(IdentifiantEtablissement etablissement) {
-        // Attend encore : une étape exigée sans acte, et aucun refus. Le domaine recalcule l'étape attendue.
+        // Attend encore : aucun refus, et moins d'actes que la signature de l'auteur et celles que son circuit attend.
+        // Le domaine recalcule l'étape ouverte.
         return jdbc.sql(DOCUMENTS + "d where etablissement = ? "
                         + "and not exists (select 1 from acte_de_signature r where r.document_signe = d.identifiant "
                         + "and r.issue = 'REFUSEE') "
-                        + "and ((role_cosignataire is not null and not exists (select 1 from acte_de_signature c "
-                        + "where c.document_signe = d.identifiant and c.etape = 'COSIGNATURE')) "
-                        + "or (role_approbateur is not null and not exists (select 1 from acte_de_signature a "
-                        + "where a.document_signe = d.identifiant and a.etape = 'APPROBATION')))")
+                        + "and (select count(*) from acte_de_signature a where a.document_signe = d.identifiant) "
+                        + "< 1 + (select coalesce(sum(e.signatures_requises), 0) from etape_de_document_signe e "
+                        + "where e.document_signe = d.identifiant)")
                 .params(etablissement.code())
                 .query(this::lire).list();
     }
@@ -120,16 +128,22 @@ public class DepotDossiersDeSignatureJdbc implements DepotDossiersDeSignature {
                 new IdentifiantUsager(ligne.getObject("usager_id", UUID.class)), ligne.getString("auteur"),
                 ligne.getString("titre"), new EmpreinteDuContenu(ligne.getString("empreinte")));
         DossierDeSignature.RegleAppliquee regle = new DossierDeSignature.RegleAppliquee(ligne.getInt("regle_version"),
-                new ExigencesDeSignature(ligne.getBoolean("signature_requise"),
-                        Optional.ofNullable(ligne.getString("role_cosignataire")),
-                        Optional.ofNullable(ligne.getString("role_approbateur"))));
+                new ExigencesDeSignature(ligne.getBoolean("signature_requise"), etapes(identifiant)));
         return DossierDeSignature.reconstituer(document, regle, actes(identifiant));
+    }
+
+    private List<EtapeDuCircuit> etapes(UUID document) {
+        return jdbc.sql("select " + EtapesDuCircuitJdbc.COLONNES + " from etape_de_document_signe "
+                        + "where document_signe = ? order by rang")
+                .params(document)
+                .query(EtapesDuCircuitJdbc::lire).list();
     }
 
     private List<ActeDeSignature> actes(UUID document) {
         return jdbc.sql("select identifiant, etape, issue, signataire, nom, qualite, libelle_qualite, profession, "
-                        + "survenu_le, motif from acte_de_signature where document_signe = ? order by survenu_le, "
-                        + "case etape when 'SIGNATURE' then 1 when 'COSIGNATURE' then 2 else 3 end")
+                        + "survenu_le, motif from acte_de_signature where document_signe = ? order by "
+                        + "coalesce(ordre, case etape when 'SIGNATURE' then 0 when 'COSIGNATURE' then 1 else 2 end), "
+                        + "survenu_le")
                 .params(document)
                 .query((ligne, rang) -> new ActeDeSignature(ligne.getObject("identifiant", UUID.class),
                         Etape.valueOf(ligne.getString("etape")), Issue.valueOf(ligne.getString("issue")),

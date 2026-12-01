@@ -12,9 +12,14 @@ import java.util.Objects;
  *
  * @param auteur           identifiant du compte qui a établi le document : lui seul le signe
  * @param contenuCanonique forme stable du contenu, dont l'empreinte lie la signature
+ * @param declinaison      la déclinaison du type (le type de plan d'une version de plan) qui choisit la règle
+ *                         propre, s'il y en a une en vigueur (ADR-0173)
+ * @param estRemplace      une version plus récente du même document existe : son circuit est interrompu, et c'est
+ *                         la nouvelle version qui se signe, depuis le début du circuit (ADR-0173)
  */
 public record DocumentSignable(Reference reference, IdentifiantEtablissement etablissement, IdentifiantUsager usager,
-                               String auteur, String titre, String contenuCanonique) {
+                               String auteur, String titre, String contenuCanonique, Declinaison declinaison,
+                               boolean estRemplace) {
 
     static final int LONGUEUR_DU_TITRE = 300;
 
@@ -29,8 +34,15 @@ public record DocumentSignable(Reference reference, IdentifiantEtablissement eta
         }
     }
 
+    /** Un document sans déclinaison ni version plus récente : fiche de formulaire, note d'intervention. */
+    public DocumentSignable(Reference reference, IdentifiantEtablissement etablissement, IdentifiantUsager usager,
+                            String auteur, String titre, String contenuCanonique) {
+        this(reference, etablissement, usager, auteur, titre, contenuCanonique, Declinaison.GENERALE, false);
+    }
+
     public DocumentSignable {
         Objects.requireNonNull(reference, "référence");
+        declinaison = Objects.requireNonNullElse(declinaison, Declinaison.GENERALE);
         if (etablissement == null || usager == null) {
             throw new RegleMetierViolee("Un document clinique porte son établissement et son usager.");
         }

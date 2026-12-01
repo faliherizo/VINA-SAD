@@ -17,9 +17,13 @@ import ca.vinaitsolution.telesoin.domain.signature.ActeDeSignatureEnConflit;
 import ca.vinaitsolution.telesoin.domain.signature.DocumentSignable;
 import ca.vinaitsolution.telesoin.domain.signature.DossierDeSignature;
 import ca.vinaitsolution.telesoin.domain.signature.Etape;
+import ca.vinaitsolution.telesoin.domain.signature.EtapeDuCircuit;
 import ca.vinaitsolution.telesoin.domain.signature.EtatDeSignature;
+import ca.vinaitsolution.telesoin.domain.signature.ExigencesDeSignature;
+import ca.vinaitsolution.telesoin.domain.signature.GroupeDeSignataires;
 import ca.vinaitsolution.telesoin.domain.signature.Intervenant;
 import ca.vinaitsolution.telesoin.domain.signature.RegleDeSignature;
+import ca.vinaitsolution.telesoin.domain.signature.ReglesDeSignature;
 import ca.vinaitsolution.telesoin.domain.signature.PreuveDeSignaturePersonnelle;
 import ca.vinaitsolution.telesoin.domain.signature.SceauElectronique;
 import java.util.ArrayList;
@@ -30,13 +34,14 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
- * Signer, cosigner, approuver ou refuser un document clinique, et lire où en est sa signature (critère 4.8
- * du Devis, ADR-0041).
+ * Signer, cosigner, approuver ou refuser un document clinique, et lire où en est sa signature et son circuit
+ * (critère 4.8 du Devis, ADR-0041; addenda 1 Q18 et Q25, ADR-0173).
  *
  * <p>Chaque geste exige sa permission, l'usager dans l'établissement et à la portée d'équipe de la personne
  * (FONC-T01), puis le document relu par sa source. Le domaine décide du reste : seul l'auteur signe; une
- * autre personne, du rôle exigé, cosigne puis approuve; un refus se motive. La réauthentification qui
- * précède chaque acte est exigée par le transport (ADR-0025, ADR-0041), avant que la requête n'arrive ici.
+ * autre personne, du groupe de l'étape ouverte, cosigne ou approuve à son tour; un refus se motive. La
+ * réauthentification qui précède chaque acte est exigée par le transport (ADR-0025, ADR-0041), avant que la requête
+ * n'arrive ici.
  */
 public class SignerLesDocuments {
 
@@ -143,6 +148,7 @@ public class SignerLesDocuments {
                     portes.horodatage().maintenant(), portes.horodatage().nouvelIdentifiant());
         }
         DossierDeSignature signe = signe(contexte, document);
+        exigerLaVersionCourante(document);
         return etape == Etape.COSIGNATURE
                 ? signe.cosigner(moi, document.empreinte(), portes.horodatage().maintenant(),
                         portes.horodatage().nouvelIdentifiant())
@@ -157,8 +163,10 @@ public class SignerLesDocuments {
         String permission = etape == Etape.APPROBATION ? APPROUVER : COSIGNER;
         contexte.exigerPermission(permission, Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
         DocumentSignable document = lire(contexte, permission, usager, designation);
-        DossierDeSignature refuse = signe(contexte, document).refuser(etape, portes.qualites().de(contexte),
-                document.empreinte(), portes.horodatage().maintenant(), portes.horodatage().nouvelIdentifiant(), motif);
+        DossierDeSignature signe = signe(contexte, document);
+        exigerLaVersionCourante(document);
+        DossierDeSignature refuse = signe.refuser(etape, portes.qualites().de(contexte), document.empreinte(),
+                portes.horodatage().maintenant(), portes.horodatage().nouvelIdentifiant(), motif);
         portes.dossiers().consigner(refuse);
         return vue(contexte, document, Optional.of(refuse));
     }
@@ -203,9 +211,24 @@ public class SignerLesDocuments {
         return portes.dossiers().dossier(contexte.etablissement(), document.reference());
     }
 
+    /**
+     * Une version remplacée par une plus récente ne reçoit plus de décision (ADR-0173) : son circuit est interrompu, et
+     * c'est la nouvelle version qui se signe, depuis la première étape.
+     */
+    private static void exigerLaVersionCourante(DocumentSignable document) {
+        if (document.estRemplace()) {
+            throw new ActeDeSignatureEnConflit("Une version plus récente de ce document existe : son circuit est "
+                    + "interrompu, et c'est la nouvelle version qui se signe.");
+        }
+    }
+
+    /** La règle du jour : celle de la déclinaison du document (son type de plan), sinon celle de tout le type. */
     private Optional<RegleDeSignature> regleDuJour(ContexteAutorisation contexte, DocumentSignable document) {
-        return portes.regles().regles(contexte.etablissement(), document.reference().type())
-                .enVigueurLe(portes.aujourdHui(contexte.etablissement()));
+        DocumentSignable.Reference reference = document.reference();
+        return ReglesDeSignature.applicable(
+                portes.regles().regles(contexte.etablissement(), reference.type(), document.declinaison()),
+                portes.regles().regles(contexte.etablissement(), reference.type()),
+                portes.aujourdHui(contexte.etablissement()));
     }
 
     private DossierDeSignature signe(ContexteAutorisation contexte, DocumentSignable document) {
@@ -215,28 +238,51 @@ public class SignerLesDocuments {
 
     private VueDuDocument vue(ContexteAutorisation contexte, DocumentSignable document,
                               Optional<DossierDeSignature> dossier) {
-        LectureDesSignatures lecture = new LectureDesSignatures(portes.qualites().roles(contexte.etablissement()),
-                portes.fuseau(contexte.etablissement()));
         Intervenant moi = portes.qualites().de(contexte);
-        String libelleDuType = portes.sources().source(document.reference().type()).libelle();
         if (dossier.isEmpty()) {
             Optional<RegleDeSignature> regle = regleDuJour(contexte, document);
-            EtatDeSignature etat = EtatDeSignature.avantSignature(
-                    DossierDeSignature.RegleAppliquee.de(regle).exigences());
-            boolean peutSigner = moi.identifiant().equals(document.auteur())
-                    && contexte.possedePermission(SIGNER, Role.ROLE_TS_INTERVENANT);
-            return new VueDuDocument(document.reference().type().code(), libelleDuType,
-                    document.reference().identifiant(), document.titre(), document.auteur(), etat, null, null,
-                    regle.map(lecture::regle).orElse(null), List.of(),
-                    peutSigner ? List.of(Action.SIGNER) : List.of(), lecture.fuseau(),
-                    personnelle(contexte, document, lecture));
+            return avantSignature(contexte, document, regle, new Lecteur(moi,
+                    lecture(contexte, DossierDeSignature.RegleAppliquee.de(regle).exigences())));
         }
         DossierDeSignature signe = dossier.get();
-        return new VueDuDocument(document.reference().type().code(), libelleDuType,
+        LectureDesSignatures lecture = lecture(contexte, signe.regle().exigences());
+        return new VueDuDocument(document.reference().type().code(), libelleDuType(document),
                 document.reference().identifiant(), signe.document().titre(), document.auteur(), signe.etat(),
                 signe.document().empreinte().hex(), signe.estIntegre(document.empreinte()),
-                lecture.regle(signe.regle()), signe.actes().stream().map(lecture::acte).toList(),
-                actions(contexte, signe, moi), lecture.fuseau(), personnelle(contexte, document, lecture));
+                lecture.regle(signe.regle()), signe.actes().stream().map(acte -> lecture.acte(signe, acte)).toList(),
+                document.estRemplace() ? List.of() : actions(contexte, signe, moi), lecture.fuseau(),
+                personnelle(contexte, document, lecture), lecture.circuit(signe, document.estRemplace()));
+    }
+
+    /** Qui lit la vue, et la lecture de ses libellés : lus une fois par requête, par l'appelant journalisé. */
+    private record Lecteur(Intervenant moi, LectureDesSignatures lecture) {
+    }
+
+    private VueDuDocument avantSignature(ContexteAutorisation contexte, DocumentSignable document,
+                                         Optional<RegleDeSignature> regle, Lecteur lecteur) {
+        LectureDesSignatures lecture = lecteur.lecture();
+        ExigencesDeSignature exigences = DossierDeSignature.RegleAppliquee.de(regle).exigences();
+        boolean peutSigner = lecteur.moi().identifiant().equals(document.auteur())
+                && contexte.possedePermission(SIGNER, Role.ROLE_TS_INTERVENANT);
+        return new VueDuDocument(document.reference().type().code(), libelleDuType(document),
+                document.reference().identifiant(), document.titre(), document.auteur(),
+                EtatDeSignature.avantSignature(exigences), null, null, regle.map(lecture::regle).orElse(null),
+                List.of(), peutSigner ? List.of(Action.SIGNER) : List.of(), lecture.fuseau(),
+                personnelle(contexte, document, lecture), lecture.circuit(exigences, document.estRemplace()));
+    }
+
+    private String libelleDuType(DocumentSignable document) {
+        return portes.sources().source(document.reference().type()).libelle();
+    }
+
+    /** La lecture des vues, avec les libellés des rôles et des équipes que nomme ce circuit. */
+    private LectureDesSignatures lecture(ContexteAutorisation contexte, ExigencesDeSignature exigences) {
+        return new LectureDesSignatures(portes.qualites().roles(contexte.etablissement()),
+                portes.qualites().equipes().nommees(contexte, exigences.etapes().stream()
+                        .map(EtapeDuCircuit::groupe)
+                        .filter(groupe -> groupe.nature() == GroupeDeSignataires.Nature.EQUIPE)
+                        .map(GroupeDeSignataires::code)),
+                portes.fuseau(contexte.etablissement()));
     }
 
     /**

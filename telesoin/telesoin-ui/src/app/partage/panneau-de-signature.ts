@@ -11,6 +11,8 @@ import {
   EtapeDeSignature,
   ServiceSignatures,
   VueActe,
+  VueEtapeDuCircuit,
+  etapeEnClair,
   VueDeLaSession,
   VueDeLaVerification,
   VueDuDocument,
@@ -56,9 +58,21 @@ const ACTION_DE_L_ETAPE: Readonly<Record<EtapeDeSignature, ActionDeSignature>> =
             {{ t('ecran.panneau-de-signature.le-contenu-relu-n-a-plus-l-empreinte-signee') }}
           </p>
         }
+        @if (lue.circuit; as circuit) {
+          @if (circuit.etapes.length > 0) {
+            <ol class="actes circuit" [attr.aria-label]="t('ecran.panneau-de-signature.circuit-de-signatures')">
+              @for (etape of circuit.etapes; track etape.rang) {
+                <li>{{ etapeDuCircuitEnClair(etape) }}</li>
+              }
+            </ol>
+          }
+          @if (circuit.remplace) {
+            <p class="meta remplace">{{ t('ecran.panneau-de-signature.version-remplacee-circuit-interrompu') }}</p>
+          }
+        }
         @if (lue.actes.length > 0) {
           <ol class="actes">
-            @for (acte of lue.actes; track acte.etape) {
+            @for (acte of lue.actes; track $index) {
               <li>{{ acteEnClair(acte) }}</li>
             }
           </ol>
@@ -81,7 +95,7 @@ const ACTION_DE_L_ETAPE: Readonly<Record<EtapeDeSignature, ActionDeSignature>> =
               {{ t('signature.verification.empreinte', { empreinte: rapport.empreinteRecalculee }) }}
             </p>
             <ul class="actes">
-              @for (sceau of rapport.sceaux; track sceau.etape) {
+              @for (sceau of rapport.sceaux; track $index) {
                 <li>{{ sceauEnClair(sceau) }}</li>
               }
             </ul>
@@ -181,6 +195,9 @@ const ACTION_DE_L_ETAPE: Readonly<Record<EtapeDeSignature, ActionDeSignature>> =
     .meta {
       color: var(--ts-texte-attenue);
       font-size: var(--ts-taille-s);
+    }
+    .remplace {
+      font-weight: var(--ts-graisse-moyenne);
     }
     .empreinte {
       font-family: var(--ts-police-chiffres);
@@ -329,11 +346,25 @@ export class PanneauDeSignature {
     return regleEnClair(vue.regle, this.t);
   }
 
+  /** Une étape du circuit du document, son avancement et son état dits en clair, sans dépendre de la couleur. */
+  protected etapeDuCircuitEnClair(etape: VueEtapeDuCircuit): string {
+    const etat = {
+      FAITE: this.t('ecran.panneau-de-signature.etape-faite'),
+      OUVERTE: this.t('ecran.panneau-de-signature.etape-ouverte'),
+      A_VENIR: this.t('ecran.panneau-de-signature.etape-a-venir'),
+      INTERROMPUE: this.t('ecran.panneau-de-signature.etape-interrompue'),
+    }[etape.etat];
+    return this.t('ecran.panneau-de-signature.etape-du-circuit', {
+      etape: etapeEnClair(etape, this.t), obtenues: etape.obtenues, requises: etape.signaturesRequises, etat,
+    });
+  }
+
   protected acteEnClair(acte: VueActe): string {
     const issue = this.t(acte.issue === 'REFUSEE' ? 'ecran.panneau-de-signature.refusee' : 'ecran.panneau-de-signature.faite');
     const profession = acte.profession ? `, ${acte.profession}` : '';
     const motif = acte.motif ? (' ' + this.t('ecran.panneau-de-signature.motif', { motif: acte.motif })) : '';
-    return this.t('ecran.panneau-de-signature.par-le-heure-de-l-etablissement', { etape: ETAPES_EN_CLAIR(this.t)[acte.etape], issue, acte: acte.nom, qualite: acte.qualite.libelle, profession, leLocal: acte.leLocal, motif });
+    const texte = this.t('ecran.panneau-de-signature.par-le-heure-de-l-etablissement', { etape: ETAPES_EN_CLAIR(this.t)[acte.etape], issue, acte: acte.nom, qualite: acte.qualite.libelle, profession, leLocal: acte.leLocal, motif });
+    return acte.rang ? `${texte} ${this.t('ecran.panneau-de-signature.a-l-etape-du-circuit', { rang: acte.rang })}` : texte;
   }
 
   protected libelle(action: ActionDeSignature): string {

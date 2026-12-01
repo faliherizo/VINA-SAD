@@ -25,7 +25,41 @@ public final class VuesDesSignatures {
      * @param publication absente pour la règle figée d'un document, qui ne répète pas sa publication
      */
     public record VueRegle(int version, LocalDate enVigueurLe, boolean signatureRequise, VueRole cosignataire,
-                           VueRole approbateur, VuePublication publication) {
+                           VueRole approbateur, VuePublication publication, String declinaison,
+                           List<VueEtape> etapes) {
+    }
+
+    /** Le groupe d'une étape du circuit (ADR-0173) : {@code ROLE} ou {@code EQUIPE}, son code et son libellé. */
+    public record VueGroupe(String nature, String code, String libelle) {
+    }
+
+    /** Une étape du circuit d'une règle, dans son ordre (ADR-0173). */
+    public record VueEtape(int rang, Etape nature, VueGroupe groupe, int signaturesRequises) {
+    }
+
+    /** Où en est une étape du circuit d'un document. */
+    public enum EtatDeLEtape {
+        /** Toutes ses signatures sont données. */
+        FAITE,
+        /** C'est l'étape qui attend ses signatures. */
+        OUVERTE,
+        /** Elle s'ouvrira quand les précédentes seront faites. */
+        A_VENIR,
+        /** Un refus, ou une version plus récente du document, a interrompu le circuit avant elle. */
+        INTERROMPUE
+    }
+
+    /** Une étape du circuit d'un document : ce qu'elle attend, ce qu'elle a reçu, et son état. */
+    public record VueEtapeDuCircuit(int rang, Etape nature, VueGroupe groupe, int signaturesRequises, int obtenues,
+                                    EtatDeLEtape etat) {
+    }
+
+    /**
+     * Le circuit de signatures d'un document, étape par étape (addenda 1 Q25, ADR-0173).
+     *
+     * @param remplace une version plus récente du document existe : le circuit de celle-ci est interrompu
+     */
+    public record VueDuCircuit(List<VueEtapeDuCircuit> etapes, boolean remplace) {
     }
 
     public record VuePublication(String par, Instant le, String leLocal, String motif) {
@@ -36,7 +70,7 @@ public final class VuesDesSignatures {
 
     /** Un acte, l'instant donné aussi au calendrier et au fuseau de l'établissement. */
     public record VueActe(Etape etape, Issue issue, String identifiant, String nom, VueRole qualite,
-                          String profession, Instant le, String leLocal, String motif) {
+                          String profession, Instant le, String leLocal, String motif, int rang) {
     }
 
     /**
@@ -49,21 +83,37 @@ public final class VuesDesSignatures {
     public record VueDuDocument(String type, String libelleDuType, String document, String titre, String auteur,
                                 EtatDeSignature etat, String empreinte, Boolean integre, VueRegle regle,
                                 List<VueActe> actes, List<Action> actions, String fuseau,
-                                VueDeLaSignaturePersonnelle signaturePersonnelle) {
+                                VueDeLaSignaturePersonnelle signaturePersonnelle, VueDuCircuit circuit) {
     }
 
-    /** Un document qui attend de cette personne sa cosignature ou son approbation. */
+    /**
+     * Un document qui attend de cette personne sa cosignature ou son approbation.
+     *
+     * @param role le groupe (rôle ou équipe) de l'étape ouverte
+     * @param rang le rang de l'étape ouverte dans le circuit (ADR-0173)
+     */
     public record VueATraiter(UUID usager, String nomDeLUsager, String type, String libelleDuType, String document,
                               String titre, String auteur, Instant signeLe, String signeLeLocal, Etape etape,
-                              VueRole role) {
+                              VueRole role, int rang) {
     }
 
-    /** Les versions de la règle d'un type de document. */
-    public record VueDuType(String code, String libelle, VueRegle enVigueur, List<VueRegle> versions) {
+    /**
+     * Les versions de la règle générale d'un type de document, et celles de ses déclinaisons.
+     *
+     * @param declinaisons les déclinaisons du type (types de plan), chacune avec sa règle propre (ADR-0173)
+     */
+    public record VueDuType(String code, String libelle, VueRegle enVigueur, List<VueRegle> versions,
+                            List<VueDeLaDeclinaison> declinaisons) {
     }
 
-    /** Les règles de l'établissement, et les rôles qu'une règle peut exiger. */
-    public record VueDesRegles(LocalDate aujourdHui, List<VueDuType> types, List<VueRole> roles) {
+    /** Une déclinaison d'un type de document (un type de plan) et les versions de sa règle propre (ADR-0173). */
+    public record VueDeLaDeclinaison(String code, String libelle, boolean active, VueRegle enVigueur,
+                                     List<VueRegle> versions) {
+    }
+
+    /** La matrice des signatures de l'établissement, et les rôles et équipes qu'une étape peut nommer. */
+    public record VueDesRegles(LocalDate aujourdHui, List<VueDuType> types, List<VueRole> roles,
+                               List<VueRole> equipes) {
     }
 
     /**

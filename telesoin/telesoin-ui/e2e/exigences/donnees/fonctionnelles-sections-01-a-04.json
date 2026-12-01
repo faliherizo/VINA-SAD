@@ -441,15 +441,18 @@
           "attendus": { "refuse": "Refusé — à corriger par ajout" },
           "refus": "Indiquez le motif du refus" },
         { "id": "EF-4.8-4", "titre": "une règle de signature se publie avec son motif", "compte": "administration", "chemin": "/signatures/regles",
-          "valeurs": { "type": "fiche-de-formulaire", "role": "PILOTAGE", "motif": "Les évaluations sont approuvées par le pilotage" },
-          "attendus": { "version": "approbation par le rôle « Pilotage clinique »" },
+          "valeurs": { "type": "fiche-de-formulaire", "nature": "APPROBATION", "groupe": "ROLE:PILOTAGE", "motif": "Les évaluations sont approuvées par le pilotage" },
+          "attendus": { "version": "circuit : 1. Approbation — Pilotage clinique ×1" },
           "refus": "Indiquez le motif du changement" },
         { "id": "EF-4.8-5", "titre": "une version signée se vérifie : empreinte recalculée, sceaux VinaSign horodatés", "compte": "intervenant", "chemin": "/plans-d-intervention",
           "valeurs": { "version": "Lire la version 1" },
           "attendus": { "integre": "Contenu intact : l’empreinte recalculée est celle qui a été signée.", "sceau": "Signature par Julie Tremblay — sceau valide (VinaSign)", "horodatage": "horodaté par une autorité tierce", "niveau": "niveau CAdES-B-T" } },
         { "id": "EF-4.8-6", "titre": "l'autrice signe en personne dans VinaSign; l'acte est consigné et sa preuve se vérifie", "compte": "intervenant", "chemin": "/plans-d-intervention",
           "valeurs": {"usager": "Voir les plans de Boucher, Sophie", "plan": "Lire le plan PTI — soins de plaie", "motDePasse": "Telesoin2026!"},
-          "attendus": {"exigence": "exige la signature personnelle dans VinaSign (niveau renforce)", "signe": "Signé — cosignature attendue", "verification": "signé en personne dans VinaSign le 2026-11-26 10:00 (enveloppe 6f1c2a9e-0b3d-4c55-9e1a-2b7d3f4a5c61"} }
+          "attendus": {"exigence": "exige la signature personnelle dans VinaSign (niveau renforce)", "signe": "Signé — cosignature attendue", "verification": "signé en personne dans VinaSign le 2026-11-26 10:00 (enveloppe 6f1c2a9e-0b3d-4c55-9e1a-2b7d3f4a5c61"} },
+        { "id": "EF-4.8-7", "titre": "un PSI suit le circuit de son type de plan : deux cosignatures du pilotage, puis l'équipe de soins (US-556, addenda 1 Q18 et Q25)", "compte": "pilote", "chemin": "/signatures",
+          "valeurs": { "document": "Ouvrir PSI — maintien à domicile — version 1 (Boucher, Sophie)", "motDePasse": "Telesoin2026!" },
+          "attendus": { "ouverte": "1. Cosignature — Pilotage clinique ×2 : 1 signature(s) sur 2 — ouverte, en attente", "faite": "1. Cosignature — Pilotage clinique ×2 : 2 signature(s) sur 2 — faite", "suivante": "2. Approbation — Équipe de soins à domicile ×1 : 0 signature(s) sur 1 — ouverte, en attente" } }
       ]
     },
     {
