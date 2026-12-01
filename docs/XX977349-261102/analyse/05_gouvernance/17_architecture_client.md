@@ -189,7 +189,8 @@ l'ordre de lecture et de tabulation.
    Depuis l'ADR-0129, l'effacement sélectif se commande aussi par la console MDM (§ 4.1), et les dates et choix
    multiples se remplissent hors ligne; depuis ADR-0140, calculs, sections répétées, conditions, validations croisées
    et règle d'applicabilité aussi (langage d'expressions évalué sur l'appareil, vecteurs de conformité communs avec
-   le serveur). Reste : un formulaire prérempli d'une donnée du dossier, qui se remplit en ligne.
+   le serveur); depuis ADR-0143, un formulaire prérempli d'une donnée du dossier aussi, avec les seules valeurs que
+   ses questions déclarent, datées et recomparées au retour du réseau.
 3. **Pas d'appel audio ou vidéo dans l'application mobile** (caméra et micro bloqués); par le
    navigateur du téléphone, oui.
 4. ~~Application mobile en portrait seulement~~ : levée le 2026-11-24 (ADR-0085); les différences
