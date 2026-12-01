@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.Page;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.protocole.BrouillonProtocole;
@@ -98,7 +99,9 @@ public class RedigerProtocole {
 
     private BrouillonProtocole charger(ContexteAutorisation contexte, String code) {
         BrouillonProtocole brouillon = depot.brouillon(contexte, code)
-                .orElseThrow(() -> new RessourceIntrouvable("Protocole introuvable : " + code));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.protocole.protocole-introuvable",
+                        "Protocole introuvable : {{code}}",
+                        ParametreDeRefus.texte("code", String.valueOf(code))));
         contexte.exigerMemeEtablissement(brouillon.etablissement());
         return brouillon;
     }

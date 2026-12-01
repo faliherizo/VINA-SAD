@@ -15,6 +15,7 @@ import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Page;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
@@ -241,10 +242,14 @@ public class PasserUnAppel {
         try {
             cle = UUID.fromString(identifiant);
         } catch (IllegalArgumentException identifiantMalForme) {
-            throw new RessourceIntrouvable("Appel introuvable : " + identifiant);
+            throw new RessourceIntrouvable("refus.application.communication.appel-introuvable",
+                    "Appel introuvable : {{identifiant}}",
+                    ParametreDeRefus.texte("identifiant", String.valueOf(identifiant)));
         }
         SessionAppel session = depot.appel(contexte, cle)
-                .orElseThrow(() -> new RessourceIntrouvable("Appel introuvable : " + identifiant));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.communication.appel-introuvable",
+                        "Appel introuvable : {{identifiant}}",
+                        ParametreDeRefus.texte("identifiant", String.valueOf(identifiant))));
         contexte.exigerMemeEtablissement(session.etablissement());
         return session;
     }

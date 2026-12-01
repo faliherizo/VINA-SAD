@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.application.partenaire.AccesAuxPartenaires.AuP
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partenaire.DepotServicesDeclares;
@@ -126,7 +127,9 @@ public class ServicesDeclaresParLesPartenaires {
         Mandat lu = acces.mandatDesEquipes(contexte, mandat, AccesAuxPartenaires.GERER_LES_MANDATS);
         ServiceDeclareParLePartenaire trouve = services.service(contexte, AccesAuxPartenaires.cle(service, "Service"))
                 .filter(candidat -> candidat.mandat().equals(lu.identifiant()))
-                .orElseThrow(() -> new RessourceIntrouvable("Service déclaré introuvable : " + service));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.partenaire.service-declare-introuvable",
+                        "Service déclaré introuvable : {{service}}",
+                        ParametreDeRefus.texte("service", String.valueOf(service))));
         if (commande == null || commande.reconnu() == null) {
             throw new RegleMetierViolee("refus.application.partenaire.dites-si-service-reconnu-conteste",
                     "Dites si le service est reconnu ou contesté.");

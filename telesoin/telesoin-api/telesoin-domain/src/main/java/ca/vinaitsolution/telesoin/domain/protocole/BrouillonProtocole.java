@@ -39,9 +39,9 @@ public final class BrouillonProtocole {
                     "Le code du protocole est obligatoire.");
         }
         if (!code.matches("^[A-Z0-9][A-Z0-9-]{1,63}$")) {
-            throw new RegleMetierViolee(
-                    "Le code du protocole doit être en majuscules, chiffres ou tirets — « "
-                            + code + " » ne convient pas.");
+            throw new RegleMetierViolee("refus.domaine.protocole.code-protocole-doit-etre-majuscules-chiffres-tirets",
+                    "Le code du protocole doit être en majuscules, chiffres ou tirets — « {{code}} » ne convient pas.",
+                    ParametreDeRefus.texte("code", String.valueOf(code)));
         }
         this.code = code;
         this.etablissement = Objects.requireNonNull(etablissement);

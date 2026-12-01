@@ -96,7 +96,9 @@ public class ConsulterLaChargeDeTravail {
             return couvertes.stream().findFirst();
         }
         return Optional.of(couvertes.stream().filter(equipe -> equipe.identifiant().valeur().equals(demandee))
-                .findFirst().orElseThrow(() -> new RessourceIntrouvable("Équipe introuvable : " + demandee)));
+                .findFirst().orElseThrow(() -> new RessourceIntrouvable("refus.application.charge.equipe-introuvable",
+                        "Équipe introuvable : {{demandee}}",
+                        ParametreDeRefus.texte("demandee", String.valueOf(demandee)))));
     }
 
     private record Periode(LocalDate du, LocalDate au) {

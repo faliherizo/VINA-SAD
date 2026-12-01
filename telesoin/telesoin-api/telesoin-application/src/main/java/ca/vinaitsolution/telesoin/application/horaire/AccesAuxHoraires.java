@@ -6,6 +6,7 @@ import ca.vinaitsolution.telesoin.domain.organisation.PortDAttache;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import java.time.Clock;
@@ -81,7 +82,9 @@ final class AccesAuxHoraires {
 
     private void exigerConnuEtCouvert(ContexteAutorisation contexte, String permission, String intervenant) {
         if (intervenant == null || !intervenantsConnus(contexte).contains(intervenant.strip())) {
-            throw new RessourceIntrouvable("Intervenant introuvable dans l'organisation : " + intervenant);
+            throw new RessourceIntrouvable("refus.application.horaire.intervenant-introuvable-organisation",
+                    "Intervenant introuvable dans l'organisation : {{intervenant}}",
+                    ParametreDeRefus.texte("intervenant", String.valueOf(intervenant)));
         }
         if (!couvre(contexte, permission, intervenant.strip())) {
             throw new AccesRefuse("refus.application.horaire.intervenant-membre-aucune-vos-equipes-votre-role",
@@ -117,7 +120,9 @@ final class AccesAuxHoraires {
     Equipe equipe(ContexteAutorisation contexte, UUID identifiant, String permission) {
         Equipe equipe = sources.organisation().equipe(contexte, new IdentifiantEquipe(identifiant))
                 .filter(trouvee -> couvreLEquipe(contexte, permission, trouvee))
-                .orElseThrow(() -> new RessourceIntrouvable("Équipe introuvable : " + identifiant));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.horaire.equipe-introuvable",
+                        "Équipe introuvable : {{identifiant}}",
+                        ParametreDeRefus.texte("identifiant", String.valueOf(identifiant))));
         contexte.exigerMemeEtablissement(equipe.etablissement());
         return equipe;
     }

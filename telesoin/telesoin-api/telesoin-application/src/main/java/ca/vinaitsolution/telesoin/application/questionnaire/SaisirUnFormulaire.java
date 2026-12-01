@@ -101,8 +101,9 @@ public class SaisirUnFormulaire {
         Instant maintenant = horloge.instant();
         VersionQuestionnaire version = ports.formulaires()
                 .versionEnVigueur(contexte.etablissement(), ouverture.codeFormulaire(), maintenant)
-                .orElseThrow(() -> new RessourceIntrouvable("Formulaire introuvable ou retiré : "
-                        + ouverture.codeFormulaire()));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.questionnaire.formulaire-introuvable-retire",
+                        "Formulaire introuvable ou retiré : {{ouverture}}",
+                        ParametreDeRefus.texte("ouverture", String.valueOf(ouverture.codeFormulaire()))));
         version.exigerDestination(Destination.INTERVENANT);
         regles.exigerOuverte(contexte, NatureDeConsignation.FICHE_DE_FORMULAIRE, version.code());
         List<String> motifs = version.applicabilite().motifsDeNonApplicabilite(
@@ -236,7 +237,9 @@ public class SaisirUnFormulaire {
 
     private VersionQuestionnaire versionDe(ContexteAutorisation contexte, SaisieEnCours saisie) {
         return ports.formulaires().version(contexte.etablissement(), saisie.codeFormulaire(), saisie.numeroVersion())
-                .orElseThrow(() -> new RessourceIntrouvable("Version introuvable : " + saisie.codeFormulaire()));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.questionnaire.version-introuvable-2",
+                        "Version introuvable : {{saisie}}",
+                        ParametreDeRefus.texte("saisie", String.valueOf(saisie.codeFormulaire()))));
     }
 
     private void exigerUsager(ContexteAutorisation contexte, IdentifiantUsager usager) {

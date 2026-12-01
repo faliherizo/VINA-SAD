@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.clientexterne;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.util.regex.Pattern;
 
@@ -18,8 +19,9 @@ public record IdentifiantDeClient(String valeur) {
     public IdentifiantDeClient {
         valeur = valeur == null ? "" : valeur.strip();
         if (valeur.isEmpty() || valeur.length() > LONGUEUR_MAXIMALE || !ADMIS.matcher(valeur).matches()) {
-            throw new RegleMetierViolee("L'identifiant de client compte de 1 à " + LONGUEUR_MAXIMALE
-                    + " caractères : lettres, chiffres et . _ : @ / - seulement.");
+            throw new RegleMetierViolee("refus.domaine.clientexterne.identifiant-client-compte-1-caracteres-lettres-chiffres",
+                    "L'identifiant de client compte de 1 à {{longueurMaximale}} caractères : lettres, chiffres et . _ : @ / - seulement.",
+                    ParametreDeRefus.texte("longueurMaximale", String.valueOf(LONGUEUR_MAXIMALE)));
         }
     }
 

@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.domain.questionnaire;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -41,9 +42,9 @@ public final class BrouillonQuestionnaire {
                     "Le code du questionnaire est obligatoire.");
         }
         if (!code.matches("^[A-Z0-9][A-Z0-9-]{1,63}$")) {
-            throw new RegleMetierViolee(
-                    "Le code du questionnaire doit être en majuscules, chiffres ou tirets — « "
-                            + code + " » ne convient pas.");
+            throw new RegleMetierViolee("refus.domaine.questionnaire.code-questionnaire-doit-etre-majuscules-chiffres-tirets",
+                    "Le code du questionnaire doit être en majuscules, chiffres ou tirets — « {{code}} » ne convient pas.",
+                    ParametreDeRefus.texte("code", String.valueOf(code)));
         }
         this.code = code;
         this.etablissement = Objects.requireNonNull(etablissement);

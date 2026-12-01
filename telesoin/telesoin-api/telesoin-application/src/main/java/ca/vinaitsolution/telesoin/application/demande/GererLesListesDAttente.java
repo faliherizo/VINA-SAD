@@ -13,6 +13,7 @@ import ca.vinaitsolution.telesoin.domain.organisation.ReferentielsDeLOrganisatio
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.Page;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
@@ -112,9 +113,13 @@ public class GererLesListesDAttente {
 
     private InscriptionEnListeDAttente charger(ContexteAutorisation contexte, String identifiant, String permission) {
         InscriptionEnListeDAttente lue = listes.inscription(contexte, AccesAuxDemandes.cle(identifiant))
-                .orElseThrow(() -> new RessourceIntrouvable("Inscription introuvable : " + identifiant));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.demande.inscription-introuvable",
+                        "Inscription introuvable : {{identifiant}}",
+                        ParametreDeRefus.texte("identifiant", String.valueOf(identifiant))));
         if (!acces.couvre(contexte, permission, lue.fiche().equipe())) {
-            throw new RessourceIntrouvable("Inscription introuvable : " + identifiant);
+            throw new RessourceIntrouvable("refus.application.demande.inscription-introuvable",
+                    "Inscription introuvable : {{identifiant}}",
+                    ParametreDeRefus.texte("identifiant", String.valueOf(identifiant)));
         }
         return lue;
     }

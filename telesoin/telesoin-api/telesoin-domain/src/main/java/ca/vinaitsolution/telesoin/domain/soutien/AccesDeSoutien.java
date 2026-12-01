@@ -107,14 +107,18 @@ public final class AccesDeSoutien {
                                   Instant maintenant) {
         SituationDeLAcces situation = situationLe(maintenant);
         if (situation != SituationDeLAcces.EN_COURS) {
-            throw new AccesRefuse("L'accès de soutien n'est pas en cours : " + situation.enClair() + ".");
+            throw new AccesRefuse("refus.domaine.soutien.acces-soutien-cours",
+                    "L'accès de soutien n'est pas en cours : {{situation}}.",
+                    ParametreDeRefus.texte("situation", String.valueOf(situation.enClair())));
         }
         if (!demandeur.equals(utilisateur)) {
             throw new AccesRefuse("refus.domaine.soutien.acces-soutien-sert-personne-qui-demande",
                     "Un accès de soutien ne sert qu'à la personne qui l'a demandé.");
         }
         if (!demande.portees().contains(portee)) {
-            throw new AccesRefuse("Cet accès de soutien ne couvre pas : " + portee.libelle() + ".");
+            throw new AccesRefuse("refus.domaine.soutien.acces-soutien-couvre",
+                    "Cet accès de soutien ne couvre pas : {{portee}}.",
+                    ParametreDeRefus.texte("portee", String.valueOf(portee.libelle())));
         }
         return new ActeDuSoutien(identifiantDeLActe, identifiant, etablissement, portee, utilisateur, maintenant);
     }

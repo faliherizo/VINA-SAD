@@ -7,6 +7,7 @@ import ca.vinaitsolution.telesoin.domain.horaire.Intervalle;
 import ca.vinaitsolution.telesoin.domain.horaire.ReferentielsDesHoraires;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
@@ -57,7 +58,9 @@ public class GererLesAbsences {
     @Journalise(ActeJournalise.ANNULER_UNE_ABSENCE)
     public VuesDesHoraires.VueAbsence annuler(ContexteAutorisation contexte, String identifiant, String motif) {
         Absence absence = acces.sources().absences().absence(contexte, AccesAuxHoraires.cle(identifiant, "Absence"))
-                .orElseThrow(() -> new RessourceIntrouvable("Absence introuvable : " + identifiant));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.horaire.absence-introuvable",
+                        "Absence introuvable : {{identifiant}}",
+                        ParametreDeRefus.texte("identifiant", String.valueOf(identifiant))));
         boolean laSienne = absence.intervenant().equals(contexte.identifiantUtilisateur())
                 && AccesAuxHoraires.peutDeclarer(contexte);
         if (!laSienne) {

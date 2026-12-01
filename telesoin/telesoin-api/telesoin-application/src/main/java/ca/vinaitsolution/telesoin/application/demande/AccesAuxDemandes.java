@@ -105,7 +105,9 @@ final class AccesAuxDemandes {
                     "Une demande relève toujours d'une équipe : choisissez-la.");
         }
         Equipe trouvee = sources.organisation().equipe(contexte, new IdentifiantEquipe(equipe))
-                .orElseThrow(() -> new RessourceIntrouvable("Équipe introuvable : " + equipe));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.demande.equipe-introuvable",
+                        "Équipe introuvable : {{equipe}}",
+                        ParametreDeRefus.texte("equipe", String.valueOf(equipe))));
         if (!trouvee.estActive()) {
             throw new RegleMetierViolee("refus.application.demande.equipe-desactivee",
                     "L'équipe « {{trouvee}} » est désactivée.",
@@ -137,6 +139,8 @@ final class AccesAuxDemandes {
     }
 
     private static RessourceIntrouvable introuvable(String identifiant) {
-        return new RessourceIntrouvable("Demande introuvable : " + identifiant);
+        return new RessourceIntrouvable("refus.application.demande.demande-introuvable",
+                "Demande introuvable : {{identifiant}}",
+                ParametreDeRefus.texte("identifiant", String.valueOf(identifiant)));
     }
 }

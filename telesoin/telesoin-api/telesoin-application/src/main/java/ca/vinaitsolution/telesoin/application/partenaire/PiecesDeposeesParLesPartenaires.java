@@ -7,6 +7,7 @@ import ca.vinaitsolution.telesoin.application.partenaire.AccesAuxPartenaires.AuP
 import ca.vinaitsolution.telesoin.domain.antivirus.Analyse;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partenaire.DepotPiecesDeposees;
@@ -161,7 +162,9 @@ public class PiecesDeposeesParLesPartenaires {
         return depots.depot(contexte, AccesAuxPartenaires.cle(depot, "Pièce déposée"))
                 .filter(candidat -> candidat.mandat().equals(lu.identifiant()))
                 .map(trouve -> new DepotDuMandat(lu, trouve))
-                .orElseThrow(() -> new RessourceIntrouvable("Pièce déposée introuvable : " + depot));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.partenaire.piece-deposee-introuvable",
+                        "Pièce déposée introuvable : {{depot}}",
+                        ParametreDeRefus.texte("depot", String.valueOf(depot))));
     }
 
     private byte[] contenuIntact(ContexteAutorisation contexte, PieceDeposeeParLePartenaire depot) {

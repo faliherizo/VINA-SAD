@@ -150,8 +150,9 @@ public class GererLeParc {
 
     private Appareil charger(ContexteAutorisation contexte, String numeroDeSerie) {
         Appareil appareil = depotParc.parNumeroDeSerie(contexte, numeroDeSerie)
-                .orElseThrow(() -> new RessourceIntrouvable(
-                        "Appareil introuvable : " + numeroDeSerie));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.parc.appareil-introuvable",
+                        "Appareil introuvable : {{numeroDeSerie}}",
+                        ParametreDeRefus.texte("numeroDeSerie", String.valueOf(numeroDeSerie))));
         contexte.exigerMemeEtablissement(appareil.etablissement());
         return appareil;
     }

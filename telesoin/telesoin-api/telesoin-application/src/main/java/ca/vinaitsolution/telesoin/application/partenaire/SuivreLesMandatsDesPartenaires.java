@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.application.partenaire.VuesDesPartenaires.VueC
 import ca.vinaitsolution.telesoin.application.partenaire.VuesDesPartenaires.VueMandat;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partenaire.CoteDeLEchange;
@@ -57,7 +58,9 @@ public class SuivreLesMandatsDesPartenaires {
         AccesAuxPartenaires.exigerLaGestionDesMandats(contexte);
         Signalement lu = acces.sources().mandats().signalement(contexte,
                         AccesAuxPartenaires.cle(signalement, "Signalement"))
-                .orElseThrow(() -> new RessourceIntrouvable("Signalement introuvable : " + signalement));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.partenaire.signalement-introuvable",
+                        "Signalement introuvable : {{signalement}}",
+                        ParametreDeRefus.texte("signalement", String.valueOf(signalement))));
         Mandat mandat = acces.mandatDesEquipes(contexte, lu.mandat().toString(), AccesAuxPartenaires.GERER_LES_MANDATS);
         Signalement pris = lu.prendreEnCharge(new Signalement.PriseEnCharge(contexte.identifiantUtilisateur(),
                 acces.maintenant(contexte), suite));

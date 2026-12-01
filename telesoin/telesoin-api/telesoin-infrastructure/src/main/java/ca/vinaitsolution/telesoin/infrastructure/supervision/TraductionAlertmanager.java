@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.infrastructure.supervision;
 import ca.vinaitsolution.telesoin.application.incident.AlerteRecue;
 import ca.vinaitsolution.telesoin.domain.incident.EtatDuSignal;
 import ca.vinaitsolution.telesoin.domain.incident.GraviteDIncident;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.util.List;
 import java.util.Map;
@@ -27,7 +28,9 @@ public final class TraductionAlertmanager {
     /** Les alertes de la notification; une notification d'un autre format est refusée entière. */
     public static List<AlerteRecue> traduire(NotificationAlertmanager notification) {
         if (notification == null || !VERSION.equals(notification.version())) {
-            throw new RegleMetierViolee("Notification d'Alertmanager attendue au format version " + VERSION + ".");
+            throw new RegleMetierViolee("refus.infrastructure.supervision.notification-alertmanager-attendue-format-version",
+                    "Notification d'Alertmanager attendue au format version {{version}}.",
+                    ParametreDeRefus.texte("version", String.valueOf(VERSION)));
         }
         return Optional.ofNullable(notification.alerts()).orElse(List.of()).stream()
                 .map(TraductionAlertmanager::alerte).toList();

@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentie
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.organisation.DepotOrganisation;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.questionnaire.Applicabilite;
@@ -46,7 +47,9 @@ public class CiblerUnFormulaire {
     public void rendreApplicable(ContexteAutorisation contexte, String code, Applicabilite applicabilite) {
         exigerConnue(contexte, applicabilite);
         BrouillonQuestionnaire brouillon = depot.brouillon(contexte, code)
-                .orElseThrow(() -> new RessourceIntrouvable("Questionnaire introuvable : " + code));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.questionnaire.questionnaire-introuvable",
+                        "Questionnaire introuvable : {{code}}",
+                        ParametreDeRefus.texte("code", String.valueOf(code))));
         brouillon.rendreApplicable(applicabilite, contexte.identifiantUtilisateur(), horloge.instant());
         depot.enregistrerBrouillon(brouillon);
     }

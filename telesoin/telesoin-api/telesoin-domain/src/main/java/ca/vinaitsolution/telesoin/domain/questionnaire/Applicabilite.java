@@ -93,7 +93,9 @@ public record Applicabilite(Set<String> professions, Set<String> roles, Set<Stri
         for (String valeur : valeurs) {
             Optional.ofNullable(valeur).map(String::trim).filter(code -> !code.isEmpty()).ifPresent(code -> {
                 if (code.length() > 64) {
-                    throw new RegleMetierViolee("Un code d'applicabilité tient en 64 caractères : " + code);
+                    throw new RegleMetierViolee("refus.domaine.questionnaire.code-applicabilite-tient-64-caracteres",
+                            "Un code d'applicabilité tient en 64 caractères : {{code}}",
+                            ParametreDeRefus.texte("code", String.valueOf(code)));
                 }
                 retenues.add(code);
             });

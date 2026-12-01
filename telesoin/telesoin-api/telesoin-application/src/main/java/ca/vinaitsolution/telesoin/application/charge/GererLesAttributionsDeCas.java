@@ -11,6 +11,7 @@ import ca.vinaitsolution.telesoin.domain.charge.Trace;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.referentiel.Referentiel;
@@ -82,7 +83,9 @@ public class GererLesAttributionsDeCas {
                 .parIdentifiant(contexte, AccesAuxCharges.cle(identifiant, "Attribution"))
                 .filter(trouvee -> trouvee.etablissement().equals(contexte.etablissement()))
                 .filter(trouvee -> acces.couvreLIntervenant(contexte, AccesAuxCharges.ATTRIBUER, trouvee.intervenant()))
-                .orElseThrow(() -> new RessourceIntrouvable("Attribution introuvable : " + identifiant));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.charge.attribution-introuvable",
+                        "Attribution introuvable : {{identifiant}}",
+                        ParametreDeRefus.texte("identifiant", String.valueOf(identifiant))));
         Clock horloge = acces.horloge(contexte);
         LocalDate aujourdHui = LocalDate.now(horloge);
         AttributionDeCas terminee = attribution.terminer(new AttributionDeCas.Fin(commande.fin() == null ? aujourdHui
@@ -102,7 +105,9 @@ public class GererLesAttributionsDeCas {
         IdentifiantUsager cle = new IdentifiantUsager(AccesAuxCharges.cle(identifiant, "Usager"));
         return acces.sources().ailleurs().usagers().parIdentifiant(contexte, cle)
                 .filter(trouve -> trouve.etablissement().equals(contexte.etablissement()))
-                .orElseThrow(() -> new RessourceIntrouvable("Usager introuvable : " + identifiant));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.charge.usager-introuvable",
+                        "Usager introuvable : {{identifiant}}",
+                        ParametreDeRefus.texte("identifiant", String.valueOf(identifiant))));
     }
 
     private VueAttributionsDeLUsager historique(ContexteAutorisation contexte, Usager usager) {

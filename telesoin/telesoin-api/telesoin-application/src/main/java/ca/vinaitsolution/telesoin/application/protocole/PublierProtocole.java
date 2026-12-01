@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.application.protocole;
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.protocole.BrouillonProtocole;
@@ -33,7 +34,9 @@ public class PublierProtocole {
         contexte.exigerPermission("telesurveillance.protocoles.configurer", Role.ROLE_TS_PILOTAGE);
 
         BrouillonProtocole brouillon = depot.brouillon(contexte, code)
-                .orElseThrow(() -> new RessourceIntrouvable("Protocole introuvable : " + code));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.protocole.protocole-introuvable",
+                        "Protocole introuvable : {{code}}",
+                        ParametreDeRefus.texte("code", String.valueOf(code))));
         contexte.exigerMemeEtablissement(brouillon.etablissement());
 
         int numero = depot.prochainNumeroDeVersion(contexte, code);

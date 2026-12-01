@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.questionnaire;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Duration;
 import java.util.LinkedHashSet;
@@ -32,9 +33,9 @@ public record RegleReponse(String code, String codeQuestion, Set<String> valeurs
 
     public RegleReponse {
         if (code == null || !code.matches("^[A-Z0-9][A-Z0-9_-]{1,63}$")) {
-            throw new RegleMetierViolee(
-                    "Le code d'une règle de réponse est en majuscules, chiffres, tirets ou "
-                            + "soulignés — « " + code + " » ne convient pas.");
+            throw new RegleMetierViolee("refus.domaine.questionnaire.code-regle-reponse-majuscules-chiffres-tirets-soulignes",
+                    "Le code d'une règle de réponse est en majuscules, chiffres, tirets ou soulignés — « {{code}} » ne convient pas.",
+                    ParametreDeRefus.texte("code", String.valueOf(code)));
         }
         if (codeQuestion == null || codeQuestion.isBlank()) {
             throw new RegleMetierViolee("refus.domaine.questionnaire.regle-reponse-designe-toujours-sa-question",

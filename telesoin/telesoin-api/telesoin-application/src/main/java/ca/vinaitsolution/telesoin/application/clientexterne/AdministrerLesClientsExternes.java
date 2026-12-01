@@ -100,7 +100,9 @@ public class AdministrerLesClientsExternes {
         exigerLaGestion(contexte);
         ClientExterne lu = depot.client(contexte, cle(identifiant))
                 .filter(trouve -> trouve.etablissement().equals(contexte.etablissement()))
-                .orElseThrow(() -> new RessourceIntrouvable("Client externe introuvable : " + identifiant));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.clientexterne.client-externe-introuvable",
+                        "Client externe introuvable : {{identifiant}}",
+                        ParametreDeRefus.texte("identifiant", String.valueOf(identifiant))));
         ClientExterne revoque = lu.revoquer(new Revocation(new Trace(contexte.identifiantUtilisateur(),
                 Instant.now(horloge)), motif));
         if (!depot.revoquer(revoque)) {
@@ -119,7 +121,9 @@ public class AdministrerLesClientsExternes {
         CompteUtilisateur trouve = Optional.ofNullable(compte).map(String::strip).filter(nom -> !nom.isEmpty())
                 .flatMap(comptes::parIdentifiantDeConnexion)
                 .filter(candidat -> candidat.etablissement().equals(contexte.etablissement()))
-                .orElseThrow(() -> new RessourceIntrouvable("Compte introuvable : " + compte));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.clientexterne.compte-introuvable",
+                        "Compte introuvable : {{compte}}",
+                        ParametreDeRefus.texte("compte", String.valueOf(compte))));
         if (!trouve.roles().equals(EnumSet.of(Role.ROLE_TS_PARTENAIRE))) {
             throw new RegleMetierViolee("refus.application.clientexterne.compte-doit-porter-role-partenaire-lui-seul",
                     "Le compte « {{trouve}} » doit porter le rôle partenaire, et lui seul : un client externe n'emprunte jamais un compte d'intervenant ou d'administration.",
@@ -143,7 +147,9 @@ public class AdministrerLesClientsExternes {
         try {
             return UUID.fromString(identifiant);
         } catch (IllegalArgumentException | NullPointerException illisible) {
-            throw new RessourceIntrouvable("Client externe introuvable : " + identifiant);
+            throw new RessourceIntrouvable("refus.application.clientexterne.client-externe-introuvable",
+                    "Client externe introuvable : {{identifiant}}",
+                    ParametreDeRefus.texte("identifiant", String.valueOf(identifiant)));
         }
     }
 

@@ -11,6 +11,7 @@ import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.organisation.ReferentielsDeLOrganisation;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.planification.InterventionPlanifiee;
@@ -104,7 +105,9 @@ public class SuspendreLesServices {
         AccesALaPlanification.exigerLaContinuite(contexte);
         SuspensionDesServices trouvee = continuite.depot()
                 .suspension(contexte, AccesALaPlanification.cle(suspension, "Suspension"))
-                .orElseThrow(() -> new RessourceIntrouvable("Suspension introuvable : " + suspension));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.planification.suspension-introuvable",
+                        "Suspension introuvable : {{suspension}}",
+                        ParametreDeRefus.texte("suspension", String.valueOf(suspension))));
         contexte.exigerMemeEtablissement(trouvee.etablissement());
         acces.exigerLUsager(contexte, trouvee.usager(), AccesALaPlanification.CONTINUITE);
         if (commande == null || commande.le() == null) {

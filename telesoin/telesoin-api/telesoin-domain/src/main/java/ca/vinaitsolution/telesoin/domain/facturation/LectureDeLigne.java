@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.facturation;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -70,8 +71,9 @@ final class LectureDeLigne {
         long cents = nombre(valeur(champs, ChampDeFacture.MONTANT), format.ecriture().montant().decimales(), "montant")
                 .movePointRight(format.ecriture().montant().decimales()).longValueExact();
         return new LigneDeFacture(rang, nam(champs), format.ecriture().date().lire(valeur(champs, ChampDeFacture.DATE))
-                .orElseThrow(() -> new RegleMetierViolee("date illisible (" + format.ecriture().date().motif()
-                        + " attendu).")), service(champs), quantite, cents, unite.tarif());
+                .orElseThrow(() -> new RegleMetierViolee("refus.domaine.facturation.date-illisible-attendu",
+                        "date illisible ({{format}} attendu).",
+                        ParametreDeRefus.texte("format", String.valueOf(format.ecriture().date().motif())))), service(champs), quantite, cents, unite.tarif());
     }
 
     private void exigerLeCompte(int compte) {

@@ -99,7 +99,9 @@ public record ContexteAutorisation(
     /** Vérifie la permission, ou refuse l'accès. */
     public void exigerPermission(String permission, Role... rolesDeDepart) {
         if (!possedePermission(permission, rolesDeDepart)) {
-            throw new AccesRefuse("Permission requise absente : " + permission);
+            throw new AccesRefuse("refus.domaine.partage.permission-requise-absente",
+                    "Permission requise absente : {{permission}}",
+                    ParametreDeRefus.texte("permission", String.valueOf(permission)));
         }
     }
 

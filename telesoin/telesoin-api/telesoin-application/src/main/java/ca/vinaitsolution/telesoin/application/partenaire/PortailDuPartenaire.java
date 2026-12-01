@@ -134,7 +134,9 @@ public class PortailDuPartenaire {
                           Instant maintenant) {
         acces.exigerLePartage(contexte, lue.usager());
         DemandeDeService demande = acces.sources().ailleurs().demandes().demande(contexte, lue.demande())
-                .orElseThrow(() -> new RessourceIntrouvable("Demande introuvable : " + lue.demande()));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.partenaire.demande-introuvable",
+                        "Demande introuvable : {{lue}}",
+                        ParametreDeRefus.texte("lue", String.valueOf(lue.demande()))));
         IdentifiantValeur service = demande.rattachements().service();
         EntenteDePartenariat entente = acces.sources().partenaires().ententes(contexte, partenaire.identifiant())
                 .stream().filter(candidate -> candidate.couvre(service, acces.aujourdhui(contexte))).findFirst()
@@ -152,7 +154,9 @@ public class PortailDuPartenaire {
         return acces.sources().ailleurs().orientations()
                 .orientation(contexte, AccesAuxPartenaires.cle(orientation, "Orientation"))
                 .filter(lue -> lue.destinataire().equals(attendu))
-                .orElseThrow(() -> new RessourceIntrouvable("Orientation introuvable : " + orientation));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.partenaire.orientation-introuvable",
+                        "Orientation introuvable : {{orientation}}",
+                        ParametreDeRefus.texte("orientation", String.valueOf(orientation))));
     }
 
     private static StatutDOrientation decision(String statut) {

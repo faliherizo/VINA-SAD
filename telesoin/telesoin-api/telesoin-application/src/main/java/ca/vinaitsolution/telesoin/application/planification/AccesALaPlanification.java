@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import java.time.Clock;
@@ -71,7 +72,9 @@ final class AccesALaPlanification {
                 .filter(Equipe::estActive)
                 .filter(trouvee -> !contexte.estLimiteeALEquipe(permission)
                         || trouvee.compte(contexte.identifiantUtilisateur()))
-                .orElseThrow(() -> new RessourceIntrouvable("Équipe introuvable : " + identifiant));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.planification.equipe-introuvable",
+                        "Équipe introuvable : {{identifiant}}",
+                        ParametreDeRefus.texte("identifiant", String.valueOf(identifiant))));
         contexte.exigerMemeEtablissement(equipe.etablissement());
         return equipe;
     }
@@ -93,7 +96,9 @@ final class AccesALaPlanification {
         Set<IdentifiantEquipe> siennes = actives.stream().filter(equipe -> equipe.compte(vise))
                 .map(Equipe::identifiant).collect(Collectors.toSet());
         if (siennes.isEmpty()) {
-            throw new RessourceIntrouvable("Intervenant introuvable dans l'organisation : " + intervenant);
+            throw new RessourceIntrouvable("refus.application.planification.intervenant-introuvable-organisation",
+                    "Intervenant introuvable dans l'organisation : {{intervenant}}",
+                    ParametreDeRefus.texte("intervenant", String.valueOf(intervenant)));
         }
         if (contexte.estLimiteeALEquipe(permission) && siennes.stream().noneMatch(mesEquipes(contexte)::contains)) {
             throw new AccesRefuse("refus.application.planification.intervenant-membre-aucune-vos-equipes-votre-role",

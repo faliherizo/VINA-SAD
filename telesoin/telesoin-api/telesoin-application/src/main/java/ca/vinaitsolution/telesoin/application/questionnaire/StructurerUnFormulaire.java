@@ -4,6 +4,7 @@ import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.questionnaire.BrouillonQuestionnaire;
@@ -81,6 +82,8 @@ public class StructurerUnFormulaire {
 
     private BrouillonQuestionnaire charger(ContexteAutorisation contexte, String code) {
         return depot.brouillon(contexte, code)
-                .orElseThrow(() -> new RessourceIntrouvable("Questionnaire introuvable : " + code));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.questionnaire.questionnaire-introuvable",
+                        "Questionnaire introuvable : {{code}}",
+                        ParametreDeRefus.texte("code", String.valueOf(code))));
     }
 }

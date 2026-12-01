@@ -6,6 +6,7 @@ import ca.vinaitsolution.telesoin.application.organisation.PorteeDesEquipes;
 import ca.vinaitsolution.telesoin.domain.cyclevie.DefinitionDeCycleDeVie;
 import ca.vinaitsolution.telesoin.domain.cyclevie.TransitionDuCycle;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.tache.CycleDeVieDesTaches;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.organisation.DepotOrganisation;
@@ -269,7 +270,9 @@ public class GererLesTaches {
         DefinitionDeCycleDeVie cycle = cycleDe(tache);
         TransitionDuCycle transition = cycle.transition(passage.transition(), tache.position().etat());
         if (!contexte.possedePermission(transition.permission())) {
-            throw new AccesRefuse("Permission requise absente : " + transition.permission());
+            throw new AccesRefuse("refus.application.tache.permission-requise-absente",
+                    "Permission requise absente : {{transition}}",
+                    ParametreDeRefus.texte("transition", String.valueOf(transition.permission())));
         }
         Instant maintenant = horloge.instant();
         NoteDeRealisation note = passage.realisation() == null ? null
@@ -299,7 +302,9 @@ public class GererLesTaches {
     public boolean acheverParLeGeste(ContexteAutorisation contexte, UUID identifiant, FaitResolu resolu,
                                      String constat) {
         Tache tache = depot.tache(contexte, identifiant)
-                .orElseThrow(() -> new RessourceIntrouvable("Tâche introuvable : " + identifiant));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.tache.tache-introuvable",
+                        "Tâche introuvable : {{identifiant}}",
+                        ParametreDeRefus.texte("identifiant", String.valueOf(identifiant))));
         contexte.exigerMemeEtablissement(tache.etablissement());
         if (tache.origine() != resolu.origine() || !tache.faitDeclencheur().map(resolu.fait()::equals).orElse(false)) {
             throw new RegleMetierViolee("refus.application.tache.geste-resout-tache-nee-meme-fait",
@@ -330,7 +335,9 @@ public class GererLesTaches {
         contexte.exigerPermission(CONSULTER, Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE,
                 Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_PARC);
         Tache tache = depot.tache(contexte, cle(identifiant))
-                .orElseThrow(() -> new RessourceIntrouvable("Tâche introuvable : " + identifiant));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.tache.tache-introuvable",
+                        "Tâche introuvable : {{identifiant}}",
+                        ParametreDeRefus.texte("identifiant", String.valueOf(identifiant))));
         portee.exiger(contexte, CONSULTER, tache.equipeAssignee());
         DefinitionDeCycleDeVie cycle = cycleDe(tache);
         HistoriqueDeTache historique = depot.historique(contexte, tache.identifiant());
@@ -434,7 +441,9 @@ public class GererLesTaches {
         contexte.exigerPermission(GERER,
                 Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_PARC);
         Tache tache = depot.tache(contexte, cle(identifiant))
-                .orElseThrow(() -> new RessourceIntrouvable("Tâche introuvable : " + identifiant));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.tache.tache-introuvable",
+                        "Tâche introuvable : {{identifiant}}",
+                        ParametreDeRefus.texte("identifiant", String.valueOf(identifiant))));
         contexte.exigerMemeEtablissement(tache.etablissement());
         return tache;
     }
@@ -443,7 +452,9 @@ public class GererLesTaches {
         try {
             return UUID.fromString(identifiant);
         } catch (IllegalArgumentException identifiantMalForme) {
-            throw new RessourceIntrouvable("Tâche introuvable : " + identifiant);
+            throw new RessourceIntrouvable("refus.application.tache.tache-introuvable",
+                    "Tâche introuvable : {{identifiant}}",
+                    ParametreDeRefus.texte("identifiant", String.valueOf(identifiant)));
         }
     }
 

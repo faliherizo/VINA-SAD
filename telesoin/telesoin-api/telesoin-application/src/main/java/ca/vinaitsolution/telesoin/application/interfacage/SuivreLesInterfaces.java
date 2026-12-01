@@ -11,6 +11,7 @@ import ca.vinaitsolution.telesoin.domain.interfacage.StatutDeMessage;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
@@ -160,13 +161,15 @@ public class SuivreLesInterfaces {
         // Un flux de fichiers entrants (I-CLSC, ADR-0112) se reprend comme un sortant : par son traitement propre.
         if (message.direction() == DirectionDeMessage.SORTANT || sources.sortants().containsKey(message.flux())) {
             RepriseSortante reprise = Optional.ofNullable(sources.sortants().get(message.flux())).orElseThrow(() ->
-                    new RegleMetierViolee("Le flux sortant « " + message.flux() + " » n'est plus offert : ce message "
-                            + "ne peut être repris."));
+                    new RegleMetierViolee("refus.application.interfacage.flux-sortant-plus-offert-message-peut-etre",
+                            "Le flux sortant « {{message}} » n'est plus offert : ce message ne peut être repris.",
+                            ParametreDeRefus.texte("message", String.valueOf(message.flux()))));
             return detail(reprise.reprendre(message, contexte.identifiantUtilisateur()));
         }
         FluxHl7 flux = declares(contexte).stream().filter(declare -> declare.code().equals(message.flux())).findFirst()
-                .orElseThrow(() -> new RegleMetierViolee("Le flux « " + message.flux() + " » n'est plus déclaré : "
-                        + "ce message ne peut être repris."));
+                .orElseThrow(() -> new RegleMetierViolee("refus.application.interfacage.flux-plus-declare-message-peut-etre-repris",
+                        "Le flux « {{message}} » n'est plus déclaré : ce message ne peut être repris.",
+                        ParametreDeRefus.texte("message", String.valueOf(message.flux()))));
         return detail(moteur.reprendre(flux, message, contexte.identifiantUtilisateur()));
     }
 

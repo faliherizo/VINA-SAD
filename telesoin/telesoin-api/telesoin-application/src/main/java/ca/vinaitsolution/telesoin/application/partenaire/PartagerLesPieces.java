@@ -4,6 +4,7 @@ import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.application.partenaire.AccesAuxPartenaires.AuPortail;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partenaire.DepotPartagesDePieces;
@@ -66,7 +67,9 @@ public class PartagerLesPieces {
         lu.exigerEnCours();
         acces.exigerLePartage(contexte, lu.usager());
         PieceDecrite decrite = pieces.piece(contexte, lu.usager(), piece).filter(trouvee -> !trouvee.retiree())
-                .orElseThrow(() -> new RessourceIntrouvable("Pièce introuvable au dossier de l'usager : " + piece));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.partenaire.piece-introuvable-dossier-usager",
+                        "Pièce introuvable au dossier de l'usager : {{piece}}",
+                        ParametreDeRefus.texte("piece", String.valueOf(piece))));
         acces.reglesDuMandat(contexte, lu).exigerVisible(decrite.cleDeCategorie());
         boolean dejaPartagee = partages.desMandats(contexte, List.of(lu.identifiant())).stream()
                 .anyMatch(partage -> partage.estActif() && partage.piece().equals(decrite.piece()));
@@ -86,7 +89,9 @@ public class PartagerLesPieces {
         Mandat lu = acces.mandatDesEquipes(contexte, mandat, AccesAuxPartenaires.GERER_LES_MANDATS);
         PartageDePiece trouve = partages.partage(contexte, AccesAuxPartenaires.cle(partage, "Partage"))
                 .filter(candidat -> candidat.mandat().equals(lu.identifiant()))
-                .orElseThrow(() -> new RessourceIntrouvable("Partage introuvable : " + partage));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.partenaire.partage-introuvable",
+                        "Partage introuvable : {{partage}}",
+                        ParametreDeRefus.texte("partage", String.valueOf(partage))));
         partages.retirer(trouve.retirer(new PartageDePiece.Retrait(contexte.identifiantUtilisateur(),
                 acces.maintenant(contexte), motif)));
         return vue(contexte, lu);
@@ -120,7 +125,9 @@ public class PartagerLesPieces {
                 .filter(candidat -> lisible(contexte, auPortail, candidat, acces.mandatDuPartenaire(contexte,
                         candidat.mandat().toString(), partenaire)))
                 .filter(candidat -> pieceLisible(contexte, auPortail, candidat).isPresent())
-                .orElseThrow(() -> new RessourceIntrouvable("Pièce partagée introuvable : " + partage));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.partenaire.piece-partagee-introuvable",
+                        "Pièce partagée introuvable : {{partage}}",
+                        ParametreDeRefus.texte("partage", String.valueOf(partage))));
         return pieces.contenu(contexte, trouve.usager(), trouve.piece());
     }
 

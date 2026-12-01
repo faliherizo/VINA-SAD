@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.facturation;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.util.ArrayList;
 import java.util.List;
@@ -57,7 +58,9 @@ final class DecoupageDeLigne {
                     "un guillemet ouvert n'est pas refermé.");
         }
         if (champs.size() > CHAMPS_MAXIMUM) {
-            throw new RegleMetierViolee("la ligne porte plus de " + CHAMPS_MAXIMUM + " champs.");
+            throw new RegleMetierViolee("refus.domaine.facturation.ligne-porte-plus-champs",
+                    "la ligne porte plus de {{champsMaximum}} champs.",
+                    ParametreDeRefus.texte("champsMaximum", String.valueOf(CHAMPS_MAXIMUM)));
         }
         return champs;
     }

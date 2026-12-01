@@ -116,7 +116,9 @@ public class GererLeRepertoireDesPartenaires {
         CompteUtilisateur trouve = Optional.ofNullable(compte).map(String::strip)
                 .flatMap(acces.sources().ailleurs().comptes()::parIdentifiantDeConnexion)
                 .filter(candidat -> candidat.etablissement().equals(contexte.etablissement()))
-                .orElseThrow(() -> new RessourceIntrouvable("Compte introuvable : " + compte));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.partenaire.compte-introuvable",
+                        "Compte introuvable : {{compte}}",
+                        ParametreDeRefus.texte("compte", String.valueOf(compte))));
         if (!trouve.roles().contains(Role.ROLE_TS_PARTENAIRE)) {
             throw new RegleMetierViolee("refus.application.partenaire.compte-porte-role-partenaire-donnez-lui-abord",
                     "Le compte « {{trouve}} » ne porte pas le rôle partenaire : donnez-le-lui d'abord.",
@@ -143,7 +145,9 @@ public class GererLeRepertoireDesPartenaires {
         UUID cle = AccesAuxPartenaires.cle(rattachement, "Rattachement");
         CompteDePartenaire compte = acces.sources().partenaires().comptes(contexte, lu.identifiant()).stream()
                 .filter(candidat -> candidat.identifiant().equals(cle)).findFirst()
-                .orElseThrow(() -> new RessourceIntrouvable("Rattachement introuvable : " + rattachement));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.partenaire.rattachement-introuvable",
+                        "Rattachement introuvable : {{rattachement}}",
+                        ParametreDeRefus.texte("rattachement", String.valueOf(rattachement))));
         CompteDePartenaire retire = compte.retirer(new CompteDePartenaire.Retrait(contexte.identifiantUtilisateur(),
                 acces.maintenant(contexte), motif));
         if (!acces.sources().partenaires().retirer(retire)) {

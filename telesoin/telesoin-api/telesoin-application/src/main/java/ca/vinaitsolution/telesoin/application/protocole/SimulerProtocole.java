@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.domain.mesure.DepotMesures;
 import ca.vinaitsolution.telesoin.domain.mesure.Mesure;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.PorteeDeLecture;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
@@ -71,7 +72,9 @@ public class SimulerProtocole {
         contexte.exigerPermission("telesurveillance.protocoles.configurer", Role.ROLE_TS_PILOTAGE);
 
         BrouillonProtocole brouillon = depotRedaction.brouillon(contexte, code)
-                .orElseThrow(() -> new RessourceIntrouvable("Protocole introuvable : " + code));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.protocole.protocole-introuvable",
+                        "Protocole introuvable : {{code}}",
+                        ParametreDeRefus.texte("code", String.valueOf(code))));
         contexte.exigerMemeEtablissement(brouillon.etablissement());
 
         Duration periode = fenetre == null ? FENETRE_PAR_DEFAUT : fenetre;

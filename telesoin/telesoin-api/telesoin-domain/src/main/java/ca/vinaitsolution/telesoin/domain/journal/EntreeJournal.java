@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.domain.journal;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import java.time.Instant;
@@ -61,8 +62,9 @@ public record EntreeJournal(
                     "L'acte et son horodatage sont obligatoires.");
         }
         if (precision != null && (precision.isBlank() || precision.length() > PRECISION_MAXIMALE)) {
-            throw new RegleMetierViolee("La précision d'une entrée de journal, si elle est donnée, compte de 1 à "
-                    + PRECISION_MAXIMALE + " signes.");
+            throw new RegleMetierViolee("refus.domaine.journal.precision-entree-journal-si-donnee-compte-1",
+                    "La précision d'une entrée de journal, si elle est donnée, compte de 1 à {{precisionMaximale}} signes.",
+                    ParametreDeRefus.texte("precisionMaximale", String.valueOf(PRECISION_MAXIMALE)));
         }
         rolesDeLAuteur = rolesDeLAuteur == null ? Set.of() : Set.copyOf(rolesDeLAuteur);
         // La base conserve la microseconde : l'empreinte doit porter sur la date telle qu'elle sera

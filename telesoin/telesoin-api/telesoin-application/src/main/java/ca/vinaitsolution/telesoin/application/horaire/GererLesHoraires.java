@@ -107,7 +107,9 @@ public class GererLesHoraires {
         AccesAuxHoraires.exigerLaGestion(contexte);
         ExceptionDHoraire exception = acces.sources().exceptions()
                 .exception(contexte, AccesAuxHoraires.cle(identifiant, "Exception d'horaire"))
-                .orElseThrow(() -> new RessourceIntrouvable("Exception d'horaire introuvable : " + identifiant));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.horaire.exception-horaire-introuvable",
+                        "Exception d'horaire introuvable : {{identifiant}}",
+                        ParametreDeRefus.texte("identifiant", String.valueOf(identifiant))));
         acces.exigerLaGestionDe(contexte, exception.intervenant());
         ExceptionDHoraire annulee = exception.annuler(new Annulation(contexte.identifiantUtilisateur(),
                 acces.horloge(contexte).instant(), motif));

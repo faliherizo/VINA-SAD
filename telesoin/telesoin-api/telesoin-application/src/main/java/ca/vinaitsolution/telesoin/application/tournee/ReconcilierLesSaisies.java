@@ -7,6 +7,7 @@ import ca.vinaitsolution.telesoin.application.tournee.VuesDeLaReconciliation.Vue
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
@@ -110,7 +111,9 @@ public class ReconcilierLesSaisies {
         contexte.exigerPermission(RECONCILIER, Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
         UUID cle = cle(tache);
         ConflitDeTerrain conflit = ports.conflits().deLaTache(contexte.etablissement(), cle)
-                .orElseThrow(() -> new RessourceIntrouvable("Aucune saisie en conflit pour cette tâche : " + tache));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.tournee.aucune-saisie-conflit-tache",
+                        "Aucune saisie en conflit pour cette tâche : {{tache}}",
+                        ParametreDeRefus.texte("tache", String.valueOf(tache))));
         return new Lecture(cle, conflit, ports.services().etat(contexte, conflit.recue().operation().occurrence()));
     }
 
@@ -179,7 +182,9 @@ public class ReconcilierLesSaisies {
         try {
             return UUID.fromString(tache);
         } catch (IllegalArgumentException malForme) {
-            throw new RessourceIntrouvable("Aucune saisie en conflit pour cette tâche : " + tache);
+            throw new RessourceIntrouvable("refus.application.tournee.aucune-saisie-conflit-tache",
+                    "Aucune saisie en conflit pour cette tâche : {{tache}}",
+                    ParametreDeRefus.texte("tache", String.valueOf(tache)));
         }
     }
 

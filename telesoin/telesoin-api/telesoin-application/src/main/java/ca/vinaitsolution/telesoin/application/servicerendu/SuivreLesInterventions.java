@@ -103,8 +103,9 @@ public class SuivreLesInterventions {
             return null;
         }
         return Arrays.stream(EtatDeLIntervention.values()).filter(etat -> etat.name().equals(demande.strip()))
-                .findFirst().orElseThrow(() -> new RegleMetierViolee("Choisissez un état du suivi : « " + demande
-                        + " » n'en est pas un."));
+                .findFirst().orElseThrow(() -> new RegleMetierViolee("refus.application.servicerendu.choisissez-etat-suivi",
+                        "Choisissez un état du suivi : « {{demande}} » n'en est pas un.",
+                        ParametreDeRefus.texte("demande", String.valueOf(demande))));
     }
 
     private static String intervenant(String demande) {
@@ -116,7 +117,9 @@ public class SuivreLesInterventions {
             return couvertes.stream().findFirst();
         }
         return Optional.of(couvertes.stream().filter(equipe -> equipe.identifiant().valeur().equals(demandee))
-                .findFirst().orElseThrow(() -> new RessourceIntrouvable("Équipe introuvable : " + demandee)));
+                .findFirst().orElseThrow(() -> new RessourceIntrouvable("refus.application.servicerendu.equipe-introuvable-2",
+                        "Équipe introuvable : {{demandee}}",
+                        ParametreDeRefus.texte("demandee", String.valueOf(demandee)))));
     }
 
     /** Les occurrences de l'équipe et de ses membres prévues sur la période, et le constat en vigueur de chacune. */

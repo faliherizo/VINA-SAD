@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.domain.clientexterne;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -51,7 +52,9 @@ public record ClientExterne(UUID identifiant, IdentifiantEtablissement etablisse
             Objects.requireNonNull(trace, "trace");
             motif = motif == null ? "" : motif.strip();
             if (motif.isEmpty() || motif.length() > MOTIF_MAXIMAL) {
-                throw new RegleMetierViolee("Motivez la révocation (1 à " + MOTIF_MAXIMAL + " caractères).");
+                throw new RegleMetierViolee("refus.domaine.clientexterne.motivez-revocation-1-caracteres",
+                        "Motivez la révocation (1 à {{motifMaximal}} caractères).",
+                        ParametreDeRefus.texte("motifMaximal", String.valueOf(MOTIF_MAXIMAL)));
             }
         }
     }

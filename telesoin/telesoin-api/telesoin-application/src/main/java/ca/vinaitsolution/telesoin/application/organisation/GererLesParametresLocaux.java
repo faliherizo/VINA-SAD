@@ -98,9 +98,13 @@ public class GererLesParametresLocaux {
     private void exigerUnLieuActif(ContexteAutorisation contexte, CibleDeSurcharge cible) {
         boolean actif = cible.estUneUnite()
                 ? organisation.pointDeService(contexte, cible.code()).map(PointDeService::actif)
-                        .orElseThrow(() -> new RessourceIntrouvable("Unité introuvable : " + cible.code()))
+                        .orElseThrow(() -> new RessourceIntrouvable("refus.application.organisation.unite-introuvable-2",
+                                "Unité introuvable : {{cible}}",
+                                ParametreDeRefus.texte("cible", String.valueOf(cible.code()))))
                 : organisation.territoire(contexte, cible.code()).map(Territoire::actif)
-                        .orElseThrow(() -> new RessourceIntrouvable("Territoire introuvable : " + cible.code()));
+                        .orElseThrow(() -> new RessourceIntrouvable("refus.application.organisation.territoire-introuvable-2",
+                                "Territoire introuvable : {{cible}}",
+                                ParametreDeRefus.texte("cible", String.valueOf(cible.code()))));
         if (!actif) {
             throw new RegleMetierViolee("refus.application.organisation.desactive-reactivez-avant-regler-parametre",
                     "« {{cible}} » est désactivé : réactivez-le avant d'y régler un paramètre.",

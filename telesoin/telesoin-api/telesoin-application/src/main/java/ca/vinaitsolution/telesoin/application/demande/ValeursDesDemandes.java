@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentie
 import ca.vinaitsolution.telesoin.domain.demande.ReferentielsDesDemandes;
 import ca.vinaitsolution.telesoin.domain.organisation.ReferentielsDeLOrganisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
@@ -70,8 +71,9 @@ final class ValeursDesDemandes {
     private ValeurDeReferentiel valeur(IdentifiantValeur id) {
         ValeurDeReferentiel valeur = valeurs.get(id);
         if (valeur == null) {
-            throw new RessourceIntrouvable(
-                    "Valeur de référentiel introuvable : " + id.valeur());
+            throw new RessourceIntrouvable("refus.application.demande.valeur-referentiel-introuvable",
+                    "Valeur de référentiel introuvable : {{id}}",
+                    ParametreDeRefus.texte("id", String.valueOf(id.valeur())));
         }
         return valeur;
     }

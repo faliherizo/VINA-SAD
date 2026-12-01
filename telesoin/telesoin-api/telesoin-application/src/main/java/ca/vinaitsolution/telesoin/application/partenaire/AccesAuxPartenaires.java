@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.domain.consentement.TraitementSoumisAuConsente
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.PorteeDeLecture;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
@@ -78,7 +79,9 @@ final class AccesAuxPartenaires {
     Partenaire partenaire(ContexteAutorisation contexte, String identifiant) {
         return sources.partenaires().partenaire(contexte, cle(identifiant, "Partenaire"))
                 .filter(trouve -> trouve.etablissement().equals(contexte.etablissement()))
-                .orElseThrow(() -> new RessourceIntrouvable("Partenaire introuvable : " + identifiant));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.partenaire.partenaire-introuvable",
+                        "Partenaire introuvable : {{identifiant}}",
+                        ParametreDeRefus.texte("identifiant", String.valueOf(identifiant))));
     }
 
     /** Le partenaire au nom duquel la personne agit, s'il en est un qui lui ouvre le portail. */
@@ -167,14 +170,18 @@ final class AccesAuxPartenaires {
         return sources.mandats().mandat(contexte, cle(identifiant, "Mandat"))
                 .filter(trouve -> trouve.etablissement().equals(contexte.etablissement()))
                 .filter(trouve -> porteeDe(contexte, permission).couvre(Optional.of(trouve.equipe())))
-                .orElseThrow(() -> new RessourceIntrouvable("Mandat introuvable : " + identifiant));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.partenaire.mandat-introuvable",
+                        "Mandat introuvable : {{identifiant}}",
+                        ParametreDeRefus.texte("identifiant", String.valueOf(identifiant))));
     }
 
     /** Le mandat, s'il est confié à ce partenaire. */
     Mandat mandatDuPartenaire(ContexteAutorisation contexte, String identifiant, Partenaire partenaire) {
         return sources.mandats().mandat(contexte, cle(identifiant, "Mandat"))
                 .filter(trouve -> trouve.partenaire().equals(partenaire.identifiant()))
-                .orElseThrow(() -> new RessourceIntrouvable("Mandat introuvable : " + identifiant));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.partenaire.mandat-introuvable",
+                        "Mandat introuvable : {{identifiant}}",
+                        ParametreDeRefus.texte("identifiant", String.valueOf(identifiant))));
     }
 
     Clock horloge(ContexteAutorisation contexte) {

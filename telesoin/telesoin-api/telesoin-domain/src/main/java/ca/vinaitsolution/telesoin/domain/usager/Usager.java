@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.domain.usager;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -125,7 +126,9 @@ public final class Usager {
         }
         String propre = valeur.strip();
         if (propre.length() > 120) {
-            throw new RegleMetierViolee("Ce champ tient en 120 caractères : « " + propre + " ».");
+            throw new RegleMetierViolee("refus.domaine.usager.champ-tient-120-caracteres",
+                    "Ce champ tient en 120 caractères : « {{propre}} ».",
+                    ParametreDeRefus.texte("propre", String.valueOf(propre)));
         }
         return propre;
     }

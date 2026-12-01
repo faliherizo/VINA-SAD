@@ -32,8 +32,9 @@ public record LotDeSynchronisation(List<OperationDeTerrain> operations) {
         Set<UUID> vus = new HashSet<>();
         for (OperationDeTerrain operation : operations) {
             if (!vus.add(operation.identifiantClient())) {
-                throw new RegleMetierViolee("Un identifiant client ne figure qu'une fois par lot : "
-                        + operation.identifiantClient() + ".");
+                throw new RegleMetierViolee("refus.domaine.tournee.identifiant-client-figure-fois-lot",
+                        "Un identifiant client ne figure qu'une fois par lot : {{operation}}.",
+                        ParametreDeRefus.texte("operation", String.valueOf(operation.identifiantClient())));
             }
         }
         operations = List.copyOf(operations);

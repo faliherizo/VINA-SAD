@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.facturation;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.util.Map;
 import java.util.UUID;
@@ -31,7 +32,9 @@ public record CorrespondanceDesCodes(Map<String, UniteFacturee> unites, Map<Stri
             return Map.of();
         }
         if (codes.size() > CODES_MAXIMUM) {
-            throw new RegleMetierViolee("Une table de correspondance tient au plus " + CODES_MAXIMUM + " codes.");
+            throw new RegleMetierViolee("refus.domaine.facturation.table-correspondance-tient-plus-codes",
+                    "Une table de correspondance tient au plus {{codesMaximum}} codes.",
+                    ParametreDeRefus.texte("codesMaximum", String.valueOf(CODES_MAXIMUM)));
         }
         return codes.entrySet().stream().collect(Collectors.toUnmodifiableMap(entree -> code(entree.getKey()),
                 entree -> valeur.apply(exiger(entree.getValue())), (premiere, seconde) -> {

@@ -8,6 +8,7 @@ import ca.vinaitsolution.telesoin.domain.mesure.PlanificationMesure;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.protocole.DepotProtocoles;
@@ -99,8 +100,9 @@ public class InscrireUsagerAuSuivi {
 
         commande.frequences().forEach((parametre, frequence) -> {
             if (frequence == null || frequence.isZero() || frequence.isNegative()) {
-                throw new RegleMetierViolee(
-                        "La fréquence de mesure de " + parametre.libelle() + " doit être positive.");
+                throw new RegleMetierViolee("refus.application.protocole.frequence-mesure-doit-etre-positive",
+                        "La fréquence de mesure de {{parametre}} doit être positive.",
+                        ParametreDeRefus.texte("parametre", String.valueOf(parametre.libelle())));
             }
             for (Instant echeance = depuis.plus(frequence);
                  !echeance.isAfter(fin);

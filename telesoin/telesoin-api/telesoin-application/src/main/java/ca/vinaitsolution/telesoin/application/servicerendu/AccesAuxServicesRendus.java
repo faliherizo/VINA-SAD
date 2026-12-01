@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.application.servicerendu;
 import ca.vinaitsolution.telesoin.domain.organisation.Equipe;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.servicerendu.OccurrencePrevue;
@@ -69,7 +70,9 @@ final class AccesAuxServicesRendus {
     /** L'occurrence, si elle existe dans l'établissement et que la personne y participe ou que sa portée la couvre. */
     OccurrencePrevue occurrence(ContexteAutorisation contexte, String identifiant, String permission) {
         return visible(contexte, cle(identifiant, "Occurrence"), permission)
-                .orElseThrow(() -> new RessourceIntrouvable("Occurrence introuvable : " + identifiant));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.servicerendu.occurrence-introuvable",
+                        "Occurrence introuvable : {{identifiant}}",
+                        ParametreDeRefus.texte("identifiant", String.valueOf(identifiant))));
     }
 
     /** L'occurrence, si elle est de l'établissement et que la personne y participe ou que sa portée la couvre. */
@@ -99,7 +102,9 @@ final class AccesAuxServicesRendus {
         return sources.ailleurs().occurrences().occurrence(contexte, cle(identifiant, "Occurrence"))
                 .filter(trouvee -> trouvee.etablissement().equals(contexte.etablissement()))
                 .filter(trouvee -> mandatCouvre(contexte, trouvee))
-                .orElseThrow(() -> new RessourceIntrouvable("Occurrence introuvable : " + identifiant));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.servicerendu.occurrence-introuvable",
+                        "Occurrence introuvable : {{identifiant}}",
+                        ParametreDeRefus.texte("identifiant", String.valueOf(identifiant))));
     }
 
     /** Un service rendu et l'occurrence qu'il confirme. */
@@ -110,7 +115,9 @@ final class AccesAuxServicesRendus {
     Suivi suivi(ContexteAutorisation contexte, String identifiant, String permission) {
         ServiceRendu service = sources.services().parIdentifiant(contexte, cle(identifiant, "Service rendu"))
                 .filter(trouve -> trouve.entete().etablissement().equals(contexte.etablissement()))
-                .orElseThrow(() -> new RessourceIntrouvable("Service rendu introuvable : " + identifiant));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.servicerendu.service-rendu-introuvable",
+                        "Service rendu introuvable : {{identifiant}}",
+                        ParametreDeRefus.texte("identifiant", String.valueOf(identifiant))));
         return new Suivi(service, occurrence(contexte, service.entete().occurrence().toString(), permission));
     }
 

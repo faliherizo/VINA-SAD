@@ -11,6 +11,7 @@ import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Page;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.partage.UsagerInscrit;
@@ -97,7 +98,9 @@ public class GererLeContenuEducatif {
         UsagerInscrit inscrit = portee.exigerLEcriture(contexte, "education.fiches.remettre", usager);
 
         FicheEducative fiche = depot.ficheCourante(contexte, codeFiche)
-                .orElseThrow(() -> new RessourceIntrouvable("Fiche introuvable : " + codeFiche));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.education.fiche-introuvable",
+                        "Fiche introuvable : {{codeFiche}}",
+                        ParametreDeRefus.texte("codeFiche", String.valueOf(codeFiche))));
         contexte.exigerMemeEtablissement(fiche.etablissement());
 
         RemiseFiche remise = RemiseFiche.remettre(inscrit.usager(), fiche, contexte.identifiantUtilisateur(),

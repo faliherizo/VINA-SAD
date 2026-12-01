@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.domain.usager;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -115,7 +116,9 @@ public record DoublonDUsagers(UUID identifiant, IdentifiantEtablissement etablis
 
     private DoublonDUsagers decider(Etat attendu, Decision decision) {
         if (etat() != attendu) {
-            throw new RegleMetierViolee("Ce doublon est « " + etat().enClair() + " » : ce geste ne s'y applique pas.");
+            throw new RegleMetierViolee("refus.domaine.usager.doublon-geste-applique",
+                    "Ce doublon est « {{enClair}} » : ce geste ne s'y applique pas.",
+                    ParametreDeRefus.texte("enClair", String.valueOf(etat().enClair())));
         }
         List<Decision> suite = new ArrayList<>(decisions);
         suite.add(decision);

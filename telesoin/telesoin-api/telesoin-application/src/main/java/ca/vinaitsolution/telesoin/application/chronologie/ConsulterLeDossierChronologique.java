@@ -21,6 +21,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Page;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
@@ -216,7 +217,9 @@ public class ConsulterLeDossierChronologique {
         Set<RubriqueDuDossier> rubriques = EnumSet.noneOf(RubriqueDuDossier.class);
         for (String code : codes) {
             rubriques.add(Arrays.stream(RubriqueDuDossier.values()).filter(rubrique -> rubrique.name().equals(code))
-                    .findFirst().orElseThrow(() -> new RegleMetierViolee("Rubrique du dossier inconnue : " + code)));
+                    .findFirst().orElseThrow(() -> new RegleMetierViolee("refus.application.chronologie.rubrique-dossier-inconnue",
+                            "Rubrique du dossier inconnue : {{code}}",
+                            ParametreDeRefus.texte("code", String.valueOf(code)))));
         }
         return rubriques;
     }

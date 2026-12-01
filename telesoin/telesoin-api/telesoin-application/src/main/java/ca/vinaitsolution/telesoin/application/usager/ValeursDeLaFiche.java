@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.application.usager;
 import ca.vinaitsolution.telesoin.application.organisation.VueChoix;
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
@@ -36,7 +37,9 @@ final class ValeursDeLaFiche {
     VueChoix choix(IdentifiantValeur id) {
         ValeurDeReferentiel valeur = valeurs.get(id);
         if (valeur == null) {
-            throw new RessourceIntrouvable("Valeur de référentiel introuvable : " + id.valeur());
+            throw new RessourceIntrouvable("refus.application.usager.valeur-referentiel-introuvable",
+                    "Valeur de référentiel introuvable : {{id}}",
+                    ParametreDeRefus.texte("id", String.valueOf(id.valeur())));
         }
         return VueChoix.de(valeur);
     }

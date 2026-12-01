@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.facturation;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 
 /**
@@ -17,12 +18,15 @@ public record StructureDuFichier(EncodageDeFacture encodage, SeparateurDeChamps 
 
         public LignesIgnorees {
             if (debut < 0 || fin < 0 || debut > MAXIMUM || fin > MAXIMUM) {
-                throw new RegleMetierViolee("De 0 à " + MAXIMUM + " lignes s'ignorent en tête et en pied.");
+                throw new RegleMetierViolee("refus.domaine.facturation.0-lignes-ignorent-tete-pied",
+                        "De 0 à {{maximum}} lignes s'ignorent en tête et en pied.",
+                        ParametreDeRefus.texte("maximum", String.valueOf(MAXIMUM)));
             }
             prefixe = prefixe == null ? "" : prefixe.strip();
             if (prefixe.length() > PREFIXE_MAXIMUM || TexteDeFormat.aUnControle(prefixe)) {
-                throw new RegleMetierViolee("Le début des lignes à ignorer tient en " + PREFIXE_MAXIMUM
-                        + " caractères, sur une ligne.");
+                throw new RegleMetierViolee("refus.domaine.facturation.debut-lignes-ignorer-tient-caracteres-ligne",
+                        "Le début des lignes à ignorer tient en {{prefixeMaximum}} caractères, sur une ligne.",
+                        ParametreDeRefus.texte("prefixeMaximum", String.valueOf(PREFIXE_MAXIMUM)));
             }
         }
 

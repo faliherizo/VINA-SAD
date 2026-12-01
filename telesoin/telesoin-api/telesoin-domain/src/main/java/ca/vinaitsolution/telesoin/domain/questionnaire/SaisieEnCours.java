@@ -201,7 +201,9 @@ public final class SaisieEnCours {
     private static void exigerUneCleDuFormulaire(String cle, VersionQuestionnaire version) {
         String base = cle == null ? "" : cle.replaceFirst("\\[[0-9]{1,3}]$", "");
         if (version.question(base).isEmpty()) {
-            throw new RegleMetierViolee("Question inconnue dans ce questionnaire : " + cle + ".");
+            throw new RegleMetierViolee("refus.domaine.questionnaire.question-inconnue-questionnaire-2",
+                    "Question inconnue dans ce questionnaire : {{cle}}.",
+                    ParametreDeRefus.texte("cle", String.valueOf(cle)));
         }
     }
 

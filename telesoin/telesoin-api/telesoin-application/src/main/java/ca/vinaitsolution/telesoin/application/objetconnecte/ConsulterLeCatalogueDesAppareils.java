@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.application.objetconnecte;
 import ca.vinaitsolution.telesoin.domain.objetconnecte.CatalogueDesModeles;
 import ca.vinaitsolution.telesoin.domain.objetconnecte.ModeleAppareil;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import java.util.List;
@@ -28,7 +29,9 @@ public class ConsulterLeCatalogueDesAppareils {
     public ModeleAppareil modele(ContexteAutorisation contexte, String code) {
         exigerLaConsultation(contexte);
         return CatalogueDesModeles.parCode(code)
-                .orElseThrow(() -> new RessourceIntrouvable("Modèle inconnu : " + code));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.objetconnecte.modele-inconnu",
+                        "Modèle inconnu : {{code}}",
+                        ParametreDeRefus.texte("code", String.valueOf(code))));
     }
 
     /**

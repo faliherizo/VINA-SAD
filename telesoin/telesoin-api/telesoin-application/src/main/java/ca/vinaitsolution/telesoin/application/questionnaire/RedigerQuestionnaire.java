@@ -221,7 +221,9 @@ public class RedigerQuestionnaire {
         contexte.exigerPermission("questionnaires.questionnaires.configurer", Role.ROLE_TS_PILOTAGE);
 
         SerieDeQuestions serie = SerieDeQuestions.parCode(codeSerie)
-                .orElseThrow(() -> new RessourceIntrouvable("Série inconnue : " + codeSerie));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.questionnaire.serie-inconnue",
+                        "Série inconnue : {{codeSerie}}",
+                        ParametreDeRefus.texte("codeSerie", String.valueOf(codeSerie))));
 
         BrouillonQuestionnaire brouillon = charger(contexte, code);
         Set<String> dejaPresents = brouillon.questions().stream()
@@ -288,7 +290,9 @@ public class RedigerQuestionnaire {
         contexte.exigerPermission("questionnaires.questionnaires.configurer", Role.ROLE_TS_PILOTAGE);
 
         ProvenanceQuestionnaire provenance = depotProvenance.provenanceDe(contexte, code)
-                .orElseThrow(() -> new RessourceIntrouvable("Provenance introuvable : " + code));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.questionnaire.provenance-introuvable",
+                        "Provenance introuvable : {{code}}",
+                        ParametreDeRefus.texte("code", String.valueOf(code))));
 
         ProvenanceQuestionnaire retiree = provenance.retirerLeDroitDUsage();
         depotProvenance.enregistrer(retiree);
@@ -341,6 +345,8 @@ public class RedigerQuestionnaire {
 
     private BrouillonQuestionnaire charger(ContexteAutorisation contexte, String code) {
         return depot.brouillon(contexte, code).orElseThrow(() ->
-                new RessourceIntrouvable("Questionnaire introuvable : " + code));
+                new RessourceIntrouvable("refus.application.questionnaire.questionnaire-introuvable",
+                        "Questionnaire introuvable : {{code}}",
+                        ParametreDeRefus.texte("code", String.valueOf(code))));
     }
 }

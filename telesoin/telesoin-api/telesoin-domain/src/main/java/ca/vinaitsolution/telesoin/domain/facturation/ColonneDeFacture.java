@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.facturation;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 
 /**
@@ -18,7 +19,9 @@ public record ColonneDeFacture(String nom, Integer position) {
                     "Une colonne se désigne par son nom ou par sa position, l'un ou l'autre.");
         }
         if (position != null && (position < 1 || position > POSITION_MAXIMUM)) {
-            throw new RegleMetierViolee("La position d'une colonne va de 1 à " + POSITION_MAXIMUM + ".");
+            throw new RegleMetierViolee("refus.domaine.facturation.position-colonne-va-1",
+                    "La position d'une colonne va de 1 à {{positionMaximum}}.",
+                    ParametreDeRefus.texte("positionMaximum", String.valueOf(POSITION_MAXIMUM)));
         }
     }
 

@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.facturation;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import java.math.BigDecimal;
@@ -65,7 +66,9 @@ public final class LectureDeGrille {
         List<String> entete = List.of(lignes.getFirst().replace("﻿", "").toLowerCase(Locale.ROOT)
                 .split(separateur, -1)).stream().map(String::strip).toList();
         if (!entete.equals(COLONNES)) {
-            throw new RegleMetierViolee("L'en-tête de la grille doit être : " + String.join(separateur, COLONNES) + ".");
+            throw new RegleMetierViolee("refus.domaine.facturation.tete-grille-doit-etre",
+                    "L'en-tête de la grille doit être : {{colonnes}}.",
+                    ParametreDeRefus.texte("colonnes", String.valueOf(String.join(separateur, COLONNES))));
         }
         List<LigneLue> lues = new ArrayList<>();
         List<Refus> refus = new ArrayList<>();
@@ -95,11 +98,17 @@ public final class LectureDeGrille {
                     "Six colonnes sont attendues.");
         }
         EntenteConnue entente = Optional.ofNullable(ententes.get(champs[0].strip())).orElseThrow(() ->
-                new RegleMetierViolee("Entente « " + champs[0].strip() + " » inconnue pour ce prestataire."));
+                new RegleMetierViolee("refus.domaine.facturation.entente-inconnue-prestataire",
+                        "Entente « {{champs}} » inconnue pour ce prestataire.",
+                        ParametreDeRefus.texte("champs", String.valueOf(champs[0].strip()))));
         IdentifiantValeur service = Optional.ofNullable(services.get(champs[1].strip())).orElseThrow(() ->
-                new RegleMetierViolee("Service « " + champs[1].strip() + " » inconnu."));
+                new RegleMetierViolee("refus.domaine.facturation.service-inconnu",
+                        "Service « {{champs}} » inconnu.",
+                        ParametreDeRefus.texte("champs", String.valueOf(champs[1].strip()))));
         if (!entente.services().contains(service)) {
-            throw new RegleMetierViolee("L'entente ne couvre pas le service « " + champs[1].strip() + " ».");
+            throw new RegleMetierViolee("refus.domaine.facturation.entente-couvre-service",
+                    "L'entente ne couvre pas le service « {{champs}} ».",
+                    ParametreDeRefus.texte("champs", String.valueOf(champs[1].strip())));
         }
         UniteDeTarif unite = unite(champs[2]);
         long prix = prix(champs[3]);
@@ -115,7 +124,9 @@ public final class LectureDeGrille {
         try {
             return UniteDeTarif.valueOf(valeur.strip().toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException inconnue) {
-            throw new RegleMetierViolee("Unité « " + valeur.strip() + " » : HEURE ou VISITE.");
+            throw new RegleMetierViolee("refus.domaine.facturation.unite-heure-visite",
+                    "Unité « {{valeur}} » : HEURE ou VISITE.",
+                    ParametreDeRefus.texte("valeur", String.valueOf(valeur.strip())));
         }
     }
 
@@ -127,7 +138,9 @@ public final class LectureDeGrille {
             }
             return dollars.movePointRight(2).longValueExact();
         } catch (NumberFormatException | ArithmeticException illisible) {
-            throw new RegleMetierViolee("Prix « " + valeur.strip() + " » : un montant positif, deux décimales au plus.");
+            throw new RegleMetierViolee("refus.domaine.facturation.prix-montant-positif-deux-decimales-plus",
+                    "Prix « {{valeur}} » : un montant positif, deux décimales au plus.",
+                    ParametreDeRefus.texte("valeur", String.valueOf(valeur.strip())));
         }
     }
 
@@ -135,7 +148,10 @@ public final class LectureDeGrille {
         try {
             return LocalDate.parse(valeur.strip());
         } catch (DateTimeParseException illisible) {
-            throw new RegleMetierViolee("Date de " + quoi + " « " + valeur.strip() + " » : AAAA-MM-JJ.");
+            throw new RegleMetierViolee("refus.domaine.facturation.date-aaaa-mm-jj",
+                    "Date de {{quoi}} « {{valeur}} » : AAAA-MM-JJ.",
+                    ParametreDeRefus.texte("quoi", String.valueOf(quoi)),
+                    ParametreDeRefus.texte("valeur", String.valueOf(valeur.strip())));
         }
     }
 }

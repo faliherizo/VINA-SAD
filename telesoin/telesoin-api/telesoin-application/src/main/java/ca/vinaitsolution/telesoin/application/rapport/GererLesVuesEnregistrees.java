@@ -118,7 +118,9 @@ public class GererLesVuesEnregistrees {
     private VueEnregistree sienne(ContexteAutorisation contexte, String identifiant, Set<IdentifiantEquipe> equipes) {
         VueEnregistree vue = vues.vue(contexte.etablissement(), cle(identifiant))
                 .filter(trouvee -> trouvee.estVisiblePar(contexte.identifiantUtilisateur(), equipes))
-                .orElseThrow(() -> new RessourceIntrouvable("Vue introuvable : " + identifiant));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.rapport.vue-introuvable",
+                        "Vue introuvable : {{identifiant}}",
+                        ParametreDeRefus.texte("identifiant", String.valueOf(identifiant))));
         if (!vue.appartientA(contexte.identifiantUtilisateur())) {
             throw new AccesRefuse("refus.application.rapport.seule-personne-qui-enregistre-vue-modifie-supprime",
                     "Seule la personne qui a enregistré cette vue la modifie ou la supprime.");
@@ -159,7 +161,9 @@ public class GererLesVuesEnregistrees {
         try {
             return UUID.fromString(identifiant);
         } catch (IllegalArgumentException | NullPointerException malForme) {
-            throw new RessourceIntrouvable("Vue introuvable : " + identifiant);
+            throw new RessourceIntrouvable("refus.application.rapport.vue-introuvable",
+                    "Vue introuvable : {{identifiant}}",
+                    ParametreDeRefus.texte("identifiant", String.valueOf(identifiant)));
         }
     }
 }

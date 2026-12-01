@@ -18,6 +18,7 @@ import ca.vinaitsolution.telesoin.domain.facturation.UniteDeTarif;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
@@ -145,7 +146,9 @@ public class RapprocherLesFactures {
         }
         lecture.lues().stream().filter(lue -> lue.ligne().jour().isBefore(reception.du())
                 || lue.ligne().jour().isAfter(reception.au())).findFirst().ifPresent(hors -> {
-                    throw new RegleMetierViolee("La ligne " + hors.numero() + " est hors de la période facturée.");
+                    throw new RegleMetierViolee("refus.application.facturation.ligne-hors-periode-facturee",
+                            "La ligne {{hors}} est hors de la période facturée.",
+                            ParametreDeRefus.texte("hors", String.valueOf(hors.numero())));
                 });
         return lecture;
     }

@@ -118,8 +118,9 @@ public record ReponseQuestionnaire(
 
         for (Map.Entry<String, String> entree : soumission.reponses().entrySet()) {
             Question question = version.question(entree.getKey()).orElseThrow(() ->
-                    new RegleMetierViolee(
-                            "Question inconnue dans ce questionnaire : " + entree.getKey() + "."));
+                    new RegleMetierViolee("refus.domaine.questionnaire.question-inconnue-questionnaire",
+                            "Question inconnue dans ce questionnaire : {{entree}}.",
+                            ParametreDeRefus.texte("entree", String.valueOf(entree.getKey()))));
             if (!question.accepte(entree.getValue())) {
                 throw new RegleMetierViolee("refus.domaine.questionnaire.reponse-non-recevable",
                         "Réponse non recevable pour « {{question}} ».",

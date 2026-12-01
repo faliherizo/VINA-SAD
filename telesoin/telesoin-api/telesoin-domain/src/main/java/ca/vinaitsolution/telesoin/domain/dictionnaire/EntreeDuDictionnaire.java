@@ -132,7 +132,9 @@ public record EntreeDuDictionnaire(UUID identifiant, IdentifiantEtablissement et
     /** Ferme une correspondance ce jour-là : elle reste lisible pour les périodes passées. */
     public EntreeDuDictionnaire fermer(UUID correspondance, LocalDate le, String auteur, Instant maintenant) {
         Correspondance visee = correspondances.stream().filter(c -> c.identifiant().equals(correspondance))
-                .findFirst().orElseThrow(() -> new RessourceIntrouvable("Correspondance introuvable : " + correspondance));
+                .findFirst().orElseThrow(() -> new RessourceIntrouvable("refus.domaine.dictionnaire.correspondance-introuvable",
+                        "Correspondance introuvable : {{correspondance}}",
+                        ParametreDeRefus.texte("correspondance", String.valueOf(correspondance))));
         List<Correspondance> toutes = new ArrayList<>();
         for (Correspondance existante : correspondances) {
             toutes.add(existante == visee ? visee.fermerLe(le) : existante);

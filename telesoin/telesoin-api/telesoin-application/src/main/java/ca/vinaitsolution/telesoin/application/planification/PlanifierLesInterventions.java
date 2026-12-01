@@ -9,6 +9,7 @@ import ca.vinaitsolution.telesoin.domain.organisation.Equipe;
 import ca.vinaitsolution.telesoin.domain.organisation.ReferentielsDeLOrganisation;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.planification.Caracteristiques;
@@ -134,7 +135,9 @@ public class PlanifierLesInterventions {
                                               String identifiant) {
         OccurrenceDIntervention trouvee = acces.sources().interventions()
                 .occurrence(contexte, AccesALaPlanification.cle(identifiant, "Occurrence"))
-                .orElseThrow(() -> new RessourceIntrouvable("Occurrence introuvable : " + identifiant));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.planification.occurrence-introuvable",
+                        "Occurrence introuvable : {{identifiant}}",
+                        ParametreDeRefus.texte("identifiant", String.valueOf(identifiant))));
         contexte.exigerMemeEtablissement(trouvee.etablissement());
         return trouvee;
     }
@@ -142,7 +145,9 @@ public class PlanifierLesInterventions {
     static InterventionPlanifiee intervention(AccesALaPlanification acces, ContexteAutorisation contexte,
                                               OccurrenceDIntervention occurrence) {
         return acces.sources().interventions().intervention(contexte, occurrence.intervention())
-                .orElseThrow(() -> new RessourceIntrouvable("Intervention introuvable : " + occurrence.intervention()));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.planification.intervention-introuvable",
+                        "Intervention introuvable : {{occurrence}}",
+                        ParametreDeRefus.texte("occurrence", String.valueOf(occurrence.intervention()))));
     }
 
     /** Le lieu saisi; sinon, pour un usager, l'adresse de son milieu de vie au premier jour (ADR-0172). */
@@ -192,10 +197,14 @@ public class PlanifierLesInterventions {
         }
         RattachementsDeLUsager rattachements = acces.sources().dossiers().rattachements();
         if (demande.isPresent() && !rattachements.demandeDe(contexte, demande.get(), usager.get())) {
-            throw new RessourceIntrouvable("Demande introuvable pour cet usager : " + demande.get());
+            throw new RessourceIntrouvable("refus.application.planification.demande-introuvable-usager",
+                    "Demande introuvable pour cet usager : {{demande}}",
+                    ParametreDeRefus.texte("demande", String.valueOf(demande.get())));
         }
         if (plan.isPresent() && !rattachements.planDe(contexte, plan.get(), usager.get())) {
-            throw new RessourceIntrouvable("Plan d'intervention introuvable pour cet usager : " + plan.get());
+            throw new RessourceIntrouvable("refus.application.planification.plan-intervention-introuvable-usager",
+                    "Plan d'intervention introuvable pour cet usager : {{plan}}",
+                    ParametreDeRefus.texte("plan", String.valueOf(plan.get())));
         }
         return new Rattachement(demande, plan);
     }

@@ -173,7 +173,9 @@ public class GererLOrganisation {
                                      CommandeModificationTerritoire commande) {
         contexte.exigerPermission("organisation.organisation.gerer", Role.ROLE_TS_PILOTAGE);
         Territoire territoire = depot.territoire(contexte, code)
-                .orElseThrow(() -> new RessourceIntrouvable("Territoire introuvable : " + code));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.organisation.territoire-introuvable",
+                        "Territoire introuvable : {{code}}",
+                        ParametreDeRefus.texte("code", String.valueOf(code))));
         Territoire renomme = territoire.renomme(commande.libelle());
         depot.enregistrerTerritoire(commande.actif() ? renomme.reactive() : renomme.desactive());
     }
@@ -187,7 +189,9 @@ public class GererLOrganisation {
                                          CommandeModificationPointDeService commande) {
         contexte.exigerPermission("organisation.organisation.gerer", Role.ROLE_TS_PILOTAGE);
         PointDeService unite = depot.pointDeService(contexte, code)
-                .orElseThrow(() -> new RessourceIntrouvable("Unité introuvable : " + code));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.organisation.unite-introuvable",
+                        "Unité introuvable : {{code}}",
+                        ParametreDeRefus.texte("code", String.valueOf(code))));
         Optional<IdentifiantValeur> type = Optional.ofNullable(commande.type()).map(IdentifiantValeur::new);
         Set<IdentifiantValeur> services = commande.services() == null ? Set.of()
                 : commande.services().stream().map(IdentifiantValeur::new).collect(Collectors.toSet());
@@ -259,10 +263,14 @@ public class GererLOrganisation {
         try {
             cle = new IdentifiantEquipe(UUID.fromString(identifiant));
         } catch (IllegalArgumentException identifiantMalForme) {
-            throw new RessourceIntrouvable("Équipe introuvable : " + identifiant);
+            throw new RessourceIntrouvable("refus.application.organisation.equipe-introuvable",
+                    "Équipe introuvable : {{identifiant}}",
+                    ParametreDeRefus.texte("identifiant", String.valueOf(identifiant)));
         }
         Equipe equipe = depot.equipe(contexte, cle)
-                .orElseThrow(() -> new RessourceIntrouvable("Équipe introuvable : " + identifiant));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.organisation.equipe-introuvable",
+                        "Équipe introuvable : {{identifiant}}",
+                        ParametreDeRefus.texte("identifiant", String.valueOf(identifiant))));
         contexte.exigerMemeEtablissement(equipe.etablissement());
         return equipe;
     }

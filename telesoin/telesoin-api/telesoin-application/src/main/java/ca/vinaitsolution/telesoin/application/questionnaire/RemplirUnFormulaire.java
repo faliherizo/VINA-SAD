@@ -151,7 +151,9 @@ public class RemplirUnFormulaire {
 
         VersionQuestionnaire version = depot
                 .versionEnVigueur(contexte.etablissement(), commande.codeFormulaire(), rempliA)
-                .orElseThrow(() -> new RessourceIntrouvable("Formulaire introuvable : " + commande.codeFormulaire()));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.questionnaire.formulaire-introuvable",
+                        "Formulaire introuvable : {{commande}}",
+                        ParametreDeRefus.texte("commande", String.valueOf(commande.codeFormulaire()))));
         if (commande.horsLigne() != null && commande.horsLigne().numeroVersion() != version.numeroVersion()) {
             throw new RegleMetierViolee("refus.application.questionnaire.ete-rempli-hors-ligne-version-qui-etait",
                     "« {{version}} » a été rempli hors ligne sur la version {{commande}}, qui n'était plus en vigueur : reprenez-le sur la version {{version2}}.",

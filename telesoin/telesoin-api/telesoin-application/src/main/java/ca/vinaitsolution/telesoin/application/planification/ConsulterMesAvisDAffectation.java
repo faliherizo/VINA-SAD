@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.application.planification;
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.route.AvisDAffectation;
 import ca.vinaitsolution.telesoin.domain.route.DepotAvisDAffectation;
@@ -47,7 +48,9 @@ public class ConsulterMesAvisDAffectation {
         AccesALaPlanification.exigerSonAgenda(contexte);
         AvisDAffectation trouve = depot.avis(contexte, identifiant)
                 .filter(avis -> avis.intervenant().equals(contexte.identifiantUtilisateur()))
-                .orElseThrow(() -> new RessourceIntrouvable("Avis introuvable : " + identifiant));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.planification.avis-introuvable",
+                        "Avis introuvable : {{identifiant}}",
+                        ParametreDeRefus.texte("identifiant", String.valueOf(identifiant))));
         AvisDAffectation lu = trouve.prendreConnaissance(acces.horloge(contexte).instant());
         if (!trouve.estPrisEnConnaissance()) {
             depot.prendreConnaissance(contexte, identifiant, lu.prisEnConnaissanceLe().orElseThrow());

@@ -84,7 +84,9 @@ public class GererLesDemandes {
             DefinitionDeCycleDeVie cycle = acces.cycleDe(demande);
             TransitionDuCycle permise = cycle.transition(transition, demande.position().etat());
             if (!contexte.possedePermission(permise.permission())) {
-                throw new AccesRefuse("Permission requise absente : " + permise.permission());
+                throw new AccesRefuse("refus.application.demande.permission-requise-absente",
+                        "Permission requise absente : {{permise}}",
+                        ParametreDeRefus.texte("permise", String.valueOf(permise.permission())));
             }
             demande.transiter(cycle, transition, motif, acte);
         });
@@ -151,7 +153,9 @@ public class GererLesDemandes {
         }
         IdentifiantUsager identifiant = new IdentifiantUsager(usager);
         acces.sources().usagers().parIdentifiant(contexte, identifiant)
-                .orElseThrow(() -> new RessourceIntrouvable("Usager introuvable : " + usager));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.demande.usager-introuvable",
+                        "Usager introuvable : {{usager}}",
+                        ParametreDeRefus.texte("usager", String.valueOf(usager))));
         return identifiant;
     }
 
@@ -171,7 +175,9 @@ public class GererLesDemandes {
                     .flatMap(RattachementDeLUsager::territoire);
         }
         Territoire territoire = acces.sources().organisation().territoire(contexte, saisi.strip())
-                .orElseThrow(() -> new RessourceIntrouvable("Territoire introuvable : " + saisi.strip()));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.demande.territoire-introuvable",
+                        "Territoire introuvable : {{saisi}}",
+                        ParametreDeRefus.texte("saisi", String.valueOf(saisi.strip()))));
         if (!territoire.actif()) {
             throw new RegleMetierViolee("refus.application.demande.territoire-desactive",
                     "Le territoire « {{territoire}} » est désactivé.",

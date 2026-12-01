@@ -89,7 +89,9 @@ public class GererLesRapportsAnalytiques {
     private RapportAnalytique sien(ContexteAutorisation contexte, String identifiant) {
         RapportAnalytique rapport = rapports.rapport(contexte.etablissement(), cle(identifiant))
                 .filter(trouve -> trouve.estVisiblePar(contexte.identifiantUtilisateur()))
-                .orElseThrow(() -> new RessourceIntrouvable("Rapport introuvable : " + identifiant));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.analytique.rapport-introuvable",
+                        "Rapport introuvable : {{identifiant}}",
+                        ParametreDeRefus.texte("identifiant", String.valueOf(identifiant))));
         if (!rapport.appartientA(contexte.identifiantUtilisateur())) {
             throw new AccesRefuse("refus.application.analytique.seule-personne-qui-enregistre-rapport-modifie-supprime",
                     "Seule la personne qui a enregistré ce rapport le modifie ou le supprime.");
@@ -109,7 +111,9 @@ public class GererLesRapportsAnalytiques {
         try {
             return UUID.fromString(identifiant);
         } catch (IllegalArgumentException | NullPointerException malForme) {
-            throw new RessourceIntrouvable("Rapport introuvable : " + identifiant);
+            throw new RessourceIntrouvable("refus.application.analytique.rapport-introuvable",
+                    "Rapport introuvable : {{identifiant}}",
+                    ParametreDeRefus.texte("identifiant", String.valueOf(identifiant)));
         }
     }
 }

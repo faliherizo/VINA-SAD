@@ -188,7 +188,9 @@ public final class LectureDeFichierDUsagers {
             // parente. Ne rattraper que la sous-classe renvoyait ce cas — le plus
             // courant — au refus générique « Ligne illisible », sans citer la valeur
             // que la personne doit retrouver dans son tableur.
-            throw new RegleMetierViolee("Date de naissance illisible : « " + propre + " ».");
+            throw new RegleMetierViolee("refus.domaine.usager.date-naissance-illisible",
+                    "Date de naissance illisible : « {{propre}} ».",
+                    ParametreDeRefus.texte("propre", String.valueOf(propre)));
         }
         throw new RegleMetierViolee("refus.domaine.usager.date-naissance-format-inattendu-attendu-aaaa-mm",
                 "Date de naissance au format inattendu : « {{propre}} ». Attendu : AAAA-MM-JJ ou JJ/MM/AAAA.",

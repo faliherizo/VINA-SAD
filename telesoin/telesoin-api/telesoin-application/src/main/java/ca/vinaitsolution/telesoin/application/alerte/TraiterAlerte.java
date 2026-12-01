@@ -9,6 +9,7 @@ import ca.vinaitsolution.telesoin.domain.organisation.DepotOrganisation;
 import ca.vinaitsolution.telesoin.domain.organisation.Equipe;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import java.time.Clock;
@@ -82,7 +83,9 @@ public class TraiterAlerte {
     private Alerte charger(ContexteAutorisation contexte, UUID identifiantAlerte) {
         contexte.exigerPermission("telesurveillance.alertes.traiter", Role.ROLE_TS_INTERVENANT);
         Alerte alerte = depotAlertes.parIdentifiant(contexte, identifiantAlerte)
-                .orElseThrow(() -> new RessourceIntrouvable("Alerte introuvable : " + identifiantAlerte));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.alerte.alerte-introuvable",
+                        "Alerte introuvable : {{identifiantAlerte}}",
+                        ParametreDeRefus.texte("identifiantAlerte", String.valueOf(identifiantAlerte))));
         contexte.exigerMemeEtablissement(alerte.etablissement());
         exigerLaPortee(contexte, alerte);
         return alerte;

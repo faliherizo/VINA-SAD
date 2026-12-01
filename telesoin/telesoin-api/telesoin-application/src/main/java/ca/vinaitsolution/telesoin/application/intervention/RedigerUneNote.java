@@ -144,7 +144,9 @@ public class RedigerUneNote {
     private BrouillonDeNote.Contenu amorceDu(ContexteAutorisation contexte, IdentifiantUsager usager, String code,
                                              String contexteDIntervention) {
         GabaritDeNote gabarit = ports.gabarits().enVigueur(contexte.etablissement(), code)
-                .orElseThrow(() -> new RessourceIntrouvable("Gabarit de note introuvable : " + code));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.intervention.gabarit-note-introuvable",
+                        "Gabarit de note introuvable : {{code}}",
+                        ParametreDeRefus.texte("code", String.valueOf(code))));
         List<String> motifs = gabarit.motifsDeNonProposition(
                 ports.situations().situation(contexte, usager, contexteDIntervention));
         if (!motifs.isEmpty()) {

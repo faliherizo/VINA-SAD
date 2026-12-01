@@ -100,7 +100,9 @@ public class OrienterLesDemandes {
                     "Choisissez le partenaire vers qui orienter la demande.");
         }
         PartenaireDestinataire destinataire = partenaires.partenaire(contexte, partenaire)
-                .orElseThrow(() -> new RessourceIntrouvable("Partenaire introuvable : " + partenaire));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.demande.partenaire-introuvable",
+                        "Partenaire introuvable : {{partenaire}}",
+                        ParametreDeRefus.texte("partenaire", String.valueOf(partenaire))));
         destinataire.exigerPour(orientee.rattachements().service());
         consentements.exiger(contexte.etablissement(), orientee.usager(), TraitementSoumisAuConsentement.PARTENAIRES);
         return proposer(contexte, orientee, new Destinataire.Partenaire(destinataire.identifiant()), motif);
@@ -144,7 +146,9 @@ public class OrienterLesDemandes {
         Optional<DemandeDeService> confiee = Optional.empty();
         if (decision == StatutDOrientation.ACCEPTEE) {
             DemandeDeService demande = acces.sources().demandes().demande(contexte, lue.demande())
-                    .orElseThrow(() -> new RessourceIntrouvable("Demande introuvable : " + lue.demande()));
+                    .orElseThrow(() -> new RessourceIntrouvable("refus.application.demande.demande-introuvable-2",
+                            "Demande introuvable : {{lue}}",
+                            ParametreDeRefus.texte("lue", String.valueOf(lue.demande()))));
             demande.confierA(repondante, lue.motif(), acces.acte(contexte));
             confiee = Optional.of(demande);
         }
@@ -182,10 +186,14 @@ public class OrienterLesDemandes {
 
     private OrientationDeDemande charger(ContexteAutorisation contexte, String identifiant) {
         OrientationDeDemande lue = orientations.orientation(contexte, AccesAuxDemandes.cle(identifiant))
-                .orElseThrow(() -> new RessourceIntrouvable("Orientation introuvable : " + identifiant));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.demande.orientation-introuvable",
+                        "Orientation introuvable : {{identifiant}}",
+                        ParametreDeRefus.texte("identifiant", String.valueOf(identifiant))));
         if (!acces.couvre(contexte, AccesAuxDemandes.ORIENTER, lue.emettrice()) && equipeDestinataire(lue)
                 .filter(equipe -> acces.couvre(contexte, AccesAuxDemandes.ORIENTER, equipe)).isEmpty()) {
-            throw new RessourceIntrouvable("Orientation introuvable : " + identifiant);
+            throw new RessourceIntrouvable("refus.application.demande.orientation-introuvable",
+                    "Orientation introuvable : {{identifiant}}",
+                    ParametreDeRefus.texte("identifiant", String.valueOf(identifiant)));
         }
         return lue;
     }

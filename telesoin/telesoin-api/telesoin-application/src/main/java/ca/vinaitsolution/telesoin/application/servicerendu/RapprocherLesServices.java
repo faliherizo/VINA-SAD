@@ -76,7 +76,9 @@ public class RapprocherLesServices {
         List<Equipe> visees = equipe == null ? couvertes : couvertes.stream()
                 .filter(trouvee -> trouvee.identifiant().valeur().equals(equipe)).toList();
         if (visees.isEmpty() && equipe != null) {
-            throw new RessourceIntrouvable("Équipe introuvable : " + equipe);
+            throw new RessourceIntrouvable("refus.application.servicerendu.equipe-introuvable",
+                    "Équipe introuvable : {{equipe}}",
+                    ParametreDeRefus.texte("equipe", String.valueOf(equipe)));
         }
         ZoneId fuseau = acces.fuseau(contexte);
         Intervalle periode = new Intervalle(premier.atStartOfDay(fuseau).toInstant(),

@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.application.espaceusager;
 
 import ca.vinaitsolution.telesoin.application.cyclevie.CyclesDeVie;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.tache.CycleDeVieDesTaches;
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
@@ -77,8 +78,9 @@ public class RepondreAuQuestionnaire {
 
         VersionQuestionnaire version = depotQuestionnaires
                 .versionEnVigueur(episode.etablissement(), commande.codeQuestionnaire(), maintenant)
-                .orElseThrow(() -> new RessourceIntrouvable(
-                        "Questionnaire introuvable : " + commande.codeQuestionnaire()));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.espaceusager.questionnaire-introuvable",
+                        "Questionnaire introuvable : {{commande}}",
+                        ParametreDeRefus.texte("commande", String.valueOf(commande.codeQuestionnaire()))));
         version.exigerDestination(Destination.USAGER);
 
         ReponseQuestionnaire reponse = ReponseQuestionnaire.soumettre(version,
