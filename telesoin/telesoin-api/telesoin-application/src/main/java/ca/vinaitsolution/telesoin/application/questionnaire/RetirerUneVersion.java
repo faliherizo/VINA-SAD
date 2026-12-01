@@ -51,8 +51,10 @@ public class RetirerUneVersion {
                         ParametreDeRefus.texte("commande2", String.valueOf(commande.code()))));
         if (retraits.retraits(contexte, version.code()).stream()
                 .anyMatch(retrait -> retrait.numeroVersion() == version.numeroVersion())) {
-            throw new RegleMetierViolee("La version %d de « %s » est déjà retirée : un retrait ne se reprend ni ne "
-                    .formatted(version.numeroVersion(), version.titre()) + "se répète. Publiez une nouvelle version.");
+            throw new RegleMetierViolee("refus.application.questionnaire.version-deja-retiree-retrait-reprend-ni-repete",
+                    "La version {{version}} de « {{version2}} » est déjà retirée : un retrait ne se reprend ni ne se répète. Publiez une nouvelle version.",
+                    ParametreDeRefus.texte("version", String.valueOf(version.numeroVersion())),
+                    ParametreDeRefus.texte("version2", String.valueOf(version.titre())));
         }
         RetraitDeVersion retrait = RetraitDeVersion.decider(version, contexte.etablissement(), commande.effectifA(),
                 contexte.identifiantUtilisateur(), commande.motif(), horloge.instant());

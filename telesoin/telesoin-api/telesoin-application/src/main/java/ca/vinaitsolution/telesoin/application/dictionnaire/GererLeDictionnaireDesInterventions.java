@@ -204,7 +204,10 @@ public class GererLeDictionnaireDesInterventions {
         try {
             return UUID.fromString(identifiant);
         } catch (IllegalArgumentException | NullPointerException malForme) {
-            throw new RessourceIntrouvable(quoi + " introuvable : " + identifiant);
+            throw new RessourceIntrouvable("refus.application.dictionnaire.introuvable",
+                    "{{quoi}} introuvable : {{identifiant}}",
+                    ParametreDeRefus.texte("quoi", String.valueOf(quoi)),
+                    ParametreDeRefus.texte("identifiant", String.valueOf(identifiant)));
         }
     }
 }

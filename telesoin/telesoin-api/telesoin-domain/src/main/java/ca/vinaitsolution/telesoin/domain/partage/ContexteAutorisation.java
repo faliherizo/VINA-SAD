@@ -133,8 +133,9 @@ public record ContexteAutorisation(
     /** Vérifie la présence d'au moins un rôle, ou refuse l'accès. */
     public void exigerUnDes(Role... rolesAttendus) {
         if (!possedeUnDes(rolesAttendus)) {
-            throw new AccesRefuse("Rôle requis absent du contexte d'autorisation : "
-                    + String.join(", ", java.util.Arrays.stream(rolesAttendus).map(Enum::name).toList()));
+            throw new AccesRefuse("refus.domaine.partage.role-requis-absent",
+                    "Rôle requis absent du contexte d'autorisation : {{roles}}", ParametreDeRefus.texte("roles",
+                    String.join(", ", java.util.Arrays.stream(rolesAttendus).map(Enum::name).toList())));
         }
     }
 

@@ -101,7 +101,9 @@ public class DepotFichesUsagerJdbc implements DepotFichesUsager {
         } else if (jdbc.update("update fiche_usager set version = :version, numero_dossier = :numero, langue_valeur_id "
                 + "= :langue, preferences = :preferences where usager_id = :usager and etablissement = :etablissement "
                 + "and version = :precedente", parametres) == 0) {
-            throw new RegleMetierViolee(MODIFIEE_ENTRE_TEMPS);
+            throw new RegleMetierViolee("refus.infrastructure.persistance.fiche-modifiee-entre-temps",
+                    "La fiche a été modifiée par quelqu'un d'autre depuis son ouverture : rechargez-la avant "
+                            + "d'enregistrer.");
         }
         remplacerLesListes(fiche, parametres);
         historique.ajouter(revision.modification());
@@ -148,7 +150,9 @@ public class DepotFichesUsagerJdbc implements DepotFichesUsager {
                     + "preferences) values (:usager, :etablissement, :version, :numero, :langue, :preferences)",
                     parametres);
         } catch (DuplicateKeyException concurrente) {
-            throw new RegleMetierViolee(MODIFIEE_ENTRE_TEMPS);
+            throw new RegleMetierViolee("refus.infrastructure.persistance.fiche-modifiee-entre-temps",
+                    "La fiche a été modifiée par quelqu'un d'autre depuis son ouverture : rechargez-la avant "
+                            + "d'enregistrer.");
         }
     }
 

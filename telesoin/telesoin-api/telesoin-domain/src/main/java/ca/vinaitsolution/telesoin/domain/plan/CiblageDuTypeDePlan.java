@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.domain.plan;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.SignatureDeVersion;
 import ca.vinaitsolution.telesoin.domain.questionnaire.Applicabilite;
@@ -52,8 +53,9 @@ public record CiblageDuTypeDePlan(IdentifiantEtablissement etablissement, Identi
     public void exigerApplicableA(SituationDeSaisie situation) {
         List<String> motifs = motifsDeNonApplicabilite(situation);
         if (!motifs.isEmpty()) {
-            throw new RegleMetierViolee("Ce type de plan n'est pas proposé dans cette situation ("
-                    + String.join("; ", motifs) + ").");
+            throw new RegleMetierViolee("refus.domaine.plan.type-non-propose-dans-cette-situation",
+                    "Ce type de plan n'est pas proposé dans cette situation ({{motifs}}).",
+                    ParametreDeRefus.texte("motifs", String.join("; ", motifs)));
         }
     }
 }

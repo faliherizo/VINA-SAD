@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.incident;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
 import java.util.Optional;
@@ -35,7 +36,10 @@ public record SignalDAlerte(EmpreinteDAlerte empreinte, String alerte, GraviteDI
 
     private static String texte(String valeur, int longueur, String quoi) {
         if (valeur == null || valeur.isBlank() || valeur.strip().length() > longueur) {
-            throw new RegleMetierViolee(quoi + " est obligatoire et compte au plus " + longueur + " caractères.");
+            throw new RegleMetierViolee("refus.domaine.incident.obligatoire-compte-plus-caracteres",
+                    "{{quoi}} est obligatoire et compte au plus {{longueur}} caractères.",
+                    ParametreDeRefus.texte("quoi", String.valueOf(quoi)),
+                    ParametreDeRefus.texte("longueur", String.valueOf(longueur)));
         }
         return valeur.strip();
     }

@@ -262,10 +262,10 @@ public record VersionQuestionnaire(String code, int numeroVersion, String titre,
                         ParametreDeRefus.texte("condition", String.valueOf(condition.codeQuestion())));
             }
             if (rangSource >= rang) {
-                throw new RegleMetierViolee(
-                        "« %s » dépend de « %s », qui est posée après elle : la condition ne "
-                                .formatted(question.code(), condition.codeQuestion())
-                                + "pourrait jamais être satisfaite.");
+                throw new RegleMetierViolee("refus.domaine.questionnaire.depend-qui-posee-apres-condition-pourrait-jamais",
+                        "« {{question}} » dépend de « {{condition}} », qui est posée après elle : la condition ne pourrait jamais être satisfaite.",
+                        ParametreDeRefus.texte("question", String.valueOf(question.code())),
+                        ParametreDeRefus.texte("condition", String.valueOf(condition.codeQuestion())));
             }
 
             Question source = questions.get(rangSource);

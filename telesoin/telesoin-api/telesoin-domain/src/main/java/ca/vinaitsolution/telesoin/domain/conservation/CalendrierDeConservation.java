@@ -58,8 +58,10 @@ public final class CalendrierDeConservation {
         List<RegleDeConservation> precedentes = versions(categorie.id());
         precedentes.stream().findFirst().ifPresent(derniere -> {
             if (termes.enVigueurLe().isBefore(derniere.termes().enVigueurLe())) {
-                throw new RegleMetierViolee("La version %d est en vigueur depuis le %s : une version nouvelle ne prend pas "
-                        .formatted(derniere.version(), derniere.termes().enVigueurLe()) + "effet avant elle.");
+                throw new RegleMetierViolee("refus.domaine.conservation.version-vigueur-depuis-version-nouvelle-prend-effet",
+                        "La version {{derniere}} est en vigueur depuis le {{derniere2}} : une version nouvelle ne prend pas effet avant elle.",
+                        ParametreDeRefus.texte("derniere", String.valueOf(derniere.version())),
+                        ParametreDeRefus.texte("derniere2", String.valueOf(derniere.termes().enVigueurLe())));
             }
         });
         return new RegleDeConservation(consignation, categorie.id(), precedentes.size() + 1, termes);
@@ -75,12 +77,14 @@ public final class CalendrierDeConservation {
         DureeDeConservation duree = termes.duree();
         if (objet == ObjetConserve.JOURNAL_D_UTILISATION && duree.estEnMois()
                 && duree.mois() < MOIS_MINIMUM_DU_JOURNAL) {
-            throw new RegleMetierViolee("Le journal d'utilisation se conserve au moins %d mois suivant l'opération "
-                    .formatted(MOIS_MINIMUM_DU_JOURNAL) + "(Contrat 10.12.01, Devis 16.14).");
+            throw new RegleMetierViolee("refus.domaine.conservation.journal-utilisation-conserve-moins-mois-suivant-operation",
+                    "Le journal d'utilisation se conserve au moins {{moisMinimumDuJournal}} mois suivant l'opération (Contrat 10.12.01, Devis 16.14).",
+                    ParametreDeRefus.texte("moisMinimumDuJournal", String.valueOf(MOIS_MINIMUM_DU_JOURNAL)));
         }
         if (termes.aLEcheance() == ActionALEcheance.ARCHIVER && objet != ObjetConserve.DOSSIER_DE_L_USAGER) {
-            throw new RegleMetierViolee("Seul le dossier d'un usager s'archive à l'échéance (ADR-0092) : « %s » se "
-                    .formatted(objet.libelle()) + "détruit.");
+            throw new RegleMetierViolee("refus.domaine.conservation.seul-dossier-usager-archive-echeance-adr-0092",
+                    "Seul le dossier d'un usager s'archive à l'échéance (ADR-0092) : « {{objet}} » se détruit.",
+                    ParametreDeRefus.texte("objet", String.valueOf(objet.libelle())));
         }
     }
 }

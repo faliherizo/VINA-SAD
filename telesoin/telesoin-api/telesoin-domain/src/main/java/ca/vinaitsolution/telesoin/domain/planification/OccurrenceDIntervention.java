@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.domain.horaire.Intervalle;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -139,7 +140,9 @@ public record OccurrenceDIntervention(UUID identifiant, UUID intervention, Ident
                     "Le remplaçant assigné est celui que nomme le remplacement.");
         }
         if (!intervenants().contains(retrait.intervenant())) {
-            throw new RegleMetierViolee(retrait.intervenant() + " ne participe pas à cette occurrence.");
+            throw new RegleMetierViolee("refus.domaine.planification.participe-occurrence",
+                    "{{retrait}} ne participe pas à cette occurrence.",
+                    ParametreDeRefus.texte("retrait", String.valueOf(retrait.intervenant())));
         }
         List<Participant> restants = new ArrayList<>(participants.stream()
                 .filter(participant -> !participant.intervenant().equals(retrait.intervenant())).toList());
@@ -179,11 +182,14 @@ public record OccurrenceDIntervention(UUID identifiant, UUID intervention, Ident
      */
     private void exigerNouveau(List<Participant> presents, String intervenant) {
         if (presents.stream().anyMatch(present -> present.intervenant().equals(intervenant))) {
-            throw new RegleMetierViolee(intervenant + " participe déjà à cette occurrence.");
+            throw new RegleMetierViolee("refus.domaine.planification.participe-deja-occurrence",
+                    "{{intervenant}} participe déjà à cette occurrence.",
+                    ParametreDeRefus.texte("intervenant", String.valueOf(intervenant)));
         }
         if (retraits.stream().anyMatch(retrait -> retrait.intervenant().equals(intervenant))) {
-            throw new RegleMetierViolee(intervenant + " a été retiré de cette occurrence : il n'y revient pas. "
-                    + "Annulez-la et planifiez-en une autre.");
+            throw new RegleMetierViolee("refus.domaine.planification.ete-retire-occurrence-revient-annulez-planifiez-autre",
+                    "{{intervenant}} a été retiré de cette occurrence : il n'y revient pas. Annulez-la et planifiez-en une autre.",
+                    ParametreDeRefus.texte("intervenant", String.valueOf(intervenant)));
         }
     }
 

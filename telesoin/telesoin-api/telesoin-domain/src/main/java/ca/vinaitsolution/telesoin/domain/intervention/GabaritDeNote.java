@@ -104,7 +104,9 @@ public record GabaritDeNote(UUID identifiant, IdentifiantEtablissement etablisse
 
     private static String exigerTexte(String valeur, int maximum, String nom) {
         if (valeur == null || valeur.isBlank()) {
-            throw new RegleMetierViolee(nom + " est obligatoire.");
+            throw new RegleMetierViolee("refus.domaine.intervention.obligatoire",
+                    "{{nom}} est obligatoire.",
+                    ParametreDeRefus.texte("nom", String.valueOf(nom)));
         }
         String retenue = valeur.strip();
         if (retenue.length() > maximum) {

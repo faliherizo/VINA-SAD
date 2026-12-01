@@ -101,10 +101,9 @@ public final class LectureDeFichierDUsagers {
                     "Le fichier ne contient aucune ligne.");
         }
         if (lignes.size() - 1 > LIGNES_MAXIMUM) {
-            throw new RegleMetierViolee(
-                    "Le fichier contient plus de %d lignes : un import de cette taille se prépare "
-                            .formatted(LIGNES_MAXIMUM)
-                            + "avec l'équipe technique plutôt qu'en pleine journée de travail.");
+            throw new RegleMetierViolee("refus.domaine.usager.fichier-contient-plus-lignes-import-taille-prepare",
+                    "Le fichier contient plus de {{lignesMaximum}} lignes : un import de cette taille se prépare avec l'équipe technique plutôt qu'en pleine journée de travail.",
+                    ParametreDeRefus.texte("lignesMaximum", String.valueOf(LIGNES_MAXIMUM)));
         }
 
         char separateur = devinerLeSeparateur(lignes.getFirst());

@@ -61,7 +61,9 @@ public class CorrigerLesServicesRendus {
                     "Choisissez le mécanisme par lequel vous corrigez.");
         }
         if (commande.constat().mode().exigeUnePreuve()) {
-            throw new RegleMetierViolee(VersionDuServiceRendu.CORRECTION_SANS_PREUVE);
+            throw new RegleMetierViolee("refus.domaine.servicerendu.correction-sans-preuve", "Une correction se propose "
+                    + "par l'intervenant, la saisie administrative ou le partenaire : la signature, la position et "
+                    + "l'appel attestent la confirmation, pas sa correction.");
         }
         Suivi suivi = acces.suivi(contexte, serviceRendu, AccesAuxServicesRendus.SAISIR);
         mecanismes.exiger(commande.constat().mode(), contexte, suivi.prevue(), acces, acces.regles(contexte));

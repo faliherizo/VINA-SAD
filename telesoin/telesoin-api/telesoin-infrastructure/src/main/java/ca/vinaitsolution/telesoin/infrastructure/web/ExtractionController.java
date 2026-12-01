@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.application.evaluation.ExtraireJeuDeDonnees;
 import ca.vinaitsolution.telesoin.domain.evaluation.JeuDeDonnees;
 import ca.vinaitsolution.telesoin.domain.evaluation.PeriodeExtraction;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.infrastructure.securite.FournisseurContexte;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.BufferedWriter;
@@ -222,11 +223,9 @@ public class ExtractionController {
                 int[] lignes = {0};
                 extraireJeuDeDonnees.executer(contexte, jeu, periode, valeurs -> {
                     if (lignes[0]++ >= LIGNES_MAXIMUM_EN_PDF) {
-                        throw new RegleMetierViolee(
-                                "Cette extraction dépasse %d lignes, au-delà desquelles un PDF "
-                                        .formatted(LIGNES_MAXIMUM_EN_PDF)
-                                        + "cesse d'être lisible. Demandez le CSV, qui n'a pas cette "
-                                        + "limite, ou resserrez la période.");
+                        throw new RegleMetierViolee("refus.infrastructure.web.extraction-depasse-lignes-dela-desquelles-pdf-cesse",
+                                "Cette extraction dépasse {{lignesMaximumEnPdf}} lignes, au-delà desquelles un PDF cesse d'être lisible. Demandez le CSV, qui n'a pas cette limite, ou resserrez la période.",
+                                ParametreDeRefus.texte("lignesMaximumEnPdf", String.valueOf(LIGNES_MAXIMUM_EN_PDF)));
                     }
                     valeurs.forEach(valeur -> table.addCell(new Phrase(
                             valeur == null ? "" : valeur,

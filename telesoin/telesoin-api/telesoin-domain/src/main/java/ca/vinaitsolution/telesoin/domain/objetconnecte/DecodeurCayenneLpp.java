@@ -56,9 +56,10 @@ public final class DecodeurCayenneLpp {
             int taille = tailleDe(type);
 
             if (position + 2 + taille > trame.length) {
-                throw new RegleMetierViolee(
-                        "Trame Cayenne LPP tronquée : le type 0x%02X annonce %d octets de valeur, "
-                                .formatted(type, taille) + "la trame n'en porte pas autant.");
+                throw new RegleMetierViolee("refus.domaine.objetconnecte.cayenne-trame-tronquee-type",
+                        "Trame Cayenne LPP tronquée : le type 0x{{type}} annonce {{taille}} octets de valeur, la trame "
+                                + "n'en porte pas autant.", ParametreDeRefus.texte("type", "%02X".formatted(type)),
+                        ParametreDeRefus.texte("taille", String.valueOf(taille)));
             }
 
             int valeur = position + 2;
@@ -85,10 +86,9 @@ public final class DecodeurCayenneLpp {
                     // afin que la trame reste lisible jusqu'au bout.
                 }
 
-                default -> throw new RegleMetierViolee(
-                        "Type Cayenne LPP inconnu : 0x%02X. La trame ne peut pas être parcourue "
-                                .formatted(type)
-                                + "au-delà, la taille du champ étant elle-même inconnue.");
+                default -> throw new RegleMetierViolee("refus.domaine.objetconnecte.cayenne-type-inconnu-parcours",
+                        "Type Cayenne LPP inconnu : 0x{{type}}. La trame ne peut pas être parcourue au-delà, la taille "
+                                + "du champ étant elle-même inconnue.", ParametreDeRefus.texte("type", "%02X".formatted(type)));
             }
 
             position += 2 + taille;
@@ -114,8 +114,8 @@ public final class DecodeurCayenneLpp {
             case TYPE_ENTREE_ANALOGIQUE, 0x03, TYPE_TEMPERATURE, TYPE_BAROMETRE -> 2;
             case TYPE_ACCELEROMETRE, 0x86 -> 6;
             case TYPE_LOCALISATION -> 9;
-            default -> throw new RegleMetierViolee(
-                    "Type Cayenne LPP inconnu : 0x%02X.".formatted(type));
+            default -> throw new RegleMetierViolee("refus.domaine.objetconnecte.cayenne-type-inconnu",
+                    "Type Cayenne LPP inconnu : 0x{{type}}.", ParametreDeRefus.texte("type", "%02X".formatted(type)));
         };
     }
 

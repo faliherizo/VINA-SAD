@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.application.charge;
 
 import ca.vinaitsolution.telesoin.domain.organisation.Equipe;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import java.time.Clock;
@@ -79,7 +80,10 @@ final class AccesAuxCharges {
         try {
             return UUID.fromString(identifiant);
         } catch (IllegalArgumentException | NullPointerException malForme) {
-            throw new RessourceIntrouvable(nature + " introuvable : " + identifiant);
+            throw new RessourceIntrouvable("refus.application.charge.introuvable",
+                    "{{nature}} introuvable : {{identifiant}}",
+                    ParametreDeRefus.texte("nature", String.valueOf(nature)),
+                    ParametreDeRefus.texte("identifiant", String.valueOf(identifiant)));
         }
     }
 }

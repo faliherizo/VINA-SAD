@@ -102,13 +102,13 @@ public class GererLOrganisation {
         contexte.exigerPermission("organisation.organisation.gerer", Role.ROLE_TS_PILOTAGE);
 
         Territoire territoire = depot.territoire(contexte, commande.codeTerritoire())
-                .orElseThrow(() -> new RegleMetierViolee(
-                        "Le territoire « %s » n'existe pas : un point de service orphelin "
-                                .formatted(commande.codeTerritoire())
-                                + "n'apparaîtrait dans aucun rapport."));
+                .orElseThrow(() -> new RegleMetierViolee("refus.application.organisation.territoire-existe-point-service-orphelin-apparaitrait-aucun",
+                        "Le territoire « {{commande}} » n'existe pas : un point de service orphelin n'apparaîtrait dans aucun rapport.",
+                        ParametreDeRefus.texte("commande", String.valueOf(commande.codeTerritoire()))));
         if (!territoire.actif()) {
-            throw new RegleMetierViolee("Le territoire « %s » est désactivé : réactivez-le avant d'y "
-                    .formatted(territoire.libelle()) + "rattacher une nouvelle unité.");
+            throw new RegleMetierViolee("refus.application.organisation.territoire-desactive-reactivez-avant-rattacher-nouvelle-unite",
+                    "Le territoire « {{territoire}} » est désactivé : réactivez-le avant d'y rattacher une nouvelle unité.",
+                    ParametreDeRefus.texte("territoire", String.valueOf(territoire.libelle())));
         }
 
         depot.pointDeService(contexte, commande.code()).ifPresent(existant -> {

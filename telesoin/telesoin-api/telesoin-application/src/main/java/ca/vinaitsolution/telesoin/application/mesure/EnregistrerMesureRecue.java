@@ -11,6 +11,7 @@ import ca.vinaitsolution.telesoin.domain.partage.ModeCollecte;
 import ca.vinaitsolution.telesoin.domain.mesure.StatutMesureAttendue;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.protocole.DepotProtocoles;
 import ca.vinaitsolution.telesoin.domain.protocole.JeuDeSeuils;
@@ -128,11 +129,9 @@ public class EnregistrerMesureRecue {
 
     private Mesure construire(Commande commande, EpisodeSuivi episode, Instant maintenant) {
         if (!Mesure.heureDePrisePlausible(commande.priseA(), maintenant)) {
-            throw new RegleMetierViolee(
-                    "L'heure de prise déclarée dépasse l'heure du serveur de plus de %d minutes : "
-                            .formatted(Mesure.AVANCE_TOLEREE.toMinutes())
-                            + "la date de l'appareil est à corriger, faute de quoi ses mesures se "
-                            + "rangeraient au mauvais jour.");
+            throw new RegleMetierViolee("refus.application.mesure.heure-prise-declaree-depasse-heure-serveur-plus",
+                    "L'heure de prise déclarée dépasse l'heure du serveur de plus de {{avanceToleree}} minutes : la date de l'appareil est à corriger, faute de quoi ses mesures se rangeraient au mauvais jour.",
+                    ParametreDeRefus.texte("avanceToleree", String.valueOf(Mesure.AVANCE_TOLEREE.toMinutes())));
         }
         return commande.modeCollecte().estInstrumentale()
                 ? Mesure.automatique(commande.usager(), episode.etablissement(), commande.parametre(),

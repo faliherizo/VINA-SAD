@@ -56,8 +56,9 @@ final class LectureDeLigne {
             rangs.put(champ, rang);
         });
         if (!absentes.isEmpty()) {
-            throw new RegleMetierViolee("La ligne d'en-tête doit nommer, une fois chacune, les colonnes "
-                    + String.join(", ", absentes) + ".");
+            throw new RegleMetierViolee("refus.domaine.facturation.en-tete-doit-nommer-les-colonnes",
+                    "La ligne d'en-tête doit nommer, une fois chacune, les colonnes {{colonnes}}.",
+                    ParametreDeRefus.texte("colonnes", String.join(", ", absentes)));
         }
         return new LectureDeLigne(format, prestataire, rangs, Optional.of(noms.size()));
     }
@@ -80,8 +81,10 @@ final class LectureDeLigne {
         int minimum = champsAttendus.orElseGet(() -> rangs.values().stream().mapToInt(Integer::intValue).max()
                 .orElseThrow() + 1);
         if (champsAttendus.isPresent() && compte != minimum || compte < minimum) {
-            throw new RegleMetierViolee(minimum + " champs sont attendus, séparés par « "
-                    + format.structure().separateur().enClair() + " ».");
+            throw new RegleMetierViolee("refus.domaine.facturation.champs-attendus-separes",
+                    "{{minimum}} champs sont attendus, séparés par « {{format}} ».",
+                    ParametreDeRefus.texte("minimum", String.valueOf(minimum)),
+                    ParametreDeRefus.texte("format", String.valueOf(format.structure().separateur().enClair())));
         }
     }
 
@@ -135,10 +138,15 @@ final class LectureDeLigne {
     private BigDecimal nombre(String texte, int decimales, String quoi) {
         return NombreFacture.lire(texte, format.ecriture()).map(nombre -> {
             if (nombre.stripTrailingZeros().scale() > decimales) {
-                throw new RegleMetierViolee(quoi + " de plus de " + decimales + " décimale(s).");
+                throw new RegleMetierViolee("refus.domaine.facturation.plus-decimale",
+                        "{{quoi}} de plus de {{decimales}} décimale(s).",
+                        ParametreDeRefus.texte("quoi", String.valueOf(quoi)),
+                        ParametreDeRefus.texte("decimales", String.valueOf(decimales)));
             }
             return nombre;
-        }).orElseThrow(() -> new RegleMetierViolee(quoi + " illisible."));
+        }).orElseThrow(() -> new RegleMetierViolee("refus.domaine.facturation.illisible",
+                "{{quoi}} illisible.",
+                ParametreDeRefus.texte("quoi", String.valueOf(quoi))));
     }
 
     private static List<String> decouper(StructureDuFichier structure, String brute) {

@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.domain.communication;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
 import java.util.UUID;
@@ -48,10 +49,9 @@ public record EnvoiNotification(UUID identifiant, IdentifiantUsager usager,
                     "L'horodatage d'émission est obligatoire.");
         }
         if (contientDuClinique && !canal.peutPorterDuContenuClinique()) {
-            throw new RegleMetierViolee(
-                    "Le canal « %s » ne peut pas porter de contenu clinique : il transite par une "
-                            .formatted(canal.libelle())
-                            + "infrastructure tierce et reste lisible sur un écran verrouillé.");
+            throw new RegleMetierViolee("refus.domaine.communication.canal-peut-porter-contenu-clinique-transite-infrastructure",
+                    "Le canal « {{canal}} » ne peut pas porter de contenu clinique : il transite par une infrastructure tierce et reste lisible sur un écran verrouillé.",
+                    ParametreDeRefus.texte("canal", String.valueOf(canal.libelle())));
         }
     }
 

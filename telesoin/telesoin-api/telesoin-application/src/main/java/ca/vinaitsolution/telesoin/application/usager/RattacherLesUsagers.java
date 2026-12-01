@@ -106,8 +106,9 @@ public class RattacherLesUsagers {
                         "Le territoire « {{code}} » n'existe pas.",
                         ParametreDeRefus.texte("code", String.valueOf(code))));
         if (!territoire.actif()) {
-            throw new RegleMetierViolee("Le territoire « %s » est désactivé : il ne reçoit plus de nouveaux "
-                    .formatted(territoire.libelle()) + "usagers.");
+            throw new RegleMetierViolee("refus.application.usager.territoire-desactive-recoit-plus-nouveaux-usagers",
+                    "Le territoire « {{territoire}} » est désactivé : il ne reçoit plus de nouveaux usagers.",
+                    ParametreDeRefus.texte("territoire", String.valueOf(territoire.libelle())));
         }
     }
 

@@ -69,10 +69,10 @@ public record ReglageDesRappels(
                     "Les heures d'ouverture et de fermeture des rappels sont obligatoires.");
         }
         if (!debutDeLaJournee.isBefore(finDeLaJournee)) {
-            throw new RegleMetierViolee(
-                    "La journée de rappels doit commencer avant de finir : « %s » à « %s » "
-                            .formatted(debutDeLaJournee, finDeLaJournee)
-                            + "n'ouvrirait aucune plage.");
+            throw new RegleMetierViolee("refus.domaine.rappel.journee-rappels-doit-commencer-avant-finir-ouvrirait",
+                    "La journée de rappels doit commencer avant de finir : « {{debutDeLaJournee}} » à « {{finDeLaJournee}} » n'ouvrirait aucune plage.",
+                    ParametreDeRefus.texte("debutDeLaJournee", String.valueOf(debutDeLaJournee)),
+                    ParametreDeRefus.texte("finDeLaJournee", String.valueOf(finDeLaJournee)));
         }
         if (avance == null || avance.isNegative() || avance.isZero()) {
             throw new RegleMetierViolee("refus.domaine.rappel.delai-avance-doit-etre-strictement-positif",

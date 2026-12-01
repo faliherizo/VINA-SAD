@@ -82,8 +82,9 @@ public class RattacherLesIntervenants {
                         ParametreDeRefus.texte("codeUnite", String.valueOf(codeUnite))));
         boolean inchange = ports.de(contexte, port.intervenant()).filter(port::equals).isPresent();
         if (!unite.actif() && !inchange) {
-            throw new RegleMetierViolee("L'unité « %s » est désactivée : elle ne reçoit plus de nouveaux "
-                    .formatted(unite.libelle()) + "intervenants.");
+            throw new RegleMetierViolee("refus.application.organisation.unite-desactivee-recoit-plus-nouveaux-intervenants",
+                    "L'unité « {{unite}} » est désactivée : elle ne reçoit plus de nouveaux intervenants.",
+                    ParametreDeRefus.texte("unite", String.valueOf(unite.libelle())));
         }
         ports.enregistrer(port);
     }

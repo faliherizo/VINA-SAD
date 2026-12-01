@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.facturation;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 
 /**
@@ -16,10 +17,15 @@ final class TexteDeFormat {
     static String exiger(String valeur, int maximum, String quoi) {
         String propre = valeur == null ? "" : valeur.strip();
         if (propre.isEmpty() || propre.length() > maximum) {
-            throw new RegleMetierViolee(quoi + " tient en 1 à " + maximum + " caractères.");
+            throw new RegleMetierViolee("refus.domaine.facturation.tient-1-caracteres",
+                    "{{quoi}} tient en 1 à {{maximum}} caractères.",
+                    ParametreDeRefus.texte("quoi", String.valueOf(quoi)),
+                    ParametreDeRefus.texte("maximum", String.valueOf(maximum)));
         }
         if (aUnControle(propre) || debuteUneFormule(propre)) {
-            throw new RegleMetierViolee(quoi + " ne commence pas par =, +, - ou @, et tient sur une ligne.");
+            throw new RegleMetierViolee("refus.domaine.facturation.commence-tient-ligne",
+                    "{{quoi}} ne commence pas par =, +, - ou @, et tient sur une ligne.",
+                    ParametreDeRefus.texte("quoi", String.valueOf(quoi)));
         }
         return propre;
     }

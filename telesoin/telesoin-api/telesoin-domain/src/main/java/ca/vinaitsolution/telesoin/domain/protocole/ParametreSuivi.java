@@ -35,10 +35,9 @@ public record ParametreSuivi(Parametre parametre, Duration frequence, Duration t
         // mesure pourrait alors satisfaire indifféremment l'une ou l'autre, et le taux de
         // transmission deviendrait ininterprétable.
         if (tolerance.compareTo(frequence.dividedBy(2)) > 0) {
-            throw new RegleMetierViolee(
-                    "La tolérance de %s dépasse la moitié de sa fréquence : deux échéances "
-                            .formatted(parametre.libelle())
-                            + "se chevaucheraient et le taux de transmission perdrait son sens.");
+            throw new RegleMetierViolee("refus.domaine.protocole.tolerance-depasse-moitie-frequence-deux-echeances-chevaucheraient",
+                    "La tolérance de {{parametre}} dépasse la moitié de sa fréquence : deux échéances se chevaucheraient et le taux de transmission perdrait son sens.",
+                    ParametreDeRefus.texte("parametre", String.valueOf(parametre.libelle())));
         }
     }
 

@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.facturation;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.util.Arrays;
 import java.util.Collections;
@@ -44,7 +45,8 @@ public record DescriptionDeFormat(StructureDuFichier structure, Map<ChampDeFactu
         List<String> absents = Arrays.stream(ChampDeFacture.values()).filter(ChampDeFacture::obligatoire)
                 .filter(champ -> !colonnes.containsKey(champ)).map(Enum::name).toList();
         if (!absents.isEmpty()) {
-            throw new RegleMetierViolee("Ces champs n'ont pas de colonne : " + String.join(", ", absents) + ".");
+            throw new RegleMetierViolee("refus.domaine.facturation.champs-sans-colonne",
+                    "Ces champs n'ont pas de colonne : {{champs}}.", ParametreDeRefus.texte("champs", String.join(", ", absents)));
         }
         if (!structure.entete() && colonnes.values().stream().anyMatch(ColonneDeFacture::parNom)) {
             throw new RegleMetierViolee("refus.domaine.facturation.sans-ligne-tete-chaque-colonne-designe-sa",

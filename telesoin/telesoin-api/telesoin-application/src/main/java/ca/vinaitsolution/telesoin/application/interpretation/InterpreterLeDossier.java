@@ -223,11 +223,13 @@ public class InterpreterLeDossier {
         }
         boolean transmet = interprete.transmetHorsDuParc(contexte.etablissement());
         if (!decision.get().autorise(transmet)) {
-            throw new AccesRefuse(transmet && decision.get().accorde()
-                    ? "Cette personne accepte une relecture automatisée, mais refuse que ses "
+            throw transmet && decision.get().accorde()
+                    ? new AccesRefuse("refus.application.interpretation.relecture-acceptee-sans-sortie-des-donnees",
+                    "Cette personne accepte une relecture automatisée, mais refuse que ses "
                             + "données sortent de l'établissement. Le rédacteur retenu transmet "
-                            + "hors du parc : la lecture n'est pas produite."
-                    : "Cette personne a refusé l'aide automatisée sur son dossier.");
+                            + "hors du parc : la lecture n'est pas produite.")
+                    : new AccesRefuse("refus.application.interpretation.aide-automatisee-refusee",
+                    "Cette personne a refusé l'aide automatisée sur son dossier.");
         }
     }
 

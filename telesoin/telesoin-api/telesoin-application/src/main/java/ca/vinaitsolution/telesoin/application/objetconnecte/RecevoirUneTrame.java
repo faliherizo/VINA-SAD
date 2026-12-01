@@ -57,10 +57,9 @@ public class RecevoirUneTrame {
                     // exactement ce qu'il faut pouvoir consulter pour comprendre pourquoi les
                     // mesures d'un usager n'arrivent pas.
                     depot.archiverLaTrame(trame, "INCONNU", "APPAREIL_NON_APPAIRE");
-                    return new RessourceIntrouvable(
-                            "Aucun appairage actif pour l'appareil « %s » : la trame ne peut être "
-                                    .formatted(trame.numeroDeSerieAppareil())
-                                    + "attribuée à aucun usager.");
+                    return new RessourceIntrouvable("refus.application.objetconnecte.aucun-appairage-actif-appareil-trame-peut-etre",
+                            "Aucun appairage actif pour l'appareil « {{trame}} » : la trame ne peut être attribuée à aucun usager.",
+                            ParametreDeRefus.texte("trame", String.valueOf(trame.numeroDeSerieAppareil())));
                 });
 
         if (!appairage.codeModele().equals(trame.codeModele())) {

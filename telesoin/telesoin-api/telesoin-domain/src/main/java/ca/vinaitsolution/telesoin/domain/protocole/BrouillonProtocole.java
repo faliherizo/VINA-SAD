@@ -119,10 +119,10 @@ public final class BrouillonProtocole {
         for (RegleAlerte regle : retenues) {
             if (regle instanceof RegleAlerte.ReponseAuQuestionnaire surReponse
                     && !questionnaires.contains(surReponse.codeQuestionnaire())) {
-                throw new RegleMetierViolee(
-                        "La règle « %s » observe le questionnaire %s, que ce protocole ne présente "
-                                .formatted(regle.code(), surReponse.codeQuestionnaire())
-                                + "pas : elle ne se déclencherait jamais.");
+                throw new RegleMetierViolee("refus.domaine.protocole.regle-observe-questionnaire-protocole-presente-declencherait-jamais",
+                        "La règle « {{regle}} » observe le questionnaire {{surReponse}}, que ce protocole ne présente pas : elle ne se déclencherait jamais.",
+                        ParametreDeRefus.texte("regle", String.valueOf(regle.code())),
+                        ParametreDeRefus.texte("surReponse", String.valueOf(surReponse.codeQuestionnaire())));
             }
         }
 

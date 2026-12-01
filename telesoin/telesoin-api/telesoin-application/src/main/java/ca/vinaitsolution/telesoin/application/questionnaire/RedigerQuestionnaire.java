@@ -274,9 +274,9 @@ public class RedigerQuestionnaire {
         contexte.exigerPermission("questionnaires.questionnaires.configurer", Role.ROLE_TS_PILOTAGE);
 
         ProvenanceQuestionnaire provenance = depotProvenance.provenanceDe(contexte, code)
-                .orElseThrow(() -> new RessourceIntrouvable(
-                        "Aucune provenance déclarée pour « %s » : déclarez-la avant de confirmer "
-                                .formatted(code) + "un droit d'usage."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.questionnaire.aucune-provenance-declaree-declarez-avant-confirmer-droit",
+                        "Aucune provenance déclarée pour « {{code}} » : déclarez-la avant de confirmer un droit d'usage.",
+                        ParametreDeRefus.texte("code", String.valueOf(code))));
 
         ProvenanceQuestionnaire confirmee = provenance.confirmerLeDroitDUsage(
                 contexte.identifiantUtilisateur(), horloge.instant());

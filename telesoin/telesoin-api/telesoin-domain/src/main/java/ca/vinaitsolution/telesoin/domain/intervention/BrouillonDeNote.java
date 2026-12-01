@@ -200,9 +200,11 @@ public final class BrouillonDeNote {
                     "Un brouillon de note n'est repris que par la personne qui l'a ouvert.");
         }
         if (statut != StatutDeBrouillon.EN_COURS) {
-            throw new RegleMetierViolee(statut == StatutDeBrouillon.INSCRIT
-                    ? "Ce brouillon est déjà inscrit en note : il ne se modifie plus."
-                    : "Ce brouillon a été supprimé : il ne se reprend plus.");
+            throw statut == StatutDeBrouillon.INSCRIT
+                    ? new RegleMetierViolee("refus.domaine.intervention.brouillon-deja-inscrit-en-note",
+                    "Ce brouillon est déjà inscrit en note : il ne se modifie plus.")
+                    : new RegleMetierViolee("refus.domaine.intervention.brouillon-supprime",
+                    "Ce brouillon a été supprimé : il ne se reprend plus.");
         }
     }
 

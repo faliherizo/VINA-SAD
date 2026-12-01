@@ -68,9 +68,9 @@ public class ConnecterUnAppareil {
                 Role.ROLE_TS_PARC, Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_INTERVENANT);
 
         ModeleAppareil modele = CatalogueDesModeles.parCode(codeModele)
-                .orElseThrow(() -> new RessourceIntrouvable(
-                        "Modèle inconnu : « %s ». Consultez le catalogue des modèles pris en "
-                                .formatted(codeModele) + "charge."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.objetconnecte.modele-inconnu-consultez-catalogue-modeles-pris-charge",
+                        "Modèle inconnu : « {{codeModele}} ». Consultez le catalogue des modèles pris en charge.",
+                        ParametreDeRefus.texte("codeModele", String.valueOf(codeModele))));
 
         depotEpisodes.episodeOuvertDe(contexte, usager).orElseThrow(() -> new RegleMetierViolee("refus.application.objetconnecte.usager-aucun-suivi-ouvert-appareil-emettrait-mesures",
                 "Cet usager n'a aucun suivi ouvert : l'appareil émettrait des mesures que personne "

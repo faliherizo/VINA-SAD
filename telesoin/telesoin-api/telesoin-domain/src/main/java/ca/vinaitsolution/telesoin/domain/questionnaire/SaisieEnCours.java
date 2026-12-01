@@ -192,9 +192,11 @@ public final class SaisieEnCours {
                     "Une saisie en cours n'est reprise que par la personne qui l'a ouverte.");
         }
         if (statut != StatutDeSaisie.EN_COURS) {
-            throw new RegleMetierViolee(statut == StatutDeSaisie.FINALISEE
-                    ? "Cette saisie est déjà finalisée en fiche : elle ne se modifie plus."
-                    : "Cette saisie a été abandonnée : elle ne se reprend plus.");
+            throw statut == StatutDeSaisie.FINALISEE
+                    ? new RegleMetierViolee("refus.domaine.questionnaire.saisie-deja-finalisee",
+                    "Cette saisie est déjà finalisée en fiche : elle ne se modifie plus.")
+                    : new RegleMetierViolee("refus.domaine.questionnaire.saisie-abandonnee",
+                    "Cette saisie a été abandonnée : elle ne se reprend plus.");
         }
     }
 

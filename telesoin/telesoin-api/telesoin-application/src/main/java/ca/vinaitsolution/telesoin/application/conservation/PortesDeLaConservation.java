@@ -14,6 +14,7 @@ import ca.vinaitsolution.telesoin.domain.conservation.Reperage;
 import ca.vinaitsolution.telesoin.domain.conservation.SituationDeLaConservation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import java.time.Clock;
@@ -51,7 +52,8 @@ public record PortesDeLaConservation(DepotCalendrierDeConservation calendrier, D
     CategorieDeConservation categorie(IdentifiantEtablissement etablissement, UUID identifiant) {
         IdentifiantValeur vise = new IdentifiantValeur(identifiant);
         return categories.de(etablissement).stream().filter(categorie -> categorie.id().equals(vise)).findFirst()
-                .orElseThrow(() -> new RessourceIntrouvable("Aucune catégorie de conservation « %s » dans cet "
-                        .formatted(identifiant) + "établissement."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.conservation.aucune-categorie-conservation-etablissement",
+                        "Aucune catégorie de conservation « {{identifiant}} » dans cet établissement.",
+                        ParametreDeRefus.texte("identifiant", String.valueOf(identifiant))));
     }
 }

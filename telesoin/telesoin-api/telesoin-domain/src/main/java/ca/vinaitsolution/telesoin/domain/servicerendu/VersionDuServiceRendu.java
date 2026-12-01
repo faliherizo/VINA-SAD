@@ -32,7 +32,9 @@ public record VersionDuServiceRendu(UUID identifiant, int numero, ConstatDuServi
                     "Une correction dit pourquoi elle corrige : le motif est obligatoire.");
         }
         if (numero > 1 && signature.mode().exigeUnePreuve()) {
-            throw new RegleMetierViolee(CORRECTION_SANS_PREUVE);
+            throw new RegleMetierViolee("refus.domaine.servicerendu.correction-sans-preuve", "Une correction se propose "
+                    + "par l'intervenant, la saisie administrative ou le partenaire : la signature, la position et "
+                    + "l'appel attestent la confirmation, pas sa correction.");
         }
         if (numero == 1 && motifDeCorrection.isPresent()) {
             throw new RegleMetierViolee("refus.domaine.servicerendu.confirmation-service-correction",

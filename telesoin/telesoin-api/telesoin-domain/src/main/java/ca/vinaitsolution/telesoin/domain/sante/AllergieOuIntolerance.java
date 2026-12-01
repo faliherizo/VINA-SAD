@@ -136,10 +136,9 @@ public final class AllergieOuIntolerance {
                 maintenant);
         if (ValeurLue.exiger(criticite, allergie.criticite).attributVrai(EXIGE_LA_REACTION)
                 && allergie.reaction == null) {
-            throw new RegleMetierViolee(
-                    "Une allergie « %s » se consigne avec la réaction observée : la criticité seule "
-                            .formatted(enMinuscules(criticite))
-                            + "n'aide personne à juger.");
+            throw new RegleMetierViolee("refus.domaine.sante.allergie-consigne-avec-reaction-observee-criticite-seule",
+                    "Une allergie « {{criticite}} » se consigne avec la réaction observée : la criticité seule n'aide personne à juger.",
+                    ParametreDeRefus.texte("criticite", String.valueOf(enMinuscules(criticite))));
         }
         return allergie;
     }

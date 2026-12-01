@@ -21,6 +21,7 @@ import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
@@ -216,8 +217,10 @@ public class EpurerSelonLeCalendrier {
             }
         });
         if (elements.isEmpty()) {
-            throw new RegleMetierViolee(("Rien n'est échu au calendrier de conservation : aucune épuration à proposer. "
-                    + String.join(" ", reperage.raisons())).strip());
+            String raisons = String.join(" ", reperage.raisons()).strip();
+            throw new RegleMetierViolee("refus.application.conservation.rien-echu-au-calendrier",
+                    "Rien n'est échu au calendrier de conservation : aucune épuration à proposer.{{raisons}}",
+                    ParametreDeRefus.texte("raisons", raisons.isEmpty() ? "" : " " + raisons));
         }
         PropositionDEpuration proposition = PropositionDEpuration.proposer(new Consignation(
                 portes.horodatage().nouvelIdentifiant(), etablissement, par, portes.horodatage().maintenant()), elements);
@@ -343,8 +346,9 @@ public class EpurerSelonLeCalendrier {
 
     private PropositionDEpuration proposition(IdentifiantEtablissement etablissement, UUID identifiant) {
         return portes.epurations().proposition(etablissement, identifiant)
-                .orElseThrow(() -> new RessourceIntrouvable("Aucune proposition d'épuration « %s » dans cet "
-                        .formatted(identifiant) + "établissement."));
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.conservation.aucune-proposition-epuration-etablissement",
+                        "Aucune proposition d'épuration « {{identifiant}} » dans cet établissement.",
+                        ParametreDeRefus.texte("identifiant", String.valueOf(identifiant))));
     }
 
     private VueEpuration vue(PropositionDEpuration proposition) {

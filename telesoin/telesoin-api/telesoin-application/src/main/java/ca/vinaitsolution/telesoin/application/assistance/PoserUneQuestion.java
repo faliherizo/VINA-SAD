@@ -205,11 +205,13 @@ public class PoserUneQuestion {
                             + "cette personne. L'assistant ne répond pas sans elle.");
         }
         if (!decision.get().autorise(assistant.transmetHorsDuParc())) {
-            throw new AccesRefuse(assistant.transmetHorsDuParc() && decision.get().accorde()
-                    ? "Cette personne accepte une aide automatisée, mais refuse que ses données "
+            throw assistant.transmetHorsDuParc() && decision.get().accorde()
+                    ? new AccesRefuse("refus.application.assistance.aide-acceptee-sans-sortie-des-donnees",
+                    "Cette personne accepte une aide automatisée, mais refuse que ses données "
                             + "sortent de l'établissement. L'assistant retenu transmet hors du "
-                            + "parc : il ne répond pas."
-                    : "Cette personne a refusé l'aide automatisée sur son dossier.");
+                            + "parc : il ne répond pas.")
+                    : new AccesRefuse("refus.application.assistance.aide-automatisee-refusee",
+                    "Cette personne a refusé l'aide automatisée sur son dossier.");
         }
     }
 

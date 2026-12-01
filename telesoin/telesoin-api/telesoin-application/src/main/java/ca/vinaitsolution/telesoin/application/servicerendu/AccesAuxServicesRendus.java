@@ -170,7 +170,10 @@ final class AccesAuxServicesRendus {
         try {
             return UUID.fromString(identifiant);
         } catch (IllegalArgumentException | NullPointerException malForme) {
-            throw new RessourceIntrouvable(nature + " introuvable : " + identifiant);
+            throw new RessourceIntrouvable("refus.application.servicerendu.introuvable",
+                    "{{nature}} introuvable : {{identifiant}}",
+                    ParametreDeRefus.texte("nature", String.valueOf(nature)),
+                    ParametreDeRefus.texte("identifiant", String.valueOf(identifiant)));
         }
     }
 }

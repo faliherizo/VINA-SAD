@@ -111,9 +111,9 @@ public record ReponseQuestionnaire(
                 .filter(code -> estVide(soumission.reponses().get(code)))
                 .toList();
         if (!manquantes.isEmpty()) {
-            throw new RegleMetierViolee(
-                    "Réponse incomplète : question(s) obligatoire(s) sans réponse — "
-                            + String.join(", ", manquantes) + ".");
+            throw new RegleMetierViolee("refus.domaine.questionnaire.reponse-incomplete",
+                    "Réponse incomplète : question(s) obligatoire(s) sans réponse — {{manquantes}}.",
+                    ParametreDeRefus.texte("manquantes", String.join(", ", manquantes)));
         }
 
         for (Map.Entry<String, String> entree : soumission.reponses().entrySet()) {

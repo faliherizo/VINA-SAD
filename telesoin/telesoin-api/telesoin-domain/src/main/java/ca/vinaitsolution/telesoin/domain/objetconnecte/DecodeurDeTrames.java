@@ -68,12 +68,10 @@ public final class DecodeurDeTrames {
                 .toList();
 
         if (retenues.isEmpty()) {
-            throw new RegleMetierViolee(
-                    "Le modèle « %s » ne recueille aucun des paramètres décodés (%s) : appareil "
-                            .formatted(modele.code(), lectures.stream()
-                                    .map(lecture -> lecture.parametre().name())
-                                    .collect(java.util.stream.Collectors.joining(", ")))
-                            + "mal apparié ou trame mal formée.");
+            throw new RegleMetierViolee("refus.domaine.objetconnecte.modele-recueille-aucun-parametres-decodes-appareil-mal",
+                    "Le modèle « {{modele}} » ne recueille aucun des paramètres décodés ({{util}}) : appareil mal apparié ou trame mal formée.",
+                    ParametreDeRefus.texte("modele", String.valueOf(modele.code())),
+                    ParametreDeRefus.texte("util", String.valueOf(lectures.stream() .map(lecture -> lecture.parametre().name()) .collect(java.util.stream.Collectors.joining(", ")))));
         }
         return retenues;
     }
@@ -204,9 +202,9 @@ public final class DecodeurDeTrames {
         try {
             return Instant.parse(valeur.trim());
         } catch (DateTimeParseException horodatageIllisible) {
-            throw new RegleMetierViolee(
-                    "Horodatage illisible : « %s ». Le format attendu est ISO 8601 en temps "
-                            .formatted(valeur) + "universel.");
+            throw new RegleMetierViolee("refus.domaine.objetconnecte.horodatage-illisible-format-attendu-iso-8601-temps",
+                    "Horodatage illisible : « {{valeur}} ». Le format attendu est ISO 8601 en temps universel.",
+                    ParametreDeRefus.texte("valeur", String.valueOf(valeur)));
         }
     }
 

@@ -30,8 +30,9 @@ public record ProprietesDuChamp(String section, Expression afficherSi, Expressio
         section = vide(section) ? null : section.trim().toUpperCase();
         source = vide(source) ? null : source.trim().toUpperCase();
         if (section != null && !CODE.matcher(section).matches()) {
-            throw new RegleMetierViolee("Le code de section « %s » doit être en majuscules, chiffres, tirets ou "
-                    .formatted(section) + "traits bas.");
+            throw new RegleMetierViolee("refus.domaine.questionnaire.code-section-doit-etre-majuscules-chiffres-tirets",
+                    "Le code de section « {{section}} » doit être en majuscules, chiffres, tirets ou traits bas.",
+                    ParametreDeRefus.texte("section", String.valueOf(section)));
         }
         if (source != null && !CODE_DE_SOURCE.matcher(source).matches()) {
             throw new RegleMetierViolee("refus.domaine.questionnaire.code-source-code-source-dossier",

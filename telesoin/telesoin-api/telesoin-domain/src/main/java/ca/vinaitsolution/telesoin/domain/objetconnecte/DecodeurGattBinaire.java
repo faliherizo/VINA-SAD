@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.objetconnecte;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.protocole.Parametre;
 import java.math.BigDecimal;
@@ -56,8 +57,9 @@ public final class DecodeurGattBinaire {
             case 0x2A5E -> saturation(trame);
             case 0x2A18 -> glycemie(trame);
             case 0x2A35 -> tension(trame);
-            default -> throw new RegleMetierViolee(
-                    "Caractéristique GATT non prise en charge : 0x%04X.".formatted(caracteristique));
+            default -> throw new RegleMetierViolee("refus.domaine.objetconnecte.gatt-caracteristique-non-prise-en-charge",
+                    "Caractéristique GATT non prise en charge : 0x{{caracteristique}}.",
+                    ParametreDeRefus.texte("caracteristique", "%04X".formatted(caracteristique)));
         };
     }
 
@@ -256,10 +258,10 @@ public final class DecodeurGattBinaire {
 
     private static void exigerLaLongueur(byte[] trame, int longueurMinimale) {
         if (trame.length < longueurMinimale) {
-            throw new RegleMetierViolee(
-                    "Trame GATT tronquée : %d octets reçus, %d attendus. Les indicateurs annoncent "
-                            .formatted(trame.length, longueurMinimale)
-                            + "des champs que la trame ne porte pas.");
+            throw new RegleMetierViolee("refus.domaine.objetconnecte.trame-gatt-tronquee-octets-recus-attendus-indicateurs",
+                    "Trame GATT tronquée : {{length}} octets reçus, {{longueurMinimale}} attendus. Les indicateurs annoncent des champs que la trame ne porte pas.",
+                    ParametreDeRefus.texte("length", String.valueOf(trame.length)),
+                    ParametreDeRefus.texte("longueurMinimale", String.valueOf(longueurMinimale)));
         }
     }
 

@@ -97,10 +97,9 @@ public class PasserUnAppel {
                 SessionAppel.REFERENTIEL_DE_LA_NATURE, natureChoisie);
         if (SessionAppel.estReserveeALEquipe(nature)
                 && !contexte.possedePermission("communication.appels.ouvrir", Role.ROLE_TS_INTERVENANT)) {
-            throw new AccesRefuse(
-                    "Un appel de nature « %s » s'ouvre à l'initiative de l'équipe clinique. "
-                            .formatted(nature.libelles().francais())
-                            + "Vous pouvez demander à être rappelé.");
+            throw new AccesRefuse("refus.application.communication.appel-nature-ouvre-initiative-equipe-clinique-vous",
+                    "Un appel de nature « {{nature}} » s'ouvre à l'initiative de l'équipe clinique. Vous pouvez demander à être rappelé.",
+                    ParametreDeRefus.texte("nature", String.valueOf(nature.libelles().francais())));
         }
 
         SessionAppel session = SessionAppel.ouvrir(new SessionAppel.Ouverture(usager,

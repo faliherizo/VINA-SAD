@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.domain.questionnaire;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
 import java.util.Optional;
@@ -111,11 +112,10 @@ public record ProvenanceQuestionnaire(
     /** Refuse la publication d'un instrument sous licence dont le droit n'est pas acquis. */
     public void exigerPubliable() {
         if (!estPubliable()) {
-            throw new RegleMetierViolee(
-                    "« %s » est un instrument sous licence de %s, et son droit d'usage n'a pas été "
-                            .formatted(code, source)
-                            + "confirmé. Le publier engagerait l'établissement sur un instrument "
-                            + "qu'il n'a pas le droit de présenter.");
+            throw new RegleMetierViolee("refus.domaine.questionnaire.instrument-sous-licence-droit-usage-ete-confirme",
+                    "« {{code}} » est un instrument sous licence de {{source}}, et son droit d'usage n'a pas été confirmé. Le publier engagerait l'établissement sur un instrument qu'il n'a pas le droit de présenter.",
+                    ParametreDeRefus.texte("code", String.valueOf(code)),
+                    ParametreDeRefus.texte("source", String.valueOf(source)));
         }
     }
 

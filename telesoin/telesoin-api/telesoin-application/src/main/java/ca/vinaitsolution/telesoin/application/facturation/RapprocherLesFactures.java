@@ -141,8 +141,9 @@ public class RapprocherLesFactures {
         LectureDeFacture.Lecture lecture = LectureDeFacture.lire(format.map(FormatDeFacture::description)
                 .orElseGet(DescriptionDeFormat::tfp1), new FichierDeFacture(reception.partenaire(), reception.fichier()));
         if (!lecture.erreurs().isEmpty()) {
-            throw new RegleMetierViolee("La facture ne se lit pas — " + String.join(" ",
-                    lecture.erreurs().subList(0, Math.min(5, lecture.erreurs().size()))));
+            throw new RegleMetierViolee("refus.application.facturation.facture-illisible",
+                    "La facture ne se lit pas — {{erreurs}}", ParametreDeRefus.texte("erreurs", String.join(" ",
+                    lecture.erreurs().subList(0, Math.min(5, lecture.erreurs().size())))));
         }
         lecture.lues().stream().filter(lue -> lue.ligne().jour().isBefore(reception.du())
                 || lue.ligne().jour().isAfter(reception.au())).findFirst().ifPresent(hors -> {
