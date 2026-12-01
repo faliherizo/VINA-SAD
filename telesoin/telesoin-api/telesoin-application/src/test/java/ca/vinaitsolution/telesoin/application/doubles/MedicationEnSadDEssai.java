@@ -45,7 +45,10 @@ public final class MedicationEnSadDEssai {
             banc.consignation, ConsignationDEssai.HORLOGE, () -> new UUID(0x561, identifiants.incrementAndGet()));
     public final ConsignerUnSuiviDeLaMedication suivre = new ConsignerUnSuiviDeLaMedication(sources,
             new ConsignerUnSuiviDeLaMedication.Suites(banc.consignation, banc.tenirLesAllergies, gererLesTaches,
-                    transaction), ConsignationDEssai.HORLOGE,
+                    travail -> transaction.executer(() -> {
+                        travail.run();
+                        return null;
+                    })), ConsignationDEssai.HORLOGE,
             () -> new UUID(0x561, identifiants.incrementAndGet()));
 
     public IdentifiantUsager rita() {

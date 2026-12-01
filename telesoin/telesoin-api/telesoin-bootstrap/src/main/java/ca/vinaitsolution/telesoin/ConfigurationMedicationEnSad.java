@@ -84,7 +84,10 @@ public class ConfigurationMedicationEnSad {
                                                                          Clock horloge) {
         return new ConsignerUnSuiviDeLaMedication(sources(medication, administrations, observations, portee,
                 referentiels), new ConsignerUnSuiviDeLaMedication.Suites(
-                ReglesDeConsignation.depuis(regles, champs), allergies, taches, transaction), horloge,
+                ReglesDeConsignation.depuis(regles, champs), allergies, taches, travail -> transaction.executer(() -> {
+                    travail.run();
+                    return null;
+                })), horloge,
                 UUID::randomUUID);
     }
 

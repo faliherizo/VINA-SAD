@@ -88,6 +88,10 @@ class LectureSeuleDesArchivesArchitectureTest {
                     + "(ADR-0166)"),
             Map.entry("VoletsDuTelesuivi.toutes", LECTURE + " : mesures, alertes et synthèses de la chronologie "
                     + "(ADR-0166)"),
+            Map.entry("SuiviDeLaMedicationALaChronologie.recentes", LECTURE + " : administrations et suivis de la "
+                    + "médication à la chronologie (ADR-0176)"),
+            Map.entry("SuiviDeLaMedicationALaChronologie.toutes", LECTURE + " : administrations et suivis de la "
+                    + "médication à la chronologie (ADR-0176)"),
             Map.entry("PorteeDuDossier.exiger", GARDE),
             Map.entry("PorteeDuDossier.exigerLAcces", GARDE),
             Map.entry("SuivreUnDossierEnDirect.exigerLAbonnement", GARDE + " : l'abonnement au flux en direct d'un "

@@ -3,7 +3,6 @@ package ca.vinaitsolution.telesoin.application.sante;
 import ca.vinaitsolution.telesoin.application.exercice.ReglesDeConsignation;
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.application.tache.GererLesTaches;
-import ca.vinaitsolution.telesoin.domain.continuite.TransactionUnique;
 import ca.vinaitsolution.telesoin.domain.exercice.NatureDeConsignation;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
@@ -18,6 +17,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
@@ -51,13 +51,15 @@ public class ConsignerUnSuiviDeLaMedication {
     private final Supplier<UUID> identifiants;
 
     /**
-     * Les volets où le suivi verse ses suites, la règle de consignation et la transaction qui les réunit.
+     * Les volets où le suivi verse ses suites, la règle de consignation et la transaction qui les réunit. La
+     * transaction est un simple {@code Consumer<Runnable>} : le port {@code TransactionUnique} appartient à la
+     * planification, que le dossier de santé ne requiert pas (ADR-0135, {@code ModulesDeclaresArchitectureTest}).
      *
      * @param allergies le volet allergique, qui décide de ce qu'on y verse
      * @param taches    les tâches de la prise en charge
      */
     public record Suites(ReglesDeConsignation regles, TenirLesAllergies allergies, GererLesTaches taches,
-                         TransactionUnique transaction) {
+                         Consumer<Runnable> transaction) {
     }
 
     /** L'horloge et les identifiants sont injectés pour des essais déterministes. */
@@ -110,15 +112,15 @@ public class ConsignerUnSuiviDeLaMedication {
         ObservationDeLaMedication observation = observation(contexte, inscrit, commande);
         observation.addendum().ifPresent(addendum -> lecture.observations(contexte, usager)
                 .exigerCorrigeable(addendum.corrige()));
-        return suites.transaction().executer(() -> {
+        suites.transaction().accept(() -> {
             Optional<UUID> allergie = Optional.ofNullable(commande.allergie())
                     .map(aVerser -> verser(contexte, usager, observation, aVerser));
             Optional<UUID> tache = Optional.ofNullable(commande.suite())
                     .map(suite -> ouvrir(contexte, usager, observation, suite));
             sources.observations().consigner(observation.avecLesSuites(
                     new ObservationDeLaMedication.Suites(allergie, tache)));
-            return lecture.vue(contexte, usager);
         });
+        return lecture.vue(contexte, usager);
     }
 
     private ObservationDeLaMedication observation(ContexteAutorisation contexte, UsagerInscrit inscrit,
