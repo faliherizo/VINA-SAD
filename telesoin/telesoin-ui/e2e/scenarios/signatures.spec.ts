@@ -65,7 +65,7 @@ test.describe('Signature des documents cliniques (critère 4.8)', () => {
     await page.getByRole('button', { name: 'Voir les plans de Boucher, Sophie' }).click();
     await page.getByRole('button', { name: 'Lire le plan PTI — soins de plaie' }).click();
     await expect(panneau(page)).toContainText('À signer');
-    await expect(panneau(page)).toContainText('cosignature par le rôle « Pilotage clinique »');
+    await expect(panneau(page)).toContainText('circuit : 1. Cosignature — Pilotage clinique ×1');
     await verifierLEtat(page, 'Signature — version à signer');
 
     await panneau(page).getByRole('button', { name: 'Signer le document' }).click();
@@ -87,7 +87,8 @@ test.describe('Signature des documents cliniques (critère 4.8)', () => {
     await ouvrir(page, 'pilote', '/signatures');
     const item = page.getByRole('listitem').filter({ hasText: 'Évaluation de plaie' });
     await expect(item).toContainText('Cosignature attendue');
-    await expect(item).toContainText('rôle exigé : Pilotage clinique');
+    await expect(item).toContainText('rôle ou équipe exigé : Pilotage clinique');
+    await expect(item).toContainText('Cosignature attendue (étape 1 du circuit)');
     await verifierLEtat(page, 'Signatures — file');
 
     await item.getByRole('button', { name: 'Ouvrir Évaluation de plaie (Boucher, Sophie)' }).click();
@@ -127,7 +128,9 @@ test.describe('Signature des documents cliniques (critère 4.8)', () => {
     await verifierLEtat(page, 'Règles de signature');
 
     await page.getByLabel('Type de document').selectOption('fiche-de-formulaire');
-    await page.getByLabel('Rôle qui approuve').selectOption('PILOTAGE');
+    await page.getByRole('button', { name: 'Ajouter une étape' }).click();
+    await page.getByLabel('Nature de l’étape').selectOption('APPROBATION');
+    await page.getByLabel('Rôle ou équipe').selectOption('ROLE:PILOTAGE');
     await page.getByRole('button', { name: 'Publier la version' }).click();
     await expect(page.getByRole('alert')).toContainText('Indiquez le motif du changement');
     await verifierLEtat(page, 'Règles de signature — sans motif');
@@ -135,7 +138,7 @@ test.describe('Signature des documents cliniques (critère 4.8)', () => {
     await page.getByLabel('Motif du changement').fill('Les évaluations sont approuvées par le pilotage');
     await page.getByRole('button', { name: 'Publier la version' }).click();
     const fiches = page.getByRole('list', { name: 'Versions de la règle — Fiche de formulaire clinique' });
-    await expect(fiches).toContainText('approbation par le rôle « Pilotage clinique »');
+    await expect(fiches).toContainText('circuit : 1. Approbation — Pilotage clinique ×1');
     await verifierLEtat(page, 'Règles de signature — version publiée', 24);
   });
 

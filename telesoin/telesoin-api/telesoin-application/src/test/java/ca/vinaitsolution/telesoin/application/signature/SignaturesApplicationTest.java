@@ -197,7 +197,8 @@ class SignaturesApplicationTest {
         @Test
         @DisplayName("la version de plan nomme ses responsables dans sa forme signée : un changement les y verrait")
         void formeCanoniqueDuPlan() {
-            String contenu = new ca.vinaitsolution.telesoin.application.plan.VersionsDePlanSignables(monde.plans)
+            String contenu = new ca.vinaitsolution.telesoin.application.plan.VersionsDePlanSignables(monde.plans,
+                    monde.referentiels.consultation())
                     .document(AUTRICE, monde.usager, monde.versionDuPlan()).orElseThrow().contenuCanonique();
             assertThat(contenu).contains("element.1.responsable.1=INTERVENANT|inf.tremblay|Julie Tremblay\n")
                     .contains("element.1.responsable.2=PARTENAIRE||Pharmacie du quartier\n")
@@ -290,7 +291,8 @@ class SignaturesApplicationTest {
     @Test
     @DisplayName("le registre refuse deux sources pour un même type")
     void registre() {
-        SourceDeDocuments source = new ca.vinaitsolution.telesoin.application.plan.VersionsDePlanSignables(monde.plans);
+        SourceDeDocuments source = new ca.vinaitsolution.telesoin.application.plan.VersionsDePlanSignables(monde.plans,
+                    monde.referentiels.consultation());
         assertThatThrownBy(() -> new SourcesDeDocuments(List.of(source, source)))
                 .isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> new SourcesDeDocuments(List.of(source))

@@ -11,8 +11,10 @@ import java.util.Optional;
  *
  * @param roles      rôles actifs tenus au moment de l'acte (rôles de départ et rôles personnalisés)
  * @param profession libellé de la profession déclarée au profil, à titre de renseignement seulement
+ * @param equipes    équipes dont la personne est membre au moment de l'acte (circuit par groupes, ADR-0173)
  */
-public record Intervenant(String identifiant, String nom, List<Role> roles, Optional<String> profession) {
+public record Intervenant(String identifiant, String nom, List<Role> roles, Optional<String> profession,
+                          List<Equipe> equipes) {
 
     /** Un rôle d'établissement : son code, qui décide, et son libellé, qui se montre. */
     public record Role(String code, String libelle) {
@@ -24,6 +26,22 @@ public record Intervenant(String identifiant, String nom, List<Role> roles, Opti
         }
     }
 
+    /** Une équipe de la structure organisationnelle : son identifiant, qui décide, et son libellé, qui se montre. */
+    public record Equipe(String identifiant, String libelle) {
+
+        public Equipe {
+            if (identifiant == null || identifiant.isBlank() || libelle == null || libelle.isBlank()) {
+                throw new RegleMetierViolee("refus.domaine.signature.circuit.equipe-incomplete",
+                        "Une équipe porte son identifiant et son libellé.");
+            }
+        }
+    }
+
+    /** La personne telle qu'on la lit sans ses équipes : aucune étape confiée à une équipe ne lui revient. */
+    public Intervenant(String identifiant, String nom, List<Role> roles, Optional<String> profession) {
+        this(identifiant, nom, roles, profession, List.of());
+    }
+
     public Intervenant {
         if (identifiant == null || identifiant.isBlank()) {
             throw new RegleMetierViolee("L'intervenant qui signe doit être identifié.");
@@ -31,6 +49,12 @@ public record Intervenant(String identifiant, String nom, List<Role> roles, Opti
         nom = nom == null || nom.isBlank() ? identifiant : nom.strip();
         roles = List.copyOf(Objects.requireNonNullElse(roles, List.of()));
         profession = Objects.requireNonNullElse(profession, Optional.<String>empty()).filter(texte -> !texte.isBlank());
+        equipes = List.copyOf(Objects.requireNonNullElse(equipes, List.of()));
+    }
+
+    /** L'équipe de cet identifiant, si la personne en est membre. */
+    public Optional<Equipe> equipe(String identifiantDEquipe) {
+        return equipes.stream().filter(equipe -> equipe.identifiant().equals(identifiantDEquipe)).findFirst();
     }
 
     /** Le rôle de ce code, si la personne le tient. */

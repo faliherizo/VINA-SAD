@@ -41,11 +41,11 @@ describe('Signatures (file à décider)', () => {
   afterEach(() => serveur.verify());
 
   it('montre ce qui attend la personne, et ouvre puis ferme le panneau du document', async () => {
-    serveur.expectOne(file).flush([item, { ...item, document: 'f2', etape: 'APPROBATION' }]);
+    serveur.expectOne(file).flush([item, { ...item, document: 'f2', etape: 'APPROBATION', rang: 2 }]);
     await stabiliser();
+    expect(texte()).toContain('Approbation attendue (étape 2 du circuit) — Évaluation de plaie');
     expect(texte()).toContain('Cosignature attendue — Évaluation de plaie');
-    expect(texte()).toContain('Approbation attendue — Évaluation de plaie');
-    expect(texte()).toContain('Signé par Julie Tremblay le 2026-11-19 10:00 · rôle exigé : Pilotage clinique');
+    expect(texte()).toContain('Signé par Julie Tremblay le 2026-11-19 10:00 · rôle ou équipe exigé : Pilotage clinique');
     bouton('Ouvrir').click();
     fixture.detectChanges();
     serveur.expectOne(urlApi('/api/signatures/usagers/u1/documents/fiche-de-formulaire/f1')).flush({

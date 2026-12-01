@@ -75,4 +75,30 @@ describe('ServiceSignatures', () => {
     expect(regleEnClair({ ...regle, signatureRequise: false, cosignataire: null, approbateur: null }))
       .toBe('Signature facultative (règle version 2).');
   });
+
+  it('dit un circuit à N étapes, groupe et nombre de signatures compris (ADR-0173)', () => {
+    const circuit: VueRegle = {
+      version: 1, enVigueurLe: '2026-12-01', signatureRequise: true, cosignataire: null, approbateur: null,
+      publication: null, declinaison: 'psi', etapes: [
+        { rang: 1, nature: 'COSIGNATURE', groupe: { nature: 'ROLE', code: 'S', libelle: 'Supervision clinique' },
+          signaturesRequises: 2 },
+        { rang: 2, nature: 'APPROBATION', groupe: { nature: 'EQUIPE', code: 'e', libelle: 'Équipe de soins' },
+          signaturesRequises: 1 },
+      ],
+    };
+    expect(regleEnClair(circuit)).toBe('Signature de l’auteur requise, puis circuit : 1. Cosignature — Supervision '
+      + 'clinique ×2; 2. Approbation — Équipe de soins ×1 (règle version 1).');
+    expect(regleEnClair({ ...circuit, etapes: [] })).toBe('Signature de l’auteur requise (règle version 1).');
+  });
+
+  it('publie un circuit décliné par type de plan', async () => {
+    const publiee = service.publier({ type: 'version-de-plan', declinaison: 'psi', enVigueurLe: '2026-12-01',
+      signatureRequise: true, etapes: [{ nature: 'COSIGNATURE', groupe: 'ROLE', code: 'S', signaturesRequises: 2 }],
+      motif: 'm' });
+    const requete = serveur.expectOne(urlApi('/api/signatures/regles'));
+    expect(requete.request.body.etapes[0].signaturesRequises).toBe(2);
+    expect(requete.request.body.declinaison).toBe('psi');
+    requete.flush({ types: [] });
+    await publiee;
+  });
 });

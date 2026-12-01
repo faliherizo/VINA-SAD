@@ -10,8 +10,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Les versions publiées de la règle d'un type de document dans un établissement (ADR-0041), de la
- * première à la dernière.
+ * Les versions publiées de la règle d'un type de document — et d'une de ses déclinaisons, ou de tout le type —
+ * dans un établissement (ADR-0041, ADR-0173), de la première à la dernière.
  *
  * <p>La règle en vigueur un jour donné est celle dont la date d'entrée en vigueur est la plus récente
  * sans dépasser ce jour; à date égale, la dernière publiée l'emporte. Une version ne prend jamais effet
@@ -25,22 +25,44 @@ public final class ReglesDeSignature {
 
     private final IdentifiantEtablissement etablissement;
     private final TypeDeDocument type;
+    private final Declinaison declinaison;
     private final List<RegleDeSignature> versions;
 
-    private ReglesDeSignature(IdentifiantEtablissement etablissement, TypeDeDocument type,
+    private ReglesDeSignature(IdentifiantEtablissement etablissement, TypeDeDocument type, Declinaison declinaison,
                               List<RegleDeSignature> versions) {
         this.etablissement = Objects.requireNonNull(etablissement, "établissement");
         this.type = Objects.requireNonNull(type, "type de document");
+        this.declinaison = Objects.requireNonNull(declinaison, "déclinaison");
         this.versions = versions.stream().sorted(Comparator.comparingInt(RegleDeSignature::version)).toList();
         if (this.versions.stream().anyMatch(version -> !version.type().equals(type)
-                || !version.etablissement().equals(etablissement))) {
-            throw new RegleMetierViolee("Les versions d'une règle portent toutes le même type et le même établissement.");
+                || !version.etablissement().equals(etablissement) || !version.declinaison().equals(declinaison))) {
+            throw new RegleMetierViolee("refus.domaine.signature.circuit.versions-melangees",
+                    "Les versions d'une règle portent toutes le même type, la même déclinaison et le même établissement.");
         }
     }
 
     public static ReglesDeSignature de(IdentifiantEtablissement etablissement, TypeDeDocument type,
                                        List<RegleDeSignature> versions) {
-        return new ReglesDeSignature(etablissement, type, Objects.requireNonNullElse(versions, List.of()));
+        return de(etablissement, type, Declinaison.GENERALE, versions);
+    }
+
+    public static ReglesDeSignature de(IdentifiantEtablissement etablissement, TypeDeDocument type,
+                                       Declinaison declinaison, List<RegleDeSignature> versions) {
+        return new ReglesDeSignature(etablissement, type, declinaison, Objects.requireNonNullElse(versions, List.of()));
+    }
+
+    /**
+     * La règle qui s'applique ce jour-là à un document de cette déclinaison (ADR-0173) : la règle propre à la
+     * déclinaison si une version en est en vigueur, sinon la règle de tout le type. Une règle propre dont la première
+     * version n'est pas encore en vigueur laisse donc s'appliquer la règle générale jusqu'à sa date.
+     */
+    public static Optional<RegleDeSignature> applicable(ReglesDeSignature propres, ReglesDeSignature generales,
+                                                        LocalDate jour) {
+        return propres.enVigueurLe(jour).or(() -> generales.enVigueurLe(jour));
+    }
+
+    public Declinaison declinaison() {
+        return declinaison;
     }
 
     public List<RegleDeSignature> versions() {
@@ -64,7 +86,7 @@ public final class ReglesDeSignature {
             throw new RegleMetierViolee("Une règle ne s'applique pas rétroactivement : choisissez aujourd'hui ou "
                     + "une date à venir.");
         }
-        return new RegleDeSignature(identifiant, etablissement, type, versions.size() + 1, enVigueurLe, exigences,
-                publication);
+        return new RegleDeSignature(identifiant, etablissement, type, declinaison, versions.size() + 1, enVigueurLe,
+                exigences, publication);
     }
 }

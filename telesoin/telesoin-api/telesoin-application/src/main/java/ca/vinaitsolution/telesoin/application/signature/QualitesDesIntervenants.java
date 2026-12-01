@@ -19,7 +19,8 @@ import java.util.Set;
 /**
  * Ce qu'est la personne qui signe au moment où elle signe (ADR-0041) : ses rôles d'établissement actifs —
  * rôles de départ repris de ses rôles codés et rôles personnalisés attribués, comme pour ses permissions
- * (ADR-0007) — son nom et la profession qu'elle déclare.
+ * (ADR-0007) —, les équipes dont elle est membre (circuit par groupes, ADR-0173), son nom et la profession
+ * qu'elle déclare.
  *
  * <p>Les rôles se relisent à chaque acte : un rôle retiré hier ne permet plus de cosigner aujourd'hui. La
  * profession, déclarée par la personne elle-même, n'est que consignée : elle ne décide de rien.
@@ -30,13 +31,21 @@ public class QualitesDesIntervenants {
     private final DepotAttributionsDeRoles attributions;
     private final DepotProfils profils;
     private final ConsulterLesReferentiels referentiels;
+    private final EquipesDesSignataires equipes;
 
     public QualitesDesIntervenants(ChargementDesRoles roles, DepotAttributionsDeRoles attributions,
-                                   DepotProfils profils, ConsulterLesReferentiels referentiels) {
+                                   DepotProfils profils, ConsulterLesReferentiels referentiels,
+                                   EquipesDesSignataires equipes) {
         this.roles = roles;
         this.attributions = attributions;
         this.profils = profils;
         this.referentiels = referentiels;
+        this.equipes = equipes;
+    }
+
+    /** Les équipes que la matrice peut nommer, et celles qu'elle nomme déjà, pour leurs libellés (ADR-0173). */
+    public EquipesDesSignataires equipes() {
+        return equipes;
     }
 
     /** La personne du contexte, telle qu'elle signerait maintenant. */
@@ -55,7 +64,7 @@ public class QualitesDesIntervenants {
         Referentiel professions = referentiels.referentiel(contexte.etablissement(),
                 ProfilUtilisateur.REFERENTIEL_DE_LA_PROFESSION);
         return new Intervenant(contexte.identifiantUtilisateur(), profil.nomAffichage(), tenus,
-                profil.libelleProfession(professions));
+                profil.libelleProfession(professions), equipes.de(contexte));
     }
 
     /** Les rôles actifs de l'établissement, que la règle peut exiger, dans l'ordre de leurs libellés. */

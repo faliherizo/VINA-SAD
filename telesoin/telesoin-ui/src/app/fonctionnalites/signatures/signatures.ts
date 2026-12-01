@@ -84,7 +84,8 @@ export class Signatures {
   }
 
   protected etape(item: VueATraiter): string {
-    return this.t('ecran.signatures.attendue', { etape: ETAPES_EN_CLAIR(this.t)[item.etape] });
+    const attendue = this.t('ecran.signatures.attendue', { etape: ETAPES_EN_CLAIR(this.t)[item.etape] });
+    return item.rang ? this.t('ecran.signatures.a-l-etape', { attendue, rang: item.rang }) : attendue;
   }
 
   protected basculer(item: VueATraiter): void {

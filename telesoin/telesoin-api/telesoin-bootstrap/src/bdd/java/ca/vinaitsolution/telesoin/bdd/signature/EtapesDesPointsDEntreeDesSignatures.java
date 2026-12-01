@@ -29,7 +29,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /**
- * Étapes de « Points d'entrée de la signature des documents cliniques » (US-408, CE-01 à CE-29), dans
+ * Étapes de « Points d'entrée de la signature des documents cliniques » (US-408, CE-01 à CE-29) et du « circuit de
+ * signatures par groupes ordonnés » (US-556, CE-01 à CE-09), dans
  * l'application démarrée sur PostgreSQL : l'identité passe par les en-têtes du profil {@code test-postgres}.
  * La version de plan est écrite en base, comme la fixture des essais sur PostgreSQL.
  */
@@ -44,6 +45,7 @@ public class EtapesDesPointsDEntreeDesSignatures {
     private IdentifiantEtablissement ici;
     private UUID usager;
     private UUID plan;
+    private UUID typeDePlan;
     private MockHttpServletResponse reponse;
 
     public EtapesDesPointsDEntreeDesSignatures(MockMvc mvc, JdbcTemplate jdbc, CatalogueDesModules catalogue,
@@ -62,8 +64,12 @@ public class EtapesDesPointsDEntreeDesSignatures {
                 usager, ici.code(), nam(),
                 java.sql.Date.valueOf(LocalDate.of(1940, 1, 1)), Timestamp.from(Instant.now()));
         UUID type = UUID.randomUUID();
+        typeDePlan = type;
         jdbc.update("insert into valeur_referentiel (id, etablissement, type_cle, code, parent_id, ordre, actif) "
                 + "values (?, ?, 'type-de-plan', 'PTI-BDD', null, 99, true)", type, ici.code());
+        // La matrice des signatures lit les types de plan, libellés compris (ADR-0173).
+        jdbc.update("insert into libelle_referentiel (valeur_id, langue, libelle) values (?, 'fr-CA', 'PTI d''essai')",
+                type);
         plan = UUID.randomUUID();
         jdbc.update("insert into plan_intervention (identifiant, etablissement, usager_id, type_valeur_id, titre) "
                 + "values (?, ?, ?, ?, 'PTI')", plan, ici.code(), usager, type);
@@ -243,6 +249,77 @@ public class EtapesDesPointsDEntreeDesSignatures {
                 .content(regle(type, "Motif", null, null)));
     }
 
+    @Etantdonné("le circuit du type de plan du plan exige {int} cosignatures par {string}")
+    public void circuitExige(int nombre, String role) throws Exception {
+        publierLeCircuit(typeDePlan.toString(), "COSIGNATURE", "ROLE", role, nombre);
+        statut(201);
+    }
+
+    @Quand("l'administration publie pour le type de plan du plan un circuit de {int} cosignatures par {string}")
+    public void publieLeCircuit(int nombre, String role) throws Exception {
+        publierLeCircuit(typeDePlan.toString(), "COSIGNATURE", "ROLE", role, nombre);
+    }
+
+    @Quand("l'administration publie un circuit dont l'étape attend {int} signatures")
+    public void publieUnNombre(int nombre) throws Exception {
+        publierLeCircuit(typeDePlan.toString(), "COSIGNATURE", "ROLE", "PILOTAGE", nombre);
+    }
+
+    @Quand("l'administration publie un circuit confié au groupe {string}")
+    public void publieUnGroupe(String groupe) throws Exception {
+        publierLeCircuit(typeDePlan.toString(), "COSIGNATURE", groupe, "PILOTAGE", 1);
+    }
+
+    @Quand("l'administration publie un circuit pour un type de plan inconnu")
+    public void publieUneDeclinaisonInconnue() throws Exception {
+        publierLeCircuit(UUID.randomUUID().toString(), "COSIGNATURE", "ROLE", "PILOTAGE", 1);
+    }
+
+    @Quand("{string} publie un circuit pour le type de plan du plan")
+    public void intervenantePublieUnCircuit(String qui) throws Exception {
+        executer(comme(post("/api/signatures/regles"), ici, qui, "ROLE_TS_INTERVENANT")
+                .content(circuit("version-de-plan", typeDePlan.toString(), "COSIGNATURE", "ROLE", "PILOTAGE", 1)));
+    }
+
+    @Quand("l'administration publie un circuit pour le type de document {string}")
+    public void publieUnCircuitPourUnType(String type) throws Exception {
+        executer(comme(post("/api/signatures/regles"), ici, "admin.bdd", "ROLE_TS_ADMINISTRATION")
+                .content(circuit(type, null, "COSIGNATURE", "ROLE", "PILOTAGE", 1)));
+    }
+
+    @Quand("{string} du pilotage cosigne le plan")
+    public void pilotageNommeCosigne(String qui) throws Exception {
+        executer(comme(post(document("version-de-plan", versionDuPlan()) + "/cosignature"), ici, qui,
+                "ROLE_TS_PILOTAGE"));
+    }
+
+    @Etantdonné("{string} du pilotage a cosigné le plan")
+    public void pilotageNommeACosigne(String qui) throws Exception {
+        pilotageNommeCosigne(qui);
+        statut(200);
+    }
+
+    @Alors("la case du type de plan du plan a un circuit en vigueur de {int} étape")
+    public void caseDuTypeDePlan(int etapes) throws Exception {
+        for (JsonNode type : corps().get("types")) {
+            for (JsonNode declinaison : type.get("declinaisons")) {
+                if (declinaison.get("code").asText().equals(typeDePlan.toString())) {
+                    assertThat(declinaison.get("enVigueur").get("etapes")).hasSize(etapes);
+                    return;
+                }
+            }
+        }
+        throw new AssertionError("Case absente : " + typeDePlan);
+    }
+
+    @Alors("l'étape {int} du circuit a reçu {int} signature sur {int}, à l'état {string}")
+    public void etapeDuCircuit(int rang, int obtenues, int requises, String etat) throws Exception {
+        JsonNode etape = corps().get("circuit").get("etapes").get(rang - 1);
+        assertThat(etape.get("obtenues").asInt()).isEqualTo(obtenues);
+        assertThat(etape.get("signaturesRequises").asInt()).isEqualTo(requises);
+        assertThat(etape.get("etat").asText()).isEqualTo(etat);
+    }
+
     @Alors("la réponse est {int}")
     public void statut(int attendu) {
         assertThat(reponse.getStatus()).as(contenu()).isEqualTo(attendu);
@@ -319,6 +396,26 @@ public class EtapesDesPointsDEntreeDesSignatures {
         corps.put("roleCosignataire", cosignataire);
         corps.put("roleApprobateur", approbateur);
         corps.put("motif", motif);
+        return JSON.writeValueAsString(corps);
+    }
+
+    private void publierLeCircuit(String declinaison, String nature, String groupe, String code, int nombre)
+            throws Exception {
+        executer(comme(post("/api/signatures/regles"), ici, "admin.bdd", "ROLE_TS_ADMINISTRATION")
+                .content(circuit("version-de-plan", declinaison, nature, groupe, code, nombre)));
+    }
+
+    /** Une version de la matrice (ADR-0173) : une case, et un circuit d'une étape. */
+    private static String circuit(String type, String declinaison, String nature, String groupe, String code,
+                                  int nombre) throws Exception {
+        Map<String, Object> corps = new HashMap<>();
+        corps.put("type", type);
+        corps.put("declinaison", declinaison);
+        corps.put("enVigueurLe", LocalDate.now(ZoneId.of("America/Toronto")).toString());
+        corps.put("signatureRequise", true);
+        corps.put("etapes", java.util.List.of(Map.of("nature", nature, "groupe", groupe, "code", code,
+                "signaturesRequises", nombre)));
+        corps.put("motif", "Matrice de l'établissement");
         return JSON.writeValueAsString(corps);
     }
 

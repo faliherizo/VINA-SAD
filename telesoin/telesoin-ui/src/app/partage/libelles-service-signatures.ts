@@ -20,4 +20,6 @@ export const LIBELLES_SERVICE_SIGNATURES = {
   'ecran.service-signatures.cosignature-par-le-role': 'cosignature par le rôle « {{cosignataire}} »',
   'ecran.service-signatures.approbation-par-le-role': 'approbation par le rôle « {{approbateur}} »',
   'ecran.service-signatures.regle-version': '{{parties}} (règle version {{version}}).',
+  'ecran.service-signatures.etape-du-circuit': '{{rang}}. {{nature}} — {{groupe}} ×{{nombre}}',
+  'ecran.service-signatures.circuit': 'circuit : {{etapes}}',
 } as const;

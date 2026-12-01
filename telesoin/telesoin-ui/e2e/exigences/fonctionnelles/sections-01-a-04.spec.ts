@@ -1373,7 +1373,9 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
   },
   'EF-4.8-4': async (page, cas) => {
     await page.getByLabel('Type de document').selectOption(valeur(cas, 'type'));
-    await page.getByLabel('Rôle qui approuve').selectOption(valeur(cas, 'role'));
+    await bouton(page, 'Ajouter une étape').click();
+    await page.getByLabel('Nature de l’étape').selectOption(valeur(cas, 'nature'));
+    await page.getByLabel('Rôle ou équipe').selectOption(valeur(cas, 'groupe'));
     await bouton(page, 'Publier la version').click();
     await expect(page.getByRole('alert')).toContainText(refus(cas));
     await verifierLEtat(page, cas, 'règle sans motif');
@@ -1413,6 +1415,16 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
     await bouton(signature, 'Vérifier la signature').click();
     await expect(signature).toContainText(attendu(cas, 'verification'));
     await verifierLEtat(page, cas, 'signature personnelle vérifiée');
+  },
+  'EF-4.8-7': async (page, cas) => {
+    await bouton(page, valeur(cas, 'document')).click();
+    await expect(panneauDeSignature(page)).toContainText(attendu(cas, 'ouverte'));
+    await verifierLEtat(page, cas, 'étape 1 ouverte');
+    await bouton(panneauDeSignature(page), 'Cosigner').click();
+    await confirmerSonIdentite(page, cas);
+    await expect(panneauDeSignature(page)).toContainText(attendu(cas, 'faite'));
+    await expect(panneauDeSignature(page)).toContainText(attendu(cas, 'suivante'));
+    await verifierLEtat(page, cas, 'étape 2 ouverte');
   },
 
   // 4.9 — Outils selon profession et contexte

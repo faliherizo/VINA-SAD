@@ -348,3 +348,5 @@ databaseChangeLog:
       file: db/changelog/206-statistiques-iclsc-en-hl7.sql
   - include:
       file: db/changelog/208-signatures-de-notes-hors-ligne.sql
+  - include:
+      file: db/changelog/212-circuit-de-signature-par-groupes.sql

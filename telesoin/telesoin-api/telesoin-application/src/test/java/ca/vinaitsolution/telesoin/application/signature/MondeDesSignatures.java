@@ -19,7 +19,11 @@ import ca.vinaitsolution.telesoin.domain.identite.IdentifiantRole;
 import ca.vinaitsolution.telesoin.domain.identite.ModeleDeRole;
 import ca.vinaitsolution.telesoin.domain.identite.RoleDEtablissement;
 import ca.vinaitsolution.telesoin.domain.identite.RolesDEtablissement;
+import ca.vinaitsolution.telesoin.domain.organisation.Equipe;
+import ca.vinaitsolution.telesoin.domain.organisation.PointDeService;
+import ca.vinaitsolution.telesoin.domain.organisation.Territoire;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.ModeCollecte;
@@ -88,6 +92,8 @@ public final class MondeDesSignatures {
     public final RolesEnMemoire roles = new RolesEnMemoire();
     public final FormulairesEnrichisEnMemoire.Profils profils = new FormulairesEnrichisEnMemoire.Profils();
     public final ReferentielsDEssai referentiels = new ReferentielsDEssai();
+    /** Territoires, points de service et équipes : une étape du circuit peut être confiée à une équipe (ADR-0173). */
+    public final DepotsEnMemoire.Organisation organisation = new DepotsEnMemoire.Organisation();
     public final SignerLesDocuments signer;
     /** Le fournisseur tiers d'essai; un établissement absent de {@link #fournisseurs} scelle en interne. */
     public final SignatureElectroniqueDEssai tiers;
@@ -116,10 +122,11 @@ public final class MondeDesSignatures {
         ChargementDesRoles chargement = new ChargementDesRoles(modeles(), roles, UUID::randomUUID, horloge);
         semerLesRoles();
         PortesDesSignatures portes = new PortesDesSignatures(signatures, signatures,
-                new SourcesDeDocuments(List.of(new VersionsDePlanSignables(plans),
+                new SourcesDeDocuments(List.of(new VersionsDePlanSignables(plans, referentiels.consultation()),
                         new FichesDeFormulaireSignables(questionnaires), NotesDInterventionSignables.notes(interventions),
                         NotesDInterventionSignables.addenda(interventions))),
-                new QualitesDesIntervenants(chargement, roles, profils, referentiels.consultation()), usagers,
+                new QualitesDesIntervenants(chargement, roles, profils, referentiels.consultation(),
+                        new EquipesDesSignataires(organisation)), usagers,
                 PorteesDEssai.duDossier(new DepotsEnMemoire.Consentements(), horloge), horodatage);
         tiers = new SignatureElectroniqueDEssai(horloge);
         enPersonne = new SignaturePersonnelleDEssai(horloge, tiers);
@@ -178,7 +185,7 @@ public final class MondeDesSignatures {
                 new ElementDuPlan.Suivi(Optional.of(AUJOURD_HUI.plusMonths(1)), null, EtatDeLElement.ACTIF,
                         Optional.empty()));
         plans.ouvrir(PlanDIntervention.reconstituer(new PlanDIntervention.EnteteDuPlan(plan, ICI, usager,
-                new PlanDIntervention.Designation(new IdentifiantValeur(UUID.randomUUID()), "PTI", Optional.empty())),
+                new PlanDIntervention.Designation(new IdentifiantValeur(typeDePlan("PTI")), "PTI", Optional.empty())),
                 List.of(new VersionDuPlan(1, new VersionDuPlan.Enregistrement(AUJOURD_HUI, "inf.tremblay", MAINTENANT),
                         Optional.empty(), List.of(element)))));
         questionnaires.versions.add(new VersionQuestionnaire("EVAL-PLAIE", 1, "Évaluation de plaie",
@@ -194,6 +201,11 @@ public final class MondeDesSignatures {
         interventions.ajouterAddenda(addenda);
         questionnaires.enregistrerReponse(new ReponseQuestionnaire(ficheDeLUsager, usager, ICI, "MPOC", 1, MAINTENANT,
                 "usager.gagnon", ModeCollecte.SAISIE_USAGER, Map.of("TOUX", "OUI")));
+    }
+
+    /** L'identifiant, au référentiel de l'établissement, d'un type de plan (PTI, PI, PSI…) : la déclinaison (ADR-0173). */
+    public UUID typeDePlan(String code) {
+        return referentiels.valeur(ICI, ca.vinaitsolution.telesoin.domain.plan.TypeDePlan.REFERENTIEL, code);
     }
 
     /** L'identifiant de document de la première version du plan. */
@@ -219,6 +231,35 @@ public final class MondeDesSignatures {
     public void exigerLaSignaturePersonnelle() {
         personnelles.put(ICI, new ReglageDeSignaturePersonnelle(SignaturePersonnelleDEssai.FOURNISSEUR,
                 ca.vinaitsolution.telesoin.domain.signature.NiveauDeSignature.RENFORCE, SignaturePersonnelleDEssai.ORIGINE));
+    }
+
+    /** Une autre personne du rôle « SUPERVISION » (circuit à plusieurs signatures par étape, ADR-0173). */
+    public ContexteAutorisation superviseur(String compte) {
+        roles.attribuer(ICI, compte, superviseurs.get(0), SignatureDeVersion.plateforme(MAINTENANT));
+        return new ContexteAutorisation(compte, ICI, Set.of(), Set.of(Role.ROLE_TS_INTERVENANT));
+    }
+
+    /** Une équipe active de l'établissement et ses membres; rend son identifiant (étape confiée à une équipe). */
+    public String equipe(String libelle, String... membres) {
+        organisation.enregistrerTerritoire(new Territoire("CAP", ICI, "Capitale", true));
+        organisation.enregistrerPointDeService(new PointDeService("CLSC-1", ICI, "CAP", "CLSC de la Haute-Ville",
+                "1 rue", Optional.empty(), Set.of(), true));
+        UUID identifiant = UUID.randomUUID();
+        organisation.enregistrerEquipe(Equipe.constituer(new IdentifiantEquipe(identifiant), ICI, "CLSC-1", libelle,
+                Set.of(membres)));
+        return identifiant.toString();
+    }
+
+    /** Révise le plan : sa version 2, du même auteur; la version 1 est dès lors remplacée (ADR-0173). */
+    public void reviser() {
+        PlanDIntervention actuel = plans.parIdentifiant(ICI, plan).orElseThrow();
+        plans.ajouterVersion(actuel, new VersionDuPlan(2, new VersionDuPlan.Enregistrement(AUJOURD_HUI, "inf.tremblay",
+                MAINTENANT.plusSeconds(60)), Optional.of("Objectif révisé"), actuel.versions().get(0).elements()));
+    }
+
+    /** L'identifiant de document de la deuxième version du plan. */
+    public SignerLesDocuments.Designation duPlanRevise() {
+        return new SignerLesDocuments.Designation("version-de-plan", VersionsDePlanSignables.identifiant(plan, 2));
     }
 
     /** Retire au superviseur son rôle « SUPERVISION ». */

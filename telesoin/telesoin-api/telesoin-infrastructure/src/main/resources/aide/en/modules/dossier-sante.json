@@ -100,19 +100,19 @@
       "etapes": [
         {
           "titre": "What the screen is for",
-          "texte": "Configure, for each document type (intervention plan version, clinical form record), whether the author's signature is required, which role co-signs after the author and which role approves last."
+          "texte": "Maintain the establishment's signature matrix: for each document type — and, for a plan version, for each plan type (PI, PSI, PTI…) — whether the author's signature is required, then the circuit: ordered steps, each a co-signature or an approval assigned to a role or a team, with the number of signatures it awaits. Without a rule of its own plan type, a plan version follows the general rule."
         },
         {
           "titre": "Publishing a rule",
-          "texte": "Choose the type, check “Author’s signature required”, choose if needed the role that co-signs and the one that approves, the effective date and the reason, then “Publish the version”. The “Confirm your identity” box may open."
+          "texte": "Choose the type and the targeted rule (general or a plan type), the effective date, check “Author’s signature required”, add the steps in order (nature, role or team, number of signatures; “Move up”, “Move down”, “Remove” as needed), write the reason, then “Publish the version”. The “Confirm your identity” box may open."
         },
         {
           "titre": "Rule",
-          "texte": "A rule cannot be changed: each publication adds a dated version, which never applies before today. A signed document keeps the rule that was in effect on the day it was signed."
+          "texte": "A rule cannot be changed: each publication adds a dated version, which never applies before today. A signed document keeps the circuit that was in effect on the day it was signed. A step opens only once the previous one has all its signatures, and the same person signs only once per circuit. A refusal, or a new version of the plan, restarts the circuit on the next version."
         },
         {
           "titre": "If you run into trouble",
-          "texte": "“is not an active role”: the role has been deactivated; choose another one. A co-signature or an approval requires the signature to be required."
+          "texte": "“is not an active role or team”: the role or the team has been deactivated; choose another one. A step requires the author's signature to be required; a circuit has at most 10 steps, and a step from 1 to 10 signatures."
         }
       ]
     }

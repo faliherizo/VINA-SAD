@@ -1,0 +1,78 @@
+{
+  "_description": "US-556 (addenda 1 Q18 et Q25, critères 4.8 et 4.2, ADR-0173) : matrice des signatures par type de plan et circuits par groupes ordonnés. Données des cas de scenarios/circuit-de-signatures.cas.md; lues aussi par la doublure librairie/signatures-simulees.ts.",
+  "equipes": [
+    { "code": "6b0d2f4c-0e1a-4b2c-9d3e-4f5a6b7c8d9e", "libelle": "Équipe de soins à domicile", "membres": ["pilote.clinique", "chef.lavoie"] }
+  ],
+  "declinaisons": [
+    { "code": "3f1c2a4e-1b2c-4d5e-8f90-0a1b2c3d4e01", "libelle": "Plan thérapeutique infirmier (PTI)", "active": true },
+    { "code": "3f1c2a4e-1b2c-4d5e-8f90-0a1b2c3d4e02", "libelle": "Plan d’intervention (PI)", "active": true },
+    { "code": "3f1c2a4e-1b2c-4d5e-8f90-0a1b2c3d4e03", "libelle": "Plan de services individualisé (PSI)", "active": true },
+    { "code": "3f1c2a4e-1b2c-4d5e-8f90-0a1b2c3d4e04", "libelle": "Plan de soins (retiré)", "active": false }
+  ],
+  "dossiers": [
+    {
+      "document": "00000556-0000-4000-8000-000000000001-v1",
+      "titre": "PSI — maintien à domicile — version 1",
+      "declinaison": "3f1c2a4e-1b2c-4d5e-8f90-0a1b2c3d4e03",
+      "etapes": [
+        { "rang": 1, "nature": "COSIGNATURE", "groupe": { "nature": "ROLE", "code": "PILOTAGE" }, "signaturesRequises": 2 },
+        { "rang": 2, "nature": "APPROBATION", "groupe": { "nature": "EQUIPE", "code": "6b0d2f4c-0e1a-4b2c-9d3e-4f5a6b7c8d9e" }, "signaturesRequises": 1 }
+      ],
+      "actes": [
+        { "etape": "SIGNATURE", "identifiant": "inf.tremblay", "qualite": "INTERVENANT" },
+        { "etape": "COSIGNATURE", "identifiant": "chef.lavoie", "qualite": "PILOTAGE" }
+      ]
+    }
+  ],
+  "cas": {
+    "CE-C1": {
+      "compte": "pilote", "chemin": "/signatures",
+      "valeurs": { "document": "Ouvrir PSI — maintien à domicile — version 1 (Boucher, Sophie)" },
+      "attendus": {
+        "file": "Cosignature attendue (étape 1 du circuit) — PSI — maintien à domicile — version 1",
+        "etape1": "1. Cosignature — Pilotage clinique ×2 : 1 signature(s) sur 2 — ouverte, en attente",
+        "etape2": "2. Approbation — Équipe de soins à domicile ×1 : 0 signature(s) sur 1 — à venir",
+        "acte": "Cosignature faite par Lise Lavoie (Pilotage clinique), le 2026-11-19 10:00 (heure de l’établissement) (étape 1 du circuit)"
+      }
+    },
+    "CE-C2": {
+      "compte": "pilote", "chemin": "/signatures",
+      "valeurs": { "document": "Ouvrir PSI — maintien à domicile — version 1 (Boucher, Sophie)", "motDePasse": "Telesoin2026!" },
+      "attendus": {
+        "etat": "Signé — approbation attendue",
+        "etape1": "1. Cosignature — Pilotage clinique ×2 : 2 signature(s) sur 2 — faite",
+        "etape2": "2. Approbation — Équipe de soins à domicile ×1 : 0 signature(s) sur 1 — ouverte, en attente"
+      }
+    },
+    "CE-C3": {
+      "compte": "pilote", "chemin": "/signatures",
+      "valeurs": { "document": "Ouvrir PSI — maintien à domicile — version 1 (Boucher, Sophie)" },
+      "attendus": {
+        "remplacee": "Version remplacée par une plus récente : son circuit est interrompu",
+        "etape1": "1. Cosignature — Pilotage clinique ×2 : 1 signature(s) sur 2 — interrompue"
+      }
+    },
+    "CE-C4": {
+      "compte": "administration", "chemin": "/signatures/regles",
+      "attendus": {
+        "case": "Plan de services individualisé (PSI)",
+        "inactive": "Plan de soins (retiré) (type inactif)",
+        "sansRegle": "Aucune règle propre : la règle générale s’applique."
+      }
+    },
+    "CE-C5": {
+      "compte": "administration", "chemin": "/signatures/regles",
+      "valeurs": {
+        "type": "version-de-plan", "case": "3f1c2a4e-1b2c-4d5e-8f90-0a1b2c3d4e03",
+        "groupe1": "ROLE:PILOTAGE", "nombre1": "2",
+        "nature2": "APPROBATION", "groupe2": "EQUIPE:6b0d2f4c-0e1a-4b2c-9d3e-4f5a6b7c8d9e",
+        "motif": "Le PSI est cosigné par deux pilotes, puis approuvé par l’équipe"
+      },
+      "attendus": {
+        "sansGroupe": "Choisissez le rôle ou l’équipe de l’étape 2.",
+        "ajoutee": "Étape 2 ajoutée.",
+        "circuit": "circuit : 1. Cosignature — Pilotage clinique ×2; 2. Approbation — Équipe de soins à domicile ×1"
+      }
+    }
+  }
+}

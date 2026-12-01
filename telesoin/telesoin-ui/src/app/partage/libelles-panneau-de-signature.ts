@@ -32,4 +32,13 @@ export const LIBELLES_PANNEAU_DE_SIGNATURE = {
   'ecran.panneau-de-signature.document-signe-son-contenu-est-fige': 'Document signé : son contenu est figé.',
   'ecran.panneau-de-signature.document-cosigne': 'Document cosigné.',
   'ecran.panneau-de-signature.document-approuve': 'Document approuvé.',
+  'ecran.panneau-de-signature.circuit-de-signatures': 'Circuit de signatures',
+  'ecran.panneau-de-signature.etape-du-circuit': '{{etape}} : {{obtenues}} signature(s) sur {{requises}} — {{etat}}',
+  'ecran.panneau-de-signature.etape-faite': 'faite',
+  'ecran.panneau-de-signature.etape-ouverte': 'ouverte, en attente',
+  'ecran.panneau-de-signature.etape-a-venir': 'à venir',
+  'ecran.panneau-de-signature.etape-interrompue': 'interrompue',
+  'ecran.panneau-de-signature.version-remplacee-circuit-interrompu':
+    'Version remplacée par une plus récente : son circuit est interrompu, et c’est la nouvelle version qui se signe, depuis la première étape.',
+  'ecran.panneau-de-signature.a-l-etape-du-circuit': '(étape {{rang}} du circuit)',
 } as const;
