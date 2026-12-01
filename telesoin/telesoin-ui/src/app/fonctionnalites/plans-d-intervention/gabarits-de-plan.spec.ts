@@ -1,5 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { urlApi } from '../../noyau/configuration';
@@ -11,6 +11,21 @@ import { GabaritDePlan, SectionDuGabarit } from './service-gabarits-de-plan';
 describe('Gabarits de plan — administration', () => {
   let fixture: ComponentFixture<GabaritsDePlan>;
   let serveur: HttpTestingController;
+
+  /*
+   * La lecture d'un fichier par le navigateur est asynchrone, et sa durée dépend de la charge de la machine : un délai
+   * fixe rendait l'essai instable. On attend la requête elle-même, au plus deux secondes.
+   */
+  async function requeteEmise(adresse: string): Promise<TestRequest> {
+    for (let essai = 0; essai < 200; essai++) {
+      const emises = serveur.match(adresse);
+      if (emises.length > 0) {
+        return emises[0];
+      }
+      await new Promise((resolution) => setTimeout(resolution, 10));
+    }
+    return serveur.expectOne(adresse);
+  }
   let notifications: Notifications;
   let ecran: {
     lire(fichiers: FileList | null): Promise<void>;
@@ -89,8 +104,7 @@ describe('Gabarits de plan — administration', () => {
 
   it('un fichier s’aperçoit sans être enregistré, puis s’importe et la liste se relit', async () => {
     const lecture = ecran.lire(fichier(JSON.stringify({ code: 'pti-oiiq' })));
-    await new Promise((resolution) => setTimeout(resolution, 10));
-    const apercu = serveur.expectOne(`${gabarits}/apercu`);
+    const apercu = await requeteEmise(`${gabarits}/apercu`);
     expect(apercu.request.body).toEqual({ code: 'pti-oiiq' });
     apercu.flush({ gabarit: { ...pti, version: 2 }, remplace: 1 });
     await lecture;
@@ -121,16 +135,14 @@ describe('Gabarits de plan — administration', () => {
     await ecran.lire([] as unknown as FileList);
 
     const refusee = ecran.lire(fichier('{}'));
-    await new Promise((resolution) => setTimeout(resolution, 10));
-    serveur.expectOne(`${gabarits}/apercu`).flush({ detail: 'Le code « X » ne convient pas.' },
+    (await requeteEmise(`${gabarits}/apercu`)).flush({ detail: 'Le code « X » ne convient pas.' },
       { status: 422, statusText: 'Unprocessable' });
     await refusee;
     await stabiliser();
     expect(texte()).toContain('Le code « X » ne convient pas.');
 
     const lecture = ecran.lire(fichier('{}'));
-    await new Promise((resolution) => setTimeout(resolution, 10));
-    serveur.expectOne(`${gabarits}/apercu`).flush({ gabarit: { ...pti, aConfirmer: false } });
+    (await requeteEmise(`${gabarits}/apercu`)).flush({ gabarit: { ...pti, aConfirmer: false } });
     await lecture;
     await stabiliser();
     expect(texte()).toContain('Première version de ce gabarit');
