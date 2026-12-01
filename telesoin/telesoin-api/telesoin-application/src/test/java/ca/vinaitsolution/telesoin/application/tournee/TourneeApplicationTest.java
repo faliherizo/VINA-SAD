@@ -143,6 +143,7 @@ class TourneeApplicationTest {
                         throw refusDeLaNote;
                     }
                     rejoues.add("note " + usager);
+                    return UUID.randomUUID().toString();
                 },
                 (contexte, occurrence, libelle, identifiantClient) -> {
                     if (refusDeLaTache != null) {

@@ -37,3 +37,9 @@ export type Horloge = () => Date;
 
 /** Tirage d'un identifiant client unique. */
 export type GenerateurDIdentifiant = () => string;
+
+/**
+ * Empreinte SHA-256 d'un texte encodé en UTF-8, en hexadécimal minuscule (ADR-0171) : WebCrypto là où il existe,
+ * `expo-crypto` sur le moteur Hermes.
+ */
+export type Condenseur = (texte: string) => Promise<string>;

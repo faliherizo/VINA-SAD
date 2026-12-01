@@ -24,6 +24,8 @@ import java.util.stream.Collectors;
 public final class SaisieRejouable {
 
     private static final String SIGNATAIRE = "signataire";
+    private static final String SIGNEE_A = "signeeA";
+    private static final String EMPREINTE = "empreinte";
     private static final String POSITION = "position";
     private static final String RELEVEE = "RELEVEE";
     private static final String REPONSE = "reponse.";
@@ -73,6 +75,12 @@ public final class SaisieRejouable {
         champs.put("resume", note.resume());
         champs.put("dureeMinutes", note.dureeMinutes());
         champs.put("realiseeA", note.realiseeA());
+        // ADR-0171 : la signature reste avec la note en conflit, pour que la réconciliation la lise.
+        if (note.signature() != null) {
+            champs.put(SIGNATAIRE, note.signature().signataire());
+            champs.put(SIGNEE_A, note.signature().signeeA());
+            champs.put(EMPREINTE, note.signature().empreinte());
+        }
         return champs;
     }
 
@@ -98,14 +106,19 @@ public final class SaisieRejouable {
             Map<String, String> champs = champs(forme);
             return switch (operation.nature()) {
                 case CONFIRMATION_DE_SERVICE -> new CommandeDeSaisie(operation, confirmation(champs), null);
-                case NOTE_D_INTERVENTION -> new CommandeDeSaisie(operation, null, new SaisieDeNote(
-                        lu(champs, "type", UUID::fromString), champs.get("resume"),
-                        Integer.parseInt(champs.get("dureeMinutes")), lu(champs, "realiseeA", Instant::parse)));
+                case NOTE_D_INTERVENTION -> new CommandeDeSaisie(operation, null, note(champs));
                 case FORMULAIRE -> new CommandeDeSaisie(operation, null, null, formulaire(champs));
             };
         } catch (RuntimeException illisible) {
             throw new RegleMetierViolee("La saisie conservée ne se relit pas : elle ne peut qu'être écartée.");
         }
+    }
+
+    private static SaisieDeNote note(Map<String, String> champs) {
+        SignatureDeTerrain signature = champs.containsKey(EMPREINTE) ? new SignatureDeTerrain(champs.get(SIGNATAIRE),
+                lu(champs, SIGNEE_A, Instant::parse), champs.get(EMPREINTE)) : null;
+        return new SaisieDeNote(lu(champs, "type", UUID::fromString), champs.get("resume"),
+                Integer.parseInt(champs.get("dureeMinutes")), lu(champs, "realiseeA", Instant::parse), signature);
     }
 
     private static SaisieDeConfirmation confirmation(Map<String, String> champs) {

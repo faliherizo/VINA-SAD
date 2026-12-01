@@ -5148,7 +5148,7 @@
           "action": "cliquer",
           "cible": {
             "role": "button",
-            "nom": "Mettre la note en file"
+            "nom": "Signer et mettre la note en file"
           }
         },
         {
@@ -5544,7 +5544,7 @@
           "action": "cliquer",
           "cible": {
             "role": "button",
-            "nom": "Mettre la note en file"
+            "nom": "Signer et mettre la note en file"
           }
         },
         {

@@ -86,8 +86,7 @@ public class EtapesDuFormulaireHorsLigneEnrichi {
                 List.of(), enVigueur, Destination.INTERVENANT));
         synchroniser = new SynchroniserLesSaisies(new SynchroniserLesSaisies.Rejeu(occurrences(),
                 (contexte, occurrence, saisie) -> {
-                }, (contexte, usager, saisie) -> {
-                }, formulairesBranchesSur(remplir()), (contexte, occurrence, libelle, client) -> {
+                }, (contexte, usager, saisie) -> UUID.randomUUID().toString(), formulairesBranchesSur(remplir()), (contexte, occurrence, libelle, client) -> {
                     reconciliations.add(libelle);
                     return client;
                 }), journal(), new SynchroniserLesSaisies.Moyens(directe(), CALENDRIER, UUID::randomUUID));

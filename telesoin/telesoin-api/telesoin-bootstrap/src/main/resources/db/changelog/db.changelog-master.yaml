@@ -346,3 +346,5 @@ databaseChangeLog:
       file: db/changelog/205-modules-de-la-demonstration.sql
   - include:
       file: db/changelog/206-statistiques-iclsc-en-hl7.sql
+  - include:
+      file: db/changelog/208-signatures-de-notes-hors-ligne.sql

@@ -202,12 +202,25 @@ export interface ContenuDeFormulaire {
   readonly preremplissages?: Readonly<Record<string, ValeurEmportee>>;
 }
 
+/**
+ * La signature apposée sur l'appareil, hors ligne (addenda 1 Q24, ADR-0171) : le compte qui signe, l'instant de
+ * l'horloge de l'appareil et l'empreinte SHA-256 du contenu canonique, en hexadécimal minuscule.
+ */
+export interface SignatureDeNote {
+  readonly signataire: string;
+  /** ISO 8601, à la milliseconde. */
+  readonly signeeA: string;
+  readonly empreinte: string;
+}
+
 export interface ContenuDeNote {
   readonly type: string;
   readonly resume: string;
   readonly dureeMinutes: number;
   /** Instant de l'intervention, ISO 8601. */
   readonly realiseeA: string;
+  /** Présente si la note a été signée sur l'appareil; le serveur la vérifie avant de consigner la note. */
+  readonly signature?: SignatureDeNote;
 }
 
 /** Une saisie telle que le serveur la reçoit. */

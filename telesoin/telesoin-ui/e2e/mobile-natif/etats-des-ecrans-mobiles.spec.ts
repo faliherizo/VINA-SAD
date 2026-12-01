@@ -204,8 +204,10 @@ test.describe('US-552 — « Ma tournée » hors ligne en cours de route', () =>
     await page.getByRole('button', { name: /Tremblay, Louise.*Ouvrir la fiche/ }).click();
     await page.getByRole('radio', { name: 'Visite' }).click();
     await page.getByLabel('Texte de la note').fill('Pansement refait.');
-    await page.getByRole('button', { name: 'Mettre la note en file' }).click();
+    await page.getByRole('button', { name: 'Signer et mettre la note en file' }).click();
     await expect(page.getByText(/^Hors ligne : 1 saisie attend sur l’appareil/)).toBeVisible();
+    // Addenda 1 Q24 (ADR-0171) : la note est signée sur l'appareil, et « Mes saisies » le dit.
+    await expect(page.getByText('Signée sur l’appareil : la signature part avec la note.')).toBeVisible();
   });
 });
 

@@ -16,8 +16,13 @@ import ca.vinaitsolution.telesoin.domain.route.PlanDeRoutes;
 import ca.vinaitsolution.telesoin.domain.route.Polyligne;
 import ca.vinaitsolution.telesoin.domain.route.TraceDeRoute;
 import ca.vinaitsolution.telesoin.domain.route.VersionDePlan;
+import ca.vinaitsolution.telesoin.application.tournee.ContratDuDepotDesAttestationsHorsLigne;
+import ca.vinaitsolution.telesoin.domain.signature.EmpreinteDuContenu;
 import ca.vinaitsolution.telesoin.domain.tournee.ConflitDeTerrain;
+import ca.vinaitsolution.telesoin.domain.tournee.DepotAttestationsDeSignatureHorsLigne;
 import ca.vinaitsolution.telesoin.domain.tournee.DepotConflitsDeTerrain;
+import ca.vinaitsolution.telesoin.domain.tournee.NoteSigneeHorsLigne;
+import ca.vinaitsolution.telesoin.domain.tournee.SignatureHorsLigne;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
@@ -33,6 +38,7 @@ import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -61,6 +67,7 @@ class TourneeSurPostgresTest extends SurPostgresReel {
     @Autowired private JdbcTemplate jdbc;
     @Autowired private DepotConflitsDeTerrain conflitsDeTerrain;
     @Autowired private DepotRoutes routes;
+    @Autowired private DepotAttestationsDeSignatureHorsLigne attestations;
 
     private static MockHttpServletRequestBuilder comme(MockHttpServletRequestBuilder requete,
                                                        IdentifiantEtablissement etablissement, String utilisateur,
@@ -554,5 +561,86 @@ class TourneeSurPostgresTest extends SurPostgresReel {
         mvc.perform(comme(post("/api/terrain/synchronisations"), ici, "essai.inscription", "ROLE_TS_INSCRIPTION")
                 .content(JSON.writeValueAsString(Map.of("saisies", List.of(confirmation(UUID.randomUUID(),
                         UUID.randomUUID(), 0, realise, hier)))))).andExpect(status().isForbidden());
+    }
+
+    /** Louise suivie par l'équipe : une note ne s'écrit qu'à un dossier dont un suivi est ouvert. */
+    private void suivie(IdentifiantEtablissement ici, UUID louise, UUID equipe) {
+        UUID episode = UUID.randomUUID();
+        jdbc.update("insert into episode_suivi (id, usager_id, etablissement, code_protocole, version_protocole, "
+                + "equipe_id, etat, active_a) values (?, ?, ?, 'MPOC', 1, ?, 'ACTIF', now())", episode, louise,
+                ici.code(), equipe);
+    }
+
+    /** Une note de la visite signée comme l'appareil la signe (ADR-0171) : l'empreinte couvre le texte donné. */
+    private static Map<String, Object> noteSignee(UUID visite, String type, String texteSigne, String texteEnvoye) {
+        Instant realiseeA = Instant.now().minusSeconds(86_400).truncatedTo(ChronoUnit.MILLIS);
+        Instant signeeA = Instant.now().minusSeconds(600).truncatedTo(ChronoUnit.MILLIS);
+        String empreinte = EmpreinteDuContenu.de(new NoteSigneeHorsLigne(visite, UUID.fromString(type), 45, realiseeA,
+                texteSigne, SignatureHorsLigne.de(INTERVENANTE, signeeA, "0".repeat(64))).contenuCanonique()).hex();
+        return Map.of("identifiantClient", UUID.randomUUID().toString(), "nature", "NOTE_D_INTERVENTION",
+                "occurrence", visite.toString(), "versionAttendue", 0, "saisieA", signeeA.toString(),
+                "note", Map.of("type", type, "resume", texteEnvoye, "dureeMinutes", 45, "realiseeA",
+                        realiseeA.toString(), "signature", Map.of("signataire", INTERVENANTE, "signeeA",
+                                signeeA.toString(), "empreinte", empreinte)));
+    }
+
+    @Test
+    @DisplayName("Q24, 4.8, 6.9 (ADR-0171) — la note signée hors ligne est vérifiée, consignée avec son attestation et "
+            + "journalisée; un contenu altéré refuse le lot sous sa clé, dans la langue choisie")
+    void noteSigneeHorsLigne() throws Exception {
+        IdentifiantEtablissement ici = nouvelEtablissement();
+        UUID louise = louise(ici);
+        UUID equipe = equipe(ici);
+        suivie(ici, louise, equipe);
+        UUID visiteDHier = visite(ici, equipe, louise, LocalDate.now(FUSEAU).minusDays(1));
+        String type = valeur(ici, "type-d-intervention", null);
+        Map<String, Object> signee = noteSignee(visiteDHier, type, "Bain donné, peau intacte.",
+                "Bain donné, peau intacte.");
+
+        JsonNode resultat = synchroniser(ici, List.of(signee)).get(0);
+
+        assertThat(resultat.get("issue").asText()).as(resultat.toString()).isEqualTo("APPLIQUEE");
+        Map<String, Object> attestation = jdbc.queryForMap("select a.note_id, a.signataire, a.empreinte, a.signee_a, "
+                + "a.recue_a, n.resume from signature_de_note_hors_ligne a join note_intervention n on "
+                + "n.identifiant = a.note_id where a.etablissement = ? and a.usager_id = ?", ici.code(), louise);
+        assertThat(attestation.get("signataire")).isEqualTo(INTERVENANTE);
+        assertThat(attestation.get("resume")).isEqualTo("Bain donné, peau intacte.");
+        assertThat(attestation.get("empreinte")).isEqualTo(((Map<?, ?>) ((Map<?, ?>) signee.get("note"))
+                .get("signature")).get("empreinte"));
+        assertThat(jdbc.queryForObject("select count(*) from journal_utilisation where etablissement = ? and "
+                + "usager_id = ? and acte = 'CONSERVER_UNE_SIGNATURE_HORS_LIGNE' and reussi", Integer.class,
+                ici.code(), louise)).isOne();
+        assertThat(synchroniser(ici, List.of(signee)).get(0).get("dejaRecue").asBoolean()).isTrue();
+        assertThat(jdbc.queryForObject("select count(*) from signature_de_note_hors_ligne where etablissement = ?",
+                Integer.class, ici.code())).as("renvoyée, sans seconde attestation").isOne();
+
+        var alteree = mvc.perform(intervenante(post("/api/terrain/synchronisations"), ici)
+                .header("Accept-Language", "en").content(JSON.writeValueAsString(Map.of("saisies", List.of(
+                        noteSignee(visiteDHier, type, "Bain donné.", "Bain donné, plaie au talon."))))))
+                .andReturn().getResponse();
+        assertThat(alteree.getStatus()).isEqualTo(422);
+        assertThat(alteree.getContentAsString(StandardCharsets.UTF_8))
+                .contains("The content received does not match the fingerprint signed on the device");
+        assertThat(jdbc.queryForObject("select count(*) from note_intervention where etablissement = ? and "
+                + "usager_id = ?", Integer.class, ici.code(), louise)).as("rien du lot n'est consigné").isOne();
+        assertThatThrownBy(() -> jdbc.update("update signature_de_note_hors_ligne set signataire = 'autre' where "
+                + "etablissement = ?", ici.code())).hasMessageContaining("ajout seul");
+        assertThatThrownBy(() -> jdbc.update("delete from signature_de_note_hors_ligne where etablissement = ?",
+                ici.code())).hasMessageContaining("ajout seul");
+    }
+
+    @Nested
+    @DisplayName("Contrat du dépôt des attestations hors ligne (ADR-0171)")
+    class ContratDesAttestations extends ContratDuDepotDesAttestationsHorsLigne {
+
+        @Override
+        protected DepotAttestationsDeSignatureHorsLigne depot() {
+            return attestations;
+        }
+
+        @Override
+        protected IdentifiantEtablissement etablissement() {
+            return nouvelEtablissement();
+        }
     }
 }

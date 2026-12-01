@@ -163,6 +163,7 @@ d'architecture avant le début de la release concernée.
 | [0168](ADR-0168-second-facteur-code-qr-et-suspension-datee.md) | Second facteur : code QR à l'enrôlement (décodé par un essai), message d'échec juste, suspension datée de l'obligation (14 jours au plus) | devis 18.4, 18.5 | — | R2 |
 | [0169](ADR-0169-programmes-services-du-cadre-normatif-et-complement-de-semence.md) | Programmes-services du cadre normatif I-CLSC (DP et DI-TSA séparés), prestataires ASSS et AAD; complément de la semence à la lecture, sans retrait | devis 1.2, 8.3, 12.1 | — | R2 |
 | [0170](ADR-0170-statistiques-iclsc-en-hl7-vers-mirth-et-repli-par-fichier.md) | Statistiques à I-CLSC en HL7 v2.x par MLLP vers Mirth (gabarit DFT^P03 d'hypothèse, réglable), repli par fichier de lot HL7; seules les interventions SAD directes ou indirectes des intervenants assignés | devis 2.6, 19.8; addenda 1 Q6, Q7, Q22, Q23 | 206 | R2 |
+| [0171](ADR-0171-note-signee-hors-ligne.md) | Note d'intervention signée hors ligne : empreinte SHA-256 figée sur l'appareil (signataire, instant de l'appareil, contenu), vérifiée à la synchronisation, attestation conservée avec la note; lot refusé sous clé sinon | addenda 1 Q24; devis 4.8, 6.8, 6.9 | — | R2 |
 
 Décisions de l'ancienne analyse (ADR-01 à ADR-07 synthétiques) : reprises et détaillées ici; le choix
 « React / PWA » est **abandonné** au profit de la pile réelle (Angular 21, Spring Boot 3.5, PostgreSQL 16,

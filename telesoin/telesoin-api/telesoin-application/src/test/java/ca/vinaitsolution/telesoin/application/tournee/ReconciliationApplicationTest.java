@@ -147,7 +147,10 @@ class ReconciliationApplicationTest {
         constate = Optional.of(new ServiceConstate(1, "En vigueur", "Non réalisé", null, null, null, "Absent", null,
                 "adm.saisie"));
         reconcilier = new ReconcilierLesSaisies(new ReconcilierLesSaisies.Ports(new Conflits(), new Occurrences(),
-                new Services(), (contexte, usager, note) -> rejoues.add("note " + note.resume() + " pour " + usager),
+                new Services(), (contexte, usager, note) -> {
+                    rejoues.add("note " + note.resume() + " pour " + usager);
+                    return UUID.randomUUID().toString();
+                },
                 (contexte, tache, fait, constat) -> {
                     achevees.add(tache + " " + fait + " " + constat);
                     return tacheAchevable;
@@ -349,8 +352,7 @@ class ReconciliationApplicationTest {
         void formulaireSansComparaison() {
             List<SaisieDeFormulaire> versees = new ArrayList<>();
             ReconcilierLesSaisies avecFormulaires = new ReconcilierLesSaisies(new ReconcilierLesSaisies.Ports(
-                    new Conflits(), new Occurrences(), new Services(), (contexte, usager, note) -> {
-                    }, new FormulairesDeTerrain() {
+                    new Conflits(), new Occurrences(), new Services(), (contexte, usager, note) -> UUID.randomUUID().toString(), new FormulairesDeTerrain() {
                         @Override
                         public List<ca.vinaitsolution.telesoin.domain.tournee.FormulaireDeTournee> applicables(
                                 ContexteAutorisation contexte, IdentifiantUsager usager) {
@@ -406,7 +408,10 @@ class ReconciliationApplicationTest {
         void refusDuModule() {
             UUID tache = conflit(ReconciliationApplicationTest.confirmation(), true);
             reconcilier = new ReconcilierLesSaisies(new ReconcilierLesSaisies.Ports(new Conflits(), new Occurrences(),
-                    new Services(), (contexte, usager, note) -> rejoues.add("note"), (contexte, id, fait, constat) -> {
+                    new Services(), (contexte, usager, note) -> {
+                        rejoues.add("note");
+                        return UUID.randomUUID().toString();
+                    }, (contexte, id, fait, constat) -> {
                         throw new RegleMetierViolee("Cette saisie vient d'être réconciliée par quelqu'un d'autre.");
                     }), new ReconcilierLesSaisies.Moyens(new Transaction(), CALENDRIER));
 

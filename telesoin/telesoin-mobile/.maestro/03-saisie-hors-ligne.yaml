@@ -29,9 +29,9 @@ env:
 - inputText: ${NOTE}
 - hideKeyboard
 - scrollUntilVisible:
-    element: "Mettre la note en file"
+    element: "Signer et mettre la note en file"
     direction: DOWN
-- tapOn: "Mettre la note en file"
+- tapOn: "Signer et mettre la note en file"
 - scrollUntilVisible:
     element: "Note — En attente d’envoi"
     direction: DOWN
