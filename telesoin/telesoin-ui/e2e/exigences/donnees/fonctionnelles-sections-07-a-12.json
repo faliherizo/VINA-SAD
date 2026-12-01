@@ -246,6 +246,36 @@
       ]
     },
     {
+      "id": "EF-7.4-4",
+      "critere": "7.4",
+      "titre": "les heures autorisées CES/AAD sont au dossier, sans heures effectuées (addenda 1, Q27)",
+      "compte": "intervenant",
+      "chemin": "/usagers/9629ae7d-c43e-47d5-bb40-74b3af9d01a8/fiche",
+      "etapes": [
+        {"faire": "voir", "texte": "10 h par semaine — Aide à domicile", "dans": {"role": "list", "nom": "Historique des heures autorisées"}},
+        {"faire": "voir", "texte": "En vigueur", "dans": {"role": "list", "nom": "Historique des heures autorisées"}},
+        {"faire": "voir", "texte": "Décision D-2026-090", "dans": {"role": "list", "nom": "Historique des heures autorisées"}},
+        {"faire": "voir", "texte": "ni importées ni versées à I-CLSC", "dans": {"role": "region", "nom": "Heures autorisées en allocation directe (CES/AAD)"}},
+        {"faire": "champAbsent", "motif": "ffectu"},
+        {"faire": "etat", "texte": "heures autorisées au dossier"},
+        {"faire": "cliquer", "nom": "Inscrire des heures autorisées"},
+        {"faire": "cliquer", "nom": "Enregistrer les heures autorisées"},
+        {"faire": "refus", "texte": "Indiquez le nombre d'heures, le service visé, le premier jour de validité et le jour de la décision."},
+        {"faire": "etat", "texte": "saisie incomplète"},
+        {"faire": "remplir", "champ": "Nombre d'heures", "valeur": "4"},
+        {"faire": "choisir", "champ": "Service visé", "option": "Soins infirmiers"},
+        {"faire": "remplir", "champ": "Valide du", "valeur": "2026-11-01"},
+        {"faire": "remplir", "champ": "Décision rendue le", "valeur": "2026-10-28"},
+        {"faire": "remplir", "champ": "Référence de la décision", "valeur": "D-2026-118"},
+        {"faire": "etat", "texte": "saisie remplie"},
+        {"faire": "cliquer", "nom": "Enregistrer les heures autorisées"},
+        {"faire": "voir", "texte": "Heures autorisées inscrites : 4 h par semaine — Soins infirmiers."},
+        {"faire": "voir", "texte": "4 h par semaine — Soins infirmiers", "dans": {"role": "list", "nom": "Historique des heures autorisées"}},
+        {"faire": "requete", "methode": "POST", "motif": "/api/registre-usagers/[^/]+/heures-autorisees$"},
+        {"faire": "etat", "texte": "heures inscrites"}
+      ]
+    },
+    {
       "id": "EF-7.5-1",
       "critere": "7.5",
       "titre": "une correction motivée attend l’approbation d’une autre personne",
@@ -787,6 +817,30 @@
         {"faire": "nePasVoir", "role": "heading", "motif": "Disponibilités"},
         {"faire": "nePasVoir", "role": "heading", "motif": "Documents partagés"},
         {"faire": "etat", "texte": "portail limité aux orientations"}
+      ]
+    },
+    {
+      "id": "EF-8.3-7",
+      "critere": "8.3",
+      "titre": "l’allocation directe : une décision nouvelle remplace l’autorisation d’heures sans la réécrire (Q27, Q37)",
+      "compte": "intervenant",
+      "chemin": "/usagers/9629ae7d-c43e-47d5-bb40-74b3af9d01a8/fiche",
+      "etapes": [
+        {"faire": "cliquer", "nom": "Remplacer l'autorisation de 10 h par semaine (Aide à domicile)"},
+        {"faire": "titre", "texte": "Remplacer l'autorisation de 10 h par semaine (Aide à domicile)"},
+        {"faire": "valeur", "champ": "Nombre d'heures", "attendu": "10"},
+        {"faire": "remplir", "champ": "Nombre d'heures", "valeur": "200"},
+        {"faire": "remplir", "champ": "Valide du", "valeur": "2026-11-15"},
+        {"faire": "remplir", "champ": "Décision rendue le", "valeur": "2026-11-10"},
+        {"faire": "cliquer", "nom": "Enregistrer les heures autorisées"},
+        {"faire": "refus", "texte": "On n'autorise pas plus d'heures que la période n'en compte."},
+        {"faire": "etat", "texte": "plus d'heures que la semaine n'en compte"},
+        {"faire": "remplir", "champ": "Nombre d'heures", "valeur": "15"},
+        {"faire": "cliquer", "nom": "Enregistrer les heures autorisées"},
+        {"faire": "voir", "texte": "15 h par semaine — Aide à domicile", "dans": {"role": "list", "nom": "Historique des heures autorisées"}},
+        {"faire": "voir", "texte": "Remplacée par une décision plus récente", "dans": {"role": "list", "nom": "Historique des heures autorisées"}},
+        {"faire": "nePasVoir", "role": "button", "nom": "Remplacer l'autorisation de 10 h par semaine (Aide à domicile)"},
+        {"faire": "etat", "texte": "autorisation remplacée"}
       ]
     },
     {

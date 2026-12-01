@@ -352,3 +352,5 @@ databaseChangeLog:
       file: db/changelog/210-milieu-de-vie.sql
   - include:
       file: db/changelog/212-circuit-de-signature-par-groupes.sql
+  - include:
+      file: db/changelog/214-heures-autorisees-ces-aad.sql

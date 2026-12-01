@@ -363,6 +363,10 @@ class ListesMetierArchitectureTest {
             Map.entry("usager/DoublonDUsagers.Origine", "origines d'un doublon que le code reconnaît : messages A40, A24 "
                     + "ou rapprochement (ADR-0065)"),
             Map.entry("usager/DoublonDUsagers.Etat", "états d'un doublon que ses gestes produisent (ADR-0065)"),
+            Map.entry("usager/Periodicite", "unités de mesure des heures autorisées (semaine, mois), chacune avec son "
+                    + "plafond du calendrier : non une liste de l'établissement (ADR-0174)"),
+            Map.entry("usager/HistoriqueDesAutorisationsDHeures.Etat", "états qu'une autorisation d'heures reçoit du "
+                    + "calcul, un jour donné : à venir, en vigueur, échue, remplacée (ADR-0174)"),
             Map.entry("interfacage/FaitICLSC.Nature", "natures de statistique que l'addenda 1 fixe (Q23) : "
                     + "intervention ou correction, que le message HL7 porte (ADR-0170)"),
             Map.entry("interfacage/FaitICLSC.TypeDIntervention", "directe ou indirecte, que l'addenda 1 nomme (Q23); "
