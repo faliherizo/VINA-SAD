@@ -877,6 +877,18 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
     await verifierLEtat(page, cas, 'milieu de vie déclaré');
   },
 
+  'EF-3.2-6': async (page, cas) => {
+    // Addenda no 1, réponse 13 (ADR-0177) : les évaluations du RSIPA versées, lues à la fiche avec leur provenance.
+    const carte = page.getByRole('region', { name: attendu(cas, 'carte') });
+    const plusRecente = carte.getByRole('listitem').first();
+    await expect(plusRecente).toContainText(attendu(cas, 'profil'));
+    await expect(plusRecente).toContainText(attendu(cas, 'plusRecente'));
+    await expect(plusRecente).toContainText(attendu(cas, 'provenance'));
+    await expect(carte.getByRole('button')).toHaveCount(0);
+    await expect(carte.getByRole('textbox')).toHaveCount(0);
+    await verifierLEtat(page, cas, 'évaluations du RSIPA à la fiche');
+  },
+
   // 3.3 — Recherche
   'EF-3.3-1': async (page, cas) => {
     await ouvrirLaRechercheDetaillee(page, cas);
@@ -1290,6 +1302,48 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
     const fiche = section.getByRole('listitem').filter({ hasText: attendu(cas, 'fiche') });
     await expect(fiche).toContainText(attendu(cas, 'provenance'));
     await verifierLEtat(page, cas, 'fiche relue avec sa provenance');
+  },
+
+  'EF-4.4-3': async (page, cas) => {
+    // Addenda no 1, réponse 13 (ADR-0177) : l'export du RSIPA s'essaie à blanc, l'ambiguë se tranche, puis se verse.
+    const fichier = page.getByLabel('Fichier à lire');
+    await verifierLEtat(page, cas, 'écran ouvert');
+    await fichier.setInputFiles({ name: valeur(cas, 'fichier'), mimeType: 'text/csv',
+      buffer: Buffer.from(valeur(cas, 'vide'), 'utf8') });
+    await bouton(page, 'Essayer à blanc').click();
+    await expect(messages(page)).toContainText(refus(cas));
+    await verifierLEtat(page, cas, 'fichier refusé');
+    await fichier.setInputFiles({ name: valeur(cas, 'fichier'), mimeType: 'text/csv',
+      buffer: Buffer.from(valeur(cas, 'contenu'), 'utf8') });
+    await bouton(page, 'Essayer à blanc').click();
+    const compteRendu = page.getByRole('region', { name: `Compte rendu de « ${valeur(cas, 'fichier')} »` });
+    await expect(compteRendu.getByRole('status')).toContainText(attendu(cas, 'bilan'));
+    await expect(compteRendu).toContainText(attendu(cas, 'ambigue'));
+    await expect(compteRendu).toContainText(attendu(cas, 'motif'));
+    await verifierLEtat(page, cas, 'compte rendu de l’essai');
+    await compteRendu.getByLabel(valeur(cas, 'decision')).selectOption(valeur(cas, 'usager'));
+    await verifierLEtat(page, cas, 'ligne ambiguë tranchée');
+    await bouton(compteRendu, 'Verser aux dossiers').click();
+    await expect(compteRendu.getByRole('status')).toContainText(attendu(cas, 'versees'));
+    await verifierLEtat(page, cas, 'évaluations versées');
+  },
+  'EF-4.4-4': async (page, cas) => {
+    // Addenda no 1, réponse 13 (ADR-0177) : le format réel de l'export se décrit à l'écran, en versions.
+    const format = page.getByRole('region', { name: 'Format du fichier' });
+    await bouton(format, 'Décrire le format').click();
+    await format.getByLabel('NAM', { exact: true }).fill('');
+    await format.getByLabel('Identifiant source de l’usager').fill('');
+    await format.getByLabel('Motif de la version').fill(valeur(cas, 'motif'));
+    await bouton(format, 'Enregistrer la version').click();
+    await expect(format.getByRole('alert')).toHaveText(refus(cas));
+    await verifierLEtat(page, cas, 'format incomplet');
+    await format.getByLabel('NAM', { exact: true }).fill(valeur(cas, 'nam'));
+    await format.getByLabel('Séparateur').selectOption({ label: valeur(cas, 'separateur') });
+    await verifierLEtat(page, cas, 'format rempli');
+    await bouton(format, 'Enregistrer la version').click();
+    await expect(messages(page)).toContainText(attendu(cas, 'enregistre'));
+    await expect(format).toContainText(attendu(cas, 'enVigueur'));
+    await verifierLEtat(page, cas, 'version enregistrée');
   },
 
   // 4.5 — Saisie progressive

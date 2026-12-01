@@ -145,6 +145,13 @@ const declarees: Routes = [
       import('./fonctionnalites/registre/doublons-d-usagers').then((module) => module.DoublonsDUsagers),
   },
   {
+    // Addenda 1, Q13 (ADR-0177) : évaluations du RSIPA lues d'un fichier CSV, essayées à blanc puis versées.
+    path: 'imports-rsipa',
+    title: 'Évaluations du RSIPA — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () => import('./fonctionnalites/registre/imports-rsipa').then((module) => module.ImportsRsipa),
+  },
+  {
     path: 'cohorte',
     title: 'Cohorte suivie — VINA TÉLÉSOIN',
     canActivate: [gardeAuthentification],

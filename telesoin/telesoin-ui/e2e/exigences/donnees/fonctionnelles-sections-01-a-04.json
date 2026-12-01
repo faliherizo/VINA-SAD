@@ -231,6 +231,14 @@
             "enVigueur": "Résidence privée pour aînés (RPA) — Résidence des Pins"
           },
           "refus": "Choisissez le type de milieu et le jour depuis lequel l'usager y vit."
+        },
+        {
+          "id": "EF-3.2-6", "titre": "la fiche montre les évaluations du RSIPA, chacune avec sa provenance", "compte": "intervenant",
+          "chemin": "/usagers/9629ae7d-c43e-47d5-bb40-74b3af9d01a8/fiche",
+          "attendus": {
+            "carte": "Évaluations du RSIPA", "profil": "Profil ISO-SMAF 4", "plusRecente": "Plus récente",
+            "provenance": "Provenance : RSIPA — fichier « export-rsipa-2025-05.csv », ligne 7, gabarit d’hypothèse du format"
+          }
         }
       ]
     },
@@ -396,7 +404,31 @@
           "attendus": { "naissance": "1940-03-01", "provenance": "Prérempli depuis : Date de naissance (fiche de l'usager)", "age": "86" } },
         { "id": "EF-4.4-2", "titre": "la fiche relue porte sa provenance", "compte": "intervenant", "chemin": "/usagers/44444444-4444-4444-8444-444444444444",
           "valeurs": { "siege1": "Talon", "surface1": "12" },
-          "attendus": { "provenance": "prérempli depuis", "fiche": "Suivi des plaies à domicile" } }
+          "attendus": { "provenance": "prérempli depuis", "fiche": "Suivi des plaies à domicile" } },
+        {
+          "id": "EF-4.4-3", "titre": "les évaluations du RSIPA s'essaient à blanc, l'ambiguë se tranche, puis tout se verse", "compte": "inscription",
+          "chemin": "/imports-rsipa",
+          "valeurs": {
+            "fichier": "export-rsipa-2026-11.csv",
+            "vide": "NAM;NO_USAGER_RSIPA;NOM;DATE_EVALUATION;PROFIL_ISO_SMAF;SCORE_SMAF;TYPE_EVALUATION;NO_EVALUATION;SOMMAIRE_OEMC",
+            "contenu": "NAM;NO_USAGER_RSIPA;NOM;DATE_EVALUATION;PROFIL_ISO_SMAF;SCORE_SMAF;TYPE_EVALUATION;NO_EVALUATION;SOMMAIRE_OEMC\nBOUS73562012;R-0173;Boucher;2026-11-03;7;-38,5;Réévaluation;E-77;Aide au bain\nBOUS73562012;R-1002;;2026-10-01;9;;;;\nGAGM52061505;R-1002;Gagnon;2026-11-03;15;;;;",
+            "decision": "Usager pour la ligne 3", "usager": "b5570000-0000-4000-8000-000000000002"
+          },
+          "attendus": {
+            "bilan": "3 ligne(s) : 1 à verser, 0 déjà versée(s), 1 ambiguë(s), 1 rejetée(s).",
+            "motif": "Le profil ISO-SMAF n’est pas un entier de 1 à 14.",
+            "ambigue": "Le NAM et l’identifiant RSIPA ne désignent pas le même usager.",
+            "versees": "2 évaluation(s) versée(s) aux dossiers."
+          },
+          "refus": "Le fichier ne porte aucune évaluation après son en-tête."
+        },
+        {
+          "id": "EF-4.4-4", "titre": "le format de l'export se décrit sans livraison, jamais sans identifiant fiable", "compte": "inscription",
+          "chemin": "/imports-rsipa",
+          "valeurs": { "nam": "No RAMQ", "separateur": "Virgule", "motif": "Export réel reçu de l'organisme" },
+          "attendus": { "enregistre": "Version 1 du format enregistrée.", "enVigueur": "Format en vigueur : Version 1" },
+          "refus": "Indiquez le système source, l’en-tête du jour et du profil, celui du NAM ou de l’identifiant source, et le motif."
+        }
       ]
     },
     {
