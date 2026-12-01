@@ -13,6 +13,7 @@ import ca.vinaitsolution.telesoin.domain.plan.TypeDePlan;
 import ca.vinaitsolution.telesoin.domain.profil.ProfilUtilisateur;
 import ca.vinaitsolution.telesoin.domain.referentiel.Referentiel;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
+import ca.vinaitsolution.telesoin.domain.usager.Usager;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
@@ -56,12 +57,13 @@ public final class AccesAuxPlans {
         return referentiels;
     }
 
-    /** L'usager existe dans l'établissement, et relève de la portée de cette permission. */
-    void exigerLUsager(ContexteAutorisation contexte, String permission, IdentifiantUsager usager) {
-        usagers.parIdentifiant(contexte, usager)
+    /** L'usager existe dans l'établissement, et relève de la portée de cette permission : le voici. */
+    Usager exigerLUsager(ContexteAutorisation contexte, String permission, IdentifiantUsager usager) {
+        Usager lu = usagers.parIdentifiant(contexte, usager)
                 .orElseThrow(() -> new RessourceIntrouvable("refus.application.plan.usager-introuvable",
                         "Usager introuvable."));
         portee.exiger(contexte, permission, usager);
+        return lu;
     }
 
     /** Le plan de cet usager, dans l'établissement du contexte. */

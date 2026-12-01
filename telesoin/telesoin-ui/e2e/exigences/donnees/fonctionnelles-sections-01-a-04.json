@@ -389,7 +389,10 @@
           "attendus": { "rubrique": "Plans d’intervention issus de la demande", "ouvert": "Plan ouvert, version 1 enregistrée." } },
         { "id": "EF-4.2-6", "titre": "le pilotage importe un gabarit de plan après l'aperçu et l'active pour son type, sans développement", "compte": "pilote", "chemin": "/plans-d-intervention",
           "valeurs": {"fichier": "../gabarits-de-plan/pti-oiiq.json", "gabarit": "Plan thérapeutique infirmier (PTI)", "type": "Plan thérapeutique infirmier (PTI)"},
-          "attendus": {"rienDeSeme": "Aucun gabarit importé : chaque type de plan est en forme libre.", "apercu": ["Première version de ce gabarit dans l’établissement.", "Constats de l'évaluation (obligatoire)", "Problème ou besoin prioritaire — texte, obligatoire", "À confirmer par l’organisme"], "importee": "Plan thérapeutique infirmier (PTI) — structure OIIQ — version 1", "active": "Suit « Plan thérapeutique infirmier (PTI) — structure OIIQ », version 1."} }
+          "attendus": {"rienDeSeme": "Aucun gabarit importé : chaque type de plan est en forme libre.", "apercu": ["Première version de ce gabarit dans l’établissement.", "Constats de l'évaluation (obligatoire)", "Problème ou besoin prioritaire — texte, obligatoire", "À confirmer par l’organisme"], "importee": "Plan thérapeutique infirmier (PTI) — structure OIIQ — version 1", "active": "Suit « Plan thérapeutique infirmier (PTI) — structure OIIQ », version 1."} },
+        { "id": "EF-4.2-8", "titre": "le plan se remet à l'usager en PDF, dans la version affichée et la langue choisie", "compte": "intervenant", "chemin": "/plans-d-intervention",
+          "valeurs": { "langue": "English" },
+          "attendus": { "titre": "Remettre le plan à l'usager", "version": "La version 2", "fichier": "plan-d-intervention-v2.pdf", "produit": "Plan produit : plan-d-intervention-v2.pdf." } }
       ]
     },
     {

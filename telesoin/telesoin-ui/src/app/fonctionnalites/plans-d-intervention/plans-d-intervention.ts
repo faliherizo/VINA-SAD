@@ -13,6 +13,7 @@ import { CiblageDesTypesDePlan } from './ciblage-des-types-de-plan';
 import { GabaritsDePlan } from './gabarits-de-plan';
 import { LectureDesRegistres } from './lecture-des-registres';
 import { RegistresDuPlan } from './registres-du-plan';
+import { RemiseDuPlan } from './remise-du-plan';
 import { GabaritDePlan, ServiceGabaritsDePlan, inscriptionsAReviser, selonLaLangue } from './service-gabarits-de-plan';
 import {
   Comparaison,
@@ -73,7 +74,7 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
   selector: 'ts-plans-d-intervention',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [AnnonceDuRefus, CiblageDesTypesDePlan, DateRegionale, FormsModule, GabaritsDePlan, LectureDesRegistres,
-    NgTemplateOutlet, PanneauDeSignature, RegistresDuPlan, RouterLink],
+    NgTemplateOutlet, PanneauDeSignature, RegistresDuPlan, RemiseDuPlan, RouterLink],
   styles: `
     .ts-carte + .ts-carte {
       margin-top: var(--ts-espace-5);
@@ -550,6 +551,7 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
                 type="version-de-plan"
                 [document]="lu.identifiant + '-v' + version.resume.numero"
               />
+              <ts-remise-du-plan [usager]="usager.identifiant" [plan]="lu.identifiant" [version]="version.resume.numero" />
             }
           }
 

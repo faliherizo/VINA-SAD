@@ -428,6 +428,18 @@ class PlanDInterventionTest {
         }
 
         @Test
+        @DisplayName("ADR-0179 : on remet la version désignée, sinon celle en vigueur, sinon la plus récente")
+        void versionARemettre() {
+            troisVersions();
+            LocalDate entreDeuxEtTrois = JOUR.plusDays(15);
+            assertThat(plan.versionARemettre(Optional.empty(), entreDeuxEtTrois).numero()).isEqualTo(2);
+            assertThat(plan.versionARemettre(Optional.of(1), entreDeuxEtTrois).numero()).isEqualTo(1);
+            assertThat(plan.versionARemettre(Optional.empty(), JOUR.minusDays(1)).numero()).isEqualTo(3);
+            assertThatThrownBy(() -> plan.versionARemettre(Optional.of(9), entreDeuxEtTrois))
+                    .isInstanceOf(RessourceIntrouvable.class);
+        }
+
+        @Test
         @DisplayName("comparer deux versions dit ce qui est ajouté, modifié, atteint ou cessé, en mots")
         void comparaison() {
             troisVersions();

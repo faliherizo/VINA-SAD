@@ -438,6 +438,7 @@ GET,/api/plans-d-intervention/usagers/{usager}/demandes-possibles,lecture,SLO-3,
 GET,/api/plans-d-intervention/usagers/{usager}/types-proposes,lecture,SLO-3,plans-d-intervention,identifiants-recenses
 GET,/api/plans-d-intervention/usagers/{usager}/{plan},lecture,SLO-3,plans-d-intervention,identifiants-recenses
 GET,/api/plans-d-intervention/usagers/{usager}/{plan}/comparaison,lecture,SLO-3,plans-d-intervention,identifiants-recenses
+GET,/api/plans-d-intervention/usagers/{usager}/{plan}/remise,lecture,SLO-3,plan-remis,identifiants-recenses
 POST,/api/plans-d-intervention/usagers/{usager}/{plan}/versions,ecriture,SLO-4,plans-d-intervention,donnee-creee-par-le-plan
 GET,/api/plans-d-intervention/usagers/{usager}/{plan}/versions/{numero},lecture,SLO-3,plans-d-intervention,identifiants-recenses
 GET,/api/portail-partenaire,lecture,SLO-3,portail-partenaire,identifiants-recenses

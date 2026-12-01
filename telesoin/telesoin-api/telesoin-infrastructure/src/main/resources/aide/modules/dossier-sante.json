@@ -27,6 +27,10 @@
           "texte": "Sous la version affichée, le panneau « Signature » dit où en est sa signature. L'autrice ou l'auteur de la version la signe : la boîte « Confirmez votre identité » s'ouvre à chaque signature, puis la version est figée par son empreinte. Si la règle de l'établissement l'exige, une autre personne du rôle désigné la cosigne, puis l'approuve; elle peut aussi refuser en donnant un motif. Une version signée ne se modifie plus : on la corrige en révisant le plan."
         },
         {
+          "titre": "Remettre le plan à l'usager",
+          "texte": "Sous la version affichée, « Remettre le plan à l'usager » produit son PDF : choisissez la langue du document (français ou anglais), puis « Produire le PDF à remettre ». Le navigateur enregistre « plan-d-intervention-v<numéro>.pdf » : ouvrez-le pour l'imprimer, ou transmettez-le à l'usager par un moyen sécurisé. Le document dit à qui il est remis, la version, sa situation ce jour-là — une version remplacée ou à venir le dit en toutes lettres —, chaque problématique avec son objectif, ses moyens, ses responsables, son échéance et son état. Les textes saisis sont remis tels qu'ils ont été écrits; la langue choisie ne traduit que ce qui les entoure. Chaque remise est journalisée, l'usager nommé (addenda 1, réponse 19)."
+        },
+        {
           "titre": "En cas de difficulté",
           "texte": "« Une autre version a été enregistrée » : quelqu'un a révisé le plan pendant votre saisie; rouvrez-le avant de recommencer. « … n'engage pas de partenaire » : seul un type intersectoriel (PSI) admet un partenaire. « … est interdisciplinaire » : chaque élément actif d'un PII ou d'un PSI nomme un responsable. Les types et leurs attributs se règlent à l'écran Référentiels (« type-de-plan »)."
         },

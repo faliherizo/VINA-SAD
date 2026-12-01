@@ -319,6 +319,7 @@ http GET /api/plans-d-intervention/usagers/{usager}/demandes-possibles
 http GET /api/plans-d-intervention/usagers/{usager}/types-proposes
 http GET /api/plans-d-intervention/usagers/{usager}/{plan}
 http GET /api/plans-d-intervention/usagers/{usager}/{plan}/comparaison
+http GET /api/plans-d-intervention/usagers/{usager}/{plan}/remise
 http GET /api/plans-d-intervention/usagers/{usager}/{plan}/versions/{numero}
 http GET /api/portail-partenaire
 http GET /api/portail-partenaire/disponibilites
