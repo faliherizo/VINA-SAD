@@ -112,7 +112,8 @@ La restauration (PITR et perte du serveur) et l'immuabilité du coffre sont épr
 |---|---|---|---|
 | Déploiement applicatif | Continu, sans interruption (déploiement progressif) | Notes de version (US-308) | Aucun |
 | Migration de schéma compatible | Continu (migrations en deux temps : ajout puis retrait) | — | Aucun |
-| Maintenance d'infrastructure planifiée | Dimanche 1 h – 5 h (HNE) | 10 jours ouvrables | Exclue si annoncée (à confirmer au Devis) |
+| Maintenance d'infrastructure planifiée — Test/Formation | Dimanche 1 h – 5 h (HNE) | **Au moins 20 jours ouvrables** (Devis 14.8) | Hors SLO-1 (environnement hors production) |
+| Maintenance d'infrastructure planifiée — Production | Dimanche 1 h – 5 h (HNE) | **Au moins 30 jours ouvrables** (Devis 14.8; corrigé le 2026-12-01, était 10) | Exclue si annoncée (articulation avec le préavis de 7 jours civils de 17.1 : QR-32) |
 | Correctif de sécurité urgent | Immédiat | Dès que possible | Comptée |
 
 ## 8.6 Observabilité
