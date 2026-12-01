@@ -54,11 +54,7 @@ public final class PlanRemisEnPdf implements RedactionDuPlanRemis {
 
     @Override
     public Document rediger(PlanARemettre plan) {
-        try {
-            return new Document(new Redaction(plan).rendre(), TYPE_DE_CONTENU);
-        } catch (IOException erreur) {
-            throw new UncheckedIOException("Le plan remis n'a pu être écrit.", erreur);
-        }
+        return new Document(new Redaction(plan).rendre(), TYPE_DE_CONTENU);
     }
 
     /** Une rédaction : le plan, sa langue, ses formats de date, et le document en cours d'écriture. */
@@ -87,10 +83,15 @@ public final class PlanRemisEnPdf implements RedactionDuPlanRemis {
             this.texte = new Font(police, 10.5f);
         }
 
-        byte[] rendre() throws IOException {
+        /** Le document écrit en mémoire : seul le profil sRGB, s'il était illisible, ferait échouer l'écriture. */
+        byte[] rendre() {
             ByteArrayOutputStream octets = new ByteArrayOutputStream();
-            DocumentPdfA.ouvrir(document, octets, new DocumentPdfA.Identification(libelle("titre", Map.of()),
-                    plan.remise().par(), plan.remise().le()));
+            try {
+                DocumentPdfA.ouvrir(document, octets, new DocumentPdfA.Identification(libelle("titre", Map.of()),
+                        plan.remise().par(), plan.remise().le()));
+            } catch (IOException erreur) {
+                throw new UncheckedIOException("Le plan remis n'a pu être écrit.", erreur);
+            }
             entete();
             elements();
             pied();
