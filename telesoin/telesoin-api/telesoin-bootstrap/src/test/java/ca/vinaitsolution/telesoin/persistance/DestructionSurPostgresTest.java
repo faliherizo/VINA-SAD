@@ -309,7 +309,7 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                 .as("la structure n'est pas une donnée de l'usager").isEqualTo(2);
         for (String table : java.util.List.of("fiche_usager", "fiche_usager_adresse", "fiche_usager_personne_ressource",
                 "fiche_usager_identifiant_source", "fiche_usager_version", "fiche_usager_changement",
-                "consigne_securite", "milieu_de_vie", "heures_autorisees")) {
+                "consigne_securite", "milieu_de_vie", "heures_autorisees", "evaluation_rsipa")) {
             assertThat(lignes(table, "usager_id", vise)).as("fiche SAD détruite, verrous en ajout seul compris : " + table)
                     .isZero();
             assertThat(lignes(table, "usager_id", garde)).as("celle d'un autre usager reste : " + table).isOne();
@@ -329,6 +329,8 @@ class DestructionSurPostgresTest extends SurPostgresReel {
         assertThat(lignes("dictionnaire_correspondance", "etablissement", ici.code())).isEqualTo(2);
         assertThat(lignes("cible_indicateur", "etablissement", ici.code()))
                 .as("une cible ne nomme aucun usager : la destruction ciblée la laisse").isEqualTo(2);
+        assertThat(lignes("format_import_rsipa", "etablissement", ici.code()))
+                .as("un format d'import ne nomme aucun usager : la destruction ciblée le laisse").isEqualTo(2);
         for (String table : java.util.List.of("plan_intervention", "plan_intervention_version",
                 "plan_intervention_element", "plan_intervention_responsable")) {
             assertThat(lignes(table, "usager_id", vise)).as("plan détruit, verrous en ajout seul compris : " + table)
@@ -704,6 +706,9 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         // Addenda 1, Q27 (214, ADR-0174) : heures autorisées en allocation directe, effacées avec
                         // l'usager ou l'établissement.
                         "heures_autorisees",
+                        // Addenda 1, Q13 (220, ADR-0177) : évaluations du RSIPA versées, effacées avec l'usager ou
+                        // l'établissement; versions du format d'import, avec l'établissement seul.
+                        "evaluation_rsipa", "format_import_rsipa",
                         // Lot 10 (075) : consentements par finalité, en ajout seul.
                         "consentement_finalite",
                         // Lot C1 (076) : historiques des demandes et orientations, effacés avec l'usager ou l'établissement.

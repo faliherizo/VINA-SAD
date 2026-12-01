@@ -382,6 +382,16 @@ class ListesMetierArchitectureTest {
                     + "plafond du calendrier : non une liste de l'établissement (ADR-0174)"),
             Map.entry("usager/HistoriqueDesAutorisationsDHeures.Etat", "états qu'une autorisation d'heures reçoit du "
                     + "calcul, un jour donné : à venir, en vigueur, échue, remplacée (ADR-0174)"),
+            Map.entry("usager/ChampRsipa", "renseignements que la lecture d'un fichier du RSIPA sait lire, au code; leurs "
+                    + "colonnes sont nommées par l'établissement (ADR-0177)"),
+            Map.entry("usager/EncodageRsipa", "encodages que la lecture d'un fichier du RSIPA décode (ADR-0177)"),
+            Map.entry("usager/SeparateurRsipa", "séparateurs que la lecture d'un fichier du RSIPA découpe (ADR-0177)"),
+            Map.entry("usager/EcritureDesDatesRsipa", "écritures de jour que la lecture d'un fichier du RSIPA connaît, "
+                    + "sans motif libre (ADR-0177)"),
+            Map.entry("usager/MotifRsipa", "motifs qu'une ligne d'un fichier du RSIPA reçoit de la lecture ou de "
+                    + "l'appariement, au code (ADR-0177)"),
+            Map.entry("usager/IssueRsipa.Nature", "issues qu'une ligne d'un fichier du RSIPA reçoit du calcul : à verser, "
+                    + "déjà versée, ambiguë, rejetée (ADR-0177)"),
             Map.entry("interfacage/FaitICLSC.Nature", "natures de statistique que l'addenda 1 fixe (Q23) : "
                     + "intervention ou correction, que le message HL7 porte (ADR-0170)"),
             Map.entry("interfacage/FaitICLSC.TypeDIntervention", "directe ou indirecte, que l'addenda 1 nomme (Q23); "

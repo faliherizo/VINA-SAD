@@ -58,6 +58,7 @@ ecran WEB /gouvernance-ia
 ecran WEB /horaire-des-rappels
 ecran WEB /horaires
 ecran WEB /import-de-demarrage
+ecran WEB /imports-rsipa
 ecran WEB /integration
 ecran WEB /interfaces
 ecran WEB /interpretations
@@ -365,12 +366,14 @@ http GET /api/registre-usagers/doublons
 http GET /api/registre-usagers/import/format
 http GET /api/registre-usagers/rattachements
 http GET /api/registre-usagers/recherche
+http GET /api/registre-usagers/rsipa/format
 http GET /api/registre-usagers/{identifiant}
 http GET /api/registre-usagers/{identifiant}/consentements-par-finalite
 http GET /api/registre-usagers/{identifiant}/consignes-de-securite
 http GET /api/registre-usagers/{identifiant}/dossier/chronologie
 http GET /api/registre-usagers/{identifiant}/dossier/export
 http GET /api/registre-usagers/{identifiant}/dossier/historique
+http GET /api/registre-usagers/{identifiant}/evaluations-rsipa
 http GET /api/registre-usagers/{identifiant}/fiche
 http GET /api/registre-usagers/{identifiant}/fiche/historique
 http GET /api/registre-usagers/{identifiant}/heures-autorisees
@@ -656,6 +659,9 @@ http POST /api/registre-usagers/doublons/{doublon}/fusion
 http POST /api/registre-usagers/import
 http POST /api/registre-usagers/index-patient/recherche
 http POST /api/registre-usagers/index-patient/retenue
+http POST /api/registre-usagers/rsipa/essais
+http POST /api/registre-usagers/rsipa/format
+http POST /api/registre-usagers/rsipa/versements
 http POST /api/registre-usagers/{identifiant}/consentements-par-finalite
 http POST /api/registre-usagers/{identifiant}/consignes-de-securite
 http POST /api/registre-usagers/{identifiant}/consignes-de-securite/{consigne}/retrait

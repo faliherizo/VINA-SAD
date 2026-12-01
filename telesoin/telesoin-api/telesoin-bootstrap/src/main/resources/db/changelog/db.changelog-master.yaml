@@ -356,3 +356,5 @@ databaseChangeLog:
       file: db/changelog/214-heures-autorisees-ces-aad.sql
   - include:
       file: db/changelog/216-cibles-des-indicateurs-d-attente.sql
+  - include:
+      file: db/changelog/220-evaluations-du-rsipa.sql

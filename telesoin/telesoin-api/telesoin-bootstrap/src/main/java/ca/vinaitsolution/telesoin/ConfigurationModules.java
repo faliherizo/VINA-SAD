@@ -269,7 +269,9 @@ public class ConfigurationModules {
                         // Lot B4 (critère 3.8, ADR-0054) : l'export complet du dossier, sous sa propre permission.
                         "dossier.exporter",
                         // Lot J3 (critère 19.7, ADR-0065) : la file des doublons d'usagers.
-                        "doublons.gerer")
+                        "doublons.gerer",
+                        // Addenda 1, Q13 (ADR-0177) : l'import des évaluations du RSIPA d'un fichier CSV.
+                        "rsipa.importer")
                 .avecReferentiels("type-de-beneficiaire", ReferentielsDeLaFiche.LANGUE,
                         ReferentielsDeLaFiche.TYPE_D_ADRESSE, ReferentielsDeLaFiche.LIEN_AVEC_L_USAGER,
                         ReferentielsDeLaFiche.ROLE_DE_PERSONNE_RESSOURCE, ReferentielsDeLaFiche.SYSTEME_SOURCE,

@@ -5,7 +5,10 @@ import ca.vinaitsolution.telesoin.application.usager.ConsignesEnVigueurDeLaFiche
 import ca.vinaitsolution.telesoin.application.usager.ConsignesExigeantDeuxIntervenantsDeLaFiche;
 import ca.vinaitsolution.telesoin.application.usager.GererLaFicheUsager;
 import ca.vinaitsolution.telesoin.application.usager.GererLeMilieuDeVie;
+import ca.vinaitsolution.telesoin.application.usager.ConsulterLesEvaluationsRsipa;
+import ca.vinaitsolution.telesoin.application.usager.GererLeFormatRsipa;
 import ca.vinaitsolution.telesoin.application.usager.GererLesHeuresAutorisees;
+import ca.vinaitsolution.telesoin.application.usager.ImporterLesEvaluationsRsipa;
 import ca.vinaitsolution.telesoin.application.usager.MilieuxDeVieEnVigueurDeLaFiche;
 import ca.vinaitsolution.telesoin.application.usager.GererLesConsignesDeSecurite;
 import ca.vinaitsolution.telesoin.application.usager.RechercherDesUsagers;
@@ -13,6 +16,9 @@ import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.usager.ConsignesEnVigueur;
 import ca.vinaitsolution.telesoin.domain.usager.ConsignesExigeantDeuxIntervenants;
 import ca.vinaitsolution.telesoin.domain.usager.DepotAutorisationsDHeures;
+import ca.vinaitsolution.telesoin.domain.usager.DepotEvaluationsRsipa;
+import ca.vinaitsolution.telesoin.domain.usager.DepotFormatsRsipa;
+import ca.vinaitsolution.telesoin.domain.usager.RepertoireRsipaDesUsagers;
 import ca.vinaitsolution.telesoin.domain.usager.DepotConsignesDeSecurite;
 import ca.vinaitsolution.telesoin.domain.usager.DepotFichesUsager;
 import ca.vinaitsolution.telesoin.domain.usager.DepotHistoriqueDeLaFiche;
@@ -27,7 +33,7 @@ import org.springframework.context.annotation.Configuration;
 /**
  * Fiche usager SAD (lot B1 : critères 3.2 à 3.5 du Devis, ADR-0026) : fiche synthèse et son
  * historique, recherche multicritère, consignes de sécurité, milieu de vie (ADR-0172), heures autorisées en
- * allocation directe (ADR-0174).
+ * allocation directe (ADR-0174), évaluations du RSIPA lues d'un fichier CSV (ADR-0177).
  */
 @Configuration
 public class ConfigurationFicheUsager {
@@ -107,5 +113,28 @@ public class ConfigurationFicheUsager {
                                                              CalendrierDesEtablissements calendrier) {
         return new GererLesHeuresAutorisees(new GererLesHeuresAutorisees.Sources(usagers, autorisations,
                 referentiels), calendrier, UUID::randomUUID);
+    }
+
+    /** Le format d'import des évaluations du RSIPA de l'établissement (addenda 1, Q13; ADR-0177). */
+    @Bean
+    public GererLeFormatRsipa gererLeFormatRsipa(DepotFormatsRsipa formats, CalendrierDesEtablissements calendrier) {
+        return new GererLeFormatRsipa(formats, calendrier);
+    }
+
+    /** L'essai à blanc et le versement d'un fichier exporté du RSIPA (addenda 1, Q13; ADR-0177). */
+    @Bean
+    public ImporterLesEvaluationsRsipa importerLesEvaluationsRsipa(DepotFormatsRsipa formats,
+                                                                   DepotEvaluationsRsipa evaluations,
+                                                                   RepertoireRsipaDesUsagers repertoire,
+                                                                   CalendrierDesEtablissements calendrier) {
+        return new ImporterLesEvaluationsRsipa(new ImporterLesEvaluationsRsipa.Sources(formats, evaluations,
+                repertoire), calendrier, UUID::randomUUID);
+    }
+
+    /** Les évaluations du RSIPA versées au dossier, avec leur provenance (addenda 1, Q13; ADR-0177). */
+    @Bean
+    public ConsulterLesEvaluationsRsipa consulterLesEvaluationsRsipa(DepotUsagers usagers,
+                                                                     DepotEvaluationsRsipa evaluations) {
+        return new ConsulterLesEvaluationsRsipa(usagers, evaluations);
     }
 }

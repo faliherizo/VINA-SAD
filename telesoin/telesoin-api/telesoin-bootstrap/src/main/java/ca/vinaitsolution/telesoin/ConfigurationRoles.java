@@ -262,6 +262,9 @@ public class ConfigurationRoles {
                         DEMANDER_DU_SOUTIEN)),
                 de(ROLE_TS_INSCRIPTION, "Inscription", true, avec(MON_HORAIRE, PROFIL, USAGERS_CONSULTER,
                         "usager.usagers.inscrire", "usager.doublons.gerer",
+                        // Addenda 1, Q13 (ADR-0177) : l'import des évaluations du RSIPA, par ceux qui tiennent le
+                        // registre et voient déjà les NAM qu'un essai montre.
+                        "usager.rsipa.importer",
                         DEMANDES_CONSULTER, DEMANDES_RECEVOIR, LISTES_CONSULTER,
                         FICHES_CONSULTER, FICHES_MODIFIER, CONSIGNES_CONSULTER,
                         CONSENTEMENTS_GERER, CONSENTEMENTS_CONSULTER, "telesurveillance.cohorte.consulter",
