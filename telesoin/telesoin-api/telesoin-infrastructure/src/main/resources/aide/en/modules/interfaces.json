@@ -20,7 +20,7 @@
         },
         {
           "titre": "Transmission to I-CLSC",
-          "texte": "The outgoing “iclsc” feed carries the batches transmitted each night to I-CLSC: openings, statuses, assignments and closures of requests, interventions carried out and their corrections, for patients who carry their I-CLSC identifier. Each fact is sent only once. A batch that could not be filed remains in error, stored: it is filed again on the next run, or with “Resume”."
+          "texte": "The outgoing “iclsc” feed carries the statistics transmitted to I-CLSC as HL7 v2 messages, every fifteen minutes, to the Mirth integration engine: direct or indirect home support interventions carried out by an assigned care provider, and their approved corrections, for patients who carry their I-CLSC identifier. Creating a request produces none. Each statistic is sent only once. If the engine does not answer, the messages are sent by fallback file. A message that was refused or could not be sent remains in error, stored: it is sent again on the next run, or with “Resume”. An offered service marked outside home support in the reference lists is not transmitted."
         },
         {
           "titre": "Read the content",

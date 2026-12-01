@@ -5,10 +5,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import ca.vinaitsolution.telesoin.application.doubles.ContinuiteEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.InterfacesEnMemoire;
 import ca.vinaitsolution.telesoin.application.interfacage.TransmettreAICLSC;
+import ca.vinaitsolution.telesoin.domain.interfacage.CodeDAccuse;
 import ca.vinaitsolution.telesoin.domain.interfacage.DepotDeFichiers;
+import ca.vinaitsolution.telesoin.domain.interfacage.EmetteurHl7;
 import ca.vinaitsolution.telesoin.domain.interfacage.FaitICLSC;
-import ca.vinaitsolution.telesoin.domain.interfacage.LotICLSC;
-import ca.vinaitsolution.telesoin.domain.interfacage.MessageDInterface;
+import ca.vinaitsolution.telesoin.domain.interfacage.GabaritHl7ICLSC;
+import ca.vinaitsolution.telesoin.domain.interfacage.MessageHl7;
 import ca.vinaitsolution.telesoin.domain.interfacage.SourcesICLSC;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import io.cucumber.java.fr.Alors;
@@ -17,25 +19,32 @@ import io.cucumber.java.fr.Quand;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
-/** Étapes de « Transmission à I-CLSC » (US-409, CE-08 et CE-09), avec des doubles en mémoire (ADR-0064). */
+/**
+ * Étapes de « Statistiques à I-CLSC en HL7 v2.x vers Mirth, repli par fichier » (US-554, CE-01 à CE-04), avec des
+ * doubles en mémoire : l'engin Mirth et le serveur de fichiers sont simulés, aucun système réel n'est joint.
+ */
 public class EtapesDeLaTransmissionICLSC {
 
     private static final IdentifiantEtablissement ICI = IdentifiantEtablissement.capitaleNationale();
     private static final Instant MAINTENANT = Instant.parse("2027-03-02T07:30:00Z");
 
     private final List<FaitICLSC> faits = new ArrayList<>();
-    private final Map<String, UUID> reserves = new HashMap<>();
+    private final Map<String, String> reserves = new HashMap<>();
     private final Map<String, byte[]> deposes = new LinkedHashMap<>();
+    private final List<String> recusParLEngin = new ArrayList<>();
     private final InterfacesEnMemoire.Messages journal = new InterfacesEnMemoire.Messages();
-    private boolean injoignable;
+    private Optional<CodeDAccuse> accuse = Optional.of(CodeDAccuse.AA);
+    private boolean depotInjoignable;
     private String identifiant;
     private TransmettreAICLSC.Bilan bilan;
     private final TransmettreAICLSC transmettre = new TransmettreAICLSC(new TransmettreAICLSC.Sorties(
@@ -46,15 +55,26 @@ public class EtapesDeLaTransmissionICLSC {
                 }
 
                 @Override
-                public void reserver(LotICLSC lot, UUID message) {
-                    lot.faits().forEach(fait -> reserves.put(fait.cle(), message));
+                public void reserver(IdentifiantEtablissement etablissement, FaitICLSC fait, String controle,
+                                     UUID message) {
+                    reserves.put(fait.cle(), controle);
                 }
-            }, depot(), journal, new InterfacesEnMemoire.Chiffrement()), new ContinuiteEnMemoire.Transaction(),
-            Clock.fixed(MAINTENANT, ZoneOffset.UTC), UUID::randomUUID);
+            }, engin(), depot(), journal, new InterfacesEnMemoire.Chiffrement()), new TransmettreAICLSC.Reglage(
+            GabaritHl7ICLSC.hypotheseParDefaut(), etablissement -> ZoneId.of("America/Toronto"), UUID::randomUUID),
+            new ContinuiteEnMemoire.Transaction(), Clock.fixed(MAINTENANT, ZoneOffset.UTC));
+
+    private EmetteurHl7 engin() {
+        return message -> {
+            CodeDAccuse code = accuse.orElseThrow(() -> new IllegalStateException("engin muet"));
+            recusParLEngin.add(message);
+            return "MSH|^~\\&|MIRTH|ICLSC|TELESOIN|SQ-CN|20270302||ACK|A1|P|2.5\rMSA|" + code + "|"
+                    + MessageHl7.analyser(message).exiger("MSH").champ(10) + "|FT1-7 inconnu\r";
+        };
+    }
 
     private DepotDeFichiers depot() {
         return (nom, contenu) -> {
-            if (injoignable) {
+            if (depotInjoignable) {
                 throw new IllegalStateException("serveur injoignable");
             }
             deposes.put(nom, contenu);
@@ -66,17 +86,30 @@ public class EtapesDeLaTransmissionICLSC {
         identifiant = iclsc;
     }
 
-    @Etantdonné("l'ouverture d'une demande et une intervention réalisée de Louise")
-    public void faits() {
-        faits.add(new FaitICLSC("DEM-EVT:1", FaitICLSC.Nature.OUVERTURE, identifiant, UUID.randomUUID(),
-                MAINTENANT.minusSeconds(86_400), "SOINS_INFIRMIERS", "NOUVELLE"));
-        faits.add(new FaitICLSC("SRV-VER:1", FaitICLSC.Nature.INTERVENTION, identifiant, UUID.randomUUID(),
-                MAINTENANT.minusSeconds(3600), "SOINS_INFIRMIERS", "REALISE:45"));
+    @Etantdonné("une intervention directe réalisée de Louise par {string}, et sa correction approuvée")
+    public void faits(String intervenant) {
+        UUID rendu = UUID.randomUUID();
+        FaitICLSC.Prestation prestation = new FaitICLSC.Prestation(FaitICLSC.TypeDIntervention.DIRECTE, intervenant,
+                "REALISE", 45);
+        faits.add(new FaitICLSC("SRV-VER:1", FaitICLSC.Nature.INTERVENTION, identifiant, rendu,
+                MAINTENANT.minusSeconds(86_400), "SOINS_INFIRMIERS", prestation));
+        faits.add(new FaitICLSC("SRV-VER:2", FaitICLSC.Nature.CORRECTION, identifiant, rendu,
+                MAINTENANT.minusSeconds(86_400), "SOINS_INFIRMIERS", prestation));
     }
 
-    @Etantdonné("le serveur de dépôt injoignable")
-    public void injoignable() {
-        injoignable = true;
+    @Etantdonné("l'engin d'intégration muet")
+    public void enginMuet() {
+        accuse = Optional.empty();
+    }
+
+    @Etantdonné("l'engin d'intégration qui refuse en {string}")
+    public void enginQuiRefuse(String code) {
+        accuse = Optional.of(CodeDAccuse.valueOf(code));
+    }
+
+    @Etantdonné("le serveur de fichiers injoignable")
+    public void depotInjoignable() {
+        depotInjoignable = true;
     }
 
     @Quand("la transmission à I-CLSC passe")
@@ -84,32 +117,59 @@ public class EtapesDeLaTransmissionICLSC {
         bilan = transmettre.executer(ICI);
     }
 
-    @Quand("le serveur de dépôt revient et la transmission à I-CLSC passe")
+    @Quand("l'engin revient et la transmission à I-CLSC passe")
     public void revient() {
-        injoignable = false;
+        accuse = Optional.of(CodeDAccuse.AA);
         passe();
     }
 
-    @Alors("un lot TSI1 déposé porte {int} faits sous {string}")
-    public void lotDepose(int nombre, String iclsc) {
-        assertThat(deposes).hasSize(1);
-        String contenu = new String(deposes.values().iterator().next(), StandardCharsets.UTF_8);
-        assertThat(contenu).startsWith("EN|TSI1|").contains("FIN|" + nombre + "|");
-        assertThat(contenu.lines().filter(ligne -> ligne.startsWith("FA|")))
-                .hasSize(nombre).allMatch(ligne -> ligne.contains("|" + iclsc + "|"));
+    @Alors("l'engin a reçu {int} messages {string} en version {string} sous {string}")
+    public void recus(int nombre, String type, String version, String iclsc) {
+        assertThat(recusParLEngin).hasSize(nombre).allSatisfy(texte -> {
+            MessageHl7 message = MessageHl7.analyser(texte);
+            assertThat(message.exiger("MSH").brut(9)).isEqualTo(type);
+            assertThat(message.exiger("MSH").champ(12)).isEqualTo(version);
+            assertThat(message.exiger("PID").champ(3)).isEqualTo(iclsc);
+        });
     }
 
-    @Alors("le lot est {string} au journal d'interface")
+    @Alors("les transactions sont {string} puis {string}")
+    public void transactions(String premiere, String seconde) {
+        assertThat(recusParLEngin).extracting(texte -> MessageHl7.analyser(texte).exiger("FT1"))
+                .extracting(segment -> segment.champ(6)).containsExactly(premiere, seconde);
+    }
+
+    @Alors("les messages sont {string} au journal d'interface")
     public void statut(String statut) {
-        assertThat(journal.messages.values()).singleElement()
-                .extracting(lot -> lot.statut().name()).isEqualTo(statut);
+        assertThat(journal.messages.values()).isNotEmpty()
+                .allSatisfy(message -> assertThat(message.statut().name()).isEqualTo(statut));
     }
 
-    @Alors("un second passage ne dépose rien")
+    @Alors("un second passage n'envoie rien")
     public void secondPassage() {
+        int avant = recusParLEngin.size();
         passe();
-        assertThat(bilan).isEqualTo(new TransmettreAICLSC.Bilan(0, 0));
+        assertThat(bilan).isEqualTo(new TransmettreAICLSC.Bilan(0, 0, 0));
+        assertThat(recusParLEngin).hasSize(avant);
+    }
+
+    @Alors("aucun fichier n'est déposé")
+    public void aucunFichier() {
+        assertThat(deposes).isEmpty();
+    }
+
+    @Alors("l'engin n'a reçu aucun message")
+    public void aucunMessage() {
+        assertThat(recusParLEngin).isEmpty();
+    }
+
+    @Alors("un fichier de lot HL7 déposé porte {int} messages")
+    public void fichier(int nombre) {
         assertThat(deposes).hasSize(1);
-        assertThat(journal.messages.values()).extracting(MessageDInterface::flux).containsExactly("iclsc");
+        assertThat(deposes.keySet().iterator().next()).endsWith(".hl7");
+        String contenu = new String(deposes.values().iterator().next(), StandardCharsets.UTF_8);
+        assertThat(contenu).startsWith("FHS|").contains("\rBTS|" + nombre + "\r").endsWith("FTS|1\r");
+        assertThat(contenu.split("\r")).filteredOn(segment -> segment.startsWith("MSH|")).hasSize(nombre);
+        assertThat(bilan.parFichier()).isEqualTo(nombre);
     }
 }

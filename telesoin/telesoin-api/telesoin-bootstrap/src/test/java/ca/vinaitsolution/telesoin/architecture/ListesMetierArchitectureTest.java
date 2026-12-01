@@ -359,8 +359,10 @@ class ListesMetierArchitectureTest {
             Map.entry("usager/DoublonDUsagers.Origine", "origines d'un doublon que le code reconnaît : messages A40, A24 "
                     + "ou rapprochement (ADR-0065)"),
             Map.entry("usager/DoublonDUsagers.Etat", "états d'un doublon que ses gestes produisent (ADR-0065)"),
-            Map.entry("interfacage/FaitICLSC.Nature", "natures de fait que le format de transmission à I-CLSC porte "
-                    + "(ADR-0064)"),
+            Map.entry("interfacage/FaitICLSC.Nature", "natures de statistique que l'addenda 1 fixe (Q23) : "
+                    + "intervention ou correction, que le message HL7 porte (ADR-0170)"),
+            Map.entry("interfacage/FaitICLSC.TypeDIntervention", "directe ou indirecte, que l'addenda 1 nomme (Q23); "
+                    + "l'attribut « direct » du mode d'intervention, référentiel de l'établissement, en décide (ADR-0170)"),
             Map.entry("interfacage/NatureDeSituation", "changements de situation que le Devis nomme (critère 5.4); les "
                     + "codes qui les lisent sont des paramètres de l'établissement (ADR-0063)"),
             Map.entry("interfacage/FaitRecuDICLSC.Nature", "natures de fait que le format de réception d'I-CLSC porte "

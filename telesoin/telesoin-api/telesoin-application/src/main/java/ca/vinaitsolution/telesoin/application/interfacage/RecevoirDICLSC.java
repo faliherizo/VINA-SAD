@@ -8,7 +8,6 @@ import ca.vinaitsolution.telesoin.domain.interfacage.DepotMessagesDInterface;
 import ca.vinaitsolution.telesoin.domain.interfacage.DirectionDeMessage;
 import ca.vinaitsolution.telesoin.domain.interfacage.FaitICLSCPropose;
 import ca.vinaitsolution.telesoin.domain.interfacage.FaitRecuDICLSC;
-import ca.vinaitsolution.telesoin.domain.interfacage.LotICLSC;
 import ca.vinaitsolution.telesoin.domain.interfacage.LotRecuDICLSC;
 import ca.vinaitsolution.telesoin.domain.interfacage.MessageDInterface;
 import ca.vinaitsolution.telesoin.domain.interfacage.MessageDInterface.Traitement;
@@ -118,7 +117,7 @@ public class RecevoirDICLSC implements SuivreLesInterfaces.RepriseSortante {
         return entrees.transaction().executer(() -> {
             Issue issue = traiter(contexte, contenu, identifiant, recu);
             entrees.journal().consigner(new MessageDInterface(identifiant, contexte.etablissement(), FLUX,
-                    DirectionDeMessage.ENTRANT, new MessageDInterface.Provenance(SOURCE, TYPE, numero, LotICLSC.FORMAT,
+                    DirectionDeMessage.ENTRANT, new MessageDInterface.Provenance(SOURCE, TYPE, numero, LotRecuDICLSC.FORMAT,
                     issue.genereLe()), recu, empreinte, List.of(issue.traitement(MoteurHl7.SYSTEME, recu))),
                     entrees.chiffrement().chiffrer(contexte.etablissement(), contenu));
             return issue.proposes();

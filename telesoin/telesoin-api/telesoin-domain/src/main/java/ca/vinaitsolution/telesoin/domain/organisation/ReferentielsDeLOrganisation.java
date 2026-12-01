@@ -20,6 +20,12 @@ public final class ReferentielsDeLOrganisation {
     /** Services offerts par une unité : soins infirmiers, aide à domicile… */
     public static final String SERVICE_OFFERT = "service-offert";
 
+    /**
+     * Attribut booléen du service offert, vrai par défaut : faux, le service n'est pas une prestation du SAD et ses
+     * interventions ne produisent pas de statistique pour I-CLSC (addenda 1, Q22; ADR-0170).
+     */
+    public static final String ATTRIBUT_PRESTATION_SAD = "prestationSad";
+
     /** Types d'unité administrative : CLSC, point de service, port d'attache. */
     public static final String TYPE_D_UNITE = "type-d-unite-administrative";
 

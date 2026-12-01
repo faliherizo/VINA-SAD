@@ -3,9 +3,12 @@ package ca.vinaitsolution.telesoin.domain.interfacage;
 import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.List;
 
 /**
@@ -16,6 +19,9 @@ import java.util.List;
  */
 public record LotRecuDICLSC(String numero, String etablissement, Instant genereLe, List<FaitRecuDICLSC> faits,
                             List<LigneRefusee> refusees) {
+
+    /** Le format d'hypothèse des lots déposés par I-CLSC, versionné (QR-24). */
+    public static final String FORMAT = "TSI1";
 
     /** Une ligne de fait refusée : son numéro dans le fichier, et ce qui ne va pas. */
     public record LigneRefusee(int ligne, String motif) {
@@ -31,7 +37,7 @@ public record LotRecuDICLSC(String numero, String etablissement, Instant genereL
         String[] lignes = new String(contenu, StandardCharsets.UTF_8).split("\r?\n");
         String[] entete = lignes[0].split("\\|", -1);
         if (lignes.length < 2 || entete.length != 6 || !"EN".equals(entete[0])
-                || !LotICLSC.FORMAT.equals(entete[1]) || entete[3].isBlank()) {
+                || !FORMAT.equals(entete[1]) || entete[3].isBlank()) {
             throw RefusHl7.rejet(CodeDErreurHl7.SEQUENCE_DE_SEGMENTS, "EN",
                     "L'en-tête doit être EN|TSI1|établissement|numéro|instant|nombre.");
         }
@@ -43,7 +49,7 @@ public record LotRecuDICLSC(String numero, String etablissement, Instant genereL
         int nombre = lignes.length - 2;
         if (fin.length != 3 || !"FIN".equals(fin[0]) || !String.valueOf(nombre).equals(fin[1])
                 || !String.valueOf(nombre).equals(entete[5])
-                || !LotICLSC.empreinte("SHA-256", corps.toString()).equals(fin[2])) {
+                || !empreinte("SHA-256", corps.toString()).equals(fin[2])) {
             throw RefusHl7.rejet(CodeDErreurHl7.TYPE_DE_DONNEE, "FIN",
                     "Le nombre de faits ou l'empreinte de la fin ne concordent pas : le lot est incomplet ou altéré.");
         }
@@ -76,6 +82,19 @@ public record LotRecuDICLSC(String numero, String etablissement, Instant genereL
             return Instant.parse(valeur);
         } catch (DateTimeParseException illisible) {
             throw RefusHl7.rejet(CodeDErreurHl7.TYPE_DE_DONNEE, "EN", "L'instant de l'en-tête est illisible.");
+        }
+    }
+
+    /**
+     * Condensat hexadécimal par l'algorithme nommé — un paramètre, comme dans {@code EmpreinteDuContenu}, pour que le
+     * rattrapage qu'impose {@code MessageDigest.getInstance} soit atteint par un essai.
+     */
+    static String empreinte(String algorithme, String corps) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance(algorithme)
+                    .digest(corps.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException absente) {
+            throw new IllegalStateException("L'algorithme « " + algorithme + " » devrait être disponible.", absente);
         }
     }
 }

@@ -24,9 +24,17 @@ class ReceptionICLSCTest {
         for (String fait : faits) {
             corps.append(fait).append('\n');
         }
-        String empreinte = LotICLSC.empreinte("SHA-256", corps.toString());
+        String empreinte = LotRecuDICLSC.empreinte("SHA-256", corps.toString());
         return (entete + "\n" + corps + (fin == null ? "FIN|" + faits.length + "|" + empreinte : fin) + "\n")
                 .getBytes(StandardCharsets.UTF_8);
+    }
+
+    @Test
+    @DisplayName("un algorithme d'empreinte absent est une erreur de la plateforme, non un lot fautif")
+    void algorithmeAbsent() {
+        assertThat(LotRecuDICLSC.FORMAT).isEqualTo("TSI1");
+        assertThatThrownBy(() -> LotRecuDICLSC.empreinte("SHA-0", "x")).isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("SHA-0");
     }
 
     @Test
