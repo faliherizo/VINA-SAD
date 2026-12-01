@@ -861,6 +861,18 @@
     },
     "type": "object"
    },
+   "CommandeFichierRsipa": {
+    "properties": {
+     "contenu": {
+      "format": "byte",
+      "type": "string"
+     },
+     "nom": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
    "CommandeFin": {
     "properties": {
      "fin": {
@@ -883,6 +895,73 @@
      },
      "prestataire": {
       "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "CommandeFormatRsipa": {
+    "properties": {
+     "colonnes": {
+      "properties": {
+       "DATE_EVALUATION": {
+        "type": "string"
+       },
+       "IDENTIFIANT_SOURCE": {
+        "type": "string"
+       },
+       "NAM": {
+        "type": "string"
+       },
+       "NOM": {
+        "type": "string"
+       },
+       "NUMERO_EVALUATION": {
+        "type": "string"
+       },
+       "PROFIL_ISO_SMAF": {
+        "type": "string"
+       },
+       "SCORE_SMAF": {
+        "type": "string"
+       },
+       "SOMMAIRE_OEMC": {
+        "type": "string"
+       },
+       "TYPE_EVALUATION": {
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "dates": {
+      "enum": [
+       "AAAA_MM_JJ",
+       "JJ_MM_AAAA"
+      ],
+      "type": "string"
+     },
+     "encodage": {
+      "enum": [
+       "UTF_8",
+       "WINDOWS_1252",
+       "ISO_8859_1"
+      ],
+      "type": "string"
+     },
+     "motif": {
+      "type": "string"
+     },
+     "separateur": {
+      "enum": [
+       "POINT_VIRGULE",
+       "VIRGULE",
+       "TABULATION",
+       "BARRE_VERTICALE"
+      ],
+      "type": "string"
+     },
+     "systemeSource": {
       "type": "string"
      }
     },
@@ -1368,6 +1447,24 @@
     },
     "type": "object"
    },
+   "CommandeVersementRsipa": {
+    "properties": {
+     "contenu": {
+      "format": "byte",
+      "type": "string"
+     },
+     "decisions": {
+      "items": {
+       "$ref": "#/components/schemas/DecisionRsipa"
+      },
+      "type": "array"
+     },
+     "nom": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
    "Commentaire": {
     "properties": {
      "interne": {
@@ -1461,6 +1558,35 @@
        "$ref": "#/components/schemas/VueUsager"
       },
       "type": "array"
+     }
+    },
+    "type": "object"
+   },
+   "ComptesRsipa": {
+    "properties": {
+     "aVerser": {
+      "format": "int64",
+      "type": "integer"
+     },
+     "ambigues": {
+      "format": "int64",
+      "type": "integer"
+     },
+     "dejaVersees": {
+      "format": "int64",
+      "type": "integer"
+     },
+     "lignes": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "rejetees": {
+      "format": "int64",
+      "type": "integer"
+     },
+     "versees": {
+      "format": "int64",
+      "type": "integer"
      }
     },
     "type": "object"
@@ -1697,6 +1823,19 @@
       "type": "boolean"
      },
      "usager": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "DecisionRsipa": {
+    "properties": {
+     "ligne": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "usager": {
+      "format": "uuid",
       "type": "string"
      }
     },
@@ -4957,6 +5096,25 @@
     },
     "type": "object"
    },
+   "EvaluationLueRsipa": {
+    "properties": {
+     "evalueeLe": {
+      "format": "date",
+      "type": "string"
+     },
+     "profil": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "score": {
+      "type": "number"
+     },
+     "type": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
    "Fait": {
     "properties": {
      "auteur": {
@@ -5326,6 +5484,60 @@
      },
      "raison": {
       "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "LigneDuRapportRsipa": {
+    "properties": {
+     "candidats": {
+      "items": {
+       "$ref": "#/components/schemas/UsagerRsipa"
+      },
+      "type": "array"
+     },
+     "evaluation": {
+      "$ref": "#/components/schemas/EvaluationLueRsipa"
+     },
+     "issue": {
+      "enum": [
+       "A_VERSER",
+       "DEJA_VERSEE",
+       "AMBIGUE",
+       "REJETEE"
+      ],
+      "type": "string"
+     },
+     "motif": {
+      "enum": [
+       "IDENTIFIANT_ABSENT",
+       "NAM_INVALIDE",
+       "IDENTIFIANT_SOURCE_INVALIDE",
+       "DATE_ABSENTE",
+       "DATE_ILLISIBLE",
+       "DATE_FUTURE",
+       "PROFIL_ABSENT",
+       "PROFIL_INVALIDE",
+       "SCORE_INVALIDE",
+       "TEXTE_TROP_LONG",
+       "FORMULE_DE_TABLEUR",
+       "LIGNE_ILLISIBLE",
+       "LIGNE_EN_DOUBLE",
+       "USAGER_INCONNU",
+       "IDENTIFIANTS_DISCORDANTS",
+       "NOM_DISCORDANT"
+      ],
+      "type": "string"
+     },
+     "numero": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "usager": {
+      "$ref": "#/components/schemas/UsagerRsipa"
+     },
+     "versee": {
+      "type": "boolean"
      }
     },
     "type": "object"
@@ -6402,6 +6614,35 @@
     },
     "type": "object"
    },
+   "ProvenanceRsipa": {
+    "properties": {
+     "empreinteDuFichier": {
+      "type": "string"
+     },
+     "importeLe": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "importePar": {
+      "type": "string"
+     },
+     "ligne": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "nomDuFichier": {
+      "type": "string"
+     },
+     "source": {
+      "type": "string"
+     },
+     "versionDuFormat": {
+      "format": "int32",
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
    "Qualification": {
     "properties": {
      "priorite": {
@@ -6604,6 +6845,30 @@
      },
      "modele": {
       "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "RapportDImportRsipa": {
+    "properties": {
+     "comptes": {
+      "$ref": "#/components/schemas/ComptesRsipa"
+     },
+     "empreinteDuFichier": {
+      "type": "string"
+     },
+     "lignes": {
+      "items": {
+       "$ref": "#/components/schemas/LigneDuRapportRsipa"
+      },
+      "type": "array"
+     },
+     "nomDuFichier": {
+      "type": "string"
+     },
+     "versionDuFormat": {
+      "format": "int32",
+      "type": "integer"
      }
     },
     "type": "object"
@@ -7620,6 +7885,24 @@
       "type": "string"
      },
      "usager": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "UsagerRsipa": {
+    "properties": {
+     "identifiant": {
+      "type": "string"
+     },
+     "naissance": {
+      "format": "date",
+      "type": "string"
+     },
+     "nom": {
+      "type": "string"
+     },
+     "prenom": {
       "type": "string"
      }
     },
@@ -9205,6 +9488,28 @@
      },
      "type": {
       "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "VueChampRsipa": {
+    "properties": {
+     "champ": {
+      "enum": [
+       "NAM",
+       "IDENTIFIANT_SOURCE",
+       "NOM",
+       "DATE_EVALUATION",
+       "PROFIL_ISO_SMAF",
+       "SCORE_SMAF",
+       "TYPE_EVALUATION",
+       "NUMERO_EVALUATION",
+       "SOMMAIRE_OEMC"
+      ],
+      "type": "string"
+     },
+     "obligatoire": {
+      "type": "boolean"
      }
     },
     "type": "object"
@@ -11924,6 +12229,51 @@
     },
     "type": "object"
    },
+   "VueEvaluationRsipa": {
+    "properties": {
+     "evalueeLe": {
+      "format": "date",
+      "type": "string"
+     },
+     "identifiant": {
+      "type": "string"
+     },
+     "numero": {
+      "type": "string"
+     },
+     "profil": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "provenance": {
+      "$ref": "#/components/schemas/ProvenanceRsipa"
+     },
+     "score": {
+      "type": "number"
+     },
+     "sommaire": {
+      "type": "string"
+     },
+     "type": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "VueEvaluationsRsipa": {
+    "properties": {
+     "evaluations": {
+      "items": {
+       "$ref": "#/components/schemas/VueEvaluationRsipa"
+      },
+      "type": "array"
+     },
+     "usager": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
    "VueEvenement": {
     "properties": {
      "le": {
@@ -12548,6 +12898,26 @@
      "version": {
       "format": "int32",
       "type": "integer"
+     }
+    },
+    "type": "object"
+   },
+   "VueFormatRsipa": {
+    "properties": {
+     "champs": {
+      "items": {
+       "$ref": "#/components/schemas/VueChampRsipa"
+      },
+      "type": "array"
+     },
+     "enVigueur": {
+      "$ref": "#/components/schemas/VueVersionRsipa"
+     },
+     "versions": {
+      "items": {
+       "$ref": "#/components/schemas/VueVersionRsipa"
+      },
+      "type": "array"
      }
     },
     "type": "object"
@@ -17125,6 +17495,87 @@
      },
      "situationEnClair": {
       "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "VueVersionRsipa": {
+    "properties": {
+     "colonnes": {
+      "properties": {
+       "DATE_EVALUATION": {
+        "type": "string"
+       },
+       "IDENTIFIANT_SOURCE": {
+        "type": "string"
+       },
+       "NAM": {
+        "type": "string"
+       },
+       "NOM": {
+        "type": "string"
+       },
+       "NUMERO_EVALUATION": {
+        "type": "string"
+       },
+       "PROFIL_ISO_SMAF": {
+        "type": "string"
+       },
+       "SCORE_SMAF": {
+        "type": "string"
+       },
+       "SOMMAIRE_OEMC": {
+        "type": "string"
+       },
+       "TYPE_EVALUATION": {
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "dates": {
+      "enum": [
+       "AAAA_MM_JJ",
+       "JJ_MM_AAAA"
+      ],
+      "type": "string"
+     },
+     "declareLe": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "declarePar": {
+      "type": "string"
+     },
+     "encodage": {
+      "enum": [
+       "UTF_8",
+       "WINDOWS_1252",
+       "ISO_8859_1"
+      ],
+      "type": "string"
+     },
+     "gabarit": {
+      "type": "boolean"
+     },
+     "motif": {
+      "type": "string"
+     },
+     "separateur": {
+      "enum": [
+       "POINT_VIRGULE",
+       "VIRGULE",
+       "TABULATION",
+       "BARRE_VERTICALE"
+      ],
+      "type": "string"
+     },
+     "systemeSource": {
+      "type": "string"
+     },
+     "version": {
+      "format": "int32",
+      "type": "integer"
      }
     },
     "type": "object"
@@ -35488,6 +35939,114 @@
     ]
    }
   },
+  "/api/registre-usagers/rsipa/essais": {
+   "post": {
+    "operationId": "essayerUnImportRsipa",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CommandeFichierRsipa"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/RapportDImportRsipa"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "import-rsipa-controller"
+    ]
+   }
+  },
+  "/api/registre-usagers/rsipa/format": {
+   "get": {
+    "operationId": "consulterLeFormatRsipa",
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VueFormatRsipa"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "import-rsipa-controller"
+    ]
+   },
+   "post": {
+    "operationId": "decrireLeFormatRsipa",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CommandeFormatRsipa"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VueFormatRsipa"
+        }
+       }
+      },
+      "description": "Created"
+     }
+    },
+    "tags": [
+     "import-rsipa-controller"
+    ]
+   }
+  },
+  "/api/registre-usagers/rsipa/versements": {
+   "post": {
+    "operationId": "verserUnImportRsipa",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CommandeVersementRsipa"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/RapportDImportRsipa"
+        }
+       }
+      },
+      "description": "Created"
+     }
+    },
+    "tags": [
+     "import-rsipa-controller"
+    ]
+   }
+  },
   "/api/registre-usagers/{identifiant}": {
    "get": {
     "operationId": "consulter_16",
@@ -35978,6 +36537,37 @@
     },
     "tags": [
      "chronologie-du-dossier-controller"
+    ]
+   }
+  },
+  "/api/registre-usagers/{identifiant}/evaluations-rsipa": {
+   "get": {
+    "operationId": "consulterLesEvaluationsRsipa",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "identifiant",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VueEvaluationsRsipa"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "evaluations-rsipa-controller"
     ]
    }
   },

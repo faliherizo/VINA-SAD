@@ -10,7 +10,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
  * Une ligne dans chaque table de la fiche usager SAD (Liquibase 073, ADR-0026), pour que l'export
  * complet et la destruction s'éprouvent sur elles : fiche, adresse, personne-ressource, identifiant
  * source, version d'historique et son changement, consigne de sécurité retirée, milieu de vie (ADR-0172),
- * heures autorisées (ADR-0174), administration et suivi de la médication (ADR-0176).
+ * heures autorisées (ADR-0174), administration et suivi de la médication (ADR-0176), évaluation du RSIPA et
+ * version du format d'import (ADR-0177).
  *
  * <p>Les valeurs de référentiel sont insérées ici plutôt que semées : elles appartiennent à
  * l'établissement, et leur clé étrangère éprouve l'ordre de la destruction.
@@ -70,6 +71,18 @@ final class FicheUsagerDEssai {
                 + "adhesion_valeur_id, intervention, consignee_par, consignee_le) values (?, ?, ?, ?, ?, ?, 'essai', ?)",
                 UUID.randomUUID(), code, usager, LocalDateTime.now(), adhesion, "intervention-" + marque,
                 LocalDateTime.now());
+        // Addenda 1, Q13 (220, ADR-0177) : une évaluation du RSIPA versée, et une version du format d'import de
+        // l'établissement (numérotée à la suite : la fiche d'un second usager en déclare une autre), en ajout seul.
+        jdbc.update("insert into evaluation_rsipa (identifiant, etablissement, usager_id, evaluee_le, profil_iso_smaf, "
+                + "score_smaf, sommaire_oemc, empreinte, nom_du_fichier, empreinte_du_fichier, ligne, version_du_format, "
+                + "importee_par, importee_le) values (?, ?, ?, ?, 7, -38.5, ?, ?, 'export.csv', ?, 2, 0, 'essai', ?)",
+                UUID.randomUUID(), code, usager, LocalDate.of(2026, 11, 3), "sommaire-" + marque,
+                "evaluation-" + usager, "fichier-" + marque, LocalDateTime.now());
+        jdbc.update("insert into format_import_rsipa (etablissement, version, encodage, separateur, ecriture_des_dates, "
+                + "systeme_source, colonne_nam, colonne_date_evaluation, colonne_profil_iso_smaf, motif, declaree_par, "
+                + "declaree_le) select ?, coalesce(max(version), 0) + 1, 'UTF_8', 'POINT_VIRGULE', 'AAAA_MM_JJ', "
+                + "'RSIPA', 'NAM', 'DATE', 'PROFIL', ?, 'essai', ? from format_import_rsipa where etablissement = ?",
+                code, "format-" + marque, LocalDateTime.now(), code);
     }
 
     private static UUID valeur(JdbcTemplate jdbc, IdentifiantEtablissement etablissement, String type, String code) {

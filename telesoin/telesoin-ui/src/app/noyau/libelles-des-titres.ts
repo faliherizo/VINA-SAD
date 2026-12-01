@@ -13,6 +13,7 @@ export const LIBELLES_DES_TITRES = {
   'titre.usagers': 'Usagers',
   'titre.ouverture-depuis-le-dci': 'Ouverture depuis le DCI',
   'titre.doublons-d-usagers': 'Doublons d’usagers',
+  'titre.evaluations-du-rsipa': 'Évaluations du RSIPA',
   'titre.cohorte-suivie': 'Cohorte suivie',
   'titre.protocoles-de-telesuivi': 'Protocoles de télésuivi',
   'titre.horaire-des-rappels': 'Horaire des rappels',

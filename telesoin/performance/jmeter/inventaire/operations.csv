@@ -536,6 +536,10 @@ POST,/api/registre-usagers/index-patient/recherche,ecriture,SLO-4,index-patient,
 POST,/api/registre-usagers/index-patient/retenue,ecriture,SLO-4,index-patient,creation
 GET,/api/registre-usagers/rattachements,lecture,SLO-3,rattachements-des-usagers,identifiants-recenses
 GET,/api/registre-usagers/recherche,lecture,SLO-3,fiche-usager,identifiants-recenses
+POST,/api/registre-usagers/rsipa/essais,ecriture,SLO-4,import-rsipa,creation
+GET,/api/registre-usagers/rsipa/format,lecture,SLO-3,import-rsipa,identifiants-recenses
+POST,/api/registre-usagers/rsipa/format,ecriture,SLO-4,import-rsipa,creation
+POST,/api/registre-usagers/rsipa/versements,ecriture,SLO-4,import-rsipa,creation
 GET,/api/registre-usagers/{identifiant},lecture,SLO-3,registre-usagers,identifiants-recenses
 GET,/api/registre-usagers/{identifiant}/consentements-par-finalite,lecture,SLO-3,consentements-par-finalite,identifiants-recenses
 POST,/api/registre-usagers/{identifiant}/consentements-par-finalite,ecriture,SLO-4,consentements-par-finalite,creation
@@ -545,6 +549,7 @@ POST,/api/registre-usagers/{identifiant}/consignes-de-securite/{consigne}/retrai
 GET,/api/registre-usagers/{identifiant}/dossier/chronologie,lecture,SLO-3,chronologie-du-dossier,identifiants-recenses
 GET,/api/registre-usagers/{identifiant}/dossier/export,export,SLO-13,export-du-dossier,identifiants-recenses
 GET,/api/registre-usagers/{identifiant}/dossier/historique,lecture,SLO-3,chronologie-du-dossier,identifiants-recenses
+GET,/api/registre-usagers/{identifiant}/evaluations-rsipa,lecture,SLO-3,evaluations-rsipa,identifiants-recenses
 GET,/api/registre-usagers/{identifiant}/fiche,lecture,SLO-3,fiche-usager,identifiants-recenses
 PUT,/api/registre-usagers/{identifiant}/fiche,ecriture,SLO-4,fiche-usager,donnee-creee-par-le-plan
 GET,/api/registre-usagers/{identifiant}/fiche/historique,lecture,SLO-3,fiche-usager,identifiants-recenses

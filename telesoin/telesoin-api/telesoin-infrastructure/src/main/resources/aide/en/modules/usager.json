@@ -75,6 +75,10 @@
           "texte": "The « Home-care medication » card of the health record documents the administration of the medications in the profile — a delegated act — and the nursing follow-up of the medication. « Record an administration »: the medication from the profile, the outcome — planned dose (time and dose), given (time, dose, route) or not given (reason) —; the route is the medication's, and can be changed. A planned dose is « Documented » only once, given or not given. A wrong administration is « Corrected » with a motivated addendum: it stays readable, marked corrected. If the establishment has reserved administration by a route to some scopes of practice (« Recording rules » screen), a given or not-given dose by that route is refused outside those scopes. « Record a follow-up »: the time, the observed adherence to the dose (establishment list), the side effects, the observed reaction or allergy and the resulting intervention — required for a gap, an effect or a reaction. The reaction can be added to the allergy section (substance, category, criticality): an allergy already known for the same substance is kept as is, never overwritten. A follow-up task can be opened, with what needs to be done and its due date. Pharmaceutical validation, preparation and dispensing are not kept in Télésoin. The card is read by staff who consult the health record; it is recorded by the practitioner who records in the record."
         },
         {
+          "titre": "RSIPA assessments",
+          "texte": "The \"RSIPA assessments\" card of the record holds the assessments filed from an RSIPA export (\"RSIPA assessments\" screen): OEMC assessment day, ISO-SMAF profile, SMAF score, type, number and summary, as RSIPA calculated them, most recent first. Each states its provenance: RSIPA, file, line, format version, who imported it and when. The card is read by whoever consults the record; nothing is entered there: the OEMC stays in RSIPA."
+        },
+        {
           "titre": "Safety instructions",
           "texte": "“Add an instruction”: category, text, start date and, if known, end date. An instruction in effect is displayed as a “Caution” banner at the top of the file, of the remote monitoring record and of the health record. An instruction whose category requires two workers (“Two-person intervention” by default) also prevents assigning a single worker to the patient's scheduled interventions, as long as it is not removed. It cannot be deleted: “Remove”, with a reason; it remains readable among the patient's instructions."
         },
@@ -157,6 +161,38 @@
         {
           "titre": "Undo a merge",
           "texte": "“Also show duplicates already decided”, then, on a merge, write the reason and “Undo the merge”: the two records become distinct again. An unlink received from the index (A37) does the same. Each decision remains in the duplicate's history."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/imports-rsipa",
+      "titre": "RSIPA assessments",
+      "pourQui": "Registration staff",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "File into patient records the assessments made in RSIPA, without re-entering them: the OEMC and the ISO-SMAF profile calculation stay in RSIPA (addendum 1, Q13). Export a CSV file and choose it here; for each patient, the solution reads the OEMC assessment day, the ISO-SMAF profile (1 to 14) and, when exported, the SMAF score, the assessment type and number and its summary. Nothing is recalculated."
+        },
+        {
+          "titre": "Try first",
+          "texte": "\"Dry run\" reads the file without filing anything and states, line by line: to file (and to whom), already filed, ambiguous or rejected, with the reason. A patient is recognized by HIN or RSIPA identifier, never by name; the HIN read is not shown. A faulty line does not block the others; a file that does not follow the format is refused as a whole, stating why. At most 2 MiB and 5,000 assessments per file."
+        },
+        {
+          "titre": "Decide ambiguous lines",
+          "texte": "A line is ambiguous when its HIN and identifier designate two patients, when one of them designates nobody, or when the name in the file is not the record's. Choose the patient among the candidates, or leave \"Do not file\": nothing is guessed."
+        },
+        {
+          "titre": "File",
+          "texte": "\"File into records\" rereads the same file and files the lines to file and the decided lines, append-only, with their provenance: RSIPA, file name, line, format version, who imported it and when. Filing the same file again files nothing more. Filed assessments are read on the patient record, \"RSIPA assessments\" card, and prefill the forms that name them."
+        },
+        {
+          "titre": "The file format",
+          "texte": "Since the actual RSIPA export format is not public, an assumed template is delivered (UTF-8, semicolon, YYYY-MM-DD days, columns NAM, NO_USAGER_RSIPA, NOM, DATE_EVALUATION, PROFIL_ISO_SMAF, SCORE_SMAF, TYPE_EVALUATION, NO_EVALUATION, SOMMAIRE_OEMC): to be confirmed with the organization. \"Describe the format\" saves a new version — encoding, separator, date writing, identifier system, header of each column and reason —; the most recent reads the following files, and earlier ones remain readable."
+        },
+        {
+          "titre": "Rule",
+          "texte": "Import and format are reserved to the \"usager.rsipa.importer\" permission, given by default to registration; each dry run, filing and reading is logged. Filed assessments are read by whoever consults the record."
         }
       ]
     },

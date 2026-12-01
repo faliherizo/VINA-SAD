@@ -110,6 +110,12 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         precision: 'Fusionner, écarter ou annuler une fusion de deux dossiers',
       },
       {
+        libelle: 'Évaluations du RSIPA',
+        chemin: '/imports-rsipa',
+        roles: ['ROLE_TS_INSCRIPTION'],
+        precision: 'Importer les profils ISO-SMAF et les évaluations OEMC d’un fichier CSV',
+      },
+      {
         libelle: 'Messagerie',
         chemin: '/messagerie',
         roles: ['ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE'],

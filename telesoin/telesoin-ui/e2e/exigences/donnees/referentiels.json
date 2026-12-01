@@ -1104,6 +1104,17 @@
         "parent": null,
         "attributs": {},
         "codeExterne": null
+      },
+      {
+        "id": "00000014-0000-4000-8000-000000000003",
+        "code": "RSIPA",
+        "libelleFrancais": "RSIPA (réseau de services intégrés pour personnes âgées)",
+        "libelleAnglais": "RSIPA (integrated services network for seniors)",
+        "ordre": 2,
+        "active": true,
+        "parent": null,
+        "attributs": {},
+        "codeExterne": null
       }
     ],
     "categorie-de-consigne-de-securite": [

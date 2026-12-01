@@ -506,12 +506,17 @@ public class ConfigurationReferentiels {
                         .enAnglais("Legal representative"));
     }
 
-    /** Systèmes sources d'identifiants : les deux que nomme le Devis (critère 3.1). */
+    /**
+     * Systèmes sources d'identifiants : les deux que nomme le Devis (critère 3.1), et le RSIPA, d'où l'on importe les
+     * évaluations OEMC et les profils ISO-SMAF (addenda 1, Q13; ADR-0177).
+     */
     @Bean
     public TypeDeReferentiel systemeSource() {
         return TypeDeReferentiel.declarer(ReferentielsDeLaFiche.SYSTEME_SOURCE, "usager").valeurs(
                 de("ICLSC", "I-CLSC").enAnglais("I-CLSC"),
-                de("IPM", "Index patient maître (IPM)").enAnglais("Master patient index (MPI)"));
+                de("IPM", "Index patient maître (IPM)").enAnglais("Master patient index (MPI)"),
+                de("RSIPA", "RSIPA (réseau de services intégrés pour personnes âgées)")
+                        .enAnglais("RSIPA (integrated services network for seniors)"));
     }
 
     /** Milieux de vie d'un usager (addenda 1, Q15; ADR-0172), déclarés au domaine. */

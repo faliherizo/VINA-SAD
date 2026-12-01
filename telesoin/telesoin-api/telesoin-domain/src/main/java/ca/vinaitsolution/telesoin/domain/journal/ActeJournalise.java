@@ -225,6 +225,15 @@ public enum ActeJournalise {
      */
     CONSULTER_LES_HEURES_AUTORISEES("Consultation des heures autorisées en allocation directe d'un usager", true),
     AUTORISER_DES_HEURES("Heures autorisées en allocation directe inscrites au dossier", true),
+    /*
+     * Évaluations du RSIPA lues d'un fichier CSV (addenda 1, Q13; ADR-0177) : l'OEMC et le profil ISO-SMAF restent
+     * saisis et calculés au RSIPA; la solution en verse une copie datée, avec sa provenance. L'essai montre des usagers.
+     */
+    CONSULTER_LE_FORMAT_RSIPA("Consultation du format d'import des évaluations du RSIPA", false),
+    DECRIRE_LE_FORMAT_RSIPA("Version du format d'import des évaluations du RSIPA décrite", false),
+    ESSAYER_UN_IMPORT_RSIPA("Essai à blanc d'un fichier d'évaluations du RSIPA", true),
+    VERSER_UN_IMPORT_RSIPA("Évaluations du RSIPA versées aux dossiers depuis un fichier", true),
+    CONSULTER_LES_EVALUATIONS_RSIPA("Consultation des évaluations du RSIPA d'un usager", true),
 
     /*
      * Demandes de services, orientations et listes d'attente (critères 2.1 à 2.5 du Devis, ADR-0029).

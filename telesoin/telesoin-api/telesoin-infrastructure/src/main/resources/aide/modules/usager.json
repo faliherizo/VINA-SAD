@@ -75,6 +75,10 @@
           "texte": "La carte « Médication en SAD » du dossier de santé documente l'administration des médicaments du profil — acte délégué — et le suivi infirmier de la médication. « Consigner une administration » : le médicament du profil, l'issue — prise prévue (heure et dose), donnée (heure, dose, voie) ou non donnée (motif) —; la voie est celle du médicament, modifiable. Une prise prévue se « Documente » une seule fois, donnée ou non donnée. Une administration erronée se « Corrige » par addendum motivé : elle reste lisible, marquée corrigée. Si l'établissement a réservé l'administration par une voie à certains champs d'exercice (écran « Règles de consignation »), une prise donnée ou non donnée par cette voie est refusée hors de ces champs. « Consigner un suivi » : l'heure, l'adhésion observée à la prise (liste de l'établissement), les effets secondaires, la réaction ou l'allergie observée et l'intervention qui en découle — exigée pour un écart, un effet ou une réaction. La réaction peut être versée au volet allergique (substance, catégorie, criticité) : une allergie déjà connue de la même substance est reprise telle quelle, jamais écrasée. Une tâche de suivi peut être ouverte, avec ce qu'il faut faire et l'échéance. La validation, la préparation et la distribution pharmaceutiques ne sont pas tenues dans Télésoin. La carte se lit par le personnel qui consulte le dossier de santé; elle se consigne par l'intervenant qui consigne au dossier."
         },
         {
+          "titre": "Évaluations du RSIPA",
+          "texte": "La carte « Évaluations du RSIPA » de la fiche porte les évaluations versées depuis un export du RSIPA (écran « Évaluations du RSIPA ») : jour de l'évaluation OEMC, profil ISO-SMAF, score SMAF, nature, numéro et sommaire, tels que le RSIPA les a calculés, la plus récente d'abord. Chacune dit sa provenance : RSIPA, fichier, ligne, version du format, qui l'a importée et quand. La carte se lit par qui consulte la fiche; rien ne s'y saisit : l'OEMC reste au RSIPA."
+        },
+        {
           "titre": "Consignes de sécurité",
           "texte": "« Ajouter une consigne » : catégorie, texte, date de début et, si on la connaît, date de fin. Une consigne en vigueur s'affiche en bandeau « Attention » en tête de la fiche, du dossier de télésuivi et du dossier de santé. Une consigne dont la catégorie exige deux intervenants (« Intervention à deux » par défaut) empêche aussi d'assigner un intervenant seul à ses interventions planifiées, tant qu'elle n'est pas retirée. Elle ne se supprime pas : « Retirer », avec un motif; elle reste lisible parmi les consignes de l'usager."
         },
@@ -157,6 +161,38 @@
         {
           "titre": "Annuler une fusion",
           "texte": "« Afficher aussi les doublons déjà décidés », puis, sur une fusion, écrivez le motif et « Annuler la fusion » : les deux dossiers redeviennent distincts. Une déliaison reçue de l'index (A37) fait de même. Chaque décision reste à l'historique du doublon."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/imports-rsipa",
+      "titre": "Évaluations du RSIPA",
+      "pourQui": "Personne à l'inscription",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Verser aux dossiers les évaluations faites au RSIPA, sans les ressaisir : l'OEMC et le calcul du profil ISO-SMAF restent au RSIPA (addenda 1, Q13). Exportez-en un fichier CSV, choisissez-le ici; la solution en lit, pour chaque usager, le jour de l'évaluation OEMC, le profil ISO-SMAF (1 à 14) et, s'ils sont exportés, le score SMAF, la nature et le numéro de l'évaluation et son sommaire. Rien n'est recalculé."
+        },
+        {
+          "titre": "Essayer d'abord",
+          "texte": "« Essayer à blanc » lit le fichier sans rien verser et dit, ligne par ligne : à verser (et à qui), déjà versée, ambiguë ou rejetée, avec le motif. Un usager se reconnaît à son NAM ou à son identifiant RSIPA, jamais à son nom; le NAM lu n'est pas affiché. Une ligne fautive n'empêche pas les autres; un fichier qui ne suit pas le format est refusé en entier, en disant pourquoi. Au plus 2 Mio et 5 000 évaluations par fichier."
+        },
+        {
+          "titre": "Trancher les lignes ambiguës",
+          "texte": "Une ligne est ambiguë quand son NAM et son identifiant désignent deux usagers, que l'un d'eux ne désigne personne, ou que le nom du fichier n'est pas celui de la fiche. Choisissez l'usager parmi les candidats, ou laissez « Ne pas verser » : rien n'est deviné."
+        },
+        {
+          "titre": "Verser",
+          "texte": "« Verser aux dossiers » relit le même fichier et verse les lignes à verser et les lignes tranchées, en ajout seul, avec leur provenance : RSIPA, nom du fichier, ligne, version du format, qui l'a importé et quand. Verser de nouveau le même fichier ne verse rien de plus. Les évaluations versées se lisent à la fiche de l'usager, carte « Évaluations du RSIPA », et préremplissent les formulaires qui les nomment."
+        },
+        {
+          "titre": "Le format du fichier",
+          "texte": "Le format réel de l'export du RSIPA n'étant pas public, un gabarit d'hypothèse est livré (UTF-8, point-virgule, jours AAAA-MM-JJ, colonnes NAM, NO_USAGER_RSIPA, NOM, DATE_EVALUATION, PROFIL_ISO_SMAF, SCORE_SMAF, TYPE_EVALUATION, NO_EVALUATION, SOMMAIRE_OEMC) : à confirmer avec l'organisme. « Décrire le format » enregistre une version nouvelle — encodage, séparateur, écriture des jours, système de l'identifiant, en-tête de chaque colonne et motif —; la plus récente lit les fichiers suivants, et les précédentes restent lisibles."
+        },
+        {
+          "titre": "Règle",
+          "texte": "L'import et le format sont réservés à la permission « usager.rsipa.importer », donnée par défaut à l'inscription; chaque essai, versement et lecture est journalisé. Les évaluations versées se lisent par qui consulte la fiche."
         }
       ]
     },

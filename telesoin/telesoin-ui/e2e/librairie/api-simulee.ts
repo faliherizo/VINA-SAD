@@ -26,6 +26,7 @@ import { simulerLesRoutes } from './routes-simulees';
 import { simulerLesPartenaires } from './partenaires-simules';
 import { simulerLaFicheUsager } from './fiche-usager-simulee';
 import { simulerLaMedicationEnSad } from './medication-en-sad-simulee';
+import { simulerLImportRsipa } from './rsipa-simule';
 import { simulerLesConsentementsParFinalite } from './consentements-par-finalite-simule';
 import { simulerLaConservation } from './conservation-simulee';
 import { simulerLeSoutien } from './soutien-simule';
@@ -754,7 +755,7 @@ const ECRANS_WEB: readonly string[] = [
   '/exploitation/incidents', '/exploitation/tentatives-sur-compte-inconnu', '/exploitation/journal', '/exploitation/billetterie', '/demandes-de-soutien',
   '/nouveautes', '/destructions', '/exploitation/destructions', '/rattachements', '/parametres-locaux',
   '/consentements', '/demandes', '/listes-d-attente', '/plans-d-intervention', '/conservation',
-  '/mon-horaire', '/disponibilites-de-l-equipe', '/horaires', '/agenda', '/continuite', '/routes', '/interfaces', '/changements-de-situation', '/faits-iclsc', '/factures-des-prestataires', '/formats-de-factures', '/doublons-d-usagers', '/lancement-contextuel', '/services-rendus', '/suivi-des-interventions', '/charge-de-travail', '/charges-de-cas',
+  '/mon-horaire', '/disponibilites-de-l-equipe', '/horaires', '/agenda', '/continuite', '/routes', '/interfaces', '/changements-de-situation', '/faits-iclsc', '/factures-des-prestataires', '/formats-de-factures', '/doublons-d-usagers', '/imports-rsipa', '/lancement-contextuel', '/services-rendus', '/suivi-des-interventions', '/charge-de-travail', '/charges-de-cas',
   '/partenaires', '/mandats-partenaires', '/portail-partenaire',
   '/dictionnaire-de-donnees', '/dictionnaire-des-interventions',
   '/soutien', '/exploitation/soutien',
@@ -2752,6 +2753,8 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
   // Lot B1 (critères 3.2 à 3.5) : fiche synthèse, historique, recherche détaillée, consignes. Après le
   // registre, dont la route générale couvrirait sinon ces adresses.
   await simulerLaFicheUsager(page);
+  // Addenda 1, Q13 (ADR-0177) : évaluations du RSIPA, importées d'un fichier et lues à la fiche.
+  await simulerLImportRsipa(page);
 
   // Lot C1 (critères 2.1 à 2.5) : file des demandes, traitement, orientations et listes d'attente.
   await simulerLesDemandes(page);

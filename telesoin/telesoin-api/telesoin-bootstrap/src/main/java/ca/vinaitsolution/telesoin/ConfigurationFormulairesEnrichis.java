@@ -9,6 +9,7 @@ import ca.vinaitsolution.telesoin.application.questionnaire.SaisirUnFormulaire;
 import ca.vinaitsolution.telesoin.application.questionnaire.SituationDepuisLeDossier;
 import ca.vinaitsolution.telesoin.application.questionnaire.SituationsDeSaisie;
 import ca.vinaitsolution.telesoin.application.questionnaire.SourcesDeLaFicheUsager;
+import ca.vinaitsolution.telesoin.application.questionnaire.SourcesDuRsipa;
 import ca.vinaitsolution.telesoin.application.mesure.SourcesDesMesures;
 import ca.vinaitsolution.telesoin.application.sante.SourcesDuDossierDeSante;
 import ca.vinaitsolution.telesoin.application.questionnaire.StructurerUnFormulaire;
@@ -25,6 +26,7 @@ import ca.vinaitsolution.telesoin.domain.questionnaire.DepotSaisiesEnCours;
 import ca.vinaitsolution.telesoin.domain.questionnaire.ReferentielsDesFormulaires;
 import ca.vinaitsolution.telesoin.domain.referentiel.TypeDeReferentiel;
 import ca.vinaitsolution.telesoin.domain.sante.LectureDuDossierDeSante;
+import ca.vinaitsolution.telesoin.domain.usager.DepotEvaluationsRsipa;
 import ca.vinaitsolution.telesoin.domain.usager.DepotRattachementsDesUsagers;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
 import java.time.Clock;
@@ -48,9 +50,12 @@ public class ConfigurationFormulairesEnrichis {
     @Bean
     public CatalogueDesSourcesDuDossier catalogueDesSourcesDuDossier(DepotUsagers usagers,
                                                                      LectureDuDossierDeSante dossierDeSante,
-                                                                     DepotMesures mesures) {
+                                                                     DepotMesures mesures,
+                                                                     DepotEvaluationsRsipa evaluationsRsipa) {
+        // Addenda 1, Q13 (ADR-0177) : la dernière évaluation du RSIPA versée au dossier préremplit aussi.
         return new CatalogueDesSourcesDuDossier(List.of(new SourcesDeLaFicheUsager(usagers),
-                new SourcesDuDossierDeSante(dossierDeSante), new SourcesDesMesures(mesures)));
+                new SourcesDuDossierDeSante(dossierDeSante), new SourcesDesMesures(mesures),
+                new SourcesDuRsipa(evaluationsRsipa)));
     }
 
     @Bean

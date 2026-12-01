@@ -154,6 +154,7 @@ Reste : essai contre l'index régional et contre I-CLSC réels (QR-24 : protocol
 | EF-3.2-4 | proche | — | Ouvrir `/registre-usagers` | **Refus** : le registre ne s'ouvre pas. |
 | EF-3.2-5 | intervenant | Fiche `{fiche}`, à domicile au 12, rue de la Mer, Gaspé depuis le 2026-01-05 (addenda no 1, réponse 15; ADR-0172) | Déclarer un milieu sans type, puis « Résidence privée pour aînés (RPA) » chez « Résidence des Pins » depuis le 2026-11-02 | « Domicile » et son adresse au milieu de vie; **refus** : « Choisissez le type de milieu »; l'adresse de la ressource est proposée; « Milieu de vie déclaré : Résidence privée pour aînés (RPA) — Résidence des Pins. »; à l'historique, la RPA en vigueur et le domicile clos. |
 | EF-3.2-6 | intervenant | Dossier de santé `{sante}` (addenda no 1, réponse 40; ADR-0176) | Consigner un suivi « Refus de la personne » sans intervention; puis réaction « Urticaire au tronc », intervention, réaction versée au volet (Tiotropium, Médicament, Modérée) et tâche « Réévaluer la peau demain » | **Refus** : « … appellent une intervention : dites ce qui a été fait. »; puis « Suivi de la médication consigné. », « Écart », « Réaction versée au volet allergique. », « Tâche de suivi ouverte. » |
+| EF-3.2-7 | intervenant | Fiche `{fiche}`, une évaluation du RSIPA versée depuis « export-rsipa-2025-05.csv », ligne 7 (addenda no 1, réponse 13; ADR-0177) | Lire la carte « Évaluations du RSIPA » | « Profil ISO-SMAF 4 », « Plus récente », provenance « RSIPA — fichier « export-rsipa-2025-05.csv », ligne 7, gabarit d’hypothèse du format »; rien ne s'y saisit. |
 
 ### 3.3 — Recherche multicritère · ✅
 
@@ -259,6 +260,8 @@ Reste : confirmation par l'organisme que les gabarits de départ (PTI de l'OIIQ,
 |---|---|---|---|---|
 | EF-4.4-1 | intervenant | Dossier `{dossier}` | Ouvrir « Suivi des plaies » | Date de naissance préremplie « 1940-03-01 », « Prérempli depuis : Date de naissance (fiche de l'usager) », liée au champ; âge calculé « 86 ». |
 | EF-4.4-2 | intervenant | Saisie préremplie | Compléter et finaliser | La fiche relue porte « prérempli depuis ». |
+| EF-4.4-3 | inscription | `/imports-rsipa`, gabarit d'hypothèse en vigueur; Sophie Boucher et Marc Gagnon au registre (addenda no 1, réponse 13; ADR-0177) | Essayer un fichier sans évaluation, puis l'export fictif « export-rsipa-2026-11.csv » (une ligne sûre, une ambiguë, une au profil 15); trancher la ligne 3 pour Marc Gagnon; verser | **Refus** : « Le fichier ne porte aucune évaluation après son en-tête. »; compte rendu « 3 ligne(s) : 1 à verser, 0 déjà versée(s), 1 ambiguë(s), 1 rejetée(s). », motif « Le profil ISO-SMAF n’est pas un entier de 1 à 14. »; puis « 2 évaluation(s) versée(s) aux dossiers. » |
+| EF-4.4-4 | inscription | `/imports-rsipa`, gabarit d'hypothèse en vigueur | « Décrire le format » sans NAM ni identifiant source, enregistrer; puis colonne NAM « No RAMQ », séparateur virgule, motif « Export réel reçu de l'organisme » | **Refus** : « Indiquez le système source, l’en-tête du jour et du profil, celui du NAM ou de l’identifiant source, et le motif. »; puis « Version 1 du format enregistrée. », « Format en vigueur : Version 1 ». |
 
 ### 4.5 — Saisie progressive, brouillon, reprise · 🟡
 
@@ -349,7 +352,7 @@ déjà compté ainsi le 2026-11-24. 5 cas non applicables sont sautés.
 | 2.6 | 🟡 | EF-2.6-1, 2; EF-2.6-3 (NA) | 2 ✅, 1 NA |
 | 2.7 | ✅ | EF-2.7-1 à 4 | 4 ✅ |
 | 3.1 | 🟡 | EF-3.1-1 à 6 | 6 ✅ |
-| 3.2 | ✅ | EF-3.2-1 à 5 | 5 ✅ |
+| 3.2 | ✅ | EF-3.2-1 à 6 | 6 ✅ |
 | 3.3 | ✅ | EF-3.3-1 à 4 | 4 ✅ |
 | 3.4 | ✅ | EF-3.4-1 à 3 | 3 ✅ |
 | 3.5 | ✅ | EF-3.5-1 à 4 | 4 ✅ |
@@ -359,7 +362,7 @@ déjà compté ainsi le 2026-11-24. 5 cas non applicables sont sautés.
 | 4.1 | 🟡 | EF-4.1-1 à 5 | 5 ✅ |
 | 4.2 | 🟡 | EF-4.2-1 à 6 | 6 ✅ |
 | 4.3 | ✅ | EF-4.3-1 à 4 | 4 ✅ |
-| 4.4 | ✅ | EF-4.4-1, 2 | 2 ✅ |
+| 4.4 | ✅ | EF-4.4-1 à 4 | 4 ✅ |
 | 4.5 | 🟡 | EF-4.5-1 à 3; EF-4.5-4 (NA) | 3 ✅, 1 NA |
 | 4.6 | ✅ | EF-4.6-1 à 3 | 3 ✅ |
 | 4.7 | ✅ | EF-4.7-1 à 3 | 3 ✅ |
