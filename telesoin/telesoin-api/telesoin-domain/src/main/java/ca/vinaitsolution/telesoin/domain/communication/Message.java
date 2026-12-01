@@ -1,8 +1,10 @@
 package ca.vinaitsolution.telesoin.domain.communication;
 
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import ca.vinaitsolution.telesoin.domain.partage.Role;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -39,6 +41,28 @@ public record Message(UUID identifiant, IdentifiantUsager usager,
 
         public String libelle() {
             return libelle;
+        }
+
+        /**
+         * Le titre auquel la personne écrit : déduit de sa session, jamais saisi — le laisser au client permettrait à
+         * un proche de signer comme l'équipe soignante.
+         */
+        public static RoleAuteur de(ContexteAutorisation contexte) {
+            if (contexte.possede(Role.ROLE_TS_USAGER)) {
+                return USAGER;
+            }
+            if (contexte.possede(Role.ROLE_TS_PROCHE)) {
+                return PROCHE_AIDANT;
+            }
+            if (contexte.possede(Role.ROLE_TS_MILIEU_VIE)) {
+                return PERSONNEL_MILIEU_VIE;
+            }
+            return INTERVENANT;
+        }
+
+        /** L'usager et son proche : ceux que la messagerie avec l'usager concerne (addenda no 1, réponse 35). */
+        public boolean estLUsagerOuSonProche() {
+            return this == USAGER || this == PROCHE_AIDANT;
         }
     }
 

@@ -59,7 +59,7 @@ class PermissionsDesModelesTest {
      * relation à l'usager sera portée par l'attribution (portée « relation de soins », ADR-0007).
      */
     private static final Pattern QUALITE_DE_LA_PERSONNE = Pattern.compile("possede(?:UnDes)?\\(\\s*Role\\.");
-    private static final int PLAFOND_DES_QUALITES_PAR_ROLE = 23;
+    private static final int PLAFOND_DES_QUALITES_PAR_ROLE = 20;
 
     private record Verification(String fichier, String permission, Set<Role> roles) {
     }

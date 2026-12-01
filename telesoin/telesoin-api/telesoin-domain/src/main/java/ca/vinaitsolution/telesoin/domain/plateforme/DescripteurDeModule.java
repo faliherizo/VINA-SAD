@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.plateforme;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.util.Set;
 import java.util.SortedSet;
@@ -203,8 +204,10 @@ public record DescripteurDeModule(CleDeModule cle, String version, String cleLib
         for (ChampDeConfiguration champ : configuration.champs()) {
             boolean offerteParDefaut = champ.type() == TypeDeChamp.BOOLEEN && "true".equals(champ.defaut());
             if (CleDeFonctionnalite.duReglage(cle, champ).isPresent() && !offerteParDefaut) {
-                throw new RegleMetierViolee("Le réglage « %s » du module « %s » porte une fonctionnalité : il est "
-                        .formatted(champ.cle(), cle) + "booléen et vrai par défaut.");
+                throw new RegleMetierViolee("refus.domaine.plateforme.fonctionnalite-offerte-par-defaut",
+                        "Le réglage « {{reglage}} » du module « {{module}} » porte une fonctionnalité : il est booléen "
+                                + "et vrai par défaut.",
+                        ParametreDeRefus.texte("reglage", champ.cle()), ParametreDeRefus.texte("module", cle.valeur()));
             }
         }
     }

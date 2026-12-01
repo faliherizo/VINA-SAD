@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.plateforme;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.util.Optional;
 import java.util.regex.Pattern;
@@ -22,10 +23,12 @@ public record CleDeFonctionnalite(CleDeModule module, String nom) implements Com
 
     public CleDeFonctionnalite {
         if (module == null) {
-            throw new RegleMetierViolee("Une fonctionnalité appartient à un module.");
+            throw new RegleMetierViolee("refus.domaine.plateforme.fonctionnalite-sans-module",
+                    "Une fonctionnalité appartient à un module.");
         }
         if (nom == null || !NOM.matcher(nom).matches()) {
-            throw new RegleMetierViolee("Nom de fonctionnalité invalide : « %s ».".formatted(nom));
+            throw new RegleMetierViolee("refus.domaine.plateforme.nom-de-fonctionnalite-invalide",
+                    "Nom de fonctionnalité invalide : « {{nom}} ».", ParametreDeRefus.texte("nom", String.valueOf(nom)));
         }
     }
 

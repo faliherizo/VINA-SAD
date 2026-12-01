@@ -27,6 +27,7 @@ import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -37,7 +38,8 @@ class ConfigurerUnModuleTest {
     private static final IdentifiantEtablissement GIM = new IdentifiantEtablissement("SQ-GIM");
     private static final CatalogueDesModules CATALOGUE = CatalogueDesModules.constituer(List.of(
             DescripteurDeModule.declarer("rapports", "1", Set.of(), Set.of("rapport"), false)
-                    .avecConfiguration(ChampDeConfiguration.entier("periodeJours", 7, 366, 30))));
+                    .avecConfiguration(ChampDeConfiguration.entier("periodeJours", 7, 366, 30))
+                    .avecFonctionnalites("utilisation", "parc")));
 
     private static final Clock HORLOGE = Clock.fixed(Instant.parse("2026-11-17T15:00:00Z"), ZoneOffset.UTC);
 
@@ -68,7 +70,9 @@ class ConfigurerUnModuleTest {
         }
     };
     private final DepotsEnMemoire.Etablissements etablissements = new DepotsEnMemoire.Etablissements();
-    private final ConfigurerUnModule configurer = new ConfigurerUnModule(etablissements, CATALOGUE, depot, HORLOGE);
+    private final ConfigurerUnModule configurer = new ConfigurerUnModule(etablissements, CATALOGUE, depot, HORLOGE,
+            cle -> "fonctionnalite.rapports.utilisation.libelle".equals(cle)
+                    ? Optional.of("Rapport : utilisation de la plateforme") : Optional.empty());
 
     {
         etablissements.enregistrer(Etablissement.inscrire(GIM, "Gaspésie", "exploitation", Instant.EPOCH));
@@ -87,7 +91,12 @@ class ConfigurerUnModuleTest {
         assertThat(vue.module()).isEqualTo("rapports");
         assertThat(vue.valeurs()).containsEntry("periodeJours", "30");
         assertThat(vue.champs()).containsExactly(
-                new VueChamp("periodeJours", "integer", true, "30", 7L, 366L, List.of(), "periodeJours"));
+                new VueChamp("periodeJours", "integer", true, "30", 7L, 366L, List.of(), "periodeJours"),
+                new VueChamp("fonctionnaliteUtilisation", "boolean", true, "true", null, null, List.of(),
+                        "Rapport : utilisation de la plateforme"),
+                new VueChamp("fonctionnaliteParc", "boolean", true, "true", null, null, List.of(), "rapports.parc"));
+        assertThat(vue.valeurs()).as("US-567 : une fonctionnalité est offerte tant que l'exploitation ne la retire pas")
+                .containsEntry("fonctionnaliteUtilisation", "true");
         assertThat(vue.historique()).as("rien de publié tant que rien n'est enregistré").isEmpty();
     }
 
@@ -101,8 +110,9 @@ class ConfigurerUnModuleTest {
                 configurer.configurer(exploitant, "SQ-GIM", "rapports", Map.of());
 
         assertThat(vue.historique()).extracting(ConfigurerUnModule.VueVersion::numero).containsExactly(2, 1);
-        assertThat(vue.historique().getFirst().valeurs()).containsExactly(Map.entry("periodeJours", "30"));
-        assertThat(vue.historique().getLast().valeurs()).containsExactly(Map.entry("periodeJours", "90"));
+        assertThat(vue.historique().getFirst().valeurs()).containsEntry("periodeJours", "30")
+                .containsEntry("fonctionnaliteParc", "true");
+        assertThat(vue.historique().getLast().valeurs()).containsEntry("periodeJours", "90");
         assertThat(vue.historique().getLast().signePar()).isEqualTo("essai");
         assertThat(vue.historique().getLast().signeLe()).isEqualTo(HORLOGE.instant());
         assertThat(configurer.consulter(exploitant, "SQ-GIM", "rapports").historique()).hasSize(2);

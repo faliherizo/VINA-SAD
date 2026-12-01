@@ -11,7 +11,6 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Page;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
-import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.suivi.DepotEpisodesSuivi;
 import ca.vinaitsolution.telesoin.domain.suivi.EpisodeSuivi;
 import java.time.Clock;
@@ -95,16 +94,7 @@ public class EchangerDesMessages {
 
     /** Le rôle de l'auteur est déduit du contexte, jamais reçu du client. */
     private Message.RoleAuteur roleDe(ContexteAutorisation contexte) {
-        if (contexte.possede(Role.ROLE_TS_USAGER)) {
-            return Message.RoleAuteur.USAGER;
-        }
-        if (contexte.possede(Role.ROLE_TS_PROCHE)) {
-            return Message.RoleAuteur.PROCHE_AIDANT;
-        }
-        if (contexte.possede(Role.ROLE_TS_MILIEU_VIE)) {
-            return Message.RoleAuteur.PERSONNEL_MILIEU_VIE;
-        }
-        return Message.RoleAuteur.INTERVENANT;
+        return Message.RoleAuteur.de(contexte);
     }
 
     private VueMessage versVue(Message message) {

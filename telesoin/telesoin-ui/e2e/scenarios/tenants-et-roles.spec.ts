@@ -121,7 +121,7 @@ test.describe('Étages d’habilitation', () => {
       const liste = page.getByRole('list', { name: 'Modules de SQ-CN' });
       await expect(liste.getByRole('listitem').filter({ hasText: 'Identité et accès' })).toContainText('Socle');
       await expect(liste.getByRole('listitem').filter({ hasText: 'Télésurveillance' }))
-        .toContainText('Requiert : questionnaires · usager');
+        .toContainText('Requiert : Communication : messages et appels · dossier-sante');
 
       // Activer : immédiat, l'état se met à jour.
       await page.getByRole('button', { name: 'Activer — education' }).click();

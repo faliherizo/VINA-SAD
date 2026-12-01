@@ -177,8 +177,7 @@ class AucunTitreDAccesTest {
                 .marquerLu(PROCHE_SANS_CONSENTEMENT, UUID.randomUUID()))
                 .isInstanceOf(RuntimeException.class);
 
-        assertThatThrownBy(() -> new GererLeContenuEducatif(education, PorteesDEssai.duDossier(consentements, HORLOGE), HORLOGE,
-                new MessagerieAvecLUsager((contexte, fonctionnalite) -> true))
+        assertThatThrownBy(() -> new GererLeContenuEducatif(education, PorteesDEssai.duDossier(consentements, HORLOGE), HORLOGE)
                 .marquerLue(PROCHE_SANS_CONSENTEMENT, UUID.randomUUID().toString()))
                 .isInstanceOf(RuntimeException.class);
     }

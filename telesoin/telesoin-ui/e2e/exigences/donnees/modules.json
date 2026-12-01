@@ -38,7 +38,7 @@
     },
     {
       "cle": "telesurveillance",
-      "libelle": "Télésurveillance : mesures, protocoles, alertes et suivi",
+      "libelle": "Télésurveillance : mesures, protocoles et alertes",
       "version": "1.0",
       "dependances": [
         "questionnaires",

@@ -193,6 +193,8 @@ class LecturesJournaliseesArchitectureTest {
             Map.entry("EchangesDInterfaceAuJournal.contenu", ECHANGES_D_INTERFACE),
             Map.entry("EchangesDInterfaceAuJournal.rechercher", ECHANGES_D_INTERFACE),
             Map.entry("EchangesDInterfaceAuJournal.bilan", ECHANGES_D_INTERFACE),
+            Map.entry("MessagerieAvecLUsager.exigerPour", "garde d'une fonctionnalité retirable (US-567) : elle ne lit "
+                    + "ni n'écrit rien du dossier; le cas d'utilisation qui l'appelle journalise sa lecture"),
             Map.entry("VoletsDuTelesuivi.recentes", VOLET_DE_LA_CHRONOLOGIE),
             Map.entry("VoletsDuTelesuivi.toutes", VOLET_DE_LA_CHRONOLOGIE),
             Map.entry("FaitsAvecLesServicesDeclares.faits", "adaptateur du port des faits, appelé par le rapprochement "

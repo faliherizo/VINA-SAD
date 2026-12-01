@@ -1,7 +1,7 @@
 package ca.vinaitsolution.telesoin.application.communication;
 
+import ca.vinaitsolution.telesoin.domain.communication.Message;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
-import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.plateforme.CleDeFonctionnalite;
 import ca.vinaitsolution.telesoin.domain.plateforme.OffreDesFonctionnalites;
 
@@ -26,7 +26,7 @@ public class MessagerieAvecLUsager {
 
     /** @throws ca.vinaitsolution.telesoin.domain.plateforme.FonctionnaliteNonOfferte pour l'usager ou le proche */
     public void exigerPour(ContexteAutorisation contexte) {
-        if (contexte.possedeUnDes(Role.ROLE_TS_USAGER, Role.ROLE_TS_PROCHE)) {
+        if (Message.RoleAuteur.de(contexte).estLUsagerOuSonProche()) {
             offre.exigerOfferte(contexte, FONCTIONNALITE);
         }
     }
