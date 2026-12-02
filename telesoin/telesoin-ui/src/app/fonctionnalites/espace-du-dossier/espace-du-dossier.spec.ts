@@ -90,7 +90,7 @@ describe('Espace de l’usager', () => {
     expect(navigation?.getAttribute('aria-label')).toBe('Sections du dossier');
     expect(page.querySelector('[role="tablist"], [role="tab"]')).toBeNull();
     expect(onglets(page)).toEqual([
-      'Aperçu', 'Fiche', 'Chronologie', 'Santé', 'Plans', 'Formulaires', 'Services', 'Documents', 'Partenaires',
+      'Aperçu', 'Fiche', 'Chronologie', 'Santé', 'Plans', 'Notes et formulaires', 'Services', 'Documents', 'Partenaires',
       'Historique',
     ]);
     expect(page.querySelector('nav a[aria-current="page"]')?.getAttribute('href')).toBe('/usagers/u-1/sante');

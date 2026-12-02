@@ -457,7 +457,7 @@ const declarees: Routes = [
     // adresse. Il s'ouvre à qui lit l'identité de l'usager (GererLesUsagers.consulter); chaque onglet garde la garde
     // de l'écran qu'il héberge. Les adresses d'avant (« /usagers/:identifiant/fiche », « /sante »…) sont celles des
     // onglets : liens, signets et fragments (« #interpretation ») restent valides tels quels. L'adresse nue, qui
-    // ouvrait le dossier de soutien à domicile, ouvre l'Aperçu; ce dossier est sous l'onglet « Formulaires ».
+    // ouvrait le dossier de soutien à domicile, ouvre l'Aperçu; ce dossier est sous l'onglet « Notes et formulaires ».
     path: 'usagers/:identifiant',
     title: 'Espace de l’usager — VINA TÉLÉSOIN',
     canActivate: [
@@ -504,12 +504,13 @@ const declarees: Routes = [
           import('./fonctionnalites/fiche-usager/dossier-chronologique').then((module) => module.DossierChronologique),
       }),
       ongletDeLEspace({
-        // Le dossier de santé, avec la médication en SAD, les pièces jointes et l'aide à l'interprétation.
+        // US-571 (maquette E07) : le dossier de santé en volets désignés par ancre, la médication en SAD et l'aide à
+        // l'interprétation; les pièces jointes sont à l'onglet Documents seulement.
         path: 'sante',
-        title: 'Dossier de santé — VINA TÉLÉSOIN',
+        title: "Santé de l'usager — VINA TÉLÉSOIN",
         canActivate: [gardeConsultationDuDossier],
         loadComponent: () =>
-          import('./fonctionnalites/dossier-sante/page-dossier-sante').then((module) => module.PageDossierSante),
+          import('./fonctionnalites/espace-du-dossier/onglet-sante').then((module) => module.OngletSante),
       }),
       ongletDeLEspace({
         // Critères 4.2, 4.8 et 4.11 (ADR-0030) : les plans de l'usager, sans la recherche d'usager de l'écran
@@ -523,12 +524,14 @@ const declarees: Routes = [
             (module) => module.PlansDIntervention,
           ),
       }),
+      // US-571 (Q-E07-1) : l'onglet s'appelle « Notes et formulaires »; son ancienne adresse y mène, fragment compris.
+      { path: 'formulaires', redirectTo: 'notes-et-formulaires' },
       ongletDeLEspace({
-        // FONC-T01 : le dossier de soutien à domicile (prise en charge, échanges, notes, formulaires cliniques) — ou
-        // de télésuivi si la télésurveillance est offerte (ADR-0166). Devis 4.5 (ADR-0057) : une note en cours de
-        // rédaction ne se perd pas en quittant l'onglet.
-        path: 'formulaires',
-        title: 'Formulaires et notes — VINA TÉLÉSOIN',
+        // US-571 (maquette E07) : les notes d'intervention et les formulaires cliniques d'abord, puis la prise en charge
+        // et les échanges du soutien à domicile — ou le dossier de télésuivi si la télésurveillance est offerte
+        // (ADR-0166). Devis 4.5 (ADR-0057) : une note en cours de rédaction ne se perd pas en quittant l'onglet.
+        path: 'notes-et-formulaires',
+        title: 'Notes et formulaires — VINA TÉLÉSOIN',
         canActivate: [gardeConsultationDuDossier],
         canDeactivate: [gardeDesSaisiesProtegees],
         loadComponent: () =>

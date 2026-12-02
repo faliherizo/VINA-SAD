@@ -4,11 +4,10 @@
  * libellés effectifs.
  */
 export const LIBELLES_DOSSIER_USAGER = {
-  'ecran.dossier-usager.fil-d-ariane': "Fil d'Ariane",
-  'ecran.dossier-usager.tableau-de-bord': 'Tableau de bord',
-  'ecran.dossier-usager.accueil': 'Accueil',
-  'ecran.dossier-usager.dossier-de-l-usager': "Dossier de l'usager",
   'ecran.dossier-usager.dossier-de-telesuivi': 'Dossier de télésuivi',
+  'ecran.dossier-usager.notes-et-formulaires': 'Notes et formulaires',
+  'ecran.dossier-usager.notes-et-formulaires-precision':
+    "Rédigez une note d'intervention ou remplissez un formulaire clinique : seuls les types de note et les formulaires que votre champ d'exercice permet sont proposés. Tout se relit ensuite dans la Chronologie.",
   'ecran.dossier-usager.acces-refuse': 'Accès refusé',
   'ecran.dossier-usager.revenir-a-l-accueil': "Revenir à l'accueil",
   'ecran.dossier-usager.dossier-introuvable': 'Dossier introuvable',
@@ -17,8 +16,6 @@ export const LIBELLES_DOSSIER_USAGER = {
   'ecran.dossier-usager.revenir-au-tableau-de-bord': 'Revenir au tableau de bord',
   'ecran.dossier-usager.protocole': 'Protocole',
   'ecran.dossier-usager.actif-depuis': '· {{etatSuivi}} · actif depuis le {{activeA}}',
-  'ecran.dossier-usager.ouvrir-le-dossier-de-sante': 'Ouvrir le dossier de santé',
-  'ecran.dossier-usager.ouvrir-la-fiche-de-l-usager': "Ouvrir la fiche de l'usager",
   'ecran.dossier-usager.jours-de-suivi': 'Jours de suivi',
   'ecran.dossier-usager.taux-de-transmission': 'Taux de transmission',
   'ecran.dossier-usager.des-mesures-attendues': 'des mesures attendues',

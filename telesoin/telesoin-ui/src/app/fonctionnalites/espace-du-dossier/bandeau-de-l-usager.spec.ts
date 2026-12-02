@@ -86,7 +86,7 @@ describe('Bandeau d’identité de l’usager', () => {
     expect(texte(fixture)).toContain('Intervention à deux : chien à attacher');
     expect(texte(fixture)).toContain('Allergie : pénicilline (grave)');
     expect(liens(fixture)).toEqual(['Nouvelle note', 'Planifier']);
-    expect(page.querySelector('a')?.getAttribute('href')).toBe('/usagers/u-1/formulaires');
+    expect(page.querySelector('a')?.getAttribute('href')).toBe('/usagers/u-1/notes-et-formulaires');
     expect(lues).toEqual([1]);
   });
 

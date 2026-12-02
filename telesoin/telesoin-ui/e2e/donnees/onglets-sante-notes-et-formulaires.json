@@ -1,0 +1,34 @@
+{
+  "_description": "US-571 (ADR-0181, note 4; maquette E07; Q-E07-1) : ce que montrent les onglets Santé et Notes et formulaires de l'espace de l'usager, sur les doublures du dossier de santé, de la médication en SAD et du suivi clinique (usager fictif 1111…). Données fictives.",
+  "usager": "11111111-1111-4111-8111-111111111111",
+  "sante": {
+    "titre": "Santé",
+    "navigation": "Volets du dossier de santé",
+    "liens": [
+      { "texte": "Problèmes", "ancre": "volet-problemes", "titre": "Problèmes de santé" },
+      { "texte": "Allergies", "ancre": "volet-allergies", "titre": "Allergies et intolérances" },
+      { "texte": "Profil médicamenteux", "ancre": "volet-medication", "titre": "Profil médicamenteux" },
+      { "texte": "Consultations", "ancre": "volet-consultations", "titre": "Consultations" },
+      { "texte": "Chronologie et mesures", "ancre": "volet-chronologie", "titre": "Chronologie de santé" },
+      { "texte": "Médication en SAD", "ancre": "medication-en-sad", "titre": "Médication en SAD : administrations et suivi infirmier" }
+    ],
+    "probleme": "Maladie pulmonaire obstructive chronique",
+    "allergieEcrite": "Potentiellement fatale",
+    "medicament": "Tiotropium 18 µg, inhalateur",
+    "consultation": "Exacerbation légère ; expectorations claires, apyrétique.",
+    "piecesAbsentes": "Pièces jointes"
+  },
+  "notes": {
+    "onglet": "Notes et formulaires",
+    "ancienneAdresse": "formulaires",
+    "nouvelleAdresse": "notes-et-formulaires",
+    "nouvelleNote": "Nouvelle note",
+    "interventions": "Interventions"
+  },
+  "largeurs": [
+    { "nom": "téléphone", "largeur": 390, "hauteur": 844 },
+    { "nom": "tablette", "largeur": 768, "hauteur": 1024 },
+    { "nom": "portable", "largeur": 1280, "hauteur": 800 },
+    { "nom": "grand écran", "largeur": 1680, "hauteur": 1050 }
+  ]
+}

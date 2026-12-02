@@ -4,18 +4,12 @@
  * libellés effectifs.
  */
 export const LIBELLES_DOSSIER_SANTE = {
-  'ecran.dossier-sante.fil-d-ariane': "Fil d'Ariane",
-  'ecran.dossier-sante.tableau-de-bord': 'Tableau de bord',
-  'ecran.dossier-sante.dossier-de-telesuivi': 'Dossier de télésuivi',
-  'ecran.dossier-sante.dossier-de-sante': 'Dossier de santé',
-  'ecran.dossier-sante.problemes-allergies-medication':
-    'Problèmes, allergies, médication et consultations consignés dans votre établissement.',
   'ecran.dossier-sante.dossier-de-sante-indisponible': 'Dossier de santé indisponible',
   'ecran.dossier-sante.ce-dossier-n-est-pas-accessible-depuis-votre':
     "Ce dossier n'est pas accessible depuis votre établissement.",
   'ecran.dossier-sante.allergies': 'Allergies :',
-  'ecran.dossier-sante.volets-du-dossier-de-sante': 'Volets du dossier de santé',
   'ecran.dossier-sante.element': '{{compte}} élément(s)',
+  'ecran.dossier-sante.actifs': '{{compte}} actif(s)',
   'ecran.dossier-sante.problemes-de-sante': 'Problèmes de santé',
   'ecran.dossier-sante.annuler': 'Annuler',
   'ecran.dossier-sante.consigner-un-probleme': 'Consigner un problème',
@@ -120,7 +114,7 @@ export const LIBELLES_DOSSIER_SANTE = {
     '· référentiel {{referentielTitre}} (version {{referentielVersion}})',
   'ecran.dossier-sante.conclure': 'Conclure',
   'ecran.dossier-sante.rectifier': 'Rectifier',
-  'ecran.dossier-sante.chronologie-du-dossier': 'Chronologie du dossier',
+  'ecran.dossier-sante.chronologie-du-dossier': 'Chronologie de santé',
   'ecran.dossier-sante.entree': '{{chronologieFiltree}} entrée(s)',
   'ecran.dossier-sante.filtrer-par-type-d-entree': "Filtrer par type d'entrée",
   'ecran.dossier-sante.entree-s-affichee': '{{chronologieFiltree}} entrée(s) affichée(s){{resumeDesFiltres}}',
@@ -130,7 +124,6 @@ export const LIBELLES_DOSSIER_SANTE = {
   'ecran.dossier-sante.problemes': 'Problèmes',
   'ecran.dossier-sante.allergies-3': 'Allergies',
   'ecran.dossier-sante.medication-2': 'Médication',
-  'ecran.dossier-sante.chronologie': 'Chronologie',
   'ecran.dossier-sante.mesures': 'Mesures',
   'ecran.dossier-sante.alertes': 'Alertes',
   'ecran.dossier-sante.aide-a-l-interpretation': 'Aide à l’interprétation',

@@ -12,79 +12,12 @@
  *    depuis leur espace, et 24 px suffiraient à la norme sans suffire à la main.
  */
 
-.entete {
+/* Les volets se suivent, chacun une section titrée que désigne un lien d'ancrage de l'onglet « Santé » (US-571). */
+:host {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--ts-espace-4);
-  align-items: flex-start;
-  justify-content: space-between;
-  margin-bottom: var(--ts-espace-5);
-}
-
-.entete h1 {
-  margin: 0 0 var(--ts-espace-1);
-  font-size: var(--ts-taille-xl);
-}
-
-.sous-titre {
-  margin: 0;
-  color: var(--ts-texte-attenue);
-}
-
-/* ----------------------------------------------------------------- Onglets */
-
-.onglets {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--ts-espace-1);
-  margin-bottom: var(--ts-espace-5);
-  border-bottom: 1px solid var(--ts-bordure);
-  padding-bottom: var(--ts-espace-1);
-}
-
-.onglet {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--ts-espace-1);
-  min-height: 44px;
-  padding: 0 var(--ts-espace-4);
-  border: 1px solid transparent;
-  border-radius: var(--ts-rayon-m);
-  background: transparent;
-  color: var(--ts-texte-attenue);
-  font: inherit;
-  font-weight: var(--ts-graisse-moyenne);
-  cursor: pointer;
-  transition: var(--ts-transition);
-}
-
-.onglet:hover {
-  background: var(--ts-surface-survol);
-  color: var(--ts-texte);
-}
-
-.onglet[aria-selected='true'] {
-  background: var(--ts-accent-doux);
-  /* L'onglet choisi se distingue à 3:1 au moins de son voisin (1.4.11, ADR-0146) : le contour
-     d'accent pâle n'en donnait que 1,7. */
-  border-color: var(--ts-accent);
-  color: var(--ts-accent-fort);
-}
-
-.onglet__compte {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 1.6em;
-  padding: 0 0.35em;
-  border-radius: var(--ts-rayon-rond);
-  background: var(--ts-surface-attenuee);
-  font-family: var(--ts-police-chiffres);
-  font-size: var(--ts-taille-xs);
-}
-
-.onglet[aria-selected='true'] .onglet__compte {
-  background: var(--ts-surface);
+  flex-direction: column;
+  gap: var(--ts-espace-5);
+  min-width: 0;
 }
 
 /* ----------------------------------------------------------------- Listes */
@@ -403,5 +336,5 @@
   border-radius: var(--ts-rayon-m);
   background: var(--ts-urgente-fond);
   color: var(--ts-urgente);
-  margin-bottom: var(--ts-espace-4);
+  margin: 0;
 }

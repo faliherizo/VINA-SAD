@@ -61,7 +61,7 @@ export type LectureDeLIdentite =
               @if (peutRedigerUneNote() || peutPlanifier()) {
                 <div class="actions" role="group" [attr.aria-label]="t('ecran.bandeau-de-l-usager.actions')">
                   @if (peutRedigerUneNote()) {
-                    <a class="ts-bouton ts-bouton--principal" [routerLink]="['/usagers', usager(), 'formulaires']">
+                    <a class="ts-bouton ts-bouton--principal" [routerLink]="['/usagers', usager(), 'notes-et-formulaires']">
                       {{ t('ecran.bandeau-de-l-usager.nouvelle-note') }}
                     </a>
                   }

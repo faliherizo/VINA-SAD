@@ -38,7 +38,7 @@ export const ONGLETS_DU_DOSSIER: readonly OngletDuDossier[] = [
   { chemin: 'chronologie', cle: 'ecran.espace-du-dossier.onglet-chronologie' },
   { chemin: 'sante', cle: 'ecran.espace-du-dossier.onglet-sante' },
   { chemin: 'plans', cle: 'ecran.espace-du-dossier.onglet-plans' },
-  { chemin: 'formulaires', cle: 'ecran.espace-du-dossier.onglet-formulaires' },
+  { chemin: 'notes-et-formulaires', cle: 'ecran.espace-du-dossier.onglet-notes-et-formulaires' },
   { chemin: 'services', cle: 'ecran.espace-du-dossier.onglet-services' },
   { chemin: 'documents', cle: 'ecran.espace-du-dossier.onglet-documents' },
   { chemin: 'partenaires', cle: 'ecran.espace-du-dossier.onglet-partenaires' },
@@ -353,7 +353,7 @@ export class EspaceDuDossier {
     chronologie: () => this.permet('usager.chronologie.consulter', 'ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE'),
     historique: () => this.permet('usager.chronologie.consulter', 'ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE'),
     sante: () => this.permet('dossier-sante.dossier.consulter', 'ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE'),
-    formulaires: () => this.permet('dossier-sante.dossier.consulter', 'ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE'),
+    'notes-et-formulaires': () => this.permet('dossier-sante.dossier.consulter', 'ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE'),
     plans: () => this.permet('dossier-sante.plans.consulter', 'ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE'),
     documents: () =>
       this.permet('dossier-sante.pieces-jointes.consulter', 'ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE') ||

@@ -155,7 +155,6 @@ export const ECRANS_TRADUITS: ReadonlyMap<string, string> = new Map([
   ['/usagers/:identifiant', 'fonctionnalites/espace-du-dossier/espace-du-dossier.ts'],
   ['/usagers/:identifiant/apercu', 'fonctionnalites/espace-du-dossier/apercu-du-dossier.ts'],
   ['/usagers/:identifiant/documents', 'fonctionnalites/espace-du-dossier/onglet-documents.ts'],
-  ['/usagers/:identifiant/formulaires', 'fonctionnalites/dossier-usager/dossier-usager.ts'],
   ['/usagers/:identifiant/partenaires', 'fonctionnalites/espace-du-dossier/onglet-de-renvoi.ts'],
   ['/usagers/:identifiant/plans', 'fonctionnalites/plans-d-intervention/plans-d-intervention.ts'],
   ['/usagers/:identifiant/services', 'fonctionnalites/espace-du-dossier/onglet-de-renvoi.ts'],
@@ -163,7 +162,8 @@ export const ECRANS_TRADUITS: ReadonlyMap<string, string> = new Map([
   ['/usagers/:identifiant/fiche', 'fonctionnalites/fiche-usager/fiche-usager.ts'],
   ['/usagers/:identifiant/fiche/historique', 'fonctionnalites/fiche-usager/historique-de-la-fiche.ts'],
   ['/usagers/:identifiant/historique', 'fonctionnalites/fiche-usager/dossier-chronologique.ts'],
-  ['/usagers/:identifiant/sante', 'fonctionnalites/dossier-sante/page-dossier-sante.ts'],
+  ['/usagers/:identifiant/notes-et-formulaires', 'fonctionnalites/dossier-usager/dossier-usager.ts'],
+  ['/usagers/:identifiant/sante', 'fonctionnalites/espace-du-dossier/onglet-sante.ts'],
   ['/utilisation', 'fonctionnalites/utilisation/utilisation.ts'],
 ]);
 

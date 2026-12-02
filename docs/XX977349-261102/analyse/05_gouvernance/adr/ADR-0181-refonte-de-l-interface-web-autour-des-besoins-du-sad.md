@@ -105,3 +105,37 @@ l'intégration de la refonte qui en découle.
    - *Conséquence* : les scénarios e2e qui cherchaient le `h1` de la fiche, la carte des allergies, les liens de
      l'en-tête de la fiche, les titres `h2` des éléments de la chronologie ou l'export depuis la fiche sont repris à
      la passe finale.
+
+4. **Onglets Santé et Notes et formulaires (US-571, 2026-12-01).**
+   - *Santé* : l'onglet (`espace-du-dossier/onglet-sante.ts`, qui remplace `dossier-sante/page-dossier-sante.ts`)
+     s'ouvre sur son `h2` et la navigation « Volets du dossier de santé » : liens d'ancrage vers Problèmes,
+     Allergies, Profil médicamenteux, Consultations, Chronologie et mesures, Médication en SAD et Aide à
+     l'interprétation. Les cinq volets du dossier (`ts-dossier-sante`) ne sont plus des onglets imbriqués
+     (`tablist`) mais des sections l'une sous l'autre, chacune titrée d'un `h2` focalisable par programme; le lien
+     y mène par le défilement d'ancre du routeur et y place le focus. Chaque volet dit son nombre de lignes
+     (« n actif(s) » pour les problèmes et la médication). La chronologie de santé se lit avec le dossier, plus à
+     l'ouverture de son onglet. Fil d'Ariane et `h1` retirés (portés par l'espace). Options écartées : garder les
+     onglets imbriqués — deux niveaux d'onglets, ce que la maquette refuse —; ne rendre que les volets de
+     `/api/sante/volets-permis` — ce point d'entrée décide de l'**écriture** selon le champ d'exercice (Devis 4.1),
+     la lecture du dossier reste entière : les volets restent tous lus, seuls les gestes « Consigner … » suivent
+     les volets permis.
+   - *Pièces jointes — tranché* : elles quittent l'onglet Santé et ne vivent plus qu'à l'onglet Documents (une
+     seule source à l'écran, maquette § « Une seule source par donnée »). Option écartée : les garder aux deux
+     endroits — deux listes à tenir pour le même geste de dépôt.
+   - *Notes et formulaires (Q-E07-1)* : l'onglet « Formulaires » devient « Notes et formulaires », à l'adresse
+     `/usagers/{id}/notes-et-formulaires`; l'ancienne `/usagers/{id}/formulaires` y renvoie (redirection du
+     routeur, fragment compris), et « Nouvelle note » du bandeau y mène. Sans télésurveillance (ADR-0166),
+     l'onglet s'ouvre sur son `h2`, puis la note d'intervention (`ts-suivi-clinique` : rédaction, « Mes
+     brouillons », addenda, rectification, signature) et les formulaires cliniques — les deux façons d'écrire au
+     dossier —; la prise en charge et les échanges suivent, en attendant leur onglet (US-577). Les gestes
+     « Ajouter un addenda », « Rectifier » et « Signature » y restent donc, à côté de la note qu'ils complètent.
+     Avec la télésurveillance (hors périmètre de l'appel d'offres), le dossier de télésuivi garde sa disposition,
+     son titre passé en `h2`. Options écartées : réécrire l'éditeur en deux colonnes « Nouvelle note » / « Mes
+     brouillons » comme le schéma à 1280 px — les composants actuels sont raccordés, non réécrits, et
+     l'enregistrement automatique (ADR-0057) n'est pas touché; déplacer dès maintenant la prise en charge et les
+     échanges vers l'Aperçu — sans maquette pour ces cartes.
+   - *Aucun ajout d'API* : `GET /api/usagers/{id}/sante`, `…/sante/chronologie`, `…/sante/volets-permis`,
+     `…/sante/suivi-de-la-medication` et les adresses des notes et formulaires, tels quels.
+   - *Conséquence* : les scénarios e2e qui cliquaient les onglets du dossier de santé (« Allergies »,
+     « Médication »…), cherchaient son `h1` ou son fil d'Ariane, les pièces jointes sous Santé, ou l'adresse
+     `/formulaires` (atteinte par redirection, mais l'URL attendue change) sont repris à la passe finale.

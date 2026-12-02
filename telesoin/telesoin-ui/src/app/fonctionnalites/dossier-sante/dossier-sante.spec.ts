@@ -61,6 +61,8 @@ describe('Dossier de santé — volets permis', () => {
       requete.flush(volets);
     }
     await stabiliser();
+    http.expectOne(urlApi('/api/usagers/u-1/sante/chronologie')).flush([]);
+    await stabiliser();
   }
 
   function bouton(texte: string): HTMLButtonElement | undefined {
@@ -68,24 +70,33 @@ describe('Dossier de santé — volets permis', () => {
       b.textContent?.trim().startsWith(texte));
   }
 
-  async function onglet(libelle: string): Promise<void> {
-    bouton(libelle)!.click();
-    await stabiliser();
-  }
-
   afterEach(() => http.verify());
+
+  it('montre les cinq volets l’un sous l’autre, chacun une section titrée que désigne son ancre (US-571)', async () => {
+    await demarrer({ problemes: true, allergies: true, medication: true, consultations: true });
+
+    expect(racine().querySelector('[role="tablist"], [role="tab"], [role="tabpanel"], h1')).toBeNull();
+    const volets = [...racine().querySelectorAll('section.ts-carte')];
+    expect(volets.map((volet) => volet.id))
+      .toEqual(['volet-problemes', 'volet-allergies', 'volet-medication', 'volet-consultations', 'volet-chronologie']);
+    for (const volet of volets) {
+      const titre = volet.querySelector('h2')!;
+      expect(volet.getAttribute('aria-labelledby')).withContext(volet.id).toBe(titre.id);
+      expect(titre.getAttribute('tabindex')).withContext('le lien d’ancrage y place le focus').toBe('-1');
+    }
+    expect(volets[0].textContent).toContain('0 actif(s)');
+    expect(volets[1].textContent).toContain('0 élément(s)');
+    expect(volets[4].querySelector('h2')?.textContent).toBe('Chronologie de santé');
+  });
 
   it('ne propose que les volets permis, et chacun des quatre selon sa règle', async () => {
     await demarrer({ problemes: false, allergies: true, medication: false, consultations: true });
 
     expect(racine().textContent).toContain('Problèmes de santé');
     expect(bouton('Consigner un problème')).toBeUndefined();
-    await onglet('Allergies');
     expect(bouton('Consigner une allergie')).toBeDefined();
     expect(bouton('Déclarer « aucune allergie connue »')).toBeDefined();
-    await onglet('Médication');
     expect(bouton('Consigner un médicament')).toBeUndefined();
-    await onglet('Consultations');
     expect(bouton('Consigner une consultation')).toBeDefined();
   });
 
@@ -93,12 +104,9 @@ describe('Dossier de santé — volets permis', () => {
     await demarrer({ problemes: true, allergies: false, medication: true, consultations: false });
 
     expect(bouton('Consigner un problème')).toBeDefined();
-    await onglet('Allergies');
     expect(bouton('Consigner une allergie')).toBeUndefined();
     expect(bouton('Déclarer « aucune allergie connue »')).toBeUndefined();
-    await onglet('Médication');
     expect(bouton('Consigner un médicament')).toBeDefined();
-    await onglet('Consultations');
     expect(bouton('Consigner une consultation')).toBeUndefined();
   });
 
@@ -107,7 +115,6 @@ describe('Dossier de santé — volets permis', () => {
 
     expect(racine().textContent).toContain('Problèmes de santé');
     expect(bouton('Consigner un problème')).toBeUndefined();
-    await onglet('Consultations');
     expect(bouton('Consigner une consultation')).toBeUndefined();
   });
 });
@@ -125,7 +132,6 @@ describe('Dossier de santé — gestes', () => {
     produits(): readonly Produit[];
     indexActif(): number;
     saisieOuverte(): string | null;
-    ongletActif(): string;
     enregistrement(): boolean;
     listes: { set(listes: ListesDuDossier): void };
     optionActive(): string | null;
@@ -141,8 +147,6 @@ describe('Dossier de santé — gestes', () => {
     saisieDecalee(entree: EntreeChronologie): boolean;
     basculerLeFiltre(nature: string): void;
     basculerLaSaisie(saisie: string | null): void;
-    choisirLOnglet(onglet: string): Promise<void>;
-    naviguerAuClavier(evenement: KeyboardEvent): void;
     naviguerDansLesProduits(evenement: KeyboardEvent): void;
     chercherUnProduit(terme: string): Promise<void>;
     choisirLeProduit(produit: Produit): void;
@@ -169,7 +173,7 @@ describe('Dossier de santé — gestes', () => {
     consigneeA: '2026-01-01T12:00:00Z', consigneePar: 'inf.a' } as Medicament;
   const consultation = { identifiant: 'c-1', type: 't-1', typeLibelle: 'Visite', motif: 'Suivi',
     realiseeA: '2026-02-03T12:00:00Z', consigneeA: '2026-02-03T12:00:00Z', auteur: 'inf.a',
-    signesVitaux: { lignes: [] } } as unknown as Consultation;
+    signesVitaux: { lignes: [] }, problemesFiges: [], medicationFigee: [], allergiesFigees: [] } as unknown as Consultation;
   const dossier: DossierDeSante = {
     problemes: [probleme, { ...probleme, identifiant: 'p-2', actif: false }],
     allergies: { statut: { etat: 'DOCUMENTE', libelle: 'Documentées', questionPosee: true },
@@ -215,6 +219,8 @@ describe('Dossier de santé — gestes', () => {
     http.match((r) => r.url.includes('/api/referentiels/')).forEach((r) => r.flush([]));
     http.expectOne(urlApi('/api/sante/volets-permis')).flush({ problemes: true, allergies: true, medication: true, consultations: true });
     await tour();
+    http.expectOne(urlApi(`${USAGER}/chronologie`)).flush([]);
+    await tour();
     ecran = fixture.componentInstance as unknown as Ecran;
     ecran.listes.set(listes);
   });
@@ -222,37 +228,22 @@ describe('Dossier de santé — gestes', () => {
   afterEach(() => http.verify());
 
   it('compte les lignes actives de chaque volet et retient les seules allergies graves', () => {
-    expect(['problemes', 'allergies', 'medication', 'consultations', 'chronologie'].map((o) => ecran.compte(o)))
-      .toEqual([1, 2, 1, 1, 0]);
+    expect(['problemes', 'allergies', 'medication', 'consultations'].map((volet) => ecran.compte(volet)))
+      .toEqual([1, 2, 1, 1]);
     expect(ecran.allergiesOpposables().map((a) => a.identifiant)).toEqual(['a-1']);
     expect([1, 2, 3, 4].map((g) => ecran.ton(g))).toEqual(['neutre', 'attention', 'grave', 'critique']);
   });
 
-  it('parcourt les onglets au clavier, en boucle, et ignore les autres touches', async () => {
-    const autre = touche('a');
-    ecran.naviguerAuClavier(autre);
-    expect(autre.defaultPrevented).toBeFalse();
-    const suite: string[] = [];
-    for (const key of ['ArrowRight', 'Home', 'ArrowLeft', 'ArrowRight', 'End']) {
-      ecran.naviguerAuClavier(touche(key));
-      suite.push(ecran.ongletActif());
-      http.match(urlApi(`${USAGER}/chronologie`)).forEach((r) => r.flush([]));
-    }
-    expect(suite).toEqual(['allergies', 'problemes', 'chronologie', 'problemes', 'chronologie']);
-    await tour();
-  });
-
-  it('charge la chronologie à l’ouverture de son onglet, puis la filtre par nature', async () => {
+  it('lit la chronologie avec le dossier, puis la filtre par nature', async () => {
     const entree = (nature: string, saisieA: string) =>
       ({ nature, survenueA: '2026-01-01T12:00:00Z', saisieA }) as unknown as EntreeChronologie;
     const mesure = entree('MESURE', '2026-01-01T15:00:00Z');
     const alerte = entree('ALERTE', '2026-01-02T15:00:00Z');
-    const geste = ecran.choisirLOnglet('chronologie');
+    const geste = TestBed.inject(ServiceSante).chargerLaChronologie();
     http.expectOne(urlApi(`${USAGER}/chronologie`)).flush([mesure, alerte]);
     await geste;
-    await ecran.choisirLOnglet('chronologie');
 
-    expect(ecran.compte('chronologie')).toBe(2);
+    expect(ecran.chronologieFiltree().length).toBe(2);
     expect(ecran.resumeDesFiltres()).toContain('aucun filtre');
     ecran.basculerLeFiltre('ALERTE');
     expect(ecran.chronologieFiltree()).toEqual([alerte]);

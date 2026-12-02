@@ -19,7 +19,12 @@ import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_DOSSIER_USAGER } from './libelles-dossier-usager';
 
 /**
- * Dossier de télésuivi d'un usager — lot 3.3 de la feuille de route.
+ * Onglet « Notes et formulaires » de l'espace de l'usager (US-571, maquette E07, Q-E07-1; Devis 4.1, 4.3-4.5, 4.9).
+ *
+ * <p>Sans télésurveillance (ADR-0166), l'onglet s'ouvre sur les deux façons d'écrire au dossier : la note
+ * d'intervention (rédaction, brouillons, addenda, rectification, signature) et les formulaires cliniques; la prise
+ * en charge et les échanges du soutien à domicile suivent, en attendant leur onglet. Avec la télésurveillance,
+ * c'est le dossier de télésuivi — lot 3.3 de la feuille de route —, ses notes et formulaires en bas.
  *
  * <p>Deux partis pris de conception :
  *
@@ -54,28 +59,18 @@ import { LIBELLES_DOSSIER_USAGER } from './libelles-dossier-usager';
         ADR-0166 : sans télésurveillance, hors du périmètre de l'appel d'offres, le dossier de l'usager est celui du
         soutien à domicile — sa prise en charge, ses consignes, ses échanges, son suivi et ses formulaires.
       -->
-      <nav class="fil" [attr.aria-label]="t('ecran.dossier-usager.fil-d-ariane')">
-        <a routerLink="/accueil">{{ t('ecran.dossier-usager.accueil') }}</a>
-        <span aria-hidden="true">›</span>
-        <span>{{ t('ecran.dossier-usager.dossier-de-l-usager') }}</span>
-      </nav>
+      <header class="entete-onglet">
+        <h2>{{ t('ecran.dossier-usager.notes-et-formulaires') }}</h2>
+        <p class="sous-titre">{{ t('ecran.dossier-usager.notes-et-formulaires-precision') }}</p>
+      </header>
 
-      <section class="entete">
-        <div>
-          <h1>{{ t('ecran.dossier-usager.dossier-de-l-usager') }}</h1>
-        </div>
-        <div class="liens-dossier">
-          <a class="ts-bouton ts-bouton--compact" [routerLink]="['/usagers', identifiant(), 'sante']">
-            {{ t('ecran.dossier-usager.ouvrir-le-dossier-de-sante') }}
-          </a>
-          @if (peutLireLaFiche()) {
-            <a class="ts-bouton ts-bouton--compact" [routerLink]="['/usagers', identifiant(), 'fiche']">
-              {{ t('ecran.dossier-usager.ouvrir-la-fiche-de-l-usager') }}
-            </a>
-          }
-        </div>
-      </section>
-
+      <!-- Maquette E07 : rédiger une note, reprendre ses brouillons, remplir un formulaire — les deux façons d'écrire
+           au dossier, en tête; tout se relit ensuite dans la Chronologie. -->
+      <ts-suivi-clinique [identifiantUsager]="identifiant()" [vueProfessionnelle]="true" />
+      @if (estIntervenant()) {
+        <ts-formulaires-cliniques *tsSiModuleOffert="'questionnaires'" [identifiantUsager]="identifiant()" />
+      }
+      <!-- La prise en charge et les échanges du soutien à domicile restent ici en attendant leur onglet (US-577). -->
       <ts-prise-en-charge [usager]="identifiant()" />
       <ts-echanges
         *tsSiModuleOffert="'communication'"
@@ -83,17 +78,7 @@ import { LIBELLES_DOSSIER_USAGER } from './libelles-dossier-usager';
         [avecRappels]="false"
         [vueProfessionnelle]="true"
       />
-      <ts-suivi-clinique [identifiantUsager]="identifiant()" [vueProfessionnelle]="true" />
-      @if (estIntervenant()) {
-        <ts-formulaires-cliniques *tsSiModuleOffert="'questionnaires'" [identifiantUsager]="identifiant()" />
-      }
     } @else {
-    <nav class="fil" [attr.aria-label]="t('ecran.dossier-usager.fil-d-ariane')">
-      <a routerLink="/tableau-bord">{{ t('ecran.dossier-usager.tableau-de-bord') }}</a>
-      <span aria-hidden="true">›</span>
-      <span>{{ t('ecran.dossier-usager.dossier-de-telesuivi') }}</span>
-    </nav>
-
     @if (telesuivi() === null || service.enChargement()) {
       <div class="ts-squelette squelette"></div>
     } @else if (service.refus(); as raison) {
@@ -113,21 +98,10 @@ import { LIBELLES_DOSSIER_USAGER } from './libelles-dossier-usager';
     } @else if (service.dossier(); as dossier) {
       <section class="entete">
         <div>
-          <h1>{{ t('ecran.dossier-usager.dossier-de-telesuivi') }}</h1>
+          <h2>{{ t('ecran.dossier-usager.dossier-de-telesuivi') }}</h2>
           <p class="sous-titre">
             {{ t('ecran.dossier-usager.protocole') }} <strong>{{ dossier.codeProtocole }}</strong> {{ t('ecran.dossier-usager.actif-depuis', { etatSuivi: dossier.etatSuivi, activeA: (dossier.activeA | date: 'longDate') }) }}
           </p>
-        </div>
-
-        <div class="liens-dossier">
-          <a class="ts-bouton ts-bouton--compact" [routerLink]="['/usagers', identifiant(), 'sante']">
-            {{ t('ecran.dossier-usager.ouvrir-le-dossier-de-sante') }}
-          </a>
-          @if (peutLireLaFiche()) {
-            <a class="ts-bouton ts-bouton--compact" [routerLink]="['/usagers', identifiant(), 'fiche']">
-              {{ t('ecran.dossier-usager.ouvrir-la-fiche-de-l-usager') }}
-            </a>
-          }
         </div>
 
         <div class="indicateurs">
@@ -295,22 +269,6 @@ import { LIBELLES_DOSSIER_USAGER } from './libelles-dossier-usager';
       gap: var(--ts-espace-5);
     }
 
-    .fil {
-      display: flex;
-      align-items: center;
-      gap: var(--ts-espace-2);
-      font-size: var(--ts-taille-s);
-      color: var(--ts-texte-discret);
-    }
-
-    /* Dans un conteneur en boîte flexible, le lien cesse d'être « en ligne » : l'exception du
-       critère de taille de cible ne s'applique plus, il lui faut donc une hauteur propre. */
-    .fil a {
-      display: inline-flex;
-      align-items: center;
-      min-height: 1.75rem;
-    }
-
     .squelette {
       height: 20rem;
     }
@@ -323,18 +281,19 @@ import { LIBELLES_DOSSIER_USAGER } from './libelles-dossier-usager';
       gap: var(--ts-espace-5);
     }
 
+    .entete-onglet {
+      display: flex;
+      flex-direction: column;
+      gap: var(--ts-espace-2);
+    }
+
+    .entete-onglet h2 {
+      margin: 0;
+    }
+
     .sous-titre {
       margin: var(--ts-espace-1) 0 0;
       color: var(--ts-texte-attenue);
-    }
-
-    /* Le lien vers le dossier de santé, en flux et non superposé aux indicateurs : c'est la
-       superposition la plus banale, et elle ne se voit qu'à une largeur donnée. */
-    .liens-dossier {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--ts-espace-2);
-      margin: var(--ts-espace-2) 0;
     }
 
     .indicateurs {
@@ -465,16 +424,6 @@ export class DossierUsager {
   protected readonly telesuivi = computed(() => this.modules.aMontrer('telesurveillance'));
   /** DYN-07 : remplir un formulaire clinique est un acte de l'intervenant, non du pilotage. */
   protected readonly estIntervenant = computed(() => this.contexte.possedeUnDes('ROLE_TS_INTERVENANT'));
-  /** La fiche SAD (critère 3.2), sous sa propre permission (GererLaFicheUsager). */
-  protected readonly peutLireLaFiche = computed(() =>
-    this.contexte.possedeLaPermission(
-      'usager.fiches.consulter',
-      'ROLE_TS_INTERVENANT',
-      'ROLE_TS_INSCRIPTION',
-      'ROLE_TS_PILOTAGE',
-    ),
-  );
-
   protected readonly resumeAdherence = computed(() => {
     const adherence = this.service.dossier()?.adherence;
     if (!adherence) {

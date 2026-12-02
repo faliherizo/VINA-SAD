@@ -12,7 +12,7 @@ export const LIBELLES_ESPACE_DU_DOSSIER = {
   'ecran.espace-du-dossier.onglet-chronologie': 'Chronologie',
   'ecran.espace-du-dossier.onglet-sante': 'Santé',
   'ecran.espace-du-dossier.onglet-plans': 'Plans',
-  'ecran.espace-du-dossier.onglet-formulaires': 'Formulaires',
+  'ecran.espace-du-dossier.onglet-notes-et-formulaires': 'Notes et formulaires',
   'ecran.espace-du-dossier.onglet-services': 'Services',
   'ecran.espace-du-dossier.onglet-documents': 'Documents',
   'ecran.espace-du-dossier.onglet-partenaires': 'Partenaires',

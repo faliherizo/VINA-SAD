@@ -22,8 +22,13 @@ describe('Adresses de l’espace de l’usager', () => {
     expect(enfants[0]).toEqual({ path: '', pathMatch: 'full', redirectTo: 'apercu' });
   });
 
+  it('US-571 : « Formulaires » est devenu « Notes et formulaires »; l’ancienne adresse y mène', () => {
+    expect(enfants).toContain({ path: 'formulaires', redirectTo: 'notes-et-formulaires' });
+    expect(enfants.find((route) => route.path === 'notes-et-formulaires')?.loadComponent).toBeDefined();
+  });
+
   it('chaque onglet reçoit l’usager de l’espace, est titré, et se relit quand l’usager change', () => {
-    for (const enfant of enfants.slice(1)) {
+    for (const enfant of enfants.slice(1).filter((route) => route.redirectTo === undefined)) {
       expect(enfant.resolve?.['identifiant']).withContext(enfant.path!).toBe(identifiantDeLEspace);
       expect(enfant.runGuardsAndResolvers).withContext(enfant.path!).toBe('always');
       expect(enfant.title).withContext(enfant.path!).toMatch(/ — VINA TÉLÉSOIN$/);
@@ -32,10 +37,11 @@ describe('Adresses de l’espace de l’usager', () => {
 
   it('les onglets qui hébergent un écran gardé gardent sa garde; la note en cours reste protégée', () => {
     const gardes = (chemin: string) => enfants.find((route) => route.path === chemin)?.canActivate?.length ?? 0;
-    for (const chemin of ['fiche', 'fiche/historique', 'chronologie', 'sante', 'plans', 'formulaires', 'historique']) {
+    const chemins = ['fiche', 'fiche/historique', 'chronologie', 'sante', 'plans', 'notes-et-formulaires', 'historique'];
+    for (const chemin of chemins) {
       expect(gardes(chemin)).withContext(chemin).toBe(1);
     }
-    expect(enfants.find((route) => route.path === 'formulaires')?.canDeactivate?.length).toBe(1);
+    expect(enfants.find((route) => route.path === 'notes-et-formulaires')?.canDeactivate?.length).toBe(1);
     expect(enfants.find((route) => route.path === 'plans')?.resolve?.['usagerDeLEspace']).toBe(identifiantDeLEspace);
   });
 });
