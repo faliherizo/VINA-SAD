@@ -122,6 +122,10 @@ api:
     TELESOIN_ORIGINES_APPLICATION: ""
     TELESOIN_FEDERATION_RETOUR: ""
     TELESOIN_RELAIS_ADRESSES: ""
+    # Seul le déploiement sur Azure exige le coffre de clés et l'entrepôt des documents (ADR-0161 note 1) : sans
+    # leur adresse, l'API refuse de démarrer et nomme la propriété qui manque.
+    TELESOIN_CLES_OBLIGATOIRE: "true"
+    TELESOIN_DOCUMENTS_OBLIGATOIRE: "true"
     TELESOIN_COFFRE_DE_CLES: ""
     TELESOIN_ENTREPOT_DE_DOCUMENTS: ""
     TELESOIN_ANCRAGE_TYPE: azure-blob

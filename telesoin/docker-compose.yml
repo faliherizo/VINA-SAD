@@ -223,10 +223,14 @@ services:
       TELESOIN_TEMPSREEL_COURTIER_UTILISATEUR: ${TELESOIN_TEMPSREEL_COURTIER_UTILISATEUR:-telesoin}
       TELESOIN_TEMPSREEL_COURTIER_MOT_DE_PASSE: ${TELESOIN_TEMPSREEL_COURTIER_MOT_DE_PASSE:-}
       TELESOIN_TEMPSREEL_COURTIER_AUTORITE: ${TELESOIN_TEMPSREEL_COURTIER_AUTORITE:-/certificats/ca.crt}
-      # Coffre de clés et entrepôt des documents (ADR-0060, ADR-0061, ADR-0161). Le profil prod les exige : sans la
-      # configuration complète du fournisseur choisi, l'API refuse de démarrer et nomme la propriété qui manque.
+      # Coffre de clés et entrepôt des documents (ADR-0060, ADR-0061, ADR-0161). Facultatifs sur cette pile (poste
+      # local, OVH) : sans réglage, l'API démarre, et le chiffrement au repos et les pièces jointes se disent
+      # indisponibles. Seul le déploiement sur Azure les exige (valeurs Helm, ADR-0161 note 1); « true » ici fait
+      # refuser le démarrage tant que la configuration du fournisseur choisi n'est pas complète.
       # « azure » (défaut) : Key Vault et Blob de la production Azure. « openbao » et « s3 » : les services « cles » et
       # « documents » du profil auto-heberge, joints en TLS sous l'autorité d'essai (adresses par défaut ci-dessous).
+      TELESOIN_CLES_OBLIGATOIRE: ${TELESOIN_CLES_OBLIGATOIRE:-false}
+      TELESOIN_DOCUMENTS_OBLIGATOIRE: ${TELESOIN_DOCUMENTS_OBLIGATOIRE:-false}
       TELESOIN_CLES_FOURNISSEUR: ${TELESOIN_CLES_FOURNISSEUR:-azure}
       TELESOIN_COFFRE_DE_CLES: ${TELESOIN_COFFRE_DE_CLES:-}
       TELESOIN_CLES_OPENBAO_ADRESSE: ${TELESOIN_CLES_OPENBAO_ADRESSE:-https://cles:8200}

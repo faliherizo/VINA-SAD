@@ -147,3 +147,24 @@ mise à jour du serveur (doc 01, § 15).
   nécessaire; un seau sans versions, gardé au démarrage, suffit.
 - **Choix du fournisseur par profil Spring** (`openbao`, `azure`) : mêle la nature de l'environnement et le choix
   d'implémentation; une propriété explicite se lit et se teste.
+
+## Notes
+
+1. **Coffre et entrepôt exigés du seul déploiement sur Azure (2026-12-02).**
+   - *Constat* : le profil `prod` rendait le coffre de clés et l'entrepôt des documents obligatoires partout. La pile
+     docker-compose, qui active ce profil sur un poste local comme au serveur OVH, ne démarrait plus sans eux : l'API
+     redémarrait en boucle sur `Could not resolve placeholder 'TELESOIN_COFFRE_DE_CLES'` (version antérieure) ou sur
+     le refus nommant la propriété manquante.
+   - *Décision* (responsable du produit) : ils ne sont exigés que d'un déploiement sur Azure. `telesoin.cles.obligatoire`
+     et `telesoin.documents.obligatoire` lisent `TELESOIN_CLES_OBLIGATOIRE` et `TELESOIN_DOCUMENTS_OBLIGATOIRE`, faux par
+     défaut sous `prod`; les valeurs Helm du chart (AKS : dev, preprod, démonstration, production) les déclarent vraies,
+     la grappe locale k3d les remet à faux. Sur OVH et en local, un coffre réglé (OpenBao, profil `auto-heberge`) reste
+     employé; sans réglage, le chiffrement au repos, les pièces jointes et les extractions pseudonymisées se disent
+     indisponibles à l'usage, sans clé de fortune. Jamais le bac à sable sous `prod`.
+   - *Options écartées* : déduire l'obligation du fournisseur (`azure` ⇒ obligatoire) — `azure` est aussi le défaut,
+     et un poste local sans réglage aurait de nouveau refusé de démarrer; un profil Spring `azure` — mêle la nature de
+     l'environnement et l'hébergeur, comme l'écartait déjà la décision; garder l'obligation sous `prod` et fournir
+     OpenBao à toute pile locale — contraire à la décision, et une initialisation de coffre avant tout premier
+     démarrage.
+   - *Conséquences* : `SecretsDeProductionSansRepliTest` vérifie le défaut faux sous `prod`, la déclaration vraie des
+     valeurs Azure et le défaut faux de la pile; `.env.exemple` et `docker-compose.yml` documentent les deux variables.

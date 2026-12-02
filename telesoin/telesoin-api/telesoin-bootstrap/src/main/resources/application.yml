@@ -195,7 +195,8 @@ telesoin:
     # Coffre de clés (Devis 16.8, 16.10, 22.4; ADR-0060, ADR-0161). Le fournisseur se choisit ici : « azure » (Azure
     # Key Vault, production Azure, défaut) ou « openbao » (coffre OpenBao auto-hébergé, moteur transit : serveur de
     # démonstration OVH). Sans réglage du fournisseur choisi, le chiffrement au repos est indisponible et le dit; le
-    # profil prod rend le coffre obligatoire et refuse de démarrer en nommant la propriété qui manque.
+    # déploiement sur Azure seul rend le coffre obligatoire (TELESOIN_CLES_OBLIGATOIRE) et refuse alors de démarrer
+    # en nommant la propriété qui manque (ADR-0161 note 1).
     fournisseur: ${TELESOIN_CLES_FOURNISSEUR:azure}
     obligatoire: false
     # Azure : adresse du coffre Key Vault. Le bac à sable (émulateur Lowkey Vault) accepte une identité factice;
@@ -313,8 +314,9 @@ telesoin:
   documents:
     # Entrepôt des contenus de pièces jointes (critère 3.7; ADR-0061, ADR-0161). Fournisseur : « azure » (Azure Blob,
     # défaut) ou « s3 » (stockage objet S3 compatible auto-hébergé, MinIO : serveur de démonstration OVH). Sans
-    # réglage du fournisseur choisi, les pièces jointes sont indisponibles et le disent; le profil prod rend
-    # l'entrepôt obligatoire et refuse de démarrer en nommant la propriété qui manque.
+    # réglage du fournisseur choisi, les pièces jointes sont indisponibles et le disent; le
+    # déploiement sur Azure seul rend l'entrepôt obligatoire (TELESOIN_DOCUMENTS_OBLIGATOIRE) et refuse alors de
+    # démarrer en nommant la propriété qui manque (ADR-0161 note 1).
     fournisseur: ${TELESOIN_DOCUMENTS_FOURNISSEUR:azure}
     obligatoire: false
     # Azure : adresse Blob du compte de stockage de la plateforme. Le bac à sable est l'émulateur Azurite.
@@ -645,15 +647,17 @@ telesoin:
       adresses: ${TELESOIN_RELAIS_ADRESSES:}
       secret: ${TELESOIN_RELAIS_SECRET:}
   cles:
-    # La production chiffre au repos par le coffre de clés (ADR-0060), et refuse de démarrer sans lui : le fournisseur
-    # choisi (azure ou openbao, ADR-0161) doit avoir toute sa configuration, faute de quoi le message nomme la
-    # propriété qui manque. Jamais le bac à sable.
-    obligatoire: true
+    # Le coffre de clés n'est exigé que du déploiement sur Azure (ADR-0060, ADR-0161 note 1), qui le déclare
+    # (TELESOIN_CLES_OBLIGATOIRE=true, valeurs Helm) : le démarrage y est refusé tant que le fournisseur choisi n'a pas
+    # toute sa configuration, et le message nomme la propriété qui manque. Ailleurs (OVH, poste local), sans coffre
+    # réglé, le chiffrement au repos est indisponible et le dit à l'usage; un coffre réglé (OpenBao) est employé.
+    # Jamais le bac à sable.
+    obligatoire: ${TELESOIN_CLES_OBLIGATOIRE:false}
     bac-a-sable: false
   documents:
-    # La production range les pièces jointes à l'entrepôt du fournisseur choisi (azure ou s3, ADR-0061, ADR-0161), et
-    # refuse de démarrer sans sa configuration complète.
-    obligatoire: true
+    # De même pour l'entrepôt des pièces jointes (ADR-0061, ADR-0161 note 1) : exigé du seul déploiement sur Azure
+    # (TELESOIN_DOCUMENTS_OBLIGATOIRE=true); ailleurs, sans entrepôt réglé, les pièces jointes sont indisponibles.
+    obligatoire: ${TELESOIN_DOCUMENTS_OBLIGATOIRE:false}
     bac-a-sable: false
   federation:
     # Sans valeur de repli : une adresse de retour par défaut pointerait vers la machine locale, et
