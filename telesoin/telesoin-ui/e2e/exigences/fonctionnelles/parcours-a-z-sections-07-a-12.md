@@ -326,6 +326,15 @@ Recensement des fichiers de cas d'essai `telesoin-api/*/src/bdd/cas-d-essai/*.md
 | 11.1 | Jeux d'extraction pseudonymisés et leurs formats | `application` / infrastructure (aucun objet de domaine) | Reste à écrire au niveau application (l'écran l'éprouve : EF-11.1-1 à 4, sc:extraction) |
 | 12.1 | Équipes d'une unité : membres ajoutés et retirés, équipe désactivée | `domain.organisation` | Reste à écrire (l'écran l'éprouve : AZ-12.1-1) |
 
+### BDD ajoutés (module `telesoin-domain`, lanceur `ScenariosDuDomaineBddTest`)
+
+| Critère | Cas d'essai (écrits d'abord) | Fonctionnalité | Étapes |
+|---|---|---|---|
+| 11.4 | `src/bdd/cas-d-essai/US-413-dictionnaire-des-interventions.md` | `bdd/domaine/dictionnaire/dictionnaire-des-interventions.feature` (11 scénarios, CE-03 en plan à deux exemples) | `domain.bdd.dictionnaire.EtapesDuDictionnaireDesInterventions` |
+| 12.2 | `src/bdd/cas-d-essai/US-208-publier-un-cycle-de-vie.md` | `bdd/domaine/cyclevie/publier-un-cycle-de-vie.feature` (9 scénarios) | `domain.bdd.cyclevie.EtapesDeLaPublicationDUnCycleDeVie` |
+
+Résultat : lanceur `ScenariosDuDomaineBddTest` entier, 464 scénarios réussis (dont ces 20), aucune étape ambiguë.
+
 ## Écarts
 
 Fonctions exigées par le texte des critères 7.1 à 12.2 et **absentes** de la solution, ou dont la preuve dépend
@@ -344,9 +353,26 @@ d'un tiers (rien n'est inventé pour les simuler; chaque écart reprend la colon
 | 12.1 | Catégories d'intervenants au-delà de la profession (QR-05); historisation des rattachements | Matrice |
 | 12.2 | Les flux configurables ne couvrent encore que les tâches | Matrice |
 
-Constat d'interface (non corrigé ici, signalé) : à `/organisation`, « Ajouter un membre » et « Retirer » passent par
-`window.prompt` et `window.confirm`, boîtes du navigateur que la charte n'habille pas. L'essai AZ-12.1-1 les accepte
-telles qu'elles sont; leur remplacement par une boîte de dialogue de l'application est à décider.
+Constats d'interface (non corrigés ici, signalés pour décision) :
+
+- à `/organisation`, « Ajouter un membre », « Retirer » et « Désactiver » une équipe passent par `window.prompt` et
+  `window.confirm`, boîtes du navigateur que la charte n'habille pas; l'essai AZ-12.1-1 les accepte telles qu'elles
+  sont;
+- au même écran, « Ajouter un membre » et « Désactiver » portent le même nom accessible pour chaque équipe (« Retirer »,
+  lui, nomme le membre et l'équipe); l'essai vise la dernière équipe de la liste. Un nom qui cite l'équipe, comme le
+  fait l'écran des rôles (« Attribuer — <rôle> »), lèverait l'ambiguïté pour qui parcourt les boutons au lecteur
+  d'écran.
+
+## Défauts de l'application révélés et corrigés
+
+1. **Critère 10.1 — annonces perdues** (WCAG 2.2, 4.1.3 messages d'état) : « Groupe … créé. » et « Vous avez quitté
+   le groupe. » n'étaient jamais dits. `/echanges` et `/echanges/:fil` sont deux routes; la navigation qui suit le
+   geste recréait l'écran, et l'annonce posée avant elle disparaissait (remplacée par « Fil … ouvert. », ou par rien).
+   L'annonce du geste est désormais déposée dans `AnnonceDuGeste` et prise une fois par l'écran d'arrivée
+   (`echanges/annonce-du-geste.ts`, `echanges-securises.ts`). Essais : AZ-10.1-1, AZ-10.1-2; Karma
+   `annonce-du-geste.spec.ts` et `echanges-securises.spec.ts` (« l'écran d'arrivée dit le geste qui y a mené… »).
+
+Aucun texte d'aide ni de navigation n'a changé.
 
 ## Synthèse
 
@@ -356,9 +382,9 @@ campagne 7-12, tous externes (appareil réel, organisme) ou absents (voir « Éc
 | Section | Actions inventoriées | Déjà couvertes | Nouvelles (AZ) | Non couvertes (motif) |
 |---|---:|---:|---:|---|
 | 7 | 37 | 33 | 3 (dont 2 📱) | 1 — appareil réel (7.6) |
-| 8 | 40 | 33 | 2 | 5 — EF-8.2 provisionnement, EF-8.4-5, EF-8.5-5, EF-8.6-4 (externes) |
+| 8 | 40 | 34 | 2 | 4 — provisionnement des comptes (Q-8.2/8.3), EF-8.4-5, EF-8.5-5, EF-8.6-4 (externes) |
 | 9 | 10 | 7 | 2 | 1 — EF-9.1-5 (format réel de l'organisme) |
 | 10 | 14 | 9 | 4 (dont 1 📱) | 1 — EF-10.1-4 (preuve côté serveur, EFVP) |
-| 11 | 24 | 20 | 3 | 1 — EF-11.3-4 (outil de BI de l'organisme) |
+| 11 | 23 | 19 | 3 | 1 — EF-11.3-4 (outil de BI de l'organisme) |
 | 12 | 16 | 12 | 4 | 0 |
-| **Total** | **141** | **114** | **18** | **9** |
+| **Total** | **140** | **114** | **18** | **8** |

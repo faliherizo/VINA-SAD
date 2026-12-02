@@ -1454,6 +1454,444 @@
           "texte": "tableau mis à jour"
         }
       ]
+    },
+    {
+      "id": "AZ-12.1-1",
+      "critere": "12.1",
+      "titre": "le pilotage constitue une équipe dans une unité, y ajoute puis en retire un membre, et la désactive",
+      "compte": "pilote",
+      "chemin": "/organisation",
+      "simulations": [
+        "equipes"
+      ],
+      "etapes": [
+        {
+          "faire": "cliquer",
+          "nom": "Constituer une équipe"
+        },
+        {
+          "faire": "choisir",
+          "champ": "Unité administrative",
+          "exact": true,
+          "option": "CLSC de Charlesbourg",
+          "dans": {
+            "role": "region",
+            "nom": "Équipes",
+            "exact": true
+          }
+        },
+        {
+          "faire": "remplir",
+          "champ": "Nom de l'équipe",
+          "valeur": "Équipe de soins palliatifs"
+        },
+        {
+          "faire": "remplir",
+          "champ": "Membres",
+          "exact": true,
+          "valeur": "inf.tremblay, inf.roy"
+        },
+        {
+          "faire": "etat",
+          "texte": "équipe en constitution"
+        },
+        {
+          "faire": "cliquer",
+          "nom": "Constituer l'équipe"
+        },
+        {
+          "faire": "voir",
+          "texte": "Équipe constituée."
+        },
+        {
+          "faire": "requete",
+          "methode": "POST",
+          "motif": "/api/organisation/equipes$",
+          "corps": {
+            "codePointDeService": "PS-CHARLESBOURG",
+            "libelle": "Équipe de soins palliatifs",
+            "membres": [
+              "inf.tremblay",
+              "inf.roy"
+            ]
+          }
+        },
+        {
+          "faire": "voir",
+          "texte": "Équipe de soins palliatifs",
+          "dans": {
+            "role": "region",
+            "nom": "Équipes",
+            "exact": true
+          }
+        },
+        {
+          "faire": "accepterLaBoite",
+          "valeur": "inf.gagnon"
+        },
+        {
+          "faire": "cliquer",
+          "nom": "Ajouter un membre",
+          "dernier": true
+        },
+        {
+          "faire": "boiteLue",
+          "texte": "Identifiant à ajouter à « Équipe de soins palliatifs »"
+        },
+        {
+          "faire": "voir",
+          "texte": "Membre ajouté."
+        },
+        {
+          "faire": "requete",
+          "methode": "POST",
+          "motif": "/api/organisation/equipes/e3/membres$",
+          "corps": {
+            "membre": "inf.gagnon"
+          }
+        },
+        {
+          "faire": "element",
+          "nom": "Retirer inf.gagnon de Équipe de soins palliatifs"
+        },
+        {
+          "faire": "accepterLaBoite"
+        },
+        {
+          "faire": "cliquer",
+          "nom": "Retirer inf.roy de Équipe de soins palliatifs"
+        },
+        {
+          "faire": "boiteLue",
+          "texte": "Retirer inf.roy de « Équipe de soins palliatifs » ?"
+        },
+        {
+          "faire": "voir",
+          "texte": "Membre retiré."
+        },
+        {
+          "faire": "requete",
+          "methode": "DELETE",
+          "motif": "/api/organisation/equipes/e3/membres/inf.roy$"
+        },
+        {
+          "faire": "nePasVoir",
+          "nom": "Retirer inf.roy de Équipe de soins palliatifs"
+        },
+        {
+          "faire": "etat",
+          "texte": "membres changés"
+        },
+        {
+          "faire": "accepterLaBoite"
+        },
+        {
+          "faire": "cliquer",
+          "nom": "Désactiver",
+          "exact": true,
+          "dans": {
+            "role": "region",
+            "nom": "Équipes",
+            "exact": true
+          },
+          "dernier": true
+        },
+        {
+          "faire": "boiteLue",
+          "texte": "Équipe de soins palliatifs"
+        },
+        {
+          "faire": "voir",
+          "texte": "Équipe désactivée."
+        },
+        {
+          "faire": "requete",
+          "methode": "POST",
+          "motif": "/api/organisation/equipes/e3/desactivation$"
+        },
+        {
+          "faire": "nePasVoir",
+          "nom": "Retirer inf.gagnon de Équipe de soins palliatifs"
+        },
+        {
+          "faire": "compter",
+          "nom": "Ajouter un membre",
+          "nombre": 1
+        },
+        {
+          "faire": "etat",
+          "texte": "équipe désactivée, gardée"
+        }
+      ]
+    },
+    {
+      "id": "AZ-12.2-1",
+      "critere": "12.2",
+      "titre": "l’administration retire un rôle attribué : l’attribution passe à l’historique, rien ne s’efface",
+      "compte": "administration",
+      "chemin": "/roles",
+      "etapes": [
+        {
+          "faire": "cliquer",
+          "nom": "Créer un rôle"
+        },
+        {
+          "faire": "remplir",
+          "champ": "Libellé",
+          "valeur": "Coordination SAD",
+          "dans": {
+            "role": "dialog",
+            "nom": "Créer un rôle"
+          }
+        },
+        {
+          "faire": "remplir",
+          "champ": "Code",
+          "valeur": "COORDINATION_SAD",
+          "dans": {
+            "role": "dialog",
+            "nom": "Créer un rôle"
+          }
+        },
+        {
+          "faire": "cocher",
+          "nom": "referentiel.referentiels.administrer",
+          "dans": {
+            "role": "dialog",
+            "nom": "Créer un rôle"
+          }
+        },
+        {
+          "faire": "cliquer",
+          "nom": "Enregistrer",
+          "dans": {
+            "role": "dialog",
+            "nom": "Créer un rôle"
+          }
+        },
+        {
+          "faire": "cliquer",
+          "nom": "Attribuer — Coordination SAD"
+        },
+        {
+          "faire": "remplir",
+          "champ": "Identifiant du compte",
+          "valeur": "inf.tremblay",
+          "dans": {
+            "role": "dialog",
+            "nom": "Attribuer un rôle"
+          }
+        },
+        {
+          "faire": "cliquer",
+          "nom": "Attribuer",
+          "exact": true,
+          "dans": {
+            "role": "dialog",
+            "nom": "Attribuer un rôle"
+          }
+        },
+        {
+          "faire": "element",
+          "nom": "Retirer Coordination SAD à inf.tremblay"
+        },
+        {
+          "faire": "etat",
+          "texte": "rôle attribué"
+        },
+        {
+          "faire": "cliquer",
+          "nom": "Retirer Coordination SAD à inf.tremblay"
+        },
+        {
+          "faire": "voir",
+          "texte": "« Coordination SAD » est retiré à inf.tremblay."
+        },
+        {
+          "faire": "requete",
+          "methode": "DELETE",
+          "motif": "/api/administration/roles/[^/]+/comptes/inf.tremblay$"
+        },
+        {
+          "faire": "nePasVoir",
+          "nom": "Retirer Coordination SAD à inf.tremblay"
+        },
+        {
+          "faire": "cliquer",
+          "nom": "Historique — Coordination SAD"
+        },
+        {
+          "faire": "voir",
+          "texte": "Retiré à inf.tremblay",
+          "dans": {
+            "role": "dialog",
+            "nom": "Historique du rôle"
+          }
+        },
+        {
+          "faire": "voir",
+          "texte": "Attribué à inf.tremblay",
+          "dans": {
+            "role": "dialog",
+            "nom": "Historique du rôle"
+          }
+        },
+        {
+          "faire": "etat",
+          "texte": "retrait à l'historique"
+        }
+      ]
+    },
+    {
+      "id": "AZ-12.2-2",
+      "critere": "12.2",
+      "titre": "l’administration restreint un rôle aux usagers des équipes de ses titulaires; la version précédente reste lisible",
+      "compte": "administration",
+      "chemin": "/roles",
+      "etapes": [
+        {
+          "faire": "cliquer",
+          "nom": "Créer un rôle"
+        },
+        {
+          "faire": "remplir",
+          "champ": "Libellé",
+          "valeur": "Coordination SAD",
+          "dans": {
+            "role": "dialog",
+            "nom": "Créer un rôle"
+          }
+        },
+        {
+          "faire": "remplir",
+          "champ": "Code",
+          "valeur": "COORDINATION_SAD",
+          "dans": {
+            "role": "dialog",
+            "nom": "Créer un rôle"
+          }
+        },
+        {
+          "faire": "cocher",
+          "nom": "referentiel.referentiels.administrer",
+          "dans": {
+            "role": "dialog",
+            "nom": "Créer un rôle"
+          }
+        },
+        {
+          "faire": "cliquer",
+          "nom": "Enregistrer",
+          "dans": {
+            "role": "dialog",
+            "nom": "Créer un rôle"
+          }
+        },
+        {
+          "faire": "choisir",
+          "champ": "Portée — Coordination SAD",
+          "option": "Les usagers de ses équipes seulement"
+        },
+        {
+          "faire": "voir",
+          "texte": "« Coordination SAD » s’exerce désormais sur : les usagers de ses équipes seulement."
+        },
+        {
+          "faire": "requete",
+          "methode": "PUT",
+          "motif": "/api/administration/roles/[^/]+/portee$",
+          "corps": {
+            "portee": "EQUIPE"
+          }
+        },
+        {
+          "faire": "etat",
+          "texte": "portée restreinte"
+        },
+        {
+          "faire": "cliquer",
+          "nom": "Historique — Coordination SAD"
+        },
+        {
+          "faire": "voir",
+          "texte": "les usagers de ses équipes seulement",
+          "dans": {
+            "role": "dialog",
+            "nom": "Historique du rôle"
+          }
+        },
+        {
+          "faire": "voir",
+          "texte": "tout l’établissement",
+          "dans": {
+            "role": "dialog",
+            "nom": "Historique du rôle"
+          }
+        },
+        {
+          "faire": "etat",
+          "texte": "versions de la portée"
+        }
+      ]
+    },
+    {
+      "id": "AZ-12.2-3",
+      "critere": "12.2",
+      "titre": "l’administration abandonne une version en composition : rien n’est publié, la version en vigueur reste",
+      "compte": "administration",
+      "chemin": "/cycles-de-vie",
+      "etapes": [
+        {
+          "faire": "titre",
+          "texte": "Version 1 en vigueur"
+        },
+        {
+          "faire": "cliquer",
+          "nom": "Ajouter un état"
+        },
+        {
+          "faire": "remplir",
+          "champ": "Code de l’état 5",
+          "valeur": "A_VALIDER"
+        },
+        {
+          "faire": "remplir",
+          "champ": "Libellé de l’état 5",
+          "valeur": "À valider par le médecin"
+        },
+        {
+          "faire": "cliquer",
+          "nom": "Publier la version 2"
+        },
+        {
+          "faire": "refus",
+          "texte": "Publication refusée"
+        },
+        {
+          "faire": "etat",
+          "texte": "version incohérente refusée"
+        },
+        {
+          "faire": "cliquer",
+          "nom": "Repartir de la version en vigueur"
+        },
+        {
+          "faire": "champAbsent",
+          "champ": "Code de l’état 5"
+        },
+        {
+          "faire": "nePasVoir",
+          "texte": "Publication refusée"
+        },
+        {
+          "faire": "titre",
+          "texte": "Version 1 en vigueur"
+        },
+        {
+          "faire": "etat",
+          "texte": "composition rendue à la version en vigueur"
+        }
+      ]
     }
   ]
 }
