@@ -86,4 +86,5 @@ export const LIBELLES_OBJETS_CONNECTES = {
   'ecran.objets-connectes.refusee': 'Refusée',
   'ecran.objets-connectes.pourquoi-cet-appareil-est-il-deconnecte': 'Pourquoi cet appareil est-il déconnecté ?',
   'ecran.objets-connectes.recuperation-de-fin-de-suivi': 'Récupération de fin de suivi',
+  'ecran.objets-connectes.clore-l-appairage': 'Clore l’appairage {{numeroDeSerie}}',
 } as const;
