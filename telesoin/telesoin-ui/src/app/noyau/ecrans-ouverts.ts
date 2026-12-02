@@ -105,11 +105,21 @@ export function rolesDuChemin(chemin: string): readonly Role[] {
 const ECRANS_D_UN_OBJET: readonly RegExp[] = [/^\/agenda\/occurrences\/[^/]+\/service-rendu$/];
 
 /**
+ * Adresses déplacées par la refonte (ADR-0181, décision 5), vers l'entrée du plan qu'elles gardent tant que le plan
+ * et le serveur nomment l'ancienne : la garde, l'aide et le rail les traitent comme avant.
+ *
+ * <p>US-574 : les listes d'attente sont devenues une vue de la page Demandes; rattachées à « /demandes » par leur
+ * préfixe, elles s'ouvriraient sous la permission de la file au lieu de la leur (`demandes.listes-d-attente.consulter`).
+ */
+const ADRESSES_DEPLACEES: ReadonlyMap<string, string> = new Map([['/demandes/listes-d-attente', '/listes-d-attente']]);
+
+/**
  * Entrée du plan qui couvre une adresse : la plus longue dont l'adresse est le chemin ou un
  * sous-chemin — « /exploitation/modules » relève de son entrée, non de « /exploitation ».
  */
 export function entreeDuPlan(url: string): string | null {
-  const chemin = url.split(/[?#]/)[0] ?? '';
+  const lu = url.split(/[?#]/)[0] ?? '';
+  const chemin = ADRESSES_DEPLACEES.get(lu) ?? lu;
   if (ECRANS_D_UN_OBJET.some((motif) => motif.test(chemin))) {
     return null;
   }

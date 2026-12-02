@@ -183,6 +183,12 @@ function releve(demande: Etat, categorie: string): boolean {
 
 const refus = (route: Route, detailDuRefus: string) => route.fulfill({ status: 422, json: { detail: detailDuRefus } });
 
+/**
+ * Les territoires que la doublure du socle organisationnel déclare (`ORGANISATION_SIMULEE`, api-simulee.ts) : le
+ * filtre de la file n'en accepte pas d'autre, comme le serveur (US-574, Q-E02-1).
+ */
+const TERRITOIRES_CONNUS = ['CN-EST', 'CN-OUEST'];
+
 export async function simulerLesDemandes(page: Page): Promise<void> {
   const demandes: Etat[] = [
     {
@@ -307,9 +313,15 @@ export async function simulerLesDemandes(page: Page): Promise<void> {
       }
       const categorie = url.searchParams.get('categorie') ?? 'OUVERTES';
       const service = url.searchParams.get('service');
+      const territoire = url.searchParams.get('territoire')?.trim().toUpperCase() ?? '';
+      if (territoire && !TERRITOIRES_CONNUS.includes(territoire)) {
+        await refus(route, `Territoire inconnu de l'établissement : « ${territoire} »; choisissez un territoire de la liste.`);
+        return;
+      }
       const retenues = demandes
         .filter((d) => releve(d, categorie))
         .filter((d) => !service || d.service.id === service)
+        .filter((d) => !territoire || d.territoire === territoire)
         .sort((a, b) => rang(a.priorite) - rang(b.priorite) || a.recueA.localeCompare(b.recueA));
       await route.fulfill({ json: { elements: retenues.map(vue), numeroPage: 0, taillePage: 25, total: retenues.length } });
       return;

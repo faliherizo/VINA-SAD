@@ -175,3 +175,65 @@ l'intégration de la refonte qui en découle.
    - *Conséquence* : les scénarios e2e qui suivent le lien d'une demande vers son plan (EF-4.2-5), ou qui comptent
      les textes de la liste des plans (la phrase « Signature de la version n : … » s'y ajoute), sont repris à la passe
      finale.
+
+7. **Demandes (US-574, 2026-12-01).**
+   - *Filtre par territoire (Q-E02-1)* : seul ajout d'API de la story, le paramètre de lecture facultatif `territoire`
+     de `GET /api/demandes` (point d'entrée existant de la file; operationId inchangé). Le cas d'utilisation
+     (`ConsulterLesDemandes.file`) reçoit désormais un `FiltreDeLaFile` (catégorie, service, territoire) — quatre
+     paramètres au plus — et le critère du domaine (`DepotDemandes.Critere`) porte le code normalisé (sans blancs,
+     en majuscules, comme à la réception). Le code est validé à la frontière contre les territoires de
+     l'établissement : un code inconnu est refusé (422, `refus.application.demande.territoire-de-la-file-inconnu`)
+     plutôt que de rendre une file vide qui dirait « aucune demande »; un territoire désactivé reste un filtre permis
+     (des demandes y ont été reçues avant). Filtre en base, requête paramétrée (`and d.code_territoire =
+     :territoire`), dans la portée de la personne et l'établissement du contexte — le territoire d'autrui est inconnu.
+     Aucun index ajouté : la file se lit déjà par établissement. Options écartées : une lecture dédiée
+     (`/api/demandes/par-territoire`) — le contrat n'imposait rien de tel; filtrer aussi les compteurs —
+     ils restent ceux de la portée, comme pour le filtre par service, et un second paramètre aurait élargi l'ajout
+     permis.
+   - *Page et vues (E02)* : `/demandes` devient la page « Demandes de services » : en-tête, réception, puis trois vues
+     à leur adresse — « File de travail » (`/demandes`), « Listes d'attente » (`/demandes/listes-d-attente`),
+     « Orientations à traiter (n) » (`/demandes/orientations`). Comme les onglets de l'espace usager, les vues sont des
+     liens de navigation (`aria-current="page"`), non un `tablist` : chacune est une page; une vue dont la permission
+     manque n'est pas offerte (`demandes.listes-d-attente.consulter`, `demandes.orientations.gerer`). La file passe en
+     tableau légendé (« Demandes — Urgentes ») aux sept colonnes de la maquette, le nom de l'usager seul lien de la
+     rangée; « Urgente », « échue », « Incomplète : … » écrits; phrase « n demande(s) affichée(s) sur N. » annoncée;
+     « Afficher plus » porte le focus à la première demande ajoutée; panne dite avec « Réessayer », filtres conservés.
+     Sous 1024 px, le tableau devient des cartes (chaque cellule précédée de son en-tête). Options écartées : les
+     listes déroulantes « Vue » et « Catégorie » à 390 px — trois liens et sept boutons passent à la ligne sans
+     défilement horizontal, un second mode de choix doublerait le geste; le `tablist` à flèches — même motif que
+     US-569.
+   - *Réception (E02, 3.1, E04)* : le formulaire (`reception-de-demande.ts`) s'insère sous l'en-tête, focus sur « Nom
+     de l'usager »; « Annuler » ou la réception rendent le focus à « Recevoir une demande ». Le registre d'abord : sans
+     résultat, le lien « Rechercher ou inscrire un usager au registre » mène à la recherche détaillée et à la
+     nouvelle fiche (`/registre-usagers`, E04). Le territoire se choisit dans la liste des territoires actifs de
+     l'établissement (`GET /api/organisation/territoires`), vide : celui de l'usager. Option écartée pour cette
+     story : réorganiser l'écran E04 lui-même (`registre.ts`, 860 lignes sans essai Karma) — il offre déjà les sept
+     critères, le NAM masqué, l'index patient et les doublons; le reprendre en entier aurait exigé d'en écrire tous
+     les essais (règle des 96 % par fichier touché). Il reste à faire, avec sa rubrique « Usagers ».
+   - *Demande (E03)* : fil « Demandes de services › Nom — Service », `h1`, pastilles en mots (« Urgente · priorité … »,
+     état, assignation, « échue »); barre `role="toolbar"` « Traiter la demande » : « Prendre en charge » (si le cycle
+     de vie l'offre) en principal, « Assigner », « Changer la priorité », « Orienter », « Inscrire en liste
+     d'attente », « Autres gestes ». Le geste s'ouvre dans le flux — colonne de droite à partir de 1024 px, juste
+     sous la barre en deçà (ordre du DOM = ordre de lecture étroit, grille nommée au large) —, focus sur son `h2`;
+     « Annuler » rend le focus au bouton d'origine, une confirmation le rend au même bouton ou au `h1`. Quitter un
+     geste saisi se confirme par la fenêtre native (seule admise, décision 3). Le motif dit « (obligatoire) » ou
+     « (facultatif) » dans son étiquette. Jalons en tableau à en-têtes; historique réduit aux trois dernières lignes,
+     « Voir tout l'historique (n lignes) » (`aria-expanded`); plans issus sous l'historique. Orienter vers un
+     partenaire se confirme par « le partenaire en est avisé par son portail » (8.6). Option écartée : « Autres
+     gestes » en `role="menu"` — un menu exige la navigation aux flèches et se superpose d'ordinaire; un bouton
+     `aria-expanded` qui déplie la liste sous la barre pousse le contenu.
+   - *Adresses* : `/listes-d-attente` renvoie à `/demandes/listes-d-attente` (redirection du routeur) et reste l'entrée
+     du plan de navigation et du serveur jusqu'à la fin de la refonte; `entreeDuPlan` rattache la nouvelle adresse à
+     l'ancienne entrée (`ADRESSES_DEPLACEES`), pour que la garde, l'aide et le rail décident comme avant, sous
+     `demandes.listes-d-attente.consulter` et non sous la permission de la file. Titres de page : « Orientations à
+     traiter » ajouté.
+   - *En passant* : `/echanges` (US-581) n'était rangé dans aucune rubrique (essai `rubriques.spec` en échec) : rangé
+     sous « Ma journée », à côté de la messagerie, en attendant les messages réunis (US-580); le guide du formateur
+     régénéré inclut l'écran.
+   - *Conséquence* : les scénarios e2e qui cherchaient la liste « Demandes » (`getByRole('list', { name: 'Demandes' })`),
+     « (échue) », « Urgente · », le texte « « Prendre en charge » : le motif est facultatif. », les boutons de
+     transition hors de « Autres gestes » (« Suspendre »…), les étiquettes « Motif » des transitions, les `.proprietes`
+     des jalons, la section « Orientations à traiter » au-dessus de la file, ou le `h1` de `/listes-d-attente`, sont
+     repris à la passe finale (`demandes-de-services.spec.ts`, `exigences/fonctionnelles/sections-01-a-04.spec.ts`,
+     `partenaires.spec.ts`, `langue-de-l-interface.spec.ts`, `rapports-et-vues.spec.ts`, et
+     `librairie/ecrans-de-la-navigation.ts` : la file n'a plus de `.ligne`, et `/listes-d-attente` est redirigée).

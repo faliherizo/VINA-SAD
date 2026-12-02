@@ -196,8 +196,9 @@ class ChargesDesAutresModulesTest {
             when(organisation.equipe(any(), eq(new IdentifiantEquipe(equipeDuSad)))).thenReturn(Optional.of(membre));
             when(organisation.equipe(any(), eq(new IdentifiantEquipe(equipeInactive)))).thenReturn(Optional.of(fermee));
             when(organisation.equipe(any(), eq(new IdentifiantEquipe(equipeInconnue)))).thenReturn(Optional.empty());
-            when(consulter.file(any(), eq("ASSIGNEES"), eq(null), any(Pagination.class))).thenAnswer(appel -> {
-                Pagination pagination = appel.getArgument(3);
+            when(consulter.file(any(), eq(new ConsulterLesDemandes.FiltreDeLaFile("ASSIGNEES", null, null)),
+                    any(Pagination.class))).thenAnswer(appel -> {
+                Pagination pagination = appel.getArgument(2);
                 List<VueDemande> vues = new ArrayList<>();
                 if (pagination.numeroPage() == 0) {
                     vues.add(demande(passe, LOUISE, "inf.a", equipeDuSad));

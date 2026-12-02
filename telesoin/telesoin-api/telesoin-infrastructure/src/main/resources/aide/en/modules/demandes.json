@@ -8,15 +8,15 @@
       "etapes": [
         {
           "titre": "What the screen is for",
-          "texte": "The work queue of requests sent to home support: new, urgent, incomplete, assigned, on hold and overdue, with a counter for each category. If your role is limited to your teams, you only see your teams' requests."
+          "texte": "The page brings together three views, each at its own address: “Work queue”, “Waiting lists” and “Referrals to handle”. The queue shows the requests sent to home support — new, urgent, incomplete, assigned, on hold and overdue —, with a counter for each category, filterable by service and by territory. “Urgent”, “overdue” and “Incomplete” are written in the row. If your role is limited to your teams, you only see your teams' requests."
         },
         {
           "titre": "Receive a request",
-          "texte": "“Receive a request”: search for the patient by name, then choose the requested service, the source, the priority and the team taking it on. The program, territory, due date and missing items are optional; without a territory, the patient's territory is used. Date the receipt as the day the request arrived."
+          "texte": "“Receive a request” opens the form below the header. First search for the patient in the registry by name; if they are not there, the link “Search for or register a patient in the registry” leads to the detailed search. Then choose the requested service, the source, the priority and the team taking it on. The program, the territory (from the establishment's list), the due date and missing items are optional; without a territory, the patient's territory is used. Date the receipt as the day the request arrived."
         },
         {
           "titre": "Handle a request",
-          "texte": "Open a request to take it on, put it on hold, refuse it, close it or reopen it. The actions offered are those of your establishment's life cycle; putting on hold, refusing, closing, cancelling and reopening require a reason."
+          "texte": "Open a request through the patient's name. The “Handle the request” bar offers “Take on” (as named by your life cycle), “Assign”, “Change the priority”, “Refer” and “Place on a waiting list”; “Other actions” unfolds the other transitions (put on hold, refuse, close, reopen, cancel), the due date, the missing items and the first intervention. The action opens within the page, next to the request; “Cancel” closes it. The actions offered are those of your establishment's life cycle; the reason's label says whether it is required."
         },
         {
           "titre": "Assign, prioritize, complete",
@@ -28,11 +28,11 @@
         },
         {
           "titre": "Refer to another team",
-          "texte": "“Refer” offers the request to another team, with the reason. The receiving team sees it under “Referrals to handle”, can comment, then accepts — the request is then entrusted to it — or refuses with a reason. As long as no answer has come, your team can withdraw the referral."
+          "texte": "“Refer” offers the request to another team, with the reason. The receiving team sees it in the “Referrals to handle” view of the Requests page, can comment, then accepts — the request is then entrusted to it — or refuses with a reason. As long as no answer has come, your team can withdraw the referral."
         },
         {
           "titre": "History",
-          "texte": "Every action leaves a line: who, when, what changed and why. The history can be neither modified nor erased."
+          "texte": "Every action leaves a line: who, when, what changed and why. The request shows the last three rows; “Show the full history” unfolds the rest. The history can be neither modified nor erased."
         },
         {
           "titre": "If something goes wrong",

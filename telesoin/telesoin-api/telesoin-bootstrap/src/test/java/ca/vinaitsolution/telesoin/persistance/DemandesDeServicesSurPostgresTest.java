@@ -196,6 +196,27 @@ class DemandesDeServicesSurPostgresTest extends SurPostgresReel {
     }
 
     @Test
+    @DisplayName("US-574 (Q-E02-1) — la file se filtre en base par territoire, requête paramétrée; un code inconnu est refusé")
+    void fileParTerritoire() throws Exception {
+        Reseau reseau = reseau();
+        jdbc.update("insert into territoire (code, etablissement, libelle, actif) values ('ROCHER', ?, 'RLS Rocher', true)",
+                reseau.ici().code());
+        String gaspe = recevoir(reseau, "REGULIERE", Instant.now().minus(Duration.ofDays(1)), null).get("identifiant")
+                .asText();
+
+        mvc.perform(intervenante(get("/api/demandes").param("territoire", " gaspe "), reseau.ici()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(1))
+                .andExpect(jsonPath("$.elements[0].identifiant").value(gaspe));
+        mvc.perform(intervenante(get("/api/demandes").param("territoire", "ROCHER").param("categorie", "NOUVELLES"),
+                reseau.ici())).andExpect(status().isOk()).andExpect(jsonPath("$.total").value(0));
+        mvc.perform(intervenante(get("/api/demandes").param("territoire", "x' or '1'='1"), reseau.ici()))
+                .andExpect(status().isUnprocessableEntity());
+        // Cloisonnement : le territoire d'un autre établissement n'y est pas connu.
+        mvc.perform(intervenante(get("/api/demandes").param("territoire", "GASPE"), nouvelEtablissement()))
+                .andExpect(status().isUnprocessableEntity());
+    }
+
+    @Test
     @DisplayName("2.4 — orientée vers une équipe, commentée, acceptée une fois : la demande lui est confiée")
     void orientation() throws Exception {
         Reseau reseau = reseau();

@@ -83,9 +83,11 @@ public class DemandesController {
     public Page<VuesDesDemandes.VueDemande> file(HttpServletRequest requete,
                                                  @RequestParam(required = false) String categorie,
                                                  @RequestParam(required = false) UUID service,
+                                                 @RequestParam(required = false) String territoire,
                                                  @RequestParam(defaultValue = "0") int page,
                                                  @RequestParam(defaultValue = "25") int taille) {
-        return consulter.file(contexte(requete), categorie, service, new Pagination(page, taille));
+        return consulter.file(contexte(requete),
+                new ConsulterLesDemandes.FiltreDeLaFile(categorie, service, territoire), new Pagination(page, taille));
     }
 
     @GetMapping("/compteurs")

@@ -12,6 +12,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import ca.vinaitsolution.telesoin.application.cyclevie.CyclesDeVie;
 import ca.vinaitsolution.telesoin.application.demande.GererLesListesDAttente.VueInscription;
 import ca.vinaitsolution.telesoin.application.demande.OrienterLesDemandes.VueOrientation;
+import ca.vinaitsolution.telesoin.application.demande.ConsulterLesDemandes.FiltreDeLaFile;
 import ca.vinaitsolution.telesoin.application.demande.VuesDesDemandes.VueDemande;
 import ca.vinaitsolution.telesoin.application.demande.VuesDesDemandes.VueDetail;
 import ca.vinaitsolution.telesoin.application.doubles.CyclesDeVieDEssai;
@@ -347,24 +348,45 @@ class DemandesDeServicesApplicationTest {
             gerer.assigner(en(Role.ROLE_TS_INTERVENANT), regulier, "inf.roy", null);
             ContexteAutorisation pilote = en(Role.ROLE_TS_PILOTAGE);
 
-            assertThat(consulter.file(pilote, null, null, Pagination.premiere()).total()).isEqualTo(3);
-            assertThat(consulter.file(pilote, "URGENTES", null, Pagination.premiere()).total()).isOne();
-            assertThat(consulter.file(pilote, "ASSIGNEES", null, Pagination.premiere()).elements())
+            assertThat(consulter.file(pilote, new FiltreDeLaFile(null, null, null), Pagination.premiere()).total()).isEqualTo(3);
+            assertThat(consulter.file(pilote, new FiltreDeLaFile("URGENTES", null, null), Pagination.premiere()).total()).isOne();
+            assertThat(consulter.file(pilote, new FiltreDeLaFile("ASSIGNEES", null, null), Pagination.premiere()).elements())
                     .extracting(VueDemande::intervenant).containsExactly("inf.roy");
-            assertThat(consulter.file(pilote, " ECHUES ", null, Pagination.premiere()).elements().getFirst().echue())
+            assertThat(consulter.file(pilote, new FiltreDeLaFile(" ECHUES ", null, null), Pagination.premiere()).elements().getFirst().echue())
                     .isTrue();
-            assertThat(consulter.file(pilote, "", valeur(ReferentielsDeLOrganisation.SERVICE_OFFERT, "AIDE_A_DOMICILE"),
+            assertThat(consulter.file(pilote, new FiltreDeLaFile("", valeur(ReferentielsDeLOrganisation.SERVICE_OFFERT, "AIDE_A_DOMICILE"), null),
                     Pagination.premiere()).total()).isZero();
             assertThat(consulter.compteurs(pilote)).containsEntry("OUVERTES", 3L).containsEntry("NOUVELLES", 3L)
                     .containsEntry("URGENTES", 1L).containsEntry("INCOMPLETES", 1L).containsEntry("ASSIGNEES", 1L)
                     .containsEntry("EN_ATTENTE", 0L).containsEntry("ECHUES", 1L);
-            assertThat(consulter.file(coteEnEquipe(), null, null, Pagination.premiere()).elements())
+            assertThat(consulter.file(coteEnEquipe(), new FiltreDeLaFile(null, null, null), Pagination.premiere()).elements())
                     .as("l'équipe Sud ne voit que la sienne").extracting(d -> d.equipe().libelle())
                     .containsExactly("Soutien à domicile Sud");
             assertThat(consulter.compteurs(coteEnEquipe())).containsEntry("OUVERTES", 1L);
-            assertThatThrownBy(() -> consulter.file(pilote, "PERDUES", null, Pagination.premiere()))
+            assertThatThrownBy(() -> consulter.file(pilote, new FiltreDeLaFile("PERDUES", null, null), Pagination.premiere()))
                     .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("PERDUES");
             assertThatThrownBy(() -> consulter.compteurs(en(Role.ROLE_TS_PARC))).isInstanceOf(AccesRefuse.class);
+        }
+
+        @Test
+        @DisplayName("US-574 (Q-E02-1) : filtre par territoire de l'établissement, désactivé compris; un code inconnu est refusé")
+        void territoire() {
+            rattachements.enregistrer(new RattachementDeLUsager(louise, ICI, Optional.of("GASPE"), Set.of()));
+            recue("URGENTE");
+            rattachements.enregistrer(new RattachementDeLUsager(louise, ICI, Optional.empty(), Set.of()));
+            recue("REGULIERE");
+            ContexteAutorisation pilote = en(Role.ROLE_TS_PILOTAGE);
+
+            assertThat(consulter.file(pilote, new FiltreDeLaFile(null, null, " gaspe "), Pagination.premiere())
+                    .elements()).extracting(VueDemande::territoire).containsExactly("GASPE");
+            assertThat(consulter.file(pilote, new FiltreDeLaFile(null, null, "ROCHER"), Pagination.premiere()).total())
+                    .as("un territoire désactivé reste un filtre permis").isZero();
+            assertThat(consulter.file(pilote, new FiltreDeLaFile(null, null, "  "), Pagination.premiere()).total())
+                    .as("vide : tous les territoires").isEqualTo(2);
+            assertThatThrownBy(() -> consulter.file(pilote, new FiltreDeLaFile(null, null, "LUNE"), Pagination.premiere()))
+                    .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("LUNE")
+                    .satisfies(refus -> assertThat(((RegleMetierViolee) refus).motif().orElseThrow().cle())
+                            .isEqualTo("refus.application.demande.territoire-de-la-file-inconnu"));
         }
     }
 

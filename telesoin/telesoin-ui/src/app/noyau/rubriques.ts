@@ -40,7 +40,7 @@ export const RUBRIQUES: readonly Rubrique[] = [
     cle: 'journee',
     place: 'rail',
     atterrissage: '/accueil',
-    chemins: ['/mon-suivi', '/mes-acces', '/tableau-bord', '/taches', '/signatures', '/interpretations', '/messagerie'],
+    chemins: ['/mon-suivi', '/mes-acces', '/tableau-bord', '/taches', '/signatures', '/interpretations', '/messagerie', '/echanges'],
   },
   {
     cle: 'demandes',

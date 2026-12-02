@@ -156,9 +156,11 @@ public class DepotDemandesJdbc implements DepotDemandes {
                                        Pagination pagination) {
         MapSqlParameterSource parametres = parametres(contexte, critere.lecture(), portee)
                 .addValue("service", critere.service().map(IdentifiantValeur::valeur).orElse(null))
+                .addValue("territoire", critere.territoire().orElse(null))
                 .addValue("taille", pagination.taillePage()).addValue("decalage", pagination.decalage());
         String filtre = OUVERTES + CATEGORIES.get(critere.categorie())
-                + (critere.service().isPresent() ? "and d.service_valeur_id = :service " : "");
+                + (critere.service().isPresent() ? "and d.service_valeur_id = :service " : "")
+                + (critere.territoire().isPresent() ? "and d.code_territoire = :territoire " : "");
         Long total = jdbc.queryForObject("select count(*) from demande_service d " + filtre, parametres, Long.class);
         List<DemandeDeService> demandes = jdbc.query(COLONNES + filtre + ORDRE + "limit :taille offset :decalage",
                 parametres, (ligne, rang) -> lire(ligne, contexte.etablissement()));

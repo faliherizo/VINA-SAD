@@ -81,13 +81,25 @@ class HistoriqueEtOrientationTest {
     @DisplayName("la file se lit par défaut sur toutes les demandes ouvertes, tous services confondus")
     void critereDeLaFile() {
         DepotDemandes.Lecture lecture = new DepotDemandes.Lecture(MAINTENANT, java.util.Set.of(URGENTE));
-        DepotDemandes.Critere parDefaut = new DepotDemandes.Critere(null, null, lecture);
+        DepotDemandes.Critere parDefaut = new DepotDemandes.Critere(null, null, null, lecture);
 
         assertThat(parDefaut.categorie()).isEqualTo(CategorieDeFile.OUVERTES);
         assertThat(parDefaut.service()).isEmpty();
+        assertThat(parDefaut.territoire()).isEmpty();
         assertThat(lecture.prioritesUrgentes()).containsExactly(URGENTE);
-        assertThat(new DepotDemandes.Critere(CategorieDeFile.ECHUES, Optional.of(REGULIERE), lecture).service())
-                .contains(REGULIERE);
+        assertThat(new DepotDemandes.Critere(CategorieDeFile.ECHUES, Optional.of(REGULIERE), Optional.empty(), lecture)
+                .service()).contains(REGULIERE);
+    }
+
+    @Test
+    @DisplayName("US-574 : le territoire de la file est le code de la demande, en majuscules, sans blancs; vide, aucun")
+    void territoireDeLaFile() {
+        DepotDemandes.Lecture lecture = new DepotDemandes.Lecture(MAINTENANT, java.util.Set.of());
+
+        assertThat(new DepotDemandes.Critere(null, null, Optional.of("  qc-03 "), lecture).territoire())
+                .contains("QC-03");
+        assertThat(new DepotDemandes.Critere(null, null, Optional.of("   "), lecture).territoire()).isEmpty();
+        assertThat(new DepotDemandes.Critere(null, null, Optional.empty(), lecture).territoire()).isEmpty();
     }
 
     @Nested

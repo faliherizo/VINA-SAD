@@ -216,10 +216,27 @@ const declarees: Routes = [
       import('./fonctionnalites/taches/reconciliation-de-saisie').then((module) => module.ReconciliationDeSaisie),
   },
   {
-    // Critères 2.1 à 2.4 (ADR-0029) : la file des demandes de services, puis une demande et son traitement.
+    // Critères 2.1 à 2.5 (ADR-0029) et US-574 (ADR-0181, note 7; maquette E02) : la page des demandes de services et
+    // ses trois vues, chacune à son adresse — la file de travail, les listes d'attente par service, les orientations
+    // à traiter —, puis une demande et son traitement (E03). Les vues sont déclarées avant « :identifiant ».
     path: 'demandes',
     title: 'Demandes de services — VINA TÉLÉSOIN',
     canActivate: [gardeAuthentification],
+    data: { vue: 'file' },
+    loadComponent: () => import('./fonctionnalites/demandes/demandes').then((module) => module.Demandes),
+  },
+  {
+    path: 'demandes/listes-d-attente',
+    title: 'Listes d’attente — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    data: { vue: 'listes-d-attente' },
+    loadComponent: () => import('./fonctionnalites/demandes/demandes').then((module) => module.Demandes),
+  },
+  {
+    path: 'demandes/orientations',
+    title: 'Orientations à traiter — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    data: { vue: 'orientations' },
     loadComponent: () => import('./fonctionnalites/demandes/demandes').then((module) => module.Demandes),
   },
   {
@@ -230,12 +247,10 @@ const declarees: Routes = [
       import('./fonctionnalites/demandes/demande').then((module) => module.DemandeDeServices),
   },
   {
-    // Critère 2.5 : les listes d'attente par service.
+    // Critère 2.5 : les listes d'attente par service, devenues une vue de la page Demandes (US-574); l'ancienne
+    // adresse y mène, et reste celle du plan de navigation jusqu'à la fin de la refonte (ADR-0181, décision 5).
     path: 'listes-d-attente',
-    title: 'Listes d’attente — VINA TÉLÉSOIN',
-    canActivate: [gardeAuthentification],
-    loadComponent: () =>
-      import('./fonctionnalites/demandes/listes-d-attente').then((module) => module.ListesDAttente),
+    redirectTo: '/demandes/listes-d-attente',
   },
   {
     // Critère 5.1 (ADR-0033) : son horaire, sa semaine et ses absences.

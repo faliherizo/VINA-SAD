@@ -60,6 +60,16 @@ Une partie par module. Pour chaque **écran** : où il se trouve, les rôles qui
 - **Règles** — Rien ne part par courriel : un renseignement de santé ne quitte pas la plateforme. Un message envoyé ne peut être ni modifié ni supprimé — il fait partie du dossier.
 - **En cas de difficulté** — « Aucune conversation pour l'instant » : un fil apparaît dès qu'un message est échangé. Si la liaison instantanée ne s'établit pas, votre réseau la bloque peut-être. Certaines habilitations permettent de lire les échanges, non d'y écrire.
 
+### Écran « Échanges entre intervenants » — web, `/echanges`
+
+- **Ouvert à** : Intervenant clinique, Inscription au suivi, Pilotage clinique
+- **À quoi sert l'écran** — Les discussions à gauche — groupes de vos équipes, groupes transverses, échanges à deux —, le fil choisi à droite. Sous 1024 px, un volet à la fois : « Retour aux discussions » ramène à la liste.
+- **Écrire et répondre** — Rédigez dans « Message », joignez au besoin une pièce (PDF, PNG, JPEG ou texte, 10 Mio et 5 pièces au plus), puis « Envoyer ». « Répondre » cite le message; « Répondre en privé » ne sera lu que de son auteur. Votre message se « Modifier » (les versions restent) ou se « Supprimer » (sa place reste, « supprimé par … »).
+- **Réagir et suivre** — Quatre réactions : « Bien reçu », « Fait », « Merci », « Je regarde »; la vôtre est marquée « enfoncée ». Sous vos messages, « Envoyé à …, reçu par …, lu par … » dit où ils en sont.
+- **Groupes et fils à deux** — Le groupe de votre équipe suit l'organisation : aucune saisie. Le pilotage crée un groupe transverse (« Nouveau groupe ») et le modère : « Gérer le groupe » pour inviter un collègue ou, comme membre, le compte d'un partenaire actif, nommer un modérateur, retirer, archiver. « Écrire à un collègue » ouvre votre fil à deux, toujours le même.
+- **Appeler** — « Appeler (voix) » ou « Appeler (vidéo) » fait sonner les autres personnes du fil; « Rejoindre l'appel », « Laisser sonner », « Quitter l'appel ». Le dernier qui part termine l'appel; personne ne répond en deux minutes : il est manqué. Rien n'est enregistré.
+- **Règles** — Un fil où vous ne participez pas est introuvable. Rien ne part par courriel ni par texto; chaque geste est consigné au journal, jamais le texte. Une pièce passe l'antivirus avant d'être gardée, chiffrée, et n'est pas versée au dossier : la verser reste un geste du dossier.
+
 ### Écran « Messages » — mobile, onglet `messages`
 
 - **Ouvert à** : Personnel de milieu de vie, Proche aidant, Personne suivie
@@ -71,6 +81,10 @@ Une partie par module. Pour chaque **écran** : où il se trouve, les rôles qui
 ### Dépannage : Les appels sont-ils enregistrés ?
 
 Jamais. Ce n'est pas un réglage qu'on pourrait activer : le jeton d'accès au serveur média n'accorde pas cette autorisation, et aucun composant d'enregistrement n'est déployé.
+
+### Dépannage : Un partenaire peut-il lire nos échanges d'équipe ?
+
+Non. Un compte rattaché à un partenaire actif n'entre que dans un groupe transverse où un modérateur l'invite, comme membre; il ne voit ni les groupes d'équipe, ni les fils à deux, ni l'annuaire. Si son rattachement est retiré, il perd l'accès à sa lecture suivante.
 
 ## Télésurveillance : mesures, protocoles et alertes (module `telesurveillance`)
 
@@ -290,13 +304,13 @@ Non. L'application du domicile la garde sur l'appareil et la transmet au retour 
 ### Écran « Demandes de services » — web, `/demandes`
 
 - **Ouvert à** : Intervenant clinique, Inscription au suivi, Pilotage clinique
-- **À quoi sert l'écran** — La file de travail des demandes adressées au soutien à domicile : nouvelles, urgentes, incomplètes, assignées, en attente et échues, avec un compteur par catégorie. Vous n'y voyez que les demandes de vos équipes quand votre rôle est limité à vos équipes.
-- **Recevoir une demande** — « Recevoir une demande » : cherchez l'usager par son nom, puis choisissez le service demandé, la provenance, la priorité et l'équipe qui la prend. Le programme, le territoire, l'échéance et les éléments manquants sont facultatifs; sans territoire, celui de l'usager est repris. Datez la réception du jour où la demande est parvenue.
-- **Traiter une demande** — Ouvrez une demande pour la prendre en charge, la suspendre, la refuser, la fermer ou la rouvrir. Les gestes offerts sont ceux du cycle de vie de votre établissement; suspendre, refuser, fermer, annuler et rouvrir exigent un motif.
+- **À quoi sert l'écran** — La page réunit trois vues, chacune à son adresse : « File de travail », « Listes d'attente » et « Orientations à traiter ». La file montre les demandes adressées au soutien à domicile — nouvelles, urgentes, incomplètes, assignées, en attente et échues —, avec un compteur par catégorie, filtrables par service et par territoire. « Urgente », « échue » et « Incomplète » sont écrits dans la rangée. Vous n'y voyez que les demandes de vos équipes quand votre rôle est limité à vos équipes.
+- **Recevoir une demande** — « Recevoir une demande » ouvre le formulaire sous l'en-tête. Cherchez d'abord l'usager au registre par son nom; s'il n'y est pas, le lien « Rechercher ou inscrire un usager au registre » mène à la recherche détaillée. Choisissez ensuite le service demandé, la provenance, la priorité et l'équipe qui la prend. Le programme, le territoire (dans la liste de l'établissement), l'échéance et les éléments manquants sont facultatifs; sans territoire, celui de l'usager est repris. Datez la réception du jour où la demande est parvenue.
+- **Traiter une demande** — Ouvrez une demande par le nom de l'usager. La barre « Traiter la demande » propose « Prendre en charge », « Assigner », « Changer la priorité », « Orienter » et « Inscrire en liste d'attente »; « Autres gestes » déplie les autres transitions (suspendre, refuser, fermer, rouvrir, annuler), l'échéance, les éléments manquants et la première intervention. Le geste s'ouvre dans la page, à côté de la demande; « Annuler » le referme. Les gestes offerts sont ceux du cycle de vie de votre établissement; l'étiquette du motif dit s'il est obligatoire.
 - **Assigner, prioriser, compléter** — Confiez la demande à un membre de son équipe, ou rendez-la à l'équipe. Une réassignation, un changement de priorité ou d'échéance exige un motif. Notez ce qui manque pour la traiter : elle paraît alors parmi les incomplètes jusqu'à ce que vous leviez la note.
 - **Délais** — La demande affiche ses jalons : réception, première assignation, première intervention et prise en charge, et le délai écoulé depuis la réception. Déclarez la date de la première intervention auprès de l'usager. Le rapport « Délais des demandes de services » en fait la moyenne, la médiane et les percentiles par service et par territoire.
-- **Orienter vers une autre équipe** — « Orienter » propose la demande à une autre équipe, avec la raison. L'équipe destinataire la voit sous « Orientations à traiter », peut commenter, puis accepte — la demande lui est alors confiée — ou refuse avec un motif. Tant qu'aucune réponse n'est venue, votre équipe peut retirer l'orientation.
-- **Historique** — Tout geste laisse une ligne : qui, quand, ce qui a changé et pourquoi. L'historique ne se modifie ni ne s'efface.
+- **Orienter vers une autre équipe** — « Orienter » propose la demande à une autre équipe, avec la raison. L'équipe destinataire la voit à la vue « Orientations à traiter » de la page Demandes, peut commenter, puis accepte — la demande lui est alors confiée — ou refuse avec un motif. Tant qu'aucune réponse n'est venue, votre équipe peut retirer l'orientation.
+- **Historique** — Tout geste laisse une ligne : qui, quand, ce qui a changé et pourquoi. La demande montre les trois dernières lignes; « Voir tout l'historique » déplie le reste. L'historique ne se modifie ni ne s'efface.
 - **En cas de difficulté** — « … exige un motif » : écrivez la raison du geste. « n'est pas membre de l'équipe » : seule une personne de l'équipe qui porte la demande peut la recevoir. « Demande introuvable » : elle relève d'une équipe dont vous n'êtes pas membre.
 
 ### Écran « Listes d'attente par service » — web, `/listes-d-attente`
