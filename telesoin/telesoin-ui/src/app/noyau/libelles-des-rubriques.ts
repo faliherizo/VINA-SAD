@@ -19,6 +19,8 @@ export const LIBELLES_DES_RUBRIQUES = {
   'coquille.rubrique.indicateurs.precision': 'Rapports, tableaux de bord, extractions et dictionnaire de données.',
   'coquille.rubrique.administration': 'Administration',
   'coquille.rubrique.administration.precision': 'Paramétrage de l’établissement, accès, conformité et exploitation.',
+  'coquille.rubrique.messages': 'Messages',
+  'coquille.rubrique.messages.precision': 'Échanges entre intervenants, messagerie avec les usagers et avis à traiter.',
   'coquille.rubrique.a-propos': 'À propos',
   'coquille.rubrique.a-propos.precision': 'Ce qui a changé dans l’outil, et les demandes de soutien.',
   'coquille.rubrique.page.non-offerte': 'Cette rubrique ne vous est pas offerte, ou n’existe pas.',

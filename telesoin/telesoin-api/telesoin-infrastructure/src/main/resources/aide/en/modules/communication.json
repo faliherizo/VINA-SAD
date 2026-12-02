@@ -11,6 +11,10 @@
           "texte": "Conversations on the left, the selected thread on the right: written messages and audio or video calls."
         },
         {
+          "titre": "In the Messages page",
+          "texte": "This screen is a view of the “Messages” page, opened from the top bar entry: the links above the title lead to the other views (exchanges, messages, notices), each with its number of unread items."
+        },
+        {
           "titre": "Write",
           "texte": "Choose a conversation, write your message, then “Send the message”. “Mark as read” indicates that the thread has been read; “Refresh” reloads the list."
         },
@@ -35,6 +39,10 @@
           "texte": "Discussions on the left — your team groups, cross-functional groups, one-to-one exchanges — and the selected thread on the right. Below 1024 px, one panel at a time: « Back to discussions » returns to the list."
         },
         {
+          "titre": "In the Messages page",
+          "texte": "This screen is a view of the “Messages” page, opened from the top bar entry: the links above the title lead to the other views (exchanges, messages, notices), each with its number of unread items."
+        },
+        {
           "titre": "Writing and replying",
           "texte": "Write in « Message », attach a file if needed (PDF, PNG, JPEG or text, 10 MiB and 5 files at most), then « Send ». « Reply » quotes the message; « Reply privately » will only be read by its author. Your own message can be edited (versions are kept) or deleted (its place remains, « deleted by … »)."
         },
@@ -53,6 +61,30 @@
         {
           "titre": "Rules",
           "texte": "A thread you do not take part in cannot be found. Nothing leaves by email or text message; every action is logged, never the text. A file is scanned by the antivirus before being kept, encrypted, and is not added to the record: adding it remains a record action."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/messages",
+      "titre": "Messages: notices to handle",
+      "pourQui": "Any signed-in person, according to their rights: care worker, clinical lead, registration staff, partner",
+      "etapes": [
+        {
+          "titre": "What the page is for",
+          "texte": "The “Messages” entry in the top bar leads here from any screen. It brings together three views, each at its own address and offered according to your rights: “Exchanges between care providers”, “Messages with service users” and “Notices”. Each view shows its number of unread messages or notices to handle; “Messages” in the top bar counts the unread messages of both conversations and leads to the view where they wait."
+        },
+        {
+          "titre": "Notices",
+          "texte": "Each notice states its nature, “Action required” or “Information”, its date and its subject, and carries its action: “Decide” a change of situation, “Review” a service correction, “Acknowledge” a changed assignment, “Open tasks” that are overdue, “Open in the portal” a partner notice, “Open” a notification. What requires an action comes first."
+        },
+        {
+          "titre": "Rules",
+          "texte": "Email and text messages only send a neutral invitation, with no clinical information: everything is read here. A notice is read only if its screen is open to you; corrections, only if you can decide them."
+        },
+        {
+          "titre": "If something goes wrong",
+          "texte": "“Nothing to handle.”: no notice is waiting for you. “Some notices could not be read” names the sources that failed; “Read notices again” reads them again, the others remain displayed."
         }
       ]
     },

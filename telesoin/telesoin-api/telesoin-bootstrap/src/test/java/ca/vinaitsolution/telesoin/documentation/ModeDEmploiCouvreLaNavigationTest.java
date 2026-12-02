@@ -35,9 +35,11 @@ class ModeDEmploiCouvreLaNavigationTest {
     /**
      * Écrans documentés hors du plan de navigation, énumérés un à un. L'accueil n'est pas une destination du plan : la
      * rubrique « Ma journée » / « Accueil » du rail y mène pour toute personne connectée, et il se compose selon le
-     * rôle (ADR-0181, note 6, US-573) — l'y déclarer aurait ouvert une entrée de rail de plus à chaque rôle.
+     * rôle (ADR-0181, note 6, US-573) — l'y déclarer aurait ouvert une entrée de rail de plus à chaque rôle. La page
+     * « Messages » (avis réunis) non plus : l'entrée « Messages » de la barre supérieure y mène, et chaque avis s'y lit
+     * selon l'écran qui l'offre (ADR-0181, note 13, US-580).
      */
-    private static final Set<String> HORS_DU_PLAN = Set.of(Surface.WEB + " /accueil");
+    private static final Set<String> HORS_DU_PLAN = Set.of(Surface.WEB + " /accueil", Surface.WEB + " /messages");
 
     @BeforeAll
     static void charger() throws Exception {

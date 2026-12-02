@@ -8,8 +8,11 @@
  * garde le serveur maître de l'offre — un module retiré vide la rubrique sans qu'on touche à ce fichier.
  */
 
-/** Où la coquille présente une rubrique : dans le rail, en bas du rail, ou dans le panneau du compte. */
-export type PlaceDeLaRubrique = 'rail' | 'administration' | 'compte';
+/**
+ * Où la coquille présente une rubrique : dans le rail, en bas du rail, dans le panneau du compte, ou dans la barre
+ * supérieure (l'entrée « Messages », US-580), hors du rail.
+ */
+export type PlaceDeLaRubrique = 'rail' | 'administration' | 'compte' | 'barre';
 
 export interface Rubrique {
   /** Nom stable : il forme la clé de son libellé (`coquille.rubrique.<cle>`) et l'adresse de sa page. */
@@ -37,7 +40,9 @@ export interface Rubrique {
  * <p>Au plus sept rubriques dans le rail pour un même rôle : la plus chargée, la coordination, en voit sept
  * (de « Coordination » à « Indicateurs »). Les fonctions rares — paramétrage, outils cliniques, équipement,
  * exploitation — vont à « Administration », en bas du rail; ce qu'on vient lire plutôt que faire
- * (« Nouveautés », « Demandes de soutien ») va au panneau du compte.
+ * (« Nouveautés », « Demandes de soutien ») va au panneau du compte. Les messages et les avis vont à l'entrée
+ * « Messages » de la barre supérieure (US-580, maquette E16 : « rail sans entrée active »), qui suit la personne sur
+ * tout écran : les ranger aussi dans le rail aurait offert deux chemins vers la même page.
  */
 export const RUBRIQUES: readonly Rubrique[] = [
   {
@@ -45,7 +50,7 @@ export const RUBRIQUES: readonly Rubrique[] = [
     cle: 'journee',
     place: 'rail',
     atterrissage: '/accueil',
-    chemins: ['/mon-suivi', '/mes-acces', '/tableau-bord', '/taches', '/signatures', '/interpretations', '/messagerie', '/echanges'],
+    chemins: ['/mon-suivi', '/mes-acces', '/tableau-bord', '/taches', '/signatures', '/interpretations'],
   },
   {
     cle: 'demandes',
@@ -164,6 +169,13 @@ export const RUBRIQUES: readonly Rubrique[] = [
     cle: 'a-propos',
     place: 'compte',
     chemins: ['/nouveautes', '/demandes-de-soutien'],
+  },
+  {
+    // US-580 : la page « Messages » (/messages, les avis) et les deux écrans qu'elle réunit, à leur adresse.
+    cle: 'messages',
+    place: 'barre',
+    atterrissage: '/messages',
+    chemins: ['/echanges', '/messagerie'],
   },
 ];
 

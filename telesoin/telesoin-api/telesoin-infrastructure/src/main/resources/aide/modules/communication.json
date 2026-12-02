@@ -11,6 +11,10 @@
           "texte": "Les conversations à gauche, le fil choisi à droite : messages écrits et appels audio ou vidéo."
         },
         {
+          "titre": "Dans la page Messages",
+          "texte": "Cet écran est une vue de la page « Messages », ouverte par l'entrée de la barre supérieure : les liens au-dessus du titre mènent aux autres vues (échanges, messagerie, avis), chacune avec son nombre de non-lus."
+        },
+        {
           "titre": "Écrire",
           "texte": "Choisissez une conversation, rédigez, puis « Envoyer le message ». « Marquer comme lu » signale que le fil a été lu ; « Actualiser » recharge la liste."
         },
@@ -35,6 +39,10 @@
           "texte": "Les discussions à gauche — groupes de vos équipes, groupes transverses, échanges à deux —, le fil choisi à droite. Sous 1024 px, un volet à la fois : « Retour aux discussions » ramène à la liste."
         },
         {
+          "titre": "Dans la page Messages",
+          "texte": "Cet écran est une vue de la page « Messages », ouverte par l'entrée de la barre supérieure : les liens au-dessus du titre mènent aux autres vues (échanges, messagerie, avis), chacune avec son nombre de non-lus."
+        },
+        {
           "titre": "Écrire et répondre",
           "texte": "Rédigez dans « Message », joignez au besoin une pièce (PDF, PNG, JPEG ou texte, 10 Mio et 5 pièces au plus), puis « Envoyer ». « Répondre » cite le message; « Répondre en privé » ne sera lu que de son auteur. Votre message se « Modifier » (les versions restent) ou se « Supprimer » (sa place reste, « supprimé par … »)."
         },
@@ -53,6 +61,30 @@
         {
           "titre": "Règles",
           "texte": "Un fil où vous ne participez pas est introuvable. Rien ne part par courriel ni par texto; chaque geste est consigné au journal, jamais le texte. Une pièce passe l'antivirus avant d'être gardée, chiffrée, et n'est pas versée au dossier : la verser reste un geste du dossier."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/messages",
+      "titre": "Messages : avis à traiter",
+      "pourQui": "Toute personne connectée, selon ses droits : intervenante, pilote clinique, personne de l'inscription, partenaire",
+      "etapes": [
+        {
+          "titre": "À quoi sert la page",
+          "texte": "L'entrée « Messages » de la barre supérieure mène ici, sur tout écran. Elle réunit trois vues, chacune à son adresse et offerte selon vos droits : « Échanges entre intervenants », « Messagerie avec les usagers » et « Avis ». Chaque vue écrit son nombre de non-lus ou d'avis à traiter; « Messages » dans la barre compte les non-lus des deux conversations et mène à la vue où ils attendent."
+        },
+        {
+          "titre": "Les avis",
+          "texte": "Chaque avis dit sa nature, « Action requise » ou « Information », sa date et son objet, et porte son geste : « Trancher » un changement de situation, « Décider » d'une correction de service rendu, « J'en prends connaissance » d'une affectation changée, « Ouvrir les tâches » en retard, « Ouvrir dans le portail » un avis partenaire, « Ouvrir » une notification. Ce qui demande un geste vient d'abord."
+        },
+        {
+          "titre": "Règles",
+          "texte": "Courriel et texto n'envoient qu'une invitation neutre, sans renseignement clinique : tout se lit ici. Un avis n'est lu que si son écran vous est ouvert; les corrections, seulement si vous pouvez les trancher."
+        },
+        {
+          "titre": "En cas de difficulté",
+          "texte": "« Rien à traiter. » : aucun avis ne vous attend. « Certains avis n'ont pu être lus » nomme les sources en panne; « Relire les avis » les relit, les autres restent affichés."
         }
       ]
     },

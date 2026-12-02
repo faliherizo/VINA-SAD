@@ -7,6 +7,7 @@ import { Router } from '@angular/router';
 
 import { DateRegionale } from '../../noyau/formats-regionaux';
 import { libellesDeLEcran } from '../../noyau/libelles';
+import { ReleveDesEchanges } from '../messages/releve-des-echanges';
 import { GestionDuGroupe } from './gestion-du-groupe';
 import { LIBELLES_ECHANGES_SECURISES } from './libelles-echanges-securises';
 import { SalleDEchange } from './salle-d-echange';
@@ -437,6 +438,7 @@ export class EchangesSecurises {
   private readonly service = inject(ServiceEchangesSecurises);
   private readonly router = inject(Router);
   protected readonly salle = inject(SalleDEchange);
+  private readonly releve = inject(ReleveDesEchanges);
 
   /** Le fil ouvert, de l'adresse `/echanges/:fil`. */
   readonly filVise = input<string | undefined>(undefined, { alias: 'fil' });
@@ -544,10 +546,16 @@ export class EchangesSecurises {
     return this.t('ecran.echanges-securises.en-reponse-a', { auteur: message?.nomAuteur ?? '', apercu });
   }
 
+  /** La colonne relue, et son nombre de non-lus versé au compte de la barre (US-580). */
+  private constater(discussions: Discussions): void {
+    this.etat.set(discussions);
+    this.releve.constater(discussions.nonLus);
+  }
+
   /** La colonne et le fil ouvert, relus; en fond, un nouveau message d'autrui s'annonce et se marque lu. */
   private async relever(enFond = false): Promise<void> {
     try {
-      this.etat.set(await this.service.discussions(enFond));
+      this.constater(await this.service.discussions(enFond));
       this.entrants.set(await this.service.entrants());
     } catch {
       // Un relevé de fond reste muet; la première lecture, l'intercepteur la présente.
@@ -587,7 +595,7 @@ export class EchangesSecurises {
       this.fil.set(fil);
       this.annonce.set(this.t('ecran.echanges-securises.annonce-ouvert', { nom: fil.nom }));
       await this.service.marquerLu(identifiant);
-      this.etat.set(await this.service.discussions());
+      this.constater(await this.service.discussions());
     } catch {
       this.fil.set(null);
     }

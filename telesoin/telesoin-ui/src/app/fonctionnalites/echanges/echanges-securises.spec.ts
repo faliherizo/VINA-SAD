@@ -6,6 +6,7 @@ import { Room, RoomEvent, Track } from 'livekit-client';
 
 import { urlApi } from '../../noyau/configuration';
 import { FABRIQUE_DE_SALLE } from '../../partage/fabrique-de-salle';
+import { ReleveDesEchanges } from '../messages/releve-des-echanges';
 import { EchangesSecurises } from './echanges-securises';
 import { AppelDeFilVu, Discussions, FilVu, MessageVu } from './service-echanges-securises';
 
@@ -151,6 +152,8 @@ describe('Échanges entre intervenants — écran', () => {
     expect(texte).toContain('Groupes transverses');
     expect(texte).toContain('À deux');
     expect(texte).toContain('3 non lu(s)');
+    // US-580 : le nombre lu par l'écran est versé au compte « Messages » de la barre.
+    expect(TestBed.inject(ReleveDesEchanges).nonLus()).toBe(3);
     expect(texte).toContain('Appel en cours');
     expect(texte).toContain('Archivé');
     expect(texte).toContain('Choisissez une discussion');

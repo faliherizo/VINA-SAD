@@ -124,6 +124,7 @@ export const ECRANS_TRADUITS: ReadonlyMap<string, string> = new Map([
   ['/mes-acces', 'fonctionnalites/mes-acces/mes-acces.ts'],
   ['/messagerie', 'fonctionnalites/messagerie/messagerie.ts'],
   ['/echanges', 'fonctionnalites/echanges/echanges-securises.ts'],
+  ['/messages', 'fonctionnalites/messages/avis-reunis.ts'],
   ['/mon-compte', 'fonctionnalites/mon-compte/mon-compte.ts'],
   ['/mon-espace/:identifiant', 'fonctionnalites/espace-usager/espace-usager.ts'],
   ['/mon-horaire', 'fonctionnalites/horaires/mon-horaire.ts'],

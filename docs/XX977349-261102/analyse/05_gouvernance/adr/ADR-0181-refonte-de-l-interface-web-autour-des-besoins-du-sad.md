@@ -594,4 +594,69 @@ l'intégration de la refonte qui en découle.
      `sections-01-a-04.spec.ts` 4.9 et 4.2, `onglet-plans.cas.md`) sont repris à la passe finale; les écrans
      d'indicateurs gagnent une barre de navigation au-dessus de leur `h1`, et la rubrique « Indicateurs » s'ouvre sur
      les cibles (`librairie/ecrans-de-la-navigation.ts` à revoir). Nouveau cas : `indicateurs-et-administration.cas.md`
+13. **Messages et notifications réunis (US-580, 2026-12-02).**
+   - *Page « Messages » (E16)* : aucun ajout d'API. Une seule destination, ouverte par l'entrée « Messages » de la barre
+     supérieure, réunit trois vues, chacune à son adresse, en liens de navigation (`aria-current="page"`, nav « Vues de
+     la page Messages ») — « Échanges entre intervenants » (`/echanges`, `/echanges/:fil`, US-581), « Messagerie avec les
+     usagers » (`/messagerie`) et « Avis » (`/messages`, nouvelle adresse) —, dans l'ordre de la maquette (conversations,
+     puis avis). La page (`fonctionnalites/messages/messages-reunis.ts`) reçoit la vue par les données de la route
+     (`data: { vue }`) et rend l'écran existant tel quel, comme les notes 9 et 11; `/echanges` et `/messagerie` gardent
+     leur titre, leur garde et leur entrée du plan, et le lien « Échanges » du portail partenaire (note 11) y mène
+     toujours. Chaque lien écrit son nombre (pastille `aria-hidden`) et le dit en toutes lettres dans son nom accessible
+     (« …, 3 non lu(s) », « …, 2 à traiter »). L'offre (`offre-des-messages.ts`) lit `NavigationOfferte` : les échanges
+     si `/echanges` ou le portail partenaire est offert, la messagerie si `/messagerie` l'est avec le module
+     `communication` (et, pour l'usager et le proche, « messagerie avec l'usager », US-567), les avis dès qu'une de leurs
+     sources l'est. La navigation disparaît quand une seule vue est offerte (l'usager ne voit que sa messagerie);
+     `/messages` sans avis offert renvoie (`replaceUrl`) à la première vue qui l'est. `/messages` est hors du plan de
+     navigation, comme l'accueil (note 6) : chaque avis y est lu selon l'écran qui l'offre; l'essai de couverture de
+     l'aide le nomme (`HORS_DU_PLAN`).
+   - *Avis réunis (E16 ⑤, Q-E16-1 tranchée : composition côté interface)* : `service-des-avis.ts` fait en parallèle les
+     lectures existantes, chacune seulement si sa source est offerte et sans annonce d'erreur (`SANS_ANNONCE`) — avis
+     d'affectation (`GET /api/planification/mes-avis-d-affectation`, si l'agenda est offert), changements de situation
+     à décider (`GET /api/interfaces/changements-de-situation`), corrections à approuver
+     (`GET /api/services-rendus/corrections`, pour qui détient `services-rendus.corrections.approuver`), compteurs des
+     tâches (`GET /api/taches/compteurs`), avis du portail partenaire (`GET /api/portail-partenaire`, 8.6) —, et y joint
+     la file des notifications poussées que la coquille reçoit déjà (`NotificationsPoussees`, 6.5, 6.7). La composition
+     est une fonction pure (`composer-les-avis.ts`) : ce qui demande un geste d'abord, puis l'information, le plus
+     récent d'abord. Chaque avis est un `article` titré par sa nature (« Changement de situation à trancher »,
+     « Correction de service rendu à approuver », « Affectation changée », « Tâches en retard », « Avis du portail
+     partenaire », « Notification »), dit « Action requise » ou « Information » en mots, sa date et son objet, et porte
+     son geste au nom accessible complet qui commence par le texte visible (« J’en prends connaissance : Affectation
+     changée, Intervention confiée, le 2026-12-03 à 09 h 30 »; « Trancher », « Décider », « Ouvrir les tâches »,
+     « Ouvrir dans le portail », « Ouvrir »). Une prise de connaissance (`POST …/{id}/prise-de-connaissance`) retire
+     l'avis, la région polie le dit et le focus va au titre de la liste. États : « Lecture des avis… », « Rien à
+     traiter. », « n avis, dont m demandant un geste. » (`role="status"`), sources en panne nommées avec « Relire les
+     avis ». Rappel 10.1 sous le titre : courriel et texto n'envoient qu'une invitation neutre.
+   - *Barre supérieure* : « Messages » compte les non-lus réunis — messagerie avec l'usager (relevé existant) et
+     échanges (`releve-des-echanges.ts` : `GET /api/echanges` en fond, chaque minute; l'écran des échanges y verse ce
+     qu'il lit, pour qu'un fil lu ne laisse pas un compte périmé). Nom accessible « Messages : n non lus. » (il commence
+     désormais par le texte visible, WCAG 2.5.3; l'ancien « Messagerie : … » ne le faisait pas), même phrase dans la
+     région annoncée. L'entrée mène à la première vue qui a du non-lu, sinon à la première offerte; elle se marque
+     active sur chacune des trois vues, fil ouvert compris. Rien n'apparaît sans vue offerte (magasinier sans tâches,
+     extraction, administration des comptes).
+   - *Rubriques* : `/echanges` et `/messagerie` quittent « Ma journée » (rangement provisoire de la note 7) pour une
+     rubrique `messages` de place nouvelle `barre`, hors du rail, avec `/messages` pour page : la maquette veut le rail
+     « sans entrée active » sur E16, et le fil d'Ariane lit « Messages › Échanges entre intervenants ». Aucun rôle ne
+     voit plus de sept rubriques; chaque destination reste rangée une fois (essais `rubriques.spec`).
+   - *Options écartées* : une rubrique « Messages » dans le rail — la coordination en voit déjà sept, une huitième
+     enfreignait la règle de la coquille, et la barre offrait déjà le chemin; `/messages` comme entrée du plan de
+     navigation — il aurait fallu l'ajouter au plan du serveur (`/api/navigation`) et lui donner des rôles, alors que
+     ses avis relèvent chacun d'un autre écran; rediriger `/messagerie` et `/echanges` vers `/messages` — l'usager, le
+     proche et le partenaire y arrivent par ces adresses, que le plan, l'aide et le serveur nomment; les trois volets
+     côte à côte de la maquette à 1280 et 1680 px (conversations, fil, avis) et la colonne unique « Afficher : toutes,
+     personnes suivies, partenaires » — il fallait fondre deux écrans aux modèles distincts (fil par usager, fil par
+     groupe) et réécrire `messagerie.ts`, qui n'a aucun essai Karma (règle des 96 % par fichier touché); les messages des
+     mandats restent dans la vue « Mandats en cours » (note 11), faute d'une lecture transversale; les avis dans le
+     compte de la barre — il aurait fallu relire cinq sources chaque minute depuis la barre; la vue « Avis » écrit leur
+     nombre; une adresse unique de lecture des avis — décision d'API, hors de la refonte (Q-E16-1); le `tablist`, comme
+     aux notes 2, 7, 10 et 11.
+   - *Aide* : écran « /messages » (fr, en), et une étape « Dans la page Messages » à `/echanges` et `/messagerie`;
+     guide du formateur régénéré.
+   - *Conséquence* : le nom de l'indicateur de la barre passe de « Messagerie : 2 messages non lus » à « Messages : 2 non
+     lus. », il mène à `/echanges` ou `/messagerie` selon le non-lu, et le rail ne liste plus « Messagerie » ni
+     « Échanges entre intervenants » sous « Ma journée »; `/echanges` et `/messagerie` portent une barre de vues au-dessus
+     du `h1` pour qui en a plus d'une. À reprendre à la passe finale : `scenarios/messagerie.spec.ts` (nom de
+     l'indicateur), `scenarios/habilitations-des-ecrans.spec.ts` (« Messagerie » cliqué dans l'en-tête),
+     `librairie/ecrans-de-la-navigation.ts` (`/messagerie` : barre de vues au-dessus de la liste),
+     `demonstration/07-communication.spec.ts` (récit de la messagerie). Nouveau cas : `messages-et-notifications.cas.md`
      (spec écrite, non lancée).
