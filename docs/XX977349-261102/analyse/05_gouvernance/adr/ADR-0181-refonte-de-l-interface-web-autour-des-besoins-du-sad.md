@@ -420,3 +420,51 @@ l'intégration de la refonte qui en découle.
      et des charges un panneau qui lit la semaine et les changements de situation — les doublures qui comptent les
      requêtes de ces écrans (`horaires-et-disponibilites.spec.ts`, `charges.spec.ts`, `continuite.spec.ts`,
      `interfaces.spec.ts`) sont à revoir. Nouveau cas : `horaires-charges-et-routes.cas.md` (spec écrite, non lancée).
+
+11. **Partenaires et portail partenaire (US-578, 2026-12-02).**
+   - *Page « Partenaires » (E13 a)* : aucune adresse ne change. `/partenaires` et `/mandats-partenaires` gardent leur
+     route, leur titre, leur garde et leur entrée du plan; chacune rend désormais la page « Partenaires »
+     (`fonctionnalites/partenaires/partenaires-de-l-etablissement.ts`), qui reçoit la vue par les données de la route
+     (`data: { vue }`) et rend l'écran existant tel quel, comme la page des horaires (note 9). Deux vues, « Répertoire »
+     (fiches, ententes, comptes du portail, disponibilités) et « Mandats en cours » (messages, signalements, pièces
+     ouvertes au partenaire, pièces déposées en quarantaine — état écrit « en quarantaine », « acceptée et versée au
+     dossier », « refusée » —, services déclarés hors plan), en liens de navigation (`aria-current="page"`, nav « Vues
+     de la page Partenaires »); l'offre suit `NavigationOfferte.estOffert`, la navigation disparaît quand une seule vue
+     est offerte. Les gestes restent ceux des écrans réunis, déjà ouverts dans leur flux, sous le bouton qui les ouvre.
+     Le PSI partagé côté établissement reste dans l'onglet Plans de l'espace usager (note 5). Options écartées : un
+     troisième onglet « Services déclarés hors plan (n) » et les compteurs « Mandats en cours (n) » — aucune lecture
+     transversale des services déclarés ni des pièces déposées n'existe (`…/{m}/services-declares` et
+     `…/{m}/pieces-deposees` sont par mandat), et la story n'ajoute aucun point d'entrée; un compteur lu par la page
+     doublerait la lecture des mandats que fait l'écran réuni; réécrire `repertoire-des-partenaires.ts` (582 lignes) et
+     `mandats-des-partenaires.ts` (253 lignes) en liste et panneau de détail — aucun des deux n'a d'essai Karma, et les
+     toucher exigeait de les éprouver d'abord (règle des 96 % par fichier touché); un `h1` propre à la page — même
+     motif que la note 9; la vue des mandats filtrée sur l'usager depuis l'onglet « Partenaires » de l'espace usager —
+     la vue d'un mandat ne porte que le nom de l'usager, non son identifiant : l'onglet garde ses liens de renvoi.
+   - *Portail partenaire (E13 b)* : `portail-partenaire.ts` suit l'ordre de la maquette — titre, phrase de portée
+     (« Votre accès ouvre : … », les fonctions que les règles du type ouvrent, nommées par libellé), navigation
+     « Sections du portail » (liens d'ancrage « Avis », « Demandes orientées », « Mes mandats », « Visites à
+     confirmer », « Plans partagés », « Mes disponibilités », « Documents partagés », chacun offert selon la fonction
+     qui l'ouvre, puis « Échanges » vers `/echanges`, US-581), puis les sections dans cet ordre; les panneaux plans,
+     disponibilités et documents, jusque-là en tête, passent après les visites. Un lien d'ancrage place le focus sur le
+     titre de sa section (`tabindex="-1"`, hors de l'ordre de tabulation), comme l'onglet Plans. « Avis — les actions
+     requises d'abord » : l'ordre vient du serveur (`FilDesAvis`), chaque avis dit en mots « Action requise » ou
+     « Information », et porte son bouton selon sa nature — « Voir la demande » (nouvelle demande, demande retirée),
+     « Lire le message » (message reçu), « Voir le mandat » (échéance, signalement pris en charge, mandat terminé) —,
+     au nom accessible complet (« Voir la demande de {usager} ») qui commence par le texte visible (WCAG 2.5.3); le
+     bouton mène, dans la page, à la demande ou au mandat désigné (défilement et focus). Un avis dont la cible n'est
+     pas dans la page (fin d'entente, section fermée par les règles du type) n'a pas de bouton. Le rangement est une
+     fonction pure (`sections-du-portail.ts`). Le cloisonnement ne change pas : le portail lit ce que
+     `GET /api/portail-partenaire` lui rend, rien d'autre. Options écartées : un rail propre au portail (E13 b ②) —
+     les liens d'ancrage dans la page en tiennent lieu sans route nouvelle, ni entrée de plan, ni garde à ajouter;
+     des pages par entrée du rail (« Demandes orientées », « Mes mandats »… en liste complète) — mêmes motifs, et la
+     page unique est déjà complète; le tri des avis dans l'interface — il dupliquerait celui du serveur.
+   - *Aide* : une étape « Partenaires : répertoire et mandats en cours » à `/partenaires` et `/mandats-partenaires`,
+     « Lire le portail dans l'ordre » à `/portail-partenaire` (fr, en); guide du formateur régénéré.
+   - *Conséquence* : le titre de la section des avis devient « Avis — les actions requises d'abord », et l'état d'un
+     avis passe de « {date} — action requise » à « Action requise · {date} » : la donnée
+     `exigences/donnees/fonctionnelles-sections-07-a-12.json` (EF-8.6-1, texte « action requise ») et son cas
+     `cas-sections-07-a-12.md` sont à reprendre à la passe finale; `partenaires.spec.ts`,
+     `regles-des-types-de-partenaires.spec.ts` (CE-E6), `plans-partages.spec.ts` et `langue-de-l-interface.spec.ts`
+     (portail en anglais) voient au portail une navigation de plus et les panneaux après les visites, et à
+     `/partenaires` et `/mandats-partenaires` une barre de vues au-dessus du `h1` — à relancer. Nouveau cas :
+     `partenaires-et-portail.cas.md` (spec écrite, non lancée).

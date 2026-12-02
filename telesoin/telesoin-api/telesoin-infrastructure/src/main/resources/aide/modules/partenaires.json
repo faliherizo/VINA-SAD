@@ -11,6 +11,10 @@
           "texte": "Il tient les partenaires et prestataires du réseau à qui l'établissement peut orienter une demande : EÉSAD, résidences privées pour aînés, ressources intermédiaires et de type familial, autres fournisseurs autorisés. Chaque partenaire a ses coordonnées, les territoires qu'il dessert, les services qu'il offre, sa capacité, ses responsables et son statut."
         },
         {
+          "titre": "Partenaires : répertoire et mandats en cours",
+          "texte": "Cet écran est une vue de la page « Partenaires » : « Répertoire » (fiches, ententes, comptes du portail, disponibilités) et « Mandats en cours » (messages, signalements, pièces ouvertes au partenaire, pièces qu'il dépose en quarantaine, services déclarés hors plan). Seules les vues qui vous sont offertes paraissent, et chacune garde son adresse. Les formulaires s'ouvrent sous le bouton qui les ouvre, jamais par-dessus la liste."
+        },
+        {
           "titre": "Inscrire ou modifier un partenaire",
           "texte": "« Inscrire un partenaire » ouvre la fiche : nom, type, téléphone ou courriel, au moins un territoire desservi, au moins un service offert, au moins un responsable. La capacité (le nombre de mandats qu'il tient en même temps) est facultative; elle se compare aux mandats en cours, sans rien bloquer. Chaque modification ajoute une version de la fiche : l'historique dit ce qu'était le partenaire à chaque moment."
         },
@@ -45,6 +49,10 @@
         {
           "titre": "À quoi sert l'écran",
           "texte": "Il réunit les mandats que les partenaires ont acceptés sur les demandes de vos équipes : l'usager, le service confié, l'échéance de la demande, les messages échangés et les écarts ou événements signalés par le partenaire."
+        },
+        {
+          "titre": "Partenaires : répertoire et mandats en cours",
+          "texte": "Cet écran est une vue de la page « Partenaires » : « Répertoire » (fiches, ententes, comptes du portail, disponibilités) et « Mandats en cours » (messages, signalements, pièces ouvertes au partenaire, pièces qu'il dépose en quarantaine, services déclarés hors plan). Seules les vues qui vous sont offertes paraissent, et chacune garde son adresse. Les formulaires s'ouvrent sous le bouton qui les ouvre, jamais par-dessus la liste."
         },
         {
           "titre": "Orienter une demande vers un partenaire",
@@ -89,6 +97,10 @@
         {
           "titre": "À quoi sert l'écran",
           "texte": "Il vous montre ce que l'établissement vous confie, et rien d'autre : vos avis, les demandes qui vous sont orientées et vos mandats."
+        },
+        {
+          "titre": "Lire le portail dans l'ordre",
+          "texte": "Sous le titre, une phrase dit ce que les règles de votre type de partenaire vous ouvrent. Les liens « Sections du portail » mènent, dans l'ordre, aux avis, aux demandes orientées, à vos mandats, aux visites à confirmer, aux plans partagés, à vos disponibilités et aux documents partagés — seules les sections ouvertes paraissent —, puis aux « Échanges » avec l'établissement. Chaque avis dit « Action requise » ou « Information »; son bouton (« Voir la demande », « Lire le message », « Voir le mandat ») vous mène à ce qu'il désigne, dans la page."
         },
         {
           "titre": "Vos avis",

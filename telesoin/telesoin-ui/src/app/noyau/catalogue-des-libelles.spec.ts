@@ -129,6 +129,7 @@ import { LIBELLES_PARC } from '../fonctionnalites/parc/libelles-parc';
 import { LIBELLES_SERVICE_PARC } from '../fonctionnalites/parc/libelles-service-parc';
 import { LIBELLES_DISPONIBILITES_DU_PARTENAIRE } from '../fonctionnalites/partenaires/libelles-disponibilites-du-partenaire';
 import { LIBELLES_DU_PORTAIL_PARTENAIRE } from '../fonctionnalites/partenaires/libelles-du-portail-partenaire';
+import { LIBELLES_PARTENAIRES_DE_L_ETABLISSEMENT } from '../fonctionnalites/partenaires/libelles-partenaires-de-l-etablissement';
 import { LIBELLES_MANDATS_DES_PARTENAIRES } from '../fonctionnalites/partenaires/libelles-mandats-des-partenaires';
 import { LIBELLES_PIECES_DEPOSEES } from '../fonctionnalites/partenaires/libelles-pieces-deposees';
 import { LIBELLES_PIECES_PARTAGEES } from '../fonctionnalites/partenaires/libelles-pieces-partagees';
@@ -383,6 +384,7 @@ describe('Catalogue des libellés livrés', () => {
     LIBELLES_SERVICE_PARC,
     LIBELLES_DISPONIBILITES_DU_PARTENAIRE,
     LIBELLES_DU_PORTAIL_PARTENAIRE,
+    LIBELLES_PARTENAIRES_DE_L_ETABLISSEMENT,
     LIBELLES_MANDATS_DES_PARTENAIRES,
     LIBELLES_PIECES_DEPOSEES,
     LIBELLES_PIECES_PARTAGEES,

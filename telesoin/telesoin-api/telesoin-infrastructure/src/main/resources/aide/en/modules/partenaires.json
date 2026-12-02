@@ -11,6 +11,10 @@
           "texte": "It keeps the network's partners and providers to whom the establishment can refer a request: EÉSAD, private seniors' residences, intermediate and family-type resources, other authorized suppliers. Each partner has its contact information, the territories it serves, the services it offers, its capacity, its contact persons and its status."
         },
         {
+          "titre": "Partners: directory and current mandates",
+          "texte": "This screen is a view of the “Partners” page: “Directory” (records, agreements, portal accounts, availability) and “Current mandates” (messages, reports, documents opened to the partner, documents it uploads into quarantine, services declared outside the plan). Only the views offered to you appear, and each keeps its address. Forms open under the button that opens them, never on top of the list."
+        },
+        {
           "titre": "Registering or editing a partner",
           "texte": "“Register a partner” opens the partner record: name, type, telephone or email, at least one territory served, at least one service offered, at least one contact person. The capacity (the number of mandates it holds at the same time) is optional; it is compared with the current mandates, without blocking anything. Each change adds a version of the record: the history shows what the partner was at each point in time."
         },
@@ -45,6 +49,10 @@
         {
           "titre": "What the screen is for",
           "texte": "It brings together the mandates that partners have accepted on your teams' requests: the patient, the service entrusted, the request's due date, the messages exchanged and the deviations or events reported by the partner."
+        },
+        {
+          "titre": "Partners: directory and current mandates",
+          "texte": "This screen is a view of the “Partners” page: “Directory” (records, agreements, portal accounts, availability) and “Current mandates” (messages, reports, documents opened to the partner, documents it uploads into quarantine, services declared outside the plan). Only the views offered to you appear, and each keeps its address. Forms open under the button that opens them, never on top of the list."
         },
         {
           "titre": "Referring a request to a partner",
@@ -89,6 +97,10 @@
         {
           "titre": "What the screen is for",
           "texte": "It shows you what the establishment entrusts to you, and nothing else: your notices, the requests referred to you and your mandates."
+        },
+        {
+          "titre": "Reading the portal in order",
+          "texte": "Under the title, a sentence states what the rules of your partner type open to you. The “Portal sections” links lead, in order, to the notices, referred requests, your mandates, visits to confirm, shared plans, your availability and shared documents — only the open sections appear — then to the “Exchanges” with the institution. Each notice says “Action required” or “Information”; its button (“View the request”, “Read the message”, “View the mandate”) takes you to what it refers to, within the page."
         },
         {
           "titre": "Your notices",

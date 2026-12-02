@@ -345,13 +345,16 @@ const declarees: Routes = [
     loadComponent: () => import('./fonctionnalites/interfaces/faits-iclsc').then((module) => module.FaitsICLSC),
   },
   {
+    // US-578 (ADR-0181, note 11; maquette E13 a) : le répertoire et les mandats, gardés à leur adresse, sont rendus par
+    // la page « Partenaires », qui y ajoute ses vues.
     // Critères 8.1 et 8.3 (ADR-0047) : répertoire des partenaires, ententes et comptes du portail.
     path: 'partenaires',
     title: 'Répertoire des partenaires — VINA TÉLÉSOIN',
     canActivate: [gardeAuthentification],
+    data: { vue: 'repertoire' },
     loadComponent: () =>
-      import('./fonctionnalites/partenaires/repertoire-des-partenaires').then(
-        (module) => module.RepertoireDesPartenaires,
+      import('./fonctionnalites/partenaires/partenaires-de-l-etablissement').then(
+        (module) => module.PartenairesDeLEtablissement,
       ),
   },
   {
@@ -359,8 +362,11 @@ const declarees: Routes = [
     path: 'mandats-partenaires',
     title: 'Mandats des partenaires — VINA TÉLÉSOIN',
     canActivate: [gardeAuthentification],
+    data: { vue: 'mandats' },
     loadComponent: () =>
-      import('./fonctionnalites/partenaires/mandats-des-partenaires').then((module) => module.MandatsDesPartenaires),
+      import('./fonctionnalites/partenaires/partenaires-de-l-etablissement').then(
+        (module) => module.PartenairesDeLEtablissement,
+      ),
   },
   {
     // Critères 2.4 et 8.2 à 8.6 (ADR-0047) : le portail du partenaire.

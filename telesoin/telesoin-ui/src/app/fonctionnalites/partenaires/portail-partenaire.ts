@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
@@ -14,7 +14,8 @@ import { STYLES_DES_HORAIRES } from '../horaires/styles-horaires';
 import { LIBELLES_REFUS_DE_PARTENAIRE } from './libelles-refus-de-partenaire';
 import { refusDePartenaire } from './refus-de-partenaire';
 import { LIBELLES_DU_PORTAIL_PARTENAIRE } from './libelles-du-portail-partenaire';
-import { Mandat, OrientationRecue, Portail, ServicePartenaires, VisiteDuMandat, dateEnClair } from './service-partenaires';
+import { Avis, Mandat, OrientationRecue, Portail, ServicePartenaires, VisiteDuMandat, dateEnClair } from './service-partenaires';
+import { CibleDeLAvis, SectionDuPortail, cibleDeLAvis, fonctionsOuvertes, sectionsDuPortail } from './sections-du-portail';
 import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
 
 /** Le geste ouvert : refuser, commenter, écrire ou signaler. */
@@ -56,6 +57,33 @@ interface Geste {
         min-height: 44px;
       }
 
+      .portee {
+        margin: 0 0 var(--ts-espace-3);
+        overflow-wrap: anywhere;
+      }
+
+      /* Les liens passent à la ligne, jamais de défilement horizontal (maquette E13 b, 390 px). */
+      .sections ul {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--ts-espace-1) var(--ts-espace-3);
+        margin: 0 0 var(--ts-espace-4);
+        padding: 0;
+        list-style: none;
+      }
+
+      .sections a {
+        display: inline-flex;
+        align-items: center;
+        min-height: var(--ts-cible-min);
+        padding: 0 var(--ts-espace-2);
+      }
+
+      .panneau {
+        margin-top: var(--ts-espace-5);
+        min-width: 0;
+      }
+
       h3 {
         margin: var(--ts-espace-3) 0 var(--ts-espace-1);
         font-size: var(--ts-taille-m);
@@ -89,18 +117,23 @@ interface Geste {
     }
 
     @if (portail(); as p) {
-      <!-- Panneaux encore rédigés en français : ils l'annoncent dans une page anglaise (WCAG 3.1.2, ADR-0108). -->
-      @if (ouvre('DISPONIBILITES')) {
-        <ts-disponibilites-du-partenaire mode="portail" />
+      <!-- E13 b : ce que les règles du type ouvrent, puis la navigation du portail (avis, demandes, mandats, visites,
+           plans, disponibilités, documents), en liens d'ancrage qui placent le focus sur le titre de la section. -->
+      @if (portee(); as fonctions) {
+        <p class="portee">{{ t('ecran.portail-partenaire.portee', { fonctions }) }}</p>
       }
-      @if (ouvre('PIECES_PARTAGEES')) {
-        <ts-pieces-partagees mode="portail" />
-      }
-      @if (ouvre('PLANS_PARTAGES')) {
-        <ts-plans-partages />
-      }
+      <nav class="sections" [attr.aria-label]="t('ecran.portail-partenaire.sections')">
+        <ul>
+          @for (section of sections(); track section) {
+            <li>
+              <a [routerLink]="[]" [fragment]="section" (click)="placerLeFocus(section)">{{ nomDeLaSection(section) }}</a>
+            </li>
+          }
+          <li><a routerLink="/echanges">{{ t('ecran.portail-partenaire.section.echanges') }}</a></li>
+        </ul>
+      </nav>
 
-      <section class="ts-carte" aria-labelledby="titre-avis">
+      <section id="avis" class="ts-carte" aria-labelledby="titre-avis">
         <div class="ts-carte__entete"><h2 id="titre-avis">{{ t('ecran.portail-partenaire.avis') }}</h2></div>
         <div class="ts-carte__corps">
           <ul class="liste" [attr.aria-label]="t('ecran.portail-partenaire.avis.liste')">
@@ -109,9 +142,16 @@ interface Geste {
                 <div class="ligne__principal">
                   <p class="ligne__titre">{{ avis.libelle }}</p>
                   <p class="ligne__meta">
-                    {{ avis.actionRequise ? t('ecran.portail-partenaire.avis.action-requise', { le: date(avis.le) }) : date(avis.le) }}
+                    <strong>{{ t(avis.actionRequise ? 'ecran.portail-partenaire.avis.action-requise' : 'ecran.portail-partenaire.avis.information') }}</strong>
+                    · {{ date(avis.le) }}
                   </p>
                 </div>
+                @if (cible(avis); as vers) {
+                  <div class="actions">
+                    <button type="button" class="ts-bouton"
+                            [attr.aria-label]="nomDuGeste(vers, true)" (click)="allerA(vers)">{{ nomDuGeste(vers, false) }}</button>
+                  </div>
+                }
               </li>
             } @empty {
               <li class="vide">{{ t('ecran.portail-partenaire.avis.aucun') }}</li>
@@ -121,14 +161,14 @@ interface Geste {
       </section>
 
       @if (ouvre('ORIENTATIONS')) {
-      <section class="ts-carte" aria-labelledby="titre-orientations">
+      <section id="orientations" class="ts-carte" aria-labelledby="titre-orientations">
         <div class="ts-carte__entete">
           <h2 id="titre-orientations">{{ t('ecran.portail-partenaire.orientations') }}</h2>
         </div>
         <div class="ts-carte__corps">
           <ul class="liste" [attr.aria-label]="t('ecran.portail-partenaire.orientations.liste')">
             @for (orientation of p.orientations; track orientation.identifiant) {
-              <li class="ligne">
+              <li class="ligne" [id]="'orientation-' + orientation.identifiant" tabindex="-1">
                 <div class="ligne__principal">
                   <p class="ligne__titre">
                     {{
@@ -218,12 +258,12 @@ interface Geste {
       </section>
       }
 
-      <section class="ts-carte" aria-labelledby="titre-mandats">
+      <section id="mandats" class="ts-carte" aria-labelledby="titre-mandats">
         <div class="ts-carte__entete"><h2 id="titre-mandats">{{ t('ecran.portail-partenaire.mandats') }}</h2></div>
         <div class="ts-carte__corps">
           <ul class="liste" [attr.aria-label]="t('ecran.portail-partenaire.mandats')">
             @for (mandat of p.mandats; track mandat.identifiant) {
-              <li class="ligne">
+              <li class="ligne" [id]="'mandat-' + mandat.identifiant" tabindex="-1">
                 <div class="ligne__principal">
                   <p class="ligne__titre">{{ mandat.nomUsager }} · {{ mandat.service.libelle }}</p>
                   @if (mandat.objet) {
@@ -336,7 +376,7 @@ interface Geste {
       </section>
 
       @if (ouvre('CONFIRMATION_DES_SERVICES')) {
-        <section class="ts-carte" aria-labelledby="titre-visites">
+        <section id="visites" class="ts-carte" aria-labelledby="titre-visites">
           <div class="ts-carte__entete"><h2 id="titre-visites">{{ t('ecran.portail-partenaire.visites') }}</h2></div>
           <div class="ts-carte__corps">
             <ul class="liste" [attr.aria-label]="t('ecran.portail-partenaire.visites.liste')">
@@ -368,6 +408,17 @@ interface Geste {
           </div>
         </section>
       }
+
+      <!-- Panneaux encore rédigés en français : ils l'annoncent dans une page anglaise (WCAG 3.1.2, ADR-0108). -->
+      @if (ouvre('PLANS_PARTAGES')) {
+        <div id="plans" class="panneau"><ts-plans-partages /></div>
+      }
+      @if (ouvre('DISPONIBILITES')) {
+        <div id="disponibilites" class="panneau"><ts-disponibilites-du-partenaire mode="portail" /></div>
+      }
+      @if (ouvre('PIECES_PARTAGEES')) {
+        <div id="documents" class="panneau"><ts-pieces-partagees mode="portail" /></div>
+      }
     }
 
     <ng-template #erreurEtActions>
@@ -397,9 +448,63 @@ export class PortailPartenaire {
   protected readonly date = dateEnClair;
   protected texte = '';
   protected nature = '';
+  private readonly hote = inject(ElementRef<HTMLElement>).nativeElement as HTMLElement;
+
+  /** Les sections offertes, dans l'ordre de la maquette E13 b. */
+  protected readonly sections = computed(() => sectionsDuPortail(this.portail()?.fonctions ?? []));
+
+  /** La phrase de portée : ce que les règles du type ouvrent, nommé dans la langue de l'interface. */
+  protected readonly portee = computed(() =>
+    fonctionsOuvertes(this.portail()?.fonctions ?? [])
+      .map((fonction) => this.t(`ecran.portail-partenaire.fonction.${fonction}`))
+      .join(', '),
+  );
 
   constructor() {
     void this.charger();
+  }
+
+  protected nomDeLaSection(section: SectionDuPortail): string {
+    return this.t(`ecran.portail-partenaire.section.${section}`);
+  }
+
+  protected cible(avis: Avis): CibleDeLAvis | null {
+    const portail = this.portail();
+    return portail ? cibleDeLAvis(avis, portail) : null;
+  }
+
+  /** Le texte visible du bouton, ou son nom accessible complet qui commence par ce texte (WCAG 2.5.3). */
+  protected nomDuGeste(cible: CibleDeLAvis, precis: boolean): string {
+    return precis
+      ? this.t(`ecran.portail-partenaire.avis.geste.${cible.geste}.precis`, { usager: cible.usager })
+      : this.t(`ecran.portail-partenaire.avis.geste.${cible.geste}`);
+  }
+
+  /** Le bouton d'un avis mène à la demande ou au mandat qu'il désigne, dans la page : défilement et focus. */
+  protected allerA(cible: CibleDeLAvis): void {
+    this.focaliser(this.hote.querySelector<HTMLElement>(`[id="${cible.element}"]`));
+  }
+
+  /**
+   * Le routeur défile jusqu'à l'ancre; le focus suit, sur le titre de la section, une fois la navigation faite. Un
+   * titre n'est focalisable que par programme (tabindex -1), hors de l'ordre de tabulation.
+   */
+  protected placerLeFocus(section: SectionDuPortail): void {
+    setTimeout(() => {
+      const titre = this.hote.querySelector<HTMLElement>(`[id="${section}"] :is(h2, h3)`);
+      if (titre && !titre.hasAttribute('tabindex')) {
+        titre.setAttribute('tabindex', '-1');
+      }
+      this.focaliser(titre);
+    });
+  }
+
+  private focaliser(element: HTMLElement | null): void {
+    if (!element) {
+      return;
+    }
+    element.scrollIntoView({ block: 'start' });
+    element.focus({ preventScroll: true });
   }
 
   protected heure(local: string): string {
