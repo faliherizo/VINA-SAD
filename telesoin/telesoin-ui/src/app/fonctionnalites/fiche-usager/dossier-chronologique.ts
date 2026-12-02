@@ -1,7 +1,6 @@
 import { DateRegionale, regionDuDocument } from '../../noyau/formats-regionaux';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 
 import { aUnePageSuivante, accumuler, Page } from '../../partage/modeles-pagination';
 import {
@@ -18,45 +17,70 @@ import {
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_DOSSIER_CHRONOLOGIQUE } from './libelles-dossier-chronologique';
 
+/** Largeur à partir de laquelle les filtres s'ouvrent d'emblée (maquette E06, « Largeurs »). */
+const LARGEUR_DES_FILTRES_OUVERTS = '(min-width: 1024px)';
+
+function ecranLarge(): boolean {
+  return typeof window !== 'undefined' && !!window.matchMedia?.(LARGEUR_DES_FILTRES_OUVERTS).matches;
+}
+
 /** Les deux lectures du dossier : ce qui est arrivé (3.6), et qui a modifié quoi (3.4). */
 export type VueDuDossier = 'chronologie' | 'historique';
 
 /**
- * Chronologie unifiée et historique du dossier d'un usager (critères 3.4 et 3.6 du Devis, ADR-0042).
+ * Onglets « Chronologie » et « Historique » de l'espace de l'usager (critères 3.4, 3.6, 4.6 et 4.7 du Devis,
+ * ADR-0042; maquette E06, US-570).
  *
- * <p>Une seule page, deux lectures : la chronologie range ce qui est arrivé par date d'effet, l'historique
- * range les écritures par date de consignation. Chaque rubrique est lue par le serveur sous ses propres
- * droits; l'écran ne cache ni n'invente rien.
+ * <p>Deux lectures : la chronologie range ce qui est arrivé par date d'effet, l'historique range les écritures par
+ * date de consignation. Chaque rubrique est lue par le serveur sous ses propres droits; l'écran ne cache ni
+ * n'invente rien. Le nom de l'usager, le fil d'Ariane et le passage d'une lecture à l'autre sont portés par
+ * l'espace (bandeau et onglets).
  *
- * <p>Les filtres se replient derrière un bouton qui dit combien sont actifs; les détails d'un élément se
- * déplient sur place, sans quitter la liste. Les signalements (note tardive, correction, annulation) sont
- * écrits en toutes lettres : ils ne dépendent pas de la couleur.
+ * <p>Les filtres forment une recherche (`role="search"`) placée au-dessus de la liste, qu'elle pousse vers le bas :
+ * ouverts d'emblée sur un écran large, repliés derrière « Filtres (n actifs) » sur tablette et téléphone. Les filtres
+ * d'appoint (rubriques, auteur, équipe) se déplient sous « Plus de filtres ». Appliquer ne déplace pas le focus : le
+ * nombre d'éléments affichés est annoncé. Les détails d'un élément se déplient sur place; les signalements (note
+ * tardive, rectification, annulation) et les compléments (addenda, rectification avec motif) sont écrits en toutes
+ * lettres sous l'élément, l'original restant lisible — rien n'est barré ni masqué.
  */
 @Component({
   selector: 'ts-dossier-chronologique',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DateRegionale, FormsModule, RouterLink],
+  imports: [DateRegionale, FormsModule],
   styles: `
-    .fil {
+    .entete {
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: var(--ts-espace-2);
+      flex-direction: column;
+      gap: var(--ts-espace-1);
       margin-bottom: var(--ts-espace-4);
-      font-size: var(--ts-taille-s);
     }
 
-    .fil a,
-    .liens a {
-      display: inline-flex;
-      align-items: center;
-      min-height: var(--ts-cible-min);
+    .entete h2,
+    .entete p {
+      margin: 0;
     }
 
-    .liens {
+    .entete p {
+      color: var(--ts-texte-attenue);
+      overflow-wrap: anywhere;
+    }
+
+    .volet {
+      margin-bottom: var(--ts-espace-4);
+    }
+
+    .supplementaires {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+      gap: var(--ts-espace-4);
+    }
+
+    .vide {
       display: flex;
       flex-wrap: wrap;
-      gap: var(--ts-espace-2);
+      align-items: center;
+      gap: var(--ts-espace-3);
     }
 
     .barre {
@@ -149,7 +173,8 @@ export type VueDuDossier = 'chronologie' | 'historique';
       gap: var(--ts-espace-2);
     }
 
-    .element__entete h2 {
+    .element__entete h3,
+    .element__titre {
       margin: 0;
       font-size: var(--ts-taille-m);
       overflow-wrap: anywhere;
@@ -221,32 +246,15 @@ export type VueDuDossier = 'chronologie' | 'historique';
     }
   `,
   template: `
-    <nav class="fil" [attr.aria-label]="t('ecran.dossier-chronologique.fil-d-ariane')">
-      <a routerLink="/registre-usagers">{{ t('ecran.dossier-chronologique.usagers') }}</a>
-      <span aria-hidden="true">›</span>
-      <a [routerLink]="['/usagers', identifiant(), 'fiche']">{{ t('ecran.dossier-chronologique.fiche-de-l-usager') }}</a>
-      <span aria-hidden="true">›</span>
-      <span>{{ titre() }}</span>
-    </nav>
-
-    <header class="ts-entete-page">
-      <div class="ts-entete-page__titre">
-        <h1>{{ titre() }}</h1>
-        <p class="ts-entete-page__precision">
-          @if (estLaChronologie()) {
-            {{ t('ecran.dossier-chronologique.ce-qui-est-arrive-toutes-rubriques-confondues') }}
-          } @else {
-            {{ t('ecran.dossier-chronologique.qui-a-modifie-quoi-et-quand-toutes-rubriques') }}
-          }
-        </p>
-      </div>
-      <div class="liens">
+    <header class="entete">
+      <h2>{{ titre() }}</h2>
+      <p>
         @if (estLaChronologie()) {
-          <a class="ts-bouton" [routerLink]="['/usagers', identifiant(), 'historique']">{{ t('ecran.dossier-chronologique.historique-du-dossier') }}</a>
+          {{ t('ecran.dossier-chronologique.ce-qui-est-arrive-toutes-rubriques-confondues') }}
         } @else {
-          <a class="ts-bouton" [routerLink]="['/usagers', identifiant(), 'chronologie']">{{ t('ecran.dossier-chronologique.chronologie-du-dossier') }}</a>
+          {{ t('ecran.dossier-chronologique.qui-a-modifie-quoi-et-quand-toutes-rubriques') }}
         }
-      </div>
+      </p>
     </header>
 
     <div class="barre">
@@ -263,29 +271,18 @@ export type VueDuDossier = 'chronologie' | 'historique';
     </div>
 
     @if (filtresOuverts()) {
-      <section class="ts-carte" id="filtres-du-dossier" aria-labelledby="titre-filtres">
-        <div class="ts-carte__entete">
-          <h2 id="titre-filtres">{{ t('ecran.dossier-chronologique.filtres-2') }}</h2>
-        </div>
-        <form class="ts-carte__corps filtres" (ngSubmit)="appliquer()">
-          @if (rubriques().length > 0) {
-            <fieldset>
-              <legend>{{ t('ecran.dossier-chronologique.rubriques-toutes-si-aucune-n-est-cochee') }}</legend>
-              <div class="cases">
-                @for (rubrique of rubriques(); track rubrique.code) {
-                  <label>
-                    <input
-                      type="checkbox"
-                      [name]="'rubrique-' + rubrique.code"
-                      [checked]="saisie.rubriques.includes(rubrique.code)"
-                      (change)="basculer(rubrique.code)"
-                    />
-                    {{ rubrique.libelle }}
-                  </label>
-                }
-              </div>
-            </fieldset>
-          }
+      <form
+        class="ts-carte volet"
+        id="filtres-du-dossier"
+        role="search"
+        [attr.aria-label]="t(estLaChronologie() ? 'ecran.dossier-chronologique.filtres-de-la-chronologie' : 'ecran.dossier-chronologique.filtres-de-l-historique')"
+        (ngSubmit)="appliquer()"
+      >
+        <div class="ts-carte__corps filtres">
+          <label class="ts-champ">
+            <span class="ts-champ__intitule">{{ t('ecran.dossier-chronologique.texte-cherche') }}</span>
+            <input class="ts-champ__controle" type="search" name="texte" maxlength="200" [(ngModel)]="saisie.texte" />
+          </label>
           <label class="ts-champ">
             <span class="ts-champ__intitule">{{ t('ecran.dossier-chronologique.du-jour-compris') }}</span>
             <input
@@ -308,20 +305,7 @@ export type VueDuDossier = 'chronologie' | 'historique';
               [attr.aria-describedby]="erreurDePeriode() ? 'erreur-periode' : null"
             />
           </label>
-          <label class="ts-champ">
-            <span class="ts-champ__intitule">{{ t('ecran.dossier-chronologique.auteur-identifiant-du-compte') }}</span>
-            <input class="ts-champ__controle" type="text" name="auteur" autocomplete="off" [(ngModel)]="saisie.auteur" />
-          </label>
           @if (estLaChronologie()) {
-            <label class="ts-champ">
-              <span class="ts-champ__intitule">{{ t('ecran.dossier-chronologique.equipe') }}</span>
-              <select class="ts-champ__controle" name="equipe" [(ngModel)]="saisie.equipe">
-                <option value="">{{ t('ecran.dossier-chronologique.toutes-les-equipes') }}</option>
-                @for (equipe of equipes(); track equipe.identifiant) {
-                  <option [value]="equipe.identifiant">{{ equipe.libelle }}</option>
-                }
-              </select>
-            </label>
             <label class="ts-champ">
               <span class="ts-champ__intitule">{{ t('ecran.dossier-chronologique.service') }}</span>
               <select class="ts-champ__controle" name="service" [(ngModel)]="saisie.service">
@@ -341,10 +325,54 @@ export type VueDuDossier = 'chronologie' | 'historique';
               </select>
             </label>
           }
-          <label class="ts-champ">
-            <span class="ts-champ__intitule">{{ t('ecran.dossier-chronologique.texte-cherche') }}</span>
-            <input class="ts-champ__controle" type="search" name="texte" maxlength="200" [(ngModel)]="saisie.texte" />
-          </label>
+          <div class="actions">
+            <button
+              type="button"
+              class="ts-bouton"
+              aria-controls="filtres-supplementaires"
+              [attr.aria-expanded]="plusDeFiltres()"
+              (click)="plusDeFiltres.set(!plusDeFiltres())"
+            >
+              {{ t(plusDeFiltres() ? 'ecran.dossier-chronologique.moins-de-filtres' : 'ecran.dossier-chronologique.plus-de-filtres') }}
+            </button>
+          </div>
+          @if (plusDeFiltres()) {
+            <div class="supplementaires" id="filtres-supplementaires">
+              @if (rubriques().length > 0) {
+                <fieldset>
+                  <legend>{{ t('ecran.dossier-chronologique.rubriques-toutes-si-aucune-n-est-cochee') }}</legend>
+                  <div class="cases">
+                    @for (rubrique of rubriques(); track rubrique.code) {
+                      <label>
+                        <input
+                          type="checkbox"
+                          [name]="'rubrique-' + rubrique.code"
+                          [checked]="saisie.rubriques.includes(rubrique.code)"
+                          (change)="basculer(rubrique.code)"
+                        />
+                        {{ rubrique.libelle }}
+                      </label>
+                    }
+                  </div>
+                </fieldset>
+              }
+              <label class="ts-champ">
+                <span class="ts-champ__intitule">{{ t('ecran.dossier-chronologique.auteur-identifiant-du-compte') }}</span>
+                <input class="ts-champ__controle" type="text" name="auteur" autocomplete="off" [(ngModel)]="saisie.auteur" />
+              </label>
+              @if (estLaChronologie()) {
+                <label class="ts-champ">
+                  <span class="ts-champ__intitule">{{ t('ecran.dossier-chronologique.equipe') }}</span>
+                  <select class="ts-champ__controle" name="equipe" [(ngModel)]="saisie.equipe">
+                    <option value="">{{ t('ecran.dossier-chronologique.toutes-les-equipes') }}</option>
+                    @for (equipe of equipes(); track equipe.identifiant) {
+                      <option [value]="equipe.identifiant">{{ equipe.libelle }}</option>
+                    }
+                  </select>
+                </label>
+              }
+            </div>
+          }
           @if (erreurDePeriode()) {
             <p class="erreur actions" id="erreur-periode">
               {{ t('ecran.dossier-chronologique.la-date-du-doit-preceder-ou-egaler-la-date') }}
@@ -354,8 +382,8 @@ export type VueDuDossier = 'chronologie' | 'historique';
             <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.dossier-chronologique.appliquer-les-filtres') }}</button>
             <button type="button" class="ts-bouton" (click)="effacer()">{{ t('ecran.dossier-chronologique.effacer-les-filtres') }}</button>
           </div>
-        </form>
-      </section>
+        </div>
+      </form>
     }
 
     @if (refus(); as raison) {
@@ -371,7 +399,7 @@ export type VueDuDossier = 'chronologie' | 'historique';
               <article class="ts-carte__corps" [attr.aria-labelledby]="'titre-' + cle(element)">
                 <div class="element__entete">
                   <div>
-                    <h2 [id]="'titre-' + cle(element)">{{ element.titre }}</h2>
+                    <h3 [id]="'titre-' + cle(element)">{{ element.titre }}</h3>
                     <p class="meta">
                       <time [attr.datetime]="element.effetA">{{ element.effetA | date: 'd MMMM y, HH:mm' }}</time>
                       · {{ element.rubriqueLibelle }}
@@ -442,7 +470,14 @@ export type VueDuDossier = 'chronologie' | 'historique';
               </article>
             </li>
           } @empty {
-            <li class="ts-carte ts-etat-vide">{{ t('ecran.dossier-chronologique.aucun-element-au-dossier-ne-correspond-a-ces') }}</li>
+            <li class="ts-carte ts-etat-vide vide">
+              @if (actifs() > 0) {
+                <span>{{ t('ecran.dossier-chronologique.aucun-element-ne-repond-aux-filtres') }}</span>
+                <button type="button" class="ts-bouton" (click)="effacer()">{{ t('ecran.dossier-chronologique.effacer-les-filtres') }}</button>
+              } @else {
+                <span>{{ t('ecran.dossier-chronologique.aucun-element-au-dossier') }}</span>
+              }
+            </li>
           }
         </ol>
       } @else {
@@ -454,7 +489,7 @@ export type VueDuDossier = 'chronologie' | 'historique';
           @for (ligne of liste; track ligne.rubrique + ligne.identifiant) {
             <li class="ts-carte">
               <article class="ts-carte__corps" [attr.aria-labelledby]="'modification-' + $index">
-                <h2 class="element__titre" [id]="'modification-' + $index">{{ ligne.objet }}</h2>
+                <h3 class="element__titre" [id]="'modification-' + $index">{{ ligne.objet }}</h3>
                 <p class="meta">
                   <time [attr.datetime]="ligne.consigneeA">{{ ligne.consigneeA | date: 'd MMMM y, HH:mm' }}</time>
                   {{ t('ecran.dossier-chronologique.par-3', { rubriqueLibelle: ligne.rubriqueLibelle, auteur: ligne.auteur }) }}
@@ -469,7 +504,14 @@ export type VueDuDossier = 'chronologie' | 'historique';
               </article>
             </li>
           } @empty {
-            <li class="ts-carte ts-etat-vide">{{ t('ecran.dossier-chronologique.aucune-modification-du-dossier-ne-correspond') }}</li>
+            <li class="ts-carte ts-etat-vide vide">
+              @if (actifs() > 0) {
+                <span>{{ t('ecran.dossier-chronologique.aucune-modification-ne-repond-aux-filtres') }}</span>
+                <button type="button" class="ts-bouton" (click)="effacer()">{{ t('ecran.dossier-chronologique.effacer-les-filtres') }}</button>
+              } @else {
+                <span>{{ t('ecran.dossier-chronologique.aucune-modification-du-dossier') }}</span>
+              }
+            </li>
           }
         </ol>
       } @else {
@@ -506,7 +548,10 @@ export class DossierChronologique {
   protected readonly actes = signal<readonly ValeurCitee[]>([]);
   protected readonly derniere = signal<Page<unknown> | null>(null);
   protected readonly refus = signal<string | null>(null);
-  protected readonly filtresOuverts = signal(false);
+  /** Ouverts d'emblée sur un écran large; repliés sous 1024 px, où ils pousseraient la liste hors de vue. */
+  protected readonly filtresOuverts = signal(ecranLarge());
+  /** Les filtres d'appoint — rubriques, auteur, équipe — sous « Plus de filtres ». */
+  protected readonly plusDeFiltres = signal(false);
   protected readonly erreurDePeriode = signal(false);
   protected readonly deplies = signal<ReadonlySet<string>>(new Set());
   protected readonly appliques = signal<FiltresDuDossier>(filtresVides());
@@ -520,8 +565,13 @@ export class DossierChronologique {
     if (page === null) {
       return '';
     }
-    const nom = this.t(this.estLaChronologie() ? 'ecran.dossier-chronologique.element' : 'ecran.dossier-chronologique.modification');
-    return `${page.total} ${nom}${page.total > 1 ? 's' : ''}`;
+    const affiches = (this.estLaChronologie() ? this.elements() : this.modifications())?.length ?? 0;
+    return this.t(
+      this.estLaChronologie()
+        ? 'ecran.dossier-chronologique.elements-affiches'
+        : 'ecran.dossier-chronologique.modifications-affichees',
+      { affiches, total: page.total },
+    );
   });
 
   /** Les filtres en cours de saisie; ils ne s'appliquent qu'à « Appliquer les filtres ». */

@@ -44,7 +44,8 @@ describe('Dossier chronologique — lecture', () => {
     ({ page: { elements, numeroPage, taillePage, total },
       rubriques: [{ code: 'NOTE', libelle: 'Note' }, { code: 'PLAN', libelle: 'Plan' }] });
 
-  async function ouvrir(vue: 'chronologie' | 'historique', corps: object | null): Promise<void> {
+  async function ouvrir(vue: 'chronologie' | 'historique', corps: object | null, large = false): Promise<void> {
+    spyOn(window, 'matchMedia').and.returnValue({ matches: large } as MediaQueryList);
     TestBed.configureTestingModule({
       imports: [DossierChronologique],
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
@@ -90,8 +91,9 @@ describe('Dossier chronologique — lecture', () => {
 
   it('refuse une période à l’envers sans lire, puis l’applique corrigée et efface tout', async () => {
     await ouvrir('chronologie', page([]));
-    expect(texte()).toContain('0 élément');
-    expect(texte()).toContain('Aucun élément au dossier ne correspond à ces filtres.');
+    expect(texte()).toContain('0 élément(s) affiché(s) sur 0.');
+    expect(texte()).toContain('Aucun élément au dossier pour le moment.');
+    expect(racine().querySelector('form[role="search"]')).withContext('repliés sur un écran étroit').toBeNull();
     bouton('Filtres').click();
     await stabiliser();
     saisir('input[name="du"]', '2026-11-20');
@@ -110,8 +112,11 @@ describe('Dossier chronologique — lecture', () => {
     await stabiliser();
     expect(racine().querySelector('#erreur-periode')).toBeNull();
     expect(texte()).toContain('Filtres (2 actifs)');
+    expect(texte()).toContain('Aucun élément ne répond aux filtres.');
 
-    bouton('Effacer les filtres').click();
+    const effacerDansLaListe = racine().querySelector<HTMLButtonElement>('.ts-etat-vide button')!;
+    expect(effacerDansLaListe.textContent).toContain('Effacer les filtres');
+    effacerDansLaListe.click();
     const effacee = lecture();
     expect(effacee.request.params.has('du')).toBeFalse();
     effacee.flush(page([element('1')]));
@@ -124,6 +129,15 @@ describe('Dossier chronologique — lecture', () => {
     await ouvrir('chronologie', page([]));
     bouton('Filtres').click();
     await stabiliser();
+    expect(racine().querySelector('input[type="checkbox"]')).withContext('sous « Plus de filtres »').toBeNull();
+    const plus = bouton('Plus de filtres');
+    expect(plus.getAttribute('aria-expanded')).toBe('false');
+    plus.click();
+    await stabiliser();
+    expect(plus.getAttribute('aria-expanded')).toBe('true');
+    expect(plus.textContent).toContain('Moins de filtres');
+    expect(racine().querySelector('input[name="auteur"]')).not.toBeNull();
+    expect(racine().querySelector('select[name="equipe"]')).not.toBeNull();
     const cases = racine().querySelectorAll<HTMLInputElement>('input[type="checkbox"]');
     cases[0].click();
     cases[1].click();
@@ -137,13 +151,14 @@ describe('Dossier chronologique — lecture', () => {
 
   it('« Afficher plus » ajoute la page suivante avec les mêmes filtres, jusqu’à la fin', async () => {
     await ouvrir('chronologie', page([element('1')], 0, 2, 1));
-    expect(texte()).toContain('2 éléments');
+    expect(texte()).toContain('1 élément(s) affiché(s) sur 2.');
     bouton('Afficher plus').click();
     const requete = lecture();
     expect(requete.request.params.get('page')).toBe('1');
     requete.flush(page([element('2')], 1, 2, 1));
     await stabiliser();
     expect(racine().querySelectorAll('ol.liste > li').length).toBe(2);
+    expect(texte()).toContain('2 élément(s) affiché(s) sur 2.');
     expect(bouton('Afficher plus')).toBeUndefined();
   });
 
@@ -152,13 +167,19 @@ describe('Dossier chronologique — lecture', () => {
       objet: `Plan ${identifiant}`, changements: ['Échéance repoussée'], auteur: 'inf.roy',
       consigneeA: '2026-11-20T14:00:00Z' });
     await ouvrir('historique', page([ligne('1')], 0, 2, 1));
-    expect(racine().querySelector('h1')!.textContent).toContain('Historique du dossier');
-    expect(texte()).toContain('2 modifications');
+    expect(racine().querySelector('h1')).withContext('le nom de l’usager est le h1 du bandeau').toBeNull();
+    expect(racine().querySelector('h2')!.textContent).toContain('Historique du dossier');
+    expect(racine().querySelector('h3.element__titre')!.textContent).toContain('Plan 1');
+    expect(texte()).toContain('1 modification(s) affichée(s) sur 2.');
     expect(texte()).toContain('Échéance repoussée');
     expect(texte()).toContain('par inf.roy');
 
     bouton('Filtres').click();
     await stabiliser();
+    expect(racine().querySelector('form[role="search"]')!.getAttribute('aria-label')).toBe('Filtres de l’historique');
+    bouton('Plus de filtres').click();
+    await stabiliser();
+    expect(racine().querySelector('input[name="auteur"]')).not.toBeNull();
     expect(racine().querySelector('select[name="equipe"]')).toBeNull();
     bouton('Afficher plus').click();
     lecture(HISTORIQUE).flush(page([ligne('2')], 1, 2, 1));
@@ -180,5 +201,29 @@ describe('Dossier chronologique — lecture', () => {
     await stabiliser();
     expect(texte()).withContext('le refus levé, la liste revient').toContain('Note 1');
     expect(texte()).not.toContain('indisponible');
+  });
+
+  it('sur un écran large, les filtres sont ouverts d’emblée, en recherche nommée', async () => {
+    await ouvrir('chronologie', page([element('1')]), true);
+    const volet = racine().querySelector('form[role="search"]')!;
+    expect(volet.getAttribute('aria-label')).toBe('Filtres de la chronologie');
+    expect(bouton('Filtres').getAttribute('aria-expanded')).toBe('true');
+    expect(racine().querySelector('h3')!.textContent).toContain('Note 1');
+  });
+
+  it('l’historique filtré sans résultat le dit, et propose d’effacer les filtres', async () => {
+    await ouvrir('historique', page([]));
+    expect(texte()).toContain('Aucune modification du dossier pour le moment.');
+    bouton('Filtres').click();
+    await stabiliser();
+    saisir('input[name="texte"]', 'plaie');
+    bouton('Appliquer les filtres').click();
+    lecture(HISTORIQUE).flush(page([]));
+    await stabiliser();
+    expect(texte()).toContain('Aucune modification ne répond aux filtres.');
+    racine().querySelector<HTMLButtonElement>('.ts-etat-vide button')!.click();
+    lecture(HISTORIQUE).flush(page([]));
+    await stabiliser();
+    expect(texte()).toContain('Aucune modification du dossier pour le moment.');
   });
 });

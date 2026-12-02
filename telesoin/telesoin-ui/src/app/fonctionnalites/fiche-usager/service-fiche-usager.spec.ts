@@ -173,7 +173,7 @@ describe('Fiche usager', () => {
     expect((await trouves).total).toBe(0);
   });
 
-  it('lit les listes de la fiche en une fois, et le dossier de santé', async () => {
+  it('lit les listes de la fiche en une fois', async () => {
     const listes = service.listes();
     for (const type of ['langue', 'type-d-adresse', 'lien-avec-l-usager', 'role-de-personne-ressource', 'systeme-source']) {
       http.expectOne(urlApi(`/api/referentiels/${type}`)).flush([{ id: type, code: type, libelle: type, active: true }]);
@@ -182,8 +182,13 @@ describe('Fiche usager', () => {
     expect(lues.langues[0].id).toBe('langue');
     expect(lues.systemes[0].id).toBe('systeme-source');
 
-    const sante = service.sante('u-1');
-    http.expectOne(urlApi('/api/usagers/u-1/sante')).flush({ problemes: [], allergies: {}, medication: [], consultations: [] });
-    expect((await sante).problemes).toEqual([]);
+  });
+
+  it('demande le NAM entier par un POST, que le serveur consigne au journal (Q-E05-2)', async () => {
+    const affiche = service.afficherLeNam('u 1');
+    const requete = http.expectOne(urlApi('/api/registre-usagers/u%201/fiche/affichage-du-nam'));
+    expect(requete.request.method).toBe('POST');
+    requete.flush({ nam: 'TREL48031212', namFormate: 'TREL-4803-1212' });
+    expect((await affiche).namFormate).toBe('TREL-4803-1212');
   });
 });

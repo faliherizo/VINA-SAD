@@ -3,7 +3,6 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
-import { DossierDeSante } from '../../partage/modeles-sante';
 import { Page, TAILLE_PAGE_PAR_DEFAUT } from '../../partage/modeles-pagination';
 import { Choix } from '../organisation/service-organisation';
 
@@ -13,6 +12,12 @@ export const TYPE_D_ADRESSE = 'type-d-adresse';
 export const LIEN_AVEC_L_USAGER = 'lien-avec-l-usager';
 export const ROLE_DE_PERSONNE_RESSOURCE = 'role-de-personne-ressource';
 export const SYSTEME_SOURCE = 'systeme-source';
+
+/** Le NAM rendu par le geste « Afficher le NAM » (AfficherLeNam.VueNam). */
+export interface NamAffiche {
+  readonly nam: string;
+  readonly namFormate: string;
+}
 
 export interface IdentiteDeLaFiche {
   readonly nam: string;
@@ -274,8 +279,16 @@ export class ServiceFicheUsager {
     return { langues, typesDAdresse, liens, roles, systemes };
   }
 
-  /** Allergies et problèmes de santé, lus au dossier de santé sous sa propre permission. */
-  sante(usager: string): Promise<DossierDeSante> {
-    return firstValueFrom(this.http.get<DossierDeSante>(urlApi(`/api/usagers/${encodeURIComponent(usager)}/sante`)));
+  /**
+   * Le NAM entier, sur demande expresse (maquette E05, Q-E05-2; ADR-0181, note 3) : le serveur consigne le geste au
+   * journal des accès. Le NAM que la fiche a déjà reçu n'est jamais montré sans ce geste.
+   */
+  afficherLeNam(usager: string): Promise<NamAffiche> {
+    return firstValueFrom(
+      this.http.post<NamAffiche>(
+        urlApi(`/api/registre-usagers/${encodeURIComponent(usager)}/fiche/affichage-du-nam`),
+        null,
+      ),
+    );
   }
 }

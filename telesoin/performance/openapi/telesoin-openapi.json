@@ -14529,6 +14529,17 @@
     },
     "type": "object"
    },
+   "VueNam": {
+    "properties": {
+     "nam": {
+      "type": "string"
+     },
+     "namFormate": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
    "VueNominationAuPlan": {
     "properties": {
      "acces": {
@@ -37323,6 +37334,37 @@
        "*/*": {
         "schema": {
          "$ref": "#/components/schemas/VueFiche"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "fiche-usager-controller"
+    ]
+   }
+  },
+  "/api/registre-usagers/{identifiant}/fiche/affichage-du-nam": {
+   "post": {
+    "operationId": "afficherLeNam",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "identifiant",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VueNam"
         }
        }
       },

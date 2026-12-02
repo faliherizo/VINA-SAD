@@ -4,17 +4,9 @@
  * libellés effectifs.
  */
 export const LIBELLES_FICHE_USAGER = {
-  'ecran.fiche-usager.fil-d-ariane': "Fil d'Ariane",
-  'ecran.fiche-usager.usagers': 'Usagers',
-  'ecran.fiche-usager.fiche-de-l-usager': "Fiche de l'usager",
   'ecran.fiche-usager.fiche-indisponible': 'Fiche indisponible',
   'ecran.fiche-usager.revenir-aux-usagers': 'Revenir aux usagers',
-  'ecran.fiche-usager.fiche-de-l-usager-identite-coordonnees':
-    "Fiche de l'usager — identité, coordonnées, personnes-ressources, préférences et consignes de sécurité, en une synthèse.",
   'ecran.fiche-usager.historique-de-la-fiche': 'Historique de la fiche',
-  'ecran.fiche-usager.chronologie-du-dossier': 'Chronologie du dossier',
-  'ecran.fiche-usager.historique-du-dossier': 'Historique du dossier',
-  'ecran.fiche-usager.dossier-de-sante': 'Dossier de santé',
   'ecran.fiche-usager.identite-et-coordonnees': 'Identité et coordonnées',
   'ecran.fiche-usager.numero-d-assurance-maladie': "Numéro d'assurance maladie",
   'ecran.fiche-usager.date-de-naissance': 'Date de naissance',
@@ -74,15 +66,6 @@ export const LIBELLES_FICHE_USAGER = {
   'ecran.fiche-usager.aucune-adresse-a-la-fiche': 'Aucune adresse à la fiche.',
   'ecran.fiche-usager.aucune-personne-ressource-a-la-fiche': 'Aucune personne-ressource à la fiche.',
   'ecran.fiche-usager.aucun-identifiant-source-a-la-fiche': 'Aucun identifiant source à la fiche.',
-  'ecran.fiche-usager.allergies-et-problemes-de-sante': 'Allergies et problèmes de santé',
-  'ecran.fiche-usager.reserve-a-qui-consulte-le-dossier-de-sante': 'Réservé à qui consulte le dossier de santé.',
-  'ecran.fiche-usager.allergies-et-intolerances': 'Allergies et intolérances',
-  'ecran.fiche-usager.reaction': 'Réaction : {{reaction}}',
-  'ecran.fiche-usager.aucune-allergie-active-au-dossier': 'Aucune allergie active au dossier.',
-  'ecran.fiche-usager.problemes-de-sante-actifs': 'Problèmes de santé actifs',
-  'ecran.fiche-usager.depuis': 'Depuis le {{constateA}}',
-  'ecran.fiche-usager.aucun-probleme-de-sante-actif-au-dossier': 'Aucun problème de santé actif au dossier.',
-  'ecran.fiche-usager.chargement-du-dossier-de-sante': 'Chargement du dossier de santé…',
   'ecran.fiche-usager.consignes-de-securite': 'Consignes de sécurité',
   'ecran.fiche-usager.ajouter-une-consigne': 'Ajouter une consigne',
   'ecran.fiche-usager.categorie': 'Catégorie',

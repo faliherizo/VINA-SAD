@@ -7,10 +7,9 @@ import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
 import { Horloge } from '../../noyau/horloge';
 import { Notifications } from '../../noyau/notifications';
 import { EvaluationsRsipa } from './evaluations-rsipa';
-import { ExportDuDossier } from './export-du-dossier';
 import { HeuresAutorisees } from './heures-autorisees';
 import { MilieuDeVie } from './milieu-de-vie';
-import { DossierDeSante } from '../../partage/modeles-sante';
+import { NamDeLaFiche } from './nam-de-la-fiche';
 import {
   CategorieDeConsigne,
   ConsigneDeSecurite,
@@ -32,11 +31,15 @@ import { LIBELLES_FICHE_USAGER } from './libelles-fiche-usager';
 import { LIBELLES_SERVICE_CONSIGNES } from '../../partage/libelles-service-consignes';
 
 /**
- * Fiche usager SAD (critères 3.2 à 3.5 du Devis, ADR-0026) : une synthèse unique — identité,
- * coordonnées, adresses et lieu de prestation, personnes-ressources, préférences, langue,
- * identifiants sources, allergies et problèmes de santé —, le milieu de vie (ADR-0172), les heures
- * autorisées en allocation directe (ADR-0174), les évaluations du RSIPA (ADR-0177), les consignes de sécurité mises en évidence, et l'accès
- * à l'historique de la fiche.
+ * Onglet « Fiche » de l'espace de l'usager (critères 3.2 à 3.5 du Devis, ADR-0026; maquette E05, US-570) : une
+ * synthèse unique — identité (NAM masqué, affiché par un geste journalisé), coordonnées, adresses et lieu de
+ * prestation, personnes-ressources, préférences, langue, identifiants sources —, le milieu de vie (ADR-0172), les
+ * heures autorisées en allocation directe (ADR-0174), les évaluations du RSIPA (ADR-0177), les consignes de sécurité
+ * et l'accès à l'historique de la fiche.
+ *
+ * <p>Le nom, le fil d'Ariane et les liens vers les autres lectures du dossier sont portés par l'espace (bandeau et
+ * onglets); l'export est à l'onglet Documents. Allergies et problèmes de santé ne sont plus répétés ici : le bandeau
+ * montre l'allergie grave, l'onglet Santé tient le détail — une seule source à l'écran.
  *
  * <p>Les formulaires s'ouvrent dans le flux de la page, à la place de ce qu'ils modifient : aucun
  * panneau ne recouvre la fiche. Ce qui ne relève pas de la permission de la personne est dit, non
@@ -45,8 +48,7 @@ import { LIBELLES_SERVICE_CONSIGNES } from '../../partage/libelles-service-consi
 @Component({
   selector: 'ts-fiche-usager',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DateRegionale, FormsModule, RouterLink, ExportDuDossier, MilieuDeVie, HeuresAutorisees,
-    EvaluationsRsipa],
+  imports: [DateRegionale, FormsModule, RouterLink, NamDeLaFiche, MilieuDeVie, HeuresAutorisees, EvaluationsRsipa],
   styles: `
     .ts-carte + .ts-carte,
     ts-milieu-de-vie + .ts-carte,
@@ -66,28 +68,6 @@ import { LIBELLES_SERVICE_CONSIGNES } from '../../partage/libelles-service-consi
       margin-top: var(--ts-espace-5);
     }
 
-    .fil {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: var(--ts-espace-2);
-      margin-bottom: var(--ts-espace-4);
-      font-size: var(--ts-taille-s);
-    }
-
-    /* Cibles d'au moins 44 px, liens du fil d'Ariane compris. */
-    .fil a {
-      display: inline-flex;
-      align-items: center;
-      min-height: var(--ts-cible-min);
-    }
-
-    .liens {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--ts-espace-2);
-    }
-
     .proprietes {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
@@ -97,6 +77,11 @@ import { LIBELLES_SERVICE_CONSIGNES } from '../../partage/libelles-service-consi
 
     .proprietes div {
       min-width: 0;
+    }
+
+    /* Le NAM et son geste « Afficher le NAM » tiennent sur une rangée entière plutôt que de s'écraser en colonne. */
+    .propriete--large {
+      grid-column: 1 / -1;
     }
 
     .proprietes dt {
@@ -214,12 +199,6 @@ import { LIBELLES_SERVICE_CONSIGNES } from '../../partage/libelles-service-consi
     }
   `,
   template: `
-    <nav class="fil" [attr.aria-label]="t('ecran.fiche-usager.fil-d-ariane')">
-      <a routerLink="/registre-usagers">{{ t('ecran.fiche-usager.usagers') }}</a>
-      <span aria-hidden="true">›</span>
-      <span>{{ t('ecran.fiche-usager.fiche-de-l-usager') }}</span>
-    </nav>
-
     <p class="ts-lecteur-ecran" role="status">{{ annonce() }}</p>
 
     @if (refus(); as raison) {
@@ -229,43 +208,19 @@ import { LIBELLES_SERVICE_CONSIGNES } from '../../partage/libelles-service-consi
         <a routerLink="/registre-usagers" class="ts-bouton">{{ t('ecran.fiche-usager.revenir-aux-usagers') }}</a>
       </div>
     } @else if (fiche(); as vue) {
-      <header class="ts-entete-page">
-        <div class="ts-entete-page__titre">
-          <h1>{{ vue.identite.nomAffichage }}</h1>
-          <p class="ts-entete-page__precision">
-            {{ t('ecran.fiche-usager.fiche-de-l-usager-identite-coordonnees') }}
-          </p>
-        </div>
-        <div class="liens">
-          <a class="ts-bouton" [routerLink]="['/usagers', identifiant(), 'fiche', 'historique']">
-            {{ t('ecran.fiche-usager.historique-de-la-fiche') }}
-          </a>
-          @if (peutLireLaChronologie()) {
-            <a class="ts-bouton" [routerLink]="['/usagers', identifiant(), 'chronologie']">
-              {{ t('ecran.fiche-usager.chronologie-du-dossier') }}
-            </a>
-            <a class="ts-bouton" [routerLink]="['/usagers', identifiant(), 'historique']">
-              {{ t('ecran.fiche-usager.historique-du-dossier') }}
-            </a>
-          }
-          @if (peutLireLaSante()) {
-            <a class="ts-bouton" [routerLink]="['/usagers', identifiant(), 'sante']">
-              {{ t('ecran.fiche-usager.dossier-de-sante') }}
-            </a>
-          }
-          @if (peutExporter()) {
-            <ts-export-du-dossier [usager]="identifiant()" />
-          }
-        </div>
-      </header>
-
       <section class="ts-carte" aria-labelledby="titre-identite">
         <div class="ts-carte__entete">
           <h2 id="titre-identite">{{ t('ecran.fiche-usager.identite-et-coordonnees') }}</h2>
+          <a class="ts-bouton" [routerLink]="['/usagers', identifiant(), 'fiche', 'historique']">
+            {{ t('ecran.fiche-usager.historique-de-la-fiche') }}
+          </a>
         </div>
         <div class="ts-carte__corps">
           <dl class="proprietes">
-            <div><dt>{{ t('ecran.fiche-usager.numero-d-assurance-maladie') }}</dt><dd>{{ vue.identite.namFormate }}</dd></div>
+            <div class="propriete--large">
+              <dt>{{ t('ecran.fiche-usager.numero-d-assurance-maladie') }}</dt>
+              <dd><ts-nam-de-la-fiche [usager]="identifiant()" [nam]="vue.identite.nam" /></dd>
+            </div>
             <div><dt>{{ t('ecran.fiche-usager.date-de-naissance') }}</dt><dd>{{ vue.identite.dateDeNaissance | date: 'longDate' }}</dd></div>
             <div><dt>{{ t('ecran.fiche-usager.telephone') }}</dt><dd>{{ vue.identite.telephone || t('ecran.fiche-usager.non-indique') }}</dd></div>
             <div><dt>{{ t('ecran.fiche-usager.courriel') }}</dt><dd>{{ vue.identite.courriel || t('ecran.fiche-usager.non-indique') }}</dd></div>
@@ -546,49 +501,6 @@ import { LIBELLES_SERVICE_CONSIGNES } from '../../partage/libelles-service-consi
 
       <ts-evaluations-rsipa [usager]="identifiant()" />
 
-      <section class="ts-carte" aria-labelledby="titre-sante">
-        <div class="ts-carte__entete">
-          <h2 id="titre-sante">{{ t('ecran.fiche-usager.allergies-et-problemes-de-sante') }}</h2>
-        </div>
-        <div class="ts-carte__corps">
-          @if (!peutLireLaSante()) {
-            <p class="vide">{{ t('ecran.fiche-usager.reserve-a-qui-consulte-le-dossier-de-sante') }}</p>
-          } @else if (sante(); as dossier) {
-            <h3>{{ t('ecran.fiche-usager.allergies-et-intolerances') }}</h3>
-            <p class="ligne__meta">{{ dossier.allergies.statut.libelle }}</p>
-            <ul class="liste">
-              @for (allergie of allergiesOpposables(dossier); track allergie.identifiant) {
-                <li class="ligne">
-                  <div class="ligne__principal">
-                    <strong>{{ allergie.substance }}</strong> — {{ allergie.criticiteLibelle }}
-                    @if (allergie.reaction) {
-                      <p class="ligne__meta">{{ t('ecran.fiche-usager.reaction', { reaction: allergie.reaction }) }}</p>
-                    }
-                  </div>
-                </li>
-              } @empty {
-                <li class="vide">{{ t('ecran.fiche-usager.aucune-allergie-active-au-dossier') }}</li>
-              }
-            </ul>
-            <h3>{{ t('ecran.fiche-usager.problemes-de-sante-actifs') }}</h3>
-            <ul class="liste">
-              @for (probleme of problemesActifs(dossier); track probleme.identifiant) {
-                <li class="ligne">
-                  <div class="ligne__principal">
-                    <strong>{{ probleme.libelle }}</strong>
-                    <p class="ligne__meta">{{ t('ecran.fiche-usager.depuis', { constateA: (probleme.constateA | date: 'longDate') }) }}</p>
-                  </div>
-                </li>
-              } @empty {
-                <li class="vide">{{ t('ecran.fiche-usager.aucun-probleme-de-sante-actif-au-dossier') }}</li>
-              }
-            </ul>
-          } @else {
-            <p class="vide">{{ t('ecran.fiche-usager.chargement-du-dossier-de-sante') }}</p>
-          }
-        </div>
-      </section>
-
       <section class="ts-carte" aria-labelledby="titre-consignes">
         <div class="ts-carte__entete">
           <h2 id="titre-consignes">{{ t('ecran.fiche-usager.consignes-de-securite') }}</h2>
@@ -695,7 +607,6 @@ export class FicheUsager {
   protected readonly refus = signal<string | null>(null);
   protected readonly listes = signal<ListesDeLaFiche | null>(null);
   protected readonly edition = signal<SaisieFiche | null>(null);
-  protected readonly sante = signal<DossierDeSante | null>(null);
   protected readonly consignes = signal<readonly ConsigneDeSecurite[]>([]);
   protected readonly categories = signal<readonly CategorieDeConsigne[]>([]);
   protected readonly nouvelleConsigne = signal<SaisieConsigne | null>(null);
@@ -716,18 +627,6 @@ export class FicheUsager {
       'ROLE_TS_INSCRIPTION',
       'ROLE_TS_PILOTAGE',
     ),
-  );
-  /** Recopie l'appel exigerPermission de la chronologie et de l'historique du dossier (ADR-0042). */
-  protected readonly peutLireLaChronologie = computed(() =>
-    this.contexte.possedeLaPermission('usager.chronologie.consulter', 'ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE'),
-  );
-  /** Recopie l'appel exigerPermission de l'export du dossier (ExporterLeDossier, ADR-0054). */
-  protected readonly peutExporter = computed(() =>
-    this.contexte.possedeLaPermission('usager.dossier.exporter', 'ROLE_TS_PILOTAGE'),
-  );
-  /** Recopie l'appel exigerPermission de la consultation du dossier de santé. */
-  protected readonly peutLireLaSante = computed(() =>
-    this.contexte.possedeLaPermission('dossier-sante.dossier.consulter', 'ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE'),
   );
 
   constructor() {
@@ -768,14 +667,6 @@ export class FicheUsager {
 
   protected systemesRetenus(fiche: Fiche): Choix[] {
     return fiche.identifiantsSources.map((identifiant) => identifiant.systeme);
-  }
-
-  protected allergiesOpposables(dossier: DossierDeSante) {
-    return dossier.allergies.allergies.filter((allergie) => allergie.opposable);
-  }
-
-  protected problemesActifs(dossier: DossierDeSante) {
-    return dossier.problemes.filter((probleme) => probleme.actif);
   }
 
   protected async ouvrirLaModification(): Promise<void> {
@@ -893,18 +784,7 @@ export class FicheUsager {
       this.refus.set(this.t('ecran.fiche-usager.la-fiche-de-cet-usager-ne-peut-pas-etre-lue'));
       return;
     }
-    await Promise.all([this.chargerLaSante(identifiant), this.chargerLesConsignes()]);
-  }
-
-  private async chargerLaSante(identifiant: string): Promise<void> {
-    if (!this.peutLireLaSante()) {
-      return;
-    }
-    try {
-      this.sante.set(await this.service.sante(identifiant));
-    } catch {
-      this.sante.set(null);
-    }
+    await this.chargerLesConsignes();
   }
 
   private async chargerLesConsignes(): Promise<void> {

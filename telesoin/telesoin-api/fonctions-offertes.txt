@@ -674,6 +674,7 @@ http POST /api/registre-usagers/rsipa/versements
 http POST /api/registre-usagers/{identifiant}/consentements-par-finalite
 http POST /api/registre-usagers/{identifiant}/consignes-de-securite
 http POST /api/registre-usagers/{identifiant}/consignes-de-securite/{consigne}/retrait
+http POST /api/registre-usagers/{identifiant}/fiche/affichage-du-nam
 http POST /api/registre-usagers/{identifiant}/heures-autorisees
 http POST /api/registre-usagers/{identifiant}/mes-consentements
 http POST /api/registre-usagers/{identifiant}/milieux-de-vie

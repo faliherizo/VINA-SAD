@@ -67,6 +67,12 @@ describe('Onglets hébergeants de l’espace de l’usager', () => {
       expect(page.querySelector('h2')?.textContent).toBe('Documents');
       expect(page.querySelector('.pieces')?.textContent).toBe('u-1 true');
       expect(page.querySelector('.export')?.textContent).toBe('u-1');
+      const carte = page.querySelector('section[aria-labelledby="titre-export-du-dossier"]')!;
+      expect(carte.querySelector('h2')?.textContent).toBe('Export du dossier');
+      expect(carte.querySelectorAll('.contenu li').length).withContext('contenu de l’archive dit en clair').toBe(4);
+      expect(carte.textContent).toContain('consigné au journal des accès');
+      expect(page.querySelector('ts-pieces-jointes')!.compareDocumentPosition(carte))
+        .withContext('les pièces avant l’export').toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     });
 
     it('sans dépôt ni export : les pièces en lecture seule', () => {

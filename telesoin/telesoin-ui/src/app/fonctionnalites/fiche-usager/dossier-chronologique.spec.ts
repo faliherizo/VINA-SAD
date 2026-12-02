@@ -59,6 +59,7 @@ describe('Chronologie du dossier — filtres appliqués', () => {
   }
 
   beforeEach(async () => {
+    spyOn(window, 'matchMedia').and.returnValue({ matches: false } as MediaQueryList);
     TestBed.configureTestingModule({
       imports: [DossierChronologique],
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
@@ -77,6 +78,8 @@ describe('Chronologie du dossier — filtres appliqués', () => {
   it('lit une seule fois, avec la rubrique cochée, et garde le filtre', async () => {
     const element = fixture.nativeElement as HTMLElement;
     (element.querySelector('button[aria-controls="filtres-du-dossier"]') as HTMLButtonElement).click();
+    await stabiliser();
+    (element.querySelector('button[aria-controls="filtres-supplementaires"]') as HTMLButtonElement).click();
     await stabiliser();
     const caseAcocher = element.querySelector('input[type="checkbox"]') as HTMLInputElement;
     caseAcocher.click();

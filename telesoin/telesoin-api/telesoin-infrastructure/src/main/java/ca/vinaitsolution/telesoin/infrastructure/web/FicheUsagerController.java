@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.infrastructure.web;
 
+import ca.vinaitsolution.telesoin.application.usager.AfficherLeNam;
 import ca.vinaitsolution.telesoin.application.usager.GererLaFicheUsager;
 import ca.vinaitsolution.telesoin.application.usager.GererLesConsignesDeSecurite;
 import ca.vinaitsolution.telesoin.application.usager.RechercherDesUsagers;
@@ -27,7 +28,8 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * Fiche usager SAD (critères 3.2 à 3.5 du Devis, ADR-0026) : recherche multicritère, fiche synthèse,
  * historique de la fiche et consignes de sécurité. Les droits se décident par permission dans les cas
- * d'utilisation; les saisies se valident dans le domaine, qui dit quel champ corriger.
+ * d'utilisation; les saisies se valident dans le domaine, qui dit quel champ corriger. Le NAM entier se demande par
+ * un geste consigné au journal (maquette E05, Q-E05-2; ADR-0181, note 3).
  */
 @RestController
 @RequestMapping("/api/registre-usagers")
@@ -36,13 +38,16 @@ public class FicheUsagerController {
     private final GererLaFicheUsager fiche;
     private final GererLesConsignesDeSecurite consignes;
     private final RechercherDesUsagers recherche;
+    private final AfficherLeNam affichageDuNam;
     private final FournisseurContexte fournisseurContexte;
 
     public FicheUsagerController(GererLaFicheUsager fiche, GererLesConsignesDeSecurite consignes,
-                                 RechercherDesUsagers recherche, FournisseurContexte fournisseurContexte) {
+                                 RechercherDesUsagers recherche, AfficherLeNam affichageDuNam,
+                                 FournisseurContexte fournisseurContexte) {
         this.fiche = fiche;
         this.consignes = consignes;
         this.recherche = recherche;
+        this.affichageDuNam = affichageDuNam;
         this.fournisseurContexte = fournisseurContexte;
     }
 
@@ -71,6 +76,15 @@ public class FicheUsagerController {
     public GererLaFicheUsager.VueFiche modifier(HttpServletRequest requete, @PathVariable UUID identifiant,
                                                 @RequestBody GererLaFicheUsager.CommandeFiche commande) {
         return fiche.modifier(contexte(requete), new IdentifiantUsager(identifiant), commande);
+    }
+
+    /**
+     * Le NAM entier, sur demande expresse. Un POST et non un GET : la demande laisse une trace au journal, et ni un
+     * préchargement ni une relecture de cache ne doivent pouvoir la produire à la place de la personne.
+     */
+    @PostMapping("/{identifiant}/fiche/affichage-du-nam")
+    public AfficherLeNam.VueNam afficherLeNam(HttpServletRequest requete, @PathVariable UUID identifiant) {
+        return affichageDuNam.afficher(contexte(requete), new IdentifiantUsager(identifiant));
     }
 
     @GetMapping("/{identifiant}/fiche/historique")

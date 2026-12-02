@@ -70,6 +70,7 @@ import { LIBELLES_FACTURES_DES_PRESTATAIRES } from '../fonctionnalites/facturati
 import { LIBELLES_DOSSIER_CHRONOLOGIQUE } from '../fonctionnalites/fiche-usager/libelles-dossier-chronologique';
 import { LIBELLES_EXPORT_DU_DOSSIER } from '../fonctionnalites/fiche-usager/libelles-export-du-dossier';
 import { LIBELLES_FICHE_USAGER } from '../fonctionnalites/fiche-usager/libelles-fiche-usager';
+import { LIBELLES_NAM_DE_LA_FICHE } from '../fonctionnalites/fiche-usager/libelles-nam-de-la-fiche';
 import { LIBELLES_HISTORIQUE_DE_LA_FICHE } from '../fonctionnalites/fiche-usager/libelles-historique-de-la-fiche';
 import { LIBELLES_RECHERCHE_DETAILLEE } from '../fonctionnalites/fiche-usager/libelles-recherche-detaillee';
 import { LIBELLES_SERVICE_EXPORT_DU_DOSSIER } from '../fonctionnalites/fiche-usager/libelles-service-export-du-dossier';
@@ -310,6 +311,7 @@ describe('Catalogue des libellés livrés', () => {
     LIBELLES_DOSSIER_CHRONOLOGIQUE,
     LIBELLES_EXPORT_DU_DOSSIER,
     LIBELLES_FICHE_USAGER,
+    LIBELLES_NAM_DE_LA_FICHE,
     LIBELLES_HISTORIQUE_DE_LA_FICHE,
     LIBELLES_RECHERCHE_DETAILLEE,
     LIBELLES_SERVICE_EXPORT_DU_DOSSIER,

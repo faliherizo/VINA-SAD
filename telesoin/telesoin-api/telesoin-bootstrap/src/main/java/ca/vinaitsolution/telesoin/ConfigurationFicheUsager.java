@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin;
 
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
+import ca.vinaitsolution.telesoin.application.usager.AfficherLeNam;
 import ca.vinaitsolution.telesoin.application.usager.ConsignesEnVigueurDeLaFiche;
 import ca.vinaitsolution.telesoin.application.usager.ConsignesExigeantDeuxIntervenantsDeLaFiche;
 import ca.vinaitsolution.telesoin.application.usager.GererLaFicheUsager;
@@ -44,6 +45,12 @@ public class ConfigurationFicheUsager {
                                                  ConsulterLesReferentiels referentiels,
                                                  CalendrierDesEtablissements calendrier) {
         return new GererLaFicheUsager(usagers, fiches, historique, referentiels, calendrier);
+    }
+
+    /** Le NAM entier affiché sur demande, geste consigné au journal (maquette E05, Q-E05-2; ADR-0181, note 3). */
+    @Bean
+    public AfficherLeNam afficherLeNam(DepotUsagers usagers) {
+        return new AfficherLeNam(usagers);
     }
 
     @Bean

@@ -159,6 +159,12 @@ export async function simulerLaFicheUsager(page: Page): Promise<void> {
     await route.fulfill({ json: fiche });
   });
 
+  // Q-E05-2 (US-570) : le NAM entier, sur demande; le serveur consigne le geste, la doublure le rend.
+  await page.route('**/api/registre-usagers/*/fiche/affichage-du-nam', async (route) => {
+    const identite = (ficheDe(usagerDe(route))['identite'] ?? IDENTITE) as unknown as typeof IDENTITE;
+    await route.fulfill({ json: { nam: identite.nam, namFormate: identite.namFormate } });
+  });
+
   await page.route('**/api/registre-usagers/*/fiche/historique', async (route) => {
     await route.fulfill({ json: usagerDe(route) === USAGER_DE_LA_FICHE ? versions : [] });
   });

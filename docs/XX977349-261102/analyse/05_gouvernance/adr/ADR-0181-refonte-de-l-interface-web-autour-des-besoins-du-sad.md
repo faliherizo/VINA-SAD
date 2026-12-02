@@ -74,3 +74,34 @@ l'intégration de la refonte qui en découle.
      défilement au focus.
    - *Conséquence* : les sélecteurs e2e de l'ancien en-tête (menus déroulants « Suivi », « Configuration »…, bouton
      « Mode d'emploi » et thème dans l'en-tête) changent; les scénarios sont repris à la passe finale.
+
+3. **Onglets Fiche, Chronologie et Documents (US-570, 2026-12-01).**
+   - *NAM masqué, geste journalisé (Q-E05-2)* : la Fiche montre le NAM masqué au centre (« TREL •••• 1216 », nom
+     accessible « … masqué, se terminant par 1216 »). « Afficher le NAM » appelle
+     `POST /api/registre-usagers/{identifiant}/fiche/affichage-du-nam` — seul ajout d'API de la story —, cas
+     d'utilisation `AfficherLeNam` sous la permission de la fiche (`usager.fiches.consulter`), annoté
+     `@Journalise(CONSULTER_LE_NAM_D_UN_USAGER)` : l'acte, l'auteur, l'usager et la réussite entrent au journal
+     d'utilisation, jamais le NAM (aucune précision n'est rendue); refus et usager d'un autre établissement y entrent
+     comme tentatives. Un POST et non un GET : ni préchargement ni cache ne produisent la trace à la place de la
+     personne. L'écran montre le NAM que rend le geste, non celui que la fiche a déjà reçu; « Masquer le NAM » ne
+     demande rien, et changer d'usager le masque de nouveau. Option écartée : retirer le NAM de la vue de la fiche
+     (`GET …/fiche`) — contrat d'API modifié, hors du seul ajout permis; le masquage tient donc à l'écran, la trace
+     au serveur.
+   - *Fiche* : plus de `h1`, de fil d'Ariane ni de liens vers la chronologie, l'historique et la santé (le bandeau et
+     les onglets les portent); l'export passe à l'onglet Documents; la carte « Allergies et problèmes de santé » est
+     retirée (le bandeau montre l'allergie grave, l'onglet Santé le détail — une seule source à l'écran).
+   - *Chronologie et Historique* : titre en `h2`, éléments en `article` titrés `h3`; filtres en
+     `<form role="search">` nommé (« Filtres de la chronologie » / « de l'historique »), placés au-dessus de la liste
+     qu'ils poussent vers le bas, ouverts d'emblée à partir de 1024 px et repliés derrière « Filtres (n actifs) »
+     en deçà; rubriques, auteur et équipe sous « Plus de filtres »; « n élément(s) affiché(s) sur N. » annoncé;
+     sans résultat filtré, « Aucun élément ne répond aux filtres. » et « Effacer les filtres ». Option écartée pour
+     l'instant : le volet latéral de la maquette à 1280 px — la colonne de gauche réduisait la liste sous 1680 px
+     avec le rail déplié. Les gestes « Ajouter un addenda », « Rectifier » et « Signature » restent à l'onglet
+     Formulaires (suivi clinique), où ils vivent déjà; la chronologie les lit (signalements et compléments écrits).
+   - *Documents* : les pièces jointes, puis la carte « Export du dossier » qui dit le contenu de l'archive avant le
+     geste, sous `usager.dossier.exporter`. La section des pièces reste aussi sous l'onglet Santé jusqu'à US-571.
+   - *Adresses* : inchangées (`/usagers/{id}/fiche`, `/chronologie`, `/historique`, `/documents`, depuis US-569) :
+     aucun renvoi à ajouter.
+   - *Conséquence* : les scénarios e2e qui cherchaient le `h1` de la fiche, la carte des allergies, les liens de
+     l'en-tête de la fiche, les titres `h2` des éléments de la chronologie ou l'export depuis la fiche sont repris à
+     la passe finale.

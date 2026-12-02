@@ -4,9 +4,6 @@
  * libellés effectifs.
  */
 export const LIBELLES_DOSSIER_CHRONOLOGIQUE = {
-  'ecran.dossier-chronologique.fil-d-ariane': "Fil d'Ariane",
-  'ecran.dossier-chronologique.usagers': 'Usagers',
-  'ecran.dossier-chronologique.fiche-de-l-usager': "Fiche de l'usager",
   'ecran.dossier-chronologique.ce-qui-est-arrive-toutes-rubriques-confondues':
     "Ce qui est arrivé, toutes rubriques confondues, la date d'effet la plus récente d'abord.",
   'ecran.dossier-chronologique.qui-a-modifie-quoi-et-quand-toutes-rubriques':
@@ -15,7 +12,6 @@ export const LIBELLES_DOSSIER_CHRONOLOGIQUE = {
   'ecran.dossier-chronologique.chronologie-du-dossier': 'Chronologie du dossier',
   'ecran.dossier-chronologique.actifs': '({{actifs}} actifs)',
   'ecran.dossier-chronologique.filtres': 'Filtres{{actifs}}',
-  'ecran.dossier-chronologique.filtres-2': 'Filtres',
   'ecran.dossier-chronologique.rubriques-toutes-si-aucune-n-est-cochee':
     "Rubriques (toutes si aucune n'est cochée)",
   'ecran.dossier-chronologique.du-jour-compris': 'Du (jour compris)',
@@ -43,18 +39,22 @@ export const LIBELLES_DOSSIER_CHRONOLOGIQUE = {
   'ecran.dossier-chronologique.renvoie': 'Renvoie à',
   'ecran.dossier-chronologique.complements': 'Compléments',
   'ecran.dossier-chronologique.par-2': ', par {{auteur}}',
-  'ecran.dossier-chronologique.aucun-element-au-dossier-ne-correspond-a-ces':
-    'Aucun élément au dossier ne correspond à ces filtres.',
   'ecran.dossier-chronologique.modifications-du-dossier': 'Modifications du dossier',
   'ecran.dossier-chronologique.par-3': '· {{rubriqueLibelle}} · par {{auteur}}',
-  'ecran.dossier-chronologique.aucune-modification-du-dossier-ne-correspond':
-    'Aucune modification du dossier ne correspond à ces filtres.',
   'ecran.dossier-chronologique.afficher-plus': 'Afficher plus',
-  'ecran.dossier-chronologique.element': 'élément',
-  'ecran.dossier-chronologique.modification': 'modification',
   'ecran.dossier-chronologique.equipe-du-dossier': 'Équipe du dossier',
   'ecran.dossier-chronologique.un-element-plus-ancien-du-dossier': 'Un élément plus ancien du dossier',
   'ecran.dossier-chronologique.le-dossier-de-cet-usager-ne-peut-pas-etre-lu':
     'Le dossier de cet usager ne peut pas être lu avec votre habilitation, ou il n’existe pas.',
   'ecran.dossier-chronologique.element-du': '{{titre}} du {{le}}',
+  'ecran.dossier-chronologique.filtres-de-la-chronologie': 'Filtres de la chronologie',
+  'ecran.dossier-chronologique.filtres-de-l-historique': 'Filtres de l’historique',
+  'ecran.dossier-chronologique.plus-de-filtres': 'Plus de filtres',
+  'ecran.dossier-chronologique.moins-de-filtres': 'Moins de filtres',
+  'ecran.dossier-chronologique.aucun-element-ne-repond-aux-filtres': 'Aucun élément ne répond aux filtres.',
+  'ecran.dossier-chronologique.aucun-element-au-dossier': 'Aucun élément au dossier pour le moment.',
+  'ecran.dossier-chronologique.aucune-modification-ne-repond-aux-filtres': 'Aucune modification ne répond aux filtres.',
+  'ecran.dossier-chronologique.aucune-modification-du-dossier': 'Aucune modification du dossier pour le moment.',
+  'ecran.dossier-chronologique.elements-affiches': '{{affiches}} élément(s) affiché(s) sur {{total}}.',
+  'ecran.dossier-chronologique.modifications-affichees': '{{affiches}} modification(s) affichée(s) sur {{total}}.',
 } as const;

@@ -1,0 +1,43 @@
+{
+  "_description": "US-570 (ADR-0181, note 3; maquette E05 et E06) : ce que montrent les onglets Fiche, Chronologie et Documents de l'espace de l'usager, sur les doublures de la fiche (Boucher, Sophie), de la chronologie et des pièces jointes. Données fictives.",
+  "usager": "9629ae7d-c43e-47d5-bb40-74b3af9d01a8",
+  "nom": "Boucher, Sophie",
+  "fiche": {
+    "namMasque": "BOUS •••• 2012",
+    "namMasqueAccessible": "Numéro d’assurance maladie masqué, se terminant par 2012",
+    "namEntier": "BOUS-7306-2012",
+    "afficher": "Afficher le NAM",
+    "masquer": "Masquer le NAM",
+    "aide": "L’affichage du NAM entier est consigné au journal des accès, à votre nom.",
+    "indisponible": "Le NAM ne peut pas être affiché pour le moment. Réessayez plus tard.",
+    "titresAbsents": ["Allergies et problèmes de santé"],
+    "lienHistorique": "Historique de la fiche"
+  },
+  "chronologie": {
+    "titre": "Chronologie du dossier",
+    "filtres": "Filtres de la chronologie",
+    "plusDeFiltres": "Plus de filtres",
+    "texteSansResultat": "aucun-element-attendu-us570",
+    "sansResultat": "Aucun élément ne répond aux filtres.",
+    "effacer": "Effacer les filtres",
+    "annonce": "élément(s) affiché(s) sur"
+  },
+  "documents": {
+    "titre": "Documents",
+    "pieces": "Pièces jointes",
+    "export": "Export du dossier",
+    "contenu": [
+      "un document PDF lisible, rubrique par rubrique;",
+      "le contenu structuré de chaque rubrique, en JSON;",
+      "les pièces jointes, chacune selon ses propres droits;",
+      "un manifeste des empreintes, qui nomme aussi les rubriques exclues faute de droit."
+    ],
+    "exporter": "Exporter le dossier"
+  },
+  "largeurs": [
+    { "nom": "téléphone", "largeur": 390, "hauteur": 844 },
+    { "nom": "tablette", "largeur": 768, "hauteur": 1024 },
+    { "nom": "portable", "largeur": 1280, "hauteur": 800 },
+    { "nom": "grand écran", "largeur": 1680, "hauteur": 1050 }
+  ]
+}

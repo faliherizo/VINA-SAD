@@ -211,6 +211,11 @@ public enum ActeJournalise {
      */
     CONSULTER_LA_FICHE_USAGER("Consultation de la fiche d'un usager", true),
     MODIFIER_LA_FICHE_USAGER("Modification de la fiche d'un usager", true),
+    /*
+     * Le NAM entier affiché sur demande (maquette E05, Q-E05-2; ADR-0181) : la fiche le montre masqué, et qui l'a
+     * dévoilé doit pouvoir se dire. L'entrée nomme l'usager, jamais le NAM lui-même.
+     */
+    CONSULTER_LE_NAM_D_UN_USAGER("Affichage du numéro d'assurance maladie d'un usager", true),
     CONSIGNER_UNE_CONSIGNE_DE_SECURITE("Consigne de sécurité ajoutée au dossier", true),
     RETIRER_UNE_CONSIGNE_DE_SECURITE("Consigne de sécurité retirée, avec son motif", true),
     /*

@@ -560,6 +560,7 @@ GET,/api/registre-usagers/{identifiant}/dossier/historique,lecture,SLO-3,chronol
 GET,/api/registre-usagers/{identifiant}/evaluations-rsipa,lecture,SLO-3,evaluations-rsipa,identifiants-recenses
 GET,/api/registre-usagers/{identifiant}/fiche,lecture,SLO-3,fiche-usager,identifiants-recenses
 PUT,/api/registre-usagers/{identifiant}/fiche,ecriture,SLO-4,fiche-usager,donnee-creee-par-le-plan
+POST,/api/registre-usagers/{identifiant}/fiche/affichage-du-nam,ecriture,SLO-4,fiche-usager,donnee-creee-par-le-plan
 GET,/api/registre-usagers/{identifiant}/fiche/historique,lecture,SLO-3,fiche-usager,identifiants-recenses
 GET,/api/registre-usagers/{identifiant}/heures-autorisees,lecture,SLO-3,heures-autorisees,identifiants-recenses
 POST,/api/registre-usagers/{identifiant}/heures-autorisees,ecriture,SLO-4,heures-autorisees,creation
