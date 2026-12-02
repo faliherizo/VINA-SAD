@@ -26,7 +26,7 @@
   "reception": {
     "bouton": "Recevoir une demande",
     "nom": "Nom de l'usager",
-    "inconnu": "Inconnu",
+    "inconnu": "Zzinconnu",
     "aucunUsager": "Aucun usager du registre ne porte ce nom.",
     "lienRegistre": "Rechercher ou inscrire un usager au registre",
     "cherche": "Bou",

@@ -164,6 +164,28 @@ describe('Occurrence choisie', () => {
     expect(modifiees).toEqual([]);
   });
 
+  it('une autre occurrence choisie referme le geste ouvert et oublie ses conflits; relue, la même les garde', async () => {
+    await monter(VISITE);
+    await cliquer('Assigner');
+    page().querySelector<HTMLInputElement>('input[name="assigne-ts.cote"]')!.click();
+    service.assigner.and.rejectWith(conflit(409));
+    await soumettre();
+    expect(page().querySelector('[role="alert"]')).not.toBeNull();
+
+    fixture.componentRef.setInput('occurrence', { ...VISITE });
+    await stabiliser();
+    expect(page().querySelector('form')).not.toBeNull();
+    expect(page().querySelector('[role="alert"]')).not.toBeNull();
+
+    fixture.componentRef.setInput('occurrence', RENCONTRE);
+    await stabiliser();
+    expect(page().querySelector('form')).toBeNull();
+    expect(page().querySelector('[role="alert"]')).toBeNull();
+    await cliquer('Assigner');
+    expect(page().querySelector('form')).not.toBeNull();
+    expect(page().querySelector('[role="alert"]')).toBeNull();
+  });
+
   it('déplacer : nouveau début prérempli, conflit à motiver; annuler : motif exigé, puis annoncé', async () => {
     await monter(VISITE);
     await cliquer('Déplacer');

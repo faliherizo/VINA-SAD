@@ -87,7 +87,7 @@ test.describe('Charge de travail (critère 5.9)', () => {
 
   test('l’intervenante n’atteint pas la charge de travail : l’écran ne lui est pas offert', async ({ page }) => {
     await ouvrir(page, 'intervenant', '/charge-de-travail');
-    await expect(page.getByRole('heading', { name: 'Bonjour', level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /^Ma journée/, level: 1 })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Charge de travail', level: 1 })).toHaveCount(0);
   });
 });

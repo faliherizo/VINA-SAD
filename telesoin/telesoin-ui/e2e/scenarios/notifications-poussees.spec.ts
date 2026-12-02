@@ -75,7 +75,9 @@ test.describe('Notifications poussées (E-16)', () => {
     await expect(zone.getByRole('listitem')).toHaveCount(1);
 
     // Elle suit la personne d'un écran à l'autre, sans rechargement, et ramène aux routes.
-    await page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'Accueil' }).click();
+    // Depuis US-573, l'accueil du pilotage est la rubrique « Coordination » du rail.
+    await page.getByRole('navigation', { name: 'Navigation principale' })
+      .getByRole('link', { name: 'Coordination', exact: true }).click();
     await expect(page).toHaveURL(/\/accueil$/);
     await expect(zone).toContainText('Une intervention reste à planifier');
     await zone.getByRole('link', { name: 'Ouvrir : Une intervention reste à planifier' }).click();

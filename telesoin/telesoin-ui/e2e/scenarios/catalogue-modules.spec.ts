@@ -56,7 +56,7 @@ test.describe('Catalogue des modules (SA-03)', () => {
     await page.goto('/exploitation');
 
     const navigation = page.getByRole('navigation', { name: 'Navigation principale' });
-    await navigation.getByRole('button', { name: /Administration/ }).click();
+    await navigation.getByRole('link', { name: 'Administration', exact: true }).click();
     await navigation.getByRole('link', { name: /Catalogue des modules/ }).click();
     await expect(page).toHaveURL(/\/exploitation\/modules/);
   });

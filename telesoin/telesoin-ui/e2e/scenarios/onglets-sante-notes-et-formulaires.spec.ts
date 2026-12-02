@@ -51,7 +51,9 @@ test.describe('Onglet Santé — volets en sections, désignés par ancre', () =
     for (const [rang, lien] of SANTE.liens.entries()) {
       await expect(volets.getByRole('link').nth(rang)).toHaveText(lien.texte);
     }
-    await expect(page.getByText(SANTE.probleme)).toBeVisible();
+    // Le bandeau de l'usager reprend les problèmes actifs, et la chronologie les redit : on lit le volet même.
+    await expect(page.getByRole('region', { name: SANTE.liens[0].titre, exact: true }).getByText(SANTE.probleme))
+      .toBeVisible();
     await expect(page.getByText(SANTE.allergieEcrite).first()).toBeVisible();
     await expect(page.getByText(SANTE.medicament).first()).toBeVisible();
     await expect(page.getByText(SANTE.consultation)).toBeVisible();
@@ -81,7 +83,8 @@ test.describe('Onglet Santé — volets en sections, désignés par ancre', () =
   test('CE-571-05 — le pilotage lit les volets sans pouvoir consigner', async ({ page }) => {
     await ouvrir(page, 'pilote', 'sante');
 
-    await expect(page.getByText(SANTE.probleme)).toBeVisible();
+    await expect(page.getByRole('region', { name: SANTE.liens[0].titre, exact: true }).getByText(SANTE.probleme))
+      .toBeVisible();
     await expect(page.getByRole('button', { name: /^Consigner/ })).toHaveCount(0);
     await verifierLEtat(page, 'Santé — pilotage', 44);
   });

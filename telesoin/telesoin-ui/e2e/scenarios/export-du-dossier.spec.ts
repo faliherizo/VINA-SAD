@@ -36,7 +36,7 @@ const LARGEURS = [
 async function ouvrir(page: Page, compte: NomDeCompte, usager: string): Promise<void> {
   await seConnecter(page, compte);
   await simulerLApi(page);
-  await page.goto(`/usagers/${usager}/fiche`);
+  await page.goto(`/usagers/${usager}/documents`);
 }
 
 async function verifierLEtat(page: Page, ecran: string): Promise<void> {

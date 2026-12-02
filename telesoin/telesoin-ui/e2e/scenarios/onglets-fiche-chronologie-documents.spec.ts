@@ -54,8 +54,9 @@ async function compterLesAffichages(page: Page, refus = false): Promise<() => nu
 
 test.describe('Onglet Fiche — NAM masqué par défaut (Q-E05-2)', () => {
   test('CE-570-01 à 03 — masqué, affiché par un geste compté, masqué de nouveau sans demande', async ({ page }) => {
-    const demandes = await compterLesAffichages(page);
     await ouvrir(page, 'intervenant', 'fiche');
+    // Après la doublure commune : la dernière route enregistrée l'emporte.
+    const demandes = await compterLesAffichages(page);
 
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
     // Le bandeau dit aussi le NAM masqué : les attentes portent sur la carte de la fiche.
@@ -83,8 +84,8 @@ test.describe('Onglet Fiche — NAM masqué par défaut (Q-E05-2)', () => {
   });
 
   test('CE-570-04 — un refus du serveur est dit, et le NAM reste masqué', async ({ page }) => {
-    await compterLesAffichages(page, true);
     await ouvrir(page, 'intervenant', 'fiche');
+    await compterLesAffichages(page, true);
 
     const identite = page.getByRole('region', { name: 'Identité et coordonnées' });
     await identite.getByRole('button', { name: FICHE.afficher }).click();

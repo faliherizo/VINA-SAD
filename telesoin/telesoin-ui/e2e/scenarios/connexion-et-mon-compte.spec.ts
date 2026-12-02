@@ -217,7 +217,9 @@ test.describe('Mon compte — professionnel', () => {
 
   test('se joint depuis l’en-tête, sans connaître l’adresse', async ({ page }) => {
     await page.goto('/tableau-bord');
-    await page.getByRole('link', { name: /Infirmière Tremblay/ }).click();
+    // Depuis la refonte (US-568), le nom ouvre le panneau du compte, qui mène à « Mon compte ».
+    await page.getByRole('button', { name: /Infirmière Tremblay/ }).click();
+    await page.getByRole('region', { name: 'Votre compte' }).getByRole('link', { name: 'Mon compte' }).click();
 
     await expect(page.getByRole('heading', { name: 'Mon compte' })).toBeVisible();
   });
@@ -339,7 +341,7 @@ test.describe('Messagerie et appel, côté navigateur', () => {
     await seConnecter(page, 'intervenant');
     await simulerLApi(page);
     const courtier = await simulerLeTempsReel(page);
-    await page.goto(`/usagers/${USAGER_DU_DOSSIER}`);
+    await page.goto(`/usagers/${USAGER_DU_DOSSIER}/notes-et-formulaires`);
 
     await courtier.attendreLAbonnement(`/topic/usagers/${USAGER_DU_DOSSIER}/messages`);
 
@@ -366,7 +368,7 @@ test.describe('Messagerie et appel, côté navigateur', () => {
     await seConnecter(page, 'intervenant');
     await simulerLApi(page);
     const courtier = await simulerLeTempsReel(page);
-    await page.goto(`/usagers/${USAGER_DU_DOSSIER}`);
+    await page.goto(`/usagers/${USAGER_DU_DOSSIER}/notes-et-formulaires`);
 
     await courtier.attendreLAbonnement(`/topic/usagers/${USAGER_DU_DOSSIER}/messages`);
 
@@ -550,7 +552,7 @@ test.describe('Appel entrant', () => {
     await seConnecter(page, 'intervenant');
     await simulerLApi(page);
     const courtier = await simulerLeTempsReel(page);
-    await page.goto(`/usagers/${USAGER_DU_DOSSIER}`);
+    await page.goto(`/usagers/${USAGER_DU_DOSSIER}/notes-et-formulaires`);
 
     await courtier.attendreLAbonnement(`/topic/usagers/${USAGER_DU_DOSSIER}/appels`);
     await courtier.publier(`/topic/usagers/${USAGER_DU_DOSSIER}/appels`, {

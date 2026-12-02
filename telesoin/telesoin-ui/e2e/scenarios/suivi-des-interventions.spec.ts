@@ -61,7 +61,11 @@ test.describe('Suivi des interventions (critères 5.6, 3.5)', () => {
     async ({ page }) => {
       test.slow();
       await ouvrir(page, 'pilote', '/suivi-des-interventions');
-      await expect(page.getByRole('heading', { name: 'Suivi des interventions', level: 1 })).toBeVisible();
+      // Depuis US-577, le suivi est une vue de la page « Services rendus », à laquelle l'ancienne adresse mène.
+      await expect(page).toHaveURL(/\/services-rendus\/suivi-des-interventions$/);
+      await expect(page.getByRole('heading', { name: 'Services rendus', level: 1 })).toBeVisible();
+      await expect(page.getByRole('navigation', { name: 'Vues de la page Services rendus' })
+        .getByRole('link', { name: 'Suivi des interventions' })).toHaveAttribute('aria-current', 'page');
       const decompte = page.getByRole('list', { name: 'Nombre d\'interventions par état' });
       await expect(decompte.getByRole('listitem').filter({ hasText: 'Réalisée' }).first()).toContainText('1');
       await expect(decompte.getByRole('listitem').filter({ hasText: 'Non assignée' })).toContainText('1');
@@ -100,7 +104,7 @@ test.describe('Suivi des interventions (critères 5.6, 3.5)', () => {
 
   test('l’intervenante n’atteint pas le suivi : l’écran ne lui est pas offert', async ({ page }) => {
     await ouvrir(page, 'intervenant', '/suivi-des-interventions');
-    await expect(page.getByRole('heading', { name: 'Bonjour', level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /^Ma journée/, level: 1 })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Suivi des interventions', level: 1 })).toHaveCount(0);
   });
 });
@@ -110,8 +114,13 @@ test.describe('Consignes de sécurité à l’agenda (critère 3.5)', () => {
     test.slow();
     await ouvrir(page, 'intervenant', '/agenda');
     const mardi = page.getByRole('list', { name: 'Interventions, Mardi 24 novembre 2026' });
-    await expect(mardi).toContainText('Attention — consignes de sécurité en vigueur');
-    await expect(mardi).toContainText('Risque au domicile : Chien à attacher avant d\'entrer');
+    // Depuis US-575, le bloc de la grille signale la consigne en mots; l'occurrence choisie la dit en entier.
+    const visite = mardi.getByRole('button').filter({ hasText: 'Boucher, Sophie' });
+    await expect(visite).toContainText('Consigne de sécurité');
+    await visite.click();
+    const panneau = page.locator('ts-occurrence-choisie');
+    await expect(panneau).toContainText('Attention — consignes de sécurité en vigueur');
+    await expect(panneau).toContainText('Risque au domicile : Chien à attacher avant d\'entrer');
     await verifierLEtat(page, 'Agenda — consignes de sécurité signalées');
   });
 });

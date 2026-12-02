@@ -120,7 +120,7 @@ test.describe('Administration et paramétrage (E15)', () => {
     await verifierLEtat(page, 'Administration — recherche');
 
     await recherche.fill(ADMINISTRATION.sansResultat.terme);
-    await expect(page.getByRole('status')).toContainText(ADMINISTRATION.sansResultat.annonce);
+    await expect(page.getByRole('status').filter({ hasText: ADMINISTRATION.sansResultat.annonce })).toBeVisible();
     await expect(familles).toHaveCount(0);
     await verifierLEtat(page, 'Administration — recherche sans résultat');
 

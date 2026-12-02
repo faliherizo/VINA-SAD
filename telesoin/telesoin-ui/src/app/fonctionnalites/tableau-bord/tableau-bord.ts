@@ -147,11 +147,12 @@ import { LIBELLES_MODELES } from '../../partage/libelles-modeles';
                 <!--
                   Suivre le lien consigne que l'alerte a été lue : c'est ce qui distingue le délai
                   avant consultation du délai avant prise en charge (section 17.3 de l'avis). Les
-                  confondre faisait disparaître le premier.
+                  confondre faisait disparaître le premier. Le lien mène au dossier de télésuivi, sous l'onglet « Notes et
+                  formulaires » (ADR-0181) : l'adresse nue ouvre l'Aperçu, où ni la mesure ni sa tendance ne se lisent.
                 -->
                 <a
                   class="motif"
-                  [routerLink]="['/usagers', alerte.usager]"
+                  [routerLink]="['/usagers', alerte.usager, 'notes-et-formulaires']"
                   (click)="service.marquerConsultee(alerte.identifiant)"
                   >{{ alerte.motif }}</a
                 >

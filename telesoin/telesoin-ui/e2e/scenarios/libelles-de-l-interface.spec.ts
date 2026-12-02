@@ -27,7 +27,7 @@ const LARGEURS = [
   { nom: 'grand écran', largeur: 1680, hauteur: 1050 },
 ] as const;
 
-const MENU = 'navigation.administration.libelle';
+const MENU = 'coquille.rubrique.administration';
 
 async function ouvrir(page: Page): Promise<void> {
   await seConnecter(page, 'administration');
@@ -70,7 +70,7 @@ test.describe('Libellés de l’interface (critère 1.2, US-438)', () => {
     test.slow();
     await ouvrir(page);
     const navigation = page.getByRole('navigation', { name: 'Navigation principale' });
-    await expect(navigation.getByRole('button', { name: 'Administration' })).toBeVisible();
+    await expect(navigation.getByRole('link', { name: 'Administration', exact: true })).toBeVisible();
     await verifierLEtat(page, 'Libellés — liste');
 
     await page.getByLabel('Rechercher un libellé').fill('administration');
@@ -84,8 +84,8 @@ test.describe('Libellés de l’interface (critère 1.2, US-438)', () => {
     await page.getByLabel('Nouveau libellé (Français)').fill('Gestion');
     await page.getByRole('button', { name: 'Enregistrer' }).click();
     await expect(page.getByText('Votre libellé : Gestion')).toBeVisible();
-    await expect(navigation.getByRole('button', { name: 'Gestion' })).toBeVisible();
-    await expect(navigation.getByRole('button', { name: 'Administration' })).toHaveCount(0);
+    await expect(navigation.getByRole('link', { name: 'Gestion', exact: true })).toBeVisible();
+    await expect(navigation.getByRole('link', { name: 'Administration', exact: true })).toHaveCount(0);
 
     await fermerLesMessages(page);
     await page.getByRole('button', { name: `Historique — ${MENU}`, exact: true }).click();
@@ -94,7 +94,7 @@ test.describe('Libellés de l’interface (critère 1.2, US-438)', () => {
 
     await page.getByRole('button', { name: `Revenir au libellé livré — ${MENU} (Français)`, exact: true }).click();
     await expect(page.getByRole('listitem').filter({ hasText: 'Français : retour au libellé livré' })).toBeVisible();
-    await expect(navigation.getByRole('button', { name: 'Administration' })).toBeVisible();
+    await expect(navigation.getByRole('link', { name: 'Administration', exact: true })).toBeVisible();
   });
 
   test('un texte HTML est refusé en clair, rien ne change', async ({ page }) => {

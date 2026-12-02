@@ -27,7 +27,7 @@ const LARGEURS = [
   { nom: 'grand écran', largeur: 1680, hauteur: 1050 },
 ] as const;
 
-const DOSSIER = '/usagers/44444444-4444-4444-8444-444444444444';
+const DOSSIER = '/usagers/44444444-4444-4444-8444-444444444444/notes-et-formulaires';
 
 const NOTE = {
   identifiant: 'no000000-0000-4000-8000-000000000001',

@@ -61,7 +61,7 @@ test.describe('Tentatives sur compte inconnu (critères 18.13, 16.13)', () => {
     const demandes = await simulerLeRegistre(page);
     await page.goto('/exploitation');
     const navigation = page.getByRole('navigation', { name: 'Navigation principale' });
-    await navigation.getByRole('button', { name: /^Administration/ }).click();
+    await navigation.getByRole('link', { name: 'Administration', exact: true }).click();
     await navigation.getByRole('link', { name: /Tentatives sur compte inconnu/ }).click();
     await expect(page).toHaveURL(/\/exploitation\/tentatives-sur-compte-inconnu$/);
     await expect(page.getByRole('heading', { name: 'Tentatives sur compte inconnu', level: 1 })).toBeVisible();

@@ -12,7 +12,8 @@ import {
 
 /**
  * Lot B2 — critères 3.4 et 3.6 du Devis (ADR-0042) : chronologie unifiée du dossier de l'usager, filtrée
- * par rubrique, période et texte, éléments dépliés sur place, et historique des modifications.
+ * par rubrique, période et texte, éléments dépliés sur place, et historique des modifications. Depuis US-570,
+ * l'écran est un onglet de l'espace de l'usager : son titre est un h2, ses éléments des h3.
  *
  * <p>Chaque état est éprouvé par axe-core (SGQRI 008 3.0 / WCAG 2.2 AA), sans débordement ni
  * recouvrement, aux quatre largeurs de référence, cibles d'au moins 24 px (écran professionnel).
@@ -50,7 +51,7 @@ test.describe('Chronologie du dossier (critères 3.4 et 3.6)', () => {
     test.slow();
     await ouvrir(page, 'chronologie');
     const liste = page.getByRole('list', { name: 'Éléments de la chronologie' });
-    await expect(liste.getByRole('heading', { level: 2 })).toHaveText([
+    await expect(liste.getByRole('heading', { level: 3 })).toHaveText([
       'Soins infirmiers — Réalisé',
       'Visite à domicile',
       'Évaluation du risque de chute',
@@ -70,31 +71,36 @@ test.describe('Chronologie du dossier (critères 3.4 et 3.6)', () => {
   test('filtre par rubrique et par texte, et dit quand rien ne correspond', async ({ page }) => {
     test.slow();
     await ouvrir(page, 'chronologie');
+    // Sur un écran large, les filtres sont ouverts d'emblée (US-570); les rubriques attendent « Plus de filtres ».
     const filtres = page.getByRole('button', { name: /^Filtres/ });
-    await filtres.click();
     await expect(filtres).toHaveAttribute('aria-expanded', 'true');
+    // Le bouton se renomme « Moins de filtres » une fois déplié : on le suit sous ses deux noms.
+    const plusDeFiltres = page.getByRole('button', { name: /^(Plus|Moins) de filtres$/ });
+    await expect(plusDeFiltres).toHaveText('Plus de filtres');
+    await plusDeFiltres.click();
+    await expect(plusDeFiltres).toHaveAttribute('aria-expanded', 'true');
     await verifierLEtat(page, 'Chronologie du dossier — filtres ouverts');
 
     await page.getByRole('checkbox', { name: 'Plan d’intervention' }).check();
     await page.getByRole('button', { name: 'Appliquer les filtres' }).click();
     const liste = page.getByRole('list', { name: 'Éléments de la chronologie' });
-    await expect(liste.getByRole('heading', { level: 2 })).toHaveText(['Plan thérapeutique infirmier — version 2']);
+    await expect(liste.getByRole('heading', { level: 3 })).toHaveText(['Plan thérapeutique infirmier — version 2']);
 
     await page.getByRole('button', { name: 'Effacer les filtres' }).click();
     await page.getByLabel('Texte cherché').fill('cicatrisation inexistante');
     await page.getByRole('button', { name: 'Appliquer les filtres' }).click();
-    await expect(page.getByText('Aucun élément au dossier ne correspond à ces filtres.')).toBeVisible();
+    await expect(page.getByText('Aucun élément ne répond aux filtres.')).toBeVisible();
     await verifierLEtat(page, 'Chronologie du dossier — liste vide');
   });
 
   test('filtre par service et par acte réalisé, et les dit sous l’élément', async ({ page }) => {
     test.slow();
     await ouvrir(page, 'chronologie');
-    await page.getByRole('button', { name: /^Filtres/ }).click();
+    await expect(page.getByRole('button', { name: /^Filtres/ })).toHaveAttribute('aria-expanded', 'true');
     await page.getByLabel('Acte réalisé').selectOption({ label: 'Bain' });
     await page.getByRole('button', { name: 'Appliquer les filtres' }).click();
     const liste = page.getByRole('list', { name: 'Éléments de la chronologie' });
-    await expect(liste.getByRole('heading', { level: 2 })).toHaveText(['Soins infirmiers — Réalisé']);
+    await expect(liste.getByRole('heading', { level: 3 })).toHaveText(['Soins infirmiers — Réalisé']);
     await page.getByRole('button', { name: 'Détails — Soins infirmiers — Réalisé' }).click();
     await expect(liste).toContainText('Actes réalisés');
     await expect(liste).toContainText('Bain, Pansement');
@@ -103,7 +109,7 @@ test.describe('Chronologie du dossier (critères 3.4 et 3.6)', () => {
     await page.getByLabel('Acte réalisé').selectOption({ label: 'Tous les actes' });
     await page.locator('select[name="service"]').selectOption({ label: 'Soins infirmiers' });
     await page.getByRole('button', { name: 'Appliquer les filtres' }).click();
-    await expect(liste.getByRole('heading', { level: 2 })).toHaveText([
+    await expect(liste.getByRole('heading', { level: 3 })).toHaveText([
       'Soins infirmiers — Réalisé',
       'Demande de services reçue',
     ]);
@@ -112,7 +118,7 @@ test.describe('Chronologie du dossier (critères 3.4 et 3.6)', () => {
 
   test('refuse une période dont la fin précède le début', async ({ page }) => {
     await ouvrir(page, 'chronologie');
-    await page.getByRole('button', { name: /^Filtres/ }).click();
+    await expect(page.getByRole('button', { name: /^Filtres/ })).toHaveAttribute('aria-expanded', 'true');
     await page.getByLabel('Du (jour compris)').fill('2026-11-20');
     await page.getByLabel('Au (jour compris)').fill('2026-11-01');
     await page.getByRole('button', { name: 'Appliquer les filtres' }).click();
@@ -124,12 +130,14 @@ test.describe('Chronologie du dossier (critères 3.4 et 3.6)', () => {
     test.slow();
     await ouvrir(page, 'historique');
     const liste = page.getByRole('list', { name: 'Modifications du dossier' });
-    await expect(liste.getByRole('heading', { level: 2 })).toHaveText(['Coordonnées', 'Personne ressource']);
+    await expect(liste.getByRole('heading', { level: 3 })).toHaveText(['Coordonnées', 'Personne ressource']);
     await expect(liste).toContainText('Téléphone modifié');
     await expect(liste).toContainText('adm.leblanc');
     await verifierLEtat(page, 'Historique du dossier');
 
-    await page.getByRole('link', { name: 'Chronologie du dossier' }).click();
+    // Depuis US-570, on passe de l'historique à la chronologie par les onglets de l'espace de l'usager.
+    await page.getByRole('navigation', { name: 'Sections du dossier' })
+      .getByRole('link', { name: 'Chronologie', exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`/usagers/${USAGER}/chronologie$`));
   });
 });

@@ -9,7 +9,7 @@ moins 44 px (24 px quand l'avis d'erreur commun est affiché), aux quatre largeu
 
 | Cas | Compte | Gestes | Attendu | États éprouvés |
 |---|---|---|---|---|
-| E2E-01 | pilote | Ouvrir l'écran | « Aucun gabarit importé : chaque type de plan est en forme libre. » | Gabarits — rien de semé |
+| E2E-01 | pilote | Ouvrir « Types et gabarits de plan » (`/parametrage/types-de-plan`, US-579) | « Aucun gabarit importé : chaque type de plan est en forme libre. » | Gabarits — rien de semé |
 | E2E-02 | pilote | Choisir `pti-oiiq.json` | Aperçu : version 1, « Première version », rubriques et champs, « à confirmer » | Gabarits — aperçu |
 | E2E-03 | pilote | Importer cette version, puis l'activer pour le PTI | La version figure à la liste; le PTI « Suit « … », version 1. » | Gabarits — activé |
 | E2E-04 | intervenante | Ouvrir un plan, type PTI | Les rubriques « Constats de l'évaluation (obligatoire) » et « Suivi clinique — directives infirmières » s'affichent; aucun élément | Plan normé — ouverture |

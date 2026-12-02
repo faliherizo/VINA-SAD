@@ -85,7 +85,7 @@ type Volet = 'problemes' | 'allergies' | 'medication' | 'consultations';
           <h2 id="titre-volet-problemes" tabindex="-1">{{ t('ecran.dossier-sante.problemes-de-sante') }}</h2>
           <span class="ts-etiquette">{{ t('ecran.dossier-sante.actifs', { compte: compte('problemes') }) }}</span>
           @if (peutEcrire() && volets().problemes) {
-            <button type="button" class="ts-bouton ts-bouton--compact" (click)="basculerLaSaisie('probleme')">
+            <button type="button" class="ts-bouton" (click)="basculerLaSaisie('probleme')">
               {{ t(saisieOuverte() === 'probleme' ? 'ecran.dossier-sante.annuler' : 'ecran.dossier-sante.consigner-un-probleme') }}
             </button>
           }
@@ -215,14 +215,14 @@ type Volet = 'problemes' | 'allergies' | 'medication' | 'consultations';
                     <div class="ligne__actions">
                       <button
                         type="button"
-                        class="ts-bouton ts-bouton--compact"
+                        class="ts-bouton"
                         (click)="resoudre(probleme)"
                       >
                         {{ t('ecran.dossier-sante.resoudre') }}
                       </button>
                       <button
                         type="button"
-                        class="ts-bouton ts-bouton--discret ts-bouton--compact"
+                        class="ts-bouton ts-bouton--discret"
                         (click)="signalerUneErreur(probleme)"
                       >
                         {{ t('ecran.dossier-sante.signaler-une-erreur') }}
@@ -242,7 +242,7 @@ type Volet = 'problemes' | 'allergies' | 'medication' | 'consultations';
           <h2 id="titre-volet-allergies" tabindex="-1">{{ t('ecran.dossier-sante.allergies-et-intolerances') }}</h2>
           <span class="ts-etiquette">{{ t('ecran.dossier-sante.element', { compte: compte('allergies') }) }}</span>
           @if (peutEcrire() && volets().allergies) {
-            <button type="button" class="ts-bouton ts-bouton--compact" (click)="basculerLaSaisie('allergie')">
+            <button type="button" class="ts-bouton" (click)="basculerLaSaisie('allergie')">
               {{ t(saisieOuverte() === 'allergie' ? 'ecran.dossier-sante.annuler' : 'ecran.dossier-sante.consigner-une-allergie') }}
             </button>
           }
@@ -260,7 +260,7 @@ type Volet = 'problemes' | 'allergies' | 'medication' | 'consultations';
             <p class="vide">
               {{ t('ecran.dossier-sante.personne-n-a-encore-pose-la-question') }}
             </p>
-            <button type="button" class="ts-bouton ts-bouton--compact" (click)="declarerAucuneAllergie()">
+            <button type="button" class="ts-bouton" (click)="declarerAucuneAllergie()">
               {{ t('ecran.dossier-sante.declarer-aucune-allergie-connue') }}
             </button>
           }
@@ -361,14 +361,14 @@ type Volet = 'problemes' | 'allergies' | 'medication' | 'consultations';
                     <div class="ligne__actions">
                       <button
                         type="button"
-                        class="ts-bouton ts-bouton--discret ts-bouton--compact"
+                        class="ts-bouton ts-bouton--discret"
                         (click)="reviser(allergie, 'INFIRMEE')"
                       >
                         {{ t('ecran.dossier-sante.infirmer') }}
                       </button>
                       <button
                         type="button"
-                        class="ts-bouton ts-bouton--discret ts-bouton--compact"
+                        class="ts-bouton ts-bouton--discret"
                         (click)="reviser(allergie, 'REQUALIFIEE')"
                       >
                         {{ t('ecran.dossier-sante.requalifier') }}
@@ -388,7 +388,7 @@ type Volet = 'problemes' | 'allergies' | 'medication' | 'consultations';
           <h2 id="titre-volet-medication" tabindex="-1">{{ t('ecran.dossier-sante.profil-medicamenteux') }}</h2>
           <span class="ts-etiquette">{{ t('ecran.dossier-sante.actifs', { compte: compte('medication') }) }}</span>
           @if (peutEcrire() && volets().medication) {
-            <button type="button" class="ts-bouton ts-bouton--compact" (click)="basculerLaSaisie('medicament')">
+            <button type="button" class="ts-bouton" (click)="basculerLaSaisie('medicament')">
               {{ t(saisieOuverte() === 'medicament' ? 'ecran.dossier-sante.annuler' : 'ecran.dossier-sante.consigner-un-medicament') }}
             </button>
           }
@@ -575,7 +575,7 @@ type Volet = 'problemes' | 'allergies' | 'medication' | 'consultations';
                     <div class="ligne__actions">
                       <button
                         type="button"
-                        class="ts-bouton ts-bouton--discret ts-bouton--compact"
+                        class="ts-bouton ts-bouton--discret"
                         (click)="arreter(ligne)"
                       >
                         {{ t('ecran.dossier-sante.arreter') }}
@@ -595,7 +595,7 @@ type Volet = 'problemes' | 'allergies' | 'medication' | 'consultations';
           <h2 id="titre-volet-consultations" tabindex="-1">{{ t('ecran.dossier-sante.consultations') }}</h2>
           <span class="ts-etiquette">{{ t('ecran.dossier-sante.element', { compte: compte('consultations') }) }}</span>
           @if (peutEcrire() && volets().consultations) {
-            <button type="button" class="ts-bouton ts-bouton--compact" (click)="basculerLaSaisie('consultation')">
+            <button type="button" class="ts-bouton" (click)="basculerLaSaisie('consultation')">
               {{ t(saisieOuverte() === 'consultation' ? 'ecran.dossier-sante.annuler' : 'ecran.dossier-sante.consigner-une-consultation') }}
             </button>
           }
@@ -806,7 +806,7 @@ type Volet = 'problemes' | 'allergies' | 'medication' | 'consultations';
                       @if (consultation.statut === 'EN_COURS') {
                         <button
                           type="button"
-                          class="ts-bouton ts-bouton--compact"
+                          class="ts-bouton"
                           (click)="clore(consultation)"
                         >
                           {{ t('ecran.dossier-sante.conclure') }}
@@ -814,7 +814,7 @@ type Volet = 'problemes' | 'allergies' | 'medication' | 'consultations';
                       } @else if (consultation.statut === 'CLOSE') {
                         <button
                           type="button"
-                          class="ts-bouton ts-bouton--discret ts-bouton--compact"
+                          class="ts-bouton ts-bouton--discret"
                           (click)="rectifier(consultation)"
                         >
                           {{ t('ecran.dossier-sante.rectifier') }}

@@ -52,7 +52,7 @@ test.describe('Pièces jointes au dossier (critère 3.7)', () => {
     test.slow();
     await seConnecter(page, 'intervenant');
     await simulerLApi(page);
-    await page.goto(`/usagers/${USAGER}/sante`);
+    await page.goto(`/usagers/${USAGER}/documents`);
     const section = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Pièces jointes' }) });
     await expect(section).toContainText('Aucune pièce jointe à ce dossier.');
     await verifierLEtat(page, 'Pièces jointes — vide');
@@ -87,7 +87,7 @@ test.describe('Pièces jointes au dossier (critère 3.7)', () => {
   test('le pilotage clinique lit les pièces sans pouvoir en joindre', async ({ page }) => {
     await seConnecter(page, 'pilote');
     await simulerLApi(page);
-    await page.goto(`/usagers/${USAGER}/sante`);
+    await page.goto(`/usagers/${USAGER}/documents`);
     const section = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Pièces jointes' }) });
     await expect(section).toContainText('Aucune pièce jointe à ce dossier.');
     await expect(section.getByRole('button', { name: 'Joindre au dossier' })).toHaveCount(0);

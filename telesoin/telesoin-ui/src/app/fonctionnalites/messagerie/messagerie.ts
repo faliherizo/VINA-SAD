@@ -144,7 +144,8 @@ import { LIBELLES_MESSAGERIE } from './libelles-messagerie';
           {{ t('ecran.messagerie.vos-echanges-avec-les-personnes-suivies') }}
         </p>
       </div>
-      <button type="button" class="ts-bouton ts-bouton--compact" (click)="rafraichir()">
+      <!-- Pleine hauteur : l'usager et ses proches lisent aussi cette page (44 px, interface grand public). -->
+      <button type="button" class="ts-bouton" (click)="rafraichir()">
         {{ t('ecran.messagerie.actualiser') }}
       </button>
     </section>

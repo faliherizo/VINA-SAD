@@ -18,7 +18,7 @@ test.describe('Appel contextuel depuis le DCI (lot J4)', () => {
     await seConnecter(page, 'intervenant');
     await simulerLApi(page);
     await page.goto('/lancement-contextuel?nam=TREL48531216');
-    await expect(page).toHaveURL(/\/usagers\/44444444-4444-4444-8444-444444444444$/);
+    await expect(page).toHaveURL(/\/usagers\/44444444-4444-4444-8444-444444444444\/apercu$/);
 
     await page.goto('/lancement-contextuel?nam=GAGP48531216');
     await expect(page.getByRole('alert')).toContainText('Aucun dossier de l’établissement ne porte ce NAM.');

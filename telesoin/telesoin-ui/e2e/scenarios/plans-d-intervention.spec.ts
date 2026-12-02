@@ -184,7 +184,10 @@ test.describe('Plans d’intervention (critères 4.2 et 4.11)', () => {
   });
 
   test('le pilotage cible un type de plan; un code inconnu est refusé en clair', async ({ page }) => {
-    await ouvrir(page, 'pilote');
+    // Depuis US-579, le ciblage des types de plan est rangé au paramétrage de l'administration.
+    await seConnecter(page, 'pilote');
+    await simulerLApi(page);
+    await page.goto('/parametrage/types-de-plan');
     const ciblage = page.getByRole('region', { name: 'Ciblage des types de plan' });
     await expect(ciblage).toContainText('Contextes d’intervention : Visite à domicile');
     await expect(ciblage).toContainText('Proposé à tous.');

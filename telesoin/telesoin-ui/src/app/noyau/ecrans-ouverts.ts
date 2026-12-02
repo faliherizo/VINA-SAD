@@ -105,6 +105,18 @@ export function rolesDuChemin(chemin: string): readonly Role[] {
 const ECRANS_D_UN_OBJET: readonly RegExp[] = [/^\/agenda\/occurrences\/[^/]+\/service-rendu$/];
 
 /**
+ * Écrans qu'un autre écran offert ouvre aussi, sans les offrir au menu (US-578, US-580) : le partenaire entre aux
+ * échanges par son portail — le serveur l'y admet par la permission du portail et les seuls groupes où l'établissement
+ * l'invite (ADR-0182), sans lui déclarer l'écran. Sans cette porte, le lien « Échanges » du portail menait à un refus.
+ */
+const ECRANS_OUVERTS_PAR_UN_AUTRE: ReadonlyMap<string, string> = new Map([['/echanges', '/portail-partenaire']]);
+
+/** L'écran offert qui ouvre aussi cette entrée du plan, s'il en est un. */
+export function porteDeLEcran(entree: string): string | null {
+  return ECRANS_OUVERTS_PAR_UN_AUTRE.get(entree) ?? null;
+}
+
+/**
  * Adresses déplacées par la refonte (ADR-0181, décision 5), vers l'entrée du plan qu'elles gardent tant que le plan
  * et le serveur nomment l'ancienne : la garde, l'aide et le rail les traitent comme avant.
  *

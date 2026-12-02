@@ -56,13 +56,16 @@ test.describe('Fiche synthèse (critère 3.2)', () => {
     await ouvrir(page, 'intervenant', FICHE);
 
     await expect(page.getByRole('heading', { level: 1, name: 'Boucher, Sophie' })).toBeVisible();
-    await expect(page.getByText('BOUS-7306-2012')).toBeVisible();
+    // Depuis US-570 (Q-E05-2), le NAM est masqué par défaut; son affichage entier est un geste journalisé.
+    await expect(page.getByText('BOUS •••• 2012')).toBeVisible();
+    await expect(page.getByText('BOUS-7306-2012')).toHaveCount(0);
     await expect(page.getByText('D-2026-0173')).toBeVisible();
     await expect(page.getByText('Français')).toBeVisible();
     await expect(page.getByText('Lieu de prestation')).toBeVisible();
     await expect(page.getByText('Julie Boucher')).toBeVisible();
     await expect(page.getByText('ICLSC-0173')).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Allergies et problèmes de santé' })).toBeVisible();
+    // Les allergies et les problèmes de santé ne vivent plus qu'à l'onglet Santé (US-570, une seule source).
+    await expect(page.getByRole('heading', { name: 'Allergies et problèmes de santé' })).toHaveCount(0);
     await verifierLEtat(page, 'Fiche de l’usager');
   });
 
@@ -82,10 +85,13 @@ test.describe('Fiche synthèse (critère 3.2)', () => {
     await expect(page.getByRole('cell', { name: '12, rue de la Mer, Percé' })).toBeVisible();
   });
 
-  test('l’inscription tient la fiche sans lire le dossier de santé, et le dit', async ({ page }) => {
+  test('l’inscription tient la fiche sans lire le dossier de santé', async ({ page }) => {
     await ouvrir(page, 'inscription', FICHE);
     await expect(page.getByRole('button', { name: 'Modifier la fiche' })).toBeVisible();
-    await expect(page.getByText('Réservé à qui consulte le dossier de santé.')).toBeVisible();
+    // Depuis US-570, la fiche ne porte plus le volet de santé : rien n'y est à taire, l'onglet Santé ne lui est pas offert.
+    await expect(page.getByRole('heading', { name: 'Allergies et problèmes de santé' })).toHaveCount(0);
+    await expect(page.getByRole('navigation', { name: 'Sections du dossier' })
+      .getByRole('link', { name: 'Santé', exact: true })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Ajouter une consigne' })).toHaveCount(0);
   });
 });

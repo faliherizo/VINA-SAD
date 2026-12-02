@@ -65,18 +65,19 @@ async function verifierLEtat(page: Page, ecran: string): Promise<void> {
 test.describe('File de travail (critère 2.1)', () => {
   test('compte chaque catégorie, range l’urgente en tête et filtre par catégorie', async ({ page }) => {
     await ouvrir(page, 'intervenant', '/demandes');
-    const demandes = page.getByRole('list', { name: 'Demandes' });
+    // Depuis US-574, la file est un tableau, sa légende nommant la catégorie affichée.
+    const demandes = page.getByRole('table', { name: /^Demandes — / }).locator('tbody tr');
 
     await expect(page.getByRole('button', { name: 'Toutes (2)' })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByRole('button', { name: 'Urgentes (1)' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Échues (1)' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Incomplètes (1)' })).toBeVisible();
-    await expect(demandes.getByRole('listitem').first()).toContainText('Boucher, Sophie');
-    await expect(demandes.getByRole('listitem').first()).toContainText('(échue)');
+    await expect(demandes.first()).toContainText('Boucher, Sophie');
+    await expect(demandes.first()).toContainText('échue');
     await verifierLEtat(page, 'Demandes — file');
 
     await page.getByRole('button', { name: 'Assignées (1)' }).click();
-    await expect(demandes.getByRole('listitem')).toHaveCount(1);
+    await expect(demandes).toHaveCount(1);
     await expect(demandes).toContainText('Gagnon, Robert');
     await page.getByRole('button', { name: 'En attente (0)' }).click();
     await expect(page.getByText('Aucune demande dans cette catégorie.')).toBeVisible();
@@ -118,32 +119,37 @@ test.describe('Traitement d’une demande (critères 2.2 et 2.3)', () => {
     await expect(page.getByText('Ordonnance de soins de plaie')).toBeVisible();
     await verifierLEtat(page, 'Demande — lecture');
 
-    await page.getByRole('button', { name: 'Prendre en charge' }).click();
-    await expect(page.getByText('« Prendre en charge » : le motif est facultatif.')).toBeVisible();
+    // Depuis US-574 (maquette E03), les gestes se font dans le flux : la transition principale et l'assignation en
+    // tête de la barre, les autres transitions sous « Autres gestes »; le motif se dit facultatif ou obligatoire.
+    const barre = page.getByRole('toolbar', { name: 'Traiter la demande' });
+    await barre.getByRole('button', { name: 'Prendre en charge' }).click();
+    await expect(page.getByLabel('Motif (facultatif)')).toBeVisible();
     await verifierLEtat(page, 'Demande — geste ouvert');
     await page.getByRole('button', { name: 'Confirmer', exact: true }).click();
     await expect(page.getByText('« Prendre en charge » enregistré.').first()).toBeVisible();
     await expect(page.getByRole('cell', { name: 'Prendre en charge' })).toBeVisible();
 
-    await page.getByRole('button', { name: 'Suspendre' }).click();
+    await barre.getByRole('button', { name: 'Autres gestes' }).click();
+    await page.locator('#autres-gestes').getByRole('button', { name: 'Suspendre' }).click();
     await page.getByRole('button', { name: 'Confirmer', exact: true }).click();
     await expect(page.getByText(/« Suspendre » exige un motif/).first()).toBeVisible();
-    await page.getByLabel('Motif').fill('Hospitalisation de l’usagère');
+    await page.getByLabel('Motif (obligatoire)').fill('Hospitalisation de l’usagère');
     await page.getByRole('button', { name: 'Confirmer', exact: true }).click();
     await expect(page.getByRole('cell', { name: 'Hospitalisation de l’usagère' })).toBeVisible();
 
-    await page.getByRole('button', { name: 'Assigner' }).click();
+    await barre.getByRole('button', { name: 'Assigner' }).click();
     await page.getByLabel("Intervenant de l'équipe").selectOption('dr.gagnon');
     await page.getByRole('button', { name: 'Confirmer', exact: true }).click();
     await expect(page.getByText('Assignation enregistrée.').first()).toBeVisible();
-    await expect(page.locator('.proprietes').first()).toContainText('dr.gagnon');
-    await expect(page.getByText(/Première assignation/)).toBeVisible();
+    await expect(page.getByRole('list', { name: 'Situation de la demande' })).toContainText('dr.gagnon');
+    await expect(page.getByRole('table', { name: 'Jalons et délais' })).toContainText('Première assignation');
   });
 
   test('déclare la première intervention et affiche les délais depuis la réception', async ({ page }) => {
     await ouvrir(page, 'pilote', `/demandes/${DEMANDE_SUIVIE}`);
     await expect(page.getByRole('heading', { name: 'Jalons et délais' })).toBeVisible();
-    await expect(page.locator('.proprietes').nth(1)).toContainText('1 j 16 h');
+    // Depuis US-574, les jalons se lisent dans un tableau : jalon, date, délai depuis la réception.
+    await expect(page.getByRole('table', { name: 'Jalons et délais' })).toContainText('1 j 16 h');
     await expect(page.getByRole('button', { name: 'Première intervention' })).toHaveCount(0);
   });
 });

@@ -190,6 +190,11 @@ describe('Demande de services', () => {
     await ouverte();
     const lignes = () => racine().querySelectorAll('section[aria-labelledby="titre-historique"] tbody tr');
     expect(lignes().length).toBe(3);
+    // Le cadre qui défile se joint au clavier, nommé (WCAG 2.1.1, règle axe « scrollable-region-focusable »).
+    const cadre = racine().querySelector('section[aria-labelledby="titre-historique"] .ts-tableau-cadre')!;
+    expect(cadre.getAttribute('tabindex')).toBe('0');
+    expect(cadre.getAttribute('role')).toBe('region');
+    expect(cadre.getAttribute('aria-label')).toBe('Historique de la demande');
     expect(lignes()[0].textContent).toContain('Assignation');
     expect(lignes()[0].textContent).toContain('Aucun');
     // Le cadre qui défile se rejoint au clavier, nommé comme le tableau qu'il porte (WCAG 2.1.1).

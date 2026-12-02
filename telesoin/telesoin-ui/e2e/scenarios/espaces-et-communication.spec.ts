@@ -50,12 +50,12 @@ test.describe('Accueil par profil', () => {
      */
     const barre = page.getByRole('navigation', { name: 'Navigation principale' });
     await expect(barre).toBeVisible();
-    await expect(barre.getByRole('button', { name: /^Mon suivi/ })).toBeVisible();
+    // Depuis la refonte (US-568), le rail range les écrans en rubriques présentées comme des liens.
+    await expect(barre.getByRole('link', { name: 'Accueil', exact: true })).toBeVisible();
 
-    for (const professionnel of ['Suivi', 'Configuration', 'Équipement', 'Analyse',
-      'Administration']) {
-      await expect(barre.getByRole('button', { name: new RegExp(`^${professionnel}`) }))
-        .toHaveCount(0);
+    for (const professionnel of ['Demandes', 'Usagers', 'Agenda et tournées', 'Services rendus',
+      'Partenaires', 'Indicateurs', 'Administration']) {
+      await expect(barre.getByRole('link', { name: professionnel, exact: true })).toHaveCount(0);
     }
   });
 
@@ -119,7 +119,7 @@ test.describe('Appel audio et vidéo', () => {
   test.beforeEach(async ({ page }) => {
     await seConnecter(page, 'intervenant');
     await simulerLApi(page);
-    await page.goto(`/usagers/44444444-4444-4444-8444-444444444444`);
+    await page.goto('/usagers/44444444-4444-4444-8444-444444444444/notes-et-formulaires');
   });
 
   test('offre l’appel audio et l’appel vidéo depuis le dossier', async ({ page }) => {
@@ -197,7 +197,7 @@ test.describe('Qui est joignable, avant d’appeler', () => {
   test.beforeEach(async ({ page }) => {
     await seConnecter(page, 'intervenant');
     await simulerLApi(page);
-    await page.goto('/usagers/44444444-4444-4444-8444-444444444444');
+    await page.goto('/usagers/44444444-4444-4444-8444-444444444444/notes-et-formulaires');
   });
 
   test('nomme chaque personne par son métier, non par son code de connexion', async ({ page }) => {
@@ -265,7 +265,7 @@ test.describe('Ce que le pilote clinique peut, et ne peut pas', () => {
   test.beforeEach(async ({ page }) => {
     await seConnecter(page, 'pilote');
     await simulerLApi(page);
-    await page.goto('/usagers/44444444-4444-4444-8444-444444444444');
+    await page.goto('/usagers/44444444-4444-4444-8444-444444444444/notes-et-formulaires');
   });
 
   test('lit les échanges sans pouvoir y écrire', async ({ page }) => {
@@ -307,7 +307,7 @@ test.describe("Ce que l'intervenante peut, et que le pilote ne peut pas", () => 
   test.beforeEach(async ({ page }) => {
     await seConnecter(page, 'intervenant');
     await simulerLApi(page);
-    await page.goto('/usagers/44444444-4444-4444-8444-444444444444');
+    await page.goto('/usagers/44444444-4444-4444-8444-444444444444/notes-et-formulaires');
   });
 
   test('consigne une intervention : brouillon enregistré, puis inscrit (Devis 4.5, ADR-0057)', async ({ page }) => {
@@ -399,7 +399,7 @@ test.describe("Ce que l'intervenante peut, et que le pilote ne peut pas", () => 
         total: 3,
       },
     });
-    await page.goto('/usagers/44444444-4444-4444-8444-444444444444');
+    await page.goto('/usagers/44444444-4444-4444-8444-444444444444/notes-et-formulaires');
 
     const notes = page.getByRole('region', { name: 'Interventions réalisées' }).getByRole('listitem');
     await expect(notes.filter({ hasText: 'Correction motivée' })).toContainText('Motif : Symptôme omis à la saisie');
@@ -412,7 +412,7 @@ test.describe('Quand la liaison média échoue', () => {
   test.beforeEach(async ({ page }) => {
     await seConnecter(page, 'intervenant');
     await simulerLApi(page);
-    await page.goto('/usagers/44444444-4444-4444-8444-444444444444');
+    await page.goto('/usagers/44444444-4444-4444-8444-444444444444/notes-et-formulaires');
   });
 
   test('annule l’appel plutôt que de le laisser sonner dans le vide', async ({ page }) => {

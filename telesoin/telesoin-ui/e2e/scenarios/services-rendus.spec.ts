@@ -63,7 +63,9 @@ test.describe('Confirmation par l’intervenante (critères 7.1, 7.2, 7.3, 7.5, 
       test.slow();
       await ouvrir(page, 'intervenant', '/agenda');
       const mardi = page.getByRole('list', { name: 'Interventions, Mardi 24 novembre 2026' });
-      await mardi.getByRole('link', { name: /Service rendu/ }).click();
+      // Depuis US-575, « Service rendu » est un geste de l'occurrence choisie dans la grille.
+      await mardi.getByRole('button').first().click();
+      await page.locator('ts-occurrence-choisie').getByRole('link', { name: 'Service rendu' }).click();
       await expect(page.getByRole('heading', { name: 'Service rendu', level: 1 })).toBeVisible();
       await expect(page.getByText('Boucher, Sophie')).toBeVisible();
       await expect(page.getByLabel('Mécanisme de confirmation')).toHaveValue('PAR_L_INTERVENANT');
@@ -157,17 +159,16 @@ test.describe('Saisie administrative et approbation (critères 7.5 et 7.6)', () 
   test('lit la file des écarts, la filtre, puis approuve la correction en attente', async ({ page }) => {
     test.slow();
     await ouvrir(page, 'pilote', '/services-rendus');
-    const ecarts = page.getByRole('list', { name: 'Occurrences en écart' });
+    // Depuis US-577, la file des écarts est un tableau légendé, et les corrections une vue de la page.
+    const ecarts = page.getByRole('table', { name: 'Occurrences en écart du 2026-11-18 au 2026-11-24' });
     await expect(ecarts).toContainText('Sans autorisation : aucune demande ni aucun plan en vigueur ne l\'autorise');
     await expect(ecarts).toContainText('Service qui n\'a pas été entièrement réalisé');
     await expect(page.getByText('le service facturé par les prestataires compris', { exact: false })).toBeVisible();
-    await expect(page.getByRole('list', { name: /Facturé pour l’occurrence du/ }).first())
+    await expect(ecarts)
       .toContainText('Facture F-2026-11 de EÉSAD de la Côte, ligne 1 : Quantité facturée au-delà de la quantité réalisée');
-    await expect(page.getByRole('list', { name: 'Facturé sans occurrence planifiée' }))
+    await expect(page.getByRole('table', { name: 'Facturé sans occurrence planifiée' }))
       .toContainText('Aucun service réalisé pour cet usager, ce service et ce jour');
-    const corrections = page.getByRole('list', { name: 'Corrections à approuver' });
-    await expect(corrections).toContainText('Proposée : Réalisé · Soins infirmiers');
-    await verifierLEtat(page, 'Services rendus — écarts et corrections');
+    await verifierLEtat(page, 'Services rendus — écarts');
 
     await page.getByLabel('Du', { exact: true }).fill('2026-11-25');
     await page.getByLabel('Au', { exact: true }).fill('2026-11-24');
@@ -176,8 +177,13 @@ test.describe('Saisie administrative et approbation (critères 7.5 et 7.6)', () 
     await verifierLEtat(page, 'Services rendus — période refusée');
     await page.getByLabel('Du', { exact: true }).fill('2026-11-21');
     await page.getByRole('button', { name: 'Afficher' }).click();
-    await expect(ecarts).toContainText('Aucun écart sur cette période.');
+    await expect(page.getByText('Aucun écart sur cette période.')).toBeVisible();
 
+    await page.getByRole('navigation', { name: 'Vues de la page Services rendus' })
+      .getByRole('link', { name: /^Corrections à approuver/ }).click();
+    const corrections = page.getByRole('region', { name: 'Corrections à approuver' });
+    await expect(corrections).toContainText('Proposée : Réalisé · Soins infirmiers');
+    await verifierLEtat(page, 'Services rendus — corrections');
     await corrections.getByRole('button', { name: 'Approuver' }).click();
     await expect(corrections).toContainText('Aucune correction n\'attend d\'approbation.');
     await verifierLEtat(page, 'Services rendus — correction approuvée');

@@ -16,20 +16,26 @@ import { seConnecter } from '../librairie/connexion';
  * clic.
  */
 
+/*
+ * Les fils se désignent dans « ts-messagerie » : depuis la refonte (US-568), le fil d'Ariane de la coquille porte
+ * aussi la classe « fil ».
+ */
 test.describe('Messagerie', () => {
   test('l’indicateur suit la personne sur n’importe quel écran', async ({ page }) => {
     await seConnecter(page, 'intervenant');
     await simulerLApi(page);
     await page.goto('/tableau-bord');
 
-    const indicateur = page.getByRole('link', { name: /Messagerie : 2 messages non lus/ });
+    // Depuis US-580, l'indicateur est l'entrée « Messages » de la barre, qui réunit les non-lus de la messagerie
+    // et des échanges (aucun échange non lu ici).
+    const indicateur = page.getByRole('link', { name: 'Messages : 2 non lus.' });
     await expect(indicateur).toBeVisible();
     // Le compte est écrit, non seulement coloré : une pastille muette ne dit pas combien.
     await expect(indicateur).toContainText('2');
 
     // Depuis un autre écran, le même indicateur : il ne dépend pas du dossier ouvert.
     await page.goto('/taches');
-    await expect(page.getByRole('link', { name: /Messagerie : 2 messages non lus/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Messages : 2 non lus.' })).toBeVisible();
   });
 
   test('l’indicateur conduit au fil, et le fil s’ouvre', async ({ page }) => {
@@ -37,10 +43,12 @@ test.describe('Messagerie', () => {
     await simulerLApi(page);
     await page.goto('/tableau-bord');
 
-    await page.getByRole('link', { name: /Messagerie/ }).click();
+    // L'entrée mène à la vue où les non-lus attendent : ici, la messagerie avec les usagers.
+    await page.getByRole('link', { name: /^Messages :/ }).click();
+    await expect(page).toHaveURL(/\/messagerie$/);
     await expect(page.getByRole('heading', { name: 'Messagerie et appels' })).toBeVisible();
 
-    const fils = page.locator('.fil');
+    const fils = page.locator('ts-messagerie .fil');
     await expect(fils.first()).toContainText('Louise Tremblay');
     await expect(fils.first()).toContainText('Je me sens un peu plus essoufflée');
     // Le fil sans message en attente ne porte pas de pastille.
@@ -57,7 +65,7 @@ test.describe('Messagerie', () => {
     await page.goto('/messagerie');
 
     await expect(page.getByRole('heading', { name: 'Messagerie et appels' })).toBeVisible();
-    await page.locator('.fil').first().click();
+    await page.locator('ts-messagerie .fil').first().click();
 
     /*
      * L'usagère compose, elle aussi.
@@ -75,7 +83,7 @@ test.describe('Messagerie', () => {
     await simulerLApi(page);
     await page.goto('/messagerie');
 
-    await page.locator('.fil').first().click();
+    await page.locator('ts-messagerie .fil').first().click();
     // Régler des protocoles n'est pas soigner : le pilotage lit la correspondance pour mesurer la
     // charge de son service, il n'a rien à écrire à l'usager.
     await expect(page.getByRole('button', { name: /Appeler/ })).toHaveCount(0);
@@ -97,7 +105,7 @@ test.describe('Messagerie', () => {
     await page.goto('/messagerie');
     await verifierLAccessibilite(page);
 
-    await page.locator('.fil').first().click();
+    await page.locator('ts-messagerie .fil').first().click();
     await verifierLAccessibilite(page);
   });
 });

@@ -28,7 +28,7 @@ const LARGEURS = [
   { nom: 'grand écran', largeur: 1680, hauteur: 1050 },
 ] as const;
 
-const DOSSIER = '/usagers/44444444-4444-4444-8444-444444444444';
+const DOSSIER = '/usagers/44444444-4444-4444-8444-444444444444/notes-et-formulaires';
 
 async function verifierLEtat(page: Page, ecran: string, cibleMinimale = 24): Promise<void> {
   await verifierLAccessibilite(page, ecran);

@@ -107,9 +107,12 @@ test.describe('Messagerie', () => {
 
     // L'indicateur d'en-tête est la seule chose qui, depuis n'importe quel écran, annonce qu'un
     // message attend. S'il ne conduit nulle part, il ne sert qu'à inquiéter.
-    await page.getByRole('link', { name: /Messagerie/ }).first().click();
+    // Depuis US-580, l'indicateur est l'entrée « Messages » de la barre; la messagerie est une vue de sa page.
+    await page.getByRole('link', { name: /^Messages :/ }).click();
+    await page.getByRole('navigation', { name: 'Vues de la page Messages', exact: true })
+      .getByRole('link', { name: /^Messagerie avec les usagers/ }).click();
     await expect(page).toHaveURL(/\/messagerie/);
-    await expect(page.locator('.fil').first()).toBeVisible();
+    await expect(page.locator('ts-messagerie .fil').first()).toBeVisible();
   });
 });
 
@@ -133,15 +136,12 @@ test.describe("Éditeurs réservés au pilotage clinique", () => {
     await expect(navigation).toBeVisible();
 
     /*
-     * Le groupe « Configuration » s'ouvre à l'intervenante — il contient l'horaire des rappels et
-     * l'organisation, qu'elle consulte. L'essai exigeait au contraire sa disparition complète : la
-     * règle était vraie le jour où elle a été écrite, quand le groupe n'avait que deux entrées, et
-     * elle est devenue fausse quand il en a reçu deux autres.
-     *
-     * Ce qui doit rester vrai est plus fin, et c'est cela qui est vérifié : le groupe s'ouvre, mais
-     * les deux éditeurs réservés au pilotage n'y figurent pas.
+     * La rubrique « Administration » s'ouvre à l'intervenante — elle range, depuis la refonte (US-568),
+     * l'horaire des rappels et l'organisation, qu'elle consulte. Ce qui doit rester vrai est plus fin
+     * que sa disparition, et c'est cela qui est vérifié : la rubrique s'ouvre, mais les deux éditeurs
+     * réservés au pilotage n'y figurent pas.
      */
-    await navigation.getByRole('button', { name: /^Configuration/ }).click();
+    await navigation.getByRole('link', { name: 'Administration', exact: true }).click();
 
     // Ces deux écrans n'ont pas de mode « lecture seule » : ils n'existent que pour écrire, et
     // toute écriture y est réservée au pilotage.
@@ -150,40 +150,41 @@ test.describe("Éditeurs réservés au pilotage clinique", () => {
     await expect(navigation.getByRole('link', { name: 'Protocoles' })).toHaveCount(0);
   });
 
-  test('le pilote clinique les voit, dans le groupe « Configuration »', async ({ page }) => {
+  test('le pilote clinique les voit, dans la rubrique « Administration »', async ({ page }) => {
     await seConnecter(page, 'pilote');
     await simulerLApi(page);
     await page.goto('/accueil');
 
     const navigation = page.getByRole('navigation', { name: 'Navigation principale' });
-    const configuration = navigation.getByRole('button', { name: /Configuration/ });
+    const administration = navigation.getByRole('link', { name: 'Administration', exact: true });
 
-    // Onze entrées se disputaient une seule barre ; elles sont désormais regroupées par ce qu'on
-    // vient y faire. Le menu s'ouvre — et c'est bien la même chose qui doit s'y trouver.
-    await expect(configuration).toHaveAttribute('aria-expanded', 'false');
-    await configuration.click();
-    await expect(configuration).toHaveAttribute('aria-expanded', 'true');
+    // Les fonctions rares sont rangées dans une rubrique du rail (US-568) : ouverte, elle déplie ses
+    // destinations dans le flux du rail — et c'est bien la même chose qui doit s'y trouver.
+    await expect(administration).not.toHaveAttribute('aria-current', /.+/);
+    await administration.click();
+    await expect(administration).toHaveAttribute('aria-current', 'page');
 
     await expect(navigation.getByRole('link', { name: /Questionnaires/ })).toBeVisible();
     await expect(navigation.getByRole('link', { name: /Protocoles/ })).toBeVisible();
   });
 
   test('le menu se referme à l’échappement, et rend le focus à son bouton', async ({ page }) => {
+    // Sous 1024 px, le rail se replie derrière le bouton « Menu » de la barre supérieure (US-568).
+    await page.setViewportSize({ width: 768, height: 1024 });
     await seConnecter(page, 'pilote');
     await simulerLApi(page);
     await page.goto('/accueil');
 
-    const navigation = page.getByRole('navigation', { name: 'Navigation principale' });
-    const configuration = navigation.getByRole('button', { name: /Configuration/ });
+    const menu = page.getByRole('button', { name: 'Menu', exact: true });
 
-    await configuration.click();
-    await expect(configuration).toHaveAttribute('aria-expanded', 'true');
+    await menu.click();
+    await expect(menu).toHaveAttribute('aria-expanded', 'true');
     await page.keyboard.press('Escape');
 
     // Le focus revient au bouton : le laisser dans un menu disparu renvoie au début de la page, et
     // l'on repart de zéro à chaque fermeture.
-    await expect(configuration).toHaveAttribute('aria-expanded', 'false');
-    await expect(configuration).toBeFocused();
+    await expect(menu).toHaveAttribute('aria-expanded', 'false');
+    await expect(menu).toBeFocused();
   });
 
   test('l’adresse directe ne conduit pas l’intervenante dans une impasse', async ({ page }) => {
