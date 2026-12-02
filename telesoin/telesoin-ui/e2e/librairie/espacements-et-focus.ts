@@ -558,11 +558,26 @@ function outilsDeMesure(groupesSegmentes: readonly string[]) {
     return [...new Set(trouves)];
   };
 
+  /*
+   * Le motif « réservé aux lecteurs d'écran » (boîte d'un pixel, découpe nulle) : l'en-tête d'un tableau qui devient
+   * des cartes sur téléphone, par exemple. Son texte n'est pas rogné, il n'est pas destiné à la vue — c'est le motif
+   * de `.ts-lecteur-ecran`, que l'écran déclare parfois dans sa propre feuille, sous une requête de média.
+   */
+  const estReserveAuxLecteursDEcran = (element: Element): boolean => {
+    for (let courant: Element | null = element; courant; courant = courant.parentElement) {
+      const s = style(courant);
+      const boite = courant.getBoundingClientRect();
+      if (s.clip === 'rect(0px, 0px, 0px, 0px)' && boite.width <= 1 && boite.height <= 1) return true;
+    }
+    return false;
+  };
+
   /** Texte rogné par un conteneur qui masque ce qui dépasse (1.4.12 : rien ne doit se perdre). */
   const texteRogne = (): string[] => {
     const trouves: string[] = [];
     for (const element of document.querySelectorAll('body *')) {
       if (!estVisible(element) || element.matches('input, select, textarea')) continue;
+      if (estReserveAuxLecteursDEcran(element)) continue;
       const s = style(element);
       const masqueX = s.overflowX === 'hidden' || s.overflowX === 'clip';
       const masqueY = s.overflowY === 'hidden' || s.overflowY === 'clip';

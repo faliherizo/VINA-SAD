@@ -220,7 +220,11 @@ export const ECRANS: readonly Ecran[] = [
     chemin: '/usagers/11111111-1111-4111-8111-111111111111/chronologie',
     pret: '.element__entete',
     ouvrir: async (page) => {
-      await page.getByRole('button', { name: /^Filtres/ }).click();
+      // Les filtres sont ouverts d'emblée sur grand écran, repliés en deçà : on ne les ouvre que s'ils sont fermés.
+      const filtres = page.getByRole('button', { name: /^Filtres/ });
+      if ((await filtres.getAttribute('aria-expanded')) !== 'true') {
+        await filtres.click();
+      }
       await page.getByLabel('Du (jour compris)').fill('2026-11-20');
       await page.getByLabel('Au (jour compris)').fill('2026-11-01');
       await page.getByRole('button', { name: 'Appliquer les filtres' }).click();
