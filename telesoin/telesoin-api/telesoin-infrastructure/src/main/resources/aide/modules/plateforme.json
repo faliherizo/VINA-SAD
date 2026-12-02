@@ -603,6 +603,30 @@
           "texte": "« Opération refusée » : l'accès en lecture n'est pas activé par l'établissement, ou un compte de ce nom existe déjà — nommez un autre usage. Chaque ouverture et chaque révocation sont versées au journal de l'établissement."
         }
       ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/accueil",
+      "titre": "Ma journée et tableau de coordination",
+      "pourQui": "Intervenants, coordination clinique",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "La page d'accueil s'ouvre sur ce qui est à faire aujourd'hui, selon votre rôle. L'intervenante y trouve « Ma journée » : ses interventions du jour, ses tâches, les documents à cosigner ou à approuver et ses brouillons à terminer. La coordination y trouve le « Tableau de coordination » : la charge de travail de l'équipe, les interventions par état, les anomalies de planification et la file des demandes. Les autres profils y trouvent la liste de leurs espaces."
+        },
+        {
+          "titre": "Ma journée",
+          "texte": "Les tuiles du haut donnent les nombres du jour et mènent à l'écran qui détaille. Chaque intervention est un lien vers l'espace de l'usager; son état et toute consigne de sécurité sont écrits en toutes lettres. « Nouvelle tâche » ouvre, sous l'en-tête, le formulaire « Ouvrir une tâche » (usager, « Ce qu'il faut faire », « Échéance »); « Annuler » le referme. La carte « À terminer » liste vos brouillons de notes et de formulaires, tous usagers confondus : chacun rouvre l'onglet « Notes et formulaires » de son usager, où il se reprend."
+        },
+        {
+          "titre": "Tableau de coordination",
+          "texte": "Choisissez l'« Équipe » et la « Période » (cette semaine ou ce mois-ci) : la charge, le décompte et les anomalies se relisent. Le tableau de charge donne, par intervenant, les heures planifiées, réalisées, l'écart et les heures directes, avec la ligne des non assignées. Les boutons du « Décompte par état » filtrent la liste des interventions de cet état; un second clic retire le filtre. « Régler » ouvre l'agenda pour assigner ou déplacer l'intervention."
+        },
+        {
+          "titre": "En cas de difficulté",
+          "texte": "Une carte qui ne peut être lue le dit à sa place, avec le motif, et offre « Réessayer »; les autres restent utilisables. Une carte que vos accès ne permettent pas n'est pas affichée. Un brouillon d'un usager que vous ne suivez plus n'apparaît pas dans « À terminer »."
+        }
+      ]
     }
   ],
   "questions": [

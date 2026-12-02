@@ -603,6 +603,30 @@
           "texte": "“Operation refused”: read access has not been activated by the establishment, or an account with that name already exists — name another use. Each opening and each revocation is added to the establishment's log."
         }
       ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/accueil",
+      "titre": "My day and coordination board",
+      "pourQui": "Care providers, clinical coordination",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "The home page opens on what needs doing today, according to your role. Care providers see “My day”: today's visits, their tasks, documents to co-sign or approve and drafts to finish. Coordinators see the “Coordination board”: the team's workload, visits by status, scheduling anomalies and the request queue. Other profiles see the list of their workspaces."
+        },
+        {
+          "titre": "My day",
+          "texte": "The tiles at the top give today's numbers and lead to the detailed screen. Each visit is a link to the client's space; its status and any safety instruction are written out in words. “New task” opens the “Open a task” form under the header (client, “What needs to be done”, “Due date”); “Cancel” closes it. The “To finish” card lists your note and form drafts, all clients together: each reopens the client's “Notes and forms” tab, where it is resumed."
+        },
+        {
+          "titre": "Coordination board",
+          "texte": "Choose the “Team” and the “Period” (this week or this month): workload, count and anomalies are read again. The workload table gives, per care provider, planned and completed hours, the gap and direct hours, with the unassigned line. The “Count by status” buttons filter the list of visits in that status; a second click removes the filter. “Resolve” opens the calendar to assign or move the visit."
+        },
+        {
+          "titre": "If something goes wrong",
+          "texte": "A card that cannot be read says so in place, with the reason, and offers “Try again”; the other cards stay usable. A card your access does not allow is not shown. A draft for a client you no longer follow does not appear under “To finish”."
+        }
+      ]
     }
   ],
   "questions": [

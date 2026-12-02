@@ -6,12 +6,17 @@ import { Page, Route } from '@playwright/test';
  * exiger, ne se lit que par son auteur, s'inscrit seulement complet (sinon 422 nommant ce qui manque), se
  * supprime; un gabarit est proposé selon le contexte d'intervention déclaré, et chaque définition en est une
  * version nouvelle.
+ *
+ * <p>« Mes brouillons » (US-573, Q-E01-1) : les brouillons en cours, tous usagers confondus, nommés sans leur contenu,
+ * comme `GET /api/interventions/brouillons/miens`.
  */
 
 const APPEL = '0000000a-0000-4000-8000-000000000001';
 
 interface Brouillon {
   identifiant: string;
+  /** L'usager du dossier où il a été ouvert : « mes brouillons » le nomme. */
+  usager: string;
   gabarit: string | null;
   type: string | null;
   texte: string;
@@ -72,7 +77,8 @@ export async function simulerLesNotesProgressives(page: Page): Promise<void> {
       }
       const demande = requete.postDataJSON() as { gabarit: string | null };
       const gabarit = demande.gabarit ? gabarits.get(demande.gabarit) : undefined;
-      const ouvert: Brouillon = { identifiant: `b0000000-0000-4000-8000-${String(++rang).padStart(12, '0')}`,
+      const usager = new URL(requete.url()).pathname.split('/usagers/')[1]?.split('/')[0] ?? '';
+      const ouvert: Brouillon = { identifiant: `b0000000-0000-4000-8000-${String(++rang).padStart(12, '0')}`, usager,
         gabarit: gabarit?.code ?? null, type: gabarit?.type ?? null, texte: gabarit?.texte ?? '', dureeMinutes: null,
         realiseeA: null, statut: 'EN_COURS', ouvertA: maintenant(), modifieA: maintenant(), note: null,
         service: null };
@@ -105,6 +111,14 @@ export async function simulerLesNotesProgressives(page: Page): Promise<void> {
       Object.assign(brouillon, requete.postDataJSON() as Partial<Brouillon>, { modifieA: maintenant() });
     }
     await route.fulfill({ json: brouillon });
+  });
+
+  // Déclarée avant les gabarits, sans motif commun : seule à répondre à cette adresse.
+  await page.route('**/api/interventions/brouillons/miens', async (route) => {
+    await route.fulfill({ json: [...brouillons.values()].filter((brouillon) => brouillon.statut === 'EN_COURS')
+      .reverse().map((brouillon) => ({ identifiant: brouillon.identifiant, nature: 'NOTE', usager: brouillon.usager,
+        nomDeLUsager: 'Usager fictif', libelle: brouillon.gabarit ? gabarits.get(brouillon.gabarit)?.libelle : undefined,
+        modifieA: brouillon.modifieA })) });
   });
 
   await page.route('**/api/interventions/gabarits**', async (route) => {

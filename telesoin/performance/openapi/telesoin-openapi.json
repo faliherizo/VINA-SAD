@@ -9464,6 +9464,30 @@
     },
     "type": "object"
    },
+   "VueBrouillonATerminer": {
+    "properties": {
+     "identifiant": {
+      "type": "string"
+     },
+     "libelle": {
+      "type": "string"
+     },
+     "modifieA": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "nature": {
+      "type": "string"
+     },
+     "nomDeLUsager": {
+      "type": "string"
+     },
+     "usager": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
    "VueCalendrier": {
     "properties": {
      "actionsALEcheance": {
@@ -28769,6 +28793,29 @@
     },
     "tags": [
      "interpretation-controller"
+    ]
+   }
+  },
+  "/api/interventions/brouillons/miens": {
+   "get": {
+    "operationId": "brouillonsATerminer",
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/VueBrouillonATerminer"
+         },
+         "type": "array"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "mes-brouillons-controller"
     ]
    }
   },

@@ -2,6 +2,8 @@ package ca.vinaitsolution.telesoin;
 
 import ca.vinaitsolution.telesoin.application.intervention.DefinirLesGabaritsDeNotes;
 import ca.vinaitsolution.telesoin.application.intervention.DocumenterUneIntervention;
+import ca.vinaitsolution.telesoin.application.intervention.LectureDesBrouillonsATerminer;
+import ca.vinaitsolution.telesoin.application.intervention.LireMesBrouillons;
 import ca.vinaitsolution.telesoin.application.intervention.RedigerUneNote;
 import ca.vinaitsolution.telesoin.application.questionnaire.CiblerUnFormulaire;
 import ca.vinaitsolution.telesoin.application.questionnaire.SituationsDeSaisie;
@@ -35,5 +37,11 @@ public class ConfigurationNotesProgressives {
                                                                CiblerUnFormulaire ciblage,
                                                                ConsulterLesReferentiels referentiels, Clock horloge) {
         return new DefinirLesGabaritsDeNotes(gabarits, ciblage, referentiels, UUID::randomUUID, horloge);
+    }
+
+    /** Mes brouillons à terminer, tous usagers confondus : la carte « À terminer » de l'accueil (US-573, Q-E01-1). */
+    @Bean
+    public LireMesBrouillons lireMesBrouillons(LectureDesBrouillonsATerminer lecture, PorteeDuDossier porteeDuDossier) {
+        return new LireMesBrouillons(lecture, porteeDuDossier);
     }
 }

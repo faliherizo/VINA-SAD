@@ -5,6 +5,8 @@ import { ContexteUtilisateur, Role } from '../../noyau/contexte-utilisateur';
 import { EcransOuverts } from '../../noyau/ecrans-ouverts';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { CleDeLAccueil, LIBELLES_DE_L_ACCUEIL } from './libelles-de-l-accueil';
+import { MaJournee } from './ma-journee';
+import { TableauDeCoordination } from './tableau-de-coordination';
 
 /** Un espace de travail, tel qu'il est présenté à qui y a droit; titre et description sont des clés (ADR-0108). */
 interface Espace {
@@ -14,8 +16,16 @@ interface Espace {
   readonly roles: readonly Role[];
 }
 
+/** Ce que l'accueil montre : la journée de l'intervenante, le tableau de la coordination, ou les espaces. */
+export type VarianteDeLAccueil = 'journee' | 'coordination' | 'espaces';
+
 /**
  * Accueil : oriente chacun vers son espace.
+ *
+ * <p>Accueil par rôle (US-573, maquette E01; ADR-0181, note 6) : l'intervenante ouvre sur « Ma journée », la
+ * coordination sur le tableau de coordination — la page que la rubrique « Ma journée » / « Coordination » du rail
+ * désigne (`noyau/rubriques.ts`), choisie selon les mêmes rôles que son libellé. Les autres publics gardent la
+ * liste de leurs espaces.
  *
  * <p>Huit rôles cohabitent dans la plateforme, et jusqu'ici tous atterrissaient sur le tableau de
  * bord — écran conçu pour une intervenante. Un proche aidant y voyait une file d'alertes vide et
@@ -35,27 +45,37 @@ interface Espace {
 @Component({
   selector: 'ts-accueil',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [RouterLink, MaJournee, TableauDeCoordination],
   template: `
-    <section class="entete">
-      <h1>{{ t('ecran.accueil.titre') }}</h1>
-      <p class="sous-titre">{{ presentation() }}</p>
-    </section>
+    @switch (variante()) {
+      @case ('journee') {
+        <ts-ma-journee />
+      }
+      @case ('coordination') {
+        <ts-tableau-de-coordination />
+      }
+      @default {
+        <section class="entete">
+          <h1>{{ t('ecran.accueil.titre') }}</h1>
+          <p class="sous-titre">{{ presentation() }}</p>
+        </section>
 
-    @if (espacesAccessibles().length === 0) {
-      <div class="ts-carte ts-etat-vide">
-        <strong>{{ t('ecran.accueil.aucun-espace') }}</strong>
-        <span>{{ t('ecran.accueil.aucun-espace.precision') }}</span>
-      </div>
-    } @else {
-      <nav class="espaces" [attr.aria-label]="t('ecran.accueil.espaces')">
-        @for (espace of espacesAccessibles(); track espace.chemin) {
-          <a class="ts-carte espace" [routerLink]="espace.chemin">
-            <strong>{{ t(espace.titre) }}</strong>
-            <span>{{ t(espace.description) }}</span>
-          </a>
+        @if (espacesAccessibles().length === 0) {
+          <div class="ts-carte ts-etat-vide">
+            <strong>{{ t('ecran.accueil.aucun-espace') }}</strong>
+            <span>{{ t('ecran.accueil.aucun-espace.precision') }}</span>
+          </div>
+        } @else {
+          <nav class="espaces" [attr.aria-label]="t('ecran.accueil.espaces')">
+            @for (espace of espacesAccessibles(); track espace.chemin) {
+              <a class="ts-carte espace" [routerLink]="espace.chemin">
+                <strong>{{ t(espace.titre) }}</strong>
+                <span>{{ t(espace.description) }}</span>
+              </a>
+            }
+          </nav>
         }
-      </nav>
+      }
     }
   `,
   styles: `
@@ -176,6 +196,15 @@ export class Accueil {
    * personnalisé lui ouvre des écrans par permission — voit les espaces que le serveur lui ouvre,
    * plutôt qu'un « aucun espace » démenti par son propre menu.
    */
+  /** La même règle que le libellé de la rubrique (`NavigationOfferte`) : l'intervenante d'abord, puis la coordination. */
+  protected readonly variante = computed<VarianteDeLAccueil>(() => {
+    this.contexte.utilisateur();
+    if (this.contexte.possedeUnDes('ROLE_TS_INTERVENANT')) {
+      return 'journee';
+    }
+    return this.contexte.possedeUnDes('ROLE_TS_PILOTAGE') ? 'coordination' : 'espaces';
+  });
+
   protected readonly espacesAccessibles = computed(() => {
     const nonFermes = this.espaces.filter((espace) => this.ecransOuverts.ouvertParLeServeur(espace.chemin) !== false);
     const parRole = nonFermes.filter((espace) => this.contexte.possedeUnDes(...espace.roles));

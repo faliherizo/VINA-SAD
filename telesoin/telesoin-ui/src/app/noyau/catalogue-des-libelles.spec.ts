@@ -1,4 +1,7 @@
 import { LIBELLES_DE_L_ACCUEIL } from '../fonctionnalites/accueil/libelles-de-l-accueil';
+import { LIBELLES_CARTE_DE_L_ACCUEIL } from '../fonctionnalites/accueil/libelles-carte-de-l-accueil';
+import { LIBELLES_MA_JOURNEE } from '../fonctionnalites/accueil/libelles-ma-journee';
+import { LIBELLES_TABLEAU_DE_COORDINATION } from '../fonctionnalites/accueil/libelles-tableau-de-coordination';
 import { LIBELLES_ADMINISTRATION } from '../fonctionnalites/administration/libelles-administration';
 import { LIBELLES_SERVICE_COMPTES } from '../fonctionnalites/administration/libelles-service-comptes';
 import { LIBELLES_AIDE } from '../fonctionnalites/aide/libelles-aide';
@@ -243,6 +246,9 @@ import { LIBELLES_ZONE_DES_NOTIFICATIONS } from '../partage/libelles-zone-des-no
 describe('Catalogue des libellés livrés', () => {
   const modules: readonly Readonly<Record<string, string>>[] = [
     LIBELLES_DE_L_ACCUEIL,
+    LIBELLES_CARTE_DE_L_ACCUEIL,
+    LIBELLES_MA_JOURNEE,
+    LIBELLES_TABLEAU_DE_COORDINATION,
     LIBELLES_ADMINISTRATION,
     LIBELLES_SERVICE_COMPTES,
     LIBELLES_AIDE,
