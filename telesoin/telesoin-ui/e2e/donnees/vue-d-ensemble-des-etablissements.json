@@ -1,0 +1,124 @@
+{
+  "ensemble": {
+    "total": 4,
+    "retenus": 4,
+    "lignes": [
+      {
+        "code": "SQ-CN",
+        "nom": "Capitale-Nationale",
+        "etat": "ACTIF",
+        "licences": {
+          "utilisees": 18,
+          "plafond": 20,
+          "seuilDAlerte": 90,
+          "enAlerte": true,
+          "atteint": false
+        },
+        "modulesActifs": [
+          "rapports",
+          "telesuivi"
+        ],
+        "administrateursActifs": 2,
+        "dernierIncident": {
+          "numero": "SOU-2026-000042",
+          "categorie": "INCIDENT",
+          "ouvertA": "2026-11-30T14:00:00Z",
+          "resolu": false
+        }
+      },
+      {
+        "code": "SQ-EST",
+        "nom": "Bas-Saint-Laurent",
+        "etat": "SUSPENDU",
+        "licences": {
+          "utilisees": 20,
+          "plafond": 20,
+          "seuilDAlerte": 90,
+          "enAlerte": true,
+          "atteint": true
+        },
+        "modulesActifs": [
+          "questionnaires"
+        ],
+        "administrateursActifs": 1,
+        "dernierIncident": {
+          "numero": "SOU-2026-000007",
+          "categorie": "SECURITE",
+          "ouvertA": "2026-10-02T13:00:00Z",
+          "resolu": true
+        }
+      },
+      {
+        "code": "SQ-NEW",
+        "nom": "Nouvel établissement de Lévis",
+        "etat": "EN_PREPARATION",
+        "licences": {
+          "utilisees": 0,
+          "enAlerte": false,
+          "atteint": false
+        },
+        "modulesActifs": [],
+        "administrateursActifs": 0
+      },
+      {
+        "code": "SQ-GIM",
+        "nom": "Gaspésie–Îles-de-la-Madeleine",
+        "etat": "EN_CLOTURE",
+        "licences": {
+          "utilisees": 3,
+          "plafond": 10,
+          "seuilDAlerte": 80,
+          "enAlerte": false,
+          "atteint": false
+        },
+        "modulesActifs": [
+          "education",
+          "rapports",
+          "telesuivi",
+          "questionnaires"
+        ],
+        "administrateursActifs": 1
+      }
+    ]
+  },
+  "suspendusEnAlerte": {
+    "total": 4,
+    "retenus": 1,
+    "lignes": [
+      {
+        "code": "SQ-EST",
+        "nom": "Bas-Saint-Laurent",
+        "etat": "SUSPENDU",
+        "licences": {
+          "utilisees": 20,
+          "plafond": 20,
+          "seuilDAlerte": 90,
+          "enAlerte": true,
+          "atteint": true
+        },
+        "modulesActifs": [
+          "questionnaires"
+        ],
+        "administrateursActifs": 1,
+        "dernierIncident": {
+          "numero": "SOU-2026-000007",
+          "categorie": "SECURITE",
+          "ouvertA": "2026-10-02T13:00:00Z",
+          "resolu": true
+        }
+      }
+    ]
+  },
+  "aucun": {
+    "total": 4,
+    "retenus": 0,
+    "lignes": []
+  },
+  "csv": "code,nom,etat,licences_utilisees,plafond_de_licences,seuil_d_alerte,licences_en_alerte,modules_actifs,administrateurs_actifs,dernier_incident,categorie_du_dernier_incident,dernier_incident_ouvert_a,dernier_incident_resolu\r\nSQ-CN,Capitale-Nationale,ACTIF,18,20,90,true,rapports;telesuivi,2,SOU-2026-000042,INCIDENT,2026-11-30T14:00:00Z,false\r\n",
+  "refusRecherche": {
+    "type": "about:blank",
+    "title": "Règle métier",
+    "status": 422,
+    "detail": "La recherche compte 100 caractères au plus."
+  }
+}

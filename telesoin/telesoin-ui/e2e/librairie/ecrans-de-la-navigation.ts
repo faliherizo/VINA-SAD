@@ -121,6 +121,14 @@ export const ECRANS: readonly Ecran[] = [
     rangees: [{ conteneur: '.choix', enfants: '.champ' }],
   },
   {
+    // Devis 13.8, 13.2 (US-587, ADR-0190) — vue d'ensemble des établissements, filtres et export.
+    nom: 'Vue d’ensemble des établissements',
+    compte: 'exploitation' as const,
+    chemin: '/exploitation/vue-d-ensemble',
+    pret: 'table',
+    rangees: [{ conteneur: '.choix', enfants: '.champ' }],
+  },
+  {
     nom: "Comptes de l'établissement",
     compte: 'administration' as const,
     chemin: '/administration',

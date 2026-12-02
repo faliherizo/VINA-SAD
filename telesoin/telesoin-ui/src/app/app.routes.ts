@@ -916,6 +916,14 @@ const declarees: Routes = [
       import('./fonctionnalites/exploitation/journal-exploitation').then((module) => module.JournalExploitation),
   },
   {
+    // Devis 13.8, 13.2 — vue d'ensemble des établissements pour l'exploitation, filtres et export (ADR-0190).
+    path: 'exploitation/vue-d-ensemble',
+    title: 'Vue d’ensemble des établissements — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/exploitation/vue-d-ensemble').then((module) => module.VueDEnsemble),
+  },
+  {
     // Devis 14.2, 13.8 — file du soutien de la plateforme : qualifier, prendre en charge, résoudre (ADR-0105).
     path: 'exploitation/billetterie',
     title: 'Billetterie du soutien — VINA TÉLÉSOIN',

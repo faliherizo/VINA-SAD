@@ -522,6 +522,13 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         precision: 'Inscrire, suspendre et réactiver les locataires',
       },
       {
+        // Devis 13.8, 13.2 (US-587, ADR-0190).
+        libelle: 'Vue d’ensemble des établissements',
+        chemin: '/exploitation/vue-d-ensemble',
+        roles: ['ROLE_TS_SUPER_ADMIN'],
+        precision: 'État, licences, modules, administrateurs et dernier incident de chacun',
+      },
+      {
         libelle: 'Modèles de paramétrage',
         chemin: '/exploitation/modeles-de-parametrage',
         roles: ['ROLE_TS_SUPER_ADMIN'],
