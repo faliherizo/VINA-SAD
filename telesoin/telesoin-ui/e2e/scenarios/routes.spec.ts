@@ -61,7 +61,8 @@ test.describe('Routes de l’équipe (lot H)', () => {
     await expect(tableau).toContainText('12, rue des Érables');
     await expect(tableau, 'critère 3.5 : la consigne suit la visite').toContainText('Attention — consignes de sécurité en vigueur');
     await expect(tableau).toContainText('Risque au domicile : Chien non attaché : sonner et attendre');
-    await expect(page.getByRole('img', { name: /Schéma des routes/ })).toBeVisible();
+    // Depuis US-576 (maquette E11), la carte suit la liste ordonnée et se nomme par ce qu'elle montre.
+    await expect(page.getByRole('img', { name: /^Carte de \d+ route\(s\) de l'équipe/ })).toBeVisible();
     await expect(page.getByRole('list', { name: 'Interventions non affectées' })).toContainText('n\'a pas pu être localisée');
     await verifierLEtat(page, 'Routes — plan optimisé');
 
@@ -111,6 +112,8 @@ test.describe('Routes de l’équipe (lot H)', () => {
     await page.goto('/routes');
     await page.getByRole('button', { name: 'Optimiser les routes' }).click();
     await expect(page.getByText(/Version 1 — Optimisation/)).toBeVisible();
+    // Depuis US-576 (maquette E11), la comparaison au réalisé vit sous la bascule « Route exécutée ».
+    await page.getByRole('button', { name: 'Route exécutée', exact: true }).click();
     await page.getByRole('button', { name: 'Comparer au réalisé' }).click();
     const tableau = page.getByRole('table', { name: 'Route exécutée de inf.tremblay' });
     await expect(tableau).toContainText('Arrivée en retard');

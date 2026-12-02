@@ -66,24 +66,18 @@ test.describe('Dossier de santé sous les règles de consignation (critère 4.1,
     await ouvrir(page, 'intervenant', SANTE, {
       voletsPermis: { problemes: false, allergies: true, medication: false, consultations: true },
     });
+    // Depuis US-571, les volets se suivent en sections nommées par leur titre, et non plus en onglets.
+    const volet = (titre: string) => page.getByRole('region', { name: titre, exact: true });
 
-    await expect(page.getByText('Maladie pulmonaire obstructive chronique')).toBeVisible();
+    await expect(volet('Problèmes de santé').getByText('Maladie pulmonaire obstructive chronique')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Consigner un problème' })).toHaveCount(0);
-    await verifierLEtat(page, 'Dossier de santé — problèmes en lecture seule');
-
-    await page.getByRole('tab', { name: /Allergies/ }).click();
-    await expect(page.getByRole('button', { name: 'Consigner une allergie' })).toBeVisible();
-    await verifierLEtat(page, 'Dossier de santé — allergies permises');
-
-    await page.getByRole('tab', { name: /Médication/ }).click();
-    // Aussi lu à la carte de la médication en SAD (ADR-0176) : le premier est celui du volet.
-    await expect(page.getByText('Tiotropium 18 µg, inhalateur').first()).toBeVisible();
+    await expect(volet('Allergies et intolérances').getByRole('button', { name: 'Consigner une allergie' }))
+      .toBeVisible();
+    const medication = volet('Profil médicamenteux');
+    await expect(medication.getByText('Tiotropium 18 µg, inhalateur').first()).toBeVisible();
     await expect(page.getByRole('button', { name: 'Consigner un médicament' })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: /Arrêter/ })).toHaveCount(0);
-    await verifierLEtat(page, 'Dossier de santé — médication en lecture seule');
-
-    await page.getByRole('tab', { name: /Consultations/ }).click();
-    await expect(page.getByRole('button', { name: 'Consigner une consultation' })).toBeVisible();
-    await verifierLEtat(page, 'Dossier de santé — consultations permises');
+    await expect(medication.getByRole('button', { name: /Arrêter/ })).toHaveCount(0);
+    await expect(volet('Consultations').getByRole('button', { name: 'Consigner une consultation' })).toBeVisible();
+    await verifierLEtat(page, 'Dossier de santé — volets permis et volets en lecture seule');
   });
 });

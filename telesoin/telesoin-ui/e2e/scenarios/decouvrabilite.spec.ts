@@ -28,8 +28,12 @@ test.describe("L'usagère trouve son suivi", () => {
     // L'accueil ne lui offrait rien : elle arrivait sur une page vide de toute proposition.
     await expect(page.getByRole('link', { name: /Mon suivi/ })).toBeVisible();
 
-    await page.getByRole('button', { name: /^Mon suivi/ }).click();
-    await expect(page.getByRole('link', { name: 'Mon suivi' }).last()).toBeVisible();
+    // Depuis la refonte (US-568), son accueil est son espace même; l'entrée « Accueil » du rail l'y ramène de partout.
+    await expect(page).toHaveURL(/\/mon-espace\//);
+    await page.goto('/nouveautes');
+    await page.getByRole('navigation', { name: 'Navigation principale' })
+      .getByRole('link', { name: 'Accueil', exact: true }).click();
+    await expect(page).toHaveURL(/\/mon-espace\//);
   });
 
   test('« /mon-suivi » ouvre son espace sans qu’elle connaisse son identifiant', async ({ page }) => {
@@ -58,7 +62,8 @@ test.describe("L'usagère trouve son suivi", () => {
 
     // Refusée par la garde de rôle : l'adresse ne doit pas non plus lui être proposée au menu.
     await expect(page).not.toHaveURL(/mon-suivi/);
-    await expect(page.getByRole('button', { name: /^Mon suivi/ })).toHaveCount(0);
+    await expect(page.getByRole('navigation', { name: 'Navigation principale' })
+      .getByRole('link', { name: 'Mon suivi', exact: true })).toHaveCount(0);
   });
 });
 
@@ -68,9 +73,9 @@ test.describe('Le proche aidant trouve les personnes qu’il accompagne', () => 
     await simulerLApi(page);
     await page.goto('/accueil');
 
-    await page.getByRole('button', { name: /^Mon suivi/ }).click();
     await expect(
-      page.getByRole('link', { name: /Les personnes que j’accompagne/ }).last(),
+      page.getByRole('navigation', { name: 'Navigation principale' })
+        .getByRole('link', { name: /Les personnes que j’accompagne/ }),
     ).toBeVisible();
   });
 });

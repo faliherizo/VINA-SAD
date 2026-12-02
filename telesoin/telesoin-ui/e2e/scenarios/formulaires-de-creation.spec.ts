@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { Page, expect, test } from '@playwright/test';
 
 import { verifierLAccessibilite } from '../librairie/accessibilite';
 import { DONNEES, simulerLApi } from '../librairie/api-simulee';
@@ -17,6 +17,12 @@ import { seConnecter } from '../librairie/connexion';
  */
 
 const USAGER = '11111111-1111-4111-8111-111111111111';
+
+/**
+ * Le champ « Usager » du formulaire, désigné par son rôle : depuis la refonte (US-568), la barre supérieure porte
+ * aussi une recherche d'usager, que le seul libellé ne distingue pas.
+ */
+const champUsager = (page: Page) => page.getByRole('searchbox', { name: /^Usager/ });
 
 test.describe('Ouvrir une tâche', () => {
   test.beforeEach(async ({ page }) => {
@@ -42,7 +48,7 @@ test.describe('Ouvrir une tâche', () => {
   });
 
   test('trouve un usager de la cohorte et le retient', async ({ page }) => {
-    await page.getByLabel('Usager').fill('11111111');
+    await champUsager(page).fill('11111111');
 
     const resultats = page.getByRole('list', { name: 'Usagers trouvés' });
     await expect(resultats).toBeVisible();
@@ -64,7 +70,7 @@ test.describe('Ouvrir une tâche', () => {
       }
     });
 
-    await page.getByLabel('Usager').fill('11111111');
+    await champUsager(page).fill('11111111');
     await page.getByRole('list', { name: 'Usagers trouvés' }).getByRole('button').first().click();
     await page.getByLabel("Ce qu'il y a à faire").fill('Rappeler pour la tension');
     await page.getByLabel('Échéance').fill('2026-09-01');
@@ -79,12 +85,12 @@ test.describe('Ouvrir une tâche', () => {
   });
 
   test('permet de revenir sur le choix', async ({ page }) => {
-    await page.getByLabel('Usager').fill('11111111');
+    await champUsager(page).fill('11111111');
     await page.getByRole('list', { name: 'Usagers trouvés' }).getByRole('button').first().click();
 
     await page.getByRole('button', { name: 'Changer', exact: true }).click();
 
-    await expect(page.getByLabel('Usager')).toBeVisible();
+    await expect(champUsager(page)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Ouvrir la tâche' })).toBeDisabled();
   });
 
@@ -92,13 +98,13 @@ test.describe('Ouvrir une tâche', () => {
     await simulerLApi(page, { cohorte: { elements: [], numeroPage: 0, taillePage: 10, total: 0 } });
     await page.reload();
     await page.getByRole('button', { name: 'Ouvrir une tâche', exact: true }).click();
-    await page.getByLabel('Usager').fill('zzz');
+    await champUsager(page).fill('zzz');
 
     await expect(page.getByText(/Aucun usager suivi ne correspond/)).toBeVisible();
   });
 
   test('offre des cibles confortables sur les résultats', async ({ page }) => {
-    await page.getByLabel('Usager').fill('11111111');
+    await champUsager(page).fill('11111111');
     const boite = await page
       .getByRole('list', { name: 'Usagers trouvés' })
       .getByRole('button')
@@ -109,7 +115,7 @@ test.describe('Ouvrir une tâche', () => {
   });
 
   test("respecte l'accessibilité WCAG 2.1 AA", async ({ page }) => {
-    await page.getByLabel('Usager').fill('11111111');
+    await champUsager(page).fill('11111111');
     await expect(page.getByRole('list', { name: 'Usagers trouvés' })).toBeVisible();
 
     await verifierLAccessibilite(page, 'Ouverture d’une tâche');

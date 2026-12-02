@@ -73,7 +73,8 @@ test.describe("Console d'essai", () => {
     await page.goto('/accueil');
 
     const navigation = page.getByRole('navigation', { name: 'Navigation principale' });
-    await navigation.getByRole('button', { name: /Équipement/ }).click();
+    // Depuis la refonte (US-568), l'équipement est rangé sous la rubrique « Administration ».
+    await navigation.getByRole('link', { name: 'Administration', exact: true }).click();
     await navigation.getByRole('link', { name: "Console d'essai" }).click();
 
     await expect(page).toHaveURL(/\/console-objets/);

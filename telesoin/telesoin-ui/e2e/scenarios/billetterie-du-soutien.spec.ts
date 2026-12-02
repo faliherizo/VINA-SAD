@@ -226,9 +226,9 @@ test.describe('Billetterie du soutien (critères 14.1, 14.2, 13.8)', () => {
     await simulerLApi(page);
     await simulerLaBilletterie(page);
     await page.goto('/tableau-bord');
-    const navigation = page.getByRole('navigation', { name: 'Navigation principale' });
-    await navigation.getByRole('button', { name: /^À propos/ }).click();
-    await navigation.getByRole('link', { name: /Demandes de soutien/ }).click();
+    // Depuis la refonte (US-568), « À propos » est rangé au panneau du compte, ouvert depuis la barre supérieure.
+    await page.getByRole('button', { name: /Votre compte/ }).click();
+    await page.getByRole('region', { name: 'Votre compte' }).getByRole('link', { name: /Demandes de soutien/ }).click();
     await expect(page).toHaveURL(/\/demandes-de-soutien$/);
     await expect(page.getByRole('heading', { name: 'Demandes de soutien', level: 1 })).toBeVisible();
     const mesDemandes = page.getByRole('region', { name: 'Mes demandes' });
@@ -266,7 +266,7 @@ test.describe('Billetterie du soutien (critères 14.1, 14.2, 13.8)', () => {
     await simulerLaBilletterie(page);
     await page.goto('/exploitation');
     const navigation = page.getByRole('navigation', { name: 'Navigation principale' });
-    await navigation.getByRole('button', { name: /^Administration/ }).click();
+    await navigation.getByRole('link', { name: 'Administration', exact: true }).click();
     await navigation.getByRole('link', { name: /Billetterie du soutien/ }).click();
     await expect(page).toHaveURL(/\/exploitation\/billetterie$/);
     await expect(page.getByRole('heading', { name: 'Billetterie du soutien', level: 1 })).toBeVisible();

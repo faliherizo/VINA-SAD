@@ -50,7 +50,11 @@ test.describe('Factures des prestataires (lot G2)', () => {
     await seConnecter(page, 'pilote');
     await simulerLApi(page);
     await page.goto('/factures-des-prestataires');
-    await expect(page.getByRole('heading', { name: 'Factures des prestataires', level: 1 })).toBeVisible();
+    // Depuis US-577, les factures sont une vue de la page « Services rendus », à laquelle l'ancienne adresse mène.
+    await expect(page).toHaveURL(/\/services-rendus\/factures-des-prestataires$/);
+    await expect(page.getByRole('heading', { name: 'Services rendus', level: 1 })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Vues de la page Services rendus' })
+      .getByRole('link', { name: 'Factures des prestataires' })).toHaveAttribute('aria-current', 'page');
     await page.getByLabel('Prestataire', { exact: true }).selectOption({ label: 'EÉSAD de la Côte' });
     await expect(page.getByText(/40,00\s\$ par heure/)).toBeVisible();
     await verifierLEtat(page, 'Factures — prestataire choisi');

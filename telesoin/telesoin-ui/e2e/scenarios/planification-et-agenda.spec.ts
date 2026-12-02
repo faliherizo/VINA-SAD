@@ -42,6 +42,14 @@ async function ouvrir(page: Page, compte: NomDeCompte): Promise<void> {
   await page.goto('/agenda');
 }
 
+/*
+ * Depuis US-575 (maquette E09), l'agenda est une grille de blocs; les gestes sur une occurrence — assigner, déplacer,
+ * annuler — se font dans le panneau de l'occurrence choisie, inséré dans le flux.
+ */
+const panneau = (page: Page) => page.locator('ts-occurrence-choisie');
+const gestes = (page: Page) => panneau(page).getByRole('group', { name: 'Gestes sur l’occurrence' });
+const assignation = (page: Page) => panneau(page).getByRole('form', { name: 'Assigner des intervenants' });
+
 /** Les messages de la coquille sont éprouvés par leurs propres scénarios : on les ferme avant de mesurer. */
 async function fermerLesMessages(page: Page): Promise<void> {
   const fermer = page.getByRole('button', { name: 'Fermer le message' });
@@ -70,15 +78,19 @@ test.describe('Agenda de l’intervenante (critère 5.8)', () => {
     await ouvrir(page, 'intervenant');
     const mardi = page.getByRole('list', { name: 'Interventions, Mardi 24 novembre 2026' });
     await expect(mardi.getByRole('listitem')).toHaveCount(1);
-    await expect(mardi).toContainText('09:00–09:45 · Visite à domicile');
-    await expect(mardi).toContainText('Boucher, Sophie');
-    await expect(mardi).toContainText('Prévue');
+    const visite = mardi.getByRole('button');
+    await expect(visite).toHaveAccessibleName(/09:00 à 09:45/);
+    await expect(visite).toContainText('Visite à domicile');
+    await expect(visite).toContainText('Boucher, Sophie');
     await expect(page.getByRole('button', { name: 'Planifier une intervention' })).toHaveCount(0);
     await verifierLEtat(page, 'Agenda — intervenante, semaine');
 
-    await page.getByLabel('Affichage').selectOption('JOUR');
+    await page.getByRole('button', { name: 'Jour', exact: true }).click();
     await page.getByRole('button', { name: 'Suivant' }).click();
-    await expect(page.getByText('Du 2026-11-24 au 2026-11-24', { exact: false })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Mardi 24 novembre 2026' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Lundi 23 novembre 2026' })).toHaveCount(0);
+    await mardi.getByRole('button').click();
+    await expect(panneau(page)).toContainText('Prévue');
   });
 });
 
@@ -92,11 +104,12 @@ test.describe('Planification et assignation (critères 5.2 et 5.3)', () => {
       const mardi = page.getByRole('list', { name: 'Interventions, Mardi 24 novembre 2026' });
       await expect(mardi.getByRole('listitem')).toHaveCount(2);
       await expect(mardi).toContainText('Rencontre interprofessionnelle');
-      await expect(mardi).toContainText('participants : À assigner');
+      await expect(mardi).toContainText('Non assignée');
       await verifierLEtat(page, 'Agenda — équipe');
 
       await page.getByRole('button', { name: 'Planifier une intervention' }).click();
       await verifierLEtat(page, 'Agenda — planification ouverte');
+      const planification = page.getByRole('form', { name: 'Planifier une intervention' });
       await page.getByLabel('Équipe responsable').selectOption(EQUIPE_DE_PLANIFICATION);
       await page.getByLabel('Mode', { exact: true }).selectOption({ label: 'Téléconsultation' });
       await page.getByLabel('Service', { exact: true }).selectOption({ label: 'Soins infirmiers' });
@@ -107,43 +120,45 @@ test.describe('Planification et assignation (critères 5.2 et 5.3)', () => {
       await page.getByLabel('Nombre d\'occurrences').fill('2');
       await page.getByRole('checkbox', { name: 'Mercredi' }).check();
       await verifierLEtat(page, 'Agenda — récurrence hebdomadaire');
-      await page.getByRole('button', { name: 'Planifier', exact: true }).click();
+      await planification.getByRole('button', { name: 'Planifier', exact: true }).click();
       const mercredi = page.getByRole('list', { name: 'Interventions, Mercredi 25 novembre 2026' });
       await expect(mercredi).toContainText('Téléconsultation');
 
-      const rencontre = mardi.getByRole('listitem').filter({ hasText: 'Rencontre interprofessionnelle' });
-      await rencontre.getByRole('button', { name: 'Assigner' }).click();
+      await mardi.getByRole('button').filter({ hasText: 'Rencontre interprofessionnelle' }).click();
+      await gestes(page).getByRole('button', { name: 'Assigner' }).click();
       await verifierLEtat(page, 'Agenda — assignation ouverte');
-      await rencontre.getByRole('checkbox', { name: SANS_HORAIRE }).check();
-      await rencontre.getByRole('button', { name: 'Assigner', exact: true }).last().click();
-      await expect(rencontre.getByRole('alert')).toContainText('Assignation bloquée');
-      await expect(rencontre.getByRole('alert')).toContainText('Compétence ou qualification manquante');
+      await assignation(page).getByRole('checkbox', { name: SANS_HORAIRE }).check();
+      await assignation(page).getByRole('button', { name: 'Assigner', exact: true }).click();
+      await expect(assignation(page).getByRole('alert')).toContainText('Assignation bloquée');
+      await expect(assignation(page).getByRole('alert')).toContainText('Compétence ou qualification manquante');
       await verifierLEtat(page, 'Agenda — conflit bloquant affiché');
 
-      const visite = mardi.getByRole('listitem').filter({ hasText: 'Visite à domicile' });
-      await visite.getByRole('button', { name: 'Assigner' }).click();
-      await visite.getByRole('checkbox', { name: SANS_HORAIRE }).check();
-      await visite.getByRole('button', { name: 'Assigner', exact: true }).last().click();
-      await expect(visite.getByRole('alert')).toContainText('Avertissements : acceptez-les en donnant un motif.');
-      await expect(visite.getByRole('alert')).toContainText('Hors de sa disponibilité');
+      await mardi.getByRole('button').filter({ hasText: 'Visite à domicile' }).click();
+      await gestes(page).getByRole('button', { name: 'Assigner' }).click();
+      await assignation(page).getByRole('checkbox', { name: SANS_HORAIRE }).check();
+      await assignation(page).getByRole('button', { name: 'Assigner', exact: true }).click();
+      await expect(assignation(page).getByRole('alert')).toContainText('Avertissements : acceptez-les en donnant un motif.');
+      await expect(assignation(page).getByRole('alert')).toContainText('Hors de sa disponibilité');
       await verifierLEtat(page, 'Agenda — avertissement affiché');
-      await visite.getByLabel('Motif d\'acceptation').fill('Remplacement de dernière minute');
-      await visite.getByRole('button', { name: 'Accepter et assigner' }).click();
-      await expect(visite).toContainText(`participants : inf.tremblay, ${SANS_HORAIRE}`);
-      await expect(visite).toContainText('motif : Remplacement de dernière minute');
+      await assignation(page).getByLabel('Motif d\'acceptation').fill('Remplacement de dernière minute');
+      await assignation(page).getByRole('button', { name: 'Accepter et assigner' }).click();
+      await expect(panneau(page)).toContainText(`inf.tremblay, ${SANS_HORAIRE}`);
+      await expect(panneau(page)).toContainText('motif : Remplacement de dernière minute');
 
-      await visite.getByRole('button', { name: 'Déplacer' }).click();
+      await gestes(page).getByRole('button', { name: 'Déplacer' }).click();
       await verifierLEtat(page, 'Agenda — déplacement ouvert');
-      await visite.getByLabel('Nouveau début').fill('2026-11-24T10:30');
-      await visite.getByRole('button', { name: 'Déplacer', exact: true }).last().click();
-      await expect(mardi).toContainText('10:30–11:15 · Visite à domicile');
-      await expect(mardi).toContainText('Déplacée');
+      const deplacement = panneau(page).getByRole('form', { name: 'Déplacer l\'occurrence' });
+      await deplacement.getByLabel('Nouveau début').fill('2026-11-24T10:30');
+      await deplacement.getByRole('button', { name: 'Déplacer', exact: true }).click();
+      const visite = mardi.getByRole('button').filter({ hasText: 'Visite à domicile' });
+      await expect(visite).toHaveAccessibleName(/10:30 à 11:15/);
+      await expect(visite).toContainText('Déplacée');
 
-      const deplacee = mardi.getByRole('listitem').filter({ hasText: 'Visite à domicile' });
-      await deplacee.getByRole('button', { name: 'Annuler', exact: true }).click();
+      await gestes(page).getByRole('button', { name: 'Annuler' }).click();
       await verifierLEtat(page, 'Agenda — annulation ouverte');
-      await deplacee.getByLabel('Motif de l\'annulation').fill('Usagère hospitalisée');
-      await deplacee.getByRole('button', { name: 'Annuler l\'occurrence' }).click();
+      const annulation = panneau(page).getByRole('form', { name: 'Annuler l\'occurrence' });
+      await annulation.getByLabel('Motif de l\'annulation').fill('Usagère hospitalisée');
+      await annulation.getByRole('button', { name: 'Annuler l\'occurrence' }).click();
       await expect(mardi).toContainText('Annulée : Usagère hospitalisée');
     });
 
@@ -170,20 +185,22 @@ test.describe('Consigne qui exige deux intervenants (critère 3.5)', () => {
     await page.getByLabel('Agenda de').selectOption('equipe');
     await page.getByRole('combobox', { name: 'Équipe', exact: true }).selectOption(EQUIPE_DE_PLANIFICATION);
     const jeudi = page.getByRole('list', { name: 'Interventions, Jeudi 26 novembre 2026' });
-    const visite = jeudi.getByRole('listitem').filter({ hasText: USAGER_A_DEUX.nom });
-    await expect(visite).toContainText(CONSIGNE_A_DEUX.categorie);
-    await visite.getByRole('button', { name: 'Assigner' }).click();
-    await visite.getByRole('checkbox', { name: 'inf.tremblay' }).check();
-    await visite.getByRole('button', { name: 'Assigner', exact: true }).last().click();
-    const refus = visite.getByRole('alert');
+    const visite = jeudi.getByRole('button').filter({ hasText: USAGER_A_DEUX.nom });
+    await expect(visite).toContainText('Consigne de sécurité');
+    await visite.click();
+    await expect(panneau(page)).toContainText(CONSIGNE_A_DEUX.categorie);
+    await gestes(page).getByRole('button', { name: 'Assigner' }).click();
+    await assignation(page).getByRole('checkbox', { name: 'inf.tremblay' }).check();
+    await assignation(page).getByRole('button', { name: 'Assigner', exact: true }).click();
+    const refus = assignation(page).getByRole('alert');
     await expect(refus).toContainText('Assignation bloquée');
     await expect(refus).toContainText('Une consigne de sécurité exige deux intervenants');
     await expect(refus).toContainText(`${CONSIGNE_A_DEUX.categorie} : ${CONSIGNE_A_DEUX.texte}`);
     await verifierLEtat(page, 'Agenda — consigne à deux, assignation d’un seul bloquée');
 
-    await visite.getByRole('checkbox', { name: 'pilote.clinique' }).check();
-    await visite.getByRole('button', { name: 'Assigner', exact: true }).last().click();
-    await expect(visite).toContainText('participants : inf.tremblay, pilote.clinique');
+    await assignation(page).getByRole('checkbox', { name: 'pilote.clinique' }).check();
+    await assignation(page).getByRole('button', { name: 'Assigner', exact: true }).click();
+    await expect(panneau(page)).toContainText('inf.tremblay, pilote.clinique');
     await verifierLEtat(page, 'Agenda — consigne à deux, assignée à deux');
   });
 

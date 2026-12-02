@@ -36,7 +36,7 @@ async function ouvrir(page: Page, compte: NomDeCompte): Promise<Transfert[]> {
     transferts.push(route.request().postDataJSON() as Transfert);
     await route.fulfill({ status: 204 });
   });
-  await page.goto(`/usagers/${donnees.usager}`);
+  await page.goto(`/usagers/${donnees.usager}/notes-et-formulaires`);
   return transferts;
 }
 

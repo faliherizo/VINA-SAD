@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { Page, expect, test } from '@playwright/test';
 
 import { verifierLAccessibilite } from '../librairie/accessibilite';
 import { simulerLApi } from '../librairie/api-simulee';
@@ -22,6 +22,13 @@ const USAGER = '11111111-1111-4111-8111-111111111111';
  * </ul>
  */
 
+/**
+ * Depuis US-571 (ADR-0181, note 4), les volets ne sont plus des onglets : ils se suivent en sections nommées par
+ * leur titre, désignées par des liens d'ancrage. Chaque vérification vise donc la section de son volet — le bandeau
+ * de l'usager reprend les allergies et les problèmes actifs, et la chronologie redit les titres.
+ */
+const volet = (page: Page, titre: string) => page.getByRole('region', { name: titre, exact: true });
+
 test.describe('Dossier de santé', () => {
   test('sert les cinq volets, la criticité toujours écrite en toutes lettres', async ({ page }) => {
     await seConnecter(page, 'intervenant');
@@ -30,48 +37,46 @@ test.describe('Dossier de santé', () => {
 
     // Le bandeau d'alerte remonte les allergies graves avant tout le reste : c'est l'information
     // dont l'omission coûte le plus cher.
-    await expect(page.getByText('Pénicilline — Potentiellement fatale')).toBeVisible();
+    await expect(page.getByText('Pénicilline — Potentiellement fatale', { exact: true })).toBeVisible();
 
-    await expect(page.getByRole('tab', { name: /Problèmes/ })).toBeVisible();
-    await expect(page.getByText('Maladie pulmonaire obstructive chronique')).toBeVisible();
-    await expect(page.getByText('CIM-10 J44')).toBeVisible();
+    const problemes = volet(page, 'Problèmes de santé');
+    await expect(problemes.getByText('Maladie pulmonaire obstructive chronique')).toBeVisible();
+    await expect(problemes.getByText('CIM-10 J44')).toBeVisible();
 
-    await page.getByRole('tab', { name: /Allergies/ }).click();
+    const allergies = volet(page, 'Allergies et intolérances');
     // Le libellé, non la seule pastille : c'est le critère 1.4.1 de la WCAG.
-    await expect(page.getByText('Potentiellement fatale').first()).toBeVisible();
-    await expect(page.getByText('Œdème de Quincke en 2019.')).toBeVisible();
+    await expect(allergies.getByText('Potentiellement fatale').first()).toBeVisible();
+    await expect(allergies.getByText('Œdème de Quincke en 2019.')).toBeVisible();
 
-    await page.getByRole('tab', { name: /Médication/ }).click();
-    // Aussi lu à la carte de la médication en SAD (ADR-0176) : le premier est celui du volet.
-    await expect(page.getByText('Tiotropium 18 µg, inhalateur').first()).toBeVisible();
+    const medication = volet(page, 'Profil médicamenteux');
+    await expect(medication.getByText('Tiotropium 18 µg, inhalateur').first()).toBeVisible();
     // Un traitement arrêté conserve son motif : « pourquoi a-t-elle cessé son bêtabloquant ? »
     // est la question qui suit toute décompensation.
-    await expect(page.getByText('Bradycardie symptomatique à 44/min.')).toBeVisible();
+    await expect(medication.getByText('Bradycardie symptomatique à 44/min.')).toBeVisible();
 
-    await page.getByRole('tab', { name: /Consultations/ }).click();
-    await expect(page.getByText('Exacerbation légère ; expectorations claires, apyrétique.')).toBeVisible();
+    const consultations = volet(page, 'Consultations');
+    await expect(consultations.getByText('Exacerbation légère ; expectorations claires, apyrétique.')).toBeVisible();
     // Le contexte figé à la clôture : ce qui était su au moment de la décision.
-    await expect(page.getByText(/Ce qui était su au moment de la décision/)).toBeVisible();
-    await expect(page.getByText(/Pénicilline — potentiellement fatale/)).toBeVisible();
+    await expect(consultations.getByText(/Ce qui était su au moment de la décision/)).toBeVisible();
+    await expect(consultations.getByText(/Pénicilline — potentiellement fatale/)).toBeVisible();
   });
 
   test('distingue une consultation close d’une consultation en cours', async ({ page }) => {
     await seConnecter(page, 'intervenant');
     await simulerLApi(page);
     await page.goto(`/usagers/${USAGER}/sante`);
-    await page.getByRole('tab', { name: /Consultations/ }).click();
+    const consultations = volet(page, 'Consultations');
 
-    await expect(page.getByText('En cours')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Conclure' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Rectifier' })).toBeVisible();
+    await expect(consultations.getByText('En cours')).toBeVisible();
+    await expect(consultations.getByRole('button', { name: 'Conclure' })).toBeVisible();
+    await expect(consultations.getByRole('button', { name: 'Rectifier' })).toBeVisible();
   });
 
   test('la température exige sa voie de mesure, et l’écran le dit avant la saisie', async ({ page }) => {
     await seConnecter(page, 'intervenant');
     await simulerLApi(page);
     await page.goto(`/usagers/${USAGER}/sante`);
-    await page.getByRole('tab', { name: /Consultations/ }).click();
-    await page.getByRole('button', { name: 'Consigner une consultation' }).click();
+    await volet(page, 'Consultations').getByRole('button', { name: 'Consigner une consultation' }).click();
 
     await expect(
       page.getByText(/38,2 axillaire et rectal ne décrivent pas le même état/),
@@ -88,26 +93,26 @@ test.describe('Dossier de santé', () => {
     await page.goto(`/usagers/${USAGER}/sante`);
 
     // FONC-T03 : la criticité « exige la réaction » par son attribut, non par son code.
-    await page.getByRole('tab', { name: /Allergies/ }).click();
-    await page.getByRole('button', { name: 'Consigner une allergie' }).click();
-    await expect(page.getByLabel('Catégorie').locator('option')).toHaveText(['Médicament', 'Aliment', 'Environnement']);
-    await expect(page.getByLabel('Catégorie')).toHaveAccessibleDescription(/catégorie médicamenteuse/);
-    await expect(page.getByLabel('Criticité').locator('option')).toHaveText(['Légère', 'Modérée', 'Sévère', 'Potentiellement fatale']);
-    await expect(page.getByLabel('Réaction observée')).not.toHaveAttribute('required', '');
-    await page.getByLabel('Criticité').selectOption({ label: 'Potentiellement fatale' });
-    await expect(page.getByLabel('Réaction observée')).toHaveAttribute('required', '');
-    await expect(page.getByText(/Obligatoire pour cette criticité/)).toBeVisible();
+    const allergies = volet(page, 'Allergies et intolérances');
+    await allergies.getByRole('button', { name: 'Consigner une allergie' }).click();
+    await expect(allergies.getByLabel('Catégorie').locator('option')).toHaveText(['Médicament', 'Aliment', 'Environnement']);
+    await expect(allergies.getByLabel('Catégorie')).toHaveAccessibleDescription(/catégorie médicamenteuse/);
+    await expect(allergies.getByLabel('Criticité').locator('option')).toHaveText(['Légère', 'Modérée', 'Sévère', 'Potentiellement fatale']);
+    await expect(allergies.getByLabel('Réaction observée')).not.toHaveAttribute('required', '');
+    await allergies.getByLabel('Criticité').selectOption({ label: 'Potentiellement fatale' });
+    await expect(allergies.getByLabel('Réaction observée')).toHaveAttribute('required', '');
+    await expect(allergies.getByText(/Obligatoire pour cette criticité/)).toBeVisible();
     await verifierLAccessibilite(page);
 
     // La source « exige un prescripteur » par son attribut : le champ n'apparaît qu'alors.
-    await page.getByRole('tab', { name: /Médication/ }).click();
-    await page.getByRole('button', { name: 'Consigner un médicament' }).click();
-    await expect(page.getByLabel("Source de l'information").locator('option')).toHaveText(
+    const medication = volet(page, 'Profil médicamenteux');
+    await medication.getByRole('button', { name: 'Consigner un médicament' }).click();
+    await expect(medication.getByLabel("Source de l'information").locator('option')).toHaveText(
       ['Prescription', 'Déclaré par la personne', 'Relevé de pharmacie'],
     );
-    await expect(page.getByLabel('Prescripteur')).toBeVisible();
-    await page.getByLabel("Source de l'information").selectOption({ label: 'Déclaré par la personne' });
-    await expect(page.getByLabel('Prescripteur')).toHaveCount(0);
+    await expect(medication.getByLabel('Prescripteur')).toBeVisible();
+    await medication.getByLabel("Source de l'information").selectOption({ label: 'Déclaré par la personne' });
+    await expect(medication.getByLabel('Prescripteur')).toHaveCount(0);
     await verifierLAccessibilite(page);
   });
 
@@ -115,17 +120,17 @@ test.describe('Dossier de santé', () => {
     await seConnecter(page, 'intervenant');
     await simulerLApi(page);
     await page.goto(`/usagers/${USAGER}/sante`);
-    await page.getByRole('tab', { name: /Chronologie/ }).click();
+    const chronologie = volet(page, 'Chronologie de santé');
 
-    const entrees = page.locator('.entree');
+    const entrees = chronologie.locator('.entree');
     await expect(entrees.first()).toContainText("Appel de suivi");
     // La mesure prise le 15 et reçue le 17 porte les deux dates : c'est ce qui distingue
     // « l'événement a eu lieu le 15 » de « on l'a su le 17 ».
-    await expect(page.getByText(/consigné le/).first()).toBeVisible();
+    await expect(chronologie.getByText(/consigné le/).first()).toBeVisible();
 
-    await page.getByRole('button', { name: 'Mesures' }).click();
-    await expect(page.locator('.entree')).toHaveCount(1);
-    await expect(page.locator('.entree')).toContainText('Saturation en oxygène');
+    await chronologie.getByRole('button', { name: 'Mesures' }).click();
+    await expect(entrees).toHaveCount(1);
+    await expect(entrees).toContainText('Saturation en oxygène');
   });
 
   test('le pilotage clinique lit le dossier et n’y écrit rien', async ({ page }) => {
@@ -133,39 +138,35 @@ test.describe('Dossier de santé', () => {
     await simulerLApi(page);
     await page.goto(`/usagers/${USAGER}/sante`);
 
-    await expect(page.getByText('Maladie pulmonaire obstructive chronique')).toBeVisible();
+    await expect(volet(page, 'Problèmes de santé').getByText('Maladie pulmonaire obstructive chronique')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Consigner un problème' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Demander une lecture' })).toHaveCount(0);
   });
 
-  test('les onglets se parcourent entièrement au clavier', async ({ page }) => {
+  test('les volets se joignent entièrement au clavier', async ({ page }) => {
     await seConnecter(page, 'intervenant');
     await simulerLApi(page);
     await page.goto(`/usagers/${USAGER}/sante`);
+    const liens = page.getByRole('navigation', { name: 'Volets du dossier de santé' });
 
-    await page.getByRole('tab', { name: /Problèmes/ }).focus();
-    await page.keyboard.press('ArrowRight');
-    await expect(page.getByRole('tab', { name: /Allergies/ })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
-    await page.keyboard.press('End');
-    await expect(page.getByRole('tab', { name: /Chronologie/ })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
+    // Le lien d'ancrage, suivi au clavier, porte le focus sur le titre du volet : la tabulation suivante repart
+    // de là, et non du haut de la page.
+    await liens.getByRole('link', { name: 'Allergies', exact: true }).press('Enter');
+    await expect(page.getByRole('heading', { level: 2, name: 'Allergies et intolérances' })).toBeFocused();
+    await liens.getByRole('link', { name: 'Chronologie et mesures', exact: true }).press('Enter');
+    await expect(page.getByRole('heading', { level: 2, name: 'Chronologie de santé' })).toBeFocused();
   });
 
   test('respecte l’accessibilité, au repos et formulaire ouvert', async ({ page }) => {
     await seConnecter(page, 'intervenant');
     await simulerLApi(page);
     await page.goto(`/usagers/${USAGER}/sante`);
+    await expect(volet(page, 'Problèmes de santé')).toBeVisible();
     await verifierLAccessibilite(page);
 
     await page.getByRole('button', { name: 'Consigner un problème' }).click();
     await verifierLAccessibilite(page);
 
-    await page.getByRole('tab', { name: /Médication/ }).click();
     await page.getByRole('button', { name: 'Consigner un médicament' }).click();
     await verifierLAccessibilite(page);
   });
@@ -174,14 +175,13 @@ test.describe('Dossier de santé', () => {
     await seConnecter(page, 'intervenant');
     await simulerLApi(page);
     await page.goto(`/usagers/${USAGER}/sante`);
-    await page.getByRole('tab', { name: /Médication/ }).click();
     await page.getByRole('button', { name: 'Consigner un médicament' }).click();
 
     const champ = page.getByRole('combobox', { name: 'Médicament' });
     // Deux caractères ne proposent rien : en deçà, la liste est trop longue pour être lue, et on
     // finit par choisir la première ligne — le geste que l'autocomplétion devait éviter.
     await champ.fill('me');
-    await expect(page.getByRole('listbox')).toHaveCount(0);
+    await expect(page.getByRole('listbox', { name: 'Produits proposés' })).toHaveCount(0);
 
     await champ.fill('met');
     await expect(page.getByRole('listbox', { name: 'Produits proposés' })).toBeVisible();

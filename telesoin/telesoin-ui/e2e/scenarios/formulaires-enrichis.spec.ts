@@ -29,7 +29,7 @@ const LARGEURS = [
   { nom: 'grand écran', largeur: 1680, hauteur: 1050 },
 ] as const;
 
-const DOSSIER = `/usagers/${USAGER_DES_FORMULAIRES}`;
+const DOSSIER = `/usagers/${USAGER_DES_FORMULAIRES}/notes-et-formulaires`;
 
 async function ouvrir(page: Page, compte: NomDeCompte, chemin: string): Promise<void> {
   await seConnecter(page, compte);

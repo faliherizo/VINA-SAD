@@ -200,7 +200,7 @@ test.describe('Portail du partenaire (critères 8.2, 8.4 à 8.6)', () => {
 
   test('le portail reste fermé à qui n’est pas partenaire : l’écran n’est pas offert', async ({ page }) => {
     await ouvrir(page, 'intervenant', '/portail-partenaire');
-    await expect(page.getByRole('heading', { name: 'Bonjour' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /^Ma journée/, level: 1 })).toBeVisible();
     await expect(page.getByRole('heading', { name: /Portail partenaire/ })).toHaveCount(0);
     await verifierLEtat(page, 'Portail — non offert');
   });

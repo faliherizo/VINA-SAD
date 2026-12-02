@@ -10,7 +10,7 @@ test.describe('Dossier de télésuivi', () => {
   test.beforeEach(async ({ page }) => {
     await seConnecter(page, 'intervenant');
     await simulerLApi(page);
-    await page.goto(`/usagers/${USAGER}`);
+    await page.goto(`/usagers/${USAGER}/notes-et-formulaires`);
   });
 
   test("présente le protocole, l'état du suivi et sa durée", async ({ page }) => {
@@ -54,10 +54,13 @@ test.describe('Dossier de télésuivi', () => {
     await expect(tendance.locator('svg')).toHaveAttribute('aria-label', /5 mesure\(s\)/);
   });
 
-  test('revient au tableau de bord par le fil d’Ariane', async ({ page }) => {
-    await page.getByRole('link', { name: 'Tableau de bord' }).first().click();
+  test('remonte à la rubrique « Usagers » par le fil d’Ariane', async ({ page }) => {
+    // Depuis la refonte (US-568), le fil d'Ariane part de la rubrique du rail où l'espace de l'usager est rangé.
+    const fil = page.getByRole('navigation', { name: 'Fil d’Ariane' });
+    await fil.getByRole('link', { name: 'Usagers', exact: true }).click();
 
-    await expect(page).toHaveURL(/\/tableau-bord/);
+    await expect(page).toHaveURL(/\/rubriques\/usagers$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Usagers' })).toBeVisible();
   });
 
   test("respecte l'accessibilité WCAG 2.1 AA", async ({ page }) => {

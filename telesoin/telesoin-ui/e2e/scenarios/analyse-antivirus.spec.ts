@@ -56,7 +56,7 @@ test.describe('Analyse antivirus des pièces jointes (critère 3.7, ADR-0094)', 
     test.slow();
     await seConnecter(page, 'intervenant');
     await simulerLApi(page);
-    await page.goto(`/usagers/${USAGER}/sante`);
+    await page.goto(`/usagers/${USAGER}/documents`);
     const section = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Pièces jointes' }) });
     await expect(section).toContainText('analysé par l\'antivirus');
 

@@ -30,10 +30,10 @@ const LARGEURS = [
 /** Le gabarit de départ tel que le dépôt le livre (telesoin/gabarits-de-plan), lu depuis la racine de l'interface. */
 const FICHIER = resolve(process.cwd(), donnees.fichier);
 
-async function ouvrir(page: Page, compte: NomDeCompte): Promise<void> {
+async function ouvrir(page: Page, compte: NomDeCompte, adresse = '/plans-d-intervention'): Promise<void> {
   await seConnecter(page, compte);
   await simulerLApi(page);
-  await page.goto('/plans-d-intervention');
+  await page.goto(adresse);
 }
 
 async function verifierLEtat(page: Page, ecran: string, cibleMinimale = 44): Promise<void> {
@@ -60,7 +60,8 @@ async function adopterLePti(page: Page): Promise<void> {
 
 test.describe('Gabarits de plan (critère 4.2, ADR-0142)', () => {
   test('le pilotage importe le gabarit de départ du PTI après l’aperçu, puis l’active pour le PTI', async ({ page }) => {
-    await ouvrir(page, 'pilote');
+    // Depuis US-579, les gabarits de plan sont rangés au paramétrage de l'administration.
+    await ouvrir(page, 'pilote', '/parametrage/types-de-plan');
     const gabarits = page.getByRole('region', { name: 'Gabarits de plan' });
     await expect(gabarits).toContainText('Aucun gabarit importé : chaque type de plan est en forme libre.');
     await verifierLEtat(page, 'Gabarits — rien de semé');

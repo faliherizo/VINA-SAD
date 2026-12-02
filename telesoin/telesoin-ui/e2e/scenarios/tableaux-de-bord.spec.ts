@@ -143,6 +143,8 @@ test.describe('Tableaux de bord graphiques (critère 11.3, US-530)', () => {
     // Contraste calculé des éléments graphiques, thème clair puis sombre.
     expect(await contrasteMinimal(page)).toBeGreaterThanOrEqual(3);
     await page.evaluate(() => { document.documentElement.dataset['theme'] = 'sombre'; });
+    // Les boutons passent au thème sombre par une transition de 140 ms : on mesure les couleurs d'arrivée.
+    await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
     expect(await contrasteMinimal(page)).toBeGreaterThanOrEqual(3);
     await verifierLAccessibilite(page, 'Tableaux de bord — thème sombre');
     await page.evaluate(() => { document.documentElement.dataset['theme'] = 'clair'; });

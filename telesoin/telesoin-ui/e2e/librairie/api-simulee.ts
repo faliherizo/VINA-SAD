@@ -749,7 +749,7 @@ const FONCTIONNALITES_DECLAREES: readonly string[] = [
  * par permission (rôle personnalisé).
  */
 const ECRANS_WEB: readonly string[] = [
-  '/mon-suivi', '/mes-acces', '/messagerie', '/tableau-bord', '/cohorte', '/registre-usagers',
+  '/mon-suivi', '/mes-acces', '/messagerie', '/echanges', '/tableau-bord', '/cohorte', '/registre-usagers',
   '/interpretations', '/taches', '/protocoles', '/horaire-des-rappels', '/organisation',
   '/questionnaires', '/parc', '/objets-connectes', '/integration', '/console-objets',
   '/utilisation', '/rapports', '/extraction', '/administration', '/journal', '/parametres', '/cycles-de-vie', '/donnees', '/gouvernance-ia', '/evenements-de-securite', '/roles', '/referentiels', '/exploitation',

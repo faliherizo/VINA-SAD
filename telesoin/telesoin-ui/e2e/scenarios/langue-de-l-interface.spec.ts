@@ -74,7 +74,10 @@ test.describe('Langue de l’interface (critère 1.2, US-460)', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await expect(page.locator('main#contenu')).toHaveAttribute('lang', 'en');
     await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible();
-    await expect(page.getByRole('heading', { level: 2, name: 'Corrections to approve' })).toBeVisible();
+    // Depuis US-577, les corrections à approuver sont une vue de la page, nommée dans sa navigation.
+    await expect(page.getByRole('heading', { level: 2, name: 'Gap queue' })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Views of the Services rendered page' })
+      .getByRole('link', { name: /^Corrections to approve/ })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Show', exact: true })).toBeVisible();
     const versLeFrancais = page.getByRole('button', { name: 'Français', exact: true });
     await expect(versLeFrancais).toHaveAttribute('lang', 'fr');
@@ -178,7 +181,8 @@ test.describe('Langue de l’interface (critère 1.2, US-460)', () => {
   });
 
   test('une clé que l’anglais ne rend pas s’affiche en français, le reste en anglais', async ({ page }) => {
-    await ouvrir(page, '/accueil');
+    // Le partenaire garde l'accueil commun (« Bonjour ») : le pilotage ouvre, depuis US-573, son tableau de coordination.
+    await ouvrir(page, '/accueil', 'partenaire');
     // Un serveur plus ancien que l'interface : il ne connaît pas encore la clé du titre de l'accueil.
     await page.route('**/api/interface/libelles', (route) =>
       route.fulfill({

@@ -158,6 +158,9 @@ test.describe('Agenda d’une équipe et planification (E09)', () => {
     await expect(page.getByRole('status').filter({ hasText: DONNEES.planification.annonce })).toBeAttached();
     await expect(formulaire).toHaveCount(0);
     await expect(planifier).toBeFocused();
+    // Planifiée sans intervenant, l'intervention n'entre à l'agenda de personne : elle se lit à celui de l'équipe.
+    await page.getByLabel('Agenda de').selectOption('equipe');
+    await page.getByRole('combobox', { name: 'Équipe', exact: true }).selectOption(DONNEES.equipe);
     await expect(page.locator('ts-grille-de-l-agenda')).toContainText(DONNEES.planification.mode);
   });
 

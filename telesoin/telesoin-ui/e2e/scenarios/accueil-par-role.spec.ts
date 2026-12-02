@@ -131,7 +131,7 @@ test.describe('Accueil par rôle — Tableau de coordination', () => {
     await expect(etat).toHaveAttribute('aria-pressed', 'false');
 
     const avant = await legende.textContent();
-    await page.getByLabel(COORDINATION.periode).selectOption({ label: COORDINATION.ceMoisCi });
+    await page.getByRole('combobox', { name: COORDINATION.periode }).selectOption({ label: COORDINATION.ceMoisCi });
     await expect(legende).not.toHaveText(avant ?? '');
   });
 

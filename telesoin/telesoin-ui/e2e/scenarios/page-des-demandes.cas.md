@@ -20,7 +20,7 @@
 | CE-574-03 | File | Territoire « Capitale-Nationale Est » | requête `GET /api/demandes?…&territoire=CN-EST`; seule Boucher reste; « 1 demande(s) affichée(s) sur 1. » annoncé |
 | CE-574-04 | File | Territoire « Capitale-Nationale Ouest » | « Aucune demande dans cette catégorie. »; filtres conservés |
 | CE-574-05 | En-tête | « Recevoir une demande » | le formulaire s'insère sous l'en-tête (`aria-expanded="true"`), focus sur « Nom de l'usager »; la liste « Territoire » propose les territoires de l'établissement; « Annuler » rend le focus au bouton |
-| CE-574-06 | Réception | nom « Inconnu », « Chercher l'usager » | « Aucun usager du registre ne porte ce nom… » et le lien « Rechercher ou inscrire un usager au registre » vers `/registre-usagers` (E04) |
+| CE-574-06 | Réception | nom « Zzinconnu » (la doublure du registre ne trouve aucun nom en « zz »), « Chercher l'usager » | « Aucun usager du registre ne porte ce nom… » et le lien « Rechercher ou inscrire un usager au registre » vers `/registre-usagers` (E04) |
 | CE-574-07 | Réception | Boucher, service, provenance, priorité, équipe, territoire « Capitale-Nationale Est », objet; « Enregistrer la demande » | « Demande de Boucher, Sophie reçue. »; le formulaire se ferme, focus sur « Recevoir une demande »; « Toutes (3) » |
 | CE-574-08 | Vue « Listes d'attente » | lien de la vue | adresse `/demandes/listes-d-attente`; titre de l'onglet « Listes d’attente — VINA TÉLÉSOIN »; un seul `h1` (celui de la page); service « Soins infirmiers » : Gagnon, « 12 jour(s) d'attente » |
 | CE-574-09 | Ancienne adresse `/listes-d-attente` | ouverture directe | renvoyée vers `/demandes/listes-d-attente`, la vue active |

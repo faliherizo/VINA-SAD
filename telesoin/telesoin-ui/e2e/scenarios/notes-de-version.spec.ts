@@ -47,7 +47,7 @@ test.describe('Notes de version (critère 15.3)', () => {
     await simulerLApi(page);
     await page.goto('/exploitation');
     const navigation = page.getByRole('navigation', { name: 'Navigation principale' });
-    await navigation.getByRole('button', { name: /^Administration/ }).click();
+    await navigation.getByRole('link', { name: 'Administration', exact: true }).click();
     await navigation.getByRole('link', { name: /Notes de version/ }).click();
     await expect(page).toHaveURL(/\/exploitation\/notes-de-version$/);
 
@@ -131,7 +131,7 @@ test.describe('Notes de version (critère 15.3)', () => {
     await simulerLApi(page);
     await page.goto('/accueil');
     const navigation = page.getByRole('navigation', { name: 'Navigation principale' });
-    await navigation.getByRole('button', { name: /^Administration/ }).click();
+    await navigation.getByRole('link', { name: 'Administration', exact: true }).click();
     await expect(navigation.getByRole('link', { name: /Référentiels/ })).toBeVisible();
     await expect(navigation.getByRole('link', { name: /Notes de version/ })).toHaveCount(0);
   });
