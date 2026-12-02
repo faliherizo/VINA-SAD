@@ -330,6 +330,7 @@ Chaque ligne ci-dessous a son entrée dans `../donnees/parcours-a-z-sections-01-
 | AZ-3.3-2 | 3.3 | web | intervenant | Recherche par prénom et date de naissance |
 | AZ-3.3-3 | 3.3 | web | intervenant | Recherche par identifiant source |
 | AZ-3.6-1 | 3.6 | web | intervenant | Chronologie filtrée par auteur |
+| AZ-4.10-1 | 4.10 | web | pilote | Droit d'usage d'un instrument sous licence |
 
 ---
 

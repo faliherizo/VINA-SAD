@@ -1438,6 +1438,145 @@
           "nom": "chronologie filtrée par auteur"
         }
       ]
+    },
+    {
+      "id": "AZ-4.10-1",
+      "critere": "4.10",
+      "titre": "un instrument sous licence n'est publiable qu'une fois son droit d'usage confirmé; retiré, le refus revient",
+      "refus": true,
+      "compte": "pilote",
+      "chemin": "/questionnaires",
+      "simulations": [
+        "provenance-des-questionnaires"
+      ],
+      "cibleMinimale": 24,
+      "etapes": [
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nomMotif": "Essoufflement quotidien",
+            "premier": true
+          }
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "css": "details.provenance:not(.formulaire-dynamique) > summary"
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "css": "details.provenance:not(.formulaire-dynamique) > summary"
+          },
+          "texte": "Non déclarée"
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Régime de droits"
+          },
+          "valeur": "SOUS_LICENCE"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Détenteur ou source"
+          },
+          "valeur": "Société savante fictive de pneumologie"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Référence"
+          },
+          "valeur": "Échelle de dyspnée, éd. 2024"
+        },
+        {
+          "action": "etat",
+          "nom": "provenance en saisie"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Enregistrer la provenance"
+          }
+        },
+        {
+          "action": "envoi",
+          "methode": "PUT",
+          "url": "/api/questionnaires/DYSPNEE/provenance",
+          "corps": {
+            "licence": "SOUS_LICENCE",
+            "source": "Société savante fictive de pneumologie"
+          }
+        },
+        {
+          "action": "voir",
+          "texte": "Provenance enregistrée."
+        },
+        {
+          "action": "voir",
+          "texte": "Instrument sous licence de Société savante fictive de pneumologie, dont le droit d'usage n'a pas été confirmé. La publication est refusée tant qu'il ne l'est pas."
+        },
+        {
+          "action": "etat",
+          "nom": "publication refusée tant que le droit d'usage manque"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Confirmer le droit d'usage"
+          }
+        },
+        {
+          "action": "envoi",
+          "methode": "POST",
+          "url": "/api/questionnaires/DYSPNEE/provenance/droit-d-usage"
+        },
+        {
+          "action": "voir",
+          "motif": "Droit d'usage confirmé par pilote\\.clinique"
+        },
+        {
+          "action": "nePasVoir",
+          "texte": "La publication est refusée tant qu'il ne l'est pas."
+        },
+        {
+          "action": "etat",
+          "nom": "droit d'usage confirmé"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Retirer le droit d'usage"
+          }
+        },
+        {
+          "action": "envoi",
+          "methode": "DELETE",
+          "url": "/api/questionnaires/DYSPNEE/provenance/droit-d-usage"
+        },
+        {
+          "action": "voir",
+          "texte": "La publication est refusée tant qu'il ne l'est pas."
+        },
+        {
+          "action": "actif",
+          "cible": {
+            "role": "button",
+            "nom": "Confirmer le droit d'usage"
+          }
+        },
+        {
+          "action": "etat",
+          "nom": "droit d'usage retiré, publication de nouveau refusée"
+        }
+      ]
     }
   ]
 }
