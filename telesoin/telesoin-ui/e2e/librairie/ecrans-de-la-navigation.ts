@@ -73,7 +73,7 @@ export const ECRANS: readonly Ecran[] = [
     pret: '.contenu-de-l-onglet h2',
     rangees: [{ conteneur: '.saisie__actions', enfants: '.ts-bouton' }],
     ouvrir: async (page) => {
-      await page.getByRole('button', { name: 'Signaler une erreur' }).first().click();
+      await page.getByRole('button', { name: 'Signaler une erreur sur « Maladie pulmonaire obstructive chronique »' }).click();
       await expect(page.locator('#erreur-p1-motif')).toBeFocused();
     },
   },

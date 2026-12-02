@@ -524,3 +524,61 @@ describe('Dossier de santé — gestes', () => {
     expect(ecran.derogationRequise()).toBeFalse();
   });
 });
+
+/**
+ * Chaque geste d'une ligne nomme ce qu'il touche (WCAG 2.4.6) : dix « Résoudre » identiques ne disent pas
+ * lequel on s'apprête à activer. Le texte visible reste contenu dans le nom accessible (2.5.3), pour qu'une
+ * commande vocale « Résoudre » atteigne le bouton.
+ */
+describe('Dossier de santé — noms accessibles des gestes de ligne', () => {
+  it('chaque bouton de ligne porte son sujet, et son texte visible est contenu dans ce nom', async () => {
+    TestBed.configureTestingModule({
+      imports: [DossierSante],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+    });
+    const http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(DossierSante);
+    fixture.componentRef.setInput('identifiant', 'u-1');
+    fixture.detectChanges();
+    const base = { constateA: '2026-01-01T12:00:00Z', statut: 'ACTIF', statutLibelle: 'Actif', consignePar: 'inf.a',
+      consigneA: '2026-01-01T12:00:00Z', actif: true };
+    const allergie = { categorie: 'c', categorieLibelle: 'Médicament', criticite: 'k', criticiteLibelle: 'Sévère', gravite: 2,
+      statut: 'CONFIRMEE', statutLibelle: 'Confirmée', opposable: false, consigneeA: '2026-01-01T12:00:00Z', consigneePar: 'inf.a' };
+    const medicament = { posologie: '1 co', voie: 'v', voieLibelle: 'Orale', source: 's', sourceLibelle: 'Prescrit',
+      debutA: '2026-01-01T12:00:00Z', active: true, derogee: false, consigneeA: '2026-01-01T12:00:00Z', consigneePar: 'inf.a' };
+    const consultation = { type: 't', typeLibelle: 'Visite', realiseeA: '2026-02-03T12:00:00Z', consigneeA: '2026-02-03T12:00:00Z',
+      auteur: 'inf.a', signesVitaux: { lignes: [] }, problemesFiges: [], medicationFigee: [], allergiesFigees: [] };
+    const dossier = {
+      problemes: [{ ...base, identifiant: 'p-1', libelle: 'Diabète' }, { ...base, identifiant: 'p-2', libelle: 'Asthme' }],
+      allergies: { statut: { etat: 'DOCUMENTE', libelle: 'Documentées', questionPosee: true },
+        allergies: [{ ...allergie, identifiant: 'a-1', substance: 'Latex' }, { ...allergie, identifiant: 'a-2', substance: 'Iode' }] },
+      medication: [{ ...medicament, identifiant: 'm-1', denomination: 'Metformine' }, { ...medicament, identifiant: 'm-2', denomination: 'Ramipril' }],
+      consultations: [
+        { ...consultation, identifiant: 'c-1', motif: 'Suivi', statut: 'EN_COURS' },
+        { ...consultation, identifiant: 'c-2', motif: 'Chute', statut: 'CLOSE' },
+      ],
+    };
+    await new Promise((suite) => setTimeout(suite));
+    http.expectOne(urlApi('/api/usagers/u-1/sante')).flush(dossier);
+    http.match((requete) => requete.url.includes('/api/referentiels/')).forEach((requete) => requete.flush([]));
+    http.expectOne(urlApi('/api/sante/volets-permis')).flush({ problemes: true, allergies: true, medication: true, consultations: true });
+    await new Promise((suite) => setTimeout(suite));
+    http.expectOne(urlApi('/api/usagers/u-1/sante/chronologie')).flush([]);
+    await new Promise((suite) => setTimeout(suite));
+    fixture.detectChanges();
+
+    const gestes = [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('.ligne__actions button')]
+      .map((bouton) => ({ nom: bouton.getAttribute('aria-label')!, visible: bouton.textContent!.trim() }));
+    expect(gestes.map(({ nom }) => nom)).toEqual([
+      'Résoudre « Diabète »', 'Signaler une erreur sur « Diabète »',
+      'Résoudre « Asthme »', 'Signaler une erreur sur « Asthme »',
+      'Infirmer l’allergie à « Latex »', 'Requalifier l’allergie à « Latex »',
+      'Infirmer l’allergie à « Iode »', 'Requalifier l’allergie à « Iode »',
+      'Arrêter « Metformine »', 'Arrêter « Ramipril »',
+      'Conclure la consultation « Suivi »', 'Rectifier la consultation « Chute »',
+    ]);
+    expect(new Set(gestes.map(({ nom }) => nom)).size).toBe(gestes.length);
+    gestes.forEach(({ nom, visible }) => expect(nom).withContext(visible).toContain(visible));
+    http.verify();
+  });
+});

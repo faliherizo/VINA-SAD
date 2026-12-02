@@ -68,8 +68,11 @@ test.describe('Dossier de santé', () => {
     const consultations = volet(page, 'Consultations');
 
     await expect(consultations.getByText('En cours')).toBeVisible();
-    await expect(consultations.getByRole('button', { name: 'Conclure' })).toBeVisible();
-    await expect(consultations.getByRole('button', { name: 'Rectifier' })).toBeVisible();
+    // Chaque geste nomme la consultation qu'il touche (WCAG 2.4.6, 2.5.3).
+    await expect(consultations.getByRole('button', { name: 'Conclure la consultation « Suivi de l\'exacerbation »', exact: true })).toBeVisible();
+    await expect(consultations.getByRole('button', {
+      name: 'Rectifier la consultation « Essoufflement croissant depuis trois jours »', exact: true,
+    })).toBeVisible();
   });
 
   test('la température exige sa voie de mesure, et l’écran le dit avant la saisie', async ({ page }) => {
@@ -188,7 +191,9 @@ test.describe('Dossier de santé', () => {
     await page.goto(`/usagers/${USAGER}/sante`);
 
     const problemes = volet(page, 'Problèmes de santé');
-    const signaler = problemes.getByRole('button', { name: 'Signaler une erreur' });
+    const signaler = problemes.getByRole('button', {
+      name: 'Signaler une erreur sur « Maladie pulmonaire obstructive chronique »', exact: true,
+    });
     await signaler.click();
     await expect(signaler).toHaveAttribute('aria-expanded', 'true');
     const motif = problemes.getByLabel('Motif (obligatoire)');
@@ -202,7 +207,7 @@ test.describe('Dossier de santé', () => {
     await expect(motif).toHaveCount(0);
 
     const medication = volet(page, 'Profil médicamenteux');
-    const arreter = medication.getByRole('button', { name: 'Arrêter' }).first();
+    const arreter = medication.getByRole('button', { name: 'Arrêter « Tiotropium 18 µg, inhalateur »', exact: true });
     await arreter.click();
     await expect(medication.getByText(/Pourquoi « .+ » est-il arrêté \?/)).toBeVisible();
     await medication.getByRole('button', { name: 'Annuler' }).click();

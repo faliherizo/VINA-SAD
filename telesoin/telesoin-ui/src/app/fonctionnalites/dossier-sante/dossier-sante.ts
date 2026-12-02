@@ -226,6 +226,7 @@ interface GesteSurUneLigne {
                         #declencheurResolution
                         type="button"
                         class="ts-bouton"
+                        [attr.aria-label]="t('ecran.dossier-sante.resoudre-le-probleme', { probleme: probleme.libelle })"
                         [attr.aria-expanded]="estOuvert('resolution', probleme.identifiant)"
                         (click)="ouvrir('resolution', probleme.identifiant, declencheurResolution)"
                       >
@@ -235,6 +236,7 @@ interface GesteSurUneLigne {
                         #declencheurErreur
                         type="button"
                         class="ts-bouton ts-bouton--discret"
+                        [attr.aria-label]="t('ecran.dossier-sante.signaler-une-erreur-sur', { probleme: probleme.libelle })"
                         [attr.aria-expanded]="estOuvert('erreur', probleme.identifiant)"
                         (click)="ouvrir('erreur', probleme.identifiant, declencheurErreur)"
                       >
@@ -402,6 +404,7 @@ interface GesteSurUneLigne {
                         #declencheurInfirmation
                         type="button"
                         class="ts-bouton ts-bouton--discret"
+                        [attr.aria-label]="t('ecran.dossier-sante.infirmer-l-allergie', { substance: allergie.substance })"
                         [attr.aria-expanded]="estOuvert('infirmation', allergie.identifiant)"
                         (click)="ouvrir('infirmation', allergie.identifiant, declencheurInfirmation)"
                       >
@@ -411,6 +414,7 @@ interface GesteSurUneLigne {
                         #declencheurRequalification
                         type="button"
                         class="ts-bouton ts-bouton--discret"
+                        [attr.aria-label]="t('ecran.dossier-sante.requalifier-l-allergie', { substance: allergie.substance })"
                         [attr.aria-expanded]="estOuvert('requalification', allergie.identifiant)"
                         (click)="ouvrir('requalification', allergie.identifiant, declencheurRequalification)"
                       >
@@ -646,6 +650,7 @@ interface GesteSurUneLigne {
                         #declencheurArret
                         type="button"
                         class="ts-bouton ts-bouton--discret"
+                        [attr.aria-label]="t('ecran.dossier-sante.arreter-le-traitement', { denomination: ligne.denomination })"
                         [attr.aria-expanded]="estOuvert('arret', ligne.identifiant)"
                         (click)="ouvrir('arret', ligne.identifiant, declencheurArret)"
                       >
@@ -892,6 +897,7 @@ interface GesteSurUneLigne {
                           #declencheurConclusion
                           type="button"
                           class="ts-bouton"
+                          [attr.aria-label]="t('ecran.dossier-sante.conclure-la-consultation', { motif: consultation.motif })"
                           [attr.aria-expanded]="estOuvert('conclusion', consultation.identifiant)"
                           (click)="ouvrir('conclusion', consultation.identifiant, declencheurConclusion)"
                         >
@@ -901,6 +907,7 @@ interface GesteSurUneLigne {
                         <button
                           type="button"
                           class="ts-bouton ts-bouton--discret"
+                          [attr.aria-label]="t('ecran.dossier-sante.rectifier-la-consultation', { motif: consultation.motif })"
                           (click)="rectifier(consultation)"
                         >
                           {{ t('ecran.dossier-sante.rectifier') }}

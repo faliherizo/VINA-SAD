@@ -149,4 +149,9 @@ export const LIBELLES_DOSSIER_SANTE = {
   'ecran.dossier-sante.allergie-revisee': 'Allergie révisée.',
   'ecran.dossier-sante.traitement-arrete': 'Traitement arrêté.',
   'ecran.dossier-sante.consultation-conclue': 'Consultation conclue.',
+  'ecran.dossier-sante.signaler-une-erreur-sur': 'Signaler une erreur sur « {{probleme}} »',
+  'ecran.dossier-sante.infirmer-l-allergie': 'Infirmer l’allergie à « {{substance}} »',
+  'ecran.dossier-sante.requalifier-l-allergie': 'Requalifier l’allergie à « {{substance}} »',
+  'ecran.dossier-sante.arreter-le-traitement': 'Arrêter « {{denomination}} »',
+  'ecran.dossier-sante.rectifier-la-consultation': 'Rectifier la consultation « {{motif}} »',
 } as const;

@@ -56,11 +56,11 @@ test('le dossier de santé, puis l’aide à l’interprétation', async ({ page
   const hypertensionActive = page
       .locator('li')
       .filter({ hasText: 'Hypertension artérielle' })
-      .filter({ has: page.getByRole('button', { name: 'Résoudre' }) });
+      .filter({ has: page.getByRole('button', { name: 'Résoudre « Hypertension artérielle »' }) });
 
   if (await hypertensionActive.count()) {
     // La résolution s'ouvre dans le flux, datée du jour civil local que l'écran propose.
-    await hypertensionActive.first().getByRole('button', { name: 'Résoudre' }).click();
+    await hypertensionActive.first().getByRole('button', { name: 'Résoudre « Hypertension artérielle »' }).click();
     await page.locator('ts-saisie-dans-le-flux').getByRole('button', { name: 'Confirmer' }).click();
     await expect(hypertensionActive).toHaveCount(0, { timeout: 15_000 });
   }
