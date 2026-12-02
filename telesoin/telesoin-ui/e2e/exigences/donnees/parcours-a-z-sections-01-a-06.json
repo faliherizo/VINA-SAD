@@ -1577,6 +1577,289 @@
           "nom": "droit d'usage retiré, publication de nouveau refusée"
         }
       ]
+    },
+    {
+      "id": "AZ-5.1-1",
+      "critere": "5.1",
+      "titre": "un quart se retire d'une nouvelle version de l'horaire avant son enregistrement",
+      "refus": false,
+      "compte": "pilote",
+      "chemin": "/horaires",
+      "cibleMinimale": 24,
+      "etapes": [
+        {
+          "action": "titre",
+          "texte": "Gestion des horaires"
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "role": "combobox",
+            "nom": "Intervenant"
+          },
+          "valeur": "inf.tremblay"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Nouvelle version de l'horaire"
+          }
+        },
+        {
+          "action": "compter",
+          "cible": {
+            "role": "group",
+            "nomMotif": "^Quart \\d+$"
+          },
+          "nombre": 5
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Ajouter un quart"
+          }
+        },
+        {
+          "action": "compter",
+          "cible": {
+            "role": "group",
+            "nomMotif": "^Quart \\d+$"
+          },
+          "nombre": 6
+        },
+        {
+          "action": "etat",
+          "nom": "quart ajouté à la saisie"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Retirer le quart 6"
+          }
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Retirer le quart 5"
+          }
+        },
+        {
+          "action": "compter",
+          "cible": {
+            "role": "group",
+            "nomMotif": "^Quart \\d+$"
+          },
+          "nombre": 4
+        },
+        {
+          "action": "nePasVoir",
+          "cible": {
+            "role": "group",
+            "nom": "Quart 5"
+          }
+        },
+        {
+          "action": "aucunEnvoi",
+          "methode": "POST",
+          "url": "/versions"
+        },
+        {
+          "action": "etat",
+          "nom": "deux quarts retirés, rien d'enregistré"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "À compter du"
+          },
+          "valeur": "2026-11-30"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Enregistrer la version"
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Versions de l'horaire"
+          },
+          "texte": "Version 2 — À venir"
+        },
+        {
+          "action": "etat",
+          "nom": "version enregistrée sans les quarts retirés"
+        }
+      ]
+    },
+    {
+      "id": "AZ-5.6-1",
+      "critere": "5.6",
+      "titre": "la file des tâches s'ouvre sur « À faire », se filtre par état, et le filtre part au serveur",
+      "refus": false,
+      "compte": "intervenant",
+      "chemin": "/taches",
+      "options": "tache-ponctuelle",
+      "cibleMinimale": 24,
+      "etapes": [
+        {
+          "action": "presse",
+          "cible": {
+            "role": "button",
+            "nom": "À faire",
+            "exact": true,
+            "dans": {
+              "role": "group",
+              "nom": "Filtrer par état"
+            }
+          }
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Faites",
+            "exact": true,
+            "dans": {
+              "role": "group",
+              "nom": "Filtrer par état"
+            }
+          }
+        },
+        {
+          "action": "presse",
+          "cible": {
+            "role": "button",
+            "nom": "Faites",
+            "exact": true,
+            "dans": {
+              "role": "group",
+              "nom": "Filtrer par état"
+            }
+          }
+        },
+        {
+          "action": "requete",
+          "url": "/api/taches",
+          "parametres": {
+            "etat": "FAITE"
+          }
+        },
+        {
+          "action": "etat",
+          "nom": "tâches faites"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Annulées",
+            "exact": true,
+            "dans": {
+              "role": "group",
+              "nom": "Filtrer par état"
+            }
+          }
+        },
+        {
+          "action": "requete",
+          "url": "/api/taches",
+          "parametres": {
+            "etat": "ANNULEE"
+          }
+        },
+        {
+          "action": "presse",
+          "cible": {
+            "role": "button",
+            "nom": "Annulées",
+            "exact": true,
+            "dans": {
+              "role": "group",
+              "nom": "Filtrer par état"
+            }
+          }
+        },
+        {
+          "action": "etat",
+          "nom": "tâches annulées"
+        }
+      ]
+    },
+    {
+      "id": "AZ-5.10-1",
+      "critere": "5.10",
+      "titre": "la charge de cas se filtre par territoire et par programme",
+      "refus": false,
+      "compte": "pilote",
+      "chemin": "/charges-de-cas",
+      "cibleMinimale": 24,
+      "etapes": [
+        {
+          "action": "titre",
+          "texte": "Charges de cas"
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "css": "#cas-territoire"
+          },
+          "libelle": "La Baie-des-Chaleurs"
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "css": "#cas-programme"
+          },
+          "libelle": "Soutien à l'autonomie des personnes âgées (SAPA)"
+        },
+        {
+          "action": "etat",
+          "nom": "filtres choisis"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Afficher",
+            "exact": true,
+            "dans": {
+              "role": "form",
+              "nom": "Filtrer la charge de cas"
+            }
+          }
+        },
+        {
+          "action": "requete",
+          "url": "/api/charges/cas",
+          "parametres": {
+            "territoire": "BAIE",
+            "programme": "e5100000-0000-4000-8000-000000000001"
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "row",
+            "nomMotif": "inf\\.gagnon",
+            "dans": {
+              "role": "region",
+              "nom": "Charge par intervenant"
+            }
+          }
+        },
+        {
+          "action": "etat",
+          "nom": "charge de cas filtrée"
+        }
+      ]
     }
   ]
 }

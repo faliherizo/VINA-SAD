@@ -331,6 +331,9 @@ Chaque ligne ci-dessous a son entrée dans `../donnees/parcours-a-z-sections-01-
 | AZ-3.3-3 | 3.3 | web | intervenant | Recherche par identifiant source |
 | AZ-3.6-1 | 3.6 | web | intervenant | Chronologie filtrée par auteur |
 | AZ-4.10-1 | 4.10 | web | pilote | Droit d'usage d'un instrument sous licence |
+| AZ-5.1-1 | 5.1 | web | pilote | Quart retiré d'une version en saisie |
+| AZ-5.6-1 | 5.6 | web | intervenant | Tâches filtrées par état |
+| AZ-5.10-1 | 5.10 | web | pilote | Charge de cas filtrée |
 
 ---
 
