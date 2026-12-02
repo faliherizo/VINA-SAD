@@ -78,7 +78,8 @@ import { RubriqueOfferte, cheminDe } from '../noyau/rubriques';
     .rail__destinations {
       display: flex;
       flex-direction: column;
-      gap: var(--ts-espace-1);
+      /* Huit pixels entre deux liens : en deçà, deux cibles voisines se lisent comme une seule (ADR-0146). */
+      gap: var(--ts-espace-2);
       margin: 0;
       padding: 0;
       list-style: none;
@@ -90,7 +91,7 @@ import { RubriqueOfferte, cheminDe } from '../noyau/rubriques';
     }
 
     .rail__destinations {
-      margin: var(--ts-espace-1) 0 var(--ts-espace-2) var(--ts-espace-3);
+      margin: var(--ts-espace-2) 0 var(--ts-espace-2) var(--ts-espace-3);
       padding-left: var(--ts-espace-2);
       border-left: 2px solid var(--ts-bordure);
     }

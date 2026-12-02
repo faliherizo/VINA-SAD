@@ -1,6 +1,7 @@
 import { Page, Route } from '@playwright/test';
 
 import registreUsagers from '../donnees/registre-usagers.json' with { type: 'json' };
+import identitesHorsRegistre from '../donnees/identites-hors-registre.json' with { type: 'json' };
 
 /**
  * Doublure des plans d'intervention (lot D1, critères 4.2 et 4.11, ADR-0030) : les cinq types semés par
@@ -482,10 +483,13 @@ export async function simulerLesPlansDIntervention(page: Page): Promise<void> {
     await route.fulfill({ json: gabarit ? { gabarit } : {} });
   });
 
-  // Un usager du registre par son identifiant : le lien d'une demande vers ses plans l'ouvre ainsi (ADR-0124).
+  // Un usager du registre par son identifiant : le lien d'une demande vers ses plans l'ouvre ainsi (ADR-0124), et
+  // le bandeau de l'espace de l'usager y lit son identité (US-569). L'usager suivi à domicile des scénarios
+  // (comptes.json) n'est pas au registre importé : son identité vient d'un jeu à part.
   await page.route(/\/api\/registre-usagers\/[0-9a-f-]{36}$/, async (route) => {
     const identifiant = new URL(route.request().url()).pathname.split('/').at(-1);
-    const usager = registreUsagers.elements.find((candidat) => candidat.identifiant === identifiant);
+    const usager = [...registreUsagers.elements, ...identitesHorsRegistre.elements]
+      .find((candidat) => candidat.identifiant === identifiant);
     await route.fulfill(usager ? { json: usager } : { status: 404, contentType: 'application/problem+json',
       json: { title: 'Introuvable', status: 404, detail: 'Usager introuvable.' } });
   });

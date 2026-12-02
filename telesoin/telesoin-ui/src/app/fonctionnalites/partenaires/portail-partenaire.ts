@@ -66,7 +66,7 @@ interface Geste {
       .sections ul {
         display: flex;
         flex-wrap: wrap;
-        gap: var(--ts-espace-1) var(--ts-espace-3);
+        gap: var(--ts-espace-2) var(--ts-espace-3);
         margin: 0 0 var(--ts-espace-4);
         padding: 0;
         list-style: none;

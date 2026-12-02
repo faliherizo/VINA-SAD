@@ -57,9 +57,10 @@ export const ECRANS: readonly Ecran[] = [
     nom: 'Dossier de santé',
     compte: 'intervenant' as const,
     chemin: '/usagers/11111111-1111-4111-8111-111111111111/sante',
-    pret: '.onglets',
+    // Les onglets de l'espace cèdent la place à une liste de sections sur téléphone (US-569) : on attend le contenu.
+    pret: '.contenu-de-l-onglet h2',
     rangees: [
-      { conteneur: '.onglets', enfants: '.onglet' },
+      { conteneur: '.onglets ul', enfants: 'a' },
       { conteneur: '.ligne__actions', enfants: '.ts-bouton' },
     ],
   },

@@ -141,7 +141,7 @@ export function ongletDeLAdresse(adresse: string): string {
     .onglets ul {
       display: flex;
       flex-wrap: wrap;
-      gap: var(--ts-espace-1);
+      gap: var(--ts-espace-2);
       margin: 0;
       padding: 0;
       list-style: none;

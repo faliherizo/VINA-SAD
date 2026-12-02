@@ -266,7 +266,7 @@
 .filtres {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--ts-espace-1);
+  gap: var(--ts-espace-2);
   margin-bottom: var(--ts-espace-4);
 }
 
@@ -337,4 +337,18 @@
   background: var(--ts-urgente-fond);
   color: var(--ts-urgente);
   margin: 0;
+}
+
+/*
+ * Sur téléphone, l'en-tête d'un volet passe à la ligne : titre, décompte et bouton de consignation ne tiennent pas
+ * côte à côte dans 320 px, et un libellé de bouton qui ne se coupe pas poussait la page au-delà de la fenêtre.
+ */
+.ts-carte__entete {
+  flex-wrap: wrap;
+}
+
+.ts-carte__entete .ts-bouton {
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
 }

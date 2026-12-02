@@ -81,6 +81,7 @@ import questionnaires from '../donnees/questionnaires.json' with { type: 'json' 
 import rappels from '../donnees/rappels.json' with { type: 'json' };
 import rapprochement from '../donnees/rapprochement-divergent.json' with { type: 'json' };
 import registreUsagers from '../donnees/registre-usagers.json' with { type: 'json' };
+import colonneDesEchanges from '../donnees/echanges-colonne-vide.json' with { type: 'json' };
 import utilisation from '../donnees/utilisation.json' with { type: 'json' };
 import volumetrie from '../donnees/volumetrie.json' with { type: 'json' };
 import mesConsentements from '../donnees/mes-consentements.json' with { type: 'json' };
@@ -803,6 +804,13 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
     const fonctionnalites = FONCTIONNALITES_DECLAREES.filter((cle) =>
       !retirees.has(cle) && !inactifs.has(cle.slice(0, cle.indexOf('.'))));
     await route.fulfill({ json: [...MODULES_DECLARES.filter((module) => !inactifs.has(module)), ...fonctionnalites] });
+  });
+
+  // ------------------------------------------------------------------ Échanges (ADR-0182)
+  // La barre relève chaque minute les non-lus des échanges entre intervenants (US-580), sur tout écran : une
+  // colonne vide par défaut. Le scénario des échanges déclare la sienne après, qui la remplace.
+  await page.route('**/api/echanges', async (route) => {
+    await route.fulfill({ json: colonneDesEchanges });
   });
 
   // ------------------------------------------------------------------ Mode d'emploi

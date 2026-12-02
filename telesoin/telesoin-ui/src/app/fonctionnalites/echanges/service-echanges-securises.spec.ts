@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 
 import { urlApi } from '../../noyau/configuration';
+import { SANS_ANNONCE } from '../../noyau/sans-annonce';
 import { ServiceEchangesSecurises } from './service-echanges-securises';
 
 /** Addenda 1, Q35 (ADR-0182) : chaque geste des échanges part à son adresse, rien n'est décidé ici. */
@@ -26,17 +27,23 @@ describe('Service des échanges sécurisés', () => {
     return promesse;
   }
 
-  it('relève les discussions et lit un fil, en fond sans compter comme activité', async () => {
-    await attendre(service.discussions(), urlApi('/api/echanges'), 'GET');
+  it('relève les discussions et lit un fil, en fond sans compter comme activité ni annoncer d\'échec', async () => {
+    const premierPlan = service.discussions();
+    const lue = http.expectOne(urlApi('/api/echanges'));
+    expect(lue.request.context.get(SANS_ANNONCE)).toBeFalse();
+    lue.flush({});
+    await premierPlan;
     const fond = service.discussions(true);
     const requete = http.expectOne(urlApi('/api/echanges'));
     expect(requete.request.headers.has('X-Telesoin-Arriere-Plan')).toBeTrue();
+    expect(requete.request.context.get(SANS_ANNONCE)).toBeTrue();
     requete.flush({});
     await fond;
     await attendre(service.lireLeFil('f 1'), FIL, 'GET');
     const filEnFond = service.lireLeFil('f 1', true);
     const lecture = http.expectOne(FIL);
     expect(lecture.request.headers.has('X-Telesoin-Arriere-Plan')).toBeTrue();
+    expect(lecture.request.context.get(SANS_ANNONCE)).toBeTrue();
     lecture.flush({});
     await filEnFond;
     await attendre(service.marquerLu('f 1'), `${FIL}/lecture`, 'POST', {});

@@ -1,10 +1,17 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
+import { SANS_ANNONCE } from '../../noyau/sans-annonce';
 import { ARRIERE_PLAN } from '../../noyau/session';
 import { AccesRelais } from '../../partage/service-appels';
+
+/**
+ * Une relève de fond ne compte pas comme activité (18.14) et n'annonce pas son échec : elle se répète chaque minute
+ * sur tout écran, et un refus passager couvrirait de messages d'erreur un écran qui n'a rien demandé.
+ */
+const EN_FOND = { headers: ARRIERE_PLAN, context: new HttpContext().set(SANS_ANNONCE, true) };
 
 /** Ce qu'est un fil (NatureDuFil, ADR-0182). */
 export type NatureDuFil = 'EQUIPE' | 'TRANSVERSE' | 'A_DEUX';
@@ -178,11 +185,11 @@ export class ServiceEchangesSecurises {
 
   /** La colonne des discussions; la relève vaut accusé de réception. En fond : elle ne compte pas comme activité. */
   discussions(enFond = false): Promise<Discussions> {
-    return firstValueFrom(this.http.get<Discussions>(this.adresse(), enFond ? { headers: ARRIERE_PLAN } : {}));
+    return firstValueFrom(this.http.get<Discussions>(this.adresse(), enFond ? EN_FOND : {}));
   }
 
   lireLeFil(fil: string, enFond = false): Promise<FilVu> {
-    return firstValueFrom(this.http.get<FilVu>(this.fil(fil), enFond ? { headers: ARRIERE_PLAN } : {}));
+    return firstValueFrom(this.http.get<FilVu>(this.fil(fil), enFond ? EN_FOND : {}));
   }
 
   marquerLu(fil: string): Promise<FilOuvert> {
