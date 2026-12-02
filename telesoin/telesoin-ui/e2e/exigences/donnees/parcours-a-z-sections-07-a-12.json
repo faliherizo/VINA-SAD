@@ -689,6 +689,223 @@
           "texte": "partenaire réactivé"
         }
       ]
+    },
+    {
+      "id": "AZ-9.1-1",
+      "critere": "9.1",
+      "titre": "le pilotage ajoute un tarif par visite à l’entente d’un prestataire",
+      "compte": "pilote",
+      "chemin": "/services-rendus/factures-des-prestataires",
+      "etapes": [
+        {
+          "faire": "choisir",
+          "champ": "Prestataire",
+          "exact": true,
+          "option": "EÉSAD de la Côte"
+        },
+        {
+          "faire": "voir",
+          "texte": "par heure, du 2026-10-01",
+          "dans": {
+            "role": "region",
+            "nom": "Tarifs des ententes"
+          }
+        },
+        {
+          "faire": "desactive",
+          "nom": "Ajouter le tarif"
+        },
+        {
+          "faire": "choisir",
+          "champ": "Entente",
+          "exact": true,
+          "option": "C-2027-01"
+        },
+        {
+          "faire": "choisir",
+          "champ": "Service",
+          "exact": true,
+          "option": "Soins infirmiers"
+        },
+        {
+          "faire": "choisir",
+          "champ": "Unité",
+          "exact": true,
+          "option": "Visite"
+        },
+        {
+          "faire": "remplir",
+          "champ": "Prix unitaire ($)",
+          "valeur": "55"
+        },
+        {
+          "faire": "desactive",
+          "nom": "Ajouter le tarif"
+        },
+        {
+          "faire": "remplir",
+          "champ": "À compter du",
+          "valeur": "2027-01-01"
+        },
+        {
+          "faire": "etat",
+          "texte": "tarif saisi"
+        },
+        {
+          "faire": "cliquer",
+          "nom": "Ajouter le tarif"
+        },
+        {
+          "faire": "voir",
+          "texte": "Tarif ajouté"
+        },
+        {
+          "faire": "requete",
+          "methode": "POST",
+          "motif": "/api/facturation/partenaires/p0000001-0000-4000-8000-000000000001/tarifs$",
+          "corps": {
+            "entente": "n0000001-0000-4000-8000-000000000001",
+            "unite": "VISITE",
+            "prixEnCents": 5500,
+            "du": "2027-01-01"
+          }
+        },
+        {
+          "faire": "voir",
+          "texte": "par visite, du 2027-01-01",
+          "dans": {
+            "role": "region",
+            "nom": "Tarifs des ententes"
+          }
+        },
+        {
+          "faire": "voir",
+          "texte": "par heure, du 2026-10-01",
+          "dans": {
+            "role": "region",
+            "nom": "Tarifs des ententes"
+          }
+        },
+        {
+          "faire": "etat",
+          "texte": "tarif ajouté"
+        }
+      ]
+    },
+    {
+      "id": "AZ-9.1-2",
+      "critere": "9.1",
+      "titre": "le pilotage approuve une facture malgré son écart, en le motivant",
+      "compte": "pilote",
+      "chemin": "/services-rendus/factures-des-prestataires",
+      "simulations": [
+        "reglesDeLaFacturation"
+      ],
+      "etapes": [
+        {
+          "faire": "choisir",
+          "champ": "Prestataire",
+          "exact": true,
+          "option": "EÉSAD de la Côte"
+        },
+        {
+          "faire": "remplir",
+          "champ": "Numéro de la facture",
+          "valeur": "F-2026-11"
+        },
+        {
+          "faire": "remplir",
+          "champ": "Période du",
+          "valeur": "2026-11-01"
+        },
+        {
+          "faire": "remplir",
+          "champ": "au",
+          "valeur": "2026-11-30",
+          "exact": true
+        },
+        {
+          "faire": "deposer",
+          "champ": "Fichier de la facture",
+          "fichier": {
+            "nom": "facture.csv",
+            "type": "text/csv",
+            "contenu": "nam;date;service;quantite;montant\nTREL48531216;2026-11-18;SOINS_INFIRMIERS;1,5;60\nTREL48531216;2026-11-19;SOINS_INFIRMIERS;2;80\n"
+          }
+        },
+        {
+          "faire": "cliquer",
+          "nom": "Importer et rapprocher"
+        },
+        {
+          "faire": "voir",
+          "texte": "Aucun service réalisé pour cet usager, ce service et ce jour",
+          "dans": {
+            "role": "region",
+            "nom": "Facture F-2026-11 : rapprochement"
+          }
+        },
+        {
+          "faire": "choisir",
+          "champ": "Décision",
+          "option": "Approuver",
+          "dans": {
+            "role": "region",
+            "nom": "Facture F-2026-11 : rapprochement"
+          }
+        },
+        {
+          "faire": "remplir",
+          "champ": "Motif",
+          "exact": true,
+          "valeur": "Visite du 19 novembre confirmée par appel à l’usagère",
+          "dans": {
+            "role": "region",
+            "nom": "Facture F-2026-11 : rapprochement"
+          }
+        },
+        {
+          "faire": "etat",
+          "texte": "approbation motivée saisie"
+        },
+        {
+          "faire": "cliquer",
+          "nom": "Décider",
+          "dans": {
+            "role": "region",
+            "nom": "Facture F-2026-11 : rapprochement"
+          }
+        },
+        {
+          "faire": "voir",
+          "texte": "Approuvée par pilote.clinique — Visite du 19 novembre confirmée par appel à l’usagère",
+          "dans": {
+            "role": "region",
+            "nom": "Facture F-2026-11 : rapprochement"
+          }
+        },
+        {
+          "faire": "requete",
+          "methode": "POST",
+          "motif": "/decision$",
+          "corps": {
+            "issue": "APPROUVEE",
+            "motif": "Visite du 19 novembre confirmée par appel à l’usagère"
+          }
+        },
+        {
+          "faire": "voir",
+          "texte": "Approuvée.",
+          "dans": {
+            "role": "region",
+            "nom": "Factures reçues"
+          }
+        },
+        {
+          "faire": "etat",
+          "texte": "facture approuvée malgré son écart"
+        }
+      ]
     }
   ]
 }
