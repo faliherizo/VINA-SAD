@@ -8,14 +8,14 @@
   <rect x="0" y="0" width="1280" height="56" fill="#ffffff" stroke="#d4dee5"/>
   <text x="24" y="34" font-size="17" font-weight="650" fill="#0d6270">VINA TÉLÉSOIN</text>
   <text x="168" y="34" font-size="14" fill="#4d626f">CISSS de la Gaspésie</text>
-  <rect x="360" y="12" width="420" height="32" rx="8" fill="#eef2f5" stroke="#7b8c99"/>
+  <rect x="360" y="6" width="420" height="44" rx="8" fill="#eef2f5" stroke="#7b8c99"/>
   <text x="376" y="33" font-size="14" fill="#4d626f">Rechercher un usager (nom, naissance, NAM)… Ctrl+K</text>
   <text x="840" y="34" font-size="14" fill="#16242e">Tâches</text>
   <rect x="888" y="20" width="22" height="18" rx="9" fill="#a8420b"/><text x="895" y="34" font-size="12" fill="#ffffff">3</text>
   <text x="930" y="34" font-size="14" fill="#16242e">Messages</text>
   <rect x="996" y="20" width="22" height="18" rx="9" fill="#0d6270"/><text x="1003" y="34" font-size="12" fill="#ffffff">1</text>
   <text x="1046" y="34" font-size="14" fill="#16242e">EN</text>
-  <rect x="1090" y="12" width="166" height="32" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <rect x="1090" y="6" width="166" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
   <text x="1104" y="33" font-size="14" fill="#16242e">Julie Tremblay ▾</text>
 
   <!-- ② Rail de navigation -->
