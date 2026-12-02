@@ -68,8 +68,8 @@ describe('Occurrence choisie', () => {
     await stabiliser();
   }
 
-  function conflit(statut: number): HttpErrorResponse {
-    return new HttpErrorResponse({ status: statut, error: { conflits: [
+  function conflit(statut: number, derogeable = false): HttpErrorResponse {
+    return new HttpErrorResponse({ status: statut, error: { derogeable, conflits: [
       { intervenant: 'ts.cote', nature: 'HORS_QUART', gravite: 'AVERTISSEMENT', libelle: 'Hors de sa disponibilité', detail: '8 h à 16 h' },
     ] } });
   }
@@ -130,7 +130,7 @@ describe('Occurrence choisie', () => {
     page().querySelector<HTMLInputElement>('input[name="assigne-inf.tremblay"]')!.click();
     service.assigner.and.rejectWith(conflit(409));
     await soumettre();
-    expect(service.assigner).toHaveBeenCalledWith('o-1', ['ts.cote'], false, null);
+    expect(service.assigner).toHaveBeenCalledWith('o-1', ['ts.cote'], false, null, false);
     expect(texte(page().querySelector('[role="alert"]'))).toBe(
       'Avertissements : acceptez-les en donnant un motif. ts.cote — Hors de sa disponibilité (8 h à 16 h)');
     expect(annonces).toEqual(['Des avertissements attendent un motif.']);
@@ -139,7 +139,7 @@ describe('Occurrence choisie', () => {
     await saisir('motif-acceptation', ' Remplacement ');
     service.assigner.and.resolveTo({ occurrences: [], avertissementsAcceptes: [] });
     await soumettre();
-    expect(service.assigner).toHaveBeenCalledWith('o-1', ['ts.cote'], false, 'Remplacement');
+    expect(service.assigner).toHaveBeenCalledWith('o-1', ['ts.cote'], false, 'Remplacement', false);
     expect(modifiees).toEqual(['Intervenants assignés : ts.cote.']);
     expect(page().querySelector('form')).toBeNull();
 
@@ -197,7 +197,7 @@ describe('Occurrence choisie', () => {
     await saisir('motif-deplacement', 'Usagère absente le matin');
     service.deplacer.and.resolveTo(VISITE);
     await soumettre();
-    expect(service.deplacer).toHaveBeenCalledWith('o-1', '2026-12-01T08:30', 'Usagère absente le matin');
+    expect(service.deplacer).toHaveBeenCalledWith('o-1', '2026-12-01T08:30', 'Usagère absente le matin', false);
     expect(modifiees).toEqual(['Occurrence déplacée.']);
 
     await cliquer('Déplacer');
@@ -212,5 +212,55 @@ describe('Occurrence choisie', () => {
     await soumettre();
     expect(service.annuler).toHaveBeenCalledWith('o-1', 'Usagère hospitalisée');
     expect(modifiees).toEqual(['Occurrence déplacée.', 'Occurrence annulée.']);
+  });
+
+  it('US-585 : un blocage dérogeable offre « Déroger et assigner »; sans motif, l’erreur dit quoi corriger; motivée, '
+    + 'la dérogation part par le geste exprès', async () => {
+    await monter(VISITE);
+    await cliquer('Assigner');
+    page().querySelector<HTMLInputElement>('input[name="assigne-ts.cote"]')!.click();
+    service.assigner.and.rejectWith(conflit(422, true));
+    await soumettre();
+    expect(annonces).toEqual(['Assignation bloquée; vous pouvez y déroger en donnant un motif.']);
+    expect(champ('motif-acceptation')).toBeNull();
+    expect(champ('motif-derogation').getAttribute('aria-describedby')).toBe('aide-derogation-assignation');
+    expect(texte(champ('aide-derogation-assignation'))).toContain('consignée sur l’assignation et au journal');
+
+    service.assigner.calls.reset();
+    await cliquer('Déroger et assigner');
+    expect(service.assigner).not.toHaveBeenCalled();
+    expect(texte(page().querySelectorAll('[role="alert"]')[1])).toBe('Donnez le motif de la dérogation avant de déroger.');
+
+    await saisir('motif-derogation', ' Seule infirmière de garde ');
+    service.assigner.and.resolveTo({ occurrences: [], avertissementsAcceptes: [] });
+    await cliquer('Déroger et assigner');
+    expect(service.assigner).toHaveBeenCalledWith('o-1', ['ts.cote'], false, 'Seule infirmière de garde', true);
+    expect(modifiees).toEqual(['Intervenants assignés par dérogation : ts.cote.']);
+    expect(page().querySelector('form')).toBeNull();
+  });
+
+  it('US-585 : un blocage non dérogeable ne montre ni motif ni dérogation', async () => {
+    await monter(VISITE);
+    await cliquer('Assigner');
+    page().querySelector<HTMLInputElement>('input[name="assigne-ts.cote"]')!.click();
+    service.assigner.and.rejectWith(conflit(422, false));
+    await soumettre();
+    expect(champ('motif-derogation')).toBeNull();
+    expect([...page().querySelectorAll('button')].some((b) => texte(b) === 'Déroger et assigner')).toBeFalse();
+  });
+
+  it('US-585 : un déplacement bloqué se lève par « Déroger et déplacer », motif exigé', async () => {
+    await monter(VISITE);
+    await cliquer('Déplacer');
+    service.deplacer.and.rejectWith(conflit(422, true));
+    await soumettre();
+    expect(champ('motif-deplacement')).toBeNull();
+    await cliquer('Déroger et déplacer');
+    expect(texte(page().querySelectorAll('[role="alert"]')[1])).toBe('Donnez le motif de la dérogation avant de déroger.');
+    await saisir('motif-derogation-deplacement', 'Visite urgente');
+    service.deplacer.and.resolveTo(VISITE);
+    await cliquer('Déroger et déplacer');
+    expect(service.deplacer).toHaveBeenCalledWith('o-1', '2026-12-01T08:30', 'Visite urgente', true);
+    expect(modifiees).toEqual(['Occurrence déplacée par dérogation.']);
   });
 });

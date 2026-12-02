@@ -7,6 +7,7 @@ import ca.vinaitsolution.telesoin.domain.horaire.DisponibiliteEffective;
 import ca.vinaitsolution.telesoin.domain.horaire.Intervalle;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.planification.AcceptationDesConflits;
 import ca.vinaitsolution.telesoin.domain.planification.AssignationEnConflit;
 import ca.vinaitsolution.telesoin.domain.planification.Caracteristiques;
 import ca.vinaitsolution.telesoin.domain.planification.Conflit;
@@ -19,6 +20,7 @@ import ca.vinaitsolution.telesoin.domain.planification.GraviteDeConflit;
 import ca.vinaitsolution.telesoin.domain.planification.InterventionPlanifiee;
 import ca.vinaitsolution.telesoin.domain.planification.NatureDeConflit;
 import ca.vinaitsolution.telesoin.domain.planification.OccurrenceDIntervention;
+import ca.vinaitsolution.telesoin.domain.planification.Participant;
 import ca.vinaitsolution.telesoin.domain.planification.RegleDeRecurrence;
 import ca.vinaitsolution.telesoin.domain.planification.RegleDesConflits;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
@@ -42,7 +44,7 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * Étapes de « Récurrence bornée et conflits d'assignation » (US-405, CE-01 à CE-12), sur le domaine seul.
+ * Étapes de « Récurrence bornée et conflits d'assignation » (US-405, CE-01 à CE-12) et de « Dérogation tracée » (US-585), sur le domaine seul.
  * Instants fixes : le domaine reçoit le temps, il ne le lit pas.
  */
 public class EtapesDeLaRecurrenceEtDesConflits {
@@ -68,6 +70,8 @@ public class EtapesDeLaRecurrenceEtDesConflits {
     private List<Conflit> conflits;
     private Conflit aTrancher;
     private List<Conflit> acceptes;
+    private boolean peutDeroger;
+    private String motifDonne;
 
     @Etantdonné("une visite de {int} minutes entre {word} et {word} à compter du {string}")
     public void uneVisite(int minutes, String debut, String fin, String jour) {
@@ -213,7 +217,7 @@ public class EtapesDeLaRecurrenceEtDesConflits {
 
     @Quand("la décision est prise sans motif")
     public void sansMotif() {
-        refus = capturer(() -> acceptes = ControleDeLAssignation.trancher(List.of(aTrancher), null));
+        refus = capturer(() -> acceptes = ControleDeLAssignation.trancher(List.of(aTrancher), (String) null));
     }
 
     @Quand("la décision est prise avec le motif {string}")
@@ -237,8 +241,68 @@ public class EtapesDeLaRecurrenceEtDesConflits {
     public void bloquee() {
         assertThat(refus).isInstanceOfSatisfying(AssignationEnConflit.class,
                 bloque -> assertThat(bloque.estBloquee()).isTrue());
-        assertThatThrownBy(() -> ControleDeLAssignation.trancher(List.of(aTrancher), null))
+        assertThatThrownBy(() -> ControleDeLAssignation.trancher(List.of(aTrancher), (String) null))
                 .isInstanceOf(AssignationEnConflit.class);
+    }
+
+    @Etantdonné("une personne qui n'a pas la permission de déroger")
+    public void sansPermissionDeDeroger() {
+        peutDeroger = false;
+    }
+
+    @Etantdonné("une personne qui a la permission de déroger")
+    public void avecPermissionDeDeroger() {
+        peutDeroger = true;
+    }
+
+    @Quand("elle demande la dérogation avec le motif {string}")
+    public void deroger(String motif) {
+        trancherAvec(new AcceptationDesConflits(motif, true, peutDeroger));
+    }
+
+    @Quand("elle demande la dérogation sans motif")
+    public void derogerSansMotif() {
+        trancherAvec(new AcceptationDesConflits(null, true, peutDeroger));
+    }
+
+    @Quand("elle tranche avec le motif {string} sans demander la dérogation")
+    public void sansDemander(String motif) {
+        trancherAvec(new AcceptationDesConflits(motif, false, peutDeroger));
+    }
+
+    private void trancherAvec(AcceptationDesConflits acceptation) {
+        motifDonne = acceptation.motif();
+        refus = capturer(() -> acceptes = ControleDeLAssignation.trancherSelon(List.of(aTrancher), acceptation));
+    }
+
+    @Alors("l'assignation est bloquée, sans dérogation possible")
+    public void bloqueeSansDerogation() {
+        assertThat(refus).isInstanceOfSatisfying(AssignationEnConflit.class, bloque -> {
+            assertThat(bloque.estBloquee()).isTrue();
+            assertThat(bloque.estDerogeable()).isFalse();
+        });
+    }
+
+    @Alors("l'assignation est bloquée, et la dérogation lui est offerte")
+    public void bloqueeDerogeable() {
+        assertThat(refus).isInstanceOfSatisfying(AssignationEnConflit.class, bloque -> {
+            assertThat(bloque.estBloquee()).isTrue();
+            assertThat(bloque.estDerogeable()).isTrue();
+        });
+    }
+
+    @Alors("le conflit est rendu pour être consigné avec sa gravité {word}")
+    public void renduAvecSaGravite(String gravite) {
+        assertThat(refus).isNull();
+        assertThat(acceptes).singleElement().satisfies(conflit -> assertThat(conflit.gravite())
+                .isEqualTo(GraviteDeConflit.valueOf(gravite)));
+    }
+
+    @Alors("le participant consigné avec ce motif est une dérogation")
+    public void participantDerogation() {
+        Participant participant = new Participant("inf.a", "pilote", NEUF_HEURES, motifDonne, acceptes);
+        assertThat(participant.estUneDerogation()).isTrue();
+        assertThat(participant.motifDAcceptation()).isEqualTo(motifDonne);
     }
 
     private static RuntimeException capturer(Runnable geste) {

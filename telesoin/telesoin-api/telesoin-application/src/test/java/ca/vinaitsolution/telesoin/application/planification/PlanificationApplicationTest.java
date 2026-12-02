@@ -23,6 +23,7 @@ import ca.vinaitsolution.telesoin.application.planification.PlanifierLesInterven
 import ca.vinaitsolution.telesoin.application.planification.PlanifierLesInterventions.CommandeRecurrence;
 import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueAgenda;
 import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueAssignation;
+import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueDeplacement;
 import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueConflit;
 import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueIntervention;
 import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueOccurrence;
@@ -513,6 +514,68 @@ class PlanificationApplicationTest {
         }
 
         @Test
+        @DisplayName("US-585 : sans la permission de déroger, un blocage tient même si la dérogation est demandée")
+        void derogationRefuseeSansPermission() {
+            VueOccurrence occurrence = unique(MARDI, "09:00-11:00", "PERMIS_DE_CONDUIRE");
+            ContexteAutorisation sansDerogation = pilote.avecPermissions(TOUTES);
+            AssignationRefusee blocage = conflit(() -> assigner.assigner(sansDerogation, occurrence.identifiant(),
+                    new CommandeAssignation(List.of("inf.a"), false, "Urgence", true)));
+            assertThat(blocage.estBloquee()).isTrue();
+            assertThat(blocage.estDerogeable()).isFalse();
+            assertThat(blocage.precisionAuJournal())
+                    .isEqualTo("Refus, conflits bloquants : inf.a COMPETENCE_MANQUANTE (BLOCAGE)");
+            assertThat(depot.occurrencesDe(pilote, UUID.fromString(occurrence.intervention())).getFirst()
+                    .intervenants()).as("rien n'est écrit").isEmpty();
+        }
+
+        @Test
+        @DisplayName("US-585 : avec la permission, le blocage s'offre à la dérogation; demandée et motivée, elle lève "
+                + "le conflit, consigné avec sa gravité et nommé au journal")
+        void derogation() {
+            VueOccurrence occurrence = unique(MARDI, "09:00-11:00", "PERMIS_DE_CONDUIRE");
+            ContexteAutorisation autorise = pilote.avecPermissions(java.util.stream.Stream.concat(TOUTES.stream(),
+                    java.util.stream.Stream.of(AccesALaPlanification.DEROGER)).collect(java.util.stream.Collectors
+                    .toSet()));
+            AssignationRefusee offerte = conflit(() -> assigner.assigner(autorise, occurrence.identifiant(),
+                    pour("Urgence", "inf.a")));
+            assertThat(offerte.estBloquee()).isTrue();
+            assertThat(offerte.estDerogeable()).isTrue();
+            assertThat(offerte).hasMessageContaining("déroger");
+            AssignationRefusee sansMotif = conflit(() -> assigner.assigner(autorise, occurrence.identifiant(),
+                    new CommandeAssignation(List.of("inf.a"), false, " ", true)));
+            assertThat(sansMotif.estDerogeable()).isTrue();
+            VueAssignation faite = assigner.assigner(autorise, occurrence.identifiant(),
+                    new CommandeAssignation(List.of("inf.a"), false, "Seule infirmière de garde", true));
+            assertThat(faite.avertissementsAcceptes()).singleElement().satisfies(levee -> {
+                assertThat(levee.nature()).isEqualTo("COMPETENCE_MANQUANTE");
+                assertThat(levee.gravite()).isEqualTo("BLOCAGE");
+            });
+            assertThat(faite.precisionAuJournal())
+                    .isEqualTo("Dérogation, conflits levés : inf.a COMPETENCE_MANQUANTE (BLOCAGE)");
+            VueParticipant participant = faite.occurrences().getFirst().participants().getFirst();
+            assertThat(participant.motifDAcceptation()).isEqualTo("Seule infirmière de garde");
+            assertThat(participant.avertissementsAcceptes()).singleElement().asString().startsWith("Bloquant — ");
+            assertThat(depot.occurrencesDe(pilote, UUID.fromString(occurrence.intervention())).getFirst()
+                    .participants().getFirst().estUneDerogation()).isTrue();
+        }
+
+        @Test
+        @DisplayName("US-585 : un déplacement bloqué se lève aussi par dérogation, nommée au journal")
+        void deplacementParDerogation() {
+            regle = new RegleDesConflits(Map.of(NatureDeConflit.INDISPONIBILITE, GraviteDeConflit.BLOCAGE));
+            VueOccurrence occurrence = unique(MARDI, "09:00-11:00");
+            assigner.assigner(pilote, occurrence.identifiant(), pour(null, "inf.a"));
+            CommandeDeplacement tardif = new CommandeDeplacement(LocalDateTime.of(2026, 11, 24, 18, 0), "Demande",
+                    true);
+            assertThat(conflit(() -> assigner.deplacer(pilote.avecPermissions(TOUTES), occurrence.identifiant(),
+                    tardif)).estDerogeable()).isFalse();
+            VueDeplacement faite = assigner.deplacer(pilote, occurrence.identifiant(), tardif);
+            assertThat(faite.occurrence().debut()).isEqualTo("18:00");
+            assertThat(faite.precisionAuJournal())
+                    .isEqualTo("Dérogation, conflits levés : inf.a INDISPONIBILITE (BLOCAGE)");
+        }
+
+        @Test
         @DisplayName("chevauchement avec une autre visite, et permission inconnue : deux avertissements")
         void chevauchementEtPermission() {
             VueOccurrence premiere = unique(MARDI, "09:00-11:00");
@@ -618,8 +681,12 @@ class PlanificationApplicationTest {
             CommandeDeplacement tardif = new CommandeDeplacement(LocalDateTime.of(2026, 11, 24, 18, 0), null);
             assertThat(conflit(() -> assigner.deplacer(pilote, occurrence.identifiant(), tardif)).conflits())
                     .extracting(VueConflit::nature).containsExactly("INDISPONIBILITE");
-            VueOccurrence deplacee = assigner.deplacer(pilote, occurrence.identifiant(),
+            VueDeplacement faite = assigner.deplacer(pilote, occurrence.identifiant(),
                     new CommandeDeplacement(LocalDateTime.of(2026, 11, 24, 18, 0), "À la demande de l'usagère"));
+            VueOccurrence deplacee = faite.occurrence();
+            assertThat(faite.conflitsAcceptes()).extracting(VueConflit::nature).containsExactly("INDISPONIBILITE");
+            assertThat(faite.precisionAuJournal()).isEqualTo("Avertissements acceptés : inf.a INDISPONIBILITE "
+                    + "(AVERTISSEMENT)");
             assertThat(deplacee.statut()).isEqualTo("DEPLACEE");
             assertThat(deplacee.libelleStatut()).isEqualTo("Déplacée");
             assertThat(deplacee.debut()).isEqualTo("18:00");
@@ -638,8 +705,11 @@ class PlanificationApplicationTest {
                     LocalDateTime.of(2026, 11, 23, 8, 0), null))).hasMessageContaining("passé");
             assertThatThrownBy(() -> assigner.deplacer(infA, id, new CommandeDeplacement(
                     LocalDateTime.of(2026, 11, 24, 10, 0), null))).isInstanceOf(AccesRefuse.class);
-            assertThat(assigner.deplacer(pilote, id, new CommandeDeplacement(LocalDateTime.of(2026, 11, 25, 10, 0),
-                    null)).jour()).as("sans participant, rien à recontrôler").isEqualTo("2026-11-25");
+            VueDeplacement sansParticipant = assigner.deplacer(pilote, id, new CommandeDeplacement(
+                    LocalDateTime.of(2026, 11, 25, 10, 0), null));
+            assertThat(sansParticipant.occurrence().jour()).as("sans participant, rien à recontrôler")
+                    .isEqualTo("2026-11-25");
+            assertThat(sansParticipant.precisionAuJournal()).as("rien d'accepté, rien à préciser").isNull();
         }
     }
 

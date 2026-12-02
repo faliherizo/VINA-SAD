@@ -151,9 +151,13 @@ export interface LieuParDefaut {
   readonly depuis?: string | null;
 }
 
-/** Le refus d'une assignation en conflit : 409 s'il ne faut qu'un motif, 422 si un conflit bloque. */
+/**
+ * Le refus d'une assignation en conflit : 409 s'il ne faut qu'un motif, 422 si un conflit bloque. `derogeable` : la
+ * personne peut lever le blocage par une dérogation motivée (US-585); le serveur seul en décide.
+ */
 export interface RefusDAssignation {
   readonly bloquee: boolean;
+  readonly derogeable: boolean;
   readonly conflits: readonly Conflit[];
 }
 
@@ -215,18 +219,19 @@ export class ServicePlanification {
     ));
   }
 
+  /** `derogation` : lever les conflits bloquants avec le motif donné (US-585); jamais vrai sans le geste exprès. */
   assigner(occurrence: string, intervenants: readonly string[], toutesLesOccurrencesAVenir: boolean,
-           motifDAcceptation: string | null): Promise<Assignation> {
+           motifDAcceptation: string | null, derogation = false): Promise<Assignation> {
     return firstValueFrom(this.http.post<Assignation>(
       urlApi(`/api/planification/occurrences/${encodeURIComponent(occurrence)}/assignation`),
-      { intervenants, toutesLesOccurrencesAVenir, motifDAcceptation },
+      { intervenants, toutesLesOccurrencesAVenir, motifDAcceptation, derogation },
     ));
   }
 
-  deplacer(occurrence: string, debut: string, motifDAcceptation: string | null): Promise<Occurrence> {
+  deplacer(occurrence: string, debut: string, motifDAcceptation: string | null, derogation = false): Promise<Occurrence> {
     return firstValueFrom(this.http.post<Occurrence>(
       urlApi(`/api/planification/occurrences/${encodeURIComponent(occurrence)}/deplacement`),
-      { debut, motifDAcceptation },
+      { debut, motifDAcceptation, derogation },
     ));
   }
 
@@ -274,7 +279,7 @@ export function refusDAssignation(erreur: unknown): RefusDAssignation | null {
     return null;
   }
   const conflits = (erreur.error?.conflits ?? null) as Conflit[] | null;
-  return conflits ? { bloquee: erreur.status === 422, conflits } : null;
+  return conflits ? { bloquee: erreur.status === 422, derogeable: erreur.error?.derogeable === true, conflits } : null;
 }
 
 /** Le jour décalé d'un jour ou d'une semaine selon la vue; « 2026-11-24 » + 1 semaine = « 2026-12-01 ». */

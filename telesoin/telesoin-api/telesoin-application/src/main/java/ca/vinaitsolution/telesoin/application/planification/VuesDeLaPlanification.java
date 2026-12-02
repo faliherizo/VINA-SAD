@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.application.planification;
 
+import ca.vinaitsolution.telesoin.application.journal.PrecisionAuJournal;
 import java.util.List;
 
 /**
@@ -70,8 +71,35 @@ public final class VuesDeLaPlanification {
     public record VueConflit(String intervenant, String nature, String gravite, String libelle, String detail) {
     }
 
-    /** Les occurrences assignées, et les avertissements acceptés pour le faire. */
-    public record VueAssignation(List<VueOccurrence> occurrences, List<VueConflit> avertissementsAcceptes) {
+    /**
+     * Les occurrences assignées, et les conflits acceptés pour le faire : avertissements, et conflits bloquants levés
+     * par dérogation (US-585), que leur gravité distingue. Le journal en reçoit la liste.
+     */
+    public record VueAssignation(List<VueOccurrence> occurrences, List<VueConflit> avertissementsAcceptes)
+            implements PrecisionAuJournal {
+
+        @Override
+        public String precisionAuJournal() {
+            return ConflitsAuJournal.precision(ConflitsAuJournal.titreDesAcceptes(avertissementsAcceptes),
+                    avertissementsAcceptes);
+        }
+    }
+
+    /**
+     * Une occurrence déplacée, et les conflits acceptés pour la déplacer (US-585) : seule l'occurrence part à l'écran,
+     * les conflits vont au journal — un déplacement ne réécrit pas ses participants.
+     */
+    public record VueDeplacement(VueOccurrence occurrence, List<VueConflit> conflitsAcceptes)
+            implements PrecisionAuJournal {
+
+        public VueDeplacement {
+            conflitsAcceptes = List.copyOf(conflitsAcceptes);
+        }
+
+        @Override
+        public String precisionAuJournal() {
+            return ConflitsAuJournal.precision(ConflitsAuJournal.titreDesAcceptes(conflitsAcceptes), conflitsAcceptes);
+        }
     }
 
     /** Une équipe que l'on peut consulter ou planifier, et ses membres. */

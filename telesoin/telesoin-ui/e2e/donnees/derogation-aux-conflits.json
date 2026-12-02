@@ -1,0 +1,39 @@
+{
+  "_description": "US-585 (ADR-0184) : dérogation motivée à un conflit bloquant, sur la doublure de la planification (librairie/planification-simulee.ts). La rencontre du mardi 24 novembre 2026 requiert le permis de conduire, que inf.tremblay n'a pas. Données fictives.",
+  "largeurs": [
+    {
+      "nom": "téléphone",
+      "largeur": 390,
+      "hauteur": 844
+    },
+    {
+      "nom": "tablette",
+      "largeur": 768,
+      "hauteur": 1024
+    },
+    {
+      "nom": "portable",
+      "largeur": 1280,
+      "hauteur": 800
+    },
+    {
+      "nom": "grand écran",
+      "largeur": 1680,
+      "hauteur": 1050
+    }
+  ],
+  "rencontre": {
+    "identifiant": "e3100000-0000-4000-8000-000000000002",
+    "etat": "Non assignée",
+    "titreDuPanneau": "Occurrence choisie : Soins infirmiers"
+  },
+  "intervenant": "inf.tremblay",
+  "alerte": "Assignation bloquée par la règle de l’établissement :",
+  "conflit": "inf.tremblay — Bloquant — Compétence ou qualification manquante (Permis de conduire valide)",
+  "annonceDuBlocage": "Assignation bloquée; vous pouvez y déroger en donnant un motif.",
+  "aideDeLaDerogation": "consignée sur l’assignation et au journal, à votre nom.",
+  "motifObligatoire": "Donnez le motif de la dérogation avant de déroger.",
+  "motif": "Seule infirmière de garde ce jour-là",
+  "annonce": "Intervenants assignés par dérogation : inf.tremblay.",
+  "trace": "inf.tremblay assigné malgré : Bloquant — Compétence ou qualification manquante : Permis de conduire valide — motif : Seule infirmière de garde ce jour-là"
+}

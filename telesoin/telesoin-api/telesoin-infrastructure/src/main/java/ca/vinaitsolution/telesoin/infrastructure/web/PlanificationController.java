@@ -116,7 +116,7 @@ public class PlanificationController {
     public VuesDeLaPlanification.VueOccurrence deplacer(HttpServletRequest requete, @PathVariable String occurrence,
                                                         @RequestBody AssignerLesIntervenants.CommandeDeplacement
                                                                 commande) {
-        return assigner.deplacer(contexte(requete), occurrence, commande);
+        return assigner.deplacer(contexte(requete), occurrence, commande).occurrence();
     }
 
     @PostMapping("/occurrences/{occurrence}/annulation")
@@ -144,13 +144,17 @@ public class PlanificationController {
         return competences.retirer(contexte(requete), intervenant, competence);
     }
 
-    /** 409 : des avertissements attendent un motif; 422 : un conflit bloque. Les conflits suivent, en clair. */
+    /**
+     * 409 : des avertissements attendent un motif; 422 : un conflit bloque. Les conflits suivent, en clair, et
+     * {@code derogeable} dit si la personne peut lever le blocage par une dérogation motivée (US-585).
+     */
     @ExceptionHandler(AssignationRefusee.class)
     public ResponseEntity<ProblemDetail> enConflit(AssignationRefusee refus) {
         HttpStatus statut = refus.estBloquee() ? HttpStatus.UNPROCESSABLE_ENTITY : HttpStatus.CONFLICT;
         ProblemDetail probleme = ProblemDetail.forStatusAndDetail(statut, refus.getMessage());
         probleme.setTitle(refus.estBloquee() ? "Assignation bloquée" : "Avertissements à accepter");
         probleme.setProperty("conflits", refus.conflits());
+        probleme.setProperty("derogeable", refus.estDerogeable());
         return ResponseEntity.status(statut).body(probleme);
     }
 

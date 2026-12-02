@@ -324,6 +324,8 @@ public class ConfigurationModules {
                         "interventions.realiser", "competences.gerer",
                         // Continuité (critères 2.7, 5.5, 5.11, 5.12, ADR-0044) : remplacer, suspendre, transférer.
                         "continuite.gerer",
+                        // US-585 (ADR-0184) : lever un conflit bloquant par une dérogation motivée et journalisée.
+                        "conflits.deroger",
                         // Critère 6.3 (ADR-0144) : reprendre les tracés manquants; aucun rôle de départ ne la contient.
                         "traces.reconstituer")
                 .avecReferentiels(ReferentielsDeLaPlanification.MODE, ReferentielsDeLaPlanification.PRIORITE,

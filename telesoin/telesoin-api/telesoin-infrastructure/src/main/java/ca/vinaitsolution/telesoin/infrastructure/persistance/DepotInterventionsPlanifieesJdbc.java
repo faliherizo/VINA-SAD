@@ -186,11 +186,13 @@ public class DepotInterventionsPlanifieesJdbc implements DepotInterventionsPlani
             int rang = 0;
             for (Conflit conflit : participant.avertissementsAcceptes()) {
                 jdbc.update("insert into avertissement_accepte (identifiant, participant_id, etablissement, usager_id, "
-                        + "rang, nature, periodes, competences, consignes) values (:identifiant, :participant, "
-                        + ":etablissement, :usager, :rang, :nature, :periodes, :competences, :consignes)",
+                        + "rang, nature, gravite, periodes, competences, consignes) values (:identifiant, "
+                        + ":participant, :etablissement, :usager, :rang, :nature, :gravite, :periodes, :competences, "
+                        + ":consignes)",
                         new MapSqlParameterSource(cle.getValues()).addValue("identifiant", UUID.randomUUID())
                                 .addValue("participant", ligne).addValue("rang", ++rang)
                                 .addValue("nature", conflit.nature().name())
+                                .addValue("gravite", conflit.gravite().name())
                                 .addValue("periodes", texteOuRien(conflit.periodes().stream()
                                         .map(periode -> periode.debut() + "/" + periode.fin()).toList()))
                                 .addValue("competences", texteOuRien(conflit.competences().stream()
@@ -380,7 +382,8 @@ public class DepotInterventionsPlanifieesJdbc implements DepotInterventionsPlani
                         ligne.getString("motif_acceptation")));
         Map<UUID, List<Conflit>> avertissements = new HashMap<>();
         if (!lus.isEmpty()) {
-            jdbc.query("select participant_id, nature, periodes, competences, consignes from avertissement_accepte "
+            jdbc.query("select participant_id, nature, gravite, periodes, competences, consignes "
+                    + "from avertissement_accepte "
                     + "where etablissement = :etablissement and participant_id in (:participants) order by rang",
                     new MapSqlParameterSource(parametres.getValues()).addValue("participants",
                             lus.stream().map(ParticipantLu::ligne).toList()), ligne -> {
@@ -389,7 +392,8 @@ public class DepotInterventionsPlanifieesJdbc implements DepotInterventionsPlani
                                 .orElseThrow().intervenant();
                         avertissements.computeIfAbsent(participant, cle -> new ArrayList<>()).add(new Conflit(
                                 intervenant, NatureDeConflit.valueOf(ligne.getString("nature")),
-                                GraviteDeConflit.AVERTISSEMENT, periodes(ligne.getString("periodes")),
+                                GraviteDeConflit.valueOf(ligne.getString("gravite")),
+                                periodes(ligne.getString("periodes")),
                                 competences(ligne.getString("competences")), consignes(ligne.getString("consignes"))));
                     });
         }

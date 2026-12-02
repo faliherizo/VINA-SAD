@@ -204,7 +204,7 @@ class ControleDeLAssignationTest {
         @Test
         @DisplayName("aucun conflit : rien à consigner")
         void sansConflit() {
-            assertThat(ControleDeLAssignation.trancher(List.of(), null)).isEmpty();
+            assertThat(ControleDeLAssignation.trancher(List.of(), (String) null)).isEmpty();
         }
 
         @Test
@@ -221,7 +221,7 @@ class ControleDeLAssignationTest {
         @Test
         @DisplayName("un avertissement attend un motif; accepté, il est rendu pour être consigné")
         void avertissement() {
-            assertThatThrownBy(() -> ControleDeLAssignation.trancher(List.of(avertissement), null))
+            assertThatThrownBy(() -> ControleDeLAssignation.trancher(List.of(avertissement), (String) null))
                     .isInstanceOfSatisfying(AssignationEnConflit.class, attente -> {
                         assertThat(attente.estBloquee()).isFalse();
                         assertThat(attente).hasMessageContaining("motif");
@@ -230,6 +230,63 @@ class ControleDeLAssignationTest {
                     .isInstanceOf(AssignationEnConflit.class);
             assertThat(ControleDeLAssignation.trancher(List.of(avertissement), "Seule disponible ce jour-là"))
                     .containsExactly(avertissement);
+        }
+
+        @Test
+        @DisplayName("US-585 : sans la permission de déroger, un blocage refuse, et le refus ne propose pas de dérogation")
+        void derogationSansPermission() {
+            AcceptationDesConflits demandee = new AcceptationDesConflits("Urgence", true, false);
+            assertThatThrownBy(() -> ControleDeLAssignation.trancherSelon(List.of(blocage), demandee))
+                    .isInstanceOfSatisfying(AssignationEnConflit.class, refus -> {
+                        assertThat(refus.estBloquee()).isTrue();
+                        assertThat(refus.estDerogeable()).isFalse();
+                        assertThat(refus).hasMessageNotContaining("déroger");
+                    });
+        }
+
+        @Test
+        @DisplayName("US-585 : avec la permission, un blocage reste refusé tant que la dérogation n'est pas demandée "
+                + "et motivée; le refus dit qu'on peut déroger")
+        void derogationPermiseMaisIncomplete() {
+            for (AcceptationDesConflits incomplete : List.of(new AcceptationDesConflits("Urgence", false, true),
+                    new AcceptationDesConflits("  ", true, true), new AcceptationDesConflits(null, true, true))) {
+                assertThatThrownBy(() -> ControleDeLAssignation.trancherSelon(List.of(avertissement, blocage),
+                        incomplete))
+                        .isInstanceOfSatisfying(AssignationEnConflit.class, refus -> {
+                            assertThat(refus.estBloquee()).isTrue();
+                            assertThat(refus.estDerogeable()).isTrue();
+                            assertThat(refus).hasMessageContaining("déroger");
+                        });
+            }
+        }
+
+        @Test
+        @DisplayName("US-585 : demandée, permise et motivée, la dérogation lève le blocage, qui garde sa gravité")
+        void derogation() {
+            AcceptationDesConflits derogation = new AcceptationDesConflits(" Seule infirmière de garde ", true, true);
+            assertThat(derogation.motif()).isEqualTo("Seule infirmière de garde");
+            assertThat(ControleDeLAssignation.trancherSelon(List.of(avertissement, blocage), derogation))
+                    .containsExactly(avertissement, blocage)
+                    .anySatisfy(conflit -> assertThat(conflit.gravite()).isEqualTo(GraviteDeConflit.BLOCAGE));
+        }
+
+        @Test
+        @DisplayName("US-585 : sans conflit bloquant, la dérogation ne dispense pas du motif des avertissements")
+        void derogationSansBlocage() {
+            assertThatThrownBy(() -> ControleDeLAssignation.trancherSelon(List.of(avertissement),
+                    new AcceptationDesConflits(null, true, true)))
+                    .isInstanceOfSatisfying(AssignationEnConflit.class, attente -> {
+                        assertThat(attente.estBloquee()).isFalse();
+                        assertThat(attente.estDerogeable()).isFalse();
+                    });
+            assertThat(ControleDeLAssignation.trancherSelon(List.of(), new AcceptationDesConflits(null, true, true)))
+                    .isEmpty();
+        }
+
+        @Test
+        @DisplayName("US-585 : un refus non bloquant n'est jamais dérogeable, même construit comme tel")
+        void refusNonBloquant() {
+            assertThat(new AssignationEnConflit(List.of(avertissement), false, true).estDerogeable()).isFalse();
         }
     }
 
@@ -250,7 +307,7 @@ class ControleDeLAssignationTest {
         }
 
         @Test
-        @DisplayName("un participant sans auteur, sans motif pour ses avertissements ou avec un blocage est refusé")
+        @DisplayName("un participant sans auteur ou sans motif pour ses conflits acceptés est refusé")
         void refuses() {
             List<Conflit> acceptes = List.of(avertissement);
             assertThatThrownBy(() -> new Participant(null, "p", MAINTENANT, null, null))
@@ -268,8 +325,21 @@ class ControleDeLAssignationTest {
                     .hasMessageContaining("512");
             Conflit bloquant = new Conflit("i", NatureDeConflit.PERMISSION_MANQUANTE, GraviteDeConflit.BLOCAGE, null,
                     null);
-            assertThatThrownBy(() -> new Participant("i", "p", MAINTENANT, "motif", List.of(bloquant)))
-                    .hasMessageContaining("bloquant");
+            assertThatThrownBy(() -> new Participant("i", "p", MAINTENANT, null, List.of(bloquant)))
+                    .hasMessageContaining("motif est obligatoire");
+        }
+
+        @Test
+        @DisplayName("US-585 : un participant qui a levé un conflit bloquant est une dérogation, motif gardé")
+        void derogation() {
+            Conflit bloquant = new Conflit("i", NatureDeConflit.PERMISSION_MANQUANTE, GraviteDeConflit.BLOCAGE, null,
+                    null);
+            Participant derogation = new Participant("i", "p", MAINTENANT, "Seule disponible",
+                    List.of(avertissement, bloquant));
+            assertThat(derogation.estUneDerogation()).isTrue();
+            assertThat(derogation.motifDAcceptation()).isEqualTo("Seule disponible");
+            assertThat(new Participant("i", "p", MAINTENANT, "motif", List.of(avertissement)).estUneDerogation())
+                    .isFalse();
         }
 
         @Test

@@ -36,7 +36,8 @@ export type GesteSurLOccurrence = 'assigner' | 'deplacer' | 'annuler';
  * mode et priorité, lieu, équipe, participants, compétences, série, état et consignes de sécurité; gestes
  * « Assigner », « Déplacer », « Annuler », « Service rendu » et lien vers le dossier de l'usager. Il s'insère dans
  * le flux — à côté de la grille sur grand écran, dessous ailleurs — et ses formulaires aussi : aucune fenêtre ne
- * recouvre l'agenda. Les conflits d'assignation y restent affichés, avec le motif à donner ou le blocage.
+ * recouvre l'agenda. Les conflits d'assignation y restent affichés, avec le motif à donner ou le blocage — et, si le
+ * serveur l'offre, la dérogation motivée qui le lève (US-585), par un geste exprès distinct de l'assignation.
  */
 @Component({
   selector: 'ts-occurrence-choisie',
@@ -100,6 +101,11 @@ export type GesteSurLOccurrence = 'assigner' | 'deplacer' | 'annuler';
 
       textarea.ts-champ__controle {
         min-height: 5rem;
+      }
+
+      /* Les cases des intervenants, hautes de 44 px, se touchaient : un écart les sépare (WCAG 2.5.8). */
+      .case + .case {
+        margin-top: var(--ts-espace-2);
       }
     `,
   ],
@@ -208,13 +214,26 @@ export type GesteSurLOccurrence = 'assigner' | 'deplacer' | 'annuler';
                   <label for="motif-acceptation">{{ t('ecran.occurrence-choisie.motif-d-acceptation') }}</label>
                   <textarea id="motif-acceptation" class="ts-champ__controle" name="motif" [(ngModel)]="motif" required></textarea>
                 </div>
+              } @else if (derogeable()) {
+                <div class="champ">
+                  <p id="aide-derogation-assignation" class="ligne__meta">{{ t('ecran.occurrence-choisie.derogation-possible') }}</p>
+                  <label for="motif-derogation">{{ t('ecran.occurrence-choisie.motif-de-la-derogation') }}</label>
+                  <textarea id="motif-derogation" class="ts-champ__controle" name="motif" [(ngModel)]="motif" required
+                            aria-describedby="aide-derogation-assignation"></textarea>
+                </div>
               }
             }
             <div class="actions">
               <button type="submit" class="ts-bouton ts-bouton--principal">
                 {{ t(conflits().length && !bloquee() ? 'ecran.occurrence-choisie.accepter-et-assigner' : 'ecran.occurrence-choisie.assigner') }}
               </button>
+              @if (bloquee() && derogeable()) {
+                <button type="button" class="ts-bouton" (click)="assigner(true)">{{ t('ecran.occurrence-choisie.deroger-et-assigner') }}</button>
+              }
             </div>
+            @if (sansMotifDeDerogation()) {
+              <p class="statut" role="alert">{{ t('ecran.occurrence-choisie.motif-de-derogation-obligatoire') }}</p>
+            }
           </form>
         }
         @if (geste() === 'deplacer') {
@@ -237,11 +256,24 @@ export type GesteSurLOccurrence = 'assigner' | 'deplacer' | 'annuler';
                   <label for="motif-deplacement">{{ t('ecran.occurrence-choisie.motif-d-acceptation') }}</label>
                   <textarea id="motif-deplacement" class="ts-champ__controle" name="motif" [(ngModel)]="motif"></textarea>
                 </div>
+              } @else if (derogeable()) {
+                <div class="champ">
+                  <p id="aide-derogation-deplacement" class="ligne__meta">{{ t('ecran.occurrence-choisie.derogation-possible') }}</p>
+                  <label for="motif-derogation-deplacement">{{ t('ecran.occurrence-choisie.motif-de-la-derogation') }}</label>
+                  <textarea id="motif-derogation-deplacement" class="ts-champ__controle" name="motif" [(ngModel)]="motif" required
+                            aria-describedby="aide-derogation-deplacement"></textarea>
+                </div>
               }
             }
             <div class="actions">
               <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.occurrence-choisie.deplacer') }}</button>
+              @if (bloquee() && derogeable()) {
+                <button type="button" class="ts-bouton" (click)="deplacer(true)">{{ t('ecran.occurrence-choisie.deroger-et-deplacer') }}</button>
+              }
             </div>
+            @if (sansMotifDeDerogation()) {
+              <p class="statut" role="alert">{{ t('ecran.occurrence-choisie.motif-de-derogation-obligatoire') }}</p>
+            }
           </form>
         }
         @if (geste() === 'annuler') {
@@ -290,6 +322,9 @@ export class OccurrenceChoisie {
   });
   protected readonly conflits = linkedSignal<string, readonly Conflit[]>({ source: this.identifiant, computation: () => [] });
   protected readonly bloquee = linkedSignal<string, boolean>({ source: this.identifiant, computation: () => false });
+  /** Le serveur offre la dérogation (US-585) : la personne en a la permission, et un conflit bloque. */
+  protected readonly derogeable = linkedSignal<string, boolean>({ source: this.identifiant, computation: () => false });
+  protected readonly sansMotifDeDerogation = linkedSignal<string, boolean>({ source: this.identifiant, computation: () => false });
   protected readonly sansChoix = linkedSignal<string, boolean>({ source: this.identifiant, computation: () => false });
   protected choisis: string[] = [];
   protected serie = false;
@@ -312,6 +347,8 @@ export class OccurrenceChoisie {
   protected ouvrir(geste: GesteSurLOccurrence): void {
     this.conflits.set([]);
     this.bloquee.set(false);
+    this.derogeable.set(false);
+    this.sansMotifDeDerogation.set(false);
     this.sansChoix.set(false);
     this.motif = '';
     this.choisis = [];
@@ -331,21 +368,33 @@ export class OccurrenceChoisie {
       : [...this.choisis, membre];
   }
 
-  protected async assigner(): Promise<void> {
+  /** `derogation` : le geste exprès « Déroger et … » (US-585), qui exige un motif avant de partir. */
+  protected async assigner(derogation = false): Promise<void> {
     this.sansChoix.set(this.choisis.length === 0);
-    if (this.sansChoix()) {
+    if (this.sansChoix() || !this.motifDeDerogationDonne(derogation)) {
       return;
     }
     const choisis = [...this.choisis];
     await this.agir(
-      () => this.service.assigner(this.occurrence().identifiant, choisis, this.serie, texteOuRien(this.motif)),
-      this.t('ecran.occurrence-choisie.intervenants-assignes', { choisis: choisis.join(', ') }),
+      () => this.service.assigner(this.occurrence().identifiant, choisis, this.serie, texteOuRien(this.motif), derogation),
+      this.t(derogation ? 'ecran.occurrence-choisie.assignes-par-derogation' : 'ecran.occurrence-choisie.intervenants-assignes',
+        { choisis: choisis.join(', ') }),
     );
   }
 
-  protected async deplacer(): Promise<void> {
-    await this.agir(() => this.service.deplacer(this.occurrence().identifiant, this.nouveauDebut, texteOuRien(this.motif)),
-      this.t('ecran.occurrence-choisie.occurrence-deplacee'));
+  protected async deplacer(derogation = false): Promise<void> {
+    if (!this.motifDeDerogationDonne(derogation)) {
+      return;
+    }
+    await this.agir(
+      () => this.service.deplacer(this.occurrence().identifiant, this.nouveauDebut, texteOuRien(this.motif), derogation),
+      this.t(derogation ? 'ecran.occurrence-choisie.deplacee-par-derogation' : 'ecran.occurrence-choisie.occurrence-deplacee'));
+  }
+
+  /** Une dérogation sans motif ne part pas : l'erreur dit quoi corriger, à côté du champ. */
+  private motifDeDerogationDonne(derogation: boolean): boolean {
+    this.sansMotifDeDerogation.set(derogation && !texteOuRien(this.motif));
+    return !this.sansMotifDeDerogation();
   }
 
   protected async annuler(): Promise<void> {
@@ -358,6 +407,7 @@ export class OccurrenceChoisie {
       await action();
       this.geste.set(null);
       this.conflits.set([]);
+      this.derogeable.set(false);
       this.modifiee.emit(message);
     } catch (erreur) {
       // Un autre refus que le conflit est affiché par l'intercepteur, saisie conservée.
@@ -365,10 +415,16 @@ export class OccurrenceChoisie {
       if (refus) {
         this.conflits.set(refus.conflits);
         this.bloquee.set(refus.bloquee);
-        this.annonce.emit(this.t(refus.bloquee
-          ? 'ecran.occurrence-choisie.assignation-bloquee'
-          : 'ecran.occurrence-choisie.des-avertissements-attendent-un-motif'));
+        this.derogeable.set(refus.derogeable);
+        this.annonce.emit(this.t(annonceDuRefus(refus.bloquee, refus.derogeable)));
       }
     }
   }
+}
+
+function annonceDuRefus(bloquee: boolean, derogeable: boolean): keyof typeof LIBELLES_OCCURRENCE_CHOISIE {
+  if (!bloquee) {
+    return 'ecran.occurrence-choisie.des-avertissements-attendent-un-motif';
+  }
+  return derogeable ? 'ecran.occurrence-choisie.assignation-bloquee-derogeable' : 'ecran.occurrence-choisie.assignation-bloquee';
 }

@@ -3,11 +3,12 @@ package ca.vinaitsolution.telesoin.application.planification;
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.application.planification.ControleurDesAssignations.Placement;
 import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueAssignation;
-import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueOccurrence;
+import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueDeplacement;
 import ca.vinaitsolution.telesoin.domain.horaire.Intervalle;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import ca.vinaitsolution.telesoin.domain.planification.AcceptationDesConflits;
 import ca.vinaitsolution.telesoin.domain.planification.AssignationEnConflit;
 import ca.vinaitsolution.telesoin.domain.planification.Conflit;
 import ca.vinaitsolution.telesoin.domain.planification.ControleDeLAssignation;
@@ -32,6 +33,10 @@ import java.util.Set;
  * décision n'est pas prise pour toutes les occurrences : une série n'est jamais à moitié assignée.
  *
  * <p>Déplacer une occurrence refait les contrôles pour ses participants, sous la même règle.
+ *
+ * <p>Un conflit bloquant se lève par une dérogation (US-585, ADR-0184) : demandée dans la commande, permise par
+ * {@code planification.conflits.deroger}, motivée; elle est consignée sur le participant avec sa gravité, et
+ * l'entrée de journal de l'acte nomme les conflits levés.
  */
 public class AssignerLesIntervenants {
 
@@ -49,11 +54,26 @@ public class AssignerLesIntervenants {
      * @param toutesLesOccurrencesAVenir cette occurrence et les suivantes de la série, plutôt qu'elle seule
      */
     public record CommandeAssignation(List<String> intervenants, boolean toutesLesOccurrencesAVenir,
-                                      String motifDAcceptation) {
+                                      String motifDAcceptation, boolean derogation) {
+
+        /** Une assignation sans dérogation : un conflit bloquant la refuse. */
+        public CommandeAssignation(List<String> intervenants, boolean toutesLesOccurrencesAVenir,
+                                   String motifDAcceptation) {
+            this(intervenants, toutesLesOccurrencesAVenir, motifDAcceptation, false);
+        }
     }
 
-    /** Un nouveau début en heure locale de l'établissement; la durée ne change pas. */
-    public record CommandeDeplacement(LocalDateTime debut, String motifDAcceptation) {
+    /**
+     * Un nouveau début en heure locale de l'établissement; la durée ne change pas.
+     *
+     * @param derogation vrai si la personne demande de lever les conflits bloquants (US-585)
+     */
+    public record CommandeDeplacement(LocalDateTime debut, String motifDAcceptation, boolean derogation) {
+
+        /** Un déplacement sans dérogation. */
+        public CommandeDeplacement(LocalDateTime debut, String motifDAcceptation) {
+            this(debut, motifDAcceptation, false);
+        }
     }
 
     @Journalise(ActeJournalise.ASSIGNER_UNE_INTERVENTION)
@@ -79,14 +99,14 @@ public class AssignerLesIntervenants {
         Map<Placement, List<Conflit>> conflits = controleur.controler(contexte, placements,
                 intervention.caracteristiques().competencesRequises());
         List<Conflit> acceptes = trancher(contexte, conflits.values().stream().flatMap(List::stream).toList(),
-                commande.motifDAcceptation());
+                acceptation(contexte, commande.motifDAcceptation(), commande.derogation()));
         List<OccurrenceDIntervention> assignees = enregistrer(contexte, conflits, commande.motifDAcceptation());
         LectureDeLAgenda lecture = LectureDeLAgenda.pour(acces, contexte, assignees);
         return new VueAssignation(lecture.vues(assignees), acceptes.stream().map(lecture::vueConflit).toList());
     }
 
     @Journalise(ActeJournalise.DEPLACER_UNE_OCCURRENCE)
-    public VueOccurrence deplacer(ContexteAutorisation contexte, String occurrence, CommandeDeplacement commande) {
+    public VueDeplacement deplacer(ContexteAutorisation contexte, String occurrence, CommandeDeplacement commande) {
         AccesALaPlanification.exigerLaPlanification(contexte);
         OccurrenceDIntervention trouvee = PlanifierLesInterventions.occurrence(acces, contexte, occurrence);
         acces.exigerLEquipeCouverte(contexte, trouvee.equipe(), AccesALaPlanification.PLANIFIER);
@@ -102,24 +122,41 @@ public class AssignerLesIntervenants {
         List<Conflit> conflits = controleur.controler(contexte, placements,
                 intervention(contexte, deplacee).caracteristiques().competencesRequises())
                 .values().stream().flatMap(List::stream).toList();
-        trancher(contexte, conflits, commande.motifDAcceptation());
+        List<Conflit> acceptes = trancher(contexte, conflits,
+                acceptation(contexte, commande.motifDAcceptation(), commande.derogation()));
         acces.sources().interventions().enregistrer(deplacee);
-        return LectureDeLAgenda.pour(acces, contexte, List.of(deplacee)).vue(deplacee);
+        LectureDeLAgenda lecture = LectureDeLAgenda.pour(acces, contexte, List.of(deplacee));
+        return new VueDeplacement(lecture.vue(deplacee), acceptes.stream().map(lecture::vueConflit).toList());
     }
 
-    private List<Conflit> trancher(ContexteAutorisation contexte, List<Conflit> conflits, String motif) {
-        return trancher(acces, contexte, conflits, motif);
+    /** Le motif, et la dérogation si elle est demandée : la permission de déroger se lit ici, jamais à l'écran. */
+    private static AcceptationDesConflits acceptation(ContexteAutorisation contexte, String motif, boolean derogation) {
+        return new AcceptationDesConflits(motif, derogation, AccesALaPlanification.peutDeroger(contexte));
     }
 
-    /** La décision du domaine; un refus repart avec ses conflits dits en toutes lettres. */
+    private List<Conflit> trancher(ContexteAutorisation contexte, List<Conflit> conflits,
+                                   AcceptationDesConflits acceptation) {
+        return trancher(acces, contexte, conflits, acceptation);
+    }
+
+    /** La décision du domaine, sans dérogation (remplacement, transfert, routes). */
     static List<Conflit> trancher(AccesALaPlanification acces, ContexteAutorisation contexte, List<Conflit> conflits,
                                   String motif) {
+        return trancher(acces, contexte, conflits, AcceptationDesConflits.motif(motif));
+    }
+
+    /**
+     * La décision du domaine; un refus repart avec ses conflits dits en toutes lettres, et dit si la personne
+     * pourrait y déroger (US-585).
+     */
+    static List<Conflit> trancher(AccesALaPlanification acces, ContexteAutorisation contexte, List<Conflit> conflits,
+                                  AcceptationDesConflits acceptation) {
         try {
-            return ControleDeLAssignation.trancher(conflits, motif);
+            return ControleDeLAssignation.trancherSelon(conflits, acceptation);
         } catch (AssignationEnConflit refus) {
             LectureDeLAgenda lecture = LectureDeLAgenda.pour(acces, contexte, List.of());
             throw new AssignationRefusee(refus.getMessage(), refus.conflits().stream().map(lecture::vueConflit)
-                    .toList(), refus.estBloquee());
+                    .toList(), refus.estBloquee(), refus.estDerogeable());
         }
     }
 

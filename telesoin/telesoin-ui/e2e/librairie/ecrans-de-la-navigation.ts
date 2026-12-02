@@ -372,6 +372,27 @@ export const ECRANS: readonly Ecran[] = [
     cibleMinimale: 44,
   },
   {
+    // US-585 (ADR-0184) — un conflit bloquant offert à la dérogation : motif décrit par son aide, geste exprès.
+    nom: 'Agenda — dérogation offerte',
+    compte: 'pilote' as const,
+    chemin: '/agenda?occurrence=e3100000-0000-4000-8000-000000000002',
+    pret: 'ts-occurrence-choisie',
+    rangees: [],
+    cibleMinimale: 44,
+    ouvrir: async (page) => {
+      const panneau = page.locator('ts-occurrence-choisie');
+      await panneau.getByRole('button', { name: 'Assigner', exact: true }).click();
+      await panneau.getByRole('checkbox', { name: 'inf.tremblay' }).check();
+      await panneau.getByRole('button', { name: 'Assigner', exact: true }).last().click();
+      await expect(panneau.getByRole('button', { name: 'Déroger et assigner' })).toBeVisible();
+      // L'annonce du blocage est un message passager : l'état éprouvé est le panneau, une fois le message lu.
+      const fermer = page.getByRole('button', { name: 'Fermer le message' });
+      for (let essai = 0; essai < 10 && (await fermer.count()) > 0; essai++) {
+        await fermer.first().click({ timeout: 3000 }).catch(() => undefined);
+      }
+    },
+  },
+  {
     // Critères 2.7, 5.5, 5.11 et 5.12 — continuité des suivis : remplacer, suspendre, transférer (ADR-0044).
     nom: 'Continuité des suivis',
     compte: 'pilote' as const,

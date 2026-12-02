@@ -34,6 +34,7 @@ final class AccesALaPlanification {
     static final String REALISER = "planification.interventions.realiser";
     static final String COMPETENCES = "planification.competences.gerer";
     static final String CONTINUITE = "planification.continuite.gerer";
+    static final String DEROGER = "planification.conflits.deroger";
 
     private final SourcesDeLaPlanification sources;
 
@@ -60,6 +61,14 @@ final class AccesALaPlanification {
     /** Remplacer, suspendre et reprendre, transférer une charge (critères 2.7, 5.5, 5.11, 5.12, ADR-0044). */
     static void exigerLaContinuite(ContexteAutorisation contexte) {
         contexte.exigerPermission("planification.continuite.gerer", Role.ROLE_TS_PILOTAGE);
+    }
+
+    /**
+     * Vrai si la personne peut lever un conflit bloquant par une dérogation motivée (US-585, ADR-0184). Une simple
+     * lecture : la dérogation n'est jamais exigée, elle s'offre ou non dans le refus.
+     */
+    static boolean peutDeroger(ContexteAutorisation contexte) {
+        return contexte.possedePermission("planification.conflits.deroger", Role.ROLE_TS_PILOTAGE);
     }
 
     static void exigerLaGestionDesCompetences(ContexteAutorisation contexte) {

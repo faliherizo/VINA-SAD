@@ -88,15 +88,27 @@ describe('Planification des interventions et agenda', () => {
     const assignee = service.assigner('o 1', ['inf.a'], true, 'motif');
     const assignation = http.expectOne(urlApi('/api/planification/occurrences/o%201/assignation'));
     expect(assignation.request.body).toEqual({ intervenants: ['inf.a'], toutesLesOccurrencesAVenir: true,
-      motifDAcceptation: 'motif' });
+      motifDAcceptation: 'motif', derogation: false });
     assignation.flush({ occurrences: [], avertissementsAcceptes: [] });
     await assignee;
 
     const deplacee = service.deplacer('o1', '2026-11-24T10:00', null);
     const deplacement = http.expectOne(urlApi('/api/planification/occurrences/o1/deplacement'));
-    expect(deplacement.request.body).toEqual({ debut: '2026-11-24T10:00', motifDAcceptation: null });
+    expect(deplacement.request.body).toEqual({ debut: '2026-11-24T10:00', motifDAcceptation: null, derogation: false });
     deplacement.flush({ statut: 'DEPLACEE' });
     await deplacee;
+
+    const derogee = service.assigner('o1', ['inf.a'], false, 'Seule disponible', true);
+    const derogation = http.expectOne(urlApi('/api/planification/occurrences/o1/assignation'));
+    expect(derogation.request.body.derogation).toBeTrue();
+    derogation.flush({ occurrences: [], avertissementsAcceptes: [] });
+    await derogee;
+
+    const deplaceeParDerogation = service.deplacer('o1', '2026-11-24T10:00', 'Urgence', true);
+    const deplacementDerogation = http.expectOne(urlApi('/api/planification/occurrences/o1/deplacement'));
+    expect(deplacementDerogation.request.body.derogation).toBeTrue();
+    deplacementDerogation.flush({ statut: 'DEPLACEE' });
+    await deplaceeParDerogation;
 
     const annulee = service.annuler('o1', 'Reportée');
     const annulation = http.expectOne(urlApi('/api/planification/occurrences/o1/annulation'));
@@ -149,8 +161,10 @@ describe('Planification des interventions et agenda', () => {
     const conflits = [{ intervenant: 'inf.a', nature: 'INDISPONIBILITE', gravite: 'AVERTISSEMENT', libelle: 'x',
       detail: 'y' }];
     expect(refusDAssignation(new HttpErrorResponse({ status: 409, error: { conflits } })))
-      .toEqual({ bloquee: false, conflits: conflits as never });
+      .toEqual({ bloquee: false, derogeable: false, conflits: conflits as never });
     expect(refusDAssignation(new HttpErrorResponse({ status: 422, error: { conflits } }))?.bloquee).toBeTrue();
+    expect(refusDAssignation(new HttpErrorResponse({ status: 422, error: { conflits, derogeable: true } }))?.derogeable)
+      .toBeTrue();
     expect(refusDAssignation(new HttpErrorResponse({ status: 422, error: { detail: 'autre' } }))).toBeNull();
     expect(refusDAssignation(new HttpErrorResponse({ status: 403 }))).toBeNull();
     expect(refusDAssignation(new Error('réseau'))).toBeNull();

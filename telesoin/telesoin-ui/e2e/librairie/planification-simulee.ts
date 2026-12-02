@@ -13,7 +13,8 @@ import { USAGER_DE_LA_FICHE } from './fiche-usager-simulee';
  * d'indisponibilité qu'un motif accepte (409, puis 200); motif d'annulation exigé. Chez un usager dont une
  * consigne exige deux intervenants — sa catégorie porte l'attribut « exigeDeuxIntervenants » au référentiel —,
  * une assignation qui laisserait un intervenant seul est bloquée (422, critère 3.5, ADR-0055). Une occurrence se
- * lit aussi par son identifiant (US-575, Q-E01-2).
+ * lit aussi par son identifiant (US-575, Q-E01-2). Un blocage se lève par une dérogation motivée du pilotage
+ * (US-585, ADR-0184), consignée sur le participant avec sa gravité.
  */
 
 export const EQUIPE_DE_PLANIFICATION = 'e2000000-0000-4000-8000-000000000001';
@@ -194,9 +195,13 @@ export async function simulerLaPlanification(page: Page): Promise<void> {
           detail: aDeux.map((consigne) => `${consigne.categorie} : ${consigne.texte}`).join('; ') });
       }
     }
-    if (conflits.some((c) => c.gravite === 'BLOCAGE')) {
+    // US-585 (ADR-0184) : comme le serveur, le pilotage tient la permission de déroger de son rôle de départ; un
+    // blocage se lève seulement par la dérogation demandée et motivée, jamais par un motif seul.
+    const peutDeroger = identiteDuScenario()?.roles.includes('ROLE_TS_PILOTAGE') ?? false;
+    const derogation = saisie['derogation'] === true && peutDeroger && motif !== null && motif.trim() !== '';
+    if (conflits.some((c) => c.gravite === 'BLOCAGE') && !derogation) {
       return refus(route, 422, 'Assignation refusée : un conflit la bloque selon la règle de l\'établissement.',
-        { title: 'Assignation bloquée', conflits });
+        { title: 'Assignation bloquée', conflits, derogeable: peutDeroger });
     }
     if (conflits.length && !motif) {
       return refus(route, 409, 'Assignation en attente : acceptez les avertissements en donnant un motif.',

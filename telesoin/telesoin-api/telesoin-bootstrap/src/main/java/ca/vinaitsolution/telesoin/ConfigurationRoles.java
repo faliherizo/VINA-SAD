@@ -159,7 +159,9 @@ public class ConfigurationRoles {
             "planification.interventions.planifier", "planification.competences.gerer",
             // Continuité (ADR-0044) : remplacer, suspendre et reprendre, transférer une charge — plans confiés et
             // suivis réattribués compris (ADR-0058), sans rédiger les plans ni gérer le cycle de vie des suivis.
-            "planification.continuite.gerer", "dossier-sante.plans.confier", "prise-en-charge.suivis.reattribuer");
+            "planification.continuite.gerer", "dossier-sante.plans.confier", "prise-en-charge.suivis.reattribuer",
+            // US-585 (ADR-0184) : lever un conflit bloquant par une dérogation motivée, consignée et journalisée.
+            "planification.conflits.deroger");
     /*
      * Services rendus (critères 7.1 à 7.6, ADR-0043) : l'intervenant confirme ce qu'il a rendu et en propose
      * la correction; le pilotage saisit a posteriori, approuve les corrections des autres et suit les écarts.

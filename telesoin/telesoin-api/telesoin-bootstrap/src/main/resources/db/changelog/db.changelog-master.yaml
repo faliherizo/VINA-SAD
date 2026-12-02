@@ -364,3 +364,5 @@ databaseChangeLog:
       file: db/changelog/222-partenaires-au-plan.sql
   - include:
       file: db/changelog/224-echanges-entre-intervenants.sql
+  - include:
+      file: db/changelog/225-derogation-aux-conflits.sql

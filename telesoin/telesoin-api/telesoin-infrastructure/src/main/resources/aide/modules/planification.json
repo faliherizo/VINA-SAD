@@ -35,6 +35,10 @@
           "texte": "Les conflits s'affichent en toutes lettres. Un avertissement s'accepte en écrivant le motif, puis « Accepter et assigner » : le motif est conservé avec l'assignation. Un conflit bloquant empêche l'assignation : reconnaissez d'abord la compétence manquante, ou choisissez quelqu'un d'autre. « Une consigne de sécurité exige deux intervenants » nomme la consigne en cause : cochez deux intervenants dans la même assignation, ou ajoutez le second à une intervention qui en a déjà un. Ce conflit bloque par défaut; ce qui avertit et ce qui bloque se règle dans les paramètres du module « Planification »."
         },
         {
+          "titre": "Déroger à un conflit bloquant",
+          "texte": "Si votre rôle porte la permission « Déroger à un conflit d'assignation » (planification.conflits.deroger, donnée par défaut au pilotage clinique), un conflit bloquant ne ferme pas la porte : sous la liste des conflits, l'écran dit que vous pouvez déroger, et propose le champ « Motif de la dérogation » et le bouton « Déroger et assigner » (ou « Déroger et déplacer »). Le bouton « Assigner » ne déroge jamais : la dérogation est un geste à part. Sans motif, rien ne part et l'écran le dit. La dérogation est consignée sur l'assignation — on lit ensuite « assigné malgré : Bloquant — … — motif : … » dans l'intervention — et l'entrée de journal de l'acte nomme, à votre nom et à l'heure dite, les conflits levés; un refus y est nommé aussi. Sans la permission, le blocage tient."
+        },
+        {
           "titre": "Déplacer ou annuler une occurrence",
           "texte": "« Déplacer » donne un nouveau début à une seule occurrence; ses participants sont recontrôlés. « Annuler » demande un motif; l'occurrence annulée reste visible à l'agenda. Les autres occurrences de la série ne changent pas."
         },
