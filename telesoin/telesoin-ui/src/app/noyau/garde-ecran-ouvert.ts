@@ -2,7 +2,7 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 
 import { ContexteUtilisateur } from './contexte-utilisateur';
-import { EcransOuverts, entreeDuPlan, rolesDuChemin } from './ecrans-ouverts';
+import { EcransOuverts, entreeDuPlan, porteDeLEcran, rolesDuChemin } from './ecrans-ouverts';
 import { LibellesDeLInterface, libellesDeLEcran } from './libelles';
 import { LIBELLES_DES_REFUS } from './libelles-des-refus';
 import { Notifications } from './notifications';
@@ -32,6 +32,10 @@ export const gardeEcranOuvert: CanActivateFn = async (_route, etat) => {
     return true;
   }
   await ecrans.charger();
+  const porte = porteDeLEcran(entree);
+  if (porte !== null && ecrans.ouvertParLeServeur(porte) === true) {
+    return true;
+  }
   const servi = ecrans.ouvertParLeServeur(entree);
   const parSesRoles = contexte.possedeUnDes(...rolesDuChemin(entree));
   if (servi === true || (servi === null && parSesRoles)) {

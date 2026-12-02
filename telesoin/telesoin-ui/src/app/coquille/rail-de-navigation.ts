@@ -43,7 +43,7 @@ import { RubriqueOfferte, cheminDe } from '../noyau/rubriques';
         >
           {{ rubrique.libelle }}
         </a>
-        @if (courante() === rubrique.cle && rubrique.destinations.length > 1) {
+        @if (courante() === rubrique.cle && deplie(rubrique)) {
           <ul class="rail__destinations">
             @for (destination of rubrique.destinations; track destination.chemin) {
               <li>
@@ -143,6 +143,15 @@ export class RailDeNavigation {
   protected readonly navigation = inject(NavigationOfferte);
 
   protected readonly courante = computed(() => this.navigation.rubriqueCourante()?.cle ?? null);
+
+  /**
+   * La rubrique courante déplie ses destinations dès que l'une d'elles mène ailleurs que son entrée. Une seule
+   * destination suffit quand la rubrique s'ouvre sur sa page propre : « Mon suivi » de l'usagère, rangé sous
+   * « Accueil », ne s'annoncerait sinon qu'au bout d'un lien de l'accueil — l'écran qu'on ne trouve pas.
+   */
+  protected deplie(rubrique: RubriqueOfferte): boolean {
+    return rubrique.destinations.some((destination) => destination.chemin !== rubrique.lien);
+  }
 
   /** « page » sur la page même de la rubrique; « true » quand on est plus bas dans la rubrique. */
   protected ariaCurrent(rubrique: RubriqueOfferte): 'page' | 'true' | null {

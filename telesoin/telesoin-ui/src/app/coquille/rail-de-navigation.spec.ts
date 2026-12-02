@@ -75,6 +75,13 @@ describe('Rail de navigation', () => {
     expect(cohorte.getAttribute('aria-current')).toBe('page');
   });
 
+  it('déplie la destination unique d’une rubrique qui s’ouvre sur sa page propre : l’usagère y trouve son suivi', async () => {
+    connecter('ROLE_TS_USAGER');
+    const racine = await ouvrir('/accueil');
+    expect(liens(racine, '.rail__lien')).toEqual(['Accueil']);
+    expect(liens(racine, '[data-rubrique="journee"] .rail__destination')).toEqual(['Mon suivi']);
+  });
+
   it('ne déplie pas une rubrique d’une seule destination, et n’affiche pas d’administration à qui n’en a pas', async () => {
     connecter('ROLE_TS_PARTENAIRE');
     const racine = await ouvrir('/portail-partenaire');

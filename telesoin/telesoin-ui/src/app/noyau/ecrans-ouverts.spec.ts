@@ -172,6 +172,19 @@ describe('Écrans ouverts par le serveur', () => {
       expect(erreur).toHaveBeenCalledWith('Écran non accessible', jasmine.stringContaining('habilitation'), 'fr');
     });
 
+    it('ouvre les échanges au partenaire à qui le portail est offert, et à lui seul (US-578)', async () => {
+      contexte.definir({ ...pilote, roles: ['ROLE_TS_PARTENAIRE'] });
+      const parLePortail = garder('/echanges');
+      http.expectOne(adresse).flush([{ chemin: '/portail-partenaire', module: 'partenaires' }]);
+      expect(await parLePortail).toBeTrue();
+
+      ecrans.oublier();
+      contexte.definir({ ...pilote, roles: ['ROLE_TS_PARC'] });
+      const sansPortail = garder('/echanges');
+      http.expectOne(adresse).flush([{ chemin: '/parc', module: 'objets-connectes' }]);
+      expect(await sansPortail).toBeInstanceOf(UrlTree);
+    });
+
     it('sans réponse du serveur, les rôles du plan décident', async () => {
       contexte.definir(pilote);
       const ouvert = garder('/journal');
