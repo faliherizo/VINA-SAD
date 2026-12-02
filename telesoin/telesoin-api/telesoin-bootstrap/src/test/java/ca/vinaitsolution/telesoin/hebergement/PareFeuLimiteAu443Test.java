@@ -22,9 +22,11 @@ import ca.vinaitsolution.telesoin.domain.usager.SourceUsager;
 import ca.vinaitsolution.telesoin.domain.usager.Usager;
 import ca.vinaitsolution.telesoin.hebergement.BacASableDHebergement.CertificatsDEssai;
 import ca.vinaitsolution.telesoin.infrastructure.tempsreel.DiffuseurTempsReel;
+import ca.vinaitsolution.telesoin.persistance.EcouteJoignableDesConteneurs;
 import ca.vinaitsolution.telesoin.persistance.SurPostgresReel;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -44,6 +46,8 @@ import org.junit.jupiter.api.Timeout;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.Container.ExecResult;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.Network;
@@ -108,9 +112,39 @@ class PareFeuLimiteAu443Test extends SurPostgresReel {
     private GenericContainer<?> poste;
     private String adresseDuServeurMedia;
 
+    @DynamicPropertySource
+    static void ecouteJoignableDuRelaisDeLAPI(DynamicPropertyRegistry registre) {
+        EcouteJoignableDesConteneurs.inscrire(registre);
+    }
+
+    /** La version d'un paquet au verrou de l'interface : celle que ses essais et son paquet de production emploient. */
+    private static String versionVerrouillee(String paquet) throws IOException {
+        String version = new ObjectMapper().readTree(INTERFACE.resolve("package-lock.json").toFile())
+                .at("/packages/node_modules~1" + paquet + "/version").asText();
+        assertThat(version).as("%s au verrou de l'interface", paquet).isNotBlank();
+        return version;
+    }
+
+    /**
+     * Le nginx de l'interface, avec le client LiveKit de la version verrouillée, tiré du registre npm à la construction
+     * de l'image : les node_modules de l'hôte manquent à la chaîne de livraison, qui n'installe pas l'interface pour
+     * construire l'API.
+     */
+    private static ImageFromDockerfile imageDeLInterface(String versionPlaywright) throws IOException {
+        return new ImageFromDockerfile("telesoin-interface-poste-limite-au-443-essai", false)
+                .withFileFromString("Dockerfile", """
+                        FROM mcr.microsoft.com/playwright:v%s-noble AS paquets
+                        WORKDIR /paquets
+                        RUN npm pack --silent livekit-client@%s && tar -xzf livekit-client-*.tgz
+                        FROM %s
+                        COPY --from=paquets /paquets/package/dist/livekit-client.umd.js /usr/share/nginx/html/
+                        """.formatted(versionPlaywright, versionVerrouillee("livekit-client"), IMAGE_NGINX));
+    }
+
     @BeforeAll
     @SuppressWarnings("resource") // arrêtés en fin de classe
     void demarrer() throws Exception {
+        String versionPlaywright = versionVerrouillee("playwright-core");
         reseau = Network.newNetwork();
         outillage = BacASableDHebergement.outillage(reseau);
         outillage.start();
@@ -128,16 +162,13 @@ class PareFeuLimiteAu443Test extends SurPostgresReel {
                         stream { server { listen 8080; proxy_pass host.docker.internal:%d; proxy_timeout 1h; } }
                         """.formatted(port)), "/etc/nginx/nginx.conf")
                 .waitingFor(Wait.forLogMessage(".*start worker process.*", 1).withStartupTimeout(DEMARRAGE));
-        ui = new GenericContainer<>(IMAGE_NGINX).withNetwork(reseau).withNetworkAliases("ui")
+        ui = new GenericContainer<>(imageDeLInterface(versionPlaywright)).withNetwork(reseau).withNetworkAliases("ui")
                 .withCopyFileToContainer(MountableFile.forHostPath(INTERFACE.resolve("nginx.conf")),
                         "/etc/nginx/conf.d/default.conf")
                 .withCopyFileToContainer(MountableFile.forHostPath(INTERFACE.resolve("entetes-securite.conf")),
                         "/etc/nginx/entetes-securite.conf")
                 .withCopyFileToContainer(MountableFile.forHostPath(INTERFACE.resolve("politique-contenu.conf")),
                         "/etc/nginx/politique-contenu.conf")
-                .withCopyFileToContainer(MountableFile.forHostPath(INTERFACE.resolve(
-                        "node_modules/livekit-client/dist/livekit-client.umd.js")),
-                        "/usr/share/nginx/html/livekit-client.umd.js")
                 .withCopyToContainer(Transferable.of("""
                         <!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Télésoin</title>
                         <script src="/livekit-client.umd.js"></script></head><body><main>Télésoin</main></body></html>
@@ -182,14 +213,11 @@ class PareFeuLimiteAu443Test extends SurPostgresReel {
         turn.start();
 
         poste = new GenericContainer<>(new ImageFromDockerfile("telesoin-poste-limite-au-443-essai", false)
-                .withFileFromPath(".", POSTE))
+                .withFileFromPath(".", POSTE).withBuildArg("VERSION_PLAYWRIGHT", versionPlaywright))
                 .withNetwork(reseau)
                 .withCopyToContainer(Transferable.of(certificats.autorite(), 0644), "/poste/ca.crt")
                 .withCopyFileToContainer(MountableFile.forHostPath(POSTE.resolve("parcours.mjs")),
                         "/poste/parcours.mjs")
-                .withFileSystemBind(INTERFACE.resolve("node_modules/playwright-core").toAbsolutePath().normalize()
-                        .toString(), "/poste/node_modules/playwright-core",
-                        org.testcontainers.containers.BindMode.READ_ONLY)
                 .withCreateContainerCmdModifier(commande -> commande.getHostConfig().withCapAdd(
                         com.github.dockerjava.api.model.Capability.NET_ADMIN))
                 .waitingFor(Wait.forSuccessfulCommand("iptables -S OUTPUT | grep -q 'dport 443'")
