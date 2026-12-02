@@ -24,6 +24,8 @@
     "semaine": "Absences de la semaine du 2026-11-23 au 2026-11-29",
     "absente": "inf.tremblay",
     "remplacer": "Remplacer inf.tremblay",
+    "lienRemplacer": "/continuite?intervenant=inf.tremblay",
+    "propositions": "Absences de inf.tremblay et continuité proposée",
     "gestes": ["Transférer une charge", "Suspendre des services"],
     "changements": "Changements de situation à décider"
   },

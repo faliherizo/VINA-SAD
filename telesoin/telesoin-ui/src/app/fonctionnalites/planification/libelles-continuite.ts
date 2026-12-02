@@ -107,4 +107,16 @@ export const LIBELLES_CONTINUITE = {
     'Aperçu du transfert affiché; rien n’est encore transféré.',
   'ecran.continuite.charge-transferee': 'Charge transférée.',
   'ecran.continuite.element-s-transfere': '{{transferes}} élément(s) transféré(s) à {{entrant}}.',
+  'ecran.continuite.jusqu-au-temporaire': 'Jusqu’au (transfert temporaire, facultatif)',
+  'ecran.continuite.temporaire-jusqu-au': 'Transfert temporaire jusqu’au {{jusquAu}}.',
+  'ecran.continuite.temporaire-rendu': 'Transfert temporaire jusqu’au {{jusquAu}}, rendu.',
+  'ecran.continuite.retour-d-un-transfert-temporaire': 'Retour d’un transfert temporaire.',
+  'ecran.continuite.rendre-la-charge': 'Rendre la charge de {{entrant}} à {{sortant}}',
+  'ecran.continuite.motif-d-acceptation-s-il-y-a-des-avertissements':
+    'Motif d’acceptation, s’il y a des avertissements',
+  'ecran.continuite.rendre': 'Rendre',
+  'ecran.continuite.charge-rendue': 'Charge rendue.',
+  'ecran.continuite.element-s-rendu-s': '{{transferes}} élément(s) rendu(s) à {{entrant}}.',
+  'ecran.continuite.transfert-temporaire-prepare':
+    'Transfert temporaire du {{du}} au {{au}} préparé : choisissez l’intervenant qui reçoit, puis voyez l’aperçu.',
 } as const;

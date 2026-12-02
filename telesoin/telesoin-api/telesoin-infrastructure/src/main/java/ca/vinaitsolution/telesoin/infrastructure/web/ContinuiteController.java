@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.infrastructure.web;
 
 import ca.vinaitsolution.telesoin.application.planification.AssignationRefusee;
+import ca.vinaitsolution.telesoin.application.planification.ProposerLaContinuite;
 import ca.vinaitsolution.telesoin.application.planification.RemplacerUnIntervenant;
 import ca.vinaitsolution.telesoin.application.planification.SuspendreLesServices;
 import ca.vinaitsolution.telesoin.application.planification.TransfererLaCharge;
@@ -34,6 +35,9 @@ import org.springframework.web.bind.annotation.RestController;
  * <p>Comme l'assignation (ADR-0040), un remplacement ou un transfert en conflit répond <strong>409</strong>
  * si ses conflits ne sont que des avertissements — la même requête, avec un motif, les accepte — et
  * <strong>422</strong> si l'un d'eux la bloque.
+ *
+ * <p>Pour les absences d'un intervenant, la continuité propose la voie que fixe le seuil du type d'absence — transfert
+ * temporaire ou réaffectation à l'occurrence (US-584, ADR-0186) —; un transfert temporaire se rend ensuite.
  */
 @RestController
 @RequestMapping("/api/planification")
@@ -42,14 +46,24 @@ public class ContinuiteController {
     private final RemplacerUnIntervenant remplacer;
     private final SuspendreLesServices suspendre;
     private final TransfererLaCharge transferer;
+    private final ProposerLaContinuite proposer;
     private final FournisseurContexte fournisseurContexte;
 
     public ContinuiteController(RemplacerUnIntervenant remplacer, SuspendreLesServices suspendre,
-                                TransfererLaCharge transferer, FournisseurContexte fournisseurContexte) {
+                                TransfererLaCharge transferer, ProposerLaContinuite proposer,
+                                FournisseurContexte fournisseurContexte) {
         this.remplacer = remplacer;
         this.suspendre = suspendre;
         this.transferer = transferer;
+        this.proposer = proposer;
         this.fournisseurContexte = fournisseurContexte;
+    }
+
+    /** Les absences en cours ou à venir d'un intervenant, chacune avec la voie que propose le seuil de son type. */
+    @GetMapping("/intervenants/{intervenant}/propositions-de-continuite")
+    public List<VuesDeLaContinuite.VuePropositionDeContinuite> propositions(HttpServletRequest requete,
+                                                                            @PathVariable String intervenant) {
+        return proposer.propositions(contexte(requete), intervenant);
     }
 
     /** Les interventions à venir d'un intervenant, celles où il est indisponible signalées. */
@@ -106,6 +120,14 @@ public class ContinuiteController {
     public VuesDeLaContinuite.VueTransfert transferer(HttpServletRequest requete,
                                                       @RequestBody TransfererLaCharge.CommandeTransfert commande) {
         return transferer.transferer(contexte(requete), commande);
+    }
+
+    /** Rend un transfert temporaire à l'intervenant de retour : ce qu'il avait fait passer et qui reste à rendre. */
+    @PostMapping("/transferts/{transfert}/retour")
+    @ResponseStatus(HttpStatus.CREATED)
+    public VuesDeLaContinuite.VueTransfert rendre(HttpServletRequest requete, @PathVariable String transfert,
+                                                  @RequestBody TransfererLaCharge.CommandeRetour commande) {
+        return transferer.rendre(contexte(requete), transfert, commande);
     }
 
     @GetMapping("/transferts")

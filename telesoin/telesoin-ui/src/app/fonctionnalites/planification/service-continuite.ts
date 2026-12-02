@@ -72,6 +72,8 @@ export interface ApercuDeTransfert {
   readonly avertissements: number;
   /** Ce que le transfert ne peut pas déplacer pour la personne, dit pour que rien ne paraisse oublié. */
   readonly naturesNonOffertes: readonly string[];
+  /** Dernier jour d'un transfert temporaire (US-584), ou rien sans terme. */
+  readonly jusquAu: string | null;
 }
 
 export interface Transfert {
@@ -89,6 +91,38 @@ export interface Transfert {
   readonly transferes: number;
   readonly laissesEnPlace: number;
   readonly elements: readonly ElementDeCharge[];
+  /** Dernier jour d'un transfert temporaire (US-584), ou rien sans terme. */
+  readonly jusquAu: string | null;
+  /** Le transfert temporaire que celui-ci rend, ou rien. */
+  readonly retourDe: string | null;
+  /** Vrai si ce transfert temporaire a déjà été rendu. */
+  readonly rendu: boolean;
+}
+
+/** Ce que la continuité propose pour une absence, selon le seuil de son type (US-584, ADR-0186). */
+export type VoieDeContinuite = 'TRANSFERT_TEMPORAIRE' | 'REAFFECTATION_A_L_OCCURRENCE';
+
+export interface PropositionDeContinuite {
+  readonly absence: string;
+  readonly intervenant: string;
+  readonly type: ChoixAffiche;
+  readonly du: string;
+  readonly au: string;
+  readonly jours: number;
+  readonly seuil: number;
+  readonly voie: VoieDeContinuite;
+  /** Jours à réaffecter une intervention à la fois — le jour en cours compris —, ou rien. */
+  readonly reaffecterDu: string | null;
+  readonly reaffecterAu: string | null;
+  /** Jours que couvrirait le transfert temporaire proposé, ou rien. */
+  readonly transfererDu: string | null;
+  readonly transfererAu: string | null;
+}
+
+export interface CommandeRetour {
+  readonly motif: string;
+  readonly precision: string | null;
+  readonly motifDAcceptation: string | null;
 }
 
 export interface CommandeRemplacement {
@@ -118,6 +152,8 @@ export interface CommandeTransfert {
   readonly motif: string;
   readonly precision: string | null;
   readonly motifDAcceptation: string | null;
+  /** Dernier jour d'un transfert temporaire; rien pour un transfert sans terme. */
+  readonly jusquAu: string | null;
 }
 
 /**
@@ -173,6 +209,20 @@ export class ServiceContinuite {
 
   transferer(commande: CommandeTransfert): Promise<Transfert> {
     return firstValueFrom(this.http.post<Transfert>(urlApi('/api/planification/transferts'), commande));
+  }
+
+  /** Rend un transfert temporaire à l'intervenant de retour (US-584). */
+  rendre(transfert: string, commande: CommandeRetour): Promise<Transfert> {
+    return firstValueFrom(this.http.post<Transfert>(
+      urlApi(`/api/planification/transferts/${encodeURIComponent(transfert)}/retour`), commande,
+    ));
+  }
+
+  /** Les absences en cours ou à venir d'un intervenant, chacune avec la voie que propose le seuil de son type. */
+  propositions(intervenant: string): Promise<PropositionDeContinuite[]> {
+    return firstValueFrom(this.http.get<PropositionDeContinuite[]>(
+      urlApi(`/api/planification/intervenants/${encodeURIComponent(intervenant)}/propositions-de-continuite`),
+    ));
   }
 
   /** Les transferts de l'établissement, ou ceux qui ont touché cet usager. */

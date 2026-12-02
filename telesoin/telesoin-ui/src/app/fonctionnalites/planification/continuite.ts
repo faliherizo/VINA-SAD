@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 
 import { Notifications } from '../../noyau/notifications';
 import { Choix } from '../organisation/service-organisation';
@@ -23,6 +25,10 @@ import { LIBELLES_CONTINUITE } from './libelles-continuite';
 import { LIBELLES_SERVICE_PLANIFICATION } from './libelles-service-planification';
 import { LIBELLES_SERVICE_CONTINUITE } from './libelles-service-continuite';
 import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
+import { JoursVises, PropositionsDeContinuite } from './propositions-de-continuite';
+
+/** Paramètre d'adresse qui ouvre l'écran sur un intervenant absent (lien « Remplacer … » des absences). */
+export const PARAMETRE_INTERVENANT = 'intervenant';
 
 /**
  * Continuité des suivis (critères 2.7, 5.5, 5.11 et 5.12 du Devis, ADR-0044). Le pilotage y remplace un
@@ -30,11 +36,15 @@ import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
  * la charge d'un intervenant à un autre après en avoir vu l'aperçu — pour un usager ou en bloc. Chaque geste
  * porte un motif choisi au référentiel; les conflits de l'assignation (critère 5.3) s'affichent dans le flux,
  * et un avertissement s'accepte en écrivant pourquoi.
+ *
+ * <p>Pour un intervenant choisi, ses absences s'affichent avec la voie que propose le seuil de leur type (US-584,
+ * ADR-0186) : un transfert temporaire prérempli, ou la liste des interventions à réaffecter; un transfert temporaire
+ * se rend ensuite à l'intervenant de retour, depuis la liste des transferts.
  */
 @Component({
   selector: 'ts-continuite',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AnnonceDuRefus, FormsModule],
+  imports: [AnnonceDuRefus, FormsModule, PropositionsDeContinuite],
   styles: [
     STYLES_DES_HORAIRES,
     `
@@ -115,6 +125,10 @@ import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
         </form>
         @if (erreurARemplacer()) {
           <p class="erreur" role="alert" [tsRefusDuServeur]="erreurARemplacer()">{{ erreurARemplacer() }}</p>
+        }
+        @if (sortantAffiche()) {
+          <ts-propositions-de-continuite [intervenant]="sortantAffiche()" (preparerLeTransfert)="preparerLeTransfert($event)"
+                                         (reaffecter)="reaffecter($event)" />
         }
         @if (aRemplacer(); as liste) {
           <ul class="liste" [attr.aria-label]="t('ecran.continuite.interventions-a-venir', { sortantAffiche: sortantAffiche() })">
@@ -378,6 +392,10 @@ import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
                      required />
             </div>
             <div class="champ">
+              <label for="transfert-jusqu-au">{{ t('ecran.continuite.jusqu-au-temporaire') }}</label>
+              <input id="transfert-jusqu-au" class="ts-champ__controle" type="date" name="jusquAu" [(ngModel)]="jusquAu" />
+            </div>
+            <div class="champ">
               <label for="transfert-motif">{{ t('ecran.continuite.motif') }}</label>
               <select id="transfert-motif" class="ts-champ__controle" name="motif" [(ngModel)]="motifDeTransfert"
                       required>
@@ -414,6 +432,9 @@ import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
             <h3 id="titre-apercu">
               {{ t(a.enBloc ? 'ecran.continuite.apercu-transfert-en-bloc-de-a-a-compter' : 'ecran.continuite.apercu-suivi-d-un-usager-de-a-a-compter', { sortant: a.sortant, entrant: a.entrant, dateDEffet: a.dateDEffet }) }}
             </h3>
+            @if (a.jusquAu) {
+              <p class="detail">{{ t('ecran.continuite.temporaire-jusqu-au', { jusquAu: a.jusquAu }) }}</p>
+            }
             <p class="detail">
               {{ t('ecran.continuite.element-s-passent-reste-nt-en-place', { transferables: a.transferables, laissesEnPlace: a.laissesEnPlace, avertissements: a.avertissements }) }}
             </p>
@@ -467,8 +488,53 @@ import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
                 <p class="detail">
                   {{ t('ecran.continuite.par-element-s-transfere-s-laisse-s-en-place', { motif: fait.motif.libelle, precision: fait.precision ? ' — ' + fait.precision : '', par: fait.par, transferes: fait.transferes, laissesEnPlace: fait.laissesEnPlace }) }}
                 </p>
+                @if (fait.retourDe) {
+                  <p class="detail">{{ t('ecran.continuite.retour-d-un-transfert-temporaire') }}</p>
+                } @else if (fait.jusquAu) {
+                  <p class="detail">{{ t(fait.rendu ? 'ecran.continuite.temporaire-rendu' : 'ecran.continuite.temporaire-jusqu-au', { jusquAu: fait.jusquAu }) }}</p>
+                }
               </div>
+              @if (rendable(fait)) {
+                <button type="button" class="ts-bouton" [attr.aria-expanded]="aRendre() === fait.identifiant"
+                        [attr.aria-controls]="'retour-' + fait.identifiant" (click)="ouvrirLeRetour(fait)">
+                  {{ t('ecran.continuite.rendre-la-charge', { sortant: fait.sortant, entrant: fait.entrant }) }}
+                </button>
+              }
             </li>
+            @if (aRendre() === fait.identifiant) {
+              <li class="ligne">
+                <form [id]="'retour-' + fait.identifiant" class="formulaire" (ngSubmit)="rendre(fait)"
+                      [attr.aria-label]="t('ecran.continuite.rendre-la-charge', { sortant: fait.sortant, entrant: fait.entrant })">
+                  <div class="grille">
+                    <div class="champ">
+                      <label for="retour-motif">{{ t('ecran.continuite.motif') }}</label>
+                      <select id="retour-motif" class="ts-champ__controle" name="motifDeRetour" [(ngModel)]="motifDeRetour" required>
+                        <option value="">{{ t('ecran.continuite.choisir') }}</option>
+                        @for (choix of motifsDeTransfert(); track choix.id) {
+                          <option [value]="choix.id">{{ choix.libelle }}</option>
+                        }
+                      </select>
+                    </div>
+                    <div class="champ">
+                      <label for="retour-precision">{{ t('ecran.continuite.precision-facultative') }}</label>
+                      <input id="retour-precision" class="ts-champ__controle" name="precisionDeRetour" maxlength="500"
+                             [(ngModel)]="precisionDeRetour" />
+                    </div>
+                    <div class="champ">
+                      <label for="retour-acceptation">{{ t('ecran.continuite.motif-d-acceptation-s-il-y-a-des-avertissements') }}</label>
+                      <input id="retour-acceptation" class="ts-champ__controle" name="acceptationDeRetour" maxlength="500"
+                             [(ngModel)]="acceptationDeRetour" />
+                    </div>
+                  </div>
+                  @if (erreurDeRetour()) {
+                    <p class="erreur" role="alert" [tsRefusDuServeur]="erreurDeRetour()">{{ erreurDeRetour() }}</p>
+                  }
+                  <div class="actions">
+                    <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.continuite.rendre') }}</button>
+                  </div>
+                </form>
+              </li>
+            }
           } @empty {
             <li class="vide">{{ t('ecran.continuite.aucun-transfert') }}</li>
           }
@@ -512,6 +578,10 @@ export class Continuite {
   });
   protected readonly erreurDeTransfert = signal('');
   protected readonly transferts = signal<readonly Transfert[]>([]);
+  /** Le transfert temporaire dont le formulaire de retour est ouvert, ou rien. */
+  protected readonly aRendre = signal<string | null>(null);
+  protected readonly erreurDeRetour = signal('');
+  private readonly route = inject(ActivatedRoute);
 
   protected sortant = '';
   protected du = '';
@@ -537,9 +607,66 @@ export class Continuite {
   protected precisionDeTransfert = '';
   protected seulementLUsager = false;
   protected acceptationDeTransfert = '';
+  protected jusquAu = '';
+
+  protected motifDeRetour = '';
+  protected precisionDeRetour = '';
+  protected acceptationDeRetour = '';
 
   constructor() {
     void this.preparer();
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((parametres) => {
+      const intervenant = parametres.get(PARAMETRE_INTERVENANT);
+      if (intervenant) {
+        this.sortant = intervenant;
+        void this.chercherARemplacer();
+      }
+    });
+  }
+
+  /** Le transfert temporaire proposé : le formulaire de transfert rempli, le pilotage choisit qui reçoit. */
+  protected preparerLeTransfert(jours: JoursVises): void {
+    this.cedant = jours.intervenant;
+    this.dateDEffet = jours.du;
+    this.jusquAu = jours.au;
+    this.apercu.set(null);
+    this.annonce.set(this.t('ecran.continuite.transfert-temporaire-prepare', { du: jours.du, au: jours.au }));
+    document.getElementById('transfert-entrant')?.focus();
+  }
+
+  /** La réaffectation proposée : les interventions de la période, à confier une à une. */
+  protected async reaffecter(jours: JoursVises): Promise<void> {
+    this.du = jours.du;
+    this.au = jours.au;
+    await this.chercherARemplacer();
+  }
+
+  /** Seul un transfert temporaire, ni rendu ni lui-même un retour, se rend. */
+  protected rendable(transfert: Transfert): boolean {
+    return transfert.jusquAu !== null && !transfert.rendu && transfert.retourDe === null;
+  }
+
+  protected ouvrirLeRetour(transfert: Transfert): void {
+    this.erreurDeRetour.set('');
+    this.aRendre.set(this.aRendre() === transfert.identifiant ? null : transfert.identifiant);
+  }
+
+  protected async rendre(transfert: Transfert): Promise<void> {
+    this.erreurDeRetour.set('');
+    try {
+      const retour = await this.service.rendre(transfert.identifiant, {
+        motif: this.motifDeRetour, precision: texteOuRien(this.precisionDeRetour),
+        motifDAcceptation: texteOuRien(this.acceptationDeRetour),
+      });
+      this.notifications.succes(this.t('ecran.continuite.charge-rendue'));
+      this.annonce.set(this.t('ecran.continuite.element-s-rendu-s', { transferes: retour.transferes, entrant: retour.entrant }));
+      this.aRendre.set(null);
+      this.precisionDeRetour = '';
+      this.acceptationDeRetour = '';
+      await this.relireLesTransferts();
+    } catch (erreur) {
+      this.erreurDeRetour.set(refusDeContinuite(erreur, this.t));
+    }
   }
 
   protected participants(ligne: OccurrenceARemplacer): string {
@@ -709,7 +836,7 @@ export class Continuite {
       sortant: this.cedant, entrant: this.recevant,
       usager: usager && this.seulementLUsager ? usager.identifiant : null, dateDEffet: this.dateDEffet,
       motif: this.motifDeTransfert, precision: texteOuRien(this.precisionDeTransfert),
-      motifDAcceptation: texteOuRien(this.acceptationDeTransfert),
+      motifDAcceptation: texteOuRien(this.acceptationDeTransfert), jusquAu: this.jusquAu || null,
     };
   }
 

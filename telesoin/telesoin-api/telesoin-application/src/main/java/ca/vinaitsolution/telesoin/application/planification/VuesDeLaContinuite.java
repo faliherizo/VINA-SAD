@@ -64,13 +64,33 @@ public final class VuesDeLaContinuite {
      */
     public record VueApercu(String sortant, String entrant, String usager, String dateDEffet, boolean enBloc,
                             List<VueElement> elements, long transferables, long laissesEnPlace,
-                            long avertissements, List<String> naturesNonOffertes) {
+                            long avertissements, List<String> naturesNonOffertes, String jusquAu) {
     }
 
-    /** Un transfert exécuté, et son rapport. */
+    /**
+     * Un transfert exécuté, et son rapport.
+     *
+     * @param jusquAu  dernier jour d'un transfert temporaire (US-584), ou {@code null} sans terme
+     * @param retourDe le transfert temporaire que celui-ci rend, ou {@code null}
+     * @param rendu    vrai si ce transfert temporaire a déjà été rendu à l'intervenant de retour
+     */
     public record VueTransfert(String identifiant, String sortant, String entrant, String usager, String dateDEffet,
                                boolean enBloc, VueChoix motif, String precision, String motifDAcceptation,
                                String par, String le, long transferes, long laissesEnPlace,
-                               List<VueElement> elements) {
+                               List<VueElement> elements, String jusquAu, String retourDe, boolean rendu) {
+    }
+
+    /**
+     * Ce que la continuité propose pour une absence (US-584, ADR-0186), selon le seuil de son type; rien n'est fait.
+     *
+     * @param jours         durée de l'absence, premier et dernier jour compris
+     * @param seuil         seuil du type, en jours : au-delà, le transfert temporaire est proposé
+     * @param voie          {@code TRANSFERT_TEMPORAIRE} ou {@code REAFFECTATION_A_L_OCCURRENCE}
+     * @param reaffecterDu  premier jour à réaffecter occurrence par occurrence, ou {@code null}
+     * @param transfererDu  premier jour du transfert temporaire proposé, ou {@code null}
+     */
+    public record VuePropositionDeContinuite(String absence, String intervenant, VueChoix type, String du, String au,
+                                             long jours, int seuil, String voie, String reaffecterDu,
+                                             String reaffecterAu, String transfererDu, String transfererAu) {
     }
 }

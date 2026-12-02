@@ -381,6 +381,16 @@ export const ECRANS: readonly Ecran[] = [
     cibleMinimale: 44,
   },
   {
+    // US-584 — les absences d'un intervenant et la voie que propose le seuil de leur type (ADR-0186) : l'état ouvert
+    // par le lien « Remplacer … » du panneau des absences.
+    nom: 'Continuité proposée selon le seuil d’absence',
+    compte: 'pilote' as const,
+    chemin: '/continuite?intervenant=inf.tremblay',
+    pret: '#titre-propositions ~ .liste .ligne',
+    rangees: [],
+    cibleMinimale: 44,
+  },
+  {
     // Critères 7.1 à 7.3 et 7.6 — confirmation d'un service par l'intervenante assignée (ADR-0043).
     nom: 'Service rendu d’une occurrence',
     compte: 'intervenant' as const,

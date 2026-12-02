@@ -64,7 +64,9 @@ test.describe('Horaires, charges et continuité (E10)', () => {
 
     await expect(panneau(page).getByRole('heading', { level: 3 })).toHaveText(DONNEES.panneau.semaine);
     await expect(panneau(page)).toContainText(DONNEES.panneau.absente);
-    await expect(panneau(page).getByRole('link', { name: DONNEES.panneau.remplacer })).toHaveAttribute('href', '/continuite');
+    // US-584 : « Remplacer … » ouvre la continuité sur l'intervenant, avec la voie que propose le seuil de son absence.
+    await expect(panneau(page).getByRole('link', { name: DONNEES.panneau.remplacer }))
+      .toHaveAttribute('href', DONNEES.panneau.lienRemplacer);
     for (const geste of DONNEES.panneau.gestes) {
       await expect(panneau(page).getByRole('link', { name: geste })).toBeVisible();
     }
@@ -87,8 +89,9 @@ test.describe('Horaires, charges et continuité (E10)', () => {
 
     await page.goto('/charges-de-cas');
     await panneau(page).getByRole('link', { name: DONNEES.panneau.remplacer }).click();
-    await expect(page).toHaveURL(/\/continuite$/);
+    await expect(page).toHaveURL(/\/continuite\?intervenant=inf\.tremblay$/);
     await expect(page.getByRole('heading', { name: DONNEES.titres.remplacer })).toBeVisible();
+    await expect(page.getByRole('heading', { name: DONNEES.panneau.propositions })).toBeVisible();
   });
 
   test('CE-576-06 — l’intervenante n’a que son horaire : ni onglets ni panneau', async ({ page }) => {

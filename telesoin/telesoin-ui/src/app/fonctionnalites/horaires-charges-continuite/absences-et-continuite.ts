@@ -40,7 +40,8 @@ export function absencesParIntervenant(semaine: SemaineDEquipe): readonly Absenc
 
 /**
  * Panneau « Absences et continuité » (US-576, maquette E10 ⑦) : les absences de la semaine d'une équipe, chacune avec
- * son geste « Remplacer … », puis les gestes de continuité — transférer une charge, suspendre des services — et le
+ * son geste « Remplacer … » — qui ouvre la continuité sur l'intervenant, avec la voie que propose le seuil du type
+ * d'absence (US-584) —, puis les gestes de continuité — transférer une charge, suspendre des services — et le
  * nombre de changements de situation à décider.
  *
  * <p>Chaque partie suit l'offre de son écran : les absences se lisent si la semaine de l'équipe est offerte, les gestes
@@ -136,7 +137,7 @@ export function absencesParIntervenant(semaine: SemaineDEquipe): readonly Absenc
                         }
                       </ul>
                       @if (versLaContinuite()) {
-                        <a routerLink="/continuite">{{ t('ecran.absences-et-continuite.remplacer', { intervenant: absent.intervenant }) }}</a>
+                        <a routerLink="/continuite" [queryParams]="{ intervenant: absent.intervenant }">{{ t('ecran.absences-et-continuite.remplacer', { intervenant: absent.intervenant }) }}</a>
                       }
                     </li>
                   } @empty {
