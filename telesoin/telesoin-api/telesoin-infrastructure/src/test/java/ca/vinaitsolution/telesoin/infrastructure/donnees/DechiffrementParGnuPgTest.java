@@ -6,6 +6,7 @@ import ca.vinaitsolution.telesoin.domain.donnees.ArchiveChiffree;
 import ca.vinaitsolution.telesoin.domain.donnees.ChiffrementDuPaquet;
 import ca.vinaitsolution.telesoin.domain.donnees.EnTeteDuPaquet;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
@@ -31,6 +32,7 @@ import org.testcontainers.utility.DockerImageName;
  * <p>L'image est {@code postgres:17}, une Debian qui embarque GnuPG et que la chaîne d'essais tient déjà au cache :
  * aucune image ni aucun paquet de plus à télécharger.
  */
+@EssaiDIntegration
 @DisplayName("Archive chiffrée déchiffrée par GnuPG (ADR-0083)")
 class DechiffrementParGnuPgTest {
 

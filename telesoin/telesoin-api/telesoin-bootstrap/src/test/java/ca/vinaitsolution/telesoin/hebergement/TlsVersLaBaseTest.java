@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.GardeDuTransportVersLaBase;
+import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
 import ca.vinaitsolution.telesoin.hebergement.BacASableDHebergement.CertificatsDEssai;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -34,6 +35,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
  * TLS entre l'API et PostgreSQL (Devis 16.9, ADR-0116, US-473) : la base de la pile ({@code outils/sauvegarde}),
  * démarrée avec {@code TELESOIN_BD_TLS=actif} et le certificat d'essai produit par le script livré.
  */
+@EssaiDIntegration
 @Testcontainers(disabledWithoutDocker = true)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @DisplayName("TLS vérifié (verify-full) entre l'API et PostgreSQL, clair refusé (Devis 16.9, ADR-0116)")

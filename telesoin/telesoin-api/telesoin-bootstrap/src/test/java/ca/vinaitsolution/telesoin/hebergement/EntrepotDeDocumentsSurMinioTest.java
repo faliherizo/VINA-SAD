@@ -9,6 +9,7 @@ import ca.vinaitsolution.telesoin.application.piecejointe.ContratDeLEntrepotDeDo
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.piecejointe.EntrepotDeDocuments;
+import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
 import ca.vinaitsolution.telesoin.hebergement.BacASableDHebergement.CertificatsDEssai;
 import ca.vinaitsolution.telesoin.infrastructure.documents.EntrepotDeDocumentsInjoignable;
 import ca.vinaitsolution.telesoin.infrastructure.documents.EntrepotDeDocumentsS3;
@@ -35,6 +36,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
  * l'autorité d'essai par l'adaptateur que la configuration de l'application construit — seau vérifié au démarrage.
  * Même contrat du port que le double en mémoire et l'adaptateur Azure Blob sur Azurite (LSP, erreurs comprises).
  */
+@EssaiDIntegration
 @Testcontainers(disabledWithoutDocker = true)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @DisplayName("Entrepôt de documents sur MinIO, en TLS sous un compte limité — contrat du port (ADR-0061, ADR-0161)")

@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Duration;
@@ -33,6 +34,7 @@ import org.springframework.test.context.ActiveProfiles;
  * soit l'interface qui devait s'en servir n'existe pas encore. Dans les deux cas, mieux vaut le
  * savoir ici que le découvrir en production.
  */
+@EssaiDIntegration
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = "spring.datasource.url="

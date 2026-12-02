@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -35,6 +36,7 @@ import org.springframework.test.context.TestPropertySource;
 @TestPropertySource(properties = {
         "spring.datasource.url=jdbc:h2:mem:telesoin-cloisons;DB_CLOSE_DELAY=-1;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH",
 })
+@EssaiDIntegration
 @DisplayName("Cloisonnement par locataire")
 class CloisonnementParLocataireTest {
 

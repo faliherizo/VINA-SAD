@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,6 +34,7 @@ import org.springframework.test.context.ActiveProfiles;
 // Base isolée : ce test ouvre un SECOND contexte applicatif (serveur réel, là où les autres
 // tests utilisent MockMvc). Deux contextes partageant la même base H2 nommée rejoueraient
 // Liquibase sur un schéma déjà initialisé, et le second démarrage échouerait.
+@EssaiDIntegration
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = "spring.datasource.url="

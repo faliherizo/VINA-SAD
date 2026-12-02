@@ -24,6 +24,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
 import java.time.Duration;
 import java.time.LocalTime;
 import java.time.ZoneOffset;
@@ -46,6 +47,7 @@ import org.springframework.test.context.ActiveProfiles;
  * ne revient jamais du domicile au stock sans désinfection), un canal externe ne peut pas porter de
  * contenu clinique, et l'accès à la messagerie suit le consentement comme le reste du dossier.
  */
+@EssaiDIntegration
 @SpringBootTest(properties = "spring.datasource.url="
         + "jdbc:h2:mem:telesoin-parc;DB_CLOSE_DELAY=-1;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH")
 @ActiveProfiles("dev")

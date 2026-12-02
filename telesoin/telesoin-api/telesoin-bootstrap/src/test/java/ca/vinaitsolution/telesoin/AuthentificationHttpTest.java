@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;
@@ -31,6 +32,7 @@ import org.springframework.test.context.ActiveProfiles;
  * la session vit côté serveur, le témoin est {@code HttpOnly}, l'établissement vient du compte, et
  * un compte se verrouille avant qu'un mot de passe ne se devine.
  */
+@EssaiDIntegration
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {

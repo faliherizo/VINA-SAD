@@ -22,7 +22,7 @@ flowchart TB
   subgraph ORCH["Orchestrateur — gabarits"]
     direction TB
     Q[Qualité de la chaîne<br/>essais des scripts ≥ 96 %/fichier ·<br/>actionlint · shellcheck · chart · compositions]
-    B[Construction et essais<br/>JaCoCo par classe · ArchUnit · Karma ·<br/>intégration sur PostgreSQL réel]
+    B[Construction et essais<br/>construction → unitaires · intégration ×3 ·<br/>BDD → porte JaCoCo par classe ·<br/>ArchUnit · Karma]
     S[Porte de sécurité<br/>SCA · images · DAST ZAP<br/>registre d'exceptions daté]
     I[Images<br/>construites une fois · Trivy de l'image POUSSÉE ·<br/>signature cosign · SBOM CycloneDX ·<br/>provenance SLSA]
     Q --> I
@@ -57,8 +57,9 @@ flowchart TB
 | | pipeline Azure DevOps | YAML lu, scripts `bash` / `inlineScript` passés à `shellcheck` (`verifier-azure-devops.py`) | avertissement | **en place** |
 | | manifestes Kubernetes | `helm lint`, `kubeconform -strict`, Pod Security `restricted` (lecture seule, sans capacité, non root, mémoire bornée) pour chaque palier | violation | **en place** (`verifier-le-chart.sh --sans-grappe`) |
 | | compositions Docker | `docker compose config` de chaque fichier, surcharges OVH comprises | refus | **en place** (`verifier-compose.sh`) |
-| Construction | essais unitaires et d'intégration | JUnit, Testcontainers (PostgreSQL réel), Karma | échec | **en place** (`gabarit-construction-et-essais.yml`) |
-| | couverture | JaCoCo `check` global et **par classe** (≥ 96 %), seuils Karma | baisse | **en place** (pom) |
+| Construction | compilation et empaquetage | Maven `package` sans essais, classes partagées avec les étapes suivantes | échec | **en place** (`gabarit-construction-et-essais.yml`, tâche « API — construction ») |
+| | essais unitaires, d'intégration (3 tranches), BDD | JUnit (profils `essais-unitaires`, `essais-integration`, `essais-bdd`), Testcontainers (PostgreSQL réel), Cucumber, Karma; classement vérifié par `CategoriesDesEssaisTest` (ADR-0183) | échec | **en place** (tâches parallèles) |
+| | couverture | JaCoCo `check` global et **par classe** (≥ 96 %) sur les données fusionnées des étapes, seuils Karma | baisse | **en place** (tâche « API — porte de couverture », pom) |
 | | mutation | PIT (domaine ≥ 90 %, application ≥ 96 %), profil Maven `mutation` | MSI sous le seuil | sur le poste; ⛔ pas encore dans la chaîne (durée : à planifier en exécution nocturne) |
 | Images | construites une fois, poussées par empreinte | BuildKit (`docker/build-push-action`) | — | **en place** (`gabarit-images.yml`) |
 | | vulnérabilités de l'image **poussée** | Trivy image, jugé par `evaluer.mjs` + `exceptions.tsv` (mêmes règles que le poste) | critique/élevée non acceptée | **en place** |

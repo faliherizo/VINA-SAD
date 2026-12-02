@@ -7,6 +7,7 @@ import ca.vinaitsolution.telesoin.domain.chronologie.RaisonDExclusion;
 import ca.vinaitsolution.telesoin.domain.chronologie.RubriqueDuDossier;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
 import ca.vinaitsolution.telesoin.infrastructure.pdf.ValidateurVeraPdf;
 import com.lowagie.text.Document;
 import com.lowagie.text.Paragraph;
@@ -30,6 +31,7 @@ import org.junit.jupiter.api.Test;
  * c'est celui de l'export (critère 3.8) comme celui du paquet scellé à l'archivage (16.19, ADR-0092), qui passe par
  * le même producteur.
  */
+@EssaiDIntegration
 @DisplayName("Document lisible du dossier validé PDF/A-2b par veraPDF (ADR-0099)")
 class DossierEnPdfAVeraPdfTest {
 

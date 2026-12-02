@@ -11,6 +11,7 @@ import ca.vinaitsolution.telesoin.domain.journal.Empreinte;
 import ca.vinaitsolution.telesoin.domain.journal.NatureDAncrage;
 import ca.vinaitsolution.telesoin.domain.journal.TeteDeChaine;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
 import ca.vinaitsolution.telesoin.infrastructure.documents.BacASableAzurite;
 import com.azure.core.util.BinaryData;
 import com.azure.storage.blob.BlobContainerClient;
@@ -36,6 +37,7 @@ import org.testcontainers.utility.DockerImageName;
  * la politique de l'objet (ignorée au dépôt, 500 à la pose), les versions (aucun identifiant de version; un objet
  * supprimé disparaît). Ces trois-là ne s'éprouvent que sur Azure réel (⛔, ADR-0134).
  */
+@EssaiDIntegration
 @DisplayName("Coffre des témoins Azure Blob, sur le bac à sable Azurite — contrat du port (Devis 16.14, ADR-0134)")
 class CoffreDesAncragesAzureBlobSurAzuriteTest extends ContratDuCoffreDesAncrages {
 

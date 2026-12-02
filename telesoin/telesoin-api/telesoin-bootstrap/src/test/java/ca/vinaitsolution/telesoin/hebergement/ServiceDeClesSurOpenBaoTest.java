@@ -8,6 +8,7 @@ import ca.vinaitsolution.telesoin.domain.cles.CleDetruite;
 import ca.vinaitsolution.telesoin.domain.cles.CleEnveloppee;
 import ca.vinaitsolution.telesoin.domain.cles.ServiceDeCles;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
 import ca.vinaitsolution.telesoin.infrastructure.cles.CoffreDeClesInjoignable;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterAll;
@@ -24,6 +25,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
  * Lowkey Vault (LSP, erreurs comprises). S'y ajoutent ce que seul le vrai coffre dit : la politique de l'API refuse
  * l'export des clés, le secret AppRole est exigé, une seconde initialisation est refusée.
  */
+@EssaiDIntegration
 @Testcontainers(disabledWithoutDocker = true)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @DisplayName("Service de clés sur OpenBao, en TLS sous AppRole — contrat du port (ADR-0060, ADR-0161)")

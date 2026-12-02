@@ -4,6 +4,7 @@ import static ca.vinaitsolution.telesoin.hebergement.BacASableDHebergement.DEMAR
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
 import ca.vinaitsolution.telesoin.hebergement.BacASableDHebergement.CertificatsDEssai;
 import ca.vinaitsolution.telesoin.infrastructure.transport.AutoriteDesLiensInternes;
 import com.nimbusds.jose.JWSAlgorithm;
@@ -45,6 +46,7 @@ import org.testcontainers.utility.MountableFile;
  * <p>L'API de Télésoin n'appelle pas l'API du serveur média : elle signe les jetons que le navigateur lui présente. Ce
  * port porte la signalisation des navigateurs (voie {@code /rtc}) et l'API d'administration : c'est lui qu'on chiffre.
  */
+@EssaiDIntegration
 @Testcontainers(disabledWithoutDocker = true)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @DisplayName("Serveur média (LiveKit) : API et signalisation en TLS vérifié, clair refusé (Devis 16.9, ADR-0131)")

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import ca.vinaitsolution.telesoin.domain.antivirus.Analyse;
 import ca.vinaitsolution.telesoin.domain.antivirus.EtatDAnalyse;
+import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
 import ca.vinaitsolution.telesoin.hebergement.BacASableDHebergement.CertificatsDEssai;
 import ca.vinaitsolution.telesoin.infrastructure.antivirus.AnalyseurClamAv;
 import ca.vinaitsolution.telesoin.infrastructure.transport.AutoriteDesLiensInternes;
@@ -33,6 +34,7 @@ import org.testcontainers.utility.MountableFile;
  * espace réseau — la configuration du docker-compose. L'adaptateur {@link AnalyseurClamAv} passe par
  * {@link CanalTls} : certificat vérifié contre l'autorité des liens internes, nom d'hôte compris.
  */
+@EssaiDIntegration
 @Testcontainers(disabledWithoutDocker = true)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @DisplayName("Antivirus (clamd) joint en TLS vérifié, clair refusé (Devis 16.9, ADR-0131)")

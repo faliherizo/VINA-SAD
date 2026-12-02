@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import ca.vinaitsolution.telesoin.domain.libelle.LangueDeLibelle;
 import ca.vinaitsolution.telesoin.domain.plan.SituationDeLaVersion;
+import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
 import ca.vinaitsolution.telesoin.infrastructure.plateforme.TraductionParRessources;
 import java.util.List;
 import org.junit.jupiter.api.AfterAll;
@@ -15,6 +16,7 @@ import org.junit.jupiter.api.Test;
  * Le plan remis à l'usager (ADR-0179) est soumis à veraPDF, le validateur de référence de la PDF Association, sous le
  * profil PDF/A-2b, comme le document lisible du dossier (ADR-0099) : zéro non-conformité exigée.
  */
+@EssaiDIntegration
 @DisplayName("Plan remis à l'usager validé PDF/A-2b par veraPDF (ADR-0179)")
 class PlanRemisEnPdfAVeraPdfTest {
 

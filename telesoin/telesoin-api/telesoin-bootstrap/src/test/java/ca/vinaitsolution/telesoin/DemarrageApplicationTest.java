@@ -11,6 +11,7 @@ import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
@@ -30,6 +31,7 @@ import org.springframework.test.web.servlet.MockMvc;
  * <p>Ce test vaut vérification de bout en bout du câblage : si une entité diverge du schéma ou si un
  * cas d'utilisation n'est pas câblé, il échoue.
  */
+@EssaiDIntegration
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("dev")

@@ -20,6 +20,7 @@ import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.suivi.CritereCohorte;
 import ca.vinaitsolution.telesoin.domain.protocole.Parametre;
 import ca.vinaitsolution.telesoin.domain.protocole.Seuil;
+import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
 import ca.vinaitsolution.telesoin.infrastructure.persistance.RegleAlerteJpa;
 import ca.vinaitsolution.telesoin.infrastructure.persistance.Repositories;
 import java.math.BigDecimal;
@@ -56,6 +57,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
  * <p>{@code disabledWithoutDocker} : la suite reste verte sur un poste sans démon Docker, ces tests
  * étant alors ignorés plutôt que de faire échouer la construction.
  */
+@EssaiDIntegration
 @Testcontainers(disabledWithoutDocker = true)
 @org.junit.jupiter.api.extension.ExtendWith(PrepareCommeLesMigrations.class)
 @SpringBootTest

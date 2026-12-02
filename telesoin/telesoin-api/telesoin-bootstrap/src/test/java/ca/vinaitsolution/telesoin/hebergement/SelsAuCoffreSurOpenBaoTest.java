@@ -15,6 +15,7 @@ import ca.vinaitsolution.telesoin.domain.cles.ServiceDeCles;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.util.Set;
@@ -33,6 +34,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
  * à sable Lowkey Vault et le repli de développement. Le sel est enveloppé par la clé de l'établissement au moteur
  * transit; une rotation ne le perd pas, la destruction de la clé le rend illisible.
  */
+@EssaiDIntegration
 @Testcontainers(disabledWithoutDocker = true)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @DisplayName("Sel de pseudonymisation au coffre, sur OpenBao — contrat du port (ADR-0101, ADR-0161)")

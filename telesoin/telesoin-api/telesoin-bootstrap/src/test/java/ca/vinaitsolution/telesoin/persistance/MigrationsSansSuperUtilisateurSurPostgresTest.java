@@ -8,6 +8,7 @@ import ca.vinaitsolution.telesoin.domain.analytique.MotDePasseDeLecture;
 import ca.vinaitsolution.telesoin.domain.analytique.NomDeCompteDeLecture;
 import ca.vinaitsolution.telesoin.domain.analytique.RegistreDesComptesDeLecture;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
 import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.CloisonnementDeLaBase;
 import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.MotifDeContournement;
 import java.sql.Connection;
@@ -49,6 +50,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
  * accorde réellement. Ni extension, ni {@code ALTER SYSTEM}, ni attribut réservé n'est exigé : la liste à déclarer dans
  * {@code azure.extensions} est vide.
  */
+@EssaiDIntegration
 @SpringBootTest
 @ActiveProfiles("test-postgres")
 @EnabledIf("dockerDisponible")

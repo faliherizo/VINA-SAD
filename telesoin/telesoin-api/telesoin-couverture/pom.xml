@@ -104,8 +104,14 @@
             <phase>verify</phase>
             <goals><goal>report-aggregate</goal></goals>
             <configuration>
+              <!-- jacoco.exec : la construction complète (« mvn verify »). Les autres : une étape de la chaîne
+                   chacune (profils essais-*, ADR-0183), réunies par la porte. Nommés un à un : un motif
+                   « jacoco*.exec » reprendrait aussi jacoco-fusionne.exec, la sortie de la fusion elle-même. -->
               <dataFileIncludes>
                 <dataFileInclude>**/target/jacoco.exec</dataFileInclude>
+                <dataFileInclude>**/target/jacoco-unitaires.exec</dataFileInclude>
+                <dataFileInclude>**/target/jacoco-integration-*.exec</dataFileInclude>
+                <dataFileInclude>**/target/jacoco-bdd.exec</dataFileInclude>
               </dataFileIncludes>
               <excludes>
                 <!-- Entités JPA, nommées une à une (53) : accesseurs et annotations de mappage,
@@ -186,6 +192,9 @@
                   <directory>${project.basedir}/..</directory>
                   <includes>
                     <include>**/target/jacoco.exec</include>
+                    <include>**/target/jacoco-unitaires.exec</include>
+                    <include>**/target/jacoco-integration-*.exec</include>
+                    <include>**/target/jacoco-bdd.exec</include>
                   </includes>
                 </fileSet>
               </fileSets>

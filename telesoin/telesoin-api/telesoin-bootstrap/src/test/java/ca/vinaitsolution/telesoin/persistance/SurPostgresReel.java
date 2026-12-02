@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.persistance;
 
 import ca.vinaitsolution.telesoin.domain.plateforme.ActivationDeModule;
+import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotModulesDuTenant;
@@ -32,6 +33,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
  * {@link PersistanceSurPostgresTest}.
  */
 @SpringBootTest
+@EssaiDIntegration
 @ActiveProfiles("test-postgres")
 @EnabledIf("dockerDisponible")
 @org.junit.jupiter.api.extension.ExtendWith(PrepareCommeLesMigrations.class)

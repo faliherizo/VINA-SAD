@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ca.vinaitsolution.telesoin.domain.communication.RegistreDePresence;
+import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
 import java.util.concurrent.TimeUnit;
 import org.awaitility.Awaitility;
 import org.junit.jupiter.api.DisplayName;
@@ -32,6 +33,7 @@ import org.springframework.web.socket.messaging.WebSocketStompClient;
  * intervenante qui ouvre deux dossiers, et une implémentation par simple drapeau la déclarerait
  * absente dès qu'elle referme le premier.
  */
+@EssaiDIntegration
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = "spring.datasource.url="

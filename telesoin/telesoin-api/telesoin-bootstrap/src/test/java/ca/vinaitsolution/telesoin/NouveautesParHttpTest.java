@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
 import java.io.InputStream;
 import java.util.List;
 import java.util.Map;
@@ -26,6 +27,7 @@ import org.springframework.test.context.ActiveProfiles;
  * build-info (et non une constante), et que l'adresse s'ouvre à toute session, quel que soit le
  * rôle, mais à aucune requête anonyme.
  */
+@EssaiDIntegration
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = "spring.datasource.url="

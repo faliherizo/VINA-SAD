@@ -19,6 +19,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.suivi.CritereCohorte;
+import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
 import java.util.EnumSet;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -46,6 +47,7 @@ import ca.vinaitsolution.telesoin.domain.partage.Role;
  * justes — la seconde est même préférable, elle ne confirme pas l'existence de la ressource. Rendre
  * la donnée ne l'est jamais.
  */
+@EssaiDIntegration
 @SpringBootTest(properties = "spring.datasource.url="
         + "jdbc:h2:mem:telesoin-cloisonnement;DB_CLOSE_DELAY=-1;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;"
         + "DEFAULT_NULL_ORDERING=HIGH")

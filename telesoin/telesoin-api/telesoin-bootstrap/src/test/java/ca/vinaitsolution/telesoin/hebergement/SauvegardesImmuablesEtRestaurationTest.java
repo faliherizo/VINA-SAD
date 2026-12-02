@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.hebergement;
 import static ca.vinaitsolution.telesoin.hebergement.BacASableDHebergement.DEMARRAGE;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
 import ca.vinaitsolution.telesoin.hebergement.BacASableDHebergement.CertificatsDEssai;
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -59,6 +60,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
  * corruption logique RTO 2 h, RPO 15 min ({@code 08_disponibilite_continuite_slo.md §8.3}). Le RTO mesuré est la part
  * technique — restaurer, rejouer, vérifier — sans la détection ni la décision (§8.4).
  */
+@EssaiDIntegration
 @Testcontainers(disabledWithoutDocker = true)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
