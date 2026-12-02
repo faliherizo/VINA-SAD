@@ -63,6 +63,10 @@
           "texte": "Assurer la continuité des suivis quand un intervenant s'absente ou part, ou quand un usager ne peut pas recevoir ses services. Trois gestes : remplacer un intervenant sur ses interventions à venir, suspendre puis reprendre les services d'un usager, transférer une charge à un autre intervenant. Chaque geste demande un motif et reste à l'historique; rien ne s'efface."
         },
         {
+          "titre": "Horaires, charges et continuité",
+          "texte": "Cet écran fait partie de la page « Horaires, charges et continuité » : trois onglets — « Horaires et disponibilités », « Charges », « Continuité » — et, sous l'onglet courant, ses vues (« Semaine de l’équipe », « Horaires des intervenants », « Mon horaire »; « Charge de travail », « Charges de cas »; « Remplacer, suspendre, transférer », « Changements de situation »). Seules les vues qui vous sont offertes paraissent, et chaque vue garde son adresse. À côté des horaires et des charges, le panneau « Absences et continuité » donne les absences de la semaine d'une équipe, chacune avec « Remplacer … », puis « Transférer une charge », « Suspendre des services » et le nombre de changements de situation à décider."
+        },
+        {
           "titre": "Remplacer un intervenant",
           "texte": "Choisissez l'intervenant à remplacer et, au besoin, une période, puis « Afficher ses interventions ». Les interventions où il est indisponible (absence, horaire, pause) sont signalées. « Remplaçants » sous une intervention liste les intervenants de vos équipes avec les conflits que la plateforme relève pour chacun (chevauchement, disponibilité, compétences, permission). Choisissez un remplaçant proposable et un motif, cochez au besoin « Cette occurrence et les suivantes de la série », puis « Remplacer »."
         },
@@ -92,7 +96,15 @@
       "etapes": [
         {
           "titre": "À quoi sert l'écran",
-          "texte": "Produire et lire les routes d'une équipe pour un jour : la séquence des visites de chaque intervenant, l'heure d'arrivée et de départ prévues, le trajet et la distance depuis l'étape précédente, sur un schéma et dans un tableau. Les interventions qu'aucune route n'a pu accueillir sont listées avec leur raison."
+          "texte": "Produire et lire les routes d'une équipe pour un jour : la séquence des visites de chaque intervenant, l'heure d'arrivée et de départ prévues, le trajet et la distance depuis l'étape précédente, dans une liste ordonnée, puis sur une carte. Les interventions qu'aucune route n'a pu accueillir sont listées avec leur raison."
+        },
+        {
+          "titre": "Lire la liste, puis la carte",
+          "texte": "La liste ordonnée des visites vient d'abord et dit tout ce que montre la carte : une section par route, titrée « Route de … — n visite(s), km, trajet », qui se replie et se déplie; pour chaque visite, le rang, le lieu, l'arrivée, le départ, le trajet et la distance depuis l'étape précédente, « Verrouillée chez … » le cas échéant, et les gestes « Monter », « Descendre », « Déplacer vers… »; la ligne « Retour au point de départ » clôt la route. Suivent les interventions non affectées, les anomalies, puis la carte, qui n'est jamais nécessaire : chaque route s'y distingue par son trait (plein, tireté, pointillé…), dit en mots dans la légende. Sur un téléphone, la carte attend « Afficher la carte »; « Masquer la carte » la retire à toute largeur."
+        },
+        {
+          "titre": "Plan ou route exécutée",
+          "texte": "Une fois le plan lu, « Plan » et « Route exécutée » basculent l'affichage : le plan et ses gestes (application aux assignations, liste, carte), ou la comparaison du plan au réalisé."
         },
         {
           "titre": "Consignes de sécurité",

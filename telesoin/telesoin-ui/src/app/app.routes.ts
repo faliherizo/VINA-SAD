@@ -253,26 +253,33 @@ const declarees: Routes = [
     redirectTo: '/demandes/listes-d-attente',
   },
   {
+    // US-576 (ADR-0181, note 9; maquette E10) : les sept écrans des horaires, des charges et de la continuité, gardés à
+    // leur adresse, sont rendus par la page « Horaires, charges et continuité », qui y ajoute ses onglets et son panneau.
     // Critère 5.1 (ADR-0033) : son horaire, sa semaine et ses absences.
     path: 'mon-horaire',
     title: 'Mon horaire — VINA TÉLÉSOIN',
     canActivate: [gardeAuthentification],
-    loadComponent: () => import('./fonctionnalites/horaires/mon-horaire').then((module) => module.MonHoraire),
+    data: { vue: 'mon-horaire' },
+    loadComponent: () =>
+      import('./fonctionnalites/horaires-charges-continuite/horaires-charges-et-continuite').then((module) => module.HorairesChargesEtContinuite),
   },
   {
     // Critère 5.1 : la semaine d'une équipe, une liste par jour.
     path: 'disponibilites-de-l-equipe',
     title: 'Disponibilités de l’équipe — VINA TÉLÉSOIN',
     canActivate: [gardeAuthentification],
+    data: { vue: 'disponibilites' },
     loadComponent: () =>
-      import('./fonctionnalites/horaires/disponibilites-de-l-equipe').then((module) => module.DisponibilitesDeLEquipe),
+      import('./fonctionnalites/horaires-charges-continuite/horaires-charges-et-continuite').then((module) => module.HorairesChargesEtContinuite),
   },
   {
     // Critère 5.1 : horaire type daté, exceptions et absences des intervenants de ses équipes.
     path: 'horaires',
     title: 'Gestion des horaires — VINA TÉLÉSOIN',
     canActivate: [gardeAuthentification],
-    loadComponent: () => import('./fonctionnalites/horaires/horaires').then((module) => module.Horaires),
+    data: { vue: 'horaires' },
+    loadComponent: () =>
+      import('./fonctionnalites/horaires-charges-continuite/horaires-charges-et-continuite').then((module) => module.HorairesChargesEtContinuite),
   },
   {
     // Critères 5.2, 5.3 et 5.8 (ADR-0040) : agenda unifié, planification et assignation contrôlée.
@@ -286,7 +293,9 @@ const declarees: Routes = [
     path: 'continuite',
     title: 'Continuité des suivis — VINA TÉLÉSOIN',
     canActivate: [gardeAuthentification],
-    loadComponent: () => import('./fonctionnalites/planification/continuite').then((module) => module.Continuite),
+    data: { vue: 'continuite' },
+    loadComponent: () =>
+      import('./fonctionnalites/horaires-charges-continuite/horaires-charges-et-continuite').then((module) => module.HorairesChargesEtContinuite),
   },
   {
     // Lot H, critères 6.1, 6.2, 6.3, 6.5, 6.6 et 6.7 (ADR-0062) : routes d'une équipe pour un jour.
@@ -324,8 +333,9 @@ const declarees: Routes = [
     path: 'changements-de-situation',
     title: 'Changements de situation — VINA TÉLÉSOIN',
     canActivate: [gardeAuthentification],
+    data: { vue: 'changements-de-situation' },
     loadComponent: () =>
-      import('./fonctionnalites/interfaces/changements-de-situation').then((module) => module.ChangementsDeSituation),
+      import('./fonctionnalites/horaires-charges-continuite/horaires-charges-et-continuite').then((module) => module.HorairesChargesEtContinuite),
   },
   {
     // Critère 19.8 (ADR-0112) : faits reçus d'I-CLSC, à décider par l'équipe.
@@ -382,16 +392,18 @@ const declarees: Routes = [
     path: 'charge-de-travail',
     title: 'Charge de travail — VINA TÉLÉSOIN',
     canActivate: [gardeAuthentification],
+    data: { vue: 'charge-de-travail' },
     loadComponent: () =>
-      import('./fonctionnalites/charges/charge-de-travail').then((module) => module.ChargeDeTravailEcran),
+      import('./fonctionnalites/horaires-charges-continuite/horaires-charges-et-continuite').then((module) => module.HorairesChargesEtContinuite),
   },
   {
     // Critère 5.10 (ADR-0045) : charges de cas, attribution des usagers aux intervenants et historique.
     path: 'charges-de-cas',
     title: 'Charges de cas — VINA TÉLÉSOIN',
     canActivate: [gardeAuthentification],
+    data: { vue: 'charges-de-cas' },
     loadComponent: () =>
-      import('./fonctionnalites/charges/charges-de-cas').then((module) => module.ChargesDeCasEcran),
+      import('./fonctionnalites/horaires-charges-continuite/horaires-charges-et-continuite').then((module) => module.HorairesChargesEtContinuite),
   },
   {
     // Critères 7.1 à 7.6 (ADR-0043) : le service rendu d'une occurrence, ouvert depuis l'agenda.

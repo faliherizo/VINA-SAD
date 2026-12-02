@@ -59,7 +59,6 @@ export const RUBRIQUES: readonly Rubrique[] = [
       '/integration',
       '/doublons-d-usagers',
       '/imports-rsipa',
-      '/changements-de-situation',
     ],
     prefixes: ['/usagers/'],
   },
@@ -73,6 +72,8 @@ export const RUBRIQUES: readonly Rubrique[] = [
       '/horaires',
       '/routes',
       '/continuite',
+      // US-576 : décidés depuis l'onglet « Continuité » de la page des horaires, des charges et de la continuité (E10).
+      '/changements-de-situation',
       '/charge-de-travail',
       '/charges-de-cas',
     ],

@@ -11,6 +11,10 @@
           "texte": "It compares, over a period, planned hours (the interventions in the calendar) with delivered hours (the duration of confirmed services rendered), for the team and for each of its workers, then by activity type (home visit, call, teleconsultation, meeting, coordination…)."
         },
         {
+          "titre": "Schedules, workloads and continuity",
+          "texte": "This screen is part of the “Schedules, workloads and continuity” page: three tabs — “Schedules and availability”, “Workloads”, “Continuity” — and, under the current tab, its views (“Team week”, “Workers’ schedules”, “My schedule”; “Workload”, “Caseloads”; “Replace, suspend, transfer”, “Changes in situation”). Only the views offered to you appear, and each view keeps its address. Next to schedules and workloads, the “Absences and continuity” panel gives a team's absences for the week, each with “Replace …”, then “Transfer a workload”, “Suspend services” and the number of changes in situation to decide."
+        },
+        {
           "titre": "Choose the team, the period and the filters",
           "texte": "Choose the team (among those in your scope), the period — 92 days at most; by default, the current month —, then, if needed, the patient's territory of residence and the activity type, and “Show”. An activity without a patient (meeting, coordination) does not reside in any territory: a territory filter excludes it."
         },
@@ -33,6 +37,10 @@
         {
           "titre": "What the screen is for",
           "texte": "It shows, as of today, how many patients each worker follows, compared with the target caseload of their home base, then the distribution by territory of residence and by program: assigned patients, patients who have a worker, capacity of the workers attached to the territory. This is where a patient is assigned to a worker and where an assignment is ended."
+        },
+        {
+          "titre": "Schedules, workloads and continuity",
+          "texte": "This screen is part of the “Schedules, workloads and continuity” page: three tabs — “Schedules and availability”, “Workloads”, “Continuity” — and, under the current tab, its views (“Team week”, “Workers’ schedules”, “My schedule”; “Workload”, “Caseloads”; “Replace, suspend, transfer”, “Changes in situation”). Only the views offered to you appear, and each view keeps its address. Next to schedules and workloads, the “Absences and continuity” panel gives a team's absences for the week, each with “Replace …”, then “Transfer a workload”, “Suspend services” and the number of changes in situation to decide."
         },
         {
           "titre": "The target",

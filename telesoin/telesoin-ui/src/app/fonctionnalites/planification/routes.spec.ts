@@ -70,6 +70,81 @@ describe('Routes de l’équipe', () => {
     expect(bouton('Relancer')).toBeTruthy();
   });
 
+  it('la liste des visites précède la carte et en dit tout : résumé, retour au départ, trait en mots (US-576, E11)', async () => {
+    bouton('Lire le plan').click();
+    http.expectOne((r) => r.url === routes).flush({ ...plan, jour: '2026-11-24', verrous: { 'o-1': 'inf.b' } });
+    await stabiliser();
+
+    const resume = racine().querySelector<HTMLButtonElement>('#route-0 button')!;
+    expect(resume.textContent!.trim()).toBe('Route de inf.a — 1 visite(s), 6,4 km, trajet 18 min');
+    expect(resume.getAttribute('aria-expanded')).toBe('true');
+    const lignes = Array.from(racine().querySelectorAll('tbody tr'));
+    expect(lignes.length).withContext('la visite, puis le retour').toBe(2);
+    expect(lignes[1].textContent).toContain('Retour au point de départ');
+    expect(lignes[1].textContent).toContain('9 min');
+    expect(lignes[1].textContent).toContain('3,2 km');
+    expect(lignes[0].querySelector('td')!.getAttribute('data-intitule')).toBe('Rang');
+    expect(lignes[0].querySelector('.verrouillee')!.textContent).toContain('Verrouillée chez inf.b');
+
+    const carte = racine().querySelector('svg[role="img"]')!;
+    expect(carte.getAttribute('aria-label'))
+      .toBe('Carte de 1 route(s) de l\'équipe Équipe SAD, le 2026-11-24; la liste qui précède en donne le détail.');
+    const section = racine().querySelector('#route-0')!.closest('section')!;
+    expect(section.compareDocumentPosition(carte) & Node.DOCUMENT_POSITION_FOLLOWING)
+      .withContext('la carte suit la liste dans le DOM').toBeTruthy();
+    expect(racine().querySelector('.legende')!.textContent).toContain('Route de inf.a — trait plein, 1 visite(s)');
+    expect(racine().querySelector('polyline')!.getAttribute('stroke-dasharray')).toBeNull();
+
+    resume.click();
+    fixture.detectChanges();
+    expect(resume.getAttribute('aria-expanded')).toBe('false');
+    expect(racine().querySelector<HTMLElement>('#corps-route-0')!.hidden).toBeTrue();
+    resume.click();
+    fixture.detectChanges();
+    expect(racine().querySelector<HTMLElement>('#corps-route-0')!.hidden).toBeFalse();
+  });
+
+  it('distingue deux routes du schéma par leur trait; une route sans visite n’a pas de retour', async () => {
+    bouton('Lire le plan').click();
+    http.expectOne((r) => r.url === routes).flush({ ...plan, routes: [plan.routes[0],
+      { ...plan.routes[0], intervenant: 'inf.b', distanceKm: 1, trajetMinutes: 2 },
+      { ...plan.routes[0], intervenant: 'inf.c', etapes: [] }] });
+    await stabiliser();
+    const traits = Array.from(racine().querySelectorAll('polyline')).map((trait) => trait.getAttribute('stroke-dasharray'));
+    expect(traits).toEqual([null, '9 4.5', '3 4.5']);
+    expect(racine().querySelector('.legende')!.textContent).toContain('Route de inf.b — trait tireté');
+    const retours = Array.from(racine().querySelectorAll('tr.retour'));
+    expect(retours.length).withContext('inf.c n’a aucune visite').toBe(2);
+    expect(retours[1].textContent).withContext('un total inférieur aux étapes ne donne pas un retour négatif').toContain('0 min');
+  });
+
+  it('bascule entre le plan et la route exécutée, et masque ou affiche la carte', async () => {
+    bouton('Lire le plan').click();
+    http.expectOne((r) => r.url === routes).flush(plan);
+    await stabiliser();
+    const plan_ = bouton('Plan');
+    const executee = bouton('Route exécutée');
+    expect(plan_.getAttribute('aria-pressed')).toBe('true');
+    executee.click();
+    fixture.detectChanges();
+    expect(executee.getAttribute('aria-pressed')).toBe('true');
+    expect(racine().querySelector('ts-route-executee')).not.toBeNull();
+    expect(racine().querySelector('#titre-application')).toBeNull();
+    plan_.click();
+    fixture.detectChanges();
+    expect(racine().querySelector('ts-route-executee')).toBeNull();
+
+    const bascule = bouton('Masquer la carte');
+    expect(bascule.getAttribute('aria-expanded')).toBe('true');
+    bascule.click();
+    fixture.detectChanges();
+    expect(racine().querySelector('svg[role="img"]')).toBeNull();
+    expect(bouton('Afficher la carte').getAttribute('aria-expanded')).toBe('false');
+    bouton('Afficher la carte').click();
+    fixture.detectChanges();
+    expect(racine().querySelector('svg[role="img"]')).not.toBeNull();
+  });
+
   it('modifie une route à la main : monter, descendre, déplacer vers un autre intervenant (critère 6.2)', async () => {
     const succes = spyOn(TestBed.inject(Notifications), 'succes');
     const deux: VuePlan = { ...plan, routes: [{ ...plan.routes[0], etapes: [plan.routes[0].etapes[0],

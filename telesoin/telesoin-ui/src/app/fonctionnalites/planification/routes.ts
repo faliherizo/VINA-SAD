@@ -13,7 +13,7 @@ import { AnomaliesDePlanification } from './anomalies-de-planification';
 import { RouteExecutee } from './route-executee';
 import { MOTIF_DE_TRANSFERT } from './service-continuite';
 import { CarteDesRoutes } from './cartographie/carte-des-routes';
-import { COULEURS_DES_ROUTES } from './cartographie/donnees-de-la-carte';
+import { COULEURS_DES_ROUTES, MOTIFS_DES_ROUTES } from './cartographie/donnees-de-la-carte';
 import { ARCHIVE_DU_FOND_DE_CARTE } from './cartographie/rendu-cartographique';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_ROUTES } from './libelles-routes';
@@ -86,16 +86,41 @@ const MESSAGE_DE_LA_REPRISE = {
   TERMINEE: 'ecran.routes.reprise-terminee',
 } as const;
 
-/** Une route dessinée : ses points projetés dans le cadre de la carte, son numéro de séquence et sa couleur. */
+/**
+ * Nom du motif de trait de chaque route, dans l'ordre de {@code MOTIFS_DES_ROUTES} : la légende dit le trait en mots,
+ * la couleur ne fait que le redoubler (WCAG 1.4.1).
+ */
+const TRAITS_DES_ROUTES = [
+  'ecran.routes.trait.plein',
+  'ecran.routes.trait.tirete',
+  'ecran.routes.trait.pointille',
+  'ecran.routes.trait.tiret-point',
+  'ecran.routes.trait.tirets-courts',
+] as const;
+
+/** Ce que la vue montre : le plan et ses gestes, ou la route exécutée comparée au plan (maquette E11 ④). */
+type Affichage = 'plan' | 'execution';
+
+/** Une route dessinée : ses points projetés dans le cadre de la carte, son numéro de séquence, sa couleur et son trait. */
 interface Trace {
   readonly intervenant: string;
   readonly couleur: string;
+  /** Motif du trait (`stroke-dasharray`), absent pour un trait plein. */
+  readonly tirets: string | null;
+  readonly trait: (typeof TRAITS_DES_ROUTES)[number];
   readonly points: string;
   readonly depart: { x: number; y: number };
   readonly etapes: readonly { x: number; y: number; rang: number }[];
 }
 
 const LARGEUR = 640;
+/** Largeur à partir de laquelle la carte se montre d'emblée : celle où la liste cesse d'être une suite de fiches. */
+const LARGEUR_DE_LA_CARTE = '(min-width: 40rem)';
+
+function ecranAssezLarge(): boolean {
+  return typeof matchMedia !== 'function' || matchMedia(LARGEUR_DE_LA_CARTE).matches;
+}
+
 const HAUTEUR = 360;
 const MARGE = 24;
 
@@ -105,6 +130,12 @@ const MARGE = 24;
  * carte (fond de carte de l'environnement s'il est configuré, ADR-0097; sinon un schéma) dont le tableau est
  * l'alternative textuelle, verrouille une intervention chez un intervenant et relance,
  * réaffecte avec un motif, et lit les interventions qu'aucune route n'a pu accueillir, avec leur raison.
+ *
+ * <p>US-576 (ADR-0181, note 9; maquette E11) : la liste ordonnée des visites — une section repliable par route, close
+ * par le retour au point de départ — précède la carte dans le DOM, et la carte n'est jamais nécessaire : tout ce
+ * qu'elle montre et tout ce qu'on y fait est dans la liste. Les routes du schéma se distinguent par leur trait, dit en
+ * mots dans la légende. « Plan » et « Route exécutée » se basculent (`aria-pressed`); sur un téléphone, la carte attend
+ * « Afficher la carte » (`aria-expanded`).
  */
 @Component({
   selector: 'ts-routes',
@@ -146,13 +177,23 @@ const MARGE = 24;
       </form>
     </section>
 
-    <ts-anomalies-de-planification [equipe]="equipe()" />
-
     @if (plan(); as p) {
       <p role="status" class="etat">
         {{ t('ecran.routes.version-par-le-route-s-intervention-s-non', { version: p.version, origine: p.origine, par: p.par, le: (p.le | date: 'medium'), routes: p.routes.length, nonAffectees: p.nonAffectees.length }) }}
       </p>
 
+      <div class="actions" role="group" [attr.aria-label]="t('ecran.routes.affichage')">
+        <button type="button" class="ts-bouton" [attr.aria-pressed]="affichage() === 'plan'" (click)="affichage.set('plan')">
+          {{ t('ecran.routes.plan') }}
+        </button>
+        <button type="button" class="ts-bouton" [attr.aria-pressed]="affichage() === 'execution'" (click)="affichage.set('execution')">
+          {{ t('ecran.routes.route-executee') }}
+        </button>
+      </div>
+
+      @if (affichage() === 'execution') {
+        <ts-route-executee [equipe]="equipe()" [jour]="jour()" />
+      } @else {
       <section class="ts-carte" aria-labelledby="titre-application">
         <div class="ts-carte__entete"><h2 id="titre-application">{{ t('ecran.routes.appliquer-le-plan-aux-assignations') }}</h2></div>
         <form class="ts-carte__corps grille" (submit)="$event.preventDefault(); appliquer()">
@@ -204,41 +245,21 @@ const MARGE = 24;
         }
       </section>
 
-      <ts-route-executee [equipe]="equipe()" [jour]="jour()" />
-
-      @if (avecFondDeCarte && p.routes.length) {
-        <ts-carte-des-routes [routes]="p.routes" />
-      } @else if (traces().length) {
-        <figure class="ts-carte carte">
-          <svg [attr.viewBox]="'0 0 ' + largeur + ' ' + hauteur" role="img"
-               [attr.aria-label]="t('ecran.routes.schema-des-routes-chaque-route-part-du-point')">
-            <!-- Fond clair propre au schéma, quel que soit le thème : chaque tracé y contraste à plus de 4,5:1. -->
-            <rect x="0" y="0" [attr.width]="largeur" [attr.height]="hauteur" fill="#f5f7fa" />
-            @for (trace of traces(); track trace.intervenant) {
-              <polyline [attr.points]="trace.points" fill="none" [attr.stroke]="trace.couleur" stroke-width="3" />
-              <rect [attr.x]="trace.depart.x - 6" [attr.y]="trace.depart.y - 6" width="12" height="12" [attr.fill]="trace.couleur" />
-              @for (etape of trace.etapes; track etape.rang) {
-                <circle [attr.cx]="etape.x" [attr.cy]="etape.y" r="11" fill="#ffffff" [attr.stroke]="trace.couleur" stroke-width="3" />
-                <text [attr.x]="etape.x" [attr.y]="etape.y + 4" text-anchor="middle" font-size="12" fill="#1a1a1a">{{ etape.rang }}</text>
-              }
-            }
-          </svg>
-          <figcaption class="precision">
-            {{ t('ecran.routes.schema-sans-fond-de-carte-bac-a-sable-carre') }}
-          </figcaption>
-        </figure>
-      }
-
+      <!-- La liste ordonnée des visites précède la carte : elle en est l'alternative complète (WCAG 1.1.1, 2.5.7). -->
       @for (route of p.routes; track route.intervenant; let i = $index) {
         <section class="ts-carte" [attr.aria-labelledby]="'route-' + i">
           <div class="ts-carte__entete">
-            <h2 [id]="'route-' + i">{{ t('ecran.routes.route', { intervenant: route.intervenant }) }}</h2>
-            <p class="precision">{{ t('ecran.routes.km-min-de-trajet', { distanceKm: (route.distanceKm | number: '1.1-1'), trajetMinutes: route.trajetMinutes }) }}</p>
+            <h2 [id]="'route-' + i">
+              <button type="button" class="bascule-route" [attr.aria-expanded]="!estRepliee(route)"
+                      [attr.aria-controls]="'corps-route-' + i" (click)="replier(route)">
+                {{ t('ecran.routes.resume-de-la-route', { intervenant: route.intervenant, visites: route.etapes.length, distanceKm: (route.distanceKm | number: '1.1-1'), trajetMinutes: route.trajetMinutes }) }}
+              </button>
+            </h2>
             @if (route.trace && route.traceReconstitueLe) {
               <p class="precision">{{ t('ecran.routes.trace-reconstitue-le', { le: (route.traceReconstitueLe | date: 'mediumDate') }) }}</p>
             }
           </div>
-          <div class="ts-carte__corps defilement">
+          <div class="ts-carte__corps defilement" [id]="'corps-route-' + i" [hidden]="estRepliee(route)">
             <table class="tableau">
               <caption class="ts-lecteur-ecran">{{ t('ecran.routes.sequence-de-la-route', { intervenant: route.intervenant }) }}</caption>
               <thead>
@@ -249,13 +270,16 @@ const MARGE = 24;
               <tbody>
                 @for (etape of route.etapes; track etape.occurrence; let rang = $index) {
                   <tr>
-                    <td data-intitule="Rang">{{ rang + 1 }}</td>
-                    <td data-intitule="Lieu">{{ etape.lieu }}<ts-consignes-signalees [consignes]="etape.consignes ?? []" /></td>
-                    <td data-intitule="Arrivée">{{ etape.arrivee | date: 'shortTime' }}</td>
-                    <td data-intitule="Départ">{{ etape.depart | date: 'shortTime' }}</td>
-                    <td data-intitule="Trajet">{{ t('ecran.routes.min', { trajetMinutes: etape.trajetMinutes }) }}</td>
-                    <td data-intitule="Distance">{{ t('ecran.routes.km', { distanceKm: (etape.distanceKm | number: '1.1-1') }) }}</td>
-                    <td data-intitule="Verrou">
+                    <td [attr.data-intitule]="t('ecran.routes.rang')">{{ rang + 1 }}</td>
+                    <td [attr.data-intitule]="t('ecran.routes.lieu')">{{ etape.lieu ?? t('ecran.routes.lieu-inconnu') }}<ts-consignes-signalees [consignes]="etape.consignes ?? []" /></td>
+                    <td [attr.data-intitule]="t('ecran.routes.arrivee')">{{ etape.arrivee | date: 'shortTime' }}</td>
+                    <td [attr.data-intitule]="t('ecran.routes.depart')">{{ etape.depart | date: 'shortTime' }}</td>
+                    <td [attr.data-intitule]="t('ecran.routes.trajet')">{{ t('ecran.routes.min', { trajetMinutes: etape.trajetMinutes }) }}</td>
+                    <td [attr.data-intitule]="t('ecran.routes.distance')">{{ t('ecran.routes.km', { distanceKm: (etape.distanceKm | number: '1.1-1') }) }}</td>
+                    <td [attr.data-intitule]="t('ecran.routes.verrou')">
+                      @if (p.verrous[etape.occurrence]; as chez) {
+                        <p class="verrouillee"><span aria-hidden="true">🔒 </span>{{ t('ecran.routes.verrouillee-chez', { intervenant: chez }) }}</p>
+                      }
                       <label class="ts-lecteur-ecran" [for]="'verrou-' + etape.occurrence">{{ t('ecran.routes.verrouiller-la-visite-chez', { rang: rang + 1 }) }}</label>
                       <select [id]="'verrou-' + etape.occurrence" class="ts-champ__controle"
                               (change)="verrouiller(etape.occurrence, $any($event.target).value)">
@@ -265,7 +289,7 @@ const MARGE = 24;
                         }
                       </select>
                     </td>
-                    <td data-intitule="Modifier">
+                    <td [attr.data-intitule]="t('ecran.routes.modifier')">
                       <div class="actions">
                         <button type="button" class="ts-bouton ts-bouton--compact" [disabled]="rang === 0 || enCours()"
                                 [attr.aria-label]="t('ecran.routes.monter-la-visite', { rang: rang + 1, intervenant: route.intervenant })"
@@ -288,6 +312,18 @@ const MARGE = 24;
                     </td>
                   </tr>
                 }
+                @if (retour(route); as r) {
+                  <tr class="retour">
+                    <td [attr.data-intitule]="t('ecran.routes.rang')">{{ t('ecran.routes.retour') }}</td>
+                    <td [attr.data-intitule]="t('ecran.routes.lieu')">{{ t('ecran.routes.retour-au-point-de-depart') }}</td>
+                    <td></td>
+                    <td></td>
+                    <td [attr.data-intitule]="t('ecran.routes.trajet')">{{ t('ecran.routes.min', { trajetMinutes: r.trajetMinutes }) }}</td>
+                    <td [attr.data-intitule]="t('ecran.routes.distance')">{{ t('ecran.routes.km', { distanceKm: (r.distanceKm | number: '1.1-1') }) }}</td>
+                    <td></td>
+                    <td></td>
+                  </tr>
+                }
               </tbody>
             </table>
           </div>
@@ -308,8 +344,61 @@ const MARGE = 24;
           }
         </div>
       </section>
-    } @else if (lu()) {
-      <p role="status" class="etat">{{ t('ecran.routes.aucun-plan-pour-cette-equipe-ce-jour-la-lancez') }}</p>
+
+      <ts-anomalies-de-planification [equipe]="equipe()" />
+
+      @if (p.routes.length) {
+        <div class="actions">
+          <button type="button" class="ts-bouton" [attr.aria-expanded]="carteAffichee()" aria-controls="zone-carte"
+                  (click)="carteAffichee.set(!carteAffichee())">
+            {{ t(carteAffichee() ? 'ecran.routes.masquer-la-carte' : 'ecran.routes.afficher-la-carte') }}
+          </button>
+        </div>
+        <div id="zone-carte">
+          @if (carteAffichee()) {
+            @if (avecFondDeCarte) {
+              <ts-carte-des-routes [routes]="p.routes" />
+            } @else {
+              <figure class="ts-carte carte">
+                <svg [attr.viewBox]="'0 0 ' + largeur + ' ' + hauteur" role="img"
+                     [attr.aria-label]="t('ecran.routes.nom-de-la-carte', { routes: p.routes.length, equipe: libelleDeLEquipe(), jour: p.jour })">
+                  <!-- Fond clair propre au schéma, quel que soit le thème : chaque tracé y contraste à plus de 4,5:1. -->
+                  <rect x="0" y="0" [attr.width]="largeur" [attr.height]="hauteur" fill="#f5f7fa" />
+                  @for (trace of traces(); track trace.intervenant) {
+                    <polyline [attr.points]="trace.points" fill="none" [attr.stroke]="trace.couleur" stroke-width="3"
+                              [attr.stroke-dasharray]="trace.tirets" />
+                    <rect [attr.x]="trace.depart.x - 6" [attr.y]="trace.depart.y - 6" width="12" height="12" [attr.fill]="trace.couleur" />
+                    @for (etape of trace.etapes; track etape.rang) {
+                      <circle [attr.cx]="etape.x" [attr.cy]="etape.y" r="11" fill="#ffffff" [attr.stroke]="trace.couleur" stroke-width="3" />
+                      <text [attr.x]="etape.x" [attr.y]="etape.y + 4" text-anchor="middle" font-size="12" fill="#1a1a1a">{{ etape.rang }}</text>
+                    }
+                  }
+                </svg>
+                <figcaption class="ts-carte__corps">
+                  <ul class="legende" [attr.aria-label]="t('ecran.routes.legende-du-schema')">
+                    @for (trace of traces(); track trace.intervenant) {
+                      <li>
+                        <svg class="echantillon" viewBox="0 0 48 16" aria-hidden="true">
+                          <rect x="0" y="0" width="48" height="16" fill="#f5f7fa" />
+                          <line x1="4" y1="8" x2="44" y2="8" [attr.stroke]="trace.couleur" stroke-width="4" [attr.stroke-dasharray]="trace.tirets" />
+                        </svg>
+                        <span>{{ t('ecran.routes.legende-de-la-route', { intervenant: trace.intervenant, trait: t(trace.trait), visites: trace.etapes.length }) }}</span>
+                      </li>
+                    }
+                  </ul>
+                  <p class="precision">{{ t('ecran.routes.schema-sans-fond-de-carte-bac-a-sable-carre') }}</p>
+                </figcaption>
+              </figure>
+            }
+          }
+        </div>
+      }
+      }
+    } @else {
+      @if (lu()) {
+        <p role="status" class="etat">{{ t('ecran.routes.aucun-plan-pour-cette-equipe-ce-jour-la-lancez') }}</p>
+      }
+      <ts-anomalies-de-planification [equipe]="equipe()" />
     }
 
     @if (reprendLesTraces) {
@@ -342,6 +431,17 @@ const MARGE = 24;
     .tableau { width: 100%; border-collapse: collapse; }
     .tableau th, .tableau td { text-align: left; padding: var(--ts-espace-1) var(--ts-espace-2); border-bottom: 1px solid var(--ts-bordure); }
     .exceptions { margin: 0; padding-left: var(--ts-espace-4); }
+    .bascule-route {
+      display: inline-flex; align-items: center; min-height: var(--ts-cible-min); width: 100%; padding: 0;
+      font: inherit; text-align: left; color: inherit; background: none; border: 0; cursor: pointer;
+    }
+    .bascule-route::before { content: '▾'; display: inline-block; width: 1.25em; flex: none; }
+    .bascule-route[aria-expanded='false']::before { content: '▸'; }
+    .verrouillee { margin: 0 0 var(--ts-espace-1); font-weight: var(--ts-graisse-forte); }
+    .retour td { font-style: italic; }
+    .legende { list-style: none; margin: 0 0 var(--ts-espace-2); padding: 0; display: grid; gap: var(--ts-espace-1); }
+    .legende li { display: flex; align-items: center; gap: var(--ts-espace-2); }
+    .echantillon { flex: none; width: 3rem; height: 1rem; border: 1px solid var(--ts-bordure); }
     /* Sur un écran étroit, chaque étape devient une fiche : aucun défilement horizontal, chaque valeur dit sa colonne. */
     @media (max-width: 40rem) {
       .tableau, .tableau tbody, .tableau tr, .tableau td { display: block; width: 100%; }
@@ -349,6 +449,7 @@ const MARGE = 24;
       .tableau tr { border-bottom: 1px solid var(--ts-bordure); padding: var(--ts-espace-2) 0; }
       .tableau td { border: 0; }
       .tableau td::before { content: attr(data-intitule) " : "; font-weight: 600; }
+      .tableau td:not([data-intitule]) { display: none; }
     }
     section, figure { margin: var(--ts-espace-3) 0; }
   `,
@@ -381,6 +482,17 @@ export class Routes implements OnInit {
   protected readonly precision = signal('');
   protected readonly acceptation = signal('');
   protected readonly resultat = signal<VueApplication | null>(null);
+  protected readonly affichage = signal<Affichage>('plan');
+  /** Les routes repliées, par intervenant : toutes dépliées d'abord. */
+  protected readonly repliees = signal<ReadonlySet<string>>(new Set());
+  /**
+   * La carte se montre d'emblée sur un écran assez large pour la placer sous la liste; sur un téléphone, elle attend
+   * « Afficher la carte » — la liste, qui dit tout, vient d'abord (maquette E11, 390 px).
+   */
+  protected readonly carteAffichee = signal(ecranAssezLarge());
+  protected readonly libelleDeLEquipe = computed(
+    () => this.equipes().find((equipe) => equipe.identifiant === this.equipe())?.libelle ?? this.equipe(),
+  );
   protected readonly membres = computed(() =>
     this.equipes().find((equipe) => equipe.identifiant === this.equipe())?.membres ?? [],
   );
@@ -403,7 +515,10 @@ export class Routes implements OnInit {
       const depart = { x: x(route.departLongitude), y: y(route.departLatitude) };
       const etapes = route.etapes.map((etape, rang) => ({ x: x(etape.longitude), y: y(etape.latitude), rang: rang + 1 }));
       const trajet = [depart, ...etapes, depart].map((point) => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(' ');
-      return { intervenant: route.intervenant, couleur: COULEURS_DES_ROUTES[indice % COULEURS_DES_ROUTES.length], points: trajet, depart, etapes };
+      const motif = MOTIFS_DES_ROUTES[indice % MOTIFS_DES_ROUTES.length];
+      return { intervenant: route.intervenant, couleur: COULEURS_DES_ROUTES[indice % COULEURS_DES_ROUTES.length],
+        tirets: motif.length ? motif.map((longueur) => longueur * 3).join(' ') : null,
+        trait: TRAITS_DES_ROUTES[indice % TRAITS_DES_ROUTES.length], points: trajet, depart, etapes };
     });
   });
 
@@ -491,6 +606,29 @@ export class Routes implements OnInit {
     } catch {
       // Le refus du serveur est affiché par l'intercepteur.
     }
+  }
+
+  protected estRepliee(route: VueRoute): boolean {
+    return this.repliees().has(route.intervenant);
+  }
+
+  /** Replie ou déplie la section d'une route (bouton à `aria-expanded`). */
+  protected replier(route: VueRoute): void {
+    const repliees = new Set(this.repliees());
+    if (!repliees.delete(route.intervenant)) {
+      repliees.add(route.intervenant);
+    }
+    this.repliees.set(repliees);
+  }
+
+  /** Le retour au point de départ, qui clôt la route : ce que le total compte au-delà de la dernière visite. */
+  protected retour(route: VueRoute): { readonly distanceKm: number; readonly trajetMinutes: number } | null {
+    if (route.etapes.length === 0) {
+      return null;
+    }
+    const distanceKm = route.distanceKm - route.etapes.reduce((somme, etape) => somme + etape.distanceKm, 0);
+    const trajetMinutes = route.trajetMinutes - route.etapes.reduce((somme, etape) => somme + etape.trajetMinutes, 0);
+    return { distanceKm: Math.max(0, distanceKm), trajetMinutes: Math.max(0, trajetMinutes) };
   }
 
   protected messageDeLaReprise(bilan: VueBilanDeReprise): (typeof MESSAGE_DE_LA_REPRISE)[VueBilanDeReprise['statut']] {
