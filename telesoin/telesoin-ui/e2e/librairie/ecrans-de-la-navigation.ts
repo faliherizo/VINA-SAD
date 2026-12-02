@@ -199,6 +199,15 @@ export const ECRANS: readonly Ecran[] = [
     rangees: [],
   },
   {
+    // Devis 14.8, 17.1 (US-586) — fenêtres de maintenance annoncées, exclusions du mois.
+    nom: 'Travaux planifiés',
+    compte: 'exploitation' as const,
+    chemin: '/exploitation/travaux-planifies',
+    pret: '.ligne',
+    rangees: [{ conteneur: '.choix', enfants: '.champ' }],
+    cibleMinimale: 44,
+  },
+  {
     // Critère 16.19 — calendrier de conservation, gels et épurations (ADR-0036).
     nom: 'Conservation et épuration',
     compte: 'administration' as const,

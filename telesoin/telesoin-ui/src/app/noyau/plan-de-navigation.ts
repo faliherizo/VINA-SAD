@@ -540,6 +540,12 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         precision: 'Annoncer chaque mise à jour avant son déploiement',
       },
       {
+        libelle: 'Travaux planifiés',
+        chemin: '/exploitation/travaux-planifies',
+        roles: ['ROLE_TS_SUPER_ADMIN'],
+        precision: 'Annoncer les fenêtres de maintenance aux établissements touchés',
+      },
+      {
         libelle: 'Incidents d’exploitation',
         chemin: '/exploitation/incidents',
         roles: ['ROLE_TS_SUPER_ADMIN'],

@@ -34,6 +34,7 @@ import { FilDAriane } from './coquille/fil-d-ariane';
 import { PanneauDuCompte, libelleDuTheme } from './coquille/panneau-du-compte';
 import { RailDeNavigation } from './coquille/rail-de-navigation';
 import { RechercheDUsager } from './coquille/recherche-d-usager';
+import { BanniereDesTravaux } from './partage/banniere-des-travaux';
 import { BanniereDuSoutien } from './partage/banniere-du-soutien';
 import { ZoneDesNotifications } from './partage/zone-des-notifications';
 import { DialogueReauthentification } from './partage/dialogue-reauthentification';
@@ -62,6 +63,7 @@ const MARGE_SOUS_L_ENTETE = 8;
     RouterLink,
     RouterOutlet,
     AccesRapides,
+    BanniereDesTravaux,
     BanniereDuSoutien,
     DialogueReauthentification,
     FilDAriane,
@@ -170,6 +172,8 @@ const MARGE_SOUS_L_ENTETE = 8;
       </header>
       <!-- Devis 16.7 (ADR-0037) : un accès de soutien en cours est signalé à l'établissement. -->
       <ts-banniere-du-soutien />
+      <!-- Devis 14.8 et 17.1 (US-586) : les travaux planifiés qui touchent l'établissement, annoncés en bandeau. -->
+      <ts-banniere-des-travaux />
       <!-- Critères 6.5 et 6.7 (ADR-0095) : notifications poussées, dans le flux de la page. -->
       <ts-notifications-poussees />
     }

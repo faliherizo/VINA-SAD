@@ -1,0 +1,79 @@
+{
+  "vue": {
+    "fenetres": [
+      {
+        "identifiant": "5b0b6c1e-0f6a-4d3e-9a51-2c1d8e7f0a01",
+        "environnement": "PRODUCTION",
+        "debut": "2027-03-14T06:00:00Z",
+        "fin": "2027-03-14T08:00:00Z",
+        "dureeEnMinutes": 120,
+        "touteLaPlateforme": true,
+        "etablissements": [],
+        "motif": "Mise à niveau de PostgreSQL 16 vers 17 : l’application est indisponible pendant la fenêtre.",
+        "motifEnAnglais": "PostgreSQL upgrade from 16 to 17: the application is unavailable during the window.",
+        "urgente": false,
+        "exclueDuCalcul": true,
+        "etat": "PLANIFIEE",
+        "annonceePar": "exploitation",
+        "annonceeA": "2026-12-01T15:00:00Z",
+        "annuleePar": null,
+        "annuleeA": null,
+        "avis": { "remis": 4, "nonRemis": 0, "sansRelais": 0, "etablissementsSansContact": ["SQ-EST"] }
+      },
+      {
+        "identifiant": "5b0b6c1e-0f6a-4d3e-9a51-2c1d8e7f0a02",
+        "environnement": "ESSAI_ET_FORMATION",
+        "debut": "2027-01-10T13:00:00Z",
+        "fin": "2027-01-10T17:00:00Z",
+        "dureeEnMinutes": 240,
+        "touteLaPlateforme": false,
+        "etablissements": ["SQ-CN"],
+        "motif": "Rafraîchissement de l’environnement de formation.",
+        "motifEnAnglais": null,
+        "urgente": false,
+        "exclueDuCalcul": false,
+        "etat": "ANNULEE",
+        "annonceePar": "exploitation",
+        "annonceeA": "2026-11-20T14:00:00Z",
+        "annuleePar": "exploitation",
+        "annuleeA": "2026-11-25T14:00:00Z",
+        "avis": { "remis": 2, "nonRemis": 1, "sansRelais": 0, "etablissementsSansContact": [] }
+      }
+    ],
+    "regles": {
+      "preavisEssaiEtFormation": 20,
+      "preavisProduction": 30,
+      "preavisDExclusionEnJours": 7,
+      "plafondMensuelEnMinutes": 240,
+      "dureeMaximaleEnMinutes": 720
+    }
+  },
+  "avisDUneAnnonce": { "remis": 3, "nonRemis": 0, "sansRelais": 0, "etablissementsSansContact": ["SQ-EST"] },
+  "nouvelleFenetre": {
+    "motif": "Remplacement des certificats du relais de courriel.",
+    "motifEnAnglais": "Replacement of the mail relay certificates."
+  },
+  "refusPreavis": {
+    "type": "about:blank",
+    "title": "Règle métier violée",
+    "status": 422,
+    "detail": "Des travaux en production s’annoncent au moins 30 jours ouvrables à l’avance : premier début admis le 2027-01-21."
+  },
+  "refusPlafond": {
+    "type": "about:blank",
+    "title": "Règle métier violée",
+    "status": 422,
+    "detail": "Les fenêtres exclues du calcul de disponibilité en production totaliseraient 300 min ce mois-là : le plafond est de 240 min (4 h) par mois."
+  },
+  "annonces": [
+    {
+      "identifiant": "5b0b6c1e-0f6a-4d3e-9a51-2c1d8e7f0a01",
+      "environnement": "PRODUCTION",
+      "debut": "2027-03-14T06:00:00Z",
+      "fin": "2027-03-14T08:00:00Z",
+      "motif": "Mise à niveau de PostgreSQL 16 vers 17 : l’application est indisponible pendant la fenêtre.",
+      "motifEnAnglais": "PostgreSQL upgrade from 16 to 17: the application is unavailable during the window.",
+      "enCours": false
+    }
+  ]
+}

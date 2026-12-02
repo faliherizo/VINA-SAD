@@ -155,6 +155,7 @@ export const RUBRIQUES: readonly Rubrique[] = [
       '/exploitation/modeles-de-parametrage',
       '/exploitation/modules',
       '/exploitation/notes-de-version',
+      '/exploitation/travaux-planifies',
       '/exploitation/incidents',
       '/exploitation/tentatives-sur-compte-inconnu',
       '/exploitation/journal',

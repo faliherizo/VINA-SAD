@@ -954,6 +954,14 @@ const declarees: Routes = [
       ),
   },
   {
+    // Devis 14.8, 17.1 (US-586) — fenêtres de maintenance annoncées aux établissements, exclusions du mois.
+    path: 'exploitation/travaux-planifies',
+    title: 'Travaux planifiés — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/exploitation/travaux-planifies').then((module) => module.TravauxPlanifies),
+  },
+  {
     // Devis 15.3 — notes de version rédigées et publiées avant la mise à jour (ADR-0038).
     path: 'exploitation/notes-de-version',
     title: 'Notes de version — VINA TÉLÉSOIN',
