@@ -85,17 +85,52 @@ Cinq familles que la section 2 laissait en français passent au même mécanisme
 - **Contrat d'API.** Chaque vue expose déjà le code stable à côté du libellé, sauf l'identité de la fiche d'usager,
   qui gagne `source` (le libellé `libelleSource` demeure, pour ne rien casser). Les écrans affichent le libellé
   reçu : ils ne changent pas, et suivent la langue par l'en-tête `Accept-Language` que pose l'intercepteur.
-- **Volume.** 12 vues inscrites; 366 valeurs ajoutées aux deux fichiers (dont 335 actes du journal). Les
-  énumérations imbriquées gardent la clé de leur nom simple (`valeur.etat.*` pour le volet allergique,
-  `valeur.nature.*` pour la chronologie), comme `statut-commercial` avant elles.
+- **Volume.** 12 vues inscrites; 366 valeurs ajoutées aux deux fichiers (dont 335 actes du journal).
+- **Fin de l'extension (même jour).** 54 lignes de plus au registre (**66 au total**, 62 vues), **170 valeurs** de
+  39 énumérations ajoutées aux deux fichiers : motifs de rupture de la chaîne et d'écart d'ancrage du journal,
+  **portées d'échange externe** (reconnues à leur code de scope `telesoin.…`, non au nom de la constante — la ligne
+  porte sa propre résolution du code), états de suivi (cohorte), statuts des messages d'interface, natures des
+  faits I-CLSC et des changements de situation, origines et états des doublons, traitements soumis au consentement,
+  rubriques du dossier chronologique, événements de clé, rôles d'auteur et états d'appel, lieux, formats, objets,
+  actions, issues, situations et points de départ de la conservation, statuts d'orientation et de partenaire, avis
+  du portail, niveaux de préoccupation des synthèses, familles et états du parc, natures, états, situations et
+  changements des plans d'intervention et de leurs gabarits, raisons de maintien et de non-affectation, avis
+  d'affectation et ponctualité des routes, natures de la charge transférée, licences des questionnaires,
+  paramètres des rappels, portées et situations de l'accès de soutien. Les vues ont été repérées par recherche
+  des constructions « `x.name(), x.libelle()` / `x.enClair()` » de la couche application.
+- **Clé d'une énumération imbriquée.** Plusieurs classes du domaine déclarent une `Nature`, un `Etat` ou une
+  `Origine` de constantes et de libellés différents : le nom simple les confondrait. Une énumération imbriquée est
+  donc **préfixée de sa classe englobante** (`valeur.doublon-dusagers-etat.*`, `valeur.responsable-nature.*`); les
+  trois familles imbriquées déjà livrées ont été renommées en conséquence (`valeur.statut-allergique-du-dossier-etat.*`,
+  `valeur.consulter-la-chronologie-nature.*`, `valeur.modele-appareil-statut-commercial.*`) — aucune autre partie du
+  code ne lisait ces clés. `ValeursCodeesDesVuesTest` vérifie que deux énumérations du registre n'ont jamais la même
+  famille de clés.
+- **Phrases composées.** Les titres « Résolution — {{probleme}} », « Début — {{medicament}} » et
+  « Arrêt — {{medicament}} » de la chronologie du dossier de santé passent par un gabarit à clé
+  (`phrase.chronologie.*` dans `valeurs_<langue>.properties`) : la couche application compose une
+  `PhraseRedigee` (domaine, `domain.libelle` : clé, gabarit français, paramètres `{{nom}}`), en tire le français
+  — mot pour mot celui d'avant — et la garde à côté du texte (`Entree.titreRedige`). Le registre déclare la paire
+  (`PhraseDeVue`) : à l'écriture du JSON, le texte est rendu dans la langue de la requête
+  (`LibellesDesValeurs.phrase`, gabarit traduit rempli des mêmes données, français à défaut), et la phrase n'est
+  **jamais écrite** — ni dans le JSON, ni dans la description OpenAPI (`PhrasesHorsDuContrat`). Seule la phrase
+  se traduit, jamais les données qu'elle cite (un libellé saisi, une dénomination).
 - **Gardes.** `LibellesDesValeursTest` confronte le français mot pour mot au domaine pour les nouvelles énumérations
   et exige leur traduction; `ValeursCodeesDesVuesTest` vérifie que chaque ligne du registre nomme des composantes
   réelles de la vue (une vue renommée ne passe pas inaperçue), que chaque constante a sa clé en français et en
   anglais, le français inchangé, l'anglais rendu, et le repli sur le français pour un code inconnu ou absent.
-- **Restent en français** : les phrases que la couche application compose avec ces valeurs (résumé du dossier de
-  santé, titres « Résolution — … » de la chronologie), les motifs de rupture et d'écart du journal, les portées
-  d'échange externe et les unités de charge (à inscrire au registre de la même façon), et l'export CSV du journal,
-  format contractuel tenu en français.
+- **Restent en français** :
+  - le **résumé du dossier de santé** (`ResumeSante`, AD-36) : ce n'est pas une vue mais un texte **figé et
+    conservé** — contexte de la synthèse d'aide à l'interprétation (rédigée en français, enregistré avec elle) et
+    valeur lue d'un préremplissage de formulaire (enregistrée comme provenance, puis réponse de la personne). Le
+    traduire à l'affichage exigerait d'enregistrer la clé et les paramètres de chaque ligne (changement de schéma),
+    ou de le composer dans la langue du lecteur au moment de la lecture (port de langue dans la couche
+    application) : décision à prendre, non tranchée ici;
+  - les titres composés une fois versés à la **chronologie unifiée** (`SanteAuDossier` → `ElementDuDossier`) et à
+    l'export FHIR, qui ne gardent que le texte; le détail « criticité — statut » d'une allergie;
+  - les **unités de charge** : ce ne sont pas des valeurs codées mais les unités administrées par l'établissement
+    (leur libellé est celui qu'il a saisi), comme les états de cycle de vie;
+  - les codes d'erreur HL7 (`CodeDErreurHl7`), libellés de la norme, en anglais;
+  - l'**export CSV du journal**, format contractuel tenu en français.
 - **Conséquence.** Un JSON produit par le `ObjectMapper` de l'application pendant une requête anglaise porte les
   libellés anglais de ces vues, qu'il s'agisse d'une réponse ou d'un document rédigé en JSON; le code, lui, ne
   change jamais de langue.

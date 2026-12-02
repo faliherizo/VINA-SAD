@@ -6,6 +6,7 @@ import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentie
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.domain.consentement.AccesAuDossier;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
+import ca.vinaitsolution.telesoin.domain.libelle.PhraseRedigee;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
@@ -21,6 +22,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Chronologie du dossier : une seule liste datée de tout ce qui est arrivé.
@@ -96,7 +98,37 @@ public class ConsulterLaChronologie {
      * l'explication de ce qui a suivi.
      */
     public record Entree(String identifiant, Nature nature, String natureLibelle, String titre,
-                         String detail, Instant survenueA, Instant saisieA, String auteur) {
+                         String detail, Instant survenueA, Instant saisieA, String auteur,
+                         PhraseRedigee titreRedige) {
+
+        /** Une entrée dont le titre est une donnée (un libellé, une substance), et non une phrase composée. */
+        public Entree(String identifiant, Nature nature, String natureLibelle, String titre, String detail,
+                      Instant survenueA, Instant saisieA, String auteur) {
+            this(identifiant, nature, natureLibelle, titre, detail, survenueA, saisieA, auteur, null);
+        }
+
+        /**
+         * Une entrée dont le titre est composé : {@code titre} en porte le français, mot pour mot, et
+         * {@code titreRedige} la clé et les données, pour que la frontière web le rende dans la langue du lecteur.
+         */
+        static Entree composee(String identifiant, Nature nature, PhraseRedigee titre, String detail,
+                               Instant survenueA, String auteur) {
+            return new Entree(identifiant, nature, nature.libelle(), titre.enFrancais(), detail, survenueA,
+                    survenueA, auteur, titre);
+        }
+    }
+
+    /**
+     * Les titres que la chronologie compose, par clé ({@code valeur_<langue>.properties}) : le français est celui
+     * que l'écran a toujours montré; la frontière web le confronte, mot pour mot, au fichier français.
+     */
+    public static final Map<String, String> TITRES_COMPOSES = Map.of(
+            "phrase.chronologie.resolution", "Résolution — {{probleme}}",
+            "phrase.chronologie.debut", "Début — {{medicament}}",
+            "phrase.chronologie.arret", "Arrêt — {{medicament}}");
+
+    private static PhraseRedigee titre(String cle, String parametre, String valeur) {
+        return PhraseRedigee.de(cle, TITRES_COMPOSES.get(cle), parametre, valeur);
     }
 
     @Journalise(ActeJournalise.CONSULTER_DOSSIER_DE_SANTE)
@@ -153,10 +185,10 @@ public class ConsulterLaChronologie {
                     probleme.consignePar()));
             // La résolution est une entrée distincte : la fondre dans la première ferait
             // disparaître de l'histoire le jour où l'épisode s'est terminé.
-            probleme.resoluA().ifPresent(resoluA -> entrees.add(new Entree(
+            probleme.resoluA().ifPresent(resoluA -> entrees.add(Entree.composee(
                     probleme.identifiant() + ":resolution", Nature.PROBLEME,
-                    Nature.PROBLEME.libelle(), "Résolution — " + probleme.libelle(), null, resoluA,
-                    resoluA, probleme.resoluPar().orElse(probleme.consignePar()))));
+                    titre("phrase.chronologie.resolution", "probleme", probleme.libelle()), null, resoluA,
+                    probleme.resoluPar().orElse(probleme.consignePar()))));
         }
     }
 
@@ -175,13 +207,14 @@ public class ConsulterLaChronologie {
     private void ajouterLaMedication(ContexteAutorisation contexte, IdentifiantUsager usager,
                                      List<Entree> entrees) {
         for (LigneDeMedication ligne : depots.medication().duDossier(contexte, usager)) {
+            PhraseRedigee debut = titre("phrase.chronologie.debut", "medicament", ligne.denominationSaisie());
             entrees.add(new Entree(ligne.identifiant().toString(), Nature.MEDICATION,
-                    Nature.MEDICATION.libelle(), "Début — " + ligne.denominationSaisie(),
-                    ligne.posologie(), ligne.debutA(), ligne.consigneeA(), ligne.consigneePar()));
-            ligne.finA().ifPresent(finA -> entrees.add(new Entree(
-                    ligne.identifiant() + ":arret", Nature.MEDICATION, Nature.MEDICATION.libelle(),
-                    "Arrêt — " + ligne.denominationSaisie(), ligne.motifDArret().orElse(null),
-                    finA, finA, ligne.arreteePar().orElse(ligne.consigneePar()))));
+                    Nature.MEDICATION.libelle(), debut.enFrancais(),
+                    ligne.posologie(), ligne.debutA(), ligne.consigneeA(), ligne.consigneePar(), debut));
+            ligne.finA().ifPresent(finA -> entrees.add(Entree.composee(
+                    ligne.identifiant() + ":arret", Nature.MEDICATION,
+                    titre("phrase.chronologie.arret", "medicament", ligne.denominationSaisie()),
+                    ligne.motifDArret().orElse(null), finA, ligne.arreteePar().orElse(ligne.consigneePar()))));
         }
     }
 

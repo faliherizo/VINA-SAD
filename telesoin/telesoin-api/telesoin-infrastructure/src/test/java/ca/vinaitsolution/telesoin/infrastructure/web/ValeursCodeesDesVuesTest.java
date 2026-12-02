@@ -2,20 +2,28 @@ package ca.vinaitsolution.telesoin.infrastructure.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ca.vinaitsolution.telesoin.application.clientexterne.AdministrerLesClientsExternes;
 import ca.vinaitsolution.telesoin.application.journal.ConsulterUtilisation;
+import ca.vinaitsolution.telesoin.application.journal.VerifierLIntegriteDuJournal;
+import ca.vinaitsolution.telesoin.application.usager.GererLesDoublonsDUsagers;
 import ca.vinaitsolution.telesoin.application.sante.ConsulterLaChronologie;
 import ca.vinaitsolution.telesoin.application.sante.VuesDuDossierDeSante;
 import ca.vinaitsolution.telesoin.application.usager.GererLesUsagers;
 import ca.vinaitsolution.telesoin.domain.libelle.CatalogueDesLibelles;
+import ca.vinaitsolution.telesoin.domain.libelle.CleDeLibelle;
 import ca.vinaitsolution.telesoin.domain.libelle.LangueDeLibelle;
+import ca.vinaitsolution.telesoin.domain.libelle.PhraseRedigee;
 import ca.vinaitsolution.telesoin.domain.tache.OrigineTache;
 import ca.vinaitsolution.telesoin.infrastructure.plateforme.CatalogueDesLibellesParRessources;
+import ca.vinaitsolution.telesoin.infrastructure.web.ValeursCodeesDesVues.PhraseDeVue;
 import ca.vinaitsolution.telesoin.infrastructure.web.ValeursCodeesDesVues.ValeurCodee;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -95,7 +103,9 @@ class ValeursCodeesDesVuesTest {
         requete("en");
         ObjectMapper partiel = JsonMapper.builder().addModule(new ValeursCodeesDesVues(new LibellesDesValeurs(),
                 List.of(new ValeurCodee(VueSansCode.class, "origine", "libelleOrigine", OrigineTache.class),
-                        new ValeurCodee(VueSansLibelle.class, "origine", "libelleOrigine", OrigineTache.class))))
+                        new ValeurCodee(VueSansLibelle.class, "origine", "libelleOrigine", OrigineTache.class)),
+                List.of(new PhraseDeVue(VueSansCode.class, "libelleOrigine", "phrase"),
+                        new PhraseDeVue(VueSansLibelle.class, "texte", "origine"))))
                 .build();
 
         assertThat(partiel.writeValueAsString(new VueSansCode("Dérivée d'une alerte")))
@@ -104,21 +114,98 @@ class ValeursCodeesDesVuesTest {
     }
 
     @Test
+    @DisplayName("journal, portées d'échange et doublons : traduits; une portée se reconnaît à son code de scope")
+    void autresVues() throws Exception {
+        requete("en");
+
+        assertThat(lire(new VerifierLIntegriteDuJournal.VueRupture(4, "FIN_TRONQUEE",
+                "Les dernières entrées du journal manquent.", null)).get("libelleMotif").asText())
+                .isEqualTo("The last entries of the log are missing.");
+        assertThat(lire(new AdministrerLesClientsExternes.VueScope("telesoin.services.declarer",
+                "Déclarer les services rendus sous mandat")).get("libelle").asText())
+                .isEqualTo("Declare services rendered under a mandate");
+        assertThat(lire(new AdministrerLesClientsExternes.VueScope("SERVICES_DECLARER", "Déclarer"))
+                .get("libelle").asText()).as("le nom de la constante n'est pas un code de scope").isEqualTo("Déclarer");
+        JsonNode decision = lire(new GererLesDoublonsDUsagers.VueDecision("FUSIONNE", "Fusionné", null, "pilote",
+                null));
+        assertThat(decision.get("libelle").asText()).isEqualTo("Merged");
+    }
+
+    @Test
+    @DisplayName("un titre composé : le français mot pour mot, l'anglais rempli des mêmes données, la phrase jamais écrite")
+    void titresComposes() throws Exception {
+        ConsulterLaChronologie.Entree resolution = composee("phrase.chronologie.resolution", "probleme", "Pneumonie");
+
+        JsonNode francais = lire(resolution);
+        assertThat(francais.get("titre").asText()).isEqualTo("Résolution — Pneumonie");
+        assertThat(francais.has("titreRedige")).as("contrat d'API inchangé").isFalse();
+
+        requete("en");
+        assertThat(lire(resolution).get("titre").asText()).isEqualTo("Resolution — Pneumonie");
+        assertThat(lire(composee("phrase.chronologie.arret", "medicament", "Metoprolol")).get("titre").asText())
+                .isEqualTo("Stop — Metoprolol");
+        assertThat(lire(entree()).get("titre").asText()).as("un titre qui est une donnée").isEqualTo("Arachide");
+        assertThat(lire(entree()).has("titreRedige")).isFalse();
+
+        ConsulterLaChronologie.Entree inconnue = new ConsulterLaChronologie.Entree("p-1",
+                ConsulterLaChronologie.Nature.PROBLEME, "Problème de santé", "Gabarit retiré — x", null, null, null,
+                "medecin", PhraseRedigee.de("phrase.essai.retiree", "Gabarit retiré — {{x}}", "x", "x"));
+        assertThat(lire(inconnue).get("titre").asText()).as("repli sur le français").isEqualTo("Gabarit retiré — x");
+    }
+
+    @Test
     @DisplayName("chaque ligne du registre nomme des propriétés de la vue, et chaque valeur a sa clé fr et en")
     void registreComplet() {
         CatalogueDesLibelles catalogue = CatalogueDesLibellesParRessources.desValeurs().charger();
-        assertThat(ValeursCodeesDesVues.VALEURS).hasSize(12);
+        assertThat(ValeursCodeesDesVues.VALEURS).hasSize(66);
 
         ValeursCodeesDesVues.VALEURS.forEach(valeur -> {
-            List<String> composantes = Arrays.stream(valeur.vue().getRecordComponents())
-                    .map(composante -> composante.getName()).toList();
-            assertThat(composantes).as(valeur.vue().getName()).contains(valeur.code(), valeur.libelle());
+            assertThat(composantes(valeur.vue())).as(valeur.vue().getName()).contains(valeur.code(), valeur.libelle());
             Arrays.stream(valeur.enumeration().getEnumConstants()).forEach(constante -> {
                 var cle = LibellesDesValeurs.cle(constante);
                 assertThat(catalogue.traduction(cle, LangueDeLibelle.FRANCAIS)).as(cle.valeur()).isPresent();
                 assertThat(catalogue.traduction(cle, ANGLAIS)).as(cle.valeur()).isPresent();
             });
         });
+        ValeursCodeesDesVues.PHRASES.forEach(phrase -> assertThat(composantes(phrase.vue())).as(phrase.vue().getName())
+                .contains(phrase.texte(), phrase.phrase()));
+    }
+
+    @Test
+    @DisplayName("deux énumérations distinctes du registre n'ont jamais la même famille de clés")
+    void famillesDistinctes() {
+        Map<String, List<String>> parFamille = ValeursCodeesDesVues.VALEURS.stream()
+                .map(ValeurCodee::enumeration).distinct()
+                .collect(Collectors.groupingBy(enumeration -> famille(enumeration.getEnumConstants()[0]),
+                        Collectors.mapping(Class::getName, Collectors.toList())));
+
+        assertThat(parFamille.values()).allSatisfy(enumerations -> assertThat(enumerations).hasSize(1));
+    }
+
+    @Test
+    @DisplayName("les titres composés de la chronologie sont déclarés en français mot pour mot, et traduits")
+    void gabaritsDesTitres() {
+        CatalogueDesLibelles catalogue = CatalogueDesLibellesParRessources.desValeurs().charger();
+
+        ConsulterLaChronologie.TITRES_COMPOSES.forEach((cle, gabarit) -> {
+            assertThat(catalogue.traduction(new CleDeLibelle(cle), LangueDeLibelle.FRANCAIS)).as(cle).contains(gabarit);
+            assertThat(catalogue.traduction(new CleDeLibelle(cle), ANGLAIS)).as(cle).isPresent();
+        });
+    }
+
+    private static List<String> composantes(Class<? extends Record> vue) {
+        return Arrays.stream(vue.getRecordComponents()).map(composante -> composante.getName()).toList();
+    }
+
+    private static String famille(Enum<?> constante) {
+        String cle = LibellesDesValeurs.cle(constante).valeur();
+        return cle.substring(0, cle.lastIndexOf('.'));
+    }
+
+    private static ConsulterLaChronologie.Entree composee(String cle, String parametre, String valeur) {
+        PhraseRedigee titre = PhraseRedigee.de(cle, ConsulterLaChronologie.TITRES_COMPOSES.get(cle), parametre, valeur);
+        return new ConsulterLaChronologie.Entree("p-1", ConsulterLaChronologie.Nature.PROBLEME, "Problème de santé",
+                titre.enFrancais(), null, null, null, "medecin", titre);
     }
 
     private record VueSansCode(String libelleOrigine) {
