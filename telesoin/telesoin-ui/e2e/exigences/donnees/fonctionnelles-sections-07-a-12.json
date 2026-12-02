@@ -1103,7 +1103,7 @@
       "etapes": [
         {"faire": "voir", "texte": "Nouvelle demande à accepter ou à refuser", "dans": {"role": "list", "nom": "Avis du portail"}},
         {"faire": "voir", "texte": "Échéance d’une demande confiée", "dans": {"role": "list", "nom": "Avis du portail"}},
-        {"faire": "voir", "texte": "action requise", "dans": {"role": "list", "nom": "Avis du portail"}},
+        {"faire": "voir", "texte": "Action requise", "dans": {"role": "list", "nom": "Avis du portail"}},
         {"faire": "etat", "texte": "avis"}
       ]
     },

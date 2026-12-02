@@ -19,8 +19,9 @@ test.describe('Accueil par profil', () => {
     await page.goto('/accueil');
 
     await expect(page.getByRole('heading', { name: 'Bonjour' })).toBeVisible();
+    // La carte de la page, non l'entrée du rail qui mène au même écran (US-568).
     await expect(
-      page.getByRole('link', { name: /Les personnes que j’accompagne/ }),
+      page.getByRole('main').getByRole('link', { name: /Les personnes que j’accompagne/ }),
     ).toBeVisible();
   });
 

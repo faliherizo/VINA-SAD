@@ -15,7 +15,7 @@
         { "id": "EF-1.1-2", "titre": "le mode d'emploi de l'écran s'ouvre, en français", "compte": "intervenant", "chemin": "/agenda",
           "attendus": { "lien": "Mode d'emploi de cet écran", "section": "Sur l'écran « Agenda et planification des interventions »" } },
         { "id": "EF-1.1-3", "titre": "un refus du serveur est dit en français", "compte": "administration", "chemin": "/libelles-de-l-interface",
-          "valeurs": { "cle": "navigation.administration.libelle", "libelle": "<b>Gestion</b>" },
+          "valeurs": { "cle": "coquille.rubrique.administration", "libelle": "<b>Gestion</b>" },
           "refus": "texte seul" },
         { "id": "EF-1.1-4", "titre": "export PDF du guide", "compte": "intervenant", "chemin": "/aide",
           "nonApplicable": "Export PDF du guide non livré; à prévoir seulement si l'organisme l'exige (colonne « Reste » de la matrice)." }

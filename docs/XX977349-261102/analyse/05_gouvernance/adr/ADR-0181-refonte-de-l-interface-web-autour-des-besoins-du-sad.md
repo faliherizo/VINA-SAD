@@ -660,3 +660,16 @@ l'intégration de la refonte qui en découle.
      `librairie/ecrans-de-la-navigation.ts` (`/messagerie` : barre de vues au-dessus de la liste),
      `demonstration/07-communication.spec.ts` (récit de la messagerie). Nouveau cas : `messages-et-notifications.cas.md`
      (spec écrite, non lancée).
+
+14. **Droits de l'espace de l'usager confirmés (US-569, 2026-12-02).**
+   - *Constat* : à la passe finale, un rôle personnalisé ne portant que `dossier-sante.dossier.consulter` n'ouvrait
+     plus l'onglet « Santé » : l'espace de l'usager (US-569) exige d'abord `usager.usagers.consulter`, comme la lecture
+     d'un usager du registre (`GererLesUsagers.consulter`).
+   - *Décision* (confirmée par le responsable du produit) : les deux permissions sont exigées. Celle du dossier de santé
+     ouvre des fonctions; elle n'autorise pas, à elle seule, à voir l'usager. L'espace est donc gardé par
+     `usager.usagers.consulter`, puis chaque onglet par la permission de l'écran qu'il héberge.
+   - *Option écartée* : laisser la permission du dossier de santé ouvrir seule l'onglet « Santé » — il aurait fallu
+     une garde d'espace différente selon l'onglet, et l'on aurait vu le bandeau d'identité sans le droit de lire
+     l'usager.
+   - *Conséquence* : `exigences/permissions.spec.ts` accorde les deux permissions au rôle personnalisé; l'essai du
+     refus garde les deux sauf celle de l'onglet, et prouve ainsi que le refus vient bien de l'onglet.
