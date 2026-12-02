@@ -8,6 +8,7 @@ import { Router } from '@angular/router';
 import { DateRegionale } from '../../noyau/formats-regionaux';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { ReleveDesEchanges } from '../messages/releve-des-echanges';
+import { AnnonceDuGeste } from './annonce-du-geste';
 import { GestionDuGroupe } from './gestion-du-groupe';
 import { LIBELLES_ECHANGES_SECURISES } from './libelles-echanges-securises';
 import { SalleDEchange } from './salle-d-echange';
@@ -449,6 +450,7 @@ export class EchangesSecurises {
   private readonly router = inject(Router);
   protected readonly salle = inject(SalleDEchange);
   private readonly releve = inject(ReleveDesEchanges);
+  private readonly annonceDuGeste = inject(AnnonceDuGeste);
 
   /** Le fil ouvert, de l'adresse `/echanges/:fil`. */
   readonly filVise = input<string | undefined>(undefined, { alias: 'fil' });
@@ -596,14 +598,16 @@ export class EchangesSecurises {
     this.gestion.set(false);
     this.edition.set(null);
     this.reponse.set(null);
+    const duGeste = this.annonceDuGeste.prendre();
     if (!identifiant) {
       this.fil.set(null);
+      if (duGeste) this.annonce.set(duGeste);
       return;
     }
     try {
       const fil = await this.service.lireLeFil(identifiant);
       this.fil.set(fil);
-      this.annonce.set(this.t('ecran.echanges-securises.annonce-ouvert', { nom: fil.nom }));
+      this.annonce.set(duGeste ?? this.t('ecran.echanges-securises.annonce-ouvert', { nom: fil.nom }));
       await this.service.marquerLu(identifiant);
       this.constater(await this.service.discussions());
     } catch {
@@ -611,7 +615,8 @@ export class EchangesSecurises {
     }
   }
 
-  protected aller(fil: string | null): void {
+  protected aller(fil: string | null, annonce?: string): void {
+    this.annonceDuGeste.deposer(annonce);
     void this.router.navigate(fil ? ['/echanges', fil] : ['/echanges']);
   }
 
@@ -659,8 +664,7 @@ export class EchangesSecurises {
       this.creation.set(false);
       this.nomDuGroupe.set('');
       this.membres.set(new Set());
-      this.annonce.set(this.t('ecran.echanges-securises.annonce-groupe-cree', { nom }));
-      this.aller(ouvert.fil);
+      this.aller(ouvert.fil, this.t('ecran.echanges-securises.annonce-groupe-cree', { nom }));
     } catch {
       // Présenté par l'intercepteur : nom trop long, collègue inconnu.
     }
@@ -775,8 +779,7 @@ export class EchangesSecurises {
   protected async quitterLeGroupe(fil: FilVu): Promise<void> {
     try {
       await this.service.retirer(fil.identifiant, fil.moi);
-      this.annonce.set(this.t('ecran.echanges-securises.annonce-quitte'));
-      this.aller(null);
+      this.aller(null, this.t('ecran.echanges-securises.annonce-quitte'));
     } catch {
       // Présenté par l'intercepteur : le dernier modérateur reste.
     }

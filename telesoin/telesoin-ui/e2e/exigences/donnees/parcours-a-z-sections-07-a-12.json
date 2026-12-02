@@ -209,7 +209,15 @@
         "avecPhoto": false,
         "enLigne": false
       }
-    ]
+    ],
+    "espace": {
+      "usager": "Tremblay, Louise",
+      "codeProtocole": "MPOC",
+      "taches": [],
+      "dernieresMesures": [],
+      "toutEstFait": true,
+      "questionnaires": []
+    }
   },
   "cas": [
     {
@@ -904,6 +912,275 @@
         {
           "faire": "etat",
           "texte": "facture approuvée malgré son écart"
+        }
+      ]
+    },
+    {
+      "id": "AZ-10.1-1",
+      "critere": "10.1",
+      "titre": "l’intervenante crée un groupe d’échange : nom exigé, collègues choisis, groupe ouvert à eux seuls",
+      "compte": "intervenant",
+      "chemin": "/echanges",
+      "simulations": [
+        "groupesDEchange"
+      ],
+      "etapes": [
+        {
+          "faire": "cliquer",
+          "nom": "Nouveau groupe"
+        },
+        {
+          "faire": "desactive",
+          "nom": "Créer le groupe"
+        },
+        {
+          "faire": "etat",
+          "texte": "création ouverte, nom manquant"
+        },
+        {
+          "faire": "remplir",
+          "champ": "Nom du groupe",
+          "valeur": "Soins palliatifs — Charlesbourg"
+        },
+        {
+          "faire": "cocher",
+          "champ": "Luc Roy",
+          "exact": true
+        },
+        {
+          "faire": "cocher",
+          "champ": "Ana Tiers",
+          "exact": true
+        },
+        {
+          "faire": "cliquer",
+          "nom": "Créer le groupe"
+        },
+        {
+          "faire": "requete",
+          "methode": "POST",
+          "motif": "/api/echanges/groupes$",
+          "corps": {
+            "nom": "Soins palliatifs — Charlesbourg",
+            "membres": [
+              "inf.roy",
+              "inf.tiers"
+            ]
+          }
+        },
+        {
+          "faire": "voir",
+          "texte": "Groupe Soins palliatifs — Charlesbourg créé."
+        },
+        {
+          "faire": "element",
+          "role": "heading",
+          "nom": "Soins palliatifs — Charlesbourg",
+          "exact": true,
+          "premier": true
+        },
+        {
+          "faire": "voir",
+          "texte": "3 personne(s)"
+        },
+        {
+          "faire": "voir",
+          "texte": "Soins palliatifs — Charlesbourg",
+          "dans": {
+            "role": "region",
+            "nom": "Discussions",
+            "exact": true
+          }
+        },
+        {
+          "faire": "etat",
+          "texte": "groupe créé et ouvert"
+        }
+      ]
+    },
+    {
+      "id": "AZ-10.1-2",
+      "critere": "10.1",
+      "titre": "l’intervenante quitte un groupe transverse, qui ne lui est plus montré",
+      "compte": "intervenant",
+      "chemin": "/echanges/00000581-0000-4000-8000-000000000002",
+      "simulations": [
+        "groupesDEchange"
+      ],
+      "etapes": [
+        {
+          "faire": "element",
+          "role": "heading",
+          "nom": "Comité des plaies",
+          "exact": true
+        },
+        {
+          "faire": "voir",
+          "texte": "Comité des plaies",
+          "dans": {
+            "role": "region",
+            "nom": "Discussions",
+            "exact": true
+          }
+        },
+        {
+          "faire": "cliquer",
+          "nom": "Quitter le groupe"
+        },
+        {
+          "faire": "requete",
+          "methode": "POST",
+          "motif": "/api/echanges/fils/00000581-0000-4000-8000-000000000002/participants/inf.gagnon/retrait$"
+        },
+        {
+          "faire": "voir",
+          "texte": "Vous avez quitté le groupe."
+        },
+        {
+          "faire": "nePasVoir",
+          "texte": "Comité des plaies",
+          "dans": {
+            "role": "region",
+            "nom": "Discussions",
+            "exact": true
+          }
+        },
+        {
+          "faire": "etat",
+          "texte": "groupe quitté"
+        }
+      ]
+    },
+    {
+      "id": "AZ-10.1-3",
+      "critere": "10.1",
+      "titre": "l’intervenante archive un fil à deux : il se relit, il ne s’écrit plus",
+      "compte": "intervenant",
+      "chemin": "/echanges/00000581-0000-4000-8000-000000000003",
+      "simulations": [
+        "groupesDEchange"
+      ],
+      "etapes": [
+        {
+          "faire": "element",
+          "role": "heading",
+          "nom": "Luc Roy",
+          "exact": true
+        },
+        {
+          "faire": "champVisible",
+          "champ": "Message",
+          "exact": true
+        },
+        {
+          "faire": "etat",
+          "texte": "fil à deux ouvert"
+        },
+        {
+          "faire": "cliquer",
+          "nom": "Archiver ce fil"
+        },
+        {
+          "faire": "requete",
+          "methode": "POST",
+          "motif": "/api/echanges/fils/00000581-0000-4000-8000-000000000003/archivage$"
+        },
+        {
+          "faire": "voir",
+          "texte": "Ce fil est archivé : il se relit, il ne s’écrit plus."
+        },
+        {
+          "faire": "nePasVoir",
+          "role": "textbox",
+          "nom": "Message",
+          "exact": true
+        },
+        {
+          "faire": "nePasVoir",
+          "nom": "Archiver ce fil"
+        },
+        {
+          "faire": "etat",
+          "texte": "fil archivé"
+        }
+      ]
+    },
+    {
+      "id": "AZ-10.1-4",
+      "critere": "10.1",
+      "titre": "sur l’appareil, l’usagère lit qui la lit, ne peut envoyer un message vide, puis écrit à son équipe",
+      "application": "mobile",
+      "serveur": "messagerie",
+      "etapes": [
+        {
+          "action": "seConnecter",
+          "compte": "louise.tremblay"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "tab",
+            "nomMotif": "Messages"
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "heading",
+            "nom": "Qui vous lit"
+          }
+        },
+        {
+          "action": "voir",
+          "texte": "Anne Roy — Infirmière clinicienne · en ligne"
+        },
+        {
+          "action": "voir",
+          "texte": "Marc Dubé — Ergothérapeute"
+        },
+        {
+          "action": "voir",
+          "texte": "Rien n'est échangé en privé à l'insu des autres."
+        },
+        {
+          "action": "inactif",
+          "cible": {
+            "role": "button",
+            "nom": "Envoyer"
+          }
+        },
+        {
+          "action": "aucunMessage"
+        },
+        {
+          "action": "etat",
+          "nom": "fil de l'usagère, rien à envoyer"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Nouveau message"
+          },
+          "valeur": "Ma pesée de ce matin : 68 kg."
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Envoyer"
+          }
+        },
+        {
+          "action": "messageEnvoye",
+          "texte": "Ma pesée de ce matin : 68 kg."
+        },
+        {
+          "action": "voir",
+          "texte": "Ma pesée de ce matin : 68 kg."
+        },
+        {
+          "action": "etat",
+          "nom": "message envoyé à l'équipe"
         }
       ]
     }

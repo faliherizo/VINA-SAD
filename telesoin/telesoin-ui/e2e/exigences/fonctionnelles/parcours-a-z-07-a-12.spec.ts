@@ -183,11 +183,22 @@ async function nePasVoir(page: Page, etape: Etape): Promise<void> {
 }
 
 async function cocher(page: Page, etape: Etape, coche: boolean): Promise<void> {
-  const cible = etape.champ || etape.motif ? champ(page, etape) : element(page, { ...etape, role: 'checkbox' });
+  const cible = etape.champ || etape.motif ? champ(page, etape) : element(page, { ...etape, role: etape.role ?? 'checkbox' });
   await (coche ? cible.check() : cible.uncheck());
 }
 
-async function jouer(page: Page, cas: Cas, etape: Etape, requetes: readonly Request[]): Promise<void> {
+/**
+ * Quelques gestes passent encore par les boîtes du navigateur (`prompt`, `confirm`) : la prochaine est acceptée, avec
+ * la valeur saisie s'il en faut une, et son texte est gardé pour qu'une étape `boiteLue` le constate.
+ */
+function accepterLaProchaineBoite(page: Page, etape: Etape, boites: string[]): void {
+  page.once('dialog', async (boite) => {
+    boites.push(boite.message());
+    await boite.accept(etape.valeur);
+  });
+}
+
+async function jouer(page: Page, cas: Cas, etape: Etape, requetes: readonly Request[], boites: string[]): Promise<void> {
   const texte = etape.texte ?? '';
   switch (etape.faire) {
     case 'cliquer': return element(page, etape).click();
@@ -206,6 +217,7 @@ async function jouer(page: Page, cas: Cas, etape: Etape, requetes: readonly Requ
     case 'element': return expect(element(page, etape).first()).toBeVisible();
     case 'compter': return expect(element(page, etape)).toHaveCount(etape.nombre ?? 0);
     case 'champVisible': return expect(champ(page, etape)).toBeVisible();
+    case 'champAbsent': return expect(champ(page, etape)).toHaveCount(0);
     case 'titre': return expect(page.getByRole('heading', { name: texte })).toBeVisible();
     case 'refus': return expect(refus(page, texte)).toBeVisible();
     case 'ecranRefuse':
@@ -226,6 +238,9 @@ async function jouer(page: Page, cas: Cas, etape: Etape, requetes: readonly Requ
       return void (await page.goto(etape.chemin ?? '/'));
     case 'aller': return void (await page.goto(etape.chemin ?? '/'));
     case 'fermerLesMessages': return fermerLesMessages(page);
+    case 'accepterLaBoite': return accepterLaProchaineBoite(page, etape, boites);
+    case 'boiteLue':
+      return expect.poll(() => boites.at(-1), { message: `${cas.id} : boîte du navigateur` }).toContain(texte);
     case 'etat': return verifierLEtat(page, `${cas.id} — ${texte}`, cas.cibleMinimale ?? 24);
     default: throw new Error(`${cas.id} : étape inconnue « ${etape.faire} ».`);
   }
@@ -266,6 +281,7 @@ for (const cas of CAS) {
   test(libelle, async ({ page }) => {
     test.slow();
     const requetes: Request[] = [];
+    const boites: string[] = [];
     page.on('request', (requete) => {
       if (new URL(requete.url()).pathname.startsWith('/api/')) requetes.push(requete);
     });
@@ -276,7 +292,7 @@ for (const cas of CAS) {
     await page.goto(cas.chemin ?? '/');
     for (const etape of cas.etapes) {
       await test.step(`${etape.faire} ${etape.texte ?? etape.nom ?? etape.champ ?? etape.motif ?? etape.chemin ?? ''}`,
-        () => jouer(page, cas, etape, requetes));
+        () => jouer(page, cas, etape, requetes, boites));
     }
   });
 }

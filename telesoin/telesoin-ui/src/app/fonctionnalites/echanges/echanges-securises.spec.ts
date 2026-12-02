@@ -7,6 +7,7 @@ import { Room, RoomEvent, Track } from 'livekit-client';
 import { urlApi } from '../../noyau/configuration';
 import { FABRIQUE_DE_SALLE } from '../../partage/fabrique-de-salle';
 import { ReleveDesEchanges } from '../messages/releve-des-echanges';
+import { AnnonceDuGeste } from './annonce-du-geste';
 import { EchangesSecurises } from './echanges-securises';
 import { AppelDeFilVu, Discussions, FilVu, MessageVu } from './service-echanges-securises';
 
@@ -210,6 +211,7 @@ describe('Échanges entre intervenants — écran', () => {
     creation.flush({ fil: 'f-9', cree: true });
     await stable(fixture);
     expect(naviguer).toHaveBeenCalledWith(['/echanges', 'f-9']);
+    expect(TestBed.inject(AnnonceDuGeste).prendre()).withContext('remise à l’écran d’arrivée').toBe('Groupe Comité créé.');
 
     bouton(fixture, 'Nouveau groupe').click();
     await stable(fixture);
@@ -217,6 +219,7 @@ describe('Échanges entre intervenants — écran', () => {
     bouton(fixture, 'Créer le groupe').click();
     (await requete(urlApi('/api/echanges/groupes'), 'POST')).flush({}, { status: 403, statusText: 'Interdit' });
     await stable(fixture);
+    expect(TestBed.inject(AnnonceDuGeste).prendre()).withContext('un refus n’annonce rien').toBeUndefined();
     expect(page(fixture).querySelector('#echanges-nom-du-groupe')).withContext('le formulaire reste').not.toBeNull();
     bouton(fixture, 'Annuler').click();
     await stable(fixture);
@@ -421,6 +424,38 @@ describe('Échanges entre intervenants — écran', () => {
     (await requete(`${FIL_URL}/participants/pil.cote/retrait`, 'POST')).flush({ fil: 'f-1', cree: false });
     await stable(fixture);
     expect(naviguer).toHaveBeenCalledWith(['/echanges']);
+    expect(TestBed.inject(AnnonceDuGeste).prendre()).toBe('Vous avez quitté le groupe.');
+  });
+
+  it('l’écran d’arrivée dit le geste qui y a mené, une seule fois, au lieu de « fil ouvert »', async () => {
+    const statut = (fixture: ComponentFixture<EchangesSecurises>) =>
+      page(fixture).querySelector('[role="status"]')?.textContent?.trim();
+    const annonces = TestBed.inject(AnnonceDuGeste);
+
+    annonces.deposer('Vous avez quitté le groupe.');
+    const sansFil = await monter();
+    expect(statut(sansFil)).toBe('Vous avez quitté le groupe.');
+    sansFil.destroy();
+
+    // L'écran d'arrivée naît avec le fil dans son adresse, comme après « Créer le groupe ».
+    annonces.deposer('Groupe Comité des plaies créé.');
+    const arrivee = TestBed.createComponent(EchangesSecurises);
+    arrivee.componentRef.setInput('fil', 'f-1');
+    arrivee.detectChanges();
+    (await requete(FIL_URL)).flush(FIL);
+    (await requete(`${FIL_URL}/lecture`, 'POST')).flush({ fil: 'f-1', cree: false });
+    http.match((une) => une.url === API).forEach((lecture) => lecture.flush(DISCUSSIONS));
+    (await requete(urlApi('/api/echanges/appels/entrants'))).flush([]);
+    await stable(arrivee);
+    expect(statut(arrivee)).toBe('Groupe Comité des plaies créé.');
+
+    arrivee.componentRef.setInput('fil', 'f-2');
+    arrivee.detectChanges();
+    (await requete(urlApi('/api/echanges/fils/f-2'))).flush({ ...FIL, identifiant: 'f-2', nom: 'SAD Est' });
+    (await requete(urlApi('/api/echanges/fils/f-2/lecture'), 'POST')).flush({ fil: 'f-2', cree: false });
+    (await requete(API)).flush(DISCUSSIONS);
+    await stable(arrivee);
+    expect(statut(arrivee)).withContext('l’annonce ne se rejoue pas').toBe('Fil SAD Est ouvert.');
   });
 
   it('archive un fil à deux; un fil archivé se relit sans rédaction', async () => {

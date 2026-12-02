@@ -11,14 +11,16 @@ import { ACTIONS_MOBILES } from './tournee-mobile-simulee';
  * `simulerLaTourneeMobile`.
  */
 
-/** Les actions de l'interprète 📱 de ce parcours : celles de la tournée, plus le constat d'un message envoyé. */
-export const ACTIONS_MOBILES_07_A_12: readonly string[] = [...ACTIONS_MOBILES, 'messageEnvoye', 'aucunMessage'];
+/** Les actions de l'interprète 📱 de ce parcours : celles de la tournée, le constat d'un message envoyé, un bouton inactif. */
+export const ACTIONS_MOBILES_07_A_12: readonly string[] = [...ACTIONS_MOBILES, 'messageEnvoye', 'aucunMessage', 'inactif'];
 
 export interface DonneesDeLaMessagerieMobile {
   readonly session: { readonly identifiant: string };
   readonly onglets: readonly string[];
   readonly messages: readonly Record<string, unknown>[];
   readonly correspondants: readonly Record<string, unknown>[];
+  /** L'espace de l'usagère, que l'application lit à la connexion (tâches, questionnaires). */
+  readonly espace: Record<string, unknown>;
 }
 
 export interface ServeurDeMessagerie {
@@ -51,6 +53,8 @@ export async function simulerLaMessagerieMobile(page: Page, donnees: DonneesDeLa
       }
       return route.fulfill(json({ elements: fil, page: 0, taille: 50, total: fil.length }));
     }
+    if (new RegExp(`/api/espace-usager/${usager}$`).test(url)) return route.fulfill(json(donnees.espace));
+    if (url.includes('/profils/moi')) return route.fulfill(json({}));
     if (url.includes('/mon-compte')) {
       return route.fulfill(json({ identifiant: usager, nomAffichage: 'Compte', etablissement: 'SQ-CN', estUnUsager: true,
         estUnProfessionnel: false, roles: [], equipes: [], accesAccordes: [] }));

@@ -154,6 +154,7 @@ async function executer(contexte: Contexte, etape: Etape): Promise<void> {
     case 'aucunEnvoi': return void expect(tournee!.lots, `${cas.id} : rien ne part sans réseau`).toEqual([]);
     case 'messageEnvoye':
       return expect.poll(() => messagerie!.envois, { timeout: 20_000 }).toEqual([etape.texte]);
+    case 'inactif': return expect(localiser(page, etape.cible!).first()).toBeDisabled();
     case 'aucunMessage': return void expect(messagerie!.envois, `${cas.id} : aucun message envoyé`).toEqual([]);
     case 'etat': return verifierLEtat(page, `${cas.id} — ${etape.nom}`);
     default: throw new Error(`${cas.id} : action inconnue « ${etape.action} »`);
