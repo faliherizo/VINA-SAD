@@ -115,6 +115,18 @@ describe('ServiceTaches', () => {
     expect(service.enChargement()).toBeFalse();
   });
 
+  it('relit les compteurs seuls pour la barre, sans charger la file (US-568)', async () => {
+    const attente = service.rafraichirLesCompteurs();
+    await laisserPartirLesRequetes();
+    http.expectNone((requete) => requete.url.endsWith('/api/taches'));
+    http.expectOne((requete) => requete.url.endsWith('/api/taches/compteurs'))
+      .flush({ ouvertes: 4, enRetard: 1, faitesTrenteJours: 2 });
+    await attente;
+
+    expect(service.compteurs()?.ouvertes).toBe(4);
+    expect(service.elements()).toEqual([]);
+  });
+
   it('le filtre d’état est demandé au serveur, jamais appliqué sur la page reçue', async () => {
     const attente = service.rafraichir();
     await repondre([tache]);

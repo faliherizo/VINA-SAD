@@ -59,6 +59,7 @@ export function autreLangue(langue: CodeDeLangue): LangueOfferte {
  */
 export const ECRANS_TRADUITS: ReadonlyMap<string, string> = new Map([
   ['/accueil', 'fonctionnalites/accueil/accueil.ts'],
+  ['/rubriques/:cle', 'coquille/page-de-rubrique.ts'],
   ['/administration', 'fonctionnalites/administration/administration.ts'],
   ['/aide', 'fonctionnalites/aide/aide.ts'],
   ['/agenda/occurrences/:occurrence/service-rendu', 'fonctionnalites/services-rendus/occurrence-a-rendre.ts'],

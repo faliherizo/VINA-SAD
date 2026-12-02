@@ -1,6 +1,9 @@
+import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 
 import { identifiantDeLEspace, ongletDeLEspace } from './fonctionnalites/espace-du-dossier/routage-de-l-espace';
+import { NavigationOfferte, titreDeLaRubrique } from './noyau/navigation-offerte';
+
 import { gardeAuthentification } from './noyau/garde-authentification';
 import { gardeDesSaisiesProtegees } from './noyau/garde-des-saisies-protegees';
 import { gardeEcranOuvert } from './noyau/garde-ecran-ouvert';
@@ -98,6 +101,14 @@ const declarees: Routes = [
     title: 'Accueil — VINA TÉLÉSOIN',
     canActivate: [gardeAuthentification],
     loadComponent: () => import('./fonctionnalites/accueil/accueil').then((module) => module.Accueil),
+  },
+  {
+    // US-568 (ADR-0181) — page d'atterrissage d'une rubrique du rail : ses destinations offertes, chacune avec
+    // sa phrase. Ouverte à toute personne connectée; elle ne montre que ce que la navigation du serveur offre.
+    path: 'rubriques/:cle',
+    title: (route) => titreDeLaRubrique(route.paramMap.get('cle') ?? '', inject(NavigationOfferte)),
+    canActivate: [gardeAuthentification],
+    loadComponent: () => import('./coquille/page-de-rubrique').then((module) => module.PageDeRubrique),
   },
   {
     path: 'mes-acces',

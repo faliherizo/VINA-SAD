@@ -607,6 +607,10 @@
   ],
   "questions": [
     {
+      "question": "How do I find my way around the interface?",
+      "reponse": "The top bar holds what you look for from anywhere: “Search for a patient” (last name, first and last name, birth date, health insurance number or file number; shortcut Ctrl+K, or Command+K on Mac — arrow keys choose, Enter opens the record, Escape closes), your “Tasks” and “Messages” with their count, the language, and your name, which opens the account panel: profile, help for the current screen, what's new, theme and sign-out. On the left, the rail groups screens by what you come to do — My day (or Coordination, or Home), Requests, Patients, Calendar and rounds, Services rendered, Partners, Indicators — and, at the bottom, Administration. Each section opens a page listing its screens; the section you are in lists its screens in the rail, and the breadcrumb above the title lets you go back up. Only the screens your establishment and your access offer you appear. On a screen narrower than 1024 pixels, the rail folds behind the “Menu” button; on a phone, “Search” opens the search in place of the page."
+    },
+    {
       "question": "Why am I refused access to a screen?",
       "reponse": "Two messages, two causes. “Screen not accessible”: your authorization does not open it. “Function not offered to your establishment”: the module for this screen is not activated for your establishment. In both cases, contact the person who manages access for your establishment. A screen missing from your navigation bar is not hidden from you by mistake, and its user guide is not displayed either."
     },

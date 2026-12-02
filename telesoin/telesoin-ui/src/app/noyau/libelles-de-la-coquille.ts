@@ -1,5 +1,5 @@
 /**
- * Libellés de la coquille — en-tête, évitement, messages —, par clé du fichier de référence
+ * Libellés de la coquille — en-tête, rail, fil d'Ariane, panneau du compte, évitement, messages —, par clé du fichier de référence
  * `i18n/interface_fr.properties` (critère 1.2, ADR-0087, ADR-0108). La valeur ici est la valeur livrée,
  * montrée tant que le serveur n'a pas rendu les libellés effectifs.
  */
@@ -27,4 +27,13 @@ export const LIBELLES_DE_LA_COQUILLE = {
   'coquille.environnement.recette': 'recette',
   'coquille.environnement.formation': 'formation',
   'coquille.environnement.production': 'production',
+  'coquille.menu': 'Menu',
+  'coquille.fil-d-ariane': 'Fil d’Ariane',
+  'coquille.compte.panneau': 'Votre compte',
+  'coquille.compte.profil': 'Mon compte',
+  'coquille.compte.deconnexion': 'Se déconnecter',
+  'coquille.taches': 'Tâches',
+  'coquille.taches.aucune': 'Tâches : aucune tâche ouverte.',
+  'coquille.taches.une': 'Tâches : 1 tâche ouverte.',
+  'coquille.taches.plusieurs': 'Tâches : {{nombre}} tâches ouvertes.',
 } as const;

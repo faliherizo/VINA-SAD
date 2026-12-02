@@ -607,6 +607,10 @@
   ],
   "questions": [
     {
+      "question": "Comment me retrouver dans l'interface ?",
+      "reponse": "La barre du haut porte ce qu'on cherche de partout : « Rechercher un usager » (nom, prénom et nom, date de naissance, NAM ou numéro de dossier; raccourci Ctrl+K, ou Commande+K sur Mac — les flèches choisissent, Entrée ouvre la fiche, Échap referme), vos « Tâches » et vos « Messages » avec leur nombre, la langue, et votre nom, qui ouvre le panneau du compte : profil, mode d'emploi de l'écran, nouveautés, thème et déconnexion. À gauche, le rail range les écrans par ce qu'on vient y faire — Ma journée (ou Coordination, ou Accueil), Demandes, Usagers, Agenda et tournées, Services rendus, Partenaires, Indicateurs — et, en bas, Administration. Chaque rubrique ouvre une page qui liste ses écrans; celle où vous êtes déplie ses écrans dans le rail, et le fil d'Ariane, au-dessus du titre, permet d'y remonter. N'y figurent que les écrans que votre établissement et vos accès vous offrent. Sur un écran de moins de 1024 pixels, le rail se replie derrière le bouton « Menu »; sur téléphone, « Rechercher » ouvre la recherche à la place de la page."
+    },
+    {
       "question": "Pourquoi un écran m'est-il refusé ?",
       "reponse": "Deux messages, deux causes. « Écran non accessible » : votre habilitation ne l'ouvre pas. « Fonction non offerte à votre établissement » : le module de cet écran n'est pas activé pour votre établissement. Dans les deux cas, adressez-vous à la personne qui gère les accès de votre établissement. Un écran absent de votre barre de navigation ne vous est pas caché par erreur, et son mode d'emploi n'est pas affiché non plus."
     },

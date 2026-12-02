@@ -105,6 +105,9 @@
   /* — Cible tactile minimale : 44 px, exigence d'accessibilité — */
   --ts-cible-min: 2.75rem;
 
+  /* — Hauteur de l'en-tête collé (US-568) : une valeur de départ, remplacée par la hauteur mesurée — */
+  --ts-hauteur-entete: 5rem;
+
   --ts-transition: 140ms cubic-bezier(0.2, 0, 0.2, 1);
 }
 

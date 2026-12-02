@@ -110,7 +110,7 @@ aide et guide du formateur à jour, anciennes adresses redirigées.
 
 | ID | Story | Écrans | Devis | Prio |
 |---|---|---|---|---|
-| US-568 | Coquille : barre supérieure (recherche d'usager Ctrl+K, tâches, messages, langue, compte), rail par rôle (7 entrées au plus), espace Administration distinct, fil d'Ariane | Cadre § 3 | 1.1, 1.2, 1.3 | P0 |
+| US-568 | Coquille : barre supérieure (recherche d'usager Ctrl+K, tâches, messages, langue, compte), rail par rôle (7 entrées au plus), espace Administration distinct, fil d'Ariane | Cadre § 3 | 1.1, 1.2, 1.3 | P0 — ✅ intégrée (ADR-0181), essais e2e à reprendre à la passe finale : rubriques posées sur le plan et l'offre du serveur, pages d'atterrissage `/rubriques/<cle>`, recherche par critères distincts (ADR-0181, note 1) |
 | US-569 | Espace usager : bandeau d'identité et de consignes, onglets à adresse propre, onglet Aperçu | E05 | 3.2, 3.4, 3.5 | P0 — ✅ intégrée (ADR-0181), essais e2e à reprendre à la passe finale |
 | US-570 | Espace usager : onglets Fiche, Chronologie et Documents (NAM masqué par défaut, geste « Afficher » journalisé — Q-E05-2) | E05, E06 | 3.1-3.8, 4.6, 4.7 | P0 |
 | US-571 | Espace usager : onglets Santé (médication comprise) et Notes et formulaires | E07 | 4.1, 4.3-4.5, 4.9 | P1 |

@@ -162,6 +162,11 @@ export class ServiceTaches {
     await Promise.all([this.charger(0), this.chargerLesCompteurs()]);
   }
 
+  /** Les compteurs seuls, pour la barre de la coquille (US-568) : elle n'a pas à charger la file. */
+  async rafraichirLesCompteurs(): Promise<void> {
+    await this.chargerLesCompteurs();
+  }
+
   async chargerLaSuite(): Promise<void> {
     if (!this.resteACharger() || this.chargementEnCours()) {
       return;
