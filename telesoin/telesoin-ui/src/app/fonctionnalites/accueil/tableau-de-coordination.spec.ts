@@ -172,7 +172,7 @@ describe('Tableau de coordination', () => {
     expect(anomalies.textContent).toContain('2026-12-03 à 13:30 · inf.roy');
     expect(anomalies.textContent).toContain('Hors du territoire');
     const regler = anomalies.querySelector<HTMLAnchorElement>('li a')!;
-    expect(regler.getAttribute('href')).toBe('/agenda');
+    expect(regler.getAttribute('href')).toBe('/agenda?occurrence=o-1');
     expect(regler.textContent?.replace(/\s+/g, ' ').trim()).toBe('Régler l’anomalie du 2026-12-02 à 09:00 dans l’agenda');
   });
 

@@ -140,6 +140,11 @@ import { LIBELLES_CARTE_DES_ROUTES } from '../fonctionnalites/planification/cart
 import { LIBELLES_RENDU_MAPLIBRE } from '../fonctionnalites/planification/cartographie/libelles-rendu-maplibre';
 import { LIBELLES_AGENDA } from '../fonctionnalites/planification/libelles-agenda';
 import { LIBELLES_ANOMALIES_DE_PLANIFICATION } from '../fonctionnalites/planification/libelles-anomalies-de-planification';
+import { LIBELLES_ANOMALIES_A_REGLER } from '../fonctionnalites/planification/libelles-anomalies-a-regler';
+import { LIBELLES_COMPETENCES_DE_L_INTERVENANT } from '../fonctionnalites/planification/libelles-competences-de-l-intervenant';
+import { LIBELLES_GRILLE_DE_L_AGENDA } from '../fonctionnalites/planification/libelles-grille-de-l-agenda';
+import { LIBELLES_OCCURRENCE_CHOISIE } from '../fonctionnalites/planification/libelles-occurrence-choisie';
+import { LIBELLES_PLANIFICATION_D_UNE_INTERVENTION } from '../fonctionnalites/planification/libelles-planification-d-une-intervention';
 import { LIBELLES_AVIS_D_AFFECTATION } from '../fonctionnalites/planification/libelles-avis-d-affectation';
 import { LIBELLES_CONTINUITE } from '../fonctionnalites/planification/libelles-continuite';
 import { LIBELLES_ROUTE_EXECUTEE } from '../fonctionnalites/planification/libelles-route-executee';
@@ -387,6 +392,11 @@ describe('Catalogue des libellés livrés', () => {
     LIBELLES_RENDU_MAPLIBRE,
     LIBELLES_AGENDA,
     LIBELLES_ANOMALIES_DE_PLANIFICATION,
+    LIBELLES_ANOMALIES_A_REGLER,
+    LIBELLES_COMPETENCES_DE_L_INTERVENANT,
+    LIBELLES_GRILLE_DE_L_AGENDA,
+    LIBELLES_OCCURRENCE_CHOISIE,
+    LIBELLES_PLANIFICATION_D_UNE_INTERVENTION,
     LIBELLES_AVIS_D_AFFECTATION,
     LIBELLES_CONTINUITE,
     LIBELLES_ROUTE_EXECUTEE,

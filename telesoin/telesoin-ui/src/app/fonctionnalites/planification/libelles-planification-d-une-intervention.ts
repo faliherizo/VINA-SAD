@@ -1,0 +1,47 @@
+/**
+ * Libellés de `planification-d-une-intervention.ts`, par clé du fichier de référence `i18n/interface_fr.properties`
+ * (critère 1.2, ADR-0108). La valeur ici est la valeur livrée, montrée tant que le serveur n'a pas rendu les
+ * libellés effectifs.
+ */
+export const LIBELLES_PLANIFICATION_D_UNE_INTERVENTION = {
+  'ecran.planification-d-une-intervention.titre': 'Planifier une intervention',
+  'ecran.planification-d-une-intervention.quoi': 'Quoi',
+  'ecran.planification-d-une-intervention.pour-qui-et-ou': 'Pour qui et où',
+  'ecran.planification-d-une-intervention.quand': 'Quand',
+  'ecran.planification-d-une-intervention.equipe-responsable': 'Équipe responsable',
+  'ecran.planification-d-une-intervention.choisissez': '— Choisissez —',
+  'ecran.planification-d-une-intervention.mode': 'Mode',
+  'ecran.planification-d-une-intervention.service': 'Service',
+  'ecran.planification-d-une-intervention.priorite': 'Priorité',
+  'ecran.planification-d-une-intervention.competences-requises': 'Compétences requises',
+  'ecran.planification-d-une-intervention.aucune-competence': "Aucune compétence n'est définie à l'écran Référentiels.",
+  'ecran.planification-d-une-intervention.usager-debut-du-nom': 'Usager (facultatif) : début du nom',
+  'ecran.planification-d-une-intervention.usager': 'Usager',
+  'ecran.planification-d-une-intervention.aucun-usager': 'Aucun (rencontre ou coordination)',
+  'ecran.planification-d-une-intervention.lieu': 'Lieu',
+  'ecran.planification-d-une-intervention.lieu-propose':
+    "Proposé d'après le milieu de vie de l'usager ({{milieu}}, depuis le {{depuis}}); modifiable au besoin.",
+  'ecran.planification-d-une-intervention.premier-jour': 'Premier jour',
+  'ecran.planification-d-une-intervention.fenetre-debut': 'Fenêtre : de',
+  'ecran.planification-d-une-intervention.fenetre-fin': 'Fenêtre : à',
+  'ecran.planification-d-une-intervention.duree-minutes': 'Durée (minutes)',
+  'ecran.planification-d-une-intervention.recurrence': 'Récurrence',
+  'ecran.planification-d-une-intervention.se-repete': 'Se répète',
+  'ecran.planification-d-une-intervention.intervention-unique': 'Non : intervention unique',
+  'ecran.planification-d-une-intervention.chaque-jour': 'Chaque jour',
+  'ecran.planification-d-une-intervention.chaque-semaine': 'Chaque semaine',
+  'ecran.planification-d-une-intervention.intervalle': 'Tous les (jours ou semaines)',
+  'ecran.planification-d-une-intervention.nombre-d-occurrences': "Nombre d'occurrences",
+  'ecran.planification-d-une-intervention.jusqu-au': "Ou jusqu'au",
+  'ecran.planification-d-une-intervention.jours-de-la-semaine': 'Jours de la semaine',
+  'ecran.planification-d-une-intervention.planifier': 'Planifier',
+  'ecran.planification-d-une-intervention.fermer': 'Fermer',
+  'ecran.planification-d-une-intervention.intervention-planifiee': 'Intervention planifiée.',
+  'ecran.planification-d-une-intervention.lundi': 'Lundi',
+  'ecran.planification-d-une-intervention.mardi': 'Mardi',
+  'ecran.planification-d-une-intervention.mercredi': 'Mercredi',
+  'ecran.planification-d-une-intervention.jeudi': 'Jeudi',
+  'ecran.planification-d-une-intervention.vendredi': 'Vendredi',
+  'ecran.planification-d-une-intervention.samedi': 'Samedi',
+  'ecran.planification-d-une-intervention.dimanche': 'Dimanche',
+} as const;

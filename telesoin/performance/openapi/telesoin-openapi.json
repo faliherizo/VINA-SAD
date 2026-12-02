@@ -33863,6 +33863,36 @@
     ]
    }
   },
+  "/api/planification/occurrences/{occurrence}": {
+   "get": {
+    "operationId": "occurrenceDeLAgenda",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "occurrence",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VueOccurrence"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "occurrence-de-l-agenda-controller"
+    ]
+   }
+  },
   "/api/planification/occurrences/{occurrence}/annulation": {
    "post": {
     "operationId": "annuler_2",

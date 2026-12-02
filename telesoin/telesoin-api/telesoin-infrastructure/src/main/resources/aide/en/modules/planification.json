@@ -16,7 +16,7 @@
         },
         {
           "titre": "Choose what to look at",
-          "texte": "“Day” or “Week”, then “My calendar”, a worker's calendar or a team's (these last two are reserved for clinical management, within the scope of your teams). “Previous”, “Today” and “Next” move through the days or weeks. A team's calendar also shows the interventions still waiting for their participants."
+          "texte": "“View”: the “Day” and “Week” buttons (the pressed button is the current view). Then “Calendar of”: “Me”, a worker or a team (these last two are reserved for clinical management, within the scope of your teams). “Previous”, “Today” and “Next” move through the days or weeks. The calendar reads in columns: one per day, or, in a team's Day view, the “To assign” column (dashed border) then one column per worker, with their number of interventions and planned hours. Each intervention is a button that states the time, the patient (or “No patient”), the service, the mode, the priority and, where applicable, its status: “Not assigned”, “Cancelled”, “Moved”, “Warning accepted”, “Safety instruction”. With the keyboard, Tab moves from one intervention to the next, column by column."
         },
         {
           "titre": "Safety instructions",
@@ -24,11 +24,11 @@
         },
         {
           "titre": "Schedule an intervention",
-          "texte": "“Schedule an intervention”: the team responsible for it, the patient (optional for a meeting or a coordination activity), the mode, the service, the priority, the location, the duration in minutes and the time window in which it must take place. As soon as the patient is chosen, the location is suggested from their living environment on the first day (the address declared in their record); replace it as needed — an appointment at the service point, a call. Check the required skills. For a recurring intervention, choose “Every day” or “Every week” (with its days), the interval, then the end date or the number of occurrences: a series does not exceed one year. Each occurrence is planned at the start of the window."
+          "texte": "“Schedule an intervention”, at the top of the page, inserts the form below the button, in three groups — What, For whom and where, When: the team responsible for it, the patient (optional for a meeting or a coordination activity), the mode, the service, the priority, the location, the duration in minutes and the time window in which it must take place. As soon as the patient is chosen, the location is suggested from their living environment on the first day (the address declared in their record); replace it as needed — an appointment at the service point, a call. Check the required skills. For a recurring intervention, choose “Every day” or “Every week” (with its days), the interval, then the end date or the number of occurrences: a series does not exceed one year. Each occurrence is planned at the start of the window."
         },
         {
-          "titre": "Assign workers",
-          "texte": "“Assign” under an intervention: check one or more workers (several for a joint intervention), and if needed “This occurrence and the following ones in the series”. Before assigning, the platform checks for overlap with another intervention, availability (schedule, break, absence), the required skills, the permission to carry out the intervention and, for a patient with a safety instruction requiring two workers, that no one goes alone."
+          "titre": "Open an intervention and assign",
+          "texte": "Choose an intervention in the calendar: its details open in the “Selected occurrence” panel (beside the calendar on a large screen, below it otherwise; never on top of it), and the cursor moves there. “Close” takes you back to the intervention you came from. The page address names the open occurrence: you can keep it or pass it on. “Assign”: check one or more workers (several for a joint intervention), and if needed “This occurrence and the following ones in the series”. Before assigning, the platform checks for overlap with another intervention, availability (schedule, break, absence), the required skills, the permission to carry out the intervention and, for a patient with a safety instruction requiring two workers, that no one goes alone."
         },
         {
           "titre": "Conflicts: warning or blocking",
@@ -37,6 +37,10 @@
         {
           "titre": "Move or cancel an occurrence",
           "texte": "“Move” gives a single occurrence a new start; its participants are checked again. “Cancel” asks for a reason; the cancelled occurrence remains visible in the calendar. The other occurrences of the series do not change."
+        },
+        {
+          "titre": "Scheduling anomalies to resolve",
+          "texte": "Under a team's calendar, “Scheduling anomalies” lists, over the next seven days, the interventions with no worker, those no route could place and overlaps for the same worker, each with its reason in words and its time. “Resolve” opens the intervention in the panel, on its day, to assign, move or cancel it; the list is read again after each action. The “Resolve” button of the coordination board, on the home page, opens the calendar the same way. An occurrence that cannot be found, or is outside your scope, is reported and the calendar opens on your week."
         },
         {
           "titre": "A worker's skills",

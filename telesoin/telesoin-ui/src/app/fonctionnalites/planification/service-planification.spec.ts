@@ -28,6 +28,17 @@ describe('Planification des interventions et agenda', () => {
 
   afterEach(() => http.verify());
 
+  it('lit une occurrence par son identifiant et les anomalies d’une équipe (US-575, Q-E01-2)', async () => {
+    const une = service.occurrence('o 1');
+    http.expectOne(urlApi('/api/planification/occurrences/o%201')).flush({ identifiant: 'o 1', jour: '2026-11-24' });
+    expect((await une).jour).toBe('2026-11-24');
+
+    const anomalies = service.anomalies('e 1');
+    http.expectOne(urlApi('/api/planification/equipes/e%201/anomalies'))
+      .flush({ du: '2026-11-23', au: '2026-11-29', anomalies: [] });
+    expect((await anomalies).anomalies).toEqual([]);
+  });
+
   it('lit son agenda, celui d’un intervenant et celui d’une équipe', async () => {
     const mien = service.agenda('SEMAINE');
     const sansJour = http.expectOne((r) => r.url === urlApi('/api/planification/agenda'));

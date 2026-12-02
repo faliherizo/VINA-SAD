@@ -14,6 +14,7 @@ import ca.vinaitsolution.telesoin.application.planification.AssignerLesIntervena
 import ca.vinaitsolution.telesoin.application.planification.ConsulterLAgenda;
 import ca.vinaitsolution.telesoin.application.planification.GererLesCompetences;
 import ca.vinaitsolution.telesoin.application.planification.InterventionsAuDossier;
+import ca.vinaitsolution.telesoin.application.planification.LireUneOccurrence;
 import ca.vinaitsolution.telesoin.application.planification.PermissionsConnuesDesComptes;
 import ca.vinaitsolution.telesoin.application.planification.PlanifierLesInterventions;
 import ca.vinaitsolution.telesoin.application.planification.AppliquerLePlanDeRoutes;
@@ -214,6 +215,12 @@ public class ConfigurationPlanification {
     @Bean
     public ConsulterLAgenda consulterLAgenda() {
         return new ConsulterLAgenda(sources);
+    }
+
+    /** Une occurrence lue par son identifiant : l'agenda s'ouvre sur elle depuis son adresse (US-575, Q-E01-2). */
+    @Bean
+    public LireUneOccurrence lireUneOccurrence() {
+        return new LireUneOccurrence(sources);
     }
 
     /** Les interventions planifiées de l'usager dans la chronologie et l'historique de son dossier (ADR-0042). */
