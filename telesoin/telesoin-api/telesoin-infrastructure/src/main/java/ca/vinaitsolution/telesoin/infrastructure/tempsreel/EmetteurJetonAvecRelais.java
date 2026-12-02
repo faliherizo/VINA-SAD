@@ -28,4 +28,10 @@ public class EmetteurJetonAvecRelais implements EmetteurJetonMedia {
         JetonAccesMedia jeton = emetteur.emettre(session, participant, peutPublier);
         return jeton.avecRelais(relais.accesPour(participant));
     }
+
+    @Override
+    public JetonAccesMedia emettrePourLaSalle(String nomDeSalle, String participant, boolean peutPublier) {
+        JetonAccesMedia jeton = emetteur.emettrePourLaSalle(nomDeSalle, participant, peutPublier);
+        return jeton.avecRelais(relais.accesPour(participant));
+    }
 }

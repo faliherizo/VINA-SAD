@@ -72,6 +72,22 @@ class EmetteurJetonLiveKitTest {
     }
 
     @Test
+    @DisplayName("ADR-0182 : un appel de fil reçoit un jeton de sa seule salle opaque, de cinq minutes")
+    void jetonDUneSalleDeFil() throws Exception {
+        JetonAccesMedia jeton = emetteur.emettrePourLaSalle("echange-1", "inf.tremblay", true);
+
+        SignedJWT lu = SignedJWT.parse(jeton.jeton());
+        assertThat(lu.verify(new MACVerifier(SECRET.getBytes(StandardCharsets.UTF_8)))).isTrue();
+        @SuppressWarnings("unchecked")
+        Map<String, Object> video = (Map<String, Object>) lu.getJWTClaimsSet().getClaim("video");
+        assertThat(video).containsEntry("room", "echange-1").containsEntry("canPublish", true)
+                .doesNotContainKey("roomRecord");
+        assertThat(jeton.nomDeSalle()).isEqualTo("echange-1");
+        assertThatThrownBy(() -> emetteur.emettrePourLaSalle(null, "inf.tremblay", true))
+                .isInstanceOf(NullPointerException.class);
+    }
+
+    @Test
     @DisplayName("une signature impossible ne rend aucun jeton, et l'échec garde sa cause")
     void signatureImpossible() {
         /*

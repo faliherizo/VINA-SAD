@@ -1511,6 +1511,12 @@ public final class DepotsEnMemoire {
                     "salle-" + session.identifiant(), session.ouvertA().plusSeconds(3600),
                     "wss://media.exemple.test", peutPublier);
         }
+
+        @Override
+        public JetonAccesMedia emettrePourLaSalle(String nomDeSalle, String participant, boolean peutPublier) {
+            return new JetonAccesMedia("jeton-" + participant, nomDeSalle, java.time.Instant.parse(
+                    "2030-01-01T00:00:00Z"), "wss://media.exemple.test", peutPublier);
+        }
     }
 
     /** Messagerie et envois de notification. */

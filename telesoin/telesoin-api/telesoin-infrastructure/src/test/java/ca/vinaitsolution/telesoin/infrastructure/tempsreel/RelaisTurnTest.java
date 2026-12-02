@@ -186,6 +186,21 @@ class RelaisTurnTest {
         }
 
         @Test
+        @DisplayName("ADR-0182 : le jeton d'une salle de fil part aussi avec les accès au relais de son participant")
+        void salleDeFilAvecRelais() {
+            JetonAccesMedia jeton = new JetonAccesMedia("jwt", "echange-1", MAINTENANT, "wss://media.exemple.quebec",
+                    true);
+            when(livekit.emettrePourLaSalle("echange-1", "inf.tremblay", true)).thenReturn(jeton);
+
+            JetonAccesMedia complete = new EmetteurJetonAvecRelais(livekit, relais(RELAIS_443))
+                    .emettrePourLaSalle("echange-1", "inf.tremblay", true);
+
+            assertThat(complete.nomDeSalle()).isEqualTo("echange-1");
+            assertThat(complete.relais()).singleElement()
+                    .satisfies(a -> assertThat(a.utilisateur()).endsWith(":inf.tremblay"));
+        }
+
+        @Test
         @DisplayName("sans relais déployé, le jeton reste tel que LiveKit l'a émis")
         void sansRelais() {
             JetonAccesMedia jeton = emis();
