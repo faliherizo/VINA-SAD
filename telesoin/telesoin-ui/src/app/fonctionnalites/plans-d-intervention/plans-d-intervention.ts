@@ -1,6 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { DateRegionale } from '../../noyau/formats-regionaux';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 
@@ -307,6 +307,8 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
 
     <p class="ts-lecteur-ecran" role="status">{{ annonce() }}</p>
 
+    <!-- Dans l'espace de l'usager (US-569), l'usager est donné : la recherche n'a plus d'objet. -->
+    @if (!usagerDeLEspace()) {
     <section class="ts-carte" aria-labelledby="titre-usager">
       <div class="ts-carte__entete">
         <h2 id="titre-usager">{{ t('ecran.plans-d-intervention.usager') }}</h2>
@@ -347,6 +349,7 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
         }
       </div>
     </section>
+    }
 
     @if (choisi(); as usager) {
       <section class="ts-carte" aria-labelledby="titre-plans">
@@ -808,6 +811,9 @@ export class PlansDIntervention {
   private readonly gabarits = inject(ServiceGabaritsDePlan);
   private readonly langue = inject(LibellesDeLInterface).langueServie;
 
+  /** L'usager de l'espace, quand l'écran est l'onglet « Plans » de son espace (US-569); rien sur l'écran transversal. */
+  readonly usagerDeLEspace = input<string>();
+
   protected readonly usagers = signal<readonly UsagerTrouve[]>([]);
   protected readonly choisi = signal<UsagerTrouve | null>(null);
   protected readonly plans = signal<readonly ResumeDuPlan[]>([]);
@@ -862,6 +868,12 @@ export class PlansDIntervention {
     if (usager) {
       void this.ouvrirDepuisLeLien(usager, parametres.get('plan'));
     }
+    effect(() => {
+      const deLEspace = this.usagerDeLEspace();
+      if (deLEspace) {
+        untracked(() => void this.ouvrirDepuisLeLien(deLEspace, parametres.get('plan')));
+      }
+    });
   }
 
   protected bilan = (valeur: Parameters<typeof bilanEnClair>[0]) => bilanEnClair(valeur, this.t);

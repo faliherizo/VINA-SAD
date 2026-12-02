@@ -4,7 +4,6 @@ import { ActivatedRoute } from '@angular/router';
 
 import { peutAccomplirLActe } from '../../noyau/actes-de-soin';
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
-import { BandeauConsignes } from '../../partage/bandeau-consignes';
 import { reancrerPendantLeChargement } from '../../partage/reancrage';
 import { PanneauInterpretation } from '../interpretation/panneau-interpretation';
 import { DossierSante } from './dossier-sante';
@@ -26,11 +25,8 @@ import { PiecesJointes } from './pieces-jointes';
 @Component({
   selector: 'ts-page-dossier-sante',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DossierSante, MedicationEnSad, PanneauInterpretation, BandeauConsignes, PiecesJointes],
+  imports: [DossierSante, MedicationEnSad, PanneauInterpretation, PiecesJointes],
   template: `
-    <!-- Critère 3.5 : les consignes de sécurité en vigueur, avant le dossier. -->
-    <ts-bandeau-consignes [usager]="identifiant()" />
-
     <ts-dossier-sante [identifiant]="identifiant()" [peutEcrire]="peutConsigner()" />
 
     <!-- Addenda 1, Q40 (ADR-0176) : administrations consignées et suivi infirmier de la médication. -->

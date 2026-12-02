@@ -509,6 +509,21 @@ describe('Plans d’intervention', () => {
     expect(texte()).toContain('Plans de Gagnon, Paul');
   });
 
+  it('onglet « Plans » de l’espace de l’usager (US-569) : ses plans, sans la recherche d’usager', async () => {
+    serveur.verify();
+    TestBed.resetTestingModule();
+    creer();
+    serveur.expectOne((r) => r.url === registre).flush({ elements: [], numeroPage: 0, taillePage: 25, total: 0 });
+    fixture.componentRef.setInput('usagerDeLEspace', 'u1');
+    fixture.detectChanges();
+    serveur.expectOne(urlApi('/api/registre-usagers/u1')).flush(usager);
+    await new Promise((resolution) => setTimeout(resolution, 0));
+    serveur.expectOne(plans).flush([]);
+    await stabiliser();
+    expect(texte()).toContain('Plans de Gagnon, Paul');
+    expect((fixture.nativeElement as HTMLElement).querySelector('#plans-terme')).toBeNull();
+  });
+
   describe('selon un gabarit (ADR-0142)', () => {
     const pti: GabaritDePlan = {
       code: 'pti-oiiq', version: 1, libelle: 'PTI — structure OIIQ', libelleAnglais: 'TNP', aConfirmer: true,

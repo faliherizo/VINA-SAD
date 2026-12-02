@@ -54,6 +54,7 @@ describe('Consignes de sécurité', () => {
   });
 
   it('consigne avec une fin facultative, et retire avec un motif', async () => {
+    expect(service.modifications()).toBe(0);
     const consignee = service.consigner('u-1', { categorie: 'k', texte: 'Chien', debut: '2027-01-15', fin: '' });
     const ajout = http.expectOne(urlApi('/api/registre-usagers/u-1/consignes-de-securite'));
     expect(ajout.request.body).toEqual({ categorie: 'k', texte: 'Chien', debut: '2027-01-15', fin: null });
@@ -71,6 +72,7 @@ describe('Consignes de sécurité', () => {
     expect(requete.request.body).toEqual({ motif: 'Chien donné' });
     requete.flush(null);
     await retrait;
+    expect(service.modifications()).withContext('deux ajouts et un retrait, que le bandeau relit').toBe(3);
 
     const categories = service.categories();
     http.expectOne(urlApi('/api/referentiels/categorie-de-consigne-de-securite')).flush([]);

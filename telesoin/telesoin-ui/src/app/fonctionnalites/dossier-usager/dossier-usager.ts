@@ -3,7 +3,6 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input } f
 import { RouterLink } from '@angular/router';
 
 import { BadgeNiveau } from '../../partage/badge-niveau';
-import { BandeauConsignes } from '../../partage/bandeau-consignes';
 import { Echanges } from '../../partage/echanges';
 import { SuiviClinique } from '../../partage/suivi-clinique';
 import { GraphiqueTendance, PointTendance } from '../../partage/graphique-tendance';
@@ -48,7 +47,6 @@ import { LIBELLES_DOSSIER_USAGER } from './libelles-dossier-usager';
     FormulairesCliniques,
     SiModuleOffert,
     DateRegionale,
-    BandeauConsignes,
   ],
   template: `
     @if (telesuivi() === false) {
@@ -61,8 +59,6 @@ import { LIBELLES_DOSSIER_USAGER } from './libelles-dossier-usager';
         <span aria-hidden="true">›</span>
         <span>{{ t('ecran.dossier-usager.dossier-de-l-usager') }}</span>
       </nav>
-
-      <ts-bandeau-consignes [usager]="identifiant()" />
 
       <section class="entete">
         <div>
@@ -115,9 +111,6 @@ import { LIBELLES_DOSSIER_USAGER } from './libelles-dossier-usager';
         <a routerLink="/tableau-bord" class="ts-bouton ts-bouton--compact">{{ t('ecran.dossier-usager.revenir-au-tableau-de-bord') }}</a>
       </div>
     } @else if (service.dossier(); as dossier) {
-      <!-- Critère 3.5 : ce qu'il faut savoir avant d'intervenir, en tête du dossier. -->
-      <ts-bandeau-consignes [usager]="identifiant()" />
-
       <section class="entete">
         <div>
           <h1>{{ t('ecran.dossier-usager.dossier-de-telesuivi') }}</h1>

@@ -1,5 +1,5 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../noyau/configuration';
@@ -55,6 +55,13 @@ export function etatEnClair(consigne: ConsigneDeSecurite, traduire: Traduction<k
 @Injectable({ providedIn: 'root' })
 export class ServiceConsignes {
   private readonly http = inject(HttpClient);
+  private readonly compteur = signal(0);
+
+  /**
+   * Augmente à chaque consigne ajoutée ou retirée : le bandeau de l'espace de l'usager se relit alors, même si
+   * le geste a été fait dans un onglet qu'il ne connaît pas (US-569).
+   */
+  readonly modifications = this.compteur.asReadonly();
 
   /** En vigueur aujourd'hui, au calendrier de l'établissement; toutes sur demande. */
   consignes(usager: string, toutes = false): Promise<ConsigneDeSecurite[]> {
@@ -65,8 +72,8 @@ export class ServiceConsignes {
     );
   }
 
-  consigner(usager: string, saisie: SaisieConsigne): Promise<ConsigneDeSecurite> {
-    return firstValueFrom(
+  async consigner(usager: string, saisie: SaisieConsigne): Promise<ConsigneDeSecurite> {
+    const consigne = await firstValueFrom(
       this.http.post<ConsigneDeSecurite>(this.adresse(usager), {
         categorie: saisie.categorie || null,
         texte: saisie.texte,
@@ -74,12 +81,15 @@ export class ServiceConsignes {
         fin: saisie.fin || null,
       }),
     );
+    this.compteur.update((valeur) => valeur + 1);
+    return consigne;
   }
 
   async retirer(usager: string, consigne: string, motif: string): Promise<void> {
     await firstValueFrom(
       this.http.post(`${this.adresse(usager)}/${encodeURIComponent(consigne)}/retrait`, { motif }),
     );
+    this.compteur.update((valeur) => valeur + 1);
   }
 
   categories(): Promise<CategorieDeConsigne[]> {

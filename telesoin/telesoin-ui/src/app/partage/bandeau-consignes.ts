@@ -1,5 +1,5 @@
 import { DateRegionale } from '../noyau/formats-regionaux';
-import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, input, output, signal } from '@angular/core';
 
 import { ContexteUtilisateur } from '../noyau/contexte-utilisateur';
 import { ConsigneDeSecurite, ServiceConsignes } from './service-consignes';
@@ -80,15 +80,16 @@ export class BandeauConsignes {
 
   /** Identifiant de l'usager dont le dossier est ouvert. */
   readonly usager = input.required<string>();
-  /** Incrémenté par l'écran hôte quand il vient de changer les consignes. */
-  readonly rafraichir = input(0);
+  /** Le nombre de consignes en vigueur, à chaque lecture : l'espace de l'usager le redit sur sa ligne réduite. */
+  readonly consignesLues = output<number>();
 
   protected readonly consignes = signal<readonly ConsigneDeSecurite[]>([]);
 
   constructor() {
     effect(() => {
       const usager = this.usager();
-      this.rafraichir();
+      // Une consigne ajoutée ou retirée ailleurs (la fiche, dans un onglet de l'espace) se relit ici aussi.
+      this.service.modifications();
       void this.charger(usager);
     });
   }
@@ -101,14 +102,19 @@ export class BandeauConsignes {
       'ROLE_TS_PILOTAGE',
     );
     if (!usager || !peutLire) {
-      this.consignes.set([]);
+      this.retenir([]);
       return;
     }
     try {
-      this.consignes.set(await this.service.consignes(usager));
+      this.retenir(await this.service.consignes(usager));
     } catch {
       // L'intercepteur a présenté la panne; le dossier reste lisible sans le bandeau.
-      this.consignes.set([]);
+      this.retenir([]);
     }
+  }
+
+  private retenir(consignes: readonly ConsigneDeSecurite[]): void {
+    this.consignes.set(consignes);
+    this.consignesLues.emit(consignes.length);
   }
 }
