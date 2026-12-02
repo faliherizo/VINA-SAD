@@ -47,6 +47,13 @@ describe('Rail de navigation', () => {
     expect(liens(racine, '.rail__liste--administration .rail__lien')).toEqual(['Administration']);
   });
 
+  it('ne range ni la messagerie ni les échanges dans le rail : l’entrée « Messages » de la barre y mène (US-580)', async () => {
+    connecter('ROLE_TS_INTERVENANT');
+    const racine = await ouvrir('/echanges');
+    expect(racine.querySelector('[aria-current]')).toBeNull();
+    expect(racine.querySelector('a[href="/echanges"], a[href="/messagerie"]')).toBeNull();
+  });
+
   it('marque la rubrique courante comme page sur sa propre page, et déplie ses destinations', async () => {
     connecter('ROLE_TS_INTERVENANT');
     const racine = await ouvrir('/accueil');
@@ -54,7 +61,7 @@ describe('Rail de navigation', () => {
     expect(journee.getAttribute('aria-current')).toBe('page');
     expect(journee.classList).toContain('rail__lien--courant');
     expect(liens(racine, '[data-rubrique="journee"] .rail__destination'))
-      .toEqual(['Tableau de bord', 'Tâches', 'À cosigner ou approuver', 'Lectures à relire', 'Messagerie', 'Échanges entre intervenants']);
+      .toEqual(['Tableau de bord', 'Tâches', 'À cosigner ou approuver', 'Lectures à relire']);
     expect(racine.querySelector('[data-rubrique="usagers"] .rail__lien')?.hasAttribute('aria-current')).toBeFalse();
     expect(racine.querySelector('[data-rubrique="usagers"] .rail__destinations')).toBeNull();
   });

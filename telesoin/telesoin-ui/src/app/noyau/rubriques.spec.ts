@@ -44,16 +44,24 @@ describe('Rubriques du rail', () => {
       }
     });
 
-    it('a une seule rubrique d’administration et une seule au panneau du compte', () => {
+    it('a une seule rubrique d’administration, une seule au panneau du compte et une seule dans la barre', () => {
       expect(RUBRIQUES.filter((rubrique) => rubrique.place === 'administration').length).toBe(1);
       expect(RUBRIQUES.filter((rubrique) => rubrique.place === 'compte').length).toBe(1);
+      expect(RUBRIQUES.filter((rubrique) => rubrique.place === 'barre').map((rubrique) => rubrique.cle)).toEqual(['messages']);
+    });
+
+    it('range les échanges et la messagerie sous « Messages », hors du rail (US-580, maquette E16)', () => {
+      const messages = RUBRIQUES.find((rubrique) => rubrique.cle === 'messages');
+      expect(messages).toEqual(jasmine.objectContaining({
+        place: 'barre', atterrissage: '/messages', chemins: ['/echanges', '/messagerie'],
+      }));
     });
   });
 
   describe('la composition', () => {
     it('écarte une rubrique sans destination offerte, sauf celle qui a sa propre page', () => {
       const rubriques = composerLesRubriques([destination('/demandes'), destination('/listes-d-attente')], libelles);
-      expect(rubriques.map((rubrique) => rubrique.cle)).toEqual(['journee', 'demandes']);
+      expect(rubriques.map((rubrique) => rubrique.cle)).toEqual(['journee', 'demandes', 'messages']);
       expect(rubriques[0]).toEqual(jasmine.objectContaining({ lien: '/accueil', destinations: [], place: 'rail' }));
     });
 
@@ -99,6 +107,17 @@ describe('Rubriques du rail', () => {
       expect(rubriqueDeLAdresse('/usagers/u-1/fiche', rubriques)?.cle).toBe('usagers');
       expect(rubriqueDeLAdresse('/inconnu', rubriques)).toBeNull();
       expect(rubriqueDeLAdresse('/demandes-de-soutien', rubriques)).toBeNull();
+    });
+
+    it('rattache les vues de la page Messages à sa rubrique, et non au rail', () => {
+      const avecLesMessages = composerLesRubriques([destination('/echanges'), destination('/messagerie')], libelles);
+      expect(rubriqueDeLAdresse('/messages', avecLesMessages)?.cle).toBe('messages');
+      expect(rubriqueDeLAdresse('/echanges/f-1', avecLesMessages)?.place).toBe('barre');
+      expect(filDAriane('/echanges/f-1', rubriqueDeLAdresse('/echanges/f-1', avecLesMessages), 'Échanges')).toEqual([
+        { libelle: 'Rubrique messages', lien: '/messages' },
+        { libelle: 'Écran /echanges', lien: '/echanges' },
+        { libelle: 'Échanges', lien: null },
+      ]);
     });
 
     it('lit le chemin sans paramètres ni fragment', () => {

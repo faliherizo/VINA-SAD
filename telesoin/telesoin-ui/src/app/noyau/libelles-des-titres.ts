@@ -108,6 +108,7 @@ export const LIBELLES_DES_TITRES = {
   'titre.organisation-du-reseau': 'Organisation du réseau',
   'titre.messagerie-et-appels': 'Messagerie et appels',
   'titre.echanges-entre-intervenants': 'Échanges entre intervenants',
+  'titre.avis-a-traiter': 'Avis à traiter',
   'titre.lecture-assistee': 'Lecture assistée',
   'titre.lectures-en-attente-de-revue': 'Lectures en attente de revue',
   'titre.mon-suivi': 'Mon suivi',

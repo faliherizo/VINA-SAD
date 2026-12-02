@@ -56,6 +56,7 @@ Une partie par module. Pour chaque **écran** : où il se trouve, les rôles qui
 
 - **Ouvert à** : Intervenant clinique, Pilotage clinique, Personnel de milieu de vie, Proche aidant, Personne suivie
 - **À quoi sert l'écran** — Les conversations à gauche, le fil choisi à droite : messages écrits et appels audio ou vidéo.
+- **Dans la page Messages** — Cet écran est une vue de la page « Messages », ouverte par l'entrée de la barre supérieure : les liens au-dessus du titre mènent aux autres vues (échanges, messagerie, avis), chacune avec son nombre de non-lus.
 - **Écrire** — Choisissez une conversation, rédigez, puis « Envoyer le message ». « Marquer comme lu » signale que le fil a été lu ; « Actualiser » recharge la liste.
 - **Règles** — Rien ne part par courriel : un renseignement de santé ne quitte pas la plateforme. Un message envoyé ne peut être ni modifié ni supprimé — il fait partie du dossier.
 - **En cas de difficulté** — « Aucune conversation pour l'instant » : un fil apparaît dès qu'un message est échangé. Si la liaison instantanée ne s'établit pas, votre réseau la bloque peut-être. Certaines habilitations permettent de lire les échanges, non d'y écrire.
@@ -64,11 +65,20 @@ Une partie par module. Pour chaque **écran** : où il se trouve, les rôles qui
 
 - **Ouvert à** : Intervenant clinique, Inscription au suivi, Pilotage clinique
 - **À quoi sert l'écran** — Les discussions à gauche — groupes de vos équipes, groupes transverses, échanges à deux —, le fil choisi à droite. Sous 1024 px, un volet à la fois : « Retour aux discussions » ramène à la liste.
+- **Dans la page Messages** — Cet écran est une vue de la page « Messages », ouverte par l'entrée de la barre supérieure : les liens au-dessus du titre mènent aux autres vues (échanges, messagerie, avis), chacune avec son nombre de non-lus.
 - **Écrire et répondre** — Rédigez dans « Message », joignez au besoin une pièce (PDF, PNG, JPEG ou texte, 10 Mio et 5 pièces au plus), puis « Envoyer ». « Répondre » cite le message; « Répondre en privé » ne sera lu que de son auteur. Votre message se « Modifier » (les versions restent) ou se « Supprimer » (sa place reste, « supprimé par … »).
 - **Réagir et suivre** — Quatre réactions : « Bien reçu », « Fait », « Merci », « Je regarde »; la vôtre est marquée « enfoncée ». Sous vos messages, « Envoyé à …, reçu par …, lu par … » dit où ils en sont.
 - **Groupes et fils à deux** — Le groupe de votre équipe suit l'organisation : aucune saisie. Le pilotage crée un groupe transverse (« Nouveau groupe ») et le modère : « Gérer le groupe » pour inviter un collègue ou, comme membre, le compte d'un partenaire actif, nommer un modérateur, retirer, archiver. « Écrire à un collègue » ouvre votre fil à deux, toujours le même.
 - **Appeler** — « Appeler (voix) » ou « Appeler (vidéo) » fait sonner les autres personnes du fil; « Rejoindre l'appel », « Laisser sonner », « Quitter l'appel ». Le dernier qui part termine l'appel; personne ne répond en deux minutes : il est manqué. Rien n'est enregistré.
 - **Règles** — Un fil où vous ne participez pas est introuvable. Rien ne part par courriel ni par texto; chaque geste est consigné au journal, jamais le texte. Une pièce passe l'antivirus avant d'être gardée, chiffrée, et n'est pas versée au dossier : la verser reste un geste du dossier.
+
+### Écran « Messages : avis à traiter » — web, `/messages`
+
+- **Ouvert à** : Toute personne connectée, selon ses droits : intervenante, pilote clinique, personne de l'inscription, partenaire
+- **À quoi sert la page** — L'entrée « Messages » de la barre supérieure mène ici, sur tout écran. Elle réunit trois vues, chacune à son adresse et offerte selon vos droits : « Échanges entre intervenants », « Messagerie avec les usagers » et « Avis ». Chaque vue écrit son nombre de non-lus ou d'avis à traiter; « Messages » dans la barre compte les non-lus des deux conversations et mène à la vue où ils attendent.
+- **Les avis** — Chaque avis dit sa nature, « Action requise » ou « Information », sa date et son objet, et porte son geste : « Trancher » un changement de situation, « Décider » d'une correction de service rendu, « J'en prends connaissance » d'une affectation changée, « Ouvrir les tâches » en retard, « Ouvrir dans le portail » un avis partenaire, « Ouvrir » une notification. Ce qui demande un geste vient d'abord.
+- **Règles** — Courriel et texto n'envoient qu'une invitation neutre, sans renseignement clinique : tout se lit ici. Un avis n'est lu que si son écran vous est ouvert; les corrections, seulement si vous pouvez les trancher.
+- **En cas de difficulté** — « Rien à traiter. » : aucun avis ne vous attend. « Certains avis n'ont pu être lus » nomme les sources en panne; « Relire les avis » les relit, les autres restent affichés.
 
 ### Écran « Messages » — mobile, onglet `messages`
 

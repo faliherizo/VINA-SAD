@@ -1,0 +1,108 @@
+{
+  "_description": "US-580 (ADR-0181, note 13; maquette E16) : la page « Messages » — échanges, messagerie avec l'usager, avis réunis — et l'entrée « Messages » de la barre. Les lectures sont celles des points d'entrée existants, telles que le serveur les rend. Données fictives.",
+  "largeurs": [
+    {
+      "nom": "téléphone",
+      "largeur": 390,
+      "hauteur": 844
+    },
+    {
+      "nom": "tablette",
+      "largeur": 768,
+      "hauteur": 1024
+    },
+    {
+      "nom": "portable",
+      "largeur": 1280,
+      "hauteur": 800
+    },
+    {
+      "nom": "grand écran",
+      "largeur": 1680,
+      "hauteur": 1050
+    }
+  ],
+  "barre": {
+    "intervenant": "Messages : 5 non lus.",
+    "usager": "Messages : 2 non lus."
+  },
+  "navigation": "Vues de la page Messages",
+  "liens": [
+    "Échanges entre intervenants",
+    "Messagerie avec les usagers",
+    "Avis"
+  ],
+  "titres": {
+    "echanges": "Échanges entre intervenants",
+    "messagerie": "Messagerie et appels",
+    "avis": "Avis à traiter"
+  },
+  "rappel": "Courriel et texto n’envoient qu’une invitation neutre, sans renseignement clinique",
+  "echanges": {
+    "nonLus": 3,
+    "peutCreerUnGroupe": false,
+    "peutEcrireADeux": true,
+    "discussions": [
+      {
+        "identifiant": "f-equipe",
+        "nature": "EQUIPE",
+        "nom": "SAD Est",
+        "nonLus": 3,
+        "dernierMessageLe": "2026-12-01T14:00:00Z",
+        "dernierAuteur": "Luc Roy",
+        "apercu": "Visite de 15 h déplacée",
+        "archive": false,
+        "appelEnCours": false
+      }
+    ]
+  },
+  "affectations": [
+    {
+      "identifiant": "a-1",
+      "occurrence": "o-1",
+      "debut": "2026-12-03T09:30",
+      "nature": "CONFIEE",
+      "natureEnClair": "Intervention confiée",
+      "motif": "Absence de la titulaire",
+      "par": "Paul Côté",
+      "le": "2026-12-01T07:00:00",
+      "prisEnConnaissance": false
+    }
+  ],
+  "compteursDesTaches": {
+    "ouvertes": 4,
+    "enRetard": 1,
+    "faitesTrenteJours": 0
+  },
+  "changements": [
+    {
+      "identifiant": "c-1",
+      "usager": "u-1",
+      "nomUsager": "Tremblay, Louise",
+      "nature": "HOSPITALISATION",
+      "libelleNature": "Hospitalisation",
+      "proposeUneSuspension": true,
+      "survenue": "2026-11-30",
+      "source": "I-CLSC",
+      "signaleLe": "2026-12-01T08:15:00",
+      "aDecider": true,
+      "issue": null,
+      "suspension": null,
+      "motif": null,
+      "decidePar": null,
+      "decideLe": null,
+      "annulation": null
+    }
+  ],
+  "avis": {
+    "liste": "Avis",
+    "resumeIntervenant": "2 avis, dont 2 demandant un geste.",
+    "prendreConnaissance": "J’en prends connaissance : Affectation changée, Intervention confiée, le 2026-12-03 à 09 h 30",
+    "prisEnConnaissance": "Avis pris en connaissance : Intervention confiée, le 2026-12-03 à 09 h 30.",
+    "trancher": "Trancher : Changement de situation à trancher, Hospitalisation — Tremblay, Louise",
+    "ouvrirLesTaches": "Ouvrir les tâches : Tâches en retard, 1 tâche(s) en retard dans votre file."
+  },
+  "portail": {
+    "echanges": "Échanges"
+  }
+}

@@ -4,13 +4,16 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 import { ContexteUtilisateur } from '../noyau/contexte-utilisateur';
 import { libellesDeLEcran } from '../noyau/libelles';
 import { LIBELLES_DE_LA_COQUILLE } from '../noyau/libelles-de-la-coquille';
-import { ModulesOfferts } from '../noyau/modules-offerts';
 import { NavigationOfferte } from '../noyau/navigation-offerte';
+import { cheminDe } from '../noyau/rubriques';
 import { ServiceMessagerie } from '../fonctionnalites/messagerie/service-messagerie';
+import { OffreDesMessages, destinationDesMessages, vuesOffertes } from '../fonctionnalites/messages/offre-des-messages';
+import { ReleveDesEchanges } from '../fonctionnalites/messages/releve-des-echanges';
 import { ServiceTaches } from '../fonctionnalites/taches/service-taches';
 
 /**
- * Accès « Tâches » et « Messages » de la barre, chacun avec son compte (US-568, maquette § 3).
+ * Accès « Tâches » et « Messages » de la barre, chacun avec son compte (US-568, maquette § 3); « Messages » réunit
+ * les non-lus de la messagerie avec l'usager et des échanges entre intervenants (US-580, maquette E16).
  *
  * <p>Le compte est écrit, non seulement coloré, et la phrase complète est publiée dans une région annoncée :
  * « Messages, 3 » ne dit pas s'il y en a trois ou s'il s'agit du troisième, et une pastille qui apparaît sans
@@ -30,19 +33,20 @@ import { ServiceTaches } from '../fonctionnalites/taches/service-taches';
       </a>
     }
     <!--
-      L'indicateur de messagerie suit la personne partout : un message ne se découvrait autrefois qu'en ouvrant
-      le dossier de son destinataire.
+      L'indicateur de messages suit la personne partout : un message ne se découvrait autrefois qu'en ouvrant
+      le dossier de son destinataire. Il réunit la messagerie avec l'usager et les échanges entre intervenants
+      (US-580), et mène à la page « Messages ».
     -->
-    @if (messagerie.messagesNonLus() > 0 || peutCorrespondre()) {
+    @if (destinationDesMessages(); as destination) {
       <a
         class="ts-bouton ts-bouton--discret acces messagerie"
-        routerLink="/messagerie"
-        routerLinkActive="acces--actif"
+        [routerLink]="destination"
+        [class.acces--actif]="surLaPageMessages()"
         [attr.aria-label]="libelleMessagerie()"
       >
         {{ t('coquille.messagerie') }}
-        @if (messagerie.messagesNonLus() > 0) {
-          <span class="acces__compte messagerie__compte" aria-hidden="true">{{ messagerie.messagesNonLus() }}</span>
+        @if (nonLus() > 0) {
+          <span class="acces__compte messagerie__compte" aria-hidden="true">{{ nonLus() }}</span>
         }
       </a>
       <p class="ts-lecteur-ecran" role="status">{{ libelleMessagerie() }}</p>
@@ -83,10 +87,11 @@ import { ServiceTaches } from '../fonctionnalites/taches/service-taches';
 })
 export class AccesRapides {
   protected readonly t = libellesDeLEcran(LIBELLES_DE_LA_COQUILLE);
-  protected readonly messagerie = inject(ServiceMessagerie);
+  private readonly messagerie = inject(ServiceMessagerie);
+  private readonly echanges = inject(ReleveDesEchanges);
+  private readonly offre = inject(OffreDesMessages);
   private readonly taches = inject(ServiceTaches);
   private readonly contexte = inject(ContexteUtilisateur);
-  private readonly modulesOfferts = inject(ModulesOfferts);
   private readonly navigation = inject(NavigationOfferte);
 
   /** Le serveur décide : l'accès n'apparaît que si l'écran des tâches est offert. */
@@ -101,30 +106,32 @@ export class AccesRapides {
     return nombre === 1 ? this.t('coquille.taches.une') : this.t('coquille.taches.plusieurs', { nombre });
   });
 
+  /** Les non-lus réunis : la messagerie avec l'usager et les échanges entre intervenants. */
+  protected readonly nonLus = computed(() => this.messagerie.messagesNonLus() + this.echanges.nonLus());
+
   /**
-   * Ce profil correspond-il avec quelqu'un ?
+   * Où mène « Messages » : la vue de la page qui a du non-lu, sinon la première offerte; rien si aucune ne l'est.
    *
-   * <p>Le magasinier, l'administration des comptes et l'extraction n'ont pas de correspondance : leur montrer
-   * « Messages » qui ouvre sur un refus serait pire que de ne rien montrer. Il faut aussi que l'établissement
-   * offre la messagerie (FONC-T06); pour l'usager et le proche, la fonctionnalité « messagerie avec l'usager »,
-   * que l'exploitation peut retirer (US-567).
+   * <p>Le magasinier, l'administration des comptes et l'extraction n'ont ni correspondance ni avis : leur montrer
+   * « Messages » qui ouvre sur un refus serait pire que de ne rien montrer.
    */
-  protected readonly peutCorrespondre = computed(
-    () =>
-      this.modulesOfferts.aMontrer('communication') === true &&
-      (!this.contexte.possedeUnDes('ROLE_TS_USAGER', 'ROLE_TS_PROCHE') ||
-        this.modulesOfferts.aMontrer('communication.messagerieUsager') === true) &&
-      this.contexte.possedeUnDes(
-        'ROLE_TS_INTERVENANT',
-        'ROLE_TS_PILOTAGE',
-        'ROLE_TS_USAGER',
-        'ROLE_TS_PROCHE',
-        'ROLE_TS_MILIEU_VIE',
-      ),
+  protected readonly destinationDesMessages = computed(() =>
+    this.contexte.utilisateur() === null
+      ? null
+      : destinationDesMessages(this.offre.offre(), {
+        echanges: this.echanges.nonLus(),
+        messagerie: this.messagerie.messagesNonLus(),
+      }),
   );
 
+  /** Sur l'une des vues de la page « Messages », l'accès est marqué comme actif. */
+  protected readonly surLaPageMessages = computed(() => {
+    const chemin = cheminDe(this.navigation.adresse());
+    return vuesOffertes(this.offre.offre()).some((une) => chemin === une.chemin || chemin.startsWith(une.chemin + '/'));
+  });
+
   protected readonly libelleMessagerie = computed(() => {
-    const nombre = this.messagerie.messagesNonLus();
+    const nombre = this.nonLus();
     if (nombre === 0) {
       return this.t('coquille.messagerie.aucun');
     }
@@ -134,14 +141,22 @@ export class AccesRapides {
   });
 
   /*
-   * Le relevé de la messagerie ne démarre qu'une fois l'identité connue, et s'arrête à la déconnexion : le
-   * lancer d'emblée produirait une requête refusée à chaque affichage de la page de connexion.
+   * Les relevés ne démarrent qu'une fois l'identité connue, et s'arrêtent à la déconnexion : les lancer d'emblée
+   * produirait une requête refusée à chaque affichage de la page de connexion.
    */
   private readonly suiviDeLaMessagerie = effect(() => {
-    if (this.contexte.utilisateur() && this.peutCorrespondre()) {
+    if (this.contexte.utilisateur() && this.offre.messagerie()) {
       this.messagerie.demarrer();
     } else {
       this.messagerie.arreter();
+    }
+  });
+
+  private readonly suiviDesEchanges = effect(() => {
+    if (this.contexte.utilisateur() && this.offre.echanges()) {
+      this.echanges.demarrer();
+    } else {
+      this.echanges.arreter();
     }
   });
 

@@ -1,19 +1,29 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 
 import { ContexteUtilisateur, Role } from '../noyau/contexte-utilisateur';
 import { ModulesOfferts } from '../noyau/modules-offerts';
 import { ServiceMessagerie } from '../fonctionnalites/messagerie/service-messagerie';
+import { ReleveDesEchanges } from '../fonctionnalites/messages/releve-des-echanges';
 import { AccesRapides } from './acces-rapides';
 
-/** US-568 : les accès « Tâches » et « Messages » de la barre, avec leur compte écrit et annoncé. */
+@Component({ template: '' })
+class Vide {}
+
+/**
+ * US-568 : les accès « Tâches » et « Messages » de la barre, avec leur compte écrit et annoncé. US-580 : « Messages »
+ * réunit les non-lus de la messagerie et des échanges, et mène à la page Messages.
+ */
 describe('Accès rapides de la barre', () => {
   let fixture: ComponentFixture<AccesRapides>;
   let modules: Record<string, boolean | null>;
   let demarrer: jasmine.Spy;
   let arreter: jasmine.Spy;
+  let demarrerLesEchanges: jasmine.Spy;
+  let arreterLesEchanges: jasmine.Spy;
   let serveur: HttpTestingController;
 
   const element = () => fixture.nativeElement as HTMLElement;
@@ -54,13 +64,16 @@ describe('Accès rapides de la barre', () => {
     modules = { communication: true, 'communication.messagerieUsager': true };
     TestBed.configureTestingModule({
       imports: [AccesRapides],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([{ path: '**', component: Vide }])],
     });
     serveur = TestBed.inject(HttpTestingController);
     spyOn(TestBed.inject(ModulesOfferts), 'aMontrer').and.callFake((module: string) => modules[module] ?? null);
     const messagerie = TestBed.inject(ServiceMessagerie);
     demarrer = spyOn(messagerie, 'demarrer');
     arreter = spyOn(messagerie, 'arreter').and.callThrough();
+    const echanges = TestBed.inject(ReleveDesEchanges);
+    demarrerLesEchanges = spyOn(echanges, 'demarrer');
+    arreterLesEchanges = spyOn(echanges, 'arreter').and.callThrough();
   });
 
   afterEach(() => serveur.verify());
@@ -70,18 +83,22 @@ describe('Accès rapides de la barre', () => {
     await stabiliser();
     expect(element().querySelectorAll('a').length).toBe(0);
     expect(arreter).toHaveBeenCalled();
+    expect(arreterLesEchanges).toHaveBeenCalled();
     expect(demarrer).not.toHaveBeenCalled();
+    expect(demarrerLesEchanges).not.toHaveBeenCalled();
   });
 
-  it('offre les tâches et la messagerie à l’intervenante, avec leur compte dit en toutes lettres', async () => {
+  it('offre les tâches et les messages à l’intervenante, avec leur compte dit en toutes lettres', async () => {
     connecter('ROLE_TS_INTERVENANT');
     creer();
     await tachesOuvertes(0);
     expect(demarrer).toHaveBeenCalled();
+    expect(demarrerLesEchanges).toHaveBeenCalled();
     expect(lien('/taches')?.getAttribute('aria-label')).toBe('Tâches : aucune tâche ouverte.');
     expect(lien('/taches')?.querySelector('.acces__compte')).toBeNull();
-    expect(lien('/messagerie')?.getAttribute('aria-label')).toBe('Messagerie : aucun message non lu.');
-    expect(element().querySelector('[role="status"]')?.textContent).toBe('Messagerie : aucun message non lu.');
+    expect(lien('/echanges')?.textContent?.trim()).toBe('Messages');
+    expect(lien('/echanges')?.getAttribute('aria-label')).toBe('Messages : aucun non lu.');
+    expect(element().querySelector('[role="status"]')?.textContent).toBe('Messages : aucun non lu.');
   });
 
   it('écrit le compte des tâches ouvertes, au singulier comme au pluriel', async () => {
@@ -96,24 +113,42 @@ describe('Accès rapides de la barre', () => {
     expect(lien('/taches')?.getAttribute('aria-label')).toBe('Tâches : 3 tâches ouvertes.');
   });
 
-  it('écrit le compte des messages non lus, au singulier comme au pluriel', async () => {
+  it('réunit les non-lus de la messagerie et des échanges, et mène à la vue où ils sont', async () => {
     connecter('ROLE_TS_INTERVENANT');
     creer();
     await tachesOuvertes(0);
     await messagesNonLus(1);
-    expect(lien('/messagerie')?.getAttribute('aria-label')).toBe('Messagerie : 1 message non lu.');
+    expect(lien('/messagerie')?.getAttribute('aria-label')).toBe('Messages : 1 non lu.');
     expect(lien('/messagerie')?.querySelector('.acces__compte')?.textContent?.trim()).toBe('1');
-    await messagesNonLus(4);
-    expect(lien('/messagerie')?.getAttribute('aria-label')).toBe('Messagerie : 4 messages non lus.');
+
+    TestBed.inject(ReleveDesEchanges).constater(3);
+    fixture.detectChanges();
+    expect(lien('/echanges')?.getAttribute('aria-label')).toBe('Messages : 4 non lus.');
+    expect(lien('/echanges')?.querySelector('.acces__compte')?.textContent?.trim()).toBe('4');
+    expect(element().querySelector('[role="status"]')?.textContent).toBe('Messages : 4 non lus.');
   });
 
-  it('ne propose pas la messagerie à qui ne correspond avec personne', async () => {
+  it('se marque actif sur chaque vue de la page Messages, fil ouvert compris', async () => {
+    connecter('ROLE_TS_INTERVENANT');
+    creer();
+    await tachesOuvertes(0);
+    expect(lien('/echanges')?.classList).not.toContain('acces--actif');
+    await TestBed.inject(Router).navigateByUrl('/echanges/f-1');
+    fixture.detectChanges();
+    expect(lien('/echanges')?.classList).toContain('acces--actif');
+    await TestBed.inject(Router).navigateByUrl('/messages');
+    fixture.detectChanges();
+    expect(lien('/echanges')?.classList).toContain('acces--actif');
+  });
+
+  it('ne relève aucune correspondance pour qui n’en a pas; ses avis restent offerts', async () => {
     connecter('ROLE_TS_PARC');
     creer();
     await tachesOuvertes(0);
-    expect(lien('/messagerie')).toBeNull();
+    expect(lien('/messages')?.getAttribute('aria-label')).toBe('Messages : aucun non lu.');
     expect(lien('/taches')).not.toBeNull();
     expect(demarrer).not.toHaveBeenCalled();
+    expect(demarrerLesEchanges).not.toHaveBeenCalled();
   });
 
   it('retire la messagerie de l’usager quand l’exploitation retire « messagerie avec l’usager », et sans le module', async () => {
@@ -121,8 +156,7 @@ describe('Accès rapides de la barre', () => {
     connecter('ROLE_TS_USAGER');
     creer();
     await stabiliser();
-    expect(lien('/messagerie')).toBeNull();
-    expect(lien('/taches')).toBeNull();
+    expect(element().querySelectorAll('a').length).toBe(0);
 
     modules['communication.messagerieUsager'] = true;
     connecter('ROLE_TS_USAGER');
@@ -132,6 +166,6 @@ describe('Accès rapides de la barre', () => {
     modules['communication'] = false;
     connecter('ROLE_TS_USAGER');
     await stabiliser();
-    expect(lien('/messagerie')).toBeNull();
+    expect(element().querySelectorAll('a').length).toBe(0);
   });
 });

@@ -974,27 +974,41 @@ const declarees: Routes = [
       import('./fonctionnalites/organisation/organisation').then((module) => module.Organisation),
   },
   {
+    // US-580 (ADR-0181, note 13; maquette E16) : la page « Messages », ouverte depuis l'entrée de la barre. Elle
+    // réunit les échanges et la messagerie, gardés à leur adresse, et les avis, à la sienne. Hors du plan de
+    // navigation, comme l'accueil : chaque avis y est lu selon ce qui est offert à la personne.
+    path: 'messages',
+    title: 'Avis à traiter — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    data: { vue: 'avis' },
+    loadComponent: () => import('./fonctionnalites/messages/messages-reunis').then((module) => module.MessagesReunis),
+  },
+  {
     // Addenda 1, Q35 (ADR-0182; maquette E16) : échanges entre intervenants et avec les partenaires admis. Le fil
-    // ouvert est dans l'adresse : un lien, une notification ou le retour du navigateur y reconduisent.
+    // ouvert est dans l'adresse : un lien, une notification ou le retour du navigateur y reconduisent. Rendus par
+    // la page « Messages » (US-580).
     path: 'echanges/:fil',
     title: 'Échanges entre intervenants — VINA TÉLÉSOIN',
     canActivate: [gardeAuthentification],
-    loadComponent: () => import('./fonctionnalites/echanges/echanges-securises').then((module) => module.EchangesSecurises),
+    data: { vue: 'echanges' },
+    loadComponent: () => import('./fonctionnalites/messages/messages-reunis').then((module) => module.MessagesReunis),
   },
   {
     path: 'echanges',
     title: 'Échanges entre intervenants — VINA TÉLÉSOIN',
     canActivate: [gardeAuthentification],
-    loadComponent: () => import('./fonctionnalites/echanges/echanges-securises').then((module) => module.EchangesSecurises),
+    data: { vue: 'echanges' },
+    loadComponent: () => import('./fonctionnalites/messages/messages-reunis').then((module) => module.MessagesReunis),
   },
   {
     // La messagerie est un lieu à part, et non un bloc au bas d'un dossier : c'est là qu'on va
-    // pour voir ce qui attend, sans savoir d'avance de quelle personne il s'agit.
+    // pour voir ce qui attend, sans savoir d'avance de quelle personne il s'agit. Rendue par la page « Messages »
+    // (US-580).
     path: 'messagerie',
     title: 'Messagerie et appels — VINA TÉLÉSOIN',
     canActivate: [gardeAuthentification],
-    loadComponent: () =>
-      import('./fonctionnalites/messagerie/messagerie').then((module) => module.Messagerie),
+    data: { vue: 'messagerie' },
+    loadComponent: () => import('./fonctionnalites/messages/messages-reunis').then((module) => module.MessagesReunis),
   },
   {
     // Route paramétrée déclarée avant la file : une adresse de lecture est plus précise que la

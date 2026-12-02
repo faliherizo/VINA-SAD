@@ -108,6 +108,8 @@ import { LIBELLES_MES_ACCES } from '../fonctionnalites/mes-acces/libelles-mes-ac
 import { LIBELLES_MESSAGERIE } from '../fonctionnalites/messagerie/libelles-messagerie';
 import { LIBELLES_SERVICE_MESSAGERIE } from '../fonctionnalites/messagerie/libelles-service-messagerie';
 import { LIBELLES_ECHANGES_SECURISES } from '../fonctionnalites/echanges/libelles-echanges-securises';
+import { LIBELLES_AVIS_REUNIS } from '../fonctionnalites/messages/libelles-avis-reunis';
+import { LIBELLES_MESSAGES_REUNIS } from '../fonctionnalites/messages/libelles-messages-reunis';
 import { LIBELLES_GESTION_DU_GROUPE } from '../fonctionnalites/echanges/libelles-gestion-du-groupe';
 import { LIBELLES_SALLE_D_ECHANGE } from '../fonctionnalites/echanges/libelles-salle-d-echange';
 import { LIBELLES_MODELES } from '../fonctionnalites/modeles/libelles-modeles';
@@ -363,6 +365,8 @@ describe('Catalogue des libellés livrés', () => {
     LIBELLES_MESSAGERIE,
     LIBELLES_SERVICE_MESSAGERIE,
     LIBELLES_ECHANGES_SECURISES,
+    LIBELLES_AVIS_REUNIS,
+    LIBELLES_MESSAGES_REUNIS,
     LIBELLES_GESTION_DU_GROUPE,
     LIBELLES_SALLE_D_ECHANGE,
     LIBELLES_MODELES,

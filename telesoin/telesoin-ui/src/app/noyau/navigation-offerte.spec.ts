@@ -69,7 +69,7 @@ describe('Navigation offerte', () => {
     expect(navigation.rail().length).toBe(7);
     connecter('ROLE_TS_USAGER');
     expect(navigation.rail()[0].libelle).toBe('Accueil');
-    expect(navigation.rail()[0].destinations.map((destination) => destination.chemin)).toEqual(['/mon-suivi', '/messagerie']);
+    expect(navigation.rail()[0].destinations.map((destination) => destination.chemin)).toEqual(['/mon-suivi']);
   });
 
   it('suit le serveur, maître de l’offre : une rubrique dont rien n’est offert disparaît', () => {
@@ -84,7 +84,7 @@ describe('Navigation offerte', () => {
 
   it('donne chaque destination une fois, avec le libellé de son groupe', () => {
     connecter('ROLE_TS_INTERVENANT', 'ROLE_TS_USAGER');
-    const messagerie = navigation.rubrique('journee')?.destinations.filter((destination) => destination.chemin === '/messagerie');
+    const messagerie = navigation.rubrique('messages')?.destinations.filter((destination) => destination.chemin === '/messagerie');
     expect(messagerie?.length).toBe(1);
     expect(messagerie?.[0].groupe).toBe('Mon suivi');
   });
