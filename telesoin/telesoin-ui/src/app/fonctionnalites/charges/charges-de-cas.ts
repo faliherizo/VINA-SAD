@@ -322,12 +322,20 @@ export class ChargesDeCasEcran {
   }
 
   protected async charger(): Promise<void> {
+    if (await this.relireLaCharge()) {
+      this.annonce.set(this.t('ecran.charges-de-cas.charge-de-cas-affichee'));
+    }
+  }
+
+  /** Relit la charge sans l'annoncer : après un geste, c'est le résultat du geste qu'entend le lecteur d'écran. */
+  private async relireLaCharge(): Promise<boolean> {
     this.erreur.set('');
     try {
       this.charge.set(await this.service.cas(this.territoire || undefined, this.programme || undefined));
-      this.annonce.set(this.t('ecran.charges-de-cas.charge-de-cas-affichee'));
+      return true;
     } catch (erreur) {
       this.erreur.set(refusEnClair(erreur, this.t));
+      return false;
     }
   }
 
@@ -361,8 +369,8 @@ export class ChargesDeCasEcran {
         usager: historique.usager, intervenant: this.intervenant, role: this.role, debut: this.debut || null,
       }));
       this.notifications.succes(this.t('ecran.charges-de-cas.usager-attribue'));
+      await this.relireLaCharge();
       this.annonce.set(this.t('ecran.charges-de-cas.est-attribue-e', { historique: historique.nom, intervenant: this.intervenant }));
-      await this.charger();
     } catch (erreur) {
       this.erreurDAttribution.set(refusEnClair(erreur, this.t));
     }
@@ -374,8 +382,8 @@ export class ChargesDeCasEcran {
     try {
       this.historique.set(await this.service.terminer(cle, this.fins[cle] || null, this.motifs[cle] ?? ''));
       this.notifications.succes(this.t('ecran.charges-de-cas.attribution-terminee'));
+      await this.relireLaCharge();
       this.annonce.set(this.t('ecran.charges-de-cas.l-attribution-de-est-terminee', { intervenant: attribution.intervenant }));
-      await this.charger();
     } catch (erreur) {
       this.erreursDeFin.set({ ...this.erreursDeFin(), [cle]: refusEnClair(erreur, this.t) });
     }

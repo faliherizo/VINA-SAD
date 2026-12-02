@@ -209,7 +209,7 @@ describe('Charges de cas', () => {
     expect(service.attribuer).toHaveBeenCalledWith({ usager: 'u-1', intervenant: 'inf.tremblay', role: 'professionnel', debut: null });
     expect(succes).toHaveBeenCalledWith('Usager attribué.');
     expect(page().querySelector('[role="status"]')?.textContent)
-      .withContext('la relecture de la charge qui suit remplace l’annonce du geste').toBe('Charge de cas affichée.');
+      .withContext('la relecture de la charge ne couvre pas l’annonce du geste').toBe('Usager Fictif est attribué(e) à inf.tremblay.');
     expect(service.cas).toHaveBeenCalled();
 
     service.attribuer.and.rejectWith(new HttpErrorResponse({ status: 409, error: { detail: 'Un pivot est déjà attribué.' } }));
@@ -236,7 +236,7 @@ describe('Charges de cas', () => {
     expect(service.terminer).toHaveBeenCalledWith('at-1', '2026-12-01', 'Fin du suivi');
     expect(succes).toHaveBeenCalledWith('Attribution terminée.');
     expect(page().querySelector('[role="status"]')?.textContent)
-      .withContext('la relecture de la charge qui suit remplace l’annonce du geste').toBe('Charge de cas affichée.');
+      .withContext('la relecture de la charge ne couvre pas l’annonce du geste').toBe('L\'attribution de inf.roy est terminée.');
     expect(page().querySelector('#fin-at-1')).toBeNull();
   });
 });
