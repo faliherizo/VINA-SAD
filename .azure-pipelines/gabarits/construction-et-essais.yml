@@ -12,7 +12,10 @@ stages:
         pool:
           vmImage: ubuntu-latest
         steps:
+          # L'historique complet : les notes de livraison sont confrontées aux commits qu'elles nomment (FONC-S12,
+          # NotesDeLivraisonFidelesALHistoriqueTest). Un clone superficiel n'a que le dernier commit.
           - checkout: self
+            fetchDepth: 0
           - task: JavaToolInstaller@0
             inputs:
               versionSpec: "21"

@@ -18,6 +18,10 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+        with:
+          # L'historique complet : les notes de livraison sont confrontées aux commits qu'elles nomment (FONC-S12,
+          # NotesDeLivraisonFidelesALHistoriqueTest). Un clone superficiel n'a que le dernier commit, et l'essai échoue.
+          fetch-depth: 0
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
