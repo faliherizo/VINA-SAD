@@ -334,6 +334,10 @@ Chaque ligne ci-dessous a son entrée dans `../donnees/parcours-a-z-sections-01-
 | AZ-5.1-1 | 5.1 | web | pilote | Quart retiré d'une version en saisie |
 | AZ-5.6-1 | 5.6 | web | intervenant | Tâches filtrées par état |
 | AZ-5.10-1 | 5.10 | web | pilote | Charge de cas filtrée |
+| AZ-6.2-1 | 6.2 | web | pilote | Visite déplacée vers une autre route |
+| AZ-6.4-1 | 6.4 | 📱 | intervenant | Fiche sans consigne ni plan |
+| AZ-6.8-1 | 6.8 | 📱 | intervenant | Non réalisé : précision exigée hors ligne |
+| AZ-6.9-1 | 6.9 | 📱 | intervenant | Saisie refusée dite, sans perte |
 
 ---
 
