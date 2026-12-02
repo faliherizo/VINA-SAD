@@ -68,7 +68,7 @@ export const PARAMETRE_OCCURRENCE = 'occurrence';
       .bascule {
         display: flex;
         flex-wrap: wrap;
-        gap: var(--ts-espace-1);
+        gap: var(--ts-espace-2);
       }
 
       .bascule .ts-bouton[aria-pressed='true'] {

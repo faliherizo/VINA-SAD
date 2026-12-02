@@ -87,7 +87,11 @@ export function absencesParIntervenant(semaine: SemaineDEquipe): readonly Absenc
       min-height: var(--ts-cible-min);
     }
 
+    /* Des liens empilés de 44 px se touchaient : huit pixels les séparent (ADR-0146). */
     .gestes {
+      display: flex;
+      flex-direction: column;
+      gap: var(--ts-espace-2);
       list-style: none;
       margin: var(--ts-espace-3) 0 0;
       padding: var(--ts-espace-3) 0 0;

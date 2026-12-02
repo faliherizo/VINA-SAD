@@ -282,7 +282,8 @@ export const ECRANS: readonly Ecran[] = [
     nom: 'Demandes de services',
     compte: 'intervenant' as const,
     chemin: '/demandes',
-    pret: '.ligne',
+    // US-574 : la file des demandes est un tableau.
+    pret: '.ts-tableau',
     rangees: [],
     cibleMinimale: 44,
   },
@@ -327,7 +328,8 @@ export const ECRANS: readonly Ecran[] = [
     nom: 'Agenda',
     compte: 'intervenant' as const,
     chemin: '/agenda',
-    pret: '.jours',
+    // US-575 : la grille de l'agenda remplace la liste par jour.
+    pret: 'ts-grille-de-l-agenda',
     rangees: [],
     cibleMinimale: 44,
   },
@@ -412,7 +414,8 @@ export const ECRANS: readonly Ecran[] = [
     nom: 'Services rendus du pilotage',
     compte: 'pilote' as const,
     chemin: '/services-rendus',
-    pret: '.totaux',
+    // US-577 : la file des écarts et son panneau remplacent les totaux.
+    pret: '.file-et-panneau',
     rangees: [],
     cibleMinimale: 44,
   },
@@ -509,7 +512,8 @@ export const ECRANS: readonly Ecran[] = [
   {
     nom: 'Dossier de télésuivi',
     compte: 'intervenant' as const,
-    chemin: '/usagers/44444444-4444-4444-8444-444444444444',
+    // US-571 : le dossier de télésuivi est sous l'onglet « Notes et formulaires » de l'espace de l'usager.
+    chemin: '/usagers/44444444-4444-4444-8444-444444444444/notes-et-formulaires',
     pret: '.barre',
     rangees: [
       { conteneur: '.indicateurs', enfants: 'ts-tuile-indicateur' },
@@ -716,7 +720,8 @@ export const ECRANS: readonly Ecran[] = [
     // Devis 4.6, 4.7 : deux champs — texte rectifié et motif — remplacent l'invite du navigateur.
     nom: 'Dossier — dialogue de rectification d’une note',
     compte: 'intervenant' as const,
-    chemin: '/usagers/44444444-4444-4444-8444-444444444444',
+    // US-571 : le dossier de télésuivi est sous l'onglet « Notes et formulaires » de l'espace de l'usager.
+    chemin: '/usagers/44444444-4444-4444-8444-444444444444/notes-et-formulaires',
     pret: '.barre',
     ouvrir: async (page) => {
       await page.getByRole('button', { name: /Rectifier/ }).first().click();
@@ -728,7 +733,8 @@ export const ECRANS: readonly Ecran[] = [
     // Devis 4.6 (ADR-0039) : l'addenda complète la note sans la rectifier.
     nom: 'Dossier — dialogue d’addenda d’une note',
     compte: 'intervenant' as const,
-    chemin: '/usagers/44444444-4444-4444-8444-444444444444',
+    // US-571 : le dossier de télésuivi est sous l'onglet « Notes et formulaires » de l'espace de l'usager.
+    chemin: '/usagers/44444444-4444-4444-8444-444444444444/notes-et-formulaires',
     pret: '.barre',
     ouvrir: async (page) => {
       await page.getByRole('button', { name: /Ajouter un addenda/ }).first().click();
@@ -740,7 +746,8 @@ export const ECRANS: readonly Ecran[] = [
     // Devis 4.3 à 4.5, 4.9 (lot A3, ADR-0032) : saisie progressive préremplie, sections, groupe répétable.
     nom: 'Dossier — saisie progressive d’un formulaire enrichi',
     compte: 'intervenant' as const,
-    chemin: '/usagers/44444444-4444-4444-8444-444444444444',
+    // US-571 : le dossier de télésuivi est sous l'onglet « Notes et formulaires » de l'espace de l'usager.
+    chemin: '/usagers/44444444-4444-4444-8444-444444444444/notes-et-formulaires',
     pret: '.barre',
     ouvrir: async (page) => {
       const section = page.getByRole('region', { name: 'Formulaires cliniques' });
