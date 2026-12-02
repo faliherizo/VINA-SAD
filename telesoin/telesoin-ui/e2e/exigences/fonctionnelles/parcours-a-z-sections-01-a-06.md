@@ -324,6 +324,12 @@ Chaque ligne ci-dessous a son entrée dans `../donnees/parcours-a-z-sections-01-
 | AZ-2.2-5 | 2.2 | web | intervenant | Annuler une saisie en double (motif exigé) |
 | AZ-2.4-1 | 2.4 | web | intervenant | Retirer une orientation (motif exigé) |
 | AZ-2.5-1 | 2.5 | web | intervenant, pilote | Inscrire en liste depuis la demande; doublon refusé |
+| AZ-3.2-1 | 3.2 | web | intervenant | Personne-ressource et identifiant source ajoutés |
+| AZ-3.2-2 | 3.2 | web | intervenant | Personne-ressource retirée |
+| AZ-3.3-1 | 3.3 | web | intervenant | Recherche par NAM |
+| AZ-3.3-2 | 3.3 | web | intervenant | Recherche par prénom et date de naissance |
+| AZ-3.3-3 | 3.3 | web | intervenant | Recherche par identifiant source |
+| AZ-3.6-1 | 3.6 | web | intervenant | Chronologie filtrée par auteur |
 
 ---
 
