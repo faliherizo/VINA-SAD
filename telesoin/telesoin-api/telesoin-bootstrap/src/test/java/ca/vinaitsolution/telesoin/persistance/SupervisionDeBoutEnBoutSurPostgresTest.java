@@ -23,6 +23,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.images.builder.Transferable;
@@ -52,6 +54,11 @@ class SupervisionDeBoutEnBoutSurPostgresTest extends SurPostgresReel {
 
     @LocalServerPort private int port;
     @Autowired private SourceDIncidents source;
+
+    @DynamicPropertySource
+    static void ecouteJoignableDAlertmanager(DynamicPropertyRegistry registre) {
+        EcouteJoignableDesConteneurs.inscrire(registre);
+    }
 
     @AfterAll
     static void arreter() {
