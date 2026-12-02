@@ -429,7 +429,9 @@ class DestructionApplicationTest {
         @Test
         @DisplayName("DYN-05 : l'attestation date l'exécution au fuseau de l'établissement, même après l'effacement de ses paramètres")
         void attestationAuFuseauDeLEtablissement() {
-            fuseauDeLAbitibi = ZoneId.of("America/Vancouver");
+            // Un fuseau aux règles stables : celles de Vancouver changent (heure avancée permanente en Colombie-Britannique),
+            // et l'heure attendue dépendait de la version de la base des fuseaux de la JVM.
+            fuseauDeLAbitibi = ZoneId.of("America/Halifax");
             UUID instruction = detruire.consigner(EXPLOITATION, "SQ-AT", finDeContrat(LocalDate.of(2026, 11, 1))).identifiant();
             detruire.executer(EXPLOITATION, "SQ-AT", instruction);
             // La destruction de fin de contrat efface le fuseau fixé : l'établissement retombe sur celui de la plateforme.
@@ -437,9 +439,9 @@ class DestructionApplicationTest {
 
             List<String> execution = detruire.attestation(EXPLOITATION, "SQ-AT", instruction).rubriques().get(1).lignes();
 
-            // 15:00 UTC, 7 h à Vancouver; l'abréviation du fuseau suit la langue de la JVM.
-            assertThat(String.join("\n", execution)).contains("Début : 2026-11-17 07:00:00", "Fin : 2026-11-17 07:00:00");
-            assertThat(registre.journaux.get(instruction).fuseau()).isEqualTo(ZoneId.of("America/Vancouver"));
+            // 15:00 UTC, 11 h à Halifax (heure normale de l'Atlantique); l'abréviation du fuseau suit la langue de la JVM.
+            assertThat(String.join("\n", execution)).contains("Début : 2026-11-17 11:00:00", "Fin : 2026-11-17 11:00:00");
+            assertThat(registre.journaux.get(instruction).fuseau()).isEqualTo(ZoneId.of("America/Halifax"));
         }
 
         @Test
