@@ -110,8 +110,14 @@ const ECRANS_D_UN_OBJET: readonly RegExp[] = [/^\/agenda\/occurrences\/[^/]+\/se
  *
  * <p>US-574 : les listes d'attente sont devenues une vue de la page Demandes; rattachées à « /demandes » par leur
  * préfixe, elles s'ouvriraient sous la permission de la file au lieu de la leur (`demandes.listes-d-attente.consulter`).
+ * US-577 : de même, le suivi des interventions et les factures des prestataires, devenus des vues de la page Services
+ * rendus, gardent l'entrée et la permission qui étaient les leurs.
  */
-const ADRESSES_DEPLACEES: ReadonlyMap<string, string> = new Map([['/demandes/listes-d-attente', '/listes-d-attente']]);
+const ADRESSES_DEPLACEES: ReadonlyMap<string, string> = new Map([
+  ['/demandes/listes-d-attente', '/listes-d-attente'],
+  ['/services-rendus/suivi-des-interventions', '/suivi-des-interventions'],
+  ['/services-rendus/factures-des-prestataires', '/factures-des-prestataires'],
+]);
 
 /**
  * Entrée du plan qui couvre une adresse : la plus longue dont l'adresse est le chemin ou un

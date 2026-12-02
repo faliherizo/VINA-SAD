@@ -420,3 +420,68 @@ l'intégration de la refonte qui en découle.
      et des charges un panneau qui lit la semaine et les changements de situation — les doublures qui comptent les
      requêtes de ces écrans (`horaires-et-disponibilites.spec.ts`, `charges.spec.ts`, `continuite.spec.ts`,
      `interfaces.spec.ts`) sont à revoir. Nouveau cas : `horaires-charges-et-routes.cas.md` (spec écrite, non lancée).
+
+10. **Services rendus et conciliation (US-577, 2026-12-02).**
+   - *Raccordement* : aucun ajout d'API; la page reste à `/services-rendus` (rubrique « Services rendus » existante, aucune
+     rubrique ni entrée de rail ajoutée) et réunit les écrans existants plutôt que de les réécrire : la file des
+     écarts (`GET /api/services-rendus/ecarts`), le service rendu d'une occurrence (`ts-occurrence-a-rendre`, avec
+     ses appels et consultations), les corrections (`GET /api/services-rendus/corrections`, décision), le suivi des
+     interventions (`ts-suivi-des-interventions`) et les factures des prestataires (`ts-factures-des-prestataires`).
+   - *Vues (E12 ③)* : quatre liens de navigation à leur adresse, `aria-current="page"` — « File des écarts »
+     (`/services-rendus`), « Corrections à approuver (n) » (`/services-rendus/corrections`), « Suivi des
+     interventions » (`/services-rendus/suivi-des-interventions`), « Factures des prestataires »
+     (`/services-rendus/factures-des-prestataires`) —, chacune offerte sous la permission de son geste au serveur
+     (`services-rendus.corrections.approuver`, `services-rendus.interventions.suivre`,
+     `facturation.factures.rapprocher`); la file reste offerte à qui ouvre la page. Le suivi et les factures,
+     intégrés (`integree`), laissent le titre de page à la page. Option écartée : le `tablist` à flèches, comme aux
+     notes 2 et 7. Les corrections ne sont lues que par qui peut les trancher.
+   - *File des écarts (E12 ④ ⑤)* : `ts-file-des-ecarts`. Filtres « Du », « Au », « Équipe », « Afficher »; la phrase
+     « Du … au … : n occurrence(s) en écart sur m rapprochée(s)… » dans un `role="status"` (« Lecture de la file des
+     écarts… » pendant la lecture). Tableau légendé « Occurrences en écart du … au … », six en-têtes `scope="col"` —
+     Quand, Usager et service, Planifié (« équipe : intervenants » ou « à assigner »), Rendu (statut en vigueur ou
+     « Non confirmé »), Facturé (chaque ligne de facture et ses écarts, ou « Non facturé »), Écart (chaque nature dite
+     par le serveur, en liste). Chaque rangée tient le bouton « Voir l'occurrence du {jour heure} »; la rangée choisie
+     porte `aria-current="true"` et un contour de 3 px. Le facturé sans occurrence planifiée suit, en second tableau
+     nommé par son `h3`. Le tableau devient des cartes quand *sa colonne* est étroite (requête de conteneur,
+     47,9375 rem) : sous 1024 px comme à côté du panneau à 1280 px, rien ne défile à l'horizontale. Option écartée :
+     la requête de média seule (US-574) — à 1280 px, panneau ouvert, la colonne du tableau tombe sous 800 px et six
+     colonnes y auraient débordé.
+   - *Occurrence choisie (E12 ⑥)* : panneau dans le flux, à côté de la file à partir de 80 rem (3 fr / 2 fr),
+     dessous en deçà; jamais par-dessus. Son `h2` « Occurrence choisie » reçoit le focus à l'ouverture; « Ouvrir
+     l'occurrence dans l'agenda » (`/agenda?occurrence=`, note 8) et « Fermer » (nom « Fermer l'occurrence et revenir
+     à la file des écarts »), qui rend le focus au bouton de la rangée d'origine, ou au `h1` si elle n'est plus dans
+     la file. Le contenu est l'écran « Service rendu » existant, intégré (`integree` : ni en-tête de page ni « Retour
+     à l'agenda »), qui signale chaque geste réussi (`modifiee`) : la file et les corrections se relisent. L'adresse
+     porte l'occurrence (`/services-rendus?occurrence=<id>`, `replaceUrl`) : un lien gardé et « Voir l'occurrence » d'une
+     correction rouvrent le panneau. L'écran seul `/agenda/occurrences/:occurrence/service-rendu` demeure — il est
+     ouvert à l'intervenante et au partenaire (critères 7.6, 8.5), à qui la page Services rendus ne l'est pas.
+     Options écartées : rediriger l'écran seul vers la page — l'intervenante et le partenaire n'y ont pas accès; le
+     panneau en page à part sous 1024 px — l'adresse nomme déjà l'occurrence, et le panneau sous la file ne recouvre
+     rien. Les sections « Autorisé » (demande ou plan en vigueur, heures CES/AAD) et la tolérance de l'établissement,
+     que la maquette place dans le panneau, ne sont pas inventées : la vue de l'occurrence ne les porte pas, et la
+     story n'ajoute pas d'API. Elles attendent que la vue les rende.
+   - *Corrections à approuver* : `ts-corrections-a-approuver`, la liste existante dans le flux; « Refuser » sans motif
+     ne part plus au serveur : alerte « Écrivez le motif du refus : il est exigé pour refuser une correction. »,
+     champ `aria-invalid` relié à l'alerte, focus porté sur lui. Une décision est annoncée par la page
+     (`role="status"`), et le nombre de la vue se relit.
+   - *Formats de factures (Q-E12-1)* : non tranchée. « Formats des factures » reste à `/formats-de-factures`, entrée du
+     rail et de la rubrique, hors de la page; l'aide de la vue « Factures des prestataires » le dit. La maquette en
+     fait un sous-écran de l'onglet des factures : à décider, avec E15.
+   - *Onglet « Services » de l'espace usager* : inchangé; il renvoie toujours à la page. Option écartée : la file
+     filtrée sur l'usager — le point d'entrée des écarts ne filtre pas par usager et ne rend que son nom; filtrer par
+     nom au navigateur confondrait les homonymes et ne verrait que 31 jours. Il faudrait un paramètre `usager` à
+     `GET /api/services-rendus/ecarts`, hors du périmètre de la story.
+   - *Adresses* : `/suivi-des-interventions` et `/factures-des-prestataires` renvoient aux vues (redirection du
+     routeur) et restent les entrées du plan de navigation et de l'aide jusqu'à la fin de la refonte;
+     `ADRESSES_DEPLACEES` les y rattache, pour que la garde, l'aide et le rail décident sous leur permission propre,
+     non sous celle de la file. Titre de page « Corrections à approuver » ajouté; les vues sont déclarées traduites
+     (`ECRANS_TRADUITS`).
+   - *Aide* : écran « /services-rendus » (fr, en) — quatre vues, tableau, « L'occurrence choisie », motif exigé —, le
+     parcours « Ouvrir une occurrence », et une phrase aux écrans du suivi et des factures; guide du formateur
+     régénéré.
+   - *Conséquence* : les scénarios e2e qui lisaient la file et les corrections en listes (« Occurrences en écart »,
+     « Facturé pour l'occurrence du … », « Corrections à approuver » au-dessus de la file, « Ouvrir l'occurrence du
+     … », `.totaux`) ou le `h1` de `/suivi-des-interventions` et `/factures-des-prestataires` sont repris à la passe
+     finale : `services-rendus.spec.ts`, `suivi-des-interventions.spec.ts`, `factures-des-prestataires.spec.ts`,
+     `librairie/ecrans-de-la-navigation.ts` (prêt `.totaux`, `/suivi-des-interventions` redirigée), essais
+     d'exigence 7.x et 9.1 (`exigences/donnees/fonctionnelles-sections-07-a-12.json`, `exigences-du-devis.json`).

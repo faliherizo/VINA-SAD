@@ -73,6 +73,14 @@ describe('Factures des prestataires', () => {
     http.verify();
   });
 
+  it('seule, porte son titre de page; en vue de la page Services rendus (US-577), le laisse à la page', () => {
+    expect(racine().querySelector('h1')!.textContent).toContain('Factures des prestataires');
+    fixture.componentRef.setInput('integree', true);
+    fixture.detectChanges();
+    expect(racine().querySelector('h1')).toBeNull();
+    expect(racine().querySelector('#titre-prestataire')).not.toBeNull();
+  });
+
   it('une grille mise en vigueur fait relire les tarifs (US-469)', async () => {
     await choisirLePartenaire();
     const grille = fixture.debugElement.query((element) => element.name === 'ts-grille-tarifaire');

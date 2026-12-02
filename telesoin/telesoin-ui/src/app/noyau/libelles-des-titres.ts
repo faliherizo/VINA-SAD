@@ -40,6 +40,7 @@ export const LIBELLES_DES_TITRES = {
   'titre.mandats-des-partenaires': 'Mandats des partenaires',
   'titre.portail-partenaire': 'Portail partenaire',
   'titre.services-rendus': 'Services rendus',
+  'titre.corrections-a-approuver': 'Corrections à approuver',
   'titre.suivi-des-interventions': 'Suivi des interventions',
   'titre.charge-de-travail': 'Charge de travail',
   'titre.charges-de-cas': 'Charges de cas',

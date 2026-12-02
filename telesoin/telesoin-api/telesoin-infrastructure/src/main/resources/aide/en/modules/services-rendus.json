@@ -3,16 +3,20 @@
     {
       "surface": "WEB",
       "chemin": "/services-rendus",
-      "titre": "Services rendered: gaps and corrections to approve",
+      "titre": "Services rendered: gaps, corrections, tracking and invoices",
       "pourQui": "Clinical manager",
       "etapes": [
         {
           "titre": "What the screen is for",
-          "texte": "For each planned intervention of your teams, it reconciles what was authorized (the service request or the intervention plan it stems from), what was planned and what was rendered, and lists the occurrences where the three do not match. It also brings together the corrections to services rendered that are awaiting your approval."
+          "texte": "For each planned intervention of your teams, it reconciles what was authorized (the service request or the intervention plan it stems from), what was planned, what was rendered and what was billed, and lists the occurrences where they do not match. The page brings together four views, each at its own address, in the bar under the title: “Gap queue”, “Corrections to approve (n)”, “Intervention tracking” and “Provider invoices”. A view is offered only to those allowed to open it; the former addresses “/suivi-des-interventions” and “/factures-des-prestataires” lead to the corresponding views."
         },
         {
           "titre": "Read the gap queue",
-          "texte": "Choose the period (31 days at most) and, if needed, a team, then “Show”. Each occurrence with a gap states which gaps, in words: no authorization (no request or plan in effect authorizes it), service outside what the request authorizes, past occurrence whose service has not been confirmed, service not fully delivered, service rendered different from the planned service, duration rendered different from the planned duration beyond the establishment's tolerance. “Open the occurrence” leads to its service rendered."
+          "texte": "Choose the period (31 days at most) and, if needed, a team, then “Show”. The sentence under the filters says how many occurrences have gaps out of how many were reconciled. For each occurrence, the table gives: when, the patient and the service, the team and the planned workers, the rendered status (“Not confirmed” if there is none), the billed lines, and each gap in words: no authorization (no request or plan in effect authorizes it), service outside what the request authorizes, past occurrence whose service has not been confirmed, service not fully delivered, service rendered different from the planned service, duration rendered different from the planned duration beyond the establishment's tolerance, billed with a gap. On a narrow screen, each row becomes a card."
+        },
+        {
+          "titre": "The selected occurrence",
+          "texte": "“See the occurrence of …” opens the occurrence's panel, next to the table on a large screen or below it on a narrow one: what was planned, its gaps, the service rendered and each of its versions. Nothing is displayed over the queue. If nothing is confirmed, the “Confirm the service” form is open there; otherwise, “Propose a correction”. The address names the occurrence (“?occurrence=”): a saved link reopens it. “Open the occurrence in the calendar” leads to its day; “Close” returns to the button of its row. After a confirmation or a correction, the queue and the corrections are read again."
         },
         {
           "titre": "The billed service",
@@ -20,7 +24,7 @@
         },
         {
           "titre": "Approve or refuse a correction",
-          "texte": "Each correction shows the version in force and the proposed version, its author and its reason. “Approve” makes the correction take effect; “Refuse” requires a reason, and the refused correction remains on file. You never decide on your own correction: another person with permission to approve decides on it. Each decision is logged."
+          "texte": "The “Corrections to approve” view shows, for each correction, the version in force and the proposed version, its author and its reason, and “See the occurrence of …”, which opens its panel in the queue. “Approve” makes the correction take effect; “Refuse” requires a reason — without one, the field says so and receives the cursor —, and the refused correction remains on file. You never decide on your own correction: another person with permission to approve decides on it. Each decision is logged."
         },
         {
           "titre": "Establishment rules",
@@ -36,7 +40,7 @@
       "etapes": [
         {
           "titre": "What the screen is for",
-          "texte": "For a team within your scope and a period, it shows each planned intervention with its status: planned, unassigned, delivered, partially delivered, not delivered, refused, postponed, cancelled, suspended with the patient's services, or replaced. A count gives the number of interventions in each status, zero included."
+          "texte": "For a team within your scope and a period, it shows each planned intervention with its status: planned, unassigned, delivered, partially delivered, not delivered, refused, postponed, cancelled, suspended with the patient's services, or replaced. A count gives the number of interventions in each status, zero included. It is a view of the “Services rendered” page, next to the gap queue and the corrections to approve."
         },
         {
           "titre": "Where the status comes from",
@@ -68,7 +72,7 @@
       "etapes": [
         {
           "titre": "Open an occurrence",
-          "texte": "In the calendar, “Service rendered” under an intervention opens what was planned (time, patient, team, service, place, duration, workers), the service rendered and all its versions, and the occurrence's gaps."
+          "texte": "In the calendar, “Service rendered” in an intervention's panel opens what was planned (time, patient, team, service, place, duration, workers), the service rendered and all its versions, and the occurrence's gaps. Coordination also opens it from the “Services rendered” page, through “See the occurrence of …” in the gap queue: the same content is displayed there as a panel, next to the queue."
         },
         {
           "titre": "Choose the confirmation mechanism",

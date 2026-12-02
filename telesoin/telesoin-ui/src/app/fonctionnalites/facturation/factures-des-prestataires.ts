@@ -1,5 +1,5 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
@@ -72,7 +72,9 @@ export function enDollars(cents: number | null | undefined): string {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [GrilleTarifaire],
   template: `
-    <h1>{{ t('ecran.factures-des-prestataires.factures-des-prestataires') }}</h1>
+    @if (!integree()) {
+      <h1>{{ t('ecran.factures-des-prestataires.factures-des-prestataires') }}</h1>
+    }
     <p class="introduction">
       {{ t('ecran.factures-des-prestataires.chaque-ligne-facturee-est-rapprochee') }}
     </p>
@@ -280,6 +282,9 @@ export class FacturesDesPrestataires implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly partenairesService = inject(ServicePartenaires);
   private readonly notifications = inject(Notifications);
+
+  /** Vue de la page Services rendus (US-577) : le titre de page est celui de la page qui l'héberge. */
+  readonly integree = input(false);
 
   protected readonly t = libellesDeLEcran({ ...LIBELLES_DES_FACTURES_DES_PRESTATAIRES, ...LIBELLES_FACTURES_DES_PRESTATAIRES });
   protected readonly partenaires = signal<readonly Partenaire[]>([]);

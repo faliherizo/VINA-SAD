@@ -1,0 +1,45 @@
+{
+  "_description": "US-577 (ADR-0181, note 10; maquette E12) : la page Services rendus refondue sur la doublure des services rendus (librairie/services-rendus-simules.ts), période par défaut du 18 au 24 novembre 2026. La visite passée du 20 novembre, sans autorisation, a été confirmée « non réalisée » puis corrigée par l'intervenante : la correction attend le pilotage. Données fictives.",
+  "largeurs": [
+    { "nom": "téléphone", "largeur": 390, "hauteur": 844 },
+    { "nom": "tablette", "largeur": 768, "hauteur": 1024 },
+    { "nom": "portable", "largeur": 1280, "hauteur": 800 },
+    { "nom": "grand écran", "largeur": 1680, "hauteur": 1050 }
+  ],
+  "titre": "Services rendus",
+  "vues": ["File des écarts", "Corrections à approuver (1)", "Suivi des interventions", "Factures des prestataires"],
+  "adresses": [
+    "/services-rendus",
+    "/services-rendus/corrections",
+    "/services-rendus/suivi-des-interventions",
+    "/services-rendus/factures-des-prestataires"
+  ],
+  "entetes": ["Quand", "Usager et service", "Planifié", "Rendu", "Facturé", "Écart"],
+  "totaux": "Du 2026-11-18 au 2026-11-24 : 1 occurrence(s) en écart sur 3 rapprochée(s)",
+  "legende": "Occurrences en écart du 2026-11-18 au 2026-11-24",
+  "visitePassee": {
+    "occurrence": "e3100000-0000-4000-8000-000000000003",
+    "bouton": "Voir l'occurrence du 2026-11-20 10:00",
+    "usagerEtService": "Boucher, Sophie · Soins infirmiers",
+    "planifie": "Soutien à domicile Est : inf.tremblay",
+    "rendu": "Non réalisé",
+    "facture": "Facture F-2026-11 de EÉSAD de la Côte, ligne 1 : Quantité facturée au-delà de la quantité réalisée",
+    "ecarts": [
+      "Sans autorisation : aucune demande ni aucun plan en vigueur ne l'autorise",
+      "Service qui n'a pas été entièrement réalisé"
+    ]
+  },
+  "factureSansOccurrence": "Facture F-2026-11 de EÉSAD de la Côte, ligne 2 : Aucun service réalisé pour cet usager, ce service et ce jour",
+  "panneau": "Occurrence choisie",
+  "fermer": "Fermer l'occurrence et revenir à la file des écarts",
+  "ouvrirDansLAgenda": "Ouvrir l'occurrence dans l'agenda",
+  "correction": {
+    "trancher": "Trancher la correction du 2026-11-20",
+    "motifDuRefus": "Les heures ne figurent pas sur la feuille de route.",
+    "motifExige": "Écrivez le motif du refus : il est exigé pour refuser une correction."
+  },
+  "anciennesAdresses": {
+    "/suivi-des-interventions": "/services-rendus/suivi-des-interventions",
+    "/factures-des-prestataires": "/services-rendus/factures-des-prestataires"
+  }
+}
