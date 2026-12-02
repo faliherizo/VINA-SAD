@@ -1,0 +1,33 @@
+{
+  "_description": "US-578 (ADR-0181, note 11; maquette E13) : la page « Partenaires » côté établissement et le portail partenaire, sur la doublure des partenaires. Données fictives.",
+  "largeurs": [
+    { "nom": "téléphone", "largeur": 390, "hauteur": 844 },
+    { "nom": "tablette", "largeur": 768, "hauteur": 1024 },
+    { "nom": "portable", "largeur": 1280, "hauteur": 800 },
+    { "nom": "grand écran", "largeur": 1680, "hauteur": 1050 }
+  ],
+  "etablissement": {
+    "navigation": "Vues de la page Partenaires",
+    "liens": ["Répertoire", "Mandats en cours"],
+    "titres": { "repertoire": "Répertoire des partenaires", "mandats": "Mandats des partenaires" },
+    "liste": "Partenaires du répertoire",
+    "partenaire": "EÉSAD de la Côte",
+    "usager": "Tremblay, Louise",
+    "sousTitres": ["Pièces déposées par le partenaire", "Services rendus hors plan"],
+    "ecrire": "Écrire à EÉSAD de la Côte"
+  },
+  "portail": {
+    "titre": "Portail partenaire — EÉSAD de la Côte",
+    "portee": "Votre accès ouvre :",
+    "navigation": "Sections du portail",
+    "liens": [
+      "Avis", "Demandes orientées", "Mes mandats", "Visites à confirmer", "Plans partagés", "Mes disponibilités",
+      "Documents partagés", "Échanges"
+    ],
+    "liensRestreints": ["Avis", "Demandes orientées", "Mes mandats", "Échanges"],
+    "avis": { "titre": "Avis — les actions requises d’abord", "liste": "Avis du portail", "etats": ["Action requise", "Information"] },
+    "voirLaDemande": "Voir la demande de Gagnon, Paul",
+    "voirLeMandat": "Voir le mandat de Tremblay, Louise",
+    "mandats": "Mes mandats"
+  }
+}
