@@ -14,7 +14,7 @@
     {"id": "8.5", "statut": "partielle", "titre": "Confirmation et signalements par le partenaire"},
     {"id": "8.6", "statut": "implementee", "titre": "Notifications aux partenaires"},
     {"id": "9.1", "statut": "partielle", "titre": "Facturation concordante"},
-    {"id": "10.1", "statut": "implementee", "titre": "Communications protégées"},
+    {"id": "10.1", "statut": "partielle", "titre": "Communications protégées"},
     {"id": "11.1", "statut": "implementee", "titre": "Extraction de rapports"},
     {"id": "11.2", "statut": "implementee", "titre": "Filtrer, trier, vues, détail"},
     {"id": "11.3", "statut": "partielle", "titre": "Dictionnaire de données"},
