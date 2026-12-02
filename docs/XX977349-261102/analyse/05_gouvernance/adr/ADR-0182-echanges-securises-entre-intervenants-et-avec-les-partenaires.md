@@ -1,6 +1,6 @@
 # ADR-0182 — Échanges sécurisés entre intervenants et avec les partenaires : discussions de groupe et à deux, pièces, appels
 
-- **Statut** : Accepté (2026-12-01); réalisation : US-581.
+- **Statut** : Accepté (2026-12-01); **réalisé** par US-581 (2026-12-01), à vérifier à la passe finale — écarts ci-dessous.
 - **Date** : 2026-12-01
 - **Exigences** : Devis 10.1, 8.4, 8.6; addenda 1, **Q35** (« les communications sécurisées entre intervenants, et entre
   intervenants et partenaires, doivent être soutenues; Teams n'est pas imposé »)
@@ -57,3 +57,48 @@ personnes connaissent des messageries grand public (groupes, discussions, appels
 - Q35 passe de ✅ (à tort) à 🛠️ jusqu'à US-581, puis ✅.
 - La messagerie avec l'usager reste telle quelle (non exigée, Q35; module retirable, ADR-0167).
 - Ce qui reste externe : aucun; la téléphonie publique n'est pas visée.
+
+## Réalisation (US-581, 2026-12-01)
+
+- **Domaine** (`domain/communication/echanges`, sous-paquet du module « communication » : il s'active et se retire
+  avec lui, sans se mêler au fil de l'usager) : `Fil` (natures `EQUIPE`, `TRANSVERSE`, `A_DEUX`; participations
+  datées; `dansLaPortee`; gestion par les modérateurs, dernier modérateur gardé; `filADeux`; archivage), `Adresse`,
+  `MessageDEchange` (versions, suppression qui garde la place), `Reaction` (fermée), `LectureDesEchanges`
+  (réactions, acheminement reçu/lu, non-lus, aperçu, recherche), `PieceDEchange` et `FormatDePiece` (reconnu au
+  contenu), `AppelDeFil` (invités, présents, fin par le dernier, manqué, sonnerie expirée — instant en paramètre);
+  ports `DepotEchanges`, `DepotAppelsDeFil`, `EntrepotDesPiecesDEchange`, `PartenairesDesEchanges`;
+  `EmetteurJetonMedia.emettrePourLaSalle` (jeton LiveKit court, relais TURN).
+- **Application** (`application/communication/echanges`) : `ConsulterLesEchanges`, `EchangerDansUnFil`,
+  `GererLesGroupesDEchange`, `AppelerDansUnFil`; refus par défaut (`AccesAuxEchanges`) : permission
+  `communication.echanges.participer` (intervenant, pilotage, inscription), `communication.echanges.animer`
+  (pilotage) pour créer un groupe; une personne d'un partenaire n'entre qu'avec son portail
+  (`partenaires.portail.utiliser`) et un rattachement actif à un partenaire actif, et ne connaît que ses groupes
+  transverses. Un fil inconnu est **introuvable** (404). Dix actes journalisés (`CONSULTER_LES_ECHANGES` …
+  `REPONDRE_A_UN_APPEL_DE_FIL`), précisés par le fil, le message ou l'appel, jamais par le texte.
+- **Infrastructure** : `DepotEchangesJdbc`, `DepotAppelsDeFilJdbc`, `EchangesController` (`/api/echanges/**`, 22
+  opérations); adaptateurs de composition `PartenairesPourLesEchanges` (répertoire, ADR-0047) et
+  `PiecesDEchangeALEntrepot` (entrepôt des documents, chiffré par établissement, ADR-0061, ADR-0161); Liquibase
+  **224** : douze tables commentées colonne par colonne, cloisonnées (RLS), dix en ajout seul
+  (`echanges_en_ajout_seul`), effacées avec l'établissement à la fin du contrat, exportées avec lui.
+- **Interface** : écran `/echanges` et `/echanges/:fil` (E16) — colonne des discussions par nature, recherche,
+  non-lus écrits, appels entrants; fil (`role="log"`), réponses et réponses privées, « modifié », « supprimé par … »,
+  réactions en mots (`aria-pressed`), pièces; rédaction; appel (voix ou vidéo) par la même salle média; gestion d'un
+  groupe transverse dans le flux. Sous 1024 px, un volet à la fois. Lien depuis le portail partenaire.
+
+### Écarts et précisions
+
+1. **Appel à deux entre collègues** : `SessionAppel` est rattachée à un usager (elle se journalise au dossier); l'appel
+   à deux entre intervenants est donc un `AppelDeFil` lancé depuis le fil à deux, avec les mêmes règles que l'appel
+   de groupe et le même relais média. Rien ne change pour les appels avec l'usager.
+2. **Temps réel** : les nouveaux messages et les appels entrants arrivent par relevé (15 s, en arrière-plan), non par
+   la voie STOMP, qui s'abonne au fil d'un usager; annoncés poliment (`role="log"`, `role="status"`).
+3. **Groupe d'équipe** : ses membres sont ceux de l'équipe active, à chaque lecture; ils lisent tout le fil (la
+   continuité d'une équipe n'est pas datée). Le groupe s'ouvre à sa première lecture par un membre.
+4. **Partenaire** : l'admission dans un groupe transverse est l'invitation explicite d'un modérateur (à un compte
+   rattaché, partenaire actif); elle n'est pas, en plus, une fonction des règles du type (ADR-0141). Un partenaire ne
+   modère pas, n'ouvre ni fil à deux ni annuaire.
+5. **Pièces** : stockées sous le préfixe de l'établissement, dans un dossier réservé de l'entrepôt des documents;
+   formats PDF, PNG, JPEG, texte; 10 Mio et 5 pièces par message. Le refus d'une pièce infectée est éprouvé par
+   l'application (antivirus simulé) et, pour l'analyseur réel, par l'essai ClamAV des pièces jointes (même contrôle).
+6. **Conservation réglable** : les échanges se conservent avec l'établissement; une catégorie de conservation propre
+   (épuration par délai) n'est pas encore branchée — à décider avec le calendrier de conservation (ADR-0036).
