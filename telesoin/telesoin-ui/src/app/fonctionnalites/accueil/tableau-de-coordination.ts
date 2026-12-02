@@ -210,7 +210,7 @@ const NON_ASSIGNEE = 'NON_ASSIGNEE';
                       <strong>{{ raisonEnMots(anomalie) }} </strong>
                       <span class="meta">{{ momentDe(anomalie) }}@if (anomalie.intervenant) { · {{ anomalie.intervenant }}}@if (anomalie.raison) { · {{ anomalie.raison }}}</span>
                     </span>
-                    <a class="ts-bouton regler" routerLink="/agenda">
+                    <a class="ts-bouton regler" routerLink="/agenda" [queryParams]="{ occurrence: anomalie.occurrence }">
                       {{ t('ecran.tableau-de-coordination.regler') }}<span class="ts-lecteur-ecran"> {{ t('ecran.tableau-de-coordination.regler-l-anomalie', { moment: momentDe(anomalie) }) }}</span>
                     </a>
                   </li>

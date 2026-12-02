@@ -438,6 +438,7 @@ GET,/api/planification/intervenants/{intervenant}/occurrences-a-remplacer,lectur
 POST,/api/planification/interventions,ecriture,SLO-4,planification,creation
 GET,/api/planification/mes-avis-d-affectation,lecture,SLO-3,mes-avis-d-affectation,identifiants-recenses
 POST,/api/planification/mes-avis-d-affectation/{identifiant}/prise-de-connaissance,ecriture,SLO-4,mes-avis-d-affectation,cible-inexistante
+GET,/api/planification/occurrences/{occurrence},lecture,SLO-3,occurrence-de-l-agenda,identifiants-recenses
 POST,/api/planification/occurrences/{occurrence}/annulation,ecriture,SLO-4,planification,cible-inexistante
 POST,/api/planification/occurrences/{occurrence}/assignation,ecriture,SLO-4,planification,cible-inexistante
 POST,/api/planification/occurrences/{occurrence}/deplacement,ecriture,SLO-4,planification,cible-inexistante

@@ -7,6 +7,7 @@ import { Choix } from '../organisation/service-organisation';
 import { ConsigneSignalee } from '../../partage/consignes-signalees';
 import { Traduction, livre } from '../../noyau/libelles';
 import { LIBELLES_SERVICE_PLANIFICATION } from './libelles-service-planification';
+import type { VueAnomalies } from './anomalies-de-planification';
 
 /** Référentiels de la planification (ADR-0040), administrés à l'écran Référentiels. */
 export const MODE_D_INTERVENTION = 'mode-d-intervention';
@@ -179,6 +180,23 @@ export class ServicePlanification {
     return firstValueFrom(
       this.http.get<Agenda>(urlApi(`/api/planification/equipes/${encodeURIComponent(equipe)}/agenda`), { params }),
     );
+  }
+
+  /**
+   * Une occurrence par son identifiant, telle que l'agenda la montre (US-575, Q-E01-2) : l'agenda s'ouvre sur elle
+   * depuis son adresse. Introuvable (404) hors de la portée de la personne.
+   */
+  occurrence(identifiant: string): Promise<Occurrence> {
+    return firstValueFrom(this.http.get<Occurrence>(
+      urlApi(`/api/planification/occurrences/${encodeURIComponent(identifiant)}`),
+    ));
+  }
+
+  /** Les anomalies de planification d'une équipe sur les sept jours à venir (critère 6.7, ADR-0072). */
+  anomalies(equipe: string): Promise<VueAnomalies> {
+    return firstValueFrom(this.http.get<VueAnomalies>(
+      urlApi(`/api/planification/equipes/${encodeURIComponent(equipe)}/anomalies`),
+    ));
   }
 
   equipes(): Promise<EquipeDePlanification[]> {

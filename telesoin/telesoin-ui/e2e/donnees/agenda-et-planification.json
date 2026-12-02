@@ -1,0 +1,86 @@
+{
+  "_description": "US-575 (ADR-0181, note 8; maquette E09, Q-E01-2) : l'agenda refondu sur la doublure de la planification (librairie/planification-simulee.ts), semaine du lundi 23 novembre 2026; l'anomalie de l'équipe est servie par le scénario et désigne une occurrence de la doublure. Données fictives.",
+  "largeurs": [
+    {
+      "nom": "téléphone",
+      "largeur": 390,
+      "hauteur": 844
+    },
+    {
+      "nom": "tablette",
+      "largeur": 768,
+      "hauteur": 1024
+    },
+    {
+      "nom": "portable",
+      "largeur": 1280,
+      "hauteur": 800
+    },
+    {
+      "nom": "grand écran",
+      "largeur": 1680,
+      "hauteur": 1050
+    }
+  ],
+  "equipe": "e2000000-0000-4000-8000-000000000001",
+  "libelleDeLEquipe": "Soutien à domicile Est",
+  "jourDeLEquipe": "2026-11-24",
+  "colonnesDuJour": [
+    "À assigner",
+    "inf.gagnon",
+    "inf.tremblay",
+    "pilote.clinique"
+  ],
+  "visite": {
+    "identifiant": "e3100000-0000-4000-8000-000000000001",
+    "colonne": "Interventions, Mardi 24 novembre 2026",
+    "nomDuBloc": [
+      "09:00 à 09:45",
+      "Boucher, Sophie",
+      "Soins infirmiers · Visite à domicile"
+    ],
+    "titreDuPanneau": "Occurrence choisie : Soins infirmiers"
+  },
+  "rencontre": {
+    "identifiant": "e3100000-0000-4000-8000-000000000002",
+    "etat": "Non assignée",
+    "titreDuPanneau": "Occurrence choisie : Soins infirmiers"
+  },
+  "anomalies": {
+    "du": "2026-11-23",
+    "au": "2026-11-29",
+    "anomalies": [
+      {
+        "occurrence": "e3100000-0000-4000-8000-000000000002",
+        "jour": "2026-11-24",
+        "debut": "2026-11-24T13:00",
+        "lieu": "CLSC de Charlesbourg, salle 2",
+        "nature": "NON_ASSIGNEE",
+        "enClair": "Intervention prévue que personne ne tient",
+        "intervenant": null,
+        "autre": null,
+        "raison": null
+      }
+    ]
+  },
+  "regler": "Régler l’anomalie du 2026-11-24 à 13:00 : ouvrir l’occurrence",
+  "reglerALAccueil": "Régler l’anomalie du 2026-11-24 à 13:00 dans l’agenda",
+  "introuvable": "L’occurrence demandée est introuvable, ou hors de votre portée.",
+  "annulation": {
+    "motif": "Rencontre reportée au comité",
+    "annonce": "Occurrence annulée."
+  },
+  "planification": {
+    "groupes": [
+      "Quoi",
+      "Pour qui et où",
+      "Quand"
+    ],
+    "mode": "Téléconsultation",
+    "service": "Soins infirmiers",
+    "priorite": "Urgente",
+    "lieu": "En ligne",
+    "premierJour": "2026-11-25",
+    "annonce": "Intervention planifiée."
+  }
+}

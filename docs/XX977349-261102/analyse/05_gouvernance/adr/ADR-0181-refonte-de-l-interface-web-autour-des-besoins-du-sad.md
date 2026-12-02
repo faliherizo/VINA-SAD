@@ -292,3 +292,78 @@ l'intégration de la refonte qui en découle.
      repris à la passe finale (`demandes-de-services.spec.ts`, `exigences/fonctionnelles/sections-01-a-04.spec.ts`,
      `partenaires.spec.ts`, `langue-de-l-interface.spec.ts`, `rapports-et-vues.spec.ts`, et
      `librairie/ecrans-de-la-navigation.ts` : la file n'a plus de `.ligne`, et `/listes-d-attente` est redirigée).
+
+8. **Agenda et planification (US-575, 2026-12-01).**
+   - *Raccordement* : l'écran reste à `/agenda` (titre de page « Agenda », rubrique « Agenda et tournées » existante);
+     aucune route, aucune entrée de rail, aucune rubrique ajoutées. Les onglets de l'espace « Agenda et tournées »
+     (Agenda, Routes, Horaires et disponibilités, Charges, Continuité) viennent avec les écrans qu'ils réunissent
+     (US-576) : la page d'atterrissage `/rubriques/agenda` les liste d'ici là.
+   - *Barre d'affichage (E09 ④)* : « Jour » et « Semaine » en boutons bascule (`aria-pressed`, groupe nommé
+     « Affichage »), « Agenda de » (Moi, un intervenant, une équipe — pilotage seulement), « Précédent »,
+     « Aujourd'hui », « Suivant »; sous la barre, « n intervention(s) · n à assigner · Du … au … · heures du fuseau ».
+     Chaque lecture porte un numéro : seule la dernière demandée s'affiche (un changement rapide d'affichage ne
+     laisse plus une réponse périmée écraser la bonne).
+   - *Grille (E09 ⑤)* : `ts-grille-de-l-agenda`. Vue Jour d'une équipe : colonne « À assigner » (bordure tiretée)
+     puis une colonne par membre de l'équipe et par participant venu d'ailleurs (intervention conjointe); sinon une
+     colonne par jour. Chaque colonne est une région nommée par son `h3` (« inf.tremblay 1 intervention(s), 0 h 45
+     prévue(s) ») qui tient une liste ordonnée (« Interventions, <colonne> ») de boutons au nom complet — heures,
+     usager ou « Sans usager », service, mode, priorité, et l'état écrit : « Non assignée », « Annulée : motif »,
+     « Déplacée », « ⚠ Avertissement accepté », « ⚠ Consigne de sécurité ». Le tiret entre les heures est
+     décoratif (`aria-hidden`), « à » est dit au lecteur d'écran. Le bloc choisi porte `aria-current="true"` et un
+     contour de 3 px. Les colonnes passent à la ligne (`auto-fill`, 12,5 rem au plus étroit) : jamais de
+     défilement horizontal de page, à aucune des quatre largeurs. Option écartée : la pagination des colonnes à
+     768 px (« Intervenants 1 à 5 sur 8 », boutons « Précédents » et « Suivants ») — deux boutons et un état de
+     plus pour un résultat que l'enroulement donne sans geste, et que le clavier parcourt dans le même ordre.
+   - *Panneau de l'occurrence choisie (E09 ⑥)* : `ts-occurrence-choisie`, dans le flux — à côté de la grille à
+     partir de 1280 px, dessous en deçà; jamais par-dessus. Propriétés en liste de définitions (usager, date et
+     heures, mode et priorité, lieu, équipe, participants, compétences, série, état), consignes de sécurité,
+     avertissements acceptés et leur motif; gestes « Assigner », « Déplacer », « Annuler » (permission de planifier,
+     occurrence non annulée), « Service rendu », « Ouvrir le dossier de l'usager ». Les formulaires des gestes
+     s'ouvrent dans le panneau, focus au premier champ; les conflits restent écrits (`role="alert"`), motif à donner
+     ou blocage; « Choisissez au moins un intervenant. » avant tout appel. À l'ouverture, le focus va au `h2` du
+     panneau; « Fermer » (nom « Fermer l'occurrence et revenir à l'agenda ») le rend au bloc d'origine, ou au
+     titre de l'agenda s'il n'y est plus. Après un geste réussi : annonce, agenda, occurrence et anomalies relus,
+     focus au titre du panneau. Les champs absents de la vue de l'agenda (« Fenêtre : de … à … », rattachement à
+     une demande ou un plan, « Planifiée par … le … ») ne sont pas inventés : ils attendent que la vue les porte.
+     Option écartée : le panneau en page à part sous 1024 px (adresse propre, « Retour à la liste ») — l'adresse
+     nomme déjà l'occurrence à toutes les largeurs, et le panneau sous la grille ne recouvre rien.
+   - *Planifier une intervention (E09 ⑦)* : bouton dans l'en-tête de la page (`aria-expanded`); le formulaire
+     `ts-planification-d-une-intervention` s'insère sous l'en-tête, en trois `fieldset` — « Quoi » (équipe
+     responsable, mode, service, priorité, compétences requises), « Pour qui et où » (usager facultatif, lieu proposé
+     d'après le milieu de vie, Q15), « Quand » (premier jour, fenêtre, durée, récurrence, jours de la semaine dans
+     leur propre groupe); focus au premier champ; « Fermer » ou la planification réussie rendent le focus au bouton.
+     Option écartée : le dialogue modal décrit à l'état « Formulaire ouvert » de la maquette — la décision 3 de cet
+     ADR exclut toute fenêtre superposée; le formulaire dans le flux n'a ni focus à piéger ni fond à masquer.
+   - *Anomalies et leur règlement* : sous l'agenda d'une équipe, `ts-anomalies-a-regler` relit
+     `GET /api/planification/equipes/{equipe}/anomalies` à chaque changement d'équipe et après chaque geste; chaque
+     anomalie dit sa raison en mots, son moment, l'intervenant et la raison donnée, et « Régler » ouvre son
+     occurrence. Lecture en échec : phrase propre et « Réessayer », sans toucher à l'agenda. Les compétences
+     reconnues restent sous l'agenda d'un intervenant (`ts-competences-de-l-intervenant`) jusqu'à la fiche de
+     l'intervenant (E10, US-576), pour ne rien retirer de ce qui est offert.
+   - *Occurrence dans l'adresse (Q-E01-2) — seul ajout d'API* : `/agenda?occurrence=<identifiant>`. Choisir un bloc
+     l'inscrit dans l'adresse (`replaceUrl`), « Fermer » l'en retire; une adresse qui la porte — « Régler » du
+     tableau de coordination (`fonctionnalites/accueil/`, maintenant raccordé), d'une anomalie de l'agenda, un lien
+     gardé — lit l'occurrence au serveur, ouvre sa journée (l'équipe de l'occurrence pour la coordination, sa propre
+     journée pour les autres), le panneau et le focus. Introuvable : `role="alert"` « L'occurrence demandée est
+     introuvable, ou hors de votre portée. », paramètre retiré, sa semaine affichée. Côté serveur :
+     `GET /api/planification/occurrences/{occurrence}` (`OccurrenceDeLAgendaController`, operationId
+     `occurrenceDeLAgenda`), cas d'utilisation `LireUneOccurrence` sur le port existant `SourcesDeLaPlanification`,
+     rendant la `VueOccurrence` de l'agenda (même mise en forme, `LectureDeLAgenda`). Mêmes droits que l'agenda qui
+     la montrerait : la participante par sa permission d'agenda; les autres par la vue d'équipe, dans sa portée
+     (l'équipe de l'occurrence, ou un participant membre d'une de ses équipes); 404 hors de ces droits, d'un autre
+     établissement ou malformée (clé `refus.application.planification.occurrence-introuvable`, existante), 403 sans
+     permission d'agenda; journalisée `CONSULTER_L_AGENDA`. Aucune migration. Options écartées : porter le jour et
+     l'équipe dans l'adresse (`?occurrence=&jour=&equipe=`) sans lecture serveur — un lien gardé ou venu d'un avis
+     n'a que l'identifiant, et une occurrence déplacée depuis aurait ouvert le mauvais jour; chercher l'occurrence
+     dans les agendas de la semaine côté navigateur — autant de lectures que d'équipes, et rien hors de la semaine.
+   - *Accessibilité* : `role="status"` (`aria-live="polite"`) reprend « Intervention planifiée. », « Intervenants
+     assignés : … », « Occurrence déplacée. », « Occurrence annulée. », « Des avertissements attendent un motif. »,
+     « Occurrence ouverte : … »; cibles de 44 px (blocs, bascule, liens du panneau); l'état d'une occurrence n'est
+     jamais porté par la seule couleur, ni par le seul tireté ou trait barré.
+   - *Aide* : écran « /agenda » du mode d'emploi mis à jour (fr, en : affichage, panneau, planification en trois
+     groupes, « Anomalies de planification à régler »), guide du formateur régénéré.
+   - *Conséquence* : les scénarios e2e qui choisissaient l'affichage dans une liste (« Affichage »), trouvaient les
+     gestes et le lien « Service rendu » sous chaque intervention de la liste du jour, ou lisaient « participants :
+     … » dans la liste (`planification-et-agenda.spec.ts`, `services-rendus.spec.ts`, `suivi-des-interventions.spec.ts`,
+     `langue-de-l-interface.spec.ts`, essais d'exigence 5.x et 6.x) sont repris à la passe finale; le lien
+     « Régler » de l'accueil (`accueil-par-role.spec.ts`) porte maintenant `?occurrence=`.

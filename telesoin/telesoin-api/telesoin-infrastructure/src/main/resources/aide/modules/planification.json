@@ -16,7 +16,7 @@
         },
         {
           "titre": "Choisir ce que l'on regarde",
-          "texte": "« Jour » ou « Semaine », puis « Mon agenda », l'agenda d'un intervenant ou celui d'une équipe (ces deux derniers sont réservés au pilotage, dans la portée de vos équipes). « Précédent », « Aujourd'hui » et « Suivant » parcourent les jours ou les semaines. L'agenda d'une équipe montre aussi les interventions qui attendent encore leurs participants."
+          "texte": "« Affichage » : les boutons « Jour » et « Semaine » (le bouton enfoncé est l'affichage en cours). Puis « Agenda de » : « Moi », un intervenant ou une équipe (ces deux derniers sont réservés au pilotage, dans la portée de vos équipes). « Précédent », « Aujourd'hui » et « Suivant » parcourent les jours ou les semaines. L'agenda se lit en colonnes : une par jour, ou, dans la vue Jour d'une équipe, la colonne « À assigner » (bordure tiretée) puis une colonne par intervenant, avec son nombre d'interventions et ses heures prévues. Chaque intervention est un bouton qui dit l'heure, l'usager (ou « Sans usager »), le service, le mode, la priorité et, s'il y a lieu, son état : « Non assignée », « Annulée », « Déplacée », « Avertissement accepté », « Consigne de sécurité ». Au clavier, Tab passe d'une intervention à l'autre, colonne par colonne."
         },
         {
           "titre": "Consignes de sécurité",
@@ -24,11 +24,11 @@
         },
         {
           "titre": "Planifier une intervention",
-          "texte": "« Planifier une intervention » : l'équipe qui en répond, l'usager (facultatif pour une rencontre ou une coordination), le mode, le service, la priorité, le lieu, la durée en minutes et la fenêtre horaire où elle doit avoir lieu. Dès qu'on choisit l'usager, le lieu est proposé d'après son milieu de vie au premier jour (l'adresse déclarée à sa fiche); remplacez-le au besoin — un rendez-vous au point de service, un appel. Cochez les compétences requises. Pour une intervention récurrente, choisissez « Chaque jour » ou « Chaque semaine » (avec ses jours), l'intervalle, puis la date de fin ou le nombre d'occurrences : une série ne dépasse pas un an. Chaque occurrence est prévue au début de la fenêtre."
+          "texte": "« Planifier une intervention », en haut de la page, insère le formulaire sous le bouton, en trois groupes — Quoi, Pour qui et où, Quand : l'équipe qui en répond, l'usager (facultatif pour une rencontre ou une coordination), le mode, le service, la priorité, le lieu, la durée en minutes et la fenêtre horaire où elle doit avoir lieu. Dès qu'on choisit l'usager, le lieu est proposé d'après son milieu de vie au premier jour (l'adresse déclarée à sa fiche); remplacez-le au besoin — un rendez-vous au point de service, un appel. Cochez les compétences requises. Pour une intervention récurrente, choisissez « Chaque jour » ou « Chaque semaine » (avec ses jours), l'intervalle, puis la date de fin ou le nombre d'occurrences : une série ne dépasse pas un an. Chaque occurrence est prévue au début de la fenêtre."
         },
         {
-          "titre": "Assigner des intervenants",
-          "texte": "« Assigner » sous une intervention : cochez un ou plusieurs intervenants (plusieurs pour une intervention conjointe), et au besoin « Cette occurrence et les suivantes de la série ». Avant d'assigner, la plateforme contrôle le chevauchement avec une autre intervention, la disponibilité (horaire, pause, absence), les compétences requises, la permission de réaliser l'intervention et, chez un usager dont une consigne de sécurité exige deux intervenants, qu'aucun n'y aille seul."
+          "titre": "Ouvrir une intervention et assigner",
+          "texte": "Choisissez une intervention dans l'agenda : son détail s'ouvre dans le panneau « Occurrence choisie » (à côté de l'agenda sur grand écran, dessous ailleurs; jamais par-dessus), et le curseur s'y place. « Fermer » vous ramène à l'intervention d'où vous veniez. L'adresse de la page nomme l'occurrence ouverte : vous pouvez la garder ou la transmettre. « Assigner » : cochez un ou plusieurs intervenants (plusieurs pour une intervention conjointe), et au besoin « Cette occurrence et les suivantes de la série ». Avant d'assigner, la plateforme contrôle le chevauchement avec une autre intervention, la disponibilité (horaire, pause, absence), les compétences requises, la permission de réaliser l'intervention et, chez un usager dont une consigne de sécurité exige deux intervenants, qu'aucun n'y aille seul."
         },
         {
           "titre": "Conflits : avertissement ou blocage",
@@ -37,6 +37,10 @@
         {
           "titre": "Déplacer ou annuler une occurrence",
           "texte": "« Déplacer » donne un nouveau début à une seule occurrence; ses participants sont recontrôlés. « Annuler » demande un motif; l'occurrence annulée reste visible à l'agenda. Les autres occurrences de la série ne changent pas."
+        },
+        {
+          "titre": "Anomalies de planification à régler",
+          "texte": "Sous l'agenda d'une équipe, « Anomalies de planification » liste, sur les sept jours à venir, les interventions sans intervenant, celles qu'aucune route n'a pu placer et les chevauchements d'un même intervenant, chacune avec sa raison en mots et son moment. « Régler » ouvre l'intervention dans le panneau, sur sa journée, pour l'assigner, la déplacer ou l'annuler; la liste se relit après chaque geste. Le bouton « Régler » du tableau de coordination, à l'accueil, ouvre l'agenda de la même façon. Une occurrence introuvable, ou hors de votre portée, est signalée et l'agenda s'ouvre sur votre semaine."
         },
         {
           "titre": "Compétences d'un intervenant",

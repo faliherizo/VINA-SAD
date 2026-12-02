@@ -92,7 +92,7 @@ Exigences sans écran attribué dans les sections E01 à E16 : aucune.
 | # | Écran | Question | Proposition |
 |---|---|---|---|
 | Q-E01-1 | E01 | La tuile « Brouillons » suppose une lecture « tous mes brouillons »; l'API ne lit que par usager | Ajouter `GET /api/notes/brouillons/miens` (lecture journalisée) |
-| Q-E01-2 | E01, E09 | « Régler » une anomalie ouvre l'agenda sur l'occurrence | L'agenda accepte `?occurrence=` |
+| Q-E01-2 | E01, E09 | « Régler » une anomalie ouvre l'agenda sur l'occurrence | L'agenda accepte `?occurrence=` — tranchée (US-575, ADR-0181 note 8) : lecture `GET /api/planification/occurrences/{occurrence}` |
 | Q-E02-1 | E02 | Filtre « Territoire » absent de `GET /api/demandes` | Ajouter le paramètre `territoire` |
 | Q-E05-2 | E05 | NAM complet à la fiche | Masqué par défaut, geste « Afficher le NAM » journalisé |
 | Q-E07-1 | E07 | Nom de l'onglet | « Notes et formulaires » |

@@ -12,7 +12,8 @@ import { USAGER_DE_LA_FICHE } from './fiche-usager-simulee';
  * bloque l'assignation (422); un intervenant sans horaire saisi (« inf.gagnon ») lève un avertissement
  * d'indisponibilité qu'un motif accepte (409, puis 200); motif d'annulation exigé. Chez un usager dont une
  * consigne exige deux intervenants — sa catégorie porte l'attribut « exigeDeuxIntervenants » au référentiel —,
- * une assignation qui laisserait un intervenant seul est bloquée (422, critère 3.5, ADR-0055).
+ * une assignation qui laisserait un intervenant seul est bloquée (422, critère 3.5, ADR-0055). Une occurrence se
+ * lit aussi par son identifiant (US-575, Q-E01-2).
  */
 
 export const EQUIPE_DE_PLANIFICATION = 'e2000000-0000-4000-8000-000000000001';
@@ -276,6 +277,17 @@ export async function simulerLaPlanification(page: Page): Promise<void> {
       return route.fulfill({ json: usager === USAGER_DE_LA_FICHE
         ? { usager, jour: leJour, milieu: 'Domicile', adresse: '12, rue de la Mer, Gaspé', depuis: '2026-01-05' }
         : { usager, jour: leJour } });
+    }
+    // US-575 (Q-E01-2) : une occurrence lue par son identifiant; comme le serveur, introuvable (404) pour qui n'y
+    // participe pas sans la vue d'équipe.
+    const lue = /^\/occurrences\/([^/]+)$/.exec(chemin);
+    if (lue && methode === 'GET') {
+      const trouvee = occurrences.find((o) => o.identifiant === lue[1]);
+      const voitLEquipe = identiteDuScenario()?.roles.includes('ROLE_TS_PILOTAGE') ?? false;
+      if (!trouvee || (!voitLEquipe && !trouvee.participants.some((p) => p.intervenant === moi))) {
+        return refus(route, 404, `Occurrence introuvable : ${lue[1]}`);
+      }
+      return route.fulfill({ json: vue(trouvee) });
     }
     const occurrence = /^\/occurrences\/([^/]+)\/(assignation|deplacement|annulation)$/.exec(chemin);
     if (occurrence && methode === 'POST') {

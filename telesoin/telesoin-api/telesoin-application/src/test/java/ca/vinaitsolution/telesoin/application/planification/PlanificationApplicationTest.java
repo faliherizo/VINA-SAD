@@ -751,6 +751,79 @@ class PlanificationApplicationTest {
     }
 
     @Nested
+    @DisplayName("Une occurrence par son identifiant : l'agenda ouvert depuis son adresse (US-575, Q-E01-2)")
+    class UneOccurrence {
+
+        private LireUneOccurrence lire;
+
+        @BeforeEach
+        void preparerLaLecture() {
+            lire = new LireUneOccurrence(sources);
+        }
+
+        @Test
+        @DisplayName("la participante la lit par son agenda, telle que l'agenda la montre; un autre intervenant ne la "
+                + "trouve pas")
+        void parSonAgenda() {
+            consignes.put(louise, List.of(new ConsigneSignalee("Risque au domicile", "Chien à attacher")));
+            VueOccurrence visite = unique(MARDI, "09:00-11:00");
+            assigner.assigner(pilote, visite.identifiant(), pour(null, "inf.a"));
+
+            VueOccurrence lue = lire.lire(infA, visite.identifiant());
+
+            assertThat(lue).isEqualTo(agenda.monAgenda(infA, Etendue.JOUR, MARDI).jours().getFirst().occurrences()
+                    .getFirst());
+            assertThat(lue.jour()).isEqualTo("2026-11-24");
+            assertThat(lue.equipe().id()).isEqualTo(sad.toString());
+            assertThat(lue.consignes()).singleElement().satisfies(consigne ->
+                    assertThat(consigne.texte()).isEqualTo("Chien à attacher"));
+            ContexteAutorisation infB = en("inf.b", Role.ROLE_TS_INTERVENANT);
+            assertThatThrownBy(() -> lire.lire(infB, visite.identifiant()))
+                    .isInstanceOf(RessourceIntrouvable.class).hasMessage("Occurrence introuvable : "
+                            + visite.identifiant());
+        }
+
+        @Test
+        @DisplayName("la coordination la lit par la vue d'équipe; limitée à ses équipes, par l'équipe ou un "
+                + "participant membre")
+        void parLaVueDEquipe() {
+            VueOccurrence nonAssignee = unique(MARDI, "09:00-11:00");
+            assertThat(lire.lire(pilote, nonAssignee.identifiant()).participants()).isEmpty();
+            assertThat(lire.lire(piloteDEquipe, nonAssignee.identifiant()).identifiant())
+                    .isEqualTo(nonAssignee.identifiant());
+
+            CommandeIntervention base = visite(MARDI, "13:00-15:00", null);
+            VueIntervention deNuit = planifier.planifier(pilote, new CommandeIntervention(nuit, base.usager(),
+                    base.service(), base.mode(), base.priorite(), base.lieu(), 45, base.fenetreDebut(),
+                    base.fenetreFin(), MARDI, null, null, null, null));
+            String deLaNuit = deNuit.occurrences().getFirst().identifiant();
+            assertThat(lire.lire(pilote, deLaNuit).equipe().id()).as("sans limite de portée").isEqualTo(nuit.toString());
+            assertThatThrownBy(() -> lire.lire(piloteDEquipe, deLaNuit)).as("ni son équipe, ni un membre")
+                    .isInstanceOf(RessourceIntrouvable.class);
+            assertThatThrownBy(() -> lire.lire(en("inf.c", Role.ROLE_TS_INTERVENANT).avecPermissions(Set.of(
+                    AccesALaPlanification.AGENDA)), deLaNuit)).as("sans la vue d'équipe")
+                    .isInstanceOf(RessourceIntrouvable.class);
+
+            assigner.assigner(pilote, deLaNuit, pour("Renfort de jour", "inf.a"));
+            assertThat(lire.lire(piloteDEquipe, deLaNuit).participants()).extracting(VueParticipant::intervenant)
+                    .as("inf.a, de son équipe, y participe").containsExactly("inf.a");
+        }
+
+        @Test
+        @DisplayName("sans permission d'agenda, refusée; malformée, inconnue ou d'un autre établissement, introuvable")
+        void refus() {
+            VueOccurrence visite = unique(MARDI, "09:00-11:00");
+            assertThatThrownBy(() -> lire.lire(parc, visite.identifiant())).isInstanceOf(AccesRefuse.class);
+            assertThatThrownBy(() -> lire.lire(pilote, "pas-un-uuid")).isInstanceOf(RessourceIntrouvable.class);
+            assertThatThrownBy(() -> lire.lire(pilote, UUID.randomUUID().toString()))
+                    .isInstanceOf(RessourceIntrouvable.class);
+            ContexteAutorisation ailleurs = new ContexteAutorisation("pilote",
+                    IdentifiantEtablissement.abitibiTemiscamingue(), Set.of(), EnumSet.of(Role.ROLE_TS_PILOTAGE));
+            assertThatThrownBy(() -> lire.lire(ailleurs, visite.identifiant())).isInstanceOf(RessourceIntrouvable.class);
+        }
+    }
+
+    @Nested
     @DisplayName("Compétences des intervenants")
     class Competences {
 
