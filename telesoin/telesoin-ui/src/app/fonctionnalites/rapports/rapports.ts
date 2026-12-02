@@ -20,7 +20,6 @@ import {
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_RAPPORTS } from './libelles-rapports';
 import { LIBELLES_SERVICE_RAPPORTS } from './libelles-service-rapports';
-import { CiblesDeSanteQuebec } from './cibles-d-indicateurs';
 
 /**
  * Rapports — section 8 de l'avis (lot G), filtres, tri, vues enregistrées et détail (lot K1, critère
@@ -33,13 +32,12 @@ import { CiblesDeSanteQuebec } from './cibles-d-indicateurs';
  * <p>La période est toujours visible et toujours bornée : un rapport « depuis le début » ne se
  * compare pas d'une exécution à l'autre. Les en-têtes de colonne sont des boutons qui trient, et
  * annoncent leur état par {@code aria-sort}; le détail d'une ligne s'ouvre dans le flux de la page,
- * sous le tableau — aucun panneau ne recouvre le rapport. Sous les rapports, les cibles de Santé Québec (addenda 1,
- * Q33; ADR-0175) : leur suivi à une date et leurs versions, dans le flux de la page.
+ * sous le tableau — aucun panneau ne recouvre le rapport.
  */
 @Component({
   selector: 'ts-rapports',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CiblesDeSanteQuebec, DateRegionale, FormsModule, RouterLink],
+  imports: [DateRegionale, FormsModule, RouterLink],
   template: `
     <section class="entete">
       <div>
@@ -318,8 +316,6 @@ import { CiblesDeSanteQuebec } from './cibles-d-indicateurs';
         <span>{{ t('ecran.rapports.choisissez-un-rapport-ci-dessus') }}</span>
       </div>
     }
-
-    <ts-cibles-d-indicateurs />
   `,
   styles: `
     :host {
