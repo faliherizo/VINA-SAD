@@ -3,6 +3,7 @@ import { expect, Page, test } from '@playwright/test';
 import { verifierLAccessibilite } from '../librairie/accessibilite';
 import { simulerLApi } from '../librairie/api-simulee';
 import { seConnecter } from '../librairie/connexion';
+import { ouvrirParLeRail } from '../librairie/coquille';
 import {
   LARGEURS,
   verifierAucunDebordement,
@@ -106,9 +107,7 @@ test.describe('FONC-S08 — événements de sécurité', () => {
     await seConnecter(page, 'administration');
     await simulerLApi(page);
     await page.goto('/parametres');
-    const navigation = page.getByRole('navigation', { name: 'Navigation principale' });
-    await navigation.getByRole('button', { name: /Administration/ }).click();
-    await navigation.getByRole('link', { name: /Événements de sécurité/ }).click();
+    await ouvrirParLeRail(page, 'Administration', /^Événements de sécurité/);
     await expect(page).toHaveURL(/\/evenements-de-securite$/);
 
     await expect(page.getByRole('heading', { name: A_SIGNALER.titre })).toBeVisible();

@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 import { simulerLApi } from '../librairie/api-simulee';
 import { verifierLAccessibilite } from '../librairie/accessibilite';
 import { NomDeCompte, seConnecter } from '../librairie/connexion';
+import { ecransDeLaRubrique, rail } from '../librairie/coquille';
 import { verifierAucunRecouvrementGeneral } from '../librairie/mise-en-page';
 import navigation from './donnees/navigation.json' with { type: 'json' };
 import referentiels from './donnees/referentiels.json' with { type: 'json' };
@@ -40,18 +41,19 @@ test.describe('Exigences transversales', () => {
       await simulerLApi(page, { ecransFermes: scenario.ecransFermes });
       await page.goto('/accueil');
 
-      for (const groupe of scenario.menu) {
-        await page.getByRole('button', { name: groupe.groupe, exact: true }).click();
-        for (const offert of groupe.offerts) {
-          await expect(page.getByRole('link', { name: new RegExp(`^${offert}`) })).toBeVisible();
+      // Le menu, depuis la refonte (US-568) : les rubriques du rail, chacune présentant ses écrans sur sa page.
+      for (const { rubrique, offerts, retires } of scenario.menu) {
+        const ecrans = await ecransDeLaRubrique(page, rubrique);
+        for (const offert of offerts) {
+          await expect(ecrans.getByRole('link', { name: new RegExp(`^${offert}`) }).first()).toBeVisible();
         }
-        for (const retire of groupe.retires) {
-          await expect(page.getByRole('link', { name: new RegExp(`^${retire}`) })).toHaveCount(0);
+        for (const retire of retires) {
+          await expect(ecrans.getByRole('link', { name: new RegExp(`^${retire}`) })).toHaveCount(0);
+          await expect(rail(page).getByRole('link', { name: new RegExp(`^${retire}`) })).toHaveCount(0);
         }
-        await page.keyboard.press('Escape');
       }
-      for (const disparu of scenario.groupesDisparus) {
-        await expect(page.getByRole('button', { name: disparu, exact: true })).toHaveCount(0);
+      for (const disparue of scenario.rubriquesDisparues) {
+        await expect(rail(page).getByRole('link', { name: disparue, exact: true })).toHaveCount(0);
       }
       await verifierLAccessibilite(page, `FONC-T06 — menu sans ${scenario.ecransFermes.join(', ')}`);
     });
@@ -127,7 +129,7 @@ test.describe('Exigences transversales', () => {
   test('FONC-T03 — la liste « Nature » d’une note est celle du référentiel de l’établissement', async ({ page }) => {
     await seConnecter(page, 'intervenant');
     await simulerLApi(page);
-    await page.goto('/usagers/44444444-4444-4444-8444-444444444444');
+    await page.goto('/usagers/44444444-4444-4444-8444-444444444444/notes-et-formulaires');
 
     const nature = page.getByRole('region', { name: 'Interventions réalisées' }).getByRole('combobox', { name: /^Nature/ });
     const attendus = referentiels.valeurs['type-d-intervention'].filter((v) => v.active).map((v) => v.libelleFrancais);

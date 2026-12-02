@@ -485,7 +485,8 @@ export async function simulerLesPlansDIntervention(page: Page): Promise<void> {
 
   // Un usager du registre par son identifiant : le lien d'une demande vers ses plans l'ouvre ainsi (ADR-0124), et
   // le bandeau de l'espace de l'usager y lit son identité (US-569). L'usager suivi à domicile des scénarios
-  // (comptes.json) n'est pas au registre importé : son identité vient d'un jeu à part.
+  // (comptes.json) et l'usager du dossier de télésuivi (dossier-usager.json) ne sont pas au registre importé : leur
+  // identité vient d'un jeu à part.
   await page.route(/\/api\/registre-usagers\/[0-9a-f-]{36}$/, async (route) => {
     const identifiant = new URL(route.request().url()).pathname.split('/').at(-1);
     const usager = [...registreUsagers.elements, ...identitesHorsRegistre.elements]

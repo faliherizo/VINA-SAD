@@ -157,7 +157,8 @@
         {
           "compte": "pilote",
           "chemin": "/listes-d-attente",
-          "titre": "Listes d'attente"
+          "titre": "Demandes de services",
+          "vue": "Listes d'attente"
         }
       ],
       "refus": [
@@ -232,8 +233,10 @@
       "verifications": [
         {
           "compte": "intervenant",
-          "chemin": "/usagers/44444444-4444-4444-8444-444444444444",
-          "titre": "Dossier de télésuivi"
+          "chemin": "/usagers/44444444-4444-4444-8444-444444444444/notes-et-formulaires",
+          "titre": "Tremblay, Louise",
+          "vue": "Notes et formulaires",
+          "section": "Dossier de télésuivi"
         }
       ],
       "refus": [
@@ -289,7 +292,8 @@
         {
           "compte": "pilote",
           "chemin": "/suivi-des-interventions",
-          "titre": "Suivi des interventions"
+          "titre": "Services rendus",
+          "vue": "Suivi des interventions"
         }
       ]
     },
@@ -302,7 +306,9 @@
         {
           "compte": "intervenant",
           "chemin": "/usagers/44444444-4444-4444-8444-444444444444/chronologie",
-          "titre": "Chronologie du dossier"
+          "titre": "Tremblay, Louise",
+          "vue": "Chronologie",
+          "section": "Chronologie du dossier"
         }
       ]
     },
@@ -314,8 +320,10 @@
       "verifications": [
         {
           "compte": "intervenant",
-          "chemin": "/usagers/44444444-4444-4444-8444-444444444444/sante",
-          "titre": "Dossier de santé"
+          "chemin": "/usagers/44444444-4444-4444-8444-444444444444/documents",
+          "titre": "Tremblay, Louise",
+          "vue": "Documents",
+          "section": "Documents"
         }
       ]
     },
@@ -347,7 +355,9 @@
         {
           "compte": "intervenant",
           "chemin": "/usagers/44444444-4444-4444-8444-444444444444/sante",
-          "titre": "Dossier de santé"
+          "titre": "Tremblay, Louise",
+          "vue": "Santé",
+          "section": "Santé"
         }
       ]
     },
@@ -410,8 +420,10 @@
       "verifications": [
         {
           "compte": "intervenant",
-          "chemin": "/usagers/44444444-4444-4444-8444-444444444444/sante",
-          "titre": "Dossier de santé"
+          "chemin": "/usagers/44444444-4444-4444-8444-444444444444/notes-et-formulaires",
+          "titre": "Tremblay, Louise",
+          "vue": "Notes et formulaires",
+          "section": "Dossier de télésuivi"
         }
       ]
     },
@@ -423,8 +435,10 @@
       "verifications": [
         {
           "compte": "intervenant",
-          "chemin": "/usagers/44444444-4444-4444-8444-444444444444/sante",
-          "titre": "Dossier de santé"
+          "chemin": "/usagers/44444444-4444-4444-8444-444444444444/notes-et-formulaires",
+          "titre": "Tremblay, Louise",
+          "vue": "Notes et formulaires",
+          "section": "Dossier de télésuivi"
         }
       ]
     },
@@ -437,7 +451,9 @@
         {
           "compte": "intervenant",
           "chemin": "/usagers/44444444-4444-4444-8444-444444444444/historique",
-          "titre": "Historique du dossier"
+          "titre": "Tremblay, Louise",
+          "vue": "Historique",
+          "section": "Historique du dossier"
         }
       ]
     },
@@ -612,7 +628,8 @@
         {
           "compte": "pilote",
           "chemin": "/suivi-des-interventions",
-          "titre": "Suivi des interventions"
+          "titre": "Services rendus",
+          "vue": "Suivi des interventions"
         },
         {
           "compte": "intervenant",
@@ -1043,7 +1060,8 @@
         {
           "compte": "pilote",
           "chemin": "/factures-des-prestataires",
-          "titre": "Factures des prestataires"
+          "titre": "Services rendus",
+          "vue": "Factures des prestataires"
         }
       ],
       "refus": [

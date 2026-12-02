@@ -3,11 +3,10 @@
   "navigation": {
     "compte": "magasinier",
     "ecranParPermission": "/journal",
-    "groupe": "Administration",
+    "rubrique": "Administration",
     "entree": "Journal des accès",
     "titre": "Journal des accès",
     "ecranFerme": "/cohorte",
-    "groupeDeSesRoles": "Équipement",
     "entreeDeSesRoles": "Parc Appareils, attributions"
   },
   "portee": {
@@ -25,14 +24,14 @@
   "dossierParPermission": {
     "compte": "magasinier",
     "usager": "22222222-2222-4222-8222-222222222222",
-    "permissions": ["identite.profil.modifier", "dossier-sante.dossier.consulter", "telesurveillance.interpretations.consulter"],
-    "titre": "Dossier de santé",
+    "permissions": ["identite.profil.modifier", "usager.usagers.consulter", "dossier-sante.dossier.consulter", "telesurveillance.interpretations.consulter"],
+    "titre": "Santé",
     "titreDeLaFile": "Lectures en attente de revue"
   },
   "actesDeSoin": {
     "compte": "magasinier",
     "usager": "22222222-2222-4222-8222-222222222222",
-    "lecture": ["identite.profil.modifier", "dossier-sante.dossier.consulter", "telesurveillance.interpretations.consulter"],
+    "lecture": ["identite.profil.modifier", "usager.usagers.consulter", "dossier-sante.dossier.consulter", "telesurveillance.interpretations.consulter"],
     "actes": ["communication.messages.ecrire-au-dossier", "communication.appels.participer"],
     "envoyer": "Envoyer le message",
     "natureDAppel": "Nature de l'appel",
@@ -43,16 +42,16 @@
     {
       "compte": "magasinier",
       "ecrans": [
-        { "chemin": "/registre-usagers", "groupe": "Suivi", "entree": "Usagers", "titre": "Usagers" },
-        { "chemin": "/extraction", "groupe": "Analyse", "entree": "Extraction", "titre": "Extraction des données d'évaluation" },
-        { "chemin": "/utilisation", "groupe": "Analyse", "entree": "Utilisation", "titre": "Utilisation de la plateforme" },
-        { "chemin": "/rapports", "groupe": "Analyse", "entree": "Rapports", "titre": "Rapports" }
+        { "chemin": "/registre-usagers", "rubrique": "Usagers", "entree": "Usagers", "titre": "Usagers" },
+        { "chemin": "/extraction", "rubrique": "Indicateurs", "entree": "Extraction", "titre": "Extraction des données d'évaluation" },
+        { "chemin": "/utilisation", "rubrique": "Indicateurs", "entree": "Utilisation", "titre": "Utilisation de la plateforme" },
+        { "chemin": "/rapports", "rubrique": "Indicateurs", "entree": "Rapports", "titre": "Rapports" }
       ]
     },
     {
       "compte": "inscription",
       "ecrans": [
-        { "chemin": "/console-objets", "groupe": "Équipement", "entree": "Console d'essai", "titre": "Console d'essai" }
+        { "chemin": "/console-objets", "rubrique": "Administration", "entree": "Console d'essai", "titre": "Console d'essai" }
       ]
     }
   ]
