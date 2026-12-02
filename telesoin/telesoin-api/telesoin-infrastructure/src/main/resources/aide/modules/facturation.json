@@ -8,7 +8,7 @@
       "etapes": [
         {
           "titre": "À quoi sert l'écran",
-          "texte": "Rapprocher les factures des prestataires (EÉSAD, résidences, fournisseurs) avec ce qui était autorisé et ce qui a été réalisé : chaque ligne facturée est confrontée à l'entente et à son tarif, au mandat confié au prestataire pour l'usager, et au service réalisé ce jour-là."
+          "texte": "Rapprocher les factures des prestataires (EÉSAD, résidences, fournisseurs) avec ce qui était autorisé et ce qui a été réalisé : chaque ligne facturée est confrontée à l'entente et à son tarif, au mandat confié au prestataire pour l'usager, et au service réalisé ce jour-là. C'est une vue de la page « Services rendus » (« Factures des prestataires »); le format d'import de chaque prestataire se règle toujours à l'écran « Formats des factures »."
         },
         {
           "titre": "Tarifs",

@@ -296,12 +296,11 @@ const declarees: Routes = [
     loadComponent: () => import('./fonctionnalites/planification/routes').then((module) => module.Routes),
   },
   {
-    // Critère 9.1 (ADR-0067) : tarifs des ententes et factures des prestataires, rapprochées.
+    // Critère 9.1 (ADR-0067) : tarifs des ententes et factures des prestataires, rapprochées — devenues une vue de la
+    // page Services rendus (US-577); l'ancienne adresse y mène, et reste celle du plan de navigation jusqu'à la fin de
+    // la refonte (ADR-0181, décision 5).
     path: 'factures-des-prestataires',
-    title: 'Factures des prestataires — VINA TÉLÉSOIN',
-    canActivate: [gardeAuthentification],
-    loadComponent: () =>
-      import('./fonctionnalites/facturation/factures-des-prestataires').then((module) => module.FacturesDesPrestataires),
+    redirectTo: '/services-rendus/factures-des-prestataires',
   },
   {
     // Critère 9.1 (ADR-0110) : formats d'import des factures, décrits, essayés et mis en vigueur.
@@ -361,21 +360,45 @@ const declarees: Routes = [
       import('./fonctionnalites/partenaires/portail-partenaire').then((module) => module.PortailPartenaire),
   },
   {
-    // Critères 7.4, 7.5 et 9.1 (ADR-0043) : file des écarts et corrections à approuver.
+    // Critères 5.6, 7.1 à 7.6 et 9.1 (ADR-0043, ADR-0051, ADR-0067) et US-577 (ADR-0181, note 10; maquette E12) : la
+    // page Services rendus et ses quatre vues, chacune à son adresse — la file des écarts et l'occurrence choisie
+    // (`?occurrence=`), les corrections à approuver, le suivi des interventions, les factures des prestataires.
     path: 'services-rendus',
     title: 'Services rendus — VINA TÉLÉSOIN',
     canActivate: [gardeAuthentification],
+    data: { vue: 'file' },
     loadComponent: () =>
       import('./fonctionnalites/services-rendus/services-rendus').then((module) => module.ServicesRendus),
   },
   {
-    // Critères 5.6 et 3.5 (ADR-0051) : l'état de chaque intervention d'une équipe, et les consignes de sécurité.
-    path: 'suivi-des-interventions',
+    path: 'services-rendus/corrections',
+    title: 'Corrections à approuver — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    data: { vue: 'corrections' },
+    loadComponent: () =>
+      import('./fonctionnalites/services-rendus/services-rendus').then((module) => module.ServicesRendus),
+  },
+  {
+    path: 'services-rendus/suivi-des-interventions',
     title: 'Suivi des interventions — VINA TÉLÉSOIN',
     canActivate: [gardeAuthentification],
+    data: { vue: 'suivi' },
     loadComponent: () =>
-      import('./fonctionnalites/services-rendus/suivi-des-interventions')
-        .then((module) => module.SuiviDesInterventionsEcran),
+      import('./fonctionnalites/services-rendus/services-rendus').then((module) => module.ServicesRendus),
+  },
+  {
+    path: 'services-rendus/factures-des-prestataires',
+    title: 'Factures des prestataires — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    data: { vue: 'factures' },
+    loadComponent: () =>
+      import('./fonctionnalites/services-rendus/services-rendus').then((module) => module.ServicesRendus),
+  },
+  {
+    // Critères 5.6 et 3.5 (ADR-0051) : le suivi des interventions, devenu une vue de la page Services rendus
+    // (US-577); l'ancienne adresse y mène et reste celle du plan de navigation (ADR-0181, décision 5).
+    path: 'suivi-des-interventions',
+    redirectTo: '/services-rendus/suivi-des-interventions',
   },
   {
     // Critère 5.9 (ADR-0045) : charge de travail planifiée et réalisée d'une équipe et de ses intervenants.

@@ -8,7 +8,7 @@
       "etapes": [
         {
           "titre": "What the screen is for",
-          "texte": "Reconcile provider invoices (EÉSAD, residences, suppliers) with what was authorized and what was delivered: each billed line is checked against the agreement and its rate, against the mandate given to the provider for the patient, and against the service delivered that day."
+          "texte": "Reconcile provider invoices (EÉSAD, residences, suppliers) with what was authorized and what was delivered: each billed line is checked against the agreement and its rate, against the mandate given to the provider for the patient, and against the service delivered that day. It is a view of the “Services rendered” page (“Provider invoices”); each provider's import format is still set on the “Invoice formats” screen."
         },
         {
           "titre": "Rates",

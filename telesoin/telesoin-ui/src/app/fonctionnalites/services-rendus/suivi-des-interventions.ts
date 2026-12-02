@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { ConsignesSignalees } from '../../partage/consignes-signalees';
@@ -57,14 +57,18 @@ import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
     `,
   ],
   template: `
-    <header class="ts-entete-page">
-      <div class="ts-entete-page__titre">
-        <h1>{{ t('ecran.suivi-des-interventions.suivi-des-interventions') }}</h1>
-        <p class="ts-entete-page__precision">
-          {{ t('ecran.suivi-des-interventions.l-etat-de-chaque-intervention-d-une-equipe') }}
-        </p>
-      </div>
-    </header>
+    @if (integree()) {
+      <p class="note">{{ t('ecran.suivi-des-interventions.l-etat-de-chaque-intervention-d-une-equipe') }}</p>
+    } @else {
+      <header class="ts-entete-page">
+        <div class="ts-entete-page__titre">
+          <h1>{{ t('ecran.suivi-des-interventions.suivi-des-interventions') }}</h1>
+          <p class="ts-entete-page__precision">
+            {{ t('ecran.suivi-des-interventions.l-etat-de-chaque-intervention-d-une-equipe') }}
+          </p>
+        </div>
+      </header>
+    }
 
     <p class="ts-lecteur-ecran" role="status">{{ annonce() }}</p>
 
@@ -166,6 +170,9 @@ import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
 export class SuiviDesInterventionsEcran {
   protected readonly t = libellesDeLEcran({ ...LIBELLES_SUIVI_DES_INTERVENTIONS, ...LIBELLES_SERVICE_SUIVI_DES_INTERVENTIONS });
   private readonly service = inject(ServiceSuiviDesInterventions);
+
+  /** Vue de la page Services rendus (US-577) : le titre de page est celui de la page qui l'héberge. */
+  readonly integree = input(false);
 
   protected readonly horaire = (valeur: Parameters<typeof horaireEnClair>[0]) => horaireEnClair(valeur, this.t);
   protected readonly participants = (valeur: Parameters<typeof participantsEnClair>[0]) => participantsEnClair(valeur, this.t);

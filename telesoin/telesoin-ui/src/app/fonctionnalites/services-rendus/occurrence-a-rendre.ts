@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
@@ -111,17 +111,21 @@ type Geste = 'confirmer' | 'corriger';
     `,
   ],
   template: `
-    <header class="ts-entete-page">
-      <div class="ts-entete-page__titre">
-        <h1>{{ t('ecran.occurrence-a-rendre.service-rendu') }}</h1>
-        <p class="ts-entete-page__precision">
-          {{ t('ecran.occurrence-a-rendre.ce-qui-etait-prevu-ce-qui-a-ete-rendu') }}
-        </p>
-      </div>
-    </header>
+    @if (!integree()) {
+      <header class="ts-entete-page">
+        <div class="ts-entete-page__titre">
+          <h1>{{ t('ecran.occurrence-a-rendre.service-rendu') }}</h1>
+          <p class="ts-entete-page__precision">
+            {{ t('ecran.occurrence-a-rendre.ce-qui-etait-prevu-ce-qui-a-ete-rendu') }}
+          </p>
+        </div>
+      </header>
+    }
 
     <p class="ts-lecteur-ecran" role="status">{{ annonce() }}</p>
-    <p><a class="retour" routerLink="/agenda">{{ t('ecran.occurrence-a-rendre.retour-a-l-agenda') }}</a></p>
+    @if (!integree()) {
+      <p><a class="retour" routerLink="/agenda">{{ t('ecran.occurrence-a-rendre.retour-a-l-agenda') }}</a></p>
+    }
 
     @if (vue(); as occ) {
       <section class="ts-carte" aria-labelledby="titre-prevu">
@@ -372,6 +376,13 @@ export class OccurrenceARendreEcran {
   private readonly notifications = inject(Notifications);
 
   readonly occurrence = input.required<string>();
+  /**
+   * Panneau de l'occurrence choisie de la page Services rendus (US-577, maquette E12 ⑥) : la page porte le titre et
+   * les gestes de navigation; ni en-tête de page, ni retour à l'agenda ici.
+   */
+  readonly integree = input(false);
+  /** Un service confirmé, une correction soumise ou tranchée : la page qui héberge le panneau relit sa file. */
+  readonly modifiee = output<string>();
 
   protected readonly libellesDesMecanismes = LIBELLES_DES_MECANISMES(this.t);
   protected readonly heure = heureEnClair;
@@ -532,6 +543,7 @@ export class OccurrenceARendreEcran {
       this.motifDecision = '';
       this.notifications.succes(message);
       this.annonce.set(message);
+      this.modifiee.emit(message);
     } catch (erreur) {
       this.erreur.set(refusEnClair(erreur, this.t));
       this.annonce.set(this.erreur());

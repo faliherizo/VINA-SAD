@@ -107,6 +107,13 @@ describe('Écrans ouverts par le serveur', () => {
       expect(entreeDuPlan('/demandes/orientations')).toBe('/demandes');
     });
 
+    it('rattache les vues déplacées de la page Services rendus à leur ancienne entrée (US-577)', () => {
+      expect(entreeDuPlan('/services-rendus/suivi-des-interventions')).toBe('/suivi-des-interventions');
+      expect(entreeDuPlan('/services-rendus/factures-des-prestataires')).toBe('/factures-des-prestataires');
+      expect(entreeDuPlan('/services-rendus/corrections')).toBe('/services-rendus');
+      expect(entreeDuPlan('/services-rendus?occurrence=o1')).toBe('/services-rendus');
+    });
+
     it("laisse l'écran d'un objet hors de l'entrée qui le préfixe : le service rendu s'ouvre aussi au partenaire", () => {
       expect(entreeDuPlan('/agenda/occurrences/e31/service-rendu')).toBeNull();
       expect(entreeDuPlan('/agenda/occurrences/e31/service-rendu?retour=portail')).toBeNull();

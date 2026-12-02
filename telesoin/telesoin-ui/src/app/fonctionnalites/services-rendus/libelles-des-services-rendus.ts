@@ -1,12 +1,17 @@
 /**
- * Libellés de l'écran « Services rendus », par clé du fichier de référence `i18n/interface_fr.properties`
- * (critère 1.2, ADR-0108). La valeur ici est la valeur livrée, montrée tant que le serveur n'a pas rendu
- * les libellés effectifs.
+ * Libellés de la page « Services rendus » — en-tête, vues, file des écarts, occurrence choisie et corrections à
+ * approuver (`services-rendus.ts`, `file-des-ecarts.ts`, `corrections-a-approuver.ts`) —, par clé du fichier de
+ * référence `i18n/interface_fr.properties` (critère 1.2, ADR-0108). La valeur ici est la valeur livrée, montrée tant
+ * que le serveur n'a pas rendu les libellés effectifs.
  */
 export const LIBELLES_DES_SERVICES_RENDUS = {
   'ecran.services-rendus.titre': 'Services rendus',
   'ecran.services-rendus.precision':
-    'Écarts entre services autorisés, planifiés et rendus, et corrections qui attendent votre approbation.',
+    'Confirmer les services, régler les écarts entre autorisé, planifié, rendu et facturé, approuver les corrections, suivre les interventions et rapprocher les factures des prestataires.',
+  'ecran.services-rendus.vues': 'Vues de la page Services rendus',
+  'ecran.services-rendus.vue.corrections': 'Corrections à approuver ({{nombre}})',
+  'ecran.services-rendus.vue.suivi': 'Suivi des interventions',
+  'ecran.services-rendus.vue.factures': 'Factures des prestataires',
   'ecran.services-rendus.corrections': 'Corrections à approuver',
   'ecran.services-rendus.sans-usager': 'Sans usager',
   'ecran.services-rendus.en-vigueur': 'En vigueur : {{version}}',
@@ -15,6 +20,7 @@ export const LIBELLES_DES_SERVICES_RENDUS = {
   'ecran.services-rendus.voir-l-occurrence': "Voir l'occurrence du {{jour}}",
   'ecran.services-rendus.trancher': 'Trancher la correction du {{jour}}',
   'ecran.services-rendus.motif': 'Motif (obligatoire pour refuser)',
+  'ecran.services-rendus.motif-exige': 'Écrivez le motif du refus : il est exigé pour refuser une correction.',
   'ecran.services-rendus.approuver': 'Approuver',
   'ecran.services-rendus.refuser': 'Refuser',
   'ecran.services-rendus.propre-correction': 'Votre propre correction : une autre personne en décide.',
@@ -30,17 +36,28 @@ export const LIBELLES_DES_SERVICES_RENDUS = {
   'ecran.services-rendus.afficher': 'Afficher',
   'ecran.services-rendus.totaux':
     'Du {{du}} au {{au}} : {{ecarts}} occurrence(s) en écart sur {{rapprochees}} rapprochée(s), le service facturé par les prestataires compris.',
-  'ecran.services-rendus.occurrences-en-ecart': 'Occurrences en écart',
-  'ecran.services-rendus.a-assigner': 'À assigner',
-  'ecran.services-rendus.statut': 'Statut : {{statut}}',
-  'ecran.services-rendus.non-confirme': 'non confirmé',
-  'ecran.services-rendus.ecarts-du': 'Écarts du {{heure}}',
-  'ecran.services-rendus.facture-pour': 'Facturé pour l’occurrence du {{heure}}',
+  'ecran.services-rendus.chargement': 'Lecture de la file des écarts…',
+  'ecran.services-rendus.legende': 'Occurrences en écart du {{du}} au {{au}}',
+  'ecran.services-rendus.colonne.quand': 'Quand',
+  'ecran.services-rendus.colonne.usager-et-service': 'Usager et service',
+  'ecran.services-rendus.colonne.planifie': 'Planifié',
+  'ecran.services-rendus.colonne.rendu': 'Rendu',
+  'ecran.services-rendus.colonne.facture': 'Facturé',
+  'ecran.services-rendus.colonne.ecart': 'Écart',
+  'ecran.services-rendus.colonne.jour': 'Jour',
+  'ecran.services-rendus.colonne.usager': 'Usager',
+  'ecran.services-rendus.colonne.service': 'Service',
+  'ecran.services-rendus.equipe-et-intervenants': '{{equipe}} : {{intervenants}}',
+  'ecran.services-rendus.a-assigner': 'à assigner',
+  'ecran.services-rendus.non-confirme': 'Non confirmé',
+  'ecran.services-rendus.non-facture': 'Non facturé',
   'ecran.services-rendus.ligne-facturee': 'Facture {{facture}} de {{prestataire}}, ligne {{rang}} : {{ecarts}}',
   'ecran.services-rendus.concorde': 'concorde',
-  'ecran.services-rendus.ouvrir-l-occurrence': "Ouvrir l'occurrence du {{heure}}",
   'ecran.services-rendus.aucun-ecart': 'Aucun écart sur cette période.',
   'ecran.services-rendus.facture-sans-occurrence': 'Facturé sans occurrence planifiée',
-  'ecran.services-rendus.facture-et-ligne': '{{usager}} · facture {{facture}} de {{prestataire}}, ligne {{rang}}',
   'ecran.services-rendus.concorde-majuscule': 'Concorde',
+  'ecran.services-rendus.panneau': 'Occurrence choisie',
+  'ecran.services-rendus.ouvrir-dans-l-agenda': "Ouvrir l'occurrence dans l'agenda",
+  'ecran.services-rendus.fermer': 'Fermer',
+  'ecran.services-rendus.fermer-le-panneau': "Fermer l'occurrence et revenir à la file des écarts",
 } as const;
