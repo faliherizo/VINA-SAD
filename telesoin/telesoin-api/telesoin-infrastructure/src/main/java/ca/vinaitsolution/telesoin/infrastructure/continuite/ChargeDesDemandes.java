@@ -70,7 +70,8 @@ public class ChargeDesDemandes implements ChargeDUnAutreModule {
         Page<VueDemande> page;
         int numero = 0;
         do {
-            page = consulter.file(contexte, CategorieDeFile.ASSIGNEES.name(), null,
+            page = consulter.file(contexte,
+                    new ConsulterLesDemandes.FiltreDeLaFile(CategorieDeFile.ASSIGNEES.name(), null, null),
                     new Pagination(numero++, Pagination.TAILLE_MAXIMALE));
             page.elements().stream()
                     .filter(demande -> perimetre.sortant().equals(demande.intervenant()))

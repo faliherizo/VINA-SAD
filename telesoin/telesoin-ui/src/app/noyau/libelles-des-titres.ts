@@ -23,6 +23,7 @@ export const LIBELLES_DES_TITRES = {
   'titre.reconcilier-une-saisie-de-terrain': 'Réconcilier une saisie de terrain',
   'titre.demandes-de-services': 'Demandes de services',
   'titre.demande-de-services': 'Demande de services',
+  'titre.orientations-a-traiter': 'Orientations à traiter',
   'titre.listes-d-attente': 'Listes d’attente',
   'titre.mon-horaire': 'Mon horaire',
   'titre.disponibilites-de-l-equipe': 'Disponibilités de l’équipe',

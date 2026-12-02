@@ -116,7 +116,7 @@ aide et guide du formateur à jour, anciennes adresses redirigées.
 | US-571 | Espace usager : onglets Santé (médication comprise) et Notes et formulaires | E07 | 4.1, 4.3-4.5, 4.9 | P1 — ✅ intégrée (ADR-0181, note 4), essais e2e à reprendre à la passe finale |
 | US-572 | Espace usager : onglet Plans (circuit de signatures, PSI partagé, remise PDF) | E08 | 4.2, 4.8, 4.11 | P1 — ✅ intégrée (ADR-0181, note 5), essais e2e à reprendre à la passe finale |
 | US-573 | Accueil par rôle : Ma journée et Tableau de coordination (lecture de mes brouillons — Q-E01-1) | E01 | 5.6, 5.7, 5.9, 6.7 | P1 — ✅ intégrée (ADR-0181, note 6), essais e2e à reprendre à la passe finale |
-| US-574 | Demandes : file, listes d'attente, orientations; détail et gestes dans le flux (filtre territoire — Q-E02-1) | E02, E03, E04 | 2.1-2.6, 3.1, 3.3 | P1 |
+| US-574 | Demandes : file, listes d'attente, orientations; détail et gestes dans le flux (filtre territoire — Q-E02-1) | E02, E03, E04 | 2.1-2.6, 3.1, 3.3 | P1 — ✅ intégrée (ADR-0181, note 7), essais e2e à reprendre à la passe finale : filtre `territoire` de `GET /api/demandes`, vues à leur adresse, gestes dans le flux; écran E04 (`/registre-usagers`) relié par la réception, sa réorganisation reste à faire |
 | US-575 | Agenda et planification (occurrence en adresse — Q-E01-2) | E09 | 5.2-5.5, 5.8, 5.11 | P1 |
 | US-576 | Horaires, charges, continuité; routes et carte (alternative textuelle d'abord) | E10, E11 | 5.1, 5.9, 5.10, 5.12, 2.7, 6.1-6.7 | P1 |
 | US-577 | Services rendus et conciliation, file des écarts | E12 | 7.1-7.6, 9.1 | P2 |

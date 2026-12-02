@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { urlApi } from '../../noyau/configuration';
 import {
+  CATEGORIES,
   EvenementDeDemande,
   Orientation,
   ServiceDemandes,
@@ -46,9 +47,32 @@ describe('Demandes de services', () => {
     avecService.flush(page);
     await urgentes;
 
+    const parTerritoire = service.file('OUVERTES', '', 0, 'GASPE');
+    const avecTerritoire = http.expectOne((r) => r.url === urlApi('/api/demandes'));
+    expect(avecTerritoire.request.params.get('territoire')).toBe('GASPE');
+    expect(avecTerritoire.request.params.has('service')).toBeFalse();
+    avecTerritoire.flush(page);
+    await parTerritoire;
+
     const compteurs = service.compteurs();
     http.expectOne(urlApi('/api/demandes/compteurs')).flush({ OUVERTES: 3 });
     expect((await compteurs).OUVERTES).toBe(3);
+  });
+
+  it('nomme les catégories de la file dans l’ordre où l’écran les propose', () => {
+    expect(CATEGORIES().map((categorie) => categorie.libelle)).toEqual([
+      'Toutes', 'Nouvelles', 'Urgentes', 'Incomplètes', 'Assignées', 'En attente', 'Échues',
+    ]);
+  });
+
+  it('lit les territoires de l’établissement; un refus rend une liste vide (US-574)', async () => {
+    const lus = service.territoires();
+    http.expectOne(urlApi('/api/organisation/territoires')).flush([{ code: 'GASPE', libelle: 'Gaspé', pointsDeService: 1, actif: true }]);
+    expect((await lus).map((t) => t.code)).toEqual(['GASPE']);
+
+    const refuses = service.territoires();
+    http.expectOne(urlApi('/api/organisation/territoires')).flush({}, { status: 403, statusText: 'Forbidden' });
+    expect(await refuses).toEqual([]);
   });
 
   it('reçoit, lit et fait avancer une demande, un motif vide partant comme « aucun »', async () => {

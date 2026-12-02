@@ -29,7 +29,7 @@ import java.util.UUID;
  * File de travail des demandes et lecture d'une demande (critères 2.1 et 2.3 du Devis, ADR-0029).
  *
  * <p>La file se filtre par catégorie — nouvelles, urgentes, incomplètes, assignées, en attente,
- * échues — et par service, avec un compteur par catégorie; elle est paginée et filtrée en base dans la
+ * échues —, par service et par territoire (US-574), avec un compteur par catégorie; elle est paginée et filtrée en base dans la
  * portée de la personne. Une demande se lit avec son historique complet et ses jalons.
  */
 public class ConsulterLesDemandes {
@@ -49,18 +49,23 @@ public class ConsulterLesDemandes {
     }
 
     /**
-     * Une page de la file.
+     * Ce que la personne choisit pour lire la file : catégorie, service et territoire, chacun facultatif.
      *
-     * @param categorie {@link CategorieDeFile} attendue; toutes les demandes ouvertes si absente
-     * @param service   valeur du référentiel des services offerts, pour n'en regarder qu'un
+     * @param categorie  {@link CategorieDeFile} attendue; toutes les demandes ouvertes si absente
+     * @param service    valeur du référentiel des services offerts, pour n'en regarder qu'un
+     * @param territoire code d'un territoire de l'établissement, pour n'en regarder qu'un (US-574, Q-E02-1)
      */
+    public record FiltreDeLaFile(String categorie, UUID service, String territoire) {
+    }
+
+    /** Une page de la file, filtrée en base dans la portée de la personne. */
     @Journalise(ActeJournalise.CONSULTER_LA_FILE_DES_DEMANDES)
-    public Page<VueDemande> file(ContexteAutorisation contexte, String categorie, UUID service,
-                                 Pagination pagination) {
+    public Page<VueDemande> file(ContexteAutorisation contexte, FiltreDeLaFile filtre, Pagination pagination) {
         AccesAuxDemandes.exigerLaConsultation(contexte);
         RedactionDesVues redaction = new RedactionDesVues(acces, contexte);
-        DepotDemandes.Critere critere = new DepotDemandes.Critere(categorie(categorie),
-                Optional.ofNullable(service).map(IdentifiantValeur::new), lecture(contexte, redaction));
+        DepotDemandes.Critere critere = new DepotDemandes.Critere(categorie(filtre.categorie()),
+                Optional.ofNullable(filtre.service()).map(IdentifiantValeur::new),
+                territoire(contexte, filtre.territoire()), lecture(contexte, redaction));
         Page<DemandeDeService> page = acces.sources().demandes().file(contexte, critere,
                 acces.porteeDe(contexte, AccesAuxDemandes.CONSULTER), pagination);
         redaction.nommer(RedactionDesVues.usagersDe(page.elements()));
@@ -100,6 +105,22 @@ public class ConsulterLesDemandes {
 
     private DepotDemandes.Lecture lecture(ContexteAutorisation contexte, RedactionDesVues redaction) {
         return new DepotDemandes.Lecture(acces.maintenant(contexte), redaction.valeurs().urgentes());
+    }
+
+    /**
+     * Le territoire choisi, tel que l'établissement le déclare. Un code inconnu de l'établissement est refusé
+     * plutôt que de rendre une file vide : une file vide dirait « aucune demande » là où le filtre est faux. Un
+     * territoire désactivé reste un filtre permis — des demandes y ont été reçues avant sa désactivation.
+     */
+    private Optional<String> territoire(ContexteAutorisation contexte, String saisi) {
+        if (saisi == null || saisi.isBlank()) {
+            return Optional.empty();
+        }
+        return Optional.of(acces.sources().organisation().territoire(contexte, saisi.strip())
+                .orElseThrow(() -> new RegleMetierViolee("refus.application.demande.territoire-de-la-file-inconnu",
+                        "Territoire inconnu de l'établissement : « {{saisi}} »; choisissez un territoire de la liste.",
+                        ParametreDeRefus.texte("saisi", saisi.strip())))
+                .code());
     }
 
     private static CategorieDeFile categorie(String saisie) {

@@ -56,12 +56,19 @@ public interface DepotDemandes {
         }
     }
 
-    /** Catégorie de la file, et service si l'on n'en regarde qu'un. */
-    record Critere(CategorieDeFile categorie, Optional<IdentifiantValeur> service, Lecture lecture) {
+    /**
+     * Catégorie de la file, service et territoire si l'on n'en regarde qu'un (US-574, Q-E02-1). Le territoire
+     * est le code tel que la demande le porte, en majuscules : un code saisi en minuscules ou entouré de blancs
+     * désigne le même territoire.
+     */
+    record Critere(CategorieDeFile categorie, Optional<IdentifiantValeur> service, Optional<String> territoire,
+                   Lecture lecture) {
 
         public Critere {
             categorie = categorie == null ? CategorieDeFile.OUVERTES : categorie;
             service = service == null ? Optional.empty() : service;
+            territoire = territoire == null ? Optional.empty()
+                    : territoire.map(String::strip).filter(code -> !code.isEmpty()).map(String::toUpperCase);
         }
     }
 }

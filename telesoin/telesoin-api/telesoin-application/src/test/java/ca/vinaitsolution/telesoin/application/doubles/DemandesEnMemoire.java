@@ -90,6 +90,8 @@ public final class DemandesEnMemoire {
                                            Pagination pagination) {
             List<DemandeDeService> retenues = visibles(contexte, portee)
                     .filter(demande -> critere.service().map(demande.rattachements().service()::equals).orElse(true))
+                    .filter(demande -> critere.territoire().map(code -> demande.rattachements().territoire()
+                            .map(code::equals).orElse(false)).orElse(true))
                     .filter(demande -> releve(demande, critere.categorie(), critere.lecture()))
                     .sorted(Comparator.comparing((DemandeDeService d) -> d.echeance().orElse(Instant.MAX))
                             .thenComparing(DemandeDeService::recueA))

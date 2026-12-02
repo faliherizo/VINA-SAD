@@ -1,5 +1,5 @@
 import { DateRegionale } from '../../noyau/formats-regionaux';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
@@ -25,6 +25,9 @@ interface Edition {
  *
  * <p>Le rang vient du serveur, en base : l'écran ne retrie pas la page reçue. Les formulaires et
  * l'historique s'ouvrent sous leur ligne.
+ *
+ * <p>Depuis US-574 (maquette E02), la liste est une vue de la page Demandes (`/demandes/listes-d-attente`) : elle y
+ * est intégrée, sous le titre de la page, et ne porte pas le sien.
  */
 @Component({
   selector: 'ts-listes-d-attente',
@@ -32,14 +35,18 @@ interface Edition {
   imports: [DateRegionale, FormsModule, RouterLink],
   styles: [STYLES_DES_DEMANDES],
   template: `
-    <header class="ts-entete-page">
-      <div class="ts-entete-page__titre">
-        <h1>{{ t('ecran.listes-d-attente.listes-d-attente') }}</h1>
-        <p class="ts-entete-page__precision">
-          {{ t('ecran.listes-d-attente.la-liste-d-attente-de-chaque-service') }}
-        </p>
-      </div>
-    </header>
+    @if (integree()) {
+      <p class="aide">{{ t('ecran.listes-d-attente.la-liste-d-attente-de-chaque-service') }}</p>
+    } @else {
+      <header class="ts-entete-page">
+        <div class="ts-entete-page__titre">
+          <h1>{{ t('ecran.listes-d-attente.listes-d-attente') }}</h1>
+          <p class="ts-entete-page__precision">
+            {{ t('ecran.listes-d-attente.la-liste-d-attente-de-chaque-service') }}
+          </p>
+        </div>
+      </header>
+    }
 
     <p class="ts-lecteur-ecran" role="status">{{ annonce() }}</p>
 
@@ -155,6 +162,9 @@ export class ListesDAttente {
   private readonly demandes = inject(ServiceDemandes);
   private readonly contexte = inject(ContexteUtilisateur);
   private readonly notifications = inject(Notifications);
+
+  /** Vue de la page Demandes : le titre de page est celui de la page qui l'héberge. */
+  readonly integree = input(false);
 
   protected readonly services = signal<readonly Choix[]>([]);
   protected readonly priorites = signal<readonly Choix[]>([]);

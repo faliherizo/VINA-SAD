@@ -4,7 +4,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
 import { Page, TAILLE_PAGE_PAR_DEFAUT } from '../../partage/modeles-pagination';
-import { Choix, Equipe } from '../organisation/service-organisation';
+import { Choix, Equipe, Territoire } from '../organisation/service-organisation';
 import { Traduction, livre } from '../../noyau/libelles';
 import { LIBELLES_SERVICE_DEMANDES } from './libelles-service-demandes';
 
@@ -209,10 +209,14 @@ export interface CommandeReception {
 export class ServiceDemandes {
   private readonly http = inject(HttpClient);
 
-  file(categorie: CategorieDeFile, service: string, page = 0): Promise<Page<Demande>> {
+  /** Une page de la file; un service ou un territoire vide n'est pas un filtre (US-574 : territoire, Q-E02-1). */
+  file(categorie: CategorieDeFile, service: string, page = 0, territoire = ''): Promise<Page<Demande>> {
     let parametres = new HttpParams().set('categorie', categorie).set('page', page).set('taille', TAILLE_PAGE_PAR_DEFAUT);
     if (service) {
       parametres = parametres.set('service', service);
+    }
+    if (territoire) {
+      parametres = parametres.set('territoire', territoire);
     }
     return firstValueFrom(this.http.get<Page<Demande>>(urlApi('/api/demandes'), { params: parametres }));
   }
@@ -387,6 +391,18 @@ export class ServiceDemandes {
   /** Les équipes de l'établissement : à qui confier, ou orienter, une demande. */
   equipes(): Promise<Equipe[]> {
     return firstValueFrom(this.http.get<Equipe[]>(urlApi('/api/organisation/equipes')));
+  }
+
+  /**
+   * Les territoires de l'établissement, pour filtrer la file et rattacher une demande reçue. Sans la permission de
+   * lire l'organisation, aucun : la file se lit alors sans ce filtre.
+   */
+  async territoires(): Promise<Territoire[]> {
+    try {
+      return await firstValueFrom(this.http.get<Territoire[]>(urlApi('/api/organisation/territoires')));
+    } catch {
+      return [];
+    }
   }
 
   /** Les usagers du registre dont le nom commence ainsi. */

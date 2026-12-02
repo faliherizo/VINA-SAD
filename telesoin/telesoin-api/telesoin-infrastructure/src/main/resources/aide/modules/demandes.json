@@ -8,15 +8,15 @@
       "etapes": [
         {
           "titre": "À quoi sert l'écran",
-          "texte": "La file de travail des demandes adressées au soutien à domicile : nouvelles, urgentes, incomplètes, assignées, en attente et échues, avec un compteur par catégorie. Vous n'y voyez que les demandes de vos équipes quand votre rôle est limité à vos équipes."
+          "texte": "La page réunit trois vues, chacune à son adresse : « File de travail », « Listes d'attente » et « Orientations à traiter ». La file montre les demandes adressées au soutien à domicile — nouvelles, urgentes, incomplètes, assignées, en attente et échues —, avec un compteur par catégorie, filtrables par service et par territoire. « Urgente », « échue » et « Incomplète » sont écrits dans la rangée. Vous n'y voyez que les demandes de vos équipes quand votre rôle est limité à vos équipes."
         },
         {
           "titre": "Recevoir une demande",
-          "texte": "« Recevoir une demande » : cherchez l'usager par son nom, puis choisissez le service demandé, la provenance, la priorité et l'équipe qui la prend. Le programme, le territoire, l'échéance et les éléments manquants sont facultatifs; sans territoire, celui de l'usager est repris. Datez la réception du jour où la demande est parvenue."
+          "texte": "« Recevoir une demande » ouvre le formulaire sous l'en-tête. Cherchez d'abord l'usager au registre par son nom; s'il n'y est pas, le lien « Rechercher ou inscrire un usager au registre » mène à la recherche détaillée. Choisissez ensuite le service demandé, la provenance, la priorité et l'équipe qui la prend. Le programme, le territoire (dans la liste de l'établissement), l'échéance et les éléments manquants sont facultatifs; sans territoire, celui de l'usager est repris. Datez la réception du jour où la demande est parvenue."
         },
         {
           "titre": "Traiter une demande",
-          "texte": "Ouvrez une demande pour la prendre en charge, la suspendre, la refuser, la fermer ou la rouvrir. Les gestes offerts sont ceux du cycle de vie de votre établissement; suspendre, refuser, fermer, annuler et rouvrir exigent un motif."
+          "texte": "Ouvrez une demande par le nom de l'usager. La barre « Traiter la demande » propose « Prendre en charge », « Assigner », « Changer la priorité », « Orienter » et « Inscrire en liste d'attente »; « Autres gestes » déplie les autres transitions (suspendre, refuser, fermer, rouvrir, annuler), l'échéance, les éléments manquants et la première intervention. Le geste s'ouvre dans la page, à côté de la demande; « Annuler » le referme. Les gestes offerts sont ceux du cycle de vie de votre établissement; l'étiquette du motif dit s'il est obligatoire."
         },
         {
           "titre": "Assigner, prioriser, compléter",
@@ -28,11 +28,11 @@
         },
         {
           "titre": "Orienter vers une autre équipe",
-          "texte": "« Orienter » propose la demande à une autre équipe, avec la raison. L'équipe destinataire la voit sous « Orientations à traiter », peut commenter, puis accepte — la demande lui est alors confiée — ou refuse avec un motif. Tant qu'aucune réponse n'est venue, votre équipe peut retirer l'orientation."
+          "texte": "« Orienter » propose la demande à une autre équipe, avec la raison. L'équipe destinataire la voit à la vue « Orientations à traiter » de la page Demandes, peut commenter, puis accepte — la demande lui est alors confiée — ou refuse avec un motif. Tant qu'aucune réponse n'est venue, votre équipe peut retirer l'orientation."
         },
         {
           "titre": "Historique",
-          "texte": "Tout geste laisse une ligne : qui, quand, ce qui a changé et pourquoi. L'historique ne se modifie ni ne s'efface."
+          "texte": "Tout geste laisse une ligne : qui, quand, ce qui a changé et pourquoi. La demande montre les trois dernières lignes; « Voir tout l'historique » déplie le reste. L'historique ne se modifie ni ne s'efface."
         },
         {
           "titre": "En cas de difficulté",

@@ -54,7 +54,7 @@ describe('Rail de navigation', () => {
     expect(journee.getAttribute('aria-current')).toBe('page');
     expect(journee.classList).toContain('rail__lien--courant');
     expect(liens(racine, '[data-rubrique="journee"] .rail__destination'))
-      .toEqual(['Tableau de bord', 'Tâches', 'À cosigner ou approuver', 'Lectures à relire', 'Messagerie']);
+      .toEqual(['Tableau de bord', 'Tâches', 'À cosigner ou approuver', 'Lectures à relire', 'Messagerie', 'Échanges entre intervenants']);
     expect(racine.querySelector('[data-rubrique="usagers"] .rail__lien')?.hasAttribute('aria-current')).toBeFalse();
     expect(racine.querySelector('[data-rubrique="usagers"] .rail__destinations')).toBeNull();
   });

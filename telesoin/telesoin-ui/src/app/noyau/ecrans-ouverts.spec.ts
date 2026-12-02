@@ -102,6 +102,11 @@ describe('Écrans ouverts par le serveur', () => {
       expect(entreeDuPlan('/aide')).toBeNull();
     });
 
+    it("rattache une adresse déplacée par la refonte à l'entrée qu'elle garde (US-574)", () => {
+      expect(entreeDuPlan('/demandes/listes-d-attente?service=s1')).toBe('/listes-d-attente');
+      expect(entreeDuPlan('/demandes/orientations')).toBe('/demandes');
+    });
+
     it("laisse l'écran d'un objet hors de l'entrée qui le préfixe : le service rendu s'ouvre aussi au partenaire", () => {
       expect(entreeDuPlan('/agenda/occurrences/e31/service-rendu')).toBeNull();
       expect(entreeDuPlan('/agenda/occurrences/e31/service-rendu?retour=portail')).toBeNull();

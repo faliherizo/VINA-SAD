@@ -1,0 +1,69 @@
+{
+  "_description": "US-574 (ADR-0181, note 7; maquettes E02-E04) : la page des demandes et la demande traitée dans le flux, sur les doublures des demandes et du socle organisationnel. Données fictives.",
+  "demandeUrgente": "d0000001-0000-4000-8000-000000000001",
+  "titre": "Demandes de services",
+  "vues": {
+    "navigation": "Vues de la page Demandes",
+    "liens": ["File de travail", "Listes d'attente", "Orientations à traiter (0)"],
+    "inscription": ["File de travail", "Listes d'attente"]
+  },
+  "file": {
+    "legende": "Demandes — Toutes",
+    "legendeUrgentes": "Demandes — Urgentes",
+    "colonnes": ["Priorité", "Usager", "Service demandé", "Reçue le", "Échéance", "État", "Assignation"],
+    "urgente": "Boucher, Sophie",
+    "suivie": "Gagnon, Robert",
+    "mots": ["Urgente", "échue", "Incomplète :"],
+    "resultat": "2 demande(s) affichée(s) sur 2.",
+    "resultatTerritoire": "1 demande(s) affichée(s) sur 1.",
+    "aucune": "Aucune demande dans cette catégorie."
+  },
+  "territoires": {
+    "etiquette": "Territoire",
+    "est": { "code": "CN-EST", "libelle": "Capitale-Nationale Est" },
+    "ouest": { "code": "CN-OUEST", "libelle": "Capitale-Nationale Ouest" }
+  },
+  "reception": {
+    "bouton": "Recevoir une demande",
+    "nom": "Nom de l'usager",
+    "inconnu": "Inconnu",
+    "aucunUsager": "Aucun usager du registre ne porte ce nom.",
+    "lienRegistre": "Rechercher ou inscrire un usager au registre",
+    "cherche": "Bou",
+    "service": "Soins infirmiers",
+    "provenance": "Médecin",
+    "priorite": "Prioritaire",
+    "equipe": "Soutien à domicile Est",
+    "objet": "Suivi de la glycémie après hospitalisation.",
+    "recue": "Demande de Boucher, Sophie reçue."
+  },
+  "listes": {
+    "adresse": "/demandes/listes-d-attente",
+    "ancienne": "/listes-d-attente",
+    "titreOnglet": "Listes d’attente — VINA TÉLÉSOIN",
+    "service": "Soins infirmiers",
+    "attente": "12 jour(s) d'attente"
+  },
+  "orientations": {
+    "adresse": "/demandes/orientations",
+    "vide": "Aucune orientation n'attend la réponse de vos équipes."
+  },
+  "demande": {
+    "fil": "Boucher, Sophie — Soins infirmiers",
+    "titre": "Demande — Boucher, Sophie",
+    "pastilles": ["Urgente · priorité Urgente", "Reçue", "Non assignée", "échue"],
+    "barre": "Traiter la demande",
+    "assigner": "Assigner",
+    "autresGestes": "Autres gestes",
+    "suspendre": "Suspendre",
+    "motifObligatoire": "Motif (obligatoire)",
+    "motif": "Hospitalisation de l’usagère",
+    "suspendue": "« Suspendre » enregistré."
+  },
+  "largeurs": [
+    { "nom": "téléphone", "largeur": 390, "hauteur": 844 },
+    { "nom": "tablette", "largeur": 768, "hauteur": 1024 },
+    { "nom": "portable", "largeur": 1280, "hauteur": 800 },
+    { "nom": "grand écran", "largeur": 1680, "hauteur": 1050 }
+  ]
+}
