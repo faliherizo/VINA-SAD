@@ -1,8 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ViewportScroller } from '@angular/common';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, inject, input } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 
 import { peutAccomplirLActe } from '../../noyau/actes-de-soin';
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
 import { BandeauConsignes } from '../../partage/bandeau-consignes';
+import { reancrerPendantLeChargement } from '../../partage/reancrage';
 import { PanneauInterpretation } from '../interpretation/panneau-interpretation';
 import { DossierSante } from './dossier-sante';
 import { MedicationEnSad } from './medication-en-sad';
@@ -68,6 +71,21 @@ export class PageDossierSante {
   readonly identifiant = input.required<string>();
 
   private readonly contexte = inject(ContexteUtilisateur);
+
+  /*
+   * Les cartes chargées au-dessus de l'aide à l'interprétation (médication, pièces jointes) grandissent après le
+   * défilement du routeur vers « #interpretation » : on y revient tant que la page grandit (WCAG 2.4.3).
+   */
+  constructor() {
+    const hote = inject(ElementRef<HTMLElement>).nativeElement;
+    const fragment = inject(ActivatedRoute).snapshot.fragment;
+    const defilement = inject(ViewportScroller);
+    const destruction = inject(DestroyRef);
+    afterNextRender(() => {
+      const arreter = reancrerPendantLeChargement(hote, fragment, (cible) => defilement.scrollToAnchor(cible));
+      destruction.onDestroy(arreter);
+    });
+  }
 
   /**
    * Demander une lecture est un acte de soin, décidé par sa permission comme au serveur

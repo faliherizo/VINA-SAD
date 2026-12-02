@@ -68,11 +68,23 @@ function heureLocale(instant: Date): string {
       font-size: var(--ts-taille-m);
     }
 
+    /* À 320 px, texte espacé (WCAG 1.4.12), le titre et ses deux boutons passent sur deux lignes plutôt que déborder. */
+    .ts-carte__entete {
+      flex-wrap: wrap;
+      row-gap: var(--ts-espace-2);
+    }
+
     .boutons,
     .actions {
       display: flex;
       flex-wrap: wrap;
       gap: var(--ts-espace-2);
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .boutons .ts-bouton {
+      white-space: normal;
     }
 
     .liste {
