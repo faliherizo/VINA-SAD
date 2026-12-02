@@ -372,3 +372,5 @@ databaseChangeLog:
       file: db/changelog/227-regles-de-travail.sql
   - include:
       file: db/changelog/230-seuil-de-duree-par-type-d-absence.sql
+  - include:
+      file: db/changelog/231-travaux-planifies.sql

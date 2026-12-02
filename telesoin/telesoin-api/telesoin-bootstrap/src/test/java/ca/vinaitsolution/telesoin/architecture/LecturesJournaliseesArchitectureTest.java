@@ -141,6 +141,8 @@ class LecturesJournaliseesArchitectureTest {
                     + "écritures sont journalisées (ADR-0033)"),
             Map.entry("billetterie", "demandes de soutien de l'établissement et file du soutien (ADR-0105) : aucun "
                     + "usager désigné; ouverture, lectures et gestes journalisés"),
+            Map.entry("travaux", "fenêtres de travaux planifiés de la plateforme et avis aux contacts des établissements "
+                    + "(ADR-0187) : aucun usager; inscription et annulation journalisées"),
             Map.entry("incident", "incidents d'exploitation de la plateforme reçus d'Alertmanager (ADR-0100) : aucun "
                     + "usager ni établissement; la lecture du rapport est journalisée"),
             Map.entry("identite", "comptes, rôles et facteurs d'authentification, journalisés au titre des "

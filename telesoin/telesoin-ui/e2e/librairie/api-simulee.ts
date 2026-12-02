@@ -33,6 +33,7 @@ import { simulerLaConservation } from './conservation-simulee';
 import { simulerLeSoutien } from './soutien-simule';
 import { simulerLesSignatures } from './signatures-simulees';
 import { simulerLesNotesDeVersion } from './notes-de-version-simulees';
+import { simulerLesTravauxPlanifies } from './travaux-planifies-simules';
 import { simulerLaConsignation } from './consignation-simulee';
 import { simulerLaChronologieDuDossier } from './chronologie-du-dossier-simulee';
 import { simulerLExportDuDossier } from './export-du-dossier-simule';
@@ -762,7 +763,7 @@ const ECRANS_WEB: readonly string[] = [
   '/dictionnaire-de-donnees', '/dictionnaire-des-interventions',
   '/soutien', '/exploitation/soutien',
   '/signatures', '/signatures/regles',
-  '/exploitation/notes-de-version', '/regles-de-consignation', '/libelles-de-l-interface', '/clients-externes', '/regles-des-types-de-partenaires', '/import-de-demarrage',
+  '/exploitation/notes-de-version', '/exploitation/travaux-planifies', '/regles-de-consignation', '/libelles-de-l-interface', '/clients-externes', '/regles-des-types-de-partenaires', '/import-de-demarrage',
   '/constructeur-de-rapports', '/exploitation/lecture-analytique', '/tableaux-de-bord',
 ];
 const ONGLETS_MOBILES: readonly string[] = ['taches', 'questionnaires', 'messages', 'sante', 'fiches', 'compte'];
@@ -2974,6 +2975,8 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
   await simulerLesSignatures(page);
   // Lot TI 16 (critère 15.3) : notes de version; reprend « Nouveautés », qu'elles complètent.
   await simulerLesNotesDeVersion(page);
+  // Devis 14.8, 17.1 (US-586) — fenêtres de maintenance, exclusions du mois et bandeau.
+  await simulerLesTravauxPlanifies(page);
   // Lot D2 (critères 4.1, 4.7) : règles de consignation et champs d'exercice des comptes.
   await simulerLaConsignation(page);
   // Lot B2 (critères 3.4, 3.6) : chronologie unifiée et historique du dossier de l'usager.

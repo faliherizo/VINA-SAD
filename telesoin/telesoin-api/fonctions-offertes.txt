@@ -51,6 +51,7 @@ ecran WEB /exploitation/modules
 ecran WEB /exploitation/notes-de-version
 ecran WEB /exploitation/soutien
 ecran WEB /exploitation/tentatives-sur-compte-inconnu
+ecran WEB /exploitation/travaux-planifies
 ecran WEB /extraction
 ecran WEB /factures-des-prestataires
 ecran WEB /faits-iclsc
@@ -230,6 +231,8 @@ http GET /api/exploitation/modules
 http GET /api/exploitation/notes-de-version
 http GET /api/exploitation/soutien
 http GET /api/exploitation/tentatives-sur-compte-inconnu
+http GET /api/exploitation/travaux-planifies
+http GET /api/exploitation/travaux-planifies/exclusions
 http GET /api/externe/v1/pieces-deposees
 http GET /api/externe/v1/portail
 http GET /api/externe/v1/services-declares
@@ -425,6 +428,7 @@ http GET /api/taches/compteurs
 http GET /api/taches/{identifiant}/historique
 http GET /api/terrain/reconciliations/{tache}
 http GET /api/terrain/tournee
+http GET /api/travaux-annonces
 http GET /api/usagers/{identifiantUsager}/consentement-aide
 http GET /api/usagers/{identifiantUsager}/interpretations
 http GET /api/usagers/{identifiantUsager}/sante
@@ -565,6 +569,8 @@ http POST /api/exploitation/modeles-de-parametrage
 http POST /api/exploitation/modeles-de-parametrage/{modele}/inscriptions
 http POST /api/exploitation/notes-de-version
 http POST /api/exploitation/notes-de-version/{note}/publication
+http POST /api/exploitation/travaux-planifies
+http POST /api/exploitation/travaux-planifies/{fenetre}/annulation
 http POST /api/externe/v1/mandats/{mandat}/messages
 http POST /api/externe/v1/mandats/{mandat}/pieces-deposees
 http POST /api/externe/v1/mandats/{mandat}/services-declares

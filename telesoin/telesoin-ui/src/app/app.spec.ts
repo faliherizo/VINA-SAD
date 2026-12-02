@@ -92,6 +92,8 @@ describe('Coquille de l’application', () => {
     expect(element().querySelector('ts-recherche-d-usager')).not.toBeNull();
     expect(element().querySelector('#rail nav')).not.toBeNull();
     expect(element().querySelector('ts-fil-d-ariane')).not.toBeNull();
+    // Devis 14.8, 17.1 (US-586) : le bandeau des travaux planifiés suit le bandeau du soutien, sur toute page connectée.
+    expect(element().querySelector('ts-banniere-du-soutien + ts-banniere-des-travaux')).not.toBeNull();
     const choisir = spyOn(TestBed.inject(LibellesDeLInterface), 'choisirLaLangue').and.resolveTo();
     element().querySelector<HTMLButtonElement>('button[lang]')!.click();
     expect(choisir).toHaveBeenCalledWith('en');

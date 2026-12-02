@@ -104,6 +104,7 @@ export const LIBELLES_DES_TITRES = {
   'titre.destruction-des-renseignements-exploitation': 'Destruction des renseignements (exploitation)',
   'titre.catalogue-des-modules': 'Catalogue des modules',
   'titre.notes-de-version': 'Notes de version',
+  'titre.travaux-planifies': 'Travaux planifiés',
   'titre.registre-des-etablissements': 'Registre des établissements',
   'titre.console-d-essai-des-objets-connectes': "Console d'essai des objets connectés",
   'titre.connecter-un-appareil': 'Connecter un appareil',

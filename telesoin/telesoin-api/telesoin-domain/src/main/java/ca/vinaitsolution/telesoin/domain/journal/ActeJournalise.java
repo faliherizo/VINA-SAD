@@ -822,7 +822,13 @@ public enum ActeJournalise {
     GERER_UN_GROUPE_D_ECHANGE("Groupe d'échanges créé, composé ou archivé", false),
     OUVRIR_UN_FIL_A_DEUX("Fil d'échanges à deux ouvert ou retrouvé", false),
     APPELER_DANS_UN_FIL("Appel audio ou vidéo lancé depuis un fil d'échanges", false),
-    REPONDRE_A_UN_APPEL_DE_FIL("Entrée, sortie ou refus d'un appel de fil d'échanges", false);
+    REPONDRE_A_UN_APPEL_DE_FIL("Entrée, sortie ou refus d'un appel de fil d'échanges", false),
+    /*
+     * Devis 14.8 et 17.1 (ADR-0187) : une fenêtre de travaux planifiés inscrite ou annulée par l'exploitation, et
+     * l'avis parti aux contacts des établissements touchés.
+     */
+    PLANIFIER_DES_TRAVAUX("Fenêtre de travaux planifiés inscrite et annoncée aux établissements", false),
+    ANNULER_DES_TRAVAUX("Fenêtre de travaux planifiés annulée et annulation annoncée", false);
 
     private final String libelle;
     private final boolean clinique;

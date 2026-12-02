@@ -258,6 +258,34 @@
     },
     {
       "surface": "WEB",
+      "chemin": "/exploitation/travaux-planifies",
+      "titre": "Planned work",
+      "pourQui": "Platform operations",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Announce a maintenance window, per environment, to the establishments it affects: the notice is emailed to the contacts declared on each establishment's record, and the window appears as a banner in the application of the people concerned until it ends."
+        },
+        {
+          "titre": "Announce work",
+          "texte": "Choose the “Environment”, the “Start” and “End” in local time, then the scope: “The whole platform” or “Selected establishments”. The “Reason” says what will be unavailable and why; the reason in English is optional and serves the English interface. Then “Announce and notify the establishments”."
+        },
+        {
+          "titre": "Notice and monthly cap",
+          "texte": "The server refuses a notice given too late: 20 business days before work on test and training, 30 before production. “Urgent fix” lifts this notice. A window “Exclude from the availability calculation” is announced at least 7 calendar days in advance, and the excluded windows of an environment total no more than 4 hours per month: beyond that, the announcement is refused and the entry stays in place."
+        },
+        {
+          "titre": "Follow and cancel",
+          "texte": "“Announced windows” shows each window with its status, scope, notices delivered or not delivered, and the establishments without a contact, which were not notified. “Cancel” asks for a confirmation under the window, then sends a cancellation notice; a window that has started can no longer be cancelled."
+        },
+        {
+          "titre": "Exclusions of the month",
+          "texte": "Choose the environment and the month, then “Show”: the minutes the monthly availability report excludes, window by window — only windows announced in time and not cancelled."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
       "chemin": "/exploitation/incidents",
       "titre": "Operational incidents",
       "pourQui": "Platform operations",

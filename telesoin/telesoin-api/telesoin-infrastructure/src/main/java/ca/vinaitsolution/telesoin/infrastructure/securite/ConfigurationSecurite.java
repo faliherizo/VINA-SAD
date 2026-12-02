@@ -300,6 +300,8 @@ public class ConfigurationSecurite {
                         .requestMatchers("/api/navigation", "/api/navigation/modules").authenticated()
                         // FONC-S12 : la version servie et les notes de livraison, pour tous.
                         .requestMatchers("/api/nouveautes").authenticated()
+                        // Devis 14.8 (ADR-0187) : les travaux annoncés, montrés en bandeau à tout compte.
+                        .requestMatchers("/api/travaux-annonces").authenticated()
                         // Devis 14.1, 14.2 (ADR-0105) : demandes de soutien de l'établissement; la permission
                         // (plateforme.billetterie.demander) se vérifie dans le cas d'utilisation.
                         .requestMatchers("/api/soutien/**").authenticated()

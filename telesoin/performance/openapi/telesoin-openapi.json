@@ -2914,6 +2914,62 @@
     ],
     "type": "object"
    },
+   "DemandeDeFenetre": {
+    "properties": {
+     "debut": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "environnement": {
+      "enum": [
+       "ESSAI_ET_FORMATION",
+       "PRODUCTION"
+      ],
+      "type": "string"
+     },
+     "etablissements": {
+      "items": {
+       "maxLength": 32,
+       "minLength": 0,
+       "type": "string"
+      },
+      "maxItems": 200,
+      "minItems": 0,
+      "type": "array",
+      "uniqueItems": true
+     },
+     "exclueDuCalcul": {
+      "type": "boolean"
+     },
+     "fin": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "motif": {
+      "maxLength": 500,
+      "minLength": 0,
+      "type": "string"
+     },
+     "motifEnAnglais": {
+      "maxLength": 500,
+      "minLength": 0,
+      "type": "string"
+     },
+     "touteLaPlateforme": {
+      "type": "boolean"
+     },
+     "urgente": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "debut",
+     "environnement",
+     "fin",
+     "motif"
+    ],
+    "type": "object"
+   },
    "DemandeDeGabarit": {
     "properties": {
      "aConfirmer": {
@@ -5314,6 +5370,35 @@
     },
     "type": "object"
    },
+   "ExclusionsDuMois": {
+    "properties": {
+     "environnement": {
+      "enum": [
+       "ESSAI_ET_FORMATION",
+       "PRODUCTION"
+      ],
+      "type": "string"
+     },
+     "fenetres": {
+      "items": {
+       "$ref": "#/components/schemas/FenetreExclue"
+      },
+      "type": "array"
+     },
+     "minutesExclues": {
+      "format": "int64",
+      "type": "integer"
+     },
+     "mois": {
+      "type": "string"
+     },
+     "plafondEnMinutes": {
+      "format": "int64",
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
    "Fait": {
     "properties": {
      "auteur": {
@@ -5355,6 +5440,27 @@
      },
      "texte": {
       "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "FenetreExclue": {
+    "properties": {
+     "debut": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "fin": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "identifiant": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "minutesDansLeMois": {
+      "format": "int64",
+      "type": "integer"
      }
     },
     "type": "object"
@@ -8101,6 +8207,39 @@
       "type": "string"
      },
      "vers": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "TravauxAnnonces": {
+    "properties": {
+     "debut": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "enCours": {
+      "type": "boolean"
+     },
+     "environnement": {
+      "enum": [
+       "ESSAI_ET_FORMATION",
+       "PRODUCTION"
+      ],
+      "type": "string"
+     },
+     "fin": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "identifiant": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "motif": {
+      "type": "string"
+     },
+     "motifEnAnglais": {
       "type": "string"
      }
     },
@@ -11374,6 +11513,29 @@
     },
     "type": "object"
    },
+   "VueDesAvis": {
+    "properties": {
+     "etablissementsSansContact": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "nonRemis": {
+      "format": "int64",
+      "type": "integer"
+     },
+     "remis": {
+      "format": "int64",
+      "type": "integer"
+     },
+     "sansRelais": {
+      "format": "int64",
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
    "VueDesDiscussions": {
     "properties": {
      "discussions": {
@@ -11530,6 +11692,20 @@
      "total": {
       "format": "int64",
       "type": "integer"
+     }
+    },
+    "type": "object"
+   },
+   "VueDesTravaux": {
+    "properties": {
+     "fenetres": {
+      "items": {
+       "$ref": "#/components/schemas/VueFenetreDeTravaux"
+      },
+      "type": "array"
+     },
+     "regles": {
+      "$ref": "#/components/schemas/VueDesRegles"
      }
     },
     "type": "object"
@@ -13176,6 +13352,79 @@
       "type": "string"
      },
      "secretDisponible": {
+      "type": "boolean"
+     }
+    },
+    "type": "object"
+   },
+   "VueFenetreDeTravaux": {
+    "properties": {
+     "annonceeA": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "annonceePar": {
+      "type": "string"
+     },
+     "annuleeA": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "annuleePar": {
+      "type": "string"
+     },
+     "avis": {
+      "$ref": "#/components/schemas/VueDesAvis"
+     },
+     "debut": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "dureeEnMinutes": {
+      "format": "int64",
+      "type": "integer"
+     },
+     "environnement": {
+      "enum": [
+       "ESSAI_ET_FORMATION",
+       "PRODUCTION"
+      ],
+      "type": "string"
+     },
+     "etablissements": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "etat": {
+      "enum": [
+       "PLANIFIEE",
+       "ANNULEE"
+      ],
+      "type": "string"
+     },
+     "exclueDuCalcul": {
+      "type": "boolean"
+     },
+     "fin": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "identifiant": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "motif": {
+      "type": "string"
+     },
+     "motifEnAnglais": {
+      "type": "string"
+     },
+     "touteLaPlateforme": {
+      "type": "boolean"
+     },
+     "urgente": {
       "type": "boolean"
      }
     },
@@ -18515,7 +18764,7 @@
   },
   "/api/administration/comptes": {
    "get": {
-    "operationId": "lister_14",
+    "operationId": "lister_15",
     "responses": {
      "200": {
       "content": {
@@ -18691,7 +18940,7 @@
   },
   "/api/administration/cycles-de-vie/{objet}": {
    "get": {
-    "operationId": "consulter_28",
+    "operationId": "consulter_29",
     "parameters": [
      {
       "in": "path",
@@ -19108,7 +19357,7 @@
   },
   "/api/administration/libelles": {
    "get": {
-    "operationId": "lister_19",
+    "operationId": "lister_20",
     "parameters": [
      {
       "in": "query",
@@ -19258,7 +19507,7 @@
   },
   "/api/administration/parametres": {
    "get": {
-    "operationId": "lister_18",
+    "operationId": "lister_19",
     "responses": {
      "200": {
       "content": {
@@ -19686,7 +19935,7 @@
   },
   "/api/administration/regles-des-types-de-partenaires": {
    "get": {
-    "operationId": "consulter_27",
+    "operationId": "consulter_28",
     "responses": {
      "200": {
       "content": {
@@ -19777,7 +20026,7 @@
   },
   "/api/administration/roles": {
    "get": {
-    "operationId": "lister_12",
+    "operationId": "lister_13",
     "responses": {
      "200": {
       "content": {
@@ -19828,7 +20077,7 @@
   },
   "/api/administration/roles/incompatibilites": {
    "get": {
-    "operationId": "lister_13",
+    "operationId": "lister_14",
     "responses": {
      "200": {
       "content": {
@@ -20831,7 +21080,7 @@
   },
   "/api/appels/{identifiant}/annulation": {
    "post": {
-    "operationId": "annuler_3",
+    "operationId": "annuler_4",
     "parameters": [
      {
       "in": "path",
@@ -22339,7 +22588,7 @@
   },
   "/api/demandes/{identifiant}": {
    "get": {
-    "operationId": "consulter_26",
+    "operationId": "consulter_27",
     "parameters": [
      {
       "in": "path",
@@ -22765,7 +23014,7 @@
   },
   "/api/dictionnaire-des-interventions": {
    "get": {
-    "operationId": "consulter_25",
+    "operationId": "consulter_26",
     "responses": {
      "200": {
       "content": {
@@ -22934,7 +23183,7 @@
   },
   "/api/dossier-sante/usagers/{usager}/pieces-jointes": {
    "get": {
-    "operationId": "lister_11",
+    "operationId": "lister_12",
     "parameters": [
      {
       "in": "path",
@@ -24528,7 +24777,7 @@
   "/api/exploitation/billetterie/{demande}": {
    "get": {
     "description": "404 si elle n'existe pas.",
-    "operationId": "consulter_24",
+    "operationId": "consulter_25",
     "parameters": [
      {
       "in": "path",
@@ -24821,7 +25070,7 @@
   },
   "/api/exploitation/etablissements": {
    "get": {
-    "operationId": "lister_9",
+    "operationId": "lister_10",
     "responses": {
      "200": {
       "content": {
@@ -24974,7 +25223,7 @@
   },
   "/api/exploitation/etablissements/{code}/administrateurs": {
    "get": {
-    "operationId": "lister_10",
+    "operationId": "lister_11",
     "parameters": [
      {
       "in": "path",
@@ -26069,7 +26318,7 @@
   },
   "/api/exploitation/etablissements/{code}/fin-de-contrat": {
    "get": {
-    "operationId": "consulter_23",
+    "operationId": "consulter_24",
     "parameters": [
      {
       "in": "path",
@@ -26343,7 +26592,7 @@
   },
   "/api/exploitation/etablissements/{code}/modules": {
    "get": {
-    "operationId": "lister_17",
+    "operationId": "lister_18",
     "parameters": [
      {
       "in": "path",
@@ -26574,7 +26823,7 @@
   "/api/exploitation/etablissements/{code}/preparation": {
    "get": {
     "description": "Cinq points, chacun fait ou à faire : contrat, administrateur actif, contacts de l'organisme (requis); modules au-delà du socle, fournisseur d'identités actif (recommandés). Dit si les points requis sont faits et si l'établissement attend sa mise en service; ne bloque rien. Réservé à l'exploitation (403 sinon); 404 si le code n'est inscrit nulle part.",
-    "operationId": "consulter_22",
+    "operationId": "consulter_23",
     "parameters": [
      {
       "in": "path",
@@ -26931,7 +27180,7 @@
   },
   "/api/exploitation/lecture-analytique/comptes": {
    "get": {
-    "operationId": "lister_16",
+    "operationId": "lister_17",
     "responses": {
      "200": {
       "content": {
@@ -26954,7 +27203,7 @@
   },
   "/api/exploitation/modeles-de-parametrage": {
    "get": {
-    "operationId": "lister_8",
+    "operationId": "lister_9",
     "responses": {
      "200": {
       "content": {
@@ -27045,7 +27294,7 @@
   },
   "/api/exploitation/modules": {
    "get": {
-    "operationId": "lister_15",
+    "operationId": "lister_16",
     "responses": {
      "200": {
       "content": {
@@ -27068,7 +27317,7 @@
   },
   "/api/exploitation/notes-de-version": {
    "get": {
-    "operationId": "lister_7",
+    "operationId": "lister_8",
     "responses": {
      "200": {
       "content": {
@@ -27269,6 +27518,127 @@
     "summary": "Registre des tentatives sur compte inconnu, par période",
     "tags": [
      "tentatives-sur-compte-inconnu-controller"
+    ]
+   }
+  },
+  "/api/exploitation/travaux-planifies": {
+   "get": {
+    "operationId": "lister_7",
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VueDesTravaux"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "travaux-planifies-controller"
+    ]
+   },
+   "post": {
+    "operationId": "planifier_1",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DemandeDeFenetre"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VueFenetreDeTravaux"
+        }
+       }
+      },
+      "description": "Created"
+     }
+    },
+    "tags": [
+     "travaux-planifies-controller"
+    ]
+   }
+  },
+  "/api/exploitation/travaux-planifies/exclusions": {
+   "get": {
+    "operationId": "exclusions",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "environnement",
+      "required": true,
+      "schema": {
+       "enum": [
+        "ESSAI_ET_FORMATION",
+        "PRODUCTION"
+       ],
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "mois",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/ExclusionsDuMois"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "travaux-planifies-controller"
+    ]
+   }
+  },
+  "/api/exploitation/travaux-planifies/{fenetre}/annulation": {
+   "post": {
+    "operationId": "annuler_3",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "fenetre",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VueFenetreDeTravaux"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "travaux-planifies-controller"
     ]
    }
   },
@@ -31330,7 +31700,7 @@
   },
   "/api/nouveautes": {
    "get": {
-    "operationId": "consulter_21",
+    "operationId": "consulter_22",
     "parameters": [
      {
       "in": "header",
@@ -32826,7 +33196,7 @@
   },
   "/api/partenaires/{partenaire}": {
    "get": {
-    "operationId": "consulter_20",
+    "operationId": "consulter_21",
     "parameters": [
      {
       "in": "path",
@@ -35037,7 +35407,7 @@
   },
   "/api/portail-partenaire": {
    "get": {
-    "operationId": "consulter_19",
+    "operationId": "consulter_20",
     "responses": {
      "200": {
       "content": {
@@ -38224,7 +38594,7 @@
   },
   "/api/registre-usagers/{identifiant}": {
    "get": {
-    "operationId": "consulter_17",
+    "operationId": "consulter_18",
     "parameters": [
      {
       "in": "path",
@@ -38717,7 +39087,7 @@
   },
   "/api/registre-usagers/{identifiant}/evaluations-rsipa": {
    "get": {
-    "operationId": "consulter_18",
+    "operationId": "consulter_19",
     "parameters": [
      {
       "in": "path",
@@ -40107,7 +40477,7 @@
   },
   "/api/signatures/usagers/{usager}/documents/{type}/{document}": {
    "get": {
-    "operationId": "consulter_16",
+    "operationId": "consulter_17",
     "parameters": [
      {
       "in": "path",
@@ -40615,7 +40985,7 @@
   "/api/soutien/demandes/{demande}": {
    "get": {
     "description": "La demande, son état, ses échéances et son historique public. 404 si elle n'est pas visible de l'appelant.",
-    "operationId": "consulter_15",
+    "operationId": "consulter_16",
     "parameters": [
      {
       "in": "path",
@@ -41575,7 +41945,7 @@
   },
   "/api/terrain/reconciliations/{tache}": {
    "get": {
-    "operationId": "consulter_14",
+    "operationId": "consulter_15",
     "parameters": [
      {
       "in": "path",
@@ -41742,6 +42112,29 @@
     },
     "tags": [
      "terrain-controller"
+    ]
+   }
+  },
+  "/api/travaux-annonces": {
+   "get": {
+    "operationId": "consulter_14",
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/TravauxAnnonces"
+         },
+         "type": "array"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "travaux-annonces-controller"
     ]
    }
   },
@@ -42797,6 +43190,12 @@
  "security": [
   {
    "sessionParTemoin": []
+  }
+ ],
+ "servers": [
+  {
+   "description": "Serveur courant",
+   "url": "/"
   }
  ],
  "tags": [

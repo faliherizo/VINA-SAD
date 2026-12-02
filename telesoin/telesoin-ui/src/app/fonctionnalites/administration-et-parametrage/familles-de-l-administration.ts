@@ -65,6 +65,7 @@ export const FAMILLES_DE_L_ADMINISTRATION: readonly { readonly famille: FamilleD
       '/exploitation/billetterie',
       '/exploitation/lecture-analytique',
       '/exploitation/notes-de-version',
+      '/exploitation/travaux-planifies',
     ],
   },
 ];

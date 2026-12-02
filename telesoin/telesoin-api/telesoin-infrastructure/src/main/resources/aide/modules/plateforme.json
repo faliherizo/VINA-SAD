@@ -258,6 +258,34 @@
     },
     {
       "surface": "WEB",
+      "chemin": "/exploitation/travaux-planifies",
+      "titre": "Travaux planifiés",
+      "pourQui": "Exploitation de la plateforme",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Annoncer une fenêtre de maintenance, par environnement, aux établissements qu'elle touche : l'avis part par courriel aux contacts déclarés à la fiche de chaque établissement, et la fenêtre paraît en bandeau dans l'application des personnes concernées, jusqu'à sa fin."
+        },
+        {
+          "titre": "Annoncer des travaux",
+          "texte": "Choisir l'« Environnement », le « Début » et la « Fin » en heure locale, puis la portée : « Toute la plateforme » ou des « Établissements choisis ». Le « Motif » dit ce qui sera indisponible et pourquoi; le motif en anglais est facultatif et sert l'interface anglaise. Puis « Annoncer et aviser les établissements »."
+        },
+        {
+          "titre": "Préavis et plafond",
+          "texte": "Le serveur refuse un avis trop tardif : 20 jours ouvrables avant des travaux en test et formation, 30 avant la production. « Correctif urgent » lève ce préavis. Une fenêtre « Exclure du calcul de disponibilité » s'annonce au moins 7 jours civils à l'avance, et les fenêtres exclues d'un environnement ne dépassent pas 4 heures par mois : au-delà, l'annonce est refusée et la saisie reste en place."
+        },
+        {
+          "titre": "Suivre et annuler",
+          "texte": "« Fenêtres annoncées » montre chaque fenêtre avec son état, sa portée, les avis remis ou non remis et les établissements sans contact, qui n'ont pas été avisés. « Annuler » demande une confirmation sous la fenêtre, puis envoie un avis d'annulation; une fenêtre commencée ne s'annule plus."
+        },
+        {
+          "titre": "Exclusions du mois",
+          "texte": "Choisir l'environnement et le mois, puis « Afficher » : les minutes que le rapport de disponibilité du mois exclut, fenêtre par fenêtre — seules les fenêtres annoncées à temps et non annulées."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
       "chemin": "/exploitation/incidents",
       "titre": "Incidents d'exploitation",
       "pourQui": "Exploitation de la plateforme",

@@ -70,6 +70,7 @@ import { LIBELLES_TENTATIVES_COMPTE_INCONNU } from '../fonctionnalites/exploitat
 import { LIBELLES_LECTURE_ANALYTIQUE } from '../fonctionnalites/exploitation/libelles-lecture-analytique';
 import { LIBELLES_MODULES_ETABLISSEMENT } from '../fonctionnalites/exploitation/libelles-modules-etablissement';
 import { LIBELLES_NOTES_DE_VERSION } from '../fonctionnalites/exploitation/libelles-notes-de-version';
+import { LIBELLES_TRAVAUX_PLANIFIES } from '../fonctionnalites/exploitation/libelles-travaux-planifies';
 import { LIBELLES_REGLAGES_MODULE } from '../fonctionnalites/exploitation/libelles-reglages-module';
 import { LIBELLES_EXTRACTION } from '../fonctionnalites/extraction/libelles-extraction';
 import { LIBELLES_SERVICE_EXTRACTION } from '../fonctionnalites/extraction/libelles-service-extraction';
@@ -225,6 +226,7 @@ import { LIBELLES_APPEL_ENTRANT } from '../partage/libelles-appel-entrant';
 import { LIBELLES_APPEL } from '../partage/libelles-appel';
 import { LIBELLES_ASSISTANT } from '../partage/libelles-assistant';
 import { LIBELLES_BANDEAU_CONSIGNES } from '../partage/libelles-bandeau-consignes';
+import { LIBELLES_BANNIERE_DES_TRAVAUX } from '../partage/libelles-banniere-des-travaux';
 import { LIBELLES_BANNIERE_DU_SOUTIEN } from '../partage/libelles-banniere-du-soutien';
 import { LIBELLES_CHARGEUR_PROGRESSIF } from '../partage/libelles-chargeur-progressif';
 import { LIBELLES_CONSIGNES_SIGNALEES } from '../partage/libelles-consignes-signalees';
@@ -334,6 +336,7 @@ describe('Catalogue des libellés livrés', () => {
     LIBELLES_LECTURE_ANALYTIQUE,
     LIBELLES_MODULES_ETABLISSEMENT,
     LIBELLES_NOTES_DE_VERSION,
+    LIBELLES_TRAVAUX_PLANIFIES,
     LIBELLES_REGLAGES_MODULE,
     LIBELLES_EXTRACTION,
     LIBELLES_SERVICE_EXTRACTION,
@@ -489,6 +492,7 @@ describe('Catalogue des libellés livrés', () => {
     LIBELLES_APPEL,
     LIBELLES_ASSISTANT,
     LIBELLES_BANDEAU_CONSIGNES,
+    LIBELLES_BANNIERE_DES_TRAVAUX,
     LIBELLES_BANNIERE_DU_SOUTIEN,
     LIBELLES_CHARGEUR_PROGRESSIF,
     LIBELLES_CONSIGNES_SIGNALEES,
