@@ -116,8 +116,11 @@ class SupervisionDeBoutEnBoutSurPostgresTest extends SurPostgresReel {
         assertThat(reponse.statusCode()).as(reponse.body()).isEqualTo(200);
     }
 
+    // 180 s et non 60 : sous la charge de la passe complète, le webhook répond lentement et Alertmanager reprend
+    // son envoi avec un délai croissant — la notification de rétablissement arrivait après 60 s. L'attente cesse
+    // dès que la condition est remplie : une exécution normale n'est pas plus longue.
     private static <T> T attendre(Supplier<T> lecture, java.util.function.Predicate<T> condition) throws Exception {
-        Instant limite = Instant.now().plus(Duration.ofSeconds(60));
+        Instant limite = Instant.now().plus(Duration.ofSeconds(180));
         T valeur = lecture.get();
         while (!condition.test(valeur) && Instant.now().isBefore(limite)) {
             Thread.sleep(500);
