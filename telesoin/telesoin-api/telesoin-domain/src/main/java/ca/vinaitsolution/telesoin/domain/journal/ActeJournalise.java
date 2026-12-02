@@ -752,6 +752,11 @@ public enum ActeJournalise {
             + "suppression", true),
     CONSULTER_LES_BROUILLONS_DE_NOTE("Consultation de ses brouillons de note et des gabarits proposés pour un usager",
             true),
+    /*
+     * La carte « À terminer » de l'accueil (US-573, maquette E01, Q-E01-1; ADR-0181) : ses propres brouillons, tous
+     * usagers confondus, nommés sans leur contenu. Non clinique : on y retrouve son travail, on n'y lit aucun dossier.
+     */
+    CONSULTER_MES_BROUILLONS("Consultation de ses brouillons à terminer, tous usagers confondus", false),
     DEFINIR_UN_GABARIT_DE_NOTE("Gabarit de note d'intervention défini, ciblé ou retiré", false),
 
     /*

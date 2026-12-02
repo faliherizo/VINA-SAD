@@ -333,6 +333,7 @@ GET,/api/interpretations/en-attente,lecture,SLO-3,interpretation,identifiants-re
 GET,/api/interpretations/{identifiant},lecture,SLO-3,interpretation,identifiants-recenses
 POST,/api/interpretations/{identifiant}/recommandations/{rang}/retenir,ecriture,SLO-4,interpretation,cible-inexistante
 POST,/api/interpretations/{identifiant}/revue,ecriture,SLO-4,interpretation,cible-inexistante
+GET,/api/interventions/brouillons/miens,lecture,SLO-3,mes-brouillons,identifiants-recenses
 GET,/api/interventions/charge,lecture,SLO-3,intervention,identifiants-recenses
 GET,/api/interventions/gabarits,lecture,SLO-3,notes-progressives,identifiants-recenses
 PUT,/api/interventions/gabarits/{code},ecriture,SLO-4,notes-progressives,cible-inexistante

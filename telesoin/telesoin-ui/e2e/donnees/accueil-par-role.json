@@ -1,0 +1,54 @@
+{
+  "_description": "US-573 (ADR-0181, note 6; maquette E01, Q-E01-1) : ce que montrent « Ma journée » et le tableau de coordination, sur les doublures de l'API; les brouillons à terminer sont servis par le scénario. Données fictives.",
+  "journee": {
+    "compte": "intervenant",
+    "prefixeDuTitre": "Ma journée — ",
+    "resume": "Résumé de la journée",
+    "tuiles": ["Interventions aujourd’hui", "Tâches en retard", "À cosigner ou approuver", "Brouillons à terminer"],
+    "cartes": ["Mes interventions du jour", "Mes tâches", "À cosigner ou approuver", "À terminer"],
+    "brouillons": [
+      {
+        "identifiant": "b0000573-0000-4000-8000-000000000001",
+        "nature": "NOTE",
+        "usager": "9629ae7d-c43e-47d5-bb40-74b3af9d01a8",
+        "nomDeLUsager": "Sophie Boucher",
+        "libelle": "Visite à domicile — constat et suite",
+        "modifieA": "2026-12-02T14:10:00Z"
+      },
+      {
+        "identifiant": "b0000573-0000-4000-8000-000000000002",
+        "nature": "FORMULAIRE",
+        "usager": "9629ae7d-c43e-47d5-bb40-74b3af9d01a8",
+        "nomDeLUsager": "Sophie Boucher",
+        "libelle": "Évaluation du risque de chute",
+        "modifieA": "2026-12-01T19:45:00Z"
+      }
+    ],
+    "lienDuBrouillon": "Note « Visite à domicile — constat et suite » — Sophie Boucher",
+    "lienDuFormulaire": "Formulaire « Évaluation du risque de chute » — Sophie Boucher",
+    "nouvelleTache": "Nouvelle tâche",
+    "formulaire": "Ouvrir une tâche",
+    "annuler": "Annuler",
+    "aDeciderIllisible": "Les documents à cosigner ou à approuver ne peuvent pas être lus pour le moment.",
+    "motifDuRefus": "Permission requise absente : dossier-sante.signatures.consulter",
+    "reessayer": "Réessayer"
+  },
+  "coordination": {
+    "compte": "pilote",
+    "titre": "Tableau de coordination",
+    "resume": "Résumé de la coordination",
+    "tuiles": ["Demandes à traiter", "Interventions non assignées", "Anomalies de planification", "Tâches en retard"],
+    "cartes": ["Charge de travail (heures)", "Interventions de la période, par état", "Anomalies de planification", "File des demandes"],
+    "groupe": "Décompte par état",
+    "legende": "Charge de travail du",
+    "periode": "Période",
+    "ceMoisCi": "Ce mois-ci",
+    "raccourcis": ["Urgentes", "Échues", "Incomplètes"]
+  },
+  "largeurs": [
+    { "nom": "téléphone", "largeur": 390, "hauteur": 844 },
+    { "nom": "tablette", "largeur": 768, "hauteur": 1024 },
+    { "nom": "portable", "largeur": 1280, "hauteur": 800 },
+    { "nom": "grand écran", "largeur": 1680, "hauteur": 1050 }
+  ]
+}

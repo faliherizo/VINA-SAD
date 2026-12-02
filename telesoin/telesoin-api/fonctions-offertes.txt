@@ -267,6 +267,7 @@ http GET /api/interfaces/messages/{message}/contenu
 http GET /api/interfaces/suivi
 http GET /api/interpretations/en-attente
 http GET /api/interpretations/{identifiant}
+http GET /api/interventions/brouillons/miens
 http GET /api/interventions/charge
 http GET /api/interventions/gabarits
 http GET /api/interventions/types-permis

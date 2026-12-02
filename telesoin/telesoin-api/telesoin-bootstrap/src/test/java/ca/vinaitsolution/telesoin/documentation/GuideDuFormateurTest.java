@@ -133,7 +133,7 @@ class GuideDuFormateurTest {
             texte.append("Écran « ").append(section.titre()).append(" » — ")
                     .append(rattachement.surface() == Surface.WEB ? "web, `" : "mobile, onglet `")
                     .append(rattachement.ecran()).append("`\n\n")
-                    .append("- **Ouvert à** : ").append(ouvertA(rattachement, ecrans)).append('\n');
+                    .append("- **Ouvert à** : ").append(ouvertA(rattachement, ecrans, section)).append('\n');
         } else if (section.roles().isEmpty()) {
             texte.append("Dépannage : ").append(section.titre()).append("\n\n");
         } else {
@@ -147,13 +147,18 @@ class GuideDuFormateurTest {
         return texte.toString();
     }
 
-    private static String ouvertA(RattachementDAide rattachement, List<EcranDeNavigation> ecrans) {
-        return ecrans.stream()
+    /**
+     * Les rôles qui ouvrent l'écran, lus au plan de navigation; pour un écran hors du plan — l'accueil, ouvert à toute
+     * personne connectée et composé selon son rôle (US-573) —, le public que nomme sa section d'aide.
+     */
+    private static String ouvertA(RattachementDAide rattachement, List<EcranDeNavigation> ecrans, SectionDAide section) {
+        String roles = ecrans.stream()
                 .filter(rattachement::designe)
                 .flatMap(ecran -> ecran.roles().stream())
                 .sorted()
                 .map(ROLES::get)
                 .collect(Collectors.joining(", "));
+        return roles.isEmpty() ? section.pourQui() : roles;
     }
 
     private static String etape(String ligne) {

@@ -175,3 +175,59 @@ l'intégration de la refonte qui en découle.
    - *Conséquence* : les scénarios e2e qui suivent le lien d'une demande vers son plan (EF-4.2-5), ou qui comptent
      les textes de la liste des plans (la phrase « Signature de la version n : … » s'y ajoute), sont repris à la passe
      finale.
+
+6. **Accueil par rôle : Ma journée et Tableau de coordination (US-573, 2026-12-01).**
+   - *Raccordement* : la rubrique « Ma journée » / « Coordination » du rail (US-568) mène déjà à `/accueil`;
+     l'accueil (`fonctionnalites/accueil/accueil.ts`) y rend `ts-ma-journee` pour qui porte le rôle intervenant,
+     `ts-tableau-de-coordination` pour la coordination (pilotage), selon la règle même du libellé de la rubrique
+     (`NavigationOfferte`, intervenante d'abord); les autres publics gardent la liste de leurs espaces et l'usager
+     son renvoi direct. Aucune entrée de rail, aucune route, aucun titre de page ajoutés. Option écartée : deux
+     adresses (`/ma-journee`, `/coordination`) — la rubrique aurait eu deux pages d'atterrissage pour un même rôle
+     double, et les anciens liens vers `/accueil` un renvoi de plus.
+   - *Ma journée (E01)* : `h1` « Ma journée — <date longue> »; tuiles-liens « Interventions aujourd'hui », « Tâches
+     en retard » (pastille « En retard » doublée du mot), « À cosigner ou approuver », « Brouillons à terminer », le
+     nombre faisant partie du nom accessible (« Tâches en retard : 1 »); cartes « Mes interventions du jour » (une
+     rangée = un seul lien vers l'espace de l'usager, état en mots, consigne de sécurité par
+     `ts-consignes-signalees`), « Mes tâches » (à faire et en cours, lues **au serveur** par état et par
+     `assigneA`, non filtrées sur une page), « À cosigner ou approuver » (étape en mots) et « À terminer ».
+     « Nouvelle tâche » insère « Ouvrir une tâche » sous l'en-tête, focus au premier champ, « Annuler » le rend au
+     bouton; la règle de saisie est celle de l'écran des tâches (`erreurDOuverture`), le refus du serveur est dit
+     dans le formulaire. Option écartée : réutiliser `ServiceTaches` — service à état de l'écran des tâches, dont
+     chaque geste relit la file entière et annonce ses refus par bandeau.
+   - *Tableau de coordination (E01b)* : listes « Équipe » (rendue par la charge ou le suivi, l'équipe par défaut
+     étant celle que le serveur retient) et « Période » (« Cette semaine », « Ce mois-ci » — sous la borne de 92
+     jours); tuiles « Demandes à traiter » (« n urgente(s) » écrit), « Interventions non assignées », « Anomalies de
+     planification » (« À régler »), « Tâches en retard »; tableau de charge en vrai `<table>` (légende, `scope`,
+     ligne « Non assignées »), qui devient sous 600 px une carte par intervenant, chaque cellule précédée de son
+     en-tête; « Décompte par état » en boutons bascule (`role="group"`, `aria-pressed`), la liste filtrée relue au
+     serveur (`?etat=`) et annoncée (`aria-live="polite"`); anomalies à raison en mots (« Sans intervenant »,
+     « Impossible à placer », « Chevauchement »); raccourcis « Urgentes », « Échues », « Incomplètes ». Changer
+     d'équipe ou de période relit charge, décompte et anomalies, et efface le filtre par état.
+   - *Cartes* : chaque carte est lue à une adresse existante, sans annonce (`SANS_ANNONCE`), sous la permission que
+     le serveur exige pour elle — une carte refusée d'avance n'est pas rendue, ni sa tuile; une lecture en échec
+     le dit dans sa carte (phrase propre, motif du serveur, « Réessayer ») sans toucher aux autres; pendant la
+     lecture, squelette et `aria-busy`, la tuile ne montre pas de nombre.
+   - *Mes brouillons (Q-E01-1) — seul ajout d'API* : `GET /api/interventions/brouillons/miens`, cas d'utilisation
+     `LireMesBrouillons` sur le port de lecture `LectureDesBrouillonsATerminer` (DTO `BrouillonATerminer` : nature,
+     usager, nom, gabarit ou titre du formulaire, dernier enregistrement — jamais le contenu), adaptateur
+     `BrouillonsATerminerJdbc`. Brouillons de **notes** (permission de consigner) et saisies de **formulaires**
+     (permission de remplir), chaque nature sous sa permission, refus si aucune; bornée à l'établissement et à
+     l'auteur; la portée d'équipe de chaque permission est une clause de la requête (épisode ouvert confié à une
+     équipe de la personne), et la jointure au registre écarte l'usager retiré : un brouillon d'un usager qu'on ne
+     voit plus n'apparaît pas. 50 au plus, les plus récents d'abord; lecture journalisée
+     (`CONSULTER_MES_BROUILLONS`, non clinique : on y retrouve son travail, on n'y lit aucun dossier). Chaque ligne
+     rouvre l'onglet « Notes et formulaires » de son usager, où le brouillon se reprend sous les droits d'avant.
+     Options écartées : agréger côté navigateur sur les usagers du jour (`GET …/usagers/{id}/brouillons` par
+     usager) — le brouillon commencé chez un usager absent de l'agenda du jour, celui qu'on oublie, n'aurait
+     jamais paru; filtrer en mémoire après lecture — la borne de 50 aurait compté des brouillons invisibles;
+     rendre le texte des brouillons — une carte d'accueil n'a pas à exposer une note non signée.
+   - *Écarts assumés* : « Régler » ouvre `/agenda` sans l'occurrence (Q-E01-2, à US-575); les raccourcis de la file
+     des demandes ouvrent `/demandes` non filtrée (E02, à US-574); « équipe et profession » sous le titre se
+     réduisent au nom affiché — la session ne porte pas la profession; la file d'alertes de télésurveillance reste
+     à `/tableau-bord`, rangée dans la même rubrique (hors périmètre de l'appel d'offres).
+   - *Aide* : écran « /accueil » ajouté au mode d'emploi (fr, en), guide du formateur régénéré.
+   - *Conséquence* : les scénarios e2e qui attendaient « Bonjour » et la liste « Vos espaces » d'une intervenante
+     ou d'une coordonnatrice à `/accueil` — dont les renvois « écran non offert » (continuité, suivi des
+     interventions, charge de travail, portail partenaire) et l'accueil en anglais — sont repris à la passe finale;
+     les liens des tuiles (« Tâches en retard », « À cosigner ou approuver »…) peuvent aussi répondre aux
+     recherches de liens par début de nom des essais de navigation.
