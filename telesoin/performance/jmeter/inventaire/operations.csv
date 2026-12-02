@@ -258,6 +258,8 @@ PUT,/api/exploitation/notes-de-version/{note},ecriture,SLO-4,notes-de-version,do
 POST,/api/exploitation/notes-de-version/{note}/publication,ecriture,SLO-4,notes-de-version,donnee-creee-par-le-plan
 GET,/api/exploitation/soutien,lecture,SLO-3,acces-de-soutien,identifiants-recenses
 GET,/api/exploitation/tentatives-sur-compte-inconnu,lecture,SLO-3,tentatives-sur-compte-inconnu,identifiants-recenses
+GET,/api/exploitation/vue-d-ensemble,lecture,SLO-3,vue-d-ensemble-des-etablissements,identifiants-recenses
+GET,/api/exploitation/vue-d-ensemble/export,export,SLO-13,vue-d-ensemble-des-etablissements,identifiants-recenses
 POST,/api/externe/v1/mandats/{mandat}/messages,ecriture,SLO-4,API d'échange externe v1,cible-inexistante
 POST,/api/externe/v1/mandats/{mandat}/pieces-deposees,export,SLO-13,API d'échange externe v1,cible-inexistante
 POST,/api/externe/v1/mandats/{mandat}/services-declares,ecriture,SLO-4,API d'échange externe v1,cible-inexistante

@@ -10898,6 +10898,25 @@
     },
     "type": "object"
    },
+   "VueDEnsemble": {
+    "properties": {
+     "lignes": {
+      "items": {
+       "$ref": "#/components/schemas/VueLigne"
+      },
+      "type": "array"
+     },
+     "retenus": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "total": {
+      "format": "int32",
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
    "VueDeLEcheance": {
     "properties": {
      "atteinte": {
@@ -18691,7 +18710,7 @@
   },
   "/api/administration/cycles-de-vie/{objet}": {
    "get": {
-    "operationId": "consulter_28",
+    "operationId": "consulter_29",
     "parameters": [
      {
       "in": "path",
@@ -18860,7 +18879,7 @@
   },
   "/api/administration/donnees/export": {
    "get": {
-    "operationId": "exporter_3",
+    "operationId": "exporter_4",
     "parameters": [
      {
       "in": "query",
@@ -19352,7 +19371,7 @@
   },
   "/api/administration/referentiels/{type}/export": {
    "get": {
-    "operationId": "exporter_2",
+    "operationId": "exporter_3",
     "parameters": [
      {
       "in": "path",
@@ -19686,7 +19705,7 @@
   },
   "/api/administration/regles-des-types-de-partenaires": {
    "get": {
-    "operationId": "consulter_27",
+    "operationId": "consulter_28",
     "responses": {
      "200": {
       "content": {
@@ -22339,7 +22358,7 @@
   },
   "/api/demandes/{identifiant}": {
    "get": {
-    "operationId": "consulter_26",
+    "operationId": "consulter_27",
     "parameters": [
      {
       "in": "path",
@@ -22765,7 +22784,7 @@
   },
   "/api/dictionnaire-des-interventions": {
    "get": {
-    "operationId": "consulter_25",
+    "operationId": "consulter_26",
     "responses": {
      "200": {
       "content": {
@@ -24528,7 +24547,7 @@
   "/api/exploitation/billetterie/{demande}": {
    "get": {
     "description": "404 si elle n'existe pas.",
-    "operationId": "consulter_24",
+    "operationId": "consulter_25",
     "parameters": [
      {
       "in": "path",
@@ -26069,7 +26088,7 @@
   },
   "/api/exploitation/etablissements/{code}/fin-de-contrat": {
    "get": {
-    "operationId": "consulter_23",
+    "operationId": "consulter_24",
     "parameters": [
      {
       "in": "path",
@@ -26574,7 +26593,7 @@
   "/api/exploitation/etablissements/{code}/preparation": {
    "get": {
     "description": "Cinq points, chacun fait ou à faire : contrat, administrateur actif, contacts de l'organisme (requis); modules au-delà du socle, fournisseur d'identités actif (recommandés). Dit si les points requis sont faits et si l'établissement attend sa mise en service; ne bloque rien. Réservé à l'exploitation (403 sinon); 404 si le code n'est inscrit nulle part.",
-    "operationId": "consulter_22",
+    "operationId": "consulter_23",
     "parameters": [
      {
       "in": "path",
@@ -27269,6 +27288,129 @@
     "summary": "Registre des tentatives sur compte inconnu, par période",
     "tags": [
      "tentatives-sur-compte-inconnu-controller"
+    ]
+   }
+  },
+  "/api/exploitation/vue-d-ensemble": {
+   "get": {
+    "description": "Pour chaque établissement : état du cycle de vie, licences utilisées au regard du plafond du contrat (et alerte au seuil), modules hors du socle actifs aujourd'hui, nombre de comptes d'administration actifs, dernier incident (demande de soutien d'incident ou de sécurité). Filtres cumulables : etat (cycle de vie), recherche (code ou nom, 100 caractères au plus, sans égard à la casse ni aux accents), licencesEnAlerte, sansAdministrateurActif. Aucun quota par établissement n'existe : la vue n'en montre pas. Réservé à l'exploitation (403 sinon); la consultation est journalisée. 400 si l'état est inconnu; 422 si la recherche est trop longue.",
+    "operationId": "consulter_22",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "etat",
+      "required": false,
+      "schema": {
+       "enum": [
+        "EN_PREPARATION",
+        "ACTIF",
+        "SUSPENDU",
+        "EN_CLOTURE",
+        "CLOTURE"
+       ],
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "recherche",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "licencesEnAlerte",
+      "required": false,
+      "schema": {
+       "default": false,
+       "type": "boolean"
+      }
+     },
+     {
+      "in": "query",
+      "name": "sansAdministrateurActif",
+      "required": false,
+      "schema": {
+       "default": false,
+       "type": "boolean"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VueDEnsemble"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "Vue d'ensemble des établissements, pour l'exploitation",
+    "tags": [
+     "vue-d-ensemble-des-etablissements-controller"
+    ]
+   }
+  },
+  "/api/exploitation/vue-d-ensemble/export": {
+   "get": {
+    "description": "Les lignes que retiennent les mêmes filtres que la vue, en CSV (RFC 4180, CRLF), une ligne par établissement sous un en-tête de clés stables; les modules actifs séparés par « ; ». Réservé à l'exploitation (403 sinon); l'export est journalisé comme une consultation.",
+    "operationId": "exporter_2",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "etat",
+      "required": false,
+      "schema": {
+       "enum": [
+        "EN_PREPARATION",
+        "ACTIF",
+        "SUSPENDU",
+        "EN_CLOTURE",
+        "CLOTURE"
+       ],
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "recherche",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "licencesEnAlerte",
+      "required": false,
+      "schema": {
+       "default": false,
+       "type": "boolean"
+      }
+     },
+     {
+      "in": "query",
+      "name": "sansAdministrateurActif",
+      "required": false,
+      "schema": {
+       "default": false,
+       "type": "boolean"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "summary": "Vue d'ensemble des établissements, en CSV",
+    "tags": [
+     "vue-d-ensemble-des-etablissements-controller"
     ]
    }
   },
