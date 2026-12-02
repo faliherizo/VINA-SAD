@@ -141,6 +141,20 @@ par défaut, axe-core et aucune superposition, Karma ≥ 96 % par fichier, aide 
 | US-584 | **Seuil de durée par type d'absence** : au-delà du seuil fixé pour le type d'absence, la continuité propose le transfert temporaire de la charge de cas; en deçà, la réaffectation occurrence par occurrence; la période en cours reste traitée à l'occurrence | Urgences-santé, addenda 7 Q7; addenda 8, M-12 | 2.7, 5.11, 5.12 | P1 — ✅ réalisée (ADR-0186, Liquibase 230), à vérifier à la passe finale : attribut `seuilDeTransfertJours` du type d'absence (1 à 365, 5 par défaut); `GET …/intervenants/{intervenant}/propositions-de-continuite` (journalisé, rien d'écrit); transfert temporaire (`jusquAu`) et son retour une fois (`POST …/transferts/{transfert}/retour`); écran `/continuite` (propositions, « Préparer le transfert temporaire », « Lister les interventions », « Rendre la charge »), lien « Remplacer … » du panneau des absences sur `?intervenant=`; règle reprise d'AD-02 de VINA Urgences-Santé, transposée |
 | US-585 | **Dérogation tracée à un conflit d'assignation** : tout conflit signalé (horaire, compétence, règle de travail) peut être levé par un profil autorisé, avec un motif obligatoire, au journal (qui, quand, quoi); vérifier d'abord ce qui existe, n'ajouter que le manque | Urgences-santé, addenda 7 Q4, Q6 | 5.3, 5.5 | P1 — à faire |
 
+### 4.4 Espace de l'exploitation : ce qui manque à la gestion des locataires (2026-12-02)
+
+L'application est multi-établissements depuis US-101 : chaque établissement est un locataire (cloisonnement par la
+base, ADR-0090), au cycle de vie complet dans l'espace de l'exploitation (`/exploitation` : inscription, mise en service,
+suspension, réactivation, engagement et clôture, contrat et licences, modules, clés, identités, comptes d'administration,
+modèles de paramétrage, fin de contrat et destruction attestée). Comparé à l'espace super-administrateur
+d'Urgences-santé (26-015-DO), il manque la tenue des travaux planifiés, que le Devis exige (14.8, 17.1). Le code
+d'Urgences-santé (`superadmin`, `/maintenance`, `/alertes`) peut être repris et adapté.
+
+| ID | Story | Source | Critères | Priorité — état |
+|---|---|---|---|---|
+| US-586 | **Travaux planifiés et avis aux établissements** : l'exploitation inscrit une fenêtre de maintenance par environnement (Test/Formation, Production) avec sa portée, sa durée et son motif; l'avis part aux contacts des établissements touchés et paraît en bandeau dans l'application; la plateforme refuse un avis trop tardif (20 jours ouvrables en Test/Formation, 30 en Production, 7 jours civils pour une fenêtre exclue du calcul de disponibilité) et une fenêtre qui porte le mois au-delà de 4 h; le rapport de disponibilité exclut les seules fenêtres annoncées à temps | Urgences-santé (`/maintenance`, `/alertes`); Devis 14.8, 17.1 | 14.8, 17.1, 13.8 | P1 — à faire |
+| US-587 | **Vue d'ensemble des locataires pour l'exploitation** : par établissement, état, licences utilisées contre le plafond du contrat, modules actifs, comptes d'administration actifs, consommation des quotas (envois, stockage) et dernier incident; filtres et export | Urgences-santé (`/tenants/{id}/usage`, `/consommation`) | 13.8, 13.2 | P2 — à faire |
+
 ## 5. Correspondance avec les anciennes stories
 
 | Ancienne | Nouvelle | Note |
