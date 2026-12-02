@@ -313,6 +313,7 @@ http GET /api/planification/equipes/{equipe}/routes
 http GET /api/planification/equipes/{equipe}/routes/execution
 http GET /api/planification/intervenants/{intervenant}/competences
 http GET /api/planification/intervenants/{intervenant}/occurrences-a-remplacer
+http GET /api/planification/intervenants/{intervenant}/propositions-de-continuite
 http GET /api/planification/mes-avis-d-affectation
 http GET /api/planification/occurrences/{occurrence}
 http GET /api/planification/occurrences/{occurrence}/remplacants
@@ -653,6 +654,7 @@ http POST /api/planification/routes/traces/reprise
 http POST /api/planification/suspensions/{suspension}/reprise
 http POST /api/planification/transferts
 http POST /api/planification/transferts/apercu
+http POST /api/planification/transferts/{transfert}/retour
 http POST /api/planification/usagers/{usager}/suspensions
 http POST /api/plans-d-intervention/gabarits
 http POST /api/plans-d-intervention/gabarits/apercu

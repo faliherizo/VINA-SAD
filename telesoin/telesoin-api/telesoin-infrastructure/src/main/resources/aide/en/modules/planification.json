@@ -87,6 +87,14 @@
           "texte": "Choose the departing worker, the receiving worker, the effective date and the reason. If a patient was chosen above, check “Only the follow-up of …” to transfer only that follow-up; otherwise, the whole caseload goes as a block. “View the preview” shows what will move (scheduled interventions, tasks, service requests, intervention plans with an active element assigned to the departing worker and, for a patient's follow-up, their follow-up episode) and what will stay in place, with the reason; nothing is written yet. A plan receives a new version that names the receiving worker; the episode moves to the receiving worker's team if they are not already a member. Write the reason for acceptance if there are warnings, then “Transfer”."
         },
         {
+          "titre": "Absences and proposed continuity",
+          "texte": "After “Show their interventions”, the worker's current or upcoming absences appear, each with its length and its type's threshold. Beyond the threshold, the platform proposes a temporary transfer of their caseload for the absence period: “Prepare the temporary transfer …” fills in the departing worker, the effective date and “Until”; choose who receives it and the reason, then view the preview. Up to the threshold, it proposes reassignment visit by visit: “List the visits …” shows those in the period. The current day is always handled visit by visit. A proposal does nothing: you confirm. The threshold is set per absence type in the Reference lists screen (“Absence types”, attribute “seuilDeTransfertJours”, five days by default)."
+        },
+        {
+          "titre": "Hand back a temporary transfer",
+          "texte": "A transfer with “Until” only moves the visits of that period. When the worker returns, “Hand back the caseload from … to …”, in the list of transfers, opens the hand-back: choose the reason, then “Hand back”. The tasks, service requests, plans and follow-ups the transfer had moved, and that the receiving worker still holds, come back; the visits of the period stay with whoever received them. A temporary transfer is handed back once; the list says “handed back”."
+        },
+        {
           "titre": "If you run into difficulty",
           "texte": "“You do not have permission to do this”: continuity is reserved for clinical management. A period of more than one quarter is refused: narrow it. A resumption cannot precede the start of the suspension. Reasons are set in the Reference lists screen (“Replacement and transfer reasons”, “Service suspension reasons”)."
         }

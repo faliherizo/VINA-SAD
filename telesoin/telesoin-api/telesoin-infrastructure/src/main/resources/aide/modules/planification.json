@@ -87,6 +87,14 @@
           "texte": "Choisissez l'intervenant qui part, celui qui reçoit, la date d'effet et le motif. Si un usager est choisi plus haut, cochez « Seulement le suivi de … » pour ne transférer que ce suivi; sinon, toute la charge part en bloc. « Voir l'aperçu » montre ce qui passera (interventions planifiées, tâches, demandes de services, plans d'intervention dont un élément actif est confié à l'intervenant qui part et, pour le suivi d'un usager, son épisode de suivi) et ce qui restera en place, avec la raison; rien n'est encore écrit. Un plan reçoit une nouvelle version qui nomme l'intervenant qui reçoit; l'épisode passe à l'équipe de celui-ci s'il n'en est pas déjà membre. Écrivez le motif d'acceptation s'il y a des avertissements, puis « Transférer »."
         },
         {
+          "titre": "Absences et continuité proposée",
+          "texte": "Après « Afficher ses interventions », les absences en cours ou à venir de l'intervenant s'affichent, chacune avec sa durée et le seuil de son type. Au-delà du seuil, la plateforme propose le transfert temporaire de sa charge pour la période de l'absence : « Préparer le transfert temporaire … » remplit l'intervenant qui part, la date d'effet et « Jusqu'au »; choisissez qui reçoit et le motif, puis voyez l'aperçu. Jusqu'au seuil, elle propose la réaffectation intervention par intervention : « Lister les interventions … » affiche celles de la période. La journée en cours reste toujours traitée intervention par intervention. Une proposition ne fait rien : c'est vous qui confirmez. Le seuil se règle par type d'absence à l'écran Référentiels (« Types d'absence », attribut « seuilDeTransfertJours », cinq jours par défaut)."
+        },
+        {
+          "titre": "Rendre un transfert temporaire",
+          "texte": "Un transfert avec « Jusqu'au » ne déplace que les interventions de cette période. Au retour de l'intervenant, « Rendre la charge de … à … », dans la liste des transferts, ouvre le retour : choisissez le motif, puis « Rendre ». Les tâches, demandes, plans et suivis que le transfert avait fait passer, et que l'intervenant qui les a reçus porte encore, reviennent; les interventions de la période restent à qui les a reçues. Un transfert temporaire se rend une fois; la liste dit « rendu »."
+        },
+        {
           "titre": "En cas de difficulté",
           "texte": "« Vous n'avez pas la permission de faire ce geste » : la continuité est réservée au pilotage. Une période de plus d'un trimestre est refusée : resserrez-la. Une reprise ne peut pas précéder le début de la suspension. Les motifs se règlent à l'écran Référentiels (« Motifs de remplacement et de transfert », « Motifs de suspension des services »)."
         }

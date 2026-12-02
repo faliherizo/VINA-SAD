@@ -39,25 +39,25 @@
     "type": "object"
    },
    "AccesRelaisMedia": {
-    "type": "object",
     "properties": {
      "adresses": {
-      "type": "array",
       "items": {
        "type": "string"
-      }
+      },
+      "type": "array"
      },
-     "utilisateur": {
+     "expireA": {
+      "format": "date-time",
       "type": "string"
      },
      "motDePasse": {
       "type": "string"
      },
-     "expireA": {
-      "type": "string",
-      "format": "date-time"
+     "utilisateur": {
+      "type": "string"
      }
-    }
+    },
+    "type": "object"
    },
    "Accuse": {
     "properties": {
@@ -414,6 +414,14 @@
       "type": "string"
      },
      "resolution": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "CleDeLibelle": {
+    "properties": {
+     "valeur": {
       "type": "string"
      }
     },
@@ -882,7 +890,7 @@
     },
     "type": "object"
    },
-   "CommandeFichierRsipa": {
+   "CommandeFichier": {
     "properties": {
      "contenu": {
       "format": "byte",
@@ -908,50 +916,9 @@
    },
    "CommandeFormat": {
     "properties": {
-     "description": {
-      "$ref": "#/components/schemas/SaisieDeFormat"
-     },
-     "nom": {
-      "type": "string"
-     },
-     "prestataire": {
-      "format": "uuid",
-      "type": "string"
-     }
-    },
-    "type": "object"
-   },
-   "CommandeFormatRsipa": {
-    "properties": {
      "colonnes": {
-      "properties": {
-       "DATE_EVALUATION": {
-        "type": "string"
-       },
-       "IDENTIFIANT_SOURCE": {
-        "type": "string"
-       },
-       "NAM": {
-        "type": "string"
-       },
-       "NOM": {
-        "type": "string"
-       },
-       "NUMERO_EVALUATION": {
-        "type": "string"
-       },
-       "PROFIL_ISO_SMAF": {
-        "type": "string"
-       },
-       "SCORE_SMAF": {
-        "type": "string"
-       },
-       "SOMMAIRE_OEMC": {
-        "type": "string"
-       },
-       "TYPE_EVALUATION": {
-        "type": "string"
-       }
+      "additionalProperties": {
+       "type": "string"
       },
       "type": "object"
      },
@@ -1345,6 +1312,21 @@
     },
     "type": "object"
    },
+   "CommandeRetour": {
+    "properties": {
+     "motif": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "motifDAcceptation": {
+      "type": "string"
+     },
+     "precision": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
    "CommandeSuivi": {
     "properties": {
      "adhesion": {
@@ -1448,6 +1430,10 @@
      "entrant": {
       "type": "string"
      },
+     "jusquAu": {
+      "format": "date",
+      "type": "string"
+     },
      "motif": {
       "format": "uuid",
       "type": "string"
@@ -1468,7 +1454,7 @@
     },
     "type": "object"
    },
-   "CommandeVersementRsipa": {
+   "CommandeVersement": {
     "properties": {
      "contenu": {
       "format": "byte",
@@ -1583,7 +1569,7 @@
     },
     "type": "object"
    },
-   "ComptesRsipa": {
+   "Comptes": {
     "properties": {
      "aVerser": {
       "format": "int64",
@@ -1924,17 +1910,17 @@
     "type": "object"
    },
    "DemandeADeux": {
-    "type": "object",
     "properties": {
      "compte": {
-      "type": "string",
       "maxLength": 128,
-      "minLength": 0
+      "minLength": 0,
+      "type": "string"
      }
     },
     "required": [
      "compte"
-    ]
+    ],
+    "type": "object"
    },
    "DemandeAcceptation": {
     "properties": {
@@ -1945,7 +1931,7 @@
     },
     "type": "object"
    },
-   "DemandeAccesAuPlan": {
+   "DemandeAcces": {
     "properties": {
      "jusquAu": {
       "format": "date",
@@ -2092,12 +2078,12 @@
     "type": "object"
    },
    "DemandeAppelDeFil": {
-    "type": "object",
     "properties": {
      "avecVideo": {
       "type": "boolean"
      }
-    }
+    },
+    "type": "object"
    },
    "DemandeApplication": {
     "properties": {
@@ -3712,25 +3698,25 @@
     "type": "object"
    },
    "DemandeGroupe": {
-    "type": "object",
     "properties": {
-     "nom": {
-      "type": "string",
-      "maxLength": 80,
-      "minLength": 0
-     },
      "membres": {
-      "type": "array",
       "items": {
        "type": "string"
       },
       "maxItems": 200,
-      "minItems": 0
+      "minItems": 0,
+      "type": "array"
+     },
+     "nom": {
+      "maxLength": 80,
+      "minLength": 0,
+      "type": "string"
      }
     },
     "required": [
      "nom"
-    ]
+    ],
+    "type": "object"
    },
    "DemandeInscription": {
     "properties": {
@@ -3879,22 +3865,22 @@
     "type": "object"
    },
    "DemandeMessageDEchange": {
-    "type": "object",
     "properties": {
-     "texte": {
-      "type": "string",
-      "maxLength": 4000,
-      "minLength": 0
-     },
      "priveA": {
-      "type": "string",
       "maxLength": 128,
-      "minLength": 0
+      "minLength": 0,
+      "type": "string"
      },
      "repondA": {
       "type": "string"
+     },
+     "texte": {
+      "maxLength": 4000,
+      "minLength": 0,
+      "type": "string"
      }
-    }
+    },
+    "type": "object"
    },
    "DemandeModification": {
     "properties": {
@@ -3928,14 +3914,14 @@
     "type": "object"
    },
    "DemandeModificationDEchange": {
-    "type": "object",
     "properties": {
      "texte": {
-      "type": "string",
       "maxLength": 4000,
-      "minLength": 0
+      "minLength": 0,
+      "type": "string"
      }
-    }
+    },
+    "type": "object"
    },
    "DemandeModificationPointDeService": {
     "properties": {
@@ -3995,7 +3981,7 @@
     ],
     "type": "object"
    },
-   "DemandeNominationAuPlan": {
+   "DemandeNomination": {
     "properties": {
      "partenaire": {
       "format": "uuid",
@@ -4140,22 +4126,22 @@
     "type": "object"
    },
    "DemandeParticipant": {
-    "type": "object",
     "properties": {
      "compte": {
-      "type": "string",
       "maxLength": 128,
-      "minLength": 0
+      "minLength": 0,
+      "type": "string"
      },
      "role": {
-      "type": "string",
       "maxLength": 16,
-      "minLength": 0
+      "minLength": 0,
+      "type": "string"
      }
     },
     "required": [
      "compte"
-    ]
+    ],
+    "type": "object"
    },
    "DemandePlage": {
     "properties": {
@@ -4394,17 +4380,17 @@
     "type": "object"
    },
    "DemandeReaction": {
-    "type": "object",
     "properties": {
      "reaction": {
-      "type": "string",
       "maxLength": 16,
-      "minLength": 0
+      "minLength": 0,
+      "type": "string"
      }
     },
     "required": [
      "reaction"
-    ]
+    ],
+    "type": "object"
    },
    "DemandeRealisation": {
     "properties": {
@@ -4678,19 +4664,6 @@
     },
     "type": "object"
    },
-   "DemandeRetraitAuPlan": {
-    "properties": {
-     "motif": {
-      "maxLength": 500,
-      "minLength": 0,
-      "type": "string"
-     }
-    },
-    "required": [
-     "motif"
-    ],
-    "type": "object"
-   },
    "DemandeRetraitDuPartage": {
     "properties": {
      "motif": {
@@ -4769,17 +4742,17 @@
     "type": "object"
    },
    "DemandeRole": {
-    "type": "object",
     "properties": {
      "role": {
-      "type": "string",
       "maxLength": 16,
-      "minLength": 0
+      "minLength": 0,
+      "type": "string"
      }
     },
     "required": [
      "role"
-    ]
+    ],
+    "type": "object"
    },
    "DemandeRotation": {
     "properties": {
@@ -5075,18 +5048,18 @@
     "type": "object"
    },
    "DestinationDuMessage": {
-    "type": "object",
     "properties": {
-     "priveA": {
+     "nomPriveA": {
       "type": "string"
      },
-     "nomPriveA": {
+     "priveA": {
       "type": "string"
      },
      "repondA": {
       "type": "string"
      }
-    }
+    },
+    "type": "object"
    },
    "Dossier": {
     "properties": {
@@ -5133,18 +5106,18 @@
     "type": "object"
    },
    "DroitsDansLeFil": {
-    "type": "object",
     "properties": {
+     "appeler": {
+      "type": "boolean"
+     },
      "ecrire": {
       "type": "boolean"
      },
      "gerer": {
       "type": "boolean"
-     },
-     "appeler": {
-      "type": "boolean"
      }
-    }
+    },
+    "type": "object"
    },
    "Ecart": {
     "properties": {
@@ -5312,7 +5285,7 @@
     },
     "type": "object"
    },
-   "EvaluationLueRsipa": {
+   "Evaluation": {
     "properties": {
      "evalueeLe": {
       "format": "date",
@@ -5559,31 +5532,31 @@
     "type": "object"
    },
    "JetonAccesMedia": {
-    "type": "object",
     "properties": {
+     "adresseServeur": {
+      "type": "string"
+     },
+     "expireA": {
+      "format": "date-time",
+      "type": "string"
+     },
      "jeton": {
       "type": "string"
      },
      "nomDeSalle": {
       "type": "string"
      },
-     "expireA": {
-      "type": "string",
-      "format": "date-time"
-     },
-     "adresseServeur": {
-      "type": "string"
-     },
      "peutPublier": {
       "type": "boolean"
      },
      "relais": {
-      "type": "array",
       "items": {
        "$ref": "#/components/schemas/AccesRelaisMedia"
-      }
+      },
+      "type": "array"
      }
-    }
+    },
+    "type": "object"
    },
    "JeuDecrit": {
     "properties": {
@@ -5604,23 +5577,54 @@
    },
    "Ligne": {
     "properties": {
-     "categorie": {
-      "type": "string"
+     "candidats": {
+      "items": {
+       "$ref": "#/components/schemas/Usager"
+      },
+      "type": "array"
      },
-     "element": {
-      "type": "string"
+     "evaluation": {
+      "$ref": "#/components/schemas/Evaluation"
      },
      "issue": {
       "enum": [
-       "AJOUTE",
-       "DEJA_PRESENT",
-       "ALIGNE",
-       "REFUSE"
+       "A_VERSER",
+       "DEJA_VERSEE",
+       "AMBIGUE",
+       "REJETEE"
       ],
       "type": "string"
      },
      "motif": {
+      "enum": [
+       "IDENTIFIANT_ABSENT",
+       "NAM_INVALIDE",
+       "IDENTIFIANT_SOURCE_INVALIDE",
+       "DATE_ABSENTE",
+       "DATE_ILLISIBLE",
+       "DATE_FUTURE",
+       "PROFIL_ABSENT",
+       "PROFIL_INVALIDE",
+       "SCORE_INVALIDE",
+       "TEXTE_TROP_LONG",
+       "FORMULE_DE_TABLEUR",
+       "LIGNE_ILLISIBLE",
+       "LIGNE_EN_DOUBLE",
+       "USAGER_INCONNU",
+       "IDENTIFIANTS_DISCORDANTS",
+       "NOM_DISCORDANT"
+      ],
       "type": "string"
+     },
+     "numero": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "usager": {
+      "$ref": "#/components/schemas/Usager"
+     },
+     "versee": {
+      "type": "boolean"
      }
     },
     "type": "object"
@@ -5727,60 +5731,6 @@
      },
      "raison": {
       "type": "string"
-     }
-    },
-    "type": "object"
-   },
-   "LigneDuRapportRsipa": {
-    "properties": {
-     "candidats": {
-      "items": {
-       "$ref": "#/components/schemas/UsagerRsipa"
-      },
-      "type": "array"
-     },
-     "evaluation": {
-      "$ref": "#/components/schemas/EvaluationLueRsipa"
-     },
-     "issue": {
-      "enum": [
-       "A_VERSER",
-       "DEJA_VERSEE",
-       "AMBIGUE",
-       "REJETEE"
-      ],
-      "type": "string"
-     },
-     "motif": {
-      "enum": [
-       "IDENTIFIANT_ABSENT",
-       "NAM_INVALIDE",
-       "IDENTIFIANT_SOURCE_INVALIDE",
-       "DATE_ABSENTE",
-       "DATE_ILLISIBLE",
-       "DATE_FUTURE",
-       "PROFIL_ABSENT",
-       "PROFIL_INVALIDE",
-       "SCORE_INVALIDE",
-       "TEXTE_TROP_LONG",
-       "FORMULE_DE_TABLEUR",
-       "LIGNE_ILLISIBLE",
-       "LIGNE_EN_DOUBLE",
-       "USAGER_INCONNU",
-       "IDENTIFIANTS_DISCORDANTS",
-       "NOM_DISCORDANT"
-      ],
-      "type": "string"
-     },
-     "numero": {
-      "format": "int32",
-      "type": "integer"
-     },
-     "usager": {
-      "$ref": "#/components/schemas/UsagerRsipa"
-     },
-     "versee": {
-      "type": "boolean"
      }
     },
     "type": "object"
@@ -6076,33 +6026,33 @@
     "type": "object"
    },
    "ModificationDuMessage": {
-    "type": "object",
     "properties": {
      "modifie": {
       "type": "boolean"
      },
      "modifieLe": {
-      "type": "string",
-      "format": "date-time"
-     },
-     "versions": {
-      "type": "integer",
-      "format": "int32"
-     },
-     "supprime": {
-      "type": "boolean"
-     },
-     "supprimePar": {
+      "format": "date-time",
       "type": "string"
      },
      "nomSupprimePar": {
       "type": "string"
      },
+     "supprime": {
+      "type": "boolean"
+     },
      "supprimeLe": {
-      "type": "string",
-      "format": "date-time"
+      "format": "date-time",
+      "type": "string"
+     },
+     "supprimePar": {
+      "type": "string"
+     },
+     "versions": {
+      "format": "int32",
+      "type": "integer"
      }
-    }
+    },
+    "type": "object"
    },
    "MonCompte": {
     "properties": {
@@ -6809,6 +6759,23 @@
     },
     "type": "object"
    },
+   "PhraseRedigee": {
+    "properties": {
+     "cle": {
+      "$ref": "#/components/schemas/CleDeLibelle"
+     },
+     "gabarit": {
+      "type": "string"
+     },
+     "parametres": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "type": "object"
+     }
+    },
+    "type": "object"
+   },
    "Point": {
     "properties": {
      "autres": {
@@ -6872,21 +6839,7 @@
     },
     "type": "object"
    },
-   "ProvenanceDeModele": {
-    "properties": {
-     "licence": {
-      "type": "string"
-     },
-     "reference": {
-      "type": "string"
-     },
-     "source": {
-      "type": "string"
-     }
-    },
-    "type": "object"
-   },
-   "ProvenanceRsipa": {
+   "Provenance": {
     "properties": {
      "empreinteDuFichier": {
       "type": "string"
@@ -6911,6 +6864,20 @@
      "versionDuFormat": {
       "format": "int32",
       "type": "integer"
+     }
+    },
+    "type": "object"
+   },
+   "ProvenanceDeModele": {
+    "properties": {
+     "licence": {
+      "type": "string"
+     },
+     "reference": {
+      "type": "string"
+     },
+     "source": {
+      "type": "string"
      }
     },
     "type": "object"
@@ -7124,14 +7091,14 @@
    "RapportDImportRsipa": {
     "properties": {
      "comptes": {
-      "$ref": "#/components/schemas/ComptesRsipa"
+      "$ref": "#/components/schemas/Comptes"
      },
      "empreinteDuFichier": {
       "type": "string"
      },
      "lignes": {
       "items": {
-       "$ref": "#/components/schemas/LigneDuRapportRsipa"
+       "$ref": "#/components/schemas/Ligne"
       },
       "type": "array"
      },
@@ -8129,6 +8096,24 @@
     },
     "type": "object"
    },
+   "Usager": {
+    "properties": {
+     "identifiant": {
+      "type": "string"
+     },
+     "naissance": {
+      "format": "date",
+      "type": "string"
+     },
+     "nom": {
+      "type": "string"
+     },
+     "prenom": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
    "UsagerAccessible": {
     "properties": {
      "codeProtocole": {
@@ -8157,24 +8142,6 @@
       "type": "string"
      },
      "usager": {
-      "type": "string"
-     }
-    },
-    "type": "object"
-   },
-   "UsagerRsipa": {
-    "properties": {
-     "identifiant": {
-      "type": "string"
-     },
-     "naissance": {
-      "format": "date",
-      "type": "string"
-     },
-     "nom": {
-      "type": "string"
-     },
-     "prenom": {
       "type": "string"
      }
     },
@@ -8553,47 +8520,6 @@
    },
    "VueAcces": {
     "properties": {
-     "adresseServeur": {
-      "type": "string"
-     },
-     "appel": {
-      "$ref": "#/components/schemas/VueAppel"
-     },
-     "expireA": {
-      "format": "date-time",
-      "type": "string"
-     },
-     "jeton": {
-      "type": "string"
-     },
-     "nomDeSalle": {
-      "type": "string"
-     },
-     "peutPublier": {
-      "type": "boolean"
-     },
-     "relais": {
-      "items": {
-       "$ref": "#/components/schemas/VueRelais"
-      },
-      "type": "array"
-     }
-    },
-    "type": "object"
-   },
-   "VueAccesAppel": {
-    "type": "object",
-    "properties": {
-     "appel": {
-      "$ref": "#/components/schemas/VueAppelDeFil"
-     },
-     "jeton": {
-      "$ref": "#/components/schemas/JetonAccesMedia"
-     }
-    }
-   },
-   "VueAccesAuPlan": {
-    "properties": {
      "accordeLe": {
       "format": "date-time",
       "type": "string"
@@ -8615,7 +8541,18 @@
       "type": "string"
      },
      "retrait": {
-      "$ref": "#/components/schemas/VueRetraitAuPlan"
+      "$ref": "#/components/schemas/VueRetrait"
+     }
+    },
+    "type": "object"
+   },
+   "VueAccesAppel": {
+    "properties": {
+     "appel": {
+      "$ref": "#/components/schemas/VueAppelDeFil"
+     },
+     "jeton": {
+      "$ref": "#/components/schemas/JetonAccesMedia"
      }
     },
     "type": "object"
@@ -8734,21 +8671,21 @@
     "type": "object"
    },
    "VueAcheminementDuMessage": {
-    "type": "object",
     "properties": {
      "destinataires": {
-      "type": "integer",
-      "format": "int32"
-     },
-     "recus": {
-      "type": "integer",
-      "format": "int32"
+      "format": "int32",
+      "type": "integer"
      },
      "lus": {
-      "type": "integer",
-      "format": "int32"
+      "format": "int32",
+      "type": "integer"
+     },
+     "recus": {
+      "format": "int32",
+      "type": "integer"
      }
-    }
+    },
+    "type": "object"
    },
    "VueActe": {
     "properties": {
@@ -9109,21 +9046,21 @@
     "type": "object"
    },
    "VueAnnuaireDesEchanges": {
-    "type": "object",
     "properties": {
      "collegues": {
-      "type": "array",
       "items": {
        "$ref": "#/components/schemas/VuePersonneDeLAnnuaire"
-      }
+      },
+      "type": "array"
      },
      "partenaires": {
-      "type": "array",
       "items": {
        "$ref": "#/components/schemas/VuePersonneDeLAnnuaire"
-      }
+      },
+      "type": "array"
      }
-    }
+    },
+    "type": "object"
    },
    "VueAnomalie": {
     "properties": {
@@ -9193,6 +9130,9 @@
       "type": "boolean"
      },
      "entrant": {
+      "type": "string"
+     },
+     "jusquAu": {
       "type": "string"
      },
      "laissesEnPlace": {
@@ -9295,55 +9235,55 @@
     "type": "object"
    },
    "VueAppelDeFil": {
-    "type": "object",
     "properties": {
-     "identifiant": {
-      "type": "string"
-     },
-     "fil": {
-      "type": "string"
-     },
-     "lancePar": {
-      "type": "string"
-     },
-     "nomLancePar": {
-      "type": "string"
-     },
      "avecVideo": {
       "type": "boolean"
      },
-     "etat": {
-      "type": "string"
-     },
-     "lanceLe": {
-      "type": "string",
-      "format": "date-time"
-     },
      "debuteLe": {
-      "type": "string",
-      "format": "date-time"
-     },
-     "termineLe": {
-      "type": "string",
-      "format": "date-time"
-     },
-     "presents": {
-      "type": "integer",
-      "format": "int64"
-     },
-     "monEtat": {
+      "format": "date-time",
       "type": "string"
      },
      "entrant": {
       "type": "boolean"
      },
+     "etat": {
+      "type": "string"
+     },
+     "fil": {
+      "type": "string"
+     },
+     "identifiant": {
+      "type": "string"
+     },
      "invites": {
-      "type": "array",
       "items": {
        "$ref": "#/components/schemas/VueInviteDAppelDeFil"
-      }
+      },
+      "type": "array"
+     },
+     "lanceLe": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "lancePar": {
+      "type": "string"
+     },
+     "monEtat": {
+      "type": "string"
+     },
+     "nomLancePar": {
+      "type": "string"
+     },
+     "presents": {
+      "format": "int64",
+      "type": "integer"
+     },
+     "termineLe": {
+      "format": "date-time",
+      "type": "string"
      }
-    }
+    },
+    "type": "object"
    },
    "VueAppelTenu": {
     "properties": {
@@ -9908,28 +9848,6 @@
      },
      "type": {
       "type": "string"
-     }
-    },
-    "type": "object"
-   },
-   "VueChampRsipa": {
-    "properties": {
-     "champ": {
-      "enum": [
-       "NAM",
-       "IDENTIFIANT_SOURCE",
-       "NOM",
-       "DATE_EVALUATION",
-       "PROFIL_ISO_SMAF",
-       "SCORE_SMAF",
-       "TYPE_EVALUATION",
-       "NUMERO_EVALUATION",
-       "SOMMAIRE_OEMC"
-      ],
-      "type": "string"
-     },
-     "obligatoire": {
-      "type": "boolean"
      }
     },
     "type": "object"
@@ -10812,25 +10730,6 @@
     },
     "type": "object"
    },
-   "VueConsultationDuPlan": {
-    "properties": {
-     "compte": {
-      "type": "string"
-     },
-     "le": {
-      "format": "date-time",
-      "type": "string"
-     },
-     "partenaire": {
-      "type": "string"
-     },
-     "version": {
-      "format": "int32",
-      "type": "integer"
-     }
-    },
-    "type": "object"
-   },
    "VueConsultationTenue": {
     "properties": {
      "auteur": {
@@ -11460,17 +11359,16 @@
     "type": "object"
    },
    "VueDesDiscussions": {
-    "type": "object",
     "properties": {
      "discussions": {
-      "type": "array",
       "items": {
        "$ref": "#/components/schemas/VueDiscussion"
-      }
+      },
+      "type": "array"
      },
      "nonLus": {
-      "type": "integer",
-      "format": "int32"
+      "format": "int32",
+      "type": "integer"
      },
      "peutCreerUnGroupe": {
       "type": "boolean"
@@ -11478,7 +11376,8 @@
      "peutEcrireADeux": {
       "type": "boolean"
      }
-    }
+    },
+    "type": "object"
    },
    "VueDesIncidents": {
     "properties": {
@@ -11713,8 +11612,23 @@
     "type": "object"
    },
    "VueDiscussion": {
-    "type": "object",
     "properties": {
+     "apercu": {
+      "type": "string"
+     },
+     "appelEnCours": {
+      "type": "boolean"
+     },
+     "archive": {
+      "type": "boolean"
+     },
+     "dernierAuteur": {
+      "type": "string"
+     },
+     "dernierMessageLe": {
+      "format": "date-time",
+      "type": "string"
+     },
      "identifiant": {
       "type": "string"
      },
@@ -11725,26 +11639,11 @@
       "type": "string"
      },
      "nonLus": {
-      "type": "integer",
-      "format": "int32"
-     },
-     "dernierMessageLe": {
-      "type": "string",
-      "format": "date-time"
-     },
-     "dernierAuteur": {
-      "type": "string"
-     },
-     "apercu": {
-      "type": "string"
-     },
-     "archive": {
-      "type": "boolean"
-     },
-     "appelEnCours": {
-      "type": "boolean"
+      "format": "int32",
+      "type": "integer"
      }
-    }
+    },
+    "type": "object"
    },
    "VueDisponibilite": {
     "properties": {
@@ -12056,9 +11955,26 @@
     "type": "object"
    },
    "VueDuFil": {
-    "type": "object",
     "properties": {
+     "appel": {
+      "$ref": "#/components/schemas/VueAppelDeFil"
+     },
+     "archive": {
+      "type": "boolean"
+     },
+     "droits": {
+      "$ref": "#/components/schemas/DroitsDansLeFil"
+     },
      "identifiant": {
+      "type": "string"
+     },
+     "messages": {
+      "items": {
+       "$ref": "#/components/schemas/VueMessageDEchange"
+      },
+      "type": "array"
+     },
+     "moi": {
       "type": "string"
      },
      "nature": {
@@ -12067,31 +11983,14 @@
      "nom": {
       "type": "string"
      },
-     "archive": {
-      "type": "boolean"
-     },
-     "moi": {
-      "type": "string"
-     },
      "participants": {
-      "type": "array",
       "items": {
        "$ref": "#/components/schemas/VueParticipantDEchange"
-      }
-     },
-     "messages": {
-      "type": "array",
-      "items": {
-       "$ref": "#/components/schemas/VueMessageDEchange"
-      }
-     },
-     "appel": {
-      "$ref": "#/components/schemas/VueAppelDeFil"
-     },
-     "droits": {
-      "$ref": "#/components/schemas/DroitsDansLeFil"
+      },
+      "type": "array"
      }
-    }
+    },
+    "type": "object"
    },
    "VueDuJournal": {
     "properties": {
@@ -12791,7 +12690,7 @@
     },
     "type": "object"
    },
-   "VueEvaluationRsipa": {
+   "VueEvaluation": {
     "properties": {
      "evalueeLe": {
       "format": "date",
@@ -12808,7 +12707,7 @@
       "type": "integer"
      },
      "provenance": {
-      "$ref": "#/components/schemas/ProvenanceRsipa"
+      "$ref": "#/components/schemas/Provenance"
      },
      "score": {
       "type": "number"
@@ -12826,7 +12725,7 @@
     "properties": {
      "evaluations": {
       "items": {
-       "$ref": "#/components/schemas/VueEvaluationRsipa"
+       "$ref": "#/components/schemas/VueEvaluation"
       },
       "type": "array"
      },
@@ -13303,15 +13202,15 @@
     "type": "object"
    },
    "VueFilOuvert": {
-    "type": "object",
     "properties": {
-     "fil": {
-      "type": "string"
-     },
      "cree": {
       "type": "boolean"
+     },
+     "fil": {
+      "type": "string"
      }
-    }
+    },
+    "type": "object"
    },
    "VueFinDeContrat": {
     "properties": {
@@ -13479,16 +13378,16 @@
     "properties": {
      "champs": {
       "items": {
-       "$ref": "#/components/schemas/VueChampRsipa"
+       "$ref": "#/components/schemas/VueChamp"
       },
       "type": "array"
      },
      "enVigueur": {
-      "$ref": "#/components/schemas/VueVersionRsipa"
+      "$ref": "#/components/schemas/VueVersion"
      },
      "versions": {
       "items": {
-       "$ref": "#/components/schemas/VueVersionRsipa"
+       "$ref": "#/components/schemas/VueVersion"
       },
       "type": "array"
      }
@@ -14146,18 +14045,18 @@
     "type": "object"
    },
    "VueInviteDAppelDeFil": {
-    "type": "object",
     "properties": {
      "compte": {
       "type": "string"
      },
-     "nom": {
-      "type": "string"
-     },
      "etat": {
       "type": "string"
+     },
+     "nom": {
+      "type": "string"
      }
-    }
+    },
+    "type": "object"
    },
    "VueJour": {
     "properties": {
@@ -14628,49 +14527,49 @@
     "type": "object"
    },
    "VueMessageDEchange": {
-    "type": "object",
     "properties": {
-     "identifiant": {
+     "acheminement": {
+      "$ref": "#/components/schemas/VueAcheminementDuMessage"
+     },
+     "auteur": {
+      "type": "string"
+     },
+     "destination": {
+      "$ref": "#/components/schemas/DestinationDuMessage"
+     },
+     "envoyeLe": {
+      "format": "date-time",
       "type": "string"
      },
      "fil": {
       "type": "string"
      },
-     "auteur": {
+     "identifiant": {
       "type": "string"
-     },
-     "nomAuteur": {
-      "type": "string"
-     },
-     "texte": {
-      "type": "string"
-     },
-     "envoyeLe": {
-      "type": "string",
-      "format": "date-time"
      },
      "modification": {
       "$ref": "#/components/schemas/ModificationDuMessage"
      },
-     "destination": {
-      "$ref": "#/components/schemas/DestinationDuMessage"
+     "nomAuteur": {
+      "type": "string"
      },
      "pieces": {
-      "type": "array",
       "items": {
        "$ref": "#/components/schemas/VuePieceDEchange"
-      }
+      },
+      "type": "array"
      },
      "reactions": {
-      "type": "array",
       "items": {
        "$ref": "#/components/schemas/VueReactionDEchange"
-      }
+      },
+      "type": "array"
      },
-     "acheminement": {
-      "$ref": "#/components/schemas/VueAcheminementDuMessage"
+     "texte": {
+      "type": "string"
      }
-    }
+    },
+    "type": "object"
    },
    "VueMilieuxDeVie": {
     "properties": {
@@ -15042,11 +14941,11 @@
     },
     "type": "object"
    },
-   "VueNominationAuPlan": {
+   "VueNomination": {
     "properties": {
      "acces": {
       "items": {
-       "$ref": "#/components/schemas/VueAccesAuPlan"
+       "$ref": "#/components/schemas/VueAcces"
       },
       "type": "array"
      },
@@ -15070,7 +14969,7 @@
       "$ref": "#/components/schemas/VueReglesDuType"
      },
      "retrait": {
-      "$ref": "#/components/schemas/VueRetraitAuPlan"
+      "$ref": "#/components/schemas/VueRetrait"
      },
      "role": {
       "type": "string"
@@ -15737,7 +15636,7 @@
     "properties": {
      "consultations": {
       "items": {
-       "$ref": "#/components/schemas/VueConsultationDuPlan"
+       "$ref": "#/components/schemas/VueConsultation"
       },
       "type": "array"
      },
@@ -15747,12 +15646,12 @@
      },
      "nominations": {
       "items": {
-       "$ref": "#/components/schemas/VueNominationAuPlan"
+       "$ref": "#/components/schemas/VueNomination"
       },
       "type": "array"
      },
      "plan": {
-      "$ref": "#/components/schemas/VuePlanDesPartenaires"
+      "$ref": "#/components/schemas/VuePlan"
      },
      "possibles": {
       "items": {
@@ -15764,24 +15663,24 @@
     "type": "object"
    },
    "VueParticipantDEchange": {
-    "type": "object",
     "properties": {
+     "actif": {
+      "type": "boolean"
+     },
      "compte": {
       "type": "string"
      },
      "nom": {
       "type": "string"
      },
-     "role": {
-      "type": "string"
-     },
      "partenaire": {
       "type": "string"
      },
-     "actif": {
-      "type": "boolean"
+     "role": {
+      "type": "string"
      }
-    }
+    },
+    "type": "object"
    },
    "VuePause": {
     "properties": {
@@ -15859,7 +15758,6 @@
     "type": "object"
    },
    "VuePersonneDeLAnnuaire": {
-    "type": "object",
     "properties": {
      "compte": {
       "type": "string"
@@ -15870,7 +15768,8 @@
      "partenaire": {
       "type": "string"
      }
-    }
+    },
+    "type": "object"
    },
    "VuePiece": {
     "properties": {
@@ -15924,25 +15823,25 @@
     "type": "object"
    },
    "VuePieceDEchange": {
-    "type": "object",
     "properties": {
+     "analyse": {
+      "type": "string"
+     },
      "identifiant": {
       "type": "string"
      },
      "nom": {
       "type": "string"
      },
+     "taille": {
+      "format": "int64",
+      "type": "integer"
+     },
      "typeDuContenu": {
       "type": "string"
-     },
-     "taille": {
-      "type": "integer",
-      "format": "int64"
-     },
-     "analyse": {
-      "type": "string"
      }
-    }
+    },
+    "type": "object"
    },
    "VuePieceDisponible": {
     "properties": {
@@ -16069,26 +15968,6 @@
      },
      "usager": {
       "type": "string"
-     }
-    },
-    "type": "object"
-   },
-   "VuePlanDesPartenaires": {
-    "properties": {
-     "admetDesPartenaires": {
-      "type": "boolean"
-     },
-     "plan": {
-      "type": "string"
-     },
-     "titre": {
-      "type": "string"
-     },
-     "type": {
-      "type": "string"
-     },
-     "usagerAdmetLePartage": {
-      "type": "boolean"
      }
     },
     "type": "object"
@@ -16383,6 +16262,49 @@
     },
     "type": "object"
    },
+   "VuePropositionDeContinuite": {
+    "properties": {
+     "absence": {
+      "type": "string"
+     },
+     "au": {
+      "type": "string"
+     },
+     "du": {
+      "type": "string"
+     },
+     "intervenant": {
+      "type": "string"
+     },
+     "jours": {
+      "format": "int64",
+      "type": "integer"
+     },
+     "reaffecterAu": {
+      "type": "string"
+     },
+     "reaffecterDu": {
+      "type": "string"
+     },
+     "seuil": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "transfererAu": {
+      "type": "string"
+     },
+     "transfererDu": {
+      "type": "string"
+     },
+     "type": {
+      "$ref": "#/components/schemas/VueChoix"
+     },
+     "voie": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
    "VueProtocole": {
     "properties": {
      "code": {
@@ -16496,19 +16418,19 @@
     "type": "object"
    },
    "VueReactionDEchange": {
-    "type": "object",
     "properties": {
-     "reaction": {
-      "type": "string"
-     },
      "nombre": {
-      "type": "integer",
-      "format": "int32"
+      "format": "int32",
+      "type": "integer"
      },
      "parMoi": {
       "type": "boolean"
+     },
+     "reaction": {
+      "type": "string"
      }
-    }
+    },
+    "type": "object"
    },
    "VueRealisation": {
     "properties": {
@@ -16796,27 +16718,6 @@
      },
      "ouvreLesPlans": {
       "type": "boolean"
-     }
-    },
-    "type": "object"
-   },
-   "VueRelais": {
-    "properties": {
-     "adresses": {
-      "items": {
-       "type": "string"
-      },
-      "type": "array"
-     },
-     "expireA": {
-      "format": "date-time",
-      "type": "string"
-     },
-     "motDePasse": {
-      "type": "string"
-     },
-     "utilisateur": {
-      "type": "string"
      }
     },
     "type": "object"
@@ -17118,21 +17019,6 @@
      "numeroVersion": {
       "format": "int32",
       "type": "integer"
-     }
-    },
-    "type": "object"
-   },
-   "VueRetraitAuPlan": {
-    "properties": {
-     "le": {
-      "format": "date-time",
-      "type": "string"
-     },
-     "motif": {
-      "type": "string"
-     },
-     "par": {
-      "type": "string"
      }
     },
     "type": "object"
@@ -18077,6 +17963,9 @@
      "identifiant": {
       "type": "string"
      },
+     "jusquAu": {
+      "type": "string"
+     },
      "laissesEnPlace": {
       "format": "int64",
       "type": "integer"
@@ -18094,6 +17983,12 @@
       "type": "string"
      },
      "precision": {
+      "type": "string"
+     },
+     "rendu": {
+      "type": "boolean"
+     },
+     "retourDe": {
       "type": "string"
      },
      "sortant": {
@@ -18124,28 +18019,28 @@
     "type": "object"
    },
    "VueTrouvaille": {
-    "type": "object",
     "properties": {
-     "fil": {
-      "type": "string"
-     },
-     "nomDuFil": {
-      "type": "string"
-     },
-     "message": {
+     "apercu": {
       "type": "string"
      },
      "auteur": {
       "type": "string"
      },
      "envoyeLe": {
-      "type": "string",
-      "format": "date-time"
+      "format": "date-time",
+      "type": "string"
      },
-     "apercu": {
+     "fil": {
+      "type": "string"
+     },
+     "message": {
+      "type": "string"
+     },
+     "nomDuFil": {
       "type": "string"
      }
-    }
+    },
+    "type": "object"
    },
    "VueType": {
     "properties": {
@@ -18428,87 +18323,6 @@
      }
     },
     "type": "object"
-   },
-   "VueVersionRsipa": {
-    "properties": {
-     "colonnes": {
-      "properties": {
-       "DATE_EVALUATION": {
-        "type": "string"
-       },
-       "IDENTIFIANT_SOURCE": {
-        "type": "string"
-       },
-       "NAM": {
-        "type": "string"
-       },
-       "NOM": {
-        "type": "string"
-       },
-       "NUMERO_EVALUATION": {
-        "type": "string"
-       },
-       "PROFIL_ISO_SMAF": {
-        "type": "string"
-       },
-       "SCORE_SMAF": {
-        "type": "string"
-       },
-       "SOMMAIRE_OEMC": {
-        "type": "string"
-       },
-       "TYPE_EVALUATION": {
-        "type": "string"
-       }
-      },
-      "type": "object"
-     },
-     "dates": {
-      "enum": [
-       "AAAA_MM_JJ",
-       "JJ_MM_AAAA"
-      ],
-      "type": "string"
-     },
-     "declareLe": {
-      "format": "date-time",
-      "type": "string"
-     },
-     "declarePar": {
-      "type": "string"
-     },
-     "encodage": {
-      "enum": [
-       "UTF_8",
-       "WINDOWS_1252",
-       "ISO_8859_1"
-      ],
-      "type": "string"
-     },
-     "gabarit": {
-      "type": "boolean"
-     },
-     "motif": {
-      "type": "string"
-     },
-     "separateur": {
-      "enum": [
-       "POINT_VIRGULE",
-       "VIRGULE",
-       "TABULATION",
-       "BARRE_VERTICALE"
-      ],
-      "type": "string"
-     },
-     "systemeSource": {
-      "type": "string"
-     },
-     "version": {
-      "format": "int32",
-      "type": "integer"
-     }
-    },
-    "type": "object"
    }
   },
   "securitySchemes": {
@@ -18552,7 +18366,7 @@
  "paths": {
   "/api/administration/clients-externes": {
    "get": {
-    "operationId": "consulter_10",
+    "operationId": "consulter_11",
     "responses": {
      "200": {
       "content": {
@@ -18816,7 +18630,7 @@
   },
   "/api/administration/cycles-de-vie/{objet}": {
    "get": {
-    "operationId": "consulter_26",
+    "operationId": "consulter_28",
     "parameters": [
      {
       "in": "path",
@@ -19811,7 +19625,7 @@
   },
   "/api/administration/regles-des-types-de-partenaires": {
    "get": {
-    "operationId": "consulter_25",
+    "operationId": "consulter_27",
     "responses": {
      "200": {
       "content": {
@@ -19974,7 +19788,7 @@
     ]
    },
    "post": {
-    "operationId": "declarer_6",
+    "operationId": "declarer_7",
     "requestBody": {
      "content": {
       "application/json": {
@@ -20581,7 +20395,7 @@
   },
   "/api/alertes/{identifiant}/consultation": {
    "post": {
-    "operationId": "consulter_9",
+    "operationId": "consulter_10",
     "parameters": [
      {
       "in": "path",
@@ -22464,7 +22278,7 @@
   },
   "/api/demandes/{identifiant}": {
    "get": {
-    "operationId": "consulter_24",
+    "operationId": "consulter_26",
     "parameters": [
      {
       "in": "path",
@@ -22890,7 +22704,7 @@
   },
   "/api/dictionnaire-des-interventions": {
    "get": {
-    "operationId": "consulter_23",
+    "operationId": "consulter_25",
     "responses": {
      "200": {
       "content": {
@@ -23248,29 +23062,26 @@
   },
   "/api/echanges": {
    "get": {
-    "tags": [
-     "echanges-controller"
-    ],
     "operationId": "discussionsDesEchanges",
     "responses": {
      "200": {
-      "description": "OK",
       "content": {
        "*/*": {
         "schema": {
          "$ref": "#/components/schemas/VueDesDiscussions"
         }
        }
-      }
+      },
+      "description": "OK"
      }
-    }
+    },
+    "tags": [
+     "echanges-controller"
+    ]
    }
   },
   "/api/echanges/a-deux": {
    "post": {
-    "tags": [
-     "echanges-controller"
-    ],
     "operationId": "ouvrirUnFilADeux",
     "requestBody": {
      "content": {
@@ -23284,71 +23095,71 @@
     },
     "responses": {
      "200": {
-      "description": "OK",
       "content": {
        "*/*": {
         "schema": {
          "$ref": "#/components/schemas/VueFilOuvert"
         }
        }
-      }
+      },
+      "description": "OK"
      }
-    }
+    },
+    "tags": [
+     "echanges-controller"
+    ]
    }
   },
   "/api/echanges/annuaire": {
    "get": {
-    "tags": [
-     "echanges-controller"
-    ],
     "operationId": "annuaireDesEchanges",
     "responses": {
      "200": {
-      "description": "OK",
       "content": {
        "*/*": {
         "schema": {
          "$ref": "#/components/schemas/VueAnnuaireDesEchanges"
         }
        }
-      }
+      },
+      "description": "OK"
      }
-    }
+    },
+    "tags": [
+     "echanges-controller"
+    ]
    }
   },
   "/api/echanges/appels/entrants": {
    "get": {
-    "tags": [
-     "echanges-controller"
-    ],
     "operationId": "appelsEntrantsDesEchanges",
     "responses": {
      "200": {
-      "description": "OK",
       "content": {
        "*/*": {
         "schema": {
-         "type": "array",
          "items": {
           "$ref": "#/components/schemas/VueAppelDeFil"
-         }
+         },
+         "type": "array"
         }
        }
-      }
+      },
+      "description": "OK"
      }
-    }
+    },
+    "tags": [
+     "echanges-controller"
+    ]
    }
   },
   "/api/echanges/fils/{fil}": {
    "get": {
-    "tags": [
-     "echanges-controller"
-    ],
     "operationId": "lireUnFilDEchange",
     "parameters": [
      {
-      "name": "fil",
       "in": "path",
+      "name": "fil",
       "required": true,
       "schema": {
        "type": "string"
@@ -23357,28 +23168,28 @@
     ],
     "responses": {
      "200": {
-      "description": "OK",
       "content": {
        "*/*": {
         "schema": {
          "$ref": "#/components/schemas/VueDuFil"
         }
        }
-      }
+      },
+      "description": "OK"
      }
-    }
+    },
+    "tags": [
+     "echanges-controller"
+    ]
    }
   },
   "/api/echanges/fils/{fil}/appels": {
    "post": {
-    "tags": [
-     "echanges-controller"
-    ],
     "operationId": "lancerUnAppelDeFil",
     "parameters": [
      {
-      "name": "fil",
       "in": "path",
+      "name": "fil",
       "required": true,
       "schema": {
        "type": "string"
@@ -23397,36 +23208,36 @@
     },
     "responses": {
      "201": {
-      "description": "Created",
       "content": {
        "*/*": {
         "schema": {
          "$ref": "#/components/schemas/VueAccesAppel"
         }
        }
-      }
+      },
+      "description": "Created"
      }
-    }
+    },
+    "tags": [
+     "echanges-controller"
+    ]
    }
   },
   "/api/echanges/fils/{fil}/appels/{appel}/entree": {
    "post": {
-    "tags": [
-     "echanges-controller"
-    ],
     "operationId": "rejoindreUnAppelDeFil",
     "parameters": [
      {
-      "name": "fil",
       "in": "path",
+      "name": "fil",
       "required": true,
       "schema": {
        "type": "string"
       }
      },
      {
-      "name": "appel",
       "in": "path",
+      "name": "appel",
       "required": true,
       "schema": {
        "type": "string"
@@ -23435,36 +23246,36 @@
     ],
     "responses": {
      "200": {
-      "description": "OK",
       "content": {
        "*/*": {
         "schema": {
          "$ref": "#/components/schemas/VueAccesAppel"
         }
        }
-      }
+      },
+      "description": "OK"
      }
-    }
+    },
+    "tags": [
+     "echanges-controller"
+    ]
    }
   },
   "/api/echanges/fils/{fil}/appels/{appel}/refus": {
    "post": {
-    "tags": [
-     "echanges-controller"
-    ],
     "operationId": "ignorerUnAppelDeFil",
     "parameters": [
      {
-      "name": "fil",
       "in": "path",
+      "name": "fil",
       "required": true,
       "schema": {
        "type": "string"
       }
      },
      {
-      "name": "appel",
       "in": "path",
+      "name": "appel",
       "required": true,
       "schema": {
        "type": "string"
@@ -23473,36 +23284,36 @@
     ],
     "responses": {
      "200": {
-      "description": "OK",
       "content": {
        "*/*": {
         "schema": {
          "$ref": "#/components/schemas/VueAppelDeFil"
         }
        }
-      }
+      },
+      "description": "OK"
      }
-    }
+    },
+    "tags": [
+     "echanges-controller"
+    ]
    }
   },
   "/api/echanges/fils/{fil}/appels/{appel}/sortie": {
    "post": {
-    "tags": [
-     "echanges-controller"
-    ],
     "operationId": "quitterUnAppelDeFil",
     "parameters": [
      {
-      "name": "fil",
       "in": "path",
+      "name": "fil",
       "required": true,
       "schema": {
        "type": "string"
       }
      },
      {
-      "name": "appel",
       "in": "path",
+      "name": "appel",
       "required": true,
       "schema": {
        "type": "string"
@@ -23511,28 +23322,28 @@
     ],
     "responses": {
      "200": {
-      "description": "OK",
       "content": {
        "*/*": {
         "schema": {
          "$ref": "#/components/schemas/VueAppelDeFil"
         }
        }
-      }
+      },
+      "description": "OK"
      }
-    }
+    },
+    "tags": [
+     "echanges-controller"
+    ]
    }
   },
   "/api/echanges/fils/{fil}/archivage": {
    "post": {
-    "tags": [
-     "echanges-controller"
-    ],
     "operationId": "archiverUnFil",
     "parameters": [
      {
-      "name": "fil",
       "in": "path",
+      "name": "fil",
       "required": true,
       "schema": {
        "type": "string"
@@ -23541,28 +23352,28 @@
     ],
     "responses": {
      "200": {
-      "description": "OK",
       "content": {
        "*/*": {
         "schema": {
          "$ref": "#/components/schemas/VueFilOuvert"
         }
        }
-      }
+      },
+      "description": "OK"
      }
-    }
+    },
+    "tags": [
+     "echanges-controller"
+    ]
    }
   },
   "/api/echanges/fils/{fil}/lecture": {
    "post": {
-    "tags": [
-     "echanges-controller"
-    ],
     "operationId": "marquerUnFilLu",
     "parameters": [
      {
-      "name": "fil",
       "in": "path",
+      "name": "fil",
       "required": true,
       "schema": {
        "type": "string"
@@ -23571,28 +23382,28 @@
     ],
     "responses": {
      "200": {
-      "description": "OK",
       "content": {
        "*/*": {
         "schema": {
          "$ref": "#/components/schemas/VueFilOuvert"
         }
        }
-      }
+      },
+      "description": "OK"
      }
-    }
+    },
+    "tags": [
+     "echanges-controller"
+    ]
    }
   },
   "/api/echanges/fils/{fil}/messages": {
    "post": {
-    "tags": [
-     "echanges-controller"
-    ],
     "operationId": "envoyerUnEchange",
     "parameters": [
      {
-      "name": "fil",
       "in": "path",
+      "name": "fil",
       "required": true,
       "schema": {
        "type": "string"
@@ -23611,52 +23422,52 @@
     },
     "responses": {
      "201": {
-      "description": "Created",
       "content": {
        "*/*": {
         "schema": {
          "$ref": "#/components/schemas/VueMessageDEchange"
         }
        }
-      }
+      },
+      "description": "Created"
      }
-    }
+    },
+    "tags": [
+     "echanges-controller"
+    ]
    }
   },
   "/api/echanges/fils/{fil}/messages/avec-pieces": {
    "post": {
-    "tags": [
-     "echanges-controller"
-    ],
     "operationId": "envoyerUnEchangeAvecPieces",
     "parameters": [
      {
-      "name": "fil",
       "in": "path",
+      "name": "fil",
       "required": true,
       "schema": {
        "type": "string"
       }
      },
      {
+      "in": "query",
       "name": "texte",
-      "in": "query",
       "required": false,
       "schema": {
        "type": "string"
       }
      },
      {
+      "in": "query",
       "name": "priveA",
-      "in": "query",
       "required": false,
       "schema": {
        "type": "string"
       }
      },
      {
-      "name": "repondA",
       "in": "query",
+      "name": "repondA",
       "required": false,
       "schema": {
        "type": "string"
@@ -23667,52 +23478,52 @@
      "content": {
       "multipart/form-data": {
        "schema": {
-        "type": "object",
         "properties": {
          "fichiers": {
-          "type": "array",
           "items": {
-           "type": "string",
-           "format": "binary"
-          }
+           "format": "binary",
+           "type": "string"
+          },
+          "type": "array"
          }
-        }
+        },
+        "type": "object"
        }
       }
      }
     },
     "responses": {
      "201": {
-      "description": "Created",
       "content": {
        "*/*": {
         "schema": {
          "$ref": "#/components/schemas/VueMessageDEchange"
         }
        }
-      }
+      },
+      "description": "Created"
      }
-    }
+    },
+    "tags": [
+     "echanges-controller"
+    ]
    }
   },
   "/api/echanges/fils/{fil}/messages/{message}": {
    "put": {
-    "tags": [
-     "echanges-controller"
-    ],
     "operationId": "modifierUnEchange",
     "parameters": [
      {
-      "name": "fil",
       "in": "path",
+      "name": "fil",
       "required": true,
       "schema": {
        "type": "string"
       }
      },
      {
-      "name": "message",
       "in": "path",
+      "name": "message",
       "required": true,
       "schema": {
        "type": "string"
@@ -23731,36 +23542,36 @@
     },
     "responses": {
      "200": {
-      "description": "OK",
       "content": {
        "*/*": {
         "schema": {
          "$ref": "#/components/schemas/VueMessageDEchange"
         }
        }
-      }
+      },
+      "description": "OK"
      }
-    }
+    },
+    "tags": [
+     "echanges-controller"
+    ]
    }
   },
   "/api/echanges/fils/{fil}/messages/{message}/reactions": {
    "post": {
-    "tags": [
-     "echanges-controller"
-    ],
     "operationId": "reagirAUnEchange",
     "parameters": [
      {
-      "name": "fil",
       "in": "path",
+      "name": "fil",
       "required": true,
       "schema": {
        "type": "string"
       }
      },
      {
-      "name": "message",
       "in": "path",
+      "name": "message",
       "required": true,
       "schema": {
        "type": "string"
@@ -23779,36 +23590,36 @@
     },
     "responses": {
      "200": {
-      "description": "OK",
       "content": {
        "*/*": {
         "schema": {
          "$ref": "#/components/schemas/VueMessageDEchange"
         }
        }
-      }
+      },
+      "description": "OK"
      }
-    }
+    },
+    "tags": [
+     "echanges-controller"
+    ]
    }
   },
   "/api/echanges/fils/{fil}/messages/{message}/suppression": {
    "post": {
-    "tags": [
-     "echanges-controller"
-    ],
     "operationId": "supprimerUnEchange",
     "parameters": [
      {
-      "name": "fil",
       "in": "path",
+      "name": "fil",
       "required": true,
       "schema": {
        "type": "string"
       }
      },
      {
-      "name": "message",
       "in": "path",
+      "name": "message",
       "required": true,
       "schema": {
        "type": "string"
@@ -23817,28 +23628,28 @@
     ],
     "responses": {
      "200": {
-      "description": "OK",
       "content": {
        "*/*": {
         "schema": {
          "$ref": "#/components/schemas/VueMessageDEchange"
         }
        }
-      }
+      },
+      "description": "OK"
      }
-    }
+    },
+    "tags": [
+     "echanges-controller"
+    ]
    }
   },
   "/api/echanges/fils/{fil}/participants": {
    "post": {
-    "tags": [
-     "echanges-controller"
-    ],
     "operationId": "inviterDansUnFil",
     "parameters": [
      {
-      "name": "fil",
       "in": "path",
+      "name": "fil",
       "required": true,
       "schema": {
        "type": "string"
@@ -23857,36 +23668,36 @@
     },
     "responses": {
      "201": {
-      "description": "Created",
       "content": {
        "*/*": {
         "schema": {
          "$ref": "#/components/schemas/VueFilOuvert"
         }
        }
-      }
+      },
+      "description": "Created"
      }
-    }
+    },
+    "tags": [
+     "echanges-controller"
+    ]
    }
   },
   "/api/echanges/fils/{fil}/participants/{compte}/retrait": {
    "post": {
-    "tags": [
-     "echanges-controller"
-    ],
     "operationId": "retirerDUnFil",
     "parameters": [
      {
-      "name": "fil",
       "in": "path",
+      "name": "fil",
       "required": true,
       "schema": {
        "type": "string"
       }
      },
      {
-      "name": "compte",
       "in": "path",
+      "name": "compte",
       "required": true,
       "schema": {
        "type": "string"
@@ -23895,36 +23706,36 @@
     ],
     "responses": {
      "200": {
-      "description": "OK",
       "content": {
        "*/*": {
         "schema": {
          "$ref": "#/components/schemas/VueFilOuvert"
         }
        }
-      }
+      },
+      "description": "OK"
      }
-    }
+    },
+    "tags": [
+     "echanges-controller"
+    ]
    }
   },
   "/api/echanges/fils/{fil}/participants/{compte}/role": {
    "put": {
-    "tags": [
-     "echanges-controller"
-    ],
     "operationId": "changerUnRoleDansUnFil",
     "parameters": [
      {
-      "name": "fil",
       "in": "path",
+      "name": "fil",
       "required": true,
       "schema": {
        "type": "string"
       }
      },
      {
-      "name": "compte",
       "in": "path",
+      "name": "compte",
       "required": true,
       "schema": {
        "type": "string"
@@ -23943,36 +23754,36 @@
     },
     "responses": {
      "200": {
-      "description": "OK",
       "content": {
        "*/*": {
         "schema": {
          "$ref": "#/components/schemas/VueFilOuvert"
         }
        }
-      }
+      },
+      "description": "OK"
      }
-    }
+    },
+    "tags": [
+     "echanges-controller"
+    ]
    }
   },
   "/api/echanges/fils/{fil}/pieces/{piece}/contenu": {
    "get": {
-    "tags": [
-     "echanges-controller"
-    ],
     "operationId": "telechargerUnePieceDEchange",
     "parameters": [
      {
-      "name": "fil",
       "in": "path",
+      "name": "fil",
       "required": true,
       "schema": {
        "type": "string"
       }
      },
      {
-      "name": "piece",
       "in": "path",
+      "name": "piece",
       "required": true,
       "schema": {
        "type": "string"
@@ -23981,24 +23792,24 @@
     ],
     "responses": {
      "200": {
-      "description": "OK",
       "content": {
        "*/*": {
         "schema": {
-         "type": "string",
-         "format": "byte"
+         "format": "byte",
+         "type": "string"
         }
        }
-      }
+      },
+      "description": "OK"
      }
-    }
+    },
+    "tags": [
+     "echanges-controller"
+    ]
    }
   },
   "/api/echanges/groupes": {
    "post": {
-    "tags": [
-     "echanges-controller"
-    ],
     "operationId": "creerUnGroupeDEchange",
     "requestBody": {
      "content": {
@@ -24012,28 +23823,28 @@
     },
     "responses": {
      "201": {
-      "description": "Created",
       "content": {
        "*/*": {
         "schema": {
          "$ref": "#/components/schemas/VueFilOuvert"
         }
        }
-      }
+      },
+      "description": "Created"
      }
-    }
+    },
+    "tags": [
+     "echanges-controller"
+    ]
    }
   },
   "/api/echanges/recherche": {
    "get": {
-    "tags": [
-     "echanges-controller"
-    ],
     "operationId": "rechercherDansLesEchanges",
     "parameters": [
      {
-      "name": "q",
       "in": "query",
+      "name": "q",
       "required": true,
       "schema": {
        "type": "string"
@@ -24042,19 +23853,22 @@
     ],
     "responses": {
      "200": {
-      "description": "OK",
       "content": {
        "*/*": {
         "schema": {
-         "type": "array",
          "items": {
           "$ref": "#/components/schemas/VueTrouvaille"
-         }
+         },
+         "type": "array"
         }
        }
-      }
+      },
+      "description": "OK"
      }
-    }
+    },
+    "tags": [
+     "echanges-controller"
+    ]
    }
   },
   "/api/education/fiches": {
@@ -24653,7 +24467,7 @@
   "/api/exploitation/billetterie/{demande}": {
    "get": {
     "description": "404 si elle n'existe pas.",
-    "operationId": "consulter_22",
+    "operationId": "consulter_24",
     "parameters": [
      {
       "in": "path",
@@ -26194,7 +26008,7 @@
   },
   "/api/exploitation/etablissements/{code}/fin-de-contrat": {
    "get": {
-    "operationId": "consulter_21",
+    "operationId": "consulter_23",
     "parameters": [
      {
       "in": "path",
@@ -26699,7 +26513,7 @@
   "/api/exploitation/etablissements/{code}/preparation": {
    "get": {
     "description": "Cinq points, chacun fait ou à faire : contrat, administrateur actif, contacts de l'organisme (requis); modules au-delà du socle, fournisseur d'identités actif (recommandés). Dit si les points requis sont faits et si l'établissement attend sa mise en service; ne bloque rien. Réservé à l'exploitation (403 sinon); 404 si le code n'est inscrit nulle part.",
-    "operationId": "consulter_20",
+    "operationId": "consulter_22",
     "parameters": [
      {
       "in": "path",
@@ -27508,7 +27322,7 @@
   },
   "/api/externe/v1/mandats/{mandat}/services-declares": {
    "post": {
-    "operationId": "declarer_5",
+    "operationId": "declarer_6",
     "parameters": [
      {
       "in": "path",
@@ -28195,7 +28009,7 @@
   },
   "/api/facturation/formats/{format}/essais": {
    "post": {
-    "operationId": "essayer_2",
+    "operationId": "essayer_3",
     "parameters": [
      {
       "in": "path",
@@ -28340,7 +28154,7 @@
   },
   "/api/facturation/partenaires/{partenaire}/grilles/essai": {
    "post": {
-    "operationId": "essayer_1",
+    "operationId": "essayer_2",
     "parameters": [
      {
       "in": "path",
@@ -29268,7 +29082,7 @@
   },
   "/api/horaires/intervenants/{intervenant}/absences": {
    "post": {
-    "operationId": "declarer_4",
+    "operationId": "declarer_5",
     "parameters": [
      {
       "in": "path",
@@ -31455,7 +31269,7 @@
   },
   "/api/nouveautes": {
    "get": {
-    "operationId": "consulter_19",
+    "operationId": "consulter_21",
     "parameters": [
      {
       "in": "header",
@@ -32755,7 +32569,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/DemandeNominationAuPlan"
+        "$ref": "#/components/schemas/DemandeNomination"
        }
       }
      },
@@ -32812,7 +32626,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/DemandeRetraitAuPlan"
+        "$ref": "#/components/schemas/DemandeRetrait"
        }
       }
      },
@@ -32837,7 +32651,7 @@
   },
   "/api/partenaires-des-plans/usagers/{usager}/plans/{plan}/nominations/{nomination}/acces": {
    "post": {
-    "operationId": "accorderLAccesAuPlan",
+    "operationId": "accorder_1",
     "parameters": [
      {
       "in": "path",
@@ -32869,7 +32683,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/DemandeAccesAuPlan"
+        "$ref": "#/components/schemas/DemandeAcces"
        }
       }
      },
@@ -32926,7 +32740,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/DemandeRetraitAuPlan"
+        "$ref": "#/components/schemas/DemandeRetrait"
        }
       }
      },
@@ -32951,7 +32765,7 @@
   },
   "/api/partenaires/{partenaire}": {
    "get": {
-    "operationId": "consulter_18",
+    "operationId": "consulter_20",
     "parameters": [
      {
       "in": "path",
@@ -33787,6 +33601,39 @@
     ]
    }
   },
+  "/api/planification/intervenants/{intervenant}/propositions-de-continuite": {
+   "get": {
+    "operationId": "propositions",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "intervenant",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/VuePropositionDeContinuite"
+         },
+         "type": "array"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "continuite-controller"
+    ]
+   }
+  },
   "/api/planification/interventions": {
    "post": {
     "operationId": "planifier",
@@ -34247,6 +34094,46 @@
        }
       },
       "description": "OK"
+     }
+    },
+    "tags": [
+     "continuite-controller"
+    ]
+   }
+  },
+  "/api/planification/transferts/{transfert}/retour": {
+   "post": {
+    "operationId": "rendre",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "transfert",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CommandeRetour"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VueTransfert"
+        }
+       }
+      },
+      "description": "Created"
      }
     },
     "tags": [
@@ -35034,7 +34921,7 @@
   },
   "/api/portail-partenaire": {
    "get": {
-    "operationId": "consulter_17",
+    "operationId": "consulter_19",
     "responses": {
      "200": {
       "content": {
@@ -35072,7 +34959,7 @@
     ]
    },
    "post": {
-    "operationId": "declarer_3",
+    "operationId": "declarer_4",
     "requestBody": {
      "content": {
       "application/json": {
@@ -35201,7 +35088,7 @@
   },
   "/api/portail-partenaire/mandats/{mandat}/services-declares": {
    "post": {
-    "operationId": "declarer_2",
+    "operationId": "declarer_3",
     "parameters": [
      {
       "in": "path",
@@ -35364,7 +35251,7 @@
   },
   "/api/portail-partenaire/pieces": {
    "get": {
-    "operationId": "auPortail",
+    "operationId": "auPortail_1",
     "responses": {
      "200": {
       "content": {
@@ -35441,7 +35328,7 @@
   },
   "/api/portail-partenaire/plans": {
    "get": {
-    "operationId": "plansPartagesAuPortail",
+    "operationId": "auPortail",
     "responses": {
      "200": {
       "content": {
@@ -35464,7 +35351,7 @@
   },
   "/api/portail-partenaire/plans/{acces}": {
    "get": {
-    "operationId": "lirePlanPartage",
+    "operationId": "lire_1",
     "parameters": [
      {
       "in": "path",
@@ -36268,7 +36155,7 @@
   },
   "/api/questionnaires/{code}/essai": {
    "post": {
-    "operationId": "essayer",
+    "operationId": "essayer_1",
     "parameters": [
      {
       "in": "path",
@@ -37097,7 +36984,7 @@
   },
   "/api/rapports/cibles": {
    "get": {
-    "operationId": "consulter_27",
+    "operationId": "consulter_9",
     "responses": {
      "200": {
       "content": {
@@ -37115,7 +37002,7 @@
     ]
    },
    "post": {
-    "operationId": "declarer_7",
+    "operationId": "declarer_2",
     "requestBody": {
      "content": {
       "application/json": {
@@ -38113,12 +38000,12 @@
   },
   "/api/registre-usagers/rsipa/essais": {
    "post": {
-    "operationId": "essayerUnImportRsipa",
+    "operationId": "essayer",
     "requestBody": {
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/CommandeFichierRsipa"
+        "$ref": "#/components/schemas/CommandeFichier"
        }
       }
      },
@@ -38143,7 +38030,7 @@
   },
   "/api/registre-usagers/rsipa/format": {
    "get": {
-    "operationId": "consulterLeFormatRsipa",
+    "operationId": "consulterLeFormat",
     "responses": {
      "200": {
       "content": {
@@ -38161,12 +38048,12 @@
     ]
    },
    "post": {
-    "operationId": "decrireLeFormatRsipa",
+    "operationId": "decrireLeFormat",
     "requestBody": {
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/CommandeFormatRsipa"
+        "$ref": "#/components/schemas/CommandeFormat"
        }
       }
      },
@@ -38191,12 +38078,12 @@
   },
   "/api/registre-usagers/rsipa/versements": {
    "post": {
-    "operationId": "verserUnImportRsipa",
+    "operationId": "verser",
     "requestBody": {
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/CommandeVersementRsipa"
+        "$ref": "#/components/schemas/CommandeVersement"
        }
       }
      },
@@ -38221,7 +38108,7 @@
   },
   "/api/registre-usagers/{identifiant}": {
    "get": {
-    "operationId": "consulter_16",
+    "operationId": "consulter_17",
     "parameters": [
      {
       "in": "path",
@@ -38714,7 +38601,7 @@
   },
   "/api/registre-usagers/{identifiant}/evaluations-rsipa": {
    "get": {
-    "operationId": "consulterLesEvaluationsRsipa",
+    "operationId": "consulter_18",
     "parameters": [
      {
       "in": "path",
@@ -40104,7 +39991,7 @@
   },
   "/api/signatures/usagers/{usager}/documents/{type}/{document}": {
    "get": {
-    "operationId": "consulter_15",
+    "operationId": "consulter_16",
     "parameters": [
      {
       "in": "path",
@@ -40612,7 +40499,7 @@
   "/api/soutien/demandes/{demande}": {
    "get": {
     "description": "La demande, son état, ses échéances et son historique public. 404 si elle n'est pas visible de l'appelant.",
-    "operationId": "consulter_14",
+    "operationId": "consulter_15",
     "parameters": [
      {
       "in": "path",
@@ -41572,7 +41459,7 @@
   },
   "/api/terrain/reconciliations/{tache}": {
    "get": {
-    "operationId": "consulter_13",
+    "operationId": "consulter_14",
     "parameters": [
      {
       "in": "path",
@@ -42455,7 +42342,7 @@
   },
   "/api/usagers/{identifiantUsager}/sante/suivi-de-la-medication": {
    "get": {
-    "operationId": "consulter_12",
+    "operationId": "consulter_13",
     "parameters": [
      {
       "in": "path",
@@ -42630,7 +42517,7 @@
   },
   "/api/utilisation/journal": {
    "get": {
-    "operationId": "consulter_11",
+    "operationId": "consulter_12",
     "parameters": [
      {
       "in": "query",

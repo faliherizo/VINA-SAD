@@ -435,6 +435,7 @@ GET,/api/planification/intervenants/{intervenant}/competences,lecture,SLO-3,plan
 POST,/api/planification/intervenants/{intervenant}/competences,ecriture,SLO-4,planification,creation
 DELETE,/api/planification/intervenants/{intervenant}/competences/{competence},ecriture,SLO-4,planification,donnee-creee-par-le-plan
 GET,/api/planification/intervenants/{intervenant}/occurrences-a-remplacer,lecture,SLO-3,continuite,identifiants-recenses
+GET,/api/planification/intervenants/{intervenant}/propositions-de-continuite,lecture,SLO-3,continuite,identifiants-recenses
 POST,/api/planification/interventions,ecriture,SLO-4,planification,creation
 GET,/api/planification/mes-avis-d-affectation,lecture,SLO-3,mes-avis-d-affectation,identifiants-recenses
 POST,/api/planification/mes-avis-d-affectation/{identifiant}/prise-de-connaissance,ecriture,SLO-4,mes-avis-d-affectation,cible-inexistante
@@ -449,6 +450,7 @@ POST,/api/planification/suspensions/{suspension}/reprise,ecriture,SLO-4,continui
 GET,/api/planification/transferts,lecture,SLO-3,continuite,identifiants-recenses
 POST,/api/planification/transferts,ecriture,SLO-4,continuite,creation
 POST,/api/planification/transferts/apercu,ecriture,SLO-4,continuite,creation
+POST,/api/planification/transferts/{transfert}/retour,ecriture,SLO-4,continuite,donnee-creee-par-le-plan
 GET,/api/planification/usagers/{usager}/lieu-par-defaut,lecture,SLO-3,planification,identifiants-recenses
 GET,/api/planification/usagers/{usager}/suspensions,lecture,SLO-3,continuite,identifiants-recenses
 POST,/api/planification/usagers/{usager}/suspensions,ecriture,SLO-4,continuite,creation
