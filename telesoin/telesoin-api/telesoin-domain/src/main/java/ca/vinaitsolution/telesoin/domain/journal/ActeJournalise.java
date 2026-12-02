@@ -475,6 +475,12 @@ public enum ActeJournalise {
      * elle-même tracée — une liste de tentatives d'intrusion se consulte, elle ne se parcourt pas sans trace.
      */
     CONSULTER_LES_TENTATIVES_SUR_COMPTE_INCONNU("Consultation du registre des tentatives sur compte inconnu", false),
+    /*
+     * Vue d'ensemble des établissements (Devis 13.8, 13.2; US-587, ADR-0190) : l'exploitation lit, pour chaque
+     * établissement, son état, ses licences, ses modules, ses comptes d'administration et son dernier incident; la
+     * lecture et l'export sont tracés — passer d'un établissement à l'autre ne se fait pas sans trace.
+     */
+    CONSULTER_LA_VUE_D_ENSEMBLE_DES_ETABLISSEMENTS("Consultation de la vue d'ensemble des établissements", false),
 
     /*
      * Billetterie du soutien (Devis 14.1, 14.2, 13.8; ADR-0105) : l'établissement ouvre et suit ses demandes; le

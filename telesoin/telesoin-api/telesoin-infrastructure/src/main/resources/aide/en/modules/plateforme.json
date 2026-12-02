@@ -338,6 +338,38 @@
     },
     {
       "surface": "WEB",
+      "chemin": "/exploitation/vue-d-ensemble",
+      "titre": "Establishments overview",
+      "pourQui": "Platform operations",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "See every establishment on the platform at a glance: its life-cycle state, its licences against the contract ceiling, its active modules, its active administration accounts and its latest incident."
+        },
+        {
+          "titre": "Reading a line",
+          "texte": "“18 / 20”: licences used out of the contract ceiling; “Alert” as soon as the contract threshold is reached; “No ceiling” when there is no contract or no ceiling. Core modules, always active, are not listed. The latest incident is the establishment's most recent service or security incident support request, “Open” or “Resolved”."
+        },
+        {
+          "titre": "Filtering",
+          "texte": "Choose a state, search the code or name (accents ignored), keep only licences on alert or establishments without an active administrator, then “Show”. Criteria add up."
+        },
+        {
+          "titre": "Exporting",
+          "texte": "“Export to CSV” saves the lines kept by the same filters, under stable column headers, for a spreadsheet or the operations report."
+        },
+        {
+          "titre": "What never appears",
+          "texte": "No user, no person's name, no text from a support request. No sending or storage quota is set per establishment, so there is no quota consumption to show."
+        },
+        {
+          "titre": "Traceability",
+          "texte": "Every consultation and every export is recorded in the log."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
       "chemin": "/exploitation/billetterie",
       "titre": "Support ticketing",
       "pourQui": "Platform support",
