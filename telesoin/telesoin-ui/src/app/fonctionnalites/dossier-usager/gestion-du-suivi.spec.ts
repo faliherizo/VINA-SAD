@@ -29,7 +29,6 @@ describe('Gestion du suivi', () => {
   let voitLeParc: boolean;
   let parcOffert: ReturnType<typeof signal<boolean | null>>;
   let succes: jasmine.Spy;
-  let invite: jasmine.Spy;
   let modifications: number;
 
   const page = (): HTMLElement => fixture.nativeElement as HTMLElement;
@@ -37,6 +36,18 @@ describe('Gestion du suivi', () => {
     [...page().querySelectorAll(selecteur)].map((element) => element.textContent!.replace(/\s+/g, ' ').trim());
   const bouton = (texte: string): HTMLButtonElement =>
     [...page().querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.trim() === texte)!;
+
+  function saisir(selecteur: string, valeur: string, evenement = 'input'): void {
+    const champ = page().querySelector<HTMLInputElement>(selecteur)!;
+    champ.value = valeur;
+    champ.dispatchEvent(new Event(evenement));
+    fixture.detectChanges();
+  }
+
+  function confirmer(): void {
+    page().querySelector('ts-saisie-dans-le-flux form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+    fixture.detectChanges();
+  }
 
   async function stabiliser(): Promise<void> {
     for (let tour = 0; tour < 3; tour++) {
@@ -81,7 +92,6 @@ describe('Gestion du suivi', () => {
     });
     http = TestBed.inject(HttpTestingController);
     succes = spyOn(TestBed.inject(Notifications), 'succes');
-    invite = spyOn(window, 'prompt');
   });
 
   afterEach(() => http.verify());
@@ -142,24 +152,53 @@ describe('Gestion du suivi', () => {
     expect(bouton('Clore le suivi')).toBeUndefined();
   });
 
-  it('suspend avec le motif demandé, l’annonce et le signale au dossier; sans motif, ne fait rien', async () => {
+  it('suspendre ouvre le motif dans le flux, l’exige, puis l’envoie, l’annonce et le signale au dossier', async () => {
     monter();
+    document.body.appendChild(fixture.nativeElement);
     await lire([], []);
-    invite.and.returnValue(null);
-    bouton('Suspendre le suivi').click();
+    const suspendre = bouton('Suspendre le suivi');
+    suspendre.click();
     await stabiliser();
-    http.expectNone(urlApi('/api/suivis/u-1/suspension'));
+    expect(suspendre.getAttribute('aria-expanded')).toBe('true');
+    const motif = page().querySelector<HTMLTextAreaElement>('#suspension-du-suivi-motif')!;
+    expect(document.activeElement).toBe(motif);
+    expect(textes('label[for="suspension-du-suivi-motif"]')).toEqual(
+      ['Pourquoi le suivi est-il suspendu ? (hospitalisation, absence prolongée…) (obligatoire)'],
+    );
 
-    invite.and.returnValue('Hospitalisation');
-    bouton('Suspendre le suivi').click();
+    confirmer();
+    http.expectNone(urlApi('/api/suivis/u-1/suspension'));
+    expect(page().querySelector('#suspension-du-suivi-motif-erreur')).not.toBeNull();
+
+    saisir('#suspension-du-suivi-motif', 'Hospitalisation');
+    confirmer();
     const suspension = http.expectOne(urlApi('/api/suivis/u-1/suspension'));
     expect(suspension.request.body).toEqual({ motif: 'Hospitalisation' });
     suspension.flush({});
     await stabiliser();
-    expect(invite).toHaveBeenCalledWith('Pourquoi le suivi est-il suspendu ? (hospitalisation, absence prolongée…)');
     expect(succes).toHaveBeenCalledWith('Suivi suspendu.');
     expect(page().querySelector('[role="status"]')?.textContent).toBe('Suivi suspendu.');
+    expect(page().querySelector('ts-saisie-dans-le-flux')).toBeNull();
+    expect(document.activeElement).toBe(suspendre);
     expect(modifications).toBe(1);
+    (fixture.nativeElement as HTMLElement).remove();
+  });
+
+  it('Annuler referme la suspension sans rien envoyer; un second clic aussi', async () => {
+    monter();
+    await lire([], []);
+    bouton('Suspendre le suivi').click();
+    await stabiliser();
+    bouton('Annuler').click();
+    await stabiliser();
+    expect(page().querySelector('ts-saisie-dans-le-flux')).toBeNull();
+
+    bouton('Clore le suivi').click();
+    await stabiliser();
+    bouton('Clore le suivi').click();
+    await stabiliser();
+    expect(page().querySelector('ts-saisie-dans-le-flux')).toBeNull();
+    http.expectNone(urlApi('/api/suivis/u-1/suspension'));
   });
 
   it('un suivi suspendu se réactive; un refus du serveur n’annonce rien', async () => {
@@ -183,36 +222,43 @@ describe('Gestion du suivi', () => {
     expect(modifications).toBe(1);
   });
 
-  it('clore propose les motifs de la liste, puis une note facultative; sans motif, ne fait rien', async () => {
+  it('clore propose les motifs de la liste par leur libellé, puis une note facultative; un refus garde la saisie', async () => {
     monter();
     await lire([], []);
-    invite.and.returnValue('');
     bouton('Clore le suivi').click();
     await stabiliser();
-    http.expectNone(urlApi('/api/suivis/u-1/cloture'));
-    const [question, defaut] = invite.calls.mostRecent().args as [string, string];
-    expect(defaut).toBe('TERMINE_COMME_PREVU');
-    expect(question.split('\n')).toEqual([
-      'Motif de clôture :', 'TERMINE_COMME_PREVU — Suivi terminé comme prévu',
-      'RETRAIT_VOLONTAIRE — Retrait volontaire de l\'usager', 'RETRAIT_MOTIF_CLINIQUE — Retrait pour un motif clinique',
-      'HOSPITALISATION — Hospitalisation', 'CHANGEMENT_MILIEU_VIE — Changement de milieu de vie',
-      'PROBLEME_ADHESION — Problème d\'adhésion', 'PROBLEME_TECHNOLOGIQUE — Problème technologique',
-      'PROBLEME_CONNECTIVITE — Problème de connectivité', 'PERTE_OU_BRIS_EQUIPEMENT — Perte ou bris de l\'équipement',
-      'DECES — Décès',
+    const motif = page().querySelector<HTMLSelectElement>('#cloture-du-suivi-motif')!;
+    expect(motif.value).toBe('TERMINE_COMME_PREVU');
+    expect([...motif.options].map((option) => option.textContent!.trim())).toEqual([
+      '', 'Suivi terminé comme prévu', 'Retrait volontaire de l\'usager', 'Retrait pour un motif clinique',
+      'Hospitalisation', 'Changement de milieu de vie', 'Problème d\'adhésion', 'Problème technologique',
+      'Problème de connectivité', 'Perte ou bris de l\'équipement', 'Décès',
     ]);
+    expect(textes('label[for="cloture-du-suivi-note"]')).toEqual(['Note de clôture (facultatif)']);
 
-    invite.and.returnValues('DECES', '');
-    bouton('Clore le suivi').click();
+    saisir('#cloture-du-suivi-motif', '', 'change');
+    confirmer();
+    http.expectNone(urlApi('/api/suivis/u-1/cloture'));
+    expect(textes('#cloture-du-suivi-motif-erreur')[0]).toContain('choisissez une valeur');
+
+    saisir('#cloture-du-suivi-motif', 'DECES', 'change');
+    confirmer();
+    http.expectOne(urlApi('/api/suivis/u-1/cloture')).flush({}, { status: 409, statusText: 'Conflit' });
     await stabiliser();
+    expect(page().querySelector('#cloture-du-suivi-motif')).not.toBeNull();
+
+    confirmer();
     const sansNote = http.expectOne(urlApi('/api/suivis/u-1/cloture'));
     expect(sansNote.request.body).toEqual({ motif: 'DECES', note: null });
     sansNote.flush({});
     await stabiliser();
     expect(succes).toHaveBeenCalledWith('Suivi clos.');
 
-    invite.and.returnValues('HOSPITALISATION', 'Admis à l’urgence');
     bouton('Clore le suivi').click();
     await stabiliser();
+    saisir('#cloture-du-suivi-motif', 'HOSPITALISATION', 'change');
+    saisir('#cloture-du-suivi-note', 'Admis à l’urgence');
+    confirmer();
     const avecNote = http.expectOne(urlApi('/api/suivis/u-1/cloture'));
     expect(avecNote.request.body).toEqual({ motif: 'HOSPITALISATION', note: 'Admis à l’urgence' });
     avecNote.flush({});

@@ -19,6 +19,7 @@ import { Notifications } from '../../noyau/notifications';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_GESTION_DU_SUIVI } from './libelles-gestion-du-suivi';
 import { TransfertDeSuivi } from './transfert-de-suivi';
+import { ChampDeSaisie, SaisieDansLeFlux, ValeursSaisies } from '../../partage/saisie-dans-le-flux';
 
 /** Une ligne du parc, telle qu'elle est posée chez l'usager. */
 interface AppareilChezLUsager {
@@ -53,7 +54,7 @@ interface AlerteDuDossier {
 @Component({
   selector: 'ts-gestion-du-suivi',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DateRegionale, TransfertDeSuivi],
+  imports: [DateRegionale, TransfertDeSuivi, SaisieDansLeFlux],
   styles: `
     .grille {
       display: grid;
@@ -174,18 +175,51 @@ interface AlerteDuDossier {
                 {{ t('ecran.gestion-du-suivi.reactiver-le-suivi') }}
               </button>
             } @else {
-              <button type="button" class="ts-bouton ts-bouton--compact" (click)="suspendre()">
+              <button
+                #declencheurSuspension
+                type="button"
+                class="ts-bouton ts-bouton--compact"
+                [attr.aria-expanded]="geste() === 'suspension'"
+                (click)="ouvrir('suspension', declencheurSuspension)"
+              >
                 {{ t('ecran.gestion-du-suivi.suspendre-le-suivi') }}
               </button>
             }
             <button
+              #declencheurCloture
+              id="gestion-du-suivi-clore"
               type="button"
               class="ts-bouton ts-bouton--discret ts-bouton--compact"
-              (click)="clore()"
+              [attr.aria-expanded]="geste() === 'cloture'"
+              (click)="ouvrir('cloture', declencheurCloture)"
             >
               {{ t('ecran.gestion-du-suivi.clore-le-suivi') }}
             </button>
           </div>
+          @if (geste() === 'suspension') {
+            <ts-saisie-dans-le-flux
+              identifiant="suspension-du-suivi"
+              [titre]="t('ecran.gestion-du-suivi.suspendre-le-suivi')"
+              [champs]="champsDeLaSuspension()"
+              [enCours]="enCours()"
+              [origine]="origine"
+              repli="#gestion-du-suivi-clore"
+              (confirme)="suspendre($event)"
+              (annule)="geste.set(null)"
+            />
+          }
+          @if (geste() === 'cloture') {
+            <ts-saisie-dans-le-flux
+              identifiant="cloture-du-suivi"
+              [titre]="t('ecran.gestion-du-suivi.clore-le-suivi')"
+              [champs]="champsDeLaCloture()"
+              [destructif]="true"
+              [enCours]="enCours()"
+              [origine]="origine"
+              (confirme)="clore($event)"
+              (annule)="geste.set(null)"
+            />
+          }
         }
         <ts-transfert-de-suivi [usager]="identifiant()" (transfere)="annonce.set($event); suiviModifie.emit()" />
       </div>
@@ -207,6 +241,10 @@ export class GestionDuSuivi {
   protected readonly appareils = signal<readonly AppareilChezLUsager[]>([]);
   protected readonly alertes = signal<readonly AlerteDuDossier[]>([]);
   protected readonly annonce = signal('');
+  protected readonly enCours = signal(false);
+  /** Suspendre ou clore s'ouvre dans le flux, sous les gestes du suivi (ADR-0146). */
+  protected readonly geste = signal<'suspension' | 'cloture' | null>(null);
+  protected origine: HTMLElement | null = null;
 
   /** Conduire un suivi — le suspendre, le clore — relève du soin et de l'inscription. */
   protected readonly peutConduire = computed(() =>
@@ -277,19 +315,30 @@ export class GestionDuSuivi {
     }
   }
 
-  protected async suspendre(): Promise<void> {
-    const motif = window.prompt(
-      this.t('ecran.gestion-du-suivi.pourquoi-le-suivi-est-il-suspendu'),
+  /** Un seul geste ouvert à la fois; un second clic le referme. */
+  protected ouvrir(geste: 'suspension' | 'cloture', declencheur: HTMLElement): void {
+    this.origine = declencheur;
+    this.geste.set(this.geste() === geste ? null : geste);
+  }
+
+  protected readonly champsDeLaSuspension = computed<readonly ChampDeSaisie[]>(() => [
+    {
+      nom: 'motif',
+      libelle: this.t('ecran.gestion-du-suivi.pourquoi-le-suivi-est-il-suspendu'),
+      nature: 'zone',
+      obligatoire: true,
+      longueurMax: 1000,
+    },
+  ]);
+
+  protected async suspendre(saisie: ValeursSaisies): Promise<void> {
+    await this.agir(
+      () =>
+        firstValueFrom(
+          this.http.post(urlApi(`/api/suivis/${this.identifiant()}/suspension`), { motif: saisie['motif'] }),
+        ),
+      this.t('ecran.gestion-du-suivi.suivi-suspendu'),
     );
-    if (motif) {
-      await this.agir(
-        () =>
-          firstValueFrom(
-            this.http.post(urlApi(`/api/suivis/${this.identifiant()}/suspension`), { motif }),
-          ),
-        this.t('ecran.gestion-du-suivi.suivi-suspendu'),
-      );
-    }
   }
 
   protected async reactiver(): Promise<void> {
@@ -322,35 +371,50 @@ export class GestionDuSuivi {
     { code: 'DECES', get libelle() { return t('ecran.gestion-du-suivi.deces'); } },
   ]))(this.t);
 
-  protected async clore(): Promise<void> {
-    const motif = window.prompt(
-      `${this.t('ecran.gestion-du-suivi.motif-de-cloture')}\n${this.motifsDeCloture.map((choix) => `${choix.code} — ${choix.libelle}`).join('\n')}`,
-      'TERMINE_COMME_PREVU',
-    );
-    if (!motif) {
-      return;
-    }
-    const note = window.prompt(this.t('ecran.gestion-du-suivi.note-de-cloture-facultatif'));
+  protected readonly champsDeLaCloture = computed<readonly ChampDeSaisie[]>(() => [
+    {
+      nom: 'motif',
+      libelle: this.t('ecran.gestion-du-suivi.motif-de-cloture-2'),
+      nature: 'choix',
+      obligatoire: true,
+      valeurInitiale: 'TERMINE_COMME_PREVU',
+      options: this.motifsDeCloture.map((choix) => ({ valeur: choix.code, libelle: choix.libelle })),
+    },
+    {
+      nom: 'note',
+      libelle: this.t('ecran.gestion-du-suivi.note-de-cloture-facultatif'),
+      nature: 'zone',
+      mentionIncluse: true,
+      longueurMax: 1000,
+    },
+  ]);
+
+  protected async clore(saisie: ValeursSaisies): Promise<void> {
     await this.agir(
       () =>
         firstValueFrom(
           this.http.post(urlApi(`/api/suivis/${this.identifiant()}/cloture`), {
-            motif,
-            note: note || null,
+            motif: saisie['motif'],
+            note: saisie['note'] || null,
           }),
         ),
       this.t('ecran.gestion-du-suivi.suivi-clos'),
     );
   }
 
+  /** Le geste se referme sur un succès; refusé, il reste ouvert avec sa saisie. */
   private async agir(action: () => Promise<unknown>, message: string): Promise<void> {
+    this.enCours.set(true);
     try {
       await action();
+      this.geste.set(null);
       this.notifications.succes(message);
       this.annonce.set(message);
       this.suiviModifie.emit();
     } catch {
       // Présenté par l'intercepteur — souvent une transition que l'état courant interdit.
+    } finally {
+      this.enCours.set(false);
     }
   }
 }

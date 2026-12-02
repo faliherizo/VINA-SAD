@@ -34,7 +34,6 @@ export const LIBELLES_GESTION_DU_SUIVI = {
   'ecran.gestion-du-suivi.probleme-de-connectivite': 'Problème de connectivité',
   'ecran.gestion-du-suivi.perte-ou-bris-de-l-equipement': "Perte ou bris de l'équipement",
   'ecran.gestion-du-suivi.deces': 'Décès',
-  'ecran.gestion-du-suivi.motif-de-cloture': 'Motif de clôture :',
   'ecran.gestion-du-suivi.note-de-cloture-facultatif': 'Note de clôture (facultatif)',
   'ecran.gestion-du-suivi.suivi-clos': 'Suivi clos.',
   'ecran.gestion-du-suivi.transferer-a-une-autre-equipe': 'Transférer le suivi à une autre équipe',
@@ -44,4 +43,5 @@ export const LIBELLES_GESTION_DU_SUIVI = {
   'ecran.gestion-du-suivi.transferer': 'Transférer le suivi',
   'ecran.gestion-du-suivi.choisissez-l-equipe-et-le-motif': "Choisissez l'équipe qui reçoit le suivi et écrivez le motif.",
   'ecran.gestion-du-suivi.suivi-transfere': "Suivi transféré à l'équipe {{equipe}}.",
+  'ecran.gestion-du-suivi.motif-de-cloture-2': 'Motif de clôture',
 } as const;
