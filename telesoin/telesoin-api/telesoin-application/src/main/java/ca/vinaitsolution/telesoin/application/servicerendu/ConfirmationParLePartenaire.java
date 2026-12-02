@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.application.servicerendu;
 
+import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.servicerendu.ModeDeConfirmation;
 import ca.vinaitsolution.telesoin.domain.servicerendu.OccurrencePrevue;
@@ -22,8 +23,9 @@ final class ConfirmationParLePartenaire implements MecanismeDeConfirmation {
     }
 
     @Override
-    public String refus() {
-        return "Seul un partenaire à qui la demande de cette occurrence est confiée par un mandat confirme lui-même "
-                + "le service.";
+    public AccesRefuse refus() {
+        return new AccesRefuse("refus.application.servicerendu.seul-partenaire-sous-mandat-confirme",
+                "Seul un partenaire à qui la demande de cette occurrence est confiée par un mandat confirme lui-même "
+                        + "le service.");
     }
 }

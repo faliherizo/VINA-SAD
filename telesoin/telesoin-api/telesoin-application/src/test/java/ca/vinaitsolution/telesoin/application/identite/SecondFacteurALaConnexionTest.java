@@ -230,7 +230,22 @@ class SecondFacteurALaConnexionTest {
         assertThatThrownBy(() -> ouvrirUneSession.acheverAvecLeSecondFacteur("inf.tremblay",
                 "000000", false))
                 .isInstanceOf(AccesRefuse.class)
-                .hasMessageContaining("quelques minutes");
+                .hasMessageContaining("quelques minutes")
+                .satisfies(refus -> assertThat(((AccesRefuse) refus).motif()).hasValueSatisfying(motif -> assertThat(
+                        motif.cle()).isEqualTo("refus.application.identite.second-facteur-verrouille")));
+    }
+
+    @Test
+    @DisplayName("un second facteur amorcé mais jamais confirmé n'achève pas la connexion, et le dit")
+    void un_facteur_inactif_est_refuse() {
+        facteurs.put("inf.tremblay", SecondFacteur.amorcer("inf.tremblay", SECRET));
+
+        assertThatThrownBy(() -> ouvrirUneSession.acheverAvecLeSecondFacteur("inf.tremblay",
+                "000000", false))
+                .isInstanceOf(AccesRefuse.class)
+                .hasMessage("Ce second facteur n'est pas actif.")
+                .satisfies(refus -> assertThat(((AccesRefuse) refus).motif()).hasValueSatisfying(motif -> assertThat(
+                        motif.cle()).isEqualTo("refus.application.identite.second-facteur-inactif")));
     }
 
     @Test

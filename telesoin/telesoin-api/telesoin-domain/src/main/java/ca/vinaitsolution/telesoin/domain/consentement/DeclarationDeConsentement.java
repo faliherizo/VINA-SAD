@@ -8,6 +8,7 @@ import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 /**
  * Une ligne de l'historique du consentement d'un usager à une finalité : un accord, un refus ou une
@@ -53,7 +54,9 @@ public record DeclarationDeConsentement(UUID identifiant, IdentifiantEtablisseme
                         "L'instant d'une déclaration de consentement est obligatoire.");
             }
             recueilliPar = exigerTexte(recueilliPar, LONGUEUR_DE_L_AUTEUR,
-                    "La personne qui a recueilli la déclaration doit être identifiée");
+                    "La personne qui a recueilli la déclaration doit être identifiée",
+                    () -> new RegleMetierViolee("refus.domaine.consentement.personne-ayant-recueilli-declaration-identifiee",
+                            "La personne qui a recueilli la déclaration doit être identifiée."));
             if (moyen == null) {
                 throw new RegleMetierViolee("refus.domaine.consentement.moyen-lequel-declaration-ete-recueillie",
                         "Le moyen par lequel la déclaration a été recueillie est obligatoire.");
@@ -100,10 +103,11 @@ public record DeclarationDeConsentement(UUID identifiant, IdentifiantEtablisseme
         };
     }
 
-    private static String exigerTexte(String texte, int longueur, String sujet) {
+    private static String exigerTexte(String texte, int longueur, String sujet,
+                                      Supplier<RegleMetierViolee> manquant) {
         String nettoye = facultatif(texte, longueur, sujet);
         if (nettoye == null) {
-            throw new RegleMetierViolee(sujet + ".");
+            throw manquant.get();
         }
         return nettoye;
     }

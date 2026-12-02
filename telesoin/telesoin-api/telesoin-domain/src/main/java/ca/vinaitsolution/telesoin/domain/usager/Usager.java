@@ -9,6 +9,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 /**
  * Personne suivie : qui elle est, et par quoi on la reconnaît.
@@ -108,8 +109,10 @@ public final class Usager {
                             + "rapprocher la fiche du dossier clinique, et d'éviter les doublons.");
         }
         this.nam = identite.nam();
-        this.nom = exiger(identite.nom(), "Le nom de famille est obligatoire.");
-        this.prenom = exiger(identite.prenom(), "Le prénom est obligatoire.");
+        this.nom = exiger(identite.nom(), () -> new RegleMetierViolee(
+                "refus.domaine.usager.nom-de-famille-obligatoire", "Le nom de famille est obligatoire."));
+        this.prenom = exiger(identite.prenom(), () -> new RegleMetierViolee(
+                "refus.domaine.usager.prenom-obligatoire", "Le prénom est obligatoire."));
 
         if (identite.dateDeNaissance() == null) {
             throw new RegleMetierViolee("refus.domaine.usager.date-naissance-obligatoire",
@@ -120,9 +123,9 @@ public final class Usager {
         this.courriel = facultatif(identite.courriel());
     }
 
-    private static String exiger(String valeur, String message) {
+    private static String exiger(String valeur, Supplier<RegleMetierViolee> manquant) {
         if (valeur == null || valeur.isBlank()) {
-            throw new RegleMetierViolee(message);
+            throw manquant.get();
         }
         String propre = valeur.strip();
         if (propre.length() > 120) {

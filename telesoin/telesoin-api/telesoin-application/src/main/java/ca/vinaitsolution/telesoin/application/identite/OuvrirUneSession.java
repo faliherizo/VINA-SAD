@@ -265,7 +265,13 @@ public class OuvrirUneSession {
             // Le verrouillage doit être *dit* : « reprenez dans quelques minutes » ne renseigne pas
             // sur le compte, et évite de s'acharner. Le refus, lui, laisse sa trace comme les autres.
             journal.refus(compte.etablissement(), compte.identifiant(), "second facteur verrouillé ou inactif");
-            throw new AccesRefuse(verrou.getMessage());
+            // Les deux seuls refus de verifier et de consommerUnCodeDeSecours, dans l'ordre où le second
+            // facteur les oppose : inactif d'abord, verrouillé ensuite.
+            throw facteur.estActif()
+                    ? new AccesRefuse("refus.application.identite.second-facteur-verrouille",
+                            "Trop de codes erronés. Reprenez dans quelques minutes.")
+                    : new AccesRefuse("refus.application.identite.second-facteur-inactif",
+                            "Ce second facteur n'est pas actif.");
         } finally {
             depotFacteurs.enregistrer(facteur);
         }

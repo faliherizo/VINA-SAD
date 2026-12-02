@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.application.servicerendu;
 
+import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
@@ -30,9 +31,10 @@ final class AppelDeConfirmationConsigne implements MecanismeDeConfirmation {
     }
 
     @Override
-    public String refus() {
-        return "La confirmation par appel demande la permission de consigner un appel de confirmation pour cette "
-                + "équipe, sur l'occurrence d'un usager.";
+    public AccesRefuse refus() {
+        return new AccesRefuse("refus.application.servicerendu.appel-confirmation-demande-permission-consigner",
+                "La confirmation par appel demande la permission de consigner un appel de confirmation pour cette "
+                        + "équipe, sur l'occurrence d'un usager.");
     }
 
     @Override

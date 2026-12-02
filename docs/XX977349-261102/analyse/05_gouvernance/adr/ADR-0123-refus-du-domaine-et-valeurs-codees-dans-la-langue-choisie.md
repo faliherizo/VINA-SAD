@@ -99,6 +99,10 @@ Cinq familles que la section 2 laissait en français passent au même mécanisme
 - **Conséquence.** Un JSON produit par le `ObjectMapper` de l'application pendant une requête anglaise porte les
   libellés anglais de ces vues, qu'il s'agisse d'une réponse ou d'un document rédigé en JSON; le code, lui, ne
   change jamais de langue.
+- **Refus du domaine, fin du passage aux clés (2026-12-01).** Les 13 dernières constructions sans clé, dont le
+  message se passait en variable, deviennent 38 refus à clé littérale (les méthodes d'aide reçoivent un
+  `Supplier` du refus construit à leur appel; le refus d'une fiche de formulaire cite en `{{anomalies}}` les
+  messages de champ, restés en français) : `RefusDuDomaineArchitectureTest` tient désormais le plafond à **0**.
 
 ## Options écartées
 

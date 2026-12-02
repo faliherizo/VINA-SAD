@@ -4,6 +4,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
 import java.util.Objects;
+import java.util.function.Supplier;
 
 /**
  * Un établissement inscrit au registre : le locataire de la plateforme.
@@ -67,7 +68,9 @@ public record Etablissement(IdentifiantEtablissement identifiant, String nom, Et
     }
 
     public Etablissement mettreEnService() {
-        return passer(EtatDuTenant.EN_PREPARATION, EtatDuTenant.ACTIF, "Seul un établissement en préparation se met en service.");
+        return passer(EtatDuTenant.EN_PREPARATION, EtatDuTenant.ACTIF, () -> new RegleMetierViolee(
+                "refus.domaine.tenant.seul-etablissement-en-preparation-se-met-en-service",
+                "Seul un établissement en préparation se met en service."));
     }
 
     /**
@@ -82,7 +85,8 @@ public record Etablissement(IdentifiantEtablissement identifiant, String nom, Et
             throw new RegleMetierViolee("refus.domaine.tenant.etablissement-deja-suspendu",
                     "Cet établissement est déjà suspendu.");
         }
-        return passer(EtatDuTenant.ACTIF, EtatDuTenant.SUSPENDU, "Seul un établissement actif se suspend.");
+        return passer(EtatDuTenant.ACTIF, EtatDuTenant.SUSPENDU, () -> new RegleMetierViolee(
+                "refus.domaine.tenant.seul-etablissement-actif-se-suspend", "Seul un établissement actif se suspend."));
     }
 
     public Etablissement reactiver() {
@@ -90,7 +94,9 @@ public record Etablissement(IdentifiantEtablissement identifiant, String nom, Et
             throw new RegleMetierViolee("refus.domaine.tenant.etablissement-deja-actif",
                     "Cet établissement est déjà actif.");
         }
-        return passer(EtatDuTenant.SUSPENDU, EtatDuTenant.ACTIF, "Seul un établissement suspendu se réactive.");
+        return passer(EtatDuTenant.SUSPENDU, EtatDuTenant.ACTIF, () -> new RegleMetierViolee(
+                "refus.domaine.tenant.seul-etablissement-suspendu-se-reactive",
+                "Seul un établissement suspendu se réactive."));
     }
 
     /** Fin du contrat : les sessions cessent, l'extraction et la destruction s'engagent. */
@@ -104,7 +110,9 @@ public record Etablissement(IdentifiantEtablissement identifiant, String nom, Et
 
     /** Final : un établissement clôturé ne revient pas; un nouveau contrat est une nouvelle inscription. */
     public Etablissement cloturer() {
-        return passer(EtatDuTenant.EN_CLOTURE, EtatDuTenant.CLOTURE, "Seul un établissement en clôture se clôture.");
+        return passer(EtatDuTenant.EN_CLOTURE, EtatDuTenant.CLOTURE, () -> new RegleMetierViolee(
+                "refus.domaine.tenant.seul-etablissement-en-cloture-se-cloture",
+                "Seul un établissement en clôture se clôture."));
     }
 
     public Etablissement renommer(String nouveauNom) {
@@ -115,9 +123,9 @@ public record Etablissement(IdentifiantEtablissement identifiant, String nom, Et
         return new Etablissement(identifiant, nouveauNom, etat, inscritA, inscritPar);
     }
 
-    private Etablissement passer(EtatDuTenant depuis, EtatDuTenant vers, String refus) {
+    private Etablissement passer(EtatDuTenant depuis, EtatDuTenant vers, Supplier<RegleMetierViolee> refus) {
         if (etat != depuis) {
-            throw new RegleMetierViolee(refus);
+            throw refus.get();
         }
         return new Etablissement(identifiant, nom, vers, inscritA, inscritPar);
     }

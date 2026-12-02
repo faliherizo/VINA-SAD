@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.application.servicerendu;
 
+import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.servicerendu.ModeDeConfirmation;
 import ca.vinaitsolution.telesoin.domain.servicerendu.OccurrencePrevue;
@@ -18,8 +19,8 @@ interface MecanismeDeConfirmation {
     /** Vrai si la personne peut confirmer cette occurrence par ce mécanisme. */
     boolean permet(ContexteAutorisation contexte, OccurrencePrevue prevue, AccesAuxServicesRendus acces);
 
-    /** Ce qu'il faut dire à la personne à qui le mécanisme est refusé. */
-    String refus();
+    /** Le refus opposé à la personne à qui le mécanisme est refusé, avec ce qu'il faut lui dire. */
+    AccesRefuse refus();
 
     /**
      * La preuve que le mécanisme produit pour cette confirmation (ADR-0103), avant que rien ne soit écrit; aucune pour

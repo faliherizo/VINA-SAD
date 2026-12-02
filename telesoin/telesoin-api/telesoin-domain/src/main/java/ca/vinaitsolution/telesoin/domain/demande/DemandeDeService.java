@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 /**
  * Demande de services adressée au soutien à domicile (critères 2.1 à 2.5 du Devis, ADR-0029).
@@ -195,7 +196,8 @@ public final class DemandeDeService {
      * reprend la demande.
      */
     public void assigner(String nouvelIntervenant, String motif, Acte acte) {
-        exigerOuverte("Une demande close ne change plus de porteur.");
+        exigerOuverte(() -> new RegleMetierViolee("refus.domaine.demande.demande-close-ne-change-plus-de-porteur",
+                "Une demande close ne change plus de porteur."));
         Changement changement = new Changement(intervenant, nouvelIntervenant);
         if (changement.estNul()) {
             throw new RegleMetierViolee("refus.domaine.demande.demande-deja-confiee-porteur-rien-reassigne",
@@ -211,13 +213,15 @@ public final class DemandeDeService {
 
     /** Change la priorité, avec son motif : une priorité qui change sans raison écrite ne se défend pas. */
     public void prioriser(IdentifiantValeur nouvelle, String motif, Acte acte) {
-        exigerOuverte("Une demande close ne change plus de priorité.");
+        exigerOuverte(() -> new RegleMetierViolee("refus.domaine.demande.demande-close-ne-change-plus-de-priorite",
+                "Une demande close ne change plus de priorité."));
         Objects.requireNonNull(nouvelle, "priorité");
         if (nouvelle.equals(priorite)) {
             throw new RegleMetierViolee("refus.domaine.demande.demande-deja-priorite",
                     "La demande a déjà cette priorité.");
         }
-        exigerMotif(motif, "Le changement de priorité exige un motif.");
+        exigerMotif(motif, () -> new RegleMetierViolee("refus.domaine.demande.changement-de-priorite-exige-motif",
+                "Le changement de priorité exige un motif."));
         Changement changement = new Changement(priorite.valeur().toString(), nouvelle.valeur().toString());
         priorite = nouvelle;
         consigner(acte.ligne(), Nature.PRIORISATION, null, changement, motif, acte.imputation(acte.maintenant()));
@@ -225,13 +229,15 @@ public final class DemandeDeService {
 
     /** Fixe, reporte ou retire l'échéance de traitement, avec son motif. */
     public void reporter(Instant nouvelleEcheance, String motif, Acte acte) {
-        exigerOuverte("Une demande close n'a plus d'échéance à tenir.");
+        exigerOuverte(() -> new RegleMetierViolee("refus.domaine.demande.demande-close-n-a-plus-d-echeance",
+                "Une demande close n'a plus d'échéance à tenir."));
         Changement changement = new Changement(Objects.toString(echeance, null), Objects.toString(nouvelleEcheance, null));
         if (changement.estNul()) {
             throw new RegleMetierViolee("refus.domaine.demande.demande-deja-echeance",
                     "La demande a déjà cette échéance.");
         }
-        exigerMotif(motif, "Le report d'une échéance exige un motif.");
+        exigerMotif(motif, () -> new RegleMetierViolee("refus.domaine.demande.report-echeance-exige-motif",
+                "Le report d'une échéance exige un motif."));
         fixerPriorisation(new Priorisation(priorite, nouvelleEcheance));
         consigner(acte.ligne(), Nature.ECHEANCE, null, changement, motif, acte.imputation(acte.maintenant()));
     }
@@ -241,7 +247,8 @@ public final class DemandeDeService {
      * une demande incomplète paraît comme telle dans la file (critère 2.1).
      */
     public void completer(String manquants, Acte acte) {
-        exigerOuverte("Une demande close ne se complète plus.");
+        exigerOuverte(() -> new RegleMetierViolee("refus.domaine.demande.demande-close-ne-se-complete-plus",
+                "Une demande close ne se complète plus."));
         Changement changement = new Changement(elementsManquants, exigerElementsManquants(manquants));
         if (changement.estNul()) {
             throw new RegleMetierViolee("refus.domaine.demande.rien-change-completude-demande",
@@ -298,7 +305,8 @@ public final class DemandeDeService {
      * intervenant, qui était de l'ancienne équipe, ne la porte plus.
      */
     public void confierA(IdentifiantEquipe nouvelleEquipe, String motif, Acte acte) {
-        exigerOuverte("Une demande close ne s'oriente plus.");
+        exigerOuverte(() -> new RegleMetierViolee("refus.domaine.demande.demande-close-ne-s-oriente-plus",
+                "Une demande close ne s'oriente plus."));
         Changement changement = new Changement(equipe.valeur().toString(),
                 exigerEquipe(nouvelleEquipe).valeur().toString());
         if (changement.estNul()) {
@@ -360,15 +368,15 @@ public final class DemandeDeService {
         echeance = priorisation.echeance();
     }
 
-    private void exigerOuverte(String raison) {
+    private void exigerOuverte(Supplier<RegleMetierViolee> refus) {
         if (nature.estClose()) {
-            throw new RegleMetierViolee(raison);
+            throw refus.get();
         }
     }
 
-    private static void exigerMotif(String motif, String raison) {
+    private static void exigerMotif(String motif, Supplier<RegleMetierViolee> refus) {
         if (estVide(motif)) {
-            throw new RegleMetierViolee(raison);
+            throw refus.get();
         }
     }
 

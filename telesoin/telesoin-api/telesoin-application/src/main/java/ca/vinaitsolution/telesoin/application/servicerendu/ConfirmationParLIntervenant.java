@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.application.servicerendu;
 
+import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.servicerendu.ModeDeConfirmation;
@@ -23,8 +24,9 @@ final class ConfirmationParLIntervenant implements MecanismeDeConfirmation {
     }
 
     @Override
-    public String refus() {
-        return "Seul un intervenant assigné à l'occurrence, et qui a la permission de confirmer, confirme lui-même "
-                + "le service.";
+    public AccesRefuse refus() {
+        return new AccesRefuse("refus.application.servicerendu.seul-intervenant-assigne-confirme",
+                "Seul un intervenant assigné à l'occurrence, et qui a la permission de confirmer, confirme lui-même "
+                        + "le service.");
     }
 }

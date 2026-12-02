@@ -142,7 +142,11 @@ public final class ProblemeDeSante {
      * la période qu'on analyse, ce qui est la seule question qu'on pose à une date de résolution.
      */
     public void resoudre(Instant resolutionA, String auteur, Instant maintenant) {
-        exigerStatut(StatutProbleme.ACTIF, "Seul un problème actif se résout.");
+        if (statut != StatutProbleme.ACTIF) {
+            throw new RegleMetierViolee("refus.domaine.sante.seul-probleme-actif-se-resout",
+                    "Seul un problème actif se résout. Celui-ci est : {{statut}}.",
+                    ParametreDeRefus.texte("statut", statut.libelle().toLowerCase(java.util.Locale.FRENCH)));
+        }
         if (resolutionA == null) {
             throw new RegleMetierViolee("refus.domaine.sante.date-resolution-obligatoire",
                     "La date de résolution est obligatoire.");
@@ -188,13 +192,6 @@ public final class ProblemeDeSante {
         this.statut = StatutProbleme.ERRONE;
         this.motifDErreur = motif.strip();
         this.marqueErronePar = auteur.strip();
-    }
-
-    private void exigerStatut(StatutProbleme attendu, String message) {
-        if (statut != attendu) {
-            throw new RegleMetierViolee(
-                    message + " Celui-ci est : " + statut.libelle().toLowerCase(java.util.Locale.FRENCH) + ".");
-        }
     }
 
     public boolean estActif() {

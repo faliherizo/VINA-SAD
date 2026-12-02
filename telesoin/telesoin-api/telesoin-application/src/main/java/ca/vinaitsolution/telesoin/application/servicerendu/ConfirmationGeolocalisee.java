@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.application.servicerendu;
 
+import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
@@ -39,9 +40,10 @@ final class ConfirmationGeolocalisee implements MecanismeDeConfirmation {
     }
 
     @Override
-    public String refus() {
-        return "Seul un intervenant assigné à l'occurrence, et qui a la permission de confirmer par géolocalisation, "
-                + "confirme sur place.";
+    public AccesRefuse refus() {
+        return new AccesRefuse("refus.application.servicerendu.seul-intervenant-assigne-confirme-par-geolocalisation",
+                "Seul un intervenant assigné à l'occurrence, et qui a la permission de confirmer par géolocalisation, "
+                        + "confirme sur place.");
     }
 
     @Override

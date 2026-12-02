@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.domain.donnees;
 
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
+import java.util.function.Supplier;
 
 /**
  * Accusé de réception du paquet de fin de contrat, donné par l'organisme.
@@ -19,13 +20,17 @@ public record AccuseDeReception(Instant accuseA, String signataire, String fonct
             throw new RegleMetierViolee("refus.domaine.donnees.accuse-reception-porte-date",
                     "Un accusé de réception porte sa date.");
         }
-        signataire = obligatoire(signataire, "Indiquez le nom de la personne qui accuse réception.");
-        fonction = obligatoire(fonction, "Indiquez la fonction de la personne qui accuse réception.");
+        signataire = obligatoire(signataire, () -> new RegleMetierViolee(
+                "refus.domaine.donnees.accuse-reception-nomme-son-signataire",
+                "Indiquez le nom de la personne qui accuse réception."));
+        fonction = obligatoire(fonction, () -> new RegleMetierViolee(
+                "refus.domaine.donnees.accuse-reception-nomme-la-fonction",
+                "Indiquez la fonction de la personne qui accuse réception."));
     }
 
-    private static String obligatoire(String valeur, String refus) {
+    private static String obligatoire(String valeur, Supplier<RegleMetierViolee> manquante) {
         if (valeur == null || valeur.isBlank()) {
-            throw new RegleMetierViolee(refus);
+            throw manquante.get();
         }
         String nettoyee = valeur.strip();
         if (nettoyee.length() > LONGUEUR_MAXIMALE) {

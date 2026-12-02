@@ -672,8 +672,8 @@ class ServicesRendusApplicationTest {
                     List.of(new ConfirmationParLIntervenant()));
             assertThatThrownBy(() -> intervenantSeul.exiger(ModeDeConfirmation.SAISIE_ADMINISTRATIVE, pilote, visite,
                     null, ReglesDesServicesRendus.parDefaut())).hasMessageContaining("n'est pas offert");
-            assertThat(new ConfirmationParLIntervenant().refus()).contains("assigné");
-            assertThat(new SaisieAdministrative().refus()).contains("saisir");
+            assertThat(new ConfirmationParLIntervenant().refus().getMessage()).contains("assigné");
+            assertThat(new SaisieAdministrative().refus().getMessage()).contains("saisir");
         }
     }
 

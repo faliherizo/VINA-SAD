@@ -3,8 +3,11 @@ package ca.vinaitsolution.telesoin.domain.questionnaire;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.MotifDeRefus;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.questionnaire.expression.Expression;
 import ca.vinaitsolution.telesoin.domain.questionnaire.expression.Valeur;
@@ -433,6 +436,34 @@ class FormulaireEnrichiTest {
                     .hasMessage("Inconnue.");
             assertThatCode(new EvaluationDuFormulaire(Map.of(), List.of(), Map.of(), List.of())::exigerValide)
                     .doesNotThrowAnyException();
+        }
+
+        @Test
+        @DisplayName("le refus porte la clé de sa phrase, et cite les obligations manquantes et les autres anomalies")
+        void refusTraduisible() {
+            EvaluationDuFormulaire.Anomalie manquante =
+                    new EvaluationDuFormulaire.Anomalie("A", EvaluationDuFormulaire.MANQUANTE, "A", "« A » est obligatoire.");
+            EvaluationDuFormulaire.Anomalie autre =
+                    new EvaluationDuFormulaire.Anomalie("FIN", EvaluationDuFormulaire.VALIDATION, "V", "La fin suit le début.");
+
+            assertThat(motif(List.of(manquante, autre))).satisfies(motif -> {
+                assertThat(motif.cle()).isEqualTo(
+                        "refus.domaine.questionnaire.reponses-obligatoires-manquantes-et-incoherences");
+                assertThat(motif.parametres()).extracting(ParametreDeRefus::enFrancais)
+                        .containsExactly("A", "La fin suit le début.");
+            });
+            assertThat(motif(List.of(manquante)).cle())
+                    .isEqualTo("refus.domaine.questionnaire.reponses-obligatoires-manquantes");
+            assertThat(motif(List.of(manquante)).enFrancais())
+                    .isEqualTo("Réponse incomplète : question(s) obligatoire(s) sans réponse — A.");
+            assertThat(motif(List.of(autre)).cle()).isEqualTo("refus.domaine.questionnaire.saisie-incoherente");
+        }
+
+        private MotifDeRefus motif(List<EvaluationDuFormulaire.Anomalie> anomalies) {
+            EvaluationDuFormulaire evaluation = new EvaluationDuFormulaire(Map.of(), List.of(), Map.of(), anomalies);
+            Throwable refus = catchThrowable(evaluation::exigerValide);
+            assertThat(refus).isInstanceOf(RegleMetierViolee.class);
+            return ((RegleMetierViolee) refus).motif().orElseThrow();
         }
 
         @Test

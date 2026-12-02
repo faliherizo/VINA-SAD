@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.application.servicerendu;
 
+import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.servicerendu.ModeDeConfirmation;
@@ -23,7 +24,8 @@ final class SaisieAdministrative implements MecanismeDeConfirmation {
     }
 
     @Override
-    public String refus() {
-        return "La saisie a posteriori demande la permission de saisir les services rendus de cette équipe.";
+    public AccesRefuse refus() {
+        return new AccesRefuse("refus.application.servicerendu.saisie-a-posteriori-demande-permission",
+                "La saisie a posteriori demande la permission de saisir les services rendus de cette équipe.");
     }
 }

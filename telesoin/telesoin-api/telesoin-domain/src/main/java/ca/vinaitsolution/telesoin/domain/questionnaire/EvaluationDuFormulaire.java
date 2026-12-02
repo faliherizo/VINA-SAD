@@ -1,7 +1,7 @@
 package ca.vinaitsolution.telesoin.domain.questionnaire;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -55,20 +55,29 @@ public record EvaluationDuFormulaire(Map<String, String> retenues, List<String> 
      * Refuse une saisie qui n'est pas complète et cohérente.
      *
      * <p>Les obligations manquantes sont regroupées dans la phrase que le moteur d'origine emploie
-     * déjà; les autres anomalies suivent, chacune avec son message.
+     * déjà; les autres anomalies suivent, chacune avec son message. Ces messages-là, rédigés par
+     * l'évaluateur pour s'afficher sous leur champ, sont cités tels quels en paramètre
+     * {@code {{anomalies}}} : la clé traduit la phrase qui les encadre, non leur texte (ADR-0123).
      */
     public void exigerValide() {
         if (estValide()) {
             return;
         }
-        List<String> phrases = new ArrayList<>();
         String manquantes = anomalies.stream().filter(anomalie -> anomalie.nature().equals(MANQUANTE))
                 .map(Anomalie::cle).collect(Collectors.joining(", "));
-        if (!manquantes.isEmpty()) {
-            phrases.add("Réponse incomplète : question(s) obligatoire(s) sans réponse — " + manquantes + ".");
+        String autres = anomalies.stream().filter(anomalie -> !anomalie.nature().equals(MANQUANTE))
+                .map(Anomalie::message).collect(Collectors.joining(" "));
+        if (manquantes.isEmpty()) {
+            throw new RegleMetierViolee("refus.domaine.questionnaire.saisie-incoherente", "{{anomalies}}",
+                    ParametreDeRefus.texte("anomalies", autres));
         }
-        anomalies.stream().filter(anomalie -> !anomalie.nature().equals(MANQUANTE))
-                .map(Anomalie::message).forEach(phrases::add);
-        throw new RegleMetierViolee(String.join(" ", phrases));
+        if (autres.isEmpty()) {
+            throw new RegleMetierViolee("refus.domaine.questionnaire.reponses-obligatoires-manquantes",
+                    "Réponse incomplète : question(s) obligatoire(s) sans réponse — {{manquantes}}.",
+                    ParametreDeRefus.texte("manquantes", manquantes));
+        }
+        throw new RegleMetierViolee("refus.domaine.questionnaire.reponses-obligatoires-manquantes-et-incoherences",
+                "Réponse incomplète : question(s) obligatoire(s) sans réponse — {{manquantes}}. {{anomalies}}",
+                ParametreDeRefus.texte("manquantes", manquantes), ParametreDeRefus.texte("anomalies", autres));
     }
 }

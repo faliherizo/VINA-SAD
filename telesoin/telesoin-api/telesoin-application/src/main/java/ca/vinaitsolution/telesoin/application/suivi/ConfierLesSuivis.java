@@ -76,10 +76,7 @@ public class ConfierLesSuivis {
             return Optional.of(new SuiviAConfier(episode.identifiant(), usager, equipesDeLEntrant.get(0).libelle(),
                     Optional.empty()));
         }
-        String raison = equipesDeLEntrant.isEmpty()
-                ? "L'intervenant qui reçoit n'est membre d'aucune équipe active : le suivi reste à son équipe."
-                : "L'intervenant qui reçoit est membre de plusieurs équipes : le suivi reste à son équipe, à "
-                        + "réattribuer à celle que vous choisirez.";
+        String raison = empechement(equipesDeLEntrant).getMessage();
         return Optional.of(new SuiviAConfier(episode.identifiant(), usager, "équipe à choisir", Optional.of(raison)));
     }
 
@@ -89,12 +86,13 @@ public class ConfierLesSuivis {
         SuiviAConfier aConfier = aConfier(contexte, usager, entrant)
                 .orElseThrow(() -> new RegleMetierViolee("refus.application.suivi.suivi-changer-equipe",
                         "Ce suivi n'a pas à changer d'équipe."));
-        aConfier.empechement().ifPresent(raison -> {
-            throw new RegleMetierViolee(raison);
-        });
+        List<Equipe> equipesDeLEntrant = organisation.equipesDe(contexte, entrant).stream()
+                .filter(Equipe::estActive).toList();
+        if (aConfier.empechement().isPresent()) {
+            throw empechement(equipesDeLEntrant);
+        }
         EpisodeSuivi episode = episodes.episodeOuvertDe(contexte, usager).orElseThrow();
-        IdentifiantEquipe equipe = organisation.equipesDe(contexte, entrant).stream().filter(Equipe::estActive)
-                .findFirst().orElseThrow().identifiant();
+        IdentifiantEquipe equipe = equipesDeLEntrant.get(0).identifiant();
         episode.reattribuer(equipe, borne(motif), contexte.identifiantUtilisateur(), horloge.instant());
         episodes.enregistrer(episode);
     }
@@ -129,6 +127,17 @@ public class ConfierLesSuivis {
     }
 
     /** La note d'une transition garde mille caractères : le motif du transfert y entre, au besoin abrégé. */
+    /** Pourquoi le suivi reste à son équipe : l'intervenant qui reçoit n'en a aucune active, ou en a plusieurs. */
+    private static RegleMetierViolee empechement(List<Equipe> equipesDeLEntrant) {
+        if (equipesDeLEntrant.isEmpty()) {
+            return new RegleMetierViolee("refus.application.suivi.intervenant-qui-recoit-sans-equipe-active",
+                    "L'intervenant qui reçoit n'est membre d'aucune équipe active : le suivi reste à son équipe.");
+        }
+        return new RegleMetierViolee("refus.application.suivi.intervenant-qui-recoit-de-plusieurs-equipes",
+                "L'intervenant qui reçoit est membre de plusieurs équipes : le suivi reste à son équipe, à "
+                        + "réattribuer à celle que vous choisirez.");
+    }
+
     private static String borne(String motif) {
         if (motif == null || motif.length() <= MOTIF_MAXIMUM) {
             return motif;
