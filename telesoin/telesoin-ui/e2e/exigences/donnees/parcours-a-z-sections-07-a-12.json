@@ -1183,6 +1183,277 @@
           "nom": "message envoyé à l'équipe"
         }
       ]
+    },
+    {
+      "id": "AZ-11.2-1",
+      "critere": "11.2",
+      "titre": "le pilotage suit les cibles de l’établissement à une date passée",
+      "compte": "pilote",
+      "chemin": "/rapports/cibles",
+      "etapes": [
+        {
+          "faire": "element",
+          "role": "list",
+          "nom": "Suivi des cibles de l'établissement au 2026-11-30",
+          "exact": true
+        },
+        {
+          "faire": "remplir",
+          "champ": "Date du suivi",
+          "valeur": "2026-11-15"
+        },
+        {
+          "faire": "cliquer",
+          "nom": "Afficher le suivi"
+        },
+        {
+          "faire": "element",
+          "role": "list",
+          "nom": "Suivi des cibles de l'établissement au 2026-11-15",
+          "exact": true
+        },
+        {
+          "faire": "requete",
+          "methode": "GET",
+          "motif": "/api/rapports/usagers_en_attente_premier_service\\?debut=[^&]+&fin=2026-11-1[56]T"
+        },
+        {
+          "faire": "requete",
+          "methode": "GET",
+          "motif": "/api/rapports/duree_attente_premier_service\\?debut=[^&]+&fin=2026-11-1[56]T"
+        },
+        {
+          "faire": "voir",
+          "texte": "Usagers en attente d'un premier service",
+          "dans": {
+            "role": "list",
+            "nom": "Suivi des cibles de l'établissement au 2026-11-15",
+            "exact": true
+          }
+        },
+        {
+          "faire": "etat",
+          "texte": "suivi à une date passée"
+        }
+      ]
+    },
+    {
+      "id": "AZ-11.3-1",
+      "critere": "11.3",
+      "titre": "le pilote rouvre son rapport enregistré, le recompose et le met à jour, partagé à l’établissement",
+      "compte": "pilote",
+      "chemin": "/constructeur-de-rapports",
+      "etapes": [
+        {
+          "faire": "choisir",
+          "champ": "Vue analytique",
+          "valeur": "demandes"
+        },
+        {
+          "faire": "cocher",
+          "role": "checkbox",
+          "motif": "^service"
+        },
+        {
+          "faire": "cocher",
+          "nom": "Compter les lignes par combinaison des colonnes choisies"
+        },
+        {
+          "faire": "cliquer",
+          "nom": "Afficher le rapport"
+        },
+        {
+          "faire": "voir",
+          "texte": "Soins de plaie",
+          "dans": {
+            "role": "region",
+            "nom": "Résultat du rapport"
+          }
+        },
+        {
+          "faire": "remplir",
+          "champ": "Nom du rapport",
+          "valeur": "Demandes par service"
+        },
+        {
+          "faire": "choisir",
+          "champ": "Partage",
+          "option": "Pour moi seulement"
+        },
+        {
+          "faire": "cliquer",
+          "nom": "Enregistrer comme nouveau rapport"
+        },
+        {
+          "faire": "element",
+          "nom": "Ouvrir « Demandes par service »"
+        },
+        {
+          "faire": "voir",
+          "texte": "personnel",
+          "dans": {
+            "role": "region",
+            "nom": "Rapports enregistrés"
+          }
+        },
+        {
+          "faire": "cocher",
+          "role": "checkbox",
+          "motif": "^etat"
+        },
+        {
+          "faire": "choisir",
+          "champ": "Partage",
+          "valeur": "ETABLISSEMENT"
+        },
+        {
+          "faire": "etat",
+          "texte": "rapport recomposé avant mise à jour"
+        },
+        {
+          "faire": "cliquer",
+          "nom": "Mettre à jour « Demandes par service »"
+        },
+        {
+          "faire": "voir",
+          "texte": "Rapport mis à jour"
+        },
+        {
+          "faire": "requete",
+          "methode": "PUT",
+          "motif": "/api/rapports/analytique/enregistres/rapport-1$",
+          "corps": {
+            "nom": "Demandes par service",
+            "partage": "ETABLISSEMENT"
+          }
+        },
+        {
+          "faire": "voir",
+          "texte": "partagé à l’établissement",
+          "dans": {
+            "role": "region",
+            "nom": "Rapports enregistrés"
+          }
+        },
+        {
+          "faire": "compter",
+          "nom": "Ouvrir « Demandes par service »",
+          "nombre": 1
+        },
+        {
+          "faire": "etat",
+          "texte": "rapport mis à jour"
+        }
+      ]
+    },
+    {
+      "id": "AZ-11.3-2",
+      "critere": "11.3",
+      "titre": "le pilote ajoute une tuile à son tableau de bord enregistré et le met à jour",
+      "compte": "pilote",
+      "chemin": "/tableaux-de-bord",
+      "etapes": [
+        {
+          "faire": "choisir",
+          "champ": "Vue analytique",
+          "valeur": "demandes"
+        },
+        {
+          "faire": "cocher",
+          "role": "radio",
+          "nom": "Indicateur (une valeur)"
+        },
+        {
+          "faire": "remplir",
+          "champ": "Titre de la tuile",
+          "valeur": "Demandes reçues"
+        },
+        {
+          "faire": "cliquer",
+          "nom": "Ajouter au tableau"
+        },
+        {
+          "faire": "element",
+          "role": "img",
+          "nom": "Demandes reçues : 26."
+        },
+        {
+          "faire": "remplir",
+          "champ": "Nom du tableau",
+          "valeur": "Mon suivi des demandes"
+        },
+        {
+          "faire": "choisir",
+          "champ": "Partage",
+          "option": "Pour moi seulement"
+        },
+        {
+          "faire": "cliquer",
+          "nom": "Enregistrer comme nouveau tableau"
+        },
+        {
+          "faire": "voir",
+          "texte": "1 tuile(s) · personnel"
+        },
+        {
+          "faire": "choisir",
+          "champ": "Vue analytique",
+          "valeur": "demandes"
+        },
+        {
+          "faire": "cocher",
+          "role": "radio",
+          "nom": "Barres"
+        },
+        {
+          "faire": "choisir",
+          "champ": "Regrouper par",
+          "valeur": "etat"
+        },
+        {
+          "faire": "remplir",
+          "champ": "Titre de la tuile",
+          "valeur": "Demandes par état"
+        },
+        {
+          "faire": "cliquer",
+          "nom": "Ajouter au tableau"
+        },
+        {
+          "faire": "etat",
+          "texte": "tuile ajoutée avant mise à jour"
+        },
+        {
+          "faire": "cliquer",
+          "nom": "Mettre à jour « Mon suivi des demandes »"
+        },
+        {
+          "faire": "voir",
+          "texte": "Tableau mis à jour"
+        },
+        {
+          "faire": "requete",
+          "methode": "PUT",
+          "motif": "/api/rapports/analytique/tableaux-de-bord/t-1$",
+          "corps": {
+            "nom": "Mon suivi des demandes",
+            "partage": "PERSONNELLE"
+          }
+        },
+        {
+          "faire": "voir",
+          "texte": "2 tuile(s) · personnel"
+        },
+        {
+          "faire": "compter",
+          "nom": "Ouvrir « Mon suivi des demandes »",
+          "nombre": 1
+        },
+        {
+          "faire": "etat",
+          "texte": "tableau mis à jour"
+        }
+      ]
     }
   ]
 }
