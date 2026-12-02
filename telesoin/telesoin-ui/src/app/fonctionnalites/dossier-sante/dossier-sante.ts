@@ -31,9 +31,17 @@ import { enInstantDuJour } from '../../partage/dates';
 import { Horloge } from '../../noyau/horloge';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_DOSSIER_SANTE } from './libelles-dossier-sante';
+import { ChampDeSaisie, SaisieDansLeFlux, ValeursSaisies } from '../../partage/saisie-dans-le-flux';
 
 /** Les volets qui se comptent; la chronologie dit son propre nombre d'entrées. */
 type Volet = 'problemes' | 'allergies' | 'medication' | 'consultations';
+
+type NatureDuGeste = 'resolution' | 'erreur' | 'infirmation' | 'requalification' | 'arret' | 'conclusion';
+
+interface GesteSurUneLigne {
+  readonly nature: NatureDuGeste;
+  readonly cible: string;
+}
 
 /**
  * Dossier de santé d'un usager — la « fiche maladie », son profil médicamenteux, ses consultations.
@@ -57,7 +65,7 @@ type Volet = 'problemes' | 'allergies' | 'medication' | 'consultations';
 @Component({
   selector: 'ts-dossier-sante',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, DateRegionale, SelectionReferentiel],
+  imports: [FormsModule, DateRegionale, SelectionReferentiel, SaisieDansLeFlux],
   styleUrl: './dossier-sante.css',
   template: `
     @if (service.enChargement()) {
@@ -68,6 +76,7 @@ type Volet = 'problemes' | 'allergies' | 'medication' | 'consultations';
         <span>{{ t('ecran.dossier-sante.ce-dossier-n-est-pas-accessible-depuis-votre') }}</span>
       </div>
     } @else if (service.dossier(); as dossier) {
+      <p class="ts-lecteur-ecran" role="status">{{ annonce() }}</p>
       @if (allergiesOpposables().length > 0) {
         <p class="avertissement">
           <strong>{{ t('ecran.dossier-sante.allergies') }}</strong>
@@ -214,20 +223,50 @@ type Volet = 'problemes' | 'allergies' | 'medication' | 'consultations';
                   @if (peutEcrire() && volets().problemes && probleme.actif) {
                     <div class="ligne__actions">
                       <button
+                        #declencheurResolution
                         type="button"
                         class="ts-bouton"
-                        (click)="resoudre(probleme)"
+                        [attr.aria-expanded]="estOuvert('resolution', probleme.identifiant)"
+                        (click)="ouvrir('resolution', probleme.identifiant, declencheurResolution)"
                       >
                         {{ t('ecran.dossier-sante.resoudre') }}
                       </button>
                       <button
+                        #declencheurErreur
                         type="button"
                         class="ts-bouton ts-bouton--discret"
-                        (click)="signalerUneErreur(probleme)"
+                        [attr.aria-expanded]="estOuvert('erreur', probleme.identifiant)"
+                        (click)="ouvrir('erreur', probleme.identifiant, declencheurErreur)"
                       >
                         {{ t('ecran.dossier-sante.signaler-une-erreur') }}
                       </button>
                     </div>
+                  @if (estOuvert('resolution', probleme.identifiant)) {
+                    <ts-saisie-dans-le-flux
+                      class="ligne__saisie"
+                      [identifiant]="'resolution-' + probleme.identifiant"
+                      [titre]="t('ecran.dossier-sante.resoudre-le-probleme', { probleme: probleme.libelle })"
+                      [champs]="champsDeLaResolution()"
+                      [enCours]="enregistrement()"
+                      [origine]="origine"
+                      [repli]="'#titre-volet-problemes'"
+                      (confirme)="resoudre(probleme, $event)"
+                      (annule)="fermerLeGeste()"
+                    />
+                  }
+                  @if (estOuvert('erreur', probleme.identifiant)) {
+                    <ts-saisie-dans-le-flux
+                      class="ligne__saisie"
+                      [identifiant]="'erreur-' + probleme.identifiant"
+                      [titre]="t('ecran.dossier-sante.pourquoi-a-t-il-ete-consigne-par-erreur', { probleme: probleme.libelle })"
+                      [champs]="champsDuMotif()"
+                      [enCours]="enregistrement()"
+                      [origine]="origine"
+                      [repli]="'#titre-volet-problemes'"
+                      (confirme)="signalerUneErreur(probleme, $event)"
+                      (annule)="fermerLeGeste()"
+                    />
+                  }
                   }
                 </li>
               }
@@ -360,20 +399,50 @@ type Volet = 'problemes' | 'allergies' | 'medication' | 'consultations';
                   @if (peutEcrire() && volets().allergies && allergie.statut === 'CONFIRMEE') {
                     <div class="ligne__actions">
                       <button
+                        #declencheurInfirmation
                         type="button"
                         class="ts-bouton ts-bouton--discret"
-                        (click)="reviser(allergie, 'INFIRMEE')"
+                        [attr.aria-expanded]="estOuvert('infirmation', allergie.identifiant)"
+                        (click)="ouvrir('infirmation', allergie.identifiant, declencheurInfirmation)"
                       >
                         {{ t('ecran.dossier-sante.infirmer') }}
                       </button>
                       <button
+                        #declencheurRequalification
                         type="button"
                         class="ts-bouton ts-bouton--discret"
-                        (click)="reviser(allergie, 'REQUALIFIEE')"
+                        [attr.aria-expanded]="estOuvert('requalification', allergie.identifiant)"
+                        (click)="ouvrir('requalification', allergie.identifiant, declencheurRequalification)"
                       >
                         {{ t('ecran.dossier-sante.requalifier') }}
                       </button>
                     </div>
+                  @if (estOuvert('infirmation', allergie.identifiant)) {
+                    <ts-saisie-dans-le-flux
+                      class="ligne__saisie"
+                      [identifiant]="'infirmation-' + allergie.identifiant"
+                      [titre]="t('ecran.dossier-sante.sur-quoi-vous-fondez-vous-pour-infirmer', { substance: allergie.substance })"
+                      [champs]="champsDuMotif()"
+                      [enCours]="enregistrement()"
+                      [origine]="origine"
+                      [repli]="'#titre-volet-allergies'"
+                      (confirme)="reviser(allergie, 'INFIRMEE', $event)"
+                      (annule)="fermerLeGeste()"
+                    />
+                  }
+                  @if (estOuvert('requalification', allergie.identifiant)) {
+                    <ts-saisie-dans-le-flux
+                      class="ligne__saisie"
+                      [identifiant]="'requalification-' + allergie.identifiant"
+                      [titre]="t('ecran.dossier-sante.sur-quoi-vous-fondez-vous-pour-requalifier', { substance: allergie.substance })"
+                      [champs]="champsDuMotif()"
+                      [enCours]="enregistrement()"
+                      [origine]="origine"
+                      [repli]="'#titre-volet-allergies'"
+                      (confirme)="reviser(allergie, 'REQUALIFIEE', $event)"
+                      (annule)="fermerLeGeste()"
+                    />
+                  }
                   }
                 </li>
               }
@@ -574,13 +643,28 @@ type Volet = 'problemes' | 'allergies' | 'medication' | 'consultations';
                   @if (peutEcrire() && volets().medication && ligne.active) {
                     <div class="ligne__actions">
                       <button
+                        #declencheurArret
                         type="button"
                         class="ts-bouton ts-bouton--discret"
-                        (click)="arreter(ligne)"
+                        [attr.aria-expanded]="estOuvert('arret', ligne.identifiant)"
+                        (click)="ouvrir('arret', ligne.identifiant, declencheurArret)"
                       >
                         {{ t('ecran.dossier-sante.arreter') }}
                       </button>
                     </div>
+                  @if (estOuvert('arret', ligne.identifiant)) {
+                    <ts-saisie-dans-le-flux
+                      class="ligne__saisie"
+                      [identifiant]="'arret-' + ligne.identifiant"
+                      [titre]="t('ecran.dossier-sante.pourquoi-est-il-arrete', { denomination: ligne.denomination })"
+                      [champs]="champsDuMotif()"
+                      [enCours]="enregistrement()"
+                      [origine]="origine"
+                      [repli]="'#titre-volet-medication'"
+                      (confirme)="arreter(ligne, $event)"
+                      (annule)="fermerLeGeste()"
+                    />
+                  }
                   }
                 </li>
               }
@@ -805,9 +889,11 @@ type Volet = 'problemes' | 'allergies' | 'medication' | 'consultations';
                     <div class="ligne__actions">
                       @if (consultation.statut === 'EN_COURS') {
                         <button
+                          #declencheurConclusion
                           type="button"
                           class="ts-bouton"
-                          (click)="clore(consultation)"
+                          [attr.aria-expanded]="estOuvert('conclusion', consultation.identifiant)"
+                          (click)="ouvrir('conclusion', consultation.identifiant, declencheurConclusion)"
                         >
                           {{ t('ecran.dossier-sante.conclure') }}
                         </button>
@@ -821,6 +907,19 @@ type Volet = 'problemes' | 'allergies' | 'medication' | 'consultations';
                         </button>
                       }
                     </div>
+                  @if (estOuvert('conclusion', consultation.identifiant)) {
+                    <ts-saisie-dans-le-flux
+                      class="ligne__saisie"
+                      [identifiant]="'conclusion-' + consultation.identifiant"
+                      [titre]="t('ecran.dossier-sante.conclure-la-consultation', { motif: consultation.motif })"
+                      [champs]="champsDeLaConclusion()"
+                      [enCours]="enregistrement()"
+                      [origine]="origine"
+                      [repli]="'#titre-volet-consultations'"
+                      (confirme)="clore(consultation, $event)"
+                      (annule)="fermerLeGeste()"
+                    />
+                  }
                   }
                 </li>
               }
@@ -896,6 +995,10 @@ export class DossierSante {
 
   protected readonly saisieOuverte = signal<string | null>(null);
   protected readonly enregistrement = signal(false);
+  protected readonly annonce = signal('');
+  /** Le geste ouvert sur une ligne du dossier, dans le flux (ADR-0146) : il remplace les fenêtres du navigateur. */
+  private readonly geste = signal<GesteSurUneLigne | null>(null);
+  protected origine: HTMLElement | null = null;
   protected readonly produits = signal<readonly Produit[]>([]);
   protected readonly indexActif = signal(-1);
   protected readonly naturesRetenues = signal(new Set<NatureChronologie>());
@@ -1117,25 +1220,18 @@ export class DossierSante {
     });
   }
 
-  protected async resoudre(probleme: Probleme): Promise<void> {
-    const date = window.prompt(
-      this.t('ecran.dossier-sante.date-de-resolution-de-aaaa-mm-jj', { probleme: probleme.libelle }),
-      this.aujourdHui,
-    );
-    if (date) {
-      await this.avecEnregistrement(() =>
-        this.service.resoudreUnProbleme(probleme.identifiant, enInstantDuJour(date, this.horloge.maintenant())),
-      );
-    }
+  protected async resoudre(probleme: Probleme, saisie: ValeursSaisies): Promise<void> {
+    await this.avecEnregistrement(async () => {
+      await this.service.resoudreUnProbleme(probleme.identifiant, enInstantDuJour(saisie['date'], this.horloge.maintenant()));
+      this.conclureLeGeste('ecran.dossier-sante.probleme-resolu');
+    });
   }
 
-  protected async signalerUneErreur(probleme: Probleme): Promise<void> {
-    const motif = window.prompt(this.t('ecran.dossier-sante.pourquoi-a-t-il-ete-consigne-par-erreur', { probleme: probleme.libelle }));
-    if (motif) {
-      await this.avecEnregistrement(() =>
-        this.service.signalerUneErreur(probleme.identifiant, motif),
-      );
-    }
+  protected async signalerUneErreur(probleme: Probleme, saisie: ValeursSaisies): Promise<void> {
+    await this.avecEnregistrement(async () => {
+      await this.service.signalerUneErreur(probleme.identifiant, saisie['motif']);
+      this.conclureLeGeste('ecran.dossier-sante.erreur-signalee');
+    });
   }
 
   // ------------------------------------------------------------------ Allergies
@@ -1159,17 +1255,11 @@ export class DossierSante {
     await this.avecEnregistrement(() => this.service.declarerAucuneAllergie());
   }
 
-  protected async reviser(allergie: Allergie, statut: string): Promise<void> {
-    const motif = window.prompt(
-      statut === 'INFIRMEE'
-        ? this.t('ecran.dossier-sante.sur-quoi-vous-fondez-vous-pour-infirmer', { substance: allergie.substance })
-        : this.t('ecran.dossier-sante.sur-quoi-vous-fondez-vous-pour-requalifier', { substance: allergie.substance }),
-    );
-    if (motif) {
-      await this.avecEnregistrement(() =>
-        this.service.reviserUneAllergie(allergie.identifiant, { statut, motif }),
-      );
-    }
+  protected async reviser(allergie: Allergie, statut: string, saisie: ValeursSaisies): Promise<void> {
+    await this.avecEnregistrement(async () => {
+      await this.service.reviserUneAllergie(allergie.identifiant, { statut, motif: saisie['motif'] });
+      this.conclureLeGeste('ecran.dossier-sante.allergie-revisee');
+    });
   }
 
   // ------------------------------------------------------------------ Médication
@@ -1257,17 +1347,15 @@ export class DossierSante {
     });
   }
 
-  protected async arreter(ligne: Medicament): Promise<void> {
-    const motif = window.prompt(this.t('ecran.dossier-sante.pourquoi-est-il-arrete', { denomination: ligne.denomination }));
-    if (motif) {
-      await this.avecEnregistrement(() =>
-        this.service.arreterUnTraitement(
-          ligne.identifiant,
-          enInstantDuJour(this.aujourdHui, this.horloge.maintenant()),
-          motif,
-        ),
+  protected async arreter(ligne: Medicament, saisie: ValeursSaisies): Promise<void> {
+    await this.avecEnregistrement(async () => {
+      await this.service.arreterUnTraitement(
+        ligne.identifiant,
+        enInstantDuJour(this.aujourdHui, this.horloge.maintenant()),
+        saisie['motif'],
       );
-    }
+      this.conclureLeGeste('ecran.dossier-sante.traitement-arrete');
+    });
   }
 
   // ------------------------------------------------------------------ Consultations
@@ -1303,33 +1391,15 @@ export class DossierSante {
     });
   }
 
-  protected async clore(consultation: Consultation): Promise<void> {
-    const constat = window.prompt(this.t('ecran.dossier-sante.constat-de-la-consultation', { motif: consultation.motif }));
-    if (!constat) {
-      return;
-    }
-    // Les niveaux viennent du référentiel de l'établissement (FONC-T03) : on les propose par leur
-    // numéro et leur libellé, jamais par un code.
-    const niveaux = this.listes().niveaux;
-    const proposition = Math.max(0, niveaux.findIndex((valeur) => !attributVrai(valeur, 'exigeUneSuite'))) + 1;
-    const reponse = window.prompt(
-      this.t('ecran.dossier-sante.niveau-d-urgence-retenu-numero', { valeur: niveaux.map((valeur, rang) => `${rang + 1}. ${valeur.libelle}`).join(' ; ') }),
-      String(proposition),
-    );
-    const niveau = niveaux[Number(reponse) - 1];
-    if (!niveau) {
-      return;
-    }
-    const suite = attributVrai(niveau, 'exigeUneSuite')
-      ? window.prompt(this.t('ecran.dossier-sante.suite-decidee-obligatoire-a-ce-niveau'))
-      : window.prompt(this.t('ecran.dossier-sante.suite-decidee-facultatif'));
-    await this.avecEnregistrement(() =>
-      this.service.cloreUneConsultation(consultation.identifiant, {
-        constat,
-        niveauDUrgence: niveau.id,
-        suite: suite || null,
-      }),
-    );
+  protected async clore(consultation: Consultation, saisie: ValeursSaisies): Promise<void> {
+    await this.avecEnregistrement(async () => {
+      await this.service.cloreUneConsultation(consultation.identifiant, {
+        constat: saisie['constat'],
+        niveauDUrgence: saisie['niveau'],
+        suite: saisie['suite'] || null,
+      });
+      this.conclureLeGeste('ecran.dossier-sante.consultation-conclue');
+    });
   }
 
   protected rectifier(consultation: Consultation): void {
@@ -1341,6 +1411,69 @@ export class DossierSante {
       realiseeA: consultation.realiseeA.slice(0, 10),
     };
     this.saisieOuverte.set('consultation');
+  }
+
+  // ------------------------------------------------------------------ Gestes sur une ligne
+
+  protected estOuvert(nature: NatureDuGeste, cible: string): boolean {
+    const geste = this.geste();
+    return geste?.nature === nature && geste.cible === cible;
+  }
+
+  /** Un seul geste ouvert à la fois, sous la ligne qu'il touche; un second clic le referme. */
+  protected ouvrir(nature: NatureDuGeste, cible: string, declencheur: HTMLElement): void {
+    if (this.estOuvert(nature, cible)) {
+      this.fermerLeGeste();
+      return;
+    }
+    this.origine = declencheur;
+    this.geste.set({ nature, cible });
+  }
+
+  protected fermerLeGeste(): void {
+    this.geste.set(null);
+  }
+
+  protected readonly champsDeLaResolution = computed<readonly ChampDeSaisie[]>(() => [
+    { nom: 'date', libelle: this.t('ecran.dossier-sante.date-de-resolution'), nature: 'date', obligatoire: true, valeurInitiale: this.aujourdHui },
+  ]);
+
+  protected readonly champsDuMotif = computed<readonly ChampDeSaisie[]>(() => [
+    { nom: 'motif', libelle: this.t('ecran.dossier-sante.motif'), nature: 'zone', obligatoire: true, longueurMax: 1000 },
+  ]);
+
+  /**
+   * Les niveaux viennent du référentiel de l'établissement (FONC-T03) et se choisissent par leur libellé; le
+   * premier qui n'exige pas de suite est proposé. La suite devient obligatoire dès qu'un niveau l'exige.
+   */
+  protected readonly champsDeLaConclusion = computed<readonly ChampDeSaisie[]>(() => {
+    const niveaux = this.listes().niveaux;
+    const exigeUneSuite = (id: string) => attributVrai(niveaux.find((niveau) => niveau.id === id), 'exigeUneSuite');
+    const propose = niveaux.find((niveau) => !attributVrai(niveau, 'exigeUneSuite')) ?? niveaux[0];
+    return [
+      { nom: 'constat', libelle: this.t('ecran.dossier-sante.constat-2'), nature: 'zone', obligatoire: true, longueurMax: 2000 },
+      {
+        nom: 'niveau',
+        libelle: this.t('ecran.dossier-sante.niveau-d-urgence-retenu'),
+        nature: 'choix',
+        obligatoire: true,
+        valeurInitiale: propose?.id ?? '',
+        options: niveaux.map((niveau) => ({ valeur: niveau.id, libelle: niveau.libelle })),
+      },
+      {
+        nom: 'suite',
+        libelle: this.t('ecran.dossier-sante.suite-decidee-2'),
+        nature: 'zone',
+        obligatoire: (valeurs) => exigeUneSuite(valeurs['niveau']),
+        longueurMax: 2000,
+      },
+    ];
+  });
+
+  /** Le geste accepté se referme (le focus revient à son bouton) et son résultat s'annonce. */
+  private conclureLeGeste(cle: Parameters<typeof this.t>[0]): void {
+    this.geste.set(null);
+    this.annonce.set(this.t(cle));
   }
 
   // ------------------------------------------------------------------ Utilitaires

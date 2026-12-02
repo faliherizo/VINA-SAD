@@ -59,9 +59,9 @@ test('le dossier de santé, puis l’aide à l’interprétation', async ({ page
       .filter({ has: page.getByRole('button', { name: 'Résoudre' }) });
 
   if (await hypertensionActive.count()) {
-    // Jour civil local, comme l'écran : en UTC, le soir, ce serait déjà le lendemain.
-    page.once('dialog', (invite) => void invite.accept(new Date().toLocaleDateString('en-CA')));
+    // La résolution s'ouvre dans le flux, datée du jour civil local que l'écran propose.
     await hypertensionActive.first().getByRole('button', { name: 'Résoudre' }).click();
+    await page.locator('ts-saisie-dans-le-flux').getByRole('button', { name: 'Confirmer' }).click();
     await expect(hypertensionActive).toHaveCount(0, { timeout: 15_000 });
   }
 

@@ -66,6 +66,18 @@ export const ECRANS: readonly Ecran[] = [
     ],
   },
   {
+    // Les gestes d'une ligne s'ouvrent dans le flux (ADR-0146) : la saisie du motif est éprouvée ouverte.
+    nom: 'Dossier de santé — motif d’une erreur',
+    compte: 'intervenant' as const,
+    chemin: '/usagers/11111111-1111-4111-8111-111111111111/sante',
+    pret: '.contenu-de-l-onglet h2',
+    rangees: [{ conteneur: '.saisie__actions', enfants: '.ts-bouton' }],
+    ouvrir: async (page) => {
+      await page.getByRole('button', { name: 'Signaler une erreur' }).first().click();
+      await expect(page.locator('#erreur-p1-motif')).toBeFocused();
+    },
+  },
+  {
     nom: "Lectures en attente de revue",
     compte: 'intervenant' as const,
     chemin: '/interpretations',

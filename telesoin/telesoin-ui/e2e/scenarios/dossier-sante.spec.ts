@@ -171,6 +171,47 @@ test.describe('Dossier de santé', () => {
     await verifierLAccessibilite(page);
   });
 
+  test('les gestes sur une ligne s’ouvrent dans le flux, exigent leur motif et rendent le focus', async ({ page }) => {
+    const fenetres: string[] = [];
+    page.on('dialog', (fenetre) => {
+      fenetres.push(fenetre.message());
+      void fenetre.dismiss();
+    });
+    const envois: string[] = [];
+    page.on('request', (requete) => {
+      if (requete.method() === 'POST' && /\/sante\/(problemes|medication)\/[^/]+\//.test(requete.url())) {
+        envois.push(`${new URL(requete.url()).pathname.replace(/^.*\/sante/, '')} ${requete.postData() ?? ''}`);
+      }
+    });
+    await seConnecter(page, 'intervenant');
+    await simulerLApi(page);
+    await page.goto(`/usagers/${USAGER}/sante`);
+
+    const problemes = volet(page, 'Problèmes de santé');
+    const signaler = problemes.getByRole('button', { name: 'Signaler une erreur' });
+    await signaler.click();
+    await expect(signaler).toHaveAttribute('aria-expanded', 'true');
+    const motif = problemes.getByLabel('Motif (obligatoire)');
+    await expect(motif).toBeFocused();
+    await problemes.getByRole('button', { name: 'Confirmer' }).click();
+    await expect(problemes.getByText('Ce champ est obligatoire : écrivez-y une réponse avant de confirmer.')).toBeVisible();
+    await verifierLAccessibilite(page, 'Dossier de santé — motif d’erreur manquant');
+    await motif.fill('Consigné au mauvais dossier');
+    await problemes.getByRole('button', { name: 'Confirmer' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Erreur signalée.' })).toBeAttached();
+    await expect(motif).toHaveCount(0);
+
+    const medication = volet(page, 'Profil médicamenteux');
+    const arreter = medication.getByRole('button', { name: 'Arrêter' }).first();
+    await arreter.click();
+    await expect(medication.getByText(/Pourquoi « .+ » est-il arrêté \?/)).toBeVisible();
+    await medication.getByRole('button', { name: 'Annuler' }).click();
+    await expect(arreter).toBeFocused();
+
+    expect(envois).toEqual(['/problemes/p1/erreur {"motif":"Consigné au mauvais dossier"}']);
+    expect(fenetres).toEqual([]);
+  });
+
   test('l’autocomplétion des produits est utilisable au clavier et annoncée', async ({ page }) => {
     await seConnecter(page, 'intervenant');
     await simulerLApi(page);

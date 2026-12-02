@@ -77,6 +77,11 @@
   font-size: var(--ts-taille-xs);
 }
 
+/* Toute la largeur de la ligne : la saisie d'un geste s'ouvre sous la ligne qu'il touche (ADR-0146). */
+.ligne__saisie {
+  flex: 1 1 100%;
+}
+
 .ligne__actions {
   display: flex;
   flex-wrap: wrap;
