@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   ErreurDeRegistre, compter, constatsDependencyCheck, constatsNpmAudit, constatsTrivy, constatsZap, decider,
-  executer, lireContexte, lireExceptions, lireRapports, lireReglesZap, rendreMarkdown, rendreSarif,
+  emplacementSarif, executer, lireContexte, lireExceptions, lireRapports, lireReglesZap, rendreMarkdown, rendreSarif,
 } from './evaluer.mjs';
 
 const TRIVY = {
@@ -237,6 +237,15 @@ describe('rendus', () => {
     assert.equal(sarif.runs[0].tool.driver.rules[1].shortDescription.text, 'CVE-2');
     const vide = rendreSarif(decider([{ ...constatsTrivy(TRIVY, 'x')[0], emplacement: '' }], [], '2026-11-24'));
     assert.equal(vide.runs[0].results[0].locations[0].physicalLocation.artifactLocation.uri, 'x');
+  });
+
+  it('SARIF : une image est rattachée à son Dockerfile, les chemins et adresses web restent', () => {
+    const image = 'telesoin-api:analyse (alpine 3.24.4)';
+    assert.equal(emplacementSarif({ cible: 'image-api', emplacement: image }), 'telesoin/telesoin-api/Dockerfile');
+    assert.equal(emplacementSarif({ cible: 'image-ui', emplacement: 'telesoin-ui:analyse' }), 'telesoin/telesoin-ui/Dockerfile');
+    assert.equal(emplacementSarif({ cible: 'autre', emplacement: 'autre:etiquette' }), 'autre');
+    assert.equal(emplacementSarif({ cible: 'zap-api', emplacement: 'https://telesoin.test/api' }), 'https://telesoin.test/api');
+    assert.equal(emplacementSarif({ cible: 'depot', emplacement: 'telesoin-ui/package-lock.json' }), 'telesoin-ui/package-lock.json');
   });
 });
 
