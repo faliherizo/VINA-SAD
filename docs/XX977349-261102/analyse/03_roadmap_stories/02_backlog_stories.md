@@ -101,6 +101,29 @@ Réponses de l'organisme : [reponses_addenda_1.md](../questions/reponses_addenda
 | US-566 | Gabarits de départ « Risques à domicile » et « Équipements remis » | Q26, Q29 | 3.5, 4.9 | P2 — ✅ réalisée (ADR-0180) : deux séries de départ, formulaires de l'intervenante, sans inventaire |
 | US-567 | Espace super-administrateur des tenants : désactiver, par établissement, une **fonctionnalité** à l'intérieur d'un module (rapport, écran, canal…), en plus du module entier, pour retirer ce dont le SAD n'a pas besoin (demande de l'utilisateur, 2026-11-30) | Q14, Q35 | 1.2, Contrat 13.03 d) | P0 — ✅ réalisée (ADR-0167) : messagerie avec l'usager, types de rapport |
 
+### 4.2 Refonte de l'interface web autour des besoins du SAD (ADR-0181, 2026-12-01)
+
+Maquette : [04_maquettes/refonte-sad/](../04_maquettes/refonte-sad/00_refonte_sad.md). Intégration **écran par écran**, dans
+l'ordre du tableau; chaque story reprend les essais d'exigence (EF-x.y-n) contre le nouvel écran, ajoute ses cas e2e
+(`.md` + JSON), axe-core dans chaque état, aucune superposition à 390, 768, 1280 et 1680 px, Karma ≥ 96 % par fichier,
+aide et guide du formateur à jour, anciennes adresses redirigées.
+
+| ID | Story | Écrans | Devis | Prio |
+|---|---|---|---|---|
+| US-568 | Coquille : barre supérieure (recherche d'usager Ctrl+K, tâches, messages, langue, compte), rail par rôle (7 entrées au plus), espace Administration distinct, fil d'Ariane | Cadre § 3 | 1.1, 1.2, 1.3 | P0 |
+| US-569 | Espace usager : bandeau d'identité et de consignes, onglets à adresse propre, onglet Aperçu | E05 | 3.2, 3.4, 3.5 | P0 |
+| US-570 | Espace usager : onglets Fiche, Chronologie et Documents (NAM masqué par défaut, geste « Afficher » journalisé — Q-E05-2) | E05, E06 | 3.1-3.8, 4.6, 4.7 | P0 |
+| US-571 | Espace usager : onglets Santé (médication comprise) et Notes et formulaires | E07 | 4.1, 4.3-4.5, 4.9 | P1 |
+| US-572 | Espace usager : onglet Plans (circuit de signatures, PSI partagé, remise PDF) | E08 | 4.2, 4.8, 4.11 | P1 |
+| US-573 | Accueil par rôle : Ma journée et Tableau de coordination (lecture de mes brouillons — Q-E01-1) | E01 | 5.6, 5.7, 5.9, 6.7 | P1 |
+| US-574 | Demandes : file, listes d'attente, orientations; détail et gestes dans le flux (filtre territoire — Q-E02-1) | E02, E03, E04 | 2.1-2.6, 3.1, 3.3 | P1 |
+| US-575 | Agenda et planification (occurrence en adresse — Q-E01-2) | E09 | 5.2-5.5, 5.8, 5.11 | P1 |
+| US-576 | Horaires, charges, continuité; routes et carte (alternative textuelle d'abord) | E10, E11 | 5.1, 5.9, 5.10, 5.12, 2.7, 6.1-6.7 | P1 |
+| US-577 | Services rendus et conciliation, file des écarts | E12 | 7.1-7.6, 9.1 | P2 |
+| US-578 | Partenaires (établissement) et portail partenaire | E13 | 8.1-8.6 | P2 |
+| US-579 | Indicateurs et rapports (cibles en tête); Administration et paramétrage regroupés | E14, E15 | 11.1-11.4, 1.2, 4.10, 12.1, 12.2 | P2 |
+| US-580 | Messages et notifications réunis | E16 | 10.1, 8.6 | P2 |
+
 ## 5. Correspondance avec les anciennes stories
 
 | Ancienne | Nouvelle | Note |
