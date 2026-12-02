@@ -69,6 +69,37 @@ session limitée n'atteignait ni la langue du profil ni les libellés : l'écran
   prochaine ouverture de l'écran — les rendre réactifs demande, écran par écran, de relier leur lecture au signal de
   langue; un refus déjà affiché garde sa langue, qu'il déclare.
 
+## Extension (2026-12-01) — valeurs codées des vues de la couche application
+
+Cinq familles que la section 2 laissait en français passent au même mécanisme, sans en créer un second :
+**statuts du dossier de santé** (problème, allergie, consultation, volet allergique), **natures de la chronologie**,
+**actes du journal**, **origines de tâche**, **sources de fiche d'usager**.
+
+- **Où traduire.** Plutôt qu'un port injecté dans chaque cas d'utilisation (une quinzaine de constructeurs, leurs
+  essais et leur câblage à reprendre), la traduction se fait à l'**écriture du JSON** : un module Jackson,
+  `ValeursCodeesDesVues`, tient un registre « vue → propriété du code, propriété du libellé, énumération », et
+  remplace le libellé français par `LibellesDesValeurs.libelle(constante, français)` — même clé
+  `valeur.<énumération>.<constante>`, mêmes fichiers `valeurs_<langue>.properties`, même repli sur le français.
+  La vue est traduite où qu'elle soit imbriquée (liste, page, chronologie unifiée). Les cas d'utilisation et leurs
+  essais restent inchangés et lisent toujours le français. Ajouter une vue, c'est ajouter une ligne au registre.
+- **Contrat d'API.** Chaque vue expose déjà le code stable à côté du libellé, sauf l'identité de la fiche d'usager,
+  qui gagne `source` (le libellé `libelleSource` demeure, pour ne rien casser). Les écrans affichent le libellé
+  reçu : ils ne changent pas, et suivent la langue par l'en-tête `Accept-Language` que pose l'intercepteur.
+- **Volume.** 12 vues inscrites; 366 valeurs ajoutées aux deux fichiers (dont 335 actes du journal). Les
+  énumérations imbriquées gardent la clé de leur nom simple (`valeur.etat.*` pour le volet allergique,
+  `valeur.nature.*` pour la chronologie), comme `statut-commercial` avant elles.
+- **Gardes.** `LibellesDesValeursTest` confronte le français mot pour mot au domaine pour les nouvelles énumérations
+  et exige leur traduction; `ValeursCodeesDesVuesTest` vérifie que chaque ligne du registre nomme des composantes
+  réelles de la vue (une vue renommée ne passe pas inaperçue), que chaque constante a sa clé en français et en
+  anglais, le français inchangé, l'anglais rendu, et le repli sur le français pour un code inconnu ou absent.
+- **Restent en français** : les phrases que la couche application compose avec ces valeurs (résumé du dossier de
+  santé, titres « Résolution — … » de la chronologie), les motifs de rupture et d'écart du journal, les portées
+  d'échange externe et les unités de charge (à inscrire au registre de la même façon), et l'export CSV du journal,
+  format contractuel tenu en français.
+- **Conséquence.** Un JSON produit par le `ObjectMapper` de l'application pendant une requête anglaise porte les
+  libellés anglais de ces vues, qu'il s'agisse d'une réponse ou d'un document rédigé en JSON; le code, lui, ne
+  change jamais de langue.
+
 ## Options écartées
 
 - **Traduire par le texte français** (table « phrase française → phrase anglaise ») : aucune modification du

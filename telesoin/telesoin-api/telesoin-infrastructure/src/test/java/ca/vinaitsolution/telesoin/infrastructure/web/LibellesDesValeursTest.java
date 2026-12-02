@@ -2,6 +2,8 @@ package ca.vinaitsolution.telesoin.infrastructure.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ca.vinaitsolution.telesoin.application.sante.ConsulterLaChronologie;
+import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.libelle.CatalogueDesLibelles;
 import ca.vinaitsolution.telesoin.domain.libelle.LangueDeLibelle;
 import ca.vinaitsolution.telesoin.domain.parc.FamilleAppareil;
@@ -11,6 +13,12 @@ import ca.vinaitsolution.telesoin.domain.objetconnecte.ProtocoleTransport;
 import ca.vinaitsolution.telesoin.domain.partage.ModeCollecte;
 import ca.vinaitsolution.telesoin.domain.protocole.Parametre;
 import ca.vinaitsolution.telesoin.domain.questionnaire.TypeQuestion;
+import ca.vinaitsolution.telesoin.domain.sante.StatutAllergie;
+import ca.vinaitsolution.telesoin.domain.sante.StatutAllergiqueDuDossier;
+import ca.vinaitsolution.telesoin.domain.sante.StatutConsultation;
+import ca.vinaitsolution.telesoin.domain.sante.StatutProbleme;
+import ca.vinaitsolution.telesoin.domain.tache.OrigineTache;
+import ca.vinaitsolution.telesoin.domain.usager.SourceUsager;
 import ca.vinaitsolution.telesoin.infrastructure.plateforme.CatalogueDesLibellesParRessources;
 import java.util.ArrayList;
 import java.util.List;
@@ -55,6 +63,15 @@ class LibellesDesValeursTest {
         exposees.addAll(libelles(ModeCollecte.values(), ModeCollecte::libelle));
         exposees.addAll(libelles(ModeleAppareil.StatutCommercial.values(), ModeleAppareil.StatutCommercial::libelle));
         exposees.addAll(libelles(TypeQuestion.values(), TypeQuestion::libelle));
+        // Valeurs rédigées par la couche application dans ses vues (extension 2026-12-01).
+        exposees.addAll(libelles(StatutProbleme.values(), StatutProbleme::libelle));
+        exposees.addAll(libelles(StatutAllergie.values(), StatutAllergie::libelle));
+        exposees.addAll(libelles(StatutConsultation.values(), StatutConsultation::libelle));
+        exposees.addAll(libelles(StatutAllergiqueDuDossier.Etat.values(), StatutAllergiqueDuDossier.Etat::libelle));
+        exposees.addAll(libelles(ConsulterLaChronologie.Nature.values(), ConsulterLaChronologie.Nature::libelle));
+        exposees.addAll(libelles(ActeJournalise.values(), ActeJournalise::libelle));
+        exposees.addAll(libelles(OrigineTache.values(), OrigineTache::libelle));
+        exposees.addAll(libelles(SourceUsager.values(), SourceUsager::libelle));
 
         exposees.forEach(exposee -> {
             var cle = LibellesDesValeurs.cle(exposee.getKey());

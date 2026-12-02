@@ -23,6 +23,8 @@ export interface IdentiteDeLaFiche {
   readonly dateDeNaissance: string;
   readonly telephone?: string | null;
   readonly courriel?: string | null;
+  /** Code stable de l'origine de la fiche; {@link libelleSource} la dit dans la langue de l'interface. */
+  readonly source: string;
   readonly libelleSource: string;
   readonly creeA: string;
   readonly creePar: string;
