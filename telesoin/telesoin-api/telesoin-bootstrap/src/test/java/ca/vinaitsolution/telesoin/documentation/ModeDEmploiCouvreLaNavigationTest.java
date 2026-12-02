@@ -6,7 +6,9 @@ import ca.vinaitsolution.telesoin.domain.documentation.ArticleDAide;
 import ca.vinaitsolution.telesoin.domain.documentation.RattachementDAide;
 import ca.vinaitsolution.telesoin.domain.libelle.LangueDeLibelle;
 import ca.vinaitsolution.telesoin.domain.plateforme.EcranDeNavigation;
+import ca.vinaitsolution.telesoin.domain.plateforme.Surface;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -29,6 +31,13 @@ import org.junit.jupiter.params.provider.MethodSource;
 class ModeDEmploiCouvreLaNavigationTest {
 
     private static ModeDEmploiLivre livre;
+
+    /**
+     * Écrans documentés hors du plan de navigation, énumérés un à un. L'accueil n'est pas une destination du plan : la
+     * rubrique « Ma journée » / « Accueil » du rail y mène pour toute personne connectée, et il se compose selon le
+     * rôle (ADR-0181, note 6, US-573) — l'y déclarer aurait ouvert une entrée de rail de plus à chaque rôle.
+     */
+    private static final Set<String> HORS_DU_PLAN = Set.of(Surface.WEB + " /accueil");
 
     @BeforeAll
     static void charger() throws Exception {
@@ -73,6 +82,7 @@ class ModeDEmploiCouvreLaNavigationTest {
         List<String> orphelines = sectionsDEcran(langue).stream()
                 .filter(section -> ecrans.stream().noneMatch(section::designe))
                 .map(section -> section.surface() + " " + section.ecran())
+                .filter(ecran -> !HORS_DU_PLAN.contains(ecran))
                 .toList();
 
         assertThat(orphelines).as("sections d'écrans que le plan ne déclare pas").isEmpty();
