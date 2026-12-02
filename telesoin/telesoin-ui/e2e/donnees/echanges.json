@@ -109,5 +109,11 @@
       "attendus": { "entrant": "Luc Roy vous appelle : ouvrir le fil", "rejoindre": "Rejoindre l’appel", "ignorer": "Laisser sonner" } },
     "CE-E12": { "compte": "intervenant", "chemin": "/echanges/00000581-0000-4000-8000-000000000001", "largeur": 390,
       "attendus": { "retour": "Retour aux discussions" } }
-  }
+  },
+  "largeurs": [
+    { "nom": "téléphone", "largeur": 390, "hauteur": 844 },
+    { "nom": "tablette", "largeur": 768, "hauteur": 1024 },
+    { "nom": "portable", "largeur": 1280, "hauteur": 800 },
+    { "nom": "grand écran", "largeur": 1680, "hauteur": 1050 }
+  ]
 }

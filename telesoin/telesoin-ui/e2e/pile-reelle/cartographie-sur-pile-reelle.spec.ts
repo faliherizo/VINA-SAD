@@ -139,6 +139,8 @@ test('EF-6.6-4 — la route planifiée sur les moteurs réels se compare au réa
   test.slow();
   await ouvrirLesRoutesDuJour(page);
   await page.getByRole('button', { name: 'Lire le plan' }).click();
+  // Depuis US-576 (maquette E11), la comparaison au réalisé vit sous la bascule « Route exécutée ».
+  await page.getByRole('button', { name: 'Route exécutée', exact: true }).click();
   await page.getByRole('button', { name: 'Comparer au réalisé' }).click();
   const executees = page.getByRole('table', { name: /^Route exécutée de / });
   await expect(executees.first()).toBeVisible({ timeout: 30_000 });

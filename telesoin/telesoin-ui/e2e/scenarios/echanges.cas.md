@@ -4,13 +4,12 @@
 - **Écran** : `/echanges` et `/echanges/:fil`; comptes « intervenant » (Marie Gagnon), « pilote » (Paul Côté) et
   « partenaire » (Julie Cyr, EÉSAD de la Côte).
 - **Données** : `e2e/donnees/echanges.json` — les discussions, les fils (groupe d'équipe, groupe transverse avec un
-  partenaire, fil à deux), leurs messages, l'annuaire et un appel qui sonne, tels que le serveur les rend; lues par une
-  doublure `librairie/echanges-simules.ts` à écrire avec la spécification (passe finale).
+  partenaire, fil à deux), leurs messages, l'annuaire et un appel qui sonne, tels que le serveur les rend; lues par la
+  doublure `librairie/echanges-simules.ts`. Scénarios : `scenarios/echanges.spec.ts`; l'écran figure aussi, colonne et
+  fil ouvert, parmi les écrans de `librairie/ecrans-de-la-navigation.ts` (mise en page, espacements et focus).
 - **Contrôles à chaque état** : axe-core sans violation, aucun débordement horizontal, aucun recouvrement, cibles
   ≥ 44 px, aux largeurs 390, 768, 1280 et 1680; sous 1024 px, un seul volet à la fois (liste, puis fil avec « Retour
   aux discussions »).
-- **À faire à la passe finale** : écrire `scenarios/echanges.spec.ts` et la doublure, puis ajouter l'écran à la liste
-  des écrans couverts par l'accessibilité et le recouvrement.
 
 | Cas | Situation | Action | Attendu |
 |---|---|---|---|

@@ -157,6 +157,8 @@ describe('Échanges entre intervenants — écran', () => {
     expect(texte).toContain('Appel en cours');
     expect(texte).toContain('Archivé');
     expect(texte).toContain('Choisissez une discussion');
+    // L'état vide est dans le corps de la carte : il en garde la marge intérieure.
+    expect(page(fixture).querySelector('.colonne--fil > .ts-carte__corps > .ts-etat-vide')).not.toBeNull();
     const comite = [...page(fixture).querySelectorAll('.discussion')].find((un) => un.textContent?.includes('Comité'))!;
     expect(comite.getAttribute('aria-label')).toBe('Comité des plaies, 2 message(s) non lu(s)');
     await saisir(fixture, '#echanges-recherche', 'equipe');
@@ -289,7 +291,10 @@ describe('Échanges entre intervenants — écran', () => {
     expect(texte).toContain('Envoyé à 1, reçu par 1, lu par 0');
     expect(bouton(fixture, 'Merci (2)').getAttribute('aria-pressed')).toBe('true');
     expect(bouton(fixture, 'Bien reçu').getAttribute('aria-pressed')).toBe('false');
-    expect(page(fixture).querySelector('[role="log"]')).not.toBeNull();
+    // Le journal enveloppe la liste des messages, qui garde son rôle de liste (WCAG 1.3.1).
+    const journal = page(fixture).querySelector('[role="log"]')!;
+    expect(journal.tagName).toBe('DIV');
+    expect(journal.querySelector(':scope > ol.messages')!.hasAttribute('role')).toBeFalse();
     bouton(fixture, 'Retour aux discussions').click();
     expect(naviguer).toHaveBeenCalledWith(['/echanges']);
     fixture.componentRef.setInput('fil', undefined);

@@ -55,7 +55,10 @@ function cle(prefixe: string, valeur: string): Cle {
     .ts-bouton { min-height: 44px; }
     .ts-champ__controle { min-height: 44px; max-width: 100%; box-sizing: border-box; }
     textarea.ts-champ__controle { width: 100%; min-height: 6rem; }
-    form { display: grid; gap: var(--ts-espace-2); min-width: 0; }
+    /* Une seule colonne qui peut se rétrécir : le choix de fichiers, large par nature, élargissait le formulaire à 320 px. */
+    form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ts-espace-2); min-width: 0; }
+    .ts-champ { min-width: 0; }
+    input[type='file'].ts-champ__controle { width: 100%; }
     h3 { margin: var(--ts-espace-3) 0 var(--ts-espace-2); font-size: var(--ts-taille-m); }
     .liste { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ts-espace-2); }
     .discussion { display: grid; gap: 2px; width: 100%; min-height: 44px; padding: var(--ts-espace-2) var(--ts-espace-3); border: 1px solid var(--ts-bordure-forte); border-radius: var(--ts-rayon-m); background: var(--ts-surface); color: var(--ts-texte); font: inherit; text-align: left; cursor: pointer; min-width: 0; }
@@ -77,7 +80,8 @@ function cle(prefixe: string, valeur: string): Cle {
     .message__tete { display: flex; flex-wrap: wrap; gap: var(--ts-espace-2); align-items: baseline; }
     .message__texte { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
     .message__supprime { margin: 0; font-style: italic; color: var(--ts-texte-attenue); }
-    .reactions { display: flex; flex-wrap: wrap; gap: var(--ts-espace-1); }
+    /* Huit pixels entre deux réactions : en deçà, deux cibles voisines se lisent comme une seule (ADR-0146). */
+    .reactions { display: flex; flex-wrap: wrap; gap: var(--ts-espace-2); }
     .reaction[aria-pressed='true'] { border-color: var(--ts-accent); background: var(--ts-accent-doux); font-weight: var(--ts-graisse-forte); }
     .pieces { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--ts-espace-2); }
     .contexte { display: flex; flex-wrap: wrap; gap: var(--ts-espace-2); align-items: center; padding: var(--ts-espace-2); border-left: 3px solid var(--ts-accent); background: var(--ts-surface-survol); }
@@ -311,7 +315,9 @@ function cle(prefixe: string, valeur: string): Cle {
             @if (f.messages.length === 0) {
               <p class="aide">{{ t('ecran.echanges-securises.aucun-message') }}</p>
             }
-            <ol class="messages" role="log" [attr.aria-label]="t('ecran.echanges-securises.messages-de', { nom: f.nom })">
+            <!-- Le journal enveloppe la liste : posé sur la liste même, le rôle « log » orphelinait ses éléments (WCAG 1.3.1). -->
+            <div role="log" [attr.aria-label]="t('ecran.echanges-securises.messages-de', { nom: f.nom })">
+            <ol class="messages">
               @for (message of f.messages; track message.identifiant) {
                 <li>
                   <article class="message" [class.message--prive]="!!message.destination.priveA"
@@ -388,6 +394,7 @@ function cle(prefixe: string, valeur: string): Cle {
                 </li>
               }
             </ol>
+            </div>
 
             @if (f.archive) {
               <p class="aide">{{ t('ecran.echanges-securises.fil-archive') }}</p>
@@ -421,9 +428,12 @@ function cle(prefixe: string, valeur: string): Cle {
             }
           </div>
         } @else {
-          <div class="ts-etat-vide">
-            <strong id="titre-fil">{{ t('ecran.echanges-securises.choisissez-une-discussion') }}</strong>
-            <span>{{ t('ecran.echanges-securises.le-fil-s-ouvre') }}</span>
+          <!-- Dans le corps de la carte, comme le fil : l'état vide garde la marge intérieure de la carte. -->
+          <div class="ts-carte__corps">
+            <div class="ts-etat-vide">
+              <strong id="titre-fil">{{ t('ecran.echanges-securises.choisissez-une-discussion') }}</strong>
+              <span>{{ t('ecran.echanges-securises.le-fil-s-ouvre') }}</span>
+            </div>
           </div>
         }
       </section>
