@@ -1,0 +1,188 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1280 800" role="img" aria-labelledby="titre desc" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+  <title id="titre">E11 — Routes et carte, plan du jour d'une équipe (portable, 1280 px)</title>
+  <desc id="desc">Barre supérieure; rail, « Agenda et tournées » actif; onglets de l'espace (Routes actif); choix de l'équipe et du jour, bascule Plan ou Route exécutée, relance de l'optimisation; version du plan; carte des routes où chaque route a son trait (plein, tireté, pointillé) et des visites numérotées; liste ordonnée des visites par route, alternative textuelle complète de la carte, avec arrivée, départ, trajet, distance et un bouton Modifier par visite; interventions non affectées avec leur raison; bouton « Appliquer le plan aux assignations ».</desc>
+  <rect width="1280" height="800" fill="#f5f7f9"/>
+  <rect x="0" y="0" width="1280" height="56" rx="0" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="24" y="34" font-size="17" font-weight="650" fill="#0d6270">VINA TÉLÉSOIN</text>
+  <text x="168" y="34" font-size="14" fill="#4d626f">CISSS de la Gaspésie</text>
+  <rect x="360" y="6" width="420" height="44" rx="8" fill="#eef2f5" stroke="#7b8c99"/>
+  <text x="376" y="33" font-size="14" fill="#4d626f">Rechercher un usager (nom, naissance, NAM)… Ctrl+K</text>
+  <text x="840" y="34" font-size="14" fill="#16242e">Tâches</text>
+  <rect x="888" y="20" width="22" height="18" rx="9" fill="#a8420b"/>
+  <text x="895" y="34" font-size="12" fill="#ffffff">3</text>
+  <text x="930" y="34" font-size="14" fill="#16242e">Messages</text>
+  <rect x="996" y="20" width="22" height="18" rx="9" fill="#0d6270"/>
+  <text x="1003" y="34" font-size="12" fill="#ffffff">1</text>
+  <text x="1046" y="34" font-size="14" fill="#16242e">EN</text>
+  <rect x="1090" y="6" width="166" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="1104" y="33" font-size="14" fill="#16242e">Anne Bernier ▾</text>
+  <circle cx="1268" cy="28" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1264.5" y="32" font-size="12" font-weight="650" fill="#0d6270">1</text>
+  <rect x="0" y="56" width="232" height="744" rx="0" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="24" y="100" font-size="15" fill="#16242e">Ma journée</text>
+  <text x="24" y="148" font-size="15" fill="#16242e">Demandes</text>
+  <text x="24" y="196" font-size="15" fill="#16242e">Usagers</text>
+  <rect x="12" y="216" width="208" height="44" rx="8" fill="#dceef1"/>
+  <rect x="12" y="216" width="4" height="44" rx="0" fill="#0d6270"/>
+  <text x="24" y="244" font-size="15" font-weight="650" fill="#094c57">Agenda et tournées</text>
+  <text x="24" y="292" font-size="15" fill="#16242e">Services rendus</text>
+  <text x="24" y="340" font-size="15" fill="#16242e">Partenaires</text>
+  <text x="24" y="388" font-size="15" fill="#16242e">Indicateurs</text>
+  <line x1="24" y1="408" x2="208" y2="408" stroke="#d4dee5"/>
+  <text x="24" y="440" font-size="15" fill="#4d626f">Administration</text>
+  <circle cx="244" cy="100" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="240.5" y="104" font-size="12" font-weight="650" fill="#0d6270">2</text>
+  <text x="256" y="84" font-size="13" fill="#4d626f">Agenda et tournées  ›  Routes</text>
+  <text x="256" y="120" font-size="24" font-weight="650" fill="#16242e">Routes — mardi 1er décembre 2026</text>
+  <text x="270" y="167" font-size="14" fill="#16242e">Agenda</text>
+  <rect x="336" y="180" width="80" height="4" rx="0" fill="#0d6270"/>
+  <text x="350" y="167" font-size="14" font-weight="650" fill="#094c57">Routes</text>
+  <text x="430" y="167" font-size="14" fill="#16242e">Horaires et disponibilités</text>
+  <text x="683" y="167" font-size="14" fill="#16242e">Charges</text>
+  <text x="771" y="167" font-size="14" fill="#16242e">Continuité</text>
+  <line x1="256" y1="184" x2="1256" y2="184" stroke="#d4dee5"/>
+  <circle cx="1268" cy="162" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1264.5" y="166" font-size="12" font-weight="650" fill="#0d6270">3</text>
+  <rect x="940" y="92" width="316" height="44" rx="8" fill="#0d6270"/>
+  <text x="1098.0" y="119.0" font-size="14" font-weight="650" text-anchor="middle" fill="#ffffff">Appliquer le plan aux assignations</text>
+  <circle cx="1268" cy="114" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1264.5" y="118" font-size="12" font-weight="650" fill="#0d6270">8</text>
+  <text x="256" y="206" font-size="12" fill="#4d626f">Équipe</text>
+  <rect x="256" y="212" width="200" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="268" y="239" font-size="14" fill="#16242e">SAD Gaspé-Nord  ▾</text>
+  <text x="468" y="206" font-size="12" fill="#4d626f">Jour</text>
+  <rect x="468" y="212" width="132" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="480" y="239" font-size="14" fill="#16242e">2026-12-01</text>
+  <text x="616" y="206" font-size="12" fill="#4d626f">Afficher</text>
+  <rect x="616" y="212" width="72" height="44" rx="8" fill="#dceef1" stroke="#0d6270"/>
+  <text x="652" y="239" font-size="14" font-weight="650" text-anchor="middle" fill="#094c57">Plan</text>
+  <rect x="688" y="212" width="148" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="762" y="239" font-size="14" text-anchor="middle" fill="#16242e">Route exécutée</text>
+  <rect x="852" y="212" width="228" height="44" rx="8" fill="#ffffff" stroke="#0d6270"/>
+  <text x="966.0" y="239.0" font-size="14" font-weight="650" text-anchor="middle" fill="#0d6270">Relancer l'optimisation</text>
+  <circle cx="1268" cy="234" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1264.5" y="238" font-size="12" font-weight="650" fill="#0d6270">4</text>
+  <text x="256" y="284" font-size="13" fill="#4d626f">Version 3 — relance après verrou, par A. Bernier le 2026-12-01 à 07:42 · 3 routes, 13 visites, 1 non affectée</text>
+  <rect x="256" y="296" width="408" height="344" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="272" y="320" font-size="15" font-weight="650" fill="#16242e">Carte des routes</text>
+  <rect x="272" y="330" width="376" height="236" rx="6" fill="#eef2f5" stroke="#d4dee5"/>
+  <line x1="272" y1="470" x2="648" y2="420" stroke="#c9d4dc" stroke-width="3"/>
+  <line x1="300" y1="330" x2="360" y2="566" stroke="#c9d4dc" stroke-width="3"/>
+  <line x1="420" y1="330" x2="470" y2="566" stroke="#c9d4dc" stroke-width="3"/>
+  <line x1="272" y1="380" x2="648" y2="360" stroke="#c9d4dc" stroke-width="3"/>
+  <line x1="540" y1="330" x2="600" y2="566" stroke="#c9d4dc" stroke-width="3"/>
+  <line x1="272" y1="520" x2="648" y2="540" stroke="#c9d4dc" stroke-width="3"/>
+  <path d="M272 344 Q400 352 470 336 T648 340" fill="none" stroke="#9fc7cf" stroke-width="6"/>
+  <path d="M330 500 L390 446 L452 470 L520 392 L600 424 L330 500" fill="none" stroke="#0d6270" stroke-width="3"/>
+  <path d="M330 500 L300 420 L350 372 L430 360 L470 410 L330 500" fill="none" stroke="#a8420b" stroke-width="3" stroke-dasharray="8 5"/>
+  <path d="M330 500 L400 530 L480 512 L560 520 L620 480 L330 500" fill="none" stroke="#5b3d8f" stroke-width="3" stroke-dasharray="2 4"/>
+  <circle cx="390" cy="446" r="11" fill="#0d6270" stroke="#ffffff" stroke-width="2"/>
+  <text x="390" y="450" font-size="12" font-weight="650" text-anchor="middle" fill="#ffffff">1</text>
+  <circle cx="452" cy="470" r="11" fill="#0d6270" stroke="#ffffff" stroke-width="2"/>
+  <text x="452" y="474" font-size="12" font-weight="650" text-anchor="middle" fill="#ffffff">2</text>
+  <circle cx="520" cy="392" r="11" fill="#0d6270" stroke="#ffffff" stroke-width="2"/>
+  <text x="520" y="396" font-size="12" font-weight="650" text-anchor="middle" fill="#ffffff">3</text>
+  <circle cx="600" cy="424" r="11" fill="#0d6270" stroke="#ffffff" stroke-width="2"/>
+  <text x="600" y="428" font-size="12" font-weight="650" text-anchor="middle" fill="#ffffff">4</text>
+  <circle cx="300" cy="420" r="11" fill="#a8420b" stroke="#ffffff" stroke-width="2"/>
+  <text x="300" y="424" font-size="12" font-weight="650" text-anchor="middle" fill="#ffffff">1</text>
+  <circle cx="350" cy="372" r="11" fill="#a8420b" stroke="#ffffff" stroke-width="2"/>
+  <text x="350" y="376" font-size="12" font-weight="650" text-anchor="middle" fill="#ffffff">2</text>
+  <circle cx="430" cy="360" r="11" fill="#a8420b" stroke="#ffffff" stroke-width="2"/>
+  <text x="430" y="364" font-size="12" font-weight="650" text-anchor="middle" fill="#ffffff">3</text>
+  <circle cx="470" cy="410" r="11" fill="#a8420b" stroke="#ffffff" stroke-width="2"/>
+  <text x="470" y="414" font-size="12" font-weight="650" text-anchor="middle" fill="#ffffff">4</text>
+  <circle cx="400" cy="530" r="11" fill="#5b3d8f" stroke="#ffffff" stroke-width="2"/>
+  <text x="400" y="534" font-size="12" font-weight="650" text-anchor="middle" fill="#ffffff">1</text>
+  <circle cx="480" cy="512" r="11" fill="#5b3d8f" stroke="#ffffff" stroke-width="2"/>
+  <text x="480" y="516" font-size="12" font-weight="650" text-anchor="middle" fill="#ffffff">2</text>
+  <circle cx="560" cy="520" r="11" fill="#5b3d8f" stroke="#ffffff" stroke-width="2"/>
+  <text x="560" y="524" font-size="12" font-weight="650" text-anchor="middle" fill="#ffffff">3</text>
+  <circle cx="620" cy="480" r="11" fill="#5b3d8f" stroke="#ffffff" stroke-width="2"/>
+  <text x="620" y="484" font-size="12" font-weight="650" text-anchor="middle" fill="#ffffff">4</text>
+  <rect x="321" y="491" width="18" height="18" rx="0" fill="#16242e"/>
+  <text x="312" y="552" font-size="12" font-weight="650" fill="#16242e">CLSC de Gaspé (départ)</text>
+  <text x="644" y="560" font-size="12" text-anchor="end" fill="#4d626f">© OpenStreetMap</text>
+  <line x1="272" y1="582" x2="304" y2="582" stroke="#0d6270" stroke-width="3"/>
+  <text x="312" y="586" font-size="12" fill="#16242e">J. Tremblay — trait plein, 4 visites, 42 km</text>
+  <line x1="272" y1="602" x2="304" y2="602" stroke="#a8420b" stroke-width="3" stroke-dasharray="8 5"/>
+  <text x="312" y="606" font-size="12" fill="#16242e">M. Côté — tireté, 4 visites, 38 km</text>
+  <line x1="272" y1="622" x2="304" y2="622" stroke="#5b3d8f" stroke-width="3" stroke-dasharray="2 4"/>
+  <text x="312" y="626" font-size="12" fill="#16242e">N. Roy — pointillé, 4 visites, 21 km</text>
+  <circle cx="244" cy="320" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="240.5" y="324" font-size="12" font-weight="650" fill="#0d6270">5</text>
+  <rect x="256" y="652" width="408" height="136" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="272" y="678" font-size="15" font-weight="650" fill="#16242e">Interventions non affectées (1)</text>
+  <text x="272" y="700" font-size="13" fill="#16242e">R. Cloutier · Bain assisté · 10:00–12:00</text>
+  <text x="272" y="720" font-size="13" font-weight="650" fill="#a8420b">Raison : aucun intervenant compétent</text>
+  <rect x="272" y="732" width="150" height="44" rx="8" fill="#ffffff" stroke="#0d6270"/>
+  <text x="347.0" y="759.0" font-size="14" font-weight="650" text-anchor="middle" fill="#0d6270">Déplacer vers…</text>
+  <text x="438" y="759" font-size="13" font-weight="650" fill="#0d6270" text-decoration="underline">Anomalies de planification (2)</text>
+  <circle cx="244" cy="676" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="240.5" y="680" font-size="12" font-weight="650" fill="#0d6270">7</text>
+  <rect x="680" y="296" width="576" height="492" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="696" y="322" font-size="17" font-weight="650" fill="#16242e">Visites dans l'ordre des routes</text>
+  <rect x="696" y="334" width="544" height="44" rx="8" fill="#dceef1" stroke="#0d6270"/>
+  <text x="708" y="361" font-size="14" font-weight="650" fill="#094c57">Route de J. Tremblay — 4 visites, 42 km, trajet 1 h 05</text>
+  <text x="1228" y="361" font-size="14" font-weight="650" text-anchor="end" fill="#094c57">▾</text>
+  <text x="696" y="400" font-size="12" font-weight="650" fill="#4d626f">Rang</text>
+  <text x="740" y="400" font-size="12" font-weight="650" fill="#4d626f">Lieu et intervention</text>
+  <text x="936" y="400" font-size="12" font-weight="650" fill="#4d626f">Arrivée</text>
+  <text x="1000" y="400" font-size="12" font-weight="650" fill="#4d626f">Départ</text>
+  <text x="1064" y="400" font-size="12" font-weight="650" fill="#4d626f">Trajet</text>
+  <text x="1128" y="400" font-size="12" font-weight="650" fill="#4d626f">Distance</text>
+  <line x1="696" y1="408" x2="1240" y2="408" stroke="#7b8c99"/>
+  <text x="696" y="443" font-size="13" font-weight="650" fill="#16242e">1</text>
+  <text x="740" y="434" font-size="13" font-weight="650" fill="#16242e">L. Tremblay — Gaspé</text>
+  <text x="740" y="454" font-size="12" fill="#4d626f">Soins de plaie · 08:00–11:00</text>
+  <text x="936" y="443" font-size="13" fill="#16242e">08:22</text>
+  <text x="1000" y="443" font-size="13" fill="#16242e">09:07</text>
+  <text x="1064" y="443" font-size="13" fill="#16242e">22 min</text>
+  <text x="1128" y="443" font-size="13" fill="#16242e">14 km</text>
+  <rect x="1192" y="416" width="48" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="1216.0" y="443.0" font-size="14" font-weight="650" text-anchor="middle" fill="#16242e">⋯</text>
+  <line x1="696" y1="466" x2="1240" y2="466" stroke="#e6ecf0"/>
+  <text x="696" y="497" font-size="13" font-weight="650" fill="#16242e">2</text>
+  <text x="740" y="488" font-size="13" font-weight="650" fill="#16242e">G. Lévesque — Gaspé</text>
+  <rect x="740" y="496" width="116" height="24" rx="12" fill="#dceef1" stroke="#094c57"/>
+  <text x="750" y="513" font-size="12" font-weight="650" fill="#094c57">🔒 Verrouillée</text>
+  <text x="936" y="497" font-size="13" fill="#16242e">09:19</text>
+  <text x="1000" y="497" font-size="13" fill="#16242e">10:04</text>
+  <text x="1064" y="497" font-size="13" fill="#16242e">12 min</text>
+  <text x="1128" y="497" font-size="13" fill="#16242e">6 km</text>
+  <rect x="1192" y="470" width="48" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="1216.0" y="497.0" font-size="14" font-weight="650" text-anchor="middle" fill="#16242e">⋯</text>
+  <line x1="696" y1="520" x2="1240" y2="520" stroke="#e6ecf0"/>
+  <text x="696" y="551" font-size="13" font-weight="650" fill="#16242e">3</text>
+  <text x="740" y="542" font-size="13" font-weight="650" fill="#16242e">Y. Bérubé — Cap-aux-Os</text>
+  <text x="740" y="562" font-size="12" fill="#4d626f">Suivi · 10:00–14:00</text>
+  <text x="936" y="551" font-size="13" fill="#16242e">10:31</text>
+  <text x="1000" y="551" font-size="13" fill="#16242e">11:16</text>
+  <text x="1064" y="551" font-size="13" fill="#16242e">27 min</text>
+  <text x="1128" y="551" font-size="13" fill="#16242e">19 km</text>
+  <rect x="1192" y="524" width="48" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="1216.0" y="551.0" font-size="14" font-weight="650" text-anchor="middle" fill="#16242e">⋯</text>
+  <line x1="696" y1="574" x2="1240" y2="574" stroke="#e6ecf0"/>
+  <text x="696" y="605" font-size="13" font-weight="650" fill="#16242e">4</text>
+  <text x="740" y="596" font-size="13" font-weight="650" fill="#16242e">R. Synnott — Haldimand</text>
+  <text x="740" y="616" font-size="12" fill="#4d626f">Visite · 13:00–16:00</text>
+  <text x="936" y="605" font-size="13" fill="#16242e">13:00</text>
+  <text x="1000" y="605" font-size="13" fill="#16242e">13:45</text>
+  <text x="1064" y="605" font-size="13" fill="#16242e">—</text>
+  <text x="1128" y="605" font-size="13" fill="#16242e">—</text>
+  <rect x="1192" y="578" width="48" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="1216.0" y="605.0" font-size="14" font-weight="650" text-anchor="middle" fill="#16242e">⋯</text>
+  <line x1="696" y1="628" x2="1240" y2="628" stroke="#e6ecf0"/>
+  <text x="740" y="650" font-size="13" font-weight="650" fill="#16242e">Retour — CLSC de Gaspé</text>
+  <text x="740" y="670" font-size="12" fill="#4d626f">Fin du quart : 16:00</text>
+  <text x="936" y="659" font-size="13" fill="#16242e">13:59</text>
+  <text x="1064" y="659" font-size="13" fill="#16242e">14 min</text>
+  <text x="1128" y="659" font-size="13" fill="#16242e">3 km</text>
+  <line x1="696" y1="682" x2="1240" y2="682" stroke="#e6ecf0"/>
+  <rect x="696" y="688" width="544" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="968.0" y="715.0" font-size="14" font-weight="650" text-anchor="middle" fill="#16242e">Route de M. Côté — 4 visites · 38 km   ▸</text>
+  <rect x="696" y="736" width="544" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="968.0" y="763.0" font-size="14" font-weight="650" text-anchor="middle" fill="#16242e">Route de N. Roy — 4 visites · 21 km   ▸</text>
+  <circle cx="1268" cy="322" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1264.5" y="326" font-size="12" font-weight="650" fill="#0d6270">6</text>
+</svg>

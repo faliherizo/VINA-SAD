@@ -1,0 +1,174 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1280 800" role="img" aria-labelledby="titre desc" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+  <title id="titre">E09 — Agenda et planification, vue Jour d'une équipe (portable, 1280 px)</title>
+  <desc id="desc">Barre supérieure; rail, « Agenda et tournées » actif; onglets de l'espace (Agenda actif); barre d'affichage (Jour ou Semaine, agenda d'une équipe, jour précédent et suivant); grille du jour par intervenant avec une colonne « À assigner »; panneau de l'occurrence choisie avec ses actions Assigner, Déplacer, Annuler et Service rendu; bouton « Planifier une intervention ».</desc>
+  <rect width="1280" height="800" fill="#f5f7f9"/>
+  <rect x="0" y="0" width="1280" height="56" rx="0" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="24" y="34" font-size="17" font-weight="650" fill="#0d6270">VINA TÉLÉSOIN</text>
+  <text x="168" y="34" font-size="14" fill="#4d626f">CISSS de la Gaspésie</text>
+  <rect x="360" y="6" width="420" height="44" rx="8" fill="#eef2f5" stroke="#7b8c99"/>
+  <text x="376" y="33" font-size="14" fill="#4d626f">Rechercher un usager (nom, naissance, NAM)… Ctrl+K</text>
+  <text x="840" y="34" font-size="14" fill="#16242e">Tâches</text>
+  <rect x="888" y="20" width="22" height="18" rx="9" fill="#a8420b"/>
+  <text x="895" y="34" font-size="12" fill="#ffffff">3</text>
+  <text x="930" y="34" font-size="14" fill="#16242e">Messages</text>
+  <rect x="996" y="20" width="22" height="18" rx="9" fill="#0d6270"/>
+  <text x="1003" y="34" font-size="12" fill="#ffffff">1</text>
+  <text x="1046" y="34" font-size="14" fill="#16242e">EN</text>
+  <rect x="1090" y="6" width="166" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="1104" y="33" font-size="14" fill="#16242e">Anne Bernier ▾</text>
+  <circle cx="1268" cy="28" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1264.5" y="32" font-size="12" font-weight="650" fill="#0d6270">1</text>
+  <rect x="0" y="56" width="232" height="744" rx="0" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="24" y="100" font-size="15" fill="#16242e">Ma journée</text>
+  <text x="24" y="148" font-size="15" fill="#16242e">Demandes</text>
+  <text x="24" y="196" font-size="15" fill="#16242e">Usagers</text>
+  <rect x="12" y="216" width="208" height="44" rx="8" fill="#dceef1"/>
+  <rect x="12" y="216" width="4" height="44" rx="0" fill="#0d6270"/>
+  <text x="24" y="244" font-size="15" font-weight="650" fill="#094c57">Agenda et tournées</text>
+  <text x="24" y="292" font-size="15" fill="#16242e">Services rendus</text>
+  <text x="24" y="340" font-size="15" fill="#16242e">Partenaires</text>
+  <text x="24" y="388" font-size="15" fill="#16242e">Indicateurs</text>
+  <line x1="24" y1="408" x2="208" y2="408" stroke="#d4dee5"/>
+  <text x="24" y="440" font-size="15" fill="#4d626f">Administration</text>
+  <circle cx="244" cy="100" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="240.5" y="104" font-size="12" font-weight="650" fill="#0d6270">2</text>
+  <text x="256" y="84" font-size="13" fill="#4d626f">Agenda et tournées  ›  Agenda</text>
+  <text x="256" y="120" font-size="24" font-weight="650" fill="#16242e">Agenda — mardi 1er décembre 2026</text>
+  <rect x="256" y="180" width="80" height="4" rx="0" fill="#0d6270"/>
+  <text x="270" y="167" font-size="14" font-weight="650" fill="#094c57">Agenda</text>
+  <text x="350" y="167" font-size="14" fill="#16242e">Routes</text>
+  <text x="430" y="167" font-size="14" fill="#16242e">Horaires et disponibilités</text>
+  <text x="683" y="167" font-size="14" fill="#16242e">Charges</text>
+  <text x="771" y="167" font-size="14" fill="#16242e">Continuité</text>
+  <line x1="256" y1="184" x2="1256" y2="184" stroke="#d4dee5"/>
+  <circle cx="1268" cy="162" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1264.5" y="166" font-size="12" font-weight="650" fill="#0d6270">3</text>
+  <rect x="1006" y="92" width="250" height="44" rx="8" fill="#0d6270"/>
+  <text x="1131.0" y="119.0" font-size="14" font-weight="650" text-anchor="middle" fill="#ffffff">Planifier une intervention</text>
+  <circle cx="1268" cy="114" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1264.5" y="118" font-size="12" font-weight="650" fill="#0d6270">7</text>
+  <text x="256" y="206" font-size="12" fill="#4d626f">Affichage</text>
+  <rect x="256" y="212" width="72" height="44" rx="8" fill="#dceef1" stroke="#0d6270"/>
+  <text x="292" y="239" font-size="14" font-weight="650" text-anchor="middle" fill="#094c57">Jour</text>
+  <rect x="328" y="212" width="88" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="372" y="239" font-size="14" text-anchor="middle" fill="#16242e">Semaine</text>
+  <text x="432" y="206" font-size="12" fill="#4d626f">Agenda de</text>
+  <rect x="432" y="212" width="272" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="444" y="239" font-size="14" fill="#16242e">Une équipe : SAD Gaspé-Nord  ▾</text>
+  <rect x="720" y="212" width="123" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="781.5" y="239.0" font-size="14" font-weight="650" text-anchor="middle" fill="#16242e">‹ Précédent</text>
+  <rect x="851" y="212" width="123" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="912.5" y="239.0" font-size="14" font-weight="650" text-anchor="middle" fill="#16242e">Aujourd'hui</text>
+  <rect x="982" y="212" width="106" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="1035.0" y="239.0" font-size="14" font-weight="650" text-anchor="middle" fill="#16242e">Suivant ›</text>
+  <circle cx="1268" cy="234" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1264.5" y="238" font-size="12" font-weight="650" fill="#0d6270">4</text>
+  <text x="256" y="284" font-size="13" fill="#4d626f">14 interventions · 1 à assigner · 1 avertissement accepté · heures de l'établissement (heure de l'Est)</text>
+  <rect x="256" y="296" width="668" height="492" rx="8" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="310" y="313" font-size="13" font-weight="650" fill="#16242e">À assigner</text>
+  <text x="310" y="330" font-size="12" fill="#4d626f">2 interventions</text>
+  <text x="434" y="313" font-size="13" font-weight="650" fill="#16242e">J. Tremblay</text>
+  <text x="434" y="330" font-size="12" fill="#4d626f">inf. · 5 h 15</text>
+  <line x1="428" y1="300" x2="428" y2="784" stroke="#d4dee5"/>
+  <text x="558" y="313" font-size="13" font-weight="650" fill="#16242e">M. Côté</text>
+  <text x="558" y="330" font-size="12" fill="#4d626f">TS · 2 h</text>
+  <line x1="552" y1="300" x2="552" y2="784" stroke="#d4dee5"/>
+  <text x="682" y="313" font-size="13" font-weight="650" fill="#16242e">S. Gagnon</text>
+  <text x="682" y="330" font-size="12" fill="#4d626f">ergo · 2 h</text>
+  <line x1="676" y1="300" x2="676" y2="784" stroke="#d4dee5"/>
+  <text x="806" y="313" font-size="13" font-weight="650" fill="#16242e">N. Roy</text>
+  <text x="806" y="330" font-size="12" fill="#4d626f">ASSS · 2 h</text>
+  <line x1="800" y1="300" x2="800" y2="784" stroke="#d4dee5"/>
+  <line x1="256" y1="336" x2="924" y2="336" stroke="#7b8c99"/>
+  <line x1="300" y1="340" x2="920" y2="340" stroke="#e6ecf0"/>
+  <text x="262" y="353" font-size="12" fill="#4d626f">08:00</text>
+  <line x1="300" y1="392" x2="920" y2="392" stroke="#e6ecf0"/>
+  <text x="262" y="405" font-size="12" fill="#4d626f">09:00</text>
+  <line x1="300" y1="444" x2="920" y2="444" stroke="#e6ecf0"/>
+  <text x="262" y="457" font-size="12" fill="#4d626f">10:00</text>
+  <line x1="300" y1="496" x2="920" y2="496" stroke="#e6ecf0"/>
+  <text x="262" y="509" font-size="12" fill="#4d626f">11:00</text>
+  <line x1="300" y1="548" x2="920" y2="548" stroke="#e6ecf0"/>
+  <text x="262" y="561" font-size="12" fill="#4d626f">12:00</text>
+  <line x1="300" y1="600" x2="920" y2="600" stroke="#e6ecf0"/>
+  <text x="262" y="613" font-size="12" fill="#4d626f">13:00</text>
+  <line x1="300" y1="652" x2="920" y2="652" stroke="#e6ecf0"/>
+  <text x="262" y="665" font-size="12" fill="#4d626f">14:00</text>
+  <line x1="300" y1="704" x2="920" y2="704" stroke="#e6ecf0"/>
+  <text x="262" y="717" font-size="12" fill="#4d626f">15:00</text>
+  <line x1="300" y1="756" x2="920" y2="756" stroke="#e6ecf0"/>
+  <rect x="306" y="445" width="118" height="50" rx="6" fill="#fceadf" stroke="#a8420b" stroke-dasharray="5 3"/>
+  <text x="310" y="459" font-size="12" fill="#16242e">10:00 R. Cloutier</text>
+  <text x="310" y="473" font-size="12" fill="#16242e">Bain assisté</text>
+  <text x="310" y="487" font-size="12" font-weight="650" fill="#a8420b">Non assignée</text>
+  <rect x="306" y="627.0" width="118" height="50.0" rx="6" fill="#fceadf" stroke="#a8420b" stroke-dasharray="5 3"/>
+  <text x="310" y="641.0" font-size="12" fill="#16242e">13:30 P. Boulay</text>
+  <text x="310" y="655.0" font-size="12" fill="#16242e">Soins de plaie</text>
+  <text x="310" y="669.0" font-size="12" font-weight="650" fill="#a8420b">Non assignée</text>
+  <rect x="430" y="367.0" width="118" height="44" rx="6" fill="#dceef1" stroke="#0d6270" stroke-width="3"/>
+  <text x="434" y="381.0" font-size="12" fill="#16242e">08:30 L. Tremblay</text>
+  <text x="434" y="395.0" font-size="12" fill="#16242e">Soins de plaie</text>
+  <rect x="430" y="432.0" width="118" height="44" rx="6" fill="#dceef1" stroke="#9fc7cf"/>
+  <text x="434" y="446.0" font-size="12" fill="#16242e">09:45 G. Lévesque</text>
+  <text x="434" y="460.0" font-size="12" fill="#16242e">Visite</text>
+  <rect x="430" y="497" width="118" height="50" rx="6" fill="#dceef1" stroke="#9fc7cf"/>
+  <text x="434" y="511" font-size="12" fill="#16242e">11:00 Rencontre</text>
+  <text x="434" y="525" font-size="12" fill="#16242e">PSI interprof.</text>
+  <rect x="430" y="601" width="118" height="44" rx="6" fill="#dceef1" stroke="#9fc7cf"/>
+  <text x="434" y="615" font-size="12" fill="#16242e">13:00 J. Huard</text>
+  <text x="434" y="629" font-size="12" fill="#16242e">Téléconsultation</text>
+  <rect x="430" y="692.0" width="118" height="50.0" rx="6" fill="#dceef1" stroke="#9fc7cf"/>
+  <text x="434" y="706.0" font-size="12" fill="#16242e">14:45 R. Synnott</text>
+  <text x="434" y="720.0" font-size="12" fill="#16242e">Visite</text>
+  <text x="434" y="734.0" font-size="12" font-weight="650" fill="#8a5a00">⚠ Hors quart</text>
+  <rect x="554" y="393" width="118" height="50" rx="6" fill="#dceef1" stroke="#9fc7cf"/>
+  <text x="558" y="407" font-size="12" fill="#16242e">09:00 Y. Bérubé</text>
+  <text x="558" y="421" font-size="12" fill="#16242e">Appel de suivi</text>
+  <rect x="554" y="601" width="118" height="50" rx="6" fill="#dceef1" stroke="#9fc7cf"/>
+  <text x="558" y="615" font-size="12" fill="#16242e">13:00 Rencontre</text>
+  <text x="558" y="629" font-size="12" fill="#16242e">Coordination</text>
+  <rect x="678" y="471.0" width="118" height="50.0" rx="6" fill="#dceef1" stroke="#9fc7cf"/>
+  <text x="682" y="485.0" font-size="12" fill="#16242e">10:30 L. Tremblay</text>
+  <text x="682" y="499.0" font-size="12" fill="#16242e">Évaluation</text>
+  <rect x="678" y="653" width="118" height="50" rx="6" fill="#dceef1" stroke="#9fc7cf"/>
+  <text x="682" y="667" font-size="12" fill="#16242e">14:00 G. Lévesque</text>
+  <text x="682" y="681" font-size="12" fill="#16242e">Conjointe</text>
+  <rect x="802" y="341" width="118" height="50" rx="6" fill="#dceef1" stroke="#9fc7cf"/>
+  <text x="806" y="355" font-size="12" fill="#16242e">08:00 G. Lévesque</text>
+  <text x="806" y="369" font-size="12" fill="#16242e">Aide à l'hygiène</text>
+  <rect x="802" y="497" width="118" height="50" rx="6" fill="#eef2f5" stroke="#7b8c99"/>
+  <text x="806" y="511" font-size="12" fill="#16242e" text-decoration="line-through">11:00 A. Poirier</text>
+  <text x="806" y="525" font-size="12" fill="#16242e">Aide à l'hygiène</text>
+  <text x="806" y="539" font-size="12" font-weight="650" fill="#4d626f">Annulée</text>
+  <rect x="802" y="653" width="118" height="50" rx="6" fill="#dceef1" stroke="#9fc7cf"/>
+  <text x="806" y="667" font-size="12" fill="#16242e">14:00 G. Lévesque</text>
+  <text x="806" y="681" font-size="12" fill="#16242e">Conjointe</text>
+  <circle cx="244" cy="360" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="240.5" y="364" font-size="12" font-weight="650" fill="#0d6270">5</text>
+  <rect x="936" y="296" width="320" height="492" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="956" y="322" font-size="12" fill="#4d626f">Occurrence choisie</text>
+  <text x="956" y="346" font-size="17" font-weight="650" fill="#16242e">Soins de plaie</text>
+  <text x="956" y="374" font-size="13" fill="#16242e">Usager : Louise Tremblay</text>
+  <text x="956" y="396" font-size="13" fill="#16242e">Mar. 1er déc. · 08:30–09:15 · 45 min</text>
+  <text x="956" y="418" font-size="13" fill="#16242e">Fenêtre : de 08:00 à 11:00</text>
+  <text x="956" y="440" font-size="13" fill="#16242e">Visite à domicile · priorité haute</text>
+  <text x="956" y="462" font-size="13" fill="#16242e">Lieu : 12 rue des Érables, Gaspé</text>
+  <text x="956" y="484" font-size="13" fill="#16242e">Compétence requise : soins de plaies</text>
+  <text x="956" y="506" font-size="13" fill="#16242e">Série : chaque semaine, mar. et jeu.</text>
+  <text x="956" y="528" font-size="13" fill="#16242e">Rattachée au PTI — soins de plaie, v2</text>
+  <rect x="956" y="562" width="220" height="24" rx="6" fill="#fdf1dc" stroke="#8a5a00"/>
+  <text x="966" y="579" font-size="12" font-weight="650" fill="#8a5a00">⚠ Consigne : visite à deux</text>
+  <rect x="956" y="596" width="136" height="44" rx="8" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1024.0" y="623.0" font-size="14" font-weight="650" text-anchor="middle" fill="#0d6270">Assigner</text>
+  <rect x="1100" y="596" width="136" height="44" rx="8" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1168.0" y="623.0" font-size="14" font-weight="650" text-anchor="middle" fill="#0d6270">Déplacer</text>
+  <rect x="956" y="648" width="136" height="44" rx="8" fill="#ffffff" stroke="#a3162a"/>
+  <text x="1024.0" y="675.0" font-size="14" font-weight="650" text-anchor="middle" fill="#a3162a">Annuler</text>
+  <rect x="1100" y="648" width="136" height="44" rx="8" fill="#0d6270"/>
+  <text x="1168.0" y="675.0" font-size="14" font-weight="650" text-anchor="middle" fill="#ffffff">Service rendu</text>
+  <text x="956" y="722" font-size="13" font-weight="650" fill="#0d6270" text-decoration="underline">Avis d'affectation : 2 à lire</text>
+  <text x="956" y="748" font-size="12" fill="#4d626f">Planifiée par A. Bernier le 2026-11-24</text>
+  <text x="956" y="772" font-size="13" font-weight="650" fill="#0d6270" text-decoration="underline">Ouvrir le dossier de l'usager</text>
+  <circle cx="1268" cy="320" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1264.5" y="324" font-size="12" font-weight="650" fill="#0d6270">6</text>
+</svg>

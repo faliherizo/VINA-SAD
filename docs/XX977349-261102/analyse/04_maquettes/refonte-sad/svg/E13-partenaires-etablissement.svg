@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1280 800" role="img" aria-labelledby="titre desc" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+  <title id="titre">E13 — Partenaires, vue de l'établissement : répertoire et fiche (portable, 1280 px)</title>
+  <desc id="desc">Barre supérieure; rail, « Partenaires » actif; onglets Répertoire (actif), Mandats en cours et Services déclarés hors plan; filtres; liste des partenaires avec type, territoires, statut et capacité écrits en toutes lettres; fiche du partenaire choisi : coordonnées, territoires, services, capacité, disponibilités déclarées, ententes, comptes du portail et règles de son type.</desc>
+  <rect width="1280" height="800" fill="#f5f7f9"/>
+  <rect x="0" y="0" width="1280" height="56" rx="0" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="24" y="34" font-size="17" font-weight="650" fill="#0d6270">VINA TÉLÉSOIN</text>
+  <text x="168" y="34" font-size="14" fill="#4d626f">CISSS de la Gaspésie</text>
+  <rect x="360" y="6" width="420" height="44" rx="8" fill="#eef2f5" stroke="#7b8c99"/>
+  <text x="376" y="33" font-size="14" fill="#4d626f">Rechercher un usager (nom, naissance, NAM)… Ctrl+K</text>
+  <text x="840" y="34" font-size="14" fill="#16242e">Tâches</text>
+  <rect x="888" y="20" width="22" height="18" rx="9" fill="#a8420b"/>
+  <text x="895" y="34" font-size="12" fill="#ffffff">3</text>
+  <text x="930" y="34" font-size="14" fill="#16242e">Messages</text>
+  <rect x="996" y="20" width="22" height="18" rx="9" fill="#0d6270"/>
+  <text x="1003" y="34" font-size="12" fill="#ffffff">1</text>
+  <text x="1046" y="34" font-size="14" fill="#16242e">EN</text>
+  <rect x="1090" y="6" width="166" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="1104" y="33" font-size="14" fill="#16242e">Anne Bernier ▾</text>
+  <circle cx="1268" cy="28" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1264.5" y="32" font-size="12" font-weight="650" fill="#0d6270">1</text>
+  <rect x="0" y="56" width="232" height="744" rx="0" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="24" y="100" font-size="15" fill="#16242e">Ma journée</text>
+  <text x="24" y="148" font-size="15" fill="#16242e">Demandes</text>
+  <text x="24" y="196" font-size="15" fill="#16242e">Usagers</text>
+  <text x="24" y="244" font-size="15" fill="#16242e">Agenda et tournées</text>
+  <text x="24" y="292" font-size="15" fill="#16242e">Services rendus</text>
+  <rect x="12" y="312" width="208" height="44" rx="8" fill="#dceef1"/>
+  <rect x="12" y="312" width="4" height="44" rx="0" fill="#0d6270"/>
+  <text x="24" y="340" font-size="15" font-weight="650" fill="#094c57">Partenaires</text>
+  <text x="24" y="388" font-size="15" fill="#16242e">Indicateurs</text>
+  <line x1="24" y1="408" x2="208" y2="408" stroke="#d4dee5"/>
+  <text x="24" y="440" font-size="15" fill="#4d626f">Administration</text>
+  <circle cx="244" cy="100" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="240.5" y="104" font-size="12" font-weight="650" fill="#0d6270">2</text>
+  <text x="256" y="84" font-size="13" fill="#4d626f">Partenaires  ›  Répertoire</text>
+  <text x="256" y="120" font-size="24" font-weight="650" fill="#16242e">Partenaires</text>
+  <rect x="256" y="180" width="114" height="4" rx="0" fill="#0d6270"/>
+  <text x="270" y="167" font-size="14" font-weight="650" fill="#094c57">Répertoire</text>
+  <text x="384" y="167" font-size="14" fill="#16242e">Mandats en cours (12)</text>
+  <text x="594" y="167" font-size="14" fill="#16242e">Services déclarés hors plan (1)</text>
+  <line x1="256" y1="184" x2="1256" y2="184" stroke="#d4dee5"/>
+  <circle cx="1268" cy="162" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1264.5" y="166" font-size="12" font-weight="650" fill="#0d6270">3</text>
+  <rect x="1036" y="92" width="220" height="44" rx="8" fill="#0d6270"/>
+  <text x="1146.0" y="119.0" font-size="14" font-weight="650" text-anchor="middle" fill="#ffffff">Inscrire un partenaire</text>
+  <circle cx="1268" cy="114" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1264.5" y="118" font-size="12" font-weight="650" fill="#0d6270">8</text>
+  <text x="256" y="206" font-size="12" fill="#4d626f">Chercher un partenaire</text>
+  <rect x="256" y="212" width="260" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="268" y="239" font-size="14" fill="#16242e">Nom, service ou territoire</text>
+  <text x="528" y="206" font-size="12" fill="#4d626f">Type de partenaire</text>
+  <rect x="528" y="212" width="200" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="540" y="239" font-size="14" fill="#16242e">Tous les types  ▾</text>
+  <text x="740" y="206" font-size="12" fill="#4d626f">Statut</text>
+  <rect x="740" y="212" width="160" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="752" y="239" font-size="14" fill="#16242e">Tous  ▾</text>
+  <circle cx="1268" cy="234" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1264.5" y="238" font-size="12" font-weight="650" fill="#0d6270">4</text>
+  <rect x="256" y="276" width="360" height="96" rx="12" fill="#dceef1" stroke="#0d6270" stroke-width="2"/>
+  <text x="272" y="304" font-size="15" font-weight="650" fill="#094c57">EÉSAD de la Côte</text>
+  <text x="272" y="326" font-size="13" fill="#4d626f">EÉSAD · Gaspé, Percé</text>
+  <rect x="272" y="336" width="57" height="24" rx="12" fill="#dff1ea" stroke="#14634a"/>
+  <text x="282" y="353" font-size="12" font-weight="650" fill="#14634a">Actif</text>
+  <rect x="337" y="336" width="146" height="24" rx="12" fill="#eef2f5"/>
+  <text x="347" y="353" font-size="12" font-weight="650" fill="#4d626f">12 mandats sur 15</text>
+  <rect x="256" y="384" width="360" height="96" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="272" y="412" font-size="15" font-weight="650" fill="#16242e">Résidence Les Goélands</text>
+  <text x="272" y="434" font-size="13" fill="#4d626f">RPA · Gaspé</text>
+  <rect x="272" y="444" width="57" height="24" rx="12" fill="#dff1ea" stroke="#14634a"/>
+  <text x="282" y="461" font-size="12" font-weight="650" fill="#14634a">Actif</text>
+  <rect x="337" y="444" width="86" height="24" rx="12" fill="#eef2f5"/>
+  <text x="347" y="461" font-size="12" font-weight="650" fill="#4d626f">4 mandats</text>
+  <rect x="256" y="492" width="360" height="96" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="272" y="520" font-size="15" font-weight="650" fill="#16242e">Coop Rocher-Percé</text>
+  <text x="272" y="542" font-size="13" fill="#4d626f">EÉSAD · Chandler, Percé</text>
+  <rect x="272" y="552" width="57" height="24" rx="12" fill="#dff1ea" stroke="#14634a"/>
+  <text x="282" y="569" font-size="12" font-weight="650" fill="#14634a">Actif</text>
+  <rect x="337" y="552" width="146" height="24" rx="12" fill="#fceadf" stroke="#a8420b"/>
+  <text x="347" y="569" font-size="12" font-weight="650" fill="#a8420b">Capacité atteinte</text>
+  <rect x="256" y="600" width="360" height="96" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="272" y="628" font-size="15" font-weight="650" fill="#16242e">RI Le Phare</text>
+  <text x="272" y="650" font-size="13" fill="#4d626f">RI · Sainte-Anne-des-Monts</text>
+  <rect x="272" y="660" width="79" height="24" rx="12" fill="#fbe3e6" stroke="#a3162a"/>
+  <text x="282" y="677" font-size="12" font-weight="650" fill="#a3162a">Suspendu</text>
+  <text x="256" y="718" font-size="13" fill="#4d626f">4 partenaires sur 4</text>
+  <circle cx="244" cy="300" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="240.5" y="304" font-size="12" font-weight="650" fill="#0d6270">5</text>
+  <rect x="632" y="276" width="624" height="512" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="652" y="308" font-size="20" font-weight="650" fill="#16242e">EÉSAD de la Côte</text>
+  <text x="652" y="332" font-size="13" fill="#4d626f">EÉSAD · fiche version 4, actif depuis le 2026-04-01</text>
+  <rect x="1036" y="290" width="200" height="44" rx="8" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1136.0" y="317.0" font-size="14" font-weight="650" text-anchor="middle" fill="#0d6270">Modifier ou suspendre</text>
+  <text x="652" y="368" font-size="13" font-weight="650" fill="#4d626f">Coordonnées</text>
+  <text x="792" y="368" font-size="13" fill="#16242e">418 555-0142 · accueil@eesad-cote.exemple</text>
+  <text x="652" y="392" font-size="13" font-weight="650" fill="#4d626f">Responsable</text>
+  <text x="792" y="392" font-size="13" fill="#16242e">Marie Leblanc, coordonnatrice · 418 555-0143</text>
+  <text x="652" y="416" font-size="13" font-weight="650" fill="#4d626f">Territoires</text>
+  <text x="792" y="416" font-size="13" fill="#16242e">Gaspé, Percé</text>
+  <text x="652" y="440" font-size="13" font-weight="650" fill="#4d626f">Services offerts</text>
+  <text x="792" y="440" font-size="13" fill="#16242e">Aide à l'hygiène, bain assisté, entretien ménager</text>
+  <text x="652" y="464" font-size="13" font-weight="650" fill="#4d626f">Capacité</text>
+  <text x="792" y="464" font-size="13" fill="#16242e">12 mandats en cours sur une capacité de 15</text>
+  <text x="652" y="488" font-size="13" font-weight="650" fill="#4d626f">Disponibilités</text>
+  <text x="792" y="488" font-size="13" fill="#16242e">3 nouvelles prises en charge du 1er au 15 déc.</text>
+  <circle cx="1268" cy="300" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1264.5" y="304" font-size="12" font-weight="650" fill="#0d6270">6</text>
+  <line x1="652" y1="506" x2="1236" y2="506" stroke="#d4dee5"/>
+  <text x="652" y="534" font-size="15" font-weight="650" fill="#16242e">Ententes</text>
+  <rect x="1036" y="512" width="200" height="44" rx="8" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1136.0" y="539.0" font-size="14" font-weight="650" text-anchor="middle" fill="#0d6270">Ajouter une entente</text>
+  <text x="652" y="580" font-size="13" font-weight="650" fill="#16242e">ENT-2026-07</text>
+  <text x="762" y="580" font-size="13" fill="#16242e">Aide à l'hygiène, bain assisté</text>
+  <text x="992" y="580" font-size="13" fill="#4d626f">2026-04-01 au 2027-03-31</text>
+  <text x="652" y="604" font-size="13" font-weight="650" fill="#16242e">ENT-2025-31</text>
+  <text x="762" y="604" font-size="13" fill="#16242e">Entretien ménager</text>
+  <text x="992" y="604" font-size="13" fill="#4d626f">depuis le 2025-09-01, sans terme</text>
+  <line x1="652" y1="628" x2="1236" y2="628" stroke="#d4dee5"/>
+  <text x="652" y="656" font-size="15" font-weight="650" fill="#16242e">Comptes du portail (2)</text>
+  <rect x="1036" y="636" width="200" height="44" rx="8" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1136.0" y="663.0" font-size="14" font-weight="650" text-anchor="middle" fill="#0d6270">Rattacher un compte</text>
+  <text x="652" y="700" font-size="13" fill="#16242e">m.leblanc · rattaché le 2026-04-02</text>
+  <text x="652" y="722" font-size="13" fill="#16242e">j.arsenault · rattaché le 2026-06-15</text>
+  <line x1="652" y1="738" x2="1236" y2="738" stroke="#d4dee5"/>
+  <text x="652" y="766" font-size="13" fill="#4d626f">Règles du type EÉSAD : version 2, 7 fonctions ouvertes</text>
+  <text x="1236" y="766" font-size="13" font-weight="650" text-anchor="end" fill="#0d6270" text-decoration="underline">Voir les règles</text>
+  <circle cx="1268" cy="534" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1264.5" y="538" font-size="12" font-weight="650" fill="#0d6270">7</text>
+</svg>

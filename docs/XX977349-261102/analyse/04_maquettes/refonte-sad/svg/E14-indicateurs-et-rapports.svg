@@ -1,0 +1,156 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1280 800" role="img" aria-labelledby="titre desc" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+  <title id="titre">E14 — Indicateurs et rapports, cibles de Santé Québec (portable, 1280 px)</title>
+  <desc id="desc">Barre supérieure; rail, « Indicateurs » actif; onglets Cibles de Santé Québec (actif), Rapports, Constructeur, Tableaux de bord, Dictionnaire et Extraction; date du suivi; trois cartes d'indicateur avec mesure, cible et statut écrit en toutes lettres; tableau par programme-service; tranches de l'attente en barres étiquetées de leur valeur; cibles fixées par l'établissement et vues enregistrées.</desc>
+  <rect width="1280" height="800" fill="#f5f7f9"/>
+  <rect x="0" y="0" width="1280" height="56" rx="0" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="24" y="34" font-size="17" font-weight="650" fill="#0d6270">VINA TÉLÉSOIN</text>
+  <text x="168" y="34" font-size="14" fill="#4d626f">CISSS de la Gaspésie</text>
+  <rect x="360" y="6" width="420" height="44" rx="8" fill="#eef2f5" stroke="#7b8c99"/>
+  <text x="376" y="33" font-size="14" fill="#4d626f">Rechercher un usager (nom, naissance, NAM)… Ctrl+K</text>
+  <text x="840" y="34" font-size="14" fill="#16242e">Tâches</text>
+  <rect x="888" y="20" width="22" height="18" rx="9" fill="#a8420b"/>
+  <text x="895" y="34" font-size="12" fill="#ffffff">3</text>
+  <text x="930" y="34" font-size="14" fill="#16242e">Messages</text>
+  <rect x="996" y="20" width="22" height="18" rx="9" fill="#0d6270"/>
+  <text x="1003" y="34" font-size="12" fill="#ffffff">1</text>
+  <text x="1046" y="34" font-size="14" fill="#16242e">EN</text>
+  <rect x="1090" y="6" width="166" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="1104" y="33" font-size="14" fill="#16242e">Hélène Gauthier ▾</text>
+  <circle cx="1268" cy="28" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1264.5" y="32" font-size="12" font-weight="650" fill="#0d6270">1</text>
+  <rect x="0" y="56" width="232" height="744" rx="0" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="24" y="100" font-size="15" fill="#16242e">Ma journée</text>
+  <text x="24" y="148" font-size="15" fill="#16242e">Demandes</text>
+  <text x="24" y="196" font-size="15" fill="#16242e">Usagers</text>
+  <text x="24" y="244" font-size="15" fill="#16242e">Agenda et tournées</text>
+  <text x="24" y="292" font-size="15" fill="#16242e">Services rendus</text>
+  <text x="24" y="340" font-size="15" fill="#16242e">Partenaires</text>
+  <rect x="12" y="360" width="208" height="44" rx="8" fill="#dceef1"/>
+  <rect x="12" y="360" width="4" height="44" rx="0" fill="#0d6270"/>
+  <text x="24" y="388" font-size="15" font-weight="650" fill="#094c57">Indicateurs</text>
+  <line x1="24" y1="408" x2="208" y2="408" stroke="#d4dee5"/>
+  <text x="24" y="440" font-size="15" fill="#4d626f">Administration</text>
+  <circle cx="244" cy="100" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="240.5" y="104" font-size="12" font-weight="650" fill="#0d6270">2</text>
+  <text x="256" y="84" font-size="13" fill="#4d626f">Indicateurs  ›  Cibles de Santé Québec</text>
+  <text x="256" y="120" font-size="24" font-weight="650" fill="#16242e">Indicateurs et rapports</text>
+  <rect x="256" y="180" width="218" height="4" rx="0" fill="#0d6270"/>
+  <text x="270" y="167" font-size="14" font-weight="650" fill="#094c57">Cibles de Santé Québec</text>
+  <text x="488" y="167" font-size="14" fill="#16242e">Rapports</text>
+  <text x="585" y="167" font-size="14" fill="#16242e">Constructeur</text>
+  <text x="717" y="167" font-size="14" fill="#16242e">Tableaux de bord</text>
+  <text x="883" y="167" font-size="14" fill="#16242e">Dictionnaire</text>
+  <text x="1015" y="167" font-size="14" fill="#16242e">Extraction</text>
+  <line x1="256" y1="184" x2="1256" y2="184" stroke="#d4dee5"/>
+  <circle cx="1268" cy="162" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1264.5" y="166" font-size="12" font-weight="650" fill="#0d6270">3</text>
+  <text x="256" y="206" font-size="12" fill="#4d626f">Date du suivi</text>
+  <rect x="256" y="212" width="160" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="268" y="239" font-size="14" fill="#16242e">2026-12-01</text>
+  <rect x="428" y="212" width="180" height="44" rx="8" fill="#0d6270"/>
+  <text x="518.0" y="239.0" font-size="14" font-weight="650" text-anchor="middle" fill="#ffffff">Afficher le suivi</text>
+  <rect x="620" y="212" width="170" height="44" rx="8" fill="#ffffff" stroke="#0d6270"/>
+  <text x="705.0" y="239.0" font-size="14" font-weight="650" text-anchor="middle" fill="#0d6270">Exporter en CSV</text>
+  <circle cx="1268" cy="234" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1264.5" y="238" font-size="12" font-weight="650" fill="#0d6270">4</text>
+  <rect x="256" y="276" width="320" height="168" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="272" y="302" font-size="15" font-weight="650" fill="#16242e">Usagers en attente</text>
+  <text x="272" y="322" font-size="13" fill="#4d626f">d'un premier service</text>
+  <text x="272" y="370" font-size="36" font-weight="650" fill="#16242e">47</text>
+  <text x="272" y="396" font-size="13" fill="#16242e">usagers · cible : 40 au plus</text>
+  <rect x="272" y="408" width="250" height="24" rx="12" fill="#fceadf" stroke="#a8420b"/>
+  <text x="282" y="425" font-size="12" font-weight="650" fill="#a8420b">✕ Cible non atteinte · écart +7</text>
+  <rect x="596" y="276" width="320" height="168" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="612" y="302" font-size="15" font-weight="650" fill="#16242e">Durée de l'attente en cours</text>
+  <text x="612" y="322" font-size="13" fill="#4d626f">médiane, à la date du suivi</text>
+  <text x="612" y="370" font-size="36" font-weight="650" fill="#16242e">18 j</text>
+  <text x="612" y="396" font-size="13" fill="#16242e">cible : 14 jours au plus</text>
+  <rect x="612" y="408" width="265" height="24" rx="12" fill="#fceadf" stroke="#a8420b"/>
+  <text x="622" y="425" font-size="12" font-weight="650" fill="#a8420b">✕ Cible non atteinte · écart +4 j</text>
+  <rect x="936" y="276" width="320" height="168" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="952" y="302" font-size="15" font-weight="650" fill="#16242e">Attente écoulée</text>
+  <text x="952" y="322" font-size="13" fill="#4d626f">jusqu'au 1er service, 90 derniers jours</text>
+  <text x="952" y="370" font-size="36" font-weight="650" fill="#16242e">12 j</text>
+  <text x="952" y="396" font-size="13" fill="#16242e">cible : 14 jours au plus</text>
+  <rect x="952" y="408" width="139" height="24" rx="12" fill="#dff1ea" stroke="#14634a"/>
+  <text x="962" y="425" font-size="12" font-weight="650" fill="#14634a">✓ Cible atteinte</text>
+  <circle cx="244" cy="300" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="240.5" y="304" font-size="12" font-weight="650" fill="#0d6270">5</text>
+  <rect x="256" y="460" width="660" height="328" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="272" y="486" font-size="15" font-weight="650" fill="#16242e">Usagers en attente d'un premier service, par programme-service</text>
+  <text x="272" y="512" font-size="12" font-weight="650" fill="#4d626f">Programme-service</text>
+  <text x="462" y="512" font-size="12" font-weight="650" fill="#4d626f">Usagers</text>
+  <text x="542" y="512" font-size="12" font-weight="650" fill="#4d626f">Demandes</text>
+  <text x="632" y="512" font-size="12" font-weight="650" fill="#4d626f">Cible</text>
+  <text x="702" y="512" font-size="12" font-weight="650" fill="#4d626f">Écart</text>
+  <text x="772" y="512" font-size="12" font-weight="650" fill="#4d626f">Statut</text>
+  <line x1="272" y1="520" x2="900" y2="520" stroke="#7b8c99"/>
+  <text x="272" y="551" font-size="13" font-weight="650" fill="#16242e">SAPA</text>
+  <text x="462" y="551" font-size="13" fill="#16242e">21</text>
+  <text x="542" y="551" font-size="13" fill="#16242e">24</text>
+  <text x="632" y="551" font-size="13" fill="#16242e">18</text>
+  <text x="702" y="551" font-size="13" fill="#16242e">+3</text>
+  <rect x="772" y="534" width="109" height="24" rx="12" fill="#fceadf" stroke="#a8420b"/>
+  <text x="782" y="551" font-size="12" font-weight="650" fill="#a8420b">Non atteinte</text>
+  <line x1="272" y1="568" x2="900" y2="568" stroke="#e6ecf0"/>
+  <text x="272" y="595" font-size="13" font-weight="650" fill="#16242e">Santé physique</text>
+  <text x="462" y="595" font-size="13" fill="#16242e">12</text>
+  <text x="542" y="595" font-size="13" fill="#16242e">13</text>
+  <text x="632" y="595" font-size="13" fill="#16242e">12</text>
+  <text x="702" y="595" font-size="13" fill="#16242e">0</text>
+  <rect x="772" y="578" width="79" height="24" rx="12" fill="#dff1ea" stroke="#14634a"/>
+  <text x="782" y="595" font-size="12" font-weight="650" fill="#14634a">Atteinte</text>
+  <line x1="272" y1="612" x2="900" y2="612" stroke="#e6ecf0"/>
+  <text x="272" y="639" font-size="13" font-weight="650" fill="#16242e">Déficience physique</text>
+  <text x="462" y="639" font-size="13" fill="#16242e">6</text>
+  <text x="542" y="639" font-size="13" fill="#16242e">6</text>
+  <text x="632" y="639" font-size="13" fill="#16242e">5</text>
+  <text x="702" y="639" font-size="13" fill="#16242e">+1</text>
+  <rect x="772" y="622" width="109" height="24" rx="12" fill="#fceadf" stroke="#a8420b"/>
+  <text x="782" y="639" font-size="12" font-weight="650" fill="#a8420b">Non atteinte</text>
+  <line x1="272" y1="656" x2="900" y2="656" stroke="#e6ecf0"/>
+  <text x="272" y="683" font-size="13" font-weight="650" fill="#16242e">Santé mentale</text>
+  <text x="462" y="683" font-size="13" fill="#16242e">6</text>
+  <text x="542" y="683" font-size="13" fill="#16242e">7</text>
+  <text x="632" y="683" font-size="13" fill="#16242e">5</text>
+  <text x="702" y="683" font-size="13" fill="#16242e">+1</text>
+  <rect x="772" y="666" width="109" height="24" rx="12" fill="#fceadf" stroke="#a8420b"/>
+  <text x="782" y="683" font-size="12" font-weight="650" fill="#a8420b">Non atteinte</text>
+  <line x1="272" y1="700" x2="900" y2="700" stroke="#e6ecf0"/>
+  <text x="272" y="727" font-size="13" font-weight="650" fill="#16242e">Soins palliatifs</text>
+  <text x="462" y="727" font-size="13" fill="#16242e">2</text>
+  <text x="542" y="727" font-size="13" fill="#16242e">2</text>
+  <text x="632" y="727" font-size="13" fill="#16242e">—</text>
+  <text x="702" y="727" font-size="13" fill="#16242e">—</text>
+  <rect x="772" y="710" width="72" height="24" rx="12" fill="#eef2f5"/>
+  <text x="782" y="727" font-size="12" font-weight="650" fill="#4d626f">À fixer</text>
+  <line x1="272" y1="744" x2="900" y2="744" stroke="#e6ecf0"/>
+  <text x="272" y="772" font-size="12" fill="#4d626f">Chaque ligne ouvre le détail par usager (accès selon vos droits).</text>
+  <circle cx="244" cy="484" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="240.5" y="488" font-size="12" font-weight="650" fill="#0d6270">6</text>
+  <rect x="932" y="460" width="324" height="328" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="948" y="486" font-size="15" font-weight="650" fill="#16242e">Tranches de l'attente en cours</text>
+  <text x="948" y="521" font-size="12" fill="#16242e">0 à 7 j</text>
+  <rect x="1042" y="508" width="96" height="18" rx="3" fill="#0d6270"/>
+  <text x="1144" y="522" font-size="12" fill="#16242e">12 usagers</text>
+  <text x="948" y="551" font-size="12" fill="#16242e">8 à 14 j</text>
+  <rect x="1042" y="538" width="88" height="18" rx="3" fill="#0d6270"/>
+  <text x="1136" y="552" font-size="12" fill="#16242e">11 usagers</text>
+  <text x="948" y="581" font-size="12" fill="#16242e">15 à 30 j</text>
+  <rect x="1042" y="568" width="120" height="18" rx="3" fill="#0d6270"/>
+  <text x="1168" y="582" font-size="12" fill="#16242e">15 usagers</text>
+  <text x="948" y="611" font-size="12" fill="#16242e">31 à 60 j</text>
+  <rect x="1042" y="598" width="56" height="18" rx="3" fill="#0d6270"/>
+  <text x="1104" y="612" font-size="12" fill="#16242e">7 usagers</text>
+  <text x="948" y="641" font-size="12" fill="#16242e">Plus de 60 j</text>
+  <rect x="1042" y="628" width="16" height="18" rx="3" fill="#0d6270"/>
+  <text x="1064" y="642" font-size="12" fill="#16242e">2 usagers</text>
+  <line x1="948" y1="664" x2="1240" y2="664" stroke="#d4dee5"/>
+  <text x="948" y="688" font-size="13" font-weight="650" fill="#16242e">Cibles fixées par l'établissement</text>
+  <text x="948" y="708" font-size="12" fill="#4d626f">Version en vigueur depuis le 2026-10-01</text>
+  <rect x="948" y="724" width="180" height="44" rx="8" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1038.0" y="751.0" font-size="14" font-weight="650" text-anchor="middle" fill="#0d6270">Déclarer une cible</text>
+  <text x="1240" y="751" font-size="13" font-weight="650" text-anchor="end" fill="#0d6270" text-decoration="underline">Vues (3)</text>
+  <circle cx="1268" cy="484" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1264.5" y="488" font-size="12" font-weight="650" fill="#0d6270">7</text>
+</svg>
