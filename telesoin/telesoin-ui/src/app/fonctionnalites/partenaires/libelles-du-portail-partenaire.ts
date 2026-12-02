@@ -5,6 +5,7 @@
  * l'annoncent en français.
  */
 export const LIBELLES_DU_PORTAIL_PARTENAIRE = {
+  'ecran.portail-partenaire.echanges-avec-l-etablissement': 'Échanges avec l’établissement : les groupes où il vous a invité',
   'ecran.portail-partenaire.titre': 'Portail partenaire',
   'ecran.portail-partenaire.titre-du-partenaire': 'Portail partenaire — {{partenaire}}',
   'ecran.portail-partenaire.precision':

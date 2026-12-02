@@ -847,6 +847,20 @@ const declarees: Routes = [
       import('./fonctionnalites/organisation/organisation').then((module) => module.Organisation),
   },
   {
+    // Addenda 1, Q35 (ADR-0182; maquette E16) : échanges entre intervenants et avec les partenaires admis. Le fil
+    // ouvert est dans l'adresse : un lien, une notification ou le retour du navigateur y reconduisent.
+    path: 'echanges/:fil',
+    title: 'Échanges entre intervenants — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () => import('./fonctionnalites/echanges/echanges-securises').then((module) => module.EchangesSecurises),
+  },
+  {
+    path: 'echanges',
+    title: 'Échanges entre intervenants — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () => import('./fonctionnalites/echanges/echanges-securises').then((module) => module.EchangesSecurises),
+  },
+  {
     // La messagerie est un lieu à part, et non un bloc au bas d'un dossier : c'est là qu'on va
     // pour voir ce qui attend, sans savoir d'avance de quelle personne il s'agit.
     path: 'messagerie',

@@ -47,7 +47,7 @@ export interface VueAppel {
  * <p>Ses identifiants sont éphémères et propres à la personne : le secret du relais reste au
  * serveur. C'est par lui qu'un poste dont le pare-feu n'ouvre que le 443 sortant joint l'appel.
  */
-interface AccesRelais {
+export interface AccesRelais {
   readonly adresses: readonly string[];
   readonly utilisateur: string;
   readonly motDePasse: string;
@@ -70,7 +70,7 @@ interface VueAcces {
  * ne retient les serveurs ICE annoncés par celui-ci que si le client n'en a fourni aucune liste, et
  * une liste vide l'en priverait.
  */
-function optionsDeConnexion(
+export function optionsDeConnexion(
   relais: readonly AccesRelais[] | undefined,
 ): RoomConnectOptions | undefined {
   if (!relais?.length) {

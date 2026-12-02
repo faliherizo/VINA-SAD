@@ -25,6 +25,38 @@
       ]
     },
     {
+      "surface": "WEB",
+      "chemin": "/echanges",
+      "titre": "Exchanges between care providers",
+      "pourQui": "Care worker, clinical lead, registration staff; partner staff invited to a group",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Discussions on the left — your team groups, cross-functional groups, one-to-one exchanges — and the selected thread on the right. Below 1024 px, one panel at a time: « Back to discussions » returns to the list."
+        },
+        {
+          "titre": "Writing and replying",
+          "texte": "Write in « Message », attach a file if needed (PDF, PNG, JPEG or text, 10 MiB and 5 files at most), then « Send ». « Reply » quotes the message; « Reply privately » will only be read by its author. Your own message can be edited (versions are kept) or deleted (its place remains, « deleted by … »)."
+        },
+        {
+          "titre": "Reacting and following up",
+          "texte": "Four reactions: « Got it », « Done », « Thanks », « Looking into it »; yours is shown as pressed. Under your messages, « Sent to …, received by …, read by … » tells where they stand."
+        },
+        {
+          "titre": "Groups and one-to-one threads",
+          "texte": "Your team group follows the organization: nothing to enter. Clinical leads create a cross-functional group (« New group ») and moderate it: « Manage the group » to invite a colleague or, as a member, the account of an active partner, appoint a moderator, remove someone, archive. « Write to a colleague » opens your one-to-one thread, always the same one."
+        },
+        {
+          "titre": "Calling",
+          "texte": "« Call (voice) » or « Call (video) » rings the other people in the thread; « Join the call », « Let it ring », « Leave the call ». The last one to leave ends the call; if nobody answers within two minutes, it is missed. Nothing is recorded."
+        },
+        {
+          "titre": "Rules",
+          "texte": "A thread you do not take part in cannot be found. Nothing leaves by email or text message; every action is logged, never the text. A file is scanned by the antivirus before being kept, encrypted, and is not added to the record: adding it remains a record action."
+        }
+      ]
+    },
+    {
       "surface": "MOBILE",
       "chemin": "messages",
       "titre": "Messages",
@@ -53,6 +85,10 @@
     {
       "question": "Are calls recorded?",
       "reponse": "Never. It is not a setting that could be turned on: the access token to the media server does not grant that permission, and no recording component is deployed."
+    },
+    {
+      "question": "Can a partner read our team exchanges?",
+      "reponse": "No. An account linked to an active partner only joins a cross-functional group a moderator invites it to, as a member; it sees neither team groups, one-to-one threads nor the directory. If its link is removed, it loses access at its next read."
     }
   ]
 }
