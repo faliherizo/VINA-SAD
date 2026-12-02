@@ -77,4 +77,5 @@ export const LIBELLES_PANNEAU_INTERPRETATION = {
   'ecran.panneau-interpretation.tache-ouverte': 'Tâche ouverte : « {{tache}} ».',
   'ecran.panneau-interpretation.tache-deja-ouverte': 'Tâche déjà ouverte.',
   'ecran.panneau-interpretation.tache-ouverte-2': 'Tâche ouverte.',
+  'ecran.panneau-interpretation.motif-de-la-revue': 'Motif',
 } as const;
