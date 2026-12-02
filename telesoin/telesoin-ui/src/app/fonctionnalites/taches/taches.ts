@@ -31,6 +31,7 @@ import { LIBELLES_SERVICE_TACHES } from './libelles-service-taches';
 import { LIBELLES_SAISIE_D_OUVERTURE } from './libelles-saisie-d-ouverture';
 import { LIBELLES_SAISIE_DE_REALISATION } from './libelles-saisie-de-realisation';
 import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
+import { ChampDeSaisie, SaisieDansLeFlux, ValeursSaisies } from '../../partage/saisie-dans-le-flux';
 
 /**
  * File des tâches de suivi — section 8 de l'avis (lot G).
@@ -48,7 +49,7 @@ import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
 @Component({
   selector: 'ts-taches',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AnnonceDuRefus, SelecteurUsager, TuileIndicateur, ChargeurProgressif, DateRegionale, RouterLink, Dialogue],
+  imports: [AnnonceDuRefus, SelecteurUsager, TuileIndicateur, ChargeurProgressif, DateRegionale, RouterLink, Dialogue, SaisieDansLeFlux],
   template: `
     <section class="entete">
       <div>
@@ -307,13 +308,18 @@ import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
                       -->
                       @for (transition of tache.transitions; track transition.code) {
                         <button
+                          #declencheurTransition
                           type="button"
                           class="ts-bouton ts-bouton--compact"
                           [attr.aria-controls]="transition.realisationExigee ? 'realisation-tache' : null"
                           [attr.aria-expanded]="
-                            transition.realisationExigee ? estEnCoursDAchevement(tache) : null
+                            transition.realisationExigee
+                              ? estEnCoursDAchevement(tache)
+                              : transition.motifExige
+                                ? motifDemandePour(tache)?.code === transition.code
+                                : null
                           "
-                          (click)="transiter(tache, transition)"
+                          (click)="transiter(tache, transition, declencheurTransition)"
                         >
                           {{ transition.libelle
                           }}{{ transition.motifExige || transition.realisationExigee ? '…' : ''
@@ -339,6 +345,7 @@ import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
                         type="button"
                         class="ts-bouton ts-bouton--compact"
                         aria-haspopup="dialog"
+                        [id]="'historique-' + tache.identifiant"
                         (click)="ouvrirLHistorique(tache)"
                       >
                         {{ t('ecran.taches.historique') }}<span class="ts-lecteur-ecran"> — {{ tache.libelle }}</span>
@@ -360,6 +367,24 @@ import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
                       }
                     </td>
                   </tr>
+                  <!-- Le motif d'une transition se saisit sous la ligne de la tâche, dans le flux (ADR-0146). -->
+                  @if (motifDemandePour(tache); as transition) {
+                    <tr class="saisie-du-motif">
+                      <td colspan="7">
+                        <ts-saisie-dans-le-flux
+                          [identifiant]="'motif-' + tache.identifiant"
+                          [titre]="t('ecran.taches.transition-de-la-tache', { transition: transition.libelle, tache: tache.libelle })"
+                          [champs]="champsDuMotif()"
+                          [confirmer]="transition.libelle"
+                          [enCours]="envoiDuMotif()"
+                          [origine]="origineDuMotif"
+                          [repli]="'#historique-' + tache.identifiant"
+                          (confirme)="transiterAvecMotif(tache, transition, $event)"
+                          (annule)="motifDemande.set(null)"
+                        />
+                      </td>
+                    </tr>
+                  }
                 }
               </tbody>
             </table>
@@ -630,6 +655,17 @@ import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
       contain: paint;
       min-width: 0;
       max-width: 100%;
+      container-type: inline-size;
+    }
+
+    /*
+     * La saisie ouverte sous une ligne reste dans la partie visible du tableau qui défile : sur téléphone, le
+     * tableau est plus large que l'écran, et le champ s'étendait sous le bord, son anneau de focus rogné.
+     */
+    .saisie-du-motif ts-saisie-dans-le-flux {
+      position: sticky;
+      left: var(--ts-espace-3);
+      max-width: calc(100cqi - 2 * var(--ts-espace-3));
     }
 
     table {
@@ -1027,11 +1063,25 @@ export class Taches implements OnInit {
     }
   }
 
+  /** La transition à motif en attente de son motif, et la tâche qu'elle touche; une seule à la fois. */
+  protected readonly motifDemande = signal<{ tache: string; transition: VueTransition } | null>(null);
+  protected readonly envoiDuMotif = signal(false);
+  protected origineDuMotif: HTMLElement | null = null;
+
+  protected readonly champsDuMotif = computed<readonly ChampDeSaisie[]>(() => [
+    { nom: 'motif', libelle: this.t('ecran.taches.motif-obligatoire'), nature: 'zone', obligatoire: true, mentionIncluse: true, longueurMax: 1000 },
+  ]);
+
+  protected motifDemandePour(tache: VueTache): VueTransition | null {
+    const demande = this.motifDemande();
+    return demande?.tache === tache.identifiant ? demande.transition : null;
+  }
+
   /**
    * Une transition qui achève la tâche ouvre d'abord la saisie de sa réalisation (Devis 5.7) ; une
-   * transition à motif le demande ; sans motif, elle n'est pas envoyée.
+   * transition à motif ouvre son motif sous la ligne ; sans motif, elle n'est pas envoyée.
    */
-  protected async transiter(tache: VueTache, transition: VueTransition): Promise<void> {
+  protected async transiter(tache: VueTache, transition: VueTransition, declencheur?: HTMLElement): Promise<void> {
     if (transition.realisationExigee) {
       this.ouvrirLAchevement(tache, transition);
       return;
@@ -1040,9 +1090,18 @@ export class Taches implements OnInit {
       await this.service.transiter(tache.identifiant, transition);
       return;
     }
-    const motif = window.prompt(`${this.t('ecran.taches.motif-requis', { transition: transition.libelle })}\n« ${tache.libelle} »`, '');
-    if (motif && motif.trim()) {
-      await this.service.transiter(tache.identifiant, transition, motif.trim());
+    const dejaOuvert = this.motifDemandePour(tache)?.code === transition.code;
+    this.origineDuMotif = declencheur ?? null;
+    this.motifDemande.set(dejaOuvert ? null : { tache: tache.identifiant, transition });
+  }
+
+  /** Accepté, le motif se referme; refusé, il reste ouvert avec sa saisie, le refus étant dit par le service. */
+  protected async transiterAvecMotif(tache: VueTache, transition: VueTransition, saisie: ValeursSaisies): Promise<void> {
+    this.envoiDuMotif.set(true);
+    const fait = await this.service.transiter(tache.identifiant, transition, saisie['motif']);
+    this.envoiDuMotif.set(false);
+    if (fait) {
+      this.motifDemande.set(null);
     }
   }
 

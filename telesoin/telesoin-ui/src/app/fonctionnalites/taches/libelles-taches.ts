@@ -75,5 +75,5 @@ export const LIBELLES_TACHES = {
   'ecran.taches.duree-reelle-min': '— durée réelle : {{dureeEnMinutes}} min',
   'ecran.taches.constat': 'Constat : {{constat}}',
   'ecran.taches.l-equipe': 'l’équipe',
-  'ecran.taches.motif-requis': '{{transition}} — motif requis.',
+  'ecran.taches.transition-de-la-tache': '{{transition}} — « {{tache}} »',
 } as const;

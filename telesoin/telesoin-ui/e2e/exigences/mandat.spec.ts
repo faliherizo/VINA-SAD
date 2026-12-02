@@ -327,8 +327,17 @@ test.describe('Exigences MANDAT', () => {
 
     const ligne = page.getByRole('row').filter({ hasText: tache.libelle });
     await expect(ligne).toContainText(tache.libelleEtat);
-    page.once('dialog', (dialogue) => void dialogue.accept('Doublon d’une autre demande'));
+    // Le motif se saisit sous la ligne, dans le flux (ADR-0146) : plus de fenêtre du navigateur.
     await ligne.getByRole('button', { name: /^Écarter…/ }).click();
+    const saisie = page.locator('tr.saisie-du-motif');
+    const motif = saisie.getByLabel('Motif (obligatoire)');
+    await expect(motif).toBeFocused();
+    await saisie.getByRole('button', { name: 'Écarter', exact: true }).click();
+    await expect(saisie.getByText('Ce champ est obligatoire : écrivez-y une réponse avant de confirmer.')).toBeVisible();
+    await verifierLAccessibilite(page, 'DYN-08 — motif de transition manquant');
+    await motif.fill('Doublon d’une autre demande');
+    await saisie.getByRole('button', { name: 'Écarter', exact: true }).click();
+    await expect(saisie).toHaveCount(0);
     await ligne.getByRole('button', { name: /^Soumettre au médecin/ }).click();
     await expect.poll(() => envois).toEqual([
       `/api/taches/${tache.identifiant}/transitions/ECARTER {"motif":"Doublon d’une autre demande"}`,

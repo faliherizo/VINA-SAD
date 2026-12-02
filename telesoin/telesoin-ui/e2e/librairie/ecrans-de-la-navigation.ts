@@ -730,6 +730,19 @@ export const ECRANS: readonly Ecran[] = [
     rangees: [{ conteneur: '.attribution__forme', enfants: '.ts-champ, .ts-bouton' }],
   },
   {
+    // Le motif d'une transition s'ouvre sous la ligne de la tâche, dans le tableau (ADR-0146).
+    nom: 'Tâches — motif d’une transition',
+    compte: 'intervenant' as const,
+    chemin: '/taches',
+    pret: '.barre-outils',
+    api: { taches: tachesAReassigner },
+    ouvrir: async (page) => {
+      await page.getByRole('button', { name: /^Annuler…/ }).first().click();
+      await expect(page.locator('tr.saisie-du-motif textarea')).toBeFocused();
+    },
+    rangees: [{ conteneur: '.saisie__actions', enfants: '.ts-bouton' }],
+  },
+  {
     nom: 'Tâches — dialogue de réassignation',
     compte: 'intervenant' as const,
     chemin: '/taches',
