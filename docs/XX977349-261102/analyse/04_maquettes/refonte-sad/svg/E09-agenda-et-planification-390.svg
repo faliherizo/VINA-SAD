@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="390" height="844" viewBox="0 0 390 844" role="img" aria-labelledby="titre desc" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+  <title id="titre">E09 — Agenda, vue Jour de l'intervenante (téléphone, 390 px)</title>
+  <desc id="desc">Barre compacte avec bouton Menu, recherche et compte; titre Agenda; liste déroulante « Section » au lieu des onglets; choix Jour ou Semaine et agenda de « Moi »; navigation de jour; interventions du jour en fiches empilées, chacune avec ses consignes et les boutons « Service rendu » et « Autres actions ».</desc>
+  <rect width="390" height="844" fill="#f5f7f9"/>
+  <rect x="0" y="0" width="390" height="56" rx="0" fill="#ffffff" stroke="#d4dee5"/>
+  <rect x="16" y="6" width="84" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="58.0" y="33.0" font-size="14" font-weight="650" text-anchor="middle" fill="#16242e">☰ Menu</text>
+  <text x="112" y="34" font-size="16" font-weight="650" fill="#0d6270">TÉLÉSOIN</text>
+  <rect x="282" y="6" width="44" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <circle cx="301" cy="25" r="7" fill="none" stroke="#16242e" stroke-width="2"/>
+  <line x1="306" y1="30" x2="312" y2="36" stroke="#16242e" stroke-width="2"/>
+  <rect x="334" y="6" width="44" height="44" rx="22" fill="#dceef1" stroke="#0d6270"/>
+  <text x="356" y="33" font-size="13" font-weight="650" text-anchor="middle" fill="#094c57">JT</text>
+  <circle cx="8" cy="28" r="7" fill="#ffffff" stroke="#0d6270"/>
+  <text x="4.5" y="32" font-size="12" font-weight="650" fill="#0d6270">1</text>
+  <text x="16" y="84" font-size="13" fill="#4d626f">Agenda et tournées</text>
+  <text x="16" y="114" font-size="22" font-weight="650" fill="#16242e">Agenda</text>
+  <text x="16" y="136" font-size="12" fill="#4d626f">Section</text>
+  <rect x="16" y="142" width="358" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="28" y="169" font-size="14" fill="#16242e">Agenda  ▾</text>
+  <circle cx="8" cy="166" r="7" fill="#ffffff" stroke="#0d6270"/>
+  <text x="4.5" y="170" font-size="12" font-weight="650" fill="#0d6270">2</text>
+  <rect x="16" y="196" width="72" height="44" rx="8" fill="#dceef1" stroke="#0d6270"/>
+  <text x="52" y="223" font-size="14" font-weight="650" text-anchor="middle" fill="#094c57">Jour</text>
+  <rect x="88" y="196" width="96" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="136" y="223" font-size="14" text-anchor="middle" fill="#16242e">Semaine</text>
+  <rect x="200" y="196" width="174" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="212" y="223" font-size="14" fill="#16242e">Agenda de : Moi  ▾</text>
+  <rect x="16" y="252" width="44" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="38.0" y="279.0" font-size="14" font-weight="650" text-anchor="middle" fill="#16242e">‹</text>
+  <text x="195" y="280" font-size="15" font-weight="650" text-anchor="middle" fill="#16242e">Mardi 1er décembre</text>
+  <rect x="330" y="252" width="44" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="352.0" y="279.0" font-size="14" font-weight="650" text-anchor="middle" fill="#16242e">›</text>
+  <circle cx="8" cy="274" r="7" fill="#ffffff" stroke="#0d6270"/>
+  <text x="4.5" y="278" font-size="12" font-weight="650" fill="#0d6270">3</text>
+  <text x="16" y="320" font-size="13" fill="#4d626f">5 interventions · 1 avis à lire</text>
+  <text x="374" y="320" font-size="13" font-weight="650" text-anchor="end" fill="#0d6270" text-decoration="underline">Lire</text>
+  <rect x="16" y="332" width="358" height="172" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="32" y="358" font-size="14" font-weight="650" fill="#16242e">08:30–09:15 · Visite à domicile</text>
+  <text x="32" y="380" font-size="14" fill="#16242e">Louise Tremblay · Soins de plaie</text>
+  <text x="32" y="400" font-size="13" fill="#4d626f">12 rue des Érables, Gaspé</text>
+  <rect x="32" y="412" width="176" height="24" rx="6" fill="#fdf1dc" stroke="#8a5a00"/>
+  <text x="42" y="429" font-size="12" font-weight="650" fill="#8a5a00">⚠ Consigne : visite à deux</text>
+  <rect x="32" y="446" width="160" height="44" rx="8" fill="#0d6270"/>
+  <text x="112.0" y="473.0" font-size="14" font-weight="650" text-anchor="middle" fill="#ffffff">Service rendu</text>
+  <rect x="200" y="446" width="158" height="44" rx="8" fill="#ffffff" stroke="#0d6270"/>
+  <text x="279.0" y="473.0" font-size="14" font-weight="650" text-anchor="middle" fill="#0d6270">Autres actions ▾</text>
+  <circle cx="8" cy="360" r="7" fill="#ffffff" stroke="#0d6270"/>
+  <text x="4.5" y="364" font-size="12" font-weight="650" fill="#0d6270">4</text>
+  <rect x="16" y="516" width="358" height="140" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="32" y="542" font-size="14" font-weight="650" fill="#16242e">09:45–10:30 · Visite à domicile</text>
+  <text x="32" y="564" font-size="14" fill="#16242e">Gérard Lévesque · Suivi infirmier</text>
+  <text x="32" y="584" font-size="13" fill="#4d626f">48 boul. de Gaspé, Gaspé</text>
+  <rect x="32" y="598" width="160" height="44" rx="8" fill="#0d6270"/>
+  <text x="112.0" y="625.0" font-size="14" font-weight="650" text-anchor="middle" fill="#ffffff">Service rendu</text>
+  <rect x="200" y="598" width="158" height="44" rx="8" fill="#ffffff" stroke="#0d6270"/>
+  <text x="279.0" y="625.0" font-size="14" font-weight="650" text-anchor="middle" fill="#0d6270">Autres actions ▾</text>
+  <rect x="16" y="668" width="358" height="140" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="32" y="694" font-size="14" font-weight="650" fill="#16242e">13:00–13:45 · Téléconsultation</text>
+  <text x="32" y="716" font-size="14" fill="#16242e">Jeannine Huard · Suivi de médication</text>
+  <text x="32" y="736" font-size="13" fill="#4d626f">À distance (vidéo)</text>
+  <rect x="32" y="750" width="160" height="44" rx="8" fill="#0d6270"/>
+  <text x="112.0" y="777.0" font-size="14" font-weight="650" text-anchor="middle" fill="#ffffff">Service rendu</text>
+  <rect x="200" y="750" width="158" height="44" rx="8" fill="#ffffff" stroke="#0d6270"/>
+  <text x="279.0" y="777.0" font-size="14" font-weight="650" text-anchor="middle" fill="#0d6270">Autres actions ▾</text>
+</svg>

@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="390" height="844" viewBox="0 0 390 844" role="img" aria-labelledby="titre desc" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+  <title id="titre">E13 — Portail partenaire, accueil (téléphone, 390 px)</title>
+  <desc id="desc">Barre compacte sans recherche d'usager; titre Accueil du portail; liste déroulante « Section »; avis, les actions requises d'abord, chacun avec son bouton pleine largeur; demande orientée avec Accepter, Refuser et Commenter.</desc>
+  <rect width="390" height="844" fill="#f5f7f9"/>
+  <rect x="0" y="0" width="390" height="56" rx="0" fill="#ffffff" stroke="#d4dee5"/>
+  <rect x="16" y="6" width="84" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="58.0" y="33.0" font-size="14" font-weight="650" text-anchor="middle" fill="#16242e">☰ Menu</text>
+  <text x="112" y="34" font-size="16" font-weight="650" fill="#0d6270">TÉLÉSOIN</text>
+  <rect x="334" y="6" width="44" height="44" rx="22" fill="#dceef1" stroke="#0d6270"/>
+  <text x="356" y="33" font-size="13" font-weight="650" text-anchor="middle" fill="#094c57">ML</text>
+  <circle cx="8" cy="28" r="7" fill="#ffffff" stroke="#0d6270"/>
+  <text x="4.5" y="32" font-size="12" font-weight="650" fill="#0d6270">1</text>
+  <text x="16" y="84" font-size="13" fill="#4d626f">Portail partenaire · EÉSAD de la Côte</text>
+  <text x="16" y="114" font-size="22" font-weight="650" fill="#16242e">Accueil du portail</text>
+  <text x="16" y="136" font-size="12" fill="#4d626f">Section</text>
+  <rect x="16" y="142" width="358" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="28" y="169" font-size="14" fill="#16242e">Accueil du portail  ▾</text>
+  <circle cx="8" cy="166" r="7" fill="#ffffff" stroke="#0d6270"/>
+  <text x="4.5" y="170" font-size="12" font-weight="650" fill="#0d6270">2</text>
+  <rect x="16" y="200" width="358" height="300" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="32" y="226" font-size="17" font-weight="650" fill="#16242e">Avis (3)</text>
+  <rect x="32" y="240" width="124" height="24" rx="12" fill="#fceadf" stroke="#a8420b"/>
+  <text x="42" y="257" font-size="12" font-weight="650" fill="#a8420b">Action requise</text>
+  <text x="32" y="286" font-size="14" fill="#16242e">Nouvelle demande orientée :</text>
+  <text x="32" y="306" font-size="14" fill="#16242e">aide à l'hygiène — échéance 4 déc.</text>
+  <rect x="32" y="316" width="326" height="44" rx="8" fill="#ffffff" stroke="#0d6270"/>
+  <text x="195.0" y="343.0" font-size="14" font-weight="650" text-anchor="middle" fill="#0d6270">Voir la demande</text>
+  <rect x="32" y="376" width="124" height="24" rx="12" fill="#fceadf" stroke="#a8420b"/>
+  <text x="42" y="393" font-size="12" font-weight="650" fill="#a8420b">Action requise</text>
+  <text x="32" y="422" font-size="14" fill="#16242e">Visite du 30 nov. à 09:00 à confirmer</text>
+  <rect x="32" y="436" width="326" height="44" rx="8" fill="#0d6270"/>
+  <text x="195.0" y="463.0" font-size="14" font-weight="650" text-anchor="middle" fill="#ffffff">Confirmer la visite</text>
+  <circle cx="8" cy="226" r="7" fill="#ffffff" stroke="#0d6270"/>
+  <text x="4.5" y="230" font-size="12" font-weight="650" fill="#0d6270">3</text>
+  <rect x="16" y="516" width="358" height="296" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="32" y="542" font-size="15" font-weight="650" fill="#16242e">Demande orientée vers vous</text>
+  <text x="32" y="568" font-size="15" font-weight="650" fill="#16242e">Rita Cloutier · aide à l'hygiène</text>
+  <text x="32" y="592" font-size="13" fill="#16242e">Objet : bain assisté deux fois par semaine</text>
+  <text x="32" y="612" font-size="13" fill="#16242e">Motif : perte d'autonomie</text>
+  <text x="32" y="632" font-size="13" fill="#4d626f">Échéance : 2026-12-04</text>
+  <rect x="32" y="648" width="159" height="44" rx="8" fill="#0d6270"/>
+  <text x="111.5" y="675.0" font-size="14" font-weight="650" text-anchor="middle" fill="#ffffff">Accepter</text>
+  <rect x="199" y="648" width="159" height="44" rx="8" fill="#ffffff" stroke="#a3162a"/>
+  <text x="278.5" y="675.0" font-size="14" font-weight="650" text-anchor="middle" fill="#a3162a">Refuser</text>
+  <rect x="32" y="700" width="326" height="44" rx="8" fill="#ffffff" stroke="#0d6270"/>
+  <text x="195.0" y="727.0" font-size="14" font-weight="650" text-anchor="middle" fill="#0d6270">Commenter la demande</text>
+  <text x="32" y="790" font-size="13" font-weight="650" fill="#0d6270" text-decoration="underline">Voir mes 12 mandats</text>
+  <circle cx="8" cy="542" r="7" fill="#ffffff" stroke="#0d6270"/>
+  <text x="4.5" y="546" font-size="12" font-weight="650" fill="#0d6270">4</text>
+</svg>

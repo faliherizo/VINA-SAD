@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1280 800" role="img" aria-labelledby="titre desc" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+  <title id="titre">E13 — Portail partenaire, accueil (portable, 1280 px)</title>
+  <desc id="desc">Barre du portail sans recherche d'usager; rail propre au partenaire, « Accueil du portail » actif; avis, les actions requises d'abord, chacun avec son bouton; demande orientée avec Accepter, Refuser et Commenter; mandats en cours avec Écrire à l'établissement et Signaler un écart; visites à confirmer, l'état écrit en toutes lettres; plan partagé en lecture seule.</desc>
+  <rect width="1280" height="800" fill="#f5f7f9"/>
+  <rect x="0" y="0" width="1280" height="56" rx="0" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="24" y="34" font-size="17" font-weight="650" fill="#0d6270">VINA TÉLÉSOIN</text>
+  <text x="168" y="34" font-size="14" fill="#4d626f">Portail partenaire · EÉSAD de la Côte</text>
+  <text x="1046" y="34" font-size="14" fill="#16242e">EN</text>
+  <rect x="1090" y="6" width="166" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="1104" y="33" font-size="14" fill="#16242e">Marie Leblanc ▾</text>
+  <circle cx="1268" cy="28" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1264.5" y="32" font-size="12" font-weight="650" fill="#0d6270">1</text>
+  <rect x="0" y="56" width="232" height="744" rx="0" fill="#ffffff" stroke="#d4dee5"/>
+  <rect x="12" y="72" width="208" height="44" rx="8" fill="#dceef1"/>
+  <rect x="12" y="72" width="4" height="44" rx="0" fill="#0d6270"/>
+  <text x="24" y="100" font-size="15" font-weight="650" fill="#094c57">Accueil du portail</text>
+  <text x="24" y="148" font-size="15" fill="#16242e">Demandes orientées</text>
+  <text x="24" y="196" font-size="15" fill="#16242e">Mes mandats</text>
+  <text x="24" y="244" font-size="15" fill="#16242e">Visites à confirmer</text>
+  <text x="24" y="292" font-size="15" fill="#16242e">Plans partagés</text>
+  <text x="24" y="340" font-size="15" fill="#16242e">Mes disponibilités</text>
+  <circle cx="244" cy="100" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="240.5" y="104" font-size="12" font-weight="650" fill="#0d6270">2</text>
+  <text x="256" y="84" font-size="13" fill="#4d626f">Portail partenaire  ›  Accueil</text>
+  <text x="256" y="120" font-size="24" font-weight="650" fill="#16242e">Accueil du portail</text>
+  <text x="256" y="148" font-size="13" fill="#4d626f">Vous voyez ce que les règles du type EÉSAD vous ouvrent, et seulement pour vos mandats.</text>
+  <rect x="256" y="164" width="1000" height="200" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="272" y="192" font-size="17" font-weight="650" fill="#16242e">Avis — les actions requises d'abord</text>
+  <rect x="272" y="214" width="124" height="24" rx="12" fill="#fceadf" stroke="#a8420b"/>
+  <text x="282" y="231" font-size="12" font-weight="650" fill="#a8420b">Action requise</text>
+  <text x="410" y="231" font-size="14" fill="#16242e">Nouvelle demande orientée : aide à l'hygiène — échéance 2026-12-04</text>
+  <rect x="1056" y="206" width="184" height="44" rx="8" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1148.0" y="233.0" font-size="14" font-weight="650" text-anchor="middle" fill="#0d6270">Voir la demande</text>
+  <rect x="272" y="266" width="124" height="24" rx="12" fill="#fceadf" stroke="#a8420b"/>
+  <text x="282" y="283" font-size="12" font-weight="650" fill="#a8420b">Action requise</text>
+  <text x="410" y="283" font-size="14" fill="#16242e">Visite du 30 nov. à 09:00 à confirmer (G. Lévesque)</text>
+  <rect x="1056" y="258" width="184" height="44" rx="8" fill="#0d6270"/>
+  <text x="1148.0" y="285.0" font-size="14" font-weight="650" text-anchor="middle" fill="#ffffff">Confirmer la visite</text>
+  <rect x="272" y="318" width="101" height="24" rx="12" fill="#eef2f5"/>
+  <text x="282" y="335" font-size="12" font-weight="650" fill="#4d626f">Information</text>
+  <text x="410" y="335" font-size="14" fill="#16242e">Message de l'établissement sur le mandat de G. Lévesque</text>
+  <rect x="1056" y="310" width="184" height="44" rx="8" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1148.0" y="337.0" font-size="14" font-weight="650" text-anchor="middle" fill="#0d6270">Lire le message</text>
+  <circle cx="1268" cy="190" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1264.5" y="194" font-size="12" font-weight="650" fill="#0d6270">3</text>
+  <rect x="256" y="380" width="492" height="200" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="272" y="406" font-size="15" font-weight="650" fill="#16242e">Demandes orientées vers vous (1)</text>
+  <text x="272" y="432" font-size="17" font-weight="650" fill="#16242e">Rita Cloutier · aide à l'hygiène</text>
+  <text x="272" y="456" font-size="13" fill="#16242e">Objet : bain assisté deux fois par semaine</text>
+  <text x="272" y="476" font-size="13" fill="#16242e">Motif de l'orientation : perte d'autonomie</text>
+  <text x="272" y="496" font-size="13" fill="#16242e">Orientée le 2026-11-30 · échéance 2026-12-04</text>
+  <rect x="272" y="520" width="120" height="44" rx="8" fill="#0d6270"/>
+  <text x="332.0" y="547.0" font-size="14" font-weight="650" text-anchor="middle" fill="#ffffff">Accepter</text>
+  <rect x="400" y="520" width="112" height="44" rx="8" fill="#ffffff" stroke="#a3162a"/>
+  <text x="456.0" y="547.0" font-size="14" font-weight="650" text-anchor="middle" fill="#a3162a">Refuser</text>
+  <rect x="520" y="520" width="130" height="44" rx="8" fill="#ffffff" stroke="#0d6270"/>
+  <text x="585.0" y="547.0" font-size="14" font-weight="650" text-anchor="middle" fill="#0d6270">Commenter</text>
+  <circle cx="244" cy="404" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="240.5" y="408" font-size="12" font-weight="650" fill="#0d6270">4</text>
+  <rect x="256" y="596" width="492" height="192" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="272" y="622" font-size="15" font-weight="650" fill="#16242e">Mes mandats (12 en cours)</text>
+  <text x="272" y="648" font-size="13" fill="#16242e">G. Lévesque · aide à l'hygiène · SAD Gaspé-Nord</text>
+  <rect x="652" y="632" width="79" height="24" rx="12" fill="#dff1ea" stroke="#14634a"/>
+  <text x="662" y="649" font-size="12" font-weight="650" fill="#14634a">En cours</text>
+  <text x="272" y="670" font-size="13" fill="#4d626f">Échanges : 3 messages · signalements : aucun</text>
+  <rect x="272" y="684" width="236" height="44" rx="8" fill="#ffffff" stroke="#0d6270"/>
+  <text x="390.0" y="711.0" font-size="14" font-weight="650" text-anchor="middle" fill="#0d6270">Écrire à l'établissement</text>
+  <rect x="516" y="684" width="176" height="44" rx="8" fill="#ffffff" stroke="#0d6270"/>
+  <text x="604.0" y="711.0" font-size="14" font-weight="650" text-anchor="middle" fill="#0d6270">Signaler un écart</text>
+  <text x="272" y="766" font-size="13" font-weight="650" fill="#0d6270" text-decoration="underline">Voir mes 12 mandats</text>
+  <circle cx="244" cy="620" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="240.5" y="624" font-size="12" font-weight="650" fill="#0d6270">5</text>
+  <rect x="764" y="380" width="492" height="268" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="780" y="406" font-size="15" font-weight="650" fill="#16242e">Visites de vos mandats (31 derniers jours)</text>
+  <text x="780" y="430" font-size="12" font-weight="650" fill="#4d626f">Visite</text>
+  <text x="910" y="430" font-size="12" font-weight="650" fill="#4d626f">Usager</text>
+  <text x="1026" y="430" font-size="12" font-weight="650" fill="#4d626f">État</text>
+  <line x1="780" y1="438" x2="1240" y2="438" stroke="#7b8c99"/>
+  <text x="780" y="471" font-size="13" fill="#16242e">30 nov. · 09:00</text>
+  <text x="910" y="471" font-size="13" fill="#16242e">G. Lévesque</text>
+  <rect x="1026" y="454" width="101" height="24" rx="12" fill="#fdf1dc" stroke="#8a5a00"/>
+  <text x="1036" y="471" font-size="12" font-weight="650" fill="#8a5a00">À confirmer</text>
+  <rect x="1132" y="444" width="108" height="44" rx="8" fill="#0d6270"/>
+  <text x="1186.0" y="471.0" font-size="14" font-weight="650" text-anchor="middle" fill="#ffffff">Confirmer</text>
+  <text x="780" y="521" font-size="13" fill="#16242e">28 nov. · 09:00</text>
+  <text x="910" y="521" font-size="13" fill="#16242e">G. Lévesque</text>
+  <rect x="1026" y="504" width="86" height="24" rx="12" fill="#dff1ea" stroke="#14634a"/>
+  <text x="1036" y="521" font-size="12" font-weight="650" fill="#14634a">Confirmée</text>
+  <text x="1240" y="521" font-size="13" font-weight="650" text-anchor="end" fill="#0d6270" text-decoration="underline">Voir</text>
+  <text x="780" y="571" font-size="13" fill="#16242e">27 nov. · 13:00</text>
+  <text x="910" y="571" font-size="13" fill="#16242e">R. Huard</text>
+  <rect x="1026" y="554" width="86" height="24" rx="12" fill="#dff1ea" stroke="#14634a"/>
+  <text x="1036" y="571" font-size="12" font-weight="650" fill="#14634a">Confirmée</text>
+  <text x="1240" y="571" font-size="13" font-weight="650" text-anchor="end" fill="#0d6270" text-decoration="underline">Voir</text>
+  <text x="780" y="621" font-size="13" fill="#16242e">26 nov. · 10:00</text>
+  <text x="910" y="621" font-size="13" fill="#16242e">A. Poirier</text>
+  <rect x="1026" y="604" width="86" height="24" rx="12" fill="#dff1ea" stroke="#14634a"/>
+  <text x="1036" y="621" font-size="12" font-weight="650" fill="#14634a">Confirmée</text>
+  <text x="1240" y="621" font-size="13" font-weight="650" text-anchor="end" fill="#0d6270" text-decoration="underline">Voir</text>
+  <circle cx="1268" cy="404" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1264.5" y="408" font-size="12" font-weight="650" fill="#0d6270">6</text>
+  <rect x="764" y="660" width="492" height="128" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="780" y="684" font-size="15" font-weight="650" fill="#16242e">Plans partagés, en lecture seule (1)</text>
+  <text x="780" y="706" font-size="13" fill="#16242e">PSI — maintien à domicile · G. Lévesque</text>
+  <text x="780" y="726" font-size="13" fill="#4d626f">Votre rôle : aide à domicile. Accès jusqu'au 2027-03-31.</text>
+  <rect x="780" y="736" width="140" height="44" rx="8" fill="#ffffff" stroke="#0d6270"/>
+  <text x="850.0" y="763.0" font-size="14" font-weight="650" text-anchor="middle" fill="#0d6270">Lire le plan</text>
+  <circle cx="1268" cy="680" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1264.5" y="684" font-size="12" font-weight="650" fill="#0d6270">7</text>
+</svg>

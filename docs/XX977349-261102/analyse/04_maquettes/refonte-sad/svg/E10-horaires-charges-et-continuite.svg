@@ -1,0 +1,176 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1280 800" role="img" aria-labelledby="titre desc" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+  <title id="titre">E10 — Horaires, charges et continuité, onglet Charges (portable, 1280 px)</title>
+  <desc id="desc">Barre supérieure; rail, « Agenda et tournées » actif; onglets de l'espace (Charges actif); filtres de période, d'équipe, de territoire et de type d'activité; tableau de la charge de travail par intervenant (planifié, réalisé, écart, taux, heures directes); tableau des charges de cas comparées à la cible, l'état écrit en toutes lettres; panneau Absences et continuité avec les gestes Remplacer, Transférer une charge et Suspendre les services, et les changements de situation à décider.</desc>
+  <rect width="1280" height="800" fill="#f5f7f9"/>
+  <rect x="0" y="0" width="1280" height="56" rx="0" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="24" y="34" font-size="17" font-weight="650" fill="#0d6270">VINA TÉLÉSOIN</text>
+  <text x="168" y="34" font-size="14" fill="#4d626f">CISSS de la Gaspésie</text>
+  <rect x="360" y="6" width="420" height="44" rx="8" fill="#eef2f5" stroke="#7b8c99"/>
+  <text x="376" y="33" font-size="14" fill="#4d626f">Rechercher un usager (nom, naissance, NAM)… Ctrl+K</text>
+  <text x="840" y="34" font-size="14" fill="#16242e">Tâches</text>
+  <rect x="888" y="20" width="22" height="18" rx="9" fill="#a8420b"/>
+  <text x="895" y="34" font-size="12" fill="#ffffff">3</text>
+  <text x="930" y="34" font-size="14" fill="#16242e">Messages</text>
+  <rect x="996" y="20" width="22" height="18" rx="9" fill="#0d6270"/>
+  <text x="1003" y="34" font-size="12" fill="#ffffff">1</text>
+  <text x="1046" y="34" font-size="14" fill="#16242e">EN</text>
+  <rect x="1090" y="6" width="166" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="1104" y="33" font-size="14" fill="#16242e">Anne Bernier ▾</text>
+  <circle cx="1268" cy="28" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1264.5" y="32" font-size="12" font-weight="650" fill="#0d6270">1</text>
+  <rect x="0" y="56" width="232" height="744" rx="0" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="24" y="100" font-size="15" fill="#16242e">Ma journée</text>
+  <text x="24" y="148" font-size="15" fill="#16242e">Demandes</text>
+  <text x="24" y="196" font-size="15" fill="#16242e">Usagers</text>
+  <rect x="12" y="216" width="208" height="44" rx="8" fill="#dceef1"/>
+  <rect x="12" y="216" width="4" height="44" rx="0" fill="#0d6270"/>
+  <text x="24" y="244" font-size="15" font-weight="650" fill="#094c57">Agenda et tournées</text>
+  <text x="24" y="292" font-size="15" fill="#16242e">Services rendus</text>
+  <text x="24" y="340" font-size="15" fill="#16242e">Partenaires</text>
+  <text x="24" y="388" font-size="15" fill="#16242e">Indicateurs</text>
+  <line x1="24" y1="408" x2="208" y2="408" stroke="#d4dee5"/>
+  <text x="24" y="440" font-size="15" fill="#4d626f">Administration</text>
+  <circle cx="244" cy="100" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="240.5" y="104" font-size="12" font-weight="650" fill="#0d6270">2</text>
+  <text x="256" y="84" font-size="13" fill="#4d626f">Agenda et tournées  ›  Charges</text>
+  <text x="256" y="120" font-size="24" font-weight="650" fill="#16242e">Charges de l'équipe SAD Gaspé-Nord</text>
+  <text x="270" y="167" font-size="14" fill="#16242e">Agenda</text>
+  <text x="350" y="167" font-size="14" fill="#16242e">Routes</text>
+  <text x="430" y="167" font-size="14" fill="#16242e">Horaires et disponibilités</text>
+  <rect x="669" y="180" width="88" height="4" rx="0" fill="#0d6270"/>
+  <text x="683" y="167" font-size="14" font-weight="650" fill="#094c57">Charges</text>
+  <text x="771" y="167" font-size="14" fill="#16242e">Continuité</text>
+  <line x1="256" y1="184" x2="1256" y2="184" stroke="#d4dee5"/>
+  <circle cx="1268" cy="162" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1264.5" y="166" font-size="12" font-weight="650" fill="#0d6270">3</text>
+  <text x="256" y="206" font-size="12" fill="#4d626f">Équipe</text>
+  <rect x="256" y="212" width="200" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="268" y="239" font-size="14" fill="#16242e">SAD Gaspé-Nord  ▾</text>
+  <text x="468" y="206" font-size="12" fill="#4d626f">Du</text>
+  <rect x="468" y="212" width="120" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="480" y="239" font-size="14" fill="#16242e">2026-11-24</text>
+  <text x="600" y="206" font-size="12" fill="#4d626f">Au</text>
+  <rect x="600" y="212" width="120" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="612" y="239" font-size="14" fill="#16242e">2026-11-30</text>
+  <text x="732" y="206" font-size="12" fill="#4d626f">Territoire de l'usager</text>
+  <rect x="732" y="212" width="204" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="744" y="239" font-size="14" fill="#16242e">Tous les territoires  ▾</text>
+  <text x="948" y="206" font-size="12" fill="#4d626f">Type d'activité</text>
+  <rect x="948" y="212" width="172" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="960" y="239" font-size="14" fill="#16242e">Tous les types  ▾</text>
+  <rect x="1132" y="212" width="124" height="44" rx="8" fill="#0d6270"/>
+  <text x="1194.0" y="239.0" font-size="14" font-weight="650" text-anchor="middle" fill="#ffffff">Afficher</text>
+  <circle cx="1268" cy="234" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1264.5" y="238" font-size="12" font-weight="650" fill="#0d6270">4</text>
+  <rect x="256" y="272" width="656" height="268" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="272" y="298" font-size="17" font-weight="650" fill="#16242e">Charge de travail, par intervenant</text>
+  <text x="272" y="326" font-size="12" font-weight="650" fill="#4d626f">Intervenant</text>
+  <text x="412" y="326" font-size="12" font-weight="650" fill="#4d626f">Planifié</text>
+  <text x="482" y="326" font-size="12" font-weight="650" fill="#4d626f">Réalisé</text>
+  <text x="552" y="326" font-size="12" font-weight="650" fill="#4d626f">Écart</text>
+  <text x="612" y="326" font-size="12" font-weight="650" fill="#4d626f">Taux</text>
+  <text x="664" y="326" font-size="12" font-weight="650" fill="#4d626f">Direct planifié</text>
+  <text x="784" y="326" font-size="12" font-weight="650" fill="#4d626f">Direct réalisé</text>
+  <line x1="272" y1="336" x2="896" y2="336" stroke="#7b8c99"/>
+  <text x="272" y="360" font-size="13" fill="#16242e">J. Tremblay (inf.)</text>
+  <text x="412" y="360" font-size="13" fill="#16242e">31 h 30</text>
+  <text x="482" y="360" font-size="13" fill="#16242e">29 h 45</text>
+  <text x="552" y="360" font-size="13" fill="#16242e">−1 h 45</text>
+  <text x="612" y="360" font-size="13" fill="#16242e">94 %</text>
+  <text x="664" y="360" font-size="13" fill="#16242e">24 h 00</text>
+  <text x="784" y="360" font-size="13" fill="#16242e">22 h 30</text>
+  <line x1="272" y1="372" x2="896" y2="372" stroke="#e6ecf0"/>
+  <text x="272" y="394" font-size="13" fill="#16242e">M. Côté (TS)</text>
+  <text x="412" y="394" font-size="13" fill="#16242e">27 h 00</text>
+  <text x="482" y="394" font-size="13" fill="#16242e">18 h 15</text>
+  <text x="552" y="394" font-size="13" fill="#16242e">−8 h 45</text>
+  <text x="612" y="394" font-size="13" fill="#16242e">68 %</text>
+  <text x="664" y="394" font-size="13" fill="#16242e">15 h 00</text>
+  <text x="784" y="394" font-size="13" fill="#16242e">9 h 30</text>
+  <line x1="272" y1="406" x2="896" y2="406" stroke="#e6ecf0"/>
+  <text x="272" y="428" font-size="13" fill="#16242e">S. Gagnon (ergo)</text>
+  <text x="412" y="428" font-size="13" fill="#16242e">24 h 00</text>
+  <text x="482" y="428" font-size="13" fill="#16242e">23 h 30</text>
+  <text x="552" y="428" font-size="13" fill="#16242e">−0 h 30</text>
+  <text x="612" y="428" font-size="13" fill="#16242e">98 %</text>
+  <text x="664" y="428" font-size="13" fill="#16242e">18 h 00</text>
+  <text x="784" y="428" font-size="13" fill="#16242e">17 h 45</text>
+  <line x1="272" y1="440" x2="896" y2="440" stroke="#e6ecf0"/>
+  <text x="272" y="462" font-size="13" fill="#16242e">N. Roy (ASSS)</text>
+  <text x="412" y="462" font-size="13" fill="#16242e">35 h 00</text>
+  <text x="482" y="462" font-size="13" fill="#16242e">34 h 15</text>
+  <text x="552" y="462" font-size="13" fill="#16242e">−0 h 45</text>
+  <text x="612" y="462" font-size="13" fill="#16242e">98 %</text>
+  <text x="664" y="462" font-size="13" fill="#16242e">30 h 00</text>
+  <text x="784" y="462" font-size="13" fill="#16242e">29 h 30</text>
+  <line x1="272" y1="474" x2="896" y2="474" stroke="#e6ecf0"/>
+  <text x="272" y="496" font-size="13" fill="#16242e">Sans intervenant</text>
+  <text x="412" y="496" font-size="13" fill="#16242e">3 h 00</text>
+  <text x="482" y="496" font-size="13" fill="#16242e">—</text>
+  <text x="552" y="496" font-size="13" fill="#16242e">—</text>
+  <text x="612" y="496" font-size="13" fill="#16242e">—</text>
+  <text x="664" y="496" font-size="13" fill="#16242e">3 h 00</text>
+  <text x="784" y="496" font-size="13" fill="#16242e">—</text>
+  <line x1="272" y1="508" x2="896" y2="508" stroke="#e6ecf0"/>
+  <text x="272" y="528" font-size="12" fill="#4d626f">Heures directes : types d'activité marqués « direct » au référentiel.</text>
+  <circle cx="244" cy="300" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="240.5" y="304" font-size="12" font-weight="650" fill="#0d6270">5</text>
+  <rect x="256" y="556" width="656" height="232" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="272" y="582" font-size="17" font-weight="650" fill="#16242e">Charges de cas au 2026-11-30, comparées à la cible</text>
+  <text x="272" y="610" font-size="12" font-weight="650" fill="#4d626f">Intervenant</text>
+  <text x="442" y="610" font-size="12" font-weight="650" fill="#4d626f">Port d'attache</text>
+  <text x="592" y="610" font-size="12" font-weight="650" fill="#4d626f">Usagers</text>
+  <text x="672" y="610" font-size="12" font-weight="650" fill="#4d626f">Cible</text>
+  <text x="742" y="610" font-size="12" font-weight="650" fill="#4d626f">État</text>
+  <line x1="272" y1="620" x2="896" y2="620" stroke="#7b8c99"/>
+  <text x="272" y="644" font-size="13" font-weight="650" fill="#16242e">J. Tremblay (inf.)</text>
+  <text x="442" y="644" font-size="13" fill="#16242e">CLSC de Gaspé</text>
+  <text x="592" y="644" font-size="13" fill="#16242e">38</text>
+  <text x="672" y="644" font-size="13" fill="#16242e">35</text>
+  <rect x="742" y="627" width="116" height="24" rx="12" fill="#fceadf" stroke="#a8420b"/>
+  <text x="752" y="644" font-size="12" font-weight="650" fill="#a8420b">Dépassée de 3</text>
+  <text x="272" y="678" font-size="13" font-weight="650" fill="#16242e">M. Côté (TS)</text>
+  <text x="442" y="678" font-size="13" fill="#16242e">CLSC de Gaspé</text>
+  <text x="592" y="678" font-size="13" fill="#16242e">29</text>
+  <text x="672" y="678" font-size="13" fill="#16242e">30</text>
+  <rect x="742" y="661" width="116" height="24" rx="12" fill="#dff1ea" stroke="#14634a"/>
+  <text x="752" y="678" font-size="12" font-weight="650" fill="#14634a">Dans la cible</text>
+  <text x="272" y="712" font-size="13" font-weight="650" fill="#16242e">S. Gagnon (ergo)</text>
+  <text x="442" y="712" font-size="13" fill="#16242e">CLSC de Percé</text>
+  <text x="592" y="712" font-size="13" fill="#16242e">22</text>
+  <text x="672" y="712" font-size="13" fill="#16242e">25</text>
+  <rect x="742" y="695" width="116" height="24" rx="12" fill="#dff1ea" stroke="#14634a"/>
+  <text x="752" y="712" font-size="12" font-weight="650" fill="#14634a">Dans la cible</text>
+  <text x="272" y="746" font-size="13" font-weight="650" fill="#16242e">N. Roy (ASSS)</text>
+  <text x="442" y="746" font-size="13" fill="#16242e">CLSC de Gaspé</text>
+  <text x="592" y="746" font-size="13" fill="#16242e">41</text>
+  <text x="672" y="746" font-size="13" fill="#16242e">—</text>
+  <rect x="742" y="729" width="94" height="24" rx="12" fill="#eef2f5"/>
+  <text x="752" y="746" font-size="12" font-weight="650" fill="#4d626f">Sans cible</text>
+  <text x="272" y="778" font-size="13" font-weight="650" fill="#0d6270" text-decoration="underline">17 usagers rattachés sans intervenant attribué</text>
+  <circle cx="244" cy="584" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="240.5" y="588" font-size="12" font-weight="650" fill="#0d6270">6</text>
+  <rect x="928" y="272" width="328" height="516" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="944" y="298" font-size="17" font-weight="650" fill="#16242e">Absences et continuité</text>
+  <text x="944" y="326" font-size="13" font-weight="650" fill="#16242e">M. Côté — maladie, 1er au 3 déc.</text>
+  <text x="944" y="346" font-size="13" font-weight="650" fill="#a8420b">7 interventions à couvrir</text>
+  <rect x="944" y="356" width="296" height="44" rx="8" fill="#0d6270"/>
+  <text x="1092.0" y="383.0" font-size="14" font-weight="650" text-anchor="middle" fill="#ffffff">Remplacer M. Côté</text>
+  <text x="944" y="428" font-size="13" font-weight="650" fill="#16242e">S. Gagnon — formation, 4 déc. (matin)</text>
+  <text x="944" y="448" font-size="13" font-weight="650" fill="#a8420b">2 interventions à couvrir</text>
+  <rect x="944" y="458" width="296" height="44" rx="8" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1092.0" y="485.0" font-size="14" font-weight="650" text-anchor="middle" fill="#0d6270">Remplacer S. Gagnon</text>
+  <line x1="944" y1="520" x2="1240" y2="520" stroke="#d4dee5"/>
+  <rect x="944" y="532" width="296" height="44" rx="8" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1092.0" y="559.0" font-size="14" font-weight="650" text-anchor="middle" fill="#0d6270">Transférer une charge</text>
+  <rect x="944" y="584" width="296" height="44" rx="8" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1092.0" y="611.0" font-size="14" font-weight="650" text-anchor="middle" fill="#0d6270">Suspendre des services</text>
+  <line x1="944" y1="644" x2="1240" y2="644" stroke="#d4dee5"/>
+  <text x="944" y="670" font-size="14" font-weight="650" fill="#16242e">Changements de situation : 2</text>
+  <text x="944" y="692" font-size="13" fill="#16242e">R. Synnott — hospitalisation, 30 nov.</text>
+  <text x="944" y="712" font-size="13" fill="#16242e">A. Poirier — retour à domicile, 1er déc.</text>
+  <text x="944" y="744" font-size="13" font-weight="650" fill="#0d6270" text-decoration="underline">Décider des changements</text>
+  <text x="944" y="770" font-size="12" fill="#4d626f">Transferts récents : 1 cette semaine</text>
+  <circle cx="1268" cy="300" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1264.5" y="304" font-size="12" font-weight="650" fill="#0d6270">7</text>
+</svg>

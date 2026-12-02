@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1280 800" role="img" aria-labelledby="titre desc" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+  <title id="titre">E15 — Administration et paramétrage, référentiels (portable, 1280 px)</title>
+  <desc id="desc">Barre supérieure; rail, « Administration » actif; navigation de l'administration en groupes repliables avec recherche d'un réglage, groupe « Listes et libellés » déplié et « Référentiels » choisi; type de référentiel; boutons Ajouter une valeur, Importer un fichier CSV et Exporter; tableau des valeurs avec code, libellé, code externe, précision exigée, état écrit et menu d'actions.</desc>
+  <rect width="1280" height="800" fill="#f5f7f9"/>
+  <rect x="0" y="0" width="1280" height="56" rx="0" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="24" y="34" font-size="17" font-weight="650" fill="#0d6270">VINA TÉLÉSOIN</text>
+  <text x="168" y="34" font-size="14" fill="#4d626f">CISSS de la Gaspésie</text>
+  <rect x="360" y="6" width="420" height="44" rx="8" fill="#eef2f5" stroke="#7b8c99"/>
+  <text x="376" y="33" font-size="14" fill="#4d626f">Rechercher un usager (nom, naissance, NAM)… Ctrl+K</text>
+  <text x="840" y="34" font-size="14" fill="#16242e">Tâches</text>
+  <rect x="888" y="20" width="22" height="18" rx="9" fill="#a8420b"/>
+  <text x="895" y="34" font-size="12" fill="#ffffff">3</text>
+  <text x="930" y="34" font-size="14" fill="#16242e">Messages</text>
+  <rect x="996" y="20" width="22" height="18" rx="9" fill="#0d6270"/>
+  <text x="1003" y="34" font-size="12" fill="#ffffff">1</text>
+  <text x="1046" y="34" font-size="14" fill="#16242e">EN</text>
+  <rect x="1090" y="6" width="166" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="1104" y="33" font-size="14" fill="#16242e">Anne Gauthier ▾</text>
+  <circle cx="1268" cy="28" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1264.5" y="32" font-size="12" font-weight="650" fill="#0d6270">1</text>
+  <rect x="0" y="56" width="232" height="744" rx="0" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="24" y="100" font-size="15" fill="#16242e">Ma journée</text>
+  <text x="24" y="148" font-size="15" fill="#16242e">Demandes</text>
+  <text x="24" y="196" font-size="15" fill="#16242e">Usagers</text>
+  <text x="24" y="244" font-size="15" fill="#16242e">Agenda et tournées</text>
+  <text x="24" y="292" font-size="15" fill="#16242e">Services rendus</text>
+  <text x="24" y="340" font-size="15" fill="#16242e">Partenaires</text>
+  <text x="24" y="388" font-size="15" fill="#16242e">Indicateurs</text>
+  <line x1="24" y1="408" x2="208" y2="408" stroke="#d4dee5"/>
+  <rect x="12" y="412" width="208" height="44" rx="8" fill="#dceef1"/>
+  <rect x="12" y="412" width="4" height="44" rx="0" fill="#0d6270"/>
+  <text x="24" y="440" font-size="15" font-weight="650" fill="#094c57">Administration</text>
+  <circle cx="244" cy="100" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="240.5" y="104" font-size="12" font-weight="650" fill="#0d6270">2</text>
+  <rect x="256" y="72" width="264" height="716" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="268" y="92" font-size="12" fill="#4d626f">Rechercher un réglage</text>
+  <rect x="268" y="98" width="240" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="280" y="125" font-size="14" fill="#16242e">Nom du réglage…</text>
+  <text x="272" y="184" font-size="14" font-weight="650" fill="#16242e">Établissement</text>
+  <text x="504" y="184" font-size="14" text-anchor="end" fill="#4d626f">▸</text>
+  <text x="272" y="232" font-size="14" font-weight="650" fill="#16242e">Listes et libellés</text>
+  <text x="504" y="232" font-size="14" text-anchor="end" fill="#4d626f">▾</text>
+  <rect x="264" y="252" width="248" height="44" rx="8" fill="#dceef1"/>
+  <rect x="264" y="252" width="4" height="44" rx="0" fill="#0d6270"/>
+  <text x="284" y="279" font-size="14" font-weight="650" fill="#094c57">Référentiels</text>
+  <text x="284" y="327" font-size="13" fill="#16242e">Libellés de l'interface</text>
+  <text x="284" y="375" font-size="13" fill="#16242e">Dictionnaire des interventions</text>
+  <text x="272" y="424" font-size="14" font-weight="650" fill="#16242e">Outils cliniques</text>
+  <text x="504" y="424" font-size="14" text-anchor="end" fill="#4d626f">▸</text>
+  <text x="272" y="472" font-size="14" font-weight="650" fill="#16242e">Accès et partenaires</text>
+  <text x="504" y="472" font-size="14" text-anchor="end" fill="#4d626f">▸</text>
+  <text x="272" y="520" font-size="14" font-weight="650" fill="#16242e">Données et conformité</text>
+  <text x="504" y="520" font-size="14" text-anchor="end" fill="#4d626f">▸</text>
+  <text x="272" y="568" font-size="14" font-weight="650" fill="#16242e">Exploitation</text>
+  <text x="504" y="568" font-size="14" text-anchor="end" fill="#4d626f">▸</text>
+  <text x="272" y="772" font-size="12" fill="#4d626f">Écrans offerts selon vos permissions</text>
+  <circle cx="244" cy="168" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="240.5" y="172" font-size="12" font-weight="650" fill="#0d6270">3</text>
+  <text x="536" y="84" font-size="13" fill="#4d626f">Administration  ›  Listes et libellés  ›  Référentiels</text>
+  <text x="536" y="120" font-size="24" font-weight="650" fill="#16242e">Référentiels</text>
+  <text x="536" y="146" font-size="13" fill="#4d626f">Les listes de valeurs proposées dans les écrans de votre établissement.</text>
+  <text x="536" y="172" font-size="12" fill="#4d626f">Type de référentiel</text>
+  <rect x="536" y="178" width="340" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="548" y="205" font-size="14" fill="#16242e">Motif de non-réalisation  ▾</text>
+  <text x="888" y="205" font-size="13" fill="#4d626f">7 actives sur 8</text>
+  <rect x="536" y="236" width="190" height="44" rx="8" fill="#0d6270"/>
+  <text x="631.0" y="263.0" font-size="14" font-weight="650" text-anchor="middle" fill="#ffffff">Ajouter une valeur</text>
+  <rect x="738" y="236" width="230" height="44" rx="8" fill="#ffffff" stroke="#0d6270"/>
+  <text x="853.0" y="263.0" font-size="14" font-weight="650" text-anchor="middle" fill="#0d6270">Importer un fichier CSV…</text>
+  <rect x="980" y="236" width="160" height="44" rx="8" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1060.0" y="263.0" font-size="14" font-weight="650" text-anchor="middle" fill="#0d6270">Exporter (CSV)</text>
+  <circle cx="1268" cy="258" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1264.5" y="262" font-size="12" font-weight="650" fill="#0d6270">4</text>
+  <rect x="536" y="296" width="720" height="448" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="552" y="322" font-size="15" font-weight="650" fill="#16242e">Valeurs de « Motif de non-réalisation », dans l'ordre proposé</text>
+  <text x="552" y="350" font-size="12" font-weight="650" fill="#4d626f">Code</text>
+  <text x="668" y="350" font-size="12" font-weight="650" fill="#4d626f">Libellé</text>
+  <text x="858" y="350" font-size="12" font-weight="650" fill="#4d626f">Code externe</text>
+  <text x="968" y="350" font-size="12" font-weight="650" fill="#4d626f">Précision</text>
+  <text x="1054" y="350" font-size="12" font-weight="650" fill="#4d626f">État</text>
+  <line x1="552" y1="358" x2="1240" y2="358" stroke="#7b8c99"/>
+  <text x="552" y="391" font-size="13" font-weight="650" fill="#16242e">ABSENT</text>
+  <text x="668" y="391" font-size="13" fill="#16242e">Usager absent</text>
+  <text x="858" y="391" font-size="13" fill="#16242e">ICLSC-12</text>
+  <text x="968" y="391" font-size="13" fill="#16242e">Non</text>
+  <rect x="1054" y="374" width="64" height="24" rx="12" fill="#dff1ea" stroke="#14634a"/>
+  <text x="1064" y="391" font-size="12" font-weight="650" fill="#14634a">Active</text>
+  <rect x="1152" y="364" width="96" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="1200.0" y="391.0" font-size="13" font-weight="650" text-anchor="middle" fill="#16242e">Actions ▾</text>
+  <line x1="552" y1="412" x2="1240" y2="412" stroke="#e6ecf0"/>
+  <text x="552" y="443" font-size="13" font-weight="650" fill="#16242e">REFUS</text>
+  <text x="668" y="443" font-size="13" fill="#16242e">Refus de l'usager</text>
+  <text x="858" y="443" font-size="13" fill="#16242e">ICLSC-14</text>
+  <text x="968" y="443" font-size="13" fill="#16242e">Oui</text>
+  <rect x="1054" y="426" width="64" height="24" rx="12" fill="#dff1ea" stroke="#14634a"/>
+  <text x="1064" y="443" font-size="12" font-weight="650" fill="#14634a">Active</text>
+  <rect x="1152" y="416" width="96" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="1200.0" y="443.0" font-size="13" font-weight="650" text-anchor="middle" fill="#16242e">Actions ▾</text>
+  <line x1="552" y1="464" x2="1240" y2="464" stroke="#e6ecf0"/>
+  <text x="552" y="495" font-size="13" font-weight="650" fill="#16242e">HOSPIT</text>
+  <text x="668" y="495" font-size="13" fill="#16242e">Usager hospitalisé</text>
+  <text x="858" y="495" font-size="13" fill="#16242e">ICLSC-21</text>
+  <text x="968" y="495" font-size="13" fill="#16242e">Non</text>
+  <rect x="1054" y="478" width="64" height="24" rx="12" fill="#dff1ea" stroke="#14634a"/>
+  <text x="1064" y="495" font-size="12" font-weight="650" fill="#14634a">Active</text>
+  <rect x="1152" y="468" width="96" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="1200.0" y="495.0" font-size="13" font-weight="650" text-anchor="middle" fill="#16242e">Actions ▾</text>
+  <line x1="552" y1="516" x2="1240" y2="516" stroke="#e6ecf0"/>
+  <text x="552" y="547" font-size="13" font-weight="650" fill="#16242e">ROUTE</text>
+  <text x="668" y="547" font-size="13" fill="#16242e">Conditions routières</text>
+  <text x="858" y="547" font-size="13" fill="#16242e">—</text>
+  <text x="968" y="547" font-size="13" fill="#16242e">Oui</text>
+  <rect x="1054" y="530" width="64" height="24" rx="12" fill="#dff1ea" stroke="#14634a"/>
+  <text x="1064" y="547" font-size="12" font-weight="650" fill="#14634a">Active</text>
+  <rect x="1152" y="520" width="96" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="1200.0" y="547.0" font-size="13" font-weight="650" text-anchor="middle" fill="#16242e">Actions ▾</text>
+  <line x1="552" y1="568" x2="1240" y2="568" stroke="#e6ecf0"/>
+  <text x="552" y="599" font-size="13" font-weight="650" fill="#16242e">TEMPS</text>
+  <text x="668" y="599" font-size="13" fill="#16242e">Manque de temps</text>
+  <text x="858" y="599" font-size="13" fill="#16242e">—</text>
+  <text x="968" y="599" font-size="13" fill="#16242e">Oui</text>
+  <rect x="1054" y="582" width="64" height="24" rx="12" fill="#dff1ea" stroke="#14634a"/>
+  <text x="1064" y="599" font-size="12" font-weight="650" fill="#14634a">Active</text>
+  <rect x="1152" y="572" width="96" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="1200.0" y="599.0" font-size="13" font-weight="650" text-anchor="middle" fill="#16242e">Actions ▾</text>
+  <line x1="552" y1="620" x2="1240" y2="620" stroke="#e6ecf0"/>
+  <text x="552" y="651" font-size="13" font-weight="650" fill="#16242e">MATERIEL</text>
+  <text x="668" y="651" font-size="13" fill="#16242e">Matériel non disponible</text>
+  <text x="858" y="651" font-size="13" fill="#16242e">—</text>
+  <text x="968" y="651" font-size="13" fill="#16242e">Oui</text>
+  <rect x="1054" y="634" width="64" height="24" rx="12" fill="#dff1ea" stroke="#14634a"/>
+  <text x="1064" y="651" font-size="12" font-weight="650" fill="#14634a">Active</text>
+  <rect x="1152" y="624" width="96" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="1200.0" y="651.0" font-size="13" font-weight="650" text-anchor="middle" fill="#16242e">Actions ▾</text>
+  <line x1="552" y1="672" x2="1240" y2="672" stroke="#e6ecf0"/>
+  <text x="552" y="703" font-size="13" font-weight="650" fill="#16242e">FAMILLE</text>
+  <text x="668" y="703" font-size="13" fill="#16242e">Annulé par la famille</text>
+  <text x="858" y="703" font-size="13" fill="#16242e">—</text>
+  <text x="968" y="703" font-size="13" fill="#16242e">Non</text>
+  <rect x="1054" y="686" width="94" height="24" rx="12" fill="#eef2f5"/>
+  <text x="1064" y="703" font-size="12" font-weight="650" fill="#4d626f">Désactivée</text>
+  <rect x="1152" y="676" width="96" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="1200.0" y="703.0" font-size="13" font-weight="650" text-anchor="middle" fill="#16242e">Actions ▾</text>
+  <line x1="552" y1="724" x2="1240" y2="724" stroke="#e6ecf0"/>
+  <circle cx="1268" cy="322" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1264.5" y="326" font-size="12" font-weight="650" fill="#0d6270">5</text>
+  <text x="536" y="766" font-size="12" fill="#4d626f">Une valeur désactivée n'est plus proposée; les données qui la portent la gardent.</text>
+  <text x="536" y="784" font-size="12" fill="#4d626f">Dernière modification : A. Gauthier, 2026-11-28.</text>
+</svg>
