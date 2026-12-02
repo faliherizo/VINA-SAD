@@ -1,0 +1,186 @@
+{
+  "source": "e2e/exigences/fonctionnelles/parcours-a-z-sections-01-a-06.md — cas nouveaux AZ-x.y-n de l'inventaire des actions des critères 1.1 à 6.9. Noms, adresses et numéros fictifs.",
+  "cas": [
+    {
+      "id": "AZ-1.2-1",
+      "critere": "1.2",
+      "titre": "le libellé d'une valeur de liste se modifie; vide, rien ne part",
+      "refus": true,
+      "compte": "administration",
+      "chemin": "/referentiels",
+      "cibleMinimale": 24,
+      "etapes": [
+        {
+          "action": "titre",
+          "texte": "Référentiels"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Modifier — Visite à domicile"
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "dialog",
+            "nom": "Modifier une valeur"
+          }
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Libellé français (obligatoire)"
+          },
+          "valeur": ""
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Enregistrer",
+            "exact": true,
+            "dans": {
+              "role": "dialog",
+              "nom": "Modifier une valeur"
+            }
+          }
+        },
+        {
+          "action": "aucunEnvoi",
+          "methode": "PUT",
+          "url": "/valeurs/0000000a-0000-4000-8000-000000000002"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "dialog",
+            "nom": "Modifier une valeur"
+          }
+        },
+        {
+          "action": "etat",
+          "nom": "modification sans libellé, refusée par le formulaire"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Libellé français (obligatoire)"
+          },
+          "valeur": "Visite au domicile de l'usager"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Libellé anglais (facultatif)"
+          },
+          "valeur": "Home visit"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Enregistrer",
+            "exact": true,
+            "dans": {
+              "role": "dialog",
+              "nom": "Modifier une valeur"
+            }
+          }
+        },
+        {
+          "action": "envoi",
+          "methode": "PUT",
+          "url": "/valeurs/0000000a-0000-4000-8000-000000000002",
+          "corps": {
+            "libelleFrancais": "Visite au domicile de l'usager",
+            "libelleAnglais": "Home visit"
+          }
+        },
+        {
+          "action": "voir",
+          "texte": "« Visite au domicile de l'usager » enregistrée."
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "row",
+            "nomMotif": "^Visite au domicile de l'usager"
+          }
+        },
+        {
+          "action": "etat",
+          "nom": "libellé modifié"
+        }
+      ]
+    },
+    {
+      "id": "AZ-1.2-2",
+      "critere": "1.2",
+      "titre": "une valeur de liste monte d'un rang, sans glisser-déposer",
+      "refus": false,
+      "compte": "administration",
+      "chemin": "/referentiels",
+      "cibleMinimale": 24,
+      "etapes": [
+        {
+          "action": "titre",
+          "texte": "Référentiels"
+        },
+        {
+          "action": "inactif",
+          "cible": {
+            "role": "button",
+            "nom": "Monter — Appel téléphonique"
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "row",
+            "rang": 0,
+            "dans": {
+              "css": "section.valeurs tbody"
+            }
+          },
+          "texte": "Appel téléphonique"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Monter — Visite à domicile"
+          }
+        },
+        {
+          "action": "envoi",
+          "methode": "POST",
+          "url": "/rang"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "row",
+            "rang": 0,
+            "dans": {
+              "css": "section.valeurs tbody"
+            }
+          },
+          "texte": "Visite à domicile"
+        },
+        {
+          "action": "inactif",
+          "cible": {
+            "role": "button",
+            "nom": "Monter — Visite à domicile"
+          }
+        },
+        {
+          "action": "etat",
+          "nom": "valeur montée au premier rang"
+        }
+      ]
+    }
+  ]
+}
