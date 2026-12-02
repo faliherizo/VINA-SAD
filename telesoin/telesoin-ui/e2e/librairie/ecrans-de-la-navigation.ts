@@ -3,6 +3,7 @@ import { Page, expect } from '@playwright/test';
 import tachesAReassigner from '../donnees/taches-a-reassigner.json' with { type: 'json' };
 import { simulerLApi } from './api-simulee';
 import { NomDeCompte } from './connexion';
+import { simulerLesEchanges } from './echanges-simules';
 
 /**
  * Les écrans de la navigation, tels que les éprouvent les contrôles de mise en page, d'espacement et
@@ -800,4 +801,34 @@ export const ECRANS: readonly Ecran[] = [
     chemin: '/regles-des-types-de-partenaires',
     pret: '#titre-regles',
     rangees: [{ conteneur: '.jours', enfants: '.case' }],
-  },];
+  },
+  /*
+   * US-581 (ADR-0182) — échanges entre intervenants. La doublure des échanges se déclare après la doublure commune, qui
+   * sert une colonne vide : l'écran est rechargé avec elle. Sous 1024 px, un volet à la fois : la colonne seule, puis
+   * le fil seul avec « Retour aux discussions ».
+   */
+  {
+    nom: 'Échanges — discussions',
+    compte: 'intervenant' as const,
+    chemin: '/echanges',
+    pret: '.colonne--discussions',
+    ouvrir: async (page) => {
+      await simulerLesEchanges(page);
+      await page.goto('/echanges');
+      await expect(page.getByRole('button', { name: 'SAD Est, 2 message(s) non lu(s)' })).toBeVisible();
+    },
+    rangees: [{ conteneur: '.colonne--discussions .actions', enfants: '.ts-bouton' }],
+  },
+  {
+    nom: 'Échanges — fil ouvert',
+    compte: 'intervenant' as const,
+    chemin: '/echanges',
+    pret: '.colonne--discussions',
+    ouvrir: async (page) => {
+      await simulerLesEchanges(page);
+      await page.goto('/echanges/00000581-0000-4000-8000-000000000001');
+      await expect(page.getByRole('log', { name: 'Messages : SAD Est' })).toBeVisible();
+    },
+    rangees: [{ conteneur: '.reactions', enfants: '.ts-bouton' }],
+  },
+];
