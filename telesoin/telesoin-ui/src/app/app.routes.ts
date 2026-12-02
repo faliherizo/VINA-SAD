@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 
+import { identifiantDeLEspace, ongletDeLEspace } from './fonctionnalites/espace-du-dossier/routage-de-l-espace';
 import { gardeAuthentification } from './noyau/garde-authentification';
 import { gardeDesSaisiesProtegees } from './noyau/garde-des-saisies-protegees';
 import { gardeEcranOuvert } from './noyau/garde-ecran-ouvert';
@@ -441,64 +442,120 @@ const declarees: Routes = [
       import('./fonctionnalites/extraction/extraction').then((module) => module.Extraction),
   },
   {
-    // FONC-T01, DYN-09 : le dossier d'un usager s'ouvre par la consultation du dossier, comme ses
-    // adresses — un rôle personnalisé qui la porte l'ouvre sans rôle codé; sa portée d'équipe se
-    // juge au serveur, qui dit la raison d'un refus.
+    // US-569 (ADR-0181, maquette E05) : l'espace de l'usager — bandeau d'identité et de consignes, puis un onglet par
+    // adresse. Il s'ouvre à qui lit l'identité de l'usager (GererLesUsagers.consulter); chaque onglet garde la garde
+    // de l'écran qu'il héberge. Les adresses d'avant (« /usagers/:identifiant/fiche », « /sante »…) sont celles des
+    // onglets : liens, signets et fragments (« #interpretation ») restent valides tels quels. L'adresse nue, qui
+    // ouvrait le dossier de soutien à domicile, ouvre l'Aperçu; ce dossier est sous l'onglet « Formulaires ».
     path: 'usagers/:identifiant',
-    title: 'Dossier de télésuivi — VINA TÉLÉSOIN',
-    canActivate: [gardeAuthentification, gardeConsultationDuDossier],
-    // Devis 4.5 (ADR-0057) : une note en cours de rédaction ne se perd pas en quittant le dossier.
-    canDeactivate: [gardeDesSaisiesProtegees],
+    title: 'Espace de l’usager — VINA TÉLÉSOIN',
+    canActivate: [
+      gardeAuthentification,
+      // Recopie l'appel exigerPermission de la consultation d'un usager du registre (GererLesUsagers.consulter).
+      gardePermission('usager.usagers.consulter', 'ROLE_TS_INTERVENANT', 'ROLE_TS_INSCRIPTION', 'ROLE_TS_PILOTAGE'),
+    ],
     loadComponent: () =>
-      import('./fonctionnalites/dossier-usager/dossier-usager').then((module) => module.DossierUsager),
-  },
-  {
-    // Le dossier de santé vit sous le dossier de télésuivi, non à côté : c'est la même personne,
-    // et deux entrées de menu concurrentes feraient hésiter sur laquelle ouvrir.
-    path: 'usagers/:identifiant/sante',
-    title: 'Dossier de santé — VINA TÉLÉSOIN',
-    canActivate: [gardeAuthentification, gardeConsultationDuDossier],
-    loadComponent: () =>
-      import('./fonctionnalites/dossier-sante/page-dossier-sante').then(
-        (module) => module.PageDossierSante,
-      ),
-  },
-  {
-    // Critères 3.2 à 3.5 (ADR-0026) : la fiche synthèse de l'usager, ouverte par la permission de la
-    // fiche — l'inscription la lit et la tient sans lire le dossier de télésuivi.
-    path: 'usagers/:identifiant/fiche',
-    title: "Fiche de l'usager — VINA TÉLÉSOIN",
-    canActivate: [gardeAuthentification, gardeConsultationDeLaFiche],
-    loadComponent: () =>
-      import('./fonctionnalites/fiche-usager/fiche-usager').then((module) => module.FicheUsager),
-  },
-  {
-    // Critère 3.4 : l'historique de la fiche, sous la même permission que la fiche.
-    path: 'usagers/:identifiant/fiche/historique',
-    title: 'Historique de la fiche — VINA TÉLÉSOIN',
-    canActivate: [gardeAuthentification, gardeConsultationDeLaFiche],
-    loadComponent: () =>
-      import('./fonctionnalites/fiche-usager/historique-de-la-fiche').then(
-        (module) => module.HistoriqueDeLaFiche,
-      ),
-  },
-  {
-    // Critère 3.6 (ADR-0042) : la chronologie unifiée du dossier, chaque rubrique sous ses propres droits.
-    path: 'usagers/:identifiant/chronologie',
-    title: 'Chronologie du dossier — VINA TÉLÉSOIN',
-    canActivate: [gardeAuthentification, gardeChronologieDuDossier],
-    data: { vue: 'chronologie' },
-    loadComponent: () =>
-      import('./fonctionnalites/fiche-usager/dossier-chronologique').then((module) => module.DossierChronologique),
-  },
-  {
-    // Critère 3.4 (ADR-0042) : l'historique des modifications du dossier, toutes rubriques confondues.
-    path: 'usagers/:identifiant/historique',
-    title: 'Historique du dossier — VINA TÉLÉSOIN',
-    canActivate: [gardeAuthentification, gardeChronologieDuDossier],
-    data: { vue: 'historique' },
-    loadComponent: () =>
-      import('./fonctionnalites/fiche-usager/dossier-chronologique').then((module) => module.DossierChronologique),
+      import('./fonctionnalites/espace-du-dossier/espace-du-dossier').then((module) => module.EspaceDuDossier),
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'apercu' },
+      ongletDeLEspace({
+        path: 'apercu',
+        title: 'Aperçu du dossier — VINA TÉLÉSOIN',
+        loadComponent: () =>
+          import('./fonctionnalites/espace-du-dossier/apercu-du-dossier').then((module) => module.ApercuDuDossier),
+      }),
+      ongletDeLEspace({
+        // Critères 3.2 à 3.5 (ADR-0026) : la fiche synthèse, ouverte par la permission de la fiche — l'inscription
+        // la lit et la tient sans lire le dossier de soutien à domicile.
+        path: 'fiche',
+        title: "Fiche de l'usager — VINA TÉLÉSOIN",
+        canActivate: [gardeConsultationDeLaFiche],
+        loadComponent: () =>
+          import('./fonctionnalites/fiche-usager/fiche-usager').then((module) => module.FicheUsager),
+      }),
+      ongletDeLEspace({
+        // Critère 3.4 : l'historique de la fiche, sous la même permission que la fiche.
+        path: 'fiche/historique',
+        title: 'Historique de la fiche — VINA TÉLÉSOIN',
+        canActivate: [gardeConsultationDeLaFiche],
+        loadComponent: () =>
+          import('./fonctionnalites/fiche-usager/historique-de-la-fiche').then(
+            (module) => module.HistoriqueDeLaFiche,
+          ),
+      }),
+      ongletDeLEspace({
+        // Critère 3.6 (ADR-0042) : la chronologie unifiée du dossier, chaque rubrique sous ses propres droits.
+        path: 'chronologie',
+        title: 'Chronologie du dossier — VINA TÉLÉSOIN',
+        canActivate: [gardeChronologieDuDossier],
+        data: { vue: 'chronologie' },
+        loadComponent: () =>
+          import('./fonctionnalites/fiche-usager/dossier-chronologique').then((module) => module.DossierChronologique),
+      }),
+      ongletDeLEspace({
+        // Le dossier de santé, avec la médication en SAD, les pièces jointes et l'aide à l'interprétation.
+        path: 'sante',
+        title: 'Dossier de santé — VINA TÉLÉSOIN',
+        canActivate: [gardeConsultationDuDossier],
+        loadComponent: () =>
+          import('./fonctionnalites/dossier-sante/page-dossier-sante').then((module) => module.PageDossierSante),
+      }),
+      ongletDeLEspace({
+        // Critères 4.2, 4.8 et 4.11 (ADR-0030) : les plans de l'usager, sans la recherche d'usager de l'écran
+        // transversal — on y arrive par l'espace.
+        path: 'plans',
+        title: "Plans de l'usager — VINA TÉLÉSOIN",
+        canActivate: [gardePermission('dossier-sante.plans.consulter', 'ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE')],
+        resolve: { usagerDeLEspace: identifiantDeLEspace },
+        loadComponent: () =>
+          import('./fonctionnalites/plans-d-intervention/plans-d-intervention').then(
+            (module) => module.PlansDIntervention,
+          ),
+      }),
+      ongletDeLEspace({
+        // FONC-T01 : le dossier de soutien à domicile (prise en charge, échanges, notes, formulaires cliniques) — ou
+        // de télésuivi si la télésurveillance est offerte (ADR-0166). Devis 4.5 (ADR-0057) : une note en cours de
+        // rédaction ne se perd pas en quittant l'onglet.
+        path: 'formulaires',
+        title: 'Formulaires et notes — VINA TÉLÉSOIN',
+        canActivate: [gardeConsultationDuDossier],
+        canDeactivate: [gardeDesSaisiesProtegees],
+        loadComponent: () =>
+          import('./fonctionnalites/dossier-usager/dossier-usager').then((module) => module.DossierUsager),
+      }),
+      ongletDeLEspace({
+        path: 'services',
+        title: "Services de l'usager — VINA TÉLÉSOIN",
+        data: { renvoi: 'services' },
+        loadComponent: () =>
+          import('./fonctionnalites/espace-du-dossier/onglet-de-renvoi').then((module) => module.OngletDeRenvoi),
+      }),
+      ongletDeLEspace({
+        // Critères 3.7 et 3.8 (ADR-0054, ADR-0061) : pièces jointes et export, chacun sous sa permission.
+        path: 'documents',
+        title: 'Documents du dossier — VINA TÉLÉSOIN',
+        loadComponent: () =>
+          import('./fonctionnalites/espace-du-dossier/onglet-documents').then((module) => module.OngletDocuments),
+      }),
+      ongletDeLEspace({
+        path: 'partenaires',
+        title: "Partenaires de l'usager — VINA TÉLÉSOIN",
+        data: { renvoi: 'partenaires' },
+        loadComponent: () =>
+          import('./fonctionnalites/espace-du-dossier/onglet-de-renvoi').then((module) => module.OngletDeRenvoi),
+      }),
+      ongletDeLEspace({
+        // Critère 3.4 (ADR-0042) : l'historique des modifications du dossier, toutes rubriques confondues.
+        path: 'historique',
+        title: 'Historique du dossier — VINA TÉLÉSOIN',
+        canActivate: [gardeChronologieDuDossier],
+        data: { vue: 'historique' },
+        loadComponent: () =>
+          import('./fonctionnalites/fiche-usager/dossier-chronologique').then(
+            (module) => module.DossierChronologique,
+          ),
+      }),
+    ],
   },
   {
     // Contrat technique d'intégration : protocoles, formats, adresses, charges utiles.

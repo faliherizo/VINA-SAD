@@ -36,6 +36,16 @@ html {
   }
 }
 
+/*
+ * Sous 600 px, l'espace de l'usager colle en haut sa ligne réduite (US-569, 2,75 rem) : le document réserve sa
+ * hauteur au défilement, pour qu'un contrôle focalisé ou une ancre ne passe pas dessous (2.4.11).
+ */
+@media (max-width: 37.5rem) {
+  html:has(.resume-du-dossier) {
+    scroll-padding-top: 3.5rem;
+  }
+}
+
 body {
   margin: 0;
   min-height: 100vh;

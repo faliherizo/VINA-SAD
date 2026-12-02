@@ -6,7 +6,6 @@ import { RouterLink } from '@angular/router';
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
 import { Horloge } from '../../noyau/horloge';
 import { Notifications } from '../../noyau/notifications';
-import { BandeauConsignes } from '../../partage/bandeau-consignes';
 import { EvaluationsRsipa } from './evaluations-rsipa';
 import { ExportDuDossier } from './export-du-dossier';
 import { HeuresAutorisees } from './heures-autorisees';
@@ -46,7 +45,7 @@ import { LIBELLES_SERVICE_CONSIGNES } from '../../partage/libelles-service-consi
 @Component({
   selector: 'ts-fiche-usager',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DateRegionale, FormsModule, RouterLink, BandeauConsignes, ExportDuDossier, MilieuDeVie, HeuresAutorisees,
+  imports: [DateRegionale, FormsModule, RouterLink, ExportDuDossier, MilieuDeVie, HeuresAutorisees,
     EvaluationsRsipa],
   styles: `
     .ts-carte + .ts-carte,
@@ -259,8 +258,6 @@ import { LIBELLES_SERVICE_CONSIGNES } from '../../partage/libelles-service-consi
           }
         </div>
       </header>
-
-      <ts-bandeau-consignes [usager]="identifiant()" [rafraichir]="versionDesConsignes()" />
 
       <section class="ts-carte" aria-labelledby="titre-identite">
         <div class="ts-carte__entete">
@@ -703,7 +700,6 @@ export class FicheUsager {
   protected readonly categories = signal<readonly CategorieDeConsigne[]>([]);
   protected readonly nouvelleConsigne = signal<SaisieConsigne | null>(null);
   protected readonly retrait = signal<string | null>(null);
-  protected readonly versionDesConsignes = signal(0);
   protected readonly annonce = signal('');
   protected motifDeRetrait = '';
 
@@ -917,7 +913,6 @@ export class FicheUsager {
     }
     try {
       this.consignes.set(await this.serviceConsignes.consignes(this.identifiant(), true));
-      this.versionDesConsignes.update((version) => version + 1);
     } catch {
       this.consignes.set([]);
     }
