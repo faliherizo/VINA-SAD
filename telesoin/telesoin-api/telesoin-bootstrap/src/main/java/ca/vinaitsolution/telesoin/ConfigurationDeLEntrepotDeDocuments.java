@@ -22,8 +22,9 @@ import org.springframework.context.annotation.Configuration;
  * S3 compatible auto-hébergé, MinIO au serveur de démonstration OVH).
  *
  * <p>Sans réglage, les pièces jointes sont indisponibles et le disent; lorsque l'entrepôt est obligatoire
- * ({@code telesoin.documents.obligatoire}, vrai sous le profil {@code prod}), le démarrage est refusé tant que le
- * fournisseur choisi n'a pas toute sa configuration, et le message nomme la propriété qui manque. Azure : identité
+ * ({@code telesoin.documents.obligatoire} : le déploiement sur Azure seul le déclare, ADR-0161 note 1), le
+ * démarrage est refusé tant que le fournisseur choisi n'a pas toute sa configuration, et le message nomme la
+ * propriété qui manque. Azure : identité
  * gérée contre un compte réel, émulateur Azurite et sa clé publiée au bac à sable. S3 : compte d'accès dédié au seau,
  * TLS vérifié contre l'autorité déclarée, seau sans versions vérifié au démarrage.
  */

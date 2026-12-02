@@ -43,7 +43,7 @@ import org.springframework.core.env.Profiles;
  * <p>Le fournisseur se choisit par configuration ({@code telesoin.cles.fournisseur}), jamais dans le code métier :
  * {@code azure} (défaut, production sur Azure, ADR-0133) ou {@code openbao} (coffre auto-hébergé, serveur de
  * démonstration OVH). Sans réglage, le chiffrement est indisponible et le dit; lorsque le coffre est obligatoire
- * ({@code telesoin.cles.obligatoire}, vrai sous le profil {@code prod}), le démarrage est refusé tant que le
+ * ({@code telesoin.cles.obligatoire} : le déploiement sur Azure seul le déclare, ADR-0161 note 1), le démarrage est refusé tant que le
  * fournisseur choisi n'a pas toute sa configuration, et le message nomme la propriété qui manque.
  *
  * <p>Azure : contre un coffre réel, l'identité gérée de la plateforme s'authentifie; contre le bac à sable

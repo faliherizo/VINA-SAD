@@ -11,6 +11,7 @@ import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.env.YamlPropertySourceLoader;
 import org.springframework.core.env.PropertySource;
@@ -30,6 +31,8 @@ class SecretsDeProductionSansRepliTest {
 
     private static final Path CONFIGURATION = Path.of("src/main/resources/application.yml");
     private static final Path PILE = Path.of("../../docker-compose.yml");
+    /** Les valeurs du déploiement sur Azure (AKS, ADR-0136) : le seul qui exige coffre et entrepôt. */
+    private static final Path VALEURS_AZURE = Path.of("../../deploiement/kubernetes/telesoin/values.yaml");
 
     private static PropertySource<?> profilDeProduction() throws IOException {
         List<PropertySource<?>> documents = new YamlPropertySourceLoader()
@@ -63,13 +66,18 @@ class SecretsDeProductionSansRepliTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"telesoin.cles", "telesoin.documents"})
-    @DisplayName("ADR-0161 : le profil prod rend obligatoires le coffre de clés et l'entrepôt, jamais en bac à sable")
-    void coffreEtEntrepotObligatoiresEnProduction(String prefixe) throws IOException {
+    @CsvSource({"telesoin.cles, TELESOIN_CLES_OBLIGATOIRE", "telesoin.documents, TELESOIN_DOCUMENTS_OBLIGATOIRE"})
+    @DisplayName("ADR-0161 note 1 : coffre et entrepôt exigés du seul déploiement Azure, qui le déclare; jamais en bac à sable")
+    void coffreEtEntrepotExigesDuSeulDeploiementAzure(String prefixe, String variable) throws IOException {
         PropertySource<?> production = profilDeProduction();
 
-        assertThat(production.getProperty(prefixe + ".obligatoire")).as(prefixe).isEqualTo(true);
+        assertThat(production.getProperty(prefixe + ".obligatoire")).as(prefixe).hasToString("${" + variable + ":false}");
         assertThat(production.getProperty(prefixe + ".bac-a-sable")).as(prefixe).isEqualTo(false);
+        assertThat(Files.readString(VALEURS_AZURE, StandardCharsets.UTF_8)).as(variable)
+                .containsPattern(variable + ": \"true\"");
+        assertThat(Files.readAllLines(PILE, StandardCharsets.UTF_8)).as(variable)
+                .filteredOn(ligne -> ligne.contains("${" + variable))
+                .allSatisfy(ligne -> assertThat(ligne).contains("${" + variable + ":-false}"));
     }
 
     @Test

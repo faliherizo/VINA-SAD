@@ -35,6 +35,9 @@ api:
     TELESOIN_ORIGINES_APPLICATION: https://telesoin.local
     TELESOIN_FEDERATION_RETOUR: https://telesoin.local/api/session/federation/retour
     TELESOIN_ANCRAGE_TYPE: s3
+    # Grappe locale, non Azure : coffre et entrepôt facultatifs, leurs fonctions se disent indisponibles (ADR-0161 note 1).
+    TELESOIN_CLES_OBLIGATOIRE: "false"
+    TELESOIN_DOCUMENTS_OBLIGATOIRE: "false"
 
 ui:
   repliques: 1
