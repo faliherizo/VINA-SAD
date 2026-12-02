@@ -746,6 +746,9 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         // Lot TI 16 (084) : notes de version publiées, figées; communes à la plateforme, la
                         // destruction les conserve (portée commune) et n'a rien à y effacer.
                         "note_de_version", "note_de_version_element",
+                        // US-586 (231, ADR-0187) : fenêtres de travaux, figées; communes à la plateforme, la
+                        // destruction les laisse (hors des données); portée et avis, sans déclencheur, sont effacés.
+                        "fenetre_de_travaux",
                         // Lot D2 (085) : règles de consignation et champs d'exercice, effacés avec l'établissement
                         // seul; addenda et corrections de fiches, effacés aussi avec l'usager.
                         "regle_de_consignation", "regle_de_consignation_champ", "champ_d_exercice_mouvement",

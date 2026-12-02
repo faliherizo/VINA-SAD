@@ -80,6 +80,8 @@ class JournauxTechniquesArchitectureTest {
                     + "client HTTP; jamais un jeton (ADR-0096)"),
             Map.entry("FiltreDuJournalDesAppelsExternes", "l'exception d'une écriture au journal d'utilisation en défaut; "
                     + "aucun argument de l'appel (ADR-0096)"),
+            Map.entry("CourrierDesTravauxSmtp", "identifiant de la fenêtre de travaux et nature de l'échec; jamais "
+                    + "l'adresse du contact (ADR-0187)"),
             Map.entry("CourrierDesPartenairesSmtp", "identifiant interne du partenaire et nature de l'échec; jamais "
                     + "l'adresse (ADR-0059)"),
             Map.entry("ServiceDeClesAzureKeyVault", "nom technique de la clé au coffre et statut HTTP d'une purge "

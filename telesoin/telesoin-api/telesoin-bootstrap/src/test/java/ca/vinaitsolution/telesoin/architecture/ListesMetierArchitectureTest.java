@@ -321,6 +321,12 @@ class ListesMetierArchitectureTest {
             Map.entry("incident/EtatDuSignal", "déclenchée ou résolue : les deux états d'une alerte d'Alertmanager"),
             // ADR-0105 : vocabulaire du Contrat 10.19 et du processus de soutien du fournisseur, commun à tous les
             // établissements — la file du soutien les lit tous ensemble.
+            // ADR-0187 : vocabulaire du Devis 14.8 et 17.1, et des issues d'un envoi; le code en tire le préavis.
+            Map.entry("travaux/EnvironnementDesTravaux", "environnements du Devis 14.8 (Test/Formation, Production),"
+                    + " dont le code tire le préavis en jours ouvrables"),
+            Map.entry("travaux/NatureDeLAvis", "annonce ou annulation : les deux gestes qui font partir un avis"),
+            Map.entry("travaux/IssueDeLAvis", "issues techniques d'un envoi au relais de courriel, ou absence de"
+                    + " contact déclaré"),
             Map.entry("billetterie/PrioriteDeSoutien", "niveaux 1 à 4 du Contrat 10.19.01, dont le code tire les"
                     + " urgences (10.19.02) et les cibles réglées par priorité"),
             Map.entry("billetterie/CategorieDeDemande", "catégories de la qualification du processus de soutien du"
@@ -457,6 +463,8 @@ class ListesMetierArchitectureTest {
                     + " sa décision (ADR-0036), jamais saisie"),
             Map.entry("soutien/SituationDeLAcces", "situation d'un accès de soutien calculée de ses décisions et de"
                     + " l'horloge (ADR-0037), jamais saisie : l'expiration n'est le geste de personne"),
+            Map.entry("travaux/EtatDeLaFenetre", "planifiée ou annulée, déduit de l'annulation signée (ADR-0187),"
+                    + " jamais saisi"),
             Map.entry("billetterie/EtatDuBillet", "état d'une demande de soutien déduit de son historique (ADR-0105),"
                     + " jamais saisi : chaque fait exige l'état où il survient"),
             Map.entry("incident/RespectDeLaCible", "position d'un incident au regard de la cible de sa gravité,"

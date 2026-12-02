@@ -225,6 +225,8 @@ public class ConfigurationNavigation {
                 web("/exploitation/modules", PLATEFORME, ROLE_TS_SUPER_ADMIN),
                 // Devis 15.3 (ADR-0038) : notes de version publiées avant la mise à jour.
                 web("/exploitation/notes-de-version", PLATEFORME, ROLE_TS_SUPER_ADMIN),
+                // Devis 14.8, 17.1 (ADR-0187) : fenêtres de travaux planifiés et avis aux établissements.
+                web("/exploitation/travaux-planifies", PLATEFORME, ROLE_TS_SUPER_ADMIN),
                 web("/exploitation/evenements-de-securite", PLATEFORME, ROLE_TS_SUPER_ADMIN),
                 // Devis 13.8, 14.4 (ADR-0100) : rapport d'exploitation, incidents reçus d'Alertmanager.
                 web("/exploitation/incidents", PLATEFORME, ROLE_TS_SUPER_ADMIN),
