@@ -125,6 +125,22 @@ aide et guide du formateur à jour, anciennes adresses redirigées.
 | US-580 | Messages et notifications réunis | E16 | 10.1, 8.6 | P2 — ✅ intégrée (ADR-0181, note 13), vérifiée par la passe finale verte (2026-12-02) |
 | US-581 | **Échanges sécurisés entre intervenants et avec les partenaires** (addenda 1, Q35; ADR-0182) : groupe par équipe et groupes transverses, fil à deux unique, messages à cycle de vie (modifiés, supprimés, accusés), réactions fermées, pièces analysées par l'antivirus, appels à deux et de groupe (relais média), journal sans le texte — transposé du module VINA Urgences-Santé | E16 | 10.1, 8.4, 8.6 | P0 — ✅ réalisée, vérifiée par la passe finale verte du 2026-12-02 (ADR-0182, Liquibase 224) : groupes d'équipe (membres lus de l'organisation), groupes transverses (pilotage, modérateurs, partenaire invité comme membre), fil à deux unique, réponses privées, versions gardées, suppression qui garde la place, accusés reçu/lu, réactions fermées, pièces analysées et chiffrées, appels de fil (relais média), journal sans le texte; écran `/echanges` (E16) |
 
+### 4.3 Stories issues des réponses d'un autre appel d'offres en santé (Urgences-santé 26-015-DO, 2026-12-02)
+
+Les réponses d'Urgences-santé à l'appel d'offres 26-015-DO (horaires des paramédics; addenda 1 à 8, traités dans
+`~/project/urgences-sante/docs/26-015-DO_AO/12-reponses-addenda/`) disent ce qu'un organisme de santé québécois attend
+d'un outil de planification du personnel. Quatre d'entre elles valent pour le SAD et renforcent des critères du Devis;
+les autres (choix annuel des patrons et des congés, paie, soldes de banques) relèvent de la gestion des effectifs, hors
+de cet appel d'offres. Chaque story suit la règle commune : cas d'essai `.md` d'abord (BDD et e2e, données JSON), refus
+par défaut, axe-core et aucune superposition, Karma ≥ 96 % par fichier, aide et guide à jour.
+
+| ID | Story | Source | Critères | Priorité — état |
+|---|---|---|---|---|
+| US-582 | **Compétences à échéance** : une compétence reconnue porte une date de validité facultative (permis d'exercice, RCR, PDSB, formation); échue, elle ne lève plus le conflit d'assignation (règle paramétrable : signaler ou exiger une dérogation); relevé des échéances à venir pour qui gère la planification | Urgences-santé, addenda 8, M-04 | 5.3, 4.1 | P1 — à faire |
+| US-583 | **Règles de travail paramétrables** : repos minimal entre deux journées, heures maximales par jour et par semaine, par établissement et selon la convention ou le groupe; un écart est signalé comme conflit d'horaire, jamais imposé en silence | Urgences-santé, addenda 7 Q8, Q15; addenda 4 (convention, art. 14.06, 16.02) | 5.1, 5.3 | P1 — à faire |
+| US-584 | **Seuil de durée par type d'absence** : au-delà du seuil fixé pour le type d'absence, la continuité propose le transfert temporaire de la charge de cas; en deçà, la réaffectation occurrence par occurrence; la période en cours reste traitée à l'occurrence | Urgences-santé, addenda 7 Q7; addenda 8, M-12 | 2.7, 5.11, 5.12 | P1 — à faire |
+| US-585 | **Dérogation tracée à un conflit d'assignation** : tout conflit signalé (horaire, compétence, règle de travail) peut être levé par un profil autorisé, avec un motif obligatoire, au journal (qui, quand, quoi); vérifier d'abord ce qui existe, n'ajouter que le manque | Urgences-santé, addenda 7 Q4, Q6 | 5.3, 5.5 | P1 — à faire |
+
 ## 5. Correspondance avec les anciennes stories
 
 | Ancienne | Nouvelle | Note |
