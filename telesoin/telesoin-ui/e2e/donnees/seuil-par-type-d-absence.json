@@ -1,0 +1,48 @@
+{
+  "_description": "US-584 (ADR-0186) : les absences de inf.tremblay, servies par la doublure de la continuité (librairie/continuite-simulee.ts), aujourd'hui mardi 24 novembre 2026 au calendrier de la doublure; seuil semé de 5 jours. Données fictives.",
+  "intervenant": "inf.tremblay",
+  "recevant": "inf.gagnon",
+  "propositions": [
+    {
+      "absence": "e6a00000-0000-4000-8000-000000000001",
+      "intervenant": "inf.tremblay",
+      "type": { "id": "e6b00000-0000-4000-8000-000000000001", "code": "VACANCES", "libelle": "Vacances" },
+      "du": "2026-11-24",
+      "au": "2026-12-04",
+      "jours": 11,
+      "seuil": 5,
+      "voie": "TRANSFERT_TEMPORAIRE",
+      "reaffecterDu": "2026-11-24",
+      "reaffecterAu": "2026-11-24",
+      "transfererDu": "2026-11-25",
+      "transfererAu": "2026-12-04"
+    },
+    {
+      "absence": "e6a00000-0000-4000-8000-000000000002",
+      "intervenant": "inf.tremblay",
+      "type": { "id": "e6b00000-0000-4000-8000-000000000002", "code": "MALADIE", "libelle": "Maladie" },
+      "du": "2026-12-14",
+      "au": "2026-12-15",
+      "jours": 2,
+      "seuil": 5,
+      "voie": "REAFFECTATION_A_L_OCCURRENCE",
+      "reaffecterDu": "2026-12-14",
+      "reaffecterAu": "2026-12-15",
+      "transfererDu": null,
+      "transfererAu": null
+    }
+  ],
+  "attendu": {
+    "titre": "Absences de inf.tremblay et continuité proposée",
+    "longue": "Vacances du 2026-11-24 au 2026-12-04 : 11 jour(s), seuil du type 5 jour(s)",
+    "courte": "Maladie du 2026-12-14 au 2026-12-15 : 2 jour(s), seuil du type 5 jour(s)",
+    "preparer": "Préparer le transfert temporaire de inf.tremblay du 2026-11-25 au 2026-12-04",
+    "reaffecterAujourdHui": "Lister les interventions de inf.tremblay du 2026-11-24 au 2026-11-24",
+    "reaffecterCourte": "Lister les interventions de inf.tremblay du 2026-12-14 au 2026-12-15",
+    "aujourdHui": "Aujourd’hui reste traité intervention par intervention.",
+    "temporaire": "Transfert temporaire jusqu’au 2026-12-04.",
+    "rendu": "Transfert temporaire jusqu’au 2026-12-04, rendu.",
+    "rendre": "Rendre la charge de inf.gagnon à inf.tremblay",
+    "annonceDuRetour": "élément(s) rendu(s) à inf.tremblay."
+  }
+}

@@ -1,12 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
 
 import { Notifications } from '../../noyau/notifications';
 import { occurrence } from './agenda-d-essai.spec';
 import { Continuite } from './continuite';
 import {
-  ApercuDeTransfert, ElementDeCharge, MOTIF_DE_SUSPENSION, MOTIF_DE_TRANSFERT, OccurrenceARemplacer, Remplacant,
-  ServiceContinuite, Suspension, Transfert,
+  ApercuDeTransfert, ElementDeCharge, MOTIF_DE_SUSPENSION, MOTIF_DE_TRANSFERT, OccurrenceARemplacer,
+  PropositionDeContinuite, Remplacant, ServiceContinuite, Suspension, Transfert,
 } from './service-continuite';
 import { Conflit, SERVICE_OFFERT, ServicePlanification } from './service-planification';
 
@@ -60,7 +61,7 @@ function apercu(valeurs: Partial<ApercuDeTransfert> = {}): ApercuDeTransfert {
       element('el-2', { nature: 'OCCURRENCE', libelleNature: 'Intervention', libelle: '2026-12-08 à 09:00',
         transferable: false, empechement: 'Déjà rendue', avertissements: [{ ...AVERTISSEMENT, libelle: 'Ignoré' }] }),
     ],
-    transferables: 1, laissesEnPlace: 1, avertissements: 1, naturesNonOffertes: ['Plan d’intervention'],
+    transferables: 1, laissesEnPlace: 1, avertissements: 1, naturesNonOffertes: ['Plan d’intervention'], jusquAu: null,
     ...valeurs,
   };
 }
@@ -68,10 +69,26 @@ function apercu(valeurs: Partial<ApercuDeTransfert> = {}): ApercuDeTransfert {
 const TRANSFERT: Transfert = {
   identifiant: 't-1', sortant: 'inf.tremblay', entrant: 'inf.roy', usager: null, dateDEffet: '2026-12-07', enBloc: true,
   motif: affiche('depart', 'Départ'), precision: 'Retraite', motifDAcceptation: null, par: 'chef.cote',
-  le: '2026-12-02', transferes: 4, laissesEnPlace: 1, elements: [],
+  le: '2026-12-02', transferes: 4, laissesEnPlace: 1, elements: [], jusquAu: null, retourDe: null, rendu: false,
 };
 const TRANSFERT_USAGER: Transfert = { ...TRANSFERT, identifiant: 't-2', usager: 'u-1', enBloc: false, precision: null,
   transferes: 1, laissesEnPlace: 0 };
+
+const TEMPORAIRE: Transfert = { ...TRANSFERT, identifiant: 't-3', jusquAu: '2026-12-11', transferes: 2, laissesEnPlace: 0 };
+const RENDU: Transfert = { ...TEMPORAIRE, identifiant: 't-4', rendu: true };
+const RETOUR: Transfert = { ...TRANSFERT, identifiant: 't-5', sortant: 'inf.roy', entrant: 'inf.tremblay',
+  retourDe: 't-4', transferes: 1, laissesEnPlace: 0 };
+
+const LONGUE: PropositionDeContinuite = {
+  absence: 'a-1', intervenant: 'inf.tremblay', type: affiche('vacances', 'Vacances'), du: '2026-12-01',
+  au: '2026-12-11', jours: 11, seuil: 5, voie: 'TRANSFERT_TEMPORAIRE', reaffecterDu: '2026-12-02',
+  reaffecterAu: '2026-12-02', transfererDu: '2026-12-03', transfererAu: '2026-12-11',
+};
+const COURTE: PropositionDeContinuite = {
+  ...LONGUE, absence: 'a-2', type: affiche('maladie', 'Maladie'), du: '2026-12-15', au: '2026-12-16', jours: 2,
+  voie: 'REAFFECTATION_A_L_OCCURRENCE', reaffecterDu: '2026-12-15', reaffecterAu: '2026-12-16', transfererDu: null,
+  transfererAu: null,
+};
 
 /** Continuité des suivis : remplacer, suspendre puis reprendre, transférer une charge (critères 2.7, 5.5, 5.11, 5.12). */
 describe('Continuité des suivis', () => {
@@ -136,6 +153,7 @@ describe('Continuité des suivis', () => {
   beforeEach(() => {
     continuite = jasmine.createSpyObj<ServiceContinuite>('ServiceContinuite', [
       'aRemplacer', 'remplacants', 'remplacer', 'suspendre', 'suspensions', 'reprendre', 'apercu', 'transferer', 'transferts',
+      'propositions', 'rendre',
     ]);
     planification = jasmine.createSpyObj<ServicePlanification>('ServicePlanification',
       ['equipes', 'referentiel', 'rechercherDesUsagers']);
@@ -155,8 +173,11 @@ describe('Continuité des suivis', () => {
     continuite.apercu.and.resolveTo(apercu());
     continuite.transferer.and.resolveTo(TRANSFERT);
     continuite.transferts.and.resolveTo([TRANSFERT, TRANSFERT_USAGER]);
+    continuite.propositions.and.resolveTo([LONGUE, COURTE]);
+    continuite.rendre.and.resolveTo(RETOUR);
     TestBed.configureTestingModule({
       providers: [
+        provideRouter([]),
         { provide: ServiceContinuite, useValue: continuite },
         { provide: ServicePlanification, useValue: planification },
       ],
@@ -405,7 +426,7 @@ describe('Continuité des suivis', () => {
       await cliquer(bouton('Voir l\'aperçu'));
       expect(continuite.apercu).toHaveBeenCalledWith({
         sortant: 'inf.tremblay', entrant: 'inf.roy', usager: null, dateDEffet: '2026-12-07', motif: 'depart',
-        precision: 'Retraite', motifDAcceptation: null,
+        precision: 'Retraite', motifDAcceptation: null, jusquAu: null,
       });
       expect(statut()).toContain('Aperçu du transfert affiché');
       expect(page().querySelector('#titre-apercu')?.textContent?.trim())
@@ -470,6 +491,93 @@ describe('Continuité des suivis', () => {
       expect(statut()).toBe('4 élément(s) transféré(s) à inf.roy.');
       expect(page().querySelector('#titre-apercu')).toBeNull();
       expect(continuite.transferts).toHaveBeenCalled();
+    });
+  });
+
+  describe('seuil par type d’absence et transfert temporaire (US-584)', () => {
+    it('propose, pour l’intervenant choisi, la voie de chaque absence sans rien faire', async () => {
+      await afficherLesInterventions();
+      expect(continuite.propositions).toHaveBeenCalledWith('inf.tremblay');
+      expect(textes('#titre-propositions')).toEqual(['Absences de inf.tremblay et continuité proposée']);
+      expect(textes('section[aria-labelledby="titre-propositions"] .ligne__titre')).toEqual([
+        'Vacances du 2026-12-01 au 2026-12-11 : 11 jour(s), seuil du type 5 jour(s)',
+        'Maladie du 2026-12-15 au 2026-12-16 : 2 jour(s), seuil du type 5 jour(s)',
+      ]);
+      expect(continuite.transferer).not.toHaveBeenCalled();
+      expect(continuite.remplacer).not.toHaveBeenCalled();
+    });
+
+    it('prépare le transfert temporaire proposé dans le formulaire, le focus sur qui reçoit', async () => {
+      await afficherLesInterventions();
+      await cliquer(bouton('Préparer le transfert temporaire de inf.tremblay du 2026-12-03 au 2026-12-11'));
+      expect(page().querySelector<HTMLSelectElement>('#transfert-sortant')!.value).toBe('inf.tremblay');
+      expect(page().querySelector<HTMLInputElement>('#transfert-date')!.value).toBe('2026-12-03');
+      expect(page().querySelector<HTMLInputElement>('#transfert-jusqu-au')!.value).toBe('2026-12-11');
+      expect(document.activeElement?.id).toBe('transfert-entrant');
+      expect(statut()).toContain('Transfert temporaire du 2026-12-03 au 2026-12-11 préparé');
+      continuite.apercu.and.resolveTo(apercu({ jusquAu: '2026-12-11' }));
+      await saisir('#transfert-entrant', 'inf.roy');
+      await saisir('#transfert-motif', 'depart');
+      await cliquer(bouton('Voir l\'aperçu'));
+      expect(continuite.apercu).toHaveBeenCalledWith(jasmine.objectContaining({ jusquAu: '2026-12-11' }));
+      expect(textes('form[aria-labelledby="titre-apercu"] > p.detail')[0])
+        .toBe('Transfert temporaire jusqu’au 2026-12-11.');
+    });
+
+    it('liste les interventions à réaffecter pour les jours proposés', async () => {
+      await afficherLesInterventions();
+      continuite.aRemplacer.calls.reset();
+      await cliquer(bouton('Lister les interventions de inf.tremblay du 2026-12-15 au 2026-12-16'));
+      expect(continuite.aRemplacer).toHaveBeenCalledWith('inf.tremblay', '2026-12-15', '2026-12-16');
+    });
+
+    it('s’ouvre sur l’intervenant nommé dans l’adresse', async () => {
+      await monter();
+      await TestBed.inject(Router).navigate([], { queryParams: { intervenant: 'inf.roy' } });
+      await stabiliser();
+      expect(continuite.aRemplacer).toHaveBeenCalledWith('inf.roy', null, null);
+      expect(continuite.propositions).toHaveBeenCalledWith('inf.roy');
+    });
+
+    it('dit l’état des transferts temporaires et ne rend que ceux qui restent à rendre', async () => {
+      continuite.transferts.and.resolveTo([TEMPORAIRE, RENDU, RETOUR]);
+      await monter();
+      expect(textes('ul[aria-labelledby="titre-transferts"] .detail').filter((texte) => !texte.startsWith('Départ')))
+        .toEqual(['Transfert temporaire jusqu’au 2026-12-11.', 'Transfert temporaire jusqu’au 2026-12-11, rendu.',
+          'Retour d’un transfert temporaire.']);
+      expect(textes('ul[aria-labelledby="titre-transferts"] button')).toEqual(['Rendre la charge de inf.roy à inf.tremblay']);
+    });
+
+    it('rend un transfert temporaire avec son motif, l’annonce et relit; un refus est dit', async () => {
+      continuite.transferts.and.resolveTo([TEMPORAIRE]);
+      await monter();
+      const rendre = bouton('Rendre la charge de inf.roy à inf.tremblay');
+      await cliquer(rendre);
+      expect(rendre.getAttribute('aria-expanded')).toBe('true');
+      await saisir('#retour-motif', 'depart');
+      await saisir('#retour-precision', 'Retour de vacances');
+      continuite.rendre.and.rejectWith(new HttpErrorResponse({ status: 422, error: { detail: 'Déjà rendu.' } }));
+      await cliquer(bouton('Rendre'));
+      expect(textes('#retour-t-3 [role="alert"]')).toEqual(['Déjà rendu.']);
+
+      continuite.rendre.and.resolveTo(RETOUR);
+      continuite.transferts.calls.reset();
+      await saisir('#retour-acceptation', 'Seule disponible');
+      await cliquer(bouton('Rendre'));
+      expect(continuite.rendre).toHaveBeenCalledWith('t-3', { motif: 'depart', precision: 'Retour de vacances',
+        motifDAcceptation: 'Seule disponible' });
+      expect(succes).toHaveBeenCalledWith('Charge rendue.');
+      expect(statut()).toBe('1 élément(s) rendu(s) à inf.tremblay.');
+      expect(page().querySelector('#retour-t-3')).toBeNull();
+      expect(continuite.transferts).toHaveBeenCalled();
+    });
+
+    it('referme le formulaire de retour au second clic', async () => {
+      continuite.transferts.and.resolveTo([TEMPORAIRE]);
+      await monter();
+      await cliquer(bouton('Rendre la charge de inf.roy à inf.tremblay'));
+      await cliquer(bouton('Rendre la charge de inf.roy à inf.tremblay'));
+      expect(page().querySelector('#retour-t-3')).toBeNull();
     });
   });
 });

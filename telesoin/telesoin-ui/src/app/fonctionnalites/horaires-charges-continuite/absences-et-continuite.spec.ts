@@ -82,7 +82,9 @@ describe('Absences et continuité', () => {
       'mardi : absence (Formation), 08:00 – 16:00',
     ]);
     expect(textes(fixture, '.liste a')).toEqual(['Remplacer inf.tremblay', 'Remplacer inf.roy']);
-    expect(page(fixture).querySelector('.liste a')?.getAttribute('href')).toBe('/continuite');
+    // US-584 : « Remplacer » ouvre la continuité sur l'intervenant, avec la voie que propose le seuil de son absence.
+    expect([...page(fixture).querySelectorAll('.liste a')].map((lien) => lien.getAttribute('href')))
+      .toEqual(['/continuite?intervenant=inf.tremblay', '/continuite?intervenant=inf.roy']);
     expect(textes(fixture, '.gestes a')).toEqual([
       'Transférer une charge', 'Suspendre des services', 'Changements de situation à décider : 2',
     ]);

@@ -26,7 +26,7 @@ describe('Continuité des suivis', () => {
 
   const transfert: CommandeTransfert = {
     sortant: 'inf.a', entrant: 'inf.b', usager: null, dateDEffet: '2026-11-24', motif: 'm1', precision: null,
-    motifDAcceptation: null,
+    motifDAcceptation: null, jusquAu: null,
   };
 
   beforeEach(() => {
@@ -90,6 +90,22 @@ describe('Continuité des suivis', () => {
     expect(reprendre.request.body).toEqual({ le: '2026-11-30', note: 'Retour à domicile' });
     reprendre.flush({ identifiant: 's1', enCours: false });
     expect((await reprise).enCours).toBeFalse();
+  });
+
+  it('lit les propositions de continuité d’un intervenant, puis rend un transfert temporaire (US-584)', async () => {
+    const lues = service.propositions('inf a');
+    const lecture = http.expectOne(urlApi('/api/planification/intervenants/inf%20a/propositions-de-continuite'));
+    expect(lecture.request.method).toBe('GET');
+    lecture.flush([{ absence: 'a-1', voie: 'TRANSFERT_TEMPORAIRE' }]);
+    expect((await lues)[0].voie).toBe('TRANSFERT_TEMPORAIRE');
+
+    const commande = { motif: 'm1', precision: null, motifDAcceptation: null };
+    const rendu = service.rendre('t 1', commande);
+    const rendre = http.expectOne(urlApi('/api/planification/transferts/t%201/retour'));
+    expect(rendre.request.method).toBe('POST');
+    expect(rendre.request.body).toEqual(commande);
+    rendre.flush({ identifiant: 't2', retourDe: 't 1' });
+    expect((await rendu).retourDe).toBe('t 1');
   });
 
   it('voit l’aperçu avant de transférer, puis lit les transferts', async () => {

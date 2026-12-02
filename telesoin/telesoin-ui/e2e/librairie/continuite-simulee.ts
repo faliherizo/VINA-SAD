@@ -1,6 +1,7 @@
 import { Page, Route } from '@playwright/test';
 
 import donneesReferentiels from '../exigences/donnees/referentiels.json' with { type: 'json' };
+import donneesDuSeuil from '../donnees/seuil-par-type-d-absence.json' with { type: 'json' };
 import { identiteDuScenario } from './connexion';
 import { EQUIPE_DE_PLANIFICATION, SANS_HORAIRE } from './planification-simulee';
 
@@ -13,7 +14,9 @@ import { EQUIPE_DE_PLANIFICATION, SANS_HORAIRE } from './planification-simulee';
  * <p>Reprend les règles du serveur qui se voient à l'écran : seul le pilotage remplace, suspend et transfère;
  * un remplaçant hors horaire lève un avertissement à accepter avec un motif (409), une compétence manquante le
  * bloque; une suspension ne commence pas dans le passé et une reprise pas avant son début; un transfert va
- * d'un intervenant à un autre, et son aperçu n'écrit rien.
+ * d'un intervenant à un autre, et son aperçu n'écrit rien. Les absences d'un intervenant viennent avec la voie que
+ * propose le seuil de leur type (US-584, `donnees/seuil-par-type-d-absence.json`); un transfert temporaire ne vise que
+ * sa période, et se rend une fois.
  */
 
 export const USAGER_DE_LA_CONTINUITE = '9629ae7d-c43e-47d5-bb40-74b3af9d01a8';
@@ -91,7 +94,8 @@ export async function simulerLaContinuite(page: Page): Promise<void> {
   const apercu = (saisie: Record<string, unknown>) => {
     const sortant = String(saisie['sortant'] ?? '');
     const entrant = String(saisie['entrant'] ?? '');
-    const siennes = occurrences.filter((o) => o.participants.includes(sortant));
+    const jusquAu = (saisie['jusquAu'] as string | null) ?? null;
+    const siennes = occurrences.filter((o) => o.participants.includes(sortant) && (!jusquAu || o.jour <= jusquAu));
     const elements = [
       ...siennes.map((o) => ({ nature: 'OCCURRENCE', libelleNature: 'Intervention planifiée', identifiant: o.identifiant,
         usager: USAGER_DE_LA_CONTINUITE, libelle: `Visite à domicile — ${o.jour} à ${o.debut}`, transferable: true,
@@ -116,7 +120,8 @@ export async function simulerLaContinuite(page: Page): Promise<void> {
     return { sortant, entrant, usager: (saisie['usager'] as string | null) ?? null,
       dateDEffet: String(saisie['dateDEffet']), enBloc: !saisie['usager'], elements, transferables: passent.length,
       laissesEnPlace: elements.length - passent.length,
-      avertissements: passent.reduce((total, e) => total + e.avertissements.length, 0), naturesNonOffertes: [] };
+      avertissements: passent.reduce((total, e) => total + e.avertissements.length, 0), naturesNonOffertes: [],
+      jusquAu };
   };
 
   /** Le refus d'un transfert mal formé, en clair, ou rien s'il se tient. */
@@ -125,6 +130,9 @@ export async function simulerLaContinuite(page: Page): Promise<void> {
     if (saisie['sortant'] === saisie['entrant']) return 'Un transfert va d\'un intervenant à un autre.';
     if (!saisie['dateDEffet'] || String(saisie['dateDEffet']) < AUJOURD_HUI) {
       return 'Un transfert prend effet aujourd\'hui ou plus tard, au calendrier de l\'établissement.';
+    }
+    if (saisie['jusquAu'] && String(saisie['jusquAu']) < String(saisie['dateDEffet'])) {
+      return 'Un transfert temporaire finit au plus tôt le jour de sa date d\'effet.';
     }
     return MOTIFS_DE_TRANSFERT.some((m) => m.id === saisie['motif'])
       ? null : 'Une valeur de « motif-de-transfert » est obligatoire.';
@@ -143,10 +151,38 @@ export async function simulerLaContinuite(page: Page): Promise<void> {
     const remplacement = /^\/occurrences\/([^/]+)\/remplacement$/.exec(chemin);
     const suspensionsDe = /^\/usagers\/([^/]+)\/suspensions$/.exec(chemin);
     const reprise = /^\/suspensions\/([^/]+)\/reprise$/.exec(chemin);
-    const estDeLaContinuite = aRemplacer || remplacants || remplacement || suspensionsDe || reprise
+    const propositions = /^\/intervenants\/([^/]+)\/propositions-de-continuite$/.exec(chemin);
+    const retour = /^\/transferts\/([^/]+)\/retour$/.exec(chemin);
+    const estDeLaContinuite = aRemplacer || remplacants || remplacement || suspensionsDe || reprise || propositions
       || chemin.startsWith('/transferts');
     if (!estDeLaContinuite) return route.fallback();
     if (!pilote()) return refus(route, 403, 'Permission requise absente : planification.continuite.gerer');
+    if (propositions) {
+      return route.fulfill({ json: donneesDuSeuil.propositions.filter((p) => p.intervenant === propositions[1]) });
+    }
+    if (retour && methode === 'POST') {
+      const origine = transferts.find((t) => t['identifiant'] === retour[1]);
+      if (!origine) return refus(route, 404, `Transfert introuvable : ${retour[1]}`);
+      if (!origine['jusquAu'] || origine['retourDe']) {
+        return refus(route, 422, 'Seul un transfert temporaire se rend à l\'intervenant de retour.');
+      }
+      if (origine['rendu']) return refus(route, 422, 'Ce transfert temporaire est déjà rendu.');
+      const saisie = corps(route);
+      const motif = MOTIFS_DE_TRANSFERT.find((m) => m.id === saisie['motif']);
+      if (!motif) return refus(route, 422, 'Une valeur de « motif-de-transfert » est obligatoire.');
+      // Les occurrences de la période restent à qui les a reçues : seuls les éléments des autres modules reviennent.
+      const elements = (origine['elements'] as { nature: string; transferable: boolean }[])
+        .filter((e) => e.transferable && e.nature !== 'OCCURRENCE');
+      origine['rendu'] = true;
+      const rendu = { ...origine, identifiant: nouvelId(), sortant: origine['entrant'], entrant: origine['sortant'],
+        usager: origine['usager'], dateDEffet: AUJOURD_HUI, motif: choix(motif),
+        precision: (saisie['precision'] as string | null) ?? null,
+        motifDAcceptation: (saisie['motifDAcceptation'] as string | null) ?? null, par: moi(),
+        transferes: elements.length, laissesEnPlace: 0, elements, jusquAu: null, retourDe: origine['identifiant'],
+        rendu: false };
+      transferts.unshift(rendu);
+      return route.fulfill({ status: 201, json: rendu });
+    }
 
     if (aRemplacer && methode === 'GET') {
       return route.fulfill({ json: occurrences.filter((o) => o.participants.includes(aRemplacer[1]))
@@ -236,14 +272,15 @@ export async function simulerLaContinuite(page: Page): Promise<void> {
         return refus(route, 409, 'Assignation en attente : acceptez les avertissements en donnant un motif.',
           { title: 'Avertissements à accepter', conflits });
       }
-      occurrences.filter((o) => o.participants.includes(vu.sortant)).forEach((o) => { o.participants = [vu.entrant]; });
+      occurrences.filter((o) => o.participants.includes(vu.sortant) && (!vu.jusquAu || o.jour <= vu.jusquAu))
+        .forEach((o) => { o.participants = [vu.entrant]; });
       const fait = { identifiant: nouvelId(), sortant: vu.sortant, entrant: vu.entrant, usager: vu.usager,
         dateDEffet: vu.dateDEffet, enBloc: vu.enBloc,
         motif: choix(MOTIFS_DE_TRANSFERT.find((m) => m.id === saisie['motif'])!),
         precision: (saisie['precision'] as string | null) ?? null,
         motifDAcceptation: (saisie['motifDAcceptation'] as string | null) ?? null, par: moi(),
         le: `${AUJOURD_HUI}T17:00:00Z`, transferes: vu.transferables, laissesEnPlace: vu.laissesEnPlace,
-        elements: vu.elements };
+        elements: vu.elements, jusquAu: vu.jusquAu, retourDe: null, rendu: false };
       transferts.unshift(fait);
       return route.fulfill({ status: 201, json: fait });
     }
