@@ -17,6 +17,15 @@ import {
 } from './service-organisation';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_ORGANISATION } from './libelles-organisation';
+import { ChampDeSaisie, SaisieDansLeFlux, ValeursSaisies } from '../../partage/saisie-dans-le-flux';
+
+type NatureDuGeste = 'ajout' | 'retrait' | 'desactivation';
+
+interface GesteSurLEquipe {
+  readonly equipe: string;
+  readonly nature: NatureDuGeste;
+  readonly membre?: string;
+}
 
 /**
  * Organisation du réseau : territoires, points de service et équipes.
@@ -35,7 +44,7 @@ import { LIBELLES_ORGANISATION } from './libelles-organisation';
 @Component({
   selector: 'ts-organisation',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, SaisieDansLeFlux],
   styles: `
     .grille {
       display: grid;
@@ -79,6 +88,17 @@ import { LIBELLES_ORGANISATION } from './libelles-organisation';
       margin: 0 0 var(--ts-espace-1);
       font-weight: var(--ts-graisse-forte);
       overflow-wrap: anywhere;
+    }
+
+    .ligne__gestes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--ts-espace-2);
+    }
+
+    /* Toute la largeur de la ligne : la saisie s'ouvre sous les gestes de l'équipe, jamais à côté. */
+    .ligne__saisie {
+      flex: 1 1 100%;
     }
 
     .ligne__meta {
@@ -535,7 +555,7 @@ import { LIBELLES_ORGANISATION } from './libelles-organisation';
               @for (equipe of service.equipes(); track equipe.identifiant) {
                 <li class="ligne" [class.ligne--inactive]="!equipe.active">
                   <div class="ligne__principal">
-                    <p class="ligne__titre">
+                    <p class="ligne__titre" [id]="'equipe-' + equipe.identifiant" tabindex="-1">
                       {{ equipe.libelle }}
                       @if (!equipe.active) {
                         <span class="ts-etiquette">{{ t('ecran.organisation.desactivee') }}</span>
@@ -548,10 +568,12 @@ import { LIBELLES_ORGANISATION } from './libelles-organisation';
                           {{ membre }}
                           @if (peutAdministrer() && equipe.active) {
                             <button
+                              #declencheurRetrait
                               type="button"
                               class="ts-bouton ts-bouton--discret ts-bouton--compact"
                               [attr.aria-label]="t('ecran.organisation.retirer', { membre, equipe: equipe.libelle })"
-                              (click)="retirer(equipe, membre)"
+                              [attr.aria-expanded]="estOuvert(equipe, 'retrait', membre)"
+                              (click)="ouvrir(equipe, 'retrait', declencheurRetrait, membre)"
                             >
                               {{ t('ecran.organisation.retirer-2') }}
                             </button>
@@ -559,21 +581,75 @@ import { LIBELLES_ORGANISATION } from './libelles-organisation';
                         </li>
                       }
                     </ul>
+                    @if (membreEnRetrait(equipe); as membre) {
+                      <ts-saisie-dans-le-flux
+                        [identifiant]="'retrait-' + equipe.identifiant"
+                        [titre]="t('ecran.organisation.retirer-3', { membre, equipe: equipe.libelle })"
+                        [confirmer]="t('ecran.organisation.confirmer-le-retrait')"
+                        [annuler]="t('ecran.organisation.annuler')"
+                        [destructif]="true"
+                        [enCours]="enCours()"
+                        [origine]="origine"
+                        [repli]="'#ajouter-' + equipe.identifiant"
+                        (confirme)="retirer(equipe, membre)"
+                        (annule)="fermerLeGeste()"
+                      />
+                    }
                   </div>
 
                   @if (peutAdministrer() && equipe.active) {
-                    <div style="display: flex; flex-wrap: wrap; gap: var(--ts-espace-2)">
-                      <button type="button" class="ts-bouton ts-bouton--compact" (click)="ajouter(equipe)">
+                    <div class="ligne__gestes">
+                      <button
+                        #declencheurAjout
+                        type="button"
+                        class="ts-bouton ts-bouton--compact"
+                        [id]="'ajouter-' + equipe.identifiant"
+                        [attr.aria-label]="t('ecran.organisation.ajouter-un-membre-a', { equipe: equipe.libelle })"
+                        [attr.aria-expanded]="estOuvert(equipe, 'ajout')"
+                        (click)="ouvrir(equipe, 'ajout', declencheurAjout)"
+                      >
                         {{ t('ecran.organisation.ajouter-un-membre') }}
                       </button>
                       <button
+                        #declencheurDesactivation
                         type="button"
                         class="ts-bouton ts-bouton--discret ts-bouton--compact"
-                        (click)="desactiver(equipe)"
+                        [attr.aria-label]="t('ecran.organisation.desactiver-l-equipe', { equipe: equipe.libelle })"
+                        [attr.aria-expanded]="estOuvert(equipe, 'desactivation')"
+                        (click)="ouvrir(equipe, 'desactivation', declencheurDesactivation)"
                       >
                         {{ t('ecran.organisation.desactiver') }}
                       </button>
                     </div>
+                    @if (estOuvert(equipe, 'ajout')) {
+                      <ts-saisie-dans-le-flux
+                        class="ligne__saisie"
+                        [identifiant]="'ajout-' + equipe.identifiant"
+                        [titre]="t('ecran.organisation.ajouter-un-membre-a', { equipe: equipe.libelle })"
+                        [champs]="champsDeLAjout()"
+                        [confirmer]="t('ecran.organisation.ajouter-le-membre')"
+                        [annuler]="t('ecran.organisation.annuler')"
+                        [enCours]="enCours()"
+                        [origine]="origine"
+                        (confirme)="ajouter(equipe, $event)"
+                        (annule)="fermerLeGeste()"
+                      />
+                    }
+                    @if (estOuvert(equipe, 'desactivation')) {
+                      <ts-saisie-dans-le-flux
+                        class="ligne__saisie"
+                        [identifiant]="'desactivation-' + equipe.identifiant"
+                        [titre]="t('ecran.organisation.desactiver-elle-cessera-de-recevoir-des-taches', { equipe: equipe.libelle })"
+                        [confirmer]="t('ecran.organisation.confirmer-la-desactivation')"
+                        [annuler]="t('ecran.organisation.annuler')"
+                        [destructif]="true"
+                        [enCours]="enCours()"
+                        [origine]="origine"
+                        [repli]="'#equipe-' + equipe.identifiant"
+                        (confirme)="desactiver(equipe)"
+                        (annule)="fermerLeGeste()"
+                      />
+                    }
                   }
                 </li>
               }
@@ -592,6 +668,10 @@ export class Organisation {
 
   protected readonly formulaireOuvert = signal<string | null>(null);
   protected readonly annonce = signal('');
+  protected readonly enCours = signal(false);
+  /** Le geste ouvert sur une équipe — ajout, retrait d'un membre, désactivation — remplace les fenêtres du navigateur. */
+  private readonly geste = signal<GesteSurLEquipe | null>(null);
+  protected origine: HTMLElement | null = null;
 
   /**
    * Régler l'organisation se décide par la permission que le serveur exige (DYN-09) : le pilotage
@@ -745,42 +825,74 @@ export class Organisation {
     }, this.t('ecran.organisation.equipe-constituee'));
   }
 
-  protected async ajouter(equipe: Equipe): Promise<void> {
-    const membre = window.prompt(this.t('ecran.organisation.identifiant-a-ajouter', { equipe: equipe.libelle }));
-    if (membre) {
-      await this.agir(
-        () => this.service.ajouterUnMembre(equipe.identifiant, membre),
-        this.t('ecran.organisation.membre-ajoute'),
-      );
+  protected estOuvert(equipe: Equipe, nature: NatureDuGeste, membre?: string): boolean {
+    const geste = this.geste();
+    return geste?.equipe === equipe.identifiant && geste.nature === nature && geste.membre === membre;
+  }
+
+  protected membreEnRetrait(equipe: Equipe): string | null {
+    const geste = this.geste();
+    return geste?.equipe === equipe.identifiant && geste.nature === 'retrait' ? (geste.membre ?? null) : null;
+  }
+
+  /** Un seul geste ouvert à la fois, sous l'équipe qu'il touche; un second clic le referme. */
+  protected ouvrir(equipe: Equipe, nature: NatureDuGeste, declencheur: HTMLElement, membre?: string): void {
+    if (this.estOuvert(equipe, nature, membre)) {
+      this.fermerLeGeste();
+      return;
     }
+    this.origine = declencheur;
+    this.geste.set({ equipe: equipe.identifiant, nature, membre });
+  }
+
+  protected fermerLeGeste(): void {
+    this.geste.set(null);
+  }
+
+  /** Le champ de l'ajout nomme l'équipe visée; calculé une fois par geste, pour rester stable entre deux rendus. */
+  protected readonly champsDeLAjout = computed<readonly ChampDeSaisie[]>(() => {
+    const geste = this.geste();
+    const equipe = this.service.equipes().find((candidate) => candidate.identifiant === geste?.equipe);
+    return [
+      {
+        nom: 'membre',
+        libelle: this.t('ecran.organisation.identifiant-a-ajouter', { equipe: equipe?.libelle ?? '' }),
+        obligatoire: true,
+        longueurMax: 255,
+      },
+    ];
+  });
+
+  protected async ajouter(equipe: Equipe, saisie: ValeursSaisies): Promise<void> {
+    await this.agir(
+      () => this.service.ajouterUnMembre(equipe.identifiant, saisie['membre']),
+      this.t('ecran.organisation.membre-ajoute'),
+    );
   }
 
   protected async retirer(equipe: Equipe, membre: string): Promise<void> {
-    if (window.confirm(this.t('ecran.organisation.retirer-3', { membre, equipe: equipe.libelle }))) {
-      await this.agir(
-        () => this.service.retirerUnMembre(equipe.identifiant, membre),
-        this.t('ecran.organisation.membre-retire'),
-      );
-    }
+    await this.agir(
+      () => this.service.retirerUnMembre(equipe.identifiant, membre),
+      this.t('ecran.organisation.membre-retire'),
+    );
   }
 
   protected async desactiver(equipe: Equipe): Promise<void> {
-    if (
-      window.confirm(
-        this.t('ecran.organisation.desactiver-elle-cessera-de-recevoir-des-taches', { equipe: equipe.libelle }),
-      )
-    ) {
-      await this.agir(() => this.service.desactiver(equipe.identifiant), this.t('ecran.organisation.equipe-desactivee'));
-    }
+    await this.agir(() => this.service.desactiver(equipe.identifiant), this.t('ecran.organisation.equipe-desactivee'));
   }
 
+  /** Le geste ouvert se referme sur un succès; refusé, il reste ouvert avec sa saisie, pour être corrigé. */
   private async agir(action: () => Promise<void>, message: string): Promise<void> {
+    this.enCours.set(true);
     try {
       await action();
+      this.geste.set(null);
       this.notifications.succes(message);
       this.annonce.set(message);
     } catch {
       // Le refus du serveur a déjà été présenté par l'intercepteur.
+    } finally {
+      this.enCours.set(false);
     }
   }
 }

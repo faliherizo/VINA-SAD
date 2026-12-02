@@ -382,4 +382,51 @@ test.describe('Organisation du réseau', () => {
     await page.getByRole('button', { name: 'Constituer une équipe' }).click();
     await verifierLAccessibilite(page);
   });
+
+  test('les gestes sur une équipe s’ouvrent dans le flux, nommés par l’équipe, sans fenêtre du navigateur', async ({ page }) => {
+    const fenetres: string[] = [];
+    page.on('dialog', (fenetre) => {
+      fenetres.push(fenetre.message());
+      void fenetre.dismiss();
+    });
+    const envois: string[] = [];
+    page.on('request', (requete) => {
+      if (requete.method() !== 'GET' && requete.url().includes('/api/organisation/equipes/')) {
+        envois.push(`${requete.method()} ${new URL(requete.url()).pathname} ${requete.postData() ?? ''}`);
+      }
+    });
+    await seConnecter(page, 'pilote');
+    await simulerLApi(page);
+    await page.goto('/organisation');
+
+    const ajouter = page.getByRole('button', { name: 'Ajouter un membre à « Équipe de télésuivi A »' });
+    await ajouter.click();
+    const identifiant = page.getByLabel('Identifiant à ajouter à « Équipe de télésuivi A » (obligatoire)');
+    await expect(identifiant).toBeFocused();
+    await page.getByRole('button', { name: 'Ajouter le membre' }).click();
+    await expect(page.getByText('Ce champ est obligatoire : écrivez-y une réponse avant de confirmer.')).toBeVisible();
+    await expect(identifiant).toHaveAttribute('aria-invalid', 'true');
+    await verifierLAccessibilite(page, 'Organisation — membre à ajouter, champ manquant');
+
+    await page.getByRole('button', { name: 'Annuler' }).click();
+    await expect(ajouter).toBeFocused();
+
+    await ajouter.click();
+    await identifiant.fill('inf.lavoie');
+    await page.getByRole('button', { name: 'Ajouter le membre' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Membre ajouté.' })).toBeAttached();
+    await expect(identifiant).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Désactiver « Équipe de télésuivi A »' }).click();
+    await expect(page.getByText(/Elle cessera de recevoir des tâches/)).toBeFocused();
+    await verifierLAccessibilite(page, 'Organisation — désactivation à confirmer');
+    await page.getByRole('button', { name: 'Confirmer la désactivation' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Équipe désactivée.' })).toBeAttached();
+
+    expect(envois).toEqual([
+      'POST /api/organisation/equipes/e1/membres {"membre":"inf.lavoie"}',
+      'POST /api/organisation/equipes/e1/desactivation {}',
+    ]);
+    expect(fenetres).toEqual([]);
+  });
 });

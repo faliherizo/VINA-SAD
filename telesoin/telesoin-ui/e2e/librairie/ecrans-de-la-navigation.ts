@@ -163,6 +163,18 @@ export const ECRANS: readonly Ecran[] = [
     rangees: [{ conteneur: '.membres', enfants: '.membre' }],
   },
   {
+    // Les gestes sur une équipe s'ouvrent dans le flux (ADR-0146) : la saisie ouverte est éprouvée comme l'écran.
+    nom: 'Organisation du réseau — membre à ajouter',
+    compte: 'pilote' as const,
+    chemin: '/organisation',
+    pret: '.grille',
+    rangees: [{ conteneur: '.saisie__actions', enfants: '.ts-bouton' }],
+    ouvrir: async (page) => {
+      await page.getByRole('button', { name: 'Ajouter un membre à « Équipe de télésuivi A »' }).click();
+      await expect(page.locator('#ajout-e1-membre')).toBeFocused();
+    },
+  },
+  {
     // Critère 1.3 — rattachements et charge des territoires.
     nom: 'Rattachements',
     compte: 'pilote' as const,
