@@ -73,7 +73,7 @@ Reste : — (la journalisation des actes `PROPOSER_UNE_CORRECTION_DE_SERVICE` / 
 |---|---|---|---|---|
 | EF-7.5-1 | intervenant | `VISITE` confirmée « Non réalisé » dans le cas | Proposer une correction « Réalisé » sans motif; puis avec motif | **Refus** « … le motif est obligatoire. »; puis Version 2 « Correction en attente d'approbation », version 1 toujours en vigueur; « La version 2 attend son approbation par une autre personne. »; l'auteure ne voit pas « Approuver la correction »; `POST /api/services-rendus/{id}/corrections` émis |
 | EF-7.5-2 | pilote | `VISITE_PASSEE`, correction 2 en attente | Refuser sans motif; puis avec motif | **Refus** « Un refus dit pourquoi… »; puis « Correction refusée », « Refusée par pilote.clinique — <motif> » |
-| EF-7.5-3 | pilote | idem | Approuver depuis « Corrections à approuver »; rouvrir l'occurrence | File vide; version 2 « En vigueur », version 1 conservée « Remplacée par une correction approuvée », « Approuvée par pilote.clinique » |
+| EF-7.5-3 | pilote | idem | Ouvrir `/services-rendus/corrections` (vue « Corrections à approuver », US-577), approuver; rouvrir l'occurrence | File vide; version 2 « En vigueur », version 1 conservée « Remplacée par une correction approuvée », « Approuvée par pilote.clinique » |
 
 ### 7.6 🟡 Plusieurs mécanismes de confirmation selon les profils
 Reste : écran mobile de confirmation avec preuve non essayé sur un appareil.

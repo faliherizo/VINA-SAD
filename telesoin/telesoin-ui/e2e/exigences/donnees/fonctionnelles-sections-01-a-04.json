@@ -11,7 +11,7 @@
       "id": "1.1", "titre": "Solution et documentation en français", "statut": "implementee",
       "cas": [
         { "id": "EF-1.1-1", "titre": "l'écran est servi en français", "compte": "intervenant", "chemin": "/agenda",
-          "attendus": { "titre": "Agenda", "langue": "fr", "navigation": "Accueil" } },
+          "attendus": { "titre": "Agenda", "langue": "fr", "navigation": "Ma journée" } },
         { "id": "EF-1.1-2", "titre": "le mode d'emploi de l'écran s'ouvre, en français", "compte": "intervenant", "chemin": "/agenda",
           "attendus": { "lien": "Mode d'emploi de cet écran", "section": "Sur l'écran « Agenda et planification des interventions »" } },
         { "id": "EF-1.1-3", "titre": "un refus du serveur est dit en français", "compte": "administration", "chemin": "/libelles-de-l-interface",
@@ -30,7 +30,7 @@
           "attendus": { "code": "VISITE_CONJOINTE" },
           "refus": "existe déjà" },
         { "id": "EF-1.2-2", "titre": "un libellé du menu se renomme puis revient au livré", "compte": "administration", "chemin": "/libelles-de-l-interface",
-          "valeurs": { "cle": "navigation.administration.libelle", "libelle": "Gestion" },
+          "valeurs": { "cle": "coquille.rubrique.administration", "libelle": "Gestion" },
           "attendus": { "livre": "Administration", "historique": "Français : « Gestion »", "retour": "Français : retour au libellé livré" } },
         { "id": "EF-1.2-3", "titre": "un paramètre se fixe maintenant et à une date future", "compte": "administration", "chemin": "/parametres",
           "valeurs": { "parametre": "motDePasseLongueurMinimale", "valeur": "16", "valeurFuture": "20", "dateFuture": "2027-01-01" },
@@ -65,7 +65,7 @@
       "id": "2.1", "titre": "File de travail filtrable", "statut": "implementee",
       "cas": [
         { "id": "EF-2.1-1", "titre": "la file compte chaque catégorie et range l'urgente en tête", "compte": "intervenant", "chemin": "/demandes",
-          "attendus": { "toutes": "Toutes (2)", "urgentes": "Urgentes (1)", "echues": "Échues (1)", "incompletes": "Incomplètes (1)", "premiere": "Boucher, Sophie", "marque": "(échue)" } },
+          "attendus": { "toutes": "Toutes (2)", "urgentes": "Urgentes (1)", "echues": "Échues (1)", "incompletes": "Incomplètes (1)", "premiere": "Boucher, Sophie", "marque": "échue" } },
         { "id": "EF-2.1-2", "titre": "la file se filtre par catégorie, et dit quand elle est vide", "compte": "intervenant", "chemin": "/demandes",
           "valeurs": { "filtre": "Assignées (1)", "filtreVide": "En attente (0)" },
           "attendus": { "usager": "Gagnon, Robert", "vide": "Aucune demande dans cette catégorie." } },
@@ -79,7 +79,7 @@
       "cas": [
         { "id": "EF-2.2-1", "titre": "prise en charge à motif facultatif; suspension refusée sans motif", "compte": "intervenant", "chemin": "/demandes/d0000001-0000-4000-8000-000000000001",
           "valeurs": { "motif": "Hospitalisation de l’usagère" },
-          "attendus": { "facultatif": "« Prendre en charge » : le motif est facultatif.", "enregistre": "« Prendre en charge » enregistré." },
+          "attendus": { "facultatif": "Motif (facultatif)", "enregistre": "« Prendre en charge » enregistré." },
           "refus": "« Suspendre » exige un motif" },
         { "id": "EF-2.2-2", "titre": "refuser puis rouvrir, chaque geste motivé à l'historique", "compte": "intervenant", "chemin": "/demandes/d0000001-0000-4000-8000-000000000001",
           "valeurs": { "motifRefus": "Hors territoire desservi", "motifReouverture": "Adresse corrigée" } },
@@ -102,10 +102,10 @@
         { "id": "EF-2.3-3", "titre": "l'usager n'atteint pas les rapports", "compte": "usager", "chemin": "/rapports", "acces": "refuse" },
         {
           "id": "EF-2.3-4", "titre": "la durée de l'attente d'un premier service se compare à la cible de l'établissement", "compte": "pilote",
-          "chemin": "/rapports",
+          "chemin": "/rapports/cibles",
           "valeurs": { "indicateur": "Durée de l'attente d'un premier service", "statistique": "Médiane", "cible": "30", "du": "2026-01-01",
             "rapport": "Durée de l'attente d'un premier service" },
-          "attendus": { "mesure": "médiane 20.0 j", "aFixer": "À fixer par l'établissement", "cible": "30.0 (Médiane)", "ecart": "-10.0",
+          "attendus": { "mesure": "médiane 20.0 j", "aFixer": "À fixer par l'établissement", "cible": "30.0 (Médiane)", "ecart": "10 jour(s) sous la cible",
             "statut": "Cible atteinte", "declaree": "Cible déclarée.", "tranche": "jusqu_a_30_jours" }
         }
       ]
@@ -142,10 +142,10 @@
         { "id": "EF-2.5-4", "titre": "l'usager n'atteint pas les listes d'attente", "compte": "usager", "chemin": "/listes-d-attente", "acces": "refuse" },
         {
           "id": "EF-2.5-5", "titre": "les usagers en attente d'un premier service se comparent à la cible que l'établissement fixe", "compte": "pilote",
-          "chemin": "/rapports",
+          "chemin": "/rapports/cibles",
           "valeurs": { "negative": "-1", "cible": "1", "du": "2026-01-01", "source": "Entente de gestion 2026-2027" },
           "attendus": { "mesure": "2 usager(s) · 3 demande(s), dont 1 inscrite(s) en liste", "aFixer": "À fixer par l'établissement",
-            "declaree": "Cible déclarée.", "ecart": "+1", "statut": "Cible non atteinte", "etat": "En vigueur" },
+            "declaree": "Cible déclarée.", "ecart": "1 usager(s) au-dessus de la cible", "statut": "Cible non atteinte", "etat": "En vigueur" },
           "refus": "Une cible est un nombre positif ou nul, à une décimale au plus."
         }
       ]
@@ -175,7 +175,7 @@
         { "id": "EF-2.7-3", "titre": "l'intervenante n'atteint pas la continuité", "compte": "intervenant", "chemin": "/continuite", "acces": "refuse" },
         {
           "id": "EF-2.7-4", "titre": "sans télésurveillance, l'usager est pris en charge par une équipe depuis son dossier",
-          "compte": "intervenant", "chemin": "/usagers/11111111-1111-4111-8111-111111111111", "situation": "sansTelesurveillance",
+          "compte": "intervenant", "chemin": "/usagers/11111111-1111-4111-8111-111111111111/notes-et-formulaires", "situation": "sansTelesurveillance",
           "valeurs": { "equipe": "Équipe de télésuivi A" },
           "attendus": {
             "aucune": "Aucune équipe ne prend encore cet usager en charge.",
@@ -214,12 +214,12 @@
       "id": "3.2", "titre": "Fiche usager", "statut": "implementee",
       "cas": [
         { "id": "EF-3.2-1", "titre": "la fiche regroupe identifiants, coordonnées, personnes-ressources, langue et allergies", "compte": "intervenant", "chemin": "/usagers/9629ae7d-c43e-47d5-bb40-74b3af9d01a8/fiche",
-          "attendus": { "nom": "Boucher, Sophie", "nam": "BOUS-7306-2012", "dossier": "D-2026-0173", "langue": "Français", "personne": "Julie Boucher", "source": "ICLSC-0173", "allergies": "Allergies et problèmes de santé" } },
+          "attendus": { "nom": "Boucher, Sophie", "nam": "BOUS-7306-2012", "dossier": "D-2026-0173", "langue": "Français", "personne": "Julie Boucher", "source": "ICLSC-0173", "allergies": "Allergie : Pénicilline (Potentiellement fatale)" } },
         { "id": "EF-3.2-2", "titre": "la fiche se modifie et s'enregistre", "compte": "intervenant", "chemin": "/usagers/9629ae7d-c43e-47d5-bb40-74b3af9d01a8/fiche",
           "valeurs": { "municipalite": "Percé" },
           "attendus": { "enregistree": "Fiche enregistrée.", "adresse": "12, rue de la Mer, app. 3, Percé" } },
         { "id": "EF-3.2-3", "titre": "l'inscription tient la fiche sans lire la santé", "compte": "inscription", "chemin": "/usagers/9629ae7d-c43e-47d5-bb40-74b3af9d01a8/fiche",
-          "refus": "Réservé à qui consulte le dossier de santé." },
+          "attendus": { "allergie": "Allergie :", "onglet": "Santé" } },
         { "id": "EF-3.2-4", "titre": "le proche n'atteint pas le registre", "compte": "proche", "chemin": "/registre-usagers", "acces": "refuse" },
         {
           "id": "EF-3.2-5", "titre": "le milieu de vie est au dossier, historisé, et se déclare depuis un jour", "compte": "intervenant",
@@ -297,7 +297,7 @@
           "attendus": { "elements": ["Soins infirmiers — Réalisé", "Visite à domicile", "Évaluation du risque de chute", "Plan thérapeutique infirmier — version 2", "Demande de services reçue"], "signalement": "Note tardive", "deplie": "Visite à domicile", "complement": "Famille avisée du prochain passage." } },
         { "id": "EF-3.6-2", "titre": "filtre par rubrique et par texte", "compte": "intervenant", "chemin": "/usagers/11111111-1111-4111-8111-111111111111/chronologie",
           "valeurs": { "rubrique": "Plan d’intervention", "texte": "cicatrisation inexistante" },
-          "attendus": { "elements": ["Plan thérapeutique infirmier — version 2"], "vide": "Aucun élément au dossier ne correspond à ces filtres." } },
+          "attendus": { "elements": ["Plan thérapeutique infirmier — version 2"], "vide": "Aucun élément ne répond aux filtres." } },
         { "id": "EF-3.6-3", "titre": "filtre par acte réalisé et par service", "compte": "intervenant", "chemin": "/usagers/11111111-1111-4111-8111-111111111111/chronologie",
           "valeurs": { "acte": "Bain", "service": "Soins infirmiers" },
           "attendus": { "parActe": ["Soins infirmiers — Réalisé"], "actes": "Bain, Pansement", "parService": ["Soins infirmiers — Réalisé", "Demande de services reçue"] } },
@@ -310,19 +310,19 @@
       "id": "3.7", "titre": "Pièces jointes au dossier", "statut": "partielle",
       "reste": "Compte de stockage réel (QR-19); durées de conservation par catégorie à fixer par l'établissement (Q-16.19, mécanisme livré, ADR-0138); antivirus retenu par l'organisme (ClamAV éprouvé en conteneur, D-11, ADR-0094).",
       "cas": [
-        { "id": "EF-3.7-1", "titre": "un format non permis est refusé", "compte": "intervenant", "chemin": "/usagers/11111111-1111-4111-8111-111111111111/sante",
+        { "id": "EF-3.7-1", "titre": "un format non permis est refusé", "compte": "intervenant", "chemin": "/usagers/11111111-1111-4111-8111-111111111111/documents",
           "valeurs": { "type": "Document clinique", "titre": "Résumé de sortie", "fichier": "plaie.jpg" },
           "attendus": { "vide": "Aucune pièce jointe à ce dossier." },
           "refus": "n'accepte pas ce format de fichier" },
-        { "id": "EF-3.7-2", "titre": "un PDF se joint et se télécharge", "compte": "intervenant", "chemin": "/usagers/11111111-1111-4111-8111-111111111111/sante",
+        { "id": "EF-3.7-2", "titre": "un PDF se joint et se télécharge", "compte": "intervenant", "chemin": "/usagers/11111111-1111-4111-8111-111111111111/documents",
           "valeurs": { "type": "Document clinique", "titre": "Résumé de sortie", "fichier": "resume.pdf" } },
-        { "id": "EF-3.7-3", "titre": "une pièce se retire avec un motif", "compte": "intervenant", "chemin": "/usagers/11111111-1111-4111-8111-111111111111/sante",
+        { "id": "EF-3.7-3", "titre": "une pièce se retire avec un motif", "compte": "intervenant", "chemin": "/usagers/11111111-1111-4111-8111-111111111111/documents",
           "valeurs": { "type": "Document clinique", "titre": "Résumé de sortie", "fichier": "resume.pdf", "motif": "Mauvais usager" },
           "attendus": { "retiree": "Retirée par inf.tremblay" } },
-        { "id": "EF-3.7-4", "titre": "le pilotage lit sans joindre", "compte": "pilote", "chemin": "/usagers/11111111-1111-4111-8111-111111111111/sante",
+        { "id": "EF-3.7-4", "titre": "le pilotage lit sans joindre", "compte": "pilote", "chemin": "/usagers/11111111-1111-4111-8111-111111111111/documents",
           "attendus": { "vide": "Aucune pièce jointe à ce dossier." },
           "refus": "Joindre au dossier" },
-        { "id": "EF-3.7-5", "titre": "chaque pièce dit le verdict de l'antivirus; un fichier infecté est refusé; une pièce non analysée le signale", "compte": "intervenant", "chemin": "/usagers/11111111-1111-4111-8111-111111111111/sante",
+        { "id": "EF-3.7-5", "titre": "chaque pièce dit le verdict de l'antivirus; un fichier infecté est refusé; une pièce non analysée le signale", "compte": "intervenant", "chemin": "/usagers/11111111-1111-4111-8111-111111111111/documents",
           "valeurs": {"type": "Document clinique", "titreSain": "Compte rendu de visite", "titreNonAnalyse": "Compte rendu non analysé"},
           "attendus": {"annonce": "analysé par l'antivirus", "sain": "Antivirus : aucune menace détectée — ClamAV : aucune menace détectée.", "nonAnalyse": "Antivirus : non analysé — Service antivirus indisponible"},
           "refus": "L'antivirus a détecté une menace dans ce fichier" }
@@ -332,16 +332,16 @@
       "id": "3.8", "titre": "Export complet du dossier", "statut": "partielle",
       "reste": "Format d'archivage à confirmer (question 3.8 : PDF/A, FHIR, CDA); valeurs de durée et de lieu d'archivage à déclarer par l'établissement (Q-16.19, réglables depuis ADR-0138); entrepôt d'archives réel (ADR-0133).",
       "cas": [
-        { "id": "EF-3.8-1", "titre": "l'archive du dossier se télécharge avec son empreinte", "compte": "pilote", "chemin": "/usagers/9629ae7d-c43e-47d5-bb40-74b3af9d01a8/fiche",
+        { "id": "EF-3.8-1", "titre": "l'archive du dossier se télécharge avec son empreinte", "compte": "pilote", "chemin": "/usagers/9629ae7d-c43e-47d5-bb40-74b3af9d01a8/documents",
           "valeurs": { "format": "ARCHIVE" },
           "attendus": { "fichier": "dossier-9629ae7d-c43e-47d5-bb40-74b3af9d01a8-2026-11-20.zip", "empreinte": "fcab7fcc2b4cffd9bb45003bfc2e468a04ef6f77ca8200a7341f027631584d25" } },
-        { "id": "EF-3.8-2", "titre": "le dossier s'exporte en FHIR R4", "compte": "pilote", "chemin": "/usagers/9629ae7d-c43e-47d5-bb40-74b3af9d01a8/fiche",
+        { "id": "EF-3.8-2", "titre": "le dossier s'exporte en FHIR R4", "compte": "pilote", "chemin": "/usagers/9629ae7d-c43e-47d5-bb40-74b3af9d01a8/documents",
           "valeurs": { "format": "FHIR_R4" },
           "attendus": { "fichier": "dossier-9629ae7d-c43e-47d5-bb40-74b3af9d01a8-2026-11-20.fhir.json", "empreinte": "c54ecd2eaf05c5576c30138cf66aa6e8d850c8b29be688a21111c207f9879403" } },
-        { "id": "EF-3.8-3", "titre": "un export refusé est dit en clair", "compte": "pilote", "chemin": "/usagers/22222222-2222-4222-8222-222222222222/fiche",
+        { "id": "EF-3.8-3", "titre": "un export refusé est dit en clair", "compte": "pilote", "chemin": "/usagers/22222222-2222-4222-8222-222222222222/documents",
           "attendus": { "echec": "L'export du dossier a échoué", "consigne": "l'administration de votre établissement" },
           "refus": "Vous n'avez pas la permission d'exporter ce dossier" },
-        { "id": "EF-3.8-4", "titre": "sans la permission, l'export n'est pas proposé", "compte": "intervenant", "chemin": "/usagers/9629ae7d-c43e-47d5-bb40-74b3af9d01a8/fiche",
+        { "id": "EF-3.8-4", "titre": "sans la permission, l'export n'est pas proposé", "compte": "intervenant", "chemin": "/usagers/9629ae7d-c43e-47d5-bb40-74b3af9d01a8/documents",
           "refus": "Exporter le dossier" },
         { "id": "EF-3.8-5", "titre": "sans durée ni lieu d'archivage déclarés, l'écran dit ce qui manque et une règle « archiver » est refusée", "compte": "administration", "chemin": "/conservation",
           "valeurs": {"mois": "120", "depart": "La fin du dernier épisode de suivi", "echeance": "Archiver (conservation semi-active)", "reference": "Calendrier 2026, règle 4.2"},
@@ -356,9 +356,9 @@
         { "id": "EF-4.1-1", "titre": "une règle de consignation vérifie le catalogue", "compte": "administration", "chemin": "/regles-de-consignation",
           "valeurs": { "type": "FICHE_DE_FORMULAIRE", "inconnu": "Grille retirée depuis la lecture", "connu": "Grille de risque de chute", "champ": "Infirmière ou infirmier" },
           "refus": "n'existe pas au catalogue" },
-        { "id": "EF-4.1-2", "situation": "unTypePermis", "titre": "seuls les types de note permis sont proposés", "compte": "intervenant", "chemin": "/usagers/44444444-4444-4444-8444-444444444444",
+        { "id": "EF-4.1-2", "situation": "unTypePermis", "titre": "seuls les types de note permis sont proposés", "compte": "intervenant", "chemin": "/usagers/44444444-4444-4444-8444-444444444444/notes-et-formulaires",
           "attendus": { "types": ["Appel téléphonique"] } },
-        { "id": "EF-4.1-3", "situation": "aucunTypePermis", "titre": "aucun type permis : la saisie le dit", "compte": "intervenant", "chemin": "/usagers/44444444-4444-4444-8444-444444444444",
+        { "id": "EF-4.1-3", "situation": "aucunTypePermis", "titre": "aucun type permis : la saisie le dit", "compte": "intervenant", "chemin": "/usagers/44444444-4444-4444-8444-444444444444/notes-et-formulaires",
           "refus": "Aucun type de note ne vous est permis" },
         { "id": "EF-4.1-4", "titre": "l'intervenant ne règle pas la consignation", "compte": "intervenant", "chemin": "/regles-de-consignation", "acces": "refuse" },
         { "id": "EF-4.1-5", "titre": "le dossier de santé ne propose à consigner que les volets que la règle ouvre au champ d'exercice", "compte": "intervenant", "chemin": "/usagers/11111111-1111-4111-8111-111111111111/sante", "situation": "voletsRestreints",
@@ -387,7 +387,7 @@
         { "id": "EF-4.2-5", "titre": "le plan et sa demande de services se nomment et se lient l'un l'autre", "compte": "intervenant", "chemin": "/plans-d-intervention",
           "valeurs": { "demande": "Soins infirmiers — Soins de plaie après chirurgie de la hanche, congé prévu demain.", "planIssu": "Plan thérapeutique infirmier (PTI) — PTI — soins de plaie", "titre": "PI — retour à domicile" },
           "attendus": { "rubrique": "Plans d’intervention issus de la demande", "ouvert": "Plan ouvert, version 1 enregistrée." } },
-        { "id": "EF-4.2-6", "titre": "le pilotage importe un gabarit de plan après l'aperçu et l'active pour son type, sans développement", "compte": "pilote", "chemin": "/plans-d-intervention",
+        { "id": "EF-4.2-6", "titre": "le pilotage importe un gabarit de plan après l'aperçu et l'active pour son type, sans développement", "compte": "pilote", "chemin": "/parametrage/types-de-plan",
           "valeurs": {"fichier": "../gabarits-de-plan/pti-oiiq.json", "gabarit": "Plan thérapeutique infirmier (PTI)", "type": "Plan thérapeutique infirmier (PTI)"},
           "attendus": {"rienDeSeme": "Aucun gabarit importé : chaque type de plan est en forme libre.", "apercu": ["Première version de ce gabarit dans l’établissement.", "Constats de l'évaluation (obligatoire)", "Problème ou besoin prioritaire — texte, obligatoire", "À confirmer par l’organisme"], "importee": "Plan thérapeutique infirmier (PTI) — structure OIIQ — version 1", "active": "Suit « Plan thérapeutique infirmier (PTI) — structure OIIQ », version 1."} },
         { "id": "EF-4.2-7", "titre": "au PSI, l'équipe nomme un partenaire externe avec son rôle et lui ouvre le plan en lecture seule jusqu'à une date (addenda 1, Q18)", "compte": "intervenant", "chemin": "/plans-d-intervention",
@@ -404,11 +404,11 @@
         { "id": "EF-4.3-1", "titre": "une section et une validation croisée se configurent", "compte": "pilote", "chemin": "/questionnaires",
           "valeurs": { "questionnaire": "Essoufflement quotidien", "section": "PLAIES", "libelle": "Plaies", "validation": "SURFACE-BORNEE", "expression": "somme(SURFACE) <= 30", "message": "La surface totale dépasse 30 cm²." },
           "attendus": { "enregistree": "Sections et validations enregistrées." } },
-        { "id": "EF-4.3-2", "titre": "le calcul s'affiche et la validation croisée refuse", "compte": "intervenant", "chemin": "/usagers/44444444-4444-4444-8444-444444444444",
+        { "id": "EF-4.3-2", "titre": "le calcul s'affiche et la validation croisée refuse", "compte": "intervenant", "chemin": "/usagers/44444444-4444-4444-8444-444444444444/notes-et-formulaires",
           "valeurs": { "siege1": "Talon", "surface1": "12", "siege2": "Sacrum", "surface2": "25" },
           "attendus": { "total": "37" },
           "refus": "La surface totale dépasse 30 cm²" },
-        { "id": "EF-4.3-3", "titre": "un champ conditionnel apparaît et la fiche se finalise", "compte": "intervenant", "chemin": "/usagers/44444444-4444-4444-8444-444444444444",
+        { "id": "EF-4.3-3", "titre": "un champ conditionnel apparaît et la fiche se finalise", "compte": "intervenant", "chemin": "/usagers/44444444-4444-4444-8444-444444444444/notes-et-formulaires",
           "valeurs": { "siege1": "Talon", "surface1": "12", "siege2": "Sacrum", "surface2": "15", "condition": "Écoulement", "avis": "Appel au médecin traitant" },
           "attendus": { "conditionnel": "Avis demandé au médecin (obligatoire)", "fiche": "Suivi des plaies à domicile" } },
         { "id": "EF-4.3-4", "titre": "l'usager n'atteint pas la conception", "compte": "usager", "chemin": "/questionnaires", "acces": "refuse" }
@@ -417,9 +417,9 @@
     {
       "id": "4.4", "titre": "Préremplissage avec provenance", "statut": "implementee",
       "cas": [
-        { "id": "EF-4.4-1", "titre": "le formulaire est prérempli et dit d'où vient la valeur", "compte": "intervenant", "chemin": "/usagers/44444444-4444-4444-8444-444444444444",
+        { "id": "EF-4.4-1", "titre": "le formulaire est prérempli et dit d'où vient la valeur", "compte": "intervenant", "chemin": "/usagers/44444444-4444-4444-8444-444444444444/notes-et-formulaires",
           "attendus": { "naissance": "1940-03-01", "provenance": "Prérempli depuis : Date de naissance (fiche de l'usager)", "age": "86" } },
-        { "id": "EF-4.4-2", "titre": "la fiche relue porte sa provenance", "compte": "intervenant", "chemin": "/usagers/44444444-4444-4444-8444-444444444444",
+        { "id": "EF-4.4-2", "titre": "la fiche relue porte sa provenance", "compte": "intervenant", "chemin": "/usagers/44444444-4444-4444-8444-444444444444/notes-et-formulaires",
           "valeurs": { "siege1": "Talon", "surface1": "12" },
           "attendus": { "provenance": "prérempli depuis", "fiche": "Suivi des plaies à domicile" } },
         {
@@ -452,42 +452,42 @@
       "id": "4.5", "titre": "Saisie progressive et brouillon", "statut": "partielle",
       "reste": "Démonstration sur appareil réel (Keychain, Keystore).",
       "cas": [
-        { "id": "EF-4.5-1", "titre": "le brouillon de note s'enregistre et se reprend après rechargement", "compte": "intervenant", "chemin": "/usagers/44444444-4444-4444-8444-444444444444",
+        { "id": "EF-4.5-1", "titre": "le brouillon de note s'enregistre et se reprend après rechargement", "compte": "intervenant", "chemin": "/usagers/44444444-4444-4444-8444-444444444444/notes-et-formulaires",
           "valeurs": { "texte": "Visite faite, plaie propre" },
           "attendus": { "enregistre": "Brouillon enregistré à", "repris": "Brouillon repris" } },
-        { "id": "EF-4.5-2", "titre": "quitter une note non enregistrée demande confirmation", "compte": "intervenant", "chemin": "/usagers/44444444-4444-4444-8444-444444444444",
+        { "id": "EF-4.5-2", "titre": "quitter une note non enregistrée demande confirmation", "compte": "intervenant", "chemin": "/usagers/44444444-4444-4444-8444-444444444444/notes-et-formulaires",
           "valeurs": { "texte": "Visite faite, plaie propre; pansement refait" },
           "attendus": { "dialogue": "Quitter sans perdre votre note ?" } },
-        { "id": "EF-4.5-3", "titre": "la saisie d'un formulaire se reprend puis s'abandonne", "compte": "intervenant", "chemin": "/usagers/44444444-4444-4444-8444-444444444444",
+        { "id": "EF-4.5-3", "titre": "la saisie d'un formulaire se reprend puis s'abandonne", "compte": "intervenant", "chemin": "/usagers/44444444-4444-4444-8444-444444444444/notes-et-formulaires",
           "valeurs": { "siege": "Coude" },
           "attendus": { "enCours": "Saisies en cours", "abandon": "abandonnée" } },
-        { "id": "EF-4.5-4", "titre": "brouillon chiffré sur appareil réel", "compte": "intervenant", "chemin": "/usagers/44444444-4444-4444-8444-444444444444",
+        { "id": "EF-4.5-4", "titre": "brouillon chiffré sur appareil réel", "compte": "intervenant", "chemin": "/usagers/44444444-4444-4444-8444-444444444444/notes-et-formulaires",
           "nonApplicable": "Le coffre de l'appareil (Keychain, Keystore) ne s'éprouve que sur un appareil réel, hors navigateur." }
       ]
     },
     {
       "id": "4.6", "titre": "Notes tardives, addendas, corrections", "statut": "implementee",
       "cas": [
-        { "id": "EF-4.6-1", "situation": "noteTardive", "titre": "la note tardive se dit en mots et reçoit un addenda", "compte": "intervenant", "chemin": "/usagers/44444444-4444-4444-8444-444444444444",
+        { "id": "EF-4.6-1", "situation": "noteTardive", "titre": "la note tardive se dit en mots et reçoit un addenda", "compte": "intervenant", "chemin": "/usagers/44444444-4444-4444-8444-444444444444/notes-et-formulaires",
           "valeurs": { "addenda": "Fille rappelée : tout va bien." },
           "attendus": { "tardive": "Note tardive", "delai": "2 jours après", "addendaExistant": "Résultat de laboratoire reçu" } },
-        { "id": "EF-4.6-2", "titre": "une rectification exige son motif et montre l'original", "compte": "intervenant", "chemin": "/usagers/44444444-4444-4444-8444-444444444444",
+        { "id": "EF-4.6-2", "titre": "une rectification exige son motif et montre l'original", "compte": "intervenant", "chemin": "/usagers/44444444-4444-4444-8444-444444444444/notes-et-formulaires",
           "valeurs": { "texte": "Appel de suivi : dyspnée signalée", "motif": "Symptôme omis à la saisie" },
           "attendus": { "original": "Appel de suivi hebdomadaire" } },
-        { "id": "EF-4.6-3", "situation": "rectifications", "titre": "l'originale reste listée à côté de sa rectification", "compte": "intervenant", "chemin": "/usagers/44444444-4444-4444-8444-444444444444",
+        { "id": "EF-4.6-3", "situation": "rectifications", "titre": "l'originale reste listée à côté de sa rectification", "compte": "intervenant", "chemin": "/usagers/44444444-4444-4444-8444-444444444444/notes-et-formulaires",
           "attendus": { "original": "Appel de suivi hebdomadaire", "correction": "Correction motivée", "motif": "Motif : Symptôme omis à la saisie" } }
       ]
     },
     {
       "id": "4.7", "titre": "Correction associée à son auteur et son motif", "statut": "implementee",
       "cas": [
-        { "id": "EF-4.7-1", "titre": "la correction d'une fiche exige un motif, l'originale reste lisible", "compte": "intervenant", "chemin": "/usagers/44444444-4444-4444-8444-444444444444",
+        { "id": "EF-4.7-1", "titre": "la correction d'une fiche exige un motif, l'originale reste lisible", "compte": "intervenant", "chemin": "/usagers/44444444-4444-4444-8444-444444444444/notes-et-formulaires",
           "valeurs": { "motif": "Chute rapportée par la fille" },
           "attendus": { "corrigee": "Corrigée par une fiche plus récente" },
           "refus": "Le motif de la correction est obligatoire pour ce formulaire." },
-        { "id": "EF-4.7-2", "situation": "rectifications", "titre": "chaque rectification dit son motif ou son absence", "compte": "intervenant", "chemin": "/usagers/44444444-4444-4444-8444-444444444444",
+        { "id": "EF-4.7-2", "situation": "rectifications", "titre": "chaque rectification dit son motif ou son absence", "compte": "intervenant", "chemin": "/usagers/44444444-4444-4444-8444-444444444444/notes-et-formulaires",
           "attendus": { "motive": "Motif : Symptôme omis à la saisie", "ancienne": "Motif : non consigné (antérieur)" } },
-        { "id": "EF-4.7-3", "situation": "noteTardive", "titre": "une rectification à motif facultatif part sans motif", "compte": "intervenant", "chemin": "/usagers/44444444-4444-4444-8444-444444444444",
+        { "id": "EF-4.7-3", "situation": "noteTardive", "titre": "une rectification à motif facultatif part sans motif", "compte": "intervenant", "chemin": "/usagers/44444444-4444-4444-8444-444444444444/notes-et-formulaires",
           "valeurs": { "texte": "Appel de suivi : dyspnée signalée" } }
       ]
     },
@@ -527,14 +527,14 @@
         { "id": "EF-4.9-1", "titre": "les types de plan non proposés disent pourquoi", "compte": "intervenant", "chemin": "/plans-d-intervention",
           "valeurs": { "contexte": "Visite à domicile" },
           "attendus": { "raison": "Plan d'intervention (PI) : réservé par l'établissement à d'autres champs d'exercice", "propose": "Plan d'intervention interdisciplinaire (PII)" } },
-        { "id": "EF-4.9-2", "titre": "le pilotage cible un type de plan; un code inconnu est refusé", "compte": "pilote", "chemin": "/plans-d-intervention",
+        { "id": "EF-4.9-2", "titre": "le pilotage cible un type de plan; un code inconnu est refusé", "compte": "pilote", "chemin": "/parametrage/types-de-plan",
           "valeurs": { "type": "Plan thérapeutique infirmier (PTI)", "profession": "Infirmière ou infirmier", "contexte": "Téléconsultation" },
           "attendus": { "cible": "Professions : Infirmière ou infirmier · Contextes d’intervention : Téléconsultation" },
           "refus": "PLOMBIER" },
-        { "id": "EF-4.9-3", "titre": "un gabarit de note n'est proposé que dans son contexte", "compte": "intervenant", "chemin": "/usagers/44444444-4444-4444-8444-444444444444",
+        { "id": "EF-4.9-3", "titre": "un gabarit de note n'est proposé que dans son contexte", "compte": "intervenant", "chemin": "/usagers/44444444-4444-4444-8444-444444444444/notes-et-formulaires",
           "valeurs": { "contexte": "DOMICILE" },
           "attendus": { "avant": ["Aucun : note libre", "Appel de suivi"], "gabarit": "Visite à domicile — constat et suite" } },
-        { "id": "EF-4.9-4", "titre": "un formulaire n'est proposé que dans son contexte", "compte": "intervenant", "chemin": "/usagers/44444444-4444-4444-8444-444444444444",
+        { "id": "EF-4.9-4", "titre": "un formulaire n'est proposé que dans son contexte", "compte": "intervenant", "chemin": "/usagers/44444444-4444-4444-8444-444444444444/notes-et-formulaires",
           "valeurs": { "contexte": "DOMICILE", "formulaire": "SUIVI-PLAIES" },
           "attendus": { "formulaire": "Suivi des plaies" } }
       ]

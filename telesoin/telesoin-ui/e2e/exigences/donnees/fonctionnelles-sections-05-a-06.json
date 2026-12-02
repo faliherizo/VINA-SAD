@@ -1160,10 +1160,20 @@
           }
         },
         {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nomMotif": "Boucher, Sophie",
+            "dans": {
+              "role": "list",
+              "nom": "Interventions, Mercredi 25 novembre 2026"
+            }
+          }
+        },
+        {
           "action": "voir",
           "cible": {
-            "role": "list",
-            "nom": "Interventions, Mercredi 25 novembre 2026"
+            "css": "ts-occurrence-choisie"
           },
           "texte": "12, rue de la Mer, Gaspé"
         },
@@ -1292,10 +1302,20 @@
           }
         },
         {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nomMotif": "Boucher, Sophie",
+            "dans": {
+              "role": "list",
+              "nom": "Interventions, Mercredi 25 novembre 2026"
+            }
+          }
+        },
+        {
           "action": "voir",
           "cible": {
-            "role": "list",
-            "nom": "Interventions, Mercredi 25 novembre 2026"
+            "css": "ts-occurrence-choisie"
           },
           "texte": "CLSC de Gaspé, salle 2"
         },
@@ -1334,29 +1354,10 @@
           "action": "cliquer",
           "cible": {
             "role": "button",
-            "nom": "Assigner",
+            "nomMotif": "Rencontre interprofessionnelle",
             "dans": {
-              "role": "listitem",
-              "dans": {
-                "role": "list",
-                "nom": "Interventions, Mardi 24 novembre 2026"
-              },
-              "filtre": "Rencontre interprofessionnelle"
-            }
-          }
-        },
-        {
-          "action": "cocher",
-          "cible": {
-            "role": "checkbox",
-            "nom": "inf.gagnon",
-            "dans": {
-              "role": "listitem",
-              "dans": {
-                "role": "list",
-                "nom": "Interventions, Mardi 24 novembre 2026"
-              },
-              "filtre": "Rencontre interprofessionnelle"
+              "role": "list",
+              "nom": "Interventions, Mardi 24 novembre 2026"
             }
           }
         },
@@ -1367,12 +1368,28 @@
             "nom": "Assigner",
             "exact": true,
             "dans": {
-              "role": "listitem",
-              "dans": {
-                "role": "list",
-                "nom": "Interventions, Mardi 24 novembre 2026"
-              },
-              "filtre": "Rencontre interprofessionnelle"
+              "css": "ts-occurrence-choisie"
+            }
+          }
+        },
+        {
+          "action": "cocher",
+          "cible": {
+            "role": "checkbox",
+            "nom": "inf.gagnon",
+            "dans": {
+              "css": "ts-occurrence-choisie"
+            }
+          }
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Assigner",
+            "exact": true,
+            "dans": {
+              "css": "ts-occurrence-choisie"
             },
             "dernier": true
           }
@@ -1382,12 +1399,7 @@
           "cible": {
             "role": "alert",
             "dans": {
-              "role": "listitem",
-              "dans": {
-                "role": "list",
-                "nom": "Interventions, Mardi 24 novembre 2026"
-              },
-              "filtre": "Rencontre interprofessionnelle"
+              "css": "ts-occurrence-choisie"
             }
           },
           "texte": "Assignation bloquée"
@@ -1397,12 +1409,7 @@
           "cible": {
             "role": "alert",
             "dans": {
-              "role": "listitem",
-              "dans": {
-                "role": "list",
-                "nom": "Interventions, Mardi 24 novembre 2026"
-              },
-              "filtre": "Rencontre interprofessionnelle"
+              "css": "ts-occurrence-choisie"
             }
           },
           "texte": "Compétence ou qualification manquante"
@@ -1410,14 +1417,9 @@
         {
           "action": "voir",
           "cible": {
-            "role": "listitem",
-            "dans": {
-              "role": "list",
-              "nom": "Interventions, Mardi 24 novembre 2026"
-            },
-            "filtre": "Rencontre interprofessionnelle"
+            "css": "ts-occurrence-choisie"
           },
-          "texte": "participants : À assigner"
+          "texte": "À assigner"
         },
         {
           "action": "etat",
@@ -1454,29 +1456,10 @@
           "action": "cliquer",
           "cible": {
             "role": "button",
-            "nom": "Assigner",
+            "nomMotif": "Visite à domicile",
             "dans": {
-              "role": "listitem",
-              "dans": {
-                "role": "list",
-                "nom": "Interventions, Mardi 24 novembre 2026"
-              },
-              "filtre": "Visite à domicile"
-            }
-          }
-        },
-        {
-          "action": "cocher",
-          "cible": {
-            "role": "checkbox",
-            "nom": "inf.gagnon",
-            "dans": {
-              "role": "listitem",
-              "dans": {
-                "role": "list",
-                "nom": "Interventions, Mardi 24 novembre 2026"
-              },
-              "filtre": "Visite à domicile"
+              "role": "list",
+              "nom": "Interventions, Mardi 24 novembre 2026"
             }
           }
         },
@@ -1487,12 +1470,28 @@
             "nom": "Assigner",
             "exact": true,
             "dans": {
-              "role": "listitem",
-              "dans": {
-                "role": "list",
-                "nom": "Interventions, Mardi 24 novembre 2026"
-              },
-              "filtre": "Visite à domicile"
+              "css": "ts-occurrence-choisie"
+            }
+          }
+        },
+        {
+          "action": "cocher",
+          "cible": {
+            "role": "checkbox",
+            "nom": "inf.gagnon",
+            "dans": {
+              "css": "ts-occurrence-choisie"
+            }
+          }
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Assigner",
+            "exact": true,
+            "dans": {
+              "css": "ts-occurrence-choisie"
             },
             "dernier": true
           }
@@ -1502,12 +1501,7 @@
           "cible": {
             "role": "alert",
             "dans": {
-              "role": "listitem",
-              "dans": {
-                "role": "list",
-                "nom": "Interventions, Mardi 24 novembre 2026"
-              },
-              "filtre": "Visite à domicile"
+              "css": "ts-occurrence-choisie"
             }
           },
           "texte": "Avertissements : acceptez-les en donnant un motif."
@@ -1517,12 +1511,7 @@
           "cible": {
             "role": "alert",
             "dans": {
-              "role": "listitem",
-              "dans": {
-                "role": "list",
-                "nom": "Interventions, Mardi 24 novembre 2026"
-              },
-              "filtre": "Visite à domicile"
+              "css": "ts-occurrence-choisie"
             }
           },
           "texte": "Hors de sa disponibilité"
@@ -1536,12 +1525,7 @@
           "cible": {
             "libelle": "Motif d'acceptation",
             "dans": {
-              "role": "listitem",
-              "dans": {
-                "role": "list",
-                "nom": "Interventions, Mardi 24 novembre 2026"
-              },
-              "filtre": "Visite à domicile"
+              "css": "ts-occurrence-choisie"
             }
           },
           "valeur": "Remplacement de dernière minute"
@@ -1551,37 +1535,23 @@
           "cible": {
             "role": "button",
             "nom": "Accepter et assigner",
+            "exact": true,
             "dans": {
-              "role": "listitem",
-              "dans": {
-                "role": "list",
-                "nom": "Interventions, Mardi 24 novembre 2026"
-              },
-              "filtre": "Visite à domicile"
+              "css": "ts-occurrence-choisie"
             }
           }
         },
         {
           "action": "voir",
           "cible": {
-            "role": "listitem",
-            "dans": {
-              "role": "list",
-              "nom": "Interventions, Mardi 24 novembre 2026"
-            },
-            "filtre": "Visite à domicile"
+            "css": "ts-occurrence-choisie"
           },
-          "texte": "participants : inf.tremblay, inf.gagnon"
+          "texte": "inf.tremblay, inf.gagnon"
         },
         {
           "action": "voir",
           "cible": {
-            "role": "listitem",
-            "dans": {
-              "role": "list",
-              "nom": "Interventions, Mardi 24 novembre 2026"
-            },
-            "filtre": "Visite à domicile"
+            "css": "ts-occurrence-choisie"
           },
           "texte": "motif : Remplacement de dernière minute"
         },
@@ -1620,14 +1590,21 @@
           "action": "cliquer",
           "cible": {
             "role": "button",
-            "nom": "Assigner",
+            "nomMotif": "Visite à domicile",
             "dans": {
-              "role": "listitem",
-              "dans": {
-                "role": "list",
-                "nom": "Interventions, Mardi 24 novembre 2026"
-              },
-              "filtre": "Visite à domicile"
+              "role": "list",
+              "nom": "Interventions, Mardi 24 novembre 2026"
+            }
+          }
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Assigner",
+            "exact": true,
+            "dans": {
+              "css": "ts-occurrence-choisie"
             }
           }
         },
@@ -1638,12 +1615,7 @@
             "nom": "Assigner",
             "exact": true,
             "dans": {
-              "role": "listitem",
-              "dans": {
-                "role": "list",
-                "nom": "Interventions, Mardi 24 novembre 2026"
-              },
-              "filtre": "Visite à domicile"
+              "css": "ts-occurrence-choisie"
             }
           },
           "nombre": 2
@@ -1655,19 +1627,20 @@
             "nom": "Assigner",
             "exact": true,
             "dans": {
-              "role": "listitem",
-              "dans": {
-                "role": "list",
-                "nom": "Interventions, Mardi 24 novembre 2026"
-              },
-              "filtre": "Visite à domicile"
+              "css": "ts-occurrence-choisie"
             },
             "dernier": true
           }
         },
         {
-          "action": "message",
-          "texte": "Choisissez au moins un intervenant à assigner."
+          "action": "voir",
+          "cible": {
+            "role": "alert",
+            "dans": {
+              "css": "ts-occurrence-choisie"
+            }
+          },
+          "texte": "Choisissez au moins un intervenant."
         },
         {
           "action": "etat",
@@ -2281,6 +2254,13 @@
       "etapes": [
         {
           "action": "titre",
+          "texte": "Services rendus"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "css": "main nav a[aria-current=\"page\"]"
+          },
           "texte": "Suivi des interventions"
         },
         {
@@ -2527,7 +2507,11 @@
         {
           "action": "saisir",
           "cible": {
-            "libelle": "Usager"
+            "libelle": "Usager",
+            "dans": {
+              "role": "region",
+              "nom": "Ouverture d'une tâche"
+            }
           },
           "valeur": "11111111"
         },
@@ -2611,7 +2595,11 @@
         {
           "action": "saisir",
           "cible": {
-            "libelle": "Usager"
+            "libelle": "Usager",
+            "dans": {
+              "role": "region",
+              "nom": "Ouverture d'une tâche"
+            }
           },
           "valeur": "11111111"
         },
@@ -2922,7 +2910,7 @@
             "role": "list",
             "nom": "Interventions, Mardi 24 novembre 2026"
           },
-          "texte": "09:00–09:45 · Visite à domicile"
+          "texte": "Visite à domicile"
         },
         {
           "action": "voir",
@@ -2933,10 +2921,27 @@
           "texte": "Boucher, Sophie"
         },
         {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nomMotif": "Visite à domicile",
+            "dans": {
+              "role": "list",
+              "nom": "Interventions, Mardi 24 novembre 2026"
+            }
+          }
+        },
+        {
           "action": "voir",
           "cible": {
-            "role": "list",
-            "nom": "Interventions, Mardi 24 novembre 2026"
+            "css": "ts-occurrence-choisie"
+          },
+          "texte": "de 09:00 à 09:45"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "css": "ts-occurrence-choisie"
           },
           "texte": "Prévue"
         },
@@ -2945,11 +2950,16 @@
           "nom": "semaine"
         },
         {
-          "action": "choisir",
+          "action": "cliquer",
           "cible": {
-            "libelle": "Affichage"
-          },
-          "valeur": "JOUR"
+            "role": "button",
+            "nom": "Jour",
+            "exact": true,
+            "dans": {
+              "role": "group",
+              "nom": "Affichage"
+            }
+          }
         },
         {
           "action": "cliquer",
@@ -3026,7 +3036,7 @@
             "role": "list",
             "nom": "Interventions, Mardi 24 novembre 2026"
           },
-          "texte": "participants : À assigner"
+          "texte": "Non assignée"
         },
         {
           "action": "etat",
@@ -3063,14 +3073,21 @@
           "action": "cliquer",
           "cible": {
             "role": "button",
-            "nom": "Déplacer",
+            "nomMotif": "Visite à domicile",
             "dans": {
-              "role": "listitem",
-              "dans": {
-                "role": "list",
-                "nom": "Interventions, Mardi 24 novembre 2026"
-              },
-              "filtre": "Visite à domicile"
+              "role": "list",
+              "nom": "Interventions, Mardi 24 novembre 2026"
+            }
+          }
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Déplacer",
+            "exact": true,
+            "dans": {
+              "css": "ts-occurrence-choisie"
             }
           }
         },
@@ -3079,12 +3096,7 @@
           "cible": {
             "libelle": "Nouveau début",
             "dans": {
-              "role": "listitem",
-              "dans": {
-                "role": "list",
-                "nom": "Interventions, Mardi 24 novembre 2026"
-              },
-              "filtre": "Visite à domicile"
+              "css": "ts-occurrence-choisie"
             }
           },
           "valeur": "2026-11-24T10:30"
@@ -3096,12 +3108,7 @@
             "nom": "Déplacer",
             "exact": true,
             "dans": {
-              "role": "listitem",
-              "dans": {
-                "role": "list",
-                "nom": "Interventions, Mardi 24 novembre 2026"
-              },
-              "filtre": "Visite à domicile"
+              "css": "ts-occurrence-choisie"
             },
             "dernier": true
           }
@@ -3109,10 +3116,9 @@
         {
           "action": "voir",
           "cible": {
-            "role": "list",
-            "nom": "Interventions, Mardi 24 novembre 2026"
+            "css": "ts-occurrence-choisie"
           },
-          "texte": "10:30–11:15 · Visite à domicile"
+          "texte": "de 10:30 à 11:15"
         },
         {
           "action": "voir",
@@ -3129,12 +3135,7 @@
             "nom": "Annuler",
             "exact": true,
             "dans": {
-              "role": "listitem",
-              "dans": {
-                "role": "list",
-                "nom": "Interventions, Mardi 24 novembre 2026"
-              },
-              "filtre": "Visite à domicile"
+              "css": "ts-occurrence-choisie"
             }
           }
         },
@@ -3143,13 +3144,9 @@
           "cible": {
             "role": "button",
             "nom": "Annuler l'occurrence",
+            "exact": true,
             "dans": {
-              "role": "listitem",
-              "dans": {
-                "role": "list",
-                "nom": "Interventions, Mardi 24 novembre 2026"
-              },
-              "filtre": "Visite à domicile"
+              "css": "ts-occurrence-choisie"
             }
           }
         },
@@ -3166,12 +3163,7 @@
           "cible": {
             "libelle": "Motif de l'annulation",
             "dans": {
-              "role": "listitem",
-              "dans": {
-                "role": "list",
-                "nom": "Interventions, Mardi 24 novembre 2026"
-              },
-              "filtre": "Visite à domicile"
+              "css": "ts-occurrence-choisie"
             }
           },
           "valeur": "Usagère hospitalisée"
@@ -3181,13 +3173,9 @@
           "cible": {
             "role": "button",
             "nom": "Annuler l'occurrence",
+            "exact": true,
             "dans": {
-              "role": "listitem",
-              "dans": {
-                "role": "list",
-                "nom": "Interventions, Mardi 24 novembre 2026"
-              },
-              "filtre": "Visite à domicile"
+              "css": "ts-occurrence-choisie"
             }
           }
         },
@@ -4485,7 +4473,7 @@
           "action": "voir",
           "cible": {
             "role": "img",
-            "nomMotif": "Schéma des routes"
+            "nomMotif": "^Carte de \\d+ route\\(s\\) de l'équipe"
           }
         },
         {
@@ -4588,7 +4576,7 @@
             "role": "list",
             "nom": "Interventions, Mardi 24 novembre 2026"
           },
-          "texte": "09:00–09:45 · Visite à domicile"
+          "texte": "Visite à domicile"
         },
         {
           "action": "voir",
@@ -4604,13 +4592,30 @@
             "role": "list",
             "nom": "Interventions, Mardi 24 novembre 2026"
           },
+          "texte": "Consigne de sécurité"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nomMotif": "Visite à domicile",
+            "dans": {
+              "role": "list",
+              "nom": "Interventions, Mardi 24 novembre 2026"
+            }
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "css": "ts-occurrence-choisie"
+          },
           "texte": "Attention — consignes de sécurité en vigueur"
         },
         {
           "action": "voir",
           "cible": {
-            "role": "list",
-            "nom": "Interventions, Mardi 24 novembre 2026"
+            "css": "ts-occurrence-choisie"
           },
           "texte": "Risque au domicile : Chien à attacher avant d'entrer"
         },
@@ -5017,6 +5022,14 @@
           "action": "cliquer",
           "cible": {
             "role": "button",
+            "nom": "Route exécutée",
+            "exact": true
+          }
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
             "nom": "Comparer au réalisé"
           }
         },
@@ -5074,6 +5087,14 @@
         {
           "action": "voir",
           "motif": "Version 1 — Optimisation"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Route exécutée",
+            "exact": true
+          }
         },
         {
           "action": "cliquer",
@@ -5143,7 +5164,8 @@
           "action": "compter",
           "cible": {
             "role": "button",
-            "nom": "Comparer au réalisé"
+            "nom": "Route exécutée",
+            "exact": true
           },
           "nombre": 0
         },
@@ -5161,6 +5183,14 @@
         {
           "action": "voir",
           "motif": "Version 1 — Optimisation"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Route exécutée",
+            "exact": true
+          }
         },
         {
           "action": "cliquer",

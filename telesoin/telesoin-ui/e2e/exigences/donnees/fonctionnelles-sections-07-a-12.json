@@ -204,10 +204,10 @@
       "compte": "pilote",
       "chemin": "/services-rendus",
       "etapes": [
-        {"faire": "voir", "texte": "Sans autorisation : aucune demande ni aucun plan en vigueur ne l'autorise", "dans": {"role": "list", "nom": "Occurrences en écart"}},
-        {"faire": "voir", "texte": "Service qui n'a pas été entièrement réalisé", "dans": {"role": "list", "nom": "Occurrences en écart"}},
-        {"faire": "voir", "texte": "Facture F-2026-11 de EÉSAD de la Côte, ligne 1 : Quantité facturée au-delà de la quantité réalisée", "dans": {"role": "list", "motif": "Facturé pour l’occurrence du"}},
-        {"faire": "voir", "texte": "Aucun service réalisé pour cet usager, ce service et ce jour", "dans": {"role": "list", "nom": "Facturé sans occurrence planifiée"}},
+        {"faire": "voir", "texte": "Sans autorisation : aucune demande ni aucun plan en vigueur ne l'autorise", "dans": {"role": "table", "motif": "^Occurrences en écart du"}},
+        {"faire": "voir", "texte": "Service qui n'a pas été entièrement réalisé", "dans": {"role": "table", "motif": "^Occurrences en écart du"}},
+        {"faire": "voir", "texte": "Facture F-2026-11 de EÉSAD de la Côte, ligne 1 : Quantité facturée au-delà de la quantité réalisée", "dans": {"role": "table", "motif": "^Occurrences en écart du"}},
+        {"faire": "voir", "texte": "Aucun service réalisé pour cet usager, ce service et ce jour", "dans": {"role": "table", "nom": "Facturé sans occurrence planifiée"}},
         {"faire": "etat", "texte": "file des écarts"}
       ]
     },
@@ -225,7 +225,7 @@
         {"faire": "etat", "texte": "période refusée"},
         {"faire": "remplir", "champ": "Du", "valeur": "2026-11-21", "exact": true},
         {"faire": "cliquer", "nom": "Afficher"},
-        {"faire": "voir", "texte": "Aucun écart sur cette période.", "dans": {"role": "list", "nom": "Occurrences en écart"}},
+        {"faire": "voir", "texte": "Aucun écart sur cette période.", "dans": {"role": "region", "nom": "File des écarts"}},
         {"faire": "etat", "texte": "période sans écart"}
       ]
     },
@@ -325,7 +325,7 @@
       "critere": "7.5",
       "titre": "une correction approuvée remplace la version sans l’effacer",
       "compte": "pilote",
-      "chemin": "/services-rendus",
+      "chemin": "/services-rendus/corrections",
       "etapes": [
         {"faire": "voir", "texte": "Proposée : Réalisé · Soins infirmiers", "dans": {"role": "list", "nom": "Corrections à approuver"}},
         {"faire": "cliquer", "nom": "Approuver", "exact": true, "dans": {"role": "list", "nom": "Corrections à approuver"}},

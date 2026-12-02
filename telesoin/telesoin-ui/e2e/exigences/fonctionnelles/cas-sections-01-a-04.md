@@ -16,7 +16,8 @@
 
 Comptes fictifs de la simulation (`e2e/donnees/comptes.json`) : `intervenant` (inf.tremblay), `pilote`
 (pilote.clinique), `administration`, `inscription`, `usager`, `proche`. Usagers fictifs : `{fiche}` =
-`9629ae7d-c43e-47d5-bb40-74b3af9d01a8` (Boucher, Sophie), `{dossier}` = `44444444-4444-4444-8444-444444444444`,
+`9629ae7d-c43e-47d5-bb40-74b3af9d01a8` (Boucher, Sophie), `{dossier}` = `44444444-4444-4444-8444-444444444444`, lu à
+l'onglet « Notes et formulaires » de son espace (`/usagers/{dossier}/notes-et-formulaires`, US-571),
 `{sante}` = `11111111-1111-4111-8111-111111111111`, `{refuse}` = `22222222-2222-4222-8222-222222222222` (export refusé).
 Demandes fictives : `{urgente}` = `d0000001-…-000000000001`, `{suivie}` = `d0000001-…-000000000002`.
 
@@ -28,8 +29,8 @@ Demandes fictives : `{urgente}` = `d0000001-…-000000000001`, `{suivie}` = `d00
 
 | Cas | Compte | Préconditions | Actions | Résultat attendu |
 |---|---|---|---|---|
-| EF-1.1-1 | intervenant | Session ouverte | Ouvrir `/agenda` | Document `lang="fr"`, titre « Agenda », navigation principale en français (« Accueil »). |
-| EF-1.1-2 | intervenant | Écran `/agenda` ouvert | Activer « Mode d'emploi de cet écran » | L'aide s'ouvre sur la section de l'écran, titrée « Sur l'écran « Agenda et planification des interventions » », en français. |
+| EF-1.1-1 | intervenant | Session ouverte | Ouvrir `/agenda` | Document `lang="fr"`, titre « Agenda », navigation principale en français (« Ma journée »). |
+| EF-1.1-2 | intervenant | Écran `/agenda` ouvert | Ouvrir le panneau du compte, activer « Mode d'emploi de cet écran » | L'aide s'ouvre sur la section de l'écran, titrée « Sur l'écran « Agenda et planification des interventions » », en français. |
 | EF-1.1-3 | administration | `/libelles-de-l-interface` | Saisir un libellé contenant du HTML et enregistrer | **Refus** : le message du serveur, en français, dit qu'un libellé est du « texte seul ». |
 | EF-1.1-4 | — | — | Export PDF du guide | **NA** : non livré, à prévoir seulement si l'organisme l'exige (colonne « Reste »). |
 
@@ -38,7 +39,7 @@ Demandes fictives : `{urgente}` = `d0000001-…-000000000001`, `{suivie}` = `d00
 | Cas | Compte | Préconditions | Actions | Résultat attendu |
 |---|---|---|---|---|
 | EF-1.2-1 | administration | `/referentiels`, type « Types d'intervention » | Ajouter « Visite conjointe » (code saisi en minuscules), puis ajouter un doublon du même code | La valeur apparaît, son code est normalisé en majuscules; **refus** du doublon : « existe déjà ». |
-| EF-1.2-2 | administration | `/libelles-de-l-interface` | Renommer le menu « Administration » en « Gestion », puis revenir au libellé livré | La navigation affiche « Gestion », puis de nouveau « Administration »; l'historique garde les deux gestes. |
+| EF-1.2-2 | administration | `/libelles-de-l-interface` | Renommer l'entrée « Administration » du rail (`coquille.rubrique.administration`) en « Gestion », puis revenir au libellé livré | Le rail affiche « Gestion », puis de nouveau « Administration »; l'historique garde les deux gestes. |
 | EF-1.2-3 | administration | `/parametres` | Fixer `motDePasseLongueurMinimale` à 16 maintenant, puis à 20 au 2027-01-01 | « Paramètre fixé », valeur en vigueur 16, valeur à venir 20, « Historique (2) ». |
 | EF-1.2-4 | intervenant | — | Ouvrir `/referentiels` | **Refus** : l'écran d'administration ne s'ouvre pas pour un intervenant. |
 | EF-1.2-5 | pilote | `/services-rendus` en français | Choisir « English » dans l'en-tête; ouvrir `/demandes` | « Services rendered », page annoncée `lang="en"`, navigation « Main navigation », bouton « Français » annoncé en français; le choix est retenu : « Service requests » sur l'écran suivant. |
@@ -87,7 +88,7 @@ complète (matrice). L'interface anglaise est éprouvée par EF-1.2-5.
 | EF-2.3-1 | pilote | Demande `{suivie}`, première intervention déjà déclarée | Ouvrir la demande | « Jalons et délais » affiche le délai « 1 j 16 h »; « Première intervention » n'est plus proposée. |
 | EF-2.3-2 | pilote | `/rapports` | Produire « Délais des demandes de services », filtrer territoire = CN-EST | Deux lignes, toutes CN-EST; le filtre se retire par son bouton nommé. |
 | EF-2.3-3 | usager | — | Ouvrir `/rapports` | **Refus** : l'écran ne s'ouvre pas. |
-| EF-2.3-4 | pilote | `/rapports`, aucune cible fixée (addenda no 1, réponse 33; ADR-0175) | Lire le suivi à la date; déclarer « Durée de l'attente d'un premier service », statistique « Médiane », 30 jours, pour l'établissement; produire « Durée de l'attente d'un premier service » | Attente écoulée « médiane 20.0 j », « À fixer par l'établissement »; puis cible « 30.0 (Médiane) », écart « -10.0 », « Cible atteinte » en toutes lettres; le rapport montre la répartition par tranche (`jusqu_a_30_jours`). |
+| EF-2.3-4 | pilote | `/rapports/cibles` (vue « Cibles de Santé Québec », US-579), aucune cible fixée (addenda no 1, réponse 33; ADR-0175) | Lire le suivi à la date; déclarer « Durée de l'attente d'un premier service », statistique « Médiane », 30 jours, pour l'établissement; produire « Durée de l'attente d'un premier service » | Attente écoulée « médiane 20.0 j », « À fixer par l'établissement »; puis cible « 30.0 (Médiane) », écart « 10 jour(s) sous la cible », « Cible atteinte » en toutes lettres; le rapport montre la répartition par tranche (`jusqu_a_30_jours`). |
 
 ### 2.4 — Orientation vers une équipe ou un partenaire, avec suivi de la réponse · ✅
 
@@ -106,7 +107,7 @@ complète (matrice). L'interface anglaise est éprouvée par EF-1.2-5.
 | EF-2.5-2 | pilote | Liste « Soins infirmiers » | Changer la priorité en « Urgente » sans motif, puis avec « Proche aidant épuisé »; ouvrir l'historique | **Refus** : « exige un motif »; puis « Urgente »; historique « Inscription à Régulière », « Régulière → Urgente ». |
 | EF-2.5-3 | pilote | Liste « Soins infirmiers » | Sortir Gagnon, Robert avec le motif « Prise en charge » | « Aucune demande n'attend pour ce service. » |
 | EF-2.5-4 | usager | — | Ouvrir `/listes-d-attente` | **Refus** : l'écran ne s'ouvre pas. |
-| EF-2.5-5 | pilote | `/rapports`, aucune cible fixée (addenda no 1, réponse 33; ADR-0175) | Déclarer une cible de « -1 » usager, puis de 1 usager en attente pour l'établissement, source « Entente de gestion 2026-2027 » | « 2 usager(s) · 3 demande(s), dont 1 inscrite(s) en liste », « À fixer par l'établissement »; **refus** : « Une cible est un nombre positif ou nul, à une décimale au plus. »; puis « Cible déclarée. », écart « +1 », « Cible non atteinte »; la version est « En vigueur ». |
+| EF-2.5-5 | pilote | `/rapports/cibles` (vue « Cibles de Santé Québec », US-579), aucune cible fixée (addenda no 1, réponse 33; ADR-0175) | Déclarer une cible de « -1 » usager, puis de 1 usager en attente pour l'établissement, source « Entente de gestion 2026-2027 » | « 2 usager(s) · 3 demande(s), dont 1 inscrite(s) en liste », « À fixer par l'établissement »; **refus** : « Une cible est un nombre positif ou nul, à une décimale au plus. »; puis « Cible déclarée. », écart « 1 usager(s) au-dessus de la cible », « Cible non atteinte »; la version est « En vigueur ». |
 
 ### 2.6 — Transmission à I-CLSC · 🟡
 
@@ -125,7 +126,7 @@ Reste : format, transport et nomenclature réels d'I-CLSC (QR-24); essai contre 
 | EF-2.7-1 | pilote | `/continuite` | Remplacer inf.tremblay le 2026-11-25 à 09:00 par inf.gagnon, sans puis avec motif d'acceptation | Les remplaçants bloqués ne sont pas proposés; **refus** : « acceptez les avertissements »; puis l'intervention passe (1 restante). |
 | EF-2.7-2 | pilote | `/continuite` | Transfert en bloc de inf.tremblay à inf.tremblay, puis à inf.gagnon, aperçu, puis transfert | **Refus** : « d'un intervenant à un autre »; aperçu : tâches et plan passent, « 4 élément(s) passent, 1 reste(nt) en place »; transfert inscrit aux transferts récents. |
 | EF-2.7-3 | intervenant | — | Ouvrir `/continuite` | **Refus** : renvoyé à l'accueil (« Bonjour »). |
-| EF-2.7-4 | intervenant | Établissement sans télésurveillance ni objets connectés (addenda no 1, réponse 14; ADR-0166); `/usagers/{usager}` | Ouvrir la prise en charge sans équipe, puis avec « Équipe de télésuivi A » | « Dossier de l'usager », sans dossier de télésuivi ni appel à son API; « Aucune équipe ne prend encore cet usager en charge. »; **refus** : « Choisissez l'équipe »; puis « Prise en charge ouverte » et « Équipe responsable : Équipe de télésuivi A ». |
+| EF-2.7-4 | intervenant | Établissement sans télésurveillance ni objets connectés (addenda no 1, réponse 14; ADR-0166); `/usagers/{usager}/notes-et-formulaires` | Ouvrir la prise en charge sans équipe, puis avec « Équipe de télésuivi A » | Onglet « Notes et formulaires » de l'espace de l'usager, sans dossier de télésuivi ni appel à son API; « Aucune équipe ne prend encore cet usager en charge. »; **refus** : « Choisissez l'équipe »; puis « Prise en charge ouverte » et « Équipe responsable : Équipe de télésuivi A ». |
 
 ---
 
@@ -148,9 +149,9 @@ Reste : essai contre l'index régional et contre I-CLSC réels (QR-24 : protocol
 
 | Cas | Compte | Préconditions | Actions | Résultat attendu |
 |---|---|---|---|---|
-| EF-3.2-1 | intervenant | Fiche `{fiche}` | Lire la fiche | Nom, NAM « BOUS-7306-2012 », dossier « D-2026-0173 », langue « Français », personne-ressource « Julie Boucher », identifiant source « ICLSC-0173 », section allergies. |
+| EF-3.2-1 | intervenant | Fiche `{fiche}` | Lire la fiche, « Afficher le NAM » (geste consigné) | Nom, NAM « BOUS-7306-2012 », dossier « D-2026-0173 », langue « Français », personne-ressource « Julie Boucher », identifiant source « ICLSC-0173 »; au bandeau de l'espace, « Allergie : Pénicilline (Potentiellement fatale) ». |
 | EF-3.2-2 | intervenant | Fiche `{fiche}` | Modifier la municipalité en « Percé », enregistrer | « Fiche enregistrée. », l'adresse affichée contient Percé. |
-| EF-3.2-3 | inscription | Fiche `{fiche}` | Lire la fiche | La fiche se modifie, mais **refus** de lire la santé : « Réservé à qui consulte le dossier de santé. » |
+| EF-3.2-3 | inscription | Fiche `{fiche}` | Lire la fiche | La fiche se modifie, mais **refus** de lire la santé : ni allergie au bandeau, ni onglet « Santé » dans les sections du dossier. |
 | EF-3.2-4 | proche | — | Ouvrir `/registre-usagers` | **Refus** : le registre ne s'ouvre pas. |
 | EF-3.2-5 | intervenant | Fiche `{fiche}`, à domicile au 12, rue de la Mer, Gaspé depuis le 2026-01-05 (addenda no 1, réponse 15; ADR-0172) | Déclarer un milieu sans type, puis « Résidence privée pour aînés (RPA) » chez « Résidence des Pins » depuis le 2026-11-02 | « Domicile » et son adresse au milieu de vie; **refus** : « Choisissez le type de milieu »; l'adresse de la ressource est proposée; « Milieu de vie déclaré : Résidence privée pour aînés (RPA) — Résidence des Pins. »; à l'historique, la RPA en vigueur et le domicile clos. |
 | EF-3.2-6 | intervenant | Dossier de santé `{sante}` (addenda no 1, réponse 40; ADR-0176) | Consigner un suivi « Refus de la personne » sans intervention; puis réaction « Urticaire au tronc », intervention, réaction versée au volet (Tiotropium, Médicament, Modérée) et tâche « Réévaluer la peau demain » | **Refus** : « … appellent une intervention : dites ce qui a été fait. »; puis « Suivi de la médication consigné. », « Écart », « Réaction versée au volet allergique. », « Tâche de suivi ouverte. » |
@@ -187,7 +188,7 @@ Reste : essai contre l'index régional et contre I-CLSC réels (QR-24 : protocol
 | Cas | Compte | Préconditions | Actions | Résultat attendu |
 |---|---|---|---|---|
 | EF-3.6-1 | intervenant | Dossier `{sante}` | Ouvrir la chronologie; déplier « Visite à domicile » | Cinq éléments dans l'ordre; « Note tardive » signalée; le détail se déplie sur place. |
-| EF-3.6-2 | intervenant | Chronologie | Filtrer par rubrique « Plan d'intervention », puis par texte introuvable | Un seul élément (PTI version 2); puis « Aucun élément au dossier ne correspond à ces filtres. » |
+| EF-3.6-2 | intervenant | Chronologie | Filtrer par rubrique « Plan d'intervention », puis par texte introuvable | Un seul élément (PTI version 2); puis « Aucun élément ne répond aux filtres. » |
 | EF-3.6-3 | intervenant | Chronologie | Filtrer par acte « Bain », puis par service « Soins infirmiers » | « Soins infirmiers — Réalisé » seul, actes « Bain, Pansement »; puis deux éléments. |
 | EF-3.6-4 | intervenant | Chronologie | Période du 2026-11-20 au 2026-11-01 | **Refus** : la date de fin est marquée invalide (`aria-invalid`). |
 
@@ -195,11 +196,11 @@ Reste : essai contre l'index régional et contre I-CLSC réels (QR-24 : protocol
 
 | Cas | Compte | Préconditions | Actions | Résultat attendu |
 |---|---|---|---|---|
-| EF-3.7-1 | intervenant | Dossier de santé `{sante}`, aucune pièce | Joindre une image JPEG comme « Document clinique » | **Refus** : « n'accepte pas ce format de fichier »; rien n'est joint. |
+| EF-3.7-1 | intervenant | Onglet « Documents » de `{sante}`, aucune pièce | Joindre une image JPEG comme « Document clinique » | **Refus** : « n'accepte pas ce format de fichier »; rien n'est joint. |
 | EF-3.7-2 | intervenant | Idem | Joindre `resume.pdf` titré « Résumé de sortie », puis le télécharger | La pièce est listée; le téléchargement rend `resume.pdf`. |
 | EF-3.7-3 | intervenant | Une pièce jointe | La retirer avec le motif « Mauvais usager » | « Retirée par inf.tremblay »; plus de téléchargement offert. |
-| EF-3.7-4 | pilote | Dossier de santé `{sante}` | Lire les pièces | **Refus** : lecture seule, « Joindre au dossier » n'est pas offert. |
-| EF-3.7-5 | intervenant | Dossier de santé `{sante}`, antivirus branché (simulé) | Joindre un PDF sain, puis un fichier infecté, puis une pièce que l'antivirus n'a pas pu analyser | « Antivirus : aucune menace détectée »; **refus** « L'antivirus a détecté une menace dans ce fichier », rien n'est joint; la pièce non analysée porte « Non analysée » et « Service antivirus indisponible ». |
+| EF-3.7-4 | pilote | Onglet « Documents » de `{sante}` | Lire les pièces | **Refus** : lecture seule, « Joindre au dossier » n'est pas offert. |
+| EF-3.7-5 | intervenant | Onglet « Documents » de `{sante}`, antivirus branché (simulé) | Joindre un PDF sain, puis un fichier infecté, puis une pièce que l'antivirus n'a pas pu analyser | « Antivirus : aucune menace détectée »; **refus** « L'antivirus a détecté une menace dans ce fichier », rien n'est joint; la pièce non analysée porte « Non analysée » et « Service antivirus indisponible ». |
 
 Reste : compte de stockage réel (QR-19, externe); durées par catégorie documentaire à fixer par l'établissement (Q-16.19 — mécanisme livré, ADR-0138); antivirus retenu par l'organisme (ClamAV éprouvé en conteneur, D-11, ADR-0094). Le verdict antivirus à l'écran est éprouvé par EF-3.7-5.
 
@@ -207,10 +208,10 @@ Reste : compte de stockage réel (QR-19, externe); durées par catégorie docume
 
 | Cas | Compte | Préconditions | Actions | Résultat attendu |
 |---|---|---|---|---|
-| EF-3.8-1 | pilote | Fiche `{fiche}` | « Exporter le dossier » (archive) | Fichier `dossier-{fiche}-2026-11-20.zip`; « Dossier exporté » avec l'empreinte SHA-256 de l'archive. |
-| EF-3.8-2 | pilote | Fiche `{fiche}` | Choisir FHIR R4, exporter | Fichier `….fhir.json`; empreinte du Bundle annoncée. |
-| EF-3.8-3 | pilote | Fiche `{refuse}` | Exporter | **Refus** en clair : « L'export du dossier a échoué », « Vous n'avez pas la permission d'exporter ce dossier ». |
-| EF-3.8-4 | intervenant | Fiche `{fiche}` | Lire la fiche | **Refus** : « Exporter le dossier » n'est pas offert. |
+| EF-3.8-1 | pilote | Onglet « Documents » de `{fiche}` | « Exporter le dossier » (archive) | Fichier `dossier-{fiche}-2026-11-20.zip`; « Dossier exporté » avec l'empreinte SHA-256 de l'archive. |
+| EF-3.8-2 | pilote | Onglet « Documents » de `{fiche}` | Choisir FHIR R4, exporter | Fichier `….fhir.json`; empreinte du Bundle annoncée. |
+| EF-3.8-3 | pilote | Onglet « Documents » de `{refuse}` | Exporter | **Refus** en clair : « L'export du dossier a échoué », « Vous n'avez pas la permission d'exporter ce dossier ». |
+| EF-3.8-4 | intervenant | Onglet « Documents » de `{fiche}` | Lire l'onglet | **Refus** : « Exporter le dossier » n'est pas offert. |
 | EF-3.8-5 | administration | `/conservation`; durée et lieu d'archivage non déclarés (ADR-0138) | Lire les réglages d'archivage; consigner une règle « Archiver » de 120 mois | « Non déclaré », « L'archivage est refusé tant que ces réglages manquent »; **refus** : les réglages d'archivage de l'établissement sont incomplets. |
 
 Reste : format d'archivage à confirmer (question 3.8 : PDF/A, FHIR, CDA); valeurs de durée et de lieu d'archivage à déclarer par l'établissement (Q-16.19 — réglables depuis ADR-0138, refus éprouvé par EF-3.8-5); entrepôt d'archives réel (ADR-0133).
@@ -241,7 +242,7 @@ Reste : confirmation de l'organisme (D-02) — quels éléments sont des « obse
 | EF-4.2-3 | intervenant | PTI lu | Réviser : élément 1 atteint, élément 2 cessé (motif) | « Version 3 enregistrée. », « 1 atteint, 1 cessé ». |
 | EF-4.2-4 | pilote | PTI lu | Lire | **Refus** : ni « Ouvrir un plan » ni « Réviser le plan ». |
 | EF-4.2-5 | intervenant | PTI lu (découle de la demande urgente de Boucher, Sophie) | Suivre le lien de la demande, puis celui du plan issu; ouvrir un PI en choisissant la même demande | Le plan nomme « Soins infirmiers — Soins de plaie… »; la demande liste « Plans d’intervention issus de la demande » et le lien ramène au PTI; le PI s'enregistre (« Plan ouvert, version 1 enregistrée. ») et nomme sa demande. |
-| EF-4.2-6 | pilote | `/plans-d-intervention`, aucun gabarit importé | Choisir le gabarit de départ du PTI (`telesoin/gabarits-de-plan/pti-oiiq.json`), lire l'aperçu, importer, l'activer pour le PTI | « Aucun gabarit importé »; l'aperçu dit les rubriques obligatoires et « À confirmer par l'organisme »; « version 1 » importée; « Suit « Plan thérapeutique infirmier (PTI) — structure OIIQ », version 1. » |
+| EF-4.2-6 | pilote | `/parametrage/types-de-plan` (US-579), aucun gabarit importé | Choisir le gabarit de départ du PTI (`telesoin/gabarits-de-plan/pti-oiiq.json`), lire l'aperçu, importer, l'activer pour le PTI | « Aucun gabarit importé »; l'aperçu dit les rubriques obligatoires et « À confirmer par l'organisme »; « version 1 » importée; « Suit « Plan thérapeutique infirmier (PTI) — structure OIIQ », version 1. » |
 | EF-4.2-7 | intervenant | PSI ouvert (Boucher, Sophie), aucun partenaire nommé | Nommer « EÉSAD de la Côte » au plan, rôle « Aide à l’hygiène », puis lui ouvrir le plan en lecture seule jusqu’au 2027-03-01 | « Aucun partenaire externe n’est nommé à ce plan. »; « Rôle au plan : Aide à l’hygiène », « Aucun accès ouvert »; puis l’accès « En vigueur » (addenda 1, Q18; ADR-0178). |
 | EF-4.2-8 | intervenant | PTI lu, version 2 en vigueur (addenda no 1, réponse 19; ADR-0179) | « Remettre le plan à l'usager » : choisir « English », produire le PDF | « La version 2 »; le navigateur reçoit « plan-d-intervention-v2.pdf »; « Plan produit : plan-d-intervention-v2.pdf. » |
 
@@ -310,7 +311,7 @@ non une signature personnelle certifiée); démonstration de l'écran sur la pil
 | Cas | Compte | Préconditions | Actions | Résultat attendu |
 |---|---|---|---|---|
 | EF-4.9-1 | intervenant | Ouverture d'un plan | Lire les types non proposés; déclarer le contexte « Visite à domicile » | Le PI n'est pas proposé, avec sa raison; le PII devient proposé. |
-| EF-4.9-2 | pilote | `/plans-d-intervention`, ciblage | Cibler le PTI (infirmière, téléconsultation); puis un code inconnu | Le ciblage est listé; **refus** : « PLOMBIER » nommé dans le message. |
+| EF-4.9-2 | pilote | `/parametrage/types-de-plan` (US-579), ciblage | Cibler le PTI (infirmière, téléconsultation); puis un code inconnu | Le ciblage est listé; **refus** : « PLOMBIER » nommé dans le message. |
 | EF-4.9-3 | intervenant | Dossier `{dossier}` | Lire les gabarits de note, déclarer le contexte « DOMICILE » | 2 gabarits, puis 3 : « Visite à domicile — constat et suite » n'apparaît qu'avec le contexte. |
 | EF-4.9-4 | intervenant | Dossier `{dossier}` | Chercher « Suivi des plaies » avant et après le contexte « DOMICILE » | Absent avant, proposé après. |
 
