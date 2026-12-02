@@ -784,6 +784,15 @@ Qu'il est bien apparié au dossier de la bonne personne, que la passerelle est b
 - **Modifier** — « Modifier » rouvre un brouillon dans le formulaire. Une note publiée ne se modifie plus : ce qui a été annoncé reste tel qu'annoncé.
 - **Publier** — « Publier » fige la note. La publication est refusée le jour de la date d'effet ou après, et pour une note sans nouveauté ni modification. Une seule note par numéro de version.
 
+### Écran « Travaux planifiés » — web, `/exploitation/travaux-planifies`
+
+- **Ouvert à** : Exploitation de la plateforme
+- **À quoi sert l'écran** — Annoncer une fenêtre de maintenance, par environnement, aux établissements qu'elle touche : l'avis part par courriel aux contacts déclarés à la fiche de chaque établissement, et la fenêtre paraît en bandeau dans l'application des personnes concernées, jusqu'à sa fin.
+- **Annoncer des travaux** — Choisir l'« Environnement », le « Début » et la « Fin » en heure locale, puis la portée : « Toute la plateforme » ou des « Établissements choisis ». Le « Motif » dit ce qui sera indisponible et pourquoi; le motif en anglais est facultatif et sert l'interface anglaise. Puis « Annoncer et aviser les établissements ».
+- **Préavis et plafond** — Le serveur refuse un avis trop tardif : 20 jours ouvrables avant des travaux en test et formation, 30 avant la production. « Correctif urgent » lève ce préavis. Une fenêtre « Exclure du calcul de disponibilité » s'annonce au moins 7 jours civils à l'avance, et les fenêtres exclues d'un environnement ne dépassent pas 4 heures par mois : au-delà, l'annonce est refusée et la saisie reste en place.
+- **Suivre et annuler** — « Fenêtres annoncées » montre chaque fenêtre avec son état, sa portée, les avis remis ou non remis et les établissements sans contact, qui n'ont pas été avisés. « Annuler » demande une confirmation sous la fenêtre, puis envoie un avis d'annulation; une fenêtre commencée ne s'annule plus.
+- **Exclusions du mois** — Choisir l'environnement et le mois, puis « Afficher » : les minutes que le rapport de disponibilité du mois exclut, fenêtre par fenêtre — seules les fenêtres annoncées à temps et non annulées.
+
 ### Écran « Incidents d'exploitation » — web, `/exploitation/incidents`
 
 - **Ouvert à** : Exploitation de la plateforme
