@@ -1,0 +1,170 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1280 800" role="img" aria-labelledby="titre desc" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+  <title id="titre">E01 — Tableau de coordination (portable, 1280 px)</title>
+  <desc id="desc">Barre supérieure et rail, « Ma journée » actif pour la coordonnatrice; choix de l'équipe et de la période; quatre tuiles (demandes à traiter, interventions non assignées, anomalies, tâches en retard); charge de travail par intervenant en heures planifiées, réalisées et directes; décompte des interventions par état sous forme de filtres; anomalies de planification avec leur raison en mots; résumé de la file des demandes.</desc>
+  <rect x="0" y="0" width="1280" height="800" fill="#f5f7f9"/>
+  <!-- ① Barre supérieure -->
+  <rect x="0" y="0" width="1280" height="56" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="24" y="34" font-size="17" font-weight="650" fill="#0d6270">VINA TÉLÉSOIN</text>
+  <text x="168" y="34" font-size="14" fill="#4d626f">CISSS de la Gaspésie</text>
+  <rect x="360" y="6" width="420" height="44" rx="8" fill="#eef2f5" stroke="#7b8c99"/>
+  <text x="376" y="33" font-size="14" fill="#4d626f">Rechercher un usager (nom, naissance, NAM)… Ctrl+K</text>
+  <rect x="828" y="6" width="92" height="44" fill="none"/>
+  <text x="840" y="34" font-size="14" fill="#16242e">Tâches</text>
+  <rect x="888" y="20" width="22" height="18" rx="9" fill="#a8420b"/>
+  <text x="895" y="34" font-size="12" fill="#ffffff">3</text>
+  <rect x="924" y="6" width="102" height="44" fill="none"/>
+  <text x="930" y="34" font-size="14" fill="#16242e">Messages</text>
+  <rect x="996" y="20" width="22" height="18" rx="9" fill="#0d6270"/>
+  <text x="1003" y="34" font-size="12" fill="#ffffff">1</text>
+  <rect x="1036" y="6" width="44" height="44" fill="none"/>
+  <text x="1046" y="34" font-size="14" fill="#16242e">EN</text>
+  <rect x="1090" y="6" width="166" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="1104" y="33" font-size="14" fill="#16242e">Sophie Gagnon ▾</text>
+  <circle cx="1268" cy="28" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1264" y="32" font-size="12" font-weight="650" fill="#0d6270">1</text>
+  <!-- ② Rail de navigation -->
+  <rect x="0" y="56" width="232" height="744" fill="#ffffff" stroke="#d4dee5"/>
+  <rect x="12" y="76" width="208" height="44" rx="8" fill="#dceef1"/>
+  <rect x="12" y="76" width="4" height="44" fill="#0d6270"/>
+  <text x="24" y="104" font-size="15" font-weight="650" fill="#094c57">Ma journée</text>
+  <rect x="12" y="124" width="208" height="44" fill="none"/>
+  <text x="24" y="152" font-size="15" fill="#16242e">Demandes</text>
+  <rect x="12" y="172" width="208" height="44" fill="none"/>
+  <text x="24" y="200" font-size="15" fill="#16242e">Usagers</text>
+  <rect x="12" y="220" width="208" height="44" fill="none"/>
+  <text x="24" y="248" font-size="15" fill="#16242e">Agenda et tournées</text>
+  <rect x="12" y="268" width="208" height="44" fill="none"/>
+  <text x="24" y="296" font-size="15" fill="#16242e">Services rendus</text>
+  <rect x="12" y="316" width="208" height="44" fill="none"/>
+  <text x="24" y="344" font-size="15" fill="#16242e">Partenaires</text>
+  <rect x="12" y="364" width="208" height="44" fill="none"/>
+  <text x="24" y="392" font-size="15" fill="#16242e">Indicateurs</text>
+  <line x1="24" y1="420" x2="208" y2="420" stroke="#d4dee5"/>
+  <rect x="12" y="428" width="208" height="44" fill="none"/>
+  <text x="24" y="456" font-size="15" fill="#4d626f">Administration</text>
+  <circle cx="244" cy="100" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="240" y="104" font-size="12" font-weight="650" fill="#0d6270">2</text>
+  <!-- ③ En-tête, équipe et période -->
+  <text x="256" y="96" font-size="24" font-weight="650" fill="#16242e">Tableau de coordination</text>
+  <text x="256" y="124" font-size="14" fill="#4d626f">Équipe SAD Côte-de-Gaspé · semaine du 1er au 7 décembre 2026</text>
+  <text x="808" y="74" font-size="13" font-weight="650" fill="#16242e">Équipe</text>
+  <rect x="808" y="82" width="220" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="820" y="110" font-size="14" fill="#16242e">SAD Côte-de-Gaspé</text>
+  <text x="1004" y="110" font-size="14" fill="#4d626f">▾</text>
+  <text x="1036" y="74" font-size="13" font-weight="650" fill="#16242e">Période</text>
+  <rect x="1036" y="82" width="220" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="1048" y="110" font-size="14" fill="#16242e">2026-12-01 au 12-07</text>
+  <text x="1232" y="110" font-size="14" fill="#4d626f">▾</text>
+  <rect x="256" y="152" width="238" height="72" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="272" y="178" font-size="13" fill="#4d626f">Demandes à traiter</text>
+  <text x="272" y="210" font-size="24" font-weight="650" fill="#16242e">7</text>
+  <rect x="382" y="190" width="96" height="24" rx="12" fill="#fceadf"/>
+  <text x="394" y="207" font-size="12" font-weight="650" fill="#a8420b">2 urgentes</text>
+  <rect x="510" y="152" width="238" height="72" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="526" y="178" font-size="13" fill="#4d626f">Interventions non assignées</text>
+  <text x="526" y="210" font-size="24" font-weight="650" fill="#16242e">4</text>
+  <rect x="764" y="152" width="238" height="72" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="780" y="178" font-size="13" fill="#4d626f">Anomalies de planification</text>
+  <text x="780" y="210" font-size="24" font-weight="650" fill="#16242e">3</text>
+  <rect x="890" y="190" width="96" height="24" rx="12" fill="#fdf1dc"/>
+  <text x="902" y="207" font-size="12" font-weight="650" fill="#8a5a00">À régler</text>
+  <rect x="1018" y="152" width="238" height="72" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="1034" y="178" font-size="13" fill="#4d626f">Tâches en retard</text>
+  <text x="1034" y="210" font-size="24" font-weight="650" fill="#16242e">5</text>
+  <circle cx="1268" cy="188" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1264" y="192" font-size="12" font-weight="650" fill="#0d6270">3</text>
+  <!-- ④ Charge de travail par intervenant -->
+  <rect x="256" y="240" width="580" height="300" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="280" y="272" font-size="17" font-weight="650" fill="#16242e">Charge de travail (heures)</text>
+  <text x="280" y="300" font-size="13" font-weight="650" fill="#4d626f">Intervenant</text>
+  <text x="500" y="300" font-size="13" font-weight="650" fill="#4d626f">Planifié</text>
+  <text x="584" y="300" font-size="13" font-weight="650" fill="#4d626f">Réalisé</text>
+  <text x="668" y="300" font-size="13" font-weight="650" fill="#4d626f">Écart</text>
+  <text x="740" y="300" font-size="13" font-weight="650" fill="#4d626f">Direct</text>
+  <line x1="280" y1="310" x2="812" y2="310" stroke="#d4dee5"/>
+  <text x="280" y="338" font-size="14" fill="#16242e">Julie Tremblay (inf.)</text>
+  <text x="500" y="338" font-size="14" fill="#16242e">28,5</text>
+  <text x="584" y="338" font-size="14" fill="#16242e">12,0</text>
+  <text x="668" y="338" font-size="14" fill="#16242e">−16,5</text>
+  <text x="740" y="338" font-size="14" fill="#16242e">22,0</text>
+  <text x="280" y="374" font-size="14" fill="#16242e">Annie Bernard (inf.)</text>
+  <text x="500" y="374" font-size="14" fill="#16242e">31,0</text>
+  <text x="584" y="374" font-size="14" fill="#16242e">14,5</text>
+  <text x="668" y="374" font-size="14" fill="#16242e">−16,5</text>
+  <text x="740" y="374" font-size="14" fill="#16242e">25,5</text>
+  <text x="280" y="410" font-size="14" fill="#16242e">Marc Côté (TS)</text>
+  <text x="500" y="410" font-size="14" fill="#16242e">18,0</text>
+  <text x="584" y="410" font-size="14" fill="#16242e">9,0</text>
+  <text x="668" y="410" font-size="14" fill="#16242e">−9,0</text>
+  <text x="740" y="410" font-size="14" fill="#16242e">12,0</text>
+  <text x="280" y="446" font-size="14" fill="#16242e">Luc Pelletier (ergo.)</text>
+  <text x="500" y="446" font-size="14" fill="#16242e">14,0</text>
+  <text x="584" y="446" font-size="14" fill="#16242e">6,0</text>
+  <text x="668" y="446" font-size="14" fill="#16242e">−8,0</text>
+  <text x="740" y="446" font-size="14" fill="#16242e">11,0</text>
+  <text x="280" y="482" font-size="14" font-weight="650" fill="#16242e">Non assignées</text>
+  <text x="500" y="482" font-size="14" fill="#16242e">6,0</text>
+  <text x="584" y="482" font-size="14" fill="#16242e">—</text>
+  <text x="668" y="482" font-size="14" fill="#16242e">—</text>
+  <text x="740" y="482" font-size="14" fill="#16242e">5,0</text>
+  <rect x="276" y="496" width="260" height="44" fill="none"/>
+  <text x="280" y="524" font-size="14" font-weight="650" fill="#0d6270" text-decoration="underline">Ouvrir le tableau des charges</text>
+  <circle cx="244" cy="264" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="240" y="268" font-size="12" font-weight="650" fill="#0d6270">4</text>
+  <!-- ⑤ Suivi des interventions : décompte par état (filtres) -->
+  <rect x="256" y="556" width="580" height="220" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="280" y="588" font-size="17" font-weight="650" fill="#16242e">Interventions de la semaine, par état</text>
+  <rect x="280" y="604" width="123" height="44" rx="22" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="294" y="631" font-size="13" fill="#16242e">Planifiées 42</text>
+  <rect x="411" y="604" width="115" height="44" rx="22" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="425" y="631" font-size="13" fill="#16242e">Réalisées 18</text>
+  <rect x="534" y="604" width="210" height="44" rx="22" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="548" y="631" font-size="13" fill="#16242e">Partiellement réalisées 2</text>
+  <rect x="280" y="660" width="149" height="44" rx="22" fill="#dceef1" stroke="#0d6270"/>
+  <text x="294" y="687" font-size="13" font-weight="650" fill="#094c57">Non assignées 4</text>
+  <rect x="437" y="660" width="108" height="44" rx="22" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="451" y="687" font-size="13" fill="#16242e">Reportées 3</text>
+  <rect x="553" y="660" width="101" height="44" rx="22" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="567" y="687" font-size="13" fill="#16242e">Refusées 1</text>
+  <rect x="662" y="660" width="101" height="44" rx="22" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="676" y="687" font-size="13" fill="#16242e">Annulées 2</text>
+  <text x="280" y="742" font-size="13" fill="#4d626f">Filtre « Non assignées » : 4 interventions affichées dans l'agenda.</text>
+  <circle cx="244" cy="580" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="240" y="584" font-size="12" font-weight="650" fill="#0d6270">5</text>
+  <!-- ⑥ Anomalies de planification -->
+  <rect x="852" y="240" width="404" height="352" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="876" y="272" font-size="17" font-weight="650" fill="#16242e">Anomalies de planification (3)</text>
+  <rect x="876" y="288" width="143" height="24" rx="12" fill="#fdf1dc"/>
+  <text x="888" y="305" font-size="12" font-weight="650" fill="#8a5a00">Sans intervenant</text>
+  <text x="876" y="334" font-size="13" fill="#16242e">Gérard Arsenault · jeu. 4 déc. 10:00</text>
+  <rect x="1148" y="304" width="84" height="44" rx="8" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1164" y="331" font-size="14" font-weight="650" fill="#0d6270">Régler</text>
+  <line x1="876" y1="368" x2="1232" y2="368" stroke="#d4dee5"/>
+  <rect x="876" y="376" width="165" height="24" rx="12" fill="#fceadf"/>
+  <text x="888" y="393" font-size="12" font-weight="650" fill="#a8420b">Impossible à placer</text>
+  <text x="876" y="422" font-size="13" fill="#16242e">Rita Cloutier · hors des quarts</text>
+  <rect x="1148" y="392" width="84" height="44" rx="8" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1164" y="419" font-size="14" font-weight="650" fill="#0d6270">Régler</text>
+  <line x1="876" y1="456" x2="1232" y2="456" stroke="#d4dee5"/>
+  <rect x="876" y="464" width="121" height="24" rx="12" fill="#fdf1dc"/>
+  <text x="888" y="481" font-size="12" font-weight="650" fill="#8a5a00">Chevauchement</text>
+  <text x="876" y="510" font-size="13" fill="#16242e">Annie Bernard · ven. 5 déc. 13:00</text>
+  <rect x="1148" y="480" width="84" height="44" rx="8" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1164" y="507" font-size="14" font-weight="650" fill="#0d6270">Régler</text>
+  <line x1="876" y1="544" x2="1232" y2="544" stroke="#d4dee5"/>
+  <circle cx="1268" cy="264" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1264" y="268" font-size="12" font-weight="650" fill="#0d6270">6</text>
+  <!-- ⑦ Résumé de la file des demandes -->
+  <rect x="852" y="608" width="404" height="168" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="876" y="640" font-size="17" font-weight="650" fill="#16242e">File des demandes</text>
+  <rect x="876" y="656" width="101" height="44" rx="22" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="890" y="683" font-size="13" fill="#16242e">Urgentes 2</text>
+  <rect x="985" y="656" width="86" height="44" rx="22" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="999" y="683" font-size="13" fill="#16242e">Échues 1</text>
+  <rect x="1079" y="656" width="123" height="44" rx="22" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="1093" y="683" font-size="13" fill="#16242e">Incomplètes 3</text>
+  <rect x="872" y="724" width="242" height="44" fill="none"/>
+  <text x="876" y="752" font-size="14" font-weight="650" fill="#0d6270" text-decoration="underline">Ouvrir la file des demandes</text>
+  <circle cx="1268" cy="632" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1264" y="636" font-size="12" font-weight="650" fill="#0d6270">7</text>
+</svg>

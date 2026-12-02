@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="390" height="844" viewBox="0 0 390 844" role="img" aria-labelledby="titre desc" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+  <title id="titre">E05 — Espace usager, Aperçu (téléphone, 390 px)</title>
+  <desc id="desc">Barre réduite; bandeau d'identité empilé : nom, âge, NAM masqué, programme et milieu de vie, consigne de sécurité sur deux lignes, allergie; boutons « Nouvelle note » et « Planifier »; liste déroulante « Section du dossier » à la place des onglets; cartes de l'aperçu empilées.</desc>
+  <rect x="0" y="0" width="390" height="844" fill="#f5f7f9"/>
+  <!-- ① Barre supérieure réduite : menu et recherche deviennent des boutons -->
+  <rect x="0" y="0" width="390" height="56" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="16" y="34" font-size="17" font-weight="650" fill="#0d6270">VINA TÉLÉSOIN</text>
+  <rect x="196" y="6" width="111" height="44" rx="8" fill="#ffffff" stroke="#0d6270"/>
+  <text x="212" y="33" font-size="14" font-weight="650" fill="#0d6270">Rechercher</text>
+  <rect x="315" y="6" width="59" height="44" rx="8" fill="#ffffff" stroke="#0d6270"/>
+  <text x="331" y="33" font-size="14" font-weight="650" fill="#0d6270">Menu</text>
+  <!-- ③ Bandeau empilé -->
+  <rect x="16" y="72" width="358" height="264" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="32" y="106" font-size="24" font-weight="650" fill="#16242e">Louise Tremblay</text>
+  <text x="32" y="132" font-size="14" fill="#4d626f">82 ans · NAM TREL •••• 1216</text>
+  <text x="32" y="154" font-size="14" fill="#4d626f">SAPA · Domicile, Gaspé</text>
+  <rect x="32" y="168" width="326" height="52" rx="6" fill="#fdf1dc" stroke="#8a5a00"/>
+  <text x="44" y="188" font-size="13" font-weight="650" fill="#8a5a00">⚠ Consigne : visite à deux —</text>
+  <text x="44" y="208" font-size="13" font-weight="650" fill="#8a5a00">chien à attacher avant l'arrivée</text>
+  <rect x="32" y="228" width="326" height="28" rx="6" fill="#fbe3e6" stroke="#a3162a"/>
+  <text x="44" y="247" font-size="13" font-weight="650" fill="#a3162a">Allergie : pénicilline (grave)</text>
+  <rect x="32" y="272" width="159" height="44" rx="8" fill="#0d6270"/>
+  <text x="48" y="299" font-size="14" font-weight="650" fill="#ffffff">Nouvelle note</text>
+  <rect x="199" y="272" width="159" height="44" rx="8" fill="#ffffff" stroke="#0d6270"/>
+  <text x="215" y="299" font-size="14" font-weight="650" fill="#0d6270">Planifier</text>
+  <circle cx="352" cy="96" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="348" y="100" font-size="12" font-weight="650" fill="#0d6270">3</text>
+  <!-- ④ Section du dossier -->
+  <text x="16" y="360" font-size="13" font-weight="650" fill="#16242e">Section du dossier</text>
+  <rect x="16" y="368" width="358" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="28" y="396" font-size="14" fill="#16242e">Aperçu</text>
+  <text x="350" y="396" font-size="14" fill="#4d626f">▾</text>
+  <circle cx="360" cy="354" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="356" y="358" font-size="12" font-weight="650" fill="#0d6270">4</text>
+  <!-- ⑤ Cartes de l'aperçu, empilées -->
+  <rect x="16" y="428" width="358" height="196" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="40" y="460" font-size="17" font-weight="650" fill="#16242e">Prochaines interventions</text>
+  <text x="40" y="488" font-size="14" font-weight="650" fill="#16242e">Mar. 2 déc. · 09:30–10:15</text>
+  <text x="40" y="508" font-size="13" fill="#4d626f">Soins de plaie · J. Tremblay</text>
+  <text x="40" y="540" font-size="14" font-weight="650" fill="#16242e">Jeu. 4 déc. · 14:00–15:00</text>
+  <text x="40" y="560" font-size="13" fill="#4d626f">Aide à l'hygiène · EÉSAD de la Côte</text>
+  <rect x="36" y="576" width="225" height="44" fill="none"/>
+  <text x="40" y="604" font-size="14" font-weight="650" fill="#0d6270" text-decoration="underline">Voir l'agenda de l'usager</text>
+  <circle cx="352" cy="452" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="348" y="456" font-size="12" font-weight="650" fill="#0d6270">5</text>
+  <rect x="16" y="640" width="358" height="152" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="40" y="672" font-size="17" font-weight="650" fill="#16242e">Plans en vigueur</text>
+  <text x="40" y="700" font-size="14" fill="#16242e">PTI — soins de plaie · version 2</text>
+  <rect x="40" y="712" width="150" height="24" rx="12" fill="#dff1ea"/>
+  <text x="52" y="729" font-size="12" font-weight="650" fill="#14634a">Signé et approuvé</text>
+  <rect x="36" y="748" width="147" height="44" fill="none"/>
+  <text x="40" y="776" font-size="14" font-weight="650" fill="#0d6270" text-decoration="underline">Ouvrir les plans</text>
+</svg>

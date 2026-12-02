@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="390" height="844" viewBox="0 0 390 844" role="img" aria-labelledby="titre desc" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+  <title id="titre">E01 — Ma journée (téléphone, 390 px)</title>
+  <desc id="desc">Barre réduite avec boutons « Rechercher » et « Menu »; titre du jour; quatre tuiles en deux rangées; interventions du jour en cartes empilées, chacune avec l'heure, l'usager, le service, l'état en mots et la consigne de sécurité; la section des tâches suit, sous les interventions.</desc>
+  <rect x="0" y="0" width="390" height="844" fill="#f5f7f9"/>
+  <!-- ① Barre supérieure réduite : menu et recherche deviennent des boutons -->
+  <rect x="0" y="0" width="390" height="56" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="16" y="34" font-size="17" font-weight="650" fill="#0d6270">VINA TÉLÉSOIN</text>
+  <rect x="196" y="6" width="111" height="44" rx="8" fill="#ffffff" stroke="#0d6270"/>
+  <text x="212" y="33" font-size="14" font-weight="650" fill="#0d6270">Rechercher</text>
+  <rect x="315" y="6" width="59" height="44" rx="8" fill="#ffffff" stroke="#0d6270"/>
+  <text x="331" y="33" font-size="14" font-weight="650" fill="#0d6270">Menu</text>
+  <circle cx="172" cy="28" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="168" y="32" font-size="12" font-weight="650" fill="#0d6270">1</text>
+  <text x="16" y="96" font-size="24" font-weight="650" fill="#16242e">Ma journée</text>
+  <text x="16" y="122" font-size="14" fill="#4d626f">Mar. 2 déc. · 5 interventions</text>
+  <circle cx="270" cy="117" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="266" y="121" font-size="12" font-weight="650" fill="#0d6270">2</text>
+  <rect x="16" y="140" width="171" height="72" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="32" y="166" font-size="13" fill="#4d626f">Interventions</text>
+  <text x="32" y="198" font-size="24" font-weight="650" fill="#16242e">5</text>
+  <rect x="203" y="140" width="171" height="72" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="219" y="166" font-size="13" fill="#4d626f">Tâches en retard</text>
+  <text x="219" y="198" font-size="24" font-weight="650" fill="#16242e">1</text>
+  <rect x="16" y="224" width="171" height="72" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="32" y="250" font-size="13" fill="#4d626f">À décider</text>
+  <text x="32" y="282" font-size="24" font-weight="650" fill="#16242e">1</text>
+  <rect x="203" y="224" width="171" height="72" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="219" y="250" font-size="13" fill="#4d626f">Brouillons</text>
+  <text x="219" y="282" font-size="24" font-weight="650" fill="#16242e">1</text>
+  <text x="16" y="340" font-size="17" font-weight="650" fill="#16242e">Mes interventions du jour</text>
+  <circle cx="300" cy="334" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="296" y="338" font-size="12" font-weight="650" fill="#0d6270">3</text>
+  <rect x="16" y="356" width="358" height="112" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="32" y="384" font-size="14" font-weight="650" fill="#16242e">08:30–09:15</text>
+  <rect x="262" y="366" width="96" height="24" rx="12" fill="#dff1ea"/>
+  <text x="274" y="383" font-size="12" font-weight="650" fill="#14634a">Réalisée</text>
+  <text x="32" y="408" font-size="15" font-weight="650" fill="#0d6270">Louise Tremblay</text>
+  <text x="32" y="430" font-size="13" fill="#4d626f">Soins de plaie · Visite</text>
+  <rect x="32" y="438" width="225" height="24" rx="12" fill="#fdf1dc"/>
+  <text x="44" y="455" font-size="12" font-weight="650" fill="#8a5a00">⚠ Attention : visite à deux</text>
+  <rect x="16" y="480" width="358" height="84" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="32" y="508" font-size="14" font-weight="650" fill="#16242e">10:00–10:45</text>
+  <rect x="262" y="490" width="96" height="24" rx="12" fill="#eef2f5"/>
+  <text x="274" y="507" font-size="12" font-weight="650" fill="#4d626f">Planifiée</text>
+  <text x="32" y="532" font-size="15" font-weight="650" fill="#0d6270">Gérard Arsenault</text>
+  <text x="32" y="554" font-size="13" fill="#4d626f">Signes vitaux · Visite</text>
+  <rect x="16" y="576" width="358" height="84" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="32" y="604" font-size="14" font-weight="650" fill="#16242e">11:30–12:00</text>
+  <rect x="262" y="586" width="96" height="24" rx="12" fill="#eef2f5"/>
+  <text x="274" y="603" font-size="12" font-weight="650" fill="#4d626f">Planifiée</text>
+  <text x="32" y="628" font-size="15" font-weight="650" fill="#0d6270">Rita Cloutier</text>
+  <text x="32" y="650" font-size="13" fill="#4d626f">Suivi de médication · Appel</text>
+  <text x="16" y="702" font-size="17" font-weight="650" fill="#16242e">Mes tâches (3)</text>
+  <text x="16" y="728" font-size="14" font-weight="650" fill="#0d6270">Réévaluer le risque de chute</text>
+  <rect x="16" y="740" width="88" height="24" rx="12" fill="#fceadf"/>
+  <text x="28" y="757" font-size="12" font-weight="650" fill="#a8420b">En retard</text>
+  <rect x="12" y="772" width="156" height="44" fill="none"/>
+  <text x="16" y="800" font-size="14" font-weight="650" fill="#0d6270" text-decoration="underline">Toutes mes tâches</text>
+</svg>

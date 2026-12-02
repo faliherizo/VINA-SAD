@@ -1,0 +1,147 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1280 800" role="img" aria-labelledby="titre desc" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+  <title id="titre">E06 — Espace usager, onglet Documents (portable, 1280 px)</title>
+  <desc id="desc">Bandeau et onglets, « Documents » actif; pièces jointes au dossier avec type, fichier, taille, auteur, état « Non analysée » ou « Retirée » en mots, boutons « Télécharger » et « Retirer »; formulaire « Joindre une pièce au dossier » ouvert; carte « Exporter le dossier » avec le contenu de l'archive.</desc>
+  <rect x="0" y="0" width="1280" height="800" fill="#f5f7f9"/>
+  <!-- ① Barre supérieure -->
+  <rect x="0" y="0" width="1280" height="56" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="24" y="34" font-size="17" font-weight="650" fill="#0d6270">VINA TÉLÉSOIN</text>
+  <text x="168" y="34" font-size="14" fill="#4d626f">CISSS de la Gaspésie</text>
+  <rect x="360" y="6" width="420" height="44" rx="8" fill="#eef2f5" stroke="#7b8c99"/>
+  <text x="376" y="33" font-size="14" fill="#4d626f">Rechercher un usager (nom, naissance, NAM)… Ctrl+K</text>
+  <rect x="828" y="6" width="92" height="44" fill="none"/>
+  <text x="840" y="34" font-size="14" fill="#16242e">Tâches</text>
+  <rect x="888" y="20" width="22" height="18" rx="9" fill="#a8420b"/>
+  <text x="895" y="34" font-size="12" fill="#ffffff">3</text>
+  <rect x="924" y="6" width="102" height="44" fill="none"/>
+  <text x="930" y="34" font-size="14" fill="#16242e">Messages</text>
+  <rect x="996" y="20" width="22" height="18" rx="9" fill="#0d6270"/>
+  <text x="1003" y="34" font-size="12" fill="#ffffff">1</text>
+  <rect x="1036" y="6" width="44" height="44" fill="none"/>
+  <text x="1046" y="34" font-size="14" fill="#16242e">EN</text>
+  <rect x="1090" y="6" width="166" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="1104" y="33" font-size="14" fill="#16242e">Julie Tremblay ▾</text>
+  <circle cx="1268" cy="28" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1264" y="32" font-size="12" font-weight="650" fill="#0d6270">1</text>
+  <!-- ② Rail de navigation -->
+  <rect x="0" y="56" width="232" height="744" fill="#ffffff" stroke="#d4dee5"/>
+  <rect x="12" y="76" width="208" height="44" fill="none"/>
+  <text x="24" y="104" font-size="15" fill="#16242e">Ma journée</text>
+  <rect x="12" y="124" width="208" height="44" fill="none"/>
+  <text x="24" y="152" font-size="15" fill="#16242e">Demandes</text>
+  <rect x="12" y="172" width="208" height="44" rx="8" fill="#dceef1"/>
+  <rect x="12" y="172" width="4" height="44" fill="#0d6270"/>
+  <text x="24" y="200" font-size="15" font-weight="650" fill="#094c57">Usagers</text>
+  <rect x="12" y="220" width="208" height="44" fill="none"/>
+  <text x="24" y="248" font-size="15" fill="#16242e">Agenda et tournées</text>
+  <rect x="12" y="268" width="208" height="44" fill="none"/>
+  <text x="24" y="296" font-size="15" fill="#16242e">Services rendus</text>
+  <rect x="12" y="316" width="208" height="44" fill="none"/>
+  <text x="24" y="344" font-size="15" fill="#16242e">Partenaires</text>
+  <rect x="12" y="364" width="208" height="44" fill="none"/>
+  <text x="24" y="392" font-size="15" fill="#16242e">Indicateurs</text>
+  <line x1="24" y1="420" x2="208" y2="420" stroke="#d4dee5"/>
+  <rect x="12" y="428" width="208" height="44" fill="none"/>
+  <text x="24" y="456" font-size="15" fill="#4d626f">Administration</text>
+  <circle cx="244" cy="100" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="240" y="104" font-size="12" font-weight="650" fill="#0d6270">2</text>
+  <text x="256" y="84" font-size="13" fill="#4d626f">Usagers  ›  Louise Tremblay  ›  Documents</text>
+  <!-- ③ Bandeau d'identité et de consignes (fixe) -->
+  <rect x="256" y="96" width="1000" height="104" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="280" y="128" font-size="24" font-weight="650" fill="#16242e">Louise Tremblay</text>
+  <text x="280" y="152" font-size="14" fill="#4d626f">82 ans · NAM TREL •••• 1216 · SAPA · Domicile, 12 rue des Érables, Gaspé</text>
+  <rect x="280" y="164" width="480" height="28" rx="6" fill="#fdf1dc" stroke="#8a5a00"/>
+  <text x="292" y="183" font-size="13" font-weight="650" fill="#8a5a00">⚠ Consigne : visite à deux — chien à attacher avant l'arrivée</text>
+  <rect x="772" y="164" width="220" height="28" rx="6" fill="#fbe3e6" stroke="#a3162a"/>
+  <text x="784" y="183" font-size="13" font-weight="650" fill="#a3162a">Allergie : pénicilline (grave)</text>
+  <rect x="1000" y="112" width="120" height="44" rx="8" fill="#0d6270"/>
+  <text x="1016" y="139" font-size="14" font-weight="650" fill="#ffffff">Nouvelle note</text>
+  <rect x="1128" y="112" width="112" height="44" rx="8" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1144" y="139" font-size="14" font-weight="650" fill="#0d6270">Planifier</text>
+  <circle cx="1268" cy="148" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1264" y="152" font-size="12" font-weight="650" fill="#0d6270">3</text>
+  <!-- ④ Onglets du dossier -->
+  <rect x="256" y="212" width="84" height="44" fill="none"/>
+  <text x="268" y="240" font-size="14" fill="#16242e">Aperçu</text>
+  <rect x="344" y="212" width="60" height="44" fill="none"/>
+  <text x="356" y="240" font-size="14" fill="#16242e">Fiche</text>
+  <rect x="408" y="212" width="102" height="44" fill="none"/>
+  <text x="420" y="240" font-size="14" fill="#16242e">Chronologie</text>
+  <rect x="514" y="212" width="60" height="44" fill="none"/>
+  <text x="526" y="240" font-size="14" fill="#16242e">Santé</text>
+  <rect x="578" y="212" width="56" height="44" fill="none"/>
+  <text x="590" y="240" font-size="14" fill="#16242e">Plans</text>
+  <rect x="638" y="212" width="98" height="44" fill="none"/>
+  <text x="650" y="240" font-size="14" fill="#16242e">Formulaires</text>
+  <rect x="740" y="212" width="74" height="44" fill="none"/>
+  <text x="752" y="240" font-size="14" fill="#16242e">Services</text>
+  <rect x="818" y="212" width="92" height="44" fill="none"/>
+  <text x="830" y="240" font-size="14" font-weight="650" fill="#094c57">Documents</text>
+  <rect x="818" y="252" width="92" height="4" fill="#0d6270"/>
+  <rect x="914" y="212" width="98" height="44" fill="none"/>
+  <text x="926" y="240" font-size="14" fill="#16242e">Partenaires</text>
+  <rect x="1016" y="212" width="88" height="44" fill="none"/>
+  <text x="1028" y="240" font-size="14" fill="#16242e">Historique</text>
+  <line x1="256" y1="256" x2="1256" y2="256" stroke="#d4dee5"/>
+  <circle cx="1268" cy="234" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1264" y="238" font-size="12" font-weight="650" fill="#0d6270">4</text>
+  <!-- ⑤ Pièces jointes au dossier -->
+  <rect x="256" y="272" width="580" height="504" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="280" y="304" font-size="17" font-weight="650" fill="#16242e">Pièces jointes au dossier (3)</text>
+  <text x="280" y="344" font-size="14" font-weight="650" fill="#16242e">Photo de la plaie</text>
+  <text x="280" y="368" font-size="13" fill="#4d626f">Photo · plaie.jpg · 1,8 Mo</text>
+  <text x="280" y="390" font-size="13" fill="#4d626f">Déposée par J. Tremblay le 2026-12-01</text>
+  <rect x="584" y="350" width="128" height="44" rx="8" fill="#ffffff" stroke="#0d6270"/>
+  <text x="600" y="377" font-size="14" font-weight="650" fill="#0d6270">Télécharger</text>
+  <rect x="720" y="350" width="92" height="44" rx="8" fill="#ffffff" stroke="#0d6270"/>
+  <text x="736" y="377" font-size="14" font-weight="650" fill="#0d6270">Retirer</text>
+  <line x1="280" y1="408" x2="812" y2="408" stroke="#d4dee5"/>
+  <text x="280" y="440" font-size="14" font-weight="650" fill="#16242e">Rapport médical de congé</text>
+  <rect x="500" y="424" width="113" height="24" rx="12" fill="#fdf1dc"/>
+  <text x="512" y="441" font-size="12" font-weight="650" fill="#8a5a00">Non analysée</text>
+  <text x="280" y="464" font-size="13" fill="#4d626f">Document · conge.pdf · 240 Ko</text>
+  <text x="280" y="486" font-size="13" fill="#4d626f">Déposée par N. Bélanger le 2026-12-01</text>
+  <rect x="584" y="446" width="128" height="44" rx="8" fill="#ffffff" stroke="#0d6270"/>
+  <text x="600" y="473" font-size="14" font-weight="650" fill="#0d6270">Télécharger</text>
+  <rect x="720" y="446" width="92" height="44" rx="8" fill="#ffffff" stroke="#0d6270"/>
+  <text x="736" y="473" font-size="14" font-weight="650" fill="#0d6270">Retirer</text>
+  <line x1="280" y1="504" x2="812" y2="504" stroke="#d4dee5"/>
+  <text x="280" y="536" font-size="14" font-weight="650" fill="#16242e">Ancienne ordonnance</text>
+  <rect x="457" y="520" width="76" height="24" rx="12" fill="#eef2f5"/>
+  <text x="469" y="537" font-size="12" font-weight="650" fill="#4d626f">Retirée</text>
+  <text x="280" y="560" font-size="13" fill="#4d626f">Document · ordonnance.pdf · 96 Ko</text>
+  <text x="280" y="582" font-size="13" fill="#4d626f">Retirée par A. Bernard : doublon</text>
+  <line x1="280" y1="600" x2="812" y2="600" stroke="#d4dee5"/>
+  <text x="280" y="636" font-size="13" fill="#4d626f">Chaque pièce passe l'antivirus à la réception;</text>
+  <text x="280" y="656" font-size="13" fill="#4d626f">les formats et la taille dépendent du type de pièce.</text>
+  <circle cx="244" cy="296" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="240" y="300" font-size="12" font-weight="650" fill="#0d6270">5</text>
+  <!-- ⑥ Joindre une pièce au dossier (formulaire ouvert) -->
+  <rect x="852" y="272" width="404" height="328" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="876" y="304" font-size="17" font-weight="650" fill="#16242e">Joindre une pièce au dossier</text>
+  <text x="876" y="328" font-size="13" font-weight="650" fill="#16242e">Type de pièce</text>
+  <rect x="876" y="336" width="356" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="888" y="364" font-size="14" fill="#16242e">Photo (JPEG, PNG · 10 Mo au plus)</text>
+  <text x="1208" y="364" font-size="14" fill="#4d626f">▾</text>
+  <text x="876" y="400" font-size="13" font-weight="650" fill="#16242e">Titre de la pièce</text>
+  <rect x="876" y="408" width="356" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="888" y="436" font-size="14" fill="#16242e">Plaie, 2 décembre</text>
+  <text x="876" y="472" font-size="13" font-weight="650" fill="#16242e">Fichier à joindre</text>
+  <rect x="876" y="480" width="180" height="44" rx="8" fill="#ffffff" stroke="#0d6270"/>
+  <text x="892" y="507" font-size="14" font-weight="650" fill="#0d6270">Choisir un fichier</text>
+  <text x="1068" y="508" font-size="13" fill="#4d626f">plaie-2.jpg</text>
+  <rect x="876" y="540" width="180" height="44" rx="8" fill="#0d6270"/>
+  <text x="892" y="567" font-size="14" font-weight="650" fill="#ffffff">Joindre au dossier</text>
+  <rect x="1064" y="540" width="100" height="44" rx="8" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1080" y="567" font-size="14" font-weight="650" fill="#0d6270">Annuler</text>
+  <circle cx="1268" cy="296" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1264" y="300" font-size="12" font-weight="650" fill="#0d6270">6</text>
+  <!-- ⑦ Export du dossier -->
+  <rect x="852" y="616" width="404" height="160" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="876" y="648" font-size="17" font-weight="650" fill="#16242e">Export du dossier</text>
+  <text x="876" y="672" font-size="13" fill="#16242e">Archive ZIP : dossier.pdf, une rubrique</text>
+  <text x="876" y="692" font-size="13" fill="#16242e">par fichier JSON et manifeste d'empreintes.</text>
+  <rect x="876" y="712" width="196" height="44" rx="8" fill="#0d6270"/>
+  <text x="892" y="739" font-size="14" font-weight="650" fill="#ffffff">Exporter le dossier</text>
+  <circle cx="1268" cy="640" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1264" y="644" font-size="12" font-weight="650" fill="#0d6270">7</text>
+</svg>

@@ -1,0 +1,157 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1280 800" role="img" aria-labelledby="titre desc" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+  <title id="titre">E02 — File des demandes (portable, 1280 px)</title>
+  <desc id="desc">Rail « Demandes » actif; titre « Demandes de services » et bouton « Recevoir une demande »; trois vues en onglets : file de travail, listes d'attente, orientations à traiter; catégories de la file en boutons bascule avec leur nombre; filtres service et territoire; tableau des demandes rangées par priorité, échéance et réception, chaque état écrit en mots; bouton « Afficher plus de demandes ».</desc>
+  <rect x="0" y="0" width="1280" height="800" fill="#f5f7f9"/>
+  <!-- ① Barre supérieure -->
+  <rect x="0" y="0" width="1280" height="56" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="24" y="34" font-size="17" font-weight="650" fill="#0d6270">VINA TÉLÉSOIN</text>
+  <text x="168" y="34" font-size="14" fill="#4d626f">CISSS de la Gaspésie</text>
+  <rect x="360" y="6" width="420" height="44" rx="8" fill="#eef2f5" stroke="#7b8c99"/>
+  <text x="376" y="33" font-size="14" fill="#4d626f">Rechercher un usager (nom, naissance, NAM)… Ctrl+K</text>
+  <rect x="828" y="6" width="92" height="44" fill="none"/>
+  <text x="840" y="34" font-size="14" fill="#16242e">Tâches</text>
+  <rect x="888" y="20" width="22" height="18" rx="9" fill="#a8420b"/>
+  <text x="895" y="34" font-size="12" fill="#ffffff">3</text>
+  <rect x="924" y="6" width="102" height="44" fill="none"/>
+  <text x="930" y="34" font-size="14" fill="#16242e">Messages</text>
+  <rect x="996" y="20" width="22" height="18" rx="9" fill="#0d6270"/>
+  <text x="1003" y="34" font-size="12" fill="#ffffff">1</text>
+  <rect x="1036" y="6" width="44" height="44" fill="none"/>
+  <text x="1046" y="34" font-size="14" fill="#16242e">EN</text>
+  <rect x="1090" y="6" width="166" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="1104" y="33" font-size="14" fill="#16242e">Nadia Bélanger ▾</text>
+  <circle cx="1268" cy="28" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1264" y="32" font-size="12" font-weight="650" fill="#0d6270">1</text>
+  <!-- ② Rail de navigation -->
+  <rect x="0" y="56" width="232" height="744" fill="#ffffff" stroke="#d4dee5"/>
+  <rect x="12" y="76" width="208" height="44" fill="none"/>
+  <text x="24" y="104" font-size="15" fill="#16242e">Ma journée</text>
+  <rect x="12" y="124" width="208" height="44" rx="8" fill="#dceef1"/>
+  <rect x="12" y="124" width="4" height="44" fill="#0d6270"/>
+  <text x="24" y="152" font-size="15" font-weight="650" fill="#094c57">Demandes</text>
+  <rect x="12" y="172" width="208" height="44" fill="none"/>
+  <text x="24" y="200" font-size="15" fill="#16242e">Usagers</text>
+  <rect x="12" y="220" width="208" height="44" fill="none"/>
+  <text x="24" y="248" font-size="15" fill="#16242e">Agenda et tournées</text>
+  <rect x="12" y="268" width="208" height="44" fill="none"/>
+  <text x="24" y="296" font-size="15" fill="#16242e">Services rendus</text>
+  <rect x="12" y="316" width="208" height="44" fill="none"/>
+  <text x="24" y="344" font-size="15" fill="#16242e">Partenaires</text>
+  <rect x="12" y="364" width="208" height="44" fill="none"/>
+  <text x="24" y="392" font-size="15" fill="#16242e">Indicateurs</text>
+  <line x1="24" y1="420" x2="208" y2="420" stroke="#d4dee5"/>
+  <rect x="12" y="428" width="208" height="44" fill="none"/>
+  <text x="24" y="456" font-size="15" fill="#4d626f">Administration</text>
+  <circle cx="244" cy="100" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="240" y="104" font-size="12" font-weight="650" fill="#0d6270">2</text>
+  <text x="256" y="96" font-size="24" font-weight="650" fill="#16242e">Demandes de services</text>
+  <text x="256" y="124" font-size="14" fill="#4d626f">Nouvelles, urgentes, incomplètes, assignées, en attente et échues. Ouvrez une demande pour la traiter.</text>
+  <rect x="1060" y="76" width="196" height="44" rx="8" fill="#0d6270"/>
+  <text x="1076" y="103" font-size="14" font-weight="650" fill="#ffffff">Recevoir une demande</text>
+  <!-- ③ Vues de la page -->
+  <rect x="256" y="144" width="154" height="44" fill="none"/>
+  <text x="268" y="172" font-size="14" font-weight="650" fill="#094c57">File de travail</text>
+  <rect x="256" y="184" width="154" height="4" fill="#0d6270"/>
+  <rect x="418" y="144" width="163" height="44" fill="none"/>
+  <text x="430" y="172" font-size="14" fill="#16242e">Listes d'attente</text>
+  <rect x="589" y="144" width="250" height="44" fill="none"/>
+  <text x="601" y="172" font-size="14" fill="#16242e">Orientations à traiter (2)</text>
+  <line x1="256" y1="188" x2="1256" y2="188" stroke="#d4dee5"/>
+  <circle cx="1268" cy="166" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1264" y="170" font-size="12" font-weight="650" fill="#0d6270">3</text>
+  <!-- ④ Catégories et filtres -->
+  <rect x="256" y="204" width="108" height="44" rx="22" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="270" y="231" font-size="13" fill="#16242e">Toutes (24)</text>
+  <rect x="372" y="204" width="123" height="44" rx="22" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="386" y="231" font-size="13" fill="#16242e">Nouvelles (5)</text>
+  <rect x="503" y="204" width="125" height="44" rx="22" fill="#dceef1" stroke="#0d6270"/>
+  <text x="517" y="231" font-size="13" font-weight="650" fill="#094c57">Urgentes (2)</text>
+  <rect x="636" y="204" width="137" height="44" rx="22" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="650" y="231" font-size="13" fill="#16242e">Incomplètes (3)</text>
+  <rect x="781" y="204" width="130" height="44" rx="22" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="795" y="231" font-size="13" fill="#16242e">Assignées (11)</text>
+  <rect x="919" y="204" width="130" height="44" rx="22" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="933" y="231" font-size="13" fill="#16242e">En attente (4)</text>
+  <rect x="1057" y="204" width="101" height="44" rx="22" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="1071" y="231" font-size="13" fill="#16242e">Échues (1)</text>
+  <text x="256" y="272" font-size="13" font-weight="650" fill="#16242e">Service</text>
+  <rect x="256" y="280" width="260" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="268" y="308" font-size="14" fill="#16242e">Tous les services</text>
+  <text x="492" y="308" font-size="14" fill="#4d626f">▾</text>
+  <text x="532" y="272" font-size="13" font-weight="650" fill="#16242e">Territoire</text>
+  <rect x="532" y="280" width="260" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="544" y="308" font-size="14" fill="#16242e">Tous les territoires</text>
+  <text x="768" y="308" font-size="14" fill="#4d626f">▾</text>
+  <text x="808" y="316" font-size="13" fill="#4d626f">2 demandes urgentes, rangées par priorité puis échéance.</text>
+  <circle cx="1268" cy="226" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1264" y="230" font-size="12" font-weight="650" fill="#0d6270">4</text>
+  <!-- ⑤ Tableau des demandes -->
+  <rect x="256" y="340" width="1000" height="384" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="280" y="372" font-size="13" font-weight="650" fill="#4d626f">Priorité</text>
+  <text x="400" y="372" font-size="13" font-weight="650" fill="#4d626f">Usager</text>
+  <text x="572" y="372" font-size="13" font-weight="650" fill="#4d626f">Service demandé</text>
+  <text x="744" y="372" font-size="13" font-weight="650" fill="#4d626f">Reçue le</text>
+  <text x="852" y="372" font-size="13" font-weight="650" fill="#4d626f">Échéance</text>
+  <text x="956" y="372" font-size="13" font-weight="650" fill="#4d626f">État</text>
+  <text x="1112" y="372" font-size="13" font-weight="650" fill="#4d626f">Assignation</text>
+  <line x1="280" y1="384" x2="1232" y2="384" stroke="#d4dee5"/>
+  <rect x="272" y="392" width="968" height="56" fill="none"/>
+  <rect x="280" y="408" width="104" height="24" rx="12" fill="#fbe3e6"/>
+  <text x="292" y="425" font-size="12" font-weight="650" fill="#a3162a">Urgente · 1</text>
+  <text x="400" y="426" font-size="14" font-weight="650" fill="#0d6270">Gérard Arsenault</text>
+  <text x="572" y="426" font-size="14" fill="#16242e">Soins infirmiers</text>
+  <text x="744" y="426" font-size="14" fill="#16242e">2026-12-01</text>
+  <text x="852" y="426" font-size="14" fill="#16242e">2026-12-02</text>
+  <rect x="956" y="408" width="61" height="24" rx="12" fill="#eef2f5"/>
+  <text x="968" y="425" font-size="12" font-weight="650" fill="#4d626f">Reçue</text>
+  <text x="1112" y="426" font-size="14" fill="#4d626f">Non assignée</text>
+  <line x1="280" y1="448" x2="1232" y2="448" stroke="#d4dee5"/>
+  <rect x="272" y="448" width="968" height="56" fill="none"/>
+  <rect x="280" y="464" width="104" height="24" rx="12" fill="#fbe3e6"/>
+  <text x="292" y="481" font-size="12" font-weight="650" fill="#a3162a">Urgente · 1</text>
+  <text x="400" y="482" font-size="14" font-weight="650" fill="#0d6270">Rita Cloutier</text>
+  <text x="572" y="482" font-size="14" fill="#16242e">Aide à domicile</text>
+  <text x="744" y="482" font-size="14" fill="#16242e">2026-11-30</text>
+  <text x="852" y="482" font-size="14" font-weight="650" fill="#a3162a">2026-12-01</text>
+  <text x="852" y="498" font-size="12" font-weight="650" fill="#a3162a">échue</text>
+  <rect x="956" y="464" width="98" height="24" rx="12" fill="#fdf1dc"/>
+  <text x="968" y="481" font-size="12" font-weight="650" fill="#8a5a00">Incomplète</text>
+  <text x="1112" y="482" font-size="14" fill="#4d626f">Non assignée</text>
+  <line x1="280" y1="504" x2="1232" y2="504" stroke="#d4dee5"/>
+  <rect x="272" y="504" width="968" height="56" fill="none"/>
+  <text x="280" y="538" font-size="14" fill="#16242e">Priorité 2</text>
+  <text x="400" y="538" font-size="14" font-weight="650" fill="#0d6270">Jean-Guy Synnott</text>
+  <text x="572" y="538" font-size="14" fill="#16242e">Ergothérapie</text>
+  <text x="744" y="538" font-size="14" fill="#16242e">2026-11-28</text>
+  <text x="852" y="538" font-size="14" fill="#16242e">2026-12-12</text>
+  <rect x="956" y="520" width="136" height="24" rx="12" fill="#dff1ea"/>
+  <text x="968" y="537" font-size="12" font-weight="650" fill="#14634a">Prise en charge</text>
+  <text x="1112" y="538" font-size="14" fill="#16242e">Luc Pelletier</text>
+  <line x1="280" y1="560" x2="1232" y2="560" stroke="#d4dee5"/>
+  <rect x="272" y="560" width="968" height="56" fill="none"/>
+  <text x="280" y="594" font-size="14" fill="#16242e">Priorité 2</text>
+  <text x="400" y="594" font-size="14" font-weight="650" fill="#0d6270">Yvette Poirier</text>
+  <text x="572" y="594" font-size="14" fill="#16242e">Soins infirmiers</text>
+  <text x="744" y="594" font-size="14" fill="#16242e">2026-11-27</text>
+  <text x="852" y="594" font-size="14" fill="#16242e">2026-12-10</text>
+  <rect x="956" y="576" width="136" height="24" rx="12" fill="#dff1ea"/>
+  <text x="968" y="593" font-size="12" font-weight="650" fill="#14634a">Prise en charge</text>
+  <text x="1112" y="594" font-size="14" fill="#16242e">Julie Tremblay</text>
+  <line x1="280" y1="616" x2="1232" y2="616" stroke="#d4dee5"/>
+  <rect x="272" y="616" width="968" height="56" fill="none"/>
+  <text x="280" y="650" font-size="14" fill="#16242e">Priorité 3</text>
+  <text x="400" y="650" font-size="14" font-weight="650" fill="#0d6270">Marcel Huet</text>
+  <text x="572" y="650" font-size="14" fill="#16242e">Service social</text>
+  <text x="744" y="650" font-size="14" fill="#16242e">2026-11-25</text>
+  <text x="852" y="650" font-size="14" fill="#16242e">Aucune</text>
+  <rect x="956" y="632" width="91" height="24" rx="12" fill="#fdf1dc"/>
+  <text x="968" y="649" font-size="12" font-weight="650" fill="#8a5a00">Suspendue</text>
+  <text x="1112" y="650" font-size="14" fill="#16242e">Marc Côté</text>
+  <line x1="280" y1="672" x2="1232" y2="672" stroke="#d4dee5"/>
+  <text x="280" y="698" font-size="13" fill="#4d626f">Incomplète : rapport médical manquant (Rita Cloutier).</text>
+  <circle cx="1268" cy="362" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1264" y="366" font-size="12" font-weight="650" fill="#0d6270">5</text>
+  <rect x="256" y="740" width="240" height="44" rx="8" fill="#ffffff" stroke="#0d6270"/>
+  <text x="272" y="767" font-size="14" font-weight="650" fill="#0d6270">Afficher plus de demandes</text>
+  <text x="512" y="768" font-size="13" fill="#4d626f">5 demandes affichées sur 24.</text>
+</svg>

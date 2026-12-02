@@ -1,0 +1,147 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1280 800" role="img" aria-labelledby="titre desc" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+  <title id="titre">E06 — Espace usager, onglet Chronologie (portable, 1280 px)</title>
+  <desc id="desc">Bandeau et onglets, « Chronologie » actif; volet de filtres (texte cherché, période, service, acte réalisé) avec « Appliquer les filtres »; éléments du dossier du plus récent au plus ancien : note d'évolution avec addenda et rectification, note tardive en mots, version de plan, fiche de formulaire préremplie, demande; « Afficher plus ».</desc>
+  <rect x="0" y="0" width="1280" height="800" fill="#f5f7f9"/>
+  <!-- ① Barre supérieure -->
+  <rect x="0" y="0" width="1280" height="56" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="24" y="34" font-size="17" font-weight="650" fill="#0d6270">VINA TÉLÉSOIN</text>
+  <text x="168" y="34" font-size="14" fill="#4d626f">CISSS de la Gaspésie</text>
+  <rect x="360" y="6" width="420" height="44" rx="8" fill="#eef2f5" stroke="#7b8c99"/>
+  <text x="376" y="33" font-size="14" fill="#4d626f">Rechercher un usager (nom, naissance, NAM)… Ctrl+K</text>
+  <rect x="828" y="6" width="92" height="44" fill="none"/>
+  <text x="840" y="34" font-size="14" fill="#16242e">Tâches</text>
+  <rect x="888" y="20" width="22" height="18" rx="9" fill="#a8420b"/>
+  <text x="895" y="34" font-size="12" fill="#ffffff">3</text>
+  <rect x="924" y="6" width="102" height="44" fill="none"/>
+  <text x="930" y="34" font-size="14" fill="#16242e">Messages</text>
+  <rect x="996" y="20" width="22" height="18" rx="9" fill="#0d6270"/>
+  <text x="1003" y="34" font-size="12" fill="#ffffff">1</text>
+  <rect x="1036" y="6" width="44" height="44" fill="none"/>
+  <text x="1046" y="34" font-size="14" fill="#16242e">EN</text>
+  <rect x="1090" y="6" width="166" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="1104" y="33" font-size="14" fill="#16242e">Julie Tremblay ▾</text>
+  <circle cx="1268" cy="28" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1264" y="32" font-size="12" font-weight="650" fill="#0d6270">1</text>
+  <!-- ② Rail de navigation -->
+  <rect x="0" y="56" width="232" height="744" fill="#ffffff" stroke="#d4dee5"/>
+  <rect x="12" y="76" width="208" height="44" fill="none"/>
+  <text x="24" y="104" font-size="15" fill="#16242e">Ma journée</text>
+  <rect x="12" y="124" width="208" height="44" fill="none"/>
+  <text x="24" y="152" font-size="15" fill="#16242e">Demandes</text>
+  <rect x="12" y="172" width="208" height="44" rx="8" fill="#dceef1"/>
+  <rect x="12" y="172" width="4" height="44" fill="#0d6270"/>
+  <text x="24" y="200" font-size="15" font-weight="650" fill="#094c57">Usagers</text>
+  <rect x="12" y="220" width="208" height="44" fill="none"/>
+  <text x="24" y="248" font-size="15" fill="#16242e">Agenda et tournées</text>
+  <rect x="12" y="268" width="208" height="44" fill="none"/>
+  <text x="24" y="296" font-size="15" fill="#16242e">Services rendus</text>
+  <rect x="12" y="316" width="208" height="44" fill="none"/>
+  <text x="24" y="344" font-size="15" fill="#16242e">Partenaires</text>
+  <rect x="12" y="364" width="208" height="44" fill="none"/>
+  <text x="24" y="392" font-size="15" fill="#16242e">Indicateurs</text>
+  <line x1="24" y1="420" x2="208" y2="420" stroke="#d4dee5"/>
+  <rect x="12" y="428" width="208" height="44" fill="none"/>
+  <text x="24" y="456" font-size="15" fill="#4d626f">Administration</text>
+  <circle cx="244" cy="100" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="240" y="104" font-size="12" font-weight="650" fill="#0d6270">2</text>
+  <text x="256" y="84" font-size="13" fill="#4d626f">Usagers  ›  Louise Tremblay  ›  Chronologie</text>
+  <!-- ③ Bandeau d'identité et de consignes (fixe) -->
+  <rect x="256" y="96" width="1000" height="104" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="280" y="128" font-size="24" font-weight="650" fill="#16242e">Louise Tremblay</text>
+  <text x="280" y="152" font-size="14" fill="#4d626f">82 ans · NAM TREL •••• 1216 · SAPA · Domicile, 12 rue des Érables, Gaspé</text>
+  <rect x="280" y="164" width="480" height="28" rx="6" fill="#fdf1dc" stroke="#8a5a00"/>
+  <text x="292" y="183" font-size="13" font-weight="650" fill="#8a5a00">⚠ Consigne : visite à deux — chien à attacher avant l'arrivée</text>
+  <rect x="772" y="164" width="220" height="28" rx="6" fill="#fbe3e6" stroke="#a3162a"/>
+  <text x="784" y="183" font-size="13" font-weight="650" fill="#a3162a">Allergie : pénicilline (grave)</text>
+  <rect x="1000" y="112" width="120" height="44" rx="8" fill="#0d6270"/>
+  <text x="1016" y="139" font-size="14" font-weight="650" fill="#ffffff">Nouvelle note</text>
+  <rect x="1128" y="112" width="112" height="44" rx="8" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1144" y="139" font-size="14" font-weight="650" fill="#0d6270">Planifier</text>
+  <circle cx="1268" cy="148" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1264" y="152" font-size="12" font-weight="650" fill="#0d6270">3</text>
+  <!-- ④ Onglets du dossier -->
+  <rect x="256" y="212" width="84" height="44" fill="none"/>
+  <text x="268" y="240" font-size="14" fill="#16242e">Aperçu</text>
+  <rect x="344" y="212" width="60" height="44" fill="none"/>
+  <text x="356" y="240" font-size="14" fill="#16242e">Fiche</text>
+  <rect x="408" y="212" width="102" height="44" fill="none"/>
+  <text x="420" y="240" font-size="14" font-weight="650" fill="#094c57">Chronologie</text>
+  <rect x="408" y="252" width="102" height="4" fill="#0d6270"/>
+  <rect x="514" y="212" width="60" height="44" fill="none"/>
+  <text x="526" y="240" font-size="14" fill="#16242e">Santé</text>
+  <rect x="578" y="212" width="56" height="44" fill="none"/>
+  <text x="590" y="240" font-size="14" fill="#16242e">Plans</text>
+  <rect x="638" y="212" width="98" height="44" fill="none"/>
+  <text x="650" y="240" font-size="14" fill="#16242e">Formulaires</text>
+  <rect x="740" y="212" width="74" height="44" fill="none"/>
+  <text x="752" y="240" font-size="14" fill="#16242e">Services</text>
+  <rect x="818" y="212" width="92" height="44" fill="none"/>
+  <text x="830" y="240" font-size="14" fill="#16242e">Documents</text>
+  <rect x="914" y="212" width="98" height="44" fill="none"/>
+  <text x="926" y="240" font-size="14" fill="#16242e">Partenaires</text>
+  <rect x="1016" y="212" width="88" height="44" fill="none"/>
+  <text x="1028" y="240" font-size="14" fill="#16242e">Historique</text>
+  <line x1="256" y1="256" x2="1256" y2="256" stroke="#d4dee5"/>
+  <circle cx="1268" cy="234" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1264" y="238" font-size="12" font-weight="650" fill="#0d6270">4</text>
+  <!-- ⑤ Filtres -->
+  <rect x="256" y="272" width="280" height="504" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="280" y="304" font-size="17" font-weight="650" fill="#16242e">Filtres (2 actifs)</text>
+  <text x="280" y="332" font-size="13" font-weight="650" fill="#16242e">Texte cherché</text>
+  <rect x="280" y="340" width="232" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="292" y="368" font-size="14" fill="#16242e">plaie</text>
+  <text x="280" y="404" font-size="13" font-weight="650" fill="#16242e">Du (jour compris)</text>
+  <rect x="280" y="412" width="232" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="292" y="440" font-size="14" fill="#16242e">2026-11-01</text>
+  <text x="280" y="476" font-size="13" font-weight="650" fill="#16242e">Au (jour compris)</text>
+  <rect x="280" y="484" width="232" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="292" y="512" font-size="14" fill="#4d626f">AAAA-MM-JJ</text>
+  <text x="280" y="548" font-size="13" font-weight="650" fill="#16242e">Service</text>
+  <rect x="280" y="556" width="232" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="292" y="584" font-size="14" fill="#16242e">Soins infirmiers</text>
+  <text x="488" y="584" font-size="14" fill="#4d626f">▾</text>
+  <text x="280" y="620" font-size="13" font-weight="650" fill="#16242e">Acte réalisé</text>
+  <rect x="280" y="628" width="232" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="292" y="656" font-size="14" fill="#16242e">Tous les actes</text>
+  <text x="488" y="656" font-size="14" fill="#4d626f">▾</text>
+  <rect x="280" y="684" width="232" height="44" rx="8" fill="#0d6270"/>
+  <text x="296" y="711" font-size="14" font-weight="650" fill="#ffffff">Appliquer les filtres</text>
+  <rect x="276" y="732" width="173" height="44" fill="none"/>
+  <text x="280" y="760" font-size="14" font-weight="650" fill="#0d6270" text-decoration="underline">Effacer les filtres</text>
+  <circle cx="244" cy="296" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="240" y="300" font-size="12" font-weight="650" fill="#0d6270">5</text>
+  <!-- ⑥ Éléments de la chronologie -->
+  <rect x="552" y="272" width="704" height="504" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="576" y="304" font-size="17" font-weight="650" fill="#16242e">Chronologie du dossier</text>
+  <text x="840" y="304" font-size="13" fill="#4d626f">18 éléments · 2 filtres actifs</text>
+  <circle cx="1268" cy="296" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1264" y="300" font-size="12" font-weight="650" fill="#0d6270">6</text>
+  <text x="576" y="352" font-size="14" font-weight="650" fill="#16242e">2026-12-01 10:42 · Note d'évolution · J. Tremblay (inf.)</text>
+  <text x="576" y="376" font-size="13" fill="#16242e">Plaie en voie de cicatrisation, pansement refait. Douleur 2 sur 10.</text>
+  <rect x="572" y="380" width="164" height="44" fill="none"/>
+  <text x="576" y="408" font-size="14" font-weight="650" fill="#0d6270" text-decoration="underline">Ajouter un addenda</text>
+  <rect x="736" y="380" width="86" height="44" fill="none"/>
+  <text x="740" y="408" font-size="14" font-weight="650" fill="#0d6270" text-decoration="underline">Rectifier</text>
+  <rect x="832" y="380" width="86" height="44" fill="none"/>
+  <text x="836" y="408" font-size="14" font-weight="650" fill="#0d6270" text-decoration="underline">Signature</text>
+  <line x1="576" y1="424" x2="1232" y2="424" stroke="#d4dee5"/>
+  <text x="576" y="452" font-size="14" font-weight="650" fill="#16242e">2026-11-30 · Note d'intervention · A. Bernard</text>
+  <rect x="1000" y="436" width="113" height="24" rx="12" fill="#fdf1dc"/>
+  <text x="1012" y="453" font-size="12" font-weight="650" fill="#8a5a00">Note tardive</text>
+  <rect x="1124" y="436" width="96" height="24" rx="12" fill="#eef2f5"/>
+  <text x="1136" y="453" font-size="12" font-weight="650" fill="#4d626f">Rectifiée</text>
+  <text x="576" y="476" font-size="13" fill="#4d626f">Motif : dose transcrite en erreur. L'originale reste lisible.</text>
+  <text x="576" y="500" font-size="13" fill="#16242e">Addenda du 2026-12-01 · A. Bernard : pansement changé à 16 h.</text>
+  <line x1="576" y1="516" x2="1232" y2="516" stroke="#d4dee5"/>
+  <text x="576" y="544" font-size="14" font-weight="650" fill="#16242e">2026-11-30 · PTI — soins de plaie, version 2 · A. Bernard</text>
+  <text x="576" y="568" font-size="13" fill="#4d626f">2 éléments ajoutés, 1 modifié · en vigueur</text>
+  <line x1="576" y1="584" x2="1232" y2="584" stroke="#d4dee5"/>
+  <text x="576" y="612" font-size="14" font-weight="650" fill="#16242e">2026-11-28 · Évaluation du risque de chute (version 3)</text>
+  <text x="576" y="636" font-size="13" fill="#4d626f">Prérempli depuis : fiche de l'usager, dossier de santé</text>
+  <line x1="576" y1="652" x2="1232" y2="652" stroke="#d4dee5"/>
+  <text x="576" y="680" font-size="14" font-weight="650" fill="#16242e">2026-11-26 · Demande — Soins infirmiers · prise en charge</text>
+  <text x="576" y="704" font-size="13" fill="#4d626f">Service : soins infirmiers · équipe SAD Côte-de-Gaspé</text>
+  <rect x="576" y="720" width="140" height="44" rx="8" fill="#ffffff" stroke="#0d6270"/>
+  <text x="592" y="747" font-size="14" font-weight="650" fill="#0d6270">Afficher plus</text>
+  <text x="732" y="748" font-size="13" fill="#4d626f">5 éléments affichés sur 18.</text>
+</svg>

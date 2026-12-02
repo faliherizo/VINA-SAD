@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="390" height="844" viewBox="0 0 390 844" role="img" aria-labelledby="titre desc" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+  <title id="titre">E02 — File des demandes (téléphone, 390 px)</title>
+  <desc id="desc">Barre réduite; titre et bouton pleine largeur « Recevoir une demande »; la vue et la catégorie deviennent deux listes déroulantes nommées; chaque demande est une carte avec sa priorité, l'usager, le service, l'échéance et l'état en mots.</desc>
+  <rect x="0" y="0" width="390" height="844" fill="#f5f7f9"/>
+  <!-- ① Barre supérieure réduite : menu et recherche deviennent des boutons -->
+  <rect x="0" y="0" width="390" height="56" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="16" y="34" font-size="17" font-weight="650" fill="#0d6270">VINA TÉLÉSOIN</text>
+  <rect x="196" y="6" width="111" height="44" rx="8" fill="#ffffff" stroke="#0d6270"/>
+  <text x="212" y="33" font-size="14" font-weight="650" fill="#0d6270">Rechercher</text>
+  <rect x="315" y="6" width="59" height="44" rx="8" fill="#ffffff" stroke="#0d6270"/>
+  <text x="331" y="33" font-size="14" font-weight="650" fill="#0d6270">Menu</text>
+  <text x="16" y="96" font-size="24" font-weight="650" fill="#16242e">Demandes de services</text>
+  <rect x="16" y="112" width="358" height="44" rx="8" fill="#0d6270"/>
+  <text x="32" y="139" font-size="14" font-weight="650" fill="#ffffff">Recevoir une demande</text>
+  <text x="16" y="184" font-size="13" font-weight="650" fill="#16242e">Vue</text>
+  <rect x="16" y="192" width="358" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="28" y="220" font-size="14" fill="#16242e">File de travail</text>
+  <text x="350" y="220" font-size="14" fill="#4d626f">▾</text>
+  <text x="16" y="256" font-size="13" font-weight="650" fill="#16242e">Catégorie</text>
+  <rect x="16" y="264" width="358" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="28" y="292" font-size="14" fill="#16242e">Urgentes (2)</text>
+  <text x="350" y="292" font-size="14" fill="#4d626f">▾</text>
+  <circle cx="360" cy="184" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="356" y="188" font-size="12" font-weight="650" fill="#0d6270">1</text>
+  <rect x="16" y="332" width="358" height="156" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <rect x="32" y="348" width="104" height="24" rx="12" fill="#fbe3e6"/>
+  <text x="44" y="365" font-size="12" font-weight="650" fill="#a3162a">Urgente · 1</text>
+  <rect x="244" y="348" width="114" height="24" rx="12" fill="#eef2f5"/>
+  <text x="256" y="365" font-size="12" font-weight="650" fill="#4d626f">Reçue</text>
+  <text x="32" y="402" font-size="15" font-weight="650" fill="#0d6270">Gérard Arsenault</text>
+  <text x="32" y="426" font-size="14" fill="#16242e">Soins infirmiers</text>
+  <text x="32" y="450" font-size="13" fill="#4d626f">Reçue le 2026-12-01 · échéance 2026-12-02</text>
+  <text x="32" y="474" font-size="13" fill="#4d626f">Non assignée</text>
+  <rect x="16" y="500" width="358" height="156" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <rect x="32" y="516" width="104" height="24" rx="12" fill="#fbe3e6"/>
+  <text x="44" y="533" font-size="12" font-weight="650" fill="#a3162a">Urgente · 1</text>
+  <rect x="244" y="516" width="114" height="24" rx="12" fill="#fdf1dc"/>
+  <text x="256" y="533" font-size="12" font-weight="650" fill="#8a5a00">Incomplète</text>
+  <text x="32" y="570" font-size="15" font-weight="650" fill="#0d6270">Rita Cloutier</text>
+  <text x="32" y="594" font-size="14" fill="#16242e">Aide à domicile</text>
+  <text x="32" y="618" font-size="13" fill="#4d626f">Reçue le 2026-11-30 · échue le 2026-12-01</text>
+  <text x="32" y="642" font-size="13" fill="#4d626f">Non assignée</text>
+  <circle cx="360" cy="332" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="356" y="336" font-size="12" font-weight="650" fill="#0d6270">2</text>
+  <text x="16" y="688" font-size="13" fill="#4d626f">Les 2 demandes urgentes sont affichées.</text>
+</svg>

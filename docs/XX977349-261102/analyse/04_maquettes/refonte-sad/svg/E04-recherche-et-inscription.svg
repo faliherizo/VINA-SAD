@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1280 800" role="img" aria-labelledby="titre desc" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+  <title id="titre">E04 — Recherche et inscription d'usager (portable, 1280 px)</title>
+  <desc id="desc">Rail « Usagers » actif; titre « Usagers » avec « Nouvelle fiche » et « Chercher à l'index patient »; recherche détaillée à sept critères; usagers trouvés avec NAM masqué et numéro de dossier; volet de l'index patient maître avec la comparaison champ par champ avant le rapatriement; doublons à décider.</desc>
+  <rect x="0" y="0" width="1280" height="800" fill="#f5f7f9"/>
+  <!-- ① Barre supérieure -->
+  <rect x="0" y="0" width="1280" height="56" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="24" y="34" font-size="17" font-weight="650" fill="#0d6270">VINA TÉLÉSOIN</text>
+  <text x="168" y="34" font-size="14" fill="#4d626f">CISSS de la Gaspésie</text>
+  <rect x="360" y="6" width="420" height="44" rx="8" fill="#eef2f5" stroke="#7b8c99"/>
+  <text x="376" y="33" font-size="14" fill="#4d626f">Rechercher un usager (nom, naissance, NAM)… Ctrl+K</text>
+  <rect x="828" y="6" width="92" height="44" fill="none"/>
+  <text x="840" y="34" font-size="14" fill="#16242e">Tâches</text>
+  <rect x="888" y="20" width="22" height="18" rx="9" fill="#a8420b"/>
+  <text x="895" y="34" font-size="12" fill="#ffffff">3</text>
+  <rect x="924" y="6" width="102" height="44" fill="none"/>
+  <text x="930" y="34" font-size="14" fill="#16242e">Messages</text>
+  <rect x="996" y="20" width="22" height="18" rx="9" fill="#0d6270"/>
+  <text x="1003" y="34" font-size="12" fill="#ffffff">1</text>
+  <rect x="1036" y="6" width="44" height="44" fill="none"/>
+  <text x="1046" y="34" font-size="14" fill="#16242e">EN</text>
+  <rect x="1090" y="6" width="166" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="1104" y="33" font-size="14" fill="#16242e">Nadia Bélanger ▾</text>
+  <circle cx="1268" cy="28" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1264" y="32" font-size="12" font-weight="650" fill="#0d6270">1</text>
+  <!-- ② Rail de navigation -->
+  <rect x="0" y="56" width="232" height="744" fill="#ffffff" stroke="#d4dee5"/>
+  <rect x="12" y="76" width="208" height="44" fill="none"/>
+  <text x="24" y="104" font-size="15" fill="#16242e">Ma journée</text>
+  <rect x="12" y="124" width="208" height="44" fill="none"/>
+  <text x="24" y="152" font-size="15" fill="#16242e">Demandes</text>
+  <rect x="12" y="172" width="208" height="44" rx="8" fill="#dceef1"/>
+  <rect x="12" y="172" width="4" height="44" fill="#0d6270"/>
+  <text x="24" y="200" font-size="15" font-weight="650" fill="#094c57">Usagers</text>
+  <rect x="12" y="220" width="208" height="44" fill="none"/>
+  <text x="24" y="248" font-size="15" fill="#16242e">Agenda et tournées</text>
+  <rect x="12" y="268" width="208" height="44" fill="none"/>
+  <text x="24" y="296" font-size="15" fill="#16242e">Services rendus</text>
+  <rect x="12" y="316" width="208" height="44" fill="none"/>
+  <text x="24" y="344" font-size="15" fill="#16242e">Partenaires</text>
+  <rect x="12" y="364" width="208" height="44" fill="none"/>
+  <text x="24" y="392" font-size="15" fill="#16242e">Indicateurs</text>
+  <line x1="24" y1="420" x2="208" y2="420" stroke="#d4dee5"/>
+  <rect x="12" y="428" width="208" height="44" fill="none"/>
+  <text x="24" y="456" font-size="15" fill="#4d626f">Administration</text>
+  <circle cx="244" cy="100" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="240" y="104" font-size="12" font-weight="650" fill="#0d6270">2</text>
+  <text x="256" y="96" font-size="24" font-weight="650" fill="#16242e">Usagers</text>
+  <text x="256" y="124" font-size="14" fill="#4d626f">Cherchez avant d'inscrire : la recherche couvre le registre et l'index patient maître.</text>
+  <rect x="836" y="76" width="258" height="44" rx="8" fill="#ffffff" stroke="#0d6270"/>
+  <text x="852" y="103" font-size="14" font-weight="650" fill="#0d6270">Chercher à l'index patient</text>
+  <rect x="1102" y="76" width="154" height="44" rx="8" fill="#0d6270"/>
+  <text x="1118" y="103" font-size="14" font-weight="650" fill="#ffffff">Nouvelle fiche</text>
+  <!-- ③ Recherche détaillée -->
+  <rect x="256" y="144" width="1000" height="200" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="280" y="176" font-size="17" font-weight="650" fill="#16242e">Recherche détaillée</text>
+  <text x="280" y="204" font-size="13" font-weight="650" fill="#16242e">Nom</text>
+  <rect x="280" y="212" width="224" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="292" y="240" font-size="14" fill="#16242e">Tremblay</text>
+  <text x="520" y="204" font-size="13" font-weight="650" fill="#16242e">Prénom</text>
+  <rect x="520" y="212" width="224" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="760" y="204" font-size="13" font-weight="650" fill="#16242e">Date de naissance</text>
+  <rect x="760" y="212" width="224" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="772" y="240" font-size="14" fill="#4d626f">AAAA-MM-JJ</text>
+  <text x="1000" y="204" font-size="13" font-weight="650" fill="#16242e">Numéro d'assurance maladie</text>
+  <rect x="1000" y="212" width="224" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="280" y="276" font-size="13" font-weight="650" fill="#16242e">Numéro de dossier</text>
+  <rect x="280" y="284" width="224" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="520" y="276" font-size="13" font-weight="650" fill="#16242e">Adresse</text>
+  <rect x="520" y="284" width="224" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="532" y="312" font-size="14" fill="#16242e">Gaspé</text>
+  <text x="760" y="276" font-size="13" font-weight="650" fill="#16242e">Identifiant source</text>
+  <rect x="760" y="284" width="224" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="772" y="312" font-size="14" fill="#4d626f">I-CLSC, IPM…</text>
+  <rect x="1000" y="284" width="112" height="44" rx="8" fill="#0d6270"/>
+  <text x="1016" y="311" font-size="14" font-weight="650" fill="#ffffff">Rechercher</text>
+  <rect x="1120" y="284" width="112" height="44" rx="8" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1136" y="311" font-size="14" font-weight="650" fill="#0d6270">Effacer</text>
+  <circle cx="1268" cy="168" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1264" y="172" font-size="12" font-weight="650" fill="#0d6270">3</text>
+  <!-- ④ Usagers trouvés -->
+  <rect x="256" y="360" width="580" height="416" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="280" y="392" font-size="17" font-weight="650" fill="#16242e">Usagers trouvés (3)</text>
+  <rect x="272" y="400" width="548" height="80" fill="none"/>
+  <text x="280" y="426" font-size="15" font-weight="650" fill="#0d6270">Tremblay, Louise</text>
+  <text x="280" y="450" font-size="13" fill="#4d626f">TREL •••• 1216 · née le 1944-03-12</text>
+  <text x="280" y="470" font-size="13" fill="#4d626f">Dossier 004512 · Gaspé</text>
+  <rect x="676" y="418" width="136" height="44" rx="8" fill="#ffffff" stroke="#0d6270"/>
+  <text x="692" y="445" font-size="14" font-weight="650" fill="#0d6270">Ouvrir</text>
+  <line x1="280" y1="484" x2="812" y2="484" stroke="#d4dee5"/>
+  <rect x="272" y="488" width="548" height="80" fill="none"/>
+  <text x="280" y="514" font-size="15" font-weight="650" fill="#0d6270">Tremblay, Gilles</text>
+  <text x="280" y="538" font-size="13" fill="#4d626f">TREG •••• 0807 · né le 1951-07-08</text>
+  <text x="280" y="558" font-size="13" fill="#4d626f">Dossier 006231 · Gaspé</text>
+  <rect x="676" y="506" width="136" height="44" rx="8" fill="#ffffff" stroke="#0d6270"/>
+  <text x="692" y="533" font-size="14" font-weight="650" fill="#0d6270">Ouvrir</text>
+  <line x1="280" y1="572" x2="812" y2="572" stroke="#d4dee5"/>
+  <rect x="272" y="576" width="548" height="80" fill="none"/>
+  <text x="280" y="602" font-size="15" font-weight="650" fill="#0d6270">Tremblay, Lise</text>
+  <text x="280" y="626" font-size="13" fill="#4d626f">TREL •••• 5522 · née le 1960-11-02</text>
+  <text x="280" y="646" font-size="13" fill="#4d626f">Sans numéro de dossier · Gaspé</text>
+  <rect x="676" y="594" width="136" height="44" rx="8" fill="#ffffff" stroke="#0d6270"/>
+  <text x="692" y="621" font-size="14" font-weight="650" fill="#0d6270">Ouvrir</text>
+  <line x1="280" y1="660" x2="812" y2="660" stroke="#d4dee5"/>
+  <text x="280" y="692" font-size="13" fill="#4d626f">3 usager(s) trouvé(s). Personne ne correspond ?</text>
+  <rect x="276" y="712" width="234" height="44" fill="none"/>
+  <text x="280" y="740" font-size="14" font-weight="650" fill="#0d6270" text-decoration="underline">Chercher à l'index patient</text>
+  <circle cx="244" cy="384" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="240" y="388" font-size="12" font-weight="650" fill="#0d6270">4</text>
+  <!-- ⑤ Index patient maître et rapprochement -->
+  <rect x="852" y="360" width="404" height="288" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="876" y="392" font-size="17" font-weight="650" fill="#16242e">Index patient maître</text>
+  <text x="876" y="416" font-size="14" font-weight="650" fill="#16242e">Tremblay, Louise · née le 1944-03-12</text>
+  <rect x="876" y="428" width="150" height="24" rx="12" fill="#fdf1dc"/>
+  <text x="888" y="445" font-size="12" font-weight="650" fill="#8a5a00">Écarts à arbitrer</text>
+  <text x="876" y="488" font-size="13" font-weight="650" fill="#4d626f">Champ</text>
+  <text x="980" y="488" font-size="13" font-weight="650" fill="#4d626f">Dossier clinique</text>
+  <text x="1124" y="488" font-size="13" font-weight="650" fill="#4d626f">Fiche locale</text>
+  <text x="876" y="516" font-size="13" fill="#16242e">Téléphone</text>
+  <text x="980" y="516" font-size="13" fill="#16242e">418 555-0142</text>
+  <text x="1124" y="516" font-size="13" fill="#16242e">418 555-0199</text>
+  <text x="876" y="540" font-size="13" fill="#16242e">Adresse</text>
+  <text x="980" y="540" font-size="13" fill="#16242e">12 rue des Érables</text>
+  <text x="1124" y="540" font-size="13" fill="#16242e">12, des Érables</text>
+  <rect x="876" y="580" width="206" height="44" rx="8" fill="#0d6270"/>
+  <text x="892" y="607" font-size="14" font-weight="650" fill="#ffffff">Rapatrier et écraser</text>
+  <rect x="1090" y="580" width="101" height="44" rx="8" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1106" y="607" font-size="14" font-weight="650" fill="#0d6270">Renoncer</text>
+  <circle cx="1268" cy="384" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1264" y="388" font-size="12" font-weight="650" fill="#0d6270">5</text>
+  <!-- ⑥ Doublons à décider -->
+  <rect x="852" y="664" width="404" height="112" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="876" y="696" font-size="17" font-weight="650" fill="#16242e">Doublons d'usagers (1)</text>
+  <text x="876" y="724" font-size="13" fill="#16242e">Tremblay, Lise et Tremblay, Lyse</text>
+  <rect x="1132" y="708" width="100" height="44" rx="8" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1148" y="735" font-size="14" font-weight="650" fill="#0d6270">Examiner</text>
+  <circle cx="1268" cy="688" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="1264" y="692" font-size="12" font-weight="650" fill="#0d6270">6</text>
+</svg>
