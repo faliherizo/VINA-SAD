@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.hebergement;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.DriverManager;
@@ -18,6 +19,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
  * aucun rôle prédéfini). Les déclencheurs d'ajout seul ne se lèvent plus par {@code session_replication_role}, mais
  * table par table, et sont rétablis avant la validation.
  */
+@EssaiDIntegration
 @DisplayName("Anonymisation outillée d'une copie, sans super-utilisateur, comme sur Azure Flexible Server (ADR-0134)")
 class AnonymisationSansSuperUtilisateurSurPostgresTest extends AnonymisationSurPostgresTest {
 

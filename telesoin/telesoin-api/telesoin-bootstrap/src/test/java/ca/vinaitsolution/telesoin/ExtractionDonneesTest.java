@@ -14,6 +14,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -35,6 +36,7 @@ import org.springframework.test.context.ActiveProfiles;
  * dictionnaire décrit exactement les colonnes produites, les pseudonymes sont stables d'une
  * extraction à l'autre, et une extraction sans période est refusée plutôt que d'être servie.
  */
+@EssaiDIntegration
 @SpringBootTest(properties = {
         "spring.datasource.url=jdbc:h2:mem:telesoin-extraction;DB_CLOSE_DELAY=-1;MODE=PostgreSQL;"
                 + "DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH",

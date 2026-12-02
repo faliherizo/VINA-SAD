@@ -34,7 +34,7 @@ job**, avant toute construction : personne n'est appelé à approuver une demand
 flowchart LR
   subgraph G["Gabarits communs (une fois par version)"]
     P[Paramètres<br/>livraison.mjs parametres] --> Q[Qualité de la chaîne<br/>essais, actionlint, shellcheck,<br/>chart, compositions]
-    P --> C[Construction et essais<br/>Maven verify, Karma]
+    P --> C[Construction et essais<br/>API : construction → unitaires,<br/>intégration ×3, BDD → couverture;<br/>Karma]
     P --> S[Porte de sécurité<br/>Trivy, npm audit, DC, ZAP]
     Q & C & S --> I[Images<br/>construites une fois, analysées,<br/>signées, SBOM + provenance]
   end
@@ -56,6 +56,13 @@ flowchart LR
   PP3 -. échec .-> R
   PR3 -. échec .-> R
 ```
+
+Le gabarit « Construction et essais » découpe l'API en étapes (ADR-0183) : **construction** (compilation et
+empaquetage, sans essais), puis en parallèle **essais unitaires** (profil `essais-unitaires`), **essais d'intégration**
+en trois tranches (profil `essais-integration`, PostgreSQL et services réels) et **scénarios BDD** (profil
+`essais-bdd`); enfin la **porte de couverture** réunit leurs données JaCoCo et applique les seuils de
+`telesoin-couverture`, inchangés (agrégé, domaine 100 %, chaque classe ≥ 96 %). L'interface garde sa tâche Karma. En
+local, `mvn verify` reste la passe complète.
 
 Dans chaque palier, le gabarit de déploiement fait, dans cet ordre :
 

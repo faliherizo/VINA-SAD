@@ -26,6 +26,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -304,8 +305,11 @@ class FicheUsagerSurPostgresTest extends SurPostgresReel {
         IdentifiantValeur categorie = new IdentifiantValeur(UUID.fromString(valeur(ici,
                 "categorie-de-consigne-de-securite", "RISQUE_AU_DOMICILE")));
         LocalDate jour = LocalDate.of(2027, 2, 1);
+        // PostgreSQL conserve la microseconde : l'horloge de Linux donne la nanoseconde (celle de macOS, la
+        // microseconde), et la consigne relue ne serait plus égale à celle qu'on a écrite.
+        Instant consigneeA = Instant.now().truncatedTo(ChronoUnit.MICROS);
         ConsigneDeSecurite escalier = new ConsigneDeSecurite(UUID.randomUUID(), rose, ici, categorie, "Escalier",
-                jour.minusDays(1), Optional.of(jour), "essai", Instant.now(), Optional.empty());
+                jour.minusDays(1), Optional.of(jour), "essai", consigneeA, Optional.empty());
         consignes.ajouter(escalier);
         consignes.ajouter(new ConsigneDeSecurite(UUID.randomUUID(), paul, ici, categorie, "Échue", jour.minusDays(9),
                 Optional.of(jour.minusDays(1)), "essai", Instant.now(), Optional.empty()));

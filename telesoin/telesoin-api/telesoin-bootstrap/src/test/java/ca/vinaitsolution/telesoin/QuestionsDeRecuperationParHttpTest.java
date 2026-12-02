@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
@@ -29,6 +30,7 @@ import org.springframework.test.context.ActiveProfiles;
  * connaissance partagée ne doit jamais suffire à ouvrir un compte ; ce qu'elle apporte est une
  * trace au journal, disant si l'identité avait été vérifiée avant le geste de l'administration.
  */
+@EssaiDIntegration
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = "spring.datasource.url="

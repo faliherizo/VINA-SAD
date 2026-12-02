@@ -11,6 +11,7 @@ import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
 import java.time.Duration;
 import java.util.EnumSet;
 import java.util.Set;
@@ -27,6 +28,7 @@ import org.springframework.test.context.ActiveProfiles;
  * niveau du cas d'utilisation quel que soit le canal, la définition de l'« intervenant actif » est
  * réellement paramétrable, et le journal reste cloisonné par établissement comme le reste.
  */
+@EssaiDIntegration
 @SpringBootTest(properties = "spring.datasource.url="
         + "jdbc:h2:mem:telesoin-journal;DB_CLOSE_DELAY=-1;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH")
 @ActiveProfiles("dev")

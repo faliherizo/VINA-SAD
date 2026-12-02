@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
 import java.io.ByteArrayInputStream;
 import java.time.Duration;
 import java.time.Instant;
@@ -36,6 +37,7 @@ import org.springframework.test.context.ActiveProfiles;
  * jolis : un format de remise qui diverge de l'extraction analytique est pire qu'absent, puisque
  * deux lecteurs du même chiffre n'y liraient pas la même chose.
  */
+@EssaiDIntegration
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {"spring.datasource.url=jdbc:h2:mem:telesoin-classeur;DB_CLOSE_DELAY=-1;MODE=PostgreSQL;"

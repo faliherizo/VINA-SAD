@@ -54,7 +54,11 @@ d'essai : les scénarios s'exécutent avec `mvn verify`, et JaCoCo compte ce qu'
 cd telesoin/telesoin-api
 mvn -o verify                                                     # tout, porte de couverture comprise
 mvn -o -pl telesoin-domain test -Dtest=ScenariosDuDomaineBddTest  # les scénarios d'un module
+mvn -o -P essais-bdd test                                         # tous les scénarios, seuls (étape BDD de la chaîne)
 ```
+
+Les lanceurs se nomment `*BddTest` : c'est ce nom qui les range dans l'étape BDD de la chaîne de livraison
+(ADR-0183), et `CategoriesDesEssaisTest` le vérifie.
 
 Le module de démarrage exige un démon Docker, comme les autres essais sur PostgreSQL.
 

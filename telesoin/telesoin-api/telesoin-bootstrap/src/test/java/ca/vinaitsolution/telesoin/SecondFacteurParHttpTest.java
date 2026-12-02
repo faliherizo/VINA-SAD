@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ca.vinaitsolution.telesoin.domain.identite.CalculTotp;
+import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -36,6 +37,7 @@ import org.springframework.test.context.ActiveProfiles;
  * téléphone de la personne, et cela vaut mieux que de figer une valeur qui deviendrait fausse à la
  * demi-minute suivante.
  */
+@EssaiDIntegration
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = "spring.datasource.url="

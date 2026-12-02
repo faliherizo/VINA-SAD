@@ -6,14 +6,17 @@ stages:
     dependsOn: [Parametres]
     condition: and(succeeded(), eq(dependencies.Parametres.outputs['parametres.calcul.construire'], 'true'))
     jobs:
-      - job: api
-        displayName: API (Maven verify)
-        timeoutInMinutes: 40
+      # L'API passe par étapes (ADR-0183; même découpage que gabarit-construction-et-essais.yml) : construction, puis
+      # en parallèle essais unitaires, d'intégration (trois tranches) et scénarios BDD; la porte de couverture réunit
+      # leurs données et applique les seuils de telesoin-couverture, inchangés.
+      - job: api_construction
+        displayName: API — construction
+        timeoutInMinutes: 15
         pool:
           vmImage: ubuntu-latest
         steps:
-          # L'historique complet : les notes de livraison sont confrontées aux commits qu'elles nomment (FONC-S12,
-          # NotesDeLivraisonFidelesALHistoriqueTest). Un clone superficiel n'a que le dernier commit.
+          # L'historique complet : git-commit-id l'inscrit dans l'application, et les notes de livraison sont
+          # confrontées aux commits qu'elles nomment (FONC-S12, NotesDeLivraisonFidelesALHistoriqueTest).
           - checkout: self
             fetchDepth: 0
           - task: JavaToolInstaller@0
@@ -21,9 +24,180 @@ stages:
               versionSpec: "21"
               jdkArchitectureOption: x64
               jdkSourceOption: PreInstalled
-          - bash: mvn -B -ntp verify
+          - bash: mvn -B -ntp -DskipTests package
             workingDirectory: telesoin/telesoin-api
-            displayName: Construction, essais unitaires et d'intégration, portes de couverture
+            displayName: Compilation et empaquetage, sans essais
+          - bash: |
+              set -euo pipefail
+              # Les classes compilées une fois servent à toutes les étapes : JaCoCo rattache ses données aux octets
+              # exacts des classes exécutées.
+              mkdir -p "$AGENT_TEMPDIRECTORY/api-classes"
+              cd telesoin/telesoin-api
+              for dossier in */target/classes */target/test-classes */target/generated-sources \
+                */target/generated-test-sources */target/maven-status; do
+                [ -d "$dossier" ] || continue
+                mkdir -p "$AGENT_TEMPDIRECTORY/api-classes/$dossier"
+                cp -R "$dossier/." "$AGENT_TEMPDIRECTORY/api-classes/$dossier/"
+              done
+            displayName: Classes à partager
+          - publish: $(Agent.TempDirectory)/api-classes
+            artifact: api-classes
+      - job: api_unitaires
+        displayName: API — essais unitaires
+        dependsOn: [api_construction]
+        timeoutInMinutes: 20
+        pool:
+          vmImage: ubuntu-latest
+        steps:
+          - checkout: self
+            fetchDepth: 0
+          - task: JavaToolInstaller@0
+            inputs:
+              versionSpec: "21"
+              jdkArchitectureOption: x64
+              jdkSourceOption: PreInstalled
+          - download: current
+            artifact: api-classes
+          - bash: cp -R "$PIPELINE_WORKSPACE/api-classes/." telesoin/telesoin-api/
+            displayName: Classes compilées par la construction
+          - bash: mvn -B -ntp -P essais-unitaires test
+            workingDirectory: telesoin/telesoin-api
+            displayName: API — essais unitaires
+          - bash: |
+              set -euo pipefail
+              mkdir -p "$AGENT_TEMPDIRECTORY/couverture"
+              cd telesoin/telesoin-api
+              for fichier in */target/jacoco-unitaires.exec; do
+                mkdir -p "$AGENT_TEMPDIRECTORY/couverture/$(dirname "$fichier")"
+                cp "$fichier" "$AGENT_TEMPDIRECTORY/couverture/$fichier"
+              done
+            displayName: Données de couverture de l'étape
+          - publish: $(Agent.TempDirectory)/couverture
+            artifact: couverture-unitaires
+          - task: PublishTestResults@2
+            condition: succeededOrFailed()
+            inputs:
+              testResultsFormat: JUnit
+              testResultsFiles: telesoin/telesoin-api/*/target/surefire-reports/TEST-*.xml
+      - job: api_integration
+        displayName: API — essais d'intégration
+        dependsOn: [api_construction]
+        timeoutInMinutes: 30
+        strategy:
+          matrix:
+            tranche_1: { TRANCHE: "1" }
+            tranche_2: { TRANCHE: "2" }
+            tranche_3: { TRANCHE: "3" }
+        pool:
+          vmImage: ubuntu-latest
+        steps:
+          - checkout: self
+            fetchDepth: 0
+          - task: JavaToolInstaller@0
+            inputs:
+              versionSpec: "21"
+              jdkArchitectureOption: x64
+              jdkSourceOption: PreInstalled
+          - download: current
+            artifact: api-classes
+          - bash: cp -R "$PIPELINE_WORKSPACE/api-classes/." telesoin/telesoin-api/
+            displayName: Classes compilées par la construction
+          - bash: mvn -B -ntp -P essais-integration -Dtelesoin.essais.tranche="$TRANCHE" -Dtelesoin.essais.tranches=3 test
+            workingDirectory: telesoin/telesoin-api
+            displayName: API — essais d'intégration
+          - bash: |
+              set -euo pipefail
+              mkdir -p "$AGENT_TEMPDIRECTORY/couverture"
+              cd telesoin/telesoin-api
+              for fichier in */target/jacoco-integration-*.exec; do
+                mkdir -p "$AGENT_TEMPDIRECTORY/couverture/$(dirname "$fichier")"
+                cp "$fichier" "$AGENT_TEMPDIRECTORY/couverture/$fichier"
+              done
+            displayName: Données de couverture de l'étape
+          - publish: $(Agent.TempDirectory)/couverture
+            artifact: couverture-integration-$(TRANCHE)
+          - task: PublishTestResults@2
+            condition: succeededOrFailed()
+            inputs:
+              testResultsFormat: JUnit
+              testResultsFiles: telesoin/telesoin-api/*/target/surefire-reports/TEST-*.xml
+      - job: api_bdd
+        displayName: API — scénarios BDD
+        dependsOn: [api_construction]
+        timeoutInMinutes: 20
+        pool:
+          vmImage: ubuntu-latest
+        steps:
+          - checkout: self
+            fetchDepth: 0
+          - task: JavaToolInstaller@0
+            inputs:
+              versionSpec: "21"
+              jdkArchitectureOption: x64
+              jdkSourceOption: PreInstalled
+          - download: current
+            artifact: api-classes
+          - bash: cp -R "$PIPELINE_WORKSPACE/api-classes/." telesoin/telesoin-api/
+            displayName: Classes compilées par la construction
+          - bash: mvn -B -ntp -P essais-bdd test
+            workingDirectory: telesoin/telesoin-api
+            displayName: API — scénarios BDD
+          - bash: |
+              set -euo pipefail
+              mkdir -p "$AGENT_TEMPDIRECTORY/couverture"
+              cd telesoin/telesoin-api
+              for fichier in */target/jacoco-bdd.exec; do
+                mkdir -p "$AGENT_TEMPDIRECTORY/couverture/$(dirname "$fichier")"
+                cp "$fichier" "$AGENT_TEMPDIRECTORY/couverture/$fichier"
+              done
+            displayName: Données de couverture de l'étape
+          - publish: $(Agent.TempDirectory)/couverture
+            artifact: couverture-bdd
+          - task: PublishTestResults@2
+            condition: succeededOrFailed()
+            inputs:
+              testResultsFormat: JUnit
+              testResultsFiles: telesoin/telesoin-api/*/target/surefire-reports/TEST-*.xml
+      - job: api_couverture
+        displayName: API — porte de couverture
+        dependsOn: [api_unitaires, api_integration, api_bdd]
+        timeoutInMinutes: 15
+        pool:
+          vmImage: ubuntu-latest
+        steps:
+          - checkout: self
+            fetchDepth: 0
+          - task: JavaToolInstaller@0
+            inputs:
+              versionSpec: "21"
+              jdkArchitectureOption: x64
+              jdkSourceOption: PreInstalled
+          - download: current
+            artifact: api-classes
+          - download: current
+            patterns: "couverture-*/**"
+          - bash: |
+              set -euo pipefail
+              cp -R "$PIPELINE_WORKSPACE/api-classes/." telesoin/telesoin-api/
+              for donnees in "$PIPELINE_WORKSPACE"/couverture-*; do
+                cp -R "$donnees/." telesoin/telesoin-api/
+              done
+              cd telesoin/telesoin-api
+              # Une étape sans données abaisserait la couverture fusionnée, ou la porte mesurerait moins que prévu.
+              for fichier in jacoco-unitaires.exec jacoco-bdd.exec jacoco-integration-1.exec \
+                jacoco-integration-2.exec jacoco-integration-3.exec; do
+                if ! compgen -G "*/target/$fichier" > /dev/null; then
+                  echo "##vso[task.logissue type=error]$fichier manque : une étape d'essais n'a pas rendu sa couverture."
+                  exit 1
+                fi
+              done
+            displayName: Classes et données de chaque étape
+          - bash: mvn -B -ntp -DskipTests verify
+            workingDirectory: telesoin/telesoin-api
+            displayName: Fusion des données, rapport agrégé, seuils agrégé, domaine et par classe
+          - publish: telesoin/telesoin-api/telesoin-couverture/target/site/jacoco-aggregate
+            artifact: rapport-de-couverture
+            condition: always()
       - job: interface
         displayName: Interface (essais Karma)
         timeoutInMinutes: 20

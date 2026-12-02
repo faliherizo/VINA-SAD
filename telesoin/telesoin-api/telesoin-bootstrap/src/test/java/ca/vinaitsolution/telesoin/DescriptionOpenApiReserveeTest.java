@@ -4,6 +4,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,6 +23,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  * servie sous l'adresse par défaut {@code /v3/api-docs}, que la règle d'habilitation ne vise pas — tout
  * compte authentifié la lisait.
  */
+@EssaiDIntegration
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("dev")

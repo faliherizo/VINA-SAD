@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.hebergement;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
+import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.ResultSet;
@@ -36,6 +37,7 @@ import org.testcontainers.utility.MountableFile;
  * liste de champs, sur une base PostgreSQL migrée et peuplée de la cohorte de démonstration. Chaque valeur
  * identifiante d'origine est ensuite cherchée dans <strong>toutes</strong> les colonnes textuelles de la base.
  */
+@EssaiDIntegration
 @Testcontainers(disabledWithoutDocker = true)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)

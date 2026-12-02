@@ -4,6 +4,7 @@ import static ca.vinaitsolution.telesoin.hebergement.BacASableDHebergement.DEMAR
 import static ca.vinaitsolution.telesoin.hebergement.BacASableDHebergement.IMAGE_NGINX;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
 import ca.vinaitsolution.telesoin.hebergement.BacASableDHebergement.CertificatsDEssai;
 import java.io.IOException;
 import java.io.InputStream;
@@ -41,6 +42,7 @@ import org.testcontainers.utility.MountableFile;
  * c'est le serveur qui doit refuser, non le client qui s'abstient de proposer — d'où l'exigence de l'alerte du
  * serveur dans la réponse, et non d'un simple échec.
  */
+@EssaiDIntegration
 @Testcontainers(disabledWithoutDocker = true)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @DisplayName("Relais TLS 1.2+/1.3, HSTS et en-têtes de certificat client effacés (Devis 16.9, ADR-0107)")

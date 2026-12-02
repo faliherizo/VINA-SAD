@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.ConfigurationDesAncrages;
 import ca.vinaitsolution.telesoin.application.journal.ContratDuCoffreDesAncrages;
+import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
 import ca.vinaitsolution.telesoin.hebergement.BacASableDHebergement.CertificatsDEssai;
 import ca.vinaitsolution.telesoin.domain.journal.AncrageDuJournal;
 import ca.vinaitsolution.telesoin.domain.journal.CoffreDesAncrages;
@@ -37,6 +38,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
  * la configuration de l'application construit, joint en TLS sous l'autorité d'essai. Le contrat du port
  * ({@link ContratDuCoffreDesAncrages}, ADR-0134) y est rejoué, comme contre le coffre Azure Blob sur Azurite.
  */
+@EssaiDIntegration
 @Testcontainers(disabledWithoutDocker = true)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @DisplayName("Témoins du journal sur un coffre S3 à verrou COMPLIANCE (Devis 16.14, ADR-0115)")

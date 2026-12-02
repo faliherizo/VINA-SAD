@@ -13,6 +13,7 @@ import ca.vinaitsolution.telesoin.domain.signature.ServiceDeSignaturePersonnelle
 import ca.vinaitsolution.telesoin.domain.signature.SessionDeSignaturePersonnelle;
 import ca.vinaitsolution.telesoin.domain.signature.SignataireAtteste;
 import ca.vinaitsolution.telesoin.domain.signature.VerificationDuSceau;
+import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
 import ca.vinaitsolution.telesoin.infrastructure.signature.ContratDuServiceDeSignaturePersonnelle;
 import java.time.Clock;
 import java.time.Duration;
@@ -32,6 +33,7 @@ import org.springframework.web.client.RestClient;
  * contrat que le simulateur, et ce que seul le vrai serveur peut dire : niveau renforcé refusé sans seconde preuve,
  * adresse intégrée sur l'interface du signataire, document absent d'une enveloppe « empreinte ».
  */
+@EssaiDIntegration
 @DisplayName("Devis 4.8 — signature personnelle : vrai serveur VinaSign en conteneurs (ADR-0126)")
 class SignaturePersonnelleVinaSignContratTest extends ContratDuServiceDeSignaturePersonnelle {
 

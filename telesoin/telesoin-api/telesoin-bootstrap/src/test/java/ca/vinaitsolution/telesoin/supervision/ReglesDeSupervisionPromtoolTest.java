@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.supervision;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.DisplayName;
@@ -20,6 +21,7 @@ import org.testcontainers.utility.MountableFile;
  * {@code amtool check-config}. Une règle mal écrite ou une alerte qui ne se déclenche plus fait échouer la
  * construction, et non l'astreinte un soir de panne.
  */
+@EssaiDIntegration
 @EnabledIf("dockerDisponible")
 @DisplayName("Règles et routage de la supervision vérifiés par promtool et amtool (ADR-0100)")
 class ReglesDeSupervisionPromtoolTest {

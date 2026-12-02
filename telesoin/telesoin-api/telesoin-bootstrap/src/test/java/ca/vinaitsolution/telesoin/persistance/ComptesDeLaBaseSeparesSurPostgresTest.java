@@ -8,6 +8,7 @@ import ca.vinaitsolution.telesoin.GardeDuCompteDExecution;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
 import ca.vinaitsolution.telesoin.domain.tenant.Etablissement;
+import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
 import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.CloisonnementDeLaBase;
 import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.MotifDeContournement;
 import java.sql.Connection;
@@ -40,6 +41,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
  * migrations sous le propriétaire du schéma. La base est neuve : le script crée le compte avant les migrations, puis
  * il est rejoué après elles, comme sur une base existante.
  */
+@EssaiDIntegration
 @SpringBootTest
 @ActiveProfiles("test-postgres")
 @EnabledIf("dockerDisponible")

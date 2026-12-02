@@ -242,6 +242,83 @@
       <id>mutation</id>
     </profile>
     <!--
+      Catégories d'essais de la chaîne de livraison (ADR-0183). Sans profil, « mvn verify » exécute tout, comme
+      avant : ces profils ne servent qu'aux étapes parallèles de la chaîne, qui réunissent ensuite leurs données de
+      couverture dans telesoin-couverture. Chaque profil écrit les siennes sous un nom propre, pour que la porte les
+      fusionne sans qu'une étape écrase l'autre. La sélection se fait par complément — la marque « integration »
+      (EssaiDIntegration) et le suffixe *BddTest —, si bien que l'union des trois est l'ensemble des essais;
+      CategoriesDesEssaisTest vérifie que le classement est juste.
+    -->
+    <profile>
+      <id>essais-unitaires</id>
+      <properties>
+        <jacoco.destFile>${project.build.directory}/jacoco-unitaires.exec</jacoco.destFile>
+      </properties>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-surefire-plugin</artifactId>
+            <configuration>
+              <excludedGroups>integration</excludedGroups>
+              <!-- Remplace les exclusions par défaut de Surefire : celle des classes imbriquées est reprise. -->
+              <excludes>
+                <exclude>**/*BddTest.java</exclude>
+                <exclude>**/*$*</exclude>
+              </excludes>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+    <!--
+      Essais d'intégration, répartis en tranches par la chaîne : -Dtelesoin.essais.tranche=<rang>
+      -Dtelesoin.essais.tranches=<nombre> (TrancheDEssais, filtre JUnit inscrit par l'archive d'essai de
+      l'application). Sans tranche, toutes les classes d'intégration.
+    -->
+    <profile>
+      <id>essais-integration</id>
+      <properties>
+        <telesoin.essais.tranche>toutes</telesoin.essais.tranche>
+        <jacoco.destFile>${project.build.directory}/jacoco-integration-${telesoin.essais.tranche}.exec</jacoco.destFile>
+      </properties>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-surefire-plugin</artifactId>
+            <configuration>
+              <groups>integration</groups>
+              <!-- Remplace les exclusions par défaut de Surefire : celle des classes imbriquées est reprise. -->
+              <excludes>
+                <exclude>**/*BddTest.java</exclude>
+                <exclude>**/*$*</exclude>
+              </excludes>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+    <profile>
+      <id>essais-bdd</id>
+      <properties>
+        <jacoco.destFile>${project.build.directory}/jacoco-bdd.exec</jacoco.destFile>
+      </properties>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-surefire-plugin</artifactId>
+            <configuration>
+              <includes>
+                <include>**/*BddTest.java</include>
+              </includes>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+    <!--
       Nomenclature logicielle CycloneDX de l'API (Devis 13.11, 16.3 — ADR-0046). Profil et non
       construction par défaut : le greffon n'est pas dans le dépôt Maven local, et la construction
       hors ligne (`mvn -o`) ne doit jamais dépendre d'un téléchargement. Commande, avec réseau :

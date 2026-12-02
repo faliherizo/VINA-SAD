@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import ca.vinaitsolution.telesoin.application.piecejointe.ContratDeLEntrepotDeDocuments;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.piecejointe.EntrepotDeDocuments;
+import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
 import com.azure.storage.blob.BlobServiceClientBuilder;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterAll;
@@ -19,6 +20,7 @@ import org.testcontainers.utility.DockerImageName;
  * l'API Blob (conteneurs, objets, préfixes, suppression). Même contrat que le double en mémoire (ADR-0061). Le compte
  * de stockage réel reste à fixer avec l'organisme (QR-19).
  */
+@EssaiDIntegration
 @DisplayName("Entrepôt de documents Azure Blob, sur le bac à sable Azurite — contrat du port (ADR-0061)")
 class EntrepotDeDocumentsAzureBlobTest extends ContratDeLEntrepotDeDocuments {
 

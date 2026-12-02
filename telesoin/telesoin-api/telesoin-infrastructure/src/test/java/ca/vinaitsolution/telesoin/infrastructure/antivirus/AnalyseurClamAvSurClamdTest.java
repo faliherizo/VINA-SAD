@@ -7,6 +7,7 @@ import ca.vinaitsolution.telesoin.application.doubles.FichierDEssaiEicar;
 import ca.vinaitsolution.telesoin.domain.antivirus.Analyse;
 import ca.vinaitsolution.telesoin.domain.antivirus.AnalyseurDeFichiers;
 import ca.vinaitsolution.telesoin.domain.antivirus.EtatDAnalyse;
+import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.ServerSocket;
@@ -25,6 +26,7 @@ import org.testcontainers.utility.DockerImageName;
  * l'analyseur non branché et le double simulé (ADR-0094). Le produit retenu par l'organisme, et la mise à jour de ses
  * signatures, restent à fixer (D-11).
  */
+@EssaiDIntegration
 @DisplayName("Analyseur ClamAV, sur clamd réel en conteneur — contrat du port (ADR-0094)")
 class AnalyseurClamAvSurClamdTest extends ContratDeLAnalyseurDeFichiers {
 

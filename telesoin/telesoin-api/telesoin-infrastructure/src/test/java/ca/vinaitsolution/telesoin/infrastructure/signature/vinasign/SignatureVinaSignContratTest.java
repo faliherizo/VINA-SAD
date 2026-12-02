@@ -6,6 +6,7 @@ import ca.vinaitsolution.telesoin.domain.signature.EmpreinteDuContenu;
 import ca.vinaitsolution.telesoin.domain.signature.SceauElectronique;
 import ca.vinaitsolution.telesoin.domain.signature.ServiceDeSignatureElectronique;
 import ca.vinaitsolution.telesoin.domain.signature.VerificationDuSceau;
+import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
 import ca.vinaitsolution.telesoin.infrastructure.signature.ContratDuServiceDeSignatureElectronique;
 import java.time.Clock;
 import java.time.Duration;
@@ -22,6 +23,7 @@ import org.springframework.web.client.RestClient;
  * assertion {@code private_key_jwt}, empreinte scellée par le cachet de la plateforme (CMS CAdES), horodatée par
  * l'autorité RFC 3161 du bac à sable, puis vérifiée publiquement. Même suite de contrat que la signature interne.
  */
+@EssaiDIntegration
 @DisplayName("Devis 4.8 — contrat du port de signature : vrai serveur VinaSign en conteneur (ADR-0093)")
 class SignatureVinaSignContratTest extends ContratDuServiceDeSignatureElectronique {
 

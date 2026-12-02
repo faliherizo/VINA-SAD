@@ -25,6 +25,7 @@ import ca.vinaitsolution.telesoin.domain.route.ReconstitutionDeTrace;
 import ca.vinaitsolution.telesoin.domain.route.RouteSansTrace;
 import ca.vinaitsolution.telesoin.domain.route.TailleDeLot;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
+import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
 import java.time.Clock;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -64,6 +65,7 @@ import org.testcontainers.utility.DockerImageName;
  * le réseau routier réel de Rimouski (OpenStreetMap), VROOM pour la tournée. Deux intervenantes, des visites à
  * domicile avec fenêtres et compétences, un verrou, une visite impossible.
  */
+@EssaiDIntegration
 @DisplayName("Routes sur le bac à sable OSRM + VROOM (critères 6.1, 6.2, 6.3, 6.7) — contrat du moteur d'itinéraires")
 class RoutesSurBacASableTest extends ContratDuMoteurDItineraires {
 

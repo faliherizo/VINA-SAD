@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
@@ -34,6 +35,7 @@ import org.springframework.test.web.servlet.MockMvc;
  * ({@code performance/jmeter/inventaire/operations.csv}) et le plan lui-même. Que le plan soit exactement ce
  * qu'engendre l'instantané, {@code performance/outils/verifier.sh} le vérifie de son côté.
  */
+@EssaiDIntegration
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("dev")

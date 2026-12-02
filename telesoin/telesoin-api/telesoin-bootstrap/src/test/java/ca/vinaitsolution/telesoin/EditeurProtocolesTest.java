@@ -17,6 +17,7 @@ import ca.vinaitsolution.telesoin.domain.protocole.Parametre;
 import ca.vinaitsolution.telesoin.domain.protocole.ParametreSuivi;
 import ca.vinaitsolution.telesoin.domain.protocole.RegleAlerte;
 import ca.vinaitsolution.telesoin.domain.protocole.Seuil;
+import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.EnumSet;
@@ -38,6 +39,7 @@ import org.springframework.test.context.ActiveProfiles;
  * les incohérences à la saisie, une version publiée est réellement immuable, et la simulation dit ce
  * qu'une publication produirait sans rien écrire.
  */
+@EssaiDIntegration
 @SpringBootTest(properties = "spring.datasource.url="
         + "jdbc:h2:mem:telesoin-protocoles;DB_CLOSE_DELAY=-1;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH")
 @ActiveProfiles("dev")
