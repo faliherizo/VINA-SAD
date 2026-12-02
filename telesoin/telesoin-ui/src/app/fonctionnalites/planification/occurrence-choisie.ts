@@ -4,10 +4,11 @@ import {
   ElementRef,
   Injector,
   afterNextRender,
+  computed,
   inject,
   input,
+  linkedSignal,
   output,
-  signal,
   viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -277,10 +278,19 @@ export class OccurrenceChoisie {
   /** Un message à annoncer sans que l'agenda change (conflit, blocage). */
   readonly annonce = output<string>();
 
-  protected readonly geste = signal<GesteSurLOccurrence | null>(null);
-  protected readonly conflits = signal<readonly Conflit[]>([]);
-  protected readonly bloquee = signal(false);
-  protected readonly sansChoix = signal(false);
+  /*
+   * Le panneau sert d'une occurrence à l'autre : le geste ouvert et ses conflits reviennent à zéro quand on en choisit
+   * une autre, sans quoi l'assignation de la précédente restait ouverte sur la nouvelle, avec ses conflits. Relue après
+   * un geste, la même occurrence garde son état.
+   */
+  private readonly identifiant = computed(() => this.occurrence().identifiant);
+  protected readonly geste = linkedSignal<string, GesteSurLOccurrence | null>({
+    source: this.identifiant,
+    computation: () => null,
+  });
+  protected readonly conflits = linkedSignal<string, readonly Conflit[]>({ source: this.identifiant, computation: () => [] });
+  protected readonly bloquee = linkedSignal<string, boolean>({ source: this.identifiant, computation: () => false });
+  protected readonly sansChoix = linkedSignal<string, boolean>({ source: this.identifiant, computation: () => false });
   protected choisis: string[] = [];
   protected serie = false;
   protected motif = '';

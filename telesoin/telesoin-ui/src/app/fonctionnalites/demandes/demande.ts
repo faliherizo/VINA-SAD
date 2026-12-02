@@ -109,6 +109,29 @@ const TITRES_DES_GESTES: Readonly<Record<NatureSimple, keyof typeof LIBELLES_DEM
         overflow-wrap: anywhere;
       }
 
+      /* Le nom, l'objet et les pastilles viennent du dossier : un mot sans espace ne doit pas élargir la page. */
+      .ts-entete-page__titre {
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+
+      .pastilles .ts-badge {
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+
+      /* Trois colonnes courtes : partagées à parts égales, elles passent à la ligne plutôt que d'élargir la page. */
+      .jalons {
+        table-layout: fixed;
+        width: 100%;
+      }
+
+      .jalons th,
+      .jalons td {
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+
       .pastilles {
         display: flex;
         flex-wrap: wrap;
@@ -400,7 +423,7 @@ const TITRES_DES_GESTES: Readonly<Record<NatureSimple, keyof typeof LIBELLES_DEM
               <h2 id="titre-delais">{{ t('ecran.demande.jalons-et-delais') }}</h2>
             </div>
             <div class="ts-carte__corps">
-              <table class="ts-tableau">
+              <table class="ts-tableau jalons">
                 <caption class="ts-lecteur-ecran">{{ t('ecran.demande.jalons-et-delais') }}</caption>
                 <thead>
                   <tr>
@@ -513,7 +536,8 @@ const TITRES_DES_GESTES: Readonly<Record<NatureSimple, keyof typeof LIBELLES_DEM
             </div>
             <div class="ts-carte__corps">
               <p class="aide">{{ t('ecran.demande.chaque-geste-dans-l-ordre-l-historique') }}</p>
-              <div class="ts-tableau-cadre">
+              <!-- Le cadre défile sur un écran étroit : il se joint au clavier, nommé par la légende du tableau (WCAG 2.1.1). -->
+              <div class="ts-tableau-cadre" tabindex="0" role="region" [attr.aria-label]="t('ecran.demande.historique-de-la-demande')">
                 <table class="ts-tableau">
                   <caption class="ts-lecteur-ecran">{{ t('ecran.demande.historique-de-la-demande') }}</caption>
                   <thead>

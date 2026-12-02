@@ -291,10 +291,10 @@ const MARGE = 24;
                     </td>
                     <td [attr.data-intitule]="t('ecran.routes.modifier')">
                       <div class="actions">
-                        <button type="button" class="ts-bouton ts-bouton--compact" [disabled]="rang === 0 || enCours()"
+                        <button type="button" class="ts-bouton" [disabled]="rang === 0 || enCours()"
                                 [attr.aria-label]="t('ecran.routes.monter-la-visite', { rang: rang + 1, intervenant: route.intervenant })"
                                 (click)="permuter(route, rang, rang - 1)">{{ t('ecran.routes.monter') }}</button>
-                        <button type="button" class="ts-bouton ts-bouton--compact"
+                        <button type="button" class="ts-bouton"
                                 [disabled]="rang === route.etapes.length - 1 || enCours()"
                                 [attr.aria-label]="t('ecran.routes.descendre-la-visite', { rang: rang + 1, intervenant: route.intervenant })"
                                 (click)="permuter(route, rang, rang + 1)">{{ t('ecran.routes.descendre') }}</button>
@@ -426,7 +426,8 @@ const MARGE = 24;
     .grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: var(--ts-espace-3); align-items: end; }
     .actions { display: flex; flex-wrap: wrap; gap: var(--ts-espace-2); }
     .etat { margin: var(--ts-espace-3) 0; }
-    .carte svg { width: 100%; height: auto; max-height: 24rem; }
+    /* Le seul schéma, enfant direct : « .carte svg » étirait aussi les échantillons de la légende, qui débordaient. */
+    .carte > svg { width: 100%; height: auto; max-height: 24rem; }
     .defilement { overflow-x: auto; }
     .tableau { width: 100%; border-collapse: collapse; }
     .tableau th, .tableau td { text-align: left; padding: var(--ts-espace-1) var(--ts-espace-2); border-bottom: 1px solid var(--ts-bordure); }
@@ -435,8 +436,9 @@ const MARGE = 24;
       display: inline-flex; align-items: center; min-height: var(--ts-cible-min); width: 100%; padding: 0;
       font: inherit; text-align: left; color: inherit; background: none; border: 0; cursor: pointer;
     }
-    .bascule-route::before { content: '▾'; display: inline-block; width: 1.25em; flex: none; }
-    .bascule-route[aria-expanded='false']::before { content: '▸'; }
+    /* Le chevron porte un texte de remplacement vide : sans lui, il entrait dans le nom accessible du bouton. */
+    .bascule-route::before { content: '▾' / ''; display: inline-block; width: 1.25em; flex: none; }
+    .bascule-route[aria-expanded='false']::before { content: '▸' / ''; }
     .verrouillee { margin: 0 0 var(--ts-espace-1); font-weight: var(--ts-graisse-forte); }
     .retour td { font-style: italic; }
     .legende { list-style: none; margin: 0 0 var(--ts-espace-2); padding: 0; display: grid; gap: var(--ts-espace-1); }

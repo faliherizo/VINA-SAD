@@ -103,7 +103,7 @@ import { LIBELLES_MODELES_SANTE } from '../../partage/libelles-modeles-sante';
               </div>
 
               @if (peutRecueillir()) {
-                <button type="button" class="ts-bouton ts-bouton--compact" (click)="basculerLeConsentement()">
+                <button type="button" class="ts-bouton" (click)="basculerLeConsentement()">
                   {{ t(consentementOuvert() ? 'ecran.panneau-interpretation.annuler' : 'ecran.panneau-interpretation.recueillir-la-decision') }}
                 </button>
               }
@@ -159,7 +159,7 @@ import { LIBELLES_MODELES_SANTE } from '../../partage/libelles-modeles-sante';
         @if (service.messageDIndisponibilite(); as message) {
           <p class="indisponible" role="alert">
             <span>{{ message }}</span>
-            <button type="button" class="ts-bouton ts-bouton--compact" (click)="demander()">
+            <button type="button" class="ts-bouton" (click)="demander()">
               {{ t('ecran.panneau-interpretation.reessayer') }}
             </button>
           </p>
@@ -281,7 +281,7 @@ import { LIBELLES_MODELES_SANTE } from '../../partage/libelles-modeles-sante';
                         @if (peutDemander() && synthese.opposable) {
                           <button
                             type="button"
-                            class="ts-bouton ts-bouton--compact"
+                            class="ts-bouton"
                             (click)="retenir(synthese, rang, suite.libelle)"
                           >
                             {{ t('ecran.panneau-interpretation.retenir-et-ouvrir-une-tache') }}
@@ -295,19 +295,19 @@ import { LIBELLES_MODELES_SANTE } from '../../partage/libelles-modeles-sante';
 
               @if (peutStatuer() && !synthese.statuee) {
                 <div class="actions">
-                  <button type="button" class="ts-bouton ts-bouton--compact" (click)="statuer(synthese, 'VALIDEE')">
+                  <button type="button" class="ts-bouton" (click)="statuer(synthese, 'VALIDEE')">
                     {{ t('ecran.panneau-interpretation.valider') }}
                   </button>
                   <button
                     type="button"
-                    class="ts-bouton ts-bouton--discret ts-bouton--compact"
+                    class="ts-bouton ts-bouton--discret"
                     (click)="statuer(synthese, 'CORRIGEE')"
                   >
                     {{ t('ecran.panneau-interpretation.corriger') }}
                   </button>
                   <button
                     type="button"
-                    class="ts-bouton ts-bouton--discret ts-bouton--compact"
+                    class="ts-bouton ts-bouton--discret"
                     (click)="statuer(synthese, 'ECARTEE')"
                   >
                     {{ t('ecran.panneau-interpretation.ecarter') }}

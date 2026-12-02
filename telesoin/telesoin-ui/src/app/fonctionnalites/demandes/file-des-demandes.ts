@@ -106,7 +106,8 @@ type EtatDeLaFile = 'lecture' | 'lue' | 'erreur';
         <h2 id="titre-file">{{ t('ecran.demandes.file') }}</h2>
       </div>
       <div class="ts-carte__corps">
-        <ul class="filtres" role="group" [attr.aria-label]="t('ecran.demandes.categories')">
+        <!-- Une liste nommée, et non un groupe : le rôle « group » posé sur la liste orphelinait ses éléments (WCAG 1.3.1). -->
+        <ul class="filtres" [attr.aria-label]="t('ecran.demandes.categories')">
           @for (categorie of categories; track categorie.code) {
             <li>
               <button

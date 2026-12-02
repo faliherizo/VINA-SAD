@@ -30,7 +30,7 @@ import { LIBELLES_UTILISATION } from './libelles-utilisation';
         @for (periode of periodes; track periode.jours) {
           <button
             type="button"
-            class="ts-bouton ts-bouton--compact periode"
+            class="ts-bouton periode"
             [class.periode--active]="service.joursDeReference() === periode.jours"
             [attr.aria-pressed]="service.joursDeReference() === periode.jours"
             (click)="service.changerLaPeriode(periode.jours)"
