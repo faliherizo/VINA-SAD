@@ -32,9 +32,11 @@ const EXPORT = ['NAM;NO_USAGER_RSIPA;NOM;DATE_EVALUATION;PROFIL_ISO_SMAF;SCORE_S
 
 async function verifierLEtat(page: Page, ecran: string): Promise<void> {
   const fermer = page.getByRole('button', { name: 'Fermer le message' });
-  while ((await fermer.count()) > 0) {
-    await fermer.first().click();
+  // Un message peut se fermer de lui-même entre le compte et le clic : essais bornés, clic sans attente indéfinie.
+  for (let essai = 0; essai < 10 && (await fermer.count()) > 0; essai++) {
+    await fermer.first().click({ timeout: 3_000 }).catch(() => undefined);
   }
+  await expect(fermer).toHaveCount(0);
   await verifierLAccessibilite(page, ecran);
   for (const { nom, largeur, hauteur } of LARGEURS) {
     await page.setViewportSize({ width: largeur, height: hauteur });
