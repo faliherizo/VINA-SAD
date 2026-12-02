@@ -80,6 +80,11 @@ const TITRES_DES_GESTES: Readonly<Record<NatureSimple, keyof typeof LIBELLES_DEM
   styles: [
     STYLES_DES_DEMANDES,
     `
+      /* Le cadre du tableau se joint au clavier : un contrôle de plus, qui ne doit pas toucher le bouton suivant. */
+      .historique__bascule {
+        margin-top: var(--ts-espace-2);
+      }
+
       .fil ol {
         display: flex;
         flex-wrap: wrap;
@@ -567,7 +572,7 @@ const TITRES_DES_GESTES: Readonly<Record<NatureSimple, keyof typeof LIBELLES_DEM
                 </table>
               </div>
               @if (vue.historique.length > lignesRecentes) {
-                <button type="button" class="ts-bouton ts-bouton--discret" [attr.aria-expanded]="historiqueComplet()"
+                <button type="button" class="ts-bouton ts-bouton--discret historique__bascule" [attr.aria-expanded]="historiqueComplet()"
                         (click)="historiqueComplet.set(!historiqueComplet())">
                   {{ historiqueComplet() ? t('ecran.demande.voir-les-dernieres-lignes') : t('ecran.demande.voir-tout-l-historique', { nombre: vue.historique.length }) }}
                 </button>
