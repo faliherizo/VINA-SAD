@@ -156,7 +156,61 @@
       ]
     }
   },
-  "messagerieMobile": {},
+  "messagerieMobile": {
+    "description": "Serveur simulé de « Messages » sur l’application mobile de l’usagère (cas AZ-10.1-4) : le fil du dossier et les deux personnes de l’équipe que le consentement autorise. Noms fictifs.",
+    "session": {
+      "identifiant": "11111111-1111-4111-8111-111111111111",
+      "nomAffichage": "Madame Tremblay",
+      "etablissement": "SQ-CN",
+      "nomEtablissement": "Capitale-Nationale",
+      "roles": [
+        "ROLE_TS_USAGER"
+      ],
+      "motDePasseAChanger": false,
+      "jetonAntiRejeu": "jeton-d-essai"
+    },
+    "onglets": [
+      "taches",
+      "questionnaires",
+      "messages",
+      "sante",
+      "fiches",
+      "compte"
+    ],
+    "messages": [
+      {
+        "identifiant": "m-1",
+        "auteur": "inf.roy",
+        "roleAuteur": "ROLE_TS_INTERVENANT",
+        "libelleRoleAuteur": "Infirmière",
+        "contenu": "Bonjour, comment allez-vous ?",
+        "envoyeA": "2026-11-26T14:00:00Z",
+        "lu": true
+      }
+    ],
+    "correspondants": [
+      {
+        "identifiant": "inf.roy",
+        "nomAffichage": "Anne Roy",
+        "role": "ROLE_TS_INTERVENANT",
+        "libelleRole": "Intervenante",
+        "profession": "INFIRMIERE",
+        "libelleProfession": "Infirmière clinicienne",
+        "avecPhoto": false,
+        "enLigne": true
+      },
+      {
+        "identifiant": "erg.dube",
+        "nomAffichage": "Marc Dubé",
+        "role": "ROLE_TS_INTERVENANT",
+        "libelleRole": "Intervenant",
+        "profession": "ERGOTHERAPEUTE",
+        "libelleProfession": "Ergothérapeute",
+        "avecPhoto": false,
+        "enLigne": false
+      }
+    ]
+  },
   "cas": [
     {
       "id": "AZ-7.1-1",
@@ -465,6 +519,174 @@
         {
           "action": "etat",
           "nom": "service partiel envoyé"
+        }
+      ]
+    },
+    {
+      "id": "AZ-8.1-1",
+      "critere": "8.1",
+      "titre": "le pilotage modifie les coordonnées d’un partenaire : une nouvelle version, l’ancienne gardée",
+      "compte": "pilote",
+      "chemin": "/partenaires",
+      "etapes": [
+        {
+          "faire": "cliquer",
+          "nom": "Ouvrir la fiche de EÉSAD de la Côte"
+        },
+        {
+          "faire": "voir",
+          "texte": "418-555-0101",
+          "dans": {
+            "role": "group",
+            "nom": "Fiche de EÉSAD de la Côte"
+          }
+        },
+        {
+          "faire": "cliquer",
+          "nom": "Modifier ou suspendre"
+        },
+        {
+          "faire": "remplir",
+          "champ": "Téléphone",
+          "exact": true,
+          "valeur": "418-555-0199"
+        },
+        {
+          "faire": "remplir",
+          "champ": "Courriel",
+          "exact": true,
+          "valeur": "coordination@eesad.ca"
+        },
+        {
+          "faire": "remplir",
+          "champ": "Capacité, en mandats (facultative)",
+          "valeur": "14"
+        },
+        {
+          "faire": "etat",
+          "texte": "coordonnées en modification"
+        },
+        {
+          "faire": "cliquer",
+          "nom": "Enregistrer"
+        },
+        {
+          "faire": "voir",
+          "texte": "Nouvelle version de la fiche enregistrée."
+        },
+        {
+          "faire": "requete",
+          "methode": "POST",
+          "motif": "/api/partenaires/p0000001-0000-4000-8000-000000000001/versions$",
+          "corps": {
+            "telephone": "418-555-0199",
+            "courriel": "coordination@eesad.ca",
+            "capacite": 14,
+            "statut": "ACTIF"
+          }
+        },
+        {
+          "faire": "voir",
+          "texte": "418-555-0199 coordination@eesad.ca",
+          "dans": {
+            "role": "group",
+            "nom": "Fiche de EÉSAD de la Côte"
+          }
+        },
+        {
+          "faire": "voir",
+          "texte": "Version 2 — Actif, par pilote.clinique",
+          "dans": {
+            "role": "group",
+            "nom": "Fiche de EÉSAD de la Côte"
+          }
+        },
+        {
+          "faire": "voir",
+          "texte": "Version 1 — Actif",
+          "dans": {
+            "role": "group",
+            "nom": "Fiche de EÉSAD de la Côte"
+          }
+        },
+        {
+          "faire": "etat",
+          "texte": "fiche en version 2"
+        }
+      ]
+    },
+    {
+      "id": "AZ-8.1-2",
+      "critere": "8.1",
+      "titre": "le pilotage réactive un partenaire suspendu, qui reçoit de nouveau des orientations",
+      "compte": "pilote",
+      "chemin": "/partenaires",
+      "etapes": [
+        {
+          "faire": "voir",
+          "texte": "Ne reçoit pas d’orientation (suspendu, ou type sans portail).",
+          "dans": {
+            "role": "list",
+            "nom": "Partenaires du répertoire"
+          }
+        },
+        {
+          "faire": "cliquer",
+          "nom": "Ouvrir la fiche de Résidence du Phare"
+        },
+        {
+          "faire": "cliquer",
+          "nom": "Modifier ou suspendre"
+        },
+        {
+          "faire": "choisir",
+          "champ": "Statut",
+          "exact": true,
+          "option": "Actif"
+        },
+        {
+          "faire": "cliquer",
+          "nom": "Enregistrer"
+        },
+        {
+          "faire": "voir",
+          "texte": "Nouvelle version de la fiche enregistrée."
+        },
+        {
+          "faire": "requete",
+          "methode": "POST",
+          "motif": "/versions$",
+          "corps": {
+            "statut": "ACTIF"
+          }
+        },
+        {
+          "faire": "voir",
+          "texte": "Version 2 — Actif",
+          "dans": {
+            "role": "group",
+            "nom": "Fiche de Résidence du Phare"
+          }
+        },
+        {
+          "faire": "voir",
+          "texte": "Version 1 — Suspendu (Vérification annuelle)",
+          "dans": {
+            "role": "group",
+            "nom": "Fiche de Résidence du Phare"
+          }
+        },
+        {
+          "faire": "nePasVoir",
+          "texte": "Ne reçoit pas d’orientation",
+          "dans": {
+            "role": "list",
+            "nom": "Partenaires du répertoire"
+          }
+        },
+        {
+          "faire": "etat",
+          "texte": "partenaire réactivé"
         }
       ]
     }
