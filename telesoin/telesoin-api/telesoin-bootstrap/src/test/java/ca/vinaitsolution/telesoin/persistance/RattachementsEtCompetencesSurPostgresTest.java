@@ -16,6 +16,7 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -98,5 +99,32 @@ class RattachementsEtCompetencesSurPostgresTest extends SurPostgresReel {
                 .containsEntry("inf.tremblay", Set.of(plaie))
                 .containsEntry("inf.gagnon", Set.of());
         assertThat(competences.deChacun(contexte, List.of())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("US-582 : la date de validité s'écrit, se renouvelle, se relit en une fois et par échéance")
+    void competencesAEcheance() {
+        UUID valeur = UUID.randomUUID();
+        jdbc.update("insert into valeur_referentiel (id, etablissement, type_cle, code, parent_id, ordre, actif) "
+                + "values (?, ?, 'competence', 'RCR', null, 98, true)", valeur, ici.code());
+        IdentifiantValeur rcr = new IdentifiantValeur(valeur);
+        Instant maintenant = Instant.now().truncatedTo(ChronoUnit.MICROS);
+        LocalDate echeance = LocalDate.of(2026, 12, 10);
+
+        competences.attribuer(new CompetenceDIntervenant(ici, "inf.gagnon", rcr, "pilote", maintenant,
+                Optional.of(LocalDate.of(2026, 11, 20))));
+        competences.attribuer(new CompetenceDIntervenant(ici, "inf.gagnon", rcr, "pilote", maintenant,
+                Optional.of(echeance)));
+
+        assertThat(competences.de(contexte, "inf.gagnon")).singleElement()
+                .satisfies(lue -> assertThat(lue.valideJusquau()).contains(echeance));
+        assertThat(competences.reconnuesDeChacun(contexte, List.of("inf.gagnon", "personne")))
+                .containsEntry("personne", List.of())
+                .hasEntrySatisfying("inf.gagnon", siennes -> assertThat(siennes).singleElement()
+                        .satisfies(lue -> assertThat(lue.valideJusquau()).contains(echeance)));
+        assertThat(competences.reconnuesDeChacun(contexte, List.of())).isEmpty();
+        assertThat(competences.echeantAuPlusTard(contexte, echeance)).extracting(CompetenceDIntervenant::intervenant)
+                .containsExactly("inf.gagnon");
+        assertThat(competences.echeantAuPlusTard(contexte, echeance.minusDays(1))).isEmpty();
     }
 }

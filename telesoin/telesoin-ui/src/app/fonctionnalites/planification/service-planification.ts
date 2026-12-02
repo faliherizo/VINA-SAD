@@ -102,6 +102,26 @@ export interface Competence {
   readonly libelle: string;
   readonly attribueePar: string;
   readonly attribueeA: string;
+  /** Dernier jour de validité (US-582), ou rien : sans échéance. */
+  readonly valideJusquau?: string | null;
+  readonly echue?: boolean;
+}
+
+/** Une ligne du relevé des échéances (US-582) : `jours` est négatif si la compétence est échue. */
+export interface Echeance {
+  readonly intervenant: string;
+  readonly competence: string;
+  readonly code: string;
+  readonly libelle: string;
+  readonly valideJusquau: string;
+  readonly etat: 'ECHUE' | 'A_ECHOIR';
+  readonly jours: number;
+}
+
+export interface ReleveDesEcheances {
+  readonly aujourdHui: string;
+  readonly horizon: number;
+  readonly echeances: readonly Echeance[];
 }
 
 export interface CompetencesDeLIntervenant {
@@ -245,8 +265,17 @@ export class ServicePlanification {
     return firstValueFrom(this.http.get<CompetencesDeLIntervenant>(urlCompetences(intervenant)));
   }
 
-  attribuer(intervenant: string, competence: string): Promise<CompetencesDeLIntervenant> {
-    return firstValueFrom(this.http.post<CompetencesDeLIntervenant>(urlCompetences(intervenant), { competence }));
+  /** `valideJusquau` : dernier jour de validité, ou rien pour une compétence sans échéance (US-582). */
+  attribuer(intervenant: string, competence: string, valideJusquau: string | null = null): Promise<CompetencesDeLIntervenant> {
+    return firstValueFrom(this.http.post<CompetencesDeLIntervenant>(urlCompetences(intervenant),
+      { competence, valideJusquau }));
+  }
+
+  /** Le relevé des échéances des compétences de sa portée; sans `jours`, l'horizon de l'établissement (US-582). */
+  echeances(jours?: number): Promise<ReleveDesEcheances> {
+    const params = jours ? new HttpParams().set('jours', jours) : new HttpParams();
+    return firstValueFrom(this.http.get<ReleveDesEcheances>(urlApi('/api/planification/competences/echeances'),
+      { params }));
   }
 
   retirer(intervenant: string, competence: string): Promise<CompetencesDeLIntervenant> {
@@ -267,6 +296,11 @@ export class ServicePlanification {
     ));
     return [...page.elements];
   }
+}
+
+/** Le même relevé en CSV, pour le tableur (US-582) : un lien, le navigateur le télécharge. */
+export function adresseDesEcheancesEnCsv(jours: number): string {
+  return `${urlApi('/api/planification/competences/echeances/csv')}?jours=${jours}`;
 }
 
 function urlCompetences(intervenant: string): string {

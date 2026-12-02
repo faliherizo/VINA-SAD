@@ -4,6 +4,7 @@ import ca.vinaitsolution.telesoin.domain.horaire.DisponibiliteEffective;
 import ca.vinaitsolution.telesoin.domain.horaire.Intervalle;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.planification.CompetenceDIntervenant;
 import ca.vinaitsolution.telesoin.domain.planification.Conflit;
 import ca.vinaitsolution.telesoin.domain.planification.ControleDeLAssignation;
 import ca.vinaitsolution.telesoin.domain.planification.ControleDeLAssignation.Situation;
@@ -29,9 +30,9 @@ import java.util.stream.Collectors;
 
 /**
  * Prépare et fait les contrôles d'une assignation sur une ou plusieurs occurrences (critère 5.3,
- * ADR-0040) : les autres occurrences des intervenants, leur disponibilité (lot E1), leurs compétences et
- * leurs permissions, et les consignes de sécurité de leurs usagers qui exigent deux intervenants (ADR-0055)
- * sont lues une fois pour toutes les occurrences, puis chaque paire occurrence × intervenant passe par la
+ * ADR-0040) : les autres occurrences des intervenants, leur disponibilité (lot E1), leurs compétences — jugées au
+ * jour de chaque occurrence, valides ou échues (US-582) —, leurs permissions, et les consignes de sécurité de
+ * leurs usagers qui exigent deux intervenants (ADR-0055) sont lues une fois pour toutes les occurrences, puis chaque paire occurrence × intervenant passe par la
  * fonction pure du domaine.
  *
  * <p>La disponibilité se lit par tranches de {@value #JOURS_PAR_LECTURE} jours : son port en refuse plus
@@ -79,7 +80,8 @@ final class ControleurDesAssignations {
         SourcesDeLaPlanification sources = acces.sources();
         Map<String, List<Intervalle>> occupations = occupations(contexte, placements, intervenants, cibles);
         List<Tranche> tranches = disponibilites(contexte, placements, intervenants);
-        Map<String, Set<IdentifiantValeur>> detenues = sources.competences().deChacun(contexte, intervenants);
+        Map<String, List<CompetenceDIntervenant>> reconnues = sources.competences()
+                .reconnuesDeChacun(contexte, intervenants);
         Map<String, Boolean> permissions = new HashMap<>();
         intervenants.forEach(intervenant -> permissions.put(intervenant, sources.controles().permissions()
                 .detient(contexte, intervenant, AccesALaPlanification.REALISER)));
@@ -87,13 +89,22 @@ final class ControleurDesAssignations {
         Map<IdentifiantUsager, List<ConsigneExigeantDeuxIntervenants>> exigences = exigences(contexte, placements);
         for (Placement placement : placements) {
             String qui = placement.intervenant();
+            List<CompetenceDIntervenant> siennes = reconnues.getOrDefault(qui, List.of());
+            LocalDate jour = placement.occurrence().jour();
             Situation situation = new Situation(qui, placement.occurrence().periode(),
                     occupations.getOrDefault(qui, List.of()), tranche(tranches, placement).get(qui),
-                    detenues.getOrDefault(qui, Set.of()), requises, permissions.get(qui),
-                    effectif(placement, placements, exigences));
+                    competences(siennes, competence -> competence.estValideLe(jour)), requises, permissions.get(qui),
+                    effectif(placement, placements, exigences),
+                    competences(siennes, competence -> !competence.estValideLe(jour)));
             resultat.put(placement, ControleDeLAssignation.controler(situation, regle));
         }
         return resultat;
+    }
+
+    /** Les compétences reconnues qui, au jour de l'occurrence, sont valides — ou échues (US-582). */
+    private static Set<IdentifiantValeur> competences(List<CompetenceDIntervenant> reconnues,
+                                                      java.util.function.Predicate<CompetenceDIntervenant> filtre) {
+        return reconnues.stream().filter(filtre).map(CompetenceDIntervenant::competence).collect(Collectors.toSet());
     }
 
     private Map<IdentifiantUsager, List<ConsigneExigeantDeuxIntervenants>> exigences(ContexteAutorisation contexte,

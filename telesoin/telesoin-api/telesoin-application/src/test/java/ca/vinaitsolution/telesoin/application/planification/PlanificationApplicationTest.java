@@ -24,6 +24,8 @@ import ca.vinaitsolution.telesoin.application.planification.PlanifierLesInterven
 import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueAgenda;
 import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueAssignation;
 import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueDeplacement;
+import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueEcheance;
+import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueEcheances;
 import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueConflit;
 import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueIntervention;
 import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueOccurrence;
@@ -916,6 +918,100 @@ class PlanificationApplicationTest {
             assertThatThrownBy(() -> competences.competencesDe(infA, "inf.a")).isInstanceOf(AccesRefuse.class);
             assertThatThrownBy(() -> competences.attribuer(piloteDEquipe, "inf.c", permis))
                     .isInstanceOf(AccesRefuse.class);
+        }
+
+        @Test
+        @DisplayName("US-582 : une date de validité se donne, se dit, se renouvelle; passée, la compétence est dite échue")
+        void validite() {
+            UUID permis = valeur(ReferentielsDeLaPlanification.COMPETENCE, "PERMIS_DE_CONDUIRE");
+            assertThat(competences.attribuer(pilote, "inf.a", permis, LUNDI.minusDays(1)).competences())
+                    .singleElement().satisfies(vue -> {
+                        assertThat(vue.valideJusquau()).isEqualTo("2026-11-22");
+                        assertThat(vue.echue()).isTrue();
+                    });
+            assertThat(competences.attribuer(pilote, "inf.a", permis, LUNDI).competences()).singleElement()
+                    .satisfies(vue -> {
+                        assertThat(vue.valideJusquau()).as("renouvelée").isEqualTo("2026-11-23");
+                        assertThat(vue.echue()).as("valide jusqu'à aujourd'hui compris").isFalse();
+                    });
+            assertThat(competences.attribuer(pilote, "inf.a", permis).competences().getFirst().valideJusquau())
+                    .as("reconnue sans date : sans échéance").isNull();
+        }
+
+        @Test
+        @DisplayName("US-582 : échue au jour de la visite, la compétence avertit (« compétence échue »), puis s'accepte "
+                + "avec un motif; la règle peut la bloquer, et seule une dérogation la lève")
+        void assignationAvecCompetenceEchue() {
+            UUID permis = valeur(ReferentielsDeLaPlanification.COMPETENCE, "PERMIS_DE_CONDUIRE");
+            competences.attribuer(pilote, "inf.a", permis, LUNDI);
+            VueOccurrence occurrence = unique(MARDI, "09:00-11:00", "PERMIS_DE_CONDUIRE");
+            AssignationRefusee attente = conflit(() -> assigner.assigner(pilote, occurrence.identifiant(),
+                    pour(null, "inf.a")));
+            assertThat(attente.estBloquee()).isFalse();
+            assertThat(attente.conflits()).singleElement().satisfies(echue -> {
+                assertThat(echue.nature()).isEqualTo("COMPETENCE_ECHUE");
+                assertThat(echue.libelle()).isEqualTo("Avertissement — Compétence échue au jour de l'intervention");
+                assertThat(echue.detail()).isEqualTo("Permis de conduire valide");
+            });
+            regle = new RegleDesConflits(Map.of(NatureDeConflit.COMPETENCE_ECHUE, GraviteDeConflit.BLOCAGE));
+            assertThat(conflit(() -> assigner.assigner(pilote, occurrence.identifiant(), pour("Renouvellement en cours",
+                    "inf.a"))).estDerogeable()).isTrue();
+            assertThat(assigner.assigner(pilote, occurrence.identifiant(), new CommandeAssignation(List.of("inf.a"),
+                    false, "Renouvellement en cours", true)).precisionAuJournal())
+                    .isEqualTo("Dérogation, conflits levés : inf.a COMPETENCE_ECHUE (BLOCAGE)");
+            VueOccurrence lundi = unique(LUNDI.plusDays(7), "09:00-11:00", "PERMIS_DE_CONDUIRE");
+            competences.attribuer(pilote, "inf.a", permis, LUNDI.plusYears(1));
+            assertThat(assigner.assigner(pilote, lundi.identifiant(), pour(null, "inf.a")).avertissementsAcceptes())
+                    .as("renouvelée, elle qualifie de nouveau").isEmpty();
+        }
+
+        @Test
+        @DisplayName("US-582 : le relevé des échéances, dans l'horizon de l'établissement ou celui demandé, dans sa "
+                + "portée")
+        void echeances() {
+            UUID permis = valeur(ReferentielsDeLaPlanification.COMPETENCE, "PERMIS_DE_CONDUIRE");
+            UUID anglais = valeur(ReferentielsDeLaPlanification.COMPETENCE, "INTERVENTION_EN_ANGLAIS");
+            competences.attribuer(pilote, "inf.a", permis, LUNDI.minusDays(3));
+            competences.attribuer(pilote, "inf.b", permis, LUNDI.plusDays(17));
+            competences.attribuer(pilote, "inf.b", anglais, LUNDI.plusDays(45));
+            competences.attribuer(pilote, "inf.c", permis, LUNDI.plusDays(5));
+            competences.attribuer(pilote, "inf.a", anglais);
+            GererLesCompetences avecHorizon = new GererLesCompetences(sources, etablissement -> 30);
+
+            VueEcheances releve = avecHorizon.echeances(pilote, null);
+            assertThat(releve.aujourdHui()).isEqualTo("2026-11-23");
+            assertThat(releve.horizon()).isEqualTo(30);
+            assertThat(releve.echeances()).extracting(VueEcheance::intervenant, VueEcheance::etat, VueEcheance::jours)
+                    .containsExactly(org.assertj.core.groups.Tuple.tuple("inf.a", "ECHUE", -3L),
+                            org.assertj.core.groups.Tuple.tuple("inf.c", "A_ECHOIR", 5L),
+                            org.assertj.core.groups.Tuple.tuple("inf.b", "A_ECHOIR", 17L));
+            assertThat(releve.echeances().getFirst()).satisfies(ligne -> {
+                assertThat(ligne.code()).isEqualTo("PERMIS_DE_CONDUIRE");
+                assertThat(ligne.libelle()).isEqualTo("Permis de conduire valide");
+                assertThat(ligne.valideJusquau()).isEqualTo("2026-11-20");
+                assertThat(ligne.competence()).isEqualTo(permis.toString());
+            });
+            assertThat(avecHorizon.echeances(pilote, 60).echeances()).hasSize(4);
+            assertThat(competences.echeances(pilote, null).horizon()).as("deux mois par défaut").isEqualTo(60);
+            assertThat(avecHorizon.echeances(piloteDEquipe, 60).echeances()).as("sa portée : l'équipe SAD")
+                    .extracting(VueEcheance::intervenant).doesNotContain("inf.c");
+            assertThatThrownBy(() -> avecHorizon.echeances(pilote, 0)).hasMessageContaining("entre 1 et 365");
+            assertThatThrownBy(() -> avecHorizon.echeances(infA, null)).isInstanceOf(AccesRefuse.class);
+        }
+
+        @Test
+        @DisplayName("US-582 : l'horizon se lit dans les paramètres du module, deux mois à défaut")
+        void horizonDesParametres() {
+            CatalogueDesModules catalogue = CatalogueDesModules.constituer(List.of(DescripteurDeModule.declarer(
+                    RegleDesConflitsDeLEtablissement.MODULE, "1", Set.of(), Set.of("planification"), false)
+                    .avecParametres(ChampDeConfiguration.entier(GererLesCompetences.PARAMETRE_HORIZON, 1, 365, 60))));
+            Clock horloge = Clock.fixed(MAINTENANT, TORONTO);
+            ParametresDEssai fixe = new ParametresDEssai(horloge).avec(ICI, RegleDesConflitsDeLEtablissement.MODULE,
+                    GererLesCompetences.PARAMETRE_HORIZON, "90");
+            assertThat(GererLesCompetences.horizonSelon(new ParametresDEtablissement(catalogue, fixe, horloge))
+                    .apply(ICI)).isEqualTo(90);
+            assertThat(GererLesCompetences.horizonSelon(new ParametresDEtablissement(catalogue,
+                    new ParametresDEssai(horloge), horloge)).apply(ICI)).isEqualTo(60);
         }
     }
 

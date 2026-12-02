@@ -14,7 +14,8 @@ import { USAGER_DE_LA_FICHE } from './fiche-usager-simulee';
  * consigne exige deux intervenants — sa catégorie porte l'attribut « exigeDeuxIntervenants » au référentiel —,
  * une assignation qui laisserait un intervenant seul est bloquée (422, critère 3.5, ADR-0055). Une occurrence se
  * lit aussi par son identifiant (US-575, Q-E01-2). Un blocage se lève par une dérogation motivée du pilotage
- * (US-585, ADR-0184), consignée sur le participant avec sa gravité.
+ * (US-585, ADR-0184), consignée sur le participant avec sa gravité. Les compétences portent leur date de validité;
+ * échue au jour de l'occurrence, l'une d'elles avertit, et le relevé des échéances la nomme (US-582, ADR-0185).
  */
 
 export const EQUIPE_DE_PLANIFICATION = 'e2000000-0000-4000-8000-000000000001';
@@ -67,6 +68,24 @@ function plus(jour: string, jours: number): string {
   const date = new Date(`${jour}T12:00:00Z`);
   date.setUTCDate(date.getUTCDate() + jours);
   return date.toISOString().slice(0, 10);
+}
+
+function ecart(du: string, au: string): number {
+  return Math.round((Date.parse(`${au}T12:00:00Z`) - Date.parse(`${du}T12:00:00Z`)) / 86_400_000);
+}
+
+interface CompetenceSimulee {
+  id: string;
+  code: string;
+  libelle: string;
+  attribueePar: string;
+  attribueeA: string;
+  valideJusquau: string | null;
+}
+
+function reconnue(code: string, valideJusquau: string | null): CompetenceSimulee {
+  return { ...choix('competence', code)!, attribueePar: 'pilote.clinique', attribueeA: '2026-01-05T15:00:00Z',
+    valideJusquau };
 }
 
 function lundiDe(jour: string): string {
@@ -124,8 +143,22 @@ function vue(occurrence: OccurrenceSimulee) {
 export async function simulerLaPlanification(page: Page): Promise<void> {
   let compteur = 0;
   const nouvelId = () => `e3000000-0000-4000-8000-${String(++compteur).padStart(12, '0')}`;
-  const competences = new Map<string, { id: string; code: string; libelle: string; attribueePar: string;
-    attribueeA: string }[]>();
+  // US-582 : des compétences à échéance, au jour simulé du lundi 23 novembre 2026 — une échue, deux à échoir.
+  const competences = new Map<string, CompetenceSimulee[]>([
+    ['pilote.clinique', [reconnue('PERMIS_DE_CONDUIRE', '2026-11-20'), reconnue('INTERVENTION_EN_ANGLAIS', '2027-01-15')]],
+    ['inf.tremblay', [reconnue('INTERVENTION_EN_ANGLAIS', '2026-12-10')]],
+  ]);
+  const vueDesCompetences = (intervenant: string) => ({ intervenant, competences: (competences.get(intervenant) ?? [])
+    .map((c) => ({ ...c, echue: c.valideJusquau !== null && c.valideJusquau < LUNDI })) });
+  const releve = (jours: number) => {
+    const limite = plus(LUNDI, jours);
+    const echeances = [...competences.entries()].flatMap(([intervenant, siennes]) => siennes
+      .filter((c) => c.valideJusquau !== null && c.valideJusquau <= limite)
+      .map((c) => ({ intervenant, competence: c.id, code: c.code, libelle: c.libelle, valideJusquau: c.valideJusquau!,
+        etat: c.valideJusquau! < LUNDI ? 'ECHUE' : 'A_ECHOIR', jours: ecart(LUNDI, c.valideJusquau!) })))
+      .sort((a, b) => a.jours - b.jours || a.intervenant.localeCompare(b.intervenant));
+    return { aujourdHui: LUNDI, horizon: jours, echeances };
+  };
   const occurrences: OccurrenceSimulee[] = [
     {
       identifiant: 'e3100000-0000-4000-8000-000000000001', intervention: 'e3200000-0000-4000-8000-000000000001',
@@ -174,11 +207,20 @@ export async function simulerLaPlanification(page: Page): Promise<void> {
     if (intervenants.length === 0) return refus(route, 422, 'Choisissez au moins un intervenant à assigner.');
     const conflits: { intervenant: string; nature: string; gravite: string; libelle: string; detail: string }[] = [];
     for (const intervenant of intervenants) {
-      const detenues = (competences.get(intervenant) ?? []).map((c) => c.libelle);
-      const manquantes = occurrence.competencesRequises.filter((c) => !detenues.includes(c));
+      // US-582 : comme le serveur, une compétence se juge au jour de l'occurrence; échue, elle avertit.
+      const siennes = competences.get(intervenant) ?? [];
+      const valides = siennes.filter((c) => c.valideJusquau === null || c.valideJusquau >= occurrence.jour)
+        .map((c) => c.libelle);
+      const echues = siennes.filter((c) => !valides.includes(c.libelle)).map((c) => c.libelle);
+      const manquantes = occurrence.competencesRequises.filter((c) => !valides.includes(c) && !echues.includes(c));
       if (manquantes.length) {
         conflits.push({ intervenant, nature: 'COMPETENCE_MANQUANTE', gravite: 'BLOCAGE',
           libelle: 'Bloquant — Compétence ou qualification manquante', detail: manquantes.join(', ') });
+      }
+      const requisesEchues = occurrence.competencesRequises.filter((c) => echues.includes(c));
+      if (requisesEchues.length) {
+        conflits.push({ intervenant, nature: 'COMPETENCE_ECHUE', gravite: 'AVERTISSEMENT',
+          libelle: 'Avertissement — Compétence échue au jour de l\'intervention', detail: requisesEchues.join(', ') });
       }
       if (intervenant === SANS_HORAIRE) {
         conflits.push({ intervenant, nature: 'INDISPONIBILITE', gravite: 'AVERTISSEMENT',
@@ -313,6 +355,15 @@ export async function simulerLaPlanification(page: Page): Promise<void> {
       trouvee.statut = 'DEPLACEE';
       return route.fulfill({ json: vue(trouvee) });
     }
+    if (chemin === '/competences/echeances' && methode === 'GET') {
+      return route.fulfill({ json: releve(Number(url.searchParams.get('jours') ?? 60)) });
+    }
+    if (chemin === '/competences/echeances/csv' && methode === 'GET') {
+      const lignes = releve(Number(url.searchParams.get('jours') ?? 60)).echeances
+        .map((e) => [e.intervenant, e.libelle, e.valideJusquau, e.etat, String(e.jours)].join(','));
+      return route.fulfill({ contentType: 'text/csv;charset=UTF-8',
+        body: ['intervenant,competence,valide_jusqu_au,etat,jours', ...lignes].join('\r\n') + '\r\n' });
+    }
     const competence = /^\/intervenants\/([^/]+)\/competences(?:\/([^/]+))?$/.exec(chemin);
     if (competence) {
       const intervenant = competence[1];
@@ -321,15 +372,19 @@ export async function simulerLaPlanification(page: Page): Promise<void> {
       if (methode === 'POST') {
         const valeur = choix('competence', String(corps(route)['competence'] ?? ''));
         if (!valeur) return refus(route, 400, 'Compétence illisible.');
-        if (!siennes.some((c) => c.id === valeur.id)) {
-          siennes.push({ ...valeur, attribueePar: moi, attribueeA: '2026-11-23T15:00:00Z' });
+        const valideJusquau = corps(route)['valideJusquau'] ? String(corps(route)['valideJusquau']) : null;
+        const existante = siennes.find((c) => c.id === valeur.id);
+        if (existante) {
+          existante.valideJusquau = valideJusquau;
+        } else {
+          siennes.push({ ...valeur, attribueePar: moi, attribueeA: '2026-11-23T15:00:00Z', valideJusquau });
         }
-        return route.fulfill({ status: 201, json: { intervenant, competences: siennes } });
+        return route.fulfill({ status: 201, json: vueDesCompetences(intervenant) });
       }
       if (methode === 'DELETE') {
         competences.set(intervenant, siennes.filter((c) => c.id !== competence[2]));
       }
-      return route.fulfill({ json: { intervenant, competences: competences.get(intervenant) } });
+      return route.fulfill({ json: vueDesCompetences(intervenant) });
     }
     return refus(route, 404, 'Adresse de planification inconnue de la doublure.');
   });

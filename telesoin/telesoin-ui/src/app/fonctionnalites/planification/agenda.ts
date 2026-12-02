@@ -22,6 +22,7 @@ import { AnomaliesARegler } from './anomalies-a-regler';
 import { VueAnomalie } from './anomalies-de-planification';
 import { AvisDAffectationEncart } from './avis-d-affectation';
 import { CompetencesDeLIntervenantEncart } from './competences-de-l-intervenant';
+import { EcheancesDesCompetences } from './echeances-des-competences';
 import { GrilleDeLAgenda } from './grille-de-l-agenda';
 import { LIBELLES_AGENDA } from './libelles-agenda';
 import { OccurrenceChoisie } from './occurrence-choisie';
@@ -59,8 +60,8 @@ export const PARAMETRE_OCCURRENCE = 'occurrence';
   selector: 'ts-agenda',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    AnomaliesARegler, AvisDAffectationEncart, CompetencesDeLIntervenantEncart, FormsModule, GrilleDeLAgenda,
-    OccurrenceChoisie, PlanificationDUneIntervention,
+    AnomaliesARegler, AvisDAffectationEncart, CompetencesDeLIntervenantEncart, EcheancesDesCompetences, FormsModule,
+    GrilleDeLAgenda, OccurrenceChoisie, PlanificationDUneIntervention,
   ],
   styles: [
     STYLES_DES_HORAIRES,
@@ -208,6 +209,9 @@ export const PARAMETRE_OCCURRENCE = 'occurrence';
 
     @if (portee() === 'equipe' && cible()) {
       <ts-anomalies-a-regler [equipe]="cible()" (regler)="regler($event)" />
+      @if (gereLesCompetences) {
+        <ts-echeances-des-competences />
+      }
     }
 
     @if (gereLesCompetences && portee() === 'intervenant' && cible()) {

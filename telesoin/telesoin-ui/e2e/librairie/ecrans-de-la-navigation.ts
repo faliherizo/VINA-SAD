@@ -372,6 +372,20 @@ export const ECRANS: readonly Ecran[] = [
     cibleMinimale: 44,
   },
   {
+    // US-582 (ADR-0185) — le relevé des échéances des compétences, sous l'agenda d'une équipe.
+    nom: 'Agenda — échéances des compétences',
+    compte: 'pilote' as const,
+    chemin: '/agenda',
+    pret: '.barre',
+    rangees: [],
+    cibleMinimale: 44,
+    ouvrir: async (page) => {
+      await page.getByLabel('Agenda de').selectOption('equipe');
+      await page.getByRole('combobox', { name: 'Équipe', exact: true }).selectOption('e2000000-0000-4000-8000-000000000001');
+      await expect(page.locator('ts-echeances-des-competences table')).toBeVisible();
+    },
+  },
+  {
     // US-585 (ADR-0184) — un conflit bloquant offert à la dérogation : motif décrit par son aide, geste exprès.
     nom: 'Agenda — dérogation offerte',
     compte: 'pilote' as const,

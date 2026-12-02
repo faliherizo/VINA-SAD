@@ -230,7 +230,7 @@ public class ConfigurationPlanification {
     }
 
     @Bean
-    public GererLesCompetences gererLesCompetences() {
-        return new GererLesCompetences(sources);
+    public GererLesCompetences gererLesCompetences(ParametresDEtablissement parametres) {
+        return new GererLesCompetences(sources, GererLesCompetences.horizonSelon(parametres));
     }
 }

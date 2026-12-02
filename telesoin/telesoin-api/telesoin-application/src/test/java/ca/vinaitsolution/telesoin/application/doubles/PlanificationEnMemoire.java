@@ -115,13 +115,28 @@ public final class PlanificationEnMemoire {
         }
 
         @Override
+        public List<CompetenceDIntervenant> echeantAuPlusTard(ContexteAutorisation contexte,
+                                                              java.time.LocalDate limite) {
+            return contenu.stream().filter(competence -> competence.etablissement().equals(contexte.etablissement()))
+                    .filter(competence -> competence.valideJusquau().filter(date -> !date.isAfter(limite)).isPresent())
+                    .toList();
+        }
+
+        /** Comme l'adaptateur JDBC : reconnue de nouveau, seule sa validité change. */
+        @Override
         public void attribuer(CompetenceDIntervenant competence) {
-            boolean dejaReconnue = contenu.stream().anyMatch(existante -> existante.etablissement()
-                    .equals(competence.etablissement()) && existante.intervenant().equals(competence.intervenant())
-                    && existante.competence().equals(competence.competence()));
-            if (!dejaReconnue) {
-                contenu.add(competence);
+            for (int rang = 0; rang < contenu.size(); rang++) {
+                CompetenceDIntervenant existante = contenu.get(rang);
+                if (existante.etablissement().equals(competence.etablissement())
+                        && existante.intervenant().equals(competence.intervenant())
+                        && existante.competence().equals(competence.competence())) {
+                    contenu.set(rang, new CompetenceDIntervenant(existante.etablissement(), existante.intervenant(),
+                            existante.competence(), existante.attribueePar(), existante.attribueeA(),
+                            competence.valideJusquau()));
+                    return;
+                }
             }
+            contenu.add(competence);
         }
 
         @Override

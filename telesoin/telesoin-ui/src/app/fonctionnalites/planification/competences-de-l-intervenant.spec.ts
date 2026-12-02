@@ -54,8 +54,8 @@ describe('Compétences de l’intervenant', () => {
     liste.dispatchEvent(new Event('change'));
     service.attribuer.and.resolveTo({ intervenant: 'ts.cote', competences: [PERMIS] });
     await soumettre(page);
-    expect(service.attribuer).toHaveBeenCalledWith('ts.cote', 'c-1');
-    expect(page.querySelector('.ligne__meta')?.textContent?.trim()).toBe('Reconnue par pilote');
+    expect(service.attribuer).toHaveBeenCalledWith('ts.cote', 'c-1', null);
+    expect(page.querySelector('li .ligne__meta')?.textContent?.trim()).toBe('Reconnue par pilote · sans échéance');
     expect(annonces).toEqual(['Compétence reconnue.']);
 
     service.retirer.and.resolveTo({ intervenant: 'ts.cote', competences: [] });
@@ -82,5 +82,30 @@ describe('Compétences de l’intervenant', () => {
     fixture.componentRef.setInput('intervenant', 'inf.tremblay');
     await stabiliser();
     expect(page.querySelector('li')?.textContent?.trim()).toBe('Aucune compétence reconnue.');
+  });
+
+  it('US-582 : la date de validité part avec la compétence, et se dit en mots — valide jusqu’au, ou échue', async () => {
+    service.competences.and.resolveTo({ intervenant: 'ts.cote', competences: [
+      { ...PERMIS, valideJusquau: '2027-12-31', echue: false },
+      { ...PERMIS, id: 'c-2', libelle: 'RCR', valideJusquau: '2026-11-20', echue: true },
+    ] });
+    const page = await monter();
+    expect([...page.querySelectorAll('li .ligne__meta')].map((meta) => meta.textContent?.trim())).toEqual([
+      'Reconnue par pilote · valide jusqu’au 2027-12-31',
+      'Reconnue par pilote · échue : valide jusqu’au 2026-11-20 seulement',
+    ]);
+    expect(page.querySelector('#competence-valide-jusqu-au')!.getAttribute('aria-describedby')).toBe('aide-valide-jusqu-au');
+
+    const liste = page.querySelector<HTMLSelectElement>('select')!;
+    liste.value = 'c-1';
+    liste.dispatchEvent(new Event('change'));
+    const date = page.querySelector<HTMLInputElement>('#competence-valide-jusqu-au')!;
+    date.value = '2028-01-31';
+    date.dispatchEvent(new Event('input'));
+    service.attribuer.and.resolveTo({ intervenant: 'ts.cote', competences: [] });
+    await soumettre(page);
+    expect(service.attribuer).toHaveBeenCalledWith('ts.cote', 'c-1', '2028-01-31');
+    expect((fixture.componentInstance as unknown as { valideJusquau: string }).valideJusquau)
+      .withContext('la saisie repart à vide pour la compétence suivante').toBe('');
   });
 });

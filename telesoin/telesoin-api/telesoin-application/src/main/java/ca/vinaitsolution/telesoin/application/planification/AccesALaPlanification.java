@@ -117,6 +117,17 @@ final class AccesALaPlanification {
         return vise;
     }
 
+    /**
+     * Les intervenants que cette permission couvre : les membres des équipes actives de l'établissement, ou de ses
+     * seules équipes si le rôle limite la permission à elles.
+     */
+    Set<String> intervenantsCouverts(ContexteAutorisation contexte, String permission) {
+        Set<IdentifiantEquipe> miennes = contexte.estLimiteeALEquipe(permission) ? mesEquipes(contexte) : null;
+        return sources.organisation().equipes(contexte, null).stream().filter(Equipe::estActive)
+                .filter(equipe -> miennes == null || miennes.contains(equipe.identifiant()))
+                .flatMap(equipe -> equipe.membres().stream()).collect(Collectors.toSet());
+    }
+
     /** L'usager existe dans l'établissement, et relève de la portée de cette permission. */
     void exigerLUsager(ContexteAutorisation contexte, IdentifiantUsager usager, String permission) {
         sources.dossiers().usagers().parIdentifiant(contexte, usager)

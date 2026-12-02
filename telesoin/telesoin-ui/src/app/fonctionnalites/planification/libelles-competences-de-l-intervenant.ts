@@ -15,4 +15,10 @@ export const LIBELLES_COMPETENCES_DE_L_INTERVENANT = {
   'ecran.competences-de-l-intervenant.reconnaitre': 'Reconnaître',
   'ecran.competences-de-l-intervenant.competence-reconnue': 'Compétence reconnue.',
   'ecran.competences-de-l-intervenant.competence-retiree': 'Compétence retirée.',
+  'ecran.competences-de-l-intervenant.valide-jusqu-au': 'Valide jusqu’au (facultatif)',
+  'ecran.competences-de-l-intervenant.aide-validite':
+    'Dernier jour de validité : permis, RCR, PDSB, formation. Laissez vide si elle ne s’échoit pas; reconnaître de nouveau la renouvelle.',
+  'ecran.competences-de-l-intervenant.sans-echeance': 'sans échéance',
+  'ecran.competences-de-l-intervenant.valide-jusqu-au-le': 'valide jusqu’au {{date}}',
+  'ecran.competences-de-l-intervenant.echue-le': 'échue : valide jusqu’au {{date}} seulement',
 } as const;

@@ -48,7 +48,11 @@
         },
         {
           "titre": "A worker's skills",
-          "texte": "When viewing a worker's calendar, the “Skills granted” section lets clinical management grant or remove a skill. The list of skills, modes and priorities is set in the Reference lists screen."
+          "texte": "When viewing a worker's calendar, the “Skills granted” section lets clinical management grant or remove a skill. The “Valid until (optional)” field gives the last day of validity of a licence, a CPR, a PDSB or a training; leave it empty if the skill does not expire. Each line says it in words: “no expiry”, “valid until …”, or “expired: valid until … only”. Granting an already granted skill again renews it with the new date. The list of skills, modes and priorities is set in the Reference lists screen."
+        },
+        {
+          "titre": "Expired skill and expiry report",
+          "texte": "A skill is judged on the day of the intervention, not the day you assign: if it has expired by then, the assignment shows “Skill expired on the day of the intervention” and the skill's name. By default this is a warning to accept with a reason; the establishment may make it blocking (“conflitCompetenceEchue” setting of the “Scheduling” module), and only a reasoned override then lifts it. Under a team's calendar, the “Skill expiry dates” card lists, for the workers within your scope, what expires within the chosen horizon (30 to 365 days; by default the establishment's, “echeancesDesCompetencesJours” setting, two months otherwise), already expired skills included, from the oldest to the furthest; the status is written in full. “Export expiry dates as CSV” downloads the same report for a spreadsheet."
         },
         {
           "titre": "If you run into difficulty",

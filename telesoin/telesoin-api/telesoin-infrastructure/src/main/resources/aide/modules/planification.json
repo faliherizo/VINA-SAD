@@ -48,7 +48,11 @@
         },
         {
           "titre": "Compétences d'un intervenant",
-          "texte": "En consultant l'agenda d'un intervenant, la section « Compétences reconnues » permet au pilotage de reconnaître ou de retirer une compétence. La liste des compétences, des modes et des priorités se règle à l'écran Référentiels."
+          "texte": "En consultant l'agenda d'un intervenant, la section « Compétences reconnues » permet au pilotage de reconnaître ou de retirer une compétence. Le champ « Valide jusqu'au (facultatif) » donne le dernier jour de validité d'un permis, d'une RCR, d'un PDSB ou d'une formation; laissez-le vide si la compétence ne s'échoit pas. Chaque ligne le dit en mots : « sans échéance », « valide jusqu'au … », ou « échue : valide jusqu'au … seulement ». Reconnaître de nouveau une compétence déjà reconnue la renouvelle avec la nouvelle date. La liste des compétences, des modes et des priorités se règle à l'écran Référentiels."
+        },
+        {
+          "titre": "Compétence échue et relevé des échéances",
+          "texte": "Une compétence se juge au jour de l'intervention, non au jour où l'on assigne : si elle est échue ce jour-là, l'assignation affiche « Compétence échue au jour de l'intervention » et le nom de la compétence. Par défaut, c'est un avertissement à accepter avec un motif; l'établissement peut la rendre bloquante (paramètre « conflitCompetenceEchue » du module « Planification »), et seule une dérogation motivée la lève alors. Sous l'agenda d'une équipe, la carte « Échéances des compétences » donne, pour les intervenants de votre portée, ce qui échoit dans l'horizon choisi (30 à 365 jours; par défaut celui de l'établissement, paramètre « echeancesDesCompetencesJours », deux mois à défaut), compétences déjà échues comprises, de la plus ancienne à la plus lointaine; l'état est écrit en toutes lettres. « Exporter les échéances en CSV » télécharge le même relevé pour le tableur."
         },
         {
           "titre": "En cas de difficulté",

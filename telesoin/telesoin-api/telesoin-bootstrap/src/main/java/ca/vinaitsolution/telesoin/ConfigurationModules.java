@@ -352,6 +352,16 @@ public class ConfigurationModules {
                                                 .PARAMETRE_HORIZON, 1, 31,
                                         ca.vinaitsolution.telesoin.application.planification.VeillerSurLaPlanification
                                                 .HORIZON_PAR_DEFAUT),
+                                // US-582 (ADR-0185) : l'horizon, en jours, du relevé des échéances des compétences.
+                                ChampDeConfiguration.entier(
+                                        ca.vinaitsolution.telesoin.application.planification.GererLesCompetences
+                                                .PARAMETRE_HORIZON,
+                                        ca.vinaitsolution.telesoin.domain.planification.EcheancesDesCompetences
+                                                .HORIZON_MINIMAL,
+                                        ca.vinaitsolution.telesoin.domain.planification.EcheancesDesCompetences
+                                                .HORIZON_MAXIMAL,
+                                        ca.vinaitsolution.telesoin.domain.planification.EcheancesDesCompetences
+                                                .HORIZON_PAR_DEFAUT),
                                 // Critère 6.7 (ADR-0109) : le temps entre deux passages de la veille, en minutes.
                                 ChampDeConfiguration.choix(
                                         ca.vinaitsolution.telesoin.application.planification.FrequenceDeLaVeille

@@ -27,8 +27,9 @@ describe('Agenda et planification', () => {
       'planification.competences.gerer']);
     service = jasmine.createSpyObj<ServicePlanification>('ServicePlanification', [
       'agenda', 'agendaDeLEquipe', 'equipes', 'referentiel', 'occurrence', 'anomalies', 'assigner', 'deplacer',
-      'annuler', 'planifier', 'competences', 'rechercherDesUsagers', 'lieuParDefaut',
+      'annuler', 'planifier', 'competences', 'rechercherDesUsagers', 'lieuParDefaut', 'echeances',
     ]);
+    service.echeances.and.resolveTo({ aujourdHui: '2026-12-01', horizon: 60, echeances: [] });
     service.agenda.and.resolveTo(semaine());
     service.agendaDeLEquipe.and.resolveTo(jourDEquipe());
     service.equipes.and.resolveTo([EQUIPE, { identifiant: 'e-2', libelle: 'Nuit', membres: ['inf.roy'] }]);
@@ -140,6 +141,8 @@ describe('Agenda et planification', () => {
       .toEqual(['À', 'inf.tremblay', 'ts.cote']);
     expect(texte(page().querySelector('.totaux'))).toContain('3 intervention(s) · 1 à assigner');
     expect(service.anomalies).toHaveBeenCalledWith('e-1');
+    expect(page().querySelector('ts-echeances-des-competences')).withContext('US-582 : le relevé des échéances')
+      .not.toBeNull();
     await choisir('agenda-equipe', '');
     expect(texte(page().querySelector('.vide'))).toBe('Choisissez qui afficher.');
     expect(page().querySelector('ts-anomalies-a-regler')).toBeNull();

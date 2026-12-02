@@ -10,10 +10,14 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.planification.AcceptationDesConflits;
 import ca.vinaitsolution.telesoin.domain.planification.AssignationEnConflit;
 import ca.vinaitsolution.telesoin.domain.planification.Caracteristiques;
+import ca.vinaitsolution.telesoin.domain.planification.CompetenceDIntervenant;
 import ca.vinaitsolution.telesoin.domain.planification.Conflit;
 import ca.vinaitsolution.telesoin.domain.planification.ControleDeLAssignation;
 import ca.vinaitsolution.telesoin.domain.planification.ControleDeLAssignation.Situation;
+import ca.vinaitsolution.telesoin.domain.planification.EcheanceDeCompetence;
+import ca.vinaitsolution.telesoin.domain.planification.EcheancesDesCompetences;
 import ca.vinaitsolution.telesoin.domain.planification.Effectif;
+import ca.vinaitsolution.telesoin.domain.planification.EtatDEcheance;
 import ca.vinaitsolution.telesoin.domain.planification.FenetreHoraire;
 import ca.vinaitsolution.telesoin.domain.planification.FrequenceDeRecurrence;
 import ca.vinaitsolution.telesoin.domain.planification.GraviteDeConflit;
@@ -44,7 +48,7 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * Étapes de « Récurrence bornée et conflits d'assignation » (US-405, CE-01 à CE-12) et de « Dérogation tracée » (US-585), sur le domaine seul.
+ * Étapes de « Récurrence bornée et conflits d'assignation » (US-405, CE-01 à CE-12), de « Dérogation tracée » (US-585) et de « Compétences à échéance » (US-582), sur le domaine seul.
  * Instants fixes : le domaine reçoit le temps, il ne le lit pas.
  */
 public class EtapesDeLaRecurrenceEtDesConflits {
@@ -71,6 +75,8 @@ public class EtapesDeLaRecurrenceEtDesConflits {
     private Conflit aTrancher;
     private List<Conflit> acceptes;
     private boolean peutDeroger;
+    private List<CompetenceDIntervenant> reconnues = List.of();
+    private List<EcheanceDeCompetence> releve;
     private String motifDonne;
 
     @Etantdonné("une visite de {int} minutes entre {word} et {word} à compter du {string}")
@@ -303,6 +309,92 @@ public class EtapesDeLaRecurrenceEtDesConflits {
         Participant participant = new Participant("inf.a", "pilote", NEUF_HEURES, motifDonne, acceptes);
         assertThat(participant.estUneDerogation()).isTrue();
         assertThat(participant.motifDAcceptation()).isEqualTo(motifDonne);
+    }
+
+    @Etantdonné("une intervenante dont le permis est valide jusqu'au {string}")
+    public void permisJusquau(String jour) {
+        compatible();
+        reconnues = List.of(reconnue(PERMIS, LocalDate.parse(jour)));
+    }
+
+    @Etantdonné("une intervenante dont le permis n'a pas de date de validité")
+    public void permisSansDate() {
+        compatible();
+        reconnues = List.of(reconnue(PERMIS, null));
+    }
+
+    @Quand("l'assignation à une visite du {string} est contrôlée selon la règle par défaut")
+    public void controlerLeJour(String jour) {
+        controlerAuJour(LocalDate.parse(jour), RegleDesConflits.parDefaut());
+    }
+
+    @Quand("l'assignation à une visite du {string} est contrôlée selon une règle où la compétence échue bloque")
+    public void controlerLeJourEchueBloquante(String jour) {
+        controlerAuJour(LocalDate.parse(jour), new RegleDesConflits(Map.of(NatureDeConflit.COMPETENCE_ECHUE,
+                GraviteDeConflit.BLOCAGE)));
+    }
+
+    /** Comme le contrôleur de l'application : les compétences reconnues, jugées au jour de l'occurrence. */
+    private void controlerAuJour(LocalDate jour, RegleDesConflits regleDesConflits) {
+        DisponibiliteEffective disponibilite = new DisponibiliteEffective("inf.a", QUART, List.of(QUART),
+                disponibles, List.of());
+        Set<IdentifiantValeur> valides = reconnues.stream().filter(competence -> competence.estValideLe(jour))
+                .map(CompetenceDIntervenant::competence).collect(java.util.stream.Collectors.toSet());
+        Set<IdentifiantValeur> echues = reconnues.stream().filter(competence -> !competence.estValideLe(jour))
+                .map(CompetenceDIntervenant::competence).collect(java.util.stream.Collectors.toSet());
+        conflits = ControleDeLAssignation.controler(new Situation("inf.a", VISITE, occupations, disponibilite,
+                valides, Set.of(PERMIS), permission, new Effectif(participants, consignesADeux), echues),
+                regleDesConflits);
+    }
+
+    @Etantdonné("des compétences valides jusqu'au {string}, au {string}, au {string} et une sans date")
+    public void plusieursEcheances(String premiere, String deuxieme, String troisieme) {
+        reconnues = List.of(reconnue(PERMIS, LocalDate.parse(premiere)),
+                reconnue(new IdentifiantValeur(new UUID(4, 2)), LocalDate.parse(deuxieme)),
+                reconnue(new IdentifiantValeur(new UUID(4, 3)), LocalDate.parse(troisieme)),
+                reconnue(new IdentifiantValeur(new UUID(4, 4)), null));
+    }
+
+    @Quand("les échéances sont relevées le {string} sur {int} jours")
+    public void relever(String jour, int jours) {
+        List<CompetenceDIntervenant> lesReconnues = reconnues;
+        refus = capturer(() -> releve = EcheancesDesCompetences.releve(lesReconnues, LocalDate.parse(jour), jours));
+    }
+
+    @Alors("le relevé compte {int} lignes")
+    public void lignesDuReleve(int nombre) {
+        assertThat(refus).isNull();
+        assertThat(releve).hasSize(nombre);
+    }
+
+    @Alors("la ligne {int} est {string} à {int} jours")
+    public void ligneDuReleve(int rang, String etat, int jours) {
+        EcheanceDeCompetence ligne = releve.get(rang - 1);
+        assertThat(ligne.etat()).isEqualTo(EtatDEcheance.valueOf(etat));
+        assertThat(ligne.jours()).isEqualTo(jours);
+    }
+
+    @Alors("le relevé est refusé avec le message {string}")
+    public void releveRefuse(String message) {
+        assertThat(refus).isNotNull().hasMessageContaining(message);
+    }
+
+    @Quand("une compétence valide jusqu'au {string} est reconnue le {string}")
+    public void reconnueDejaEchue(String jusquau, String le) {
+        refus = capturer(() -> reconnues = List.of(new CompetenceDIntervenant(IdentifiantEtablissement
+                .capitaleNationale(), "inf.a", PERMIS, "pilote", LocalDate.parse(le).atStartOfDay(ZoneId.of("UTC"))
+                .toInstant(), Optional.of(LocalDate.parse(jusquau)))));
+    }
+
+    @Alors("elle n'est pas valide le {string}")
+    public void pasValide(String jour) {
+        assertThat(refus).isNull();
+        assertThat(reconnues.getFirst().estValideLe(LocalDate.parse(jour))).isFalse();
+    }
+
+    private static CompetenceDIntervenant reconnue(IdentifiantValeur competence, LocalDate jusquau) {
+        return new CompetenceDIntervenant(IdentifiantEtablissement.capitaleNationale(), "inf.a", competence, "pilote",
+                NEUF_HEURES, Optional.ofNullable(jusquau));
     }
 
     private static RuntimeException capturer(Runnable geste) {

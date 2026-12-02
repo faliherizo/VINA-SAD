@@ -366,3 +366,5 @@ databaseChangeLog:
       file: db/changelog/224-echanges-entre-intervenants.sql
   - include:
       file: db/changelog/225-derogation-aux-conflits.sql
+  - include:
+      file: db/changelog/226-competences-a-echeance.sql

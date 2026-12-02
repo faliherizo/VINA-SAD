@@ -27,21 +27,32 @@ public final class ControleDeLAssignation {
      *
      * @param occupations     les périodes de ses autres occurrences actives
      * @param disponibilite   sa disponibilité effective sur les jours que touche l'occurrence
-     * @param detenues        ses compétences reconnues
+     * @param detenues        ses compétences reconnues et valides au jour de l'occurrence
      * @param requises        celles que l'intervention requiert
      * @param permissionTenue vrai si ses rôles lui permettent de réaliser une intervention planifiée
      * @param effectif        les intervenants de l'occurrence après l'assignation, et les consignes qui en
      *                        exigent deux
+     * @param echues          ses compétences reconnues mais échues au jour de l'occurrence (US-582)
      */
     public record Situation(String intervenant, Intervalle periode, List<Intervalle> occupations,
                             DisponibiliteEffective disponibilite, Set<IdentifiantValeur> detenues,
-                            Set<IdentifiantValeur> requises, boolean permissionTenue, Effectif effectif) {
+                            Set<IdentifiantValeur> requises, boolean permissionTenue, Effectif effectif,
+                            Set<IdentifiantValeur> echues) {
 
         public Situation {
             occupations = List.copyOf(occupations);
             detenues = Set.copyOf(detenues);
             requises = Set.copyOf(requises);
             effectif = effectif == null ? Effectif.seul() : effectif;
+            echues = echues == null ? Set.of() : Set.copyOf(echues);
+        }
+
+        /** Une situation où aucune compétence détenue n'est échue. */
+        public Situation(String intervenant, Intervalle periode, List<Intervalle> occupations,
+                         DisponibiliteEffective disponibilite, Set<IdentifiantValeur> detenues,
+                         Set<IdentifiantValeur> requises, boolean permissionTenue, Effectif effectif) {
+            this(intervenant, periode, occupations, disponibilite, detenues, requises, permissionTenue, effectif,
+                    Set.of());
         }
     }
 

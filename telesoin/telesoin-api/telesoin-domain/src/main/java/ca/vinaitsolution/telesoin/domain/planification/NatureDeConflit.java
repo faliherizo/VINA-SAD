@@ -31,7 +31,13 @@ public enum NatureDeConflit {
      * choisir de seulement avertir.
      */
     DEUX_INTERVENANTS_REQUIS("conflitDeuxIntervenants", GraviteDeConflit.BLOCAGE,
-            "Une consigne de sécurité exige deux intervenants", new VerificationDeLEffectif());
+            "Une consigne de sécurité exige deux intervenants", new VerificationDeLEffectif()),
+    /**
+     * Une compétence requise lui est reconnue, mais échue au jour de l'occurrence (US-582, ADR-0185). Averti par
+     * défaut — signaler; l'établissement peut bloquer, et seule une dérogation motivée la lève alors (US-585).
+     */
+    COMPETENCE_ECHUE("conflitCompetenceEchue", GraviteDeConflit.AVERTISSEMENT,
+            "Compétence échue au jour de l'intervention", new VerificationDesCompetencesEchues());
 
     private final String parametre;
     private final GraviteDeConflit parDefaut;

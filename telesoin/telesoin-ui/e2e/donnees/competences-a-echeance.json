@@ -1,0 +1,76 @@
+{
+  "_description": "US-582 (ADR-0185) : compétences à échéance sur la doublure de la planification (librairie/planification-simulee.ts), au jour simulé du lundi 23 novembre 2026. Données fictives.",
+  "largeurs": [
+    {
+      "nom": "téléphone",
+      "largeur": 390,
+      "hauteur": 844
+    },
+    {
+      "nom": "tablette",
+      "largeur": 768,
+      "hauteur": 1024
+    },
+    {
+      "nom": "portable",
+      "largeur": 1280,
+      "hauteur": 800
+    },
+    {
+      "nom": "grand écran",
+      "largeur": 1680,
+      "hauteur": 1050
+    }
+  ],
+  "equipe": "e2000000-0000-4000-8000-000000000001",
+  "rencontre": {
+    "identifiant": "e3100000-0000-4000-8000-000000000002",
+    "etat": "Non assignée",
+    "titreDuPanneau": "Occurrence choisie : Soins infirmiers"
+  },
+  "legende60": "Échéances des 60 prochains jours, échues comprises, au 2026-11-23",
+  "legende30": "Échéances des 30 prochains jours, échues comprises, au 2026-11-23",
+  "lignes60": [
+    [
+      "pilote.clinique",
+      "Permis de conduire valide",
+      "2026-11-20",
+      "Échue depuis 3 jour(s)"
+    ],
+    [
+      "inf.tremblay",
+      "Intervention en anglais",
+      "2026-12-10",
+      "À échoir dans 17 jour(s)"
+    ],
+    [
+      "pilote.clinique",
+      "Intervention en anglais",
+      "2027-01-15",
+      "À échoir dans 53 jour(s)"
+    ]
+  ],
+  "lignes30": [
+    [
+      "pilote.clinique",
+      "Permis de conduire valide",
+      "2026-11-20",
+      "Échue depuis 3 jour(s)"
+    ],
+    [
+      "inf.tremblay",
+      "Intervention en anglais",
+      "2026-12-10",
+      "À échoir dans 17 jour(s)"
+    ]
+  ],
+  "csv60": "/api/planification/competences/echeances/csv?jours=60",
+  "csv30": "/api/planification/competences/echeances/csv?jours=30",
+  "echue": "pilote.clinique — Avertissement — Compétence échue au jour de l'intervention (Permis de conduire valide)",
+  "intervenante": "inf.tremblay",
+  "metaExistante": "Reconnue par pilote.clinique · valide jusqu’au 2026-12-10",
+  "competence": "Permis de conduire valide",
+  "valideJusquau": "2027-12-31",
+  "metaNouvelle": "Reconnue par pilote.clinique · valide jusqu’au 2027-12-31",
+  "annonce": "Compétence reconnue."
+}

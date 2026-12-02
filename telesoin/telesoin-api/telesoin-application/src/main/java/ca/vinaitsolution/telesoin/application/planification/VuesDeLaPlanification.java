@@ -106,7 +106,28 @@ public final class VuesDeLaPlanification {
     public record VueEquipe(String identifiant, String libelle, List<String> membres) {
     }
 
-    public record VueCompetence(String id, String code, String libelle, String attribueePar, String attribueeA) {
+    /**
+     * Une compétence reconnue.
+     *
+     * @param valideJusquau dernier jour de validité (« 2027-03-01 »), ou {@code null} : sans échéance (US-582)
+     * @param echue         vrai si sa date de validité est passée au calendrier de l'établissement
+     */
+    public record VueCompetence(String id, String code, String libelle, String attribueePar, String attribueeA,
+                                String valideJusquau, boolean echue) {
+    }
+
+    /**
+     * Une ligne du relevé des échéances (US-582) : qui, quelle compétence, jusqu'à quand, et où elle en est.
+     *
+     * @param etat  {@code ECHUE} ou {@code A_ECHOIR}
+     * @param jours jours avant la date de validité; négatif si elle est passée
+     */
+    public record VueEcheance(String intervenant, String competence, String code, String libelle,
+                              String valideJusquau, String etat, long jours) {
+    }
+
+    /** Le relevé des échéances des compétences, au jour dit, sur l'horizon choisi (US-582). */
+    public record VueEcheances(String aujourdHui, int horizon, List<VueEcheance> echeances) {
     }
 
     public record VueCompetences(String intervenant, List<VueCompetence> competences) {

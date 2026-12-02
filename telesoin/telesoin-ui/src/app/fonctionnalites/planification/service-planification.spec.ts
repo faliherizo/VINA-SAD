@@ -8,6 +8,7 @@ import {
   ServicePlanification,
   decaler,
   participantsEnClair,
+  adresseDesEcheancesEnCsv,
   refusDAssignation,
   texteOuRien,
 } from './service-planification';
@@ -124,9 +125,26 @@ describe('Planification des interventions et agenda', () => {
     const reconnue = service.attribuer('inf.a', 'c1');
     const attribution = http.expectOne(urlApi('/api/planification/intervenants/inf.a/competences'));
     expect(attribution.request.method).toBe('POST');
-    expect(attribution.request.body).toEqual({ competence: 'c1' });
+    expect(attribution.request.body).toEqual({ competence: 'c1', valideJusquau: null });
     attribution.flush({ competences: [] });
     await reconnue;
+    const datee = service.attribuer('inf.a', 'c1', '2027-12-31');
+    const attributionDatee = http.expectOne(urlApi('/api/planification/intervenants/inf.a/competences'));
+    expect(attributionDatee.request.body).toEqual({ competence: 'c1', valideJusquau: '2027-12-31' });
+    attributionDatee.flush({ competences: [] });
+    await datee;
+
+    const releve = service.echeances();
+    const lecture = http.expectOne(urlApi('/api/planification/competences/echeances'));
+    expect(lecture.request.params.has('jours')).toBeFalse();
+    lecture.flush({ aujourdHui: '2026-11-23', horizon: 60, echeances: [] });
+    expect((await releve).horizon).toBe(60);
+    const releve30 = service.echeances(30);
+    const lecture30 = http.expectOne((r) => r.url === urlApi('/api/planification/competences/echeances'));
+    expect(lecture30.request.params.get('jours')).toBe('30');
+    lecture30.flush({ aujourdHui: '2026-11-23', horizon: 30, echeances: [] });
+    await releve30;
+    expect(adresseDesEcheancesEnCsv(90)).toBe(`${urlApi('/api/planification/competences/echeances/csv')}?jours=90`);
     const retiree = service.retirer('inf.a', 'c 1');
     const retrait = http.expectOne(urlApi('/api/planification/intervenants/inf.a/competences/c%201'));
     expect(retrait.request.method).toBe('DELETE');
